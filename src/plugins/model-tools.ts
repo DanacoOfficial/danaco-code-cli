@@ -3,9 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzia modelu podsystemu pluginów w taksonomii Danaco: ListPlugins, SearchPlugins,
-// SuggestPluginInstall, InstallPlugin, PublishPlugin. Instalacja i publikacja wymagają portów
-// wstrzykiwanych przez integratora (sieć, kopiowanie); bez nich narzędzie zwraca plan działania.
+// Moduł: narzędzia modelu podsystemu pluginów Code CLI.
+// Odpowiedzialność: moduł buduje zestaw narzędzi modelu obsługujących pluginy: wykaz załadowanych
+// pluginów, przeszukiwanie źródeł marketplace, sugerowanie pluginów do zadania, instalację oraz
+// publikację. Instalacja i publikacja wymagają portów wstrzykiwanych przez warstwę integracyjną; bez
+// nich narzędzie zwraca plan działania zamiast efektu.
+// Zależności: moduł korzysta z typu Result modułu shared, z typów narzędzia modułu tools, z funkcji
+// widoku modułu view, z funkcji isSemver modułu manifest oraz z typów modułów loader i marketplace.
 
 import type { Result } from "../shared/index.ts";
 import type { ToolDefinition, ToolResult } from "../tools/tool.ts";
@@ -159,3 +163,9 @@ function pluginModelTools(deps: PluginToolsDeps): ToolDefinition[] {
 
 export { pluginModelTools };
 export type { PluginToolsDeps, InstalledPluginInfo, PublishInfo };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

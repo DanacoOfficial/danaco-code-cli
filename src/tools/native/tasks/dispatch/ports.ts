@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: porty usług agentów i zadań programu przekazywania.
+// Odpowiedzialność: moduł definiuje wąskie interfejsy usług agentów i zadań używane przy przekazywaniu,
+// obserwację zakończenia tury agenta sterowaną sygnałem zatrzymania oraz funkcje pomocnicze
+// porównania zakresów zapisu i formatowania kwot i wierszy wyniku.
+// Zależności: moduł korzysta z typu Clock warstwy narzędzi natywnych.
 
 import type { Clock } from "../../core/index.ts";
 
@@ -135,3 +142,9 @@ function firstLine(text: string, limit: number): string {
 
 export { AGENTS_SERVICE, TASKS_SERVICE, isFinished, agentFinished, scopesOverlap, usd, firstLine };
 export type { AgentState, AgentRequest, AgentSnapshot, AgentsPort, TaskPriority, TaskCard, TaskChange, TaskUpdate, TasksPort, FinishOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: debug (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentDebug, które prowadzi agenta debugowania w pracy
+//   ciągłej do pełnego pokrycia odczytu zakresu repozytorium, utrwala stan przebiegu, zgłasza postęp
+//   oraz udostępnia stan, pokrycie, ustalenia, zatrzymanie i wykaz przebiegów.
+// Zależności: klasa błędu, funkcja definiująca narzędzie poleceń, kontrola roli i typy rdzenia
+//   narzędzi natywnych oraz funkcje, klasy i typy modułów składowej debugowania.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineCommandTool, hasOperatorRole } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
@@ -39,7 +48,14 @@ function isAlive(context: ToolContext, record: RunRecord): boolean {
   return state === "running" || state === "queued";
 }
 
-/** Uzgadnia wpis z przebiegiem pracującym w tym procesie; przebieg bez zadania prowadzącego dostaje stan błędu. */
+/**
+ * Uzgadnia wpis przebiegu ze stanem przebiegu pracującego w tym procesie; przebieg bez zadania
+ * prowadzącego otrzymuje stan błędu.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param record Wpis przebiegu do uzgodnienia.
+ * @returns Zaktualizowany wpis przebiegu.
+ */
 function settle(context: ToolContext, record: RunRecord): RunRecord {
   if (record.state !== "working") return record;
   const session = LIVE.get(liveKey(context, record.id));
@@ -141,6 +157,15 @@ function finalize(context: ToolContext, record: RunRecord, session: DebugSession
   return { text: resultText(record, session.findings, unread, directory), isError: record.state === "failed", data };
 }
 
+/**
+ * Realizuje polecenie uruchomienia agenta debugowania: przygotowuje zakres, składa rekord przebiegu,
+ * prowadzi pętlę wykonawczą do stanu końcowego i utrwala wynik.
+ *
+ * @param input Parametry wywołania opisujące repozytorium, cel, zakres i limity.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik końcowy przebiegu z pokryciem, ustaleniami i edycjami.
+ * @throws ToolError, gdy limit przebiegów jest osiągnięty, repozytorium jest niepoprawne albo zgoda nie została udzielona.
+ */
 async function runStart(input: Input, context: ToolContext): Promise<ToolResult> {
   const model = context.service<DebugModel>(MODEL_SERVICE);
   const { root, scope, patterns } = await prepare(context, input);
@@ -181,7 +206,14 @@ async function runFindings(input: Input, context: ToolContext): Promise<ToolResu
   return { text: record.id + " ustaleń " + findings.length + "\n" + findingsText(findings, true), data: { run: record.id, findings, edits: record.edits } };
 }
 
-/** Zatrzymuje przebieg; prawo ma uruchamiający i Operator. */
+/**
+ * Realizuje polecenie zatrzymania przebiegu; prawo zatrzymania ma uruchamiający przebieg oraz Operator.
+ *
+ * @param input Parametry wywołania z identyfikatorem przebiegu i opcjonalnym powodem.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z opisem zatrzymania przebiegu albo jego stanem, gdy przebieg nie pracuje.
+ * @throws ToolError, gdy wywołujący nie jest uruchamiającym przebieg ani Operatorem.
+ */
 async function runStop(input: Input, context: ToolContext): Promise<ToolResult> {
   const record = settle(context, loadRecord(context, input["run_id"]));
   if (!hasOperatorRole(context) && launcherOf(context) !== record.launcher) throw new ToolError("not_launcher", "Przebieg " + record.id + " może zatrzymać uruchamiający (" + record.launcher + ") albo Operator.");
@@ -233,3 +265,11 @@ const agentDebug = defineCommandTool({
 });
 
 export { agentDebug, launcherOf };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,11 +1,23 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/tables (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wydobywa tabele z drzewa HTML i zapisuje je w postaci markdown,
+//   obejmując tekst komórek, nagłówki oraz scalanie kolumn w granicach ustalonych limitów.
+// Zależności: moduły `html` i `renderer` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { BLOCK_TAGS, HEADINGS, IGNORED_TAGS } from "./html.ts";
 import type { HtmlNode } from "./html.ts";
 import { HEADING_ANCHOR, WS, tableRows } from "./renderer.ts";
 
+/**
+ * Limity renderowania tabel: pole `cellMax` ogranicza długość tekstu komórki, pole
+ * `headingMax` długość tekstu nagłówka, a pole `colspanMax` górną wartość scalania kolumn
+ * (atrybut colspan) uwzględnianą przy budowie tabeli markdown.
+ */
 interface TableLimits {
   cellMax: number;
   headingMax: number;
@@ -93,3 +105,11 @@ function tablesWithHeadings(root: HtmlNode, limits: TableLimits): Array<[HtmlNod
 
 export { plainText, tableMarkdown, tablesWithHeadings };
 export type { TableLimits };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,11 +1,26 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/settings (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odczytuje ustawienia Operatora programu analizy języka ze zmiennych
+//   konfiguracji o przedrostku DANACO_TOOLS_LSP_ i sprowadza je do znormalizowanej struktury;
+//   wartości niepoprawne zastępuje wartościami domyślnymi, a listy serwerów, polecenia serwerów
+//   i opcje inicjalizacji składa z odpowiednich grup zmiennych. Agent nie ma parametru zmieniającego
+//   te ustawienia.
+// Zależności: typ źródła zmiennych konfiguracji z sektora rdzenia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import type { EnvSource } from "../core/index.ts";
 
 const PREFIX = "DANACO_TOOLS_LSP_";
 
-/** Ustawienia Operatora programu `lsp`; agent nie ma parametru, który je zmienia. */
+/**
+ * Znormalizowany zestaw ustawień Operatora programu analizy języka. Pola sterują doborem serwerów
+ * języka, limitami czasu i wielkości oraz poleceniami i opcjami inicjalizacji serwerów. Agent nie
+ * ma parametru, który zmienia którekolwiek z tych pól.
+ */
 interface LspSettings {
   /** `null` oznacza wszystkie serwery, pusty zbiór wyłącza serwery języka. */
   allowedServers: ReadonlySet<string> | null;
@@ -61,7 +76,14 @@ function initOptions(env: EnvSource): Record<string, unknown> {
   return options;
 }
 
-/** Czyta ustawienia ze zmiennych `DANACO_TOOLS_LSP_<NAZWA>`; wartość błędna daje wartość domyślną. */
+/**
+ * Odczytuje ustawienia programu analizy języka ze zmiennych konfiguracji o przedrostku
+ * `DANACO_TOOLS_LSP_` i składa je w znormalizowaną strukturę. Wartość nieobecna albo niepoprawna
+ * jest zastępowana wartością domyślną, więc wynik zawsze zawiera komplet poprawnych ustawień.
+ *
+ * @param env Źródło zmiennych konfiguracji, z którego odczytywane są wartości ustawień.
+ * @returns Znormalizowany zestaw ustawień Operatora programu analizy języka.
+ */
 function readLspSettings(env: EnvSource): LspSettings {
   return {
     allowedServers: allowedServers(env),
@@ -79,3 +101,11 @@ function readLspSettings(env: EnvSource): LspSettings {
 
 export { readLspSettings };
 export type { LspSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-wiring-prompt.
 //
-// Spięcie zależności obsługi UserPromptSubmit: ustawienia procesów w tle, wykonawcy poleceń widoków
-// i port widoków, który łączy raporty, rozliczenia, sesje i dziennik z prawdziwymi modułami.
+// Odpowiedzialność: moduł spina zależności obsługi wiadomości — ustawienia procesów w tle, wykonawców
+// poleceń widoków oraz port widoków łączący raporty, rozliczenia, sesje i dziennik z ich
+// implementacjami, a także obsługuje przejęcie sesji programem zewnętrznym.
+//
+// Zależności: biblioteki standardowe node:fs i node:path, moduł config oraz moduły work-mode
+// wiązane z portami obsługi zdarzeń.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { existsSync, statSync } from "node:fs";
 import { delimiter, isAbsolute, join } from "node:path";
@@ -304,3 +310,8 @@ function createEventDeps(rt: WiringRuntime, modules: ModuleDeps, prompt: PromptP
 export { EXTERNAL, createExecDeps, createLoopDeps, createPromptPort, createEventDeps, findProgram, takeover, instantCli, createModuleDeps };
 export type { WiringHolder, LoopOptions, MailboxStore };
 export { pyFloat };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/state.
 //
-// Stan trybów pracy: podpisany HMAC-SHA256 plik sesji, dziennik z migawkami, odtwarzanie i stan
-// bezpieczny, ustawienia podagentów, zgoda na agentów w tle i tabele stanu. Port `state.py`.
+// Odpowiedzialność: moduł utrzymuje stan trybu pracy — podpisany kryptograficznie plik sesji,
+// dziennik z migawkami, odtwarzanie i stan bezpieczny, ustawienia agentów podrzędnych, zgodę na
+// agentów w tle oraz tabele stanu.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import {
@@ -1109,3 +1114,8 @@ export {
   logTail,
 };
 export type { RandomBytes, AccountVariables, ChatSilence, StateDeps, LogScan, DescriptionDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

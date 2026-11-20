@@ -1,9 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Żądania sterujące kontami (accounts_list, account_switch, account_login, account_logout) dla
-// trybu usługi; nazwy pól odpowiedzi są uzgodnione z ekranem kont klienta.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gateway/account-control (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł obsługuje żądania sterujące kontami (lista kont, przełączenie konta,
+//   logowanie oraz wylogowanie) dla trybu usługi, zwracając odpowiedzi, których pola są uzgodnione
+//   z ekranem kont klienta. Moduł obejmuje również dwuetapowe logowanie OAuth oraz nadawanie nazw
+//   nowym kontom.
+// Zależności: dostawca tokenu stałego z sektora uwierzytelniania, typy i błąd rejestru kont, procedura
+//   walidacji nazwy konta oraz typy przebiegu logowania OAuth i wyniku logowania sektora bramy.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { StaticTokenProvider } from "../auth/token-provider.ts";
 import { AccountError } from "./accounts.ts";
@@ -149,7 +156,7 @@ async function oauthLogin(
   return undefined;
 }
 
-/** Dodaje konto z klucza API, tokenu stałego albo logowania przez wstrzyknięty mechanizm (token bez wartości). */
+/** Dodaje konto z klucza interfejsu API, tokenu stałego albo przez procedurę logowania dostarczoną w kontekście (żądanie bez wartości tokenu). */
 async function login(request: Extract<AccountControlRequest, { type: "account_login" }>, context: AccountControlContext): Promise<void> {
   const name = newAccountName(context.registry, request.account_id);
   if (!validAccountName(name)) throw new AccountError("ACCOUNT_NAME_INVALID", `invalid account name: ${name}`);
@@ -212,3 +219,11 @@ async function handleAccountControl(request: AccountControlRequest, context: Acc
 
 export { handleAccountControl };
 export type { AccountControlContext, AccountControlRequest, AccountControlResponse, AccountListEntry, UsageWindow };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

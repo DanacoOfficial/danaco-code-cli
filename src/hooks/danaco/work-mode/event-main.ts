@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-main.
 //
-// Punkt wejścia obsługi zdarzeń trybów pracy: wybór trybu, kroki wspólne przed i po obsłudze, ocena
-// reguł własnych hooków na wyjściu oraz eksport spraw dla panelu.
+// Odpowiedzialność: moduł stanowi punkt wejścia obsługi zdarzeń trybu pracy — wybiera tryb na
+// podstawie argumentów, wykonuje kroki wspólne przed obsługą i po niej, ocenia reguły własne na
+// wyjściu oraz eksportuje sprawy do prezentacji w panelu.
+//
+// Zależności: moduł messages, moduł python-format oraz moduły work-mode event-modes, event-prompt,
+// event-session, event-stop, event-watch, python-string-ops, python-value i state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { tagged } from "../messages.ts";
 import { pythonStrip } from "../python-format.ts";
@@ -35,6 +41,7 @@ interface MainPorts {
   resumeRefresh(state: PyDict, session: string, cwd: string): void;
 }
 
+/** Kontekst obsługi zdarzeń trybu pracy rozszerzony o porty wejścia oraz zależności czuwania. */
 interface MainContext extends SessionContext {
   readonly main: MainPorts;
   readonly watch: WatchDeps;
@@ -46,6 +53,12 @@ const ALIASES_MODES: Readonly<Record<string, string>> = { tool: "narzedzie", ses
 /** Wyjście hooka to połączone obiekty JSON bez separatorów, tak jak zapisuje je serwer. */
 const linesText = (lines: readonly string[]): string => lines.join("");
 
+/**
+ * Wyznacza tekstowy opis wyjątku na potrzeby diagnostyki.
+ *
+ * @param failure Przechwycony wyjątek.
+ * @returns Ślad stosu wyjątku, a przy jego braku komunikat wyjątku.
+ */
 function failureTrace(failure: unknown): string {
   const error = failure as Error;
   return error.stack ?? error.message;
@@ -179,3 +192,8 @@ async function main(ctx: MainContext, argv: readonly string[]): Promise<number> 
 
 export { ALIASES_MODES, main };
 export type { MainPorts, MainContext, ModeHandler };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

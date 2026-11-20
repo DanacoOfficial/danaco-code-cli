@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: session-marker (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł odczytuje i zapisuje znaczniki zakresu sesji wiążące zakres procesu
+//   z rozstrzygnięciem o odblokowaniu, ustala tryb oceny (zakres ze znacznikiem, zakres bez
+//   albo proces oceniany według listy kont), rozpoznaje zakres procesu z hierarchii cgroup oraz
+//   rejestruje zdarzenia w dzienniku systemowym.
+// Zależności: moduł konfiguracji zmiennych środowiskowych, operacje systemu plików środowiska
+//   uruchomieniowego, moduły formatowania i wartości zgodnych z Pythonem oraz interfejs list
+//   kont guardów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { spawnSync } from "bun";
 import {
@@ -82,7 +93,7 @@ interface SessionMarkerContext {
   accounts: GuardAccounts;
 }
 
-/** Decyzja trybu: tryb, nazwa zakresu i odczytany znacznik. */
+/** Rozstrzygnięcie trybu: tryb, nazwa zakresu i odczytany znacznik. */
 interface MarkerDecision {
   mode: string;
   scope: string | null;
@@ -371,3 +382,11 @@ export {
   unlockedByMarker,
 };
 export type { GuardAccounts, MarkerDecision, SessionMarkerContext, SyslogSink };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

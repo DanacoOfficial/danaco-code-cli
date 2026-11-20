@@ -3,10 +3,23 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Klucze konfiguracji sektora planu: grupa PLAN i jej odczyt z wstrzykiwanego środowiska.
+// Moduł: konfiguracja grupy zmiennych PLAN sektora planu.
+// Odpowiedzialność: moduł definiuje grupę zmiennych środowiskowych PLAN oraz odczytuje ją do
+// znormalizowanej struktury sterującej trybem planu, obejmującej katalog dokumentów planu,
+// rozszerzenie pliku, limity liczby kroków oraz rozmiaru dokumentu, parametry tworzenia
+// identyfikatora dokumentu, częstotliwość przypomnień, wymóg akceptacji oraz tryb uprawnień
+// przywracany po wyjściu z planu.
+// Zależności: moduł korzysta z funkcji defineGroup i readGroup oraz z typu EnvSource modułu config.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
+
+/**
+ * Definicja grupy zmiennych środowiskowych PLAN wraz z wartością domyślną każdej zmiennej. Grupa
+ * obejmuje lokalizację oraz rozszerzenie plików planu, limity liczby kroków i rozmiaru dokumentu,
+ * parametry tworzenia identyfikatora dokumentu, progi częstotliwości przypomnień, wymóg akceptacji
+ * operatora, zachowanie przy akceptacji oraz domyślny tryb uprawnień przywracany po wyjściu z planu.
+ */
 
 const PLAN = defineGroup("PLAN", {
   DIRECTORY: { kind: "string", fallback: ".danaco/plans" },
@@ -24,7 +37,11 @@ const PLAN = defineGroup("PLAN", {
   RETURN_MODE: { kind: "string", fallback: "default" },
 });
 
-/** returnMode to tryb uprawnień przywracany po wyjściu z planu. */
+/**
+ * Znormalizowany zestaw ustawień trybu planu odczytany z grupy PLAN. Pole returnMode zawiera tryb
+ * uprawnień przywracany po wyjściu z planu, a pozostałe pola odwzorowują odpowiadające im zmienne
+ * grupy w postaci wartości tekstowych, liczbowych oraz logicznych.
+ */
 interface PlanConfig {
   readonly directory: string;
   readonly fileSuffix: string;
@@ -41,7 +58,14 @@ interface PlanConfig {
   readonly returnMode: string;
 }
 
-/** Środowisko jest zawsze parametrem (bez process.env); brak wartości daje domyślne z grupy. */
+/**
+ * Odczytuje grupę PLAN z podanego źródła środowiska i zwraca znormalizowaną strukturę ustawień
+ * trybu planu. Źródło środowiska jest zawsze przekazywane jako parametr, dzięki czemu moduł nie
+ * sięga po globalny stan procesu; brak zmiennej skutkuje zastosowaniem wartości domyślnej grupy.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są wartości grupy PLAN.
+ * @returns Struktura PlanConfig z ustawieniami sterującymi trybem planu.
+ */
 function resolvePlanConfig(env: EnvSource): PlanConfig {
   const plan = readGroup(PLAN, env);
   return {
@@ -63,3 +87,9 @@ function resolvePlanConfig(env: EnvSource): PlanConfig {
 
 export { PLAN, resolvePlanConfig };
 export type { PlanConfig };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

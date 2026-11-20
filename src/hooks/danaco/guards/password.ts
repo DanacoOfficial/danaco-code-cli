@@ -1,10 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Hasło Danaco Official: odblokowanie sesji, ustawienie, zmiana i usunięcie hasła (skrót scrypt z
-// solą), odblokowania w tmpfs i znaczniku zakresu, dostęp doraźny do komputera, licznik
-// nieudanych prób oraz wymiana stanu hasła z innymi serwerami. Port skryptu `password.py`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: password (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł obsługuje hasło dostępu: odblokowanie sesji, ustawienie, zmianę oraz
+//   usunięcie hasła (skrót scrypt z solą), rejestrowanie odblokowań w pamięci tymczasowej oraz
+//   w znaczniku zakresu sesji, dostęp doraźny do komputera, licznik nieudanych prób oraz wymianę
+//   stanu hasła z pozostałymi serwerami.
+// Zależności: moduł konfiguracji zmiennych środowiskowych, prymitywy kryptograficzne oraz
+//   operacje systemu plików środowiska uruchomieniowego, a także moduły znacznika sesji oraz
+//   zgodności z Pythonem.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { spawnSync } from "bun";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
@@ -1034,3 +1041,11 @@ export {
   writeUnlock,
 };
 export type { AttemptsPolicy, CommandResult, CommandRunner, FlowResult, PasswordContext, PasswordRun, PasswordSources, ScryptParameters };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

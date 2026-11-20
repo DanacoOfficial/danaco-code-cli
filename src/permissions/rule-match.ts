@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Dopasowanie reguł uprawnień do faktów żądania: nazwa narzędzia, polecenia składowe powłoki, ścieżki
-// i host. Rozstrzygnięcie ma precedencję: odmowa, potem pytanie, potem zezwolenie.
+// -----------------------------------------------------------------------------
+// Moduł: rule-match (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł dopasowuje reguły uprawnień do faktów żądania, obejmujących nazwę
+//   narzędzia, polecenia składowe powłoki, ścieżki oraz host; rozstrzygnięcie zachowuje precedencję:
+//   odmowa, następnie pytanie, następnie zezwolenie.
+// Zależności: moduł korzysta z funkcji matchGlob modułu glob oraz z typów polecenia, reguły i
+//   dopasowania modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { matchGlob } from "./glob.ts";
 import type {
@@ -21,7 +26,10 @@ import type {
   SubjectPath,
 } from "./types.ts";
 
-/** Fakty polecenia powłoki dla reguł: polecenia składowe i kompletność rozbioru. */
+/**
+ * Fakty polecenia powłoki wykorzystywane przez reguły. Pole `commands` zawiera polecenia składowe, a
+ * pole `commandsComplete` znacznik pełnego rozbioru polecenia.
+ */
 interface CommandFacts {
   commands: readonly SubjectCommand[];
   commandsComplete: boolean;
@@ -98,7 +106,14 @@ function serverOfTool(tool: string): string | undefined {
   return separator > 0 ? rest.slice(0, separator) : undefined;
 }
 
-/** Czy wzorzec nazwy obejmuje narzędzie: równość, gwiazdka albo cały serwer MCP (mcp__serwer). */
+/**
+ * Sprawdza, czy wzorzec nazwy obejmuje narzędzie przez równość, gwiazdkę albo wskazanie całego
+ * serwera MCP w postaci „mcp__serwer”.
+ *
+ * @param pattern Wzorzec nazwy narzędzia zapisany w regule.
+ * @param tool Nazwa narzędzia będąca przedmiotem dopasowania.
+ * @returns Wartość logiczna „prawda”, gdy wzorzec obejmuje narzędzie.
+ */
 function matchToolName(pattern: string, tool: string): boolean {
   if (pattern === "" || tool === "") return false;
   if (pattern === tool) return true;
@@ -139,7 +154,14 @@ function wildcardParts(pattern: string): string[] | undefined {
   return parts;
 }
 
-/** Czy specyfikator obejmuje jedno polecenie składowe; wzorzec „x *” z jedyną gwiazdką obejmuje też samo „x”. */
+/**
+ * Sprawdza, czy specyfikator obejmuje pojedyncze polecenie składowe. Wzorzec „x *” z jedyną gwiazdką
+ * obejmuje także samo „x”.
+ *
+ * @param specifier Specyfikator polecenia zapisany w regule.
+ * @param command Tekst polecenia składowego.
+ * @returns Wartość logiczna „prawda”, gdy specyfikator obejmuje polecenie.
+ */
 function matchCommandSpecifier(specifier: string, command: string): boolean {
   const pattern = modernSpecifier(specifier);
   const text = collapseBlanks(command.trim());
@@ -155,7 +177,7 @@ function withoutPort(host: string): string {
   return colon !== -1 && /^\d*$/.test(host.slice(colon + 1)) ? host.slice(0, colon) : host;
 }
 
-/** Zapis ASCII nazwy hosta zawierającej znaki spoza ASCII; nazwa nierozpoznana wraca bez zmian. */
+/** Zapis ASCII nazwy hosta zawierającej znaki spoza ASCII; nazwa nierozpoznana wraca bez zmian; funkcja wewnętrzna modułu. */
 function asciiHost(host: string): string {
   if (!NON_ASCII.test(host)) return host;
   try {
@@ -175,7 +197,14 @@ function normalizeHost(value: string): string {
   return asciiHost(bare.slice(0, end));
 }
 
-/** Czy wzorzec „domain:” obejmuje host: cały host albo poddomena („*.”), nigdy podciąg. */
+/**
+ * Sprawdza, czy wzorzec „domain:” obejmuje host. Dopasowanie obejmuje cały host albo poddomenę w
+ * zapisie „*.”, nigdy podciąg.
+ *
+ * @param specifier Specyfikator domeny zapisany w regule.
+ * @param host Nazwa hosta żądania.
+ * @returns Wartość logiczna „prawda”, gdy wzorzec obejmuje host.
+ */
 function matchDomainSpecifier(specifier: string, host: string): boolean {
   if (!specifier.startsWith(DOMAIN_PREFIX)) return false;
   const pattern = specifier.slice(DOMAIN_PREFIX.length).trim();
@@ -191,7 +220,13 @@ function matchDomainSpecifier(specifier: string, host: string): boolean {
   return labels.length > 1 && !labels.startsWith(".") && !labels.includes("..");
 }
 
-/** Nazwa hosta adresu http albo https; inna wartość daje brak wyniku. */
+/**
+ * Wyznacza znormalizowaną nazwę hosta adresu w protokole http albo https; inna wartość daje brak
+ * wyniku.
+ *
+ * @param value Adres poddawany rozbiorowi albo wartość undefined.
+ * @returns Znormalizowana nazwa hosta albo wartość undefined, gdy adresu nie można rozpoznać.
+ */
 function hostOf(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
   let url: URL;
@@ -213,7 +248,16 @@ function pathAnchor(specifier: string, root: string | undefined, environment: Ma
   return { base: environment.cwd, pattern: specifier };
 }
 
-/** Czy specyfikator ścieżki obejmuje kanoniczną ścieżkę żądania; `root` to korzeń źródła ustawień reguły. */
+/**
+ * Sprawdza, czy specyfikator ścieżki obejmuje kanoniczną ścieżkę żądania. Parametr korzenia wskazuje
+ * korzeń źródła ustawień reguły.
+ *
+ * @param specifier Specyfikator ścieżki zapisany w regule.
+ * @param path Kanoniczna ścieżka żądania.
+ * @param root Korzeń źródła ustawień reguły albo wartość undefined.
+ * @param environment Środowisko dopasowania z funkcją rozwiązywania ścieżek.
+ * @returns Wartość logiczna „prawda”, gdy specyfikator obejmuje ścieżkę.
+ */
 function matchPathSpecifier(
   specifier: string,
   path: string,
@@ -250,8 +294,15 @@ function subjectCommand(simple: SimpleCommand, analyzer: CommandAnalyzer, wrappe
 }
 
 /**
- * Fakty z rozbioru; rozbiór niepełny, pusty albo przerwany wyjątkiem dodaje wpis całego tekstu bez prawa do zezwolenia.
- * Polecenie o nazwie z `wrappers` niesie zapisy polecenia opakowanego, widoczne tylko dla reguł odmowy i pytania.
+ * Wyznacza fakty polecenia powłoki na podstawie jego rozbioru. Rozbiór niepełny, pusty albo
+ * przerwany wyjątkiem dodaje wpis całego tekstu bez prawa do zezwolenia. Polecenie o nazwie
+ * należącej do zbioru opakowań niesie zapisy polecenia opakowanego, widoczne wyłącznie dla reguł
+ * odmowy i pytania.
+ *
+ * @param command Tekst polecenia powłoki.
+ * @param analyzer Analizator poleceń powłoki.
+ * @param wrappers Zbiór nazw poleceń opakowujących inne polecenia.
+ * @returns Fakty polecenia powłoki.
  */
 function commandFacts(command: string, analyzer: CommandAnalyzer, wrappers: ReadonlySet<string> = NO_WRAPPERS): CommandFacts {
   const analysis = analysisOf(command, analyzer);
@@ -390,7 +441,15 @@ function allowingRule(candidates: readonly Candidate[], probe: Probe): Permissio
   return covering.includes(undefined) ? undefined : covering[0]?.rule;
 }
 
-/** Rozstrzyga reguły wobec faktów żądania; wynik niesie dopasowaną regułę i jej źródło. */
+/**
+ * Rozstrzyga reguły uprawnień wobec faktów żądania, zachowując precedencję: odmowa, następnie
+ * pytanie, następnie zezwolenie.
+ *
+ * @param rules Lista reguł uprawnień poddawanych ocenie.
+ * @param subject Podmiot żądania obejmujący narzędzie, polecenia, ścieżki i host.
+ * @param environment Środowisko dopasowania z funkcją rozwiązywania ścieżek.
+ * @returns Wynik dopasowania z regułą i jej źródłem albo wartość undefined, gdy żadna reguła nie pasuje.
+ */
 function matchRules(
   rules: readonly PermissionRule[],
   subject: RuleSubject,
@@ -417,3 +476,11 @@ export {
   matchRules,
 };
 export type { CommandFacts };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

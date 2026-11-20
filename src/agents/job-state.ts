@@ -1,35 +1,51 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/job-state.
 //
-// Model stanu zadania w tle. Stan zapisany na dysku jest jedynym źródłem prawdy o zadaniu, dlatego
-// moduł rozstrzyga na jego podstawie, czy zadanie jest rozliczone lub wznawialne, i opisuje
-// zadanie, którego proces roboczy zakończył pracę albo zniknął.
+// Odpowiedzialność: moduł definiuje model stanu zadania pracującego w tle. Stan zapisany na dysku
+// jest jedynym źródłem prawdy o zadaniu, dlatego moduł rozstrzyga na jego podstawie, czy zadanie
+// jest rozliczone lub wznawialne, oraz opisuje zadanie, którego proces roboczy zakończył pracę albo
+// zniknął.
+//
+// Zależności: brak zależności zewnętrznych.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
+/** Nazwa stanu zadania: w pracy, zablokowane, zakończone, nieudane albo zatrzymane. */
 type JobStateName = "working" | "blocked" | "done" | "failed" | "stopped";
 
+/** Tempo zadania: aktywne, bezczynne albo zablokowane. */
 type Tempo = "active" | "idle" | "blocked";
 
+/** Rezultat zadania: powodzenie, niepowodzenie albo zatrzymanie. */
 type Outcome = "success" | "failure" | "stopped";
 
-/** Wynik `crashed` jest zapisywany jako stan `failed`. */
+/** Rezultat rozliczenia zadania; rezultat awarii zapisywany jest jako stan nieudany. */
 type SettleOutcome = "done" | "failed" | "stopped" | "crashed";
 
+/** Sposób wznawiania zadania: wznowienie samoczynne albo wyłącznie przez wybudzenie. */
 type Resumable = "auto-resume" | "wake-only";
 
-/** Stany znane tylko rejestrowi procesów roboczych; w stanie zadania liczą się jak praca. */
+/** Stany znane wyłącznie rejestrowi procesów roboczych; w stanie zadania traktowane są jak praca. */
 const ROSTER_ONLY_STATES: readonly string[] = ["starting", "resuming", "adopted", "crashed"];
 
+/** Domyślny szczegół stanu zadania rozpoczynającego pracę. */
 const STARTING_DETAIL = "starting…";
 
+/** Szczegół stanu zadania oczekującego na pierwszą treść. */
 const AWAITING_PROMPT = "send a prompt to start";
 
+/** Przyrostek szczegółu oznaczający ponowne uruchamianie procesu roboczego. */
 const RESPAWNING_SUFFIX = "; respawning";
 
+/** Szczegół stanu zadania zakończonego w czasie, gdy usługa pracy w tle była wyłączona. */
 const ENDED_WHILE_OFF = "ended while the background service was off";
 
+/** Rodzaj pracy w toku oznaczający harmonogram sesji. */
 const SESSION_CRON = "session_cron";
 
+/** Opis wybudzenia zadania: chwila, przyczyna, liczba odpaleń oraz znacznik podtrzymania. */
 interface Wake {
   at?: number;
   reason?: string;
@@ -37,6 +53,7 @@ interface Wake {
   keepalive?: true;
 }
 
+/** Opis pracy w toku: liczba zadań, kolejka, rodzaje, liczba monitorów do oczyszczenia oraz wybudzenie. */
 interface InFlight {
   tasks: number;
   queued: number;
@@ -45,12 +62,13 @@ interface InFlight {
   wake?: Wake;
 }
 
+/** Identyfikacja procesu podtrzymującego zadanie: identyfikator procesu oraz opcjonalny czas startu. */
 interface KeptBy {
   pid: number;
   procStart?: string;
 }
 
-/** Pole `state` jest napisem, bo plik może zawierać stan nieznany tej wersji. */
+/** Pełny stan zadania pracującego w tle; pole stanu jest łańcuchem znaków, ponieważ plik może zawierać stan nieznany tej wersji. */
 interface JobState {
   state: string;
   detail: string;
@@ -84,12 +102,19 @@ interface JobState {
   deadEpochReapedAt?: string;
 }
 
-/** Okres łaski sieroty i wiek martwej epoki, w milisekundach. */
+/** Progi czasowe zadania: okres łaski procesu osieroconego oraz wiek martwej epoki, wyrażone w milisekundach. */
 interface JobThresholds {
   orphanGraceMs: number;
   deadEpochMs: number;
 }
 
+/**
+ * Usuwa przyrostek z końca tekstu, o ile tekst się nim kończy.
+ *
+ * @param text Tekst wejściowy.
+ * @param suffix Przyrostek do usunięcia.
+ * @returns Tekst bez przyrostka albo tekst bez zmian, gdy nie kończy się tym przyrostkiem.
+ */
 function stripSuffix(text: string, suffix: string): string {
   return text.endsWith(suffix) ? text.slice(0, text.length - suffix.length) : text;
 }
@@ -100,6 +125,12 @@ function withoutKeys<T extends object>(value: T, keys: readonly (keyof T)[]): T 
   return copy as T;
 }
 
+/**
+ * Odwzorowuje stan końcowy zadania na rezultat.
+ *
+ * @param state Stan zadania.
+ * @returns Rezultat zadania albo wartość null, gdy stan nie jest stanem końcowym.
+ */
 function outcomeOf(state: string): Outcome | null {
   if (state === "done") return "success";
   if (state === "failed") return "failure";
@@ -107,27 +138,63 @@ function outcomeOf(state: string): Outcome | null {
   return null;
 }
 
+/**
+ * Ustala, czy stan zadania jest stanem końcowym.
+ *
+ * @param state Stan zadania.
+ * @returns Wartość prawdziwa, gdy stan jest końcowy; w przeciwnym razie wartość fałszywa.
+ */
 function isTerminalState(state: string): boolean {
   return outcomeOf(state) !== null;
 }
 
+/**
+ * Ustala, czy zadanie jest rozliczone, to jest w stanie końcowym i o tempie innym niż aktywne.
+ *
+ * @param job Zadanie opisane stanem oraz tempem.
+ * @returns Wartość prawdziwa, gdy zadanie jest rozliczone; w przeciwnym razie wartość fałszywa.
+ */
 function isSettled(job: Pick<JobState, "state" | "tempo">): boolean {
   return isTerminalState(job.state) && job.tempo !== "active";
 }
 
-/** Zadanie jednorazowe (szablon `exec` bez flag ponownego uruchomienia) nie jest wznawiane. */
+/**
+ * Ustala, czy zadanie jest jednorazowe. Zadanie jednorazowe stosuje szablon wykonania polecenia bez
+ * flag ponownego uruchomienia i nie podlega wznawianiu.
+ *
+ * @param job Zadanie opisane szablonem oraz flagami ponownego uruchomienia.
+ * @returns Wartość prawdziwa, gdy zadanie jest jednorazowe; w przeciwnym razie wartość fałszywa.
+ */
 function isOneShot(job: Pick<JobState, "template" | "respawnFlags">): boolean {
   return job.template === "exec" && job.respawnFlags.length === 0;
 }
 
+/**
+ * Ustala, czy zadanie jest zablokowane i wznawialne.
+ *
+ * @param job Zadanie opisane stanem, szablonem oraz flagami ponownego uruchomienia.
+ * @returns Wartość prawdziwa, gdy zadanie jest zablokowane i nie jest jednorazowe; w przeciwnym razie fałszywa.
+ */
 function isBlockedResumable(job: Pick<JobState, "state" | "template" | "respawnFlags">): boolean {
   return job.state === "blocked" && !isOneShot(job);
 }
 
+/**
+ * Ustala, czy zadanie może zostać ponownie uruchomione.
+ *
+ * @param job Zadanie opisane zapleczem, szablonem oraz flagami ponownego uruchomienia.
+ * @returns Wartość prawdziwa, gdy zadanie korzysta z zaplecza nadzorcy i nie jest jednorazowe; inaczej fałszywa.
+ */
 function isRespawnable(job: Pick<JobState, "backend" | "template" | "respawnFlags">): boolean {
   return job.backend === "daemon" && !isOneShot(job);
 }
 
+/**
+ * Ustala, czy zadanie oczekuje na pierwszą treść przed rozpoczęciem pracy.
+ *
+ * @param job Stan zadania.
+ * @returns Wartość prawdziwa, gdy zadanie oczekuje na pierwszą treść; w przeciwnym razie wartość fałszywa.
+ */
 function isAwaitingFirstPrompt(job: JobState): boolean {
   return (
     job.intent === "" && job.needs === AWAITING_PROMPT && job.tempo === "blocked" && !isSettled(job)
@@ -138,6 +205,13 @@ function startsLoop(text: string | undefined): boolean {
   return text?.trim().toLowerCase().startsWith("/loop") ?? false;
 }
 
+/**
+ * Ustala, czy zadanie wybudza się samoczynnie na podstawie rutyny, znacznika samowybudzenia,
+ * harmonogramu sesji albo pętli w treści.
+ *
+ * @param job Stan zadania.
+ * @returns Wartość prawdziwa, gdy zadanie wybudza się samoczynnie; w przeciwnym razie wartość fałszywa.
+ */
 function wakesItself(job: JobState): boolean {
   const hasCron = job.inFlight?.kinds.includes(SESSION_CRON) ?? false;
   const loops = startsLoop(job.intent) || startsLoop(job.initialPrompt);
@@ -145,8 +219,11 @@ function wakesItself(job: JobState): boolean {
 }
 
 /**
- * Znacznik samowybudzenia dotyczy wyłącznie harmonogramu sesji, a przy zapisanym wybudzeniu
- * dopiero po jego pierwszym odpaleniu i bez podtrzymania.
+ * Ustala, czy należy oznaczyć zadanie jako samowybudzające się. Znacznik dotyczy wyłącznie
+ * harmonogramu sesji, a przy zapisanym wybudzeniu dopiero po jego pierwszym odpaleniu i bez podtrzymania.
+ *
+ * @param inFlight Opis pracy w toku albo wartość niezdefiniowana.
+ * @returns Wartość prawdziwa, gdy zadanie należy oznaczyć jako samowybudzające się; inaczej fałszywa.
  */
 function shouldSelfWake(inFlight: InFlight | undefined): boolean {
   if (inFlight === undefined || !inFlight.kinds.includes(SESSION_CRON)) return false;
@@ -155,12 +232,25 @@ function shouldSelfWake(inFlight: InFlight | undefined): boolean {
   return wake.fires >= 1 && wake.keepalive !== true;
 }
 
-/** Stary zapis bez tempa daje `blocked` przy ustawionej fladze potrzeby, a w innym razie `idle`. */
+/**
+ * Wyprowadza tempo zadania ze starszego zapisu. Zapis bez tempa daje tempo zablokowane przy ustawionej
+ * fladze potrzeby, a w innym razie tempo bezczynne.
+ *
+ * @param tempo Tempo zapisane albo wartość niezdefiniowana.
+ * @param needsYou Flaga potrzeby uwagi albo wartość niezdefiniowana.
+ * @returns Wyprowadzone tempo zadania.
+ */
 function tempoFromLegacy(tempo: Tempo | undefined, needsYou: boolean | undefined): Tempo {
   return tempo ?? (needsYou === true ? "blocked" : "idle");
 }
 
-/** Czas ostatniego stanu końcowego ma tylko zadanie rozliczone; z nierozliczonego jest on usuwany. */
+/**
+ * Normalizuje stan zadania przed zapisem. Czas ostatniego stanu końcowego posiada wyłącznie zadanie
+ * rozliczone; ze stanu nierozliczonego czas ten jest usuwany.
+ *
+ * @param job Stan zadania do znormalizowania.
+ * @returns Znormalizowany stan zadania.
+ */
 function normalizeForWrite(job: JobState): JobState {
   const hasCron = job.inFlight?.kinds.includes(SESSION_CRON) === true;
   let next = job;
@@ -175,6 +265,7 @@ function normalizeForWrite(job: JobState): JobState {
   return next.lastTerminalAt !== undefined ? withoutKeys(next, ["lastTerminalAt"]) : next;
 }
 
+/** Zestaw wejściowy utworzenia stanu zadania obejmujący sesję, katalog, szablon, intencję oraz pola opcjonalne. */
 interface NewJobInput {
   sessionId: string;
   cwd: string;
@@ -189,7 +280,14 @@ interface NewJobInput {
   initialPrompt?: string;
 }
 
-/** Skrót zadania to pierwsze osiem znaków identyfikatora sesji. */
+/**
+ * Tworzy początkowy stan zadania. Krótki identyfikator zadania stanowi pierwsze osiem znaków
+ * identyfikatora sesji.
+ *
+ * @param input Zestaw wejściowy utworzenia stanu zadania.
+ * @param nowIso Bieżący znacznik czasu w formacie ISO.
+ * @returns Początkowy stan zadania.
+ */
 function initialJobState(input: NewJobInput, nowIso: string): JobState {
   return {
     state: "working",
@@ -213,15 +311,26 @@ function initialJobState(input: NewJobInput, nowIso: string): JobState {
   };
 }
 
+/** Opcje rozliczenia zadania: sposób wznawiania. */
 interface SettleOptions {
   resumable?: Resumable;
 }
 
+/** Wynik rozliczenia zadania: brak zmiany albo rozliczenie ze zaktualizowanym stanem. */
 type SettleResult = { kind: "none" } | { kind: "settled" | "dead-epoch"; job: JobState };
 
 /**
- * Zadanie zablokowane i wznawialne nie jest rozliczane po awarii, bo można je wznowić. Zadanie
- * wznawiane samoczynnie, które zawiodło dawniej niż wiek martwej epoki, jest zapisywane jako zatrzymane.
+ * Rozlicza zadanie na podstawie rezultatu i progów czasowych. Zadanie zablokowane i wznawialne nie
+ * jest rozliczane po niepowodzeniu, ponieważ można je wznowić; zadanie wznawiane samoczynnie, które
+ * zawiodło dawniej niż wiek martwej epoki, zapisywane jest jako zatrzymane.
+ *
+ * @param job Stan zadania albo wartość niezdefiniowana.
+ * @param outcome Rezultat rozliczenia.
+ * @param detail Szczegół rozliczenia.
+ * @param options Opcje rozliczenia.
+ * @param thresholds Progi czasowe zadania.
+ * @param now Bieżący znacznik czasu w milisekundach.
+ * @returns Wynik rozliczenia zadania.
  */
 function settleJob(
   job: JobState | undefined,
@@ -280,8 +389,14 @@ function reapMarks(
 }
 
 /**
- * Zadanie bez żywego procesu roboczego, starsze niż okres łaski i niepodtrzymywane jest pokazywane
- * jako sierota.
+ * Buduje obraz zadania bez żywego procesu roboczego do prezentacji. Zadanie bez żywego procesu,
+ * starsze niż okres łaski i niepodtrzymywane, prezentowane jest jako proces osierocony.
+ *
+ * @param job Stan zadania.
+ * @param live Znacznik żywotności procesu roboczego.
+ * @param now Bieżący znacznik czasu w milisekundach.
+ * @param thresholds Progi czasowe zadania.
+ * @returns Stan zadania przystosowany do prezentacji.
  */
 function displayWithoutWorker(
   job: JobState,
@@ -344,3 +459,8 @@ export type {
   SettleOptions,
   SettleResult,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

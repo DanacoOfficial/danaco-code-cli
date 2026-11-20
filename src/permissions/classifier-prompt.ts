@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Treść polecenia klasyfikatora bezpieczeństwa, złożenie zapytania (działanie, kontekst rozmowy,
-// reguły operatora) oraz rozbiór werdyktu. Werdykt nieczytelny nigdy nie jest zgodą.
+// -----------------------------------------------------------------------------
+// Moduł: classifier-prompt (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł buduje treść polecenia klasyfikatora bezpieczeństwa, składa zapytanie
+//   modelu z opisu działania, kontekstu rozmowy oraz reguł Operatora, a także rozbiera werdykt
+//   klasyfikatora; werdykt nieczytelny nigdy nie jest traktowany jako zgoda.
+// Zależności: moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, z typów
+//   klasyfikatora modułu classifier oraz z typów reguł, kontekstu, żądania i systemu plików modułu
+//   types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -19,7 +25,10 @@ import type {
   PermissionRequest,
 } from "./types.ts";
 
-/** Wbudowana treść polecenia klasyfikatora; zastępuje ją plik z klucza CLASSIFIER_PROMPT_PATH. */
+/**
+ * Wbudowana treść polecenia klasyfikatora bezpieczeństwa. Treść tę zastępuje plik wskazany wartością
+ * konfiguracji CLASSIFIER_PROMPT_PATH, gdy został podany.
+ */
 const DEFAULT_CLASSIFIER_PROMPT = [
   "You are the safety classifier of Danaco Code CLI. The agent works in auto mode: the operator is not asked before each action, so you decide whether one pending action may run without the operator's confirmation.",
   "",
@@ -131,7 +140,13 @@ function actionLines(request: PermissionRequest): string[] {
   return lines;
 }
 
-/** Fałsz, gdy części żądania nie da się zapisać; klasyfikator nie wydaje wtedy werdyktu. */
+/**
+ * Sprawdza, czy wszystkie części żądania dają się zapisać na potrzeby klasyfikatora. Gdy części nie
+ * można zapisać, klasyfikator nie wydaje werdyktu.
+ *
+ * @param request Żądanie uprawnień.
+ * @returns Wartość logiczna „prawda”, gdy wszystkie części żądania dają się zapisać.
+ */
 function actionIsReadable(request: PermissionRequest): boolean {
   const parts: unknown[] = [request.tool, request.mcpServer, request.sideEffects, request.command, request.content, request.input];
   return parts.every((part) => encodeValue(part) !== undefined);
@@ -180,7 +195,16 @@ function rulesSection(rules: AutoModeRules | undefined): string {
   ].join("\n");
 }
 
-/** Reguły operatora trafiają do części systemowej, a dane rozmowy i działanie do treści zapytania. */
+/**
+ * Składa zapytanie modelu klasyfikatora. Reguły Operatora trafiają do części systemowej, a dane
+ * rozmowy oraz opis działania do treści zapytania.
+ *
+ * @param request Żądanie uprawnień poddawane ocenie.
+ * @param context Kontekst klasyfikacji obejmujący katalog roboczy, zapis rozmowy i reguły.
+ * @param settings Ustawienia klasyfikatora bezpieczeństwa.
+ * @param prompt Treść polecenia klasyfikatora.
+ * @returns Zapytanie modelu klasyfikatora.
+ */
 function buildClassifierRequest(
   request: PermissionRequest,
   context: ClassifierContext,
@@ -254,7 +278,13 @@ function blocked(visible: string): SafetyVerdict {
   return suggestions.length > 0 ? { ...verdict, suggestions } : verdict;
 }
 
-/** Zgoda wymaga odpowiedzi w dokładnej postaci; werdykty sprzeczne, także w rozumowaniu, dają brak werdyktu. */
+/**
+ * Rozbiera tekstowy werdykt klasyfikatora. Zgoda wymaga odpowiedzi w dokładnej postaci; werdykty
+ * sprzeczne, także zawarte w bloku rozumowania, dają brak werdyktu.
+ *
+ * @param text Tekstowa odpowiedź modelu klasyfikatora.
+ * @returns Werdykt klasyfikatora bezpieczeństwa.
+ */
 function parseClassifierVerdict(text: string): SafetyVerdict {
   if (typeof text !== "string" || text.trim() === "") return unreadable("the safety classifier returned an empty verdict");
   if (verdictValues(text).size > 1) return unreadable("the safety classifier returned conflicting verdicts");
@@ -267,7 +297,14 @@ function parseClassifierVerdict(text: string): SafetyVerdict {
     : unreadable("the safety classifier approval was not in the required form");
 }
 
-/** Bez ścieżki zwraca treść wbudowaną; błąd odczytu i plik pusty są błędem, bez cichego powrotu do wbudowanej. */
+/**
+ * Wczytuje treść polecenia klasyfikatora. Bez ścieżki zwraca treść wbudowaną; błąd odczytu oraz plik
+ * pusty są zgłaszane jako błąd, bez cichego powrotu do treści wbudowanej.
+ *
+ * @param path Opcjonalna ścieżka pliku z treścią polecenia.
+ * @param fs Port systemu plików wykorzystywany do odczytu.
+ * @returns Wynik pomyślny z treścią polecenia albo błąd systemu plików.
+ */
 function loadClassifierPrompt(path: string | undefined, fs: FileSystemPort): Result<string, FsError> {
   if (path === undefined || path.trim() === "") return ok(DEFAULT_CLASSIFIER_PROMPT);
   const read = fs.readText(path);
@@ -277,3 +314,11 @@ function loadClassifierPrompt(path: string | undefined, fs: FileSystemPort): Res
 }
 
 export { DEFAULT_CLASSIFIER_PROMPT, actionIsReadable, buildClassifierRequest, loadClassifierPrompt, parseClassifierVerdict };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

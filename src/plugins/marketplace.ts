@@ -3,9 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rejestr źródeł marketplace pluginów: odczyt lokalnego indeksu `marketplace.json`, blokady źródeł
-// oraz wyszukiwanie wpisów. Moduł nie pobiera niczego z sieci; pobieranie realizuje integrator przez
-// wstrzykiwany port sieciowy. Identyfikator pluginu ma postać `name` albo `name@marketplace`.
+// Moduł: rejestr źródeł marketplace pluginów podsystemu Code CLI.
+// Odpowiedzialność: moduł czyta lokalny indeks marketplace, prowadzi rejestr znanych źródeł z obsługą
+// blokad oraz wyszukuje wpisy po nazwie i opisie. Moduł nie pobiera niczego z sieci; pobieranie
+// realizuje warstwa integracyjna przez wstrzykiwany port sieciowy. Identyfikator pluginu ma postać
+// samej nazwy albo nazwy połączonej z identyfikatorem marketplace.
+// Zależności: moduł korzysta z konstruktorów wyników modułu shared, z typu PluginFs oraz nazw
+// katalogów manifestu modułu manifest, a także z funkcji środowiska wykonawczego do pracy ze ścieżkami.
 
 import { join } from "node:path";
 import { err, ok } from "../shared/index.ts";
@@ -51,6 +55,7 @@ interface ResolvedEntry {
   marketplace: string;
 }
 
+// Nazwa pliku indeksu marketplace.
 const MARKETPLACE_FILE = "marketplace.json";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -231,3 +236,9 @@ export {
   MARKETPLACE_FILE,
 };
 export type { MarketplaceEntry, MarketplaceOwner, Marketplace, MarketplaceError, MarketplaceErrorCode, ResolvedEntry };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

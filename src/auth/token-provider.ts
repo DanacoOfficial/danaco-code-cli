@@ -1,9 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Dostawcy tokenu: stały oraz OAuth, który odświeża token przed wygaśnięciem, jednym żądaniem
-// naraz, i przyjmuje odświeżenie wykonane przez inny proces.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: token-provider (sektor auth Danaco Code).
+// Odpowiedzialność: moduł dostarcza implementacje dostawców tokenu uwierzytelnienia. Dostawca stały
+//   zwraca niezmienną wartość tokenu, natomiast dostawca OAuth odświeża token przed jego
+//   wygaśnięciem, wykonuje najwyżej jedno żądanie odświeżenia naraz oraz przyjmuje token odświeżony
+//   w międzyczasie przez inny proces, korzystając z blokady międzyprocesowej.
+// Zależności: typ błędu domeny i zegar systemowy ze sektora współdzielonego, funkcje oceny
+//   poświadczeń, abstrakcja magazynu poświadczeń, klient OAuth, klasyfikacja unieważnień oraz
+//   blokada odświeżenia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -15,6 +23,11 @@ import { isRefreshTokenExpired } from "./revocation.ts";
 import { acquireRefreshLock } from "./refresh-lock.ts";
 import type { RefreshLockOptions } from "./refresh-lock.ts";
 
+/**
+ * Kontrakt dostawcy tokenu uwierzytelnienia. Pole `source` wskazuje nazwę źródła tokenu; metoda
+ * `getToken` zwraca aktualny token, metoda `invalidate` wymusza odświeżenie, a metoda `expiresAt`
+ * podaje znacznik czasu wygaśnięcia albo wartość null.
+ */
 interface TokenProvider {
   readonly source: string;
   getToken(): Promise<string>;
@@ -22,6 +35,10 @@ interface TokenProvider {
   expiresAt(): number | null;
 }
 
+/**
+ * Dostawca tokenu zwracający stałą, przekazaną w konstruktorze wartość tokenu wraz z opcjonalnym
+ * znacznikiem czasu wygaśnięcia.
+ */
 class StaticTokenProvider implements TokenProvider {
   readonly source: string;
   readonly #token: string;
@@ -40,6 +57,11 @@ class StaticTokenProvider implements TokenProvider {
   }
 }
 
+/**
+ * Wynik próby odświeżenia tokenu OAuth: odświeżono, odświeżenie zbędne, brak tokenu odświeżenia,
+ * znany martwy token odświeżenia, konto wstrzymane, niepowodzenie odświeżenia, zajęta blokada albo
+ * błąd blokady.
+ */
 type RefreshOutcome =
   | "refreshed"
   | "not_needed"
@@ -50,6 +72,10 @@ type RefreshOutcome =
   | "lock_busy"
   | "lock_error";
 
+/**
+ * Opcje konfiguracji dostawcy tokenu OAuth: magazyn poświadczeń, klient OAuth, margines
+ * wyprzedzenia wygaśnięcia, opcjonalny zegar i rejestrator oraz parametry blokady międzyprocesowej.
+ */
 interface OAuthTokenProviderOptions {
   store: CredentialStore;
   oauth: OAuthClient;
@@ -61,7 +87,14 @@ interface OAuthTokenProviderOptions {
   lockOptions?: RefreshLockOptions;
 }
 
-/** Po invalid_grant token odświeżenia jest uznany za martwy, a logowanie na dysku czyszczone. */
+/**
+ * Dostawca tokenu OAuth odświeżający token z wyprzedzeniem względem jego wygaśnięcia.
+ *
+ * Odświeżenie jest chronione blokadą w obrębie procesu oraz, gdy wskazano katalog blokady, blokadą
+ * międzyprocesową. Po odpowiedzi o nieprawidłowym nadaniu token odświeżenia jest uznawany za
+ * martwy, a zapisane logowanie zostaje wyczyszczone. Token odświeżony w międzyczasie przez inny
+ * proces jest przyjmowany bez dodatkowego żądania.
+ */
 class OAuthTokenProvider implements TokenProvider {
   readonly source = "credentials-store";
   readonly deadRefreshTokens = new Set<string>();
@@ -85,6 +118,15 @@ class OAuthTokenProvider implements TokenProvider {
     this.#clock = options.clock ?? systemClock;
     this.#logger = options.logger;
   }
+  /**
+   * Zwraca aktualny token dostępu, odświeżając go, gdy jest bliski wygaśnięcia albo gdy wymuszono
+   * odświeżenie.
+   *
+   * @returns Aktualny token dostępu.
+   * @throws DanacoError o kodzie AUTH_NO_CREDENTIALS, gdy brak użytecznych poświadczeń, albo o
+   *   kodzie zależnym od wyniku, gdy odświeżenie nie dostarczyło użytecznego tokenu.
+   * @sideeffect Może wykonać żądanie odświeżenia i zapisać zaktualizowane poświadczenia.
+   */
   async getToken(): Promise<string> {
     const current = await this.#current();
     if (!this.#forceRefresh && !isExpiring(current, this.#clock.now(), this.#marginMs)) return current.accessToken;
@@ -93,9 +135,19 @@ class OAuthTokenProvider implements TokenProvider {
     if (outcome === "refreshed" || outcome === "not_needed") return after.accessToken;
     throw new DanacoError(`AUTH_${outcome.toUpperCase()}`, `token refresh did not produce a usable token: ${outcome}`);
   }
+  /**
+   * Wymusza odświeżenie tokenu przy kolejnym pobraniu.
+   *
+   * @sideeffect Ustawia znacznik wymuszonego odświeżenia.
+   */
   invalidate(): void {
     this.#forceRefresh = true;
   }
+  /**
+   * Zwraca znacznik czasu wygaśnięcia ostatnio odczytanych poświadczeń.
+   *
+   * @returns Znacznik czasu wygaśnięcia albo wartość null, gdy nie jest znany.
+   */
   expiresAt(): number | null {
     return this.#lastExpiresAt;
   }
@@ -212,3 +264,11 @@ class OAuthTokenProvider implements TokenProvider {
 
 export type { TokenProvider, OAuthTokenProviderOptions, RefreshOutcome };
 export { StaticTokenProvider, OAuthTokenProvider };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

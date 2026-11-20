@@ -1,14 +1,26 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: magazyn zadań harmonogramu sesji Code CLI.
+// Odpowiedzialność: moduł przechowuje definicje zadań, stan ich wykonania, licznik identyfikatorów oraz
+// skrzynkę komunikatów w obszarze roboczym harmonogramu należącym do sesji, a także wyznacza stan zadania
+// z jego definicji i stanu wykonania.
+// Zależności: moduł korzysta z synchronicznych operacji systemu plików środowiska wykonawczego oraz z typu
+// błędu ToolError rdzenia narzędzi.
 
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ToolError } from "../core/index.ts";
 
+/** Tryb doręczania wyników uruchomień terminowych do kontekstu sesji. */
 type DeliverMode = "always" | "error" | "change" | "none";
+/** Zachowanie wobec terminu przypadającego w czasie trwania poprzedniego uruchomienia. */
 type OverlapMode = "skip" | "queue";
+/** Stan zadania wyliczany z jego definicji oraz stanu wykonania. */
 type TaskStatus = "active" | "paused" | "completed" | "expired";
+/** Źródło uruchomienia zadania: termin harmonogramu albo polecenie ręczne. */
 type RunTrigger = "schedule" | "manual";
 
 /** Definicja zadania: treść ustalona przez agenta; zmienia ją wyłącznie wstrzymanie i wznowienie. */
@@ -33,6 +45,7 @@ interface TaskDefinition {
   run_max_chars?: number | null;
 }
 
+/** Zapis pojedynczego uruchomienia zadania w historii: chwila, wyzwalacz, wynik, kod wyjścia oraz pliki. */
 interface RunEntry {
   at: number;
   trigger: RunTrigger;
@@ -57,10 +70,12 @@ interface TaskRuntime {
   history: RunEntry[];
 }
 
+/** Wzorzec poprawnego identyfikatora zadania harmonogramu, stosowany również w schematach narzędzi. */
 const ID_PATTERN = "^cron-[0-9]+$";
 const ID_FORMAT = new RegExp(ID_PATTERN);
 const DEFINITION_FILE = /^(cron-[0-9]+)\.json$/;
 
+/** Zwraca stan wykonania zadania w postaci początkowej, przed pierwszym uruchomieniem. */
 function emptyRuntime(): TaskRuntime {
   return { next_run: null, last_run: null, last_exit: null, run_count: 0, skipped: 0, ended: null, running: null, queued: false, last_hash: null, history: [] };
 }
@@ -190,3 +205,9 @@ function statusOf(definition: TaskDefinition, runtime: TaskRuntime, now: number)
 
 export { CronStore, statusOf, emptyRuntime, ID_PATTERN };
 export type { TaskDefinition, TaskRuntime, RunEntry, DeliverMode, OverlapMode, TaskStatus, RunTrigger };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

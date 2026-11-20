@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: prowadzenie przekazania zadań agentom.
+// Odpowiedzialność: moduł przekazuje wybrane zadania agentom, prowadzi każdego do końca tury, rozlicza
+// koszt i wynik na podstawie deklaracji agenta, obsługuje kolejne fale przekazań oraz wznawia
+// przekazanie przerwane zakończeniem procesu.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych oraz modułów plan i ports programu
+// przekazywania.
 
 import { errorText } from "../../core/index.ts";
 import type { Clock } from "../../core/index.ts";
@@ -241,3 +249,9 @@ class Dispatcher {
 
 export { Dispatcher, composeTask, readDeclaration, STOP_REASON };
 export type { AssignmentState, DispatchState, DoneMode, AssignmentRecord, DispatchRecord, DispatcherDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -16,3 +16,8 @@ danaco-official/
 in.txt
 *.tmp
 *.bak
+apps/
+desktop-4.23118.0/
+nexus-results/
+*.asar
+*.jsc

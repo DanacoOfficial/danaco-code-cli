@@ -1,13 +1,26 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: funkcje wspólne programu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł gromadzi narzędzia pomocnicze współdzielone przez narzędzia
+//   Status oraz Report: wspólne pola schematu wyniku, obliczanie skrótu stanu, odczyt plików
+//   wierszy JSON, rozbiór granicy czasu, formatowanie czasu, liczb i ścieżek oraz składanie
+//   wyniku narzędzia w postaci tekstowej albo obiektu danych. Operacje na plikach ograniczają
+//   się do odczytu metadanych i treści; moduł nie modyfikuje stanu systemu.
+// Zależności: moduły standardowe node:crypto oraz node:fs, a także typy JsonSchemaProperty,
+//   ToolResult i klasa ToolError z rdzenia sektora narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { ToolError } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolResult } from "../core/index.ts";
 
+/** Dopuszczalne poziomy szczegółowości wyniku narzędzi programu sesji. */
 const VERBOSITIES = ["quiet", "normal", "verbose"] as const;
+/** Pojedynczy poziom szczegółowości wyniku z listy VERBOSITIES. */
 type Verbosity = (typeof VERBOSITIES)[number];
 
 /** Parametry wspólne obu narzędzi programu: postać i szczegółowość wyniku oraz wybór pól danych. */
@@ -138,12 +151,19 @@ function selectFields(source: Record<string, unknown>, fields: readonly string[]
   return picked;
 }
 
+/** Wspólne pola wejściowe sterujące postacią i szczegółowością wyniku narzędzia. */
 interface OutputInput {
   verbosity?: unknown;
   format?: unknown;
   fields?: unknown;
 }
 
+/**
+ * Ustala poziom szczegółowości wyniku na podstawie pola wejściowego.
+ *
+ * @param input Obiekt wejściowy narzędzia, z którego odczytywane jest pole verbosity.
+ * @returns Wartość quiet albo verbose, gdy pole ma taką wartość; w pozostałych przypadkach normal.
+ */
 function verbosityOf(input: OutputInput): Verbosity {
   return input.verbosity === "quiet" || input.verbosity === "verbose" ? input.verbosity : "normal";
 }
@@ -158,3 +178,11 @@ function shapeOutput(input: OutputInput, text: string, data: Record<string, unkn
 
 export { VERBOSITIES, OUTPUT_PROPERTIES, etagOf, fileStamp, readJsonLines, parseSince, clip, clockTime, shortDuration, compactCount, sessionRef, counterText, selectFields, verbosityOf, shapeOutput };
 export type { Verbosity, OutputInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

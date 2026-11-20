@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: bash (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie Bash, które wykonuje polecenie powłoki bash
+//   w tle w ramach trwałej sesji terminala i doręcza wynik po zakończeniu polecenia.
+// Zależności: funkcja defineTool z modułu wspólnego narzędzi natywnych, funkcja executeCommand
+//   z modułu execute oraz definicja parametrów wspólnych z modułu request.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineTool } from "../core/index.ts";
 import { executeCommand } from "./execute.ts";
@@ -17,7 +25,11 @@ const DESCRIPTION = [
   "Do czytania i szukania w plikach służą Read, SearchFile i SearchContent. Poświadczeń nie wpisuje się w poleceniu ani w env.",
 ].join("\n");
 
-/** Narzędzie Bash programu Danaco Terminal. */
+/**
+ * Definicja narzędzia Bash programu Danaco Terminal. Narzędzie wykonuje polecenie powłoki bash
+ * w tle w ramach trwałej sesji terminala, zachowuje stan sesji między wywołaniami i doręcza
+ * wynik po zakończeniu polecenia.
+ */
 const bash = defineTool<Input>({
   name: "Bash",
   title: "Bash",
@@ -30,3 +42,11 @@ const bash = defineTool<Input>({
 });
 
 export { bash };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Jądro sesji: rejestracja magazynów stanu w kolejności zależności, wykonywanie komend i redukcja
-// zdarzeń, niezmienniki, stan zdrowia, migawki, przywracanie oraz rozgałęzianie sesji.
+// -----------------------------------------------------------------------------
+// Moduł: session-kernel (sektor core Danaco Code).
+// Odpowiedzialność: moduł udostępnia jądro sesji koordynujące magazyny stanu. Rejestruje magazyny
+//   w kolejności zależności, wykonuje komendy i redukuje zdarzenia, weryfikuje niezmienniki oraz
+//   stan zdrowia, tworzy i przywraca obrazy sesji, a także rozgałęzia sesje.
+// Zależności: konstruktory wyniku `err` i `ok` oraz typ `Result` z sektora współdzielonego, typ
+//   `CoreConfig`, typy zdarzeń, szyna zdarzeń, typy magazynu, klasy błędów rdzenia, magazyn
+//   treściowo-adresowany, procedury obrazów sesji oraz procedury grafu derywacji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -20,35 +26,58 @@ import { buildImage, restoreImage } from "./snapshot.ts";
 import { buildDerivationGraph, explainDerivation, runDerivations } from "./derivation.ts";
 import type { DerivationGraph } from "./derivation.ts";
 
+/** Magazyn stanu w postaci używanej przez jądro sesji, o niesparametryzowanym typie stanu. */
 type AnyStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
+/** Wynik wykonania komendy; pole `events` zawiera zdarzenia opublikowane w następstwie komendy. */
 interface DispatchResult {
   readonly events: readonly EnvelopedEvent[];
 }
 
+/** Opcje tworzenia obrazu sesji; pole `parentImageHash` wskazuje skrót obrazu nadrzędnego. */
 interface SnapshotOptions {
   readonly parentImageHash?: string | null;
 }
 
+/**
+ * Opcje przywracania obrazu sesji; pole `migrations` zawiera procedury migracji obrazu treściowego
+ * magazynu do bieżącej wersji schematu, indeksowane identyfikatorem magazynu.
+ */
 interface RestoreOptions {
   readonly migrations?: Readonly<Record<string, (blob: ContentBlob) => ContentBlob>>;
 }
 
+/**
+ * Opcje rozgałęziania sesji. Pole `rewrite` pozwala przekształcić obrazy treściowe magazynów
+ * rodzica przed odtworzeniem w jądrze potomnym, na przykład w celu zmiany stanu tożsamości.
+ */
 interface ForkOptions {
-  /** Zmienia bloby obrazu rodzica przed odtworzeniem w jądrze potomnym, na przykład stan tożsamości. */
   readonly rewrite?: (blobs: Readonly<Record<string, ContentBlob>>) => Readonly<Record<string, ContentBlob>>;
 }
 
+/** Wynik rozgałęzienia sesji; pole `kernel` zawiera jądro potomne, a pole `image` jego obraz początkowy. */
 interface ForkResult {
   readonly kernel: SessionKernel;
   readonly image: SessionImage;
 }
 
+/**
+ * Zbiorczy stan zdrowia jądra. Pole `level` zawiera najwyższy stwierdzony poziom stanu, a pole
+ * `stores` raporty stanu zdrowia poszczególnych magazynów indeksowane ich identyfikatorami.
+ */
 interface KernelHealth {
   readonly level: "ok" | "degraded" | "failing";
   readonly stores: Readonly<Record<string, HealthReport>>;
 }
 
+/**
+ * Porządkuje magazyny w kolejności topologicznej zgodnej z ich zależnościami.
+ *
+ * @param stores Magazyny do uporządkowania.
+ * @returns Magazyny w kolejności, w której każdy magazyn występuje po swoich zależnościach.
+ * @throws UnknownStore, gdy magazyn zależy od magazynu nieobecnego na liście.
+ * @throws Error, gdy zależności magazynów tworzą cykl.
+ */
 function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   const byId = new Map(stores.map((store) => [store.id, store]));
   const visited = new Set<string>();
@@ -71,7 +100,12 @@ function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   return ordered;
 }
 
-/** Komenda wywołuje zdarzenia, które redukują wszystkie magazyny stanu w kolejności zależności. */
+/**
+ * Jądro sesji koordynujące rejestrowane magazyny stanu. Komenda skierowana do magazynu wywołuje
+ * zdarzenia, które redukują wszystkie magazyny w kolejności zależności, a następnie wyzwalają
+ * przeliczenie magazynów pochodnych. Jądro udostępnia również weryfikację niezmienników i stanu
+ * zdrowia oraz tworzenie, przywracanie i rozgałęzianie obrazów sesji.
+ */
 class SessionKernel {
   readonly sessionId: string;
   readonly #bus: EventBus;
@@ -83,24 +117,41 @@ class SessionKernel {
   #lastSeq = 0;
   readonly #images: string[] = [];
 
+  /**
+   * Tworzy jądro sesji.
+   *
+   * @param sessionId Identyfikator sesji.
+   * @param bus Szyna zdarzeń publikująca i utrwalająca zdarzenia sesji.
+   * @param config Konfiguracja rdzenia przekazywana magazynom.
+   */
   constructor(sessionId: string, bus: EventBus, config: CoreConfig) {
     this.sessionId = sessionId;
     this.#bus = bus;
     this.#config = config;
   }
 
+  /** Zwraca szynę zdarzeń wykorzystywaną przez jądro sesji. */
   get bus(): EventBus {
     return this.#bus;
   }
 
+  /** Zwraca konfigurację rdzenia wykorzystywaną przez jądro sesji. */
   get config(): CoreConfig {
     return this.#config;
   }
 
+  /** Zwraca numer sekwencji ostatniego zdarzenia uwzględnionego przez jądro. */
   get lastSeq(): number {
     return this.#lastSeq;
   }
 
+  /**
+   * Rejestruje magazyn stanu w jądrze, inicjuje jego stan oraz przelicza kolejność zależności i
+   * graf derywacji.
+   *
+   * @param store Magazyn stanu do zarejestrowania.
+   * @throws Error, gdy magazyn o tym samym identyfikatorze jest już zarejestrowany.
+   */
   register<S, E extends StoreEvent, C extends StoreCommand, V extends ViewModel>(store: StateStore<S, E, C, V>): void {
     if (this.#stores.has(store.id)) throw new Error(`Store already registered: ${store.id}`);
     const erased = store as unknown as AnyStore;
@@ -110,28 +161,61 @@ class SessionKernel {
     this.#graph = buildDerivationGraph(this.#ordered);
   }
 
+  /**
+   * Zwraca identyfikatory zarejestrowanych magazynów w kolejności zależności.
+   *
+   * @returns Identyfikatory magazynów w kolejności topologicznej.
+   */
   storeIds(): readonly string[] {
     return this.#ordered.map((store) => store.id);
   }
 
+  /**
+   * Zwraca bieżący stan wskazanego magazynu.
+   *
+   * @param storeId Identyfikator magazynu.
+   * @returns Bieżący stan magazynu.
+   * @throws UnknownStore, gdy magazyn nie jest zarejestrowany.
+   */
   state<S>(storeId: string): S {
     if (!this.#stores.has(storeId)) throw new UnknownStore(storeId);
     return this.#states.get(storeId) as S;
   }
 
+  /**
+   * Buduje model widoku wskazanego magazynu.
+   *
+   * @param storeId Identyfikator magazynu.
+   * @returns Model widoku magazynu.
+   * @throws UnknownStore, gdy magazyn nie jest zarejestrowany.
+   */
   view<V extends ViewModel>(storeId: string): V {
     const store = this.#stores.get(storeId);
     if (!store) throw new UnknownStore(storeId);
     return store.selectView(this.#states.get(storeId), this.#config, this.#lastSeq) as V;
   }
 
+  /**
+   * Buduje modele widoku wszystkich zarejestrowanych magazynów.
+   *
+   * @returns Odwzorowanie identyfikatorów magazynów na ich modele widoku.
+   */
   views(): Readonly<Record<string, ViewModel>> {
     const out: Record<string, ViewModel> = {};
     for (const store of this.#ordered) out[store.id] = this.view(store.id);
     return out;
   }
 
-  /** Błąd `apply` albo naruszenie inwariantu wraca jako `Result` z błędem. */
+  /**
+   * Wykonuje komendę skierowaną do magazynu, publikuje wynikające zdarzenia oraz weryfikuje
+   * niezmienniki po redukcji.
+   *
+   * @param storeId Identyfikator magazynu docelowego.
+   * @param command Komenda do wykonania.
+   * @param options Opcje korelacji; pola `causedBy` oraz `correlationId` wiążą zdarzenia.
+   * @returns Wynik z opublikowanymi zdarzeniami albo wynik błędu, gdy magazyn jest nieznany,
+   *   wykonanie komendy zwróciło błąd albo redukcja naruszyła niezmiennik.
+   */
   dispatch<C extends StoreCommand>(storeId: string, command: C, options: { causedBy?: number; correlationId?: string } = {}): Result<DispatchResult, Error> {
     const store = this.#stores.get(storeId);
     if (!store) return err(new UnknownStore(storeId));
@@ -154,14 +238,30 @@ class SessionKernel {
     return ok({ events });
   }
 
+  /**
+   * Publikuje zdarzenie zewnętrzne i redukuje je we wszystkich magazynach.
+   *
+   * @param input Postać wejściowa zdarzenia.
+   * @returns Kompletne zdarzenie w kopercie wraz z nadanymi metadanymi.
+   */
   ingest<P>(input: EventInput<P>): EnvelopedEvent<P> {
     return this.#publishAndReduce(input);
   }
 
+  /**
+   * Odtwarza stan jądra przez ponowną redukcję wskazanych zdarzeń w kolejności.
+   *
+   * @param events Zdarzenia do ponownej redukcji.
+   */
   replay(events: readonly EnvelopedEvent[]): void {
     for (const event of events) this.#reduceAll(event);
   }
 
+  /**
+   * Weryfikuje niezmienniki wszystkich zarejestrowanych magazynów.
+   *
+   * @returns Zbiorczy raport niezmienników; naruszenia są opatrzone identyfikatorem magazynu.
+   */
   invariants(): InvariantReport {
     const list: string[] = [];
     for (const store of this.#ordered) {
@@ -171,6 +271,11 @@ class SessionKernel {
     return list.length === 0 ? { ok: true, violations: [] } : { ok: false, violations: list };
   }
 
+  /**
+   * Ustala zbiorczy stan zdrowia jądra na podstawie stanów zdrowia poszczególnych magazynów.
+   *
+   * @returns Zbiorczy stan zdrowia jądra wraz z raportami magazynów.
+   */
   health(): KernelHealth {
     const stores: Record<string, HealthReport> = {};
     let level: KernelHealth["level"] = "ok";
@@ -183,6 +288,14 @@ class SessionKernel {
     return { level, stores };
   }
 
+  /**
+   * Tworzy obraz sesji, utrwalając obrazy treściowe wszystkich magazynów w magazynie
+   * treściowo-adresowanym.
+   *
+   * @param contentStore Magazyn treściowo-adresowany przyjmujący obrazy treściowe magazynów.
+   * @param options Opcje tworzenia obrazu, w tym skrót obrazu nadrzędnego.
+   * @returns Utworzony obraz sesji.
+   */
   snapshot(contentStore: ContentStore, options: SnapshotOptions = {}): SessionImage {
     const blobs: Record<string, ContentBlob> = {};
     for (const store of this.#ordered) blobs[store.id] = store.snapshot(this.#states.get(store.id));
@@ -197,8 +310,16 @@ class SessionKernel {
   }
 
   /**
-   * Obraz w innej wersji schematu przechodzi migrację z `options.migrations`; bez niej kończy się
-   * błędem `RestoreMismatch`. Numer `lastSeq` nigdy nie maleje.
+   * Przywraca stan jądra z obrazu sesji.
+   *
+   * Obraz treściowy magazynu w innej wersji schematu przechodzi migrację z opcji `migrations`; jej
+   * brak powoduje błąd. Numer sekwencji jądra nigdy nie maleje w wyniku przywracania.
+   *
+   * @param image Obraz sesji do przywrócenia.
+   * @param contentStore Magazyn treściowo-adresowany, z którego odczytywane są obrazy treściowe.
+   * @param options Opcje przywracania, w tym procedury migracji schematu.
+   * @throws RestoreMismatch, gdy obraz nie zawiera wpisu magazynu, brakuje procedury migracji albo
+   *   migracja nie uzgodniła wersji schematu.
    */
   restore(image: SessionImage, contentStore: ContentStore, options: RestoreOptions = {}): void {
     const blobs = restoreImage(image, contentStore);
@@ -221,8 +342,17 @@ class SessionKernel {
   }
 
   /**
-   * Potomek startuje z własnego obrazu z blobami rodzica i numerem `seq` dziennika swojej szyny, aby
-   * wznowienie potomka powtórzyło każde jego zdarzenie; rodzicem obrazu jest obraz rodzica.
+   * Rozgałęzia sesję, tworząc jądro potomne na podstawie obrazu bieżącej sesji.
+   *
+   * Jądro potomne startuje z własnego obrazu zbudowanego z obrazów treściowych rodzica oraz numeru
+   * sekwencji dziennika własnej szyny, aby wznowienie potomka powtórzyło każde jego zdarzenie.
+   * Obrazem nadrzędnym pozostaje obraz rodzica.
+   *
+   * @param newSessionId Identyfikator sesji potomnej.
+   * @param bus Szyna zdarzeń sesji potomnej.
+   * @param contentStore Magazyn treściowo-adresowany współdzielony między sesjami.
+   * @param options Opcje rozgałęziania, w tym przekształcenie obrazów treściowych rodzica.
+   * @returns Wynik rozgałęzienia z jądrem potomnym oraz jego obrazem początkowym.
    */
   fork(newSessionId: string, bus: EventBus, contentStore: ContentStore, options: ForkOptions = {}): ForkResult {
     const parentImage = this.snapshot(contentStore);
@@ -238,6 +368,11 @@ class SessionKernel {
     return { kernel: child, image };
   }
 
+  /**
+   * Zwraca historię skrótów obrazów sesji utworzonych albo przywróconych przez jądro.
+   *
+   * @returns Skróty obrazów sesji w kolejności ich dodania.
+   */
   imageHistory(): readonly string[] {
     return [...this.#images];
   }
@@ -248,6 +383,13 @@ class SessionKernel {
     return event;
   }
 
+  /**
+   * Wyjaśnia łańcuchy zależności prowadzące do wskazanego magazynu.
+   *
+   * @param storeId Identyfikator magazynu.
+   * @returns Łańcuchy zależności magazynu.
+   * @throws UnknownStore, gdy magazyn nie jest zarejestrowany.
+   */
   explain(storeId: string): readonly (readonly string[])[] {
     return explainDerivation(this.#graph, this.#ordered, storeId);
   }
@@ -270,3 +412,11 @@ class SessionKernel {
 
 export { SessionKernel, orderByDependencies };
 export type { AnyStore, DispatchResult, KernelHealth, SnapshotOptions, RestoreOptions, ForkOptions, ForkResult };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

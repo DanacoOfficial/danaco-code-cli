@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/goal.
 //
-// Cel sesji w pliku `cel.md` katalogu sesji (do 4 KB): polecenie `/work-goal <cel> | pokaż |
-// usuń`, zapis atomowy wykonywany wyłącznie przez hook oraz tekst dla modelu po kompakcji i
-// wznowieniu.
+// Odpowiedzialność: moduł obsługuje cel sesji przechowywany w pliku celu w katalogu sesji o
+// ograniczonym rozmiarze. Realizuje polecenie zapisu, pokazania oraz usunięcia celu, atomowy zapis
+// pliku oraz składanie tekstu celu dołączanego do kontekstu po zagęszczeniu i wznowieniu sesji.
+//
+// Zależności: biblioteki standardowe node:fs i node:path, moduł config (grupy zmiennych), typ Clock,
+// moduły python-format i python-regex oraz moduły work-mode python-io i notice.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { existsSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -99,6 +104,16 @@ function contentFile(deps: GoalDeps, goal: string, source = "praca-cel"): string
   return encoded.length > BYTE_LIMIT ? decodeIgnoreTail(encoded.subarray(0, BYTE_LIMIT - 4)) + "…\n" : text;
 }
 
+/**
+ * Zapisuje treść celu sesji do pliku celu w katalogu sesji.
+ *
+ * @param deps Zależności celu.
+ * @param sessionId Identyfikator sesji.
+ * @param goal Treść celu.
+ * @param source Oznaczenie źródła ustawienia celu.
+ * @returns Para złożona ze znacznika powodzenia oraz komunikatu do prezentacji.
+ * @throws Błąd inny niż błąd systemu operacyjnego związany z zapisem pliku.
+ */
 function assignGoal(deps: GoalDeps, sessionId: string, goal: string, source = "praca-cel"): [boolean, string] {
   const messages = deps.notice.messages;
   const file = goalPath(deps, sessionId);
@@ -156,3 +171,8 @@ function goalStartContext(deps: GoalDeps, sessionId: string, source: string): st
 export { SESSION, FILE_NAME, BYTE_LIMIT, SHOW, REMOVE, START_CONTEXT_SOURCES, goalPath, readGoal, contentFile, assignGoal };
 export { setGoalWithWork, goalCommand, goalStartContext };
 export type { GoalDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

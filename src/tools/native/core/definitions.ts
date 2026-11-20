@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: definitions (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi stan załadowania definicji narzędzi w sesji oraz składa zdarzenia
+//   doręczenia definicji. Utrwala pełną definicję narzędzia w katalogu sesji, przygotowuje skróconą
+//   treść do kontekstu w granicach limitu znaków, prowadzi osobny stan załadowania dla każdej rozmowy
+//   oraz ponownie doręcza wskazane definicje po zagęszczeniu kontekstu.
+// Zależności: moduł `node:crypto`, typy katalogu narzędzi, kontrakt zegara, typy zdarzeń doręczeń,
+//   funkcja kształtowania wyniku oraz magazyn plików sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 import type { LoadedDefinition, SchemaDocument, ToolCatalog } from "./catalog.ts";
@@ -22,6 +32,7 @@ interface LoadedState {
   tools: Record<string, LoadedEntry>;
 }
 
+/** Limity znaków doręczanej definicji: całe zdarzenie oraz część zasadnicza skilla. */
 interface DefinitionLimits {
   /** Limit znaków całego zdarzenia. */
   total: number;
@@ -29,6 +40,7 @@ interface DefinitionLimits {
   skill: number;
 }
 
+/** Zależności zarządcy definicji: katalog narzędzi, magazyn sesji, zegar, znacznik zlecającego, limity i audyt. */
 interface DefinitionHost {
   catalog: ToolCatalog;
   session: SessionStore;
@@ -39,6 +51,7 @@ interface DefinitionHost {
   audit: (event: Record<string, unknown>) => void;
 }
 
+/** Żądanie doręczenia definicji: powód, identyfikator zdarzenia, polecenie, opis błędów oraz obecność skilla. */
 interface DefinitionRequest {
   reason: DefinitionReason;
   /** Identyfikator zdarzenia; pierwsze wywołanie podaje identyfikator zadania. */
@@ -111,6 +124,7 @@ class DefinitionLoader {
     this.#state = readState(host.session, this.#file);
   }
 
+  /** Rozstrzyga, czy definicja narzędzia jest już załadowana w kontekście bieżącej rozmowy. */
   isLoaded(tool: string): boolean {
     return this.#state.tools[tool] !== undefined;
   }
@@ -174,3 +188,11 @@ class DefinitionLoader {
 
 export { CATALOG_AREA, DefinitionLoader };
 export type { DefinitionHost, DefinitionLimits, DefinitionRequest };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

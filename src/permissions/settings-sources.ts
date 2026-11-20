@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Położenie plików warstw ustawień uprawnień, korzenie źródeł reguł oraz port systemu plików na
-// dysku z zapisem atomowym.
+// -----------------------------------------------------------------------------
+// Moduł: settings-sources (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł wyznacza położenie plików warstw ustawień uprawnień oraz korzenie źródeł
+//   reguł, a także udostępnia implementację portu systemu plików operującą na dysku z zapisem
+//   atomowym.
+// Zależności: moduł korzysta z funkcji modułów node:fs i node:path, z funkcji readGroup modułu
+//   config, z funkcji err, ok i writeFileAtomicSync oraz typu Result sektora współdzielonego, z grupy
+//   PERMISSION oraz z typów systemu plików modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -15,7 +21,11 @@ import type { Result } from "../shared/index.ts";
 import { PERMISSION } from "./keys.ts";
 import type { FileSystemPort, FsEntryKind, FsError, FsErrorCode, RuleSource } from "./types.ts";
 
-/** `projectRoot` domyślnie równa się `cwd`. */
+/**
+ * Dane wejściowe do wyznaczenia położenia plików ustawień. Pole `env` dostarcza źródło zmiennych
+ * konfiguracji, pole `cwd` katalog roboczy, pole `home` katalog domowy, a pole `projectRoot`
+ * opcjonalny korzeń projektu; jego brak oznacza katalog roboczy.
+ */
 interface SourceInput {
   env: EnvSource;
   cwd: string;
@@ -23,7 +33,11 @@ interface SourceInput {
   projectRoot?: string;
 }
 
-/** Pliki warstw; brak `managed` oznacza brak warstwy polityki. */
+/**
+ * Położenia plików warstw ustawień. Pola `user`, `project` i `local` wskazują pliki warstwy
+ * użytkownika, projektu i lokalnej, pole `flag` opcjonalny plik wskazany przez konfigurację, a pola
+ * `managed` i `managedDropInDir` opcjonalną warstwę polityki; ich brak oznacza brak warstwy polityki.
+ */
 interface SettingsLocations {
   user: string;
   project: string;
@@ -33,14 +47,20 @@ interface SettingsLocations {
   managedDropInDir?: string;
 }
 
-/** Zmienna launchera ze ścieżką pliku ustawień zarządzanych sesji. */
+/** Nazwa zmiennej launchera wskazującej plik ustawień zarządzanych sesji. */
 const MANAGED_SOURCE_VARIABLE = "DANACO_MANAGED_SOURCE";
 
 const NOT_FOUND_CODES: ReadonlySet<string> = new Set(["ENOENT", "ENOTDIR"]);
 const NOT_PERMITTED_CODES: ReadonlySet<string> = new Set(["EACCES", "EPERM"]);
 const ACCESS_BITS = 0o777;
 
-/** Klucz MANAGED_SETTINGS_PATH, a bez niego zmienna launchera. */
+/**
+ * Ustala wskazanie pliku ustawień zarządzanych. Pierwszeństwo ma wartość konfiguracji
+ * MANAGED_SETTINGS_PATH, a w razie jej braku wartość zmiennej launchera.
+ *
+ * @param env źródło zmiennych konfiguracji.
+ * @returns Wskazanie pliku ustawień zarządzanych albo wartość undefined, gdy nie zostało podane.
+ */
 function managedPointer(env: EnvSource): string | undefined {
   const configured = readGroup(PERMISSION, env).MANAGED_SETTINGS_PATH;
   if (configured !== undefined) return configured;
@@ -48,7 +68,14 @@ function managedPointer(env: EnvSource): string | undefined {
   return source === undefined || source === "" ? undefined : source;
 }
 
-/** Względne wskazanie polityki nie daje położenia, bo zależałoby od katalogu roboczego. */
+/**
+ * Wyznacza położenia plików warstw ustawień na podstawie danych wejściowych. Względne wskazanie
+ * polityki nie daje położenia, ponieważ zależałoby od katalogu roboczego.
+ *
+ * @param input Dane wejściowe obejmujące zmienne konfiguracji, katalogi oraz opcjonalny korzeń
+ *   projektu.
+ * @returns Położenia plików warstw ustawień.
+ */
 function settingsLocations(input: SourceInput): SettingsLocations {
   const values = readGroup(PERMISSION, input.env);
   const projectDirectory = join(input.projectRoot ?? input.cwd, values.SETTINGS_DIR_NAME);
@@ -66,7 +93,14 @@ function settingsLocations(input: SourceInput): SettingsLocations {
   return locations;
 }
 
-/** Korzeń źródła dla kotwicy „/” specyfikatora ścieżki. */
+/**
+ * Wyznacza korzeń źródła dla kotwicy „/” w specyfikatorze ścieżki danej warstwy reguł.
+ *
+ * @param layer Warstwa reguł, dla której wyznaczany jest korzeń.
+ * @param input Dane wejściowe obejmujące katalogi oraz opcjonalny korzeń projektu.
+ * @param locations Położenia plików warstw ustawień.
+ * @returns Bezwzględna ścieżka korzenia źródła danej warstwy.
+ */
 function layerRoot(layer: RuleSource, input: SourceInput, locations: SettingsLocations): string {
   if (layer === "user") return input.home;
   if (layer === "project" || layer === "local") return input.projectRoot ?? input.cwd;
@@ -88,7 +122,14 @@ function attempt<T>(path: string, action: () => T): Result<T, FsError> {
   }
 }
 
-/** Wyjątek portu staje się błędem `io`. */
+/**
+ * Wykonuje operację systemu plików zwracającą wynik, zamieniając nieoczekiwany wyjątek portu na błąd
+ * o kodzie „io”.
+ *
+ * @param path Ścieżka, której dotyczy operacja.
+ * @param action Operacja zwracająca wynik systemu plików.
+ * @returns Wynik operacji albo błąd systemu plików.
+ */
 function guarded<T>(path: string, action: () => Result<T, FsError>): Result<T, FsError> {
   try {
     return action();
@@ -124,7 +165,7 @@ function entryKindOf(path: string): FsEntryKind {
   return stats.isDirectory() ? "directory" : "other";
 }
 
-/** Jedyna implementacja portu systemu plików na dysku. */
+/** Jedyna implementacja portu systemu plików operująca na dysku z zapisem atomowym. */
 const nodeFileSystem: FileSystemPort = {
   readText: (path) => attempt(path, () => readRegularFile(path)),
   writeText: (path, text) => attempt(path, () => writeTextAtomic(path, text)),
@@ -135,3 +176,11 @@ const nodeFileSystem: FileSystemPort = {
 
 export { MANAGED_SOURCE_VARIABLE, managedPointer, settingsLocations, layerRoot, guarded, nodeFileSystem };
 export type { SourceInput, SettingsLocations };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

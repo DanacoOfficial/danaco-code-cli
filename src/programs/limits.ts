@@ -3,7 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Limity transportu MCP z grupy PROGRAMS: czas połączenia, limit czasu wywołania i górny rozmiar wyniku z liczby tokenów.
+// Moduł: limity transportu połączeń z programami.
+// Odpowiedzialność: moduł wyznacza limity transportu na podstawie konfiguracji, obejmujące czas
+// nawiązania połączenia, limit czasu pojedynczego wywołania oraz górny rozmiar wyniku w bajtach
+// wyprowadzony z dopuszczalnej liczby tokenów wyniku i współczynnika liczby znaków na token.
+// Zależności: moduł korzysta z funkcji readGroup oraz typu EnvSource modułu config, z grupy PROGRAMS,
+// z odczytu konfiguracji połączeń z programami, z ustawień rdzenia narzędzi oraz z typu TransportLimits.
 
 import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -15,6 +20,14 @@ import type { TransportLimits } from "./transport-types.ts";
 const MIN_OUTPUT_BYTES = 1;
 const DEFAULT_CALL_TIMEOUT_MS = 60000;
 
+/**
+ * Wyznacza dopuszczalną liczbę tokenów wyniku. Pierwszeństwo ma dodatnia wartość skonfigurowana dla
+ * połączeń z programami; w razie jej braku stosowana jest dodatnia wartość z ustawień rdzenia narzędzi,
+ * a gdy żadna nie jest dostępna, zwracana jest minimalna dopuszczalna wartość.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są limity wyniku.
+ * @returns Dodatnia liczba tokenów wyniku jako liczba całkowita.
+ */
 function outputTokens(env: EnvSource): number {
   const mcp = readProgramsMcp(env).MAX_OUTPUT_TOKENS;
   if (Number.isFinite(mcp) && mcp > 0) return Math.trunc(mcp);
@@ -22,6 +35,13 @@ function outputTokens(env: EnvSource): number {
   return Number.isFinite(core) && core > 0 ? Math.trunc(core) : MIN_OUTPUT_BYTES;
 }
 
+/**
+ * Wyznacza górny rozmiar wyniku w bajtach jako iloczyn dopuszczalnej liczby tokenów wyniku oraz
+ * współczynnika liczby znaków przypadających na token, nie mniejszy niż minimalna dopuszczalna wartość.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są limity wyniku i współczynnik.
+ * @returns Górny rozmiar wyniku w bajtach jako dodatnia liczba całkowita.
+ */
 function maxOutputBytes(env: EnvSource): number {
   const tokens = outputTokens(env);
   const perToken = coreSettings(env).CHARS_PER_TOKEN;
@@ -37,6 +57,14 @@ function positiveOr(value: number, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? Math.trunc(value) : fallback;
 }
 
+/**
+ * Składa zestaw limitów transportu z konfiguracji. Czas nawiązania połączenia przyjmuje wartość
+ * nieujemną, limit czasu pojedynczego wywołania przyjmuje wartość dodatnią albo wartość domyślną, a
+ * górny rozmiar wyniku jest wyznaczany na podstawie liczby tokenów wyniku.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są parametry transportu.
+ * @returns Struktura TransportLimits z limitami czasu oraz górnym rozmiarem wyniku.
+ */
 function buildTransportLimits(env: EnvSource): TransportLimits {
   const base = readGroup(PROGRAMS, env);
   return {
@@ -47,3 +75,9 @@ function buildTransportLimits(env: EnvSource): TransportLimits {
 }
 
 export { buildTransportLimits, maxOutputBytes, outputTokens };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

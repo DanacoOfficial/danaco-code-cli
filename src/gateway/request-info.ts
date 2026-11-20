@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Odczyt nazwy modelu, parametrów żądania i błędu dostawcy do dziennika oraz alias modeli
-// (zamiana przedrostka nazwy modelu w żądaniu i w odpowiedzi).
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gateway/request-info (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł odczytuje z treści żądania oraz odpowiedzi dane pomocnicze na potrzeby
+//   wpisów dziennika, obejmujące nazwę modelu, parametry żądania oraz opis błędu dostawcy, a także
+//   realizuje aliasowanie nazw modeli polegające na zamianie przedrostka nazwy modelu w żądaniu
+//   kierowanym do dostawcy oraz jego odwróceniu w odpowiedzi zwracanej do klienta.
+// Zależności: procedury `dumpedLength` oraz `formatValue` z modułu formatowania wartości JSON.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { dumpedLength, formatValue } from "./json-format.ts";
 
@@ -24,6 +30,14 @@ function codePoints(text: string): number {
   return Array.from(text).length;
 }
 
+/**
+ * Odczytuje nazwę modelu z pola `model` treści żądania na potrzeby wpisu dziennika. Nazwa dłuższa
+ * niż osiemdziesiąt punktów kodowych oraz treść pozbawiona poprawnego pola `model` zwracane są jako
+ * wartość zastępcza `-`.
+ *
+ * @param body Treść żądania w postaci tablicy bajtów albo łańcucha znaków.
+ * @returns Nazwa modelu albo wartość zastępcza `-`, gdy nazwy nie można ustalić.
+ */
 function requestModel(body: Uint8Array | string): string {
   const data = parseBody(body);
   const name = isRecord(data) ? data["model"] : undefined;
@@ -88,6 +102,15 @@ function errorBodySummary(body: Uint8Array | string): string {
   return text ? `, provider error: ${text}` : "";
 }
 
+/**
+ * Rozstrzyga, czy błąd dostawcy wynika z odmowy na poziomie organizacji. Warunkiem jest typ błędu
+ * `permission_error` oraz obecność słowa `organization` w komunikacie, co pozwala odróżnić odmowę
+ * konfiguracyjną konta od przejściowego ograniczenia.
+ *
+ * @param errorType Typ błędu zwrócony przez dostawcę.
+ * @param errorMessage Komunikat błędu zwrócony przez dostawcę.
+ * @returns Wartość logiczna informująca, czy błąd stanowi odmowę na poziomie organizacji.
+ */
 function organizationDenial(errorType: string, errorMessage: string): boolean {
   return errorType === "permission_error" && errorMessage.toLowerCase().includes("organization");
 }
@@ -185,6 +208,17 @@ function aliasResponsePattern(upstreamPrefix: string): RegExp {
   return new RegExp('("(?:model|id)"[ \\t\\n\\r\\f\\v]*:[ \\t\\n\\r\\f\\v]*")' + prefix, "g");
 }
 
+/**
+ * Odwraca alias nazwy modelu w treści odpowiedzi, zamieniając przedrostek dostawcy na przedrostek
+ * klienta w polach `model` oraz `id`. Operacja przebiega na reprezentacji `latin1`, dzięki czemu
+ * zachowuje układ bajtów treści poza dopasowanym przedrostkiem.
+ *
+ * @param data Treść odpowiedzi w postaci tablicy bajtów.
+ * @param pattern Wyrażenie rozpoznające pola z przedrostkiem dostawcy, przygotowane procedurą
+ *   `aliasResponsePattern`.
+ * @param clientPrefix Przedrostek klienta wstawiany w miejsce przedrostka dostawcy.
+ * @returns Treść odpowiedzi z odwróconym aliasem nazwy modelu.
+ */
 function aliasResponse(data: Uint8Array, pattern: RegExp, clientPrefix: string): Uint8Array {
   const replacement = Buffer.from(clientPrefix, "utf8").toString("latin1");
   const text = Buffer.from(data).toString("latin1");
@@ -230,3 +264,11 @@ export {
   requestShape,
   rewriteModelInPlace,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

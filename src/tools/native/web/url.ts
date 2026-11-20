@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/url (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł kontroluje i normalizuje adresy, egzekwuje politykę sieci
+//   blokującą adresy prywatne, lokalne oraz usługi metadanych środowiska uruchomieniowego,
+//   rozwiązuje nazwy hostów i filtruje nagłówki żądania do zbioru dozwolonego.
+// Zależności: moduły standardowe `node:dns/promises` i `node:net`, typ `Clock` z sektora
+//   współdzielonego narzędzi natywnych oraz typ `FetchConfig` z modułu konfiguracji
+//   programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -361,3 +371,11 @@ function sanitizeHeaders(headers: unknown, valueMax: number): Record<string, str
 
 export { WebError, NO_BYPASS_HINT, ALLOWED_HEADERS, METADATA_HOSTS, parseUrl, blockedReason, deniedMatch, checkHostName, checkAddresses, resolveHost, precheckHost, sanitizeHeaders, sleep };
 export type { Target, Resolver };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

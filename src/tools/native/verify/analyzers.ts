@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — narzędzia analizy statycznej.
+ *
+ * Moduł wykrywa w katalogu projektu zewnętrzne narzędzia analizy statycznej właściwe dla jego
+ * języków i konfiguracji — lintery, kontrole typów i narzędzia formatujące — oraz sprowadza ich
+ * różne formaty wyniku do jednolitych ustaleń jakości z wagą, położeniem w pliku, regułą i treścią.
+ * Narzędzie bez programu dostępnego w środowisku trafia do wykazu brakujących.
+ *
+ * Zależności: moduł systemu plików i ścieżek środowiska wykonawczego, warstwa rdzenia narzędzi oraz
+ * moduły wspólny, definicji frameworków i metryk jakości programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync, readFileSync } from "node:fs";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
@@ -13,6 +25,7 @@ const SCRIPT_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts",
 const PRETTIER_EXTENSIONS = [...SCRIPT_EXTENSIONS, ".json", ".css", ".scss", ".md", ".yaml", ".yml", ".html", ".vue"];
 const PYTHON_EXTENSIONS = [".py", ".pyi"];
 
+/** Wynik procesu narzędzia analizy przekazywany parserowi: treść obu strumieni i kod wyjścia. */
 interface ProcessText {
   stdout: string;
   stderr: string;
@@ -33,6 +46,7 @@ interface AnalyzerTool {
   stdinArgv?(file: string): string[];
 }
 
+/** Sprowadza ścieżkę pliku z wyniku narzędzia do postaci względem katalogu projektu z ukośnikami. */
 function localPath(file: string, dir: string): string {
   const local = isAbsolute(file) && (file === dir || file.startsWith(dir + sep)) ? relative(dir, file) : file;
   return local.split(sep).join("/").replace(/^\.\//, "");
@@ -54,6 +68,7 @@ function parseColonLines(text: string, dir: string, check: CheckKind, tool: stri
   return found;
 }
 
+/** Odczytuje ustalenia kontroli typów `tsc` z wierszy `plik(wiersz,kolumna): waga TSkod: komunikat`. */
 function parseTsc(output: ProcessText, dir: string): Finding[] {
   const found: Finding[] = [];
   for (const line of (output.stdout + "\n" + output.stderr).split("\n")) {
@@ -85,6 +100,7 @@ interface EslintFile {
   messages?: Array<{ ruleId?: string | null; severity?: number; message?: string; line?: number; column?: number }>;
 }
 
+/** Odczytuje ustalenia lintera `eslint` z jego raportu w formacie JSON. */
 function parseEslint(output: ProcessText, dir: string): Finding[] {
   let report: EslintFile[];
   try {
@@ -104,6 +120,7 @@ interface RuffItem {
   location?: { row?: number; column?: number };
 }
 
+/** Odczytuje ustalenia lintera `ruff` z jego raportu w formacie JSON; reguły z grupy błędów oznacza jako błąd. */
 function parseRuff(output: ProcessText, dir: string): Finding[] {
   let report: RuffItem[];
   try {
@@ -118,6 +135,7 @@ function parseRuff(output: ProcessText, dir: string): Finding[] {
   });
 }
 
+/** Wzorzec wierszy wyniku `ruff format --check` wskazujących pliki wymagające sformatowania. */
 const RUFF_UNFORMATTED = /^(?:Would reformat:\s*(.+)|-->\s*(.+?):\d+:\d+)$/;
 
 /** Wykaz plików wymagających formatowania: jeden plik w wierszu albo wiersz pasujący do wzorca z nazwą pliku w grupie. */
@@ -261,3 +279,10 @@ function detectTools(dir: string, env: EnvSource, files: readonly string[]): { t
 
 export { RUFF_UNFORMATTED, detectTools, parseColonLines, parseTsc, parseGithubLines, parseEslint, parseRuff, parseFileList, localPath };
 export type { AnalyzerTool, ProcessText };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

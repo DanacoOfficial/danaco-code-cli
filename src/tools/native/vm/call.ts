@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: przygotowanie i rozsyłanie wywołań operacji maszyn wirtualnych.
+// Odpowiedzialność: moduł definiuje strukturę wywołania narzędzia puli, dostarcza odczyt pól wejścia
+// z walidacją, wyznacza ścieżki hosta po kontroli strażnicy, ustala sesję maszyny i profil sandboxa,
+// buduje żądanie niezależne od formy oraz przekazuje je backendowi wybranej formy.
+// Zależności: moduł korzysta z typu ToolError i ToolContext rdzenia narzędzi oraz z typów backendów,
+// wyboru formy, nazw pul, żądań i ustawień tego pakietu.
 
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
@@ -10,6 +18,7 @@ import type { Operation, Pool } from "./names.ts";
 import type { VmOperation, VmRequest } from "./requests.ts";
 import type { VmSettings } from "./settings.ts";
 
+/** Nieskonkretyzowane wejście narzędzia: mapa nazw pól na wartości o nieznanym typie. */
 type Input = Record<string, unknown>;
 
 /** Wywołanie narzędzia puli przed wyborem formy: pula, operacja, wejście po walidacji schematu, backendy i sesja maszyny. */
@@ -24,33 +33,72 @@ interface CallBase {
   backends: VmBackends;
 }
 
+/** Wywołanie narzędzia puli po wyborze formy: rozszerza wywołanie bazowe o wybraną formę oraz jej uzasadnienie. */
 interface Call extends CallBase {
   form: VmForm;
   choice: FormChoice;
 }
 
+/** Nazwa zmiennej środowiskowej zawierającej identyfikator sesji Code CLI. */
 const SESSION_VARIABLE = "DANACO_CODE_CLI_SESSION_ID";
+/** Maksymalna długość komunikatu postępu przekazywanego do notatki zadania. */
 const NOTE_CHARS = 200;
 
+/**
+ * Tworzy błąd nieprawidłowego argumentu.
+ *
+ * @param message Treść komunikatu błędu.
+ * @param hint Opcjonalna wskazówka naprawcza.
+ * @returns Instancja błędu o kodzie nieprawidłowego argumentu.
+ */
 function invalid(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
 }
 
+/**
+ * Odczytuje wartość tekstową pola wejścia.
+ *
+ * @param input Wejście narzędzia.
+ * @param name Nazwa pola.
+ * @returns Wartość tekstowa pola albo pusty tekst, gdy pole nie jest tekstem.
+ */
 function textOf(input: Input, name: string): string {
   const value = input[name];
   return typeof value === "string" ? value : "";
 }
 
+/**
+ * Odczytuje wartość logiczną pola wejścia.
+ *
+ * @param input Wejście narzędzia.
+ * @param name Nazwa pola.
+ * @param fallback Wartość przyjmowana, gdy pole nie jest wartością logiczną.
+ * @returns Wartość logiczna pola albo wartość domyślna.
+ */
 function flagOf(input: Input, name: string, fallback = false): boolean {
   const value = input[name];
   return typeof value === "boolean" ? value : fallback;
 }
 
+/**
+ * Odczytuje wartość liczbową pola wejścia.
+ *
+ * @param input Wejście narzędzia.
+ * @param name Nazwa pola.
+ * @returns Wartość liczbowa pola albo wartość `null`, gdy pole nie jest liczbą.
+ */
 function numberOf(input: Input, name: string): number | null {
   const value = input[name];
   return typeof value === "number" ? value : null;
 }
 
+/**
+ * Odczytuje listę wartości tekstowych pola wejścia.
+ *
+ * @param input Wejście narzędzia.
+ * @param name Nazwa pola.
+ * @returns Lista elementów tekstowych pola; elementy innych typów są pomijane.
+ */
 function listOf(input: Input, name: string): string[] {
   const value = input[name];
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
@@ -81,6 +129,14 @@ function profileOf(call: Pick<CallBase, "pool" | "input">): string {
   return call.pool === "design-studio" ? textOf(call.input, "profile") : "";
 }
 
+/**
+ * Buduje żądanie niezależne od formy na podstawie wywołania, operacji i limitu czasu.
+ *
+ * @param call Wywołanie narzędzia po wyborze formy.
+ * @param operation Operacja maszyny wirtualnej do wykonania.
+ * @param timeoutS Limit czasu operacji w sekundach.
+ * @returns Żądanie gotowe do przekazania backendowi formy.
+ */
 function requestOf(call: Call, operation: VmOperation, timeoutS: number): VmRequest {
   return { environment: call.pool, vmSession: call.vmSession, profile: profileOf(call), timeoutS, operation };
 }
@@ -98,3 +154,9 @@ function dispatch(call: Call, operation: VmOperation, timeoutS: number, onOutput
 
 export { SESSION_VARIABLE, NOTE_CHARS, invalid, textOf, flagOf, numberOf, listOf, requestValue, serverPath, vmSessionOf, profileOf, requestOf, dispatch };
 export type { CallBase, Call, Input };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

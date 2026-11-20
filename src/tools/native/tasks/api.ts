@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: usługa zadań dla innych programów natywnych.
+// Odpowiedzialność: moduł udostępnia usługę odczytu i zmiany zadań sesji, z której korzystają programy
+// agentów, weryfikacji i sesji, prowadząc zmiany przez ten sam magazyn co narzędzia oraz chroniąc
+// zamknięcie zadań ze sprawdzalnym kryterium przed pominięciem kontroli dowodu.
+// Zależności: moduł korzysta z modułów get, graph, model, mutations, render, runtime i store oraz z
+// klasy błędu ToolError warstwy narzędzi natywnych.
 
 import { ToolError } from "../core/index.ts";
 import { publicView } from "./get.ts";
@@ -42,6 +50,12 @@ function refuseUnproven(task: TaskRecord | undefined): void {
   throw new ToolError("evidence_missing", "Zamknięcie zadania #" + task.id + " wymaga aktualnego dowodu.", "Zamknij zadanie narzędziem TaskUpdate po zapisaniu dowodu (EvidenceRecord).");
 }
 
+/**
+ * Tworzy usługę zadań powiązaną z magazynem wskazanej sesji.
+ *
+ * @param host Kontekst magazynu udostępniający katalog sesji, zegar i zmienne środowiskowe.
+ * @returns Usługa odczytu i zmiany zadań realizowana na wspólnym magazynie sesji.
+ */
 function createTasksService(host: StoreHost): TasksService {
   const store = () => openStore(host);
   return {
@@ -78,3 +92,9 @@ function createTasksService(host: StoreHost): TasksService {
 
 export { createTasksService };
 export type { TaskPatch, TasksService };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

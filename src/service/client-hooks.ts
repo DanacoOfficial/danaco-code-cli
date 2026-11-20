@@ -1,10 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Hooki zgłoszone przez klienta w żądaniu `initialize` działają w tym samym łańcuchu co hooki
-// Code CLI, dlatego każdy z nich jest rejestrowany jako zwykły handler, który pyta klienta
-// żądaniem `hook_callback` i zamienia jego odpowiedź na decyzję łańcucha.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service/client-hooks (sektor service Danaco Code).
+// Odpowiedzialność: moduł rejestruje hooki zgłoszone przez klienta w żądaniu `initialize` w tym samym
+//   łańcuchu, w którym działają hooki Code CLI. Każdy hook klienta jest rejestrowany jako handler,
+//   który kieruje do klienta żądanie `hook_callback` i przekształca jego odpowiedź na decyzję łańcucha.
+// Zależności: typ `HookRegistry` z rejestru hooków; typy `HookDecision`, `HookHandler` i `HookTarget`
+//   z typów hooków; typ `ControlRequests` z modułu żądań sterujących sektora service.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { HookRegistry } from "../hooks/registry.ts";
 import type { HookDecision, HookHandler, HookTarget } from "../hooks/types.ts";
@@ -18,6 +23,11 @@ interface ClientHookMatcher {
   onFailure?: "continue" | "block";
 }
 
+/**
+ * Odpowiedź klienta na wywołanie hooka. Pola określają między innymi kontynuację łańcucha, powołanie
+ * zatrzymania, decyzję zatwierdzenia albo zablokowania oraz wynik szczegółowy zdarzenia, w tym
+ * decyzję uprawnienia, zmodyfikowane dane wejściowe i kontekst dodatkowy.
+ */
 interface HookOutput {
   continue?: boolean;
   stopReason?: string;
@@ -33,8 +43,16 @@ interface HookOutput {
   };
 }
 
-// Pierwowzór porównuje wzorzec z innym polem zależnie od zdarzenia; zdarzenia bez takiego pola
-// pasują do każdego wzorca.
+/**
+ * Wyznacza wartość porównywaną ze wzorcem dopasowania w zależności od rodzaju zdarzenia hooka.
+ *
+ * Zdarzenia narzędziowe porównują nazwę narzędzia, zdarzenie rozwinięcia polecenia nazwę polecenia,
+ * zdarzenie rozpoczęcia sesji źródło, a zdarzenia zagęszczania i konfiguracji wyzwalacz. Zdarzenia
+ * bez takiego pola zwracają wartość niezdefiniowaną i pasują do każdego wzorca.
+ *
+ * @param payload Dane zdarzenia hooka.
+ * @returns Wartość porównywana ze wzorcem albo wartość niezdefiniowana.
+ */
 function matcherSubject(payload: Record<string, unknown>): unknown {
   switch (payload.hook_event_name) {
     case "PreToolUse":
@@ -57,8 +75,15 @@ function matcherSubject(payload: Record<string, unknown>): unknown {
 }
 
 /**
- * Wzorzec złożony z samych nazw jest listą rozdzieloną znakiem `|` i wymaga równości, a każdy
- * inny jest wyrażeniem regularnym. Błędne wyrażenie nie pasuje do niczego, tak jak w pierwowzorze.
+ * Sprawdza, czy wzorzec dopasowania obejmuje zdarzenie hooka.
+ *
+ * Wzorzec pusty albo równy gwiazdce pasuje do każdego zdarzenia. Wzorzec złożony wyłącznie z nazw i
+ * znaku `|` jest traktowany jako lista nazw wymagająca równości, a każdy inny wzorzec jako wyrażenie
+ * regularne. Błędne wyrażenie regularne nie pasuje do żadnego zdarzenia.
+ *
+ * @param matcher Wzorzec dopasowania albo wartość niezdefiniowana.
+ * @param payload Dane zdarzenia hooka.
+ * @returns Wartość prawda, gdy wzorzec obejmuje zdarzenie.
  */
 function matches(matcher: string | undefined, payload: Record<string, unknown>): boolean {
   if (!matcher || matcher === "*") return true;
@@ -74,6 +99,18 @@ function matches(matcher: string | undefined, payload: Record<string, unknown>):
   }
 }
 
+/**
+ * Przekształca odpowiedź klienta na rozstrzygnięcie łańcucha hooków.
+ *
+ * Działanie zatwierdzenia albo zablokowania jest ustalane na podstawie pól odpowiedzi, przy czym
+ * rozstrzygnięcie uprawnienia wyniku szczegółowego oraz brak kontynuacji mają pierwszeństwo.
+ * Uzasadnienie, kontekst dodatkowy, komunikat oraz zmodyfikowane dane wejściowe są przenoszone do
+ * wyniku, gdy występują w odpowiedzi.
+ *
+ * @param output Odpowiedź klienta na wywołanie hooka.
+ * @param payload Dane zdarzenia hooka, do których dołączane są zmodyfikowane dane wejściowe.
+ * @returns Rozstrzygnięcie łańcucha hooków w postaci decyzji hooka.
+ */
 function toDecision(output: HookOutput, payload: Record<string, unknown>): HookDecision {
   const specific = output.hookSpecificOutput;
   const decision: HookDecision = {};
@@ -93,8 +130,18 @@ function toDecision(output: HookOutput, payload: Record<string, unknown>): HookD
 }
 
 /**
- * Błąd klienta przy `onFailure: "block"` zatrzymuje działanie, a przy domyślnym `continue` hook
- * nie ma wpływu na wynik; komunikat odmowy powtarza tekst pierwowzoru.
+ * Tworzy handler łańcucha hooków kierujący wywołanie hooka do klienta.
+ *
+ * Handler wywołuje klienta żądaniem `hook_callback` wyłącznie wtedy, gdy wzorzec dopasowania obejmuje
+ * zdarzenie. Błąd klienta przy ustawieniu `onFailure` równym `block` zatrzymuje działanie odmową, a
+ * przy ustawieniu domyślnym hook nie wpływa na wynik. Limit czasu handlera wynika z pola `timeout`
+ * dopasowania albo z wartości domyślnej.
+ *
+ * @param callbackId Identyfikator wywołania zwrotnego hooka klienta.
+ * @param matcher Dopasowanie hooka zgłoszone w żądaniu inicjalizacji.
+ * @param requests Kanał żądań sterujących kierowanych do klienta.
+ * @param defaultTimeoutMs Domyślny limit czasu wywołania w milisekundach.
+ * @returns Handler łańcucha hooków.
  */
 function clientHandler(
   callbackId: string,
@@ -130,7 +177,18 @@ function clientHandler(
   };
 }
 
-/** Zwraca funkcję wyrejestrowania, bo ponowne `initialize` zastępuje poprzedni zestaw hooków. */
+/**
+ * Rejestruje w łańcuchu hooków handlery hooków zgłoszonych przez klienta.
+ *
+ * Zwracana funkcja wyrejestrowuje wszystkie zarejestrowane handlery, ponieważ ponowne żądanie
+ * inicjalizacji zastępuje poprzedni zestaw hooków.
+ *
+ * @param registry Rejestr hooków, w którym rejestrowane są handlery.
+ * @param hooks Zestaw dopasowań hooków pogrupowany według nazwy zdarzenia.
+ * @param requests Kanał żądań sterujących kierowanych do klienta.
+ * @param defaultTimeoutMs Domyślny limit czasu wywołania w milisekundach.
+ * @returns Funkcja wyrejestrowująca wszystkie zarejestrowane handlery.
+ */
 function registerClientHooks(
   registry: HookRegistry,
   hooks: Record<string, ClientHookMatcher[]>,
@@ -153,3 +211,11 @@ function registerClientHooks(
 
 export { matches, toDecision, registerClientHooks };
 export type { ClientHookMatcher, HookOutput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

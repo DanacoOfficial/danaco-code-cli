@@ -1,10 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Sesja startuje od pustego środowiska i od plików zapisanych w jej prywatnym katalogu, żeby
-// zachowanie procesu zależało wyłącznie od pliku uruchomienia profilu, a nie od powłoki
-// wywołującej.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: launcher/session (budowa środowiska i plików katalogu sesji).
+// Odpowiedzialność: moduł buduje kontekst sesji, składa jej środowisko z kontrolą zmiennych klasy
+//   zabronionej, materializuje pliki katalogu sesji z ustawieniami, konfiguracją systemową i
+//   serwerami MCP oraz rozwiązuje warstwową konfigurację systemową. Sesja rozpoczyna pracę od
+//   pustego środowiska i plików zapisanych w jej prywatnym katalogu, aby zachowanie procesu zależało
+//   wyłącznie od pliku uruchomienia profilu, a nie od powłoki wywołującej.
+// Zależności: moduł korzysta z modułów json, launch-file, system-prompt oraz keys sektora launcher,
+//   a także z funkcji łączenia ścieżek biblioteki standardowej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { dirname, join } from "node:path";
 import { LaunchError, isObject } from "./json.ts";
@@ -32,6 +39,7 @@ const ASSIGNMENT_FILE_PATTERN = "assignment-{server}.json";
 const CODE_CLI_DIRECTORY = "code-cli";
 const REPOSITORY_DIRECTORY = "danaco-config";
 
+/** Komplet danych kontekstu sesji sterujący budową środowiska i plików katalogu sesji. */
 interface SessionContext {
   sessionId: string;
   sessionDir: string;
@@ -82,6 +90,14 @@ function setOwn(target: Record<string, unknown>, key: string, value: unknown): v
   });
 }
 
+/**
+ * Podstawia znaczniki katalogu sesji i katalogu domowego w ciągach tekstowych, rekurencyjnie
+ * obejmując elementy list oraz wartości słowników.
+ *
+ * @param value Wartość, w której podstawiane są znaczniki; wartości inne niż tekstowe pozostają bez zmian.
+ * @param context Kontekst sesji dostarczający wartości katalogu sesji i katalogu domowego.
+ * @returns Wartość tego samego kształtu z podstawionymi znacznikami.
+ */
 function substitute<T>(value: T, context: SessionContext): T {
   if (typeof value === "string") {
     return value
@@ -97,6 +113,12 @@ function substitute<T>(value: T, context: SessionContext): T {
   return value;
 }
 
+/**
+ * Składa zmienną ścieżki wyszukiwania programów z wpisów kontekstu sesji, usuwając puste i powtórzone.
+ *
+ * @param context Kontekst sesji dostarczający uporządkowaną listę wpisów ścieżki wyszukiwania.
+ * @returns Złożona wartość zmiennej ścieżki z wpisami rozłączonymi znakiem dwukropka.
+ */
 function composePath(context: SessionContext): string {
   const entries: string[] = [];
   for (const entry of context.pathEntries)
@@ -104,6 +126,14 @@ function composePath(context: SessionContext): string {
   return entries.join(":");
 }
 
+/**
+ * Ustala maksymalny czas trwania sesji w godzinach na podstawie zmiennej środowiskowej profilu albo
+ * wartości domyślnej konfiguracji przygotowania sesji.
+ *
+ * @param launch Opis uruchomienia profilu, z którego odczytywana jest zadeklarowana wartość.
+ * @param config Konfiguracja przygotowania sesji dostarczająca wartość domyślną.
+ * @returns Maksymalny czas trwania sesji w godzinach jako liczba dodatnia.
+ */
 function sessionMaxHours(launch: Launch, config: LauncherConfig = readLauncherConfig({})): number {
   const value = (launch.environment as Record<string, string>)[SESSION_MAX_HOURS_VARIABLE] ?? "";
   return /^\d+$/.test(value) && Number(value) > 0
@@ -111,6 +141,15 @@ function sessionMaxHours(launch: Launch, config: LauncherConfig = readLauncherCo
     : config.SESSION_MAX_HOURS_DEFAULT;
 }
 
+/**
+ * Sprawdza, czy podany zbiór nazw zmiennych zawiera zmienne klasy zabronionej, i przerywa start
+ * sesji przy ich wykryciu.
+ *
+ * @param names Nazwy zmiennych poddawane sprawdzeniu.
+ * @param forbidden Zbiór nazw zmiennych klasy zabronionej.
+ * @param where Opis miejsca wystąpienia zmiennych używany w komunikacie błędu.
+ * @throws LaunchError, gdy wśród podanych nazw występuje zmienna klasy zabronionej.
+ */
 function checkForbidden(
   names: Iterable<string>,
   forbidden: ReadonlySet<string>,
@@ -186,6 +225,12 @@ function buildEnvironment(
   return environment;
 }
 
+/**
+ * Serializuje wartość do postaci tekstowej JSON z wcięciami i końcowym znakiem nowego wiersza.
+ *
+ * @param value Wartość poddawana serializacji do postaci JSON.
+ * @returns Bufor bajtów zawierający tekst JSON w kodowaniu UTF-8.
+ */
 function asJson(value: unknown): Buffer {
   return Buffer.from(`${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
@@ -238,6 +283,7 @@ function materializedFiles(
   return files;
 }
 
+/** Błąd zgłaszany, gdy budowa środowiska albo plików katalogu sesji naruszy reguły profilu. */
 class LauncherError extends Error {
   constructor(message: string) {
     super(message);
@@ -290,3 +336,11 @@ export {
   resolveSystemPrompt,
 };
 export type { SessionContext };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

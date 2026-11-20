@@ -1,10 +1,21 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Pliki instrukcji: odkrywanie w hierarchii katalogów, importy @ścieżka, indeks pamięci
-// automatycznej, limity względem okna modelu, reguły warunkowe i segmenty T0/T1/T2.
+/**
+ * Moduł: memory/instructions — odkrywanie i wczytywanie plików instrukcji.
+ *
+ * Odpowiedzialność: moduł odkrywa pliki instrukcji w hierarchii katalogów, rozwija importy w
+ * postaci `@ścieżka`, wczytuje indeks pamięci automatycznej, egzekwuje limity treści względem okna
+ * kontekstu modelu, obsługuje reguły warunkowe oraz dzieli wczytane instrukcje na segmenty pamięci
+ * podręcznej T0, T1 i T2. Moduł udostępnia także listę ścieżek obserwowanych pod kątem zmian oraz
+ * budowę zdarzeń o wczytaniu plików.
+ *
+ * Zależności: moduł korzysta z typu wejścia zdarzenia sektora rdzenia, z dopasowania globu sektora
+ * uprawnień, z typu konfiguracji `MemoryConfig` i funkcji przycinania indeksu tego sektora oraz z
+ * modułów `node:crypto`, `node:fs/promises` i `node:path`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { createHash } from "node:crypto";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
@@ -120,8 +131,8 @@ function directoryChain(cwd: string, projectRoot: string | undefined, excluded: 
 }
 
 /**
- * Importy są rozpoznawane tylko w tekście zwykłym (poza kodem), jak skan tokenów markdown w
- * pierwowzorze.
+ * Zwraca tekst poddawany skanowaniu importów: usuwa bloki kodu ogrodzone oraz kod wstawiony i
+ * odsłania treść komentarzy HTML, dzięki czemu importy są rozpoznawane tylko w tekście zwykłym.
  */
 function scannableText(text: string): string {
   const withoutFences = text.replace(/```[\s\S]*?```/g, " ");
@@ -137,8 +148,8 @@ function isImportTarget(target: string): boolean {
 }
 
 /**
- * Wzorzec i obróbka (ucięcie po "#", zdjęcie znaków ucieczki ze spacji) pochodzą z pierwowzoru;
- * wynik nie zawiera powtórzeń.
+ * Wyszukuje cele importów w postaci `@ścieżka`: ucina część po znaku "#", zdejmuje znaki ucieczki ze
+ * spacji i rozwija przedrostek tyldy do katalogu domowego. Wynik nie zawiera powtórzeń.
  */
 function parseImports(text: string, filePath: string, homeDir: string): readonly string[] {
   const found = new Set<string>();
@@ -178,7 +189,7 @@ function splitOutsideBraces(text: string): string[] {
   return parts.filter((part) => part !== "");
 }
 
-/** Rozwinięcie nawiasów klamrowych w budżecie pierwowzoru (`$u`); po jego przekroczeniu wzorzec zostaje bez rozwinięcia. */
+/** Rozwija nawiasy klamrowe w granicach budżetu liczby wyników i bajtów; po jego przekroczeniu wzorzec pozostaje bez rozwinięcia. */
 function expandBraces(pattern: string, budget: { results: number; bytes: number }): string[] {
   if (!pattern.includes("{")) return [pattern];
   const done: string[] = [];
@@ -205,9 +216,9 @@ function unquoted(text: string): string {
 }
 
 /**
- * Wartość `paths` jak `ia` pierwowzoru: lista, lista w nawiasach albo napis, każdy element dzielony po
- * przecinkach poza nawiasami klamrowymi i rozwijany. Samo "**" oznacza brak warunku, więc reguła jest
- * bezwarunkowa.
+ * Odczytuje frontmatter pliku instrukcji wraz z wartością `paths`, podaną jako lista, lista w
+ * nawiasach albo napis. Każdy element jest dzielony po przecinkach leżących poza nawiasami
+ * klamrowymi i rozwijany. Wzorzec "**" oznacza brak warunku, więc reguła pozostaje bezwarunkowa.
  */
 function parseFrontmatter(text: string): { content: string; paths?: readonly string[] } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
@@ -368,7 +379,7 @@ async function loadRulesDir(ctx: LoadContext, dir: string, type: InstructionType
   return groups.filter(([rule]) => (rule?.globs !== undefined) === conditional).flat();
 }
 
-/** Glob reguły warunkowej jest liczony od `base` w składni gitignore, jak w pierwowzorze. */
+/** Glob reguły warunkowej jest dopasowywany do ścieżki względem katalogu `base` w składni gitignore. */
 function ruleMatches(rule: InstructionFile | undefined, base: string, target: string): boolean {
   return rule?.globs?.some((glob) => matchGlob(glob, target, base)) === true;
 }
@@ -404,7 +415,7 @@ function createLoadContext(sources: InstructionSources, config: MemoryConfig, fs
   };
 }
 
-/** Kolejność pierwowzoru: plik zarządzany, treść polityki `<managed-settings>`, reguły zarządzane. */
+/** Wczytuje źródła zarządzane w kolejności: plik zarządzany, treść polityki `<managed-settings>`, reguły zarządzane. */
 async function loadManaged(ctx: LoadContext, sources: InstructionSources): Promise<InstructionFile[]> {
   const loaded: InstructionFile[] = [];
   if (sources.managedDir !== undefined) loaded.push(...(await loadInstructionFile(ctx, join(sources.managedDir, ctx.config.instructionsFile), "Managed", 0)));
@@ -433,7 +444,7 @@ async function loadProjectDirectory(ctx: LoadContext, dir: string): Promise<Inst
   return loaded;
 }
 
-/** Indeks pamięci automatycznej (typ AutoMem) obcięty jak w pierwowzorze: 200 wierszy i 25000 bajtów. */
+/** Wczytuje indeks pamięci automatycznej (typ AutoMem), obcięty do 200 wierszy i 25000 bajtów. */
 async function loadAutoMemory(ctx: LoadContext, dir: string | undefined): Promise<InstructionFile[]> {
   if (dir === undefined || !ctx.config.autoEnabled) return [];
   const path = join(dir, ctx.config.indexFile);
@@ -450,8 +461,9 @@ async function loadAutoMemory(ctx: LoadContext, dir: string | undefined): Promis
 }
 
 /**
- * Kolejność jak w pierwowzorze: zarządzane, użytkownika, katalogi od korzenia do cwd, dodatkowe
- * katalogi, na końcu indeks pamięci automatycznej.
+ * Wczytuje komplet plików instrukcji w ustalonej kolejności scalania: źródła zarządzane, pliki
+ * użytkownika, katalogi od korzenia do katalogu roboczego, katalogi dodatkowe, a na końcu indeks
+ * pamięci automatycznej.
  */
 async function loadInstructions(sources: InstructionSources, config: MemoryConfig, fs: InstructionFs = nodeInstructionFs): Promise<InstructionsResult> {
   const now = sources.now ?? (() => Date.now());
@@ -523,7 +535,7 @@ interface ContentLimitReport {
   readonly largest: readonly InstructionFile[];
 }
 
-/** Rodziny modeli, dla których pierwowzór liczy 4 znaki na token; pozostałe modele mają 3. */
+/** Rodziny modeli, dla których przyjmuje się 4 znaki na token; pozostałe modele mają 3. */
 const FOUR_CHAR_FAMILIES: readonly string[] = [
   "claude-3-opus", "claude-3-sonnet", "claude-3-haiku", "claude-3-5-sonnet", "claude-3-5-haiku", "claude-3-7-sonnet",
   "claude-opus-4-0", "claude-opus-4-1", "claude-opus-4-5", "claude-opus-4-6", "claude-sonnet-4-0", "claude-sonnet-4-5",
@@ -641,8 +653,8 @@ type LoadReason =
   | "memory_resumed";
 
 /**
- * Ładunek zdarzenia "memory.instructions_loaded" dla jednego pliku; odpowiednik pól hooka
- * InstructionsLoaded z pierwowzoru.
+ * Ładunek zdarzenia "memory.instructions_loaded" dla jednego pliku instrukcji, opisujący ścieżkę,
+ * typ, przyczynę wczytania, ewentualne globy reguły, plik nadrzędny i wyzwalający oraz skrót treści.
  */
 interface InstructionsLoadedPayload {
   readonly filePath: string;
@@ -655,8 +667,8 @@ interface InstructionsLoadedPayload {
 }
 
 /**
- * Przyczyna pliku jak w pierwowzorze: reguła warunkowa wczytana leniwie ma `path_glob_match`,
- * plik zaimportowany `include`, pozostałe przyczynę przebiegu.
+ * Wyznacza przyczynę wczytania pliku: reguła warunkowa wczytana leniwie otrzymuje `path_glob_match`,
+ * plik zaimportowany `include`, a pozostałe pliki zachowują przyczynę przebiegu.
  */
 function loadReasonOf(file: InstructionFile, reason: LoadReason): LoadReason {
   if (reason === "nested_traversal" && file.globs !== undefined) return "path_glob_match";

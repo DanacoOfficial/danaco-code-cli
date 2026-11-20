@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: naming (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł egzekwuje reguły nazewnictwa narzędzi, programów, parametrów i poleceń.
+//   Sprawdza zgodność nazwy ze wzorcem i słownikiem rodzin pojęciowych, obecność i czystość opisów,
+//   zapis parametrów w notacji snake_case oraz brak słów zakazanych, a także wykrywa kolizje nazw
+//   narzędzi między programami.
+// Zależności: typy właściwości schematu oraz definicji narzędzia z modułu kontraktu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { JsonSchemaProperty, ToolDefinition } from "./contract.ts";
 
@@ -33,8 +42,10 @@ const BARE: readonly string[] = [
   "SubverAssist",
 ];
 
+/** Zamknięta lista dozwolonych nazw programów dostarczających narzędzia. */
 const PROGRAMS: readonly string[] = ["core", "safety", "files", "terminal", "web", "tasks", "session", "agents", "programs", "vm", "cron", "lsp", "git", "verify", "prompt-query", "sub-assist", "media"];
 
+/** Słowa niedopuszczalne w nazwach narzędzi. */
 const FORBIDDEN_WORDS: readonly string[] = ["Danaco", "Shell", "Job"];
 
 /** Wyjątki od snake_case w nazwach parametrów, zgodne z narzędziami wbudowanymi. */
@@ -68,6 +79,7 @@ const FORBIDDEN_BRAND = /danaco/i;
 const BRAND_ALLOWED = /\$?\{?DANACO_[A-Z0-9_*]+\}?|(?:~|\.)?\/[\w.\/-]*danaco[\w.\/-]*/gi;
 const COMMAND_PATTERN = /^[a-z][a-z0-9_]*$/;
 
+/** Błąd zbiorczy reguł nazewnictwa; niesie listę wszystkich wykrytych naruszeń. */
 class NamingError extends Error {
   readonly problems: string[];
 
@@ -88,6 +100,13 @@ function family(name: string): string {
   return "";
 }
 
+/**
+ * Zwraca listę naruszeń reguł nazwy narzędzia: niezgodność ze wzorcem, przekroczenie długości,
+ * obecność słowa zakazanego oraz pierwszy człon spoza słownika rodzin.
+ *
+ * @param name Nazwa narzędzia poddawana kontroli.
+ * @returns Lista komunikatów naruszeń; pusta, gdy nazwa jest zgodna.
+ */
 function nameProblems(name: string): string[] {
   const found: string[] = [];
   if (!NAME_PATTERN.test(name)) found.push(name + ": nazwa musi pasować do " + NAME_PATTERN.source);
@@ -100,10 +119,24 @@ function nameProblems(name: string): string[] {
   return found;
 }
 
+/**
+ * Zwraca listę naruszeń nazwy programu; nazwa spoza listy dozwolonych programów jest naruszeniem.
+ *
+ * @param program Nazwa programu poddawana kontroli.
+ * @returns Lista komunikatów naruszeń; pusta, gdy nazwa jest dozwolona.
+ */
 function programProblems(program: string): string[] {
   return PROGRAMS.includes(program) || ANNOUNCED_PROGRAMS.includes(program) ? [] : ["program " + program + ": nazwa spoza listy programów (" + PROGRAMS.join(", ") + ")"];
 }
 
+/**
+ * Zwraca listę naruszeń opisu: brak opisu oraz obecność słów zakazanych, z pominięciem dozwolonych
+ * zapisów nazw zmiennych środowiskowych i ścieżek.
+ *
+ * @param subject Oznaczenie podmiotu opisu używane w komunikacie naruszenia.
+ * @param text Opis poddawany kontroli albo brak opisu.
+ * @returns Lista komunikatów naruszeń; pusta, gdy opis jest zgodny.
+ */
 function textProblems(subject: string, text: string | undefined): string[] {
   if (text === undefined || text.trim() === "") return [subject + ": brak opisu"];
   const found = FORBIDDEN_TEXT.test(text) ? [subject + ": opis zawiera zakazane słowo (Shell albo Job)"] : [];
@@ -151,9 +184,24 @@ function checkNames(byProgram: Record<string, readonly ToolDefinition[]>): strin
   return found;
 }
 
+/**
+ * Egzekwuje reguły nazewnictwa dla zbioru narzędzi wszystkich programów, zgłaszając błąd zbiorczy,
+ * gdy wykryto jakiekolwiek naruszenie.
+ *
+ * @param byProgram Mapa programów na listy ich definicji narzędzi.
+ * @throws NamingError, gdy wykryto przynajmniej jedno naruszenie reguł nazewnictwa.
+ */
 function requireNames(byProgram: Record<string, readonly ToolDefinition[]>): void {
   const found = checkNames(byProgram);
   if (found.length > 0) throw new NamingError(found);
 }
 
 export { FAMILIES, BARE, PROGRAMS, ANNOUNCED_PROGRAMS, FORBIDDEN_WORDS, PARAMETER_EXCEPTIONS, NamingError, family, nameProblems, programProblems, textProblems, toolProblems, checkNames, requireNames };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

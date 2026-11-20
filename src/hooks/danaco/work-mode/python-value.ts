@@ -1,18 +1,31 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/python-value.
 //
-// Wartości Pythona dla stanu trybów pracy: odczyt i zapis JSON jak `json.load` i `json.dump`, z
-// zachowaniem liczb zmiennoprzecinkowych o wartości całkowitej (0.0 zostaje 0.0), kopia głęboka,
-// prawdziwość wartości, formatowanie `:g` i `str()`.
+// Odpowiedzialność: moduł reprezentuje wartości stanu trybu pracy zgodnie z semantyką środowiska
+// wykonawczego Python oraz realizuje odczyt i zapis JSON odpowiadający funkcjom `json.load` i
+// `json.dump`, w tym zachowanie liczb zmiennoprzecinkowych o wartości całkowitej, kopiowanie
+// głębokie, ocenę prawdziwości wartości oraz formatowanie i reprezentacje tekstowe.
+//
+// Zależności: moduł shared/python-json (porównywanie kluczy według punktów kodowych).
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { compareCodePoints } from "../../../shared/python-json.ts";
 
-/** Liczba zmiennoprzecinkowa Pythona o wartości całkowitej (0.0), opakowana dla zapisu. */
+/**
+ * Opakowanie liczby zmiennoprzecinkowej o wartości całkowitej, zachowujące jej charakter
+ * zmiennoprzecinkowy przy zapisie zgodnie z semantyką środowiska wykonawczego Python.
+ */
 class PythonFloat {
   readonly value: number;
 
+  /**
+   * Tworzy opakowanie liczby zmiennoprzecinkowej.
+   *
+   * @param value Opakowywana liczba zmiennoprzecinkowa.
+   */
   constructor(value: number) {
     this.value = value;
   }
@@ -24,12 +37,23 @@ type PyValue = null | boolean | number | string | PythonFloat | PyValue[] | PyDi
 /** Słownik Pythona z zachowaną kolejnością kluczy. */
 type PyDict = { [key: string]: PyValue };
 
-/** Float Pythona: całkowity i skończony w PythonFloat, ułamek jako liczba JS. */
+/**
+ * Reprezentuje liczbę jako wartość zmiennoprzecinkową zgodną z semantyką Python.
+ *
+ * @param value Liczba wejściowa.
+ * @returns Opakowanie PythonFloat dla liczby całkowitej i skończonej, a dla pozostałych wartości
+ *   liczba bez opakowania.
+ */
 function pyFloat(value: number): number | PythonFloat {
   return Number.isFinite(value) && Number.isInteger(value) ? new PythonFloat(value) : value;
 }
 
-/** Zwraca wartość liczbową z liczby albo opakowania; inne wartości dają NaN. */
+/**
+ * Wyznacza wartość liczbową z liczby, wartości logicznej albo opakowania liczby zmiennoprzecinkowej.
+ *
+ * @param value Wartość wejściowa.
+ * @returns Wartość liczbowa; wartość nieliczbowa (NaN) dla wartości, która nie jest liczbą.
+ */
 function pyNumber(value: unknown): number {
   if (value instanceof PythonFloat) return value.value;
   if (typeof value === "number") return value;
@@ -37,17 +61,35 @@ function pyNumber(value: unknown): number {
   return Number.NaN;
 }
 
-/** Czy wartość jest liczbą Pythona (także bool). */
+/**
+ * Rozstrzyga, czy wartość jest liczbą w rozumieniu środowiska wykonawczego Python, w tym wartością
+ * logiczną.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość prawda, gdy wartość jest liczbą, liczbą zmiennoprzecinkową Python albo wartością
+ *   logiczną.
+ */
 function isPyNumber(value: unknown): boolean {
   return typeof value === "number" || value instanceof PythonFloat || typeof value === "boolean";
 }
 
-/** Czy wartość jest słownikiem Pythona. */
+/**
+ * Rozstrzyga, czy wartość jest słownikiem w rozumieniu środowiska wykonawczego Python.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość prawda, gdy wartość jest słownikiem, a nie tablicą ani opakowaniem liczby.
+ */
 function isPyDict(value: unknown): value is PyDict {
   return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof PythonFloat);
 }
 
-/** Prawdziwość jak bool() Pythona (NaN jest prawdziwe). */
+/**
+ * Ocenia prawdziwość wartości zgodnie z semantyką funkcji `bool()`, w której wartość nieliczbowa
+ * (NaN) jest prawdziwa.
+ *
+ * @param value Wartość poddawana ocenie.
+ * @returns Wartość prawda, gdy wartość jest prawdziwa; w przeciwnym razie wartość fałsz.
+ */
 function pyTruthy(value: unknown): boolean {
   if (value === null || value === undefined || value === false) return false;
   if (typeof value === "number") return value !== 0;
@@ -58,7 +100,12 @@ function pyTruthy(value: unknown): boolean {
   return true;
 }
 
-/** Kopia głęboka jak copy.deepcopy. */
+/**
+ * Tworzy kopię głęboką wartości zgodnie z semantyką funkcji `copy.deepcopy`.
+ *
+ * @param value Wartość do skopiowania.
+ * @returns Niezależna kopia głęboka wartości.
+ */
 function deepCopy<T>(value: T): T {
   if (value instanceof PythonFloat) return new PythonFloat(value.value) as T;
   if (Array.isArray(value)) return value.map((item) => deepCopy(item)) as T;
@@ -70,13 +117,25 @@ function deepCopy<T>(value: T): T {
   return value;
 }
 
-/** Ustawia klucz słownika bezpiecznie także dla nazw takich jak `__proto__`. */
+/**
+ * Ustawia wartość klucza słownika w sposób bezpieczny także dla nazw zarezerwowanych prototypu.
+ *
+ * @param target Słownik modyfikowany w miejscu.
+ * @param key Klucz ustawianego pola.
+ * @param value Wartość zapisywana pod kluczem.
+ * @returns Brak wartości; zapis klucza jest efektem ubocznym na słowniku docelowym.
+ */
 function setKey(target: PyDict, key: string, value: PyValue): void {
   if (Object.hasOwn(target, key)) target[key] = value;
   else Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true });
 }
 
-/** Zapis liczby zmiennoprzecinkowej jak repr() Pythona (0.0, 1e+16, 1e-05, inf, nan). */
+/**
+ * Składa reprezentację tekstową liczby zmiennoprzecinkowej zgodnie z semantyką funkcji `repr()`.
+ *
+ * @param value Liczba zmiennoprzecinkowa.
+ * @returns Reprezentacja tekstowa liczby, w tym zapis wykładniczy oraz wartości specjalne.
+ */
 function floatRepr(value: number): string {
   if (Number.isNaN(value)) return "nan";
   if (value === Number.POSITIVE_INFINITY) return "inf";
@@ -91,7 +150,12 @@ function floatRepr(value: number): string {
   return String(value);
 }
 
-/** Tekst wartości jak str() Pythona. */
+/**
+ * Składa reprezentację tekstową wartości zgodnie z semantyką funkcji `str()`.
+ *
+ * @param value Wartość wejściowa.
+ * @returns Reprezentacja tekstowa wartości.
+ */
 function pyStr(value: unknown): string {
   if (value === null || value === undefined) return "None";
   if (value === true) return "True";
@@ -102,7 +166,12 @@ function pyStr(value: unknown): string {
   return pythonDumps(value as PyValue);
 }
 
-/** Formatowanie `format(x, "g")` Pythona. */
+/**
+ * Formatuje liczbę zgodnie z semantyką formatowania `format(x, "g")`.
+ *
+ * @param value Wartość liczbowa albo jej opakowanie.
+ * @returns Tekstowa reprezentacja liczby w formacie ogólnym.
+ */
 function formatG(value: unknown): string {
   const number = pyNumber(value);
   if (Number.isNaN(number)) return "nan";
@@ -118,14 +187,26 @@ function formatG(value: unknown): string {
   return fixed.includes(".") ? fixed.replace(/0+$/, "").replace(/\.$/, "") : fixed;
 }
 
-/** Zapis napisu JSON z ucieczką znaków spoza ASCII albo bez niej (ensure_ascii). */
+/**
+ * Zapisuje łańcuch znaków jako literal JSON, opcjonalnie stosując ucieczkę znaków spoza ASCII.
+ *
+ * @param text Zapisywany łańcuch znaków.
+ * @param ensureAscii Znacznik wymuszający ucieczkę znaków spoza ASCII.
+ * @returns Literal JSON łańcucha znaków.
+ */
 function dumpString(text: string, ensureAscii: boolean): string {
   const quoted = JSON.stringify(text);
   if (!ensureAscii) return quoted;
   return quoted.replace(/[\u0080-\uffff]/g, (unit) => "\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"));
 }
 
-/** Zapis liczby jak json.dumps: liczby całkowite jako int, opakowania i ułamki jak repr float. */
+/**
+ * Zapisuje liczbę jako literal JSON zgodnie z semantyką funkcji `json.dumps`.
+ *
+ * @param value Zapisywana liczba.
+ * @param isFloat Znacznik traktowania liczby jako zmiennoprzecinkowej.
+ * @returns Literal JSON liczby, w tym wartości specjalne.
+ */
 function dumpNumber(value: number, isFloat: boolean): string {
   if (Number.isNaN(value)) return "NaN";
   if (value === Number.POSITIVE_INFINITY) return "Infinity";
@@ -134,7 +215,15 @@ function dumpNumber(value: number, isFloat: boolean): string {
   return floatRepr(value);
 }
 
-/** Zapis jak json.dumps: separatory `, ` i `: `, opcjonalne sortowanie kluczy i ensure_ascii. */
+/**
+ * Zapisuje wartość jako tekst JSON zgodnie z semantyką funkcji `json.dumps`, stosując separatory
+ * pary i klucza oraz opcjonalne sortowanie kluczy i ucieczkę znaków spoza ASCII.
+ *
+ * @param value Zapisywana wartość albo wartość pusta.
+ * @param sortKeys Znacznik sortowania kluczy słowników.
+ * @param ensureAscii Znacznik wymuszający ucieczkę znaków spoza ASCII.
+ * @returns Tekst JSON wartości.
+ */
 function pythonDumps(value: PyValue | undefined, sortKeys = false, ensureAscii = true): string {
   if (value === null || value === undefined) return "null";
   if (value === true) return "true";
@@ -148,7 +237,17 @@ function pythonDumps(value: PyValue | undefined, sortKeys = false, ensureAscii =
   return "{" + entries.map(([key, item]) => dumpString(key, ensureAscii) + ": " + pythonDumps(item, sortKeys, ensureAscii)).join(", ") + "}";
 }
 
-/** Zapis z wcięciem jak json.dumps(indent=n). */
+/**
+ * Zapisuje wartość jako tekst JSON z wcięciem zgodnie z semantyką funkcji `json.dumps` z parametrem
+ * wcięcia.
+ *
+ * @param value Zapisywana wartość albo wartość pusta.
+ * @param indent Liczba spacji wcięcia na poziom zagnieżdżenia.
+ * @param ensureAscii Znacznik wymuszający ucieczkę znaków spoza ASCII.
+ * @param sortKeys Znacznik sortowania kluczy słowników.
+ * @param level Bieżący poziom zagnieżdżenia.
+ * @returns Tekst JSON wartości z wcięciem.
+ */
 function pythonDumpsIndented(value: PyValue | undefined, indent: number, ensureAscii = true, sortKeys = false, level = 0): string {
   if (!Array.isArray(value) && !isPyDict(value)) return pythonDumps(value, sortKeys, ensureAscii);
   const inner = " ".repeat(indent * (level + 1));
@@ -162,7 +261,7 @@ function pythonDumpsIndented(value: PyValue | undefined, indent: number, ensureA
   return parts.length === 0 ? open + close : open + "\n" + parts.join(",\n") + "\n" + outer + close;
 }
 
-/** Błąd odczytu JSON odpowiadający JSONDecodeError (podklasie ValueError) Pythona. */
+/** Wyjątek odczytu JSON odwzorowujący `JSONDecodeError`, będący podklasą rodziny `ValueError`. */
 class PythonJsonError extends Error {
   constructor(message: string, position: number) {
     super(`${message}: char ${position}`);
@@ -174,9 +273,14 @@ class PythonJsonError extends Error {
 const JSON_WHITESPACE = new Set([" ", "\t", "\n", "\r"]);
 
 /**
- * Odczyt tekstu jak json.loads Pythona (tryb ścisły): NaN, Infinity i -Infinity są dozwolone,
- * znaki sterujące w napisach i znak BOM na początku są błędem, powtórzony klucz bierze ostatnią
- * wartość, a liczba z kropką lub wykładnikiem o wartości całkowitej staje się PythonFloat.
+ * Parsuje tekst JSON zgodnie z semantyką funkcji `json.loads` w trybie ścisłym: dopuszcza wartości
+ * specjalne NaN, Infinity oraz -Infinity, traktuje znaki sterujące w łańcuchach i znak BOM na
+ * początku jako błąd, dla powtórzonego klucza przyjmuje ostatnią wartość, a liczbę z kropką lub
+ * wykładnikiem o wartości całkowitej reprezentuje jako liczbę zmiennoprzecinkową.
+ *
+ * @param text Tekst dokumentu JSON.
+ * @returns Odczytana wartość JSON.
+ * @throws PythonJsonError, gdy tekst nie jest poprawnym dokumentem JSON.
  */
 function parsePythonJson(text: string): PyValue {
   if (text.startsWith("\ufeff")) throw new PythonJsonError("Unexpected UTF-8 BOM (decode using utf-8-sig)", 0);
@@ -308,3 +412,8 @@ function parsePythonJson(text: string): PyValue {
 
 export { PythonFloat, PythonJsonError, pyFloat, pyNumber, isPyNumber, isPyDict, pyTruthy, deepCopy, setKey, floatRepr, pyStr, formatG, pythonDumps, pythonDumpsIndented, parsePythonJson };
 export type { PyValue, PyDict };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

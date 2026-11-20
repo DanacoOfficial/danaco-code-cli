@@ -3,8 +3,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Typy drutu dla API wiadomości: bloki treści, parametry tworzenia wiadomości, narzędzia,
-// sterowanie cache, zużycie tokenów i finalna wiadomość.
+// Moduł: types (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł definiuje typy protokołu API wiadomości, obejmujące bloki treści,
+//   parametry tworzenia wiadomości, definicje narzędzi, sterowanie pamięcią podręczną, zużycie
+//   tokenów oraz finalną wiadomość.
+// Zależności: brak zależności modułowych; moduł zawiera wyłącznie deklaracje typów.
 
 type CacheTtl = "5m" | "1h";
 
@@ -123,7 +126,7 @@ interface MessageCreateParams {
   context_management?: ContextManagement;
 }
 
-/** Edycja kontekstu po stronie serwera (beta `context-management-2025-06-27`). */
+/** Edycja kontekstu po stronie serwera udostępniana przez funkcję beta zarządzania kontekstem. */
 type ContextEdit =
   | {
       type: "clear_tool_uses_20250919";
@@ -233,3 +236,9 @@ export type {
   Message,
   OutputConfig,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

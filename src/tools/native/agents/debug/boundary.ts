@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: boundary (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza granicę widoczności agenta debugowania ograniczoną do jednego
+//   repozytorium, rozwiązuje i kontroluje ścieżki oraz wzorce względem tej granicy i odrzuca każde
+//   wyjście poza repozytorium oraz dostęp do katalogu danych repozytorium.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego oraz klasa błędu rdzenia
+//   narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
@@ -37,7 +46,10 @@ function realTarget(path: string): string {
   return join(realpathSync(existing), ...rest);
 }
 
-/** Granica widoczności agenta: jedno repozytorium, bez wyjścia żadną drogą. */
+/**
+ * Wyznacza granicę widoczności agenta debugowania ograniczoną do jednego repozytorium, bez wyjścia
+ * poza nie żadną drogą.
+ */
 class Boundary {
   /** Katalog główny repozytorium po rozwiązaniu dowiązań. */
   readonly root: string;
@@ -46,11 +58,24 @@ class Boundary {
     this.root = realpathSync(root);
   }
 
+  /**
+   * Ocenia, czy ścieżka leży wewnątrz repozytorium granicy.
+   *
+   * @param path Ścieżka rzeczywista do oceny.
+   * @returns Wartość prawda, gdy ścieżka leży w repozytorium; w przeciwnym razie wartość fałsz.
+   */
   contains(path: string): boolean {
     return path === this.root || path.startsWith(this.root + sep);
   }
 
-  /** Ścieżka rzeczywista wewnątrz repozytorium albo błąd `outside_repository`. */
+  /**
+   * Rozwiązuje wejście do ścieżki rzeczywistej wewnątrz repozytorium.
+   *
+   * @param input Ścieżka względna albo bezwzględna podana przez agenta.
+   * @param label Etykieta używana w komunikatach błędu.
+   * @returns Ścieżka rzeczywista wewnątrz repozytorium.
+   * @throws ToolError, gdy ścieżka leży poza repozytorium albo wskazuje wnętrze katalogu danych repozytorium.
+   */
   resolve(input: unknown, label = "Ścieżka"): string {
     const text = checkText(input, label);
     const lexical = isAbsolute(text) ? normalize(text) : resolve(this.root, text);
@@ -69,7 +94,14 @@ class Boundary {
     return join(this.root, relativePath);
   }
 
-  /** Wzorzec ścieżek względnych; wzorzec bezwzględny albo z członem `..` jest odrzucany. */
+  /**
+   * Kontroluje wzorzec ścieżek względnych wewnątrz repozytorium.
+   *
+   * @param input Wzorzec ścieżek podany przez agenta.
+   * @param label Etykieta używana w komunikatach błędu.
+   * @returns Wzorzec ścieżek względnych po kontroli.
+   * @throws ToolError, gdy wzorzec jest ścieżką bezwzględną albo zawiera człon wyjścia poza repozytorium.
+   */
   pattern(input: unknown, label = "Wzorzec"): string {
     const text = checkText(input, label);
     if (isAbsolute(text) || /^[A-Za-z]:/.test(text)) throw new ToolError("outside_repository", label + " jest ścieżką bezwzględną: " + text + ".", HINT);
@@ -78,3 +110,11 @@ class Boundary {
 }
 
 export { Boundary };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

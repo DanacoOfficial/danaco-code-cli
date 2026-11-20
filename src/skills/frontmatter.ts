@@ -1,13 +1,24 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Parser nagłówka SKILL.md: bloki > i |, listy, wartości cytowane i mapy; wiersze nieparsowalne trafiają
-// do listy problemów, po której diagnostyka rozpoznaje zepsuty nagłówek.
+// -----------------------------------------------------------------------------
+// Moduł: frontmatter (sektor umiejętności Danaco Code).
+// Odpowiedzialność: moduł rozkłada nagłówek pliku SKILL.md na pola oraz treść,
+//   obsługując bloki zwijane i zachowujące wiersze, listy, wartości cytowane i
+//   mapy; wiersze niemożliwe do zinterpretowania gromadzi na liście problemów,
+//   na podstawie której diagnostyka rozpoznaje nagłówek uszkodzony.
+// Zależności: moduł nie korzysta z zależności zewnętrznych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
+/** Wartość pola nagłówka: łańcuch znaków, lista łańcuchów albo mapa łańcuchów. */
 type FrontmatterValue = string | string[] | Record<string, string>;
 
+/**
+ * Wynik rozłożenia nagłówka pliku SKILL.md. Pole `present` wskazuje obecność
+ * bloku nagłówka, `fields` zawiera odczytane pola, `body` treść następującą po
+ * nagłówku, a `problems` wiersze nagłówka niemożliwe do zinterpretowania.
+ */
 interface SkillFrontmatter {
   present: boolean;
   fields: Record<string, FrontmatterValue>;
@@ -21,6 +32,14 @@ const BASE_KEY = /^[A-Za-z0-9_-]+:/;
 const LIST_ITEM = /^\s*-\s+/;
 const MAP_ENTRY = /^\s+([A-Za-z0-9_-]+):\s*(.*)$/;
 
+/**
+ * Usuwa parę otaczających cudzysłowów prostych albo apostrofów z wartości,
+ * zachowując wcześniej przyciętą zawartość. Wartość bez otaczających znaków
+ * cytowania pozostaje jedynie przycięta z białych znaków.
+ *
+ * @param value Surowa wartość pola nagłówka.
+ * @returns Wartość pozbawiona otaczających znaków cytowania.
+ */
 function unquote(value: string): string {
   const trimmed = value.trim();
   const quoted = (trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"));
@@ -88,7 +107,15 @@ function gatherNested(lines: readonly string[], start: number): { nested: string
   return { nested, next: index };
 }
 
-/** Parsuje nagłówek SKILL.md; brak bloku --- oznacza treść bez nagłówka i pusty zbiór pól. */
+/**
+ * Rozkłada nagłówek pliku SKILL.md na pola oraz treść. Brak bloku ograniczonego
+ * znacznikami `---` oznacza treść bez nagłówka oraz pusty zbiór pól. Każdy wiersz
+ * niemożliwy do zinterpretowania jako para klucz–wartość trafia na listę
+ * problemów.
+ *
+ * @param text Pełna treść pliku umiejętności.
+ * @returns Wynik rozłożenia: obecność nagłówka, pola, treść oraz lista problemów.
+ */
 function parseSkillFrontmatter(text: string): SkillFrontmatter {
   const normalized = text.replace(/\r\n/g, "\n");
   const match = /^---\n([\s\S]*?)\n---\n?/.exec(normalized);
@@ -111,10 +138,25 @@ function parseSkillFrontmatter(text: string): SkillFrontmatter {
   return { present: true, fields, body: normalized.slice(match[0].length), problems };
 }
 
-/** Nagłówek zepsuty: blok --- istnieje, ale zawiera wiersze niemożliwe do zinterpretowania. */
+/**
+ * Rozstrzyga, czy nagłówek jest uszkodzony. Nagłówek uznaje się za uszkodzony,
+ * gdy blok ograniczony znacznikami `---` istnieje, lecz zawiera co najmniej
+ * jeden wiersz niemożliwy do zinterpretowania.
+ *
+ * @param parsed Wynik rozłożenia nagłówka.
+ * @returns Wartość prawdy, gdy nagłówek jest obecny i zawiera problemy.
+ */
 function isFrontmatterBroken(parsed: SkillFrontmatter): boolean {
   return parsed.present && parsed.problems.length > 0;
 }
 
 export { parseSkillFrontmatter, isFrontmatterBroken, unquote };
 export type { SkillFrontmatter, FrontmatterValue };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

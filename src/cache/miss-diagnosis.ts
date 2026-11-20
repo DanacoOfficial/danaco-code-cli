@@ -1,16 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Diagnoza chybień cache. Odcisk żądania (hashe systemu, narzędzi, znaczników i wiadomości)
-// pozwala wskazać, co zmieniło się między kolejnymi żądaniami, i przypisać przyczynę chybienia
-// jak w pierwowzorze.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: miss-diagnosis (sektor cache Danaco Code).
+// Odpowiedzialność: moduł diagnozuje chybienia bufora. Odcisk żądania, złożony ze skrótów
+//   konfiguracji systemowej, narzędzi, pola kontroli bufora i wiadomości, pozwala wskazać różnice
+//   między kolejnymi żądaniami oraz przypisać przyczynę chybienia.
+// Zależności: typy parametrów wiadomości i bloku tekstu z sektora usługi modelu, konfiguracja
+//   i typ czasu życia sektora, typ funkcji skrótu oraz typy przyczyny i przypisania chybienia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { MessageParam, TextBlockParam } from "../sdk/types.ts";
 import type { CacheKeys, Ttl } from "./keys.ts";
 import type { Hasher } from "./prefix.ts";
 import type { MissAttribution, MissCause } from "./prompt-cache-ledger.ts";
 
+/**
+ * Minimalny kształt definicji narzędzia istotny dla odcisku żądania. Pola obejmują nazwę, opcjonalny
+ * opis, opcjonalny schemat wejścia oraz opcjonalne pole kontroli bufora.
+ */
 interface WireToolLike {
   name: string;
   description?: string;
@@ -37,6 +46,11 @@ interface FingerprintInput {
   excludeSystemBlock?: (text: string) => boolean;
 }
 
+/**
+ * Odcisk żądania. Struktura gromadzi skróty konfiguracji systemowej, narzędzi, pola kontroli bufora
+ * i wiadomości oraz znaczniki stanu sesji, dzięki czemu dwa kolejne żądania można porównać i wskazać
+ * źródło chybienia bufora.
+ */
 interface RequestFingerprint {
   systemHash: string;
   systemCharCount: number;
@@ -59,13 +73,26 @@ interface RequestFingerprint {
   messageHashes: string[];
 }
 
-/** Znacznik cache_control nie może zmieniać odcisku, dlatego przed hashowaniem jest usuwany. */
+/**
+ * Usuwa pole kontroli bufora z wartości przed obliczeniem skrótu, ponieważ nie może ono wpływać
+ * na odcisk żądania.
+ *
+ * @param value Wartość mogąca zawierać pole kontroli bufora.
+ * @returns Wartość pozbawiona pola kontroli bufora.
+ */
 function withoutCacheControl<T extends object>(value: T): Omit<T, "cache_control"> {
   if (!("cache_control" in value)) return value;
   const { cache_control: _, ...rest } = value as T & { cache_control?: unknown };
   return rest;
 }
 
+/**
+ * Serializuje wartość do postaci kanonicznej o uporządkowanych kluczach i pominiętych polach
+ * niezdefiniowanych, co zapewnia powtarzalność skrótu niezależnie od kolejności właściwości.
+ *
+ * @param value Wartość wejściowa dowolnego typu.
+ * @returns Kanoniczna reprezentacja tekstowa wartości.
+ */
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
   if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
@@ -75,12 +102,30 @@ function canonicalJson(value: unknown): string {
   return "{" + entries.map(([key, item]) => JSON.stringify(key) + ":" + canonicalJson(item)).join(",") + "}";
 }
 
-/** Tekst dłuższy niż próg jest reprezentowany przez długość oraz hashe początku i końca, jak w pierwowzorze. */
+/**
+ * Wyznacza skrót tekstu z próbkowaniem. Tekst nie dłuższy niż próg jest skrócony w całości, a tekst
+ * dłuższy jest reprezentowany przez długość oraz skróty jego początku i końca.
+ *
+ * @param hasher Funkcja skrótu.
+ * @param text Tekst podlegający skrótowi.
+ * @param keys Konfiguracja sektora zawierająca progi próbkowania.
+ * @param kind Etykieta rodzaju tekstu włączana do skrótu.
+ * @returns Skrót tekstu uwzględniający próbkowanie dla tekstów długich.
+ */
 function sampledHash(hasher: Hasher, text: string, keys: CacheKeys, kind: string): string {
   if (text.length <= keys.hashLongTextChars) return hasher.hash(kind + "\u0000" + text);
   return hasher.hash([kind, text.length, hasher.hash(text.slice(0, keys.hashSampleChars)), hasher.hash(text.slice(-keys.hashSampleChars))].join(":"));
 }
 
+/**
+ * Oblicza odcisk żądania na podstawie danych wejściowych oraz funkcji skrótu.
+ *
+ * @param input Dane wejściowe odcisku obejmujące konfigurację systemową, narzędzia, wiadomości
+ *   oraz znaczniki stanu sesji.
+ * @param hasher Funkcja skrótu.
+ * @param keys Konfiguracja sektora buforowania.
+ * @returns Odcisk żądania gotowy do porównania z odciskiem kolejnego żądania.
+ */
 function fingerprint(input: FingerprintInput, hasher: Hasher, keys: CacheKeys): RequestFingerprint {
   const systemBlocks = typeof input.system === "string" ? [{ type: "text" as const, text: input.system }] : input.system;
   const kept = systemBlocks.filter((block) => !(input.excludeSystemBlock?.(block.text) ?? false));
@@ -111,6 +156,11 @@ function fingerprint(input: FingerprintInput, hasher: Hasher, keys: CacheKeys): 
   };
 }
 
+/**
+ * Zestawienie różnic między dwoma odciskami żądania. Pola opisują zmiany konfiguracji systemowej,
+ * narzędzi, modelu, bet, trybu myślenia oraz historii wiadomości, a pole zbiorcze wskazuje, czy
+ * wystąpiła jakakolwiek zmiana.
+ */
 interface FingerprintChanges {
   systemPromptChanged: boolean;
   systemCharDelta: number;
@@ -192,6 +242,10 @@ function cacheBroke(previousRead: number, currentRead: number, keys: CacheKeys):
   return currentRead < previousRead * keys.ledgerHitRatio && previousRead - currentRead >= keys.ledgerMissMinTokens;
 }
 
+/**
+ * Kontekst diagnozy chybienia. Pole `ttl` zawiera czas życia żądania, a `lastAssistantAgeMs` wiek
+ * ostatniej odpowiedzi w milisekundach albo wartość pustą, gdy wiek jest nieznany.
+ */
 interface MissContext {
   ttl: Ttl;
   lastAssistantAgeMs: number | null;
@@ -233,3 +287,11 @@ function diagnoseMiss(changes: FingerprintChanges | undefined, context: MissCont
 
 export { cacheBroke, canonicalJson, compareFingerprints, diagnoseMiss, fingerprint, sampledHash, withoutCacheControl };
 export type { FingerprintChanges, FingerprintInput, MissContext, RequestFingerprint, WireToolLike };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

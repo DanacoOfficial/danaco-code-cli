@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Uruchomienie agenta w tle (launcher narzędzia Agent): waliduje parametry uruchomienia, limity sesji i serwera oraz rozłączność
-// zakresów zapisu, tworzy wpis agenta z zadaniem w skrzynce i startuje proces w tle. Tryb FOLLOW
-// czeka w jednym wywołaniu na koniec tury.
+// Moduł: uruchamianie agenta w tle narzędziem AgentStart.
+// Odpowiedzialność: moduł waliduje parametry uruchomienia, limity sesji i serwera oraz rozłączność
+// zakresów zapisu, tworzy wpis agenta z zadaniem umieszczonym w skrzynce i uruchamia proces agenta w
+// tle; tryb śledzenia oczekuje w jednym wywołaniu na koniec tury.
+// Zależności: moduł korzysta z funkcji systemu plików i ścieżek, z generatora identyfikatorów i
+// uśpienia, z typu źródła środowiska, z klucza czasu życia pamięci podręcznej, z typu błędu i typów
+// narzędzia, z opisu agenta, funkcji pomocniczych i środowiska wykonania podsystemu, z uruchamiania
+// procesu, magazynu stanu, widoków oraz z odczytu wyniku i procedury zatrzymania.
 
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
@@ -36,20 +41,43 @@ const WORKTREE_ROLES: readonly string[] = ["executor", "debugger"];
 /** Poziomy wysiłku modelu. */
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
-/** Czy dwie ścieżki nakładają się: równe albo jedna jest przodkiem drugiej. */
+/**
+ * Sprawdza, czy dwie ścieżki nakładają się, to jest są równe albo jedna jest przodkiem drugiej.
+ *
+ * @param a Pierwsza ścieżka.
+ * @param b Druga ścieżka.
+ * @returns Wartość logiczna wskazująca, czy ścieżki nakładają się.
+ */
 function overlap(a: string, b: string): boolean {
   const left = a.replace(/\/+$/, "");
   const right = b.replace(/\/+$/, "");
   return left === right || left.startsWith(right + "/") || right.startsWith(left + "/");
 }
 
-/** Rozwija początkowe `~` do katalogu domowego z przekazanego środowiska. */
+/**
+ * Rozwija początkowy znak katalogu domowego w ścieżce do katalogu domowego odczytanego z
+ * przekazanego środowiska.
+ *
+ * @param path Ścieżka, która może zaczynać się od znaku katalogu domowego.
+ * @param env Źródło zmiennych środowiskowych z katalogiem domowym.
+ * @returns Ścieżka z rozwiniętym katalogiem domowym albo ścieżka niezmieniona.
+ */
 function expandHome(path: string, env: EnvSource): string {
   if (path !== "~" && !path.startsWith("~/")) return path;
   return join(env["HOME"] ?? "", path.slice(1));
 }
 
-/** `write_scope` jako lista ścieżek bezwzględnych bez powtórzeń; zbyt ogólna ścieżka to błąd. */
+/**
+ * Normalizuje zakres zapisu do listy ścieżek bezwzględnych bez powtórzeń, rozwijając katalog domowy
+ * i ścieżki względne oraz rozwiązując ścieżki rzeczywiste; ścieżka zbyt ogólna jest błędem.
+ *
+ * @param scope Wartość zakresu zapisu z wejścia.
+ * @param cwd Katalog roboczy służący do rozwiązania ścieżek względnych.
+ * @param settings Ustawienia podsystemu agentów z limitem liczby katalogów zakresu.
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Lista ścieżek bezwzględnych zakresu zapisu bez powtórzeń.
+ * @throws Błąd niepoprawnego argumentu, gdy zakres nie jest listą niepustych ścieżek albo zawiera ścieżkę zbyt ogólną.
+ */
 function normalizeScope(scope: unknown, cwd: string, settings: AgentsSettings, env: EnvSource): string[] {
   if (scope === undefined || scope === null) return [];
   if (!Array.isArray(scope) || scope.length > settings.MAX_SCOPE_DIRS || !scope.every((item) => typeof item === "string" && item.trim().length > 0))
@@ -71,7 +99,14 @@ function normalizeScope(scope: unknown, cwd: string, settings: AgentsSettings, e
   return out;
 }
 
-/** Opis kolizji zakresu z zakresem pracującego agenta sesji albo `null`. */
+/**
+ * Wyszukuje kolizję zakresu zapisu z zakresem pracującego agenta sesji i opisuje ją tekstem; brak
+ * kolizji daje wartość pustą.
+ *
+ * @param scope Lista ścieżek zakresu zapisu nowego agenta.
+ * @param agents Lista wpisów agentów sesji.
+ * @returns Opis pierwszej kolizji albo wartość pusta, gdy kolizji nie ma.
+ */
 function scopeCollision(scope: string[], agents: AgentRecord[]): string | null {
   for (const agent of agents) {
     if (!WORKING_STATES.includes(agent.state)) continue;
@@ -81,7 +116,7 @@ function scopeCollision(scope: string[], agents: AgentRecord[]): string | null {
   return null;
 }
 
-/** Parametry uruchomienia po walidacji. */
+/** Zweryfikowane parametry uruchomienia agenta w tle obejmujące zadanie, typ, rolę, model, zakres zapisu i limity. */
 interface StartParameters {
   task: string;
   description: string;
@@ -98,13 +133,29 @@ interface StartParameters {
   cacheTtl?: string;
 }
 
-/** TTL cache z definicji agenta zastępuje wartość odziedziczoną po procesie wywołującym. */
+/**
+ * Ustala środowisko z czasem życia pamięci podręcznej z definicji agenta, zastępując wartość
+ * odziedziczoną po procesie wywołującym albo usuwając ją, gdy definicja nie podaje wartości.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @param cacheTtl Czas życia pamięci podręcznej z definicji agenta albo wartość niezdefiniowana.
+ * @returns Środowisko z ustawionym albo usuniętym czasem życia pamięci podręcznej.
+ */
 function withAgentTtl(env: EnvSource, cacheTtl: string | undefined): EnvSource {
   const { [AGENT_TTL_VARIABLE]: _inherited, ...rest } = env;
   return cacheTtl === undefined ? rest : { ...rest, [AGENT_TTL_VARIABLE]: cacheTtl };
 }
 
-/** Waliduje pola wejścia `AgentStart` i uzupełnia wartości domyślne z ustawień. */
+/**
+ * Waliduje pola wejścia narzędzia AgentStart i uzupełnia wartości domyślne z ustawień, zwracając
+ * zweryfikowane parametry uruchomienia.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param context Kontekst wywołania narzędzia z katalogiem roboczym i środowiskiem.
+ * @param settings Ustawienia podsystemu agentów.
+ * @returns Zweryfikowane parametry uruchomienia.
+ * @throws Błąd niepoprawnego argumentu, gdy pola wejścia nie spełniają ograniczeń.
+ */
 function readParameters(input: Record<string, unknown>, context: ToolContext, settings: AgentsSettings): StartParameters {
   const task = textArgument(input, "task", true, settings.TASK_MIN_CHARS, settings.TASK_MAX_CHARS);
   const notify = choiceArgument(input, "notify", NOTIFY_VALUES, settings.NOTIFY_DEFAULT);
@@ -123,7 +174,16 @@ function readParameters(input: Record<string, unknown>, context: ToolContext, se
   return { task, description, type, notify, role, model, effort, directory, maxTurns, budgetUsd, writeScope, worktree };
 }
 
-/** Sprawdza głębokość (agent w tle nie uruchamia agentów) i limity sesji oraz serwera. */
+/**
+ * Sprawdza głębokość zagnieżdżenia, w której proces agenta w tle nie uruchamia dalszych agentów,
+ * oraz limity współbieżności sesji, rozłączność zakresów zapisu i limit łączny serwera.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param parameters Zweryfikowane parametry uruchomienia.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Wartość pusta po pomyślnym sprawdzeniu limitów.
+ * @throws Błąd uprawnienia albo błąd limitu, gdy uruchomienie narusza głębokość, współbieżność, rozłączność zakresów albo limit serwera.
+ */
 function checkLimits(runtime: AgentsRuntime, parameters: StartParameters, nowMs: number): void {
   const { store, settings, env } = runtime;
   if (env["DANACO_SUBAGENT"] === "1")
@@ -140,7 +200,16 @@ function checkLimits(runtime: AgentsRuntime, parameters: StartParameters, nowMs:
     throw new ToolError("limit", String(onServer) + " background agents are already running on the server (total limit " + String(settings.TOTAL_LIMIT) + ").", "Wait for one to finish (AgentResult) or stop one (AgentStop).");
 }
 
-/** Nowy wpis agenta w stanie `starting`. */
+/**
+ * Tworzy nowy wpis agenta w stanie rozpoczynania na podstawie numeru i parametrów uruchomienia.
+ *
+ * @param store Magazyn stanu agentów sesji.
+ * @param number Numer nowego agenta.
+ * @param parameters Zweryfikowane parametry uruchomienia.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Nowy wpis agenta w stanie rozpoczynania.
+ */
 function buildRecord(store: AgentStore, number: number, parameters: StartParameters, settings: AgentsSettings, nowMs: number): AgentRecord {
   const description = parameters.description.length > 0 ? parameters.description : parameters.task;
   return {
@@ -154,7 +223,16 @@ function buildRecord(store: AgentStore, number: number, parameters: StartParamet
   };
 }
 
-/** Sprawdza limity, zapisuje wpis agenta z zadaniem w skrzynce i uruchamia proces w tle; błąd startu usuwa wpis. */
+/**
+ * Sprawdza limity, zapisuje wpis agenta z zadaniem umieszczonym w skrzynce i uruchamia proces agenta
+ * w tle; niepowodzenie uruchomienia usuwa wpis agenta.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param parameters Zweryfikowane parametry uruchomienia.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Wpis uruchomionego agenta.
+ * @throws Błąd limitu albo błąd wewnętrzny, gdy limity nie pozwalają na uruchomienie albo proces w tle nie wystartuje.
+ */
 function launch(runtime: AgentsRuntime, parameters: StartParameters, nowMs: number): AgentRecord {
   const { store, settings, env } = runtime;
   checkLimits(runtime, parameters, nowMs);
@@ -174,7 +252,16 @@ function launch(runtime: AgentsRuntime, parameters: StartParameters, nowMs: numb
   return store.load(number, nowMs);
 }
 
-/** Czeka krótko, aż proces w tle przypisze konto modelu, żeby odpowiedź je zawierała. */
+/**
+ * Oczekuje krótko, aż proces agenta w tle przypisze konto modelu, aby odpowiedź narzędzia je
+ * zawierała.
+ *
+ * @param store Magazyn stanu agentów sesji.
+ * @param number Numer agenta w bieżącej sesji.
+ * @param settings Ustawienia podsystemu agentów z czasem i odstępem oczekiwania.
+ * @param context Kontekst wywołania narzędzia z zegarem.
+ * @returns Wpis agenta po oczekiwaniu na konto modelu.
+ */
 async function waitForModelAccount(store: AgentStore, number: number, settings: AgentsSettings, context: ToolContext): Promise<AgentRecord> {
   const deadline = context.clock.monotonicNow() + settings.START_WAIT_S * 1000;
   let record = store.load(number, context.clock.now());
@@ -185,7 +272,13 @@ async function waitForModelAccount(store: AgentStore, number: number, settings: 
   return record;
 }
 
-/** Odnośniki wyniku uruchomienia: stan agenta i katalog agenta. */
+/**
+ * Buduje odnośniki wyniku uruchomienia: stan agenta oraz katalog agenta.
+ *
+ * @param store Magazyn stanu agentów sesji.
+ * @param number Numer agenta w bieżącej sesji.
+ * @returns Lista odnośników wyniku uruchomienia.
+ */
 function startLinks(store: AgentStore, number: number): ResultLink[] {
   return [
     { uri: URIS.status(number), description: "agent state", mime: "text/markdown", name: "agent #" + String(number) },
@@ -193,7 +286,16 @@ function startLinks(store: AgentStore, number: number): ResultLink[] {
   ];
 }
 
-/** Tryb FOLLOW: czeka krokami `AgentResult` do końca tury; anulowanie zatrzymuje agenta. */
+/**
+ * Realizuje tryb śledzenia: odczytuje wynik agenta krokami aż do końca tury i dołącza go do opisu;
+ * anulowanie przez sygnał zatrzymuje agenta.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param record Wpis uruchomionego agenta.
+ * @param text Początkowy opis tekstowy agenta.
+ * @param context Kontekst wywołania narzędzia z sygnałem anulowania.
+ * @returns Opis tekstowy uzupełniony o wynik końcowy albo informację o zatrzymaniu.
+ */
 async function follow(runtime: AgentsRuntime, record: AgentRecord, text: string, context: ToolContext): Promise<string> {
   for (;;) {
     if (context.signal.aborted) {
@@ -205,7 +307,16 @@ async function follow(runtime: AgentsRuntime, record: AgentRecord, text: string,
   }
 }
 
-/** Wykonanie `AgentStart`. */
+/**
+ * Wykonuje narzędzie AgentStart: waliduje parametry, sprawdza uprawnienie uruchomienia w katalogu
+ * docelowym, uruchamia agenta, oczekuje na przypisanie konta modelu i zwraca wynik z widokiem, danymi
+ * strukturalnymi oraz opisem tekstowym; przy włączonym trybie śledzenia oczekuje na koniec tury.
+ *
+ * @param input Obiekt wejścia narzędzia z parametrami uruchomienia.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z widokiem agenta, danymi strukturalnymi i opisem tekstowym.
+ * @throws Błąd uprawnienia, błąd niepoprawnego argumentu albo błąd limitu zgodnie z walidacją i kontrolą uruchomienia.
+ */
 async function runStart(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);
   const { settings, store } = runtime;
@@ -222,3 +333,9 @@ async function runStart(input: Record<string, unknown>, context: ToolContext): P
 
 export { EFFORTS, NOTIFY_VALUES, ROLES, expandHome, launch, normalizeScope, overlap, readParameters, runStart, scopeCollision, withAgentTtl };
 export type { StartParameters };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

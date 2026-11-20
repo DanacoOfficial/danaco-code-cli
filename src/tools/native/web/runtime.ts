@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/runtime (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia wspólne usługi wykonawcze narzędzi sieciowych:
+//   wyznaczanie katalogu pamięci podręcznej w obszarze sesji, limit znaków wyniku,
+//   obliczanie znacznika etag, normalizację adresów, mapowanie błędów na błędy narzędzia,
+//   uzyskiwanie zgody na dostęp do sieci oraz wspólne właściwości schematu wejścia.
+// Zależności: moduły standardowe `node:crypto` i `node:path`, typy oraz klasa błędu z
+//   sektora współdzielonego narzędzi natywnych, a także moduły `args`, `config`, `http`,
+//   `render` i `url` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -154,3 +165,11 @@ function webView(tool: string, target: string, summary: string, extra: Record<st
 
 export { AREA, SHARED_PROPERTIES, resultShape, shaped, webView, renderLimits, cacheDirectory, resultLimit, etagOf, cutText, withScheme, cleanAddress, shortAddress, toToolError, asToolError, httpError, requireNetwork };
 export type { Shape };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

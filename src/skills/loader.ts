@@ -1,9 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wczytuje umiejętności z katalogów; przy powtórzonej nazwie wygrywa katalog podany wcześniej.
+// -----------------------------------------------------------------------------
+// Moduł: loader (sektor umiejętności Danaco Code).
+// Odpowiedzialność: moduł wczytuje umiejętności z katalogów podanych w
+//   kolejności pierwszeństwa; przy powtórzonej nazwie zachowuje umiejętność z
+//   katalogu wskazanego wcześniej i udostępnia pomocniczy rozkład nagłówka.
+// Zależności: moduł systemu plików i ścieżek środowiska wykonawczego oraz
+//   moduły `frontmatter` i `metadata` sektora umiejętności.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -38,6 +44,16 @@ function skillEntries(root: string): { root: string; entries: string[] } {
   }
 }
 
+/**
+ * Wczytuje umiejętności ze wskazanych katalogów w kolejności pierwszeństwa.
+ * Dla każdego katalogu odczytuje pliki `SKILL.md`, buduje z nich obiekty
+ * umiejętności i pomija pozycje, których nazwa wystąpiła już wcześniej, dzięki
+ * czemu katalog podany wcześniej ma pierwszeństwo przy kolizji nazw.
+ *
+ * @param directories Lista katalogów umiejętności w kolejności pierwszeństwa.
+ * @param descriptionLimit Maksymalna długość opisu wczytywanego z nagłówka.
+ * @returns Lista zbudowanych umiejętności bez powtórzeń nazw.
+ */
 function loadSkills(directories: readonly string[], descriptionLimit = 1024): Skill[] {
   const skills = new Map<string, Skill>();
   for (const listed of directories) {
@@ -59,6 +75,12 @@ function loadSkills(directories: readonly string[], descriptionLimit = 1024): Sk
   return [...skills.values()];
 }
 
+/**
+ * Rozkłada tekst pliku `SKILL.md` na pola nagłówka oraz treść właściwą.
+ *
+ * @param text Pełna treść pliku umiejętności.
+ * @returns Obiekt zawierający pola nagłówka oraz treść następującą po nagłówku.
+ */
 function parseFrontmatter(text: string): { fields: Record<string, FrontmatterValue>; body: string } {
   const parsed = parseSkillFrontmatter(text);
   return { fields: parsed.fields, body: parsed.body };
@@ -66,3 +88,11 @@ function parseFrontmatter(text: string): { fields: Record<string, FrontmatterVal
 
 export { loadSkills, parseFrontmatter };
 export type { Skill };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

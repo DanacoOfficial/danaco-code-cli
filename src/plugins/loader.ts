@@ -3,10 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Ładuje pluginy: odkrywa kandydatów, czyta i waliduje manifest, rozstrzyga włączenie i inwentaryzuje
-// komponenty (skille, hooki, komendy, agenci, serwery MCP). Plugin wadliwy jest bezpiecznie pomijany
-// i trafia do wykazu błędów, więc awaria jednego nie zatrzymuje reszty. Moduł udostępnia też operację
-// przeładowania; wpięcie jej efektu w sesji należy do integratora.
+// Moduł: ładowanie pluginów podsystemu Code CLI.
+// Odpowiedzialność: moduł odkrywa kandydatów na pluginy, czyta i waliduje ich manifesty, rozstrzyga
+// włączenie oraz inwentaryzuje komponenty, czyli katalogi skilli, opisy hooków, pliki komend i agentów
+// oraz serwery MCP. Plugin wadliwy jest bezpiecznie pomijany i trafia do wykazu błędów, więc awaria
+// jednego pluginu nie przerywa ładowania pozostałych. Moduł udostępnia także operację przeładowania,
+// której wpięcie w bieżącej sesji należy do warstwy integracyjnej.
+// Zależności: moduł korzysta z modułów manifest, discovery, enable, plugin-hooks oraz plugin-mcp, a
+// także z funkcji środowiska wykonawczego do pracy ze ścieżkami.
 
 import { join } from "node:path";
 import { componentLayout, nodePluginFs, readManifest } from "./manifest.ts";
@@ -202,3 +206,9 @@ function toInitPlugin(plugin: LoadedPlugin): InitPluginView {
 
 export { loadPlugins, createPluginHost, registryMcp, toInitPlugin };
 export type { PluginComponents, LoadedPlugin, PluginRegistry, LoadOptions, PluginHost, InitPluginView };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

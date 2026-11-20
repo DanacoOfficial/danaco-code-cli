@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/index (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł stanowi pojedynczy punkt wejścia programu git. Udostępnia
+//   publiczne definicje narzędzi operacji na repozytorium (stan, różnica, historia,
+//   pokazanie rewizji, gałęzie, rewizja, punkt kontrolny, indeks, samokontrola) w postaci
+//   rejestru zbiorczego oraz wąski interfejs programowy wykorzystywany przez pozostałe
+//   programy sektora narzędzi.
+// Zależności: typy `ToolContext` i `ToolDefinition` z sektora rdzenia narzędzi oraz
+//   moduły `branch`, `checkpoint`, `commit`, `diff`, `history`, `patch`, `review`,
+//   `runner`, `stage` i `status` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ToolContext, ToolDefinition } from "../core/index.ts";
 import { gitBranch } from "./branch.ts";
@@ -23,6 +35,7 @@ interface GitService {
   commits(context: ToolContext): SessionCommit[];
 }
 
+/** Implementacja wąskiego interfejsu programowego programu git udostępniana innym programom sektora. */
 const service: GitService = {
   async checkpoint(context, repo, label, access = "write") {
     const git = new Git(context);
@@ -44,3 +57,11 @@ const tools: readonly ToolDefinition[] = [gitStatus, gitDiff, gitLog, gitShow, g
 
 export { tools, service, gitStatus, gitDiff, gitLog, gitShow, gitBranch, gitCommit, gitCheckpoint, gitStage, gitReview };
 export type { GitService };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

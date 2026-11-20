@@ -1,13 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/lifecycle.
 //
-// Maszyna stanów agenta; przejście spoza tabeli kończy się błędem i nie zmienia stanu.
+// Odpowiedzialność: moduł realizuje maszynę stanów cyklu życia agenta, udostępniając tabelę
+// dozwolonych przejść oraz operacje sprawdzenia i wykonania przejścia. Przejście spoza tabeli
+// kończy się błędem i nie zmienia stanu wejściowego.
+//
+// Zależności: typ Result oraz klasa błędu i konstruktory wyniku z modułu shared; typy
+// AgentState oraz AgentStatus z modułu agents/types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { DanacoError, ok, err } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { AgentState, AgentStatus } from "./types.ts";
 
+/**
+ * Tabela dozwolonych przejść między stanami agenta; każdy stan odwzorowuje się na listę
+ * stanów docelowych osiągalnych bezpośrednio z tego stanu.
+ */
 const TRANSITIONS: Record<AgentState, readonly AgentState[]> = {
   created: ["queued", "running", "stopped", "failed"],
   queued: ["running", "stopped", "failed"],
@@ -19,10 +31,27 @@ const TRANSITIONS: Record<AgentState, readonly AgentState[]> = {
   done: [],
 };
 
+/**
+ * Sprawdza, czy bezpośrednie przejście między dwoma stanami jest dozwolone przez tabelę przejść.
+ *
+ * @param from Stan wyjściowy agenta.
+ * @param to Rozważany stan docelowy agenta.
+ * @returns Wartość prawdziwa, gdy przejście jest dozwolone; w przeciwnym razie wartość fałszywa.
+ * @remarks Funkcja jest czysta i nie zgłasza błędów.
+ */
 function canTransition(from: AgentState, to: AgentState): boolean {
   return TRANSITIONS[from].includes(to);
 }
 
+/**
+ * Wykonuje przejście statusu agenta do nowego stanu, jeśli przejście jest dozwolone.
+ *
+ * @param status Bieżący status agenta podlegający przejściu.
+ * @param to Docelowy stan agenta.
+ * @returns Wynik pomyślny z nowym statusem o zmienionym stanie, gdy przejście jest dozwolone;
+ *   w przeciwnym razie wynik błędny z błędem o kodzie agent_invalid_transition.
+ * @remarks Funkcja nie modyfikuje przekazanego statusu; przy powodzeniu zwraca nową kopię.
+ */
 function transition(status: AgentStatus, to: AgentState): Result<AgentStatus, DanacoError> {
   if (canTransition(status.state, to)) return ok({ ...status, state: to });
   const message = "Agent cannot move from state " + status.state + " to " + to + ".";
@@ -30,3 +59,8 @@ function transition(status: AgentStatus, to: AgentState): Result<AgentStatus, Da
 }
 
 export { canTransition, transition, TRANSITIONS };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

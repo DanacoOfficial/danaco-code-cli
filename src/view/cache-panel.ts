@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Panel cache promptu: tekst dla terminala i model widoku dla klienta usługi, oba z jednego
-// modelu panelu.
+// -----------------------------------------------------------------------------
+// Moduł: view/cache-panel (sektor view Danaco Code).
+// Odpowiedzialność: moduł buduje panel stanu pamięci podręcznej konfiguracji zapytania w
+//   dwóch postaciach wytwarzanych z jednego modelu panelu: tekstowej dla sesji terminalowej
+//   oraz modelu widoku dla klienta usługi. Prezentuje stan pamięci podręcznej, znaczniki
+//   ostatniego żądania, przyczynę unieważnienia oraz symulację polityk, a także składa
+//   wiersz protokołu usługi przekazywany po zakończeniu tury.
+// Zależności: konstruktory węzłów z modułu `builders`, typy modelu widoku z modułu
+//   `view-model` oraz typy inspekcji, stanu i modelu panelu z sektora pamięci podręcznej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { keyValue, table, viewModel } from "./builders.ts";
 import type { KeyValueEntry, TableCell, TableColumn, ViewModel, ViewNode } from "./view-model.ts";
@@ -12,8 +19,10 @@ import type { CacheInspection } from "../cache/inspection.ts";
 import type { CachePanelView } from "../cache/view-model.ts";
 import type { CacheStatus } from "../cache/status.ts";
 
+/** Wiersz protokołu usługi opisujący stan pamięci podręcznej po turze: wiersz statusu, stan, model widoku oraz identyfikatory. */
 type CacheStatusRow = { type: "system"; subtype: "cache_status"; status_line: string; cache: CacheStatus; view: ViewModel; uuid: string; session_id: string };
 
+/** Identyfikator węzła korzenia panelu pamięci podręcznej. */
 const CACHE_PANEL_ID = "prompt-cache";
 
 const SIMULATION_COLUMNS: TableColumn[] = [
@@ -98,6 +107,14 @@ function forecastLine(panel: CachePanelView): string {
   return "odstęp żądań " + gap + ", odczyty w TTL " + String(forecast.expectedReads) + ", próbki " + String(forecast.samples) + ", " + forecast.charsPerToken.toFixed(2) + " znaku/token";
 }
 
+/**
+ * Składa model widoku panelu pamięci podręcznej z sekcji stanu, znaczników ostatniego
+ * żądania, unieważnienia oraz symulacji polityk.
+ *
+ * @param panel Model panelu pamięci podręcznej będący źródłem danych.
+ * @param now Bieżący znacznik czasu używany do wyznaczenia czasów względnych.
+ * @returns Model widoku panelu pamięci podręcznej.
+ */
 function cachePanelModel(panel: CachePanelView, now: number): ViewModel {
   const children: ViewNode[] = [
     { ...keyValue(statusEntries(panel.status, now)), title: "Stan" },
@@ -150,12 +167,28 @@ function sectionLines(panel: CachePanelView, section: CacheSection, now: number)
   ];
 }
 
-/** Bez wskazania sekcji tekst obejmuje cały panel. */
+/**
+ * Składa tekstową postać panelu pamięci podręcznej dla sesji terminalowej.
+ *
+ * @param panel Model panelu pamięci podręcznej będący źródłem danych.
+ * @param now Bieżący znacznik czasu używany do wyznaczenia czasów względnych.
+ * @param sections Sekcje włączane do tekstu; po pominięciu tekst obejmuje cały panel.
+ * @returns Tekstowa postać panelu złożona z wierszy wskazanych sekcji.
+ */
 function cachePanelText(panel: CachePanelView, now: number, sections: readonly CacheSection[] = SECTIONS): string {
   return sections.flatMap((section) => sectionLines(panel, section, now)).join("\n");
 }
 
-/** Wiersz protokołu usługi po turze: wiersz statusu, liczby z dziennika i model widoku panelu. */
+/**
+ * Składa wiersz protokołu usługi przekazywany po turze, łączący wiersz statusu, liczby z
+ * dziennika oraz model widoku panelu pamięci podręcznej.
+ *
+ * @param inspection Wynik inspekcji pamięci podręcznej będący źródłem stanu i modelu panelu.
+ * @param uuid Identyfikator wiersza protokołu.
+ * @param sessionId Identyfikator sesji, której dotyczy wiersz.
+ * @param now Bieżący znacznik czasu używany do wyznaczenia czasów względnych.
+ * @returns Wiersz protokołu usługi opisujący stan pamięci podręcznej.
+ */
 function cacheStatusRow(inspection: CacheInspection, uuid: string, sessionId: string, now: number): CacheStatusRow {
   const status = inspection.status;
   return { type: "system", subtype: "cache_status", status_line: status.statusLine, cache: status, view: cachePanelModel(inspection.panel(), now), uuid, session_id: sessionId };
@@ -163,3 +196,11 @@ function cacheStatusRow(inspection: CacheInspection, uuid: string, sessionId: st
 
 export { CACHE_PANEL_ID, cachePanelModel, cachePanelText, cacheStatusRow };
 export type { CacheSection, CacheStatusRow };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

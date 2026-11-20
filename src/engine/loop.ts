@@ -3,10 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pętla rozmowy dla jednej wiadomości operatora: żądanie do modelu, wykonanie wywołanych narzędzi
-// i kolejne tury aż do odpowiedzi końcowej lub limitu tur. Przed każdym żądaniem krok kompakcji
-// sprawdza zajętość kontekstu, a `prompt is too long` w żądaniu tury daje jedną kompakcję i ponowienie.
-// Odmowa 400 dotycząca znacznika cache daje jedno ponowienie z planem po degradacji.
+// Moduł: pętla rozmowy Code CLI dla jednej wiadomości Operatora.
+// Odpowiedzialność: moduł prowadzi pętlę rozmowy dla jednej wiadomości Operatora, wysyłając żądania do
+// modelu, wykonując wywołane narzędzia i powtarzając tury aż do odpowiedzi końcowej albo limitu tur.
+// Przed każdym żądaniem krok kompakcji sprawdza zajętość kontekstu, a odpowiedź `prompt is too long`
+// daje jedną kompakcję oraz ponowienie; odmowa 400 dotycząca znacznika cache daje jedno ponowienie z
+// planem po degradacji.
+// Zależności: moduł korzysta z warstwy cache, warstwy sdk oraz typów modułów compact-prompt i
+// compact-run.
 
 import { isPromptTooLong } from "../cache/wire-errors.ts";
 import { ApiError } from "../sdk/errors.ts";
@@ -24,11 +28,13 @@ import type {
 import { PROMPT_TOO_LONG_NOTICE } from "./compact-prompt.ts";
 import type { CompactionOutcome } from "./compact-run.ts";
 
+/** Wynik wykonania narzędzia: treść przekazywana modelowi oraz oznaczenie błędu. */
 interface ToolOutcome {
   content: string;
   isError: boolean;
 }
 
+/** Wywołanie narzędzia zgłoszone przez model: identyfikator, nazwa oraz wejście. */
 interface ToolCall {
   id: string;
   name: string;
@@ -87,6 +93,7 @@ interface RequestBase {
   signal: AbortSignal;
 }
 
+/** Zakończenie tury przez kontrolę kontekstu wraz z treścią powiadomienia. */
 interface CompactStop {
   end: "blocking_limit" | "rapid_refill_breaker";
   notice: string;
@@ -128,6 +135,7 @@ interface OutputCheck {
   observe(event: StreamEvent): { reason: string } | undefined;
 }
 
+/** Powód zakończenia pętli rozmowy. */
 type LoopEnd = "completed" | "max_turns" | "aborted" | "blocking_limit" | "rapid_refill_breaker" | "prompt_too_long";
 
 /** `notice` opisuje zakończenie tury przez kontrolę kontekstu. */
@@ -138,6 +146,7 @@ interface LoopResult {
   notice?: string;
 }
 
+/** Przekształca blok treści odpowiedzi modelu na blok parametru wiadomości historii. */
 function toParam(block: ContentBlock): ContentBlockParam {
   switch (block.type) {
     case "text":
@@ -151,6 +160,7 @@ function toParam(block: ContentBlock): ContentBlockParam {
   }
 }
 
+/** Wydobywa z wiadomości modelu listę wywołań narzędzi. */
 function toolCalls(message: Message): ToolCall[] {
   const calls: ToolCall[] = [];
   for (const block of message.content)
@@ -158,12 +168,14 @@ function toolCalls(message: Message): ToolCall[] {
   return calls;
 }
 
+/** Buduje blok wyniku narzędzia dla wcześniejszego wywołania. */
 function toolResult(call: ToolCall, outcome: ToolOutcome): ToolResultBlockParam {
   const block: ToolResultBlockParam = { type: "tool_result", tool_use_id: call.id, content: outcome.content };
   if (outcome.isError) block.is_error = true;
   return block;
 }
 
+/** Łączy bloki tekstowe wiadomości modelu w pojedynczy przycięty napis. */
 function replyText(message: Message): string {
   return message.content
     .filter((block) => block.type === "text")
@@ -370,3 +382,9 @@ export type {
   ToolCall,
   ToolOutcome,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

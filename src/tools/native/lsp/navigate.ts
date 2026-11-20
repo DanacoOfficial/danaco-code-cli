@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/navigate (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł realizuje operacje nawigacji po kodzie: definicje, definicje typu,
+//   implementacje, odwołania z rolą, podgląd symbolu oraz wykaz symboli pliku i projektu. Każda
+//   operacja korzysta z serwera języka, a przy jego braku z analizy lokalnej opartej na indeksie i
+//   wyszukiwaniu wystąpień, a następnie składa wynik w raport prezentacyjny.
+// Zależności: konwersja adresu pliku, typ błędu narzędzia z sektora rdzenia oraz moduły client,
+//   languages, symbols i workbench programu analizy języka.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { fileURLToPath } from "node:url";
 import { ToolError } from "../core/index.ts";
 import { fileUri } from "./client.ts";
@@ -17,6 +28,18 @@ const ROLE_TAGS: Readonly<Record<string, string>> = { definition: "[def] ", impo
 const TEXT_MAX = 100;
 const REFERENCE_SCAN_MAX = 5000;
 
+/**
+ * Składa wiersz podsumowania operacji nawigacji: etykietę, liczbę wyników, źródło analizy, uwagi oraz
+ * zapis korzenia.
+ *
+ * @param label Etykieta operacji prezentowana na początku podsumowania.
+ * @param count Liczba wyników operacji.
+ * @param analysis Źródło wyniku: nazwa serwera języka albo oznaczenie analizy lokalnej.
+ * @param bench Kontekst roboczy wywołania dostarczający uwag i zapisu korzenia.
+ * @param root Korzeń projektu uwzględniany w podsumowaniu.
+ * @param extra Dodatkowy człon podsumowania dołączany po liczbie wyników.
+ * @returns Jednowierszowy tekst podsumowania operacji.
+ */
 function summaryLine(label: string, count: number, analysis: string, bench: Workbench, root: string, extra = ""): string {
   const notes = bench.notes.length === 0 ? "" : "; " + bench.notes.join("; ");
   return label + ": " + String(count) + extra + " (" + analysis + notes + ")" + bench.inPlace(root);
@@ -26,6 +49,17 @@ function symbolPosition(symbol: CodeSymbol): Position {
   return { path: symbol.path, line: symbol.line, column: symbol.column, text: symbol.signature };
 }
 
+/**
+ * Składa raport prezentacyjny z listy miejsc w kodzie.
+ *
+ * @param label Etykieta operacji prezentowana w podsumowaniu.
+ * @param positions Lista miejsc w kodzie objętych raportem.
+ * @param analysis Źródło wyniku: nazwa serwera języka albo oznaczenie analizy lokalnej.
+ * @param bench Kontekst roboczy wywołania dostarczający uwag i zapisu korzenia.
+ * @param root Korzeń projektu, względem którego zapisywane są ścieżki.
+ * @param limit Najwyższa liczba miejsc prezentowanych w treści raportu.
+ * @returns Raport z podsumowaniem, treścią, treścią skróconą i danymi strukturalnymi.
+ */
 function positionsReport(label: string, positions: readonly Position[], analysis: string, bench: Workbench, root: string, limit: number): Report {
   const shown = positions.slice(0, limit);
   const more = positions.length > shown.length ? ["… +" + String(positions.length - shown.length)] : [];
@@ -37,6 +71,15 @@ function positionsReport(label: string, positions: readonly Position[], analysis
   };
 }
 
+/**
+ * Kieruje żądanie pozycyjne do serwera języka i sprowadza odpowiedź do listy miejsc bez powtórzeń.
+ *
+ * @param bench Kontekst roboczy wywołania z dostępem do serwera języka.
+ * @param target Cel operacji wskazujący plik, język, korzeń i pozycję.
+ * @param method Nazwa metody protokołu serwera języka do wywołania.
+ * @param extra Dodatkowe parametry metody dołączane do pozycji celu.
+ * @returns Lista miejsc wraz z nazwą serwera albo `null`, gdy serwer jest niedostępny lub zwrócił błąd.
+ */
 async function serverPositions(bench: Workbench, target: Target, method: string, extra: Record<string, unknown> = {}): Promise<{ positions: Position[]; server: string } | null> {
   return bench.withServer(target.language, target.root, async (client) => {
     bench.open(client, target.path);
@@ -55,12 +98,29 @@ async function localDefinitions(bench: Workbench, target: Target): Promise<CodeS
   return [...own, ...indexed.filter((symbol) => !seen.has(symbol.path + ":" + String(symbol.line)))];
 }
 
+/**
+ * Wyznacza definicje symbolu i składa z nich raport; przy braku wyniku serwera stosuje definicje z indeksu.
+ *
+ * @param bench Kontekst roboczy wywołania.
+ * @param target Cel operacji wskazujący symbol.
+ * @param limit Najwyższa liczba definicji prezentowanych w treści raportu.
+ * @returns Raport z definicjami symbolu.
+ */
 async function definition(bench: Workbench, target: Target, limit: number): Promise<Report> {
   const served = await serverPositions(bench, target, "textDocument/definition");
   if (served !== null && served.positions.length > 0) return positionsReport("definicje", served.positions, served.server, bench, target.root, limit);
   return positionsReport("definicje", (await localDefinitions(bench, target)).map(symbolPosition), "index", bench, target.root, limit);
 }
 
+/**
+ * Wyznacza definicje typu symbolu i składa z nich raport.
+ *
+ * @param bench Kontekst roboczy wywołania.
+ * @param target Cel operacji wskazujący symbol.
+ * @param limit Najwyższa liczba definicji typu prezentowanych w treści raportu.
+ * @returns Raport z definicjami typu symbolu.
+ * @throws ToolError o kodzie `unavailable`, gdy serwer języka nie jest dostępny.
+ */
 async function typeDefinition(bench: Workbench, target: Target, limit: number): Promise<Report> {
   const served = await serverPositions(bench, target, "textDocument/typeDefinition");
   if (served === null) throw new ToolError("unavailable", "Operacja type_definition wymaga serwera języka " + target.language + ".", bench.notes.join("; "));
@@ -75,12 +135,27 @@ async function localImplementations(bench: Workbench, target: Target): Promise<P
   return (await bench.index(target.root)).symbols.filter((symbol) => kinds.has(symbol.kind) && symbol.name !== target.word && pattern.test(symbol.signature)).map(symbolPosition);
 }
 
+/**
+ * Wyznacza implementacje symbolu i składa z nich raport; przy braku wyniku serwera stosuje analizę lokalną.
+ *
+ * @param bench Kontekst roboczy wywołania.
+ * @param target Cel operacji wskazujący symbol.
+ * @param limit Najwyższa liczba implementacji prezentowanych w treści raportu.
+ * @returns Raport z implementacjami symbolu.
+ */
 async function implementations(bench: Workbench, target: Target, limit: number): Promise<Report> {
   const served = await serverPositions(bench, target, "textDocument/implementation");
   if (served !== null && served.positions.length > 0) return positionsReport("implementacje", served.positions, served.server, bench, target.root, limit);
   return positionsReport("implementacje", target.word === "" ? [] : await localImplementations(bench, target), "index", bench, target.root, limit);
 }
 
+/**
+ * Wyznacza kolumnę pierwszego wystąpienia całego słowa w wierszu.
+ *
+ * @param lineText Treść wiersza, w którym poszukiwane jest słowo.
+ * @param word Słowo poszukiwane jako cały identyfikator.
+ * @returns Kolumna liczona od jednego; wartość jeden, gdy słowa nie znaleziono.
+ */
 function wordColumn(lineText: string, word: string): number {
   const match = new RegExp("(?<![\\w$])" + escapeRegExp(word) + "(?![\\w$])").exec(lineText);
   return match === null ? 1 : match.index + 1;
@@ -125,6 +200,15 @@ function roleCounts(positions: readonly Position[]): Record<string, number> {
   return counts;
 }
 
+/**
+ * Zbiera odwołania do symbolu z podziałem na role i składa z nich raport pogrupowany według plików.
+ *
+ * @param bench Kontekst roboczy wywołania.
+ * @param target Cel operacji wskazujący symbol.
+ * @param includeDeclaration Decyduje, czy wśród odwołań uwzględnić definicje symbolu.
+ * @param limit Najwyższa liczba odwołań prezentowanych w treści raportu.
+ * @returns Raport z odwołaniami do symbolu oraz podziałem na role.
+ */
 async function references(bench: Workbench, target: Target, includeDeclaration: boolean, limit: number): Promise<Report> {
   const found = await collectReferences(bench, target, includeDeclaration);
   const counts = roleCounts(found.positions);
@@ -197,6 +281,15 @@ function localDoc(bench: Workbench, symbol: CodeSymbol): string {
   return firstSentence(collected.join(" "));
 }
 
+/**
+ * Składa podgląd symbolu z sygnaturą i dokumentacją; przy braku wyniku serwera korzysta z definicji i
+ * komentarzy odczytanych z kodu.
+ *
+ * @param bench Kontekst roboczy wywołania.
+ * @param target Cel operacji wskazujący symbol.
+ * @param verbose Decyduje, czy treść podglądu obejmuje pełny tekst serwera, czy tylko skrócony opis.
+ * @returns Raport z podglądem symbolu.
+ */
 async function hover(bench: Workbench, target: Target, verbose: boolean): Promise<Report> {
   const served = await bench.withServer(target.language, target.root, async (client) => {
     bench.open(client, target.path);
@@ -248,10 +341,26 @@ function flattenSymbols(bench: Workbench, raw: readonly RawSymbol[], fallbackPat
   return into;
 }
 
+/**
+ * Składa nazwę symbolu kwalifikowaną nazwą kontenera.
+ *
+ * @param symbol Symbol, którego nazwa jest składana.
+ * @returns Sama nazwa symbolu albo nazwa kontenera połączona z nazwą symbolu kropką.
+ */
 function qualified(symbol: CodeSymbol): string {
   return symbol.container === "" ? symbol.name : symbol.container + "." + symbol.name;
 }
 
+/**
+ * Wyznacza symbole jednego pliku i składa z nich raport; przy braku wyniku serwera korzysta z analizy lokalnej.
+ *
+ * @param bench Kontekst roboczy wywołania.
+ * @param path Ścieżka pliku, którego symbole są wyznaczane.
+ * @param language Nazwa języka pliku.
+ * @param root Korzeń projektu, względem którego zapisywane są ścieżki.
+ * @param limit Najwyższa liczba symboli prezentowanych w treści raportu.
+ * @returns Raport z symbolami pliku.
+ */
 async function documentSymbols(bench: Workbench, path: string, language: string, root: string, limit: number): Promise<Report> {
   const served = await bench.withServer(language, root, async (client) => {
     bench.open(client, path);
@@ -270,10 +379,28 @@ async function documentSymbols(bench: Workbench, path: string, language: string,
   };
 }
 
+/**
+ * Składa wiersz opisu symbolu z rodzajem, nazwą, położeniem oraz kontenerem.
+ *
+ * @param symbol Symbol, którego wiersz opisu jest składany.
+ * @param root Korzeń projektu, względem którego zapisywana jest ścieżka.
+ * @returns Jednowierszowy opis symbolu.
+ */
 function symbolLine(symbol: CodeSymbol, root: string): string {
   return symbol.kind + " " + symbol.name + " " + displayPath(symbol.path, root) + ":" + String(symbol.line) + (symbol.container === "" ? "" : " [" + symbol.container + "]");
 }
 
+/**
+ * Wyszukuje symbole w projekcie według zapytania i składa z nich raport; przy braku wyniku serwera
+ * korzysta z indeksu z oceną dopasowania nazwy.
+ *
+ * @param bench Kontekst roboczy wywołania.
+ * @param query Zapytanie określające poszukiwaną nazwę symbolu.
+ * @param language Nazwa języka albo `null`, gdy wyszukiwanie serwerowe jest pomijane.
+ * @param root Korzeń projektu objętego wyszukiwaniem.
+ * @param limit Najwyższa liczba symboli prezentowanych w treści raportu.
+ * @returns Raport z symbolami projektu pasującymi do zapytania.
+ */
 async function workspaceSymbols(bench: Workbench, query: string, language: string | null, root: string, limit: number): Promise<Report> {
   const served = language === null ? null : await bench.withServer(language, root, async (client) => {
     const raw = (await bench.ask(client, "workspace/symbol", { query })) as RawSymbol[] | null;
@@ -292,3 +419,11 @@ async function workspaceSymbols(bench: Workbench, query: string, language: strin
 }
 
 export { definition, typeDefinition, implementations, references, collectReferences, textReferences, localDefinitions, hover, shortenHover, documentSymbols, workspaceSymbols, symbolLine, summaryLine, positionsReport, serverPositions, wordColumn, qualified };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

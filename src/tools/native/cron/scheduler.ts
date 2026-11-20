@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: harmonogram zadań sesji Code CLI.
+// Odpowiedzialność: moduł uzgadnia rekordy zadań odroczonych ze stanem zadań, rozstrzyga terminy zgłaszane
+// przez zegar, ustawia oraz odwołuje terminy uruchomień i wyznacza tryb doręczania wyników, opierając się
+// na mechanizmie zadań odroczonych rdzenia zamiast prowadzić własne odliczanie.
+// Zależności: moduł korzysta z odczytu katalogu systemu plików, z typów oraz funkcji pomocniczych rdzenia
+// narzędzi, a także z modułów schedule, settings i store programu harmonogramu.
 
 import { readdirSync } from "node:fs";
 import { errorText } from "../core/index.ts";
@@ -19,6 +27,7 @@ const TASK_RECORD = /^cron-[0-9]+$/;
 const RECORD_FILE = /^(cron-[0-9]+)\.json$/;
 const DEFERRED_DIRECTORY = "deferred";
 
+/** Zadanie odczytane z magazynu wraz z jego bieżącym stanem wykonania. */
 interface LoadedTask {
   definition: TaskDefinition;
   runtime: TaskRuntime;
@@ -49,15 +58,18 @@ class Scheduler {
     this.settings = readCronSettings(context.env);
   }
 
+  /** Liczba zadań aktywnych oraz wstrzymanych, uwzględniana wobec limitu zadań Operatora. */
   get live(): number {
     const now = this.#context.clock.now();
     return this.tasks.filter((task) => ["active", "paused"].includes(statusOf(task.definition, task.runtime, now))).length;
   }
 
+  /** Zwraca zadanie o podanym identyfikatorze z wczytanego zbioru albo `undefined`, gdy go w nim nie ma. */
   task(id: string): LoadedTask | undefined {
     return this.tasks.find((task) => task.definition.id === id);
   }
 
+  /** Zwraca stan wykonania zadania z wczytanego zbioru, a w razie jego braku odczytuje go z magazynu. */
   runtimeOf(id: string): TaskRuntime {
     return this.task(id)?.runtime ?? this.store.runtime(id);
   }
@@ -69,6 +81,7 @@ class Scheduler {
     return record !== undefined && (record.state === "queued" || record.state === "running");
   }
 
+  /** Wyznacza pierwszy termin zadania: najbliższy termin harmonogramu albo chwilę zadania jednorazowego. */
   first(definition: TaskDefinition, now: number): number | null {
     if (definition.schedule === null) return definition.at;
     return nextAfter(parseSchedule(definition.schedule, 1), now);
@@ -92,10 +105,12 @@ class Scheduler {
     });
   }
 
+  /** Odwołuje rekord zadania odroczonego o podanym identyfikatorze, znosząc jego najbliższy termin. */
   disarm(id: string): void {
     this.#context.deferred.cancel(id);
   }
 
+  /** Zleca natychmiastowe uruchomienie ręczne zadania poza jego terminami oraz poza limitem uruchomień. */
   runNow(id: string): void {
     this.#context.deferred.set({ name: id + ".run", delayMs: 0, tool: RUN_TOOL, input: { action: RUN_COMMAND, id } });
   }
@@ -201,3 +216,9 @@ function schedulerFor(context: ToolContext): Scheduler {
 
 export { Scheduler, schedulerFor, deliveryOf, RUN_TOOL, RUN_COMMAND, TICK_COMMAND };
 export type { TickDecision, LoadedTask };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

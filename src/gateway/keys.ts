@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Zmienne grupy API_GATEWAY, czyli ustawienia nagłówków, aliasu modeli, wykluczania i wyboru
-// konta.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gateway/keys (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł definiuje grupę zmiennych konfiguracyjnych `API_GATEWAY` oraz odczytuje
+//   jej wartości, dostarczając spójny zestaw ustawień sterujących przetwarzaniem nagłówków,
+//   aliasowaniem nazw modeli, regułami wykluczania kont oraz zasadami wyboru konta.
+// Zależności: procedury `defineGroup` oraz `readGroup` z sektora konfiguracji wraz z typem
+//   `EnvSource` opisującym źródło zmiennych środowiskowych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -75,10 +81,25 @@ interface GatewayKeys {
   gatewayConcurrentRequests: number;
 }
 
+/**
+ * Przekształca listę tekstowych reprezentacji kodów stanu na listę liczb całkowitych, pomijając
+ * pozycje, które nie reprezentują liczby całkowitej.
+ *
+ * @param values Lista tekstowych reprezentacji kodów stanu.
+ * @returns Lista kodów stanu jako liczby całkowite, bez pozycji niepoprawnych.
+ */
 function toCodes(values: string[]): number[] {
   return values.map(Number).filter((value) => Number.isInteger(value));
 }
 
+/**
+ * Odczytuje grupę zmiennych `API_GATEWAY` z przekazanego źródła i zwraca znormalizowany zestaw
+ * ustawień bramy. Listy kodów stanu są konwertowane na liczby całkowite, a pozostałe wartości
+ * przyjmowane są wprost z rejestru wraz z wartościami domyślnymi.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest grupa `API_GATEWAY`.
+ * @returns Znormalizowany zestaw ustawień bramy opisany typem `GatewayKeys`.
+ */
 function readGatewayKeys(env: EnvSource): GatewayKeys {
   const values = readGroup(GATEWAY, env);
   return {
@@ -110,3 +131,11 @@ function readGatewayKeys(env: EnvSource): GatewayKeys {
 
 export { GATEWAY, readGatewayKeys };
 export type { GatewayKeys };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

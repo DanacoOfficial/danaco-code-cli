@@ -1,17 +1,26 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/worker-phase.
 //
-// Fazy życia procesu roboczego i decyzje jego uchwytu: kończenie procesu, zatrzymanie, ponowne
-// uruchomienie przestarzałej wersji, wybór drogi przekazania odpowiedzi oraz reakcja na zakończenie
-// procesu pseudoterminala. Dozwolone przejścia między fazami są wymienione w jednym miejscu.
+// Odpowiedzialność: moduł opisuje fazy życia procesu roboczego oraz rozstrzygnięcia jego uchwytu:
+// kończenie procesu, zatrzymanie, ponowne uruchomienie przestarzałej wersji, wybór drogi przekazania
+// odpowiedzi oraz reakcję na zakończenie procesu pseudoterminala. Dozwolone przejścia między fazami
+// zebrane są w jednym miejscu.
+//
+// Zależności: rodzaj pracy w toku i ocena rozliczenia z modułu agents/job-state; typ sygnału
+// zakończenia z modułu agents/daemon-protocol.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { SESSION_CRON, isSettled } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
 import type { KillSignal } from "./daemon-protocol.ts";
 
+/** Przyczyna wycofania procesu roboczego: zbiórka, okres łaski albo zatrzymanie. */
 type RetireReason = "reap" | "grace" | "stop";
 
+/** Faza życia procesu roboczego: uruchamianie, praca, aktualizacja, wycofywanie albo wycofanie. */
 type WorkerPhase =
   | { kind: "spawning" }
   | { kind: "running" }
@@ -19,13 +28,26 @@ type WorkerPhase =
   | { kind: "retiring"; reason: RetireReason }
   | { kind: "retired"; outcome: string };
 
+/**
+ * Buduje tekstowy opis fazy procesu roboczego.
+ *
+ * @param phase Faza procesu roboczego.
+ * @returns Tekstowy opis fazy.
+ */
 function describePhase(phase: WorkerPhase): string {
   if (phase.kind === "retiring") return "retiring:" + phase.reason;
   if (phase.kind === "retired") return "retired:" + phase.outcome;
   return phase.kind;
 }
 
-/** Z fazy wycofanej nie ma wyjścia, a wycofywanie jest możliwe z każdej fazy żywej. */
+/**
+ * Ustala, czy przejście między fazami procesu roboczego jest dozwolone. Z fazy wycofanej nie ma
+ * wyjścia, a wycofywanie jest możliwe z każdej fazy żywej.
+ *
+ * @param from Faza wyjściowa.
+ * @param to Faza docelowa.
+ * @returns Wartość prawdziwa, gdy przejście jest dozwolone; w przeciwnym razie wartość fałszywa.
+ */
 function canEnterPhase(from: WorkerPhase, to: WorkerPhase): boolean {
   if (from.kind === "retired") return false;
   switch (to.kind) {
@@ -41,28 +63,64 @@ function canEnterPhase(from: WorkerPhase, to: WorkerPhase): boolean {
   }
 }
 
+/**
+ * Ustala, czy faza oznacza wycofywanie przez zbiórkę procesu.
+ *
+ * @param phase Faza procesu roboczego.
+ * @returns Wartość prawdziwa, gdy faza jest wycofywaniem przez zbiórkę; w przeciwnym razie fałszywa.
+ */
 function isKillingPhase(phase: WorkerPhase): boolean {
   return phase.kind === "retiring" && phase.reason === "reap";
 }
 
+/**
+ * Ustala, czy faza oznacza wycofywanie w okresie łaski.
+ *
+ * @param phase Faza procesu roboczego.
+ * @returns Wartość prawdziwa, gdy faza jest wycofywaniem w okresie łaski; w przeciwnym razie fałszywa.
+ */
 function isRetiringPhase(phase: WorkerPhase): boolean {
   return phase.kind === "retiring" && phase.reason === "grace";
 }
 
+/**
+ * Ustala, czy faza oznacza wycofywanie przez zatrzymanie.
+ *
+ * @param phase Faza procesu roboczego.
+ * @returns Wartość prawdziwa, gdy faza jest wycofywaniem przez zatrzymanie; w przeciwnym razie fałszywa.
+ */
 function isDetachedPhase(phase: WorkerPhase): boolean {
   return phase.kind === "retiring" && phase.reason === "stop";
 }
 
+/**
+ * Ustala, czy proces roboczy jest w trakcie rozruchu.
+ *
+ * @param phase Faza procesu roboczego.
+ * @param hasOutcome Znacznik, czy proces ma już wynik.
+ * @param workerReady Znacznik gotowości procesu roboczego.
+ * @returns Wartość prawdziwa, gdy proces jest w trakcie rozruchu; w przeciwnym razie fałszywa.
+ */
 function isBootingWorker(phase: WorkerPhase, hasOutcome: boolean, workerReady: boolean): boolean {
   return !hasOutcome && (phase.kind === "upgrading" || !workerReady);
 }
 
+/**
+ * Ustala, czy proces roboczy jest w stanie przejściowym.
+ *
+ * @param phase Faza procesu roboczego.
+ * @param hasTerminal Znacznik, czy proces ma podłączony pseudoterminal.
+ * @param pid Identyfikator procesu.
+ * @returns Wartość prawdziwa, gdy proces jest w stanie przejściowym; w przeciwnym razie fałszywa.
+ */
 function isTransitioningWorker(phase: WorkerPhase, hasTerminal: boolean, pid: number): boolean {
   return phase.kind !== "running" || !hasTerminal || pid === 0;
 }
 
+/** Sposób dostarczenia sygnału zakończenia: oczyszczenie niezweryfikowanego, pseudoterminal, grupa procesów albo brak. */
 type KillDelivery = "cleanup-unverified" | "terminal" | "process-group" | "none";
 
+/** Plan zakończenia procesu: rezultat, przekazanie, następna faza, sposób dostarczenia, sygnał oraz znacznik natychmiastowego rozliczenia. */
 interface KillPlan {
   outcome: "failed" | "killed";
   handoff: boolean;
@@ -72,6 +130,7 @@ interface KillPlan {
   settleNow: boolean;
 }
 
+/** Fakty potrzebne do zaplanowania zakończenia procesu: faza, weryfikacja, pseudoterminal, identyfikator procesu oraz znaczniki. */
 interface KillFacts {
   phase: WorkerPhase;
   unverified: boolean;
@@ -82,8 +141,14 @@ interface KillFacts {
 }
 
 /**
- * Sygnał trafia do pseudoterminala, a bez niego do grupy procesów, o ile identyfikator procesu nie
- * został przejęty przez inny proces. Proces niezweryfikowany najpierw sprząta gniazdo.
+ * Planuje zakończenie procesu roboczego. Sygnał trafia do pseudoterminala, a w jego braku do grupy
+ * procesów, o ile identyfikator procesu nie został przejęty przez inny proces; proces niezweryfikowany
+ * najpierw oczyszcza gniazdo.
+ *
+ * @param facts Fakty potrzebne do zaplanowania zakończenia.
+ * @param signal Sygnał zakończenia; domyślnie sygnał zakończenia łagodnego.
+ * @param reason Powód zakończenia wpływający na rezultat i przekazanie.
+ * @returns Plan zakończenia procesu albo wartość undefined, gdy proces jest już wycofany.
  */
 function planKill(
   facts: KillFacts,
@@ -101,9 +166,17 @@ function planKill(
   return { ...base, delivery: reachable ? "process-group" : "none", settleNow: true };
 }
 
+/** Plan zatrzymania procesu: rozliczenie z rezultatem, przejście do następnej fazy albo brak czynności. */
 type StopPlan = { settle: string } | { nextPhase: WorkerPhase } | { nothing: true };
 
-/** Proces łagodnie wycofywany jest rozliczany jako `done`, a żywy przechodzi do wycofywania. */
+/**
+ * Planuje zatrzymanie procesu roboczego. Proces łagodnie wycofywany jest rozliczany jako zakończony,
+ * a proces żywy przechodzi do wycofywania.
+ *
+ * @param phase Faza procesu roboczego.
+ * @param killOutcome Rezultat stosowany przy wycofywaniu przez zbiórkę.
+ * @returns Plan zatrzymania procesu.
+ */
 function planStop(phase: WorkerPhase, killOutcome: string): StopPlan {
   if (isKillingPhase(phase)) return { settle: killOutcome };
   if (isRetiringPhase(phase)) return { settle: "done" };
@@ -111,11 +184,19 @@ function planStop(phase: WorkerPhase, killOutcome: string): StopPlan {
   return { nothing: true };
 }
 
-/** Po okresie łaski proces nadal aktualizowany lub wycofywany bez wyniku dostaje SIGTERM. */
+/**
+ * Ustala, czy po okresie łaski procesowi należy wysłać sygnał zakończenia łagodnego. Dotyczy procesu
+ * nadal aktualizowanego lub wycofywanego, który nie ma jeszcze wyniku.
+ *
+ * @param phase Faza procesu roboczego.
+ * @param hasOutcome Znacznik, czy proces ma już wynik.
+ * @returns Wartość prawdziwa, gdy należy wysłać sygnał zakończenia łagodnego; w przeciwnym razie fałszywa.
+ */
 function needsSigtermAfterGrace(phase: WorkerPhase, hasOutcome: boolean): boolean {
   return (phase.kind === "upgrading" || isRetiringPhase(phase)) && !hasOutcome;
 }
 
+/** Rodzaje pracy w toku, które nie blokują rozliczenia zadania. */
 const NON_BLOCKING_KINDS: readonly string[] = [
   "local_bash",
   "in_process_teammate",
@@ -125,9 +206,16 @@ const NON_BLOCKING_KINDS: readonly string[] = [
   "post_turn_memory",
 ];
 
+/** Rodzaj pracy w toku oznaczający obserwację artefaktów. */
 const ARTIFACT_WATCH = "artifact_watch";
 
-/** Obserwacje artefaktów, które można opróżnić, nie liczą się jako praca w toku. */
+/**
+ * Ustala, czy zadanie ma pracę w toku. Obserwacje artefaktów, które można opróżnić, nie liczą się
+ * jako praca w toku.
+ *
+ * @param job Stan zadania.
+ * @returns Wartość prawdziwa, gdy zadanie ma pracę w toku; w przeciwnym razie wartość fałszywa.
+ */
 function hasInFlightWork(job: JobState): boolean {
   const drainable = job.inFlight?.drainableMonitors ?? 0;
   const kinds = (job.inFlight?.kinds ?? []).filter((kind) => kind !== ARTIFACT_WATCH || !drainable);
@@ -138,6 +226,7 @@ function hasInFlightWork(job: JobState): boolean {
   return queued || (remaining > 0 && !onlyNonBlocking) || kinds.includes(SESSION_CRON);
 }
 
+/** Przyczyna odmowy ponownego uruchomienia przestarzałego procesu roboczego. */
 type StaleRefusal =
   | "not-stale"
   | "in-progress"
@@ -147,8 +236,10 @@ type StaleRefusal =
   | "settled"
   | "inflight";
 
+/** Wyzwalacz ponownego uruchomienia przestarzałego procesu: przegląd okresowy albo dołączenie. */
 type StaleTrigger = "sweep" | "attach";
 
+/** Fakty oceny przestarzałości procesu roboczego wykorzystywane przy ocenie ponownego uruchomienia. */
 interface StaleFacts {
   exec: boolean;
   transitioning: boolean;
@@ -164,12 +255,21 @@ interface StaleFacts {
   now: number;
 }
 
+/** Okna czasowe oceny przestarzałości: okres świeżego wejścia oraz okres zajętości po przejęciu. */
 interface StaleWindows {
   recentInputMs: number;
   adoptBusyMs: number;
 }
 
-/** Świeże wejście blokuje ponowne uruchomienie, chyba że próbę wywołało dołączenie. */
+/**
+ * Wykonuje wstępną ocenę przestarzałości procesu przed odczytem stanu. Świeże wejście blokuje ponowne
+ * uruchomienie, o ile próby nie wywołało dołączenie.
+ *
+ * @param facts Fakty oceny przestarzałości.
+ * @param trigger Wyzwalacz ponownego uruchomienia.
+ * @param windows Okna czasowe oceny przestarzałości.
+ * @returns Przyczyna odmowy albo wartość undefined, gdy wstępna ocena nie wyklucza ponownego uruchomienia.
+ */
 function staleRespawnPrecheck(
   facts: StaleFacts,
   trigger: StaleTrigger,
@@ -189,6 +289,7 @@ function staleRespawnPrecheck(
   return undefined;
 }
 
+/** Dane odczytane przy ocenie przestarzałości: chwila rozpoczęcia odczytu, stan zadania, przypięcie oraz zaparkowana kopia sesji. */
 interface StaleAfterRead {
   readStartedAt: number;
   job: JobState | null;
@@ -197,8 +298,15 @@ interface StaleAfterRead {
 }
 
 /**
- * Rozliczone zadanie bez przypięcia odpada przy przeglądzie okresowym. Nierozliczone musi być
- * bezczynne albo być zaparkowaną kopią sesji.
+ * Ocenia przestarzałość procesu po odczycie stanu zadania. Rozliczone zadanie bez przypięcia odpada
+ * przy przeglądzie okresowym, a zadanie nierozliczone musi być bezczynne albo stanowić zaparkowaną
+ * kopię sesji.
+ *
+ * @param facts Fakty oceny przestarzałości.
+ * @param read Dane odczytane przy ocenie.
+ * @param trigger Wyzwalacz ponownego uruchomienia.
+ * @param windows Okna czasowe oceny przestarzałości.
+ * @returns Przyczyna odmowy albo wartość undefined, gdy ocena nie wyklucza ponownego uruchomienia.
  */
 function staleRespawnAfterRead(
   facts: StaleFacts,
@@ -223,8 +331,10 @@ function staleRespawnAfterRead(
   return undefined;
 }
 
+/** Krok przekazania odpowiedzi: kanał spotkaniowy, wklejenie do pseudoterminala, zapis surowy albo odmowa. */
 type ReplyStep = "rendezvous" | "terminal-paste" | "terminal-raw" | "refuse";
 
+/** Fakty wyboru drogi przekazania odpowiedzi: obecność stanu, blokada, następna tura, tryb polecenia oraz pseudoterminal. */
 interface ReplyFacts {
   hasState: boolean;
   blocked: boolean;
@@ -234,8 +344,12 @@ interface ReplyFacts {
 }
 
 /**
- * Odpowiedź jest przekazywana najpierw kanałem rendezvous. Jeśli on zawiedzie, następna tura i sesja
- * zablokowana kończą się odmową, a pozostałe odpowiedzi trafiają do pseudoterminala.
+ * Ustala kroki przekazania odpowiedzi. Odpowiedź przekazywana jest najpierw kanałem spotkaniowym;
+ * gdy on zawiedzie, następna tura oraz sesja zablokowana kończą się odmową, a pozostałe odpowiedzi
+ * trafiają do pseudoterminala.
+ *
+ * @param facts Fakty wyboru drogi przekazania odpowiedzi.
+ * @returns Uporządkowana lista kroków przekazania odpowiedzi.
  */
 function replySteps(facts: ReplyFacts): ReplyStep[] {
   const steps: ReplyStep[] = [];
@@ -245,6 +359,14 @@ function replySteps(facts: ReplyFacts): ReplyStep[] {
   return [...steps, facts.exec ? "terminal-raw" : "terminal-paste"];
 }
 
+/**
+ * Ustala powód odmowy przekazania odpowiedzi wyłącznie kanałem spotkaniowym.
+ *
+ * @param tokenRejected Znacznik odrzucenia klucza kanału spotkaniowego.
+ * @param hasClient Znacznik obecności klienta kanału spotkaniowego.
+ * @param sent Znacznik wysłania odpowiedzi.
+ * @returns Powód odmowy albo wartość undefined, gdy odpowiedź została przekazana.
+ */
 function queueOnlyRefusal(
   tokenRejected: boolean,
   hasClient: boolean,
@@ -255,7 +377,14 @@ function queueOnlyRefusal(
   return sent ? undefined : "the rendezvous is not connected";
 }
 
-/** Sesja dostaje tekst jako wklejenie w nawiasach, a polecenie tekst bez opakowania. */
+/**
+ * Buduje ładunek przekazywany do pseudoterminala. Sesja otrzymuje tekst jako wklejenie w nawiasach,
+ * a polecenie tekst bez opakowania.
+ *
+ * @param text Tekst odpowiedzi.
+ * @param exec Znacznik trybu polecenia.
+ * @returns Ładunek przekazywany do pseudoterminala.
+ */
 function terminalPayload(text: string, exec: boolean): string {
   return exec ? text : "\x1B[200~" + text + "\x1B[201~";
 }
@@ -265,6 +394,15 @@ const SESSION_HOST_DIED = "terminal host process died — press Enter to restart
 const COMMAND_HOST_DIED =
   "terminal host process died — its output is gone; the command was not run again";
 
+/**
+ * Ustala, czy stosuje się kontrola żywotności procesu hosta pseudoterminala.
+ *
+ * @param pid Identyfikator procesu.
+ * @param hasOutcome Znacznik, czy proces ma już wynik.
+ * @param killing Znacznik, czy proces jest właśnie kończony.
+ * @param hasTerminal Znacznik, czy proces ma podłączony pseudoterminal.
+ * @returns Wartość prawdziwa, gdy kontrola żywotności hosta się stosuje; w przeciwnym razie fałszywa.
+ */
 function hostCheckApplies(
   pid: number,
   hasOutcome: boolean,
@@ -274,6 +412,12 @@ function hostCheckApplies(
   return pid !== 0 && !hasOutcome && !killing && hasTerminal;
 }
 
+/**
+ * Zwraca szczegół stanu opisujący śmierć procesu hosta pseudoterminala.
+ *
+ * @param exec Znacznik trybu polecenia.
+ * @returns Szczegół stanu właściwy dla sesji albo polecenia.
+ */
 function hostDeathDetail(exec: boolean): string {
   return exec ? COMMAND_HOST_DIED : SESSION_HOST_DIED;
 }
@@ -315,3 +459,8 @@ export type {
   ReplyStep,
   ReplyFacts,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

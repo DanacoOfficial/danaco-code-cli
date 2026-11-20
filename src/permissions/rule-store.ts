@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Magazyn reguł uprawnień według źródła: filtr reguł wyłącznie zarządzanych, dodanie, zastąpienie i
-// usunięcie reguł oraz utrwalanie w pliku warstwy docelowej. Warstwa polityki jest tylko do odczytu.
+// -----------------------------------------------------------------------------
+// Moduł: rule-store (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł utrzymuje magazyn reguł uprawnień według źródła, udostępniając filtr reguł
+//   wyłącznie zarządzanych, dodanie, zastąpienie oraz usunięcie reguł, a także utrwalanie zmian w
+//   pliku warstwy docelowej; warstwa polityki pozostaje tylko do odczytu.
+// Zależności: moduł korzysta z funkcji modułu node:path, z funkcji err i ok oraz z typu Result
+//   sektora współdzielonego, z funkcji rozpoznania trybu modułu modes, z funkcji guarded modułu
+//   settings-sources oraz z typów reguł i utrwalania modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { err, ok } from "../shared/index.ts";
@@ -29,7 +35,12 @@ import type {
   UpdateDestination,
 } from "./types.ts";
 
-/** `rules` to wynik ładowania ustawień, a `roots` korzenie źródeł dla nowych reguł. */
+/**
+ * Dane wejściowe budowy magazynu reguł. Pole `rules` zawiera wynik ładowania ustawień, pole
+ * `managedRulesOnly` znacznik ograniczenia do reguł zarządzanych, pole `locations` położenia plików
+ * warstw, pole `fs` port systemu plików, pole `codec` kodek reguł, a pole `roots` korzenie źródeł dla
+ * nowych reguł.
+ */
 interface RuleStoreInput {
   rules: readonly PermissionRule[];
   managedRulesOnly: boolean;
@@ -306,7 +317,14 @@ function saveDirectories(
   });
 }
 
-/** Tworzy magazyn; pamięć zmienia się dopiero po udanym zapisie pliku warstwy docelowej. */
+/**
+ * Tworzy magazyn reguł uprawnień. Pamięć wewnętrzna zmienia się dopiero po udanym zapisie pliku
+ * warstwy docelowej, dzięki czemu nieudany zapis nie wprowadza zmiany.
+ *
+ * @param input Dane wejściowe obejmujące reguły, położenia plików, port systemu plików, kodek oraz
+ *   korzenie źródeł.
+ * @returns Magazyn reguł udostępniający odczyt, zmianę oraz utrwalanie ustawień.
+ */
 function createRuleStore(input: RuleStoreInput): RuleStore & SettingsPersistence {
   let rules = ordered(input.rules.map((rule) => Object.freeze({ ...rule })));
 
@@ -334,3 +352,11 @@ function createRuleStore(input: RuleStoreInput): RuleStore & SettingsPersistence
 
 export { createRuleStore };
 export type { RuleStoreInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

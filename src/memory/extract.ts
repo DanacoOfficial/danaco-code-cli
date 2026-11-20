@@ -1,11 +1,20 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wyciąg pamięci po turze jak w pierwowzorze (`executeExtractMemories`): przebieg w tle z prefiksem
-// tury, poleceniem `zt` i narzędziami ograniczonymi do katalogów pamięci, z koalescencją przebiegów,
-// pominięciem po bezpośrednim zapisie, progiem treści Operatora i rytmem co N tur.
+/**
+ * Moduł: memory/extract — automatyczny wyciąg pamięci po turze.
+ *
+ * Odpowiedzialność: moduł prowadzi w tle przebieg wyciągu pamięci po turze wątku głównego.
+ * Przebieg korzysta z tej samej bazy żądania co tura, aby trafić w prefiks pamięci podręcznej, a
+ * narzędzia modelu są ograniczone do odczytu i zapisu w katalogach pamięci. Moduł łączy oczekujące
+ * tury w pojedynczy przebieg, pomija przebieg po bezpośrednim zapisie do pamięci albo przy braku
+ * treści Operatora i zachowuje rytm co ustaloną liczbę tur.
+ *
+ * Zależności: moduł korzysta z pętli wykonawczej Code CLI oraz jej typów, z typów warstwy modelu i
+ * z funkcji promptu wyciągu modułu `auto-prompt`, a także z modułów `node:fs/promises` i `node:path`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { readFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
@@ -58,11 +67,11 @@ interface ExtractionSettings {
   enabled: boolean;
   everyTurns: number;
   maxTurns: number;
-  /** Czas oczekiwania na przebiegi w toku przy zamknięciu sesji, jak `drainer(60000)` pierwowzoru. */
+  /** Czas oczekiwania na przebiegi w toku przy zamknięciu sesji, wyrażony w milisekundach. */
   drainMs: number;
 }
 
-/** Próg treści Operatora pierwowzoru (`Rt`): wiadomość z co najmniej trzema słowami poza blokami kontekstu. */
+/** Próg treści Operatora: wiadomość uznaje się za treściwą, gdy poza blokami kontekstu zawiera co najmniej trzy słowa. */
 const MIN_PROSE_WORDS = 3;
 const CONTEXT_BLOCKS = /<(system-reminder|task-notification)>[\s\S]*?<\/\1>/g;
 const WRITE_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit"]);
@@ -133,9 +142,10 @@ interface ToolRun {
 const NO_USAGE: Usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
 
 /**
- * Przebieg w toku przy końcu kolejnej tury zostawia migawkę do jednego przebiegu końcowego
- * (`tengu_extract_memories_coalesced`). Kursor to ostatnia wiadomość objęta przebiegiem, jak uuid
- * w pierwowzorze: po kompakcji, która ją usunęła, przebieg obejmuje całą historię.
+ * Koordynuje automatyczny wyciąg pamięci po turze. Gdy przebieg trwa, koniec kolejnej tury odkłada
+ * migawkę historii do jednego przebiegu końcowego, co łączy oczekujące tury w pojedynczy przebieg.
+ * Kursor wskazuje ostatnią wiadomość objętą przebiegiem; po kompakcji, która ją usunęła, kolejny
+ * przebieg obejmuje całą historię.
  */
 class MemoryExtractor {
   readonly #host: ExtractionHost;
@@ -177,8 +187,10 @@ class MemoryExtractor {
   }
 
   /**
-   * Z `drain` przebiegi w toku, także końcowy, kończą się w limicie czasu (`drainer` pierwowzoru tylko
-   * w trybie bez terminala); po nim albo bez `drain` są przerywane.
+   * Zamyka wyciąg pamięci. Przy wartości `drain` przebiegi w toku, w tym przebieg końcowy, mają czas
+   * na dokończenie w granicy czasu oczekiwania; po jej upływie oraz bez `drain` są przerywane.
+   *
+   * @param drain Gdy prawdziwe, oczekuje na dokończenie przebiegów do granicy czasu.
    */
   async close(drain: boolean): Promise<void> {
     this.#closing = true;
@@ -209,7 +221,7 @@ class MemoryExtractor {
     return snapshot.slice(at + 1);
   }
 
-  /** Zwraca `true`, gdy przebieg ma się odbyć; pominięcia przesuwają kursor jak w pierwowzorze. */
+  /** Zwraca `true`, gdy przebieg ma się odbyć; pominięcie z powodu bezpośredniego zapisu albo braku treści przesuwa kursor. */
   #due(snapshot: readonly MessageParam[], trailing: boolean): boolean {
     const recent = this.#since(snapshot);
     if (wroteToMemory(recent, this.#host.directories())) {
@@ -267,7 +279,7 @@ class MemoryExtractor {
     }
   }
 
-  /** Ścieżka zapisana kilka razy liczy się raz, z ostatnią treścią, jak lista `jr` pierwowzoru. */
+  /** Ścieżka zapisana kilka razy liczy się raz, z ostatnią treścią. */
   #finish(written: ReadonlyMap<string, SavedEntry | undefined>, started: number, run: { turns: number; end: string; usage: Usage }): void {
     const durationMs = this.#now() - started;
     const saved = [...written.values()].filter((entry): entry is SavedEntry => entry !== undefined);

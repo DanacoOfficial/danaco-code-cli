@@ -1,10 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/control-socket.
 //
-// Gniazdo lokalne, przez które klienci sterują demonem zadań w tle. Każde żądanie to jeden wiersz
-// JSON, a odpowiedź wyznacza serwer sterujący. Strumienie dołączenia i subskrypcji moduł
-// przekazuje nadzorcy.
+// Odpowiedzialność: moduł udostępnia gniazdo lokalne, przez które klienci sterują nadzorcą zadań
+// pracujących w tle. Każde żądanie stanowi jeden wiersz w formacie JSON, a odpowiedź wyznacza serwer
+// sterujący; strumienie dołączenia oraz subskrypcji moduł przekazuje nadzorcy.
+//
+// Zależności: operacje gniazd i plików z bibliotek standardowych; uśpienie i zegar z modułu shared;
+// funkcje oraz typy serwera sterującego i protokołu nadzorcy.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { unlink } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -34,6 +40,7 @@ import type {
 } from "./control-server.ts";
 import type { DaemonOp, Dispatch, LeaseClient } from "./daemon-protocol.ts";
 
+/** Limity gniazda sterującego: rozmiar żądania, bezczynność, ponawianie wiązania, oczekiwanie na gotowość oraz limity potwierdzeń. */
 interface SocketLimits {
   requestMaxBytes: number;
   requestIdleMs: number;
@@ -45,9 +52,10 @@ interface SocketLimits {
   ack: AckLimits;
 }
 
+/** Operacja dołączenia wyodrębniona spośród operacji protokołu nadzorcy. */
 type AttachOp = Extract<DaemonOp, { op: "attach" }>;
 
-/** Operacje nadzorcy, z których gniazdo korzysta, nie znając jego implementacji. */
+/** Porty nadzorcy, z których gniazdo korzysta niezależnie od ich implementacji. */
 interface SocketPorts {
   context: ServerContext;
   hooks: EarlyHooks;
@@ -61,17 +69,39 @@ interface SocketPorts {
   onSubscribe(socket: Socket, handle: WorkerHandle): void;
 }
 
+/**
+ * Zapisuje do gniazda pojedynczy wiersz w formacie JSON, o ile gniazdo nie zostało zniszczone.
+ *
+ * @param socket Gniazdo połączenia.
+ * @param value Wartość serializowana do formatu JSON.
+ * @remarks Metoda zapisuje dane do gniazda.
+ */
 function writeLine(socket: Socket, value: unknown): void {
   if (socket.destroyed) return;
   socket.write(JSON.stringify(value) + "\n");
 }
 
+/**
+ * Zapisuje do gniazda odpowiedź i zamyka połączenie, o ile gniazdo nie zostało zniszczone.
+ *
+ * @param socket Gniazdo połączenia.
+ * @param response Odpowiedź serwera sterującego.
+ * @remarks Metoda zapisuje dane do gniazda i zamyka połączenie.
+ */
 function endWith(socket: Socket, response: ControlResponse): void {
   if (socket.destroyed) return;
   socket.end(JSON.stringify(response) + "\n");
 }
 
-/** Wolny odbiorca subskrypcji jest odłączany, zamiast bez końca buforować dla niego ramki. */
+/**
+ * Zapisuje ramkę subskrypcji do gniazda. Wolny odbiorca, którego bufor zapisu przekracza limit,
+ * jest odłączany, aby uniknąć nieograniczonego buforowania ramek.
+ *
+ * @param socket Gniazdo połączenia.
+ * @param frame Ramka subskrypcji serializowana do formatu JSON.
+ * @param maxBufferedBytes Maksymalny dopuszczalny rozmiar bufora zapisu w bajtach.
+ * @remarks Metoda zapisuje dane do gniazda i może je zniszczyć przy przepełnieniu bufora.
+ */
 function writeFrame(socket: Socket, frame: unknown, maxBufferedBytes: number): void {
   if (socket.destroyed) return;
   if (socket.writableLength > maxBufferedBytes) {
@@ -150,7 +180,18 @@ function ackDeps(socket: Socket, clock: Clock) {
   };
 }
 
-/** Kolejność obsługi jest zgodna z pierwowzorem. Gniazdo dzierżawy pozostaje otwarte po odpowiedzi. */
+/**
+ * Obsługuje pojedynczy wiersz żądania przesłany gniazdem, kierując operację do właściwej obsługi.
+ * Kolejność obsługi jest istotna, a gniazdo dzierżawy pozostaje otwarte po odpowiedzi.
+ *
+ * @param socket Gniazdo połączenia.
+ * @param line Wiersz żądania.
+ * @param rest Pozostałe dane bufora po wierszu żądania.
+ * @param ports Porty nadzorcy.
+ * @param limits Limity gniazda sterującego.
+ * @param clock Zegar sterujący oczekiwaniami czasowymi.
+ * @returns Obietnica zakończenia obsługi żądania.
+ */
 async function serveLine(
   socket: Socket,
   line: string,
@@ -210,12 +251,22 @@ function errorCode(failure: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
+/** Uchwyt gniazda sterującego udostępniający zamknięcie oraz liczbę połączeń. */
 interface ControlSocket {
   close(options?: { skipUnlink?: boolean }): Promise<void>;
   connectionCount(): number;
 }
 
-/** Połączenia bezczynne, błędne lub od klienta o obcej tożsamości są zamykane bez odpowiedzi. */
+/**
+ * Przyjmuje połączenie na gnieździe sterującym i obsługuje pierwszy wiersz żądania. Połączenia
+ * bezczynne, błędne lub od klienta o obcej tożsamości są zamykane bez odpowiedzi.
+ *
+ * @param socket Gniazdo połączenia.
+ * @param ports Porty nadzorcy.
+ * @param limits Limity gniazda sterującego.
+ * @param clock Zegar sterujący oczekiwaniami czasowymi.
+ * @remarks Metoda rejestruje obsługi zdarzeń gniazda.
+ */
 function acceptConnection(
   socket: Socket,
   ports: SocketPorts,
@@ -252,7 +303,17 @@ function acceptConnection(
   socket.on("data", onData);
 }
 
-/** Zajęty adres może zwolnić poprzedni demon, więc wiązanie jest ponawiane do limitu czasu. */
+/**
+ * Wiąże serwer z gniazdem, ponawiając próby do limitu czasu. Zajęty adres może zwolnić poprzedni
+ * nadzorca, dlatego wiązanie jest ponawiane.
+ *
+ * @param server Serwer gniazda.
+ * @param path Ścieżka gniazda.
+ * @param limits Limity gniazda sterującego.
+ * @param clock Zegar sterujący odstępami ponawiania.
+ * @returns Obietnica zakończenia wiązania.
+ * @throws Błąd wiązania inny niż zajęty adres albo błąd po przekroczeniu limitu czasu.
+ */
 async function bindWithRetry(
   server: Server,
   path: string,
@@ -279,8 +340,16 @@ async function bindWithRetry(
 }
 
 /**
- * Przed wiązaniem usuwany jest pozostały plik gniazda. Opcja `skipUnlink` pozostawia ten plik
- * następcy, który przejmuje nasłuchiwanie; bez niej zamknięcie usuwa plik.
+ * Uruchamia gniazdo sterujące nasłuchujące na podanej ścieżce. Przed wiązaniem usuwany jest pozostały
+ * plik gniazda; opcja pominięcia usunięcia pozostawia plik następcy przejmującemu nasłuchiwanie,
+ * a bez niej zamknięcie usuwa plik.
+ *
+ * @param path Ścieżka gniazda.
+ * @param ports Porty nadzorcy.
+ * @param limits Limity gniazda sterującego.
+ * @param clock Zegar; domyślnie zegar systemowy.
+ * @returns Uchwyt gniazda sterującego.
+ * @remarks Metoda tworzy serwer gniazda i wiąże go ze ścieżką.
  */
 async function startControlSocket(
   path: string,
@@ -322,3 +391,8 @@ async function startControlSocket(
 
 export { startControlSocket, writeLine, endWith, writeFrame };
 export type { SocketLimits, SocketPorts, ControlSocket, AttachOp };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

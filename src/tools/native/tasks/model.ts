@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: model danych i ustawienia programu zadań.
+// Odpowiedzialność: moduł definiuje typy zadania, stanu magazynu i ustawień, zestawy statusów i
+// priorytetów oraz funkcje pomocnicze normalizacji numerów zadań i odczytu ustawień ze zmiennych
+// środowiskowych programu.
+// Zależności: moduł korzysta z typu EnvSource warstwy narzędzi natywnych.
 
 import type { EnvSource } from "../core/index.ts";
 
@@ -35,6 +42,7 @@ interface HistoryEntry {
   comment?: string;
 }
 
+/** Pełny rekord zadania w magazynie sesji wraz z powiązaniami, historią i polami opcjonalnymi. */
 interface TaskRecord {
   id: string;
   subject: string;
@@ -140,6 +148,7 @@ function readTasksSettings(env: EnvSource): TasksSettings {
   };
 }
 
+/** Czy status oznacza zadanie rozwiązane, to jest ukończone albo anulowane. */
 function isResolved(status: Status): boolean {
   return RESOLVED.includes(status);
 }
@@ -161,3 +170,9 @@ function hashed(ids: Iterable<string>): string {
 
 export { STATUSES, PRIORITIES, RESOLVED, OPEN, BOARD_ORDER, PRIORITY_RANK, STATUS_MARK, AREA, TOOL_UPDATE, METADATA_MAX_CHARS, readTasksSettings, isResolved, cleanId, sortIds, hashed };
 export type { Status, Priority, CommandCriterion, EvidenceCriterion, DoneWhen, Budget, HistoryEntry, TaskRecord, TrashEntry, TaskMap, StoreState, TasksSettings };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

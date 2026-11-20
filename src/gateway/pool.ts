@@ -1,10 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Pula kont modelu: blokady, trwające żądania, przypisania sesji głównych i kolejność wyboru
-// konta (równoważenie zużycia, rezerwa dla sesji głównych). Listę kont dostarcza wstrzyknięte
-// źródło.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gateway/pool (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł utrzymuje pulę kont modelu obejmującą blokady kont, liczbę żądań w toku,
+//   przypisania sesji głównych do kont oraz kolejność wyboru konta wyznaczaną z równoważenia zużycia
+//   i rezerwy przeznaczonej dla sesji głównych. Listę dostępnych kont dostarcza zależność podana w
+//   konfiguracji puli.
+// Zależności: stała oraz procedura i typy wyznaczania blokady z modułu wykluczania kont.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { INFINITY, exclusionFor } from "./exclusion.ts";
 import type { Exclusion, ExclusionKind, LowerHeaders } from "./exclusion.ts";
@@ -36,7 +41,7 @@ const DEFAULT_POOL_SETTINGS: PoolSettings = {
   exclusionMaxSeconds: 35 * 86400,
 };
 
-/** Źródło nazw kont i zegar sekundowy; oba wstrzykiwane. */
+/** Zależności puli: źródło nazw kont oraz opcjonalne źródło czasu w sekundach. */
 interface PoolDependencies {
   accounts: () => string[];
   clock?: () => number;
@@ -120,12 +125,24 @@ class AccountPool {
   #mainPins = new Map<string, [account: string, at: number]>();
   readonly #lastAssigned = new Map<string, number>();
 
+  /**
+   * Tworzy pulę kont na podstawie zależności oraz częściowych ustawień. Ustawienia nieokreślone
+   * przyjmują wartości domyślne, a źródło czasu domyślnie korzysta z zegara systemowego.
+   *
+   * @param dependencies Zależności puli obejmujące źródło nazw kont oraz opcjonalne źródło czasu.
+   * @param settings Częściowe ustawienia puli nadpisujące wartości domyślne.
+   */
   constructor(dependencies: PoolDependencies, settings: Partial<PoolSettings> = {}) {
     this.#source = dependencies.accounts;
     this.#clock = dependencies.clock ?? (() => Date.now() / 1000);
     this.#settings = { ...DEFAULT_POOL_SETTINGS, ...settings };
   }
 
+  /**
+   * Zwraca nazwy wszystkich dostępnych kont uporządkowane według reguły porównania kont.
+   *
+   * @returns Uporządkowana lista nazw kont.
+   */
   accounts(): string[] {
     return [...this.#source()].sort(compareAccounts);
   }
@@ -140,10 +157,26 @@ class AccountPool {
     return result;
   }
 
+  /**
+   * Rozstrzyga, czy konto jest w danej chwili zablokowane dla wskazanego modelu.
+   *
+   * @param account Nazwa konta poddawanego sprawdzeniu.
+   * @param model Nazwa modelu albo wartość pusta dla blokady całego konta.
+   * @returns Wartość logiczna informująca, czy konto jest zablokowane.
+   */
   excluded(account: string, model?: string | null): boolean {
     return this.#until(account, model, this.#clock()) > 0;
   }
 
+  /**
+   * Zapisuje blokadę konta, utrzymując dla danego klucza blokadę o najdalszym terminie lub zmienionym
+   * rodzaju. Blokada o typie nieznanym zwiększa licznik kolejnych blokad nieznanych konta.
+   *
+   * @param account Nazwa konta, którego dotyczy blokada.
+   * @param exclusion Opis blokady do zapisania.
+   * @returns Obowiązująca blokada po uwzględnieniu zapisu.
+   * @remarks Procedura modyfikuje stan wewnętrzny puli.
+   */
   exclude(account: string, exclusion: Exclusion): Exclusion {
     if (!exclusion.since) exclusion.since = this.#clock();
     const key = exclusionKey(account, exclusion.model);
@@ -191,6 +224,13 @@ class AccountPool {
     });
   }
 
+  /**
+   * Zdejmuje wszystkie blokady konta oraz zeruje licznik jego blokad nieznanych.
+   *
+   * @param account Nazwa konta, którego blokady są zdejmowane.
+   * @returns Lista zdjętych blokad.
+   * @remarks Procedura modyfikuje stan wewnętrzny puli.
+   */
   clear(account: string): Exclusion[] {
     const removed: Exclusion[] = [];
     for (const [key, value] of [...this.#exclusions]) {
@@ -202,6 +242,15 @@ class AccountPool {
     return removed;
   }
 
+  /**
+   * Zdejmuje blokady konta dotyczące wskazanego modelu oraz blokady obejmujące całe konto; zdjęcie
+   * blokady całego konta zeruje licznik jego blokad nieznanych.
+   *
+   * @param account Nazwa konta, którego blokady są zdejmowane.
+   * @param model Nazwa modelu, którego dotyczą zdejmowane blokady.
+   * @returns Lista zdjętych blokad.
+   * @remarks Procedura modyfikuje stan wewnętrzny puli.
+   */
   clearModel(account: string, model: string): Exclusion[] {
     const removed: Exclusion[] = [];
     let wholeAccount = false;
@@ -215,6 +264,13 @@ class AccountPool {
     return removed;
   }
 
+  /**
+   * Zdejmuje wszystkie blokady, których termin minął, i zwraca listę zdjętych blokad wraz z nazwami
+   * ich kont.
+   *
+   * @returns Lista par złożonych z nazwy konta oraz zdjętej blokady.
+   * @remarks Procedura modyfikuje stan wewnętrzny puli.
+   */
   expire(): Array<[account: string, exclusion: Exclusion]> {
     const now = this.#clock();
     const gone: Array<[string, Exclusion]> = [];
@@ -272,10 +328,22 @@ class AccountPool {
     };
   }
 
+  /**
+   * Zwiększa licznik żądań w toku dla konta w chwili rozpoczęcia obsługi żądania.
+   *
+   * @param account Nazwa konta rozpoczynającego obsługę żądania.
+   * @remarks Procedura modyfikuje stan wewnętrzny puli.
+   */
   acquire(account: string): void {
     this.#inflight.set(account, (this.#inflight.get(account) ?? 0) + 1);
   }
 
+  /**
+   * Zmniejsza licznik żądań w toku dla konta po zakończeniu obsługi żądania.
+   *
+   * @param account Nazwa konta kończącego obsługę żądania.
+   * @remarks Procedura modyfikuje stan wewnętrzny puli.
+   */
   release(account: string): void {
     const count = (this.#inflight.get(account) ?? 0) - 1;
     if (count > 0) this.#inflight.set(account, count);
@@ -350,6 +418,18 @@ class AccountPool {
     return [...primary.sort((a, b) => compareTuples(key(a), key(b))), ...secondary];
   }
 
+  /**
+   * Wybiera pierwsze konto z uporządkowanej listy kandydatów dla żądania i odnotowuje chwilę jego
+   * przydziału na potrzeby równoważenia kolejnych wyborów.
+   *
+   * @param role Rola żądania: sesja główna albo praca w tle.
+   * @param session Identyfikator sesji albo wartość `undefined`.
+   * @param model Nazwa modelu albo wartość pusta.
+   * @param utilizations Zużycie okien limitów poszczególnych kont.
+   * @param tried Zbiór kont już wypróbowanych w ramach bieżącego żądania.
+   * @returns Nazwa wybranego konta albo wartość `undefined`, gdy żadne konto nie jest dostępne.
+   * @remarks Procedura modyfikuje stan wewnętrzny puli, zapisując chwilę przydziału konta.
+   */
   pick(
     role: RequestRole,
     session: string | undefined,
@@ -363,6 +443,15 @@ class AccountPool {
     return first;
   }
 
+  /**
+   * Odnotowuje przyjęcie żądania przez konto, zerując licznik jego blokad nieznanych oraz, dla sesji
+   * głównej, przypisując konto do sesji wraz ze znacznikiem czasu.
+   *
+   * @param account Nazwa konta, które przyjęło żądanie.
+   * @param role Rola żądania: sesja główna albo praca w tle.
+   * @param session Identyfikator sesji albo wartość `undefined`.
+   * @remarks Procedura modyfikuje stan wewnętrzny puli.
+   */
   accepted(account: string, role: RequestRole, session: string | undefined): void {
     this.#unknownCounts.delete(account);
     if (role === "main" && session) this.#mainPins.set(session, [account, this.#clock()]);
@@ -375,6 +464,12 @@ class AccountPool {
     if (pinned) this.#mainPins.set(session, [pinned[0], this.#clock()]);
   }
 
+  /**
+   * Przywraca pulę do stanu początkowego, usuwając blokady, liczniki blokad nieznanych, przypisania
+   * sesji głównych oraz zapisane chwile przydziału kont.
+   *
+   * @remarks Procedura modyfikuje stan wewnętrzny puli.
+   */
   reset(): void {
     this.#exclusions.clear();
     this.#unknownCounts.clear();
@@ -390,3 +485,11 @@ function accountRank(accounts: readonly string[], name: string): number {
 
 export { AccountPool, DEFAULT_POOL_SETTINGS, SESSION_VALUE_PATTERN, compareAccounts, requestSession };
 export type { ExclusionView, PoolDependencies, PoolSettings, PoolSnapshot, RequestRole, Utilizations };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

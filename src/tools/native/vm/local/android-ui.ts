@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android-ui — wyodrębnianie elementów interfejsu ze zrzutu drzewa interfejsu Android.
+ *
+ * Odpowiedzialność: moduł dekoduje zrzut drzewa interfejsu uzyskany narzędziem systemu Android oraz
+ * wyodrębnia z niego istotne elementy interfejsu wraz z ich tekstem, opisem, środkiem i granicami,
+ * pomijając elementy pozbawione treści i zdolności reagowania.
+ *
+ * Zależności: moduł korzysta z typu błędu urządzenia Android.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { AndroidError } from "./android-device.ts";
 
@@ -10,6 +21,12 @@ const ENTITIES: Readonly<Record<string, string>> = { lt: "<", gt: ">", quot: '"'
 const HEX = 16;
 const DECIMAL = 10;
 
+/**
+ * Dekoduje encje znakowe XML w tekście, obsługując encje nazwane oraz numeryczne dziesiętne i szesnastkowe.
+ *
+ * @param text Tekst zawierający encje znakowe XML.
+ * @returns Tekst z encjami zamienionymi na odpowiadające im znaki.
+ */
 function decodeXml(text: string): string {
   return text.replace(/&(#x[0-9a-fA-F]+|#\d+|lt|gt|quot|apos|amp);/g, (whole, name: string) => {
     if (name.startsWith("#x")) return String.fromCodePoint(Number.parseInt(name.slice(2), HEX));
@@ -18,6 +35,12 @@ function decodeXml(text: string): string {
   });
 }
 
+/**
+ * Wyodrębnia atrybuty pojedynczego elementu z jego zapisu źródłowego, dekodując wartości encji XML.
+ *
+ * @param source Zapis źródłowy atrybutów elementu.
+ * @returns Odwzorowanie nazw atrybutów na ich zdekodowane wartości.
+ */
 function attributesOf(source: string): Record<string, string> {
   const result: Record<string, string> = {};
   for (const match of source.matchAll(ATTRIBUTE)) result[match[1] ?? ""] = decodeXml(match[2] ?? "");
@@ -25,8 +48,14 @@ function attributesOf(source: string): Record<string, string> {
 }
 
 /**
- * Elementy drzewa `uiautomator dump` jak w maszynach Danaco: z tekstem, opisem albo klikalne, ze środkiem do akcji
- * dotyku i granicami; pola puste są pomijane.
+ * Wyodrębnia istotne elementy drzewa interfejsu ze zrzutu uzyskanego narzędziem systemu Android, zachowując
+ * elementy z tekstem, opisem albo zdolnością reagowania na dotyk oraz wyznaczając ich środek i granice;
+ * elementy o pustych polach są pomijane.
+ *
+ * @param dump Zrzut drzewa interfejsu w formacie XML.
+ * @param limit Maksymalna liczba elementów zwracanych w wyniku.
+ * @returns Struktura z listą elementów ograniczoną do zadanej liczby oraz całkowitą liczbą elementów.
+ * @throws AndroidError, gdy zrzut nie zawiera poprawnego drzewa interfejsu.
  */
 function uiElements(dump: string, limit: number): { elementy: Record<string, unknown>[]; liczba: number } {
   const start = dump.indexOf("<?xml");
@@ -55,3 +84,11 @@ function uiElements(dump: string, limit: number): { elementy: Record<string, unk
 }
 
 export { decodeXml, uiElements };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

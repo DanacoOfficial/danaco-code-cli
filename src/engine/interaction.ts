@@ -3,25 +3,33 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Porty interakcji sesji dla narzędzi AskUserQuestion, EnterPlanMode i ExitPlanMode: pytania
-// w terminalu, pytania do klienta usługi i tryb planu w stanie uprawnień sesji.
+// Moduł: porty interakcji sesji Code CLI.
+// Odpowiedzialność: moduł dostarcza porty obsługi narzędzi AskUserQuestion, EnterPlanMode i
+// ExitPlanMode, obejmujące pytania zadawane w terminalu, pytania kierowane do klienta usługi oraz
+// przełączanie trybu planu w stanie uprawnień sesji.
+// Zależności: moduł korzysta z typów narzędzi interakcji i planu oraz z typu PermissionRuntime.
 
 import type { AskAnswer, AskHandler, AskQuestion, AskReply } from "../tools/interaction/index.ts";
 import type { AllowedPrompt, PlanController, PlanTransition } from "../tools/plan/index.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
 
+/** Funkcja zadająca pytanie w terminalu i zwracająca odpowiedź Operatora. */
 type Prompt = (question: string) => Promise<string>;
 
 /** Odpowiedzi według treści pytania albo odmowa (`undefined`). */
 type ClientAnswers = (questions: readonly AskQuestion[]) => Promise<Record<string, string> | undefined>;
 
+/** Składa treść pytania wraz z ponumerowanymi wariantami oraz instrukcją udzielenia odpowiedzi. */
 function questionText(question: AskQuestion): string {
   const options = question.options.map((option, index) => "  " + String(index + 1) + ". " + option.label + (option.description === undefined ? "" : " — " + option.description));
   const how = question.multiSelect ? "Numbers separated by commas, or your own answer" : "Number, or your own answer";
   return [question.header + ": " + question.question, ...options, how + ":", "> "].join("\n");
 }
 
-/** Numery wariantów zamieniają się na etykiety; inny tekst jest odpowiedzią własną Operatora. */
+/**
+ * Zamienia odpowiedź Operatora na listę wybranych etykiet: numery odwołują się do wariantów pytania,
+ * a dowolny inny tekst jest traktowany jako odpowiedź własna.
+ */
 function selectedOf(question: AskQuestion, reply: string): string[] {
   const parts = reply.split(",").map((part) => part.trim()).filter((part) => part !== "");
   const labels = parts.map((part) => (/^\d+$/.test(part) ? question.options[Number(part) - 1]?.label : undefined));
@@ -29,6 +37,7 @@ function selectedOf(question: AskQuestion, reply: string): string[] {
   return reply.trim() === "" ? [] : [reply.trim()];
 }
 
+/** Tworzy obsługę pytań zadawanych kolejno w terminalu, zwracającą wybrane etykiety każdego pytania. */
 function terminalAsk(prompt: Prompt): AskHandler {
   return async (questions) => {
     const answers: AskAnswer[] = [];
@@ -51,6 +60,7 @@ function clientAsk(answer: ClientAnswers): AskHandler {
   };
 }
 
+/** Składa treść pytania o zatwierdzenie wyjścia z trybu planu wraz z listą dozwolonych poleceń. */
 function approvalText(allowed: readonly AllowedPrompt[]): string {
   const listed = allowed.length === 0 ? "" : "\nCommands the plan asks to run without asking again:\n" + allowed.map((entry) => "  - " + entry.prompt).join("\n");
   return "Exit plan mode and carry out the plan?" + listed + "\n[y/N] ";
@@ -79,3 +89,9 @@ function planController(runtime: Pick<PermissionRuntime, "setMode" | "leavePlan"
 
 export { clientAsk, planController, selectedOf, terminalAsk };
 export type { ClientAnswers, Prompt };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

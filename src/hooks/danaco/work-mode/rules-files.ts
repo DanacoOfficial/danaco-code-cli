@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/rules-files.
 //
-// Reguły blokad trybów pracy dla plików, część druga: zapis, git, produkcja, zakres zapisu, kopie
-// zapasowe i usuwanie. Każda funkcja zwraca powód odmowy albo null.
+// Odpowiedzialność: moduł obejmuje reguły blokad trybu pracy dotyczące plików — zapisu, operacji
+// repozytorium, ochrony produkcji, zakresu zapisu, kopii zapasowych oraz usuwania. Każda reguła
+// zwraca powód odmowy albo wartość null.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config, moduły gate/difflib i gate/python oraz
+// moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { statSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -602,3 +608,8 @@ export {
   lockGit, productionSet, productionPaths, writeLockProduction, lockProduction, scopeTargets, scopeLock, looksLikeBackup, backupExisting,
   backupLockFile, newGitNames, backupLock, removalLock,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

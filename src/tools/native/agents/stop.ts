@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: stop (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentStop, które zatrzymuje wskazanych agentów:
+//   unieważnia wiadomości w kolejce, kończy bieżącą turę, zachowuje sesję agenta do wznowienia
+//   oraz podaje stan końcowy i zmiany niezapisane w rewizji wraz z punktem kontrolnym.
+// Zależności: funkcje `defineTool` i `killTree` oraz typy rdzenia narzędzi natywnych, a także
+//   funkcje i typy modułów `common`, `report`, `store`, `turn` i `workspace`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineTool, killTree } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -67,6 +76,15 @@ async function stopAgent(runtime: AgentsRuntime, record: AgentRecord): Promise<{
   return { text: lines.join("\n"), view: agentView(current) };
 }
 
+/**
+ * Realizuje wywołanie narzędzia AgentStop: rozpoznaje wskazanych agentów, wymusza zgodę i zatrzymuje
+ * ich równolegle, zwracając zbiorczy opis stanów końcowych oraz dane strukturalne.
+ *
+ * @param input Parametry wywołania wskazujące agentów do zatrzymania.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z tekstem zbiorczym i danymi strukturalnymi zatrzymanych agentów.
+ * @throws ToolError, gdy zgoda nie została udzielona.
+ */
 async function runStop(input: StopInput, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);
   const records = resolveAgents(runtime, input);
@@ -108,3 +126,11 @@ const agentStop = defineTool<StopInput>({
 
 export { agentStop, stopAgent };
 export type { StopInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

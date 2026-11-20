@@ -1,26 +1,62 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// PKCE (RFC 7636): weryfikator, wyzwanie S256, stan i adres autoryzacji.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: pkce (sektor auth Danaco Code).
+// Odpowiedzialność: moduł realizuje mechanizm Proof Key for Code Exchange zgodny z dokumentem
+//   RFC 7636: wytwarza weryfikator kodu, wyznacza wyzwanie metodą S256, generuje wartość stanu
+//   zabezpieczającą przed fałszerstwem żądania oraz buduje adres autoryzacji przepływu OAuth.
+// Zależności: brak zależności zewnętrznych; moduł korzysta z wbudowanych interfejsów kryptografii
+//   oraz kodowania środowiska uruchomieniowego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
+/**
+ * Koduje ciąg bajtów w wariancie base64url bez znaków dopełnienia.
+ *
+ * @param bytes Ciąg bajtów do zakodowania.
+ * @returns Reprezentacja base64url przekazanych bajtów.
+ */
 function base64Url(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/**
+ * Generuje weryfikator kodu przepływu PKCE na podstawie losowych bajtów.
+ *
+ * @param random Źródło losowych bajtów; domyślnie generator kryptograficznie bezpieczny.
+ * @returns Weryfikator kodu zakodowany w wariancie base64url.
+ */
 function generateVerifier(random: (length: number) => Uint8Array = (length) => crypto.getRandomValues(new Uint8Array(length))): string {
   return base64Url(random(32));
 }
 
+/**
+ * Wyznacza wyzwanie kodu metodą S256 dla podanego weryfikatora.
+ *
+ * @param verifier Weryfikator kodu przepływu PKCE.
+ * @returns Wyzwanie kodu, czyli skrót SHA-256 weryfikatora zakodowany w wariancie base64url.
+ */
 async function challengeFor(verifier: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   return base64Url(new Uint8Array(digest));
 }
 
+/**
+ * Generuje wartość stanu przepływu autoryzacji na podstawie losowych bajtów.
+ *
+ * @param random Źródło losowych bajtów; domyślnie generator kryptograficznie bezpieczny.
+ * @returns Wartość stanu zakodowana w wariancie base64url.
+ */
 function generateState(random: (length: number) => Uint8Array = (length) => crypto.getRandomValues(new Uint8Array(length))): string {
   return base64Url(random(32));
 }
 
+/**
+ * Zestaw parametrów wejściowych wymaganych do zbudowania adresu autoryzacji przepływu OAuth,
+ * obejmujący adres bazowy, identyfikator klienta, listę zakresów, wyzwanie kodu, wartość stanu,
+ * sposób przekierowania oraz opcjonalne parametry organizacji i podpowiedzi logowania.
+ */
 interface AuthorizeUrlInput {
   authorizeUrl: string;
   clientId: string;
@@ -33,7 +69,14 @@ interface AuthorizeUrlInput {
   loginMethod?: string;
 }
 
-/** Kolejność parametrów adresu jest zgodna z pierwowzorem. */
+/**
+ * Buduje adres autoryzacji przepływu OAuth na podstawie przekazanych parametrów.
+ *
+ * Parametry adresu są dołączane w ustalonej kolejności wymaganej przez serwer autoryzacji.
+ *
+ * @param input Zestaw parametrów autoryzacji opisany typem `AuthorizeUrlInput`.
+ * @returns Pełny adres autoryzacji w postaci napisu.
+ */
 function buildAuthorizeUrl(input: AuthorizeUrlInput): string {
   const url = new URL(input.authorizeUrl);
   url.searchParams.append("code", "true");
@@ -52,3 +95,11 @@ function buildAuthorizeUrl(input: AuthorizeUrlInput): string {
 
 export type { AuthorizeUrlInput };
 export { base64Url, generateVerifier, challengeFor, generateState, buildAuthorizeUrl };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

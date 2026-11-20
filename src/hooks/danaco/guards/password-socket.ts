@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: password-socket (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł udostępnia usługę gniazda unixowego pośredniczącą w operacjach hasła
+//   oraz klienta tego gniazda. Weryfikuje poświadczenia rozmówcy odczytane z jądra, ogranicza
+//   rozmiar i kształt żądania, szereguje próby odblokowania oraz udostępnia katalog kont i grup
+//   systemu. Usługa działa z uprawnieniami konta root jako jednostka nadzorowana przez systemd.
+// Zależności: interfejs biblioteki systemowej (FFI), operacje systemu plików i gniazd środowiska
+//   uruchomieniowego, moduł blokady pliku, moduł formatowania zgodnego z Pythonem oraz moduły
+//   hasła i zgodności z Pythonem.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { dlopen, FFIType, ptr } from "bun:ffi";
 import { closeSync, constants, openSync, readFileSync, readSync, writeSync } from "node:fs";
@@ -577,3 +588,11 @@ export {
   socketService,
 };
 export type { PeerCredentials, SocketClient, SocketConnection, SocketRun, SocketService, SystemGroup, SystemUser, UserDirectory };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

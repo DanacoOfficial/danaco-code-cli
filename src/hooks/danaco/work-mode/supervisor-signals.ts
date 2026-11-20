@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/supervisor-signals.
 //
-// Klasyfikacja wywołań narzędzi i odczyt przyrostu transkryptów dla nadzorcy.
+// Odpowiedzialność: moduł klasyfikuje wywołania narzędzi oraz odczytuje przyrost transkryptów na
+// potrzeby nadzorcy, wyznaczając cechy zmian, testów, poleceń bezpieczeństwa i zleceń agentów oraz
+// składając skrót przebiegu pracy do oceny nadzorczej.
+//
+// Zależności: biblioteka standardowa node:fs, moduły python-path, python-format, python-regex i
+// gate/python oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { joinPath } from "../python-path.ts";
@@ -137,23 +144,50 @@ function transcriptsFiles(main: string): [string, string][] {
   return result;
 }
 
+/**
+ * Sprowadza treść wyniku narzędzia do tekstu, scalając bloki tekstowe.
+ *
+ * @param content Treść wyniku: łańcuch znaków, lista bloków albo wartość pusta.
+ * @returns Tekstowa reprezentacja treści wyniku.
+ */
 function resultText(content: PyValue | undefined): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) return content.map((block) => (isPyDict(block) ? pyStr(pyTruthy(block["text"]) ? block["text"] : "") : "")).join(" ");
   return "";
 }
 
+/**
+ * Wyznacza czas wpisu transkryptu w sekundach.
+ *
+ * @param deps Zależności nadzorcy dostarczające zegar.
+ * @param entry Wpis transkryptu.
+ * @returns Czas wpisu w sekundach; czas bieżący, gdy wpis nie zawiera poprawnego znacznika czasu.
+ */
 function entryTime(deps: SupervisorDeps, entry: PyDict): number {
   const parsed = elapsedTime(pyStr(pyTruthy(entry["timestamp"]) ? entry["timestamp"] : ""));
   return parsed ? parsed : deps.clock.now() / 1000;
 }
 
+/**
+ * Formatuje czas w postaci znacznika zegarowego z godziną, minutą i sekundą.
+ *
+ * @param seconds Czas wyrażony w sekundach.
+ * @returns Znacznik zegarowy w formacie godzina–minuta–sekunda.
+ */
 function clockStamp(seconds: number): string {
   const date = new Date(seconds * 1000);
   const pad = (value: number): string => String(value).padStart(2, "0");
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
+/**
+ * Odczytuje zadany zakres bajtów z pliku, począwszy od wskazanego przesunięcia.
+ *
+ * @param path Ścieżka pliku.
+ * @param from Przesunięcie początku odczytu w bajtach.
+ * @param length Liczba bajtów do odczytania.
+ * @returns Bufor odczytanych bajtów; może być krótszy, gdy plik kończy się wcześniej.
+ */
 function readFrom(path: string, from: number, length: number): Buffer {
   const descriptor = openSync(path, "r");
   try {
@@ -232,11 +266,24 @@ function reviewFile(deps: SupervisorDeps, path: string, label: string, from: num
   return [from + end, events, summary];
 }
 
+/**
+ * Zwraca wartość jako słownik wpisu, wymagając, by wartość była słownikiem.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość jako słownik.
+ * @throws PythonAttributeError, gdy wartość nie jest słownikiem.
+ */
 function requireEntry(value: PyValue): PyDict {
   if (isPyDict(value)) return value;
   throw new PythonAttributeError(`'${pyTypeName(value)}' object has no attribute 'get'`);
 }
 
+/**
+ * Dzieli bufor bajtów na wiersze według znaku nowego wiersza.
+ *
+ * @param data Bufor bajtów.
+ * @returns Tablica buforów odpowiadających kolejnym wierszom.
+ */
 function splitBytes(data: Buffer): Buffer[] {
   const rows: Buffer[] = [];
   let start = 0;
@@ -249,6 +296,12 @@ function splitBytes(data: Buffer): Buffer[] {
   return rows;
 }
 
+/**
+ * Usuwa z początku i końca bufora bajty białych znaków ASCII.
+ *
+ * @param raw Bufor bajtów.
+ * @returns Bufor bez początkowych i końcowych białych znaków.
+ */
 function asciiStrip(raw: Buffer): Buffer {
   let start = 0;
   let end = raw.length;
@@ -262,3 +315,8 @@ export {
   WRITES_TOOLS, OUTSIDE_PROJECT, WRITE_BASH, SECURITY, ERROR_TEXT, SIMILARITY_THRESHOLD, writeEvent, testsWithCommands, wordsOrders, similarity,
   errorWithText, classify, transcriptsFiles, resultText, entryTime, reviewFile,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

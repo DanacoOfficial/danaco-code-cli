@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/workflow-naming.
 //
-// Kontrola zleceń narzędzia Workflow (PreToolUse): nazwa `meta.name` i język treści skryptu.
+// Odpowiedzialność: moduł kontroluje zlecenia narzędzia Workflow przed jego uruchomieniem,
+// sprawdzając poprawność nazwy zlecenia oraz język treści skryptu, i zwraca odmowę, gdy nazwa
+// nie spełnia wymagań albo treść wskazuje na język polski bez znaków diakrytycznych.
+//
+// Zależności: biblioteka standardowa node:fs, moduły python-regex i python-format oraz moduły
+// work-mode python-io i notice.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync } from "node:fs";
 import { pythonRegex } from "../python-regex.ts";
@@ -12,39 +19,53 @@ import { decodeUtf8, isOsError, translateNewlines, universalLines } from "./pyth
 import { routeNotice } from "./notice.ts";
 import type { NoticeDeps } from "./notice.ts";
 
-/** Odmowa: decyzja i powód. */
+/** Odmowa zlecenia złożona ze stałej decyzji odmownej oraz uzasadnienia. */
 type Denial = readonly ["deny", string];
 
-/** Nazwa zlecenia w skrypcie. */
+/** Wyrażenie regularne wyodrębniające nazwę zlecenia z treści skryptu. */
 const NAME = pythonRegex("\\bname\\s*:\\s*(['\"`])([^'\"`]*)\\1");
 
-/** Nazwa kebab-case. */
+/** Wyrażenie regularne sprawdzające, czy nazwa ma postać kebab-case. */
 const KEBAB = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
-/** Słowo skryptu. */
+/** Wyrażenie regularne wyodrębniające słowa treści skryptu o długości co najmniej trzech liter. */
 const WORD = /[a-z]{3,}/g;
 
-/** Polskie litery. */
+/** Zbiór polskich liter diakrytycznych wykorzystywany do wykrycia języka treści. */
 const POLISH_LETTERS = new Set("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ");
 
-/** Próg polskich słów. */
+/** Próg liczby rozpoznanych polskich słów, po przekroczeniu którego treść uznaje się za polską. */
 const POLISH_WORDS_MIN = 8;
 
-/** Najkrótszy człon nazwy. */
+/** Najmniejsza długość członu nazwy brana pod uwagę przy wykrywaniu polskich członów. */
 const MEMBER_MIN = 3;
 
-/** Kontrola zleceń Workflow ze słownikiem członów polskich. */
+/**
+ * Kontrola zleceń narzędzia Workflow wykorzystująca słownik polskich członów nazw do oceny nazwy
+ * zlecenia oraz języka treści skryptu.
+ */
 class WorkflowNaming {
   readonly #notice: NoticeDeps;
   readonly #dictionary: string;
   #members: ReadonlySet<string> | null = null;
 
+  /**
+   * Tworzy kontrolę zleceń Workflow.
+   *
+   * @param notice Zależności powiadomień wykorzystywane do złożenia treści odmowy.
+   * @param dictionary Ścieżka pliku słownika polskich członów nazw.
+   */
   constructor(notice: NoticeDeps, dictionary: string) {
     this.#notice = notice;
     this.#dictionary = dictionary;
   }
 
-  /** Człony polskie ze słownika. */
+  /**
+   * Wczytuje i zapamiętuje zbiór polskich członów nazw ze słownika.
+   *
+   * @param path Ścieżka pliku słownika; domyślnie ścieżka przekazana w konstruktorze.
+   * @returns Zbiór polskich członów nazw; zbiór pusty, gdy pliku nie da się odczytać.
+   */
   polishMembers(path: string = this.#dictionary): ReadonlySet<string> {
     if (this.#members !== null) return this.#members;
     try {
@@ -58,7 +79,14 @@ class WorkflowNaming {
     return this.#members;
   }
 
-  /** Odmowa dla zlecenia z niepoprawną nazwą albo polską treścią; inaczej null. */
+  /**
+   * Ocenia zlecenie narzędzia Workflow pod kątem poprawności nazwy oraz języka treści skryptu.
+   *
+   * @param tool Nazwa narzędzia objętego kontrolą.
+   * @param toolInput Dane wejściowe zlecenia zawierające treść skryptu.
+   * @returns Odmowa, gdy nazwa jest niepoprawna albo treść wskazuje język polski bez znaków
+   *   diakrytycznych; w pozostałych przypadkach wartość null.
+   */
   check(tool: string, toolInput: unknown): Denial | null {
     if (tool !== "Workflow" || typeof toolInput !== "object" || toolInput === null || Array.isArray(toolInput)) return null;
     const script = (toolInput as Record<string, unknown>)["script"];
@@ -80,3 +108,8 @@ class WorkflowNaming {
 
 export { WorkflowNaming, NAME, KEBAB, WORD, POLISH_LETTERS, POLISH_WORDS_MIN, MEMBER_MIN };
 export type { Denial };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

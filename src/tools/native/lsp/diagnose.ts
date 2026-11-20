@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/diagnose (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza diagnostykę plików: dla jednego pliku odczytuje problemy z serwera
+//   języka, a przy jego braku z kontroli składni warstwy bezpieczeństwa, dla wielu plików łączy wyniki
+//   bez powtórzeń, sortuje je według wagi i składa raport z licznikami. Moduł wskazuje także pliki
+//   zmienione w sesji na podstawie dziennika operacji warstwy bezpieczeństwa.
+// Zależności: funkcja systemu plików, typ błędu narzędzia i typ kontekstu z sektora rdzenia, kontrola
+//   składni i dziennik operacji z sektora bezpieczeństwa oraz rozpoznawanie języka, formatowanie i
+//   typy robocze z modułów languages i workbench.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { existsSync } from "node:fs";
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
@@ -9,8 +21,10 @@ import { languageFor, projectRoot } from "./languages.ts";
 import { clip, displayPath } from "./workbench.ts";
 import type { RawRange, Report, Workbench } from "./workbench.ts";
 
+/** Waga problemu diagnostycznego: błąd, ostrzeżenie, informacja albo wskazówka. */
 type Severity = "error" | "warning" | "info" | "hint";
 
+/** Pojedynczy problem diagnostyczny: położenie w pliku, waga, treść komunikatu, kod oraz źródło. */
 interface Diagnostic {
   path: string;
   line: number;
@@ -71,6 +85,12 @@ function changedFiles(context: ToolContext): string[] {
   return [...paths].sort();
 }
 
+/**
+ * Usuwa powtórzenia z listy problemów i porządkuje je według wagi, a następnie według ścieżki i wiersza.
+ *
+ * @param items Lista problemów diagnostycznych do uporządkowania.
+ * @returns Lista problemów bez powtórzeń, posortowana malejąco według wagi.
+ */
 function sortDiagnostics(items: readonly Diagnostic[]): Diagnostic[] {
   const seen = new Set<string>();
   const unique = items.filter((item) => {
@@ -118,3 +138,11 @@ async function diagnostics(bench: Workbench, paths: readonly string[], minimum: 
 
 export { SEVERITIES, fileDiagnostics, changedFiles, diagnostics, sortDiagnostics };
 export type { Severity, Diagnostic, FileDiagnostics };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

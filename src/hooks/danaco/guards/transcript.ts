@@ -1,10 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Czyszczenie transkryptu sesji z argumentów poleceń hasła (/auth, /auth-set, /auth-delete i
-// aliasy). Argument jest zasłaniany znakami `*` tej samej długości w bajtach bezpośrednio w
-// pliku, więc odsunięcia się nie zmieniają. Port skryptu `transcript.py`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: transcript (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł usuwa z transkryptu sesji argumenty poleceń hasła (/auth, /auth-set,
+//   /auth-delete oraz ich aliasy). Argument jest zasłaniany znakami `*` o tej samej długości
+//   w bajtach bezpośrednio w pliku, dzięki czemu odsunięcia pozostałych danych nie ulegają
+//   zmianie.
+// Zależności: operacje systemu plików środowiska uruchomieniowego oraz moduły wartości i
+//   zgodności z Pythonem.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { closeSync, constants, fstatSync, openSync, readSync, writeSync } from "node:fs";
 import { isPyDict } from "../work-mode/python-value.ts";
@@ -212,3 +218,11 @@ export {
   transcriptMain,
 };
 export type { TranscriptLauncher, TranscriptRun };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

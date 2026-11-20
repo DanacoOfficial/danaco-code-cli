@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Ustawienia Operatora programu web (zmienne DANACO_TOOLS_WEB_*) z wartościami domyślnymi oraz
-// konfiguracja pobierania złożona z ustawień i katalogu pamięci podręcznej sesji.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/config (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje ustawienia Operatora programu web (zmienne środowiskowe
+//   z przedrostkiem `DANACO_TOOLS_WEB_`) wraz z wartościami domyślnymi, odczytuje je ze
+//   środowiska oraz składa z nich konfigurację pobierania używaną przez transport HTTP i
+//   pamięć podręczną.
+// Zależności: typ `EnvSource` z sektora współdzielonego narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../core/index.ts";
 
@@ -170,3 +176,11 @@ function fetchConfig(settings: WebSettings, cacheDir: string, overrides: Partial
 
 export { PREFIX, WEB_DEFAULTS, DEFAULT_USER_AGENT, DEFAULT_SEARCH_URL, readWebSettings, parseHosts, fetchConfig };
 export type { WebSettings, FetchConfig };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

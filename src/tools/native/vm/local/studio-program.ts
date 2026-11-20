@@ -1,11 +1,22 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/studio-program — programy wbudowane sandboxa projektowego.
+ *
+ * Odpowiedzialność: moduł udostępnia treść programów osadzanych w obrazie sandboxa projektowego: program sesji
+ * sterujący ekranem sesji, narzędziem głównym profilu, przesyłem plików przez katalog wymiany, arkuszem podglądu
+ * oraz renderem finalnym, a także program nadrzędny narzędzia profilu animacji.
+ *
+ * Zależności: moduł nie korzysta z zależności zewnętrznych; treść programów jest przekazywana warstwie budowy obrazu.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 /**
- * Program `studio-sesja` obrazu sandboxa (Python 3 z biblioteki standardowej, arkusz także Pillow): ekran sesji,
- * narzędzie główne profilu, przesył plików przez katalog wymiany, arkusz podglądu i render finalny.
- * Ścieżki i ustawienia przychodzą ze zmiennych `STUDIO_*` kontenera i z pliku `ustawienia.json`.
+ * Treść programu sesji osadzanego w obrazie sandboxa projektowego. Program steruje ekranem sesji, narzędziem głównym
+ * profilu, przesyłem plików przez katalog wymiany, arkuszem podglądu oraz renderem finalnym; ścieżki i ustawienia
+ * pochodzą ze zmiennych środowiskowych kontenera oraz z pliku ustawień sesji.
  */
 const STUDIO_PROGRAM = String.raw`#!/usr/bin/env python3
 import contextlib
@@ -681,8 +692,8 @@ if __name__ == "__main__":
 `;
 
 /**
- * Narzędzie główne profilu animacji: przeglądarka ze stroną oczekiwania; gdy w katalogu pracy pojawia się kompozycja
- * HyperFrames (`index.html` z `data-composition-id`), uruchamia w jej katalogu `hyperframes preview` i otwiera Studio.
+ * Treść programu nadrzędnego narzędzia głównego profilu animacji. Program uruchamia przeglądarkę ze stroną oczekiwania,
+ * a gdy w katalogu pracy pojawia się kompozycja, uruchamia w jej katalogu podgląd kompozycji oraz otwiera jej widok.
  */
 const COMPOSITION_WRAPPER = String.raw`#!/usr/bin/env bash
 PORT="$STUDIO_PORT_KOMPOZYCJI"
@@ -733,3 +744,11 @@ done
 `;
 
 export { STUDIO_PROGRAM, COMPOSITION_WRAPPER };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

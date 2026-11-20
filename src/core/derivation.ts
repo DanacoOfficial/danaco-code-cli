@@ -1,30 +1,59 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Graf derywacji magazynów stanu sesji: kolejność topologiczna według zależności, wykrywanie cykli,
-// przeliczanie magazynów pochodnych po zmianie zależności oraz wyjaśnianie łańcuchów zależności.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: derivation (sektor core Danaco Code).
+// Odpowiedzialność: moduł buduje graf derywacji magazynów stanu sesji, wyznacza kolejność
+//   topologiczną według zadeklarowanych zależności, wykrywa cykle zależności, przelicza magazyny
+//   pochodne po zmianie ich zależności oraz wyjaśnia łańcuchy zależności wskazanego magazynu.
+// Zależności: typ `EnvelopedEvent` z modułu zdarzeń, typy magazynu z modułu `store` oraz klasy
+//   błędów `CoreError` i `UnknownStore`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvelopedEvent } from "./event.ts";
 import type { StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { CoreError, UnknownStore } from "./errors.ts";
 
+/** Magazyn stanu w postaci używanej przez graf derywacji, o niesparametryzowanym typie stanu. */
 type GraphStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
+/**
+ * Graf derywacji magazynów. Pole `order` zawiera identyfikatory magazynów w kolejności
+ * topologicznej, pole `dependents` odwzorowuje każdy magazyn na magazyny od niego zależne, a pole
+ * `ranks` zawiera rangę topologiczną każdego magazynu.
+ */
 interface DerivationGraph {
   readonly order: readonly string[];
   readonly dependents: ReadonlyMap<string, readonly string[]>;
   readonly ranks: ReadonlyMap<string, number>;
 }
 
+/**
+ * Wynik przeliczenia magazynów pochodnych. Pole `states` zawiera zaktualizowane stany magazynów,
+ * pole `touched` identyfikatory magazynów, których stan uległ zmianie, a pole `passes` liczbę
+ * wykonanych wywołań procedury derywacji.
+ */
 interface DerivationResult {
   readonly states: Map<string, unknown>;
   readonly touched: readonly string[];
   readonly passes: number;
 }
 
+/** Kod maszynowy błędu zgłaszanego po wykryciu cyklu zależności między magazynami. */
 const CYCLE_CODE = "ERR_CORE_DERIVATION_CYCLE";
 
+/**
+ * Buduje graf derywacji na podstawie zadeklarowanych zależności magazynów.
+ *
+ * Procedura wyznacza rangę topologiczną każdego magazynu, porządkuje magazyny według rangi oraz
+ * tworzy odwzorowanie magazynów zależnych.
+ *
+ * @param stores Lista magazynów wraz z ich deklaracjami zależności.
+ * @returns Graf derywacji z kolejnością topologiczną, magazynami zależnymi oraz rangami.
+ * @throws UnknownStore, gdy magazyn deklaruje zależność od nieznanego magazynu.
+ * @throws CoreError o kodzie `ERR_CORE_DERIVATION_CYCLE`, gdy zależności tworzą cykl.
+ */
 function buildDerivationGraph(stores: readonly GraphStore[]): DerivationGraph {
   const byId = new Map<string, GraphStore>();
   for (const store of stores) byId.set(store.id, store);
@@ -51,6 +80,19 @@ function buildDerivationGraph(stores: readonly GraphStore[]): DerivationGraph {
   return { order, dependents, ranks };
 }
 
+/**
+ * Przelicza magazyny pochodne po zdarzeniu, respektując kolejność topologiczną grafu.
+ *
+ * Magazyn pochodny jest przeliczany, gdy nie ma zależności albo gdy zmieniła się którakolwiek z
+ * jego zależności. Zmiana stanu magazynu wyzwala przeliczenie magazynów od niego zależnych.
+ *
+ * @param graph Graf derywacji wyznaczający kolejność przeliczania.
+ * @param stores Lista magazynów biorących udział w derywacji.
+ * @param states Aktualne stany magazynów przed przeliczeniem.
+ * @param event Zdarzenie wyzwalające przeliczenie, przekazywane procedurom derywacji.
+ * @param seedChanged Początkowy zbiór magazynów uznanych za zmienione.
+ * @returns Wynik zawierający zaktualizowane stany, magazyny zmienione oraz liczbę przeliczen.
+ */
 function runDerivations(graph: DerivationGraph, stores: readonly GraphStore[], states: ReadonlyMap<string, unknown>, event: EnvelopedEvent, seedChanged: Iterable<string> = []): DerivationResult {
   const byId = new Map<string, GraphStore>();
   for (const store of stores) byId.set(store.id, store);
@@ -75,6 +117,18 @@ function runDerivations(graph: DerivationGraph, stores: readonly GraphStore[], s
   return { states: next, touched, passes };
 }
 
+/**
+ * Wyjaśnia łańcuchy zależności prowadzące do wskazanego magazynu.
+ *
+ * Procedura przechodzi zależności magazynu w głąb i zwraca wszystkie ścieżki od magazynu do
+ * magazynów bez zależności.
+ *
+ * @param graph Graf derywacji; parametr zachowany dla spójności interfejsu.
+ * @param stores Lista magazynów wraz z ich zależnościami.
+ * @param storeId Identyfikator magazynu, dla którego wyjaśniane są łańcuchy zależności.
+ * @returns Lista łańcuchów zależności; każdy łańcuch jest listą identyfikatorów magazynów.
+ * @throws UnknownStore, gdy wskazany magazyn nie istnieje.
+ */
 function explainDerivation(graph: DerivationGraph, stores: readonly GraphStore[], storeId: string): readonly (readonly string[])[] {
   const byId = new Map<string, GraphStore>();
   for (const store of stores) byId.set(store.id, store);
@@ -92,6 +146,17 @@ function explainDerivation(graph: DerivationGraph, stores: readonly GraphStore[]
   return chains;
 }
 
+/**
+ * Wyznacza plan przeliczenia magazynów po zmianie wskazanych magazynów.
+ *
+ * Procedura wyznacza domknięcie magazynów zależnych od magazynów zmienionych i zwraca je w
+ * kolejności topologicznej grafu.
+ *
+ * @param graph Graf derywacji wyznaczający zależności oraz kolejność.
+ * @param changed Identyfikatory magazynów, których stan uległ zmianie.
+ * @returns Identyfikatory magazynów do przeliczenia w kolejności topologicznej.
+ * @throws UnknownStore, gdy któryś ze zmienionych magazynów nie występuje w grafie.
+ */
 function derivationPlan(graph: DerivationGraph, changed: readonly string[]): readonly string[] {
   for (const id of changed) if (!graph.dependents.has(id)) throw new UnknownStore(id);
   const affected = new Set<string>();
@@ -109,3 +174,11 @@ function derivationPlan(graph: DerivationGraph, changed: readonly string[]): rea
 
 export { CYCLE_CODE, buildDerivationGraph, runDerivations, explainDerivation, derivationPlan };
 export type { GraphStore, DerivationGraph, DerivationResult };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

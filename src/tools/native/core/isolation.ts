@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: isolation (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł izoluje procesy potomne w osobnej przestrzeni nazw montowań, tak aby
+//   katalogi stanu Operatora pozostawały dla nich niedostępne. Dobiera dostępny mechanizm izolacji,
+//   składa polecenie uruchamiane w izolacji oraz przeprowadza jednorazowe samosprawdzenie
+//   potwierdzające, że przesłonięte ścieżki są niewidoczne dla procesu izolowanego.
+// Zależności: moduły środowiska uruchomieniowego `node:child_process`, `node:fs` i `node:path` oraz
+//   źródło zmiennych środowiskowych z modułu ustawień.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { spawn } from "node:child_process";
 import { accessSync, constants, statSync, writeFileSync } from "node:fs";
@@ -25,6 +35,7 @@ const UNSHARE_SCRIPT = [
   'exec "$setpriv" --bounding-set=-all --inh-caps=-all --ambient-caps=-all -- "$@"',
 ].join("\n");
 
+/** Mechanizm izolacji procesu potomnego: polecenie `unshare` albo `bwrap`. */
 type Mechanism = "unshare" | "bwrap";
 
 /** Wynik samosprawdzenia izolacji procesów potomnych. */
@@ -35,6 +46,7 @@ interface IsolationStatus {
   hidden: string[];
 }
 
+/** Opcje izolacji: źródło zmiennych środowiskowych, dostawca listy przesłanianych ścieżek oraz katalog samosprawdzenia. */
 interface IsolationOptions {
   env: EnvSource;
   hidden: () => readonly string[];
@@ -116,6 +128,7 @@ class Isolation {
     this.#options = options;
   }
 
+  /** Zwraca wynik ostatniego samosprawdzenia izolacji albo `null`, gdy samosprawdzenie jeszcze nie zapadło. */
   current(): IsolationStatus | null {
     return this.#status;
   }
@@ -168,3 +181,11 @@ class Isolation {
 
 export { ISOLATION_PROGRAM_VARIABLE, Isolation, hideArguments, isolatedCommand, systemProgram };
 export type { IsolationStatus, IsolationOptions, Mechanism };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

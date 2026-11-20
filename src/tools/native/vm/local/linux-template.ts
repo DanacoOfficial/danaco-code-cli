@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/linux-template — budowa i udostępnianie wzorca maszyny puli Linux.
+ *
+ * Odpowiedzialność: moduł pobiera obraz chmurowy systemu bazowego, weryfikuje jego integralność
+ * skrótem kryptograficznym, buduje na jego podstawie wzorzec maszyny z konfiguracją początkową oraz
+ * udostępnia gotowy wzorzec warstwom sesji, odbudowując go przy zmianie klucza SSH hosta.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików i ścieżek środowiska uruchomieniowego, z modułów
+ * kontenerów, maszyny, konfiguracji i uruchomienia puli lokalnej oraz z obsługi kluczy SSH.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -19,7 +31,17 @@ const FRESH_DIRECTORY = "template-new";
 const OLD_DIRECTORY = "template-old";
 const BASE_DISK = "baza.qcow2";
 
-/** Ograniczenie czasu pobrania zegarem kontekstu razem z przerwaniem operacji. */
+/**
+ * Pobiera zasób spod wskazanego adresu z ograniczeniem czasu realizowanym zegarem kontekstu oraz
+ * sygnałem przerwania puli, zapisując odpowiedź do pliku docelowego albo zwracając jej treść.
+ *
+ * @param local Kontekst puli lokalnej dostarczający zegar, sygnał przerwania oraz kanał postępu.
+ * @param url Adres zasobu do pobrania.
+ * @param timeoutS Dopuszczalny czas pobrania wyrażony w sekundach.
+ * @param target Ścieżka pliku docelowego; jej pominięcie powoduje zwrócenie treści odpowiedzi.
+ * @returns Treść odpowiedzi, gdy pominięto ścieżkę docelową, albo ścieżkę zapisanego pliku.
+ * @throws StackError, gdy odpowiedź ma status błędu albo pobranie zostanie przerwane.
+ */
 async function download(local: LocalContext, url: string, timeoutS: number, target?: string): Promise<string> {
   const controller = new AbortController();
   const onAbort = (): void => controller.abort();
@@ -40,13 +62,27 @@ async function download(local: LocalContext, url: string, timeoutS: number, targ
   }
 }
 
+/**
+ * Oblicza skrót SHA-512 zawartości pliku, przetwarzając go strumieniowo bez wczytywania w całości.
+ *
+ * @param path Ścieżka pliku poddawanego skrótowi.
+ * @returns Skrót SHA-512 zapisany szesnastkowo.
+ */
 async function sha512(path: string): Promise<string> {
   const hasher = new Bun.CryptoHasher("sha512");
   for await (const chunk of Bun.file(path).stream()) hasher.update(chunk);
   return hasher.digest("hex");
 }
 
-/** Obraz chmurowy Debiana w `installed-software/`, sprawdzony skrótem SHA-512 z pliku sum Debiana. */
+/**
+ * Udostępnia obraz chmurowy systemu bazowego w katalogu zainstalowanego oprogramowania, pobierając
+ * go w razie potrzeby i weryfikując skrótem SHA-512 odczytanym z pliku sum dystrybucji.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu oraz bramkę uprawnień.
+ * @param linux Konfiguracja puli Linux wskazująca adresy źródłowe, nazwy plików oraz limity czasu.
+ * @returns Ścieżka zweryfikowanego obrazu bazowego w katalogu stanu.
+ * @throws StackError, gdy bramka uprawnień odmówi pobrania, plik sum nie zawiera obrazu albo skrót się nie zgadza.
+ */
 async function sourceImage(local: LocalContext, linux: LinuxSettings): Promise<string> {
   const decision = await local.call.context.permission({ tool: local.call.context.call.tool, sideEffects: "network", input: {}, target: linux.SOURCE_URL });
   if (decision.behavior !== "allow") throw new StackError("pobranie obrazu Debiana odrzucone przez bramkę uprawnień" + (decision.reason === undefined ? "" : ": " + decision.reason));
@@ -67,7 +103,14 @@ async function sourceImage(local: LocalContext, linux: LinuxSettings): Promise<s
   return image;
 }
 
-/** Dokument cloud-init wzorca: konto z kluczem hosta i sudo, pakiety budowy, katalogi pracy i wyłączenie po konfiguracji. */
+/**
+ * Buduje dokument konfiguracji początkowej wzorca, obejmujący konto z kluczem hosta i uprawnieniami
+ * podwyższonymi, listę pakietów budowy, katalogi pracy oraz wyłączenie maszyny po konfiguracji.
+ *
+ * @param linux Konfiguracja puli Linux dostarczająca nazwę hosta, strefę czasową, konto i listę pakietów.
+ * @param key Publiczny klucz SSH hosta dopisywany do kont autoryzowanych wzorca.
+ * @returns Dokument konfiguracji początkowej w formacie tekstowym gotowy do przekazania maszynie.
+ */
 function userData(linux: LinuxSettings, key: string): string {
   const home = posix.dirname(linux.WORK_DIR);
   const document = {
@@ -90,7 +133,14 @@ function userData(linux: LinuxSettings, key: string): string {
   return "#cloud-config\n" + JSON.stringify(document) + "\n";
 }
 
-/** Katalog budowy pod blokadą `lockTemplate`: pozostałość po przerwanej budowie jest usuwana. */
+/**
+ * Przygotowuje katalog budowy wzorca pod blokadą wzorca, usuwając pozostałości po przerwanej budowie
+ * oraz tworząc katalog nasienny konfiguracji początkowej.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @param linux Konfiguracja puli Linux wskazująca obraz środowiska budowy.
+ * @returns Ścieżka przygotowanego katalogu budowy.
+ */
 async function claimBuild(local: LocalContext, linux: LinuxSettings): Promise<string> {
   const working = join(local.stateDir, BUILD_DIRECTORY);
   if (existsSync(working)) await purgeDirectory(local, working, linux.IMAGE);
@@ -98,6 +148,16 @@ async function claimBuild(local: LocalContext, linux: LinuxSettings): Promise<st
   return working;
 }
 
+/**
+ * Uruchamia maszynę wzorca w środowisku budowy, oczekuje na zakończenie konfiguracji początkowej
+ * oraz weryfikuje jej przebieg na podstawie dziennika konsoli.
+ *
+ * @param local Kontekst puli lokalnej dostarczający zegar, kanał postępu oraz katalog stanu.
+ * @param linux Konfiguracja puli Linux wskazująca parametry maszyny oraz limity czasu.
+ * @param working Katalog budowy zawierający dysk wzorca oraz katalog nasienny.
+ * @param container Nazwa kontenera maszyny wzorca.
+ * @throws StackError, gdy konfiguracja początkowa przekroczy dopuszczalny czas albo nie dojdzie do skutku.
+ */
 async function bootTemplate(local: LocalContext, linux: LinuxSettings, working: string, container: string): Promise<void> {
   const disk = linux.SESSION_MOUNT + "/" + BASE_DISK;
   const qemu = [linux.QEMU_PROGRAM, ...qemuArguments(linux, linuxAllocation(local, linux), disk, ""), "-smbios", filled(linux.SEED_SMBIOS, { port: linux.SEED_PORT })];
@@ -118,7 +178,15 @@ async function bootTemplate(local: LocalContext, linux: LinuxSettings, working: 
   if (!/cloud-init/i.test(log)) throw new StackError("maszyna wzorca nie przeszła cloud-init: " + tail(log, settingsOf(local).ERROR_TAIL_CHARS));
 }
 
-/** Zapis wzorca obok bieżącego i zamiana katalogów, żeby przerwany zapis nie zostawił wzorca w połowie. */
+/**
+ * Zapisuje zbudowany wzorzec obok wersji bieżącej i zamienia katalogi, tak aby przerwany zapis nie
+ * pozostawił wzorca w stanie niekompletnym; zapisuje również opis wzorca.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu oraz zegar.
+ * @param linux Konfiguracja puli Linux wskazująca nazwy plików dysku oraz punkty montowania.
+ * @param working Katalog budowy zawierający dysk źródłowy wzorca.
+ * @param key Identyfikator klucza SSH hosta zapisywany w opisie wzorca.
+ */
 async function storeTemplate(local: LocalContext, linux: LinuxSettings, working: string, key: string): Promise<void> {
   local.call.progress("Zapis wzorca (qemu-img convert, kompresja zer)");
   const fresh = join(local.stateDir, FRESH_DIRECTORY);
@@ -135,6 +203,15 @@ async function storeTemplate(local: LocalContext, linux: LinuxSettings, working:
   await purgeDirectory(local, old, linux.IMAGE);
 }
 
+/**
+ * Buduje wzorzec systemu bazowego od obrazu chmurowego: pobiera obraz, przygotowuje dysk oraz
+ * konfigurację początkową, uruchamia maszynę wzorca i zapisuje gotowy wzorzec.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu oraz kanał postępu.
+ * @param linux Konfiguracja puli Linux wskazująca parametry obrazu, dysku oraz limity czasu.
+ * @param key Publiczny klucz SSH hosta osadzany we wzorcu.
+ * @throws StackError, gdy pobranie, konfiguracja albo zapis wzorca nie powiedzie się.
+ */
 async function buildTemplate(local: LocalContext, linux: LinuxSettings, key: string): Promise<void> {
   local.call.progress("Budowa wzorca Debiana 13 na tym hoście (pierwszy start formy lokalnej)");
   const container = templateName(settingsOf(local), "linux", local.stateDir);
@@ -159,8 +236,13 @@ async function buildTemplate(local: LocalContext, linux: LinuxSettings, key: str
 }
 
 /**
- * Wzorzec Debiana 13 gotowy do warstw sesji. Wzorzec zbudowany dla innego klucza SSH hosta jest budowany ponownie,
- * bo maszyny z niego nie przyjęłyby logowania.
+ * Udostępnia wzorzec systemu bazowego gotowy do tworzenia warstw sesji, budując go przy pierwszym
+ * użyciu oraz odbudowując, gdy istniejący wzorzec powstał dla innego klucza SSH hosta i nie przyjąłby logowania.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu oraz blokadę wzorca.
+ * @param linux Konfiguracja puli Linux wskazująca nazwy plików dysku oraz obraz środowiska.
+ * @returns Ścieżka katalogu gotowego wzorca.
+ * @throws StackError, gdy budowa wzorca nie powiedzie się.
  */
 async function ensureLinuxTemplate(local: LocalContext, linux: LinuxSettings): Promise<string> {
   await ensureImage(local, linux.IMAGE);
@@ -177,7 +259,13 @@ async function ensureLinuxTemplate(local: LocalContext, linux: LinuxSettings): P
   return dir;
 }
 
-/** Stan wzorca w opisie puli. */
+/**
+ * Zwraca stan wzorca na potrzeby opisu puli, obejmujący obecność dysku wzorca oraz metadane jego budowy.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @param linux Konfiguracja puli Linux wskazująca nazwę pliku dysku wzorca.
+ * @returns Struktura opisująca obecność wzorca oraz jego metadane, z wartościami pustymi przy braku wzorca.
+ */
 function templateState(local: LocalContext, linux: LinuxSettings): Record<string, unknown> {
   const dir = templateDir(local);
   const meta = readTemplateMeta(dir);
@@ -185,3 +273,11 @@ function templateState(local: LocalContext, linux: LinuxSettings): Record<string
 }
 
 export { download, sha512, sourceImage, userData, ensureLinuxTemplate, templateState };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

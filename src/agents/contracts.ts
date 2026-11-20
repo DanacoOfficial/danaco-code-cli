@@ -1,11 +1,22 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/contracts.
 //
-// Kontrakty portu wykonawczego agentów.
+// Odpowiedzialność: moduł definiuje kontrakty portu wykonawczego agentów, to jest interfejsy
+// zdarzeń zwrotnych wykonawcy, portu sterującego cyklem życia agenta oraz modelu widoku
+// prezentowanego warstwie interfejsu.
+//
+// Zależności: typy AgentId, AgentSpec oraz Spent z modułu agents/types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { AgentId, AgentSpec, Spent } from "./types.ts";
 
+/**
+ * Zbiór zdarzeń zwrotnych, które wykonawca zgłasza w trakcie pracy agenta: przyrost zużycia,
+ * sygnał życia, zakończenie powodzeniem oraz zakończenie błędem.
+ */
 interface RunnerHooks {
   onSpent(delta: Partial<Spent>): void;
   onHeartbeat(): void;
@@ -13,6 +24,10 @@ interface RunnerHooks {
   onFailed(error: string): void;
 }
 
+/**
+ * Port sterujący cyklem życia agenta, udostępniający operacje uruchomienia, wstrzymania,
+ * wznowienia oraz zatrzymania wykonania.
+ */
 interface RunnerPort {
   start(id: AgentId, spec: AgentSpec, hooks: RunnerHooks): void;
   pause(id: AgentId): void;
@@ -20,6 +35,10 @@ interface RunnerPort {
   stop(id: AgentId): void;
 }
 
+/**
+ * Model widoku przekazywany warstwie interfejsu, złożony z rodzaju widoku, tytułu oraz
+ * nieokreślonego ładunku danych zależnego od rodzaju.
+ */
 interface ViewModel {
   kind: string;
   title: string;
@@ -27,3 +46,8 @@ interface ViewModel {
 }
 
 export type { RunnerPort, RunnerHooks, ViewModel };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

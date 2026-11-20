@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Odczyt i walidacja manifestu pluginu. Katalog kanoniczny to `.danaco-plugin` z plikiem `plugin.json`;
-// loader przyjmuje też katalog `.claude-plugin` oraz goły `plugin.json` dla zgodności ze źródłami odniesienia.
-// Dostęp do dysku przechodzi przez wstrzykiwany port `PluginFs`, więc moduł można testować bez plików.
+// Moduł: odczyt i walidacja manifestu pluginu podsystemu Code CLI.
+// Odpowiedzialność: moduł lokalizuje, czyta i waliduje manifest pluginu oraz wyznacza bezwzględne
+// ścieżki jego komponentów. Katalogiem kanonicznym jest katalog manifestu z plikiem plugin.json; moduł
+// przyjmuje także zgodny katalog alternatywny oraz samodzielny plik plugin.json dla zgodności ze
+// źródłami odniesienia. Dostęp do dysku przechodzi przez wstrzykiwany port, dzięki czemu moduł można
+// sprawdzać bez rzeczywistych plików.
+// Zależności: moduł korzysta z konstruktorów wyników modułu shared oraz z funkcji środowiska
+// wykonawczego do odczytu systemu plików i pracy ze ścieżkami.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -66,7 +71,9 @@ interface ReadManifest {
   manifestPath: string;
 }
 
+// Nazwa pliku manifestu pluginu.
 const MANIFEST_FILE = "plugin.json";
+// Nazwy katalogów, w których moduł poszukuje manifestu pluginu, w kolejności preferencji.
 const MANIFEST_DIR_NAMES = [".danaco-plugin", ".claude-plugin"];
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -227,3 +234,9 @@ export {
   MANIFEST_DIR_NAMES,
 };
 export type { PluginFs, PluginAuthor, PluginManifest, ManifestError, ManifestErrorCode, PluginLayout, ReadManifest };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

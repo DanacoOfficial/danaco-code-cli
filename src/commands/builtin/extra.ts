@@ -3,16 +3,23 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Dalsze polecenia lokalne: ustawienia sesji, katalogi robocze, zapis i podgląd rozmowy oraz
-// otwarcie widoków zadań i agentów. Zmiany zlecają efekt hostowi, a odczyty budują tekst z kontekstu.
-// Polecenie `/init` jest promptowe: jego treść trafia do modelu jako wiadomość tury.
+// Moduł: wbudowane polecenia uzupełniające wiersza poleceń „/” Danaco Code.
+// Odpowiedzialność: moduł udostępnia dalsze polecenia lokalne obejmujące ustawienia sesji, katalogi
+// robocze, zapis i kopiowanie rozmowy oraz otwarcie widoków zadań i agentów; polecenia zmieniające
+// stan zlecają czynność hostowi przez efekt, a polecenia odczytu budują tekst z migawki stanu.
+// Polecenie init jest poleceniem promptowym, którego treść trafia do modelu jako wiadomość tury.
+// Zależności: moduł korzysta z funkcji rozkładu czynności panelu zadań modułu widoku panelu zadań
+// oraz z typów Command i CommandResult modułu typów poleceń.
 
 import { parseWorkPanelAction } from "../../view/work-panel.ts";
 import type { Command, CommandResult } from "../types.ts";
 
+/** Dopuszczalne poziomy wysiłku rozumowania przyjmowane przez polecenie wyboru poziomu. */
 const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
+/** Dopuszczalne motywy okna przyjmowane przez polecenie zmiany motywu. */
 const THEMES = ["dark", "light"];
 
+/** Polecenie przypominające bieżącą sesję: identyfikator, model, liczbę tur oraz koszt. */
 const recap: Command = {
   name: "recap",
   aliases: [],
@@ -24,6 +31,8 @@ const recap: Command = {
   }),
 };
 
+/** Polecenie ustawiające poziom wysiłku rozumowania; nieznany poziom kończy się komunikatem bez
+ * zmiany stanu. */
 const effort: Command = {
   name: "effort",
   aliases: [],
@@ -36,6 +45,8 @@ const effort: Command = {
   },
 };
 
+/** Polecenie ustawiające okno automatycznej kompakcji sesji; przyjmuje liczbę tokenów z opcjonalnym
+ * przyrostkiem skali, a wartość niedodatnia kończy się komunikatem bez zmiany stanu. */
 const autocompact: Command = {
   name: "autocompact",
   aliases: [],
@@ -51,6 +62,8 @@ const autocompact: Command = {
   },
 };
 
+/** Polecenie zmieniające motyw okna na jasny albo ciemny; nieznany motyw kończy się komunikatem
+ * bez zmiany stanu. */
 const theme: Command = {
   name: "theme",
   aliases: [],
@@ -63,6 +76,7 @@ const theme: Command = {
   },
 };
 
+/** Polecenie zmieniające nazwę bieżącej sesji; pusty argument kończy się prośbą o podanie nazwy. */
 const rename: Command = {
   name: "rename",
   aliases: ["name"],
@@ -75,6 +89,8 @@ const rename: Command = {
   },
 };
 
+/** Polecenie dodające katalog roboczy do sesji; pusty argument kończy się prośbą o podanie
+ * ścieżki. */
 const addDir: Command = {
   name: "add-dir",
   aliases: [],
@@ -87,6 +103,8 @@ const addDir: Command = {
   },
 };
 
+/** Polecenie zmieniające katalog roboczy sesji; pusty argument kończy się prośbą o podanie
+ * ścieżki. */
 const cd: Command = {
   name: "cd",
   aliases: [],
@@ -99,6 +117,8 @@ const cd: Command = {
   },
 };
 
+/** Polecenie zapisujące rozmowę do pliku; pusty argument kończy się prośbą o podanie ścieżki
+ * docelowej. */
 const exportCommand: Command = {
   name: "export",
   aliases: [],
@@ -111,6 +131,7 @@ const exportCommand: Command = {
   },
 };
 
+/** Polecenie kopiujące ostatnią odpowiedź modelu. */
 const copy: Command = {
   name: "copy",
   aliases: [],
@@ -120,7 +141,8 @@ const copy: Command = {
   run: () => ({ text: "Skopiowano ostatnią odpowiedź.", effect: { kind: "copy" } }),
 };
 
-/** Polecenie pierwowzoru dla `/init` z nazwą pliku instrukcji Code CLI. */
+/** Treść promptu polecenia init, zlecająca modelowi analizę repozytorium i utworzenie pliku
+ * instrukcji projektu dla kolejnych sesji Code CLI. */
 const INIT_PROMPT = `Please analyze this codebase and create a DANACO.md file, which will be given to future instances of Danaco Code CLI to operate in this repository.
 
 What to add:
@@ -143,6 +165,8 @@ Usage notes:
 This file provides guidance to Danaco Code CLI when working with code in this repository.
 \`\`\``;
 
+/** Polecenie promptowe analizujące kod projektu i tworzące plik instrukcji; jego treść trafia do
+ * modelu jako wiadomość tury. */
 const init: Command = {
   name: "init",
   aliases: [],
@@ -152,7 +176,14 @@ const init: Command = {
   run: () => ({ text: INIT_PROMPT }),
 };
 
-/** Bez argumentów otwiera panel; z argumentami zleca hostowi sterowanie Operatora zadaniami w tle. */
+/**
+ * Wykonuje polecenie zadań: bez argumentu zleca otwarcie widoku zadań, a z argumentem rozkłada
+ * czynność panelu zadań i zleca ją hostowi przez efekt.
+ *
+ * @param args Argument polecenia wskazujący czynność panelu zadań albo pusty argument.
+ * @returns Wynik polecenia z efektem otwarcia widoku albo czynności panelu zadań, a przy błędnym
+ *   rozkładzie komunikat o błędzie.
+ */
 function runTasks(args: string): CommandResult {
   if (args.trim() === "") return { text: "Otwieranie widoku zadań.", effect: { kind: "openView", view: "tasks" } };
   const parsed = parseWorkPanelAction(args);
@@ -160,6 +191,8 @@ function runTasks(args: string): CommandResult {
   return { text: "", effect: { kind: "workPanel", action: parsed.action } };
 }
 
+/** Polecenie przedstawiające panel zadań w tle oraz sterujące nimi: zatrzymaniem zadania, limitami
+ * równoległości i priorytetami. */
 const tasks: Command = {
   name: "tasks",
   aliases: ["bashes"],
@@ -169,6 +202,7 @@ const tasks: Command = {
   run: (args) => runTasks(args),
 };
 
+/** Polecenie otwierające widok agentów działających w tle. */
 const agents: Command = {
   name: "agents",
   aliases: ["list-agents"],
@@ -178,8 +212,20 @@ const agents: Command = {
   run: () => ({ text: "Otwieranie widoku agentów.", effect: { kind: "openView", view: "agents" } }),
 };
 
+/**
+ * Zwraca zestaw wbudowanych poleceń uzupełniających.
+ *
+ * @returns Lista definicji poleceń uzupełniających obejmujących ustawienia sesji, katalogi robocze,
+ *   zapis i kopiowanie rozmowy, polecenie init oraz widoki zadań i agentów.
+ */
 function extraCommands(): Command[] {
   return [recap, effort, autocompact, theme, rename, addDir, cd, exportCommand, copy, init, tasks, agents];
 }
 
 export { extraCommands };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

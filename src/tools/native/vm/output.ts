@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: formatowanie wyników operacji maszyn wirtualnych.
+// Odpowiedzialność: moduł przekształca wynik wykonania maszyny w zwięzły zapis tekstowy, zapisuje
+// wartości JSON w jednym wierszu lub w zapisie wielowierszowym, rozpoznaje dokument JSON w wyjściu,
+// buduje wiersz stanu operacji oraz składa wynik narzędzia dla powodzenia i dla błędu.
+// Zależności: moduł korzysta z funkcji skrótu środowiska wykonawczego, z funkcji cleanOutput oraz
+// formatDuration i typu ToolResult rdzenia narzędzi, a także z typu VmResult i funkcji scalania wyjścia.
 
 import { createHash } from "node:crypto";
 import { cleanOutput, formatDuration } from "../core/index.ts";
@@ -8,6 +16,7 @@ import type { ToolResult } from "../core/index.ts";
 import { mergedOutput } from "./backend.ts";
 import type { VmResult } from "./backend.ts";
 
+/** Wartość JSON: null, wartość logiczna, liczba, tekst, lista wartości JSON albo obiekt o wartościach JSON. */
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 function isEmpty(value: Json | undefined): boolean {
@@ -16,6 +25,12 @@ function isEmpty(value: Json | undefined): boolean {
   return typeof value === "object" && Object.keys(value).length === 0;
 }
 
+/**
+ * Sprawdza, czy wartość jest obiektem JSON o kluczach tekstowych.
+ *
+ * @param value Wartość do sprawdzenia.
+ * @returns Prawda, gdy wartość jest obiektem różnym od `null` i niebędącym listą.
+ */
 function isRecord(value: unknown): value is Record<string, Json> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -80,10 +95,23 @@ function operationOutcome(result: VmResult, fallback = "OK"): ToolResult {
   return { text: text === "" ? fallback : text, data: { exit_code: 0, ...(isRecord(json) ? { response: json } : {}) } };
 }
 
+/**
+ * Oblicza skrócony skrót SHA-256 treści.
+ *
+ * @param content Treść binarna albo tekstowa.
+ * @param length Liczba znaków szesnastkowych wyniku; wartość domyślna wynosi 12.
+ * @returns Początkowy fragment skrótu SHA-256 zapisany szesnastkowo.
+ */
 function shortHash(content: Uint8Array | string, length = 12): string {
   return createHash("sha256").update(content).digest("hex").slice(0, length);
 }
 
+/**
+ * Zapisuje rozmiar w bajtach jako tekst z jednostką.
+ *
+ * @param bytes Rozmiar w bajtach.
+ * @returns Rozmiar wyrażony w bajtach, kilobajtach albo megabajtach zależnie od rzędu wielkości.
+ */
 function sizeText(bytes: number): string {
   if (bytes < 1024) return bytes + " B";
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
@@ -92,3 +120,9 @@ function sizeText(bytes: number): string {
 
 export { isRecord, inline, compact, parseJson, statusLine, failure, operationOutcome, shortHash, sizeText };
 export type { Json };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

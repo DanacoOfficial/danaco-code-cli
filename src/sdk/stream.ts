@@ -1,9 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Strumień odpowiedzi SSE albo NDJSON jako iteracja po sparsowanych elementach; chroniony przed
-// ponownym użyciem, możliwy do rozdzielenia i zapisu z powrotem jako NDJSON.
+// Moduł: stream (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł udostępnia strumień odpowiedzi w formacie SSE albo NDJSON jako
+//   asynchroniczną iterację po sparsowanych elementach, zabezpiecza strumień przed ponownym użyciem
+//   oraz umożliwia jego rozdzielenie i powtórny zapis w formacie NDJSON.
+// Zależności: hierarchia błędów, dekoder SSE, rozpoznawanie typów zdarzeń oraz typ dziennika.
 
 import { ApiError, isAbortLike } from "./errors.ts";
 import { LineDecoder, sseFromResponse } from "./sse.ts";
@@ -160,3 +164,9 @@ class Stream<T> implements AsyncIterable<T> {
 
 export type { IteratorFactory };
 export { Stream, CONSUMED_STREAM_MESSAGE };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

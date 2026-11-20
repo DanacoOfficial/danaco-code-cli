@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/pool (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł utrzymuje pulę serwerów języka między wywołaniami, z jednym procesem na
+//   parę złożoną z serwera i korzenia projektu. Pula uruchamia i inicjalizuje serwery na żądanie,
+//   dzieli jedno uruchomienie między równoległe wywołania, zamyka serwery bezczynne i przekraczające
+//   limit Operatora oraz zapamiętuje nieudane uruchomienia na czas przerwy przed ponowną próbą.
+// Zależności: funkcja ścieżek środowiska wykonawczego, typ błędu narzędzia oraz typy zegara i procesów
+//   usługowych z sektora rdzenia, klient serwera z modułu client oraz typy transportu z modułu protocol.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { basename } from "node:path";
 import { ToolError } from "../core/index.ts";
 import type { Clock, ServiceProcesses } from "../core/index.ts";
@@ -20,6 +31,10 @@ interface PoolEntry {
   cancelIdle: () => void;
 }
 
+/**
+ * Stan jednego serwera języka w puli. Pola opisują nazwę serwera, korzeń projektu, identyfikator
+ * procesu, gotowość po inicjalizacji, liczbę obsłużonych żądań oraz czas bezczynności w milisekundach.
+ */
 interface ServerStatus {
   server: string;
   root: string;
@@ -29,6 +44,7 @@ interface ServerStatus {
   idleMs: number;
 }
 
+/** Żądanie udostępnienia serwera języka: polecenie serwera, korzeń projektu, środowisko oraz limity i opcje uruchomienia. */
 interface AcquireRequest {
   argv: readonly string[];
   root: string;
@@ -50,6 +66,12 @@ class ServerPool {
   readonly #entries = new Map<string, PoolEntry>();
   readonly #failures = new Map<string, { until: number; message: string }>();
 
+  /**
+   * Tworzy pulę serwerów języka.
+   *
+   * @param launcher Funkcja uruchamiająca proces serwera języka i zwracająca jego kanał transportowy.
+   * @param clock Zegar sesji wyznaczający znaczniki czasu bezczynności i okresy przerwy przed ponowną próbą.
+   */
   constructor(launcher: Launcher, clock: Clock) {
     this.#launcher = launcher;
     this.#clock = clock;
@@ -127,6 +149,7 @@ class ServerPool {
     }
   }
 
+  /** Zwraca stan wszystkich serwerów utrzymywanych w puli. */
   list(): ServerStatus[] {
     const now = this.#clock.monotonicNow();
     return [...this.#entries.values()].map((entry) => ({ server: entry.server, root: entry.root, pid: entry.client.pid, ready: entry.initialized, requests: entry.requests, idleMs: now - entry.lastUsed }));
@@ -143,3 +166,11 @@ class ServerPool {
 
 export { ServerPool };
 export type { ServerStatus, AcquireRequest };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

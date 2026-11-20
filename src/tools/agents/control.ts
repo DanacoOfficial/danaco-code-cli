@@ -3,9 +3,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzie AgentControl: czasowniki demona (logs, attach, stop, kill, respawn, rm) na agentach w
-// tle tej sesji, wsadowo na liście celów, pod bramką uprawnień. Operacje na procesach są
-// wstrzykiwalne, aby logika dała się sprawdzić bez uruchamiania procesów.
+// Moduł: narzędzie sterowania agentami w tle.
+// Odpowiedzialność: moduł definiuje narzędzie AgentControl, które wykonuje czasowniki sterujące
+// (logs, attach, stop, kill, respawn, rm) na agentach w tle bieżącej sesji, wsadowo na liście celów
+// i pod kontrolą uprawnień; operacje na procesach dostarczane są jako zależności wymienne, aby logika
+// poddawała się sprawdzeniu bez uruchamiania procesów.
+// Zależności: moduł korzysta z funkcji odczytu pliku i łączenia ścieżek, z typu zegara i źródła
+// środowiska, z konstruktorów widoków, z typu błędu i typów narzędzia, z funkcji pomocniczych i
+// środowiska wykonania podsystemu, z magazynu stanu, z uruchamiania i zatrzymania procesu oraz z
+// czasowników sterujących i ich typów.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,14 +31,24 @@ import { DAEMON_VERBS, DEFAULT_VERB_LIMITS, executeVerbRequest, normalizeVerbReq
 import type { VerbBackend, VerbSignal, VerbTarget } from "../../agents/daemon-verbs.ts";
 import type { DaemonVerb } from "../../agents/shared-types.ts";
 
+/** Czasowniki sterujące o charakterze wyłącznie odczytu. */
 const READ_VERBS: readonly DaemonVerb[] = ["logs", "attach"];
 
+/** Zależności wymienne operacji na procesach: uruchomienie, sygnał do grupy procesu i zatrzymanie. */
 interface ControlDeps {
   launch: (directory: string, env: EnvSource) => number;
   killGroup: (pid: number, signal: VerbSignal) => void;
   stop: (runtime: AgentsRuntime, record: AgentRecord, clock: Clock) => Promise<void>;
 }
 
+/**
+ * Wysyła sygnał do grupy procesu o podanym identyfikatorze; przy niepowodzeniu wysyłki do grupy
+ * próbuje wysłać sygnał do pojedynczego procesu. Martwy proces jest pomijany.
+ *
+ * @param pid Identyfikator procesu.
+ * @param signal Sygnał do wysłania.
+ * @returns Wartość pusta po próbie wysłania sygnału.
+ */
 function killGroup(pid: number, signal: VerbSignal): void {
   const nodeSignal = signal === "KILL" ? "SIGKILL" : "SIG" + signal;
   if (!processAlive(pid)) return;
@@ -47,12 +63,20 @@ function killGroup(pid: number, signal: VerbSignal): void {
   }
 }
 
+/** Rzeczywiste zależności operacji na procesach wiążące uruchomienie, sygnał do grupy i zatrzymanie. */
 const REAL_DEPS: ControlDeps = {
   launch: launchRunner,
   killGroup,
   stop: (runtime, record, clock) => stopAgent(runtime.store, record, runtime.settings, clock),
 };
 
+/**
+ * Odczytuje końcowe wiersze pliku tekstowego; brak pliku albo błąd odczytu daje listę pustą.
+ *
+ * @param path Ścieżka pliku.
+ * @param lines Liczba końcowych wierszy do zwrócenia.
+ * @returns Lista końcowych wierszy pliku albo lista pusta.
+ */
 function tailFile(path: string, lines: number): string[] {
   try {
     const parts = readFileSync(path, "utf8").split("\n");
@@ -63,6 +87,15 @@ function tailFile(path: string, lines: number): string[] {
   }
 }
 
+/**
+ * Rozwiązuje token celu na opis celu czasownika: sprawdza, czy token jest poprawnym numerem agenta
+ * istniejącego w sesji, i ustala, czy proces agenta pracuje oraz czy agent jest w stanie końcowym.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param token Token celu z wejścia.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Opis celu czasownika albo wartość niezdefiniowana, gdy token nie wskazuje istniejącego agenta.
+ */
 function targetOf(runtime: AgentsRuntime, token: string, nowMs: number): VerbTarget | undefined {
   const number = Number.parseInt(token, 10);
   if (!Number.isInteger(number) || number <= 0 || String(number) !== token) return undefined;
@@ -72,6 +105,16 @@ function targetOf(runtime: AgentsRuntime, token: string, nowMs: number): VerbTar
   return { token, name: "agent-" + String(number), number, running, final: FINAL_STATES.includes(record.state) || !running };
 }
 
+/**
+ * Ponownie uruchamia agenta: usuwa znacznik zatrzymania, startuje nowy proces i zapisuje wpis w
+ * stanie pracy z podniesionym licznikiem wznowień.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param target Opis celu czasownika.
+ * @param deps Zależności operacji na procesach.
+ * @param clock Zegar dostarczający czas bieżący.
+ * @returns Opis tekstowy ponownego uruchomienia z identyfikatorem nowego procesu.
+ */
 async function respawn(runtime: AgentsRuntime, target: VerbTarget, deps: ControlDeps, clock: Clock): Promise<string> {
   const number = target.number ?? 0;
   const record = runtime.store.load(number, clock.now());
@@ -81,6 +124,17 @@ async function respawn(runtime: AgentsRuntime, target: VerbTarget, deps: Control
   return "respawned as pid " + String(pid);
 }
 
+/**
+ * Wymusza zakończenie agenta: wysyła sygnał do grupy procesu agenta i zapisuje wpis w stanie
+ * zatrzymania.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param target Opis celu czasownika.
+ * @param signal Sygnał do wysłania.
+ * @param deps Zależności operacji na procesach.
+ * @param clock Zegar dostarczający czas bieżący.
+ * @returns Wartość pusta po zakończeniu agenta.
+ */
 async function killTarget(runtime: AgentsRuntime, target: VerbTarget, signal: VerbSignal, deps: ControlDeps, clock: Clock): Promise<void> {
   const number = target.number ?? 0;
   const record = runtime.store.load(number, clock.now());
@@ -88,13 +142,31 @@ async function killTarget(runtime: AgentsRuntime, target: VerbTarget, signal: Ve
   runtime.store.save({ ...record, state: "stopped", endedAt: record.endedAt ?? isoNow(clock.now()) });
 }
 
+/**
+ * Buduje migawkę stanu agenta dla czasownika dołączenia: stan, ostatni krok oraz obecność pliku
+ * wyniku.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param target Opis celu czasownika.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Opis tekstowy migawki stanu agenta.
+ */
 function attachSnapshot(runtime: AgentsRuntime, target: VerbTarget, nowMs: number): string {
   const record = runtime.store.load(target.number ?? 0, nowMs);
   const result = runtime.store.hasResultFile(target.number ?? 0) ? "yes" : "no";
   return "state=" + record.state + " · last step: " + (record.lastStep || "-") + " · result file: " + result;
 }
 
-/** Backend czasowników oparty na magazynie i procesie agenta; operacje na procesach są wstrzykiwalne. */
+/**
+ * Buduje warstwę wykonawczą czasowników sterujących opartą na magazynie stanu i procesie agenta.
+ * Operacje na procesach pochodzą z zależności wymiennych, co pozwala sprawdzać logikę bez
+ * uruchamiania procesów.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param clock Zegar dostarczający czas bieżący.
+ * @param deps Zależności operacji na procesach; domyślnie zależności rzeczywiste.
+ * @returns Warstwa wykonawcza czasowników sterujących.
+ */
 function agentVerbBackend(runtime: AgentsRuntime, clock: Clock, deps: ControlDeps = REAL_DEPS): VerbBackend {
   return {
     resolve: (token) => targetOf(runtime, token, clock.now()),
@@ -111,14 +183,33 @@ function agentVerbBackend(runtime: AgentsRuntime, clock: Clock, deps: ControlDep
   };
 }
 
+/**
+ * Ustala rodzaj efektów ubocznych czasownika: odczyt dla czasowników odczytu, zapis dla pozostałych.
+ *
+ * @param verb Czasownik sterujący.
+ * @returns Rodzaj efektów ubocznych czasownika.
+ */
 function effectsFor(verb: DaemonVerb): SideEffects {
   return READ_VERBS.includes(verb) ? "read" : "write";
 }
 
+/**
+ * Odwzorowuje powodzenie wykonania na wagę prezentacyjną karty.
+ *
+ * @param ok Wartość logiczna powodzenia wykonania.
+ * @returns Waga prezentacyjna: powodzenie albo ostrzeżenie.
+ */
 function severityOf(ok: boolean): Severity {
   return ok ? "success" : "warning";
 }
 
+/**
+ * Buduje model widoku wyniku sterowania z kartami wykonań czasownika na poszczególnych celach.
+ *
+ * @param verb Czasownik sterujący.
+ * @param executions Lista wykonań z celem, powodzeniem, opisem i opcjonalnymi wierszami treści.
+ * @returns Model widoku wyniku sterowania.
+ */
 function controlView(verb: DaemonVerb, executions: { target: string; ok: boolean; detail: string; lines?: string[] }[]): ViewModel {
   const items: Card[] = executions.map((execution) => {
     const fields: KeyValueEntry[] = [{ key: "result", value: execution.detail, severity: severityOf(execution.ok) }];
@@ -129,6 +220,16 @@ function controlView(verb: DaemonVerb, executions: { target: string; ok: boolean
   return viewModel(withId(cards(items), "agents-control"));
 }
 
+/**
+ * Wykonuje narzędzie AgentControl: normalizuje żądanie czasownika, sprawdza uprawnienie właściwe
+ * rodzajowi efektów, wykonuje czasownik wsadowo na celach i zwraca wynik z widokiem, danymi
+ * strukturalnymi oraz opisem tekstowym.
+ *
+ * @param input Obiekt wejścia narzędzia z czasownikiem, celami i parametrami.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z widokiem wyniku sterowania; wsadowe niepowodzenie wszystkich celów oznaczane jest jako błąd.
+ * @throws Błąd walidacji żądania albo błąd uprawnienia zgodnie z kontrolą wejścia i uprawnień.
+ */
 async function runControl(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const normalized = normalizeVerbRequest(input);
   if (!normalized.ok) throw new ToolError(normalized.error.code, normalized.error.message, "See the AgentControl schema for allowed verbs, targets and signals.");
@@ -143,7 +244,13 @@ async function runControl(input: Record<string, unknown>, context: ToolContext):
   return result;
 }
 
-/** Definicja narzędzia `AgentControl`; limity żądania (cele, liczba wierszy dziennika) pochodzą z `DEFAULT_VERB_LIMITS`. */
+/**
+ * Buduje definicję narzędzia AgentControl wraz z opisem i schematem wejścia; limity żądania
+ * obejmujące liczbę celów i liczbę wierszy dziennika pochodzą z domyślnych limitów czasowników.
+ *
+ * @param _settings Ustawienia podsystemu agentów; nieużywane w budowie definicji.
+ * @returns Definicja narzędzia AgentControl.
+ */
 function agentControlTool(_settings: AgentsSettings): ToolDefinition {
   return {
     name: "AgentControl",
@@ -166,3 +273,9 @@ function agentControlTool(_settings: AgentsSettings): ToolDefinition {
 
 export { REAL_DEPS, agentControlTool, agentVerbBackend, controlView, killGroup, runControl, tailFile, targetOf };
 export type { ControlDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Publiczny interfejs sektora uprawnień.
+// -----------------------------------------------------------------------------
+// Moduł: index (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł stanowi publiczny punkt agregacji sektora uprawnień i ponownie eksportuje
+//   symbole modułów składowych, obejmujące typy uprawnień, tryby, decyzje bramki, reguły i ich
+//   dopasowanie, schemat oraz ładowanie ustawień, analizę poleceń powłoki, rozwiązywanie ścieżek,
+//   zakres katalogów, klasyfikację, propozycje i aktualizacje uprawnień, integrację serwerów MCP,
+//   bramkę uprawnień oraz jej kontekst.
+// Zależności: moduł ponownie eksportuje zawartość pozostałych modułów sektora uprawnień i nie
+//   definiuje własnych symboli.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 export * from "./types.ts";
 export * from "./modes.ts";
 export * from "./decision.ts";
@@ -29,3 +37,11 @@ export * from "./suggestions.ts";
 export * from "./mcp.ts";
 export * from "./gate.ts";
 export * from "./context.ts";
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

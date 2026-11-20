@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzie Skill wczytuje treść umiejętności do rozmowy na żądanie modelu; w prompcie jest tylko wykaz
-// nazw i opisów. Tryb skillOverrides oraz disable-model-invocation decydują, czy model może ją uruchomić.
+// -----------------------------------------------------------------------------
+// Moduł: tool (sektor umiejętności Danaco Code).
+// Odpowiedzialność: moduł udostępnia narzędzie wczytujące treść umiejętności do
+//   rozmowy na żądanie modelu; w konfiguracji systemowej pozostaje wyłącznie
+//   wykaz nazw i opisów. Tryb umiejętności oraz blokada wywołania przez model
+//   rozstrzygają, czy model może ją uruchomić.
+// Zależności: typ definicji narzędzia, moduł widoku oraz moduły `loader` i
+//   `overrides` sektora umiejętności.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ToolDefinition } from "../tools/tool.ts";
 import { markdown, viewModel } from "../view/index.ts";
@@ -17,12 +23,24 @@ import {
 } from "./overrides.ts";
 import type { SkillOverrides } from "./overrides.ts";
 
+/** Token zastępowany w treści umiejętności bezwzględną ścieżką jej katalogu. */
 const SKILL_DIR_TOKEN = "${DANACO_SKILL_DIR}";
 
+/** Opcje narzędzia umiejętności. Pole `overrides` przekazuje mapę trybów umiejętności. */
 interface SkillToolOptions {
   overrides?: SkillOverrides;
 }
 
+/**
+ * Składa treść umiejętności przekazywaną do rozmowy. Token katalogu zostaje
+ * zastąpiony ścieżką katalogu umiejętności, a token argumentów treścią
+ * argumentów; w razie braku tokenu argumentów niepuste argumenty zostają
+ * dopisane na końcu treści.
+ *
+ * @param skill Umiejętność, której treść jest składana.
+ * @param args Argumenty wywołania umiejętności.
+ * @returns Treść umiejętności gotowa do wczytania do rozmowy.
+ */
 function skillText(skill: Skill, args: string): string {
   // Zamiana przez funkcję wyklucza interpretację wzorców „$&” i „$'” w podstawianej wartości.
   const substituted = skill.body.trim().replaceAll(SKILL_DIR_TOKEN, () => skill.directory);
@@ -34,13 +52,29 @@ function skillText(skill: Skill, args: string): string {
   return `Base directory for this skill: ${skill.directory}\n\n` + withArguments;
 }
 
+/**
+ * Buduje wykaz umiejętności w postaci listy nazw wraz z opisami.
+ *
+ * @param skills Umiejętności ujęte w wykazie.
+ * @returns Wielowierszowy wykaz nazw i opisów umiejętności.
+ */
 function skillsListing(skills: readonly Skill[]): string {
   return skills.map((skill) => `- ${skill.name}: ${skill.description}`).join("\n");
 }
 
 const TOOL_SKILLS_NOTE = "\n\nSkills of the built-in tools are not listed here: each arrives with the tool definition on the first call of that tool.";
 
-/** Buduje narzędzie Skill; opis wymienia umiejętności wywoływalne przez model, bez skilli narzędzi wbudowanych. */
+/**
+ * Buduje definicję narzędzia umiejętności. Opis narzędzia wymienia umiejętności
+ * wywoływalne przez model, pomijając umiejętności narzędzi wbudowanych, które
+ * docierają wraz z definicją odpowiedniego narzędzia. Wywołanie narzędzia
+ * wczytuje treść wskazanej umiejętności albo zgłasza błąd, gdy umiejętność jest
+ * nieznana, wyłączona bądź niedostępna dla modelu.
+ *
+ * @param skills Zbiór dostępnych umiejętności.
+ * @param options Opcje narzędzia, w tym mapa trybów umiejętności.
+ * @returns Definicja narzędzia umiejętności.
+ */
 function skillTool(skills: readonly Skill[], options: SkillToolOptions = {}): ToolDefinition {
   const overrides = options.overrides;
   const byName = new Map(skills.map((skill) => [skill.name, skill]));
@@ -82,3 +116,11 @@ function skillTool(skills: readonly Skill[], options: SkillToolOptions = {}): To
 
 export { skillText, skillTool, skillsListing, SKILL_DIR_TOKEN };
 export type { SkillToolOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,8 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Typy zdarzeń strumienia, lista zdarzeń parsowanych jako JSON i rozpoznawanie znanych typów.
+// Moduł: stream-events (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł definiuje typy zdarzeń strumienia, zbiór zdarzeń parsowanych jako JSON
+//   oraz procedury rozpoznawania znanych typów zdarzeń.
+// Zależności: typy ContentBlock, Message, StopReason oraz Usage z modułu typów.
 
 import type { ContentBlock, Message, StopReason, Usage } from "./types.ts";
 
@@ -152,3 +156,9 @@ export type {
   StreamEvent,
 };
 export { MESSAGE_EVENT_TYPES, SESSION_EVENT_TYPES, STREAM_EVENT_TYPES, isStreamEventType, isKnownEventType };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

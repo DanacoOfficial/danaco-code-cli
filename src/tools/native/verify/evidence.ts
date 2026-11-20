@@ -1,6 +1,20 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — zapis i ocena dowodów pracy.
+ *
+ * Moduł tworzy, przechowuje i ocenia dowody pracy: dowód oparty na poleceniu powstaje z wykonania
+ * polecenia i utrwala jego kod wyjścia, skrót wyjścia oraz odcisk stanu kodu, a dowód oparty na
+ * wskazaniu odwołuje się do zapisanego przebiegu testów, werdyktu kontroli jakości albo analizy
+ * kodu bez ponownego wykonania. Każdy rekord jest niezmienny i opieczętowany skrótem treści; moduł
+ * wyznacza aktualność dowodów względem bieżącego odcisku kodu w ich zakresie oraz obsługuje ich
+ * odwołanie.
+ *
+ * Zależności: warstwa rdzenia narzędzi, moduł kontroli bezpieczeństwa oraz moduły wspólny i odcisku
+ * stanu kodu programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
@@ -8,6 +22,7 @@ import { sha256 } from "../safety/index.ts";
 import { checkCommandLine, commandLineArgv, fullOutput, listRecords, loadRecord, readPolicy, recordId, requirePermission, saveRecord } from "./common.ts";
 import { FingerprintCache, codeFingerprint, fingerprintDelta } from "./fingerprint.ts";
 
+/** Nazwa rodzaju rekordów sesji przechowujących dowody pracy. */
 const EVIDENCE = "evidence";
 const REVOCATIONS = "revocations";
 const REFERENCE_KINDS: Record<string, string> = { run: "runs", gate: "gates", an: "analyses" };
@@ -68,6 +83,7 @@ interface CommandSpec {
   suffix?: number;
 }
 
+/** Wyznacza pieczęć dowodu jako skrót jego treści z pominięciem samego pola pieczęci; służy do wykrycia naruszenia rekordu. */
 function sealOf(evidence: Evidence): string {
   const { seal: _seal, ...body } = evidence;
   return sha256(JSON.stringify(body));
@@ -174,10 +190,20 @@ function recordReference(context: ToolContext, spec: { claim: string; name: stri
   });
 }
 
+/** Mapa odwołań dowodów w sesji, indeksowana identyfikatorem dowodu. */
 function revocations(context: ToolContext): Map<string, Revocation> {
   return new Map(listRecords<Revocation>(context, REVOCATIONS).map((item) => [item.id, item]));
 }
 
+/**
+ * Odwołuje dowód o podanym identyfikatorze, zapisując rekord odwołania z przyczyną.
+ *
+ * @param context Kontekst narzędzia udostępniający pamięć rekordów sesji oraz zegar i dziennik audytu.
+ * @param id Identyfikator odwoływanego dowodu.
+ * @param reason Przyczyna odwołania zapisywana w rekordzie odwołania.
+ * @returns Odwołany dowód w postaci, w jakiej został zapisany.
+ * @throws ToolError o kodzie `not_found`, gdy dowód o podanym identyfikatorze nie istnieje.
+ */
 function revoke(context: ToolContext, id: string, reason: string): Evidence {
   const evidence = loadRecord<Evidence>(context, EVIDENCE, id);
   if (evidence === null) throw new ToolError("not_found", "Brak dowodu " + id + ".");
@@ -235,12 +261,14 @@ async function evaluate(context: ToolContext, items: readonly Evidence[], cache:
   return states;
 }
 
+/** Składa jednowierszowy opis dowodu: identyfikator, twierdzenie, rodzaj potwierdzenia, skrót wyniku i odcisk stanu kodu. */
 function describeEvidence(evidence: Evidence): string {
   const proof = evidence.kind === "command" ? "kod " + (evidence.timedOut ? "limit czasu" : String(evidence.exitCode)) + " (oczekiwany " + String(evidence.expectExit) + ")" : "rekord " + String(evidence.reference);
   const named = evidence.name === evidence.id ? "" : " [" + evidence.name + "]";
   return evidence.id + named + " „" + evidence.claim + "” | " + proof + " | wynik " + evidence.outputSha.slice(0, 12) + " | odcisk " + evidence.fingerprint + (evidence.taskId === null ? "" : " | zadanie " + evidence.taskId);
 }
 
+/** Składa jednowierszowy opis stanu dowodu wraz z informacją o zmianach albo przyczynie braku aktualności. */
 function describeState(state: EvidenceState): string {
   const evidence = state.evidence;
   const named = evidence.name === evidence.id ? "" : " [" + evidence.name + "]";
@@ -255,3 +283,10 @@ function describeState(state: EvidenceState): string {
 
 export { EVIDENCE, recordCommand, recordReference, revoke, revocations, findEvidence, evaluate, describeEvidence, describeState, sealOf };
 export type { Evidence, EvidenceState, EvidenceStatus, EvidenceFilter, CommandSpec, Revocation };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

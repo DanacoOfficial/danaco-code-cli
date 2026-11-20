@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Ładowanie ustawień uprawnień: odczyt plików warstw przez port systemu plików, walidacja, scalenie
-// warstw i tryb domyślny. Usterka polityki, całego pliku albo reguły odmowy lub pytania zamyka bramkę.
+// -----------------------------------------------------------------------------
+// Moduł: settings-loader (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł ładuje ustawienia uprawnień, odczytując pliki warstw przez port systemu
+//   plików, waliduje je, scala warstwy i ustala tryb domyślny; usterka polityki, całego pliku albo
+//   reguły odmowy lub pytania zamyka bramkę uprawnień.
+// Zależności: moduł korzysta z funkcji modułu node:path, z funkcji memberName i readGroup modułu
+//   config, z funkcji err i ok oraz typu Result sektora współdzielonego, z grupy PERMISSION, z funkcji
+//   trybów modułu modes, z walidacji schematu, z funkcji źródeł ustawień oraz z typów ustawień modułu
+//   types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { isAbsolute, join, resolve, sep } from "node:path";
 import { memberName, readGroup } from "../config/index.ts";
@@ -35,14 +42,22 @@ import type {
   SettingsLayer,
 } from "./types.ts";
 
-/** Wartości flag `--permission-mode`, `--allowedTools` i `--disallowedTools`. */
+/**
+ * Wartości opcji wiersza polecenia dotyczących uprawnień: tryb uprawnień, lista narzędzi dozwolonych
+ * oraz lista narzędzi zabronionych.
+ */
 interface CliPermissionInput {
   mode?: string;
   allow?: readonly string[];
   deny?: readonly string[];
 }
 
-/** `flagSettingsText` to tekst JSON flagi `--settings`, a `managedSettingsText` flagi `--managed-settings`; oba są scalane po plikach warstwy. */
+/**
+ * Dane wejściowe ładowania ustawień. Pole `flagSettingsText` zawiera tekst JSON opcji ustawień, pole
+ * `managedSettingsText` tekst JSON opcji ustawień zarządzanych; oba są scalane po plikach warstwy.
+ * Pola `fs`, `codec` i `cli` dostarczają port systemu plików, kodek reguł oraz wartości opcji
+ * uprawnień.
+ */
 interface LoadInput extends SourceInput {
   fs: FileSystemPort;
   codec: RuleCodec;
@@ -88,10 +103,12 @@ const LAUNCH_LAYER: SettingsLayer = "flag";
 const DROPIN_SUFFIX = ".json";
 const HIDDEN_PREFIX = ".";
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
+/** Etykieta diagnostyczna źródła ustawień podanych tekstem opcji ustawień. */
 const FLAG_TEXT_LABEL = "--settings";
 const MANAGED_TEXT_LABEL = "--managed-settings";
 const CLI_MODE_LABEL = "--permission-mode";
 const CLI_ALLOW_LABEL = "--allowedTools";
+/** Etykieta diagnostyczna źródła listy narzędzi zabronionych podanej opcją wiersza polecenia. */
 const CLI_DENY_LABEL = "--disallowedTools";
 const MODE_KEY = "permissions.defaultMode";
 
@@ -102,6 +119,7 @@ const RESTRICTIVE_KEY = new RegExp(`^(permissions|permissions\\.(${RESTRICTIVE_B
 /** Warstwy z katalogu projektu i tryby, których projekt spoza katalogów zaufanych nie ustawia. */
 const PROJECT_LAYERS: readonly SettingsLayer[] = ["project", "local"];
 const GRANTING_MODES: readonly ExternalPermissionMode[] = ["acceptEdits", "auto", "bypassPermissions"];
+/** Komunikat diagnostyczny o pominięciu ustawień projektu spoza katalogów zaufanych. */
 const UNTRUSTED_PROJECT_NOTE = `ignored: the project directory is not listed in ${memberName(PERMISSION.group, "TRUSTED_PROJECT_ROOTS")}`;
 
 function unique(items: readonly string[]): string[] {
@@ -397,7 +415,14 @@ function resolveDefaultMode(input: LoadInput, state: LoadState, constraints: Mod
   return { ...choice, mode: "default", source: "fallback" };
 }
 
-/** Ładuje i scala wszystkie warstwy; nie zgłasza wyjątków ani nie zwraca błędu. */
+/**
+ * Ładuje i scala wszystkie warstwy ustawień uprawnień, wyznaczając reguły, katalogi, politykę,
+ * zakres, warstwy serwerów MCP, nadpisania trybu, ustawienia trybu automatycznego oraz tryb domyślny.
+ * Funkcja nie zgłasza wyjątków ani nie zwraca błędu; usterki są odwzorowane w diagnostyce i polityce.
+ *
+ * @param input Dane wejściowe ładowania ustawień.
+ * @returns Obowiązujące ustawienia uprawnień wraz z diagnostyką.
+ */
 function loadPermissionSettings(input: LoadInput): EffectiveSettings {
   const values = readGroup(PERMISSION, input.env);
   const locations = settingsLocations(input);
@@ -429,3 +454,11 @@ function loadPermissionSettings(input: LoadInput): EffectiveSettings {
 
 export { FLAG_TEXT_LABEL, CLI_DENY_LABEL, UNTRUSTED_PROJECT_NOTE, loadPermissionSettings };
 export type { CliPermissionInput, LoadInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

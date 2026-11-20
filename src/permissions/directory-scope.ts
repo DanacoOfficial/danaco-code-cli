@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Zbiór katalogów roboczych sesji z oznaczeniem źródła oraz rozstrzygnięcie zakresu ścieżki osobno
-// dla odczytu i zapisu, z blokadami poza katalogami roboczymi i wyjątkami odczytu.
+// -----------------------------------------------------------------------------
+// Moduł: directory-scope (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł utrzymuje zbiór katalogów roboczych sesji z oznaczeniem źródła oraz
+//   rozstrzyga zakres ścieżki osobno dla odczytu i zapisu, z blokadami poza katalogami roboczymi oraz
+//   wyjątkami odczytu.
+// Zależności: moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, z funkcji
+//   isWithin modułu path-resolve oraz z typów katalogów, zakresu i systemu plików modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -25,6 +30,11 @@ import type {
   WorkingDirectory,
 } from "./types.ts";
 
+/**
+ * Dane wejściowe budowy zbioru katalogów roboczych. Pole `cwd` zawiera katalog roboczy, pole
+ * `resolver` funkcję rozwiązywania ścieżek, pole `fs` port systemu plików, a pole `asGiven` listę
+ * katalogów zachowywanych w zapisie bez rozwiązywania dowiązań.
+ */
 interface DirectorySetInput {
   cwd: string;
   resolver: PathResolver;
@@ -32,6 +42,11 @@ interface DirectorySetInput {
   asGiven: readonly string[];
 }
 
+/**
+ * Dane wejściowe budowy rozstrzygania zakresu ścieżki. Pole `directories` zawiera zbiór katalogów
+ * roboczych, pole `policy` politykę blokad i wyjątków, a pole `resolver` funkcję rozwiązywania
+ * ścieżek.
+ */
 interface DirectoryScopeInput {
   directories: DirectorySet;
   policy: ScopePolicy;
@@ -90,7 +105,15 @@ function matchesEntry(entry: WorkingDirectory, path: string, resolver: PathResol
   return canonical.ok && canonical.value === entry.path;
 }
 
-/** Katalog sesji trafia do zbioru tylko wtedy, gdy istnieje i daje się ustalić; inaczej zbiór jest pusty. */
+/**
+ * Tworzy zbiór katalogów roboczych sesji. Katalog trafia do zbioru tylko wtedy, gdy istnieje i daje
+ * się ustalić; w przeciwnym razie odpowiednia operacja zwraca błąd. Katalog roboczy jest dodawany od
+ * razu, a katalogi źródeł stałych nie podlegają usunięciu.
+ *
+ * @param input Dane wejściowe obejmujące katalog roboczy, funkcję rozwiązywania ścieżek, port systemu
+ *   plików oraz listę katalogów zachowywanych w zapisie.
+ * @returns Zbiór katalogów roboczych udostępniający odczyt listy, dodawanie i usuwanie wpisów.
+ */
 function createDirectorySet(input: DirectorySetInput): DirectorySet {
   const entries: WorkingDirectory[] = [];
   const add = (path: string, source: DirectorySource): Result<WorkingDirectory, DirectoryError> => {
@@ -161,14 +184,36 @@ function checkPath(query: ScopeQuery, input: DirectoryScopeInput): ScopeVerdict 
   return outsideVerdict(query, canonical.value, input);
 }
 
-/** O wyniku „inside” decyduje wyłącznie postać kanoniczna ścieżki, więc dowiązanie ani człon `..` go nie dają. */
+/**
+ * Tworzy funkcję rozstrzygania zakresu ścieżki. O wyniku „inside” decyduje wyłącznie postać
+ * kanoniczna ścieżki, dlatego dowiązanie ani człon „..” go nie powodują.
+ *
+ * @param input Dane wejściowe obejmujące zbiór katalogów, politykę oraz funkcję rozwiązywania ścieżek.
+ * @returns Funkcja rozstrzygania zakresu ścieżki.
+ */
 function createDirectoryScope(input: DirectoryScopeInput): DirectoryScope {
   return { check: (path, access, origin = "tool") => checkPath({ path, access, origin }, input) };
 }
 
+/**
+ * Tworzy funkcję kontroli zakresu ścieżki wiążącą rozstrzyganie zakresu ze stałym pochodzeniem
+ * żądania i zwracającą samo rozstrzygnięcie zakresu.
+ *
+ * @param scope Funkcja rozstrzygania zakresu ścieżki.
+ * @param origin Pochodzenie żądania stosowane przy rozstrzyganiu.
+ * @returns Funkcja kontroli zakresu ścieżki.
+ */
 function toPathScopeCheck(scope: DirectoryScope, origin: ScopeOrigin): PathScopeCheck {
   return (path, access) => scope.check(path, access, origin).outcome;
 }
 
 export { createDirectorySet, createDirectoryScope, toPathScopeCheck };
 export type { DirectorySetInput, DirectoryScopeInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

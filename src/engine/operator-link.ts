@@ -3,7 +3,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Połączenie pętli agenta z sesją Operatora: sygnały tur, wiadomości Operatora, model sesji i kolejka wiadomości.
+// Moduł: połączenie pętli agenta z sesją Operatora Code CLI.
+// Odpowiedzialność: moduł łączy pętlę agenta z sesją Operatora, przekazując sygnały tur oraz wiadomości
+// Operatora, udostępniając model sesji i obsługując wydawanie pozycji kolejki wiadomości.
+// Zależności: moduł korzysta z typów sesji i sygnałów Operatora, typu MessageParam modułu sdk, typu
+// Native narzędzi natywnych oraz typów modułów deliveries, signals i turns.
 
 import type { OperatorSession } from "../operator/session.ts";
 import type { LoopPort, MessageOrigin, ModelPort, SideEffects } from "../operator/signals.ts";
@@ -13,9 +17,12 @@ import { NOTIFICATION_OPEN } from "./deliveries.ts";
 import type { LoopSignals } from "./signals.ts";
 import type { TurnDriver } from "./turns.ts";
 
+/** Kontekst sesji przekazywany asystentom nadzorującym przez port pętli. */
 type MainContext = Awaited<ReturnType<LoopPort["context"]>>;
+/** Pojedynczy komunikat rozmowy w kształcie oczekiwanym przez asystentów nadzorujących. */
 type MainMessage = MainContext["conversation"][number];
 
+/** Zależności połączenia pętli agenta z sesją Operatora oraz dostępu do narzędzi natywnych i modelu. */
 interface OperatorLinkOptions {
   session: OperatorSession;
   signals: LoopSignals;
@@ -32,6 +39,7 @@ interface OperatorLinkOptions {
 
 const ACTIVE = new Set(["queued", "running"]);
 
+/** Rozkłada wiadomość użytkownika z historii na komunikaty w kształcie oczekiwanym przez asystentów. */
 function userMessages(entry: MessageParam): MainMessage[] {
   if (typeof entry.content === "string") return [{ role: entry.content.startsWith(NOTIFICATION_OPEN) ? "system" : "operator", text: entry.content }];
   const messages: MainMessage[] = [];
@@ -42,7 +50,10 @@ function userMessages(entry: MessageParam): MainMessage[] {
   return messages;
 }
 
-/** Rozmowa w kształcie dla asystentów nadzorujących: po kompakcji zaczyna się od streszczenia. */
+/**
+ * Przekształca historię rozmowy w ciąg komunikatów w kształcie oczekiwanym przez asystentów
+ * nadzorujących; po kompakcji rozmowa rozpoczyna się od streszczenia.
+ */
 function mainConversation(history: readonly MessageParam[]): MainMessage[] {
   return history.flatMap((entry): MainMessage[] => {
     if (entry.role === "user") return userMessages(entry);
@@ -52,6 +63,7 @@ function mainConversation(history: readonly MessageParam[]): MainMessage[] {
   });
 }
 
+/** Tworzy port pętli dla sesji Operatora: przekazywanie wiadomości, zatrzymanie tury i kontekst sesji. */
 function loopPort(options: OperatorLinkOptions): LoopPort {
   let sent = 0;
   return {
@@ -77,7 +89,13 @@ function loopPort(options: OperatorLinkOptions): LoopPort {
   };
 }
 
-/** Zwraca funkcję rozłączenia sygnałów i kolejki. */
+/**
+ * Łączy sesję Operatora z pętlą agenta, podpina nasłuch sygnałów oraz reakcję na zmianę kolejki i
+ * zwraca funkcję rozłączenia sygnałów oraz kolejki.
+ *
+ * @param options Zależności połączenia obejmujące sesję, sygnały, sterownik tur, model i narzędzia.
+ * @returns Funkcja kończąca nasłuch sygnałów oraz reakcję na zmianę kolejki.
+ */
 function connectOperator(options: OperatorLinkOptions): () => void {
   options.session.connect({ loop: loopPort(options), model: options.model, native: options.native, sideEffects: options.sideEffects });
   const stopSignals = options.session.listen(options.signals);
@@ -93,3 +111,9 @@ function connectOperator(options: OperatorLinkOptions): () => void {
 
 export { connectOperator, loopPort, mainConversation };
 export type { OperatorLinkOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

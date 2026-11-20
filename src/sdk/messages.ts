@@ -3,10 +3,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zasób wiadomości: utworzenie wiadomości, zliczenie tokenów i strumień zdarzeń. Treść żądania
-// jest składana w stałej kolejności, flagi beta trafiają do nagłówka, a zdarzenia strumienia
-// dostają kopertę z jednym identyfikatorem żądania. Limit czasu dla żądania niestrumieniowego
-// jest wyliczany.
+// Moduł: messages (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł udostępnia zasób wiadomości nad transportem, obejmujący utworzenie
+//   wiadomości, zliczenie tokenów żądania oraz strumień zdarzeń. Treść żądania jest składana
+//   w stałej, kanonicznej kolejności, flagi beta są umieszczane w nagłówku, a zdarzenia strumienia
+//   otrzymują kopertę z jednym identyfikatorem żądania. Limit czasu żądania niestrumieniowego jest
+//   wyliczany na podstawie zadeklarowanej liczby tokenów.
+// Zależności: moduł korzysta z sektora współdzielonego, typów oraz serializacji drutu, transportu,
+//   dziennika, parsera zdarzeń SSE, akumulatora wiadomości, koperty zdarzeń, hierarchii błędów,
+//   modułu gateway oraz kontraktu uwierzytelnienia.
 
 import { DanacoError, newId } from "../shared/index.ts";
 import type { SectorKeys } from "./keys.ts";
@@ -226,3 +231,9 @@ class Messages {
 
 export type { CallOptions, IdentityGate, MessageStreamResult };
 export { Messages, assertVersionContract, calculateNonstreamingTimeoutMs, normalizeOutputFormat, MESSAGES_PATH, COUNT_TOKENS_PATH, STREAMING_REQUIRED_MESSAGE, ADAPTIVE_THINKING_MODELS };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

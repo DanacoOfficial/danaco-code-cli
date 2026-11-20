@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: budowa raportu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł składa raport sesji z dziennika aktywności, ręcznych wpisów, zadań,
+//   dowodów weryfikacji, operacji na plikach i rewizji repozytorium, porządkując treść w sekcje
+//   wykonanych prac, problemów, decyzji, następnych kroków, dowodów i zmian; dodatkowo prezentuje
+//   raport w postaci Markdown oraz składa zwięzłe streszczenie z ostatnimi pozycjami. Moduł
+//   przetwarza dane w pamięci i nie wywołuje efektów ubocznych.
+// Zależności: typ operacji z modułu bezpieczeństwa, funkcje wspólne oraz typy i procedury
+//   klasyfikacji zadań, magazynu wpisów i dziennika aktywności.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { OperationRecord } from "../safety/index.ts";
 import type { ActivityEvent, Scope } from "./activity.ts";
@@ -9,9 +20,12 @@ import type { ReportItem, ReportMeta } from "./report-store.ts";
 import { indexTasks, isBlocked, isDone, isReady, unresolved } from "./services.ts";
 import type { EvidenceEntry, RevisionEntry, TaskEntry } from "./services.ts";
 
+/** Klucze sekcji raportu w kolejności prezentacji. */
 const SECTION_KEYS = ["done", "problem", "decision", "next", "evidence", "changes"] as const;
+/** Pojedynczy klucz sekcji raportu z listy SECTION_KEYS. */
 type SectionKey = (typeof SECTION_KEYS)[number];
 
+/** Nagłówki sekcji raportu w postaci prezentacyjnej, przypisane do klucza sekcji. */
 const SECTION_TITLES: Record<SectionKey, string> = { done: "Wykonane", problem: "Problemy", decision: "Decyzje", next: "Następne", evidence: "Dowody", changes: "Zmiany" };
 const SECTION_LABELS: Record<SectionKey, string> = { done: "wykonane", problem: "problemy", decision: "decyzje", next: "następne", evidence: "dowody", changes: "zmiany" };
 
@@ -24,6 +38,7 @@ const RECENT_CHARS = 110;
 /** Narzędzia programu pomijane w zestawieniu wywołań, aby raport nie zmieniał się od własnych odczytów. */
 const OWN_TOOLS = new Set(["Status", "Report"]);
 
+/** Komplet danych wejściowych do złożenia raportu: zakres, zdarzenia, wpisy, zadania i pozostałe źródła. */
 interface ReportSources {
   scope: Scope;
   session: string;
@@ -38,6 +53,7 @@ interface ReportSources {
   notes: readonly string[];
 }
 
+/** Złożony raport sesji: tytuł, streszczenie, zakres, sekcje z pozycjami, liczniki i podsumowanie źródeł. */
 interface Report {
   title: string;
   summary: string;
@@ -141,6 +157,7 @@ function buildReport(sources: ReportSources, etagLength: number): Report {
   };
 }
 
+/** Przycina listę wierszy do limitu, dołączając wiersz z liczbą pozycji pominiętych, gdy limit jest dodatni. */
 function capLines(lines: readonly string[], limit: number): string[] {
   return limit <= 0 || lines.length <= limit ? [...lines] : [...lines.slice(0, limit), "… +" + (lines.length - limit)];
 }
@@ -197,3 +214,11 @@ function summaryText(report: Report, shown: number, file: string | undefined = r
 
 export { SECTION_KEYS, SECTION_TITLES, buildReport, renderMarkdown, summaryText, countsLine, capLines };
 export type { SectionKey, Report, ReportSources };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

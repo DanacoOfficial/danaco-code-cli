@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Host poleceń ukośnikowych sesji terminala: buduje migawkę stanu dla poleceń z rejestru sektora
-// `commands`, uruchamia je i realizuje efekty możliwe w terminalu, w tym polecenia sesji: wznowienie,
-// rozwidlenie, gałąź, przewinięcie i tytuł.
+// -----------------------------------------------------------------------------
+// Moduł: launcher/slash (host poleceń ukośnikowych sesji terminala).
+// Odpowiedzialność: moduł buduje migawkę stanu dla poleceń rejestru sektora poleceń, uruchamia
+//   rozpoznane polecenie ukośnikowe oraz realizuje jego efekt w zakresie możliwym w sesji terminala,
+//   w tym polecenia sesji: wznowienie, rozwidlenie, gałąź, przewinięcie i zmianę tytułu, a także
+//   efekty uprawnień, kontekstu, pamięci i stylu odpowiedzi.
+// Zależności: moduł korzysta z sektorów poleceń, Code CLI, Operatora, uprawnień, sesji, pamięci oraz
+//   panelu pracy narzędzi, a także z funkcji rozwiązywania ścieżek biblioteki standardowej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { resolve } from "node:path";
 import { contextSnapshot } from "../commands/index.ts";
@@ -20,6 +25,7 @@ import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
 import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
 import { memoryActionOf } from "../memory/auto-memory.ts";
 
+/** Rejestr poleceń ukośnikowych: wykaz poleceń oraz rozpoznanie polecenia z wiersza wejścia. */
 interface SlashRegistry {
   list(): Command[];
   parse(input: string): { command: Command; args: string } | undefined;
@@ -59,6 +65,7 @@ interface SlashEngine
   record?(entry: SessionRecord): void;
 }
 
+/** Host sesji terminala udostępniający Code CLI, rejestr poleceń i zależności realizacji efektów. */
 interface SlashHost {
   engine: SlashEngine;
   registry: SlashRegistry;
@@ -77,6 +84,13 @@ type SessionEffect = Extract<CommandEffect, { kind: "resume" | "fork" | "branch"
 
 const NO_SESSIONS = "Session commands are not available in this session.";
 
+/**
+ * Buduje migawkę stanu sesji przekazywaną poleceniu ukośnikowemu jako kontekst wykonania.
+ *
+ * @param host Host sesji terminala, z którego odczytywany jest stan Code CLI oraz rejestr poleceń.
+ * @returns Kontekst polecenia obejmujący między innymi model, tryb uprawnień, narzędzia, serwery MCP
+ *   oraz miary kontekstu rozmowy.
+ */
 function snapshot(host: SlashHost): CommandContext {
   const tools = host.engine.toolNames;
   // Serwery MCP skonfigurowane: stan i liczba narzędzi wyliczona z prefiksu mcp__<serwer>__.
@@ -208,7 +222,14 @@ async function applyMemoryEffect(host: SlashHost, effect: CommandEffect | undefi
   return action === undefined ? undefined : { kind: "text", text: await host.engine.memory.run(action) };
 }
 
-/** Zwraca `undefined`, gdy wiersz nie jest znanym poleceniem i trafia do modelu jako zwykła wiadomość. */
+/**
+ * Rozpoznaje i wykonuje polecenie ukośnikowe w sesji terminala oraz składa jego wynik.
+ *
+ * @param host Host sesji terminala realizujący efekty polecenia.
+ * @param line Wiersz wejścia wprowadzony przez Operatora.
+ * @returns Wynik wykonania polecenia albo wartość undefined, gdy wiersz nie jest znanym poleceniem i
+ *   trafia do modelu jako zwykła wiadomość.
+ */
 async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | undefined> {
   if (!line.trimStart().startsWith("/")) return undefined;
   const parsed = host.registry.parse(line);
@@ -225,3 +246,11 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
 
 export { runSlash, snapshot };
 export type { SlashHost, SlashOutcome, SlashRegistry };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,12 +1,22 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: verdict (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł sprawdza wyniki recenzentów względem schematu ustaleń, scala
+//   powtarzające się ustalenia, waży je, wyznacza oceny punktów listy kontrolnej oraz rozstrzygnięcie
+//   panelu i składa zwięzłą treść werdyktu.
+// Zależności: funkcje walidacji rdzenia narzędzi natywnych oraz definicje listy kontrolnej
+//   i funkcja kontroli obiektu z modułów `checklist` i `schema`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { issuesText, validateInput } from "../../core/index.ts";
 import { FINDINGS_SCHEMA, ITEMS, SEVERITIES, SEVERITY_LABELS } from "./checklist.ts";
 import type { ChecklistItem, Severity } from "./checklist.ts";
 import { isRecord } from "./schema.ts";
 
+/** Pojedyncze ustalenie recenzenta: waga, plik, wiersz, tytuł, dowód, propozycja naprawy i pewność. */
 interface Finding {
   severity: Severity;
   file: string;
@@ -17,6 +27,7 @@ interface Finding {
   confidence: number;
 }
 
+/** Wynik pracy jednego recenzenta: punkt listy kontrolnej, stan oceny, werdykt, podsumowanie, ustalenia i koszt. */
 interface ReviewerReport {
   item: ChecklistItem;
   reviewer: string;
@@ -29,14 +40,17 @@ interface ReviewerReport {
   costUsd: number;
 }
 
+/** Ustalenie scalone z kilku recenzentów: ustalenie bazowe wzbogacone o punkty listy kontrolnej, liczbę zgłaszających i wagę. */
 interface MergedFinding extends Finding {
   items: ChecklistItem[];
   reporters: number;
   weight: number;
 }
 
+/** Rozstrzygnięcie panelu przeglądu: zatwierdzenie, zatwierdzenie z uwagami, żądanie zmian, odrzucenie albo niekompletna ocena. */
 type Decision = "approve" | "approve_with_comments" | "request_changes" | "reject" | "incomplete";
 
+/** Werdykt panelu przeglądu: rozstrzygnięcie, ocena łączna, oceny punktów, ustalenia scalone, liczniki wag, udział recenzentów, braki i koszt. */
 interface Verdict {
   decision: Decision;
   score: number;
@@ -48,6 +62,7 @@ interface Verdict {
   costUsd: number;
 }
 
+/** Opcje wyznaczania werdyktu: wagi punktów listy kontrolnej, najniższa waga blokująca oraz próg oceny. */
 interface VerdictOptions {
   weights: Readonly<Record<ChecklistItem, number>>;
   blockOn: Severity;
@@ -68,7 +83,13 @@ function rank(severity: Severity): number {
   return SEVERITIES.indexOf(severity);
 }
 
-/** Wyszukuje obiekt JSON w tekście końcowym agenta: blok oznaczony albo zakres od pierwszej do ostatniej klamry. */
+/**
+ * Wyszukuje obiekt JSON w tekście końcowym agenta, próbując bloku oznaczonego oraz zakresu od
+ * pierwszej do ostatniej klamry.
+ *
+ * @param text Tekst wyniku recenzenta.
+ * @returns Odczytana wartość JSON albo wartość `null`, gdy tekst nie zawiera poprawnego obiektu.
+ */
 function jsonFromText(text: string): unknown {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1];
   const candidates = [fenced, text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)];
@@ -105,7 +126,13 @@ interface RawReport {
   costUsd?: number;
 }
 
-/** Sprawdza wynik recenzenta względem schematu ustaleń; wynik niezgodny nie wchodzi do werdyktu i obniża jego kompletność. */
+/**
+ * Sprawdza wynik recenzenta względem schematu ustaleń i normalizuje go do ujednoliconej postaci;
+ * wynik niezgodny nie wchodzi do werdyktu i obniża jego kompletność.
+ *
+ * @param raw Surowy wynik recenzenta wraz z kontekstem jego pracy.
+ * @returns Znormalizowany wynik recenzenta ze stanem oceny i przyczyną braku oceny, gdy dotyczy.
+ */
 function parseReport(raw: RawReport): ReviewerReport {
   const base = { item: raw.item, reviewer: raw.reviewer, verdict: null, summary: "", findings: [], costUsd: raw.costUsd ?? 0 };
   if (raw.failure !== undefined) return { ...base, state: "failed", reason: raw.failure };
@@ -129,7 +156,13 @@ function titleSimilarity(left: string, right: string): number {
   return shared / (a.size + b.size - shared);
 }
 
-/** Dwa ustalenia opisują ten sam problem: ten sam plik oraz ten sam wiersz albo bliskie wiersze z podobnym tytułem. */
+/**
+ * Ocenia, czy dwa ustalenia opisują ten sam problem na podstawie pliku, wiersza i podobieństwa tytułu.
+ *
+ * @param left Pierwsze porównywane ustalenie.
+ * @param right Drugie porównywane ustalenie.
+ * @returns Wartość prawda, gdy ustalenia dotyczą tego samego problemu; w przeciwnym razie wartość fałsz.
+ */
 function sameFinding(left: Finding, right: Finding): boolean {
   if (left.file !== right.file) return false;
   const located = left.line > 0 && right.line > 0;
@@ -195,7 +228,14 @@ function decide(reports: readonly ReviewerReport[], findings: readonly MergedFin
   return findings.some((finding) => finding.severity !== "info") ? "approve_with_comments" : "approve";
 }
 
-/** Scala oceny recenzentów w jeden werdykt: łączy powtórzone ustalenia, waży je i wyznacza decyzję. */
+/**
+ * Scala oceny recenzentów w jeden werdykt panelu, łącząc powtórzone ustalenia, ważąc je oraz
+ * wyznaczając oceny punktów listy kontrolnej i rozstrzygnięcie panelu.
+ *
+ * @param reports Wyniki wszystkich recenzentów panelu.
+ * @param options Opcje wyznaczania werdyktu.
+ * @returns Werdykt panelu z rozstrzygnięciem, ocenami i scalonymi ustaleniami.
+ */
 function buildVerdict(reports: readonly ReviewerReport[], options: VerdictOptions): Verdict {
   const usable = reports.filter((report) => report.state === "ok");
   const findings = mergeFindings(usable);
@@ -214,7 +254,15 @@ function findingLine(finding: MergedFinding, index: number): string {
   return String(index + 1) + ". [" + SEVERITY_LABELS[finding.severity] + "] " + finding.items.join("+") + place + " " + finding.title + fix + corroborated;
 }
 
-/** Zwięzła treść werdyktu: wiersz decyzji z licznikami, oceny punktów listy, braki panelu i ustalenia od najcięższych. */
+/**
+ * Składa zwięzłą treść werdyktu z wierszem rozstrzygnięcia i licznikami, ocenami punktów listy kontrolnej,
+ * brakami panelu oraz ustaleniami uszeregowanymi od najcięższych.
+ *
+ * @param id Identyfikator przedmiotu przeglądu prezentowany w nagłówku werdyktu.
+ * @param verdict Werdykt panelu do przedstawienia.
+ * @param findings Ustalenia prezentowane w treści; domyślnie ustalenia werdyktu.
+ * @returns Tekstowa treść werdyktu.
+ */
 function verdictText(id: string, verdict: Verdict, findings: readonly MergedFinding[] = verdict.findings): string {
   const counts = SEVERITIES.filter((severity) => verdict.counts[severity] > 0).map((severity) => SEVERITY_LABELS[severity] + " " + String(verdict.counts[severity]));
   const head = [
@@ -233,3 +281,11 @@ function verdictText(id: string, verdict: Verdict, findings: readonly MergedFind
 
 export { parseReport, buildVerdict, verdictText, mergeFindings, sameFinding, jsonFromText, rank };
 export type { Finding, ReviewerReport, MergedFinding, Verdict, VerdictOptions, Decision, RawReport };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

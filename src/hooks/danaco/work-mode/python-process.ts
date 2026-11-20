@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/python-process.
 //
-// Procesy, katalogi, czas lokalny i liczby całkowite według semantyki Pythona.
+// Odpowiedzialność: moduł realizuje uruchamianie procesów potomnych, operacje na katalogach, odczyt
+// plików tekstowych, formatowanie czasu lokalnego oraz konwersję liczb całkowitych zgodnie z
+// semantyką środowiska wykonawczego Python, w tym odwzorowanie odpowiednich wyjątków.
+//
+// Zależności: biblioteki standardowe node:child_process, node:os, node:fs i node:path, moduły
+// python-format, guards/python-os i gate/python oraz moduły work-mode python-value i python-io.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { spawnSync } from "node:child_process";
 import { constants as osConstants } from "node:os";
@@ -15,14 +22,14 @@ import { pyRepr, pyStr } from "../gate/python.ts";
 import { PythonFloat, pyNumber } from "./python-value.ts";
 import { PythonDecodeError, decodeUtf8, translateNewlines, universalLines } from "./python-io.ts";
 
-/** Wynik zakończonego procesu: kod i strumienie jako bajty. */
+/** Wynik zakończonego procesu obejmujący kod zakończenia oraz strumienie wyjścia jako bajty. */
 interface ProcessResult {
   readonly returncode: number;
   readonly stdoutBytes: Buffer;
   readonly stderrBytes: Buffer;
 }
 
-/** Odpowiednik `subprocess.TimeoutExpired`. */
+/** Wyjątek odwzorowujący `subprocess.TimeoutExpired`, zgłaszany po przekroczeniu czasu procesu. */
 class ProcessTimeout extends Error {
   override name = "TimeoutExpired";
   readonly command: readonly string[];
@@ -35,13 +42,17 @@ class ProcessTimeout extends Error {
     this.timeoutText = timeoutText;
   }
 
-  /** Zapis jak `repr()` wyjątku. */
+  /**
+   * Składa reprezentację tekstową wyjątku zgodnie z semantyką funkcji `repr()`.
+   *
+   * @returns Reprezentacja tekstowa wyjątku wraz z poleceniem i wartością limitu czasu.
+   */
   repr(): string {
     return `TimeoutExpired(${pyRepr([...this.command])}, ${this.timeoutText})`;
   }
 }
 
-/** Opcje uruchomienia procesu. */
+/** Opcje uruchomienia procesu: dane wejściowe, katalog roboczy, środowisko oraz limit czasu. */
 interface ProcessOptions {
   readonly input?: Uint8Array | string;
   readonly devnull?: boolean;
@@ -50,15 +61,25 @@ interface ProcessOptions {
   readonly timeoutSeconds?: number | PythonFloat | null;
 }
 
-/** Numer sygnału o nazwie albo 0. */
+/**
+ * Wyznacza numer sygnału systemowego o zadanej nazwie.
+ *
+ * @param name Nazwa sygnału albo wartość pusta.
+ * @returns Numer sygnału albo zero, gdy nazwa jest pusta lub nieznana.
+ */
 function signalNumber(name: string | null): number {
   if (!name) return 0;
   return (osConstants.signals as Record<string, number>)[name] ?? 0;
 }
 
 /**
- * Brak katalogu roboczego zgłasza błąd systemowy ze ścieżką katalogu, jak
- * `subprocess.run(cwd=…)`.
+ * Sprawdza, czy wskazana ścieżka jest istniejącym katalogiem, zgodnie z zachowaniem uruchomienia
+ * procesu z zadanym katalogiem roboczym.
+ *
+ * @param path Ścieżka katalogu roboczego.
+ * @returns Brak wartości.
+ * @throws Błąd systemu operacyjnego ze ścieżką katalogu, gdy katalog nie istnieje albo ścieżka nie
+ *   wskazuje katalogu.
  */
 function checkDirectory(path: string): void {
   let info;
@@ -71,6 +92,13 @@ function checkDirectory(path: string): void {
   if (!info.isDirectory()) throw Object.assign(new Error("ENOTDIR: not a directory"), { code: "ENOTDIR", errno: -20, path });
 }
 
+/**
+ * Odczytuje zawartość pliku jako bajty, uzupełniając błąd systemu operacyjnego o ścieżkę pliku.
+ *
+ * @param path Ścieżka pliku.
+ * @returns Bufor bajtów zawartości pliku.
+ * @throws Błąd systemu operacyjnego przy niepowodzeniu odczytu.
+ */
 function readPythonFile(path: string): Buffer {
   try {
     return readFileSync(path);
@@ -81,7 +109,16 @@ function readPythonFile(path: string): Buffer {
   }
 }
 
-/** Uruchamia polecenie jak `subprocess.run(capture_output=True, check=False)`. */
+/**
+ * Uruchamia polecenie jako proces potomny, przechwytując jego strumienie wyjścia i nie zgłaszając
+ * błędu dla niezerowego kodu zakończenia.
+ *
+ * @param command Polecenie złożone z programu oraz argumentów.
+ * @param options Opcje uruchomienia procesu.
+ * @returns Wynik procesu obejmujący kod zakończenia oraz strumienie wyjścia.
+ * @throws ProcessTimeout po przekroczeniu limitu czasu oraz błąd systemu operacyjnego przy innym
+ *   niepowodzeniu uruchomienia.
+ */
 function runProcess(command: readonly string[], options: ProcessOptions = {}): ProcessResult {
   const timeout = options.timeoutSeconds === undefined || options.timeoutSeconds === null ? undefined : pyNumber(options.timeoutSeconds) * 1000;
   const [program, ...args] = command;
@@ -105,7 +142,13 @@ function runProcess(command: readonly string[], options: ProcessOptions = {}): P
   return { returncode: code, stdoutBytes: Buffer.from(result.stdout ?? []), stderrBytes: Buffer.from(result.stderr ?? []) };
 }
 
-/** Pierwszy błąd UTF-8: zakres bajtów i przyczyna jak w dekoderze Pythona, albo null. */
+/**
+ * Wyszukuje pierwsze miejsce niepoprawnej sekwencji UTF-8, zwracając jego zakres oraz przyczynę
+ * zgodne z opisem dekodera środowiska wykonawczego Python.
+ *
+ * @param bytes Bajty poddawane sprawdzeniu.
+ * @returns Opis pierwszego problemu z zakresem i przyczyną albo wartość null, gdy bajty są poprawne.
+ */
 function firstUtf8Problem(bytes: Uint8Array): { start: number; end: number; reason: string } | null {
   let index = 0;
   while (index < bytes.length) {
@@ -137,6 +180,13 @@ function firstUtf8Problem(bytes: Uint8Array): { start: number; end: number; reas
   return null;
 }
 
+/**
+ * Dekoduje bajty jako UTF-8 w trybie ścisłym, składając komunikat błędu zgodny z dekoderem Python.
+ *
+ * @param bytes Bajty do zdekodowania.
+ * @returns Zdekodowany tekst.
+ * @throws PythonDecodeError, gdy bajty zawierają niepoprawną sekwencję UTF-8.
+ */
 function decodeStrict(bytes: Uint8Array): string {
   const problem = firstUtf8Problem(bytes);
   if (problem === null) return decodeUtf8(bytes);
@@ -146,23 +196,47 @@ function decodeStrict(bytes: Uint8Array): string {
   throw new PythonDecodeError(`'utf-8' codec can't decode ${where}: ${problem.reason}`);
 }
 
+/**
+ * Dekoduje bajty jako tekst UTF-8 i ujednolica końce wierszy.
+ *
+ * @param bytes Bajty do zdekodowania.
+ * @returns Zdekodowany tekst z ujednoliconymi końcami wierszy.
+ * @throws PythonDecodeError, gdy bajty zawierają niepoprawną sekwencję UTF-8.
+ */
 function decodeText(bytes: Uint8Array): string {
   return translateNewlines(decodeStrict(bytes));
 }
 
 /**
- * Wiersze pliku tekstowego UTF-8 jak iteracja po `open()`; błąd dekodowania ma treść
- * `UnicodeDecodeError`.
+ * Odczytuje wiersze pliku tekstowego UTF-8 zgodnie z iteracją po otwartym pliku.
+ *
+ * @param path Ścieżka pliku.
+ * @returns Tablica wierszy pliku.
+ * @throws PythonDecodeError przy niepoprawnym kodowaniu oraz błąd systemu operacyjnego przy odczycie.
  */
 function readLinesStrict(path: string): string[] {
   return universalLines(decodeText(readPythonFile(path)));
 }
 
+/**
+ * Dekoduje bajty jako UTF-8 z zastępowaniem niepoprawnych sekwencji znakiem zastępczym.
+ *
+ * @param bytes Bajty do zdekodowania.
+ * @returns Zdekodowany tekst.
+ */
 function decodeLossy(bytes: Uint8Array): string {
   return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }
 
-/** Jak `os.makedirs(path, mode, exist_ok=True)`: prawa `mode` ma tylko ostatni katalog. */
+/**
+ * Tworzy katalog wraz z brakującymi katalogami nadrzędnymi zgodnie z semantyką funkcji
+ * `os.makedirs` z dopuszczeniem istnienia; zadane prawa dostępu otrzymuje wyłącznie ostatni katalog.
+ *
+ * @param path Ścieżka tworzonego katalogu.
+ * @param mode Prawa dostępu nadawane ostatniemu katalogowi.
+ * @returns Brak wartości; utworzenie katalogów jest efektem ubocznym.
+ * @throws Błąd systemu operacyjnego przy niepowodzeniu utworzenia katalogu.
+ */
 function makeDirectories(path: string, mode: number): void {
   if (existsSync(path)) {
     if (!statSync(path).isDirectory()) mkdirSync(path, { mode });
@@ -177,12 +251,22 @@ function makeDirectories(path: string, mode: number): void {
   }
 }
 
-/** Liczba uzupełniona zerami do dwóch cyfr. */
+/**
+ * Zapisuje liczbę uzupełnioną zerem wiodącym do dwóch cyfr.
+ *
+ * @param value Liczba do zapisania.
+ * @returns Dwucyfrowa reprezentacja tekstowa liczby.
+ */
 function twoDigits(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-/** Czas lokalny jak `time.strftime("%Y%m%d-%H%M%S")`. */
+/**
+ * Formatuje czas lokalny w postaci zwartą zgodnej z wzorcem `%Y%m%d-%H%M%S`.
+ *
+ * @param milliseconds Znacznik czasu wyrażony w milisekundach.
+ * @returns Zwarta tekstowa reprezentacja czasu lokalnego.
+ */
 function compactLocalStamp(milliseconds: number): string {
   const moment = new Date(milliseconds);
   return `${String(moment.getFullYear()).padStart(4, "0")}${twoDigits(moment.getMonth() + 1)}${twoDigits(moment.getDate())}-`
@@ -192,14 +276,24 @@ function compactLocalStamp(milliseconds: number): string {
 /** Znak uznawany przez `str.isdigit()`. */
 const DIGIT_CHARACTER = /^[\p{Nd}²³¹⁰⁴-⁹₀-₉①-⑨⑴-⑼⒈-⒐⓪⓵-⓽❶-❾➀-➈➊-➒]$/u;
 
-/** Jak `str.isdigit()`. */
+/**
+ * Rozstrzyga, czy cały tekst składa się z cyfr zgodnie z semantyką metody `str.isdigit()`.
+ *
+ * @param text Badany tekst.
+ * @returns Wartość prawda, gdy tekst jest niepusty i wszystkie jego znaki są cyframi.
+ */
 function isDigits(text: string): boolean {
   if (text === "") return false;
   for (const character of text) if (!DIGIT_CHARACTER.test(character)) return false;
   return true;
 }
 
-/** Wartość cyfry dziesiętnej Unicode (kategoria Nd). */
+/**
+ * Wyznacza wartość dziesiętną cyfry Unicode należącej do kategorii cyfr dziesiętnych.
+ *
+ * @param character Pojedynczy znak cyfry.
+ * @returns Wartość dziesiętna cyfry od zera do dziewięciu.
+ */
 function decimalValue(character: string): number {
   const code = character.codePointAt(0) as number;
   let start = code;
@@ -211,8 +305,12 @@ function decimalValue(character: string): number {
 const EDGE_SPACE = new RegExp(`^[${PYTHON_SPACE_CLASS}]+|[${PYTHON_SPACE_CLASS}]+$`, "gu");
 
 /**
- * Jak `int(text)`: znak, cyfry Unicode Nd i pojedyncze podkreślenia; inny napis rzuca
- * `ValueError`.
+ * Konwertuje tekst na liczbę całkowitą zgodnie z semantyką funkcji `int()`, dopuszczając znak,
+ * cyfry Unicode kategorii dziesiętnej oraz pojedyncze znaki podkreślenia między cyframi.
+ *
+ * @param text Tekst reprezentujący liczbę całkowitą.
+ * @returns Liczba całkowita będąca wynikiem konwersji.
+ * @throws PythonValueError, gdy tekst nie jest poprawnym zapisem liczby całkowitej.
  */
 function pythonInt(text: string): number {
   const trimmed = text.replace(EDGE_SPACE, "");
@@ -225,3 +323,8 @@ function pythonInt(text: string): number {
 
 export { runProcess, readLinesStrict, decimalValue, readPythonFile, decodeStrict, decodeText, decodeLossy, makeDirectories, compactLocalStamp, isDigits, pythonInt, ProcessTimeout, PythonDecodeError };
 export type { ProcessResult, ProcessOptions };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

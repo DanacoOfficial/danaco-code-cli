@@ -1,12 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Hook pojedynczego uruchomienia testu (`PreToolUse`, `PostToolUse` i `PostToolUseFailure` na
-// powłoce, grupa RESOURCES) odmawia powtórzenia testu wykonanego już do końca na tym samym stanie
-// kodu i zapisuje jego wynik. Stan kodu to odcisk: HEAD, różnica drzewa roboczego oraz rozmiar i
-// czas zmiany plików nieśledzonych. Nazwy katalogów i pól są takie jak na serwerze. Port skryptu
-// `single_test.py`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: single-test (sektor hooków Danaco Code).
+// Odpowiedzialność: moduł udostępnia hook pojedynczego uruchomienia testu, który w zdarzeniach
+//   `PreToolUse`, `PostToolUse` oraz `PostToolUseFailure` na narzędziu powłoki odmawia powtórzenia
+//   testu wykonanego już do końca na tym samym stanie kodu oraz zapisuje wynik zakończonego
+//   przebiegu. Stan kodu jest odciskiem obejmującym rewizję HEAD, różnicę drzewa roboczego oraz
+//   rozmiar i czas zmiany plików nieśledzonych.
+// Zależności: wbudowane moduły środowiska wykonawczego do obsługi procesów potomnych, skrótów
+//   kryptograficznych, systemu plików oraz ścieżek; moduł konfiguracji grup zmiennych; narzędzia
+//   współdzielone zapisu atomowego, serializacji JSON oraz zegara; moduł wyniku hooka; moduł
+//   komunikatów; narzędzia zgodności formatowania, ścieżek oraz wyrażeń regularnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -126,6 +133,14 @@ function translateCharacters(text: string, table: Readonly<Record<string, string
   return output;
 }
 
+/**
+ * Usuwa z polecenia wiersze treści dokumentów wbudowanych (heredoc), pozostawiając wyłącznie
+ * wiersze samego polecenia, tak aby operatory powłoki zawarte w treści dokumentu wbudowanego nie
+ * dzieliły polecenia podczas jego rozbioru na segmenty.
+ *
+ * @param text Pełny tekst polecenia powłoki wraz z ewentualnymi dokumentami wbudowanymi.
+ * @returns Tekst polecenia pozbawiony wierszy treści dokumentów wbudowanych.
+ */
 function withoutHeredoc(text: string): string {
   const lines = text.split("\n");
   const kept: string[] = [];
@@ -550,3 +565,11 @@ export {
   singleTest,
 };
 export type { GitRunner, SingleTestDeps };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

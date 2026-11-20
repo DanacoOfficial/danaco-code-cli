@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polityka ładowania serwerów MCP: listy dozwolonych i zabronionych łączą się z zatwierdzeniem
-// serwera projektu. Kolejność kontroli: serwer zabroniony, serwer spoza listy dozwolonych, następnie
-// stan zatwierdzenia serwera projektu (wyłączony, odrzucony, oczekujący); w pozostałych przypadkach serwer jest ładowany.
+// Moduł: polityka ładowania serwerów programowych.
+// Odpowiedzialność: moduł rozstrzyga, które odkryte serwery programowe należy załadować, łącząc listę
+// serwerów dozwolonych i listę serwerów zabronionych ze stanem zatwierdzenia serwera projektu. Kolejność
+// kontroli jest następująca: serwer zabroniony, serwer spoza niepustej listy dozwolonych, a następnie
+// stan zatwierdzenia serwera projektu (wyłączony, odrzucony albo oczekujący); w pozostałych przypadkach
+// serwer zostaje zakwalifikowany do załadowania.
+// Zależności: moduł korzysta z typu EnvSource modułu config, z odczytu konfiguracji grupy PROGRAMS, z
+// ustaleń zakresów i zatwierdzeń projektu oraz z typów odkrywania serwerów programowych.
 
 import type { EnvSource } from "../config/index.ts";
 import { readProgramsMcp } from "./mcp-keys.ts";
@@ -13,8 +18,13 @@ import { projectApproval, readScopeSettings } from "./scopes.ts";
 import type { ApprovalSnapshot, ApprovalStore, ScopeSettings } from "./scopes.ts";
 import type { DiscoveredServer, DiscoveryResult, ServerScope } from "./config-discovery.ts";
 
+/**
+ * Wynik rozstrzygnięcia pojedynczego serwera: zakwalifikowanie do załadowania, odmowa z powodu
+ * polityki, oczekiwanie na zatwierdzenie projektu, odrzucenie przez projekt albo pominięcie serwera.
+ */
 type PolicyOutcome = "load" | "denied" | "pending_approval" | "rejected" | "skipped";
 
+/** Opis rozstrzygnięcia pojedynczego serwera: nazwa, zakres, wynik rozstrzygnięcia oraz jego przyczyna. */
 interface PolicyResult {
   name: string;
   scope: ServerScope;
@@ -22,11 +32,16 @@ interface PolicyResult {
   reason: string;
 }
 
+/** Ustawienia polityki: lista nazw serwerów dozwolonych oraz lista nazw serwerów zabronionych. */
 interface PolicySettings {
   allowed: string[];
   denied: string[];
 }
 
+/**
+ * Kontekst rozstrzygania polityki: zbiory nazw serwerów dozwolonych, zabronionych i zarządzanych,
+ * ustawienia zakresów oraz migawka stanu zatwierdzeń projektu.
+ */
 interface PolicyContext {
   allowed: ReadonlySet<string>;
   denied: ReadonlySet<string>;
@@ -35,6 +50,7 @@ interface PolicyContext {
   approvals: ApprovalSnapshot;
 }
 
+/** Raport selekcji: lista serwerów zakwalifikowanych do załadowania oraz wyniki wszystkich rozstrzygnięć. */
 interface SelectionReport {
   load: DiscoveredServer[];
   results: PolicyResult[];
@@ -63,6 +79,14 @@ function buildPolicyContext(
   };
 }
 
+/**
+ * Odwzorowuje stan zatwierdzenia serwera projektu na wynik polityki wraz z przyczyną. Stan odrzucony,
+ * wyłączony albo oczekujący daje odpowiednio wynik rejected, skipped albo pending_approval; stan
+ * zatwierdzony daje wartość undefined, co oznacza brak przeszkody po stronie zatwierdzenia projektu.
+ *
+ * @param state Stan zatwierdzenia serwera projektu wyznaczony dla danego serwera.
+ * @returns Wynik polityki z przyczyną albo wartość undefined, gdy zatwierdzenie nie blokuje serwera.
+ */
 function approvalOutcome(state: ReturnType<typeof projectApproval>): { outcome: PolicyOutcome; reason: string } | undefined {
   if (state === "rejected") return { outcome: "rejected", reason: "server was rejected for this project" };
   if (state === "disabled") return { outcome: "skipped", reason: "server is in disabledMcpjsonServers" };
@@ -99,3 +123,9 @@ function selectServers(discovery: DiscoveryResult, ctx: PolicyContext): Selectio
 
 export { buildPolicyContext, readPolicySettings, resolveServer, selectServers };
 export type { PolicyContext, PolicyOutcome, PolicyResult, PolicySettings, SelectionReport };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,31 +1,44 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: types (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje współdzielone typy składowej debugowania: dozwolone narzędzia,
+//   komunikaty i wywołania modelu, blokadę końca tury, ustalenia, edycje oraz rekord przebiegu wraz
+//   z jego stanem, limitem i miarami pokrycia.
+// Zależności: moduł nie korzysta z zależności zewnętrznych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
-/** Lista dozwolonych narzędzi agenta debugowania; stała w kodzie, nie konfiguracja. */
+/** Lista dozwolonych narzędzi agenta debugowania ustalona w kodzie, niepodlegająca konfiguracji. */
 const ALLOWED_TOOLS = ["SearchFile", "SearchContent", "Read", "Edit"] as const;
 
+/** Nazwa narzędzia dozwolonego dla agenta debugowania. */
 type AllowedTool = (typeof ALLOWED_TOOLS)[number];
 
 const MODEL_SERVICE = "agent_debug_model";
 
+/** Wywołanie narzędzia zgłoszone przez model: identyfikator, nazwa i wejście. */
 interface ModelCall {
   id: string;
   name: string;
   input: unknown;
 }
 
+/** Komunikat rozmowy agenta debugowania: zlecającego, modelu z wywołaniami albo wynik narzędzia. */
 type DebugMessage =
   | { role: "user"; text: string }
   | { role: "assistant"; text: string; calls: ModelCall[] }
   | { role: "tool"; callId: string; name: string; text: string; isError: boolean };
 
+/** Specyfikacja narzędzia udostępnianego modelowi: nazwa, opis i schemat wejścia. */
 interface ToolSpec {
   name: AllowedTool;
   description: string;
   inputSchema: Record<string, unknown>;
 }
 
+/** Żądanie kroku modelu: identyfikator przebiegu, model, komunikaty, dozwolone narzędzia i sygnał zatrzymania. */
 interface ModelRequest {
   run: string;
   model: string | null;
@@ -47,11 +60,13 @@ interface DebugModel {
   step(request: ModelRequest): Promise<ModelReply>;
 }
 
+/** Wynik wywołania narzędzia przez agenta: treść i znacznik błędu. */
 interface CallResult {
   text: string;
   isError: boolean;
 }
 
+/** Rozstrzygnięcie próby zakończenia tury: zgoda na zakończenie oraz treść uzasadnienia. */
 interface TurnVerdict {
   allowed: boolean;
   text: string;
@@ -72,6 +87,7 @@ interface Finding {
   edit: string | null;
 }
 
+/** Wpis edycji wykonanej przez agenta: operacja, plik, zakres wierszy oraz liczby wierszy dodanych i usuniętych. */
 interface EditEntry {
   operation: string;
   path: string;
@@ -81,14 +97,16 @@ interface EditEntry {
   removed: number;
 }
 
+/** Stan przebiegu debugowania: praca, ukończenie, niedokończenie, zatrzymanie albo błąd. */
 type RunState = "working" | "complete" | "unfinished" | "stopped" | "failed";
 
-/** Wartość 0 oznacza brak limitu. */
+/** Limit przebiegu wyrażony czasem i liczbą tokenów; wartość zero oznacza brak odpowiedniego limitu. */
 interface RunLimit {
   seconds: number;
   tokens: number;
 }
 
+/** Miary pokrycia przebiegu: liczby plików i wierszy oraz liczby już odczytane. */
 interface CoverageTotals {
   files: number;
   filesRead: number;
@@ -96,6 +114,7 @@ interface CoverageTotals {
   linesRead: number;
 }
 
+/** Liczby plików pominiętych w przebiegu według przyczyny: binarne, chronione, brakujące i dowiązania. */
 interface SkippedFiles {
   binary: number;
   protected: number;
@@ -103,6 +122,7 @@ interface SkippedFiles {
   links: number;
 }
 
+/** Rekord przebiegu debugowania: identyfikator, stan, repozytorium, zakres, cel, miary pokrycia, edycje i ustalenia. */
 interface RunRecord {
   id: string;
   state: RunState;
@@ -131,3 +151,11 @@ interface RunRecord {
 
 export { ALLOWED_TOOLS, MODEL_SERVICE };
 export type { AllowedTool, ModelCall, DebugMessage, ToolSpec, ModelRequest, ModelReply, DebugModel, CallResult, TurnVerdict, TurnEndLock, Finding, EditEntry, RunState, RunLimit, CoverageTotals, SkippedFiles, RunRecord };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

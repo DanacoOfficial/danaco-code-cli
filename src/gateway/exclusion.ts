@@ -1,17 +1,24 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wyznacza blokadę konta (rodzaj, zakres, termin) po odrzuceniu żądania przez dostawcę.
-// Kod z REPLACE_STATUS_CODES (domyślnie 401 i 403) blokuje całe konto bez terminu, a zdejmuje to
-// tylko wymiana poświadczenia. Dlatego nie wolno wysyłać na konta wspólne żądań próbnych.
+// -----------------------------------------------------------------------------
+// Moduł: gateway/exclusion (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł wyznacza blokadę konta — jej rodzaj, zakres oraz termin — na podstawie
+//   kodu odpowiedzi, nagłówków limitu i opisu błędu dostawcy po odrzuceniu żądania. Kod należący do
+//   zbioru kodów wymiany poświadczenia (domyślnie 401 oraz 403) blokuje całe konto bezterminowo, a
+//   blokadę tę zdejmuje wyłącznie wymiana poświadczenia; z tego powodu na konta współdzielone nie
+//   należy kierować żądań próbnych.
+// Zależności: brak zależności zewnętrznych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
+/** Wspólny przedrostek nagłówków limitu zwracanych przez dostawcę. */
 const RATELIMIT_PREFIX = "anthropic-ratelimit-unified-";
 /** Okna limitu całego konta; odrzucenie w innym oknie dotyczy tylko modelu żądania. */
 const ACCOUNT_WINDOWS: readonly string[] = ["5h", "7d"];
 /** Przyczyny odrzucenia z nagłówka `representative-claim` odpowiadające oknom konta. */
 const CLAIM_WINDOWS: Readonly<Record<string, string>> = { five_hour: "5h", seven_day: "7d" };
+/** Wartość oznaczająca blokadę bezterminową, czyli brak terminu zdjęcia blokady konta. */
 const INFINITY = Number.POSITIVE_INFINITY;
 
 /** Zwraca okno konta dla przyczyny odrzucenia; nazwa spoza tabeli, także nazwa z prototypu obiektu, daje `undefined`. */
@@ -19,8 +26,14 @@ function claimWindow(claim: string): string | undefined {
   return Object.hasOwn(CLAIM_WINDOWS, claim) ? CLAIM_WINDOWS[claim] : undefined;
 }
 
+/** Mapa nagłówków odpowiedzi o nazwach sprowadzonych do małych liter. */
 type LowerHeaders = Readonly<Record<string, string | undefined>>;
 
+/**
+ * Rodzaj blokady konta: `limit` dla blokady terminowej wynikającej z limitu, `unknown` dla blokady
+ * o okresie domyślnym przy braku terminu odnowienia, `replace` dla blokady bezterminowej wymagającej
+ * wymiany poświadczenia oraz `denied` dla trwałej odmowy na poziomie organizacji.
+ */
 type ExclusionKind = "limit" | "unknown" | "replace" | "denied";
 
 /** Okno limitu odczytane z nagłówków: zużycie, termin odnowienia i status. */
@@ -40,6 +53,12 @@ interface Exclusion {
   since: number;
 }
 
+/**
+ * Zestaw parametrów konfigurujących wyznaczanie blokady. Pole `replaceCodes` określa kody wymiany
+ * poświadczenia, pola `unknownInitialSeconds` oraz `unknownMaxSeconds` okres blokady o typie
+ * nieznanym i jego górne ograniczenie, pole `maxSeconds` górne ograniczenie blokady terminowej, a
+ * pola `errorType` oraz `errorMessage` opis błędu dostawcy włączany do uzasadnienia blokady.
+ */
 interface ExclusionOptions {
   replaceCodes?: readonly number[];
   unknownInitialSeconds?: number;
@@ -105,6 +124,13 @@ function usingOverage(headers: LowerHeaders): boolean {
   return overallStatus(headers) === "rejected" && (overage === "allowed" || overage === "allowed_warning");
 }
 
+/**
+ * Rozstrzyga, czy nagłówki potwierdzają zużycie limitu. Potwierdzeniem jest status ogólny
+ * `rejected` albo obecność okna z określonym zużyciem lub statusem `rejected`.
+ *
+ * @param headers Nagłówki odpowiedzi o nazwach sprowadzonych do małych liter.
+ * @returns Wartość logiczna informująca, czy zużycie limitu zostało potwierdzone.
+ */
 function usageConfirmed(headers: LowerHeaders): boolean {
   if (overallStatus(headers) === "rejected") return true;
   for (const entry of ratelimitWindows(headers).values())
@@ -125,11 +151,26 @@ function rejectedWindows(headers: LowerHeaders): Map<string, number | undefined>
   return rejected;
 }
 
+/**
+ * Zwraca treść pola `representative-claim` opisującego reprezentatywną przyczynę odrzucenia, jeżeli
+ * status ogólny limitu wskazuje odrzucenie; w przeciwnym razie zwraca tekst pusty.
+ *
+ * @param headers Nagłówki odpowiedzi o nazwach sprowadzonych do małych liter.
+ * @returns Treść przyczyny odrzucenia albo tekst pusty.
+ */
 function rejectionClaim(headers: LowerHeaders): string {
   if (overallStatus(headers) !== "rejected") return "";
   return (headers[RATELIMIT_PREFIX + "representative-claim"] ?? "").trim();
 }
 
+/**
+ * Rozstrzyga, czy odrzucenie dotyczy wyłącznie modelu żądania, a nie całego konta. Odrzucenie w
+ * oknie konta wyklucza zakres modelu; przy braku okien decyduje obecność i rozpoznawalność
+ * reprezentatywnej przyczyny odrzucenia.
+ *
+ * @param headers Nagłówki odpowiedzi o nazwach sprowadzonych do małych liter.
+ * @returns Wartość logiczna informująca, czy odrzucenie ma zakres modelu.
+ */
 function modelScopedRejection(headers: LowerHeaders): boolean {
   const rejected = rejectedWindows(headers);
   for (const window of rejected.keys()) if (ACCOUNT_WINDOWS.includes(window)) return false;
@@ -244,6 +285,14 @@ function providerRejection(status: number, headers: LowerHeaders, codes: readonl
   );
 }
 
+/**
+ * Składa czytelne uzasadnienie odrzucenia z istotnych nagłówków limitu, uwzględniając status ogólny,
+ * reprezentatywną przyczynę, dodatkowe pola statusu i przyczyny poszczególnych okien oraz nagłówek
+ * `retry-after`. Brak nagłówków limitu zwraca odpowiedni komunikat zastępczy.
+ *
+ * @param headers Nagłówki odpowiedzi o nazwach sprowadzonych do małych liter.
+ * @returns Tekstowe uzasadnienie odrzucenia przeznaczone do wpisu dziennika.
+ */
 function rejectionReason(headers: LowerHeaders): string {
   const fields = [RATELIMIT_PREFIX + "status", RATELIMIT_PREFIX + "representative-claim"];
   const extra = Object.keys(headers)
@@ -271,3 +320,11 @@ export {
   usingOverage,
 };
 export type { Exclusion, ExclusionKind, ExclusionOptions, LowerHeaders, RateWindow };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

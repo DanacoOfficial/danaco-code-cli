@@ -3,9 +3,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł poleceń `mcp` wywoływany z wejścia CLI: add, remove, list, get, add-json,
-// reset-project-choices i serve. Zapis i odczyt plików oraz magazyn zatwierdzeń są wstrzykiwane,
-// dlatego polecenia działają na mockach w testach, a integrator podaje realne wejścia przy wpięciu.
+// Moduł: polecenia interfejsu wiersza poleceń do zarządzania serwerami programowymi.
+// Odpowiedzialność: moduł obsługuje polecenia zarządzania serwerami programowymi wywoływane z wiersza
+// poleceń: dodanie serwera, dodanie serwera z opisu JSON, usunięcie serwera, wykaz serwerów, odczyt
+// pojedynczego serwera, wyzerowanie decyzji zatwierdzenia projektu oraz udostępnienie narzędzi produktu.
+// Odczyt i zapis plików oraz magazyn decyzji zatwierdzenia są przekazywane jako zależności, dzięki czemu
+// polecenia operują na dostarczonych wejściach.
+// Zależności: moduł korzysta z funkcji mkdirSync modułu node:fs, z funkcji dirname i join modułu node:path,
+// z funkcji err, ok i writeFileAtomicSync oraz typu Result modułu shared, z typu EnvSource modułu config,
+// z odkrywania i parsowania konfiguracji, z kontekstu i rozstrzygania polityki oraz z magazynu zatwierdzeń.
 
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -23,6 +29,10 @@ import { buildPolicyContext, resolveServer, selectServers } from "./policy.ts";
 import { openApprovalStore } from "./scopes.ts";
 import type { ApprovalStore } from "./scopes.ts";
 
+/**
+ * Zależności poleceń interfejsu wiersza poleceń: źródło środowiska, katalog roboczy, dostęp do plików,
+ * funkcja zapisu pliku, magazyn decyzji zatwierdzenia oraz funkcja ścieżki konfiguracji dla zakresu.
+ */
 interface McpCliDeps {
   env: EnvSource;
   cwd: string;
@@ -32,6 +42,7 @@ interface McpCliDeps {
   configPathForScope: (scope: ServerScope) => string | undefined;
 }
 
+/** Wynik polecenia: kod zakończenia, wiersze wyniku przeznaczone do wyświetlenia oraz opcjonalne dane. */
 interface McpCommandResult {
   code: number;
   lines: string[];
@@ -48,6 +59,12 @@ interface ParsedArgs {
 
 const SCOPES: readonly ServerScope[] = ["user", "project", "local"];
 
+/**
+ * Parsuje argumenty polecenia na pozycje oraz flagi zakresu, typu, zmiennych środowiskowych i nagłówków.
+ *
+ * @param args Lista argumentów polecenia przeznaczona do sparsowania.
+ * @returns Struktura sparsowanych argumentów z pozycjami oraz flagami.
+ */
 function parseArgs(args: string[]): ParsedArgs {
   const out: ParsedArgs = { positionals: [], env: [], headers: [] };
   for (let index = 0; index < args.length; index++) {
@@ -214,7 +231,14 @@ function fail(message: string): McpCommandResult {
   return { code: 1, lines: [message] };
 }
 
-/** Rozdziela polecenie `mcp <sub>` na obsługę jednego podpolecenia. */
+/**
+ * Rozdziela polecenie na obsługę pojedynczego podpolecenia zarządzania serwerami programowymi i zwraca
+ * jego wynik; nieznane podpolecenie zwraca wynik błędu.
+ *
+ * @param argv Lista argumentów polecenia obejmująca nazwę podpolecenia oraz jego argumenty.
+ * @param deps Zależności poleceń przekazywane do obsługi podpolecenia.
+ * @returns Wynik obsługi podpolecenia.
+ */
 function runMcpCommand(argv: string[], deps: McpCliDeps): McpCommandResult {
   const [sub, ...rest] = argv;
   const parsed = parseArgs(rest);
@@ -238,6 +262,14 @@ function runMcpCommand(argv: string[], deps: McpCliDeps): McpCommandResult {
   }
 }
 
+/**
+ * Tworzy funkcję wyznaczającą ścieżkę pliku konfiguracji właściwą dla danego zakresu: projektu,
+ * użytkownika albo lokalnego.
+ *
+ * @param cwd Katalog roboczy używany do wyznaczenia ścieżek konfiguracji.
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest ścieżka konfiguracji użytkownika.
+ * @returns Funkcja zwracająca ścieżkę konfiguracji dla wskazanego zakresu albo wartość nieokreśloną.
+ */
 function defaultConfigPathForScope(cwd: string, env: EnvSource): (scope: ServerScope) => string | undefined {
   return (scope) => {
     if (scope === "project") return projectConfigPath(cwd, env);
@@ -256,7 +288,14 @@ function nodeWriteText(path: string, content: string): Result<void, string> {
   }
 }
 
-/** Składa domyślne wejścia poleceń `mcp` na realnym systemie plików i magazynie zatwierdzeń. */
+/**
+ * Składa domyślny zestaw zależności poleceń opartych na systemie plików oraz plikowym magazynie decyzji
+ * zatwierdzenia.
+ *
+ * @param env Źródło zmiennych środowiskowych używane przez polecenia.
+ * @param cwd Katalog roboczy używany przez polecenia.
+ * @returns Domyślny zestaw zależności poleceń interfejsu wiersza poleceń.
+ */
 function defaultMcpCliDeps(env: EnvSource, cwd: string): McpCliDeps {
   return {
     env,
@@ -270,3 +309,9 @@ function defaultMcpCliDeps(env: EnvSource, cwd: string): McpCliDeps {
 
 export { defaultConfigPathForScope, defaultMcpCliDeps, parseArgs, runMcpCommand };
 export type { McpCliDeps, McpCommandResult };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -43,12 +44,28 @@ test("resolveConfig applies short group variables", () => {
   expect(config.redactLogs).toBe(false);
 });
 
+test("a configured gateway URL is the remote base and overrides the local address and port", () => {
+  const explicit = resolveConfig({ DANACO_API_GATEWAY_URL: "https://gw.danaco.test:8443/base", DANACO_API_GATEWAY_PORT: "19000" });
+  expect(explicit.gateway.url).toBe("https://gw.danaco.test:8443/base");
+  const bareHost = resolveConfig({ DANACO_API_GATEWAY_URL: "gw.danaco.test" });
+  expect(bareHost.gateway.url).toBe("https://gw.danaco.test");
+  const httpScheme = resolveConfig({ DANACO_API_GATEWAY_URL: "gw.danaco.test", DANACO_API_GATEWAY_SCHEME: "http" });
+  expect(httpScheme.gateway.url).toBe("http://gw.danaco.test");
+});
+
+test("an empty or malformed gateway URL fails with a clear configuration error, not a silent undefined", () => {
+  expect(() => resolveConfig({ DANACO_API_GATEWAY_URL: "   " })).toThrow("DANACO_API_GATEWAY_URL is set but has no value.");
+  expect(() => resolveConfig({ DANACO_API_GATEWAY_URL: "http://" })).toThrow("DANACO_API_GATEWAY_URL is not a valid gateway URL.");
+});
+
 test("group: head variable has the full name, members have short names", () => {
   expect(API_GATEWAY.head).toBe("DANACO_CODE_CLI_API_GATEWAY");
   expect(groupNames(API_GATEWAY)).toEqual([
     "DANACO_CODE_CLI_API_GATEWAY",
     "DANACO_API_GATEWAY_ADDRESS",
     "DANACO_API_GATEWAY_PORT",
+    "DANACO_API_GATEWAY_URL",
+    "DANACO_API_GATEWAY_SCHEME",
   ]);
   expect(groupNames(CACHE)[0]).toBe("DANACO_CODE_CLI_CACHE");
 });

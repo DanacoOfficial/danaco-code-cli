@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/code/services (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje nazwy i interfejsy usług, przez które narzędzia warstwy operacji
+//   na kodzie korzystają z analizy języka oraz z wykazu plików projektu, a także udostępnia pobranie
+//   usługi opcjonalnej, które zwraca wartość pustą zamiast błędu, gdy usługa nie jest zarejestrowana.
+// Zależności: typ błędu narzędzia oraz typ kontekstu z sektora rdzenia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../../core/index.ts";
 import type { ToolContext } from "../../core/index.ts";
@@ -18,6 +26,7 @@ interface LanguageTextEdit {
   newText: string;
 }
 
+/** Żądanie zmiany nazwy symbolu kierowane do usługi językowej: położenie symbolu, nowa nazwa, korzeń projektu, limit czasu oraz sygnał zatrzymania. */
 interface LanguageRenameRequest {
   file: string;
   line: number;
@@ -28,11 +37,13 @@ interface LanguageRenameRequest {
   signal: AbortSignal;
 }
 
+/** Wynik zmiany nazwy z usługi językowej: lista zamian tekstu w plikach oraz nazwa serwera, który je wyznaczył. */
 interface LanguageRenameResult {
   edits: LanguageTextEdit[];
   server: string;
 }
 
+/** Problem zgłoszony przez usługę językową: położenie w pliku, treść komunikatu oraz opcjonalna waga. */
 interface LanguageProblem {
   line: number;
   column: number;
@@ -46,10 +57,20 @@ interface LanguageService {
   diagnostics?(request: { file: string; root: string; timeoutMs: number }): Promise<LanguageProblem[] | null>;
 }
 
+/** Interfejs usługi plików projektu udostępniający wykaz plików pod korzeniem; `null` oznacza brak możliwości ich wyliczenia. */
 interface ProjectFilesService {
   list(request: { root: string; limit: number }): Promise<string[] | null>;
 }
 
+/**
+ * Pobiera usługę o zadanej nazwie z kontekstu wywołania, zwracając wartość pustą zamiast błędu, gdy
+ * usługa nie jest zarejestrowana.
+ *
+ * @param context Kontekst wywołania udostępniający rejestr usług.
+ * @param name Nazwa poszukiwanej usługi.
+ * @returns Instancja usługi albo `null`, gdy usługa nie jest zarejestrowana.
+ * @throws Błąd inny niż brak usługi jest przekazywany dalej bez zmiany.
+ */
 function optionalService<T>(context: ToolContext, name: string): T | null {
   try {
     return context.service<T>(name);
@@ -61,3 +82,11 @@ function optionalService<T>(context: ToolContext, name: string): T | null {
 
 export { LANGUAGE_SERVICE, PROJECT_FILES_SERVICE, optionalService };
 export type { LanguageTextEdit, LanguageRenameRequest, LanguageRenameResult, LanguageProblem, LanguageService, ProjectFilesService };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

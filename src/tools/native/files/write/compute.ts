@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/compute (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wylicza nową treść pliku na podstawie serii zmian bez jej zapisu,
+//   wyznacza cel domyślny ochrony przed niezamierzonym usunięciem elementu, ustala katalog
+//   projektu pliku, wykrywa pozostawione odwołania do zmienionych lub usuniętych nazw oraz
+//   przygotowuje noty o trybie dopasowania i pominiętych wystąpieniach.
+// Zależności: moduły `node:fs` i `node:path`, klasa błędu i typ kontekstu z sektora rdzenia
+//   narzędzi, funkcje analizy wpływu i odwołań z programu bezpieczeństwa oraz moduły `common`,
+//   `notebook-model` i `steps` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
@@ -49,7 +60,7 @@ function stepper(path: string, text: string, spec: ChangeSpec, options: StepOpti
 }
 
 /**
- * Cel domyślny zmiany jednym krokiem bez elementu wskazanego przez agenta: element, który po zmianie znika w całości,
+ * Cel domyślny zmiany jednym krokiem bez jawnie wskazanego elementu: element, który po zmianie znika w całości,
  * nie jest celem, więc jego usunięcie wstrzymuje zapis alarmem tak samo jak usunięcie przez `target`. Zmiana, która
  * w miejsce znikających elementów dodaje co najmniej tyle samo nowych (zmiana nazwy, zastąpienie), nie jest usunięciem.
  */
@@ -113,9 +124,23 @@ function removedNames(path: string, before: string, after: string): string[] {
   return [...new Set(removed.map((item) => item.path.split(".").pop() ?? "").filter((name) => SYMBOL_NAME.test(name) && !new RegExp("(?<![\\w$])" + name.replace(/\$/g, "\\$") + "(?![\\w$])").test(after)))];
 }
 
+/**
+ * Zbiera nazwy elementów objęte zmianą nazwy albo usunięciem w serii kroków zmiany.
+ *
+ * @param steps Lista wyników kroków zmiany.
+ * @returns Lista nazw źródłowych zmienionych oraz nazw usuniętych elementów.
+ */
 function changedNames(steps: readonly StepOutcome[]): string[] {
   return steps.flatMap((step) => [...(step.rename === null ? [] : [step.rename.from]), ...step.removed]);
 }
 
 export { changedNames, computeChange, leftoverReferences, projectRoot, removedNames, stepNotes };
 export type { FileComputation };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

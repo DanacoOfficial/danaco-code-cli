@@ -1,12 +1,21 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: ustawienia pul maszyn wirtualnych odczytywane z konfiguracji środowiska.
+// Odpowiedzialność: moduł definiuje domyślne wartości liczbowe (limity czasu, progi oraz pojemności)
+// i wartości wspólne pul maszyn wirtualnych oraz składa z nich pełny zestaw ustawień na podstawie
+// gałęzi konfiguracji odczytanej ze źródła zmiennych środowiskowych.
+// Zależności: moduł korzysta z typu EnvSource rdzenia narzędzi, z gałęzi konfiguracji modułu
+// branches oraz z odczytu ustawień katalogu formy lokalnej.
 
 import type { EnvSource } from "../core/index.ts";
 import { COMMON_PREFIX, readBranch } from "./branches.ts";
 import { readCatalogSettings } from "./local/settings.ts";
 import type { CatalogSettings } from "./local/settings.ts";
 
+/** Domyślne wartości liczbowe pul: limity czasu operacji, progi oraz pojemności, wyrażone w sekundach, bajtach lub sztukach. */
 const NUMBERS = {
   SESSION_CHARS: 8,
   START_QUEUE_S: 21600,
@@ -44,6 +53,7 @@ const NUMBERS = {
   TIMEOUT_CODE: 124,
 } as const;
 
+/** Domyślne wartości wspólne pul: domyślna forma wykonania, nazwa pliku sesji, przełącznik strażnicy skilli oraz katalog dokumentacji. */
 const COMMON = {
   FORM_DEFAULT: "auto",
   SESSIONS_FILE: "sessions.json",
@@ -51,8 +61,10 @@ const COMMON = {
   GUIDES_DIR: "",
 } as const;
 
+/** Nazwa ustawienia liczbowego ze zbioru wartości domyślnych. */
 type NumberName = keyof typeof NUMBERS;
 
+/** Pełny zestaw ustawień pul maszyn wirtualnych złożony z wartości liczbowych, wspólnych oraz ustawień katalogu. */
 interface VmSettings {
   numbers: Record<NumberName, number>;
   /** `auto`, `local` albo `cloud`; inna wartość działa jak `auto`. */
@@ -64,7 +76,13 @@ interface VmSettings {
   catalog: CatalogSettings;
 }
 
-/** Czyta ustawienia Operatora z przekazanego środowiska; agent nie ma parametru, który je zmienia. */
+/**
+ * Czyta ustawienia pul maszyn wirtualnych z przekazanego źródła zmiennych środowiskowych.
+ * Wartości pochodzą z konfiguracji Operatora; agent nie dysponuje parametrem zmieniającym te ustawienia.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są gałęzie konfiguracji.
+ * @returns Pełny zestaw ustawień obejmujący wartości liczbowe, wspólne oraz ustawienia katalogu.
+ */
 function readVmSettings(env: EnvSource): VmSettings {
   const common = readBranch(env, COMMON_PREFIX, COMMON);
   return {
@@ -79,3 +97,9 @@ function readVmSettings(env: EnvSource): VmSettings {
 
 export { NUMBERS, COMMON, readVmSettings };
 export type { VmSettings, NumberName };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

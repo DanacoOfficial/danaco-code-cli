@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: render (składowa orkiestracji programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł składa tekstową prezentację przebiegu orkiestracji: zestawienie przebiegu
+//   z licznikami i wynikiem korzenia, pojedynczego węzła, wiersza wykazu oraz planu wykonania bez
+//   uruchamiania agentów.
+// Zależności: funkcja formatowania czasu rdzenia narzędzi natywnych oraz funkcje i typy modułów
+//   `ports`, `runner` i `tree`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { formatDuration } from "../../core/index.ts";
 import { usd } from "./ports.ts";
@@ -24,7 +33,14 @@ function nodeLine(node: NodeRecord): string {
   return parts.join(" ") + (node.reason === "" ? "" : " — " + node.reason);
 }
 
-/** Nagłówek z licznikami, wykaz niepowodzeń, węzły i wynik korzenia; najważniejsze wiersze stoją na początku. */
+/**
+ * Składa zestawienie przebiegu orkiestracji z nagłówkiem i licznikami, wykazem niepowodzeń,
+ * wierszami węzłów oraz wynikiem korzenia, umieszczając najważniejsze wiersze na początku.
+ *
+ * @param record Rekord przebiegu orkiestracji.
+ * @param interrupted Wartość prawda, gdy przebieg został przerwany.
+ * @returns Tekstowe zestawienie przebiegu.
+ */
 function renderWorkflow(record: WorkflowRecord, interrupted: boolean): string {
   const state = interrupted ? "interrupted" : record.state;
   const lines = [record.id + " " + state + ": " + agentCounts(record) + ", " + money(record) + ", " + formatDuration(record.updated_at - record.started_at)];
@@ -64,7 +80,15 @@ function planLines(spec: NodeSpec, depth: number): string[] {
   return ["  ".repeat(depth) + spec.id + " " + spec.kind + planDetail(spec), ...membersOf(spec).flatMap((member) => planLines(member, depth + 1))];
 }
 
-/** Plan wykonania bez uruchamiania agentów: liczniki, limity i drzewo węzłów. */
+/**
+ * Składa plan wykonania bez uruchamiania agentów, obejmujący liczniki, limity i drzewo węzłów.
+ *
+ * @param parsed Rozpoznane drzewo węzłów orkiestracji.
+ * @param root Węzeł korzenia drzewa.
+ * @param maxParallel Najwyższa liczba równolegle uruchamianych agentów.
+ * @param budget Budżet przebiegu; wartość zero oznacza brak limitu.
+ * @returns Tekstowy plan wykonania.
+ */
 function renderPlan(parsed: ParsedTree, root: NodeSpec, maxParallel: number, budget: number): string {
   const open = parsed.agents.filter((agent) => agent.request.budget_usd === undefined).length;
   const own = parsed.agents.reduce((sum, agent) => sum + (agent.request.budget_usd ?? 0), 0);
@@ -74,3 +98,11 @@ function renderPlan(parsed: ParsedTree, root: NodeSpec, maxParallel: number, bud
 }
 
 export { renderWorkflow, renderNode, renderPlan, listLine };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

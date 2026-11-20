@@ -3,14 +3,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Prompt streszczenia kompakcji i wiadomość ze streszczeniem w brzmieniu pierwowzoru: kompakcja pełna
-// i częściowa (`from`, `up_to`), instrukcje dodatkowe, odczyt bloku `<summary>` oraz noty
-// o wiadomościach zachowanych i o odciętym początku rozmowy.
+// Moduł: prompt streszczenia kompakcji oraz wiadomość ze streszczeniem w Code CLI.
+// Odpowiedzialność: moduł składa prompt streszczenia kompakcji oraz wiadomość ze streszczeniem w
+// brzmieniu pierwowzoru, obsługując kompakcję pełną i częściową (kierunki `from` oraz `up_to`),
+// instrukcje dodatkowe, odczyt bloku `<summary>` z odpowiedzi modelu oraz noty o wiadomościach
+// zachowanych i o odciętym początku rozmowy.
+// Zależności: moduł nie korzysta z zależności zewnętrznych.
 
 const TEXT_ONLY = "CRITICAL: Respond with TEXT ONLY";
 const ANALYSIS_AND_SUMMARY = "an <analysis> block followed by a <summary> block";
 const SUMMARY_ONLY = "a <summary> block";
 
+/** Składa wstęp promptu wymuszający odpowiedź wyłącznie tekstową w podanym formacie, bez wywołań narzędzi. */
 function textOnlyPreamble(format: string): string {
   return `${TEXT_ONLY}. Do NOT call any tools.
 
@@ -22,6 +26,7 @@ function textOnlyPreamble(format: string): string {
 `;
 }
 
+/** Składa końcowe przypomnienie o zakazie wywołań narzędzi oraz o wymaganym formacie odpowiedzi. */
 function noToolsReminder(format: string): string {
   return `\n\nREMINDER: Do NOT call any tools. Respond with plain text only — ${format}. Tool calls will be rejected and you will fail the task.`;
 }
@@ -270,8 +275,10 @@ Here's an example of how your output should be structured:
 Please provide your summary following this structure, ensuring precision and thoroughness in your response.
 `;
 
+/** Kierunek kompakcji częściowej: `from` streszcza część najnowszą, `up_to` część wcześniejszą. */
 type PartialDirection = "from" | "up_to";
 
+/** Dołącza do promptu sekcję instrukcji dodatkowych, gdy instrukcje są niepuste. */
 function withInstructions(prompt: string, instructions: string | undefined): string {
   return instructions === undefined || instructions.trim() === "" ? prompt : `${prompt}\n\nAdditional Instructions:\n${instructions}`;
 }
@@ -312,12 +319,16 @@ function hasSummaryBlock(reply: string): boolean {
   return SUMMARY_BLOCK.test(body) || /^[ \t]*<summary>/m.test(body);
 }
 
+/** Wstęp wiadomości ze streszczeniem informujący o kontynuacji sesji po wyczerpaniu kontekstu. */
 const CONTINUATION_LEAD =
   "This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.";
+/** Nota o pominięciu zbyt dużego początku rozmowy nieobjętego streszczeniem. */
 const HEAD_TRUNCATED_NOTE =
   "Note: part of the earlier conversation was too large to include and is NOT covered by this summary. If the task turns out to depend on something from that part, say so plainly rather than guessing at it.";
+/** Nota polecająca kontynuację rozmowy bez pytań i bez streszczania przebiegu. */
 const RESUME_NOTE =
   'Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I\'ll continue" or similar. Pick up the last task as if the break never happened.';
+/** Nota o wiadomościach zachowanych dosłownie po streszczeniu, nieobjętych treścią streszczenia. */
 const KEPT_MESSAGES_NOTE =
   "The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.";
 
@@ -348,12 +359,19 @@ function summaryMessageText(reply: string, notes: SummaryNotes): string {
   return text;
 }
 
+/** Znacznik odcięcia wcześniejszej części rozmowy przy ponowieniu kompakcji. */
 const TRUNCATION_MARKER = "[earlier conversation truncated for compaction retry]";
+/** Komunikat błędu zgłaszany, gdy rozmowa jest zbyt długa, aby ją strecić. */
 const CONVERSATION_TOO_LONG = "Conversation too long. Press esc twice to go up a few messages and try again.";
+/** Komunikat błędu zgłaszany, gdy hook PreCompact zablokował kompakcję. */
 const BLOCKED_BY_HOOK = "Compaction blocked by PreCompact hook";
+/** Komunikat błędu zgłaszany, gdy odpowiedź modelu nie zawiera bloku `<summary>`. */
 const NO_SUMMARY_BLOCK = "Failed to generate conversation summary - the model's reply has no <summary> block";
+/** Komunikat błędu zgłaszany, gdy odpowiedź modelu nie zawiera poprawnej treści tekstowej. */
 const NO_SUMMARY_TEXT = "Failed to generate conversation summary - response did not contain valid text content";
+/** Komunikat błędu zgłaszany, gdy liczba wiadomości jest zbyt mała do kompakcji. */
 const NOT_ENOUGH_MESSAGES = "Not enough messages to compact.";
+/** Treść powiadomienia o przekroczeniu długości promptu. */
 const PROMPT_TOO_LONG_NOTICE = "Prompt is too long";
 
 export {
@@ -373,4 +391,10 @@ export {
   summaryPrompt,
   toolsUsedBlock,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
 export type { PartialDirection, SummaryNotes };

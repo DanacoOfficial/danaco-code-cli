@@ -1,12 +1,28 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/stack — kontrakty stosu uruchomieniowego puli lokalnej.
+ *
+ * Odpowiedzialność: moduł definiuje typy opisujące wymagania stosu wobec hosta, zasoby hosta, opcje
+ * uruchomienia procesów, środowisko uruchomieniowe kontenerów, kontekst wykonania puli lokalnej oraz
+ * interfejs stosu lokalnego, które stanowią wspólny kontrakt implementacji pul lokalnych.
+ *
+ * Zależności: moduł korzysta z typów źródła środowiska i wyniku procesu z rdzenia, z typów wywołania
+ * backendu i wyniku maszyny oraz z typu identyfikatora puli i konfiguracji lokalnej.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { EnvSource, SpawnOutcome } from "../../core/index.ts";
 import type { BackendCall, VmResult } from "../backend.ts";
 import type { Pool } from "../names.ts";
 import type { LocalSettings } from "./settings.ts";
 
+/**
+ * Wymagania stosu uruchomieniowego wobec hosta. Pola określają konieczność akceleracji sprzętowej,
+ * liczbę rdzeni, rozmiar pamięci w megabajtach, rozmiar dysku w gigabajtach oraz listę wymaganych programów.
+ */
 interface StackRequirements {
   kvm: boolean;
   cpus: number;
@@ -15,6 +31,11 @@ interface StackRequirements {
   programs: readonly string[];
 }
 
+/**
+ * Zasoby hosta dostępne dla stosu. Pola opisują liczbę rdzeni, rozmiar pamięci w megabajtach, wolną
+ * przestrzeń dysku w gigabajtach, dostępność akceleracji sprzętowej oraz odwzorowanie nazw wymaganych
+ * programów na ich ścieżki.
+ */
 interface HostResources {
   cpus: number;
   memoryMb: number;
@@ -23,6 +44,10 @@ interface HostResources {
   programs: Readonly<Record<string, string>>;
 }
 
+/**
+ * Opcje uruchomienia procesu w środowisku kontenerów. Pola pozwalają przekazać dane wejściowe, limit
+ * czasu, sygnał przerwania oraz funkcję odbierającą kolejne wiersze strumieni wyniku i błędu.
+ */
 interface RuntimeOptions {
   stdin?: string;
   timeoutMs?: number;
@@ -30,14 +55,22 @@ interface RuntimeOptions {
   onLine?: (stream: "stdout" | "stderr", line: string) => void;
 }
 
-/** Procesy środowiska kontenerów uruchamia wyłącznie `context.spawn`. */
+/**
+ * Środowisko uruchomieniowe kontenerów. Procesy środowiska uruchamia wyłącznie mechanizm `context.spawn`;
+ * pola `kind` i `program` identyfikują rodzaj środowiska oraz program sterujący, a metoda `run` uruchamia
+ * polecenie z zadanymi argumentami i opcjami.
+ */
 interface ContainerRuntime {
   readonly kind: string;
   readonly program: string;
   run(args: readonly string[], options?: RuntimeOptions): Promise<SpawnOutcome>;
 }
 
-/** Brak `signal` i `settings` uzupełniają `signalOf` i `settingsOf`. */
+/**
+ * Kontekst wykonania operacji w puli lokalnej. Pola dostarczają wywołanie backendu, środowisko
+ * uruchomieniowe kontenerów, zasoby hosta oraz katalog stanu; brakujący sygnał przerwania i konfigurację
+ * uzupełniają funkcje `signalOf` oraz `settingsOf`.
+ */
 interface LocalContext {
   call: BackendCall;
   runtime: ContainerRuntime;
@@ -47,6 +80,10 @@ interface LocalContext {
   settings?: LocalSettings;
 }
 
+/**
+ * Interfejs stosu uruchomieniowego puli lokalnej. Pole `environment` wskazuje obsługiwaną pulę, metoda
+ * `requirements` zwraca wymagania stosu wobec hosta, a metoda `execute` wykonuje operację w kontekście lokalnym.
+ */
 interface LocalStack {
   readonly environment: Pool;
   requirements(env: EnvSource): StackRequirements;
@@ -54,3 +91,11 @@ interface LocalStack {
 }
 
 export type { StackRequirements, HostResources, RuntimeOptions, ContainerRuntime, LocalContext, LocalStack };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

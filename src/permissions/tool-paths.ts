@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Mapa narzędzie → pola wejścia ze ścieżkami i rodzaj dostępu, budowana z wpisów konfiguracji.
-// Dla żądania zwraca ścieżki kanoniczne albo oznacza je jako nieustalone.
+// -----------------------------------------------------------------------------
+// Moduł: tool-paths (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł buduje odwzorowanie narzędzi na pola wejścia zawierające ścieżki oraz
+//   rodzaj dostępu na podstawie wpisów konfiguracji, a dla żądania wyznacza ścieżki kanoniczne albo
+//   oznacza je jako nieustalone.
+// Zależności: moduł korzysta z typów dostępu, żądania, rozwiązywania ścieżek oraz faktów ścieżek
+//   narzędzia modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { PathAccess, PathResolver, PermissionRequest, SubjectPath, ToolPathFacts, ToolPathResolver } from "./types.ts";
 
@@ -31,6 +36,10 @@ interface FieldValues {
   malformed: boolean;
 }
 
+/**
+ * Wynik budowy funkcji rozwiązywania ścieżek narzędzi. Pole `resolver` zawiera funkcję wyznaczającą
+ * fakty ścieżek dla żądania, a pole `invalid` listę wpisów konfiguracji uznanych za niepoprawne.
+ */
 interface ToolPathMap {
   resolver: ToolPathResolver;
   invalid: readonly string[];
@@ -106,7 +115,14 @@ function resolveFacts(request: PermissionRequest, layout: ToolLayout, resolver: 
   return { paths, unresolved };
 }
 
-/** Wpisy tego samego narzędzia są łączone; błędny wpis czyni ścieżki narzędzia nieustalonymi. */
+/**
+ * Buduje funkcję rozwiązywania ścieżek narzędzi na podstawie wpisów konfiguracji. Wpisy tego samego
+ * narzędzia są łączone, a wpis niepoprawny czyni ścieżki danego narzędzia nieustalonymi.
+ *
+ * @param entries Lista wpisów konfiguracji odwzorowujących narzędzia na pola ścieżek i rodzaj dostępu.
+ * @param resolver Funkcja kanonizacji ścieżek wykorzystywana przy wyznaczaniu faktów.
+ * @returns Struktura z funkcją rozwiązywania ścieżek oraz listą niepoprawnych wpisów.
+ */
 function createToolPathResolver(entries: readonly string[], resolver: PathResolver): ToolPathMap {
   const layouts = new Map<string, ToolLayout>();
   const invalid: string[] = [];
@@ -128,3 +144,11 @@ function createToolPathResolver(entries: readonly string[], resolver: PathResolv
 
 export { createToolPathResolver };
 export type { ToolPathMap };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

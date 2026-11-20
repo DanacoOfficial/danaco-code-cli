@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/account-variables.
 //
-// Zmienne Danaco plików kont: odczyt wartości zasad (blokady, zakazy narzędzi, progi) i ich
-// skutek w hooku trybów pracy. Wartość błędna albo nieobecna daje wartość domyślną. Port
-// account_variables.py.
+// Odpowiedzialność: moduł odczytuje wartości zasad z konfiguracji konta — blokady, zakazy narzędzi
+// oraz progi — i wyznacza ich skutek w obrębie trybu pracy. Wartość błędna albo nieobecna zastępowana
+// jest wartością domyślną.
+//
+// Zależności: typ EnvSource, moduł python-format oraz moduły work-mode notice, python-digits,
+// python-value i tool-equivalents.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { EnvSource } from "../../../config/index.ts";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonStrip } from "../python-format.ts";
@@ -378,3 +383,8 @@ export {
   withForcedLocks, messagesOrchestrator, locksStartupAccounts, filesLimitBulk, limitsWaiting, chatSilenceTuning, minutesSupervisor,
 };
 export type { RoleEvent, RuleKind, ShellParser, AccountRulesDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

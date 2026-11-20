@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/exec-table.
 //
-// Tabela wykonawców poleceń grup SESSION, TRACKER, GATE i RESOURCES (wyłącznie dane). Pola wpisu:
-// rodzaj (flag, program, internal, missing, removed, gate-view), grupa, klasa (natychmiastowe,
-// widok), potwierdz (polecenie zmieniające stan wymaga `--tak`), program oraz pola rodzaju.
+// Odpowiedzialność: moduł definiuje deklaratywną tabelę wykonawców poleceń grup sesji, śledzenia,
+// bramy oraz zasobów. Każdy wpis określa rodzaj wykonawcy (flaga, program, funkcja wewnętrzna, brak,
+// wpis wycofany, widok bramy), grupę, klasę (natychmiastowe albo widok), wymaganie potwierdzenia
+// dla poleceń zmieniających stan, program oraz pola szczegółowe właściwe rodzajowi.
+//
+// Zależności: brak zależności zewnętrznych.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 /** Wpis wykonawcy polecenia: pola wspólne i szczegółowe rodzaju. */
 interface ExecSpec {
@@ -23,27 +28,77 @@ const EXEC: Record<string, ExecSpec> = {};
 /** Dane szczegółowe wpisu. */
 type ExecData = Record<string, unknown>;
 
-/** Dodaje wpis do tabeli. */
+/**
+ * Dodaje wpis wykonawcy polecenia do tabeli pod zadanym identyfikatorem.
+ *
+ * @param id Identyfikator polecenia.
+ * @param rodzaj Rodzaj wykonawcy.
+ * @param grupa Grupa polecenia.
+ * @param program Nazwa programu albo źródła wykonawcy.
+ * @param klasa Klasa wykonawcy: natychmiastowe albo widok.
+ * @param potwierdz Znacznik wymagania potwierdzenia dla poleceń zmieniających stan.
+ * @param data Pola szczegółowe właściwe rodzajowi wpisu.
+ * @returns Brak wartości; dodanie wpisu jest efektem ubocznym na tabeli wykonawców.
+ */
 function add(id: string, rodzaj: string, grupa: string, program = "", klasa = "widok", potwierdz = false, data: ExecData = {}): void {
   EXEC[id] = { rodzaj, grupa, program, klasa, potwierdz, ...data };
 }
 
-/** Wpis flagi zapisywanej w `state["flagi"][key]`. */
+/**
+ * Dodaje wpis flagi zapisywanej w stanie sesji pod wskazanym kluczem.
+ *
+ * @param id Identyfikator polecenia.
+ * @param grupa Grupa polecenia.
+ * @param key Klucz albo klucze stanu sesji ustawiane przez polecenie.
+ * @param value Wartość zapisywana pod kluczem.
+ * @param arg Opis argumentu polecenia.
+ * @param required Znacznik wymagania argumentu.
+ * @returns Brak wartości; dodanie wpisu jest efektem ubocznym na tabeli wykonawców.
+ */
 function flag(id: string, grupa: string, key: string | string[], value: unknown = true, arg = "", required = false): void {
   add(id, "flag", grupa, "stan sesji", "natychmiastowe", false, { key, value, arg, required });
 }
 
-/** Wpis programu uruchamianego poleceniem. */
+/**
+ * Dodaje wpis programu uruchamianego poleceniem.
+ *
+ * @param id Identyfikator polecenia.
+ * @param grupa Grupa polecenia.
+ * @param name Nazwa programu.
+ * @param argv Argumenty uruchomienia programu.
+ * @param confirm Znacznik wymagania potwierdzenia.
+ * @param timeout Limit czasu uruchomienia w sekundach.
+ * @param data Dodatkowe pola szczegółowe wpisu.
+ * @returns Brak wartości; dodanie wpisu jest efektem ubocznym na tabeli wykonawców.
+ */
 function program(id: string, grupa: string, name: string, argv: string[], confirm = false, timeout = 15, data: ExecData = {}): void {
   add(id, "program", grupa, name, "widok", confirm, { argv, timeout, ...data });
 }
 
-/** Wpis programu, którego brakuje. */
+/**
+ * Dodaje wpis polecenia, dla którego program docelowy nie jest dostępny.
+ *
+ * @param id Identyfikator polecenia.
+ * @param grupa Grupa polecenia.
+ * @param name Nazwa brakującego programu.
+ * @param confirm Znacznik wymagania potwierdzenia.
+ * @returns Brak wartości; dodanie wpisu jest efektem ubocznym na tabeli wykonawców.
+ */
 function missing(id: string, grupa: string, name: string, confirm = false): void {
   add(id, "missing", grupa, name, "widok", confirm);
 }
 
-/** Wpis funkcji wewnętrznej. */
+/**
+ * Dodaje wpis polecenia obsługiwanego przez funkcję wewnętrzną.
+ *
+ * @param id Identyfikator polecenia.
+ * @param grupa Grupa polecenia.
+ * @param fn Nazwa funkcji wewnętrznej obsługującej polecenie.
+ * @param executor Źródło danych wykorzystywane przez funkcję.
+ * @param confirm Znacznik wymagania potwierdzenia.
+ * @param data Dodatkowe pola szczegółowe wpisu.
+ * @returns Brak wartości; dodanie wpisu jest efektem ubocznym na tabeli wykonawców.
+ */
 function internal(id: string, grupa: string, fn: string, executor: string, confirm = false, data: ExecData = {}): void {
   add(id, "internal", grupa, executor, "widok", confirm, { funkcja: fn, ...data });
 }
@@ -178,3 +233,8 @@ for (const [hub, group] of Object.entries(HUBS)) internal(hub, group, "hub", "co
 
 export { EXEC, FLAG_KEYS, HUBS };
 export type { ExecSpec };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

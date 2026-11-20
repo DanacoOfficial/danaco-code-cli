@@ -1,6 +1,16 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wspólne operacje narzędzi pul maszyn wirtualnych.
+// Odpowiedzialność: moduł udostępnia opis puli i dokumentacji środowiska, stan puli ze znacznikiem
+// zmian, start sesji z kontrolą limitów oraz zapisem stanu, wysyłkę i porównanie plików katalogu
+// pracy, a także podgląd i wykonanie planu zatrzymania wraz z pobraniem plików przed zatrzymaniem.
+// Zależności: moduł korzysta z funkcji systemu plików środowiska wykonawczego, z funkcji formatowania
+// i obsługi błędów oraz typu ToolResult rdzenia narzędzi, z usługi bezpieczeństwa oraz z pozostałych
+// modułów pakietu obsługujących katalog, wykonywanie poleceń, formy, dokumentację, bezczynność,
+// nazewnictwo, formatowanie wyniku, stan maszyn, operacje na plikach oraz przesył.
 
 import { statSync } from "node:fs";
 import { join } from "node:path";
@@ -73,7 +83,7 @@ async function toolInfo(call: Call): Promise<ToolResult> {
   return { text: described.text + "\n" + guideLine(guide) + "\n" + forms.text, data };
 }
 
-/** Odmawia operacji wymagającej znajomości maszyny, gdy skill puli nie został odczytany w tej sesji. */
+/** Odmawia operacji wymagającej znajomości maszyny, gdy skill puli nie został odczytany w ramach sesji. */
 function requireSkill(call: CallBase): void {
   if (!call.settings.skillGuard || loadState(call.context).skills[POOL_SKILLS[call.pool]] !== undefined) return;
   throw new ToolError("skill_required", "Skill maszyny " + POOL_SKILLS[call.pool] + " nie został odczytany w tej sesji.", "Najpierw wywołaj " + toolName(call.pool, "info") + ".");
@@ -119,6 +129,12 @@ function statusView(call: Call, state: Record<string, Json>): { text: string; et
   return { text: lines.join("\n"), etag };
 }
 
+/**
+ * Obsługuje operację stanu puli: pobiera stan, składa widok oraz rozpoznaje brak zmian względem znacznika.
+ *
+ * @param call Wywołanie narzędzia.
+ * @returns Wynik narzędzia z widokiem stanu albo informacją o braku zmian przy zgodnym znaczniku.
+ */
 async function toolStatus(call: Call): Promise<ToolResult> {
   const result = await dispatch(call, { op: "status" }, call.settings.numbers.STATUS_TIMEOUT_S);
   const json = result.code === 0 ? parseJson(result.stdout) : undefined;
@@ -160,7 +176,7 @@ function startFields(call: Call): { device: string; project: string } {
   return { device: "", project: path };
 }
 
-/** Sprawdza limity Operatora: liczbę sesji maszyn tej sesji Code CLI i najdłuższy czas bezczynności. */
+/** Sprawdza limity Operatora: liczbę sesji maszyn w ramach sesji Code CLI oraz najdłuższy czas bezczynności. */
 function checkStartLimits(call: Call): number | null {
   const { MAX_SESSIONS, MAX_TTL_MIN } = call.settings.numbers;
   const others = Object.keys(loadState(call.context).machines).filter((key) => key !== machineKey(call.pool, call.vmSession, profileOf(call)));
@@ -395,6 +411,13 @@ async function applyStop(call: Call, planId: string): Promise<ToolResult> {
   return { text: ["zatrzymano " + call.pool + "/" + call.vmSession + worked, ...lines].join("\n"), data: { pool: call.pool, vm_session: call.vmSession, form: call.form, state: "stopped" } };
 }
 
+/**
+ * Obsługuje operację zatrzymania: rozróżnia zatrzymanie po bezczynności, wykonanie planu oraz podgląd planu.
+ *
+ * @param call Wywołanie narzędzia.
+ * @returns Wynik narzędzia odpowiedni do wybranej ścieżki zatrzymania.
+ * @throws ToolError, gdy pole get_paths zostało podane bez identyfikatora planu.
+ */
 async function toolStop(call: Call): Promise<ToolResult> {
   if (flagOf(call.input, "idle_stop")) return idleStop(call);
   const planId = textOf(call.input, "plan_id");
@@ -404,3 +427,9 @@ async function toolStop(call: Call): Promise<ToolResult> {
 }
 
 export { requireSkill, statusView, listRemote, toolInfo, toolStatus, toolStart, toolStop, planStop, applyStop };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: read (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie odczytu treści plików multimedialnych wraz z jego
+//   poleceniami rozpoznawania tekstu, opisu obrazu, transkrypcji dźwięku, przetwarzania obrazu
+//   wideo oraz rozpoznania typu pliku; porządkuje wspólny przebieg walidacji, pamięci podręcznej
+//   i wyboru backendów przetwarzania.
+// Zależności: komponent definicji narzędzia i klasa błędu z sektora rdzenia, moduły `cache`,
+//   `common`, `read-image`, `read-media`, `read-ocr`, `validate`, `settings` oraz definicje backendów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
@@ -15,13 +25,29 @@ import { ocrFile, ocrOptions, ocrResult } from "./read-ocr.ts";
 import type { MediaSettings } from "./settings.ts";
 import { fileDamage } from "./validate.ts";
 
+/** Wspólna definicja parametru początku zakresu czasu w sekundach. */
 const START: JsonSchemaProperty = { type: "number", minimum: 0, description: "Początek zakresu w sekundach. Domyślnie 0." };
+/** Wspólna definicja parametru końca zakresu czasu w sekundach. */
 const END: JsonSchemaProperty = { type: "number", minimum: 0, description: "Koniec zakresu w sekundach; 0 oznacza koniec pliku. Domyślnie 0." };
+/** Wspólna definicja parametru włączającego rozpoznawanie tekstu na obrazie albo klatkach. */
 const OCR_FLAG: JsonSchemaProperty = { type: "boolean", description: "Rozpoznaje tekst widoczny na obrazie albo na klatkach. Domyślnie true." };
 
+/**
+ * Funkcja obliczająca wynik polecenia na podstawie kontekstu, backendów, opisu pliku, klucza
+ * pamięci podręcznej oraz konfiguracji.
+ */
 type Compute = (context: ToolContext, backends: MediaBackends, file: InputFile, key: string, settings: MediaSettings) => Promise<CachedResult>;
 
-/** Wspólny przebieg polecenia: plik przez strażnicę, pamięć podręczna, moduły przetwarzania. */
+/**
+ * Wykonuje wspólny przebieg polecenia odczytu: weryfikuje plik wejściowy, dobiera backendy, obsługuje
+ * pamięć podręczną oraz, poza poleceniem rozpoznania typu, sprawdza spójność pliku przed obliczeniem.
+ *
+ * @param input Parametry wejściowe polecenia przekazane przez wywołującego.
+ * @param context Kontekst narzędzia udostępniający kontrolę dostępu, środowisko oraz pamięć podręczną.
+ * @param parameters Parametry wpływające na klucz pamięci podręcznej.
+ * @param compute Funkcja obliczająca wynik polecenia.
+ * @returns Wynik narzędzia, z pamięci podręcznej albo obliczony.
+ */
 async function run(input: Record<string, unknown>, context: ToolContext, parameters: Record<string, unknown>, compute: Compute): Promise<ToolResult> {
   const settings = settingsOf(context);
   const file = inputFile(context, input["file_path"], settings);
@@ -32,12 +58,24 @@ async function run(input: Record<string, unknown>, context: ToolContext, paramet
   });
 }
 
-/** Odrzuca plik o uszkodzonej budowie przed przekazaniem do bibliotek dekodujących. */
+/**
+ * Sprawdza spójność budowy pliku i odrzuca plik uszkodzony przed przekazaniem go do bibliotek
+ * dekodujących.
+ *
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @returns Brak wartości, gdy plik jest spójny.
+ * @throws ToolError, gdy wykryto uszkodzenie budowy pliku.
+ */
 async function requireIntact(file: InputFile): Promise<void> {
   const damage = await fileDamage(file.path, file.bytes, file.type);
   if (damage !== "") throw new ToolError("decode_failed", "Plik " + file.path + " jest uszkodzony: " + damage + ".", "Stan pliku podaje polecenie info.");
 }
 
+/**
+ * Definicja narzędzia odczytu treści plików multimedialnych wraz z poleceniami rozpoznawania
+ * tekstu, opisu obrazu, transkrypcji dźwięku, przetwarzania obrazu wideo oraz rozpoznania typu
+ * pliku; każde polecenie określa własne parametry oraz procedurę obliczenia wyniku.
+ */
 const mediaRead = defineCommandTool({
   name: "MediaRead",
   title: "Odczyt obrazu, dźwięku i wideo",
@@ -115,3 +153,11 @@ const mediaRead = defineCommandTool({
 });
 
 export { mediaRead };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

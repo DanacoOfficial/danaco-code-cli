@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/calls (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza hierarchię wywołań symbolu — funkcje wołające cel oraz funkcje
+//   wołane przez cel — korzystając z serwera języka, a przy jego braku z analizy lokalnej opartej na
+//   odwołaniach i indeksie symboli. Moduł udostępnia też wykaz akcji kodu serwera języka dla zakresu
+//   wierszy; obie operacje składają wynik w raport i nie wykonują zmian w plikach.
+// Zależności: konwersja adresu pliku, typ błędu narzędzia z sektora rdzenia, maskowanie i rozpoznawanie
+//   regionów kodu z sektora bezpieczeństwa oraz moduły client, navigate, symbols i workbench programu
+//   analizy języka.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { fileURLToPath } from "node:url";
 import { ToolError } from "../core/index.ts";
 import { languageOf, maskNonCode, scanRegions } from "../safety/index.ts";
@@ -11,6 +23,7 @@ import type { CodeSymbol } from "./symbols.ts";
 import { clip, displayPath, lspPosition } from "./workbench.ts";
 import type { RawRange, Report, Target, Workbench } from "./workbench.ts";
 
+/** Kierunek hierarchii wywołań: funkcje wołające cel (`incoming`), wołane przez cel (`outgoing`) albo oba kierunki (`both`). */
 type Direction = "incoming" | "outgoing" | "both";
 
 /** Pozycja hierarchii wywołań: funkcja wołająca cel (`incoming`) albo wołana przez cel (`outgoing`). */
@@ -113,6 +126,16 @@ async function localCalls(bench: Workbench, target: Target, direction: Direction
   return [...calls.values()];
 }
 
+/**
+ * Wyznacza hierarchię wywołań symbolu w zadanym kierunku i składa z niej raport prezentacyjny.
+ * Korzysta z serwera języka, a przy jego braku z analizy lokalnej; operacja nie zmienia plików.
+ *
+ * @param bench Kontekst roboczy wywołania z dostępem do serwera języka, indeksu i odwołań.
+ * @param target Cel operacji wskazujący symbol oraz korzeń projektu.
+ * @param direction Kierunek hierarchii wywołań.
+ * @param limit Najwyższa liczba pozycji prezentowanych w treści raportu.
+ * @returns Raport z podsumowaniem, treścią, treścią skróconą i danymi strukturalnymi hierarchii wywołań.
+ */
 async function callHierarchy(bench: Workbench, target: Target, direction: Direction, limit: number): Promise<Report> {
   const served = await serverCalls(bench, target, direction);
   const calls = served === null ? await localCalls(bench, target, direction) : served.calls;
@@ -167,3 +190,11 @@ async function codeActions(bench: Workbench, target: Target, endLine: number, li
 
 export { callHierarchy, codeActions };
 export type { Direction, CallItem };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

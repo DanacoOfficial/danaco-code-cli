@@ -1,26 +1,38 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Lekser poleceń powłoki dla bramki uprawnień: dzieli tekst na słowa, operatory i przekierowania,
-// zdejmuje cudzysłowy i wydziela podstawienia. Zapis niesprawdzalny statycznie daje wynik z błędem.
+// -----------------------------------------------------------------------------
+// Moduł: shell-lexer (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł stanowi lekser poleceń powłoki wykorzystywany przez bramkę uprawnień;
+//   dzieli tekst polecenia na słowa, operatory i przekierowania, zdejmuje cudzysłowy oraz wydziela
+//   podstawienia; zapis niemożliwy do sprawdzenia statycznie daje wynik z błędem.
+// Zależności: moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 
-/** Cecha słowa: rozwinięcie, podstawienie polecenia albo procesu, wzorzec nazw plików, tylda, nawias klamrowy. */
+/**
+ * Cecha słowa polecenia: rozwinięcie, podstawienie polecenia, podstawienie procesu, wzorzec nazw
+ * plików, tylda albo nawias klamrowy.
+ */
 type WordFeature = "expansion" | "commandSubstitution" | "processSubstitution" | "glob" | "tilde" | "brace";
 
+/** Rodzaj podstawienia: podstawienie polecenia albo podstawienie procesu. */
 type SubstitutionKind = "command" | "process";
 
-/** Podstawienie razem z tokenami polecenia wewnętrznego. */
+/** Podstawienie wydzielone ze słowa wraz z tokenami polecenia wewnętrznego. */
 interface WordSubstitution {
   kind: SubstitutionKind;
   tokens: readonly ShellToken[];
 }
 
-/** `source` to zapis bez kontynuacji wiersza, `value` wartość po zdjęciu cudzysłowów, `bare` początek niecytowany. */
+/**
+ * Token słowa. Pole `source` zawiera zapis bez kontynuacji wiersza, pole `value` wartość po zdjęciu
+ * cudzysłowów, a pole `bare` początkową część niecytowaną; pozostałe pola niosą znacznik cytowania,
+ * cechy słowa oraz wydzielone podstawienia.
+ */
 interface WordToken {
   kind: "word";
   source: string;
@@ -31,19 +43,28 @@ interface WordToken {
   substitutions: readonly WordSubstitution[];
 }
 
-/** Operator listy, potoku albo grupy; nowa linia ma tekst „\n”. */
+/**
+ * Token operatora listy, potoku albo grupy. Nowa linia jest reprezentowana tekstem „\n”.
+ */
 interface OperatorToken {
   kind: "operator";
   text: string;
 }
 
-/** Operator przekierowania; celem jest następne słowo, a zapis z końcowym myślnikiem (zamknięcie deskryptora) celu nie ma. */
+/**
+ * Token operatora przekierowania. Celem przekierowania jest następne słowo, a zapis z końcowym
+ * myślnikiem, oznaczający zamknięcie deskryptora, celu nie ma.
+ */
 interface RedirectToken {
   kind: "redirect";
   operator: string;
   descriptor?: number;
 }
 
+/**
+ * Token dokumentu wbudowanego obejmujący operator, ogranicznik, znacznik cytowania, treść oraz
+ * opcjonalny numer deskryptora.
+ */
 interface HeredocToken {
   kind: "heredoc";
   operator: string;
@@ -53,9 +74,13 @@ interface HeredocToken {
   descriptor?: number;
 }
 
+/** Token leksera powłoki: słowo, operator, przekierowanie albo dokument wbudowany. */
 type ShellToken = WordToken | OperatorToken | RedirectToken | HeredocToken;
 
-/** `partial` niesie tokeny poziomu głównego: wszystkie przy zapisie niesprawdzalnym, odczytane wcześniej przy błędzie składni. */
+/**
+ * Błąd leksera powłoki. Pole `reason` niesie powód, a pole `partial` tokeny poziomu głównego:
+ * wszystkie przy zapisie niemożliwym do sprawdzenia albo odczytane wcześniej przy błędzie składni.
+ */
 interface ShellLexError {
   reason: string;
   partial: readonly ShellToken[];
@@ -78,7 +103,7 @@ interface WordDraft {
   substitutions: WordSubstitution[];
 }
 
-/** Znaki sterujące poza tabulacją i nową linią. */
+/** Wyrażenie regularne dopasowujące znaki sterujące poza tabulacją i nową linią. */
 const CONTROL_CHARACTER = /[\u0000-\u0008\u000B-\u001F\u007F]/;
 
 const WORD_END: ReadonlySet<string> = new Set(["", " ", "\t", "\n", ";", "&", "|", "(", ")"]);
@@ -633,7 +658,14 @@ class Lexer {
   }
 }
 
-/** Dzieli polecenie na tokeny; błąd niesie pierwszy powód i tokeny poziomu głównego, które udało się odczytać. */
+/**
+ * Dzieli polecenie powłoki na tokeny. W razie błędu wynik niesie pierwszy powód oraz tokeny poziomu
+ * głównego, które udało się odczytać.
+ *
+ * @param source Treść polecenia powłoki.
+ * @param maxDepth Dopuszczalna głębokość zagnieżdżenia.
+ * @returns Wynik pomyślny z listą tokenów albo wynik błędu z powodem i tokenami częściowymi.
+ */
 function tokenize(source: string, maxDepth: number): Result<readonly ShellToken[], ShellLexError> {
   const lexer = new Lexer(source, 0, maxDepth);
   try {
@@ -657,3 +689,11 @@ export type {
   WordSubstitution,
   WordToken,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

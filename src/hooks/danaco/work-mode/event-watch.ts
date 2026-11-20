@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-watch.
 //
-// Czuwanie nad agentami w tle po zakończeniu tury oraz zgłoszenie prośby podagenta do agenta głównego.
+// Odpowiedzialność: moduł realizuje czuwanie nad agentami pracującymi w tle po zakończeniu tury oraz
+// przekazanie prośby agenta podrzędnego do agenta głównego, w tym rozstrzyganie, czy proces klienta
+// nadal działa i czy nadzór prowadzi inny proces.
+//
+// Zależności: biblioteki standardowe node:fs i node:path, typ FileLock, moduł python-format oraz
+// moduły work-mode python-io i python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -37,6 +44,7 @@ interface WatchIo {
   stdinIsTerminal(): boolean;
 }
 
+/** Zależności czuwania: dostęp do agentów w tle, rozpoznanie roli, zamek, wejście i wyjście oraz zegar. */
 interface WatchDeps {
   readonly agents: () => WatchAgents | null;
   readonly isSubagent: () => boolean;
@@ -79,6 +87,12 @@ function isBatchClient(client: number | null, root = PROCESS_ROOT): boolean {
   return batch && !stream;
 }
 
+/**
+ * Składa ścieżkę pliku zamka czuwania w katalogu agentów sesji.
+ *
+ * @param directory Katalog agentów sesji.
+ * @returns Ścieżka pliku zamka czuwania.
+ */
 function relayLockPath(directory: string): string {
   return join(directory, RELAY_LOCK_NAME);
 }
@@ -148,3 +162,8 @@ function handleReport(deps: WatchDeps, args: readonly string[]): number {
 
 export { WAKEUP_CODE, RELAY_LOCK_NAME, clientAlive, isBatchClient, relayIsWatching, handleWatch, handleReport };
 export type { WatchAgents, WatchIo, WatchDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — punkt zbiorczy programu.
+ *
+ * Moduł udostępnia publiczny interfejs programu weryfikacyjnego: zestawia definicje narzędzi
+ * uruchamianych przez Code CLI (uruchomienie testów, bramka jakości, rejestracja i sprawdzanie
+ * dowodów oraz analiza kodu) w jedną niezmienną tablicę oraz ponownie eksportuje usługę
+ * integracyjną wraz z jej typami widoków, aby inne obszary produktu mogły z niej korzystać bez
+ * sięgania do modułów wewnętrznych.
+ *
+ * Zależności: definicje narzędzi z modułów analizy, bramki, dowodów i uruchamiania testów oraz
+ * usługa integracyjna programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import type { ToolDefinition } from "../core/index.ts";
 import { codeAnalyze } from "./analyze.ts";
@@ -8,9 +21,17 @@ import { evidenceRecord, evidenceVerify } from "./evidencetools.ts";
 import { testGate } from "./testgate.ts";
 import { testRun } from "./testrun.ts";
 
+/** Niezmienna tablica definicji narzędzi programu weryfikacyjnego udostępnianych Code CLI. */
 const tools: readonly ToolDefinition[] = [testRun, testGate, evidenceRecord, evidenceVerify, codeAnalyze];
 
 export { tools, testRun, testGate, evidenceRecord, evidenceVerify, codeAnalyze };
 export { verifyService } from "./api.ts";
 export type { VerifyApi, EvidenceView, SessionEvidenceView, DoneWhenView, RunView, VerdictView } from "./api.ts";
 export type { TasksApi, TaskView } from "./evidencetools.ts";
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

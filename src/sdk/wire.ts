@@ -2,6 +2,11 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wire (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł serializuje treść żądania wiadomości do postaci przesyłanej w protokole,
+//   zachowując ustaloną, kanoniczną kolejność pól najwyższego poziomu.
+// Zależności: typ MessageCreateParams z modułu typów.
 
 import type { MessageCreateParams } from "./types.ts";
 
@@ -87,3 +92,9 @@ function encodeBody(params: MessageCreateParams): Uint8Array {
 
 export type { JsonValue };
 export { BODY_ORDER, BLOCK_ORDER, canonical, wireBody, serializeBody, encodeBody };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

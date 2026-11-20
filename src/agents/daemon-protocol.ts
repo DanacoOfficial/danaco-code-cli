@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/daemon-protocol.
 //
-// Protokół komunikacji z demonem zadań w tle. Żądania i zlecenia pochodzą z zewnątrz, więc każdy
-// odczyt waliduje kształt danych i zwraca `undefined` albo błąd zamiast przyjmować dane wprost.
+// Odpowiedzialność: moduł definiuje protokół komunikacji z nadzorcą zadań pracujących w tle. Żądania
+// i zlecenia pochodzą ze źródeł zewnętrznych, dlatego każdy odczyt sprawdza kształt danych i zwraca
+// wartość undefined albo błąd zamiast przyjmować dane bez weryfikacji.
+//
+// Zależności: klasa błędu, typ Result oraz konstruktory wyniku z modułu shared.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { DanacoError, err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -12,14 +17,19 @@ import type { Result } from "../shared/index.ts";
 /** Wersja protokołu demona i rejestru procesów roboczych; żądania w innej wersji są odrzucane. */
 const PROTOCOL_VERSION = 1;
 
+/** Wyrażenie regularne rozpoznające krótki identyfikator zadania. */
 const SHORT_ID = /^[a-f0-9]{8}$/;
 
+/** Wyrażenie regularne rozpoznające identyfikator sesji chmurowej. */
 const CLOUD_SESSION_ID = /^(?:cse|session)_[A-Za-z0-9_-]{1,128}$/;
 
+/** Sygnał zakończenia procesu dopuszczony w protokole. */
 type KillSignal = "SIGTERM" | "SIGKILL";
 
+/** Dopuszczone sygnały zakończenia procesu. */
 const KILL_SIGNALS: readonly string[] = ["SIGTERM", "SIGKILL"];
 
+/** Rozpoznawane przyczyny zamknięcia dzierżawy. */
 const LEASE_CLOSING_REASONS = [
   "upgrade",
   "service_recall",
@@ -32,8 +42,10 @@ const LEASE_CLOSING_REASONS = [
   "unknown",
 ] as const;
 
+/** Przyczyna zamknięcia dzierżawy należąca do listy rozpoznawanych przyczyn. */
 type LeaseClosingReason = (typeof LEASE_CLOSING_REASONS)[number];
 
+/** Sposób uruchomienia zlecenia: z treścią początkową, przez wznowienie sesji albo przez wykonanie polecenia. */
 type DispatchLaunch =
   | { mode: "prompt"; args: string[]; restoresTranscript?: boolean }
   | {
@@ -46,16 +58,19 @@ type DispatchLaunch =
     }
   | { mode: "exec"; cmd: string; args: string[] };
 
+/** Ziarno zlecenia: intencja oraz opcjonalna nazwa. */
 interface DispatchSeed {
   intent: string;
   name?: string;
 }
 
+/** Opis drzewa roboczego zlecenia: ścieżka oraz token władania. */
 interface DispatchWorktree {
   path: string;
   ownershipToken: string;
 }
 
+/** Zlecenie uruchomienia procesu roboczego wraz z metadanymi uruchomienia, środowiskiem oraz izolacją. */
 interface Dispatch {
   proto: number;
   short: string;
@@ -83,6 +98,7 @@ interface Dispatch {
   fromRoster?: boolean;
 }
 
+/** Opis klienta dzierżawy: etykieta, katalog roboczy, identyfikator procesu oraz opcjonalny identyfikator sesji chmurowej. */
 interface LeaseClient {
   label: string;
   cwd: string;
@@ -90,6 +106,7 @@ interface LeaseClient {
   cloudSessionId?: string;
 }
 
+/** Operacja protokołu nadzorcy w jednej z rozpoznawanych postaci. */
 type DaemonOp =
   | { proto: number; op: "ping" | "nudge" | "yield" | "leases" | "list" }
   | { proto: number; op: "lease"; client?: LeaseClient }
@@ -130,14 +147,33 @@ type DaemonOp =
     }
   | { proto: number; op: "shutdown"; reapWorkers?: boolean };
 
+/**
+ * Ustala, czy wartość jest rekordem, to jest obiektem niebędącym tablicą ani wartością pustą.
+ *
+ * @param value Wartość podlegająca sprawdzeniu.
+ * @returns Wartość prawdziwa, gdy wartość jest rekordem; w przeciwnym razie wartość fałszywa.
+ */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Ustala, czy wartość jest poprawnym krótkim identyfikatorem zadania.
+ *
+ * @param value Wartość podlegająca sprawdzeniu.
+ * @returns Wartość prawdziwa, gdy wartość jest krótkim identyfikatorem; w przeciwnym razie fałszywa.
+ */
 function isShort(value: unknown): value is string {
   return typeof value === "string" && SHORT_ID.test(value);
 }
 
+/**
+ * Ustala, czy wartość jest poprawną liczbą komórek z zakresu od jeden do podanego maksimum.
+ *
+ * @param value Wartość podlegająca sprawdzeniu.
+ * @param maxCells Maksymalna dopuszczalna liczba komórek.
+ * @returns Wartość prawdziwa, gdy wartość mieści się w dopuszczalnym zakresie; w przeciwnym razie fałszywa.
+ */
 function isCells(value: unknown, maxCells: number): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= maxCells;
 }
@@ -147,6 +183,12 @@ function stringList(value: unknown): string[] | undefined {
   return value.every((item) => typeof item === "string") ? (value as string[]) : undefined;
 }
 
+/**
+ * Rozkłada surową wartość na sposób uruchomienia zlecenia.
+ *
+ * @param raw Surowa wartość sposobu uruchomienia.
+ * @returns Sposób uruchomienia zlecenia albo wartość undefined, gdy wartość jest nieprawidłowa.
+ */
 function parseLaunch(raw: unknown): DispatchLaunch | undefined {
   if (!isRecord(raw)) return undefined;
   const restores =
@@ -225,7 +267,14 @@ function parseDispatchExtras(raw: Record<string, unknown>): Partial<Dispatch> | 
   };
 }
 
-/** Pominięte pola opcjonalne mają wartości domyślne: źródło `fleet`, izolacja `none`, brak flag. */
+/**
+ * Rozkłada surową wartość na zlecenie uruchomienia. Pominięte pola opcjonalne przyjmują wartości
+ * domyślne: źródło fleet, izolacja none oraz brak flag ponownego uruchomienia.
+ *
+ * @param raw Surowa wartość zlecenia.
+ * @param maxCells Maksymalna liczba komórek dopuszczana przy rozkładaniu pól wymiarów.
+ * @returns Zlecenie uruchomienia albo wartość undefined, gdy wartość jest nieprawidłowa.
+ */
 function parseDispatch(raw: unknown, maxCells: number): Dispatch | undefined {
   if (!isRecord(raw) || raw.proto !== PROTOCOL_VERSION || !isShort(raw.short)) return undefined;
   if (typeof raw.sessionId !== "string" || typeof raw.createdAt !== "number") return undefined;
@@ -270,8 +319,12 @@ function parseDispatch(raw: unknown, maxCells: number): Dispatch | undefined {
 }
 
 /**
- * Etykieta klienta może mieć najwyżej 64 znaki. Błędny katalog i identyfikator procesu są
- * zastępowane wartościami neutralnymi, aby niepełne dane klienta nie blokowały dzierżawy.
+ * Rozkłada surową wartość na opis klienta dzierżawy. Etykieta klienta może mieć najwyżej 64 znaki,
+ * a błędny katalog i identyfikator procesu są zastępowane wartościami neutralnymi, aby niepełne dane
+ * klienta nie blokowały dzierżawy.
+ *
+ * @param raw Surowa wartość opisu klienta.
+ * @returns Opis klienta dzierżawy albo wartość undefined, gdy etykieta jest nieprawidłowa.
  */
 function parseLeaseClient(raw: unknown): LeaseClient | undefined {
   if (!isRecord(raw) || typeof raw.label !== "string" || raw.label.length > 64) return undefined;
@@ -286,6 +339,7 @@ function parseLeaseClient(raw: unknown): LeaseClient | undefined {
   };
 }
 
+/** Rodzaj pola operacji określający sposób jego sprawdzenia. */
 type FieldKind = "short" | "string" | "number" | "boolean" | "cells" | "signal" | "strings";
 
 interface FieldSpec {
@@ -384,6 +438,13 @@ function opError(code: string, message: string): Result<never, DanacoError> {
   return err(new DanacoError(code, message));
 }
 
+/**
+ * Rozkłada i sprawdza surową wartość operacji protokołu nadzorcy na podstawie specyfikacji pól.
+ *
+ * @param raw Surowa wartość operacji.
+ * @param maxCells Maksymalna liczba komórek dopuszczana przy sprawdzaniu pól wymiarów.
+ * @returns Wynik pomyślny z operacją albo wynik błędny z błędem opisującym przyczynę odrzucenia.
+ */
 function parseDaemonOp(raw: unknown, maxCells: number): Result<DaemonOp, DanacoError> {
   if (!isRecord(raw) || typeof raw.op !== "string") {
     return opError("daemon_op_invalid", "The daemon request has no op.");
@@ -418,11 +479,12 @@ function parseDaemonOp(raw: unknown, maxCells: number): Result<DaemonOp, DanacoE
   return ok(out as unknown as DaemonOp);
 }
 
+/** Klasa błędu nadzorcy: ponowne uruchamianie, nieosiągalność, zacięcie, odłączenie albo inna. */
 type DaemonErrorClass = "respawning" | "unreachable" | "stalled" | "kicked" | "other";
 
 const SESSION_OPENED_ELSEWHERE = "Session opened in another window";
 
-/** Odmowa ponownego uruchomienia przez wznowienie rozmowy otwartej w innym procesie Code CLI. */
+/** Kod odmowy ponownego uruchomienia przez wznowienie rozmowy otwartej w innym procesie Code CLI. */
 const RESUME_SESSION_LIVE_ELSEWHERE = "resume_session_live_elsewhere";
 
 const SESSION_LIVE_ELSEWHERE_DETAIL =
@@ -440,6 +502,12 @@ const ERROR_CODE_PREFIX = /^E[A-Z]+:/;
 
 const SESSION_TABS_ID = /^[a-f0-9]{32}$/;
 
+/**
+ * Klasyfikuje komunikat błędu nadzorcy do jednej z rozpoznawanych klas błędów.
+ *
+ * @param message Komunikat błędu.
+ * @returns Klasa błędu nadzorcy.
+ */
 function classifyDaemonError(message: string): DaemonErrorClass {
   if (KICKED_ERROR.test(message)) return "kicked";
   if (RESPAWNING_ERROR.test(message)) return "respawning";
@@ -448,10 +516,24 @@ function classifyDaemonError(message: string): DaemonErrorClass {
   return "other";
 }
 
+/**
+ * Ustala, czy komunikat rozpoczyna się od kodu błędu.
+ *
+ * @param message Komunikat błędu.
+ * @returns Wartość prawdziwa, gdy komunikat rozpoczyna się od kodu błędu; w przeciwnym razie fałszywa.
+ */
 function hasErrorCode(message: string): boolean {
   return ERROR_CODE_PREFIX.test(message);
 }
 
+/**
+ * Formatuje komunikat błędu nadzorcy, dołączając identyfikator kart sesji, gdy jest poprawny.
+ *
+ * @param code Kod błędu.
+ * @param tabs Opcjonalny identyfikator kart sesji.
+ * @param message Treść komunikatu błędu.
+ * @returns Sformatowany komunikat błędu.
+ */
 function formatDaemonError(code: string, tabs: string | undefined, message: string): string {
   const withTabs = tabs !== undefined && SESSION_TABS_ID.test(tabs);
   return withTabs ? code + ":" + tabs + ": " + message : code + ": " + message;
@@ -488,3 +570,8 @@ export type {
   DaemonOp,
   DaemonErrorClass,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

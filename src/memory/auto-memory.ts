@@ -1,11 +1,21 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Pamięć automatyczna sesji: magazyn `memory-store` w jądrze sesji z dziennikiem sesji, katalogi
-// pamięci projektu i użytkownika, sekcja `# auto memory` segmentu T2 instrukcji, polecenie `/memory`
-// z przeładowaniem instrukcji po zmianie trybu, lint zapisu i wyciąg pamięci po turze w tle.
+/**
+ * Moduł: memory/auto-memory — pamięć automatyczna sesji.
+ *
+ * Odpowiedzialność: moduł łączy składowe sektora pamięci w obsługę pamięci automatycznej jednej
+ * sesji: magazyn stanu w jądrze sesji z dziennikiem, katalogi pamięci projektu i użytkownika,
+ * sekcję `# auto memory` instrukcji, polecenie `/memory` z przeładowaniem instrukcji po zmianie
+ * trybu, kontrolę lintu zapisu oraz automatyczny wyciąg pamięci po turze w tle. Moduł odtwarza stan
+ * magazynu z plików katalogów pamięci oraz ze zdarzeń dziennika wznawianej sesji.
+ *
+ * Zależności: moduł korzysta z rejestru konfiguracji, z jądra sesji i magistrali zdarzeń sektora
+ * rdzenia, z typów poleceń i warstwy modelu oraz z pozostałych modułów sektora pamięci, a także
+ * z modułów `node:fs` i `node:path`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
@@ -28,7 +38,7 @@ import { autoMemorySection, indexBlock } from "./auto-prompt.ts";
 import { MemoryExtractor } from "./extract.ts";
 import type { ExtractionPort, ExtractionSettings, SavedEntry, WriteOutcome } from "./extract.ts";
 
-/** Odpowiedniki flag pierwowzoru `tengu_passport_quail`, `tengu_bramble_lintel`, `maxTurns: 5`, `drainer(60000)` i `tengu_memdir_write_lint`. */
+/** Grupa konfiguracyjna pamięci automatycznej: włączenie wyciągu, rytm co N tur, limit tur na przebieg, czas oczekiwania przy zamknięciu oraz lint zapisu. */
 const MEMORY_AUTO = defineGroup("MEMORY", {
   EXTRACT_ENABLED: { kind: "boolean", fallback: true },
   EXTRACT_EVERY_TURNS: { kind: "number", fallback: 1 },
@@ -133,7 +143,7 @@ function memoryActionOf(effect: CommandEffect | undefined): MemoryAction | undef
 
 type ModeTarget = Extract<MemoryAction, { kind: "mode" }>["mode"];
 
-/** Przejście trybu z przyczyną pierwowzoru albo komunikat, gdy przejście nie ma sensu. */
+/** Wyznacza przejście trybu pamięci wraz z jego przyczyną albo zwraca komunikat, gdy przejście nie ma sensu. */
 function transition(current: MemoryMode, target: ModeTarget): { mode: MemoryMode; reason: MemoryModeReason } | string {
   const wanted = target === "toggle" ? (current === "paused" ? "resume" : "pause") : target;
   if (wanted === "off") return current === "off" ? "Pamięć automatyczna jest już wyłączona." : { mode: "off", reason: "auto_memory_off" };
@@ -156,7 +166,7 @@ interface AutoMemoryOptions {
   journal: AppendOnlyJournal;
   model: ExtractionPort;
   notify(text: string): void;
-  /** Przeładowanie instrukcji po zmianie trybu z przyczyną pierwowzoru. */
+  /** Przeładowanie instrukcji po zmianie trybu pamięci z podaną przyczyną. */
   reload(reason: MemoryModeReason): Promise<void>;
 }
 
@@ -277,7 +287,7 @@ class AutoMemorySession implements AutoMemory {
     return await this.#setMode(action.mode);
   }
 
-  /** Katalog ma istnieć, bo sekcja tak go opisuje; błąd utworzenia nie przerywa tury, jak `We` pierwowzoru. */
+  /** Katalog ma istnieć, bo sekcja tak go opisuje; błąd jego utworzenia nie przerywa tury. */
   #ensureDirectory(): boolean {
     try {
       mkdirSync(this.directory, { recursive: true });
@@ -306,7 +316,7 @@ class AutoMemorySession implements AutoMemory {
     await this.#journal.flush();
   }
 
-  /** Odpowiednik `MDt` pierwowzoru przy zapisie narzędziem pliku `.md` w katalogu pamięci projektu albo użytkownika. */
+  /** Ocenia lintem zapis narzędziem pliku `.md` w katalogu pamięci projektu albo użytkownika i zwraca komunikat odmowy, gdy zapis jest odrzucony. */
   lintToolWrite(tool: string, input: Record<string, unknown>): string | undefined {
     if (!this.#config.writeLint || !LINTED_TOOLS.has(tool)) return undefined;
     for (const { path, text } of [...writeTargets(tool, input, this.#cwd), ...this.#globTargets(tool, input)]) {

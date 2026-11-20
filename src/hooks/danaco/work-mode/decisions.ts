@@ -1,12 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/decisions.
 //
-// Sprawy czekające na Danaco Official: lista składana za każdym razem ze stanu sesji (tryb z
-// dowodem) i skrzynki nadzorcy, widok `/supervision-decisions` oraz eksport formatu v1 dla
-// panelu. Stan pamięta tylko to, czego nie da się odtworzyć: od kiedy sprawa czeka i jak ją
-// rozstrzygnięto.
+// Odpowiedzialność: moduł składa listę spraw czekających na rozstrzygnięcie przez Danaco Official —
+// na podstawie stanu sesji i skrzynki nadzorcy — udostępnia widok spraw oraz eksportuje je w
+// ustalonym formacie na potrzeby prezentacji. Stan przechowuje jedynie to, czego nie da się
+// odtworzyć: moment rozpoczęcia oczekiwania sprawy oraz sposób jej rozstrzygnięcia.
+//
+// Zależności: biblioteki standardowe node:crypto, node:fs i node:path, moduł config, typy Clock i
+// HookMessages, moduły python-format i python-regex oraz moduły work-mode python-io, state i
+// python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { closeSync, constants, fchmodSync, openSync, renameSync, statSync, unlinkSync, writeSync } from "node:fs";
@@ -426,3 +432,8 @@ export { VERSION, DIRECTORY_SYSTEM, DECISIONS, RESOLVED_LIMIT, PERMISSIONS_FILE,
 export { collectIssues, issuesState, nowIso, noteAction, syncIssues, textView, exportDocument, fingerprint, writeAtomically };
 export { directorySystem, exportFileName, exportIssues, validate };
 export type { DecisionDeps, IssueSource };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

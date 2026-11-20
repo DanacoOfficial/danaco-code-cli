@@ -1,9 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykrywanie zamarcia strumienia odpowiedzi z ostrzeżeniami o częściowym zastoju; odróżnia
-// uśpienie systemu od zastoju i wylicza progi bezczynności.
+// Moduł: monitor strumienia odpowiedzi (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł wykrywa zamarcie strumienia odpowiedzi, odróżnia uśpienie systemu
+//   operacyjnego od zastoju przesyłu, wyznacza progi bezczynności oraz emituje ostrzeżenia
+//   o częściowym zastoju.
+// Zależności: sektor współdzielony (typ zegara oraz zegar systemowy), typ SectorKeys z modułu keys
+//   oraz typ dziennika z modułu log.
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -167,3 +172,9 @@ function watchStream(source: ReadableStream<Uint8Array>, options: WatchdogOption
 
 export type { SuspendCheck, WatchdogOptions };
 export { StreamIdleTimeoutError, StreamSuspendedError, streamIdleTimeoutMs, firstByteTimeoutMs, detectSuspend, watchStream, clamp, positiveSeconds };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

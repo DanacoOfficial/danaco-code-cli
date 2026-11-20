@@ -1,11 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/worker-ports.
 //
-// Interfejsy, przez które uchwyt procesu roboczego korzysta z otoczenia (pseudoterminal, kanał
-// rendezvous, sondy procesu, magazyn stanu zadania). Dzięki nim logikę uchwytu można testować bez
-// systemu. Moduł zawiera też implementacje oparte na systemie plików `/proc` i sygnałach.
+// Odpowiedzialność: moduł definiuje porty, przez które uchwyt procesu roboczego korzysta z otoczenia,
+// to jest pseudoterminala, kanału spotkaniowego, sond procesu oraz magazynu stanu zadania, co pozwala
+// sprawdzać logikę uchwytu niezależnie od systemu. Moduł dostarcza także implementacje oparte na
+// systemie plików `/proc` oraz sygnałach procesu.
+//
+// Zależności: operacje odczytu plików z bibliotek standardowych; typ stanu zadania, typ komunikatu
+// wysyłkowego oraz typ znacznika interaktywnego z modułów sektora agentów.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -13,16 +19,19 @@ import type { JobState } from "./job-state.ts";
 import type { Dispatch } from "./daemon-protocol.ts";
 import type { InteractiveMark } from "./roster.ts";
 
+/** Zasób udostępniający operację zwolnienia. */
 interface Disposable {
   dispose(): void;
 }
 
+/** Opis zakończenia terminala: kod wyjścia, opcjonalny sygnał oraz opcjonalne wyjście błędu hosta. */
 interface TerminalExit {
   exitCode: number | null;
   signal?: string;
   hostStderr?: string;
 }
 
+/** Port pseudoterminala: identyfikator procesu, zapis, zmiana rozmiaru, sygnał, zwolnienie oraz nasłuch danych i zakończenia. */
 interface TerminalPort {
   pid: number;
   write(data: string): void;
@@ -33,6 +42,7 @@ interface TerminalPort {
   onExit(listener: (exit: TerminalExit) => void): Disposable;
 }
 
+/** Opcje utworzenia pseudoterminala: rozmiar, katalog roboczy, środowisko, gniazdo oraz dane uwierzytelniające. */
 interface TerminalOptions {
   cols: number;
   rows: number;
@@ -43,8 +53,10 @@ interface TerminalOptions {
   ptyAuth: string;
 }
 
+/** Funkcja tworząca nowy pseudoterminal dla polecenia z argumentami i opcjami. */
 type SpawnTerminal = (command: string, args: string[], options: TerminalOptions) => TerminalPort;
 
+/** Opcje dołączenia do istniejącego pseudoterminala: identyfikator zadania, czas startu, dane uwierzytelniające oraz obsługa żądania uwierzytelnienia. */
 interface AttachOptions {
   short: string;
   procStart?: string;
@@ -52,8 +64,10 @@ interface AttachOptions {
   onAuthRequired?: () => void;
 }
 
+/** Funkcja dołączająca do istniejącego pseudoterminala wskazanego gniazdem i identyfikatorem procesu. */
 type AttachTerminal = (ptySock: string, pid: number, options: AttachOptions) => TerminalPort;
 
+/** Komunikat kanału spotkaniowego od procesu roboczego do nadzorcy. */
 type RendezvousMessage =
   | { type: "heartbeat" | "auth-rejected" | "reply-rejected" | "repaint-done" }
   | { type: "done"; outcome: string }
@@ -61,30 +75,36 @@ type RendezvousMessage =
   | { type: "detach-request"; msg: string; broadcast?: boolean }
   | { type: "interactive-mark"; mark: InteractiveMark | undefined };
 
+/** Polecenie kanału spotkaniowego od nadzorcy do procesu roboczego. */
 type RendezvousCommand =
   | { type: "shutdown" | "repaint" }
   | { type: "reply"; text: string; nextTurn?: boolean }
   | { type: "attacher-caps"; caps: unknown };
 
+/** Port kanału spotkaniowego udostępniający wysyłkę polecenia oraz zamknięcie kanału. */
 interface RendezvousPort {
   send(command: RendezvousCommand): boolean;
   close(): void;
 }
 
+/** Zestaw obsług kanału spotkaniowego: komunikat, rozłączenie oraz nawiązanie połączenia. */
 interface RendezvousHandlers {
   onMessage(message: RendezvousMessage): void;
   onDisconnect(): void;
   onConnect(): void;
 }
 
+/** Funkcja nawiązująca połączenie kanału spotkaniowego z zestawem obsług oraz danymi uwierzytelniającymi. */
 type ConnectRendezvous = (
   sockPath: string,
   handlers: RendezvousHandlers,
   auth: string | undefined,
 ) => RendezvousPort;
 
+/** Wynik sondy procesu: proces żywy, zakończony albo o nieustalonym stanie. */
 type ProcessProbe = "alive" | "gone" | "unknown";
 
+/** Port procesu: sonda stanu, czas startu, wysyłka sygnału do procesu i grupy oraz wykrycie procesu zombie. */
 interface ProcessPort {
   probe(pid: number): ProcessProbe;
   startTime(pid: number): Promise<string | undefined>;
@@ -94,18 +114,33 @@ interface ProcessPort {
   exitedUnreaped(pid: number): Promise<boolean>;
 }
 
+/**
+ * Wydobywa kod błędu z wartości błędu, jeśli jest nią obiekt z polem kodu typu łańcuch znaków.
+ *
+ * @param failure Wartość błędu podlegająca analizie.
+ * @returns Kod błędu albo wartość undefined, gdy wartość nie zawiera kodu w postaci łańcucha znaków.
+ */
 function errorCode(failure: unknown): string | undefined {
   if (typeof failure !== "object" || failure === null || !("code" in failure)) return undefined;
   return typeof failure.code === "string" ? failure.code : undefined;
 }
 
-/** Nazwa procesu w `/proc/<pid>/stat` może zawierać spacje, więc pola są liczone od jej końca. */
+/**
+ * Rozdziela pola wiersza stanu procesu. Nazwa procesu może zawierać spacje, dlatego pola liczone są
+ * od końca nazwy ujętej w nawias.
+ */
 function statFields(text: string): string[] {
   const end = text.lastIndexOf(")");
   return end === -1 ? [] : text.slice(end + 2).trim().split(" ");
 }
 
-/** Czas startu to dwudzieste drugie pole wiersza stanu, w jednostkach zegara systemowego. */
+/**
+ * Wydobywa czas startu procesu z wiersza stanu. Czas startu stanowi dwudzieste drugie pole wiersza,
+ * wyrażone w jednostkach zegara systemowego.
+ *
+ * @param text Treść wiersza stanu procesu.
+ * @returns Czas startu procesu albo wartość undefined, gdy pole jest niedostępne.
+ */
 function startTimeFromStat(text: string): string | undefined {
   return statFields(text)[19] || undefined;
 }
@@ -119,6 +154,7 @@ function sendSignal(target: number, signal: string): boolean {
   }
 }
 
+/** Implementacja portu procesu oparta na systemie plików `/proc` oraz sygnałach procesu. */
 const systemProcessPort: ProcessPort = {
   probe(pid) {
     try {
@@ -155,8 +191,10 @@ const systemProcessPort: ProcessPort = {
   },
 };
 
+/** Tryb obsługi katalogu zadania: utworzenie katalogu albo wymaganie jego istnienia. */
 type DirectoryMode = "create" | "mustExist";
 
+/** Magazyn stanu zadania: odczyt, zapis, zapewnienie katalogu, odczyt przyczyny i szczegółu zakończenia oraz zbiór przypiętych zadań. */
 interface JobStore {
   read(short: string): Promise<JobState | null>;
   readStrict(short: string): Promise<JobState | null>;
@@ -168,22 +206,26 @@ interface JobStore {
   pinned(): Promise<ReadonlySet<string>>;
 }
 
+/** Polecenie uruchomienia procesu roboczego: polecenie oraz argumenty poprzedzające. */
 interface LaunchCommand {
   command: string;
   prefixArgs: string[];
 }
 
+/** Ścieżki procesu roboczego: katalog zadania oraz gniazda kanału spotkaniowego i pseudoterminala. */
 interface WorkerPaths {
   jobDirectory: string;
   rendezvousSock: string;
   ptySock: string;
 }
 
+/** Dane uwierzytelniające gniazd: klucz kanału spotkaniowego oraz klucz pseudoterminala. */
 interface SocketAuth {
   rvAuth: string;
   ptyAuth: string;
 }
 
+/** Zestaw wejściowy budowy środowiska procesu roboczego, obejmujący wysyłkę, ścieżki, uwierzytelnienie oraz znaczniki stanu. */
 interface EnvironmentInput {
   dispatch: Dispatch;
   paths: WorkerPaths;
@@ -195,13 +237,15 @@ interface EnvironmentInput {
   settledRow: boolean;
 }
 
+/** Wynik wyszukania transkryptu: znacznik obecności wiadomości, ścieżka oraz opcjonalny identyfikator procesu trzymającego blokadę katalogu sesji. */
 interface TranscriptLookup {
   hasMessages: boolean;
   path: string;
-  /** Żywy proces z blokadą `session.lock` katalogu sesji. */
+  /** Identyfikator żywego procesu trzymającego blokadę `session.lock` katalogu sesji. */
   holderPid?: number;
 }
 
+/** Port uruchomienia procesu roboczego: ścieżki, wrapper, polecenie, środowisko, wyszukanie transkryptu oraz kontrole otoczenia. */
 interface LaunchPort {
   paths(short: string): WorkerPaths;
   wrapper(): string | undefined;
@@ -217,11 +261,13 @@ interface LaunchPort {
   secretNames(): readonly string[];
 }
 
+/** Port gniazda: sprawdzenie żywotności gniazda oraz jego zakończenie. */
 interface SocketPort {
   alive(sock: string): Promise<boolean>;
   kill(sock: string): Promise<boolean>;
 }
 
+/** Port stanów utrzymywanych: dostęp do bramy, logowania, zarządzania przez host, środowiska ponownego dołączenia oraz oczekiwania powloki. */
 interface HoldsPort {
   gateway(dispatch: Dispatch): boolean;
   signIn(dispatch: Dispatch, short: string): boolean;
@@ -230,6 +276,7 @@ interface HoldsPort {
   replWaiting(replPid: number, short: string): Promise<boolean>;
 }
 
+/** Proces terminala: identyfikator procesu, obietnica zakończenia, kod sygnału, zakończenie oraz opcjonalny terminal. */
 interface TerminalProcess {
   pid: number;
   exited: Promise<number>;
@@ -238,7 +285,10 @@ interface TerminalProcess {
   terminal?: { write(data: string): void; resize(cols: number, rows: number): void; close(): void };
 }
 
-/** Wyjście pseudoterminala trafia do odbiorców jako tekst; po końcu procesu terminal się zamyka. */
+/**
+ * Tworzy pseudoterminal bezpośrednio dla polecenia. Wyjście pseudoterminala trafia do odbiorców
+ * jako tekst, a po zakończeniu procesu terminal zostaje zamknięty.
+ */
 const spawnDirectTerminal: SpawnTerminal = (command, args, options) => {
   const dataListeners = new Set<(data: string) => void>();
   const exitListeners = new Set<(exit: TerminalExit) => void>();
@@ -308,3 +358,8 @@ export type {
   SocketPort,
   HoldsPort,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

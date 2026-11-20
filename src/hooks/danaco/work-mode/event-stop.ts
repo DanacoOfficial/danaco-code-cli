@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-stop.
 //
-// Obsługa zdarzenia Stop: zamknięcie pracy z dowodem, ocena planu w trybie autonomicznym, weryfikator
-// działający w procesie odłączonym oraz decyzja, czy tura może się zakończyć.
+// Odpowiedzialność: moduł obsługuje zdarzenie zakończenia tury — zamknięcie pracy z dowodem, ocenę
+// planu w trybie autonomicznym, weryfikator działający w procesie odłączonym oraz rozstrzygnięcie,
+// czy tura może zakończyć się.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs, moduły guards/python-os, messages i
+// python-format oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -703,3 +709,8 @@ export {
   RESULT_LIMIT_IN_STATE, outputStop, guardCommands, planHash, verificationScope, failureVerifier, applyEvaluationPlan, applyPendingVerdict, resultAfterVerdicts, planToEvaluations,
   deliverEvaluationPlan, planEvaluation, exportDecisions, applyVerdictsAtEvent, verificationDetached, closeEvidence, loopVerifier, handleVerifier, handleStop,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

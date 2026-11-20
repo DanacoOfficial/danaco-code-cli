@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android-slots — gniazda sesji oraz kolejka puli Android.
+ *
+ * Odpowiedzialność: moduł zarządza gniazdami sesji puli Android: wyznacza liczbę gniazd w granicach zasobów hosta,
+ * zapisuje i odczytuje zapisy sesji, zajmuje i zwalnia gniazda, rozpoznaje i odzyskuje gniazda porzucone, prowadzi
+ * kolejkę oczekiwania na wolne gniazdo oraz składa opisy sesji i stan puli.
+ *
+ * Zależności: moduł korzysta z funkcji losowych oraz operacji systemu plików i ścieżek, z obsługi urządzenia
+ * Android, z konfiguracji Android, z obsługi wzorca Android, z funkcji konfiguracji lokalnej oraz z typu zasobów hosta.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -13,7 +25,7 @@ import type { DeviceProfile } from "./android-template.ts";
 import { settingsOf } from "./settings.ts";
 import type { HostResources } from "./stack.ts";
 
-/** Zapis sesji w katalogu gniazda; nazwy pól jak w opisie sesji maszyn Danaco. */
+/** Zapis sesji w katalogu gniazda; pola odpowiadają polom opisu sesji maszyny. */
 interface SlotRecord {
   zadanie: string;
   gniazdo: number;
@@ -26,6 +38,7 @@ interface SlotRecord {
   kontener: string;
 }
 
+/** Gniazdo sesji puli Android: numer gniazda, jego katalog oraz zapis sesji albo wartość pusta. */
 interface Slot {
   number: number;
   dir: string;
@@ -33,30 +46,45 @@ interface Slot {
 }
 
 const RECORD_FILE = "session.json";
-/** Starty sesji trwające w tym procesie (identyfikatory zapisów gniazd); inny proces rozpoznaje start po żywym `pid`. */
+/** Zbiór identyfikatorów zapisów gniazd, których start trwa w bieżącym procesie; inny proces rozpoznaje start po żywym identyfikatorze procesu. */
 const STARTING = new Set<string>();
 const MILLISECONDS = 1000;
 const GIGABYTE_DIGITS = 10;
 
+/** Wyznacza katalog gniazd w katalogu stanu puli. */
 function slotsRoot(stateDir: string): string {
   return join(stateDir, "slots");
 }
 
+/** Wyznacza katalog pojedynczego gniazda o danym numerze. */
 function slotDir(stateDir: string, number: number): string {
   return join(slotsRoot(stateDir), String(number));
 }
 
+/** Wyznacza katalog kolejki oczekiwania w katalogu stanu puli. */
 function queueRoot(stateDir: string): string {
   return join(stateDir, "queue");
 }
 
-/** Liczba gniazd: ustawienie Operatora ograniczone zasobami hosta, które pomieszczą tyle emulatorów naraz. */
+/**
+ * Wyznacza liczbę gniazd: wartość konfiguracji ograniczoną zasobami hosta, które pomieszczą tyle emulatorów równocześnie.
+ *
+ * @param settings Ustawienia stosu Android wskazujące liczbę gniazd oraz zasoby jednego emulatora.
+ * @param host Zasoby hosta.
+ * @returns Liczba gniazd dopuszczalna na hoście.
+ */
 function slotCount(settings: AndroidSettings, host: HostResources): number {
   const byCpu = settings.CPUS > 0 ? Math.floor(host.cpus / settings.CPUS) : settings.SLOTS;
   const byMemory = settings.MEMORY_MB > 0 ? Math.floor(host.memoryMb / settings.MEMORY_MB) : settings.SLOTS;
   return Math.max(1, Math.min(settings.SLOTS, byCpu, byMemory));
 }
 
+/**
+ * Odczytuje zapis sesji z katalogu gniazda.
+ *
+ * @param dir Katalog gniazda.
+ * @returns Zapis sesji albo wartość pusta, gdy zapis jest nieczytelny albo niepoprawny.
+ */
 function readRecord(dir: string): SlotRecord | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(join(dir, RECORD_FILE), "utf8"));
@@ -66,12 +94,24 @@ function readRecord(dir: string): SlotRecord | null {
   }
 }
 
+/**
+ * Zapisuje zapis sesji do katalogu gniazda w sposób atomowy.
+ *
+ * @param dir Katalog gniazda.
+ * @param record Zapis sesji.
+ */
 function writeRecord(dir: string, record: SlotRecord): void {
   const staged = join(dir, RECORD_FILE + "." + randomUUID());
   writeFileSync(staged, JSON.stringify(record));
   renameSync(staged, join(dir, RECORD_FILE));
 }
 
+/**
+ * Wylicza gniazda sesji w katalogu stanu puli wraz z ich zapisami.
+ *
+ * @param stateDir Katalog stanu puli.
+ * @returns Lista gniazd uporządkowana według numeru.
+ */
 function listSlots(stateDir: string): Slot[] {
   let names: string[];
   try {
@@ -86,11 +126,25 @@ function listSlots(stateDir: string): Slot[] {
     .map((number) => ({ number, dir: slotDir(stateDir, number), record: readRecord(slotDir(stateDir, number)) }));
 }
 
+/**
+ * Wyszukuje gniazdo z sesją wskazanego zadania.
+ *
+ * @param stateDir Katalog stanu puli.
+ * @param vmSession Identyfikator zadania sesji.
+ * @returns Gniazdo z sesją zadania albo wartość pusta.
+ */
 function findOwn(stateDir: string, vmSession: string): Slot | undefined {
   return listSlots(stateDir).find((slot) => slot.record?.zadanie === vmSession);
 }
 
-/** Zajmuje gniazdo: katalog z zapisem sesji przenoszony zmianą nazwy, więc gniazdo dostaje jeden proces. */
+/**
+ * Zajmuje wolne gniazdo, przenosząc katalog z zapisem sesji zmianą nazwy, tak aby gniazdo otrzymał tylko jeden proces.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param count Liczba dostępnych gniazd.
+ * @param profile Profil urządzenia sesji.
+ * @returns Zajęte gniazdo albo wartość pusta, gdy wszystkie gniazda są zajęte.
+ */
 function claimSlot(run: AndroidRun, count: number, profile: DeviceProfile): Slot | null {
   const stateDir = run.local.stateDir;
   const root = slotsRoot(stateDir);
@@ -124,22 +178,44 @@ function claimSlot(run: AndroidRun, count: number, profile: DeviceProfile): Slot
   return null;
 }
 
-/** Kończy sesję gniazda: kontener emulatora i katalog gniazda (warstwy sesji, przesłane i pobierane pliki). */
+/**
+ * Kończy sesję gniazda: usuwa kontener emulatora oraz katalog gniazda wraz z warstwami sesji i przesyłanymi plikami.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ */
 async function releaseSlot(run: AndroidRun, slot: Slot): Promise<void> {
   await removeContainers(run, [slot.record?.kontener ?? slotContainerName(settingsOf(run.local), run.local.stateDir, String(slot.number))]);
   rmSync(slot.dir, { recursive: true, force: true });
 }
 
+/**
+ * Sprawdza, czy start sesji zapisanej w gnieździe trwa; dla bieżącego procesu na podstawie zbioru startów, dla innego na podstawie żywego identyfikatora procesu.
+ *
+ * @param record Zapis sesji.
+ * @returns Wartość prawda, gdy start sesji trwa.
+ */
 function startInProgress(record: SlotRecord): boolean {
   if (record.gotowa) return false;
   return record.pid === process.pid ? STARTING.has(record.id) : isAlive(record.pid);
 }
 
+/**
+ * Odnotowuje zakończenie startu sesji gniazda.
+ *
+ * @param slot Gniazdo sesji.
+ */
 function finishStart(slot: Slot): void {
   if (slot.record !== null) STARTING.delete(slot.record.id);
 }
 
-/** Gniazdo porzucone: start przerwany razem z procesem albo gotowa sesja, której kontener już nie działa. */
+/**
+ * Sprawdza, czy gniazdo jest porzucone: jego start został przerwany wraz z procesem albo gotowa sesja nie ma już działającego kontenera.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @returns Wartość prawda, gdy gniazdo jest porzucone.
+ */
 async function isAbandoned(run: AndroidRun, slot: Slot): Promise<boolean> {
   const record = slot.record;
   if (record === null) return true;
@@ -147,10 +223,16 @@ async function isAbandoned(run: AndroidRun, slot: Slot): Promise<boolean> {
   return !(await isRunning(run, record.kontener));
 }
 
+/**
+ * Zwalnia porzucone gniazda sesji.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ */
 async function reclaimAbandoned(run: AndroidRun): Promise<void> {
   for (const slot of listSlots(run.local.stateDir)) if (await isAbandoned(run, slot)) await releaseSlot(run, slot);
 }
 
+/** Wpis kolejki oczekiwania: plik wpisu, identyfikator zadania, znacznik dołączenia oraz identyfikator procesu. */
 interface QueueEntry {
   file: string;
   zadanie: string;
@@ -158,6 +240,12 @@ interface QueueEntry {
   pid: number;
 }
 
+/**
+ * Wylicza żywe wpisy kolejki oczekiwania w kolejności dołączenia.
+ *
+ * @param stateDir Katalog stanu puli.
+ * @returns Lista żywych wpisów kolejki.
+ */
 function queueEntries(stateDir: string): QueueEntry[] {
   let names: string[];
   try {
@@ -178,8 +266,15 @@ function queueEntries(stateDir: string): QueueEntry[] {
 }
 
 /**
- * Czeka w kolejce na wolne gniazdo najwyżej `queueS`; gniazdo zajmuje pierwszy żywy wpis kolejki, a porzucone gniazda
- * są zwalniane przy każdym przejściu.
+ * Oczekuje w kolejce na wolne gniazdo najwyżej przez zadany czas; gniazdo zajmuje pierwszy żywy wpis kolejki, a
+ * porzucone gniazda są zwalniane przy każdym przejściu.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param count Liczba dostępnych gniazd.
+ * @param queueS Maksymalny czas oczekiwania w sekundach.
+ * @param profile Profil urządzenia sesji.
+ * @returns Zajęte gniazdo sesji.
+ * @throws AndroidError, gdy wszystkie gniazda pozostaną zajęte przez cały czas oczekiwania.
  */
 async function waitForSlot(run: AndroidRun, count: number, queueS: number, profile: DeviceProfile): Promise<Slot> {
   const stateDir = run.local.stateDir;
@@ -207,11 +302,19 @@ async function waitForSlot(run: AndroidRun, count: number, queueS: number, profi
   }
 }
 
+/** Przelicza czas z milisekund na pełne sekundy, nie mniej niż zero. */
 function seconds(ms: number): number {
   return Math.max(0, Math.floor(ms / MILLISECONDS));
 }
 
-/** Opis sesji w polach maszyn Danaco. */
+/**
+ * Składa opis sesji w polach opisu sesji maszyny.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param record Zapis sesji.
+ * @param ready Znacznik gotowości sesji; domyślnie gotowość z zapisu.
+ * @returns Pola opisu sesji.
+ */
 function describeSession(run: AndroidRun, record: SlotRecord, ready = record.gotowa): Record<string, unknown> {
   const now = run.local.call.context.clock.now();
   return {
@@ -229,14 +332,24 @@ function describeSession(run: AndroidRun, record: SlotRecord, ready = record.got
   };
 }
 
-/** Odnotowuje użycie sesji (pole `bezczynna_s`). */
+/**
+ * Odnotowuje użycie sesji, przesuwając jej znacznik ostatniej aktywności.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ */
 function touchRecord(run: AndroidRun, slot: Slot): void {
   if (slot.record === null) return;
   slot.record.last_seen = run.local.call.context.clock.now();
   writeRecord(slot.dir, slot.record);
 }
 
-/** Stan puli w polach operacji `stan` maszyn Danaco; sesja gotowa bez działającego kontenera ma `gotowa: false`. */
+/**
+ * Składa stan puli Android w polach operacji stanu; sesja gotowa bez działającego kontenera otrzymuje znacznik niegotowości.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @returns Pola stanu puli Android wraz z sesjami, kolejką i stanem wzorca.
+ */
 async function describePool(run: AndroidRun): Promise<Record<string, unknown>> {
   const stateDir = run.local.stateDir;
   const now = run.local.call.context.clock.now();
@@ -268,3 +381,11 @@ async function describePool(run: AndroidRun): Promise<Record<string, unknown>> {
 
 export { slotCount, writeRecord, findOwn, releaseSlot, startInProgress, finishStart, waitForSlot, describeSession, touchRecord, describePool };
 export type { Slot };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-loops.
 //
-// Procesy w tle trybów pracy: obserwator transkryptu, nadzorca i debuger. Czas, pliki, blokady,
-// sygnały i uruchamianie odłączonych procesów przechodzą przez porty, więc pętle odtwarza się
-// na czasie wirtualnym i porównuje z pierwowzorem.
+// Odpowiedzialność: moduł realizuje procesy działające w tle trybu pracy — obserwator transkryptu,
+// nadzorcę oraz debuger. Operacje czasu, plików, blokad, sygnałów i uruchamiania procesów
+// odłączonych realizowane są przez porty, dzięki czemu pętle można wykonywać na czasie wirtualnym.
+//
+// Zależności: biblioteka standardowa node:path, moduł python-format oraz moduły work-mode commands,
+// command-queue, event-loops-settings, python-digits, python-io, python-value i state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { join } from "node:path";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonSplit } from "../python-format.ts";
@@ -20,6 +25,7 @@ import { safeSession } from "./state.ts";
 
 const PASSWORD_COMMAND = new RegExp(`(?:^[${PYTHON_SPACE_CLASS}]*|<command-name>[${PYTHON_SPACE_CLASS}]*)/(?:[${PYTHON_WORD_CLASS}.-]+:)?(?:auth|password|has[lł]o)(?![${PYTHON_WORD_CLASS}])`, "iu");
 
+/** Rodzaj procesu odłączonego uruchamianego w tle. */
 type DetachedKind = "observer" | "nadzor" | "debug" | "dorazna" | "weryfikator";
 
 /** Plik blokady procesu: trzymanie blokady trwa do `close`. */
@@ -30,6 +36,7 @@ interface LockFile {
   close(): void;
 }
 
+/** Port operacji systemowych pętli procesów w tle: czas, pliki, blokady, sygnały i katalog stanu. */
 interface LoopSystem {
   monotonic(): number;
   sleep(seconds: number): Promise<void>;
@@ -43,6 +50,7 @@ interface LoopSystem {
   prepareStateDirectory(directory: string): void;
 }
 
+/** Port operacji na procesie klienta: wyznaczanie identyfikatora oraz przerywanie i wznawianie tury. */
 interface ObserverProcesses {
   pidClient(): number | null;
   interruptTurn(client: number | null): boolean;
@@ -50,6 +58,7 @@ interface ObserverProcesses {
   rowCommands(pid: number): string;
 }
 
+/** Port odczytu transkryptu: wiadomości kolejki, stan oczekiwania na narzędzie i przerwanie tury. */
 interface TranscriptView {
   messages(path: string): QueueEntry[];
   lastsTool(path: string): boolean;
@@ -61,13 +70,16 @@ interface DetachedLauncher {
   launch(kind: DetachedKind, event: PyDict, client: number | null): void | Promise<void>;
 }
 
+/** Port magazynu stanu pętli: katalog stanu oraz odczyt stanu sesji. */
 interface LoopStore {
   readonly katalog: string;
   load(session: string): PyDict;
 }
 
+/** Pętla procesu w tle wykonywana na zdarzeniu, kliencie oraz stanie sesji. */
 type ProcessLoop = (event: PyDict, client: number | null, store: LoopStore, session: string, diagnostics: (text: string) => void) => number | Promise<number>;
 
+/** Zbiorcze zależności pętli procesów w tle łączące porty systemu, procesów, transkryptu i launchera. */
 interface LoopDeps {
   readonly pid: number;
   readonly settings: LoopSettings;
@@ -84,10 +96,22 @@ interface LoopDeps {
   readonly debuggerLoop: ProcessLoop;
 }
 
+/**
+ * Składa reprezentację tekstową wartości opcjonalnej zgodną z zapisem środowiska wykonawczego Python.
+ *
+ * @param value Liczba albo wartość pusta.
+ * @returns Tekstowa reprezentacja liczby albo oznaczenie braku wartości.
+ */
 function pyOptional(value: number | null): string {
   return value === null ? "None" : String(value);
 }
 
+/**
+ * Składa reprezentację tekstową wartości logicznej zgodną z zapisem środowiska wykonawczego Python.
+ *
+ * @param value Wartość logiczna.
+ * @returns Tekstowa reprezentacja wartości logicznej.
+ */
 function pyBool(value: boolean): string {
   return value ? "True" : "False";
 }
@@ -105,7 +129,13 @@ const ERRNO_TEXT: Readonly<Record<string, string>> = {
   EISDIR: "Is a directory",
 };
 
-/** Zapis błędu systemowego jak `repr` wyjątku w pierwowzorze; opis tekstowy jest dostępny tylko dla częstych kodów. */
+/**
+ * Składa reprezentację tekstową błędu systemu operacyjnego zgodną z zapisem `repr` wyjątku; opis
+ * tekstowy jest dostępny wyłącznie dla najczęstszych kodów błędów.
+ *
+ * @param failure Przechwycony błąd systemu operacyjnego.
+ * @returns Tekstowa reprezentacja błędu z nazwą, numerem oraz opisem.
+ */
 function reprOsError(failure: unknown): string {
   const error = failure as NodeJS.ErrnoException;
   const code = typeof error.code === "string" ? error.code : "";
@@ -320,14 +350,41 @@ function armObserverSafely(deps: LoopDeps, event: PyDict, session: string, store
   return safely(deps, "uzbrojenie nie powiodlo sie", () => armObserver(deps, event, session, store));
 }
 
+/**
+ * Uzbraja proces nadzorcy dla zadanej sesji.
+ *
+ * @param deps Zależności pętli procesów w tle.
+ * @param event Słownik danych zdarzenia.
+ * @param session Identyfikator sesji.
+ * @param store Magazyn stanu pętli.
+ * @returns Obietnica rozwiązywana po uzbrojeniu procesu nadzorcy.
+ */
 function armSupervisor(deps: LoopDeps, event: PyDict, session: string, store: LoopStore): Promise<void> {
   return armProcess(deps, "nadzor", event, session, store);
 }
 
+/**
+ * Uzbraja proces nadzorcy, pomijając błędy, aby nie zatrzymać obsługi zdarzenia.
+ *
+ * @param deps Zależności pętli procesów w tle.
+ * @param event Słownik danych zdarzenia.
+ * @param session Identyfikator sesji.
+ * @param store Magazyn stanu pętli.
+ * @returns Obietnica rozwiązywana po próbie uzbrojenia procesu nadzorcy.
+ */
 function armSupervisorSafely(deps: LoopDeps, event: PyDict, session: string, store: LoopStore): Promise<void> {
   return safely(deps, "uzbrojenie nadzorcy nie powiodlo sie", () => armSupervisor(deps, event, session, store));
 }
 
+/**
+ * Uzbraja proces debugera, pomijając błędy, aby nie zatrzymać obsługi zdarzenia.
+ *
+ * @param deps Zależności pętli procesów w tle.
+ * @param event Słownik danych zdarzenia.
+ * @param session Identyfikator sesji.
+ * @param store Magazyn stanu pętli.
+ * @returns Obietnica rozwiązywana po próbie uzbrojenia procesu debugera.
+ */
 function armDebuggerSafely(deps: LoopDeps, event: PyDict, session: string, store: LoopStore): Promise<void> {
   return safely(deps, "uzbrojenie debugera nie powiodlo sie", () => armProcess(deps, "debug", event, session, store));
 }
@@ -347,3 +404,8 @@ export {
   armWhenSupervisionEnabled, reprOsError, PASSWORD_COMMAND,
 };
 export type { DetachedKind, LockFile, LoopSystem, ObserverProcesses, TranscriptView, DetachedLauncher, LoopStore, ProcessLoop, LoopDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

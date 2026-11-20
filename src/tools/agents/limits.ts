@@ -3,15 +3,22 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Limity narzędzia Agent: konfigurowalna głębokość zagnieżdżenia, współbieżność i liczba agentów na
-// sesję oraz rozwiązanie wysiłku lower/higher względem rodzica, jak w pierwowzorze.
+// Moduł: limity i poziom wysiłku narzędzia Agent.
+// Odpowiedzialność: moduł definiuje grupę zmiennych AGENT sterującą głębokością zagnieżdżenia,
+// współbieżnością i liczbą agentów na sesję, sprawdza limity uruchomienia subagenta oraz rozstrzyga
+// poziom wysiłku modelu, w tym wartości względne lower i higher względem agenta nadrzędnego.
+// Zależności: moduł korzysta z funkcji definicji i odczytu grupy zmiennych, z typu poziomu wysiłku
+// oraz z typów współdzielonych opisujących ustawienia wysiłku, limity i zużycie uruchomień.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 import type { Effort } from "../../agents/types.ts";
 import type { EffortSetting, LimitCheck, SpawnLimits, SpawnUsage } from "../../agents/shared-types.ts";
 
-/** Grupa AGENT (rozszerzenie A1); limit równy zero nie jest egzekwowany. */
+/**
+ * Definicja grupy zmiennych środowiskowych AGENT sterującej uruchamianiem subagentów. Limit o
+ * wartości zero oznacza brak egzekwowania danego ograniczenia.
+ */
 const AGENT_TOOL = defineGroup("AGENT", {
   MAX_SPAWN_DEPTH: { kind: "number", fallback: 1 },
   MAX_CONCURRENT: { kind: "number", fallback: 5 },
@@ -24,24 +31,54 @@ const AGENT_TOOL = defineGroup("AGENT", {
   HANDBACK_ENABLE: { kind: "boolean", fallback: true },
 });
 
+/** Znormalizowane wartości grupy zmiennych AGENT sterującej uruchamianiem subagentów. */
 type AgentToolLimits = Values<typeof AGENT_TOOL.members>;
 
+/** Porządek poziomów wysiłku modelu od najniższego do najwyższego. */
 const EFFORT_ORDER: readonly Effort[] = ["low", "medium", "high", "xhigh", "max"];
 
+/**
+ * Odczytuje grupę zmiennych AGENT z podanego źródła środowiska i zwraca znormalizowane limity.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są wartości grupy.
+ * @returns Struktura limitów narzędzia Agent.
+ */
 function readAgentToolLimits(env: EnvSource): AgentToolLimits {
   return readGroup(AGENT_TOOL, env);
 }
 
+/**
+ * Wyodrębnia z limitów narzędzia Agent limity uruchomienia subagenta: głębokość zagnieżdżenia,
+ * współbieżność i liczbę agentów na sesję.
+ *
+ * @param limits Limity narzędzia Agent.
+ * @returns Struktura limitów uruchomienia subagenta.
+ */
 function spawnLimitsOf(limits: AgentToolLimits): SpawnLimits {
   return { maxDepth: limits.MAX_SPAWN_DEPTH, maxConcurrent: limits.MAX_CONCURRENT, maxPerSession: limits.MAX_PER_SESSION };
 }
 
+/**
+ * Buduje komunikat o przekroczeniu limitu głębokości zagnieżdżenia subagentów, podając bieżącą
+ * głębokość i limit oraz wskazówkę dalszego postępowania.
+ *
+ * @param usage Bieżące zużycie uruchomień z głębokością zagnieżdżenia.
+ * @param limits Limity uruchomienia subagenta.
+ * @returns Komunikat opisujący przekroczenie limitu głębokości.
+ */
 function depthMessage(usage: SpawnUsage, limits: SpawnLimits): string {
   return "Subagent nesting limit reached (depth " + String(usage.depth) + " of " + String(limits.maxDepth) +
     "). Complete this task directly using your tools instead of spawning another agent. If deeper nesting is required, raise DANACO_AGENT_MAX_SPAWN_DEPTH.";
 }
 
-/** Pierwszy przekroczony limit (głębokość, współbieżność, sesja) zatrzymuje spawn z powodem. */
+/**
+ * Sprawdza limity uruchomienia subagenta w kolejności: głębokość zagnieżdżenia, współbieżność i
+ * liczba agentów na sesję. Pierwszy przekroczony limit zatrzymuje uruchomienie wraz z komunikatem.
+ *
+ * @param limits Limity uruchomienia subagenta.
+ * @param usage Bieżące zużycie uruchomień.
+ * @returns Wynik kontroli zezwalający na uruchomienie albo wskazujący przekroczony limit i komunikat.
+ */
 function checkSpawnLimits(limits: SpawnLimits, usage: SpawnUsage): LimitCheck {
   if (limits.maxDepth > 0 && usage.depth >= limits.maxDepth)
     return { allowed: false, limit: "maxDepth", message: depthMessage(usage, limits) };
@@ -52,12 +89,28 @@ function checkSpawnLimits(limits: SpawnLimits, usage: SpawnUsage): LimitCheck {
   return { allowed: true };
 }
 
-/** Agent w tle (DANACO_SUBAGENT=1) jest na głębokości 1, sesja główna na 0. */
+/**
+ * Ustala bieżącą głębokość zagnieżdżenia na podstawie środowiska: proces agenta w tle oznaczony
+ * zmienną DANACO_SUBAGENT jest na głębokości pierwszej, a sesja główna na głębokości zerowej.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Głębokość zagnieżdżenia równa jeden dla procesu agenta w tle albo zero dla sesji głównej.
+ */
 function currentDepth(env: EnvSource): number {
   return env["DANACO_SUBAGENT"] === "1" ? 1 : 0;
 }
 
-/** Wartość bezwzględna przechodzi wprost; lower/higher przesuwa o poziom względem rodzica. */
+/**
+ * Rozstrzyga poziom wysiłku modelu: wartość bezwzględna przekazywana jest wprost, a wartość względna
+ * lower albo higher przesuwa poziom o jeden stopień względem agenta nadrzędnego, z ograniczeniem do
+ * dostępnego zakresu. Gdy rozwiązywanie względne jest wyłączone, zwracany jest poziom agenta
+ * nadrzędnego.
+ *
+ * @param parent Poziom wysiłku agenta nadrzędnego.
+ * @param setting Ustawienie wysiłku: wartość bezwzględna albo względna lower lub higher.
+ * @param relativeEnabled Wartość logiczna włączająca rozwiązywanie wartości względnych.
+ * @returns Rozstrzygnięty poziom wysiłku modelu.
+ */
 function resolveEffort(parent: Effort, setting: EffortSetting, relativeEnabled: boolean): Effort {
   if (setting !== "lower" && setting !== "higher") return setting;
   if (!relativeEnabled) return parent;
@@ -70,3 +123,9 @@ function resolveEffort(parent: Effort, setting: EffortSetting, relativeEnabled: 
 
 export { AGENT_TOOL, EFFORT_ORDER, checkSpawnLimits, currentDepth, depthMessage, readAgentToolLimits, resolveEffort, spawnLimitsOf };
 export type { AgentToolLimits };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,9 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Render zapisuje profile serwera w `/etc/danaco/<konto>/<projekt>/<profil>/`, a katalog testowy
-// trzyma je w podkatalogu `profiles`; moduł odnajduje profil w obu układach.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: launcher/profiles (odnajdywanie profili uruchomienia i wykazu zmiennych).
+// Odpowiedzialność: moduł odnajduje profile uruchomienia w dwóch układach katalogów — w układzie
+//   serwerowym opartym na katalogu konta, projektu i profilu oraz w układzie pomocniczym z
+//   podkatalogiem `profiles` — wyznacza ścieżki plików uruchomienia, rozwiązuje dowiązania etapu
+//   do programu wykonywalnego oraz wczytuje wykaz zmiennych klasy zabronionej.
+// Zależności: moduł korzysta z operacji systemu plików, funkcji odczytu nazwy serwera oraz funkcji
+//   łączenia ścieżek biblioteki standardowej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { accessSync, constants } from "node:fs";
@@ -20,6 +27,7 @@ const CONFIG_RESERVED = new Set(["secrets", "password", "rules"]);
 const CONFIG_ACCOUNT_RESERVED = new Set(["desktop", "keys", "rules"]);
 const VARIABLES_CATALOG = "danaco-config/danaco-code-cli-config/variables/code-cli-variables.json";
 
+/** Błąd zgłaszany, gdy profil uruchomienia albo wykaz zmiennych nie może zostać odczytany. */
 class ProfileError extends Error {
   constructor(message: string) {
     super(message);
@@ -27,6 +35,13 @@ class ProfileError extends Error {
   }
 }
 
+/**
+ * Ustala nazwę serwera lokalnego na podstawie nazwy hosta i weryfikuje jej obsługę.
+ *
+ * @param name Nazwa hosta, z której wyodrębniana jest nazwa serwera; domyślnie nazwa bieżącego hosta.
+ * @returns Nazwa obsługiwanego serwera lokalnego.
+ * @throws ProfileError, gdy wyznaczona nazwa serwera nie należy do zbioru obsługiwanych serwerów.
+ */
 function localServer(name: string = hostname()): string {
   const server = name.split(".")[0] ?? "";
   if (!(SERVERS as readonly string[]).includes(server)) {
@@ -36,10 +51,22 @@ function localServer(name: string = hostname()): string {
   return server;
 }
 
+/**
+ * Wyznacza katalog magazynu konfiguracji sesji na podanym serwerze.
+ *
+ * @param server Nazwa serwera, w którego przestrzeni danych umieszczony jest magazyn.
+ * @returns Bezwzględna ścieżka katalogu magazynu konfiguracji sesji.
+ */
 function storeDirectory(server: string): string {
   return `/${server}/danaco-services/${STORE_NAME}`;
 }
 
+/**
+ * Rozstrzyga, czy podany katalog magazynu jest katalogiem serwerowym obsługiwanego serwera.
+ *
+ * @param store Ścieżka katalogu magazynu konfiguracji sesji do sprawdzenia.
+ * @returns Wartość logiczna wskazująca, czy katalog jest kanonicznym katalogiem serwerowym.
+ */
 function isServerStore(store: string): boolean {
   const server = store.split(sep).filter(Boolean)[0] ?? "";
   return (SERVERS as readonly string[]).includes(server) && store === storeDirectory(server);
@@ -54,6 +81,13 @@ interface ProfileLayout {
   serverStore: boolean;
 }
 
+/**
+ * Składa opis układu katalogów profili na podstawie katalogu magazynu oraz katalogu głównego.
+ *
+ * @param store Ścieżka katalogu magazynu konfiguracji sesji.
+ * @param root Katalog główny, w którym wyszukiwane są katalogi kont z profilami.
+ * @returns Opis układu katalogów profili ze znacznikiem układu serwerowego.
+ */
 function layoutFor(store: string, root: string): ProfileLayout {
   return { root, serverStore: isServerStore(store) };
 }
@@ -135,12 +169,28 @@ function renderedProfiles(store: string, layout: ProfileLayout): Map<string, str
   return new Map([...result.entries()].sort(([left], [right]) => left.localeCompare(right)));
 }
 
+/**
+ * Wyznacza ścieżkę pliku uruchomienia profilu w rozpoznanym układzie katalogów.
+ *
+ * @param store Ścieżka katalogu magazynu konfiguracji sesji.
+ * @param profile Identyfikator profilu w postaci `<projekt>/<profil>`.
+ * @param layout Opis układu katalogów profili.
+ * @returns Bezwzględna ścieżka pliku uruchomienia profilu.
+ */
 function launchPath(store: string, profile: string, layout: ProfileLayout): string {
   return join(profileDirectory(store, profile, layout), LAUNCH_FILE_NAME);
 }
 
-// Dowiązanie etapu musi wskazywać uruchamialny plik wewnątrz katalogu usługi, inaczej start jest
-// przerwany.
+/**
+ * Rozwiązuje dowiązanie etapu do programu wykonywalnego wewnątrz katalogu usługi. Dowiązanie musi
+ * wskazywać plik wykonywalny położony w katalogu usługi, w przeciwnym razie start jest przerywany.
+ *
+ * @param store Ścieżka katalogu usługi, w którym musi pozostać cel dowiązania.
+ * @param stage Nazwa etapu identyfikująca dowiązanie programu.
+ * @returns Ścieżka dowiązania etapu wskazującego program wykonywalny.
+ * @throws ProfileError, gdy dowiązanie nie istnieje, nie jest dowiązaniem symbolicznym, nie wskazuje
+ *   pliku wykonywalnego albo wskazuje plik poza katalogiem usługi.
+ */
 function stageProgram(store: string, stage: string): string {
   const link = join(store, "bin", `${STORE_NAME}-${stage}`);
   let target: string;
@@ -160,6 +210,12 @@ function stageProgram(store: string, stage: string): string {
   return link;
 }
 
+/**
+ * Odczytuje numer wersji programu z celu dowiązania etapu.
+ *
+ * @param link Ścieżka dowiązania etapu, którego cel zawiera numer wersji.
+ * @returns Numer wersji w postaci `major.minor.patch` albo znak zapytania, gdy nie można go ustalić.
+ */
 function stageVersion(link: string): string {
   let target: string;
   try {
@@ -171,7 +227,15 @@ function stageVersion(link: string): string {
   return match?.[1] ?? "?";
 }
 
-// Brak albo uszkodzenie wykazu zmiennych przerywa start sesji, bo nie wiadomo, czego zabronić.
+/**
+ * Wczytuje wykaz zmiennych klasy zabronionej dla podanego serwera. Brak albo uszkodzenie wykazu
+ * przerywa start sesji, ponieważ bez niego nie można ustalić zbioru zmiennych zabronionych.
+ *
+ * @param server Nazwa serwera, dla którego odczytywany jest wykaz zmiennych.
+ * @param root Katalog główny, względem którego rozwiązywana jest ścieżka wykazu; domyślnie katalog główny systemu plików.
+ * @returns Zbiór nazw zmiennych oznaczonych w wykazie jako zabronione.
+ * @throws ProfileError, gdy wykaz zmiennych nie może zostać odczytany ani przetworzony.
+ */
 function forbiddenVariables(server: string, root = "/"): Set<string> {
   const path = join(root, server, VARIABLES_CATALOG);
   try {
@@ -205,3 +269,11 @@ export {
   forbiddenVariables,
 };
 export type { ProfileLayout };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

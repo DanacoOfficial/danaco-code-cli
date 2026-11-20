@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/studio — stos uruchomieniowy sandboxa projektowego puli lokalnej.
+ *
+ * Odpowiedzialność: moduł realizuje operacje sandboxa projektowego: składa stan rodzajów i pul, wykonuje polecenia
+ * powłoki, wykonuje zrzut ekranu i sterowanie przez klienta ekranu zdalnego, obsługuje podgląd, zmianę profilu,
+ * przesyłanie plików, renderowanie i arkusze podglądu oraz udostępnia definicję stosu puli.
+ *
+ * Zależności: moduł korzysta z typu wyniku, z typów operacji i akcji wskaźnika, z funkcji konfiguracji lokalnej,
+ * z typów kontekstu i stosu, z obsługi plików, podstaw, renderów i sesji sandboxa, z konfiguracji sandboxa oraz
+ * z klienta ekranu zdalnego.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { VmResult } from "../backend.ts";
 import type { OperationOf, PointerAction } from "../requests.ts";
@@ -18,12 +31,19 @@ import { readStudioSettings, studioKinds, words } from "./studio-settings.ts";
 import { readVncSettings, vncInput, vncScreenshot } from "./vnc.ts";
 import type { VncCapture, VncReplay, VncTarget } from "./vnc.ts";
 
-/** Klient ekranu sandboxa; domyślnie klient VNC formy lokalnej, w testach zastępczy. */
+/**
+ * Klient ekranu sandboxa projektowego. Metody wykonują zrzut ekranu oraz odtwarzają serię akcji wejściowych;
+ * domyślną implementacją jest klient ekranu zdalnego puli lokalnej.
+ */
 interface StudioScreen {
   screenshot(target: VncTarget): Promise<VncCapture>;
   input(target: VncTarget, actions: readonly PointerAction[]): Promise<VncReplay>;
 }
 
+/**
+ * Wynik operacji sandboxa projektowego przed złożeniem w wynik maszyny. Pola niosą kod zakończenia, strumienie
+ * wyniku i błędu oraz znacznik przekroczenia czasu.
+ */
 interface Outcome {
   code: number;
   stdout: string;
@@ -31,11 +51,22 @@ interface Outcome {
   timedOut: boolean;
 }
 
+/**
+ * Składa wynik powodzenia operacji, zapisując wartość jako dokument JSON w strumieniu wyniku.
+ *
+ * @param value Wartość serializowana do dokumentu JSON.
+ * @returns Wynik powodzenia operacji.
+ */
 function json(value: unknown): Outcome {
   return { code: 0, stdout: JSON.stringify(value), stderr: "", timedOut: false };
 }
 
-/** Stan rodzajów sandboxa; bez profilu i bez jednoznacznej sesji suma wszystkich rodzajów. */
+/**
+ * Składa stan rodzajów sandboxa projektowego; bez profilu i bez jednoznacznej sesji zwraca stan zbiorczy wszystkich rodzajów.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @returns Wynik ze stanem rodzajów sandboxa projektowego.
+ */
 async function statusOutcome(run: StudioRun): Promise<Outcome> {
   await refreshRenders(run);
   const sessions = loadSessions(run);
@@ -49,6 +80,12 @@ async function statusOutcome(run: StudioRun): Promise<Outcome> {
   return json({ strefa: "design-studio", katalog: run.root, wolne_gb: pools[0]?.["wolne_gb"] ?? null, gniazda: run.settings.SLOTS * kinds.length, sesje: all, sesja: all[0] ?? null, kolejka: [], strefy: pools.map((pool) => pool["strefa"]), ...extra });
 }
 
+/**
+ * Składa stan wszystkich pul sandboxa projektowego.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @returns Wynik ze stanem pul sandboxa projektowego.
+ */
 async function poolsOutcome(run: StudioRun): Promise<Outcome> {
   const sessions = loadSessions(run);
   const states = await containerStates(run, "sesja");
@@ -57,7 +94,13 @@ async function poolsOutcome(run: StudioRun): Promise<Outcome> {
   return json(pools);
 }
 
-/** Polecenie bash w katalogu pracy sandboxa; limit polecenia pilnuje program `timeout` w kontenerze. */
+/**
+ * Wykonuje polecenie powłoki w katalogu pracy sandboxa; limit polecenia egzekwuje program ograniczenia czasu w kontenerze.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @returns Wynik wykonania polecenia.
+ */
 async function execOutcome(run: StudioRun, session: Session): Promise<Outcome> {
   const operation = run.local.call.request.operation as OperationOf<"exec">;
   const s = run.settings;
@@ -79,6 +122,14 @@ async function execOutcome(run: StudioRun, session: Session): Promise<Outcome> {
   return { code: timedOut ? numbers.TIMEOUT_CODE : (outcome.exitCode ?? settingsOf(run.local).ERROR_CODE), stdout: outcome.stdout, stderr: outcome.stderr, timedOut };
 }
 
+/**
+ * Składa cel połączenia klienta ekranu zdalnego dla sesji sandboxa.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @returns Cel połączenia klienta ekranu zdalnego.
+ * @throws StudioError, gdy sesja nie udostępnia sieci kontenera wymaganej do obsługi ekranu.
+ */
 function screenTarget(run: StudioRun, session: Session): VncTarget {
   const ports = session.record.porty;
   if (ports === null) throw new StudioError("ekran sandboxa wymaga sieci kontenera; DANACO_VM_LOCAL_STUDIO_NETWORK=none wyłącza zrzut, sterowanie i podgląd");
@@ -94,6 +145,15 @@ function screenTarget(run: StudioRun, session: Session): VncTarget {
   };
 }
 
+/**
+ * Wykonuje zrzut ekranu sesji sandboxa i zapisuje obraz po stronie hosta.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @param screen Klient ekranu sandboxa.
+ * @returns Wynik operacji zrzutu ekranu.
+ * @throws StudioError, gdy zrzut ekranu nie powiedzie się.
+ */
 async function screenshotOutcome(run: StudioRun, session: Session, screen: StudioScreen): Promise<Outcome> {
   const operation = run.local.call.request.operation as OperationOf<"screenshot">;
   const capture = await screen.screenshot(screenTarget(run, session));
@@ -102,6 +162,15 @@ async function screenshotOutcome(run: StudioRun, session: Session, screen: Studi
   return json({ bajtow: capture.png.byteLength, szerokosc: capture.width, wysokosc: capture.height, plik: operation.targetFile });
 }
 
+/**
+ * Odtwarza serię akcji wskaźnika w sesji sandboxa.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @param screen Klient ekranu sandboxa.
+ * @returns Wynik operacji sterowania wskaźnikiem.
+ * @throws StudioError, gdy odtworzenie akcji nie powiedzie się.
+ */
 async function pointerOutcome(run: StudioRun, session: Session, screen: StudioScreen): Promise<Outcome> {
   const operation = run.local.call.request.operation as OperationOf<"pointer">;
   const replay = await screen.input(screenTarget(run, session), operation.actions);
@@ -109,13 +178,27 @@ async function pointerOutcome(run: StudioRun, session: Session, screen: StudioSc
   return json({ wykonano: replay.done });
 }
 
+/**
+ * Składa opis podglądu sesji sandboxa.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @returns Wynik z opisem podglądu sesji.
+ */
 function previewOutcome(run: StudioRun, session: Session): Outcome {
   const preview = previewDescription(run, session);
   const record = session.record;
   return json({ rodzaj: record.rodzaj, profil: brokerProfile(record.profil), projekt: record.projekt, ...(typeof preview["adres"] === "string" ? { adres: preview["adres"], haslo_vnc: preview["haslo_vnc"] } : {}), podglad: preview });
 }
 
-/** Zmiana narzędzia głównego w obrębie rodzaju sandboxa; inny rodzaj pracy to osobny sandbox. */
+/**
+ * Zmienia narzędzie główne w obrębie rodzaju sandboxa; inny rodzaj pracy wymaga osobnego sandboxa.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @returns Wynik operacji zmiany profilu.
+ * @throws StudioError, gdy profil docelowy nie należy do rodzaju bieżącego sandboxa.
+ */
 async function profileOutcome(run: StudioRun, session: Session): Promise<Outcome> {
   const next = (run.local.call.request.operation as OperationOf<"profile">).next;
   const kind = requireKind(run, next);
@@ -136,6 +219,14 @@ async function profileOutcome(run: StudioRun, session: Session): Promise<Outcome
   });
 }
 
+/**
+ * Kieruje żądaną operację sandboxa projektowego do właściwej procedury obsługi.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param screen Klient ekranu sandboxa.
+ * @returns Wynik żądanej operacji.
+ * @throws StudioError, gdy żądana operacja nie należy do sandboxa projektowego.
+ */
 async function perform(run: StudioRun, screen: StudioScreen): Promise<Outcome> {
   const operation = run.local.call.request.operation;
   switch (operation.op) {
@@ -170,6 +261,13 @@ async function perform(run: StudioRun, screen: StudioScreen): Promise<Outcome> {
   }
 }
 
+/**
+ * Wykonuje operację sandboxa projektowego, odwzorowując błędy oraz przekroczenie czasu na wynik i dołączając ostrzeżenia.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param screen Klient ekranu sandboxa.
+ * @returns Wynik operacji sandboxa projektowego.
+ */
 async function executeStudio(local: LocalContext, screen: StudioScreen): Promise<VmResult> {
   const clock = local.call.context.clock;
   const started = clock.monotonicNow();
@@ -186,7 +284,12 @@ async function executeStudio(local: LocalContext, screen: StudioScreen): Promise
   return { ...outcome, stderr, durationMs: clock.monotonicNow() - started };
 }
 
-/** Stos design-studio formy lokalnej z podanym klientem ekranu. */
+/**
+ * Tworzy stos uruchomieniowy sandboxa projektowego z podanym klientem ekranu.
+ *
+ * @param screen Klient ekranu sandboxa; domyślnie klient ekranu zdalnego puli lokalnej.
+ * @returns Stos uruchomieniowy sandboxa projektowego.
+ */
 function createStudioStack(screen: StudioScreen = { screenshot: vncScreenshot, input: vncInput }): LocalStack {
   return {
     environment: "design-studio",
@@ -198,7 +301,16 @@ function createStudioStack(screen: StudioScreen = { screenshot: vncScreenshot, i
   };
 }
 
+/** Definicja stosu uruchomieniowego sandboxa projektowego z domyślnym klientem ekranu. */
 const STUDIO_STACK: LocalStack = createStudioStack();
 
 export { STUDIO_STACK, createStudioStack };
 export type { StudioScreen };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

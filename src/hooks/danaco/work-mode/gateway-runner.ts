@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/gateway-runner.
 //
-// Procesy Code CLI uruchamiane przez hooki wyłącznie przez launcher (nadzorca, weryfikator,
-// debuger).
+// Odpowiedzialność: moduł uruchamia procesy Code CLI przez launcher na potrzeby nadzorcy,
+// weryfikatora oraz debugera, składa polecenie uruchomienia profilu, rozpoznaje odmowę launchera i
+// błąd bramy oraz ustala pochodzenie wyniku na podstawie znacznika zakresu.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs, moduł config (grupy zmiennych), typ
+// HookMessages, moduły python-format i gate/python oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { accessSync, constants, statSync } from "node:fs";
@@ -20,6 +26,7 @@ import { headCodePoints } from "./python-io.ts";
 import { isPyDict, parsePythonJson, pyTruthy } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
+/** Zbiór stałych konfigurujących uruchomienie launchera: ścieżki systemowe, prefiksy oraz wzorce. */
 const SYSTEM_PATH: readonly string[] = ["/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin"];
 const LAUNCHER_REFUSAL_PREFIX = "launcher:";
 const SUPERVISOR_SCOPE_PREFIX = "danaco-agent-supervisor-";
@@ -207,3 +214,8 @@ function bindGatewayRun(deps: GatewayDeps): GatewayRun {
 
 export { launcherProgram, launcherEnvironment, backgroundOptions, profileCommand, resultEnvelope, errorKind, launcherRefusal, markerResult, resultOrigin, runLauncher, bindGatewayRun };
 export type { MarkerPort, GatewayDeps, GatewayResult, GatewayRun, RunOptions, PyValue };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

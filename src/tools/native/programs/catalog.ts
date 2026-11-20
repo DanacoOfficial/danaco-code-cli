@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: catalog (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł buduje i udostępnia indeks katalogu programów w pamięci procesu.
+//   Wczytuje rejestr programów, aliasy wrapperów, skille, opisy kategorii i podkategorie,
+//   stosuje przydział profilu, wyznacza widoczność skilli oraz udostępnia wyszukiwanie programów
+//   i skilli, rozwiązywanie nazw i propozycje nazw podobnych. Indeks jest buforowany i odczytywany
+//   ponownie po zmianie plików katalogu albo przydziału.
+// Zależności: przydział programów profilu, typ ustawień grupy, funkcje przetwarzania tekstu oraz
+//   standardowe funkcje systemu plików.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -11,6 +22,11 @@ import { fold, queryWords } from "./text.ts";
 
 const FRONTMATTER_BYTES = 8192;
 
+/**
+ * Wpis rejestru opisujący jeden program katalogu wraz z jego metadanymi: nazwą, kategorią,
+ * położeniem, wersją, opisami, wywołaniem przykładowym, wskazaniami użycia i odradzenia oraz
+ * powiązaniem ze skillem i informacją o opcjonalności karty.
+ */
 interface Entry {
   name: string;
   category: string;
@@ -28,11 +44,17 @@ interface Entry {
   optional: boolean;
 }
 
+/** Opis skilla: nazwa oraz położenie pliku treści skilla. */
 interface Skill {
   name: string;
   file: string;
 }
 
+/**
+ * Podkategoria kategorii katalogu. Pole `key` niesie klucz podkategorii, pole `tool` nazwę
+ * powiązanego narzędzia, pole `description` opis, a pole `programs` nazwy programów należących
+ * do podkategorii.
+ */
 interface Subcategory {
   key: string;
   tool: string;
@@ -40,11 +62,17 @@ interface Subcategory {
   programs: string[];
 }
 
+/** Zbiorcze informacje o kategorii: opis kategorii oraz liczba programów w przydziale. */
 interface CategoryInfo {
   description: string;
   count: number;
 }
 
+/**
+ * Trafienie wyszukiwania opisujące program albo skill. Pole `points` niesie ocenę dopasowania,
+ * pola `name`, `category` i `description` dane prezentacyjne, pole `kind` rodzaj pozycji,
+ * a pole `instead` ewentualną wskazówkę zamiennika.
+ */
 interface Hit {
   points: number;
   name: string;
@@ -176,7 +204,12 @@ function loadSubcategories(file: string): Map<string, Subcategory[]> {
   return result;
 }
 
-/** Indeks katalogu programów w pamięci procesu: rejestr, wrappery, skille, kategorie i podkategorie. */
+/**
+ * Indeks katalogu programów utrzymywany w pamięci procesu. Przechowuje pełny rejestr programów,
+ * rejestr objęty przydziałem profilu, aliasy wrapperów, skille, opisy kategorii i podkategorie
+ * oraz wyznaczoną widoczność skilli. Udostępnia operacje rozwiązywania nazw, wyszukiwania oraz
+ * składania wykazów kategorii.
+ */
 class Catalog {
   readonly fullEntries = new Map<string, Entry>();
   readonly entries = new Map<string, Entry>();
@@ -192,6 +225,14 @@ class Catalog {
   readonly #descriptions = new Map<string, string>();
   readonly #fields = new Map<string, string[]>();
 
+  /**
+   * Buduje indeks katalogu na podstawie ustawień grupy. Wczytuje rejestr, opisy kategorii, aliasy
+   * i skille, wyznacza skille powiązane, ukryte oraz ukryte ze względu na przydział maszyn,
+   * wczytuje podkategorie i ustala znacznik aktualności indeksu.
+   *
+   * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz
+   *   przydział.
+   */
   constructor(settings: ProgramsSettings) {
     this.assignment = loadAssignment(settings.assignmentFile);
     this.#loadRegistry(join(settings.catalog, "registry"));
@@ -248,24 +289,49 @@ class Catalog {
     }
   }
 
-  /** Katalog skilla programu: pole `skill` wpisu albo katalog o nazwie programu. */
+  /**
+   * Ustala nazwę skilla powiązanego z programem: zadeklarowaną w polu skilla wpisu albo skilla
+   * o nazwie zgodnej z nazwą programu.
+   *
+   * @param name Nazwa programu katalogu.
+   * @returns Nazwa powiązanego skilla albo wartość pusta, gdy program nie ma skilla.
+   */
   entrySkill(name: string): string | null {
     const declared = this.fullEntries.get(name)?.declaredSkill ?? "";
     if (declared !== "" && this.skills.has(declared)) return declared;
     return this.skills.has(name) ? name : null;
   }
 
-  /** Nazwa pozycji katalogu: dokładna albo pozycja główna wrappera. */
+  /**
+   * Rozwiązuje nazwę do pozycji katalogu: zwraca nazwę dokładną, gdy występuje w przydziale, albo
+   * pozycję główną wskazaną przez alias wrappera.
+   *
+   * @param name Nazwa programu albo wrappera.
+   * @returns Nazwa pozycji katalogu albo nazwa wejściowa, gdy nie rozpoznano aliasu.
+   */
   resolveName(name: string): string {
     if (this.entries.has(name)) return name;
     const main = this.aliases.get(name);
     return main !== undefined && this.entries.has(main) ? main : name;
   }
 
+  /**
+   * Rozstrzyga, czy skill o podanej nazwie jest widoczny: istnieje i nie został ukryty ani jako
+   * skill powiązany z programem spoza przydziału, ani ze względu na przydział maszyn.
+   *
+   * @param name Nazwa skilla.
+   * @returns Wartość prawda, gdy skill jest widoczny, w przeciwnym razie fałsz.
+   */
   skillVisible(name: string): boolean {
     return this.skills.has(name) && !this.hiddenSkills.has(name) && !this.machineHidden.has(name);
   }
 
+  /**
+   * Zwraca opis skilla odczytany z nagłówka pliku skilla, buforując wynik na czas życia indeksu.
+   *
+   * @param name Nazwa skilla.
+   * @returns Opis skilla albo pusty napis, gdy skilla brak lub opisu nie odczytano.
+   */
   describeSkill(name: string): string {
     const known = this.#descriptions.get(name);
     if (known !== undefined) return known;
@@ -275,11 +341,24 @@ class Catalog {
     return description;
   }
 
+  /**
+   * Odnajduje kanoniczną nazwę kategorii odpowiadającą podanej nazwie po normalizacji znaków.
+   *
+   * @param requested Nazwa kategorii wskazana przez wywołującego.
+   * @returns Kanoniczna nazwa kategorii albo wartość pusta, gdy kategorii brak.
+   */
   categoryName(requested: string): string | null {
     const key = fold(requested);
     return [...this.categories.keys()].find((name) => fold(name) === key) ?? null;
   }
 
+  /**
+   * Zwraca programy objęte przydziałem należące do wskazanej kategorii, uporządkowane alfabetycznie
+   * według nazwy.
+   *
+   * @param category Nazwa kategorii.
+   * @returns Lista wpisów programów kategorii w porządku alfabetycznym.
+   */
   inCategory(category: string): Entry[] {
     const key = fold(category);
     return [...this.entries.values()].filter((entry) => fold(entry.category) === key).sort((left, right) => (left.name < right.name ? -1 : 1));
@@ -307,7 +386,16 @@ class Catalog {
     return words.length > 0 && everywhere ? points + 15 : points;
   }
 
-  /** Wyszukiwanie w przydziale: programy według punktów pól wpisu, skille samodzielne według nazwy i opisu. */
+  /**
+   * Wyszukuje pozycje katalogu dopasowane do zapytania w obrębie przydziału. Programy są oceniane
+   * według punktów pochodzących z pól wpisu, a skille samodzielne według nazwy i opisu; wynik jest
+   * porządkowany malejąco według oceny i ograniczany do zadanej liczby.
+   *
+   * @param query Tekst zapytania wyszukiwania.
+   * @param category Nazwa kategorii zawężającej wynik albo wartość pusta dla wszystkich kategorii.
+   * @param limit Najwyższa liczba trafień w wyniku.
+   * @returns Lista trafień uporządkowana według oceny dopasowania.
+   */
   search(query: string, category: string | null, limit: number): Hit[] {
     const words = queryWords(query);
     const hits: Hit[] = [];
@@ -324,7 +412,14 @@ class Catalog {
     return hits.slice(0, limit);
   }
 
-  /** Nazwy podobne do nieznanej: trafienia wyszukiwania, a potem nazwy różniące się najwyżej o trzecią część znaków. */
+  /**
+   * Proponuje nazwy podobne do nazwy nieznanej. Najpierw wykorzystuje trafienia wyszukiwania,
+   * a następnie nazwy różniące się od podanej o nie więcej niż trzecią część liczby znaków.
+   *
+   * @param requested Nieznana nazwa wskazana przez wywołującego.
+   * @param limit Najwyższa liczba propozycji.
+   * @returns Lista propozycji nazw podobnych, ograniczona liczbą.
+   */
   similar(requested: string, limit: number): string[] {
     const names = new Set(this.search(requested, null, limit).map((hit) => hit.name));
     const wanted = fold(requested);
@@ -378,7 +473,14 @@ function substitute(entry: Entry, words: string[]): string {
   return "";
 }
 
-/** Znacznik aktualności katalogu: najnowszy czas zmiany plików, z których powstaje indeks. */
+/**
+ * Wyznacza znacznik aktualności katalogu jako najnowszy czas zmiany plików, z których powstaje
+ * indeks. Znacznik pozwala wykryć potrzebę ponownego odczytu indeksu z dysku.
+ *
+ * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz
+ *   przydział.
+ * @returns Najnowszy czas zmiany plików katalogu wyrażony w milisekundach.
+ */
 function catalogStamp(settings: ProgramsSettings): number {
   const registry = join(settings.catalog, "registry");
   const paths = [registry, join(settings.catalog, "skills"), join(settings.catalog, "aliases.json"), join(settings.catalog, "categories.json"), join(settings.catalog, "vms.json"), settings.subcategoriesFile];
@@ -389,7 +491,16 @@ function catalogStamp(settings: ProgramsSettings): number {
 
 const CACHE = new Map<string, Catalog>();
 
-/** Zwraca indeks z pamięci procesu; odczyt z dysku następuje po zmianie plików katalogu albo przydziału. */
+/**
+ * Zwraca indeks katalogu z bufora pamięci procesu. Ponowny odczyt z dysku następuje, gdy bufor
+ * jest pusty albo gdy znacznik aktualności plików katalogu przewyższa znacznik indeksu
+ * zbuforowanego.
+ *
+ * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz
+ *   przydział.
+ * @returns Aktualny indeks katalogu programów.
+ * @sideeffect Może odczytać pliki katalogu z dysku i zaktualizować bufor pamięci procesu.
+ */
 function openCatalog(settings: ProgramsSettings): Catalog {
   const key = [settings.catalog, settings.assignmentFile, settings.subcategoriesFile].join("\n");
   const cached = CACHE.get(key);
@@ -401,3 +512,11 @@ function openCatalog(settings: ProgramsSettings): Catalog {
 
 export { Catalog, openCatalog, catalogStamp };
 export type { Entry, Skill, Subcategory, CategoryInfo, Hit };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

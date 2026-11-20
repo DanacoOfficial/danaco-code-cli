@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: schema (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł sprawdza poprawność definicji schematu wyniku ograniczonego do
+//   obsługiwanych słów kluczowych i głębokości zagnieżdżenia, kontroluje zgodność wartości ze
+//   schematem oraz odczytuje wartości pól wskazane ścieżką.
+// Zależności: funkcje walidacji i typ schematu rdzenia narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { issuesText, validateInput } from "../../core/index.ts";
 import type { JsonSchemaObject } from "../../core/index.ts";
@@ -12,6 +20,12 @@ const KEYWORDS: readonly string[] = [
 ];
 const DEPTH_MAX = 12;
 
+/**
+ * Ocenia, czy wartość jest obiektem niebędącym tablicą.
+ *
+ * @param value Badana wartość.
+ * @returns Wartość prawda, gdy wartość jest obiektem pól; w przeciwnym razie wartość fałsz.
+ */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -56,7 +70,13 @@ function nodeProblems(node: unknown, path: string, depth: number): string[] {
   return problems;
 }
 
-/** Naruszenia definicji schematu wyniku; pusta lista oznacza schemat, który walidator rdzenia sprawdza w całości. */
+/**
+ * Wyznacza listę naruszeń definicji schematu wyniku; pusta lista oznacza schemat przyjmowany
+ * w całości przez walidator rdzenia.
+ *
+ * @param schema Badana definicja schematu wyniku.
+ * @returns Lista opisów naruszeń; lista pusta, gdy definicja jest poprawna.
+ */
 function schemaProblems(schema: unknown): string[] {
   if (!isRecord(schema)) return ["schemat musi być obiektem"];
   if (schema["type"] !== "object") return ["type: schemat wyniku musi mieć typ object"];
@@ -64,12 +84,24 @@ function schemaProblems(schema: unknown): string[] {
   return nodeProblems(schema, "", 0);
 }
 
-/** Naruszenia schematu przez wartość, jednym wierszem; pusty napis oznacza zgodność. */
+/**
+ * Opisuje jednym wierszem naruszenia schematu przez podaną wartość.
+ *
+ * @param schema Schemat, względem którego sprawdzana jest wartość.
+ * @param value Badana wartość.
+ * @returns Jednowierszowy opis naruszeń; pusty napis oznacza zgodność.
+ */
 function resultProblems(schema: JsonSchemaObject, value: unknown): string {
   return issuesText(validateInput(schema, value));
 }
 
-/** Odczytuje wartość pola wskazanego ścieżką `a.b[0].c`; brak pola daje `undefined`. */
+/**
+ * Odczytuje wartość pola wskazanego ścieżką w postaci `a.b[0].c`.
+ *
+ * @param value Wartość źródłowa, po której następuje nawigacja.
+ * @param path Ścieżka pola złożona z nazw pól i indeksów tablic.
+ * @returns Wartość wskazanego pola albo `undefined`, gdy pole nie istnieje.
+ */
 function fieldAt(value: unknown, path: string): unknown {
   let current: unknown = value;
   for (const part of path.match(/[^.[\]]+/g) ?? []) {
@@ -81,3 +113,11 @@ function fieldAt(value: unknown, path: string): unknown {
 }
 
 export { isRecord, schemaProblems, resultProblems, fieldAt };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

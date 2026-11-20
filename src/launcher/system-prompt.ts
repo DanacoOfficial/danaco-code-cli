@@ -1,9 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Konfiguracja systemowa powstaje przy każdym starcie sesji z bieżących plików pięciu bloków
-// warstwy konta, żeby sesja zawsze dostała aktualną treść bez ponownego renderu profilu.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: launcher/system-prompt (generowanie warstwowej konfiguracji systemowej).
+// Odpowiedzialność: moduł składa konfigurację systemową sesji z bieżących plików pięciu bloków
+//   warstwy konta, odczytuje rejestr zmiennych sterujących wyborem i kolejnością bloków, waliduje
+//   ścieżki względne, wyznacza plik wynikowy oraz atomowo zapisuje wygenerowaną treść. Konfiguracja
+//   powstaje przy każdym starcie sesji, aby sesja zawsze otrzymała aktualną treść bez ponownego
+//   renderu profilu.
+// Zależności: moduł korzysta z funkcji skrótu i generatora bajtów losowych, operacji systemu plików
+//   oraz funkcji łączenia i relatywizacji ścieżek biblioteki standardowej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash, randomBytes } from "node:crypto";
 import {
@@ -48,6 +56,7 @@ const DEFAULTS: Record<string, unknown> = {
 const TRUE_VALUES: readonly unknown[] = [true, 1, "1", "true"];
 const FALSE_VALUES: readonly unknown[] = [false, 0, "0", "false"];
 
+/** Błąd zgłaszany, gdy konfiguracja systemowa nie może zostać zbudowana z plików bloków warstwy. */
 class PromptBuildError extends Error {
   constructor(message: string) {
     super(message);
@@ -55,14 +64,17 @@ class PromptBuildError extends Error {
   }
 }
 
+/** Stan pojedynczego bloku warstwy: wczytany, pusty, brakujący albo wyłączony. */
 type BlockState = "loaded" | "empty" | "missing" | "disabled";
 
+/** Wynik generowania konfiguracji systemowej: treść, sumy kontrolne bloków oraz ich stany. */
 interface GeneratedPrompt {
   text: string;
   digests: Record<string, string>;
   blocks: [number, BlockState, string | null][];
 }
 
+/** Rejestr zmiennych sterujących wyborem, kolejnością i ścieżkami bloków warstwy. */
 type Registry = Record<string, unknown>;
 
 /** Pierwszeństwo ma pole `value`, przy `null` pole `default`, a bez wpisu wartość z `DEFAULTS`. */
@@ -78,6 +90,14 @@ function registryValue(registry: Registry, name: string): unknown {
   return DEFAULTS[name];
 }
 
+/**
+ * Odczytuje z rejestru wartość tekstową zmiennej o podanej nazwie.
+ *
+ * @param registry Rejestr zmiennych, z którego pobierana jest wartość.
+ * @param name Nazwa zmiennej, której wartość jest odczytywana.
+ * @returns Wartość tekstowa zmiennej.
+ * @throws PromptBuildError, gdy wartość zmiennej nie jest tekstem.
+ */
 function textValue(registry: Registry, name: string): string {
   const value = registryValue(registry, name);
   if (typeof value !== "string")
@@ -97,6 +117,14 @@ function relativePath(value: string, name: string): string {
   return value;
 }
 
+/**
+ * Rozstrzyga, czy blok o podanym numerze jest włączony, na podstawie wartości przełącznika w rejestrze.
+ *
+ * @param registry Rejestr zmiennych, z którego odczytywany jest przełącznik bloku.
+ * @param number Numer bloku warstwy.
+ * @returns Wartość logiczna wskazująca, czy blok jest włączony.
+ * @throws PromptBuildError, gdy wartość przełącznika nie jest poprawną wartością logiczną.
+ */
 function blockEnabled(registry: Registry, number: number): boolean {
   const name = `${PREFIX}BLOCK_${number}_LOAD`;
   const value = registryValue(registry, name);
@@ -130,6 +158,13 @@ function isFile(path: string): boolean {
   }
 }
 
+/**
+ * Wybiera plik aktywny bloku w podanym katalogu na podstawie przyrostka nazwy.
+ *
+ * @param directory Katalog bloku warstwy, w którym wyszukiwany jest plik aktywny.
+ * @returns Ścieżka pliku aktywnego bloku albo wartość null, gdy brak takiego pliku.
+ * @throws PromptBuildError, gdy katalog bloku nie istnieje albo zawiera więcej niż jeden plik aktywny.
+ */
 function selectBlockFile(directory: string): string | null {
   if (!isDirectory(directory)) throw new PromptBuildError(`missing block directory: ${directory}`);
   const active = readdirSync(directory)
@@ -235,21 +270,48 @@ function generate(
   return { text: `${parts.join(SEPARATOR)}\n`, digests, blocks };
 }
 
+/**
+ * Składa znacznik warstwy konfiguracji systemowej dla podanej nazwy warstwy.
+ *
+ * @param layer Nazwa warstwy konfiguracji systemowej.
+ * @returns Znacznik warstwy złożony z przedrostka warstwy i jej nazwy.
+ */
 function marker(layer: string): string {
   return LAYER_PREFIX + layer;
 }
 
+/**
+ * Wyodrębnia nazwę warstwy ze znacznika warstwy konfiguracji systemowej.
+ *
+ * @param value Wartość potencjalnie zawierająca znacznik warstwy.
+ * @returns Nazwa warstwy albo wartość null, gdy wartość nie jest znacznikiem warstwy.
+ */
 function layerOf(value: unknown): string | null {
   return typeof value === "string" && value.startsWith(LAYER_PREFIX)
     ? value.slice(LAYER_PREFIX.length)
     : null;
 }
 
+/**
+ * Wyznacza ścieżkę pliku wynikowego konfiguracji systemowej dla profilu na podstawie rejestru.
+ *
+ * @param store Katalog magazynu, względem którego rozwiązywana jest ścieżka pliku wynikowego.
+ * @param profile Identyfikator profilu podstawiany w ścieżce pliku wynikowego.
+ * @param registry Rejestr zmiennych dostarczający wzorzec ścieżki pliku wynikowego.
+ * @returns Bezwzględna ścieżka pliku wynikowego konfiguracji systemowej.
+ * @throws PromptBuildError, gdy wzorzec ścieżki nie jest poprawną ścieżką względną.
+ */
 function outputPath(store: string, profile: string, registry: Registry): string {
   const value = textValue(registry, OUTPUT_VARIABLE).replaceAll("<profile>", profile);
   return join(store, relativePath(value, OUTPUT_VARIABLE));
 }
 
+/**
+ * Odczytuje bieżącą treść pliku wynikowego konfiguracji systemowej.
+ *
+ * @param path Ścieżka pliku wynikowego konfiguracji systemowej.
+ * @returns Treść pliku albo wartość null, gdy plik nie istnieje lub nie może zostać odczytany.
+ */
 function readOutput(path: string): string | null {
   try {
     return readFileSync(path, "utf8");
@@ -307,3 +369,11 @@ export {
   writeOutput,
 };
 export type { GeneratedPrompt, BlockState, Registry };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

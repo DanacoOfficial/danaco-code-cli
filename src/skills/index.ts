@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Reeksport modułów sektora umiejętności.
+// -----------------------------------------------------------------------------
+// Moduł: index (sektor umiejętności Danaco Code).
+// Odpowiedzialność: moduł stanowi publiczny punkt wejścia sektora umiejętności
+//   i reeksportuje typy oraz funkcje odkrywania, wczytywania, diagnostyki,
+//   nadawania uprawnień i udostępniania umiejętności jako narzędzi modelu.
+// Zależności: moduły składowe sektora umiejętności (keys, loader, tool,
+//   frontmatter, metadata, overrides, discovery, granting, doctor oraz
+//   catalog-tools).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 export * from "./keys.ts";
 export * from "./loader.ts";
@@ -34,3 +41,11 @@ export {
   enabledSkills,
 } from "./catalog-tools.ts";
 export type { SkillSummary } from "./catalog-tools.ts";
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

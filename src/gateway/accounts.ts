@@ -1,9 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Rejestr kont użytkownika. Każde konto ma własnego dostawcę tokenu, a grupa sesji trwałe aktywne
-// konto, które można przełączyć bez przerywania pętli rozmowy.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gateway/accounts (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł prowadzi rejestr kont użytkownika wraz z ich poświadczeniami oraz utrwala
+//   stan rejestru. Każde konto dysponuje własnym dostawcą tokenu z własnym odświeżaniem, a każda
+//   grupa sesji ma trwałe konto aktywne, które można przełączyć bez przerywania pętli rozmowy.
+//   Moduł udostępnia również wybór konta dla żądania oraz źródło uwierzytelnienia dla transportu.
+// Zależności: typy dostawcy tokenu i programu dostarczającego klucz interfejsu API z sektora
+//   uwierzytelniania, stałe i typy sektora SDK oraz typy puli kont sektora bramy.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -13,6 +20,7 @@ import { CACHED_TOKEN_SOURCES } from "../sdk/client.ts";
 import type { AuthSource } from "../sdk/transport.ts";
 import type { AccountPool, ExclusionView, RequestRole, Utilizations } from "./pool.ts";
 
+/** Rodzaj konta: logowanie OAuth, token statyczny albo klucz interfejsu API. */
 type AccountKind = "oauth" | "token" | "apiKey";
 
 /**
@@ -26,23 +34,41 @@ interface AccountDescriptor {
   credentialsPath?: string;
 }
 
+/**
+ * Poświadczenie konta w postaci rozróżnialnej unii: dostawca tokenu, bezpośredni klucz interfejsu
+ * API albo program dostarczający klucz interfejsu API. Poświadczenia nie są utrwalane w pliku stanu.
+ */
 type AccountCredential =
   | { kind: "token"; provider: TokenProvider }
   | { kind: "apiKey"; apiKey: string }
   | { kind: "apiKeyHelper"; helper: ApiKeyHelper };
 
+/**
+ * Utrwalany stan rejestru kont: lista opisów kont oraz odwzorowanie grup sesji na nazwę konta
+ * aktywnego w danej grupie.
+ */
 interface AccountsState {
   accounts: AccountDescriptor[];
   active: Record<string, string>;
 }
 
+/**
+ * Fabryka poświadczeń tworząca poświadczenie konta na podstawie jego opisu; zwraca `undefined`, gdy
+ * dla danego opisu nie można utworzyć poświadczenia.
+ */
 type CredentialFactory = (descriptor: AccountDescriptor) => AccountCredential | undefined;
 
+/** Magazyn utrwalonego stanu rejestru kont udostępniający odczyt oraz zapis stanu. */
 interface StateStore {
   load(): Promise<AccountsState | null>;
   save(state: AccountsState): Promise<void>;
 }
 
+/**
+ * Widok pojedynczego konta przeznaczony do prezentacji: nazwa, rodzaj, etykieta, informacja o
+ * dostępności poświadczenia, znacznik konta tymczasowego, lista grup, w których konto jest aktywne,
+ * termin ważności tokenu, liczba żądań w toku oraz lista blokad konta.
+ */
 interface AccountView {
   name: string;
   kind: AccountKind;
@@ -55,6 +81,11 @@ interface AccountView {
   exclusions: ExclusionView[];
 }
 
+/**
+ * Zestaw parametrów konfiguracji rejestru kont. Pole `store` wskazuje magazyn stanu, pole
+ * `createCredential` fabrykę poświadczeń kont, pole `pool` opcjonalną pulę kont, a pole
+ * `defaultGroup` nazwę grupy domyślnej.
+ */
 interface AccountRegistryOptions {
   store: StateStore;
   createCredential: CredentialFactory;
@@ -71,6 +102,13 @@ function isDescriptor(value: unknown): value is AccountDescriptor {
   return typeof record["name"] === "string" && ["oauth", "token", "apiKey"].includes(String(record["kind"]));
 }
 
+/**
+ * Przetwarza wartość odczytaną z magazynu na stan rejestru kont, pomijając pozycje o nieprawidłowej
+ * strukturze. Wartość niebędąca obiektem zwracana jest jako brak stanu.
+ *
+ * @param value Wartość odczytana z magazynu stanu.
+ * @returns Stan rejestru kont albo wartość `null`, gdy wartości nie można zinterpretować.
+ */
 function parseState(value: unknown): AccountsState | null {
   if (typeof value !== "object" || value === null) return null;
   const record = value as Record<string, unknown>;
@@ -82,13 +120,27 @@ function parseState(value: unknown): AccountsState | null {
   return { accounts, active };
 }
 
+/**
+ * Magazyn stanu rejestru kont utrwalający stan w pliku. Zapis przebiega atomowo przez plik tymczasowy
+ * z prawami ograniczonymi do konta i grupy pliku.
+ */
 class FileStateStore implements StateStore {
   readonly path: string;
 
+  /**
+   * Tworzy magazyn stanu utrwalający stan pod wskazaną ścieżką.
+   *
+   * @param path Ścieżka pliku stanu rejestru kont.
+   */
   constructor(path: string) {
     this.path = path;
   }
 
+  /**
+   * Wczytuje stan z pliku, zwracając brak stanu, gdy pliku nie można odczytać lub zinterpretować.
+   *
+   * @returns Obietnica stanu rejestru kont albo wartości `null`.
+   */
   async load(): Promise<AccountsState | null> {
     try {
       return parseState(JSON.parse(await readFile(this.path, "utf8")) as unknown);
@@ -97,6 +149,13 @@ class FileStateStore implements StateStore {
     }
   }
 
+  /**
+   * Utrwala stan rejestru kont w pliku, tworząc w razie potrzeby katalog nadrzędny i zapisując dane
+   * atomowo przez plik tymczasowy.
+   *
+   * @param state Stan rejestru kont do utrwalenia.
+   * @remarks Procedura modyfikuje zawartość katalogu stanu.
+   */
   async save(state: AccountsState): Promise<void> {
     await mkdir(dirname(this.path), { recursive: true, mode: STATE_DIR_MODE });
     const temporary = `${this.path}.tmp.${process.pid.toString(16)}`;
@@ -106,26 +165,52 @@ class FileStateStore implements StateStore {
   }
 }
 
+/**
+ * Magazyn stanu rejestru kont utrzymujący stan wyłącznie w pamięci. Magazyn operuje na niezależnych
+ * kopiach danych i jest wykorzystywany przede wszystkim w testach.
+ */
 class MemoryStateStore implements StateStore {
   #state: AccountsState | null;
 
+  /**
+   * Tworzy magazyn stanu w pamięci, opcjonalnie zainicjowany kopią przekazanego stanu.
+   *
+   * @param initial Początkowy stan rejestru kont albo wartość `null`.
+   */
   constructor(initial: AccountsState | null = null) {
     this.#state = initial ? structuredClone(initial) : null;
   }
 
-  /** Zwraca kopię stanu. */
+  /**
+   * Zwraca niezależną kopię utrzymywanego stanu albo brak stanu.
+   *
+   * @returns Obietnica kopii stanu rejestru kont albo wartości `null`.
+   */
   async load(): Promise<AccountsState | null> {
     return this.#state ? structuredClone(this.#state) : null;
   }
 
+  /**
+   * Utrwala niezależną kopię przekazanego stanu w pamięci.
+   *
+   * @param state Stan rejestru kont do utrwalenia.
+   */
   async save(state: AccountsState): Promise<void> {
     this.#state = structuredClone(state);
   }
 }
 
+/**
+ * Błąd rejestru kont niosący stabilny kod maszynowy w polu `code`, dzięki czemu warstwa wywołująca
+ * rozpoznaje rodzaj awarii bez analizy treści komunikatu.
+ */
 class AccountError extends Error {
   readonly code: string;
 
+  /**
+   * @param code Stabilny identyfikator rodzaju błędu rejestru kont.
+   * @param message Czytelny opis przyczyny błędu.
+   */
   constructor(code: string, message: string) {
     super(message);
     this.name = "AccountError";
@@ -152,6 +237,12 @@ class AccountRegistry {
   #active: Record<string, string> = {};
   #saving: Promise<void> = Promise.resolve();
 
+  /**
+   * Tworzy rejestr kont na podstawie przekazanej konfiguracji. Nazwa grupy domyślnej przyjmuje
+   * wartość domyślną, gdy nie została określona.
+   *
+   * @param options Konfiguracja rejestru kont opisana typem `AccountRegistryOptions`.
+   */
   constructor(options: AccountRegistryOptions) {
     this.#store = options.store;
     this.#createCredential = options.createCredential;
@@ -185,10 +276,20 @@ class AccountRegistry {
     return this.#saving;
   }
 
+  /**
+   * Zwraca kopie opisów wszystkich zarejestrowanych kont.
+   *
+   * @returns Lista opisów kont w postaci niezależnych kopii.
+   */
   list(): AccountDescriptor[] {
     return [...this.#descriptors.values()].map((descriptor) => ({ ...descriptor }));
   }
 
+  /**
+   * Zwraca nazwy kont, które dysponują poświadczeniem nadającym się do użycia.
+   *
+   * @returns Lista nazw kont posiadających poświadczenie.
+   */
   usableNames(): string[] {
     return [...this.#descriptors.keys()].filter((name) => this.#credentials.has(name));
   }
@@ -217,10 +318,25 @@ class AccountRegistry {
     this.#transientDefault = descriptor.name;
   }
 
+  /**
+   * Rozstrzyga, czy wskazane konto jest kontem tymczasowym pochodzącym ze środowiska.
+   *
+   * @param name Nazwa konta poddawanego sprawdzeniu.
+   * @returns Wartość logiczna informująca, czy konto jest kontem tymczasowym.
+   */
   isTransient(name: string): boolean {
     return this.#transient.has(name);
   }
 
+  /**
+   * Usuwa konto z rejestru wraz z jego poświadczeniem oraz powiązaniami aktywności w grupach, a
+   * następnie utrwala zaktualizowany stan. Gdy usunięte konto było aktywne w grupie domyślnej, jego
+   * miejsce zajmuje pierwsze pozostałe konto.
+   *
+   * @param name Nazwa konta do usunięcia.
+   * @throws AccountError o kodzie `ACCOUNT_UNKNOWN`, gdy konto nie istnieje.
+   * @remarks Procedura modyfikuje stan rejestru, zdejmuje blokady konta w puli i utrwala stan.
+   */
   async remove(name: string): Promise<void> {
     this.#require(name);
     this.#descriptors.delete(name);
@@ -368,3 +484,11 @@ export type {
   CredentialFactory,
   StateStore,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

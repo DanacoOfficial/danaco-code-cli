@@ -1,12 +1,21 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: services (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje wąski interfejs usługi programu agents używany przez panel
+//   przeglądu, udostępnia dostęp do tej usługi w wariancie wymaganym i opcjonalnym oraz odczytuje
+//   ustawienia Operatora programu agents.
+// Zależności: typy schematu i kontekstu rdzenia narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { JsonSchemaObject, ToolContext } from "../../core/index.ts";
 
 /** Nazwa interfejsu programu `agents` w `context.service`; podłącza go integrator. */
 const AGENTS_SERVICE = "agents";
 
+/** Wpis agenta w zakresie potrzebnym panelowi przeglądu: numer, aktywność, katalog, worktree, gałąź i zakres zapisu. */
 interface AgentRecord {
   number: number;
   active: boolean;
@@ -16,6 +25,7 @@ interface AgentRecord {
   writeScope: readonly string[];
 }
 
+/** Żądanie uruchomienia recenzenta panelu: zadanie, przedmiot, katalog, wymagany schemat wyniku i parametry wykonania. */
 interface PanelRequest {
   task: string;
   description: string;
@@ -30,6 +40,7 @@ interface PanelRequest {
   onProgress?: (note: string) => void;
 }
 
+/** Wynik pracy recenzenta panelu: numer agenta, stan końcowy, tekst wyniku, wartość strukturalna i koszt. */
 interface PanelOutcome {
   number: number;
   state: "done" | "error" | "stopped";
@@ -45,10 +56,23 @@ interface AgentsService {
   handback?(number: number, path: string): void;
 }
 
+/**
+ * Pobiera usługę programu agents z kontekstu wywołania.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Usługa programu agents.
+ * @throws Błąd kontekstu, gdy usługa nie została podłączona.
+ */
 function agentsService(context: ToolContext): AgentsService {
   return context.service<AgentsService>(AGENTS_SERVICE);
 }
 
+/**
+ * Pobiera usługę programu agents, jeśli została podłączona.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Usługa programu agents albo wartość `null`, gdy nie jest dostępna.
+ */
 function optionalAgents(context: ToolContext): AgentsService | null {
   try {
     return agentsService(context);
@@ -64,6 +88,14 @@ function agentsSetting(context: ToolContext, name: string, fallback: number): nu
   return Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
+/**
+ * Odczytuje logiczne ustawienie Operatora programu agents o podanej nazwie.
+ *
+ * @param context Kontekst wywołania narzędzia zawierający zmienne środowiskowe.
+ * @param name Nazwa ustawienia bez przedrostka programu.
+ * @param fallback Wartość domyślna stosowana przy braku wartości.
+ * @returns Wartość logiczna ustawienia albo wartość domyślna.
+ */
 function agentsFlag(context: ToolContext, name: string, fallback: boolean): boolean {
   const raw = context.env["DANACO_TOOLS_AGENTS_" + name]?.trim().toLowerCase();
   if (raw === undefined || raw === "") return fallback;
@@ -72,3 +104,11 @@ function agentsFlag(context: ToolContext, name: string, fallback: boolean): bool
 
 export { AGENTS_SERVICE, agentsService, optionalAgents, agentsSetting, agentsFlag };
 export type { AgentRecord, PanelRequest, PanelOutcome, AgentsService };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

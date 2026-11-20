@@ -1,9 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Normalizacja błędów: zamiana rzuconej wartości na Error, rozpoznawanie przerwań, kody systemowe
-// i przeszukiwanie łańcucha przyczyn.
+// Moduł: error-normalize (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł normalizuje rzuconą wartość do obiektu Error, rozpoznaje przerwania oraz
+//   kody systemowe i przeszukuje łańcuch przyczyn błędu.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 function hasErrorTag(value: object): boolean {
   const tag = Object.prototype.toString.call(value);
@@ -115,3 +118,9 @@ export {
   formatErrorWithStack,
   DISK_FULL_CODES,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

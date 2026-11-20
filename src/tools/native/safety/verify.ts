@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: kontrola składni treści po zapisie.
+// Odpowiedzialność: moduł sprawdza poprawność składniową treści pliku, uruchamiając kontrolery wbudowane
+// oraz programy zewnętrzne właściwe dla języka, buforuje wynik kontroli w obrębie kontekstu wywołania,
+// wyodrębnia problemy nowe względem stanu sprzed zmiany oraz opisuje problem tekstem dla agenta.
+// Zależności: moduł korzysta z operacji ścieżki modułu node:path oraz z prymitywów modułów structure,
+// syntax i text.
 
 import { basename, extname } from "node:path";
 import { JsonSyntaxError, jsonElements } from "./structure.ts";
@@ -15,6 +23,7 @@ interface SyntaxProblem {
   checker: string;
 }
 
+/** Wynik uruchomienia programu sprawdzającego: kod zakończenia oraz treść strumieni wyjścia standardowego i błędów. */
 interface RunOutcome {
   exitCode: number | null;
   stdout: string;
@@ -243,3 +252,9 @@ function describeProblem(path: string, problem: SyntaxProblem): string {
 
 export { contextRunner, checkSyntax, newProblems, describeProblem };
 export type { SyntaxProblem, CommandRunner, RunOutcome };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

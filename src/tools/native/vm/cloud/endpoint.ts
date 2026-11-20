@@ -1,24 +1,56 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/cloud/endpoint — rozpoznanie i weryfikacja adresu usługi pul chmurowych.
+ *
+ * Odpowiedzialność: moduł rozpoznaje adres usługi w postaci gniazda uniksowego albo adresu sieciowego z
+ * transportem szyfrowanym lub lokalnym, weryfikuje jego poprawność i dostępność, odczytuje token oraz
+ * certyfikaty i składa cel połączenia albo zwraca przyczyny niedostępności puli.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików i sieci środowiska uruchomieniowego oraz z typu
+ * ustawień puli chmurowej.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { isIP } from "node:net";
 import { isAbsolute } from "node:path";
 import type { CloudSettings } from "./settings.ts";
 
+/**
+ * Rozpoznany adres usługi. Wariant gniazda uniksowego niesie ścieżkę gniazda, a wariant sieciowy host oraz
+ * port wraz z transportem szyfrowanym albo lokalnym; pole `text` zawiera znormalizowany zapis adresu.
+ */
 type Endpoint = { kind: "unix"; path: string; text: string } | { kind: "tcp" | "tls"; host: string; port: number; text: string };
 
+/** Wynik rozpoznania wartości: wariant z wartością przy powodzeniu albo wariant z przyczyną przy niepowodzeniu. */
 type Parsed<T> = { value: T; reason?: undefined } | { value?: undefined; reason: string };
 
 const LOOPBACK_ADDRESS = /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 const PORT_MAX = 65535;
 
+/**
+ * Sprawdza, czy host wskazuje pętlę zwrotną w wersji IPv4 albo IPv6.
+ *
+ * @param host Zapis hosta, opcjonalnie ujęty w nawiasy kwadratowe.
+ * @returns Prawda, gdy host wskazuje pętlę zwrotną.
+ */
 function isLoopback(host: string): boolean {
   const bare = host.replace(/^\[|\]$/g, "");
   return bare === "::1" || (isIP(bare) === 4 && LOOPBACK_ADDRESS.test(bare));
 }
 
+/**
+ * Rozpoznaje sieciowy adres usługi na podstawie adresu URL, weryfikując obecność hosta i portu oraz
+ * dopuszczając transport lokalny wyłącznie na pętli zwrotnej.
+ *
+ * @param url Adres URL źródłowy.
+ * @param kind Rodzaj transportu sieciowego: szyfrowany albo lokalny.
+ * @param text Znormalizowany zapis adresu.
+ * @returns Rozpoznany adres sieciowy albo przyczyna niepoprawności.
+ */
 function networkEndpoint(url: URL, kind: "tcp" | "tls", text: string): Parsed<Endpoint> {
   const port = Number(url.port);
   if (url.hostname === "") return { reason: "adres " + text + " nie podaje hosta" };
@@ -27,7 +59,13 @@ function networkEndpoint(url: URL, kind: "tcp" | "tls", text: string): Parsed<En
   return { value: { kind, host: url.hostname.replace(/^\[|\]$/g, ""), port, text } };
 }
 
-/** Punkt połączenia `unix:///ścieżka.sock`, `tls://host:port` albo `tcp://127.0.0.1:port`; inny zapis jest powodem niedostępności. */
+/**
+ * Rozpoznaje adres usługi zapisany jako gniazdo uniksowe, adres z transportem szyfrowanym albo adres z
+ * transportem lokalnym na pętli zwrotnej; inny zapis stanowi przyczynę niedostępności.
+ *
+ * @param text Zapis adresu usługi.
+ * @returns Rozpoznany adres albo przyczyna niepoprawności zapisu.
+ */
 function parseEndpoint(text: string): Parsed<Endpoint> {
   let url: URL;
   try {
@@ -46,7 +84,13 @@ function parseEndpoint(text: string): Parsed<Endpoint> {
   return { reason: "nieobsługiwany transport " + url.protocol + " (unix://, tls://, tcp://)" };
 }
 
-/** Token z pliku; treść nigdy nie trafia do powodu niedostępności. */
+/**
+ * Odczytuje token z pliku; jego treść nigdy nie jest umieszczana w przyczynie niedostępności.
+ *
+ * @param path Ścieżka pliku tokenu.
+ * @param variable Nazwa zmiennych wskazujących plik tokenu, używana w przyczynie niedostępności.
+ * @returns Odczytany token albo przyczyna jego braku lub nieczytelności.
+ */
 function readToken(path: string, variable: string): Parsed<string> {
   if (path === "") return { reason: "transport wymaga tokenu, a " + variable + " są puste" };
   try {
@@ -57,6 +101,12 @@ function readToken(path: string, variable: string): Parsed<string> {
   }
 }
 
+/**
+ * Odczytuje zawartość pliku certyfikatów; pusta ścieżka oznacza brak certyfikatów i daje wartość pustą.
+ *
+ * @param path Ścieżka pliku certyfikatów.
+ * @returns Zawartość pliku certyfikatów albo przyczyna jego nieczytelności.
+ */
 function readCertificates(path: string): Parsed<string> {
   if (path === "") return { value: "" };
   try {
@@ -66,7 +116,12 @@ function readCertificates(path: string): Parsed<string> {
   }
 }
 
-/** Gniazdo uniksowe istnieje, jest gniazdem i konto Code CLI może do niego pisać. */
+/**
+ * Sprawdza, czy gniazdo uniksowe istnieje, jest gniazdem oraz czy konto bieżące ma do niego prawo zapisu.
+ *
+ * @param path Ścieżka gniazda uniksowego.
+ * @returns Pusty ciąg przy spełnieniu warunków albo opis przyczyny niedostępności gniazda.
+ */
 function socketReason(path: string): string {
   const stat = statSync(path, { throwIfNoEntry: false });
   if (stat === undefined) return "brak gniazda " + path;
@@ -79,6 +134,7 @@ function socketReason(path: string): string {
   }
 }
 
+/** Cel połączenia z usługą: rozpoznany adres, token, certyfikaty oraz oczekiwana nazwa serwera. */
 interface Target {
   endpoint: Endpoint;
   token: string;
@@ -86,9 +142,16 @@ interface Target {
   serverName: string;
 }
 
+/** Wynik składania celu połączenia: wariant z celem przy powodzeniu albo wariant z listą przyczyn przy niepowodzeniu. */
 type Resolved = { target: Target; reasons?: undefined } | { target?: undefined; reasons: string[] };
 
-/** Punkt połączenia, token (tls i tcp) i certyfikaty CA (tls) środowiska albo powody niedostępności chmury. */
+/**
+ * Składa cel połączenia z usługą puli chmurowej: rozpoznaje adres, a dla transportu sieciowego odczytuje token
+ * oraz certyfikaty, albo zwraca listę przyczyn niedostępności puli.
+ *
+ * @param settings Ustawienia puli chmurowej wskazujące adres oraz ścieżki plików tokenu i certyfikatów.
+ * @returns Cel połączenia przy powodzeniu albo lista przyczyn niedostępności.
+ */
 function resolveTarget(settings: CloudSettings): Resolved {
   const parsed = parseEndpoint(settings.endpoint);
   if (parsed.value === undefined) return { reasons: [parsed.reason + " (" + settings.prefix + "ENDPOINT)"] };
@@ -105,3 +168,11 @@ function resolveTarget(settings: CloudSettings): Resolved {
 
 export { isLoopback, parseEndpoint, readToken, socketReason, resolveTarget };
 export type { Endpoint, Parsed, Target, Resolved };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

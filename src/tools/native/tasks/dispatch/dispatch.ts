@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie TaskDispatch przekazywania zadań agentom.
+// Odpowiedzialność: moduł planuje i wykonuje przekazanie gotowych zadań sesji agentom działającym w
+// tle, prowadzi kolejne fale przekazań, pilnuje limitu agentów i budżetu oraz udostępnia podgląd,
+// uruchomienie, stan i zatrzymanie przekazania.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych oraz modułów dispatcher, plan, ports, render
+// i store programu przekazywania.
 
 import { ToolError, defineCommandTool, errorText } from "../../core/index.ts";
 import type { EnvSource, JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../../core/index.ts";
@@ -312,3 +320,9 @@ const taskDispatch: ToolDefinition = defineCommandTool({
 });
 
 export { taskDispatch };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

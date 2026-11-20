@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: index (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł stanowi publiczną powierzchnię sektora narzędzi natywnych. Ponownie
+//   udostępnia wartości i typy modułów składowych sektora, aby pozostałe warstwy produktu odwoływały
+//   się do jednego punktu importu zamiast do pojedynczych plików implementacji.
+// Zależności: moduły składowe sektora narzędzi natywnych, których symbole są tu ponownie udostępniane.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 export { systemClock, isoStamp, formatDuration } from "./clock.ts";
 export type { Clock } from "./clock.ts";
@@ -48,3 +56,11 @@ export { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_SENDER } from "./executor.ts
 export type { ExecutorOptions, SubmitOptions, OperatorLimits } from "./executor.ts";
 export { HEADER, HEADER_LINES, LICENSE_HEADING, TOOLS_EXPORT, headerProblem, checkHeaders, licenseText, checkLicenses, writeLicenses, discoverTools, namesByProgram, checkAll } from "./checks.ts";
 export type { LocatedTool, Discovery } from "./checks.ts";
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

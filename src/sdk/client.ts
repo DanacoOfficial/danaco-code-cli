@@ -1,8 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Klient API: składa transport i zasób wiadomości, ustala nagłówki domyślne i tor uwierzytelnienia.
+// Moduł: client (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł składa klient API z transportu oraz zasobu wiadomości, ustala nagłówki
+//   domyślne i wybiera tor uwierzytelnienia.
+// Zależności: sektor współdzielony (zegar), typ rozwiązanego uwierzytelnienia, typ SectorKeys,
+//   transport, kontrakt uwierzytelnienia oraz zasób wiadomości.
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -157,3 +162,9 @@ async function createClient(options: ClientOptions): Promise<Client> {
 
 export type { AccountsAuth, AuthIdentity, ClientAuth, ClientOptions, Client };
 export { authSourceFor, authIdentity, authPathKind, needsRecreate, fingerprint, defaultHeadersFor, createClient, CACHED_TOKEN_SOURCES };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

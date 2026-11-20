@@ -1,15 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Serwery MCP hostowane przez klienta nie mają własnego procesu ani gniazda, dlatego Code CLI
-// wysyła im wiadomości JSON-RPC żądaniem `mcp_message`, a klient zwraca odpowiedź serwera w polu
-// `mcp_response`. Zestaw takich serwerów klient wymienia w całości żądaniem `mcp_set_servers`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service/sdk-mcp (sektor service Danaco Code).
+// Odpowiedzialność: moduł pośredniczy w komunikacji z serwerami MCP hostowanymi przez klienta, które
+//   nie mają własnego procesu ani gniazda. Code CLI wysyła im wiadomości JSON-RPC w żądaniu
+//   `mcp_message`, a klient zwraca odpowiedź serwera w polu `mcp_response`. Moduł obsługuje także
+//   wymianę całego zestawu takich serwerów żądaniem `mcp_set_servers`.
+// Zależności: typ `ControlResult` z modułu sterowania, typ `ControlRequests` z modułu żądań sterujących
+//   oraz typ `SessionState` z modułu stanu sesji, wszystkie z sektora service.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ControlResult } from "./control.ts";
 import type { ControlRequests } from "./requests.ts";
 import type { SessionState } from "./state.ts";
 
+/**
+ * Odpowiedź protokołu JSON-RPC zwrócona przez serwer MCP. Pole `result` zawiera wynik wywołania, a
+ * pole `error` kod i komunikat błędu wraz z opcjonalnymi danymi dodatkowymi.
+ */
 interface JsonRpcResponse {
   jsonrpc?: string;
   id?: number | string | null;
@@ -17,11 +27,25 @@ interface JsonRpcResponse {
   error?: { code: number; message: string; data?: unknown };
 }
 
+/**
+ * Klient serwerów MCP hostowanych przez klienta. Metoda `request` wysyła wywołanie JSON-RPC do
+ * wskazanego serwera i zwraca jego wynik.
+ */
 interface SdkMcpClient {
   request(server: string, method: string, params?: Record<string, unknown>): Promise<unknown>;
 }
 
-// Brak pola `mcp_response` oznacza odpowiedź pustą, jak przy powiadomieniach klienta.
+/**
+ * Tworzy klienta serwerów MCP hostowanych przez klienta.
+ *
+ * Każde wywołanie otrzymuje kolejny identyfikator JSON-RPC i jest wysyłane żądaniem `mcp_message`.
+ * Brak pola `mcp_response` w odpowiedzi jest traktowany jak odpowiedź pusta. Odpowiedź zawierająca
+ * błąd skutkuje zgłoszeniem wyjątku z kodem i komunikatem błędu.
+ *
+ * @param requests Kanał żądań sterujących kierowanych do klienta.
+ * @param signal Opcjonalna funkcja dostarczająca sygnał przerwania dla wysyłanego żądania.
+ * @returns Klient serwerów MCP hostowanych przez klienta.
+ */
 function createSdkMcpClient(
   requests: ControlRequests,
   signal?: () => AbortSignal | undefined,
@@ -42,7 +66,16 @@ function createSdkMcpClient(
   };
 }
 
-// Kanał sterujący obsługuje tylko serwery typu `sdk`, dlatego inne konfiguracje są odrzucane.
+/**
+ * Ustawia zestaw serwerów MCP hostowanych przez klienta w stanie sesji.
+ *
+ * Kanał sterujący obsługuje wyłącznie serwery typu `sdk`; konfiguracje innego typu są odrzucane i
+ * zgłaszane w zbiorze błędów. Wynik zawiera listę serwerów dodanych, usuniętych oraz odrzuconych.
+ *
+ * @param state Stan sesji, w którym aktualizowana jest lista serwerów.
+ * @param servers Zestaw serwerów w postaci obiektu indeksowanego nazwą serwera.
+ * @returns Wynik sterowania z podsumowaniem zmian albo komunikatem błędu walidacji.
+ */
 function setSdkServers(state: SessionState, servers: unknown): ControlResult {
   if (typeof servers !== "object" || servers === null || Array.isArray(servers)) {
     const error = "mcp_set_servers: servers must be an object keyed by server name";
@@ -70,3 +103,11 @@ function setSdkServers(state: SessionState, servers: unknown): ControlResult {
 
 export { createSdkMcpClient, setSdkServers };
 export type { JsonRpcResponse, SdkMcpClient };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

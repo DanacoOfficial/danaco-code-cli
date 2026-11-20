@@ -1,9 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Widoki agentów: karta, zbiór kart wykazu, oś czasu zdarzeń, węzeł postępu oczekiwania oraz
-// odnośniki `danaco://` zwracane w danych wyniku.
+// Moduł: widoki prezentacyjne agentów w tle.
+// Odpowiedzialność: moduł buduje modele widoków agentów: kartę pojedynczego agenta, zbiór kart wykazu,
+// oś czasu zdarzeń, węzeł postępu oczekiwania oraz odnośniki do zasobów i katalogów agentów zwracane w
+// danych wyniku narzędzi.
+// Zależności: moduł korzysta z konwersji ścieżki na adres pliku, z konstruktorów widoków, z etykiet
+// stanów i funkcji czasu modułu opisu oraz z magazynu stanu i ustawień agentów.
 
 import { pathToFileURL } from "node:url";
 import { cards, progress, timeline, viewModel, withId } from "../../view/index.ts";
@@ -13,7 +18,7 @@ import { duration, secondsOf } from "./store.ts";
 import type { AgentRecord, AgentState, AgentStore } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 
-/** Odnośnik do zasobu albo pliku dołączany do danych wyniku. */
+/** Odnośnik do zasobu albo pliku dołączany do danych wyniku narzędzia: adres, opis, typ MIME i nazwa. */
 interface ResultLink {
   uri: string;
   description: string;
@@ -21,19 +26,32 @@ interface ResultLink {
   name: string;
 }
 
-/** Szablony adresów zasobów agentów (jak `agent_watch` oryginału). */
+/** Szablony adresów zasobów agentów: stan agenta, wynik agenta oraz wykaz agentów. */
 const URIS = {
   status: (number: number): string => "danaco://agent/" + String(number) + "/status",
   result: (number: number): string => "danaco://agent/" + String(number) + "/result",
   agents: "danaco://agents",
 } as const;
 
-/** Odnośnik do katalogu agenta jako `file://`. */
+/**
+ * Buduje odnośnik do katalogu agenta w postaci adresu pliku.
+ *
+ * @param store Magazyn stanu agentów sesji.
+ * @param number Numer agenta w bieżącej sesji.
+ * @param description Opis odnośnika.
+ * @param name Nazwa odnośnika.
+ * @returns Odnośnik wyniku wskazujący katalog agenta.
+ */
 function directoryLink(store: AgentStore, number: number, description: string, name: string): ResultLink {
   return { uri: pathToFileURL(store.agentDir(number)).toString(), description, mime: "inode/directory", name };
 }
 
-/** Waga karty według stanu agenta. */
+/**
+ * Odwzorowuje stan agenta na wagę prezentacyjną karty.
+ *
+ * @param state Stan agenta.
+ * @returns Waga prezentacyjna odpowiadająca stanowi agenta.
+ */
 function severityOf(state: AgentState): Severity {
   switch (state) {
     case "error":
@@ -50,7 +68,16 @@ function severityOf(state: AgentState): Severity {
   }
 }
 
-/** Karta jednego agenta: tytuł z numerem i celem, pola stanu, typu, modelu, czasu i kosztu. */
+/**
+ * Buduje kartę pojedynczego agenta: tytuł z numerem i celem oraz pola stanu, typu, modelu, czasu
+ * pracy, kosztu i liczby tur, a także opcjonalne pola ostatniego kroku, błędu i pliku wyniku.
+ *
+ * @param record Wpis agenta.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @param resultPath Ścieżka pliku wyniku agenta albo wartość niezdefiniowana.
+ * @returns Karta prezentacyjna agenta.
+ */
 function agentCard(record: AgentRecord, settings: AgentsSettings, nowMs: number, resultPath?: string): Card {
   const fields: KeyValueEntry[] = [
     { key: "state", value: STATE_LABELS[record.state], severity: severityOf(record.state) },
@@ -67,18 +94,40 @@ function agentCard(record: AgentRecord, settings: AgentsSettings, nowMs: number,
   return card;
 }
 
-/** Widok z jedną kartą agenta. */
+/**
+ * Buduje model widoku zawierający jedną kartę agenta.
+ *
+ * @param record Wpis agenta.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @param resultPath Ścieżka pliku wyniku agenta albo wartość niezdefiniowana.
+ * @returns Model widoku z kartą agenta.
+ */
 function agentView(record: AgentRecord, settings: AgentsSettings, nowMs: number, resultPath?: string): ViewModel {
   return viewModel(withId(cards([agentCard(record, settings, nowMs, resultPath)]), "agents"));
 }
 
-/** Widok wykazu: karty wszystkich agentów. */
+/**
+ * Buduje model widoku wykazu z kartami wszystkich przekazanych agentów.
+ *
+ * @param records Lista wpisów agentów.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @param store Magazyn stanu agentów sesji.
+ * @returns Model widoku z kartami agentów.
+ */
 function listView(records: AgentRecord[], settings: AgentsSettings, nowMs: number, store: AgentStore): ViewModel {
   const items = records.map((record) => agentCard(record, settings, nowMs, store.hasResultFile(record.number) ? store.resultPath(record.number) : undefined));
   return viewModel(withId(cards(items), "agents"));
 }
 
-/** Zdarzenia agenta na osi czasu: start, ostatni krok, koniec. */
+/**
+ * Buduje wpisy osi czasu dla agenta: rozpoczęcie pracy, ostatni krok oraz zdarzenie końcowe.
+ *
+ * @param record Wpis agenta.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Lista wpisów osi czasu agenta.
+ */
 function agentTimeline(record: AgentRecord, nowMs: number): TimelineEntry[] {
   const entries: TimelineEntry[] = [];
   const start = secondsOf(record.startedAt);
@@ -89,17 +138,38 @@ function agentTimeline(record: AgentRecord, nowMs: number): TimelineEntry[] {
   return entries;
 }
 
-/** Widok wyniku: karta agenta i oś czasu. */
+/**
+ * Buduje model widoku wyniku agenta złożony z karty agenta oraz osi czasu zdarzeń.
+ *
+ * @param record Wpis agenta.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @param resultPath Ścieżka pliku wyniku agenta albo wartość pusta.
+ * @returns Model widoku wyniku agenta.
+ */
 function resultView(record: AgentRecord, settings: AgentsSettings, nowMs: number, resultPath: string | null): ViewModel {
   const root: ViewNode = withId(cards([agentCard(record, settings, nowMs, resultPath ?? undefined)]), "agents");
   root.children = [withId(timeline(agentTimeline(record, nowMs)), "agent-timeline")];
   return viewModel(root);
 }
 
-/** Widok postępu oczekiwania: wartość w sekundach, całość i etykieta. */
+/**
+ * Buduje model widoku postępu oczekiwania z upływem czasu, całkowitym czasem i etykietą.
+ *
+ * @param elapsedS Upłynięty czas oczekiwania w sekundach.
+ * @param totalS Całkowity czas oczekiwania w sekundach.
+ * @param label Etykieta opisująca postęp.
+ * @returns Model widoku postępu oczekiwania.
+ */
 function waitProgress(elapsedS: number, totalS: number, label: string): ViewModel {
   return viewModel(withId(progress(elapsedS, totalS, label), "agents-wait"));
 }
 
 export { URIS, agentCard, agentTimeline, agentView, directoryLink, listView, resultView, severityOf, waitProgress };
 export type { ResultLink };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

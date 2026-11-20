@@ -3,8 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Definicje stylów wyjścia: typy, style wbudowane i rejestr nazwa->styl. Styl steruje treścią
-// konfiguracji systemowej odpowiedzi; styl domyślny jest reprezentowany wartością null.
+// Moduł: definicje typów oraz katalog stylów wyjścia wbudowanych Code CLI.
+// Odpowiedzialność: moduł definiuje typ stylu wyjścia i jego pochodzenie, dostarcza treści promptów
+// stylów wbudowanych, komponuje definicje tych stylów oraz buduje rejestr wiążący nazwę stylu z jego
+// definicją. Styl steruje treścią konfiguracji systemowej odpowiedzi; styl domyślny jest
+// reprezentowany w rejestrze wartością null.
+// Zależności: moduł jest samowystarczalny i nie korzysta z innych modułów produktu.
 
 /** Pochodzenie definicji stylu: wbudowany, pliki ustawień (user/project/policy) albo plugin. */
 type OutputStyleSource = "built-in" | "user" | "project" | "policy" | "plugin";
@@ -28,7 +32,9 @@ type OutputStyleRegistry = ReadonlyMap<string, OutputStyle | null>;
 /** Nazwa stylu domyślnego; brak wyboru albo nazwa spoza rejestru sprowadza się do tej wartości. */
 const DEFAULT_STYLE_NAME = "default";
 
+/** Znak wypunktowania stosowany w nagłówkach sekcji promptów stylów wbudowanych. */
 const STYLE_BULLET = "●";
+/** Znak gwiazdki stosowany w nagłówku ramki sekcji Insights promptów stylów wbudowanych. */
 const STYLE_STAR = "★";
 const BOX = "─";
 const CHECK = "✓";
@@ -174,6 +180,7 @@ const LEARNING_PROMPT =
   "\n" +
   INSIGHTS_SECTION;
 
+/** Styl wbudowany sterujący pracą samodzielną: natychmiastowe działanie i ograniczanie przerwań. */
 const PROACTIVE: OutputStyle = {
   name: "Proactive",
   source: "built-in",
@@ -185,6 +192,7 @@ const PROACTIVE: OutputStyle = {
     "Execute autonomously and minimize interruptions. If the only work left is waiting for a background task or monitor you started, end your turn now: you will be notified when it finishes or fires. Do not poll, sleep, or re-read its output while you wait.",
 };
 
+/** Styl wbudowany sterujący zwięzłością odpowiedzi: wynik na początku, bez wstępu i narracji. */
 const CONCISE: OutputStyle = {
   name: "Concise",
   source: "built-in",
@@ -194,6 +202,7 @@ const CONCISE: OutputStyle = {
   turnReminder: "Be concise: lead with the result, skip preamble and narration, keep only what the user needs.",
 };
 
+/** Styl wbudowany dołączający do pracy objaśnienia decyzji implementacyjnych i wzorców bazy kodu. */
 const EXPLANATORY: OutputStyle = {
   name: "Explanatory",
   source: "built-in",
@@ -202,6 +211,7 @@ const EXPLANATORY: OutputStyle = {
   prompt: EXPLANATORY_PROMPT,
 };
 
+/** Styl wbudowany wspierający naukę: prośby o samodzielne napisanie krótkich fragmentów kodu. */
 const LEARNING: OutputStyle = {
   name: "Learning",
   source: "built-in",
@@ -223,3 +233,9 @@ function builtinStyleRegistry(): Map<string, OutputStyle | null> {
 
 export { DEFAULT_STYLE_NAME, BUILTIN_STYLES, builtinStyleRegistry, STYLE_BULLET, STYLE_STAR, INSIGHTS_SECTION };
 export type { OutputStyle, OutputStyleSource, OutputStyleRegistry };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

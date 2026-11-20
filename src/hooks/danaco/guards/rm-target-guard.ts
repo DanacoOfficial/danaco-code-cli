@@ -1,11 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Guard celu rm (wywoływany przez guard narzędzi, grupa GUARD) zawraca do modelu polecenie `rm` lub
-// `rmdir` z celem, którego nie da się ustalić bez wykonania (podstawienie, zmienna, symbol
-// wieloznaczny przy zmiennej, `~`, `..`, cel po `cd`). Model zapisuje wtedy cel pełną dosłowną
-// ścieżką. Port skryptu `rm_target_guard.py`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: rm-target-guard (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł stanowi guard celu polecenia usuwania, uruchamiany przez guard
+//   narzędzi (grupa GUARD). Zawraca do modelu polecenie `rm` albo `rmdir`, którego celu nie da
+//   się ustalić statycznie, bez wykonania (podstawienie, zmienna, symbol wieloznaczny przy
+//   zmiennej, znak `~`, segment `..` albo cel zależny od wcześniejszego polecenia `cd`). W takiej
+//   sytuacji model podaje cel pełną, dosłowną ścieżką.
+// Zależności: wspólna warstwa guardów udostępniająca analizę poleceń powłoki oraz prymitywy
+//   zgodności wyrażeń regularnych z Pythonem.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { lastPart, properCommand, pyMatch, pyRe, segments, withoutHeredoc } from "./secrets-guard.ts";
 import type { GuardContext } from "./secrets-guard.ts";
@@ -75,3 +81,11 @@ function bindRmTargetGuard(context: RmTargetContext): { evaluate(command: string
 
 export { REMOVING, DIRECTORY_CHANGING, targetReason, rmTargetMessage, evaluate, bindRmTargetGuard };
 export type { RmTargetContext };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

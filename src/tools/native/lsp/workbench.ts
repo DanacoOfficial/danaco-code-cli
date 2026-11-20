@@ -1,6 +1,21 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/workbench (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia stan wspólny programu analizy języka oraz kontekst roboczy
+//   pojedynczego wywołania. Stan wspólny utrzymuje pule serwerów języka według katalogu sesji oraz
+//   indeks symboli. Kontekst roboczy odczytuje pliki przez strażnicę dostępu, pilnuje budżetu czasu,
+//   kieruje żądania do serwera języka z ponawianiem w trakcie ładowania projektu, a przy braku serwera
+//   albo przekroczeniu limitu przechodzi na analizę lokalną. Moduł wyznacza też cel operacji pozycyjnej
+//   i składa pomocnicze zapisy ścieżek oraz pozycji z odpowiedzi serwera.
+// Zależności: funkcje systemu plików, ścieżek i adresów plików środowiska wykonawczego, typ błędu
+//   narzędzia, przygotowanie środowiska procesu potomnego oraz typy zegara i kontekstu z sektora rdzenia,
+//   wyszukiwanie plików i odwołań z sektora bezpieczeństwa oraz moduły client, languages, pool, protocol,
+//   settings, symbol-index i symbols programu analizy języka.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { readFileSync, statSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,10 +73,22 @@ class LspRuntime {
   readonly #options: LspOptions;
   readonly #pools = new Map<string, ServerPool>();
 
+  /**
+   * Tworzy stan wspólny programu analizy języka.
+   *
+   * @param options Zależności wymienialne w testach; przy braku wartości stosowane są zależności produkcyjne.
+   */
   constructor(options: LspOptions = {}) {
     this.#options = options;
   }
 
+  /**
+   * Zwraca pulę serwerów języka przypisaną do katalogu sesji, tworząc ją przy pierwszym użyciu.
+   *
+   * @param sessionDir Katalog sesji, dla którego utrzymywana jest odrębna pula serwerów.
+   * @param clock Zegar sesji przekazywany nowo tworzonej puli.
+   * @returns Pula serwerów języka właściwa dla katalogu sesji.
+   */
   pool(sessionDir: string, clock: Clock): ServerPool {
     const known = this.#pools.get(sessionDir);
     if (known !== undefined) return known;
@@ -70,6 +97,12 @@ class LspRuntime {
     return pool;
   }
 
+  /**
+   * Zwraca funkcję wyszukiwania programów wykonywalnych właściwą dla kontekstu wywołania.
+   *
+   * @param context Kontekst wywołania dostarczający zmiennych konfiguracji ze ścieżkami wyszukiwania.
+   * @returns Funkcja wyszukiwania programów wykonywalnych.
+   */
   which(context: ToolContext): Which {
     return this.#options.which ?? whichIn(context.env);
   }
@@ -83,6 +116,12 @@ class LspRuntime {
   }
 }
 
+/**
+ * Rozpoznaje, czy błąd pochodzi z warstwy serwera języka i uprawnia do przejścia na analizę lokalną.
+ *
+ * @param error Wartość błędu poddawana rozpoznaniu.
+ * @returns Wartość `true`, gdy błąd jest błędem narzędzia o kodzie z przedrostkiem warstwy serwera języka.
+ */
 function isLspFailure(error: unknown): error is ToolError {
   return error instanceof ToolError && error.code.startsWith("lsp_");
 }
@@ -98,6 +137,13 @@ class Workbench {
   readonly #symbols = new Map<string, CodeSymbol[]>();
   readonly #deadline: number;
 
+  /**
+   * Tworzy kontekst roboczy jednego wywołania i wyznacza jego budżet czasu.
+   *
+   * @param runtime Stan wspólny programu analizy języka.
+   * @param context Kontekst wywołania z dostępem do strażnicy, zegara, środowiska i procesów usługowych.
+   * @param timeoutS Żądany limit czasu w sekundach; wartość jest ograniczana limitem maksymalnym Operatora.
+   */
   constructor(runtime: LspRuntime, context: ToolContext, timeoutS?: number) {
     this.runtime = runtime;
     this.context = context;
@@ -106,10 +152,18 @@ class Workbench {
     this.#deadline = context.clock.monotonicNow() + seconds * 1000;
   }
 
+  /** Zwraca czas pozostały do końca budżetu w milisekundach, nie mniej niż jeden. */
   remainingMs(): number {
     return Math.max(1, this.#deadline - this.context.clock.monotonicNow());
   }
 
+  /**
+   * Sprowadza ścieżkę do postaci bezwzględnej i sprawdza dla niej prawo odczytu w strażnicy dostępu.
+   *
+   * @param path Ścieżka bezwzględna albo względna wobec katalogu roboczego wywołania.
+   * @returns Bezwzględna ścieżka po potwierdzeniu prawa odczytu.
+   * @throws Błąd strażnicy dostępu, gdy odczyt ścieżki nie jest dozwolony.
+   */
   resolvePath(path: string): string {
     return this.context.guard.check("read", isAbsolute(path) ? path : resolve(this.context.cwd, path));
   }
@@ -128,16 +182,36 @@ class Workbench {
     return text;
   }
 
+  /**
+   * Zwraca treść pliku, a przy jej braku zgłasza błąd.
+   *
+   * @param path Ścieżka pliku do odczytu.
+   * @returns Treść pliku jako tekst.
+   * @throws ToolError o kodzie `unreadable`, gdy plik nie istnieje, jest binarny albo przekracza limit rozmiaru.
+   */
   requireText(path: string): string {
     const text = this.text(path);
     if (text === null) throw new ToolError("unreadable", "Nie można odczytać pliku " + path + ".", "Plik nie istnieje, jest binarny albo przekracza limit rozmiaru.");
     return text;
   }
 
+  /**
+   * Zwraca treść wskazanego wiersza pliku.
+   *
+   * @param path Ścieżka pliku, z którego pobierany jest wiersz.
+   * @param line Numer wiersza liczony od jednego.
+   * @returns Treść wiersza albo pusty napis, gdy pliku nie ma lub wiersz nie istnieje.
+   */
   lineText(path: string, line: number): string {
     return (this.text(path) ?? "").split(/\r\n|\r|\n/)[line - 1] ?? "";
   }
 
+  /**
+   * Zwraca symbole pliku z analizy lokalnej, zapamiętując wynik na czas wywołania.
+   *
+   * @param path Ścieżka pliku, którego symbole są wyznaczane.
+   * @returns Lista symboli pliku; pusta, gdy pliku nie można odczytać albo nie ma rozpoznanej struktury.
+   */
   symbols(path: string): CodeSymbol[] {
     const known = this.#symbols.get(path);
     if (known !== undefined) return known;
@@ -147,6 +221,12 @@ class Workbench {
     return symbols;
   }
 
+  /**
+   * Wczytuje indeks symboli projektu dla zadanego korzenia, korzystając ze stanu wspólnego.
+   *
+   * @param root Korzeń projektu, dla którego budowany jest indeks symboli.
+   * @returns Obietnica wczytanego indeksu symboli projektu.
+   */
   index(root: string): Promise<LoadedIndex> {
     return this.runtime.index.load(this.context, root, this.settings);
   }
@@ -160,6 +240,12 @@ class Workbench {
     return { ...report, references, total: references.length };
   }
 
+  /**
+   * Zwraca polecenie serwera języka dozwolone i dostępne dla wskazanego języka.
+   *
+   * @param language Nazwa języka, dla którego poszukiwany jest serwer.
+   * @returns Polecenie serwera z argumentami albo `null`, gdy serwer nie jest dozwolony ani dostępny.
+   */
   serverCommand(language: string): string[] | null {
     return findServer(language, this.settings, this.runtime.which(this.context));
   }
@@ -309,6 +395,12 @@ class Workbench {
     return { path, line: start.line + 1, column: start.character + 1, text: this.lineText(path, start.line + 1).trim() };
   }
 
+  /**
+   * Sprowadza odpowiedź serwera do listy miejsc w kodzie bez powtórzeń.
+   *
+   * @param raw Odpowiedź serwera: pojedyncze miejsce, lista miejsc albo wartość pusta.
+   * @returns Lista miejsc bez powtórzeń, z pominięciem pozycji chronionych i spoza systemu plików.
+   */
   positions(raw: unknown): Position[] {
     const items = raw === null || raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
     const seen = new Set<string>();
@@ -347,6 +439,7 @@ function failureNote(server: string, error: ToolError): string {
   return "serwer " + server + ": " + clip(error.message.replace(/\s+/g, " "), 120);
 }
 
+/** Zakres w dokumencie w układzie protokołu serwera języka: pozycja początkowa i końcowa liczone od zera. */
 interface RawRange {
   start: { line: number; character: number };
   end: { line: number; character: number };
@@ -362,6 +455,7 @@ interface Target {
   word: string;
 }
 
+/** Dane wejściowe wskazania celu operacji: plik z pozycją albo nazwa symbolu, z opcjonalnym językiem i korzeniem projektu. */
 interface TargetInput {
   file?: string | undefined;
   line?: number | undefined;
@@ -384,10 +478,24 @@ function firstWordColumn(lineText: string): number {
   return match === null ? 1 : match.index + 1;
 }
 
+/**
+ * Rozstrzyga, czy symbol odpowiada selektorowi podanemu jako sama nazwa albo jako nazwa z kontenerem.
+ *
+ * @param symbol Symbol poddawany porównaniu.
+ * @param selector Selektor w postaci nazwy symbolu albo nazwy kontenera połączonej z nazwą kropką.
+ * @returns Wartość `true`, gdy symbol odpowiada selektorowi, w przeciwnym razie `false`.
+ */
 function matchesSelector(symbol: CodeSymbol, selector: string): boolean {
   return symbol.name === selector || (symbol.container === "" ? symbol.name : symbol.container + "." + symbol.name) === selector;
 }
 
+/**
+ * Składa czytelny opis symbolu złożony z rodzaju, nazwy z kontenerem oraz położenia względem korzenia.
+ *
+ * @param symbol Symbol, którego opis jest składany.
+ * @param root Korzeń projektu, względem którego zapisywana jest ścieżka pliku symbolu.
+ * @returns Jednowierszowy opis symbolu z rodzajem, nazwą i położeniem.
+ */
 function describeSymbol(symbol: CodeSymbol, root: string): string {
   return symbol.kind + " " + (symbol.container === "" ? "" : symbol.container + ".") + symbol.name + " " + displayPath(symbol.path, root) + ":" + String(symbol.line);
 }
@@ -406,6 +514,16 @@ function pickSymbol(candidates: readonly CodeSymbol[], selector: string, root: s
   return first;
 }
 
+/**
+ * Wyznacza korzeń projektu dla operacji: z jawnego parametru po sprawdzeniu dostępu i rodzaju, a bez
+ * niego z pliku celu albo z katalogu roboczego wywołania.
+ *
+ * @param bench Kontekst roboczy wywołania rozwiązujący ścieżki i udostępniający katalog roboczy.
+ * @param input Dane wejściowe wskazania celu z opcjonalnym korzeniem projektu.
+ * @param path Ścieżka pliku celu albo `null`, gdy cel nie wskazuje pliku.
+ * @returns Bezwzględna ścieżka korzenia projektu.
+ * @throws ToolError o kodzie `invalid_argument`, gdy jawny korzeń nie jest katalogiem.
+ */
 function rootFor(bench: Workbench, input: TargetInput, path: string | null): string {
   if (input.root !== undefined) {
     const root = bench.resolvePath(input.root);
@@ -439,13 +557,34 @@ async function resolveTarget(bench: Workbench, input: TargetInput): Promise<Targ
   return { path: file, language: languageOfTarget(input, file), root, line, column: found.column, word: found.word };
 }
 
+/**
+ * Składa parametry położenia w układzie protokołu serwera języka na podstawie celu operacji.
+ *
+ * @param target Cel operacji z plikiem oraz wierszem i kolumną liczonymi od jednego.
+ * @returns Obiekt z adresem dokumentu oraz pozycją o wierszu i znaku liczonych od zera.
+ */
 function lspPosition(target: Target): { textDocument: { uri: string }; position: { line: number; character: number } } {
   return { textDocument: { uri: fileUri(target.path) }, position: { line: target.line - 1, character: target.column - 1 } };
 }
 
+/**
+ * Skraca tekst do zadanej długości, zastępując nadmiar znakiem wielokropka.
+ *
+ * @param text Tekst poddawany skróceniu.
+ * @param max Najwyższa dopuszczalna długość wyniku w znakach.
+ * @returns Tekst nieprzekraczający zadanej długości; dłuższy zakończony znakiem wielokropka.
+ */
 function clip(text: string, max: number): string {
   return text.length > max ? text.slice(0, max - 1) + "…" : text;
 }
 
 export { LspRuntime, Workbench, resolveTarget, rootFor, displayPath, describeSymbol, matchesSelector, lspPosition, clip, isLspFailure };
 export type { LspOptions, Position, Report, Target, TargetInput, RawRange };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

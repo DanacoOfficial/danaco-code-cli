@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: magazyn operacji na plikach warstwy bezpieczeństwa.
+// Odpowiedzialność: moduł utrwala operacje zmieniające pliki w katalogu sesji, wykonuje zapis atomowy,
+// zachowuje migawki treści sprzed zmiany oraz kosz usuniętych wpisów, prowadzi dziennik operacji wraz
+// z transakcją i obserwacją stanu plików, a także realizuje planowanie i wykonanie cofnięcia zmian.
+// Zależności: moduł korzysta z operacji systemu plików modułu node:fs, z operacji ścieżki modułu node:path,
+// z typu błędu narzędzia i dostępu do sesji rdzenia oraz z prymitywów modułu text.
 
 import { appendFileSync, chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import type { Stats } from "node:fs";
@@ -18,6 +26,7 @@ interface SafetyHost {
   audit?(event: Record<string, unknown>): void;
 }
 
+/** Rodzaj zmiany pojedynczego wpisu: utworzenie, modyfikacja albo usunięcie. */
 type FileAction = "create" | "modify" | "delete";
 
 /** Zmiana jednego pliku albo katalogu w operacji. */
@@ -40,6 +49,7 @@ interface FileChange {
   undoneBy: string | null;
 }
 
+/** Zapis pojedynczej operacji dziennika: identyfikator, znacznik czasu, narzędzie, stan, lista zmian plików oraz powiązania cofnięć. */
 interface OperationRecord {
   id: string;
   at: number;
@@ -54,20 +64,24 @@ interface OperationRecord {
   diffPath: string | null;
 }
 
+/** Dane opisowe operacji dostarczane przez narzędzie: nazwa narzędzia, streszczenie oraz identyfikatory operacji cofanych. */
 interface OperationMeta {
   tool?: string;
   summary: string;
   undoes?: readonly string[];
 }
 
+/** Kryteria wyboru operacji z dziennika: ograniczenie do ścieżki, górny limit liczby pozycji oraz uwzględnienie usunięć. */
 interface ListFilter {
   path?: string;
   limit?: number;
   deleted?: boolean;
 }
 
+/** Wskazanie zakresu cofnięcia: ostatnia operacja, operacja o wskazanym identyfikatorze albo zmiany pliku od wskazanego momentu. */
 type UndoSelector = { kind: "last" } | { kind: "operation"; id: string } | { kind: "file"; path: string; since?: string | number };
 
+/** Pojedynczy krok planu cofnięcia: ścieżka pliku, rodzaj przywrócenia, źródło treści oraz prawa pliku. */
 interface UndoStep {
   path: string;
   restore: "write" | "remove" | "revive" | "none";
@@ -75,11 +89,13 @@ interface UndoStep {
   mode: number | null;
 }
 
+/** Przeszkoda cofnięcia: ścieżka pliku oraz przyczyna, dla której kroku nie można bezpiecznie wykonać. */
 interface UndoConflict {
   path: string;
   reason: string;
 }
 
+/** Plan cofnięcia: objęte operacje, kroki przywrócenia, wykryte przeszkody, oznaczenia operacji oraz znacznik łańcucha zmian jednego pliku. */
 interface UndoPlan {
   operations: string[];
   steps: UndoStep[];
@@ -623,3 +639,9 @@ class ChangeStore {
 
 export { AREA as SAFETY_AREA, ChangeStore, Transaction, Observation, entryStat, stateMatches, operationNumber, moveEntry, onRestored };
 export type { SafetyHost, FileAction, FileChange, OperationRecord, OperationMeta, ListFilter, UndoSelector, UndoStep, UndoConflict, UndoPlan, UndoOutcome, RestoreListener };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

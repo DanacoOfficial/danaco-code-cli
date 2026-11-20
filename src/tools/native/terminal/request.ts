@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: request (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł sprawdza parametry wywołania narzędzi Bash i PowerShell, nakłada na nie
+//   limity Operatora i składa sprawdzone wywołanie, a także dostarcza definicję parametrów wspólnych
+//   obu narzędzi w schemacie wejściowym.
+// Zależności: klasa ToolError oraz typy JsonSchemaProperty i ToolContext z modułu wspólnego
+//   narzędzi natywnych, a także moduły output, session i settings programu Danaco Terminal.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext } from "../core/index.ts";
@@ -11,6 +20,7 @@ import type { Dialect } from "./session.ts";
 import { NOTIFY_MODES, notifyMode } from "./settings.ts";
 import type { NotifyMode, TerminalSettings } from "./settings.ts";
 
+/** Surowe parametry wywołania narzędzia przed sprawdzeniem i zastosowaniem ustawień Operatora. */
 type Input = Record<string, unknown>;
 
 const COMMAND_BYTES_MAX = 120_000;
@@ -230,3 +240,11 @@ function commonProperties(dialect: Dialect): Record<string, JsonSchemaProperty> 
 
 export { parseRequest, commonProperties };
 export type { TerminalRequest, Input };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

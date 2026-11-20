@@ -1,13 +1,28 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/cloud/settings — konfiguracja pul chmurowych.
+ *
+ * Odpowiedzialność: moduł definiuje grupę ustawień wspólnych pul chmurowych oraz ustawień pojedynczej
+ * puli, wyprowadza przedrostek zmiennych środowiskowych puli i odczytuje komplet ustawień chmurowych
+ * łączący wartości wspólne z wartościami puli.
+ *
+ * Zależności: moduł korzysta z typu źródła środowiska z rdzenia, z przedrostka i funkcji odczytu gałęzi
+ * konfiguracji oraz z typu identyfikatora puli.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { EnvSource } from "../../core/index.ts";
 import { CLOUD_PREFIX, readBranch } from "../branches.ts";
 import type { Branch } from "../branches.ts";
 import type { Pool } from "../names.ts";
 
-/** Ustawienia wspólne czterech chmur (`DANACO_VM_CLOUD_<NAZWA>`). */
+/**
+ * Ustawienia wspólne pul chmurowych odczytywane z gałęzi zmiennych `DANACO_VM_CLOUD_<NAZWA>`. Każde pole
+ * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
+ */
 const CLOUD = {
   TOKEN_FILE: "",
   TLS_CA_FILE: "",
@@ -37,7 +52,10 @@ const CLOUD = {
   BILLING_FILE: "cloud-billing.jsonl",
 } as const;
 
-/** Ustawienia jednej chmury (`DANACO_VM_CLOUD_<ŚRODOWISKO>_<NAZWA>`); puste pliki tokenu i CA biorą wartość wspólną. */
+/**
+ * Ustawienia pojedynczej puli chmurowej odczytywane z gałęzi `DANACO_VM_CLOUD_<PULA>_<NAZWA>`. Puste wartości
+ * pliku tokenu oraz pliku certyfikatów przejmują wartości wspólne.
+ */
 const ENVIRONMENT = {
   ENDPOINT: "unix:///run/danaco-vm-broker/api.sock",
   TOKEN_FILE: "",
@@ -45,8 +63,14 @@ const ENVIRONMENT = {
   TLS_SERVER_NAME: "",
 } as const;
 
+/** Komplet ustawień wspólnych pul chmurowych po odczytaniu wartości z gałęzi konfiguracji. */
 type CloudCommon = Branch<typeof CLOUD>;
 
+/**
+ * Komplet ustawień odczytanych dla pojedynczej puli chmurowej, łączący wartości wspólne z wartościami puli:
+ * ustawienia wspólne, identyfikator puli, przedrostek zmiennych, adres usługi oraz ścieżki plików tokenu
+ * i certyfikatów wraz z oczekiwaną nazwą serwera.
+ */
 interface CloudSettings {
   common: CloudCommon;
   environment: Pool;
@@ -57,11 +81,24 @@ interface CloudSettings {
   serverName: string;
 }
 
-/** Przedrostek gałęzi jednej chmury, na przykład `DANACO_VM_CLOUD_DESIGN_STUDIO_`. */
+/**
+ * Wyznacza przedrostek zmiennych środowiskowych pojedynczej puli chmurowej na podstawie jej identyfikatora.
+ *
+ * @param environment Identyfikator puli.
+ * @returns Przedrostek zmiennych środowiskowych puli.
+ */
 function environmentPrefix(environment: Pool): string {
   return CLOUD_PREFIX + environment.toUpperCase().replaceAll("-", "_") + "_";
 }
 
+/**
+ * Odczytuje komplet ustawień pojedynczej puli chmurowej, łącząc wartości wspólne z wartościami puli oraz
+ * uzupełniając puste ścieżki plików tokenu i certyfikatów wartościami wspólnymi.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @param environment Identyfikator puli, której ustawienia są odczytywane.
+ * @returns Komplet ustawień puli chmurowej.
+ */
 function readCloudSettings(env: EnvSource, environment: Pool): CloudSettings {
   const common = readBranch(env, CLOUD_PREFIX, CLOUD);
   const prefix = environmentPrefix(environment);
@@ -77,9 +114,23 @@ function readCloudSettings(env: EnvSource, environment: Pool): CloudSettings {
   };
 }
 
+/**
+ * Przelicza wartość wyrażoną w megabajtach na liczbę bajtów.
+ *
+ * @param value Wartość w megabajtach.
+ * @returns Odpowiadająca liczba bajtów.
+ */
 function megabytes(value: number): number {
   return value * 1024 * 1024;
 }
 
 export { CLOUD, ENVIRONMENT, environmentPrefix, readCloudSettings, megabytes };
 export type { CloudCommon, CloudSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

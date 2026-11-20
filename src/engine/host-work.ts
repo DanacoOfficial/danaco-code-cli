@@ -3,8 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzia Code CLI spoza rdzenia natywnego (serwery MCP, skille, pluginy, subagenci, zespół, workflow) wykonywane w tle:
-// wywołanie wraca od razu z identyfikatorem `host-N`, a wynik, timer i stan przychodzą tym samym kanałem doręczeń co wyniki narzędzi natywnych.
+// Moduł: wykonywanie w tle narzędzi Code CLI spoza rdzenia natywnego.
+// Odpowiedzialność: moduł uruchamia w tle narzędzia Code CLI spoza rdzenia natywnego, takie jak
+// serwery MCP, skille, pluginy, subagenci, zespół i workflow. Wywołanie wraca natychmiast z
+// identyfikatorem `host-N`, a wynik, timer i stan przychodzą tym samym kanałem doręczeń co wyniki
+// narzędzi natywnych.
+// Zależności: moduł korzysta z node:fs i node:path oraz z funkcji i typów rdzenia narzędzi natywnych.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,8 +23,10 @@ interface HostOutcome {
   view?: unknown;
 }
 
+/** Funkcja wykonująca pracę w tle sterowana sygnałem przerwania i zwracająca jej wynik. */
 type HostRun = (signal: AbortSignal) => Promise<HostOutcome>;
 
+/** Zależności wykonawcy prac w tle: katalog sesji, ustawienia, kanał doręczeń oraz źródło czasu. */
 interface HostWorksOptions {
   /** Katalog sesji; zmienia go hook pierwszej wiadomości. */
   directory(): string;
@@ -29,6 +35,7 @@ interface HostWorksOptions {
   now(): number;
 }
 
+/** Wykonawca prac w tle: przyjmowanie prac, liczba prac w toku oraz zamknięcie wykonawcy. */
 interface HostWorks {
   /** Przyjmuje pracę i wraca natychmiast z jej identyfikatorem; `id` nadaje się wyłącznie pracom śledzącym (np. `sub-N`). */
   submit(tool: string, run: HostRun, id?: string): string;
@@ -36,6 +43,7 @@ interface HostWorks {
   close(): void;
 }
 
+/** Stan pojedynczej pracy w tle będącej w toku. */
 interface Running {
   id: string;
   tool: string;
@@ -44,7 +52,9 @@ interface Running {
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
+/** Nazwa podkatalogu sesji przechowującego pełne wyniki prac w tle. */
 const RESULTS_DIRECTORY = "host-results";
+/** Przedrostek identyfikatora pracy w tle nadawanego automatycznie. */
 const PREFIX = "host-";
 
 /** Parametry trybu pierwszoplanowego narzędzi przebudowy: niewidoczne dla modelu, zawsze z wartością pracy w tle. */
@@ -53,6 +63,7 @@ const FIXED_INPUT: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   Workflow: { background: true },
 };
 
+/** Dokłada do wejścia narzędzia parametry o wartości stałej wymuszające pracę w tle. */
 function fixedInput(tool: string, input: Record<string, unknown>): Record<string, unknown> {
   const fixed = FIXED_INPUT[tool];
   return fixed === undefined ? input : { ...input, ...fixed };
@@ -67,10 +78,18 @@ function withoutFixed<T extends { name: string; input_schema: Record<string, unk
   return { ...tool, input_schema: { ...tool.input_schema, properties: kept } };
 }
 
+/** Buduje komunikat błędu wewnętrznego dla nieoczekiwanego wyjątku pracy w tle. */
 function failureText(failure: unknown): string {
   return "ERR internal: " + (failure instanceof Error ? failure.message : String(failure));
 }
 
+/**
+ * Tworzy wykonawcę prac w tle. Każda przyjęta praca otrzymuje identyfikator i zwraca potwierdzenie
+ * natychmiast, a jej wynik, zdarzenia stanu oraz zdarzenia timera są przekazywane kanałem doręczeń.
+ *
+ * @param options Zależności wykonawcy: katalog sesji, ustawienia, kanał doręczeń oraz źródło czasu.
+ * @returns Wykonawca prac w tle z metodami przyjmowania prac, odczytu liczby prac i zamknięcia.
+ */
 function createHostWorks(options: HostWorksOptions): HostWorks {
   const running = new Map<string, Running>();
   let counter = 0;
@@ -134,3 +153,9 @@ function createHostWorks(options: HostWorksOptions): HostWorks {
 
 export { FIXED_INPUT, createHostWorks, fixedInput, withoutFixed };
 export type { HostOutcome, HostRun, HostWorks, HostWorksOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,13 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: language (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł rozpoznaje język fragmentu tekstu, na przykład wyniku transkrypcji,
+//   na podstawie udziału charakterystycznych słów funkcyjnych wśród wszystkich słów tekstu.
+// Zależności: moduł nie importuje innych modułów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 /** Najczęstsze słowa funkcyjne języków rozpoznawanych w tekście transkrypcji. */
 const PROFILES: Record<string, readonly string[]> = {
@@ -12,8 +19,13 @@ const PROFILES: Record<string, readonly string[]> = {
   it: ["il", "la", "le", "di", "che", "è", "un", "una", "per", "non", "con", "del", "della", "sono", "ma", "come", "più", "anche", "gli", "nel", "questo", "si", "ha", "dei", "io"],
   cs: ["a", "se", "na", "je", "že", "v", "to", "ale", "jako", "pro", "tak", "by", "jsem", "byl", "jsou", "nebo", "už", "jen", "když", "si", "ve", "být", "které", "také", "než"],
 };
+/** Minimalna liczba słów wymagana do podjęcia próby rozpoznania języka. */
 const MIN_WORDS = 3;
 
+/**
+ * Wynik rozpoznania języka tekstu. Pole `language` zawiera kod rozpoznanego języka albo wartość
+ * `und`, a pole `share` udział słów funkcyjnych tego języka wśród wszystkich słów tekstu.
+ */
 interface LanguageGuess {
   /** Kod języka albo `und`, gdy tekst nie daje podstaw do rozstrzygnięcia. */
   language: string;
@@ -21,7 +33,17 @@ interface LanguageGuess {
   share: number;
 }
 
-/** Rozpoznaje język tekstu po słowach funkcyjnych. */
+/**
+ * Rozpoznaje język tekstu na podstawie udziału charakterystycznych słów funkcyjnych.
+ *
+ * Tekst zostaje podzielony na słowa, a dla każdego obsługiwanego profilu języka obliczany jest
+ * udział słów należących do jego zbioru słów funkcyjnych. Zwracany jest język o najwyższym udziale,
+ * o ile udział ten osiąga przyjęty próg.
+ *
+ * @param text Tekst poddawany analizie.
+ * @returns Rozpoznany język wraz z udziałem słów funkcyjnych; wartość `und` z udziałem zero, gdy
+ *   tekst jest zbyt krótki albo żaden profil nie osiąga progu.
+ */
 function detectLanguage(text: string): LanguageGuess {
   const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
   if (words.length < MIN_WORDS) return { language: "und", share: 0 };
@@ -36,3 +58,11 @@ function detectLanguage(text: string): LanguageGuess {
 
 export { detectLanguage };
 export type { LanguageGuess };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

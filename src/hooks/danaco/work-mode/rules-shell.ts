@@ -1,11 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/rules-shell.
 //
-// Reguły blokad trybów pracy dla powłoki, część pierwsza: uprawnienia, Python, czekanie, praca
-// masowa, ręczne pisanie, podagenci, klient Code CLI i sieć. Każda funkcja zwraca powód odmowy
-// albo null.
+// Odpowiedzialność: moduł obejmuje reguły blokad trybu pracy dotyczące poleceń powłoki —
+// uprawnień, kodu interpretowanego, czekania, pracy masowej, pisania ręcznego, agentów podrzędnych,
+// klienta Code CLI oraz sieci. Każda reguła zwraca powód odmowy albo wartość null.
+//
+// Zależności: moduł config, moduł gate/python oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
@@ -851,3 +855,8 @@ export {
   lockManual, isCodeCliCommand, denySubagentTool, subagentsLockShell, secondLevelDenial, gatewayRegistryFile, gatewayPattern, segmentsOnlyRead,
   fileWriteTool, banAgentAbsolute, toolsOrchestrator, denyNestedAgents, startsAgent, resumeSession, networkLock, onlyLocalHttpClient,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

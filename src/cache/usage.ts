@@ -1,13 +1,23 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Jedyna normalizacja usage w Code CLI: brakujące pola jako zero, koszyki zapisu 5m i 1h, scalanie
-// klatek strumienia; korzystają z niej dziennik, brama, sdk, cennik i wynik trybu usługi.
+// -----------------------------------------------------------------------------
+// Moduł: usage (sektor cache Danaco Code).
+// Odpowiedzialność: moduł normalizuje dane rozliczeniowe odpowiedzi usługi modelu: uzupełnia
+//   brakujące pola wartością zero, rozdziela zapis do bufora na koszyki krótkiego i długiego
+//   czasu życia oraz scala kolejne klatki strumienia zawierające sumy narastające. Z modułu
+//   korzystają dziennik, brama jakości, sektor usługi modelu, cennik oraz wynik trybu usługi.
+// Zależności: typ `Usage` z sektora usługi modelu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Usage } from "../sdk/types.ts";
 
+/**
+ * Znormalizowane dane rozliczeniowe. Pola zawierają kolejno liczbę tokenów wejścia, wyjścia,
+ * tokenów odczytanych z bufora, łączną liczbę tokenów zapisanych do bufora oraz jej rozbicie na
+ * koszyk krótkiego i długiego czasu życia, a także liczbę żądań wyszukiwania sieciowego.
+ */
 interface NormalizedUsage {
   inputTokens: number;
   outputTokens: number;
@@ -18,17 +28,38 @@ interface NormalizedUsage {
   webSearchRequests: number;
 }
 
+/**
+ * Wyznacza łączną liczbę tokenów zapisanych do bufora, preferując pole zbiorcze, a w razie jego
+ * braku sumując koszyki krótkiego i długiego czasu życia.
+ *
+ * @param usage Dane rozliczeniowe odpowiedzi.
+ * @returns Łączna liczba tokenów zapisanych do bufora.
+ */
 function creationTotal(usage: Usage): number {
   const total = usage.cache_creation_input_tokens ?? undefined;
   const buckets = (usage.cache_creation?.ephemeral_5m_input_tokens ?? 0) + (usage.cache_creation?.ephemeral_1h_input_tokens ?? 0);
   return !total && buckets > 0 ? buckets : (total ?? 0);
 }
 
+/**
+ * Ogranicza wartość do zadanego przedziału domkniętego.
+ *
+ * @param value Wartość wejściowa.
+ * @param low Dolna granica przedziału.
+ * @param high Górna granica przedziału.
+ * @returns Wartość sprowadzona do przedziału od dolnej do górnej granicy.
+ */
 function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
-/** Brak koszyków oznacza, że cały zapis liczy się jako 5m, jak w pierwowzorze. */
+/**
+ * Rozdziela liczbę tokenów zapisanych do bufora na koszyk krótkiego i długiego czasu życia. Brak
+ * rozbicia koszyków w danych oznacza zaliczenie całości do koszyka krótkiego czasu życia.
+ *
+ * @param usage Dane rozliczeniowe odpowiedzi.
+ * @returns Rozbicie zapisu do bufora na koszyk krótkiego oraz długiego czasu życia.
+ */
 function creationSplit(usage: Usage): { fiveMinute: number; oneHour: number } {
   const total = creationTotal(usage);
   const oneHour = clamp(usage.cache_creation?.ephemeral_1h_input_tokens ?? 0, 0, total);
@@ -36,11 +67,23 @@ function creationSplit(usage: Usage): { fiveMinute: number; oneHour: number } {
   return { fiveMinute, oneHour };
 }
 
-/** Licznikiem jest wyłącznie nieujemna liczba całkowita; każda inna wartość liczy się jako zero. */
+/**
+ * Sprowadza wartość do nieujemnej liczby całkowitej stanowiącej poprawny licznik; każda wartość
+ * niespełniająca tego warunku jest traktowana jako zero.
+ *
+ * @param value Wartość wejściowa dowolnego typu.
+ * @returns Nieujemna liczba całkowita albo zero.
+ */
 function count(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0;
 }
 
+/**
+ * Przekształca dane rozliczeniowe odpowiedzi w strukturę znormalizowaną o licznikach nieujemnych.
+ *
+ * @param usage Dane rozliczeniowe odpowiedzi.
+ * @returns Znormalizowane dane rozliczeniowe.
+ */
 function normalizeUsage(usage: Usage): NormalizedUsage {
   const split = creationSplit(usage);
   return {
@@ -55,8 +98,12 @@ function normalizeUsage(usage: Usage): NormalizedUsage {
 }
 
 /**
- * Kształt API po normalizacji, jak w pierwowzorze: liczniki bez null, suma zapisu cache z koszyków,
- * gdy brak pola zbiorczego, i oba koszyki zapisu; pozostałe pola odpowiedzi zostają bez zmian.
+ * Zwraca dane rozliczeniowe w kształcie interfejsu usługi modelu po normalizacji: liczniki bez
+ * wartości pustych, łączny zapis do bufora wyliczony z koszyków w razie braku pola zbiorczego oraz
+ * oba koszyki zapisu; pozostałe pola odpowiedzi pozostają niezmienione.
+ *
+ * @param usage Dane rozliczeniowe odpowiedzi.
+ * @returns Dane rozliczeniowe o znormalizowanych licznikach i koszykach zapisu.
  */
 function settledUsage(usage: Usage): Usage {
   const normalized = normalizeUsage(usage);
@@ -71,7 +118,13 @@ function settledUsage(usage: Usage): Usage {
 }
 
 /**
- * Liczniki wejścia i cache przyjmują wartość maksymalną, ponieważ kolejne klatki powtarzają sumy narastające.
+ * Scala kolejną klatkę strumienia z dotychczasowym stanem danych rozliczeniowych. Liczniki wejścia
+ * oraz bufora przyjmują wartość większą, ponieważ kolejne klatki powtarzają sumy narastające,
+ * natomiast liczba tokenów wyjścia oraz dane użycia narzędzi serwera są nadpisywane.
+ *
+ * @param state Dotychczasowy stan danych rozliczeniowych.
+ * @param frame Cząstkowa klatka strumienia.
+ * @returns Zaktualizowany stan danych rozliczeniowych.
  */
 function mergeUsageFrame(state: Usage, frame: Partial<Usage>): Usage {
   const next: Usage = { ...state };
@@ -95,3 +148,11 @@ function mergeUsageFrame(state: Usage, frame: Partial<Usage>): Usage {
 
 export { creationSplit, creationTotal, mergeUsageFrame, normalizeUsage, settledUsage };
 export type { NormalizedUsage };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,9 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Hierarchia błędów klienta API: błąd HTTP z treścią i nagłówkami, podklasy dla kodów oraz błędy
-// połączenia, limitu czasu, przerwania i ponawialne.
+// Moduł: errors (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł definiuje hierarchię błędów klienta API, obejmującą błąd HTTP z treścią
+//   i nagłówkami, podklasy odpowiadające kodom stanu oraz błędy połączenia, limitu czasu,
+//   przerwania i błędy ponawialne.
+// Zależności: typ błędu DanacoError z sektora współdzielonego oraz procedury rozpoznawania
+//   i normalizacji błędów z modułu error-normalize.
 
 import { DanacoError } from "../shared/index.ts";
 import { isAbortLike, normalizeError } from "./error-normalize.ts";
@@ -26,7 +31,7 @@ interface ApiErrorJson {
 }
 
 /**
- * Składa komunikat jak oryginał: `message` z treści, inaczej serializowana treść, inaczej komunikat
+ * Składa komunikat błędu: pole `message` z treści, w razie jego braku serializowana treść, a następnie komunikat
  * zapasowy. Status i treść dają `<status> <treść>`, sam status `<status> status code (no body)`.
  */
 function makeMessage(status: number | null | undefined, body: unknown, fallback: string | undefined): string {
@@ -155,3 +160,9 @@ export {
   isRetryableStatus,
   isAbortLike,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

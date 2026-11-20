@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/stage (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie selektywnej pracy z indeksem i zmianami
+//   roboczymi: wykaz fragmentów z identyfikatorami, dodawanie i zdejmowanie całych ścieżek
+//   oraz pojedynczych fragmentów, odkładanie zmian do schowka i ich ponowne zastosowanie
+//   oraz odrzucanie zmian roboczych w dwóch krokach z punktem kontrolnym przed wykonaniem.
+// Zależności: procedura `join` z modułu `node:path`, narzędzia rdzenia i warstwy
+//   bezpieczeństwa oraz moduły `branch`, `checkpoint`, `commit`, `common`, `patch`,
+//   `policy`, `runner` i `status` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { join } from "node:path";
 import { ToolError, defineCommandTool } from "../core/index.ts";
@@ -385,3 +396,11 @@ const gitStage = defineCommandTool({
 });
 
 export { gitStage, fileHunks, selectHunks };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/command-exec.
 //
-// Wykonawcy poleceń grup SESSION, TRACKER, GATE i RESOURCES. Polecenie zmieniające stan zapisuje
-// flagę w stanie sesji, a polecenie widokowe zwraca tekst dla Danaco Official bez tury modelu.
-// Port command_exec.py.
+// Odpowiedzialność: moduł realizuje wykonawców poleceń grup sesji, śledzenia, bramy oraz zasobów.
+// Polecenie zmieniające stan zapisuje flagę w stanie sesji, a polecenie widokowe zwraca tekst
+// przeznaczony dla Danaco Official bez tury modelu.
+//
+// Zależności: biblioteki standardowe node:fs, node:zlib i node:path, typy EnvSource i Clock, moduł
+// shared/python-json oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -591,3 +596,8 @@ async function run(id: string, argument: string | null, ctx: ExecContext, deps: 
 
 export { CONFIRM, OUTPUT_LIMIT, MACHINES, AGENT_TASK_MIN, VIEWS, splitArguments, result, runProgram, programAvailable, workDirectory, applyFlag, registry, run };
 export type { RunResult, BackgroundAgents, ExecContext, ExecDeps, View };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

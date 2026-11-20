@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — audyt podatności zależności.
+ *
+ * Moduł wykrywa w katalogu projektu pliki blokad zależności, uruchamia odpowiadające im programy
+ * audytu podatności i sprowadza ich różne formaty wyniku do jednolitego wykazu podatności z wagą,
+ * identyfikatorem i opisem. Udostępnia też porównanie wagi podatności z progiem polityki jakości.
+ * Programy audytu niedostępne w środowisku są zgłaszane jako pominięte, bez przerywania pozostałych.
+ *
+ * Zależności: moduł systemu plików i ścieżek środowiska wykonawczego, warstwa rdzenia narzędzi oraz
+ * moduł wspólny programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -31,6 +43,7 @@ interface AuditOutcome {
 
 type Parser = (text: string) => Vulnerability[];
 
+/** Sprowadza wartość wagi z raportu audytu do przyjętej skali wag; wartość nierozpoznaną oznacza jako nieznaną. */
 function severityOf(value: unknown): Vulnerability["severity"] {
   const text = String(value ?? "").toLowerCase();
   if (text === "medium") return "moderate";
@@ -94,6 +107,7 @@ function parseNpmAudit(text: string): Vulnerability[] {
   return found;
 }
 
+/** Odczytuje wynik `pip-audit -f json`: podatności zgłoszone dla kolejnych zależności projektu. */
 function parsePipAudit(text: string): Vulnerability[] {
   const found: Vulnerability[] = [];
   for (const raw of asList(asRecord(JSON.parse(text))["dependencies"])) {
@@ -148,6 +162,7 @@ function parseGovulncheck(text: string): Vulnerability[] {
   return [...found.values()];
 }
 
+/** Odczytuje wynik `cargo audit --json`: wykaz podatności zależności pakietu. */
 function parseCargoAudit(text: string): Vulnerability[] {
   const list = asList(asRecord(asRecord(JSON.parse(text))["vulnerabilities"])["list"]);
   return list.map((raw) => {
@@ -189,3 +204,10 @@ function auditDependencies(context: ToolContext, dir: string): Promise<AuditOutc
 
 export { detectAudits, auditDependencies, reachesLevel, severityOf, splitJsonStream, parseBunAudit, parseNpmAudit, parsePipAudit, parseGovulncheck, parseCargoAudit };
 export type { Vulnerability, AuditCommand, AuditOutcome };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

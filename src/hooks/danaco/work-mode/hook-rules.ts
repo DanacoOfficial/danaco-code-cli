@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/hook-rules.
 //
-// Próba reguły na zdarzeniu przykładowym, odtworzenie transkryptów z ostatnich godzin oraz
-// polecenia wiersza poleceń używane przez panel (`validate`, `trial`, `replay`, `hook`).
+// Odpowiedzialność: moduł udostępnia próbę reguły na zdarzeniu przykładowym, odtworzenie reguły na
+// transkryptach z ostatnich godzin oraz polecenia wiersza poleceń wykorzystywane przez panel do
+// sprawdzania, próbowania i odtwarzania reguł oraz do oceny wyjścia po zakończeniu obsługi zdarzenia.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config (grupy zmiennych), moduły gate/python,
+// python-regex i python-format oraz moduły work-mode rules-text, python-value, rules-deps,
+// hook-rules-core i hook-rules-run.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { readGroup } from "../../../config/index.ts";
@@ -27,8 +34,12 @@ const READ_CHUNK_BYTES = 1024 * 1024;
 const reasonDict = (reason: Reason): PyDict => ({ condition: reason.condition, matched: reason.matched, detail: reason.detail });
 
 /**
- * Próba reguły na zdarzeniu przykładowym: dopasowanie z powodami, decyzja, etykieta i kontekst,
- * bez zapisu stanu.
+ * Przeprowadza próbę reguły na zdarzeniu przykładowym, wyznaczając dopasowanie wraz z powodami,
+ * rozstrzygnięcie, etykietę oraz kontekst, bez zapisu stanu.
+ *
+ * @param deps Zależności modułu reguł.
+ * @param data Dane próby zawierające regułę, dokument oraz zdarzenie przykładowe.
+ * @returns Słownik wyniku próby obejmujący dopasowanie, rozstrzygnięcie, etykietę, kontekst i powody.
  */
 function attempt(deps: HookRulesDeps, data: PyDict): PyDict {
   let document = isDict(data["document"]) ? (data["document"] as PyDict) : null;
@@ -139,6 +150,13 @@ function* readLines(descriptor: number): Generator<string> {
   }
 }
 
+/**
+ * Składa listę zdarzeń odwzorowanych z pojedynczego wpisu transkryptu dla zadanej nazwy zdarzenia.
+ *
+ * @param record Wpis transkryptu.
+ * @param name Nazwa zdarzenia, dla którego składane są zdarzenia.
+ * @returns Tablica zdarzeń odwzorowanych z wpisu; tablica pusta, gdy wpis nie pasuje do nazwy zdarzenia.
+ */
 function eventsWithRecord(record: PyDict, name: PyValue): PyDict[] {
   const message = isDict(record["message"]) ? (record["message"] as PyDict) : {};
   const content = message["content"];
@@ -257,6 +275,7 @@ function replay(deps: HookRulesDeps, data: PyDict): PyDict {
   return result as unknown as PyDict;
 }
 
+/** Wynik polecenia wiersza poleceń złożony ze standardowego wyjścia oraz kodu zakończenia. */
 interface CommandLineResult {
   stdout: string;
   exitCode: number;
@@ -276,6 +295,13 @@ function readInput(deps: HookRulesDeps, args: readonly string[]): [PyDict | null
   return [null, positional[0] ?? null];
 }
 
+/**
+ * Obsługuje tryb oceny wyjścia po zakończeniu obsługi zdarzenia, odczytując zdarzenie z wejścia.
+ *
+ * @param deps Zależności modułu reguł.
+ * @param stdin Treść zdarzenia przekazana na wejściu.
+ * @returns Wynik polecenia ze złożonym wyjściem oraz kodem zakończenia.
+ */
 function hookMode(deps: HookRulesDeps, stdin: string): CommandLineResult {
   let event: PyValue = null;
   try {
@@ -288,10 +314,22 @@ function hookMode(deps: HookRulesDeps, stdin: string): CommandLineResult {
   return { stdout: afterHook(deps, event as PyDict, ""), exitCode: 0 };
 }
 
+/**
+ * Składa tekstową reprezentację wartości w formacie JSON zakończoną znakiem nowego wiersza.
+ *
+ * @param value Wartość do zapisania.
+ * @returns Reprezentacja JSON wartości z końcowym znakiem nowego wiersza.
+ */
 function printJson(value: PyValue): string {
   return pythonDumps(value, false, false) + "\n";
 }
 
+/**
+ * Wyznacza tekstowy komunikat błędu z przechwyconego wyjątku.
+ *
+ * @param failure Przechwycony wyjątek.
+ * @returns Komunikat błędu; dla błędu systemu operacyjnego jego tekstowy opis.
+ */
 function errorMessage(failure: unknown): string {
   if (isOsError(failure)) return osErrorText(failure);
   return (failure as Error).message;
@@ -325,3 +363,8 @@ function main(deps: HookRulesDeps, argv: readonly string[], stdin = ""): Command
 
 export { attempt, transcriptPatterns, replay, readInput, hookMode, main };
 export type { CommandLineResult };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

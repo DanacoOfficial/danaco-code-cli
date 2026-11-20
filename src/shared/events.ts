@@ -1,9 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Powiadamianie słuchaczy o zdarzeniach wewnątrz procesu; błąd jednego słuchacza nie przerywa
-// powiadamiania pozostałych.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: shared/events — wewnątrzprocesowy sygnał zdarzeń.
+ *
+ * Odpowiedzialność: udostępnia prosty mechanizm powiadamiania słuchaczy o zdarzeniach wewnątrz
+ * procesu, w którym błąd jednego słuchacza nie przerywa powiadamiania pozostałych, a zebrane
+ * błędy są zgłaszane po zakończeniu emisji.
+ *
+ * Zależności: brak zależności zewnętrznych; moduł korzysta wyłącznie z typów wbudowanych.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 /**
  * Sygnał o stałej liście argumentów. `subscribe` dodaje słuchacza i zwraca funkcję odpięcia,
@@ -48,3 +55,11 @@ function createSignal<T extends unknown[]>(): Signal<T> {
 
 export { createSignal };
 export type { Signal };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Oprogramowanie własnościowe; użycie, zwielokrotnianie i rozpowszechnianie wyłącznie na
+ * warunkach umowy licencyjnej zawartej z Danaco.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

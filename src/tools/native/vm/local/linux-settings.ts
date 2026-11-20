@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/linux-settings — konfiguracja stosu Linux puli lokalnej.
+ *
+ * Odpowiedzialność: moduł definiuje grupę ustawień stosu Linux puli lokalnej, odczytuje jej wartości,
+ * wyznacza katalog wzorca, przydziela zasoby maszyny oraz składa argumenty uruchomienia maszyny i narzędzia
+ * obrazu dysku.
+ *
+ * Zależności: moduł korzysta z operacji ścieżek, z typów źródła środowiska i wyniku procesu, z gałęzi
+ * konfiguracji, z modułu przydziału zasobów hosta, z uruchomienia narzędzia w kontenerze oraz z funkcji
+ * konfiguracji lokalnej i typu kontekstu puli.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { join } from "node:path";
 import type { EnvSource, SpawnOutcome } from "../../core/index.ts";
@@ -12,7 +25,11 @@ import { runHelper } from "./machine.ts";
 import { argumentsOf, settingsOf } from "./settings.ts";
 import type { LocalContext } from "./stack.ts";
 
-/** Stos linux: QEMU/KVM w kontenerze, Debian 13 z obrazu chmurowego i cloud-init, warstwa różnicowa qcow2 sesji. */
+/**
+ * Ustawienia stosu Linux puli lokalnej odczytywane z gałęzi `DANACO_VM_LOCAL_LINUX_<NAZWA>`. Stos uruchamia
+ * maszynę z akceleracją sprzętową w kontenerze na warstwie różnicowej sesji nad wzorcem systemu bazowego;
+ * każde pole deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
+ */
 const LINUX = {
   IMAGE: "docker.io/dockurr/windows@sha256:0cff9eb0e7aee9953e55bc682852ca4fdca233145a58ae1ec94f0b0c01a2ed30",
   RUN_ARGS: "--cap-drop ALL --security-opt no-new-privileges --pids-limit 512",
@@ -58,31 +75,78 @@ const LINUX = {
   TEMPLATE_POLL_S: 5,
 } as const;
 
+/** Komplet ustawień stosu Linux puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
 type LinuxSettings = Branch<typeof LINUX>;
 
 const TEMPLATE_DIRECTORY = "template";
 
+/**
+ * Odczytuje komplet ustawień stosu Linux puli lokalnej ze wskazanego źródła środowiska.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @returns Komplet ustawień stosu Linux.
+ */
 function readLinuxSettings(env: EnvSource): LinuxSettings {
   return readBranch(env, LOCAL_PREFIX + "LINUX_", LINUX);
 }
 
+/**
+ * Wyznacza katalog wzorca stosu Linux w katalogu stanu puli.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @returns Ścieżka katalogu wzorca.
+ */
 function templateDir(local: LocalContext): string {
   return join(local.stateDir, TEMPLATE_DIRECTORY);
 }
 
+/**
+ * Przydziela zasoby maszyny Linux na podstawie zasobów hosta oraz granic konfiguracji stosu.
+ *
+ * @param local Kontekst puli lokalnej dostarczający zasoby hosta oraz konfigurację.
+ * @param linux Ustawienia stosu Linux wskazujące granice liczby rdzeni i rozmiaru pamięci.
+ * @returns Przydział zasobów maszyny.
+ */
 function linuxAllocation(local: LocalContext, linux: LinuxSettings): Allocation {
   return allocate(local.host, settingsOf(local), { minCpus: linux.MIN_CPUS, maxCpus: linux.MAX_CPUS, minMemoryMb: linux.MIN_MEMORY_MB, maxMemoryMb: linux.MAX_MEMORY_MB });
 }
 
-/** Argumenty QEMU maszyny z przydziałem zasobów, dyskiem, przekierowaniem sieci i plikiem konsoli w ścieżkach kontenera. */
+/**
+ * Składa argumenty uruchomienia maszyny Linux, uzupełniając wzorzec argumentów wartościami przydziału zasobów,
+ * ścieżką dysku, konfiguracją sieci oraz ścieżką pliku konsoli w przestrzeni kontenera.
+ *
+ * @param linux Ustawienia stosu Linux wskazujące wzorzec argumentów oraz ścieżki kontenera.
+ * @param allocation Przydział zasobów maszyny.
+ * @param disk Ścieżka dysku maszyny w przestrzeni kontenera.
+ * @param network Fragment konfiguracji sieci maszyny.
+ * @returns Lista argumentów uruchomienia maszyny.
+ */
 function qemuArguments(linux: LinuxSettings, allocation: Allocation, disk: string, network: string): string[] {
   return argumentsOf(linux.QEMU_ARGS, { cpus: allocation.cpus, memory_mb: allocation.memoryMb, disk, network, console: linux.SESSION_MOUNT + "/" + linux.CONSOLE_FILE });
 }
 
-/** `qemu-img` z obrazu stosu w jednorazowym kontenerze bez sieci; katalogi hosta podpięte jako `[host, kontener, tylko odczyt]`. */
+/**
+ * Uruchamia narzędzie obrazu dysku z obrazu stosu w jednorazowym kontenerze bez dostępu do sieci, podpinając
+ * wskazane katalogi hosta jako montowania o postaci [ścieżka hosta, ścieżka kontenera, tylko do odczytu].
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Ustawienia stosu Linux wskazujące obraz oraz program narzędzia obrazu dysku.
+ * @param mounts Lista montowań katalogów hosta do przestrzeni kontenera.
+ * @param args Argumenty narzędzia obrazu dysku.
+ * @param timeoutMs Opcjonalny limit czasu wykonania wyrażony w milisekundach.
+ * @returns Wynik uruchomienia narzędzia obrazu dysku.
+ */
 function qemuImg(local: LocalContext, linux: LinuxSettings, mounts: readonly (readonly [string, string, boolean])[], args: readonly string[], timeoutMs?: number): Promise<SpawnOutcome> {
   return runHelper(local, { image: linux.IMAGE, entrypoint: linux.QEMU_IMG_PROGRAM, args, mounts, what: "qemu-img " + (args[0] ?? ""), ...(timeoutMs === undefined ? {} : { timeoutMs }) });
 }
 
 export { LINUX, TEMPLATE_DIRECTORY, readLinuxSettings, templateDir, linuxAllocation, qemuArguments, qemuImg };
 export type { LinuxSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

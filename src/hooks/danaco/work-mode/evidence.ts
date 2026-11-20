@@ -1,9 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/evidence.
 //
-// Tryb pracy z dowodem: rozszerzenie `/danaco-work-on` (plan z punktami, dowody i weryfikator).
+// Odpowiedzialność: moduł realizuje tryb pracy z dowodem, będący rozszerzeniem pracy ciągłej o plan
+// złożony z punktów, gromadzenie dowodów oraz ocenę weryfikatora.
+//
+// Zależności: biblioteka standardowa node:fs, typy EnvSource, Clock i HookMessages, moduł
+// python-format oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { realpathSync, statSync, writeFileSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
@@ -383,7 +389,14 @@ function numberList(numbers: readonly number[]): string {
   return numbers.map((nr) => String(nr)).join(", ");
 }
 
-/** `/supervision-accept`: zamraża plan z pliku albo zalicza punkty decyzją Danaco Official. */
+/**
+ * Przyjmuje plan z pliku albo zalicza punkty na polecenie Danaco Official.
+ *
+ * @param deps Zależności trybu pracy z dowodem.
+ * @param container Pojemnik stanu zawierający dowód.
+ * @param argument Argument polecenia wskazujący zakres przyjęcia.
+ * @returns Wynik operacji przyjęcia obejmujący stan powodzenia oraz komunikaty.
+ */
 function accept(deps: EvidenceDeps, container: PyDict, argument: string): Outcome {
   const evidence = activeEvidence(container);
   if (!evidence) return [false, msg(deps, "work_mode.evidence.no_mode_accept"), ""];
@@ -840,3 +853,8 @@ export {
   pointsToCheck, waitsOnDanacoOfficial, checkPoints,
 };
 export type { EvidenceDeps, Outcome, EvidenceRun };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

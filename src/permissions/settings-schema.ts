@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Schemat pliku ustawień uprawnień: walidacja bloku permissions i kluczy poziomu głównego z
-// diagnostyką. Błąd o wadze error w warstwie managed jest zgłaszany jako usterka polityki.
+// -----------------------------------------------------------------------------
+// Moduł: settings-schema (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł waliduje schemat pliku ustawień uprawnień, sprawdzając blok permissions
+//   oraz klucze poziomu głównego i gromadząc diagnostykę; błąd o wadze error w warstwie zarządzanej
+//   jest zgłaszany jako usterka polityki.
+// Zależności: moduł korzysta z funkcji modułu node:path, z funkcji rozbioru trybu modułu modes oraz
+//   z typów diagnostyki, serwerów MCP i pliku ustawień modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { isAbsolute, parse, resolve } from "node:path";
 import { parseExternalMode } from "./modes.ts";
@@ -18,7 +23,11 @@ import type {
   SettingsLayer,
 } from "./types.ts";
 
-/** Wynik walidacji jednego pliku; `fault` jest prawdziwe tylko dla warstwy managed z błędem. */
+/**
+ * Wynik walidacji jednego pliku ustawień. Pole `settings` zawiera odczytane ustawienia, pole
+ * `diagnostics` zgromadzoną diagnostykę, a pole `fault` jest prawdziwe wyłącznie dla warstwy
+ * zarządzanej, w której wystąpił błąd o wadze error.
+ */
 interface ValidatedSettings {
   settings: PermissionSettingsFile;
   diagnostics: SettingsDiagnostic[];
@@ -258,7 +267,16 @@ function readDocument(scan: Scan, raw: Record<string, unknown>, settings: Permis
   else report(scan, BLOCK, "error", "expected an object");
 }
 
-/** Waliduje rozebrany plik ustawień; klucze błędne i niehonorowane w warstwie są pomijane. */
+/**
+ * Waliduje rozebrany plik ustawień uprawnień dla wskazanej warstwy. Klucze błędne oraz niehonorowane
+ * w danej warstwie są pomijane, a diagnostyka jest gromadzona dla całego pliku.
+ *
+ * @param value Rozebrana zawartość pliku ustawień.
+ * @param layer Warstwa ustawień, do której należy plik.
+ * @param path Ścieżka pliku ustawień wykorzystywana w diagnostyce.
+ * @returns Wynik walidacji obejmujący odczytane ustawienia, diagnostykę oraz znacznik usterki
+ *   polityki.
+ */
 function validateSettingsFile(value: unknown, layer: SettingsLayer, path: string): ValidatedSettings {
   const scan: Scan = { layer, path, diagnostics: [] };
   const settings: PermissionSettingsFile = {};
@@ -270,3 +288,11 @@ function validateSettingsFile(value: unknown, layer: SettingsLayer, path: string
 
 export { validateSettingsFile };
 export type { ValidatedSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

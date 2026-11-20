@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/studio-session — sesje sandboxa projektowego puli lokalnej.
+ *
+ * Odpowiedzialność: moduł zarządza sesjami sandboxa projektowego: wyznacza nazwy i klucze sesji, odczytuje i zapisuje
+ * wpisy sesji, wylicza stan kontenerów, wybiera wolne gniazdo rodzaju, uruchamia i zatrzymuje sesję, składa opisy sesji,
+ * stanu rodzaju i startu oraz opisuje podgląd.
+ *
+ * Zależności: moduł korzysta z funkcji losowych oraz operacji systemu plików, informacji o koncie i ścieżek, z wykazu
+ * profili, z typu operacji, z obsługi obrazu i kontenerów sandboxa, z funkcji konfiguracji lokalnej, z podstawy operacji
+ * sandboxa oraz z konfiguracji sandboxa.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { randomBytes } from "node:crypto";
 import { readdirSync, realpathSync, statSync } from "node:fs";
@@ -16,12 +29,16 @@ import type { StudioRun } from "./studio-host.ts";
 import { dimensions, kindOfProfile, pairs, STUDIO, studioKinds, toolCommand, words } from "./studio-settings.ts";
 import type { StudioKind } from "./studio-settings.ts";
 
+/** Porty hosta sesji: port ekranu zdalnego oraz port podglądu. */
 interface Ports {
   vnc: number;
   podglad: number;
 }
 
-/** Wpis sesji na hoście (plik `sesja.json`, prawa 0600, bo zawiera hasło VNC); `profil` ma nazwę publiczną. */
+/**
+ * Wpis sesji na hoście zapisany w pliku sesji o prawach ograniczonych do konta i grupy pliku, ponieważ zawiera hasło
+ * ekranu zdalnego; pole profilu niesie nazwę publiczną.
+ */
 interface SessionRecord {
   zadanie: string;
   rodzaj: string;
@@ -36,6 +53,7 @@ interface SessionRecord {
   ostatnio: number;
 }
 
+/** Sesja sandboxa projektowego: klucz, katalog oraz wpis sesji. */
 interface Session {
   key: string;
   dir: string;
@@ -44,27 +62,55 @@ interface Session {
 
 const RECORD_FILE = "sesja.json";
 
-/** Nazwa profilu maszyn Danaco (pole `profil` odpowiedzi) dla profilu publicznego. */
+/**
+ * Odwzorowuje nazwę profilu publicznego na nazwę profilu w odpowiedzi.
+ *
+ * @param profile Nazwa profilu publicznego.
+ * @returns Nazwa profilu w odpowiedzi.
+ */
 function brokerProfile(profile: string): string {
   return STUDIO_PROFILES[profile] ?? profile;
 }
 
+/** Wyznacza nazwę puli sandboxa projektowego dla rodzaju. */
 function poolName(kind: string): string {
   return "design-studio-" + kind;
 }
 
+/** Wyznacza katalog sesji sandboxa projektowego. */
 function sessionsDirectory(run: StudioRun): string {
   return ensureDirectory(join(run.root, "sessions"));
 }
 
+/**
+ * Wyznacza klucz sesji z rodzaju oraz identyfikatora zadania.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param kind Nazwa rodzaju sandboxa.
+ * @param vmSession Identyfikator zadania sesji.
+ * @returns Klucz sesji.
+ */
 function sessionKey(run: StudioRun, kind: string, vmSession: string): string {
   return kind + "-" + (slug(vmSession, settingsOf(run.local).NAME_MAX_CHARS) || "x") + "-" + shortHash(kind + "\u0000" + vmSession, 8);
 }
 
+/**
+ * Wyznacza nazwę kontenera sesji z przedrostka, skrótu stanu oraz klucza sesji.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param key Klucz sesji.
+ * @returns Nazwa kontenera sesji.
+ */
 function containerName(run: StudioRun, key: string): string {
   return run.settings.NAME_PREFIX + "-" + run.stateKey.slice(0, 8) + "-" + key;
 }
 
+/**
+ * Wczytuje wpisy sesji sandboxa projektowego z katalogu sesji.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @returns Lista sesji sandboxa projektowego.
+ */
 function loadSessions(run: StudioRun): Session[] {
   const directory = sessionsDirectory(run);
   const sessions: Session[] = [];
@@ -75,16 +121,24 @@ function loadSessions(run: StudioRun): Session[] {
   return sessions;
 }
 
+/** Zapisuje wpis sesji do katalogu sesji. */
 function saveSession(session: Session): void {
   writeJson(join(session.dir, RECORD_FILE), session.record);
 }
 
+/** Odnotowuje użycie sesji, przesuwając jej znacznik ostatniej aktywności. */
 function touch(run: StudioRun, session: Session): void {
   session.record.ostatnio = run.local.call.context.clock.now();
   saveSession(session);
 }
 
-/** Stan kontenerów stanu tej instancji o danej roli: nazwa → `running`, `exited` (z kodem w opisie) i inne. */
+/**
+ * Wylicza stan kontenerów bieżącej instancji o danej roli, odwzorowując nazwę kontenera na jego stan oraz opis.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param role Rola kontenerów.
+ * @returns Odwzorowanie nazw kontenerów na ich stan oraz opis.
+ */
 async function containerStates(run: StudioRun, role: string): Promise<Map<string, { state: string; status: string }>> {
   const label = run.settings.LABEL;
   const outcome = await checked(
@@ -100,13 +154,27 @@ async function containerStates(run: StudioRun, role: string): Promise<Map<string
   return states;
 }
 
+/**
+ * Wyznacza rodzaj sandboxa obejmujący wskazany profil.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param profile Nazwa profilu.
+ * @returns Rodzaj sandboxa.
+ * @throws StudioError, gdy profil nie należy do żadnego rodzaju.
+ */
 function requireKind(run: StudioRun, profile: string): StudioKind {
   const kind = kindOfProfile(run.settings, profile);
   if (kind === undefined) throw new StudioError("profil " + JSON.stringify(profile) + " nie należy do żadnego rodzaju sandboxa (DANACO_VM_LOCAL_STUDIO_KINDS: " + run.settings.KINDS + ")");
   return kind;
 }
 
-/** Sesja wywołania: w rodzaju profilu żądania, a bez profilu jedyna sesja tego `vm_session` we wszystkich rodzajach. */
+/**
+ * Wyznacza sesję wywołania: w rodzaju profilu żądania, a bez profilu jedyną sesję bieżącego zadania we wszystkich rodzajach.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @returns Sesja wywołania albo wartość pusta, gdy nie istnieje.
+ * @throws StudioError, gdy bez profilu istnieje kilka sesji bieżącego zadania.
+ */
 function locateSession(run: StudioRun): Session | undefined {
   const request = run.local.call.request;
   const own = loadSessions(run).filter((session) => session.record.zadanie === request.vmSession);
@@ -118,7 +186,13 @@ function locateSession(run: StudioRun): Session | undefined {
   return own[0];
 }
 
-/** Sesja z działającym kontenerem; brak sesji albo kontenera daje błąd operacji. */
+/**
+ * Wyznacza sesję z działającym kontenerem; brak sesji albo kontenera jest błędem operacji.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @returns Aktywna sesja sandboxa projektowego.
+ * @throws StudioError, gdy brak sesji albo jej kontener nie działa.
+ */
 async function activeSession(run: StudioRun): Promise<Session> {
   const session = locateSession(run);
   if (session === undefined) throw new StudioError("brak sandboxa sesji " + run.local.call.request.vmSession + " w formie lokalnej — najpierw Start z profile i project");
@@ -128,6 +202,14 @@ async function activeSession(run: StudioRun): Promise<Session> {
   return session;
 }
 
+/**
+ * Składa opis sesji sandboxa projektowego.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @param running Znacznik działania sesji.
+ * @returns Pola opisu sesji.
+ */
 function describeSession(run: StudioRun, session: Session, running: boolean): Record<string, unknown> {
   const now = run.local.call.context.clock.now();
   const record = session.record;
@@ -147,7 +229,16 @@ function describeSession(run: StudioRun, session: Session, running: boolean): Re
   };
 }
 
-/** Stan strefy rodzaju w kształcie odpowiedzi maszyn Danaco (`stan`). */
+/**
+ * Składa stan rodzaju sandboxa w kształcie odpowiedzi stanu.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param kind Rodzaj sandboxa.
+ * @param sessions Lista sesji.
+ * @param states Odwzorowanie nazw kontenerów na ich stan.
+ * @param extra Dodatkowe pola dołączane do stanu.
+ * @returns Pola stanu rodzaju sandboxa.
+ */
 function kindState(run: StudioRun, kind: StudioKind, sessions: readonly Session[], states: Map<string, { state: string }>, extra: Record<string, unknown>): Record<string, unknown> {
   const own = sessions.filter((session) => session.record.rodzaj === kind.name).sort((left, right) => left.record.gniazdo - right.record.gniazdo);
   const described = own.map((session) => describeSession(run, session, states.get(session.record.kontener)?.state === "running"));
@@ -167,6 +258,16 @@ function kindState(run: StudioRun, kind: StudioKind, sessions: readonly Session[
   };
 }
 
+/**
+ * Wyznacza wolne gniazdo rodzaju sandboxa.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param kind Rodzaj sandboxa.
+ * @param sessions Lista sesji.
+ * @param states Odwzorowanie nazw kontenerów na ich stan.
+ * @returns Numer wolnego gniazda.
+ * @throws StudioError, gdy wszystkie gniazda rodzaju są zajęte.
+ */
 function freeSlot(run: StudioRun, kind: StudioKind, sessions: readonly Session[], states: Map<string, { state: string }>): number {
   const busy = sessions.filter((session) => session.record.rodzaj === kind.name && states.get(session.record.kontener)?.state === "running");
   const used = new Set(busy.map((session) => session.record.gniazdo));
@@ -176,6 +277,13 @@ function freeSlot(run: StudioRun, kind: StudioKind, sessions: readonly Session[]
   );
 }
 
+/**
+ * Rozwiązuje i weryfikuje katalog projektu.
+ *
+ * @param path Ścieżka katalogu projektu.
+ * @returns Rzeczywista ścieżka katalogu projektu.
+ * @throws StudioError, gdy katalog projektu nie istnieje albo nie jest katalogiem.
+ */
 function projectDirectory(path: string): string {
   let actual: string;
   try {
@@ -187,7 +295,14 @@ function projectDirectory(path: string): string {
   return actual;
 }
 
-/** Ustawienia programu sesji w kontenerze (`ustawienia.json` w katalogu ustawień tylko do odczytu). */
+/**
+ * Składa ustawienia programu sesji przekazywane kontenerowi w katalogu ustawień dostępnym tylko do odczytu.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param kind Rodzaj sandboxa.
+ * @param profile Nazwa profilu.
+ * @returns Pola ustawień programu sesji.
+ */
 function containerSettings(run: StudioRun, kind: StudioKind, profile: string): Record<string, unknown> {
   const settings = run.settings;
   const tools: Record<string, string[]> = {};
@@ -223,7 +338,14 @@ function containerSettings(run: StudioRun, kind: StudioKind, profile: string): R
   };
 }
 
-/** Zmienne kontenera sesji: ścieżki programu `studio-sesja`, ekran oraz zmienne `DANACO_STUDIO_*` jak w maszynach Danaco. */
+/**
+ * Składa zmienne środowiskowe kontenera sesji: ścieżki programu sesji, ekran oraz zmienne sandboxa.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param kind Rodzaj sandboxa.
+ * @param profile Nazwa profilu.
+ * @returns Odwzorowanie nazw zmiennych środowiskowych na ich wartości.
+ */
 function containerEnvironment(run: StudioRun, kind: StudioKind, profile: string): Record<string, string> {
   const settings = run.settings;
   return {
@@ -250,10 +372,20 @@ function containerEnvironment(run: StudioRun, kind: StudioKind, profile: string)
   };
 }
 
+/** Informuje, czy sesja publikuje porty sieciowe. */
 function published(run: StudioRun): boolean {
   return run.settings.NETWORK !== "none";
 }
 
+/**
+ * Składa argumenty uruchomienia kontenera sesji wraz z etykietami, montowaniami oraz zmiennymi środowiskowymi.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @param kind Rodzaj sandboxa.
+ * @param image Znacznik obrazu kontenera.
+ * @returns Lista argumentów uruchomienia kontenera.
+ */
 async function sessionRunArgs(run: StudioRun, session: Session, kind: StudioKind, image: string): Promise<string[]> {
   const settings = run.settings;
   const label = settings.LABEL;
@@ -283,6 +415,15 @@ async function sessionRunArgs(run: StudioRun, session: Session, kind: StudioKind
   ];
 }
 
+/**
+ * Odczytuje port hosta publikujący wskazany port kontenera.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param container Nazwa kontenera.
+ * @param port Port kontenera.
+ * @returns Numer portu hosta.
+ * @throws StudioError, gdy port hosta nie zostanie podany.
+ */
 async function hostPort(run: StudioRun, container: string, port: number): Promise<number> {
   const outcome = await checked(run, ["port", container, port + "/tcp"], "odczyt portu " + port + " kontenera");
   const match = /:(\d+)\s*$/m.exec(outcome.stdout.split("\n")[0] ?? "");
@@ -290,7 +431,15 @@ async function hostPort(run: StudioRun, container: string, port: number): Promis
   return Number(match[1]);
 }
 
-/** Opis startu w kształcie odpowiedzi maszyn Danaco (`start`). */
+/**
+ * Składa opis startu sesji w kształcie odpowiedzi startu.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @param kind Rodzaj sandboxa.
+ * @param extra Dodatkowe pola dołączane do opisu.
+ * @returns Pola opisu startu sesji.
+ */
 function startResult(run: StudioRun, session: Session, kind: StudioKind, extra: Record<string, unknown>): Record<string, unknown> {
   return {
     sesja: describeSession(run, session, true),
@@ -306,7 +455,12 @@ function startResult(run: StudioRun, session: Session, kind: StudioKind, extra: 
   };
 }
 
-/** Usunięcie kontenera rdzeniem formy lokalnej; niepowodzenie nie przerywa operacji studia, tylko trafia do ostrzeżeń. */
+/**
+ * Usuwa kontener; niepowodzenie nie przerywa operacji sandboxa, lecz trafia do ostrzeżeń.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param name Nazwa kontenera.
+ */
 async function removeContainer(run: StudioRun, name: string): Promise<void> {
   try {
     await removeLocalContainer(run.local, name);
@@ -315,6 +469,15 @@ async function removeContainer(run: StudioRun, name: string): Promise<void> {
   }
 }
 
+/**
+ * Obsługuje nieudany start sesji: odczytuje dziennik kontenera, usuwa kontener i czyści katalog sesji, a następnie zgłasza błąd.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @param image Znacznik obrazu kontenera.
+ * @param error Przyczyna nieudanego startu.
+ * @throws StudioError z przyczyną nieudanego startu oraz dziennikiem kontenera.
+ */
 async function failedStart(run: StudioRun, session: Session, image: string, error: unknown): Promise<never> {
   const logs = await runtime(run, ["logs", "--tail", String(run.settings.LOG_LINES), session.record.kontener]);
   await removeContainer(run, session.record.kontener);
@@ -323,7 +486,14 @@ async function failedStart(run: StudioRun, session: Session, image: string, erro
   throw new StudioError(cause + (logs.exitCode === 0 && (logs.stdout + logs.stderr).trim() !== "" ? "\ndziennik kontenera: " + processText(run, { ...logs, stderr: logs.stdout + logs.stderr }) : ""));
 }
 
-/** Start sandboxa: jedna sesja na rodzaj i `vm_session`; działająca sesja tego samego projektu jest zwracana bez ponownego startu. */
+/**
+ * Uruchamia sesję sandboxa projektowego: jedna sesja na rodzaj i zadanie; działająca sesja tego samego projektu jest
+ * zwracana bez ponownego startu.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @returns Pola opisu startu sesji.
+ * @throws StudioError, gdy brak profilu albo projektu, brak wolnego gniazda albo start sesji nie powiedzie się.
+ */
 async function startSession(run: StudioRun): Promise<Record<string, unknown>> {
   const request = run.local.call.request;
   const operation = request.operation as OperationOf<"start">;
@@ -366,6 +536,12 @@ async function startSession(run: StudioRun): Promise<Record<string, unknown>> {
   return startResult(run, session, kind, { start_s: Math.round((run.local.call.context.clock.now() - now) / 100) / 10, podglad: previewDescription(run, session) });
 }
 
+/**
+ * Zatrzymuje sesję sandboxa projektowego bieżącego wywołania oraz usuwa jej pliki.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @returns Pola opisu zatrzymania sesji.
+ */
 async function stopSession(run: StudioRun): Promise<Record<string, unknown>> {
   const session = locateSession(run);
   if (session === undefined) return { sesja: null };
@@ -375,19 +551,39 @@ async function stopSession(run: StudioRun): Promise<Record<string, unknown>> {
   return { zakonczono: true, gniazdo: session.record.gniazdo };
 }
 
+/**
+ * Składa adres podglądu sesji albo ciąg pusty, gdy sesja nie publikuje portów.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @returns Adres podglądu albo ciąg pusty.
+ */
 function previewAddress(run: StudioRun, session: Session): string {
   const ports = session.record.porty;
   if (ports === null) return "";
   return filled(run.settings.PREVIEW_URL, { host: settingsOf(run.local).BIND_ADDRESS, port: ports.podglad, password: encodeURIComponent(session.record.haslo) });
 }
 
+/**
+ * Składa opis podglądu sesji wraz z adresem i hasłem albo uwagą, gdy podgląd wymaga sieci kontenera.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param session Sesja sandboxa projektowego.
+ * @returns Pola opisu podglądu sesji.
+ */
 function previewDescription(run: StudioRun, session: Session): Record<string, unknown> {
   const ports = session.record.porty;
   if (ports === null) return { uwaga: "podgląd wymaga sieci kontenera (DANACO_VM_LOCAL_STUDIO_NETWORK=none go wyłącza)" };
   return { adres: previewAddress(run, session), haslo_vnc: session.record.haslo, port: ports.podglad, port_vnc: ports.vnc };
 }
 
-/** Rodzaje, których dotyczy stan: rodzaj profilu żądania, rodzaj jedynej sesji `vm_session` albo wszystkie. */
+/**
+ * Wyznacza rodzaje objęte stanem: rodzaj profilu żądania, rodzaj jedynej sesji bieżącego zadania albo wszystkie rodzaje.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @param sessions Lista sesji.
+ * @returns Lista rodzajów sandboxa objętych stanem.
+ */
 function statusKinds(run: StudioRun, sessions: readonly Session[]): StudioKind[] {
   const request = run.local.call.request;
   const kinds = studioKinds(run.settings);
@@ -402,3 +598,11 @@ export {
   startSession, stopSession, previewAddress, previewDescription, statusKinds, removeContainer, sessionKey, containerName, published,
 };
 export type { Session, SessionRecord, Ports };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

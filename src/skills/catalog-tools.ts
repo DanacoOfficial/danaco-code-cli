@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzia modelu dla umiejętności: ListSkills, SearchSkills, SuggestSkills i ProposeSkills. Wszystkie są
-// tylko-do-odczytu i działają na umiejętnościach włączonych; ProposeSkills zwraca szkic, nie tworzy plików.
+// -----------------------------------------------------------------------------
+// Moduł: catalog-tools (sektor umiejętności Danaco Code).
+// Odpowiedzialność: moduł udostępnia narzędzia modelu dla umiejętności —
+//   wykaz, wyszukiwanie, dobór oraz propozycję. Wszystkie narzędzia działają
+//   tylko do odczytu i operują na umiejętnościach włączonych; narzędzie
+//   propozycji zwraca szkic bez tworzenia plików.
+// Zależności: typy definicji narzędzia i schematu, moduł widoku oraz moduły
+//   `loader` i `overrides` sektora umiejętności.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { JsonSchemaObject, ToolDefinition, ToolResult } from "../tools/tool.ts";
 import { markdown, viewModel } from "../view/index.ts";
@@ -12,6 +18,12 @@ import type { Skill } from "./loader.ts";
 import { overrideFor, resolveInvocation } from "./overrides.ts";
 import type { SkillOverrides } from "./overrides.ts";
 
+/**
+ * Zwięzły opis umiejętności zwracany przez narzędzia modelu. Pola obejmują
+ * nazwę, opis, opcjonalne warunki użycia i podpowiedź argumentu, listę
+ * dozwolonych narzędzi, dostępność dla użytkownika i dla modelu oraz opcjonalną
+ * nazwę narzędzia wbudowanego, z którym umiejętność jest związana.
+ */
 interface SkillSummary {
   name: string;
   description: string;
@@ -27,6 +39,14 @@ function textSchema(field: string, description: string): JsonSchemaObject {
   return { type: "object", properties: { [field]: { type: "string", description } }, required: [field], additionalProperties: false };
 }
 
+/**
+ * Buduje zwięzły opis umiejętności, uzupełniając go o rozstrzygnięcie sposobu
+ * wywołania wynikające z trybu umiejętności i pól nagłówka.
+ *
+ * @param skill Umiejętność poddawana podsumowaniu.
+ * @param overrides Mapa trybów umiejętności albo wartość nieokreślona.
+ * @returns Zwięzły opis umiejętności.
+ */
 function summarize(skill: Skill, overrides: SkillOverrides | undefined): SkillSummary {
   const invocation = resolveInvocation(skill, overrideFor(skill.name, overrides));
   return {
@@ -41,6 +61,13 @@ function summarize(skill: Skill, overrides: SkillOverrides | undefined): SkillSu
   };
 }
 
+/**
+ * Wybiera umiejętności dostępne po uwzględnieniu trybów umiejętności.
+ *
+ * @param skills Zbiór umiejętności.
+ * @param overrides Mapa trybów umiejętności albo wartość nieokreślona.
+ * @returns Lista umiejętności dostępnych do wywołania.
+ */
 function enabledSkills(skills: readonly Skill[], overrides: SkillOverrides | undefined): Skill[] {
   return skills.filter((skill) => resolveInvocation(skill, overrideFor(skill.name, overrides)).enabled);
 }
@@ -54,6 +81,13 @@ function renderSummaries(summaries: readonly SkillSummary[]): ToolResult {
   return { view: viewModel(markdown(text)), text, data: { skills: summaries } };
 }
 
+/**
+ * Buduje narzędzie wymieniające dostępne umiejętności wraz z metadanymi.
+ *
+ * @param skills Zbiór umiejętności.
+ * @param overrides Mapa trybów umiejętności albo wartość nieokreślona.
+ * @returns Definicja narzędzia wykazu umiejętności.
+ */
 function listSkillsTool(skills: readonly Skill[], overrides?: SkillOverrides): ToolDefinition {
   return {
     name: "ListSkills",
@@ -71,6 +105,14 @@ function matches(skill: Skill, needle: string): boolean {
   return haystack.includes(needle);
 }
 
+/**
+ * Buduje narzędzie wyszukujące umiejętności po nazwie, opisie i warunkach
+ * użycia. Puste zapytanie nie dopasowuje żadnej umiejętności.
+ *
+ * @param skills Zbiór umiejętności.
+ * @param overrides Mapa trybów umiejętności albo wartość nieokreślona.
+ * @returns Definicja narzędzia wyszukiwania umiejętności.
+ */
 function searchSkillsTool(skills: readonly Skill[], overrides?: SkillOverrides): ToolDefinition {
   return {
     name: "SearchSkills",
@@ -90,6 +132,16 @@ function scoreSkill(skill: Skill, terms: readonly string[]): number {
   return terms.reduce((total, term) => (haystack.includes(term) ? total + 1 : total), 0);
 }
 
+/**
+ * Buduje narzędzie dobierające umiejętności do opisu zadania. Opis zadania
+ * zostaje rozbity na człony, a umiejętności uszeregowane malejąco według liczby
+ * dopasowanych członów; zwracanych jest co najwyżej pięć pozycji o wyniku
+ * dodatnim.
+ *
+ * @param skills Zbiór umiejętności.
+ * @param overrides Mapa trybów umiejętności albo wartość nieokreślona.
+ * @returns Definicja narzędzia doboru umiejętności.
+ */
 function suggestSkillsTool(skills: readonly Skill[], overrides?: SkillOverrides): ToolDefinition {
   return {
     name: "SuggestSkills",
@@ -114,6 +166,13 @@ function slugify(context: string): string {
   return slug === "" ? "new-skill" : slug;
 }
 
+/**
+ * Buduje narzędzie proponujące szkic nowej umiejętności na podstawie opisu
+ * kontekstu. Narzędzie zwraca propozycję z nazwą, opisem i warunkami użycia, nie
+ * tworząc przy tym żadnych plików.
+ *
+ * @returns Definicja narzędzia propozycji umiejętności.
+ */
 function proposeSkillsTool(): ToolDefinition {
   return {
     name: "ProposeSkills",
@@ -137,6 +196,14 @@ function proposeSkillsTool(): ToolDefinition {
   };
 }
 
+/**
+ * Buduje komplet narzędzi modelu dla umiejętności: wykaz, wyszukiwanie, dobór
+ * oraz propozycję.
+ *
+ * @param skills Zbiór umiejętności.
+ * @param overrides Mapa trybów umiejętności albo wartość nieokreślona.
+ * @returns Lista definicji narzędzi umiejętności.
+ */
 function catalogTools(skills: readonly Skill[], overrides?: SkillOverrides): ToolDefinition[] {
   return [
     listSkillsTool(skills, overrides),
@@ -156,3 +223,11 @@ export {
   enabledSkills,
 };
 export type { SkillSummary };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,12 +1,21 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: ledger (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi rejestr pokrycia odczytu plików zakresu: zapisuje dostarczone
+//   zakresy wierszy, aktualizuje pokrycie po edycji treści, wyznacza braki oraz liczy miary pokrycia
+//   i składa ich tekstową prezentację.
+// Zależności: typ miar pokrycia z modułu `types`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { CoverageTotals } from "./types.ts";
 
-/** Zakres wierszy liczony od 1, obustronnie domknięty. */
+/** Zakres wierszy liczony od jedności, obustronnie domknięty. */
 type Range = [number, number];
 
+/** Wpis pliku w rejestrze pokrycia: ścieżka, przynależność do zakresu, liczba wierszy, skrót treści i odczytane zakresy. */
 interface FileEntry {
   path: string;
   scope: boolean;
@@ -20,6 +29,7 @@ interface FileEntry {
   note: string;
 }
 
+/** Plik nieodczytany w całości: ścieżka, zakresy wierszy pozostające do odczytu i ich liczba. */
 interface UnreadFile {
   path: string;
   ranges: Range[];
@@ -83,7 +93,10 @@ function lineKeys(lines: readonly string[]): BigUint64Array {
   return keys;
 }
 
-/** Rejestr pokrycia odczytu: plik, odczytane zakresy wierszy, skrót treści. */
+/**
+ * Prowadzi rejestr pokrycia odczytu plików zakresu, przechowując dla każdego pliku odczytane
+ * zakresy wierszy oraz skrót treści używany do aktualizacji pokrycia po edycji.
+ */
 class Ledger {
   readonly entries = new Map<string, FileEntry>();
   private readonly keys = new Map<string, BigUint64Array>();
@@ -98,6 +111,14 @@ class Ledger {
   }
 
   /** Zapisuje wiersze faktycznie dostarczone agentowi. */
+  /**
+   * Zapisuje zakres wierszy faktycznie dostarczonych agentowi dla wskazanego pliku.
+   *
+   * @param path Ścieżka pliku.
+   * @param from Pierwszy dostarczony wiersz.
+   * @param to Ostatni dostarczony wiersz.
+   * @returns Metoda nie zwraca wartości; jej efektem jest aktualizacja odczytanych zakresów pliku.
+   */
   markRead(path: string, from: number, to: number): void {
     const entry = this.entries.get(path);
     if (entry === undefined || from > to) return;
@@ -163,6 +184,11 @@ class Ledger {
     Object.assign(entry, { lines: Math.max(1, entry.lines), ranges: [], partial: null, note });
   }
 
+  /**
+   * Wyznacza miary pokrycia zakresu: liczby plików i wierszy oraz liczby już odczytane.
+   *
+   * @returns Miary pokrycia zakresu.
+   */
   totals(): CoverageTotals {
     const totals: CoverageTotals = { files: 0, filesRead: 0, lines: 0, linesRead: 0 };
     for (const entry of this.entries.values()) {
@@ -182,6 +208,11 @@ class Ledger {
     return totals.linesRead === totals.lines && totals.filesRead === totals.files;
   }
 
+  /**
+   * Wyznacza wykaz plików zakresu nieodczytanych w całości wraz z zakresami pozostającymi do odczytu.
+   *
+   * @returns Wykaz plików nieodczytanych w całości uporządkowany według ścieżki.
+   */
   unread(): UnreadFile[] {
     const files: UnreadFile[] = [];
     for (const entry of this.entries.values()) {
@@ -193,13 +224,25 @@ class Ledger {
   }
 }
 
-/** Procent pokrycia zaokrąglony w dół do jednego miejsca; 100 wyłącznie przy pełnym pokryciu. */
+/**
+ * Wyznacza procent pokrycia zaokrąglony w dół do jednego miejsca po przecinku; wartość sto występuje
+ * wyłącznie przy pełnym pokryciu.
+ *
+ * @param totals Miary pokrycia zakresu.
+ * @returns Procent pokrycia w postaci tekstu.
+ */
 function percent(totals: CoverageTotals): string {
   if (totals.lines === 0 || totals.linesRead >= totals.lines) return totals.filesRead === totals.files ? "100" : "99.9";
   return (Math.floor((totals.linesRead * 1000) / totals.lines) / 10).toFixed(1);
 }
 
-/** Zwięzły wykaz nieodczytanych plików i zakresów, ograniczony do podanej liczby plików. */
+/**
+ * Składa zwięzły wykaz plików nieodczytanych w całości i ich zakresów, ograniczony do podanej liczby plików.
+ *
+ * @param files Wykaz plików nieodczytanych w całości.
+ * @param limit Najwyższa liczba plików wymienionych wprost; pozostałe są zliczane.
+ * @returns Tekstowy wykaz plików nieodczytanych w całości.
+ */
 function unreadText(files: readonly UnreadFile[], limit: number): string {
   const shown = files.slice(0, limit).map((file) => file.path + ": " + formatRanges(file.ranges));
   const rest = files.slice(limit);
@@ -209,3 +252,11 @@ function unreadText(files: readonly UnreadFile[], limit: number): string {
 
 export { Ledger, mergeRanges, complement, formatRanges, percent, unreadText, count };
 export type { Range, FileEntry, UnreadFile };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

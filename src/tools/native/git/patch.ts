@@ -1,10 +1,21 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/patch (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przetwarza różnice git: rozdziela różnicę unified na pliki
+//   i fragmenty, czyta wynik numstat i raw, składa poprawną różnicę pojedynczego pliku,
+//   zawęża fragmenty do wybranych wierszy, rozpoznaje bloki przeniesione i pliki zwijane
+//   oraz składa zwięzłą postać różnicy przeznaczoną do wyniku narzędzia.
+// Zależności: funkcja `sha256` warstwy bezpieczeństwa oraz funkcja `signed` modułu
+//   `common` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { sha256 } from "../safety/index.ts";
 import { signed } from "./common.ts";
 
+/** Fragment różnicy pliku: nagłówek, zakresy wierszy starej i nowej wersji, wiersze oraz liczniki zmian. */
 interface Hunk {
   header: string;
   oldStart: number;
@@ -16,6 +27,7 @@ interface Hunk {
   removed: number;
 }
 
+/** Stan pliku w różnicy: dodany, usunięty, zmieniony albo o zmienionej nazwie. */
 type FileStatus = "A" | "D" | "M" | "R";
 
 /** Zmiana jednego pliku: nagłówek różnicy, fragmenty i liczniki wierszy. */
@@ -30,11 +42,13 @@ interface PatchFile {
   removed: number;
 }
 
+/** Wiersz dodany fragmentu wraz z numerem w nowej wersji pliku. */
 interface AddedLine {
   line: number;
   text: string;
 }
 
+/** Opcje złożenia zwięzłej postaci różnicy: samo zestawienie, liczba plików ukrytych, oznaczanie bloków przeniesionych, postać skrócona i jednostka liczników. */
 interface RenderOptions {
   statOnly?: boolean;
   hidden?: number;
@@ -127,6 +141,7 @@ function noiseKind(file: PatchFile): string {
   return GENERATED.some((pattern) => pattern.test(file.path)) ? "generowany" : "";
 }
 
+/** Wiersz etykiety pliku: stan, nazwa (ze starą nazwą przy zmianie nazwy), liczniki zmian oraz adnotacja zwinięcia. */
 function fileLabel(file: PatchFile): string {
   const name = file.status === "R" && file.from !== "" ? file.from + "→" + file.path : file.path;
   const noise = noiseKind(file);
@@ -138,6 +153,7 @@ function hunkHash(hunk: Hunk): string {
   return sha256(hunk.lines.join("\n")).slice(0, 6);
 }
 
+/** Identyfikator fragmentu: ścieżka pliku, numer fragmentu oraz odcisk jego treści. */
 function hunkId(file: PatchFile, index: number): string {
   const hunk = file.hunks[index];
   return file.path + "#" + String(index + 1) + (hunk === undefined ? "" : ":" + hunkHash(hunk));
@@ -283,6 +299,7 @@ function hunksInRange(file: PatchFile, firstLine: number, lastLine: number): Hun
   return file.hunks.filter((hunk) => hunk.newStart <= lastLine && hunk.newStart + Math.max(hunk.newCount, 1) - 1 >= firstLine);
 }
 
+/** Suma liczby dodanych i usuniętych wierszy wszystkich plików. */
 function totals(files: readonly PatchFile[]): { added: number; removed: number } {
   return files.reduce((sum, file) => ({ added: sum.added + file.added, removed: sum.removed + file.removed }), { added: 0, removed: 0 });
 }
@@ -389,9 +406,18 @@ function parseNumstat(output: string): PatchFile[] {
   return applyRaw(files, raw);
 }
 
+/** Strukturalny opis pliku różnicy do danych wyniku: ścieżka, nazwa źródłowa, stan, znacznik binarny, liczniki zmian i liczba fragmentów. */
 function fileData(file: PatchFile): Record<string, unknown> {
   return { path: file.path, from: file.from, status: file.status, binary: file.binary, added: file.added, removed: file.removed, hunks: file.hunks.length };
 }
 
 export { splitPatch, partialHunk, addedLines, noiseKind, fileLabel, hunkHash, hunkId, buildPatch, markMoved, hunksInRange, totals, renderFiles, parseNumstat, rawLines, applyRaw, fileData };
 export type { Hunk, PatchFile, FileStatus, AddedLine, RenderOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

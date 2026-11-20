@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie TaskUpdate programu zadań.
+// Odpowiedzialność: moduł zmienia zadania pojedynczo i wsadowo, prowadzi dwuetapowe usunięcie z planem
+// i kontrolą skutków dla zadań powiązanych, przywraca zadania z kosza sesji oraz egzekwuje wymóg
+// aktualnego dowodu przy zamknięciu zadania ze sprawdzalnym kryterium ukończenia.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych, warstwy bezpieczeństwa oraz modułów input,
+// model, mutations, render, runtime i store.
 
 import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -252,3 +260,9 @@ const taskUpdate = defineCommandTool({
 });
 
 export { taskUpdate };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

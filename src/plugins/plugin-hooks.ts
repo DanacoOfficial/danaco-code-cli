@@ -3,17 +3,23 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rejestruje hooki pluginu w istniejącym sektorze hooków przez publiczny `HookRegistry`.
-// Zdolności pluginu mapują się na cele rdzenia: `tool.describe` na site o tej nazwie, `tool.call`
-// na zdarzenie `PreToolUse`, `tool.check` na zdarzenie `PermissionRequest`. Handlery pluginu biegną
-// przed rdzeniem (bez znacznika `isCore`), a wykonanie samego działania dostarcza wstrzykiwany runner.
+// Moduł: rejestracja hooków pluginu w rejestrze hooków Code CLI.
+// Odpowiedzialność: moduł parsuje deklaratywny opis hooków pluginu i rejestruje go w istniejącym
+// rejestrze hooków rdzenia. Zdolności pluginu odwzorowują się na cele rdzenia: zdolność opisu
+// narzędzia na site o tej nazwie, zdolność wywołania narzędzia na zdarzenie PreToolUse, a zdolność
+// kontroli narzędzia na zdarzenie PermissionRequest. Handlery pluginu wykonują się przed rdzeniem, a
+// samo działanie hooka realizuje wstrzykiwany runner.
+// Zależności: moduł korzysta z konstruktorów wyników modułu shared, z rejestru hooków oraz z typów
+// kontekstu, rozstrzygnięcia hooka, handlera i celu modułu hooks.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { HookRegistry } from "../hooks/registry.ts";
 import type { HookContext, HookDecision, HookHandler, HookTarget } from "../hooks/types.ts";
 
+// Zbiór zdolności hooków rozpoznawanych w pliku hooks pluginu.
 const PLUGIN_HOOK_CAPABILITIES = ["tool.describe", "tool.call", "tool.check"] as const;
+// Domyślny budżet czasu wykonania pojedynczego hooka pluginu wyrażony w milisekundach.
 const DEFAULT_HOOK_BUDGET_MS = 5000;
 
 type PluginHookCapability = (typeof PLUGIN_HOOK_CAPABILITIES)[number];
@@ -27,6 +33,7 @@ interface PluginHookSpec {
   timeoutMs?: number;
 }
 
+/** Wynik parsowania pliku hooks: lista rozpoznanych opisów oraz lista pominiętych kluczy. */
 interface ParsedHooks {
   specs: PluginHookSpec[];
   ignored: string[];
@@ -39,11 +46,13 @@ type PluginHookRunner = (
   context: HookContext,
 ) => Promise<HookDecision | void> | HookDecision | void;
 
+/** Zależności rejestracji hooków: runner wykonujący działanie oraz opcjonalny budżet czasu. */
 interface PluginHooksDeps {
   runner: PluginHookRunner;
   budgetMs?: number;
 }
 
+/** Uchwyt zarejestrowanych hooków: operacja wyrejestrowania, lista celów oraz liczba hooków. */
 interface RegisteredPluginHooks {
   dispose(): void;
   targets: HookTarget[];
@@ -188,3 +197,9 @@ export {
   registerPluginHooks,
 };
 export type { PluginHookCapability, PluginHookSpec, ParsedHooks, PluginHookRunner, PluginHooksDeps, RegisteredPluginHooks };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

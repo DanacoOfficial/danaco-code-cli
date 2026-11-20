@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Rejestr kont dla Code CLI; logowanie ze środowiska jest dołączane jako konto tymczasowe.
+// -----------------------------------------------------------------------------
+// Moduł: gateway/account-setup (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł konfiguruje i wczytuje rejestr kont dla Code CLI, rozstrzygając katalog
+//   oraz ścieżki stanu i poświadczeń kont, budując fabrykę poświadczeń dla kont OAuth oraz dołączając
+//   logowanie pochodzące ze środowiska jako konto tymczasowe domyślne do chwili jawnej zmiany konta.
+// Zależności: procedury systemowe i konfiguracji, komponenty sektora uwierzytelniania (magazyn
+//   poświadczeń, klient i dostawca OAuth, rozstrzyganie konfiguracji usługi) oraz typy i komponenty
+//   rejestru kont sektora bramy.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -19,10 +26,12 @@ import { AccountRegistry, FileStateStore } from "./accounts.ts";
 import type { AccountCredential, AccountDescriptor, CredentialFactory } from "./accounts.ts";
 import type { AccountPool } from "./pool.ts";
 
+/** Grupa zmiennych konfiguracyjnych uwierzytelniania, z której odczytywany jest katalog kont. */
 const ACCOUNTS = defineGroup("AUTH", {
   ACCOUNTS_DIR: { kind: "optional" },
 });
 
+/** Nazwa konta tymczasowego tworzonego z logowania pochodzącego ze środowiska. */
 const ENVIRONMENT_ACCOUNT = "environment";
 
 /** Nazwa konta: litery, cyfry, kropka, podkreślenie i łącznik, do 64 znaków. */
@@ -33,14 +42,34 @@ function accountsDirectory(env: EnvSource, home: string = homedir()): string {
   return readGroup(ACCOUNTS, env).ACCOUNTS_DIR ?? join(home, ".danaco", "accounts");
 }
 
+/**
+ * Zwraca ścieżkę pliku stanu rejestru kont w podanym katalogu kont.
+ *
+ * @param directory Katalog kont.
+ * @returns Ścieżka pliku stanu rejestru kont.
+ */
 function accountsStatePath(directory: string): string {
   return join(directory, "accounts.json");
 }
 
+/**
+ * Zwraca ścieżkę pliku poświadczeń wskazanego konta w podanym katalogu kont.
+ *
+ * @param directory Katalog kont.
+ * @param name Nazwa konta.
+ * @returns Ścieżka pliku poświadczeń konta.
+ */
 function accountCredentialsPath(directory: string, name: string): string {
   return join(directory, name, "credentials.json");
 }
 
+/**
+ * Rozstrzyga, czy nazwa konta jest poprawna, to znaczy spełnia wzorzec dopuszczalnych znaków oraz
+ * nie jest odwołaniem do katalogu bieżącego ani nadrzędnego.
+ *
+ * @param name Nazwa konta poddawana walidacji.
+ * @returns Wartość logiczna informująca, czy nazwa konta jest poprawna.
+ */
 function validAccountName(name: string): boolean {
   return ACCOUNT_NAME_PATTERN.test(name) && name !== "." && name !== "..";
 }
@@ -79,12 +108,25 @@ function oauthCredentialFactory(keys: SectorKeys, directory: string): Credential
   };
 }
 
+/**
+ * Przekształca rozstrzygnięte poświadczenie uwierzytelnienia na poświadczenie konta odpowiedniego
+ * rodzaju: klucz interfejsu API, program dostarczający klucz interfejsu API albo dostawcę tokenu.
+ *
+ * @param auth Rozstrzygnięte poświadczenie uwierzytelnienia.
+ * @returns Poświadczenie konta odpowiadające rodzajowi uwierzytelnienia.
+ */
 function credentialFromAuth(auth: ResolvedAuth): AccountCredential {
   if (auth.kind === "apiKey") return { kind: "apiKey", apiKey: auth.apiKey };
   if (auth.kind === "apiKeyHelper") return { kind: "apiKeyHelper", helper: auth.helper };
   return { kind: "token", provider: auth.provider };
 }
 
+/**
+ * Zestaw parametrów konfiguracji rejestru kont. Pole `env` dostarcza źródło zmiennych środowiskowych,
+ * pole `keys` konfigurację sektora, pole `auth` opcjonalne rozstrzygnięte poświadczenie ze środowiska,
+ * pole `home` katalog domowy, pole `pool` opcjonalną pulę kont, a pole `createCredential` opcjonalną
+ * fabrykę poświadczeń zastępującą fabrykę domyślną.
+ */
 interface AccountSetupOptions {
   env: EnvSource;
   keys: SectorKeys;
@@ -126,3 +168,11 @@ export {
   validAccountName,
 };
 export type { AccountSetupOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

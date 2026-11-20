@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/stat (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie odczytu metadanych wielu ścieżek bez wczytywania
+//   ich treści. Wyznacza istnienie, typ, rozmiar, znacznik modyfikacji, prawa dostępu, konto
+//   i grupę pliku, skrót sha256, stan w repozytorium kontroli wersji oraz parametry treści
+//   (liczba wierszy, kodowanie, znak końca wiersza, liczba symboli), z obsługą wzorców glob
+//   oraz porównaniem znanych skrótów.
+// Zależności: moduły `node:crypto`, `node:fs`, `node:fs/promises` i `node:path`, funkcje
+//   definicji narzędzia i typy z sektora rdzenia narzędzi, funkcje przetwarzania tekstu
+//   z programu bezpieczeństwa oraz moduły `common`, `settings` i `walk` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 import { createReadStream, readFileSync } from "node:fs";
@@ -168,6 +180,16 @@ function columnsOf(input: Input): string[] {
   return flagOf(input, "hash", false) && !chosen.includes("sha256") ? [...chosen, "sha256"] : chosen;
 }
 
+/**
+ * Realizuje wywołanie narzędzia metadanych: rozwija wzorce ścieżek, opisuje każdą ścieżkę wybranymi
+ * kolumnami, opcjonalnie ustala stan w repozytorium kontroli wersji i składa wynik tekstowy oraz
+ * strukturalny.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (ścieżki, kolumny, znane skróty, parametry wspólne).
+ * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, katalog roboczy,
+ *   zmienne środowiskowe oraz uruchamianie procesów pomocniczych.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia z tekstem i danymi strukturalnymi metadanych.
+ */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = readFilesSettings(context.env);
   const columns = columnsOf(input);
@@ -187,6 +209,7 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   return finishResult(input, [head, ...infos.map((info) => rowOf(info, info.path.slice(prefix.length), columns))].join("\n"), data);
 }
 
+/** Definicja narzędzia `Stat` udostępniającego metadane wielu ścieżek bez wczytywania ich treści. */
 const stat: ToolDefinition = defineTool<Input>({
   name: "Stat",
   title: "Metadane ścieżek",
@@ -213,3 +236,11 @@ const stat: ToolDefinition = defineTool<Input>({
 });
 
 export { stat };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

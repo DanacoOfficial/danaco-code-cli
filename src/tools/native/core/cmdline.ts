@@ -1,7 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: cmdline (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przeprowadza statyczny rozbiór składni wiersza poleceń w dialektach bash oraz
+//   PowerShell. Dzieli wiersz na polecenia proste, przypisania, przekierowania i bloki pętli, rozpoznaje
+//   słowa wraz z ich częściami oraz rozwinięciami pozostawianymi w brzmieniu oryginalnym, a także
+//   wydobywa polecenia osadzone. Moduł nie wykonuje żadnego rozwinięcia ani polecenia.
+// Zależności: brak zależności od innych modułów sektora; moduł operuje wyłącznie na treści wiersza poleceń.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
+/** Dialekt składni wiersza poleceń obsługiwany przy rozbiorze: bash albo PowerShell. */
 type CommandDialect = "bash" | "powershell";
 
 /** Część słowa polecenia: tekst dosłowny albo rozwinięcie wykonywane dopiero przez interpreter poleceń. */
@@ -23,6 +33,7 @@ interface Word {
   end: number;
 }
 
+/** Przekierowanie polecenia: operator, deskryptor, cel oraz treść dokumentu wbudowanego. */
 interface Redirect {
   /** Operator bez deskryptora: `>`, `>>`, `>|`, `&>`, `<`, `<<`, `<<<`, `>&`, `<&`, `<>`. */
   operator: string;
@@ -32,6 +43,7 @@ interface Redirect {
   body: string | null;
 }
 
+/** Przypisanie zmiennej w poleceniu: nazwa oraz słowo wartości. */
 interface Assignment {
   name: string;
   value: Word;
@@ -54,6 +66,7 @@ interface CommandUnit {
   loops: number[];
 }
 
+/** Blok pętli w wierszu poleceń: rodzaj, nagłówek oraz indeksy poleceń warunku i treści. */
 interface LoopBlock {
   kind: "while" | "until" | "for";
   header: string;
@@ -63,6 +76,7 @@ interface LoopBlock {
   body: number[];
 }
 
+/** Wynik rozbioru wiersza poleceń: dialekt, tekst źródłowy, jego postać z zamaskowanymi cudzysłowami, polecenia proste oraz pętle. */
 interface CommandLine {
   dialect: CommandDialect;
   source: string;
@@ -958,3 +972,11 @@ function embeddedCommands(text: string, quotes: boolean): string[] {
 
 export { parseCommandLine, bareText, embeddedCommands };
 export type { CommandDialect, CommandLine, CommandUnit, LoopBlock, Word, WordPart, Redirect, Assignment };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

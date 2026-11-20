@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — narzędzia dowodów pracy.
+ *
+ * Moduł definiuje narzędzia `EvidenceRecord` i `EvidenceVerify` Code CLI. Pierwsze zapisuje
+ * twierdzenie o wykonanej pracy wraz z dowodem — z wykonania polecenia albo ze wskazania zapisanego
+ * przebiegu testów, werdyktu kontroli jakości lub analizy kodu — oraz udostępnia wykaz i odwołanie
+ * dowodów. Drugie ocenia aktualność dowodów względem bieżącego stanu kodu i spełnienie kryteriów
+ * ukończenia zadania oraz pozwala ponownie wykonać polecenia dowodów nieaktualnych i niepotwierdzonych.
+ *
+ * Zależności: warstwa rdzenia narzędzi oraz moduły wspólny, kryteriów ukończenia i dowodów programu,
+ * a także usługa listy zadań sesji udostępniana pod nazwą `tasks`.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { readFileSync } from "node:fs";
 import { ToolError, cleanOutput, defineCommandTool } from "../core/index.ts";
@@ -16,6 +29,7 @@ interface TasksApi {
   get(taskId: string): TaskView | undefined | null | Promise<TaskView | undefined | null>;
 }
 
+/** Widok zadania udostępniany przez usługę listy zadań: identyfikator, temat, status i kryteria ukończenia. */
 interface TaskView {
   id: string;
   subject?: string;
@@ -87,6 +101,7 @@ async function revokeEvidence(input: Record<string, unknown>, context: ToolConte
   return { text: evidence.id + " ODWOŁANY „" + evidence.claim + "”: " + String(input["reason"]), data: { evidence_id: evidence.id, revoked: true } };
 }
 
+/** Definicja narzędzia `EvidenceRecord` z poleceniami zapisu dowodu, wykazu dowodów oraz odwołania dowodu. */
 const evidenceRecord = defineCommandTool({
   name: "EvidenceRecord",
   title: "Zapis dowodu",
@@ -221,6 +236,7 @@ async function refresh(input: Record<string, unknown>, context: ToolContext): Pr
   return { text: lines.join("\n"), isError: unconfirmed > 0 || fresh.length < stale.length, data: { refreshed: fresh.map((item) => item.id), unconfirmed } };
 }
 
+/** Definicja narzędzia `EvidenceVerify` z poleceniami oceny aktualności dowodów i kryteriów ukończenia oraz odświeżenia dowodów. */
 const evidenceVerify = defineCommandTool({
   name: "EvidenceVerify",
   title: "Weryfikacja dowodów",
@@ -250,3 +266,10 @@ const evidenceVerify = defineCommandTool({
 
 export { evidenceRecord, evidenceVerify };
 export type { TasksApi, TaskView };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

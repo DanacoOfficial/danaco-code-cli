@@ -1,11 +1,20 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Magazyn zdarzeniowy wpisów pamięci sesji i projektu. Obsługuje tryby pamięci (włączona,
-// wyłączona, wstrzymana komendą), odpowiadające flagom pierwowzoru, oraz wyciąg automatyczny po
-// turze.
+/**
+ * Moduł: memory/memory-store — zdarzeniowy magazyn wpisów pamięci.
+ *
+ * Odpowiedzialność: moduł definiuje magazyn stanu wpisów pamięci sesji, projektu i użytkownika
+ * z komendami dodania, edycji, usunięcia, przypięcia, zmiany trybu, przełączenia pamięci
+ * automatycznej, wyciągu automatycznego oraz czyszczenia. Magazyn obsługuje tryby pamięci
+ * włączoną, wyłączoną i wstrzymaną, wyprowadza model widoku ze statystykami oraz kontroluje
+ * niezmienniki stanu.
+ *
+ * Zależności: moduł korzysta z typów i funkcji sektora rdzenia produktu, z typu wyniku modułu
+ * współdzielonego oraz z typów wpisów modułów `memory-file` i `keys` tego sektora.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -35,10 +44,10 @@ interface MemoryEntry {
 
 type MemoryMode = "on" | "off" | "paused";
 
-/** Przyczyny przeładowania instrukcji po zmianie trybu, nazwane jak w pierwowzorze. */
+/** Przyczyny przeładowania instrukcji po zmianie trybu pamięci automatycznej. */
 type MemoryModeReason = "auto_memory_off" | "auto_memory_back_on" | "memory_paused" | "memory_resumed";
 
-/** Przełącznik pamięci automatycznej odpowiada autoMemoryOffThisSession z pierwowzoru. */
+/** Pole `autoEnabled` jest przełącznikiem pamięci automatycznej w ramach bieżącej sesji. */
 interface MemoryState {
   readonly entries: readonly MemoryEntry[];
   readonly mode: MemoryMode;

@@ -1,12 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/renderer (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przekształca drzewo HTML w ciąg bloków tekstowych z zachowaniem
+//   nagłówków, znaczników inline oraz bezpiecznych odnośników i udostępnia pomocnicze
+//   operacje na wierszach tabel.
+// Zależności: moduły `html` i `content` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { BLOCK_TAGS, HEADINGS, IGNORED_TAGS } from "./html.ts";
 import type { HtmlDocument, HtmlNode } from "./html.ts";
 import { findAll, selectMain } from "./content.ts";
 import type { MainThresholds } from "./content.ts";
 
+/**
+ * Blok treści w postaci pośredniej: pole `level` zawiera poziom nagłówka (wartość zero
+ * oznacza akapit, wartości od jednego do sześciu kolejne poziomy nagłówka), a pole `text`
+ * zawiera tekst bloku.
+ */
 interface Block {
   level: number;
   text: string;
@@ -28,6 +41,11 @@ const UNSAFE_HREF = /^(javascript|data|vbscript|blob):/i;
 const SAFE_SCHEME = /^(https?|mailto|tel):/i;
 const HEADING_ANCHOR = /\s*[¶#]+\s*$/;
 
+/**
+ * Tryby renderowania bloku: pole `base` wskazuje adres bazowy do rozwijania odnośników
+ * względnych, pole `markdown` włącza składnię markdown, a pola `links` oraz `images`
+ * określają sposób przedstawienia odnośników i obrazów.
+ */
 interface RenderModes {
   base: string;
   markdown: boolean;
@@ -371,3 +389,11 @@ function safeJoin(base: string, relative: string): string {
 
 export { Renderer, renderBlock, joinBlocks, tableRows, htmlBlocks, safeJoin, WS, HEADING_ANCHOR };
 export type { Block, RenderModes };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

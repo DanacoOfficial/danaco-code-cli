@@ -1,10 +1,19 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Publiczny interfejs sektora pamięci: klucze konfiguracji, instrukcje projektu, plik pamięci,
-// magazyn i wyszukiwanie.
+/**
+ * Moduł: memory — publiczny interfejs sektora pamięci produktu.
+ *
+ * Odpowiedzialność: moduł agreguje i ponownie eksportuje publiczne symbole składowych sektora
+ * pamięci, to jest klucze konfiguracji, obsługę plików instrukcji projektu, pliki instrukcji
+ * zagnieżdżone, plik pamięci tematycznej, magazyn stanu pamięci oraz wyszukiwanie pełnotekstowe,
+ * udostępniając je jako jeden punkt importu dla pozostałych części produktu.
+ *
+ * Zależności: moduł ponownie eksportuje symbole modułów `keys`, `instructions`, `nested`,
+ * `memory-file`, `memory-store` oraz `search` tego sektora.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 export * from "./keys.ts";
 export * from "./instructions.ts";

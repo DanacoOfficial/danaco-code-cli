@@ -1,15 +1,25 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Zmienne konfiguracji sektora cache odczytywane razem z bazową grupą CACHE w jeden obiekt.
+// -----------------------------------------------------------------------------
+// Moduł: keys (sektor cache Danaco Code).
+// Odpowiedzialność: moduł definiuje grupę zmiennych konfiguracji sektora buforowania oraz
+//   rozwiązuje je, razem z bazową grupą konfiguracji, w jeden znormalizowany obiekt ustawień;
+//   udostępnia także nazwy zmiennych dziedziczonych przez proces agenta w tle.
+// Zależności: funkcje oraz typ źródła zmiennych z modułu konfiguracji Code CLI.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { CACHE, defineGroup, groupNames, memberName, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
+/** Czas życia znacznika bufora: krótki `5m` albo długi `1h`. */
 type Ttl = "5m" | "1h";
+
+/** Tryb polityki buforowania decydujący o liczbie znaczników: oszczędny, zbalansowany albo agresywny. */
 type PolicyMode = "economical" | "balanced" | "aggressive";
+
+/** Nazwa algorytmu skrótu stosowanego do bloków: `sha256` albo `blake2b256`. */
 type HashName = "sha256" | "blake2b256";
 
 const CACHE_POLICY = defineGroup("CACHE", {
@@ -55,6 +65,12 @@ const CACHE_POLICY = defineGroup("CACHE", {
   PROTECT_LEADING_BLOCKS: { kind: "number", fallback: 1 },
 });
 
+/**
+ * Znormalizowana konfiguracja sektora buforowania. Obiekt gromadzi w jednej strukturze ustawienia
+ * limitów znaczników, czasów życia, mnożników kosztu, progi stabilności segmentów, parametry
+ * estymatora i prognozy, nadpisania czasu życia dla poszczególnych źródeł oraz progi mechanizmów
+ * raportowania, co pozwala pozostałym modułom sektora posługiwać się jednym źródłem ustawień.
+ */
 interface CacheKeys {
   maxBreakpoints: number;
   ttlShort: Ttl;
@@ -77,7 +93,7 @@ interface CacheKeys {
   agentTtl: Ttl | undefined;
   querySource: string | undefined;
   subagentEvict: boolean;
-  /** Przypięcie punktu rozwidlenia w żądaniach wątku (pierwowzór: flaga `tengu_basalt_spur`, domyślnie wyłączona). */
+  /** Przypięcie punktu rozwidlenia w żądaniach wątku; domyślnie wyłączone. */
   forkPin: boolean;
   enable1h: boolean;
   oneHourSources: string[];
@@ -121,6 +137,14 @@ function asHash(value: string): HashName {
   return value === "blake2b256" ? "blake2b256" : "sha256";
 }
 
+/**
+ * Rozwiązuje konfigurację sektora buforowania ze źródła zmiennych, łącząc bazową grupę
+ * konfiguracji z grupą polityki w jeden znormalizowany obiekt ustawień o wartościach sprowadzonych
+ * do dopuszczalnych zakresów.
+ *
+ * @param env Źródło zmiennych, z którego odczytywane są wartości konfiguracji.
+ * @returns Znormalizowana konfiguracja sektora buforowania.
+ */
 function resolveCacheKeys(env: EnvSource): CacheKeys {
   const base = readGroup(CACHE, env);
   const policy = readGroup(CACHE_POLICY, env);
@@ -180,3 +204,11 @@ function inheritedCacheVariables(): string[] {
 
 export { AGENT_TTL_VARIABLE, CACHE_POLICY, inheritedCacheVariables, resolveCacheKeys };
 export type { CacheKeys, HashName, PolicyMode, Ttl };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

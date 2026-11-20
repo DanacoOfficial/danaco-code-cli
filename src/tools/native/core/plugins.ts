@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: plugins (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł generuje i kontroluje strukturę pluginów narzędzi. Przydziela narzędzia do
+//   pluginów, składa manifesty, dokumenty README i szkielety plików pisanych ręcznie, zbiera zmienne
+//   konfiguracyjne z dokumentacji programów oraz zgłasza rozjazdy z kodem, przekroczenia długości opisów
+//   krótkich i braki treści pisanej ręcznie.
+// Zależności: moduły środowiska uruchomieniowego `node:fs` i `node:path` oraz moduły sektora: katalog,
+//   kontrole spójności, kontrakt, nazewnictwo, rejestr i ustawienia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -38,6 +48,7 @@ interface PluginSource {
   rules?: string[];
 }
 
+/** Plan pluginu: nazwa, rodzaj, rodzina pojęciowa, programy źródłowe oraz przydzielone narzędzia. */
 interface PluginPlan {
   name: string;
   kind: "family" | "program";
@@ -46,6 +57,7 @@ interface PluginPlan {
   items: LocatedTool[];
 }
 
+/** Złożony opis narzędzia: odnalezione narzędzie, katalog, manifest oraz treść skilla i jej obecność. */
 interface BuiltTool {
   item: LocatedTool;
   directory: string;
@@ -54,6 +66,7 @@ interface BuiltTool {
   skillExists: boolean;
 }
 
+/** Złożony plugin: plan, katalog, pola opisowe, narzędzia, manifest oraz mapy plików generowanych i szkieletów. */
 interface BuiltPlugin {
   plan: PluginPlan;
   directory: string;
@@ -67,6 +80,7 @@ interface BuiltPlugin {
   scaffold: Map<string, string>;
 }
 
+/** Raport kontroli pluginów: rozjazdy ze strukturą, przekroczenia długości opisów krótkich, braki treści oraz zestawienie pluginów. */
 interface PluginReport {
   /** Rozjazd z kodem i układem katalogów; naprawia go generator. */
   structure: string[];
@@ -183,6 +197,12 @@ function parametersDraft(tool: ToolDefinition): string {
   return "Polecenie wybiera parametr `" + commands.parameter + "` (" + fallback + ").\n\n" + blocks.join("\n\n");
 }
 
+/**
+ * Składa odwołanie do pliku licencji właściwego dla pluginu.
+ *
+ * @param plugin Nazwa pluginu.
+ * @returns Tekst odwołania do pliku licencji pluginu.
+ */
 function licenseReference(plugin: string): string {
   return "Plik LICENSE pluginu " + plugin;
 }
@@ -279,6 +299,13 @@ function guideLines(source: PluginSource | undefined): string[] {
   return lines;
 }
 
+/**
+ * Składa treść dokumentu README pluginu na podstawie manifestu oraz pól opisowych pisanych ręcznie.
+ *
+ * @param manifest Manifest pluginu.
+ * @param source Pola opisowe pluginu pisane ręcznie; pomin‍ięcie pozostawia sekcje opisowe puste.
+ * @returns Treść dokumentu README pluginu.
+ */
 function pluginReadme(manifest: PluginManifest, source?: PluginSource): string {
   const kind = manifest.kind === "family" ? "rodzina `" + manifest.family + "`" : "program `" + manifest.name + "`";
   const tools = manifest.tools.map((tool) => "| `" + tool.name + "` | `" + tool.program + "` | " + (tool.commands.map((name) => "`" + name + "`").join(", ") || "—") + " | " + (cell(tool.short) || "—") + " |");
@@ -358,6 +385,13 @@ function buildPlugin(root: string, plan: PluginPlan, baseLicense: string): Built
   return { plan, directory, source, sourceExists: exists, tools, manifest, generated, scaffold };
 }
 
+/**
+ * Składa złożone pluginy dla wszystkich odnalezionych narzędzi na podstawie planu przydziału.
+ *
+ * @param root Katalog główny z plikami pluginów.
+ * @param located Odnalezione narzędzia wraz z ich programami.
+ * @returns Lista złożonych pluginów.
+ */
 function buildAll(root: string, located: readonly LocatedTool[]): BuiltPlugin[] {
   const base = readText(join(root, LICENSE_FILE)) ?? "";
   return planPlugins(located).map((plan) => buildPlugin(root, plan, base));
@@ -451,6 +485,13 @@ function shortProblems(subject: string, short: string): string[] {
   return found;
 }
 
+/**
+ * Zwraca naruszenia długości opisu krótkiego wobec celu oraz twardego limitu.
+ *
+ * @param subject Oznaczenie podmiotu opisu używane w komunikacie.
+ * @param short Opis krótki poddawany kontroli długości.
+ * @returns Lista komunikatów naruszenia; pusta, gdy długość jest w granicach.
+ */
 function shortLengthProblems(subject: string, short: string): string[] {
   const length = short.trim().length;
   return length > SHORT_TARGET ? [subject + ": opis krótki ma " + length + " znaków, cel " + SHORT_TARGET + ", limit twardy " + SHORT_LIMIT] : [];
@@ -601,3 +642,11 @@ function checkPlugins(root: string, located: readonly LocatedTool[]): PluginRepo
 
 export { PLUGIN_SEEDS, planPlugins, toolManifest, skillSkeleton, readmeVariables, pluginVariables, pluginReadme, buildAll, generatePlugins, checkPlugins, shortProblems, shortLengthProblems, licenseReference };
 export type { PluginSource, PluginPlan, BuiltPlugin, BuiltTool, PluginReport };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

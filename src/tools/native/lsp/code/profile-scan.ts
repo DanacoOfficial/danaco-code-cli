@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/code/profile-scan (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przeszukuje drzewo projektu na potrzeby profilu. Wyznacza wykaz plików z
+//   interfejsu plików projektu, z repozytorium git albo z przejścia po katalogach, wylicza udziały
+//   języków, wskazuje moduły i instrukcje projektu, ustala ogniska zmian z historii git albo z czasu
+//   modyfikacji oraz odczytuje bieżącą rewizję i zmiany niezatwierdzone.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, typ kontekstu z sektora rdzenia
+//   oraz nazwa i typ usługi plików projektu z modułu services warstwy operacji na kodzie.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
@@ -8,6 +18,7 @@ import type { ToolContext } from "../../core/index.ts";
 import { PROJECT_FILES_SERVICE, optionalService } from "./services.ts";
 import type { ProjectFilesService } from "./services.ts";
 
+/** Wykaz plików projektu: ścieżki względem korzenia, pochodzenie wykazu oraz oznaczenie ucięcia limitem. */
 interface FileListing {
   /** Ścieżki względem korzenia, z ukośnikami. */
   files: string[];
@@ -15,6 +26,7 @@ interface FileListing {
   truncated: boolean;
 }
 
+/** Udział języka w projekcie: nazwa języka, liczba plików, udział procentowy oraz oznaczenie języka programowania. */
 interface LanguageShare {
   name: string;
   files: number;
@@ -23,6 +35,7 @@ interface LanguageShare {
   code: boolean;
 }
 
+/** Moduł projektu: ścieżka katalogu, liczba plików kodu, dominujący język oraz ścieżka manifestu, gdy istnieje. */
 interface ProfileModule {
   path: string;
   files: number;
@@ -30,12 +43,14 @@ interface ProfileModule {
   manifest: string | null;
 }
 
+/** Instrukcja projektu: ścieżka pliku, rozmiar w bajtach oraz nagłówek pierwszego poziomu, gdy występuje. */
 interface ProfileInstruction {
   path: string;
   bytes: number;
   title: string;
 }
 
+/** Ogniska zmian projektu: pochodzenie danych, okres w dniach, najczęściej zmieniane pliki oraz zmiany niezatwierdzone. */
 interface ProfileHotspots {
   origin: "git" | "mtime";
   days: number;
@@ -110,6 +125,12 @@ async function listFiles(context: ToolContext, root: string, limit: number): Pro
   return { ...walkFiles(root, limit), origin: "walk" };
 }
 
+/**
+ * Wylicza udziały języków w projekcie na podstawie wykazu plików.
+ *
+ * @param files Lista ścieżek plików projektu.
+ * @returns Lista udziałów języków uporządkowana od języków programowania o największej liczbie plików.
+ */
 function languageShares(files: readonly string[]): LanguageShare[] {
   const counts = new Map<string, { files: number; code: boolean }>();
   for (const path of files) {
@@ -221,3 +242,11 @@ async function headOf(context: ToolContext, root: string): Promise<string | null
 
 export { listFiles, languageShares, findModules, findInstructions, findHotspots, findUncommitted, headOf };
 export type { FileListing, LanguageShare, ProfileModule, ProfileInstruction, ProfileHotspots };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

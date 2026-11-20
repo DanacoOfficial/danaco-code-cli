@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: plan wyboru zadań do przekazania.
+// Odpowiedzialność: moduł wybiera zadania do przekazania według filtrów, priorytetu, rozłączności
+// zakresów zapisu, budżetu łącznego i limitu agentów, uzasadnia każde pominięcie oraz wyznacza
+// odcisk planu rozstrzygający jego aktualność.
+// Zależności: moduł korzysta z modułu ports oraz z modułu systemu operacyjnego node:crypto.
 
 import { createHash } from "node:crypto";
 import { scopesOverlap } from "./ports.ts";
@@ -126,3 +133,9 @@ function planFingerprint(plan: DispatchPlan): string {
 
 export { PRIORITY_RANK, planDispatch, planFingerprint };
 export type { DispatchOptions, Assignment, Deferred, Occupied, DispatchPlan, PlanInput };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

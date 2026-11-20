@@ -1,14 +1,32 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Zapis atomowy: czytający widzi starą albo nową treść w całości (plik tymczasowy i zmiana nazwy).
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: shared/atomic-write — atomowy zapis plików tekstowych.
+ *
+ * Odpowiedzialność: udostępnia operacje zapisu, w których proces odczytujący plik docelowy
+ * obserwuje wyłącznie jego poprzednią albo nową zawartość w całości, nigdy stan pośredni.
+ * Atomowość uzyskiwana jest przez zapis zawartości do pliku tymczasowego oraz atomową zmianę
+ * jego nazwy na ścieżkę docelową.
+ *
+ * Zależności: standardowe moduły `node:fs` oraz `node:fs/promises`; wewnętrzny moduł
+ * generowania identyfikatorów `shared/ids`.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { closeSync, openSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { open, rename, unlink } from "node:fs/promises";
 import { newId } from "./ids.ts";
 
-/** Opcje zapisu: `mode` (domyślnie 0o600) i `temporary` (gotowa ścieżka pliku tymczasowego). */
+/**
+ * Opcje atomowego zapisu pliku.
+ *
+ * @property mode Prawa dostępu nowo tworzonego pliku w notacji ósemkowej; wartością domyślną
+ *   jest 0o600, co oznacza prawo odczytu i zapisu wyłącznie dla konta, do którego należy plik.
+ * @property temporary Gotowa ścieżka pliku tymczasowego używanego jako bufor zapisu; przy
+ *   pominięciu ścieżka tymczasowa jest wyprowadzana ze ścieżki docelowej oraz losowego
+ *   identyfikatora.
+ */
 interface AtomicWriteOptions {
   mode?: number;
   temporary?: string;
@@ -51,7 +69,21 @@ async function createTemporary(target: string, text: string, options: AtomicWrit
   }
 }
 
-/** Zapisuje tekst UTF-8; przy błędzie usuwa plik tymczasowy i zgłasza pierwotny błąd. */
+/**
+ * Zapisuje tekst do pliku w sposób atomowy w trybie asynchronicznym.
+ *
+ * Zawartość jest kodowana w UTF-8 i zapisywana do pliku tymczasowego, który następnie atomową
+ * zmianą nazwy zastępuje plik docelowy.
+ *
+ * @param path Ścieżka pliku docelowego.
+ * @param text Zawartość tekstowa przeznaczona do zapisania.
+ * @param options Opcje zapisu; przy pominięciu stosowane są wartości domyślne.
+ * @returns Obietnica spełniana po trwałym zapisaniu zawartości pod ścieżką docelową.
+ * @throws Error zgłoszony przez system plików, gdy utworzenie pliku tymczasowego albo zmiana
+ *   nazwy nie powiedzie się.
+ * Efekty uboczne: tworzy i usuwa plik tymczasowy; po niepowodzeniu usuwa plik tymczasowy, a
+ * pierwotny błąd jest zgłaszany dalej.
+ */
 async function writeFileAtomic(path: string, text: string, options: AtomicWriteOptions = {}): Promise<void> {
   let temporary: string | undefined = options.temporary;
   try {
@@ -98,7 +130,21 @@ function createTemporarySync(target: string, text: string, options: AtomicWriteO
   }
 }
 
-/** Wariant synchroniczny do użycia w blokadzie pliku; bez `mode` obowiązuje tryb domyślny procesu. */
+/**
+ * Zapisuje tekst do pliku w sposób atomowy w trybie synchronicznym.
+ *
+ * Wariant blokujący przeznaczony do użycia wewnątrz sekcji chronionej blokadą pliku. Przy
+ * pominięciu pola `mode` obowiązują domyślne prawa dostępu procesu wynikające z maski `umask`.
+ *
+ * @param path Ścieżka pliku docelowego.
+ * @param text Zawartość tekstowa przeznaczona do zapisania.
+ * @param options Opcje zapisu; przy pominięciu stosowane są wartości domyślne.
+ * @returns Nie zwraca wartości; po powrocie zawartość jest trwale zapisana pod ścieżką docelową.
+ * @throws Error zgłoszony przez system plików, gdy utworzenie pliku tymczasowego albo zmiana
+ *   nazwy nie powiedzie się.
+ * Efekty uboczne: tworzy i usuwa plik tymczasowy; po niepowodzeniu usuwa plik tymczasowy, a
+ * pierwotny błąd jest zgłaszany dalej.
+ */
 function writeFileAtomicSync(path: string, text: string, options: AtomicWriteOptions = {}): void {
   let temporary: string | undefined = options.temporary;
   try {
@@ -112,3 +158,11 @@ function writeFileAtomicSync(path: string, text: string, options: AtomicWriteOpt
 
 export { writeFileAtomic, writeFileAtomicSync };
 export type { AtomicWriteOptions };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Oprogramowanie własnościowe; użycie, zwielokrotnianie i rozpowszechnianie wyłącznie na
+ * warunkach umowy licencyjnej zawartej z Danaco.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

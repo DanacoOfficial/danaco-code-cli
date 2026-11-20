@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Aktualizacje uprawnień z decyzji operatora, hooka PermissionRequest i sugestii: rozbiór i zapis
-// postaci protokołu, walidacja względem polityki oraz zastosowanie na magazynie reguł i katalogach.
+// -----------------------------------------------------------------------------
+// Moduł: updates (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł obsługuje aktualizacje uprawnień pochodzące z rozstrzygnięcia Operatora, z
+//   hooka żądania uprawnień oraz z propozycji, wykonując rozbiór i zapis postaci protokołu, walidację
+//   względem polityki oraz zastosowanie na magazynie reguł i katalogach.
+// Zależności: moduł korzysta z funkcji modułu node:path, z funkcji err i ok oraz z typu Result sektora
+//   współdzielonego, z grupy PERMISSION, ze stałych MCP, z funkcji trybów modułu modes oraz z typów
+//   aktualizacji modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { posix } from "node:path";
 import { err, ok } from "../shared/index.ts";
@@ -35,7 +41,10 @@ interface Failure {
   message: string;
 }
 
-/** Limit łączny aktualizacji, reguł i katalogów jednej listy protokołu; wartość domyślna klucza UPDATE_MAX_ITEMS. */
+/**
+ * Domyślny łączny limit aktualizacji, reguł i katalogów jednej listy protokołu, odpowiadający
+ * wartości domyślnej klucza konfiguracji UPDATE_MAX_ITEMS.
+ */
 const DEFAULT_MAX_UPDATE_ITEMS: number = PERMISSION.members.UPDATE_MAX_ITEMS.fallback;
 
 /** Miejsca docelowe protokołu; warstwy polityki, flag i argumentów nie mają wpisu. */
@@ -149,7 +158,14 @@ function parseDirectoryUpdate(
   return ok({ type, directories: list.map(String), destination });
 }
 
-/** Odwzorowuje postać protokołu na model; miejsce docelowe spoza czterech zapisywalnych jest błędem. */
+/**
+ * Odwzorowuje pojedynczą aktualizację w postaci protokołu na model wewnętrzny. Miejsce docelowe
+ * spoza czterech warstw zapisywalnych jest traktowane jako błąd.
+ *
+ * @param value Aktualizacja w postaci protokołu.
+ * @param limit Łączny limit aktualizacji, reguł i katalogów.
+ * @returns Wynik pomyślny z aktualizacją albo wynik błędu z opisem.
+ */
 function parseWireUpdate(value: unknown, limit: number = DEFAULT_MAX_UPDATE_ITEMS): Result<PermissionUpdate, UpdateError> {
   if (!isRecord(value)) return fail("invalid", "permission update must be an object");
   if (!(wireItemCount(value) <= limit)) return tooMany(limit);
@@ -167,7 +183,14 @@ function parseWireUpdate(value: unknown, limit: number = DEFAULT_MAX_UPDATE_ITEM
   return mode.ok ? ok({ type, mode: mode.value, destination }) : mode;
 }
 
-/** Jedna błędna pozycja odrzuca całą listę. */
+/**
+ * Odwzorowuje listę aktualizacji w postaci protokołu na model wewnętrzny. Jedna błędna pozycja
+ * odrzuca całą listę.
+ *
+ * @param value Lista aktualizacji w postaci protokołu.
+ * @param limit Łączny limit aktualizacji, reguł i katalogów.
+ * @returns Wynik pomyślny z listą aktualizacji albo wynik błędu z opisem.
+ */
 function parseWireUpdates(value: unknown, limit: number = DEFAULT_MAX_UPDATE_ITEMS): Result<PermissionUpdate[], UpdateError> {
   if (!Array.isArray(value)) return fail("invalid", "permission updates must be a list");
   let total = 0;
@@ -186,6 +209,12 @@ function formatWireRule(rule: RuleValue): Record<string, unknown> {
   return rule.content === undefined ? { toolName: rule.tool } : { toolName: rule.tool, ruleContent: rule.content };
 }
 
+/**
+ * Zapisuje aktualizację w postaci protokołu, stanowiącej operację odwrotną do rozbioru.
+ *
+ * @param update Aktualizacja w modelu wewnętrznym.
+ * @returns Aktualizacja w postaci protokołu.
+ */
 function formatWireUpdate(update: PermissionUpdate): Record<string, unknown> {
   const destination = WIRE_NAMES[update.destination];
   if (update.type === "setMode") return { type: update.type, mode: update.mode, destination };
@@ -270,7 +299,14 @@ function validateDirectories(update: DirectoryUpdate, constraints: UpdateConstra
   return ok({ type, directories: list.map(String), destination });
 }
 
-/** Zwraca aktualizację znormalizowaną; hook nie usuwa ani nie zastępuje reguł odmowy i pytania. */
+/**
+ * Waliduje aktualizację względem ograniczeń polityki i zwraca jej postać znormalizowaną. Hook nie
+ * usuwa ani nie zastępuje reguł odmowy i pytania.
+ *
+ * @param update Aktualizacja poddawana walidacji.
+ * @param constraints Ograniczenia polityki obejmujące pochodzenie oraz dopuszczone tryby.
+ * @returns Wynik pomyślny ze znormalizowaną aktualizacją albo wynik błędu z opisem.
+ */
 function validateUpdate(update: PermissionUpdate, constraints: UpdateConstraints): Result<PermissionUpdate, UpdateError> {
   if (!isRecord(update)) return fail("invalid", "permission update must be an object");
   if (!isDestination(update.destination)) {
@@ -298,7 +334,12 @@ function isRestrictive(update: PermissionUpdate): boolean {
   return update.type === "removeDirectories";
 }
 
-/** Zostawia wyłącznie aktualizacje zacieśniające. */
+/**
+ * Pozostawia wyłącznie aktualizacje zacieśniające uprawnienia.
+ *
+ * @param updates Lista aktualizacji.
+ * @returns Lista aktualizacji zacieśniających uprawnienia.
+ */
 function restrictiveOnly(updates: readonly PermissionUpdate[]): PermissionUpdate[] {
   return updates.filter(isRestrictive);
 }
@@ -346,7 +387,15 @@ function applyOne(update: PermissionUpdate, targets: UpdateTargets): Failure | u
   }
 }
 
-/** Błąd walidacji odrzuca całość bez zmian; błąd zastosowania zostawia pozycje wcześniejsze i wskazuje pozycję. */
+/**
+ * Stosuje listę aktualizacji na wskazanych celach. Błąd walidacji odrzuca całość bez zmian, a błąd
+ * zastosowania zostawia pozycje wcześniejsze i wskazuje pozycję, która zawiodła.
+ *
+ * @param updates Lista aktualizacji do zastosowania.
+ * @param targets Cele zastosowania obejmujące magazyn reguł, katalogi, utrwalanie oraz zmianę trybu.
+ * @param constraints Ograniczenia polityki.
+ * @returns Wynik pomyślny z zastosowanymi aktualizacjami i opcjonalnym trybem albo wynik błędu.
+ */
 function applyUpdates(
   updates: readonly PermissionUpdate[],
   targets: UpdateTargets,
@@ -380,3 +429,11 @@ export {
   restrictiveOnly,
   applyUpdates,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android-image — budowa obrazu kontenera stosu Android.
+ *
+ * Odpowiedzialność: moduł składa przepis obrazu kontenera stosu Android, obejmujący biblioteki emulatora
+ * bez okna, środowisko Java, pakiety zestawu narzędzi oraz narzędzie pakietów, a następnie buduje ten
+ * obraz w środowisku kontenerów, gdy nie jest on jeszcze dostępny.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików i ścieżek, z modułu urządzenia Android, z konfiguracji
+ * puli Android, z modułu kontenerów oraz z funkcji konfiguracji i cytowania powłoki.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { mkdirSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -12,8 +24,12 @@ import { argumentsOf } from "./settings.ts";
 import { unixQuote } from "./ssh.ts";
 
 /**
- * Przepis obrazu stosu android według kontenera maszyn Danaco: biblioteki emulatora bez okna, a ponadto (bo forma
- * lokalna nie ma półki programów hosta) Java, Android SDK z emulatorem i obrazem systemu oraz bundletool.
+ * Składa przepis obrazu kontenera stosu Android, obejmujący biblioteki emulatora bez okna oraz — ponieważ
+ * pula lokalna nie korzysta z zasobu programów hosta — środowisko Java, zestaw narzędzi z emulatorem i obrazem
+ * systemu oraz narzędzie pakietów.
+ *
+ * @param settings Konfiguracja puli Android wskazująca obraz bazowy, katalogi, pakiety oraz adresy pobrania.
+ * @returns Treść przepisu obrazu kontenera w formacie tekstowym.
  */
 function androidDockerfile(settings: AndroidSettings): string {
   const sdk = settings.CONTAINER_SDK_DIR;
@@ -43,7 +59,14 @@ function androidDockerfile(settings: AndroidSettings): string {
   ].join("\n");
 }
 
-/** Buduje obraz stosu po zgodzie bramki sieci, gdy środowisko kontenerów go nie zna; przepis idzie na wejście `build -f -`. */
+/**
+ * Zapewnia obecność obrazu kontenera stosu Android, budując go po udzieleniu uprawnienia dostępu do sieci,
+ * gdy środowisko kontenerów go nie zawiera; przepis obrazu jest przekazywany na wejście budowy.
+ *
+ * @param run Kontekst uruchomienia Android dostarczający konfigurację, środowisko kontenerów oraz kanał postępu.
+ * @returns Prawda, gdy obraz został zbudowany; fałsz, gdy był już dostępny.
+ * @throws AndroidError, gdy dostęp do sieci zostanie odrzucony albo budowa obrazu nie powiedzie się.
+ */
 async function ensureImage(run: AndroidRun): Promise<boolean> {
   const settings = run.settings;
   const present = await containerRun(run, ["image", "inspect", settings.IMAGE], settings.STEP_TIMEOUT_S);
@@ -63,3 +86,11 @@ async function ensureImage(run: AndroidRun): Promise<boolean> {
 }
 
 export { androidDockerfile, ensureImage };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

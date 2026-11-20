@@ -2,14 +2,19 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Opis tekstowy agenta w układzie oryginału (cel, zadanie, wiadomość, podagent, konto, proces,
-// ostatni krok, wynik skrócony albo pełny), wykaz agentów, nazwy stanów i zegar postępu.
+//
+// Moduł: opis tekstowy agentów oraz tekstowy wykaz agentów.
+// Odpowiedzialność: moduł buduje tekstowy opis agenta obejmujący cel, zadanie, wiadomość, dane
+// subagenta, konto, proces, ostatni krok oraz wynik skrócony albo pełny, a także tekstowy wykaz
+// agentów, etykiety stanów i formatowanie zegara postępu.
+// Zależności: moduł korzysta ze stanów, funkcji czasu i przycinania magazynu stanu, z typów wpisu
+// agenta, stanu, magazynu i wiadomości skrzynki oraz z ustawień podsystemu agentów.
 
 import { FINAL_STATES, WORKING_STATES, duration, truncate } from "./store.ts";
 import type { AgentRecord, AgentState, AgentStore, MailboxMessage } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 
-/** Etykiety stanów w tekście wyniku. */
+/** Etykiety stanów agenta prezentowane w tekście wyniku. */
 const STATE_LABELS: Record<AgentState, string> = {
   starting: "starting",
   working: "working",
@@ -19,7 +24,7 @@ const STATE_LABELS: Record<AgentState, string> = {
   stopped: "stopped",
 };
 
-/** Filtry `AgentList.state` i stany, które obejmują (`null` = wszystkie). */
+/** Odwzorowanie filtra wykazu agentów na obejmowane stany; wartość pusta oznacza wszystkie stany. */
 const LIST_FILTERS: Record<string, readonly AgentState[] | null> = {
   all: null,
   working: WORKING_STATES,
@@ -31,19 +36,26 @@ const LIST_FILTERS: Record<string, readonly AgentState[] | null> = {
   ready: ["ready"],
 };
 
-/** Nadawca wiadomości agenta głównego sesji zlecającej. */
+/** Nazwa nadawcy wiadomości pochodzącej od agenta głównego sesji zlecającej. */
 const MAIN_AGENT = "main agent";
 
-/** Słowa dopuszczone obok ścieżki w odsyłaczu do pliku (słownik oryginału). */
+/** Zbiór słów dopuszczonych obok ścieżki w jednowierszowym odsyłaczu do pliku. */
 const REFERENCE_WORDS = new Set(
   ("zadanie zadania zadaniu zadaniem treść treści plik pliku pliki plikiem w we z ze zob zobacz patrz opis opisu instrukcja " +
     "instrukcje instrukcji wykonaj wykonać przeczytaj przeczytać zgodnie według wg i oraz do na raport raportu wynik wyniku").split(" "),
 );
 
-/** Wzorzec ścieżki bezwzględnej albo `~/…` w tekście. */
+/** Wzorzec dopasowujący ścieżkę bezwzględną albo ścieżkę od katalogu domowego w tekście. */
 const PATH_TOKEN = /(?:~|\/)[^\s"'`<>|]+/g;
 
-/** Ścieżka pliku, gdy tekst jest jednowierszowym odsyłaczem do jednego pliku; inaczej `null`. */
+/**
+ * Zwraca ścieżkę pliku, gdy tekst jest jednowierszowym odsyłaczem do jednego pliku, w którym poza
+ * ścieżką występują wyłącznie słowa dopuszczone; w przeciwnym razie zwraca wartość pustą.
+ *
+ * @param text Tekst do analizy.
+ * @param settings Ustawienia podsystemu agentów z granicami długości i liczby słów.
+ * @returns Ścieżka pliku albo wartość pusta, gdy tekst nie jest odsyłaczem do pliku.
+ */
 function fileReference(text: string, settings: AgentsSettings): string | null {
   const flat = text.trim();
   if (flat.length === 0 || flat.includes("\n") || flat.length > settings.REFERENCE_MAX_CHARS) return null;
@@ -55,27 +67,53 @@ function fileReference(text: string, settings: AgentsSettings): string | null {
   return meaningful.every((word) => REFERENCE_WORDS.has(word)) && meaningful.length <= settings.REFERENCE_MAX_WORDS ? first : null;
 }
 
-/** Pozycja `etykieta: treść`; kolejne wiersze wcięte, żeby pozycja była jednym blokiem. */
+/**
+ * Formatuje pozycję w postaci etykiety i treści; kolejne wiersze treści są wcięte, aby pozycja
+ * stanowiła jeden blok.
+ *
+ * @param label Etykieta pozycji.
+ * @param text Treść pozycji, możliwie wielowierszowa.
+ * @returns Sformatowana pozycja z etykietą i wciętą treścią.
+ */
 function labeled(label: string, text: string): string {
   const lines = text.split("\n");
   const head = label + ": " + (lines[0] ?? "");
   return head + lines.slice(1).map((line) => (line.trim().length > 0 ? "\n  " + line : "\n")).join("");
 }
 
-/** Wiersz zadania: ścieżka dla odsyłacza, inaczej pełna treść. */
+/**
+ * Buduje wiersz zadania: dla odsyłacza do pliku zwraca ścieżkę, a w przeciwnym razie pełną treść.
+ *
+ * @param task Treść zadania.
+ * @param settings Ustawienia podsystemu agentów.
+ * @returns Sformatowany wiersz zadania.
+ */
 function taskItem(task: string, settings: AgentsSettings): string {
   const path = fileReference(task, settings);
   if (path !== null) return "task: " + path;
   return labeled("task", task.trim().length > 0 ? task.trim() : "-");
 }
 
-/** Godzina `GG:MM UTC` z czasu ISO; pusty tekst przy złym formacie. */
+/**
+ * Wyodrębnia godzinę i minutę w czasie uniwersalnym z czasu w formacie ISO; niepoprawny format daje
+ * napis pusty.
+ *
+ * @param iso Czas w formacie ISO.
+ * @returns Godzina i minuta w czasie uniwersalnym albo napis pusty.
+ */
 function clockOf(iso: string): string {
   const match = /T(\d{2}):(\d{2})/.exec(iso);
   return match === null ? "" : match[1] + ":" + match[2] + " UTC";
 }
 
-/** Wiersz wiadomości z nadawcą i godziną ze wpisu skrzynki. */
+/**
+ * Buduje wiersz wiadomości z nadawcą i godziną na podstawie wpisu skrzynki; odsyłacz do pliku
+ * zastępuje treść ścieżką.
+ *
+ * @param message Wiadomość skrzynki z nadawcą, czasem i treścią.
+ * @param settings Ustawienia podsystemu agentów.
+ * @returns Sformatowany wiersz wiadomości.
+ */
 function messageItem(message: MailboxMessage, settings: AgentsSettings): string {
   const meta = [message.from.length > 0 ? "from " + message.from : "", clockOf(message.at)].filter((part) => part.length > 0);
   const label = "message" + (meta.length > 0 ? " (" + meta.join(", ") + ")" : "");
@@ -84,7 +122,13 @@ function messageItem(message: MailboxMessage, settings: AgentsSettings): string 
   return labeled(label, message.text.trim().length > 0 ? message.text.trim() : "-");
 }
 
-/** Wynik skrócony do limitu wierszy i znaków; drugi element: czy skrócono. */
+/**
+ * Skraca wynik do limitu wierszy i znaków z ustawień.
+ *
+ * @param text Pełna treść wyniku.
+ * @param settings Ustawienia podsystemu agentów z limitami wierszy i znaków.
+ * @returns Para: skrócona treść oraz wartość logiczna wskazująca, czy treść została skrócona.
+ */
 function truncateResult(text: string, settings: AgentsSettings): [string, boolean] {
   const lines = text.split("\n");
   if (lines.at(-1) === "") lines.pop();
@@ -93,7 +137,7 @@ function truncateResult(text: string, settings: AgentsSettings): [string, boolea
   return [shortened, shortened !== text.replace(/\n+$/, "")];
 }
 
-/** Opcje opisu: z zadaniem, z wynikiem, pełny wynik, właśnie wysłana wiadomość. */
+/** Opcje opisu agenta: dołączenie zadania, dołączenie wyniku, pełny wynik oraz właśnie wysłana wiadomość i jej nadawca. */
 interface DescribeOptions {
   withResult: boolean;
   full?: boolean;
@@ -103,7 +147,16 @@ interface DescribeOptions {
   workingInSession?: number;
 }
 
-/** Wiersze nagłówka: cel, zadanie, wiadomość, podagent, konto, proces. */
+/**
+ * Buduje wiersze nagłówka opisu agenta: cel, opcjonalne zadanie i wiadomość, dane subagenta, konto
+ * oraz proces.
+ *
+ * @param record Wpis agenta.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @param options Opcje opisu agenta.
+ * @returns Lista wierszy nagłówka opisu agenta.
+ */
 function headerBlock(record: AgentRecord, settings: AgentsSettings, nowMs: number, options: DescribeOptions): string[] {
   const lines = [labeled("goal", record.description || truncate(record.task, settings.GOAL_LIMIT) || "-")];
   if (options.withTask ?? options.withResult) lines.push(taskItem(record.task, settings));
@@ -116,7 +169,15 @@ function headerBlock(record: AgentRecord, settings: AgentsSettings, nowMs: numbe
   return lines;
 }
 
-/** Wiersze wyniku: pełny do limitu albo skrócony z odesłaniem do pliku. */
+/**
+ * Buduje wiersze wyniku: pełną treść do limitu albo treść skróconą z odesłaniem do pliku wyniku.
+ *
+ * @param record Wpis agenta.
+ * @param store Magazyn stanu agentów sesji.
+ * @param settings Ustawienia podsystemu agentów z limitami objętości.
+ * @param full Wartość logiczna żądająca pełnej treści wyniku.
+ * @returns Lista wierszy wyniku agenta.
+ */
 function resultLines(record: AgentRecord, store: AgentStore, settings: AgentsSettings, full: boolean): string[] {
   const lines: string[] = [];
   const content = record.result;
@@ -154,13 +215,30 @@ function agentDescription(record: AgentRecord, store: AgentStore, settings: Agen
   return lines.join("\n");
 }
 
-/** Agenci sesji w stanie z filtru `state`. */
+/**
+ * Wybiera agentów sesji w stanach objętych podanym filtrem; filtr obejmujący wszystkie stany zwraca
+ * całą listę.
+ *
+ * @param records Lista wpisów agentów.
+ * @param state Nazwa filtra wykazu.
+ * @returns Lista agentów w stanach objętych filtrem.
+ */
 function selectAgents(records: AgentRecord[], state: string): AgentRecord[] {
   const allowed = LIST_FILTERS[state];
   return allowed === null || allowed === undefined ? records : records.filter((record) => allowed.includes(record.state));
 }
 
-/** Tekst wykazu `AgentList` dla już przefiltrowanych agentów. */
+/**
+ * Buduje tekstowy wykaz agentów dla już przefiltrowanej listy, podając dla każdego agenta numer,
+ * stan, cel, typ, model, czas pracy, koszt oraz ścieżkę wyniku, gdy istnieje.
+ *
+ * @param state Nazwa filtra wykazu.
+ * @param records Przefiltrowana lista wpisów agentów.
+ * @param store Magazyn stanu agentów sesji.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Tekstowy wykaz agentów.
+ */
 function listRender(state: string, records: AgentRecord[], store: AgentStore, settings: AgentsSettings, nowMs: number): string {
   if (records.length === 0)
     return state !== "all" ? "Agents of this session in state " + state + ": none." : "Agents of this session: none. AgentStart starts an agent.";
@@ -174,7 +252,13 @@ function listRender(state: string, records: AgentRecord[], store: AgentStore, se
   return lines.join("\n");
 }
 
-/** Czas `M:SS` albo `H:MM:SS` jako `hh:mm:ss`; inny format daje `-`. */
+/**
+ * Normalizuje zapis czasu w postaci minut i sekund albo godzin, minut i sekund do postaci
+ * dwucyfrowej; niewłaściwy format daje znak zastępczy.
+ *
+ * @param text Zapis czasu.
+ * @returns Czas w postaci dwucyfrowej albo znak zastępczy przy niewłaściwym formacie.
+ */
 function resultClock(text: string): string {
   const parts = text.split(":");
   if ((parts.length !== 2 && parts.length !== 3) || !parts.every((part) => /^\d+$/.test(part))) return "-";
@@ -182,10 +266,21 @@ function resultClock(text: string): string {
   return numbers.map((value) => String(value).padStart(2, "0")).join(":");
 }
 
-/** Czy agent jest w stanie końcowym. */
+/**
+ * Sprawdza, czy stan agenta jest stanem końcowym.
+ *
+ * @param state Stan agenta.
+ * @returns Wartość logiczna wskazująca, czy stan jest końcowy.
+ */
 function isFinal(state: AgentState): boolean {
   return FINAL_STATES.includes(state);
 }
 
 export { LIST_FILTERS, MAIN_AGENT, STATE_LABELS, agentDescription, fileReference, isFinal, labeled, listRender, resultClock, selectAgents, truncateResult };
 export type { DescribeOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

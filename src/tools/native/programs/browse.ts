@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: browse (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzia przeglądania katalogu programów: narzędzie wykazu
+//   kategorii i ich zawartości oraz zbiór narzędzi zbudowanych po jednym na kategorię katalogu.
+//   Narzędzia kategorii powstają na podstawie tabeli nazw kategorii.
+// Zależności: definicja narzędzia i typy z sektora współdzielonego, przygotowanie dostępu do
+//   katalogu, stan odczytu kart, składanie wykazów oraz położenie plików danych grupy.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +34,11 @@ interface CategoryInput extends Record<string, unknown> {
   subcategory?: string;
 }
 
-/** Wpis tabeli kategorii: człon nazwy narzędzia po „Programs” i jednozdaniowy opis. */
+/**
+ * Wpis tabeli nazw kategorii. Pole `member` niesie człon nazwy narzędzia dopisywany po przedrostku
+ * „Programs”, pole `summary` jednozdaniowy opis kategorii, a opcjonalne pole `title` nazwę
+ * kategorii w tytule narzędzia.
+ */
 interface CategoryName {
   member: string;
   summary: string;
@@ -39,6 +52,16 @@ async function listingOptions(context: ToolContext) {
   return { access, options };
 }
 
+/**
+ * Realizuje narzędzie wykazu katalogu. Bez wskazania kategorii zwraca wykaz kategorii; wskazanie
+ * kategorii zwraca jej podkategorie albo programy, a wskazanie podkategorii jej programy.
+ *
+ * @param input Parametry wywołania zawierające opcjonalną kategorię i podkategorię.
+ * @param context Kontekst narzędzia udostępniający środowisko oraz obszar sesji.
+ * @returns Wynik narzędzia z tekstem wykazu, poprzedzonym ewentualnym ostrzeżeniem
+ *   synchronizacji.
+ * @throws Błąd narzędzia, gdy podano podkategorię bez kategorii nadrzędnej.
+ */
 async function programsCatalog(input: CatalogInput, context: ToolContext): Promise<ToolResult> {
   const { access, options } = await listingOptions(context);
   const category = input.category ?? "";
@@ -47,6 +70,10 @@ async function programsCatalog(input: CatalogInput, context: ToolContext): Promi
   return { text: withWarning(access, text) };
 }
 
+/**
+ * Definicja narzędzia przeglądu katalogu programów. Narzędzie jest tylko do odczytu i zwraca
+ * wykaz kategorii, ich podkategorii albo programów zależnie od podanych parametrów.
+ */
 const catalogTool = defineTool<CatalogInput>({
   name: "ProgramsCatalog",
   title: "Katalog programów",
@@ -67,11 +94,26 @@ const catalogTool = defineTool<CatalogInput>({
   run: programsCatalog,
 });
 
-/** Tabela nazw narzędzi kategorii (klucz kategorii → człon nazwy i opis); jedyne miejsce z aliasami, np. `danaco` → `Own`. */
+/**
+ * Wczytuje tabelę nazw narzędzi kategorii odwzorowującą klucz kategorii na człon nazwy narzędzia
+ * i opis. Tabela jest jedynym miejscem definiującym aliasy nazw kategorii.
+ *
+ * @param file Ścieżka pliku tabeli nazw kategorii; domyślnie plik danych grupy programów.
+ * @returns Odwzorowanie klucza kategorii na wpis tabeli nazw.
+ */
 function categoryNames(file = join(DATA_DIRECTORY, "categories.json")): Record<string, CategoryName> {
   return JSON.parse(readFileSync(file, "utf8")) as Record<string, CategoryName>;
 }
 
+/**
+ * Buduje definicję narzędzia dla jednej kategorii katalogu. Bez parametrów narzędzie zwraca
+ * podkategorie z licznikami, parametr podkategorii jej programy, a parametr zapytania programy
+ * kategorii pasujące do słów kluczowych.
+ *
+ * @param category Klucz kategorii katalogu.
+ * @param info Wpis tabeli nazw opisujący człon nazwy, opis oraz tytuł narzędzia.
+ * @returns Definicja narzędzia kategorii gotowa do rejestracji.
+ */
 function categoryTool(category: string, info: CategoryName): ToolDefinition {
   return defineTool<CategoryInput>({
     name: "Programs" + info.member,
@@ -100,7 +142,13 @@ function categoryTool(category: string, info: CategoryName): ToolDefinition {
   }) as ToolDefinition;
 }
 
-/** Narzędzia kategorii z tabeli nazw; integrator może podać tabelę zbudowaną z rejestru katalogu. */
+/**
+ * Buduje zbiór definicji narzędzi kategorii na podstawie tabeli nazw, uporządkowany alfabetycznie
+ * według klucza kategorii. Integrator może podać tabelę zbudowaną z rejestru katalogu.
+ *
+ * @param names Tabela nazw kategorii; domyślnie tabela wczytana z pliku danych grupy.
+ * @returns Lista definicji narzędzi, po jednej na kategorię.
+ */
 function categoryTools(names: Record<string, CategoryName> = categoryNames()): ToolDefinition[] {
   return Object.keys(names)
     .sort()
@@ -109,3 +157,11 @@ function categoryTools(names: Record<string, CategoryName> = categoryNames()): T
 
 export { catalogTool, categoryTools, categoryNames };
 export type { CategoryName };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

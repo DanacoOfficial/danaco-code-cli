@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: voice-flow (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł realizuje przebiegi interakcji głosowej: syntezę i odczyt tekstu zdanie
+//   po zdaniu, zbieranie i rozpoznawanie wypowiedzi ze strumienia, pojedynczą turę rozmowy oraz
+//   ciągłą rozmowę głosową z przerywaniem odczytu mową Operatora.
+// Zależności: klasa błędu i typ `ToolContext` z sektora rdzenia, moduły `audio`, `common`,
+//   `phonemes`, `read-media`, `voice-input`, `voice-store`, `settings`, porty głosowe oraz
+//   definicje backendów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
@@ -15,8 +25,15 @@ import { UtteranceCapture } from "./voice-input.ts";
 import type { CaptureEnd } from "./voice-input.ts";
 import type { VoiceLink } from "./voice-store.ts";
 
+/**
+ * Przeznaczenie rozpoznanej treści: pole czatu, wiadomość Operatora albo tura rozmowy głosowej.
+ */
 type Target = "input" | "send" | "talk";
 
+/**
+ * Opcje odczytu tekstu. Pola określają identyfikator głosu, tempo mowy oraz znacznik wysyłania
+ * fragmentów dźwięku klientowi do odtworzenia.
+ */
 interface SpeakOptions {
   voice: string;
   rate: number;
@@ -24,6 +41,10 @@ interface SpeakOptions {
   playback: boolean;
 }
 
+/**
+ * Wynik odczytu tekstu. Pola określają ścieżkę nagrania, czas trwania w sekundach, liczbę
+ * odczytanych zdań oraz znacznik przerwania odczytu.
+ */
 interface Spoken {
   path: string;
   seconds: number;
@@ -31,15 +52,27 @@ interface Spoken {
   interrupted: boolean;
 }
 
+/**
+ * Wynik rozpoznania wypowiedzi. Pola określają rozpoznany tekst, czas trwania w sekundach oraz
+ * przyczynę zakończenia zbierania wypowiedzi.
+ */
 interface Heard {
   text: string;
   seconds: number;
   end: CaptureEnd;
 }
 
-/** Długość fragmentu dźwięku wysyłanego klientowi. */
+/** Długość fragmentu dźwięku wysyłanego klientowi w milisekundach. */
 const OUTPUT_CHUNK_MS = 250;
 
+/**
+ * Wysyła dźwięk klientowi w kolejnych fragmentach o stałej długości, oznaczając fragment końcowy.
+ *
+ * @param link Łącze sesji głosowej, przez które wysyłane są zdarzenia dźwięku.
+ * @param audio Dźwięk do wysłania wraz z częstotliwością próbkowania.
+ * @param last Znacznik, czy wysyłany dźwięk jest ostatnią częścią odczytu.
+ * @returns Brak wartości; funkcja wysyła zdarzenia dźwięku do klienta.
+ */
 function sendAudio(link: VoiceLink, audio: Pcm, last: boolean): void {
   const size = Math.max(1, Math.round((audio.rate * OUTPUT_CHUNK_MS) / 1000));
   for (let start = 0; start < audio.samples.length; start += size) {
@@ -49,8 +82,18 @@ function sendAudio(link: VoiceLink, audio: Pcm, last: boolean): void {
 }
 
 /**
- * Syntezuje tekst zdanie po zdaniu: każde zdanie trafia do klienta zaraz po wytworzeniu,
- * a `interrupted` przerywa odczyt przed następnym zdaniem. Całość zapisuje jako plik WAV sesji.
+ * Syntezuje i odczytuje tekst zdanie po zdaniu: każde zdanie trafia do klienta zaraz po
+ * wytworzeniu, a warunek przerwania kończy odczyt przed następnym zdaniem; całość zostaje
+ * zapisana jako plik WAV w obszarze roboczym sesji.
+ *
+ * @param context Kontekst narzędzia udostępniający sygnał przerwania, zapis oraz zgłaszanie postępu.
+ * @param link Łącze sesji głosowej.
+ * @param backends Zestaw backendów przetwarzania udostępniający syntezę mowy.
+ * @param text Tekst do odczytu.
+ * @param options Opcje odczytu: głos, tempo oraz wysyłanie dźwięku klientowi.
+ * @param interrupted Funkcja zwracająca znacznik żądania przerwania odczytu.
+ * @returns Wynik odczytu wraz ze ścieżką nagrania oraz znacznikiem przerwania.
+ * @throws ToolError, gdy tekst do odczytu nie zawiera słów.
  */
 async function speak(context: ToolContext, link: VoiceLink, backends: MediaBackends, text: string, options: SpeakOptions, interrupted: () => boolean = () => false): Promise<Spoken> {
   const sentences = phonemize(text);
@@ -75,7 +118,18 @@ async function speak(context: ToolContext, link: VoiceLink, backends: MediaBacke
   return { path, seconds: rate > 0 ? samples.length / rate : 0, sentences: parts.length, interrupted: stopped };
 }
 
-/** Zbieranie wypowiedzi z transkrypcją częściową wysyłaną klientowi w trakcie mowy. */
+/**
+ * Tworzy mechanizm zbierania wypowiedzi, który w trakcie mowy wysyła klientowi transkrypcję
+ * częściową.
+ *
+ * @param context Kontekst narzędzia udostępniający sygnał przerwania.
+ * @param link Łącze sesji głosowej, przez które wysyłana jest transkrypcja częściowa.
+ * @param backends Zestaw backendów przetwarzania udostępniający model mowy.
+ * @param settings Konfiguracja narzędzi mediów, w tym limity czasu wypowiedzi.
+ * @param silenceMs Czas ciszy kończący wypowiedź w milisekundach.
+ * @param target Przeznaczenie rozpoznanej treści.
+ * @returns Mechanizm zbierania pojedynczej wypowiedzi.
+ */
 function capture(context: ToolContext, link: VoiceLink, backends: MediaBackends, settings: MediaSettings, silenceMs: number, target: Target): UtteranceCapture {
   let busy = false;
   return new UtteranceCapture({
@@ -96,7 +150,15 @@ function capture(context: ToolContext, link: VoiceLink, backends: MediaBackends,
   });
 }
 
-/** Zwraca powód końca wypowiedzi; brak mowy przez czas bezczynności albo zatrzymanie zadania kończy zbieranie. */
+/**
+ * Oczekuje na zakończenie zbierania wypowiedzi i zwraca jego przyczynę; brak mowy przez czas
+ * bezczynności albo zatrzymanie zadania kończy zbieranie.
+ *
+ * @param context Kontekst narzędzia udostępniający zegar oraz sygnał przerwania.
+ * @param heard Mechanizm zbierania wypowiedzi.
+ * @param idleMs Czas bezczynności w milisekundach kończący oczekiwanie przy braku mowy.
+ * @returns Przyczyna zakończenia zbierania wypowiedzi.
+ */
 async function utteranceEnd(context: ToolContext, heard: UtteranceCapture, idleMs: number): Promise<CaptureEnd> {
   const cancelIdle = context.clock.setTimeout(() => {
     if (!heard.started) heard.finish("timeout");
@@ -112,6 +174,16 @@ async function utteranceEnd(context: ToolContext, heard: UtteranceCapture, idleM
   }
 }
 
+/**
+ * Rozpoznaje zebraną wypowiedź i wysyła transkrypcję końcową klientowi.
+ *
+ * @param link Łącze sesji głosowej.
+ * @param backends Zestaw backendów przetwarzania udostępniający model mowy.
+ * @param heard Mechanizm zbierania wypowiedzi z zebranym dźwiękiem.
+ * @param end Przyczyna zakończenia zbierania wypowiedzi.
+ * @param target Przeznaczenie rozpoznanej treści.
+ * @returns Wynik rozpoznania wypowiedzi.
+ */
 async function recognize(link: VoiceLink, backends: MediaBackends, heard: UtteranceCapture, end: CaptureEnd, target: Target): Promise<Heard> {
   const audio = heard.audio();
   link.state("recognizing");
@@ -120,7 +192,19 @@ async function recognize(link: VoiceLink, backends: MediaBackends, heard: Uttera
   return { text, seconds: audio.samples.length / audio.rate, end };
 }
 
-/** Dyktowanie ze strumienia klienta: jedna wypowiedź z transkrypcją częściową i końcową. */
+/**
+ * Prowadzi dyktowanie ze strumienia klienta: zbiera jedną wypowiedź wraz z transkrypcją częściową
+ * i końcową.
+ *
+ * @param context Kontekst narzędzia.
+ * @param link Łącze sesji głosowej.
+ * @param backends Zestaw backendów przetwarzania.
+ * @param client Port klienta udostępniający strumień dźwięku.
+ * @param stream Identyfikator strumienia dźwięku.
+ * @param settings Konfiguracja narzędzi mediów.
+ * @param target Przeznaczenie rozpoznanej treści.
+ * @returns Wynik rozpoznania wypowiedzi.
+ */
 async function listenStream(context: ToolContext, link: VoiceLink, backends: MediaBackends, client: VoiceClientPort, stream: string, settings: MediaSettings, target: Target): Promise<Heard> {
   const heard = capture(context, link, backends, settings, settings.talkSilenceMs, target);
   const leave = client.subscribe(stream, (frame) => heard.feed(frame));
@@ -132,11 +216,19 @@ async function listenStream(context: ToolContext, link: VoiceLink, backends: Med
   }
 }
 
+/**
+ * Opcje rozmowy głosowej rozszerzające opcje odczytu o identyfikator strumienia oraz czas ciszy
+ * kończący wypowiedź.
+ */
 interface TalkOptions extends SpeakOptions {
   stream: string;
   silenceMs: number;
 }
 
+/**
+ * Wynik rozmowy głosowej. Pola określają liczbę tur, przyczynę zakończenia, ostatnią odpowiedź
+ * agenta oraz ścieżkę ostatniego nagrania.
+ */
 interface TalkOutcome {
   turns: number;
   end: string;
@@ -144,24 +236,51 @@ interface TalkOutcome {
   lastPath: string;
 }
 
-/** Kieruje ramki klienta do bieżącego odbiorcy: zbierania wypowiedzi albo czuwania w czasie odczytu. */
+/**
+ * Kieruje ramki strumienia klienta do bieżącego odbiorcy: zbierania wypowiedzi albo czuwania
+ * w czasie odczytu, odnotowując koniec strumienia.
+ */
 class FrameRouter {
   current: (frame: InputFrame) => void = () => undefined;
   ended = false;
 
+  /**
+   * Przyjmuje kolejną ramkę strumienia i przekazuje ją bieżącemu odbiorcy, odnotowując koniec
+   * strumienia.
+   *
+   * @param frame Ramka strumienia wejściowego.
+   * @returns Brak wartości; funkcja przekazuje ramkę bieżącemu odbiorcy.
+   */
   receive(frame: InputFrame): void {
     if (frame.type === "end") this.ended = true;
     this.current(frame);
   }
 }
 
+/**
+ * Wynik pojedynczej tury rozmowy. Pola określają odpowiedź agenta, wynik jej odczytu oraz
+ * przyczynę przerwania odczytu albo jej brak.
+ */
 interface Turn {
   reply: string;
   spoken: Spoken;
   cause: "speech" | "client" | null;
 }
 
-/** Tura rozmowy po rozpoznaniu wypowiedzi: wiadomość do agenta, odpowiedź, odczyt z czuwaniem na przerwanie. */
+/**
+ * Przeprowadza turę rozmowy po rozpoznaniu wypowiedzi: przekazuje wiadomość agentowi, odbiera jego
+ * odpowiedź i odczytuje ją, czuwając nad przerwaniem odczytu mową Operatora albo żądaniem klienta.
+ *
+ * @param context Kontekst narzędzia udostępniający sygnał przerwania.
+ * @param link Łącze sesji głosowej.
+ * @param backends Zestaw backendów przetwarzania.
+ * @param agent Port agenta prowadzącego rozmowę.
+ * @param text Rozpoznana treść wypowiedzi przekazywana agentowi.
+ * @param options Opcje odczytu odpowiedzi.
+ * @param barge Mechanizm zbierania mowy przerywającej odczyt albo wartość `null`.
+ * @param router Mechanizm kierowania ramek strumienia albo wartość `null`.
+ * @returns Wynik tury rozmowy wraz z odpowiedzią agenta oraz przyczyną przerwania odczytu.
+ */
 async function replyTurn(context: ToolContext, link: VoiceLink, backends: MediaBackends, agent: VoiceAgentPort, text: string, options: SpeakOptions, barge: UtteranceCapture | null = null, router: FrameRouter | null = null): Promise<Turn> {
   link.state("thinking");
   await agent.message(text);
@@ -183,9 +302,18 @@ async function replyTurn(context: ToolContext, link: VoiceLink, backends: MediaB
 }
 
 /**
- * Rozmowa głosowa w strumieniu: wypowiedź → wiadomość do agenta → odczyt odpowiedzi, w pętli do
- * końca strumienia, bezczynności albo zatrzymania. Mowa Operatora w czasie odczytu przerywa odczyt
- * i staje się następną wypowiedzią.
+ * Prowadzi ciągłą rozmowę głosową w strumieniu: rozpoznaje wypowiedź, przekazuje ją agentowi oraz
+ * odczytuje odpowiedź, powtarzając ten cykl do końca strumienia, bezczynności albo zatrzymania;
+ * mowa Operatora w czasie odczytu przerywa odczyt i staje się następną wypowiedzią.
+ *
+ * @param context Kontekst narzędzia udostępniający sygnał przerwania.
+ * @param link Łącze sesji głosowej.
+ * @param backends Zestaw backendów przetwarzania.
+ * @param client Port klienta udostępniający strumień dźwięku.
+ * @param agent Port agenta prowadzącego rozmowę.
+ * @param settings Konfiguracja narzędzi mediów.
+ * @param options Opcje rozmowy głosowej.
+ * @returns Wynik rozmowy wraz z liczbą tur oraz przyczyną zakończenia.
  */
 async function talkStream(context: ToolContext, link: VoiceLink, backends: MediaBackends, client: VoiceClientPort, agent: VoiceAgentPort, settings: MediaSettings, options: TalkOptions): Promise<TalkOutcome> {
   const router = new FrameRouter();
@@ -216,3 +344,11 @@ async function talkStream(context: ToolContext, link: VoiceLink, backends: Media
 
 export { capture, listenStream, replyTurn, speak, talkStream, utteranceEnd };
 export type { Heard, SpeakOptions, Spoken, TalkOptions, TalkOutcome, Target };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

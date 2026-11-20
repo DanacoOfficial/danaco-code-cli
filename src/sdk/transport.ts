@@ -1,10 +1,16 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Pętla jednego żądania do API: adres i nagłówki, fetch z limitem czasu do nagłówków odpowiedzi,
-// decyzja o ponowieniu (retry-after albo opóźnienie wykładnicze), klasyfikacja błędów i dziennik
-// każdej próby. Kolejność i semantyka na drucie są takie jak w oryginale.
+// Moduł: transport (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł prowadzi pętlę pojedynczego żądania do API: ustala adres oraz nagłówki,
+//   wykonuje wywołanie fetch z limitem czasu do chwili odebrania nagłówków odpowiedzi, podejmuje
+//   decyzję o ponowieniu na podstawie nagłówka retry-after albo opóźnienia wykładniczego,
+//   klasyfikuje błędy oraz zapisuje w dzienniku każdą próbę, zachowując kolejność i semantykę
+//   protokołu.
+// Zależności: sektor współdzielony, moduł nagłówków, hierarchia błędów, normalizacja błędów oraz
+//   reguły ponawiania.
 
 import { sleep, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -38,7 +44,7 @@ interface AuthSource {
 /** Treść żądania: napis JSON, bajty, strumień bajtów albo brak treści. */
 type RequestBody = string | Uint8Array | ReadableStream<Uint8Array> | null | undefined;
 
-/** Metoda HTTP zapisana małymi literami, jak w oryginale. */
+/** Metoda HTTP zapisana małymi literami, zgodnie z wymaganiem protokołu. */
 type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 /**
@@ -388,3 +394,9 @@ class Transport {
 
 export type { AuthSource, RequestBody, HttpMethod, RequestOptions, TransportOptions, ParsedResult };
 export { Transport, joinUrl, applyQuery, isStreamBody, mergeHeaderLayers, safeJson, TIMED_OUT, ABSOLUTE_URL };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,11 +1,26 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/languages (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł gromadzi wiedzę o obsługiwanych językach programowania: mapuje rozszerzenia
+//   plików na języki, wskazuje identyfikatory języków protokołu serwera, rozpoznaje pliki testowe,
+//   wybiera pierwszy dozwolony i dostępny serwer języka, wyznacza domyślne opcje inicjalizacji serwera
+//   oraz wyznacza korzeń projektu na podstawie znaczników katalogu.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, typ źródła zmiennych
+//   konfiguracji z sektora rdzenia oraz typ ustawień Operatora z modułu settings.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import type { EnvSource } from "../core/index.ts";
 import type { LspSettings } from "./settings.ts";
 
+/**
+ * Opis jednego obsługiwanego języka. Pole `extensions` zawiera rozszerzenia plików przypisane do
+ * języka, a pole `servers` listę kandydatów poleceń serwera języka w kolejności preferencji.
+ */
 interface LanguageEntry {
   extensions: readonly string[];
   /** Kandydaci poleceń serwera języka w kolejności preferencji; pusta lista oznacza wyłącznie analizę lokalną. */
@@ -39,20 +54,47 @@ const EXTENSIONS: Readonly<Record<string, string>> = Object.fromEntries(
 
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|spec|specs)\/|[._-](?:test|spec)\.[^/]+$|(?:^|\/)test_[^/]+$|_test\.[^/]+$/;
 
+/**
+ * Rozpoznaje język pliku na podstawie jego rozszerzenia.
+ *
+ * @param path Ścieżka pliku, którego język jest rozpoznawany.
+ * @returns Nazwa języka albo `null`, gdy rozszerzenie nie jest przypisane do żadnego języka.
+ */
 function languageFor(path: string): string | null {
   return EXTENSIONS[extname(path).toLowerCase()] ?? null;
 }
 
+/**
+ * Wyznacza identyfikator języka protokołu serwera dla pliku, uwzględniając rozszerzenia wymagające
+ * odrębnego identyfikatora.
+ *
+ * @param path Ścieżka pliku, dla którego wyznaczany jest identyfikator języka.
+ * @param language Nazwa języka stosowana, gdy rozszerzenie nie wymaga odrębnego identyfikatora.
+ * @returns Identyfikator języka protokołu serwera.
+ */
 function languageId(path: string, language: string): string {
   return LANGUAGE_IDS[extname(path).toLowerCase()] ?? language;
 }
 
+/**
+ * Rozpoznaje, czy ścieżka wskazuje plik albo katalog testowy.
+ *
+ * @param path Ścieżka poddawana rozpoznaniu.
+ * @returns Wartość `true`, gdy ścieżka odpowiada konwencji plików testowych, w przeciwnym razie `false`.
+ */
 function isTestPath(path: string): boolean {
   return TEST_PATH.test(path);
 }
 
+/** Funkcja wyszukiwania programu wykonywalnego w ścieżkach systemowych; zwraca ścieżkę albo `null`. */
 type Which = (command: string) => string | null;
 
+/**
+ * Buduje funkcję wyszukiwania programów wykonywalnych w ścieżkach podanych w zmiennej `PATH`.
+ *
+ * @param env Źródło zmiennych konfiguracji, z którego odczytywana jest zmienna `PATH`.
+ * @returns Funkcja zwracająca ścieżkę programu albo `null`, gdy program nie jest dostępny.
+ */
 function whichIn(env: EnvSource): Which {
   return (command) => Bun.which(command, { PATH: env["PATH"] ?? "" });
 }
@@ -102,6 +144,12 @@ function defaultInitOptions(server: string, root: string, which: Which): unknown
   }
 }
 
+/**
+ * Sprawdza, czy ścieżka wskazuje istniejący katalog.
+ *
+ * @param path Ścieżka poddawana sprawdzeniu.
+ * @returns Wartość `true`, gdy ścieżka wskazuje katalog; `false`, gdy nie wskazuje albo jest niedostępna.
+ */
 function isDirectory(path: string): boolean {
   try {
     return statSync(path).isDirectory();
@@ -124,3 +172,11 @@ function projectRoot(target: string): string {
 
 export { LANGUAGES, LANGUAGE_NAMES, EXTENSIONS, languageFor, languageId, isTestPath, whichIn, findServer, defaultInitOptions, isDirectory, projectRoot };
 export type { Which };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

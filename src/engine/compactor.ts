@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Kompakcja w potoku sesji: zajętość kontekstu przed każdym żądaniem tury, próg z okna modelu minus
-// bufor, wyłącznik szybkiego ponownego zapełnienia i wyłącznik niepowodzeń, streszczenie wstępnie
-// liczone w tle, kompakcja po `prompt is too long` w turze oraz kompakcja ręczna i częściowa.
+// Moduł: kompakcja rozmowy w potoku sesji Code CLI.
+// Odpowiedzialność: moduł steruje kompakcją rozmowy w potoku sesji, sprawdzając zajętość kontekstu
+// przed każdym żądaniem tury względem progu wyznaczonego z okna modelu pomniejszonego o bufor,
+// obsługując wyłącznik szybkiego ponownego zapełnienia oraz wyłącznik niepowodzeń, licząc streszczenie
+// wstępnie w tle, uruchamiając kompakcję po odpowiedzi `prompt is too long` oraz wykonując kompakcję
+// ręczną i częściową.
+// Zależności: moduł korzysta z node:os i node:path, warstw config, core, memory i sdk oraz z modułów
+// compact-prompt, compact-run i loop.
 
 import { homedir } from "node:os";
 import { basename, resolve, sep } from "node:path";
@@ -34,6 +39,7 @@ interface CompactRequest {
   direction?: PartialDirection;
 }
 
+/** Interfejs kompaktora sesji rozszerzający kompakcję pętli o kompakcję ręczną, pomiar zajętości i zamknięcie. */
 interface Compactor extends LoopCompaction {
   /** `index` to pozycja pierwszej wiadomości tury `request.turn` w historii. */
   manual(request: CompactRequest, base: RequestBase, index?: number): Promise<CompactionOutcome>;
@@ -42,6 +48,7 @@ interface Compactor extends LoopCompaction {
   close(): void;
 }
 
+/** Zależności kompaktora sesji: środowisko, identyfikacja sesji, hooki, katalog modeli oraz kanały zdarzeń. */
 interface CompactorOptions {
   env: EnvSource;
   cwd: string;
@@ -62,6 +69,7 @@ interface CompactorOptions {
   discoveredTools?(): readonly string[];
 }
 
+/** Fakty okna kontekstu dla żądania: informacja o oknie, źródło, zajętość, próg, poziom i tryb automatyczny. */
 interface Facts {
   info: ModelWindowInfo;
   source: WindowSource;
@@ -88,10 +96,12 @@ function memoryFiles(env: EnvSource, cwd: string): (path: string) => boolean {
   return (path) => names.has(basename(path)) || path.startsWith(dir);
 }
 
+/** Sprawdza, czy historia rozpoczyna się dokładnie tymi samymi obiektami wiadomości co prefiks. */
 function startsWith(history: readonly MessageParam[], prefix: readonly MessageParam[]): boolean {
   return prefix.length <= history.length && prefix.every((message, index) => history[index] === message);
 }
 
+/** Sprowadza dowolny błąd do typu CompactFailure, nadając przyczynę `api_error` błędom spoza kompakcji. */
 function failureOf(failure: unknown): CompactFailure {
   if (failure instanceof CompactFailure) return failure;
   return new CompactFailure("api_error", failure instanceof Error ? failure.message : String(failure));
@@ -114,6 +124,11 @@ function couldNotCompact(failure: CompactFailure): string {
   return detail === "" ? COULD_NOT_COMPACT : `${COULD_NOT_COMPACT} · ${detail}`;
 }
 
+/**
+ * Implementacja kompaktora sesji. Ocenia zajętość kontekstu przed żądaniem, uruchamia kompakcję
+ * automatyczną, po przepełnieniu oraz na żądanie, utrzymuje wyłączniki niepowodzeń i szybkiego
+ * ponownego zapełnienia, liczy streszczenie wstępnie w tle oraz zapisuje zdarzenia przebiegu.
+ */
 class SessionCompactor implements Compactor {
   readonly #options: CompactorOptions;
   readonly #config: CoreConfig;
@@ -151,6 +166,7 @@ class SessionCompactor implements Compactor {
     this.#breakerOpen = false;
   }
 
+  /** Odnotowuje przejście do kolejnej tury w stanie wyłącznika szybkiego ponownego zapełnienia. */
   continued(): void {
     if (this.#thrash !== undefined) this.#thrash = nextTurn(this.#thrash);
   }
@@ -198,6 +214,7 @@ class SessionCompactor implements Compactor {
     }
   }
 
+  /** Wykonuje kompakcję na żądanie Operatora: pełną albo częściową, z zapisem zdarzeń niepowodzenia. */
   async manual(request: CompactRequest, base: RequestBase, index?: number): Promise<CompactionOutcome> {
     if (!this.#config.compactEnabled) throw new CompactFailure("disabled", "Compaction is turned off: DANACO_CONTEXT_COMPACT_ENABLED is false.");
     const partial = request.direction !== undefined && index !== undefined;
@@ -214,6 +231,7 @@ class SessionCompactor implements Compactor {
     }
   }
 
+  /** Zamyka kompaktor: przerywa przygotowanie w tle oraz usuwa wstępnie policzone streszczenie. */
   close(): void {
     this.#background.abort(new DOMException("session closed", "AbortError"));
     this.#precompute = undefined;
@@ -242,6 +260,7 @@ class SessionCompactor implements Compactor {
     return { info, source: report.source, used: report.usedTokens, threshold: report.thresholds.compactAt, level: report.level.level, auto: report.thresholds.enabled };
   }
 
+  /** Zwraca zajętość kontekstu podanej historii liczoną jak przed żądaniem tury. */
   usedTokens(history: readonly MessageParam[]): number {
     return liveTokens(history, this.#anchor);
   }
@@ -443,3 +462,9 @@ async function openCompactor(options: CompactorOptions): Promise<Compactor> {
 export { openCompactor };
 export type { CompactRequest, Compactor, CompactorOptions };
 export type { CompactionOutcome, KeptRange } from "./compact-run.ts";
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

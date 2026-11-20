@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: punkt zbiorczy warstwy bezpieczeństwa narzędzi natywnych.
+// Odpowiedzialność: moduł otwiera warstwę bezpieczeństwa pojedynczej sesji, łączącą magazyn operacji
+// na plikach z magazynem planów dwukrokowych, oraz ponownie udostępnia publiczne symbole podmodułów
+// warstwy jako jeden spójny interfejs importu.
+// Zależności: moduł korzysta z definicji narzędzi rdzenia narzędzi natywnych oraz z podmodułów plans,
+// store, undo, text, syntax, structure, impact, match, verify, change, completeness, overwrite i commands.
 
 import type { ToolDefinition } from "../core/index.ts";
 import { PlanStore } from "./plans.ts";
@@ -55,3 +63,9 @@ export type { WaitingFinding, WaitingOptions } from "../core/index.ts";
 export { UNRESOLVED_PROGRAM, inspectAnalysis } from "./commands.ts";
 export { planOverwrites, guardOverwrites, OVERWRITE_THRESHOLD } from "./overwrite.ts";
 export type { OverwriteAction, OverwriteTarget, OverwritePlan, PlanOptions, OverwriteRequest, OverwriteVerdict } from "./overwrite.ts";
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

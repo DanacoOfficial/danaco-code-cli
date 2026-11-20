@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/limits.
 //
-// Budżet pracy (`danaco-work-limit-on`) i zakres zapisu (`danaco-work-scope-on`): polecenia,
-// pomiar i skutek przekroczenia.
+// Odpowiedzialność: moduł obsługuje budżet pracy oraz zakres zapisu — interpretuje polecenia ich
+// włączania i wyłączania, prowadzi pomiar zużycia oraz wyznacza skutek przekroczenia limitu.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config, typy EnvSource i Clock oraz moduły
+// pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -518,3 +523,8 @@ export {
   consumption, degree, report, writeReport, reach, atEvent, refusalAfterExhaustion, isLimitIssue, resolve,
 };
 export type { LimitsDeps, LimitRules, Consumption, EventResult };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

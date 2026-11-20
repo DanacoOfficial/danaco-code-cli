@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: read-media (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł realizuje polecenia transkrypcji dźwięku oraz przetwarzania obrazu
+//   wideo; odczytuje parametry strumieni, dekoduje i transkrybuje ścieżkę dźwiękową, zapisuje
+//   klatki kluczowe wraz z rozpoznanym tekstem oraz składa wyniki tekstowe i pliki pochodne.
+// Zależności: klasa błędu i typy z sektora rdzenia, moduły `common`, `transcript`, `settings`,
+//   definicje backendów oraz moduł `node:fs`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { rmSync } from "node:fs";
 import { ToolError } from "../core/index.ts";
@@ -14,6 +23,11 @@ import type { MediaSettings } from "./settings.ts";
 import { segmentLines, toSrt, transcribe } from "./transcript.ts";
 import type { Transcript } from "./transcript.ts";
 
+/**
+ * Opcje polecenia przetwarzania obrazu wideo. Pola określają zakres czasu, odstęp między
+ * klatkami kluczowymi, maksymalną liczbę klatek, włączenie rozpoznawania tekstu i transkrypcji
+ * oraz języki rozpoznawania.
+ */
 interface VideoOptions extends TimeRange {
   intervalS: number;
   maxFrames: number;
@@ -22,6 +36,10 @@ interface VideoOptions extends TimeRange {
   languages: string[];
 }
 
+/**
+ * Opis zapisanej klatki kluczowej. Pola określają czas klatki w sekundach, ścieżkę pliku,
+ * rozpoznany tekst oraz poziom pewności rozpoznania.
+ */
 interface FrameNote {
   timeS: number;
   path: string;
@@ -29,10 +47,18 @@ interface FrameNote {
   confidence: number;
 }
 
+/** Częstotliwość próbkowania w hercach stosowana przy dekodowaniu dźwięku do transkrypcji. */
 const SPEECH_RATE = 16_000;
 /** Najniższa pewność tekstu klatki, przy której trafia on do wyniku. */
 const FRAME_TEXT_MIN = 60;
 
+/**
+ * Odczytuje zakres czasu z parametrów wejściowych polecenia i sprawdza jego poprawność.
+ *
+ * @param input Parametry wejściowe polecenia.
+ * @returns Zakres czasu wyznaczony czasem początku i końca w sekundach.
+ * @throws ToolError, gdy koniec zakresu jest niewiększy od jego początku.
+ */
 function timeRange(input: Record<string, unknown>): TimeRange {
   const startS = typeof input["start_s"] === "number" ? input["start_s"] : 0;
   const endS = typeof input["end_s"] === "number" ? input["end_s"] : 0;
@@ -40,17 +66,36 @@ function timeRange(input: Record<string, unknown>): TimeRange {
   return { startS, endS };
 }
 
+/**
+ * Wyznacza długość zakresu czasu w sekundach z uwzględnieniem czasu trwania pliku.
+ *
+ * @param probe Opis strumieni pliku wraz z czasem trwania.
+ * @param range Zakres czasu wyznaczony czasem początku i końca.
+ * @returns Długość zakresu w sekundach, nie mniejsza niż zero.
+ */
 function rangeSeconds(probe: MediaProbe, range: TimeRange): number {
   const end = range.endS > 0 ? Math.min(range.endS, probe.durationS || range.endS) : probe.durationS;
   return Math.max(0, end - range.startS);
 }
 
+/**
+ * Składa czytelny opis pojedynczego strumienia pliku multimedialnego.
+ *
+ * @param stream Opis strumienia obrazu, dźwięku, napisów albo innego rodzaju.
+ * @returns Jednowierszowy opis strumienia.
+ */
 function streamText(stream: StreamInfo): string {
   if (stream.kind === "video") return "obraz " + stream.codec + " " + stream.width + "×" + stream.height + (stream.fps !== undefined ? " " + decimal(stream.fps, 2) + " kl./s" : "");
   if (stream.kind === "audio") return "dźwięk " + stream.codec + " " + stream.sampleRate + " Hz, kanały: " + stream.channels + (stream.language !== undefined && stream.language !== "und" ? ", język " + stream.language : "");
   return (stream.kind === "subtitle" ? "napisy " : "strumień ") + stream.codec;
 }
 
+/**
+ * Składa czytelny opis pliku multimedialnego: format, czas trwania, strumienie oraz tytuł.
+ *
+ * @param probe Opis strumieni pliku wraz z formatem, czasem trwania i znacznikami.
+ * @returns Jednowierszowy opis pliku multimedialnego.
+ */
 function probeText(probe: MediaProbe): string {
   const names = probe.format.split(",");
   const parts = [names.includes("mp4") ? "mp4" : (names[0] ?? ""), "czas " + formatSeconds(probe.durationS) + " (" + decimal(probe.durationS) + " s)", ...probe.streams.map(streamText)];
@@ -58,7 +103,17 @@ function probeText(probe: MediaProbe): string {
   return parts.filter((part) => part !== "").join("; ") + (title !== undefined ? "; tytuł: " + title : "");
 }
 
-/** Dekoduje ścieżkę dźwiękową w zakresie czasu i transkrybuje ją. */
+/**
+ * Dekoduje ścieżkę dźwiękową pliku w zadanym zakresie czasu i zwraca jej transkrypcję.
+ *
+ * @param context Kontekst narzędzia udostępniający sygnał przerwania oraz zgłaszanie postępu.
+ * @param backends Zestaw backendów przetwarzania udostępniający dekoder oraz model mowy.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param range Zakres czasu wyznaczający fragment ścieżki dźwiękowej.
+ * @param settings Konfiguracja narzędzi mediów, w tym limity czasu i długości odcinka.
+ * @returns Kompletny wynik transkrypcji ścieżki dźwiękowej.
+ * @throws ToolError, gdy plik nie zawiera ścieżki dźwiękowej albo zakres przekracza limit długości.
+ */
 async function transcribeFile(context: ToolContext, backends: MediaBackends, file: InputFile, range: TimeRange, settings: MediaSettings): Promise<Transcript> {
   const decode = await backends.decode();
   const probe = await decode.probe(file.path);
@@ -70,12 +125,28 @@ async function transcribeFile(context: ToolContext, backends: MediaBackends, fil
   return transcribe(context, backends, audio, range.startS, settings.audioChunkSeconds);
 }
 
+/**
+ * Składa wiersz podsumowania transkrypcji: czas trwania, liczbę słów, język, poziom pewności
+ * oraz oznaczenie wyniku częściowego.
+ *
+ * @param transcript Kompletny wynik transkrypcji.
+ * @returns Jednowierszowe podsumowanie transkrypcji.
+ */
 function transcriptSummary(transcript: Transcript): string {
   const language = transcript.language.language === "und" ? "język nierozpoznany" : "język " + transcript.language.language;
   return decimal(transcript.durationS) + " s, słowa: " + transcript.words.length + ", " + language + ", pewność: " + transcript.confidence + "%" + (transcript.partial ? ", wynik częściowy po zatrzymaniu" : "");
 }
 
-/** Wynik polecenia `audio`: podsumowanie, transkrypcja oraz pliki szczegółów i napisów. */
+/**
+ * Buduje wynik polecenia transkrypcji dźwięku: wiersz podsumowania, treść transkrypcji oraz
+ * pliki szczegółów i napisów zapisane w obszarze roboczym sesji.
+ *
+ * @param context Kontekst narzędzia udostępniający zapis w obszarze roboczym sesji.
+ * @param key Klucz pamięci podręcznej wyznaczający nazwy plików pochodnych.
+ * @param transcript Kompletny wynik transkrypcji.
+ * @param timestamps Sposób prezentacji czasu: oznaczenia odcinków albo sam tekst.
+ * @returns Wynik polecenia wraz z tekstem, danymi strukturalnymi oraz plikami pochodnymi.
+ */
 function audioResult(context: ToolContext, key: string, transcript: Transcript, timestamps: string): CachedResult {
   const details = writeAreaText(context, "audio/" + key + ".json", JSON.stringify(transcript));
   const subtitles = writeAreaText(context, "audio/" + key + ".srt", toSrt(transcript.segments));
@@ -84,6 +155,14 @@ function audioResult(context: ToolContext, key: string, transcript: Transcript, 
   return { text, data: { duration_s: transcript.durationS, words: transcript.words.length, language: transcript.language.language, confidence: transcript.confidence, partial: transcript.partial, details, subtitles }, artifacts: [details, subtitles], complete: !transcript.partial };
 }
 
+/**
+ * Buduje opcje polecenia przetwarzania obrazu wideo na podstawie parametrów wejściowych oraz
+ * konfiguracji, ograniczając liczbę klatek do limitu konfiguracji.
+ *
+ * @param input Parametry wejściowe polecenia.
+ * @param settings Konfiguracja narzędzi mediów.
+ * @returns Opcje polecenia przetwarzania obrazu wideo.
+ */
 function videoOptions(input: Record<string, unknown>, settings: MediaSettings): VideoOptions {
   const wanted = typeof input["max_frames"] === "number" ? input["max_frames"] : 12;
   return {
@@ -96,7 +175,17 @@ function videoOptions(input: Record<string, unknown>, settings: MediaSettings): 
   };
 }
 
-/** Zapisuje klatki kluczowe w katalogu sesji i rozpoznaje na nich tekst. */
+/**
+ * Zapisuje klatki kluczowe w obszarze roboczym sesji i opcjonalnie rozpoznaje na nich tekst.
+ *
+ * @param context Kontekst narzędzia udostępniający zapis, sygnał przerwania oraz zgłaszanie postępu.
+ * @param backends Zestaw backendów przetwarzania udostępniający dekoder oraz rozpoznawanie tekstu.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param key Klucz pamięci podręcznej wyznaczający katalog plików pochodnych.
+ * @param options Opcje polecenia przetwarzania obrazu wideo.
+ * @param timeoutMs Limit czasu rozpoznawania tekstu pojedynczej klatki w milisekundach.
+ * @returns Lista opisów zapisanych klatek kluczowych.
+ */
 async function collectFrames(context: ToolContext, backends: MediaBackends, file: InputFile, key: string, options: VideoOptions, timeoutMs: number): Promise<FrameNote[]> {
   const decode = await backends.decode();
   const frames: FrameNote[] = [];
@@ -119,7 +208,12 @@ async function collectFrames(context: ToolContext, backends: MediaBackends, file
   return frames;
 }
 
-/** Tekst klatek bez kolejnych powtórzeń tej samej treści. */
+/**
+ * Składa wiersze tekstu rozpoznanego na klatkach, pomijając kolejne powtórzenia tej samej treści.
+ *
+ * @param frames Lista opisów klatek kluczowych.
+ * @returns Lista wierszy tekstu poprzedzonych czasem klatki.
+ */
 function frameLines(frames: FrameNote[]): string[] {
   const lines: string[] = [];
   let previous = "";
@@ -130,14 +224,34 @@ function frameLines(frames: FrameNote[]): string[] {
   return lines;
 }
 
-/** Uszkodzenie widoczne w parametrach pliku wideo: strumień obrazu bez wymiarów. */
+/**
+ * Sprawdza obecność poprawnego strumienia obrazu w pliku wideo.
+ *
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param probe Opis strumieni pliku.
+ * @returns Brak wartości, gdy plik zawiera poprawny strumień obrazu.
+ * @throws ToolError, gdy plik nie zawiera obrazu albo strumień obrazu jest pozbawiony wymiarów.
+ */
 function requireVideo(file: InputFile, probe: MediaProbe): void {
   const video = probe.streams.filter((stream) => stream.kind === "video");
   if (video.length === 0) throw new ToolError("no_video", "Plik " + file.path + " nie zawiera obrazu.", "Samą ścieżkę dźwiękową czyta polecenie audio.");
   if (video.every((stream) => (stream.width ?? 0) === 0 || (stream.height ?? 0) === 0)) throw new ToolError("decode_failed", "Plik " + file.path + " jest uszkodzony: strumień obrazu bez wymiarów.", "Stan pliku podaje polecenie info.");
 }
 
-/** Klatki i transkrypcja; błąd w trakcie usuwa pliki pochodne zapisane w katalogu sesji. */
+/**
+ * Zbiera klatki kluczowe oraz transkrypcję ścieżki dźwiękowej, usuwając pliki pochodne z obszaru
+ * roboczego sesji w razie błędu w trakcie przetwarzania.
+ *
+ * @param context Kontekst narzędzia udostępniający zapis, sygnał przerwania oraz zgłaszanie postępu.
+ * @param backends Zestaw backendów przetwarzania.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param key Klucz pamięci podręcznej wyznaczający katalog plików pochodnych.
+ * @param options Opcje polecenia przetwarzania obrazu wideo.
+ * @param settings Konfiguracja narzędzi mediów.
+ * @param hasAudio Znacznik obecności ścieżki dźwiękowej w pliku.
+ * @returns Zebrane klatki kluczowe oraz transkrypcja albo jej brak.
+ * @throws ToolError, gdy nie udało się zdekodować żadnej klatki obrazu niepochodzącej z przesuniętego początku.
+ */
 async function videoParts(context: ToolContext, backends: MediaBackends, file: InputFile, key: string, options: VideoOptions, settings: MediaSettings, hasAudio: boolean): Promise<{ frames: FrameNote[]; transcript: Transcript | null }> {
   try {
     const frames = await collectFrames(context, backends, file, key, options, settings.ocrPageTimeoutMs);
@@ -150,7 +264,19 @@ async function videoParts(context: ToolContext, backends: MediaBackends, file: I
   }
 }
 
-/** Wynik polecenia `video`: metadane, klatki kluczowe z tekstem, transkrypcja ścieżki dźwiękowej. */
+/**
+ * Buduje wynik polecenia przetwarzania obrazu wideo: parametry pliku, klatki kluczowe wraz
+ * z rozpoznanym tekstem oraz transkrypcję ścieżki dźwiękowej.
+ *
+ * @param context Kontekst narzędzia udostępniający zapis, sygnał przerwania oraz zgłaszanie postępu.
+ * @param backends Zestaw backendów przetwarzania.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param key Klucz pamięci podręcznej wyznaczający nazwy plików pochodnych.
+ * @param options Opcje polecenia przetwarzania obrazu wideo.
+ * @param settings Konfiguracja narzędzi mediów.
+ * @returns Wynik polecenia wraz z tekstem, danymi strukturalnymi, plikami pochodnymi oraz
+ *   znacznikiem kompletności.
+ */
 async function videoResult(context: ToolContext, backends: MediaBackends, file: InputFile, key: string, options: VideoOptions, settings: MediaSettings): Promise<CachedResult> {
   const probe = await (await backends.decode()).probe(file.path);
   requireVideo(file, probe);
@@ -170,3 +296,11 @@ async function videoResult(context: ToolContext, backends: MediaBackends, file: 
 
 export { SPEECH_RATE, audioResult, frameLines, probeText, timeRange, transcribeFile, transcriptSummary, videoOptions, videoResult };
 export type { FrameNote, VideoOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

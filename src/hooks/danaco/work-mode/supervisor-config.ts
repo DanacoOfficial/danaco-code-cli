@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/supervisor-config.
 //
-// Konfiguracja nadzorcy i składnia poleceń włączających nadzór (`/danaco-supervision-on`).
+// Odpowiedzialność: moduł wyznacza konfigurację nadzorcy, odczytuje limity czasu obsługi zdarzenia
+// wiadomości oraz interpretuje składnię poleceń włączających nadzór, składając z nich rytm nadzoru,
+// model oraz wytyczne.
+//
+// Zależności: biblioteka standardowa node:fs, typy EnvSource, FileLock, Clock i HookMessages, moduły
+// python-format, python-path, python-regex, gate/python i guards/python-os oraz moduły pomocnicze
+// work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync, realpathSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
@@ -49,6 +57,7 @@ interface SupervisorDeps {
   readonly pid: number;
 }
 
+/** Domyślna konfiguracja nadzorcy stosowana przy braku pliku konfiguracji albo braku pola. */
 const DEFAULT_CONFIGURATION: PyDict = {
   model_domyslny: "opus-5-5",
   miejsca: { "danaco-official": "danaco-official/subagent-verifier-danaco-official" },
@@ -76,10 +85,24 @@ const ARGUMENT = pythonRegex("^\\s*(?:\\[(?P<a>[^\\]]*)\\])?\\s*(?:\\+\\s*\\[(?P
 const MINUTES_ONLY = pythonRegex("^(\\d+(?:[.,]\\d+)?)\\s*(?:m|min|minut|minuty)?\\Z");
 const PROMPT_HOOK = pythonRegex("(?:danaco-work-hook|danaco-work-hook)\\s+prompt\\b");
 
+/**
+ * Odczytuje sformatowany komunikat o zadanym kluczu z repozytorium komunikatów.
+ *
+ * @param deps Zależności nadzorcy dostarczające repozytorium komunikatów.
+ * @param key Klucz komunikatu.
+ * @param values Wartości podstawiane w szablonie komunikatu.
+ * @returns Sformatowana treść komunikatu.
+ */
 function msg(deps: SupervisorDeps, key: string, values: MessageValues = {}): string {
   return deps.messages.text(key, values);
 }
 
+/**
+ * Wyznacza ścieżkę rzeczywistą pliku, rozwijając dowiązania symboliczne.
+ *
+ * @param path Ścieżka wejściowa.
+ * @returns Ścieżka rzeczywista albo ścieżka wejściowa, gdy jej rozwinięcie nie powiodło się.
+ */
 function realPath(path: string): string {
   try {
     return realpathSync(path);
@@ -138,11 +161,25 @@ function hookLimitPromptSeconds(deps: SupervisorDeps, paths: readonly string[] =
   return HOOK_LIMIT_PROMPT_DEFAULT_S;
 }
 
+/**
+ * Zwraca wartość jako słownik, wymagając, by wartość była słownikiem.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość jako słownik.
+ * @throws PythonAttributeError, gdy wartość nie jest słownikiem.
+ */
 function requireDict(value: PyValue | undefined): PyDict {
   if (isPyDict(value)) return value;
   throw new PythonAttributeError(`'${pyTypeName(value)}' object has no attribute 'get'`);
 }
 
+/**
+ * Zwraca wartość jako listę, wymagając, by wartość była iterowalną listą.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość jako lista.
+ * @throws PythonTypeError, gdy wartość nie jest listą.
+ */
 function requireList(value: PyValue | undefined): PyValue[] {
   if (Array.isArray(value)) return value;
   throw new PythonTypeError(`'${pyTypeName(value)}' object is not iterable`);
@@ -233,6 +270,13 @@ function guidelinesSupervision(settings: PyDict): string {
   return pythonStrip(pyStr(pyTruthy(settings["wytyczne"]) ? settings["wytyczne"] : pyTruthy(settings["nacisk"]) ? settings["nacisk"] : ""));
 }
 
+/**
+ * Składa opis ustawień nadzoru do prezentacji, obejmujący rytm, model oraz wytyczne.
+ *
+ * @param deps Zależności nadzorcy.
+ * @param settings Słownik ustawień nadzoru.
+ * @returns Tekstowy opis ustawień nadzoru.
+ */
 function settingsDescription(deps: SupervisorDeps, settings: PyDict): string {
   const rhythm = pyTruthy(settings["minuty"])
     ? msg(deps, "work_mode.supervisor.rhythm_minutes", { minutes: formatG(settings["minuty"]) })
@@ -247,3 +291,8 @@ export {
   parseArgument, guidelinesSupervision, settingsDescription, msg, requireDict, requireList,
 };
 export type { SupervisorDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

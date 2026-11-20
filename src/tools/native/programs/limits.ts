@@ -1,16 +1,30 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: limits (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł wyznacza limity zasobów pojedynczego uruchomienia programu po
+//   zastosowaniu limitów narzuconych przez Operatora oraz buduje fragmenty polecenia powłoki
+//   egzekwujące te limity. Obejmuje ograniczenia pamięci wirtualnej, czasu procesora oraz
+//   obniżenie priorytetu wykonania.
+// Zależności: typ ustawień grupy programów oraz funkcja cytowania argumentów powłoki.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ProgramsSettings } from "./settings.ts";
 import { quote } from "./text.ts";
 
-/** Limity zasobów jednego uruchomienia po zastosowaniu limitów Operatora; 0 oznacza brak limitu. */
+/**
+ * Limity zasobów pojedynczego uruchomienia obowiązujące po zastosowaniu limitów Operatora.
+ * Pole `memMb` określa limit pamięci wirtualnej w megabajtach, pole `cpuS` limit czasu procesora
+ * w sekundach, a pole `nice` wartość obniżenia priorytetu; wartość zero oznacza brak danego
+ * ograniczenia.
+ */
 interface RunLimits {
   memMb: number;
   cpuS: number;
   nice: number;
-  /** Parametry obniżone do limitu Operatora. */
+  /** Nazwy parametrów, których wartość obniżono do limitu narzuconego przez Operatora. */
   clamped: string[];
 }
 
@@ -27,7 +41,15 @@ function capped(requested: number, limit: number, name: string, clamped: string[
   return Math.min(requested, limit);
 }
 
-/** Wartość 0 albo brak parametru oznacza limit Operatora; wartość ponad limit Operatora jest obniżana i zgłaszana. */
+/**
+ * Wyznacza obowiązujące limity zasobów uruchomienia na podstawie wartości żądanych oraz limitów
+ * Operatora. Wartość zero lub brak parametru oznacza przyjęcie limitu Operatora, a wartość
+ * przekraczająca limit Operatora jest obniżana do tego limitu i odnotowywana.
+ *
+ * @param input Żądane limity pamięci, czasu procesora oraz obniżenia priorytetu.
+ * @param settings Ustawienia grupy programów zawierające limity Operatora.
+ * @returns Zestaw obowiązujących limitów wraz z wykazem parametrów obniżonych do limitu Operatora.
+ */
 function runLimits(input: LimitInput, settings: ProgramsSettings): RunLimits {
   const clamped: string[] = [];
   return {
@@ -38,7 +60,15 @@ function runLimits(input: LimitInput, settings: ProgramsSettings): RunLimits {
   };
 }
 
-/** Fragment skryptu ustawiający limity powłoki przed poleceniem; pusty bez limitów. */
+/**
+ * Buduje fragment skryptu powłoki ustawiający limity zasobów przed właściwym poleceniem. Fragment
+ * ustawia ograniczenia pamięci wirtualnej oraz czasu procesora, gdy są określone, i kończy się
+ * operatorem połączenia poleceń.
+ *
+ * @param limits Obowiązujące limity zasobów uruchomienia.
+ * @returns Fragment skryptu zakończony operatorem połączenia poleceń albo pusty napis, gdy
+ *   żadne ograniczenie nie obowiązuje.
+ */
 function limitPrelude(limits: RunLimits): string {
   const parts: string[] = [];
   if (limits.memMb > 0) parts.push("ulimit -v " + String(limits.memMb * 1024));
@@ -46,10 +76,26 @@ function limitPrelude(limits: RunLimits): string {
   return parts.map((part) => part + " && ").join("");
 }
 
-/** Wywołanie polecenia w osobnej powłoce z obniżonym priorytetem, gdy jest ustawiony. */
+/**
+ * Buduje wywołanie polecenia w osobnej powłoce, poprzedzone obniżeniem priorytetu wykonania,
+ * gdy wartość obniżenia jest dodatnia. Polecenie jest cytowane jako pojedynczy argument powłoki.
+ *
+ * @param limits Obowiązujące limity zasobów uruchomienia, w tym wartość obniżenia priorytetu.
+ * @param command Treść polecenia powłoki do wykonania.
+ * @returns Fragment polecenia uruchamiający powłokę z poleceniem i opcjonalnym obniżeniem
+ *   priorytetu.
+ */
 function commandWords(limits: RunLimits, command: string): string {
   return (limits.nice > 0 ? "nice -n " + String(limits.nice) + " " : "") + "bash -c " + quote(command);
 }
 
 export { runLimits, limitPrelude, commandWords };
 export type { RunLimits, LimitInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

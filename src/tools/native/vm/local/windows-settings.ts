@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/windows-settings — konfiguracja stosu Windows puli lokalnej.
+ *
+ * Odpowiedzialność: moduł definiuje grupę ustawień stosu Windows puli lokalnej, odczytuje jej wartości,
+ * wyznacza katalogi wzorca, dostosowania oraz pliku konta, przydziela zasoby maszyny, składa argumenty
+ * zmiennych środowiskowych kontenera oraz koduje skrypt powłoki przekazywany maszynie.
+ *
+ * Zależności: moduł korzysta z operacji ścieżek, z typu źródła środowiska i gałęzi konfiguracji, z modułu
+ * przydziału zasobów hosta, z funkcji konfiguracji lokalnej oraz z typu kontekstu puli lokalnej.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { join } from "node:path";
 import type { EnvSource } from "../../core/index.ts";
@@ -11,7 +23,11 @@ import type { Allocation } from "./host.ts";
 import { argumentsOf, settingsOf } from "./settings.ts";
 import type { LocalContext } from "./stack.ts";
 
-/** Stos windows: dockur/windows (QEMU/KVM) na warstwie różnicowej qcow2 nad wzorcem zainstalowanym przy pierwszym starcie. */
+/**
+ * Ustawienia stosu Windows puli lokalnej odczytywane z gałęzi `DANACO_VM_LOCAL_WINDOWS_<NAZWA>`. Stos
+ * uruchamia maszynę na warstwie różnicowej nad wzorcem zainstalowanym przy pierwszym starcie; każde pole
+ * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
+ */
 const WINDOWS = {
   IMAGE: "docker.io/dockurr/windows@sha256:0cff9eb0e7aee9953e55bc682852ca4fdca233145a58ae1ec94f0b0c01a2ed30",
   ENV: "VERSION=11e REGION=pl-PL KEYBOARD=pl-PL RAM_CHECK=N DISK_FMT=qcow2 USER_PORTS=22 BALLOONING=Y BALLOONING_RAM_THRESHOLD=70 BALLOONING_RAM_THRESHOLD_HARD=85",
@@ -52,6 +68,7 @@ const WINDOWS = {
   CLIPBOARD_WAIT_S: 10,
 } as const;
 
+/** Komplet ustawień stosu Windows puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
 type WindowsSettings = Branch<typeof WINDOWS>;
 
 const TEMPLATE_DIRECTORY = "template";
@@ -59,28 +76,66 @@ const OEM_DIRECTORY = "oem";
 const ACCOUNT_FILE = "account.env";
 const MEGABYTES_PER_GIGABYTE = 1024;
 
+/**
+ * Odczytuje komplet ustawień stosu Windows puli lokalnej ze wskazanego źródła środowiska.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @returns Komplet ustawień stosu Windows.
+ */
 function readWindowsSettings(env: EnvSource): WindowsSettings {
   return readBranch(env, LOCAL_PREFIX + "WINDOWS_", WINDOWS);
 }
 
+/**
+ * Wyznacza katalog wzorca stosu Windows w katalogu stanu puli.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @returns Ścieżka katalogu wzorca.
+ */
 function windowsTemplateDir(local: LocalContext): string {
   return join(local.stateDir, TEMPLATE_DIRECTORY);
 }
 
+/**
+ * Wyznacza katalog plików dostosowania stosu Windows w katalogu stanu puli.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @returns Ścieżka katalogu plików dostosowania.
+ */
 function oemDir(local: LocalContext): string {
   return join(local.stateDir, OEM_DIRECTORY);
 }
 
-/** Plik konta Windows (`USERNAME`, `PASSWORD`) z prawami 0600 przekazywany kontenerowi przez `--env-file`. */
+/**
+ * Wyznacza ścieżkę pliku konta Windows zawierającego nazwę użytkownika i hasło, przekazywanego kontenerowi
+ * jako plik zmiennych środowiskowych z prawami ograniczonymi do konta i grupy pliku.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @returns Ścieżka pliku konta.
+ */
 function accountFile(local: LocalContext): string {
   return join(local.stateDir, ACCOUNT_FILE);
 }
 
+/**
+ * Przydziela zasoby maszyny Windows na podstawie zasobów hosta oraz granic konfiguracji stosu.
+ *
+ * @param local Kontekst puli lokalnej dostarczający zasoby hosta oraz konfigurację.
+ * @param windows Ustawienia stosu Windows wskazujące granice liczby rdzeni i rozmiaru pamięci.
+ * @returns Przydział zasobów maszyny.
+ */
 function windowsAllocation(local: LocalContext, windows: WindowsSettings): Allocation {
   return allocate(local.host, settingsOf(local), { minCpus: windows.MIN_CPUS, maxCpus: windows.MAX_CPUS, minMemoryMb: windows.MIN_MEMORY_MB, maxMemoryMb: windows.MAX_MEMORY_MB });
 }
 
-/** Zmienne dockur: stałe z `ENV` i zasoby z przydziału (`RESOURCE_ENV`). */
+/**
+ * Składa argumenty zmiennych środowiskowych kontenera stosu Windows, łącząc wartości stałe z wartościami
+ * wynikającymi z przydziału zasobów maszyny.
+ *
+ * @param local Kontekst puli lokalnej dostarczający zasoby hosta oraz konfigurację.
+ * @param windows Ustawienia stosu Windows wskazujące zmienne środowiskowe oraz granice zasobów.
+ * @returns Lista argumentów zmiennych środowiskowych kontenera.
+ */
 function environmentArguments(local: LocalContext, windows: WindowsSettings): string[] {
   const allocation = windowsAllocation(local, windows);
   const gigabytes = (megabytes: number): number => Math.max(Math.floor(megabytes / MEGABYTES_PER_GIGABYTE), 1);
@@ -89,8 +144,12 @@ function environmentArguments(local: LocalContext, windows: WindowsSettings): st
 }
 
 /**
- * Skrypt PowerShell jako polecenie SSH: domyślna powłoka SSH Windows (PowerShell 5.1) oddaje tylko kod 0 albo 1,
- * więc kod programu przechodzi jawnym `exit $LASTEXITCODE`, a treść idzie w UTF-16 Base64 bez cytowania.
+ * Koduje skrypt powłoki przekazywany maszynie Windows jako polecenie SSH. Domyślna powłoka SSH przekazuje
+ * jedynie kod zakończenia zero albo jeden, dlatego rzeczywisty kod programu zwraca jawne polecenie zakończenia,
+ * a treść skryptu jest przekazywana w kodowaniu Base64 bez cytowania.
+ *
+ * @param content Treść skryptu powłoki do wykonania.
+ * @returns Polecenie uruchamiające zakodowany skrypt wraz z przekazaniem kodu zakończenia programu.
  */
 function encodedScript(content: string): string {
   const script = "$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; $OutputEncoding=[Text.Encoding]::UTF8; " + content;
@@ -99,3 +158,11 @@ function encodedScript(content: string): string {
 
 export { WINDOWS, readWindowsSettings, windowsTemplateDir, oemDir, accountFile, windowsAllocation, environmentArguments, encodedScript };
 export type { WindowsSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

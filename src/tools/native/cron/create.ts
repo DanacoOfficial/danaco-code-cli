@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie CronCreate Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie tworzące zadania harmonogramu sesji oraz obsługujące ich
+// uruchomienie ręczne i termin zgłaszany przez zegar, wraz z kontrolą polecenia, zgody oraz limitów.
+// Zależności: moduł korzysta z odczytu stanu plików, z funkcji definiującej narzędzie poleceń oraz typów
+// rdzenia narzędzi, z modułu bezpieczeństwa, a także z modułów render, run, schedule, scheduler i store
+// programu harmonogramu.
 
 import { statSync } from "node:fs";
 import { ToolError, defineCommandTool, errorText } from "../core/index.ts";
@@ -16,11 +24,13 @@ import type { DeliverMode, OverlapMode, TaskDefinition, TaskRuntime } from "./st
 const TOOL = "CronCreate";
 const POOL = "cron";
 
+/** Zwraca niepustą wartość tekstową parametru po usunięciu białych znaków albo `null`, gdy wartości nie podano. */
 function text(input: Record<string, unknown>, key: string): string | null {
   const value = input[key];
   return typeof value === "string" && value.trim() !== "" ? value : null;
 }
 
+/** Wymaga, aby podano dokładnie jeden z dwóch wzajemnie wykluczających się parametrów tekstowych. */
 function exactlyOne(input: Record<string, unknown>, first: string, second: string): void {
   if ((text(input, first) === null) === (text(input, second) === null))
     throw new ToolError("invalid_argument", "Wymagane jest dokładnie jedno z pól " + first + " i " + second + ".");
@@ -33,6 +43,7 @@ function commandAlarmText(context: ToolContext, command: string, intended: reado
   return alarm + "\nZadanie NIE zostało utworzone: polecenie wykonywane cyklicznie zmienia albo usuwa pliki. Kontynuacja wymaga intended=" + JSON.stringify(pending) + ".";
 }
 
+/** Rozwiązuje i sprawdza katalog roboczy polecenia wobec strażnicy ścieżek; brak katalogu albo niepoprawny katalog jest błędem. */
 function resolveDirectory(input: Record<string, unknown>, context: ToolContext): string | null {
   const requested = text(input, "cwd");
   if (requested === null) return null;
@@ -42,12 +53,14 @@ function resolveDirectory(input: Record<string, unknown>, context: ToolContext):
   return resolved;
 }
 
+/** Ustala limit czasu jednego uruchomienia polecenia i odrzuca wartość przekraczającą maksymalny czas działania ustawiony przez Operatora. */
 function resolveTimeout(input: Record<string, unknown>, scheduler: Scheduler): number {
   const requested = typeof input["timeout_s"] === "number" ? input["timeout_s"] : scheduler.settings.timeoutS;
   if (requested > scheduler.settings.maxRuntimeS) throw new ToolError("invalid_argument", "timeout_s najwyżej " + scheduler.settings.maxRuntimeS + " (limit Operatora).");
   return requested;
 }
 
+/** Odrzuca utworzenie zadania, gdy liczba zadań czynnych osiągnęła limit ustawiony przez Operatora. */
 function requireCapacity(scheduler: Scheduler): void {
   if (scheduler.live >= scheduler.settings.maxActive)
     throw new ToolError("limit_reached", "Limit " + scheduler.settings.maxActive + " aktywnych zadań został osiągnięty.", "Usuń zbędne zadania narzędziem CronDelete.");
@@ -64,6 +77,7 @@ function register(scheduler: Scheduler, definition: TaskDefinition, runtime: Tas
   }
 }
 
+/** Buduje definicję zadania z parametrów wywołania, rozbierając harmonogram, chwile czasu oraz tryby doręczania i nakładania uruchomień. */
 function buildDefinition(input: Record<string, unknown>, context: ToolContext, scheduler: Scheduler, now: number): Omit<TaskDefinition, "id" | "intended"> {
   const schedule = text(input, "schedule");
   const at = text(input, "at");
@@ -87,6 +101,7 @@ function buildDefinition(input: Record<string, unknown>, context: ToolContext, s
   };
 }
 
+/** Wymaga jawnego potwierdzenia polecenia cyklicznego oraz zgody na jego wykonanie przed utworzeniem zadania. */
 async function requireConsent(input: Record<string, unknown>, command: string, context: ToolContext): Promise<void> {
   if (input["confirm_command"] !== true)
     throw new ToolError("confirmation_required", "Polecenie wykonywane cyklicznie wymaga confirm_command=true.", "Uruchomienia terminowe pytają ponownie o zgodę tylko wtedy, gdy włączył to Operator.");
@@ -104,6 +119,7 @@ function startNow(scheduler: Scheduler, id: string): string {
   }
 }
 
+/** Tworzy zadanie harmonogramu po kontroli parametrów, polecenia, zgody oraz limitów i zwraca jego opis wraz z najbliższym terminem. */
 async function createTask(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   exactlyOne(input, "schedule", "at");
   exactlyOne(input, "command", "message");
@@ -182,3 +198,9 @@ const cronCreate = defineCommandTool({
 });
 
 export { cronCreate };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

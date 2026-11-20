@@ -2,72 +2,82 @@
 <!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Danaco Code
 
-Agentowe środowisko programistyczne nowej generacji.
+Danaco Code jest agentowym środowiskiem programistycznym przeznaczonym do pracy inżynierskiej prowadzonej przez model.
 
 - Producent: Danaco Official (Danaco Holding Group Sp. z o.o.)
 - Model: Danaco Agent [danaco-agent-5-0]
 - Komponenty: Danaco Agent SDK (klient potoku) oraz Danaco Code CLI (powłoka)
-- Wydania: Linux, Windows x64
+- Wydania: Linux oraz Windows x64
 - Wersja: 1.1.0
 - Licencja: własnościowa (zob. `LICENSE`)
 
 ## Zasady
-- Konfiguracja wyłącznie w przestrzeni `DANACO_*`, czytana przez grupy (`DANACO_CODE_CLI_<GRUPA>`, `DANACO_<GRUPA>_<KLUCZ>`); nagłówki `anthropic-*` występują wyłącznie w wywołaniu upstreamu.
-- Przydział modeli przez krótkie oznaczenia na bramie `127.0.0.1:18480`; surowe nazwy modeli nie występują w kodzie ani w interfejsie.
-- Potok API i uwierzytelnianie auth-tokenem: niezmiennik bajtowy. Jedyne ulepszenie potoku to inteligentny podział prompt-cache (segmenty T0/T1/T2).
-- Zero stałych zaszytych w kodzie — wartości pochodzą z konfiguracji i są edytowalne.
+
+- Konfiguracja pozostaje wyłącznie w przestrzeni nazw `DANACO_*` i jest odczytywana w grupach (`DANACO_CODE_CLI_<GRUPA>`, `DANACO_<GRUPA>_<KLUCZ>`). Nagłówki `anthropic-*` występują wyłącznie w wywołaniu kierowanym do usługi nadrzędnej.
+- Przydział modeli następuje przez krótkie oznaczenia na bramie `127.0.0.1:18480`. Surowe nazwy modeli nie występują ani w kodzie, ani w interfejsie.
+- Potok API oraz uwierzytelnianie auth-tokenem stanowią niezmiennik bajtowy. Jedynym rozszerzeniem potoku jest inteligentny podział prompt-cache na segmenty T0, T1 i T2.
+- Kod nie zawiera wartości zakodowanych na stałe; wszystkie wartości pochodzą z konfiguracji i podlegają edycji.
 
 ## Architektura
-Silnik dzieli się na sektory w `src/`.
+
+Danaco Code CLI dzieli się na sektory umieszczone w katalogu `src/`.
 
 Rdzeń i potok:
-- `sdk/` — klient Danaco Agent SDK: transport z ponowieniami i limitem czasu, dekoder SSE, akumulator wiadomości strumienia, nagłówki, kanoniczna serializacja treści (niezmiennik bajtowy prefiksu cache).
-- `core/` — rdzeń sesji: katalog modeli, wycena i księga kosztów, okno kontekstu i kompaktacja, dziennik żądań, magazyn treściowo-adresowany, szyna zdarzeń, graf derywacji sesji.
-- `cache/` — inteligentny podział prompt-cache: rozmieszczanie znaczników, polityka TTL 5m/1h, księga oszczędności, segmenty T0/T1/T2, hak żądania.
-- `auth/` — poświadczenia i auth-token: OAuth PKCE, dostawca tokenu z odświeżaniem, magazyn z prawami 0600, redakcja sekretów, poświadczenie sesji bramy.
-- `config/` — rejestr zmiennych środowiska w grupach `DANACO_*` z walidacją i inspekcją.
-- `shared/` — elementy wspólne: `Result`, zegar, identyfikatory, zdarzenia, backoff, zapis atomowy, blokada pliku.
+
+- `sdk/` — klient Danaco Agent SDK: transport z ponowieniami i limitem czasu, dekoder SSE, akumulator wiadomości strumienia, obsługa nagłówków oraz kanoniczna serializacja treści, która zachowuje niezmiennik bajtowy prefiksu pamięci podręcznej.
+- `core/` — rdzeń sesji: katalog modeli, wycena i księga kosztów, okno kontekstu wraz z kompaktacją, dziennik żądań, magazyn treściowo-adresowany, szyna zdarzeń oraz graf derywacji sesji.
+- `cache/` — inteligentny podział prompt-cache: rozmieszczanie znaczników, polityka czasu życia 5 minut oraz 1 godziny, księga oszczędności, segmenty T0, T1 i T2 oraz hak żądania.
+- `auth/` — poświadczenia i auth-token: OAuth PKCE, dostawca tokenu z odświeżaniem, magazyn z prawami `0600`, redakcja sekretów oraz poświadczenie sesji bramy.
+- `config/` — rejestr zmiennych środowiskowych w grupach `DANACO_*` wraz z walidacją i inspekcją.
+- `shared/` — elementy wspólne: `Result`, zegar, identyfikatory, zdarzenia, mechanizm backoff, zapis atomowy oraz blokada pliku.
 
 Sterowanie i bezpieczeństwo:
-- `permissions/` — bramka uprawnień: tryby (`default`, `plan`, `acceptEdits`, `dontAsk`, `auto`, `bypassPermissions` oraz wewnętrzny `bubble`; alias `manual`), reguły ze specyfikatorem z warstw ustawień, zakres katalogów, narzędzia MCP, klasyfikator bezpieczeństwa i tryb auto, aktualizacje i sugestie. Opis: `docs/permissions.md`.
-- `hooks/` — framework hooków oraz katalog wbudowanych hooków Danaco (`dcc_*`) i ich handlery.
-- `plan/` — tryb planu z akceptacją operatora.
-- `memory/` — pamięć i instrukcje projektu (pliki `DANACO.md`).
+
+- `permissions/` — bramka uprawnień: tryby (`default`, `plan`, `acceptEdits`, `dontAsk`, `auto`, `bypassPermissions` oraz wewnętrzny `bubble`, z aliasem `manual`), reguły ze specyfikatorem pochodzące z warstw ustawień, zakres katalogów, narzędzia MCP, klasyfikator bezpieczeństwa i tryb auto, a także aktualizacje oraz sugestie. Opis szczegółowy zawiera `docs/permissions.md`.
+- `hooks/` — framework hooków oraz katalog wbudowanych hooków Danaco (`dcc_*`) wraz z ich obsługą.
+- `plan/` — tryb planu wymagający akceptacji operatora.
+- `memory/` — pamięć oraz instrukcje projektu w plikach `DANACO.md`.
 
 Agenci i przepływ:
-- `agents/` — agenci pracujący w tle: cykl życia, menedżer, demon sterujący z gniazdem, budżety, role, tory uruchomienia.
-- `workflow/` — orkiestracja: drzewo węzłów, pętle, warunki stopu, wznowienie, kontrola jakości.
-- `view/` — kontrakt widoku i model widoku interfejsu.
+
+- `agents/` — agenci pracujący w tle: cykl życia, menedżer, demon sterujący z gniazdem, budżety, role oraz tory uruchomienia.
+- `workflow/` — orkiestracja: drzewo węzłów, pętle, warunki stopu, wznowienie oraz kontrola jakości.
+- `view/` — kontrakt widoku oraz model widoku interfejsu.
 
 Powłoka i integracje:
-- `engine/` — składanie sektorów w sesję: ustawienia, logowanie, klient API, narzędzia z kontrolą uprawnień, plan cache, historia rozmowy i pętla tury.
-- `gateway/` — brama lokalna wbudowana w CLI: rejestr kont, pula z rotacją, limity, pomiar zużycia i dzienniki.
-- `launcher/` — rozruch: plik uruchomienia, profile, argumenty wiersza poleceń, katalog sesji, host poleceń „/” i konfiguracja systemowa sesji.
-- `service/` — tryb usługi: protokół NDJSON, żądania, wyniki, uprawnienia i sterowanie sesją.
-- `commands/` — rejestr i wbudowane polecenia „/”.
-- `skills/` — wczytywanie umiejętności (katalogi z plikiem `SKILL.md`) i narzędzie `Skill`.
-- `programs/` — połączenia z programami Danaco: konfiguracja, klient stdio i konektory.
 
-Narzędzia wbudowane (`src/tools/`): `files`, `git`, `shell`, `web`, `vm`, `lsp`, `cron`, `tasks`, `session`, `agents` oraz `core` — wspólna warstwa narzędzi (polityka ścieżek chronionych, maskowanie sekretów, nadwyżka wyniku, środowisko wykonania).
+- `engine/` — składanie sektorów w sesję: ustawienia, logowanie, klient API, narzędzia objęte kontrolą uprawnień, plan pamięci podręcznej, historia rozmowy oraz pętla tury.
+- `gateway/` — brama lokalna wbudowana w CLI: rejestr kont, pula z rotacją, limity, pomiar zużycia oraz dzienniki.
+- `launcher/` — rozruch: plik uruchomienia, profile, argumenty wiersza poleceń, katalog sesji, host poleceń rozpoczynających się od ukośnika oraz konfiguracja systemowa sesji.
+- `service/` — tryb usługi: protokół NDJSON, żądania, wyniki, uprawnienia oraz sterowanie sesją.
+- `commands/` — rejestr oraz wbudowane polecenia rozpoczynające się od ukośnika.
+- `skills/` — wczytywanie umiejętności z katalogów zawierających plik `SKILL.md` oraz narzędzie `Skill`.
+- `programs/` — połączenia z programami Danaco: konfiguracja, klient stdio oraz konektory.
 
-Punkt wejścia: `src/cli.ts`.
+Narzędzia wbudowane znajdują się w katalogu `src/tools/` i obejmują: `files`, `git`, `shell`, `web`, `vm`, `lsp`, `cron`, `tasks`, `session`, `agents` oraz `core`, który stanowi wspólną warstwę narzędzi (polityka ścieżek chronionych, maskowanie sekretów, obsługa nadwyżki wyniku oraz środowisko wykonania).
+
+Punktem wejścia jest `src/cli.ts`.
 
 ## Stan
-Silnik jest złożony w uruchamialne CLI. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: rozruch bramy lokalnej, utworzenie silnika, montaż narzędzi w rejestrze, wiązanie hooków, podłączenie widoku i poleceń „/” oraz most MCP do programów Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem (`--version`, tryby, polecenia „/”, wznowienie `--resume <id>`). Potok API wstrzykuje sankcjonowaną tożsamość w pierwszy blok `system` na torze subskrypcyjnym (niezmiennik bajtowy) i egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony z jednym znanym wyjątkiem: scenariusz „session scenario” w `tests/hooks/work-mode/event-wiring.test.ts` zależy od środowiska sesji i może kończyć się niepowodzeniem.
+
+Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: uruchamia bramę lokalną, tworzy instancję Code CLI, montuje narzędzia w rejestrze, wiąże hooki, podłącza widok oraz polecenia rozpoczynające się od ukośnika, a także ustanawia most MCP do programów Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem i obsługuje `--version`, tryby, polecenia rozpoczynające się od ukośnika oraz wznowienie poleceniem `--resume <id>`. Potok API konfiguruje sankcjonowaną tożsamość w pierwszym bloku `system` na torze subskrypcyjnym, zachowując niezmiennik bajtowy, oraz egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony z jednym znanym wyjątkiem: scenariusz „session scenario” w `tests/hooks/work-mode/event-wiring.test.ts` zależy od środowiska sesji i może zakończyć się niepowodzeniem.
 
 ## Wymagania
-- Bun ≥ 1.4.0 (środowisko uruchomieniowe i menedżer pakietów)
-- TypeScript w trybie `strict`, bez emisji (`tsc --noEmit`)
+
+- Bun w wersji co najmniej 1.4.0 jako środowisko uruchomieniowe oraz menedżer pakietów.
+- TypeScript w trybie `strict`, bez emisji (`tsc --noEmit`).
 
 ## Budowa i testy
+
     bun install
     bun src/cli.ts --version   # punkt wejścia
     bun run typecheck          # kontrola typów (tsc -p tsconfig.json)
-    bun test                   # testy jednostkowe z pokryciem
+    bun test                   # testy jednostkowe wraz z pokryciem
     bun run format             # formatowanie (biome)
 
 ## Struktura
-    src/        kod silnika (sektory jak wyżej)
-    tests/      testy jednostkowe (lustro struktury src/)
+
+    src/        kod Code CLI (sektory wymienione powyżej)
+    tests/      testy jednostkowe odwzorowujące strukturę katalogu src/
     docs/       dokumentacja sektorów
     package.json · tsconfig.json · bunfig.toml · LICENSE

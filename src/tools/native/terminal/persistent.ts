@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: persistent (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi trwały proces sesji PowerShell, przekazuje mu kolejne polecenia,
+//   odbiera ich wyjście i dane sesji, zapisuje migawkę stanu oraz zarządza cyklem życia procesu,
+//   w tym jego zakończeniem po bezczynności albo po unieważnieniu stanu.
+// Zależności: stała WORK_DIRECTORY oraz typy ServiceProcess, ServiceProcessRecord, SpawnOutcome
+//   i ToolContext z modułu wspólnego narzędzi natywnych, moduł session programu Danaco Terminal
+//   oraz moduły systemu plików środowiska wykonawczego (node:fs).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { closeSync, openSync, writeSync } from "node:fs";
 import { WORK_DIRECTORY } from "../core/index.ts";
@@ -11,6 +21,7 @@ import type { SessionMeta } from "./session.ts";
 type Stream = "stdout" | "stderr";
 
 const MARK_PREFIX = META_MARK + "danaco ";
+/** Przedrostek nazwy procesu usługowego trwałej sesji PowerShell. */
 const SERVICE_PREFIX = "terminal-pwsh-";
 /** Numer plików wyjścia polecenia trwałej sesji; procesy `context.spawn` zadania numeruje rdzeń od 1. */
 const OUTPUT_SEQUENCE = 0;
@@ -430,3 +441,11 @@ function invalidatePersistent(stateDir: string, reason: string): void {
 
 export { POWERSHELL_HOST, DESCRIPTOR_PRELUDE, SERVICE_PREFIX, OUTPUT_SEQUENCE, runPersistent, settlePersistent, invalidatePersistent };
 export type { PersistentCommand, PersistentResult };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,23 +1,47 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/spawn.
 //
-// Decyzja o uruchomieniu subagenta (agent.spawn): hooki mogą odmówić lub zmienić pola.
+// Odpowiedzialność: moduł rozstrzyga sposób uruchomienia subagenta na podstawie łańcucha
+// hooków, które mogą odmówić uruchomienia, zmienić pola specyfikacji lub przepuścić ją bez zmian.
+//
+// Zależności: klasa błędu z modułu shared; typ AgentSpec z modułu agents/types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { DanacoError } from "../shared/index.ts";
 import type { AgentSpec } from "./types.ts";
 
+/**
+ * Wynik pojedynczego hooka uruchomienia: odmowa z powodem, przepisanie części pól specyfikacji
+ * albo przepuszczenie uruchomienia bez zmian.
+ */
 type SpawnHookResult = { deny: string } | { rewrite: Partial<AgentSpec> } | { pass: true };
 
+/** Hook uruchomienia subagenta oceniający specyfikację i zwracający wynik cząstkowy. */
 interface SpawnHook {
   apply(spec: AgentSpec): SpawnHookResult;
 }
 
+/**
+ * Ostateczny wynik łańcucha hooków: uruchomienie z ewentualnie przepisaną specyfikacją i listą
+ * zmienionych pól albo odmowa z powodem.
+ */
 type SpawnDecision =
   | { type: "spawn"; spec: AgentSpec; rewritten: string[] }
   | { type: "deny"; reason: string };
 
-/** Hook bez decyzji jest traktowany jak odmowa. */
+/**
+ * Przetwarza specyfikację kolejno przez łańcuch hooków i rozstrzyga ostateczny wynik uruchomienia.
+ * Hook, który nie przepuści uruchomienia bez wyraźnego przyzwolenia, jest traktowany jak odmowa.
+ *
+ * @param spec Wejściowa specyfikacja subagenta.
+ * @param hooks Uporządkowany łańcuch hooków oceniających specyfikację.
+ * @param aborted Flaga oznaczająca, że uruchomienie zostało przerwane przed rozstrzygnięciem.
+ * @returns Wynik rozstrzygnięcia: spawn z ewentualnie przepisaną specyfikacją albo deny z powodem.
+ * @throws DanacoError o kodzie agent_spawn_aborted, gdy hook odmawia, a uruchomienie zostało przerwane.
+ */
 function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): SpawnDecision {
   let current = spec;
   const rewritten: string[] = [];
@@ -43,9 +67,21 @@ function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): Sp
   return { type: "spawn", spec: current, rewritten };
 }
 
+/**
+ * Ustala, czy przerwanie jest przerwaniem twardym, to jest innym niż przerwanie na żądanie.
+ *
+ * @param aborted Flaga przerwania uruchomienia.
+ * @param reason Powód przerwania; wartość "interrupt" oznacza przerwanie na żądanie.
+ * @returns Wartość prawdziwa, gdy przerwanie nastąpiło i nie jest przerwaniem na żądanie.
+ */
 function isHardAbort(aborted: boolean, reason: string | undefined): boolean {
   return aborted && reason !== "interrupt";
 }
 
 export { resolveSpawn, isHardAbort };
 export type { SpawnHook, SpawnHookResult, SpawnDecision };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

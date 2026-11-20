@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: retry (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł wyznacza decyzję o ponowieniu żądania, prowadząc znaczniki użycia pamięci
+//   podręcznej tokenu oraz odświeżenia poświadczenia po odpowiedzi o kodzie stanu 401.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 interface AuthFlags {
   usedTokenCache: boolean;
@@ -31,3 +37,9 @@ function shouldRetry(status: number, headers: Headers, flags: AuthFlags): RetryD
 
 export type { AuthFlags, RetryDecision };
 export { newAuthFlags, shouldRetry };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

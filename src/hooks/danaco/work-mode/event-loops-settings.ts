@@ -1,15 +1,22 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-loops-settings.
 //
-// Ustawienia pętli procesów w tle (obserwator, nadzorca, debuger) czytane ze zmiennych środowiska.
+// Odpowiedzialność: moduł wyznacza ustawienia pętli procesów działających w tle — obserwatora,
+// nadzorcy oraz debugera — na podstawie zmiennych konfiguracyjnych, stosując wartości domyślne
+// i dolne granice dla wartości czasowych.
+//
+// Zależności: moduł config (grupy zmiennych) oraz moduły work-mode python-coerce i python-string-ops.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { floatOf, intOf } from "./python-coerce.ts";
 import { isValueError } from "./python-string-ops.ts";
 
+/** Grupa zmiennych konfiguracyjnych sterujących interwałami i trybami pętli pracy. */
 const WORK_LOOPS = defineGroup("WORK", {
   INTERVAL: { kind: "optional" },
   INTERRUPT: { kind: "optional" },
@@ -20,8 +27,10 @@ const WORK_LOOPS = defineGroup("WORK", {
   TRANSCRIPT_WAIT: { kind: "optional" },
 });
 
+/** Grupa zmiennych konfiguracyjnych określająca, czy nadzorca działa jako proces w tle. */
 const SUPERVISOR_PROCESS = defineGroup("SUPERVISOR", { PROCESS: { kind: "optional" } });
 
+/** Zbiór wartości domyślnych oraz granicznych wyrażonych w sekundach dla ustawień pętli pracy. */
 const DEFAULT_INTERVAL_S = 0.05;
 const LEAST_INTERVAL_S = 0.02;
 const DEFAULT_INTERRUPTION_DELAY_S = 1.0;
@@ -33,6 +42,7 @@ const TAKEOVER_DEADLINE_S = 1.0;
 const TAKEOVER_POLL_S = 0.02;
 const OBSERVER_COMMAND_MARKERS: readonly string[] = ["event_handler.py", "obsluga_zdarzen.py"];
 
+/** Komplet rozstrzygniętych ustawień pętli procesów w tle. */
 interface LoopSettings {
   readonly observerInterval: number;
   readonly interrupt: boolean;
@@ -48,7 +58,16 @@ interface LoopSettings {
   readonly commandMarkers: readonly string[];
 }
 
-/** Jawne zero jest wartością; zapis nieczytelny jako liczba daje wartość domyślną bez stosowania dolnej granicy, jak w pierwowzorze. */
+/**
+ * Odczytuje wartość czasową w sekundach z tekstu konfiguracji, stosując wartość domyślną oraz
+ * dolną granicę. Jawnie podane zero traktowane jest jako wartość, natomiast tekst nieczytelny jako
+ * liczba zwraca wartość domyślną bez stosowania dolnej granicy.
+ *
+ * @param raw Tekst wartości odczytany z konfiguracji albo wartość pusta.
+ * @param fallback Wartość domyślna stosowana przy braku lub nieczytelności tekstu.
+ * @param least Dolna granica wartości.
+ * @returns Wartość czasowa w sekundach.
+ */
 function secondsFrom(raw: string | undefined, fallback: number, least: number): number {
   try {
     const value = floatOf(raw ? raw : fallback);
@@ -59,6 +78,12 @@ function secondsFrom(raw: string | undefined, fallback: number, least: number): 
   }
 }
 
+/**
+ * Wyznacza komplet ustawień pętli procesów w tle na podstawie zmiennych konfiguracyjnych.
+ *
+ * @param env Źródło zmiennych konfiguracyjnych.
+ * @returns Struktura rozstrzygniętych ustawień pętli pracy.
+ */
 function resolveLoopSettings(env: EnvSource): LoopSettings {
   const work = readGroup(WORK_LOOPS, env);
   const idle = intOf(work.IDLE ? work.IDLE : String(DEFAULT_IDLENESS_S));
@@ -80,3 +105,8 @@ function resolveLoopSettings(env: EnvSource): LoopSettings {
 
 export { resolveLoopSettings, secondsFrom };
 export type { LoopSettings };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/commit (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie tworzenia rewizji z jawnej listy plików
+//   albo ze wszystkich zmian, z komunikatem Conventional Commits, podpisem i stopką
+//   autorstwa. Przeprowadza samokontrolę przed zapisem, prowadzi rewizję wszystkich zmian
+//   w dwóch krokach, przywraca indeks po błędzie oraz zapamiętuje rewizje sesji.
+// Zależności: operacje synchroniczne systemu plików z modułu `node:fs`, procedura `join`
+//   z modułu `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły
+//   `common`, `checkpoint`, `diff`, `patch`, `policy`, `review`, `runner` i `status`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -36,6 +47,7 @@ interface CommitPlan extends CommitSpec {
   names: string[];
 }
 
+/** Zapis rewizji utworzonej w sesji: korzeń repozytorium, skrót, gałąź, znacznik czasu oraz opcjonalny temat i liczba plików. */
 interface SessionCommit {
   root: string;
   hash: string;
@@ -68,12 +80,14 @@ async function checkState(git: Git, root: string): Promise<RepoState> {
   return { branch, head };
 }
 
+/** Odrzuca rewizję, gdy wykaz obejmuje pliki z poświadczeniami albo ścieżki chronione polityką. */
 function checkFiles(git: Git, root: string, paths: readonly string[]): void {
   const blocked = paths.filter((path) => git.isHidden(root, path));
   if (blocked.length > 0)
     throw new ToolError("permission", "Polityka zabrania rewizji plików z poświadczeniami i ścieżek chronionych: " + capped(blocked, 5).join(", ") + ".", "Usuń plik z listy albo dodaj go do .gitignore.");
 }
 
+/** Wykaz rewizji utworzonych w bieżącej sesji odczytany z zapisu w katalogu sesji. */
 function sessionCommits(context: ToolContext): SessionCommit[] {
   const path = context.session.path(COMMITS_FILE);
   if (!existsSync(path)) return [];
@@ -84,7 +98,7 @@ function recordCommit(context: ToolContext, entry: SessionCommit): void {
   context.session.write(COMMITS_FILE, [...sessionCommits(context), entry].map((item) => JSON.stringify(item)).join("\n") + "\n");
 }
 
-/** Poprawienie rewizji jest dozwolone wyłącznie dla rewizji utworzonej w tej sesji i nieobecnej w repozytorium zdalnym. */
+/** Poprawienie rewizji jest dozwolone wyłącznie dla rewizji zapisanej w rejestrze rewizji sesji i nieobecnej w repozytorium zdalnym. */
 async function checkAmend(git: Git, root: string, head: string): Promise<void> {
   if (!sessionCommits(git.context).some((entry) => entry.root === root && entry.hash === head))
     throw new ToolError("permission", "Pole amend dotyczy wyłącznie rewizji utworzonej w tej sesji.", "Utwórz nową rewizję.");
@@ -292,3 +306,11 @@ const gitCommit = defineTool<Input>({
 
 export { gitCommit, checkState, checkFiles, sessionCommits };
 export type { SessionCommit };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

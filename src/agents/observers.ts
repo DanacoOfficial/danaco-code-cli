@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/observers.
 //
-// Agenci obserwatorzy: opcjonalny, konfigurowalny mechanizm, który co kilka tur uruchamia odczytowego
-// agenta oceniającego pracę rodzica. Wyłączony domyślnie; obserwator nie zmienia stanu.
+// Odpowiedzialność: moduł obsługuje agentów obserwatorów, to jest opcjonalny mechanizm, który co
+// określoną liczbę tur uruchamia agenta tylko do odczytu oceniającego pracę rodzica. Mechanizm jest
+// domyślnie wyłączony, a obserwator nie zmienia stanu.
+//
+// Zależności: lista narzędzi zakazanych tylko do odczytu z modułu agents/builtins; odczyt
+// konfiguracji definicji agentów z modułu agents/definitions; typ EnvSource z modułu config;
+// typy agentów oraz typ konfiguracji obserwatora.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { READ_ONLY_DISALLOWED } from "./builtins.ts";
 import { readAgentDefinitionsConfig } from "./definitions.ts";
@@ -12,27 +19,57 @@ import type { EnvSource } from "../config/index.ts";
 import type { AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 import type { ObserverConfig } from "./shared-types.ts";
 
+/** Domyślny typ agenta obserwatora stosowany, gdy konfiguracja nie wskazuje typu. */
 const DEFAULT_OBSERVER_TYPE = "Explore";
 
+/**
+ * Odczytuje konfigurację obserwatora z konfiguracji definicji agentów.
+ *
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych.
+ * @returns Konfiguracja obserwatora.
+ */
 function readObserverConfig(env?: EnvSource): ObserverConfig {
   return readAgentDefinitionsConfig(env).observers;
 }
 
+/**
+ * Ustala typ agenta obserwatora na podstawie konfiguracji.
+ *
+ * @param config Konfiguracja obserwatora.
+ * @returns Typ agenta obserwatora; typ domyślny, gdy konfiguracja nie wskazuje typu.
+ */
 function observerAgentType(config: ObserverConfig): string {
   return config.agentType !== "" ? config.agentType : DEFAULT_OBSERVER_TYPE;
 }
 
+/**
+ * Ustala, czy w danej turze wypada uruchomić obserwatora.
+ *
+ * @param config Konfiguracja obserwatora.
+ * @param turn Numer bieżącej tury rodzica.
+ * @returns Wartość prawdziwa, gdy obserwacja wypada w tej turze; w przeciwnym razie fałszywa.
+ */
 function shouldObserve(config: ObserverConfig, turn: number): boolean {
   if (!config.enabled || config.everyNTurns <= 0 || turn <= 0) return false;
   return turn % config.everyNTurns === 0;
 }
 
+/** Opcje budowy specyfikacji obserwatora: tryb uruchomienia, tryb izolacji oraz identyfikator rodzica. */
 interface ObserverSpecOptions {
   launchMode: LaunchMode;
   isolation: IsolationMode;
   parentId?: string;
 }
 
+/**
+ * Buduje specyfikację agenta obserwatora, o ile obserwacja jest włączona.
+ *
+ * @param config Konfiguracja obserwatora.
+ * @param parentModelCode Model rodzica przypisywany obserwatorowi.
+ * @param prompt Treść przekazywana obserwatorowi.
+ * @param options Opcje budowy specyfikacji obserwatora.
+ * @returns Specyfikacja obserwatora albo wartość undefined, gdy obserwacja jest wyłączona.
+ */
 function buildObserverSpec(config: ObserverConfig, parentModelCode: string, prompt: string, options: ObserverSpecOptions): AgentSpec | undefined {
   if (!config.enabled) return undefined;
   return {
@@ -48,20 +85,39 @@ function buildObserverSpec(config: ObserverConfig, parentModelCode: string, prom
   };
 }
 
-// Liczy tury rodzica i zgłasza, kiedy wypada obserwacja; reset zeruje licznik przy nowym agencie.
+/**
+ * Harmonogram obserwatora zliczający tury rodzica i sygnalizujący, kiedy wypada obserwacja.
+ * Operacja resetu zeruje licznik przy rozpoczęciu pracy nowego agenta.
+ */
 class ObserverScheduler {
   private turn = 0;
   private readonly config: ObserverConfig;
   constructor(config: ObserverConfig) {
     this.config = config;
   }
+  /**
+   * Zwiększa licznik tur o jeden i ustala, czy po tym zwiększeniu wypada obserwacja.
+   *
+   * @returns Wartość prawdziwa, gdy w bieżącej turze wypada obserwacja; w przeciwnym razie fałszywa.
+   * @remarks Metoda modyfikuje wewnętrzny licznik tur.
+   */
   tick(): boolean {
     this.turn += 1;
     return shouldObserve(this.config, this.turn);
   }
+  /**
+   * Zeruje licznik tur harmonogramu.
+   *
+   * @remarks Metoda modyfikuje wewnętrzny licznik tur.
+   */
   reset(): void {
     this.turn = 0;
   }
+  /**
+   * Zwraca bieżącą wartość licznika tur.
+   *
+   * @returns Aktualna liczba zliczonych tur.
+   */
   currentTurn(): number {
     return this.turn;
   }
@@ -69,3 +125,8 @@ class ObserverScheduler {
 
 export { DEFAULT_OBSERVER_TYPE, readObserverConfig, observerAgentType, shouldObserve, buildObserverSpec, ObserverScheduler };
 export type { ObserverSpecOptions };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

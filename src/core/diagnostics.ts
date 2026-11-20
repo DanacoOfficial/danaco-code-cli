@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Magazyn diagnostyki sesji: dziennik błędów o ograniczonej długości, wolne operacje, alert paska
-// deweloperskiego oraz sumy metryk sesji.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: diagnostics (sektor core Danaco Code).
+// Odpowiedzialność: moduł implementuje magazyn stanu diagnostyki sesji. Prowadzi dziennik błędów
+//   o ograniczonej długości, rejestr wolnych operacji, alert paska deweloperskiego oraz sumy
+//   metryk sesji, udostępniając komendy, zdarzenia, model widoku i funkcje pomocnicze.
+// Zależności: konstruktory wyniku `err` i `ok` z sektora współdzielonego, typ `CoreConfig`, typ
+//   `EnvelopedEvent`, typy magazynu z modułu `store` oraz wartości `HEALTH_OK` i `violations`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -12,13 +18,16 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 
+/** Domyślny limit liczby wpisów dziennika błędów; starsze wpisy są usuwane po przekroczeniu limitu. */
 const DEFAULT_ERROR_LOG_LIMIT = 100;
 
+/** Domyślne okno czasowe w milisekundach, w którym wolne operacje są uznawane za aktualne. */
 const DEFAULT_SLOW_OPERATION_WINDOW_MS = 10000;
 
+/** Domyślny czas życia alertu paska deweloperskiego w milisekundach. */
 const DEFAULT_ALERT_TTL_MS = 60000;
 
-/** Nazwy metryk sesji zgodne z miernikami pierwowzoru. */
+/** Zamknięty zbiór nazw metryk sesji rejestrowanych przez magazyn diagnostyki. */
 const METRIC_NAMES = [
   "session.count",
   "lines_of_code.added",
@@ -35,31 +44,52 @@ const METRIC_NAMES = [
   "active_time.total",
 ] as const;
 
+/** Nazwa metryki sesji ograniczona do wartości wymienionych w stałej `METRIC_NAMES`. */
 type MetricName = (typeof METRIC_NAMES)[number];
 
+/**
+ * Wpis dziennika błędów. Pole `at` zawiera znacznik czasu rejestracji, pole `message` komunikat
+ * błędu, a opcjonalne pole `code` jego kod maszynowy.
+ */
 interface ErrorEntry {
   readonly at: number;
   readonly message: string;
   readonly code?: string;
 }
 
+/**
+ * Wpis rejestru wolnych operacji. Pole `at` zawiera znacznik czasu rejestracji, pole `name` nazwę
+ * operacji, a pole `durationMs` czas jej trwania w milisekundach.
+ */
 interface SlowOperation {
   readonly at: number;
   readonly name: string;
   readonly durationMs: number;
 }
 
+/**
+ * Alert prezentowany na pasku deweloperskim. Pole `at` zawiera znacznik czasu, pole `text` treść
+ * alertu, a pole `level` jego poziom istotności.
+ */
 interface DevBarAlert {
   readonly at: number;
   readonly text: string;
   readonly level: "info" | "warn" | "error";
 }
 
+/**
+ * Zagregowana wartość metryki. Pole `sum` zawiera sumę zarejestrowanych wartości, a pole `count`
+ * liczbę rejestracji.
+ */
 interface MetricTotal {
   readonly sum: number;
   readonly count: number;
 }
 
+/**
+ * Stan magazynu diagnostyki. Obejmuje dziennik błędów, rejestr wolnych operacji, bieżący alert,
+ * zagregowane metryki indeksowane kluczem oraz limit długości dziennika błędów.
+ */
 interface DiagnosticsState {
   readonly errors: readonly ErrorEntry[];
   readonly slowOperations: readonly SlowOperation[];
@@ -68,6 +98,10 @@ interface DiagnosticsState {
   readonly errorLogLimit: number;
 }
 
+/**
+ * Suma typów zdarzeń magazynu diagnostyki obejmująca zarejestrowanie błędu, wolnej operacji,
+ * alertu, metryki oraz reset stanu.
+ */
 type DiagnosticsEvent =
   | (StoreEvent<{ message: string; code?: string }> & { type: "diagnostics.error.recorded" })
   | (StoreEvent<{ name: string; durationMs: number }> & { type: "diagnostics.slow.recorded" })
@@ -75,6 +109,10 @@ type DiagnosticsEvent =
   | (StoreEvent<{ name: MetricName; value: number; attributes?: Record<string, string> }> & { type: "diagnostics.metric.recorded" })
   | (StoreEvent<null> & { type: "diagnostics.reset" });
 
+/**
+ * Suma typów komend magazynu diagnostyki stanowiąca postać wejściową zdarzeń przed przetworzeniem
+ * przez metodę `apply`.
+ */
 type DiagnosticsCommand =
   | (StoreCommand<{ message: string; code?: string }> & { type: "diagnostics.recordError" })
   | (StoreCommand<{ name: string; durationMs: number }> & { type: "diagnostics.recordSlowOperation" })
@@ -82,6 +120,10 @@ type DiagnosticsCommand =
   | (StoreCommand<{ name: MetricName; value: number; attributes?: Record<string, string> }> & { type: "diagnostics.recordMetric" })
   | (StoreCommand<null> & { type: "diagnostics.reset" });
 
+/**
+ * Model widoku magazynu diagnostyki. Udostępnia dziennik błędów, aktualne wolne operacje, aktualny
+ * alert oraz zagregowane metryki.
+ */
 interface DiagnosticsView extends ViewModel {
   readonly kind: "diagnostics";
   readonly errors: readonly ErrorEntry[];
@@ -90,24 +132,65 @@ interface DiagnosticsView extends ViewModel {
   readonly metrics: Readonly<Record<string, MetricTotal>>;
 }
 
+/**
+ * Zwraca wolne operacje mieszczące się w aktualnym oknie czasowym.
+ *
+ * @param state Stan magazynu diagnostyki.
+ * @param now Bieżący znacznik czasu.
+ * @param windowMs Długość okna czasowego w milisekundach.
+ * @returns Wolne operacje zarejestrowane w czasie krótszym niż okno od chwili bieżącej.
+ */
 function liveSlowOperations(state: DiagnosticsState, now: number, windowMs = DEFAULT_SLOW_OPERATION_WINDOW_MS): readonly SlowOperation[] {
   return state.slowOperations.filter((operation) => now - operation.at < windowMs);
 }
 
+/**
+ * Zwraca alert paska deweloperskiego, jeśli jego czas życia jeszcze nie upłynął.
+ *
+ * @param state Stan magazynu diagnostyki.
+ * @param now Bieżący znacznik czasu.
+ * @param ttlMs Czas życia alertu w milisekundach.
+ * @returns Aktualny alert albo wartość `undefined`, gdy alert wygasł lub nie istnieje.
+ */
 function liveAlert(state: DiagnosticsState, now: number, ttlMs = DEFAULT_ALERT_TTL_MS): DevBarAlert | undefined {
   return state.alert !== undefined && now - state.alert.at < ttlMs ? state.alert : undefined;
 }
 
+/**
+ * Buduje klucz metryki na podstawie jej nazwy oraz opcjonalnych atrybutów.
+ *
+ * Atrybuty są sortowane alfabetycznie według klucza, co zapewnia deterministyczny klucz dla
+ * identycznego zbioru atrybutów.
+ *
+ * @param name Nazwa metryki.
+ * @param attributes Opcjonalne atrybuty różnicujące metrykę.
+ * @returns Klucz metryki; sama nazwa, gdy brak atrybutów, albo nazwa z dołączonymi atrybutami.
+ */
 function metricKey(name: string, attributes?: Record<string, string>): string {
   if (!attributes || Object.keys(attributes).length === 0) return name;
   const pairs = Object.entries(attributes).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${key}=${value}`);
   return `${name}{${pairs.join(",")}}`;
 }
 
+/**
+ * Tworzy początkowy stan magazynu diagnostyki.
+ *
+ * @param errorLogLimit Limit długości dziennika błędów w stanie początkowym.
+ * @returns Początkowy stan magazynu diagnostyki.
+ */
 function initialDiagnostics(errorLogLimit = DEFAULT_ERROR_LOG_LIMIT): DiagnosticsState {
   return { errors: [], slowOperations: [], alert: undefined, metrics: {}, errorLogLimit };
 }
 
+/**
+ * Magazyn stanu diagnostyki sesji implementujący kontrakt `StateStore`.
+ *
+ * Metoda `reduce` stosuje zdarzenia diagnostyki do stanu z zachowaniem limitu dziennika błędów i
+ * okna wolnych operacji, metoda `apply` przekształca komendy na zdarzenia albo zwraca błąd przy
+ * niepoprawnych danych, metoda `selectView` buduje model widoku z aktualnymi operacjami i alertem,
+ * metody `snapshot` i `restore` utrwalają oraz odtwarzają stan, a metody `invariants` i
+ * `healthProbe` zgłaszają odpowiednio naruszenia niezmienników oraz stan zdrowia magazynu.
+ */
 const diagnosticsStore: StateStore<DiagnosticsState, DiagnosticsEvent, DiagnosticsCommand, DiagnosticsView> = {
   id: "diagnostics",
   schemaVersion: 1,
@@ -202,3 +285,11 @@ const diagnosticsStore: StateStore<DiagnosticsState, DiagnosticsEvent, Diagnosti
 
 export { diagnosticsStore, liveSlowOperations, liveAlert, metricKey, initialDiagnostics, DEFAULT_ERROR_LOG_LIMIT, DEFAULT_SLOW_OPERATION_WINDOW_MS, DEFAULT_ALERT_TTL_MS, METRIC_NAMES };
 export type { MetricName, ErrorEntry, SlowOperation, DevBarAlert, MetricTotal, DiagnosticsState, DiagnosticsEvent, DiagnosticsCommand, DiagnosticsView };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

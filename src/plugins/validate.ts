@@ -3,22 +3,30 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Statyczna walidacja pluginu (odpowiednik `plugin validate|test|eval`): sprawdza manifest, skille,
-// hooki i serwery MCP, zwracając listę diagnostyk z wagami. Pełnej oceny behawioralnej nie uruchamia.
+// Moduł: statyczna walidacja pluginu podsystemu Code CLI.
+// Odpowiedzialność: moduł sprawdza statycznie spójność pluginu, obejmując manifest, katalogi skilli,
+// pliki hooków oraz konfigurację serwerów MCP, i zwraca listę diagnostyk z przypisanymi wagami.
+// Pełnej oceny behawioralnej pluginu moduł nie przeprowadza.
+// Zależności: moduł korzysta z funkcji componentLayout, isSemver oraz readManifest i typów modułu
+// manifest, z funkcji parseHooksFile modułu plugin-hooks oraz z funkcji środowiska wykonawczego do
+// pracy ze ścieżkami.
 
 import { join } from "node:path";
 import { componentLayout, isSemver, readManifest } from "./manifest.ts";
 import type { PluginFs, PluginManifest } from "./manifest.ts";
 import { parseHooksFile } from "./plugin-hooks.ts";
 
+/** Waga diagnostyki: błąd uniemożliwiający, ostrzeżenie albo informacja. */
 type Severity = "error" | "warning" | "info";
 
+/** Pojedyncza diagnostyka walidacji: waga, treść komunikatu oraz opcjonalne miejsce wystąpienia. */
 interface Diagnostic {
   severity: Severity;
   message: string;
   where?: string;
 }
 
+/** Zbiorczy wynik walidacji pluginu: flaga poprawności, nazwa pluginu oraz lista diagnostyk. */
 interface PluginValidation {
   ok: boolean;
   name?: string;
@@ -114,3 +122,9 @@ function summarizeValidation(validation: PluginValidation): string {
 
 export { validatePlugin, summarizeValidation };
 export type { Severity, Diagnostic, PluginValidation, ValidateOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

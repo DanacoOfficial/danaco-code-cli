@@ -1,13 +1,21 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Nagłówki żądania do dostawcy (bez wewnętrznych, połączeniowych i uwierzytelnienia klienta) oraz
-// odpowiedzi dla klienta (tylko lista dozwolona, bez identyfikatora organizacji).
+// -----------------------------------------------------------------------------
+// Moduł: gateway/headers (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł porządkuje nagłówki żądania kierowanego do dostawcy, usuwając nagłówki
+//   wewnętrzne, połączeniowe oraz uwierzytelnienia klienta, a także filtruje nagłówki odpowiedzi
+//   zwracanej klientowi, przepuszczając wyłącznie pozycje z listy dozwolonej i pomijając nagłówki
+//   identyfikujące organizację. Moduł obsługuje zarówno żądania zwykłe, jak i uaktualnienie połączenia
+//   do protokołu WebSocket.
+// Zależności: brak zależności zewnętrznych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
+/** Para nagłówka złożona z jego nazwy oraz wartości. */
 type HeaderPair = [name: string, value: string];
 
+/** Zbiór nazw nagłówków sterujących połączeniem, które nie mogą być przekazywane między stronami. */
 const CONNECTION_HEADERS: ReadonlySet<string> = new Set([
   "connection",
   "proxy-connection",
@@ -18,6 +26,10 @@ const CONNECTION_HEADERS: ReadonlySet<string> = new Set([
   "transfer-encoding",
 ]);
 
+/**
+ * Zbiór nazw nagłówków bezwarunkowo usuwanych z żądania kierowanego do dostawcy, obejmujący nagłówki
+ * połączeniowe oraz nagłówki uwierzytelnienia i tożsamości klienta.
+ */
 const REMOVED_FROM_REQUEST: ReadonlySet<string> = new Set([
   ...CONNECTION_HEADERS,
   "authorization",
@@ -31,6 +43,13 @@ const REMOVED_FROM_REQUEST: ReadonlySet<string> = new Set([
 
 const SCANNABLE_CODINGS: readonly string[] = ["gzip", "deflate", "identity"];
 
+/**
+ * Rozstrzyga, czy nazwa nagłówka identyfikuje organizację i w związku z tym nie może zostać
+ * przekazana klientowi.
+ *
+ * @param name Nazwa nagłówka poddawana ocenie.
+ * @returns Wartość logiczna informująca, czy nagłówek identyfikuje organizację.
+ */
 function organizationHeader(name: string): boolean {
   const lowered = name.toLowerCase();
   return (
@@ -41,6 +60,13 @@ function organizationHeader(name: string): boolean {
   );
 }
 
+/**
+ * Zwraca zbiór nazw nagłówków wymienionych w nagłówku `Connection`, które zgodnie z regułami
+ * protokołu HTTP należy usunąć wraz z samym nagłówkiem `Connection`.
+ *
+ * @param headers Lista par nagłówków żądania.
+ * @returns Zbiór nazw nagłówków wskazanych do usunięcia, zapisanych małymi literami.
+ */
 function connectionListed(headers: readonly HeaderPair[]): Set<string> {
   const result = new Set<string>();
   for (const [name, value] of headers) {
@@ -93,6 +119,11 @@ function providerAcceptEncoding(value: string): string {
   return kept.join(", ") || "identity";
 }
 
+/**
+ * Zestaw parametrów budowy nagłówków dla dostawcy. Pole `stripPrefixes` określa przedrostki
+ * nagłówków wewnętrznych usuwanych z żądania, pole `removed` dodatkowe nazwy nagłówków do usunięcia,
+ * a pole `userAgent` wartość nagłówka identyfikującego klienta, którą należy podstawić.
+ */
 interface ProviderHeaderOptions {
   stripPrefixes?: readonly string[];
   removed?: readonly string[];
@@ -130,6 +161,14 @@ function headersToProvider(
   return result;
 }
 
+/**
+ * Rozstrzyga, czy nagłówki opisują żądanie uaktualnienia połączenia do protokołu WebSocket. Warunkiem
+ * jest nagłówek `Upgrade` o wartości `websocket` oraz obecność tokenu `upgrade` w nagłówku
+ * `Connection`.
+ *
+ * @param lowered Mapa nagłówków o nazwach sprowadzonych do małych liter.
+ * @returns Wartość logiczna informująca, czy żądanie jest żądaniem uaktualnienia do WebSocket.
+ */
 function websocketUpgrade(lowered: Readonly<Record<string, string | undefined>>): boolean {
   const upgrade = (lowered["upgrade"] ?? "").trim().toLowerCase();
   const connection = new Set((lowered["connection"] ?? "").split(",").map((token) => token.trim().toLowerCase()));
@@ -200,6 +239,12 @@ function websocketHeadersToClient(headers: readonly HeaderPair[], allowList: rea
   return result;
 }
 
+/**
+ * Zestaw parametrów porządkowania nagłówków żądania wyrażonych obiektem `Headers`. Pole
+ * `stripPrefixes` określa przedrostki nagłówków wewnętrznych usuwanych z żądania, pole `removed`
+ * dodatkowe nazwy nagłówków do usunięcia, a pole `userAgent` wartość nagłówka identyfikującego
+ * klienta, którą należy podstawić.
+ */
 interface SanitizeOptions {
   stripPrefixes: readonly string[];
   removed: readonly string[];
@@ -250,3 +295,11 @@ export {
   websocketUpgrade,
 };
 export type { HeaderPair, ProviderHeaderOptions, SanitizeOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

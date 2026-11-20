@@ -1,6 +1,20 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — wykonanie i prezentacja przebiegów testów.
+ *
+ * Moduł wykonuje przebieg testów jednego projektu: wybiera framework, buduje plan uruchomienia,
+ * żąda zgody, uruchamia proces w zadaniu w tle z raportowaniem postępu, parsuje przypadki testowe,
+ * wylicza liczniki i status, porównuje wynik z historią przebiegów sesji w celu wykrycia regresji i
+ * napraw oraz trwale zapisuje rekord przebiegu. Udostępnia też funkcje prezentacji przebiegu i
+ * przygotowania jego danych strukturalnych.
+ *
+ * Zależności: moduł systemu plików i ścieżek środowiska wykonawczego, warstwa rdzenia narzędzi,
+ * moduł kontroli bezpieczeństwa oraz moduły wspólny, odcisku stanu kodu i definicji frameworków
+ * programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +27,7 @@ import type { Fingerprint } from "./fingerprint.ts";
 import { buildPlan, detectFrameworks, parseCases } from "./frameworks.ts";
 import type { FrameworkId, TestCase } from "./frameworks.ts";
 
+/** Nazwa rodzaju rekordów sesji przechowujących zapisane przebiegi testów. */
 const RUNS = "runs";
 const MESSAGE_MAX = 4000;
 const HISTORY_DEPTH = 20;
@@ -80,6 +95,7 @@ function chooseFramework(request: RunRequest, notes: string[]): FrameworkId {
   return first;
 }
 
+/** Zlicza przypadki testowe według statusu i zwraca komplet liczników przebiegu. */
 function countCases(cases: readonly TestCase[]): RunCounts {
   const counts: RunCounts = { passed: 0, failed: 0, skipped: 0, total: cases.length };
   for (const item of cases) {
@@ -139,6 +155,7 @@ function reportsDirectory(context: ToolContext): string {
   return directory;
 }
 
+/** Historia przebiegów testów danego projektu w sesji, od najnowszego, ograniczona do przyjętej głębokości. */
 function projectHistory(context: ToolContext, dir: string): RunRecord[] {
   return listRecords<RunRecord>(context, RUNS).filter((item) => item.dir === dir).slice(0, HISTORY_DEPTH);
 }
@@ -227,6 +244,7 @@ function outputTail(output: string): string {
   return lines.slice(-12).join("\n");
 }
 
+/** Czytelna etykieta przypadku testowego złożona z pliku, grupy i nazwy. */
 function caseLabel(item: TestCase): string {
   return [item.file, item.group, item.name].filter((part) => part !== "").join(" > ");
 }
@@ -239,6 +257,7 @@ function labelsOf(record: RunRecord, ids: readonly string[], limit: number): str
   return labels.join("; ") + (ids.length > limit ? "; +" + String(ids.length - limit) : "");
 }
 
+/** Jednowierszowe podsumowanie przebiegu: status, framework, liczniki, czas, kod wyjścia i odcisk stanu kodu. */
 function headline(record: RunRecord): string {
   const counts = record.counts;
   const tally = counts.total === 0 ? "liczniki nieznane" : String(counts.passed) + " ok, " + String(counts.failed) + " fail, " + String(counts.skipped) + " skip";
@@ -274,6 +293,7 @@ function renderRun(record: RunRecord, options: RenderOptions): string {
   return lines.join("\n");
 }
 
+/** Dane strukturalne przebiegu dołączane do wyniku narzędzia dla odbiorcy maszynowego. */
 function runData(record: RunRecord): Record<string, unknown> {
   return {
     run_id: record.id,
@@ -292,3 +312,10 @@ function runData(record: RunRecord): Record<string, unknown> {
 
 export { RUNS, executeRun, renderRun, runData, headline, caseLabel, duration, selectedCases, countCases, compareWithHistory, projectHistory };
 export type { RunRecord, RunRequest, RunCounts, RunStatus, RenderOptions };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

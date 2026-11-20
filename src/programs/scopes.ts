@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zakresy i zatwierdzanie serwerów MCP z projektowego .mcp.json: listy włączeń i wyłączeń,
-// automatyczne zatwierdzenie całego projektu oraz trwały magazyn decyzji per katalog projektu.
-// Serwer projektu bez zatwierdzenia nie jest ładowany; brak decyzji oznacza stan oczekujący.
+// Moduł: zakresy i zatwierdzanie serwerów programowych projektu.
+// Odpowiedzialność: moduł wyznacza zakresy serwerów programowych projektu oraz utrwala decyzje
+// zatwierdzenia dla każdego katalogu projektu. Obejmuje listy serwerów włączonych i wyłączonych,
+// automatyczne zatwierdzenie całego projektu oraz magazyn decyzji w pamięci albo w pliku. Serwer
+// projektu bez zatwierdzenia nie jest kwalifikowany do załadowania, a brak decyzji oznacza stan oczekujący.
+// Zależności: moduł korzysta z funkcji systemu plików modułu node:fs, z funkcji dirname modułu node:path,
+// z funkcji homedir modułu node:os, z funkcji err, ok i writeFileAtomicSync oraz typu Result modułu shared,
+// z typu EnvSource modułu config oraz z odczytu konfiguracji połączeń z programami.
 
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -15,19 +20,26 @@ import type { Result } from "../shared/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { readProgramsMcp } from "./mcp-keys.ts";
 
+/** Stan zatwierdzenia serwera projektu: zatwierdzony, odrzucony, oczekujący albo wyłączony. */
 type ApprovalState = "approved" | "rejected" | "pending" | "disabled";
 
+/** Ustawienia zakresów projektu: listy serwerów włączonych i wyłączonych oraz przełącznik zatwierdzenia całego projektu. */
 interface ScopeSettings {
   enabledJsonServers: string[];
   disabledJsonServers: string[];
   enableAllProject: boolean;
 }
 
+/** Migawka decyzji zatwierdzenia dla katalogu projektu: zbiór nazw zatwierdzonych oraz zbiór nazw odrzuconych. */
 interface ApprovalSnapshot {
   approved: ReadonlySet<string>;
   rejected: ReadonlySet<string>;
 }
 
+/**
+ * Magazyn decyzji zatwierdzenia serwerów projektu udostępniający odczyt migawki oraz operacje
+ * zatwierdzenia, odrzucenia i wyzerowania decyzji dla wskazanego katalogu projektu.
+ */
 interface ApprovalStore {
   snapshot(projectDir: string): ApprovalSnapshot;
   approve(projectDir: string, name: string): Result<void, string>;
@@ -42,7 +54,12 @@ interface ProjectApprovals {
 
 type ApprovalData = Record<string, ProjectApprovals>;
 
-/** Odczytuje ustawienia zakresów serwerów projektu z grupy PROGRAMS. */
+/**
+ * Odczytuje ustawienia zakresów serwerów projektu z konfiguracji połączeń z programami.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są ustawienia zakresów.
+ * @returns Struktura ScopeSettings z listami włączeń i wyłączeń oraz przełącznikiem całego projektu.
+ */
 function readScopeSettings(env: EnvSource): ScopeSettings {
   const values = readProgramsMcp(env);
   return {
@@ -97,7 +114,13 @@ class BaseApprovalStore implements ApprovalStore {
   }
 }
 
-/** Magazyn zatwierdzeń tylko w pamięci; używany w testach i gdy trwałość nie jest potrzebna. */
+/**
+ * Tworzy magazyn decyzji zatwierdzenia przechowywany wyłącznie w pamięci, stosowany tam, gdzie trwałość
+ * decyzji nie jest wymagana.
+ *
+ * @param initial Początkowy zestaw decyzji, kopiowany przy utworzeniu magazynu.
+ * @returns Magazyn decyzji zatwierdzenia działający w pamięci.
+ */
 function memoryApprovalStore(initial: ApprovalData = {}): ApprovalStore {
   return new BaseApprovalStore(structuredClone(initial), () => ok(undefined));
 }
@@ -117,7 +140,13 @@ function loadApprovalData(path: string): ApprovalData {
   }
 }
 
-/** Magazyn zatwierdzeń utrwalany w pliku JSON z prawami 0600; katalog tworzony przy zapisie. */
+/**
+ * Tworzy magazyn decyzji zatwierdzenia utrwalany w pliku JSON z prawami dostępu 0600; katalog
+ * nadrzędny jest tworzony podczas zapisu, a wynik zapisu zgłasza ewentualny błąd operacji na pliku.
+ *
+ * @param path Ścieżka pliku, w którym utrwalane są decyzje zatwierdzenia.
+ * @returns Magazyn decyzji zatwierdzenia utrwalany w pliku.
+ */
 function fileApprovalStore(path: string): ApprovalStore {
   const persist = (data: ApprovalData): Result<void, string> => {
     try {
@@ -131,23 +160,50 @@ function fileApprovalStore(path: string): ApprovalStore {
   return new BaseApprovalStore(loadApprovalData(path), persist);
 }
 
+/**
+ * Rozwija przedrostek katalogu domowego w ścieżce: pojedynczy znak tyldy albo tylda z następującym
+ * ukośnikiem jest zastępowana podanym katalogiem domowym, a pozostałe ścieżki są zwracane bez zmiany.
+ *
+ * @param path Ścieżka, w której rozwijany jest przedrostek katalogu domowego.
+ * @param home Ścieżka katalogu domowego podstawiana w miejsce przedrostka.
+ * @returns Ścieżka z rozwiniętym przedrostkiem katalogu domowego.
+ */
 function expandHome(path: string, home: string): string {
   return path === "~" || path.startsWith("~/") ? home + path.slice(1) : path;
 }
 
-/** Ścieżka magazynu zatwierdzeń z klucza APPROVALS_STORE z rozwinięciem `~`. */
+/**
+ * Wyznacza ścieżkę magazynu decyzji zatwierdzenia na podstawie konfiguracji, rozwijając przedrostek
+ * katalogu domowego.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest ścieżka magazynu.
+ * @param home Ścieżka katalogu domowego używana do rozwinięcia przedrostka; domyślnie katalog domowy konta.
+ * @returns Bezwzględna ścieżka pliku magazynu decyzji zatwierdzenia.
+ */
 function approvalStorePath(env: EnvSource, home: string = homedir()): string {
   return expandHome(readProgramsMcp(env).APPROVALS_STORE, home);
 }
 
-/** Otwiera plikowy magazyn zatwierdzeń dla bieżącego środowiska. */
+/**
+ * Otwiera plikowy magazyn decyzji zatwierdzenia dla ścieżki wyznaczonej z konfiguracji.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest ścieżka magazynu.
+ * @param home Ścieżka katalogu domowego używana do rozwinięcia przedrostka; domyślnie katalog domowy konta.
+ * @returns Plikowy magazyn decyzji zatwierdzenia.
+ */
 function openApprovalStore(env: EnvSource, home: string = homedir()): ApprovalStore {
   return fileApprovalStore(approvalStorePath(env, home));
 }
 
 /**
- * Stan zatwierdzenia serwera projektu: wyłączony ma pierwszeństwo, potem jawne odrzucenie, potem
- * źródła zatwierdzające (cały projekt, lista włączeń, magazyn), a brak decyzji daje oczekiwanie.
+ * Wyznacza stan zatwierdzenia serwera projektu. Pierwszeństwo ma wyłączenie, następnie jawne
+ * odrzucenie, następnie źródła zatwierdzające (zatwierdzenie całego projektu, lista włączeń albo
+ * magazyn decyzji); brak jakiejkolwiek decyzji daje stan oczekujący.
+ *
+ * @param name Nazwa serwera projektu, dla którego wyznaczany jest stan zatwierdzenia.
+ * @param settings Ustawienia zakresów projektu uwzględniane przy wyznaczaniu stanu.
+ * @param approvals Migawka decyzji zatwierdzenia dla katalogu projektu.
+ * @returns Stan zatwierdzenia serwera projektu.
  */
 function projectApproval(name: string, settings: ScopeSettings, approvals: ApprovalSnapshot): ApprovalState {
   if (settings.disabledJsonServers.includes(name)) return "disabled";
@@ -167,3 +223,9 @@ export {
   readScopeSettings,
 };
 export type { ApprovalSnapshot, ApprovalState, ApprovalStore, ScopeSettings };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

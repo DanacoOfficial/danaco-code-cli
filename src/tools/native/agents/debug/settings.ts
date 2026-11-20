@@ -1,12 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: settings (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odczytuje ustawienia Operatora składowej debugowania ze zmiennych
+//   środowiskowych o ustalonym przedrostku, stosując wartości domyślne i dolne granice.
+// Zależności: typ `EnvSource` rdzenia narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../../core/index.ts";
 
 const PREFIX = "DANACO_TOOLS_AGENTS_DEBUG_";
 
-/** Ustawienia Operatora; agent nie ma parametru, który je zmienia. */
+/** Ustawienia Operatora składowej debugowania; agent nie ma parametru, który je zmienia. */
 interface DebugSettings {
   pageLines: number;
   pageChars: number;
@@ -27,6 +34,12 @@ function readNumber(env: EnvSource, key: keyof DebugSettings): number {
   return Number.isInteger(value) && value >= MINIMUM[key] ? value : DEFAULTS[key];
 }
 
+/**
+ * Odczytuje pełny zestaw ustawień Operatora składowej debugowania ze zmiennych środowiskowych.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Ustawienia składowej debugowania z zastosowanymi wartościami domyślnymi.
+ */
 function readSettings(env: EnvSource): DebugSettings {
   return {
     pageLines: readNumber(env, "pageLines"),
@@ -39,3 +52,11 @@ function readSettings(env: EnvSource): DebugSettings {
 
 export { readSettings, DEFAULTS };
 export type { DebugSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

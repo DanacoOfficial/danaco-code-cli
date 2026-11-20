@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: execute (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi wspólny przebieg wykonania narzędzi Bash i PowerShell, obejmujący
+//   sprawdzenie polecenia przez strażnicę, uzyskanie zgody, uporządkowanie poleceń sesji w kolejce,
+//   uruchomienie procesu, przetworzenie jego wyjścia oraz złożenie wyniku z wierszem stanu.
+// Zależności: klasa ToolError oraz typy SpawnOutcome, SpawnRequest, ToolContext i ToolResult z modułu
+//   wspólnego narzędzi natywnych, moduł safety oraz moduły guard, output, persistent, request,
+//   session, state, carried i settings programu Danaco Terminal.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
@@ -243,6 +253,14 @@ async function gitState(context: ToolContext, cwd: string): Promise<Map<string, 
   return state;
 }
 
+/**
+ * Wyznacza wykaz plików repozytorium git zmienionych przez polecenie przez porównanie stanu przed
+ * jego uruchomieniem i po nim.
+ *
+ * @param before Stan plików repozytorium przed poleceniem albo `null`, gdy stanu nie odczytano.
+ * @param after Stan plików repozytorium po poleceniu albo `null`, gdy stanu nie odczytano.
+ * @returns Posortowany wykaz zmienionych ścieżek albo `null`, gdy któregokolwiek stanu nie odczytano.
+ */
 function changedBetween(before: Map<string, string> | null, after: Map<string, string> | null): string[] | null {
   if (before === null || after === null) return null;
   const changed = [...after].filter(([path, mark]) => before.get(path) !== mark).map(([path]) => path);
@@ -474,3 +492,11 @@ async function executeCommand(dialect: Dialect, input: Input, context: ToolConte
 }
 
 export { executeCommand, isQuietCommand, changedBetween };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

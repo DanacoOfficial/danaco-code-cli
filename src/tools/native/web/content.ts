@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/content (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wybiera treść główną dokumentu z drzewa HTML, usuwa elementy
+//   szablonowe oraz ukryte i schodzi do bloku o największym udziale tekstu właściwego
+//   względem tekstu zawartego w odnośnikach.
+// Zależności: moduł `html` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { HEADINGS, INLINE_TAGS } from "./html.ts";
 import type { HtmlDocument, HtmlNode } from "./html.ts";
@@ -166,3 +174,11 @@ function selectMain(doc: HtmlDocument, mainOnly: boolean, thresholds: MainThresh
 
 export { textOf, isHidden, removeBoilerplate, findAll, selectMain };
 export type { MainThresholds, TextMemo };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

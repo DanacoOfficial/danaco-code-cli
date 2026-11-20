@@ -3,8 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Prompty MCP: wykaz z paginacją, pobranie promptu z argumentami i powiadomienie o zmianie wykazu.
-// Prompty serwera są udostępniane jako polecenia „/” poprzez neutralny opis PromptCommand dla integratora.
+// Moduł: obsługa promptów serwera połączenia z programem.
+// Odpowiedzialność: moduł obsługuje prompty serwera, obejmując stronicowany wykaz promptów, pobranie
+// treści promptu z podstawionymi argumentami oraz odbiór powiadomienia o zmianie wykazu. Prompty serwera
+// są udostępniane integratorowi jako polecenia poprzedzone ukośnikiem za pośrednictwem opisu PromptCommand.
+// Zależności: moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z typów protokołu
+// połączenia oraz z typów promptów i bloków treści modelu połączenia z programem.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -33,7 +37,14 @@ function nonEmptyString(value: unknown): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
-/** Normalizuje blok treści MCP; nieznany albo niepełny kształt sprowadza do krótkiej wzmianki tekstowej. */
+/**
+ * Normalizuje blok treści odebrany od serwera do rozpoznawanego kształtu. Blok tekstowy, obrazowy,
+ * dźwiękowy albo odnośnik do zasobu jest zachowywany, a kształt nieznany lub niepełny jest sprowadzany
+ * do krótkiej wzmianki tekstowej.
+ *
+ * @param value Wartość bloku treści odebrana od serwera.
+ * @returns Znormalizowany blok treści w rozpoznawanym kształcie.
+ */
 function normalizeContentBlock(value: unknown): ContentBlock {
   if (!isRecord(value)) return { type: "text", text: "" };
   const type = value["type"];
@@ -101,7 +112,14 @@ function asGetPromptResult(value: unknown): Result<GetPromptResult, TransportErr
   return ok(description !== undefined ? { description, messages } : { messages });
 }
 
-/** Pobiera jedną stronę promptów (`prompts/list`) i normalizuje odpowiedź serwera. */
+/**
+ * Pobiera jedną stronę wykazu promptów (metoda `prompts/list`) i normalizuje odpowiedź serwera.
+ *
+ * @param client Klient połączenia, przez który wysyłane jest żądanie.
+ * @param params Opcjonalne parametry żądania obejmujące kursor strony.
+ * @param options Opcjonalne parametry wywołania przekazywane do klienta.
+ * @returns Wynik pomyślny ze znormalizowaną stroną wykazu promptów albo wynik błędu transportu.
+ */
 async function listPrompts(
   client: McpClient,
   params?: { cursor?: string },
@@ -113,7 +131,15 @@ async function listPrompts(
   return asListPromptsResult(result.value);
 }
 
-/** Przechodzi wszystkie strony `prompts/list` i zwraca połączony wykaz promptów serwera. */
+/**
+ * Przechodzi wszystkie strony wykazu promptów i zwraca połączony wykaz promptów serwera. Powtórzenie
+ * kursora albo przekroczenie limitu liczby stron jest traktowane jako brak zakończenia paginacji i
+ * zwraca błąd transportu.
+ *
+ * @param client Klient połączenia, przez który wysyłane są żądania.
+ * @param options Opcjonalne parametry wywołania przekazywane do klienta.
+ * @returns Wynik pomyślny z połączonym wykazem promptów albo wynik błędu transportu.
+ */
 async function listAllPrompts(client: McpClient, options?: McpCallOptions): Promise<Result<Prompt[], TransportError>> {
   const all: Prompt[] = [];
   const seen = new Set<string>();
@@ -132,7 +158,15 @@ async function listAllPrompts(client: McpClient, options?: McpCallOptions): Prom
   }
 }
 
-/** Pobiera treść promptu z podstawionymi argumentami (`prompts/get`). */
+/**
+ * Pobiera treść promptu z podstawionymi argumentami (metoda `prompts/get`) i normalizuje odpowiedź.
+ *
+ * @param client Klient połączenia, przez który wysyłane jest żądanie.
+ * @param name Nazwa promptu, którego treść jest pobierana.
+ * @param args Opcjonalne argumenty promptu podstawiane podczas pobierania treści.
+ * @param options Opcjonalne parametry wywołania przekazywane do klienta.
+ * @returns Wynik pomyślny ze znormalizowaną treścią promptu albo wynik błędu transportu.
+ */
 async function getPrompt(
   client: McpClient,
   name: string,
@@ -145,12 +179,22 @@ async function getPrompt(
   return asGetPromptResult(result.value);
 }
 
-/** Rejestruje odbiór powiadomienia `notifications/prompts/list_changed`; zwraca funkcję wypięcia. */
+/**
+ * Rejestruje odbiór powiadomienia o zmianie wykazu promptów i wywołuje podaną procedurę przy jego
+ * nadejściu.
+ *
+ * @param client Klient połączenia, w którym rejestrowany jest odbiór powiadomienia.
+ * @param handler Procedura wywoływana przy nadejściu powiadomienia o zmianie wykazu promptów.
+ * @returns Funkcja wyrejestrowująca odbiór powiadomienia po jej wywołaniu.
+ */
 function onPromptsListChanged(client: McpClient, handler: () => void): () => void {
   return client.onNotification("notifications/prompts/list_changed", () => handler());
 }
 
-/** Polecenie „/” powstałe z promptu serwera; integrator wpina je do rejestru poleceń. */
+/**
+ * Polecenie poprzedzone ukośnikiem powstałe z promptu serwera, które integrator wpina do rejestru
+ * poleceń: nazwa, opis, podpowiedź argumentów, lista argumentów oraz procedura pobrania treści promptu.
+ */
 interface PromptCommand {
   name: string;
   description: string;
@@ -163,7 +207,15 @@ function argumentHint(args: readonly PromptArgument[]): string {
   return args.map((argument) => (argument.required === true ? `<${argument.name}>` : `[${argument.name}]`)).join(" ");
 }
 
-/** Mapuje jeden prompt serwera na polecenie „/” o nazwie `mcp__<serwer>__<prompt>`. */
+/**
+ * Mapuje pojedynczy prompt serwera na polecenie poprzedzone ukośnikiem o nazwie złożonej z przedrostka
+ * połączenia, nazwy serwera oraz nazwy promptu.
+ *
+ * @param server Nazwa serwera, z którego pochodzi prompt.
+ * @param prompt Opis promptu serwera mapowanego na polecenie.
+ * @param client Klient połączenia używany przez procedurę pobrania treści promptu.
+ * @returns Polecenie powstałe z promptu serwera.
+ */
 function promptToCommand(server: string, prompt: Prompt, client: McpClient): PromptCommand {
   const args = prompt.arguments ?? [];
   return {
@@ -175,7 +227,14 @@ function promptToCommand(server: string, prompt: Prompt, client: McpClient): Pro
   };
 }
 
-/** Mapuje wykaz promptów serwera na polecenia „/”. */
+/**
+ * Mapuje wykaz promptów serwera na listę poleceń poprzedzonych ukośnikiem.
+ *
+ * @param server Nazwa serwera, z którego pochodzą prompty.
+ * @param prompts Wykaz promptów serwera mapowanych na polecenia.
+ * @param client Klient połączenia używany przez procedury pobrania treści promptów.
+ * @returns Lista poleceń powstałych z promptów serwera.
+ */
 function promptCommands(server: string, prompts: readonly Prompt[], client: McpClient): PromptCommand[] {
   return prompts.map((prompt) => promptToCommand(server, prompt, client));
 }
@@ -190,3 +249,9 @@ export {
   normalizeContentBlock,
 };
 export type { PromptCommand };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

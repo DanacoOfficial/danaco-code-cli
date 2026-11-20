@@ -1,13 +1,28 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android-input — tłumaczenie akcji wejściowych na polecenia urządzenia Android.
+ *
+ * Odpowiedzialność: moduł odwzorowuje nazwy klawiszy na kody zdarzeń klawiatury, weryfikuje współrzędne
+ * oraz tekst wejściowy, a ponadto składa polecenia urządzenia dla gestów dotyku, wpisywania tekstu i zdarzeń
+ * klawiszy.
+ *
+ * Zależności: moduł korzysta z typu akcji dotyku modułu żądań, z typu błędu urządzenia Android, z konfiguracji
+ * puli Android oraz z funkcji cytowania powłoki.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { TouchAction } from "../requests.ts";
 import { AndroidError } from "./android-device.ts";
 import type { AndroidSettings } from "./android-settings.ts";
 import { unixQuote } from "./ssh.ts";
 
-/** Nazwy klawiszy jak w maszynach Danaco (polskie i angielskie) → kody `input keyevent`. */
+/**
+ * Odwzorowanie nazw klawiszy w języku polskim i angielskim na kody zdarzeń klawiatury urządzenia Android
+ * wykorzystywane przez polecenie zdarzenia klawisza.
+ */
 const KEYS: Readonly<Record<string, string>> = {
   enter: "KEYCODE_ENTER", wstecz: "KEYCODE_BACK", back: "KEYCODE_BACK", esc: "KEYCODE_BACK",
   home: "KEYCODE_HOME", start: "KEYCODE_HOME", tab: "KEYCODE_TAB", del: "KEYCODE_DEL",
@@ -21,13 +36,28 @@ const NUMERIC_KEY = /^\d{1,3}$/;
 const FIRST_PRINTABLE = 32;
 const LAST_PRINTABLE = 126;
 
+/**
+ * Weryfikuje i składa parę współrzędnych ekranu w pikselach na potrzeby polecenia dotyku.
+ *
+ * @param settings Konfiguracja puli Android wskazująca maksymalną dopuszczalną współrzędną.
+ * @param x Współrzędna pozioma w pikselach.
+ * @param y Współrzędna pionowa w pikselach.
+ * @returns Para współrzędnych w zapisie oczekiwanym przez polecenie urządzenia.
+ * @throws AndroidError, gdy współrzędna wykracza poza dopuszczalny zakres.
+ */
 function point(settings: AndroidSettings, x: number, y: number): string {
   const valid = (value: number): boolean => Number.isInteger(value) && value >= 0 && value <= settings.MAX_COORDINATE;
   if (!valid(x) || !valid(y)) throw new AndroidError("współrzędne podaje się w pikselach ekranu od 0 do " + settings.MAX_COORDINATE);
   return x + " " + y;
 }
 
-/** Kod klawisza: nazwa z tabeli, `KEYCODE_…` albo kod liczbowy; inna nazwa jest błędem. */
+/**
+ * Wyznacza kod zdarzenia klawisza na podstawie nazwy z tabeli, zapisu `KEYCODE_...` albo kodu liczbowego.
+ *
+ * @param key Nazwa klawisza albo jego kod.
+ * @returns Kod zdarzenia klawisza oczekiwany przez polecenie urządzenia.
+ * @throws AndroidError, gdy nazwa klawisza nie jest rozpoznawana.
+ */
 function keyCode(key: string): string {
   const name = key.trim();
   const code = KEYS[name.toLowerCase()] ?? (KEYCODE.test(name.toUpperCase()) ? name.toUpperCase() : NUMERIC_KEY.test(name) ? name : undefined);
@@ -35,14 +65,30 @@ function keyCode(key: string): string {
   return code;
 }
 
-/** `input text` Androida przyjmuje wyłącznie ASCII; odstęp zapisuje się jako `%s`. */
+/**
+ * Przygotowuje tekst do wpisania poleceniem urządzenia, które przyjmuje wyłącznie znaki ASCII, zamieniając
+ * odstęp na sekwencję rozpoznawaną przez to polecenie.
+ *
+ * @param settings Konfiguracja puli Android wskazująca maksymalną długość tekstu.
+ * @param text Tekst do wpisania.
+ * @returns Tekst przygotowany i ujęty w cudzysłów powłoki.
+ * @throws AndroidError, gdy tekst jest pusty, przekracza dopuszczalną długość albo zawiera znaki spoza ASCII.
+ */
 function typedText(settings: AndroidSettings, text: string): string {
   const printable = [...text].every((character) => character.charCodeAt(0) >= FIRST_PRINTABLE && character.charCodeAt(0) <= LAST_PRINTABLE);
   if (text === "" || text.length > settings.TYPE_MAX_CHARS || !printable) throw new AndroidError("pisz: od 1 do " + settings.TYPE_MAX_CHARS + " znaków ASCII (input text w Androidzie nie przyjmuje polskich znaków)");
   return unixQuote(text.replaceAll(" ", "%s"));
 }
 
-/** Polecenie urządzenia jednego gestu dotyku, jak sterowanie maszyn Danaco. */
+/**
+ * Składa polecenie urządzenia Android dla pojedynczej akcji wejściowej: dotknięcia, przeciągnięcia, wpisania
+ * tekstu albo zdarzenia klawisza.
+ *
+ * @param settings Konfiguracja puli Android wykorzystywana przy weryfikacji współrzędnych i tekstu.
+ * @param action Akcja wejściowa do wykonania.
+ * @returns Polecenie urządzenia odpowiadające zadanej akcji.
+ * @throws AndroidError, gdy parametry akcji są niepoprawne.
+ */
 function touchCommand(settings: AndroidSettings, action: TouchAction): string {
   switch (action.action) {
     case "tap":
@@ -57,3 +103,11 @@ function touchCommand(settings: AndroidSettings, action: TouchAction): string {
 }
 
 export { keyCode, touchCommand };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

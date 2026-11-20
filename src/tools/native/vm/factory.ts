@@ -1,6 +1,16 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: budowa definicji narzędzi pul maszyn wirtualnych.
+// Odpowiedzialność: moduł opisuje schematy pól wejścia poszczególnych operacji, składa specyfikacje
+// operacji wraz z opisem, schematem i procedurą wykonania, prowadzi wspólny przebieg wywołania (przydział
+// puli, strażnica skilla, wybór i kontrola formy, tor zapasowy bezczynności) oraz generuje definicje
+// narzędzi dla każdej pary puli i operacji.
+// Zależności: moduł korzysta z funkcji defineTool i typu ToolError oraz typów schematu i definicji narzędzi
+// rdzenia, a także z pozostałych modułów pakietu realizujących operacje, formy, bezczynność, nazewnictwo,
+// katalog, ekran, ustawienia, studio oraz przesył.
 
 import { defineTool, ToolError } from "../core/index.ts";
 import type { JsonSchemaProperty, KeepMode, SideEffects, ToolDefinition, ToolResult } from "../core/index.ts";
@@ -30,6 +40,7 @@ const REMOTE_PATHS: Readonly<Record<Pool, string>> = {
   "design-studio": "względne wobec katalogu pracy maszyny",
 };
 
+/** Specyfikacja operacji: rodzaj efektów ubocznych, tryb zachowania wyjścia, pola wymagane, opis, schemat pól oraz procedura wykonania. */
 interface OperationSpec {
   sideEffects: SideEffects;
   keep?: KeepMode;
@@ -146,6 +157,7 @@ function inputDescription(pool: Pool): string {
   return "Wysyła do ekranu maszyny serię akcji: " + actions + ". Współrzędne są sprawdzane względem rozdzielczości ostatniego zrzutu. Wynik to liczba wykonanych akcji; screenshot_after dołącza zrzut po serii w tym samym wywołaniu. NIE należy używać do poleceń w maszynie; służy do tego " + toolName(pool, "exec") + ".";
 }
 
+/** Specyfikacje wszystkich operacji narzędzi pul, indeksowane nazwą operacji. */
 const SPECS: Record<Operation, OperationSpec> = {
   info: {
     sideEffects: "read",
@@ -363,6 +375,13 @@ async function runOperation(pool: Pool, operation: Operation, input: Record<stri
   return notes.length === 0 ? result : { ...result, text: notes.join("\n") + "\n" + result.text };
 }
 
+/**
+ * Buduje definicję narzędzia dla wskazanej pary puli i operacji.
+ *
+ * @param pool Pula maszyn wirtualnych.
+ * @param operation Operacja narzędzia.
+ * @returns Definicja narzędzia z nazwą, opisem, schematem pól wejścia oraz procedurą wykonania.
+ */
 function buildTool(pool: Pool, operation: Operation): ToolDefinition {
   const spec = SPECS[operation];
   const properties = operation === "info" ? { form: INFO_FORM_FIELD, ...spec.properties(pool) } : { ...sessionProperties(pool), ...spec.properties(pool) };
@@ -385,3 +404,9 @@ function buildPoolTools(): ToolDefinition[] {
 
 export { SPECS, runOperation, buildTool, buildPoolTools };
 export type { OperationSpec };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -2,8 +2,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Zatrzymanie agenta w tle (narzędzie Agent i jego śledzenie): zatrzymuje agenta w tle znacznikiem `zatrzymaj`, krótko czeka na koniec
-// procesu i po czasie łaski wysyła SIGTERM. Zakończony agent wraca bez zmian.
+//
+// Moduł: narzędzie zatrzymania agenta w tle.
+// Odpowiedzialność: moduł obsługuje narzędzie AgentStop, które zatrzymuje wskazanego agenta w tle
+// przez zapis znacznika zatrzymania, krótko oczekuje na zakończenie procesu, a po upływie czasu
+// łaski wysyła sygnał zakończenia; agent już w stanie końcowym z martwym procesem zwracany jest bez
+// zmian.
+// Zależności: moduł korzysta z opisu agenta, funkcji pomocniczych i bramki uprawnień podsystemu,
+// z procedury zatrzymania procesu oraz z magazynu stanu i widoków agentów.
 
 import type { ToolContext, ToolResult } from "../tool.ts";
 import { agentDescription } from "./describe.ts";
@@ -15,7 +21,16 @@ import type { AgentRecord } from "./store.ts";
 import { URIS, agentView } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
-/** Zatrzymuje agenta; agent w stanie końcowym z martwym procesem wraca bez zmian. */
+/**
+ * Zatrzymuje wskazanego agenta i zwraca jego aktualny wpis. Agent w stanie końcowym, którego proces
+ * już nie żyje, zwracany jest bez zmian. W pozostałych przypadkach wykonywana jest procedura
+ * zatrzymania procesu w tle.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów z ustawieniami i magazynem stanu.
+ * @param number Numer agenta w bieżącej sesji.
+ * @param context Kontekst wywołania narzędzia z zegarem.
+ * @returns Aktualny wpis agenta po próbie zatrzymania.
+ */
 async function stopRecord(runtime: AgentsRuntime, number: number, context: ToolContext): Promise<AgentRecord> {
   const { store, settings } = runtime;
   const record = store.load(number, context.clock.now());
@@ -24,14 +39,28 @@ async function stopRecord(runtime: AgentsRuntime, number: number, context: ToolC
   return store.load(number, context.clock.now());
 }
 
-/** Odnośniki wyniku: stan agenta oraz wynik częściowy, gdy plik istnieje. */
+/**
+ * Buduje odnośniki wyniku zatrzymania: stan agenta oraz wynik częściowy, gdy plik wyniku istnieje.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów z magazynem stanu.
+ * @param number Numer agenta w bieżącej sesji.
+ * @returns Lista odnośników do stanu agenta oraz do pliku wyniku częściowego, jeśli istnieje.
+ */
 function stopLinks(runtime: AgentsRuntime, number: number): ResultLink[] {
   const links: ResultLink[] = [{ uri: URIS.status(number), description: "State of agent #" + String(number), mime: "text/markdown", name: "agent-" + String(number) + "-status" }];
   if (runtime.store.hasResultFile(number)) links.push({ uri: URIS.result(number), description: "Partial result of agent #" + String(number), mime: "text/plain", name: "agent-" + String(number) + "-result" });
   return links;
 }
 
-/** Wykonanie `AgentStop`. */
+/**
+ * Wykonuje narzędzie AgentStop: odczytuje numer agenta z wejścia, sprawdza uprawnienie zapisu do
+ * katalogu agenta, zatrzymuje agenta i zwraca jego opis wraz z widokiem i odnośnikami wyniku.
+ *
+ * @param input Wejście narzędzia zawierające numer agenta.
+ * @param context Kontekst wywołania narzędzia ze środowiskiem, zegarem i bramką uprawnień.
+ * @returns Wynik narzędzia z widokiem agenta, danymi strukturalnymi i opisem tekstowym.
+ * @throws Błąd uprawnienia, gdy bramka nie zezwoli na zatrzymanie agenta, oraz błąd wyszukania, gdy agent nie istnieje w sesji.
+ */
 async function runStop(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);
   const { settings, store } = runtime;
@@ -45,3 +74,9 @@ async function runStop(input: Record<string, unknown>, context: ToolContext): Pr
 }
 
 export { runStop, stopLinks, stopRecord };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

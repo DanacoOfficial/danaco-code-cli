@@ -1,12 +1,30 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Zapis JSON w formacie `json.dumps` Pythona, aby pliki stanu i odciski wywołań miały identyczną
-// postać: separatory `, ` i `: `, znaki spoza ASCII bez ucieczki, opcjonalne sortowanie kluczy.
-// Liczba całkowita zapisana jako 1.0 jest zapisywana jak całkowita, bo po odczycie JSON są nieodróżnialne.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: shared/python-json — serializacja wartości do postaci JSON zgodnej z funkcją `json.dumps`
+ * języka Python.
+ *
+ * Odpowiedzialność: udostępnia zapis wartości do napisu JSON o postaci identycznej z wynikiem
+ * funkcji `json.dumps`, co zapewnia zgodność bajtową plików stanu oraz odcisków wywołań niezależnie
+ * od środowiska uruchomienia. Stosowane są separatory `, ` oraz `: `, znaki spoza zakresu ASCII
+ * pozostają bez sekwencji ucieczki, a sortowanie kluczy jest opcjonalne. Liczba całkowita zapisana
+ * w postaci ułamkowej 1.0 jest serializowana jako całkowita, ponieważ po ponownym odczycie JSON obie
+ * postaci są nieodróżnialne.
+ *
+ * Zależności: brak zależności zewnętrznych; moduł korzysta wyłącznie z typów wbudowanych.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
-/** Porównuje napisy w kolejności punktów kodowych, tak jak sortowanie kluczy w Pythonie. */
+/**
+ * Porównuje dwa napisy w kolejności punktów kodowych, zgodnie z regułą sortowania kluczy
+ * stosowaną w języku Python.
+ *
+ * @param left Pierwszy porównywany napis.
+ * @param right Drugi porównywany napis.
+ * @returns Liczba ujemna, gdy `left` poprzedza `right`; zero przy równości; liczba dodatnia,
+ *   gdy `left` następuje po `right`.
+ */
 function compareCodePoints(left: string, right: string): number {
   const a = Array.from(left);
   const b = Array.from(right);
@@ -36,7 +54,17 @@ function pythonString(text: string, ensureAscii: boolean): string {
   return quoted.replace(/[\u0080-\uffff]/g, (unit) => "\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"));
 }
 
-/** Zapisuje wartość jak `json.dumps`; wartość nieserializowalna trafia jako tekst. */
+/**
+ * Serializuje wartość do napisu JSON w postaci zgodnej z funkcją `json.dumps`.
+ *
+ * Wartość, której nie da się odwzorować w standardowych typach JSON, jest zapisywana jako jej
+ * tekstowa reprezentacja.
+ *
+ * @param value Wartość przeznaczona do serializacji.
+ * @param sortKeys Wartość prawda włącza sortowanie kluczy obiektów według punktów kodowych.
+ * @param ensureAscii Wartość prawda włącza sekwencje ucieczki dla znaków spoza zakresu ASCII.
+ * @returns Napis JSON reprezentujący przekazaną wartość.
+ */
 function pythonJson(value: unknown, sortKeys = false, ensureAscii = false): string {
   if (value === null || value === undefined) return "null";
   if (typeof value === "boolean") return value ? "true" : "false";
@@ -52,7 +80,16 @@ function pythonJson(value: unknown, sortKeys = false, ensureAscii = false): stri
   return pythonString(String(value), ensureAscii);
 }
 
-/** Wariant z wcięciem: element w osobnym wierszu, separator `,` bez spacji, puste `[]` i `{}`. */
+/**
+ * Serializuje wartość do napisu JSON z wcięciem: każdy element znajduje się w osobnym wierszu,
+ * separatorem jest znak `,` bez spacji, a puste kolekcje zapisywane są jako `[]` oraz `{}`.
+ *
+ * @param value Wartość przeznaczona do serializacji.
+ * @param indent Liczba znaków spacji przypadająca na jeden poziom wcięcia.
+ * @param ensureAscii Wartość prawda włącza sekwencje ucieczki dla znaków spoza zakresu ASCII.
+ * @param level Bieżący poziom zagłębienia, używany przy wywołaniach rekurencyjnych.
+ * @returns Napis JSON z wcięciem reprezentujący przekazaną wartość.
+ */
 function pythonJsonPretty(value: unknown, indent = 1, ensureAscii = false, level = 0): string {
   const inner = "\n" + " ".repeat(indent * (level + 1));
   const outer = "\n" + " ".repeat(indent * level);
@@ -70,3 +107,11 @@ function pythonJsonPretty(value: unknown, indent = 1, ensureAscii = false, level
 }
 
 export { compareCodePoints, pythonJson, pythonJsonPretty };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Oprogramowanie własnościowe; użycie, zwielokrotnianie i rozpowszechnianie wyłącznie na
+ * warunkach umowy licencyjnej zawartej z Danaco.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

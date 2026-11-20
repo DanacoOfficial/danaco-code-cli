@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: magazyn stanu programu zadań.
+// Odpowiedzialność: moduł przechowuje stan zadań jednej sesji w pliku JSON, zapewnia odczyt z kopią w
+// pamięci procesu sprawdzaną znacznikiem pliku, zapis atomowy pod blokadą pliku oraz transakcyjną
+// zmianę stanu z zapisem historii i zabezpieczeniem przed porzuconą blokadą.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych, modułu model oraz z modułów systemu plików
+// node:fs i node:path.
 
 import { closeSync, fsyncSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
@@ -233,3 +241,9 @@ function requireTasks(state: StoreState, ids: readonly string[]): TaskRecord[] {
 
 export { TaskStore, atomicWrite, startMark, requireTask, requireTasks, STORE_FILE };
 export type { StoreHost, StateWriter, SavedHook, Mutation };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

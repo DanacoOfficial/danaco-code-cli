@@ -1,13 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: contract (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje wspólny kontrakt sektora narzędzi natywnych. Obejmuje typy schematu
+//   wejścia, definicję narzędzia i jego kontekst wykonania, typy zdarzeń, zadań w tle, procesów
+//   usługowych i zadań odroczonych, klasę błędu narzędzia, walidację wejścia względem schematu oraz
+//   funkcje składające definicje narzędzi i egzekwujące rolę Operatora.
+// Zależności: typ stanu izolacji z modułu izolacji, kontrakt zegara oraz ustawienia rdzenia i źródło
+//   zmiennych środowiskowych z modułu ustawień.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { IsolationStatus } from "./isolation.ts";
 import type { Clock } from "./clock.ts";
 import type { CoreSettings, EnvSource } from "./settings.ts";
 
+/** Dopuszczalny typ wartości w schemacie wejścia narzędzia. */
 type JsonSchemaType = "string" | "number" | "integer" | "boolean" | "array" | "object" | "null";
 
+/** Opis pojedynczej właściwości schematu wejścia: typ, ograniczenia zakresu i długości, wyliczenie oraz struktura zagnieżdżona. */
 interface JsonSchemaProperty {
   type?: JsonSchemaType | JsonSchemaType[];
   description?: string;
@@ -28,6 +40,7 @@ interface JsonSchemaProperty {
   examples?: unknown[];
 }
 
+/** Schemat obiektu wejścia narzędzia: zbiór właściwości, pola wymagane oraz dopuszczalność pól dodatkowych. */
 interface JsonSchemaObject {
   type: "object";
   properties: Record<string, JsonSchemaProperty>;
@@ -35,8 +48,10 @@ interface JsonSchemaObject {
   additionalProperties?: boolean;
 }
 
+/** Rodzaj efektu ubocznego narzędzia: odczyt, zapis, wykonanie polecenia albo dostęp sieciowy. */
 type SideEffects = "read" | "write" | "exec" | "network";
 
+/** Adnotacje narzędzia opisujące jego charakter: brak zmian, działanie niszczące, idempotentność oraz otwartość świata. */
 interface ToolAnnotations {
   readOnlyHint?: boolean;
   destructiveHint?: boolean;
@@ -54,6 +69,7 @@ type DeliveryMode = "all" | "error" | "none";
 /** `operator` nadaje wyłącznie kod Code CLI dla poleceń Operatora; `assistant` to wąskie upoważnienie wywołań asystenta bocznego. */
 type CallRole = "operator" | "assistant";
 
+/** Wynik wykonania narzędzia: tekst dla kontekstu, dane dodatkowe, oznaczenie błędu, model podglądu oraz kod zakończenia. */
 interface ToolResult {
   text: string;
   data?: unknown;
@@ -67,6 +83,7 @@ interface ToolResult {
   signal?: string | null;
 }
 
+/** Żądanie decyzji o uprawnieniu do operacji narzędzia: narzędzie, efekt uboczny, wejście oraz cel operacji. */
 interface PermissionRequest {
   tool: string;
   sideEffects: SideEffects;
@@ -74,12 +91,14 @@ interface PermissionRequest {
   target?: string;
 }
 
+/** Rozstrzygnięcie o uprawnieniu: zezwolenie, zapytanie albo odmowa, z opcjonalnym uzasadnieniem i zmienionym wejściem. */
 interface PermissionDecision {
   behavior: "allow" | "ask" | "deny";
   reason?: string;
   updatedInput?: Record<string, unknown>;
 }
 
+/** Żądanie uruchomienia procesu zadania: wiersz polecenia, środowisko, wejście, limit czasu oraz tryby nadzoru i izolacji. */
 interface SpawnRequest {
   argv: string[];
   cwd?: string;
@@ -109,6 +128,7 @@ interface SpawnHandle {
   end(): void;
 }
 
+/** Wynik wykonania procesu zadania: identyfikator procesu, kod i sygnał zakończenia, przechwycone strumienie oraz czas trwania. */
 interface SpawnOutcome {
   pid: number;
   exitCode: number | null;
@@ -128,8 +148,10 @@ interface SpawnOutcome {
   isolated?: boolean;
 }
 
+/** Stan zadania w tle: w kolejce, w trakcie, zakończone, błędne, zatrzymane albo utracone. */
 type WorkState = "queued" | "running" | "done" | "error" | "stopped" | "lost";
 
+/** Rekord zadania w tle utrwalany w katalogu sesji wraz z jego stanem i metadanymi wywołania. */
 interface WorkRecord {
   id: string;
   tool: string;
@@ -162,6 +184,7 @@ interface WorkRecord {
   delivered?: boolean | null;
 }
 
+/** Wynik żądania zatrzymania zadania: identyfikator, odnalezienie zadania, rozpoczęcie zatrzymywania oraz stan. */
 interface StopOutcome {
   id: string;
   found: boolean;
@@ -187,6 +210,7 @@ interface GuardRules {
   external: boolean;
 }
 
+/** Strażnica ścieżek udostępniana narzędziom: reguły ochrony, sprawdzenie operacji, rozstrzygnięcie ochrony oraz podział i wykluczenia ścieżek. */
 interface PathGuard {
   rules(): GuardRules;
   check(op: string, path: unknown, cwd?: string): string;
@@ -195,6 +219,7 @@ interface PathGuard {
   exclusionGlobs(root: string): string[];
 }
 
+/** Dostęp do katalogu sesji: katalog, identyfikator oraz operacje tworzenia obszaru, rozwiązywania ścieżki i zapisu. */
 interface SessionAccess {
   dir: string;
   id: string;
@@ -205,8 +230,10 @@ interface SessionAccess {
   write(relative: string, text: string): string;
 }
 
+/** Zakres przechwytywania strumieni procesu usługowego do plików sesji. */
 type ServiceCapture = "all" | "stderr" | "none";
 
+/** Żądanie uruchomienia procesu usługowego: nazwa, wiersz polecenia, środowisko, przechwytywanie, izolacja i limit bezczynności. */
 interface ServiceProcessRequest {
   name: string;
   argv: string[];
@@ -220,8 +247,10 @@ interface ServiceProcessRequest {
   idleMs?: number;
 }
 
+/** Stan procesu usługowego: działający, zakończony, zatrzymany, nieudany albo utracony. */
 type ServiceProcessState = "running" | "exited" | "stopped" | "failed" | "lost";
 
+/** Rekord stanu procesu usługowego utrwalany w katalogu sesji. */
 interface ServiceProcessRecord {
   name: string;
   program: string;
@@ -241,6 +270,7 @@ interface ServiceProcessRecord {
   stamp: string;
 }
 
+/** Odbiorca zdarzeń procesu usługowego: dane strumienia, wiersz wyjścia oraz zakończenie. */
 interface ServiceListener {
   data?(stream: "stdout" | "stderr", chunk: Uint8Array): void;
   line?(stream: "stdout" | "stderr", line: string): void;
@@ -267,6 +297,7 @@ interface ServiceProcesses {
   stop(name: string, reason?: string): boolean;
 }
 
+/** Żądanie ustawienia zadania odroczonego: nazwa, opóźnienie, okres powtórzeń, liczba uruchomień, narzędzie docelowe i wejście. */
 interface DeferredRequest {
   name: string;
   delayMs: number;
@@ -278,6 +309,7 @@ interface DeferredRequest {
   delivery?: DeliveryMode;
 }
 
+/** Rekord zadania odroczonego utrwalany w katalogu sesji wraz z historią uruchomień. */
 interface DeferredRecord {
   name: string;
   tool: string;
@@ -311,12 +343,14 @@ interface DeferredControl {
   list(): DeferredRecord[];
 }
 
+/** Żądanie powiadomienia powiązanego z wywołaniem: treść, temat oraz dane dodatkowe. */
 interface NoticeRequest {
   text: string;
   topic?: string;
   data?: unknown;
 }
 
+/** Kontekst wykonania narzędzia udostępniający środowisko, zegar, magazyn sesji, strażnicę ścieżek oraz interfejsy zadań, procesów i uprawnień. */
 interface ToolContext {
   env: EnvSource;
   clock: Clock;
@@ -355,10 +389,17 @@ class ContextualService<T> {
   }
 }
 
+/**
+ * Tworzy interfejs zależny od kontekstu wywołania z podanej funkcji wiążącej.
+ *
+ * @param bind Funkcja składająca interfejs na podstawie kontekstu narzędzia.
+ * @returns Interfejs zależny od kontekstu wywołania.
+ */
 function contextual<T>(bind: (context: ToolContext) => T): ContextualService<T> {
   return new ContextualService(bind);
 }
 
+/** Opis pojedynczego polecenia narzędzia: opis, schemat wejścia, efekty uboczne oraz znaczniki sterowania. */
 interface CommandInfo {
   description: string;
   schema: JsonSchemaObject;
@@ -369,12 +410,14 @@ interface CommandInfo {
   operator?: boolean;
 }
 
+/** Zbiór poleceń narzędzia: nazwa parametru wyboru, polecenie domyślne oraz opisy poszczególnych poleceń. */
 interface CommandsInfo {
   parameter: string;
   fallback: string | null;
   entries: Record<string, CommandInfo>;
 }
 
+/** Definicja narzędzia: nazwa, opis, schemat wejścia, efekty uboczne, polecenia oraz funkcja wykonawcza. */
 interface ToolDefinition<I extends Record<string, unknown> = Record<string, unknown>> {
   name: string;
   title?: string;
@@ -396,6 +439,13 @@ interface ToolDefinition<I extends Record<string, unknown> = Record<string, unkn
   run(input: I, context: ToolContext): Promise<ToolResult>;
 }
 
+/**
+ * Błąd narzędzia niesie kod maszynowy oraz opcjonalną wskazówkę naprawczą obok komunikatu.
+ *
+ * @param code Kod maszynowy błędu.
+ * @param message Komunikat opisujący przyczynę błędu.
+ * @param hint Wskazówka naprawcza przedstawiana obok komunikatu; domyślnie pusta.
+ */
 class ToolError extends Error {
   readonly code: string;
   readonly hint: string;
@@ -408,11 +458,18 @@ class ToolError extends Error {
   }
 }
 
+/**
+ * Formatuje błąd do postaci tekstowej z kodem maszynowym i opcjonalną wskazówką; błędy spoza narzędzi oznacza kodem wewnętrznym.
+ *
+ * @param error Przechwycony błąd dowolnego rodzaju.
+ * @returns Tekst błędu rozpoczynający się od oznaczenia `ERR`.
+ */
 function errorText(error: unknown): string {
   if (error instanceof ToolError) return "ERR " + error.code + ": " + error.message + (error.hint === "" ? "" : " " + error.hint);
   return "ERR internal: " + (error instanceof Error ? error.message : String(error));
 }
 
+/** Pojedyncze naruszenie schematu wejścia: ścieżka pola oraz komunikat opisujący naruszenie. */
 interface SchemaIssue {
   path: string;
   message: string;
@@ -507,6 +564,12 @@ const ISSUE_PATH_LIMIT = 80;
 /** Najwięcej naruszeń wymienianych w jednym komunikacie; pozostałe podaje licznik. */
 const ISSUES_LISTED = 12;
 
+/**
+ * Składa naruszenia schematu w jeden komunikat, wymieniając ograniczoną liczbę pozycji i podając licznik pozostałych.
+ *
+ * @param issues Lista naruszenia schematu.
+ * @returns Komunikat zbiorczy naruszeń oddzielonych średnikiem.
+ */
 function issuesText(issues: SchemaIssue[]): string {
   const path = (value: string): string => (value.length <= ISSUE_PATH_LIMIT ? value : value.slice(0, ISSUE_PATH_LIMIT - 1) + "…");
   const listed = issues.slice(0, ISSUES_LISTED).map((issue) => (issue.path === "" ? "" : path(issue.path) + ": ") + issue.message);
@@ -514,6 +577,7 @@ function issuesText(issues: SchemaIssue[]): string {
   return listed.join("; ");
 }
 
+/** Specyfikacja polecenia przy składaniu narzędzia wielopoleceniowego: opis, właściwości, pola wymagane oraz funkcja wykonawcza. */
 interface CommandSpec {
   description: string;
   properties?: Record<string, JsonSchemaProperty>;
@@ -525,6 +589,7 @@ interface CommandSpec {
   run(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult>;
 }
 
+/** Specyfikacja narzędzia wielopoleceniowego: nazwa, opis, parametr wyboru, polecenie domyślne oraz zbiór poleceń. */
 interface CommandToolSpec {
   name: string;
   title?: string;
@@ -613,6 +678,12 @@ function defineCommandTool(spec: CommandToolSpec): ToolDefinition {
   return tool;
 }
 
+/**
+ * Przyjmuje definicję narzędzia o wejściu typowanym i zwraca ją jako definicję ogólną, zachowując kontrolę typu w miejscu deklaracji.
+ *
+ * @param tool Definicja narzędzia o typowanym wejściu.
+ * @returns Definicja narzędzia w postaci ogólnej.
+ */
 function defineTool<I extends Record<string, unknown>>(tool: ToolDefinition<I>): ToolDefinition {
   return tool as unknown as ToolDefinition;
 }
@@ -628,6 +699,14 @@ function requireOperator(context: Pick<ToolContext, "call">, hint = ""): void {
   throw operatorRequired(context.call.tool, context.call.command, hint);
 }
 
+/**
+ * Tworzy błąd o kodzie `operator_required` opisujący narzędzie albo polecenie wymagające roli Operatora.
+ *
+ * @param tool Nazwa narzędzia, którego dotyczy wymaganie.
+ * @param command Nazwa polecenia albo brak polecenia.
+ * @param hint Wskazówka naprawcza; domyślnie pusta.
+ * @returns Błąd narzędzia o kodzie `operator_required`.
+ */
 function operatorRequired(tool: string, command: string | null, hint = ""): ToolError {
   const subject = command === null ? "Narzędzie " + tool : "Polecenie " + command;
   return new ToolError("operator_required", subject + " wymaga roli Operatora.", hint);
@@ -683,3 +762,11 @@ export type {
   CommandSpec,
   CommandToolSpec,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

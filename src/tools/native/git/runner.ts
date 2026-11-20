@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/runner (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia warstwę wywołań programu git przez mechanizm
+//   uruchamiania procesów kontekstu narzędzia, bez powłoki, z limitem czasu i konfiguracją
+//   wyłączającą wykonywanie kodu z repozytorium przy odczycie. Ustala położenie repozytorium,
+//   rozwiązuje ścieżki i rewizje oraz raportuje stan bieżącej gałęzi i operacji w toku.
+// Zależności: operacje synchroniczne systemu plików z modułu `node:fs`, procedury modułu
+//   `node:path`, typ błędu `ToolError` oraz typy kontekstu z sektora rdzenia narzędzi,
+//   a także moduły `policy` i `settings` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from "node:path";
@@ -13,6 +24,7 @@ import type { GitSettings } from "./settings.ts";
 /** Tryb wywołania: odczyt (bez haków, filtrów i blokad), zapis (pełna konfiguracja repozytorium), operacja wewnętrzna (zapis bez haków i filtrów). */
 type Mode = "read" | "write" | "plumbing";
 
+/** Opcje pojedynczego wywołania git: tryb, dopuszczenie kodu błędu, wejście standardowe, zmienne środowiska i limit czasu. */
 interface RunOptions {
   mode?: Mode;
   allowFailure?: boolean;
@@ -21,12 +33,14 @@ interface RunOptions {
   timeoutMs?: number;
 }
 
+/** Wynik zakończonego polecenia git: kod wyjścia oraz treść standardowego wyjścia i wyjścia błędów. */
 interface Completed {
   code: number;
   stdout: string;
   stderr: string;
 }
 
+/** Wzorzec dopuszczalnej nazwy rewizji przekazywanej do programu git. */
 const REVISION = /^[A-Za-z0-9_./~^@{}+,-]+$/;
 const BASE_CONFIG = ["core.quotepath=off", "color.ui=never", "core.fsmonitor=false"];
 const SAFE_CONFIG = ["core.hooksPath=/dev/null", "core.untrackedCache=false"];
@@ -146,6 +160,7 @@ class Git {
   readonly #filters = new Map<string, string[]>();
   readonly #directories = new Map<string, string>();
 
+  /** Tworzy warstwę wywołań dla kontekstu narzędzia i wczytuje ustawienia Operatora programu. */
   constructor(context: ToolContext) {
     this.context = context;
     this.settings = readGitSettings(context.env);
@@ -201,6 +216,7 @@ class Git {
     return this.#adopt(op, located, facts);
   }
 
+  /** Wykonuje polecenie git w trybie odczytu, zapisu albo operacji wewnętrznej i zwraca pełny wynik bez zgłaszania błędu dla kodu różnego od zera. */
   async exec(root: string, args: string[], options: RunOptions = {}): Promise<Completed> {
     const safe = (options.mode ?? "read") !== "write";
     const config = safe ? [...BASE_CONFIG, ...SAFE_CONFIG, ...(await this.#filterOverrides(root))] : BASE_CONFIG;
@@ -234,6 +250,7 @@ class Git {
     return this.#adopt(op, { root: top, gitDirectory }, facts);
   }
 
+  /** Bezwzględna ścieżka katalogu danych repozytorium; wartość jest zapamiętywana między wywołaniami. */
   async gitDirectory(root: string): Promise<string> {
     const known = this.#directories.get(root);
     if (known !== undefined && known !== "") return known;
@@ -266,6 +283,7 @@ class Git {
     return isSensitive(path) || this.context.guard.isProtected(join(root, path), root);
   }
 
+  /** Sprawdza składnię nazwy rewizji i zwraca ją przyciętą; nazwa pusta, zaczynająca się od myślnika albo o niedozwolonych znakach jest odrzucana. */
   revision(value: string, field = "rev"): string {
     const name = value.trim();
     if (name === "" || name.startsWith("-") || !REVISION.test(name)) throw new ToolError("invalid_argument", "Pole " + field + " zawiera niedozwoloną rewizję: " + JSON.stringify(value) + ".");
@@ -280,6 +298,7 @@ class Git {
     return resolved;
   }
 
+  /** Sprawdza poprawność nazwy gałęzi wobec reguł git i zwraca ją przyciętą; nazwa niepoprawna jest odrzucana. */
   async branchName(root: string, value: string, field = "name"): Promise<string> {
     const name = value.trim();
     if (name === "" || name.startsWith("-")) throw new ToolError("invalid_argument", "Pole " + field + " zawiera niedozwoloną nazwę gałęzi: " + JSON.stringify(value) + ".");
@@ -307,3 +326,11 @@ class Git {
 
 export { Git, DIFF_FLAGS, REVISION };
 export type { Mode, RunOptions, Completed };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

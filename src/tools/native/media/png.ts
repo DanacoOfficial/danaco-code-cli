@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: png (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł koduje obraz rastrowy jako plik PNG w odcieniach szarości, który
+//   stanowi wejście rozpoznawania tekstu; przeliczanie wierszy i sumy kontrolnej w wątku głównym
+//   jest dzielone na odcinki, a kompresja przebiega poza wątkiem głównym.
+// Zależności: typ `Bitmap` z definicji backendów, klasa `Slice` z modułu walidacji, funkcja
+//   `deflate` z modułu `node:zlib` oraz funkcja skrótu `Bun.hash.crc32` ze środowiska wykonawczego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { deflate } from "node:zlib";
 import type { Bitmap } from "./backends/types.ts";
@@ -11,7 +20,14 @@ const SIGNATURE: readonly number[] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 
 const ROWS_STEP = 16;
 const CRC_STEP = 1024 * 1024;
 
-/** Wiersze PNG w odcieniach szarości: bajt filtra 0 i jasność każdego piksela. */
+/**
+ * Buduje wiersze obrazu PNG w odcieniach szarości: każdy wiersz rozpoczyna się bajtem filtra
+ * o wartości zero, po którym następuje jasność kolejnych pikseli wyznaczona z kanałów barwnych.
+ *
+ * @param bitmap Obraz źródłowy w formacie RGBA wraz z szerokością i wysokością.
+ * @param slice Mechanizm oddawania sterowania dzielący pracę wątku głównego na odcinki.
+ * @returns Bufor bajtów wierszy obrazu przygotowany do kompresji.
+ */
 async function grayRows(bitmap: Bitmap, slice: Slice): Promise<Uint8Array> {
   const { width, height, rgba } = bitmap;
   const rows = new Uint8Array((width + 1) * height);
@@ -28,11 +44,26 @@ async function grayRows(bitmap: Bitmap, slice: Slice): Promise<Uint8Array> {
   return rows;
 }
 
-/** Kompresja w puli wątków biblioteki: pętla zdarzeń pozostaje wolna. */
+/**
+ * Kompresuje bufor wierszy obrazu algorytmem deflate w puli wątków biblioteki, dzięki czemu
+ * pętla zdarzeń pozostaje nieobciążona.
+ *
+ * @param rows Bufor bajtów wierszy obrazu do skompresowania.
+ * @returns Obietnica rozwiązywana skompresowanym buforem bajtów albo odrzucana błędem kompresji.
+ */
 function compress(rows: Uint8Array): Promise<Uint8Array> {
   return new Promise((resolve, reject) => deflate(rows, { level: 1 }, (error, packed) => (error === null ? resolve(packed) : reject(error))));
 }
 
+/**
+ * Składa pojedynczy segment pliku PNG złożony z długości, czteroznakowego typu, danych oraz sumy
+ * kontrolnej CRC-32 obliczanej odcinkami, aby nie blokować pętli zdarzeń.
+ *
+ * @param type Czteroznakowy identyfikator typu segmentu.
+ * @param data Dane segmentu.
+ * @param slice Mechanizm oddawania sterowania dzielący obliczenie sumy kontrolnej na odcinki.
+ * @returns Bufor bajtów kompletnego segmentu pliku PNG.
+ */
 async function chunk(type: string, data: Uint8Array, slice: Slice): Promise<Uint8Array> {
   const bytes = new Uint8Array(12 + data.length);
   const view = new DataView(bytes.buffer);
@@ -49,8 +80,14 @@ async function chunk(type: string, data: Uint8Array, slice: Slice): Promise<Uint
 }
 
 /**
- * Koduje obraz rastrowy jako PNG w odcieniach szarości: wejście rozpoznawania tekstu.
- * Praca w wątku głównym jest dzielona na odcinki, a kompresja biegnie poza nim.
+ * Koduje obraz rastrowy jako kompletny plik PNG w odcieniach szarości, stanowiący wejście
+ * rozpoznawania tekstu.
+ *
+ * Praca w wątku głównym jest dzielona na odcinki, a kompresja danych obrazu przebiega poza wątkiem
+ * głównym. Wynik łączy sygnaturę pliku oraz segmenty nagłówka, danych obrazu i znacznika końca.
+ *
+ * @param bitmap Obraz źródłowy w formacie RGBA wraz z szerokością i wysokością.
+ * @returns Bufor bajtów kompletnego pliku PNG w odcieniach szarości.
  */
 async function encodePng(bitmap: Bitmap): Promise<Uint8Array> {
   const slice = new Slice();
@@ -70,3 +107,11 @@ async function encodePng(bitmap: Bitmap): Promise<Uint8Array> {
 }
 
 export { encodePng };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

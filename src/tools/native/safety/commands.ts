@@ -1,12 +1,21 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: rozpoznawanie poleceń powłoki o skutku destrukcyjnym.
+// Odpowiedzialność: moduł rozpoznaje w poleceniach powłoki wzorce o skutku edycji, usunięcia, nadpisania
+// albo odrzucenia treści poza narzędziami edycji, bada pojedyncze polecenie oraz wynik analizy wiersza
+// poleceń, a następnie buduje treść alarmu przedstawianego przed wykonaniem.
+// Zależności: moduł korzysta z modelu wiersza poleceń i analizy poleceń rdzenia oraz z oznaczenia alarmu
+// modułu impact.
 
 import type { CommandDialect, CommandLine, CommandUnit, Word } from "../core/index.ts";
 import { ALARM_MARK } from "./impact.ts";
 import { analyzeCommand, hasOption, operands, optionValue } from "../core/index.ts";
 import type { AnalysisOptions, CommandAnalysis, Invocation } from "../core/index.ts";
 
+/** Rodzaj skutku polecenia na plikach: edycja, usunięcie, nadpisanie albo odrzucenie treści. */
 type CommandEffect = "edit" | "delete" | "overwrite" | "discard";
 
 /** Reguła polecenia o skutku edycji albo usuwania plików poza narzędziami edycji. */
@@ -21,6 +30,7 @@ interface CommandPattern {
   programs: readonly string[];
 }
 
+/** Trafienie reguły w poleceniu: identyfikator i skutek reguły, znacznik masowości, opis, fragment polecenia oraz wyznaczone cele. */
 interface CommandHit {
   id: string;
   effect: CommandEffect;
@@ -34,6 +44,7 @@ interface CommandHit {
   roots?: string[];
 }
 
+/** Wynik inspekcji polecenia: trafienia reguł, znacznik skutku masowego oraz zbiorczy wykaz celów. */
 interface CommandInspection {
   hits: CommandHit[];
   mass: boolean;
@@ -386,3 +397,9 @@ function commandAlarm(inspection: CommandInspection): string {
 
 export { DESTRUCTIVE_COMMAND_PATTERNS, UNRESOLVED_PROGRAM, inspectCommand, inspectAnalysis, commandAlarm };
 export type { CommandDialect, CommandEffect, CommandPattern, CommandHit, CommandInspection, InspectOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

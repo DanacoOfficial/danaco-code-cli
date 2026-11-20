@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-tool-handle.
 //
-// Obsługa PreToolUse: narzędzia agenta głównego i podagentów, przepisanie na tło, podpowiedzi o dużym wyniku i powiadomienie o haśle.
+// Odpowiedzialność: moduł obsługuje zdarzenie poprzedzające użycie narzędzia dla agenta głównego i
+// agentów podrzędnych — przenosi wywołania w tło, podpowiada o dużym wyniku oraz powiadamia o
+// odblokowaniu hasłem.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config, moduły messages, python-format i
+// python-path oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { statSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -459,3 +466,8 @@ function handleTool(deps: HandleDeps, event: PyDict): number {
 
 export { OUTPUT, isPasswordMessage, largeResult, forceBackground, forAgent, limitMeasurement, passwordNotice, passwordNoticeSafely, takeFirstPrompt, handleSubagentPrompt, handleToolAgent, handleTool };
 export type { HandlePorts, HandleDeps, Additions };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

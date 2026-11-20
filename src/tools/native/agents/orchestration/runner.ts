@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: runner (składowa orkiestracji programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wykonuje drzewo przebiegu pod limitem równoległości i budżetu:
+//   uruchamia agentów węzłów, prowadzi wachlarze, potoki i panele sędziów, przydziela budżet,
+//   podstawia wartości w zadaniach oraz utrwala stan przebiegu i jego węzłów.
+// Zależności: funkcja opisu błędu i typ zegara rdzenia narzędzi natywnych oraz funkcje i typy
+//   modułów `ports` i `tree`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { errorText } from "../../core/index.ts";
 import type { Clock } from "../../core/index.ts";
@@ -9,9 +18,12 @@ import type { AgentRequest, AgentSnapshot, AgentsPort } from "./ports.ts";
 import { membersOf } from "./tree.ts";
 import type { AgentSpec, FanoutSpec, NodeKind, NodeSpec, PanelSpec, PipelineSpec, RawNode } from "./tree.ts";
 
+/** Stan węzła przebiegu: oczekiwanie, praca, zakończenie, błąd, zatrzymanie albo pominięcie. */
 type NodeRunState = "pending" | "running" | "done" | "failed" | "stopped" | "skipped";
+/** Stan całego przebiegu: praca, zakończenie, błąd, zatrzymanie albo wyczerpanie budżetu. */
 type WorkflowState = "running" | "done" | "failed" | "stopped" | "budget";
 
+/** Rekord węzła przebiegu: identyfikator, rodzaj, głębokość, stan, numer agenta, koszt, tury, wynik i znaczniki czasu. */
 interface NodeRecord {
   id: string;
   kind: NodeKind;
@@ -27,6 +39,7 @@ interface NodeRecord {
   ended_at: number | null;
 }
 
+/** Rekord przebiegu: identyfikator, nazwa, stan, drzewo, wartości domyślne, limity, koszty, znaczniki czasu i węzły. */
 interface WorkflowRecord {
   id: string;
   name: string;
@@ -47,6 +60,7 @@ interface WorkflowRecord {
   nodes: NodeRecord[];
 }
 
+/** Zależności wykonania przebiegu: interfejs agentów, zegar, sygnał zatrzymania, czas zwłoki, zapis stanu i emisja not. */
 interface RunnerDeps {
   agents: AgentsPort;
   clock: Clock;
@@ -80,7 +94,10 @@ const STOP_REASON = "zatrzymanie workflow";
 const DECIDED_REASON = "werdykt panelu rozstrzygnięty";
 const EMPTY: Outcome = { ok: false, text: "", full: "", reason: "" };
 
-/** Licznik wolnych miejsc: `acquire` spełnia się po zwolnieniu miejsca, w kolejności zgłoszeń. */
+/**
+ * Licznik wolnych miejsc równoległości; metoda `acquire` spełnia się po zwolnieniu miejsca w
+ * kolejności zgłoszeń.
+ */
 class Slots {
   #free: number;
   readonly #queue: Array<() => void> = [];
@@ -104,7 +121,12 @@ class Slots {
   }
 }
 
-/** Ostatni werdykt sędziego w tekście wyniku: `true` zatwierdza, `false` odrzuca, `null` oznacza brak werdyktu. */
+/**
+ * Odczytuje ostatni werdykt sędziego z tekstu wyniku.
+ *
+ * @param text Tekst wyniku sędziego.
+ * @returns Wartość prawda przy zatwierdzeniu, wartość fałsz przy odrzuceniu albo `null` przy braku werdyktu.
+ */
 function readVerdict(text: string): boolean | null {
   const last = [...text.matchAll(VERDICT_PATTERN)].at(-1)?.[1]?.toUpperCase();
   if (last === undefined) return null;
@@ -120,12 +142,21 @@ function finalState(snapshot: AgentSnapshot): NodeRunState {
   return snapshot.state === "error" || snapshot.state === "lost" ? "failed" : "stopped";
 }
 
-/** Koszt łączny: węzły bieżące i koszt przebiegów węzłów uruchomionych ponownie. */
+/**
+ * Wyznacza koszt łączny przebiegu, obejmujący koszt węzłów bieżących oraz koszt przebiegów węzłów
+ * uruchomionych ponownie.
+ *
+ * @param record Rekord przebiegu.
+ * @returns Koszt łączny przebiegu.
+ */
 function spentOf(record: WorkflowRecord): number {
   return record.carried_usd + record.nodes.reduce((sum, node) => sum + node.cost_usd, 0);
 }
 
-/** Wykonuje drzewo workflow: wachlarz, potok i panel sędziów pod limitem równoległości i budżetu. */
+/**
+ * Wykonuje drzewo przebiegu, prowadząc wachlarze, potoki i panele sędziów pod limitem równoległości
+ * i budżetu oraz utrwalając stan przebiegu.
+ */
 class WorkflowRunner {
   readonly #record: WorkflowRecord;
   readonly #deps: RunnerDeps;
@@ -139,6 +170,12 @@ class WorkflowRunner {
     this.#slots = new Slots(record.max_parallel);
   }
 
+  /**
+   * Wykonuje przebieg od węzła korzenia i utrwala jego stan końcowy.
+   *
+   * @param root Węzeł korzenia drzewa przebiegu.
+   * @returns Stan końcowy przebiegu.
+   */
   async run(root: NodeSpec): Promise<WorkflowState> {
     const outcome = await this.#run(root, this.#record.input);
     const state: WorkflowState = this.#deps.signal.aborted ? "stopped" : outcome.ok ? "done" : this.#budgetHit ? "budget" : "failed";
@@ -374,3 +411,11 @@ class WorkflowRunner {
 
 export { WorkflowRunner, Slots, readVerdict, placeholders, spentOf };
 export type { NodeRunState, WorkflowState, NodeRecord, WorkflowRecord, RunnerDeps, Outcome };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

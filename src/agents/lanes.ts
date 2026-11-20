@@ -1,12 +1,23 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/lanes.
 //
-// Ewidencja torów uruchomienia agentów (osobna, zagnieżdżona i sąsiednia sesja oraz kopia sesji).
+// Odpowiedzialność: moduł prowadzi ewidencję torów uruchomienia agentów — osobnej, zagnieżdżonej
+// i sąsiedniej sesji oraz kopii sesji — umożliwiając otwieranie, zamykanie oraz wyszukiwanie torów.
+//
+// Zależności: generator identyfikatorów z modułu shared; typy AgentId oraz LaunchMode z modułu
+// agents/types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { newId } from "../shared/index.ts";
 import type { AgentId, LaunchMode } from "./types.ts";
 
+/**
+ * Opis pojedynczego toru uruchomienia agenta: jego identyfikator, tryb uruchomienia,
+ * identyfikator agenta oraz opcjonalny identyfikator sesji nadrzędnej.
+ */
 interface Lane {
   id: string;
   mode: LaunchMode;
@@ -14,22 +25,53 @@ interface Lane {
   parentSessionId: string | undefined;
 }
 
+/**
+ * Rejestr torów uruchomienia agentów utrzymywany w pamięci, udostępniający operacje otwarcia,
+ * zamknięcia oraz wyszukiwania torów.
+ */
 class LaneManager {
   private readonly lanes: Map<string, Lane>;
   constructor() {
     this.lanes = new Map();
   }
+  /**
+   * Otwiera nowy tór uruchomienia dla wskazanego agenta i rejestruje go w ewidencji.
+   *
+   * @param mode Tryb uruchomienia nowego toru.
+   * @param agentId Identyfikator agenta przypisanego do toru.
+   * @param parentSessionId Opcjonalny identyfikator sesji nadrzędnej.
+   * @returns Utworzony tór z nadanym unikatowym identyfikatorem.
+   * @remarks Metoda modyfikuje wewnętrzną ewidencję torów.
+   */
   open(mode: LaunchMode, agentId: AgentId, parentSessionId?: string): Lane {
     const lane: Lane = { id: newId("lane-"), mode, agentId, parentSessionId };
     this.lanes.set(lane.id, lane);
     return lane;
   }
+  /**
+   * Zamyka i usuwa z ewidencji tór o podanym identyfikatorze.
+   *
+   * @param id Identyfikator toru do zamknięcia.
+   * @returns Wartość prawdziwa, gdy tór istniał i został usunięty; w przeciwnym razie fałszywa.
+   * @remarks Metoda modyfikuje wewnętrzną ewidencję torów.
+   */
   close(id: string): boolean {
     return this.lanes.delete(id);
   }
+  /**
+   * Zwraca listę wszystkich aktualnie otwartych torów.
+   *
+   * @returns Nowa tablica zawierająca wszystkie zarejestrowane tory.
+   */
   list(): Lane[] {
     return [...this.lanes.values()];
   }
+  /**
+   * Zwraca tory przypisane do wskazanego agenta.
+   *
+   * @param agentId Identyfikator agenta, dla którego wyszukiwane są tory.
+   * @returns Nowa tablica torów przypisanych do podanego agenta.
+   */
   byAgent(agentId: AgentId): Lane[] {
     return [...this.lanes.values()].filter((lane) => lane.agentId === agentId);
   }
@@ -37,3 +79,8 @@ class LaneManager {
 
 export { LaneManager };
 export type { Lane };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

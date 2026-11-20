@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/delete/references (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi kontrolę kompletności usunięcia: wyszukuje odwołania do
+//   usuwanych plików i katalogów pozostające w plikach nieobjętych usunięciem, rozpoznaje
+//   wiersze importu wskazujące usuwany moduł lub katalog, obejmuje kontrolą pliki modułów
+//   wewnątrz usuwanych katalogów oraz składa grupy alarmu i zwięzły wykaz pozostawionych odwołań.
+// Zależności: moduły `node:fs` i `node:path`, typ kontekstu oraz funkcje i typy analizy odwołań
+//   z sektora rdzenia narzędzi i programu bezpieczeństwa oraz moduł `targets` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readdirSync } from "node:fs";
 import type { Dirent } from "node:fs";
@@ -17,6 +27,7 @@ interface Leftover {
   report: ReferenceReport;
 }
 
+/** Podsumowanie kontroli kompletności: pozostawione odwołania oraz liczba pozycji pominiętych po przekroczeniu limitu. */
 interface LeftoverSummary {
   leftovers: Leftover[];
   /** Liczba pozycji pominiętych w kontroli po przekroczeniu limitu Operatora. */
@@ -214,3 +225,11 @@ function describeLeftovers(summary: LeftoverSummary, checked: boolean, perTarget
 
 export { leftoverReferences, referenceGroups, describeLeftovers, projectRoot, searchName };
 export type { Leftover, LeftoverSummary };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

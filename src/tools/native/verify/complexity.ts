@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — pomiar złożoności cyklomatycznej.
+ *
+ * Moduł wyznacza złożoność cyklomatyczną poszczególnych funkcji i metod pliku kodu źródłowego,
+ * zliczając punkty decyzji właściwe dla języka: instrukcje warunkowe, pętle, gałęzie wyboru,
+ * obsługę wyjątków, operator warunkowy oraz operatory logiczne, z pominięciem komentarzy i napisów.
+ * Rozpoznaje języki o składni nawiasowej, Pythona na podstawie wcięć oraz języki skryptowe
+ * ze struktury kodu.
+ *
+ * Zależności: moduł ścieżek środowiska wykonawczego, moduł kontroli bezpieczeństwa rozpoznający
+ * regiony i strukturę kodu oraz moduł analizy funkcji skryptowych programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { extname } from "node:path";
 import { languageOf, maskNonCode, outline, scanRegions } from "../safety/index.ts";
@@ -158,3 +171,10 @@ function complexityOf(code: string, python: boolean): number {
 
 export { functionComplexities, complexityOf };
 export type { FunctionComplexity };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

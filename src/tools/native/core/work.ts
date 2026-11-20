@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: work (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi rejestr zadań wykonywanych w tle. Przydziela kolejne
+//   identyfikatory zadań, utrwala ich stan w plikach katalogu sesji, uzupełnia rekordy wczytane z
+//   dysku o pola domyślne, usuwa z pamięci rekordy zadań zakończonych oraz oznacza jako utracone
+//   zadania, których proces gospodarza nie istnieje.
+// Zależności: moduł `node:fs` do przeglądu katalogu, kontrakt zegara, klasa błędu narzędzia i
+//   typ rekordu zadania z modułu kontraktu oraz magazyn plików sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readdirSync } from "node:fs";
 import type { Clock } from "./clock.ts";
@@ -8,6 +18,7 @@ import { ToolError } from "./contract.ts";
 import type { WorkRecord } from "./contract.ts";
 import type { SessionStore } from "./session.ts";
 
+/** Nazwa podkatalogu sesji przechowującego pliki stanu zadań w tle. */
 const WORK_DIRECTORY = "work";
 const WORK_FILE = /^work-(\d+)\.json$/;
 const ALLOCATION_ATTEMPTS = 1000;
@@ -16,14 +27,20 @@ function workNumber(id: string): number {
   return Number.parseInt(id.replace(/^work-/, ""), 10);
 }
 
+/**
+ * Rozstrzyga, czy rekord zadania opisuje stan końcowy.
+ *
+ * @param record Rekord zadania w tle.
+ * @returns Wartość `true`, gdy zadanie nie jest ani w kolejce, ani w trakcie wykonywania.
+ */
 function isFinished(record: WorkRecord): boolean {
   return record.state !== "queued" && record.state !== "running";
 }
 
-/** Pola rekordu dodane po pierwszym wydaniu; rekord z dysku bez nich dostaje wartości domyślne. */
-/** Rekord z kompletem pól; taki zapisuje i zwraca rejestr. */
+/** Rekord zadania z kompletem pól; w takiej postaci rejestr zapisuje go i zwraca wywołującemu. */
 type StoredWork = Required<WorkRecord>;
 
+/** Pola rekordu dodane po pierwszym wydaniu; rekord wczytany z dysku bez nich otrzymuje te wartości domyślne. */
 const ADDED_FIELDS: Pick<StoredWork, "exitCode" | "signal" | "origin" | "role" | "actor" | "pool" | "control" | "delivery" | "delivered"> = {
   exitCode: null,
   signal: null,
@@ -36,6 +53,7 @@ const ADDED_FIELDS: Pick<StoredWork, "exitCode" | "signal" | "origin" | "role" |
   delivered: null,
 };
 
+/** Zbiór opcjonalnych cech zadania ustalanych przy jego utworzeniu, takich jak pochodzenie, rola i tryb doręczenia. */
 type WorkTraits = Partial<Pick<StoredWork, "origin" | "role" | "actor" | "pool" | "control" | "delivery">>;
 
 function hostAlive(pid: number): boolean {
@@ -92,11 +110,22 @@ class WorkRegistry {
     throw new ToolError("work_unavailable", "Nie udało się przydzielić identyfikatora zadania w tle.");
   }
 
+  /**
+   * Utrwala rekord zadania w pamięci oraz w pliku stanu, nadpisując poprzednią zawartość.
+   *
+   * @param record Rekord zadania do zapisania.
+   */
   save(record: WorkRecord): void {
     this.#records.set(record.id, record);
     this.#store.write(this.#file(record.id), JSON.stringify(record));
   }
 
+  /**
+   * Zwraca rekord zadania uzupełniony o pola domyślne, pobierając go z pamięci lub wczytując z dysku.
+   *
+   * @param id Identyfikator zadania w postaci `work-N`.
+   * @returns Rekord zadania albo `undefined`, gdy zadanie nie istnieje lub identyfikator jest niepoprawny.
+   */
   get(id: string): StoredWork | undefined {
     const known = this.#records.get(id);
     if (known !== undefined) return { ...ADDED_FIELDS, ...known };
@@ -110,6 +139,7 @@ class WorkRegistry {
     return this.#records.delete(id);
   }
 
+  /** Zwraca wszystkie znane zadania, łącząc rekordy z pamięci i z dysku, uporządkowane rosnąco według numeru. */
   list(): StoredWork[] {
     const ids = new Set([...this.#records.keys(), ...this.#numbersOnDisk().map((number) => "work-" + number)]);
     return [...ids]
@@ -152,3 +182,11 @@ class WorkRegistry {
 
 export { WORK_DIRECTORY, WorkRegistry, isFinished };
 export type { StoredWork, WorkTraits };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

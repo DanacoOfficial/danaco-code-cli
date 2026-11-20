@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: embedded (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł analizuje kod przekazywany interpreterom osadzonym w celu wykrycia treści
+//   nieodpowiedniej do uruchomienia na pierwszym planie: wstrzymań, pętli bez końca, zajętego
+//   oczekiwania, nasłuchu i połączeń sieciowych oraz treści o nazwie wyliczanej dynamicznie. Rozpoznaje
+//   także polecenia uruchamiane z kodu, w tym złożone z łączonych napisów i zapisane kodami znaków.
+// Zależności: brak zależności od innych modułów sektora; moduł operuje wyłącznie na treści kodu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 /** Ustalenie w kodzie wbudowanym interpretera: wstrzymanie albo treść nieustalona statycznie. */
 interface CodeFinding {
@@ -153,3 +162,11 @@ function inspectCode(code: string): CodeFinding | null {
 
 export { inspectCode, codeLaunches, foldCode, joinLiterals };
 export type { CodeFinding, CodeLaunches };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

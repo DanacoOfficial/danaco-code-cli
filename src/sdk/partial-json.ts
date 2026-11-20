@@ -1,9 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Parser częściowego JSON odczytuje niedokończone wejście narzędzia ze strumienia: tokenizuje,
-// przycina urwany ogon i domyka nawiasy; reguły jak w oryginale.
+// Moduł: partial-json (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł parsuje niedokończone wejście narzędzia odebrane ze strumienia; tokenizuje
+//   tekst, przycina urwany ogon oraz domyka otwarte struktury, odtwarzając poprawny dokument JSON.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 type TokenType = "brace" | "paren" | "separator" | "delimiter" | "string" | "number" | "name";
 
@@ -157,3 +160,9 @@ function parsePartialJson(text: string): unknown {
 
 export type { Token, TokenType };
 export { tokenize, trimTokens, closeTokens, serializeTokens, parsePartialJson, NAME_WORDS };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

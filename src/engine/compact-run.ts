@@ -3,10 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Jeden przebieg kompakcji według pierwowzoru: hook PreCompact, żądanie streszczenia ze wspólnym
-// prefiksem tury i powrotem do żądania samodzielnego, ponowienia po `prompt is too long`, walidacja
-// bloku `<summary>`, przywrócenie ostatnio czytanych plików, hooki SessionStart i PostCompact oraz
-// granica `compact_boundary`. Zastąpienie kompakcji przez punkt rozszerzenia `session.compact`.
+// Moduł: pojedynczy przebieg kompakcji rozmowy w Code CLI.
+// Odpowiedzialność: moduł wykonuje jeden przebieg kompakcji według pierwowzoru, obejmujący hook
+// PreCompact, żądanie streszczenia ze wspólnym prefiksem tury oraz powrotem do żądania samodzielnego,
+// ponowienia po odpowiedzi `prompt is too long`, walidację bloku `<summary>`, przywrócenie ostatnio
+// czytanych plików, hooki SessionStart i PostCompact oraz granicę `compact_boundary`. Punkt rozszerzenia
+// `session.compact` może zastąpić wbudowaną kompakcję.
+// Zależności: moduł korzysta z node:crypto, node:fs i node:path, warstw core, hooks, shared i sdk oraz
+// modułów compact-prompt i loop.
 
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -21,6 +25,7 @@ import { BLOCKED_BY_HOOK, CONVERSATION_TOO_LONG, NO_SUMMARY_BLOCK, NO_SUMMARY_TE
 import { drainRequest, isPromptTooLongError, replyText } from "./loop.ts";
 import type { PrepareHint, RequestBase } from "./loop.ts";
 
+/** Przyczyna nieudanej kompakcji zgodna z pierwowzorem (`tengu_compact_failed`). */
 type CompactFailureReason = "prompt_too_long" | "no_summary" | "no_summary_block" | "api_error" | "hook_blocked" | "not_enough_messages" | "disabled";
 
 /** Nieudana kompakcja z przyczyną pierwowzoru (`tengu_compact_failed`); historia pozostaje bez zmian. */
@@ -65,11 +70,13 @@ interface CompactionOutcome {
   request?: SummaryRequest;
 }
 
+/** Wynik przebiegu kompakcji: rozstrzygnięcie kompakcji oraz nowa historia rozmowy. */
 interface CompactRun {
   outcome: CompactionOutcome;
   history: MessageParam[];
 }
 
+/** Port uruchamiania hooków kompakcji dla wskazanego celu oraz ładunku. */
 interface HookPort {
   run(target: HookTarget, payload: Record<string, unknown>, signal: AbortSignal): Promise<DispatchResult>;
 }
@@ -89,6 +96,7 @@ interface CompactPorts {
   discoveredTools(): readonly string[];
 }
 
+/** Kontekst przebiegu kompakcji: zależności, żądanie bazowe, sygnał przerwania oraz czas rozpoczęcia. */
 interface RunContext {
   ports: CompactPorts;
   base: RequestBase;
@@ -114,6 +122,7 @@ interface CompactPlan {
   precomputed?: boolean;
 }
 
+/** Odpowiedź streszczenia: treść, zużycie, liczba ponowień oraz tryb żądania. */
 interface SummaryReply {
   text: string;
   usage: Usage | undefined;
@@ -280,12 +289,14 @@ async function restoreFiles(context: RunContext, plan: CompactPlan): Promise<Con
   return blocks;
 }
 
+/** Uruchamia hook SessionStart po kompakcji i zwraca jego konteksty jako bloki przypomnienia. */
 async function sessionStart(context: RunContext): Promise<ContentBlockParam[]> {
   const result = await context.ports.hooks.run("SessionStart", { source: "compact" }, context.signal);
   for (const notice of result.notices) context.ports.notify(notice);
   return result.contexts.map((text) => ({ type: "text", text: reminder(text) }));
 }
 
+/** Uruchamia hook PostCompact ze streszczeniem oraz przekazuje jego powiadomienia Operatorowi. */
 async function postCompact(context: RunContext, trigger: CompactTrigger, summary: string): Promise<void> {
   const result = await context.ports.hooks.run("PostCompact", { trigger, compact_summary: summary }, context.signal);
   for (const notice of result.notices) context.ports.notify(notice);
@@ -410,3 +421,9 @@ async function replaceByHook(context: RunContext, trigger: CompactTrigger, preTo
 
 export { CompactFailure, compactSite, finishRun, replaceByHook, requestSummary, runCompaction };
 export type { CompactFailureReason, CompactPlan, CompactPorts, CompactRun, CompactionOutcome, HookPort, KeptRange, RunContext, SiteDecision, SummaryReply, SummaryRequest };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

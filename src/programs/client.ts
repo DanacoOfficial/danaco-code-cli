@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Klient MCP nad dowolnym transportem z kontraktu: koreluje identyfikatory żądań, pilnuje limitu
-// czasu i rozmiaru wyniku, rozsyła powiadomienia serwera i obsługuje żądania serwera przez
-// zarejestrowane handlery. Treść serwera jest danymi, więc wynik ponad limit daje błąd too_large.
+// Moduł: klient połączenia z programem nad dowolnym transportem.
+// Odpowiedzialność: moduł udostępnia klienta połączenia z programem działającego nad dowolnym
+// transportem z kontraktu. Klient koreluje identyfikatory żądań, pilnuje limitu czasu wywołania oraz
+// górnego rozmiaru wyniku, rozsyła powiadomienia serwera i obsługuje żądania serwera przez zarejestrowane
+// procedury obsługi. Treść serwera jest traktowana jako dane, dlatego wynik przekraczający limit zwraca
+// błąd przekroczenia rozmiaru.
+// Zależności: moduł korzysta z funkcji err i ok oraz typów Clock i Result modułu shared, z typów modelu
+// połączenia z programem oraz z typów wiadomości, klienta, transportu i konfiguracji transportu.
 
 import { err, ok } from "../shared/index.ts";
 import type { Clock, Result } from "../shared/index.ts";
@@ -24,13 +29,14 @@ import type {
   TransportErrorCode,
 } from "./transport-types.ts";
 
-/** Dane klienta dołączane do żądania initialize jako tożsamość klienta MCP. */
+/** Dane klienta dołączane do żądania inicjalizacji jako tożsamość klienta: wersja protokołu, nazwa oraz wersja. */
 interface McpClientInfo {
   protocolVersion: string;
   name: string;
   version: string;
 }
 
+/** Domyślne dane klienta stosowane, gdy integrator nie poda własnej tożsamości klienta. */
 const DEFAULT_CLIENT_INFO: McpClientInfo = {
   protocolVersion: "2025-06-18",
   name: "danaco-code",
@@ -43,7 +49,13 @@ function clientError(code: TransportErrorCode, message: string): TransportError 
   return { code, message };
 }
 
-/** Liczy rozmiar wyniku w bajtach UTF-8; wartość pusta ma rozmiar zero. */
+/**
+ * Oblicza rozmiar wartości w bajtach kodowania UTF-8 po serializacji do JSON; wartość nieokreślona ma
+ * rozmiar zero.
+ *
+ * @param value Wartość, której rozmiar w bajtach jest obliczany.
+ * @returns Rozmiar wartości w bajtach kodowania UTF-8.
+ */
 function byteLength(value: unknown): number {
   if (value === undefined) return 0;
   return Buffer.byteLength(JSON.stringify(value) ?? "", "utf8");
@@ -66,7 +78,12 @@ interface PendingCall {
   cancel(): void;
 }
 
-/** Klient korelujący żądania JSON-RPC jednego serwera MCP nad wstrzykniętym transportem. */
+/**
+ * Klient połączenia z programem korelujący żądania JSON-RPC jednego serwera nad dostarczonym
+ * transportem. Klasa otwiera transport przy pierwszym wywołaniu, koreluje odpowiedzi z żądaniami po
+ * identyfikatorze, egzekwuje limit czasu wywołania oraz górny rozmiar wyniku, rozsyła powiadomienia
+ * serwera i obsługuje żądania serwera przez zarejestrowane procedury obsługi.
+ */
 class StandardMcpClient implements McpClient {
   readonly serverName: string;
   capabilities: ServerCapabilities = {};
@@ -91,6 +108,7 @@ class StandardMcpClient implements McpClient {
     this.#info = info;
   }
 
+  /** Wskazuje, czy klient albo jego transport został zamknięty. */
   get closed(): boolean {
     return this.#closed || this.#transport.closed;
   }
@@ -166,6 +184,13 @@ class StandardMcpClient implements McpClient {
     this.#pending.clear();
   }
 
+  /**
+   * Otwiera transport i wykonuje inicjalizację połączenia: wysyła żądanie inicjalizacji z danymi i
+   * możliwościami klienta, zapisuje możliwości serwera, a następnie wysyła powiadomienie o zakończeniu
+   * inicjalizacji.
+   *
+   * @returns Wynik pomyślny z wynikiem inicjalizacji serwera albo wynik błędu transportu.
+   */
   async initialize(): Promise<Result<InitializeResult, TransportError>> {
     const opened = await this.#ensureOpen();
     if (!opened.ok) return opened;
@@ -182,6 +207,16 @@ class StandardMcpClient implements McpClient {
     return ok(init);
   }
 
+  /**
+   * Wysyła żądanie o wskazanej metodzie i parametrach, otwierając w razie potrzeby transport. Zamknięty
+   * klient zwraca błąd zamknięcia, a brak odpowiedzi w obowiązującym limicie czasu zwraca błąd przekroczenia
+   * czasu wywołania.
+   *
+   * @param method Nazwa metody żądania wysyłanego do serwera.
+   * @param params Opcjonalne parametry żądania.
+   * @param options Opcje wywołania obejmujące limit czasu oraz sygnał przerwania.
+   * @returns Wynik pomyślny z wynikiem odpowiedzi serwera albo wynik błędu transportu.
+   */
   request(method: string, params?: unknown, options: McpCallOptions = {}): Promise<Result<unknown, TransportError>> {
     return this.#ensureOpen().then((opened) => {
       if (!opened.ok) return opened;
@@ -226,10 +261,23 @@ class StandardMcpClient implements McpClient {
     });
   }
 
+  /**
+   * Wysyła do serwera powiadomienie o wskazanej metodzie i parametrach, bez oczekiwania na odpowiedź.
+   *
+   * @param method Nazwa metody powiadomienia wysyłanego do serwera.
+   * @param params Opcjonalne parametry powiadomienia.
+   */
   notify(method: string, params?: unknown): void {
     void this.#transport.send({ jsonrpc: "2.0", method, ...(params !== undefined ? { params } : {}) });
   }
 
+  /**
+   * Rejestruje procedurę odbioru powiadomień serwera o wskazanej metodzie.
+   *
+   * @param method Nazwa metody powiadomienia, dla którego rejestrowany jest odbiór.
+   * @param handler Procedura wywoływana z parametrami powiadomienia przy jego nadejściu.
+   * @returns Funkcja wyrejestrowująca procedurę odbioru po jej wywołaniu.
+   */
   onNotification(method: string, handler: (params: unknown) => void): () => void {
     const handlers = this.#notifications.get(method) ?? new Set();
     handlers.add(handler);
@@ -239,6 +287,13 @@ class StandardMcpClient implements McpClient {
     };
   }
 
+  /**
+   * Rejestruje procedurę obsługi żądania serwera o wskazanej metodzie.
+   *
+   * @param method Nazwa metody żądania serwera, dla którego rejestrowana jest procedura obsługi.
+   * @param handler Procedura obsługi wywoływana z parametrami żądania serwera.
+   * @returns Funkcja wyrejestrowująca procedurę obsługi po jej wywołaniu.
+   */
   handleServerRequest(method: string, handler: ServerRequestHandler): () => void {
     this.#serverHandlers.set(method, handler);
     return () => {
@@ -246,20 +301,37 @@ class StandardMcpClient implements McpClient {
     };
   }
 
+  /** Zamyka klienta i transport: odrzuca oczekujące żądania błędem zamknięcia oraz zamyka transport. */
   close(): void {
     this.#onClosed("the MCP client was closed locally");
     this.#transport.close();
   }
 
+  /** Zwraca tekstowy opis diagnostyczny transportu klienta. */
   diagnostics(): string {
     return this.#transport.diagnostics();
   }
 }
 
-/** Buduje klienta MCP korelującego żądania nad dowolnym transportem; zgodny z `McpClientFactory`. */
+/**
+ * Buduje klienta połączenia z programem korelującego żądania nad dowolnym transportem, zgodnego z
+ * kontraktem funkcji tworzącej klienta.
+ *
+ * @param serverName Nazwa serwera przypisana tworzonemu klientowi.
+ * @param transport Transport, nad którym działa klient.
+ * @param deps Zależności transportu obejmujące limity, zegar oraz porty.
+ * @param info Opcjonalne dane klienta; ich brak stosuje dane domyślne.
+ * @returns Klient połączenia z programem gotowy do inicjalizacji i wywołań.
+ */
 function createMcpClient(serverName: string, transport: McpTransport, deps: TransportDeps, info?: McpClientInfo): McpClient {
   return new StandardMcpClient(serverName, transport, deps, info ?? DEFAULT_CLIENT_INFO);
 }
 
 export { createMcpClient, StandardMcpClient, DEFAULT_CLIENT_INFO, byteLength };
 export type { McpClientInfo };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

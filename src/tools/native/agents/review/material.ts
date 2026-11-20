@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: material (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł zbiera materiał przeglądu dla wybranego celu — rewizji, zmian
+//   przygotowanych, wskazanych plików, zmian agenta albo drzewa roboczego — pomija pliki chronione,
+//   maskuje wartości wyglądające na sekrety i wyznacza odcisk stanu przedmiotu przeglądu.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu, funkcja
+//   maskowania i typ kontekstu rdzenia narzędzi natywnych, funkcje modułu bezpieczeństwa oraz
+//   operacje git i dostęp do usługi programu agents z modułów `gitops` i `services`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -10,6 +20,7 @@ import { sha256, splitLines } from "../../safety/index.ts";
 import { checkedRevision, git, revision, splitZero, topLevel, treeFingerprint } from "./gitops.ts";
 import { agentsService, agentsSetting } from "./services.ts";
 
+/** Materiał przeglądu: rodzaj celu, przedmiot, katalog roboczy, wykaz plików, treść oraz liczniki plików pominiętych i zamaskowanych sekretów. */
 interface Material {
   kind: "worktree" | "revision" | "staged" | "files" | "agent";
   subject: string;
@@ -90,7 +101,15 @@ async function repositoryMaterial(input: Record<string, unknown>, context: ToolC
   return { kind: "worktree", subject: "zmiany drzewa roboczego względem HEAD", ...common, ...(await diffMaterial(context, root, ["HEAD"], true)) };
 }
 
-/** Zbiera materiał przeglądu dla dokładnie jednego celu: rewizji, zmian przygotowanych, plików, agenta albo drzewa roboczego. */
+/**
+ * Zbiera materiał przeglądu dla dokładnie jednego celu: rewizji, zmian przygotowanych, wskazanych
+ * plików, zmian agenta albo drzewa roboczego, kontroluje rozmiar materiału i maskuje sekrety.
+ *
+ * @param input Parametry wywołania wskazujące cel przeglądu.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Zebrany materiał przeglądu z zamaskowaną treścią.
+ * @throws ToolError, gdy cele wykluczają się, brak zmian do przeglądu albo materiał przekracza dopuszczalny rozmiar.
+ */
 async function collectMaterial(input: Record<string, unknown>, context: ToolContext): Promise<Material> {
   const chosen = TARGET_PARAMETERS.filter((name) => input[name] !== undefined && input[name] !== false);
   if (chosen.length > 1) throw new ToolError("invalid_argument", "Parametry " + chosen.join(", ") + " wykluczają się.", "Podaj jeden cel przeglądu.");
@@ -105,7 +124,14 @@ async function collectMaterial(input: Record<string, unknown>, context: ToolCont
   return { ...material, text, maskedSecrets: kinds.length };
 }
 
-/** Odcisk stanu przedmiotu przeglądu; różnica odcisków przed panelem i po nim oznacza zmianę plików w trakcie przeglądu. */
+/**
+ * Wyznacza odcisk stanu przedmiotu przeglądu; różnica odcisków przed panelem i po nim oznacza
+ * zmianę plików w trakcie przeglądu.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param material Materiał przeglądu, którego odcisk jest wyznaczany.
+ * @returns Odcisk stanu przedmiotu przeglądu.
+ */
 async function materialFingerprint(context: ToolContext, material: Material): Promise<string> {
   if (material.repository) return treeFingerprint(context, material.directory);
   return sha256(material.files.map((path) => path + " " + (existsSync(path) ? sha256(readFileSync(path)) : "-")).join("\n"));
@@ -113,3 +139,11 @@ async function materialFingerprint(context: ToolContext, material: Material): Pr
 
 export { collectMaterial, materialFingerprint };
 export type { Material };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

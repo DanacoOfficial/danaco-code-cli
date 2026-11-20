@@ -1,23 +1,40 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Kompaktacja rozmowy: granica kompaktacji, wyłącznik zapętlenia, czyszczenie starych wyników narzędzi
-// (mikrokompaktacja), zajętość kontekstu, grupy rund i odcinanie najstarszych rund po `prompt is too long`.
+// -----------------------------------------------------------------------------
+// Moduł: compaction (sektor core Danaco Code).
+// Odpowiedzialność: moduł realizuje kompaktację rozmowy. Tworzy granicę kompaktacji, wyznacza
+//   wyłącznik zapętlenia, czyści dawne wyniki narzędzi w ramach mikrokompaktacji, szacuje zajętość
+//   kontekstu, grupuje rundy wywołań interfejsu oraz odcina najstarsze rundy po komunikacie o zbyt
+//   długim proście.
+// Zależności: typ `CoreConfig` z modułu konfiguracji rdzenia oraz typ `EventInput` z modułu zdarzeń.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { CoreConfig } from "./keys.ts";
 import type { EventInput } from "./event.ts";
 
+/**
+ * Wyzwalacz kompaktacji: `auto` automatyczny, `manual` ręczny, `sdk` z poziomu zestawu
+ * programistycznego, `hint` z podpowiedzi.
+ */
 type CompactTrigger = "auto" | "manual" | "sdk" | "hint";
 
-/** Pozycje w historii po kompakcji: wiadomość streszczenia oraz pierwsza i ostatnia wiadomość zachowana. */
+/**
+ * Pozycje zachowane w historii po kompaktacji. Pole `anchorIndex` wskazuje wiadomość streszczenia,
+ * a pola `headIndex` oraz `tailIndex` pierwszą i ostatnią zachowaną wiadomość.
+ */
 interface PreservedSegment {
   readonly anchorIndex: number;
   readonly headIndex: number;
   readonly tailIndex: number;
 }
 
+/**
+ * Metadane granicy kompaktacji. Obejmują wyzwalacz, liczbę tokenów przed i po kompaktacji, kontekst
+ * operatora, liczbę streszczonych wiadomości, czas trwania, zachowany segment, znacznik wstępnego
+ * przeliczenia oraz listę narzędzi wykrytych przed kompaktacją.
+ */
 interface CompactMetadata {
   readonly trigger: CompactTrigger;
   readonly preTokens: number;
@@ -30,6 +47,11 @@ interface CompactMetadata {
   readonly preCompactDiscoveredTools?: readonly string[];
 }
 
+/**
+ * Granica kompaktacji wstawiana do historii jako wiadomość systemowa. Obejmuje typ i podtyp
+ * wiadomości, treść, znaczniki prezentacji, identyfikator, znacznik czasu, metadane kompaktacji
+ * oraz opcjonalny identyfikator logicznego rodzica.
+ */
 interface CompactBoundary {
   readonly type: "system";
   readonly subtype: "compact_boundary";
@@ -42,6 +64,9 @@ interface CompactBoundary {
   readonly logicalParentUuid?: string;
 }
 
+/**
+ * Opcje budowy granicy kompaktacji dostarczające metadanych mierzonych oraz kontekstu operatora.
+ */
 interface CompactBoundaryOptions {
   readonly logicalParentUuid?: string;
   readonly userContext?: string;
@@ -53,6 +78,12 @@ interface CompactBoundaryOptions {
   readonly preCompactDiscoveredTools?: readonly string[];
 }
 
+/**
+ * Buduje część metadanych kompaktacji składającą się z pól mierzonych, pomijając pola nieustawione.
+ *
+ * @param options Opcje budowy granicy kompaktacji.
+ * @returns Częściowe metadane zawierające wyłącznie pola ustawione.
+ */
 function measuredMetadata(options: CompactBoundaryOptions): Partial<CompactMetadata> {
   return {
     ...(options.postTokens !== undefined && { postTokens: options.postTokens }),
@@ -63,7 +94,17 @@ function measuredMetadata(options: CompactBoundaryOptions): Partial<CompactMetad
   };
 }
 
-/** Identyfikator i czas przychodzą z zewnątrz, więc funkcja jest czysta i odtwarzalna. */
+/**
+ * Buduje granicę kompaktacji. Identyfikator oraz znacznik czasu są przekazywane z zewnątrz, dzięki
+ * czemu funkcja pozostaje czysta i odtwarzalna.
+ *
+ * @param trigger Wyzwalacz kompaktacji.
+ * @param preTokens Liczba tokenów przed kompaktacją.
+ * @param options Opcje budowy granicy kompaktacji.
+ * @param uuid Identyfikator granicy kompaktacji.
+ * @param timestamp Znacznik czasu granicy kompaktacji.
+ * @returns Granica kompaktacji z pełnymi metadanymi.
+ */
 function compactBoundary(trigger: CompactTrigger, preTokens: number, options: CompactBoundaryOptions, uuid: string, timestamp: string): CompactBoundary {
   return {
     type: "system",
@@ -78,6 +119,9 @@ function compactBoundary(trigger: CompactTrigger, preTokens: number, options: Co
   };
 }
 
+/**
+ * Blok treści wiadomości rozmowy: tekst, użycie narzędzia, wynik narzędzia, obraz albo dokument.
+ */
 type ContentBlock =
   | { readonly type: "text"; readonly text: string }
   | { readonly type: "tool_use"; readonly id: string; readonly name: string; readonly input?: unknown }
@@ -85,6 +129,10 @@ type ContentBlock =
   | { readonly type: "image"; readonly source?: unknown }
   | { readonly type: "document"; readonly source?: unknown };
 
+/**
+ * Wiadomość rozmowy. Pole `type` określa rodzaj wiadomości, pole `subtype` jej podtyp, pole `uuid`
+ * identyfikator, a pole `message` treść wraz z opcjonalnym identyfikatorem.
+ */
 interface ConversationMessage {
   readonly type: "user" | "assistant" | "system" | "progress" | "attachment" | string;
   readonly subtype?: string;
@@ -97,6 +145,10 @@ function blocksOf(message: ConversationMessage): readonly ContentBlock[] {
   return Array.isArray(content) ? content : [];
 }
 
+/**
+ * Stan wykrywania zapętlenia kompaktacji. Obejmuje znacznik niedawnej kompaktacji, identyfikator
+ * i licznik tury, liczbę kolejnych niepowodzeń oraz liczbę kolejnych szybkich zapełnień kontekstu.
+ */
 interface ThrashState {
   readonly compacted: boolean;
   readonly turnId: string;
@@ -105,25 +157,55 @@ interface ThrashState {
   readonly consecutiveRapidRefills: number;
 }
 
+/**
+ * Wynik kroku wykrywania zapętlenia. Pole `action` określa dalsze postępowanie: kontynuację albo
+ * zadziałanie wyłącznika, a pole `consecutiveRapidRefills` liczbę kolejnych szybkich zapełnień.
+ */
 interface ThrashStep {
   readonly action: "proceed" | "trip";
   readonly consecutiveRapidRefills: number;
 }
 
-/** Osiągnięcie `thrashTrips` szybkich zapełnień z rzędu uruchamia wyłącznik `trip`. */
+/**
+ * Wykonuje krok wykrywania zapętlenia kompaktacji. Osiągnięcie skonfigurowanej liczby kolejnych
+ * szybkich zapełnień kontekstu uruchamia wyłącznik.
+ *
+ * @param previous Poprzedni stan wykrywania zapętlenia albo wartość nieokreślona.
+ * @param config Konfiguracja z liczbą tur i progiem zadziałania wyłącznika.
+ * @returns Wynik kroku z dalszym postępowaniem oraz licznikiem szybkich zapełnień.
+ */
 function thrashStep(previous: ThrashState | undefined, config: Pick<CoreConfig, "thrashTurns" | "thrashTrips">): ThrashStep {
   const rapid = previous?.compacted === true && previous.turnCounter < config.thrashTurns ? previous.consecutiveRapidRefills + 1 : 0;
   return { action: rapid >= config.thrashTrips ? "trip" : "proceed", consecutiveRapidRefills: rapid };
 }
 
+/**
+ * Buduje stan wykrywania zapętlenia bezpośrednio po kompaktacji.
+ *
+ * @param turnId Identyfikator bieżącej tury.
+ * @param consecutiveRapidRefills Liczba kolejnych szybkich zapełnień kontekstu.
+ * @returns Stan wykrywania zapętlenia po kompaktacji.
+ */
 function afterCompaction(turnId: string, consecutiveRapidRefills: number): ThrashState {
   return { compacted: true, turnId, turnCounter: 0, consecutiveFailures: 0, consecutiveRapidRefills };
 }
 
+/**
+ * Zwiększa licznik tury w stanie wykrywania zapętlenia.
+ *
+ * @param state Bieżący stan wykrywania zapętlenia.
+ * @returns Stan z licznikiem tury zwiększonym o jeden.
+ */
 function nextTurn(state: ThrashState): ThrashState {
   return { ...state, turnCounter: state.turnCounter + 1 };
 }
 
+/**
+ * Buduje komunikat ostrzegający o zapętleniu automatycznej kompaktacji.
+ *
+ * @param config Konfiguracja z liczbą tur oraz progiem zadziałania wyłącznika.
+ * @returns Treść komunikatu o zapętleniu kompaktacji.
+ */
 function thrashMessage(config: Pick<CoreConfig, "thrashTurns" | "thrashTrips">): string {
   return (
     `Autocompact is thrashing: the context refilled to the limit within ${config.thrashTurns} turns of the previous compact, ` +
@@ -132,19 +214,25 @@ function thrashMessage(config: Pick<CoreConfig, "thrashTurns" | "thrashTrips">):
   );
 }
 
-/** Tekst zastępujący wyczyszczony wynik narzędzia, zgodny z pierwowzorem. */
+/** Tekst zastępujący wyczyszczony wynik narzędzia podczas mikrokompaktacji. */
 const CLEARED_PLACEHOLDER = "[Old tool result content cleared]";
 
+/** Przedrostek oznaczający utrwalony wynik narzędzia, którego nie należy ponownie czyścić. */
 const PERSISTED_PREFIX = "<persisted-output>";
 
-/** Domyślna liczba tokenów za obraz w wyniku narzędzia, zgodna z pierwowzorem. */
+/** Domyślna liczba tokenów przypisywana obrazowi w wyniku narzędzia przy szacowaniu zajętości. */
 const DEFAULT_IMAGE_TOKENS = 2000;
 
-/** Gdy podany, zastępuje szacunek liczony po blokach. */
+/** Procedura szacowania liczby tokenów treści; gdy podana, zastępuje szacunek liczony po blokach. */
 type TokenEstimator = (content: string | readonly ContentBlock[]) => number;
 
 const estimateTokensByChars: TokenEstimator = (content) => Math.ceil(textOf(content).length / 4);
 
+/**
+ * Opcje mikrokompaktacji. Obejmują liczbę zachowywanych najnowszych wywołań, próg oszczędności
+ * tokenów, predykat kompaktowalności narzędzia, zachowywane znaczniki oraz procedury szacowania
+ * tokenów tekstu, obrazu, dokumentu i treści.
+ */
 interface MicrocompactOptions {
   readonly keepRecent: number;
   readonly minSavedTokens: number;
@@ -156,6 +244,10 @@ interface MicrocompactOptions {
   readonly estimateTokens?: TokenEstimator;
 }
 
+/**
+ * Plan mikrokompaktacji. Pole `clearedIds` zawiera identyfikatory wywołań narzędzi do wyczyszczenia,
+ * pole `keptIds` identyfikatory wywołań zachowanych, a pole `tokensSaved` liczbę zaoszczędzonych tokenów.
+ */
 interface MicrocompactPlan {
   readonly clearedIds: ReadonlySet<string>;
   readonly keptIds: ReadonlySet<string>;
@@ -182,7 +274,14 @@ function preservedLines(content: string | readonly ContentBlock[], markers: read
   return markers.filter((marker) => content.some((block) => block.type === "text" && block.text.includes(marker)));
 }
 
-/** Obraz jest liczony stałą liczbą tokenów; pusta treść daje 0. */
+/**
+ * Szacuje liczbę tokenów wyniku narzędzia. Obraz jest liczony stałą liczbą tokenów, a pusta treść
+ * daje zero.
+ *
+ * @param content Treść wyniku narzędzia jako tekst albo bloki.
+ * @param options Opcje mikrokompaktacji dostarczające procedur szacowania.
+ * @returns Szacowana liczba tokenów wyniku narzędzia.
+ */
 function resultTokens(content: string | readonly ContentBlock[], options: MicrocompactOptions): number {
   if (options.estimateTokens) return options.estimateTokens(content);
   const text = options.estimateTextTokens ?? ((value: string) => estimateTokensByChars(value));
@@ -196,6 +295,13 @@ function resultTokens(content: string | readonly ContentBlock[], options: Microc
   return total;
 }
 
+/**
+ * Zbiera identyfikatory użyć narzędzi z wiadomości asystenta, uwzględniając predykat kompaktowalności.
+ *
+ * @param messages Wiadomości rozmowy.
+ * @param isCompactable Predykat decydujący, czy użycie narzędzia podlega kompaktacji.
+ * @returns Identyfikatory użyć narzędzi w kolejności wystąpienia.
+ */
 function toolUseIds(messages: readonly ConversationMessage[], isCompactable: (toolName: string, toolUseId: string) => boolean = () => true): readonly string[] {
   const ids: string[] = [];
   for (const message of messages) {
@@ -206,8 +312,12 @@ function toolUseIds(messages: readonly ConversationMessage[], isCompactable: (to
 }
 
 /**
- * Ostatnie `keepRecent` wywołań (co najmniej jedno) zostaje bez zmian. Wynik `null` oznacza
- * oszczędność mniejszą niż próg.
+ * Buduje plan mikrokompaktacji. Zachowywane jest co najmniej jedno oraz skonfigurowana liczba
+ * najnowszych wywołań narzędzi.
+ *
+ * @param messages Wiadomości rozmowy.
+ * @param options Opcje mikrokompaktacji.
+ * @returns Plan mikrokompaktacji albo wartość `null`, gdy oszczędność jest mniejsza niż próg.
  */
 function planMicrocompact(messages: readonly ConversationMessage[], options: MicrocompactOptions): MicrocompactPlan | null {
   const ids = toolUseIds(messages, options.isCompactable);
@@ -233,6 +343,15 @@ function planMicrocompact(messages: readonly ConversationMessage[], options: Mic
   return { clearedIds, keptIds, tokensSaved };
 }
 
+/**
+ * Stosuje plan mikrokompaktacji, zastępując treść wyczyszczonych wyników narzędzi.
+ *
+ * @param messages Wiadomości rozmowy.
+ * @param clearedIds Identyfikatory wyników narzędzi do wyczyszczenia.
+ * @param persistedRefs Odwzorowanie identyfikatorów na odwołania do utrwalonych wyników.
+ * @param preservedMarkers Znaczniki, których wiersze są zachowywane przed wyczyszczeniem.
+ * @returns Wiadomości rozmowy po zastosowaniu mikrokompaktacji.
+ */
 function applyMicrocompact(messages: readonly ConversationMessage[], clearedIds: ReadonlySet<string>, persistedRefs: ReadonlyMap<string, string> = new Map(), preservedMarkers: readonly string[] = []): readonly ConversationMessage[] {
   if (clearedIds.size === 0) return [...messages];
   return messages.map((message) => {
@@ -252,12 +371,16 @@ function applyMicrocompact(messages: readonly ConversationMessage[], clearedIds:
   });
 }
 
-/** Wiadomość rozmowy w postaci żądania API: rola i treść jako napis albo bloki. */
+/** Wiadomość rozmowy w postaci żądania interfejsu: pole `role` zawiera rolę, a pole `content` treść jako tekst albo bloki. */
 interface MessageLike {
   readonly role: string;
   readonly content: string | readonly unknown[];
 }
 
+/**
+ * Dane zużycia tokenów w postaci skróconej. Obejmują liczby tokenów wejścia i wyjścia oraz
+ * opcjonalne liczby tokenów odczytu i zapisu prefiksu pamięci podręcznej.
+ */
 interface UsageLike {
   readonly input_tokens: number;
   readonly output_tokens: number;
@@ -265,7 +388,10 @@ interface UsageLike {
   readonly cache_creation_input_tokens?: number | null;
 }
 
-/** Zajętość z ostatniej odpowiedzi modelu i pozycja tej odpowiedzi w historii. */
+/**
+ * Punkt odniesienia zajętości. Pole `tokens` zawiera zajętość z ostatniej odpowiedzi modelu, a pole
+ * `index` pozycję tej odpowiedzi w historii.
+ */
 interface UsageAnchor {
   readonly tokens: number;
   readonly index: number;
@@ -273,7 +399,13 @@ interface UsageAnchor {
 
 const CHARS_PER_TOKEN = 4;
 
-/** Zajętość kontekstu odpowiedzi: wejście, zapis i odczyt cache oraz wyjście. */
+/**
+ * Wyznacza zajętość kontekstu odpowiedzi jako sumę tokenów wejścia, zapisu i odczytu prefiksu
+ * pamięci podręcznej oraz wyjścia.
+ *
+ * @param usage Dane zużycia tokenów w postaci skróconej.
+ * @returns Łączna zajętość kontekstu odpowiedzi wyrażona liczbą tokenów.
+ */
 function usageTokens(usage: UsageLike): number {
   return usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + usage.output_tokens;
 }
@@ -309,14 +441,24 @@ function blockEstimate(block: unknown): number {
   }
 }
 
-/** Szacunek tokenów wiadomości: cztery znaki na token, obraz i dokument stałą liczbą tokenów. */
+/**
+ * Szacuje liczbę tokenów wiadomości, przyjmując cztery znaki na token oraz stałą liczbę tokenów dla
+ * obrazu i dokumentu.
+ *
+ * @param message Wiadomość rozmowy w postaci żądania interfejsu.
+ * @returns Szacowana liczba tokenów wiadomości.
+ */
 function messageTokens(message: MessageLike): number {
   return contentTokens(message.content);
 }
 
 /**
- * Zajętość przed żądaniem jak w pierwowzorze: zużycie ostatniej odpowiedzi i szacunek wiadomości
- * dołożonych po niej; bez punktu odniesienia szacunek całej historii.
+ * Szacuje zajętość kontekstu przed żądaniem jako sumę zużycia ostatniej odpowiedzi oraz szacunku
+ * wiadomości dołożonych po niej. Przy braku punktu odniesienia szacowana jest cała historia.
+ *
+ * @param history Historia wiadomości rozmowy.
+ * @param anchor Punkt odniesienia zajętości albo wartość nieokreślona.
+ * @returns Szacowana zajętość kontekstu przed żądaniem wyrażona liczbą tokenów.
  */
 function liveTokens(history: readonly MessageLike[], anchor: UsageAnchor | undefined): number {
   const usable = anchor !== undefined && anchor.index < history.length ? anchor : undefined;
@@ -325,7 +467,13 @@ function liveTokens(history: readonly MessageLike[], anchor: UsageAnchor | undef
   return total;
 }
 
-/** Grupy rund API: odpowiedź asystenta otwiera grupę, a następne wiadomości użytkownika do niej należą. */
+/**
+ * Grupuje wiadomości w rundy wywołań interfejsu. Odpowiedź asystenta otwiera nową grupę, a kolejne
+ * wiadomości użytkownika należą do niej.
+ *
+ * @param messages Wiadomości rozmowy.
+ * @returns Lista grup rund w kolejności wystąpienia.
+ */
 function roundGroups<T extends MessageLike>(messages: readonly T[]): T[][] {
   const groups: T[][] = [];
   let current: T[] = [];
@@ -342,7 +490,12 @@ function roundGroups<T extends MessageLike>(messages: readonly T[]): T[][] {
 
 const PROMPT_TOO_LONG = /prompt is too long[^0-9]*(\d+)\s*tokens?\s*>\s*(\d+)/i;
 
-/** Nadwyżka tokenów z treści błędu `prompt is too long: N tokens > M`; brak liczb daje `undefined`. */
+/**
+ * Wyznacza nadwyżkę tokenów z treści błędu o zbyt długim proście w postaci `N tokens > M`.
+ *
+ * @param text Treść komunikatu błędu.
+ * @returns Nadwyżka tokenów albo wartość `undefined`, gdy komunikat nie zawiera liczb.
+ */
 function promptTooLongGap(text: string): number | undefined {
   const match = PROMPT_TOO_LONG.exec(text);
   if (match === null) return undefined;
@@ -350,6 +503,13 @@ function promptTooLongGap(text: string): number | undefined {
   return gap > 0 ? gap : undefined;
 }
 
+/**
+ * Wyznacza liczbę najstarszych grup rund, których sumaryczny szacunek pokrywa zadaną nadwyżkę.
+ *
+ * @param groups Grupy rund w kolejności od najstarszej.
+ * @param gap Nadwyżka tokenów do pokrycia.
+ * @returns Liczba grup rund, których szacunek pokrywa nadwyżkę.
+ */
 function groupsCovering(groups: readonly (readonly MessageLike[])[], gap: number): number {
   let total = 0;
   let count = 0;
@@ -362,9 +522,14 @@ function groupsCovering(groups: readonly (readonly MessageLike[])[], gap: number
 }
 
 /**
- * Odcina najstarsze grupy rund do sumy szacunku co najmniej `gap`, a bez luki 20 % grup; zostaje
- * co najmniej jedna grupa. Gdy pierwsza zostaje odpowiedź asystenta, na początek trafia `marker`.
- * Wynik `null` oznacza, że odcięcie jest niemożliwe.
+ * Odcina najstarsze grupy rund do pokrycia zadanej nadwyżki tokenów; przy braku nadwyżki odcinane
+ * jest około jednej piątej grup. Zachowywana jest co najmniej jedna grupa, a gdy jako pierwsza
+ * pozostaje odpowiedź asystenta, na początek trafia znacznik.
+ *
+ * @param messages Wiadomości rozmowy.
+ * @param gap Nadwyżka tokenów do pokrycia albo wartość nieokreślona.
+ * @param marker Znacznik wstawiany na początek, gdy pozostaje odpowiedź asystenta.
+ * @returns Wiadomości po odcięciu albo wartość `null`, gdy odcięcie jest niemożliwe.
  */
 function dropOldestRounds<T extends MessageLike>(messages: readonly T[], gap: number | undefined, marker: T): T[] | null {
   const first = messages[0];
@@ -378,6 +543,10 @@ function dropOldestRounds<T extends MessageLike>(messages: readonly T[], gap: nu
   return kept[0]?.role === "assistant" ? [marker, ...kept] : kept;
 }
 
+/**
+ * Ładunek zdarzenia zakończenia kompaktacji kontekstu. Obejmuje wyzwalacz, liczbę tokenów przed i
+ * po kompaktacji, liczbę streszczonych wiadomości oraz identyfikator streszczenia.
+ */
 interface ContextCompactedPayload {
   readonly trigger: CompactTrigger;
   readonly preTokens: number;
@@ -386,8 +555,17 @@ interface ContextCompactedPayload {
   readonly summaryId: string;
 }
 
+/** Zdarzenie zakończenia kompaktacji kontekstu wraz z jego ładunkiem. */
 type ContextCompactedEvent = EventInput<ContextCompactedPayload> & { readonly type: "context.compacted" };
 
+/**
+ * Buduje zdarzenie zakończenia kompaktacji kontekstu.
+ *
+ * @param sessionId Identyfikator sesji.
+ * @param payload Ładunek zdarzenia kompaktacji.
+ * @param correlationId Opcjonalny identyfikator korelacji.
+ * @returns Zdarzenie zakończenia kompaktacji kontekstu.
+ */
 function contextCompactedEvent(sessionId: string, payload: ContextCompactedPayload, correlationId?: string): ContextCompactedEvent {
   return { sessionId, type: "context.compacted", payload, actor: "system", ...(correlationId !== undefined && { correlationId }) };
 }
@@ -433,3 +611,11 @@ export type {
   ContextCompactedPayload,
   ContextCompactedEvent,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Logowanie konta OAuth w powłoce terminala: adres autoryzacji, wklejony kod (kod#stan), wymiana
-// na poświadczenie, zapis konta w rejestrze i ustawienie go aktywnym dla grupy sesji.
+// -----------------------------------------------------------------------------
+// Moduł: launcher/login (logowanie konta OAuth w powłoce terminala).
+// Odpowiedzialność: moduł prowadzi logowanie konta w protokole OAuth w powłoce terminala:
+//   prezentuje adres autoryzacji, przyjmuje kod wklejony w postaci kodu i stanu, wymienia go na
+//   poświadczenie, zapisuje konto w rejestrze oraz ustawia je jako aktywne dla wskazanej grupy sesji.
+// Zależności: moduł korzysta z odczytu kluczy sektora, procedury logowania OAuth oraz rejestru kont
+//   warstwy bramy, a także z funkcji odczytu katalogu domowego środowiska uruchomieniowego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { homedir } from "node:os";
 import type { EnvSource } from "../config/index.ts";
@@ -14,12 +19,16 @@ import { createOAuthLoginFlow } from "../gateway/oauth-login.ts";
 import { createAccountRegistry, validAccountName } from "../gateway/account-setup.ts";
 import type { AccountCredential, AccountDescriptor } from "../gateway/accounts.ts";
 
+/** Interfejs wejścia i wyjścia powłoki terminala używany podczas logowania. */
 interface LoginIo {
   write(text: string): void;
   prompt(question: string): Promise<string>;
 }
 
-// Podzbiór flow OAuth i rejestru kont; spełniają je `OAuthLoginFlow` i `AccountRegistry`.
+/**
+ * Podzbiór procedury logowania OAuth wymagany przez moduł; spełniają go odpowiednio typy
+ * OAuthLoginFlow oraz AccountRegistry warstwy bramy.
+ */
 interface LoginFlow {
   begin(name: string, label?: string): Promise<{ url: string; expires_at: string }>;
   complete(
@@ -28,17 +37,20 @@ interface LoginFlow {
   ): Promise<{ name: string; label?: string; credential: AccountCredential; credentialsPath?: string }>;
 }
 
+/** Podzbiór rejestru kont wymagany do zapisania konta i ustawienia go aktywnym dla grupy sesji. */
 interface LoginRegistry {
   add(descriptor: AccountDescriptor, credential?: AccountCredential): Promise<void>;
   switchTo(group: string, name: string): Promise<void>;
   activeFor(group: string): string | undefined;
 }
 
+/** Zależności wstrzykiwane umożliwiające zastąpienie procedury logowania i rejestru kont. */
 interface LoginDeps {
   createFlow?: (env: EnvSource, keys: SectorKeys, home: string) => LoginFlow | undefined;
   createRegistry?: (env: EnvSource, keys: SectorKeys, home: string) => Promise<LoginRegistry>;
 }
 
+/** Parametry wywołania procedury logowania konta w protokole OAuth. */
 interface LoginOptions {
   env: EnvSource;
   name: string;
@@ -49,6 +61,7 @@ interface LoginOptions {
   deps?: LoginDeps;
 }
 
+/** Wynik logowania: znacznik powodzenia oraz komunikat przeznaczony dla Operatora. */
 interface LoginOutcome {
   ok: boolean;
   message: string;
@@ -62,7 +75,17 @@ function defaultRegistry(env: EnvSource, keys: SectorKeys, home: string): Promis
   return createAccountRegistry({ env, keys, auth: null, home });
 }
 
-// Brak `DANACO_OAUTH_CLIENT_ID` albo błędna nazwa konta kończy się komunikatem bez sięgania do sieci.
+/**
+ * Przeprowadza logowanie konta w protokole OAuth: rozpoczyna procedurę, prezentuje adres
+ * autoryzacji, przyjmuje kod od Operatora, wymienia go na poświadczenie, zapisuje konto w rejestrze
+ * oraz ustawia je jako aktywne dla wskazanej grupy sesji.
+ *
+ * @param options Parametry logowania: źródło środowiska, nazwa i etykieta konta, grupa sesji,
+ *   katalog domowy, interfejs wejścia i wyjścia oraz opcjonalne zależności wstrzykiwane.
+ * @returns Wynik logowania ze znacznikiem powodzenia oraz komunikatem przeznaczonym dla Operatora.
+ * @remarks Błędna nazwa konta oraz brak konfiguracji identyfikatora klienta OAuth kończą procedurę
+ *   komunikatem bez nawiązywania połączenia; wejście i wyjście stanowią efekt uboczny funkcji.
+ */
 async function runLogin(options: LoginOptions): Promise<LoginOutcome> {
   const name = options.name.trim() === "" ? "default" : options.name.trim();
   if (!validAccountName(name)) return { ok: false, message: `invalid account name: ${name}` };
@@ -99,3 +122,11 @@ async function runLogin(options: LoginOptions): Promise<LoginOutcome> {
 
 export { runLogin };
 export type { LoginIo, LoginFlow, LoginRegistry, LoginDeps, LoginOptions, LoginOutcome };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

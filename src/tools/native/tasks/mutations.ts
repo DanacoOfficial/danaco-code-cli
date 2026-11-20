@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: operacje zmiany stanu zadań programu zadań.
+// Odpowiedzialność: moduł wykonuje atomowe tworzenie, zmianę i usunięcie zadań, utrzymuje zależności w
+// obu kierunkach, prowadzi historię ograniczoną do zadanej długości oraz wyznacza skutki usunięcia
+// dla zadań powiązanych.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych oraz modułów graph, model i store.
 
 import { ToolError } from "../core/index.ts";
 import { findCycle, unresolved } from "./graph.ts";
@@ -443,3 +450,9 @@ function impactLine(impact: DeleteImpact): string {
 
 export { applyCreate, applyUpdate, deleteImpact, applyDelete, applyRestore, impactLine };
 export type { TaskFields, CreateSpec, UpdateFields, UpdateChange, MutationLimits, CreatedItem, UpdatedItem, UpdateOutcome, DeleteImpact };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

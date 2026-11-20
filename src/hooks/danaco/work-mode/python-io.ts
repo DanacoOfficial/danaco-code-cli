@@ -1,23 +1,34 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/python-io.
 //
-// Moduł plików tekstowych według semantyki Pythona.
+// Odpowiedzialność: moduł realizuje odczyt plików tekstowych oraz dekodowanie UTF-8 zgodne z
+// semantyką środowiska wykonawczego Python, w tym odwzorowanie wyjątków dekodowania i błędów
+// systemu operacyjnego oraz ujednolicanie końców wierszy.
+//
+// Zależności: biblioteka standardowa node:fs.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 
-/** Odpowiednik UnicodeDecodeError (podklasy ValueError). */
+/** Wyjątek odwzorowujący `UnicodeDecodeError`, będący podklasą rodziny `ValueError`. */
 class PythonDecodeError extends Error {
   override name = "UnicodeDecodeError";
 }
 
-/** Czy błąd to OSError. */
+/**
+ * Rozstrzyga, czy przekazany wyjątek reprezentuje błąd systemu operacyjnego.
+ *
+ * @param failure Dowolna wartość przechwycona w bloku obsługi wyjątku.
+ * @returns Wartość prawda, gdy wartość jest obiektem posiadającym tekstowy kod błędu systemowego.
+ */
 function isOsError(failure: unknown): boolean {
   return typeof failure === "object" && failure !== null && typeof (failure as NodeJS.ErrnoException).code === "string";
 }
 
-/** Klasy wyjątków Pythona wg kodu błędu. */
+/** Odwzorowanie kodów błędów systemu operacyjnego na nazwy odpowiadających im wyjątków Python. */
 const OS_ERROR_NAMES: Readonly<Record<string, string>> = {
   ENOENT: "FileNotFoundError",
   EACCES: "PermissionError",
@@ -32,13 +43,24 @@ const OS_ERROR_NAMES: Readonly<Record<string, string>> = {
   ETIMEDOUT: "TimeoutError",
 };
 
-/** Nazwa klasy wyjątku Pythona; nieznany kod daje `OSError`. */
+/**
+ * Wyznacza nazwę wyjątku Python odpowiadającą kodowi błędu systemu operacyjnego.
+ *
+ * @param failure Wyjątek systemu operacyjnego albo wartość pusta.
+ * @returns Nazwa wyjątku z odwzorowania, a dla nieznanego kodu nazwa `OSError`.
+ */
 function osErrorName(failure: unknown): string {
   const code = (failure as NodeJS.ErrnoException | null)?.code;
   return (typeof code === "string" ? OS_ERROR_NAMES[code] : undefined) ?? "OSError";
 }
 
-/** Dekodowanie ścisłe UTF-8. */
+/**
+ * Dekoduje bajty jako UTF-8 w trybie ścisłym, odrzucając niepoprawne sekwencje.
+ *
+ * @param bytes Bajty do zdekodowania.
+ * @returns Zdekodowany tekst.
+ * @throws PythonDecodeError, gdy bajty zawierają niepoprawną sekwencję UTF-8.
+ */
 function decodeUtf8(bytes: Uint8Array): string {
   try {
     return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
@@ -47,12 +69,22 @@ function decodeUtf8(bytes: Uint8Array): string {
   }
 }
 
-/** Dekodowanie z zastępowaniem błędów. */
+/**
+ * Dekoduje bajty jako UTF-8, zastępując niepoprawne sekwencje znakiem zastępczym.
+ *
+ * @param bytes Bajty do zdekodowania.
+ * @returns Zdekodowany tekst z zastąpionymi niepoprawnymi sekwencjami.
+ */
 function decodeReplace(bytes: Uint8Array): string {
   return new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes);
 }
 
-/** Bajty niepełnej sekwencji na końcu. */
+/**
+ * Wyznacza liczbę bajtów niepełnej sekwencji wielobajtowej znajdującej się na końcu bufora.
+ *
+ * @param bytes Bufor bajtów.
+ * @returns Liczba bajtów niepełnej sekwencji końcowej albo zero, gdy sekwencja jest kompletna.
+ */
 function incompleteTail(bytes: Uint8Array): number {
   const limit = Math.min(3, bytes.length);
   for (let back = 1; back <= limit; back++) {
@@ -64,17 +96,32 @@ function incompleteTail(bytes: Uint8Array): number {
   return 0;
 }
 
-/** Dekodowanie z pominięciem niepełnego końca. */
+/**
+ * Dekoduje bajty jako UTF-8, pomijając niepełną sekwencję wielobajtową na końcu bufora.
+ *
+ * @param bytes Bufor bajtów.
+ * @returns Zdekodowany tekst bez niepełnego końca.
+ */
 function decodeIgnoreTail(bytes: Uint8Array): string {
   return new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes.subarray(0, bytes.length - incompleteTail(bytes)));
 }
 
-/** Końce wierszy `\r\n` i `\r` na `\n`. */
+/**
+ * Ujednolica końce wierszy, zamieniając sekwencje powrotu karetki na pojedynczy znak nowego wiersza.
+ *
+ * @param text Tekst wejściowy.
+ * @returns Tekst z ujednoliconymi końcami wierszy.
+ */
 function translateNewlines(text: string): string {
   return text.replace(/\r\n?/g, "\n");
 }
 
-/** Wiersze jak iteracja pliku tekstowego, z `\n`. */
+/**
+ * Dzieli tekst na wiersze zgodnie z iteracją pliku tekstowego, zachowując znaki nowego wiersza.
+ *
+ * @param text Tekst wejściowy.
+ * @returns Tablica wierszy z zachowanymi końcowymi znakami nowego wiersza.
+ */
 function universalLines(text: string): string[] {
   if (text === "") return [];
   const lines = text.split("\n");
@@ -83,17 +130,36 @@ function universalLines(text: string): string[] {
   return lines.map((line, index) => (index < lines.length - 1 || ends ? line + "\n" : line));
 }
 
-/** Wiersze pliku UTF-8. */
+/**
+ * Odczytuje plik UTF-8 i dzieli jego treść na wiersze.
+ *
+ * @param path Ścieżka pliku.
+ * @returns Tablica wierszy pliku.
+ * @throws PythonDecodeError przy niepoprawnym kodowaniu oraz błąd systemu operacyjnego przy odczycie.
+ */
 function readTextLines(path: string): string[] {
   return universalLines(translateNewlines(decodeUtf8(readFileSync(path))));
 }
 
-/** Pierwsze `count` punktów kodowych napisu. */
+/**
+ * Zwraca początkowe punkty kodowe tekstu.
+ *
+ * @param text Tekst wejściowy.
+ * @param count Liczba punktów kodowych do zwrócenia.
+ * @returns Tekst złożony z początkowych punktów kodowych.
+ */
 function headCodePoints(text: string, count: number): string {
   return Array.from(text).slice(0, count).join("");
 }
 
-/** Odczyt `read(count)` trybu tekstowego. */
+/**
+ * Odczytuje określoną liczbę znaków z pliku tekstowego zgodnie z semantyką odczytu trybu tekstowego.
+ *
+ * @param path Ścieżka pliku.
+ * @param count Liczba znaków do odczytania.
+ * @returns Tekst złożony z odczytanych znaków.
+ * @throws PythonDecodeError przy niepoprawnym kodowaniu UTF-8.
+ */
 function readChars(path: string, count: number): string {
   const descriptor = openSync(path, "r");
   try {
@@ -121,7 +187,14 @@ function readChars(path: string, count: number): string {
   }
 }
 
-/** Pierwsze `limit` wierszy pliku UTF-8 z zastępowaniem błędów (`errors="replace"`). */
+/**
+ * Odczytuje początkowe wiersze pliku UTF-8 z zastępowaniem niepoprawnych sekwencji znakiem
+ * zastępczym.
+ *
+ * @param path Ścieżka pliku.
+ * @param limit Największa liczba zwracanych wierszy.
+ * @returns Tablica początkowych wierszy pliku.
+ */
 function readFirstLines(path: string, limit: number): string[] {
   const descriptor = openSync(path, "r");
   try {
@@ -157,3 +230,8 @@ export {
   readChars,
   headCodePoints,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

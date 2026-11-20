@@ -1,11 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/worker-launch.
 //
-// Uruchamianie i ponowne uruchamianie procesu roboczego. Moduł buduje argumenty uruchomienia,
-// przygotowuje zlecenie do zapisu w rejestrze, rozpoznaje błędy uruchomienia i decyduje, czy po
-// awarii proces ma wystartować ponownie. Komunikaty trafiają do strumienia pseudoterminala.
+// Odpowiedzialność: moduł uruchamia i ponownie uruchamia proces roboczy. Buduje argumenty
+// uruchomienia, przygotowuje zlecenie do zapisu w rejestrze, rozpoznaje błędy uruchomienia oraz
+// rozstrzyga, czy po awarii proces ma wystartować ponownie. Komunikaty trafiają do strumienia
+// pseudoterminala.
+//
+// Zależności: stałe i oceny stanu z modułu agents/job-state; stałe konfliktu wznowienia z modułu
+// agents/daemon-protocol; ocena pracy w toku z modułu agents/worker-phase.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { SESSION_CRON, isSettled, outcomeOf } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
@@ -15,7 +21,13 @@ import { hasInFlightWork } from "./worker-phase.ts";
 
 const PLACEMENT_FLAGS: readonly string[] = ["--environment", "--pool"];
 
-/** Argumenty po `--` należą do uruchamianego polecenia, więc są przekazywane bez zmian. */
+/**
+ * Usuwa z argumentów flagi umieszczenia. Argumenty występujące po separatorze podwójnego myślnika
+ * należą do uruchamianego polecenia i są przekazywane bez zmian.
+ *
+ * @param args Wejściowa lista argumentów.
+ * @returns Lista argumentów pozbawiona flag umieszczenia.
+ */
 function stripPlacementFlags(args: readonly string[]): string[] {
   const kept: string[] = [];
   for (let index = 0; index < args.length; index++) {
@@ -32,6 +44,7 @@ function stripPlacementFlags(args: readonly string[]): string[] {
   return kept;
 }
 
+/** Plan wznowienia procesu roboczego: numer próby, obecność wiadomości, identyfikator sesji, ścieżka transkryptu, flagi oraz identyfikator procesu trzymającego blokadę. */
 interface ResumePlan {
   attempt: number;
   hasMessages: boolean;
@@ -42,13 +55,21 @@ interface ResumePlan {
   holderPid?: number;
 }
 
+/** Konflikt wznowienia: kod błędu, komunikat oraz identyfikator procesu trzymającego blokadę sesji. */
 interface ResumeConflict {
   errorCode: typeof RESUME_SESSION_LIVE_ELSEWHERE;
   error: string;
   holderPid: number;
 }
 
-/** Kolejna próba z zapisanym transkryptem wznawia rozmowę, a bez transkryptu zaczyna ją od nowa. */
+/**
+ * Buduje argumenty uruchomienia procesu roboczego. Kolejna próba z zapisanym transkryptem wznawia
+ * rozmowę, a próba bez transkryptu rozpoczyna rozmowę od nowa.
+ *
+ * @param dispatch Zlecenie uruchomienia.
+ * @param plan Plan wznowienia.
+ * @returns Lista argumentów uruchomienia procesu roboczego.
+ */
 function buildWorkerArgs(dispatch: Dispatch, plan: ResumePlan): string[] {
   const launch = dispatch.launch;
   if (launch.mode === "exec") return [...launch.args];
@@ -68,8 +89,12 @@ function buildWorkerArgs(dispatch: Dispatch, plan: ResumePlan): string[] {
 }
 
 /**
- * Ponowne uruchomienie wznawiające transkrypt sesji otwartej w żywym procesie jest odmawiane, bo
- * Code CLI nie wznawia sesji z cudzą blokadą; kolejność warunków jest zgodna z pierwowzorem.
+ * Rozpoznaje konflikt wznowienia. Ponowne uruchomienie wznawiające transkrypt sesji otwartej w żywym
+ * procesie jest odmawiane, ponieważ Code CLI nie wznawia sesji z blokadą należącą do innego procesu.
+ *
+ * @param dispatch Zlecenie uruchomienia.
+ * @param plan Plan wznowienia.
+ * @returns Konflikt wznowienia albo wartość undefined, gdy konflikt nie występuje.
  */
 function resumeConflict(dispatch: Dispatch, plan: ResumePlan): ResumeConflict | undefined {
   if (dispatch.launch.mode === "exec" || plan.attempt <= 1 || !plan.hasMessages) return undefined;
@@ -77,7 +102,15 @@ function resumeConflict(dispatch: Dispatch, plan: ResumePlan): ResumeConflict | 
   return { errorCode: RESUME_SESSION_LIVE_ELSEWHERE, error: SESSION_LIVE_ELSEWHERE_DETAIL, holderPid: plan.holderPid };
 }
 
-/** Pierwsza próba opiera się na deklaracji zlecenia, a kolejne na obecności flagi wznowienia. */
+/**
+ * Ustala, czy proces uruchamia się przez wznowienie. Pierwsza próba opiera się na deklaracji
+ * zlecenia, a kolejne próby na obecności flagi wznowienia w argumentach.
+ *
+ * @param dispatch Zlecenie uruchomienia.
+ * @param plan Plan wznowienia.
+ * @param args Argumenty uruchomienia.
+ * @returns Wartość prawdziwa, gdy proces uruchamia się przez wznowienie; w przeciwnym razie fałszywa.
+ */
 function bootsViaResume(dispatch: Dispatch, plan: ResumePlan, args: readonly string[]): boolean {
   const launch = dispatch.launch;
   const resumes = args.includes("--resume");
@@ -87,6 +120,12 @@ function bootsViaResume(dispatch: Dispatch, plan: ResumePlan, args: readonly str
   return resumes;
 }
 
+/**
+ * Ustala, czy zlecenie deklaruje wznowienie rozmowy.
+ *
+ * @param dispatch Zlecenie uruchomienia.
+ * @returns Wartość prawdziwa, gdy zlecenie deklaruje wznowienie; w przeciwnym razie wartość fałszywa.
+ */
 function declaredResume(dispatch: Dispatch): boolean {
   const launch = dispatch.launch;
   if (launch.mode === "exec") return false;
@@ -100,7 +139,15 @@ const UNSAVED_DISPATCH_FIELDS: readonly string[] = [
   "gatewayMarkUnreadable",
 ];
 
-/** Do rejestru nie trafiają pola ulotne ani zmienne środowiska uznane za poufne. */
+/**
+ * Przygotowuje zlecenie do zapisu w rejestrze, pomijając pola ulotne oraz zmienne środowiska uznane
+ * za poufne i przycinając nadmiernie długie wartości łańcuchowe.
+ *
+ * @param dispatch Zlecenie uruchomienia.
+ * @param maxChars Maksymalna długość wartości łańcuchowej.
+ * @param secretNames Nazwy zmiennych środowiska uznanych za poufne.
+ * @returns Zlecenie przygotowane do zapisu w rejestrze.
+ */
 function cappedDispatch(
   dispatch: Dispatch,
   maxChars: number,
@@ -116,29 +163,48 @@ function cappedDispatch(
   return JSON.parse(text) as Dispatch;
 }
 
+/**
+ * Buduje komunikat zapowiadający ponowne uruchomienie sesji po upływie okresu zwłoki.
+ *
+ * @param backoffMs Okres zwłoki w milisekundach.
+ * @returns Komunikat zapowiadający ponowne uruchomienie.
+ */
 function restartingSoonNotice(backoffMs: number): string {
   const seconds = backoffMs / 1000;
   return "restarting this session in " + seconds + " seconds — anything typed before then is lost";
 }
 
+/** Komunikat informujący o natychmiastowym ponownym uruchomieniu sesji. */
 const RESTARTING_NOW_NOTICE = "restarting this session now";
 
+/** Komunikat informujący, że bezczynna sesja nie została uruchomiona ponownie. */
 const NOT_RESTARTED_IDLE = "not restarted — this session was idle (the conversation is saved)";
 
+/** Komunikat informujący, że zatrzymana sesja nie została uruchomiona ponownie. */
 const NOT_RESTARTED_STOPPED =
   "not restarted — this session was stopped (the conversation is saved)";
 
+/** Komunikat informujący, że sesja bez zapisanej rozmowy nie została uruchomiona ponownie. */
 const NOT_RESTARTED_NO_TRANSCRIPT =
   "not restarted — this session has no saved conversation to resume";
 
+/** Szczegół stanu opisujący zatrzymanie sesji sygnałem zewnętrznym. */
 const EXTERNAL_STOP_DETAIL = "stopped by an external signal";
 
+/** Szczegół stanu opisujący wstrzymanie ponownego uruchomienia z powodu ryzyka zmiany profilu logowania. */
 const HELD_ON_SIGN_IN_DETAIL =
   "crashed and not restarted, because a restart could change its profile. To continue it, run " +
   "danaco-code --resume as you started it: same launcher, or same profile";
 
+/** Szczegół stanu opisujący niedostępność pseudoterminala środowiska uruchomieniowego. */
 const TERMINAL_UNAVAILABLE_DETAIL = "Bun.Terminal unavailable (running under Node?)";
 
+/**
+ * Buduje komunikat informujący, że sesja ponownie uległa awarii po wielu uruchomieniach.
+ *
+ * @param restarts Liczba dotychczasowych ponownych uruchomień.
+ * @returns Komunikat o powtórnej awarii sesji.
+ */
 function crashedAgainNotice(restarts: number): string {
   return (
     "not restarted — this session crashed again after " +
@@ -147,14 +213,27 @@ function crashedAgainNotice(restarts: number): string {
   );
 }
 
+/**
+ * Buduje szczegół stanu opisujący brak dostępu do katalogu roboczego.
+ *
+ * @param cwd Ścieżka katalogu roboczego.
+ * @returns Szczegół stanu opisujący niedostępny katalog roboczy.
+ */
 function cwdGoneDetail(cwd: string): string {
   return "working directory no longer exists or is not accessible: " + cwd;
 }
 
+/**
+ * Opakowuje komunikat sekwencjami przyciemnienia na potrzeby wyświetlenia w pseudoterminalu.
+ *
+ * @param text Treść komunikatu.
+ * @returns Komunikat opakowany sekwencjami przyciemnienia.
+ */
 function dimNotice(text: string): string {
   return "\r\n\u001b[2m[" + text + "]\u001b[0m\r\n";
 }
 
+/** Opis niepowodzenia uruchomienia procesu: kod, komunikat, wrapper, tryb polecenia oraz znaczniki otoczenia. */
 interface SpawnFailure {
   code: string | undefined;
   message: string;
@@ -165,6 +244,7 @@ interface SpawnFailure {
   binaryGone: boolean;
 }
 
+/** Reakcja na niepowodzenie uruchomienia: utrata katalogu, awaria ze szczegółem albo ponowne uruchomienie. */
 type SpawnFailureAction =
   | { kind: "cwd-gone" }
   | { kind: "crashed"; detail: string }
@@ -195,8 +275,12 @@ function missingFileDetail(failure: SpawnFailure): string {
 }
 
 /**
- * Brak pliku przy nieistniejącym katalogu roboczym oznacza, że katalog zniknął. Każdy błąd inny niż
- * brak plików i praw jest uznawany za przejściowy, a uruchomienie jest ponawiane.
+ * Klasyfikuje niepowodzenie uruchomienia procesu. Brak pliku przy nieistniejącym katalogu roboczym
+ * oznacza, że katalog zniknął; każdy błąd inny niż brak plików i praw uznawany jest za przejściowy,
+ * a uruchomienie jest ponawiane.
+ *
+ * @param failure Opis niepowodzenia uruchomienia.
+ * @returns Reakcja na niepowodzenie uruchomienia.
  */
 function classifySpawnFailure(failure: SpawnFailure): SpawnFailureAction {
   if (failure.code === "ENOENT") {
@@ -211,14 +295,22 @@ function classifySpawnFailure(failure: SpawnFailure): SpawnFailureAction {
   return { kind: "respawn", detail: failure.message };
 }
 
+/**
+ * Wyprowadza rezultat procesu z zapisanego na dysku stanu zadania.
+ *
+ * @param job Zadanie opisane stanem.
+ * @returns Rezultat: zakończony, nieudany albo zatrzymany.
+ */
 function outcomeFromDisk(job: Pick<JobState, "state">): "done" | "failed" | "killed" {
   const outcome = outcomeOf(job.state);
   if (outcome === "success") return "done";
   return outcome === "failure" ? "failed" : "killed";
 }
 
+/** Potrzeba ponownego uruchomienia rozliczonej sesji: dołączony odbiorca, harmonogram sesji albo przypięcie. */
 type RestartNeed = "attached" | "session_cron" | "pinned";
 
+/** Fakty bramy ponownego uruchomienia obejmujące stan zadania, przyczynę ostatniego wyjścia oraz znaczniki otoczenia. */
 interface RespawnGateFacts {
   probeOnly: boolean;
   revivalGuard: boolean;
@@ -236,12 +328,14 @@ interface RespawnGateFacts {
   crashFollowUp: string | undefined;
 }
 
+/** Limity ponownego uruchomienia: limit restartów po rozliczeniu, okres sondy oraz okres zwłoki. */
 interface RespawnLimits {
   settledRestartLimit: number;
   probeMs: number;
   backoffMs: number;
 }
 
+/** Krok bramy ponownego uruchomienia: brak czynności, komunikat, rozliczenie na podstawie dysku, rozliczenie albo uruchomienie. */
 type RespawnStep =
   | { kind: "none" }
   | { kind: "notice"; notice: string; probeAgainMs?: number }
@@ -287,8 +381,13 @@ function settledStep(
 }
 
 /**
- * Sesja rozliczona na dysku nie startuje ponownie, chyba że to własna awaria z powodem i limit
- * prób nie został wyczerpany. Kolejność sprawdzeń jest zgodna z pierwowzorem.
+ * Rozstrzyga krok bramy ponownego uruchomienia. Sesja rozliczona na dysku nie startuje ponownie,
+ * o ile nie jest to własna awaria z przyczyną przy niewyczerpanym limicie prób. Kolejność sprawdzeń
+ * jest istotna dla wyniku.
+ *
+ * @param facts Fakty bramy ponownego uruchomienia.
+ * @param limits Limity ponownego uruchomienia.
+ * @returns Krok bramy ponownego uruchomienia.
  */
 function respawnGate(facts: RespawnGateFacts, limits: RespawnLimits): RespawnStep {
   const settled = settledOnDisk(facts.job);
@@ -317,9 +416,17 @@ function respawnGate(facts: RespawnGateFacts, limits: RespawnLimits): RespawnSte
   };
 }
 
+/** Przyczyna odroczenia zmiany kluczy gniazd: zadanie rozliczone, aktywne albo z pracą w toku. */
 type RekeyHold = "settled" | "active" | "inflight";
 
-/** Proces w trakcie tury lub z pracą w toku odracza zmianę kluczy gniazd; `null` oznacza zgodę. */
+/**
+ * Ustala, czy należy odroczyć zmianę kluczy gniazd. Proces w trakcie tury lub z pracą w toku odracza
+ * zmianę kluczy; wartość null oznacza zgodę na zmianę.
+ *
+ * @param job Stan zadania albo wartość pusta.
+ * @param source Źródło zadania.
+ * @returns Przyczyna odroczenia albo wartość null, gdy zmiana kluczy jest dozwolona.
+ */
 function rekeyHold(job: JobState | null | undefined, source: string): RekeyHold | null {
   if (!job) return null;
   if (isSettled(job)) {
@@ -364,3 +471,8 @@ export type {
   RespawnStep,
   RekeyHold,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -64,7 +64,7 @@ się regułą szerszą: jest pomijany z diagnostyką.
 
 | rodzaj | przykład | dopasowanie |
 |---|---|---|
-| polecenie powłoki | `Bash(git *)`, `Bash(npm run build)` | Gwiazdka to dowolny ciąg znaków; wzorzec obejmuje całe polecenie proste. `git *` obejmuje `git` i `git status`, nie obejmuje `gitk`. Dawny zapis `git:*` znaczy to samo. |
+| polecenie powłoki | `Bash(git *)`, `Bash(npm run build)` | Gwiazdka to dowolny ciąg znaków; wzorzec obejmuje całe polecenie proste. `git *` obejmuje `git` i `git status`, nie obejmuje `gitk`. Zapis `git:*` ma to samo znaczenie. |
 | ścieżka | `Edit(docs/**)`, `Read(~/.zshrc)`, `Read(//etc/shadow)` | Składnia w stylu gitignore (`*`, `**`, `?`, klasy znaków) na ścieżce kanonicznej. Kotwice: `//` korzeń systemu plików, `~/` katalog domowy, `/` korzeń źródła reguły, zapis względny od katalogu sesji. |
 | domena | `WebFetch(domain:*.google.com)` | Host adresu bez portu, bez rozróżniania wielkości liter. `example.com` to dokładnie ten host, `*.example.com` każda poddomena. Nigdy podciąg. |
 

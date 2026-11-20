@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/steps (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł sprawdza i normalizuje opisy pojedynczych zmian oraz wykonuje je
+//   na treści pliku: zamianę fragmentu z tolerancją białych znaków, zamianę wyrażeniem
+//   regularnym, zmianę zakresu wierszy, wstawienie przy kotwicy oraz zamianę elementu
+//   strukturalnego, z filtrem świadomym stref składni i granic identyfikatorów. Wyznacza cel
+//   ochrony przed zmianą poza zakresem oraz składa serie zmian kolejno na jednej treści.
+// Zależności: klasa błędu i typ schematu z sektora rdzenia narzędzi, funkcje analizy i zmiany
+//   tekstu z programu bezpieczeństwa oraz moduł `target` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../../core/index.ts";
 import type { JsonSchemaProperty } from "../../core/index.ts";
@@ -9,7 +20,9 @@ import type { Element, MatchMode, RegionKind, TextMatch } from "../../safety/ind
 import { TARGET, cachedOutline, deepestContaining, parseTarget, removalRange, resolveTarget, valueRange } from "./target.ts";
 import type { TargetSpec } from "./target.ts";
 
+/** Tolerancja różnic białych znaków przy dopasowaniu fragmentu: dokładna, końcowe spacje, wcięcia albo pełna normalizacja. */
 type Whitespace = "exact" | "trailing" | "indent" | "normalize";
+/** Strefa składni objęta zamianą: kod, komentarze, napisy albo wszystkie strefy. */
 type Scope = "code" | "comments" | "strings" | "all";
 
 /** Jedna zmiana treści pliku w zapisie parametrów narzędzia Edit. */
@@ -32,6 +45,7 @@ interface ChangeSpec {
   whole_identifier?: boolean;
 }
 
+/** Wynik jednej zmiany treści pliku: nowa treść, liczba zamian, cele oraz informacje o pominiętych wystąpieniach i usuniętych elementach. */
 interface StepOutcome {
   text: string;
   replaced: number;
@@ -62,6 +76,7 @@ interface StepOptions {
   massElements?: number;
 }
 
+/** Funkcja wykonująca pojedynczą zmianę treści pliku; umożliwia podstawienie wariantu dla komórek notebooka. */
 type Stepper = (path: string, text: string, spec: ChangeSpec, options: StepOptions) => StepOutcome;
 
 const MODE_ORDER: readonly MatchMode[] = ["exact", "eol", "trailing", "indent", "whitespace"];
@@ -521,3 +536,11 @@ function runSteps(path: string, text: string, specs: readonly ChangeSpec[], opti
 
 export { CHANGE_PROPERTIES, parseSpec, runStep, runSteps };
 export type { ChangeSpec, StepOptions, StepOutcome, Stepper };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

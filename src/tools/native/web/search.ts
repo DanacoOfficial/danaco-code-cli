@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/search (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie wyszukiwania w sieci, które kieruje zapytania
+//   do dostawcy zwracającego wyniki w postaci HTML, scala i odpowtarza wyniki, opcjonalnie
+//   pobiera treść czołowych pozycji oraz zwraca wynik w ustalonym formacie.
+// Zależności: moduły standardowe `node:crypto` i `node:fs`, klasa błędu oraz typy z sektora
+//   współdzielonego narzędzi natywnych, a także moduły `args`, `config`, `fetch`, `html`,
+//   `http`, `render`, `runtime` i `single` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -52,6 +62,10 @@ NIE należy używać do pobierania znanego adresu; służy do tego Fetch. NIE na
 
 Przykład: query "bun test coverage threshold", site "bun.sh", fetch_top 1.`;
 
+/**
+ * Pojedynczy wynik wyszukiwania: pole `title` zawiera tytuł pozycji, pole `url` adres
+ * zasobu, a pole `snippet` fragment opisu zwrócony przez dostawcę.
+ */
 interface SearchHit {
   title: string;
   url: string;
@@ -419,3 +433,11 @@ function searchTool(deps: WebDeps = {}): ToolDefinition {
 
 export { SEARCH, searchTool, parseResults, resolveTarget, requestAddress, mergeRows, resultsText };
 export type { SearchHit };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

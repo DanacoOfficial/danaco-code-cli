@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: powershell (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie PowerShell, które wykonuje polecenie powłoki
+//   PowerShell w tle na hoście sesji, zachowuje stan sesji między wywołaniami i doręcza wynik
+//   po zakończeniu polecenia.
+// Zależności: funkcja defineTool z modułu wspólnego narzędzi natywnych, funkcja executeCommand
+//   z modułu execute oraz definicja parametrów wspólnych z modułu request.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineTool } from "../core/index.ts";
 import { executeCommand } from "./execute.ts";
@@ -16,7 +25,11 @@ const DESCRIPTION = [
   "Polecenia w maszynie Windows wykonuje VmWindowsExec, a polecenia bash narzędzie Bash.",
 ].join("\n");
 
-/** Narzędzie PowerShell programu Danaco Terminal. */
+/**
+ * Definicja narzędzia PowerShell programu Danaco Terminal. Narzędzie wykonuje polecenie powłoki
+ * PowerShell w tle na hoście sesji, zachowuje stan sesji między wywołaniami i doręcza wynik po
+ * zakończeniu polecenia.
+ */
 const powershell = defineTool<Input>({
   name: "PowerShell",
   title: "PowerShell",
@@ -37,3 +50,11 @@ const powershell = defineTool<Input>({
 });
 
 export { powershell };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

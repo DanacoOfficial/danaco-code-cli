@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/symbol-index (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł utrzymuje indeks symboli korzenia projektu w pamięci podręcznej sesji i
+//   odświeża go przyrostowo na podstawie czasu zmiany i rozmiaru plików. Moduł wymienia pliki kodu pod
+//   korzeniem z uwzględnieniem wykluczeń strażnicy dostępu, wczytuje i zapisuje pamięć podręczną oraz
+//   udostępnia wczytany indeks wraz ze statystyką ponownego przetworzenia.
+// Zależności: funkcje skrótu, systemu plików i ścieżek środowiska wykonawczego, typ kontekstu z sektora
+//   rdzenia, rozpoznawanie języka z modułu languages, typ ustawień z modułu settings oraz wyznaczanie
+//   symboli z modułu symbols.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -13,18 +25,21 @@ import type { CodeSymbol } from "./symbols.ts";
 /** Wiersz symbolu w pliku pamięci podręcznej: nazwa, rodzaj, wiersz, kolumna, wiersz końcowy, kontener, sygnatura, widoczność. */
 type SymbolRow = [string, string, number, number, number, string, string, number];
 
+/** Zapis pliku w indeksie: czas zmiany (`m`), rozmiar (`s`) oraz wiersze symboli (`y`) służące do wykrycia dezaktualizacji. */
 interface FileRecord {
   m: number;
   s: number;
   y: SymbolRow[];
 }
 
+/** Zawartość indeksu zapisywana w pamięci podręcznej: wersja formatu, korzeń projektu oraz zapisy plików według ścieżki względnej. */
 interface IndexData {
   version: number;
   root: string;
   files: Record<string, FileRecord>;
 }
 
+/** Statystyka wczytania indeksu: liczba plików, liczba plików przetworzonych ponownie, liczba usuniętych oraz pochodzenie i ścieżka pamięci podręcznej. */
 interface IndexStats {
   files: number;
   reparsed: number;
@@ -36,6 +51,7 @@ interface IndexStats {
   path: string;
 }
 
+/** Wczytany indeks symboli: korzeń projektu, pełna lista symboli oraz statystyka wczytania. */
 interface LoadedIndex {
   root: string;
   symbols: CodeSymbol[];
@@ -106,6 +122,15 @@ class SymbolIndex {
   readonly #memory = new Map<string, IndexData>();
   readonly #loading = new Map<string, Promise<LoadedIndex>>();
 
+  /**
+   * Wczytuje indeks symboli korzenia projektu, odświeżając go przyrostowo i łącząc równoległe wywołania
+   * dla tego samego korzenia w jedną operację.
+   *
+   * @param context Kontekst wywołania z dostępem do katalogu sesji, strażnicy dostępu i uruchamiania programów.
+   * @param root Korzeń projektu, którego indeks jest wczytywany.
+   * @param settings Ustawienia Operatora wyznaczające limity liczby plików i rozmiaru pliku.
+   * @returns Obietnica wczytanego indeksu symboli wraz ze statystyką.
+   */
   load(context: ToolContext, root: string, settings: LspSettings): Promise<LoadedIndex> {
     const key = context.session.dir + "\n" + root;
     const running = this.#loading.get(key);
@@ -159,3 +184,11 @@ class SymbolIndex {
 
 export { SymbolIndex };
 export type { LoadedIndex, IndexStats };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

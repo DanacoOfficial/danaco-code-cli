@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: budowa pulpitu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł zbiera stan sesji z magazynów w pamięci oraz plików obszaru sesji
+//   i składa obiekt pulpitu: zadania, zadania w tle i ich timery, agentów, dziennik aktywności,
+//   zmiany plików, budżet, katalog wyników oraz pozycje wymagające uwagi i ostrzeżenia. Moduł
+//   oblicza też skrót stanu sesji służący do stwierdzenia braku zmian. Operacje ograniczają się
+//   do odczytu stanu; moduł nie modyfikuje magazynów ani plików.
+// Zależności: rdzeń sektora narzędzi natywnych (obszary i rekordy zadań w tle), moduł
+//   bezpieczeństwa operacji na plikach oraz moduły dziennika aktywności, funkcji wspólnych
+//   i interfejsów programów współpracujących.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -15,12 +27,15 @@ import { countTasks, indexTasks, isBlocked, optionalService, readService, unreso
 import type { AgentEntry, AgentsReader, BudgetEntry, CostReader, Reading, TaskCounters, TaskEntry, TasksReader } from "./services.ts";
 import type { SessionSettings } from "./settings.ts";
 
+/** Nazwy sekcji pulpitu w kolejności prezentacji. */
 const SECTIONS = ["tasks", "work", "timers", "agents", "activity", "changes", "budget", "results", "warnings"] as const;
+/** Pojedyncza nazwa sekcji pulpitu z listy SECTIONS. */
 type Section = (typeof SECTIONS)[number];
 
 /** Narzędzia, których własne wywołania nie zmieniają odcisku stanu sesji. */
 const OWN_TOOLS = new Set(["Status"]);
 
+/** Pojedyncze zadanie w tle w prezentacji pulpitu: identyfikator, narzędzie, stan i czas trwania. */
 interface WorkItem {
   id: string;
   tool: string;
@@ -31,6 +46,7 @@ interface WorkItem {
   note: string;
 }
 
+/** Sekcja zadań w tle: liczniki według stanu oraz wykaz zadań aktywnych. */
 interface WorkSection {
   running: number;
   queued: number;
@@ -42,6 +58,7 @@ interface WorkSection {
   items: WorkItem[];
 }
 
+/** Sekcja agentów: liczniki według stanu oraz wykaz agentów niezakończonych. */
 interface AgentsSection {
   working: number;
   waiting: number;
@@ -50,6 +67,7 @@ interface AgentsSection {
   items: AgentEntry[];
 }
 
+/** Pojedyncza operacja zmiany plików w prezentacji pulpitu: identyfikator, narzędzie i miary zmian. */
 interface ChangeItem {
   id: string;
   tool: string;
@@ -59,6 +77,7 @@ interface ChangeItem {
   removed: number;
 }
 
+/** Sekcja zmian plików: liczba operacji, plików i wierszy oraz liczba operacji możliwych do cofnięcia. */
 interface ChangesSection {
   operations: number;
   files: number;
@@ -68,6 +87,7 @@ interface ChangesSection {
   items: ChangeItem[];
 }
 
+/** Sekcja budżetu: stan budżetu kosztu uzupełniony o pozostałą wartość i procent wykorzystania. */
 interface BudgetSection extends BudgetEntry {
   left: number | null;
   percent: number | null;
@@ -90,6 +110,7 @@ interface StatusSnapshot {
   warnings?: string[];
 }
 
+/** Zebrany stan magazynów potrzebny do obliczenia skrótu stanu i złożenia sekcji pulpitu. */
 interface StatusSources {
   works: WorkRecord[];
   tasks: Reading<readonly TaskEntry[]>;
@@ -206,6 +227,7 @@ async function budgetSection(context: ToolContext, warnings: string[]): Promise<
   return { ...entry, left: limited ? Math.max(0, (entry.limit ?? 0) - entry.spent) : null, percent: limited ? Math.round((entry.spent / (entry.limit ?? 1)) * 100) : null };
 }
 
+/** Etykieta zadania w tle: nazwa narzędzia uzupełniona o nazwę polecenia, gdy polecenie występuje. */
 function workLabel(item: { tool: string; command: string | null }): string {
   return item.tool + (item.command === null ? "" : "." + item.command);
 }
@@ -303,3 +325,11 @@ async function buildSnapshot(context: ToolContext, sources: StatusSources, optio
 
 export { SECTIONS, gatherSources, fingerprint, buildSnapshot, workLabel };
 export type { Section, StatusSnapshot, StatusSources, WorkItem, WorkSection, AgentsSection, ChangesSection, BudgetSection };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

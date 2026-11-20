@@ -1,21 +1,50 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/respawn-flags.
 //
-// Flagi ponownego uruchomienia procesu roboczego; brak zmiany listy daje `undefined`.
+// Odpowiedzialność: moduł przekształca listę flag wiersza poleceń procesu roboczego przy jego
+// ponownym uruchomieniu, dodając, usuwając lub zastępując flagi; brak zmiany listy sygnalizowany
+// jest wartością undefined.
+//
+// Zależności: brak zależności zewnętrznych.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 const NOT_STANDALONE = /^-|^[A-Za-z][A-Za-z0-9+.-]+:\/\//;
 
+/**
+ * Ustala, czy wartość flagi może wystąpić jako osobny argument, to jest nie zaczyna się od myślnika
+ * ani przedrostka schematu adresu i nie zawiera znaku zerowego.
+ *
+ * @param value Wartość flagi podlegająca sprawdzeniu.
+ * @returns Wartość prawdziwa, gdy wartość może stać jako osobny argument; w przeciwnym razie fałszywa.
+ */
 function standsAlone(value: string): boolean {
   return !NOT_STANDALONE.test(value) && !value.includes("\x00");
 }
 
+/**
+ * Buduje argumenty wiersza poleceń dla flagi i jej wartości, wybierając postać z osobnym argumentem
+ * albo postać łączoną znakiem równości.
+ *
+ * @param flag Nazwa flagi wraz z przedrostkiem.
+ * @param value Wartość flagi; wartość pusta, null lub undefined daje pustą listę argumentów.
+ * @returns Lista argumentów reprezentujących flagę z wartością; pusta, gdy wartość nie jest podana.
+ */
 function flagArgs(flag: string, value: string | null | undefined): string[] {
   if (!value) return [];
   return standsAlone(value) ? [flag, value] : [flag + "=" + value];
 }
 
-/** Po fladze bez znaku równości usuwany jest także następny argument, ponieważ jest jej wartością. */
+/**
+ * Usuwa z listy flag wskazane nazwy wraz z ich wartościami. Po fladze zapisanej bez znaku równości
+ * usuwany jest także następny argument, ponieważ stanowi jej wartość.
+ *
+ * @param flags Wejściowa lista flag.
+ * @param names Nazwy flag do usunięcia.
+ * @returns Nowa lista flag pozbawiona wskazanych flag i ich wartości.
+ */
 function withoutFlags(flags: readonly string[], names: readonly string[]): string[] {
   const kept: string[] = [];
   for (let index = 0; index < flags.length; index++) {
@@ -29,10 +58,26 @@ function withoutFlags(flags: readonly string[], names: readonly string[]): strin
   return kept;
 }
 
+/**
+ * Porównuje dwie listy flag pod względem długości oraz kolejności elementów.
+ *
+ * @param left Pierwsza lista flag.
+ * @param right Druga lista flag.
+ * @returns Wartość prawdziwa, gdy listy są identyczne co do długości i kolejności; inaczej fałszywa.
+ */
 function sameFlags(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((flag, index) => flag === right[index]);
 }
 
+/**
+ * Ustawia lub usuwa flagę ponownego uruchomienia, zastępując jej dotychczasowe wystąpienia i aliasy.
+ *
+ * @param flags Wejściowa lista flag.
+ * @param flag Nazwa flagi do ustawienia.
+ * @param aliases Alternatywne nazwy flagi usuwane wraz z główną nazwą.
+ * @param value Nowa wartość flagi; wartość null usuwa flagę.
+ * @returns Nowa lista flag albo wartość undefined, gdy wynik jest identyczny z listą wejściową.
+ */
 function setRespawnFlag(
   flags: readonly string[],
   flag: string,
@@ -44,6 +89,14 @@ function setRespawnFlag(
   return sameFlags(next, flags) ? undefined : next;
 }
 
+/**
+ * Dodaje flagę ponownego uruchomienia, o ile jej argumenty nie występują już kolejno w liście.
+ *
+ * @param flags Wejściowa lista flag.
+ * @param flag Nazwa dodawanej flagi.
+ * @param value Wartość dodawanej flagi; wartość pusta lub niezdefiniowana daje pustą listę argumentów.
+ * @returns Nowa lista flag z dołączoną flagą albo wartość undefined, gdy flaga już występuje.
+ */
 function appendRespawnFlag(
   flags: readonly string[],
   flag: string,
@@ -57,3 +110,8 @@ function appendRespawnFlag(
 }
 
 export { standsAlone, flagArgs, withoutFlags, setRespawnFlag, appendRespawnFlag };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

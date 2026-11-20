@@ -1,21 +1,32 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/shell-pressure.
 //
-// Kontrola presji powłoki: zbiera procesy osierocone i zombie oraz ogranicza ich liczbę do limitu,
-// jak odpowiednik presji powłoki z przełącznikiem wyłączenia.
+// Odpowiedzialność: moduł kontroluje presję procesów powłoki: wybiera procesy zombie oraz bezczynne
+// do zbiórki, ogranicza całkowitą liczbę procesów do limitu i wykonuje plan zbiórki przez port
+// procesów. Mechanizm można wyłączyć przełącznikiem konfiguracji.
+//
+// Zależności: typ konfiguracji presji powłoki z modułu agents/shared-types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { ShellPressureConfig } from "./shared-types.ts";
 
+/** Domyślna konfiguracja presji powłoki z włączoną kontrolą, limitem procesów oraz progiem bezczynności. */
 const DEFAULT_SHELL_PRESSURE_CONFIG: ShellPressureConfig = {
   enabled: true,
   maxProcesses: 32,
   reapIdleMs: 300000,
 };
 
+/** Rodzaj stanu procesu: działający, uśpiony, zombie lub zatrzymany. */
 type ProcessStateKind = "running" | "sleeping" | "zombie" | "stopped";
 
+/**
+ * Próbka stanu procesu: identyfikator procesu, stan, czas ostatniej aktywności, opcjonalna grupa
+ * oraz opcjonalny znacznik procesu chronionego.
+ */
 interface ProcessSample {
   pid: number;
   state: ProcessStateKind;
@@ -24,24 +35,32 @@ interface ProcessSample {
   protectedProcess?: boolean;
 }
 
+/** Przyczyna zbiórki procesu: stan zombie, bezczynność ponad próg lub nadmiar ponad limit. */
 type ReapReason = "zombie" | "idle" | "over-cap";
 
+/** Cel zbiórki: identyfikator procesu oraz przyczyna jego zbiórki. */
 interface ReapTarget {
   pid: number;
   reason: ReapReason;
 }
 
+/** Plan zbiórki: znacznik włączenia kontroli, lista celów zbiórki oraz liczba procesów pozostałych. */
 interface ReapPlan {
   enabled: boolean;
   targets: ReapTarget[];
   remaining: number;
 }
 
+/** Port procesów udostępniający odczyt próbek procesów oraz zbiórkę wskazanego celu. */
 interface ProcessProbe {
   list(): ProcessSample[];
   reap(target: ReapTarget): boolean;
 }
 
+/**
+ * Raport zbiórki: znacznik włączenia kontroli, lista zebranych celów, lista identyfikatorów procesów,
+ * których zbiórka się nie powiodła, oraz liczba procesów pozostałych.
+ */
 interface ReapReport {
   enabled: boolean;
   reaped: ReapTarget[];
@@ -49,13 +68,27 @@ interface ReapReport {
   remaining: number;
 }
 
+/**
+ * Ustala, czy proces przekroczył próg bezczynności kwalifikujący go do zbiórki.
+ *
+ * @param sample Próbka stanu procesu.
+ * @param reapIdleMs Próg bezczynności w milisekundach; wartość niedodatnia wyłącza zbiórkę z bezczynności.
+ * @param nowMs Bieżący znacznik czasu w milisekundach.
+ * @returns Wartość prawdziwa, gdy proces nie jest w stanie zombie i przekroczył próg bezczynności.
+ */
 function idleReached(sample: ProcessSample, reapIdleMs: number, nowMs: number): boolean {
   return reapIdleMs > 0 && sample.state !== "zombie" && nowMs - sample.lastActivityMs >= reapIdleMs;
 }
 
 /**
- * Plan zbiórki: zombie zawsze, potem procesy bezczynne ponad próg, na końcu nadmiar ponad limit od
- * najdawniej aktywnych. Procesy chronione (np. dołączone) nie są wybierane.
+ * Buduje plan zbiórki procesów. Najpierw wybierane są procesy w stanie zombie, następnie procesy
+ * bezczynne ponad próg, a na końcu nadmiar ponad limit, począwszy od najdawniej aktywnych. Procesy
+ * oznaczone jako chronione nie są wybierane.
+ *
+ * @param samples Próbki stanu procesów.
+ * @param config Konfiguracja presji powłoki; przy kontroli wyłączonej plan nie zawiera celów.
+ * @param nowMs Bieżący znacznik czasu w milisekundach.
+ * @returns Plan zbiórki z listą celów oraz liczbą procesów pozostałych.
  */
 function selectReapable(samples: ProcessSample[], config: ShellPressureConfig, nowMs: number): ReapPlan {
   if (!config.enabled) return { enabled: false, targets: [], remaining: samples.length };
@@ -78,7 +111,15 @@ function add(targets: ReapTarget[], chosen: Set<number>, pid: number, reason: Re
   chosen.add(pid);
 }
 
-/** Wykonuje plan zbiórki przez port procesów; wyłączona kontrola nie rusza żadnego procesu. */
+/**
+ * Wykonuje plan zbiórki przez port procesów. Przy kontroli wyłączonej nie jest zbierany żaden proces.
+ *
+ * @param probe Port procesów dostarczający próbki i wykonujący zbiórkę.
+ * @param config Konfiguracja presji powłoki.
+ * @param nowMs Bieżący znacznik czasu w milisekundach.
+ * @returns Raport zbiórki z listą procesów zebranych oraz listą zbiórek nieudanych.
+ * @remarks Metoda wykonuje zbiórkę procesów za pośrednictwem portu procesów.
+ */
 function applyShellPressure(
   probe: ProcessProbe,
   config: ShellPressureConfig = DEFAULT_SHELL_PRESSURE_CONFIG,
@@ -110,3 +151,8 @@ export type {
   ReapReport,
   ReapTarget,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-tool-evaluate.
 //
-// Decyzja trybów pracy dla wywołania narzędzia: ochrona stanu, blokady sesji i zasady serwera.
+// Odpowiedzialność: moduł rozstrzyga ocenę trybu pracy dla wywołania narzędzia — egzekwuje ochronę
+// stanu, blokady sesji oraz zasady stałe, zwracając odmowę albo prośbę o potwierdzenie wraz z
+// uzasadnieniem.
+//
+// Zależności: moduły guards/python-os, python-regex i guards/secrets-guard oraz moduły work-mode
+// event-tool-protection, event-tool-ports, rules-deps, rules, state, python-string-ops i python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { PythonTypeError } from "../guards/python-os.ts";
 import { pythonRegex } from "../python-regex.ts";
@@ -55,11 +62,23 @@ const MCP_REMOVAL_FILE = pythonRegex(String.raw`(^|_)(delete|remove|unlink|trash
 const TEXT_SENDING_TOOL = pythonRegex(String.raw`send|message|notif|terminal|prompt|slash|push`, { ignoreCase: true });
 const PASSWORDS_COMMAND = pythonRegex(String.raw`^\s*/(?:danaco-praca:)?(?:haslo|auth|password)(?:-[\wąćęłńóśźż]+)?(?=\s|$)`, { multiline: true });
 
+/**
+ * Wyznacza ostatni człon nazwy narzędzia po podziale względem podwójnego podkreślenia.
+ *
+ * @param tool Nazwa narzędzia.
+ * @returns Ostatni człon nazwy narzędzia.
+ */
 function lastSegment(tool: string): string {
   const parts = tool.split("__");
   return parts[parts.length - 1] as string;
 }
 
+/**
+ * Sprowadza wartość do tekstu, traktując wartość fałszywą jak łańcuch pusty.
+ *
+ * @param value Wartość wejściowa.
+ * @returns Reprezentacja tekstowa wartości albo łańcuch pusty.
+ */
 function textOf(value: PyValue | undefined): string {
   return pyTruthy(value) ? pyStrOf(value) : "";
 }
@@ -178,8 +197,18 @@ function refusalScope(deps: ToolDeps, state: PyDict, tool: string, input: PyDict
 }
 
 /**
- * Decyzja hooka trybów dla wywołania narzędzia: `deny` albo `ask` z powodem. Reguły oceniają wejście podane przez model.
- * Przesłanka `movesToBackground` dotyczy tylko blokady czekania, żeby `sleep` nie był odrzucany, gdy tryb pracy i tak przepisze go na tło.
+ * Rozstrzyga ocenę trybu pracy dla wywołania narzędzia, zwracając odmowę albo prośbę o
+ * potwierdzenie wraz z uzasadnieniem. Reguły oceniają wejście podane przez model; znacznik
+ * przeniesienia w tło dotyczy wyłącznie blokady czekania, aby polecenie wstrzymania nie było
+ * odrzucane, gdy tryb pracy i tak przeniesie je w tło.
+ *
+ * @param deps Zależności oceny narzędzi.
+ * @param event Słownik danych zdarzenia zawierający nazwę i wejście narzędzia.
+ * @param state Stan sesji z blokadami i zakresem pracy.
+ * @param directory Katalog stanu trybu pracy.
+ * @param movesToBackground Znacznik przeniesienia polecenia w tło.
+ * @param agent Znacznik oceny w kontekście agenta podrzędnego.
+ * @returns Werdykt oceny: odmowa albo prośba o potwierdzenie z uzasadnieniem, albo wartość null.
  */
 function evaluateTool(deps: ToolDeps, event: PyDict, state: PyDict, directory: string, movesToBackground = false, agent = false): Verdict {
   const rules = deps.rules;
@@ -316,3 +345,8 @@ export {
   MCP_STARTING, TOOLS_SESSION, TOOLS_QUESTIONS, MCP_QUESTIONS, MCP_NETWORK, MCP_CHANGE_FILE, MCP_REMOVAL_FILE, PASSWORDS_COMMAND,
   valuesText, mcpPaths, addressNetworkMcp, retiredMcpName, toolsWriteTargets, hardRules, refusalScope, evaluateTool,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

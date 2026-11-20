@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android-settings — konfiguracja stosu Android puli lokalnej.
+ *
+ * Odpowiedzialność: moduł definiuje grupę ustawień stosu Android dla puli lokalnej, odczytuje jej wartości
+ * ze źródła środowiska oraz rozpoznaje wymiary ekranu profilu urządzenia.
+ *
+ * Zależności: moduł korzysta z typu źródła środowiska z rdzenia oraz z przedrostka i funkcji odczytu gałęzi
+ * konfiguracji.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { EnvSource } from "../../core/index.ts";
 import { LOCAL_PREFIX, readBranch } from "../branches.ts";
@@ -8,7 +19,10 @@ import type { Branch } from "../branches.ts";
 
 const ANDROID_PREFIX = LOCAL_PREFIX + "ANDROID_";
 
-/** Ustawienia stosu android formy lokalnej (`DANACO_VM_LOCAL_ANDROID_<NAZWA>`); wartości domyślne odpowiadają maszynom Danaco. */
+/**
+ * Ustawienia stosu Android puli lokalnej odczytywane z gałęzi `DANACO_VM_LOCAL_ANDROID_<NAZWA>`. Każde pole
+ * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
+ */
 const ANDROID = {
   IMAGE: "danaco/vm-local-android:1",
   BASE_IMAGE: "debian:bookworm-slim@sha256:3783cc01769c7b2b1b83a5c5ad96c815348e28ed7da68e2e3687004faa906251",
@@ -82,13 +96,25 @@ const ANDROID = {
   DEBUG_KEYSTORE_PASS: "android",
 } as const;
 
+/** Komplet ustawień stosu Android puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
 type AndroidSettings = Branch<typeof ANDROID>;
 
+/**
+ * Odczytuje komplet ustawień stosu Android puli lokalnej ze wskazanego źródła środowiska.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @returns Komplet ustawień stosu Android.
+ */
 function readAndroidSettings(env: EnvSource): AndroidSettings {
   return readBranch(env, ANDROID_PREFIX, ANDROID);
 }
 
-/** Wymiary ekranu profilu w zapisie `<szerokość>x<wysokość>@<dpi>`; zapis nieczytelny daje `null`. */
+/**
+ * Rozpoznaje wymiary ekranu profilu zapisane w postaci `<szerokość>x<wysokość>@<gęstość>`.
+ *
+ * @param text Zapis wymiarów ekranu profilu.
+ * @returns Struktura z szerokością, wysokością i gęstością albo wartość pusta, gdy zapis jest nieczytelny.
+ */
 function screenOf(text: string): { width: string; height: string; density: string } | null {
   const found = /^(\d+)x(\d+)@(\d+)$/.exec(text.trim());
   return found === null ? null : { width: found[1] ?? "", height: found[2] ?? "", density: found[3] ?? "" };
@@ -96,3 +122,11 @@ function screenOf(text: string): { width: string; height: string; density: strin
 
 export { ANDROID, readAndroidSettings, screenOf };
 export type { AndroidSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

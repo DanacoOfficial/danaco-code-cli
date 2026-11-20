@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi długotrwałe procesy usługowe sesji. Uruchamia je z przechwyceniem
+//   strumieni wyjścia do plików sesji, nadzoruje bezczynność, udostępnia zapis na wejście procesu i
+//   subskrypcję jego wyjścia, zatrzymuje procesy własne oraz procesy innych gospodarzy tej samej
+//   sesji, przejmuje i kończy procesy gospodarza, który już nie istnieje, oraz utrwala ich stan.
+// Zależności: moduły środowiska uruchomieniowego `node:child_process`, `node:fs` i `node:string_decoder`,
+//   kontrakt zegara, klasa błędu i typy procesów usługowych z modułu kontraktu, znakowanie i kończenie
+//   procesów z modułu procesów, magazyn plików sesji oraz źródło zmiennych środowiskowych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
@@ -14,6 +25,7 @@ import type { StrayProcess } from "./process.ts";
 import type { SessionStore } from "./session.ts";
 import type { EnvSource } from "./settings.ts";
 
+/** Nazwa podkatalogu sesji przechowującego rekordy stanu procesów usługowych. */
 const SERVICE_DIRECTORY = "services";
 const SERVICE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const RECORD_FILE = /^(.+)\.json$/;
@@ -21,6 +33,7 @@ const NO_TIMER = (): void => undefined;
 
 type Stream = "stdout" | "stderr";
 
+/** Zależności zarządcy procesów usługowych: magazyn sesji, zegar, środowisko, katalog bieżący, karencja, limit, audyt oraz izolacja. */
 interface ServiceHost {
   store: SessionStore;
   clock: Clock;
@@ -34,6 +47,7 @@ interface ServiceHost {
   wrap?(argv: readonly string[]): string[];
 }
 
+/** Inicjator uruchomienia: narzędzie zlecające oraz zadanie, w którego ramach powstał proces usługowy. */
 interface Initiator {
   tool: string;
   work: string;
@@ -127,10 +141,12 @@ class RunningService implements ServiceProcess {
     if (idleMs > 0) this.#cancelIdle = host.clock.setTimeout(() => this.#onIdle(), idleMs, { unref: true });
   }
 
+  /** Zwraca kopię rekordu stanu procesu usługowego. */
   info(): ServiceProcessRecord {
     return { ...this.record };
   }
 
+  /** Zapisuje dane na wejście procesu; zwraca `false`, gdy proces nie działa albo wejście jest zamknięte. */
   write(data: string | Uint8Array): boolean {
     const input = this.#child.stdin;
     if (this.record.state !== "running" || input === null || !input.writable) return false;
@@ -139,11 +155,18 @@ class RunningService implements ServiceProcess {
     return true;
   }
 
+  /** Zamyka strumień wejścia procesu, sygnalizując koniec przekazywanych danych. */
   closeInput(): void {
     const input = this.#child.stdin;
     if (input !== null && input.writable) input.end();
   }
 
+  /**
+   * Rejestruje odbiorcę zdarzeń wyjścia i zakończenia procesu.
+   *
+   * @param listener Odbiorca zdarzeń procesu usługowego.
+   * @returns Funkcja usuwająca subskrypcję.
+   */
   subscribe(listener: ServiceListener): () => void {
     this.#listeners.add(listener);
     return () => {
@@ -151,6 +174,11 @@ class RunningService implements ServiceProcess {
     };
   }
 
+  /**
+   * Rozpoczyna zatrzymanie procesu sygnałem przerwania, a po karencji wymusza jego zakończenie.
+   *
+   * @param reason Powód zatrzymania zapisywany w rekordzie i dzienniku audytu.
+   */
   stop(reason = "zatrzymane na żądanie"): void {
     if (this.record.state !== "running" || this.#stopping) return;
     this.#stopping = true;
@@ -222,6 +250,14 @@ class ServiceManager {
     host.store.area(SERVICE_DIRECTORY);
   }
 
+  /**
+   * Uruchamia nowy proces usługowy zgodnie z żądaniem, przechwytując jego wyjście i utrwalając rekord stanu.
+   *
+   * @param request Opis procesu usługowego: nazwa, wiersz polecenia, przechwytywanie, izolacja i limit bezczynności.
+   * @param by Inicjator uruchomienia wskazujący narzędzie i zadanie zlecające.
+   * @returns Uchwyt działającego procesu usługowego.
+   * @throws ToolError przy niepoprawnym żądaniu, zajętej nazwie, przekroczeniu limitu albo niepowodzeniu uruchomienia.
+   */
   start(request: ServiceProcessRequest, by: Initiator): ServiceProcess {
     const program = this.#validated(request);
     const capture = request.capture ?? "stderr";
@@ -262,10 +298,12 @@ class ServiceManager {
     return service;
   }
 
+  /** Zwraca uchwyt działającego procesu usługowego o podanej nazwie albo `undefined`, gdy proces nie działa w tym gospodarzu. */
   get(name: string): ServiceProcess | undefined {
     return this.#running.get(name);
   }
 
+  /** Zwraca rekordy wszystkich procesów usługowych sesji, łącząc procesy własne i stan z dysku, uporządkowane według nazwy. */
   list(): ServiceProcessRecord[] {
     const names = readdirSync(this.#host.store.path(SERVICE_DIRECTORY)).flatMap((file) => RECORD_FILE.exec(file)?.[1] ?? []);
     return names.sort().flatMap((name) => this.#running.get(name)?.info() ?? this.#load(name) ?? []);
@@ -306,6 +344,12 @@ class ServiceManager {
     return Promise.all(services.map((service) => service.closed)).then(() => undefined);
   }
 
+  /**
+   * Buduje widok procesów usługowych dla inicjatora, w którym uruchomienia są wiązane z jego narzędziem i zadaniem.
+   *
+   * @param by Inicjator, dla którego budowany jest widok.
+   * @returns Widok operacji na procesach usługowych.
+   */
   view(by: Initiator): ServiceProcesses {
     return { start: (request) => this.start(request, by), get: (name) => this.get(name), list: () => this.list(), stop: (name, reason) => this.stop(name, reason) };
   }
@@ -347,3 +391,11 @@ class ServiceManager {
 
 export { SERVICE_DIRECTORY, ServiceManager, processStamp };
 export type { ServiceHost, Initiator };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

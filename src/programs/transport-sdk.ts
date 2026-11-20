@@ -3,8 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Transport MCP dla serwera w tym samym procesie: ten sam model wiadomości JSON-RPC co transporty
-// sieciowe, lecz bez serializacji i podprocesu; serwery in-process odnajdywane w rejestrze po nazwie.
+// Moduł: transport połączeń z programem dla serwera działającego w tym samym procesie.
+// Odpowiedzialność: moduł udostępnia transport dla serwera działającego w tym samym procesie, oparty na
+// tym samym modelu wiadomości JSON-RPC co transporty sieciowe, lecz bez serializacji i procesu potomnego.
+// Serwery działające w tym samym procesie są odnajdywane w rejestrze po nazwie, a transport przyjmuje
+// jedno połączenie i nie dostarcza wiadomości po zamknięciu.
+// Zależności: moduł korzysta z funkcji err i ok oraz typu Result modułu shared oraz z typów rejestru,
+// serwera, wiadomości, transportu i konfiguracji transportu.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -20,7 +25,10 @@ import type {
   TransportKind,
 } from "./transport-types.ts";
 
-/** Opis serwera in-process budowanego z pojedynczej funkcji obsługi wiadomości klienta. */
+/**
+ * Opcje budowy serwera działającego w tym samym procesie: nazwa serwera, funkcja obsługi wiadomości
+ * klienta wraz z kanałem odpowiedzi oraz opcjonalna procedura wywoływana podczas zamknięcia serwera.
+ */
 interface InProcessServerOptions {
   name: string;
   onMessage(message: JsonRpcMessage, reply: (message: JsonRpcMessage) => void): void;
@@ -92,7 +100,14 @@ class SdkTransport implements McpTransport {
   }
 }
 
-/** Buduje transport sdk; brak rejestru in-process albo nieznany serwer to błąd konfiguracji. */
+/**
+ * Buduje transport dla serwera działającego w tym samym procesie. Brak rejestru serwerów albo serwer
+ * nieodnaleziony w rejestrze powoduje zwrócenie błędu konfiguracji.
+ *
+ * @param spec Specyfikacja transportu wskazująca identyfikator serwera działającego w tym samym procesie.
+ * @param deps Zależności transportu obejmujące rejestr serwerów działających w tym samym procesie.
+ * @returns Wynik pomyślny z utworzonym transportem albo wynik błędu konfiguracji.
+ */
 function createSdkTransport(spec: SdkTransportSpec, deps: TransportDeps): Result<McpTransport, TransportError> {
   if (spec.kind !== "sdk") return err(configError("transport spec is not an sdk spec"));
   const registry = deps.inProcess;
@@ -102,7 +117,12 @@ function createSdkTransport(spec: SdkTransportSpec, deps: TransportDeps): Result
   return ok(new SdkTransport(server));
 }
 
-/** Rejestr serwerów in-process: odnajdywanie po nazwie i rejestracja z odrzuceniem duplikatu. */
+/**
+ * Tworzy rejestr serwerów działających w tym samym procesie, udostępniający odnajdywanie serwera po
+ * nazwie, rejestrację serwera z odrzuceniem duplikatu nazwy oraz wykaz nazw zarejestrowanych serwerów.
+ *
+ * @returns Nowy, pusty rejestr serwerów działających w tym samym procesie.
+ */
 function createInProcessRegistry(): InProcessRegistry {
   const servers = new Map<string, InProcessServer>();
   return {
@@ -120,7 +140,13 @@ function createInProcessRegistry(): InProcessRegistry {
   };
 }
 
-/** Buduje serwer in-process z jednej funkcji obsługi; przyjmuje jedno połączenie i nie dostarcza wiadomości po zamknięciu. */
+/**
+ * Buduje serwer działający w tym samym procesie na podstawie jednej funkcji obsługi wiadomości. Serwer
+ * przyjmuje pojedyncze połączenie i nie dostarcza wiadomości po zamknięciu.
+ *
+ * @param options Opcje budowy serwera obejmujące nazwę, funkcję obsługi oraz procedurę zamknięcia.
+ * @returns Serwer działający w tym samym procesie gotowy do podłączenia transportu.
+ */
 function createInProcessServer(options: InProcessServerOptions): InProcessServer {
   let toClient: ((message: JsonRpcMessage) => void) | undefined;
   let closed = false;
@@ -147,3 +173,9 @@ function createInProcessServer(options: InProcessServerOptions): InProcessServer
 
 export { createSdkTransport, createInProcessRegistry, createInProcessServer };
 export type { InProcessServerOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

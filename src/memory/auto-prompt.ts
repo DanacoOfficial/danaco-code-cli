@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Treści dla modelu przeniesione z pierwowzoru: sekcja `# auto memory` promptu systemowego (`Ao`),
-// blok indeksu MEMORY.md i polecenie wyciągu pamięci po turze (`zt`).
+/**
+ * Moduł: memory/auto-prompt — treści dla modelu dotyczące pamięci automatycznej.
+ *
+ * Odpowiedzialność: moduł buduje treści kierowane do modelu: sekcję `# auto memory` promptu
+ * systemowego opisującą system pamięci, blok indeksu pliku pamięci w kontekście oraz polecenie
+ * wyciągu pamięci po turze.
+ *
+ * Zależności: moduł nie korzysta z innych modułów produktu ani z bibliotek zewnętrznych.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 const MEMORY_TYPE_GUIDE: readonly string[] = [
   "## Types of memory",
@@ -153,7 +160,7 @@ function howToSave(indexFile: string, indexMaxLines: number): string[] {
   ];
 }
 
-/** Sekcja `# auto memory` pierwowzoru dla katalogu pamięci projektu. */
+/** Buduje sekcję `# auto memory` promptu systemowego dla katalogu pamięci projektu. */
 function autoMemorySection(directory: string, indexFile: string, indexMaxLines: number): string {
   return [
     "# auto memory",
@@ -177,12 +184,12 @@ function autoMemorySection(directory: string, indexFile: string, indexMaxLines: 
   ].join("\n");
 }
 
-/** Indeks w kontekście jak w pierwowzorze (`Ca`): nagłówek i treść po obcięciu. */
+/** Składa blok indeksu w kontekście: nagłówek oraz treść indeksu po obcięciu. */
 function indexBlock(heading: string, content: string): string {
   return `## ${heading}\n\n${content}`;
 }
 
-/** Polecenie wyciągu pamięci (`zt`); narzędzia odpowiadają narzędziom wykonywanym przez wyciąg Code CLI. */
+/** Buduje polecenie wyciągu pamięci po turze; dostępne narzędzia są ograniczone do odczytu i zapisu w katalogu pamięci. */
 function extractionPrompt(messageCount: number, manifest: string): string {
   const existing = manifest === "" ? "" : `\n\n## Existing memory files\n\n${manifest}\n\nCheck this list before writing — update an existing file rather than creating a duplicate.`;
   return [

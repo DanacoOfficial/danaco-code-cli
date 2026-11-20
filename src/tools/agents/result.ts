@@ -2,9 +2,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Wynik agenta w tle (AgentResult dla numerów sub-N): stan i wynik agenta sesji z oczekiwaniem na koniec tury (postęp przez
-// `emit`), wynik skrócony albo pełny, dane strukturalne i odnośniki do pliku wyniku, stanu i
-// katalogu agenta.
+//
+// Moduł: narzędzie odczytu wyniku agenta w tle.
+// Odpowiedzialność: moduł obsługuje narzędzie AgentResult, które zwraca stan i wynik wskazanego
+// agenta sesji z opcjonalnym oczekiwaniem na koniec tury, emitując postęp, a następnie wynik
+// skrócony albo pełny, dane strukturalne oraz odnośniki do pliku wyniku, stanu i katalogu agenta.
+// Zależności: moduł korzysta z funkcji uśpienia modułu współdzielonego, z opisu agenta, z funkcji
+// pomocniczych i środowiska wykonania podsystemu, z magazynu stanu oraz z widoków i odnośników
+// agentów.
 
 import { sleep } from "../../shared/index.ts";
 import type { ToolContext, ToolResult } from "../tool.ts";
@@ -16,7 +21,7 @@ import type { AgentRecord, AgentState } from "./store.ts";
 import { URIS, directoryLink, resultView, waitProgress } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
-/** Wynik strukturalny `AgentResult`, zgodny z `RESULT_OUTPUT_SCHEMA` oryginału. */
+/** Strukturalny wynik narzędzia AgentResult: numer, stan, typ, model, opis, czas pracy, koszt, ścieżka wyniku, komunikat i odnośniki. */
 interface AgentResultData {
   number: number;
   state: AgentState;
@@ -30,6 +35,16 @@ interface AgentResultData {
   links: ResultLink[];
 }
 
+/**
+ * Składa strukturalny wynik narzędzia AgentResult z wpisu agenta, opisu tekstowego i środowiska
+ * wykonania, dołączając ścieżkę pliku wyniku oraz odnośniki wyniku.
+ *
+ * @param record Wpis agenta.
+ * @param text Opis tekstowy agenta.
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Strukturalny wynik narzędzia AgentResult.
+ */
 function resultData(record: AgentRecord, text: string, runtime: AgentsRuntime, nowMs: number): AgentResultData {
   const { store, settings } = runtime;
   return {
@@ -40,7 +55,12 @@ function resultData(record: AgentRecord, text: string, runtime: AgentsRuntime, n
 }
 
 /**
- * Odnośniki wyniku: pełny `wynik.txt` (gdy istnieje), stan agenta, przy błędzie katalog agenta.
+ * Buduje odnośniki wyniku: pełny plik wyniku, gdy istnieje, stan agenta oraz katalog agenta przy
+ * stanie błędu.
+ *
+ * @param record Wpis agenta.
+ * @param runtime Środowisko wykonania narzędzi agentów z magazynem stanu.
+ * @returns Lista odnośników wyniku agenta.
  */
 function resultLinks(record: AgentRecord, runtime: AgentsRuntime): ResultLink[] {
   const links: ResultLink[] = [];
@@ -51,8 +71,13 @@ function resultLinks(record: AgentRecord, runtime: AgentsRuntime): ResultLink[] 
 }
 
 /**
- * Opis postępu: `agent N (typ) · stan · hh:mm:ss · ostatni krok: …`; wpis agenta jest
- * odświeżany nie częściej niż co RESULT_REFRESH_S.
+ * Zwraca funkcję budującą jednowierszowy opis postępu agenta z typem, stanem, czasem pracy i ostatnim
+ * krokiem. Wpis agenta jest odświeżany nie częściej niż co okres odświeżania z ustawień.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param number Numer agenta w bieżącej sesji.
+ * @param context Kontekst wywołania narzędzia z zegarem.
+ * @returns Funkcja zwracająca aktualny opis postępu agenta.
  */
 function progressMessage(runtime: AgentsRuntime, number: number, context: ToolContext): () => string {
   const { store, settings } = runtime;
@@ -70,7 +95,16 @@ function progressMessage(runtime: AgentsRuntime, number: number, context: ToolCo
   };
 }
 
-/** Czeka do `waitS` s na koniec tury agenta, emitując postęp; zwraca aktualny wpis. */
+/**
+ * Oczekuje przez zadany czas na koniec tury agenta, emitując postęp w regularnych odstępach, i
+ * zwraca aktualny wpis agenta.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param number Numer agenta w bieżącej sesji.
+ * @param waitS Maksymalny czas oczekiwania w sekundach; wartość niedodatnia zwraca wpis bez oczekiwania.
+ * @param context Kontekst wywołania narzędzia z zegarem, emisją postępu i sygnałem anulowania.
+ * @returns Aktualny wpis agenta po oczekiwaniu.
+ */
 async function waitForTurn(runtime: AgentsRuntime, number: number, waitS: number, context: ToolContext): Promise<AgentRecord> {
   const { store, settings } = runtime;
   let record = store.load(number, context.clock.now());
@@ -86,14 +120,24 @@ async function waitForTurn(runtime: AgentsRuntime, number: number, waitS: number
   return record;
 }
 
-/** Wynik wewnętrzny `AgentResult` używany też przez tryb FOLLOW narzędzia AgentStart. */
+/** Wewnętrzny wynik odczytu: wpis agenta, opis tekstowy i dane strukturalne, używany także przez tryb śledzenia narzędzia AgentStart. */
 interface ResultOutcome {
   record: AgentRecord;
   text: string;
   data: AgentResultData;
 }
 
-/** Wykonanie `AgentResult`; `waitCap` pozwala trybowi FOLLOW czekać dłużej niż `WAIT_MAX_S`. */
+/**
+ * Realizuje logikę narzędzia AgentResult: odczytuje numer agenta i czas oczekiwania, oczekuje na
+ * koniec tury i składa wewnętrzny wynik odczytu. Górne ograniczenie czasu oczekiwania pozwala trybowi
+ * śledzenia oczekiwać dłużej niż podstawowy limit.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param input Obiekt wejścia z numerem agenta oraz parametrami oczekiwania i objętości wyniku.
+ * @param context Kontekst wywołania narzędzia.
+ * @param waitCap Opcjonalne górne ograniczenie czasu oczekiwania w sekundach.
+ * @returns Wewnętrzny wynik odczytu agenta.
+ */
 async function runResult(runtime: AgentsRuntime, input: Record<string, unknown>, context: ToolContext, waitCap?: number): Promise<ResultOutcome> {
   const { store, settings } = runtime;
   const number = agentNumber(input, settings);
@@ -105,7 +149,14 @@ async function runResult(runtime: AgentsRuntime, input: Record<string, unknown>,
   return { record, text, data: resultData(record, text, runtime, nowMs) };
 }
 
-/** Wykonanie narzędzia `AgentResult`. */
+/**
+ * Wykonuje narzędzie AgentResult: buduje środowisko wykonania, realizuje logikę odczytu i zwraca
+ * wynik z widokiem, danymi strukturalnymi oraz opisem tekstowym.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z widokiem wyniku agenta, danymi strukturalnymi i opisem tekstowym.
+ */
 async function runResultTool(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);
   const outcome = await runResult(runtime, input, context);
@@ -113,4 +164,10 @@ async function runResultTool(input: Record<string, unknown>, context: ToolContex
 }
 
 export { progressMessage, resultData, resultLinks, runResult, runResultTool, waitForTurn };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
 export type { AgentResultData, ResultOutcome };

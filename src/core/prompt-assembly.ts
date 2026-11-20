@@ -1,15 +1,30 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Marker granicy części stałej i dynamicznej promptu systemowego. Prompt składa
-// `composeSystemPrompt` sektora cache, a plan cache zdejmuje marker przed wysłaniem.
+// -----------------------------------------------------------------------------
+// Moduł: prompt-assembly (sektor core Danaco Code).
+// Odpowiedzialność: moduł udostępnia marker rozdzielający część stałą od części dynamicznej
+//   konfiguracji systemowej. Prompt systemowy składa procedura `composeSystemPrompt` sektora
+//   pamięci podręcznej, a plan pamięci podręcznej usuwa marker przed wysłaniem żądania.
+// Zależności: brak zależności modułowych; moduł udostępnia pojedynczą stałą tekstową.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 /**
- * Wszystko przed markerem musi być identyczne bajt po bajcie między żądaniami, inaczej unieważnia
- * prefiks cache.
+ * Marker granicy między częścią stałą a dynamiczną konfiguracji systemowej.
+ *
+ * Cały tekst poprzedzający ten marker musi być identyczny bajt po bajcie między kolejnymi
+ * żądaniami; w przeciwnym razie prefiks pamięci podręcznej zostaje unieważniony, co zwiększa
+ * koszt żądania.
  */
 const SYSTEM_PROMPT_DYNAMIC_BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__";
 
 export { SYSTEM_PROMPT_DYNAMIC_BOUNDARY };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

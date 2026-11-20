@@ -3,8 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Elicitation MCP: serwer prosi użytkownika o dane, a żądanie wymaga zgody operatora; bez zgody
-// serwer nie uzyskuje dostępu do użytkownika, a odpowiedź albo odmowa jest zwracana do serwera.
+// Moduł: obsługa żądania elicitacji w połączeniu z programem.
+// Odpowiedzialność: moduł obsługuje żądanie serwera o dane od użytkownika (metoda `elicitation/create`),
+// wymagając zgody operatora przed udostępnieniem użytkownika; bez zgody serwer nie uzyskuje dostępu do
+// użytkownika, a odpowiedź użytkownika albo odmowa jest zwracana do serwera w znormalizowanej postaci.
+// Zależności: moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z typów protokołu
+// połączenia oraz z typów elicitacji i zgody na żądania serwera modelu połączenia z programem.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -14,10 +18,15 @@ import type { ElicitRequestParams, ElicitResult, ServerRequestConsent } from "./
 const JSON_RPC_INVALID_PARAMS = -32602;
 const CONSENT_SUMMARY_LIMIT = 200;
 
+/** Port zbierania odpowiedzi użytkownika na żądanie elicitacji, wstrzykiwany przez integratora. */
 interface ElicitationPort {
   request(params: ElicitRequestParams, signal: AbortSignal): Promise<ElicitResult>;
 }
 
+/**
+ * Zależności obsługi elicitacji: nazwa serwera używana w prośbie o zgodę, port zgody operatora oraz
+ * port zbierania odpowiedzi użytkownika.
+ */
 interface ElicitationDeps {
   serverName: string;
   consent: ServerRequestConsent;
@@ -46,7 +55,15 @@ function normalizeElicitResult(result: ElicitResult): ElicitResult {
   return { action };
 }
 
-/** Obsługa `elicitation/create`: walidacja, zgoda operatora, zebranie odpowiedzi przez port. */
+/**
+ * Tworzy procedurę obsługującą żądanie `elicitation/create`. Procedura waliduje parametry żądania,
+ * pyta operatora o zgodę na udostępnienie użytkownika, a po uzyskaniu zgody zbiera odpowiedź przez port
+ * i zwraca ją w znormalizowanej postaci; odmowa zgody zwraca działanie odrzucenia, a anulowanie albo
+ * błąd portu zwraca działanie anulowania.
+ *
+ * @param deps Zależności obsługi obejmujące nazwę serwera, port zgody oraz port odpowiedzi.
+ * @returns Procedura obsługi żądania serwera zwracająca wynik elicitacji.
+ */
 function elicitationHandler(deps: ElicitationDeps): ServerRequestHandler {
   return async (params: unknown, signal: AbortSignal): Promise<Result<unknown, JsonRpcError>> => {
     const parsed = parseElicitParams(params);
@@ -63,10 +80,22 @@ function elicitationHandler(deps: ElicitationDeps): ServerRequestHandler {
   };
 }
 
-/** Rejestruje obsługę `elicitation/create` w kliencie; zwraca funkcję wypięcia. */
+/**
+ * Rejestruje procedurę obsługi żądania `elicitation/create` w kliencie połączenia z programem.
+ *
+ * @param client Klient połączenia, w którym rejestrowana jest procedura obsługi.
+ * @param deps Zależności obsługi elicitacji przekazywane do procedury.
+ * @returns Funkcja wyrejestrowująca procedurę obsługi po jej wywołaniu.
+ */
 function registerElicitation(client: McpClient, deps: ElicitationDeps): () => void {
   return client.handleServerRequest("elicitation/create", elicitationHandler(deps));
 }
 
 export { elicitationHandler, registerElicitation };
 export type { ElicitationPort, ElicitationDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

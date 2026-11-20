@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Transport MCP po Server-Sent Events: kanał zdarzeń serwera (GET), osobny kanał żądań (POST) i ponowne
-// łączenie z identyfikatorem ostatniego zdarzenia. Plik udostępnia też wspólne funkcje sieciowe
-// (parser SSE, limity czasu, mapowanie błędów HTTP) używane przez pozostałe transporty sieciowe.
+// Moduł: transport połączenia z programem po strumieniu zdarzeń serwera oraz wspólne funkcje sieciowe.
+// Odpowiedzialność: moduł udostępnia transport oparty na strumieniu zdarzeń serwera z osobnym kanałem
+// zdarzeń odbieranym metodą GET oraz kanałem żądań wysyłanym metodą POST, wraz z ponownym łączeniem z
+// identyfikatorem ostatniego zdarzenia. Moduł udostępnia także wspólne funkcje sieciowe, obejmujące parser
+// strumienia zdarzeń, uzbrajanie limitu czasu, łączenie sygnałów przerwania oraz mapowanie błędów odpowiedzi,
+// wykorzystywane przez pozostałe transporty sieciowe.
+// Zależności: moduł korzysta z funkcji backoff, err i ok oraz typów Clock i Result modułu shared oraz z
+// typów odpowiedzi, wiadomości, transportu i konfiguracji transportu.
 
 import { backoff, err, ok } from "../shared/index.ts";
 import type { Clock, Result } from "../shared/index.ts";
@@ -55,36 +60,64 @@ function httpErrorCode(status: number): TransportErrorCode {
   return "protocol";
 }
 
+/** Tworzy błąd transportu o kodzie konfiguracji z podanym komunikatem. */
 function configError(message: string): TransportError {
   return { code: "config", message };
 }
 
+/** Tworzy błąd transportu o kodzie protokołu z podanym komunikatem. */
 function protocolError(message: string): TransportError {
   return { code: "protocol", message };
 }
 
+/** Tworzy błąd transportu o kodzie zamknięcia; domyślny komunikat oznacza zamknięty transport. */
 function closedError(message = "transport jest zamknięty"): TransportError {
   return { code: "closed", message };
 }
 
+/** Tworzy błąd transportu o kodzie przekroczenia rozmiaru wyniku. */
 function tooLargeError(): TransportError {
   return { code: "too_large", message: "odpowiedź przekroczyła limit rozmiaru wyniku" };
 }
 
+/** Zwraca komunikat błędu z obiektu wyjątku albo jego reprezentację tekstową. */
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Tworzy błąd nawiązania połączenia: przekroczenie limitu czasu daje kod przekroczenia czasu połączenia,
+ * a pozostałe przyczyny dają kod błędu sieci z opisem przyczyny.
+ *
+ * @param timedOut Znacznik przekroczenia limitu czasu nawiązania połączenia.
+ * @param cause Opcjonalna przyczyna niepowodzenia uwzględniana w komunikacie.
+ * @returns Błąd transportu opisujący niepowodzenie nawiązania połączenia.
+ */
 function connectError(timedOut: boolean, cause?: unknown): TransportError {
   if (timedOut) return { code: "connect_timeout", message: "przekroczono limit czasu połączenia" };
   return { code: "network", message: `połączenie nie powiodło się: ${describeError(cause)}` };
 }
 
+/**
+ * Tworzy błąd wywołania: przekroczenie limitu czasu daje kod przekroczenia czasu wywołania, a pozostałe
+ * przyczyny dają kod błędu sieci z opisem przyczyny.
+ *
+ * @param timedOut Znacznik przekroczenia limitu czasu wywołania.
+ * @param cause Opcjonalna przyczyna niepowodzenia uwzględniana w komunikacie.
+ * @returns Błąd transportu opisujący niepowodzenie wywołania.
+ */
 function callError(timedOut: boolean, cause?: unknown): TransportError {
   if (timedOut) return { code: "call_timeout", message: "przekroczono limit czasu żądania" };
   return { code: "network", message: `żądanie nie powiodło się: ${describeError(cause)}` };
 }
 
+/**
+ * Tworzy błąd transportu na podstawie kodu odpowiedzi HTTP, zachowując kod odpowiedzi oraz mapując go na
+ * odpowiedni kod błędu transportu.
+ *
+ * @param status Kod odpowiedzi HTTP zwrócony przez serwer.
+ * @returns Błąd transportu odpowiadający kodowi odpowiedzi.
+ */
 function httpError(status: number): TransportError {
   return { code: httpErrorCode(status), message: `serwer odpowiedział kodem HTTP ${status}`, httpStatus: status };
 }
@@ -223,10 +256,18 @@ class SseTransport implements McpTransport {
     this.#headers = { ...(spec.headers ?? {}) };
   }
 
+  /** Wskazuje, czy transport został zamknięty. */
   get closed(): boolean {
     return this.#closed;
   }
 
+  /**
+   * Otwiera transport i uruchamia strumień zdarzeń serwera. Transport zamknięty albo już otwarty zwraca
+   * odpowiedni błąd.
+   *
+   * @param handlers Procedury obsługi odbioru wiadomości oraz zamknięcia transportu.
+   * @returns Obietnica z wynikiem pomyślnym po ustaleniu kanału żądań albo wynikiem błędu transportu.
+   */
   open(handlers: TransportHandlers): Promise<Result<void, TransportError>> {
     if (this.#closed) return Promise.resolve(err(closedError()));
     if (this.#opened) return Promise.resolve(err(configError("transport już otwarty")));
@@ -235,6 +276,13 @@ class SseTransport implements McpTransport {
     return this.#openStream(false);
   }
 
+  /**
+   * Wysyła wiadomość JSON-RPC metodą POST pod ustalony adres kanału żądań. Transport zamknięty albo brak
+   * ustalonego kanału żądań zwraca odpowiedni błąd.
+   *
+   * @param message Wiadomość JSON-RPC przeznaczona do wysłania.
+   * @returns Obietnica z wynikiem pomyślnym po wysłaniu albo wynikiem błędu transportu.
+   */
   async send(message: JsonRpcMessage): Promise<Result<void, TransportError>> {
     if (this.#closed) return err(closedError());
     if (this.#endpoint === undefined) return err(protocolError("kanał żądań SSE nie został ustalony"));
@@ -256,6 +304,7 @@ class SseTransport implements McpTransport {
     return err(httpError(response.status));
   }
 
+  /** Zamyka transport: anuluje zaplanowane wznowienie, przerywa strumień zdarzeń oraz oznacza transport jako zamknięty. */
   close(): void {
     if (this.#closed) return;
     this.#closed = true;
@@ -264,6 +313,7 @@ class SseTransport implements McpTransport {
     this.#note("zamknięte przez klienta");
   }
 
+  /** Zwraca tekstowy opis diagnostyczny transportu w postaci obiektu JSON. */
   diagnostics(): string {
     return JSON.stringify({
       kind: this.kind,
@@ -407,7 +457,13 @@ class SseTransport implements McpTransport {
   }
 }
 
-/** Buduje transport SSE dla serwera sieciowego (`kind: "sse"`). */
+/**
+ * Buduje transport oparty na strumieniu zdarzeń serwera dla serwera sieciowego.
+ *
+ * @param spec Specyfikacja transportu sieciowego obejmująca adres docelowy oraz nagłówki.
+ * @param deps Zależności transportu udostępniane utworzonemu połączeniu.
+ * @returns Wynik pomyślny z utworzonym transportem albo wynik błędu konfiguracji adresu.
+ */
 function createSseTransport(spec: NetworkTransportSpec, deps: TransportDeps): Result<McpTransport, TransportError> {
   const url = parseUrl(spec.url, HTTP_SCHEMES);
   if (!url.ok) return url;
@@ -437,3 +493,9 @@ export {
   utf8Bytes,
 };
 export type { SseEvent, SseParser, TimeoutArm };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

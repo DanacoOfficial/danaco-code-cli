@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/state (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przechowuje stan odczytów plików w obrębie sesji wywołania:
+//   trwały wykaz odczytów wraz z ich skrótami i metadanymi oraz nietrwałą pamięć podręczną
+//   treści plików i migawek przechowywaną w pamięci procesu. Stan ten obsługuje wymóg
+//   odczytu pliku przed jego zmianą oraz weryfikację niezmienności treści przez skrót.
+// Zależności: moduł `node:fs`, typ `ToolContext` z sektora rdzenia narzędzi oraz typ
+//   `Element` z programu bezpieczeństwa.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync } from "node:fs";
 import type { ToolContext } from "../core/index.ts";
@@ -27,6 +37,7 @@ interface CachedFile {
   elements?: Element[];
 }
 
+/** Migawka wcześniejszej treści pliku: skrót sha256 oraz pełna treść odczytana w danym momencie. */
 interface Snapshot {
   sha256: string;
   text: string;
@@ -56,6 +67,12 @@ class ReadState {
     }
   }
 
+  /**
+   * Zwraca zapamiętany zapis odczytu wskazanego pliku.
+   *
+   * @param path Bezwzględna ścieżka pliku.
+   * @returns Zapis odczytu albo wartość `undefined`, gdy plik nie został odczytany w obrębie sesji wywołania.
+   */
   get(path: string): ReadRecord | undefined {
     return this.#records.get(path);
   }
@@ -68,6 +85,19 @@ class ReadState {
     return JSON.stringify(Object.fromEntries(this.#records));
   }
 
+  /**
+   * Zwraca treść pliku z pamięci podręcznej, gdy pozostaje aktualna względem metadanych pliku.
+   *
+   * Wpis uznaje się za aktualny, gdy znacznik modyfikacji i rozmiar odpowiadają wartościom
+   * przekazanym w wywołaniu; wpis nieaktualny jest usuwany. Odczyt aktualnego wpisu przesuwa
+   * go na koniec kolejki wykorzystania.
+   *
+   * @param path Bezwzględna ścieżka pliku.
+   * @param mtimeMs Znacznik ostatniej modyfikacji pliku w milisekundach.
+   * @param size Rozmiar pliku w bajtach.
+   * @returns Wpis pamięci podręcznej albo wartość `undefined`, gdy brak aktualnego wpisu.
+   * @effects Usuwa nieaktualny wpis oraz aktualizuje kolejność wykorzystania wpisów.
+   */
   cached(path: string, mtimeMs: number, size: number): CachedFile | undefined {
     const entry = this.#cache.get(path);
     if (entry === undefined) return undefined;
@@ -80,6 +110,17 @@ class ReadState {
     return entry;
   }
 
+  /**
+   * Zapisuje treść pliku w pamięci podręcznej i utrzymuje łączny budżet znaków.
+   *
+   * Wpisy przekraczające czwartą część budżetu znaków nie są zapisywane. Po zapisaniu wpisu
+   * najstarsze wpisy są usuwane do chwili zmieszczenia się w łącznym budżecie.
+   *
+   * @param path Bezwzględna ścieżka pliku.
+   * @param entry Wpis pamięci podręcznej zawierający treść pliku i jej metadane.
+   * @returns Metoda nie zwraca wartości.
+   * @effects Modyfikuje zawartość pamięci podręcznej oraz zliczany budżet znaków.
+   */
   store(path: string, entry: CachedFile): void {
     const previous = this.#cache.get(path);
     if (previous !== undefined) this.#drop(path, previous);
@@ -99,6 +140,19 @@ class ReadState {
     return [...list].reverse().find((item) => item.sha256.startsWith(selector.toLowerCase()));
   }
 
+  /**
+   * Dodaje migawkę treści pliku do ograniczonej historii migawek danego pliku.
+   *
+   * Migawka identyczna z ostatnią oraz treść przekraczająca czwartą część budżetu znaków
+   * migawek nie są zapamiętywane. Liczba migawek jednego pliku jest ograniczona, a łączny
+   * budżet znaków jest utrzymywany przez usuwanie najstarszych wpisów.
+   *
+   * @param path Bezwzględna ścieżka pliku.
+   * @param sha256 Skrót sha256 zapamiętywanej treści.
+   * @param text Pełna treść pliku do zapamiętania jako migawka.
+   * @returns Metoda nie zwraca wartości.
+   * @effects Modyfikuje historię migawek oraz zliczany budżet znaków migawek.
+   */
   remember(path: string, sha256: string, text: string): void {
     const list = this.#snapshots.get(path) ?? [];
     if (list[list.length - 1]?.sha256 === sha256 || text.length > SNAPSHOT_CHAR_BUDGET / 4) return;
@@ -148,3 +202,11 @@ function lastRead(context: ToolContext, path: string): ReadRecord | undefined {
 
 export { STATE_FILE, ReadState, readState, recordRead, lastRead };
 export type { ReadRecord, CachedFile, Snapshot };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

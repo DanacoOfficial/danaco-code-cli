@@ -1,11 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Hook guardów serwera i hasła Danaco Official. Tryb `prompt` (UserPromptSubmit) rozpoznaje
-// /auth, /auth-set i /auth-delete oraz zatrzymuje wiadomość przed modelem, tryb `haslo` obsługuje
-// relay sesji aplikacji, a tryb `tool` (PreToolUse) uruchamia guardy; awaria przy narzędziu
-// zapisu daje odmowę. Port skryptu `guard.py`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: guard (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł stanowi hook guardów serwera oraz polecenia hasła. Tryb `prompt`
+//   (UserPromptSubmit) rozpoznaje polecenia /auth, /auth-set oraz /auth-delete i zatrzymuje
+//   wiadomość przed przekazaniem jej modelowi, tryb `haslo` obsługuje przekazanie sesji
+//   aplikacji, a tryb `tool` (PreToolUse) uruchamia guardy pomocnicze; awaria oceny przy
+//   narzędziu zapisu kończy się odmową wykonania operacji.
+// Zależności: warstwa uruchomienia hooków oraz komunikatów, moduły zgodności z Pythonem oraz
+//   pozostałe moduły guardów (hasło, gniazdo hasła, znacznik sesji oraz czyszczenie transkryptu).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { HookRun } from "../hook-run.ts";
 import { cleanSeparator } from "../messages.ts";
@@ -102,7 +108,7 @@ const COMMANDS: Readonly<Record<string, readonly [string, string | null]>> = {
 /** Czas (sekundy) oczekiwania na program hasła uruchomiony przez `sudo`. */
 const HELPER_TIMEOUT = 35;
 
-/** Decyzja guarda: `deny` albo `ask` i powód. */
+/** Rozstrzygnięcie guarda: `deny` albo `ask` oraz powód. */
 type GuardDecision = readonly [string, string];
 
 /** Guardy pomocnicze wywoływane przez hook (dostarcza je port pozostałych guardów serwera). */
@@ -540,3 +546,11 @@ export {
   unlockedSessionContext,
 };
 export type { GuardContext, GuardDecision, GuardModules };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

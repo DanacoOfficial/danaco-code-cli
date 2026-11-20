@@ -3,7 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Połączenie sesji Code CLI z narzędziami natywnymi.
+// Moduł: połączenie sesji Code CLI z narzędziami natywnymi.
+// Odpowiedzialność: moduł łączy sesję Code CLI z narzędziami natywnymi, podpinając sesję narzędzi,
+// przekazując zdarzenia doręczeń do skrzynki, dostosowując i oceniając wyniki prac w tle oraz wydając
+// pozycje kolejki Operatora po turach zakończonych raportem.
+// Zależności: moduł korzysta z modułu shared, warstwy wiązań i kontraktu narzędzi, rdzenia narzędzi
+// natywnych, narzędzia prompt-query oraz typów modułów deliveries i turns.
 
 import { DanacoError } from "../shared/index.ts";
 import type { BindingContext } from "../tools/bindings/index.ts";
@@ -17,6 +22,7 @@ import type { NativeSession, NativeSessions } from "../tools/bridge/session.ts";
 import type { DeliveryInbox } from "./deliveries.ts";
 import type { FinishedTurn } from "./turns.ts";
 
+/** Zależności połączenia z narzędziami natywnymi: sesje narzędzi, skrzynka doręczeń oraz hooki wyniku. */
 interface NativeLinkOptions {
   sessions: NativeSessions;
   inbox: DeliveryInbox;
@@ -30,6 +36,7 @@ interface NativeLinkOptions {
   extract?: FetchExtractor;
 }
 
+/** Interfejs połączenia z narzędziami natywnymi: podpięcie sesji, nasłuch doręczeń i wydawanie kolejki. */
 interface NativeLink {
   /** Po `close` kończy się błędem bez otwarcia nowej sesji narzędzi. */
   attach(): NativeSession;
@@ -49,14 +56,24 @@ interface NativeLink {
   close(reason?: string): Promise<void>;
 }
 
+/** Odbiorca doręczonego zdarzenia; parametr `inContext` wskazuje, czy zdarzenie wchodzi do rozmowy. */
 type DeliveryWatcher = (delivered: Delivered, inContext: boolean) => void;
 
 const ACTIVE = new Set(["queued", "running"]);
 
+/** Rozpoznaje zdarzenie wydania pozycji kolejki Operatora pochodzące z narzędzia prompt-query. */
 function queueRelease(event: DeliveryEvent): boolean {
   return event.tool === promptQuery.name && event.command === RELEASE_COMMAND;
 }
 
+/**
+ * Tworzy połączenie sesji Code CLI z narzędziami natywnymi. Połączenie podpina sesję narzędzi dla
+ * bieżącego katalogu, zachowuje kolejność doręczeń mimo dostosowywania i oceny wyników oraz wydaje
+ * pozycje kolejki Operatora po turach zakończonych raportem.
+ *
+ * @param options Zależności połączenia: sesje narzędzi, skrzynka doręczeń, kontekst oraz hooki.
+ * @returns Interfejs połączenia z narzędziami natywnymi.
+ */
 function createNativeLink(options: NativeLinkOptions): NativeLink {
   let attached: { session: NativeSession; detach(): void } | undefined;
   /** Katalog porzucony po zmianie katalogu sesji hookiem zostaje tu do zamknięcia, bo jego asystenci dalej oceniają. */
@@ -172,3 +189,9 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
 
 export { createNativeLink };
 export type { DeliveryWatcher, NativeLink, NativeLinkOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

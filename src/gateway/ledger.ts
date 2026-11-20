@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Trwały licznik zużycia tokenów na konto, model i dzień kalendarzowy UTC. Format pliku jest
-// zgodny z licznikiem bramy, aby rozliczenia z obu źródeł dało się łączyć.
+// -----------------------------------------------------------------------------
+// Moduł: gateway/ledger (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł prowadzi trwały licznik zużycia tokenów w rozbiciu na konto, model oraz
+//   dzień kalendarzowy w strefie czasu uniwersalnego, utrwalając stan w pliku o formacie zgodnym z
+//   licznikiem bramy, aby rozliczenia pochodzące z obu źródeł można było łączyć.
+// Zależności: procedury systemu plików środowiska wykonawczego, procedura łączenia ścieżek, typ
+//   zużycia z sektora SDK oraz procedura normalizacji zużycia z sektora pamięci podręcznej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,6 +27,13 @@ type Counter = (typeof COUNTERS)[number];
 type Row = Record<Counter, number>;
 type Days = Record<string, Record<string, Record<string, Row>>>;
 
+/**
+ * Wyznacza klucz dnia jako część kalendarzową znacznika czasu w standardzie ISO 8601 (rok, miesiąc
+ * oraz dzień) w strefie czasu uniwersalnego dla podanej chwili.
+ *
+ * @param momentSeconds Chwila wyrażona w sekundach liczonych od epoki uniksowej.
+ * @returns Klucz dnia obejmujący rok, miesiąc oraz dzień.
+ */
 function dayKey(momentSeconds: number): string {
   return new Date(momentSeconds * 1000).toISOString().slice(0, 10);
 }
@@ -62,12 +74,28 @@ class UsageLedger {
   #days: Days = {};
   #dirty = false;
 
+  /**
+   * Tworzy licznik zużycia utrwalany w pliku w katalogu stanu. Źródło czasu oraz liczba dni
+   * przechowywania mają wartości domyślne i mogą zostać podstawione, co jest wykorzystywane w testach.
+   *
+   * @param stateDirectory Katalog, w którym utrwalany jest plik licznika.
+   * @param clock Źródło czasu zwracające bieżącą chwilę w sekundach od epoki uniksowej.
+   * @param retentionDays Liczba dni, przez którą zachowywane są wpisy dzienne.
+   */
   constructor(stateDirectory: string, clock: () => number = () => Date.now() / 1000, retentionDays = RETENTION_DAYS) {
     this.file = join(stateDirectory, FILE_NAME);
     this.#clock = clock;
     this.#retentionDays = retentionDays;
   }
 
+  /**
+   * Wczytuje stan licznika z pliku, pomijając wpisy o nieprawidłowej strukturze. Brak pliku jest
+   * traktowany jako stan pusty, a plik nieczytelny albo niezgodnej wersji zostaje odłożony z
+   * rozszerzeniem `.bad`, aby bieżący zapis nie nadpisał wcześniejszego stanu.
+   *
+   * @returns Liczba wczytanych dni.
+   * @remarks Procedura może przenieść wadliwy plik stanu na ścieżkę zapasową.
+   */
   load(): number {
     let data: unknown;
     try {
@@ -136,6 +164,14 @@ class UsageLedger {
     return result;
   }
 
+  /**
+   * Oblicza sumy zużycia dla każdego konta w okresie wyznaczonym przedrostkiem klucza dnia, łącząc
+   * liczniki wszystkich modeli danego konta.
+   *
+   * @param prefix Przedrostek klucza dnia; przedrostek roku i miesiąca daje sumy miesiąca, a pełny
+   *   klucz dnia sumy pojedynczego dnia.
+   * @returns Mapa kont na połączone sumy liczników zużycia.
+   */
   totals(prefix: string): Record<string, Row> {
     const result: Record<string, Row> = {};
     for (const [account, models] of Object.entries(this.totalsByModel(prefix))) {
@@ -145,19 +181,43 @@ class UsageLedger {
     return result;
   }
 
+  /**
+   * Zwraca klucz bieżącego dnia wraz z sumami zużycia dla każdego konta w tym dniu.
+   *
+   * @returns Para złożona z klucza bieżącego dnia oraz mapy kont na sumy liczników zużycia.
+   */
   day(): [string, Record<string, Row>] {
     const key = dayKey(this.#clock());
     return [key, this.totals(key)];
   }
 
+  /**
+   * Zwraca sumy zużycia bieżącego miesiąca w rozbiciu na konto oraz model.
+   *
+   * @returns Mapa kont na mapy modeli i ich sumy liczników zużycia w bieżącym miesiącu.
+   */
   monthModels(): Record<string, Record<string, Row>> {
     return this.totalsByModel(dayKey(this.#clock()).slice(0, 7));
   }
 
+  /**
+   * Zwraca sumy zużycia bieżącego dnia w rozbiciu na konto oraz model.
+   *
+   * @returns Mapa kont na mapy modeli i ich sumy liczników zużycia w bieżącym dniu.
+   */
   dayModels(): Record<string, Record<string, Row>> {
     return this.totalsByModel(dayKey(this.#clock()));
   }
 
+  /**
+   * Utrwala stan licznika w pliku, usuwając wpisy starsze niż okres przechowywania oraz porządkując
+   * klucze dni, kont, modeli i liczników. Zapis przebiega atomowo przez plik tymczasowy z prawami
+   * ograniczonymi do konta i grupy pliku; niepowodzenie zapisu zachowuje znacznik niezapisanego stanu.
+   *
+   * @param force Wymusza zapis nawet wtedy, gdy stan nie został zmieniony od ostatniego utrwalenia.
+   * @returns Wartość logiczna informująca, czy zapis został wykonany.
+   * @remarks Procedura modyfikuje zawartość katalogu stanu oraz może usuwać przeterminowane wpisy.
+   */
   save(force = false): boolean {
     if (!this.#dirty && !force) return false;
     const limit = dayKey(this.#clock() - this.#retentionDays * 86400);
@@ -191,3 +251,11 @@ class UsageLedger {
 }
 
 export { COUNTERS as LEDGER_COUNTERS, USAGE_FIELDS, UsageLedger, dayKey };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

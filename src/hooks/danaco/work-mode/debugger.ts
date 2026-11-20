@@ -1,10 +1,14 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/debugger.
 //
-// Debuger „Danaco Agent”: osobny proces przechodzi po plikach kodu projektu, a każdą poprawkę
-// zatwierdza w drzewie roboczym gałęzi debugowania.
+// Odpowiedzialność: moduł realizuje debuger, w którym osobny proces przechodzi po plikach kodu
+// projektu, a każdą poprawkę zatwierdza w drzewie roboczym gałęzi debugowania.
+//
+// Zależności: biblioteki standardowe node:crypto, node:fs i node:path oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -50,7 +54,7 @@ const DEFAULT_CONFIGURATION: PyDict = {
   email: "support@danaco-group.pl",
   max_wierszy: 20000,
   max_bajtow: 800000,
-  // Powtórzenie ".cjs" na końcu listy odwzorowuje pierwowzór i jest częścią kontraktu.
+  // Powtórzenie rozszerzenia ".cjs" na końcu listy jest celowe i stanowi część kontraktu konfiguracji.
   rozszerzenia: [".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".vue", ".svelte", ".sh", ".bash", ".php", ".go", ".rs", ".java", ".kt", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs",
     ".rb", ".sql", ".css", ".scss", ".html", ".lua", ".pl", ".swift", ".dart", ".service", ".timer", ".cjs"],
   bez_rozszerzenia: ["Dockerfile", "Makefile"],
@@ -893,3 +897,8 @@ export {
   atTool, enable, stateSummary, summary, promptQuestions, answerOnQuestion, threadQuestions, processFile, finish, loop,
 };
 export type { DebuggerDeps, DebugStateStore, QuestionThread, GitResult, ProjectDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/loop-guard.
 //
-// Wykrywacz pętli w pracy ciągłej agenta głównego. Sygnały S1–S6 liczy bez udziału modelu, z
-// samych wywołań narzędzi i odbić hooka Stop, a próg zgłoszenia nie przerywa trybu pracy ciągłej.
+// Odpowiedzialność: moduł realizuje wykrywacz pętli w pracy ciągłej agenta głównego. Sygnały
+// wyznaczane są bez udziału modelu, na podstawie wywołań narzędzi oraz odbić zdarzenia zakończenia,
+// a próg zgłoszenia nie przerywa trybu pracy ciągłej.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { closeSync, fstatSync, openSync, readSync, renameSync, writeFileSync } from "node:fs";
@@ -84,7 +89,13 @@ function signalName(deps: LoopDeps, signal: string): string {
   return SIGNALS.includes(signal) ? text(deps, `work_mode.loop.signal.${signal}`) : signal;
 }
 
-/** Progi z `loop.json`; wartość o innym typie niż domyślna jest pomijana, tak jak w pierwowzorze. */
+/**
+ * Wyznacza progi wykrywacza pętli z pliku konfiguracji, stosując wartości domyślne i pomijając
+ * wartości o typie niezgodnym z wartością domyślną.
+ *
+ * @param deps Zależności wykrywacza pętli dostarczające środowisko oraz katalog kodu produktu.
+ * @returns Słownik progów wykrywacza pętli.
+ */
 function configuration(deps: LoopDeps): PyDict {
   const result = deepCopy(DEFAULT);
   const file = readGroup(LOOP, deps.env).CONFIG || joinPath(deps.codeDirectory, "loop.json");
@@ -525,8 +536,14 @@ function isIssue(state: PyDict, argument: string): boolean {
 }
 
 /**
- * `supervision-accept k1` zeruje liczniki i zamyka sprawę; `supervision-reject k1` wyłącza tryb
- * pracy ciągłej decyzją Danaco Official.
+ * Rozstrzyga sprawę wykrywacza pętli. Przyjęcie sprawy zeruje liczniki i zamyka sprawę, natomiast
+ * jej odrzucenie wyłącza tryb pracy ciągłej na polecenie Danaco Official.
+ *
+ * @param deps Zależności wykrywacza pętli.
+ * @param state Stan sesji modyfikowany w miejscu.
+ * @param accept Znacznik przyjęcia sprawy.
+ * @param _argument Argument polecenia, pomijany przy rozstrzygnięciu.
+ * @returns Komunikat do prezentacji informujący o przyjęciu albo odrzuceniu sprawy.
  */
 function resolve(deps: LoopDeps, state: PyDict, accept: boolean, _argument = ""): string {
   const loop = loopState(state);
@@ -555,3 +572,8 @@ export {
   atStage, messageDanacoOfficial, pendingIssue, isIssue, resolve,
 };
 export type { LoopDeps, LoopResult };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

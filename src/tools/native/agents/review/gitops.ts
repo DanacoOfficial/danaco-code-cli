@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gitops (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia operacje git używane przy zbieraniu materiału przeglądu:
+//   uruchamia polecenia git w repozytorium, ustala korzeń i rewizje, kontroluje nazwy rewizji,
+//   wyznacza identyfikatory obiektów plików oraz odcisk stanu drzewa roboczego.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu i typy rdzenia
+//   narzędzi natywnych oraz funkcja skrótu z modułu bezpieczeństwa.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +28,16 @@ interface GitOptions {
   stdin?: string;
 }
 
-/** Uruchamia git w katalogu repozytorium przez `context.spawn`; kod niezerowy poza tolerowanym jest błędem `git_failed`. */
+/**
+ * Uruchamia polecenie git w katalogu repozytorium przez kontekst wywołania.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiany jest proces polecenia.
+ * @param directory Katalog repozytorium git.
+ * @param args Argumenty polecenia git.
+ * @param options Opcje uruchomienia: tolerowane kody wyjścia oraz treść wejścia standardowego.
+ * @returns Wynik uruchomionego procesu git.
+ * @throws ToolError o kodzie `git_failed`, gdy kod wyjścia jest niezerowy i nietolerowany.
+ */
 async function git(context: ToolContext, directory: string, args: readonly string[], options: GitOptions = {}): Promise<SpawnOutcome> {
   const request = { argv: ["git", "-C", directory, ...args], env: GIT_ENV, timeoutMs: TIMEOUT_MS, captureChars: CAPTURE_CHARS };
   const outcome = await context.spawn(options.stdin === undefined ? request : { ...request, stdin: options.stdin });
@@ -31,15 +49,34 @@ async function git(context: ToolContext, directory: string, args: readonly strin
   return outcome;
 }
 
+/**
+ * Dzieli tekst rozdzielony bajtem zerowym na niepuste elementy.
+ *
+ * @param text Tekst z elementami rozdzielonymi bajtem zerowym.
+ * @returns Lista niepustych elementów.
+ */
 function splitZero(text: string): string[] {
   return text.split("\0").filter((item) => item !== "");
 }
 
-/** Pełne wyjście procesu jako bajty z pliku w katalogu sesji (bez utraty treści binarnej). */
+/**
+ * Odczytuje pełne wyjście procesu jako bajty z pliku wyjścia, zachowując treść binarną.
+ *
+ * @param outcome Wynik uruchomionego procesu ze ścieżką pliku wyjścia.
+ * @returns Zawartość wyjścia procesu w postaci bajtów.
+ */
 function outputBytes(outcome: SpawnOutcome): Uint8Array {
   return new Uint8Array(readFileSync(outcome.stdoutPath));
 }
 
+/**
+ * Ustala korzeń repozytorium git zawierającego wskazany katalog.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane jest polecenie git.
+ * @param directory Katalog badany pod kątem przynależności do repozytorium.
+ * @returns Ścieżka korzenia repozytorium.
+ * @throws ToolError, gdy katalog nie istnieje albo nie należy do repozytorium git.
+ */
 async function topLevel(context: ToolContext, directory: string): Promise<string> {
   if (!existsSync(directory)) throw new ToolError("not_found", "Brak katalogu: " + directory + ".");
   const outcome = await git(context, directory, ["rev-parse", "--show-toplevel"], { tolerate: () => true });
@@ -47,21 +84,50 @@ async function topLevel(context: ToolContext, directory: string): Promise<string
   return outcome.stdout.trim();
 }
 
+/**
+ * Rozwiązuje nazwę rewizji do pełnego identyfikatora rewizji.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane jest polecenie git.
+ * @param directory Katalog repozytorium git.
+ * @param name Nazwa rewizji do rozwiązania.
+ * @returns Pełny identyfikator rewizji.
+ * @throws ToolError, gdy nazwa rewizji nie wskazuje istniejącej rewizji.
+ */
 async function revision(context: ToolContext, directory: string, name: string): Promise<string> {
   return (await git(context, directory, ["rev-parse", "--verify", name + "^{commit}"])).stdout.trim();
 }
 
-/** Odrzuca nazwę rewizji, która mogłaby zostać odczytana jako opcja albo zawiera znaki spoza nazw git. */
+/**
+ * Kontroluje nazwę rewizji, odrzucając wartości mogące zostać odczytane jako opcja lub zawierające
+ * znaki spoza dozwolonych w nazwach git.
+ *
+ * @param value Nazwa rewizji podana przez wywołującego.
+ * @returns Nazwa rewizji po kontroli.
+ * @throws ToolError, gdy nazwa rewizji jest niepoprawna.
+ */
 function checkedRevision(value: string): string {
   if (!REVISION_PATTERN.test(value)) throw new ToolError("invalid_argument", "Niepoprawna nazwa rewizji: " + value + ".");
   return value;
 }
 
+/**
+ * Ocenia, czy ścieżka wskazuje istniejący plik zwykły.
+ *
+ * @param path Ścieżka badana w systemie plików.
+ * @returns Wartość prawda, gdy ścieżka wskazuje plik zwykły; w przeciwnym razie wartość fałsz.
+ */
 function isRegularFile(path: string): boolean {
   return existsSync(path) && lstatSync(path).isFile();
 }
 
-/** Identyfikatory obiektów git dla plików drzewa roboczego; plik nieistniejący albo niezwykły ma wartość `null`. */
+/**
+ * Wyznacza identyfikatory obiektów git dla plików drzewa roboczego.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane jest polecenie git.
+ * @param root Korzeń repozytorium git.
+ * @param paths Ścieżki plików względem korzenia repozytorium.
+ * @returns Odwzorowanie ścieżki na identyfikator obiektu; plik nieistniejący albo niezwykły ma wartość `null`.
+ */
 async function hashPaths(context: ToolContext, root: string, paths: readonly string[]): Promise<Map<string, string | null>> {
   const result = new Map<string, string | null>(paths.map((path) => [path, null]));
   const present = paths.filter((path) => isRegularFile(join(root, path)));
@@ -72,7 +138,14 @@ async function hashPaths(context: ToolContext, root: string, paths: readonly str
   return result;
 }
 
-/** Identyfikatory obiektów wszystkich plików rewizji. */
+/**
+ * Wyznacza identyfikatory obiektów wszystkich plików wskazanej rewizji.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane jest polecenie git.
+ * @param directory Katalog repozytorium git.
+ * @param commit Identyfikator rewizji.
+ * @returns Odwzorowanie ścieżki pliku na identyfikator jego obiektu w rewizji.
+ */
 async function treeBlobs(context: ToolContext, directory: string, commit: string): Promise<Map<string, string>> {
   const outcome = await git(context, directory, ["ls-tree", "-r", "-z", commit]);
   const blobs = new Map<string, string>();
@@ -84,7 +157,14 @@ async function treeBlobs(context: ToolContext, directory: string, commit: string
   return blobs;
 }
 
-/** Odcisk stanu drzewa roboczego: rewizja oraz treść plików zmienionych, usuniętych i nieśledzonych. */
+/**
+ * Wyznacza odcisk stanu drzewa roboczego złożony z rewizji oraz treści plików zmienionych,
+ * usuniętych i nieśledzonych.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane jest polecenie git.
+ * @param root Korzeń repozytorium git.
+ * @returns Odcisk stanu drzewa roboczego.
+ */
 async function treeFingerprint(context: ToolContext, root: string): Promise<string> {
   const head = (await git(context, root, ["rev-parse", "HEAD"], { tolerate: () => true })).stdout.trim();
   const listed = await git(context, root, ["ls-files", "-z", "--modified", "--deleted", "--others", "--exclude-standard"]);
@@ -94,3 +174,11 @@ async function treeFingerprint(context: ToolContext, root: string): Promise<stri
 }
 
 export { git, splitZero, outputBytes, topLevel, revision, checkedRevision, isRegularFile, hashPaths, treeBlobs, treeFingerprint };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

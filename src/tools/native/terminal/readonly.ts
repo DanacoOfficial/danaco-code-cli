@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: readonly (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł egzekwuje tryb tylko do odczytu korzeni przestrzeni roboczej, odrzucając
+//   polecenie obejmujące taki korzeń, gdy którykolwiek jego program nie jest poleceniem odczytu.
+// Zależności: klasa ToolError oraz funkcje canonical i isUnder, a także typ EnvSource z modułu
+//   wspólnego narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, canonical, isUnder } from "../core/index.ts";
 import type { EnvSource } from "../core/index.ts";
@@ -11,11 +19,13 @@ interface ReadOnlyRoot {
   path: string;
 }
 
+/** Pojedynczy program członu polecenia: jego nazwa bez katalogu oraz lista argumentów. */
 interface Program {
   name: string;
   args: string[];
 }
 
+/** Dane polecenia oceniane wobec korzeni tylko do odczytu: programy członów, treść, możliwe katalogi bieżące, środowisko i korzenie. */
 interface ReadOnlyRequest {
   programs: readonly Program[];
   /** Tekst polecenia razem z wejściem standardowym. */
@@ -171,3 +181,11 @@ function rejectReadOnlyWrites(request: ReadOnlyRequest): void {
 
 export { rejectReadOnlyWrites, permitted };
 export type { ReadOnlyRequest, ReadOnlyRoot, Program };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

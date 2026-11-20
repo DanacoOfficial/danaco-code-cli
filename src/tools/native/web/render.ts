@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/render (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł renderuje odpowiedź sieciową do żądanej postaci wynikowej
+//   (markdown, tekst, treść surowa, nagłówki, odnośniki, śródtytuły, metadane oraz
+//   tabele), dekoduje bajty treści według wykrytego kodowania i klasyfikuje rodzaj treści.
+// Zależności: funkcja znacznika maskowania z sektora współdzielonego narzędzi natywnych
+//   oraz moduły `html`, `content`, `renderer`, `select`, `rank`, `tables`, `http` i `url`
+//   programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { maskMarker } from "../core/index.ts";
 import { parseHtml } from "./html.ts";
@@ -439,3 +449,11 @@ function renderResponse(resp: WebResponse, options: RenderOptions, limits: Rende
 
 export { RESULT_FORMATS, decodeBody, classify, formatHeaders, renderResponse, rendered };
 export type { ResultFormat, RenderOptions, RenderLimits, Rendered };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

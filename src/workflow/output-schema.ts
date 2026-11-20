@@ -3,21 +3,27 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Schemat wyjścia agenta workflow: kontrola rozmiaru schematu (budżet węzłów i znaków) przed
-// startem oraz wymuszenie strukturalnego wyniku przez sprawdzenie odpowiedzi względem schematu.
+// Moduł: schemat wyjścia agenta workflow Code CLI.
+// Odpowiedzialność: moduł kontroluje rozmiar schematu wyjścia względem budżetu węzłów i znaków przed
+// uruchomieniem agenta oraz wymusza strukturalną postać wyniku przez wyłuskanie obiektu JSON z
+// odpowiedzi agenta i sprawdzenie go względem schematu, zwracając strukturę albo błąd z powodami.
+// Zależności: moduł korzysta z klasy DanacoError oraz funkcji err i ok modułu shared, typu Result
+// modułu shared, a także z typu OutputSchema modułu agents/shared-types.
 
 import { DanacoError, err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { OutputSchema } from "../agents/shared-types.ts";
 
+/** Limity schematu wyjścia: górne ograniczenie liczby znaków oraz liczby węzłów. */
 interface SchemaLimits {
   maxChars: number;
   maxNodes: number;
 }
 
-/** Domyślny budżet węzłów schematu, gdy wywołujący nie poda własnego. */
+/** Domyślny budżet węzłów schematu stosowany, gdy wywołujący nie poda własnego limitu. */
 const DEFAULT_NODE_BUDGET = 2000;
 
+/** Stan pomiaru schematu: bieżąca liczba zliczonych węzłów oraz znaków. */
 interface MeasureState {
   nodes: number;
   chars: number;
@@ -45,7 +51,14 @@ function measure(value: unknown, limits: SchemaLimits, state: MeasureState, seen
   }
 }
 
-/** Sprawdza, czy schemat mieści się w budżecie znaków i węzłów; zbyt duży blokuje start agenta. */
+/**
+ * Sprawdza, czy schemat mieści się w budżecie znaków i węzłów.
+ *
+ * @param schema Schemat wyjścia poddawany pomiarowi.
+ * @param limits Limity liczby znaków i węzłów.
+ * @returns Wynik pomyślny, gdy schemat mieści się w limitach, albo błąd, gdy jest zbyt duży lub nieklasyfikowalny;
+ * błąd blokuje uruchomienie agenta.
+ */
 function validateOutputSchema(schema: OutputSchema, limits: SchemaLimits): Result<void, DanacoError> {
   try {
     measure(schema.schema, limits, { nodes: 0, chars: 0 }, new Set<object>());
@@ -63,7 +76,12 @@ function stripFence(text: string): string {
   return withoutOpen.replace(/\n?```$/, "").trim();
 }
 
-/** Wyławia pierwszy obiekt JSON z tekstu odpowiedzi, także z bloku ```; brak zwraca undefined. */
+/**
+ * Wyławia pierwszy obiekt JSON z tekstu odpowiedzi, uwzględniając obramowanie blokiem kodu.
+ *
+ * @param text Tekst odpowiedzi agenta.
+ * @returns Zdekodowana wartość JSON albo undefined, gdy tekst nie zawiera poprawnego obiektu JSON.
+ */
 function extractJson(text: string): unknown {
   const body = stripFence(text);
   try {
@@ -120,7 +138,14 @@ function violations(value: unknown, schema: Record<string, unknown>, strict: boo
   return issues;
 }
 
-/** Parsuje odpowiedź i sprawdza ją względem schematu; zwraca strukturę albo błąd z powodami. */
+/**
+ * Parsuje odpowiedź agenta i sprawdza ją względem schematu wyjścia.
+ *
+ * @param text Tekst odpowiedzi agenta.
+ * @param schema Schemat wyjścia, względem którego sprawdzana jest odpowiedź.
+ * @returns Wynik pomyślny ze strukturą zgodną ze schematem albo błąd, gdy odpowiedź nie jest poprawnym
+ * JSON-em bądź narusza schemat; przy błędzie powody naruszeń są dołączone do komunikatu.
+ */
 function enforceOutputSchema(text: string, schema: OutputSchema): Result<unknown, DanacoError> {
   const parsed = extractJson(text);
   if (parsed === undefined)
@@ -133,3 +158,9 @@ function enforceOutputSchema(text: string, schema: OutputSchema): Result<unknown
 
 export { DEFAULT_NODE_BUDGET, enforceOutputSchema, extractJson, validateOutputSchema };
 export type { SchemaLimits };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

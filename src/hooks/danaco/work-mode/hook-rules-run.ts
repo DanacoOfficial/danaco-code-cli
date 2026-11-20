@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/hook-rules-run.
 //
-// Ocena reguł własnych hooków przy zdarzeniu oraz stan wykonania zapisywany w katalogu stanu
-// serwera. Przekroczenie budżetu czasu sprawdzane jest tylko między regułami, bo ocena jednej
-// reguły nie jest przerywana.
+// Odpowiedzialność: moduł wykonuje ocenę reguł własnych przy zdarzeniu oraz zapisuje stan wykonania
+// w katalogu stanu. Przekroczenie budżetu czasu sprawdzane jest wyłącznie między regułami,
+// ponieważ ocena pojedynczej reguły nie jest przerywana.
+//
+// Zależności: biblioteki standardowe node:child_process i node:fs, moduł python-regex oraz moduły
+// pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, chmodSync, closeSync, mkdirSync, openSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -326,7 +331,7 @@ function loadDocument(deps: HookRulesDeps, path?: string): PyDict {
   return document as PyDict;
 }
 
-/** Czy reguła jest zwolniona w tej sesji, z opisem i listą niepewności. */
+/** Rozstrzyga, czy reguła jest zwolniona w ramach bieżącego stanu, wraz z opisem i listą niepewności. */
 function released(deps: HookRulesDeps, rule: PyDict, facts: Facts, sessionState: PyDict, unlocked: (() => boolean) | null): [boolean, string, string[]] {
   const uncertain: string[] = [];
   for (const item of pyTruthy(rule["release"]) ? listOf(rule["release"]) : []) {
@@ -705,3 +710,8 @@ function afterHook(deps: HookRulesDeps, event: PyDict, output: string, options: 
 
 export { lookupUserName, systemRunner, RuleResult, RuleState, loadDocument, released, runAction, inputChanges, evaluateRules, rememberCommands, combine, afterHook, toInt, osErrorText, isOsError, isValueError, compareText };
 export type { ProcessRunner, RunOutcome, EvaluateOptions };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

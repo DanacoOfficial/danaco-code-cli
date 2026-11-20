@@ -3,8 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzie SubagentHandback: subagent zwraca pracę rodzicowi w ustalonym schemacie (streszczenie,
-// szczegóły, artefakty, dalsze kroki). Zwrot można wyłączyć ustawieniem DANACO_AGENT_HANDBACK_ENABLE.
+// Moduł: narzędzie zwrotu pracy subagenta do agenta nadrzędnego.
+// Odpowiedzialność: moduł definiuje narzędzie SubagentHandback, które przyjmuje od subagenta zwrot
+// pracy w ustalonym schemacie obejmującym streszczenie, szczegóły, artefakty i dalsze kroki, a
+// następnie udostępnia go agentowi nadrzędnemu; zwrot można wyłączyć zmienną środowiskową
+// DANACO_AGENT_HANDBACK_ENABLE.
+// Zależności: moduł korzysta z konstruktorów widoków, z typu błędu i typów narzędzia, z funkcji
+// pomocniczych i kontroli uprawnień podsystemu, z konfiguracji ustawień agentów i limitów oraz z
+// typów współdzielonych opisujących raport i wynik zwrotu pracy.
 
 import { keyValue, viewModel, withId } from "../../view/index.ts";
 import type { KeyValueEntry, ViewModel } from "../../view/index.ts";
@@ -16,6 +22,17 @@ import type { AgentsSettings } from "./config.ts";
 import { readAgentToolLimits } from "./limits.ts";
 import type { HandbackOutcome, HandbackReport } from "../../agents/shared-types.ts";
 
+/**
+ * Odczytuje argument będący listą niepustych napisów, sprawdzając liczbę elementów oraz długość
+ * każdego z nich; brak wartości daje wartość niezdefiniowaną.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param name Nazwa odczytywanego pola.
+ * @param maxItems Maksymalna dopuszczalna liczba elementów listy.
+ * @param maxChars Maksymalna dopuszczalna długość pojedynczego elementu.
+ * @returns Lista przyciętych napisów albo wartość niezdefiniowana przy braku wartości.
+ * @throws Błąd niepoprawnego argumentu, gdy wartość nie jest listą niepustych napisów we właściwych granicach.
+ */
 function stringArrayArgument(input: Record<string, unknown>, name: string, maxItems: number, maxChars: number): string[] | undefined {
   const value = input[name];
   if (value === undefined || value === null) return undefined;
@@ -24,6 +41,15 @@ function stringArrayArgument(input: Record<string, unknown>, name: string, maxIt
   return (value as string[]).map((item) => item.trim());
 }
 
+/**
+ * Odczytuje i waliduje raport zwrotu pracy z wejścia: wymagane streszczenie oraz opcjonalne
+ * szczegóły, artefakty i dalsze kroki.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param settings Ustawienia podsystemu agentów z granicami długości pól.
+ * @returns Raport zwrotu pracy złożony z pól obecnych w wejściu.
+ * @throws Błąd niepoprawnego argumentu, gdy pól nie da się zweryfikować względem granic.
+ */
 function readHandbackReport(input: Record<string, unknown>, settings: AgentsSettings): HandbackReport {
   const summary = textArgument(input, "summary", true, 1, settings.GOAL_LIMIT * 4);
   const details = textArgument(input, "details", false, 1, settings.MESSAGE_MAX_CHARS);
@@ -36,11 +62,26 @@ function readHandbackReport(input: Record<string, unknown>, settings: AgentsSett
   return report;
 }
 
+/**
+ * Ocenia raport zwrotu pracy względem włączenia funkcji zwrotu: zwrot wyłączony daje wynik
+ * odrzucenia, a zwrot włączony wynik akceptacji z raportem.
+ *
+ * @param report Raport zwrotu pracy.
+ * @param enabled Wartość logiczna wskazująca, czy funkcja zwrotu jest włączona.
+ * @returns Wynik zwrotu pracy: akceptacja z raportem albo odrzucenie z przyczyną.
+ */
 function evaluateHandback(report: HandbackReport, enabled: boolean): HandbackOutcome {
   if (!enabled) return { accepted: false, reason: "Handback is disabled (DANACO_AGENT_HANDBACK_ENABLE=false)." };
   return { accepted: true, report };
 }
 
+/**
+ * Buduje model widoku wyniku zwrotu pracy: pola akceptacji i streszczenia dla zwrotu przyjętego albo
+ * pola odrzucenia i przyczyny dla zwrotu odrzuconego.
+ *
+ * @param outcome Wynik zwrotu pracy.
+ * @returns Model widoku wyniku zwrotu pracy.
+ */
 function handbackView(outcome: HandbackOutcome): ViewModel {
   const entries: KeyValueEntry[] = outcome.accepted
     ? [{ key: "accepted", value: "true", severity: "success" }, { key: "summary", value: outcome.report.summary }]
@@ -48,6 +89,15 @@ function handbackView(outcome: HandbackOutcome): ViewModel {
   return viewModel(withId(keyValue(entries), "handback"));
 }
 
+/**
+ * Wykonuje narzędzie SubagentHandback: sprawdza uprawnienie odczytu, odczytuje raport zwrotu pracy,
+ * ocenia go względem włączenia funkcji zwrotu i zwraca wynik z widokiem oraz opisem tekstowym.
+ *
+ * @param input Obiekt wejścia narzędzia z raportem zwrotu pracy.
+ * @param context Kontekst wywołania narzędzia ze środowiskiem i kontrolą uprawnień.
+ * @returns Wynik narzędzia z widokiem, danymi strukturalnymi i opisem tekstowym; zwrot odrzucony oznaczany jest jako błąd.
+ * @throws Błąd uprawnienia albo błąd niepoprawnego argumentu zgodnie z walidacją wejścia.
+ */
 async function runHandback(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const settings = readAgentsSettings(context.env);
   await requirePermission(context, "SubagentHandback", "read", input);
@@ -58,6 +108,13 @@ async function runHandback(input: Record<string, unknown>, context: ToolContext)
   return { view: handbackView(outcome), data: { outcome }, text, isError: !outcome.accepted };
 }
 
+/**
+ * Buduje definicję narzędzia SubagentHandback wraz z opisem i schematem wejścia, w którym granice
+ * długości pól pochodzą z przekazanych ustawień.
+ *
+ * @param settings Ustawienia podsystemu agentów z granicami długości pól.
+ * @returns Definicja narzędzia SubagentHandback.
+ */
 function subagentHandbackTool(settings: AgentsSettings): ToolDefinition {
   return {
     name: "SubagentHandback",
@@ -76,3 +133,9 @@ function subagentHandbackTool(settings: AgentsSettings): ToolDefinition {
 }
 
 export { evaluateHandback, handbackView, readHandbackReport, runHandback, stringArrayArgument, subagentHandbackTool };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

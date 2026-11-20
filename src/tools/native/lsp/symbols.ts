@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/symbols (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza definicje symboli pliku kodu z zarysu warstwy bezpieczeństwa:
+//   ustala rodzaj symbolu, kontener, wiersz deklaracji, sygnaturę oraz widoczność zależnie od języka.
+//   Moduł udostępnia też sprowadzanie rodzajów symboli protokołu serwera języka do rodzajów narzędzia
+//   oraz budowę oceny dopasowania nazwy symbolu do zapytania w kilku trybach dopasowania.
+// Zależności: zarys struktury kodu, rozpoznanie formatu struktury oraz typ elementu z sektora
+//   bezpieczeństwa.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { outline, structureFormat } from "../safety/index.ts";
 import type { Element } from "../safety/index.ts";
 
@@ -34,11 +45,23 @@ const KEYWORD_KINDS: readonly (readonly [RegExp, string])[] = [
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#(?!\s*define)|@|"""|''')/;
 const SIGNATURE_MAX = 160;
 
+/**
+ * Sprowadza nazwę rodzaju symbolu do postaci znormalizowanej, stosując mapę synonimów rodzajów.
+ *
+ * @param kind Nazwa rodzaju symbolu do znormalizowania.
+ * @returns Znormalizowana nazwa rodzaju; nazwa bez synonimu pozostaje w postaci małych liter.
+ */
 function normalizeKind(kind: string): string {
   const text = kind.trim().toLowerCase();
   return KIND_ALIASES[text] ?? text;
 }
 
+/**
+ * Poprzedza znakiem ucieczki znaki o znaczeniu specjalnym w wyrażeniu regularnym.
+ *
+ * @param text Tekst, który ma zostać dopasowany dosłownie w wyrażeniu regularnym.
+ * @returns Tekst z poprzedzonymi znakami specjalnymi, bezpieczny do użycia we wzorcu.
+ */
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -91,6 +114,12 @@ function declarationLine(element: Element, name: string, lines: readonly string[
   return { line: element.line, column: 1, text: lines[element.line - 1] ?? "" };
 }
 
+/**
+ * Rozstrzyga, czy plik ma strukturę rozpoznawaną przez wyznaczanie symboli.
+ *
+ * @param path Ścieżka pliku poddawanego ocenie.
+ * @returns Wartość `true`, gdy format struktury pliku to składnia nawiasowa albo wcięciowa języka Python.
+ */
 function canIndex(path: string): boolean {
   const format = structureFormat(path);
   return format === "braces" || format === "python";
@@ -149,6 +178,7 @@ function wordsMatch(queryWords: readonly string[], symbolWords: readonly string[
   return queryWords.length > 0;
 }
 
+/** Tryb dopasowania nazwy symbolu do zapytania: podciąg, przedrostek, dokładny, wyrażenie regularne albo przybliżony. */
 type MatchMode = "substring" | "prefix" | "exact" | "regex" | "fuzzy";
 
 /** Buduje ocenę dopasowania nazwy: 0 oznacza brak, wyższa wartość lepsze dopasowanie. */
@@ -176,3 +206,11 @@ function nameMatcher(query: string, mode: MatchMode): (name: string) => number {
 
 export { KINDS, LSP_KINDS, normalizeKind, escapeRegExp, canIndex, fileSymbols, nameWords, nameMatcher };
 export type { CodeSymbol, MatchMode };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/cloud/link — łącze pojedynczego wywołania backendu z pulą chmurową.
+ *
+ * Odpowiedzialność: moduł zbiera wyjście polecenia z limitem oraz przekazywaniem wierszy na bieżąco, a także
+ * udostępnia łącze wywołania, które nawiązuje i uwierzytelnia świeże połączenie dla każdego żądania, ponawia
+ * nieudane nawiązanie dla operacji tylko do odczytu, maskuje token, zarządza plikami przesyłu i wymienia żądania
+ * protokołu.
+ *
+ * Zależności: moduł korzysta z funkcji losowych oraz operacji systemu plików i ścieżek, z typu wywołania backendu,
+ * z obszaru stanu, z obsługi połączenia i wymiany oraz z typów celu i konfiguracji chmurowej.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { randomUUID } from "node:crypto";
 import { mkdirSync, rmSync, statSync } from "node:fs";
@@ -12,17 +25,24 @@ import type { BrokerConnection, Reply } from "./connection.ts";
 import type { Target } from "./endpoint.ts";
 import type { CloudSettings } from "./settings.ts";
 
+/**
+ * Opcje żądania łącza chmurowego. Pola wskazują tryb tylko do odczytu, opcjonalny plik przekazywany jako dane
+ * żądania oraz opcjonalny limit rozmiaru danych odpowiedzi.
+ */
 interface SendOptions {
   readOnly: boolean;
-  /** Plik wysyłany jako dane żądania (archiwum tar.gz). */
+  /** Plik przekazywany jako dane żądania w postaci archiwum. */
   upload?: string;
   dataMax?: number;
 }
 
-/** Katalog plików przesyłu formy chmury w obszarze programu sesji Code CLI. */
+/** Nazwa katalogu plików przesyłu puli chmurowej w obszarze sesji produktu. */
 const TRANSFER_DIRECTORY = "cloud-transfer";
 
-/** Wyjście polecenia: ogon w limicie znaków i pełne wiersze przekazywane na bieżąco. */
+/**
+ * Zbieracz wyjścia polecenia. Utrzymuje końcowy fragment wyjścia w granicy znaków oraz przekazuje pełne wiersze na
+ * bieżąco do funkcji odbiorczej.
+ */
 class OutputCollector {
   #text = "";
   #pending = "";
@@ -30,11 +50,22 @@ class OutputCollector {
   readonly #limit: number;
   readonly #line: ((line: string) => void) | undefined;
 
+  /**
+   * Tworzy zbieracz wyjścia o zadanej granicy znaków oraz opcjonalnej funkcji odbiorczej wierszy.
+   *
+   * @param limit Maksymalna liczba utrzymywanych znaków wyjścia.
+   * @param line Funkcja odbierająca pełne wiersze wyjścia albo wartość pusta.
+   */
   constructor(limit: number, line: ((line: string) => void) | undefined) {
     this.#limit = limit;
     this.#line = line;
   }
 
+  /**
+   * Dołącza fragment wyjścia, utrzymując końcowy fragment w granicy znaków oraz przekazując pełne wiersze funkcji odbiorczej.
+   *
+   * @param text Fragment wyjścia do dołączenia.
+   */
   add(text: string): void {
     this.#text += text;
     if (this.#text.length > this.#limit) {
@@ -46,23 +77,26 @@ class OutputCollector {
     for (const line of lines) this.#line?.(line);
   }
 
+  /** Kończy zbieranie wyjścia, przekazując niekompletny końcowy wiersz funkcji odbiorczej. */
   finish(): void {
     if (this.#pending !== "") this.#line?.(this.#pending);
     this.#pending = "";
   }
 
+  /** Zwraca zebrane wyjście ograniczone do granicy znaków. */
   get text(): string {
     return this.#text;
   }
 
+  /** Zwraca liczbę znaków wyjścia pominiętych po przekroczeniu granicy. */
   get dropped(): number {
     return this.#dropped;
   }
 }
 
 /**
- * Łącze jednego wywołania backendu z chmurą środowiska: każde żądanie dostaje świeże połączenie (z uwierzytelnieniem
- * dla tls i tcp), a operacje tylko do odczytu ponawiają wyłącznie nieudane nawiązanie połączenia.
+ * Łącze pojedynczego wywołania backendu z pulą chmurową: każde żądanie otrzymuje świeże połączenie wraz z
+ * uwierzytelnieniem dla transportu sieciowego, a operacje tylko do odczytu ponawiają wyłącznie nieudane nawiązanie połączenia.
  */
 class CloudLink {
   readonly call: BackendCall;
@@ -77,6 +111,14 @@ class CloudLink {
   sent = 0;
   received = 0;
 
+  /**
+   * Tworzy łącze wywołania dla zadanego celu połączenia oraz sygnału przerwania.
+   *
+   * @param call Wywołanie backendu dostarczające kontekst, konfigurację oraz kanał wyjścia.
+   * @param settings Ustawienia puli chmurowej.
+   * @param target Cel połączenia.
+   * @param signal Sygnał przerwania operacji.
+   */
   constructor(call: BackendCall, settings: CloudSettings, target: Target, signal: AbortSignal) {
     this.call = call;
     this.settings = settings;
@@ -85,7 +127,12 @@ class CloudLink {
     this.output = new OutputCollector(call.settings.numbers.CAPTURE_CHARS, call.output === undefined ? undefined : (text) => call.output?.(this.mask(text)));
   }
 
-  /** Nowa ścieżka pliku przesyłu wywołania; plik usuwa `cleanup` po zakończeniu operacji. */
+  /**
+   * Wyznacza nową ścieżkę pliku przesyłu wywołania; plik jest usuwany podczas sprzątania po zakończeniu operacji.
+   *
+   * @param suffix Przyrostek nazwy pliku.
+   * @returns Ścieżka pliku przesyłu.
+   */
   transferFile(suffix: string): string {
     const directory = join(this.call.context.session.area(AREA), TRANSFER_DIRECTORY);
     mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -94,15 +141,27 @@ class CloudLink {
     return path;
   }
 
+  /** Usuwa pliki przesyłu utworzone przez łącze podczas operacji. */
   cleanup(): void {
     for (const path of this.#files.splice(0)) rmSync(path, { force: true });
   }
 
-  /** Token nie trafia do wyniku, notatki ani dziennika, także gdy chmura powtórzy go w komunikacie. */
+  /**
+   * Maskuje token w tekście, tak aby nie trafił do wyniku, notatek ani dziennika, również gdy pula powtórzy go w komunikacie.
+   *
+   * @param text Tekst poddawany maskowaniu.
+   * @returns Tekst z zamaskowanym tokenem.
+   */
   mask(text: string): string {
     return this.target.token === "" ? text : text.replaceAll(this.target.token, "[MASKED: token]");
   }
 
+  /**
+   * Oczekuje zadaną liczbę milisekund, przerywając oczekiwanie na sygnał przerwania.
+   *
+   * @param ms Czas oczekiwania w milisekundach.
+   * @throws Przyczyna przerwania, gdy sygnał zostanie wywołany.
+   */
   #pause(ms: number): Promise<void> {
     return new Promise((resolve, reject) => {
       const onAbort = (): void => {
@@ -118,6 +177,12 @@ class CloudLink {
     });
   }
 
+  /**
+   * Nawiązuje połączenie z pulą chmurową oraz uwierzytelnia je dla transportu sieciowego.
+   *
+   * @returns Nawiązane połączenie z pulą chmurową.
+   * @throws CloudError, gdy nawiązanie albo uwierzytelnienie połączenia nie powiedzie się.
+   */
   async #establish(): Promise<BrokerConnection> {
     const common = this.settings.common;
     const clock = this.call.context.clock;
@@ -134,11 +199,23 @@ class CloudLink {
     }
   }
 
+  /**
+   * Dolicza liczbę przesłanych i odebranych bajtów połączenia do sum łącza.
+   *
+   * @param connection Połączenie, którego liczniki są doliczane.
+   */
   #count(connection: BrokerConnection): void {
     this.sent += connection.sent;
     this.received += connection.received;
   }
 
+  /**
+   * Nawiązuje połączenie, ponawiając nieudane nawiązanie dla operacji tylko do odczytu w granicy liczby prób.
+   *
+   * @param readOnly Znacznik operacji tylko do odczytu dopuszczającej ponowienie.
+   * @returns Nawiązane połączenie z pulą chmurową.
+   * @throws CloudError, gdy nawiązanie połączenia nie powiedzie się po wyczerpaniu prób.
+   */
   async #open(readOnly: boolean): Promise<BrokerConnection> {
     const attempts = readOnly ? 1 + this.settings.common.CONNECT_RETRIES : 1;
     for (let attempt = 1; ; attempt += 1) {
@@ -152,7 +229,14 @@ class CloudLink {
     }
   }
 
-  /** Jedno żądanie protokołu maszyn Danaco; ramki postępu trafiają do postępu backendu, wyjście do zbieracza. */
+  /**
+   * Wykonuje pojedyncze żądanie protokołu puli chmurowej; ramki postępu trafiają do kanału postępu backendu, a wyjście
+   * do zbieracza.
+   *
+   * @param header Nagłówek żądania protokołu.
+   * @param options Opcje żądania.
+   * @returns Odpowiedź protokołu z zamaskowanym komunikatem błędu.
+   */
   async send(header: Record<string, unknown>, options: SendOptions): Promise<Reply> {
     this.operations.push(String(header["op"] ?? ""));
     if (typeof header["strefa"] === "string" && !this.pools.includes(header["strefa"])) this.pools.push(header["strefa"]);
@@ -178,3 +262,11 @@ class CloudLink {
 
 export { OutputCollector, CloudLink };
 export type { SendOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Pętla trybu usługi prowadzi sesję nad pętlą rozmowy Code CLI: czyta wiersze wejścia, kolejkuje
-// tury użytkownika, zapisuje wiersze wyjścia, obsługuje żądania sterujące i aktualizacje
-// środowiska oraz kończy się po zamknięciu wejścia, końcu sesji albo błędzie.
+// -----------------------------------------------------------------------------
+// Moduł: service/runner (sektor service Danaco Code).
+// Odpowiedzialność: moduł prowadzi pętlę trybu usługi nad pętlą rozmowy Code CLI. Czyta wiersze
+//   wejścia, kolejkuje tury użytkownika, zapisuje wiersze wyjścia, obsługuje żądania sterujące oraz
+//   aktualizacje konfiguracji zmiennych środowiskowych, a także kończy pracę po zamknięciu wejścia,
+//   żądaniu końca sesji albo błędzie krytycznym.
+// Zależności: moduły sektorów Code CLI, narzędzi, hooków, uprawnień, widoku, sesji i pamięci oraz
+//   moduły składowe sektora service wymienione w instrukcjach importu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Clock } from "../shared/index.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
@@ -118,16 +123,16 @@ interface ServiceEngine {
   compact?(request: CompactRequest, events: ServiceTurnEvents, signal: AbortSignal): Promise<CompactionOutcome>;
 }
 
-/** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
+/** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: rozstrzyganie uprawnień i kanał widoków. */
 interface EngineHooks {
   permission(request: PermissionRequest): Promise<PermissionDecision>;
   emit(view: ViewModel): void;
-  /** Pytania AskUserQuestion i zatwierdzenie planu kieruje do klienta żądaniem `can_use_tool`, jak SDK pierwowzoru. */
+  /** Pytania użytkownika oraz zatwierdzenie planu kierowane do klienta żądaniem `can_use_tool`. */
   ask?: AskHandler;
   plan?: PlanController;
 }
 
-/** Wywołanie narzędzia na żądanie klienta: nazwa, wejście, sygnał, decyzja o uprawnieniach i kanał widoków. */
+/** Wywołanie narzędzia na żądanie klienta: nazwa, wejście, sygnał, rozstrzyganie uprawnień i kanał widoków. */
 interface ToolRunRequest {
   name: string;
   input: Record<string, unknown>;
@@ -244,7 +249,15 @@ function boundaryRow(outcome: CompactionOutcome, uuid: string, sessionId: string
   };
 }
 
-/** Odpowiedź `get_context_usage` z raportu sesji w kształcie pierwowzoru; bez raportu tylko zużycie ostatniej odpowiedzi. */
+/**
+ * Buduje odpowiedź `get_context_usage` na podstawie raportu kontekstu sesji.
+ *
+ * Brak raportu skutkuje zwróceniem wartości zastępczej opisującej zużycie ostatniej odpowiedzi.
+ *
+ * @param report Raport kontekstu sesji albo wartość niezdefiniowana.
+ * @param fallback Wartość zastępcza stosowana przy braku raportu.
+ * @returns Odpowiedź opisująca zużycie kontekstu sesji.
+ */
 function contextUsageRow(report: SessionContext | undefined, fallback: { totalTokens: number; maxTokens: number; model: string }): Record<string, unknown> {
   if (report === undefined) return fallback;
   const enabled = report.thresholds.enabled;
@@ -270,9 +283,14 @@ function endOf(result: LoopResult, maxTurns: number): TurnEnd {
 }
 
 /**
- * Prowadzi sesję trybu usługi do zamknięcia wejścia, żądania końca sesji albo błędu krytycznego i
- * zwraca kod wyjścia procesu. Błąd uruchomienia sesji zapisuje zerowy wynik błędu i kończy się
- * kodem 1; błąd krytyczny wejścia wypisuje komunikat na `logError` i także daje kod 1.
+ * Prowadzi sesję trybu usługi do zamknięcia wejścia, żądania końca sesji albo błędu krytycznego.
+ *
+ * Błąd uruchomienia sesji skutkuje zapisem zerowego wyniku błędu i kodem wyjścia jeden; błąd
+ * krytyczny wejścia skutkuje zapisem komunikatu przez funkcję dziennika błędów oraz kodem wyjścia
+ * jeden. Zakończenie bez błędu skutkuje kodem wyjścia zero.
+ *
+ * @param options Ustawienia uruchomienia pętli trybu usługi.
+ * @returns Obietnica kodu wyjścia procesu: zero przy powodzeniu, jeden przy błędzie.
  */
 async function runService(options: ServiceOptions): Promise<number> {
   const rows: RowWriter = createRowWriter(options.write);
@@ -705,7 +723,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   /**
    * Ustawia turę w kolejce; kolejne tury biegną jedna po drugiej. Priorytet `now` przerywa trwającą turę
    * i staje na czele kolejki, `next` staje przed pierwszą wiadomością `later`, a `later` i brak
-   * priorytetu na końcu, jak w kolejce wiadomości pierwowzoru.
+   * priorytetu na końcu kolejki wiadomości.
    */
   const schedule = (turn: QueuedTurn): void => {
     const priority = turn.row.priority;
@@ -1018,8 +1036,8 @@ async function runService(options: ServiceOptions): Promise<number> {
     if (requestId) respond(requestId, { ok: true, response: { applied } });
   };
 
-  // Rozszerzenie względem pierwowzoru: klient okienkowy rozpoznaje gotowość usługi po wierszu
-  // inicjalizacji, zanim użytkownik wyśle pierwszą wiadomość.
+  // Klient okienkowy rozpoznaje gotowość usługi po wierszu inicjalizacji, zanim użytkownik wyśle
+  // pierwszą wiadomość.
   if (options.announceAtStart) writeInit();
 
   let keepAlive: (() => void) | undefined;
@@ -1103,3 +1121,11 @@ export type {
   ServiceEnvironment,
   ServiceOptions,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

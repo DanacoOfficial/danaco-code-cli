@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: magazyn rekordów programu przekazywania.
+// Odpowiedzialność: moduł numeruje kolejno rekordy JSON w obszarze sesji programu oraz zapewnia ich
+// zapis, odczyt pojedynczego rekordu i wykaz wszystkich rekordów obszaru.
+// Zależności: moduł korzysta z typu SessionAccess warstwy narzędzi natywnych oraz z modułów systemu
+// plików node:fs i node:path.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -59,3 +66,9 @@ class RecordStore<T extends Identified> {
 
 export { RecordStore };
 export type { Identified };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,12 +1,24 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/notebook-model (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł dostarcza model notebooka oraz operacje na jego komórkach dla narzędzia
+//   edycji notebooka. Rozbiera plik z zachowaniem dosłownego zapisu komórek i stylu pliku,
+//   wykonuje operacje zamiany, wstawiania, usuwania, przenoszenia, kopiowania, czyszczenia
+//   wyjść, zamiany w źródłach i porządkowania, zapisuje model z powrotem do pliku oraz
+//   udostępnia eksport do skryptu albo dokumentu i kontrolę spójności identyfikatorów i nazw.
+// Zależności: moduł `node:crypto`, klasa błędu z sektora rdzenia narzędzi oraz funkcje analizy
+//   i zmiany tekstu z programu bezpieczeństwa.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { randomBytes } from "node:crypto";
 import { ToolError } from "../../core/index.ts";
 import { detectEol, findOccurrences, outline, replaceAware, splitLines, toEol } from "../../safety/index.ts";
 import type { Eol } from "../../safety/index.ts";
 
+/** Komórka notebooka w formacie nbformat 4: rodzaj, treść źródłowa, metadane, identyfikator oraz wyniki wykonania. */
 interface Cell {
   cell_type: string;
   source: string | string[];
@@ -17,6 +29,7 @@ interface Cell {
   [key: string]: unknown;
 }
 
+/** Dane notebooka w formacie nbformat 4: wykaz komórek oraz numery wersji formatu. */
 interface NotebookData {
   cells: Cell[];
   nbformat: number;
@@ -69,6 +82,7 @@ interface OpEffect {
   changed: number;
 }
 
+/** Dozwolone rodzaje komórek notebooka: kod, Markdown oraz treść surowa. */
 const CELL_TYPES: readonly string[] = ["code", "markdown", "raw"];
 const CELL_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const KEY_HEAD = /^"(?:[^"\\]|\\.)*"\s*:\s*/;
@@ -186,6 +200,12 @@ function dumpNotebook(notebook: Notebook): string {
   return head + notebook.data.cells.map((cell) => cellText(notebook, cell)).join(joiner) + tail;
 }
 
+/**
+ * Zwraca treść źródłową komórki jako pojedynczy napis, łącząc wiersze zapisane jako lista.
+ *
+ * @param cell Komórka notebooka.
+ * @returns Treść źródłowa komórki.
+ */
 function sourceText(cell: Cell): string {
   return Array.isArray(cell.source) ? cell.source.join("") : cell.source;
 }
@@ -231,6 +251,14 @@ function locateCell(notebook: Notebook, op: Pick<CellOp, "cell_id" | "index">): 
   return { position: byId !== -1 ? byId : (op.index as number), conflict: null };
 }
 
+/**
+ * Składa zwięzły opis komórki do wyniku: numer, rodzaj, identyfikator, liczbę wierszy, liczbę wyjść
+ * oraz pierwszy niepusty wiersz treści.
+ *
+ * @param cell Komórka notebooka.
+ * @param index Numer komórki w notebooku.
+ * @returns Jednowierszowy opis komórki.
+ */
 function describeCell(cell: Cell, index: number): string {
   const lines = splitLines(sourceText(cell));
   const outputs = cell.outputs?.length ?? 0;
@@ -425,6 +453,12 @@ function danglingNames(notebook: Notebook, names: readonly string[]): string[] {
   return rows;
 }
 
+/**
+ * Składa zwięzłe podsumowanie pojedynczego wyjścia komórki: rodzaj oraz najważniejsze cechy treści.
+ *
+ * @param output Pojedyncze wyjście komórki.
+ * @returns Jednowierszowe podsumowanie wyjścia.
+ */
 function outputSummary(output: Record<string, unknown>): string {
   const type = String(output["output_type"]);
   if (type === "stream") return "stream " + String(output["name"]) + " " + String(splitLines(joined(output["text"])).length) + "L";
@@ -438,6 +472,12 @@ function joined(value: unknown): string {
   return Array.isArray(value) ? value.join("") : typeof value === "string" ? value : JSON.stringify(value ?? "");
 }
 
+/**
+ * Wydobywa tekstową treść pojedynczego wyjścia komórki: strumień, komunikat błędu albo wartość tekstową.
+ *
+ * @param output Pojedyncze wyjście komórki.
+ * @returns Tekstowa treść wyjścia albo jego podsumowanie, gdy brak treści tekstowej.
+ */
 function outputText(output: Record<string, unknown>): string {
   if (output["output_type"] === "stream") return joined(output["text"]);
   if (output["output_type"] === "error") return String(output["ename"]) + ": " + String(output["evalue"]);
@@ -464,4 +504,12 @@ function exportNotebook(notebook: Notebook, format: "py" | "md"): string {
 }
 
 export { CELL_TYPES, applyOp, danglingNames, describeCell, dumpNotebook, exportNotebook, faultyIds, locateCell, outputSummary, outputText, parseNotebook, setSource, sourceText, withoutImages };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
 export type { Cell, CellOp, Notebook, OpEffect };

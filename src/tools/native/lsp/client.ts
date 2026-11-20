@@ -1,12 +1,24 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/client (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia klienta jednego serwera języka ponad warstwą transportową
+//   protokołu JSON-RPC. Klient wysyła żądania z limitem czasu i anulowaniem, odpowiada na żądania
+//   serwera, synchronizuje dokumenty, zbiera diagnostykę publikowaną przez serwer, śledzi prace serwera
+//   w toku oraz przeprowadza inicjalizację i zamknięcie połączenia.
+// Zależności: konwersja ścieżki na adres pliku, typ błędu narzędzia oraz typ zegara z sektora rdzenia
+//   i warstwa kodowania oraz dekodowania komunikatów z modułu protocol.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { pathToFileURL } from "node:url";
 import { ToolError } from "../core/index.ts";
 import type { Clock } from "../core/index.ts";
 import { MessageDecoder, encodeMessage } from "./protocol.ts";
 import type { RpcMessage, Transport } from "./protocol.ts";
 
+/** Żądanie oczekujące na odpowiedź serwera: wywołania rozstrzygające, odrzucające oraz anulujące zegary i nasłuch. */
 interface PendingRequest {
   resolve(value: unknown): void;
   reject(error: Error): void;
@@ -22,6 +34,7 @@ interface OpenDocument {
   stamp: string;
 }
 
+/** Wartość powiadomienia postępu serwera: faza pracy, tytuł, komunikat oraz procentowy postęp. */
 interface ProgressValue {
   kind?: string;
   title?: string;
@@ -29,6 +42,7 @@ interface ProgressValue {
   percentage?: number;
 }
 
+/** Diagnostyka opublikowana przez serwer dla dokumentu: wersja dokumentu oraz lista problemów. */
 interface PublishedDiagnostics {
   version: number;
   items: unknown[];
@@ -54,6 +68,12 @@ const CLIENT_CAPABILITIES = {
 
 const DIAGNOSTICS_QUIET_MS = 1500;
 
+/**
+ * Przekształca ścieżkę pliku w adres w schemacie `file:` wymagany przez protokół serwera języka.
+ *
+ * @param path Bezwzględna ścieżka pliku.
+ * @returns Adres pliku w schemacie `file:`.
+ */
 function fileUri(path: string): string {
   return pathToFileURL(path).href;
 }
@@ -79,6 +99,13 @@ class LspClient {
   #loads = 0;
   #nextId = 1;
 
+  /**
+   * Tworzy klienta serwera języka i podpina odbiór danych oraz obsługę zakończenia pracy serwera.
+   *
+   * @param transport Kanał transportowy do procesu serwera języka.
+   * @param clock Zegar sesji wyznaczający limity czasu żądań i oczekiwań.
+   * @param name Nazwa serwera języka stosowana w komunikatach.
+   */
   constructor(transport: Transport, clock: Clock, name: string) {
     this.#transport = transport;
     this.#clock = clock;
@@ -224,10 +251,24 @@ class LspClient {
     });
   }
 
+  /**
+   * Wysyła do serwera powiadomienie bez oczekiwania na odpowiedź.
+   *
+   * @param method Nazwa metody powiadomienia protokołu serwera języka.
+   * @param params Parametry powiadomienia.
+   */
   notify(method: string, params: unknown): void {
     this.#send({ method, params });
   }
 
+  /**
+   * Przeprowadza inicjalizację połączenia z serwerem i zapamiętuje zgłoszone możliwości serwera.
+   *
+   * @param root Korzeń projektu przekazywany serwerowi jako obszar roboczy.
+   * @param timeoutMs Limit czasu odpowiedzi serwera na żądanie inicjalizacji w milisekundach.
+   * @param initializationOptions Opcje inicjalizacji przekazywane serwerowi, gdy są wyznaczone.
+   * @returns Obietnica spełniana po potwierdzeniu inicjalizacji przez serwer.
+   */
   async initialize(root: string, timeoutMs: number, initializationOptions?: unknown): Promise<void> {
     const rootUri = fileUri(root);
     const result = (await this.request("initialize", { processId: process.pid, rootUri, rootPath: root, workspaceFolders: [{ uri: rootUri, name: root }], capabilities: CLIENT_CAPABILITIES, ...(initializationOptions === undefined ? {} : { initializationOptions }) }, timeoutMs)) as { capabilities?: Record<string, unknown> } | null;
@@ -235,6 +276,12 @@ class LspClient {
     this.notify("initialized", {});
   }
 
+  /**
+   * Rozstrzyga, czy serwer zgłosił obsługę wskazanej możliwości protokołu.
+   *
+   * @param capability Nazwa możliwości protokołu serwera języka.
+   * @returns Wartość `true`, gdy serwer zgłosił obsługę możliwości, w przeciwnym razie `false`.
+   */
   supports(capability: string): boolean {
     const value = this.capabilities[capability];
     return value !== undefined && value !== null && value !== false;
@@ -307,6 +354,7 @@ class LspClient {
     });
   }
 
+  /** Zamyka połączenie z serwerem: wysyła żądanie wyłączenia i powiadomienie wyjścia, odrzuca żądania oczekujące i kończy proces. */
   close(): void {
     if (this.closed) return;
     this.#send({ id: this.#nextId, method: "shutdown", params: null });
@@ -317,3 +365,11 @@ class LspClient {
 }
 
 export { LspClient, fileUri };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

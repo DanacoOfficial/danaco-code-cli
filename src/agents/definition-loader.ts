@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/definition-loader.
 //
-// Loader definicji agentów z plików markdown z nagłówkiem YAML (odpowiednik .claude/agents w
-// przestrzeni .danaco/agents). Czyta tylko pliki bezpośrednio w katalogu źródła i waliduje pola.
+// Odpowiedzialność: moduł wczytuje definicje agentów z plików markdown z nagłówkiem YAML
+// umieszczonych w katalogu .danaco/agents. Odczytuje wyłącznie pliki położone bezpośrednio
+// w katalogu źródła i sprawdza poprawność pól definicji.
+//
+// Zależności: operacje systemu plików i ścieżek z bibliotek standardowych; parser nagłówka
+// z modułu skills; typy sektora agentów oraz typ wartości nagłówka.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -13,20 +19,25 @@ import type { AgentSource, Effort } from "./types.ts";
 import type { AgentDefinition, AgentMemoryRef, DefinitionPermissionMode } from "./shared-types.ts";
 import type { FrontmatterValue } from "../skills/frontmatter.ts";
 
+/** Dozwolone tryby uprawnień definicji agenta. */
 const PERMISSION_MODES: readonly DefinitionPermissionMode[] = ["default", "plan", "acceptEdits", "bypassPermissions", "dontAsk"];
 
+/** Dozwolone poziomy wysiłku definicji agenta. */
 const EFFORTS: readonly Effort[] = ["low", "medium", "high", "xhigh", "max"];
 
+/** Para katalogu źródła definicji oraz pochodzenia definicji w nim zawartych. */
 interface SourceDir {
   dir: string;
   source: AgentSource;
 }
 
+/** Ostrzeżenie wczytywania: plik oraz treść komunikatu ostrzeżenia. */
 interface LoadWarning {
   file: string;
   message: string;
 }
 
+/** Wynik wczytywania definicji: lista definicji oraz lista ostrzeżeń. */
 interface LoadResult {
   definitions: AgentDefinition[];
   warnings: LoadWarning[];
@@ -73,7 +84,10 @@ function effortField(value: Field): Effort | undefined {
   return text !== undefined && EFFORTS.includes(text as Effort) ? (text as Effort) : undefined;
 }
 
-/** Poziom wysiłku i TTL cache (`cacheTtl` jak we frontmatter pierwowzoru); inne wartości są pomijane. */
+/**
+ * Odczytuje z nagłówka strojenie modelu, to jest poziom wysiłku oraz czas życia pamięci podręcznej;
+ * wartości spoza dozwolonego zakresu są pomijane.
+ */
 function modelTuning(fields: Readonly<Record<string, Field>>): Pick<AgentDefinition, "effort" | "cacheTtl"> {
   const effort = effortField(fields["effort"]);
   const cacheTtl = stringField(fields["cacheTtl"] ?? fields["cache-ttl"]);
@@ -144,7 +158,14 @@ function loadFromDir(dir: string, source: AgentSource, warnings: LoadWarning[]):
   return definitions;
 }
 
-/** Wczytuje definicje w kolejności podanych źródeł; przy powtórzonej nazwie wygrywa źródło wcześniejsze. */
+/**
+ * Wczytuje definicje agentów w kolejności podanych źródeł. Przy powtórzonej nazwie zachowywana jest
+ * definicja ze źródła wcześniejszego.
+ *
+ * @param dirs Uporządkowana lista katalogów źródeł definicji.
+ * @returns Wynik wczytywania z listą definicji oraz listą ostrzeżeń.
+ * @remarks Metoda odczytuje definicje z systemu plików.
+ */
 function loadDefinitions(dirs: readonly SourceDir[]): LoadResult {
   const warnings: LoadWarning[] = [];
   const byName = new Map<string, AgentDefinition>();
@@ -158,3 +179,8 @@ function loadDefinitions(dirs: readonly SourceDir[]): LoadResult {
 
 export { loadDefinitions, PERMISSION_MODES, EFFORTS };
 export type { SourceDir, LoadWarning, LoadResult };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

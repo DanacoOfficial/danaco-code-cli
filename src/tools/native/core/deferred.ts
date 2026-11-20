@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: deferred (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi zadania odroczone i okresowe sesji oraz sygnały okresowe. Utrwala
+//   ich rekordy w katalogu sesji, uzbraja odliczania zegara, uruchamia zadania jako wywołania narzędzi
+//   w tle po upływie terminu, przejmuje zadania gospodarza, który już nie istnieje, oraz anuluje
+//   odliczania przy zamknięciu bez usuwania rekordów.
+// Zależności: moduł `node:fs`, kontrakt zegara, klasa błędu i typy zadań odroczonych z modułu kontraktu,
+//   potwierdzenie doręczenia, typ inicjatora z modułu usług oraz magazyn plików sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readdirSync, rmSync } from "node:fs";
 import type { Clock } from "./clock.ts";
@@ -10,6 +20,7 @@ import type { Receipt } from "./delivery.ts";
 import type { Initiator } from "./service.ts";
 import type { SessionStore } from "./session.ts";
 
+/** Nazwa podkatalogu sesji przechowującego rekordy zadań odroczonych i okresowych. */
 const DEFERRED_DIRECTORY = "deferred";
 const DEFERRED_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const RECORD_FILE = /^(.+)\.json$/;
@@ -17,6 +28,7 @@ const DELIVERY_MODES: readonly DeliveryMode[] = ["all", "error", "none"];
 /** Najdłuższe pojedyncze odliczanie zegara systemowego; dłuższe terminy są odliczane etapami. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
+/** Zależności zarządcy zadań odroczonych dostarczane przez integratora: magazyn, zegar, limity, audyt oraz doręczanie wywołań i sygnałów. */
 interface DeferredHost {
   store: SessionStore;
   clock: Clock;
@@ -58,6 +70,14 @@ class DeferredManager {
     host.store.area(DEFERRED_DIRECTORY);
   }
 
+  /**
+   * Tworzy zadanie odroczone lub okresowe, utrwala jego rekord i uzbraja odliczanie.
+   *
+   * @param request Opis zadania: nazwa, narzędzie docelowe, wejście, opóźnienie, odstęp i liczba uruchomień.
+   * @param by Inicjator zadania wskazujący narzędzie oraz zadanie zlecające.
+   * @returns Kopia utworzonego rekordu zadania.
+   * @throws ToolError, gdy opis zadania jest niepoprawny albo osiągnięto limit zadań odroczonych.
+   */
   set(request: DeferredRequest, by: Initiator): DeferredRecord {
     this.#validate(request);
     const record: DeferredRecord = {
@@ -106,6 +126,12 @@ class DeferredManager {
     return { ...record };
   }
 
+  /**
+   * Anuluje zadanie odroczone o podanej nazwie, usuwając jego odliczanie i rekord.
+   *
+   * @param name Nazwa zadania odroczonego.
+   * @returns Wartość `true`, gdy zadanie istniało i zostało anulowane.
+   */
   cancel(name: string): boolean {
     if (!DEFERRED_NAME.test(name) || this.get(name) === undefined) return false;
     this.#drop(name);
@@ -113,11 +139,18 @@ class DeferredManager {
     return true;
   }
 
+  /**
+   * Zwraca rekord zadania odroczonego o podanej nazwie albo `undefined`, gdy nazwa jest niepoprawna lub zadanie nie istnieje.
+   *
+   * @param name Nazwa zadania odroczonego.
+   * @returns Rekord zadania albo `undefined`.
+   */
   get(name: string): DeferredRecord | undefined {
     if (!DEFERRED_NAME.test(name)) return undefined;
     return this.#load(name);
   }
 
+  /** Zwraca wszystkie zadania odroczone sesji, uporządkowane rosnąco według nazwy. */
   list(): DeferredRecord[] {
     const names = readdirSync(this.#host.store.path(DEFERRED_DIRECTORY)).flatMap((file) => RECORD_FILE.exec(file)?.[1] ?? []);
     return names.sort().flatMap((name) => this.#load(name) ?? []);
@@ -142,6 +175,13 @@ class DeferredManager {
     this.#timers.clear();
   }
 
+  /**
+   * Buduje widok sterowania zadaniami odroczonymi dla inicjatora, w którym nazwy zajęte przez sygnały
+   * okresowe są chronione przed utworzeniem, zastąpieniem i anulowaniem.
+   *
+   * @param by Inicjator, dla którego budowany jest widok sterowania.
+   * @returns Widok sterowania zadaniami odroczonymi.
+   */
   view(by: Initiator): DeferredControl {
     return {
       set: (request) => {
@@ -231,3 +271,11 @@ class DeferredManager {
 
 export { DEFERRED_DIRECTORY, DeferredManager };
 export type { DeferredHost };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/read (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie odczytu plików tekstowych, obrazów, dokumentów
+//   PDF oraz notebooków. Obsługuje wybór zakresu wierszy za pomocą selektorów, zarys struktury
+//   pliku, różnicę względem wcześniejszego odczytu, potwierdzenie niezmienności treści przez
+//   skrót oraz odczyt wielu celów w jednym wywołaniu z podziałem budżetu znaków wyniku.
+// Zależności: moduł `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia
+//   narzędzi, funkcja różnicy z programu bezpieczeństwa oraz moduły `common`, `lines`,
+//   `loader`, `media`, `settings` i `state` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { basename } from "node:path";
 import { ToolError, defineTool, errorText } from "../core/index.ts";
@@ -23,6 +34,7 @@ interface Target {
   args: Input;
 }
 
+/** Parametry przebiegu odczytu: budżet znaków wyniku, znacznik pojedynczego celu oraz oczekiwany skrót niezmienności. */
 interface ReadOptions {
   limit: number;
   single: boolean;
@@ -300,6 +312,16 @@ function expectedFor(input: Input, target: Target, single: boolean): string | un
   return textOf(known, target.file_path);
 }
 
+/**
+ * Realizuje wywołanie narzędzia odczytu: wyznacza cele, dzieli budżet znaków, odczytuje każdy cel
+ * i składa wynik tekstowy albo strukturalny, obsługując pojedynczy cel oraz wiele celów naraz.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (cele, selektory, parametry wspólne).
+ * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, stan sesji,
+ *   zmienne środowiskowe, zegar oraz sygnał zatrzymania.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia z treścią odczytanych celów.
+ * @throws Błąd narzędzia, gdy odczyt pojedynczego celu zakończy się niepowodzeniem.
+ */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = readFilesSettings(context.env);
   const targets = targetsOf(input);
@@ -327,6 +349,7 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   return result;
 }
 
+/** Definicja narzędzia `Read` udostępniającego odczyt plików tekstowych, obrazów, dokumentów PDF i notebooków. */
 const read: ToolDefinition = defineTool<Input>({
   name: "Read",
   title: "Odczyt pliku",
@@ -373,3 +396,11 @@ const read: ToolDefinition = defineTool<Input>({
 
 export { read, targetsOf, allot, composeSingle };
 export type { Target };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

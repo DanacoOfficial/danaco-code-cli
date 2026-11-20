@@ -1,11 +1,22 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: output (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przetwarza wyjście polecenia wiersz po wierszu w stałej pamięci, czyszcząc
+//   sekwencje terminala, zwijając powtórzenia i utrzymując widoki początku, końca, błędów oraz trafień
+//   filtra, a następnie składa treść wyniku w wybranym trybie w granicach budżetu znaków.
+// Zależności: brak zależności zewnętrznych poza środowiskiem wykonawczym.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
+/** Nazwa strumienia wyjścia polecenia: standardowe wyjście albo standardowe wyjście błędów. */
 type StreamName = "stdout" | "stderr";
 
+/** Tryb składania treści wyniku z zebranego wyjścia polecenia. */
 type OutputMode = "auto" | "head_tail" | "head" | "tail" | "stderr" | "errors" | "summary" | "none";
 
+/** Pełny zbiór dostępnych trybów składania treści wyniku. */
 const OUTPUT_MODES: readonly OutputMode[] = ["auto", "head_tail", "head", "tail", "stderr", "errors", "summary", "none"];
 
 const ANSI_PATTERN = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|\u001b[()][A-Za-z0-9]|\u001b[@-Z\\-_=>]/g;
@@ -28,10 +39,18 @@ function cleanLine(line: string): string {
   return text.trimEnd();
 }
 
+/**
+ * Rozstrzyga, czy wiersz wyjścia należy traktować jako wiersz błędu: zawiera słowo kluczowe błędu
+ * i nie jest wierszem podsumowania o zerowej liczbie błędów.
+ *
+ * @param line Pojedynczy wiersz wyjścia polecenia.
+ * @returns Prawda, gdy wiersz jest wierszem błędu.
+ */
 function isErrorLine(line: string): boolean {
   return ERROR_PATTERN.test(line) && !NO_ERROR_PATTERN.test(line);
 }
 
+/** Wiersz wyjścia opatrzony kolejnym numerem porządkowym w strumieniu zebranego wyjścia. */
 interface NumberedLine {
   index: number;
   text: string;
@@ -235,6 +254,7 @@ class Collector {
   }
 }
 
+/** Złożona treść wyniku: tekst do przedstawienia oraz liczba pominiętych znaków wyjścia. */
 interface Body {
   text: string;
   /** Liczba znaków wyjścia, których treść wyniku nie zawiera. */
@@ -313,3 +333,11 @@ function compilePattern(source: string, flags = ""): RegExp | string {
 
 export { OUTPUT_MODES, Collector, renderBody, cleanLine, isErrorLine, compilePattern, fitLines };
 export type { OutputMode, StreamName, CollectorOptions, Body, NumberedLine };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

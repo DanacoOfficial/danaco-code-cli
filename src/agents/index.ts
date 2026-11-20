@@ -1,9 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/index.
 //
-// Publiczny interfejs sektora agentów; inne sektory importują go tylko stąd.
+// Odpowiedzialność: moduł stanowi publiczny interfejs sektora agentów i ponownie
+// eksportuje symbole modułów składowych, aby pozostałe sektory produktu importowały
+// je wyłącznie z tego miejsca.
+//
+// Zależności: moduły składowe sektora agentów wymienione w instrukcjach re-eksportu.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 export * from "./types.ts";
 export * from "./shared-types.ts";
@@ -34,3 +40,8 @@ export * from "./worker-ports.ts";
 export * from "./exec-tracker.ts";
 export * from "./worker-handle.ts";
 export * from "./manager.ts";
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

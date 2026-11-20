@@ -3,9 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zapis rozmowy pętli do transkryptu sesji: wiadomości historii rozpoznawane po tożsamości obiektu
-// i liczbie bloków, odpowiedzi modelu z identyfikatorem żądania, wyniki narzędzi zapisywane zaraz po
-// wykonaniu, końce tur i kompakcja.
+// Moduł: zapis rozmowy pętli do transkryptu sesji Code CLI.
+// Odpowiedzialność: moduł zapisuje przebieg rozmowy pętli do transkryptu sesji, rozpoznając wiadomości
+// historii po tożsamości obiektu oraz liczbie bloków, zapisując odpowiedzi modelu wraz z identyfikatorem
+// żądania i wyniki narzędzi bezpośrednio po wykonaniu, a także końce tur oraz granice kompakcji.
+// Zależności: moduł korzysta z node:crypto, modułu shared, warstwy sdk, modułów loop, turns i signals
+// oraz z warstwy session.
 
 import { randomUUID } from "node:crypto";
 import { DanacoError } from "../shared/index.ts";
@@ -19,6 +22,7 @@ import type { TranscriptChain } from "../session/entries.ts";
 import type { SessionLedger } from "../session/kernel.ts";
 import type { CompactedConversation, CutReason, LoadedTranscript, MessageAnchor, TurnEnd, UserEntry } from "../session/types.ts";
 
+/** Odpowiedź modelu oczekująca na zapis wraz z identyfikatorem żądania oraz znacznikiem zapisania. */
 interface PendingReply {
   message: Message;
   requestId: string;
@@ -72,6 +76,7 @@ class TranscriptRecorder {
     this.#adopt(restored, messages);
   }
 
+  /** Dopasowuje zapisane wiadomości do bieżącej historii, odcina rozbieżny koniec i zapisuje nowe wiadomości. */
   sync(history: MessageParam[], turns: readonly TurnRecord[]): void {
     this.#history = history;
     this.#turns = turns;
@@ -85,6 +90,7 @@ class TranscriptRecorder {
     }
   }
 
+  /** Otwiera turę: nadaje identyfikator promptu, ustala źródło i liczbę bloków kontynuacji oraz synchronizuje zapis. */
   turnStarted(signal: TurnStartSignal, history: MessageParam[], turns: readonly TurnRecord[]): void {
     this.#promptId = randomUUID();
     this.#deliveryStart = signal.origin === "delivery" ? history.at(-1) : undefined;
@@ -95,6 +101,7 @@ class TranscriptRecorder {
     if (this.#openTurn !== undefined) this.#ledger.begin(this.#openTurn);
   }
 
+  /** Zamyka turę: synchronizuje zapis, dopisuje wpis o czasie trwania oraz domyka turę w rejestrze sesji. */
   turnEnded(signal: TurnEndSignal, history: MessageParam[], turns: readonly TurnRecord[]): void {
     this.sync(history, turns);
     const record = turns.find((turn) => turn.number === signal.turn);
@@ -145,6 +152,7 @@ class TranscriptRecorder {
     this.#ledger.compacted(this.#openTurn);
   }
 
+  /** Odcina łańcuch transkryptu do wskazanego liścia z podanym powodem. */
   cut(leafUuid: string, reason: CutReason): void {
     const position = this.#chain.position(leafUuid);
     if (position === undefined) throw new DanacoError("ERR_ENGINE_SESSION", `The entry ${leafUuid} is not in the conversation chain.`);
@@ -276,3 +284,9 @@ class TranscriptRecorder {
 }
 
 export { TranscriptRecorder };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

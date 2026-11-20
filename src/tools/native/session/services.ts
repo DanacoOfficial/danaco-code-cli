@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: interfejsy programów współpracujących programu sesji (sektor narzędzi
+//   natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje kontrakty odczytu danych z programów współpracujących
+//   (zadania, agenci, dowody weryfikacji, rewizje repozytorium, budżet kosztu) oraz procedury
+//   bezpiecznego odczytu tych interfejsów, dla których brak podłączenia programu albo błąd
+//   odczytu dają wartość zastępczą zamiast wyjątku. Moduł udostępnia też klasyfikację stanów
+//   zadań oraz zliczanie zadań według tych stanów. Operacje ograniczają się do odczytu.
+// Zależności: klasa ToolError oraz typ ToolContext z rdzenia sektora narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
@@ -16,6 +27,7 @@ interface TaskEntry {
   overdue?: boolean;
 }
 
+/** Interfejs odczytu zadań z programu `tasks`; `revision` zwraca znacznik wersji stanu zadań. */
 interface TasksReader {
   list(): readonly TaskEntry[] | Promise<readonly TaskEntry[]>;
   revision?(): string;
@@ -31,6 +43,7 @@ interface AgentEntry {
   needsDecision?: boolean;
 }
 
+/** Interfejs odczytu agentów z programu `agents`; `revision` zwraca znacznik wersji stanu agentów. */
 interface AgentsReader {
   list(): readonly AgentEntry[] | Promise<readonly AgentEntry[]>;
   revision?(): string;
@@ -45,10 +58,12 @@ interface EvidenceEntry {
   ref?: string;
 }
 
+/** Interfejs odczytu dowodów weryfikacji z programu `verify`. */
 interface VerifyReader {
   list(): readonly EvidenceEntry[] | Promise<readonly EvidenceEntry[]>;
 }
 
+/** Rewizja repozytorium w zakresie potrzebnym raportowi: skrót, temat i liczba plików. */
 interface RevisionEntry {
   hash: string;
   subject: string;
@@ -60,6 +75,7 @@ interface GitReader {
   revisions(sinceMs: number): readonly RevisionEntry[] | Promise<readonly RevisionEntry[]>;
 }
 
+/** Stan budżetu kosztu sesji: wartość wydana, limit (albo jego brak) i jednostka rozliczenia. */
 interface BudgetEntry {
   spent: number;
   limit: number | null;
@@ -71,6 +87,10 @@ interface CostReader {
   budget(): BudgetEntry | Promise<BudgetEntry>;
 }
 
+/**
+ * Wynik odczytu interfejsu programu współpracującego: flaga podłączenia programu, odczytana
+ * wartość (albo wartość zastępcza) oraz komunikat błędu, pusty przy odczycie bez błędu.
+ */
 interface Reading<T> {
   connected: boolean;
   value: T;
@@ -98,6 +118,7 @@ async function readService<S, T>(context: ToolContext, name: string, fallback: T
   }
 }
 
+/** Liczniki zadań według stanu: otwarte, w toku, zablokowane, gotowe, ukończone i po terminie. */
 interface TaskCounters {
   open: number;
   in_progress: number;
@@ -109,10 +130,12 @@ interface TaskCounters {
 
 const CLOSED_STATUSES = new Set(["completed", "done", "cancelled", "deleted"]);
 
+/** Czy zadanie jest ukończone, to jest ma stan `completed` albo `done`. */
 function isDone(task: TaskEntry): boolean {
   return task.status === "completed" || task.status === "done";
 }
 
+/** Identyfikatory zadań blokujących, które nie są jeszcze zamknięte, dla podanego zadania. */
 function unresolved(task: TaskEntry, byId: ReadonlyMap<string, TaskEntry>): string[] {
   return (task.blockedBy ?? []).filter((id) => {
     const blocker = byId.get(id);
@@ -120,18 +143,27 @@ function unresolved(task: TaskEntry, byId: ReadonlyMap<string, TaskEntry>): stri
   });
 }
 
+/** Czy zadanie jest zablokowane: ma stan `blocked` albo oczekuje na niezamknięte zadanie blokujące. */
 function isBlocked(task: TaskEntry, byId: ReadonlyMap<string, TaskEntry>): boolean {
   return !CLOSED_STATUSES.has(task.status) && (task.status === "blocked" || unresolved(task, byId).length > 0);
 }
 
+/** Czy zadanie jest gotowe do podjęcia: ma stan `pending` i nie jest zablokowane. */
 function isReady(task: TaskEntry, byId: ReadonlyMap<string, TaskEntry>): boolean {
   return task.status === "pending" && !isBlocked(task, byId);
 }
 
+/** Buduje mapę zadań według identyfikatora, ułatwiającą wyszukanie zadań blokujących. */
 function indexTasks(tasks: readonly TaskEntry[]): Map<string, TaskEntry> {
   return new Map(tasks.map((task) => [task.id, task]));
 }
 
+/**
+ * Zlicza zadania według stanu, zwracając komplet liczników.
+ *
+ * @param tasks Lista zadań do policzenia.
+ * @returns Liczniki zadań otwartych, w toku, zablokowanych, gotowych, ukończonych i po terminie.
+ */
 function countTasks(tasks: readonly TaskEntry[]): TaskCounters {
   const byId = indexTasks(tasks);
   const counters: TaskCounters = { open: 0, in_progress: 0, blocked: 0, ready: 0, done: 0, overdue: 0 };
@@ -149,3 +181,11 @@ function countTasks(tasks: readonly TaskEntry[]): TaskCounters {
 
 export { optionalService, readService, countTasks, indexTasks, unresolved, isBlocked, isReady, isDone };
 export type { TaskEntry, TasksReader, AgentEntry, AgentsReader, EvidenceEntry, VerifyReader, RevisionEntry, GitReader, BudgetEntry, CostReader, Reading, TaskCounters };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

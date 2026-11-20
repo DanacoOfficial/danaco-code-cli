@@ -1,13 +1,35 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Grupa zmiennych TOOLS_CORE z wartościami domyślnymi oraz wartości pochodne i przełączniki.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: tools/core/settings — konfiguracja grupy TOOLS_CORE narzędzi rdzenia.
+ *
+ * Odpowiedzialność: moduł definiuje grupę zmiennych konfiguracyjnych `DANACO_TOOLS_CORE_*`
+ * wraz z ich wartościami domyślnymi oraz udostępnia funkcje pochodne, które wyprowadzają
+ * z tych zmiennych wartości wtórne i przełączniki wykorzystywane przez narzędzia rdzenia
+ * (limit długości wyniku, podpowiedź narzędzia odczytu, maskowanie, kanał podglądu, nadpis
+ * zapisu oraz listę chronioną polityki ścieżek).
+ *
+ * Zależności: moduł korzysta z rejestru konfiguracji (`defineGroup`, `readGroup`) oraz z typów
+ * `EnvSource` i `Values` udostępnianych przez moduł konfiguracji produktu.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-/** Zmienne `DANACO_TOOLS_CORE_<NAZWA>`; logika nie zawiera stałych liczbowych. */
+/**
+ * Definicja grupy konfiguracyjnej `DANACO_TOOLS_CORE_<NAZWA>`. Każdy element deklaruje rodzaj
+ * wartości oraz wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej,
+ * dzięki czemu logika modułu nie zawiera stałych liczbowych zapisanych bezpośrednio w kodzie.
+ *
+ * Grupa obejmuje parametry długości i granic etykiety etag, pamięci podręcznej, kursorów,
+ * pliku audytu, maskowania wyników, limitów długości wyniku i jego przelewu, zapisu do pliku
+ * oraz kanału podglądu.
+ *
+ * Efekty uboczne: wywołanie rejestruje grupę w rejestrze konfiguracji produktu.
+ */
 const TOOLS_CORE = defineGroup("TOOLS_CORE", {
   ETAG_LEN: { kind: "number", fallback: 12 },
   ETAG_LEN_MIN: { kind: "number", fallback: 4 },
@@ -53,27 +75,60 @@ const TOOLS_CORE = defineGroup("TOOLS_CORE", {
   PREVIEW_SUMMARY_MAX: { kind: "number", fallback: 160 },
 });
 
-/** Wpis grupy TOOLS_FILES czytany przez politykę ścieżek: lista chroniona z dwukropkami. */
+/**
+ * Definicja częściowej grupy `TOOLS_FILES` ograniczonej do pojedynczego elementu
+ * `PATHS_PROTECTED`, który przechowuje listę ścieżek chronionych rozdzieloną dwukropkami.
+ * Element jest odczytywany przez politykę ścieżek narzędzi plikowych; wartością domyślną
+ * jest ciąg pusty oznaczający brak ścieżek chronionych.
+ *
+ * Efekty uboczne: wywołanie rejestruje grupę w rejestrze konfiguracji produktu.
+ */
 const TOOLS_FILES_GUARD = defineGroup("TOOLS_FILES", {
   PATHS_PROTECTED: { kind: "string", fallback: "" },
 });
 
-/** Wartości grupy TOOLS_CORE po odczycie. */
+/**
+ * Typ reprezentujący komplet wartości grupy `TOOLS_CORE` po ich odczytaniu ze źródła
+ * środowiska. Każde pole odpowiada jednemu elementowi grupy, a jego typ wynika z rodzaju
+ * zadeklarowanego w definicji.
+ */
 type CoreSettings = Values<typeof TOOLS_CORE.members>;
 
+/**
+ * Odczytuje komplet wartości grupy `TOOLS_CORE` ze wskazanego źródła środowiska, stosując
+ * wartości domyślne dla zmiennych nieobecnych lub nieczytelnych.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są wartości grupy.
+ * @returns Komplet wartości grupy `TOOLS_CORE` typu `CoreSettings`.
+ */
 function coreSettings(env: EnvSource): CoreSettings {
   return readGroup(TOOLS_CORE, env);
 }
 
+/** Wzorzec dopasowujący zapis liczby całkowitej z opcjonalnym znakiem. */
 const INTEGER_PATTERN = /^[+-]?\d+$/;
 
-/** Limit tokenów z `MAX_MCP_OUTPUT_TOKENS`; wartość pusta albo nieczytelna daje wartość domyślną. */
+/**
+ * Odczytuje limit tokenów wyniku ze zmiennej `MAX_MCP_OUTPUT_TOKENS`.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywany jest limit tokenów.
+ * @param fallback Wartość zwracana, gdy zmienna jest nieobecna, pusta albo nieczytelna.
+ * @returns Liczba tokenów wyniku; wartość `fallback`, gdy zapis nie jest liczbą całkowitą.
+ */
 function outputTokens(env: EnvSource, fallback: number): number {
   const raw = (env["MAX_MCP_OUTPUT_TOKENS"] ?? "").trim();
   return INTEGER_PATTERN.test(raw) ? Number.parseInt(raw, 10) : fallback;
 }
 
-/** Najwyższa liczba znaków wyniku: tokeny razy znaki na token, pomniejszone o margines, w granicach ustawień. */
+/**
+ * Wyznacza najwyższą dopuszczalną liczbę znaków wyniku. Wartość powstaje z iloczynu liczby
+ * tokenów oraz liczby znaków przypadających na token, pomniejszonego o margines procentowy,
+ * a następnie zostaje ograniczona do przedziału wyznaczonego przez wartości minimalną
+ * i maksymalną z konfiguracji.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są parametry obliczenia.
+ * @returns Najwyższa liczba znaków wyniku mieszcząca się w granicach konfiguracji.
+ */
 function resultLimit(env: EnvSource): number {
   const settings = coreSettings(env);
   const tokens = outputTokens(env, settings.OUTPUT_TOKENS);
@@ -82,31 +137,66 @@ function resultLimit(env: EnvSource): number {
   return Math.max(settings.RESULT_MIN_CHARS, Math.min(computed, settings.RESULT_MAX_CHARS));
 }
 
-/** Nazwa narzędzia odczytu podawana w komunikatach o przelewie wyniku. */
+/**
+ * Zwraca nazwę narzędzia odczytu podawaną w komunikatach o przelewie wyniku do pliku.
+ * Gdy skonfigurowana wartość jest pusta po usunięciu białych znaków, zwracana jest
+ * wartość domyślna elementu `READ_TOOL`.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest nazwa narzędzia.
+ * @returns Nazwa narzędzia odczytu w postaci niepustego ciągu znaków.
+ */
 function readToolHint(env: EnvSource): string {
   return coreSettings(env).READ_TOOL.trim() || TOOLS_CORE.members.READ_TOOL.fallback;
 }
 
-/** Czy treść wyniku przechodzi maskowanie; wyłącza je wyłącznie wartość fałszywa. */
+/**
+ * Rozstrzyga, czy treść wyniku podlega maskowaniu wartości wrażliwych. Maskowanie pozostaje
+ * włączone dla każdej wartości poza jawnie fałszywą.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywany jest przełącznik.
+ * @returns Wartość prawda, gdy maskowanie jest włączone; wartość fałsz w przeciwnym razie.
+ */
 function maskResultsEnabled(env: EnvSource): boolean {
   return coreSettings(env).MASK_RESULTS !== false;
 }
 
-/** Czy kanał podglądu jest włączony; wyłącza go wyłącznie dosłowne `0`. */
+/**
+ * Rozstrzyga, czy kanał podglądu jest włączony. Kanał pozostaje włączony dla każdej wartości
+ * poza dosłownym ciągiem `0`.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywany jest przełącznik.
+ * @returns Wartość prawda, gdy kanał podglądu jest włączony; wartość fałsz w przeciwnym razie.
+ */
 function previewEnabled(env: EnvSource): boolean {
   return coreSettings(env).PREVIEW_ENABLED.trim() !== "0";
 }
 
-/** Czy `save_to` nadpisuje istniejący plik zamiast dokładać sufiks; włącza tylko dosłowne `1`. */
+/**
+ * Rozstrzyga, czy operacja `save_to` nadpisuje istniejący plik zamiast dokładać do nazwy
+ * sufiks rozróżniający. Nadpisanie włącza wyłącznie dosłowny ciąg `1`.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywany jest przełącznik.
+ * @returns Wartość prawda, gdy nadpisanie jest włączone; wartość fałsz w przeciwnym razie.
+ */
 function saveOverwriteEnabled(env: EnvSource): boolean {
   return coreSettings(env).SAVE_TO_OVERWRITE.trim() === "1";
 }
 
-/** Lista chroniona polityki ścieżek z grupy TOOLS_FILES, rozdzielona dwukropkami. */
+/**
+ * Zwraca listę ścieżek chronionych polityki ścieżek, odczytaną z grupy `TOOLS_FILES`.
+ * Lista jest ciągiem znaków, w którym kolejne ścieżki rozdziela znak dwukropka.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest lista chroniona.
+ * @returns Lista ścieżek chronionych rozdzielona dwukropkami; ciąg pusty oznacza brak ścieżek.
+ */
 function protectedPathsSetting(env: EnvSource): string {
   return readGroup(TOOLS_FILES_GUARD, env).PATHS_PROTECTED;
 }
 
+/**
+ * Publiczny interfejs modułu: definicje grup konfiguracyjnych, funkcja odczytu wartości grupy
+ * oraz funkcje pochodne wyprowadzające limity i przełączniki używane przez narzędzia rdzenia.
+ */
 export {
   TOOLS_CORE,
   TOOLS_FILES_GUARD,
@@ -119,3 +209,12 @@ export {
   protectedPathsSetting,
 };
 export type { CoreSettings };
+
+/**
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ *
+ * Oprogramowanie własnościowe Danaco. Kopiowanie, rozpowszechnianie i modyfikowanie wymaga
+ * zgody podmiotu uprawnionego z tytułu praw autorskich. Kontakt wsparcia: support@danaco-group.pl.
+ *
+ * Koniec pliku.
+ */

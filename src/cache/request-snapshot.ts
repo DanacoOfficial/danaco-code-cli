@@ -1,18 +1,28 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Migawka żądania wysłanego do API: bloki prefiksu z hashem i liczbą tokenów oraz znaczniki
-// cache. Migawka ostatniego żądania leży w katalogu sesji, aby wznowienie mogło ją porównać.
+// -----------------------------------------------------------------------------
+// Moduł: request-snapshot (sektor cache Danaco Code).
+// Odpowiedzialność: moduł tworzy migawkę żądania wysłanego do usługi modelu, obejmującą bloki
+//   prefiksu ze skrótem i liczbą tokenów oraz znaczniki bufora, a także odczytuje i utrwala tę
+//   migawkę w katalogu sesji, aby wznowienie mogło porównać kolejne żądania.
+// Zależności: funkcje odczytu i zapisu plików ze środowiska wykonawczego, typy kontroli bufora,
+//   parametrów żądania i wiadomości z sektora usługi modelu, typy bloku oraz typ czasu życia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, writeFileSync } from "node:fs";
 import type { CacheControl, MessageCreateParams, MessageParam } from "../sdk/types.ts";
 import type { Block, BlockInput } from "./block.ts";
 import type { Ttl } from "./keys.ts";
 
+/** Miejsce znacznika bufora w żądaniu: poziom żądania, definicje narzędzi, konfiguracja systemowa albo wiadomości. */
 type MarkerPlace = "request" | "tools" | "system" | "messages";
 
+/**
+ * Znacznik migawki. Pola zawierają miejsce znacznika, indeks w obrębie miejsca, indeks bloku
+ * prefiksu, czas życia oraz opcjonalny zasięg globalny.
+ */
 interface SnapshotMarker {
   where: MarkerPlace;
   index: number;
@@ -21,6 +31,10 @@ interface SnapshotMarker {
   scope?: "global";
 }
 
+/**
+ * Migawka żądania. Pola zawierają znacznik czasu, bloki prefiksu, znaczniki bufora oraz oszacowaną
+ * liczbę tokenów.
+ */
 interface RequestSnapshot {
   at: number;
   blocks: Block[];
@@ -28,13 +42,27 @@ interface RequestSnapshot {
   estimatedTokens: number;
 }
 
+/** Nazwa pliku, w którym utrwalana jest migawka żądania w katalogu sesji. */
 const SNAPSHOT_FILE = "cache-request.json";
 
-/** Treść bez pól `cache_control`, aby przesunięcie znacznika nie zmieniało hasha bloku. */
+/**
+ * Serializuje wartość z pominięciem pól kontroli bufora, aby przesunięcie znacznika nie wpływało
+ * na skrót bloku.
+ *
+ * @param value Wartość podlegająca serializacji.
+ * @returns Tekstowa reprezentacja wartości bez pól kontroli bufora.
+ */
 function unmarked(value: unknown): string {
   return JSON.stringify(value, (key, item: unknown) => (key === "cache_control" ? undefined : item));
 }
 
+/**
+ * Tworzy bloki wejściowe z parametrów wiadomości. Wiekiem bloku jest liczba późniejszych wiadomości
+ * użytkownika.
+ *
+ * @param messages Parametry wiadomości żądania.
+ * @returns Lista bloków wejściowych odpowiadających wiadomościom.
+ */
 function messageBlocks(messages: readonly MessageParam[]): BlockInput[] {
   let later = messages.filter((message) => message.role === "user").length;
   return messages.map((message, index) => {
@@ -43,7 +71,13 @@ function messageBlocks(messages: readonly MessageParam[]): BlockInput[] {
   });
 }
 
-/** Kolejność bloków odpowiada prefiksowi cache: narzędzia, system, wiadomości. */
+/**
+ * Składa bloki wejściowe żądania w kolejności prefiksu bufora: definicje narzędzi, konfiguracja
+ * systemowa, wiadomości.
+ *
+ * @param params Parametry żądania.
+ * @returns Lista bloków wejściowych w kolejności prefiksu bufora.
+ */
 function blockInputs(params: MessageCreateParams): BlockInput[] {
   const tools: BlockInput[] = params.tools !== undefined && params.tools.length > 0 ? [{ id: "tools", kind: "tool", text: unmarked(params.tools) }] : [];
   const system = typeof params.system === "string" ? [{ type: "text" as const, text: params.system }] : (params.system ?? []);
@@ -51,11 +85,27 @@ function blockInputs(params: MessageCreateParams): BlockInput[] {
   return [...tools, ...systemBlocks, ...messageBlocks(params.messages)];
 }
 
+/**
+ * Tworzy znacznik migawki na podstawie miejsca, indeksu, bloku oraz opisu kontroli bufora.
+ *
+ * @param where Miejsce znacznika bufora.
+ * @param index Indeks w obrębie miejsca.
+ * @param block Indeks bloku prefiksu.
+ * @param control Opis kontroli bufora.
+ * @returns Znacznik migawki z czasem życia oraz ewentualnym zasięgiem globalnym.
+ */
 function marker(where: MarkerPlace, index: number, block: number, control: CacheControl): SnapshotMarker {
   const found: SnapshotMarker = { where, index, block, ttl: control.ttl ?? "5m" };
   return control.scope === "global" ? { ...found, scope: "global" } : found;
 }
 
+/**
+ * Wyznacza znaczniki migawki na podstawie pól kontroli bufora obecnych w żądaniu.
+ *
+ * @param params Parametry żądania z opcjonalnym polem kontroli bufora poziomu żądania.
+ * @param blockCount Liczba bloków prefiksu.
+ * @returns Lista znaczników migawki.
+ */
 function markersOf(params: MessageCreateParams & { cache_control?: CacheControl }, blockCount: number): SnapshotMarker[] {
   const tools = params.tools ?? [];
   const toolsOffset = tools.length > 0 ? 1 : 0;
@@ -77,18 +127,38 @@ function markersOf(params: MessageCreateParams & { cache_control?: CacheControl 
   return markers;
 }
 
+/**
+ * Tworzy migawkę żądania z jego parametrów oraz funkcji przygotowania bloków.
+ *
+ * @param params Parametry żądania.
+ * @param prepare Funkcja przekształcająca bloki wejściowe w bloki prefiksu.
+ * @param at Znacznik czasu utworzenia migawki.
+ * @returns Migawka żądania z blokami, znacznikami oraz oszacowaną liczbą tokenów.
+ */
 function snapshotRequest(params: MessageCreateParams, prepare: (input: readonly BlockInput[]) => Block[], at: number): RequestSnapshot {
   const blocks = prepare(blockInputs(params));
   return { at, blocks, markers: markersOf(params, blocks.length), estimatedTokens: blocks.reduce((total, block) => total + block.tokens, 0) };
 }
 
+/**
+ * Weryfikuje, czy wartość ma strukturę migawki żądania.
+ *
+ * @param value Wartość odczytana z utrwalonego pliku migawki.
+ * @returns Wartość prawda, gdy struktura wartości odpowiada migawce żądania.
+ */
 function isSnapshot(value: unknown): value is RequestSnapshot {
   if (typeof value !== "object" || value === null) return false;
   const row = value as Partial<RequestSnapshot>;
   return typeof row.at === "number" && typeof row.estimatedTokens === "number" && Array.isArray(row.blocks) && Array.isArray(row.markers);
 }
 
-/** Brak pliku albo plik w innym kształcie oznacza brak migawki. */
+/**
+ * Odczytuje migawkę żądania z pliku. Brak pliku albo plik o nieoczekiwanej strukturze oznacza brak
+ * migawki.
+ *
+ * @param path Ścieżka pliku migawki.
+ * @returns Migawka żądania albo wartość niezdefiniowana.
+ */
 function readSnapshot(path: string): RequestSnapshot | undefined {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -98,7 +168,14 @@ function readSnapshot(path: string): RequestSnapshot | undefined {
   }
 }
 
-/** Błąd zapisu nie przerywa żądania; migawka służy wyłącznie diagnozie. */
+/**
+ * Utrwala migawkę żądania w pliku z prawami dostępu ograniczonymi do konta pliku. Niepowodzenie
+ * zapisu nie przerywa obsługi żądania, ponieważ migawka służy wyłącznie diagnozie.
+ *
+ * @param path Ścieżka pliku migawki.
+ * @param snapshot Migawka żądania przeznaczona do utrwalenia.
+ * @returns Wartość prawda, gdy zapis zakończył się powodzeniem; w przeciwnym przypadku fałsz.
+ */
 function writeSnapshot(path: string, snapshot: RequestSnapshot): boolean {
   try {
     writeFileSync(path, JSON.stringify(snapshot), { mode: 0o600 });
@@ -110,3 +187,11 @@ function writeSnapshot(path: string, snapshot: RequestSnapshot): boolean {
 
 export { SNAPSHOT_FILE, readSnapshot, snapshotRequest, writeSnapshot };
 export type { MarkerPlace, RequestSnapshot, SnapshotMarker };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

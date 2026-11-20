@@ -1,12 +1,26 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — frameworki testowe.
+ *
+ * Moduł rozpoznaje w katalogu projektu obsługiwane frameworki testowe, buduje dla wybranego
+ * frameworka wiersz poleceń z raportem maszynowym i opcjonalnym pomiarem pokrycia oraz sprowadza
+ * różne formaty wyniku (JUnit XML, strumień zdarzeń `go test`, raport `jest`, wyjście `cargo test`
+ * oraz TAP i wiersze tekstowe) do jednolitego wykazu przypadków testowych z porównywalnym
+ * identyfikatorem, statusem, czasem i treścią awarii.
+ *
+ * Zależności: moduł systemu plików i ścieżek środowiska wykonawczego, warstwa rdzenia narzędzi
+ * oraz moduł wspólny programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { EnvSource } from "../core/index.ts";
 import { commandLineArgv, findProgram, readJson } from "./common.ts";
 
+/** Obsługiwane frameworki testowe wraz z trybem własnego polecenia, w kolejności pierwszeństwa wykrycia. */
 const FRAMEWORKS = ["bun", "vitest", "jest", "npm", "pytest", "go", "cargo", "custom"] as const;
 
 type FrameworkId = (typeof FRAMEWORKS)[number];
@@ -70,10 +84,12 @@ function filesOf(cases: readonly TestCase[]): string[] {
   return [...new Set(cases.map((item) => item.file).filter((file) => file !== ""))];
 }
 
+/** Czyta manifest `package.json` katalogu projektu; zwraca wartość null, gdy manifest nie istnieje albo jest niepoprawny. */
 function readPackage(dir: string): PackageManifest | null {
   return readJson<PackageManifest>(join(dir, "package.json"));
 }
 
+/** Sprawdza, czy w katalogu projektu istnieje którykolwiek z plików o podanych nazwach. */
 function hasAny(dir: string, names: readonly string[]): boolean {
   return names.some((name) => existsSync(join(dir, name)));
 }
@@ -536,3 +552,10 @@ function parseCases(framework: FrameworkId, dir: string, output: string, report:
 
 export { FRAMEWORKS, detectFrameworks, buildPlan, parseCases, parseJunit, parseGoJson, parseCargo, parseJest, parsePlain, pytestNode, readPackage, hasAny };
 export type { FrameworkId, CaseStatus, TestCase, PlanRequest, TestPlan, PackageManifest, JunitFlavor };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

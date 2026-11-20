@@ -1,8 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/tool-equivalents.
+//
+// Odpowiedzialność: moduł utrzymuje odwzorowanie nazw narzędzi protokołu MCP na odpowiadające im
+// nazwy narzędzi wbudowanych oraz udostępnia funkcję wyznaczającą nazwę wbudowaną dla zadanej
+// nazwy narzędzia.
+//
+// Zależności: brak zależności zewnętrznych.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
+/** Niemodyfikowalne odwzorowanie nazw narzędzi protokołu MCP na nazwy narzędzi wbudowanych. */
 const EQUIVALENTS: ReadonlyMap<string, string> = new Map([
   ["mcp__Danaco__Bash", "Bash"],
   ["mcp__Danaco__PowerShell", "PowerShell"],
@@ -17,9 +26,20 @@ const EQUIVALENTS: ReadonlyMap<string, string> = new Map([
   ["mcp__Danaco__SearchWeb", "WebSearch"],
 ]);
 
-/** Zwraca nazwę narzędzia wbudowanego odpowiadającego narzędziu MCP, a dla nazwy nieznanej samą nazwę. */
+/**
+ * Wyznacza nazwę narzędzia wbudowanego odpowiadającego narzędziu protokołu MCP.
+ *
+ * @param name Nazwa narzędzia protokołu MCP albo dowolna inna nazwa narzędzia.
+ * @returns Nazwa narzędzia wbudowanego z odwzorowania, a dla nazwy spoza odwzorowania przekazana
+ *   nazwa bez zmian.
+ */
 function nativeToolName(name: string): string {
   return EQUIVALENTS.get(name) ?? name;
 }
 
 export { EQUIVALENTS, nativeToolName };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

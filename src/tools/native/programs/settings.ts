@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: settings (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł odczytuje konfigurację grupy programów katalogu ze zmiennych
+//   środowiskowych wywołania oraz obszaru sesji. Ustala tryb pracy lokalny albo zdalny, położenie
+//   indeksu katalogu i katalogu wymiany zadań, limity Operatora dla uruchomień oraz progi
+//   synchronizacji kopii katalogu.
+// Zależności: interfejs źródła zmiennych środowiskowych z sektora współdzielonego oraz standardowe
+//   funkcje systemu plików i informacji o maszynie.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { hostname } from "node:os";
 import { join } from "node:path";
@@ -13,7 +23,12 @@ const DATA_DIRECTORY = join(import.meta.dir, "data");
 
 type CardGate = "block" | "warn" | "off";
 
-/** Ustawienia programu odczytane ze środowiska wywołania; nazwy zmiennych katalogu są zgodne z MCP. */
+/**
+ * Ustawienia grupy programów katalogu odczytane ze środowiska wywołania oraz obszaru sesji.
+ * Obejmują adres serwera programów, tryb pracy (lokalny albo zdalny), położenie indeksu katalogu
+ * i plików pomocniczych, parametry prezentacji wyników, kontrolę kart programów, limity Operatora
+ * dla uruchomień oraz progi synchronizacji kopii katalogu.
+ */
 interface ProgramsSettings {
   nexus: string;
   remote: boolean;
@@ -44,7 +59,16 @@ function cardGate(env: EnvSource): CardGate {
   return value === "warn" || value === "off" ? value : "block";
 }
 
-/** `area` to obszar programu w katalogu sesji; w trybie zdalnym leży w nim kopia katalogu. */
+/**
+ * Odczytuje ustawienia grupy programów katalogu ze zmiennych środowiskowych oraz obszaru sesji.
+ * Tryb pracy jest ustalany na podstawie zmiennej konfiguracji albo przez porównanie nazwy maszyny
+ * z adresem serwera programów; w trybie zdalnym indeks katalogu wskazuje kopię w obszarze sesji.
+ *
+ * @param env Źródło zmiennych środowiskowych wywołania.
+ * @param area Ścieżka obszaru grupy programów w katalogu sesji; w trybie zdalnym mieści kopię
+ *   indeksu katalogu.
+ * @returns Komplet ustawień grupy programów obowiązujących dla danego wywołania.
+ */
 function readProgramsSettings(env: EnvSource, area: string): ProgramsSettings {
   const nexus = env["DANACO_NEXUS_HOST"] || "danaco-nexus";
   const mode = (env["DANACO_PROGRAMS_MODE"] ?? "").toLowerCase() || (hostname() === nexus ? "local" : "remote");
@@ -71,3 +95,11 @@ function readProgramsSettings(env: EnvSource, area: string): ProgramsSettings {
 
 export { NEXUS_CATALOG, DATA_DIRECTORY, readProgramsSettings };
 export type { ProgramsSettings, CardGate };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

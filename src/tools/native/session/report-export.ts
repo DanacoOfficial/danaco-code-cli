@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: eksport raportu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przekształca złożony raport sesji w wybraną postać pliku
+//   (Markdown, HTML albo JSON), nadaje plikowi nazwę zależną od zakresu raportu, zapisuje
+//   raport w obszarze sesji oraz, gdy Operator wskazał katalog eksportu, utrwala jego kopię
+//   poza katalogiem sesji po uzyskaniu zgody bramki uprawnień. Dokument HTML jest samodzielny
+//   i nie odwołuje się do zasobów zewnętrznych.
+// Zależności: rdzeń sektora narzędzi natywnych (ToolError oraz typy kontekstu wykonania),
+//   warstwa składania raportu, magazyn raportu oraz typy ustawień Operatora i postaci eksportu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
@@ -11,6 +22,11 @@ import type { Report } from "./report-build.ts";
 import { REPORT_AREA } from "./report-store.ts";
 import type { ExportFormat, SessionSettings } from "./settings.ts";
 
+/**
+ * Wynik eksportu raportu: bezwzględna ścieżka pliku zapisanego w obszarze sesji, liczba znaków
+ * zapisanej treści oraz bezwzględna ścieżka kopii poza katalogiem sesji albo wartość `null`, gdy
+ * Operator nie wskazał katalogu eksportu.
+ */
 interface ExportOutcome {
   path: string;
   chars: number;
@@ -73,3 +89,11 @@ async function exportReport(context: ToolContext, report: Report, format: Export
 
 export { renderHtml, renderExport, reportFileName, exportReport };
 export type { ExportOutcome };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

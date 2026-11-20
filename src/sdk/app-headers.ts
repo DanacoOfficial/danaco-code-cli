@@ -1,9 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Nagłówki x-danaco-* opisujące sesję: rodzaj sesji, agenta, kontener, aplikację kliencką i
-// użyte narzędzia.
+// Moduł: app-headers (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł buduje nagłówki `x-danaco-*` opisujące sesję, obejmujące rodzaj sesji,
+//   identyfikatory agenta, kontenera oraz sesji zdalnej, aplikację kliencką i listę użytych
+//   narzędzi, z ograniczeniem liczby wpisów oraz łącznego rozmiaru.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 /** Kontekst sesji; nagłówek powstaje tylko dla wartości niepustej. */
 interface AppHeaderContext {
@@ -55,3 +59,9 @@ function appHeaders(context: AppHeaderContext): Record<string, string> {
 
 export type { AppHeaderContext };
 export { TOOLS_MAX_ENTRIES, TOOLS_MAX_BYTES, TOOL_NAME_MAX_BYTES, escapeNonAscii, toolsHeaderValue, appHeaders };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/target (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza i rozwiązuje cele strukturalne zmiany w narzędziach zapisu:
+//   odnajduje element pliku wskazany symbolem, kluczem, sekcją albo komórką, ustala zakres
+//   wartości klucza oraz zakres usunięcia elementu, a także utrzymuje pamięć podręczną wykazu
+//   elementów pliku. Udostępnia także definicję parametru celu zgodną z protokołem.
+// Zależności: moduł `node:path`, klasa błędu i typ schematu z sektora rdzenia narzędzi oraz
+//   funkcje analizy struktury i typy elementów z programu bezpieczeństwa.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { extname } from "node:path";
 import { ToolError } from "../../core/index.ts";
@@ -8,7 +18,7 @@ import type { JsonSchemaProperty } from "../../core/index.ts";
 import { findElement, outline, sha256, structureFormat } from "../../safety/index.ts";
 import type { Element, ElementKind } from "../../safety/index.ts";
 
-/** Cel strukturalny wskazany przez agenta; dokładnie jedno pole. */
+/** Cel strukturalny zmiany wskazany w wywołaniu; wypełnione jest dokładnie jedno pole. */
 interface TargetSpec {
   symbol?: string;
   key?: string;
@@ -16,6 +26,7 @@ interface TargetSpec {
   cell?: string | number;
 }
 
+/** Grupa celów strukturalnych wyznaczająca zbiór rozpatrywanych rodzajów elementów: symbol, klucz albo sekcja. */
 type TargetGroup = "symbol" | "key" | "section";
 
 const GROUPS: Readonly<Record<TargetGroup, readonly ElementKind[]>> = {
@@ -26,6 +37,7 @@ const GROUPS: Readonly<Record<TargetGroup, readonly ElementKind[]>> = {
 const CACHE_MAX = 64;
 const outlines = new Map<string, Element[]>();
 
+/** Definicja parametru celu strukturalnego zmiany zgodna z protokołem, z opisami dozwolonych pól. */
 const TARGET: JsonSchemaProperty = {
   type: "object",
   properties: {
@@ -49,6 +61,14 @@ function cachedOutline(path: string, text: string): Element[] {
   return elements;
 }
 
+/**
+ * Sprawdza i odczytuje specyfikację celu strukturalnego z surowej wartości wejściowej.
+ *
+ * @param raw Surowa wartość celu; wartość nieokreślona zwraca brak celu.
+ * @param label Opcjonalny przedrostek komunikatów błędu wskazujący położenie celu.
+ * @returns Specyfikacja celu z dokładnie jednym polem albo wartość `undefined`, gdy celu nie podano.
+ * @throws Błąd argumentu, gdy cel nie jest obiektem albo nie zawiera dokładnie jednego dozwolonego pola.
+ */
 function parseTarget(raw: unknown, label = ""): TargetSpec | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== "object" || Array.isArray(raw)) throw new ToolError("invalid_argument", label + "target musi być obiektem z jednym polem: symbol, key, section albo cell.");
@@ -133,3 +153,11 @@ function removalRange(path: string, text: string, element: Element): [number, nu
 
 export { TARGET, cachedOutline, deepestContaining, parseTarget, removalRange, resolveTarget, valueRange };
 export type { TargetSpec };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

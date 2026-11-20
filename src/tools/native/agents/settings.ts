@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: settings (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odczytuje ustawienia Operatora programu agents ze zmiennych
+//   środowiskowych o ustalonym przedrostku, stosuje wartości domyślne i granice oraz składa
+//   wartości domyślne ról z wartości wbudowanych i nadpisań Operatora.
+// Zależności: typ `EnvSource` rdzenia narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../core/index.ts";
 
@@ -54,6 +62,14 @@ interface AgentsSettings {
   roles: Record<string, RoleDefaults>;
 }
 
+/**
+ * Odczytuje liczbowe ustawienie Operatora o podanej nazwie.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @param name Nazwa ustawienia bez przedrostka programu.
+ * @param fallback Wartość domyślna stosowana przy braku lub niepoprawnej wartości.
+ * @returns Wartość liczbowa ustawienia albo wartość domyślna.
+ */
 function numberSetting(env: EnvSource, name: string, fallback: number): number {
   const raw = (env[PREFIX + name] ?? "").trim();
   if (raw === "") return fallback;
@@ -61,6 +77,14 @@ function numberSetting(env: EnvSource, name: string, fallback: number): number {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
+/**
+ * Odczytuje tekstowe ustawienie Operatora o podanej nazwie.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @param name Nazwa ustawienia bez przedrostka programu.
+ * @param fallback Wartość domyślna stosowana przy braku wartości.
+ * @returns Wartość tekstowa ustawienia albo wartość domyślna.
+ */
 function textSetting(env: EnvSource, name: string, fallback: string): string {
   const raw = env[PREFIX + name];
   return raw === undefined ? fallback : raw.trim();
@@ -108,10 +132,22 @@ function roleOverride(raw: string | undefined): RoleDefaults {
   return Object.fromEntries(Object.entries(found).filter(([, value]) => value !== undefined)) as RoleDefaults;
 }
 
+/**
+ * Składa wartości domyślne ról z wartości wbudowanych oraz nadpisań Operatora dla każdej roli.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego pobierane są nadpisania ról.
+ * @returns Odwzorowanie nazwy roli na jej wartości domyślne po zastosowaniu nadpisań.
+ */
 function roleSettings(env: EnvSource): Record<string, RoleDefaults> {
   return Object.fromEntries(Object.entries(ROLE_DEFAULTS).map(([role, defaults]) => [role, { ...defaults, ...roleOverride(env[PREFIX + "ROLE_" + role.toUpperCase()]) }]));
 }
 
+/**
+ * Odczytuje pełny zestaw ustawień Operatora programu agents ze zmiennych środowiskowych.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Ustawienia programu agents z zastosowanymi wartościami domyślnymi.
+ */
 function readAgentsSettings(env: EnvSource): AgentsSettings {
   return {
     maxParallel: numberSetting(env, "MAX_PARALLEL", 5),
@@ -143,3 +179,11 @@ function readAgentsSettings(env: EnvSource): AgentsSettings {
 
 export { PREFIX, readAgentsSettings };
 export type { AgentsSettings, RoleDefaults };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

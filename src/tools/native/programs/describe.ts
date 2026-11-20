@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: describe (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie zwracające kartę programu katalogu oraz powiązany
+//   skill. Rozwiązuje nazwy programów, wrapperów i skilli, składa kartę skróconą i część
+//   rozszerzoną, obsługuje tryb pojedynczej sekcji i fragmentów pasujących do zadania oraz
+//   potwierdzenie braku zmian znacznikiem aktualności. Odczyt karty jest zapisywany w sesji.
+// Zależności: definicja narzędzia i typy z sektora współdzielonego, przygotowanie dostępu do
+//   katalogu, operacje na kartach i skillach oraz typy indeksu katalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -42,6 +52,15 @@ function requestedNames(input: DescribeInput): string[] {
   return [...new Set(names)];
 }
 
+/**
+ * Rozwiązuje nazwę wskazaną przez wywołującego do pozycji katalogu: programu (także przez
+ * wrapper) wraz z powiązanym skillem albo samodzielnego skilla. Wyznacza także znacznik
+ * aktualności pozycji.
+ *
+ * @param catalog Indeks katalogu programów.
+ * @param requested Nazwa wskazana przez wywołującego.
+ * @returns Rozwiązana pozycja katalogu wraz ze znacznikiem aktualności.
+ */
 function resolve(catalog: Catalog, requested: string): Resolved {
   const name = catalog.resolveName(requested);
   const entry = catalog.entries.get(name) ?? null;
@@ -90,6 +109,15 @@ function fullBlock(item: Resolved, includeSkill: boolean): Block {
   return { head: head.join("\n"), detail: detail.filter((part) => part !== "").join("\n"), failed: false };
 }
 
+/**
+ * Składa blok wyniku dla jednej pozycji zależnie od parametrów wywołania: komunikat o pozycji
+ * nieznanej, potwierdzenie braku zmian, tryb fragmentu albo pełną kartę z opcjonalnym skillem.
+ *
+ * @param catalog Indeks katalogu programów.
+ * @param item Rozwiązana pozycja katalogu.
+ * @param input Parametry wywołania określające tryb i zakres wyniku.
+ * @returns Blok wyniku dla pozycji wraz z oznaczeniem niepowodzenia.
+ */
 function blockOf(catalog: Catalog, item: Resolved, input: DescribeInput): Block {
   if (item.entry === null && item.skill === null) return unknownBlock(catalog, item.requested);
   if (input.unchanged_since !== undefined && input.unchanged_since === item.etag) return { head: "= " + item.name + " bez zmian etag=" + item.etag, detail: "", failed: false };
@@ -97,7 +125,19 @@ function blockOf(catalog: Catalog, item: Resolved, input: DescribeInput): Block 
   return fullBlock(item, input.include_skill !== false);
 }
 
-/** Odczyt karty jest zapisywany w stanie sesji; korzysta z niego kontrola kart przed uruchomieniem programu. */
+/**
+ * Realizuje narzędzie opisu kart programów. Rozwiązuje wskazane nazwy, składa bloki wyniku,
+ * umieszcza karty skrócone na początku, a części rozszerzone dalej, i zapisuje w stanie sesji
+ * odczyt kart pozycji opisanych pomyślnie. Z zapisanego stanu korzysta kontrola kart przed
+ * uruchomieniem programu.
+ *
+ * @param input Parametry wywołania określające nazwy oraz tryb i zakres opisu.
+ * @param context Kontekst narzędzia udostępniający środowisko oraz obszar sesji.
+ * @returns Wynik narzędzia z tekstem kart oraz danymi strukturalnymi obejmującymi znaczniki
+ *   aktualności i wykaz pozycji zapisanych jako odczytane.
+ * @throws Błąd narzędzia, gdy nie podano żadnej nazwy.
+ * @sideeffect Zapisuje w stanie sesji odczyt kart pozycji opisanych pomyślnie.
+ */
 async function programsDescribe(input: DescribeInput, context: ToolContext): Promise<ToolResult> {
   const names = requestedNames(input);
   const access = await openAccess(context);
@@ -114,6 +154,10 @@ async function programsDescribe(input: DescribeInput, context: ToolContext): Pro
   return { text: withWarning(access, parts.join("\n\n")), isError: blocks.every((block) => block.failed), data: { etags, read: [...read.keys()] } };
 }
 
+/**
+ * Definicja narzędzia opisu karty programu i skilla. Narzędzie jest tylko do odczytu, a odczyt
+ * karty zapisuje jako warunek pierwszego użycia programu poza kartami opcjonalnymi.
+ */
 const describeTool = defineTool<DescribeInput>({
   name: "ProgramsDescribe",
   title: "Karta programu i skill",
@@ -140,3 +184,11 @@ const describeTool = defineTool<DescribeInput>({
 });
 
 export { describeTool };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

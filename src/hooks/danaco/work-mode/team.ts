@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/team.
 //
-// Zespół ról (`/team`): sesja główna jest koordynatorem agentów w tle, a jedynym pisarzem pliku
-// `zespol.json` i eksportu zleceń jest hook.
+// Odpowiedzialność: moduł obsługuje zespół ról, w którym sesja główna pełni rolę koordynatora agentów
+// działających w tle; plik stanu zespołu oraz eksport zleceń zapisywane są wyłącznie przez obsługę
+// zdarzeń.
+//
+// Zależności: biblioteki standardowe node:crypto, node:fs i node:path, typ EnvSource oraz moduły
+// pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
@@ -634,3 +640,8 @@ export {
   previewText, writeText, view, writeScopeFromEnv,
 };
 export type { AgentsPort, TeamDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

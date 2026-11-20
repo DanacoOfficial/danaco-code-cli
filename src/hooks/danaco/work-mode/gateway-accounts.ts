@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/gateway-accounts.
 //
-// Widok kont modelu z bramy API (GET /gateway/accounts) dla raportów kont i kosztów.
+// Odpowiedzialność: moduł pobiera widok kont modelu z bramy API i przekształca go w wiersze kont na
+// potrzeby raportów kont i kosztów. Poświadczenie dostępu wysyłane jest wyłącznie na adres pętli
+// zwrotnej, a błędy pobrania są rozpoznawane i opisywane.
+//
+// Zależności: biblioteka standardowa node:http, moduł config (grupy zmiennych), typ HookMessages,
+// moduł gate/python oraz moduł work-mode/python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { request } from "node:http";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -24,14 +31,25 @@ const GATEWAY = defineGroup("GATEWAY", {
   LAUNCHER_PATH_PATTERN: { kind: "string", fallback: "/{server}/danaco-services/danaco-code-cli/bin/danaco-code-cli-launcher" },
 });
 
+/** Zasobowa część adresu widoku kont bramy. */
 const ACCOUNTS_PATH = "/gateway/accounts";
+/** Dozwolone nazwy hostów pętli zwrotnej, na które wolno wysłać poświadczenie. */
 const LOOPBACK_HOSTS: readonly string[] = ["127.0.0.1", "::1", "localhost"];
+/** Rozpoznawane stany kont wykorzystywane do odczytu nazw stanów z katalogu komunikatów. */
 const STATE_KEYS: readonly string[] = ["ok", "limited", "error", "replace", "denied"];
 
-/** Brak widoku kont; `reason`: environment, address, unreachable, response albo `http:<kod>`. */
+/**
+ * Wyjątek sygnalizujący brak widoku kont wraz z kodem przyczyny, który przyjmuje wartości:
+ * brak konfiguracji, niepoprawny adres, brak połączenia, niepoprawna odpowiedź albo kod odpowiedzi.
+ */
 class GatewayError extends Error {
   readonly reason: string;
 
+  /**
+   * Tworzy wyjątek braku widoku kont.
+   *
+   * @param reason Kod przyczyny braku widoku kont.
+   */
   constructor(reason: string) {
     super(reason);
     this.reason = reason;
@@ -130,7 +148,13 @@ function isNumberValue(value: PyValue | undefined): boolean {
   return typeof value === "number" || typeof value === "boolean" || value instanceof PythonFloat;
 }
 
-/** Wiersze kont z widoku bramy: stan, zużycie tygodniowe, odnowienie i HTTP. */
+/**
+ * Przekształca widok kont z bramy w uporządkowane wiersze kont.
+ *
+ * @param view Widok kont pobrany z bramy.
+ * @returns Tablica wierszy kont zawierających stan, zużycie tygodniowe, termin odnowienia oraz kod
+ *   odpowiedzi.
+ */
 function rowsOfAccounts(view: PyDict): PyDict[] {
   const accounts = view["accounts"] as PyDict;
   const checked: PyValue[] = [];
@@ -166,3 +190,8 @@ async function accountsState(env: EnvSource, messages: HookMessages): Promise<Py
 }
 
 export { GATEWAY, ACCOUNTS_PATH, GatewayError, accountStateNames, describeError, gatewayView, accountsSnapshot, rowsOfAccounts, accountsState };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -2,9 +2,16 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Proces agenta w tle: uruchamia się w nowej grupie ze środowiskiem z kontekstu narzędzia i
-// prowadzi pętlę pracy z Code CLI w trybie stream-json (skrzynka do stdin, zdarzenia do stanu).
-// Obsługuje znacznik zatrzymania, czas pracy i zamknięcie po bezczynności.
+//
+// Moduł: proces agenta w tle.
+// Odpowiedzialność: moduł uruchamia i prowadzi proces agenta w tle: startuje go w nowej grupie
+// procesu ze środowiskiem z kontekstu narzędzia, prowadzi pętlę pracy z Code CLI w trybie strumienia
+// zdarzeń z przekazywaniem wiadomości skrzynki na wejście i zapisem zdarzeń do stanu, a także
+// obsługuje znacznik zatrzymania, czas pracy i zamknięcie po bezczynności.
+// Zależności: moduł korzysta z uruchamiania procesu potomnego, z funkcji systemu plików i ścieżek, z
+// konwersji adresu pliku, z uśpienia i zegara systemowego, z typu zegara i źródła środowiska, z
+// kluczy pamięci podręcznej, z obsługi błędów protokołu i blokady sesji oraz z konfiguracji i
+// magazynu stanu agentów.
 
 import { spawn } from "node:child_process";
 import { appendFileSync, closeSync, openSync, readFileSync, readdirSync, renameSync } from "node:fs";
@@ -30,9 +37,17 @@ const RUNNER_MAIN = fileURLToPath(import.meta.url);
 /** Rodzaj sesji Code CLI agenta w zmiennej DANACO_SESSION_KIND: sesja w tle. */
 const AGENT_SESSION_KIND = "bg";
 
+/** Nazwa pliku ze strumieniem błędów procesu Code CLI. */
 const CLI_STDERR = "stderr.log";
 
-/** Środowisko procesu w tle: lista dozwolona, zmienne grup agentów i cache, konto i znacznik podagenta. */
+/**
+ * Buduje środowisko procesu agenta w tle: ogranicza zmienne do listy dozwolonej uzupełnionej o
+ * zmienne grup agentów i pamięci podręcznej, ustawia konto systemowe oraz znacznik procesu
+ * podagenta.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Mapa zmiennych środowiskowych procesu agenta w tle.
+ */
 function runnerEnvironment(env: EnvSource): Record<string, string> {
   const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables()]);
   const out: Record<string, string> = {};
@@ -42,6 +57,13 @@ function runnerEnvironment(env: EnvSource): Record<string, string> {
   return out;
 }
 
+/**
+ * Odczytuje środowisko procesu w tle zapisane w katalogu agenta; brak albo niepoprawny plik daje
+ * wartość pustą.
+ *
+ * @param directory Katalog agenta.
+ * @returns Mapa zmiennych środowiskowych procesu w tle albo wartość pusta.
+ */
 function readRunnerEnvironment(directory: string): Record<string, string> | null {
   const raw = readJson(join(directory, FILES.environment));
   if (raw === null) return null;
@@ -51,8 +73,13 @@ function readRunnerEnvironment(directory: string): Record<string, string> | null
 }
 
 /**
- * Uruchamia proces w tle dla katalogu agenta: nowa grupa procesu, wejście z `/dev/null`, wyjścia
- * do `runner.log`, środowisko zapisane w katalogu agenta; zwraca pid.
+ * Uruchamia proces agenta w tle dla katalogu agenta w nowej grupie procesu, z wejściem z urządzenia
+ * pustego i wyjściami do pliku dziennika, zapisując wcześniej środowisko w katalogu agenta.
+ *
+ * @param directory Katalog agenta.
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Identyfikator uruchomionego procesu.
+ * @throws Błąd, gdy uruchomienie procesu nie zwróci identyfikatora.
  */
 function launchRunner(directory: string, env: EnvSource): number {
   const childEnv = runnerEnvironment(env);
@@ -68,7 +95,13 @@ function launchRunner(directory: string, env: EnvSource): number {
   }
 }
 
-/** SIGTERM grupy procesu w tle, który nie zakończył się po znaczniku w czasie łaski. */
+/**
+ * Wysyła sygnał zakończenia do grupy procesu agenta w tle, który nie zakończył się po znaczniku
+ * zatrzymania w czasie łaski; martwy proces jest pomijany.
+ *
+ * @param pid Identyfikator procesu albo wartość pusta.
+ * @returns Wartość pusta po próbie wysłania sygnału.
+ */
 function terminateRunner(pid: number | null): void {
   if (!processAlive(pid)) return;
   try {
@@ -83,8 +116,15 @@ function terminateRunner(pid: number | null): void {
 }
 
 /**
- * Zapisuje znacznik `zatrzymaj`, czeka do `STOP_WAIT_S` na koniec procesu; gdy proces żyje,
- * SIGTERM grupy idzie po pozostałym czasie łaski z odliczania w tle.
+ * Zapisuje znacznik zatrzymania i oczekuje przez skonfigurowany czas na zakończenie procesu agenta;
+ * gdy proces nadal żyje, sygnał zakończenia grupy procesu wysyłany jest po pozostałym czasie łaski
+ * odliczanym w tle.
+ *
+ * @param store Magazyn stanu agentów sesji.
+ * @param record Wpis agenta.
+ * @param settings Ustawienia podsystemu agentów z czasami oczekiwania i łaski.
+ * @param clock Zegar dostarczający czas bieżący i planowanie w tle.
+ * @returns Wartość pusta po złożeniu żądania zatrzymania.
  */
 async function stopAgent(store: AgentStore, record: AgentRecord, settings: AgentsSettings, clock: Clock): Promise<void> {
   store.writeMarker(record.number, FILES.stopMarker, isoNow(clock.now()));
@@ -94,7 +134,14 @@ async function stopAgent(store: AgentStore, record: AgentRecord, settings: Agent
     clock.setTimeout(() => terminateRunner(record.runnerPid), Math.max(settings.STOP_GRACE_S - settings.STOP_WAIT_S, 0) * 1000, { unref: true });
 }
 
-/** Jeden wiersz podglądu ze zdarzenia strumienia; `null` dla zdarzeń bez treści. */
+/**
+ * Buduje jednowierszowy opis podglądu ze zdarzenia strumienia Code CLI: treść wypowiedzi, wywołania
+ * narzędzi albo wynik tury; zdarzenia bez treści dają wartość pustą.
+ *
+ * @param event Zdarzenie strumienia w postaci obiektu.
+ * @param limit Limit długości fragmentów treści.
+ * @returns Jednowierszowy opis zdarzenia albo wartość pusta.
+ */
 function eventDescription(event: Record<string, unknown>, limit: number): string | null {
   const type = event["type"];
   const message = event["message"];
@@ -116,9 +163,14 @@ function eventDescription(event: Record<string, unknown>, limit: number): string
 }
 
 /**
- * Jedno uruchomienie Code CLI z wiadomościami ze skrzynki. Zapisuje stan po każdym zdarzeniu,
- * przekazuje nowe wiadomości na wejście, kończy po znaczniku zatrzymania, czasie pracy albo
- * bezczynności po wyniku tury.
+ * Prowadzi jedno uruchomienie Code CLI z wiadomościami ze skrzynki: zapisuje stan po każdym
+ * zdarzeniu, przekazuje nowe wiadomości na wejście oraz kończy pracę po znaczniku zatrzymania, po
+ * upływie czasu pracy albo po bezczynności następującej po wyniku tury.
+ */
+/**
+ * Pojedynczy przebieg procesu agenta w tle: wiąże magazyn stanu, wpis agenta, ustawienia, zegar i
+ * środowisko, prowadzi obsługę zdarzeń strumienia Code CLI, przekazywanie wiadomości skrzynki oraz
+ * zapis stanu po każdym zdarzeniu.
  */
 class AgentRun {
   readonly #store: AgentStore;
@@ -284,8 +336,14 @@ class AgentRun {
 }
 
 /**
- * Główna pętla procesu w tle: dopóki skrzynka ma wiadomości, uruchamia Code CLI (pierwszy raz z
- * `--session-id`, potem z `--resume`), a po wyjątku zapisuje stan błędu. Zwraca kod wyjścia.
+ * Prowadzi główną pętlę procesu agenta w tle: dopóki skrzynka ma wiadomości, uruchamia Code CLI (za
+ * pierwszym razem z identyfikatorem sesji, a następnie z wznowieniem sesji), a wyjątek sprowadza do
+ * zapisu stanu błędu.
+ *
+ * @param directory Katalog agenta.
+ * @param env Źródło zmiennych środowiskowych.
+ * @param clock Zegar dostarczający czas bieżący; domyślnie zegar systemowy.
+ * @returns Kod wyjścia procesu: zero po pomyślnym zakończeniu, wartość dodatnia przy błędzie albo braku danych wejściowych.
  */
 async function runAgent(directory: string, env: EnvSource, clock: Clock = systemClock): Promise<number> {
   const settings = readAgentsSettings(env);
@@ -327,7 +385,13 @@ async function runAgent(directory: string, env: EnvSource, clock: Clock = system
   }
 }
 
-/** Uruchamia pętlę dla katalogu z wiersza poleceń; brak katalogu albo środowiska daje kod 2. */
+/**
+ * Uruchamia główną pętlę procesu agenta dla katalogu podanego w argumentach wiersza poleceń; brak
+ * katalogu albo środowiska daje kod wyjścia dwa.
+ *
+ * @param argv Argumenty wiersza poleceń.
+ * @returns Kod wyjścia procesu agenta.
+ */
 async function main(argv: string[]): Promise<number> {
   const directory = argv[2];
   if (directory === undefined || directory.length === 0) return 2;
@@ -339,3 +403,9 @@ async function main(argv: string[]): Promise<number> {
 if (import.meta.main) process.exitCode = await main(process.argv);
 
 export { AgentRun, RUNNER_MAIN, eventDescription, launchRunner, main, readRunnerEnvironment, runAgent, runnerEnvironment, stopAgent, terminateRunner };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

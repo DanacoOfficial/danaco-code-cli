@@ -1,36 +1,48 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Model danych orkiestracji: agent, orkiestrator, stopień, grupa, zespół, pętla i pipeline.
+// Moduł: model danych orkiestracji workflow Code CLI.
+// Odpowiedzialność: moduł definiuje typy i struktury opisujące drzewo workflow, czyli węzły agenta,
+// orkiestratora, stopnia, grupy, zespołu, pętli oraz pipeline'u, wraz z warunkami zatrzymania pętli
+// i strategiami orkiestracji, które pozostałe moduły sektora budują, walidują i wykonują.
+// Zależności: moduł korzysta z typu Budget modułu agents/types opisującego limity zużycia agenta.
 
 import type { Budget } from "../agents/types.ts";
 
+/** Identyfikator workflow nadawany po pomyślnej walidacji drzewa węzłów. */
 type WorkflowId = string;
 
-/** Identyfikator węzła w postaci "node-" i znaków szesnastkowych. */
+/** Identyfikator węzła w postaci przedrostka "node-" uzupełnionego o znaki szesnastkowe. */
 type NodeId = string;
 
+/** Rodzaj węzła drzewa workflow rozstrzygający o sposobie jego wykonania. */
 type NodeKind = "orchestrator" | "stage" | "agent" | "group" | "team" | "loop" | "pipeline";
 
+/** Tryb wykonania członków grupy: równoległy albo sekwencyjny. */
 type GroupMode = "parallel" | "sequential";
 
 /** Strategia orkiestratora: rozgałęzienie równoległe, pipeline, panel sędziów albo rotacja. */
 type OrchestrationStrategy = "fanout" | "pipeline" | "judge-panel" | "round-robin";
 
+/** Rodzaj warunku zatrzymania pętli: budżet, liczba tur, zastój, osiągnięcie celu albo brak postępu. */
 type StopConditionKind = "budget" | "turns" | "stall" | "goal" | "dry";
 
+/** Warunek zatrzymania pętli; pole value niesie próg liczbowy albo etykietę celu zależnie od rodzaju. */
 interface StopCondition {
   kind: StopConditionKind;
   value: number | string;
 }
 
+/** Wspólna podstawa każdego węzła: identyfikator, rodzaj oraz czytelna etykieta prezentacyjna. */
 interface BaseNode {
   id: NodeId;
   kind: NodeKind;
   label: string;
 }
 
+/** Węzeł agenta: rola, kod modelu, stopień zwielokrotnienia, prompt oraz opcjonalny budżet i narzędzia. */
 interface AgentNode extends BaseNode {
   kind: "agent";
   role: string;
@@ -41,6 +53,7 @@ interface AgentNode extends BaseNode {
   tools?: string[];
 }
 
+/** Węzeł orkiestratora: kod modelu, strategia orkiestracji oraz lista identyfikatorów węzłów podrzędnych. */
 interface OrchestratorNode extends BaseNode {
   kind: "orchestrator";
   modelCode: string;
@@ -48,18 +61,21 @@ interface OrchestratorNode extends BaseNode {
   children: NodeId[];
 }
 
+/** Węzeł stopnia: stopień zwielokrotnienia oraz lista identyfikatorów węzłów wykonywanych po kolei. */
 interface StageNode extends BaseNode {
   kind: "stage";
   degree: number;
   children: NodeId[];
 }
 
+/** Węzeł grupy: tryb wykonania oraz lista identyfikatorów członków grupy. */
 interface GroupNode extends BaseNode {
   kind: "group";
   mode: GroupMode;
   members: NodeId[];
 }
 
+/** Węzeł zespołu: role, członkowie oraz znacznik współdzielenia kontekstu między członkami zespołu. */
 interface TeamNode extends BaseNode {
   kind: "team";
   roles: string[];
@@ -67,7 +83,7 @@ interface TeamNode extends BaseNode {
   shareContext: boolean;
 }
 
-/** Pętla; `maxIterations` równe zero oznacza brak limitu. */
+/** Węzeł pętli: identyfikator ciała, warunek zatrzymania oraz limit iteracji; wartość zero oznacza brak limitu. */
 interface LoopNode extends BaseNode {
   kind: "loop";
   body: NodeId;
@@ -75,11 +91,13 @@ interface LoopNode extends BaseNode {
   maxIterations: number;
 }
 
+/** Węzeł pipeline'u: uporządkowana lista identyfikatorów kroków wykonywanych kolejno. */
 interface PipelineNode extends BaseNode {
   kind: "pipeline";
   steps: NodeId[];
 }
 
+/** Suma wszystkich rodzajów węzłów workflow rozróżnianych polem kind. */
 type WorkflowNode =
   | AgentNode
   | OrchestratorNode
@@ -89,6 +107,7 @@ type WorkflowNode =
   | LoopNode
   | PipelineNode;
 
+/** Zwalidowane drzewo workflow: identyfikator, korzeń oraz mapa węzłów po identyfikatorze. */
 interface Workflow {
   id: WorkflowId;
   root: NodeId;
@@ -114,3 +133,9 @@ export type {
   WorkflowNode,
   Workflow,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

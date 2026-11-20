@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: run (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie uruchamiające polecenie powłoki z programami
+//   katalogu na serwerze programów. Przeprowadza kontrole przed startem, oczekuje na miejsce
+//   w kolejce zadań zasobochłonnych, wykonuje polecenie, przenosi wyniki oraz składa wynik
+//   z wierszem stanu, wykazem plików, uwagami i wyjściem polecenia.
+// Zależności: typy i błędy narzędzia oraz obserwacja zmian odwracalnych z sektorów
+//   współdzielonych, przygotowanie dostępu do katalogu, kontrole przed startem, budowa limitów,
+//   kolejka miejsc wykonawczych, obsługa katalogu roboczego oraz funkcje przetwarzania tekstu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, cleanOutput, defineTool } from "../core/index.ts";
 import type { SpawnOutcome, ToolContext, ToolResult } from "../core/index.ts";
@@ -86,7 +97,16 @@ function errorLines(stdout: string, stderr: string, failed: boolean): string {
   return [...new Set([...lines, ...tail])].join("\n");
 }
 
-/** Część wyniku z wyjściem polecenia według trybu `output`; wyjście oczyszczone z sekwencji terminala i powtórzeń. */
+/**
+ * Składa część wyniku zawierającą wyjście polecenia zgodnie z trybem wyjścia. Wyjście jest
+ * oczyszczane z sekwencji sterujących terminala oraz powtórzeń, a tryb określa, czy zwracana jest
+ * całość, wyłącznie wiersze błędów, czy nic.
+ *
+ * @param mode Tryb prezentacji wyjścia polecenia.
+ * @param outcome Wynik wykonania polecenia obejmujący strumienie wyjścia.
+ * @param failed Wartość prawda, gdy polecenie zakończyło się niepowodzeniem.
+ * @returns Tekst wyjścia polecenia zgodny z trybem albo pusty napis.
+ */
 function outputPart(mode: OutputMode, outcome: SpawnOutcome, failed: boolean): string {
   if (mode === "none") return "";
   const stdout = cleanOutput(streamText(outcome.stdout, outcome.stdoutChars, outcome.stdoutPath));
@@ -133,7 +153,15 @@ function dropDefault(plan: RunPlan, done: Finished, files: readonly ResultFile[]
   return dropEmptyResults(plan.resultsDir);
 }
 
-/** Wynik: wiersz stanu, pliki wynikowe, uwagi i wyjście polecenia; rdzeń zachowuje początek i koniec przy ucięciu. */
+/**
+ * Składa wynik narzędzia uruchomienia. Łączy wiersz stanu, wykaz plików wynikowych, uwagi oraz
+ * wyjście polecenia i dołącza dane strukturalne opisujące zakończenie; przy ucięciu wyjścia
+ * zachowywany jest jego początek i koniec.
+ *
+ * @param plan Dane uruchomienia ustalone przed startem polecenia.
+ * @param done Dane zakończenia obejmujące wynik polecenia, czas i uwagi.
+ * @returns Wynik narzędzia z tekstem, oznaczeniem błędu oraz danymi strukturalnymi.
+ */
 function report(plan: RunPlan, done: Finished): ToolResult {
   const files = listFiles(plan.resultsDir);
   const bytes = files.reduce((sum, file) => sum + file.size, 0);
@@ -161,6 +189,16 @@ function report(plan: RunPlan, done: Finished): ToolResult {
   return { text: lines.join("\n"), isError: type !== "success", keep: "both", data, exitCode: done.outcome.exitCode, signal: done.outcome.signal };
 }
 
+/**
+ * Wykonuje przygotowane uruchomienie: zakłada katalog roboczy, uruchamia polecenie z raportowaniem
+ * postępu, przenosi wyniki, usuwa katalog roboczy, finalizuje obserwację zmian odwracalnych
+ * i składa wynik narzędzia.
+ *
+ * @param plan Dane uruchomienia ustalone przed startem polecenia.
+ * @param context Kontekst narzędzia udostępniający zegar, zdarzenia, wykonanie poleceń oraz audyt.
+ * @returns Wynik narzędzia opisujący zakończenie polecenia.
+ * @sideeffect Zakłada i usuwa katalog roboczy, przenosi pliki wynikowe oraz zapisuje wpis audytu.
+ */
 async function perform(plan: RunPlan, context: ToolContext): Promise<ToolResult> {
   const settings = plan.access.settings;
   const started = context.clock.monotonicNow();
@@ -184,7 +222,21 @@ async function permit(context: ToolContext, input: RunInput): Promise<void> {
   if (decision.behavior !== "allow") throw new ToolError("permission_denied", "Brak zgody na uruchomienie polecenia" + (decision.reason === undefined ? "." : ": " + decision.reason + "."));
 }
 
-/** Kontrole przed startem kończą wywołanie bez uruchomienia polecenia; samo polecenie czeka na miejsce w kolejce zadań ciężkich. */
+/**
+ * Realizuje narzędzie uruchomienia programu. Przeprowadza kontrole przed startem, które przy
+ * niepowodzeniu kończą wywołanie bez uruchomienia polecenia, uzyskuje zgodę na wykonanie,
+ * oczekuje na miejsce w kolejce zadań zasobochłonnych, a następnie wykonuje uruchomienie
+ * i zwalnia miejsce po jego zakończeniu.
+ *
+ * @param input Parametry wywołania opisujące polecenie, pliki, limity oraz zachowanie.
+ * @param context Kontekst narzędzia udostępniający środowisko, zgodę, zdarzenia oraz wykonanie
+ *   poleceń.
+ * @returns Wynik narzędzia opisujący zakończenie polecenia albo przyczynę odrzucenia przed
+ *   startem.
+ * @throws Błąd narzędzia, gdy kontrole przed startem albo udzielenie zgody zakończą się
+ *   niepowodzeniem.
+ * @sideeffect Zajmuje i zwalnia miejsce w kolejce zadań zasobochłonnych oraz wykonuje polecenie.
+ */
 async function programsRun(input: RunInput, context: ToolContext): Promise<ToolResult> {
   reviewCommand(input.command, context);
   const access = await openAccess(context);
@@ -208,6 +260,11 @@ async function programsRun(input: RunInput, context: ToolContext): Promise<ToolR
   }
 }
 
+/**
+ * Definicja narzędzia uruchamiającego polecenia powłoki z programami katalogu. Narzędzie wykonuje
+ * działania o skutkach ubocznych, należy do puli zadań programów i doręcza wynik samoczynnie po
+ * zakończeniu polecenia.
+ */
 const runTool = defineTool<RunInput>({
   name: "ProgramsRun",
   title: "Uruchomienie programów katalogu",
@@ -248,3 +305,11 @@ const runTool = defineTool<RunInput>({
 });
 
 export { runTool };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -3,8 +3,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rdzeń wykonania workflow: budżet całości przerywający pracę po przekroczeniu, wykrywanie zastoju
-// z ponowieniami, strategie wachlarza, pipeline i rotacji oraz wykonawca agenta dla orkiestratora.
+// Moduł: rdzeń wykonania workflow Code CLI.
+// Odpowiedzialność: moduł prowadzi wykonanie agentów workflow pod kontrolą budżetu całości przerywającego
+// pracę po przekroczeniu limitu tokenów, kosztu albo liczby agentów, wykrywa zastój agenta i ponawia go
+// do zadanego limitu, realizuje strategie wachlarza, pipeline'u i rotacji oraz udostępnia wykonawcę
+// węzła agenta dla orkiestratora z zawężeniem narzędzi i wymuszeniem schematu wyjścia.
+// Zależności: moduł korzysta z funkcji toError modułu shared, funkcji enforceOutputSchema i
+// validateOutputSchema oraz typu SchemaLimits modułu output-schema, funkcji clampTools i typu ToolPolicy
+// modułu tool-clamp, typu ExecutorPort modułu orchestrator, typu AgentNode modułu types, typu Budget
+// modułu agents/types oraz typów współdzielonych modułu agents/shared-types.
 
 import { toError } from "../shared/index.ts";
 import { enforceOutputSchema, validateOutputSchema } from "./output-schema.ts";
@@ -24,13 +31,14 @@ import type {
   WorkflowBudget,
 } from "../agents/shared-types.ts";
 
+/** Migawka zużycia workflow: łączna liczba tokenów, koszt w dolarach oraz liczba uruchomionych agentów. */
 interface BudgetSnapshot {
   tokens: number;
   costUsd: number;
   agents: number;
 }
 
-/** Przerwanie całego workflow po przekroczeniu budżetu tokenów, kosztu albo liczby agentów. */
+/** Błąd przerwania całego workflow po przekroczeniu budżetu tokenów, kosztu albo liczby agentów. */
 class WorkflowBudgetExceededError extends Error {
   readonly spent: BudgetSnapshot;
   readonly budget: WorkflowBudget;
@@ -46,23 +54,41 @@ function usageTokens(usage: AgentCompletion["accounting"]["usage"]): number {
   return usage.inputTokens + usage.outputTokens + usage.cacheCreationTokens + usage.thinkingTokens;
 }
 
-/** Licznik zużycia całego workflow; wartość miary równa zeru albo brak oznacza brak jej limitu. */
+/**
+ * Licznik zużycia całego workflow sumujący tokeny, koszt oraz liczbę agentów i egzekwujący budżet.
+ * Wartość miary równa zeru albo brak miary oznacza brak limitu dla tej miary.
+ */
 class BudgetTracker {
   private tokens = 0;
   private costUsd = 0;
   private agents = 0;
   constructor(private readonly budget: WorkflowBudget) {}
 
+  /**
+   * Odnotowuje zamiar uruchomienia kolejnego agenta i sprawdza, czy budżet nie został przekroczony.
+   *
+   * @throws WorkflowBudgetExceededError, gdy po zwiększeniu liczby agentów budżet zostaje przekroczony.
+   */
   beforeAgent(): void {
     this.agents += 1;
     this.assertWithin();
   }
 
+  /**
+   * Dolicza zużycie tokenów oraz koszt zakończonego agenta do sumy workflow.
+   *
+   * @param completion Zakończenie agenta wnoszące rozliczenie zużycia i kosztu.
+   */
   charge(completion: AgentCompletion): void {
     this.tokens += usageTokens(completion.accounting.usage);
     this.costUsd += completion.accounting.spent.costUsd;
   }
 
+  /**
+   * Zwraca bieżącą migawkę zużycia workflow.
+   *
+   * @returns Migawka z liczbą tokenów, kosztem oraz liczbą agentów.
+   */
   snapshot(): BudgetSnapshot {
     return { tokens: this.tokens, costUsd: this.costUsd, agents: this.agents };
   }
@@ -76,26 +102,39 @@ class BudgetTracker {
   }
 }
 
+/** Rodzaj sygnału zastoju wyprowadzony z typu sygnału zastoju współdzielonego. */
 type StallKind = StallSignal["kind"];
+
+/** Detektor zastoju: na podstawie zakończenia agenta zwraca rodzaj zastoju albo undefined, gdy zastoju brak. */
 type StallDetector = (completion: AgentCompletion) => StallKind | undefined;
 
+/** Domyślny detektor zastoju rozpoznający zatrzymanie agenta oraz utratę odpowiedzi po jej treści błędu. */
 const defaultStallDetector: StallDetector = (completion) => {
   if (completion.status === "stopped") return "stalled";
   if (completion.status === "failed" && /reply|lost|no response|timed out/i.test(completion.error ?? "")) return "reply-lost";
   return undefined;
 };
 
+/** Polityka ponawiania przy zastoju: limit ponowień oraz opcjonalny detektor zastoju. */
 interface StallPolicy {
   restartLimit: number;
   detect?: StallDetector;
 }
 
+/** Wynik uruchomienia z ponawianiem: końcowe zakończenie agenta oraz lista odnotowanych sygnałów zastoju. */
 interface RestartOutcome {
   completion: AgentCompletion;
   stalls: StallSignal[];
 }
 
-/** Uruchamia agenta z ponowieniami przy zastoju; po wyczerpaniu limitu zwraca ostatni wynik. */
+/**
+ * Uruchamia agenta z ponawianiem przy wykryciu zastoju, aż do wyczerpania limitu ponowień.
+ *
+ * @param run Wywołanie uruchamiające agenta i zwracające jego zakończenie.
+ * @param policy Polityka ponawiania z limitem ponowień oraz opcjonalnym detektorem zastoju.
+ * @returns Wynik z ostatnim zakończeniem agenta oraz listą odnotowanych sygnałów zastoju.
+ * @remarks Po wyczerpaniu limitu zwracane jest ostatnie zakończenie bez dalszych ponowień.
+ */
 async function runWithRestart(run: () => Promise<AgentCompletion>, policy: StallPolicy): Promise<RestartOutcome> {
   const detect = policy.detect ?? defaultStallDetector;
   const limit = policy.restartLimit > 0 ? policy.restartLimit : 0;
@@ -112,7 +151,14 @@ async function runWithRestart(run: () => Promise<AgentCompletion>, policy: Stall
   }
 }
 
-/** Zbiera wyniki slotów; błąd budżetu przerywa całość, inny błąd zgłasza pierwszą przyczynę. */
+/**
+ * Zbiera wyniki rozstrzygniętych slotów, rozróżniając przerwanie budżetowe od pozostałych błędów.
+ *
+ * @param settled Wyniki rozstrzygnięcia slotów.
+ * @returns Lista wartości pomyślnie rozstrzygniętych slotów.
+ * @throws WorkflowBudgetExceededError, gdy którykolwiek slot został przerwany z powodu budżetu.
+ * @throws Error z pierwszej innej przyczyny odrzucenia, gdy nie wystąpiło przerwanie budżetowe.
+ */
 function collectResults<R>(settled: PromiseSettledResult<R>[]): R[] {
   let budgetError: WorkflowBudgetExceededError | undefined;
   let firstError: unknown;
@@ -126,14 +172,27 @@ function collectResults<R>(settled: PromiseSettledResult<R>[]): R[] {
   return settled.map((outcome) => (outcome as PromiseFulfilledResult<R>).value);
 }
 
-/** Wachlarz: uruchamia kroki równolegle przez pulę slotów i czeka na dokończenie wszystkich. */
+/**
+ * Realizuje strategię wachlarza, uruchamiając kroki równolegle przez pulę slotów i czekając na dokończenie wszystkich.
+ *
+ * @param steps Kroki uruchamiane równolegle.
+ * @param gate Pula slotów ograniczająca współbieżność kroków.
+ * @returns Lista wyników kroków po dokończeniu wszystkich slotów.
+ * @throws WorkflowBudgetExceededError albo Error zgodnie z zasadami zbierania wyników slotów.
+ */
 async function runFanout<R>(steps: ReadonlyArray<() => Promise<R>>, gate: ConcurrencyGate): Promise<R[]> {
   const settled = await Promise.allSettled(steps.map((step) => gate.inSlot(step)));
   await gate.join();
   return collectResults(settled);
 }
 
-/** Pipeline bez bariery: kolejny krok dostaje wynik poprzedniego, wyniki zbierane po kolei. */
+/**
+ * Realizuje pipeline bez bariery, w którym kolejny krok otrzymuje wynik poprzedniego, a wyniki zbierane są po kolei.
+ *
+ * @param items Elementy przetwarzane kolejno jako kroki pipeline'u.
+ * @param run Wykonanie kroku dla elementu z wynikiem poprzedniego kroku bądź undefined dla pierwszego kroku.
+ * @returns Lista wyników kroków w kolejności ich wykonania.
+ */
 async function runSequence<T, R>(items: readonly T[], run: (item: T, previous: R | undefined) => Promise<R>): Promise<R[]> {
   const out: R[] = [];
   let previous: R | undefined;
@@ -145,7 +204,13 @@ async function runSequence<T, R>(items: readonly T[], run: (item: T, previous: R
   return out;
 }
 
-/** Rotacja: kroki wykonywane po kolei przez zadaną liczbę rund, każdy dostaje wynik poprzednika. */
+/**
+ * Realizuje rotację, w której kroki wykonywane są po kolei przez zadaną liczbę rund, a każdy krok otrzymuje wynik poprzednika.
+ *
+ * @param steps Kroki wykonywane kolejno w każdej rundzie; każdy otrzymuje wynik poprzedniego kroku.
+ * @param rounds Liczba rund; wartość niedodatnia jest traktowana jako jedna runda.
+ * @returns Lista wyników kroków ze wszystkich rund w kolejności ich wykonania.
+ */
 async function runRoundRobin<R>(steps: ReadonlyArray<(previous: R | undefined) => Promise<R>>, rounds: number): Promise<R[]> {
   const out: R[] = [];
   let previous: R | undefined;
@@ -159,6 +224,7 @@ async function runRoundRobin<R>(steps: ReadonlyArray<(previous: R | undefined) =
   return out;
 }
 
+/** Żądanie uruchomienia agenta workflow: prompt, rola, model, wysiłek, budżet, narzędzia, zawężenia oraz schemat wyjścia. */
 interface WorkflowAgentRequest {
   prompt: string;
   role?: string;
@@ -172,10 +238,12 @@ interface WorkflowAgentRequest {
   outputSchema?: OutputSchema;
 }
 
+/** Kontrakt wykonawcy agenta workflow: uruchamia agenta dla żądania pod sygnałem przerwania i zwraca zakończenie. */
 interface WorkflowAgentRunner {
   run(request: WorkflowAgentRequest, signal: AbortSignal): Promise<AgentCompletion>;
 }
 
+/** Zależności zarządzanego wykonania agenta: wykonawca, pula slotów, budżet, sygnał przerwania, limit ponowień, limity schematu, zawężenie narzędzi oraz schemat wyjścia. */
 interface AgentExecutorDeps {
   runner: WorkflowAgentRunner;
   gate?: ConcurrencyGate;
@@ -202,7 +270,14 @@ function resolveClamp(request: WorkflowAgentRequest, clamp: ToolClamp | undefine
   return next;
 }
 
-/** Wykonuje jednego agenta pod kontrolą budżetu, slotu, ponowień, clampu i schematu wyjścia. */
+/**
+ * Wykonuje jednego agenta pod kontrolą budżetu, puli slotów, ponawiania przy zastoju, zawężenia narzędzi oraz schematu wyjścia.
+ *
+ * @param request Żądanie uruchomienia agenta.
+ * @param deps Zależności zarządzanego wykonania agenta.
+ * @returns Zakończenie agenta; przy zdefiniowanym schemacie i statusie ukończenia zakończenie jest uzupełnione o strukturalny wynik.
+ * @throws Błąd zawężenia narzędzi albo walidacji bądź naruszenia schematu wyjścia, a także WorkflowBudgetExceededError z kontroli budżetu.
+ */
 async function runManagedAgent(request: WorkflowAgentRequest, deps: AgentExecutorDeps): Promise<AgentCompletion> {
   deps.budget.beforeAgent();
   const resolved = resolveClamp(request, deps.clamp);
@@ -229,7 +304,12 @@ function nodeRequest(node: AgentNode, outputSchema: OutputSchema | undefined): W
   return request;
 }
 
-/** Buduje wykonawcę węzłów agenta dla orkiestratora, z pełną kontrolą budżetu i współbieżności. */
+/**
+ * Buduje wykonawcę węzłów agenta dla orkiestratora, obejmujący pełną kontrolę budżetu i współbieżności.
+ *
+ * @param deps Zależności zarządzanego wykonania agenta.
+ * @returns Port wykonawcy uruchamiający węzeł agenta zgodnie z zarządzanym wykonaniem.
+ */
 function createAgentExecutor(deps: AgentExecutorDeps): ExecutorPort {
   return {
     runAgent: (node) => runManagedAgent(nodeRequest(node, deps.outputSchema), deps),
@@ -258,3 +338,9 @@ export type {
   WorkflowAgentRequest,
   WorkflowAgentRunner,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

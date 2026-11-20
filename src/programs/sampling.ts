@@ -3,8 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Sampling MCP: serwer prosi o uzupełnienie od modelu. Żądanie przechodzi przez zgodę operatora i limit
-// `maxTokens`, więc serwer nie steruje modelem bez ograniczeń; wynik albo odmowa wraca do serwera.
+// Moduł: obsługa żądania próbkowania modelu w połączeniu z programem.
+// Odpowiedzialność: moduł obsługuje żądanie serwera o uzupełnienie od modelu (metoda
+// `sampling/createMessage`), poddając żądanie zgodzie operatora oraz górnemu limitowi liczby tokenów,
+// aby serwer nie sterował modelem bez ograniczeń; wynik uzupełnienia albo odmowa jest zwracana do serwera.
+// Zależności: moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z typów protokołu
+// połączenia, z typów próbkowania i zgody na żądania serwera oraz z normalizacji bloku treści.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -16,7 +20,10 @@ const JSON_RPC_INVALID_PARAMS = -32602;
 const REQUEST_REJECTED = -32001;
 const CONSENT_SUMMARY_LIMIT = 200;
 
-// Domyślny górny pułap `maxTokens` uzupełnienia, stosowany, gdy integrator nie poda własnego (`maxTokensCap`).
+/**
+ * Domyślny górny pułap liczby tokenów uzupełnienia, stosowany, gdy integrator nie poda własnego pułapu
+ * w zależnościach obsługi.
+ */
 const SAMPLING_MAX_TOKENS_CAP = 8192;
 
 /** Kanał uzupełnienia modelu; wstrzykiwany przez integratora (wywołanie modelu Code CLI). */
@@ -96,7 +103,15 @@ function summarizeSampling(params: CreateMessageParams): string {
   return snippet === "" ? base : `${base}: ${snippet.slice(0, CONSENT_SUMMARY_LIMIT)}`;
 }
 
-/** Obsługa `sampling/createMessage`: walidacja, limit tokenów, zgoda operatora, wywołanie modelu. */
+/**
+ * Tworzy procedurę obsługującą żądanie `sampling/createMessage`. Procedura waliduje parametry żądania,
+ * ogranicza liczbę tokenów do obowiązującego pułapu, pyta operatora o zgodę, a po jej uzyskaniu zleca
+ * uzupełnienie kanałowi modelu; niepoprawne parametry, anulowanie przed zgodą oraz odmowa zgody zwracają
+ * odpowiedni błąd.
+ *
+ * @param deps Zależności obsługi obejmujące nazwę serwera, port zgody, kanał modelu oraz pułap tokenów.
+ * @returns Procedura obsługi żądania serwera zwracająca wynik uzupełnienia modelu.
+ */
 function samplingHandler(deps: SamplingDeps): ServerRequestHandler {
   const cap = deps.maxTokensCap ?? SAMPLING_MAX_TOKENS_CAP;
   return async (params: unknown, signal: AbortSignal): Promise<Result<unknown, JsonRpcError>> => {
@@ -110,10 +125,22 @@ function samplingHandler(deps: SamplingDeps): ServerRequestHandler {
   };
 }
 
-/** Rejestruje obsługę `sampling/createMessage` w kliencie; zwraca funkcję wypięcia. */
+/**
+ * Rejestruje procedurę obsługi żądania `sampling/createMessage` w kliencie połączenia z programem.
+ *
+ * @param client Klient połączenia, w którym rejestrowana jest procedura obsługi.
+ * @param deps Zależności obsługi próbkowania przekazywane do procedury.
+ * @returns Funkcja wyrejestrowująca procedurę obsługi po jej wywołaniu.
+ */
 function registerSampling(client: McpClient, deps: SamplingDeps): () => void {
   return client.handleServerRequest("sampling/createMessage", samplingHandler(deps));
 }
 
 export { samplingHandler, registerSampling, SAMPLING_MAX_TOKENS_CAP };
 export type { SamplingPort, SamplingDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: result (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentResult, które zwraca stan i wynik agenta
+//   w tle: nagłówek, raport zwięzły, wybraną część wyniku, pełny tekst wyniku oraz zestawienie
+//   zmian w katalogu agenta względem rewizji wyjściowej.
+// Zależności: funkcja `defineTool` i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów
+//   `common`, `report`, `store`, `turn` i `workspace`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -24,13 +33,27 @@ interface ResultInput extends Record<string, unknown> {
   diff?: boolean;
 }
 
-/** Treść wybranej części wyniku; pusta część jest opisana słowem „brak”. */
+/**
+ * Zwraca tekst wybranej części wyniku agenta. Część `log` zwraca ostatnie kroki z dziennika, a
+ * pozostałe części odczytuje się z zapisanego wyniku; pusta część jest opisana słowem brak.
+ *
+ * @param runtime Zależności wywołania narzędzia, w tym magazyn agentów i ustawienia.
+ * @param record Wpis agenta, którego część wyniku jest odczytywana.
+ * @param section Identyfikator części wyniku do odczytu.
+ * @returns Tekst wskazanej części wyniku albo opis jej braku.
+ */
 function sectionText(runtime: AgentsRuntime, record: AgentRecord, section: (typeof SECTIONS)[number]): string {
   if (section === "log") return runtime.store.readSteps(record.number, LOG_STEPS).join("\n") || "brak kroków";
   return parseSections(runtime.store.readResult(record.number))[section] || "brak";
 }
 
-/** Zestawienie zmian w katalogu agenta względem rewizji wyjściowej. */
+/**
+ * Buduje tekstowe zestawienie zmian w katalogu agenta względem rewizji wyjściowej.
+ *
+ * @param context Kontekst wywołania narzędzia, używany do uruchomienia poleceń git.
+ * @param record Wpis agenta, którego katalog jest porównywany.
+ * @returns Zestawienie zmian albo nota o katalogu poza repozytorium git.
+ */
 async function diffText(context: ToolContext, record: AgentRecord): Promise<string> {
   const changes = await workspaceChanges(context, record);
   if (!changes.available) return "zmiany: katalog agenta poza repozytorium git";
@@ -38,6 +61,15 @@ async function diffText(context: ToolContext, record: AgentRecord): Promise<stri
   return lines.filter((line) => line !== "").join("\n");
 }
 
+/**
+ * Realizuje wywołanie narzędzia AgentResult: rozpoznaje wskazanego agenta i zwraca raport zwięzły,
+ * pełny tekst wyniku albo wybraną część, opcjonalnie uzupełnione zestawieniem zmian w katalogu.
+ *
+ * @param input Parametry wywołania wskazujące agenta i zakres odczytu wyniku.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z tekstem raportu i danymi strukturalnymi agenta.
+ * @throws ToolError, gdy wskazania agenta są sprzeczne albo wskazany agent nie istnieje.
+ */
 async function runResult(input: ResultInput, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);
   const record = resolveAgent(runtime, input);
@@ -82,3 +114,11 @@ const agentResult = defineTool<ResultInput>({
 
 export { agentResult };
 export type { ResultInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

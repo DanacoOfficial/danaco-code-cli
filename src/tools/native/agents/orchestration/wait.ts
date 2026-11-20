@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: wait (składowa orkiestracji programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentWait, które rejestruje barierę na zbiorze
+//   agentów w tle, kończy wywołanie od razu i doręcza jedno zdarzenie po rozstrzygnięciu warunku,
+//   oraz udostępnia odczyt stanu bariery, jej wykaz i anulowanie.
+// Zależności: klasa błędu, funkcja definiująca narzędzie poleceń i typy rdzenia narzędzi natywnych
+//   oraz funkcje i typy modułów `barrier`, `ports` i `store`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineCommandTool } from "../../core/index.ts";
 import type { EnvSource, JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../../core/index.ts";
@@ -67,6 +76,15 @@ function deadlineAt(input: Input, context: ToolContext): number | null {
   return seconds === 0 ? null : context.clock.now() + seconds * 1000;
 }
 
+/**
+ * Realizuje polecenie rejestracji bariery: wybiera agentów, składa rekord bariery, ocenia warunek
+ * przy rejestracji i uzbraja barierę, gdy warunek nie jest jeszcze spełniony.
+ *
+ * @param input Parametry wywołania opisujące zbiór agentów, warunek i termin bariery.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z opisem stanu bariery po rejestracji.
+ * @throws ToolError, gdy liczba czynnych barier przekracza limit Operatora albo parametry są sprzeczne.
+ */
 async function registerCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const deps = dependencies(context);
   const top = Math.floor(operatorNumber(context.env, "MAX_ACTIVE", 32));
@@ -107,6 +125,14 @@ function loadBarrier(deps: BarrierDeps, id: string): BarrierRecord {
   return record;
 }
 
+/**
+ * Realizuje polecenie odczytu bieżącego stanu bariery i jej agentów.
+ *
+ * @param input Parametry wywołania z identyfikatorem bariery.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z opisem stanu bariery.
+ * @throws ToolError, gdy bariera o podanym identyfikatorze nie istnieje.
+ */
 async function statusCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const deps = dependencies(context);
   const record = loadBarrier(deps, String(input["barrier_id"]));
@@ -120,6 +146,14 @@ async function listCommand(input: Input, context: ToolContext): Promise<ToolResu
   return { text: records.map((record) => headLine(record, deps.agents, context.clock.now())).join("\n"), data: { count: records.length } };
 }
 
+/**
+ * Realizuje polecenie anulowania bariery bez doręczania zdarzenia.
+ *
+ * @param input Parametry wywołania z identyfikatorem bariery.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z potwierdzeniem anulowania albo informacją o barierze już rozstrzygniętej.
+ * @throws ToolError, gdy bariera o podanym identyfikatorze nie istnieje.
+ */
 async function cancelCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const deps = dependencies(context);
   const id = String(input["barrier_id"]);
@@ -131,7 +165,10 @@ async function cancelCommand(input: Input, context: ToolContext): Promise<ToolRe
 
 const BARRIER_ID: JsonSchemaProperty = { type: "string", pattern: "^wait-[0-9]+$", description: "Identyfikator bariery z wyniku rejestracji albo wykazu. Domyślnie brak (wymagany)." };
 
-/** Narzędzie bariery: rejestracja kończy wywołanie od razu, a rozstrzygnięcie warunku daje jedno zdarzenie. */
+/**
+ * Definicja narzędzia AgentWait; rejestracja kończy wywołanie od razu, a rozstrzygnięcie warunku
+ * bariery doręcza jedno zdarzenie.
+ */
 const agentWait: ToolDefinition = defineCommandTool({
   name: TOOL,
   description:
@@ -159,3 +196,11 @@ const agentWait: ToolDefinition = defineCommandTool({
 });
 
 export { agentWait };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

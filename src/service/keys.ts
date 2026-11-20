@@ -1,13 +1,23 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Progi trybu usługi w grupie zmiennych DANACO_SERVICE.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service/keys (sektor service Danaco Code).
+// Odpowiedzialność: moduł definiuje grupę zmiennych konfiguracyjnych DANACO_SERVICE opisującą progi
+//   trybu usługi, w tym wersję protokołu, limity odczytu wierszy, interwały obsługi oraz granice
+//   komunikatów błędu, a następnie udostępnia odczyt tych wartości ze wskazanego źródła środowiska.
+// Zależności: funkcje `defineGroup` oraz `readGroup` z modułu konfiguracji oraz typ `EnvSource`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// Puls keep_alive o wartości zero oznacza brak pulsu.
+/**
+ * Definicja grupy zmiennych konfiguracyjnych DANACO_SERVICE wraz z wartościami domyślnymi progów
+ * trybu usługi. Wartość zero pola `KEEP_ALIVE_MS` wyłącza wysyłanie komunikatów podtrzymania
+ * połączenia.
+ */
 const SERVICE = defineGroup("SERVICE", {
   PROTOCOL_VERSION: { kind: "string", fallback: "1" },
   MAX_LINE_CHARS: { kind: "number", fallback: 268435456 },
@@ -23,6 +33,13 @@ const SERVICE = defineGroup("SERVICE", {
   CHAT_GATE_CHECK_MS: { kind: "number", fallback: 250 },
 });
 
+/**
+ * Odczytuje wartości grupy DANACO_SERVICE ze wskazanego źródła środowiska.
+ *
+ * @param env Opcjonalne źródło zmiennych środowiskowych; przy pominięciu stosowane jest źródło
+ *   domyślne modułu konfiguracji.
+ * @returns Zestaw wartości progów trybu usługi po zastosowaniu wartości domyślnych.
+ */
 function readServiceConfig(env?: EnvSource) {
   return readGroup(SERVICE, env);
 }
@@ -32,3 +49,11 @@ type ServiceConfig = ReturnType<typeof readServiceConfig>;
 
 export { SERVICE, readServiceConfig };
 export type { ServiceConfig };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

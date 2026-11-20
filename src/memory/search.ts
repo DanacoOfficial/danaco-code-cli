@@ -1,9 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wyszukiwanie w pamięci: indeks BM25 za interfejsem retrievera (pod wyszukiwanie wektorowe).
+/**
+ * Moduł: memory/search — wyszukiwanie pełnotekstowe w pamięci.
+ *
+ * Odpowiedzialność: moduł udostępnia indeks wyszukiwania w modelu BM25 za abstrakcyjnym
+ * interfejsem retrievera, co pozwala w przyszłości zastąpić go wyszukiwaniem wektorowym bez zmiany
+ * punktów wywołania. Indeks obsługuje dodawanie i usuwanie dokumentów, zapytania z rankingiem
+ * trafień oraz wyznaczanie fragmentów podświetlonych wokół dopasowanych tokenów.
+ *
+ * Zależności: moduł nie korzysta z innych modułów produktu ani z bibliotek zewnętrznych.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 interface SearchDocument {
   readonly id: string;

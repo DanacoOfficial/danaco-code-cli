@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/python-number.
 //
-// Liczby według Pythona: zaokrąglanie do parzystej, format `.Nf`, `float()` i `int()`.
+// Odpowiedzialność: moduł realizuje operacje liczbowe zgodne z semantyką środowiska wykonawczego
+// Python — zaokrąglanie do liczby parzystej przy remisie, formatowanie z ustaloną liczbą miejsc
+// po przecinku oraz konwersje odpowiadające funkcjom `float()` i `int()`.
+//
+// Zależności: moduł python-format, moduł guards/python-os (wyjątki), moduł gate/python oraz
+// moduły work-mode python-value i python-process.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { PYTHON_SPACE_CLASS } from "../python-format.ts";
 import { PythonTypeError, PythonValueError } from "../guards/python-os.ts";
@@ -11,6 +18,7 @@ import { pyRepr, pyTypeName } from "../gate/python.ts";
 import { PythonFloat, pyNumber } from "./python-value.ts";
 import { decimalValue, pythonInt } from "./python-process.ts";
 
+/** Wyjątek odwzorowujący `OverflowError`, zgłaszany przy konwersji wartości nieskończonej na liczbę całkowitą. */
 class PythonOverflowError extends Error {
   override name = "OverflowError";
 }
@@ -38,8 +46,13 @@ function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
 }
 
 /**
- * Odpowiednik `f"{value:.{digits}f}"`: dokładne zaokrąglenie wartości binarnej, remis do
- * parzystej, znak minus także dla -0.0.
+ * Formatuje liczbę z ustaloną liczbą miejsc po przecinku zgodnie z semantyką zapisu
+ * `f"{value:.{digits}f}"`: dokładne zaokrąglenie wartości binarnej, remis do liczby parzystej oraz
+ * znak minus również dla ujemnego zera.
+ *
+ * @param value Formatowana liczba.
+ * @param digits Liczba miejsc po przecinku.
+ * @returns Tekstowa reprezentacja liczby; wartości specjalne zapisywane są jako nan, inf albo -inf.
  */
 function formatFixed(value: number, digits: number): string {
   if (Number.isNaN(value)) return "nan";
@@ -53,7 +66,12 @@ function formatFixed(value: number, digits: number): string {
 }
 
 /**
- * Odpowiednik `round(x)` dla jednego argumentu: do najbliższej całkowitej, remis do parzystej.
+ * Zaokrągla liczbę do najbliższej liczby całkowitej zgodnie z semantyką funkcji `round()` dla
+ * jednego argumentu, rozstrzygając remis na korzyść liczby parzystej.
+ *
+ * @param value Zaokrąglana liczba, wartość logiczna albo liczba zmiennoprzecinkowa Python.
+ * @returns Zaokrąglona liczba całkowita.
+ * @throws PythonValueError dla wartości nieliczbowej; PythonOverflowError dla wartości nieskończonej.
  */
 function pythonRound(value: number | boolean | PythonFloat): number {
   const number = pyNumber(value);
@@ -68,7 +86,13 @@ function pythonRound(value: number | boolean | PythonFloat): number {
 
 const EDGE_SPACE = new RegExp(`^[${PYTHON_SPACE_CLASS}]+|[${PYTHON_SPACE_CLASS}]+$`, "gu");
 
-/** Odpowiednik `float(text)`; napis spoza gramatyki rzuca `ValueError`. */
+/**
+ * Odczytuje liczbę zmiennoprzecinkową z tekstu zgodnie z semantyką funkcji `float()`.
+ *
+ * @param text Tekst reprezentujący liczbę zmiennoprzecinkową.
+ * @returns Odczytana liczba zmiennoprzecinkowa.
+ * @throws PythonValueError, gdy tekst nie należy do gramatyki liczb zmiennoprzecinkowych.
+ */
 function parseFloatText(text: string): number {
   const trimmed = text.replace(EDGE_SPACE, "");
   const match = /^([+-]?)(.*)$/su.exec(trimmed) as RegExpExecArray;
@@ -83,7 +107,14 @@ function parseFloatText(text: string): number {
   return sign * Number(ascii.replaceAll("_", ""));
 }
 
-/** Odpowiednik `int(value)` dla liczby, wartości logicznej i napisu. */
+/**
+ * Konwertuje wartość na liczbę całkowitą zgodnie z semantyką funkcji `int()`.
+ *
+ * @param value Wartość logiczna, liczba, liczba zmiennoprzecinkowa Python albo tekst.
+ * @returns Liczba całkowita będąca wynikiem konwersji.
+ * @throws PythonValueError dla wartości nieliczbowej, PythonOverflowError dla wartości nieskończonej
+ *   oraz PythonTypeError dla typu nieobsługiwanego.
+ */
 function toInteger(value: unknown): number {
   if (typeof value === "boolean") return value ? 1 : 0;
   if (value instanceof PythonFloat || typeof value === "number") {
@@ -96,10 +127,20 @@ function toInteger(value: unknown): number {
   throw new PythonTypeError(`int() argument must be a string, a bytes-like object or a real number, not '${pyTypeName(value)}'`);
 }
 
-/** Odpowiednik `f"{value:,}".replace(",", " ")` dla liczby całkowitej. */
+/**
+ * Zapisuje liczbę całkowitą z grupowaniem tysięcy oddzielonym znakiem spacji.
+ *
+ * @param value Formatowana liczba całkowita.
+ * @returns Tekstowa reprezentacja liczby z grupowaniem tysięcy.
+ */
 function groupThousands(value: number): string {
   const digits = String(Math.abs(value)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return (value < 0 ? "-" : "") + digits;
 }
 
 export { PythonOverflowError, formatFixed, pythonRound, parseFloatText, toInteger, groupThousands };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

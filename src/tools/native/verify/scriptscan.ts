@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — analiza struktury funkcji JavaScript i TypeScript.
+ *
+ * Moduł rozpoznaje w kodzie JavaScript i TypeScript pełny zbiór postaci funkcji — deklaracje,
+ * wyrażenia funkcyjne, funkcje strzałkowe i metody — wraz z ich zakresem treści i nazwą
+ * kwalifikowaną, rozróżniając treść funkcji od adnotacji typów i literałów typów. Wynik służy
+ * do pomiaru złożoności, w którym każda funkcja liczona jest osobno, bez kodu funkcji zagnieżdżonych.
+ *
+ * Zależności: moduł pomiaru złożoności programu (typ opisu funkcji).
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import type { FunctionComplexity } from "./complexity.ts";
 
@@ -366,3 +377,10 @@ function scriptFunctions(text: string, code: string, decisions: (own: string) =>
 }
 
 export { scriptFunctions };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

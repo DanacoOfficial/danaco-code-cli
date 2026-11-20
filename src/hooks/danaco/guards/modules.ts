@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Składanie guardów pomocniczych w obiekt `GuardModules` oraz komunikaty z banerem, jak podmiana
-// `N.text = N.notice` w pierwowzorze `guard.py`.
+// -----------------------------------------------------------------------------
+// Moduł: modules (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł składa guardy pomocnicze w obiekt `GuardModules` oraz udostępnia widok
+//   komunikatów z banerem, w którym metoda `text` zwraca komunikat w postaci powiadomienia.
+// Zależności: operacje systemu plików środowiska uruchomieniowego, warstwa komunikatów hooków
+//   oraz pozostałe moduły guardów łączone w komplet (konta, dostęp do komputera, konfiguracja,
+//   kasowanie, dysk, cel kasowania, sekrety, gniazdo hasła oraz znacznik sesji).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
@@ -94,3 +99,11 @@ function bindGuardModules(deps: ModulesDeps): ComposedGuards {
 
 export { bannerMessages, bindGuardModules };
 export type { ComposedGuards, ModulesDeps };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

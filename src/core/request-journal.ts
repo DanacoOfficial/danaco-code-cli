@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Dziennik żądań wątku głównego: numeracja promptów, ostatnie żądanie i odpowiedź, TTL pamięci
-// podręcznej z odnowieniami, ziarno wznowienia sesji oraz stan po kompaktacji.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: request-journal (sektor core Danaco Code).
+// Odpowiedzialność: moduł implementuje magazyn stanu dziennika żądań wątku głównego. Śledzi
+//   numerację promptów, identyfikatory ostatniego żądania i odpowiedzi, czas życia prefiksu
+//   pamięci podręcznej wraz z odnowieniami, ziarno wznowienia sesji oraz stan po kompaktacji.
+// Zależności: konstruktory wyniku `err` i `ok` z sektora współdzielonego, typ `CoreConfig`, typ
+//   `EnvelopedEvent`, typy magazynu z modułu `store` oraz wartości `HEALTH_OK` i `violations`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -12,6 +18,11 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 
+/**
+ * Zapytanie o prefiks pamięci podręcznej. Pole `ttlMs` zawiera czas życia prefiksu, pole `model`
+ * identyfikator modelu, pole `requestAt` znacznik czasu żądania, a pole `askedAt` znacznik czasu
+ * zapytania o prefiks.
+ */
 interface CacheAsk {
   readonly ttlMs: number;
   readonly model: string;
@@ -19,6 +30,12 @@ interface CacheAsk {
   readonly askedAt: number;
 }
 
+/**
+ * Ziarno wznowienia sesji przenoszące stan prefiksu pamięci podręcznej między sesjami. Pole
+ * `sessionId` identyfikuje sesję, pole `ttlMs` czas życia prefiksu, pole `requestAt` znacznik czasu
+ * żądania, pole `contextTokens` liczbę tokenów kontekstu, a opcjonalne pole `ask` zapytanie o
+ * prefiks bez znaczników czasu.
+ */
 interface ResumeSeed {
   readonly sessionId: string;
   readonly ttlMs: number | null;
@@ -27,6 +44,13 @@ interface ResumeSeed {
   readonly ask?: Omit<CacheAsk, "requestAt" | "askedAt">;
 }
 
+/**
+ * Stan magazynu dziennika żądań wątku głównego. Obejmuje identyfikator oraz indeks bieżącego
+ * promptu, ostatni prompt osoby, ostatni anulowany komunikat, identyfikatory ostatniego żądania i
+ * odpowiedzi, licznik zwolnień łańcucha głównego, parametry prefiksu pamięci podręcznej wraz z
+ * odnowieniami, ziarno wznowienia, znacznik zakończenia wywołania interfejsu oraz stan oczekiwania
+ * po kompaktacji.
+ */
 interface RequestJournalState {
   readonly promptId: string | null;
   readonly promptIndex: number;
@@ -47,6 +71,12 @@ interface RequestJournalState {
   readonly pendingPostCompaction: boolean;
 }
 
+/**
+ * Suma typów zdarzeń magazynu dziennika żądań wątku głównego obejmująca rozpoczęcie promptu,
+ * zmianę numeracji, wysłanie i zastąpienie żądania głównego, dostosowanie oraz odnowienie prefiksu
+ * pamięci podręcznej, zarejestrowanie ziarna wznowienia, zakończenie wywołania interfejsu oraz
+ * zdarzenia związane z kompaktacją i resetem.
+ */
 type RequestJournalEvent =
   | (StoreEvent<{ promptId: string | null }> & { type: "request.prompt.started" })
   | (StoreEvent<{ index: number }> & { type: "request.prompt.index" })
@@ -66,6 +96,10 @@ type RequestJournalEvent =
   | (StoreEvent<null> & { type: "request.compaction.consumed" })
   | (StoreEvent<null> & { type: "request.reset" });
 
+/**
+ * Suma typów komend magazynu dziennika żądań wątku głównego stanowiąca postać wejściową zdarzeń
+ * przed przetworzeniem przez metodę `apply`.
+ */
 type RequestJournalCommand =
   | (StoreCommand<{ promptId: string | null }> & { type: "request.startPrompt" })
   | (StoreCommand<null> & { type: "request.incrementPromptIndex" })
@@ -85,6 +119,11 @@ type RequestJournalCommand =
   | (StoreCommand<null> & { type: "request.consumePostCompaction" })
   | (StoreCommand<null> & { type: "request.reset" });
 
+/**
+ * Model widoku magazynu dziennika żądań wątku głównego. Udostępnia indeks promptu, identyfikator
+ * ostatniego żądania, licznik zwolnień łańcucha, czas życia i czas ciepła prefiksu pamięci
+ * podręcznej, liczbę tokenów kontekstu, stan oczekiwania po kompaktacji oraz znacznik wywołania w toku.
+ */
 interface RequestJournalView extends ViewModel {
   readonly kind: "request-journal";
   readonly promptIndex: number;
@@ -97,6 +136,7 @@ interface RequestJournalView extends ViewModel {
   readonly inProcess: boolean;
 }
 
+/** Początkowy stan magazynu dziennika żądań wątku głównego, używany przy inicjalizacji oraz resecie. */
 const INITIAL: RequestJournalState = {
   promptId: null,
   promptIndex: 0,
@@ -118,29 +158,66 @@ const INITIAL: RequestJournalState = {
 };
 
 /**
- * Pytanie o TTL jest odtwarzane tylko z ziarna wznowienia, które zawiera pytanie i czas żądania
- * nie późniejszy niż `now`.
+ * Odtwarza zapytanie o prefiks pamięci podręcznej z ziarna wznowienia.
+ *
+ * Zapytanie jest odtwarzane wyłącznie wtedy, gdy ziarno zawiera zapytanie oraz znacznik czasu
+ * żądania nie późniejszy niż chwila bieżąca.
+ *
+ * @param seed Ziarno wznowienia albo wartość `null`.
+ * @param now Bieżący znacznik czasu.
+ * @returns Odtworzone zapytanie o prefiks albo wartość `null`, gdy odtworzenie nie jest możliwe.
  */
 function askFromSeed(seed: ResumeSeed | null, now: number): CacheAsk | null {
   if (seed === null || seed.ask === undefined || seed.requestAt === null || seed.requestAt > now) return null;
   return { ...seed.ask, requestAt: seed.requestAt, askedAt: seed.requestAt };
 }
 
+/**
+ * Ocenia, czy zapytanie o prefiks pamięci podręcznej jest nadal aktualne dla zadanych parametrów.
+ *
+ * @param state Stan magazynu dziennika żądań.
+ * @param ttlMs Oczekiwany czas życia prefiksu.
+ * @param model Oczekiwany identyfikator modelu.
+ * @param now Bieżący znacznik czasu.
+ * @returns Wartość prawdziwa, gdy ostatnie zapytanie dotyczy bieżącego żądania, zgadza się co do
+ *   czasu życia i modelu oraz nie wygasło.
+ */
 function isAskLive(state: RequestJournalState, ttlMs: number, model: string, now: number): boolean {
   const ask = state.lastAsk;
   return ask !== null && ask.requestAt === state.lastMainThreadRequestAt && ask.ttlMs === ttlMs && ask.model === model && now - ask.askedAt < ttlMs;
 }
 
+/**
+ * Zwraca znacznik czasu odnowienia prefiksu pamięci podręcznej dla bieżącego żądania.
+ *
+ * @param state Stan magazynu dziennika żądań.
+ * @returns Znacznik czasu odnowienia albo wartość `null`, gdy odnowienie nie dotyczy bieżącego żądania.
+ */
 function renewedAt(state: RequestJournalState): number | null {
   const renewal = state.lastRenewal;
   return renewal !== null && renewal.requestAt === state.lastMainThreadRequestAt ? renewal.at : null;
 }
 
+/**
+ * Wyznacza znacznik czasu, do którego prefiks pamięci podręcznej pozostaje ciepły.
+ *
+ * @param state Stan magazynu dziennika żądań.
+ * @returns Znacznik czasu wygaśnięcia ciepła prefiksu albo wartość `null`, gdy brak aktywnego
+ *   żądania albo czasu życia prefiksu.
+ */
 function cacheWarmUntil(state: RequestJournalState): number | null {
   if (state.lastMainThreadRequestAt === null || state.lastMainThreadCacheTtlMs === null) return null;
   return Math.max(state.lastMainThreadRequestAt, renewedAt(state) ?? 0) + state.lastMainThreadCacheTtlMs;
 }
 
+/**
+ * Magazyn stanu dziennika żądań wątku głównego implementujący kontrakt `StateStore`.
+ *
+ * Metoda `reduce` stosuje zdarzenia żądań do stanu, metoda `apply` przekształca komendy na
+ * zdarzenia albo zwraca błąd przy niepoprawnych danych, metoda `selectView` buduje model widoku,
+ * metody `snapshot` i `restore` utrwalają oraz odtwarzają stan, a metody `invariants` i
+ * `healthProbe` zgłaszają odpowiednio naruszenia niezmienników oraz stan zdrowia magazynu.
+ */
 const requestJournalStore: StateStore<RequestJournalState, RequestJournalEvent, RequestJournalCommand, RequestJournalView> = {
   id: "request-journal",
   schemaVersion: 1,
@@ -322,3 +399,11 @@ const requestJournalStore: StateStore<RequestJournalState, RequestJournalEvent, 
 
 export { requestJournalStore, isAskLive, renewedAt, cacheWarmUntil };
 export type { CacheAsk, ResumeSeed, RequestJournalState, RequestJournalEvent, RequestJournalCommand, RequestJournalView };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

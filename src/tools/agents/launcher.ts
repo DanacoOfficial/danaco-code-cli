@@ -3,8 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Launcher wiążący port AgentLauncher z maszynerią agentów w tle: tryb background startuje proces i
-// zwraca numer, a tryb sync śledzi agenta do stanu końcowego i zwraca wynik według AgentCompletion.
+// Moduł: launcher wiążący port uruchamiania agentów z podsystemem agentów w tle.
+// Odpowiedzialność: moduł realizuje port launchera agentów: tryb w tle uruchamia proces agenta i
+// zwraca jego numer, a tryb synchroniczny śledzi agenta do stanu końcowego i zwraca wynik według
+// struktury ukończenia.
+// Zależności: moduł korzysta z konwersji błędu modułu współdzielonego, z typu kontekstu narzędzia, ze
+// środowiska wykonania podsystemu, z uruchamiania i normalizacji zakresu zapisu, z odczytu wyniku,
+// procedury zatrzymania, magazynu stanu oraz z typów specyfikacji i typów współdzielonych agentów.
 
 import { toError } from "../../shared/index.ts";
 import type { ToolContext } from "../tool.ts";
@@ -26,17 +31,40 @@ import type {
   AgentToolInput,
 } from "../../agents/shared-types.ts";
 
+/** Role, które domyślnie pracują we własnym drzewie roboczym. */
 const WORKTREE_ROLES: readonly string[] = ["executor", "debugger"];
+/** Nazwy znanych ról zespołu. */
 const KNOWN_ROLES: readonly string[] = ["researcher", "executor", "controller", "debugger"];
 
+/**
+ * Rozstrzyga typ agenta: zwraca typ wskazany w wejściu, gdy należy do listy dozwolonych, albo typ
+ * domyślny.
+ *
+ * @param subagentType Typ subagenta z wejścia albo wartość niezdefiniowana.
+ * @param types Lista dozwolonych typów.
+ * @param fallback Typ domyślny zwracany przy braku dopasowania.
+ * @returns Rozstrzygnięty typ agenta.
+ */
 function resolveType(subagentType: string | undefined, types: readonly string[], fallback: string): string {
   return subagentType !== undefined && types.includes(subagentType) ? subagentType : fallback;
 }
 
+/**
+ * Rozstrzyga rolę agenta: zwraca nazwę roli, gdy typ subagenta jest znaną rolą, albo napis pusty.
+ *
+ * @param subagentType Typ subagenta z wejścia albo wartość niezdefiniowana.
+ * @returns Nazwa znanej roli albo napis pusty.
+ */
 function resolveRole(subagentType: string | undefined): string {
   return subagentType !== undefined && KNOWN_ROLES.includes(subagentType) ? subagentType : "";
 }
 
+/**
+ * Normalizuje kod modelu: wartość oznaczającą dziedziczenie zamienia na napis pusty.
+ *
+ * @param modelCode Kod modelu ze specyfikacji agenta.
+ * @returns Kod modelu albo napis pusty dla wartości oznaczającej dziedziczenie.
+ */
 function cleanModel(modelCode: string): string {
   return modelCode === "inherit" ? "" : modelCode;
 }
@@ -62,12 +90,26 @@ function toStartParameters(spec: AgentSpec, input: AgentToolInput, runtime: Agen
   };
 }
 
+/**
+ * Odwzorowuje stan agenta na końcowy status uruchomienia: stan błędu na niepowodzenie, stan
+ * zatrzymania na zatrzymanie, a pozostałe stany na ukończenie.
+ *
+ * @param state Stan agenta.
+ * @returns Końcowy status uruchomienia.
+ */
 function finalStatus(state: AgentState): AgentFinalStatus {
   if (state === "error") return "failed";
   if (state === "stopped") return "stopped";
   return "completed";
 }
 
+/**
+ * Buduje rozliczenie na podstawie wpisu agenta, przenosząc łączny koszt; pozostałe składniki
+ * zużycia pozostają zerowe.
+ *
+ * @param record Wpis agenta.
+ * @returns Rozliczenie agenta z łącznym kosztem.
+ */
 function recordAccounting(record: AgentRecord): AgentAccounting {
   return {
     spent: { tokens: 0, costUsd: record.totalCostUsd, toolCalls: 0, wallclockSeconds: 0 },
@@ -76,6 +118,15 @@ function recordAccounting(record: AgentRecord): AgentAccounting {
   };
 }
 
+/**
+ * Składa strukturę ukończenia agenta z wpisu, opisu tekstowego i rodzaju dziecka, dołączając
+ * ścieżkę drzewa roboczego oraz opis błędu, gdy występują.
+ *
+ * @param record Wpis agenta.
+ * @param text Opis tekstowy wyniku agenta.
+ * @param childKind Rodzaj dziecka.
+ * @returns Struktura ukończenia agenta.
+ */
 function toCompletion(record: AgentRecord, text: string, childKind: AgentChildKind): AgentCompletion {
   const completion: AgentCompletion = {
     status: finalStatus(record.state),
@@ -89,6 +140,17 @@ function toCompletion(record: AgentRecord, text: string, childKind: AgentChildKi
   return completion;
 }
 
+/**
+ * Śledzi agenta aż do stanu końcowego, odczytując wynik w regularnych krokach. Anulowanie przez
+ * sygnał zatrzymuje agenta i zwraca strukturę ukończenia stanu zatrzymania.
+ *
+ * @param runtime Środowisko wykonania narzędzi agentów.
+ * @param start Początkowy wpis agenta.
+ * @param childKind Rodzaj dziecka.
+ * @param inner Kontekst wywołania narzędzia z połączonym sygnałem anulowania.
+ * @param signal Sygnał anulowania śledzenia.
+ * @returns Struktura ukończenia agenta w stanie końcowym albo zatrzymania.
+ */
 async function followToEnd(runtime: AgentsRuntime, start: AgentRecord, childKind: AgentChildKind, inner: ToolContext, signal: AbortSignal): Promise<AgentCompletion> {
   const step = runtime.settings.FOLLOW_STEP_S;
   let current = start;
@@ -107,7 +169,13 @@ async function followToEnd(runtime: AgentsRuntime, start: AgentRecord, childKind
   return toCompletion(current, text, childKind);
 }
 
-/** Launcher wiążący port z maszynerią agentów w tle w kontekście jednego wywołania narzędzia. */
+/**
+ * Tworzy launcher agentów związany z kontekstem jednego wywołania narzędzia. Udostępnia tryb
+ * uruchomienia w tle oraz tryb synchroniczny śledzący agenta do stanu końcowego.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Launcher agentów z trybem w tle i trybem synchronicznym.
+ */
 function createAgentLauncher(context: ToolContext): AgentLauncher {
   const childKindOf = (spec: AgentSpec): AgentChildKind => (spec.launchMode === "fork" ? "fork" : "agent");
   return {
@@ -125,3 +193,9 @@ function createAgentLauncher(context: ToolContext): AgentLauncher {
 }
 
 export { createAgentLauncher, finalStatus, followToEnd, recordAccounting, resolveRole, resolveType, toCompletion, toStartParameters };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

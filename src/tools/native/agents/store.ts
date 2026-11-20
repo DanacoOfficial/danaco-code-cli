@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: store (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje trwały magazyn agentów sesji oparty na obszarze programu
+//   w katalogu sesji; przechowuje wpisy agentów, wyniki, dziennik kroków i wiadomości, przydziela
+//   numery agentów oraz rozsyła powiadomienia o zmianach wpisów.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu `ToolError`
+//   i typy rdzenia narzędzi natywnych oraz funkcje powiadomień z modułu `changes`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -11,6 +20,7 @@ import { publishChange, subscribeChanges } from "./changes.ts";
 /** Obszar programu w katalogu sesji: `$DANACO_SESSION/native/agents`. */
 const AREA = "agents";
 
+/** Stan agenta w cyklu życia: praca w toku, zakończenie powodzeniem, zakończenie błędem albo zatrzymanie. */
 type AgentState = "working" | "finished" | "failed" | "stopped";
 
 /** Wpis agenta w tle; treść wyniku i dziennik kroków leżą w osobnych plikach katalogu agenta. */
@@ -50,6 +60,12 @@ interface AgentRecord {
   resultPath: string;
 }
 
+/**
+ * Sprawdza, czy proces o podanym identyfikatorze nadal istnieje.
+ *
+ * @param pid Identyfikator procesu systemowego.
+ * @returns Wartość prawda, gdy proces istnieje; w przeciwnym razie wartość fałsz.
+ */
 function processAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -59,6 +75,12 @@ function processAlive(pid: number): boolean {
   }
 }
 
+/**
+ * Parsuje tekstową reprezentację wpisu agenta do obiektu wpisu.
+ *
+ * @param text Tekst JSON wpisu albo wartość `null`.
+ * @returns Wpis agenta albo wartość `null`, gdy tekst jest pusty lub nie opisuje poprawnego wpisu.
+ */
 function parseRecord(text: string | null): AgentRecord | null {
   if (text === null) return null;
   try {
@@ -69,6 +91,12 @@ function parseRecord(text: string | null): AgentRecord | null {
   }
 }
 
+/**
+ * Odczytuje treść pliku tekstowego, jeśli plik istnieje.
+ *
+ * @param path Ścieżka pliku do odczytu.
+ * @returns Treść pliku albo wartość `null`, gdy plik nie istnieje.
+ */
 function readText(path: string): string | null {
   return existsSync(path) ? readFileSync(path, "utf8") : null;
 }
@@ -83,14 +111,17 @@ class AgentStore {
     this.root = session.area(AREA);
   }
 
+  /** Zwraca katalog agenta o podanym numerze w obszarze programu w katalogu sesji. */
   directory(number: number): string {
     return join(this.root, "agent-" + String(number));
   }
 
+  /** Zwraca ścieżkę pliku pełnego wyniku agenta o podanym numerze. */
   resultPath(number: number): string {
     return join(this.directory(number), "result.txt");
   }
 
+  /** Zwraca ścieżkę pliku dziennika kroków agenta o podanym numerze. */
   stepsPath(number: number): string {
     return join(this.directory(number), "steps.log");
   }
@@ -109,6 +140,7 @@ class AgentStore {
     }
   }
 
+  /** Zwraca posortowane rosnąco numery agentów obecnych w obszarze programu w katalogu sesji. */
   numbers(): number[] {
     const found: number[] = [];
     for (const name of readdirSync(this.root)) {
@@ -118,6 +150,7 @@ class AgentStore {
     return found.sort((left, right) => left - right);
   }
 
+  /** Zapisuje wpis agenta w magazynie sesji i rozsyła powiadomienie o jego zmianie. */
   save(record: AgentRecord): void {
     this.#session.write(join(AREA, "agent-" + String(record.number), "record.json"), JSON.stringify(record));
     publishChange(this.root, record);
@@ -140,12 +173,14 @@ class AgentStore {
     return record;
   }
 
+  /** Wczytuje wpis agenta o podanym numerze; brak agenta jest błędem `not_found`. */
   load(number: number): AgentRecord {
     const record = this.find(number);
     if (record === null) throw new ToolError("not_found", "Brak agenta #" + String(number) + " w tej sesji.", "Numery podaje AgentList.");
     return record;
   }
 
+  /** Wczytuje wpisy wszystkich agentów sesji w kolejności rosnących numerów. */
   all(): AgentRecord[] {
     const records: AgentRecord[] = [];
     for (const number of this.numbers()) {
@@ -160,14 +195,17 @@ class AgentStore {
     return this.all().find((record) => record.works.includes(workId)) ?? null;
   }
 
+  /** Zapisuje pełny wynik agenta i zwraca ścieżkę zapisanego pliku. */
   writeResult(number: number, text: string): string {
     return this.#session.write(join(AREA, "agent-" + String(number), "result.txt"), text);
   }
 
+  /** Odczytuje pełny wynik agenta; zwraca pusty tekst, gdy wynik nie został jeszcze zapisany. */
   readResult(number: number): string {
     return readText(this.resultPath(number)) ?? "";
   }
 
+  /** Dopisuje wiersz do dziennika kroków agenta o podanym numerze. */
   appendStep(number: number, line: string): void {
     appendFileSync(this.stepsPath(number), line + "\n", { mode: 0o600 });
   }
@@ -178,6 +216,7 @@ class AgentStore {
     return lines.slice(-count);
   }
 
+  /** Dopisuje wiadomość skierowaną do agenta wraz ze znacznikiem czasu do jego dziennika wiadomości. */
   appendMessage(number: number, at: number, text: string): void {
     appendFileSync(join(this.directory(number), "messages.jsonl"), JSON.stringify({ at, text }) + "\n", { mode: 0o600 });
   }
@@ -191,6 +230,7 @@ class AgentStore {
     }
   }
 
+  /** Zapisuje znaczniki `updatedAt` agentów z bieżącego wykazu na potrzeby zwijania wpisów bez zmian. */
   writeSeen(seen: Record<string, number>): void {
     this.#session.write(join(AREA, "list-seen.json"), JSON.stringify(seen));
   }
@@ -198,3 +238,11 @@ class AgentStore {
 
 export { AREA, AgentStore, processAlive };
 export type { AgentRecord, AgentState };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

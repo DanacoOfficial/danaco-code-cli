@@ -3,7 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt wejścia połączeń z programami Danaco: konfiguracja, transporty, polityka, OAuth i konektory.
+// Moduł: publiczne API warstwy połączeń z programami Danaco.
+// Odpowiedzialność: moduł ponownie eksportuje publiczne symbole modułów warstwy połączeń z programami,
+// obejmujące klucze konfiguracji, typy protokołu oraz transportu, klientów transportu, serwer
+// pośredniczący, serwery wbudowane, zasoby, prompty, elicitację, próbkowanie, katalogi robocze,
+// odkrywanie konfiguracji, zakresy, politykę ładowania, limity, narzędzia rejestru, interfejs wiersza
+// poleceń, obsługę OAuth oraz konektory, aby udostępnić je jako jeden spójny punkt wejścia dla
+// pozostałych części produktu.
+// Zależności: moduł agreguje eksporty modułów warstwy połączeń z programami.
 
 export * from "./keys.ts";
 export * from "./mcp-keys.ts";
@@ -48,3 +55,9 @@ export {
   tokenExpired,
 } from "./oauth.ts";
 export * from "./connectors.ts";
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

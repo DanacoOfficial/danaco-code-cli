@@ -1,8 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Logowanie potoku API: poziomy, maskowanie nagłówków sekretnych i identyfikatory wpisów.
+// Moduł: log (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł definiuje interfejs dziennika potoku API, poziomy logowania, maskowanie
+//   nagłówków zawierających sekrety oraz identyfikatory wpisów dziennika.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 interface Logger {
   error(message: string, ...rest: unknown[]): void;
@@ -77,3 +81,9 @@ export {
   retryOfSuffix,
   correlationSuffix,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

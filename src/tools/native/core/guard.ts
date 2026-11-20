@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: guard (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł chroni ścieżki uznane za poufne oraz dane uwierzytelniające przed odczytem,
+//   zapisem i usunięciem. Normalizuje ścieżkę do postaci leksykalnej i rozwiązanej, rozstrzyga, czy
+//   leży ona w zakresie chronionym, egzekwuje korzenie do zapisu przestrzeni roboczej oraz zapisuje
+//   decyzje do dziennika audytu w postaci skrótu ścieżki, bez ujawniania jej istnienia.
+// Zależności: moduły środowiska uruchomieniowego `node:crypto`, `node:fs` i `node:path`, klasa błędu
+//   narzędzia oraz typy reguł i strażnicy ścieżek z modułu kontraktu, a także ustawienia rdzenia i
+//   źródło zmiennych środowiskowych z modułu ustawień.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
@@ -23,6 +34,7 @@ interface SecretsGuard {
   secretPath(path: string, cwd: string): boolean;
 }
 
+/** Opcje strażnicy: środowisko, katalog bieżący, ustawienia ochrony, narzędzie, zapis audytu, strażnica sekretów i przestrzeń robocza. */
 interface GuardOptions {
   env: EnvSource;
   cwd: string;
@@ -87,6 +99,13 @@ function canonical(path: unknown, cwd: string, env: EnvSource): [string, string]
   return [lexical, realpathLoose(lexical)];
 }
 
+/**
+ * Rozstrzyga, czy ścieżka leży w poddrzewie wyznaczonym przez korzeń.
+ *
+ * @param path Bezwzględna ścieżka poddawana sprawdzeniu.
+ * @param root Bezwzględna ścieżka korzenia poddrzewa.
+ * @returns Wartość `true`, gdy ścieżka jest korzeniem albo leży w jego poddrzewie.
+ */
 function isUnder(path: string, root: string): boolean {
   const trimmed = root.replace(/\/+$/, "") || "/";
   return path === trimmed || path.startsWith(trimmed + "/") || trimmed === "/";
@@ -115,6 +134,7 @@ class Guard implements PathGuard {
     this.#options = options;
   }
 
+  /** Zwraca korzenie chronione skonfigurowane przez Operatora, w postaci leksykalnej i rozwiązanej. */
   roots(): string[] {
     const { env, cwd, settings } = this.#options;
     const roots: string[] = [];
@@ -125,6 +145,7 @@ class Guard implements PathGuard {
     return roots;
   }
 
+  /** Zwraca zestaw obowiązujących reguł ochrony, zależny od obecności zewnętrznej strażnicy sekretów. */
   rules(): GuardRules {
     const external = (this.#options.secrets ?? null) !== null;
     return {
@@ -138,6 +159,14 @@ class Guard implements PathGuard {
     };
   }
 
+  /**
+   * Rozstrzyga, czy ścieżka jest chroniona według korzeni skonfigurowanych oraz reguł wbudowanych lub
+   * zewnętrznej strażnicy sekretów. Ścieżka niepoprawna jest traktowana jako chroniona.
+   *
+   * @param path Ścieżka poddawana sprawdzeniu.
+   * @param cwd Katalog bieżący rozwiązujący ścieżki względne; domyślnie katalog z opcji strażnicy.
+   * @returns Wartość `true`, gdy ścieżka jest chroniona.
+   */
   isProtected(path: unknown, cwd?: string): boolean {
     const directory = cwd ?? this.#options.cwd;
     let pair: [string, string];
@@ -154,6 +183,17 @@ class Guard implements PathGuard {
     return candidates.some((item) => segmentHit(item, ALWAYS_SEGMENTS) || this.#external(secrets, item, directory));
   }
 
+  /**
+   * Sprawdza dopuszczalność operacji na ścieżce i zwraca jej postać rozwiązaną, zapisując decyzję do
+   * dziennika audytu. Odmawia dostępu do ścieżek chronionych oraz zapisu i usuwania we wnętrzu
+   * repozytorium, a także egzekwuje korzenie do zapisu przestrzeni roboczej.
+   *
+   * @param op Rodzaj operacji, na przykład odczyt, zapis albo usunięcie.
+   * @param path Ścieżka albo adres przestrzeni roboczej poddawany sprawdzeniu.
+   * @param cwd Katalog bieżący rozwiązujący ścieżki względne; domyślnie katalog z opcji strażnicy.
+   * @returns Rozwiązana bezwzględna ścieżka docelowa, gdy operacja jest dopuszczalna.
+   * @throws PolicyDenied, gdy dostęp jest odrzucony, albo błąd przestrzeni roboczej przy naruszeniu jej korzeni.
+   */
   check(op: string, path: unknown, cwd?: string): string {
     const directory = cwd ?? this.#options.cwd;
     let real: string;
@@ -196,6 +236,13 @@ class Guard implements PathGuard {
     }
   }
 
+  /**
+   * Dzieli zbiór ścieżek na dopuszczone oraz pomija chronione, zwracając liczbę pominiętych.
+   *
+   * @param paths Zbiór ścieżek do podziału.
+   * @param cwd Katalog bieżący rozwiązujący ścieżki względne; domyślnie katalog z opcji strażnicy.
+   * @returns Para zawierająca listę ścieżek dopuszczonych oraz liczbę ścieżek pominiętych.
+   */
   partition(paths: Iterable<string>, cwd?: string): [string[], number] {
     const allowed: string[] = [];
     let hidden = 0;
@@ -230,3 +277,11 @@ class Guard implements PathGuard {
 
 export { PolicyDenied, Guard, canonical, isUnder };
 export type { SecretsGuard, GuardOptions, WorkspaceGate };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

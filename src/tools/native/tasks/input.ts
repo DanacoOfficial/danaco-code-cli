@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: schematy wejścia i normalizacja parametrów programu zadań.
+// Odpowiedzialność: moduł definiuje właściwości schematu JSON parametrów narzędzi, wzorce numerów
+// zadań, tagów i terminów oraz funkcje normalizujące dane wejściowe do pól tworzenia i zmiany
+// zadania.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych oraz modułów model i mutations.
 
 import { ToolError } from "../core/index.ts";
 import type { JsonSchemaProperty } from "../core/index.ts";
@@ -187,3 +194,9 @@ function targetIds(raw: Raw): string[] {
 
 export { DESCRIPTIVE, OUTPUT, CREATE_FIELDS, UPDATE_FIELDS, idProperty, idList, normalizeCreate, normalizeUpdate, targetIds };
 export type { Properties, Raw };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

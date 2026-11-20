@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — kontrola jakości (bramka).
+ *
+ * Moduł definiuje narzędzie `TestGate` Code CLI: porównuje pokrycie testami oraz wyniki testów,
+ * audytu podatności zależności i analizy kodu z progami polityki jakości i wydaje werdykt
+ * `PASS`, `FAIL` albo `INCOMPLETE` wraz z wykazem przekroczeń. Progi polityki można w wywołaniu
+ * wyłącznie zaostrzyć. Werdykt wraz z danymi wejściowymi jest trwale zapisywany w sesji.
+ *
+ * Zależności: warstwa rdzenia narzędzi, moduły wspólne, pokrycia, audytu zależności, odcisku stanu
+ * kodu, definicji frameworków oraz wykonania przebiegów testów programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
@@ -18,7 +30,9 @@ import type { FrameworkId } from "./frameworks.ts";
 import { RUNS, executeRun, projectHistory } from "./runner.ts";
 import type { RunRecord } from "./runner.ts";
 
+/** Nazwa rodzaju rekordów sesji przechowujących werdykty kontroli jakości. */
 const GATES = "gates";
+/** Nazwa rodzaju rekordów sesji przechowujących podsumowania analiz kodu. */
 const ANALYSES = "analyses";
 const CHECKS = ["tests", "coverage", "critical", "regression", "vulnerabilities", "analysis"] as const;
 
@@ -306,6 +320,7 @@ async function show(input: Record<string, unknown>, context: ToolContext): Promi
 
 const WEAKEST_PROPERTY: JsonSchemaProperty = { type: "integer", minimum: 0, maximum: 100, description: "Liczba plików o najniższym pokryciu w wyniku. Domyślnie 5 (show: 10)." };
 
+/** Definicja narzędzia `TestGate` z poleceniami wydania werdyktu, prezentacji polityki oraz zapisanego werdyktu. */
 const testGate = defineCommandTool({
   name: "TestGate",
   title: "Bramka jakości",
@@ -346,3 +361,10 @@ const testGate = defineCommandTool({
 
 export { testGate, GATES, ANALYSES, RUNS };
 export type { GateRecord, Verdict };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

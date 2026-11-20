@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Katalog sesji ma postać `<konto>/sessions/<projekt>/<data>-<id8>/runtime`, bo hook sesji
-// odnajduje go po końcówce `-<id8>` i uzupełnia w trakcie pracy.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: launcher/session-directory (układ i cykl życia katalogu sesji).
+// Odpowiedzialność: moduł wyznacza, tworzy i zwalnia katalog wykonawczy sesji w układzie
+//   `<konto>/sessions/<projekt>/<data>-<id8>/runtime`, odnajduje istniejący katalog sesji po
+//   ośmioznakowej końcówce numeru oraz ustala katalog konta i katalog tymczasowy konta.
+// Zależności: moduł korzysta z operacji systemu plików oraz z funkcji łączenia ścieżek biblioteki
+//   standardowej środowiska uruchomieniowego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync } from "node:fs";
 import { rmSync, rmdirSync } from "node:fs";
@@ -18,6 +24,7 @@ const SESSION_PROJECTS: Record<string, string> = {
   "danaco-server": "danaco-server",
 };
 
+/** Błąd zgłaszany, gdy katalog sesji nie może zostać wyznaczony ani utworzony. */
 class SessionDirectoryError extends Error {
   constructor(message: string) {
     super(message);
@@ -41,6 +48,13 @@ function accountDirectory(home: string): string {
   return isRealDirectory(join(home, "sessions")) ? home : dirname(home);
 }
 
+/**
+ * Wyznacza katalog tymczasowy konta na podanym serwerze.
+ *
+ * @param server Nazwa serwera, w którego przestrzeni danych umieszczony jest katalog konta.
+ * @param account Nazwa konta, dla którego wyznaczany jest katalog tymczasowy.
+ * @returns Bezwzględna ścieżka katalogu tymczasowego konta.
+ */
 function accountTmpdir(server: string, account: string): string {
   return `/${server}/danaco-cache/accounts/${account}/tmp`;
 }
@@ -53,7 +67,15 @@ function children(path: string): string[] {
   }
 }
 
-// Spośród katalogów z tą samą końcówką wygrywa najwcześniejsza data, jak w hooku sesji.
+/**
+ * Odnajduje istniejący katalog sesji na podstawie ośmioznakowej końcówki numeru sesji. Przeszukuje
+ * katalogi projektów oraz katalogi procesów w tle; spośród katalogów o tej samej końcówce zwraca
+ * ten o najwcześniejszej dacie, zgodnie z regułą hooka sesji.
+ *
+ * @param accountDir Katalog konta, w którym umieszczone są katalogi sesji poszczególnych projektów.
+ * @param number Numer sesji, którego ośmioznakowa końcówka identyfikuje katalog sesji.
+ * @returns Bezwzględna ścieżka odnalezionego katalogu sesji albo wartość undefined przy jej braku.
+ */
 function findSessionDirectory(accountDir: string, number: string): string | undefined {
   const suffix = number.slice(0, 8);
   const safe = suffix.replace(/[^0-9A-Za-z-]/g, "");
@@ -74,6 +96,7 @@ function findSessionDirectory(accountDir: string, number: string): string | unde
   return found.sort((left, right) => byName(left).localeCompare(byName(right)))[0];
 }
 
+/** Parametry wyznaczenia katalogu wykonawczego sesji przekazywane funkcji runtimeDirectory. */
 interface RuntimeRequest {
   accountDir: string;
   number: string;
@@ -141,3 +164,11 @@ export {
   releaseRuntimeDirectory,
 };
 export type { RuntimeRequest };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

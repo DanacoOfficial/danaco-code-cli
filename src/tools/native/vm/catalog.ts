@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: katalog pul maszyn wirtualnych oraz narzędzie wykazu pul.
+// Odpowiedzialność: moduł rozwiązuje położenie katalogu wzorców i w razie potrzeby odświeża jego kopię,
+// odczytuje wykaz maszyn z ograniczeniem do przydziału profilu, ustala zajętość pul z obu form, składa
+// skrócony i pełny opis puli wraz ze skillem oraz udostępnia definicję narzędzia wykazu pul.
+// Zależności: moduł korzysta z funkcji systemu plików i katalogu domowego środowiska wykonawczego,
+// z funkcji defineTool i typu ToolError oraz typów rdzenia, a także z pozostałych modułów pakietu
+// obsługujących backendy, wywołania, formy, nazewnictwo, formatowanie wyniku, ustawienia oraz stan.
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -37,13 +46,16 @@ interface Occupancy {
   queued: number;
 }
 
+/** Zajętość puli uzupełniona o formę, dla której została odczytana. */
 interface LiveOccupancy extends Occupancy {
   form: VmForm;
 }
 
+/** Nazwa pliku wykazu maszyn w katalogu wzorców. */
 const VMS_FILE = "vms.json";
 const SKILLS_DIR = "skills";
 const STAMP_FILE = ".synced-vm";
+/** Nazwa zmiennej środowiskowej wskazującej plik przydziału profilu. */
 const ASSIGNMENT_VARIABLE = "DANACO_ASSIGNMENT";
 /** Klucz wykazu pul w sekcji `vms` pliku przydziału (format pliku przydziału profilu). */
 const ASSIGNMENT_LIST = "zones";
@@ -63,6 +75,14 @@ function catalogDir(settings: VmSettings, env: EnvSource): string {
   return isLocal(settings) ? settings.catalog.CATALOG_DIR : cacheDir(settings, env);
 }
 
+/**
+ * Składa ścieżkę pliku skilla w katalogu wzorców.
+ *
+ * @param settings Ustawienia pakietu.
+ * @param env Źródło zmiennych środowiskowych.
+ * @param skill Nazwa skilla.
+ * @returns Ścieżka pliku dokumentu skilla.
+ */
 function skillPath(settings: VmSettings, env: EnvSource, skill: string): string {
   return join(catalogDir(settings, env), SKILLS_DIR, skill, "SKILL.md");
 }
@@ -104,6 +124,14 @@ function isAssigned(env: EnvSource, pool: string): boolean {
   return [...assignment].some((name) => name === pool || name.startsWith(pool + "-"));
 }
 
+/**
+ * Odczytuje wykaz maszyn z katalogu wzorców i ogranicza go do pul objętych przydziałem profilu.
+ *
+ * @param settings Ustawienia pakietu.
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Wykaz maszyn, grup, kolejki oraz nazwy skilla wspólnego albo wartość `undefined`,
+ *   gdy pliku nie da się odczytać lub nie ma on wymaganej struktury.
+ */
 function loadVms(settings: VmSettings, env: EnvSource): VmsData | undefined {
   let data: unknown;
   try {
@@ -289,6 +317,7 @@ function poolsNamed(data: VmsData, name: string): string[] {
   return (data.groups[name] ?? []).filter((pool) => pool in data.vms);
 }
 
+/** Opcje opisu puli: czy dołączyć skill oraz nazwa żądanej sekcji skilla (pusta oznacza pełny opis). */
 interface DescribeOptions {
   includeSkill: boolean;
   section: string;
@@ -375,6 +404,7 @@ async function catalogResult(input: CatalogInput, context: ToolContext, settings
   return { text: overview(data, live, loadState(context).skills) + "\n" + formsLines(forms), data: { pools: Object.keys(data.vms), forms: forms.map(capabilityData) } };
 }
 
+/** Definicja narzędzia wykazu pul maszyn wirtualnych wraz z opisem oraz schematem pól wejścia. */
 const vmCatalog: ToolDefinition = defineTool<CatalogInput>({
   name: "VmCatalog",
   title: "Wykaz maszyn wirtualnych",
@@ -407,3 +437,9 @@ export {
   describePools, environmentsOf, vmCatalog,
 };
 export type { VmsData, Occupancy, LiveOccupancy, DescribeOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

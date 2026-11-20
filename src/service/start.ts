@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Uruchomienie trybu wydruku nad pętlą usługi: składa zależności pętli (sesja Code CLI z kontrolą
-// ustawień, hookami Danaco i kontrolą klienta, wycena, zegar, identyfikatory) i obsługuje trzy formaty
-// wyjścia: strumień wierszy JSON, pojedynczy wynik JSON i sam tekst odpowiedzi.
+// -----------------------------------------------------------------------------
+// Moduł: service/start (sektor service Danaco Code).
+// Odpowiedzialność: moduł uruchamia tryb wydruku nad pętlą usługi. Składa zależności pętli — sesję
+//   Code CLI z kontrolą ustawień, hookami produktu i kontrolą klienta, wycenę, zegar oraz generatory
+//   identyfikatorów — i obsługuje trzy formaty wyjścia: strumień wierszy JSON, pojedynczy wynik JSON
+//   oraz sam tekst odpowiedzi.
+// Zależności: moduły sektorów Code CLI, bramy, poleceń, agentów, hooków, uprawnień, narzędzi, sesji
+//   oraz moduły składowe sektora service wymienione w instrukcjach importu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -96,7 +101,15 @@ function toolRunner(options: StartOptions): (request: ToolRunRequest) => Promise
   };
 }
 
-// Hook trybów pracy trzyma stan ciszy czatu obok konfiguracji zarządzanej sesji.
+/**
+ * Buduje filtr wyjścia realizujący ciszę czatu, gdy skonfigurowano źródło zarządzane sesji.
+ *
+ * Stan ciszy czatu jest utrzymywany obok konfiguracji zarządzanej sesji; brak źródła zarządzanego
+ * skutkuje wartością niezdefiniowaną.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Filtr wyjścia realizujący ciszę czatu albo wartość niezdefiniowana.
+ */
 function chatFilter(env: EnvSource) {
   const source = (env["DANACO_MANAGED_SOURCE"] ?? "").trim();
   if (!source) return undefined;
@@ -107,7 +120,17 @@ function chatFilter(env: EnvSource) {
   return createChatFilter(gate);
 }
 
-// Pytanie poboczne rozwidla sesję w osobnym procesie Code CLI, aby nie naruszyć głównej rozmowy.
+/**
+ * Buduje wykonawcę rozwidlenia uruchamiającego pytanie poboczne w osobnym procesie Code CLI.
+ *
+ * Rozwidlenie w osobnym procesie zapobiega naruszeniu głównej rozmowy. Pusta komenda skutkuje
+ * wartością niezdefiniowaną.
+ *
+ * @param command Komenda procesu rozwidlenia wraz z prefiksem argumentów.
+ * @param env Źródło zmiennych środowiskowych przekazywane procesowi.
+ * @param cwd Katalog roboczy procesu rozwidlenia.
+ * @returns Wykonawca rozwidlenia albo wartość niezdefiniowana.
+ */
 function createForkRunner(command: readonly string[], env: EnvSource, cwd: string) {
   if (command.length === 0) return undefined;
   const [program, ...prefix] = command;
@@ -129,6 +152,12 @@ function createForkRunner(command: readonly string[], env: EnvSource, cwd: strin
   };
 }
 
+/**
+ * Odczytuje całą treść źródła wejścia jako łańcuch znaków.
+ *
+ * @param source Źródło wejścia dostarczające fragmenty tekstu albo bajtów.
+ * @returns Obietnica pełnej treści wejścia.
+ */
 async function readText(source: InputSource): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
@@ -149,6 +178,11 @@ interface ResultCapture {
   last(): Record<string, unknown> | undefined;
 }
 
+/**
+ * Tworzy ujście wierszy zachowujące wyłącznie ostatni wiersz wyniku.
+ *
+ * @returns Ujście wierszy z dostępem do ostatniego wiersza wyniku.
+ */
 function captureResult(): ResultCapture {
   let result: Record<string, unknown> | undefined;
   return {
@@ -268,7 +302,18 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   return result.is_error === true ? 1 : code;
 }
 
-/** Odmowa otwarcia sesji przed startem pętli: komunikat na wyjście błędów, w strumieniu także wiersz wyniku. */
+/**
+ * Obsługuje odmowę otwarcia sesji przed startem pętli usługi.
+ *
+ * Komunikat jest kierowany na wyjście błędów; w formacie strumieniowym dodatkowo zapisywany jest
+ * wiersz wyniku o błędzie uruchomienia.
+ *
+ * @param message Komunikat odmowy.
+ * @param settings Ustawienia trybu strumieniowego.
+ * @param stdout Funkcja zapisu na wyjście standardowe.
+ * @param stderr Funkcja zapisu na wyjście błędów.
+ * @returns Kod wyjścia o wartości jeden.
+ */
 function refuseServiceLaunch(message: string, settings: StreamSettings, stdout: (text: string) => void, stderr: (text: string) => void): number {
   stderr(`${message}\n`);
   if (settings.outputFormat === "stream-json") stdout(`${JSON.stringify(startupFailureResult(message, randomUUID(), randomUUID()))}\n`);
@@ -277,3 +322,11 @@ function refuseServiceLaunch(message: string, settings: StreamSettings, stdout: 
 
 export { refuseServiceLaunch, startPrintMode };
 export type { StartOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

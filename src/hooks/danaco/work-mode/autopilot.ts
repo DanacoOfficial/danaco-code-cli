@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/autopilot.
 //
-// Polecenie `/work-autopilot`: rozwija jedno zlecenie w ciąg istniejących poleceń pracy autonomicznej i prowadzi okresowy raport. Port autopilot.py.
+// Odpowiedzialność: moduł obsługuje polecenie autopilota, które rozwija pojedyncze zlecenie w ciąg
+// istniejących poleceń pracy autonomicznej, zapisuje stan włączenia autopilota oraz prowadzi raport
+// okresowy.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config (grupy zmiennych), typy Clock i
+// HookMessages oraz moduły gate/python, python-format i moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { appendFileSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -31,6 +38,7 @@ const DEFAULT: PyDict = {
 };
 const REPORT_NAME_PERIODIC = "raport-okresowy.md";
 
+/** Zależności autopilota: repozytorium komunikatów, środowisko, katalog kodu oraz zegar. */
 interface AutopilotDeps {
   readonly messages: HookMessages;
   readonly env: EnvSource;
@@ -62,6 +70,12 @@ function configuration(deps: AutopilotDeps): PyDict {
   return result;
 }
 
+/**
+ * Wyznacza katalog główny repozytorium zawierającego zadany katalog roboczy.
+ *
+ * @param cwd Katalog roboczy, od którego wyznaczany jest katalog główny repozytorium.
+ * @returns Ścieżka katalogu głównego repozytorium albo łańcuch pusty, gdy katalogu nie da się ustalić.
+ */
 function rootRepository(cwd: string): string {
   if (!cwd || !isDirectory(cwd)) return "";
   let result;
@@ -106,6 +120,14 @@ function setState(deps: AutopilotDeps, state: PyDict, settings?: PyDict): void {
   });
 }
 
+/**
+ * Rozstrzyga, czy nadszedł termin zapisania kolejnego raportu okresowego autopilota.
+ *
+ * @param clock Zegar dostarczający bieżący czas, gdy nie podano argumentu now.
+ * @param state Stan sesji zawierający wpis autopilota.
+ * @param now Opcjonalny bieżący czas w sekundach.
+ * @returns Wartość prawda, gdy autopilot jest włączony, praca trwa i upłynął okres między raportami.
+ */
 function periodicReportDue(clock: Clock, state: PyDict, now?: number): boolean {
   const stored = pyGet(state, "autopilot");
   const autopilot = pyTruthy(stored) ? stored : {};
@@ -129,6 +151,13 @@ function writeReportPeriodic(deps: AutopilotDeps, sessionDirectory: string, text
   return path;
 }
 
+/**
+ * Składa wiersz opisu stanu autopilota do prezentacji.
+ *
+ * @param deps Zależności autopilota dostarczające repozytorium komunikatów.
+ * @param state Stan sesji zawierający wpis autopilota.
+ * @returns Tekst opisu stanu autopilota: włączony wraz z okresem raportu albo wyłączony.
+ */
 function stateRow(deps: AutopilotDeps, state: PyDict): string {
   const stored = pyGet(state, "autopilot");
   const autopilot = pyTruthy(stored) ? stored : {};
@@ -138,3 +167,8 @@ function stateRow(deps: AutopilotDeps, state: PyDict): string {
 
 export { AUTOPILOT, DEFAULT, REPORT_NAME_PERIODIC, configuration, rootRepository, expand, setState, periodicReportDue, writeReportPeriodic, stateRow };
 export type { AutopilotDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

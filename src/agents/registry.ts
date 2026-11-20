@@ -1,22 +1,38 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/registry.
 //
-// Rejestr statusów agentów sesji. Każda zmiana statusu jest zgłaszana jako zdarzenie, dzięki czemu
-// interfejs i rdzeń na bieżąco widzą stan wszystkich agentów bez odpytywania rejestru.
+// Odpowiedzialność: moduł prowadzi rejestr statusów agentów sesji i zgłasza każdą zmianę statusu
+// jako zdarzenie, dzięki czemu interfejs oraz rdzeń obserwują stan wszystkich agentów bez
+// cyklicznego odpytywania rejestru.
+//
+// Zależności: konstruktor sygnału oraz typ Signal z modułu shared; typy AgentId oraz AgentStatus
+// z modułu agents/types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createSignal } from "../shared/index.ts";
 import type { Signal } from "../shared/index.ts";
 import type { AgentId, AgentStatus } from "./types.ts";
 
+/** Rodzaj zdarzenia rejestru: zarejestrowanie, aktualizacja lub usunięcie statusu agenta. */
 type AgentEventType = "registered" | "updated" | "removed";
 
+/**
+ * Zdarzenie rejestru opisujące rodzaj zmiany, identyfikator agenta oraz jego status po zmianie;
+ * status przyjmuje wartość undefined przy usunięciu.
+ */
 interface AgentEvent {
   type: AgentEventType;
   id: AgentId;
   status: AgentStatus | undefined;
 }
 
+/**
+ * Rejestr statusów agentów utrzymywany w pamięci, emitujący zdarzenie przy każdej zmianie
+ * stanu i udostępniający operacje rejestracji, aktualizacji, odczytu oraz usuwania.
+ */
 class AgentRegistry {
   private readonly agents: Map<AgentId, AgentStatus>;
   readonly changed: Signal<[AgentEvent]>;
@@ -24,10 +40,24 @@ class AgentRegistry {
     this.agents = new Map();
     this.changed = createSignal<[AgentEvent]>();
   }
+  /**
+   * Rejestruje status agenta i emituje zdarzenie typu registered.
+   *
+   * @param status Status agenta do zarejestrowania.
+   * @remarks Metoda modyfikuje rejestr i emituje zdarzenie zmiany.
+   */
   register(status: AgentStatus): void {
     this.agents.set(status.id, status);
     this.changed.emit({ type: "registered", id: status.id, status });
   }
+  /**
+   * Aktualizuje status agenta przez nałożenie łatki i emituje zdarzenie typu updated.
+   *
+   * @param id Identyfikator agenta podlegającego aktualizacji.
+   * @param patch Cząstkowy zestaw pól statusu do nałożenia.
+   * @returns Zaktualizowany status lub wartość undefined, gdy agent nie istnieje w rejestrze.
+   * @remarks Przy istniejącym agencie metoda modyfikuje rejestr i emituje zdarzenie zmiany.
+   */
   update(id: AgentId, patch: Partial<AgentStatus>): AgentStatus | undefined {
     const current = this.agents.get(id);
     if (!current) return undefined;
@@ -36,12 +66,30 @@ class AgentRegistry {
     this.changed.emit({ type: "updated", id, status: next });
     return next;
   }
+  /**
+   * Zwraca status agenta o podanym identyfikatorze.
+   *
+   * @param id Identyfikator poszukiwanego agenta.
+   * @returns Status agenta lub wartość undefined, gdy agent nie istnieje w rejestrze.
+   */
   get(id: AgentId): AgentStatus | undefined {
     return this.agents.get(id);
   }
+  /**
+   * Zwraca listę statusów wszystkich zarejestrowanych agentów.
+   *
+   * @returns Nowa tablica zawierająca statusy wszystkich agentów w rejestrze.
+   */
   list(): AgentStatus[] {
     return [...this.agents.values()];
   }
+  /**
+   * Usuwa status agenta z rejestru i emituje zdarzenie typu removed, gdy agent istniał.
+   *
+   * @param id Identyfikator agenta do usunięcia.
+   * @returns Wartość prawdziwa, gdy agent istniał i został usunięty; w przeciwnym razie fałszywa.
+   * @remarks Przy istniejącym agencie metoda modyfikuje rejestr i emituje zdarzenie zmiany.
+   */
   remove(id: AgentId): boolean {
     const existed = this.agents.delete(id);
     if (existed) this.changed.emit({ type: "removed", id, status: undefined });
@@ -51,3 +99,8 @@ class AgentRegistry {
 
 export { AgentRegistry };
 export type { AgentEvent, AgentEventType };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

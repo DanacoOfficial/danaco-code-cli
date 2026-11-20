@@ -1,11 +1,27 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: sniff (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł rozpoznaje typ pliku na podstawie jego pierwszych bajtów, bez zaufania
+//   do rozszerzenia nazwy; odczytuje także wymiary i wybrane pola EXIF obrazów oraz koduje obraz
+//   rastrowy jako plik BMP stanowiący wejście rozpoznawania tekstu bez zewnętrznego kodeka.
+// Zależności: typ `Bitmap` z definicji backendów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Bitmap } from "./backends/types.ts";
 
+/**
+ * Ogólna kategoria pliku multimedialnego rozpoznana na podstawie treści: obraz, dokument PDF,
+ * dźwięk, obraz wideo, tekst albo kategoria nierozpoznana.
+ */
 type FileKind = "image" | "pdf" | "audio" | "video" | "text" | "unknown";
 
+/**
+ * Rozpoznany typ pliku. Pole `kind` zawiera ogólną kategorię, pole `format` nazwę formatu, a pole
+ * `mime` typ zawartości.
+ */
 interface FileType {
   kind: FileKind;
   /** Nazwa formatu, np. `png`, `jpeg`, `pdf`, `wav`, `mp4`. */
@@ -13,6 +29,10 @@ interface FileType {
   mime: string;
 }
 
+/**
+ * Nagłówek obrazu. Pole `width` zawiera szerokość, pole `height` wysokość, a pole `exif` wybrane
+ * pola EXIF odczytane z pliku.
+ */
 interface ImageHeader {
   width: number;
   height: number;
@@ -22,10 +42,26 @@ interface ImageHeader {
 
 const EXIF_TAGS: Record<number, string> = { 0x010f: "producent", 0x0110: "model", 0x0112: "orientacja", 0x0131: "oprogramowanie", 0x0132: "data" };
 
+/**
+ * Odczytuje fragment bufora jako ciąg znaków ASCII.
+ *
+ * @param bytes Bufor bajtów źródłowych.
+ * @param start Pozycja pierwszego bajtu do odczytu.
+ * @param length Liczba odczytywanych bajtów.
+ * @returns Ciąg znaków ASCII odpowiadający odczytanym bajtom.
+ */
 function ascii(bytes: Uint8Array, start: number, length: number): string {
   return String.fromCharCode(...bytes.subarray(start, start + length));
 }
 
+/**
+ * Sprawdza, czy bufor zawiera zadaną sygnaturę bajtów począwszy od wskazanego przesunięcia.
+ *
+ * @param bytes Bufor bajtów źródłowych.
+ * @param signature Oczekiwana sekwencja bajtów sygnatury.
+ * @param offset Przesunięcie, od którego porównywana jest sygnatura.
+ * @returns Wartość logiczna informująca o zgodności sygnatury.
+ */
 function startsWith(bytes: Uint8Array, signature: readonly number[], offset = 0): boolean {
   return signature.every((value, index) => bytes[offset + index] === value);
 }
@@ -47,6 +83,12 @@ const MEDIA_SIGNATURES: ReadonlyArray<readonly [FileKind, string, string, readon
   ["video", "matroska", "video/x-matroska", [0x1a, 0x45, 0xdf, 0xa3]],
 ];
 
+/**
+ * Rozpoznaje typ pliku w kontenerze RIFF, obejmującym formaty WAV, WebP oraz AVI.
+ *
+ * @param bytes Bufor początkowych bajtów pliku.
+ * @returns Rozpoznany typ pliku albo wartość `null`, gdy bufor nie jest kontenerem RIFF.
+ */
 function riffType(bytes: Uint8Array): FileType | null {
   if (ascii(bytes, 0, 4) !== "RIFF") return null;
   const form = ascii(bytes, 8, 4);
@@ -55,6 +97,13 @@ function riffType(bytes: Uint8Array): FileType | null {
   return form === "AVI " ? { kind: "video", format: "avi", mime: "video/x-msvideo" } : null;
 }
 
+/**
+ * Rozpoznaje typ pliku w kontenerze ISO opartym na segmencie `ftyp`, obejmującym między innymi
+ * formaty M4A, HEIF, AVIF, MP4 oraz QuickTime.
+ *
+ * @param bytes Bufor początkowych bajtów pliku.
+ * @returns Rozpoznany typ pliku albo wartość `null`, gdy bufor nie zawiera segmentu `ftyp`.
+ */
 function isoType(bytes: Uint8Array): FileType | null {
   if (ascii(bytes, 4, 4) !== "ftyp") return null;
   const brand = ascii(bytes, 8, 4);
@@ -63,12 +112,27 @@ function isoType(bytes: Uint8Array): FileType | null {
   return { kind: "video", format: brand === "qt  " ? "mov" : "mp4", mime: brand === "qt  " ? "video/quicktime" : "video/mp4" };
 }
 
+/**
+ * Sprawdza heurystycznie, czy początek bufora przypomina tekst, badając brak bajtów sterujących
+ * charakterystycznych dla danych binarnych.
+ *
+ * @param bytes Bufor początkowych bajtów pliku.
+ * @returns Wartość logiczna informująca, czy treść przypomina tekst.
+ */
 function looksLikeText(bytes: Uint8Array): boolean {
   const sample = bytes.subarray(0, 4096);
   return sample.length > 0 && !sample.some((value) => value === 0 || (value < 9 && value !== 0));
 }
 
-/** Rozpoznaje typ pliku po pierwszych bajtach, bez zaufania do rozszerzenia nazwy. */
+/**
+ * Rozpoznaje typ pliku na podstawie jego pierwszych bajtów, bez zaufania do rozszerzenia nazwy.
+ *
+ * Kolejno sprawdzane są sygnatura dokumentu PDF, sygnatury obrazów, kontenery RIFF oraz ISO,
+ * sygnatury dźwięku i obrazu wideo, a na końcu heurystyka tekstu.
+ *
+ * @param bytes Bufor początkowych bajtów pliku.
+ * @returns Rozpoznany typ pliku; kategoria nierozpoznana, gdy żadna reguła nie pasuje.
+ */
 function sniff(bytes: Uint8Array): FileType {
   if (ascii(bytes, 0, 5) === "%PDF-") return { kind: "pdf", format: "pdf", mime: "application/pdf" };
   for (const [format, mime, signature] of IMAGE_SIGNATURES) if (startsWith(bytes, signature)) return { kind: "image", format, mime };
@@ -78,6 +142,13 @@ function sniff(bytes: Uint8Array): FileType {
   return looksLikeText(bytes) ? { kind: "text", format: "text", mime: "text/plain" } : { kind: "unknown", format: "", mime: "application/octet-stream" };
 }
 
+/**
+ * Odczytuje wybrane pola EXIF z katalogu znaczników zapisanego w buforze pliku JPEG.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @param start Pozycja początku bloku danych EXIF.
+ * @returns Mapa nazw pól EXIF na ich wartości tekstowe.
+ */
 function exifFields(bytes: Uint8Array, start: number): Record<string, string> {
   const view = new DataView(bytes.buffer, bytes.byteOffset + start, bytes.length - start);
   const little = view.getUint16(0) === 0x4949;
@@ -96,7 +167,13 @@ function exifFields(bytes: Uint8Array, start: number): Record<string, string> {
   return fields;
 }
 
-/** Odczytuje wymiary i pola EXIF z segmentów pliku JPEG. */
+/**
+ * Odczytuje wymiary oraz pola EXIF z segmentów pliku JPEG.
+ *
+ * @param bytes Bufor bajtów pliku JPEG.
+ * @returns Nagłówek obrazu z wymiarami i polami EXIF albo wartość `null`, gdy nie odnaleziono
+ *   segmentu ramki obrazu.
+ */
 function jpegHeader(bytes: Uint8Array): ImageHeader | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   let exif: Record<string, string> = {};
@@ -118,7 +195,13 @@ function jpegHeader(bytes: Uint8Array): ImageHeader | null {
   return null;
 }
 
-/** Wymiary obrazu z nagłówka pliku; `null`, gdy format wymaga pełnego dekodowania. */
+/**
+ * Odczytuje wymiary obrazu z nagłówka pliku dla formatów o znanym układzie nagłówka.
+ *
+ * @param bytes Bufor bajtów pliku obrazu.
+ * @param format Nazwa formatu obrazu.
+ * @returns Nagłówek obrazu z wymiarami albo wartość `null`, gdy format wymaga pełnego dekodowania.
+ */
 function imageHeader(bytes: Uint8Array, format: string): ImageHeader | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   if (bytes.length < 30) return null;
@@ -128,7 +211,13 @@ function imageHeader(bytes: Uint8Array, format: string): ImageHeader | null {
   return format === "jpeg" ? jpegHeader(bytes) : null;
 }
 
-/** Koduje obraz rastrowy jako BMP 24-bitowy: wejście rozpoznawania tekstu bez kodeka. */
+/**
+ * Koduje obraz rastrowy jako plik BMP 24-bitowy, stanowiący wejście rozpoznawania tekstu bez
+ * zewnętrznego kodeka.
+ *
+ * @param bitmap Obraz źródłowy w formacie RGBA wraz z szerokością i wysokością.
+ * @returns Bufor bajtów kompletnego pliku BMP.
+ */
 function encodeBmp(bitmap: Bitmap): Uint8Array {
   const row = (bitmap.width * 3 + 3) & ~3;
   const bytes = new Uint8Array(54 + row * bitmap.height);
@@ -157,3 +246,11 @@ function encodeBmp(bitmap: Bitmap): Uint8Array {
 
 export { encodeBmp, imageHeader, sniff };
 export type { FileKind, FileType, ImageHeader };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/delete/targets (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza pozycje przeznaczone do usunięcia: rozwija wzorce nazw,
+//   rozwiązuje ścieżki z zachowaniem dowiązań symbolicznych, sprawdza kontrolę dostępu oraz
+//   przyczyny odmowy usunięcia, mierzy liczbę plików i bajtów, a także egzekwuje limity
+//   ustalone przez Operatora. Odczytuje również te limity ze zmiennych środowiskowych.
+// Zależności: moduły `node:fs` i `node:path`, klasa błędu oraz typ kontekstu z sektora rdzenia
+//   narzędzi.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { lstatSync, readdirSync, realpathSync } from "node:fs";
 import type { Stats } from "node:fs";
@@ -8,6 +18,7 @@ import { basename, dirname, join, parse, resolve, sep } from "node:path";
 import { ToolError } from "../../core/index.ts";
 import type { ToolContext } from "../../core/index.ts";
 
+/** Rodzaj pozycji do usunięcia: plik zwykły, katalog, dowiązanie symboliczne albo wpis innego rodzaju. */
 type TargetKind = "file" | "directory" | "link" | "other";
 
 /** Pozycja przeznaczona do usunięcia wraz z rozmiarem wyznaczonym w podglądzie. */
@@ -35,6 +46,7 @@ interface SelectionOptions {
   limits: DeleteLimits;
 }
 
+/** Wynik wyznaczenia pozycji do usunięcia: zmierzone pozycje oraz wskazania ścieżek nieistniejących. */
 interface Selection {
   targets: Target[];
   missing: string[];
@@ -46,6 +58,12 @@ const MAX_ENTRIES = 5000;
 const MAX_BYTES = 1024 * 1024 * 1024;
 const REFERENCE_TARGETS = 20;
 
+/**
+ * Odczytuje metadane wpisu bez podążania za dowiązaniem symbolicznym.
+ *
+ * @param path Ścieżka wpisu.
+ * @returns Metadane wpisu albo wartość `null`, gdy wpis nie istnieje lub jest niedostępny.
+ */
 function entry(path: string): Stats | null {
   try {
     return lstatSync(path);
@@ -72,6 +90,13 @@ function readLimits(context: ToolContext): DeleteLimits {
   };
 }
 
+/**
+ * Rozstrzyga, czy jedna ścieżka jest równa drugiej albo leży w obrębie wskazanego katalogu nadrzędnego.
+ *
+ * @param parent Ścieżka katalogu nadrzędnego.
+ * @param child Ścieżka sprawdzana.
+ * @returns Prawda, gdy ścieżka sprawdzana jest równa katalogowi nadrzędnemu albo w nim zawarta.
+ */
 function contains(parent: string, child: string): boolean {
   return child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
 }
@@ -214,3 +239,11 @@ function formatBytes(bytes: number): string {
 
 export { readLimits, selectTargets, anchor, contains, formatBytes, entry };
 export type { Target, TargetKind, DeleteLimits, Selection };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

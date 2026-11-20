@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — wspólne narzędzia programu.
+ *
+ * Moduł gromadzi elementy współdzielone przez narzędzia programu weryfikacyjnego: odczyt polityki
+ * jakości ze zmiennych konfiguracyjnych, trwały zapis i odczyt rekordów sesji, rozwiązywanie i
+ * kontrolę katalogu projektu, kontrolę wierszy poleceń dowodowych pod kątem działań niszczących,
+ * lokalizację programów wykonywalnych oraz pomocnicze funkcje formatowania wyniku i dopasowania
+ * wzorców ścieżek. Moduł nie definiuje samodzielnych narzędzi.
+ *
+ * Zależności: moduł systemu plików i ścieżek środowiska wykonawczego, warstwa rdzenia narzędzi
+ * oraz moduł kontroli bezpieczeństwa poleceń.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
@@ -69,14 +82,17 @@ function recordId(prefix: string, context: ToolContext): string {
   return prefix + "-" + context.call.id.replace(/^\D+/, "");
 }
 
+/** Zwraca część liczbową identyfikatora rekordu, służącą do porządkowania rekordów malejąco. */
 function recordNumber(id: string): number {
   return Number(id.replace(/^\D+/, ""));
 }
 
+/** Zapisuje rekord sesji w formacie JSON w obszarze programu i zwraca ścieżkę zapisanego pliku. */
 function saveRecord(context: ToolContext, kind: string, id: string, record: unknown): string {
   return context.session.write(AREA + "/" + kind + "/" + id + ".json", JSON.stringify(record));
 }
 
+/** Czyta i parsuje plik JSON; zwraca wartość null, gdy plik nie istnieje albo jego treść jest niepoprawna. */
 function readJson<T>(path: string): T | null {
   if (!existsSync(path)) return null;
   try {
@@ -119,6 +135,7 @@ function projectDir(context: ToolContext, raw: unknown): string {
   return checked;
 }
 
+/** Zwraca z dowolnej wartości tablicę niepustych łańcuchów znakowych; wartość nietablicowa daje tablicę pustą. */
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item !== "") : [];
 }
@@ -132,10 +149,12 @@ function targetList(value: unknown): string[] {
   return targets;
 }
 
+/** Zwraca wartość wejściową, gdy jest niepustym łańcuchem znakowym, albo wartość undefined w przeciwnym razie. */
 function optionalString(value: unknown): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
+/** Zwraca wartość wejściową, gdy jest skończoną liczbą, albo wartość undefined w przeciwnym razie. */
 function optionalNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
@@ -155,6 +174,15 @@ function fullOutput(outcome: SpawnOutcome, stream: "stdout" | "stderr" = "stdout
   return readFileSync(stream === "stdout" ? outcome.stdoutPath : outcome.stderrPath, "utf8");
 }
 
+/**
+ * Żąda zgody na działanie o podanych efektach ubocznych i zgłasza błąd, gdy zgoda nie została udzielona.
+ *
+ * @param context Kontekst narzędzia udostępniający procedurę rozstrzygania zgód.
+ * @param sideEffects Klasa efektów ubocznych żądanego działania.
+ * @param input Parametry wywołania przekazywane procedurze rozstrzygania zgód.
+ * @param target Opis celu działania prezentowany przy żądaniu zgody.
+ * @throws ToolError o kodzie `permission_denied`, gdy zgoda nie została udzielona.
+ */
 async function requirePermission(context: ToolContext, sideEffects: SideEffects, input: Record<string, unknown>, target: string): Promise<void> {
   const decision = await context.permission({ tool: context.call.tool, sideEffects, input, target });
   if (decision.behavior === "allow") return;
@@ -169,6 +197,7 @@ function checkCommandLine(context: ToolContext, command: string, cwd?: string): 
   if (inspection.hits.length > 0) throw new ToolError("destructive_command", commandAlarm(inspection), "Polecenie dowodowe i testowe nie może zmieniać ani usuwać plików.");
 }
 
+/** Buduje wektor argumentów uruchamiający podany wiersz poleceń przez powłokę. */
 function commandLineArgv(command: string): string[] {
   return ["bash", "-c", command];
 }
@@ -185,6 +214,7 @@ function findProgram(env: EnvSource, name: string, dir?: string): string | null 
   return null;
 }
 
+/** Przekształca wzorzec glob na wyrażenie regularne dopasowujące ścieżki pliku z dowolnym prefiksem katalogu. */
 function globToRegExp(glob: string): RegExp {
   let pattern = "";
   for (let index = 0; index < glob.length; index += 1) {
@@ -199,14 +229,17 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp("^(?:.*/)?" + pattern + "(?:/.*)?$");
 }
 
+/** Sprawdza, czy podana ścieżka pasuje do któregokolwiek z podanych wzorców glob. */
 function matchesAny(path: string, globs: readonly string[]): boolean {
   return globs.some((glob) => globToRegExp(glob).test(path));
 }
 
+/** Formatuje czas trwania podany w milisekundach jako wartość w sekundach z sufiksem jednostki. */
 function seconds(ms: number): string {
   return ms < 10_000 ? (ms / 1000).toFixed(ms < 1000 ? 2 : 1) + "s" : String(Math.round(ms / 1000)) + "s";
 }
 
+/** Formatuje wartość procentową z jedną cyfrą po przecinku i znakiem procentu. */
 function percent(value: number): string {
   return value.toFixed(1) + "%";
 }
@@ -252,3 +285,10 @@ export {
   headLines,
 };
 export type { VerifyPolicy, VulnerabilityLevel };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

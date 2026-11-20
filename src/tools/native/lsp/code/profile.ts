@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/code/profile (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł buduje narzędzie profilu projektu. Narzędzie składa profil obejmujący udziały
+//   języków, moduły, punkty wejścia, polecenia, instrukcje oraz ogniska zmian z pochodzeniem każdej
+//   pozycji, przechowuje profil w pamięci podręcznej sesji i zwraca go, dopóki rewizja oraz manifesty
+//   pozostają niezmienione, a wynik składa w treść według wybranych sekcji i limitu.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, typ błędu narzędzia, konstruktor
+//   narzędzia poleceń i typy narzędzia z sektora rdzenia, funkcja skrótu z sektora bezpieczeństwa oraz
+//   moduły profile-manifests, profile-scan i rename-edits warstwy operacji na kodzie.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +24,7 @@ import { findHotspots, findInstructions, findModules, findUncommitted, headOf, l
 import type { LanguageShare, ProfileHotspots, ProfileInstruction, ProfileModule } from "./profile-scan.ts";
 import { projectRoot } from "./rename-edits.ts";
 
+/** Sekcja profilu projektu: udziały języków, moduły, punkty wejścia, polecenia, instrukcje albo ogniska zmian. */
 type Section = "languages" | "modules" | "entry_points" | "commands" | "instructions" | "hotspots";
 
 /** Profil projektu zapisywany w pamięci podręcznej sesji. */
@@ -33,6 +45,7 @@ interface Profile {
   watched: Record<string, number>;
 }
 
+/** Ustawienia narzędzia profilu: czas ważności pamięci podręcznej, limit liczby plików oraz okres historii zmian w dniach. */
 interface ProfileSettings {
   ttlMs: number;
   maxFiles: number;
@@ -224,3 +237,11 @@ const codeProfile: ToolDefinition = defineCommandTool({
 
 export { codeProfile };
 export type { Profile, Section };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

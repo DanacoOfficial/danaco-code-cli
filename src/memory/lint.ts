@@ -1,11 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Lint zapisu pamięci jak w pierwowzorze (`tengu_memdir_write_lint`): ścieżka ze znakiem niewidocznym
-// jest odrzucana, a treść ze znakiem niewidocznym albo znacznikiem kontekstu Code CLI jest odrzucana
-// przy zapisie interaktywnym i oczyszczana przy wyciągu w tle.
+/**
+ * Moduł: memory/lint — kontrola treści zapisywanej do plików pamięci.
+ *
+ * Odpowiedzialność: moduł ocenia zapis pliku pamięci pod kątem znaków niewidocznych i znaków
+ * sterujących w ścieżce oraz w treści, a także tekstu o kształcie znacznika kontekstu Code CLI.
+ * Ścieżka z takim znakiem jest odrzucana zawsze; treść z takim znakiem albo ze znacznikiem
+ * kontekstu jest odrzucana przy zapisie interaktywnym, a przy wyciągu w tle jest oczyszczana.
+ *
+ * Zależności: moduł nie korzysta z innych modułów produktu ani z bibliotek zewnętrznych.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 type LintCaller = "interactive" | "background";
 
@@ -92,7 +99,17 @@ function contentRefusal(content: string, findings: LintFindings): LintVerdict {
   return { action: "refused", message: `This memory file's text contains ${parts.join(" and ")}. Remove that and write the file again; nothing was written.`, findings };
 }
 
-/** Odpowiednik `MDt` i `tie` pierwowzoru. */
+/**
+ * Ocenia zapis pliku pamięci i rozstrzyga o jego dopuszczeniu, oczyszczeniu albo odmowie.
+ * Ścieżka ze znakiem niewidocznym albo sterującym jest odrzucana niezależnie od wywołującego.
+ * Treść z takimi znakami albo ze znacznikiem kontekstu jest odrzucana przy zapisie interaktywnym,
+ * a przy wywołaniu w tle jest oczyszczana i przepuszczana.
+ *
+ * @param path Ścieżka zapisywanego pliku pamięci.
+ * @param content Treść przeznaczona do zapisu.
+ * @param caller Rodzaj wywołania: interaktywne albo w tle.
+ * @returns Werdykt lintu: dopuszczenie, oczyszczenie z ustaleniami albo odmowa z komunikatem.
+ */
 function lintMemoryWrite(path: string, content: string, caller: LintCaller): LintVerdict {
   const refused = pathRefusal(path);
   if (refused !== undefined) return refused;

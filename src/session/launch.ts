@@ -1,12 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Rozstrzygnięcie flag sesji wiersza poleceń w sposób otwarcia sesji: nowa sesja, wznowienie po
-// identyfikatorze, ścieżce albo tytule, kontynuacja najnowszej sesji katalogu roboczego, rozwidlenie,
-// ucięcie rozmowy do wpisu oraz praca bez zapisu. Kolejność kontroli i komunikaty błędów pochodzą z
-// pierwowzoru; ucięcie i kontrolę odcinanej tury wykonuje otwarcie sesji w `store.ts`.
+// -----------------------------------------------------------------------------
+// Moduł: session-launch (sektor session Danaco Code).
+// Odpowiedzialność: moduł rozstrzyga opcje wiersza poleceń dotyczące sesji na plan otwarcia sesji.
+//   Plan obejmuje utworzenie nowej sesji, wznowienie po identyfikatorze, ścieżce albo tytule,
+//   kontynuację najnowszej sesji bieżącego katalogu roboczego, rozwidlenie, ucięcie rozmowy do
+//   wskazanego wpisu oraz pracę bez utrwalania na dysku. Moduł wyznacza także sytuacje odmowy z
+//   komunikatem oraz wyboru sesji z wykazu w terminalu, natomiast samo ucięcie i kontrolę odcinanej
+//   tury wykonuje otwarcie sesji w module magazynu sesji.
+// Zależności: funkcja systemu plików i operacje na ścieżkach ze standardowej biblioteki środowiska
+//   uruchomieniowego, typ opcji wiersza poleceń oraz moduł wyszukiwania sesji i typów sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -28,6 +34,7 @@ const PRINT_RESUME_USAGE =
 
 type SessionTarget = Extract<SessionLaunch, { kind: "resume" }>["target"];
 
+/** Kontekst rozstrzygania opcji sesji: tryb pracy, katalog roboczy, położenie sesji i identyfikator procesu. */
 interface LaunchContext {
   /** Sesja interaktywna w terminalu; tryb wydruku i usługi mają wartość `false`. */
   terminal: boolean;
@@ -38,7 +45,11 @@ interface LaunchContext {
   pid?: number;
 }
 
-/** Otwarcie sesji, wybór sesji z wykazu w terminalu albo odmowa z komunikatem i kodem wyjścia 1. */
+/**
+ * Plan otwarcia sesji wyznaczony z opcji wiersza poleceń. Wariant otwarcia niesie gotowy sposób
+ * otwarcia sesji, wariant wyboru udostępnia wykaz sesji w terminalu wraz z funkcją otwarcia wybranej
+ * sesji, a wariant odmowy niesie komunikat kończący uruchomienie kodem wyjścia równym jeden.
+ */
 type LaunchPlan =
   | { kind: "open"; launch: SessionLaunch }
   | { kind: "pick"; sessions: SessionSummary[]; open(sessionId: string): SessionLaunch }
@@ -143,7 +154,16 @@ function resumePlan(options: CliOptions, context: LaunchContext): LaunchPlan {
   return foundPlan(options, { sessionId: value }, readSession(context.place, value)?.cwd, context);
 }
 
-/** Rozstrzyga flagi sesji przed utworzeniem obiektu Engine; odmowa nie tworzy katalogu sesji. */
+/**
+ * Rozstrzyga opcje wiersza poleceń dotyczące sesji na plan otwarcia sesji przed utworzeniem Code CLI.
+ *
+ * Najpierw sprawdzane są wzajemne zależności opcji; ich naruszenie kończy się odmową. Odmowa nie
+ * tworzy katalogu sesji ani żadnego pliku na dysku.
+ *
+ * @param options Opcje sesji pochodzące z wiersza poleceń.
+ * @param context Kontekst rozstrzygania obejmujący tryb pracy, katalog roboczy i położenie sesji.
+ * @returns Plan otwarcia sesji: otwarcie, wybór z wykazu albo odmowa z komunikatem.
+ */
 function sessionLaunchFrom(options: CliOptions, context: LaunchContext): LaunchPlan {
   const refused = checkFlags(options, context);
   if (refused !== undefined) return refuse(refused);
@@ -154,3 +174,11 @@ function sessionLaunchFrom(options: CliOptions, context: LaunchContext): LaunchP
 
 export { NOTHING_TO_RESUME, sessionLaunchFrom };
 export type { LaunchContext, LaunchPlan };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

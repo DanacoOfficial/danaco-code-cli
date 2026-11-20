@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-queue.
 //
-// Kolejka wiadomości klienta: polecenia wpisane w trakcie tury są stosowane, zanim klient je przekaże, a pytania
-// do nadzorcy i debugera są obsługiwane w tym samym oknie. Port fragmentów event_handler.py.
+// Odpowiedzialność: moduł obsługuje kolejkę wiadomości klienta — stosuje polecenia wpisane w trakcie
+// tury, zanim klient je przekaże, dostarcza niewidziane wcześniej wiadomości Danaco Official oraz
+// obsługuje pytania do nadzorcy i debugera w tym samym oknie zdarzenia.
+//
+// Zależności: typ EnvSource, moduł python-format oraz moduły work-mode command-queue, commands,
+// event-modes, event-prompt, event-ports, notice oraz moduły pomocnicze wartości.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { EnvSource } from "../../../config/index.ts";
 import { pythonStrip } from "../python-format.ts";
@@ -39,11 +45,18 @@ function validityCommands(env: EnvSource): number {
   return seconds(env, "DANACO_WORK_COMMAND_VALIDITY", 900, 10);
 }
 
+/**
+ * Odczytuje wartość pola zdarzenia jako tekst.
+ *
+ * @param event Słownik danych zdarzenia.
+ * @param name Nazwa odczytywanego pola.
+ * @returns Reprezentacja tekstowa wartości pola albo łańcuch pusty, gdy pole jest fałszywe.
+ */
 function text(event: PyDict, name: string): string {
   return pyTruthy(event[name]) ? pyStr(event[name]) : "";
 }
 
-/** Zapamiętuje wiadomości już obecne w transkrypcie, żeby nie były później dostarczane ani stosowane. */
+/** Zapamiętuje wiadomości już obecne w transkrypcie, aby nie były ponownie dostarczane ani stosowane. */
 function initializeQueue(ctx: EventContext, event: PyDict, session: string, store: PromptStore): void {
   void ctx;
   const entries = queueMessages(pyTruthy(event["transcript_path"]) ? pyStr(event["transcript_path"]) : null);
@@ -247,3 +260,8 @@ function handleDebuggerQuestion(ctx: EventContext, event: PyDict, session: strin
 }
 
 export { seconds, validityCommands, initializeQueue, receiveQueue, supervisionAfterCommand, commandsWithQueue, handleSupervisorQuestion, handleDebuggerQuestion };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

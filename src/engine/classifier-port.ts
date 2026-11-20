@@ -3,29 +3,48 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Port modelu klasyfikatora bezpieczeństwa nad klientem API sesji, podpinany po utworzeniu klienta.
+// Moduł: port modelu klasyfikatora bezpieczeństwa Code CLI.
+// Odpowiedzialność: moduł udostępnia port modelu klasyfikatora działający nad klientem API sesji oraz
+// wariant z opóźnionym podpięciem, który zwraca błąd niedostępności do czasu powiązania klienta.
+// Zależności: moduł korzysta z funkcji ok i err oraz typu Result modułu shared, typów portu modułu
+// permissions oraz typów komunikatów modułu sdk.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { ClassifierModelPort, ClassifierPortError, ClassifierPortErrorCode } from "../permissions/types.ts";
 import type { Message, MessageCreateParams } from "../sdk/types.ts";
 
+/** Funkcja tworząca komunikat modelu na podstawie parametrów żądania oraz sygnału przerwania. */
 type CreateMessage = (params: MessageCreateParams, options: { signal: AbortSignal }) => Promise<Message>;
 
+/**
+ * Port klasyfikatora z opóźnionym powiązaniem: pole `port` jest udostępniane od razu, a metoda `bind`
+ * podpina rzeczywisty port modelu po utworzeniu klienta API sesji.
+ */
 interface LateClassifierPort {
   port: ClassifierModelPort;
   bind(port: ClassifierModelPort): void;
 }
 
+/** Buduje wynik błędu portu klasyfikatora o podanym kodzie oraz komunikacie. */
 function failure(code: ClassifierPortErrorCode, message: string): Result<never, ClassifierPortError> {
   return err({ code, message });
 }
 
+/** Łączy bloki tekstowe komunikatu modelu w jeden napis, pomijając bloki nietekstowe. */
 function textOf(message: Message): string {
   return message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
 }
 
-/** Pusty model żądania oznacza model sesji; odpowiedź bez tekstu jest błędem, a nie werdyktem. */
+/**
+ * Tworzy port modelu klasyfikatora nad funkcją tworzenia komunikatów klienta API sesji. Puste pole
+ * modelu w żądaniu oznacza użycie modelu bieżącej sesji, a odpowiedź pozbawiona tekstu jest traktowana
+ * jako błąd portu, a nie jako werdykt klasyfikatora.
+ *
+ * @param create Funkcja tworząca komunikat modelu dla przekazanych parametrów oraz sygnału przerwania.
+ * @param sessionModel Funkcja zwracająca nazwę modelu bieżącej sesji używaną przy pustym polu modelu.
+ * @returns Port modelu klasyfikatora gotowy do oceny żądań bezpieczeństwa.
+ */
 function classifierModelPort(create: CreateMessage, sessionModel: () => string): ClassifierModelPort {
   return {
     async complete(request, signal) {
@@ -45,7 +64,12 @@ function classifierModelPort(create: CreateMessage, sessionModel: () => string):
   };
 }
 
-/** Przed podpięciem klienta wywołanie zwraca błąd niedostępności. */
+/**
+ * Tworzy port klasyfikatora z opóźnionym powiązaniem. Do chwili wywołania metody `bind` każde wywołanie
+ * portu zwraca błąd niedostępności, co pozwala udostępnić port przed utworzeniem klienta API sesji.
+ *
+ * @returns Obiekt z gotowym portem oraz metodą `bind` podpinającą rzeczywisty port modelu.
+ */
 function lateClassifierPort(): LateClassifierPort {
   let bound: ClassifierModelPort | undefined;
   return {
@@ -61,3 +85,9 @@ function lateClassifierPort(): LateClassifierPort {
 
 export { classifierModelPort, lateClassifierPort };
 export type { CreateMessage, LateClassifierPort };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

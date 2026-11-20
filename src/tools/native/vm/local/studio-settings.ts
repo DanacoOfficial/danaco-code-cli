@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/studio-settings — konfiguracja sandboxa projektowego puli lokalnej.
+ *
+ * Odpowiedzialność: moduł definiuje grupę ustawień sandboxa projektowego, odczytuje jej wartości, wyznacza
+ * rodzaje sandboxa z przypisanymi profilami publicznymi oraz udostępnia funkcje odczytu list, par klucz-wartość
+ * i wymiarów z ustawień.
+ *
+ * Zależności: moduł korzysta z typu źródła środowiska, z gałęzi konfiguracji oraz z wykazu profili publicznych.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { EnvSource } from "../../core/index.ts";
 import { LOCAL_PREFIX, readBranch } from "../branches.ts";
@@ -9,7 +20,10 @@ import { STUDIO_PROFILES } from "../names.ts";
 
 const STUDIO_PREFIX = LOCAL_PREFIX + "STUDIO_";
 
-/** Wartości domyślne gałęzi `DANACO_VM_LOCAL_STUDIO_<NAZWA>`; opis każdej zmiennej w README programu. */
+/**
+ * Ustawienia sandboxa projektowego puli lokalnej odczytywane z gałęzi `DANACO_VM_LOCAL_STUDIO_<NAZWA>`. Każde pole
+ * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
+ */
 const STUDIO = {
   MIN_CPUS: 2,
   MIN_MEMORY_MB: 4096,
@@ -120,24 +134,45 @@ const STUDIO = {
   RENDER_COMPOSITION_WORKERS: 4,
 } as const;
 
+/** Komplet ustawień sandboxa projektowego po odczytaniu wartości z gałęzi konfiguracji. */
 type StudioSettings = Branch<typeof STUDIO>;
 
-/** Rodzaj sandboxa (strefa `design-studio-<rodzaj>`) z profilami publicznymi w kolejności konfiguracji. */
+/**
+ * Rodzaj sandboxa projektowego odpowiadający puli `design-studio-<rodzaj>`. Pola wskazują nazwę rodzaju oraz listę
+ * profili publicznych w kolejności konfiguracji.
+ */
 interface StudioKind {
   name: string;
   profiles: string[];
 }
 
+/**
+ * Odczytuje komplet ustawień sandboxa projektowego ze wskazanego źródła środowiska.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @returns Komplet ustawień sandboxa projektowego.
+ */
 function readStudioSettings(env: EnvSource): StudioSettings {
   return readBranch(env, STUDIO_PREFIX, STUDIO);
 }
 
-/** Lista słów ustawienia rozdzielonych białymi znakami (programy, pakiety, argumenty); wartość `-` oznacza listę pustą. */
+/**
+ * Rozdziela wartość ustawienia na słowa według białych znaków; wartość złożona z pojedynczego łącznika oznacza
+ * listę pustą.
+ *
+ * @param text Wartość ustawienia.
+ * @returns Lista słów wyprowadzona z wartości.
+ */
 function words(text: string): string[] {
   return text.trim() === "-" ? [] : text.split(/\s+/).filter((word) => word !== "");
 }
 
-/** Rodzaje z `KINDS` (`rodzaj=profil,profil;…`); profile spoza wykazu publicznego są pomijane. */
+/**
+ * Wyprowadza rodzaje sandboxa projektowego z ustawienia rodzajów, pomijając profile spoza wykazu publicznego.
+ *
+ * @param settings Ustawienia sandboxa projektowego wskazujące ustawienie rodzajów.
+ * @returns Lista rodzajów sandboxa projektowego.
+ */
 function studioKinds(settings: StudioSettings): StudioKind[] {
   const kinds: StudioKind[] = [];
   for (const part of settings.KINDS.split(";")) {
@@ -148,18 +183,36 @@ function studioKinds(settings: StudioSettings): StudioKind[] {
   return kinds;
 }
 
+/**
+ * Wyznacza rodzaj sandboxa projektowego obejmujący wskazany profil publiczny.
+ *
+ * @param settings Ustawienia sandboxa projektowego.
+ * @param profile Nazwa profilu publicznego.
+ * @returns Rodzaj sandboxa projektowego albo wartość pusta, gdy profil nie należy do żadnego rodzaju.
+ */
 function kindOfProfile(settings: StudioSettings, profile: string): StudioKind | undefined {
   return studioKinds(settings).find((kind) => kind.profiles.includes(profile));
 }
 
-/** Polecenie narzędzia głównego profilu publicznego (`TOOL_<PROFIL>`). */
+/**
+ * Wyprowadza polecenie narzędzia głównego dla wskazanego profilu publicznego.
+ *
+ * @param settings Ustawienia sandboxa projektowego wskazujące polecenia narzędzi profili.
+ * @param profile Nazwa profilu publicznego.
+ * @returns Polecenie narzędzia głównego profilu albo lista pusta, gdy nie jest określone.
+ */
 function toolCommand(settings: StudioSettings, profile: string): string[] {
   const key = "TOOL_" + profile.toUpperCase();
   const value = (settings as Record<string, unknown>)[key];
   return typeof value === "string" ? words(value) : [];
 }
 
-/** Pary `klucz=wartość` rozdzielone średnikami. */
+/**
+ * Rozpoznaje pary klucz-wartość rozdzielone średnikami w wartości ustawienia.
+ *
+ * @param text Wartość ustawienia.
+ * @returns Odwzorowanie kluczy na wartości.
+ */
 function pairs(text: string): Record<string, string> {
   const found: Record<string, string> = {};
   for (const part of text.split(";")) {
@@ -169,7 +222,12 @@ function pairs(text: string): Record<string, string> {
   return found;
 }
 
-/** Wymiary `SZERxWYS` z ustawienia; wartość nieczytelna daje `null`. */
+/**
+ * Rozpoznaje parę wymiarów zapisaną w postaci `<szerokość>x<wysokość>` z wartości ustawienia.
+ *
+ * @param text Wartość ustawienia.
+ * @returns Para wymiarów albo wartość pusta, gdy zapis jest nieczytelny.
+ */
 function dimensions(text: string): [number, number] | null {
   const match = /^(\d+)x(\d+)/.exec(text.trim());
   return match === null ? null : [Number(match[1]), Number(match[2])];
@@ -177,3 +235,11 @@ function dimensions(text: string): [number, number] | null {
 
 export { STUDIO, STUDIO_PREFIX, readStudioSettings, words, studioKinds, kindOfProfile, toolCommand, pairs, dimensions };
 export type { StudioSettings, StudioKind };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

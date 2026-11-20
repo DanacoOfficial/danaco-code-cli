@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: workspace (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł normalizuje i kontroluje zakresy zapisu agentów, wykrywa ich
+//   nakładanie się, przygotowuje miejsce pracy agenta wraz z opcjonalnym worktree oraz ustala
+//   stan zmian w katalogu agenta względem rewizji wyjściowej.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu `ToolError`
+//   i typ `ToolContext` rdzenia narzędzi natywnych oraz typy wpisu i magazynu z modułu `store`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
@@ -8,16 +17,29 @@ import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
 import type { AgentRecord, AgentStore } from "./store.ts";
 
-/** Najwyższa liczba katalogów w `write_scope`. */
+/** Stała określa najwyższą dopuszczalną liczbę katalogów w zakresie zapisu agenta (`write_scope`). */
 const MAX_SCOPE_DIRS = 10;
 
-/** Czy dwie ścieżki nakładają się: równe albo jedna jest przodkiem drugiej. */
+/**
+ * Ocenia, czy dwie ścieżki nakładają się, to jest czy są równe albo jedna jest przodkiem drugiej.
+ *
+ * @param left Pierwsza porównywana ścieżka.
+ * @param right Druga porównywana ścieżka.
+ * @returns Wartość prawda, gdy ścieżki nakładają się; w przeciwnym razie wartość fałsz.
+ */
 function overlap(left: string, right: string): boolean {
   const a = left.replace(/\/+$/, "");
   const b = right.replace(/\/+$/, "");
   return a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
 }
 
+/**
+ * Rozwiązuje ścieżkę do postaci rzeczywistej, usuwając dowiązania symboliczne; przy niepowodzeniu
+ * zwraca ścieżkę jedynie znormalizowaną.
+ *
+ * @param path Ścieżka wejściowa do rozwiązania.
+ * @returns Rzeczywista ścieżka albo ścieżka znormalizowana, gdy rozwiązanie nie jest możliwe.
+ */
 function realPath(path: string): string {
   try {
     return realpathSync(path);
@@ -26,7 +48,15 @@ function realPath(path: string): string {
   }
 }
 
-/** `write_scope` jako ścieżki bezwzględne bez powtórzeń; ścieżka zbyt ogólna jest błędem. */
+/**
+ * Przekształca zakres zapisu w listę ścieżek bezwzględnych bez powtórzeń, rozwiązując ścieżki
+ * względne względem katalogu roboczego.
+ *
+ * @param scope Lista katalogów zakresu zapisu podana przez wywołującego.
+ * @param cwd Katalog roboczy, względem którego rozwiązywane są ścieżki względne.
+ * @returns Lista ścieżek bezwzględnych zakresu zapisu bez powtórzeń.
+ * @throws ToolError, gdy którakolwiek ścieżka jest zbyt ogólna, aby wyznaczać bezpieczny zakres.
+ */
 function normalizeScope(scope: readonly string[], cwd: string): string[] {
   const out: string[] = [];
   for (const item of scope) {
@@ -45,6 +75,14 @@ interface ScopeCollision {
   theirs: string;
 }
 
+/**
+ * Wyszukuje kolizję podanego zakresu zapisu z zakresem zapisu pracującego agenta sesji.
+ *
+ * @param scope Zakres zapisu sprawdzany względem pracujących agentów.
+ * @param agents Wpisy agentów sesji brane pod uwagę przy wykrywaniu kolizji.
+ * @param except Numer agenta pomijanego w porównaniu; wartość zero nie pomija żadnego.
+ * @returns Opis pierwszej znalezionej kolizji albo wartość `null`, gdy kolizji nie ma.
+ */
 function scopeCollision(scope: readonly string[], agents: readonly AgentRecord[], except = 0): ScopeCollision | null {
   for (const agent of agents) {
     if (agent.state !== "working" || agent.number === except) continue;
@@ -53,7 +91,12 @@ function scopeCollision(scope: readonly string[], agents: readonly AgentRecord[]
   return null;
 }
 
-/** Pary pracujących agentów o nakładających się zakresach zapisu. */
+/**
+ * Wyznacza opisy par pracujących agentów, których zakresy zapisu nakładają się.
+ *
+ * @param agents Wpisy agentów sesji, spośród których brani są agenci pracujący.
+ * @returns Lista tekstowych opisów kolizji; lista pusta, gdy nakładań nie ma.
+ */
 function scopeOverlaps(agents: readonly AgentRecord[]): string[] {
   const working = agents.filter((agent) => agent.state === "working");
   const found: string[] = [];
@@ -72,6 +115,14 @@ interface GitOutcome {
   text: string;
 }
 
+/**
+ * Uruchamia polecenie git w katalogu agenta i zwraca powodzenie oraz oczyszczone wyjście.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiany jest proces polecenia.
+ * @param cwd Katalog roboczy polecenia git.
+ * @param args Argumenty polecenia git.
+ * @returns Wynik polecenia z informacją o powodzeniu i oczyszczonym tekstem wyjścia; niepowodzenie uruchomienia zwraca komunikat błędu.
+ */
 async function git(context: ToolContext, cwd: string, args: string[]): Promise<GitOutcome> {
   try {
     const outcome = await context.spawn({ argv: ["git", ...args], cwd, env: { LC_ALL: "C", GIT_TERMINAL_PROMPT: "0" }, timeoutMs: 30_000, captureChars: 20_000 });
@@ -116,6 +167,13 @@ interface WorkspaceChanges {
   stat: string;
 }
 
+/**
+ * Ustala stan zmian w katalogu agenta: pliki poza rewizją oraz zestawienie zmian względem rewizji wyjściowej.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane są polecenia git.
+ * @param record Wpis agenta, którego katalog jest badany.
+ * @returns Stan zmian z informacją o dostępności repozytorium, plikach poza rewizją i zestawieniu zmian.
+ */
 async function workspaceChanges(context: ToolContext, record: AgentRecord): Promise<WorkspaceChanges> {
   const status = await git(context, record.directory, ["status", "--porcelain"]);
   if (!status.ok) return { available: false, uncommitted: [], stat: "" };
@@ -124,7 +182,13 @@ async function workspaceChanges(context: ToolContext, record: AgentRecord): Prom
   return { available: true, uncommitted, stat: stat.ok ? stat.text : "" };
 }
 
-/** Jednowierszowy opis zmian niezapisanych w rewizji; pusty tekst, gdy ich nie ma albo brak repozytorium. */
+/**
+ * Buduje jednowierszowy opis plików niezapisanych w rewizji na podstawie stanu zmian katalogu.
+ *
+ * @param changes Stan zmian katalogu agenta.
+ * @param limit Najwyższa liczba nazw plików wymienionych wprost; pozostałe są zliczane.
+ * @returns Opis plików poza rewizją albo pusty tekst, gdy ich nie ma lub repozytorium jest niedostępne.
+ */
 function uncommittedLine(changes: WorkspaceChanges, limit = 5): string {
   if (!changes.available || changes.uncommitted.length === 0) return "";
   const shown = changes.uncommitted.slice(0, limit).join(", ");
@@ -134,3 +198,11 @@ function uncommittedLine(changes: WorkspaceChanges, limit = 5): string {
 
 export { MAX_SCOPE_DIRS, normalizeScope, overlap, prepareWorkspace, scopeCollision, scopeOverlaps, uncommittedLine, workspaceChanges };
 export type { ScopeCollision, Workspace, WorkspaceChanges };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

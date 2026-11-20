@@ -1,11 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/hook-rules-core.
 //
-// Wspólna część oceny reguł własnych hooków: stałe, walidacja dokumentu reguł, fakty o zdarzeniu
-// i dopasowanie. Zachowanie odpowiada hook_rules.py, a każda różnica opisana jest przy
-// odpowiednim miejscu.
+// Odpowiedzialność: moduł stanowi wspólną część oceny reguł własnych — definiuje stałe, walidację
+// dokumentu reguł, fakty o zdarzeniu oraz dopasowanie reguł do faktów.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config, typ EnvSource oraz moduły pomocnicze
+// work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -958,3 +962,8 @@ export {
   isIntValue, isRealNumber,
 };
 export type { HookRulesDeps, Reason, SchemaError, ValidationResult, V };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

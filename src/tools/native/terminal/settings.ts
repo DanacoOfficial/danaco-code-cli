@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: settings (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odczytuje ustawienia Operatora programu Danaco Terminal ze zmiennych
+//   konfiguracji o przedrostku DANACO_TOOLS_TERMINAL_ i udostępnia je jako sprawdzony zestaw
+//   wartości z zastosowanymi wartościami domyślnymi i ograniczeniami zakresu.
+// Zależności: typ EnvSource z modułu wspólnego narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../core/index.ts";
 
@@ -40,16 +48,26 @@ interface TerminalSettings {
   isolation: IsolationPolicy;
 }
 
+/** Polityka izolacji poleceń od katalogów stanu Operatora: automatyczna, wymagana albo wyłączona. */
 type IsolationPolicy = "auto" | "on" | "off";
 const ISOLATION_POLICIES: readonly IsolationPolicy[] = ["auto", "on", "off"];
 
+/** Domyślne doręczanie zdarzenia końcowego polecenia: zawsze, wyłącznie przy błędzie albo bez zdarzenia. */
 type NotifyMode = "exit" | "error" | "none";
 const NOTIFY_MODES: readonly NotifyMode[] = ["exit", "error", "none"];
 
+/**
+ * Rozpoznaje tryb doręczania zdarzenia końcowego podany w wywołaniu.
+ *
+ * @param value Wartość wskazana przez wywołującego, oceniana wobec dozwolonych trybów.
+ * @param fallback Tryb przyjmowany, gdy wartość nie odpowiada żadnemu dozwolonemu trybowi.
+ * @returns Rozpoznany tryb doręczania albo wartość zastępcza.
+ */
 function notifyMode(value: unknown, fallback: NotifyMode): NotifyMode {
   return NOTIFY_MODES.find((mode) => mode === value) ?? fallback;
 }
 
+/** Domyślny wykaz programów budowania i instalacji, dla których wynik jest skracany do samego wiersza stanu przy powodzeniu. */
 const DEFAULT_QUIET_COMMANDS = [
   "make",
   "npm install",
@@ -92,6 +110,14 @@ function text(env: EnvSource, name: string, fallback: string): string {
   return raw === "" ? fallback : raw;
 }
 
+/**
+ * Odczytuje ustawienia Operatora programu Danaco Terminal ze zmiennych konfiguracji o przedrostku
+ * DANACO_TOOLS_TERMINAL_, stosując wartości domyślne oraz ograniczenia zakresu dla brakujących
+ * albo niepoprawnych wartości.
+ *
+ * @param env Źródło zmiennych konfiguracji, z którego odczytywane są ustawienia.
+ * @returns Komplet sprawdzonych ustawień programu Danaco Terminal.
+ */
 function readTerminalSettings(env: EnvSource): TerminalSettings {
   return {
     maxMemMb: integer(env, "MAX_MEM_MB", 0),
@@ -119,3 +145,11 @@ function readTerminalSettings(env: EnvSource): TerminalSettings {
 
 export { readTerminalSettings, notifyMode, DEFAULT_QUIET_COMMANDS, NOTIFY_MODES };
 export type { TerminalSettings, DestructivePolicy, NotifyMode, IsolationPolicy };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

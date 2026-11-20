@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/review (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie samokontroli różnic przed rewizją oraz
+//   współdzielone procedury kontroli wykorzystywane przy tworzeniu rewizji. Wykrywa sekrety
+//   i poświadczenia, pliki poza zakresem zapisu, zmieniony kod bez zmienionych testów,
+//   znaczniki konfliktu, końcowe białe znaki i pozostawione polecenia diagnostyczne oraz
+//   sprawdza format komunikatu; narzędzie niczego nie zmienia.
+// Zależności: operacje synchroniczne systemu plików z modułu `node:fs`, procedury modułu
+//   `node:path`, narzędzia rdzenia (w tym maskowanie wartości wrażliwych) oraz moduły
+//   `common`, `patch`, `policy`, `runner`, `settings` i `status` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
@@ -17,7 +29,9 @@ import { changedPaths } from "./status.ts";
 import type { ParsedStatus } from "./status.ts";
 
 type Severity = "block" | "warn";
+/** Rodzaj kontroli samokontroli: sekrety, zakres zapisu, testy, komunikat albo styl. */
 type Check = "secrets" | "scope" | "tests" | "message" | "style";
+/** Zakres zmian obejmowanych samokontrolą: indeks, zmiany robocze albo wszystko względem HEAD. */
 type ReviewScope = "staged" | "working" | "all";
 
 /** Znalezisko samokontroli: waga, rodzaj, plik, wiersz nowej wersji (0 dla całego pliku) i opis. */
@@ -41,6 +55,7 @@ interface KnownState {
   status?: ParsedStatus | Promise<ParsedStatus>;
 }
 
+/** Żądanie samokontroli: zmiany do sprawdzenia, zestaw kontroli, komunikat rewizji oraz zakres zapisu. */
 interface ReviewRequest {
   changes: Changes;
   checks: ReadonlySet<Check>;
@@ -48,6 +63,7 @@ interface ReviewRequest {
   scope: string[];
 }
 
+/** Pełny zestaw kontroli samokontroli wykonywanych domyślnie, gdy wywołanie nie wybiera kontroli. */
 const CHECKS: readonly Check[] = ["secrets", "scope", "tests", "message", "style"];
 const MESSAGE_FILE = "(komunikat)";
 const UNTRACKED_MAX_BYTES = 512 * 1024;
@@ -59,6 +75,7 @@ const DIAGNOSTIC = /\bconsole\.(log|debug)\(|\bdebugger\b|\bdbg!\(|\bpdb\.set_tr
 const CONFLICT = /^(<{7}|>{7}) /;
 const NO_NEWLINE = "\\ No newline at end of file";
 
+/** Klucz potwierdzenia znaleziska: ścieżka z numerem wiersza albo sama ścieżka, gdy znalezisko dotyczy całego pliku. */
 function findingKey(finding: Finding): string {
   return finding.line > 0 ? finding.file + ":" + String(finding.line) : finding.file;
 }
@@ -178,6 +195,7 @@ async function testFindings(git: Git, root: string, changes: Changes): Promise<F
   });
 }
 
+/** Znaleziska formatu komunikatu rewizji wobec standardu Conventional Commits oraz reguł tematu. */
 function messageFindings(message: string, settings: GitSettings): Finding[] {
   const lines = message.trim().split("\n");
   const header = lines[0] ?? "";
@@ -204,10 +222,12 @@ async function review(git: Git, root: string, request: ReviewRequest): Promise<F
   return [...findings.filter((finding) => finding.severity === "block"), ...findings.filter((finding) => finding.severity === "warn")];
 }
 
+/** Wiersz tekstowy znaleziska: znacznik wagi, klucz, rodzaj oraz opis. */
 function findingLine(finding: Finding): string {
   return (finding.severity === "block" ? "B " : "U ") + findingKey(finding) + " " + finding.type + ": " + finding.detail;
 }
 
+/** Werdykt samokontroli: BLOKADA przy znaleziskach blokujących, UWAGI przy samych uwagach, inaczej CZYSTO. */
 function verdictOf(findings: readonly Finding[]): string {
   if (findings.some((finding) => finding.severity === "block")) return "BLOKADA";
   return findings.length > 0 ? "UWAGI" : "CZYSTO";
@@ -267,3 +287,11 @@ const gitReview = defineTool<Input>({
 
 export { gitReview, gatherChanges, review, resolveScope, findingKey, findingLine, verdictOf, messageFindings, CHECKS };
 export type { KnownState, Finding, Changes, Check, ReviewScope, ReviewRequest };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

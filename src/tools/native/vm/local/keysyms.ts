@@ -1,8 +1,22 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/keysyms — odwzorowanie nazw klawiszy i znaków na kody symboli klawiatury.
+ *
+ * Odpowiedzialność: moduł odwzorowuje nazwy klawiszy, znaki tekstu oraz kombinacje klawiszy na kody symboli
+ * klawiatury wykorzystywane przez sterowanie ekranem zdalnym, obsługując znaki Latin-1, znaki Unicode oraz
+ * klawisze specjalne i funkcyjne.
+ *
+ * Zależności: moduł nie korzysta z zależności zewnętrznych.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
-/** Nazwy klawiszy vncdotool (pula windows) i nazwy X11 xdotool (pula design-studio), małymi literami. */
+/**
+ * Odwzorowanie nazw klawiszy zapisanych małymi literami na kody symboli klawiatury. Tabela obejmuje nazwy
+ * stosowane przez narzędzia sterowania ekranem zdalnym oraz nazwy symboli klawiatury systemu okien.
+ */
 const NAMED_KEYS: Readonly<Record<string, number>> = {
   bsp: 0xff08,
   backspace: 0xff08,
@@ -105,7 +119,13 @@ const RETURN_KEYSYM = 0xff0d;
 const TAB_KEYSYM = 0xff09;
 const SEPARATORS = /[-+]/;
 
-/** Keysym znaku: Latin-1 wprost, pozostałe znaki (w tym polskie litery) jako keysym Unicode `0x01000000 + kod`. */
+/**
+ * Wyznacza kod symbolu klawiatury dla znaku: znaki Latin-1 odwzorowuje wprost, a pozostałe znaki poza obszarem
+ * zastępczym jako kod symbolu Unicode.
+ *
+ * @param codePoint Punkt kodowy znaku.
+ * @returns Kod symbolu klawiatury albo wartość pusta, gdy znak nie ma odpowiednika.
+ */
 function charKeysym(codePoint: number): number | null {
   if (codePoint >= LATIN1_LOW[0] && codePoint <= LATIN1_LOW[1]) return codePoint;
   if (codePoint >= LATIN1_HIGH[0] && codePoint <= LATIN1_HIGH[1]) return codePoint;
@@ -113,7 +133,15 @@ function charKeysym(codePoint: number): number | null {
   return null;
 }
 
-/** Keysymy wklejanego tekstu: koniec wiersza (`\n`, `\r\n`, `\r`) to Return, tabulator to Tab; inny znak sterujący daje `null`. */
+/**
+ * Wyprowadza kody symboli klawiatury dla znaków tekstu; przy włączonej obsłudze znaków sterujących koniec wiersza
+ * odwzorowuje na symbol powrotu karetki, a tabulator na symbol tabulacji, natomiast inny znak sterujący uznaje
+ * za niedozwolony.
+ *
+ * @param text Tekst źródłowy.
+ * @param controls Wartość prawda włącza obsługę znaków sterujących końca wiersza i tabulacji.
+ * @returns Struktura z listą kodów symboli albo wskazanie punktu kodowego znaku niedozwolonego.
+ */
 function textKeysyms(text: string, controls: boolean): { keysyms: number[] } | { invalid: number } {
   const keysyms: number[] = [];
   const normalized = controls ? text.replace(/\r\n?/g, "\n") : text;
@@ -126,18 +154,36 @@ function textKeysyms(text: string, controls: boolean): { keysyms: number[] } | {
   return { keysyms };
 }
 
+/**
+ * Wyznacza kod symbolu klawisza funkcyjnego na podstawie jego nazwy.
+ *
+ * @param name Nazwa klawisza funkcyjnego zapisana małymi literami.
+ * @returns Kod symbolu klawisza funkcyjnego albo wartość pusta, gdy nazwa nie oznacza klawisza funkcyjnego.
+ */
 function functionKey(name: string): number | null {
   const match = /^f([0-9]{1,2})$/.exec(name);
   const number = Number(match?.[1] ?? 0);
   return number >= 1 && number <= FUNCTION_KEYS ? FUNCTION_ONE + number - 1 : null;
 }
 
+/**
+ * Wyznacza kod symbolu cyfry klawiatury numerycznej na podstawie jej nazwy.
+ *
+ * @param name Nazwa cyfry klawiatury numerycznej zapisana małymi literami.
+ * @returns Kod symbolu cyfry klawiatury numerycznej albo wartość pusta, gdy nazwa nie oznacza takiej cyfry.
+ */
 function keypadDigit(name: string): number | null {
   const match = /^kp_?([0-9])$/.exec(name);
   return match === null ? null : KEYPAD_ZERO + Number(match[1]);
 }
 
-/** Keysym jednego członu: nazwa klawisza, F1–F35, cyfra klawiatury numerycznej albo pojedynczy znak. */
+/**
+ * Wyznacza kod symbolu klawiatury dla pojedynczego członu: nazwy klawisza, klawisza funkcyjnego, cyfry klawiatury
+ * numerycznej albo pojedynczego znaku.
+ *
+ * @param part Człon zapisu klawisza.
+ * @returns Kod symbolu klawiatury albo wartość pusta, gdy człon nie ma odpowiednika.
+ */
 function partKeysym(part: string): number | null {
   const name = part.toLowerCase();
   const named = NAMED_KEYS[name] ?? functionKey(name) ?? keypadDigit(name);
@@ -147,8 +193,13 @@ function partKeysym(part: string): number | null {
 }
 
 /**
- * Kombinacja klawiszy jak w brokerze: człony łączone `-` (vncdotool, `ctrl-alt-del`) albo `+` (xdotool, `ctrl+s`);
- * klawisze są wciskane w podanej kolejności i zwalniane w odwrotnej. Zapis jednoznakowy (`-`, `+`) to sam znak.
+ * Wyprowadza kody symboli klawiatury dla kombinacji klawiszy, łącząc człony znakiem łącznika albo znakiem plus;
+ * klawisze są wciskane w podanej kolejności i zwalniane w odwrotnej, a zapis jednoznakowy traktowany jest jako
+ * sam znak.
+ *
+ * @param key Zapis kombinacji klawiszy.
+ * @param maxParts Maksymalna dopuszczalna liczba członów kombinacji.
+ * @returns Lista kodów symboli klawiatury albo wartość pusta, gdy zapis jest niepoprawny.
  */
 function keyCombination(key: string, maxParts: number): number[] | null {
   const parts = [...key].length === 1 ? [key] : key.split(SEPARATORS);
@@ -158,3 +209,11 @@ function keyCombination(key: string, maxParts: number): number[] | null {
 }
 
 export { NAMED_KEYS, charKeysym, textKeysyms, keyCombination };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

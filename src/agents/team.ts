@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/team.
 //
-// Stan zespołu: odczyt i projekcja natywnego pliku `zespol.json` hooka /team do kształtu portu
-// TeamState oraz budowa zgodnego dokumentu dla narzędzi TeamCreate i TeamTeardown.
+// Odpowiedzialność: moduł obsługuje stan zespołu: odczytuje i rzutuje dokument pliku `zespol.json`
+// na kształt portu stanu zespołu oraz buduje zgodny dokument na potrzeby tworzenia i rozwiązywania
+// zespołu.
+//
+// Zależności: operacje systemu plików i ścieżek z bibliotek standardowych; definicja i odczyt grupy
+// konfiguracji z modułu config; typy członka i stanu zespołu z modułu agents/shared-types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,7 +21,7 @@ import type { TeamMember, TeamState } from "./shared-types.ts";
 const TEAM_VERSION = 1;
 const TEAM_FILE_NAME = "zespol.json";
 
-/** Grupa zmiennych TEAM: okres parkowania po rozwiązaniu zespołu, okres odpytywania skrzynki, sesja zdalna i limit rozsyłania. */
+/** Grupa konfiguracji zespołu: okres parkowania po rozwiązaniu zespołu, okres odpytywania skrzynki, sesja zdalna oraz limit rozsyłania. */
 const TEAM = defineGroup("TEAM", {
   TEARDOWN_PARK_MS: { kind: "number", fallback: 30000 },
   INBOX_POLL_MS: { kind: "number", fallback: 700 },
@@ -23,17 +29,29 @@ const TEAM = defineGroup("TEAM", {
   BROADCAST_MAX: { kind: "number", fallback: 20 },
 });
 
+/** Rozpoznane wartości grupy konfiguracji zespołu. */
 type TeamSettings = Values<typeof TEAM.members>;
 
+/**
+ * Odczytuje wartości grupy konfiguracji zespołu.
+ *
+ * @param env Źródło zmiennych konfiguracyjnych.
+ * @returns Rozpoznane wartości konfiguracji zespołu.
+ */
 function readTeamSettings(env: EnvSource): TeamSettings {
   return readGroup(TEAM, env);
 }
 
+/**
+ * Zwraca nazwy zmiennych grupy konfiguracji zespołu.
+ *
+ * @returns Lista nazw zmiennych konfiguracji zespołu.
+ */
 function teamVariableNames(): string[] {
   return groupNames(TEAM);
 }
 
-/** Natywny dokument `zespol.json` z hooka /team; pola czytane przez narzędzia zespołu. */
+/** Dokument stanu zespołu `zespol.json` z polami odczytywanymi przez narzędzia zespołu. */
 interface NativeTeamDoc {
   version: number;
   id?: string;
@@ -56,7 +74,7 @@ interface NativeTeamDoc {
   debugger?: { started: Record<string, unknown>; reported: Record<string, unknown> };
 }
 
-/** Deskryptor roli wejściowej TeamCreate: etykieta i typ agenta. */
+/** Opis roli wejściowej przy tworzeniu zespołu: etykieta, typ agenta oraz opcjonalny model. */
 interface RoleInput {
   label?: string;
   type?: string;
@@ -77,7 +95,12 @@ function isNativeTeamDoc(value: unknown): value is NativeTeamDoc {
   return doc["version"] === TEAM_VERSION && typeof doc["state"] === "string";
 }
 
-/** Członkowie wyprowadzeni z definicji ról dokumentu. */
+/**
+ * Wyprowadza członków zespołu z definicji ról dokumentu.
+ *
+ * @param roles Mapa definicji ról albo wartość niezdefiniowana.
+ * @returns Lista członków zespołu wyprowadzonych z ról.
+ */
 function roleMembers(roles: Record<string, unknown> | undefined): TeamMember[] {
   if (!roles) return [];
   const members: TeamMember[] = [];
@@ -88,7 +111,12 @@ function roleMembers(roles: Record<string, unknown> | undefined): TeamMember[] {
   return members;
 }
 
-/** Członkowie wyprowadzeni ze zleceń (uruchomionych agentów) dokumentu. */
+/**
+ * Wyprowadza członków zespołu ze zleceń dokumentu, to jest z uruchomionych agentów.
+ *
+ * @param orders Lista zleceń albo wartość niezdefiniowana.
+ * @returns Lista członków zespołu wyprowadzonych ze zleceń.
+ */
 function orderMembers(orders: unknown[] | undefined): TeamMember[] {
   if (!orders) return [];
   const members: TeamMember[] = [];
@@ -104,11 +132,22 @@ function orderMembers(orders: unknown[] | undefined): TeamMember[] {
   return members;
 }
 
+/**
+ * Zestawia członków zespołu z ról oraz zleceń dokumentu.
+ *
+ * @param doc Dokument stanu zespołu.
+ * @returns Połączona lista członków zespołu.
+ */
 function teamMembers(doc: NativeTeamDoc): TeamMember[] {
   return [...roleMembers(doc.roles), ...orderMembers(doc.orders)];
 }
 
-/** Projekcja natywnego dokumentu na kształt portu TeamState. */
+/**
+ * Rzutuje dokument stanu zespołu na kształt portu stanu zespołu.
+ *
+ * @param doc Dokument stanu zespołu.
+ * @returns Stan zespołu w kształcie portu.
+ */
 function projectTeamState(doc: NativeTeamDoc): TeamState {
   return {
     version: doc.version,
@@ -119,17 +158,30 @@ function projectTeamState(doc: NativeTeamDoc): TeamState {
   };
 }
 
+/**
+ * Ustala, czy zespół jest w stanie aktywnym.
+ *
+ * @param doc Dokument stanu zespołu.
+ * @returns Wartość prawdziwa, gdy zespół jest aktywny; w przeciwnym razie wartość fałszywa.
+ */
 function isActive(doc: NativeTeamDoc): boolean {
   return doc.state === "active";
 }
 
-/** Czy zespół w parkingu po rozwiązaniu już wygasł i można utworzyć nowy. */
+/**
+ * Ustala, czy okres parkowania zespołu po rozwiązaniu wygasł i można utworzyć nowy zespół.
+ *
+ * @param doc Dokument stanu zespołu.
+ * @param nowMs Bieżący znacznik czasu w milisekundach.
+ * @returns Wartość prawdziwa, gdy okres parkowania wygasł; w przeciwnym razie wartość fałszywa.
+ */
 function parkExpired(doc: NativeTeamDoc, nowMs: number): boolean {
   if (doc.state !== "stopped") return false;
   const until = doc.park_until;
   return until === null || until === undefined || nowMs >= until;
 }
 
+/** Zestaw wejściowy tworzenia zespołu obejmujący nazwę, sesję, konto, katalogi, budżet, zadanie, notatki, role oraz identyfikator. */
 interface CreateInput {
   name: string;
   session?: string;
@@ -143,7 +195,13 @@ interface CreateInput {
   id: string;
 }
 
-/** Buduje dokument zgodny z hookiem /team dla nowego zespołu (stan aktywny). */
+/**
+ * Buduje dokument stanu zespołu dla nowego zespołu w stanie aktywnym.
+ *
+ * @param input Zestaw wejściowy tworzenia zespołu.
+ * @param nowIso Bieżący znacznik czasu w formacie ISO.
+ * @returns Dokument stanu zespołu opisujący nowy zespół.
+ */
 function buildCreateDoc(input: CreateInput, nowIso: string): NativeTeamDoc {
   const roles: Record<string, unknown> = {};
   for (const [key, def] of Object.entries(input.roles ?? {})) roles[key] = { label: def.label ?? key, type: def.type ?? key, ...(def.model !== undefined ? { model: def.model } : {}) };
@@ -170,22 +228,41 @@ function buildCreateDoc(input: CreateInput, nowIso: string): NativeTeamDoc {
   };
 }
 
-/** Oznacza dokument jako rozwiązany z okresem parkowania. */
+/**
+ * Oznacza dokument stanu zespołu jako rozwiązany i ustawia okres parkowania.
+ *
+ * @param doc Dokument stanu zespołu.
+ * @param nowIso Bieżący znacznik czasu w formacie ISO.
+ * @param nowMs Bieżący znacznik czasu w milisekundach.
+ * @param parkMs Okres parkowania w milisekundach.
+ * @returns Zaktualizowany dokument stanu zespołu w stanie rozwiązanym.
+ */
 function teardownDoc(doc: NativeTeamDoc, nowIso: string, nowMs: number, parkMs: number): NativeTeamDoc {
   return { ...doc, state: "stopped", stopped_at: nowIso, park_until: nowMs + parkMs, updated_at: nowIso };
 }
 
+/**
+ * Buduje ścieżkę pliku stanu zespołu w katalogu sesji.
+ *
+ * @param sessionDir Katalog sesji.
+ * @returns Ścieżka pliku stanu zespołu.
+ */
 function teamFilePath(sessionDir: string): string {
   return join(sessionDir, TEAM_FILE_NAME);
 }
 
-/** Wejście–wyjście pliku zespołu; wstrzykiwane, aby test nie dotykał dysku. */
+/** Port wejścia-wyjścia pliku zespołu udostępniający odczyt, zapis oraz sprawdzenie istnienia pliku. */
 interface TeamIo {
   readText(path: string): string | null;
   writeText(path: string, content: string): void;
   exists(path: string): boolean;
 }
 
+/**
+ * Tworzy port wejścia-wyjścia pliku zespołu oparty na systemie plików.
+ *
+ * @returns Port wejścia-wyjścia pliku zespołu wykonujący operacje na systemie plików.
+ */
 function nodeTeamIo(): TeamIo {
   return {
     readText(path: string): string | null {
@@ -207,7 +284,7 @@ function nodeTeamIo(): TeamIo {
   };
 }
 
-/** Magazyn stanu zespołu nad plikiem `zespol.json`. */
+/** Magazyn stanu zespołu operujący na pliku `zespol.json` za pośrednictwem portu wejścia-wyjścia. */
 class TeamStore {
   readonly #io: TeamIo;
 
@@ -215,6 +292,12 @@ class TeamStore {
     this.#io = io;
   }
 
+  /**
+   * Odczytuje i rozkłada dokument stanu zespołu z pliku.
+   *
+   * @param path Ścieżka pliku stanu zespołu.
+   * @returns Dokument stanu zespołu albo wartość null, gdy pliku nie ma lub jest nieprawidłowy.
+   */
   readDoc(path: string): NativeTeamDoc | null {
     const text = this.#io.readText(path);
     if (text === null) return null;
@@ -226,11 +309,24 @@ class TeamStore {
     }
   }
 
+  /**
+   * Odczytuje stan zespołu z pliku i rzutuje go na kształt portu stanu zespołu.
+   *
+   * @param path Ścieżka pliku stanu zespołu.
+   * @returns Stan zespołu albo wartość null, gdy pliku nie ma lub jest nieprawidłowy.
+   */
   read(path: string): TeamState | null {
     const doc = this.readDoc(path);
     return doc === null ? null : projectTeamState(doc);
   }
 
+  /**
+   * Zapisuje dokument stanu zespołu do pliku.
+   *
+   * @param path Ścieżka pliku stanu zespołu.
+   * @param doc Dokument stanu zespołu do zapisania.
+   * @remarks Metoda zapisuje plik za pośrednictwem portu wejścia-wyjścia.
+   */
   writeDoc(path: string, doc: NativeTeamDoc): void {
     this.#io.writeText(path, JSON.stringify(doc, null, 2));
   }
@@ -256,3 +352,8 @@ export {
   TeamStore,
 };
 export type { NativeTeamDoc, RoleInput, CreateInput, TeamSettings, TeamIo };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

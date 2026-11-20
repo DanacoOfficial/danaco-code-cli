@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Komenda `/account`: operacje na rejestrze kont (lista, przełączenie, logowanie, wylogowanie)
-// z wynikiem tekstowym dla terminala i modelem widoku dla klienta okienkowego.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gateway/account-command (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł obsługuje polecenie `/account`, realizując operacje na rejestrze kont —
+//   wypisanie listy kont, przełączenie konta aktywnego, zalogowanie oraz wylogowanie — i zwracając
+//   wynik w postaci tekstowej dla terminala oraz w postaci modelu widoku dla klienta okienkowego.
+// Zależności: konstruktory modelu widoku z sektora widoku, typy i błąd rejestru kont oraz procedura
+//   walidacji nazwy konta z modułu konfiguracji kont.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { keyValue, markdown, panel, table, viewModel } from "../view/index.ts";
 import type { TableCell, ViewModel } from "../view/index.ts";
@@ -47,6 +53,14 @@ interface AccountCommandResult {
 /** Tekst pomocy komendy. */
 const USAGE = "usage: /account list | switch <name> | login <name> | logout <name>";
 
+/**
+ * Rozpoznaje operację polecenia `/account` na podstawie przekazanych argumentów. Procedura ustala
+ * czasownik oraz opcjonalną nazwę konta, sprawdza liczbę argumentów i poprawność nazwy, a dla
+ * nierozpoznanych albo niekompletnych wywołań zwraca operację `invalid` z komunikatem pomocy.
+ *
+ * @param args Argumenty polecenia w postaci łańcucha znaków albo listy tokenów.
+ * @returns Rozpoznana operacja polecenia opisana typem `AccountAction`.
+ */
 function parseAccountArgs(args: string | readonly string[]): AccountAction {
   const parts = (typeof args === "string" ? args.trim().split(/\s+/) : [...args]).filter((part) => part.length > 0);
   const [verb = "list", name, extra] = parts;
@@ -58,6 +72,15 @@ function parseAccountArgs(args: string | readonly string[]): AccountAction {
   return { kind: verb, name };
 }
 
+/**
+ * Ustala tekstowy opis stanu konta na podstawie jego dostępności oraz blokad. Konto niezaładowane
+ * jest opisywane odpowiednim stanem, konto z blokadą bezterminową jako odrzucone albo wymagające
+ * ponownego logowania, a konto z blokadą terminową jako ograniczone do wskazanego momentu; w
+ * pozostałych przypadkach konto jest dostępne.
+ *
+ * @param account Widok konta zawierający informacje o jego dostępności i blokadach.
+ * @returns Tekstowy opis stanu konta.
+ */
 function accountStatus(account: AccountView): string {
   if (!account.loaded) return "not loaded";
   const permanent = account.exclusions.find((entry) => entry.kind === "replace" || entry.kind === "denied");
@@ -160,6 +183,17 @@ async function perform(action: AccountAction, context: AccountCommandContext): P
   }
 }
 
+/**
+ * Wykonuje polecenie `/account`, rozpoznając operację z argumentów i realizując ją w kontekście
+ * przekazanych zależności. Błąd rejestru kont oraz inne wyjątki są przechwytywane i zwracane jako
+ * wynik nieudany z komunikatem opisującym przyczynę, bez propagacji wyjątku do warstwy wywołującej.
+ *
+ * @param args Argumenty polecenia w postaci łańcucha znaków albo listy tokenów.
+ * @param context Kontekst polecenia z rejestrem kont, grupą sesji oraz opcjonalnymi procedurami
+ *   logowania i unieważnienia.
+ * @returns Obietnica wyniku polecenia z tekstem dla terminala, modelem widoku oraz widokiem kont.
+ * @remarks Operacje `switch`, `login` oraz `logout` modyfikują stan rejestru kont.
+ */
 async function runAccountCommand(args: string | readonly string[], context: AccountCommandContext): Promise<AccountCommandResult> {
   const action = parseAccountArgs(args);
   try {
@@ -172,3 +206,11 @@ async function runAccountCommand(args: string | readonly string[], context: Acco
 
 export { USAGE as ACCOUNT_USAGE, accountStatus, parseAccountArgs, runAccountCommand };
 export type { AccountAction, AccountCommandContext, AccountCommandResult, LoginResult };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

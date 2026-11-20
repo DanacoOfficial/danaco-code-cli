@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-modes.
 //
-// Stosowanie poleceń Danaco Official do stanu sesji w obsłudze UserPromptSubmit: tryb odczytu,
-// tryby agentów, decyzje o dowodach i sprawach, nadzór, debuger, zakres i limit oraz flagi
-// agentów kontroli.
+// Odpowiedzialność: moduł stosuje polecenia Danaco Official do stanu sesji podczas obsługi
+// wiadomości — obejmuje tryb odczytu, tryby agentów, rozstrzygnięcia dotyczące dowodów i spraw,
+// nadzór, debuger, zakres i limit oraz flagi agentów kontroli.
+//
+// Zależności: biblioteki standardowe node:fs i node:path, moduły guards/python-os i python-format
+// oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -766,3 +771,8 @@ export {
   changeWithLog, requestAgentFlag, setRequestAgent, setComplianceAgent, brevityAgentFlag, setBrevityAgent, route,
 };
 export type { Additions, Pair };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

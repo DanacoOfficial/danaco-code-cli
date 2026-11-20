@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-stop-ports.
 //
-// Obsługa zdarzeń Stop, SessionStart i czuwania korzysta z modułów dowodów, weryfikatora oraz z
-// funkcji obsługi narzędzi i procesów w tle wyłącznie przez poniższe porty; każdy odpowiada
-// wywołaniu o tej samej nazwie w serwerze.
+// Odpowiedzialność: moduł deklaruje interfejsy portów, przez które obsługa zdarzeń zakończenia
+// pracy, rozpoczęcia sesji oraz czuwania korzysta z modułów dowodów i weryfikatora oraz z funkcji
+// obsługi narzędzi i procesów w tle; każdy port odpowiada operacji o tej samej nazwie.
+//
+// Zależności: typ EventContext z modułu work-mode/event-ports, typ PyDict z modułu
+// work-mode/python-value oraz typ Store z modułu work-mode/state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { EventContext } from "./event-ports.ts";
 import type { PyDict } from "./python-value.ts";
@@ -103,3 +108,8 @@ interface StopContext extends EventContext {
 }
 
 export type { EvidenceResult, EvidenceStopPort, VerifierStopPort, ProcessStopPort, DecisionsStopPort, StopPorts, StopContext };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

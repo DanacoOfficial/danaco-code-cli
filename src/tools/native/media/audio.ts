@@ -1,14 +1,28 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: audio (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł udostępnia operacje na dźwięku jednokanałowym: kodowanie i dekodowanie
+//   próbek 16-bitowych, zapis formatu WAV, zmianę częstotliwości próbkowania, pomiar głośności
+//   ramek, podział nagrania w ciszy oraz wykrywanie mowy i ciszy w strumieniu.
+// Zależności: typ `Pcm` z definicji backendów oraz klasa `Buffer` ze środowiska wykonawczego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Pcm } from "./backends/types.ts";
 
+/** Długość nagłówka pliku WAV w bajtach poprzedzającego dane próbek. */
 const WAV_HEADER = 44;
 /** Długość ramki analizy ciszy w milisekundach. */
 const FRAME_MS = 20;
 
-/** Zapisuje dźwięk jednokanałowy jako plik WAV z próbkami 16-bitowymi. */
+/**
+ * Zapisuje dźwięk jednokanałowy jako plik WAV z próbkami 16-bitowymi.
+ *
+ * @param audio Dźwięk źródłowy wraz z częstotliwością próbkowania.
+ * @returns Bufor bajtów kompletnego pliku WAV.
+ */
 function encodeWav(audio: Pcm): Uint8Array {
   const bytes = new Uint8Array(WAV_HEADER + audio.samples.length * 2);
   const view = new DataView(bytes.buffer);
@@ -31,29 +45,63 @@ function encodeWav(audio: Pcm): Uint8Array {
   return bytes;
 }
 
+/**
+ * Zamienia próbki zmiennoprzecinkowe z zakresu od minus jeden do jeden na próbki 16-bitowe
+ * całkowite, przycinając wartości spoza zakresu.
+ *
+ * @param samples Próbki dźwięku w zapisie zmiennoprzecinkowym.
+ * @returns Próbki dźwięku w zapisie 16-bitowym całkowitym.
+ */
 function toPcm16(samples: Float32Array): Int16Array {
   const pcm = new Int16Array(samples.length);
   for (let index = 0; index < samples.length; index += 1) pcm[index] = Math.round(Math.max(-1, Math.min(1, samples[index] ?? 0)) * 32_767);
   return pcm;
 }
 
+/**
+ * Zamienia próbki 16-bitowe całkowite na próbki zmiennoprzecinkowe z zakresu od minus jeden
+ * do jeden.
+ *
+ * @param pcm Próbki dźwięku w zapisie 16-bitowym całkowitym.
+ * @returns Próbki dźwięku w zapisie zmiennoprzecinkowym.
+ */
 function fromPcm16(pcm: Int16Array): Float32Array {
   const samples = new Float32Array(pcm.length);
   for (let index = 0; index < pcm.length; index += 1) samples[index] = (pcm[index] ?? 0) / 32_768;
   return samples;
 }
 
-/** Próbki 16-bitowe w zapisie base64: postać fragmentów dźwięku w kontrakcie strumieni. */
+/**
+ * Koduje próbki dźwięku jako próbki 16-bitowe w zapisie base64, który stanowi postać fragmentów
+ * dźwięku w kontrakcie strumieni.
+ *
+ * @param samples Próbki dźwięku w zapisie zmiennoprzecinkowym.
+ * @returns Zakodowany fragment dźwięku w zapisie base64.
+ */
 function encodeChunk(samples: Float32Array): string {
   return Buffer.from(toPcm16(samples).buffer).toString("base64");
 }
 
+/**
+ * Dekoduje fragment dźwięku z zapisu base64 próbek 16-bitowych na próbki zmiennoprzecinkowe.
+ *
+ * @param data Fragment dźwięku w zapisie base64.
+ * @returns Próbki dźwięku w zapisie zmiennoprzecinkowym.
+ */
 function decodeChunk(data: string): Float32Array {
   const bytes = Buffer.from(data, "base64");
   return fromPcm16(new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length - (bytes.length % 2))));
 }
 
-/** Zmienia częstotliwość próbkowania interpolacją liniową; wystarcza dla mowy w strumieniu. */
+/**
+ * Zmienia częstotliwość próbkowania dźwięku przez interpolację liniową, co jest wystarczające
+ * dla mowy przesyłanej w strumieniu.
+ *
+ * @param audio Dźwięk źródłowy wraz z częstotliwością próbkowania.
+ * @param rate Docelowa częstotliwość próbkowania.
+ * @returns Dźwięk o docelowej częstotliwości próbkowania; dźwięk niezmieniony, gdy częstotliwość
+ *   jest już zgodna albo brak próbek.
+ */
 function resample(audio: Pcm, rate: number): Pcm {
   if (audio.rate === rate || audio.samples.length === 0) return { samples: audio.samples, rate };
   const length = Math.max(1, Math.round((audio.samples.length * rate) / audio.rate));
@@ -69,6 +117,12 @@ function resample(audio: Pcm, rate: number): Pcm {
   return { samples, rate };
 }
 
+/**
+ * Łączy kolejne tablice próbek dźwięku w jedną ciągłą tablicę.
+ *
+ * @param parts Lista tablic próbek do połączenia w zadanej kolejności.
+ * @returns Jedna tablica próbek złożona z wszystkich części.
+ */
 function concat(parts: readonly Float32Array[]): Float32Array {
   let total = 0;
   for (const part of parts) total += part.length;
@@ -81,7 +135,12 @@ function concat(parts: readonly Float32Array[]): Float32Array {
   return samples;
 }
 
-/** Głośność skuteczna ramek o długości `FRAME_MS`. */
+/**
+ * Oblicza głośność skuteczną kolejnych ramek dźwięku o długości wyznaczonej przez stałą `FRAME_MS`.
+ *
+ * @param audio Dźwięk źródłowy wraz z częstotliwością próbkowania.
+ * @returns Lista wartości głośności skutecznej kolejnych ramek.
+ */
 function frameLevels(audio: Pcm): number[] {
   const size = Math.max(1, Math.round((audio.rate * FRAME_MS) / 1000));
   const levels: number[] = [];
@@ -93,14 +152,21 @@ function frameLevels(audio: Pcm): number[] {
   return levels;
 }
 
+/**
+ * Odcinek nagrania wyznaczony czasem początku i końca wyrażonym w sekundach.
+ */
 interface Span {
   startS: number;
   endS: number;
 }
 
 /**
- * Dzieli nagranie na odcinki nie dłuższe niż `maxS`; granica wypada w najcichszej ramce
- * drugiej połowy odcinka, aby nie przecinać wyrazu.
+ * Dzieli nagranie na odcinki nie dłuższe niż zadany limit, umieszczając granicę w najcichszej
+ * ramce drugiej połowy odcinka, aby nie przecinać wyrazu.
+ *
+ * @param audio Dźwięk źródłowy wraz z częstotliwością próbkowania.
+ * @param maxS Maksymalna długość pojedynczego odcinka w sekundach.
+ * @returns Lista odcinków pokrywających całe nagranie.
  */
 function splitAtSilence(audio: Pcm, maxS: number): Span[] {
   const levels = frameLevels(audio);
@@ -118,15 +184,27 @@ function splitAtSilence(audio: Pcm, maxS: number): Span[] {
   return spans;
 }
 
+/**
+ * Wycina z nagrania fragment odpowiadający zadanemu odcinkowi czasu.
+ *
+ * @param audio Dźwięk źródłowy wraz z częstotliwością próbkowania.
+ * @param span Odcinek czasu wyznaczający granice fragmentu.
+ * @returns Fragment dźwięku zawarty w zadanym odcinku czasu.
+ */
 function slice(audio: Pcm, span: Span): Pcm {
   return { samples: audio.samples.subarray(Math.floor(span.startS * audio.rate), Math.ceil(span.endS * audio.rate)), rate: audio.rate };
 }
 
+/**
+ * Zmiana stanu wykryta w strumieniu dźwięku: brak zmiany, początek mowy albo koniec mowy.
+ */
 type SpeechEdge = "none" | "speech_start" | "speech_end";
 
 /**
- * Wykrywanie mowy i ciszy w strumieniu po głośności ramek: próg dopasowuje się do poziomu tła,
- * a koniec wypowiedzi następuje po `silenceMs` ciszy.
+ * Detektor mowy i ciszy w strumieniu dźwięku oparty na głośności ramek.
+ *
+ * Próg wykrycia mowy dopasowuje się do bieżącego poziomu tła, a koniec wypowiedzi zostaje
+ * stwierdzony po upływie zadanego czasu ciszy.
  */
 class SilenceDetector {
   private readonly silenceMs: number;
@@ -135,15 +213,26 @@ class SilenceDetector {
   private quietMs = 0;
   private loudMs = 0;
 
+  /**
+   * Tworzy detektor o zadanym czasie ciszy kończącym wypowiedź.
+   *
+   * @param silenceMs Czas ciszy w milisekundach, po którym wypowiedź zostaje uznana za zakończoną.
+   */
   constructor(silenceMs: number) {
     this.silenceMs = silenceMs;
   }
 
+  /** Informuje, czy detektor rozpoznaje aktualnie trwającą wypowiedź. */
   get active(): boolean {
     return this.speaking;
   }
 
-  /** Przyjmuje fragment dźwięku; zwraca zmianę stanu wykrytą w tym fragmencie. */
+  /**
+   * Przyjmuje kolejny fragment dźwięku i aktualizuje stan detektora.
+   *
+   * @param audio Fragment dźwięku wraz z częstotliwością próbkowania.
+   * @returns Zmiana stanu wykryta w tym fragmencie: brak zmiany, początek albo koniec mowy.
+   */
   push(audio: Pcm): SpeechEdge {
     let edge: SpeechEdge = "none";
     for (const level of frameLevels(audio)) {
@@ -165,3 +254,11 @@ class SilenceDetector {
 
 export { FRAME_MS, SilenceDetector, concat, decodeChunk, encodeChunk, encodeWav, frameLevels, resample, slice, splitAtSilence };
 export type { Span, SpeechEdge };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

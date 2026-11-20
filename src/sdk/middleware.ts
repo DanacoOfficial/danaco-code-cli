@@ -1,8 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Łańcuch middleware wokół fetch z kontekstem leniwie parsującym odpowiedź.
+// Moduł: middleware (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł buduje łańcuch warstw pośrednich wokół wywołania fetch wraz z kontekstem
+//   leniwie parsującym odpowiedź.
+// Zależności: procedura normalizacji błędów z modułu error-normalize.
 
 import { normalizeError } from "./error-normalize.ts";
 
@@ -102,3 +106,9 @@ function middlewareContext(
 
 export type { Middleware, MiddlewareRequest, MiddlewareContext, FetchFunction };
 export { CONSUMED_BODY_MESSAGE, PARSE_CONSUMED_MESSAGE, composeMiddleware, middlewareContext, isFetchError, bodyConsumed };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
