@@ -25,3 +25,10 @@ function sessionWorkPanel(dir: string, action: WorkPanelAction, now: number, ses
 }
 
 export { sessionWorkPanel, workPanelAction };
+
+//
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie objęte licencją własnościową Danaco Official; wykorzystanie wyłącznie na warunkach
+// licencji produktu Danaco Code.
+// Kontakt wsparcia: support@danaco-group.pl
+// Koniec pliku.

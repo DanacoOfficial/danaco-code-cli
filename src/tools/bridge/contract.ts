@@ -70,3 +70,10 @@ function adaptNativeTool(tool: NativeDefinition, short: string, submit: Submit):
 
 export { VIEW_SOURCE, adaptNativeTool, deliveredText, openSchema, receiptResult, toDelivered };
 export type { Delivered, Submit };
+
+//
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie objęte licencją własnościową Danaco Official; wykorzystanie wyłącznie na warunkach
+// licencji produktu Danaco Code.
+// Kontakt wsparcia: support@danaco-group.pl
+// Koniec pliku.

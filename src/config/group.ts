@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -48,7 +49,7 @@ function memberName(group: string, key: string): string {
 }
 
 /**
- * Każdy sektor deklaruje zmienne przez grupę, więc nazwy powstają w jeden sposób w całym silniku.
+ * Każdy moduł deklaruje zmienne przez grupę, więc nazwy powstają w jeden sposób w całym produkcie.
  */
 function defineGroup<M extends Members>(group: string, members: M): Group<M> {
   const defined: Group<M> = { group, head: headName(group), members };

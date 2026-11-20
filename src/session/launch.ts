@@ -75,7 +75,7 @@ function sessionInUse(options: CliOptions, place: SessionPlace, id: string): boo
   return !(options.forkSession && options.resume === id) && existsSync(join(place.root, id));
 }
 
-/** Kontrole flag w kolejności pierwowzoru; zwraca komunikat odmowy. */
+/** Kontrole flag w ustalonej kolejności; zwraca komunikat odmowy. */
 function checkFlags(options: CliOptions, context: LaunchContext): string | undefined {
   const id = options.sessionId;
   if (id) {

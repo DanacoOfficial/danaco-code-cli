@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pola wejścia Fetch i SearchWeb w nazwach pierwowzoru (prompt, allowed_domains, blocked_domains):
+// Pola wejścia Fetch i SearchWeb udostępniane modelowi (prompt, allowed_domains, blocked_domains):
 // deklaracja w schemacie dla modelu, przekład na pola narzędzi natywnych przed przekazaniem wywołania
 // oraz dostosowanie doręczonego wyniku (wyciąg treści strony modelem, filtr wyników po domenach).
 
@@ -21,7 +21,7 @@ const BLOCKED = "blocked_domains";
 const DOMAIN_PATTERN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/;
 /** Limit pola `exclude_sites` w schemacie natywnego SearchWeb. */
 const EXCLUDE_SITES_MAX = 10;
-/** Odpowiednik `TRr` pierwowzoru: treść strony dłuższa od limitu jest przycinana przed wyciągiem. */
+/** Treść strony dłuższa od tego limitu jest przycinana przed wyciągiem modelu. */
 const EXTRACT_CONTENT_MAX = 100_000;
 const SCHEMA_LINE = "Schemat wejścia:";
 
@@ -33,10 +33,10 @@ interface SearchHit {
   snippet: string;
 }
 
-/** Dostosowanie wyniku zadania natywnego wywołanego polami pierwowzoru. */
+/** Dostosowanie wyniku zadania natywnego wywołanego polami udostępnianymi modelowi. */
 type ResultAdaptation = { kind: "fetch"; prompt: string; url: string } | { kind: "domains"; allowed: string[]; blocked: string[] };
 
-/** Wyciąg treści strony modelem według `prompt`, odpowiednik `web_fetch_apply` pierwowzoru. */
+/** Wyciąg treści strony modelem według pola `prompt`. */
 type FetchExtractor = (request: { prompt: string; url: string; content: string; title: string }) => Promise<string>;
 
 interface PreparedCall {
@@ -148,7 +148,7 @@ function fetchInput(input: Input): { input: Input; prompt: string | undefined } 
   return { input: without(input, ["prompt"]), prompt: prompt.trim() === "" ? undefined : prompt.trim() };
 }
 
-/** Wejście dla narzędzia natywnego i dostosowanie jego wyniku dla pól pierwowzoru. */
+/** Wejście dla narzędzia natywnego i dostosowanie jego wyniku dla pól udostępnianych modelowi. */
 function prototypeCall(tool: string, input: Input, env: EnvSource): PreparedCall {
   if (tool === SEARCH) {
     const allowed = domainList(input, ALLOWED);
@@ -162,13 +162,13 @@ function prototypeCall(tool: string, input: Input, env: EnvSource): PreparedCall
   return { input: translated.input, adaptation: { kind: "fetch", prompt: translated.prompt, url: typeof input["url"] === "string" ? input["url"] : "" } };
 }
 
-/** Schemat narzędzia natywnego z polami pierwowzoru dla modelu. */
+/** Schemat narzędzia natywnego z polami udostępnianymi modelowi. */
 function prototypeSchema(tool: string, schema: JsonSchemaObject): JsonSchemaObject {
   const fields = tool === FETCH ? FETCH_FIELDS : tool === SEARCH ? SEARCH_FIELDS : undefined;
   return fields === undefined ? schema : { ...schema, properties: { ...schema.properties, ...fields } };
 }
 
-/** Zdarzenie definicji Fetch albo SearchWeb ze schematem uzupełnionym o pola pierwowzoru. */
+/** Zdarzenie definicji Fetch albo SearchWeb ze schematem uzupełnionym o pola udostępniane modelowi. */
 function adaptDefinition(event: DefinitionEvent): DefinitionEvent {
   if (event.tool !== FETCH && event.tool !== SEARCH) return event;
   const lines = event.text.split("\n");
@@ -287,8 +287,8 @@ function withPrototypeFields(tool: ToolDefinition): ToolDefinition {
 }
 
 /**
- * Prompt modelu wyciągu treści strony w kształcie `xna` pierwowzoru (wariant domeny niezatwierdzonej
- * zawczasu, z regułami cytatów).
+ * Prompt modelu wyciągu treści strony dla wariantu domeny niezatwierdzonej zawczasu, z regułami
+ * cytatów ograniczającymi długość przytoczeń.
  */
 function extractionPrompt(content: string, prompt: string): string {
   return [
@@ -311,3 +311,10 @@ function extractionPrompt(content: string, prompt: string): string {
 
 export { adaptDefinition, adaptResult, extractionPrompt, fetchInput, filterByDomains, hostMatchesDomain, prototypeCall, prototypeSchema, searchInput, withPrototypeFields };
 export type { FetchExtractor, PreparedCall, ResultAdaptation };
+
+//
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie objęte licencją własnościową Danaco Official; wykorzystanie wyłącznie na warunkach
+// licencji produktu Danaco Code.
+// Kontakt wsparcia: support@danaco-group.pl
+// Koniec pliku.

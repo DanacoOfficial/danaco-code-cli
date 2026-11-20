@@ -85,7 +85,8 @@ function toStartParameters(spec: AgentSpec, input: AgentToolInput, runtime: Agen
     maxTurns: input.maxTurns ?? 0,
     budgetUsd: spec.budget?.costUsd ?? 0,
     writeScope: normalizeScope(input.writeScope, directory, runtime.settings, runtime.env),
-    worktree: input.isolation === "worktree" || WORKTREE_ROLES.includes(role),
+    worktree: input.isolation !== "remote" && (input.isolation === "worktree" || WORKTREE_ROLES.includes(role)),
+    remote: input.isolation === "remote",
     ...(spec.cacheTtl !== undefined && { cacheTtl: spec.cacheTtl }),
   };
 }

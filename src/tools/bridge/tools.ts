@@ -75,3 +75,10 @@ function withChildAgents(tool: ToolDefinition): ToolDefinition {
 }
 
 export { NATIVE_PLUGINS_DIRECTORY, NATIVE_WITHHELD, OPERATOR_WINDOWS, isNativeTool, nativeToolDefinitions, offeredNativeTools, operatorCommands, operatorOnly };
+
+//
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie objęte licencją własnościową Danaco Official; wykorzystanie wyłącznie na warunkach
+// licencji produktu Danaco Code.
+// Kontakt wsparcia: support@danaco-group.pl
+// Koniec pliku.

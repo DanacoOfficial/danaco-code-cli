@@ -249,7 +249,7 @@ function isSessionStart(entry: ConversationEntry): boolean {
 }
 
 /**
- * Kopie wpisów łańcucha źródła jak w pierwowzorze: identyfikator sesji docelowej, `parentUuid` równy
+ * Kopie wpisów łańcucha źródła: identyfikator sesji docelowej, `parentUuid` równy
  * poprzedniej kopii (pierwsza wskazuje `root`), `forkedFrom` z sesją źródłową i bez `sessionKind`;
  * granica kompakcji zachowuje `parentUuid: null`, a wpisy `session_start` źródła nie są kopiowane.
  */

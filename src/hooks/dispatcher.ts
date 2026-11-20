@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Dyspozytor hooków uruchamia łańcuch handlerów z limitem czasu i składa rozstrzygnięcie.
+// -----------------------------------------------------------------------------
+// Moduł: dyspozytor łańcucha hooków (sektor hooków Danaco Code).
+// Odpowiedzialność: moduł uruchamia łańcuch handlerów hooka z osobnym limitem czasu na handler,
+//   zbiera widoki, teksty kontekstu modelu i komunikaty operatora oraz składa końcowe
+//   rozstrzygnięcie łańcucha. Przekroczenie limitu czasu przy twardym limicie kończy odmową, a błąd
+//   handlera lub przekroczenie limitu bez twardego limitu pomija dany handler.
+// Zależności: zegar systemowy, model widoku oraz kontrakty warstwy hooków (wynik łańcucha,
+//   działanie, kontekst wykonania, rozstrzygnięcie handlera oraz handler).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Clock } from "../shared/index.ts";
 import type { ViewModel } from "../view/view-model.ts";
@@ -103,3 +110,9 @@ async function dispatch(
 }
 
 export { dispatch };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.

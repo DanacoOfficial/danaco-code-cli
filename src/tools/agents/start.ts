@@ -130,6 +130,7 @@ interface StartParameters {
   budgetUsd: number;
   writeScope: string[];
   worktree: boolean;
+  remote?: boolean;
   cacheTtl?: string;
 }
 
@@ -218,7 +219,7 @@ function buildRecord(store: AgentStore, number: number, parameters: StartParamet
     startedAt: isoNow(nowMs), endedAt: null, systemAccount: store.account, modelAccount: null,
     workingDirectory: parameters.directory, lastStep: "", result: "", error: "", turns: 0, runnerPid: null, processPid: null,
     role: parameters.role, roleName: parameters.role, effort: parameters.effort, maxTurns: parameters.maxTurns,
-    budgetUsd: parameters.budgetUsd, writeScope: parameters.writeScope, worktree: parameters.worktree, totalCostUsd: 0,
+    budgetUsd: parameters.budgetUsd, writeScope: parameters.writeScope, worktree: parameters.worktree, remote: parameters.remote === true, totalCostUsd: 0,
     notify: parameters.notify, resumes: 0, cliSession: "", cliSessionCreated: false, channelKey: newId("ch").slice(-16), lastRequest: null,
   };
 }
@@ -242,7 +243,7 @@ function launch(runtime: AgentsRuntime, parameters: StartParameters, nowMs: numb
   store.save(record);
   try {
     store.appendMessage(number, MAIN_AGENT, parameters.task, nowMs);
-    const pid = launchRunner(store.agentDir(number), withAgentTtl(env, parameters.cacheTtl));
+    const pid = launchRunner(store.agentDir(number), withAgentTtl(env, parameters.cacheTtl), record.remote === true);
     const current = store.peek(number) ?? record;
     store.save({ ...current, runnerPid: current.runnerPid ?? pid });
   } catch (failure) {

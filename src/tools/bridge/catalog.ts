@@ -142,7 +142,7 @@ function measureStart(env: EnvSource, wire: readonly WireShape[]): StartMeasure 
   };
 }
 
-/** Narzędzia wykazu startowego dla ToolSearch: pełny opis i schemat wejścia ze zdarzenia definicji, z polami pierwowzoru. */
+/** Narzędzia wykazu startowego dla ToolSearch: pełny opis i schemat wejścia ze zdarzenia definicji, z polami udostępnianymi modelowi. */
 function deferredTools(env: EnvSource, loaded?: ReadonlySet<string>): DeferredTool[] {
   const { catalog, tools } = offeredNativeTools(env, loaded);
   return tools.map((tool) => ({
@@ -154,3 +154,10 @@ function deferredTools(env: EnvSource, loaded?: ReadonlySet<string>): DeferredTo
 
 export { catalogWire, deferredTools, measureStart, startCatalog, withStartCatalog };
 export type { StartCatalog, StartMeasure, StartPlugin, StartTool };
+
+//
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie objęte licencją własnościową Danaco Official; wykorzystanie wyłącznie na warunkach
+// licencji produktu Danaco Code.
+// Kontakt wsparcia: support@danaco-group.pl
+// Koniec pliku.
