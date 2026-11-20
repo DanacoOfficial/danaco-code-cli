@@ -27,10 +27,11 @@ import { linuxAllocation, qemuArguments, qemuImg, readLinuxSettings, templateDir
 import type { LinuxSettings } from "./linux-settings.ts";
 import { activeSession, jsonResult, poolResult, startMachine, stopMachine, waitUntil } from "./machine.ts";
 import type { ActiveSession, SessionFile, SessionPlace } from "./machine.ts";
-import { hostIdentity, kvmArguments, outcomeText, StackError } from "./runtime.ts";
+import { containerArguments } from "./acceleration.ts";
+import { hostIdentity, outcomeText, StackError } from "./runtime.ts";
 import { argumentsOf, filled, MEGABYTE, readLocalSettings, settingsOf, transferLimits } from "./settings.ts";
-import { copyFile, sshAnswers, sshRun, unixQuote } from "./ssh.ts";
-import type { SshTarget } from "./ssh.ts";
+import { copyFile, sshAnswers, sshRun, unixQuote } from "./access.ts";
+import type { SshTarget } from "./access.ts";
 import type { LocalContext, LocalStack } from "./stack.ts";
 
 /**
@@ -150,9 +151,9 @@ function linuxStart(local: LocalContext, linux: LinuxSettings): Promise<VmResult
     runArguments(place) {
       const network = ",hostfwd=tcp::" + linux.FORWARD_PORT + "-:" + linux.GUEST_SSH_PORT;
       return [
-        "--user", hostIdentity(local.runtime, settingsOf(local)), ...kvmArguments(local.runtime, settingsOf(local)), ...argumentsOf(linux.RUN_ARGS),
+        "--user", hostIdentity(local.runtime, settingsOf(local)), ...containerArguments(local.runtime, settingsOf(local), local.host.acceleration), ...argumentsOf(linux.RUN_ARGS),
         "-v", template + ":" + linux.TEMPLATE_MOUNT + ":ro", "-v", place.dir + ":" + linux.SESSION_MOUNT, "--entrypoint", linux.QEMU_PROGRAM, linux.IMAGE,
-        ...qemuArguments(linux, linuxAllocation(local, linux), linux.SESSION_MOUNT + "/" + linux.DISK_FILE, network),
+        ...qemuArguments(linux, linuxAllocation(local, linux), linux.SESSION_MOUNT + "/" + linux.DISK_FILE, network, local.host.acceleration),
       ];
     },
     ready: (place, file) => linuxReady(local, linux, place, file),
@@ -329,7 +330,7 @@ const LINUX_STACK: LocalStack = {
   requirements(env) {
     const linux = readLinuxSettings(env);
     const local = readLocalSettings(env);
-    return { kvm: true, cpus: linux.MIN_CPUS, memoryMb: linux.MIN_MEMORY_MB, diskGb: linux.MIN_DISK_GB, programs: [local.SSH_PROGRAM, local.SSH_KEYGEN_PROGRAM, local.SCP_PROGRAM] };
+    return { accelerated: true, cpus: linux.MIN_CPUS, memoryMb: linux.MIN_MEMORY_MB, diskGb: linux.MIN_DISK_GB, programs: [local.SSH_PROGRAM, local.SSH_KEYGEN_PROGRAM, local.SCP_PROGRAM] };
   },
   execute: (local) => linuxOperation(local, readLinuxSettings(local.call.context.env)),
 };

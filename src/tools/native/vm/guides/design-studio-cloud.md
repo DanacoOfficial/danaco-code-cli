@@ -202,7 +202,7 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 
 | Zmienna | Typ | Wartość domyślna | Zakres lub format | Skutek zmiany |
 |---|---|---|---|---|
-| `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` | tekst | `unix:///run/danaco-vm-broker/api.sock` | tekst | punkt połączenia chmury środowiska: `unix:///ścieżka.sock`, `tls://host:port` albo `tcp://127.0.0.1:port` |
+| `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` | tekst | (pusty) | tekst | punkt połączenia chmury środowiska: `unix:///ścieżka.sock`, `tls://host:port` albo `tcp://127.0.0.1:port` |
 | `DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE` | tekst | pusty | ścieżka | plik tokenu chmury środowiska; puste oznacza `DANACO_VM_CLOUD_TOKEN_FILE` |
 | `DANACO_VM_CLOUD_DESIGN_STUDIO_TLS_CA_FILE` | tekst | pusty | ścieżka | plik PEM zaufanych CA dla `tls`; puste oznacza `DANACO_VM_CLOUD_TLS_CA_FILE` |
 | `DANACO_VM_CLOUD_DESIGN_STUDIO_TLS_SERVER_NAME` | tekst | pusty | tekst | nazwa SNI i weryfikacji certyfikatu; puste oznacza host z adresu |
@@ -242,7 +242,7 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 
 ### 3.1 Adres połączenia, transport i uwierzytelnienie
 
-Chmura środowiska `design-studio` ma adres `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT`, domyślnie `unix:///run/danaco-vm-broker/api.sock` (gniazdo usługi maszyn Danaco na hoście Code CLI). Każda z czterech chmur (`LINUX`, `WINDOWS`, `ANDROID`, `DESIGN_STUDIO`) ma własną zmienną adresu, tokenu i certyfikatów.
+Chmura środowiska `design-studio` ma adres `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` (domyślnie pusty: bez ustawionego adresu forma chmurowa jest niedostępna, a przyczyna wskazuje zmienną; adres może być gniazdem `unix://`, adresem `tls://` albo `tcp://` na pętli zwrotnej). Każda z czterech chmur (`LINUX`, `WINDOWS`, `ANDROID`, `DESIGN_STUDIO`) ma własną zmienną adresu, tokenu i certyfikatów.
 
 | Zapis adresu | Transport | Uwierzytelnienie | Warunek zdolności |
 |---|---|---|---|
@@ -388,7 +388,7 @@ Forma chmury nie nadaje kontu usługi uprawnień ACL do katalogu wyników render
 | `$DANACO_SESSION/native/vm/uploads/` | konto Code CLI | 0755 | TSV (ścieżka, rozmiar) | wykazy wysyłek |
 | `$DANACO_SESSION/native/vm/ui/` | konto Code CLI | 0755 | tekst | pełne drzewa interfejsu `VmAndroidUi` |
 | `$DANACO_SESSION/native/vm/cloud-billing.jsonl` | konto Code CLI | 0644 | JSONL UTF-8 | rozliczenie formy chmury |
-| `/run/danaco-vm-broker/api.sock` | konto usługi:grupa gniazda | 0660 | gniazdo uniksowe | domyślny adres chmury `design-studio` (`DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT`) |
+| `/run/danaco-vm-broker/api.sock` | konto usługi:grupa gniazda | 0660 | gniazdo uniksowe | adres chmury `design-studio` ustawiany przez Operatora (`DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT`) |
 | plik `DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE` | konto Code CLI | 0600 | tekst UTF-8 | token dla `tls://` i `tcp://` |
 | plik `DANACO_VM_CLOUD_DESIGN_STUDIO_TLS_CA_FILE` albo `DANACO_VM_CLOUD_TLS_CA_FILE` | konto Code CLI | 0644 | PEM | zaufane CA dla `tls://` |
 

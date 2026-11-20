@@ -295,7 +295,7 @@ function createStudioStack(screen: StudioScreen = { screenshot: vncScreenshot, i
     environment: "design-studio",
     requirements: (env) => {
       const settings = readStudioSettings(env);
-      return { kvm: false, cpus: settings.MIN_CPUS, memoryMb: settings.MIN_MEMORY_MB, diskGb: settings.MIN_DISK_GB, programs: words(settings.HOST_PROGRAMS) };
+      return { accelerated: false, cpus: settings.MIN_CPUS, memoryMb: settings.MIN_MEMORY_MB, diskGb: settings.MIN_DISK_GB, programs: words(settings.HOST_PROGRAMS) };
     },
     execute: (local) => executeStudio(local, screen),
   };

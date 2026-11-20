@@ -153,6 +153,7 @@ type Resolved = { target: Target; reasons?: undefined } | { target?: undefined; 
  * @returns Cel połączenia przy powodzeniu albo lista przyczyn niedostępności.
  */
 function resolveTarget(settings: CloudSettings): Resolved {
+  if (settings.endpoint === "") return { reasons: ["adres usługi chmury nie jest skonfigurowany; ustaw " + settings.prefix + "ENDPOINT (unix://, tls:// albo tcp://)"] };
   const parsed = parseEndpoint(settings.endpoint);
   if (parsed.value === undefined) return { reasons: [parsed.reason + " (" + settings.prefix + "ENDPOINT)"] };
   const endpoint = parsed.value;

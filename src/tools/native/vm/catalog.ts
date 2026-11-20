@@ -17,6 +17,9 @@ import { join } from "node:path";
 import { defineTool, ToolError } from "../core/index.ts";
 import type { EnvSource, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { resolveBackends } from "./backend.ts";
+import { LOCAL_PREFIX, readBranch } from "./branches.ts";
+import { catalogCandidates, CATALOG_TRANSPORT, localCatalogDir, syncTransports, VMS_FILE } from "./catalog-location.ts";
+import type { CatalogTransport } from "./catalog-location.ts";
 import type { FormCapability, VmBackends, VmForm } from "./backend.ts";
 import { flagOf, invalid, listOf, NOTE_CHARS, textOf } from "./call.ts";
 import type { Input } from "./call.ts";
@@ -51,18 +54,21 @@ interface LiveOccupancy extends Occupancy {
   form: VmForm;
 }
 
-/** Nazwa pliku wykazu maszyn w katalogu wzorców. */
-const VMS_FILE = "vms.json";
 const SKILLS_DIR = "skills";
 const STAMP_FILE = ".synced-vm";
+/** Wzorzec dopuszczalnej nazwy skilla pobieranego przez https; wyklucza separatory ścieżek i składowe względne. */
+const SKILL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 /** Nazwa zmiennej środowiskowej wskazującej plik przydziału profilu. */
 const ASSIGNMENT_VARIABLE = "DANACO_ASSIGNMENT";
 /** Klucz wykazu pul w sekcji `vms` pliku przydziału (format pliku przydziału profilu). */
 const ASSIGNMENT_LIST = "zones";
 
-/** Katalog wzorców leży na hoście Code CLI, gdy `CATALOG_DIR` zawiera wykaz maszyn; jest wtedy czytany wprost. */
-function isLocal(settings: VmSettings): boolean {
-  return existsSync(join(settings.catalog.CATALOG_DIR, VMS_FILE));
+/** Funkcja pobierania adresów https; podmieniana w testach. */
+type Fetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+
+/** Katalog wzorców leży na hoście Code CLI, gdy któryś z katalogów kandydujących zawiera wykaz maszyn; jest wtedy czytany wprost. */
+function isLocal(settings: VmSettings, env: EnvSource = process.env, executable: string = process.execPath): boolean {
+  return localCatalogDir(settings, env, executable) !== undefined;
 }
 
 function cacheDir(settings: VmSettings, env: EnvSource): string {
@@ -71,8 +77,8 @@ function cacheDir(settings: VmSettings, env: EnvSource): string {
 }
 
 /** Katalog wzorców: czytany wprost na hoście albo kopia w pamięci podręcznej konta. */
-function catalogDir(settings: VmSettings, env: EnvSource): string {
-  return isLocal(settings) ? settings.catalog.CATALOG_DIR : cacheDir(settings, env);
+function catalogDir(settings: VmSettings, env: EnvSource, executable: string = process.execPath): string {
+  return localCatalogDir(settings, env, executable) ?? cacheDir(settings, env);
 }
 
 /**
@@ -153,10 +159,94 @@ function loadVms(settings: VmSettings, env: EnvSource): VmsData | undefined {
   return { vms, groups, queue, commonSkill: String(data["common_skill"] ?? COMMON_SKILL) };
 }
 
-/** Odświeża kopię wykazu i skilli z hosta katalogu, gdy katalog nie leży na hoście Code CLI i kopia jest starsza niż odstęp Operatora. */
-async function syncCatalog(context: ToolContext, settings: VmSettings): Promise<void> {
-  if (isLocal(settings)) return;
+/**
+ * Pobiera tekst dokumentu przez https w granicy czasu.
+ *
+ * @param fetcher Funkcja pobierania adresów.
+ * @param url Adres dokumentu.
+ * @param signal Sygnał przerwania.
+ * @returns Treść dokumentu albo wartość `undefined`, gdy serwer odpowiedział kodem niepowodzenia.
+ */
+async function fetchText(fetcher: Fetcher, url: string, signal: AbortSignal): Promise<string | undefined> {
+  const response = await fetcher(url, { signal });
+  return response.ok ? response.text() : undefined;
+}
+
+/**
+ * Odświeża kopię wykazu i skilli przez https: pobiera wykaz maszyn, a następnie skille wskazane w wykazie. Kopia
+ * zostaje zapisana dopiero po pobraniu wykazu, a skill o niedopuszczalnej nazwie jest pomijany.
+ *
+ * @param context Kontekst narzędzia.
+ * @param settings Ustawienia pakietu.
+ * @param directory Katalog kopii w pamięci podręcznej.
+ * @param address Adres https katalogu wzorców.
+ * @param fetcher Funkcja pobierania adresów.
+ * @returns Wartość prawda, gdy kopia została odświeżona.
+ */
+async function syncOverHttps(context: ToolContext, settings: VmSettings, directory: string, address: string, fetcher: Fetcher): Promise<boolean> {
+  let base: URL;
+  try {
+    base = new URL(address.endsWith("/") ? address : address + "/");
+  } catch {
+    return false;
+  }
+  if (base.protocol !== "https:") return false;
+  const signal = AbortSignal.any([context.signal, AbortSignal.timeout(settings.catalog.CATALOG_SYNC_TIMEOUT_S * 1000)]);
+  try {
+    const vmsText = await fetchText(fetcher, new URL(VMS_FILE, base).href, signal);
+    if (vmsText === undefined) return false;
+    const data: unknown = JSON.parse(vmsText);
+    if (!isRecord(data) || !isRecord(data["vms"])) return false;
+    const names = new Set<string>([String(data["common_skill"] ?? COMMON_SKILL)]);
+    for (const machine of Object.values(data["vms"])) if (isRecord(machine) && typeof machine["skill"] === "string") names.add(machine["skill"]);
+    const skills = new Map<string, string>();
+    for (const name of names) {
+      if (!SKILL_NAME.test(name)) continue;
+      const text = await fetchText(fetcher, new URL(SKILLS_DIR + "/" + name + "/SKILL.md", base).href, signal);
+      if (text !== undefined) skills.set(name, text);
+    }
+    for (const [name, text] of skills) {
+      mkdirSync(join(directory, SKILLS_DIR, name), { recursive: true });
+      writeFileSync(join(directory, SKILLS_DIR, name, "SKILL.md"), text);
+    }
+    writeFileSync(join(directory, VMS_FILE), vmsText);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Odświeża kopię wykazu i skilli programem rsync przez SSH z hosta katalogu.
+ *
+ * @param context Kontekst narzędzia.
+ * @param settings Ustawienia pakietu.
+ * @param directory Katalog kopii w pamięci podręcznej.
+ * @param source Źródło w postaci `host:katalog/`.
+ * @returns Wartość prawda, gdy kopia została odświeżona.
+ */
+async function syncOverRsync(context: ToolContext, settings: VmSettings, directory: string, source: string): Promise<boolean> {
   const catalog = settings.catalog;
+  const includes = ["/" + VMS_FILE, "/" + SKILLS_DIR + "/", "/" + SKILLS_DIR + "/*/", "/" + SKILLS_DIR + "/*/SKILL.md"].map((item) => "--include=" + item);
+  const argv = [catalog.CATALOG_SYNC_PROGRAM, "-a", "-e", catalog.CATALOG_SYNC_SHELL, ...includes, "--exclude=*", source, directory + "/"];
+  const outcome = await context.spawn({ argv, timeoutMs: catalog.CATALOG_SYNC_TIMEOUT_S * 1000 });
+  return outcome.exitCode === 0;
+}
+
+/**
+ * Odświeża kopię wykazu i skilli, gdy katalog nie leży na hoście Code CLI i kopia jest starsza niż odstęp Operatora.
+ * Transport wybierany jest według dostępności: https przy ustawionym adresie, a przy jego niepowodzeniu rsync przez
+ * SSH; każdy transport wymaga zgody na dostęp do sieci.
+ *
+ * @param context Kontekst narzędzia.
+ * @param settings Ustawienia pakietu.
+ * @param fetcher Funkcja pobierania adresów https; domyślnie funkcja środowiska wykonawczego.
+ */
+async function syncCatalog(context: ToolContext, settings: VmSettings, fetcher: Fetcher = fetch): Promise<void> {
+  if (isLocal(settings, context.env)) return;
+  const catalog = settings.catalog;
+  const transports = syncTransports(settings, context.env);
+  if (transports.length === 0) return;
   const directory = cacheDir(settings, context.env);
   const stamp = join(directory, STAMP_FILE);
   try {
@@ -164,13 +254,17 @@ async function syncCatalog(context: ToolContext, settings: VmSettings): Promise<
   } catch {
     mkdirSync(directory, { recursive: true });
   }
-  const source = catalog.CATALOG_HOST + ":" + catalog.CATALOG_DIR + "/";
-  const decision = await context.permission({ tool: context.call.tool, sideEffects: "network", input: {}, target: source });
-  if (decision.behavior !== "allow") return;
-  const includes = ["/" + VMS_FILE, "/" + SKILLS_DIR + "/", "/" + SKILLS_DIR + "/*/", "/" + SKILLS_DIR + "/*/SKILL.md"].map((item) => "--include=" + item);
-  const argv = [catalog.CATALOG_SYNC_PROGRAM, "-a", "-e", catalog.CATALOG_SYNC_SHELL, ...includes, "--exclude=*", source, directory + "/"];
-  const outcome = await context.spawn({ argv, timeoutMs: catalog.CATALOG_SYNC_TIMEOUT_S * 1000 });
-  if (outcome.exitCode === 0) writeFileSync(stamp, "");
+  const address = readBranch(context.env, LOCAL_PREFIX, CATALOG_TRANSPORT).CATALOG_URL.trim();
+  for (const transport of transports) {
+    const source = transport === "https" ? address : catalog.CATALOG_HOST + ":" + catalog.CATALOG_DIR + "/";
+    const decision = await context.permission({ tool: context.call.tool, sideEffects: "network", input: {}, target: source });
+    if (decision.behavior !== "allow") continue;
+    const done = transport === "https" ? await syncOverHttps(context, settings, directory, address, fetcher) : await syncOverRsync(context, settings, directory, source);
+    if (done) {
+      writeFileSync(stamp, "");
+      return;
+    }
+  }
 }
 
 function field(machine: Machine, key: string, fallback = ""): string {
@@ -433,10 +527,10 @@ const vmCatalog: ToolDefinition = defineTool<CatalogInput>({
 });
 
 export {
-  VMS_FILE, ASSIGNMENT_VARIABLE, isLocal, catalogDir, skillPath, allowedPools, isAssigned, loadVms, syncCatalog, occupancyIndex, overview, summaryLines, sectionNames, sectionBody,
+  VMS_FILE, ASSIGNMENT_VARIABLE, CATALOG_TRANSPORT, catalogCandidates, localCatalogDir, syncTransports, isLocal, catalogDir, skillPath, allowedPools, isAssigned, loadVms, syncCatalog, occupancyIndex, overview, summaryLines, sectionNames, sectionBody,
   describePools, environmentsOf, vmCatalog,
 };
-export type { VmsData, Occupancy, LiveOccupancy, DescribeOptions };
+export type { VmsData, Occupancy, LiveOccupancy, DescribeOptions, CatalogTransport, Fetcher };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

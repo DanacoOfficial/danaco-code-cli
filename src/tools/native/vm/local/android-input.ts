@@ -17,7 +17,7 @@
 import type { TouchAction } from "../requests.ts";
 import { AndroidError } from "./android-device.ts";
 import type { AndroidSettings } from "./android-settings.ts";
-import { unixQuote } from "./ssh.ts";
+import { unixQuote } from "./access.ts";
 
 /**
  * Odwzorowanie nazw klawiszy w języku polskim i angielskim na kody zdarzeń klawiatury urządzenia Android

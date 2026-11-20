@@ -20,9 +20,10 @@ import { containerRunning, ensureImage, labelArguments, labelMap, removeContaine
 import { lockTemplate, purgeDirectory, readTemplateMeta, TEMPLATE_META, waitUntil } from "./machine.ts";
 import { linuxAllocation, qemuArguments, qemuImg, templateDir } from "./linux-settings.ts";
 import type { LinuxSettings } from "./linux-settings.ts";
-import { hostIdentity, kvmArguments, runChecked, StackError, tail } from "./runtime.ts";
+import { containerArguments } from "./acceleration.ts";
+import { hostIdentity, runChecked, StackError, tail } from "./runtime.ts";
 import { argumentsOf, filled, settingsOf, signalOf, STATE_MODE } from "./settings.ts";
-import { ensureSshKey, unixQuote } from "./ssh.ts";
+import { ensureSshKey, unixQuote } from "./access.ts";
 import type { LocalContext } from "./stack.ts";
 
 const SOFTWARE_DIRECTORY = "installed-software";
@@ -160,10 +161,10 @@ async function claimBuild(local: LocalContext, linux: LinuxSettings): Promise<st
  */
 async function bootTemplate(local: LocalContext, linux: LinuxSettings, working: string, container: string): Promise<void> {
   const disk = linux.SESSION_MOUNT + "/" + BASE_DISK;
-  const qemu = [linux.QEMU_PROGRAM, ...qemuArguments(linux, linuxAllocation(local, linux), disk, ""), "-smbios", filled(linux.SEED_SMBIOS, { port: linux.SEED_PORT })];
+  const qemu = [linux.QEMU_PROGRAM, ...qemuArguments(linux, linuxAllocation(local, linux), disk, "", local.host.acceleration), "-smbios", filled(linux.SEED_SMBIOS, { port: linux.SEED_PORT })];
   const script = "cd " + unixQuote(linux.SESSION_MOUNT + "/seed") + " && " + filled(linux.SEED_COMMAND, { port: linux.SEED_PORT }) + " >/dev/null 2>&1 & exec " + qemu.map(unixQuote).join(" ");
   const labels = labelArguments(labelMap(settingsOf(local), { form: "local", environment: "linux", kind: "template", state: working, root: local.stateDir }));
-  const identity = ["--user", hostIdentity(local.runtime, settingsOf(local)), ...kvmArguments(local.runtime, settingsOf(local))];
+  const identity = ["--user", hostIdentity(local.runtime, settingsOf(local)), ...containerArguments(local.runtime, settingsOf(local), local.host.acceleration)];
   await runChecked(local.runtime, settingsOf(local), "start maszyny wzorca", ["run", "-d", "--name", container, ...labels, ...identity, ...argumentsOf(linux.RUN_ARGS), "-v", working + ":" + linux.SESSION_MOUNT, "--entrypoint", "sh", linux.IMAGE, "-c", script]);
   local.call.progress("cloud-init: konto, narzędzia budowy (apt), wyłączenie — do kilku minut");
   const clock = local.call.context.clock;

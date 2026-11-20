@@ -53,7 +53,7 @@ Zakres: wybór formy, rejestr sesji, zdolność hosta, stos lokalny środowiska 
 | **zdolność formy** | wynik sprawdzenia, czy forma obsłuży środowisko: pola `form`, `environment`, `available` (true albo false), `reasons` (powody niedostępności) i `details` (pary nazwa–wartość opisujące host albo połączenie) |
 | **rejestr sesji** | plik JSON `$DANACO_SESSION/native/vm/sessions.json` z formą każdej sesji maszyny uruchomionej w sesji Code CLI |
 | **`$DANACO_SESSION`** | katalog sesji Code CLI, ścieżka bezwzględna ze zmiennej środowiska procesu Code CLI; pliki narzędzi maszyn leżą w `$DANACO_SESSION/native/vm/` |
-| **katalog wzorców** | katalog z wykazem pul `vms.json` i skillami maszyn `<katalog wzorców>/skills/<skill>/SKILL.md`, domyślnie `/danaco-nexus/danaco-programs/catalog` |
+| **katalog wzorców** | katalog z wykazem pul `vms.json` i skillami maszyn `<katalog wzorców>/skills/<skill>/SKILL.md`, domyślnie bez stałej serwerowej: Code CLI szuka katalogu w `DANACO_VM_LOCAL_CATALOG_DIR`, obok programu (`catalog`) i w katalogu danych użytkownika (`$XDG_DATA_HOME/danaco-code/catalog`, bez `XDG_DATA_HOME`: `$HOME/.local/share/danaco-code/catalog`) |
 | **środowisko kontenerów** | program `docker` albo `podman` hosta Code CLI, wybrany zmienną `DANACO_VM_LOCAL_RUNTIME`; każdy proces formy lokalnej uruchamia Code CLI przez ten program |
 | **KVM** | sprzętowa wirtualizacja jądra Linux dostępna przez urządzenie `DANACO_VM_LOCAL_KVM_DEVICE` (domyślnie `/dev/kvm`) |
 | **stos** | obraz kontenera, wzorzec i operacje jednego środowiska formy lokalnej |
@@ -182,8 +182,10 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 
 | Zmienna | Typ | Wartość domyślna | Zakres lub format | Skutek zmiany |
 |---|---|---|---|---|
-| `DANACO_VM_LOCAL_CATALOG_DIR` | tekst | `/danaco-nexus/danaco-programs/catalog` | ścieżka | katalog wzorców na hoście katalogu (i na hoście Code CLI, gdy tam leży) |
-| `DANACO_VM_LOCAL_CATALOG_HOST` | tekst | `danaco-nexus` | tekst | host, z którego kopiowany jest katalog leżący poza hostem Code CLI |
+| `DANACO_VM_LOCAL_CATALOG_DIR` | tekst | pusty | ścieżka | katalog wzorców na hoście Code CLI albo katalog źródłowy na hoście katalogu; pusty oznacza wyszukanie obok programu i w katalogu danych użytkownika |
+| `DANACO_VM_LOCAL_CATALOG_HOST` | tekst | pusty | tekst | host, z którego rsync przez SSH kopiuje katalog leżący poza hostem Code CLI; pusty wyłącza ten transport |
+| `DANACO_VM_LOCAL_CATALOG_URL` | tekst | pusty | adres https | adres https katalogu wzorców (`vms.json` oraz `skills/<skill>/SKILL.md`); transport działa bez SSH, wymaga zgody na dostęp do sieci i ma pierwszeństwo przed rsync; pusty go wyłącza |
+| `DANACO_VM_LOCAL_ACCEL` | tekst | `auto` | `auto`, `kvm`, `hvf`, `whpx`, `tcg` | mechanizm akceleracji maszyn: `auto` wybiera kvm (Linux), hvf (macOS) albo whpx (Windows); brak akceleracji sprzętowej daje ostrzeżenie i emulację programową tcg, nie blokadę; w kontenerze działa wyłącznie kvm albo tcg |
 | `DANACO_VM_LOCAL_CATALOG_CACHE_DIR` | tekst | pusty | ścieżka | katalog kopii; puste oznacza `$XDG_CACHE_HOME/danaco-programs/catalog` (bez `XDG_CACHE_HOME`: `$HOME/.cache/danaco-programs/catalog`) |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_PROGRAM` | tekst | `rsync` | tekst | program kopii uruchamiany przez `context.spawn` |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_SHELL` | tekst | `ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30` | tekst | powłoka zdalna programu kopii (opcja `-e`) |
@@ -316,7 +318,7 @@ Zdolność formy lokalnej sprawdza kolejno warunki z tabeli. Każdy niespełnion
 | Warunek | Źródło wartości | Powód niedostępności |
 |---|---|---|
 | środowisko kontenerów | `DANACO_VM_LOCAL_RUNTIME` (`auto`, `docker`, `podman`) i kolejność `DANACO_VM_LOCAL_RUNTIME_ORDER`; program szukany na `PATH` wywołania, próba `<program> info` z limitem `DANACO_VM_LOCAL_RUNTIME_PROBE_TIMEOUT_S` | `środowisko kontenerów docker: brak programu na PATH`; `środowisko kontenerów docker (/usr/bin/docker info): <koniec komunikatu programu>` |
-| KVM (gdy stos go wymaga) | docker: istnienie `DANACO_VM_LOCAL_KVM_DEVICE` (urządzenie otwiera demon i przekazuje `--device` z `--group-add`); podman i brak działającego środowiska kontenerów (wtedy pierwsze z `DANACO_VM_LOCAL_RUNTIME_ORDER`): odczyt i zapis kontem Code CLI | `wirtualizacja KVM niedostępna: brak urządzenia /dev/kvm`; `wirtualizacja KVM niedostępna: brak dostępu do /dev/kvm (odczyt i zapis, EACCES)` |
+| Akceleracja sprzętowa (gdy stos z niej korzysta) | docker: istnienie `DANACO_VM_LOCAL_KVM_DEVICE` (urządzenie otwiera demon i przekazuje `--device` z `--group-add`); podman i brak działającego środowiska kontenerów (wtedy pierwsze z `DANACO_VM_LOCAL_RUNTIME_ORDER`): odczyt i zapis kontem Code CLI | ostrzeżenie `akceleracja kvm niedostępna (brak urządzenia /dev/kvm); maszyna użyje emulacji programowej tcg i będzie wolniejsza`; brak blokady |
 | procesor | liczba wątków hosta wobec wymagania stosu | `za mało wątków procesora: host 2, wymagane 4` |
 | pamięć | pamięć całkowita hosta wobec wymagania stosu | `za mało pamięci: host 2048 MB, wymagane 4096 MB` |
 | dysk | wolne miejsce systemu plików katalogu stanu środowiska wobec wymagania stosu | `za mało wolnego miejsca w <katalog stanu>/<środowisko>: 12.5 GB, wymagane 64 GB` |
@@ -329,7 +331,7 @@ Wymagania i zasoby stosu `android`:
 | Wymaganie | Wartość domyślna | Zmienna |
 |---|---|---|
 | środowisko kontenerów | `docker` albo `podman` z udaną próbą `info` | `DANACO_VM_LOCAL_RUNTIME` |
-| KVM | wymagane, odczyt i zapis `/dev/kvm` | `DANACO_VM_LOCAL_KVM_DEVICE` |
+| akceleracja sprzętowa | preferowana: kvm (Linux, odczyt i zapis `/dev/kvm`), hvf (macOS), whpx (Windows); brak daje emulację tcg z ostrzeżeniem | `DANACO_VM_LOCAL_ACCEL`, `DANACO_VM_LOCAL_KVM_DEVICE` |
 | wątki procesora hosta | co najmniej 4 | `DANACO_VM_LOCAL_ANDROID_CPUS` |
 | pamięć hosta | co najmniej 4096 MB | `DANACO_VM_LOCAL_ANDROID_MEMORY_MB` |
 | wolne miejsce katalogu stanu | co najmniej 24 GB | `DANACO_VM_LOCAL_ANDROID_DISK_GB` |

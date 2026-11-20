@@ -17,14 +17,16 @@
 import type { EnvSource, SpawnOutcome } from "../../core/index.ts";
 import type { BackendCall, VmResult } from "../backend.ts";
 import type { Pool } from "../names.ts";
+import type { Acceleration } from "./acceleration.ts";
 import type { LocalSettings } from "./settings.ts";
 
 /**
- * Wymagania stosu uruchomieniowego wobec hosta. Pola określają konieczność akceleracji sprzętowej,
- * liczbę rdzeni, rozmiar pamięci w megabajtach, rozmiar dysku w gigabajtach oraz listę wymaganych programów.
+ * Wymagania stosu uruchomieniowego wobec hosta. Pola określają, czy stos korzysta z akceleracji sprzętowej
+ * właściwej dla systemu hosta (przy jej braku stos działa na emulacji programowej z ostrzeżeniem), liczbę
+ * rdzeni, rozmiar pamięci w megabajtach, rozmiar dysku w gigabajtach oraz listę wymaganych programów.
  */
 interface StackRequirements {
-  kvm: boolean;
+  accelerated: boolean;
   cpus: number;
   memoryMb: number;
   diskGb: number;
@@ -33,14 +35,14 @@ interface StackRequirements {
 
 /**
  * Zasoby hosta dostępne dla stosu. Pola opisują liczbę rdzeni, rozmiar pamięci w megabajtach, wolną
- * przestrzeń dysku w gigabajtach, dostępność akceleracji sprzętowej oraz odwzorowanie nazw wymaganych
- * programów na ich ścieżki.
+ * przestrzeń dysku w gigabajtach, wybraną akcelerację oraz odwzorowanie nazw wymaganych programów na ich
+ * ścieżki.
  */
 interface HostResources {
   cpus: number;
   memoryMb: number;
   diskFreeGb: number;
-  kvm: boolean;
+  acceleration: Acceleration;
   programs: Readonly<Record<string, string>>;
 }
 
