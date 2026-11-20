@@ -11,9 +11,15 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { createBuiltinRegistry } from "../../../src/commands/index.ts";
 import { createEngine } from "../../../src/engine/index.ts";
 import type { EngineHooks } from "../../../src/hooks/engine-hooks.ts";
 import type { DispatchResult, HookTarget } from "../../../src/hooks/types.ts";
+import type { SlashHost } from "../../../src/launcher/slash.ts";
+import type { MessageParam } from "../../../src/sdk/types.ts";
+import { readServiceConfig } from "../../../src/service/keys.ts";
+import { runService } from "../../../src/service/runner.ts";
+import { systemClock } from "../../../src/shared/index.ts";
 import type { ViewModel } from "../../../src/view/index.ts";
 
 type Row = Record<string, unknown>;
@@ -71,13 +77,20 @@ interface HookCall {
 /** Scenariusz hooków: częściowy wynik łańcucha dla celu albo brak, gdy hook nie reaguje. */
 type HookScript = (target: HookTarget, payload: Record<string, unknown>) => Partial<DispatchResult> | undefined;
 
-/** Pliki względem katalogu projektu (`project`) i katalogu domowego (`home`). */
+/** Zapis sesji do wznowienia: historia rozmowy i koniec jedynej tury (zegar w milisekundach). */
+interface RestoredSession {
+  messages: MessageParam[];
+  endedAt: number;
+}
+
+/** Pliki względem katalogu projektu (`project`) i katalogu domowego (`home`); `restored` wznawia sesję z zapisu. */
 interface PipelineOptions {
   env?: Record<string, string>;
   project?: Record<string, string>;
   home?: Record<string, string>;
   hooks?: HookScript;
   emit?(view: ViewModel): void;
+  restored?: RestoredSession;
 }
 
 interface PipelineSession {
@@ -260,6 +273,20 @@ function readJournal(dir: string): Row[] {
     .map((line) => JSON.parse(line) as Row);
 }
 
+const RESTORED_SESSION_ID = "restored-session";
+
+/** Zapis wznawianej sesji w postaci pliku `history.json` (wersja 1) w katalogu sesji. */
+function writeRestored(sessionsRoot: string, cwd: string, model: string, restored: RestoredSession): string {
+  const dir = join(sessionsRoot, RESTORED_SESSION_ID);
+  mkdirSync(dir, { recursive: true });
+  const first = restored.messages[0];
+  const message = typeof first?.content === "string" ? first.content : "";
+  const turns = [{ number: 1, message, startedAt: restored.endedAt - 60000, endedAt: restored.endedAt, index: 0 }];
+  const saved = { version: 1, sessionId: RESTORED_SESSION_ID, model, cwd, savedAt: new Date(restored.endedAt).toISOString(), messages: restored.messages, turns };
+  writeFileSync(join(dir, "history.json"), JSON.stringify(saved) + "\n", { mode: 0o600 });
+  return RESTORED_SESSION_ID;
+}
+
 /**
  * Sesja Code CLI złożona przez `createEngine` z kontem API wskazującym zaślepkę bramy. Zmienne
  * `HOME`, `DANACO_ENGINE_SESSIONS_ROOT` i `DANACO_MEMORY_DIR` wskazują katalogi tymczasowe.
@@ -273,7 +300,7 @@ async function startPipelineSession(script: Script, options: PipelineOptions = {
   writeFiles(cwd, options.project ?? {});
   writeFiles(home, options.home ?? {});
   const gateway = startGatewayStub(script);
-  const env = {
+  const env: Record<string, string> = {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
     HOME: home,
     DANACO_AUTH_API_KEY: "test-key",
@@ -284,14 +311,108 @@ async function startPipelineSession(script: Script, options: PipelineOptions = {
     DANACO_MEMORY_EXTRACT_ENABLED: "false",
     ...options.env,
   };
+  const resume = options.restored && writeRestored(join(root, "sessions"), cwd, env["DANACO_ENGINE_MODEL"] ?? "stub", options.restored);
   const hookCalls: HookCall[] = [];
-  const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: recordingHooks(hookCalls, options.hooks), ...(options.emit && { emit: options.emit }) });
+  const engine = await createEngine({
+    env,
+    cwd,
+    permission: async () => ({ behavior: "allow" }),
+    hooks: recordingHooks(hookCalls, options.hooks),
+    ...(options.emit && { emit: options.emit }),
+    ...(resume && { resume }),
+  });
   const close = async (): Promise<void> => {
     await engine.close("memory pipeline test finished");
     gateway.stop();
     rmSync(root, { recursive: true, force: true });
   };
   return { root, cwd, home, memoryDir, gateway, engine, hookCalls, journal: () => readJournal(engine.session.dir), close };
+}
+
+/** Host poleceń terminala nad sesją potoku, jak w trybie interaktywnym Code CLI. */
+function terminalHost(engine: PipelineSession["engine"], cwd: string): SlashHost {
+  return { engine, registry: createBuiltinRegistry(), version: "test", cwd };
+}
+
+/** Wejście trybu usługi zasilane z testu; zamknięcie kończy pętlę usługi. */
+class ServiceInput implements AsyncIterable<string> {
+  private lines: string[] = [];
+  private waiting: ((value: IteratorResult<string>) => void) | undefined;
+  private closed = false;
+
+  push(row: Row): void {
+    const line = JSON.stringify(row) + "\n";
+    if (this.waiting === undefined) this.lines.push(line);
+    else this.waiting({ value: line, done: false });
+    this.waiting = undefined;
+  }
+
+  close(): void {
+    this.closed = true;
+    this.waiting?.({ value: undefined, done: true });
+  }
+
+  [Symbol.asyncIterator](): AsyncIterator<string> {
+    return {
+      next: () => {
+        const line = this.lines.shift();
+        if (line !== undefined) return Promise.resolve({ value: line, done: false });
+        if (this.closed) return Promise.resolve({ value: undefined, done: true });
+        return new Promise((resolve) => (this.waiting = resolve));
+      },
+    };
+  }
+}
+
+/** Czeka do 5 s na spełnienie warunku; po tym czasie zgłasza błąd. */
+async function until(holds: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 500 && !holds(); attempt++) await new Promise((resolve) => setTimeout(resolve, 10));
+  if (!holds()) throw new Error("condition not met within 5 s");
+}
+
+/**
+ * Tryb usługi nad sesją potoku: każdy wiersz czeka na wynik albo odpowiedź sterującą poprzedniego.
+ * Koniec wejścia kończy usługę, która zamyka sesję.
+ */
+async function serviceRows(engine: PipelineSession["engine"], cwd: string, inputs: Row[]): Promise<Row[]> {
+  const input = new ServiceInput();
+  const rows: Row[] = [];
+  let counter = 0;
+  const done = runService({
+    input,
+    write: (text) => rows.push(...text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as Row)),
+    logError: () => {},
+    config: readServiceConfig({}),
+    clock: systemClock,
+    version: "test",
+    apiKeySource: "none",
+    cwd,
+    permissionMode: "default",
+    includePartialMessages: false,
+    replayUserMessages: false,
+    maxTurns: 5,
+    limits: () => ({ contextWindow: 1, maxOutputTokens: 1 }),
+    newUuid: () => "u" + String(++counter),
+    createEngine: async () => engine,
+    commands: createBuiltinRegistry(),
+  });
+  for (const row of inputs) {
+    const answered = (): number => rows.filter((item) => item["type"] === "result" || item["type"] === "control_response").length;
+    const before = answered();
+    input.push(row);
+    await until(() => answered() > before);
+  }
+  input.close();
+  await done;
+  return rows;
+}
+
+function userRow(text: string): Row {
+  return { type: "user", message: { role: "user", content: text }, parent_tool_use_id: null };
+}
+
+function localOutputs(rows: Row[]): string[] {
+  return rows.filter((row) => row["subtype"] === "local_command_output").map((row) => String(row["content"]));
 }
 
 export {
@@ -301,14 +422,19 @@ export {
   contextManagementOf,
   contextManagementRejected,
   lastUserText,
+  localOutputs,
   messagesOf,
   promptTooLong,
   recordingHooks,
   replyWithUsage,
+  serviceRows,
   startGatewayStub,
   startPipelineSession,
   systemText,
+  terminalHost,
   textOf,
+  until,
+  userRow,
   writeFiles,
 };
 export type {
@@ -319,6 +445,7 @@ export type {
   PipelineOptions,
   PipelineSession,
   RecordedRequest,
+  RestoredSession,
   Script,
   StreamReply,
   StubBlock,
