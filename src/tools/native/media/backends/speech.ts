@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { ToolError } from "../../core/index.ts";
 import type { AssetStore, VoiceEntry } from "../assets.ts";
 import { unavailable } from "../assets.ts";
+import { requireNativeModule } from "./native-module.ts";
 import type { Pcm, SpeechBackend, SpeechResult, SpeechToken, VoiceBackend, VoiceInfo, VoiceRequest } from "./types.ts";
 
 interface RecognizerOutput {
@@ -45,7 +46,7 @@ let loaded: SherpaModule | null = null;
 
 /** Ładuje moduł natywny Node-API do procesu przy pierwszym użyciu. */
 function sherpa(): SherpaModule {
-  loaded ??= createRequire(import.meta.url)("sherpa-onnx-node") as SherpaModule;
+  loaded ??= requireNativeModule("sherpa-onnx-node", "rozpoznawania i syntezy mowy", () => createRequire(import.meta.url)("sherpa-onnx-node") as SherpaModule);
   return loaded;
 }
 

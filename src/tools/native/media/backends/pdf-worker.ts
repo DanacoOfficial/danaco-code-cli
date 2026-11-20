@@ -3,6 +3,8 @@
 // Version: 1.1.0
 
 import { parentPort } from "node:worker_threads";
+import { ToolError } from "../../core/index.ts";
+import { loadNativeModule } from "./native-module.ts";
 
 type Pdfium = typeof import("@hyzyla/pdfium");
 type PdfiumLibrary = Awaited<ReturnType<Pdfium["PDFiumLibrary"]["init"]>>;
@@ -41,7 +43,7 @@ function documentOf(call: PdfCall): PdfiumDocument {
 }
 
 async function open(call: PdfCall): Promise<PdfReply> {
-  library ??= import("@hyzyla/pdfium").then((module) => module.PDFiumLibrary.init());
+  library ??= loadNativeModule("@hyzyla/pdfium", "odczytu PDF", () => import("@hyzyla/pdfium")).then((module) => module.PDFiumLibrary.init());
   const document = await (await library).loadDocument(call.bytes ?? new Uint8Array(0));
   counter += 1;
   documents.set(counter, document);
@@ -69,10 +71,16 @@ async function handle(call: PdfCall): Promise<PdfReply> {
   return { id: call.id };
 }
 
+/** Opis błędu przekazywany wątkowi głównemu; błąd narzędzia zachowuje swoją wskazówkę. */
+function describeFailure(error: unknown): string {
+  if (error instanceof ToolError && error.hint !== "") return error.message + " " + error.hint;
+  return error instanceof Error ? error.message : String(error);
+}
+
 parentPort?.on("message", (call: PdfCall) => {
   handle(call).then(
     (reply) => parentPort?.postMessage(reply, reply.rgba !== undefined ? [reply.rgba.buffer as ArrayBuffer] : []),
-    (error: unknown) => parentPort?.postMessage({ id: call.id, error: error instanceof Error ? error.message : String(error) }),
+    (error: unknown) => parentPort?.postMessage({ id: call.id, error: describeFailure(error) }),
   );
 });
 
