@@ -85,7 +85,7 @@ cron-1 [wdrożenie] active jednorazowo 01:54:13 następne 01:54:13 ostatnie 01:0
 cron-2 [zmiany] active every 10m następne 01:19:13 ostatnie 0
   polecenie: ls /var/log | wc -l (limit 900 s, deliver change)
 cron-3 active 30 8 * * mon-fri następne 08:30 ostatnie 0
-  polecenie: df -h / | tail -1 (max 5×, wygasa 2026-11-27 01:09:15, limit 60 s)
+  polecenie: df -h / | tail -1 (max 5×, wygasa RRRR-MM-DD 01:09:15, limit 60 s)
 ```
 
 Wybrane pola w postaci danych:
