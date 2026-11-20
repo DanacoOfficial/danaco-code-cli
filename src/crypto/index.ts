@@ -24,6 +24,7 @@ export * from "./trust-store.ts";
 export * from "./openpgp.ts";
 export * from "./ssh-signature.ts";
 export * from "./verify.ts";
+export * from "./commit-sign.ts";
 export * from "./commit-verify.ts";
 export * from "./release-sign.ts";
 export * from "./keychain/index.ts";

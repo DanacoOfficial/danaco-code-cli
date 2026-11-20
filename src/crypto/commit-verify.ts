@@ -13,6 +13,7 @@
 // ============================================================================
 
 import { spawnCommand } from "./command.ts";
+import { ED25519_ARMOR_LABEL, unarmorEd25519 } from "./commit-sign.ts";
 import { verifySignature } from "./verify.ts";
 import type { CommandRunner } from "./command.ts";
 import type { CryptoConfig, SignatureAlgorithm } from "./settings.ts";
@@ -38,10 +39,12 @@ interface ParsedCommit {
  * Rozpoznaje schemat podpisu na podstawie treści podpisu rewizji.
  *
  * @param signature Treść podpisu wydzielona z obiektu rewizji.
- * @returns Schemat SSH dla podpisu w formacie SSH, w przeciwnym razie schemat OpenPGP.
+ * @returns Schemat SSH dla podpisu w formacie SSH, schemat Ed25519 dla podpisu w opakowaniu
+ *   Ed25519, w przeciwnym razie schemat OpenPGP.
  */
 function detectAlgorithm(signature: string): SignatureAlgorithm {
   if (signature.includes("SSH SIGNATURE")) return "ssh";
+  if (signature.includes(ED25519_ARMOR_LABEL)) return "ed25519";
   return "openpgp";
 }
 
@@ -93,10 +96,11 @@ interface CommitVerifyRequest {
 }
 
 /**
- * Wynik weryfikacji podpisu rewizji: informacja o obecności podpisu, wynik weryfikacji
- * (jeśli rewizja była podpisana) oraz czytelny powód rozstrzygnięcia.
+ * Wynik weryfikacji podpisu rewizji: informacja o możliwości odczytu rewizji, o obecności
+ * podpisu, wynik weryfikacji (jeśli rewizja była podpisana) oraz czytelny powód rozstrzygnięcia.
  */
 interface CommitVerifyResult {
+  readable: boolean;
   signed: boolean;
   result: VerifyResult | undefined;
   reason: string;
@@ -108,26 +112,27 @@ interface CommitVerifyResult {
  *
  * @param request Żądanie weryfikacji ze wskazaniem rewizji i konfiguracją.
  * @returns Obietnica rozwiązywana wynikiem weryfikacji; niepowodzenie odczytu rewizji
- *   oraz brak podpisu dają wynik bez rozstrzygnięcia weryfikacji z odpowiednim powodem.
+ *   (pole readable równe fałsz) oraz brak podpisu dają wynik bez rozstrzygnięcia weryfikacji
+ *   z odpowiednim powodem.
  */
 async function verifyCommitSignature(request: CommitVerifyRequest): Promise<CommitVerifyResult> {
   const runner = request.runner ?? spawnCommand;
   const gitBin = request.gitBin ?? "git";
   const outcome = await runner({ argv: [gitBin, "cat-file", "commit", request.ref], ...(request.cwd !== undefined ? { cwd: request.cwd } : {}) });
-  if (outcome.exitCode !== 0) return { signed: false, result: undefined, reason: "nie udało się odczytać rewizji: " + outcome.stderr.trim() };
+  if (outcome.exitCode !== 0) return { readable: false, signed: false, result: undefined, reason: "nie udało się odczytać rewizji: " + outcome.stderr.trim() };
   const parsed = parseSignedCommit(outcome.stdout);
-  if (!parsed.signed) return { signed: false, result: undefined, reason: "rewizja bez podpisu" };
+  if (!parsed.signed) return { readable: true, signed: false, result: undefined, reason: "rewizja bez podpisu" };
   const result = await verifySignature({
     algorithm: parsed.algorithm,
     data: parsed.payload,
-    signature: parsed.signature,
+    signature: parsed.algorithm === "ed25519" ? unarmorEd25519(parsed.signature) : parsed.signature,
     config: request.config,
     trustStore: request.trustStore,
     identity: parsed.committerEmail,
     namespace: "git",
     ...(request.runner !== undefined ? { runner: request.runner } : {}),
   });
-  return { signed: true, result, reason: result.reason };
+  return { readable: true, signed: true, result, reason: result.reason };
 }
 
 export { verifyCommitSignature, parseSignedCommit };
