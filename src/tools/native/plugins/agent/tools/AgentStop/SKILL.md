@@ -29,7 +29,7 @@ metadata:
 
 ## Polecenia i parametry
 
-Narzędzie nie ma poleceń; wywołanie opisują parametry. Wymagane jest co najmniej jedno wskazanie: `number`, `numbers`, `work_id` albo `all: true`.
+Narzędzie nie ma poleceń; wywołanie opisują parametry. Wymagane jest co najmniej jedno wskazanie: `number`, `numbers`, `work_id` albo `all: true`. Wskazania podane razem sumują się, tak jak w `AgentSend`: zatrzymywany jest każdy wskazany agent.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
@@ -115,7 +115,7 @@ Brak pracujących agentów.
 
 ## Pułapki i typowe błędy
 
-- `ERR invalid_argument: Brak wskazania agenta.` — puste wywołanie; podaj `number`, `numbers`, `work_id` albo `all: true`.
+- `ERR invalid_argument: Brak wskazania agenta.` z podpowiedzią `Podaj number, numbers, work_id albo all.` — puste wywołanie.
 - `ERR not_found: Brak agenta #N w tej sesji.` — numery podaje `AgentList`.
 - `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji.` — `work_id` nie pochodzi z `AgentStart` ani `AgentSend`.
 - `ERR permission_denied` — brak zgody na zatrzymanie.

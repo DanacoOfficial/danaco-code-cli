@@ -13,18 +13,6 @@
         ],
         "description": "Polecenie: run (uruchamia testy i zapisuje przebieg); failed (ponawia wyłącznie nieudane testy wskazanego przebiegu); show (pokazuje zapisany przebieg i treść wybranych przypadków); list (wykaz przebiegów sesji od najnowszego). Domyślnie run."
       },
-      "failures": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 200,
-        "description": "Liczba awarii pokazanych z treścią. Domyślnie 5."
-      },
-      "message_lines": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 200,
-        "description": "Liczba wierszy treści jednej awarii. Domyślnie 6."
-      },
       "path": {
         "type": "string",
         "minLength": 1,
@@ -81,6 +69,18 @@
         "maximum": 50,
         "description": "Liczba najwolniejszych testów w wyniku. Domyślnie 0."
       },
+      "failures": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 200,
+        "description": "Liczba awarii pokazanych z treścią. Domyślnie 5."
+      },
+      "message_lines": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200,
+        "description": "Liczba wierszy treści jednej awarii. Domyślnie 6."
+      },
       "run_id": {
         "type": "string",
         "pattern": "^run-[0-9]+$",
@@ -124,8 +124,6 @@
         "description": "uruchamia testy i zapisuje przebieg",
         "required": [],
         "parameters": [
-          "failures",
-          "message_lines",
           "path",
           "framework",
           "targets",
@@ -133,37 +131,37 @@
           "bail",
           "command",
           "timeout_s",
-          "slowest"
+          "slowest",
+          "failures",
+          "message_lines"
         ]
       },
       "failed": {
         "description": "ponawia wyłącznie nieudane testy wskazanego przebiegu",
         "required": [],
         "parameters": [
-          "failures",
-          "message_lines",
           "run_id",
           "path",
-          "timeout_s"
+          "timeout_s",
+          "failures",
+          "message_lines"
         ]
       },
       "show": {
         "description": "pokazuje zapisany przebieg i treść wybranych przypadków",
         "required": [],
         "parameters": [
-          "failures",
-          "message_lines",
           "run_id",
           "test",
-          "status"
+          "status",
+          "failures",
+          "message_lines"
         ]
       },
       "list": {
         "description": "wykaz przebiegów sesji od najnowszego",
         "required": [],
         "parameters": [
-          "failures",
-          "message_lines",
           "limit"
         ]
       }

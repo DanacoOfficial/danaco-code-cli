@@ -31,7 +31,7 @@ metadata:
 
 Polecenie wybiera parametr `action`; domyślnie `check`. Każdy parametr jest opcjonalny.
 
-Parametry wspólne wszystkich poleceń:
+Parametry wspólne (`path` przyjmują polecenia `check`, `format` i `tools`; `show` czyta zapisaną analizę i go odrzuca):
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|

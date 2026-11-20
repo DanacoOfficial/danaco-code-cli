@@ -212,25 +212,25 @@
     {
       "name": "DANACO_TOOLS_SESSION_ACTIVITY_LIMIT_DEFAULT",
       "default": "50",
-      "description": "zdarzenia polecenia `activity`",
+      "description": "domyślna liczba zdarzeń polecenia `activity`",
       "source": "session/README.md"
     },
     {
       "name": "DANACO_TOOLS_SESSION_ACTIVITY_LIMIT_MAX",
       "default": "500",
-      "description": "zdarzenia polecenia `activity`",
+      "description": "limit parametru `limit` polecenia `activity`; wartość wyższa jest obniżana do limitu z notą w pierwszym wierszu",
       "source": "session/README.md"
     },
     {
       "name": "DANACO_TOOLS_SESSION_ACTIVITY_LINES_DEFAULT",
       "default": "3",
-      "description": "wiersze dziennika w pulpicie",
+      "description": "domyślna liczba wierszy dziennika w pulpicie",
       "source": "session/README.md"
     },
     {
       "name": "DANACO_TOOLS_SESSION_ACTIVITY_LINES_MAX",
       "default": "50",
-      "description": "wiersze dziennika w pulpicie",
+      "description": "limit parametru `activity_lines`; wartość wyższa jest obniżana do limitu z notą w wyniku",
       "source": "session/README.md"
     },
     {
@@ -260,13 +260,13 @@
     {
       "name": "DANACO_TOOLS_SESSION_ATTENTION_SHOWN",
       "default": "3",
-      "description": "liczba pozycji wymagających uwagi i okno błędów zadań w tle",
+      "description": "liczba pozycji wymagających uwagi w pulpicie",
       "source": "session/README.md"
     },
     {
       "name": "DANACO_TOOLS_SESSION_ATTENTION_WINDOW_S",
       "default": "1800",
-      "description": "liczba pozycji wymagających uwagi i okno błędów zadań w tle",
+      "description": "okno błędów zadań w tle w sekundach",
       "source": "session/README.md"
     },
     {
@@ -380,19 +380,19 @@
     {
       "name": "DANACO_TOOLS_SESSION_ITEM_REF_MAX",
       "default": "200",
-      "description": "limity wpisów ręcznych",
+      "description": "największa długość odnośnika wpisu ręcznego w znakach",
       "source": "session/README.md"
     },
     {
       "name": "DANACO_TOOLS_SESSION_ITEM_TEXT_MAX",
       "default": "500",
-      "description": "limity wpisów ręcznych",
+      "description": "największa długość treści wpisu ręcznego w znakach",
       "source": "session/README.md"
     },
     {
       "name": "DANACO_TOOLS_SESSION_ITEMS_PER_CALL",
       "default": "50",
-      "description": "limity wpisów ręcznych",
+      "description": "największa liczba wpisów ręcznych w jednym wywołaniu",
       "source": "session/README.md"
     },
     {
@@ -410,7 +410,7 @@
     {
       "name": "DANACO_TOOLS_SESSION_REPORT_ENABLED",
       "default": "1",
-      "description": "wyłączenie narzędzia",
+      "description": "wyłączenie narzędzia `Report` (wartość 0)",
       "source": "session/README.md"
     },
     {
@@ -440,19 +440,19 @@
     {
       "name": "DANACO_TOOLS_SESSION_STATUS_ENABLED",
       "default": "1",
-      "description": "wyłączenie narzędzia",
+      "description": "wyłączenie narzędzia `Status` (wartość 0)",
       "source": "session/README.md"
     },
     {
       "name": "DANACO_TOOLS_SESSION_SUMMARY_MAX",
       "default": "600",
-      "description": "limity wpisów ręcznych",
+      "description": "największa długość streszczenia raportu w znakach; dłuższe jest odrzucane",
       "source": "session/README.md"
     },
     {
       "name": "DANACO_TOOLS_SESSION_TITLE_MAX",
       "default": "120",
-      "description": "limity wpisów ręcznych",
+      "description": "największa długość tytułu raportu w znakach; dłuższy jest odrzucany",
       "source": "session/README.md"
     },
     {

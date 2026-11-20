@@ -34,6 +34,12 @@ interface Notebook {
   /** Zakres znaków wykazu komórek w tekście pliku: od pierwszej do końca ostatniej; `null`, gdy plik nie ma komórek. */
   span: [number, number] | null;
   raw: WeakMap<Cell, string>;
+  /** Tekst komórki z pliku; pozostaje po zmianie komórki i wyznacza układ jej zapisu. */
+  origin: WeakMap<Cell, string>;
+  /** Wszystkie komórki pliku zapisane w jednym wierszu; nowa komórka przyjmuje ten układ. */
+  compact: boolean;
+  /** Separatory zapisu zwartego w pliku: między elementami i między kluczem a wartością. */
+  separators: [string, string];
 }
 
 /** Operacja na komórkach; `substitute` zamienia tekst w źródłach wielu komórek. */
@@ -65,6 +71,7 @@ interface OpEffect {
 
 const CELL_TYPES: readonly string[] = ["code", "markdown", "raw"];
 const CELL_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const KEY_HEAD = /^"(?:[^"\\]|\\.)*"\s*:\s*/;
 const DEFINITION = /^(?:async\s+def|def|class)\s+([A-Za-z_]\w*)|^([A-Za-z_]\w*)\s*(?::[^=\n]+)?=(?!=)/gm;
 
 function fail(message: string, hint = ""): ToolError {
@@ -95,20 +102,74 @@ function parseNotebook(path: string, text: string): Notebook {
   const data = checkShape(parsed);
   const items = outline(path.endsWith(".ipynb") ? path : path + ".ipynb", text).filter((element) => /^cells\[\d+\]$/.test(element.path));
   const raw = new WeakMap<Cell, string>();
+  const origin = new WeakMap<Cell, string>();
   const complete = items.length === data.cells.length;
-  if (complete) data.cells.forEach((cell, index) => raw.set(cell, text.slice(items[index]?.start, items[index]?.end)));
+  if (complete) {
+    data.cells.forEach((cell, index) => {
+      const source = text.slice(items[index]?.start, items[index]?.end);
+      raw.set(cell, source);
+      origin.set(cell, source);
+    });
+  }
   const first = items[0];
   const last = items[items.length - 1];
   const unit = /^\{\r?\n([ \t]+)"/.exec(text)?.[1] ?? (text.includes("\n") ? " " : "");
   const cellIndent = first === undefined ? unit + unit : text.slice(text.lastIndexOf("\n", first.start - 1) + 1, first.start);
   const span: [number, number] | null = complete && first !== undefined && last !== undefined ? [first.start, last.end] : null;
-  return { data, text, eol: detectEol(text), unit, cellIndent: cellIndent.trim() === "" ? cellIndent : unit + unit, span, raw };
+  const compact = complete && items.length > 0 && items.every((item) => !text.slice(item.start, item.end).includes("\n"));
+  return { data, text, eol: detectEol(text), unit, cellIndent: cellIndent.trim() === "" ? cellIndent : unit + unit, span, raw, origin, compact, separators: separatorsOf(text) };
+}
+
+/** Separatory zapisu zwartego wykryte w tekście pliku; brak wzoru daje separatory bez spacji. */
+function separatorsOf(text: string): [string, string] {
+  const comma = /,( *)"/.exec(text)?.[1] ?? "";
+  const colon = /"( *):( *)/.exec(text);
+  return ["," + comma, (colon?.[1] ?? "") + ":" + (colon?.[2] ?? "")];
+}
+
+/** Zapis zwarty w jednym wierszu z separatorami pliku (na przykład `", "` i `": "` modułu json Pythona). */
+function compactJson(value: unknown, separators: readonly [string, string]): string {
+  if (Array.isArray(value)) return "[" + value.map((item) => compactJson(item, separators)).join(separators[0]) + "]";
+  if (!isRecord(value)) return JSON.stringify(value) ?? "null";
+  const entries = Object.entries(value).filter(([, item]) => item !== undefined);
+  return "{" + entries.map(([key, item]) => JSON.stringify(key) + separators[1] + compactJson(item, separators)).join(separators[0]) + "}";
+}
+
+/** Zapis wartości pola w układzie komórki: wielowierszowy, gdy pole zaczyna własny wiersz, w pozostałych przypadkach zwarty. */
+function valueText(notebook: Notebook, origin: string, keyStart: number, value: unknown): string {
+  const lineStart = origin.lastIndexOf("\n", keyStart - 1) + 1;
+  const lead = origin.slice(lineStart, keyStart);
+  if (lineStart === 0 || lead.trim() !== "" || notebook.unit === "") return compactJson(value, notebook.separators);
+  return toEol(JSON.stringify(value, null, notebook.unit).split("\n").join("\n" + lead), notebook.eol);
+}
+
+/**
+ * Tekst zmienionej komórki na podstawie tekstu z pliku: pola bez zmiany wartości wracają znak w znak, pola zmienione
+ * dostają nową wartość w zastanym układzie. Zmiana zestawu pól zwraca `null`.
+ */
+function patchedText(notebook: Notebook, origin: string, cell: Cell): string | null {
+  const before = JSON.parse(origin) as Record<string, unknown>;
+  const names = Object.keys(cell);
+  const keys = outline("cell.json", origin).filter((element) => element.kind === "key" && element.depth === 0);
+  if (names.length !== Object.keys(before).length || keys.length !== names.length || keys.some((key) => !names.includes(key.name))) return null;
+  let text = origin;
+  for (const key of [...keys].sort((a, b) => b.start - a.start)) {
+    if (JSON.stringify(cell[key.name]) === JSON.stringify(before[key.name])) continue;
+    const head = KEY_HEAD.exec(origin.slice(key.start, key.end));
+    if (head === null) return null;
+    text = text.slice(0, key.start + head[0].length) + valueText(notebook, origin, key.start, cell[key.name]) + text.slice(key.end);
+  }
+  return text;
 }
 
 function cellText(notebook: Notebook, cell: Cell): string {
   const known = notebook.raw.get(cell);
   if (known !== undefined) return known;
-  const dumped = JSON.stringify(cell, null, notebook.unit === "" ? undefined : notebook.unit);
+  const origin = notebook.origin.get(cell);
+  const patched = origin === undefined ? null : patchedText(notebook, origin, cell);
+  if (patched !== null) return patched;
+  const compact = notebook.unit === "" || (origin === undefined ? notebook.compact : !origin.includes("\n"));
+  const dumped = compact ? compactJson(cell, notebook.separators) : JSON.stringify(cell, null, notebook.unit);
   return toEol(dumped.split("\n").join("\n" + notebook.cellIndent), notebook.eol);
 }
 
@@ -265,6 +326,8 @@ function opMove(notebook: Notebook, op: CellOp, position: number, copy: boolean)
     return effect("move", [describeCell(cell, position) + " → " + String(destination)], [position]);
   }
   const duplicate = JSON.parse(JSON.stringify(cell)) as Cell;
+  const source = notebook.origin.get(cell);
+  if (source !== undefined) notebook.origin.set(duplicate, source);
   if (usesIds(notebook)) {
     op.new_id = op.new_id ?? freshId(notebook);
     duplicate.id = op.new_id;

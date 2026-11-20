@@ -12,12 +12,6 @@
         ],
         "description": "Polecenie: check (uruchamia testy z pokryciem i audyt zależności, potem wydaje werdykt); policy (pokazuje obowiązujące progi polityki Operatora); show (pokazuje zapisany werdykt z pełnym wykazem podatności). Domyślnie check."
       },
-      "weakest": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 100,
-        "description": "Liczba plików o najniższym pokryciu w wyniku. Domyślnie 5 (show: 10)."
-      },
       "path": {
         "type": "string",
         "minLength": 1,
@@ -100,6 +94,12 @@
         "maximum": 86400,
         "description": "Limit czasu procesu testów w sekundach, najwyżej limit Operatora. Domyślnie limit Operatora (1800)."
       },
+      "weakest": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Liczba plików o najniższym pokryciu w wyniku. Domyślnie 5 (show: 10)."
+      },
       "gate_id": {
         "type": "string",
         "pattern": "^gate-[0-9]+$",
@@ -122,7 +122,6 @@
         "description": "uruchamia testy z pokryciem i audyt zależności, potem wydaje werdykt",
         "required": [],
         "parameters": [
-          "weakest",
           "path",
           "framework",
           "targets",
@@ -132,22 +131,21 @@
           "min_coverage",
           "min_critical",
           "checks",
-          "timeout_s"
+          "timeout_s",
+          "weakest"
         ]
       },
       "policy": {
         "description": "pokazuje obowiązujące progi polityki Operatora",
         "required": [],
-        "parameters": [
-          "weakest"
-        ]
+        "parameters": []
       },
       "show": {
         "description": "pokazuje zapisany werdykt z pełnym wykazem podatności",
         "required": [],
         "parameters": [
-          "weakest",
-          "gate_id"
+          "gate_id",
+          "weakest"
         ]
       }
     }

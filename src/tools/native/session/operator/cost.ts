@@ -24,14 +24,21 @@ interface SessionBudget {
   state: LimitState | "unset";
 }
 
-const SHARED: Record<string, JsonSchemaProperty> = {
+/** Filtry zużycia modeli; polecenie `budget` ich nie przyjmuje, bo limity dotyczą zawsze całej sesji. */
+const USAGE_FILTERS: Record<string, JsonSchemaProperty> = {
   since: SINCE_PROPERTY,
   until: UNTIL_PROPERTY,
   model: { type: "string", minLength: 1, maxLength: 120, description: "Zawęża zużycie do jednego modelu. Domyślnie wszystkie modele." },
   agent: { type: "string", minLength: 1, maxLength: 120, description: "Zawęża zużycie do jednego agenta (main albo identyfikator agenta w tle). Domyślnie wszyscy agenci." },
-  tool: { type: "string", minLength: 1, maxLength: 64, description: "Zawęża pomiary do jednego narzędzia. Domyślnie wszystkie narzędzia." },
-  format: FORMAT_PROPERTY,
 };
+
+/** Filtry zużycia i pomiarów narzędzi; `timeline` liczy wyłącznie zużycie modeli, więc filtra `tool` nie przyjmuje. */
+const FILTERS: Record<string, JsonSchemaProperty> = {
+  ...USAGE_FILTERS,
+  tool: { type: "string", minLength: 1, maxLength: 64, description: "Zawęża pomiary do jednego narzędzia. Domyślnie wszystkie narzędzia." },
+};
+
+const SHARED: Record<string, JsonSchemaProperty> = { format: FORMAT_PROPERTY };
 
 function hours(ms: number): string {
   const minutes = Math.round(ms / 60_000);
@@ -256,26 +263,27 @@ const sessionCost = defineCommandTool({
   defaultCommand: "summary",
   shared: SHARED,
   commands: {
-    summary: { description: "koszt, tokeny, budżet i najdroższe pozycje w kilku wierszach", run: summary },
+    summary: { description: "koszt, tokeny, budżet i najdroższe pozycje w kilku wierszach", properties: FILTERS, run: summary },
     breakdown: {
       description: "pełny podział według wybranego wymiaru",
       properties: {
+        ...FILTERS,
         by: { type: "string", enum: ["model", "agent", "tool", "command"], description: "Wymiar podziału: model, agent, tool albo command (narzędzie z poleceniem). Domyślnie model." },
         sort: { type: "string", enum: ["cost", "tokens", "calls"], description: "Kolejność malejąca: cost, tokens albo calls. Domyślnie cost." },
         top: { type: "integer", minimum: 1, maximum: 200, description: "Największa liczba wierszy. Domyślnie " + BREAKDOWN_ROWS + "." },
       },
       run: breakdown,
     },
-    budget: { description: "limity Operatora ze stanem, wydatkiem i prognozą wyczerpania; filtry nie mają zastosowania", run: budget },
+    budget: { description: "limity Operatora ze stanem, wydatkiem i prognozą wyczerpania dla całej sesji", run: budget },
     timeline: {
       description: "koszt w przedziałach czasu ze wskazaniem szczytu",
-      properties: { bucket_min: { type: "integer", minimum: 1, maximum: 1440, description: "Długość przedziału w minutach. Domyślnie 10." } },
+      properties: { ...USAGE_FILTERS, bucket_min: { type: "integer", minimum: 1, maximum: 1440, description: "Długość przedziału w minutach. Domyślnie 10." } },
       run: timeline,
     },
     export: {
       description: "zapis pełnego zestawienia do pliku w katalogu sesji",
       sideEffects: "write",
-      properties: { file_format: { type: "string", enum: ["json", "csv"], description: "Format pliku zestawienia: json albo csv. Domyślnie json." } },
+      properties: { ...FILTERS, file_format: { type: "string", enum: ["json", "csv"], description: "Format pliku zestawienia: json albo csv. Domyślnie json." } },
       run: exportReport,
     },
   },

@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów zwraca cały pulpit.
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `sections` | array<string> | nie | Sekcje do zwrócenia: `tasks`, `work`, `timers`, `agents`, `activity`, `changes`, `budget`, `results`, `warnings`; najwyżej 9. Kolejność w wyniku jest stała i nie zależy od kolejności na liście. Pusta lista oznacza wszystkie. Domyślnie wszystkie. |
-| `activity_lines` | integer | nie | Liczba ostatnich zdarzeń dziennika pod wierszem `activity`; `0` zostawia sam licznik. Schemat przyjmuje 0–500, a górną granicę ustawia Operator (domyślnie 50); wartość ponad granicę kończy się błędem. Domyślnie 3. |
+| `activity_lines` | integer | nie | Liczba ostatnich zdarzeń dziennika pod wierszem `activity`; `0` zostawia sam licznik. Schemat przyjmuje 0–500; wartość ponad limit Operatora (domyślnie 50) jest obniżana do limitu, a wynik kończy wiersz `activity_lines: N obniżono do limitu Operatora M`. Domyślnie 3. |
 | `unchanged_since` | string | nie | Etag poprzedniego wyniku, 6–64 znaków. Zgodny daje jeden wiersz `bez zmian etag=…`; niezgodny pełny pulpit z nowym etagiem. Domyślnie brak. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: jeden wiersz `etag=… uwaga=N tasks=otwarte/zablokowane work=trwające+oczekujące agents=pracujący/czekający`. `verbose`: pod licznikami wykazy pozycji (zadania w toku i zablokowane, niezakończone zadania w tle, agenci, operacje na plikach) oraz ścieżki bezwzględne. Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | `json` zwraca obiekt pulpitu (pola `etag`, `session`, `attention`, `attention_total` i pola sekcji). Domyślnie `text`. |
@@ -136,7 +136,7 @@ etag=fdfed95beb39 uwaga=0 tasks=0/0 work=0+0 agents=0/0
 
 ## Pułapki i typowe błędy
 
-- `ERR invalid_argument: Pole activity_lines przyjmuje wartości 0–50.` — wartość ponad granicę Operatora, choć schemat dopuszcza 500. Starsze zdarzenia zwraca `Report` z poleceniem `activity`.
+- Wiersz `activity_lines: 60 obniżono do limitu Operatora 50` na końcu wyniku oznacza wartość ponad limit Operatora; starsze zdarzenia zwraca `Report` z poleceniem `activity`.
 - `ERR invalid_argument: sections[0]: dozwolone: tasks, work, …` — nazwa sekcji spoza listy; odrzucenie następuje w potwierdzeniu, bez zadania.
 - `ERR disabled: Narzędzie Status jest wyłączone przez Operatora.` — pulpit wyłączony ustawieniem; agent tego nie zmienia.
 - Wynik zadania w tle jest doręczany samoczynnie. Pulpitu nie wywołuje się w pętli w oczekiwaniu na zakończenie; do sprawdzenia zmiany służy jedno wywołanie z `unchanged_since`.

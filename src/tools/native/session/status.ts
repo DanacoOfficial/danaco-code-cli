@@ -38,15 +38,16 @@ function parseSections(value: readonly string[] | undefined): Section[] {
 async function runStatus(input: StatusInput, context: ToolContext): Promise<ToolResult> {
   const settings = sessionSettings(context.env);
   if (!settings.STATUS_ENABLED) throw new ToolError("disabled", "Narzędzie Status jest wyłączone przez Operatora.");
-  const lines = input.activity_lines ?? Math.min(settings.ACTIVITY_LINES_DEFAULT, settings.ACTIVITY_LINES_MAX);
-  if (lines > settings.ACTIVITY_LINES_MAX) throw new ToolError("invalid_argument", "Pole activity_lines przyjmuje wartości 0–" + settings.ACTIVITY_LINES_MAX + ".");
+  const requested = input.activity_lines ?? settings.ACTIVITY_LINES_DEFAULT;
+  const lines = Math.min(requested, settings.ACTIVITY_LINES_MAX);
+  const lowered = input.activity_lines !== undefined && lines < requested ? "\nactivity_lines: " + requested + " obniżono do limitu Operatora " + lines : "";
   const sources = await gatherSources(context);
   const etag = fingerprint(sources, settings.ETAG_LEN);
   if (input.unchanged_since !== undefined && input.unchanged_since === etag) return { text: "bez zmian etag=" + etag, data: { etag, unchanged: true } };
   const snapshot = await buildSnapshot(context, sources, { sections: parseSections(input.sections), activityLines: lines, settings, etag });
-  const data = snapshot as unknown as Record<string, unknown>;
+  const data = { ...(snapshot as unknown as Record<string, unknown>), activity_lines: lines };
   context.session.write("session/status.json", JSON.stringify(snapshot));
-  return shapeOutput(input, renderStatus(snapshot, verbosityOf(input), context.session.dir), data);
+  return shapeOutput(input, renderStatus(snapshot, verbosityOf(input), context.session.dir) + lowered, data);
 }
 
 const status = defineTool<StatusInput>({
@@ -65,7 +66,7 @@ const status = defineTool<StatusInput>({
         maxItems: SECTIONS.length,
         description: "Sekcje pulpitu do zwrócenia: tasks, work, timers, agents, activity, changes, budget, results, warnings; najwyżej 9. Domyślnie wszystkie.",
       },
-      activity_lines: { type: "integer", minimum: 0, maximum: 500, description: "Liczba ostatnich zdarzeń dziennika w sekcji activity; górną granicę ustawia Operator (50). Domyślnie 3." },
+      activity_lines: { type: "integer", minimum: 0, maximum: 500, description: "Liczba ostatnich zdarzeń dziennika w sekcji activity; wartość ponad limit Operatora (domyślnie 50) jest obniżana do limitu z notą w wyniku. Domyślnie 3." },
       unchanged_since: { type: "string", minLength: 6, maxLength: 64, description: "Etag poprzedniego wyniku; zgodny daje potwierdzenie braku zmian bez treści. Domyślnie brak." },
       ...OUTPUT_PROPERTIES,
     },

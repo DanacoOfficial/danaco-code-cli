@@ -177,6 +177,38 @@ function adaptReplacement(replacement: string, needle: string, match: TextMatch,
   return toEol(shaped, text.includes("\n") ? detectEol(text) : "\n");
 }
 
+const BLOCK_CLOSER = /^(?:[}\])]|end\b)/;
+
+/** Postać wisząca zamiennika: pierwszy wiersz bez wcięcia, kolejne już we wcięciu pliku (głębiej albo zamknięcie bloku). */
+function hangingForm(lines: readonly string[], base: string): boolean {
+  const first = lines[0] ?? "";
+  const rest = lines.slice(1).filter((line) => line.trim() !== "");
+  if (base === "" || first.trim() === "" || indentOf(first) !== "" || rest.length === 0 || rest.some((line) => !line.startsWith(base))) return false;
+  return rest.every((line) => indentOf(line).length > base.length || BLOCK_CLOSER.test(line.trimStart()));
+}
+
+/**
+ * Dostosowuje zamiennik całego bloku do miejsca w pliku: wcięcie pierwszego wiersza zamiennika przechodzi we wcięcie
+ * `base`, a wcięcia względne w jednostkę wcięcia pliku. Zamiennik w postaci wiszącej dostaje wcięcie w pierwszym wierszu.
+ */
+function adaptBlock(replacement: string, base: string, text: string): string {
+  const lines = replacement.replace(/\r\n/g, "\n").split("\n");
+  const own = indentOf(lines.find((line) => line.trim() !== "") ?? "");
+  const hanging = hangingForm(lines, base);
+  const from = indentUnit(replacement);
+  const to = indentUnit(text);
+  if (!hanging && own === base && from === to) return lines.join("\n");
+  return lines
+    .map((line, index) => {
+      if (line.trim() === "") return line;
+      if (hanging) return index === 0 ? base + line : line;
+      const lead = indentOf(line);
+      const relative = lead.startsWith(own) ? lead.slice(own.length) : "";
+      return base + convertUnit(relative, from, to) + line.slice(lead.length);
+    })
+    .join("\n");
+}
+
 function chooseMatches(matches: TextMatch[], options: ReplaceOptions): TextMatch[] {
   if (matches.length === 0) throw new ToolError("no_match", "Nie znaleziono fragmentu w pliku, także po pominięciu różnic wcięć, białych znaków i końców wierszy.", "Odczytaj aktualną treść pliku i podaj fragment ponownie.");
   if (options.all === true) return matches;
@@ -205,5 +237,5 @@ function replaceTolerant(text: string, needle: string, replacement: string, opti
   return { text: parts.join(""), mode: (chosen[0] as TextMatch).mode, replaced: chosen.length, matches: chosen };
 }
 
-export { locate, adaptReplacement, replaceTolerant };
+export { locate, adaptReplacement, adaptBlock, replaceTolerant };
 export type { MatchMode, TextMatch, ReplaceOptions, ReplaceOutcome };

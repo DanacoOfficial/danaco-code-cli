@@ -29,7 +29,7 @@
     },
     {
       "name": "rules",
-      "description": "obowiązujące reguły, zakres zapisu i podłączone usługi podglądu",
+      "description": "obowiązujące reguły, zakres zapisu, korzenie przestrzeni roboczej i podłączone usługi podglądu",
       "side_effects": "read",
       "operator": false
     }

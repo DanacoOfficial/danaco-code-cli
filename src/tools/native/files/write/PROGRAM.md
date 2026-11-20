@@ -60,6 +60,7 @@ Parametr wyboru: `action` (wymagany, jak w MCP).
 | `NotebookEdit` `read`: pierwszy wiersz ze ścieżką | pierwszy wiersz bez ścieżki z wywołania (`komórek N etag=…`; wersja nbformat w `data.nbformat`) |
 | `skip_if_identical=false` (`Write`) wymusza zapis identycznej treści | treść identyczna nie tworzy operacji (magazyn operacji pomija brak różnic); parametr jest przyjmowany dla zgodności |
 | `mode_octal` w dzienniku zmian | prawa ustawiane po transakcji, poza dziennikiem operacji (ograniczenie `native/safety`) |
+| kod odmowy zgody `permission` (`Edit`, `Write`, `NotebookEdit`) | `permission_denied`, wspólny z `Delete`, `Undo` i pozostałymi programami; wiersz wyniku nadal zaczyna się od `ERR permission` |
 
 ## Zastosowanie wymagań wspólnych
 

@@ -471,12 +471,20 @@ function workspaceSearch() {
   });
 }
 
+/** Korzeń do zapisu z zakresem zapisu: sam katalog korzenia leży poza zakresem, a punkt kontrolny git zapisuje wyłącznie w `.git`. */
+function scopedWriteRoot(context: ToolContext, path: string): boolean {
+  const root = createWorkspaceAccess(context)
+    .roots()
+    .find((item) => item.path === path);
+  return root !== undefined && root.mode === "write" && root.scope.length > 0;
+}
+
 /** Interfejs `workspace_checkpoint`: punkt rollback korzenia; repozytorium przez punkt kontrolny git, katalog bez repozytorium przez punkt sesji. */
 function workspaceCheckpoints() {
   return contextual(
     (context): WorkspaceCheckpoints => ({
       async create(request) {
-        if (request.repository) return { id: (await gitService.checkpoint(context, request.path, request.label)).id };
+        if (request.repository) return { id: (await gitService.checkpoint(context, request.path, request.label, scopedWriteRoot(context, request.path) ? "read" : "write")).id };
         const store = new CheckpointStore(context);
         return { id: capturePoint(context, store, { kind: "manual", label: request.alias + ": " + request.label, turn: currentTurn(store) }).point.id };
       },

@@ -312,7 +312,6 @@ const testGate = defineCommandTool({
   sideEffects: "exec",
   pool: POOL,
   defaultCommand: "check",
-  shared: { weakest: WEAKEST_PROPERTY },
   commands: {
     check: {
       description: "uruchamia testy z pokryciem i audyt zależności, potem wydaje werdykt",
@@ -327,6 +326,7 @@ const testGate = defineCommandTool({
         min_critical: { type: "number", minimum: 0, maximum: 100, description: "Próg pokrycia ścieżek krytycznych w procentach, nie niższy niż w polityce. Domyślnie próg polityki (90)." },
         checks: { type: "array", items: { type: "string", enum: [...CHECKS] }, maxItems: 6, description: "Kontrole do wykonania; pominięte są wykazane jako niesprawdzone. Domyślnie wszystkie." },
         timeout_s: { type: "integer", minimum: 1, maximum: 86_400, description: "Limit czasu procesu testów w sekundach, najwyżej limit Operatora. Domyślnie limit Operatora (1800)." },
+        weakest: WEAKEST_PROPERTY,
       },
       run: check,
     },
@@ -335,7 +335,7 @@ const testGate = defineCommandTool({
       description: "pokazuje zapisany werdykt z pełnym wykazem podatności",
       sideEffects: "read",
       control: true,
-      properties: { gate_id: { type: "string", pattern: "^gate-[0-9]+$", description: "Identyfikator bramki. Domyślnie ostatnia bramka sesji." } },
+      properties: { gate_id: { type: "string", pattern: "^gate-[0-9]+$", description: "Identyfikator bramki. Domyślnie ostatnia bramka sesji." }, weakest: WEAKEST_PROPERTY },
       run: show,
     },
   },

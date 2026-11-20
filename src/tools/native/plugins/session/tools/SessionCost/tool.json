@@ -23,7 +23,7 @@
     },
     {
       "name": "budget",
-      "description": "limity Operatora ze stanem, wydatkiem i prognozą wyczerpania; filtry nie mają zastosowania",
+      "description": "limity Operatora ze stanem, wydatkiem i prognozą wyczerpania dla całej sesji",
       "side_effects": "read",
       "operator": false
     },

@@ -115,7 +115,7 @@ pełny wynik: $DANACO_SESSION/native/agents/agent-2/result.txt
 
 ## Pułapki i typowe błędy
 
-- `ERR invalid_argument: Brak wskazania agenta.` — podaj `number`, `numbers` albo `work_id`.
+- `ERR invalid_argument: Brak wskazania agenta.` z podpowiedzią `Podaj number, numbers albo work_id.` — wywołanie bez wskazania.
 - `ERR invalid_argument: text: wymagane od 1 do 50000 znaków.` — wiadomość pusta po obcięciu białych znaków albo zbyt długa.
 - `ERR stopped: Agent #3 został zatrzymany przed doręczeniem wiadomości.` — agent zatrzymany, gdy wiadomość czekała w kolejce; ponowne `AgentSend` wznawia agenta.
 - `ERR scope_conflict: Zakres zapisu agenta #N nakłada się na zakres pracującego agenta #M.` — wznów po zakończeniu tamtego.

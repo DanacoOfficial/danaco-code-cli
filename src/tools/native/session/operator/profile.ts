@@ -94,12 +94,16 @@ function inspectPlannedCommand(tool: string, input: Record<string, unknown>): Co
   return dialect === null ? null : inspectCommand(String(input["command"]), dialect);
 }
 
-/** Wyznacza ścieżki planowanego wywołania: parametry ścieżkowe oraz cele wykryte w wierszu poleceń. */
-function plannedPaths(profile: ToolProfile, input: Record<string, unknown>, cwd: string, env: EnvSource): PlannedPath[] {
+/**
+ * Wyznacza ścieżki planowanego wywołania: parametry ścieżkowe oraz cele wykryte w wierszu poleceń.
+ * `locate` zwraca ścieżkę adresu `alias:ścieżka` przestrzeni roboczej albo `null` dla zwykłej ścieżki.
+ */
+function plannedPaths(profile: ToolProfile, input: Record<string, unknown>, cwd: string, env: EnvSource, locate: (path: string) => string | null = () => null): PlannedPath[] {
   const found: PlannedPath[] = [];
-  const base = typeof input["cwd"] === "string" && input["cwd"].trim() !== "" ? resolvePath(input["cwd"], cwd, env) : cwd;
+  const place = (path: string, directory: string): string => locate(path) ?? resolvePath(path, directory, env);
+  const base = typeof input["cwd"] === "string" && input["cwd"].trim() !== "" ? place(input["cwd"], cwd) : cwd;
   const add = (parameter: string, path: string, op: PlannedPath["op"]): void => {
-    found.push({ parameter, path, resolved: resolvePath(path, base, env), op });
+    found.push({ parameter, path, resolved: place(path, base), op });
   };
   for (const parameter of PATH_PARAMETERS) {
     const op = profile.effects === "write" && TARGET_PARAMETERS.has(parameter) ? "write" : "read";

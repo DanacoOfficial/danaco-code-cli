@@ -222,37 +222,37 @@
     {
       "name": "DANACO_TOOLS_AGENTS_CLI_ARGS",
       "default": "-p --output-format stream-json --verbose",
-      "description": "program Code CLI i jego argumenty stałe (lista albo tablica JSON)",
+      "description": "argumenty stałe programu Code CLI (lista albo tablica JSON)",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_CLI_BUDGET_FLAG",
       "default": "--max-budget-usd",
-      "description": "flagi modelu, limitu tur, wysiłku i budżetu pozostałego na to uruchomienie; pusta wartość pomija flagę",
+      "description": "flaga budżetu pozostałego na to uruchomienie; pusta wartość pomija flagę",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_CLI_COMMAND",
       "default": "danaco-code",
-      "description": "program Code CLI i jego argumenty stałe (lista albo tablica JSON)",
+      "description": "program Code CLI uruchamiany jako agent",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_CLI_EFFORT_FLAG",
       "default": "--effort",
-      "description": "flagi modelu, limitu tur, wysiłku i budżetu pozostałego na to uruchomienie; pusta wartość pomija flagę",
+      "description": "flaga wysiłku; pusta wartość pomija flagę",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_CLI_MODEL_FLAG",
       "default": "--model",
-      "description": "flagi modelu, limitu tur, wysiłku i budżetu pozostałego na to uruchomienie; pusta wartość pomija flagę",
+      "description": "flaga modelu; pusta wartość pomija flagę",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_CLI_TURNS_FLAG",
       "default": "--max-turns",
-      "description": "flagi modelu, limitu tur, wysiłku i budżetu pozostałego na to uruchomienie; pusta wartość pomija flagę",
+      "description": "flaga limitu tur; pusta wartość pomija flagę",
       "source": "agents/README.md"
     },
     {
@@ -288,19 +288,19 @@
     {
       "name": "DANACO_TOOLS_AGENTS_DEFAULT_MODEL",
       "default": "brak",
-      "description": "dozwolone modele, model i typ domyślny",
+      "description": "model domyślny agenta",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_DEFAULT_TYPE",
       "default": "ogolny",
-      "description": "dozwolone modele, model i typ domyślny",
+      "description": "typ domyślny agenta",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_GOAL_LIMIT",
       "default": "120",
-      "description": "długość podsumowania, celu i opisu kroku",
+      "description": "długość celu agenta w znakach",
       "source": "agents/README.md"
     },
     {
@@ -324,7 +324,7 @@
     {
       "name": "DANACO_TOOLS_AGENTS_MAX_BUDGET_USD",
       "default": "1000",
-      "description": "górne granice parametrów `max_turns` i `budget_usd`",
+      "description": "górna granica parametru `budget_usd`",
       "source": "agents/README.md"
     },
     {
@@ -336,7 +336,7 @@
     {
       "name": "DANACO_TOOLS_AGENTS_MAX_TURNS",
       "default": "1000",
-      "description": "górne granice parametrów `max_turns` i `budget_usd`",
+      "description": "górna granica parametru `max_turns`",
       "source": "agents/README.md"
     },
     {
@@ -360,13 +360,13 @@
     {
       "name": "DANACO_TOOLS_AGENTS_MESSAGE_MAX_CHARS",
       "default": "50000",
-      "description": "granice długości zadania i wiadomości",
+      "description": "największa długość wiadomości `text` narzędzia `AgentSend` w znakach",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_MODELS",
       "default": "brak",
-      "description": "dozwolone modele, model i typ domyślny",
+      "description": "dozwolone modele agentów",
       "source": "agents/README.md"
     },
     {
@@ -414,49 +414,49 @@
     {
       "name": "DANACO_TOOLS_AGENTS_ROLE_CONTROLLER",
       "default": "wbudowane type i worktree roli",
-      "description": "wartości domyślne roli jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
+      "description": "wartości domyślne roli `controller` jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_ROLE_DEBUGGER",
       "default": "wbudowane type i worktree roli",
-      "description": "wartości domyślne roli jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
+      "description": "wartości domyślne roli `debugger` jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_ROLE_EXECUTOR",
       "default": "wbudowane type i worktree roli",
-      "description": "wartości domyślne roli jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
+      "description": "wartości domyślne roli `executor` jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_ROLE_RESEARCHER",
       "default": "wbudowane type i worktree roli",
-      "description": "wartości domyślne roli jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
+      "description": "wartości domyślne roli `researcher` jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_STEP_LIMIT",
       "default": "160",
-      "description": "długość podsumowania, celu i opisu kroku",
+      "description": "długość opisu kroku agenta w znakach",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_SUMMARY_CHARS",
       "default": "600",
-      "description": "długość podsumowania, celu i opisu kroku",
+      "description": "długość podsumowania wyniku agenta w znakach",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_TASK_MAX_CHARS",
       "default": "100000",
-      "description": "granice długości zadania i wiadomości",
+      "description": "największa długość zadania `task` w znakach",
       "source": "agents/README.md"
     },
     {
       "name": "DANACO_TOOLS_AGENTS_TASK_MIN_CHARS",
       "default": "20",
-      "description": "granice długości zadania i wiadomości",
+      "description": "najmniejsza długość zadania `task` w znakach",
       "source": "agents/README.md"
     },
     {

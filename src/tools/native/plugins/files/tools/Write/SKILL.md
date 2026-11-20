@@ -159,7 +159,7 @@ WYCOFANO op-3: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany
 - `ERR not_found: Brak katalogu nadrzędnego: … Podaj mkdir_parents=true.` Ten sam kod zwraca `target` na pliku nieistniejącym.
 - `ERR invalid_argument: Podaj dokładnie jedno z pól content i content_from.`; `Lista files wyklucza pola file_path i content.`
 - `ERR element_not_found: Brak elementu brak. Dostępne: name, port.` — `target` nie tworzy nowego klucza; dodaj go narzędziem `Edit`.
-- `ERR permission`, `ERR outside_scope`, `ERR read_only`, `ERR protected_path`, `ERR too_large` — odmowa zgody, zapis poza korzeniami Operatora, plik bez prawa zapisu, ścieżka chroniona, plik ponad limit zmiany.
+- `ERR permission_denied`, `ERR outside_scope`, `ERR read_only`, `ERR protected_path`, `ERR too_large` — odmowa zgody, zapis poza korzeniami Operatora, plik bez prawa zapisu, ścieżka chroniona, plik ponad limit zmiany.
 - Nadpisanie krótszą treścią uruchamia alarm; nie dopisuj `intended` odruchowo — do zmiany fragmentu służy `Edit`.
 - `content` w zapisie `target` z `section` zawiera wiersz nagłówka sekcji; z `key` samą wartość w zapisie pliku (napis JSON w cudzysłowach).
 

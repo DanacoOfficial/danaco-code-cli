@@ -26,7 +26,7 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 500,
-        "description": "Liczba ostatnich zdarzeń dziennika w sekcji activity; górną granicę ustawia Operator (50). Domyślnie 3."
+        "description": "Liczba ostatnich zdarzeń dziennika w sekcji activity; wartość ponad limit Operatora (domyślnie 50) jest obniżana do limitu z notą w wyniku. Domyślnie 3."
       },
       "unchanged_since": {
         "type": "string",

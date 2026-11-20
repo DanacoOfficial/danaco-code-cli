@@ -41,7 +41,7 @@ Polecenie wybiera parametr `action` (domyślnie `render`). Żaden parametr nie j
 | `activity` | zdarzenia dziennika od najnowszego | `statuses`, `tools`, `limit`, `cursor` |
 | `export` | zapisuje raport jako `report.md`, `report.html` albo `report.json` | `items`, `title`, `summary`, `export_format` |
 
-Parametry wspólne wszystkich poleceń:
+Parametry wspólne (`scope` i `since` przyjmują polecenia `render`, `show`, `stats`, `activity` i `export`; `add` i `config` je odrzucają):
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
@@ -58,13 +58,13 @@ Parametry poleceń:
 | Parametr | Typ | Polecenia | Opis i wartość domyślna |
 |---|---|---|---|
 | `items` | array<object> | `render`, `add`, `export` | Wpisy `{kind, text, ref}`: `kind` to `done`, `problem`, `decision` albo `next`; `text` wymagany; `ref` opcjonalny (identyfikator dowodu, zadania, operacji albo ścieżka). Wpis z `ref` równym identyfikatorowi dowodu dostaje w raporcie dopisek z werdyktem. Limity Operatora: 50 wpisów na wywołanie, `text` do 500 znaków, `ref` do 200. Wpis powtórzony jest pomijany. Domyślnie brak. |
-| `title` | string | `render`, `add`, `export` | Tytuł raportu zapisywany przed wykonaniem polecenia; limit Operatora 120 znaków. Domyślnie bez zmiany. |
-| `summary` | string | `render`, `add`, `export` | Streszczenie raportu; limit Operatora 600 znaków. Domyślnie bez zmiany. |
+| `title` | string | `render`, `add`, `export` | Tytuł raportu zapisywany przed wykonaniem polecenia; dłuższy od limitu Operatora (domyślnie 120 znaków) jest odrzucany. Domyślnie bez zmiany. |
+| `summary` | string | `render`, `add`, `export` | Streszczenie raportu; dłuższe od limitu Operatora (domyślnie 600 znaków) jest odrzucane. Domyślnie bez zmiany. |
 | `unchanged_since` | string | `render` | Etag poprzedniego raportu, 6–64 znaków; zgodny daje `bez zmian etag=…` i wiersz pliku. Domyślnie brak. |
 | `export_format` | `md`, `html`, `json` | `export` | Postać pliku. Domyślnie wartość Operatora (`md`). |
 | `statuses` | array<string> | `activity` | Stany zdarzeń: `ok`, `error`, `denied`, `rejected`, `running`, `stopped`, `lost`, `unchanged`, `limit` (wynik ucięty), `exited` (kod wyjścia różny od zera); najwyżej 10. Domyślnie wszystkie. |
 | `tools` | array<string> | `activity` | Nazwy narzędzi (`Read`, `Bash`); najwyżej 30. Domyślnie wszystkie. |
-| `limit` | integer | `activity` | Liczba zdarzeń na stronie; schemat przyjmuje 1–5000, granica Operatora to 500. Domyślnie 50. |
+| `limit` | integer | `activity` | Liczba zdarzeń na stronie; schemat przyjmuje 1–5000, a wartość ponad limit Operatora (domyślnie 500) jest obniżana do limitu z dopiskiem `limit N obniżono do limitu Operatora M` w pierwszym wierszu. Domyślnie 50. |
 | `cursor` | string | `activity` | Kursor starszej strony z pierwszego wiersza poprzedniego wyniku (`cursor=…`). Domyślnie brak. |
 
 ## Przykłady
