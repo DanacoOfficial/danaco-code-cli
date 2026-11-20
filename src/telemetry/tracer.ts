@@ -4,7 +4,8 @@
 // Odpowiedzialność: moduł udostępnia tracer otwierający i domykający spany z uwzględnieniem
 //   próbkowania według współczynnika oraz kolejkujący zakończone spany do eksportu z ograniczeniem
 //   długości kolejki. Gdy śledzenie jest wyłączone lub span nie został wylosowany do próbkowania,
-//   zwracany jest uchwyt obojętny o zerowym koszcie.
+//   zwracany jest uchwyt obojętny o zerowym koszcie. Moduł pozwala ponadto zarejestrować gotowy
+//   span o znanym kontekście oraz rozstrzygnąć próbkowanie dla całego śladu.
 // Zależności: typy atrybutów z modułu rekordu dziennika oraz procedura tworzenia kontekstu spanu i
 //   powiązane typy z modułu prymitywów trace.
 // Autor: Danaco Official — Danaco Agent.
@@ -152,6 +153,44 @@ class Tracer {
         this.#onEnd?.(span);
       },
     };
+  }
+
+  /** Wartość prawdziwa, gdy śledzenie jest włączone. */
+  get enabled(): boolean {
+    return this.#enabled;
+  }
+
+  /**
+   * Rozstrzyga próbkowanie dla nowego śladu zgodnie ze skonfigurowanym współczynnikiem.
+   *
+   * @returns Wartość prawdziwa, gdy śledzenie jest włączone, a ślad został wylosowany do eksportu.
+   */
+  sampled(): boolean {
+    return this.#enabled && this.#rand01() < this.#sampleRatio;
+  }
+
+  /**
+   * Tworzy nowy kontekst spanu, dziedziczący identyfikator śladu po wskazanym śladzie albo
+   * rozpoczynający nowy ślad.
+   *
+   * @param traceId Identyfikator istniejącego śladu; pominięcie rozpoczyna nowy ślad.
+   * @returns Nowy kontekst spanu.
+   */
+  newContext(traceId?: string): SpanContext {
+    return this.#random !== undefined ? newSpanContext(this.#random, traceId) : newSpanContext(undefined, traceId);
+  }
+
+  /**
+   * Rejestruje gotowy, zakończony span o znanym kontekście i znacznikach czasu. Span jest dodawany
+   * do kolejki eksportu bez ponownego losowania próbkowania, ponieważ decyzję o próbkowaniu
+   * podejmuje wywołujący dla całego śladu. Przy wyłączonym śledzeniu span jest pomijany.
+   *
+   * @param span Zakończony span do zarejestrowania.
+   */
+  record(span: Span): void {
+    if (!this.#enabled) return;
+    this.#enqueue(span);
+    this.#onEnd?.(span);
   }
 
   /**

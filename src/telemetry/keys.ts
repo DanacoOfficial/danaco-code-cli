@@ -3,7 +3,8 @@
 // Moduł: telemetry/keys (sektor telemetrii Danaco Code).
 // Odpowiedzialność: moduł rozstrzyga pełną konfigurację telemetrii na podstawie zmiennych
 //   środowiskowych z grupy o przedrostku DANACO_TELEMETRY_ oraz zmiennej nadrzędnej
-//   DANACO_CODE_CLI_TELEMETRY. Telemetria jest domyślnie wyłączona, a wartości enumeracyjne są
+//   DANACO_CODE_CLI_TELEMETRY, w tym adres, nagłówki i limit czasu odbiornika eksportu sieciowego
+//   oraz jawne wyłączenie zmienną DANACO_TELEMETRY_DISABLED. Telemetria jest domyślnie wyłączona, a wartości enumeracyjne są
 //   walidowane; wartość niepoprawna jest zastępowana wartością domyślną, co zapewnia przewidywalny
 //   wynik niezależnie od środowiska uruchomienia.
 // Zależności: funkcje odczytu zmiennych środowiskowych z modułu konfiguracji oraz zbiór i typ
@@ -22,7 +23,7 @@ import type { LogLevel } from "../sdk/log.ts";
 type LogFormat = "json" | "text";
 
 /** Nazwa rozpoznawanego eksportera telemetrii. */
-type ExporterName = "jsonl" | "console" | "noop";
+type ExporterName = "jsonl" | "console" | "otlp" | "noop";
 
 /**
  * Pełna, rozstrzygnięta konfiguracja telemetrii.
@@ -33,8 +34,11 @@ type ExporterName = "jsonl" | "console" | "noop";
  * `logsEnabled` włączają poszczególne sygnały. Pole `sampleRatio` ustala współczynnik próbkowania
  * spanów, a `metricsFlushMs` okres cyklicznego zrzutu metryk. Pola `serviceName` i `serviceVersion`
  * identyfikują usługę w zasobie telemetrii, a `resourceAttrs` zawiera dodatkowe atrybuty zasobu.
- * Pole `maskSecrets` włącza maskowanie wartości atrybutów o nazwach sekretnych. Pola `maxQueue`
- * oraz `schemaVersion` określają pojemność kolejki spanów i wersję schematu kodowania.
+ * Pole `maskSecrets` włącza maskowanie danych wrażliwych przed eksportem. Pola `maxQueue` oraz
+ * `schemaVersion` określają pojemność kolejki spanów i wersję schematu kodowania. Pole `disabled`
+ * odwzorowuje jawne wyłączenie telemetrii, które ma pierwszeństwo przed każdym ustawieniem
+ * włączającym. Pola `endpoint`, `headers` i `timeoutMs` opisują odbiorcę eksportu sieciowego:
+ * adres bazowy odbiornika, nagłówki żądań oraz limit czasu pojedynczego żądania w milisekundach.
  */
 interface TelemetryConfig {
   readonly enabled: boolean;
@@ -53,6 +57,10 @@ interface TelemetryConfig {
   readonly maskSecrets: boolean;
   readonly maxQueue: number;
   readonly schemaVersion: number;
+  readonly disabled: boolean;
+  readonly endpoint: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly timeoutMs: number;
 }
 
 /** Nazwa zmiennej nadrzędnej włączającej telemetrię, nadpisującej odczyt szczegółowej zmiennej ENABLED. */
@@ -62,7 +70,7 @@ const HEAD_VARIABLE = "DANACO_CODE_CLI_TELEMETRY";
 const PREFIX = "DANACO_TELEMETRY_";
 
 /** Zbiór rozpoznawanych nazw eksporterów; nazwa spoza zbioru jest pomijana podczas rozstrzygania. */
-const KNOWN_EXPORTERS: ReadonlySet<ExporterName> = new Set(["jsonl", "console", "noop"]);
+const KNOWN_EXPORTERS: ReadonlySet<ExporterName> = new Set(["jsonl", "console", "otlp", "noop"]);
 
 /** Zbiór rozpoznawanych formatów dziennika wykorzystywany przy walidacji wartości wejściowej. */
 const KNOWN_FORMATS: ReadonlySet<LogFormat> = new Set(["json", "text"]);
@@ -76,6 +84,7 @@ const DEFAULTS = {
   serviceName: "danaco-code",
   maxQueue: 2048,
   schemaVersion: 1,
+  timeoutMs: 10000,
 } as const;
 
 /**
@@ -116,21 +125,44 @@ function resolveExporters(env: EnvSource): ExporterName[] {
 }
 
 /**
- * Rozstrzyga dodatkowe atrybuty zasobu podane jako pary `klucz=wartość` w zmiennej RESOURCE_ATTRS.
- * Pary pozbawione znaku równości lub pustego klucza są pomijane.
+ * Rozstrzyga mapę par `klucz=wartość` zapisanych jako lista w zmiennej o podanej nazwie. Pary
+ * pozbawione znaku równości lub z pustym kluczem są pomijane.
  *
  * @param env Źródło zmiennych środowiskowych.
- * @returns Mapa atrybutów zasobu odwzorowująca klucz na wartość tekstową.
+ * @param name Nazwa zmiennej zawierającej listę par.
+ * @returns Mapa odwzorowująca klucz na wartość tekstową.
  */
-function resolveResourceAttrs(env: EnvSource): Record<string, string> {
-  const attrs: Record<string, string> = {};
-  for (const raw of envList(env, `${PREFIX}RESOURCE_ATTRS`, [])) {
+function resolvePairs(env: EnvSource, name: string): Record<string, string> {
+  const pairs: Record<string, string> = {};
+  for (const raw of envList(env, name, [])) {
     const index = raw.indexOf("=");
     if (index <= 0) continue;
     const key = raw.slice(0, index).trim();
-    if (key.length > 0) attrs[key] = raw.slice(index + 1).trim();
+    if (key.length > 0) pairs[key] = raw.slice(index + 1).trim();
   }
-  return attrs;
+  return pairs;
+}
+
+/**
+ * Rozstrzyga adres bazowy odbiornika eksportu sieciowego ze zmiennej ENDPOINT. Akceptowane są
+ * wyłącznie adresy protokołów http i https bez danych uwierzytelniających w treści adresu; adres
+ * niepoprawny jest traktowany jak brak adresu. Fragment adresu i końcowe ukośniki są usuwane.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Znormalizowany adres odbiornika albo pusty napis, gdy adres jest nieobecny lub niepoprawny.
+ */
+function resolveEndpoint(env: EnvSource): string {
+  const raw = envString(env, `${PREFIX}ENDPOINT`, "").trim();
+  if (raw === "") return "";
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return "";
+  }
+  if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username !== "" || url.password !== "") return "";
+  url.hash = "";
+  return url.toString().replace(/\/+$/, "");
 }
 
 /**
@@ -156,13 +188,15 @@ function nonNegative(value: number, fallback: number): number {
 }
 
 /**
- * Rozstrzyga, czy telemetria jest włączona. Obecność zmiennej nadrzędnej ma pierwszeństwo przed
- * szczegółową zmienną ENABLED.
+ * Rozstrzyga, czy telemetria jest włączona. Jawne wyłączenie zmienną DISABLED ma pierwszeństwo
+ * przed każdym ustawieniem włączającym. Poza nim obecność zmiennej nadrzędnej ma pierwszeństwo
+ * przed szczegółową zmienną ENABLED.
  *
  * @param env Źródło zmiennych środowiskowych.
  * @returns Wartość prawdziwa, gdy telemetria jest włączona, w przeciwnym razie fałsz.
  */
 function resolveEnabled(env: EnvSource): boolean {
+  if (envBoolean(env, `${PREFIX}DISABLED`, false)) return false;
   const head = envOptional(env, HEAD_VARIABLE);
   if (head !== undefined) return envBoolean(env, HEAD_VARIABLE, false);
   return envBoolean(env, `${PREFIX}ENABLED`, false);
@@ -188,10 +222,14 @@ function resolveTelemetryConfig(env: EnvSource = process.env): TelemetryConfig {
     metricsFlushMs: nonNegative(envNumber(env, `${PREFIX}METRICS_FLUSH_MS`, DEFAULTS.metricsFlushMs), DEFAULTS.metricsFlushMs),
     serviceName: envString(env, `${PREFIX}SERVICE_NAME`, DEFAULTS.serviceName),
     serviceVersion: envString(env, `${PREFIX}SERVICE_VERSION`, ""),
-    resourceAttrs: resolveResourceAttrs(env),
+    resourceAttrs: resolvePairs(env, `${PREFIX}RESOURCE_ATTRS`),
     maskSecrets: envBoolean(env, `${PREFIX}MASK_SECRETS`, true),
     maxQueue: Math.trunc(nonNegative(envNumber(env, `${PREFIX}MAX_QUEUE`, DEFAULTS.maxQueue), DEFAULTS.maxQueue)),
     schemaVersion: Math.trunc(nonNegative(envNumber(env, `${PREFIX}SCHEMA_VERSION`, DEFAULTS.schemaVersion), DEFAULTS.schemaVersion)),
+    disabled: envBoolean(env, `${PREFIX}DISABLED`, false),
+    endpoint: resolveEndpoint(env),
+    headers: resolvePairs(env, `${PREFIX}HEADERS`),
+    timeoutMs: Math.trunc(nonNegative(envNumber(env, `${PREFIX}TIMEOUT_MS`, DEFAULTS.timeoutMs), DEFAULTS.timeoutMs)),
   };
 }
 

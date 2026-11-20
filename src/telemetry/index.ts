@@ -19,7 +19,7 @@ export type { TelemetryConfig, LogFormat, ExporterName } from "./keys.ts";
 export { buildResource } from "./resource.ts";
 export type { Resource, ResourceDeps } from "./resource.ts";
 
-export { makeLogRecord, maskAttributes, isSecretKey, SEVERITY_NUMBER, SEVERITY_TEXT } from "./log.ts";
+export { makeLogRecord, maskAttributes, maskText, isSecretKey, SEVERITY_NUMBER, SEVERITY_TEXT } from "./log.ts";
 export type { AttributeValue, Attributes, Severity, LogRecord, LogRecordInput } from "./log.ts";
 
 export { StructuredLogger, noopLogger } from "./logger.ts";
@@ -37,8 +37,17 @@ export type { SpanHandle, StartSpanOptions, TracerOptions } from "./tracer.ts";
 export { Meter, labelKey, METRIC_NAMES, EMPTY_LABELS } from "./metrics.ts";
 export type { Labels, MetricPoint, SumPoint, GaugePoint, HistogramPoint, Counter, Gauge, Histogram } from "./metrics.ts";
 
-export { noopExporter, compositeExporter, exporterFromConfig } from "./exporter.ts";
+export { noopExporter, compositeExporter, maskingExporter, exporterFromConfig } from "./exporter.ts";
 export type { Exporter, Sink, ExporterDeps } from "./exporter.ts";
+
+export { otlpExporter, SIGNAL_PATHS } from "./otlp-exporter.ts";
+export type { FetchLike, OtlpExporterDeps } from "./otlp-exporter.ts";
+
+export { SessionTrace, DEFAULT_AGENT_TOOLS } from "./session-trace.ts";
+export type { SessionTraceOptions, TraceToolSample, TraceHttpSample, TraceRef } from "./session-trace.ts";
+
+export { HttpClientObserver, statusClass } from "./http-observer.ts";
+export type { HttpObserverOptions } from "./http-observer.ts";
 
 export { encodeLogs, encodeSpans, encodeMetrics, encodeAttributes, encodeResource, toUnixNano, SCHEMA_VERSION } from "./otlp.ts";
 

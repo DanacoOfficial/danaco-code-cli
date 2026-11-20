@@ -4,7 +4,9 @@
 // Odpowiedzialność: moduł udostępnia fasadę telemetrii spinającą logger, tracer, mierniki, eksport
 //   oraz warstwy odczytu kosztów, diagnostyki, zdarzeń i metryk narzędzi w jeden spójny dostawca.
 //   Gdy telemetria jest wyłączona, zwracany jest wariant pusty o zerowym koszcie. Zrzut metryk oraz
-//   spanów odbywa się cyklicznie zgodnie ze skonfigurowanym okresem.
+//   spanów odbywa się cyklicznie zgodnie ze skonfigurowanym okresem. Dostawca udostępnia ślad sesji
+//   łączący spany tur, narzędzi, agentów i żądań do modelu, obserwatora transportu oraz maskuje dane
+//   wrażliwe przed przekazaniem sygnałów eksporterom.
 // Zależności: moduły warstwy telemetrii składające się na dostawcę oraz typ źródła zmiennych
 //   środowiskowych i typ logera z warstwy SDK.
 // Autor: Danaco Official — Danaco Agent.
@@ -16,8 +18,11 @@ import { ContextManager } from "./context.ts";
 import { CostBridge } from "./cost-bridge.ts";
 import { DiagnosticsBridge } from "./diagnostics-bridge.ts";
 import { EventBridge } from "./event-bridge.ts";
-import { exporterFromConfig } from "./exporter.ts";
+import { exporterFromConfig, maskingExporter } from "./exporter.ts";
 import type { Exporter } from "./exporter.ts";
+import { HttpClientObserver } from "./http-observer.ts";
+import type { FetchLike } from "./otlp-exporter.ts";
+import { SessionTrace } from "./session-trace.ts";
 import { resolveTelemetryConfig } from "./keys.ts";
 import type { TelemetryConfig } from "./keys.ts";
 import type { EnvSource } from "../config/env.ts";
@@ -47,9 +52,10 @@ interface Scheduler {
  * generator liczby z przedziału jednostkowego. Pole `exporter` pozwala narzucić gotowy eksporter,
  * a `scheduler` własny planista. Pole `instanceId` narzuca identyfikator instancji zasobu. Pola
  * `consoleSink` oraz `append` dostarczają zależności eksporterów strumienia diagnostycznego i
- * plikowego.
+ * plikowego, a pole `fetch` funkcję wykonującą żądania eksportera sieciowego.
  */
 interface ProviderDeps {
+  readonly fetch?: FetchLike;
   readonly now?: () => number;
   readonly random?: RandomBytes;
   readonly rand01?: () => number;
@@ -63,7 +69,10 @@ interface ProviderDeps {
 /**
  * Dostawca telemetrii udostępniający logger, tracer, mierniki, kontekst oraz warstwy odczytu, a
  * także sterowanie cyklem życia: rozpoczęcie cyklicznego zrzutu, wymuszenie zrzutu i zamknięcie.
- * Pola `enabled` oraz `config` opisują stan aktywności i obowiązującą konfigurację.
+ * Pola `enabled` oraz `config` opisują stan aktywności i obowiązującą konfigurację. Metoda
+ * `sessionTrace` udostępnia ślad sesji łączący spany sesji, tur, narzędzi i agentów, a metoda
+ * `httpObserver` obserwatora transportu żądań do modelu. Metody `forceFlush` i `shutdown` rozpoczynają
+ * zrzut synchronicznie, a zwracana obietnica kończy się po przekazaniu danych eksporterom.
  */
 interface TelemetryProvider {
   readonly enabled: boolean;
@@ -77,9 +86,11 @@ interface TelemetryProvider {
   costBridge(): CostBridge;
   diagnosticsBridge(): DiagnosticsBridge;
   toolMetricsBridge(): ToolMetricsBridge;
+  sessionTrace(): SessionTrace;
+  httpObserver(): HttpClientObserver;
   start(): void;
-  forceFlush(): void;
-  shutdown(): void;
+  forceFlush(): Promise<void>;
+  shutdown(): Promise<void>;
 }
 
 /**
@@ -111,6 +122,8 @@ function noopProvider(config: TelemetryConfig): TelemetryProvider {
   const diagnosticsBridge = new DiagnosticsBridge({ emit: () => {}, meter, enabled: false });
   const toolMetricsBridge = new ToolMetricsBridge(meter, { enabled: false });
   const resource: Resource = { attributes: {} };
+  const sessionTrace = new SessionTrace({ tracer });
+  const httpObserver = new HttpClientObserver(meter, { enabled: false });
   return {
     enabled: false,
     config,
@@ -123,9 +136,11 @@ function noopProvider(config: TelemetryConfig): TelemetryProvider {
     costBridge: () => costBridge,
     diagnosticsBridge: () => diagnosticsBridge,
     toolMetricsBridge: () => toolMetricsBridge,
+    sessionTrace: () => sessionTrace,
+    httpObserver: () => httpObserver,
     start: () => {},
-    forceFlush: () => {},
-    shutdown: () => {},
+    forceFlush: () => Promise.resolve(),
+    shutdown: () => Promise.resolve(),
   };
 }
 
@@ -149,17 +164,19 @@ function createTelemetryProvider(config: TelemetryConfig, deps: ProviderDeps = {
     ...(deps.random !== undefined ? { random: deps.random } : {}),
   });
   const exporter =
-    deps.exporter ??
-    exporterFromConfig(config, {
-      ...(deps.consoleSink !== undefined ? { consoleSink: deps.consoleSink } : {}),
-      ...(deps.append !== undefined ? { append: deps.append } : {}),
-    });
+    deps.exporter !== undefined
+      ? config.maskSecrets
+        ? maskingExporter(deps.exporter)
+        : deps.exporter
+      : exporterFromConfig(config, {
+          resource,
+          ...(deps.consoleSink !== undefined ? { consoleSink: deps.consoleSink } : {}),
+          ...(deps.append !== undefined ? { append: deps.append } : {}),
+          ...(deps.fetch !== undefined ? { fetch: deps.fetch } : {}),
+        });
 
   const meter = new Meter();
   const context = new ContextManager();
-  const emitLogRecord = (record: LogRecord): void => {
-    if (config.logsEnabled) exporter.exportLogs([record]);
-  };
 
   const tracer = new Tracer({
     enabled: config.tracesEnabled,
@@ -169,6 +186,13 @@ function createTelemetryProvider(config: TelemetryConfig, deps: ProviderDeps = {
     ...(deps.random !== undefined ? { random: deps.random } : {}),
     ...(deps.rand01 !== undefined ? { rand01: deps.rand01 } : {}),
   });
+  const sessionTrace = new SessionTrace({ tracer, now });
+  // Rekord dziennika bez własnych identyfikatorów śladu otrzymuje identyfikatory bieżącego spanu sesji.
+  const emitLogRecord = (record: LogRecord): void => {
+    if (!config.logsEnabled) return;
+    const reference = record.traceId === undefined ? sessionTrace.current() : undefined;
+    exporter.exportLogs([reference !== undefined ? { ...record, traceId: reference.traceId, spanId: reference.spanId } : record]);
+  };
 
   const logger = new StructuredLogger({
     level: config.logsEnabled ? config.logLevel : "off",
@@ -185,6 +209,7 @@ function createTelemetryProvider(config: TelemetryConfig, deps: ProviderDeps = {
   const costBridge = new CostBridge(meter, { enabled: config.metricsEnabled });
   const diagnosticsBridge = new DiagnosticsBridge({ emit: emitLogRecord, meter, enabled: config.metricsEnabled || config.logsEnabled, maskSecrets: config.maskSecrets, now });
   const toolMetricsBridge = new ToolMetricsBridge(meter, { enabled: config.metricsEnabled });
+  const httpObserver = new HttpClientObserver(meter, { enabled: config.metricsEnabled, trace: sessionTrace });
 
   let timer: unknown;
   const flush = (): void => {
@@ -207,21 +232,23 @@ function createTelemetryProvider(config: TelemetryConfig, deps: ProviderDeps = {
     costBridge: () => costBridge,
     diagnosticsBridge: () => diagnosticsBridge,
     toolMetricsBridge: () => toolMetricsBridge,
+    sessionTrace: () => sessionTrace,
+    httpObserver: () => httpObserver,
     start: () => {
       if (timer !== undefined || config.metricsFlushMs <= 0) return;
       if (config.metricsEnabled || config.tracesEnabled) timer = scheduler.setInterval(flush, config.metricsFlushMs);
     },
-    forceFlush: () => {
+    forceFlush: async () => {
       flush();
-      void exporter.forceFlush();
+      await exporter.forceFlush();
     },
-    shutdown: () => {
+    shutdown: async () => {
       if (timer !== undefined) {
         scheduler.clearInterval(timer);
         timer = undefined;
       }
       flush();
-      void exporter.shutdown();
+      await exporter.shutdown();
     },
   };
 }
