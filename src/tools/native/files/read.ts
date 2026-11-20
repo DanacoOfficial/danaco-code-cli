@@ -17,10 +17,10 @@ import { basename } from "node:path";
 import { ToolError, defineTool, errorText } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { unifiedDiff } from "../safety/index.ts";
-import { SHARED_PROPERTIES, charLimit, commonDirectory, flagOf, formatSize, formatTime, invalid, listOf, pickFields, textOf, wantsJson } from "./common.ts";
+import { SHARED_PROPERTIES, charLimit, commonDirectory, flagOf, formatSize, formatTime, invalid, isRemote, listOf, pickFields, textOf, wantsJson } from "./common.ts";
 import type { Input } from "./common.ts";
 import { activeSelector, fitOutline, outlineRows, renderSpans, selectLines, spansText } from "./lines.ts";
-import { elementsOf, loadText, locate } from "./loader.ts";
+import { elementsOf, loadText, loadTextRemote, locate, locateRemote } from "./loader.ts";
 import type { LoadedFile, Located } from "./loader.ts";
 import { mediaKind, plainBlock, readImage, readJsonValue, readNotebook, readPdf } from "./media.ts";
 import type { Block } from "./media.ts";
@@ -181,14 +181,16 @@ function knownWithoutRead(context: ToolContext, located: Located, expected: stri
 }
 
 async function readTarget(context: ToolContext, settings: FilesSettings, target: Target, flags: Input, options: ReadOptions): Promise<Block> {
-  const located = locate(context, target.file_path);
+  const remote = isRemote(context);
+  const located = remote ? await locateRemote(context, target.file_path) : locate(context, target.file_path);
   const quick = knownWithoutRead(context, located, options.expected);
   if (quick !== null) return quick;
   const kind = mediaKind(located.path);
+  if (remote && (kind === "image" || kind === "pdf")) throw new ToolError("unsupported_remote", "Odczyt obrazów i dokumentów PDF nie działa na celu zdalnym: " + located.path + ".", "Plik pobiera się na host lokalny poleceniem terminala, a odczytuje lokalnie.");
   if (kind === "image") return readImage(settings, located);
   if (kind === "pdf") return readPdf(context, settings, located, { ...target.args, pages: flags["pages"], pdf_mode: flags["pdf_mode"] });
   const selective = TARGET_KEYS.some((name) => target.args[name] !== undefined) || flags["header_only"] === true;
-  const file = loadText(context, settings, located, selective);
+  const file = remote ? await loadTextRemote(context, settings, located, selective) : loadText(context, settings, located, selective);
   if (options.expected !== undefined && file.sha256.startsWith(options.expected.toLowerCase())) return unchangedBlock(file.path, file.sha256);
   const block = textBlock(context, settings, file, target.args, flags, options);
   const partial = block.data["kind"] === "text" ? block.data["partial"] === true : block.data["kind"] !== "notebook" || target.args["cell"] !== undefined;

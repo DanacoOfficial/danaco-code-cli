@@ -13,8 +13,8 @@
 // -----------------------------------------------------------------------------
 
 import { accessSync, constants, readFileSync, statSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
-import { ToolError } from "../core/index.ts";
+import { isAbsolute, join, posix, resolve } from "node:path";
+import { ToolError, describeTransport } from "../core/index.ts";
 import type { SpawnOutcome, SpawnRequest, ToolContext, ToolResult } from "../core/index.ts";
 import { openSafety } from "../safety/index.ts";
 import type { Observation } from "../safety/index.ts";
@@ -25,7 +25,7 @@ import { DESCRIPTOR_PRELUDE, invalidatePersistent, runPersistent, settlePersiste
 import type { PersistentCommand } from "./persistent.ts";
 import { parseRequest } from "./request.ts";
 import type { Input, TerminalRequest } from "./request.ts";
-import { BASH_DRIVER, POWERSHELL_DRIVER, parseMeta, sessionCwd, stateDirectory, takeTurn } from "./session.ts";
+import { BASH_DRIVER, POWERSHELL_DRIVER, REMOTE_BASH_DRIVER, parseMeta, sessionCwd, stateDirectory, takeTurn } from "./session.ts";
 import type { Dialect, SessionMeta, Turn } from "./session.ts";
 import { compactState } from "./state.ts";
 import { readCarried } from "./carried.ts";
@@ -46,6 +46,8 @@ interface Launch {
   settings: TerminalSettings;
   /** Ścieżka bezwzględna katalogu stanu sesji terminala. */
   stateDir: string;
+  /** Klucz stanu sesji: nazwa sesji, a dla celu zdalnego także opis celu. */
+  key: string;
   /** Katalog roboczy sesji przed poleceniem. */
   baseCwd: string;
   /** Katalog zapisany w migawce sesji albo pusty napis. */
@@ -59,10 +61,27 @@ interface Launch {
   keep: boolean;
   /** Czy proces polecenia działa w izolacji od katalogów stanu Operatora. */
   isolate: boolean;
+  /** Czy polecenie wykonuje się na celu zdalnym: bez migawki stanu sesji, z katalogiem roboczym przenoszonym między poleceniami. */
+  remote: boolean;
+}
+
+/** Polecenie bash na celu zdalnym: kod prowadzący bez migawki stanu, limity zasobów ustawiane po stronie celu. */
+function buildRemoteSpawn(launch: Launch): SpawnRequest {
+  const { request } = launch;
+  const cwd = launch.onceCwd !== "" ? launch.onceCwd : launch.baseCwd;
+  const nice = request.nice > 0 ? ["nice", "-n", String(request.nice)] : [];
+  const env: Record<string, string> = { ...QUIET_ENVIRONMENT, ...launch.workspaceEnv, ...request.env };
+  for (const [name, value] of Object.entries(request.env)) env["__DANACO_ENV_" + name] = value;
+  const argv = [...nice, "bash", "--noprofile", "--norc", "-c", REMOTE_BASH_DRIVER, "bash", request.command, cwd, String(request.memMb * 1024), String(request.cpuS), request.mergeStderr ? "1" : "0"];
+  const spawn: SpawnRequest = { argv, cwd: launch.baseCwd, env, captureChars: 0 };
+  if (request.stdin !== undefined) spawn.stdin = request.stdin;
+  if (request.timeoutMs !== undefined) spawn.timeoutMs = request.timeoutMs;
+  return spawn;
 }
 
 function buildSpawn(launch: Launch, context: ToolContext): SpawnRequest {
   const { request, settings } = launch;
+  if (launch.remote) return buildRemoteSpawn(launch);
   const keep = launch.keep ? "1" : "0";
   const merge = request.mergeStderr ? "1" : "0";
   const memKb = String(request.memMb * 1024);
@@ -373,6 +392,11 @@ function baseDirectory(dialect: Dialect, request: TerminalRequest, context: Tool
   return bash !== "" ? bash : context.cwd;
 }
 
+/** Czy polecenia wykonują się na celu zdalnym: transport sesji nie jest hostem lokalnym. */
+function isRemote(context: ToolContext): boolean {
+  return context.transport.kind !== "local";
+}
+
 /** Przestrzeń robocza sesji z interfejsu `workspace` integratora; bez niego terminal nie zna aliasów korzeni. */
 interface TerminalWorkspace {
   resolve(address: string, base?: string): { path: string };
@@ -391,15 +415,16 @@ function workspaceOf(context: ToolContext): TerminalWorkspace | null {
 }
 
 /** Katalog jednorazowy: adres `alias:ścieżka` rozwiązuje przestrzeń robocza, pozostałe ścieżki katalog sesji terminala. */
-function onceDirectory(cwd: string | null, baseCwd: string, workspace: TerminalWorkspace | null): string {
+function onceDirectory(cwd: string | null, baseCwd: string, workspace: TerminalWorkspace | null, remote = false): string {
   if (cwd === null) return "";
+  if (remote) return posix.isAbsolute(cwd) ? posix.resolve(cwd) : posix.resolve(baseCwd, cwd);
   if (workspace !== null && cwd.includes(":")) return workspace.resolve(cwd, baseCwd).path;
   return isAbsolute(cwd) ? resolve(cwd) : resolve(baseCwd, cwd);
 }
 
 /** Rozstrzyga izolację polecenia według ustawienia Operatora i samosprawdzenia rdzenia; `on` bez działającej izolacji odrzuca polecenie. */
 async function isolationOf(settings: TerminalSettings, context: ToolContext): Promise<boolean> {
-  if (settings.isolation === "off") return false;
+  if (settings.isolation === "off" || isRemote(context)) return false;
   const status = await context.isolation();
   if (status.state === "available") return true;
   if (settings.isolation === "on") throw new ToolError("isolation_unavailable", "Izolacja poleceń terminala jest wymagana, a niedostępna: " + status.reason + ".", "Wymaganie znosi Operator ustawieniem DANACO_TOOLS_TERMINAL_ISOLATION=auto.");
@@ -407,19 +432,27 @@ async function isolationOf(settings: TerminalSettings, context: ToolContext): Pr
 }
 
 function prepareLaunch(dialect: Dialect, request: TerminalRequest, settings: TerminalSettings, context: ToolContext, isolate = false): Launch {
-  const relative = stateDirectory(dialect, request.sessionName);
+  const remote = isRemote(context);
+  const key = sessionKey(request.sessionName, context);
+  const relative = stateDirectory(dialect, key);
   context.session.area("terminal");
-  const savedCwd = sessionCwd(context.session, dialect, request.sessionName);
+  const savedCwd = sessionCwd(context.session, dialect, key, remote);
   const baseCwd = baseDirectory(dialect, request, context, savedCwd);
-  const workspace = workspaceOf(context);
-  const onceCwd = onceDirectory(request.cwd, baseCwd, workspace);
+  const workspace = remote ? null : workspaceOf(context);
+  const onceCwd = onceDirectory(request.cwd, baseCwd, workspace, remote);
   const keep = request.cwd === null && Object.keys(request.env).length === 0;
-  return { dialect, request, settings, stateDir: context.session.path(relative), baseCwd, savedCwd, onceCwd, keep, isolate, workspace, workspaceEnv: workspace?.environment() ?? {} };
+  return { dialect, request, settings, stateDir: context.session.path(relative), key, baseCwd, savedCwd, onceCwd, keep, isolate, remote, workspace, workspaceEnv: workspace?.environment() ?? {} };
+}
+
+/** Klucz stanu sesji terminala: nazwa sesji, a dla celu zdalnego także cel, aby katalog roboczy jednego celu nie trafił do drugiego. */
+function sessionKey(name: string, context: ToolContext): string {
+  if (!isRemote(context)) return name;
+  return name + "@" + describeTransport(context.transport).replace(/[^A-Za-z0-9.@_-]/g, "_");
 }
 
 /** Przejmuje sesję terminala: zapisuje identyfikator zadania uprawnionego do zapisu stanu i czyści stan przy `restart`. */
 function claimSession(launch: Launch, context: ToolContext): void {
-  const relative = stateDirectory(launch.dialect, launch.request.sessionName);
+  const relative = stateDirectory(launch.dialect, launch.key);
   if (launch.keep || launch.request.restart) context.session.write(relative + "/turn", context.call.id);
   if (!launch.request.restart) return;
   context.session.write(relative + "/" + (launch.dialect === "bash" ? "state" : "state.clixml"), "");
@@ -428,6 +461,7 @@ function claimSession(launch: Launch, context: ToolContext): void {
 
 /** Katalogi robocze wyznacza wyłącznie środowisko sesji: wartość `TMPDIR` z parametru `env` wywołania ich nie zmienia. */
 function scratchRoots(context: ToolContext): string[] {
+  if (isRemote(context)) return ["/tmp", "/var/tmp"];
   const configured = context.env["DANACO_TOOLS_TERMINAL_SCRATCH_PATHS"];
   const roots = configured === undefined ? [context.env["TMPDIR"] ?? "", "/tmp", "/var/tmp"] : configured.split(":");
   return roots.filter((root) => root !== "" && isAbsolute(root)).map((root) => resolve(root));
@@ -441,7 +475,12 @@ function commitState(launch: Launch, done: Finished, turn: Turn, context: ToolCo
     meta.saved = 2;
     return;
   }
-  const relative = stateDirectory("bash", launch.request.sessionName);
+  const relative = stateDirectory("bash", launch.key);
+  if (launch.remote) {
+    // Cel zdalny przenosi między poleceniami wyłącznie katalog roboczy; migawki zmiennych nie ma.
+    if (meta.cwd !== launch.savedCwd || launch.request.restart) context.session.write(relative + "/cwd", meta.cwd);
+    return;
+  }
   const snapshot = readFileSync(join(launch.stateDir, "state.new"), "utf8");
   context.session.write(relative + "/state", compactState(snapshot, context.env, QUIET_ENVIRONMENT));
   if (meta.cwd !== launch.savedCwd || launch.request.restart) context.session.write(relative + "/cwd", meta.cwd);
@@ -463,6 +502,7 @@ async function finishWatch(watch: Watch, launch: Launch, context: ToolContext): 
 async function executeCommand(dialect: Dialect, input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = readTerminalSettings(context.env);
   const request = parseRequest(input, context, settings);
+  if (dialect === "powershell" && isRemote(context)) throw new ToolError("unsupported_remote", "Polecenia PowerShell nie są wykonywane na celu zdalnym SSH.", "Na celu zdalnym działa narzędzie Bash.");
   if (dialect === "powershell") requirePowershell(settings.powershellProgram, context);
   const launch = prepareLaunch(dialect, request, settings, context, await isolationOf(settings, context));
   const cwd = guardedCwd(launch, context);
@@ -479,7 +519,7 @@ async function executeCommand(dialect: Dialect, input: Input, context: ToolConte
     claimSession(launch, context);
     if (request.label !== "") context.emit(request.label);
     const watch: Watch = {
-      observation: verdict.observe.length > 0 ? openSafety(context).changes.observe(verdict.observe, { tool: context.call.tool, summary: request.command.slice(0, 200) }) : null,
+      observation: verdict.observe.length > 0 && !launch.remote ? openSafety(context).changes.observe(verdict.observe, { tool: context.call.tool, summary: request.command.slice(0, 200) }) : null,
       before: request.changedFiles ? await gitState(context, cwd) : null,
     };
     const done = await runProcess(launch, context);

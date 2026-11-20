@@ -62,6 +62,28 @@ const BASH_DRIVER = [
 ].join("\n");
 
 /**
+ * Kod prowadzący polecenie bash na celu zdalnym. Cel zdalny nie widzi katalogu stanu sesji hosta lokalnego,
+ * więc kod nie odtwarza ani nie zapisuje migawki zmiennych; przenosi wyłącznie katalog roboczy, który
+ * zwraca w wierszu danych sesji. Limity zasobów i środowisko ustawia po stronie celu.
+ */
+const REMOTE_BASH_DRIVER = [
+  [
+    "__danaco_c=$1 __danaco_w=$2 __danaco_m=$3 __danaco_t=$4 __danaco_e=$5",
+    "builtin shift $#",
+    "builtin shopt -s expand_aliases",
+    '[ -z "$__danaco_w" ] || builtin cd -- "$__danaco_w" || builtin exit 125',
+    '[ "$__danaco_m" -le 0 ] || builtin ulimit -S -v "$__danaco_m" || builtin exit 125',
+    '[ "$__danaco_t" -le 0 ] || builtin ulimit -S -t "$__danaco_t" || builtin exit 125',
+    'for __danaco_v in ${!__DANACO_ENV_*}; do builtin export "${__danaco_v#__DANACO_ENV_}=${!__danaco_v}"; builtin unset "$__danaco_v"; done',
+    '[ "$__danaco_e" != 1 ] || exec 2>&1',
+    'builtin eval "$__danaco_c"',
+  ].join("; "),
+  "{ __danaco_r=$?; builtin set +x +v; } 2>/dev/null",
+  "builtin printf '\\036danaco 1 0 %s\\n' \"$PWD\" >&2",
+  "builtin exit $__danaco_r",
+].join("\n");
+
+/**
  * Wyrażenie PowerShell z treścią błędu `$_`. Błąd, którego położenie wskazuje kod prowadzący (błąd składni
  * polecenia, `Write-Error` na poziomie polecenia), jest podawany jako nazwa i komunikat, bez wiersza kodu
  * prowadzącego i nazw jego zmiennych.
@@ -148,9 +170,10 @@ function readText(path: string): string {
 }
 
 /** Bieżący katalog sesji terminala z migawki; pusty napis, gdy sesja nie ma stanu albo katalog nie istnieje. */
-function sessionCwd(session: SessionAccess, dialect: Dialect, name: string): string {
+function sessionCwd(session: SessionAccess, dialect: Dialect, name: string, remote = false): string {
   const cwd = readText(session.path(stateDirectory(dialect, name), "cwd"));
-  return cwd !== "" && existsSync(cwd) ? cwd : "";
+  // Katalog celu zdalnego nie istnieje na hoście lokalnym, więc jego obecność sprawdza dopiero polecenie na celu.
+  return cwd !== "" && (remote || existsSync(cwd)) ? cwd : "";
 }
 
 /** Opis pojedynczej sesji terminala udostępniany poleceniu `sessions` narzędzia Work oraz Operatorowi. */
@@ -246,7 +269,7 @@ async function takeTurn(key: string, id: string, clock: Clock, signal: AbortSign
   return { overtook: outcome === "late" ? previous.id : null, latest, release };
 }
 
-export { BASH_DRIVER, POWERSHELL_DRIVER, POWERSHELL_ERROR_TEXT, META_MARK, sessionPids, DEFAULT_SESSION, SESSION_NAME_PATTERN, PROGRAM_AREA, parseMeta, stateDirectory, sessionCwd, listSessions, sessionsService, takeTurn };
+export { BASH_DRIVER, REMOTE_BASH_DRIVER, POWERSHELL_DRIVER, POWERSHELL_ERROR_TEXT, META_MARK, sessionPids, DEFAULT_SESSION, SESSION_NAME_PATTERN, PROGRAM_AREA, parseMeta, stateDirectory, sessionCwd, listSessions, sessionsService, takeTurn };
 export type { Dialect, SessionMeta, SessionInfo, SessionEntry, Turn };
 
 // -----------------------------------------------------------------------------

@@ -22,6 +22,7 @@ import type { FileEdit, OperationRecord } from "../../safety/index.ts";
 import { DIFF, EXPECT_SHA, INTENDED, VALIDATE, VERBOSITY, checkFresh, commit, loadFile, okLine, outcomeResult, readWriteSettings, requireParent, requireUnraced, requireWrite, serialized, stringList, validateMode, contentFor } from "./common.ts";
 import type { LoadedFile, WriteSettings } from "./common.ts";
 import { leftoverReferences, removedNames } from "./compute.ts";
+import { isRemoteWrite } from "./remote.ts";
 import { parseSpec, runStep } from "./steps.ts";
 import { TARGET } from "./target.ts";
 import { syntaxRunner } from "./pycheck.ts";
@@ -58,6 +59,7 @@ function contentOf(item: Record<string, unknown>, context: ToolContext, label: s
   const from = item["content_from"];
   if ((typeof direct === "string") === (typeof from === "string")) throw new ToolError("invalid_argument", label + "Podaj dokładnie jedno z pól content i content_from.");
   if (typeof direct === "string") return direct;
+  if (isRemoteWrite(context)) throw new ToolError("unsupported_remote", label + "Pole content_from nie działa na celu zdalnym.", "Treść przekazuje się w polu content.");
   const source = context.guard.check("read", from, context.cwd);
   if (!existsSync(source)) throw new ToolError("not_found", label + "Plik źródłowy nie istnieje: " + source + ".");
   const text = decodeText(readFileSync(source));
@@ -107,7 +109,7 @@ function prepareWrite(item: Record<string, unknown>, context: ToolContext, setti
   const content = contentOf(item, context, label);
   const mode = (item["mode"] as WriteMode | undefined) ?? "overwrite";
   if (mode === "create" && file.exists) throw new ToolError("exists", label + "Plik już istnieje: " + file.path + ".", "Użyj mode=overwrite albo narzędzia Edit.");
-  requireParent(file.path, item["mkdir_parents"] === true);
+  requireParent(file.path, item["mkdir_parents"] === true, context);
   const permissions = typeof item["mode_octal"] === "string" ? Number.parseInt(item["mode_octal"], 8) : null;
   if (item["target"] !== undefined) {
     if (!file.exists) throw new ToolError("not_found", label + "Zapis strukturalny wymaga istniejącego pliku: " + file.path + ".");
@@ -144,7 +146,17 @@ async function previewRows(input: Record<string, unknown>, context: ToolContext,
   return rows.filter((row) => row !== "");
 }
 
-function appliedRows(input: Record<string, unknown>, prepared: readonly PreparedWrite[], operation: OperationRecord | null): string[] {
+/** Nadaje prawa istniejącemu plikowi: na hoście lokalnym wywołaniem systemowym, na celu zdalnym programem `chmod`. */
+async function setMode(context: ToolContext, path: string, mode: number): Promise<void> {
+  if (!isRemoteWrite(context)) {
+    chmodSync(path, mode);
+    return;
+  }
+  const outcome = await context.spawn({ argv: ["chmod", mode.toString(8), "--", path], timeoutMs: 15_000 });
+  if (outcome.exitCode !== 0) throw new ToolError("chmod_failed", "Nie udało się nadać praw plikowi na celu zdalnym: " + path + ".");
+}
+
+async function appliedRows(input: Record<string, unknown>, prepared: readonly PreparedWrite[], operation: OperationRecord | null, context: ToolContext): Promise<string[]> {
   const rows: string[] = [];
   for (const item of prepared) {
     const record = operation?.files.find((file) => file.path === item.file.path);
@@ -152,7 +164,7 @@ function appliedRows(input: Record<string, unknown>, prepared: readonly Prepared
       rows.push("OK " + item.file.path + " bez zmian");
       continue;
     }
-    if (item.permissions !== null && item.file.exists) chmodSync(item.file.path, item.permissions);
+    if (item.permissions !== null && item.file.exists) await setMode(context, item.file.path, item.permissions);
     rows.push(okLine(record, operation));
     if (input["diff"] === "unified") rows.push(unifiedDiff(item.file.text, item.after, item.file.path).trimEnd());
   }
@@ -196,7 +208,7 @@ async function writeFiles(input: Record<string, unknown>, context: ToolContext, 
   const status = result.outcome.status;
   if (status === "blocked" || status === "rolled_back") return outcomeResult(result, paths.join(", "));
   if (status === "preview") return { text: (await previewRows(input, context, prepared)).join("\n"), data: { status } };
-  const rows = appliedRows(input, prepared, result.outcome.operation);
+  const rows = await appliedRows(input, prepared, result.outcome.operation, context);
   rows.push(...(await leftoverReferences(context, prepared.flatMap((item) => (item.file.exists ? removedNames(item.file.path, item.file.text, item.after) : [])), paths)));
   if (result.warnings.length > 0) rows.push("UWAGA składnia: " + result.warnings.join("; "));
   const operation = result.outcome.operation;

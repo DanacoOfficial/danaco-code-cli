@@ -8,7 +8,7 @@ import { tools as agentsTools } from "./agents/index.ts";
 import { disarmSession, tools as orchestrationTools } from "./agents/orchestration/index.ts";
 import { tools as reviewTools } from "./agents/review/index.ts";
 import { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_AREA, ToolRegistry, systemClock } from "./core/index.ts";
-import type { Clock, DeliveryChannel, DeliveryEvent, EnvSource, PermissionDecision, PermissionRequest, Receipt, SecretsGuard, ToolDefinition } from "./core/index.ts";
+import type { Clock, DeliveryChannel, DeliveryEvent, EnvSource, ExecutorOptions, PermissionDecision, PermissionRequest, Receipt, SecretsGuard, ToolDefinition } from "./core/index.ts";
 import { tools as cronTools } from "./cron/index.ts";
 import { tools as deleteTools } from "./files/delete/index.ts";
 import { tools as filesTools } from "./files/index.ts";
@@ -101,6 +101,8 @@ interface NativeOptions {
   services?: Record<string, unknown>;
   definitions?: boolean;
   plugins?: string;
+  /** Cel wykonania narzędzi: transport albo funkcja zwracająca transport bieżącego celu sesji; bez niego narzędzia pracują na hoście lokalnym. */
+  target?: ExecutorOptions["target"];
 }
 
 /** Złożone narzędzia natywne jednej sesji: rejestr, wykonawca w tle i interfejsy między programami. */
@@ -261,6 +263,7 @@ function createNative(options: NativeOptions): Native {
     ...(options.origin === undefined ? {} : { origin: options.origin }),
     ...(options.permission === undefined ? {} : { permission: options.permission }),
     ...(options.secrets === undefined ? {} : { secrets: options.secrets }),
+    ...(options.target === undefined ? {} : { target: options.target }),
     workspace: (host) => createWorkspaceAccess(host),
     definitions: options.definitions ?? true,
     ...(options.plugins === undefined ? {} : { plugins: options.plugins }),

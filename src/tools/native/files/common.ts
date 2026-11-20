@@ -228,7 +228,17 @@ function plural(count: number, one: string, few: string, many: string): string {
   return String(count) + " " + (last >= 2 && last <= 4 && (teens < 12 || teens > 14) ? few : many);
 }
 
-export { SHARED_PROPERTIES, CURSOR_PROPERTY, invalid, charLimit, integerOf, flagOf, textOf, listOf, commonDirectory, formatSize, formatTime, parseTimeSpec, etagOf, pickFields, wantsJson, finishResult, pageOf, pageOffset, plural };
+/**
+ * Rozstrzyga, czy narzędzie pracuje na celu zdalnym: transport sesji nie jest hostem lokalnym.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wartość prawdziwą, gdy operacje plikowe i procesy kierują się na cel zdalny.
+ */
+function isRemote(context: ToolContext): boolean {
+  return context.transport.kind !== "local";
+}
+
+export { SHARED_PROPERTIES, CURSOR_PROPERTY, isRemote, invalid, charLimit, integerOf, flagOf, textOf, listOf, commonDirectory, formatSize, formatTime, parseTimeSpec, etagOf, pickFields, wantsJson, finishResult, pageOf, pageOffset, plural };
 export type { Input };
 
 // -----------------------------------------------------------------------------

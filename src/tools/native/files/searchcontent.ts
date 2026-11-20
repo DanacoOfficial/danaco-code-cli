@@ -19,7 +19,7 @@ import { dirname, extname } from "node:path";
 import { defineTool } from "../core/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { enclosingElement, languageOf, lineStarts, outline, regionAt, scanRegions } from "../safety/index.ts";
-import { CURSOR_PROPERTY, SHARED_PROPERTIES, charLimit, commonDirectory, finishResult, flagOf, integerOf, invalid, listOf, pageOf, pageOffset, plural, textOf } from "./common.ts";
+import { CURSOR_PROPERTY, SHARED_PROPERTIES, charLimit, commonDirectory, finishResult, flagOf, integerOf, invalid, isRemote, listOf, pageOf, pageOffset, plural, textOf } from "./common.ts";
 import type { Input } from "./common.ts";
 import { clip } from "./lines.ts";
 import { runRipgrep } from "./rg.ts";
@@ -94,8 +94,9 @@ function requestOf(input: Input, context: ToolContext, settings: FilesSettings, 
   };
 }
 
-function readSource(path: string, maxBytes: number): string | null {
+async function readSource(context: ToolContext, path: string, maxBytes: number): Promise<string | null> {
   try {
+    if (isRemote(context)) return (await context.transport.fs.stat(path)).size > maxBytes ? null : await context.transport.fs.readFile(path);
     return statSync(path).size > maxBytes ? null : readFileSync(path, "utf8");
   } catch {
     return null;
@@ -107,8 +108,8 @@ function nearMatch(row: HitRow, matches: readonly HitRow[], shaping: Shaping): b
 }
 
 /** Filtruje trafienia według strefy składni i dopisuje nazwę obejmującego elementu; plik ponad limit rozmiaru zostaje bez zmian. */
-function refineFile(file: FileHits, shaping: Shaping, settings: FilesSettings): FileHits {
-  const text = readSource(file.path, settings.searchStructureMaxBytes);
+async function refineFile(context: ToolContext, file: FileHits, shaping: Shaping, settings: FilesSettings): Promise<FileHits> {
+  const text = await readSource(context, file.path, settings.searchStructureMaxBytes);
   if (text === null) return file;
   const starts = lineStarts(text);
   const offsetOf = (row: HitRow): number => (starts[row.line - 1] ?? 0) + row.column;
@@ -146,21 +147,21 @@ function rankScore(file: FileHits): number {
   return (file.rows.some((row) => row.match && isDefinition(row)) ? 100 : 0) + kind;
 }
 
-function modifiedAt(path: string): number {
+async function modifiedAt(context: ToolContext, path: string): Promise<number> {
   try {
-    return statSync(path).mtimeMs;
+    return isRemote(context) ? (await context.transport.fs.stat(path)).modifiedMs : statSync(path).mtimeMs;
   } catch {
     return 0;
   }
 }
 
-function sortFiles(files: FileHits[], sort: string | undefined): FileHits[] {
+async function sortFiles(context: ToolContext, files: FileHits[], sort: string | undefined): Promise<FileHits[]> {
   if (sort === "rank") {
     const scores = new Map(files.map((file) => [file.path, rankScore(file)]));
     return [...files].sort((a, b) => (scores.get(b.path) ?? 0) - (scores.get(a.path) ?? 0) || b.count - a.count || (a.path < b.path ? -1 : 1));
   }
   if (sort === "mtime") {
-    const times = new Map(files.map((file) => [file.path, modifiedAt(file.path)]));
+    const times = new Map(await Promise.all(files.map(async (file): Promise<[string, number]> => [file.path, await modifiedAt(context, file.path)])));
     return [...files].sort((a, b) => (times.get(b.path) ?? 0) - (times.get(a.path) ?? 0) || (a.path < b.path ? -1 : 1));
   }
   return sort === "path" ? [...files].sort((a, b) => (a.path < b.path ? -1 : 1)) : files;
@@ -336,8 +337,8 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   const [allowed, hidden] = context.guard.partition(outcome.files.map((file) => file.path), context.cwd);
   const visible = new Set(allowed);
   let files = outcome.files.filter((file) => visible.has(file.path));
-  if (mode === "json" && (shaping.scope !== undefined || shaping.enclosing)) files = files.map((file) => refineFile(file, shaping, settings)).filter((file) => file.count > 0);
-  files = sortFiles(files, shaping.sort);
+  if (mode === "json" && (shaping.scope !== undefined || shaping.enclosing)) files = (await Promise.all(files.map((file) => refineFile(context, file, shaping, settings)))).filter((file) => file.count > 0);
+  files = await sortFiles(context, files, shaping.sort);
   const matches = files.reduce((sum, file) => sum + file.count, 0);
   const data: Record<string, unknown> = { total_matches: matches, files: files.map((file) => ({ path: file.path, count: file.count })), hidden_by_policy: hidden, timed_out: outcome.timedOut, truncated: outcome.truncated, cut_short: outcome.cutShort };
   const notes = tail(outcome, hidden);
