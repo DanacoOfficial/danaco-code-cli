@@ -161,7 +161,7 @@ class TurnDriver {
 
   /**
    * Kompakcja na żądanie Operatora w kolejce tur, po turze w toku. Kompakcja częściowa wymaga tury
-   * obecnej w historii.
+   * obecnej w historii. Zapis sesji następuje także po błędzie, aby dziennik miał zdarzenie niepowodzenia.
    */
   compact(request: CompactRequest, events: LoopEvents, signal: AbortSignal): Promise<CompactionOutcome> {
     return this.#exclusive(signal, async (linked) => {
@@ -169,10 +169,13 @@ class TurnDriver {
       if (run === undefined) throw new Error("Compaction is not available in this session.");
       const index = request.turn === undefined ? undefined : this.#turns.find((record) => record.number === request.turn)?.index;
       if (request.turn !== undefined && (index === null || index === undefined)) throw new Error(`Turn ${request.turn} is not in the conversation history.`);
-      const outcome = await run(request, index ?? undefined, linked);
-      this.#observed(events).compacted?.(outcome);
-      await this.#host.saved();
-      return outcome;
+      try {
+        const outcome = await run(request, index ?? undefined, linked);
+        this.#observed(events).compacted?.(outcome);
+        return outcome;
+      } finally {
+        await this.#host.saved();
+      }
     });
   }
 
