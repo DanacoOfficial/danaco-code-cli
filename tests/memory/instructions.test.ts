@@ -275,3 +275,25 @@ test("the default auto memory directory is keyed by the project root under the c
   expect(autoMemoryDirectory(config, "/home/u", "/work/my.repo")).toBe("/home/u/.danaco/projects/-work-my-repo/memory");
   expect(autoMemoryDirectory(resolveMemoryConfig({ DANACO_MEMORY_DIR: "/data/mem" }), "/home/u", "/work")).toBe("/data/mem");
 });
+
+test("the auto memory key is the canonical git root, shared by a subdirectory and an additional worktree", async () => {
+  const root = await mkdtemp(join(tmpdir(), "danaco-memory-git-"));
+  try {
+    const repo = join(root, "repo");
+    const tree = join(root, "tree");
+    const admin = join(repo, ".git", "worktrees", "tree");
+    await mkdir(admin, { recursive: true });
+    await mkdir(join(repo, "pkg", "src"), { recursive: true });
+    await mkdir(join(tree, "sub"), { recursive: true });
+    await writeFile(join(tree, ".git"), `gitdir: ${admin}\n`);
+    await writeFile(join(admin, "commondir"), "../..\n");
+    await writeFile(join(admin, "gitdir"), join(tree, ".git") + "\n");
+    const expected = join("/home/u", ".danaco", "projects", repo.replace(/[^A-Za-z0-9]/g, "-"), "memory");
+    expect(autoMemoryDirectory(config, "/home/u", join(repo, "pkg", "src"))).toBe(expected);
+    expect(autoMemoryDirectory(config, "/home/u", join(tree, "sub"))).toBe(expected);
+    await writeFile(join(admin, "gitdir"), join(root, "elsewhere", ".git") + "\n");
+    expect(autoMemoryDirectory(config, "/home/u", tree)).toBe(join("/home/u", ".danaco", "projects", tree.replace(/[^A-Za-z0-9]/g, "-"), "memory"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
