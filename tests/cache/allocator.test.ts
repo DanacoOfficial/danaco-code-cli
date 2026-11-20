@@ -36,8 +36,8 @@ test("allocator: marker limit depends on policy", () => {
 
 test("allocator: plan is deterministic, ordered and within the limit", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(60));
-  const a = allocator.plan({ blocks: input });
-  const b = allocator.plan({ blocks: input });
+  const a = allocator.plan({ blocks: allocator.prepare(input) });
+  const b = allocator.plan({ blocks: allocator.prepare(input) });
   expect(a.ok && b.ok).toBe(true);
   if (!a.ok || !b.ok) return;
   expect(a.value.prefixHash).toBe(b.value.prefixHash);
@@ -49,28 +49,28 @@ test("allocator: plan is deterministic, ordered and within the limit", () => {
 
 test("allocator: a pinned block receives a marker", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(60));
-  const plan = allocator.plan({ blocks: input, pins: ["new"] });
+  const plan = allocator.plan({ blocks: allocator.prepare(input), pins: ["new"] });
   expect(plan.ok).toBe(true);
   if (plan.ok) expect(plan.value.breakpoints.some((b) => b.blockId === "new")).toBe(true);
 });
 
 test("allocator: gaps longer than five minutes shift TTL toward 1h", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(900));
-  const plan = allocator.plan({ blocks: input });
+  const plan = allocator.plan({ blocks: allocator.prepare(input) });
   expect(plan.ok).toBe(true);
   if (plan.ok) expect(plan.value.breakpoints.some((b) => b.ttl === "1h")).toBe(true);
 });
 
 test("allocator: wrong segment order returns an error", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(60));
-  const plan = allocator.plan({ blocks: [{ id: "new", kind: "turn", text: "x", age: 0 }, { id: "tools", kind: "tool", text: "y" }] });
+  const plan = allocator.plan({ blocks: allocator.prepare([{ id: "new", kind: "turn", text: "x", age: 0 }, { id: "tools", kind: "tool", text: "y" }]) });
   expect(plan.ok).toBe(false);
   if (!plan.ok) expect(plan.error.code).toBe("cache.segment-order");
 });
 
 test("allocator: no marker or pin is ever placed on the protected leading block", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(60));
-  const result = allocator.plan({ blocks: input, pins: ["tools"] });
+  const result = allocator.plan({ blocks: allocator.prepare(input), pins: ["tools"] });
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   expect(keys.protectLeadingBlocks).toBe(1);
@@ -80,7 +80,7 @@ test("allocator: no marker or pin is ever placed on the protected leading block"
 test("allocator: the number of protected leading blocks comes from configuration", () => {
   const wide = resolveCacheKeys({ DANACO_CACHE_PROTECT_LEADING_BLOCKS: "2" });
   const allocator = createAllocator(wide, createEstimator(wide.charsPerToken, wide.forecastAlpha), forecastWithGap(60));
-  const result = allocator.plan({ blocks: input });
+  const result = allocator.plan({ blocks: allocator.prepare(input) });
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   expect(wide.protectLeadingBlocks).toBe(2);

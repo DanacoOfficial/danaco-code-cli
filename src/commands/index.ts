@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -13,6 +14,7 @@ import { resourceCommands } from "./builtin/resources.ts";
 import { extraCommands } from "./builtin/extra.ts";
 import { moreCommands } from "./builtin/more.ts";
 import { operatorCommands } from "./builtin/operator.ts";
+import { cacheCommands } from "./builtin/cache.ts";
 
 function formatHelp(commands: Command[]): string {
   return commands
@@ -32,7 +34,7 @@ function createBuiltinCommands(): Command[] {
     kind: "local",
     run: () => ({ text: formatHelp(commands) }),
   };
-  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands(), ...operatorCommands());
+  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands(), ...operatorCommands(), ...cacheCommands());
   return commands;
 }
 

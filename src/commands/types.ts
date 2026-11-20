@@ -7,6 +7,7 @@
 // opcjonalny efekt wykonywany przez hosta, bez dostępu do rdzenia Code CLI.
 
 import type { WorkPanelAction } from "../view/work-panel.ts";
+import type { CacheInspection } from "../cache/inspection.ts";
 
 /** Rodzaj polecenia: lokalne wykonuje host, promptowe rozwija się w treść dla modelu. */
 type CommandKind = "local" | "prompt";
@@ -73,6 +74,7 @@ interface CommandContext {
   turns: number;
   contextTokens: number;
   contextLimit: number;
+  cache?: CacheInspection | undefined;
 }
 
 interface Command {
