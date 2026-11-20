@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Serwery MCP (src/programs)
+Odpowiedzialność: Dokument opisuje połączenie Danaco Code CLI z serwerami MCP, transporty, rejestrację narzędzi i udostępniane zdolności protokołu.
+Zależności:       Moduł src/programs.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Serwery MCP (src/programs)
 
 Podsystem łączy Danaco Code CLI z serwerami MCP, rejestruje ich narzędzia pod nazwą `mcp__<serwer>__<narzędzie>` i udostępnia zdolności protokołu MCP. Warstwy są rozdzielone: transport (`McpTransport`) stanowi czysty kanał JSON-RPC jednego serwera, a klient (`McpClient`) koreluje identyfikatory, pilnuje limitów, rozsyła powiadomienia oraz obsługuje żądania serwera. Treść serwera jest danymi, a nie instrukcją: serwer nie uzyskuje cichego dostępu ani do użytkownika, ani do modelu.
@@ -109,3 +117,9 @@ Moduł `builtin-servers.ts` eksportuje deskryptory serwerów wbudowanych (`brows
 ## Świadome pominięcie
 
 Serwer MCP po stronie API (`mcp_toolset`, Managed Agents) nie stanowi funkcji klienta CLI i jest pominięty celowo, zgodnie z kontraktem.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->

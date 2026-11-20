@@ -1,5 +1,12 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Zespół i komunikacja (src/tools/agents, src/tools/tasks)
+Odpowiedzialność: Dokument opisuje zespoły agentów, rozgłaszanie wiadomości oraz zadania współdzielone.
+Zależności:       Moduły src/tools/agents oraz src/tools/tasks.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
 
 # Zespół i komunikacja (src/tools/agents, src/tools/tasks)
 
@@ -39,3 +46,9 @@ Typy `TeamEvent { kind: TeammateIdle | TaskCompleted }` są zdefiniowane. Pełny
 ## Rozbudowa ponad parytet
 
 Rozgłoszenie kieruje jedno wywołanie do wielu adresatów zgodnie ze wzorcem lidera i kontekstów, a narzędzie `TaskStop` domyka rodzinę `Task*` zatrzymaniem wsadowym z zapisem powodu w historii.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->

@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Pluginy (src/plugins)
+Odpowiedzialność: Dokument opisuje wczytywanie, izolowanie i obsługę pluginów rozszerzających Danaco Code CLI.
+Zależności:       Moduł src/plugins.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Pluginy (src/plugins)
 
 Plugin to treść zewnętrzna dostarczająca umiejętności, hooki, komendy, agentów oraz serwery MCP. Wczytanie pluginu nie nadaje mu zaufania: jego pole `allowed-tools` oraz uprawnienia przechodzą przez bramkę uprawnień i jej nie omijają. Wadliwy plugin jest izolowany zgodnie ze wzorcem `failures` znanym z łączenia serwerów MCP i nie zatrzymuje pozostałych pluginów.
@@ -75,3 +83,9 @@ Polecenie `/reload-plugins` jest aktywne: moduł `slash.ts` odwzorowuje efekt `r
 - Treść pluginu pochodząca z katalogu nie nadaje zaufania; pole `allowed-tools` oraz uprawnienia przechodzą przez bramkę.
 - Dostęp sieciowy dla marketplace przebiega wyłącznie przez `NetworkPort` dostarczony jako zależność.
 - Wadliwy plugin jest izolowany i nie przerywa startu.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->

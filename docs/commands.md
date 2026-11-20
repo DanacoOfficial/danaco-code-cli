@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Polecenia rozpoczynające się od ukośnika (src/commands)
+Odpowiedzialność: Dokument opisuje rejestr poleceń rozpoczynających się od ukośnika, ich interfejs oraz wbudowaną grupę podstawową.
+Zależności:       Moduł src/commands.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Polecenia rozpoczynające się od ukośnika (src/commands)
 
 Sektor prowadzi rejestr poleceń wpisywanych ze znakiem ukośnika. Polecenie otrzymuje migawkę stanu sesji i zwraca tekst oraz opcjonalny efekt, który wykonuje host, czyli tryb interaktywny albo tryb usługi. Dzięki temu rozdzieleniu polecenia nie sięgają bezpośrednio do rdzenia sesji Code CLI i podlegają testowaniu w izolacji.
@@ -35,3 +43,9 @@ W trybie usługi to samo wejście trafia jako żądanie sterujące, a efekt wyko
 ## Zakres
 
 Zaimplementowana jest lokalna grupa podstawowa obejmująca: rozmowę i kontekst, model i tryby, zasoby i pamięć, sesję i katalogi oraz agentów i zadania. Polecenia związane z chmurą dostawcy są celowo pominięte, a ich inwentarz znajduje się w katalogu sesji.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
