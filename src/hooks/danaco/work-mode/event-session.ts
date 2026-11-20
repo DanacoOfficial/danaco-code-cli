@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-session.
 //
-// Obsługa startu sesji (SessionStart) oraz reguł własnych hooków, które oceniają wyjście pozostałych
-// trybów po zakończeniu ich obsługi.
+// Odpowiedzialność: moduł obsługuje rozpoczęcie sesji oraz reguły własne, które oceniają wyjście
+// pozostałych trybów po zakończeniu ich obsługi; składa kontekst początkowy sesji oraz, dla agenta
+// podrzędnego, opis hierarchii i blokad.
+//
+// Zależności: biblioteka standardowa node:fs oraz moduły work-mode event-modes, event-prompt,
+// event-stop-ports, notice, python-string-ops, python-value i state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync } from "node:fs";
 import { reading, route } from "./event-modes.ts";
@@ -16,7 +22,7 @@ import { pyTruthy } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 import { active, agentState, safeSession } from "./state.ts";
 
-/** Moduł reguł własnych hooków (hook_rules.py): plik reguł i ocena wyjścia hooka. */
+/** Port reguł własnych: ścieżka pliku reguł oraz ocena wyjścia po zakończeniu obsługi zdarzenia. */
 interface RulesHookPort {
   rulesFile(): string;
   maxSizeBytes(): number;
@@ -32,10 +38,22 @@ interface SessionContext extends StopContext {
 /** Tryby, po których obsłudze oceniane są reguły edytora; obserwator i weryfikator są poza regułami. */
 const MODES_WITH_RULES: readonly string[] = ["prompt", "narzedzie", "stop", "sesja", "reguly"];
 
+/**
+ * Wyznacza nazwę zdarzenia z danych zdarzenia.
+ *
+ * @param event Słownik danych zdarzenia.
+ * @returns Nazwa zdarzenia; nazwa rozpoczęcia sesji, gdy dane nie określają nazwy.
+ */
 function eventName(event: PyDict): string {
   return pyTruthy(event["hook_event_name"]) ? String(event["hook_event_name"]) : "SessionStart";
 }
 
+/**
+ * Sprowadza wartość do tekstu, traktując wartość fałszywą jak łańcuch pusty.
+ *
+ * @param value Wartość wejściowa.
+ * @returns Reprezentacja tekstowa wartości albo łańcuch pusty.
+ */
 function textOf(value: unknown): string {
   return pyTruthy(value as PyValue) ? String(value) : "";
 }
@@ -136,3 +154,8 @@ function rulesAfterHook(ctx: SessionContext, event: PyDict, output: string): str
 
 export { MODES_WITH_RULES, handleSessions, handleRules, rulesAfterHook };
 export type { RulesHookPort, SessionContext };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

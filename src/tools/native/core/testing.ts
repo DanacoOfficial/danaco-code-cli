@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: testing (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł dostarcza wyposażenie testowe narzędzi natywnych: kanał doręczeń działający
+//   w pamięci, deterministyczny zegar sterowany ręcznie oraz funkcję składającą wykonawcę z rejestrem
+//   podanych narzędzi i tymczasowym katalogiem sesji. Wyposażenie umożliwia obserwację doręczeń i
+//   kontrolowany upływ czasu bez odwołań do zasobów trwałych.
+// Zależności: moduły środowiska uruchomieniowego `node:fs`, `node:os` i `node:path`, kontrakt zegara,
+//   definicja i kanał doręczeń z modułów kontraktu i doręczeń, wykonawca, rejestr narzędzi oraz
+//   funkcja zwolnienia pieczęci.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -91,6 +102,7 @@ class ManualClock implements Clock {
   }
 }
 
+/** Zestaw testowy: wykonawca, kanał doręczeń w pamięci, rejestr narzędzi, katalog i zmienne sesji oraz funkcja sprzątająca. */
 interface TestHarness {
   executor: Executor;
   channel: MemoryChannel;
@@ -101,6 +113,7 @@ interface TestHarness {
   cleanup(): void;
 }
 
+/** Opcje składania zestawu testowego: nazwa programu, zmienne środowiskowe, zegar, usługi oraz nadpisania wykonawcy. */
 interface HarnessOptions {
   program?: string;
   env?: EnvSource;
@@ -134,3 +147,11 @@ function createHarness(tools: readonly ToolDefinition[], options: HarnessOptions
 
 export { MemoryChannel, ManualClock, temporarySession, createHarness };
 export type { TestHarness, HarnessOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

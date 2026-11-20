@@ -1,17 +1,43 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: api (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł udostępnia wąski interfejs usługowy grupy programów katalogu dla innych
+//   grup narzędzi natywnych. Pozwala ustalić, których programów polecenia nie opisano jeszcze
+//   w bieżącej sesji, oraz dostarczyć karty skrócone wskazanych programów, zapisując je jako
+//   odczytane.
+// Zależności: indeks katalogu programów, operacje na kartach i znacznikach odczytu kart, odczyt
+//   ustawień grupy oraz typ kontekstu narzędzia z sektora współdzielonego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ToolContext } from "../core/index.ts";
 import { openCatalog } from "./catalog.ts";
 import { cardEtag, compactCard, missingCards, readMarks, writeMarks } from "./cards.ts";
 import { readProgramsSettings } from "./settings.ts";
 
-/** Wąski interfejs programu `programs` dla innych programów (usługa `programs`): stan odczytu kart w sesji. */
+/**
+ * Wąski interfejs usługowy grupy programów katalogu udostępniany innym grupom narzędzi.
+ * Opisuje stan odczytu kart programów w bieżącej sesji oraz pozwala dostarczyć karty na żądanie.
+ */
 interface ProgramsCards {
-  /** Programy polecenia wymagające karty, której w tej sesji nie odczytano. */
+  /**
+   * Wyznacza programy katalogu występujące w poleceniu, których karty nie odczytano jeszcze
+   * w bieżącej sesji.
+   *
+   * @param command Treść polecenia powłoki poddawana analizie.
+   * @param context Kontekst narzędzia udostępniający środowisko oraz obszar sesji.
+   * @returns Lista nazw programów wymagających odczytu karty przed użyciem.
+   */
   missing(command: string, context: ToolContext): string[];
-  /** Karty skrócone wskazanych programów; zapisuje je jako odczytane. */
+  /**
+   * Zwraca karty skrócone wskazanych programów i zapisuje je jako odczytane w stanie sesji.
+   *
+   * @param names Nazwy programów, których karty mają zostać dostarczone.
+   * @param context Kontekst narzędzia udostępniający środowisko oraz obszar sesji.
+   * @returns Karty skrócone rozdzielone pustym wierszem; nazwy nieznane są pomijane.
+   */
   deliver(names: readonly string[], context: ToolContext): string;
 }
 
@@ -19,6 +45,11 @@ function catalogOf(context: ToolContext) {
   return openCatalog(readProgramsSettings(context.env, context.session.area("programs")));
 }
 
+/**
+ * Jedyna implementacja interfejsu `ProgramsCards`. Rozwiązuje indeks katalogu na podstawie
+ * ustawień odczytanych ze środowiska wywołania oraz obszaru sesji, a następnie realizuje operacje
+ * wyznaczania brakujących kart i dostarczania kart skróconych.
+ */
 const programsCards: ProgramsCards = {
   missing(command, context) {
     return missingCards(catalogOf(context), command, readMarks(context));
@@ -42,3 +73,11 @@ const programsCards: ProgramsCards = {
 
 export { programsCards };
 export type { ProgramsCards };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

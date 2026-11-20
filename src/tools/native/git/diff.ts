@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/diff (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie różnicy zmian roboczych, zmian
+//   indeksowanych albo zmian między rewizjami w postaci zwięzłej, z zawężeniem do
+//   elementu strukturalnego, różnicą na poziomie słów i zwijaniem plików generowanych,
+//   blokad zależności i binarnych; pliki chronione polityką są pomijane.
+// Zależności: operacja odczytu pliku z modułu `node:fs`, procedura `join` z modułu
+//   `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `common`,
+//   `patch` i `runner` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +24,7 @@ import { buildPatch, fileData, hunksInRange, parseNumstat, renderFiles, splitPat
 import type { PatchFile } from "./patch.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 
+/** Zebrane pliki różnicy: pliki widoczne, liczba plików ukrytych polityką oraz pełna różnica unified plików widocznych. */
 interface Collected {
   files: PatchFile[];
   hidden: number;
@@ -36,6 +48,7 @@ async function collectPatch(git: Git, root: string, args: string[]): Promise<Col
   return collectFromPatch(git, root, await git.run(root, args));
 }
 
+/** Uruchamia polecenie git z opcją numstat i odrzuca pliki ukryte polityką; zwraca pliki bez treści różnicy. */
 async function collectNumstat(git: Git, root: string, args: string[]): Promise<Collected> {
   const all = parseNumstat(await git.run(root, args));
   const files = all.filter((file) => visible(git, root, file));
@@ -79,6 +92,7 @@ function symbolRange(path: string, content: string, symbol: string): { line: num
   return { line: element.line, endLine: element.endLine };
 }
 
+/** Wymusza dokładnie jedną ścieżkę pliku w polu paths i zwraca ją; inna liczba ścieżek albo ścieżka korzenia jest odrzucana. */
 function singlePath(paths: readonly string[], field: string): string {
   const path = paths[0];
   if (paths.length !== 1 || path === undefined || path === ".") throw new ToolError("invalid_argument", "Pole " + field + " wymaga dokładnie jednego pliku w polu paths.");
@@ -159,3 +173,11 @@ const gitDiff = defineTool<Input>({
 
 export { gitDiff, newSide, symbolRange, singlePath, collectPatch, collectFromPatch, collectNumstat, saveDiff };
 export type { Collected };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

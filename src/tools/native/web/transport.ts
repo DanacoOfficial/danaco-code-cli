@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/transport (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł stanowi warstwę transportową żądań HTTP i HTTPS: wysyła
+//   pojedyncze żądanie do zatwierdzonych adresów IP, strumieniowo dekompresuje treść
+//   odpowiedzi, scala nagłówki oraz mapuje błędy połączenia na kody błędów sieci.
+// Zależności: moduły standardowe `node:http`, `node:https` i `node:zlib`, typ `Clock` z
+//   sektora współdzielonego narzędzi natywnych oraz moduły `config` i `url` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import http from "node:http";
 import https from "node:https";
@@ -325,3 +334,11 @@ function singleRequest(target: Target, ips: string[], headers: Record<string, st
 
 export { DEFAULT_ACCEPT, REDIRECT_STATUSES, RETRY_STATUSES, CACHE_MODES, remaining, notify, mergeHeaders, chainHeaders, singleRequest, networkError };
 export type { RequestPlan, CacheMode, WebResponse, Sender };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

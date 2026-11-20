@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: session (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi pojedynczy przebieg agenta debugowania: udostępnia dozwolone
+//   narzędzia, zbiera ustalenia, uzgadnia rejestr pokrycia z plikami na dysku oraz rozstrzyga próby
+//   zakończenia tury na podstawie pokrycia, a także składa wprowadzenie i streszczenie stanu.
+// Zależności: funkcje rdzenia narzędzi natywnych oraz funkcje i typy modułów `findings`, `ledger`,
+//   `toolbox` i `types`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { errorText, issuesText, validateInput } from "../../core/index.ts";
 import type { JsonSchemaObject } from "../../core/index.ts";
@@ -20,7 +29,10 @@ function coverageLine(totals: CoverageTotals): string {
   return "pokrycie " + percent(totals) + "% (wierszy " + totals.linesRead + " z " + totals.lines + ", plików " + totals.filesRead + " z " + totals.files + ")";
 }
 
-/** Jeden przebieg agenta debugowania: narzędzia, rejestr pokrycia i blokada końca tury. */
+/**
+ * Prowadzi pojedynczy przebieg agenta debugowania, udostępniając dozwolone narzędzia, rejestr
+ * pokrycia oraz blokadę końca tury rozstrzyganą na podstawie pokrycia.
+ */
 class DebugSession implements TurnEndLock {
   readonly ws: Workspace;
   findings: Finding[] = [];
@@ -37,7 +49,13 @@ class DebugSession implements TurnEndLock {
     return [...TOOL_SPECS];
   }
 
-  /** Wykonuje jedno z czterech narzędzi; każda inna nazwa jest odrzucana bez wykonania. */
+  /**
+   * Wykonuje jedno z dozwolonych narzędzi agenta debugowania; każda inna nazwa jest odrzucana bez wykonania.
+   *
+   * @param name Nazwa narzędzia do wykonania.
+   * @param input Wejście narzędzia.
+   * @returns Wynik wywołania narzędzia wraz ze znacznikiem błędu.
+   */
   async call(name: string, input: unknown): Promise<CallResult> {
     const spec = TOOL_SPECS.find((item) => item.name === name);
     if (spec === undefined) {
@@ -82,7 +100,13 @@ class DebugSession implements TurnEndLock {
     return unreadText(this.ws.ledger.unread(), limit);
   }
 
-  /** Rozstrzyga próbę zakończenia tury; deklaracje agenta nie mają znaczenia, liczy się rejestr. */
+  /**
+   * Rozstrzyga próbę zakończenia tury wyłącznie na podstawie rejestru pokrycia i ustaleń; deklaracje
+   * agenta nie mają znaczenia.
+   *
+   * @param text Tekst odpowiedzi agenta, z którego zbierane są ustalenia.
+   * @returns Rozstrzygnięcie z informacją, czy tura może się zakończyć, oraz treścią uzasadnienia.
+   */
   endTurn(text: string): TurnVerdict {
     const collected = this.note(text);
     this.refresh();
@@ -118,3 +142,11 @@ class DebugSession implements TurnEndLock {
 }
 
 export { DebugSession, coverageLine };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

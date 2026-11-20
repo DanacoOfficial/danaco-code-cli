@@ -3,12 +3,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenia sterujące zmieniają stan sesji za pośrednictwem efektu zwracanego hostowi. Same nie
-// dotykają rdzenia Code CLI, ponieważ sposób wykonania zależy od trybu uruchomienia.
+// Moduł: wbudowane polecenia sterujące wiersza poleceń „/” Danaco Code.
+// Odpowiedzialność: moduł udostępnia polecenia zmieniające stan sesji, to jest rozpoczęcie nowej
+// sesji, kompakcję rozmowy, wybór modelu i trybu uprawnień, wznowienie sesji, otwarcie konfiguracji
+// oraz zakończenie pracy; każde polecenie zleca czynność hostowi przez efekt i nie sięga do rdzenia
+// Code CLI, ponieważ sposób wykonania zależy od trybu uruchomienia.
+// Zależności: moduł korzysta z listy trybów uprawnień i funkcji ich rozpoznawania modułu uprawnień
+// oraz z typu Command modułu typów poleceń.
 
 import { EXTERNAL_PERMISSION_MODES, parseExternalMode } from "../../permissions/modes.ts";
 import type { Command } from "../types.ts";
 
+/** Polecenie rozpoczynające nową sesję z pustym kontekstem; poprzednia sesja pozostaje na dysku. */
 const clear: Command = {
   name: "clear",
   aliases: ["new"],
@@ -18,6 +24,8 @@ const clear: Command = {
   run: () => ({ text: "Rozpoczęto nową sesję.", effect: { kind: "clear" } }),
 };
 
+/** Polecenie streszczające bieżącą rozmowę i skracające kontekst; argument wskazuje przedmiot
+ * streszczenia. */
 const compact: Command = {
   name: "compact",
   aliases: [],
@@ -27,6 +35,8 @@ const compact: Command = {
   run: (args) => ({ text: "", effect: { kind: "compact", instructions: args.trim() } }),
 };
 
+/** Polecenie przedstawiające model bieżącej sesji oraz zmieniające go po podaniu znanego
+ * oznaczenia; nieznane oznaczenie kończy się komunikatem bez zmiany stanu. */
 const model: Command = {
   name: "model",
   aliases: [],
@@ -44,6 +54,8 @@ const model: Command = {
   },
 };
 
+/** Polecenie przedstawiające tryb uprawnień bieżącej sesji oraz zmieniające go po podaniu nazwy;
+ * nieznana nazwa kończy się komunikatem bez zmiany stanu. */
 const permissions: Command = {
   name: "permissions",
   aliases: ["permission", "allowed-tools"],
@@ -58,6 +70,8 @@ const permissions: Command = {
   },
 };
 
+/** Polecenie wznawiające zapisaną sesję o podanym identyfikatorze albo tytule; bez argumentu zleca
+ * przedstawienie najnowszych sesji katalogu roboczego. */
 const resume: Command = {
   name: "resume",
   aliases: ["continue"],
@@ -67,6 +81,7 @@ const resume: Command = {
   run: (args) => ({ text: "", effect: args === "" ? { kind: "resume" } : { kind: "resume", sessionId: args } }),
 };
 
+/** Polecenie otwierające konfigurację produktu Danaco Code. */
 const config: Command = {
   name: "config",
   aliases: [],
@@ -76,6 +91,7 @@ const config: Command = {
   run: () => ({ text: "Otwieranie konfiguracji.", effect: { kind: "openConfig" } }),
 };
 
+/** Polecenie kończące bieżącą sesję. */
 const exitCommand: Command = {
   name: "exit",
   aliases: ["quit"],
@@ -85,8 +101,19 @@ const exitCommand: Command = {
   run: () => ({ text: "Kończenie sesji.", effect: { kind: "quit" } }),
 };
 
+/**
+ * Zwraca zestaw wbudowanych poleceń sterujących.
+ *
+ * @returns Lista definicji poleceń sterujących stanem sesji.
+ */
 function controlCommands(): Command[] {
   return [clear, compact, model, permissions, resume, config, exitCommand];
 }
 
 export { controlCommands };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

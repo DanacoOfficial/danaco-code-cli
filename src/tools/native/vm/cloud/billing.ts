@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/cloud/billing — rejestr rozliczenia operacji puli chmurowej.
+ *
+ * Odpowiedzialność: moduł składa wiersze rozliczenia operacji wykonywanych w puli chmurowej oraz
+ * dopisuje je do pliku rozliczenia w katalogu sesji, nie utrwalając tokenu, treści poleceń ani danych
+ * użytkownika.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików i ścieżek środowiska uruchomieniowego, z funkcji
+ * znacznika czasu rdzenia oraz z typów wywołania backendu, połączenia i konfiguracji chmurowej.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,7 +22,17 @@ import { AREA } from "../state.ts";
 import type { CloudLink } from "./link.ts";
 import type { CloudSettings } from "./settings.ts";
 
-/** Wiersz rozliczenia: bez tokenu, treści poleceń i danych; pole `rozliczenie` niesie wpisy podane przez chmurę. */
+/**
+ * Składa wiersz rozliczenia operacji chmurowej, obejmujący znacznik czasu, formę, pulę, połączenie,
+ * nazwę operacji, identyfikator zadania, liczbę przesłanych i odebranych bajtów oraz pozycje rozliczenia
+ * przekazane przez usługę; wiersz nie zawiera tokenu, treści poleceń ani danych użytkownika.
+ *
+ * @param call Wywołanie backendu dostarczające kontekst, zegar oraz żądanie operacji.
+ * @param settings Konfiguracja puli chmurowej wskazująca pulę oraz domyślne połączenie.
+ * @param link Aktywne połączenie chmurowe albo wartość pusta, gdy połączenie nie powstało.
+ * @param result Wynik operacji, z którego odczytywane są kod, znacznik przekroczenia czasu oraz czas trwania.
+ * @returns Rekord pól wiersza rozliczenia.
+ */
 function billingEntry(call: BackendCall, settings: CloudSettings, link: CloudLink | null, result: VmResult): Record<string, unknown> {
   return {
     czas: isoStamp(call.context.clock.now()),
@@ -30,7 +52,17 @@ function billingEntry(call: BackendCall, settings: CloudSettings, link: CloudLin
   };
 }
 
-/** Dopisuje wiersz JSONL do pliku rozliczenia w katalogu sesji Code CLI; zwraca powód, gdy zapis się nie udał. */
+/**
+ * Dopisuje wiersz rozliczenia w formacie JSONL do pliku rozliczenia w katalogu sesji produktu oraz zwraca
+ * ciąg pusty przy powodzeniu albo opis przyczyny, gdy zapis się nie powiódł.
+ *
+ * @param call Wywołanie backendu dostarczające kontekst sesji oraz zegar.
+ * @param settings Konfiguracja puli chmurowej wskazująca nazwę pliku rozliczenia.
+ * @param link Aktywne połączenie chmurowe albo wartość pusta.
+ * @param result Wynik operacji zapisywany w wierszu rozliczenia.
+ * @returns Ciąg pusty przy powodzeniu albo komunikat o przyczynie niepowodzenia zapisu.
+ * Efekty uboczne: dopisuje wiersz do pliku rozliczenia w katalogu sesji.
+ */
 function appendBilling(call: BackendCall, settings: CloudSettings, link: CloudLink | null, result: VmResult): string {
   try {
     const path = join(call.context.session.area(AREA), settings.common.BILLING_FILE);
@@ -42,3 +74,11 @@ function appendBilling(call: BackendCall, settings: CloudSettings, link: CloudLi
 }
 
 export { billingEntry, appendBilling };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

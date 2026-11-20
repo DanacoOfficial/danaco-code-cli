@@ -1,13 +1,20 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Serwer MCP uruchomiony jako proces potomny komunikuje się z Code CLI przez standardowe wejście
-// i wyjście wiadomościami JSON-RPC 2.0, po jednej w wierszu. Odpowiedzi przychodzą w dowolnej
-// kolejności, dlatego każde żądanie czeka na odpowiedź o swoim identyfikatorze.
+// Moduł: klient połączenia z serwerem programowym uruchomionym jako proces potomny.
+// Odpowiedzialność: moduł obsługuje połączenie z serwerem programowym uruchomionym jako proces potomny,
+// wymieniając wiadomości JSON-RPC 2.0 przez standardowe wejście i wyjście, po jednej wiadomości w wierszu.
+// Odpowiedzi mogą przychodzić w dowolnej kolejności, dlatego każde żądanie oczekuje na odpowiedź o swoim
+// identyfikatorze; moduł udostępnia inicjalizację, wywołania, powiadomienia, stronicowany wykaz narzędzi
+// oraz zamknięcie połączenia.
+// Zależności: moduł korzysta z typu procesu potomnego oraz mechanizmu uruchamiania procesów potomnych
+// środowiska uruchomieniowego.
 
 import type { Subprocess } from "bun";
 
+/** Opis serwera uruchamianego jako proces potomny: polecenie, argumenty, zmienne środowiskowe oraz katalog roboczy. */
 interface StdioServer {
   command: string;
   args?: string[];
@@ -15,6 +22,7 @@ interface StdioServer {
   cwd?: string;
 }
 
+/** Dane klienta zgłaszane podczas inicjalizacji: wersja protokołu, nazwa, wersja oraz limit czasu wywołania. */
 interface ClientInfo {
   protocolVersion: string;
   name: string;
@@ -28,6 +36,7 @@ interface Pending {
   cancel(): void;
 }
 
+/** Błąd połączenia z serwerem programowym uruchomionym jako proces potomny. */
 class McpConnectionError extends Error {
   override name = "McpConnectionError";
 }
@@ -35,6 +44,12 @@ class McpConnectionError extends Error {
 // Wyjście błędów serwera jest jedynym śladem jego awarii, dlatego ostatnie wiersze są przechowywane do komunikatu.
 const STDERR_TAIL_LINES = 20;
 
+/**
+ * Połączenie z serwerem programowym uruchomionym jako proces potomny. Klasa uruchamia proces, czyta
+ * wiadomości ze standardowego wyjścia, koreluje odpowiedzi z żądaniami po identyfikatorze, przekazuje
+ * powiadomienia serwera oraz udostępnia inicjalizację, wywołania, stronicowany wykaz narzędzi i
+ * zamknięcie połączenia.
+ */
 class StdioMcpConnection {
   readonly #process: Subprocess<"pipe", "pipe", "pipe">;
   readonly #pending = new Map<number, Pending>();
@@ -62,6 +77,7 @@ class StdioMcpConnection {
     void this.#process.exited.then((code) => this.#fail(new McpConnectionError(`MCP server exited with code ${code}. ${this.stderrTail()}`.trim())));
   }
 
+  /** Zwraca zachowane końcowe wiersze wyjścia błędów serwera połączone znakiem nowego wiersza. */
   stderrTail(): string {
     return this.#stderr.join("\n");
   }
@@ -120,6 +136,16 @@ class StdioMcpConnection {
     this.#process.stdin.flush();
   }
 
+  /**
+   * Wysyła żądanie o wskazanej metodzie i parametrach oraz zwraca obietnicę rozwiązywaną odpowiedzią
+   * serwera. Gdy limit czasu jest dodatni, brak odpowiedzi w zadanym czasie odrzuca obietnicę błędem
+   * połączenia; błąd zgłoszony przez serwer również odrzuca obietnicę.
+   *
+   * @param method Nazwa metody żądania wysyłanego do serwera.
+   * @param params Opcjonalne parametry żądania; ich brak pomija pole parametrów wiadomości.
+   * @param timeoutMs Limit czasu oczekiwania na odpowiedź w milisekundach; wartość niedodatnia wyłącza limit.
+   * @returns Obietnica rozwiązywana wynikiem odpowiedzi serwera.
+   */
   request(method: string, params?: unknown, timeoutMs = this.#info.callTimeoutMs): Promise<unknown> {
     const id = this.#nextId++;
     return new Promise((resolve, reject) => {
@@ -141,10 +167,23 @@ class StdioMcpConnection {
     });
   }
 
+  /**
+   * Wysyła do serwera powiadomienie o wskazanej metodzie i parametrach, bez oczekiwania na odpowiedź.
+   *
+   * @param method Nazwa metody powiadomienia wysyłanego do serwera.
+   * @param params Opcjonalne parametry powiadomienia; ich brak pomija pole parametrów wiadomości.
+   */
   notify(method: string, params?: unknown): void {
     this.#send(params === undefined ? { jsonrpc: "2.0", method } : { jsonrpc: "2.0", method, params });
   }
 
+  /**
+   * Wykonuje inicjalizację połączenia: wysyła żądanie inicjalizacji z danymi klienta, a następnie
+   * wysyła powiadomienie o zakończeniu inicjalizacji i zwraca wynik żądania inicjalizacji.
+   *
+   * @param timeoutMs Limit czasu oczekiwania na odpowiedź inicjalizacji w milisekundach.
+   * @returns Obietnica rozwiązywana wynikiem żądania inicjalizacji.
+   */
   async initialize(timeoutMs: number): Promise<unknown> {
     const result = await this.request(
       "initialize",
@@ -155,7 +194,12 @@ class StdioMcpConnection {
     return result;
   }
 
-  // Serwer może dzielić wykaz narzędzi na strony; wszystkie są odczytywane przed rejestracją narzędzi.
+  /**
+   * Odczytuje pełny wykaz narzędzi serwera, pobierając kolejne strony wyniku, dopóki serwer wskazuje
+   * następną stronę, i zwraca zebrane pozycje wykazu.
+   *
+   * @returns Lista pozycji wykazu narzędzi zebranych ze wszystkich stron wyniku.
+   */
   async listTools(): Promise<unknown[]> {
     const tools: unknown[] = [];
     let cursor: string | undefined;
@@ -167,10 +211,12 @@ class StdioMcpConnection {
     return tools;
   }
 
+  /** Wskazuje, czy połączenie z serwerem zostało zamknięte. */
   get closed(): boolean {
     return this.#closed;
   }
 
+  /** Zamyka połączenie: odrzuca oczekujące żądania błędem połączenia oraz kończy proces potomny serwera. */
   close(): void {
     if (this.#closed) return;
     this.#fail(new McpConnectionError("MCP server connection was closed by the engine."));
@@ -180,3 +226,9 @@ class StdioMcpConnection {
 
 export { McpConnectionError, StdioMcpConnection };
 export type { ClientInfo, StdioServer };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

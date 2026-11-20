@@ -1,12 +1,22 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/walk (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przechodzi drzewo katalogów oraz czyta wykaz plików z indeksu
+//   repozytorium kontroli wersji, stosując zestawy wykluczanych katalogów, reguły wykluczeń
+//   w składni zbliżonej do gitignore, limit liczby wpisów oraz reakcję na sygnał zatrzymania.
+//   Udostępnia także rozdzielanie wzorców glob, odczyt metadanów wpisu i ocenę trafności ścieżki.
+// Zależności: moduły `node:fs` i `node:path` oraz typ kontekstu z sektora rdzenia narzędzi.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import type { Dirent } from "node:fs";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { ToolContext } from "../core/index.ts";
 
+/** Rodzaj wpisu systemu plików: plik zwykły (`f`), katalog (`d`) albo dowiązanie symboliczne (`l`). */
 type EntryType = "f" | "d" | "l";
 
 /** Wpis drzewa przed odczytem metadanych: ścieżka względna wobec korzenia i typ. */
@@ -23,6 +33,7 @@ interface Entry extends Candidate {
   mode: number;
 }
 
+/** Parametry przejścia drzewa i doboru wpisów: korzeń, obsługa wpisów ukrytych, głębokość, blokady i limit. */
 interface ListOptions {
   root: string;
   includeHidden: boolean;
@@ -44,6 +55,7 @@ interface ExcludeRule {
   matches: (rel: string) => boolean;
 }
 
+/** Wynik przejścia: wykaz wpisów, liczba przejrzanych pozycji, znacznik ograniczenia i źródło wykazu. */
 interface Listing {
   candidates: Candidate[];
   scanned: number;
@@ -52,12 +64,14 @@ interface Listing {
   source: "walk" | "git";
 }
 
+/** Zestawy nazw katalogów wykluczanych z przejścia, pogrupowane według przeznaczenia (kontrola wersji, zależności, wyniki budowy, pamięci podręczne). */
 const EXCLUDE_PRESETS: Readonly<Record<string, readonly string[]>> = {
   vcs: [".git", ".hg", ".svn", ".jj"],
   deps: ["node_modules", ".venv", "venv", "vendor", "bower_components", ".tox", "site-packages"],
   build: ["dist", "build", "target", "out", ".next", ".nuxt", ".output", "coverage"],
   cache: ["__pycache__", ".cache", ".mypy_cache", ".pytest_cache", ".ruff_cache", ".gradle", ".turbo", ".parcel-cache"],
 };
+/** Wyrażenie regularne wykrywające w tekście znaki wieloznaczne wzorca glob. */
 const GLOB_CHARS = /[*?[\]{}]/;
 const YIELD_EVERY = 4000;
 const PROGRESS_EVERY = 20_000;
@@ -73,12 +87,24 @@ function splitPattern(pattern: string, base: string): { root: string; pattern: s
   return { root: prefix === "" ? base : resolve(base, prefix), pattern: parts.join("/") };
 }
 
+/**
+ * Rozstrzyga, czy wzorzec zawiera człon odwołujący się do wpisu ukrytego (nazwa rozpoczynająca się kropką).
+ *
+ * @param pattern Wzorzec ścieżki z członami rozdzielonymi ukośnikiem.
+ * @returns Prawda, gdy przynajmniej jeden człon wzorca wskazuje wpis ukryty.
+ */
 function hasHiddenSegment(pattern: string): boolean {
   return pattern.split("/").some((part) => part.startsWith(".") && part !== "." && part !== "..");
 }
 
-/** Buduje test wykluczeń w składni zbliżonej do gitignore: nazwa bez ukośnika dotyczy dowolnego członu ścieżki. */
-/** Reguła wykluczenia w składni gitignore: wzorzec ze znakiem `/` dotyczy ścieżki, bez niego nazwy dowolnego członu; `!` przywraca wpis. */
+/**
+ * Buduje regułę wykluczenia w składni zbliżonej do gitignore: wzorzec zawierający ukośnik dotyczy
+ * ścieżki, a wzorzec bez ukośnika nazwy dowolnego członu ścieżki; przedrostek `!` oznacza regułę
+ * przywracającą wpis.
+ *
+ * @param raw Surowy wzorzec wykluczenia.
+ * @returns Reguła wykluczenia albo wartość `null`, gdy wzorzec jest pusty.
+ */
 function excludeRule(raw: string): ExcludeRule | null {
   const negate = raw.startsWith("!");
   const pattern = (negate ? raw.slice(1) : raw).replace(/^\//, "").replace(/\/$/, "");
@@ -102,6 +128,12 @@ function excludeTest(patterns: readonly string[]): (rel: string) => boolean {
   };
 }
 
+/**
+ * Składa zbiór nazw katalogów zablokowanych na podstawie wskazanych zestawów wykluczanych katalogów.
+ *
+ * @param presets Lista nazw zestawów wykluczanych katalogów.
+ * @returns Zbiór nazw katalogów pomijanych podczas przejścia.
+ */
 function blockedNames(presets: readonly string[]): Set<string> {
   return new Set(presets.flatMap((preset) => EXCLUDE_PRESETS[preset] ?? []));
 }
@@ -242,3 +274,11 @@ function subsequenceScore(needle: string, text: string, base: number): number {
 
 export { EXCLUDE_PRESETS, GLOB_CHARS, splitPattern, hasHiddenSegment, excludeTest, blockedNames, listTree, listGit, gitRoot, describe, fuzzyScore };
 export type { EntryType, Candidate, Entry, ListOptions, Listing };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

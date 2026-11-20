@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: loop (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi pętlę wykonawczą agenta debugowania: wykonuje kolejne kroki
+//   modelu do pełnego pokrycia, limitu albo zatrzymania, utrzymuje rozmowę w granicach kontekstu,
+//   zlicza kroki i tokeny oraz sprowadza odpowiedzi usługi modelu do postaci sprawdzonej.
+// Zależności: typ zegara rdzenia narzędzi natywnych oraz typy modułów `session` i `types`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Clock } from "../../core/index.ts";
 import type { DebugSession } from "./session.ts";
@@ -9,6 +17,7 @@ import type { DebugMessage, DebugModel, ModelCall, ModelReply, RunLimit, RunStat
 const CHARS_PER_TOKEN = 4;
 const CALLS_PER_STEP = 64;
 
+/** Postęp pętli wykonawczej: liczba kroków, liczba tokenów, znacznik szacowania tokenów i czas pracy. */
 interface LoopProgress {
   steps: number;
   tokens: number;
@@ -16,11 +25,13 @@ interface LoopProgress {
   elapsedMs: number;
 }
 
+/** Wynik pętli wykonawczej: postęp uzupełniony o stan końcowy przebiegu i jego przyczynę. */
 interface LoopOutcome extends LoopProgress {
   state: RunState;
   reason: string;
 }
 
+/** Opcje pętli wykonawczej: identyfikator przebiegu, model, cel, limit, zegar, sygnał zatrzymania oraz wywołania zwrotne postępu. */
 interface LoopOptions {
   run: string;
   model: string | null;
@@ -43,7 +54,15 @@ function totalChars(messages: readonly DebugMessage[]): number {
   return messages.reduce((sum, message) => sum + messageChars(message), 0);
 }
 
-/** Usuwa najstarsze kroki ponad limit rozmowy; zostają wprowadzenie, streszczenie stanu i najnowsze kroki. */
+/**
+ * Usuwa najstarsze kroki rozmowy przekraczające limit, pozostawiając wprowadzenie, streszczenie
+ * stanu oraz najnowsze kroki.
+ *
+ * @param messages Lista komunikatów rozmowy modyfikowana w miejscu.
+ * @param budget Najwyższa dopuszczalna liczba znaków rozmowy.
+ * @param summary Funkcja składająca streszczenie stanu wstawiane w miejsce usuniętych kroków.
+ * @returns Wartość prawda, gdy kroki zostały usunięte; w przeciwnym razie wartość fałsz.
+ */
 function trimMessages(messages: DebugMessage[], budget: number, summary: () => string): boolean {
   const excess = totalChars(messages) - budget;
   if (excess <= 0) return false;
@@ -68,7 +87,12 @@ function normalizeCall(raw: unknown, index: number): ModelCall {
   return { id: typeof item["id"] === "string" ? item["id"] : "call-" + index, name: typeof item["name"] === "string" ? item["name"] : "", input: item["input"] };
 }
 
-/** Sprowadza odpowiedź usługi modelu do postaci sprawdzonej; pola błędnego typu są pomijane. */
+/**
+ * Sprowadza odpowiedź usługi modelu do postaci sprawdzonej, pomijając pola błędnego typu.
+ *
+ * @param raw Surowa odpowiedź usługi modelu.
+ * @returns Sprawdzona odpowiedź modelu z tekstem, wywołaniami i opcjonalnymi liczbami tokenów.
+ */
 function normalizeReply(raw: unknown): ModelReply {
   const item = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
   const calls = Array.isArray(item["calls"]) ? item["calls"].slice(0, CALLS_PER_STEP).map(normalizeCall) : [];
@@ -85,7 +109,10 @@ function yieldControl(): Promise<void> {
 
 type Cause = "stop" | "time" | null;
 
-/** Pętla wykonawcza agenta: kolejne kroki modelu do pełnego pokrycia, limitu albo zatrzymania. */
+/**
+ * Prowadzi pętlę wykonawczą agenta debugowania, wykonując kolejne kroki modelu do pełnego pokrycia,
+ * limitu albo zatrzymania.
+ */
 class DebugLoop {
   private readonly messages: DebugMessage[] = [];
   private readonly control = new AbortController();
@@ -180,6 +207,11 @@ class DebugLoop {
     return null;
   }
 
+  /**
+   * Wykonuje pętlę wykonawczą do stanu końcowego przebiegu.
+   *
+   * @returns Wynik pętli ze stanem końcowym przebiegu i jego przyczyną.
+   */
   async run(): Promise<LoopOutcome> {
     const { signal, limit, clock } = this.options;
     const aborted = new Promise<null>((resolve) => this.control.signal.addEventListener("abort", () => resolve(null), { once: true }));
@@ -204,3 +236,11 @@ class DebugLoop {
 
 export { DebugLoop, trimMessages, normalizeReply };
 export type { LoopOptions, LoopOutcome, LoopProgress };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

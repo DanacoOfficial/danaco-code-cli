@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: seal (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł chroni integralność plików stanu Operatora w obrębie sesji. Utrzymuje kopie
+//   wzorcowe uwierzytelnione kodem opartym na kluczu losowanym w pamięci procesu, wykrywa zmiany
+//   wprowadzone poza uprawnionym kodem, przywraca ostatnią wersję zapieczętowaną, prowadzi dziennik
+//   zdarzeń pieczęci oraz rozstrzyga, który proces pełni rolę posiadacza pieczęci sesji.
+// Zależności: moduł `node:crypto`, moduł `node:fs`, zegar systemowy i kontrakt zegara, klasa błędu i
+//   typ dostępu do sesji z modułu kontraktu oraz znacznik startu procesu z modułu usług.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -39,8 +49,10 @@ interface SealViolation {
   text: string;
 }
 
+/** Odbiorca zdarzeń pieczęci wywoływany dla każdego wykrytego zdarzenia. */
 type SealListener = (violation: SealViolation) => void;
 
+/** Stan pieczęci: rola procesu, numer procesu posiadacza, lista plików objętych pieczęcią oraz liczba naruszeń. */
 interface SealStatus {
   /** `holder` pieczętuje stan; `guest` jest procesem obok działającego posiadacza pieczęci i stanu nie zmienia. */
   mode: "holder" | "guest";
@@ -60,6 +72,7 @@ interface SealedFile {
   retire(suffix: string): string | null;
 }
 
+/** Opcje pieczęci: zegar oraz żądanie przejęcia roli posiadacza przez proces Code CLI. */
 interface SealOptions {
   clock?: Clock;
   /** `true` wyłącznie dla procesu Code CLI: przejmuje pieczęć sesji bez względu na zapis posiadacza w katalogu sesji. */
@@ -144,10 +157,12 @@ class SealAuthority {
     this.#elect(options.claim === true);
   }
 
+  /** Zwraca rolę procesu wobec pieczęci sesji: posiadacz pieczęci albo proces towarzyszący. */
   get mode(): "holder" | "guest" {
     return this.#mode;
   }
 
+  /** Zwraca bieżący stan pieczęci: rolę, numer procesu posiadacza, listę plików oraz liczbę naruszeń. */
   status(): SealStatus {
     return { mode: this.#mode, holderPid: this.#holderPid, files: [...this.#records.keys()], violations: this.#violations.filter((item) => item.escalate).length };
   }
@@ -352,3 +367,11 @@ function forgetSeal(sessionDir: string): void {
 
 export { SEAL_AREA, SealAuthority, sealAuthority, sealedFile, forgetSeal };
 export type { SealReason, SealViolation, SealListener, SealStatus, SealedFile, SealOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

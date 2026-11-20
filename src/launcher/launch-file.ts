@@ -1,9 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Plik uruchomienia profilu jest jedynym źródłem konfiguracji sesji, dlatego przed startem trzeba
-// sprawdzić jego schemat, sumy sekcji zapisane przez render i reguły konfiguracji systemowej.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: launcher/launch-file (odczyt i walidacja pliku uruchomienia profilu).
+// Odpowiedzialność: moduł odczytuje plik uruchomienia profilu wraz z jego pluginem oraz waliduje go
+//   przed startem sesji: sprawdza zgodność ze schematem, sumy kontrolne sekcji i pluginu zapisane
+//   przez generator profili oraz reguły konfiguracji systemowej, ponieważ plik uruchomienia jest
+//   jedynym źródłem konfiguracji sesji.
+// Zależności: moduł korzysta z modułów json oraz keys sektora launcher, ze schematu pliku
+//   uruchomienia, z operacji systemu plików, funkcji skrótu oraz funkcji łączenia i relatywizacji
+//   ścieżek biblioteki standardowej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import {
   closeSync,
@@ -99,8 +107,15 @@ const LAUNCHER_VARIABLES: readonly string[] = [
   ...GATEWAY_VARIABLES,
 ];
 
+/** Opis uruchomienia profilu jako słownik sekcji pliku uruchomienia. */
 type Launch = Record<string, Json>;
 
+/**
+ * Oblicza sumy kontrolne wszystkich obecnych sekcji pliku uruchomienia.
+ *
+ * @param launch Opis uruchomienia profilu, z którego liczone są sumy sekcji.
+ * @returns Słownik odwzorowujący nazwę sekcji na jej sumę kontrolną zapisaną szesnastkowo.
+ */
 function sectionDigests(launch: Launch): Record<string, string> {
   const result: Record<string, string> = {};
   for (const key of SECTION_KEYS) if (key in launch) result[key] = sectionDigest(launch[key]);
@@ -134,6 +149,13 @@ function walk(directory: string, root: string, files: Record<string, Uint8Array>
   }
 }
 
+/**
+ * Wczytuje zawartość katalogu pluginu profilu do mapy ścieżek względnych na treść plików.
+ *
+ * @param directory Ścieżka katalogu pluginu profilu.
+ * @returns Mapa ścieżek względnych na zawartość plików; pusta mapa, gdy katalog nie istnieje.
+ * @throws LaunchError, gdy plugin zawiera dowiązanie symboliczne zamiast wyłącznie plików zwykłych.
+ */
 function readPluginDirectory(directory: string): Record<string, Uint8Array> {
   try {
     if (!lstatSync(directory).isDirectory()) return {};
@@ -145,6 +167,12 @@ function readPluginDirectory(directory: string): Record<string, Uint8Array> {
   return files;
 }
 
+/**
+ * Serializuje opis uruchomienia profilu do postaci tekstowej JSON w ustalonej kolejności kluczy.
+ *
+ * @param launch Opis uruchomienia profilu poddawany serializacji.
+ * @returns Bufor bajtów zawierający tekst JSON z sekcjami w kolejności kanonicznej.
+ */
 function dumpLaunch(launch: Launch): Buffer {
   const ordered: Launch = {};
   for (const key of TOP_LEVEL_KEYS) if (key in launch) ordered[key] = launch[key] as Json;
@@ -177,6 +205,12 @@ function readLaunchFile(path: string, requireRoot = true): Launch {
   return parseJson(data, path) as Launch;
 }
 
+/**
+ * Składa podpowiedź wskazującą polecenie ponownego wygenerowania profilu.
+ *
+ * @param profile Identyfikator profilu w postaci `<projekt>/<profil>` albo wartość pominięta.
+ * @returns Tekst podpowiedzi z poleceniem ponownego wygenerowania profilu.
+ */
 function renderHint(profile: string | undefined): string {
   return (
     `Run the required render: danaco-code-cli-admin ` +
@@ -184,6 +218,12 @@ function renderHint(profile: string | undefined): string {
   );
 }
 
+/**
+ * Wyodrębnia nazwę flagi z tokenu argumentu, odcinając wartość dołączoną po znaku równości.
+ *
+ * @param token Token argumentu, z którego wyodrębniana jest nazwa flagi.
+ * @returns Nazwa flagi bez dołączonej wartości.
+ */
 function flagName(token: string): string {
   return token.startsWith("--") ? (token.split("=", 1)[0] as string) : token;
 }
@@ -348,3 +388,11 @@ export {
   validateLaunch,
 };
 export type { Launch };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

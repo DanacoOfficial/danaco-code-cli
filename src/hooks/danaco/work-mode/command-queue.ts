@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/command-queue.
 //
-// Wiadomości Danaco Official z kolejki klienta, odczytywane z transkryptu sesji: wpisy `enqueue`,
-// `dequeue` i `remove`, parowanie z turą oraz stan ostatniej tury. Port command_queue.py.
+// Odpowiedzialność: moduł odczytuje wiadomości Danaco Official z kolejki klienta zapisane w
+// transkrypcie sesji, interpretuje operacje wstawienia, przekazania i usunięcia wpisu, paruje
+// wiadomości z turami oraz rozpoznaje stan ostatniej tury, w tym przerwanie tury i oczekiwanie na
+// wynik narzędzia.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs, moduł python-format oraz moduły
+// work-mode python-io, python-errors, python-string-ops, python-value i state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
@@ -308,3 +315,8 @@ function messages(path: string | null | undefined): QueueEntry[] {
 
 export { READ_WINDOW, REPEATED_ENTRY, TOOLS_WINDOW, SYSTEM_CONTENT, TURN_COMMAND, key, elapsedTime, isFile, tailBytes, splitLines, rowsEnd, textEntry, matches, markStarted, repeatedEntry, interruptedTurn, lastsTool, messages };
 export type { QueueEntry, LastDelivery };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

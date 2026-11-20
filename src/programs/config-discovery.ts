@@ -3,10 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wyszukiwanie i parsowanie konfiguracji serwerów MCP: projektowy plik .mcp.json oraz plik
-// wskazany zmienną DANACO_PROGRAMS_CONFIG. Wpisy z zakresów user, project i local są scalane,
-// przy czym zakres węższy (local, następnie project) nadpisuje szerszy (user); serwery pochodzące
-// z projektu są oznaczane do zatwierdzenia.
+// Moduł: odkrywanie i parsowanie konfiguracji serwerów programowych.
+// Odpowiedzialność: moduł odkrywa i parsuje konfigurację serwerów programowych z projektowego pliku
+// konfiguracyjnego oraz z pliku wskazanego zmienną konfiguracji. Wpisy z zakresów użytkownika, projektu
+// i lokalnego są scalane, przy czym zakres węższy nadpisuje zakres szerszy według nazwy serwera, a serwery
+// pochodzące z zakresu projektu są oznaczane jako wymagające zatwierdzenia.
+// Zależności: moduł korzysta z funkcji readFileSync modułu node:fs, z funkcji join modułu node:path,
+// z funkcji err i ok oraz typu Result modułu shared, z typu EnvSource modułu config, z odczytu konfiguracji
+// połączeń z programami oraz z typów konfiguracji transportu.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,30 +27,36 @@ import type {
   TransportSpec,
 } from "./transport-types.ts";
 
+/** Zakres pochodzenia serwera: użytkownika, projektu albo lokalny. */
 type ServerScope = "user" | "project" | "local";
 
+/** Odkryty serwer: nazwa, zakres pochodzenia oraz opis transportu. */
 interface DiscoveredServer {
   name: string;
   scope: ServerScope;
   spec: TransportSpec;
 }
 
+/** Błąd odkrywania konfiguracji: nazwa pozycji, zakres pochodzenia oraz komunikat błędu. */
 interface DiscoveryError {
   name: string;
   scope: ServerScope;
   message: string;
 }
 
+/** Dostęp do plików konfiguracji udostępniający odczyt tekstu pliku pod wskazaną ścieżką. */
 interface ConfigFs {
   readText(path: string): string | undefined;
 }
 
+/** Wejście pojedynczego zakresu: zakres pochodzenia oraz źródło wpisów jako ścieżka pliku albo wartość bezpośrednia. */
 interface ScopeInput {
   scope: ServerScope;
   path?: string;
   servers?: unknown;
 }
 
+/** Opcje odkrywania: katalog roboczy, źródło środowiska, opcjonalny dostęp do plików oraz opcjonalna lista zakresów. */
 interface DiscoveryOptions {
   cwd: string;
   env: EnvSource;
@@ -54,6 +64,7 @@ interface DiscoveryOptions {
   scopes?: ScopeInput[];
 }
 
+/** Wynik odkrywania: mapa odkrytych serwerów według nazwy, lista błędów oraz zbiór nazw serwerów zakresu projektu. */
 interface DiscoveryResult {
   servers: Map<string, DiscoveredServer>;
   errors: DiscoveryError[];
@@ -66,7 +77,10 @@ const NETWORK_KINDS: readonly TransportKind[] = ["http", "streamable-http", "sse
 
 const KNOWN_KINDS: ReadonlySet<string> = new Set<string>([...NETWORK_KINDS, "stdio", "sdk", "proxy"]);
 
-/** Domyślny dostęp do plików konfiguracji; brak pliku albo błąd odczytu daje wartość pustą. */
+/**
+ * Domyślny dostęp do plików konfiguracji oparty na systemie plików; brak pliku albo błąd odczytu
+ * zwraca wartość nieokreśloną.
+ */
 const defaultConfigFs: ConfigFs = {
   readText(path) {
     try {
@@ -119,7 +133,13 @@ function parseProxy(entry: Record<string, unknown>): Result<ProxyTransportSpec, 
   return ok(spec);
 }
 
-/** Parsuje jeden wpis serwera na opis transportu; brak pola `type` oznacza stdio. */
+/**
+ * Parsuje pojedynczy wpis serwera na opis transportu. Brak pola typu oznacza transport wejścia i wyjścia
+ * standardowego, a nieznany typ zwraca błąd parsowania.
+ *
+ * @param entry Surowy wpis serwera przeznaczony do sparsowania.
+ * @returns Wynik pomyślny z opisem transportu albo wynik błędu z komunikatem parsowania.
+ */
 function parseServerSpec(entry: unknown): Result<TransportSpec, string> {
   if (!isRecord(entry)) return err("server entry must be an object");
   const rawType = entry["type"];
@@ -138,6 +158,14 @@ function serversSection(raw: unknown): Record<string, unknown> {
   return {};
 }
 
+/**
+ * Parsuje wszystkie wpisy serwerów z sekcji konfiguracji dla wskazanego zakresu, rozdzielając pozycje
+ * poprawne od błędnych.
+ *
+ * @param raw Surowa zawartość konfiguracji zawierająca sekcję serwerów.
+ * @param scope Zakres pochodzenia przypisywany sparsowanym serwerom.
+ * @returns Struktura z listą odkrytych serwerów oraz listą błędów parsowania.
+ */
 function parseServers(raw: unknown, scope: ServerScope): { servers: DiscoveredServer[]; errors: DiscoveryError[] } {
   const section = serversSection(raw);
   const servers: DiscoveredServer[] = [];
@@ -162,12 +190,23 @@ function readScopeContent(input: ScopeInput, fs: ConfigFs): { raw: unknown; erro
   }
 }
 
-/** Nazwa projektowego pliku konfiguracji (domyślnie `.mcp.json`). */
+/**
+ * Zwraca nazwę projektowego pliku konfiguracji odczytaną z konfiguracji połączeń z programami.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest nazwa pliku konfiguracji.
+ * @returns Nazwa projektowego pliku konfiguracji.
+ */
 function projectConfigName(env: EnvSource): string {
   return readProgramsMcp(env).PROJECT_CONFIG_NAME;
 }
 
-/** Ścieżka projektowego pliku `.mcp.json` w katalogu roboczym. */
+/**
+ * Składa ścieżkę projektowego pliku konfiguracji w podanym katalogu roboczym.
+ *
+ * @param cwd Katalog roboczy, w którym składana jest ścieżka pliku konfiguracji.
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest nazwa pliku konfiguracji.
+ * @returns Ścieżka projektowego pliku konfiguracji w katalogu roboczym.
+ */
 function projectConfigPath(cwd: string, env: EnvSource): string {
   return join(cwd, projectConfigName(env));
 }
@@ -180,7 +219,14 @@ function defaultScopes(cwd: string, env: EnvSource): ScopeInput[] {
   return scopes;
 }
 
-/** Scala serwery z zakresów user, project i local; zakres węższy nadpisuje szerszy po nazwie serwera. */
+/**
+ * Odkrywa i scala serwery z zakresów użytkownika, projektu i lokalnego. Zakresy są przetwarzane w
+ * ustalonej kolejności, zakres węższy nadpisuje szerszy według nazwy serwera, a serwery zakresu projektu
+ * są gromadzone w osobnym zbiorze nazw.
+ *
+ * @param options Opcje odkrywania obejmujące katalog roboczy, źródło środowiska, dostęp do plików i zakresy.
+ * @returns Wynik odkrywania z mapą serwerów, listą błędów oraz zbiorem nazw serwerów zakresu projektu.
+ */
 function discoverServers(options: DiscoveryOptions): DiscoveryResult {
   const fs = options.fs ?? defaultConfigFs;
   const inputs = options.scopes ?? defaultScopes(options.cwd, options.env);
@@ -208,3 +254,9 @@ export {
   projectConfigPath,
 };
 export type { ConfigFs, DiscoveredServer, DiscoveryError, DiscoveryOptions, DiscoveryResult, ScopeInput, ServerScope };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

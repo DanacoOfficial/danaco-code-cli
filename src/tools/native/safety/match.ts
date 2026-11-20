@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: lokalizacja i tolerancyjna zamiana fragmentu tekstu.
+// Odpowiedzialność: moduł odnajduje fragment w treści pliku w kolejnych trybach tolerancji, od
+// dopasowania dokładnego po zgodność z pominięciem białych znaków, dostosowuje treść zastępującą oraz
+// blok zastępujący do końców wierszy i wcięcia otoczenia, a następnie wykonuje zamianę tolerancyjną.
+// Zależności: moduł korzysta z typu błędu narzędzia rdzenia oraz z prymitywów modułu text.
 
 import { ToolError } from "../core/index.ts";
 import { detectEol, indentOf, indentUnit, lineAt, lineStarts, splitLines, toEol } from "./text.ts";
@@ -8,6 +15,7 @@ import { detectEol, indentOf, indentUnit, lineAt, lineStarts, splitLines, toEol 
 /** Tryb, w którym odnaleziono fragment, od najściślejszego: dokładny, końce wierszy, spacje końcowe, wcięcia, białe znaki. */
 type MatchMode = "exact" | "eol" | "trailing" | "indent" | "whitespace";
 
+/** Dopasowanie fragmentu w treści: pozycje graniczne, dopasowany tekst, tryb tolerancji, wiersz oraz znacznik pełnych wierszy. */
 interface TextMatch {
   start: number;
   end: number;
@@ -18,6 +26,7 @@ interface TextMatch {
   wholeLines: boolean;
 }
 
+/** Parametry zamiany: wybór między zamianą wszystkich dopasowań a zamianą dopasowania o wskazanym numerze. */
 interface ReplaceOptions {
   /** Zamiana wszystkich dopasowań. Domyślnie `false`. */
   all?: boolean;
@@ -25,6 +34,7 @@ interface ReplaceOptions {
   occurrence?: number;
 }
 
+/** Wynik zamiany: treść po zamianie, zastosowany tryb tolerancji, liczba zamian oraz lista dopasowań. */
 interface ReplaceOutcome {
   text: string;
   mode: MatchMode;
@@ -239,3 +249,9 @@ function replaceTolerant(text: string, needle: string, replacement: string, opti
 
 export { locate, adaptReplacement, adaptBlock, replaceTolerant };
 export type { MatchMode, TextMatch, ReplaceOptions, ReplaceOutcome };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

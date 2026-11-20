@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Stan cache sesji odtwarzany z dziennika: zużycie z `usage.settled` oraz zdarzenia `cache.planned`,
-// `cache.settled`, `cache.degraded`, `cache.coverage` i `cache.compact`.
+// -----------------------------------------------------------------------------
+// Moduł: status (sektor cache Danaco Code).
+// Odpowiedzialność: moduł odtwarza stan buforowania sesji z dziennika, agregując zużycie oraz
+//   zdarzenia planowania, rozliczenia, degradacji, pokrycia i kompaktacji w jedną strukturę stanu
+//   wraz z czytelnym wierszem statusu.
+// Zależności: typ zdarzenia z sektora rdzenia, typ danych rozliczeniowych z sektora usługi modelu,
+//   typ modelu kosztu, funkcje i typy księgi buforowania oraz funkcja normalizacji zużycia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { Usage } from "../sdk/types.ts";
@@ -13,8 +18,13 @@ import { MAIN_LANE, MISS_CAUSE_LABELS, statusLine } from "./prompt-cache-ledger.
 import type { MissCause, Outcome, PromptCacheSummary } from "./prompt-cache-ledger.ts";
 import { normalizeUsage } from "./usage.ts";
 
+/** Pomocniczy typ wiersza ładunku zdarzenia o kluczach tekstowych i wartościach nieznanego typu. */
 type Row = Readonly<Record<string, unknown>>;
 
+/**
+ * Sumy zbiorcze buforowania. Pola gromadzą liczbę żądań, tokenów wejścia, odczytu i zapisu, zapisu
+ * o długim czasie życia, udział tokenów z bufora oraz jednostki zaoszczędzone i wydane.
+ */
 interface CacheTotals {
   requests: number;
   inputTokens: number;
@@ -26,6 +36,10 @@ interface CacheTotals {
   spentUnits: number;
 }
 
+/**
+ * Rozliczone żądanie. Pola zawierają identyfikator żądania, wynik oceny, rozpoznane przyczyny oraz
+ * podsumowanie ogona albo wartość pustą.
+ */
 interface SettledRequest {
   requestId: string;
   outcome: Outcome | null;
@@ -33,6 +47,10 @@ interface SettledRequest {
   tail: { reason: string; unexcusedTokens: number } | null;
 }
 
+/**
+ * Zaplanowany czas życia. Pola zawierają źródło zapytania, czas życia konfiguracji systemowej oraz
+ * wiadomości, a także przyczynę wyboru.
+ */
 interface PlannedTtl {
   querySource: string;
   systemTtl: string;
@@ -40,6 +58,11 @@ interface PlannedTtl {
   reason: string;
 }
 
+/**
+ * Stan buforowania sesji odtworzony z dziennika. Struktura gromadzi tor, planistę, sumy zbiorcze,
+ * podsumowanie toru, dane ostatniego żądania i chybienia, stan degradacji, pokrycia i kompaktacji,
+ * zaplanowany czas życia oraz gotowy wiersz statusu.
+ */
 interface CacheStatus {
   lane: string;
   planner: string;
@@ -55,12 +78,19 @@ interface CacheStatus {
   statusLine: string;
 }
 
+/**
+ * Parametry odtwarzania stanu. Pole `planner` zawiera nazwę planisty, `cost` model kosztu, a `now`
+ * bieżący znacznik czasu.
+ */
 interface StatusOptions {
   planner: string;
   cost: CostModel;
   now: number;
 }
 
+/**
+ * Akumulator stanu gromadzący cząstkowe wyniki podczas przetwarzania kolejnych zdarzeń dziennika.
+ */
 interface Accumulator {
   totals: CacheTotals;
   settled: { seq: number; payload: Row } | null;
@@ -165,6 +195,13 @@ function totalsLine(totals: CacheTotals): string {
   return "Prompt cache (" + MAIN_LANE + "): " + parts.join(" · ");
 }
 
+/**
+ * Odtwarza stan buforowania sesji przez agregację zdarzeń dziennika.
+ *
+ * @param events Zdarzenia dziennika w kolejności wystąpienia.
+ * @param options Parametry odtwarzania stanu.
+ * @returns Stan buforowania sesji wraz z sumami zbiorczymi i wierszem statusu.
+ */
 function reduceCacheEvents(events: readonly EnvelopedEvent[], options: StatusOptions): CacheStatus {
   const acc: Accumulator = {
     totals: { requests: 0, inputTokens: 0, readTokens: 0, writeTokens: 0, write1hTokens: 0, hitRatio: null, savedUnits: 0, spentUnits: 0 },
@@ -199,3 +236,11 @@ function reduceCacheEvents(events: readonly EnvelopedEvent[], options: StatusOpt
 
 export { reduceCacheEvents };
 export type { CacheStatus, CacheTotals, PlannedTtl, SettledRequest, StatusOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

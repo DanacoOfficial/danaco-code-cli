@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: session (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia magazyn plików ograniczony do podkatalogu katalogu sesji
+//   przydzielonego narzędziom natywnym. Rozwiązuje ścieżki względne, odrzucając każdą próbę
+//   wyjścia poza katalog sesji, w tym poprzez dowiązania symboliczne, oraz realizuje atomowy
+//   zapis, bezpieczne dopisanie, utworzenie pliku bez nadpisania i odczyt treści.
+// Zależności: moduły środowiska uruchomieniowego `node:crypto`, `node:fs` i `node:path`, klasa
+//   błędu narzędzia z modułu kontraktu oraz źródło zmiennych środowiskowych z modułu ustawień.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -65,6 +75,14 @@ class SessionStore implements SessionAccess {
     this.#makeDirectory(this.root);
   }
 
+  /**
+   * Rozwiązuje ścieżkę w obrębie obszaru sesji ze składowych względnych i sprawdza, że jej cel
+   * pozostaje w katalogu sesji także po rozwinięciu dowiązań symbolicznych.
+   *
+   * @param segments Składowe względnej ścieżki wewnątrz obszaru sesji.
+   * @returns Bezwzględna ścieżka wewnątrz obszaru sesji.
+   * @throws ToolError o kodzie `outside_session`, gdy ścieżka wychodzi poza katalog sesji.
+   */
   path(...segments: string[]): string {
     const joined = normalize(join(...segments));
     if (segments.length === 0 || isAbsolute(joined) || joined === ".." || joined.startsWith(".." + sep)) throw outside(segments.join("/"));
@@ -73,6 +91,13 @@ class SessionStore implements SessionAccess {
     return target;
   }
 
+  /**
+   * Tworzy i zwraca podkatalog obszaru sesji przeznaczony dla wskazanego programu.
+   *
+   * @param program Nazwa programu wyznaczająca podkatalog; dopuszczalne są wyłącznie znaki nazwy prostej.
+   * @returns Bezwzględna ścieżka utworzonego podkatalogu.
+   * @throws ToolError o kodzie `invalid_argument`, gdy nazwa programu jest niepoprawna.
+   */
   area(program: string): string {
     if (!SEGMENT_PATTERN.test(program)) throw new ToolError("invalid_argument", "Niepoprawna nazwa obszaru sesji: " + program + ".");
     const directory = this.path(program);
@@ -94,6 +119,13 @@ class SessionStore implements SessionAccess {
     return target;
   }
 
+  /**
+   * Dopisuje treść na końcu pliku we wskazanej ścieżce względnej, tworząc go przy pierwszym zapisie.
+   *
+   * @param relative Ścieżka względna pliku w obszarze sesji.
+   * @param text Treść dopisywana na końcu pliku.
+   * @returns Bezwzględna ścieżka zapisanego pliku.
+   */
   append(relative: string, text: string): string {
     const target = this.target(relative);
     appendFileSync(target, text, { mode: 0o600 });
@@ -112,6 +144,12 @@ class SessionStore implements SessionAccess {
     }
   }
 
+  /**
+   * Odczytuje treść pliku we wskazanej ścieżce względnej.
+   *
+   * @param relative Ścieżka względna pliku w obszarze sesji.
+   * @returns Treść pliku w kodowaniu UTF-8 albo `null`, gdy plik nie istnieje.
+   */
   read(relative: string): string | null {
     const target = this.path(relative);
     return existsSync(target) ? readFileSync(target, "utf8") : null;
@@ -132,3 +170,11 @@ class SessionStore implements SessionAccess {
 }
 
 export { NATIVE_AREA, SessionStore };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

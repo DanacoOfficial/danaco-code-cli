@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Gałąź repozytorium jak `git rev-parse --abbrev-ref HEAD`, odczytana z pliku `HEAD`.
+// -----------------------------------------------------------------------------
+// Moduł: session-git (sektor session Danaco Code).
+// Odpowiedzialność: moduł ustala nazwę bieżącej gałęzi repozytorium Git dla katalogu
+//   roboczego sesji na podstawie odczytu pliku referencyjnego `HEAD`, bez uruchamiania
+//   zewnętrznego procesu Git. Moduł obsługuje zarówno zwykły katalog `.git`, jak i plik
+//   `.git` zawierający wskazanie `gitdir` stosowane w drzewach roboczych i modułach
+//   podrzędnych.
+// Zależności: funkcje systemu plików oraz operacje na ścieżkach ze standardowej biblioteki
+//   środowiska uruchomieniowego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -11,6 +19,16 @@ import { dirname, join, resolve } from "node:path";
 const BRANCH_REF = "ref: refs/heads/";
 const GITDIR_LINE = /^gitdir:\s*(.+)$/m;
 
+/**
+ * Wyznacza ścieżkę pliku `HEAD` dla wskazanego katalogu lub pliku `.git`.
+ *
+ * Gdy argument wskazuje katalog, zwracana jest ścieżka pliku `HEAD` wewnątrz tego katalogu.
+ * Gdy argument wskazuje plik zawierający wskazanie `gitdir`, ścieżka `HEAD` jest rozwiązywana
+ * względem katalogu wskazanego tym wpisem.
+ *
+ * @param git Ścieżka katalogu lub pliku `.git`.
+ * @returns Bezwzględna ścieżka pliku `HEAD` albo wartość `undefined`, gdy ścieżki nie da się ustalić.
+ */
 function headOf(git: string): string | undefined {
   try {
     if (statSync(git).isDirectory()) return join(git, "HEAD");
@@ -21,6 +39,15 @@ function headOf(git: string): string | undefined {
   }
 }
 
+/**
+ * Odnajduje plik `HEAD` repozytorium obejmującego wskazany katalog roboczy.
+ *
+ * Przeszukiwanie postępuje od wskazanego katalogu w stronę korzenia systemu plików i kończy się
+ * na pierwszym napotkanym repozytorium albo na katalogu głównym.
+ *
+ * @param cwd Katalog roboczy, od którego rozpoczyna się przeszukiwanie.
+ * @returns Bezwzględna ścieżka pliku `HEAD` albo wartość `undefined`, gdy katalog nie należy do repozytorium.
+ */
 function headFile(cwd: string): string | undefined {
   for (let dir = resolve(cwd); ; dir = dirname(dir)) {
     const head = headOf(join(dir, ".git"));
@@ -28,6 +55,18 @@ function headFile(cwd: string): string | undefined {
   }
 }
 
+/**
+ * Tworzy funkcję odczytującą bieżącą nazwę gałęzi repozytorium dla katalogu roboczego sesji.
+ *
+ * Położenie pliku `HEAD` jest ustalane jednorazowo przy tworzeniu funkcji, natomiast sama nazwa
+ * gałęzi jest odczytywana przy każdym wywołaniu zwróconej funkcji, co pozwala odzwierciedlić zmianę
+ * gałęzi w trakcie trwania sesji. Gdy zawartość pliku `HEAD` wskazuje konkretny stan bez nazwy gałęzi,
+ * zwracany jest napis `HEAD`.
+ *
+ * @param cwd Katalog roboczy, dla którego ustalane jest repozytorium.
+ * @returns Funkcja zwracająca nazwę bieżącej gałęzi albo wartość `undefined`, gdy repozytorium jest
+ *   niedostępne lub pliku `HEAD` nie da się odczytać.
+ */
 function gitBranchReader(cwd: string): () => string | undefined {
   const head = headFile(cwd);
   return () => {
@@ -42,3 +81,11 @@ function gitBranchReader(cwd: string): () => string | undefined {
 }
 
 export { gitBranchReader };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

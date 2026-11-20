@@ -3,8 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Subagent synchroniczny: uruchamia agenta przez launcher i czeka na jego wynik w jednym wywołaniu,
-// z łącznym sygnałem anulowania i limitem czasu (tryb run_in_background=false).
+// Moduł: synchroniczne uruchomienie subagenta.
+// Odpowiedzialność: moduł uruchamia subagenta przez launcher i oczekuje na jego wynik w ramach
+// jednego wywołania narzędzia, łącząc zewnętrzny sygnał anulowania z limitem czasu oraz sprowadzając
+// anulowanie, przekroczenie limitu czasu i wyjątek launchera do odpowiedniego stanu wyniku agenta.
+// Zależności: moduł korzysta z funkcji konwersji błędu modułu współdzielonego, z pustego rozliczenia,
+// z rozstrzygnięcia rodzaju dziecka oraz z typów współdzielonych podsystemu agentów.
 
 import { toError } from "../../shared/index.ts";
 import { emptyAccounting } from "./accounting.ts";
@@ -12,11 +16,20 @@ import { forkChildKind } from "./fork.ts";
 import type { AgentSpec } from "../../agents/types.ts";
 import type { AgentChildKind, AgentCompletion, AgentLauncher, AgentToolInput } from "../../agents/shared-types.ts";
 
+/** Połączony sygnał anulowania wraz z funkcją zwalniającą nasłuch anulowania i licznik czasu. */
 interface CombinedSignal {
   signal: AbortSignal;
   dispose(): void;
 }
 
+/**
+ * Łączy zewnętrzny sygnał anulowania z limitem czasu w jeden sygnał, który przechodzi w stan
+ * anulowania po anulowaniu sygnału zewnętrznego albo po upływie limitu czasu.
+ *
+ * @param outer Zewnętrzny sygnał anulowania.
+ * @param timeoutMs Limit czasu w milisekundach; wartość niedodatnia wyłącza licznik czasu.
+ * @returns Połączony sygnał wraz z funkcją zwalniającą licznik czasu i nasłuch anulowania.
+ */
 function combinedSignal(outer: AbortSignal, timeoutMs: number): CombinedSignal {
   const controller = new AbortController();
   const onAbort = (): void => controller.abort(outer.reason);
@@ -32,11 +45,30 @@ function combinedSignal(outer: AbortSignal, timeoutMs: number): CombinedSignal {
   };
 }
 
+/**
+ * Tworzy wynik agenta oznaczający zatrzymanie, z pustym rozliczeniem oraz komunikatem przekazanym
+ * jako treść wyniku i opis błędu.
+ *
+ * @param childKind Rodzaj dziecka, którego dotyczy wynik.
+ * @param message Komunikat opisujący przyczynę zatrzymania.
+ * @returns Wynik agenta w stanie zatrzymania.
+ */
 function stoppedCompletion(childKind: AgentChildKind, message: string): AgentCompletion {
   return { status: "stopped", childKind, text: message, accounting: emptyAccounting(), canContinueAgent: false, error: message };
 }
 
-/** Limit czasu lub anulowanie daje wynik stopped; wyjątek launchera sprowadza się do failed. */
+/**
+ * Uruchamia subagenta synchronicznie i oczekuje na jego wynik. Przekroczenie limitu czasu albo
+ * anulowanie daje wynik w stanie zatrzymania, a wyjątek launchera jest sprowadzany do wyniku w
+ * stanie niepowodzenia.
+ *
+ * @param launcher Launcher uruchamiający subagenta.
+ * @param spec Specyfikacja subagenta.
+ * @param input Wejście narzędzia Agent przekazywane subagentowi.
+ * @param outer Zewnętrzny sygnał anulowania.
+ * @param maxWaitS Maksymalny czas oczekiwania w sekundach; wartość niedodatnia wyłącza limit czasu.
+ * @returns Wynik agenta w stanie ukończenia, zatrzymania albo niepowodzenia.
+ */
 async function runSynchronous(launcher: AgentLauncher, spec: AgentSpec, input: AgentToolInput, outer: AbortSignal, maxWaitS: number): Promise<AgentCompletion> {
   const childKind = forkChildKind(spec.launchMode === "fork");
   const combined = combinedSignal(outer, Math.max(0, maxWaitS) * 1000);
@@ -53,3 +85,9 @@ async function runSynchronous(launcher: AgentLauncher, spec: AgentSpec, input: A
 
 export { combinedSignal, runSynchronous, stoppedCompletion };
 export type { CombinedSignal };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

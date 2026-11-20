@@ -1,14 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzia serwerów MCP hostowanych przez klienta trafiają do rejestru narzędzi Code CLI, aby
-// model wywoływał je tak samo jak narzędzia wbudowane, pod nazwą `mcp__<serwer>__<narzędzie>`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service/sdk-mcp-tools (sektor service Danaco Code).
+// Odpowiedzialność: moduł rejestruje narzędzia serwerów MCP hostowanych przez klienta w rejestrze
+//   narzędzi Code CLI, tak aby model wywoływał je identycznie jak narzędzia wbudowane, pod nazwą
+//   w postaci `mcp__<serwer>__<narzędzie>`.
+// Zależności: typy `JsonSchemaObject`, `ToolDefinition` oraz `ToolRegistry` z modułu narzędzi; funkcje
+//   `markdown` i `viewModel` z modułu widoku; typ `SdkMcpClient` z modułu `service/sdk-mcp`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { JsonSchemaObject, ToolDefinition, ToolRegistry } from "../tools/tool.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { SdkMcpClient } from "./sdk-mcp.ts";
 
+/**
+ * Opis narzędzia zgłoszonego przez serwer MCP. Pole `name` zawiera nazwę narzędzia, pole
+ * `description` opis, pole `inputSchema` schemat danych wejściowych, a pole `annotations` adnotacje,
+ * w tym wskazówkę o braku efektów ubocznych.
+ */
 interface McpToolInfo {
   name: string;
   description?: string;
@@ -16,15 +27,35 @@ interface McpToolInfo {
   annotations?: { readOnlyHint?: boolean };
 }
 
+/**
+ * Wynik wywołania narzędzia serwera MCP. Pole `content` zawiera bloki treści wyniku, a pole `isError`
+ * wskazuje, czy wywołanie zakończyło się błędem.
+ */
 interface McpCallResult {
   content?: { type: string; text?: string }[];
   isError?: boolean;
 }
 
+/**
+ * Składa nazwę narzędzia rejestrowanego dla serwera MCP.
+ *
+ * @param server Nazwa serwera MCP.
+ * @param tool Nazwa narzędzia zgłoszona przez serwer.
+ * @returns Nazwa narzędzia w postaci `mcp__<serwer>__<narzędzie>`.
+ */
 function toolName(server: string, tool: string): string {
   return `mcp__${server}__${tool}`;
 }
 
+/**
+ * Składa tekst wyniku wywołania narzędzia z bloków treści.
+ *
+ * Bloki typu tekstowego dostarczają swój tekst, a bloki innego typu są reprezentowane oznaczeniem
+ * typu w nawiasach kwadratowych. Bloki są łączone znakiem nowego wiersza.
+ *
+ * @param result Wynik wywołania narzędzia serwera MCP.
+ * @returns Tekst wyniku złożony z bloków treści.
+ */
 function resultText(result: McpCallResult): string {
   return (result.content ?? [])
     .map((block) => (block.type === "text" ? (block.text ?? "") : `[${block.type}]`))
@@ -32,8 +63,18 @@ function resultText(result: McpCallResult): string {
 }
 
 /**
+ * Tworzy definicję narzędzia Code CLI pośredniczącego w wywołaniu narzędzia serwera MCP.
+ *
  * Rejestr narzędzi nie pozwala wyrejestrować narzędzia, dlatego narzędzie serwera usuniętego
- * przez `mcp_set_servers` zostaje w rejestrze, ale jego wywołanie kończy się błędem.
+ * żądaniem `mcp_set_servers` pozostaje w rejestrze, lecz jego wywołanie kończy się błędem, gdy
+ * serwer nie jest połączony. Narzędzie oznaczone wskazówką `readOnlyHint` otrzymuje klasyfikację
+ * efektów ubocznych `read`, a pozostałe klasyfikację `exec`.
+ *
+ * @param server Nazwa serwera MCP, do którego należy narzędzie.
+ * @param info Opis narzędzia zgłoszony przez serwer.
+ * @param client Klient serwerów MCP realizujący wywołanie.
+ * @param connected Predykat sprawdzający, czy serwer jest obecnie połączony.
+ * @returns Definicja narzędzia gotowa do rejestracji w rejestrze narzędzi.
  */
 function sdkTool(
   server: string,
@@ -61,6 +102,17 @@ function sdkTool(
   };
 }
 
+/**
+ * Pobiera listę narzędzi serwera MCP i rejestruje je w rejestrze narzędzi Code CLI.
+ *
+ * Pomijane są wpisy bez poprawnej nazwy; rejestrowane są wyłącznie narzędzia przyjęte przez rejestr.
+ *
+ * @param registry Rejestr narzędzi, do którego dodawane są narzędzia serwera.
+ * @param client Klient serwerów MCP realizujący pobranie listy oraz wywołania.
+ * @param server Nazwa serwera MCP, którego narzędzia są rejestrowane.
+ * @param connected Predykat sprawdzający, czy serwer jest obecnie połączony.
+ * @returns Obietnica listy nazw narzędzi dodanych do rejestru.
+ */
 async function registerSdkMcpTools(
   registry: ToolRegistry,
   client: SdkMcpClient,
@@ -80,3 +132,11 @@ async function registerSdkMcpTools(
 
 export { toolName, resultText, registerSdkMcpTools };
 export type { McpToolInfo, McpCallResult };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

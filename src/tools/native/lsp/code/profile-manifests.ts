@@ -1,9 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/code/profile-manifests (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odczytuje manifesty projektu i wyprowadza z nich polecenia budowania, testów,
+//   kontroli i uruchomienia oraz punkty wejścia, zachowując pochodzenie każdej pozycji. Moduł obsługuje
+//   manifesty menedżerów pakietów i języków, pliki celów, pliki konfiguracji integracji ciągłej oraz
+//   konwencje nazw plików, a następnie scala wyniki, usuwa powtórzenia i porządkuje je według rodzaju.
+// Zależności: funkcje ścieżek środowiska wykonawczego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { basename, dirname, posix } from "node:path";
 
+/** Rodzaj polecenia projektu: budowanie, test, kontrola stylu, kontrola typów, kontrola zbiorcza, formatowanie albo uruchomienie. */
 type CommandKind = "build" | "test" | "lint" | "typecheck" | "check" | "format" | "run";
 
 /** Polecenie projektu z pochodzeniem: plik i klucz albo wiersz, z którego je odczytano. */
@@ -15,11 +25,13 @@ interface ProfileCommand {
   source: string;
 }
 
+/** Punkt wejścia projektu: ścieżka albo opis punktu oraz pochodzenie, z którego go odczytano. */
 interface ProfileEntry {
   path: string;
   source: string;
 }
 
+/** Zbiór informacji wyprowadzonych z manifestu: polecenia projektu oraz punkty wejścia. */
 interface ManifestFacts {
   commands: ProfileCommand[];
   entryPoints: ProfileEntry[];
@@ -33,6 +45,7 @@ interface ProjectReader {
 
 type Dictionary = Record<string, unknown>;
 
+/** Kolejność prezentacji rodzajów poleceń projektu w profilu. */
 const KIND_ORDER: readonly CommandKind[] = ["build", "test", "typecheck", "lint", "check", "format", "run"];
 const KIND_PATTERNS: readonly (readonly [CommandKind, RegExp])[] = [
   ["test", /^(?:test|tests|unit|e2e|spec|coverage)(?:[:_.-]|$)/],
@@ -227,3 +240,11 @@ function collectManifestFacts(reader: ProjectReader, files: readonly string[], d
 
 export { collectManifestFacts, KIND_ORDER };
 export type { CommandKind, ProfileCommand, ProfileEntry, ProjectReader, ManifestFacts };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

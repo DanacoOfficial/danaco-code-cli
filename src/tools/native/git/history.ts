@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/history (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzia historii rewizji oraz pokazania
+//   pojedynczej rewizji: wykaz rewizji z filtrami (zakres, ścieżki, autor, daty, fragment
+//   komunikatu, treść zmiany, śledzenie zmiany nazwy, historia elementu kodu), liczniki
+//   grupowane oraz zawartość rewizji z metadanymi, komunikatem i zwięzłą różnicą.
+// Zależności: procedura `join` z modułu `node:path`, narzędzia rdzenia oraz moduły
+//   `common`, `diff`, `patch` i `runner` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { join } from "node:path";
 import { ToolError, defineTool } from "../core/index.ts";
@@ -12,6 +22,7 @@ import { applyRaw, buildPatch, fileData, rawLines, renderFiles, splitPatch } fro
 import type { PatchFile } from "./patch.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 
+/** Pozycja historii: skrót pełny i krótki, autor, adres, data, temat, odwołania oraz liczba plików i liczniki zmian. */
 interface LogEntry {
   hash: string;
   short: string;
@@ -55,6 +66,7 @@ function numstatLines(body: string): PatchFile[] {
   return applyRaw(files, rawLines(body));
 }
 
+/** Czyta wynik polecenia `git log` w formacie wewnętrznym na wykaz pozycji historii z licznikami plików i wierszy. */
 function parseLog(output: string): LogEntry[] {
   return output.split("\x1e").slice(1).map((record) => {
     const cut = record.indexOf("\n");
@@ -278,3 +290,11 @@ const gitShow = defineTool<Input>({
 
 export { gitLog, gitShow, parseLog, numstatLines };
 export type { LogEntry };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,10 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: tree (składowa orkiestracji programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przekształca surowe drzewo przebiegu w specyfikację węzłów agentów,
+//   wachlarzy, potoków i paneli, kontroluje pola i identyfikatory węzłów, wykrywa kolizje zakresów
+//   zapisu agentów równoległych oraz składa drzewo z listy zadań.
+// Zależności: funkcja kontroli nakładania zakresów zapisu i typ żądania agenta z modułu `ports`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { scopesOverlap } from "./ports.ts";
 import type { AgentRequest } from "./ports.ts";
 
+/** Rodzaj węzła drzewa przebiegu: agent, wachlarz zadań równoległych, potok kroków albo panel sędziów. */
 type NodeKind = "agent" | "fanout" | "pipeline" | "panel";
 
 interface AgentSpec {
@@ -35,8 +44,10 @@ interface PanelSpec {
   earlyStop: boolean;
 }
 
+/** Specyfikacja dowolnego węzła drzewa przebiegu. */
 type NodeSpec = AgentSpec | FanoutSpec | PipelineSpec | PanelSpec;
 
+/** Rozpoznane drzewo przebiegu: węzeł korzenia, wszystkie węzły, węzły agentów oraz wykryte naruszenia. */
 interface ParsedTree {
   root: NodeSpec | null;
   nodes: NodeSpec[];
@@ -44,6 +55,7 @@ interface ParsedTree {
   problems: string[];
 }
 
+/** Granice drzewa przebiegu ustalone przez Operatora: najwyższa liczba agentów i największa głębokość. */
 interface TreeLimits {
   maxAgents: number;
   maxDepth: number;
@@ -120,7 +132,10 @@ function inferKind(raw: RawNode): NodeKind | null {
   return "judges" in raw ? "panel" : null;
 }
 
-/** Zamienia surowe drzewo z wywołania na specyfikację węzłów i zbiera wszystkie naruszenia naraz. */
+/**
+ * Przekształca surowe drzewo przebiegu z wywołania na specyfikację węzłów, gromadząc wszystkie
+ * naruszenia naraz wraz z węzłami i węzłami agentów.
+ */
 class TreeParser {
   readonly problems: string[] = [];
   readonly nodes: NodeSpec[] = [];
@@ -219,6 +234,14 @@ class TreeParser {
     return spec;
   }
 
+  /**
+   * Przekształca pojedynczy surowy węzeł na jego specyfikację, rozpoznając rodzaj i kontrolując pola.
+   *
+   * @param value Surowy węzeł w postaci obiektu albo napisu z zadaniem agenta.
+   * @param path Ścieżka węzła używana w opisach naruszeń.
+   * @param depth Głębokość węzła w drzewie.
+   * @returns Specyfikacja węzła albo wartość `null`, gdy węzła nie da się rozpoznać.
+   */
   node(value: unknown, path: string, depth: number): NodeSpec | null {
     const raw: unknown = typeof value === "string" ? { task: value } : value;
     if (!isRecord(raw)) {
@@ -256,7 +279,12 @@ function overlapping(left: AgentSpec, right: AgentSpec): boolean {
   return first.some((one) => second.some((other) => scopesOverlap(one, other)));
 }
 
-/** Wykaz par agentów pracujących równolegle, których zakresy zapisu nachodzą na siebie. */
+/**
+ * Wyznacza wykaz par agentów pracujących równolegle, których zakresy zapisu nakładają się.
+ *
+ * @param node Węzeł drzewa przebiegu badany wraz z węzłami podrzędnymi.
+ * @returns Lista opisów kolizji zakresów zapisu; lista pusta, gdy kolizji nie ma.
+ */
 function scopeConflicts(node: NodeSpec): string[] {
   const members = membersOf(node);
   const nested = members.flatMap(scopeConflicts);
@@ -270,6 +298,15 @@ function scopeConflicts(node: NodeSpec): string[] {
   return [...found, ...nested];
 }
 
+/**
+ * Rozpoznaje drzewo przebiegu z surowej postaci, stosując wartości domyślne i granice oraz zbierając
+ * naruszenia wraz z kolizjami zakresów zapisu.
+ *
+ * @param tree Surowe drzewo przebiegu z wywołania.
+ * @param defaults Wartości domyślne pól agentów.
+ * @param limits Granice drzewa przebiegu.
+ * @returns Rozpoznane drzewo przebiegu wraz z wykrytymi naruszeniami.
+ */
 function parseTree(tree: unknown, defaults: RawNode, limits: TreeLimits): ParsedTree {
   const parser = new TreeParser(defaults, limits);
   const root = parser.node(tree, "tree", 1);
@@ -277,10 +314,24 @@ function parseTree(tree: unknown, defaults: RawNode, limits: TreeLimits): Parsed
   return { root, nodes: parser.nodes, agents: parser.agents, problems: parser.problems };
 }
 
-/** Składa drzewo z listy zadań: wachlarz, potok albo panel sędziów. */
+/**
+ * Składa surowe drzewo z listy zadań w postaci wachlarza, potoku albo panelu sędziów.
+ *
+ * @param shape Kształt drzewa wyznaczający rodzaj węzła grupującego.
+ * @param tasks Lista zadań agentów.
+ * @returns Surowe drzewo przebiegu złożone z podanych zadań.
+ */
 function treeFromShape(shape: string, tasks: string[]): RawNode {
   return { [LIST_KEY[shape as Exclude<NodeKind, "agent">]]: tasks };
 }
 
 export { AGENT_FIELDS, AGENT_TYPES, AGENT_ROLES, AGENT_EFFORTS, parseTree, treeFromShape, membersOf, agentsUnder, scopeConflicts, isRecord };
 export type { NodeKind, AgentSpec, FanoutSpec, PipelineSpec, PanelSpec, NodeSpec, ParsedTree, TreeLimits, RawNode };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

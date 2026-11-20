@@ -1,10 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Zgodność z Pythonem dla guardów hasła: opis błędów systemu plików jak `str()` i `repr()`
-// wyjątków `OSError`, błąd `ValueError` oraz sprawdzenie typów liczbowych z JSON (wywołanie
-// `isinstance(x, int)` obejmuje wartości logiczne).
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: python-os (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł zapewnia zgodność z semantyką Pythona wymaganą przez guardy hasła.
+//   Udostępnia opis błędów systemu plików w brzmieniu `str()` oraz `repr()` wyjątków `OSError`,
+//   odpowiednik wyjątku `ValueError` oraz sprawdzenie typów liczbowych odczytanych z JSON, w
+//   którym wywołanie `isinstance(x, int)` obejmuje również wartości logiczne.
+// Zależności: warstwa uruchomienia hooków oraz moduł wartości zgodnych z Pythonem.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { errorRepr, pythonRepr } from "../hook-run.ts";
 import { PythonFloat, parsePythonJson } from "../work-mode/python-value.ts";
@@ -184,3 +189,11 @@ export {
   typeName,
 };
 export type { SystemError };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,25 +1,42 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/roster.
 //
-// Rejestr procesów roboczych zadań w tle, prowadzony przez nadzorcę. Plik rejestru może być
-// uszkodzony, więc odczyt naprawia lub odrzuca wadliwe zapisy. Moduł ocenia też, czy proces
-// roboczy żyje, i przejmuje procesy, które nie mają jeszcze stanu zadania.
+// Odpowiedzialność: moduł prowadzi rejestr procesów roboczych zadań pracujących w tle utrzymywany
+// przez nadzorcę. Odczyt rejestru naprawia albo odrzuca wadliwe zapisy, ponieważ plik rejestru może
+// być uszkodzony; moduł ocenia także żywotność procesu roboczego i przejmuje procesy nieposiadające
+// jeszcze stanu zadania.
+//
+// Zależności: stany i tempo zadania z modułu agents/job-state; wersja protokołu i narzędzia
+// wysyłkowe z modułu agents/daemon-protocol.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { AWAITING_PROMPT, ROSTER_ONLY_STATES, isTerminalState } from "./job-state.ts";
 import type { Tempo } from "./job-state.ts";
 import { PROTOCOL_VERSION, SHORT_ID, isRecord, parseDispatch } from "./daemon-protocol.ts";
 import type { Dispatch } from "./daemon-protocol.ts";
 
+/** Wynik oceny żywotności procesu roboczego: żywy, martwy identyfikator, niezgodny czas startu albo zombie. */
 type Liveness = "live" | "dead_pid" | "procstart_mismatch" | "zombie";
 
+/** Sonda żywotności: sprawdzenie żywotności identyfikatora, zgodności czasu startu oraz stanu zombie. */
 interface LivenessProbe {
   pidAlive(pid: number): boolean;
   procStartMatches(pid: number, procStart: string | undefined): Promise<boolean>;
   isZombie(pid: number): Promise<boolean>;
 }
 
-/** Niezgodny czas startu oznacza, że identyfikator procesu przejął inny proces. */
+/**
+ * Klasyfikuje żywotność procesu roboczego. Niezgodny czas startu oznacza, że identyfikator procesu
+ * przejął inny proces.
+ *
+ * @param pid Identyfikator procesu roboczego.
+ * @param procStart Oczekiwany czas startu procesu albo wartość niezdefiniowana.
+ * @param probe Sonda żywotności.
+ * @returns Wynik oceny żywotności procesu roboczego.
+ */
 async function classifyLiveness(
   pid: number,
   procStart: string | undefined,
@@ -31,6 +48,14 @@ async function classifyLiveness(
   return "live";
 }
 
+/**
+ * Ustala, czy proces roboczy jest żywy.
+ *
+ * @param pid Identyfikator procesu roboczego.
+ * @param procStart Oczekiwany czas startu procesu albo wartość niezdefiniowana.
+ * @param probe Sonda żywotności.
+ * @returns Wartość prawdziwa, gdy proces roboczy jest żywy; w przeciwnym razie wartość fałszywa.
+ */
 async function isLiveWorker(
   pid: number,
   procStart: string | undefined,
@@ -39,6 +64,7 @@ async function isLiveWorker(
   return (await classifyLiveness(pid, procStart, probe)) === "live";
 }
 
+/** Znacznik interaktywny: rodzaj oraz liczby wiadomości wczytanych, zapisanych i wyrenderowanych przy pierwszym malowaniu. */
 interface InteractiveMark {
   kind: "content_paint" | "prompt_idle";
   msgsLoaded: number;
@@ -46,6 +72,7 @@ interface InteractiveMark {
   msgsRenderedAtFirstPaint: number;
 }
 
+/** Rekord procesu roboczego w rejestrze, obejmujący identyfikatory, gniazda, znaczniki czasu, wysyłkę oraz pola dodatkowe. */
 interface WorkerRecord {
   pid: number;
   procStart?: string;
@@ -69,6 +96,7 @@ interface WorkerRecord {
   extras?: Record<string, unknown>;
 }
 
+/** Rejestr procesów roboczych: wersja protokołu, identyfikator nadzorcy, znacznik aktualizacji, rekordy oraz znacznik błędu odczytu. */
 interface Roster {
   proto: number;
   supervisorPid: number;
@@ -77,6 +105,7 @@ interface Roster {
   parseFailed?: boolean;
 }
 
+/** Rejestr przygotowany do zapisu, w którym rekordy procesów roboczych są spłaszczone do postaci ogólnej. */
 interface StampedRoster {
   proto: number;
   supervisorPid: number;
@@ -84,6 +113,13 @@ interface StampedRoster {
   workers: Record<string, Record<string, unknown>>;
 }
 
+/**
+ * Tworzy pusty rejestr procesów roboczych.
+ *
+ * @param supervisorPid Identyfikator procesu nadzorcy.
+ * @param now Bieżący znacznik czasu.
+ * @returns Pusty rejestr procesów roboczych.
+ */
 function emptyRoster(supervisorPid: number, now: number): Roster {
   return { proto: PROTOCOL_VERSION, supervisorPid, updatedAt: now, workers: {} };
 }
@@ -94,6 +130,14 @@ function flattenWorker(worker: WorkerRecord): Record<string, unknown> {
   return { ...extras, ...known };
 }
 
+/**
+ * Przygotowuje rejestr do zapisu, spłaszczając rekordy procesów roboczych i aktualizując znaczniki.
+ *
+ * @param roster Rejestr procesów roboczych.
+ * @param supervisorPid Identyfikator procesu nadzorcy.
+ * @param now Bieżący znacznik czasu.
+ * @returns Rejestr przygotowany do zapisu.
+ */
 function stampRoster(roster: Roster, supervisorPid: number, now: number): StampedRoster {
   const workers: Record<string, Record<string, unknown>> = {};
   for (const [short, worker] of Object.entries(roster.workers)) {
@@ -102,14 +146,24 @@ function stampRoster(roster: Roster, supervisorPid: number, now: number): Stampe
   return { proto: roster.proto, supervisorPid, updatedAt: now, workers };
 }
 
+/** Rozstrzygnięcie kontroli pliku rejestru: kontynuacja, usunięcie albo kwarantanna. */
 type FileVerdict = "proceed" | "remove" | "quarantine";
 
-/** Plik niebędący zwykłym plikiem jest usuwany, a zwykły plik ponad limit trafia do kwarantanny. */
+/**
+ * Ocenia plik rejestru. Plik niebędący zwykłym plikiem jest usuwany, a zwykły plik przekraczający
+ * limit rozmiaru trafia do kwarantanny.
+ *
+ * @param isFile Znacznik, czy pozycja jest zwykłym plikiem.
+ * @param size Rozmiar pliku w bajtach.
+ * @param maxBytes Maksymalny dopuszczalny rozmiar w bajtach.
+ * @returns Rozstrzygnięcie kontroli pliku rejestru.
+ */
 function inspectRosterFile(isFile: boolean, size: number, maxBytes: number): FileVerdict {
   if (!isFile) return "remove";
   return size > maxBytes ? "quarantine" : "proceed";
 }
 
+/** Wynik odczytu rejestru: rejestr, lista naprawionych pól oraz liczba osieroconych procesów. */
 interface RosterRead {
   roster: Roster;
   healed: string[];
@@ -149,6 +203,12 @@ function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
+/**
+ * Rozkłada surową wartość na znacznik interaktywny, sprawdzając rodzaj oraz liczniki.
+ *
+ * @param raw Surowa wartość znacznika.
+ * @returns Znacznik interaktywny albo wartość undefined, gdy wartość jest nieprawidłowa.
+ */
 function parseInteractiveMark(raw: unknown): InteractiveMark | undefined {
   if (!isRecord(raw) || typeof raw.kind !== "string" || !MARK_KINDS.includes(raw.kind)) {
     return undefined;
@@ -213,6 +273,13 @@ function parseWorkerExtras(raw: Record<string, unknown>): Partial<WorkerRecord> 
   };
 }
 
+/**
+ * Rozkłada surową wartość na rekord procesu roboczego, sprawdzając pola wymagane i dodatkowe.
+ *
+ * @param raw Surowa wartość rekordu.
+ * @param maxCells Maksymalna liczba komórek wysyłki dopuszczana przy rozkładaniu.
+ * @returns Rekord procesu roboczego albo wartość undefined, gdy wartość jest nieprawidłowa.
+ */
 function parseWorker(raw: unknown, maxCells: number): WorkerRecord | undefined {
   if (!isRecord(raw)) return undefined;
   const dispatch = parseDispatch(raw.dispatch, maxCells);
@@ -262,8 +329,15 @@ function parseWorkers(raw: unknown, maxCells: number): Record<string, WorkerReco
 }
 
 /**
- * Błędny zapis jest zastępowany pustym rejestrem ze znacznikiem błędu i liczbą osieroconych procesów.
- * Nieskończone pola stempla są zerowane, a ich nazwy zgłaszane.
+ * Rozkłada surową wartość na rejestr procesów roboczych. Błędny zapis jest zastępowany pustym
+ * rejestrem ze znacznikiem błędu oraz liczbą osieroconych procesów; nieskończone pola stempla są
+ * zerowane, a ich nazwy zgłaszane jako naprawione.
+ *
+ * @param raw Surowa wartość rejestru.
+ * @param supervisorPid Identyfikator procesu nadzorcy stosowany w rejestrze zastępczym.
+ * @param now Bieżący znacznik czasu.
+ * @param maxCells Maksymalna liczba komórek wysyłki dopuszczana przy rozkładaniu.
+ * @returns Wynik odczytu rejestru.
  */
 function parseRoster(
   raw: unknown,
@@ -290,6 +364,7 @@ function parseRoster(
   return { roster, healed, orphaned: 0 };
 }
 
+/** Pozycja rejestru: identyfikator, identyfikator procesu, źródło, znacznik zamykania, stan, tempo oraz potrzeby. */
 interface RosterEntry {
   short: string;
   pid: number;
@@ -301,12 +376,20 @@ interface RosterEntry {
   routine?: string;
 }
 
+/** Proces roboczy usunięty z rejestru wraz z przyczyną usunięcia. */
 interface PrunedWorker {
   short: string;
   reason: Liveness;
 }
 
-/** Przejmowane są tylko procesy bez stanu zadania, niezamykane i niebędące procesem zapasowym. */
+/**
+ * Wybiera pozycje rejestru nadające się do przejęcia. Przejmowane są wyłącznie procesy bez stanu
+ * zadania, niezamykane oraz niebędące procesem zapasowym.
+ *
+ * @param entries Pozycje rejestru.
+ * @param known Zbiór identyfikatorów procesów o znanym stanie zadania.
+ * @returns Lista pozycji nadających się do przejęcia.
+ */
 function adoptionCandidates(
   entries: readonly RosterEntry[],
   known: ReadonlySet<string>,
@@ -320,6 +403,13 @@ function adoptionCandidates(
   );
 }
 
+/**
+ * Dzieli kandydatów do przejęcia według żywotności na przejmowane oraz usuwane.
+ *
+ * @param candidates Kandydaci do przejęcia.
+ * @param liveness Wyniki oceny żywotności odpowiadające kandydatom.
+ * @returns Podział na pozycje przejmowane oraz usuwane wraz z przyczyną.
+ */
 function partitionByLiveness(
   candidates: readonly RosterEntry[],
   liveness: readonly Liveness[],
@@ -335,8 +425,12 @@ function partitionByLiveness(
 }
 
 /**
- * Aktywny proces w pracy lub stanie przejściowym staje się bezczynny, gdy wykonuje rutynę,
- * a w innym razie zablokowany w oczekiwaniu na polecenie. Pozostałe zachowują swoje tempo.
+ * Ustala tempo przejmowanej pozycji. Aktywny proces w pracy lub stanie przejściowym staje się
+ * bezczynny, gdy wykonuje rutynę, a w innym razie zablokowany w oczekiwaniu na polecenie; pozostałe
+ * pozycje zachowują swoje tempo.
+ *
+ * @param entry Pozycja rejestru.
+ * @returns Tempo pozycji wraz z opcjonalnym opisem potrzeby.
  */
 function adoptedTempo(entry: RosterEntry): { tempo: Tempo; needs?: string } {
   const working = entry.state === "running" || ROSTER_ONLY_STATES.includes(entry.state);
@@ -347,10 +441,22 @@ function adoptedTempo(entry: RosterEntry): { tempo: Tempo; needs?: string } {
   return { tempo: entry.tempo, ...(entry.needs !== undefined ? { needs: entry.needs } : {}) };
 }
 
+/**
+ * Odwzorowuje stan rejestrowy przejmowanej pozycji na stan prezentowany.
+ *
+ * @param state Stan rejestrowy pozycji.
+ * @returns Stan prezentowany pozycji.
+ */
 function adoptedState(state: string): string {
   return ROSTER_ONLY_STATES.includes(state) ? "working" : state;
 }
 
+/**
+ * Ustala, czy przejmowana pozycja w danym stanie nie ma pracy w toku.
+ *
+ * @param state Stan rejestrowy pozycji.
+ * @returns Wartość prawdziwa, gdy stan jest stanem końcowym; w przeciwnym razie wartość fałszywa.
+ */
 function adoptedHasEmptyInFlight(state: string): boolean {
   return isTerminalState(state);
 }
@@ -382,3 +488,8 @@ export type {
   RosterEntry,
   PrunedWorker,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

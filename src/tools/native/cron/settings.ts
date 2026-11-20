@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: ustawienia Operatora programu harmonogramu sesji Code CLI.
+// Odpowiedzialność: moduł odczytuje konfigurację programu harmonogramu ze zmiennych środowiskowych o
+// przedrostku DANACO_TOOLS_CRON_, ogranicza wartości liczbowe do dopuszczalnych zakresów i udostępnia
+// komplet ustawień w jednej strukturze.
+// Zależności: moduł korzysta z typu źródła zmiennych środowiskowych EnvSource rdzenia narzędzi.
 
 import type { EnvSource } from "../core/index.ts";
 
@@ -29,6 +36,14 @@ function flag(env: EnvSource, name: string): boolean {
   return ["1", "true", "yes", "on"].includes((env[PREFIX + name] ?? "").trim().toLowerCase());
 }
 
+/**
+ * Odczytuje ustawienia programu harmonogramu ze źródła zmiennych środowiskowych.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego pobierane są wartości o przedrostku DANACO_TOOLS_CRON_.
+ * @returns Komplet ustawień programu z wartościami domyślnymi w miejsce brakujących oraz z wartościami
+ *   liczbowymi ograniczonymi do dopuszczalnych zakresów; limit pojedynczego uruchomienia nie przekracza
+ *   maksymalnego czasu działania zadania.
+ */
 function readCronSettings(env: EnvSource): CronSettings {
   const maxRuntimeS = integer(env, "MAX_RUNTIME_S", 86_400, 1, 604_800);
   return {
@@ -45,3 +60,9 @@ function readCronSettings(env: EnvSource): CronSettings {
 
 export { readCronSettings };
 export type { CronSettings };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

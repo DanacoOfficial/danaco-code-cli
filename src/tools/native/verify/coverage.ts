@@ -1,17 +1,30 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — odczyt i agregacja raportów pokrycia.
+ *
+ * Moduł rozpoznaje i parsuje raporty pokrycia testami w formatach LCOV, profilu pokrycia Go oraz
+ * Cobertura XML, sprowadzając nazwy plików do ścieżek względem katalogu projektu. Na podstawie
+ * danych pokrycia wyznacza sumy zbiorcze, pokrycie pojedynczego pliku, podzbiór plików krytycznych
+ * oraz pliki, których pokrycie spadło względem punktu odniesienia.
+ *
+ * Zależności: moduł systemu plików i ścieżek środowiska wykonawczego oraz moduł wspólny programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { matchesAny } from "./common.ts";
 
+/** Pokrycie pojedynczego pliku: ścieżka względna, liczba wierszy objętych pomiarem i liczba wierszy trafionych. */
 interface FileCoverage {
   file: string;
   found: number;
   hit: number;
 }
 
+/** Zbiorcze pokrycie zestawu plików: liczba plików, sumy wierszy oraz wynikowy udział procentowy. */
 interface CoverageTotals {
   files: number;
   found: number;
@@ -19,6 +32,7 @@ interface CoverageTotals {
   percent: number;
 }
 
+/** Udział procentowy wierszy trafionych wśród wierszy objętych pomiarem; zbiór pusty traktowany jest jako pełne pokrycie. */
 function ratio(hit: number, found: number): number {
   return found === 0 ? 100 : Math.round((hit / found) * 10_000) / 100;
 }
@@ -120,6 +134,7 @@ function parseCoverage(text: string, dir: string): FileCoverage[] {
   return parseLcov(text, dir);
 }
 
+/** Sumuje pokrycie zestawu plików w pojedynczy zbiorczy wynik pokrycia. */
 function totalsOf(files: readonly FileCoverage[]): CoverageTotals {
   let found = 0;
   let hit = 0;
@@ -130,10 +145,12 @@ function totalsOf(files: readonly FileCoverage[]): CoverageTotals {
   return { files: files.length, found, hit, percent: ratio(hit, found) };
 }
 
+/** Podzbiór plików, których ścieżka pasuje do któregokolwiek ze wzorców ścieżek krytycznych; pusty zbiór wzorców daje zbiór pusty. */
 function criticalFiles(files: readonly FileCoverage[], globs: readonly string[]): FileCoverage[] {
   return globs.length === 0 ? [] : files.filter((file) => matchesAny(file.file, globs));
 }
 
+/** Udział procentowy pokrycia pojedynczego pliku. */
 function filePercent(file: FileCoverage): number {
   return ratio(file.hit, file.found);
 }
@@ -152,3 +169,10 @@ function fileDrops(current: readonly FileCoverage[], baseline: readonly FileCove
 
 export { parseLcov, parseGoProfile, parseCobertura, parseCoverage, totalsOf, criticalFiles, filePercent, fileDrops, ratio };
 export type { FileCoverage, CoverageTotals };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: magazyn wpisów i metadanych raportu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł utrwala i odczytuje ręczne wpisy raportu oraz jego tytuł i streszczenie
+//   w obszarze sesji; waliduje wpisy wobec limitów Operatora, spłaszcza białe znaki, maskuje
+//   sekrety i pomija wpisy powtarzające wcześniejsze o tym samym rodzaju i tekście. Zapis
+//   obejmuje pliki wpisów i metadanych w obszarze sesji.
+// Zależności: moduł standardowy node:fs i node:path, procedury rdzenia sektora narzędzi
+//   natywnych (znacznik czasu, maskowanie sekretów, ToolError), kontekst narzędzia, funkcja
+//   odczytu plików wierszy JSON oraz ustawienia Operatora programu sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +20,9 @@ import type { ToolContext } from "../core/index.ts";
 import { readJsonLines } from "./common.ts";
 import type { SessionSettings } from "./settings.ts";
 
+/** Rodzaje ręcznych wpisów raportu: wykonane, problemy, decyzje oraz następne kroki. */
 const KINDS = ["done", "problem", "decision", "next"] as const;
+/** Pojedynczy rodzaj ręcznego wpisu raportu z listy KINDS. */
 type Kind = (typeof KINDS)[number];
 
 /** Wpis ręczny raportu zapisany w `items.jsonl`. */
@@ -20,11 +33,13 @@ interface ReportItem {
   ref?: string;
 }
 
+/** Metadane raportu: tytuł i streszczenie zapisane na żądanie wywołującego. */
 interface ReportMeta {
   title?: string;
   summary?: string;
 }
 
+/** Wynik dopisania wpisów: wpisy dodane, liczba pominiętych powtórzeń i łączna liczba wpisów. */
 interface AddOutcome {
   added: ReportItem[];
   duplicates: number;
@@ -76,6 +91,7 @@ function readItems(nativeDir: string): ReportItem[] {
   });
 }
 
+/** Odczytuje metadane raportu z obszaru sesji; brak albo niepoprawny plik daje obiekt pusty. */
 function readMeta(nativeDir: string): ReportMeta {
   try {
     const parsed: unknown = JSON.parse(readFileSync(join(nativeDir, REPORT_AREA, META_FILE), "utf8"));
@@ -118,3 +134,11 @@ function saveMeta(context: ToolContext, nativeDir: string, title: string | undef
 
 export { KINDS, REPORT_AREA, cleanItems, readItems, readMeta, addItems, saveMeta };
 export type { Kind, ReportItem, ReportMeta, AddOutcome };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

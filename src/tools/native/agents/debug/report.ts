@@ -1,6 +1,13 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: report (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł składa tekstową prezentację przebiegu debugowania: jednowierszowy stan,
+//   wynik końcowy z potwierdzeniem pokrycia albo wykazem braków, wykaz edycji oraz wiersz wykazu.
+// Zależności: funkcje i typy modułów `findings`, `ledger` i `types`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { findingsText } from "./findings.ts";
 import { percent, unreadText } from "./ledger.ts";
@@ -23,7 +30,12 @@ function limitText(limit: RunLimit): string {
   return parts.length === 0 ? "bez limitu" : parts.join(", ");
 }
 
-/** Jednowierszowy stan przebiegu: pokrycie, pliki, wiersze, edycje, czas, tokeny. */
+/**
+ * Składa jednowierszowy stan przebiegu z pokryciem, liczbami plików i wierszy, edycjami, czasem i tokenami.
+ *
+ * @param record Rekord przebiegu debugowania.
+ * @returns Jednowierszowy opis stanu przebiegu.
+ */
 function statusLine(record: RunRecord): string {
   const { totals } = record;
   return [
@@ -46,7 +58,15 @@ function confirmation(record: RunRecord): string {
   return "pokrycie niepełne; nieodczytane:";
 }
 
-/** Wynik końcowy przebiegu: stan, potwierdzenie pokrycia albo wykaz braków, ustalenia, edycje. */
+/**
+ * Składa wynik końcowy przebiegu: stan, potwierdzenie pokrycia albo wykaz braków, ustalenia i edycje.
+ *
+ * @param record Rekord przebiegu debugowania.
+ * @param findings Ustalenia przebiegu.
+ * @param unread Wykaz plików nieodczytanych w całości.
+ * @param directory Katalog plików przebiegu.
+ * @returns Tekstowy wynik końcowy przebiegu.
+ */
 function resultText(record: RunRecord, findings: readonly Finding[], unread: readonly UnreadFile[], directory: string): string {
   const lines = [statusLine(record), confirmation(record)];
   if (record.state !== "complete") lines.push(unreadText(unread, RESULT_UNREAD_FILES) || "brak");
@@ -61,3 +81,11 @@ function listLine(record: RunRecord): string {
 }
 
 export { STATE_LABELS, statusLine, resultText, editsText, listLine, duration, limitText };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

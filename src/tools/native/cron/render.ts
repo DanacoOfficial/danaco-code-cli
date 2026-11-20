@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: prezentacja wyników programu harmonogramu sesji Code CLI.
+// Odpowiedzialność: moduł składa dane strukturalne oraz wiersze tekstowe opisujące zadania i ich
+// uruchomienia, weryfikuje wybór pól wyniku oraz udostępnia wspólne parametry schematu zgodne z
+// protokołem obsługiwanym przez narzędzia.
+// Zależności: moduł korzysta z funkcji formatujących oraz typów rdzenia narzędzi, a także z modułów
+// schedule i store programu harmonogramu.
 
 import { formatDuration, ToolError } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolResult } from "../core/index.ts";
@@ -8,6 +16,7 @@ import { formatMoment } from "./schedule.ts";
 import { statusOf } from "./store.ts";
 import type { RunEntry, TaskDefinition, TaskRuntime } from "./store.ts";
 
+/** Poziom szczegółowości wiersza opisującego zadanie w wyniku. */
 type Verbosity = "quiet" | "normal" | "verbose";
 
 /** Parametry wspólne zgodne z MCP. */
@@ -30,6 +39,7 @@ function localIso(moment: number | null): string | null {
   return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
 }
 
+/** Zwraca etykietę harmonogramu zadania: wyrażenie cykliczne albo opis terminu jednorazowego. */
 function scheduleLabel(definition: TaskDefinition, now: number): string {
   return definition.schedule ?? "jednorazowo " + formatMoment(definition.at, now);
 }
@@ -67,6 +77,7 @@ function lastPart(runtime: TaskRuntime, now: number): string {
   return " ostatnie " + outcome;
 }
 
+/** Składa wiersz szczegółów zadania: akcję (polecenie albo komunikat) oraz zestawienie czynnych ograniczeń. */
 function detailLine(definition: TaskDefinition, now: number): string {
   const action = definition.command === null ? "komunikat: " + (definition.message ?? "") : "polecenie: " + definition.command;
   const limits = [
@@ -95,12 +106,14 @@ function taskLine(definition: TaskDefinition, runtime: TaskRuntime, now: number,
   return verbosity === "verbose" ? line + "\n" + detailLine(definition, now) : line;
 }
 
+/** Zwraca zwięzłe słowo opisujące wynik uruchomienia na podstawie jego stanu oraz kodu wyjścia. */
 function runWord(entry: Pick<RunEntry, "state" | "exit">): string {
   if (entry.state === "ok") return "OK";
   if (entry.state === "exit") return "EXIT " + entry.exit;
   return { timeout: "TIMEOUT", stopped: "STOP", message: "komunikat", rejected: "odrzucone" }[entry.state];
 }
 
+/** Składa wiersz historii pojedynczego uruchomienia: chwilę, wyzwalacz, wynik, czas trwania oraz pliki. */
 function historyLine(entry: RunEntry, now: number): string {
   const parts = [formatMoment(entry.at, now), entry.trigger === "manual" ? "ręcznie" : "termin", runWord(entry), formatDuration(entry.duration_ms), entry.work ?? "", entry.output ?? ""];
   return "  " + parts.filter((part) => part !== "").join(" ");
@@ -110,6 +123,7 @@ function pick(row: Record<string, unknown>, fields: readonly string[]): Record<s
   return Object.fromEntries(fields.filter((field) => field in row).map((field) => [field, row[field]]));
 }
 
+/** Odczytuje poziom szczegółowości z parametrów wywołania, przyjmując wartość `normal`, gdy go nie podano. */
 function verbosityOf(input: Record<string, unknown>): Verbosity {
   const value = input["verbosity"];
   return value === "quiet" || value === "verbose" ? value : "normal";
@@ -135,3 +149,9 @@ function present(input: Record<string, unknown>, rows: Record<string, unknown>[]
 
 export { SHARED, taskData, taskLine, detailLine, historyLine, runWord, checkFields, present, verbosityOf, localIso, scheduleLabel };
 export type { Verbosity };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

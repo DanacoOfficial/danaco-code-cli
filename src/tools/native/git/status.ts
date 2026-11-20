@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/status (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie odczytu stanu repozytorium: gałąź,
+//   śledzenie zdalne, operację w toku, znacznik gałęzi chronionej oraz zmiany w indeksie,
+//   zmiany robocze, pliki nieśledzone i konflikty pogrupowane według katalogu, dla jednego
+//   albo wielu repozytoriów jednym wywołaniem.
+// Zależności: funkcja `defineTool` i typy kontekstu z sektora rdzenia narzędzi oraz
+//   moduły `common`, `patch`, `policy` i `runner` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -10,6 +20,7 @@ import { parseNumstat } from "./patch.ts";
 import { isProtectedBranch } from "./policy.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 
+/** Pozycja stanu pliku: ścieżka, nazwa sprzed zmiany nazwy oraz znaki stanu w indeksie i w drzewie roboczym. */
 interface StatusEntry {
   path: string;
   from: string;
@@ -19,6 +30,7 @@ interface StatusEntry {
   worktree: string;
 }
 
+/** Rozpoznany stan repozytorium: gałąź, identyfikator rewizji, śledzenie zdalne oraz wykazy zmian indeksu, zmian roboczych, plików nieśledzonych i konfliktów. */
 interface ParsedStatus {
   branch: string;
   oid: string;
@@ -31,6 +43,7 @@ interface ParsedStatus {
   conflicts: StatusEntry[];
 }
 
+/** Stan repozytorium rozszerzony o korzeń, nazwę operacji w toku oraz znacznik gałęzi chronionej. */
 interface RepoStatus extends ParsedStatus {
   root: string;
   operation: string;
@@ -196,3 +209,11 @@ const gitStatus = defineTool<Input>({
 
 export { gitStatus, parseStatus, changedPaths };
 export type { StatusEntry, ParsedStatus, RepoStatus };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

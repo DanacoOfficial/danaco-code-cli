@@ -1,9 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Dekoder zdarzeń serwera (SSE): dzieli strumień bajtów na wiersze (LF, CR, CRLF, także między
-// fragmentami) i składa zdarzenia z pól event i data.
+// Moduł: sse (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł dekoduje strumień zdarzeń serwera (SSE), dzieląc strumień bajtów na
+//   wiersze z obsługą zakończeń LF, CR oraz CRLF, także na granicy fragmentów, i składa zdarzenia
+//   z pól event oraz data.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 interface ServerSentEvent {
   event: string | null;
@@ -84,7 +88,7 @@ class LineDecoder {
 
 const NO_BODY_MESSAGE = "Attempted to iterate over a response with no body";
 
-/** Iteruje po zdarzeniach strumienia; zdarzenie bez kończącego pustego wiersza jest tracone, chyba że resztką był sam CR. */
+/** Iteruje po zdarzeniach strumienia; zdarzenie bez kończącego pustego wiersza jest tracone, z wyjątkiem sytuacji, gdy resztką pozostał sam znak CR. */
 async function* iterateSse(body: ReadableStream<Uint8Array>, signal?: AbortSignal): AsyncGenerator<ServerSentEvent> {
   const lines = new LineDecoder();
   const sse = new SseDecoder();
@@ -115,3 +119,9 @@ function sseFromResponse(response: Response, signal?: AbortSignal): AsyncGenerat
 
 export type { ServerSentEvent };
 export { SseDecoder, LineDecoder, iterateSse, sseFromResponse, NO_BODY_MESSAGE, BOM };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

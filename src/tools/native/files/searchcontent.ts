@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/searchcontent (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie przeszukiwania treści plików wyrażeniem
+//   regularnym. Przygotowuje żądanie wyszukiwania, przetwarza trafienia (ograniczenie do stref
+//   składni, dopisanie obejmującego elementu, porządkowanie według trafności), składa wynik
+//   w trybach wykazu plików, liczników i treści, a dla dużej liczby trafień tworzy skrót,
+//   z poszanowaniem kontroli dostępu i stronicowania.
+// Zależności: moduły `node:fs` i `node:path`, funkcje definicji narzędzia i typy z sektora
+//   rdzenia narzędzi, funkcje analizy struktury z programu bezpieczeństwa oraz moduły `common`,
+//   `lines`, `rg` i `settings` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, statSync } from "node:fs";
 import { dirname, extname } from "node:path";
@@ -237,6 +249,7 @@ function dedupeRows(files: readonly FileHits[], shaping: Shaping): string[] {
   return [...counts].sort((a, b) => b[1] - a[1]).map(([text, count]) => (count > 1 ? String(count) + "× " : "") + text);
 }
 
+/** Złożony wynik przedstawienia trafień: tekst wyniku oraz przesunięcie kolejnej strony albo jego brak. */
 interface Rendered {
   text: string;
   next: number | null;
@@ -303,6 +316,16 @@ function rgMode(input: Input, shaping: Shaping, patterns: readonly string[]): Rg
   return needsRows ? "json" : "count";
 }
 
+/**
+ * Realizuje wywołanie narzędzia przeszukiwania treści: składa żądanie, uruchamia wyszukiwanie,
+ * odfiltrowuje ścieżki chronione, przetwarza i porządkuje trafienia oraz składa wynik w trybie
+ * wybranym przez wywołanie.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (wzorce, ścieżki, tryb wyniku, parametry wspólne).
+ * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, katalog roboczy,
+ *   zmienne środowiskowe oraz uruchamianie procesu wyszukiwania.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia z trafieniami w wybranym trybie.
+ */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = readFilesSettings(context.env);
   const patterns = patternsOf(input);
@@ -334,6 +357,7 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   return finishResult(input, rendered.text, { ...data, next_cursor: rendered.next === null ? null : String(rendered.next) });
 }
 
+/** Definicja narzędzia `SearchContent` udostępniającego przeszukiwanie treści plików wyrażeniem regularnym. */
 const searchContent: ToolDefinition = defineTool<Input>({
   name: "SearchContent",
   title: "Wyszukiwanie treści",
@@ -386,3 +410,11 @@ const searchContent: ToolDefinition = defineTool<Input>({
 });
 
 export { searchContent, rankScore, isDefinition };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

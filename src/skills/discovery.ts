@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Odkrywanie katalogów umiejętności w kolejności: projekt, użytkownik, lista DIRS, pluginy (projekt wygrywa).
+// -----------------------------------------------------------------------------
+// Moduł: discovery (sektor umiejętności Danaco Code).
+// Odpowiedzialność: moduł wyznacza katalogi umiejętności w kolejności
+//   pierwszeństwa — katalog projektu, katalog użytkownika, katalogi z listy
+//   DIRS oraz katalogi dostarczane przez pluginy — rozwijając przedrostek
+//   katalogu domowego i usuwając powtórzenia, przy czym katalog projektu ma
+//   pierwszeństwo.
+// Zależności: moduł katalogu domowego i ścieżek środowiska wykonawczego, moduł
+//   konfiguracji oraz grupa konfiguracji umiejętności.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -11,10 +19,22 @@ import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { SKILLS } from "./keys.ts";
 
+/**
+ * Źródło katalogów umiejętności dostarczanych przez pluginy. Metoda
+ * `skillDirectories` zwraca bezwzględne ścieżki katalogów umiejętności
+ * udostępnianych przez zainstalowane pluginy.
+ */
 interface PluginSkillSource {
   skillDirectories(): readonly string[];
 }
 
+/**
+ * Parametry odkrywania katalogów umiejętności. Pole `cwd` wskazuje katalog
+ * roboczy projektu, `projectDirName` nazwę katalogu umiejętności w projekcie,
+ * `userDir` katalog umiejętności użytkownika, `extraDirs` dodatkowe katalogi z
+ * konfiguracji, `home` opcjonalny katalog domowy używany przy rozwijaniu
+ * przedrostka, a `pluginSource` opcjonalne źródło katalogów z pluginów.
+ */
 interface DiscoveryOptions {
   cwd: string;
   projectDirName: string;
@@ -24,6 +44,15 @@ interface DiscoveryOptions {
   pluginSource?: PluginSkillSource;
 }
 
+/**
+ * Rozwija przedrostek katalogu domowego w ścieżce. Samodzielny znak tyldy
+ * zastępuje katalogiem domowym, a przedrostek złożony z tyldy i ukośnika
+ * łączy z katalogiem domowym; pozostałe ścieżki pozostają bez zmian.
+ *
+ * @param path Ścieżka, w której rozwijany jest przedrostek katalogu domowego.
+ * @param home Bezwzględna ścieżka katalogu domowego.
+ * @returns Ścieżka z rozwiniętym przedrostkiem katalogu domowego.
+ */
 function expandHome(path: string, home: string): string {
   if (path === "~") return home;
   if (path.startsWith("~/")) return join(home, path.slice(2));
@@ -41,7 +70,15 @@ function dedupe(paths: readonly string[]): string[] {
   return result;
 }
 
-/** Zwraca katalogi w kolejności pierwszeństwa, z rozwinięciem ~ i usunięciem powtórzeń. */
+/**
+ * Wyznacza katalogi umiejętności w kolejności pierwszeństwa. Lista powstaje z
+ * katalogu projektu, katalogu użytkownika, katalogów dodatkowych oraz katalogów
+ * dostarczanych przez pluginy; przedrostek katalogu domowego zostaje rozwinięty,
+ * a powtórzenia usunięte z zachowaniem pierwszego wystąpienia.
+ *
+ * @param options Parametry odkrywania katalogów umiejętności.
+ * @returns Lista bezwzględnych ścieżek katalogów w kolejności pierwszeństwa.
+ */
 function discoverSkillDirectories(options: DiscoveryOptions): string[] {
   const home = options.home ?? homedir();
   const ordered: string[] = [join(options.cwd, options.projectDirName), expandHome(options.userDir, home)];
@@ -50,7 +87,17 @@ function discoverSkillDirectories(options: DiscoveryOptions): string[] {
   return dedupe(ordered);
 }
 
-/** Buduje opcje z grupy SKILLS i odkrywa katalogi; źródło pluginów jest opcjonalne. */
+/**
+ * Buduje parametry odkrywania z grupy konfiguracji umiejętności i wyznacza
+ * katalogi. Źródło katalogów z pluginów jest opcjonalne i zostaje uwzględnione
+ * tylko wtedy, gdy zostało przekazane.
+ *
+ * @param cwd Katalog roboczy projektu.
+ * @param env Źródło zmiennych konfiguracji, z którego odczytywana jest grupa
+ *   ustawień umiejętności.
+ * @param pluginSource Opcjonalne źródło katalogów umiejętności z pluginów.
+ * @returns Lista bezwzględnych ścieżek katalogów w kolejności pierwszeństwa.
+ */
 function skillDirectoriesFromEnv(cwd: string, env: EnvSource, pluginSource?: PluginSkillSource): string[] {
   const values = readGroup(SKILLS, env);
   return discoverSkillDirectories({
@@ -64,3 +111,11 @@ function skillDirectoriesFromEnv(cwd: string, env: EnvSource, pluginSource?: Plu
 
 export { discoverSkillDirectories, skillDirectoriesFromEnv, expandHome };
 export type { DiscoveryOptions, PluginSkillSource };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

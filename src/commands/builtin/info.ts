@@ -3,18 +3,38 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenia informacyjne pokazują stan sesji bez jej zmiany: koszt, zajętość kontekstu, wersję
-// oraz zbiorczy status. Każde zwraca gotowy tekst zbudowany z migawki stanu przekazanej w kontekście.
+// Moduł: wbudowane polecenia informacyjne wiersza poleceń „/” Danaco Code.
+// Odpowiedzialność: moduł udostępnia polecenia przedstawiające stan sesji bez jego zmiany, to jest
+// koszt, zajętość okna kontekstu, wersję produktu i protokołu oraz zbiorczy status; każde polecenie
+// buduje tekst wyłącznie z migawki stanu przekazanej w kontekście. Moduł udostępnia też funkcję
+// tworzącą migawkę raportu zajętości wykorzystywaną przez te polecenia.
+// Zależności: moduł korzysta z typu ContextReport modułu rdzenia oraz z typów Command, CommandContext
+// i ContextSnapshot modułu typów poleceń.
 
 import type { ContextReport } from "../../core/index.ts";
 import type { Command, CommandContext, ContextSnapshot } from "../types.ts";
 
+/**
+ * Oblicza udział części w całości i zwraca go w postaci zaokrąglonej wartości procentowej.
+ *
+ * @param part Wartość cząstkowa.
+ * @param whole Wartość całkowita będąca podstawą udziału.
+ * @returns Napis z wartością procentową zaokrągloną do liczby całkowitej albo znak myślnika, gdy
+ *   całość nie jest dodatnia.
+ */
 function percent(part: number, whole: number): string {
   if (whole <= 0) return "—";
   return String(Math.round((part / whole) * 100)) + "%";
 }
 
-/** Migawka raportu zajętości sesji dla kontekstu poleceń w terminalu i w trybie usługi. */
+/**
+ * Buduje migawkę raportu zajętości okna kontekstu na potrzeby poleceń informacyjnych, niezależną od
+ * trybu uruchomienia produktu.
+ *
+ * @param report Pełny raport zajętości okna kontekstu z rdzenia sesji.
+ * @returns Migawka zajętości zawierająca okno i próg automatycznej kompakcji, poziom zajętości oraz
+ *   opcjonalny wskaźnik i komunikat.
+ */
 function contextSnapshot(report: ContextReport): ContextSnapshot {
   return {
     autoCompactWindow: report.autoCompactWindow,
@@ -27,7 +47,13 @@ function contextSnapshot(report: ContextReport): ContextSnapshot {
   };
 }
 
-/** Okno i próg autokompakcji, poziom zajętości oraz wskaźnik pierwowzoru, gdy host je podaje. */
+/**
+ * Buduje wiersze opisujące automatyczną kompakcję i poziom zajętości okna kontekstu na podstawie
+ * migawki stanu, dołączając wskaźnik oraz komunikat, gdy host je udostępnia.
+ *
+ * @param ctx Migawka stanu sesji zawierająca opcjonalny raport zajętości kontekstu.
+ * @returns Lista wierszy opisu zajętości; pusta lista, gdy raport zajętości jest niedostępny.
+ */
 function contextLines(ctx: CommandContext): string[] {
   const report = ctx.context;
   if (report === undefined) return [];
@@ -40,6 +66,7 @@ function contextLines(ctx: CommandContext): string[] {
   return lines;
 }
 
+/** Polecenie przedstawiające koszt bieżącej sesji w dolarach wraz z liczbą wykonanych tur. */
 const cost: Command = {
   name: "cost",
   aliases: [],
@@ -51,6 +78,7 @@ const cost: Command = {
   }),
 };
 
+/** Polecenie przedstawiające zajętość okna kontekstu wraz z opisem automatycznej kompakcji. */
 const context: Command = {
   name: "context",
   aliases: [],
@@ -62,6 +90,7 @@ const context: Command = {
   }),
 };
 
+/** Polecenie przedstawiające wersję produktu Danaco Code oraz wersję protokołu. */
 const version: Command = {
   name: "version",
   aliases: [],
@@ -71,6 +100,8 @@ const version: Command = {
   run: (_args, ctx) => ({ text: "Danaco Code " + (ctx.danacoVersion || "—") + ", protokół " + (ctx.protocolVersion || "—") + "." }),
 };
 
+/** Polecenie przedstawiające zbiorczy status sesji: wersję, model, tryb uprawnień, katalog
+ * roboczy, identyfikator sesji oraz liczbę narzędzi i serwerów MCP. */
 const status: Command = {
   name: "status",
   aliases: [],
@@ -91,8 +122,19 @@ const status: Command = {
   },
 };
 
+/**
+ * Zwraca zestaw wbudowanych poleceń informacyjnych.
+ *
+ * @returns Lista definicji poleceń informacyjnych: kosztu, kontekstu, wersji oraz statusu.
+ */
 function infoCommands(): Command[] {
   return [cost, context, version, status];
 }
 
 export { contextSnapshot, infoCommands };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

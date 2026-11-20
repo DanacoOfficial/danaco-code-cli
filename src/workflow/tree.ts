@@ -1,31 +1,63 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Budowa i walidacja drzewa węzłów workflow.
+// Moduł: budowa i walidacja drzewa węzłów workflow Code CLI.
+// Odpowiedzialność: moduł udostępnia mutowalne drzewo workflow gromadzące węzły i korzeń, metodę
+// wyznaczania identyfikatorów węzłów podrzędnych zależnie od rodzaju węzła oraz walidację sprawdzającą
+// istnienie korzenia i obecność każdego wskazanego dziecka przed wydaniem zwalidowanego workflow.
+// Zależności: moduł korzysta z klasy DanacoError oraz funkcji err, newId i ok modułu shared, typu
+// Result modułu shared, a także z typów NodeId, Workflow i WorkflowNode modułu types.
 
 import { DanacoError, err, newId, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { NodeId, Workflow, WorkflowNode } from "./types.ts";
 
-/** Drzewo workflow w budowie z walidacją odwołań. */
+/** Mutowalne drzewo workflow w budowie wraz z walidacją odwołań między węzłami. */
 class WorkflowTree {
   private readonly nodes: Map<NodeId, WorkflowNode>;
   private rootId: NodeId | undefined;
   constructor() {
     this.nodes = new Map();
   }
+
+  /**
+   * Dodaje węzeł do drzewa pod jego identyfikatorem, nadpisując wcześniejszy węzeł o tym samym identyfikatorze.
+   *
+   * @param node Węzeł dodawany do drzewa.
+   * @returns Dodany węzeł.
+   */
   add(node: WorkflowNode): WorkflowNode {
     this.nodes.set(node.id, node);
     return node;
   }
+
+  /**
+   * Ustawia identyfikator korzenia drzewa workflow.
+   *
+   * @param id Identyfikator węzła ustawianego jako korzeń.
+   */
   setRoot(id: NodeId): void {
     this.rootId = id;
   }
+
+  /**
+   * Zwraca węzeł o podanym identyfikatorze albo wartość undefined, gdy węzeł nie istnieje.
+   *
+   * @param id Identyfikator poszukiwanego węzła.
+   * @returns Węzeł o podanym identyfikatorze albo undefined.
+   */
   get(id: NodeId): WorkflowNode | undefined {
     return this.nodes.get(id);
   }
-  /** Identyfikatory dzieci węzła zależnie od rodzaju; agent nie ma dzieci. */
+
+  /**
+   * Wyznacza identyfikatory węzłów podrzędnych danego węzła zależnie od jego rodzaju.
+   *
+   * @param id Identyfikator węzła, którego dzieci są wyznaczane.
+   * @returns Lista identyfikatorów węzłów podrzędnych; węzeł agenta oraz węzeł nieistniejący nie mają dzieci.
+   */
   childrenOf(id: NodeId): NodeId[] {
     const node = this.nodes.get(id);
     if (!node) return [];
@@ -44,7 +76,14 @@ class WorkflowTree {
         return [];
     }
   }
-  /** Wymaga istniejącego korzenia i obecności każdego wskazanego dziecka. */
+
+  /**
+   * Waliduje drzewo przez sprawdzenie istnienia korzenia oraz obecności każdego wskazanego dziecka.
+   *
+   * @returns Wynik pomyślny ze zwalidowanym workflow albo błąd opisujący brak korzenia, nieistniejący
+   * korzeń bądź odwołanie do nieobecnego węzła.
+   * @remarks Pomyślna walidacja nadaje workflow nowy identyfikator z przedrostkiem "wf-".
+   */
   validate(): Result<Workflow, DanacoError> {
     if (this.rootId === undefined) {
       return err(new DanacoError("workflow_no_root", "The workflow has no root node."));
@@ -67,8 +106,19 @@ class WorkflowTree {
   }
 }
 
+/**
+ * Tworzy nowy identyfikator węzła z przedrostkiem "node-".
+ *
+ * @returns Świeży identyfikator węzła.
+ */
 function makeNodeId(): NodeId {
   return newId("node-");
 }
 
 export { WorkflowTree, makeNodeId };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

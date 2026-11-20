@@ -1,15 +1,23 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/worker-retire.
 //
-// Decyzja, czy nadzorca może łagodnie wycofać proces roboczy. Wycofanie wymaga, aby proces nie
-// miał pracy w toku i aby zadanie było rozliczone albo bezczynne. Moduł rozpoznaje też pustą sesję,
-// zaparkowaną kopię sesji i porzuconą przestarzałą wersję oraz nazywa przyczynę wycofania.
+// Odpowiedzialność: moduł rozstrzyga, czy nadzorca może łagodnie wycofać proces roboczy. Wycofanie
+// wymaga, aby proces nie miał pracy w toku, a zadanie było rozliczone albo bezczynne. Moduł rozpoznaje
+// także pustą sesję, zaparkowaną kopię sesji oraz porzuconą przestarzałą wersję i nazywa przyczynę
+// wycofania.
+//
+// Zależności: stałe stanu i ocena rozliczenia z modułu agents/job-state; rodzaje pracy w toku
+// z modułu agents/worker-phase.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { AWAITING_PROMPT, SESSION_CRON, isSettled } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
 import { ARTIFACT_WATCH, NON_BLOCKING_KINDS } from "./worker-phase.ts";
 
+/** Przyczyna odmowy wycofania procesu roboczego. */
 type RetireRefusal =
   | "in-progress"
   | "no-state"
@@ -25,8 +33,10 @@ type RetireRefusal =
   | "routine"
   | "grace";
 
+/** Przyczyna wycofania procesu roboczego. */
 type RetireCause = "stale-spare" | "empty-idle" | "abandoned-stale" | "settled" | "idle-prompt";
 
+/** Rozstrzygnięcie wycofania: odmowa z przyczyną albo wycofanie z przyczyną, czasem bezczynności oraz opcjonalnym usunięciem katalogu zadania. */
 type RetireDecision =
   | { retired: false; reason: RetireRefusal }
   | { retired: true; cause: RetireCause; idleMs: number; deleteJobDirectory?: true };
@@ -35,6 +45,7 @@ function refuse(reason: RetireRefusal): RetireDecision {
   return { retired: false, reason };
 }
 
+/** Fakty oceny wycofania procesu: stan przejściowy, wynik, dołączeni, zarządzanie przez host, przypięcie oraz znaczniki czasu. */
 interface RetireFacts {
   transitioning: boolean;
   hasOutcome: boolean;
@@ -46,6 +57,7 @@ interface RetireFacts {
   now: number;
 }
 
+/** Okna czasowe oceny wycofania: bezczynność, połączenie mostkowe, zajętość po przejęciu, okres łaski pustej sesji oraz martwa epoka. */
 interface RetireWindows {
   idleMs: number;
   bridgedMs: number;
@@ -58,7 +70,14 @@ function hasRecentInput(facts: RetireFacts, idleMs: number): boolean {
   return facts.lastInputAt !== undefined && facts.now - facts.lastInputAt < idleMs;
 }
 
-/** Kolejność odmów jest zgodna z pierwowzorem. Wynik `undefined` pozwala odczytać stan zadania. */
+/**
+ * Wykonuje wstępną ocenę wycofania procesu przed odczytem stanu zadania. Kolejność odmów jest istotna,
+ * a wynik undefined pozwala przejść do odczytu stanu zadania.
+ *
+ * @param facts Fakty oceny wycofania.
+ * @param windows Okna czasowe oceny wycofania.
+ * @returns Rozstrzygnięcie odmowy albo wartość undefined, gdy wstępna ocena nie wyklucza wycofania.
+ */
 function retirePrecheck(facts: RetireFacts, windows: RetireWindows): RetireDecision | undefined {
   if (facts.transitioning) return refuse("in-progress");
   if (facts.hasOutcome) return refuse("no-state");
@@ -72,8 +91,13 @@ function retirePrecheck(facts: RetireFacts, windows: RetireWindows): RetireDecis
 }
 
 /**
- * Zaparkowana kopia sesji pracuje, jest zablokowana, czeka na pierwsze polecenie i pochodzi z sesji
- * interaktywnej. Wymaga wersji procesu znającej parkowanie albo zapisanej liczby obserwacji.
+ * Ustala, czy zadanie jest zaparkowaną bezczynną kopią sesji. Taka kopia pracuje, jest zablokowana,
+ * oczekuje na pierwsze polecenie i pochodzi z sesji interaktywnej; wymaga wersji procesu znającej
+ * parkowanie albo zapisanej liczby obserwacji.
+ *
+ * @param job Stan zadania.
+ * @param versionKnowsParking Znacznik, czy wersja procesu zna parkowanie.
+ * @returns Wartość prawdziwa, gdy zadanie jest zaparkowaną bezczynną kopią sesji; inaczej fałszywa.
  */
 function isParkedIdleFork(job: JobState, versionKnowsParking: boolean): boolean {
   const known = versionKnowsParking || job.inFlight?.drainableMonitors !== undefined;
@@ -86,6 +110,7 @@ function isParkedIdleFork(job: JobState, versionKnowsParking: boolean): boolean 
   );
 }
 
+/** Dane odczytane przy ocenie wycofania: stan zadania, źródło, czas utworzenia oraz znaczniki trybu i wersji. */
 interface RetireRead {
   job: JobState | null;
   source: string;
@@ -162,6 +187,7 @@ function isAbandonedStale(job: JobState, read: RetireRead, now: number, epochMs:
   );
 }
 
+/** Widok pracy w toku używany przy ocenie wycofania: liczba opróżnionych monitorów oraz rodzaje pracy. */
 interface InFlightView {
   drained: number;
   kinds: string[];
@@ -175,8 +201,8 @@ function inFlightView(job: JobState, read: RetireRead, abandoned: boolean): InFl
 }
 
 /**
- * Brak liczników jest liczony jak praca w toku, chyba że zadanie porzuciła wersja bez rodowodu
- * interaktywnego.
+ * Ustala przyczynę odmowy wycofania wynikającą z pracy w toku. Brak liczników jest traktowany jak
+ * praca w toku, o ile zadania nie porzuciła wersja bez rodowodu interaktywnego.
  */
 function inFlightRefusal(
   job: JobState,
@@ -227,7 +253,15 @@ function retireWithState(
   return { retired: true, cause: retireCause(job, read, view, retirable), idleMs };
 }
 
-/** Kolejność sprawdzeń jest zgodna z pierwowzorem; ocena zadania ze stanem następuje na końcu. */
+/**
+ * Ocenia wycofanie procesu po odczycie stanu zadania. Kolejność sprawdzeń jest istotna, a ocena
+ * zadania ze stanem następuje na końcu.
+ *
+ * @param facts Fakty oceny wycofania.
+ * @param read Dane odczytane przy ocenie.
+ * @param windows Okna czasowe oceny wycofania.
+ * @returns Rozstrzygnięcie wycofania procesu roboczego.
+ */
 function retireAfterRead(
   facts: RetireFacts,
   read: RetireRead,
@@ -252,3 +286,8 @@ export type {
   RetireWindows,
   RetireRead,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

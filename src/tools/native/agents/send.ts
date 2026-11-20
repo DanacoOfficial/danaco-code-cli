@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: send (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentSend, które doręcza wiadomość wskazanym
+//   agentom w tle, wznawia agentów niepracujących, kolejkuje wiadomości po bieżącej turze albo
+//   przerywa krok, a następnie zwraca odpowiedź agenta jako wynik wywołania.
+// Zależności: klasa błędu, funkcja `defineTool` i typy rdzenia narzędzi natywnych oraz funkcje
+//   i typy modułów `common`, `report`, `store`, `turn` i `workspace`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineTool, errorText } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -68,6 +77,15 @@ async function sendToAgent(runtime: AgentsRuntime, record: AgentRecord, text: st
   return turnResult(runtime, finished, mode, summaryChars);
 }
 
+/**
+ * Realizuje wywołanie narzędzia AgentSend: sprawdza treść wiadomości, rozpoznaje wskazanych agentów,
+ * wymusza zgodę i doręcza wiadomość jednemu albo wielu agentom, składając ich odpowiedzi w jeden wynik.
+ *
+ * @param input Parametry wywołania z treścią wiadomości i wskazaniem agentów.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z odpowiedziami agentów; przy niepowodzeniu któregokolwiek doręczenia wynik jest oznaczony jako błąd.
+ * @throws ToolError, gdy treść wiadomości jest pusta lub przekracza dopuszczalną długość, albo gdy zgoda nie została udzielona.
+ */
 async function runSend(input: SendInput, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);
   const text = input.text.trim();
@@ -121,3 +139,11 @@ const agentSend = defineTool<SendInput>({
 
 export { agentSend, sendToAgent };
 export type { SendInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,10 +1,19 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Otwarcie sesji Code CLI: nowa sesja, wznowienie, rozwidlenie albo sesja bez zapisu na dysk. Magazyn
-// sesji łączy katalog sesji, transkrypt, dziennik zdarzeń i jądro sesji.
+// -----------------------------------------------------------------------------
+// Moduł: session-store (sektor session Danaco Code).
+// Odpowiedzialność: moduł otwiera magazyn sesji Code CLI i jest jedynym miejscem tworzenia tożsamości
+//   sesji. Moduł obsługuje utworzenie nowej sesji, wznowienie, rozwidlenie oraz sesję działającą bez
+//   utrwalania na dysku, wiążąc w jedną całość katalog sesji, plik transkryptu, dziennik zdarzeń oraz
+//   jądro sesji. Magazyn udostępnia zapis metadanych, synchronizację historii, kompakcję transkryptu
+//   po granicy kompakcji, ucięcie i przywrócenie gałęzi rozmowy oraz uporządkowane zamknięcie sesji.
+// Zależności: funkcje systemu plików, katalog domowy i tymczasowy, operacje na ścieżkach oraz generator
+//   identyfikatorów ze standardowej biblioteki środowiska uruchomieniowego, a także moduły sektora
+//   rdzenia, warstwy pośredniczącej modelu, konfiguracji Code CLI, rejestru transkryptu oraz moduły
+//   sektora session odpowiadające za wpisy, odczyt, kompakcję, obrazy, blokadę, migrację i jądro sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -49,6 +58,7 @@ import type {
 const DIRECTORY_MODE = 0o700;
 const SAFE_SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
+/** Opcje otwarcia magazynu sesji: środowisko, katalog roboczy, model, punkt wejścia oraz porty sesji. */
 interface SessionStoreOptions {
   env: EnvSource;
   cwd: string;
@@ -98,11 +108,24 @@ interface Opened {
   cleanup?: () => void;
 }
 
+/**
+ * Wyznacza katalog główny sesji na podstawie konfiguracji Code CLI, przyjmując katalog domyślny w
+ * profilu użytkownika, gdy konfiguracja nie wskazuje innego.
+ *
+ * @param keys Konfiguracja Code CLI.
+ * @returns Bezwzględna ścieżka katalogu głównego sesji.
+ */
 function sessionsRoot(keys: EngineKeys): string {
   return keys.sessionsRoot ?? join(homedir(), ".danaco", "sessions");
 }
 
-/** Porty sesji z zapisem na dysk: obrazy jądra sesji w `$ROOT/<id>/images` i blokada `session.lock`. */
+/**
+ * Składa porty sesji utrwalanej na dysku: port obrazów jądra sesji oraz port blokady sesji.
+ *
+ * @param keys Konfiguracja Code CLI.
+ * @param env Źródło zmiennych konfiguracji.
+ * @returns Porty obrazów i blokady przeznaczone dla sesji z zapisem na dysk.
+ */
 function diskPorts(keys: EngineKeys, env: EnvSource): { images: ImagePort; lock: LockPort } {
   return { images: new SessionImages(sessionsRoot(keys), resolveCoreConfig(env)), lock: new SessionLock() };
 }
@@ -368,8 +391,16 @@ function storeOf(opened: Opened, options: SessionStoreOptions): SessionStore {
 }
 
 /**
- * Jedyne miejsce tworzenia tożsamości sesji: katalog, transkrypt i jądro sesji. Brak wznawianej sesji
- * kończy się błędem przed utworzeniem jakiegokolwiek katalogu.
+ * Otwiera magazyn sesji i jest jedynym miejscem tworzenia tożsamości sesji wraz z jej katalogiem,
+ * plikiem transkryptu oraz jądrem. Brak wznawianej sesji kończy się błędem zgłaszanym przed
+ * utworzeniem jakiegokolwiek katalogu.
+ *
+ * @param keys Konfiguracja Code CLI.
+ * @param launch Sposób otwarcia sesji: nowa sesja albo wznowienie.
+ * @param options Opcje otwarcia magazynu sesji.
+ * @returns Obietnica rozwiązywana otwartym magazynem sesji.
+ * @throws Błąd dziedziny wznowienia, gdy wznawianej sesji nie da się odnaleźć, oraz błąd dziedziny
+ *   sesji, gdy wskazany identyfikator sesji jest już zajęty.
  */
 async function openSessionStore(keys: EngineKeys, launch: SessionLaunch, options: SessionStoreOptions): Promise<SessionStore> {
   const opened = launch.kind === "new" ? await openNew(keys, launch, options) : await openResumed(keys, launch, options);
@@ -378,3 +409,11 @@ async function openSessionStore(keys: EngineKeys, launch: SessionLaunch, options
 
 export { diskPorts, openSessionStore, sessionsRoot };
 export type { SessionStoreOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

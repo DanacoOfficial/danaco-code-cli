@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: składanie tekstu wyniku programu zadań.
+// Odpowiedzialność: moduł formatuje wiersze i karty zadań, widoki listy, tablicy, drzewa i osi czasu,
+// pasek postępu, wpisy historii oraz tablicę Operatora, nie zmieniając stanu zadań.
+// Zależności: moduł korzysta z modułów graph i model.
 
 import { blocksMap, isReady, treeOrder, unresolved } from "./graph.ts";
 import { BOARD_ORDER, PRIORITY_RANK, STATUS_MARK, hashed, isResolved, sortIds } from "./model.ts";
@@ -41,6 +47,7 @@ function dueEpoch(due: string | undefined): number | null {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
+/** Czy zadanie otwarte przekroczyło termin due względem podanego czasu. */
 function isOverdue(task: TaskRecord, now: number): boolean {
   const due = dueEpoch(task.due);
   return due !== null && due < now && !isResolved(task.status);
@@ -61,6 +68,7 @@ function row(task: TaskRecord, tasks: TaskMap, options: RowOptions = {}): string
   return (options.indent ?? "") + cells.join(" ");
 }
 
+/** Porównanie zadań według priorytetu, a przy równym priorytecie według numeru zadania. */
 function byPriority(left: TaskRecord, right: TaskRecord): number {
   return PRIORITY_RANK[left.priority] - PRIORITY_RANK[right.priority] || Number(left.id) - Number(right.id);
 }
@@ -102,6 +110,7 @@ function listSections(items: readonly TaskRecord[], tasks: TaskMap, groupBy: str
   }));
 }
 
+/** Widok tablicy: sekcje zadań w kolejności statusów, każda posortowana według priorytetu. */
 function boardSections(items: readonly TaskRecord[], tasks: TaskMap, bar: boolean): Section[] {
   return BOARD_ORDER.map((status) => {
     const members = items.filter((task) => task.status === status).sort(byPriority);
@@ -109,6 +118,7 @@ function boardSections(items: readonly TaskRecord[], tasks: TaskMap, bar: boolea
   }).filter((section) => section.rows.length > 0);
 }
 
+/** Widok drzewa: zadania w porządku pola parent_id z wcięciem według głębokości. */
 function treeSections(items: TaskRecord[], tasks: TaskMap, bar: boolean): Section[] {
   return [{ title: null, rows: treeOrder(items).map(([depth, task]) => row(task, tasks, { bar, indent: "  ".repeat(depth) })) }];
 }
@@ -136,6 +146,7 @@ function timelineSections(items: readonly TaskRecord[], tasks: TaskMap, now: num
     .filter((section) => section.rows.length > 0);
 }
 
+/** Widok kosza sesji: wiersz na usunięte zadanie z czasem usunięcia i planem usunięcia. */
 function trashSections(trash: readonly TrashEntry[]): Section[] {
   return [{ title: null, rows: trash.map((entry) => "#" + entry.task.id + " " + entry.task.subject + " (usunięto " + stamp(entry.deletedAt) + ", " + entry.plan + ")") }];
 }
@@ -151,6 +162,7 @@ function renderSections(sections: readonly Section[], markdown: boolean): string
   return sections.every((section) => section.rows.length === 0) ? "0" : lines.join("\n");
 }
 
+/** Opis kryterium ukończenia zadania w postaci czytelnej dla człowieka. */
 function doneWhenText(criterion: DoneWhen): string {
   if (typeof criterion === "string") return criterion;
   if ("command" in criterion) return "polecenie `" + criterion.command + "` z kodem " + String(criterion.expect_exit);
@@ -165,6 +177,7 @@ function changeText(key: string, pair: [unknown, unknown]): string {
   return key + (key === "status" || key === "priority" ? " " + short(from) + "→" + short(to) : "");
 }
 
+/** Wiersz historii: rewizja, czas, zmienione pola i komentarz wpisu. */
 function historyLine(entry: HistoryEntry): string {
   const changes = Object.entries(entry.changes).map(([key, pair]) => changeText(key, pair));
   const comment = entry.comment === undefined ? "" : " „" + entry.comment + "”";
@@ -256,3 +269,9 @@ function boardFile(state: StoreState, session: string, now: number, bar: boolean
 
 export { stamp, dueEpoch, isOverdue, row, byPriority, summaryLine, listSections, boardSections, treeSections, timelineSections, trashSections, renderSections, doneWhenText, historyLine, card, boardFile };
 export type { Section, RowOptions, CardOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

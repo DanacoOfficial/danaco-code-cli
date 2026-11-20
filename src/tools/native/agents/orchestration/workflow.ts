@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: workflow (składowa orkiestracji programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentWorkflow, które uruchamia, wznawia, zatrzymuje
+//   i przedstawia drzewa przebiegu agentów w tle, waliduje drzewo, prowadzi je do końca pod limitem
+//   równoległości i budżetu oraz utrwala jego stan do wznowienia.
+// Zależności: klasa błędu, funkcja definiująca narzędzie poleceń i typy rdzenia narzędzi natywnych
+//   oraz funkcje i typy modułów `ports`, `render`, `runner`, `store` i `tree`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineCommandTool } from "../../core/index.ts";
 import type { EnvSource, JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../../core/index.ts";
@@ -124,6 +133,15 @@ async function execute(record: WorkflowRecord, root: NodeSpec, context: ToolCont
   }
 }
 
+/**
+ * Realizuje polecenie uruchomienia drzewa przebiegu: rozpoznaje i waliduje drzewo, składa rekord
+ * przebiegu i wykonuje go do końca.
+ *
+ * @param input Parametry wywołania opisujące drzewo, limity i wejście przebiegu.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z zestawieniem przebiegu i danymi strukturalnymi.
+ * @throws ToolError, gdy drzewo jest niepoprawne albo zgoda na uruchomienie agentów nie została udzielona.
+ */
 async function runCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const tree = sourceTree(input);
   const defaults = isRecord(input["defaults"]) ? input["defaults"] : {};
@@ -154,6 +172,14 @@ async function runCommand(input: Input, context: ToolContext): Promise<ToolResul
   return execute(record, root, context, agents);
 }
 
+/**
+ * Realizuje polecenie planu przebiegu: waliduje drzewo i zwraca plan bez uruchamiania agentów.
+ *
+ * @param input Parametry wywołania opisujące drzewo i limity.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z planem przebiegu.
+ * @throws ToolError, gdy drzewo jest niepoprawne.
+ */
 async function planCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const defaults = isRecord(input["defaults"]) ? input["defaults"] : {};
   const { parsed, root } = prepare(sourceTree(input), defaults, context.env);
@@ -194,6 +220,15 @@ function applyResumeLimits(record: WorkflowRecord, input: Input, env: EnvSource)
     throw new ToolError("budget_exhausted", "Budżet " + usd(record.budget_usd) + " jest wyczerpany (wydano " + usd(spent) + ").", "Wznowienie wymaga większego budget_usd.");
 }
 
+/**
+ * Realizuje polecenie wznowienia przebiegu od węzłów niezakończonych, z opcjonalnym ponownym
+ * wykonaniem wskazanych węzłów.
+ *
+ * @param input Parametry wywołania z identyfikatorem przebiegu i węzłami do ponownego wykonania.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z zestawieniem wznowionego przebiegu.
+ * @throws ToolError, gdy przebieg działa już w innym zadaniu, jest zakończony w całości albo budżet jest wyczerpany.
+ */
 async function resumeCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const record = loadWorkflow(context, input);
   if (active.has(activeKey(context, record.id))) throw new ToolError("conflict", record.id + " działa w zadaniu " + record.work + ".");
@@ -218,6 +253,14 @@ function isInterrupted(record: WorkflowRecord, context: ToolContext): boolean {
   return record.state === "running" && !active.has(activeKey(context, record.id));
 }
 
+/**
+ * Realizuje polecenie odczytu zapisanego stanu przebiegu albo wyniku jednego węzła.
+ *
+ * @param input Parametry wywołania z identyfikatorem przebiegu i opcjonalnym węzłem.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik ze stanem przebiegu albo wynikiem wskazanego węzła.
+ * @throws ToolError, gdy przebieg albo wskazany węzeł nie istnieje.
+ */
 async function statusCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const record = loadWorkflow(context, input);
   const store = workflows(context);
@@ -233,6 +276,14 @@ async function listCommand(_input: Input, context: ToolContext): Promise<ToolRes
   return { text: records.map((record) => listLine(record, isInterrupted(record, context))).join("\n"), data: { count: records.length } };
 }
 
+/**
+ * Realizuje polecenie zatrzymania przebiegu i jego agentów.
+ *
+ * @param input Parametry wywołania z identyfikatorem przebiegu i opcjonalnym powodem.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z opisem zatrzymania przebiegu.
+ * @throws ToolError, gdy przebieg o podanym identyfikatorze nie istnieje.
+ */
 async function stopCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const record = loadWorkflow(context, input);
   const reason = typeof input["reason"] === "string" ? input["reason"] : STOP_REASON;
@@ -278,7 +329,10 @@ const TREE_PROPERTIES: Record<string, JsonSchemaProperty> = {
   budget_usd: BUDGET,
 };
 
-/** Narzędzie drzewa workflow: przebieg trwa w tle do końca drzewa, a wynik doręcza rdzeń. */
+/**
+ * Definicja narzędzia AgentWorkflow; przebieg trwa w tle do końca drzewa, a jego wynik doręcza
+ * Code CLI samoczynnie.
+ */
 const agentWorkflow: ToolDefinition = defineCommandTool({
   name: TOOL,
   description:
@@ -330,3 +384,11 @@ const agentWorkflow: ToolDefinition = defineCommandTool({
 });
 
 export { agentWorkflow };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

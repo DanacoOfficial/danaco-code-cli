@@ -1,9 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Argumenty Code CLI składają się z flag profilu i flag wywołania. Profil ma pierwszeństwo, bo
-// aplikacja i usługi nie mogą zmienić konfiguracji systemowej ani poszerzyć narzędzi sesji.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: launcher/arguments (składanie argumentów wywołania Code CLI).
+// Odpowiedzialność: moduł składa ostateczny wektor argumentów Code CLI z flag profilu oraz flag
+//   wywołującego: usuwa flagi konfiguracji systemowej wywołującego, stosuje reguły trybu pełnego i
+//   nakładkowego, wymusza flagi profilu, zawęża wykaz narzędzi oraz wyznacza serwery relay. Flagi
+//   profilu mają pierwszeństwo, ponieważ aplikacja i usługi nie mogą zmienić konfiguracji systemowej
+//   ani poszerzyć zbioru narzędzi sesji.
+// Zależności: moduł korzysta z modułów json, launch-file oraz session sektora launcher, a także z
+//   operacji odczytu pliku biblioteki standardowej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import { LaunchError, isObject } from "./json.ts";
@@ -155,10 +163,23 @@ function removeFlag(arguments_: string[], name: string, fragment: string | boole
   return removed;
 }
 
+/**
+ * Składa tokeny flagi wymuszanej przez profil na podstawie flagi i jej wartości.
+ *
+ * @param flag Nazwa flagi wymuszanej przez profil.
+ * @param value Wartość flagi; wartość logiczna prawda oznacza flagę bez wartości.
+ * @returns Tokeny reprezentujące flagę wraz z jej wartością.
+ */
 function enforcedTokens(flag: string, value: string | boolean): string[] {
   return value === true ? [flag] : [`${flag}=${String(value)}`];
 }
 
+/**
+ * Rozkłada nazwę narzędzia MCP na nazwę serwera oraz opcjonalną nazwę narzędzia.
+ *
+ * @param name Nazwa narzędzia albo serwera MCP.
+ * @returns Para złożona z nazwy serwera oraz nazwy narzędzia albo wartości null przy jej braku.
+ */
 function mcpPattern(name: string): [string, string | null] {
   const match = /^mcp__(.+?)(?:__(.+))?$/.exec(name);
   return match ? [match[1] as string, match[2] ?? null] : [name, null];
@@ -250,6 +271,13 @@ function callerSettingsArgument(
   return [result, data];
 }
 
+/**
+ * Zawęża wykaz narzędzi wywołującego do podzbioru dopuszczonego przez profil.
+ *
+ * @param profileTools Wykaz narzędzi profilu w postaci wartości rozłączonych przecinkami.
+ * @param callerTools Wykaz narzędzi wywołującego w postaci wartości rozłączonych przecinkami.
+ * @returns Wykaz narzędzi wspólnych dla obu zbiorów w postaci wartości rozłączonych przecinkami.
+ */
 function narrowTools(profileTools: string, callerTools: string): string {
   const allowed = profileTools
     .split(",")
@@ -262,6 +290,7 @@ function narrowTools(profileTools: string, callerTools: string): string {
   return wanted.filter((tool) => allowed.includes(tool)).join(",");
 }
 
+/** Sekcja aplikacji pliku uruchomienia: flagi wymuszane, usuwane, dopuszczone narzędzia i serwery. */
 interface Application {
   enforced_flags: Record<string, string | boolean>;
   removed_flags: Record<string, string | boolean>;
@@ -269,6 +298,17 @@ interface Application {
   application_servers: string[] | null;
 }
 
+/**
+ * Stosuje reguły trybu pełnego: usuwa flagi wydruku, zastępuje flagi wywołującego wartościami
+ * profilu, przyjmuje wartości flag protokołu aplikacji oraz zawęża wykaz narzędzi w roli procesu
+ * w tle.
+ *
+ * @param profile Flagi profilu stanowiące podstawę składanego wektora argumentów.
+ * @param caller Flagi wywołującego porównywane z flagami profilu.
+ * @param context Kontekst sesji rozstrzygający między innymi rolę sesji.
+ * @param notes Lista notatek uzupełniana o opis zastosowanych reguł.
+ * @returns Flagi profilu po zastosowaniu reguł trybu pełnego.
+ */
 function applyFullMode(
   profile: string[],
   caller: string[],
@@ -395,3 +435,11 @@ export {
   buildArguments,
   relayServers,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

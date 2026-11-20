@@ -1,14 +1,40 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Kolejka zadań: ten sam klucz po kolei, różne klucze równolegle.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: shared/keyed-queue — kolejka zadań szeregowanych według klucza.
+ *
+ * Odpowiedzialność: udostępnia kolejkę, w której zadania o tym samym kluczu wykonywane są
+ * sekwencyjnie w kolejności zgłoszenia, natomiast zadania o różnych kluczach mogą przebiegać
+ * równolegle.
+ *
+ * Zależności: brak zależności zewnętrznych; moduł korzysta wyłącznie z typów wbudowanych.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
+/**
+ * Kolejka zadań szeregowanych według klucza.
+ *
+ * Metoda `run` zgłasza zadanie związane z kluczem, a metoda `pendingKeys` podaje liczbę
+ * kluczy posiadających zadania w toku lub oczekujące.
+ */
 interface KeyedQueue {
   run<T>(key: string, task: () => Promise<T>): Promise<T>;
   pendingKeys(): number;
 }
 
+/**
+ * Tworzy kolejkę zadań szeregowanych według klucza.
+ *
+ * Dla każdego klucza utrzymywany jest łańcuch obietnic zapewniający, że kolejne zadanie
+ * o tym samym kluczu rozpoczyna się dopiero po zakończeniu poprzedniego, niezależnie od tego,
+ * czy poprzednie zakończyło się powodzeniem, czy błędem. Wpis klucza jest usuwany po oczyszczeniu
+ * jego łańcucha.
+ *
+ * @returns Nowa, pusta instancja kolejki.
+ * Efekty uboczne: metoda `run` uruchamia przekazane zadanie i utrzymuje wewnętrzny rejestr
+ * łańcuchów zadań dla poszczególnych kluczy.
+ */
 function createKeyedQueue(): KeyedQueue {
   const tails = new Map<string, Promise<unknown>>();
   return {
@@ -33,3 +59,11 @@ function createKeyedQueue(): KeyedQueue {
 
 export { createKeyedQueue };
 export type { KeyedQueue };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Oprogramowanie własnościowe; użycie, zwielokrotnianie i rozpowszechnianie wyłącznie na
+ * warunkach umowy licencyjnej zawartej z Danaco.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

@@ -1,8 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Kontrakt torów uwierzytelnienia: subskrypcyjnego (Bearer) i platformowego (x-api-key).
+// Moduł: auth-contract (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł definiuje kontrakt torów uwierzytelnienia — subskrypcyjnego z nagłówkiem
+//   Bearer oraz platformowego z nagłówkiem x-api-key — wraz z rodzajami poświadczeń, obsługiwanymi
+//   wersjami API oraz regułami pól zakazanych.
+// Zależności: typ TextBlockParam z modułu typów.
 
 import type { TextBlockParam } from "./types.ts";
 
@@ -47,7 +52,7 @@ function pathKindForAuthKind(kind: CredentialKind): AuthPathKind {
   return kind === "token" || kind === "bearer" || kind === "oauth" ? "subscription" : "platform";
 }
 
-/** Wymusza flagi toru subskrypcyjnego tylko pod wersją "2023-06-01"; `configuredBetas` informacyjne. */
+/** Wymusza flagi toru subskrypcyjnego wyłącznie pod wersją zgodności `LEGACY_API_VERSION`; wartość `configuredBetas` pozostaje informacyjna. */
 function resolveWireContract(input: WireContractInput): WireContract {
   const identityRequired = input.pathKind === "subscription";
   if (!identityRequired || input.apiVersion !== LEGACY_API_VERSION) {
@@ -102,3 +107,9 @@ export {
   IDENTITY_LITERALS,
   IDENTITY_SET,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

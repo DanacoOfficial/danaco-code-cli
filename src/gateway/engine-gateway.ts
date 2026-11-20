@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Złożenie funkcji bramy dla Code CLI, aby działał bez osobnego procesu bramy:
-// rejestr kont, pula, limity, pomiar zużycia, dzienniki i funkcja fetch dla klienta API.
+// -----------------------------------------------------------------------------
+// Moduł: gateway/engine-gateway (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł składa funkcje sektora bramy w jedną spójną całość udostępnianą dla Code
+//   CLI, dzięki czemu produkt działa bez osobnego procesu bramy. Złożenie obejmuje rejestr kont,
+//   pulę, limity, pomiar zużycia, dzienniki oraz funkcję fetch kierowaną do dostawcy i stosowaną
+//   przez klienta interfejsu API.
+// Zależności: procedury systemowe i konfiguracji, typy sektora uwierzytelniania i SDK oraz moduły
+//   składowe sektora bramy odpowiedzialne za pomiar limitów, konfigurację kont, rejestr, odczyt
+//   konfiguracji, licznik zużycia, limity żądań, dzienniki, pulę oraz funkcję fetch z wyborem konta.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -36,6 +43,12 @@ const EGRESS = defineGroup("API_GATEWAY", {
   ROTATION_ENABLED: { kind: "boolean", fallback: true },
 });
 
+/**
+ * Złożenie funkcji sektora bramy udostępniane warstwie wywołującej. Obejmuje konfigurację, rejestr
+ * kont, pulę, pomiar limitów, limity żądań klienta, licznik zużycia, dzienniki żądań i limitów,
+ * funkcję fetch kierowaną do dostawcy oraz katalog stanu, a także metodę odczytu zużycia okien konta
+ * i metodę zamknięcia zwalniającą zasoby.
+ */
 interface EngineGateway {
   keys: GatewayKeys;
   registry: AccountRegistry;
@@ -51,6 +64,13 @@ interface EngineGateway {
   close(): void;
 }
 
+/**
+ * Zestaw parametrów tworzenia złożenia funkcji bramy. Pole `env` dostarcza źródło zmiennych
+ * środowiskowych, pole `keys` konfigurację sektora, pole `auth` opcjonalne rozstrzygnięte
+ * poświadczenie ze środowiska, pole `group` nazwę grupy sesji, pole `role` rolę żądania, pole
+ * `session` identyfikator sesji, pole `home` katalog domowy, a pole `fetch` opcjonalną funkcję
+ * sieciową zastępującą funkcję domyślną.
+ */
 interface EngineGatewayOptions {
   env: EnvSource;
   keys: SectorKeys;
@@ -205,3 +225,11 @@ async function createEngineGateway(options: EngineGatewayOptions): Promise<Engin
 
 export { EGRESS, createEngineGateway };
 export type { EngineGateway, EngineGatewayOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

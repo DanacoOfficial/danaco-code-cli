@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: report (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł dzieli wynik agenta na części, kontroluje zgodność wyniku ze
+//   schematem JSON, formatuje wartości prezentacyjne oraz składa nagłówek, raport zwięzły i
+//   treść pierwszej tury agenta wraz z zasadami pracy.
+// Zależności: funkcje walidacji i typy rdzenia narzędzi natywnych oraz typ wpisu z modułu `store`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { issuesText, validateInput } from "../core/index.ts";
 import type { JsonSchemaObject } from "../core/index.ts";
@@ -18,11 +26,25 @@ const SECTION_KEYS: Record<string, keyof ResultSections> = { PODSUMOWANIE: "summ
 const SECTION_PATTERN = /^[#*\s]*(PODSUMOWANIE|ZMIANY|TESTY|PYTANIA)[*\s]*:[*\s]*(.*)$/i;
 const EMPTY_ANSWERS = new Set(["", "brak", "brak.", "-", "nie", "nie dotyczy"]);
 
+/**
+ * Skraca tekst do podanej liczby znaków, dołączając znak wielokropka, gdy tekst przekracza limit.
+ *
+ * @param text Tekst wejściowy.
+ * @param limit Najwyższa liczba znaków wyniku.
+ * @returns Tekst przycięty do limitu albo tekst niezmieniony, gdy mieści się w limicie.
+ */
 function truncate(text: string, limit: number): string {
   const flat = text.trim();
   return flat.length <= limit ? flat : flat.slice(0, Math.max(limit - 1, 0)).trimEnd() + "…";
 }
 
+/**
+ * Sprowadza tekst do jednego wiersza, zastępując ciągi białych znaków pojedynczą spacją, i skraca go do limitu.
+ *
+ * @param text Tekst wejściowy.
+ * @param limit Najwyższa liczba znaków wyniku.
+ * @returns Jednowierszowy tekst przycięty do limitu.
+ */
 function oneLine(text: string, limit: number): string {
   return truncate(text.replace(/\s+/g, " "), limit);
 }
@@ -70,6 +92,13 @@ interface SchemaVerdict {
   problem: string;
 }
 
+/**
+ * Kontroluje zgodność wyniku agenta z podanym schematem JSON, wyodrębniając blok JSON z tekstu.
+ *
+ * @param schema Schemat JSON wymagany od wyniku.
+ * @param text Tekst wyniku agenta.
+ * @returns Werdykt z wartością zgodną albo opisem naruszenia lub braku bloku JSON.
+ */
 function checkResultSchema(schema: JsonSchemaObject, text: string): SchemaVerdict {
   const value = extractJson(text);
   if (value === undefined) return { value: undefined, problem: "brak bloku JSON w wyniku" };
@@ -77,6 +106,12 @@ function checkResultSchema(schema: JsonSchemaObject, text: string): SchemaVerdic
   return { value, problem: issues.length === 0 ? "" : issuesText(issues) };
 }
 
+/**
+ * Formatuje czas trwania podany w milisekundach na zwięzły tekst w sekundach, minutach albo godzinach.
+ *
+ * @param ms Czas trwania w milisekundach.
+ * @returns Zwięzły tekstowy opis czasu trwania.
+ */
 function shortDuration(ms: number): string {
   const seconds = Math.max(Math.round(ms / 1000), 0);
   if (seconds < 60) return String(seconds) + "s";
@@ -85,10 +120,23 @@ function shortDuration(ms: number): string {
   return String(Math.floor(minutes / 60)) + "h" + String(minutes % 60).padStart(2, "0") + "m";
 }
 
+/**
+ * Formatuje kwotę w dolarach na tekst z dwiema cyframi po przecinku i znakiem waluty.
+ *
+ * @param usd Kwota w dolarach.
+ * @returns Tekstowy zapis kwoty.
+ */
 function money(usd: number): string {
   return usd.toFixed(2) + "$";
 }
 
+/**
+ * Wyznacza czas pracy agenta w milisekundach od rozpoczęcia do zakończenia albo do chwili bieżącej.
+ *
+ * @param record Wpis agenta.
+ * @param now Bieżący znacznik czasu używany dla agenta jeszcze pracującego.
+ * @returns Czas pracy agenta w milisekundach.
+ */
 function elapsed(record: AgentRecord, now: number): number {
   return (record.endedAt ?? now) - record.startedAt;
 }
@@ -146,3 +194,11 @@ function taskPrompt(record: AgentRecord): string {
 
 export { agentReport, checkResultSchema, extractJson, headline, money, oneLine, parseSections, shortDuration, taskPrompt, truncate };
 export type { ReportOptions, ResultSections, SchemaVerdict };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,11 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Logowanie kolejnego konta OAuth bez terminala. Klient okienkowy nie może przekazać kodu przez
-// standardowe wejście, dlatego logowanie przebiega w dwóch żądaniach: Code CLI wydaje adres
-// autoryzacji, a klient po powrocie z przeglądarki odsyła kod i stan.
+// -----------------------------------------------------------------------------
+// Moduł: gateway/oauth-login (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł realizuje logowanie kolejnego konta OAuth bez udziału terminala. Klient
+//   okienkowy nie może przekazać kodu autoryzacji przez standardowe wejście, dlatego logowanie
+//   przebiega dwuetapowo: Code CLI wydaje adres autoryzacji, a klient po powrocie z przeglądarki
+//   odsyła kod oraz stan, na podstawie których następuje wymiana kodu na poświadczenie konta.
+// Zależności: procedury systemowe, konfiguracja i komponenty sektora uwierzytelniania (rozstrzyganie
+//   konfiguracji usługi, klient OAuth, procedury PKCE, magazyn poświadczeń oraz dostawca tokenu) wraz
+//   z typami i błędem rejestru kont sektora bramy.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { homedir } from "node:os";
 import { dirname } from "node:path";
@@ -47,6 +53,11 @@ interface PendingLogin {
   expiresAt: number;
 }
 
+/**
+ * Zestaw parametrów konfiguracji przebiegu logowania OAuth. Pole `keys` dostarcza konfigurację
+ * sektora, pole `directory` katalog kont, pole `fetch` opcjonalną funkcję sieciową, pole `now`
+ * opcjonalne źródło czasu, a pole `stateTtlMs` czas ważności stanu wyrażony w milisekundach.
+ */
 interface OAuthLoginOptions {
   keys: SectorKeys;
   directory: string;
@@ -58,7 +69,7 @@ interface OAuthLoginOptions {
 /**
  * Weryfikator PKCE nigdy nie opuszcza procesu Code CLI: klient zna tylko stan, a weryfikator jest
  * dobierany po stanie dopiero przy wymianie kodu. Stan jest jednorazowy i wygasa po dziesięciu
- * minutach, więc przechwycony adres nie pozwala dokończyć logowania później.
+ * minutach, dzięki czemu przechwycony adres nie pozwala na dokończenie logowania po jego wygaśnięciu.
  */
 class OAuthLoginFlow {
   readonly #keys: SectorKeys;
@@ -69,6 +80,14 @@ class OAuthLoginFlow {
   readonly #ttlMs: number;
   readonly #pending = new Map<string, PendingLogin>();
 
+  /**
+   * Tworzy przebieg logowania OAuth na podstawie przekazanej konfiguracji i przygotowuje klienta
+   * OAuth. Źródło czasu oraz czas ważności stanu mają wartości domyślne.
+   *
+   * @param options Konfiguracja przebiegu logowania opisana typem `OAuthLoginOptions`.
+   * @throws AccountError o kodzie `ACCOUNT_LOGIN_UNAVAILABLE`, gdy konfiguracja nie zawiera
+   *   identyfikatora klienta OAuth.
+   */
   constructor(options: OAuthLoginOptions) {
     if (!options.keys.oauthClientId)
       throw new AccountError("ACCOUNT_LOGIN_UNAVAILABLE", "OAuth login requires DANACO_OAUTH_CLIENT_ID");
@@ -88,6 +107,16 @@ class OAuthLoginFlow {
     });
   }
 
+  /**
+   * Rozpoczyna logowanie konta, generując weryfikator i stan PKCE, zapamiętując oczekujące logowanie
+   * oraz budując adres autoryzacji otwierany przez klienta w przeglądarce.
+   *
+   * @param name Nazwa konta, dla którego rozpoczynane jest logowanie.
+   * @param label Opcjonalna etykieta konta.
+   * @returns Obietnica opisu rozpoczęcia autoryzacji z adresem, stanem, adresem przekierowania oraz
+   *   terminem ważności stanu.
+   * @remarks Procedura zapamiętuje oczekujące logowanie w stanie wewnętrznym przebiegu.
+   */
   async begin(name: string, label?: string): Promise<AuthorizationStart> {
     this.#dropExpired();
     const verifier = generateVerifier();
@@ -139,6 +168,12 @@ class OAuthLoginFlow {
     };
   }
 
+  /**
+   * Zwraca liczbę oczekujących logowań po uprzednim usunięciu logowań, których stan wygasł.
+   *
+   * @returns Liczba aktualnie oczekujących logowań.
+   * @remarks Procedura usuwa ze stanu wewnętrznego logowania, których czas ważności minął.
+   */
   pendingCount(): number {
     this.#dropExpired();
     return this.#pending.size;
@@ -150,7 +185,17 @@ class OAuthLoginFlow {
   }
 }
 
-/** Bez identyfikatora klienta OAuth logowanie nie jest możliwe i tryb usługi zgłasza ten brak. */
+/**
+ * Tworzy przebieg logowania OAuth na podstawie zmiennych środowiskowych i konfiguracji sektora,
+ * uzupełniając konfigurację o wartości usługi, gdy nie zostały określone jawnie. Bez identyfikatora
+ * klienta OAuth logowanie nie jest możliwe, dlatego procedura zwraca wówczas wartość `undefined`, a
+ * tryb usługi zgłasza ten brak.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @param keys Konfiguracja sektora.
+ * @param home Katalog domowy, z którego wyprowadzany jest katalog kont.
+ * @returns Przebieg logowania OAuth albo wartość `undefined`, gdy brak identyfikatora klienta OAuth.
+ */
 function createOAuthLoginFlow(env: EnvSource, keys: SectorKeys, home: string = homedir()): OAuthLoginFlow | undefined {
   const clientId = keys.oauthClientId || SANCTIONED_OAUTH_CLIENT_ID;
   if (!clientId) return undefined;
@@ -167,3 +212,11 @@ function createOAuthLoginFlow(env: EnvSource, keys: SectorKeys, home: string = h
 
 export { OAuthLoginFlow, createOAuthLoginFlow };
 export type { AuthorizationStart, CompletedLogin, OAuthLoginOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

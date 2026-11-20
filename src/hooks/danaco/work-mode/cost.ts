@@ -1,12 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/cost.
 //
-// Koszt sesji z transkryptu: przyrost od zapisanego przesunięcia, bez podwójnego liczenia
-// odpowiedzi (jedna odpowiedź API ma w transkrypcie kilka wpisów o tym samym `message.id`;
-// liczona jest raz, z wpisu o największym `output_tokens`). Stawki USD za 1 mln tokenów:
-// `cost-rates.json`.
+// Odpowiedzialność: moduł wylicza koszt sesji na podstawie transkryptu jako przyrost od zapisanego
+// przesunięcia, bez podwójnego liczenia tej samej odpowiedzi, która w transkrypcie występuje w kilku
+// wpisach o tym samym identyfikatorze wiadomości i liczona jest raz, z wpisu o największej liczbie
+// tokenów wyjściowych. Stawki wyrażone są w dolarach za milion tokenów i pochodzą z pliku stawek.
+//
+// Zależności: biblioteki standardowe node:fs i node:path, moduł config (grupy zmiennych), moduł
+// python-format oraz moduły work-mode state, python-io i python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { closeSync, fstatSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -81,7 +86,12 @@ function rate(value: PyValue | undefined): number {
   return pyNumber(value);
 }
 
-/** Stawki z pliku `cost-rates.json` albo domyślne. */
+/**
+ * Wczytuje stawki kosztów z pliku stawek, stosując stawki domyślne przy błędzie odczytu.
+ *
+ * @param deps Zależności dostarczające środowisko oraz katalog kodu produktu.
+ * @returns Słownik stawek kosztów.
+ */
 function loadRates(deps: CostDeps): PyDict {
   const result = deepCopy(DEFAULT_RATES);
   const file = readGroup(COST, deps.env).RATES || join(deps.codeDirectory, "cost-rates.json");
@@ -99,8 +109,11 @@ function loadRates(deps: CostDeps): PyDict {
 }
 
 /**
- * Etykieta cennika z identyfikatora modelu; `inny:<nazwa>` dla nieznanego, pusty napis dla
- * syntetycznego.
+ * Wyznacza etykietę cennika na podstawie identyfikatora modelu.
+ *
+ * @param model Identyfikator modelu albo wartość pusta.
+ * @returns Etykieta cennika; etykieta z przedrostkiem innego modelu dla modelu nieznanego oraz
+ *   łańcuch pusty dla modelu syntetycznego.
  */
 function modelLabel(model: PyValue | undefined): string {
   const text = (pyTruthy(model) ? pyStr(model) : "").toLowerCase();
@@ -109,7 +122,15 @@ function modelLabel(model: PyValue | undefined): string {
   return "inny:" + text.replace(/^[a-z]+-/, "");
 }
 
-/** Koszt jednej odpowiedzi w USD z pola `usage`. */
+/**
+ * Wylicza koszt pojedynczej odpowiedzi w dolarach na podstawie danych zużycia tokenów.
+ *
+ * @param deps Zależności dostarczające środowisko oraz katalog kodu produktu.
+ * @param label Etykieta cennika modelu.
+ * @param usage Słownik zużycia tokenów odpowiedzi.
+ * @param rates Opcjonalny słownik stawek; przy jego braku stawki są wczytywane.
+ * @returns Koszt odpowiedzi w dolarach.
+ */
 function costUsage(deps: CostDeps, label: string, usage: PyDict, rates?: PyDict): number {
   const table = rates && pyTruthy(rates) ? rates : loadRates(deps);
   const models = table["models"] as PyDict;
@@ -134,7 +155,12 @@ function costUsage(deps: CostDeps, label: string, usage: PyDict, rates?: PyDict)
   );
 }
 
-/** Suma tokenów odpowiedzi. */
+/**
+ * Sumuje tokeny odpowiedzi ze wszystkich kategorii zużycia.
+ *
+ * @param usage Słownik zużycia tokenów odpowiedzi.
+ * @returns Łączna liczba tokenów odpowiedzi.
+ */
 function tokensUsage(usage: PyDict): number {
   return ["input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"].reduce(
     (sum, key) => sum + intOrZero(usage[key]),
@@ -142,7 +168,12 @@ function tokensUsage(usage: PyDict): number {
   );
 }
 
-/** Odpowiedzi asystenta z wierszy JSONL jako (id, model, usage); uszkodzone wiersze pomijane. */
+/**
+ * Wydobywa odpowiedzi asystenta z wierszy transkryptu, pomijając wiersze uszkodzone.
+ *
+ * @param text Tekst transkryptu w formacie wierszy JSON.
+ * @returns Generator trójek z identyfikatorem odpowiedzi, modelem oraz danymi zużycia tokenów.
+ */
 function* answers(text: string): Generator<[string, PyValue | undefined, PyDict]> {
   for (const line of pythonSplitLines(text)) {
     if (!line.includes('"assistant"')) continue;
@@ -163,7 +194,12 @@ function* answers(text: string): Generator<[string, PyValue | undefined, PyDict]
   }
 }
 
-/** Rozmiar pliku w bajtach; 0, gdy go nie ma. */
+/**
+ * Wyznacza rozmiar pliku transkryptu w bajtach.
+ *
+ * @param path Ścieżka pliku transkryptu.
+ * @returns Rozmiar pliku w bajtach albo zero, gdy pliku nie ma.
+ */
 function transcriptSize(path: string): number {
   try {
     return statSync(path).size;
@@ -212,8 +248,14 @@ function readFrom(path: string, offset: number): { bytes: Buffer; offset: number
 }
 
 /**
- * Dolicza do `cost` odpowiedzi dopisane od ostatniego odczytu; zwraca przyrost {usd, tokens,
- * turns}.
+ * Dolicza do zapisanego kosztu odpowiedzi dopisane do transkryptu od ostatniego odczytu i zwraca
+ * przyrost kosztu. Funkcja aktualizuje przekazany słownik kosztu jako efekt uboczny.
+ *
+ * @param deps Zależności dostarczające środowisko oraz katalog kodu produktu.
+ * @param transcript Ścieżka pliku transkryptu.
+ * @param cost Słownik kosztu aktualizowany w miejscu.
+ * @param rates Opcjonalny słownik stawek; przy jego braku stawki są wczytywane.
+ * @returns Słownik przyrostu kosztu obejmujący kwotę w dolarach, liczbę tokenów oraz liczbę tur.
  */
 function incrementCost(deps: CostDeps, transcript: string, cost: PyDict, rates?: PyDict): PyDict {
   const increase: PyDict = { usd: new PythonFloat(0), tokens: 0, turns: 0 };
@@ -268,3 +310,8 @@ function incrementCost(deps: CostDeps, transcript: string, cost: PyDict, rates?:
 export { COST, LIMIT_IDENTIFIERS, DEFAULT_RATES, LABELS, PythonValueError, loadRates, modelLabel, costUsage, tokensUsage };
 export { answers, transcriptSize, incrementCost };
 export type { CostDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: merge (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentMerge, które przenosi zmiany z worktree agenta
+//   do drzewa głównego w dwóch krokach: podgląd wyznacza i kontroluje zbiór zmian oraz tworzy plan,
+//   a wykonanie zapisuje pliki jedną operacją z migawkami i wycofuje całość przy nowym błędzie składni.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu, funkcja
+//   definiująca narzędzie poleceń i typy rdzenia narzędzi natywnych, funkcje i typy modułu
+//   bezpieczeństwa oraz funkcje i typy modułów `changeset`, `gitops` i `services`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
@@ -169,6 +179,14 @@ function blockedByAlarm(set: ChangeSet, request: MergeRequest, items: readonly I
   return { text: [alarm, "Scalenie " + label + ": " + summaryLine(set)].join("\n"), isError: true, data: { alarm: items.map((item) => ({ path: item.path, effect: item.effect })) } };
 }
 
+/**
+ * Realizuje polecenie podglądu scalenia: wyznacza zbiór zmian, kontroluje konflikty i pliki poza
+ * zakresem zapisu oraz tworzy plan scalenia wraz z próbką różnic.
+ *
+ * @param input Parametry wywołania wskazujące źródło zmian i zakres scalenia.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z planem scalenia albo opis wstrzymania przy konfliktach lub alarmie zakresu.
+ */
 async function runPreview(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const { request, label } = await mergeRequest(input, context);
   const set = await computeChangeSet(context, request);
@@ -221,6 +239,15 @@ async function plannedSet(context: ToolContext, payload: MergePayload, planId: s
   return set;
 }
 
+/**
+ * Realizuje polecenie wykonania planu scalenia: odtwarza zbiór zmian, zapisuje pliki jedną operacją
+ * z migawkami, sprawdza składnię i wycofuje całość przy nowym błędzie.
+ *
+ * @param input Parametry wywołania z identyfikatorem planu.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z opisem wykonanej operacji albo opis wycofania przy nowym błędzie składni.
+ * @throws ToolError, gdy plan utracił ważność albo zgoda na scalenie nie została udzielona.
+ */
 async function runApply(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const planId = String(input["plan_id"]);
   const safety = openSafety(context);
@@ -256,6 +283,14 @@ async function runApply(input: Record<string, unknown>, context: ToolContext): P
   return { text: lines.join("\n"), data: { operation: operation.id, state: "applied", files: operation.files.map((file) => ({ path: file.path, action: file.action })) } };
 }
 
+/**
+ * Realizuje polecenie zwrotu pełnej różnicy planu scalenia albo różnicy jednego pliku planu.
+ *
+ * @param input Parametry wywołania z identyfikatorem planu i opcjonalną ścieżką pliku.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z różnicą planu albo różnicą wskazanego pliku.
+ * @throws ToolError, gdy plan nie istnieje albo nie obejmuje wskazanego pliku.
+ */
 async function runDiff(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const planId = String(input["plan_id"]);
   const path = context.session.path(AREA, DIRECTORY, planId + ".json");
@@ -305,3 +340,11 @@ const agentMerge = defineCommandTool({
 });
 
 export { agentMerge };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

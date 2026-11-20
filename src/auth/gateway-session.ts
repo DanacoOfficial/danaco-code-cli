@@ -1,9 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Poświadczenie sesji bramy: czas wygaśnięcia jest odczytywany z pola exp tokenu JWT (bez
-// weryfikacji podpisu), a odnowienie przebiega tokenem odświeżenia na punkcie końcowym bramy.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gateway-session (sektor auth Danaco Code).
+// Odpowiedzialność: moduł obsługuje poświadczenie sesji bramy. Czas wygaśnięcia poświadczenia jest
+//   odczytywany z pola exp tokenu JWT bez weryfikacji podpisu, ponieważ token służy wyłącznie do
+//   ustalenia terminu ważności; odnowienie poświadczenia następuje z użyciem tokenu odświeżenia na
+//   wskazanym adresie usługi bramy.
+// Zależności: typ błędu domeny i zegar systemowy ze sektora współdzielonego, dostawca tokenu
+//   stałego z modułu token-provider oraz sygnatura funkcji pobierania z modułu oauth.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -11,13 +18,25 @@ import { StaticTokenProvider } from "./token-provider.ts";
 import type { TokenProvider } from "./token-provider.ts";
 import type { FetchLike } from "./oauth.ts";
 
-/** Brak wymaganego przedrostka oznacza brak wymogu. */
+/**
+ * Ocenia, czy poświadczenie spełnia wymóg przedrostka sesji bramy.
+ *
+ * @param credential Wartość poświadczenia.
+ * @param prefix Wymagany przedrostek; brak przedrostka lub pusty napis oznacza brak wymogu.
+ * @returns Prawda, gdy poświadczenie jest niepuste i spełnia wymóg przedrostka.
+ */
 function isSessionCredential(credential: string, prefix: string | undefined): boolean {
   if (credential.length === 0) return false;
   return prefix === undefined || prefix === "" || credential.startsWith(prefix);
 }
 
-/** Podpis nie jest weryfikowany, bo token służy tylko do odczytu czasu wygaśnięcia. */
+/**
+ * Dekoduje ładunek tokenu JWT bez weryfikacji podpisu, ponieważ token służy wyłącznie do odczytu
+ * czasu wygaśnięcia.
+ *
+ * @param token Token JWT w postaci napisu.
+ * @returns Zdekodowany ładunek jako obiekt albo wartość null, gdy token jest nieprawidłowy.
+ */
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -30,12 +49,22 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
-/** Pole exp jest w sekundach; brak pola oznacza token bez wygaśnięcia. */
+/**
+ * Odczytuje czas wygaśnięcia z pola exp tokenu JWT.
+ *
+ * @param token Token JWT w postaci napisu.
+ * @returns Czas wygaśnięcia w milisekundach; wartość maksymalną, gdy pole exp nie występuje, co
+ *   odpowiada tokenowi bez wyznaczonego wygaśnięcia.
+ */
 function jwtExpiresAt(token: string): number {
   const exp = decodeJwtPayload(token)?.exp;
   return typeof exp === "number" ? exp * 1000 : Number.MAX_SAFE_INTEGER;
 }
 
+/**
+ * Stan sesji bramy: adres usługi, wartość poświadczenia, czas wygaśnięcia, opcjonalny token
+ * odświeżenia oraz opcjonalny adres usługi wymiany tokenów.
+ */
 interface GatewaySession {
   url: string;
   credential: string;
@@ -44,6 +73,10 @@ interface GatewaySession {
   tokenEndpoint: string | undefined;
 }
 
+/**
+ * Opcje dostawcy sesji bramy: limit czasu żądania, margines wyprzedzenia wygaśnięcia oraz
+ * opcjonalne zależności zegara, pobierania i rejestratora.
+ */
 interface GatewaySessionOptions {
   timeoutMs: number;
   marginMs: number;
@@ -52,12 +85,23 @@ interface GatewaySessionOptions {
   logger?: { warn(message: string): void; debug(message: string): void };
 }
 
+/**
+ * Struktura odpowiedzi usługi wymiany tokenów bramy: token dostępu, czas ważności oraz opcjonalny
+ * token odświeżenia.
+ */
 interface GatewayTokenResponse {
   access_token: string;
   expires_in: number;
   refresh_token?: string | null;
 }
 
+/**
+ * Predykat typu sprawdzający, czy wartość jest poprawną odpowiedzią usługi wymiany tokenów bramy.
+ *
+ * @param value Wartość do sprawdzenia.
+ * @returns Prawda, gdy wartość zawiera tekstowy token dostępu, liczbowy czas ważności oraz token
+ *   odświeżenia o dopuszczalnym typie.
+ */
 function isGatewayTokenResponse(value: unknown): value is GatewayTokenResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Partial<GatewayTokenResponse>;
@@ -82,19 +126,45 @@ class GatewaySessionProvider implements TokenProvider {
     this.#clock = options.clock ?? systemClock;
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init));
   }
+  /** Zwraca bieżący stan sesji bramy. */
   get session(): GatewaySession {
     return this.#session;
   }
+  /**
+   * Zwraca aktualne poświadczenie sesji, odświeżając je w razie potrzeby.
+   *
+   * @returns Aktualne poświadczenie sesji bramy.
+   * @sideeffect Może wykonać żądanie odnowienia poświadczenia.
+   */
   async getToken(): Promise<string> {
     await this.refresh(false);
     return this.#session.credential;
   }
+  /**
+   * Wyzwala odnowienie poświadczenia w tle.
+   *
+   * @sideeffect Rozpoczyna asynchroniczne odnowienie poświadczenia bez oczekiwania na wynik.
+   */
   invalidate(): void {
     void this.refresh(true);
   }
+  /**
+   * Zwraca znacznik czasu wygaśnięcia bieżącego poświadczenia sesji.
+   *
+   * @returns Znacznik czasu wygaśnięcia w milisekundach.
+   */
   expiresAt(): number | null {
     return this.#session.expiresAt;
   }
+  /**
+   * Odnawia poświadczenie sesji, gdy dostępny jest token odświeżenia oraz gdy do wygaśnięcia
+   * pozostało mniej niż margines albo gdy wymuszono odnowienie.
+   *
+   * @param force Wymusza odnowienie niezależnie od pozostałego czasu ważności.
+   * @returns Obietnica rozwiązywana po zakończeniu bieżącego odnowienia; równoczesne wywołania
+   *   współdzielą jedno żądanie.
+   * @sideeffect Może wykonać żądanie sieciowe i zaktualizować stan sesji.
+   */
   refresh(force: boolean): Promise<void> {
     if (this.#inflight) return this.#inflight;
     const session = this.#session;
@@ -153,7 +223,19 @@ class GatewaySessionProvider implements TokenProvider {
   }
 }
 
-/** Bez tokenu odświeżenia powstaje dostawca stały, a z tokenem dostawca odnawialny. */
+/**
+ * Tworzy dostawcę tokenu dla poświadczenia sesji bramy.
+ *
+ * Bez tokenu odświeżenia powstaje dostawca stały, a przy dostępnym tokenie odświeżenia i
+ * parametrach odnowienia dostawca odnawialny.
+ *
+ * @param credential Wartość poświadczenia sesji albo wartość niezdefiniowana.
+ * @param prefix Wymagany przedrostek poświadczenia.
+ * @param options Parametry: adres usługi, czas ważności bufora, opcjonalny token odświeżenia, adres
+ *   usługi wymiany tokenów, parametry odnowienia oraz opcjonalne źródło czasu.
+ * @returns Dostawca tokenu albo wartość null, gdy poświadczenie jest nieobecne lub nie spełnia
+ *   wymogu przedrostka.
+ */
 function sessionCredentialProvider(
   credential: string | undefined,
   prefix: string | undefined,
@@ -171,3 +253,11 @@ function sessionCredentialProvider(
 
 export type { GatewaySession, GatewaySessionOptions, GatewayTokenResponse };
 export { isSessionCredential, decodeJwtPayload, jwtExpiresAt, isGatewayTokenResponse, GatewaySessionProvider, sessionCredentialProvider, DanacoError as GatewaySessionError };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

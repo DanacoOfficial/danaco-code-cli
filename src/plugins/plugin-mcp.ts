@@ -3,26 +3,33 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zbiera serwery MCP dostarczane przez pluginy: scala `mcpServers` z manifestu z plikiem `.mcp.json`
-// i podstawia tokeny `${DANACO_PLUGIN_ROOT}` oraz `${DANACO_PROJECT_DIR}` (z aliasami `CLAUDE_*` dla
-// zgodności). Wynik przekazuje integrator do podsystemu MCP; kolizja nazw serwerów trafia do wykazu.
+// Moduł: zbieranie serwerów MCP dostarczanych przez pluginy.
+// Odpowiedzialność: moduł scala konfigurację serwerów MCP z manifestu pluginu z plikiem konfiguracji
+// serwerów oraz podstawia tokeny katalogu głównego pluginu i katalogu projektu wraz z aliasami
+// zgodności. Wynik scalenia moduł przekazuje warstwie integracyjnej do podsystemu MCP, a kolizje nazw
+// serwerów gromadzi w osobnym wykazie.
+// Zależności: moduł korzysta z nazw tokenów podstawień modułu keys oraz z typów modułu manifest.
 
 import { TOKEN_PLUGIN_ROOT, TOKEN_PROJECT_DIR } from "./keys.ts";
 import type { PluginFs, PluginLayout, PluginManifest } from "./manifest.ts";
 
+/** Konfiguracja pojedynczego serwera MCP w postaci rekordu o nieokreślonym kształcie. */
 type PluginMcpServer = Record<string, unknown>;
 
+/** Wartości tokenów podstawień: katalog główny pluginu oraz katalog bieżącego projektu. */
 interface SubstitutionVars {
   pluginRoot: string;
   projectDir: string;
 }
 
+/** Dane wejściowe jednego pluginu dla scalania serwerów MCP: nazwa, katalog i mapa serwerów. */
 interface PluginMcpInput {
   name: string;
   dir: string;
   servers: Record<string, PluginMcpServer>;
 }
 
+/** Wynik scalania serwerów MCP: mapa serwerów, pochodzenie każdego serwera oraz lista kolizji nazw. */
 interface CollectedMcp {
   servers: Record<string, PluginMcpServer>;
   provenance: Record<string, string>;
@@ -42,11 +49,27 @@ function tokenMap(vars: SubstitutionVars): Record<string, string> {
   };
 }
 
+/**
+ * Podstawia w łańcuchu tokeny ujęte w nawiasy klamrowe wartościami ze słownika podstawień; token
+ * nierozpoznany pozostaje bez zmiany.
+ *
+ * @param value Łańcuch wejściowy, w którym wykonywane jest podstawienie tokenów.
+ * @param vars Wartości katalogu głównego pluginu oraz katalogu projektu.
+ * @returns Łańcuch po podstawieniu rozpoznanych tokenów.
+ */
 function substituteTokens(value: string, vars: SubstitutionVars): string {
   const map = tokenMap(vars);
   return value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, name: string) => (Object.hasOwn(map, name) ? (map[name] ?? whole) : whole));
 }
 
+/**
+ * Rekurencyjnie podstawia tokeny we wszystkich łańcuchach struktury: łańcuchy przetwarza bezpośrednio,
+ * tablice i obiekty przechodzi element po elemencie, a pozostałe wartości zwraca bez zmiany.
+ *
+ * @param value Dowolna wartość, w której poddrzewie wykonywane jest podstawienie tokenów.
+ * @param vars Wartości katalogu głównego pluginu oraz katalogu projektu.
+ * @returns Struktura o tym samym kształcie z podstawionymi tokenami.
+ */
 function substituteDeep(value: unknown, vars: SubstitutionVars): unknown {
   if (typeof value === "string") return substituteTokens(value, vars);
   if (Array.isArray(value)) return value.map((item) => substituteDeep(item, vars));
@@ -97,3 +120,9 @@ function collectPluginMcpServers(plugins: readonly PluginMcpInput[], projectDir:
 
 export { substituteTokens, substituteDeep, readPluginServers, collectPluginMcpServers };
 export type { PluginMcpServer, SubstitutionVars, PluginMcpInput, CollectedMcp };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/studio-image — budowa obrazu kontenera sandboxa projektowego.
+ *
+ * Odpowiedzialność: moduł składa plik budowy obrazu kontenera sandboxa projektowego, obejmujący system bazowy,
+ * pakiety z konfiguracji, konto sesji oraz programy, wyznacza znacznik obrazu zależny od treści pliku budowy
+ * i buduje obraz, gdy nie jest on jeszcze dostępny.
+ *
+ * Zależności: moduł korzysta z operacji ścieżek, z modułu kontenerów, z funkcji konfiguracji lokalnej, z modułu
+ * hosta sandboxa, z programów sandboxa oraz z konfiguracji sandboxa.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { join } from "node:path";
 import { BUILD_STEP, networkRefusal, shortHash } from "./containers.ts";
@@ -11,10 +23,23 @@ import { COMPOSITION_WRAPPER, STUDIO_PROGRAM } from "./studio-program.ts";
 import type { StudioSettings } from "./studio-settings.ts";
 import { words } from "./studio-settings.ts";
 
+/**
+ * Składa instrukcję pliku budowy zapisującą treść do wskazanego pliku w obrazie oraz nadającą mu prawa wykonania.
+ *
+ * @param path Ścieżka pliku w obrazie.
+ * @param content Treść pliku.
+ * @returns Instrukcja pliku budowy.
+ */
 function installFile(path: string, content: string): string {
   return "RUN echo " + Buffer.from(content, "utf8").toString("base64") + " | base64 -d > " + path + " && chmod 0755 " + path;
 }
 
+/**
+ * Wyprowadza listę katalogów tworzonych w obrazie sandboxa projektowego.
+ *
+ * @param settings Konfiguracja sandboxa projektowego wskazująca katalogi pracy, projektu i renderowania.
+ * @returns Lista katalogów obrazu.
+ */
 function imageDirectories(settings: StudioSettings): string[] {
   return [
     settings.WORK_DIR, settings.PROJECT_DIR, settings.HOME_DIR, settings.SETTINGS_DIR, settings.EXCHANGE_DIR,
@@ -22,7 +47,15 @@ function imageDirectories(settings: StudioSettings): string[] {
   ];
 }
 
-/** Plik budowy obrazu sandboxa: system bazowy, pakiety z konfiguracji, konto sesji i programy studia. */
+/**
+ * Składa plik budowy obrazu sandboxa projektowego, obejmujący system bazowy, pakiety z konfiguracji, konto sesji
+ * oraz programy sandboxa.
+ *
+ * @param settings Konfiguracja sandboxa projektowego wskazująca obraz bazowy, pakiety i ścieżki programów.
+ * @param uid Identyfikator konta sesji osadzany w obrazie.
+ * @param gid Identyfikator grupy konta sesji osadzany w obrazie.
+ * @returns Treść pliku budowy obrazu.
+ */
 function dockerfile(settings: StudioSettings, uid: number, gid: number): string {
   const directories = imageDirectories(settings).join(" ");
   const npm = words(settings.NPM_PACKAGES);
@@ -39,12 +72,25 @@ function dockerfile(settings: StudioSettings, uid: number, gid: number): string 
   return lines.join("\n") + "\n";
 }
 
-/** Znacznik obrazu: nazwa z konfiguracji i skrót pliku budowy, więc zmiana pakietów albo programu daje nowy obraz. */
+/**
+ * Wyznacza znacznik obrazu z nazwy konfiguracji oraz skrótu pliku budowy, dzięki czemu zmiana pakietów albo
+ * programu daje nowy obraz.
+ *
+ * @param settings Konfiguracja sandboxa projektowego wskazująca nazwę obrazu.
+ * @returns Znacznik obrazu.
+ */
 function imageTag(settings: StudioSettings): string {
   return settings.IMAGE + ":" + shortHash(dockerfile(settings, process.getuid?.() ?? 0, process.getgid?.() ?? 0), 12);
 }
 
-/** Obraz sandboxa: istniejący lokalnie albo zbudowany po zgodzie bramki sieci ze strumienia wejścia (bez kontekstu budowy). */
+/**
+ * Zapewnia obecność obrazu sandboxa projektowego: zwraca obraz istniejący lokalnie albo buduje go po uzyskaniu
+ * uprawnienia dostępu do sieci, przekazując plik budowy na wejście budowy bez kontekstu budowy.
+ *
+ * @param run Kontekst uruchomienia sandboxa projektowego dostarczający konfigurację, środowisko oraz kanał postępu.
+ * @returns Znacznik obrazu sandboxa projektowego.
+ * @throws StudioError, gdy dostęp do sieci zostanie odrzucony albo budowa obrazu nie powiedzie się.
+ */
 async function ensureImage(run: StudioRun): Promise<string> {
   const tag = imageTag(run.settings);
   const present = await runtime(run, ["image", "inspect", "--format", "{{.Id}}", tag]);
@@ -66,3 +112,11 @@ async function ensureImage(run: StudioRun): Promise<string> {
 }
 
 export { dockerfile, imageTag, ensureImage, imageDirectories };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

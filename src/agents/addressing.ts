@@ -1,12 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/addressing.
 //
-// Adresowanie wiadomości między agentami: adres (nazwa, agent lub sesja) jest zamieniany na cel
-// dostarczenia, a wynik wysłania na odpowiedź z powodem niepowodzenia.
+// Odpowiedzialność: moduł obsługuje adresowanie wiadomości między agentami: zamienia adres podany
+// jako nazwa, agent lub sesja na cel dostarczenia, ustala dostępność transkryptu i rozmowy oraz
+// wyprowadza wynik wysłania wraz z powodem niepowodzenia.
+//
+// Zależności: typ AgentId z modułu agents/types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { AgentId } from "./types.ts";
 
+/** Uchwyt agenta lokalnego: identyfikator, typ, opcjonalny rodzic oraz znacznik kopii procesu roboczego. */
 interface LocalAgentHandle {
   kind: "local_agent";
   agentId: AgentId;
@@ -15,6 +22,7 @@ interface LocalAgentHandle {
   forkWorker: boolean;
 }
 
+/** Uchwyt współpracownika w procesie: identyfikator, nazwa, opcjonalny identyfikator wznowienia, typ oraz rodzic. */
 interface TeammateHandle {
   kind: "in_process_teammate";
   agentId: AgentId;
@@ -24,18 +32,31 @@ interface TeammateHandle {
   parentId?: AgentId;
 }
 
+/** Uchwyt agenta będący uchwytem agenta lokalnego albo uchwytem współpracownika w procesie. */
 type AgentHandle = LocalAgentHandle | TeammateHandle;
 
 /**
- * Transkrypt mają agenci z własną rozmową oraz agenci współpracujący z identyfikatorem wznowienia.
+ * Ustala, czy dla uchwytu agenta dostępny jest zapisany transkrypt. Transkrypt posiadają agenci
+ * prowadzący własną rozmowę oraz współpracownicy z identyfikatorem wznowienia.
+ *
+ * @param handle Uchwyt agenta podlegający sprawdzeniu.
+ * @returns Wartość prawdziwa, gdy transkrypt jest dostępny; w przeciwnym razie wartość fałszywa.
  */
 function transcriptAvailable(handle: AgentHandle): boolean {
   if (handle.kind === "local_agent") return !handle.forkWorker;
   return handle.resumableAgentId !== undefined;
 }
 
+/** Wynik oceny dostępu do rozmowy: dostęp przyznany albo odmówiony z powodem. */
 type ConversationAccess = { available: true } | { available: false; reason: string };
 
+/**
+ * Ustala dostęp do rozmowy agenta, uwzględniając przynależność do bieżącej sesji oraz dostępność transkryptu.
+ *
+ * @param handle Opcjonalny uchwyt agenta; brak uchwytu oznacza brak dostępu.
+ * @param ownedBySession Wartość prawdziwa oznacza, że agent należy do bieżącej sesji.
+ * @returns Wynik oceny dostępu do rozmowy wraz z powodem odmowy, gdy dostęp nie jest przyznany.
+ */
 function conversationAccess(
   handle: AgentHandle | undefined,
   ownedBySession: boolean,
@@ -49,16 +70,23 @@ function conversationAccess(
   return { available: true };
 }
 
+/** Adres odbiorcy wiadomości: nazwa, identyfikator agenta albo identyfikator sesji. */
 type Address =
   | { kind: "name"; name: string }
   | { kind: "agent"; agentId: AgentId }
   | { kind: "session"; sessionId: string };
 
+/** Wynik rozwiązania adresu: cel dostarczenia albo powod niepowodzenia. */
 type Resolution = { to: string } | { reason: string };
 
 /**
- * Sesja lokalna jest adresowana przez jej gniazdo. Identyfikatory sesji zdalnych i chmurowych
- * (przedrostki session_ i cse_) są przekazywane bez zmian, ponieważ rozstrzyga je odbiorca.
+ * Rozwiązuje adres sesji na cel dostarczenia. Sesja lokalna jest adresowana przez jej gniazdo,
+ * a identyfikatory sesji zdalnych i chmurowych o przedrostkach session_ oraz cse_ są przekazywane
+ * bez zmian, ponieważ rozstrzyga je odbiorca.
+ *
+ * @param sessionId Identyfikator sesji odbiorcy.
+ * @param liveLocal Funkcja zwracająca gniazdo żywej sesji lokalnej dla identyfikatora albo wartość niezdefiniowaną.
+ * @returns Cel dostarczenia albo powód niepowodzenia, gdy sesji nie udało się rozwiązać.
  */
 function resolveSessionAddress(
   sessionId: string,
@@ -70,6 +98,13 @@ function resolveSessionAddress(
   return { reason: "no live session on this machine has id " + sessionId };
 }
 
+/**
+ * Rozwiązuje adres odbiorcy na cel dostarczenia zależnie od rodzaju adresu.
+ *
+ * @param address Adres odbiorcy wiadomości.
+ * @param liveLocal Funkcja zwracająca gniazdo żywej sesji lokalnej dla identyfikatora.
+ * @returns Cel dostarczenia albo powód niepowodzenia.
+ */
 function resolveAddress(
   address: Address,
   liveLocal: (id: string) => string | undefined,
@@ -79,6 +114,13 @@ function resolveAddress(
   return resolveSessionAddress(address.sessionId, liveLocal);
 }
 
+/**
+ * Rozwiązuje odwołanie do współpracownika na jego nazwę na podstawie listy żywych współpracowników.
+ *
+ * @param reference Odwołanie do współpracownika, identyfikator albo identyfikator wznowienia.
+ * @param teammates Lista uchwytów żywych współpracowników.
+ * @returns Cel dostarczenia albo powód niepowodzenia, gdy współpracownik nie został odnaleziony.
+ */
 function resolveTeammate(reference: string, teammates: TeammateHandle[]): Resolution {
   const match = teammates.find((t) => t.agentId === reference || t.resumableAgentId === reference);
   if (match) return { to: match.agentName };
@@ -88,8 +130,10 @@ function resolveTeammate(reference: string, teammates: TeammateHandle[]): Resolu
   return { reason: "no live teammate matches " + reference };
 }
 
+/** Wynik dostarczenia wiadomości: dostarczono albo nie dostarczono z powodem. */
 type Delivery = { delivered: true } | { delivered: false; reason: string };
 
+/** Zestaw wejściowy oceny dostarczenia: ewentualna odmowa, znaczniki błędu i sukcesu oraz treści komunikatów. */
 interface DeliveryInput {
   deny?: string;
   isError?: boolean;
@@ -98,7 +142,13 @@ interface DeliveryInput {
   text?: string;
 }
 
-/** Wiadomość jest dostarczona tylko po jawnym sukcesie SendMessage, bez odmowy i błędu. */
+/**
+ * Ustala wynik dostarczenia wiadomości. Wiadomość uznaje się za dostarczoną wyłącznie po jawnym
+ * sukcesie wysłania, bez odmowy i bez błędu.
+ *
+ * @param input Zestaw wejściowy oceny dostarczenia.
+ * @returns Wynik dostarczenia wraz z powodem niepowodzenia, gdy wiadomości nie dostarczono.
+ */
 function deliveryResult(input: DeliveryInput): Delivery {
   if (input.deny !== undefined) return { delivered: false, reason: input.deny };
   if (input.isError !== true && input.success === true) return { delivered: true };
@@ -111,10 +161,17 @@ function deliveryResult(input: DeliveryInput): Delivery {
   return { delivered: false, reason };
 }
 
+/**
+ * Ustala, czy przekazywanie wiadomości jest dostępne na podstawie listy nazw narzędzi.
+ *
+ * @param toolNames Lista nazw dostępnych narzędzi.
+ * @returns Wartość prawdziwa, gdy narzędzie przekazywania wiadomości jest dostępne.
+ */
 function messagingEnabled(toolNames: string[]): boolean {
   return toolNames.includes("SendMessage");
 }
 
+/** Zapisany wynik wywołania narzędzia: wynik, tekst, znacznik błędu, metadane oraz czas trwania. */
 interface StoredResult {
   result?: unknown;
   text?: string;
@@ -123,12 +180,22 @@ interface StoredResult {
   durationMs?: number;
 }
 
+/** Opis użycia narzędzia: identyfikator użycia oraz nazwa narzędzia. */
 interface ToolUse {
   toolUseId: string;
   tool: string;
 }
 
-/** Dla narzędzi uruchamiających agenta (taskTools) dołączany jest identyfikator agenta i czas trwania. */
+/**
+ * Wzbogaca opis użycia narzędzia o zapisany wynik. Dla narzędzi uruchamiających agenta dołączany
+ * jest identyfikator agenta oraz czas trwania.
+ *
+ * @param use Opis użycia narzędzia.
+ * @param stored Opcjonalny zapisany wynik wywołania narzędzia.
+ * @param agentIdOf Funkcja zwracająca identyfikator agenta dla identyfikatora użycia narzędzia.
+ * @param taskTools Lista nazw narzędzi uruchamiających agenta.
+ * @returns Rekord opisujący użycie narzędzia wzbogacony o dostępne pola wyniku.
+ */
 function enrichToolUse(
   use: ToolUse,
   stored: StoredResult | undefined,
@@ -171,3 +238,8 @@ export type {
   StoredResult,
   ToolUse,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/lines (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza przedziały wierszy pliku na podstawie selektorów
+//   odczytu (okno przesunięcia i liczby wierszy, zakresy, końcówka pliku, otoczenie
+//   dopasowania wzorca oraz element strukturalny) i składa z nich wiersze wyniku, w tym
+//   zarys struktury pliku dopasowany do budżetu znaków.
+// Zależności: klasa błędu i typ kontekstu z sektora rdzenia narzędzi, funkcje opisu
+//   elementów strukturalnych z programu bezpieczeństwa oraz moduły `common` i `loader`
+//   tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
@@ -20,6 +31,7 @@ interface Row {
   last: number;
 }
 
+/** Wynik wyboru zakresu wierszy: przedziały, opis celu, przesunięcie kolejnej strony i znacznik celowości. */
 interface Selection {
   spans: Span[];
   /** Opis celu w nagłówku wyniku (element, liczba trafień); pusty dla zwykłego okna. */
@@ -43,6 +55,12 @@ function activeSelector(args: Input): string | null {
   return active[0] ?? null;
 }
 
+/**
+ * Scala przedziały wierszy nałożone lub stykające się w rozłączny, uporządkowany zbiór przedziałów.
+ *
+ * @param spans Lista przedziałów wierszy w dowolnej kolejności.
+ * @returns Lista rozłącznych przedziałów uporządkowanych rosnąco według początku.
+ */
 function mergeSpans(spans: Span[]): Span[] {
   const sorted = [...spans].sort((a, b) => a[0] - b[0]);
   const merged: Span[] = [];
@@ -122,6 +140,13 @@ function selectLines(context: ToolContext, file: LoadedFile, args: Input, defaul
   return { spans: [[element.line, Math.min(total, element.endLine)]], label: describeElement(element).replace(/ \(w\. [^)]*\)$/, ""), nextOffset: null, targeted: true };
 }
 
+/**
+ * Przycina pojedynczy wiersz do zadanej liczby znaków, dopisując informację o liczbie pominiętych znaków.
+ *
+ * @param line Treść wiersza.
+ * @param lineMax Maksymalna liczba znaków wiersza w wyniku.
+ * @returns Wiersz oryginalny albo przycięty z adnotacją o liczbie pominiętych znaków.
+ */
 function clip(line: string, lineMax: number): string {
   return line.length <= lineMax ? line : line.slice(0, lineMax) + "…[+" + String(line.length - lineMax) + " zn.]";
 }
@@ -151,6 +176,12 @@ function renderSpans(lines: readonly string[], spans: readonly Span[], numbers: 
   return rows;
 }
 
+/**
+ * Formatuje listę przedziałów wierszy jako zwięzły napis rozdzielony przecinkami.
+ *
+ * @param spans Lista przedziałów wierszy.
+ * @returns Napis postaci `od-do` dla przedziałów wielowierszowych albo samego numeru dla pojedynczego wiersza.
+ */
 function spansText(spans: readonly Span[]): string {
   return spans.map((span) => (span[0] === span[1] ? String(span[0]) : String(span[0]) + "–" + String(span[1]))).join(",");
 }
@@ -189,3 +220,11 @@ function fitOutline(elements: readonly Element[], budget: number): string[] {
 
 export { LINE_SELECTORS, activeSelector, mergeSpans, selectLines, renderSpans, spansText, outlineRows, fitOutline, clip };
 export type { Span, Row, Selection };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

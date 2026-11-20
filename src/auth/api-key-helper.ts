@@ -1,11 +1,22 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Klucz API zwracany przez polecenie użytkownika (ustawienie apiKeyHelper), jak w pierwowzorze.
-// Polecenie pozwala pobierać krótkotrwałe klucze z zewnętrznego magazynu sekretów.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: api-key-helper (sektor auth Danaco Code).
+// Odpowiedzialność: moduł pobiera klucz API za pośrednictwem polecenia skonfigurowanego przez
+//   użytkownika (ustawienie apiKeyHelper), co umożliwia dostarczanie krótkotrwałych kluczy z
+//   zewnętrznego magazynu sekretów. Pobrana wartość jest buforowana na czas okresu ważności i
+//   odświeżana w tle, aby żądania nie oczekiwały na wykonanie polecenia.
+// Zależności: mechanizm uruchamiania procesów potomnych środowiska uruchomieniowego oraz
+//   wbudowany dekoder ładunku tokenu JWT.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
-/** Wynik uruchomienia polecenia; `stdout` i `stderr` są tekstem, `code` kodem wyjścia. */
+/**
+ * Wynik uruchomienia polecenia pomocniczego. Pole `code` zawiera kod wyjścia procesu albo wartość
+ * null, pola `stdout` i `stderr` przechwycone strumienie tekstowe, a pole `timedOut` informację o
+ * przekroczeniu limitu czasu.
+ */
 interface HelperRun {
   code: number | null;
   stdout: string;
@@ -13,8 +24,17 @@ interface HelperRun {
   timedOut: boolean;
 }
 
+/**
+ * Sygnatura funkcji uruchamiającej polecenie pomocnicze; przyjmuje treść polecenia oraz opcje
+ * katalogu roboczego i limitu czasu, a zwraca wynik uruchomienia.
+ */
 type HelperRunner = (command: string, options: { cwd?: string; timeoutMs: number }) => Promise<HelperRun>;
 
+/**
+ * Opcje konfiguracji dostawcy klucza API. Pole `command` zawiera treść polecenia; pole `cwd`
+ * katalog roboczy; pole `ttlMs` okres ważności bufora; pole `run` funkcję uruchamiającą polecenie;
+ * pole `now` źródło czasu; pole `onError` odbiorcę komunikatów o błędach.
+ */
 interface ApiKeyHelperOptions {
   command: string;
   cwd?: string;
@@ -29,9 +49,17 @@ const JWT_MARGIN_MS = 30_000;
 const OUTPUT_LIMIT = 16_384;
 const TIMEOUT_MS = 600_000;
 
-/** Pierwowzór zapisuje spację jako wynik nieudanego pobrania, żeby nie uruchamiać polecenia w pętli. */
+/** Wartość zastępcza zapisywana po nieudanym pobraniu, aby polecenie nie było uruchamiane w pętli. */
 const FAILED_VALUE = " ";
 
+/**
+ * Uruchamia polecenie pomocnicze w powłoce systemowej z limitem czasu.
+ *
+ * @param command Treść polecenia do wykonania.
+ * @param options Opcje uruchomienia: katalog roboczy oraz limit czasu w milisekundach.
+ * @returns Wynik uruchomienia obejmujący kod wyjścia, strumienie tekstowe oraz znacznik
+ *   przekroczenia limitu czasu.
+ */
 async function runShell(command: string, options: { cwd?: string; timeoutMs: number }): Promise<HelperRun> {
   const process = Bun.spawn(["/bin/sh", "-c", command], {
     ...(options.cwd !== undefined && { cwd: options.cwd }),
@@ -95,7 +123,12 @@ class ApiKeyHelper {
     this.#onError = options.onError ?? ((message) => console.error(message));
   }
 
-  /** Zwraca klucz albo `null`, gdy polecenie nie dało użytecznego klucza. */
+  /**
+   * Zwraca aktualny klucz API, odświeżając go w razie potrzeby.
+   *
+   * @returns Klucz API albo wartość null, gdy polecenie nie dostarczyło użytecznego klucza.
+   * @sideeffect Może uruchomić polecenie pomocnicze oraz zaktualizować bufor wartości.
+   */
   async getKey(): Promise<string | null> {
     const cached = this.#cached;
     if (cached) {
@@ -107,6 +140,11 @@ class ApiKeyHelper {
     return this.#usable(await this.#refresh(false));
   }
 
+  /**
+   * Unieważnia buforowaną wartość klucza, wymuszając jej ponowne pobranie przy kolejnym żądaniu.
+   *
+   * @sideeffect Usuwa z bufora zapamiętaną wartość klucza.
+   */
   invalidate(): void {
     this.#cached = undefined;
   }
@@ -153,3 +191,11 @@ class ApiKeyHelper {
 
 export { ApiKeyHelper, jwtExpiresAtMs, runShell };
 export type { ApiKeyHelperOptions, HelperRun, HelperRunner };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

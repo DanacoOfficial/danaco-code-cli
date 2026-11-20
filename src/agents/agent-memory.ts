@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/agent-memory.
 //
-// Pamięć definicji agenta: odczyt i zapis plików pamięci w wyznaczonym katalogu z kontrolą ścieżek,
-// która odrzuca ścieżki bezwzględne, wyjścia poza katalog oraz znaki sterujące.
+// Odpowiedzialność: moduł realizuje pamięć definicji agenta, to jest odczyt i zapis plików pamięci
+// w wyznaczonym katalogu z kontrolą ścieżek, która odrzuca ścieżki bezwzględne, wyjścia poza katalog
+// oraz znaki sterujące.
+//
+// Zależności: operacje systemu plików i ścieżek z bibliotek standardowych; konstruktory wyniku
+// i atomowy zapis pliku z modułu shared; typ odwołania do pamięci z modułu agents/shared-types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, normalize } from "node:path";
@@ -12,6 +18,7 @@ import { err, ok, writeFileAtomic } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { AgentMemoryRef } from "./shared-types.ts";
 
+/** Przyczyna odrzucenia operacji pamięci: wyłączenie, nieprawidłowy magazyn lub ścieżka, brak pliku lub błąd wejścia-wyjścia. */
 type MemoryReject = "disabled" | "invalid_store" | "invalid_path" | "not_found" | "io_error";
 
 const ALLOWED_STORES: readonly string[] = ["file"];
@@ -20,6 +27,14 @@ const MAX_PATH_BYTES = 1024;
 
 const MAX_SEGMENTS = 16;
 
+/**
+ * Sprawdza poprawność ścieżki względnej pamięci, odrzucając ścieżki bezwzględne, nadmiernie długie,
+ * o zbyt wielu segmentach, zawierające segmenty puste, kropkowe albo znaki sterujące oraz postać
+ * niekanoniczną względem normalizacji NFC.
+ *
+ * @param path Ścieżka względna podlegająca sprawdzeniu.
+ * @returns Wynik pomyślny ze ścieżką albo wynik błędny z przyczyną invalid_path.
+ */
 function validatePath(path: string): Result<string, MemoryReject> {
   if (path === "" || isAbsolute(path)) return err("invalid_path");
   if (Buffer.byteLength(path, "utf8") > MAX_PATH_BYTES) return err("invalid_path");
@@ -35,16 +50,32 @@ function isNotFound(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "ENOENT";
 }
 
+/**
+ * Magazyn pamięci agenta zakorzeniony w wyznaczonym katalogu, udostępniający sprawdzenie
+ * dostępności, rozwiązanie bezwzględnej ścieżki oraz asynchroniczny odczyt i zapis plików pamięci.
+ */
 class AgentMemoryStore {
   private readonly root: string;
   constructor(root: string) {
     this.root = root;
   }
 
+  /**
+   * Sprawdza, czy magazyn pamięci jest dostępny, to jest czy katalog główny został określony.
+   *
+   * @returns Wartość prawdziwa, gdy magazyn jest dostępny; w przeciwnym razie wartość fałszywa.
+   */
   enabled(): boolean {
     return this.root !== "";
   }
 
+  /**
+   * Rozwiązuje bezwzględną ścieżkę pliku pamięci dla odwołania, pilnując, aby pozostała w granicach
+   * katalogu głównego.
+   *
+   * @param ref Odwołanie do pamięci zawierające magazyn oraz ścieżkę względną.
+   * @returns Wynik pomyślny z bezwzględną ścieżką albo wynik błędny z przyczyną odrzucenia.
+   */
   resolve(ref: AgentMemoryRef): Result<string, MemoryReject> {
     if (this.root === "") return err("disabled");
     if (!ALLOWED_STORES.includes(ref.store)) return err("invalid_store");
@@ -56,6 +87,13 @@ class AgentMemoryStore {
     return ok(full);
   }
 
+  /**
+   * Odczytuje zawartość pliku pamięci wskazanego odwołaniem.
+   *
+   * @param ref Odwołanie do pamięci podlegające odczytowi.
+   * @returns Wynik pomyślny z zawartością pliku albo wynik błędny z przyczyną not_found lub io_error.
+   * @remarks Metoda wykonuje odczyt z systemu plików.
+   */
   async read(ref: AgentMemoryRef): Promise<Result<string, MemoryReject>> {
     const target = this.resolve(ref);
     if (!target.ok) return target;
@@ -66,6 +104,14 @@ class AgentMemoryStore {
     }
   }
 
+  /**
+   * Zapisuje zawartość do pliku pamięci wskazanego odwołaniem, tworząc brakujące katalogi nadrzędne.
+   *
+   * @param ref Odwołanie do pamięci wyznaczające plik docelowy.
+   * @param content Zawartość do zapisania.
+   * @returns Wynik pomyślny albo wynik błędny z przyczyną odrzucenia lub io_error.
+   * @remarks Metoda tworzy katalogi nadrzędne i wykonuje atomowy zapis do systemu plików.
+   */
   async write(ref: AgentMemoryRef, content: string): Promise<Result<void, MemoryReject>> {
     const target = this.resolve(ref);
     if (!target.ok) return target;
@@ -79,9 +125,20 @@ class AgentMemoryStore {
   }
 }
 
+/**
+ * Tworzy magazyn pamięci agenta zakorzeniony w podanym katalogu.
+ *
+ * @param root Katalog główny magazynu; wartość niezdefiniowana daje magazyn niedostępny.
+ * @returns Nowy magazyn pamięci agenta.
+ */
 function createAgentMemory(root: string | undefined): AgentMemoryStore {
   return new AgentMemoryStore(root ?? "");
 }
 
 export { AgentMemoryStore, createAgentMemory, validatePath };
 export type { MemoryReject };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

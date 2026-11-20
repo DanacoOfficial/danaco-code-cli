@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Transport MCP po WebSocket: jedna wiadomość JSON-RPC na ramkę, podtrzymanie łącza pingiem oraz
-// wznowienie połączenia po zerwaniu. Obsługuje warianty `ws` i `ws-ide` (tryb integracji z IDE);
-// różnicę hosta pętli zwrotnej egzekwuje fabryka transportu IDE.
+// Moduł: transport połączenia z programem po protokole gniazda sieciowego.
+// Odpowiedzialność: moduł udostępnia transport po protokole gniazda sieciowego, ramkujący po jednej
+// wiadomości JSON-RPC, podtrzymujący łącze powiadomieniem podtrzymania oraz wznawiający połączenie po
+// nieoczekiwanym zerwaniu z wykładniczym odstępem. Moduł obsługuje wariant sieciowy oraz wariant integracji
+// ze środowiskiem programistycznym, przy czym wymóg hosta pętli zwrotnej egzekwuje funkcja tworząca
+// transport integracji ze środowiskiem programistycznym.
+// Zależności: moduł korzysta z funkcji backoff, err i ok oraz typu Result modułu shared, z funkcji
+// pomocniczych transportu zdarzeń serwera oraz z typów wiadomości, transportu i konfiguracji transportu.
 
 import { backoff, err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -102,10 +107,18 @@ class WsTransport implements McpTransport {
     this.#headers = { ...(spec.headers ?? {}) };
   }
 
+  /** Wskazuje, czy transport został zamknięty. */
   get closed(): boolean {
     return this.#closed;
   }
 
+  /**
+   * Otwiera transport i nawiązuje połączenie gniazda sieciowego. Transport zamknięty albo już otwarty
+   * zwraca odpowiedni błąd.
+   *
+   * @param handlers Procedury obsługi odbioru wiadomości oraz zamknięcia transportu.
+   * @returns Obietnica z wynikiem pomyślnym po nawiązaniu połączenia albo wynikiem błędu transportu.
+   */
   open(handlers: TransportHandlers): Promise<Result<void, TransportError>> {
     if (this.#closed) return Promise.resolve(err(closedError()));
     if (this.#opened) return Promise.resolve(err({ code: "config", message: "transport już otwarty" }));
@@ -114,6 +127,13 @@ class WsTransport implements McpTransport {
     return this.#connect();
   }
 
+  /**
+   * Wysyła pojedynczą wiadomość JSON-RPC jako ramkę gniazda sieciowego. Transport zamknięty albo brak
+   * połączenia zwraca odpowiedni błąd.
+   *
+   * @param message Wiadomość JSON-RPC przeznaczona do wysłania.
+   * @returns Obietnica z wynikiem pomyślnym po wysłaniu albo wynikiem błędu transportu.
+   */
   send(message: JsonRpcMessage): Promise<Result<void, TransportError>> {
     if (this.#closed) return Promise.resolve(err(closedError()));
     const socket = this.#socket;
@@ -127,6 +147,7 @@ class WsTransport implements McpTransport {
     }
   }
 
+  /** Zamyka transport: anuluje zaplanowane wznowienie, zatrzymuje podtrzymanie łącza oraz zamyka gniazdo. */
   close(): void {
     if (this.#closed) return;
     this.#closed = true;
@@ -141,6 +162,7 @@ class WsTransport implements McpTransport {
     this.#note("zamknięte przez klienta");
   }
 
+  /** Zwraca tekstowy opis diagnostyczny transportu w postaci obiektu JSON. */
   diagnostics(): string {
     return JSON.stringify({
       kind: this.kind,
@@ -252,7 +274,13 @@ class WsTransport implements McpTransport {
   }
 }
 
-/** Buduje transport WebSocket dla serwera sieciowego (`kind: "ws"`). */
+/**
+ * Buduje transport po protokole gniazda sieciowego dla serwera sieciowego.
+ *
+ * @param spec Specyfikacja transportu sieciowego obejmująca adres docelowy oraz nagłówki.
+ * @param deps Zależności transportu udostępniane utworzonemu połączeniu.
+ * @returns Wynik pomyślny z utworzonym transportem albo wynik błędu konfiguracji adresu.
+ */
 function createWsTransport(spec: NetworkTransportSpec, deps: TransportDeps): Result<McpTransport, TransportError> {
   const url = parseUrl(spec.url, WS_SCHEMES);
   if (!url.ok) return url;
@@ -260,3 +288,9 @@ function createWsTransport(spec: NetworkTransportSpec, deps: TransportDeps): Res
 }
 
 export { WsTransport, createWsTransport };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

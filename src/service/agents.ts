@@ -1,14 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Ekran operatora w kliencie okienkowym pokazuje agentów sesji i przebieg każdego z nich. Rejestr
-// agentów przechowuje tylko bieżący stan, dlatego przebieg powstaje tu z kolejnych zmian stanu.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service/agents (sektor service Danaco Code).
+// Odpowiedzialność: moduł udostępnia interfejsowi Operatora wykaz agentów sesji oraz przebieg każdego
+//   z nich. Rejestr agentów przechowuje wyłącznie bieżący stan, dlatego przebieg jest budowany z
+//   kolejnych zmian stanu obserwowanych w rejestrze.
+// Zależności: typ `AgentRegistry` z rejestru agentów; typy `AgentState` i `AgentStatus` z typów
+//   agentów; typ `ControlResult` z modułu sterowania sektora service.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { AgentRegistry } from "../agents/registry.ts";
 import type { AgentState, AgentStatus } from "../agents/types.ts";
 import type { ControlResult } from "./control.ts";
 
+/**
+ * Wiersz wykazu agentów prezentowany w interfejsie Operatora. Zawiera identyfikator, etykietę, rolę,
+ * stan sprowadzony do czterech wartości, model, koszt, liczbę tur, znaczniki czasu, identyfikator
+ * agenta nadrzędnego oraz podsumowanie.
+ */
 interface AgentRow {
   id: string;
   label: string;
@@ -23,28 +34,54 @@ interface AgentRow {
   summary: string;
 }
 
+/**
+ * Zdarzenie przebiegu agenta. Pole `ts` zawiera znacznik czasu, pole `kind` rodzaj zdarzenia, a pole
+ * `text` towarzyszący opis.
+ */
 interface AgentRunEvent {
   ts: string;
   kind: string;
   text: string;
 }
 
+/**
+ * Port wykazu agentów. Metoda `list` zwraca bieżący wykaz agentów, a metoda `runs` przebieg agenta
+ * o wskazanym identyfikatorze albo wartość niezdefiniowaną dla agenta nieznanego.
+ */
 interface AgentsPort {
   list(): AgentRow[];
   runs(id: string): AgentRunEvent[] | undefined;
 }
 
-// Klient zna cztery stany; stany pośrednie rejestru zwija się do najbliższego z nich.
+/**
+ * Sprowadza stan agenta z rejestru do jednego z czterech stanów prezentowanych klientowi.
+ *
+ * @param state Stan agenta w rejestrze.
+ * @returns Stan prezentowany klientowi: `running`, `done`, `error` albo `idle`.
+ */
 function statusOf(state: AgentState): AgentRow["status"] {
   if (state === "running" || state === "stopping") return "running";
   if (state === "done" || state === "stopped") return "done";
   return state === "failed" ? "error" : "idle";
 }
 
+/**
+ * Formatuje znacznik czasu jako łańcuch w formacie ISO 8601.
+ *
+ * @param time Znacznik czasu w milisekundach albo wartość niezdefiniowana.
+ * @returns Łańcuch w formacie ISO 8601 albo pusty łańcuch dla wartości niezdefiniowanej.
+ */
 function iso(time: number | undefined): string {
   return time === undefined ? "" : new Date(time).toISOString();
 }
 
+/**
+ * Buduje wiersz wykazu agentów na podstawie stanu agenta.
+ *
+ * @param status Stan agenta pochodzący z rejestru.
+ * @param updatedAt Znacznik czasu ostatniej zmiany stanu w milisekundach.
+ * @returns Wiersz wykazu agentów gotowy do prezentacji.
+ */
 function agentRow(status: AgentStatus, updatedAt: number): AgentRow {
   const spec = status.spec;
   return {
@@ -63,8 +100,16 @@ function agentRow(status: AgentStatus, updatedAt: number): AgentRow {
 }
 
 /**
- * Przebieg każdego agenta jest ograniczony do `limit` ostatnich zdarzeń, żeby długotrwała sesja
- * nie zajmowała coraz więcej pamięci. Zdarzenie powstaje tylko przy zmianie stanu albo błędu.
+ * Obserwuje rejestr agentów i buduje port udostępniający ich wykaz oraz przebieg.
+ *
+ * Przebieg każdego agenta jest ograniczony do zadanej liczby ostatnich zdarzeń, aby długotrwała
+ * sesja nie zajmowała rosnącej ilości pamięci. Zdarzenie przebiegu powstaje wyłącznie przy zmianie
+ * stanu albo wystąpieniu błędu.
+ *
+ * @param registry Rejestr agentów obserwowany pod kątem zmian stanu.
+ * @param now Funkcja zwracająca bieżący czas w milisekundach.
+ * @param limit Maksymalna liczba zdarzeń przebiegu zachowywanych dla jednego agenta.
+ * @returns Port udostępniający wykaz agentów oraz ich przebieg.
  */
 function watchAgents(registry: AgentRegistry, now: () => number, limit: number): AgentsPort {
   const runs = new Map<string, AgentRunEvent[]>();
@@ -93,6 +138,16 @@ function watchAgents(registry: AgentRegistry, now: () => number, limit: number):
   };
 }
 
+/**
+ * Obsługuje żądanie sterujące dotyczące agentów: wykaz agentów oraz przebieg wskazanego agenta.
+ *
+ * Brak portu skutkuje wynikiem negatywnym z kodem `unsupported_request`. Żądanie przebiegu wymaga
+ * niepustego identyfikatora agenta, a nieznany identyfikator skutkuje wynikiem negatywnym.
+ *
+ * @param body Treść żądania sterującego w postaci rekordu pól.
+ * @param port Opcjonalny port wykazu agentów.
+ * @returns Wynik sterowania z wykazem agentów albo przebiegiem agenta, bądź opisem błędu.
+ */
 function handleAgentsRequest(
   body: Record<string, unknown>,
   port: AgentsPort | undefined,
@@ -112,7 +167,16 @@ function handleAgentsRequest(
   return { ok: true, response: { events } };
 }
 
+/** Lista podtypów żądań sterujących obsługiwanych przez moduł agentów. */
 const AGENT_SUBTYPES: readonly string[] = ["agents_list", "agent_runs"];
 
 export { AGENT_SUBTYPES, agentRow, watchAgents, handleAgentsRequest };
 export type { AgentRow, AgentRunEvent, AgentsPort };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

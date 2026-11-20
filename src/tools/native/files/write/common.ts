@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/common (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł gromadzi wspólne definicje i funkcje narzędzi zapisu programu files:
+//   odczyt ustawień zapisu, wczytanie pliku z poszanowaniem kontroli dostępu, kontrolę
+//   świeżości i praw zapisu, uzyskanie zgody na skutek uboczny, zapis przez warstwę
+//   bezpieczeństwa z alarmem i wycofaniem, szeregowanie zmian tych samych plików oraz
+//   składanie wyników i różnic. Definiuje też parametry schematu wspólne narzędziom zapisu.
+// Zależności: moduły `node:fs` i `node:path`, klasa błędu, kontrola roli oraz typy z sektora
+//   rdzenia narzędzi, funkcje bezpieczeństwa i analizy zmian z programu bezpieczeństwa oraz
+//   moduł `pycheck` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
@@ -10,8 +22,11 @@ import { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, analyzeImpact, applyChanges, checkSy
 import type { AlarmGroup, ChangeOutcome, ChangeRequest, Eol, FileChange, FileEdit, OperationRecord, SyntaxProblem } from "../../safety/index.ts";
 import { syntaxRunner } from "./pycheck.ts";
 
+/** Poziom kontroli składni po zapisie: wyłączony, ostrzegawczy albo odrzucający zmianę z nowym błędem. */
 type ValidateMode = "off" | "warn" | "reject";
+/** Postać różnicy w wyniku: brak, podsumowanie liczbowe albo pełna różnica. */
 type DiffMode = "none" | "stat" | "unified";
+/** Poziom szczegółowości wyniku narzędzia zapisu. */
 type Verbosity = "quiet" | "normal" | "verbose";
 
 /** Ustawienia Operatora narzędzi zapisu (`DANACO_TOOLS_FILES_WRITE_<NAZWA>`). */
@@ -51,6 +66,7 @@ interface DiagnosticsProvider {
   diagnostics(path: string): Promise<SyntaxProblem[]>;
 }
 
+/** Żądanie zapisu przez warstwę bezpieczeństwa: opis, zmiany plików, stan sprzed zmiany oraz parametry kontroli. */
 interface CommitRequest {
   summary: string;
   edits: FileEdit[];
@@ -63,6 +79,7 @@ interface CommitRequest {
   targetLabel?: string;
 }
 
+/** Wynik zapisu przez warstwę bezpieczeństwa: rezultat operacji oraz ostrzeżenia kontroli składni. */
 interface CommitResult {
   outcome: ChangeOutcome;
   warnings: string[];
@@ -71,23 +88,31 @@ interface CommitResult {
 const PREFIX = "DANACO_TOOLS_FILES_WRITE_";
 const VALIDATE_ORDER: readonly ValidateMode[] = ["off", "warn", "reject"];
 const BYTE_ORDER_MARK = "\uFEFF";
+/** Liczba początkowych znaków skrótu sha256 prezentowanych w wynikach narzędzi zapisu. */
 const SHA_SHOWN = 12;
 
+/** Parametr schematu wymieniający elementy spoza celu potwierdzone jako zamierzone. */
 const INTENDED: JsonSchemaProperty = {
   type: "array",
   items: { type: "string", minLength: 1 },
   maxItems: 200,
   description: "Elementy spoza celu wymienione w alarmie, potwierdzone jako zamierzone (ścieżka elementu albo plik::ścieżka). Domyślnie brak.",
 };
+/** Parametr schematu podający oczekiwany skrót sha256 pliku warunkujący przyjęcie zmiany. */
 const EXPECT_SHA: JsonSchemaProperty = { type: "string", pattern: "^[0-9a-fA-F]{8,64}$", description: "Oczekiwany sha256 pliku (8–64 znaki szesnastkowe); niezgodny odrzuca zmianę. Domyślnie brak." };
+/** Parametr schematu wybierający poziom kontroli składni po zapisie. */
 const VALIDATE: JsonSchemaProperty = {
   type: "string",
   enum: ["off", "warn", "reject"],
   description: "Kontrola składni po zapisie (JSON, YAML, TOML, XML, kod): off, warn albo reject (nowy błąd wycofuje zapis). Domyślnie reject.",
 };
+/** Parametr schematu wybierający postać różnicy w wyniku. */
 const DIFF: JsonSchemaProperty = { type: "string", enum: ["none", "stat", "unified"], description: "Różnica w wyniku: none, stat albo unified. Domyślnie stat (unified przy dry_run=true)." };
+/** Parametr schematu wybierający poziom szczegółowości wyniku. */
 const VERBOSITY: JsonSchemaProperty = { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal." };
+/** Parametr schematu włączający zwrot różnicy bez zapisu pliku. */
 const DRY_RUN: JsonSchemaProperty = { type: "boolean", description: "Zwraca różnicę bez zapisu. Domyślnie false." };
+/** Parametr schematu podający identyfikator planu zmiany uzyskany z podglądu. */
 const PLAN_ID: JsonSchemaProperty = { type: "string", pattern: "^plan-[0-9]+$", description: "Identyfikator planu z podglądu (plan-N). Domyślnie brak (wymagany)." };
 
 function positive(env: EnvSource, name: string, fallback: number): number {
@@ -95,6 +120,13 @@ function positive(env: EnvSource, name: string, fallback: number): number {
   return Number.isInteger(value) && value > 0 ? value : fallback;
 }
 
+/**
+ * Czyta ustawienia narzędzi zapisu ze zmiennych środowiskowych o przedrostku `DANACO_TOOLS_FILES_WRITE_`,
+ * uzupełniając wartościami domyślnymi każde ustawienie nieokreślone lub niepoprawne.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Kompletny zbiór ustawień narzędzi zapisu.
+ */
 function readWriteSettings(env: EnvSource): WriteSettings {
   const floor = env[PREFIX + "VALIDATE"];
   return {
@@ -116,6 +148,13 @@ function validateMode(input: Record<string, unknown>, settings: WriteSettings): 
   return VALIDATE_ORDER.indexOf(asked) >= VALIDATE_ORDER.indexOf(settings.validateFloor) ? asked : settings.validateFloor;
 }
 
+/**
+ * Zwraca usługę opcjonalną kontekstu wywołania o podanej nazwie albo wartość `null`, gdy jest niedostępna.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param name Nazwa usługi.
+ * @returns Usługa żądanego typu albo wartość `null`, gdy usługa nie jest dostępna.
+ */
 function optionalService<T>(context: ToolContext, name: string): T | null {
   try {
     return context.service<T>(name);
@@ -347,6 +386,12 @@ function commonRoot(paths: readonly string[]): string {
   return root === sep + sep ? sep : root;
 }
 
+/**
+ * Zamienia wartość wejściową na listę napisów, gdy jest tablicą, albo zwraca brak listy.
+ *
+ * @param value Surowa wartość wejściowa.
+ * @returns Lista napisów albo wartość `undefined`, gdy wartość nie jest tablicą.
+ */
 function stringList(value: unknown): string[] | undefined {
   return Array.isArray(value) ? value.map(String) : undefined;
 }
@@ -354,3 +399,11 @@ function stringList(value: unknown): string[] | undefined {
 export { BYTE_ORDER_MARK, DIFF, DRY_RUN, EXPECT_SHA, INTENDED, PLAN_ID, VALIDATE, VERBOSITY };
 export { changedRange, checkFresh, commit, commonRoot, diffSample, loadFile, okLine, optionalService, outcomeResult, readWriteSettings, requireParent, requireUnraced, requireWrite, serialized, stringList, validateMode, contentFor };
 export type { CommitRequest, CommitResult, DiagnosticsProvider, DiffMode, LoadedFile, ReadLedger, ValidateMode, Verbosity, WriteSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

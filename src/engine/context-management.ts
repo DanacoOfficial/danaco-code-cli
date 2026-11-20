@@ -3,11 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Czyszczenie starych wyników narzędzi po powrocie z bezczynności: edycja serwera
-// `clear_tool_uses_20250919` w polu `context_management` z betą, wyłączenie edycji po odrzuceniu
-// przez API z ponowieniem żądania oraz mikrokompakcja historii, gdy edycja serwera jest niedostępna.
-// Treść wyników narzędzi natywnych z doręczeń czyści się po stronie klienta, bo edycja serwera
-// obejmuje wyłącznie bloki `tool_result`.
+// Moduł: zarządzanie kontekstem rozmowy po bezczynności w Code CLI.
+// Odpowiedzialność: moduł czyści stare wyniki narzędzi po powrocie z bezczynności, stosując edycję
+// serwera `clear_tool_uses_20250919` w polu `context_management` z odpowiednią betą, wyłącza tę edycję
+// po odrzuceniu przez API i ponawia żądanie oraz wykonuje mikrokompakcję historii, gdy edycja serwera
+// jest niedostępna. Treści wyników narzędzi natywnych pochodzące z doręczeń czyści po stronie klienta,
+// ponieważ edycja serwera obejmuje wyłącznie bloki `tool_result`.
+// Zależności: moduł korzysta z node:fs i node:path, warstw config, core i sdk oraz z modułu
+// delivered-results.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +24,7 @@ import type { ContentBlockParam, ContextEdit, MessageCreateParams, MessageParam 
 import { deliveredResults, replaceDelivered } from "./delivered-results.ts";
 import type { DeliveredResult } from "./delivered-results.ts";
 
+/** Grupa zmiennych środowiskowych sterujących czyszczeniem starych wyników narzędzi po bezczynności. */
 const TOOL_CLEARING = defineGroup("CONTEXT", {
   TOOL_CLEARING: { kind: "string", fallback: "on" },
   TOOL_CLEARING_IDLE_SECONDS: { kind: "number", fallback: 3900 },
@@ -28,6 +32,7 @@ const TOOL_CLEARING = defineGroup("CONTEXT", {
   TOOL_CLEARING_CLEAR_AT_LEAST_TOKENS: { kind: "number", fallback: 20000 },
 });
 
+/** Identyfikator bety API wymaganej do przesłania pola `context_management`. */
 const CONTEXT_MANAGEMENT_BETA = "context-management-2025-06-27";
 /** Próg wyzwolenia edycji leży o 15 wywołań nad liczbą zachowanych (pierwowzór: `OCe.minTriggerToolUses`). */
 const TRIGGER_MARGIN = 15;
@@ -42,10 +47,14 @@ const AUXILIARY_SOURCES = new Set(["compact", "extract_memories"]);
 /** Modele, które odrzuciły edycję, nie dostają jej do końca procesu (pierwowzór: `modelsThatRefusedTheEdit`). */
 const refusedModels = new Set<string>();
 
+/** Tryb czyszczenia wyników narzędzi: włączony, obserwacyjny albo wyłączony. */
 type ClearingMode = "on" | "shadow" | "off";
+/** Pojedyncze zdarzenie strumienia odpowiedzi modelu. */
 type StreamEnvelope = MessageStreamResult extends AsyncIterable<infer Event> ? Event : never;
+/** Funkcja otwierająca strumień odpowiedzi modelu dla podanych parametrów żądania. */
 type OpenStream = (params: MessageCreateParams) => MessageStreamResult;
 
+/** Zależności zarządzania kontekstem: środowisko, historia, źródło czasu, katalog sesji oraz kanały zdarzeń. */
 interface ContextManagementOptions {
   env: EnvSource;
   history: MessageParam[];
@@ -58,6 +67,7 @@ interface ContextManagementOptions {
   lastReplyAt: number | undefined;
 }
 
+/** Interfejs zarządzania kontekstem rozmowy: krok przed żądaniem, dekoracja żądania, wysyłka i reakcja na kompakcję. */
 interface ContextManagement {
   /** Krok przed żądaniem tury: wykrycie powrotu po bezczynności i mikrokompakcja, gdy edycja serwera jest niedostępna. */
   beforeRequest(model: string): void;
@@ -68,6 +78,7 @@ interface ContextManagement {
   compacted(): void;
 }
 
+/** Opis powrotu z bezczynności: liczba sekund bezczynności poprzedzającej bieżące żądanie. */
 interface IdleReturn {
   readonly idleSeconds: number;
 }
@@ -214,6 +225,14 @@ function persistedReference(path: string): string {
   return `<persisted-output>Tool result saved to: ${path}\n\nUse Read to view</persisted-output>`;
 }
 
+/**
+ * Tworzy obiekt zarządzania kontekstem rozmowy dla jednej sesji. Obiekt wykrywa powrót z bezczynności
+ * przed żądaniem, dekoruje żądanie tury edycją serwera, obsługuje jej odrzucenie z ponowieniem oraz
+ * wykonuje mikrokompakcję historii po stronie klienta, gdy edycja serwera jest niedostępna.
+ *
+ * @param options Zależności zarządzania kontekstem obejmujące środowisko, historię oraz kanały zdarzeń.
+ * @returns Interfejs zarządzania kontekstem rozmowy.
+ */
 function createContextManagement(options: ContextManagementOptions): ContextManagement {
   const history = options.history;
   let lastReplyAt = options.lastReplyAt;
@@ -335,3 +354,9 @@ function createContextManagement(options: ContextManagementOptions): ContextMana
 
 export { CONTEXT_MANAGEMENT_BETA, TOOL_CLEARING, createContextManagement };
 export type { ClearingMode, ContextManagement, ContextManagementOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

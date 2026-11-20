@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/supervisor-mailbox.
 //
-// Skrzynka nadzorcy: plik JSON w katalogu stanu, poza zasięgiem modelu, i raport dla Danaco
-// Official.
+// Odpowiedzialność: moduł utrzymuje skrzynkę nadzorcy w postaci pliku w katalogu stanu poza zasięgiem
+// modelu oraz prowadzi raport nadzoru przeznaczony dla Danaco Official. Udostępnia atomowy odczyt i
+// zapis skrzynki pod wyłączną blokadą oraz dopisywanie wpisów do raportu.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs, moduły python-path, gate/python i
+// python-format oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { appendFileSync, chmodSync, existsSync, renameSync, writeFileSync } from "node:fs";
@@ -28,9 +34,16 @@ interface MailboxStore {
   readonly katalog: string;
 }
 
+/** Nazwa autora wpisów raportu nadzoru. */
 const NAME = "Danaco Official Agent";
+/** Nazwa pliku raportu nadzoru. */
 const REPORT_FILE = "nadzor-raport.md";
 
+/**
+ * Składa pustą skrzynkę nadzorcy z wartościami domyślnymi wszystkich pól.
+ *
+ * @returns Słownik pustej skrzynki nadzorcy.
+ */
 function emptyMailbox(): PyDict {
   return {
     wersja: 1, transkrypt: "", cwd: "", offsety: {}, cykl: 0, ostatni_cykl: new PythonFloat(0), epoka: 0, zdarzenia: [], uwagi: [], blokady: [],
@@ -38,6 +51,12 @@ function emptyMailbox(): PyDict {
   };
 }
 
+/**
+ * Wyznacza i tworzy podkatalog skrzynek nadzorcy w katalogu stanu.
+ *
+ * @param store Magazyn skrzynki dostarczający katalog stanu.
+ * @returns Ścieżka podkatalogu skrzynek nadzorcy.
+ */
 function mailboxDirectory(store: MailboxStore): string {
   const path = joinPath(store.katalog, "nadzor");
   makeDirectories(path, 0o700);
@@ -92,6 +111,12 @@ function change<T>(deps: SupervisorDeps, store: MailboxStore, session: string, m
   });
 }
 
+/**
+ * Składa znacznik czasu w formacie zgodnym z normą ISO wraz z przesunięciem strefy czasowej.
+ *
+ * @param deps Zależności nadzorcy dostarczające zegar.
+ * @returns Znacznik czasu w formacie zgodnym z normą ISO.
+ */
 function nowIso(deps: SupervisorDeps): string {
   const date = new Date(Math.floor(deps.clock.now() / 1000) * 1000);
   const pad = (value: number): string => String(value).padStart(2, "0");
@@ -113,6 +138,12 @@ function shorten(value: unknown, limit: number): string {
   return Array.from(text).length <= limit ? text : headCodePoints(text, Math.max(0, limit - 1)) + "…";
 }
 
+/**
+ * Wyznacza krótki skrót tekstu na potrzeby porównywania sygnatur.
+ *
+ * @param text Tekst wejściowy.
+ * @returns Krótki skrót tekstu w zapisie szesnastkowym.
+ */
 function digest(text: string): string {
   return createHash("sha1").update(text, "utf-8").digest("hex").slice(0, 8);
 }
@@ -155,3 +186,8 @@ function lastItems<T>(items: readonly T[], count: number): T[] {
 
 export { NAME, REPORT_FILE, emptyMailbox, mailboxDirectory, withLock, load, save, change, nowIso, hourText, shorten, digest, reportFile, appendReport, entryDanacoOfficial, lastItems };
 export type { MailboxStore };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

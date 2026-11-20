@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/rename (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł buduje plan zmiany nazwy symbolu bez zapisu plików: korzysta z serwera
+//   języka przez żądanie zmiany nazwy, a przy jego braku zamienia identyfikator w kodzie na podstawie
+//   analizy lokalnej. Plan obejmuje zmiany według plików, kolizje z istniejącymi definicjami o nowej
+//   nazwie oraz odwołania pozostające poza zmianami, a moduł składa z planu raport do prezentacji.
+// Zależności: konwersja adresu pliku, typ błędu narzędzia z sektora rdzenia, wyszukiwanie wystąpień,
+//   formatowanie odwołań i typy raportu z sektora bezpieczeństwa oraz rozpoznawanie języka i typy
+//   robocze z modułów languages i workbench.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { fileURLToPath } from "node:url";
 import { ToolError } from "../core/index.ts";
 import { findOccurrences, formatReferences, languageOf, lineStarts } from "../safety/index.ts";
@@ -18,6 +30,7 @@ interface TextEdit {
   new_text: string;
 }
 
+/** Zbiór zmian tekstu w jednym pliku: ścieżka pliku oraz lista zamian fragmentów. */
 interface FileEdits {
   path: string;
   edits: TextEdit[];
@@ -120,6 +133,15 @@ async function planRename(bench: Workbench, target: Target, newName: string): Pr
   return { symbol: target.word, new_name: newName, analysis: usable ? served.server : "text", root: target.root, files, total: files.reduce((sum, file) => sum + file.edits.length, 0), conflicts, leftovers: leftoversOf(scan, files) };
 }
 
+/**
+ * Składa raport prezentacyjny z planu zmiany nazwy: wiersz podsumowania, listę plików ze zmianami,
+ * ostrzeżenie o kolizji nazw oraz odwołania pozostające poza zmianami. Raport nie zapisuje plików.
+ *
+ * @param plan Plan zmiany nazwy wyznaczony funkcją budującą plan.
+ * @param bench Kontekst roboczy wywołania dostarczający uwag i zapisu korzenia w podsumowaniu.
+ * @param limit Najwyższa liczba plików prezentowanych w treści raportu.
+ * @returns Raport z podsumowaniem, treścią, treścią skróconą i danymi strukturalnymi planu.
+ */
 function renameReport(plan: RenamePlan, bench: Workbench, limit: number): Report {
   const notes = bench.notes.length === 0 ? "" : "; " + bench.notes.join("; ");
   const shown = plan.files.slice(0, limit);
@@ -137,3 +159,11 @@ function renameReport(plan: RenamePlan, bench: Workbench, limit: number): Report
 
 export { planRename, renameReport, fromWorkspaceEdit };
 export type { TextEdit, FileEdits, RenamePlan };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

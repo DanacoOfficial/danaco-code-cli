@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/search-tool (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł buduje narzędzie wyszukiwania definicji symboli po nazwie udostępniane
+//   agentowi. Narzędzie pobiera kandydatów z indeksu symboli sesji albo z serwera języka, filtruje je
+//   według rodzaju, wzorca plików, języka, widoczności i plików testowych, ocenia dopasowanie nazwy,
+//   opcjonalnie dolicza liczbę odwołań i składa z wyników raport prezentacyjny.
+// Zależności: funkcje ścieżek środowiska wykonawczego, typ błędu narzędzia i konstruktor narzędzia z
+//   sektora rdzenia oraz operacje i typy z modułów languages, lsp-tool, navigate, symbols i workbench
+//   programu analizy języka.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { basename, dirname, relative, sep } from "node:path";
 import { ToolError, defineTool } from "../core/index.ts";
 import type { ToolDefinition } from "../core/index.ts";
@@ -12,6 +24,7 @@ import type { CodeSymbol, MatchMode } from "./symbols.ts";
 import { LspRuntime, Workbench, displayPath } from "./workbench.ts";
 import type { Report } from "./workbench.ts";
 
+/** Dane wejściowe wyszukiwania symboli: zapytania, zakres przeszukania oraz parametry zawężające i prezentacji. */
 interface SearchInput extends Record<string, unknown> {
   query?: string;
   queries?: string[];
@@ -27,6 +40,7 @@ interface SearchInput extends Record<string, unknown> {
   exclude_tests?: boolean;
 }
 
+/** Trafienie wyszukiwania: symbol uzupełniony o zapytanie, które go wskazało, ocenę dopasowania oraz opcjonalną liczbę odwołań. */
 interface Hit extends CodeSymbol {
   query: string;
   rank: number;
@@ -179,3 +193,11 @@ function createSearchTool(runtime: LspRuntime): ToolDefinition {
 }
 
 export { createSearchTool };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

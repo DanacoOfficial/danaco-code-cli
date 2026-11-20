@@ -1,10 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Grupy zmiennych sektora SDK i uwierzytelniania (SDK, REQUEST, API_GATEWAY, AUTH, ACCOUNT,
-// OAUTH) z jednym typowanym odczytem wszystkich ustawień potoku oraz tłumaczeniem aliasu modelu
-// na nazwę dostawcy.
+// Moduł: keys (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł definiuje grupy zmiennych konfiguracji sektora SDK oraz uwierzytelnienia
+//   (SDK, REQUEST, API_GATEWAY, AUTH, ACCOUNT, OAUTH), udostępnia jeden typowany odczyt wszystkich
+//   ustawień potoku API oraz tłumaczy alias modelu klienta na nazwę modelu dostawcy.
+// Zależności: procedury i typy modułu konfiguracji oraz stałe tożsamości z kontraktu
+//   uwierzytelnienia.
 
 import { defineGroup, readGroup, resolveConfig } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -236,3 +240,9 @@ function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPr
 
 export type { SectorKeys };
 export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, ACCOUNT, OAUTH, readSectorKeys, identityLiteralFor, upstreamModel };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

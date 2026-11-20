@@ -3,17 +3,37 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenia zasobów: hooki, serwery MCP, pliki instrukcji i wpisy pamięci oraz umiejętności. Przy
-// danych skonfigurowanych przez integratora pokazują pozycje zarządzane, a w ich braku listę wczytaną
-// w bieżącej sesji; działania na pamięci `/memory` zleca hostowi efektem.
+// Moduł: wbudowane polecenia zasobów wiersza poleceń „/” Danaco Code.
+// Odpowiedzialność: moduł udostępnia polecenia przedstawiające zasoby sesji, to jest hooki zdarzeń
+// narzędzi, serwery MCP, pliki instrukcji i wpisy pamięci oraz umiejętności; przy danych
+// skonfigurowanych przez integratora polecenia przedstawiają pozycje zarządzane, a w ich braku listę
+// wczytaną w bieżącej sesji, natomiast czynności na pamięci oraz przełączanie serwerów MCP zlecają
+// hostowi przez efekt.
+// Zależności: moduł korzysta z typów Command, CommandContext, McpServerInfo i MemoryAction modułu
+// typów poleceń.
 
 import type { Command, CommandContext, McpServerInfo, MemoryAction } from "../types.ts";
 
+/**
+ * Składa listę punktowaną z elementów tekstowych albo zwraca komunikat zastępczy, gdy lista jest
+ * pusta.
+ *
+ * @param items Elementy do przedstawienia w liście punktowanej.
+ * @param empty Komunikat zwracany, gdy lista nie zawiera elementów.
+ * @returns Wielowierszowa lista punktowana albo komunikat zastępczy.
+ */
 function listOrEmpty(items: string[], empty: string): string {
   return items.length === 0 ? empty : items.map((item) => "- " + item).join("\n");
 }
 
-// Opis serwera: stan, zakres i narzędzia odczytane z wykazu sesji albo liczba zadeklarowana w konfiguracji.
+/**
+ * Buduje jednowierszowy opis serwera MCP obejmujący jego stan, zakres oraz narzędzia odczytane z
+ * wykazu sesji albo liczbę narzędzi zadeklarowaną w konfiguracji serwera.
+ *
+ * @param tools Wykaz nazw narzędzi dostępnych w sesji, filtrowany po przedrostku serwera.
+ * @param server Opis serwera MCP z nazwą, stanem oraz opcjonalnym zakresem i liczbą narzędzi.
+ * @returns Jednowierszowy opis serwera przeznaczony do przedstawienia w zestawieniu.
+ */
 function describeMcpServer(tools: string[], server: McpServerInfo): string {
   const prefix = "mcp__" + server.name + "__";
   const names = tools.filter((tool) => tool.startsWith(prefix)).map((tool) => tool.slice(prefix.length));
@@ -29,6 +49,8 @@ function describeMcpServer(tools: string[], server: McpServerInfo): string {
 
 const MCP_ACTIONS = ["reconnect", "enable", "disable"];
 
+/** Polecenie przedstawiające konfigurację hooków zdarzeń narzędzi, pogrupowaną według zdarzenia,
+ * albo listę hooków wczytanych w sesji, gdy brak danych skonfigurowanych. */
 const hooks: Command = {
   name: "hooks",
   aliases: [],
@@ -48,6 +70,8 @@ const hooks: Command = {
   },
 };
 
+/** Polecenie przedstawiające skonfigurowane serwery MCP oraz zlecające ich przełączenie; bez
+ * argumentu przedstawia zestawienie serwerów, a z argumentem zleca hostowi wskazaną czynność. */
 const mcp: Command = {
   name: "mcp",
   aliases: [],
@@ -72,7 +96,14 @@ const MEMORY_HINT = "[edit | add [--scope project|user|session] [--type user|fee
 const MEMORY_MODES: readonly string[] = ["on", "off", "pause", "resume"];
 const MEMORY_OPTION = /^--(scope|type)\s+(\S+)\s*/;
 
-/** Opcje `--scope` i `--type` stoją przed treścią wpisu; zakres domyślny to projekt. */
+/**
+ * Rozkłada argument czynności dodania wpisu pamięci na zakres, typ oraz treść. Opcje `--scope` i
+ * `--type` poprzedzają treść wpisu, a zakres domyślny to projekt.
+ *
+ * @param args Argument czynności dodania zawierający opcje i treść wpisu.
+ * @returns Czynność dodania wpisu pamięci albo komunikat o błędzie, gdy zakres jest nieprawidłowy
+ *   lub treść wpisu jest pusta.
+ */
 function parseMemoryAdd(args: string): MemoryAction | string {
   let rest = args;
   let scope = "project";
@@ -87,6 +118,14 @@ function parseMemoryAdd(args: string): MemoryAction | string {
   return { kind: "add", scope, text: rest.trim(), ...(type !== undefined && { type }) };
 }
 
+/**
+ * Rozpoznaje czynność pamięci na podstawie pierwszego słowa argumentu i deleguje rozkład czynności
+ * dodania. Brak słowa albo słowo wskazujące podgląd oznacza przedstawienie zawartości pamięci.
+ *
+ * @param args Argument polecenia pamięci wskazujący czynność oraz jej parametry.
+ * @returns Rozpoznana czynność pamięci albo komunikat o błędzie, gdy czynność jest niepełna lub
+ *   nierozpoznana.
+ */
 function parseMemoryAction(args: string): MemoryAction | string {
   const trimmed = args.trim();
   const head = trimmed.split(/\s+/)[0] ?? "";
@@ -98,14 +137,24 @@ function parseMemoryAction(args: string): MemoryAction | string {
   return "Użycie: /memory " + MEMORY_HINT;
 }
 
-/** Pliki zarządzane przez integratora z zakresem, a bez nich pliki instrukcji wczytane w sesji. */
+/**
+ * Buduje tekst wykazu plików instrukcji pamięci, przedstawiając pliki zarządzane przez integratora
+ * wraz z zakresem albo, w ich braku, pliki instrukcji wczytane w sesji.
+ *
+ * @param ctx Migawka stanu sesji zawierająca pliki pamięci zarządzane oraz wczytane.
+ * @returns Tekst wykazu plików instrukcji pamięci albo komunikat zastępczy, gdy wykaz jest pusty.
+ */
 function memoryFilesText(ctx: CommandContext): string {
   const managed = ctx.memoryFilesManaged ?? [];
   if (managed.length === 0) return listOrEmpty(ctx.memoryFiles, "Brak wczytanych plików pamięci.");
   return managed.map((file) => "- " + file.path + " (" + file.scope + ")").join("\n");
 }
 
-/** Pliki instrukcji pochodzą z migawki sesji, a wpisy i tryb pamięci podaje host z magazynu pamięci. */
+/**
+ * Polecenie pamięci: przedstawia pliki instrukcji i wpisy pamięci, otwiera pliki do edycji, dodaje
+ * i usuwa wpisy oraz steruje stanem pamięci automatycznej. Pliki instrukcji pochodzą z migawki
+ * sesji, a wpisy oraz tryb pamięci dostarcza host, któremu czynność zlecana jest przez efekt.
+ */
 const memory: Command = {
   name: "memory",
   aliases: [],
@@ -121,6 +170,8 @@ const memory: Command = {
   },
 };
 
+/** Polecenie przedstawiające umiejętności dostępne w sesji, z ich źródłem i opisem przy danych
+ * zarządzanych albo z listą wczytaną w sesji. */
 const skills: Command = {
   name: "skills",
   aliases: [],
@@ -138,8 +189,19 @@ const skills: Command = {
   },
 };
 
+/**
+ * Zwraca zestaw wbudowanych poleceń zasobów.
+ *
+ * @returns Lista definicji poleceń zasobów: hooków, serwerów MCP, pamięci oraz umiejętności.
+ */
 function resourceCommands(): Command[] {
   return [hooks, mcp, memory, skills];
 }
 
 export { resourceCommands };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

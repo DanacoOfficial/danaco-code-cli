@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: toolbox (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje cztery narzędzia agenta debugowania i ich wykonanie:
+//   wyszukiwanie plików i treści, odczyt plików stronami z rejestrowaniem pokrycia oraz edycję
+//   odczytanych fragmentów, a także uzgadnia rejestr pokrycia z plikami na dysku.
+// Zależności: funkcje systemu plików środowiska wykonawczego, klasa błędu, funkcja maskowania i typy
+//   rdzenia narzędzi natywnych, funkcje i typy modułu bezpieczeństwa oraz typy i funkcje modułów
+//   `boundary`, `ledger`, `scope`, `settings` i `types`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -24,7 +34,7 @@ const PATTERN_CHARS = 500;
 const LINE_PREFIX_CHARS = 8;
 const NOTE_BINARY_EDIT = "treść binarna po edycji agenta";
 
-/** Stan roboczy jednego przebiegu, wspólny dla czterech narzędzi agenta. */
+/** Stan roboczy jednego przebiegu debugowania, wspólny dla narzędzi agenta: kontekst, granica, rejestr pokrycia, pliki śledzone, ustawienia i edycje. */
 interface Workspace {
   context: ToolContext;
   run: string;
@@ -138,7 +148,12 @@ function syncFile(ws: Workspace, path: string): Loaded {
   return loaded;
 }
 
-/** Wykrywa zmiany plików zakresu wykonane poza agentem. */
+/**
+ * Uzgadnia rejestr pokrycia z plikami zakresu na dysku, wykrywając zmiany wykonane poza agentem.
+ *
+ * @param ws Stan roboczy przebiegu debugowania.
+ * @returns Funkcja nie zwraca wartości; jej efektem jest aktualizacja rejestru pokrycia.
+ */
 function refreshScope(ws: Workspace): void {
   for (const entry of [...ws.ledger.entries.values()]) {
     const absolute = ws.boundary.absolute(entry.path);
@@ -241,7 +256,16 @@ function editHits(path: string, text: string, input: Input): number[] {
   return hits;
 }
 
-/** Zapisuje edycję w wykazie przebiegu i unieważnia pokrycie zmienionych wierszy. */
+/**
+ * Zapisuje wykonaną edycję w wykazie przebiegu i unieważnia pokrycie zmienionych wierszy.
+ *
+ * @param ws Stan roboczy przebiegu debugowania.
+ * @param path Ścieżka pliku względem repozytorium.
+ * @param absolute Bezwzględna ścieżka pliku.
+ * @param operation Rekord operacji zapisu.
+ * @param span Zakres wierszy objęty edycją przed uzgodnieniem z nową treścią.
+ * @returns Tekstowe potwierdzenie zapisu edycji wraz ze wskazaniem wierszy do ponownego odczytu.
+ */
 function recordEdit(ws: Workspace, path: string, absolute: string, operation: OperationRecord, span: [number, number]): string {
   const added = operation.files[0]?.added ?? 0;
   const removed = operation.files[0]?.removed ?? 0;
@@ -329,3 +353,11 @@ const RUNNERS: Readonly<Record<AllowedTool, (ws: Workspace, input: Input) => str
 
 export { TOOL_SPECS, RUNNERS, syncFile, refreshScope };
 export type { Workspace };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android-operations — procedury operacji urządzenia puli Android.
+ *
+ * Odpowiedzialność: moduł realizuje operacje urządzenia puli Android: wykonuje polecenia powłoki z limitem czasu,
+ * przesyła pliki i pobiera wyniki przez katalog wymiany, wykonuje zrzut ekranu i akcje dotyku, instaluje pakiety
+ * aplikacji oraz pakiety zbiorcze, uruchamia aplikacje, wyodrębnia drzewo interfejsu i odczytuje dziennik urządzenia.
+ *
+ * Zależności: moduł korzysta z funkcji losowych oraz operacji systemu plików i ścieżek, z modułu archiwów, z typu
+ * wyniku, z typów operacji, z obsługi urządzenia, wejścia, konfiguracji, wzorca, gniazd i interfejsu Android, z funkcji
+ * konfiguracji lokalnej oraz z cytowania powłoki.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { randomUUID } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,6 +31,7 @@ import { uiElements } from "./android-ui.ts";
 import { argumentsOf, settingsOf, signalOf, transferLimits } from "./settings.ts";
 import { unixQuote } from "./ssh.ts";
 
+/** Wynik operacji urządzenia przed złożeniem w wynik maszyny, bez pola czasu trwania. */
 type Outcome = Omit<VmResult, "durationMs">;
 
 const PACKAGE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
@@ -27,27 +41,46 @@ const UNSAFE_PATH = /[\x00-\x1f'"`$\\;&|<>]/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 const CRASH_SEPARATOR = "\n--- bufor awarii ---\n";
 
+/**
+ * Składa wynik powodzenia operacji, zapisując wartość jako dokument JSON w strumieniu wyniku.
+ *
+ * @param value Wartość serializowana do dokumentu JSON.
+ * @returns Wynik powodzenia operacji.
+ */
 function json(value: unknown): Outcome {
   return { code: 0, stdout: JSON.stringify(value), stderr: "", timedOut: false };
 }
 
+/** Zwraca ostatni niepusty wiersz tekstu. */
 function lastLine(text: string): string {
   return text.trim().split("\n").map((line) => line.trim()).filter((line) => line !== "").pop() ?? "";
 }
 
+/** Wyznacza katalog wymiany sesji po stronie hosta. */
 function exchangeDir(slot: Slot): string {
   return join(slot.dir, "wymiana");
 }
 
+/** Wyznacza katalog sesji po stronie hosta. */
 function sessionDir(slot: Slot): string {
   return join(slot.dir, "sesja");
 }
 
+/** Wyznacza nazwę kontenera gniazda sesji. */
 function containerOfSlot(slot: Slot): string {
   return slot.record?.kontener ?? "";
 }
 
-/** Polecenie powłoki urządzenia z limitem i zabiciem grupy procesów w kontenerze po limicie albo zatrzymaniu zadania. */
+/**
+ * Wykonuje polecenie powłoki urządzenia z limitem czasu oraz zatrzymaniem grupy procesów w kontenerze po przekroczeniu
+ * limitu albo zatrzymaniu zadania.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param operation Operacja wykonania polecenia.
+ * @returns Wynik wykonania polecenia.
+ * @throws AndroidError, gdy polecenie jest puste albo przekracza dopuszczalną długość.
+ */
 async function execCommand(run: AndroidRun, slot: Slot, operation: OperationOf<"exec">): Promise<Outcome> {
   const settings = run.settings;
   const call = run.local.call;
@@ -72,6 +105,13 @@ async function execCommand(run: AndroidRun, slot: Slot, operation: OperationOf<"
   }
 }
 
+/**
+ * Wylicza pakiety aplikacji w katalogu, przeszukując go rekurencyjnie.
+ *
+ * @param directory Katalog przeszukiwany.
+ * @param prefix Przedrostek ścieżki względnej; domyślnie pusty.
+ * @returns Lista względnych ścieżek pakietów aplikacji.
+ */
 function packagesIn(directory: string, prefix = ""): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -82,7 +122,15 @@ function packagesIn(directory: string, prefix = ""): string[] {
   return found.sort();
 }
 
-/** Wysyłka do katalogu `wejscie` sesji (w kontenerze katalog wymiany) z kontrolą archiwum maszyn Danaco. */
+/**
+ * Przesyła pliki do katalogu wejściowego sesji z kontrolą archiwum.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param operation Operacja przesłania plików.
+ * @returns Wynik operacji przesłania plików.
+ * @throws AndroidError, gdy archiwum zostanie odrzucone przez kontrolę ograniczeń.
+ */
 async function upload(run: AndroidRun, slot: Slot, operation: OperationOf<"upload">): Promise<Outcome> {
   const input = join(exchangeDir(slot), "wejscie");
   if (operation.replace) rmSync(input, { recursive: true, force: true });
@@ -97,7 +145,15 @@ async function upload(run: AndroidRun, slot: Slot, operation: OperationOf<"uploa
   }
 }
 
-/** Ścieżka urządzenia do pobrania: względna liczy się od `/sdcard/`, dozwolone wyłącznie katalogi z ustawień. */
+/**
+ * Rozpoznaje ścieżkę urządzenia do pobrania; ścieżka względna liczona jest od katalogu bazowego, a dozwolone są
+ * wyłącznie katalogi z konfiguracji.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param raw Zapis ścieżki urządzenia.
+ * @returns Rozpoznana ścieżka urządzenia.
+ * @throws AndroidError, gdy ścieżka jest niedozwolona.
+ */
 function devicePath(run: AndroidRun, raw: string): string {
   const prefixes = argumentsOf(run.settings.DOWNLOAD_PREFIXES);
   const path = raw.trim().startsWith("/") ? raw.trim() : run.settings.DOWNLOAD_BASE + raw.trim();
@@ -107,6 +163,15 @@ function devicePath(run: AndroidRun, raw: string): string {
   return path;
 }
 
+/**
+ * Pobiera wskazane pliki z urządzenia przez katalog wymiany i rozpakowuje je do katalogu docelowego.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param operation Operacja pobrania plików.
+ * @returns Wynik operacji pobrania plików.
+ * @throws AndroidError, gdy liczba ścieżek jest niepoprawna albo żadna ścieżka nie zostanie znaleziona.
+ */
 async function download(run: AndroidRun, slot: Slot, operation: OperationOf<"download">): Promise<Outcome> {
   const settings = run.settings;
   const maxPaths = settingsOf(run.local).DOWNLOAD_MAX_PATHS;
@@ -145,7 +210,15 @@ async function download(run: AndroidRun, slot: Slot, operation: OperationOf<"dow
   }
 }
 
-/** Zrzut `screencap -p` zapisany w katalogu sesji (wspólnym z kontenerem), a potem w pliku docelowym hosta. */
+/**
+ * Wykonuje zrzut ekranu urządzenia, zapisując go w katalogu sesji, a następnie w pliku docelowym hosta.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param operation Operacja zrzutu ekranu.
+ * @returns Wynik operacji zrzutu ekranu.
+ * @throws AndroidError, gdy zrzut ekranu nie powiedzie się.
+ */
 async function screenshot(run: AndroidRun, slot: Slot, operation: OperationOf<"screenshot">): Promise<Outcome> {
   const settings = run.settings;
   const file = "ekran-" + randomUUID().slice(0, 8) + ".png";
@@ -163,13 +236,29 @@ async function screenshot(run: AndroidRun, slot: Slot, operation: OperationOf<"s
   }
 }
 
+/**
+ * Wykonuje pojedynczą akcję dotyku na urządzeniu.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param operation Operacja dotyku.
+ * @returns Wynik operacji dotyku.
+ * @throws AndroidError, gdy akcja dotyku nie powiedzie się.
+ */
 async function touch(run: AndroidRun, slot: Slot, operation: OperationOf<"touch">): Promise<Outcome> {
   const result = await onDevice(run, containerOfSlot(slot), touchCommand(run.settings, operation.action));
   if (result.code !== 0) throw new AndroidError("sterowanie nie powiodło się: " + errorText(run, result.text));
   return json({ akcji: 1 });
 }
 
-/** Plik spośród przesłanych (katalog `wejscie`), bez dowiązań na ścieżce. */
+/**
+ * Wyznacza plik spośród przesłanych w katalogu wejściowym, odrzucając dowiązania na ścieżce.
+ *
+ * @param slot Gniazdo sesji.
+ * @param name Nazwa pliku względem katalogu wejściowego.
+ * @returns Ścieżka pliku po stronie hosta oraz jego człony ścieżki.
+ * @throws AndroidError, gdy ścieżka zawiera dowiązanie albo plik nie istnieje.
+ */
 function inputFile(slot: Slot, name: string): { host: string; parts: string[] } {
   let parts: string[];
   try {
@@ -186,6 +275,15 @@ function inputFile(slot: Slot, name: string): { host: string; parts: string[] } 
   return { host: current, parts };
 }
 
+/**
+ * Instaluje pakiet aplikacji na urządzeniu oraz odczytuje jego identyfikator.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param file Plik pakietu aplikacji po stronie hosta wraz z członami ścieżki.
+ * @returns Wynik operacji instalacji pakietu aplikacji.
+ * @throws AndroidError, gdy instalacja nie powiedzie się.
+ */
 async function installApk(run: AndroidRun, slot: Slot, file: { host: string; parts: string[] }): Promise<Outcome> {
   const settings = run.settings;
   const name = containerOfSlot(slot);
@@ -198,7 +296,15 @@ async function installApk(run: AndroidRun, slot: Slot, file: { host: string; par
   return json({ zainstalowano: basename(file.host), pakiet: PACKAGE.test(pkg) ? pkg : null, plikow_apk: 1 });
 }
 
-/** Klucz podpisu debug sesji: APK z AAB podpisuje bundletool, hasło jawne jak w Android SDK. */
+/**
+ * Udostępnia klucz podpisu diagnostycznego sesji wykorzystywany przy podpisie pakietu aplikacji z pakietu zbiorczego;
+ * klucz jest tworzony jednorazowo.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @returns Ścieżka klucza podpisu w przestrzeni kontenera.
+ * @throws AndroidError, gdy utworzenie klucza nie powiedzie się.
+ */
 async function debugKey(run: AndroidRun, slot: Slot): Promise<string> {
   const settings = run.settings;
   const inside = settings.MOUNT_SESSION + "/klucz/debug.keystore";
@@ -213,7 +319,16 @@ async function debugKey(run: AndroidRun, slot: Slot): Promise<string> {
   return inside;
 }
 
-/** AAB: bundletool buduje i wyodrębnia APK dla specyfikacji tego urządzenia, potem `install-multiple`. */
+/**
+ * Instaluje pakiet zbiorczy aplikacji: narzędzie pakietów buduje i wyodrębnia pakiety aplikacji dla specyfikacji
+ * urządzenia, a następnie instaluje je łącznie.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param file Plik pakietu zbiorczego po stronie hosta wraz z członami ścieżki.
+ * @returns Wynik operacji instalacji pakietu zbiorczego.
+ * @throws AndroidError, gdy budowa, wyodrębnienie albo instalacja pakietów nie powiedzie się.
+ */
 async function installBundle(run: AndroidRun, slot: Slot, file: { host: string; parts: string[] }): Promise<Outcome> {
   const settings = run.settings;
   const name = containerOfSlot(slot);
@@ -254,6 +369,15 @@ async function installBundle(run: AndroidRun, slot: Slot, file: { host: string; 
   }
 }
 
+/**
+ * Instaluje pakiet aplikacji albo pakiet zbiorczy spośród przesłanych, zależnie od rozszerzenia pliku.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param operation Operacja instalacji.
+ * @returns Wynik operacji instalacji.
+ * @throws AndroidError, gdy plik nie jest pakietem aplikacji ani pakietem zbiorczym.
+ */
 async function install(run: AndroidRun, slot: Slot, operation: OperationOf<"install">): Promise<Outcome> {
   const file = inputFile(slot, operation.file);
   const extension = extname(file.host).toLowerCase();
@@ -262,6 +386,15 @@ async function install(run: AndroidRun, slot: Slot, operation: OperationOf<"inst
   throw new AndroidError("instaluj przyjmuje plik .apk albo .aab z przesłanych");
 }
 
+/**
+ * Uruchamia aplikację na urządzeniu, rozpoznając w razie potrzeby jej aktywność startową.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param operation Operacja uruchomienia aplikacji.
+ * @returns Wynik operacji uruchomienia aplikacji.
+ * @throws AndroidError, gdy pakiet albo aktywność są niepoprawne albo uruchomienie nie powiedzie się.
+ */
 async function launch(run: AndroidRun, slot: Slot, operation: OperationOf<"launch">): Promise<Outcome> {
   const name = containerOfSlot(slot);
   if (!PACKAGE.test(operation.packageName)) throw new AndroidError("podaj pakiet aplikacji, np. pl.danaco.przyklad");
@@ -280,13 +413,29 @@ async function launch(run: AndroidRun, slot: Slot, operation: OperationOf<"launc
   return json({ uruchomiono: component, czas_startu_ms: total === null ? null : Number(total[1]) });
 }
 
+/**
+ * Wyodrębnia drzewo interfejsu urządzenia i składa z niego istotne elementy.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @returns Wynik z elementami drzewa interfejsu.
+ * @throws AndroidError, gdy zrzut drzewa interfejsu nie powiedzie się.
+ */
 async function interfaceTree(run: AndroidRun, slot: Slot): Promise<Outcome> {
   const dumped = await onDevice(run, containerOfSlot(slot), "uiautomator dump /sdcard/.ui.xml >/dev/null && cat /sdcard/.ui.xml && rm -f /sdcard/.ui.xml");
   if (dumped.code !== 0) throw new AndroidError("zrzut drzewa interfejsu (uiautomator) nie powiódł się: " + errorText(run, dumped.text));
   return json(uiElements(dumped.text, run.settings.UI_MAX_ELEMENTS));
 }
 
-/** Dziennik urządzenia: `logcat -d` zawężony do procesu pakietu i filtra, a po separatorze bufor awarii. */
+/**
+ * Odczytuje dziennik urządzenia zawężony do procesu pakietu oraz filtra, a po wierszu rozdzielającym dopisuje bufor awarii.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param operation Operacja dziennika.
+ * @returns Wynik z treścią dziennika oraz buforem awarii.
+ * @throws AndroidError, gdy pakiet albo filtr są niepoprawne.
+ */
 async function logcat(run: AndroidRun, slot: Slot, operation: OperationOf<"logcat">): Promise<Outcome> {
   const settings = run.settings;
   const name = containerOfSlot(slot);
@@ -311,3 +460,11 @@ async function logcat(run: AndroidRun, slot: Slot, operation: OperationOf<"logca
 
 export { json, execCommand, upload, download, screenshot, touch, install, launch, interfaceTree, logcat };
 export type { Outcome };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

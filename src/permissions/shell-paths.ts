@@ -1,14 +1,25 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Ścieżki polecenia powłoki: argumenty, katalog polecenia i ścieżki chronione.
+// -----------------------------------------------------------------------------
+// Moduł: shell-paths (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł wyodrębnia ścieżki z argumentów polecenia powłoki, odnosi ścieżki względne
+//   do katalogu polecenia oraz rozpoznaje ścieżki zawierające człon należący do zbioru nazw
+//   chronionych.
+// Zależności: moduł korzysta z funkcji optionValues i patternBase modułu shell-safety oraz z typu
+//   analizy polecenia modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { optionValues, patternBase } from "./shell-safety.ts";
 import type { CommandAnalysis } from "./types.ts";
 
-/** `hidden`: celu nie da się ustalić przed uruchomieniem; `pattern`: wzorzec nazw. */
+/**
+ * Operand polecenia powłoki rozpoznany jako potencjalna ścieżka. Pole `raw` zawiera postać surową,
+ * pole `path` postać odniesioną do katalogu polecenia, pole `hidden` znacznik niemożności ustalenia
+ * celu przed uruchomieniem, pole `pattern` znacznik wzorca nazw, a pole `pathLike` znacznik postaci
+ * przypominającej ścieżkę.
+ */
 interface ShellOperand {
   raw: string;
   path: string;
@@ -28,7 +39,14 @@ function looksLikePath(value: string): boolean {
   return value.includes(SEPARATOR) || value.startsWith(HOME) || value === PARENT;
 }
 
-/** Ścieżka względna jest liczona od katalogu polecenia. */
+/**
+ * Odnosi ścieżkę względną do katalogu polecenia; ścieżka bezwzględna oraz ścieżka rozpoczynająca się
+ * od katalogu domowego pozostają bez zmiany.
+ *
+ * @param path Ścieżka operandu.
+ * @param base Katalog polecenia albo wartość undefined.
+ * @returns Ścieżka odniesiona do katalogu polecenia.
+ */
 function anchorPath(path: string, base: string | undefined): string {
   if (base === undefined || path.startsWith(SEPARATOR) || path.startsWith(HOME)) return path;
   return base.endsWith(SEPARATOR) ? `${base}${path}` : `${base}${SEPARATOR}${path}`;
@@ -46,13 +64,26 @@ function operandOf(raw: string, base: string | undefined): ShellOperand {
   return { raw, path: hidden ? raw : anchorPath(patternBase(raw, at), base), hidden, pattern, pathLike };
 }
 
-/** Argumenty poleceń razem z wartościami opcji. */
+/**
+ * Wyznacza listę operandów polecenia powłoki na podstawie analizy polecenia, obejmując argumenty
+ * poleceń wraz z wartościami opcji i pomijając powtórzenia.
+ *
+ * @param analysis Wynik analizy polecenia powłoki.
+ * @param base Katalog polecenia albo wartość undefined.
+ * @returns Lista rozpoznanych operandów polecenia.
+ */
 function shellOperands(analysis: CommandAnalysis, base: string | undefined): ShellOperand[] {
   const texts = analysis.commands.flatMap((simple) => simple.args.flatMap(candidates)).filter((text) => text !== "");
   return [...new Set(texts)].map((text) => operandOf(text, base));
 }
 
-/** Katalog polecenia z pierwszego niepustego pola z listy. */
+/**
+ * Ustala katalog polecenia na podstawie pierwszego niepustego pola z podanej listy pól wejścia.
+ *
+ * @param input Wejście wywołania narzędzia.
+ * @param fields Lista nazw pól przeszukiwanych w kolejności.
+ * @returns Katalog polecenia albo wartość undefined, gdy żadne pole nie niesie wartości.
+ */
 function shellBase(input: unknown, fields: readonly string[]): string | undefined {
   if (typeof input !== "object" || input === null) return undefined;
   const record = input as Record<string, unknown>;
@@ -63,10 +94,24 @@ function shellBase(input: unknown, fields: readonly string[]): string | undefine
   return undefined;
 }
 
-/** Ścieżka chroniona ma człon o nazwie z listy. */
+/**
+ * Sprawdza, czy ścieżka zawiera człon o nazwie należącej do zbioru nazw chronionych.
+ *
+ * @param path Ścieżka poddawana sprawdzeniu.
+ * @param names Zbiór nazw członów uznawanych za chronione.
+ * @returns Wartość logiczna „prawda”, gdy ścieżka zawiera chroniony człon.
+ */
 function isProtectedPath(path: string, names: ReadonlySet<string>): boolean {
   return path.split(SEPARATOR).some((segment) => names.has(segment));
 }
 
 export { anchorPath, shellOperands, shellBase, isProtectedPath };
 export type { ShellOperand };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/code/rename (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł buduje narzędzie zmiany nazwy symbolu wraz z odwołaniami. Narzędzie działa
+//   w dwóch krokach: krok podglądu wyznacza zmiany semantycznie przez serwer języka, a przy jego braku
+//   przez zamianę całego identyfikatora w kodzie, składa alarm dla pozycji wymagających potwierdzenia
+//   oraz kontrolę kompletności, zaś krok wykonania zapisuje zmiany jedną operacją dziennika z kontrolą
+//   składni i diagnostyki po zapisie oraz samoczynnym wycofaniem przy nowym błędzie.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, typ błędu narzędzia, konstruktor
+//   narzędzia poleceń i typy narzędzia z sektora rdzenia, operacje analizy wpływu, wyszukiwania i zapisu
+//   zmian z sektora bezpieczeństwa oraz moduły rename-edits i services warstwy operacji na kodzie.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, statSync } from "node:fs";
 import { dirname, relative } from "node:path";
@@ -28,6 +40,7 @@ interface RenamePayload {
   extra: AlarmGroup[];
 }
 
+/** Przygotowany plik do zmiany: ścieżka, treść przed i po zmianie oraz zmiany wyrażone przesunięciami bajtowymi. */
 interface Prepared {
   path: string;
   before: string;
@@ -35,12 +48,14 @@ interface Prepared {
   edits: OffsetEdit[];
 }
 
+/** Zebrane zmiany: sposób wyznaczenia (semantyczny albo tekstowy), nazwa serwera oraz plany zmian według plików. */
 interface Collected {
   analysis: Analysis;
   server: string | null;
   files: FilePlan[];
 }
 
+/** Ustawienia narzędzia zmiany nazwy: zgoda na zamianę tekstową, limit liczby plików oraz limit czasu serwera języka. */
 interface RenameSettings {
   textFallback: boolean;
   maxFiles: number;
@@ -389,3 +404,11 @@ const codeRename: ToolDefinition = defineCommandTool({
 
 export { codeRename };
 export type { RenamePayload };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

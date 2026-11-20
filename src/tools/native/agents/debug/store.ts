@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: store (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł utrwala przebiegi debugowania w obszarze sesji: przydziela katalogi
+//   przebiegów, zapisuje i odczytuje stan oraz zapis przebiegu i prowadzi rejestr przebiegów
+//   pracujących w tym procesie.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu i typ kontekstu
+//   rdzenia narzędzi natywnych oraz typy modułów `session` i `types`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -34,7 +43,12 @@ function runNumbers(context: ToolContext): number[] {
     .sort((a, b) => a - b);
 }
 
-/** Zakłada katalog nowego przebiegu i zwraca jego identyfikator. */
+/**
+ * Zakłada katalog nowego przebiegu debugowania w obszarze sesji i zwraca jego identyfikator.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Identyfikator nowo założonego przebiegu.
+ */
 function allocateRun(context: ToolContext): string {
   const directory = baseDirectory(context);
   for (let number = (runNumbers(context).pop() ?? 0) + 1; ; number += 1) {
@@ -68,7 +82,14 @@ function listRecords(context: ToolContext): RunRecord[] {
     .filter((record) => record !== null);
 }
 
-/** Wpis wskazanego przebiegu albo najnowszego, gdy identyfikator nie został podany. */
+/**
+ * Wczytuje wpis wskazanego przebiegu albo wpis najnowszego przebiegu, gdy identyfikator nie został podany.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param id Identyfikator przebiegu albo wartość inna niż napis, aby wybrać przebieg najnowszy.
+ * @returns Wpis wybranego przebiegu.
+ * @throws ToolError, gdy wskazany przebieg nie istnieje albo sesja nie ma żadnego przebiegu.
+ */
 function loadRecord(context: ToolContext, id: unknown): RunRecord {
   const records = listRecords(context);
   const record = typeof id === "string" ? records.find((item) => item.id === id) : records[records.length - 1];
@@ -81,3 +102,11 @@ function appendTranscript(context: ToolContext, id: string, entry: unknown): voi
 }
 
 export { LIVE, liveKey, allocateRun, runDirectory, writeState, readState, saveRecord, listRecords, loadRecord, appendTranscript };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

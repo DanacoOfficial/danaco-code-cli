@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — odcisk stanu kodu projektu.
+ *
+ * Moduł wyznacza odcisk stanu kodu w katalogu projektu, niezależny od rewizji i indeksu systemu
+ * kontroli wersji: w repozytorium korzysta z indeksu i wykazu zmian, a poza repozytorium czyta
+ * pliki z pominięciem katalogów zależności i artefaktów budowy. Odcisk zapisuje wykaz plików,
+ * pozwala wyznaczyć różnicę między dwoma odciskami oraz udostępnia pamięć podręczną odcisków
+ * jednego wywołania.
+ *
+ * Zależności: moduły skrótów kryptograficznych, systemu plików i ścieżek środowiska wykonawczego,
+ * warstwa rdzenia narzędzi oraz moduł wspólny programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -55,6 +68,7 @@ function insideSession(context: ToolContext, path: string): boolean {
   return path === context.session.dir || path.startsWith(context.session.dir + sep);
 }
 
+/** Odczytuje wykaz `git ls-files -s -z` na mapę ścieżka pliku na skrót obiektu treści. */
 function parseIndex(text: string): Map<string, string> {
   const files = new Map<string, string>();
   for (const entry of text.split("\0")) {
@@ -169,6 +183,7 @@ function fingerprintDelta(context: ToolContext, beforeId: string, afterId: strin
   return { known: true, changed: changed.sort() };
 }
 
+/** Uporządkowany wykaz plików objętych odciskiem albo wartość null, gdy wykaz odcisku nie został zapisany. */
 function manifestFiles(context: ToolContext, fingerprint: Fingerprint): string[] | null {
   const manifest = readJson<Manifest>(manifestPath(context, fingerprint.id));
   return manifest === null ? null : Object.keys(manifest.files).sort();
@@ -196,3 +211,10 @@ class FingerprintCache {
 
 export { blobHash, codeFingerprint, fingerprintDelta, manifestFiles, parseIndex, parseStatus, FingerprintCache };
 export type { Fingerprint, FingerprintDelta, Manifest };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

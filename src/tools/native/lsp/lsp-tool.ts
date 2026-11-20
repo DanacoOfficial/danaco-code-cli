@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/lsp-tool (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł buduje narzędzie nawigacji po kodzie udostępniane agentowi. Narzędzie łączy
+//   operacje definicji, odwołań, podglądu, symboli pliku i projektu, diagnostyki, podglądu zmiany nazwy,
+//   implementacji, definicji typu, hierarchii wywołań, akcji kodu oraz stanu puli serwerów w jeden zestaw
+//   poleceń wybieranych parametrem, definiuje ich schematy wejścia i składa wynik według szczegółowości,
+//   postaci oraz wybranych pól.
+// Zależności: typ błędu narzędzia, konstruktor narzędzia poleceń i typy narzędzia z sektora rdzenia oraz
+//   operacje i typy z modułów calls, diagnose, languages, navigate, rename i workbench programu analizy języka.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { callHierarchy, codeActions } from "./calls.ts";
@@ -36,11 +48,25 @@ const SHARED: Record<string, JsonSchemaProperty> = {
   fields: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 20, description: "Nazwy pól pozycji wyniku do zwrócenia (np. path, line); reszta pomijana. Domyślnie wszystkie." },
 };
 
+/**
+ * Odczytuje z danych wejściowych wartość tekstową pola.
+ *
+ * @param input Dane wejściowe wywołania narzędzia.
+ * @param name Nazwa pola do odczytu.
+ * @returns Wartość tekstowa pola albo `undefined`, gdy pole nie jest tekstem.
+ */
 function optionalString(input: Input, name: string): string | undefined {
   const value = input[name];
   return typeof value === "string" ? value : undefined;
 }
 
+/**
+ * Odczytuje z danych wejściowych wartość liczbową pola.
+ *
+ * @param input Dane wejściowe wywołania narzędzia.
+ * @param name Nazwa pola do odczytu.
+ * @returns Wartość liczbowa pola albo `undefined`, gdy pole nie jest liczbą.
+ */
 function optionalNumber(input: Input, name: string): number | undefined {
   const value = input[name];
   return typeof value === "number" ? value : undefined;
@@ -193,3 +219,11 @@ function createLspTool(runtime: LspRuntime): ToolDefinition {
 }
 
 export { createLspTool, finish, optionalString, optionalNumber };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

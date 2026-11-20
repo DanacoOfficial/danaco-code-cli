@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: narzędzie Report programu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie Report, które bez udziału modelu składa raport
+//   sesji z dziennika aktywności, zadań, operacji na plikach i ręcznych wpisów oraz udostępnia
+//   polecenia zapisu raportu do pliku, eksportu do wybranej postaci, dopisania wpisów, podglądu
+//   wpisów, statystyk, zdarzeń dziennika i wykazu konfiguracji. Pełna treść raportu jest
+//   utrwalana w pliku w obszarze sesji, a wynik polecenia zawiera streszczenie.
+// Zależności: rdzeń sektora narzędzi natywnych (defineCommandTool, ToolError, obszary, typy),
+//   moduł bezpieczeństwa operacji na plikach oraz moduły dziennika aktywności, funkcji wspólnych,
+//   budowy, eksportu, statystyk i magazynu raportu, interfejsów programów współpracujących
+//   i ustawień Operatora.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -234,6 +247,13 @@ async function runActivity(input: Input, context: ToolContext): Promise<ToolResu
   return shapeOutput(input, [head, ...page.map(activityLine)].join("\n"), { total: matching.length, events: page, next_cursor: next, limit });
 }
 
+/**
+ * Definicja narzędzia Report. Narzędzie grupuje polecenia składania i wydawania raportu sesji
+ * (render, export), zarządzania wpisami ręcznymi (add, show) oraz odczytu statystyk, zdarzeń
+ * dziennika i konfiguracji (stats, activity, config); poleceniem domyślnym jest render. Polecenia
+ * zapisu utrwalają raport w obszarze sesji, a polecenia odczytu działają poza kolejką zadań.
+ * Wywołanie zgłasza błąd, gdy Operator wyłączył narzędzie konfiguracją systemową.
+ */
 const report = defineCommandTool({
   name: "Report",
   title: "Raport sesji",
@@ -286,3 +306,11 @@ const report = defineCommandTool({
 });
 
 export { report };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

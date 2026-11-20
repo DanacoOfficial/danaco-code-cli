@@ -1,7 +1,17 @@
 #!/usr/bin/env bun
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: cli (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł udostępnia interfejs wiersza poleceń narzędzi mediów; przetwarza
+//   argumenty, buduje wejście narzędzia odczytu albo interakcji głosowej, uruchamia je oraz
+//   zapisuje wynik na wyjście, zwracając kod zakończenia odpowiedni dla sukcesu, błędu polecenia
+//   albo błędnego użycia.
+// Zależności: komponenty wykonawcze i rejestr narzędzi z sektora rdzenia, definicje narzędzi
+//   `mediaRead` i `mediaVoice`, port agenta głosowego, ustawienia obszaru oraz moduł `node:path`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { resolve } from "node:path";
 import { Executor, ToolRegistry, errorText, launchedByTool } from "../core/index.ts";
@@ -11,6 +21,7 @@ import type { VoiceAgentPort } from "./ports.ts";
 import { AREA, SERVICES } from "./settings.ts";
 import { mediaVoice } from "./voice.ts";
 
+/** Tekst pomocy użycia wypisywany po żądaniu pomocy albo po błędnym użyciu polecenia. */
 const USAGE = [
   "Użycie: bun native/media/cli.ts [opcje] <polecenie> [argument]",
   "",
@@ -25,18 +36,27 @@ const USAGE = [
   "Sesję wskazuje --session albo zmienna DANACO_SESSION. Polecenia listen, talk i stop wymagają terminala Operatora.",
 ].join("\n");
 
+/** Polecenia odczytu plików kierowane do narzędzia odczytu mediów. */
 const READ_COMMANDS: readonly string[] = ["info", "ocr", "image", "audio", "video"];
+/** Polecenia interakcji głosowej kierowane do narzędzia głosowego. */
 const VOICE_COMMANDS: readonly string[] = ["listen", "speak", "talk", "voices", "status", "stop"];
+/** Polecenia wymagające terminala Operatora. */
 const OPERATOR_COMMANDS: readonly string[] = ["listen", "talk", "stop"];
 /** Opcja wiersza poleceń i parametr narzędzia, do którego trafia jej wartość. */
 const VALUE_OPTIONS: Record<string, string> = {
   "--session": "session", "--voice": "voice", "--rate": "rate", "--languages": "languages", "--layout": "layout", "--pages": "pages", "--dpi": "dpi",
   "--interval": "interval_s", "--max-frames": "max_frames", "--start": "start_s", "--end": "end_s", "--target": "target", "--reply": "reply", "--max-chars": "max_chars",
 };
+/** Nazwy parametrów narzędzia, których wartości są interpretowane jako liczby. */
 const NUMERIC: readonly string[] = ["rate", "dpi", "interval_s", "max_frames", "start_s", "end_s", "max_chars"];
+/** Limit liczby znaków wyniku zwracanego przez interfejs wiersza poleceń. */
 const CLI_LIMIT = 200_000;
 
-/** Wejście i wyjście polecenia; w testach podstawiane w pamięci. */
+/**
+ * Kanały wejścia i wyjścia interfejsu wiersza poleceń. Pola udostępniają zmienne środowiskowe,
+ * znacznik trybu interaktywnego, zapis na wyjście standardowe i diagnostyczne, odczyt wejścia
+ * standardowego oraz opcjonalny zestaw interfejsów podstawianych w miejsce domyślnych.
+ */
 interface CliIo {
   env: EnvSource;
   interactive: boolean;
@@ -47,6 +67,10 @@ interface CliIo {
   services?: Record<string, unknown>;
 }
 
+/**
+ * Wynik przetworzenia argumentów wiersza poleceń. Pola zawierają nazwę polecenia, argumenty
+ * pozycyjne, wartości opcji, znacznik użycia pamięci podręcznej oraz znacznik żądania pomocy.
+ */
 interface Parsed {
   command: string;
   args: string[];
@@ -55,8 +79,16 @@ interface Parsed {
   help: boolean;
 }
 
+/** Błąd błędnego użycia interfejsu wiersza poleceń, skutkujący kodem zakończenia użycia. */
 class UsageError extends Error {}
 
+/**
+ * Przetwarza argumenty wiersza poleceń na ustrukturyzowany opis polecenia, opcji i argumentów.
+ *
+ * @param argv Lista argumentów wiersza poleceń bez nazwy programu.
+ * @returns Ustrukturyzowany wynik przetworzenia argumentów.
+ * @throws UsageError, gdy opcja jest nieznana, brakuje jej wartości albo polecenie jest nieznane.
+ */
 function parse(argv: readonly string[]): Parsed {
   const parsed: Parsed = { command: "", args: [], options: {}, cache: true, help: false };
   for (let index = 0; index < argv.length; index += 1) {
@@ -78,12 +110,26 @@ function parse(argv: readonly string[]): Parsed {
   return parsed;
 }
 
+/**
+ * Przekształca wartość opcji na typ oczekiwany przez parametr narzędzia.
+ *
+ * @param name Nazwa parametru narzędzia.
+ * @param value Surowa wartość opcji z wiersza poleceń.
+ * @returns Wartość liczbowa, lista języków albo wartość tekstowa, zależnie od parametru.
+ */
 function optionValue(name: string, value: string): unknown {
   if (NUMERIC.includes(name)) return Number(value);
   return name === "languages" ? value.split(",") : value;
 }
 
-/** Wejście narzędzia z argumentów wiersza poleceń. */
+/**
+ * Buduje wejście narzędzia na podstawie przetworzonych argumentów wiersza poleceń.
+ *
+ * @param parsed Ustrukturyzowany wynik przetworzenia argumentów.
+ * @param io Kanały wejścia i wyjścia, wykorzystywane do odczytu tekstu z wejścia standardowego.
+ * @returns Mapa parametrów wejściowych narzędzia.
+ * @throws UsageError, gdy polecenie wymaga ścieżki pliku albo odpowiedzi agenta, których nie podano.
+ */
 async function toolInput(parsed: Parsed, io: CliIo): Promise<Record<string, unknown>> {
   const input: Record<string, unknown> = { action: parsed.command, max_chars: CLI_LIMIT };
   for (const [name, value] of Object.entries(parsed.options)) if (name !== "session" && name !== "reply") input[name] = optionValue(name, value);
@@ -97,7 +143,14 @@ async function toolInput(parsed: Parsed, io: CliIo): Promise<Record<string, unkn
   return input;
 }
 
-/** Kanał rozmowy trybu konsolowego: wiadomość trafia na wyjście, odpowiedzią agenta jest wartość opcji --reply. */
+/**
+ * Tworzy port agenta głosowego dla trybu wiersza poleceń: wiadomość agenta trafia na wyjście,
+ * a odpowiedzią agenta jest wartość opcji odpowiedzi.
+ *
+ * @param parsed Ustrukturyzowany wynik przetworzenia argumentów.
+ * @param io Kanały wejścia i wyjścia wykorzystywane do zapisu wiadomości.
+ * @returns Port agenta głosowego obsługujący pojedynczą turę rozmowy.
+ */
 function consoleAgent(parsed: Parsed, io: CliIo): VoiceAgentPort {
   const reply = parsed.options["reply"] ?? "";
   return {
@@ -107,6 +160,15 @@ function consoleAgent(parsed: Parsed, io: CliIo): VoiceAgentPort {
   };
 }
 
+/**
+ * Uruchamia przetworzone polecenie: tworzy rejestr narzędzi i komponent wykonawczy, przekazuje
+ * wejście, oczekuje na wynik oraz zapisuje go na odpowiedni kanał wyjścia.
+ *
+ * @param parsed Ustrukturyzowany wynik przetworzenia argumentów.
+ * @param io Kanały wejścia i wyjścia oraz zmienne środowiskowe.
+ * @returns Kod zakończenia: zero po sukcesie albo jeden po błędzie polecenia.
+ * @throws UsageError, gdy polecenie wymaga terminala Operatora, a tryb nie jest interaktywny.
+ */
 async function execute(parsed: Parsed, io: CliIo): Promise<number> {
   const operator = OPERATOR_COMMANDS.includes(parsed.command);
   if (operator && !io.interactive) throw new UsageError("Polecenie " + parsed.command + " wymaga terminala Operatora.");
@@ -133,7 +195,14 @@ async function execute(parsed: Parsed, io: CliIo): Promise<number> {
   }
 }
 
-/** Wykonuje polecenie; kod 0 po sukcesie, 1 po błędzie polecenia, 2 po błędnym użyciu. */
+/**
+ * Punkt wejścia interfejsu wiersza poleceń: przetwarza argumenty, wypisuje pomoc albo wykonuje
+ * polecenie, przechwytując błędy użycia i błędy wykonania.
+ *
+ * @param argv Lista argumentów wiersza poleceń bez nazwy programu.
+ * @param io Kanały wejścia i wyjścia oraz zmienne środowiskowe.
+ * @returns Kod zakończenia: zero po sukcesie, jeden po błędzie polecenia, dwa po błędnym użyciu.
+ */
 async function main(argv: readonly string[], io: CliIo): Promise<number> {
   try {
     const parsed = parse(argv);
@@ -152,6 +221,11 @@ async function main(argv: readonly string[], io: CliIo): Promise<number> {
   }
 }
 
+/**
+ * Tworzy zestaw kanałów wejścia i wyjścia oparty na standardowych strumieniach procesu.
+ *
+ * @returns Kanały wejścia i wyjścia procesu wraz z wykryciem trybu interaktywnego.
+ */
 function processIo(): CliIo {
   return {
     env: process.env,
@@ -166,3 +240,11 @@ if (import.meta.main) process.exit(await main(process.argv.slice(2), processIo()
 
 export { USAGE, main, parse };
 export type { CliIo };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

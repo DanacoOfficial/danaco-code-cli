@@ -3,9 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Transport MCP po HTTP i streamable-http: POST dla żądań oraz strumień zdarzeń serwera w jednej sesji.
-// Po inicjalizacji dołącza nagłówek `Mcp-Session-Id`, czyta odpowiedzi JSON albo text/event-stream,
-// a wiadomości serwera spoza żądania odbiera strumieniem GET. Kod HTTP spoza 2xx daje błąd transportu.
+// Moduł: transport połączenia z programem po protokole HTTP.
+// Odpowiedzialność: moduł udostępnia transport po protokole HTTP w wariancie zwykłym oraz strumieniowym,
+// wysyłając żądania metodą POST i dostarczając wiadomości z odpowiedzi w formacie JSON albo strumienia
+// zdarzeń serwera w ramach jednej sesji. Po inicjalizacji transport dołącza nagłówek identyfikatora sesji,
+// odbiera wiadomości serwera spoza żądania jednorazowym strumieniem metody GET, a kod odpowiedzi spoza
+// zakresu powodzenia jest zwracany jako błąd transportu.
+// Zależności: moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z funkcji pomocniczych
+// transportu zdarzeń serwera oraz z typów odpowiedzi, wiadomości, transportu i konfiguracji transportu.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -78,10 +83,18 @@ class HttpTransport implements McpTransport {
     this.#headers = { ...(spec.headers ?? {}) };
   }
 
+  /** Wskazuje, czy transport został zamknięty. */
   get closed(): boolean {
     return this.#closed;
   }
 
+  /**
+   * Otwiera transport i zapisuje procedury obsługi. Transport zamknięty albo już otwarty zwraca
+   * odpowiedni błąd.
+   *
+   * @param handlers Procedury obsługi odbioru wiadomości oraz zamknięcia transportu.
+   * @returns Obietnica z wynikiem pomyślnym albo wynikiem błędu transportu.
+   */
   open(handlers: TransportHandlers): Promise<Result<void, TransportError>> {
     if (this.#closed) return Promise.resolve(err(closedError()));
     if (this.#opened) return Promise.resolve(err({ code: "config", message: "transport już otwarty" }));
@@ -90,6 +103,13 @@ class HttpTransport implements McpTransport {
     return Promise.resolve(ok(undefined));
   }
 
+  /**
+   * Wysyła wiadomość JSON-RPC metodą POST i dostarcza wiadomości z odpowiedzi serwera. Odpowiedź
+   * inicjalizacji utrwala identyfikator sesji, a po inicjalizacji otwierany jest strumień wiadomości serwera.
+   *
+   * @param message Wiadomość JSON-RPC przeznaczona do wysłania.
+   * @returns Obietnica z wynikiem pomyślnym po dostarczeniu odpowiedzi albo wynikiem błędu transportu.
+   */
   async send(message: JsonRpcMessage): Promise<Result<void, TransportError>> {
     if (this.#closed) return err(closedError());
     const request = asRequest(message);
@@ -114,6 +134,7 @@ class HttpTransport implements McpTransport {
     return outcome;
   }
 
+  /** Zamyka transport: przerywa strumień wiadomości serwera oraz oznacza transport jako zamknięty. */
   close(): void {
     if (this.#closed) return;
     this.#closed = true;
@@ -121,6 +142,7 @@ class HttpTransport implements McpTransport {
     this.#note("zamknięte przez klienta");
   }
 
+  /** Zwraca tekstowy opis diagnostyczny transportu w postaci obiektu JSON. */
   diagnostics(): string {
     return JSON.stringify({
       kind: this.kind,
@@ -290,7 +312,13 @@ class HttpTransport implements McpTransport {
   }
 }
 
-/** Buduje transport HTTP/streamable-http dla serwera sieciowego. */
+/**
+ * Buduje transport po protokole HTTP w wariancie zwykłym albo strumieniowym dla serwera sieciowego.
+ *
+ * @param spec Specyfikacja transportu sieciowego obejmująca adres docelowy oraz nagłówki.
+ * @param deps Zależności transportu udostępniane utworzonemu połączeniu.
+ * @returns Wynik pomyślny z utworzonym transportem albo wynik błędu konfiguracji adresu.
+ */
 function createHttpTransport(spec: NetworkTransportSpec, deps: TransportDeps): Result<McpTransport, TransportError> {
   const url = parseUrl(spec.url, HTTP_SCHEMES);
   if (!url.ok) return url;
@@ -298,3 +326,9 @@ function createHttpTransport(spec: NetworkTransportSpec, deps: TransportDeps): R
 }
 
 export { createHttpTransport };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

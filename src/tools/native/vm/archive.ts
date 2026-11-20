@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: pakowanie, rozpakowywanie i kopiowanie plików na potrzeby przesyłu maszyn wirtualnych.
+// Odpowiedzialność: moduł pakuje zwykłe pliki katalogu do archiwum tar lub tar.gz bez podążania za
+// dowiązaniami, rozpakowuje archiwa strumieniowo w dwóch przebiegach z kontrolą nazw, typów i limitów,
+// odczytuje nazwy wpisów archiwum oraz kopiuje pliki katalogu i pojedyncze pliki z ograniczeniem rozmiaru.
+// Zależności: moduł korzysta z funkcji losowego identyfikatora, systemu plików, strumieni oraz kompresji
+// środowiska wykonawczego.
 
 import { randomUUID } from "node:crypto";
 import { closeSync, constants, createReadStream, createWriteStream, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readSync, renameSync, rmSync, writeSync } from "node:fs";
@@ -37,8 +45,10 @@ const REFUSED_TYPES = new Set(["1", "2", "3", "4", "6"]);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+/** Błąd operacji archiwum: nieprawidłowa ścieżka, przekroczony limit, uszkodzone dane albo niedozwolony rodzaj wpisu. */
 class ArchiveError extends Error {}
 
+/** Limity operacji archiwum: łączny rozmiar w bajtach oraz liczba plików. */
 interface ArchiveLimits {
   maxBytes: number;
   maxFiles: number;
@@ -53,11 +63,13 @@ interface PackResult {
   skipped: string[];
 }
 
+/** Wynik rozpakowania: liczba plików oraz suma ich rozmiarów. */
 interface UnpackResult {
   files: number;
   size: number;
 }
 
+/** Wynik kopiowania katalogu: liczba i suma rozmiarów plików oraz wykaz pozycji pominiętych. */
 interface CopyResult extends UnpackResult {
   skipped: string[];
 }
@@ -636,3 +648,9 @@ function copyLimited(path: string, destination: string, maxBytes: number): numbe
 
 export { ArchiveError, relativeParts, listTree, packToFile, unpackFile, unpackArchive, archiveNames, copyTree, copyLimited, CHUNK };
 export type { ArchiveLimits, PackResult, UnpackResult, CopyResult };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

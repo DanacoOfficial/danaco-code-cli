@@ -3,9 +3,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Planowanie wieloagentowe: buduje i wykonuje gotowy plan z podziałem na równoległych agentów i
-// krytyka (odpowiednik szablonu three_subagents_with_critique). Wykonanie odbywa się przez port
-// WorkflowScriptApi (sektor workflow), więc moduł nie uruchamia agentów samodzielnie.
+// Moduł: planowanie wieloagentowe sektora planu.
+// Odpowiedzialność: moduł buduje plan dzielący cel na gałęzie wykonywane przez równoległych agentów
+// oraz, dla szablonu three_subagents_with_critique, dodatkową gałąź krytyki, a następnie wykonuje ten
+// plan, syntezując wyniki gałęzi w jeden plan wdrożenia. Uruchomienie agentów odbywa się za
+// pośrednictwem portu WorkflowScriptApi sektora workflow, dzięki czemu moduł nie uruchamia agentów
+// samodzielnie i pozostaje niezależny od środowiska wykonania.
+// Zależności: moduł korzysta z konstruktorów wyniku err i ok oraz typu Result modułu shared, a także
+// z typów współdzielonych sektora agentów opisujących plan wieloagentowy, gałąź planu, opcje agenta
+// oraz port WorkflowScriptApi.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -26,6 +32,7 @@ class PlanError extends Error {
   }
 }
 
+/** Opcje budowy planu wieloagentowego: cel, szablon, model oraz limity tur planu i gałęzi. */
 interface MultiAgentPlanOptions {
   goal: string;
   template?: MultiAgentPlanTemplate;
@@ -34,12 +41,14 @@ interface MultiAgentPlanOptions {
   branchTurns?: number;
 }
 
+/** Wynik pojedynczej gałęzi planu: rola, tekst wyniku oraz status zakończenia agenta. */
 interface BranchOutcome {
   role: string;
   text: string;
   status: AgentFinalStatus;
 }
 
+/** Wynik wykonania planu wieloagentowego: szablon, wyniki gałęzi, synteza, krytyka i limit tur. */
 interface MultiAgentPlanResult {
   template: MultiAgentPlanTemplate;
   branches: BranchOutcome[];
@@ -48,15 +57,22 @@ interface MultiAgentPlanResult {
   maxTurns: number;
 }
 
+/** Domyślny szablon planu wieloagentowego stosowany, gdy opcje nie wskazują szablonu. */
 const DEFAULT_TEMPLATE: MultiAgentPlanTemplate = "three_subagents_with_critique";
+
+/** Domyślny limit tur całego planu wieloagentowego. */
 const DEFAULT_PLAN_MAX_TURNS = 12;
+
+/** Domyślny limit tur pojedynczej gałęzi planu. */
 const DEFAULT_BRANCH_TURNS = 4;
 
+/** Zalążek gałęzi planu: rola oraz zdanie wprowadzające kierujące pracą agenta. */
 interface BranchSeed {
   role: string;
   lead: string;
 }
 
+/** Odwzorowanie szablonu planu na zestaw zalążków gałęzi, z których powstają gałęzie planu. */
 const TEMPLATE_SEEDS: Record<MultiAgentPlanTemplate, BranchSeed[]> = {
   three_subagents_with_critique: [
     { role: "understand-code", lead: "Understand the codebase relevant to the goal and summarize how it works today." },
@@ -67,12 +83,26 @@ const TEMPLATE_SEEDS: Record<MultiAgentPlanTemplate, BranchSeed[]> = {
   visual_plan: [{ role: "visual-plan", lead: "Produce a diagram-oriented plan that shows components and their flow." }],
 };
 
+/** Zalążek gałęzi krytyki dołączanej do planu w szablonie three_subagents_with_critique. */
 const CRITIC_SEED: BranchSeed = { role: "critic", lead: "Critique the synthesized plan for gaps, risks, and missing steps; propose fixes." };
 
+/**
+ * Składa prompt gałęzi z jej zdania wprowadzającego oraz treści celu planu.
+ *
+ * @param lead Zdanie wprowadzające gałęzi.
+ * @param goal Treść celu planu.
+ * @returns Prompt gałęzi przekazywany agentowi.
+ */
 function branchPrompt(lead: string, goal: string): string {
   return lead + "\n\nGoal: " + goal;
 }
 
+/**
+ * Wyznacza opcje agenta dla gałęzi: przekazuje wskazany model, a w razie jego braku zwraca opcje puste.
+ *
+ * @param branch Gałąź planu, dla której wyznaczane są opcje agenta.
+ * @returns Opcje agenta zawierające model gałęzi albo opcje puste.
+ */
 function branchOptions(branch: PlanBranch): WorkflowAgentOptions {
   return branch.model === undefined ? {} : { model: branch.model };
 }
@@ -84,8 +114,12 @@ function normalizeTurns(value: number | undefined, fallback: number): number {
 }
 
 /**
- * Buduje plan: wybiera gałęzie szablonu, ustawia limity tur i dołącza krytyka tylko dla szablonu
- * three_subagents_with_critique. Pusty cel jest błędem.
+ * Buduje plan wieloagentowy: wybiera gałęzie szablonu, ustawia limity tur planu i gałęzi oraz dołącza
+ * gałąź krytyki wyłącznie dla szablonu three_subagents_with_critique.
+ *
+ * @param options Opcje budowy planu obejmujące cel, szablon, model oraz limity tur.
+ * @returns Wynik zawierający zbudowany plan albo błąd, gdy cel jest pusty.
+ * @throws PlanError przekazywany w wyniku błędu, gdy cel po usunięciu białych znaków jest pusty.
  */
 function buildMultiAgentPlan(options: MultiAgentPlanOptions): Result<MultiAgentPlan, PlanError> {
   const goal = options.goal.trim();
@@ -99,20 +133,40 @@ function buildMultiAgentPlan(options: MultiAgentPlanOptions): Result<MultiAgentP
   return ok(plan);
 }
 
+/**
+ * Tworzy gałąź planu z zalążka: ustawia rolę, prompt zbudowany z celu, limit tur oraz, gdy podano,
+ * wskazany model.
+ *
+ * @param seed Zalążek gałęzi obejmujący rolę i zdanie wprowadzające.
+ * @param goal Treść celu planu.
+ * @param model Opcjonalny model przypisywany gałęzi.
+ * @param stopAfterTurns Limit tur gałęzi.
+ * @returns Gałąź planu gotowa do wykonania.
+ */
 function toBranch(seed: BranchSeed, goal: string, model: string | undefined, stopAfterTurns: number): PlanBranch {
   const branch: PlanBranch = { role: seed.role, prompt: branchPrompt(seed.lead, goal), stopAfterTurns };
   if (model !== undefined) branch.model = model;
   return branch;
 }
 
+/**
+ * Składa prompt syntezy z wyników gałęzi, grupując każdy wynik pod nagłówkiem odpowiadającym jego roli.
+ *
+ * @param results Wyniki gałęzi planu podlegające syntezie.
+ * @returns Prompt syntezy przekazywany agentowi scalającemu wyniki w jeden plan.
+ */
 function synthesisPrompt(results: BranchOutcome[]): string {
   const sections = results.map((outcome) => "## " + outcome.role + "\n" + outcome.text);
   return "Synthesize a single implementation plan from the following parallel analyses.\n\n" + sections.join("\n\n");
 }
 
 /**
- * Wykonuje plan: równolegle uruchamia gałęzie, syntezuje wynik jednym agentem, a dla szablonu z
- * krytykiem dokłada przebieg krytyki. Status gałęzi pochodzi z wyniku agenta.
+ * Wykonuje plan wieloagentowy: równolegle uruchamia gałęzie, syntezuje ich wyniki jednym agentem, a dla
+ * szablonu z krytyką dołącza wynik gałęzi krytyki. Status każdej gałęzi pochodzi z wyniku agenta.
+ *
+ * @param plan Plan wieloagentowy przeznaczony do wykonania.
+ * @param api Port WorkflowScriptApi udostępniający uruchamianie agentów oraz pracę równoległą.
+ * @returns Obietnica rozwiązywana wynikiem wykonania planu wraz z wynikami gałęzi, syntezą i krytyką.
  */
 async function runMultiAgentPlan(plan: MultiAgentPlan, api: WorkflowScriptApi): Promise<MultiAgentPlanResult> {
   const branches = await api.parallel(plan.branches, async (branch) => {
@@ -141,3 +195,9 @@ export {
   runMultiAgentPlan,
 };
 export type { MultiAgentPlanOptions, BranchOutcome, MultiAgentPlanResult };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

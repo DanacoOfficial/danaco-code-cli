@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: graf zależności zadań programu zadań.
+// Odpowiedzialność: moduł wyznacza zadania blokujące i gotowe do podjęcia, wykrywa cykle zależności i
+// podrzędności, wybiera następne zadanie do podjęcia oraz oblicza ścieżkę krytyczną i porządek
+// drzewa zadań.
+// Zależności: moduł korzysta z modułu model.
 
 import { PRIORITY_RANK, isResolved, sortIds } from "./model.ts";
 import type { TaskMap, TaskRecord } from "./model.ts";
@@ -20,6 +27,7 @@ function unresolved(task: TaskRecord, tasks: TaskMap): string[] {
   });
 }
 
+/** Czy zadanie jest gotowe do podjęcia: ma status pending i żadnej otwartej blokady. */
 function isReady(task: TaskRecord, tasks: TaskMap): boolean {
   return task.status === "pending" && unresolved(task, tasks).length === 0;
 }
@@ -151,3 +159,9 @@ function treeOrder(items: TaskRecord[]): Array<[number, TaskRecord]> {
 
 export { blocksMap, unresolved, isReady, findCycle, unblocksCount, pickNext, criticalPath, treeOrder };
 export type { NextChoice, CriticalPath };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

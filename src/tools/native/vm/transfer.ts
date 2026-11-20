@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: przesył plików między hostem Code CLI a maszynami wirtualnymi.
+// Odpowiedzialność: moduł planuje i przeprowadza wysyłkę katalogu z pominięciem plików chronionych,
+// niepasujących do wzorców oraz niezmienionych, klasyfikuje pliki pobrane względem katalogu docelowego
+// i poprzedniego pobrania, zapisuje je z zabezpieczeniem konfliktów migawką oraz składa podsumowania.
+// Zależności: moduł korzysta z funkcji systemu plików środowiska wykonawczego, z funkcji formatDuration
+// i typu ToolResult rdzenia narzędzi, z usługi bezpieczeństwa, z odczytu pól wejścia i rozsyłania wywołań,
+// z operacji na plikach, z funkcji formatowania wyniku oraz z operacji na stanie maszyn.
 
 import { mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +23,12 @@ import type { FileEntry } from "./files.ts";
 import { failure, isRecord, parseJson, shortHash, sizeText } from "./output.ts";
 import { AREA, findMachine, updateCallMachine } from "./state.ts";
 
+/**
+ * Sumuje rozmiary wskazanych plików.
+ *
+ * @param entries Opisy plików.
+ * @returns Łączny rozmiar plików w bajtach.
+ */
 function totalBytes(entries: readonly FileEntry[]): number {
   return entries.reduce((sum, entry) => sum + entry.bytes, 0);
 }
@@ -58,7 +73,7 @@ function uploadSource(call: Call, sourceValue: string, field = "source_dir"): st
   return source;
 }
 
-/** Wysyła katalog serwera do katalogu pracy maszyny; kolejne wysłania w tej sesji maszyny obejmują tylko pliki zmienione. */
+/** Wysyła katalog serwera do katalogu pracy maszyny; kolejne wysłania w sesji maszyny obejmują tylko pliki zmienione. */
 async function uploadDirectory(call: Call, sourceValue: string): Promise<ToolResult> {
   const source = uploadSource(call, sourceValue);
   const plan = planUpload(call, source);
@@ -78,6 +93,12 @@ async function uploadDirectory(call: Call, sourceValue: string): Promise<ToolRes
   return { text, data: { files: plan.changed.length, bytes: totalBytes(plan.changed), unchanged: skipped, listing } };
 }
 
+/**
+ * Obsługuje operację wysyłki narzędzia na podstawie pola wejścia `source_dir`.
+ *
+ * @param call Wywołanie narzędzia.
+ * @returns Wynik narzędzia opisujący przebieg wysyłki.
+ */
 async function toolUpload(call: Call): Promise<ToolResult> {
   return uploadDirectory(call, textOf(call.input, "source_dir"));
 }
@@ -125,6 +146,15 @@ function countOf(items: readonly Incoming[], state: Incoming["state"]): number {
   return items.filter((item) => item.state === state).length;
 }
 
+/**
+ * Składa podsumowanie pobrania wraz z wykazem zapisanych plików.
+ *
+ * @param target Katalog docelowy pobrania.
+ * @param items Sklasyfikowane pliki pobrania.
+ * @param operation Identyfikator transakcji nadpisania albo pusty napis, gdy nie było konfliktów.
+ * @param skippedByMachine Opis plików pominiętych przez maszynę albo pusty napis.
+ * @returns Wiersz nagłówkowy ze statystykami oraz wiersze zapisanych plików.
+ */
 function getSummary(target: string, items: readonly Incoming[], operation: string, skippedByMachine: string): string {
   const written = items.filter((item) => item.state === "new" || item.state === "conflict");
   const notes = [
@@ -163,8 +193,20 @@ async function fetchPaths(call: Call, paths: readonly string[], targetValue: str
   }
 }
 
+/**
+ * Obsługuje operację pobrania narzędzia na podstawie pól wejścia `paths`, `target_dir`, `replace` i `newer_only`.
+ *
+ * @param call Wywołanie narzędzia.
+ * @returns Wynik narzędzia opisujący przebieg pobrania.
+ */
 async function toolGet(call: Call): Promise<ToolResult> {
   return fetchPaths(call, listOf(call.input, "paths"), textOf(call.input, "target_dir"), { replace: flagOf(call.input, "replace"), newerOnly: flagOf(call.input, "newer_only") });
 }
 
 export { planUpload, uploadSource, uploadDirectory, toolUpload, classifyIncoming, storeIncoming, getSummary, fetchPaths, toolGet };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

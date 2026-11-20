@@ -1,27 +1,34 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Adres bazowy, nazwa modelu, nagłówki własne operatora i flagi beta.
+// Moduł: gateway (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł wyznacza adres bazowy połączenia z bramą API, nazwę modelu w protokole
+//   oraz nazwę modelu dostawcy, a także scala nagłówki własne operatora i flagi beta pochodzące
+//   z konfiguracji i z parametrów wywołania.
+// Zależności: typ SectorKeys oraz procedura upstreamModel z modułu keys, a także typ błędu
+//   DanacoError z sektora współdzielonego.
 
+import { DanacoError } from "../shared/index.ts";
 import type { SectorKeys } from "./keys.ts";
 import { upstreamModel } from "./keys.ts";
 
+/** Brak adresu bramy i adresu API kończy się czytelnym błędem, nie cichym undefined. */
 function baseUrlFor(keys: SectorKeys): string {
-  return keys.apiUrl ?? keys.gatewayUrl;
+  const base = keys.apiUrl ?? keys.gatewayUrl;
+  if (!base) throw new DanacoError("GATEWAY_URL_NOT_CONFIGURED", "No gateway base URL: set DANACO_API_GATEWAY_URL or DANACO_AUTH_API_URL.");
+  return base;
 }
 
-/** Nazwa na drucie bez zmian; alias tłumaczy brama. */
 function wireModel(model: string): string {
   return model;
 }
 
-/** Zamienia przedrostek klienta na przedrostek dostawcy (do rozliczeń). */
 function upstreamModelFor(model: string, keys: SectorKeys): string {
   return upstreamModel(model, keys);
 }
 
-/** Wiersze bez dwukropka lub z pustą nazwą są pomijane. */
 function parseCustomHeaders(raw: string | undefined): Record<string, string> {
   const result: Record<string, string> = {};
   if (!raw) return result;
@@ -44,7 +51,6 @@ function splitAuthorization(headers: Record<string, string>): { value: string | 
   return { value, rest };
 }
 
-/** Pusta wartość istniejąca daje pierwszy element pusty, jak w oryginale. */
 function withBetaFlag(existing: string | undefined, flag: string): string {
   const list = existing === undefined ? [] : existing.split(",").map((item) => item.trim());
   if (!list.includes(flag)) list.push(flag);
@@ -58,3 +64,9 @@ function mergeBetas(fromParams: readonly string[] | undefined, fromKeys: readonl
 }
 
 export { baseUrlFor, wireModel, upstreamModelFor, parseCustomHeaders, splitAuthorization, withBetaFlag, mergeBetas };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

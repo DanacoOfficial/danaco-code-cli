@@ -1,16 +1,29 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: session (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł dostarcza kod prowadzący polecenia powłok bash i PowerShell,
+//   odczytuje dane sesji z wyjścia kodu prowadzącego, udostępnia wykaz sesji terminala oraz
+//   porządkuje polecenia jednej sesji w kolejce, nadając prawo zapisu stanu najnowszemu poleceniu.
+// Zależności: typy Clock i SessionAccess z modułu wspólnego narzędzi natywnych oraz moduły
+//   systemu plików i ścieżek środowiska wykonawczego (node:fs, node:path).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Clock, SessionAccess } from "../core/index.ts";
 
+/** Dialekt powłoki prowadzącej polecenie: bash albo PowerShell. */
 type Dialect = "bash" | "powershell";
 
+/** Nazwa obszaru sesji narzędzi, w którym program Danaco Terminal przechowuje stan sesji. */
 const PROGRAM_AREA = "terminal";
 const SESSIONS_DIRECTORY = "sessions";
+/** Nazwa sesji terminala przyjmowana, gdy wywołanie nie wskazuje innej. */
 const DEFAULT_SESSION = "main";
+/** Wzorzec dopuszczalnej nazwy sesji terminala podawanej w parametrze wywołania. */
 const SESSION_NAME_PATTERN = "^[A-Za-z0-9_-]{1,32}$";
 
 /** Znak początku wiersza danych sesji dopisywanego przez kod prowadzący na końcu stderr. */
@@ -140,6 +153,7 @@ function sessionCwd(session: SessionAccess, dialect: Dialect, name: string): str
   return cwd !== "" && existsSync(cwd) ? cwd : "";
 }
 
+/** Opis pojedynczej sesji terminala udostępniany poleceniu `sessions` narzędzia Work oraz Operatorowi. */
 interface SessionInfo {
   dialect: Dialect;
   name: string;
@@ -188,6 +202,7 @@ function sessionsService(session: SessionAccess): { sessions(): SessionEntry[] }
   return { sessions: () => listSessions(session).map(entry) };
 }
 
+/** Miejsce polecenia w kolejce jednej sesji terminala wraz z informacją o prawie zapisu stanu. */
 interface Turn {
   /** Identyfikator zadania tej samej sesji, którego nie doczekano; jego stan nie wróci do sesji. */
   overtook: string | null;
@@ -233,3 +248,11 @@ async function takeTurn(key: string, id: string, clock: Clock, signal: AbortSign
 
 export { BASH_DRIVER, POWERSHELL_DRIVER, POWERSHELL_ERROR_TEXT, META_MARK, sessionPids, DEFAULT_SESSION, SESSION_NAME_PATTERN, PROGRAM_AREA, parseMeta, stateDirectory, sessionCwd, listSessions, sessionsService, takeTurn };
 export type { Dialect, SessionMeta, SessionInfo, SessionEntry, Turn };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/api (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia wąski interfejs programowy programu analizy języka dla innych
+//   programów oraz łączy go z interfejsem usługi językowej narzędzia zmiany nazw. Interfejs obejmuje
+//   wyszukiwanie odwołań, planowanie zmiany nazwy, diagnostykę pliku i wskazywanie definicji; żadna
+//   metoda nie zapisuje plików projektu.
+// Zależności: fabryka usługi kontekstowej i typy kontekstu z sektora rdzenia, typy usługi językowej
+//   z modułu code/services oraz operacje programu analizy języka z modułów diagnose, navigate,
+//   rename, symbols i workbench.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { contextual } from "../core/index.ts";
 import type { ContextualService, ToolContext } from "../core/index.ts";
 import type { LanguageProblem, LanguageRenameRequest, LanguageRenameResult, LanguageService } from "./code/services.ts";
@@ -27,6 +39,11 @@ interface SymbolRequest {
   timeout_s?: number | undefined;
 }
 
+/**
+ * Wynik wyszukiwania odwołań do symbolu. Pole `symbol` zawiera nazwę symbolu, pole `root` korzeń
+ * projektu objętego wyszukiwaniem, pole `analysis` źródło wyniku (nazwa serwera języka albo analiza
+ * lokalna), a pole `positions` listę miejsc odwołań.
+ */
 interface ReferencesResult {
   symbol: string;
   root: string;
@@ -51,6 +68,14 @@ interface LspApi {
   shutdown(): number;
 }
 
+/**
+ * Buduje interfejs programowy programu analizy języka na podstawie stanu wspólnego. Zwrócony obiekt
+ * wykonuje każdą operację w kontekście roboczym jednego wywołania; metody wyszukiwania i diagnostyki
+ * korzystają z serwera języka, a przy jego braku z analizy lokalnej, i nie zapisują plików projektu.
+ *
+ * @param runtime Stan wspólny programu analizy języka z pulą serwerów języka i indeksem symboli.
+ * @returns Interfejs programowy z operacjami odwołań, zmiany nazwy, diagnostyki, definicji i zamknięcia.
+ */
 function createLspApi(runtime: LspRuntime): LspApi {
   return {
     async references(request, context) {
@@ -107,3 +132,11 @@ function languageService(api: LspApi): ContextualService<LanguageService> {
 
 export { LSP_SERVICE, createLspApi, languageService };
 export type { LspApi, SymbolRequest, ReferencesResult, DiagnosticsRequest, RenamePlan, FileEdits, TextEdit, FileDiagnostics, Diagnostic, Position, CodeSymbol };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

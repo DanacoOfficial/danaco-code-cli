@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — usługa integracyjna.
+ *
+ * Moduł udostępnia wąski, tylko do odczytu interfejs programu weryfikacyjnego dla innych obszarów
+ * produktu: zwraca stan dowodów sesji i zadania, ocenia kryteria ukończenia zadania oraz podaje
+ * ostatni przebieg testów, ostatni werdykt kontroli jakości i ostatnią analizę kodu. Żadna metoda
+ * nie uruchamia poleceń dowodowych ani nie zmienia stanu projektu.
+ *
+ * Zależności: warstwa rdzenia narzędzi, moduły wspólne, kryteriów ukończenia, dowodów oraz
+ * rejestru przebiegów testów programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import type { ToolContext } from "../core/index.ts";
 import { listRecords } from "./common.ts";
@@ -11,6 +23,7 @@ import type { EvidenceStatus } from "./evidence.ts";
 import { RUNS } from "./runner.ts";
 import type { RunCounts, RunRecord } from "./runner.ts";
 
+/** Widok dowodu z jego bieżącym stanem aktualności i zbiorem plików objętych dowodem. */
 interface EvidenceView {
   id: string;
   name: string;
@@ -34,6 +47,7 @@ interface DoneWhenView {
   missing: string[];
 }
 
+/** Widok przebiegu testów: identyfikator, status, framework, liczniki, znacznik czasu i odcisk stanu kodu. */
 interface RunView {
   id: string;
   status: string;
@@ -43,6 +57,7 @@ interface RunView {
   fingerprint: string;
 }
 
+/** Widok werdyktu kontroli jakości albo analizy kodu z odciskiem stanu kodu, do którego się odnosi. */
 interface VerdictView {
   id: string;
   verdict: string;
@@ -78,6 +93,7 @@ function lastVerdict(context: ToolContext, kind: string, dir: string | undefined
   return { id: found.id, verdict: found.verdict, at: found.at, fingerprint: typeof found.fingerprint === "string" ? found.fingerprint : found.fingerprint.id };
 }
 
+/** Implementacja interfejsu integracyjnego programu weryfikacyjnego udostępniana pod nazwą usługi `verify`. */
 const verifyService: VerifyApi = {
   async taskEvidence(context, taskId) {
     const states = await evaluate(context, findEvidence(context, { taskId, latestPerName: true }));
@@ -111,3 +127,10 @@ const verifyService: VerifyApi = {
 
 export { verifyService };
 export type { VerifyApi, EvidenceView, SessionEvidenceView, DoneWhenView, RunView, VerdictView };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

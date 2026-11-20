@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: review (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentReview, które zleca niezależną weryfikację
+//   zmiany panelowi agentów tylko do odczytu, składa zadania recenzentów, zbiera ich wyniki w jeden
+//   werdykt, utrwala przeglądy sesji oraz udostępnia ich ponowny odczyt, scalanie i wykaz.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu, funkcja
+//   definiująca narzędzie poleceń i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów
+//   `checklist`, `material`, `services` i `verdict`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +25,7 @@ import type { AgentsService, PanelRequest } from "./services.ts";
 import { buildVerdict, parseReport, rank, verdictText } from "./verdict.ts";
 import type { MergedFinding, ReviewerReport, Verdict, VerdictOptions } from "./verdict.ts";
 
+/** Utrwalony przegląd sesji: identyfikator, znacznik czasu, przedmiot, katalog, ścieżka materiału, werdykt i wyniki recenzentów. */
 interface StoredReview {
   id: string;
   at: number;
@@ -36,11 +47,17 @@ const WEIGHT_PROPERTIES: Record<string, JsonSchemaProperty> = Object.fromEntries
 );
 const VERDICT_PROPERTIES: Record<string, JsonSchemaProperty> = {
   weights: { type: "object", properties: WEIGHT_PROPERTIES, additionalProperties: false, description: "Wagi punktów listy kontrolnej w ocenie łącznej (0–10). Domyślnie correctness 3, security 3, coverage 2, naming 1, documentation 1." },
-  block_on: { type: "string", enum: ["critical", "high", "medium"], description: "Najniższa waga ustalenia, która wymusza decyzję REQUEST_CHANGES. Domyślnie high." },
-  min_score: { type: "integer", minimum: 0, maximum: 100, description: "Ocena łączna, poniżej której decyzją jest REQUEST_CHANGES. Domyślnie 0 (bez progu)." },
+  block_on: { type: "string", enum: ["critical", "high", "medium"], description: "Najniższa waga ustalenia, która wymusza werdykt REQUEST_CHANGES. Domyślnie high." },
+  min_score: { type: "integer", minimum: 0, maximum: 100, description: "Ocena łączna, poniżej której werdyktem jest REQUEST_CHANGES. Domyślnie 0 (bez progu)." },
 };
 const REVIEW_ID: JsonSchemaProperty = { type: "string", pattern: "^review-[0-9]+$", description: "Identyfikator przeglądu z wyniku albo wykazu (review-N). Domyślnie brak (wymagany)." };
 
+/**
+ * Składa opcje wyznaczania werdyktu z parametrów wywołania, stosując wartości domyślne wag i progu.
+ *
+ * @param input Parametry wywołania zawierające wagi i progi.
+ * @returns Opcje wyznaczania werdyktu.
+ */
 function verdictOptions(input: Record<string, unknown>): VerdictOptions {
   const given = (input["weights"] ?? {}) as Partial<Record<ChecklistItem, number>>;
   const weights = Object.fromEntries(ITEMS.map((item) => [item, given[item] ?? ITEM_WEIGHTS[item]])) as Record<ChecklistItem, number>;
@@ -146,6 +163,15 @@ function resultOf(review: StoredReview, reportPath: string, findings: readonly M
   return { text: lines.join("\n"), data };
 }
 
+/**
+ * Realizuje polecenie uruchomienia panelu przeglądu: zbiera materiał, uruchamia recenzentów,
+ * wykrywa zmianę plików w trakcie pracy panelu, składa werdykt i utrwala przegląd.
+ *
+ * @param input Parametry wywołania wskazujące przedmiot przeglądu i skład panelu.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z werdyktem panelu i danymi strukturalnymi przeglądu.
+ * @throws ToolError, gdy usługa programu agents jest niedostępna, panel przekracza limit albo brak zmian do przeglądu.
+ */
 async function runStart(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   agentsService(context);
   panelSeats(input, context);
@@ -161,6 +187,13 @@ async function runStart(input: Record<string, unknown>, context: ToolContext): P
   return resultOf(review, reportPath);
 }
 
+/**
+ * Realizuje polecenie scalenia gotowych raportów recenzentów w jeden werdykt i utrwala przegląd.
+ *
+ * @param input Parametry wywołania zawierające raporty recenzentów.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z werdyktem scalonym z podanych raportów.
+ */
 async function runCombine(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const given = input["reports"] as { item: ChecklistItem; reviewer?: string; result: unknown }[];
   const reports = given.map((entry, index) => parseReport({ item: entry.item, reviewer: entry.reviewer ?? "raport " + String(index + 1), result: entry.result }));
@@ -176,6 +209,14 @@ function filteredFindings(input: Record<string, unknown>, findings: readonly Mer
   return findings.filter((finding) => rank(finding.severity) <= floor && (item === undefined || finding.items.includes(item)) && (file === "" || finding.file.includes(file)));
 }
 
+/**
+ * Realizuje polecenie ponownego odczytu werdyktu z filtrem ustaleń i opcjonalnymi dowodami.
+ *
+ * @param input Parametry wywołania z identyfikatorem przeglądu i filtrami ustaleń.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z werdyktem i przefiltrowanymi ustaleniami.
+ * @throws ToolError, gdy przegląd o podanym identyfikatorze nie istnieje.
+ */
 async function runShow(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const review = loadReview(context, String(input["review_id"]));
   const findings = filteredFindings(input, review.verdict.findings);
@@ -266,3 +307,11 @@ const agentReview = defineCommandTool({
 
 export { agentReview };
 export type { StoredReview };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

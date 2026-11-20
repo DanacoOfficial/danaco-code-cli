@@ -1,11 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Model widoku narzędzi natywnych: potwierdzenie przyjęcia, zadanie w toku, timer, wynik, alarm przed
-// zapisem, plan dwukrokowy, różnice, tablica zadań i stan maszyn. Buduje węzły z pól zdarzenia doręczenia
-// oraz z `data` wyniku; identyfikator korzenia to identyfikator zadania `work-N`.
+// -----------------------------------------------------------------------------
+// Moduł: view/native-view (sektor view Danaco Code).
+// Odpowiedzialność: moduł buduje modele widoku dla zdarzeń doręczenia narzędzi natywnych.
+//   Obejmuje potwierdzenie przyjęcia wywołania, zadanie w toku, wskazanie czasu pracy, wynik
+//   zadania, alarm przed zapisem, plan dwukrokowy, różnice treści, tablicę zadań oraz stan
+//   maszyn. Węzły powstają z pól zdarzenia doręczenia oraz z pola danych wyniku; identyfikator
+//   węzła korzenia odpowiada identyfikatorowi zadania `work-N`.
+// Zależności: konstruktory węzłów z modułu `builders`, typy modelu widoku z modułu
+//   `view-model` oraz typy zdarzeń doręczenia z sektora narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { diff, keyValue, progress, table, viewModel } from "./builders.ts";
 import type { DiffHunk, DiffNode, KeyValueEntry, PanelNode, Severity, TableCell, ViewAction, ViewModel, ViewNode } from "./view-model.ts";
@@ -42,6 +48,7 @@ type NativeViewKind =
   | "escalation"
   | "definition";
 
+/** Model widoku narzędzia natywnego: rodzaj widoku oraz złożony model nadrzędny. */
 interface NativeView {
   kind: NativeViewKind;
   view: ViewModel;
@@ -64,7 +71,13 @@ function label(source: Labelled): string {
   return source.command === null ? head : head + " " + source.command;
 }
 
-/** Czas w postaci zwięzłej: milisekundy, sekundy albo minuty z sekundami. */
+/**
+ * Formatuje czas trwania w postaci zwięzłej, dobierając jednostkę do wielkości wartości:
+ * milisekundy poniżej jednej sekundy, sekundy poniżej jednej minuty oraz minuty z sekundami.
+ *
+ * @param ms Czas trwania w milisekundach.
+ * @returns Zwięzły opis tekstowy czasu trwania.
+ */
 function duration(ms: number): string {
   if (ms < 1000) return String(Math.max(0, Math.round(ms))) + " ms";
   const seconds = Math.round(ms / 1000);
@@ -108,7 +121,14 @@ function rejectedView(receipt: Receipt): NativeView {
   return compose("rejected", panelOf("rejected-" + receipt.tool, receipt.tool + " — odrzucono", "error", receipt.text, [keyValue(entries)]));
 }
 
-/** Potwierdzenie przyjęcia wywołania albo odmowa z kodem błędu i wskazówką. */
+/**
+ * Buduje model widoku potwierdzenia wywołania narzędzia natywnego. Dla wywołania przyjętego
+ * zwraca widok przyjęcia z akcją zatrzymania; dla wywołania odrzuconego widok odmowy z kodem
+ * błędu oraz wskazówką.
+ *
+ * @param receipt Potwierdzenie wywołania narzędzia natywnego.
+ * @returns Model widoku potwierdzenia przyjęcia albo odmowy.
+ */
 function receiptView(receipt: Receipt): NativeView {
   return receipt.accepted && receipt.id !== null ? acceptedView(receipt, receipt.id) : rejectedView(receipt);
 }
@@ -410,7 +430,14 @@ function definitionView(event: DefinitionEvent): NativeView {
   return compose("definition", panelOf(event.id, event.tool + " — definicja narzędzia", "info", "", [keyValue(entries)]), event.at);
 }
 
-/** Widok zdarzenia doręczenia według rodzaju zdarzenia; wynik rozróżnia dodatkowo pole `data`. */
+/**
+ * Buduje model widoku zdarzenia doręczenia narzędzia natywnego, wybierając postać widoku
+ * według rodzaju zdarzenia. Dla zdarzenia wyniku dodatkowym kryterium rozróżnienia jest
+ * zawartość pola danych.
+ *
+ * @param event Zdarzenie doręczenia narzędzia natywnego.
+ * @returns Model widoku odpowiadający rodzajowi zdarzenia doręczenia.
+ */
 function deliveryView(event: DeliveryEvent): NativeView {
   switch (event.type) {
     case "result":
@@ -434,3 +461,11 @@ function deliveryView(event: DeliveryEvent): NativeView {
 
 export { NATIVE_VIEW_SOURCE, deliveryView, duration, receiptView };
 export type { NativeView, NativeViewKind };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

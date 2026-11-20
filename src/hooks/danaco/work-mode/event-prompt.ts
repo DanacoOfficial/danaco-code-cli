@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-prompt.
 //
-// Obsługa wiadomości z poleceniami w UserPromptSubmit: wyjście hooka, kontrola powtórzeń wiadomości
-// oraz złożenie komunikatu dla Danaco Official i kontekstu dla modelu po zastosowaniu poleceń.
+// Odpowiedzialność: moduł obsługuje wiadomości z poleceniami przesłane przez Danaco Official — składa
+// obiekt wyjścia obsługi zdarzenia, kontroluje powtórzenia wiadomości oraz składa komunikat dla
+// Danaco Official i kontekst dla modelu po zastosowaniu poleceń.
+//
+// Zależności: biblioteka standardowa node:crypto, moduły python-format i messages oraz moduły
+// work-mode chat-silence, command-queue, commands, event-modes, event-ports, notice, python-io,
+// python-string-ops, python-value i state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { pythonStrip } from "../python-format.ts";
@@ -66,6 +73,13 @@ function groupById(directory: PyDict): Map<string, string> {
   return result;
 }
 
+/**
+ * Wyznacza grupę znacznika komunikatu dla polecenia o zadanym identyfikatorze.
+ *
+ * @param ctx Kontekst obsługi zdarzenia.
+ * @param commandId Identyfikator polecenia.
+ * @returns Nazwa grupy znacznika; grupa domyślna, gdy polecenie nie określa grupy.
+ */
 function commandGroup(ctx: EventContext, commandId: string): string {
   return groupById(ctx.deps.catalog.directory).get(commandId) ?? "GUARD";
 }
@@ -76,10 +90,24 @@ function locksTexts(state: PyDict): [string, string] {
   return [names.join(", ") || "none", names.join(", ") || "brak"];
 }
 
+/**
+ * Wyznacza grupę znacznika komunikatu dla zbioru zmian trybu.
+ *
+ * @param ctx Kontekst obsługi zdarzenia.
+ * @param changes Lista nazw poleceń zmieniających stan.
+ * @returns Nazwa grupy znacznika zależna od tego, czy zmiany obejmują blokady trybu.
+ */
 function changeGroup(ctx: EventContext, changes: string[]): string {
   return changes.some((name) => LOCK_KINDS.includes((ctx.deps.catalog.commands.get(name) as Action)[0] as string)) ? "MODE" : "GUARD";
 }
 
+/**
+ * Składa tekstowe podsumowanie zbioru zmian trybu z etykietami poleceń.
+ *
+ * @param ctx Kontekst obsługi zdarzenia.
+ * @param changes Lista nazw poleceń zmieniających stan.
+ * @returns Tekstowe podsumowanie zmian z etykietami poleceń.
+ */
 function changeSummary(ctx: EventContext, changes: string[]): string {
   return changes.map((name) => `\`${ctx.deps.catalog.label(name)}\``).join(", ");
 }
@@ -276,10 +304,22 @@ async function handleCommandsModes(ctx: EventContext, event: PyDict, session: st
   return 0;
 }
 
+/**
+ * Składa tekst zasady pracy w trybie tylko do odczytu.
+ *
+ * @param ctx Kontekst obsługi zdarzenia.
+ * @returns Tekst zasady pracy w trybie tylko do odczytu.
+ */
 function messageReading(ctx: EventContext): string {
   return route(ctx, "work_mode.event.read_only_rule", { label: HOOK_LABEL });
 }
 
+/**
+ * Składa tekst zasad pracy ciągłej.
+ *
+ * @param ctx Kontekst obsługi zdarzenia.
+ * @returns Tekst zasad pracy ciągłej.
+ */
 function workRules(ctx: EventContext): string {
   return route(ctx, "work_mode.event.work_rules");
 }
@@ -294,3 +334,8 @@ interface PromptStore {
 
 export { HOOK_LABEL, LOCK_KINDS, emit, groupById, commandGroup, locksTexts, changeGroup, changeSummary, messageIds, claimMessage, handleCommandsModes, messageReading, workRules };
 export type { PromptStore };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

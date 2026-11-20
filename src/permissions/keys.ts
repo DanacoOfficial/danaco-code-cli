@@ -1,14 +1,26 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Grupa PERMISSION czytana z konfiguracji Code CLI pod nazwami DANACO_CODE_CLI_PERMISSION i
-// DANACO_PERMISSION_*: tryb, pliki ustawień, narzędzia, walidacja poleceń, klasyfikator i tryb auto.
+// -----------------------------------------------------------------------------
+// Moduł: keys (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł definiuje grupę zmiennych konfiguracji PERMISSION wraz z wartościami
+//   domyślnymi, obejmującą tryb domyślny, lokalizacje plików ustawień, klasyfikację narzędzi i ich
+//   ścieżek, reguły walidacji poleceń powłoki, parametry klasyfikatora bezpieczeństwa oraz parametry
+//   trybu automatycznego i propozycji uprawnień.
+// Zależności: moduł korzysta z funkcji defineGroup modułu config.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineGroup } from "../config/index.ts";
 
-/** Grupa PERMISSION; wpis TOOL_PATHS to Narzędzie=dostęp:pole|pole, ACCEPT_EDITS_BLOCKED_OPTIONS polecenie:opcja, a TOOL_ALIASES nazwa=narzędzie. */
+/**
+ * Definicja grupy zmiennych konfiguracji PERMISSION wraz z wartością domyślną każdej zmiennej. Wpis
+ * listy TOOL_PATHS ma postać „nazwa_narzędzia=dostęp:pole|pole”, wpis listy
+ * ACCEPT_EDITS_BLOCKED_OPTIONS postać „polecenie:opcja”, a wpis listy TOOL_ALIASES postać
+ * „nazwa=narzędzie”. Grupa obejmuje tryb domyślny, lokalizacje plików ustawień, zbiory narzędzi i ich
+ * ścieżek, reguły walidacji poleceń powłoki, parametry klasyfikatora bezpieczeństwa oraz parametry
+ * trybu automatycznego i propozycji uprawnień.
+ */
 const PERMISSION = defineGroup("PERMISSION", {
   MODE_DEFAULT: { kind: "string", fallback: "default" },
   RULES_PATH: { kind: "optional" },
@@ -106,3 +118,11 @@ const PERMISSION = defineGroup("PERMISSION", {
 });
 
 export { PERMISSION };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

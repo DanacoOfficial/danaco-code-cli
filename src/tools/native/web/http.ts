@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/http (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł realizuje pobranie zasobu protokołem HTTP z obsługą pamięci
+//   podręcznej, rewalidacji warunkowej, ręcznego podążania za przekierowaniami oraz
+//   powtórzeń po błędach przejściowych w granicach łącznego limitu czasu.
+// Zależności: moduł standardowy `node:fs`, zegar systemowy oraz typ `Clock` z sektora
+//   współdzielonego narzędzi natywnych, a także moduły `config`, `cache`, `transport` i
+//   `url` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import { systemClock } from "../core/index.ts";
@@ -141,8 +151,8 @@ function activeStore(cfg: FetchConfig, method: string, hasCustom: boolean, mode:
 }
 
 /**
- * Zapisuje odpowiedź 200 w pamięci podręcznej (bez `set-cookie`), chyba że Cache-Control
- * zabrania.
+ * Zapisuje odpowiedź 200 w pamięci podręcznej (bez `set-cookie`), o ile nagłówek
+ * Cache-Control tego nie zabrania.
  */
 function storeResponse(store: DiskCache, key: string, resp: WebResponse, cfg: FetchConfig, limit: number, now: number): void {
   const ttl = cacheTtl(resp.headers, cfg.cacheTtlS);
@@ -277,3 +287,11 @@ async function fetchUrl(url: string, options: FetchOptions): Promise<WebResponse
 
 export { DEFAULT_ACCEPT, REDIRECT_STATUSES, RETRY_STATUSES, CACHE_MODES, fetchUrl };
 export type { WebResponse, FetchOptions, CacheMode, Sender };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

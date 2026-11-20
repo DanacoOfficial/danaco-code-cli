@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: waiting (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł rozpoznaje i odrzuca polecenia nieodpowiednie do uruchomienia na pierwszym
+//   planie: polecenia oczekujące na zdarzenie zewnętrzne, polecenia o nieustalonej statycznie nazwie
+//   programu oraz polecenia konsolowe zastrzeżone dla Operatora. Udostępnia także kontrolę polecenia
+//   realizowaną przez strażnicę programu terminal, gdy integrator ją podłączył.
+// Zależności: dialekt składni polecenia z modułu rozbioru wiersza polecenia, klasa błędu narzędzia i
+//   kontekst narzędzia z modułu kontraktu, funkcja składania kodu z modułu analizy kodu osadzonego
+//   oraz reguły poleceń oczekujących z modułu reguł oczekiwania.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { CommandDialect } from "./cmdline.ts";
 import { ToolError } from "./contract.ts";
@@ -73,3 +84,11 @@ function reviewByTerminal(context: ToolContext, command: string, cwd?: string): 
 }
 
 export { findWaitingCommand, plainCommand, rejectWaitingCommand, rejectOperatorConsole, reviewByTerminal };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

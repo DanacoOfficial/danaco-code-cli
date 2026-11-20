@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wykonywanie poleceń powłoki w maszynach wirtualnych.
+// Odpowiedzialność: moduł cytuje wartości dla powłoki uniksowej i PowerShell, składa polecenie wraz
+// z katalogiem roboczym, zmiennymi oraz danymi wejścia, uruchamia polecenie lub serię poleceń z limitem
+// czasu i obserwacją postępu, kształtuje wyjście zgodnie z trybem i filtrem oraz składa wynik narzędzia.
+// Zależności: moduł korzysta z funkcji cleanOutput i rejectWaitingCommand oraz typu ToolResult rdzenia
+// narzędzi, ze scalania wyjścia i typu wyniku, z odczytu pól wejścia i rozsyłania wywołań oraz z funkcji
+// formatowania modułu output.
 
 import { cleanOutput, rejectWaitingCommand } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
@@ -16,10 +25,22 @@ const STDIN_MARK = "DANACO_STDIN_END";
 const ERROR_PATTERN = /error|błąd|blad|fail|exception|traceback|fatal|denied/i;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
+/**
+ * Cytuje wartość dla powłoki uniksowej przez ujęcie jej w apostrofy z osłonięciem apostrofów wewnętrznych.
+ *
+ * @param value Wartość do zacytowania.
+ * @returns Wartość w zapisie bezpiecznym dla powłoki uniksowej.
+ */
 function unixQuote(value: string): string {
   return "'" + value.replaceAll("'", "'\\''") + "'";
 }
 
+/**
+ * Cytuje wartość dla powłoki PowerShell przez ujęcie jej w apostrofy z podwojeniem apostrofów wewnętrznych.
+ *
+ * @param value Wartość do zacytowania.
+ * @returns Wartość w zapisie bezpiecznym dla powłoki PowerShell.
+ */
 function powershellQuote(value: string): string {
   return "'" + value.replaceAll("'", "''") + "'";
 }
@@ -158,3 +179,9 @@ async function toolExec(call: Call): Promise<ToolResult> {
 }
 
 export { unixQuote, powershellQuote, wrapUnix, wrapWindows, runCommand, shapeOutput, toolExec };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

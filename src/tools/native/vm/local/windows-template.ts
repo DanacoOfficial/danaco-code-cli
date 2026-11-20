@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/windows-template — budowa i udostępnianie wzorca maszyny puli Windows.
+ *
+ * Odpowiedzialność: moduł składa skrypt pierwszego logowania wzorca, przygotowuje konto i pliki dostosowania,
+ * instaluje system do katalogu budowy, oczekuje na gotowość maszyny, zapisuje gotowy wzorzec oraz udostępnia go
+ * warstwom sesji, odbudowując go przy zmianie klucza SSH hosta.
+ *
+ * Zależności: moduł korzysta z funkcji losowych i operacji systemu plików oraz ścieżek, z modułów kontenerów,
+ * maszyny, uruchomienia, konfiguracji i obsługi kluczy SSH puli lokalnej oraz z konfiguracji stosu Windows.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -20,12 +32,24 @@ const OEM_SCRIPT = "install.bat";
 const READY_TEXT = "gotowe";
 const MINUTE_MS = 60_000;
 
-/** Znaki specjalne wiersza `cmd.exe` w treści klucza zapisywanej przez `echo`. */
+/**
+ * Zabezpiecza znaki specjalne wiersza powłoki systemu Windows w treści klucza zapisywanej poleceniem wypisania.
+ *
+ * @param text Treść do zabezpieczenia.
+ * @returns Treść z zabezpieczonymi znakami specjalnymi.
+ */
 function cmdEscaped(text: string): string {
   return text.replace(/[\^&|<>]/g, (character) => "^" + character);
 }
 
-/** Skrypt pierwszego logowania wzorca: serwer OpenSSH z kluczem hosta Code CLI, PowerShell jako powłoka SSH, bez uśpienia i blokady. */
+/**
+ * Składa skrypt pierwszego logowania wzorca: instaluje i uruchamia serwer SSH z kluczem hosta, ustawia powłokę SSH
+ * oraz wyłącza uśpienie i blokadę ekranu.
+ *
+ * @param windows Konfiguracja stosu Windows wskazująca plik kluczy autoryzowanych, powłokę SSH oraz port.
+ * @param key Publiczny klucz SSH hosta dopisywany do kluczy autoryzowanych wzorca.
+ * @returns Treść skryptu pierwszego logowania.
+ */
 function oemScript(windows: WindowsSettings, key: string): string {
   const powershell = 'powershell -NoProfile -ExecutionPolicy Bypass -Command "';
   const keys = windows.AUTHORIZED_KEYS_FILE;
@@ -45,7 +69,14 @@ function oemScript(windows: WindowsSettings, key: string): string {
   ].join("\r\n") + "\r\n";
 }
 
-/** Plik konta z losowym hasłem tworzony raz z prawami 0600; hasło nie trafia do argumentów ani środowiska Code CLI. */
+/**
+ * Udostępnia plik konta z losowym hasłem, tworząc go jednorazowo z prawami ograniczonymi do konta i grupy pliku;
+ * hasło nie jest przekazywane w argumentach ani w środowisku.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @param windows Konfiguracja stosu Windows wskazująca nazwę konta.
+ * @returns Ścieżka pliku konta.
+ */
 function ensureAccount(local: LocalContext, windows: WindowsSettings): string {
   const file = accountFile(local);
   if (!existsSync(file)) writeFileSync(file, "USERNAME=" + windows.USER + "\nPASSWORD=" + randomBytes(windows.PASSWORD_BYTES).toString("base64url") + "\n", { mode: KEY_MODE });
@@ -53,6 +84,14 @@ function ensureAccount(local: LocalContext, windows: WindowsSettings): string {
   return file;
 }
 
+/**
+ * Zapisuje skrypt pierwszego logowania wzorca do katalogu plików dostosowania.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @param windows Konfiguracja stosu Windows.
+ * @param key Publiczny klucz SSH hosta osadzany w skrypcie.
+ * @returns Ścieżka katalogu plików dostosowania.
+ */
 function writeOem(local: LocalContext, windows: WindowsSettings, key: string): string {
   const directory = oemDir(local);
   mkdirSync(directory, { recursive: true, mode: STATE_MODE });
@@ -60,7 +99,13 @@ function writeOem(local: LocalContext, windows: WindowsSettings, key: string): s
   return directory;
 }
 
-/** Katalog budowy pod blokadą `lockTemplate`: pozostałość po przerwanej instalacji jest usuwana. */
+/**
+ * Przygotowuje katalog budowy wzorca pod blokadą wzorca, usuwając pozostałości po przerwanej instalacji.
+ *
+ * @param local Kontekst puli lokalnej dostarczający katalog stanu.
+ * @param windows Konfiguracja stosu Windows wskazująca obraz środowiska budowy.
+ * @returns Ścieżka przygotowanego katalogu budowy.
+ */
 async function claimBuild(local: LocalContext, windows: WindowsSettings): Promise<string> {
   const working = join(local.stateDir, BUILD_DIRECTORY);
   if (existsSync(working)) await purgeDirectory(local, working, windows.IMAGE);
@@ -68,7 +113,17 @@ async function claimBuild(local: LocalContext, windows: WindowsSettings): Promis
   return working;
 }
 
-/** Instalacja dockur do katalogu budowy; gotowość wzorca to odpowiedź SSH po skrypcie OEM, potem zamknięcie ACPI. */
+/**
+ * Instaluje system do katalogu budowy wzorca i oczekuje na jego gotowość rozpoznawaną po odpowiedzi SSH po skrypcie
+ * dostosowania, a następnie zamyka maszynę w sposób kontrolowany.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param windows Konfiguracja stosu Windows wskazująca porty, limity czasu oraz montowania.
+ * @param working Katalog budowy wzorca.
+ * @param container Nazwa kontenera instalacji.
+ * @param key Publiczny klucz SSH hosta osadzany w skrypcie dostosowania.
+ * @throws StackError, gdy instalacja przekroczy dopuszczalny czas albo zakończy się przed uruchomieniem SSH.
+ */
 async function installTemplate(local: LocalContext, windows: WindowsSettings, working: string, container: string, key: string): Promise<void> {
   const oem = writeOem(local, windows, key);
   const labels = labelArguments(labelMap(settingsOf(local), { form: "local", environment: "windows", kind: "template", state: working, root: local.stateDir }));
@@ -95,6 +150,15 @@ async function installTemplate(local: LocalContext, windows: WindowsSettings, wo
   rmSync(target.knownHosts, { force: true });
 }
 
+/**
+ * Buduje wzorzec systemu Windows: po uzyskaniu uprawnienia dostępu do sieci instaluje system do katalogu budowy,
+ * zapisuje opis wzorca oraz zamienia katalog wzorca.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param windows Konfiguracja stosu Windows.
+ * @param key Publiczny klucz SSH hosta osadzany we wzorcu.
+ * @throws StackError, gdy dostęp do sieci zostanie odrzucony albo budowa wzorca nie powiedzie się.
+ */
 async function buildTemplate(local: LocalContext, windows: WindowsSettings, key: string): Promise<void> {
   const decision = await local.call.context.permission({ tool: local.call.context.call.tool, sideEffects: "network", input: {}, target: windows.IMAGE });
   if (decision.behavior !== "allow") throw new StackError("instalacja Windows z sieci odrzucona przez bramkę uprawnień" + (decision.reason === undefined ? "" : ": " + decision.reason));
@@ -121,7 +185,15 @@ async function buildTemplate(local: LocalContext, windows: WindowsSettings, key:
   }
 }
 
-/** Wzorzec Windows 11 gotowy do warstw sesji; wzorzec z innym kluczem SSH hosta jest instalowany ponownie. */
+/**
+ * Udostępnia wzorzec systemu Windows gotowy do tworzenia warstw sesji, budując go przy pierwszym użyciu oraz
+ * odbudowując, gdy istniejący wzorzec powstał dla innego klucza SSH hosta.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param windows Konfiguracja stosu Windows wskazująca nazwę pliku dysku wzorca oraz obraz środowiska.
+ * @returns Ścieżka katalogu gotowego wzorca.
+ * @throws StackError, gdy budowa wzorca nie powiedzie się.
+ */
 async function ensureWindowsTemplate(local: LocalContext, windows: WindowsSettings): Promise<string> {
   await ensureImage(local, windows.IMAGE);
   const key = await ensureSshKey(local);
@@ -139,6 +211,13 @@ async function ensureWindowsTemplate(local: LocalContext, windows: WindowsSettin
   return dir;
 }
 
+/**
+ * Zwraca stan wzorca systemu Windows na potrzeby opisu puli, obejmujący obecność dysku wzorca oraz metadane jego budowy.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param windows Konfiguracja stosu Windows wskazująca nazwę pliku dysku wzorca.
+ * @returns Struktura opisująca obecność wzorca oraz jego metadane.
+ */
 function windowsTemplateState(local: LocalContext, windows: WindowsSettings): Record<string, unknown> {
   const dir = windowsTemplateDir(local);
   const meta = readTemplateMeta(dir);
@@ -146,3 +225,11 @@ function windowsTemplateState(local: LocalContext, windows: WindowsSettings): Re
 }
 
 export { oemScript, ensureAccount, ensureWindowsTemplate, windowsTemplateState };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

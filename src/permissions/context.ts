@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Stan uprawnień sesji i kontekst bramki składane z grupy PERMISSION, warstw ustawień i danych hosta:
-// reguły, tryb z aliasem i dostępnością, katalogi robocze, klasyfikator, tryb auto i polityka MCP.
+// -----------------------------------------------------------------------------
+// Moduł: context (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł składa stan uprawnień sesji oraz kontekst bramki z grupy PERMISSION, warstw
+//   ustawień i danych hosta, obejmując reguły, tryb wraz z aliasem i dostępnością, katalogi robocze,
+//   klasyfikator, tryb automatyczny oraz politykę serwerów MCP.
+// Zależności: moduł korzysta z funkcji modułu node:os, z funkcji memberName i readGroup modułu config,
+//   z funkcji err i ok oraz typu Result sektora współdzielonego, a także z funkcji i typów pozostałych
+//   modułów sektora uprawnień.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { homedir } from "node:os";
 import { memberName, readGroup } from "../config/index.ts";
@@ -61,8 +67,9 @@ import type {
 } from "./types.ts";
 
 /**
- * Dane hosta: katalogi, flagi wiersza poleceń i porty; flagi ustawień niosą ścieżkę pliku albo tekst JSON.
- * `trustedEnv` to środowisko bez wartości z plików projektu; gdy jest podane, grupa PERMISSION jest czytana wyłącznie z niego.
+ * Dane hosta bramki uprawnień obejmujące katalogi, opcje wiersza polecenia oraz porty. Opcje
+ * ustawień niosą ścieżkę pliku albo tekst JSON. Pole `trustedEnv` dostarcza środowisko bez wartości z
+ * plików projektu; po jego podaniu grupa PERMISSION jest odczytywana wyłącznie z niego.
  */
 interface GateHost {
   cwd: string;
@@ -81,14 +88,22 @@ interface GateHost {
   classifierContext?: () => ClassifierContext;
 }
 
+/** Kod błędu zmiany trybu uprawnień: wartość niepoprawna, tryb wewnętrzny albo tryb niedostępny. */
 type ModeChangeCode = "invalid" | "internal" | "unavailable";
 
+/**
+ * Błąd zmiany trybu uprawnień. Pole `code` wskazuje rodzaj błędu, a pole `message` niesie jego opis.
+ */
 interface ModeChangeError {
   code: ModeChangeCode;
   message: string;
 }
 
-/** Stan uprawnień jednej sesji; `context` ma żywe pola `mode` i `rules`. */
+/**
+ * Stan uprawnień jednej sesji. Pole `context` udostępnia żywe pola `mode` i `rules`, a pozostałe pola
+ * i metody udostępniają ustawienia, magazyn reguł, katalogi robocze, zmianę trybu, aktualizacje
+ * uprawnień oraz ocenę żądania.
+ */
 interface PermissionRuntime {
   context: GateContext;
   settings: EffectiveSettings;
@@ -134,7 +149,14 @@ const unavailablePort: ClassifierModelPort = {
   complete: async () => err({ code: "unavailable", message: "no classifier model port is configured" }),
 };
 
-/** Host bez flag: katalog roboczy procesu i katalog domowy ze środowiska. */
+/**
+ * Tworzy dane hosta bez opcji, przyjmując katalog roboczy procesu oraz katalog domowy odczytany ze
+ * środowiska.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @param cwd Katalog roboczy; domyślnie katalog roboczy procesu.
+ * @returns Dane hosta bramki uprawnień bez opcji.
+ */
 function defaultGateHost(env: EnvSource, cwd: string = process.cwd()): GateHost {
   return { cwd, home: env["HOME"] ?? homedir() };
 }
@@ -291,8 +313,13 @@ function overrideMode(overrides: Record<string, ExternalPermissionMode>, server:
 }
 
 /**
- * Buduje stan uprawnień sesji; usterka warstwy polityki albo jawnie wskazanych ustawień wyłącza zgody automatyczne.
- * Parametr `full` służy tylko do wykazu kluczy pominiętych; ustawienia pochodzą z `host.trustedEnv`, a bez niego z `full`.
+ * Buduje stan uprawnień sesji. Usterka warstwy polityki albo jawnie wskazanych ustawień wyłącza
+ * zgody automatyczne. Parametr pełnego środowiska służy wyłącznie do wykazu kluczy pominiętych;
+ * ustawienia pochodzą z pola `trustedEnv` hosta, a w razie jego braku z pełnego środowiska.
+ *
+ * @param full Pełne środowisko zmiennych wykorzystywane do wykazu kluczy pominiętych.
+ * @param host Dane hosta bramki uprawnień.
+ * @returns Stan uprawnień sesji.
  */
 function createPermissionRuntime(full: EnvSource, host: GateHost = defaultGateHost(full)): PermissionRuntime {
   const env = host.trustedEnv ?? full;
@@ -378,12 +405,27 @@ function createPermissionRuntime(full: EnvSource, host: GateHost = defaultGateHo
   };
 }
 
-/** Kontekst z nadpisaniami jest migawką: `mode` i `rules` mają wartości z chwili wywołania. */
+/**
+ * Tworzy kontekst bramki z opcjonalnymi nadpisaniami. Kontekst jest migawką: pola `mode` i `rules`
+ * przyjmują wartości z chwili wywołania.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @param overrides Nadpisania pól kontekstu bramki.
+ * @param host Dane hosta bramki uprawnień.
+ * @returns Kontekst bramki uprawnień.
+ */
 function gateContextFromConfig(env: EnvSource, overrides: Partial<GateContext> = {}, host: GateHost = defaultGateHost(env)): GateContext {
   return { ...createPermissionRuntime(env, host).context, ...overrides };
 }
 
-/** Widok kontekstu dla podagenta: tryb zadeklarowany obowiązuje tylko wtedy, gdy nie poszerza trybu nadrzędnego. */
+/**
+ * Tworzy widok kontekstu bramki dla podagenta. Tryb zadeklarowany obowiązuje wyłącznie wtedy, gdy
+ * nie poszerza trybu nadrzędnego.
+ *
+ * @param parent Kontekst bramki agenta nadrzędnego.
+ * @param declared Tryb zadeklarowany przez podagenta.
+ * @returns Widok kontekstu bramki dla podagenta.
+ */
 function subagentGateContext(parent: GateContext, declared: PermissionMode = "bubble"): GateContext {
   const view = Object.create(parent) as GateContext;
   Object.defineProperty(view, "mode", { get: () => narrowMode(declared, parent.mode) ?? parent.mode, enumerable: true });
@@ -392,3 +434,11 @@ function subagentGateContext(parent: GateContext, declared: PermissionMode = "bu
 
 export { createPermissionRuntime, defaultGateHost, gateContextFromConfig, subagentGateContext };
 export type { GateHost, ModeChangeCode, ModeChangeError, PermissionRuntime };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

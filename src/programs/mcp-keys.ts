@@ -3,12 +3,22 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Klucze konfiguracji MCP w przestrzeni DANACO_*: zakresy serwerów projektu, polityka serwerów,
-// limit wyniku oraz przepływ OAuth. Wpisy są odwzorowane w rejestrze zmiennych Code CLI (sektor config).
+// Moduł: klucze konfiguracji połączeń z programami oraz przepływu OAuth.
+// Odpowiedzialność: moduł definiuje grupy zmiennych środowiskowych PROGRAMS i PROGRAMS_OAUTH oraz
+// udostępnia funkcje ich odczytu do znormalizowanych struktur ustawień. Grupa PROGRAMS obejmuje górny
+// limit liczby tokenów wyniku, nazwę pliku konfiguracyjnego projektu, przełączniki i listy serwerów
+// projektu, listy serwerów dozwolonych i zabronionych, ścieżkę magazynu zatwierdzeń, listę serwerów
+// wbudowanych oraz opcjonalny adres serwera pośredniczącego; grupa PROGRAMS_OAUTH obejmuje port
+// wywołania zwrotnego, adres metadanych klienta, sekret klienta oraz ścieżkę magazynu tokenów.
+// Zależności: moduł korzysta z funkcji defineGroup i readGroup oraz z typów EnvSource i Values modułu config.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource, Values } from "../config/index.ts";
 
+/**
+ * Definicja grupy zmiennych środowiskowych PROGRAMS obejmującej ustawienia odkrywania i polityki
+ * serwerów programowych wraz z wartością domyślną każdej zmiennej.
+ */
 const PROGRAMS_MCP = defineGroup("PROGRAMS", {
   MAX_OUTPUT_TOKENS: { kind: "number", fallback: 0 },
   PROJECT_CONFIG_NAME: { kind: "string", fallback: ".mcp.json" },
@@ -22,6 +32,10 @@ const PROGRAMS_MCP = defineGroup("PROGRAMS", {
   PROXY_URL: { kind: "optional" },
 });
 
+/**
+ * Definicja grupy zmiennych środowiskowych PROGRAMS_OAUTH obejmującej ustawienia przepływu OAuth wraz
+ * z wartością domyślną każdej zmiennej.
+ */
 const PROGRAMS_OAUTH = defineGroup("PROGRAMS_OAUTH", {
   CALLBACK_PORT: { kind: "number", fallback: 0 },
   CLIENT_METADATA_URL: { kind: "optional" },
@@ -29,16 +43,36 @@ const PROGRAMS_OAUTH = defineGroup("PROGRAMS_OAUTH", {
   TOKEN_STORE: { kind: "string", fallback: "~/.danaco/mcp-tokens.json" },
 });
 
+/** Znormalizowana struktura ustawień odczytanych z grupy PROGRAMS. */
 type ProgramsMcpSettings = Values<typeof PROGRAMS_MCP.members>;
+/** Znormalizowana struktura ustawień odczytanych z grupy PROGRAMS_OAUTH. */
 type ProgramsOauthSettings = Values<typeof PROGRAMS_OAUTH.members>;
 
+/**
+ * Odczytuje grupę PROGRAMS z podanego źródła środowiska i zwraca znormalizowaną strukturę ustawień.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są wartości grupy PROGRAMS.
+ * @returns Struktura ProgramsMcpSettings z ustawieniami odkrywania i polityki serwerów programowych.
+ */
 function readProgramsMcp(env: EnvSource): ProgramsMcpSettings {
   return readGroup(PROGRAMS_MCP, env);
 }
 
+/**
+ * Odczytuje grupę PROGRAMS_OAUTH z podanego źródła środowiska i zwraca znormalizowaną strukturę ustawień.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są wartości grupy PROGRAMS_OAUTH.
+ * @returns Struktura ProgramsOauthSettings z ustawieniami przepływu OAuth.
+ */
 function readProgramsOauth(env: EnvSource): ProgramsOauthSettings {
   return readGroup(PROGRAMS_OAUTH, env);
 }
 
 export { PROGRAMS_MCP, PROGRAMS_OAUTH, readProgramsMcp, readProgramsOauth };
 export type { ProgramsMcpSettings, ProgramsOauthSettings };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,10 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: state (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przekształca pełny zrzut stanu powłoki bash w zwartą migawkę sesji,
+//   usuwając zmienne wewnętrzne powłoki oraz zmienne środowiska odziedziczone bez zmian i wyznaczając
+//   listę zmiennych usuniętych ze środowiska przez polecenia sesji.
+// Zależności: typ EnvSource z modułu wspólnego narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../core/index.ts";
 
-/** Wiersz kończący część migawki ze zmiennymi. */
+/** Napis rozpoczynający wiersz, który zamyka część migawki zawierającą zmienne i poprzedza listę zmiennych usuniętych. */
 const VARIABLES_END = "__danaco_unset=";
 
 /** Człony nazw zmiennych, których rdzeń nie przekazuje procesowi potomnemu. */
@@ -43,7 +51,14 @@ function inheritedOf(env: EnvSource, extra: Record<string, string>): Inherited {
 
 type Quote = "none" | "double" | "ansi";
 
-/** Stan cudzysłowów po wierszu wyjścia `declare -p`. */
+/**
+ * Wyznacza stan cudzysłowów obowiązujący po przetworzeniu wiersza wyjścia polecenia `declare -p`,
+ * aby wartości wielowierszowe nie zostały błędnie rozpoznane jako oddzielne wpisy migawki.
+ *
+ * @param line Pojedynczy wiersz wyjścia polecenia `declare -p`.
+ * @param initial Stan cudzysłowów obowiązujący na początku wiersza.
+ * @returns Stan cudzysłowów obowiązujący po ostatnim znaku wiersza.
+ */
 function quoteAfter(line: string, initial: Quote): Quote {
   let quote = initial;
   for (let index = 0; index < line.length; index += 1) {
@@ -92,3 +107,11 @@ function compactState(text: string, env: EnvSource, extra: Record<string, string
 }
 
 export { compactState, quoteAfter, VARIABLES_END };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

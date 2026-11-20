@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: składanie tekstu wyniku programu przekazywania.
+// Odpowiedzialność: moduł formatuje podgląd planu przekazania, rozliczenie przekazania oraz wiersz
+// wykazu z licznikami stanów przydziałów, kosztem i liczbą fal.
+// Zależności: moduł korzysta z modułów dispatcher, plan i ports programu przekazywania.
 
 import type { AssignmentRecord, DispatchRecord } from "./dispatcher.ts";
 import type { Deferred, DispatchOptions, DispatchPlan } from "./plan.ts";
@@ -54,3 +60,9 @@ function listLine(record: DispatchRecord, interrupted: boolean): string {
 }
 
 export { renderPlan, renderDispatch, listLine };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: konspekt strukturalny plików.
+// Odpowiedzialność: moduł rozpoznaje format strukturalny pliku oraz buduje konspekt jego elementów
+// (między innymi funkcji, klas, typów i kluczy), wyszukuje element po nazwie, wyznacza element obejmujący
+// pozycję oraz zbiór elementów w zakresie wierszy, a także opisuje element tekstem oraz zgłasza błąd
+// składni dokumentu JSON.
+// Zależności: moduł korzysta z operacji ścieżki modułu node:path, z typu błędu narzędzia rdzenia oraz
+// z prymitywów modułów syntax i text.
 
 import { basename, extname } from "node:path";
 import { ToolError } from "../core/index.ts";
@@ -8,7 +17,9 @@ import { languageOf, maskNonCode, scanRegions, regionAt } from "./syntax.ts";
 import type { Region } from "./syntax.ts";
 import { indentOf, lineAt, lineStarts } from "./text.ts";
 
+/** Rodzaj elementu strukturalnego: funkcja, metoda, klasa, typ, zmienna, właściwość, klucz, pozycja, tablica albo sekcja. */
 type ElementKind = "function" | "method" | "class" | "type" | "variable" | "property" | "key" | "item" | "table" | "section";
+/** Rozpoznany format strukturalny pliku: nawiasy klamrowe, składnia wcięciowa, JSON, YAML, TOML albo Markdown. */
 type StructureFormat = "braces" | "python" | "json" | "yaml" | "toml" | "markdown";
 
 /** Element strukturalny pliku z granicami wyznaczonymi przez narzędzie. */
@@ -739,3 +750,9 @@ function elementsInRange(elements: readonly Element[], start: number, end: numbe
 
 export { JsonSyntaxError, structureFormat, outline, findElement, enclosingElement, elementsInRange, describeElement, jsonElements };
 export type { Element, ElementKind, StructureFormat };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

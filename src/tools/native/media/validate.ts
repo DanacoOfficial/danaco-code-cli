@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: validate (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł kontroluje budowę plików obrazów oraz kontenerów dźwięku i obrazu
+//   wideo przed przekazaniem ich do bibliotek dekodujących; wykrywa pliki ucięte, niespójne
+//   nagłówki, błędne sumy kontrolne oraz brak wymaganych struktur, dzieląc pracę na odcinki.
+// Zależności: typ `FileType` z modułu rozpoznawania typu pliku, funkcje skrótu ze środowiska
+//   wykonawczego oraz moduł `node:fs`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { closeSync, openSync, readSync } from "node:fs";
 import type { FileType } from "./sniff.ts";
@@ -14,14 +23,27 @@ const CRC_STEP = 1024 * 1024;
 /** Największa liczba pudełek najwyższego poziomu pliku MP4 objęta kontrolą. */
 const BOX_LIMIT = 10_000;
 
+/**
+ * Oddaje sterowanie pętli zdarzeń, umożliwiając obsłużenie oczekujących zadań przed wznowieniem.
+ *
+ * @returns Obietnica rozwiązywana po oddaniu sterowania pętli zdarzeń.
+ */
 function pause(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-/** Licznik czasu odcinka: `turn` oddaje pętlę zdarzeń po przekroczeniu progu. */
+/**
+ * Licznik czasu odcinka pracy. Metoda `turn` oddaje pętlę zdarzeń po przekroczeniu progu czasu,
+ * dzięki czemu długotrwałe obliczenia nie blokują obsługi innych zadań.
+ */
 class Slice {
   private mark = performance.now();
 
+  /**
+   * Oddaje pętlę zdarzeń, gdy od ostatniego oddania upłynął czas przekraczający próg odcinka.
+   *
+   * @returns Obietnica rozwiązywana po ewentualnym oddaniu sterowania.
+   */
   async turn(): Promise<void> {
     if (performance.now() - this.mark < SLICE_MS) return;
     await pause();
@@ -29,14 +51,35 @@ class Slice {
   }
 }
 
+/**
+ * Odczytuje fragment bufora jako ciąg znaków ASCII.
+ *
+ * @param bytes Bufor bajtów źródłowych.
+ * @param start Pozycja pierwszego bajtu do odczytu.
+ * @param length Liczba odczytywanych bajtów.
+ * @returns Ciąg znaków ASCII odpowiadający odczytanym bajtom.
+ */
 function ascii(bytes: Uint8Array, start: number, length: number): string {
   return String.fromCharCode(...bytes.subarray(start, start + length));
 }
 
+/**
+ * Tworzy widok `DataView` obejmujący cały zakres przekazanego bufora.
+ *
+ * @param bytes Bufor bajtów źródłowych.
+ * @returns Widok danych umożliwiający odczyt wartości wielobajtowych.
+ */
 function viewOf(bytes: Uint8Array): DataView {
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
 }
 
+/**
+ * Oblicza sumę kontrolną CRC-32 bufora odcinkami, oddając pętlę zdarzeń między odcinkami.
+ *
+ * @param bytes Bufor bajtów źródłowych.
+ * @param slice Licznik czasu odcinka dzielący obliczenie na części.
+ * @returns Suma kontrolna CRC-32 bufora.
+ */
 async function crc32(bytes: Uint8Array, slice: Slice): Promise<number> {
   let sum = 0;
   for (let start = 0; start < bytes.length; start += CRC_STEP) {
@@ -46,6 +89,12 @@ async function crc32(bytes: Uint8Array, slice: Slice): Promise<number> {
   return sum;
 }
 
+/**
+ * Sprawdza sygnaturę oraz blok nagłówka IHDR pliku PNG.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @returns Opis uszkodzenia nagłówka albo pusty tekst, gdy nagłówek jest poprawny.
+ */
 function pngHeader(bytes: Uint8Array): string {
   if (bytes.length < 33 || !PNG_SIGNATURE.every((value, index) => bytes[index] === value)) return "sygnatura PNG niepełna albo plik ucięty w nagłówku";
   const view = viewOf(bytes);
@@ -53,7 +102,12 @@ function pngHeader(bytes: Uint8Array): string {
   return view.getUint32(16) === 0 || view.getUint32(20) === 0 ? "wymiary obrazu równe zeru" : "";
 }
 
-/** Sprawdza bloki pliku PNG: długości, sumy kontrolne, dane obrazu i blok końcowy. */
+/**
+ * Sprawdza bloki pliku PNG: długości, sumy kontrolne, obecność danych obrazu oraz blok końcowy.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna.
+ */
 async function pngDamage(bytes: Uint8Array): Promise<string> {
   const header = pngHeader(bytes);
   if (header !== "") return header;
@@ -74,30 +128,70 @@ async function pngDamage(bytes: Uint8Array): Promise<string> {
   return "plik ucięty: brak bloku końcowego IEND";
 }
 
+/**
+ * Sprawdza, czy znacznik JPEG oznacza nagłówek ramki zawierający wymiary obrazu.
+ *
+ * @param marker Wartość znacznika segmentu.
+ * @returns Wartość logiczna informująca, czy znacznik oznacza nagłówek ramki.
+ */
 function jpegFrame(marker: number): boolean {
   return marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
 }
 
+/**
+ * Sprawdza, czy znacznik JPEG jest znacznikiem samodzielnym bez segmentu danych.
+ *
+ * @param marker Wartość znacznika segmentu.
+ * @returns Wartość logiczna informująca, czy znacznik jest samodzielny.
+ */
 function jpegStandalone(marker: number): boolean {
   return marker === 0xff || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8);
 }
 
+/**
+ * Sprawdza, czy za zadaną pozycją występuje znacznik końca obrazu JPEG.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @param from Pozycja, od której poszukiwany jest znacznik końca.
+ * @returns Wartość logiczna informująca o obecności znacznika końca za zadaną pozycją.
+ */
 function jpegTail(bytes: Uint8Array, from: number): boolean {
   return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length).lastIndexOf(Buffer.from([0xff, 0xd9])) > from;
 }
 
-/** Koniec nagłówków JPEG: znacznik końca obrazu albo początek danych, po którym musi wystąpić znacznik końca. */
+/**
+ * Ocenia koniec nagłówków JPEG: wymaga nagłówka ramki z wymiarami oraz obecności znacznika końca
+ * obrazu po początku danych.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @param marker Wartość znacznika napotkanego segmentu.
+ * @param offset Pozycja napotkanego znacznika.
+ * @param framed Znacznik obecności wcześniejszego nagłówka ramki z wymiarami.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy zakończenie nagłówków jest poprawne.
+ */
 function jpegEnd(bytes: Uint8Array, marker: number, offset: number, framed: boolean): string {
   if (!framed) return "brak nagłówka ramki z wymiarami obrazu";
   return marker === 0xd9 || jpegTail(bytes, offset) ? "" : "plik ucięty: brak znacznika końca obrazu";
 }
 
-/** `true`, gdy segment ramki podaje wysokość i szerokość większe od zera. */
+/**
+ * Sprawdza, czy segment ramki JPEG podaje wysokość i szerokość większe od zera.
+ *
+ * @param view Widok danych pliku.
+ * @param offset Pozycja segmentu ramki.
+ * @param length Długość segmentu ramki.
+ * @returns Wartość logiczna informująca, czy ramka podaje poprawne wymiary.
+ */
 function jpegSized(view: DataView, offset: number, length: number): boolean {
   return length >= 7 && view.getUint16(offset + 5) > 0 && view.getUint16(offset + 7) > 0;
 }
 
-/** Sprawdza segmenty pliku JPEG: nagłówek ramki z wymiarami i znacznik końca obrazu. */
+/**
+ * Sprawdza segmenty pliku JPEG: obecność nagłówka ramki z wymiarami oraz znacznika końca obrazu.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna.
+ */
 function jpegDamage(bytes: Uint8Array): string {
   const view = viewOf(bytes);
   let framed = false;
@@ -118,7 +212,15 @@ function jpegDamage(bytes: Uint8Array): string {
   return "plik ucięty: brak danych obrazu";
 }
 
-/** Dane obrazu BMP z nagłówkiem 40-bajtowym lub dłuższym: wymiary, głębia barw i rozmiar danych. */
+/**
+ * Sprawdza dane obrazu BMP z nagłówkiem 40-bajtowym lub dłuższym: wymiary, głębię barw,
+ * położenie danych oraz ich rozmiar.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @param view Widok danych pliku.
+ * @param header Długość nagłówka informacyjnego BMP.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy dane obrazu są poprawne.
+ */
 function bmpData(bytes: Uint8Array, view: DataView, header: number): string {
   const [width, height, depth, compression, start] = [view.getInt32(18, true), Math.abs(view.getInt32(22, true)), view.getUint16(28, true), view.getUint32(30, true), view.getUint32(10, true)];
   if (width <= 0 || height === 0) return "wymiary obrazu równe zeru albo ujemne";
@@ -129,6 +231,12 @@ function bmpData(bytes: Uint8Array, view: DataView, header: number): string {
   return plain && start + expected > bytes.length ? "plik ucięty: dane obrazu mają " + (bytes.length - start) + " B zamiast " + expected + " B" : "";
 }
 
+/**
+ * Sprawdza budowę pliku BMP: nagłówek informacyjny oraz dane obrazu.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna.
+ */
 function bmpDamage(bytes: Uint8Array): string {
   if (bytes.length < 26) return "plik ucięty w nagłówku";
   const view = viewOf(bytes);
@@ -138,6 +246,12 @@ function bmpDamage(bytes: Uint8Array): string {
   return view.getUint16(18, true) === 0 || view.getUint16(20, true) === 0 ? "wymiary obrazu równe zeru" : "";
 }
 
+/**
+ * Sprawdza budowę pliku WebP: zgodność deklarowanego rozmiaru oraz obecność bloku obrazu.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna.
+ */
 function webpDamage(bytes: Uint8Array): string {
   if (bytes.length < 30) return "plik ucięty w nagłówku";
   const view = viewOf(bytes);
@@ -147,19 +261,38 @@ function webpDamage(bytes: Uint8Array): string {
   return 20 + view.getUint32(16, true) > bytes.length ? "plik ucięty w bloku obrazu" : "";
 }
 
+/**
+ * Sprawdza budowę pliku GIF: obecność nagłówka oraz niezerowe wymiary obrazu.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna.
+ */
 function gifDamage(bytes: Uint8Array): string {
   if (bytes.length < 13) return "plik ucięty w nagłówku";
   const view = viewOf(bytes);
   return view.getUint16(6, true) === 0 || view.getUint16(8, true) === 0 ? "wymiary obrazu równe zeru" : "";
 }
 
+/**
+ * Sprawdza budowę pliku TIFF: obecność nagłówka oraz położenie katalogu obrazu w granicach pliku.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna.
+ */
 function tiffDamage(bytes: Uint8Array): string {
   if (bytes.length < 8) return "plik ucięty w nagłówku";
   const directory = viewOf(bytes).getUint32(4, bytes[0] === 0x49);
   return directory < 8 || directory + 2 > bytes.length ? "plik ucięty: katalog obrazu poza plikiem" : "";
 }
 
-/** Kontrola budowy pliku obrazu; zwraca opis uszkodzenia albo pusty napis. */
+/**
+ * Kontroluje budowę pliku obrazu w zależności od jego formatu.
+ *
+ * @param bytes Bufor bajtów pliku.
+ * @param format Nazwa formatu obrazu.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna albo format nie jest
+ *   objęty kontrolą.
+ */
 async function imageDamage(bytes: Uint8Array, format: string): Promise<string> {
   if (format === "png") return pngDamage(bytes);
   if (format === "jpeg") return jpegDamage(bytes);
@@ -169,12 +302,28 @@ async function imageDamage(bytes: Uint8Array, format: string): Promise<string> {
   return format === "tiff" ? tiffDamage(bytes) : "";
 }
 
+/**
+ * Odczytuje fragment pliku o zadanej długości z podanej pozycji.
+ *
+ * @param descriptor Deskryptor otwartego pliku.
+ * @param position Pozycja pierwszego bajtu do odczytu.
+ * @param length Żądana liczba bajtów.
+ * @returns Bufor odczytanych bajtów, nie dłuższy niż liczba bajtów dostępnych od pozycji.
+ */
 function readAt(descriptor: number, position: number, length: number): Uint8Array {
   const buffer = new Uint8Array(length);
   return buffer.subarray(0, readSync(descriptor, buffer, 0, length, position));
 }
 
-/** Kontener RIFF (WAV, AVI): rozmiar z nagłówka nie może przekraczać rozmiaru pliku. */
+/**
+ * Kontroluje budowę kontenera RIFF obejmującego formaty WAV oraz AVI: deklarowany rozmiar nie może
+ * przekraczać rzeczywistego rozmiaru pliku.
+ *
+ * @param descriptor Deskryptor otwartego pliku.
+ * @param size Rzeczywisty rozmiar pliku w bajtach.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa kontenera jest poprawna albo rozmiar jest
+ *   oznaczony jako nieznany.
+ */
 function riffDamage(descriptor: number, size: number): string {
   const head = readAt(descriptor, 0, 12);
   if (head.length < 12) return "plik ucięty w nagłówku";
@@ -184,6 +333,14 @@ function riffDamage(descriptor: number, size: number): string {
   return declared + 8 > size + 1 ? "plik ucięty: nagłówek deklaruje " + (declared + 8) + " B, plik ma " + size + " B" : "";
 }
 
+/**
+ * Odczytuje długość pudełka kontenera ISO, obsługując wartości rozszerzone oraz długość do końca
+ * pliku.
+ *
+ * @param head Początkowe bajty nagłówka pudełka.
+ * @param remaining Liczba bajtów pozostałych do końca pliku od początku pudełka.
+ * @returns Długość pudełka w bajtach.
+ */
 function boxSize(head: Uint8Array, remaining: number): number {
   const view = viewOf(head);
   const short = view.getUint32(0);
@@ -191,7 +348,14 @@ function boxSize(head: Uint8Array, remaining: number): number {
   return short === 1 && head.length >= 16 ? Number(view.getBigUint64(8)) : short;
 }
 
-/** Kontener ISO (MP4, MOV, M4A): pudełka najwyższego poziomu mieszczą się w pliku i zawierają indeks `moov`. */
+/**
+ * Kontroluje budowę kontenera ISO obejmującego formaty MP4, MOV oraz M4A: pudełka najwyższego
+ * poziomu mieszczą się w pliku, a plik zawiera indeks `moov`.
+ *
+ * @param descriptor Deskryptor otwartego pliku.
+ * @param size Rzeczywisty rozmiar pliku w bajtach.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa kontenera jest poprawna.
+ */
 function isoDamage(descriptor: number, size: number): string {
   let index = false;
   let offset = 0;
@@ -210,7 +374,16 @@ function isoDamage(descriptor: number, size: number): string {
 
 const ISO_FORMATS: readonly string[] = ["mp4", "mov", "m4a", "heif", "avif"];
 
-/** Kontrola budowy kontenera dźwięku albo wideo na podstawie nagłówków; bez odczytu danych. */
+/**
+ * Kontroluje budowę kontenera dźwięku albo obrazu wideo na podstawie nagłówków, bez odczytu danych
+ * strumieni.
+ *
+ * @param path Bezwzględna ścieżka pliku.
+ * @param size Rzeczywisty rozmiar pliku w bajtach.
+ * @param type Typ pliku rozpoznany na podstawie jego treści.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa kontenera jest poprawna albo typ nie jest
+ *   objęty kontrolą.
+ */
 function containerDamage(path: string, size: number, type: FileType): string {
   const riff = type.format === "wav" || type.format === "avi";
   const iso = ISO_FORMATS.includes(type.format) && type.kind !== "image";
@@ -223,7 +396,15 @@ function containerDamage(path: string, size: number, type: FileType): string {
   }
 }
 
-/** Kontrola budowy pliku przed dekodowaniem; zwraca opis uszkodzenia albo pusty napis. */
+/**
+ * Kontroluje budowę pliku przed przekazaniem go do bibliotek dekodujących.
+ *
+ * @param path Bezwzględna ścieżka pliku.
+ * @param size Rzeczywisty rozmiar pliku w bajtach.
+ * @param type Typ pliku rozpoznany na podstawie jego treści.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna albo nie jest objęta
+ *   kontrolą.
+ */
 async function fileDamage(path: string, size: number, type: FileType): Promise<string> {
   if (type.kind !== "image") return containerDamage(path, size, type);
   if (ISO_FORMATS.includes(type.format)) return "";
@@ -231,3 +412,11 @@ async function fileDamage(path: string, size: number, type: FileType): Promise<s
 }
 
 export { Slice, containerDamage, fileDamage, imageDamage, pause };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

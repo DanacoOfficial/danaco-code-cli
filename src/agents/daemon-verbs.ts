@@ -1,40 +1,53 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/daemon-verbs.
 //
-// Czasowniki demona i workera w tle (logs, attach, stop, kill, respawn, rm) w ujęciu wsadowym:
-// jedno wywołanie obejmuje wielu agentów. Logika waliduje żądanie i zleca operacje portowi backendu,
-// który integrator wiąże z rejestrem workerów i magazynem agentów.
+// Odpowiedzialność: moduł obsługuje czasowniki nadzorcy i procesu roboczego pracującego w tle
+// (logs, attach, stop, kill, respawn, rm) w ujęciu wsadowym, gdzie jedno wywołanie obejmuje wielu
+// agentów. Moduł sprawdza poprawność żądania i zleca operacje portowi zaplecza wiązanemu z rejestrem
+// procesów roboczych oraz magazynem agentów.
+//
+// Zależności: konstruktory wyniku z modułu shared; zarezerwowane nazwy agentów oraz typy czasownika
+// i żądania z modułu agents/shared-types.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import { RESERVED_AGENT_NAMES } from "./shared-types.ts";
 import type { DaemonVerb, VerbRequest, VerbResult } from "./shared-types.ts";
 
+/** Rozpoznawane czasowniki nadzorcy. */
 const DAEMON_VERBS: readonly DaemonVerb[] = ["logs", "attach", "stop", "kill", "respawn", "rm"];
 
+/** Sygnał dopuszczalny dla czasowników zatrzymania oraz zakończenia. */
 type VerbSignal = "TERM" | "INT" | "HUP" | "KILL";
 
+/** Dopuszczalne sygnały zatrzymania oraz zakończenia. */
 const STOP_SIGNALS: readonly VerbSignal[] = ["TERM", "INT", "HUP", "KILL"];
 
+/** Limity żądania czasownika: maksymalna liczba celów oraz domyślny i maksymalny ogon logów. */
 interface VerbLimits {
   maxTargets: number;
   defaultTailLines: number;
   maxTailLines: number;
 }
 
+/** Domyślne limity żądania czasownika. */
 const DEFAULT_VERB_LIMITS: VerbLimits = {
   maxTargets: 50,
   defaultTailLines: 40,
   maxTailLines: 2000,
 };
 
+/** Błąd żądania czasownika: kod oraz treść komunikatu. */
 interface VerbError {
   code: string;
   message: string;
 }
 
+/** Cel czasownika: token wejściowy, nazwa, opcjonalny numer i identyfikator oraz znaczniki stanu pracy i zakończenia. */
 interface VerbTarget {
   token: string;
   name: string;
@@ -44,6 +57,7 @@ interface VerbTarget {
   final: boolean;
 }
 
+/** Port zaplecza czasowników udostępniający rozwiązanie celu oraz operacje logs, attach, stop, kill, respawn i rm. */
 interface VerbBackend {
   resolve(token: string): VerbTarget | undefined;
   logs(target: VerbTarget, tailLines: number): Promise<string[]>;
@@ -54,6 +68,7 @@ interface VerbBackend {
   rm(target: VerbTarget): Promise<void>;
 }
 
+/** Wynik wykonania czasownika na jednym celu: cel, znacznik powodzenia, szczegół oraz opcjonalne wiersze. */
 interface VerbExecution {
   target: string;
   ok: boolean;
@@ -61,6 +76,7 @@ interface VerbExecution {
   lines?: string[];
 }
 
+/** Zbiorczy wynik wsadowego wykonania czasownika: czasownik, wyniki, przebiegi oraz liczby powodzeń i niepowodzeń. */
 interface VerbBatchResult {
   verb: DaemonVerb;
   results: VerbResult[];
@@ -106,7 +122,13 @@ function parseSignal(raw: unknown): Result<VerbSignal | undefined, VerbError> {
   return ok(raw as VerbSignal);
 }
 
-/** Waliduje surowe wejście czasownika na pełny `VerbRequest` z domyślnym ogonem logów. */
+/**
+ * Sprawdza i normalizuje surowe wejście czasownika do postaci pełnego żądania z domyślnym ogonem logów.
+ *
+ * @param raw Surowe wejście żądania czasownika.
+ * @param limits Limity żądania; domyślnie stosowane są limity domyślne.
+ * @returns Wynik pomyślny ze znormalizowanym żądaniem albo wynik błędny z błędem żądania.
+ */
 function normalizeVerbRequest(raw: Record<string, unknown>, limits: VerbLimits = DEFAULT_VERB_LIMITS): Result<VerbRequest, VerbError> {
   const verb = raw.verb;
   if (typeof verb !== "string" || !DAEMON_VERBS.includes(verb as DaemonVerb))
@@ -167,7 +189,14 @@ async function runOne(token: string, backend: VerbBackend, request: VerbRequest)
   }
 }
 
-/** Wykonuje czasownik wsadowo na wszystkich celach równolegle, zachowując kolejność wyników. */
+/**
+ * Wykonuje czasownik wsadowo na wszystkich celach równolegle, zachowując kolejność wyników.
+ *
+ * @param request Znormalizowane żądanie czasownika.
+ * @param backend Port zaplecza wykonujący operacje na celach.
+ * @returns Zbiorczy wynik wsadowego wykonania czasownika.
+ * @remarks Metoda zleca operacje portowi zaplecza, które mogą zmieniać stan procesów roboczych.
+ */
 async function executeVerbRequest(request: VerbRequest, backend: VerbBackend): Promise<VerbBatchResult> {
   const executions = await Promise.all(request.targets.map((token) => runOne(token, backend, request)));
   const results: VerbResult[] = executions.map((item) => ({ target: item.target, ok: item.ok, detail: item.detail }));
@@ -191,3 +220,8 @@ export type {
   VerbSignal,
   VerbTarget,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

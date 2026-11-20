@@ -1,20 +1,30 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/worker-exit.
 //
-// Decyzje podejmowane po zakończeniu procesu roboczego. Na podstawie kodu wyjścia, sygnału i serii
-// szybkich awarii wybierana jest reakcja: rozliczenie zadania, ponowny start po aktualizacji albo
-// ponowne uruchomienie. Moduł tworzy też komunikaty i szczegóły stanu pokazywane użytkownikowi.
+// Odpowiedzialność: moduł rozstrzyga reakcję na zakończenie procesu roboczego. Na podstawie kodu
+// wyjścia, sygnału oraz serii szybkich awarii wybierana jest reakcja: rozliczenie zadania, ponowny
+// start po aktualizacji albo ponowne uruchomienie. Moduł tworzy także komunikaty i szczegóły stanu
+// prezentowane użytkownikowi.
+//
+// Zależności: ocena fazy oraz typ fazy procesu roboczego z modułu agents/worker-phase.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { isKillingPhase } from "./worker-phase.ts";
 import type { WorkerPhase } from "./worker-phase.ts";
 
+/** Przyczyna zakończenia: identyfikator sesji jest już w użyciu. */
 const CAUSE_SESSION_IN_USE = "session_in_use";
 
+/** Przyczyna zakończenia: profil logowania jest niedostępny. */
 const CAUSE_SIGN_IN_UNAVAILABLE = "sign_in_unavailable";
 
+/** Przyczyna zakończenia: nie udało się ustawić katalogu roboczego. */
 const CAUSE_SETCWD = "setcwd";
 
+/** Przedrostek przyczyny zakończenia procesu zapasowego po jego przejęciu. */
 const CAUSE_SPARE_POSTCLAIM = "spare_postclaim:";
 
 const OWN_CRASH_PREFIXES: readonly string[] = ["uncaught:", "unhandled:"];
@@ -26,40 +36,78 @@ const EXTERNAL_STOP_CODES: readonly number[] = [129, 143];
 
 const USER_STOP_SIGNALS: readonly string[] = ["SIGINT", "SIGQUIT"];
 
+/** Szczegół stanu prezentowany, gdy identyfikator sesji należy już do innej rozmowy. */
 const SESSION_ID_TAKEN_DETAIL =
   "session ID already belongs to another conversation — open again to start with a new ID";
 
+/** Szczegół stanu prezentowany, gdy profil logowania sesji jest niedostępny. */
 const SIGN_IN_UNAVAILABLE_DETAIL =
   "Nothing was sent: this session's profile isn't here, changed organization, or is overruled " +
   "by this folder's settings. Reopen it as you started it: same launcher, or same profile.";
 
+/** Szczegół stanu prezentowany, gdy proces nie wytworzył żadnego wyjścia. */
 const NO_OUTPUT_DETAIL = "(no output)";
 
 const LOW_MEMORY_HINT = " — possibly low memory — free some up and retry";
 
 const ESCAPES = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b./g;
 
+/**
+ * Usuwa z tekstu sekwencje sterujące terminala.
+ *
+ * @param text Tekst wejściowy.
+ * @returns Tekst pozbawiony sekwencji sterujących.
+ */
 function stripEscapes(text: string): string {
   return text.replace(ESCAPES, "");
 }
 
+/**
+ * Oczyszcza tekst, usuwając sekwencje sterujące oraz zwijając białe znaki.
+ *
+ * @param text Tekst wejściowy.
+ * @returns Oczyszczony tekst z pojedynczymi odstępami.
+ */
 function cleanText(text: string): string {
   return stripEscapes(text).replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Przycina tekst do maksymalnej długości, dopisując znak wielokropka przy przycięciu.
+ *
+ * @param text Tekst wejściowy.
+ * @param max Maksymalna długość wyniku.
+ * @returns Przycięty tekst o długości nieprzekraczającej maksimum.
+ */
 function clip(text: string, max: number): string {
   return text.length > max ? text.slice(0, Math.max(0, max - 1)) + "…" : text;
 }
 
+/**
+ * Przycina tekst w środku, zachowując początek i koniec oraz wstawiając wielokropek.
+ *
+ * @param text Tekst wejściowy.
+ * @param head Liczba znaków zachowywanych na początku.
+ * @param tail Liczba znaków zachowywanych na końcu.
+ * @returns Tekst przycięty w środku albo tekst bez zmian, gdy mieści się w sumie długości.
+ */
 function clipMiddle(text: string, head: number, tail: number): string {
   if (text.length <= head + tail) return text;
   return text.slice(0, head) + " … " + text.slice(text.length - tail);
 }
 
+/**
+ * Buduje opis zakończenia procesu z kodu wyjścia oraz opcjonalnego sygnału.
+ *
+ * @param code Kod wyjścia procesu albo wartość pusta.
+ * @param signal Nazwa sygnału albo wartość niezdefiniowana.
+ * @returns Opis zakończenia procesu.
+ */
 function describeExit(code: number | null, signal: string | undefined): string {
   return signal ? signal + " (" + code + ")" : "exit " + code;
 }
 
+/** Progi oceny zakończenia procesu: okno szybkiej awarii, limit serii, próg stabilności oraz limity tekstu. */
 interface ExitThresholds {
   fastCrashMs: number;
   fastCrashLimit: number;
@@ -69,6 +117,7 @@ interface ExitThresholds {
   causeDetailChars: number;
 }
 
+/** Fakty opisujące zakończenie procesu roboczego wykorzystywane przy wyborze reakcji. */
 interface ExitFacts {
   code: number | null;
   signal: string | undefined;
@@ -93,6 +142,7 @@ interface ExitFacts {
   lowMemory: boolean;
 }
 
+/** Rozliczenie zakończenia procesu: szybka awaria, seria, przyczyna, stabilność oraz rodzaj zatrzymania. */
 interface ExitAccounting {
   fast: boolean;
   fastCrashStreak: number;
@@ -105,8 +155,13 @@ interface ExitAccounting {
 }
 
 /**
- * Szybka awaria to niezerowy kod wyjścia przed upływem okna od startu, o ile host nie został
- * właśnie wybudzony. Seria rośnie przy szybkiej awarii, a w innym razie jest zerowana.
+ * Rozlicza zakończenie procesu roboczego. Szybka awaria oznacza niezerowy kod wyjścia przed upływem
+ * okna od startu, o ile host nie został właśnie wybudzony; seria rośnie przy szybkiej awarii, a w innym
+ * razie jest zerowana.
+ *
+ * @param facts Fakty opisujące zakończenie procesu.
+ * @param thresholds Progi oceny zakończenia procesu.
+ * @returns Rozliczenie zakończenia procesu.
  */
 function accountExit(facts: ExitFacts, thresholds: ExitThresholds): ExitAccounting {
   const uptime = facts.uptimeMs;
@@ -128,6 +183,7 @@ function accountExit(facts: ExitFacts, thresholds: ExitThresholds): ExitAccounti
   };
 }
 
+/** Teksty opisujące zakończenie procesu: ogon błędu, nota uruchomienia, nota przyczyny oraz przyrostek szczegółu. */
 interface ExitTexts {
   tail: string | undefined;
   launcherNote: string | undefined;
@@ -135,7 +191,15 @@ interface ExitTexts {
   suffix: string;
 }
 
-/** Ogon błędu jest uwzględniany tylko dla procesu, który nie zgłosił jeszcze gotowości. */
+/**
+ * Buduje teksty opisujące zakończenie procesu. Ogon błędu uwzględniany jest wyłącznie dla procesu,
+ * który nie zgłosił jeszcze gotowości.
+ *
+ * @param facts Fakty opisujące zakończenie procesu.
+ * @param cause Przyczyna zakończenia albo wartość niezdefiniowana.
+ * @param max Progi i limity długości tekstów.
+ * @returns Teksty opisujące zakończenie procesu.
+ */
 function exitTexts(facts: ExitFacts, cause: string | undefined, max: ExitThresholds): ExitTexts {
   const tail = facts.workerReady ? undefined : facts.preInitTail;
   const stderr = facts.hostStderr
@@ -158,17 +222,20 @@ function exitTexts(facts: ExitFacts, cause: string | undefined, max: ExitThresho
   return { tail, launcherNote, causeNote, suffix };
 }
 
+/** Łatka stanu zadania po zakończeniu procesu: opcjonalny stan oraz opcjonalny szczegół. */
 interface ExitPatch {
   state?: string;
   detail?: string;
 }
 
+/** Reakcja na zakończenie procesu: rozliczenie, ponowny start po aktualizacji, utrata katalogu albo ponowne uruchomienie. */
 type ExitAction =
   | { kind: "settle"; outcome: string; patch?: ExitPatch; notice?: string; sessionIdTaken?: true }
   | { kind: "upgrade-respawn" }
   | { kind: "cwd-gone"; via: "boot" | "spare"; cwd: string }
   | { kind: "respawn"; detail: string; notice: string; resetAttempt: boolean };
 
+/** Reakcja rozliczenia wyodrębniona spośród reakcji na zakończenie procesu. */
 type SettleAction = Extract<ExitAction, { kind: "settle" }>;
 
 function crashed(detail: string, notice?: string): SettleAction {
@@ -232,7 +299,15 @@ function sessionCrashAction(
   return { kind: "respawn", detail, notice, resetAttempt: accounting.stable };
 }
 
-/** Kolejność sprawdzeń jest zgodna z pierwowzorem; jej zmiana zmieniłaby reakcję na wyjście. */
+/**
+ * Rozstrzyga reakcję na zakończenie procesu roboczego na podstawie faktów, rozliczenia oraz progów.
+ * Kolejność sprawdzeń jest istotna, ponieważ jej zmiana zmieniłaby wybór reakcji.
+ *
+ * @param facts Fakty opisujące zakończenie procesu.
+ * @param accounting Rozliczenie zakończenia procesu.
+ * @param thresholds Progi oceny zakończenia procesu.
+ * @returns Wybrana reakcja na zakończenie procesu.
+ */
 function decideExit(
   facts: ExitFacts,
   accounting: ExitAccounting,
@@ -294,3 +369,8 @@ export type {
   ExitAction,
   SettleAction,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

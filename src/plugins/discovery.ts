@@ -3,9 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Odkrywa katalogi pluginów z dwóch rodzajów źródeł: katalogów wskazanych wprost (wejście
-// `--plugin-dir` i lista `DANACO_PLUGINS_DIRS`) oraz kontenerów wielu pluginów (katalog instalacji,
-// lokalne katalogi marketplace). Kandydatem jest katalog, w którym udaje się zlokalizować manifest.
+// Moduł: odkrywanie katalogów pluginów podsystemu Code CLI.
+// Odpowiedzialność: moduł odnajduje katalogi pluginów w dwóch rodzajach źródeł: katalogach wskazanych
+// wprost przez wejście wiersza poleceń oraz zmienną konfiguracji katalogów pluginów, a także w
+// kontenerach wielu pluginów, czyli katalogu pamięci podręcznej instalacji i lokalnych katalogach
+// marketplace. Kandydatem jest katalog, w którym udaje się zlokalizować manifest pluginu.
+// Zależności: moduł korzysta z funkcji locateManifest i typu PluginFs modułu manifest, z typu
+// PluginOrigin modułu enable oraz z funkcji środowiska wykonawczego do pracy ze ścieżkami.
 
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -16,12 +20,14 @@ import type { PluginOrigin } from "./enable.ts";
 /** Kontener pluginów narzędzi wbudowanych. */
 const BUILTIN_PLUGINS_DIRECTORY = join(import.meta.dir, "..", "tools", "native", "plugins");
 
+/** Znormalizowany zestaw źródeł odkrywania: katalogi wskazane wprost, kontenery oraz kontenery wbudowane. */
 interface DiscoverySources {
   pluginDirs: readonly string[];
   containerDirs: readonly string[];
   builtinDirs?: readonly string[];
 }
 
+/** Opcje odkrywania przed normalizacją do postaci źródeł; każde pole jest opcjonalne. */
 interface DiscoveryOptions {
   pluginDirs?: readonly string[];
   configDirs?: readonly string[];
@@ -30,18 +36,34 @@ interface DiscoveryOptions {
   builtinDirs?: readonly string[];
 }
 
+/** Kandydat na plugin: bezwzględny katalog, jego pochodzenie oraz ścieżka odnalezionego manifestu. */
 interface PluginCandidate {
   dir: string;
   origin: PluginOrigin;
   manifestPath: string;
 }
 
+/**
+ * Rozwija przedrostek katalogu domowego w ścieżce: samodzielny znak tyldy oraz tyldę z ukośnikiem
+ * zastępuje bezwzględną ścieżką katalogu domowego, a pozostałe ścieżki zwraca bez zmiany.
+ *
+ * @param path Ścieżka, w której rozwijany jest przedrostek katalogu domowego.
+ * @returns Ścieżka z rozwiniętym przedrostkiem katalogu domowego.
+ */
 function expandHome(path: string): string {
   if (path === "~") return homedir();
   if (path.startsWith("~/")) return join(homedir(), path.slice(2));
   return path;
 }
 
+/**
+ * Normalizuje opcje odkrywania do zestawu źródeł: łączy katalogi wskazane wprost z katalogami
+ * konfiguracji, składa kontenery z katalogu pamięci podręcznej i katalogów marketplace oraz ustala
+ * kontenery wbudowane, przyjmując katalog domyślny w razie braku wskazania.
+ *
+ * @param options Opcje odkrywania z opcjonalnymi listami katalogów.
+ * @returns Znormalizowany zestaw źródeł odkrywania.
+ */
 function buildSources(options: DiscoveryOptions): DiscoverySources {
   return {
     pluginDirs: [...(options.pluginDirs ?? []), ...(options.configDirs ?? [])],
@@ -64,6 +86,15 @@ function containerCandidates(root: string, origin: PluginOrigin, fs: PluginFs): 
   return fs.listEntries(resolvedRoot).map((entry) => candidateFor(join(resolvedRoot, entry), origin, fs));
 }
 
+/**
+ * Odkrywa kandydatów na pluginy we wszystkich źródłach, pomijając powtórzenia tego samego katalogu.
+ * Kolejność przetwarzania obejmuje najpierw kontenery wbudowane, następnie katalogi wskazane wprost,
+ * a na końcu pozostałe kontenery.
+ *
+ * @param sources Znormalizowany zestaw źródeł odkrywania.
+ * @param fs Port dostępu do dysku używany do sprawdzania katalogów i lokalizowania manifestów.
+ * @returns Lista unikalnych kandydatów na pluginy.
+ */
 function discoverCandidates(sources: DiscoverySources, fs: PluginFs): PluginCandidate[] {
   const out: PluginCandidate[] = [];
   const seen = new Set<string>();
@@ -80,3 +111,9 @@ function discoverCandidates(sources: DiscoverySources, fs: PluginFs): PluginCand
 
 export { BUILTIN_PLUGINS_DIRECTORY, expandHome, buildSources, discoverCandidates };
 export type { DiscoverySources, DiscoveryOptions, PluginCandidate };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

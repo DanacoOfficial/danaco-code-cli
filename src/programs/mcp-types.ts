@@ -3,20 +3,27 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Kształty danych protokołu MCP w jednej wersji: zdolności, zasoby, prompty, narzędzia oraz
-// żądania serwera do klienta. Moduły transportu i zdolności dzielą te typy.
+// Moduł: kształty danych protokołu połączenia z programem.
+// Odpowiedzialność: moduł definiuje kształty danych protokołu połączenia z programem w jednej wersji,
+// obejmujące możliwości klienta i serwera, bloki treści, narzędzia, zasoby, prompty, próbkowanie, elicitację,
+// katalogi robocze oraz żądania kierowane przez serwer do klienta. Typy te są współdzielone przez moduły
+// transportu i obsługi możliwości połączenia.
+// Zależności: moduł nie korzysta z żadnego innego modułu i definiuje wyłącznie typy oraz stałą metod żądań serwera.
 
+/** Dane klienta: nazwa oraz wersja zgłaszane serwerowi. */
 interface ClientInfo {
   name: string;
   version: string;
 }
 
+/** Możliwości klienta: obsługa katalogów roboczych, próbkowania oraz elicitacji. */
 interface ClientCapabilities {
   roots?: { listChanged?: boolean };
   sampling?: Record<string, never>;
   elicitation?: Record<string, never>;
 }
 
+/** Możliwości serwera: narzędzia, zasoby, prompty, rejestrowanie oraz uzupełnienia. */
 interface ServerCapabilities {
   tools?: { listChanged?: boolean };
   resources?: { subscribe?: boolean; listChanged?: boolean };
@@ -25,6 +32,7 @@ interface ServerCapabilities {
   completions?: Record<string, never>;
 }
 
+/** Wynik inicjalizacji: wersja protokołu, możliwości serwera, dane serwera oraz opcjonalne instrukcje. */
 interface InitializeResult {
   protocolVersion: string;
   capabilities: ServerCapabilities;
@@ -32,23 +40,27 @@ interface InitializeResult {
   instructions?: string;
 }
 
+/** Blok treści tekstowej: rodzaj oraz tekst. */
 interface TextContent {
   type: "text";
   text: string;
 }
 
+/** Blok treści obrazowej: rodzaj, dane oraz typ nośnika. */
 interface ImageContent {
   type: "image";
   data: string;
   mimeType: string;
 }
 
+/** Blok treści dźwiękowej: rodzaj, dane oraz typ nośnika. */
 interface AudioContent {
   type: "audio";
   data: string;
   mimeType: string;
 }
 
+/** Blok treści będący odnośnikiem do zasobu: rodzaj, identyfikator URI oraz opcjonalna nazwa, tytuł i typ nośnika. */
 interface ResourceLinkContent {
   type: "resource_link";
   uri: string;
@@ -57,6 +69,7 @@ interface ResourceLinkContent {
   mimeType?: string;
 }
 
+/** Blok treści z osadzonym zasobem: rodzaj oraz zawartość zasobu. */
 interface EmbeddedResourceContent {
   type: "resource";
   resource: ResourceContents;
@@ -65,6 +78,7 @@ interface EmbeddedResourceContent {
 /** Każdy blok treści MCP; pętla Code CLI mapuje go na tekst albo krótką wzmiankę. */
 type ContentBlock = TextContent | ImageContent | AudioContent | ResourceLinkContent | EmbeddedResourceContent;
 
+/** Adnotacje narzędzia serwera: tytuł oraz wskazówki dotyczące właściwości narzędzia. */
 interface McpToolAnnotations {
   title?: string;
   readOnlyHint?: boolean;
@@ -73,6 +87,7 @@ interface McpToolAnnotations {
   openWorldHint?: boolean;
 }
 
+/** Specyfikacja narzędzia serwera: nazwa, opcjonalny tytuł i opis, schemat wejścia oraz opcjonalne adnotacje. */
 interface McpToolSpec {
   name: string;
   title?: string;
@@ -81,22 +96,26 @@ interface McpToolSpec {
   annotations?: McpToolAnnotations;
 }
 
+/** Wynik wykazu narzędzi: lista narzędzi oraz opcjonalny kursor następnej strony. */
 interface ListToolsResult {
   tools: McpToolSpec[];
   nextCursor?: string;
 }
 
+/** Wynik wywołania narzędzia: bloki treści, opcjonalna treść ustrukturyzowana oraz znacznik błędu. */
 interface CallToolResult {
   content: ContentBlock[];
   structuredContent?: unknown;
   isError?: boolean;
 }
 
+/** Adnotacje zasobu: odbiorcy oraz priorytet. */
 interface ResourceAnnotations {
   audience?: ("user" | "assistant")[];
   priority?: number;
 }
 
+/** Zasób serwera: identyfikator URI, nazwa oraz opcjonalny tytuł, opis, typ nośnika, rozmiar i adnotacje. */
 interface Resource {
   uri: string;
   name: string;
@@ -107,6 +126,7 @@ interface Resource {
   annotations?: ResourceAnnotations;
 }
 
+/** Szablon zasobu: szablon identyfikatora URI, nazwa oraz opcjonalny tytuł, opis i typ nośnika. */
 interface ResourceTemplate {
   uriTemplate: string;
   name: string;
@@ -115,6 +135,7 @@ interface ResourceTemplate {
   mimeType?: string;
 }
 
+/** Zawartość zasobu: identyfikator URI oraz opcjonalny typ nośnika, treść tekstowa albo treść binarna. */
 interface ResourceContents {
   uri: string;
   mimeType?: string;
@@ -122,26 +143,31 @@ interface ResourceContents {
   blob?: string;
 }
 
+/** Wynik wykazu zasobów: lista zasobów oraz opcjonalny kursor następnej strony. */
 interface ListResourcesResult {
   resources: Resource[];
   nextCursor?: string;
 }
 
+/** Wynik wykazu szablonów zasobów: lista szablonów oraz opcjonalny kursor następnej strony. */
 interface ListResourceTemplatesResult {
   resourceTemplates: ResourceTemplate[];
   nextCursor?: string;
 }
 
+/** Wynik odczytu zasobu: lista zawartości zasobu. */
 interface ReadResourceResult {
   contents: ResourceContents[];
 }
 
+/** Argument promptu: nazwa oraz opcjonalny opis i znacznik wymagalności. */
 interface PromptArgument {
   name: string;
   description?: string;
   required?: boolean;
 }
 
+/** Prompt serwera: nazwa oraz opcjonalny tytuł, opis i lista argumentów. */
 interface Prompt {
   name: string;
   title?: string;
@@ -149,38 +175,46 @@ interface Prompt {
   arguments?: PromptArgument[];
 }
 
+/** Wynik wykazu promptów: lista promptów oraz opcjonalny kursor następnej strony. */
 interface ListPromptsResult {
   prompts: Prompt[];
   nextCursor?: string;
 }
 
+/** Wiadomość promptu: rola oraz blok treści. */
 interface PromptMessage {
   role: "user" | "assistant";
   content: ContentBlock;
 }
 
+/** Wynik pobrania promptu: opcjonalny opis oraz lista wiadomości promptu. */
 interface GetPromptResult {
   description?: string;
   messages: PromptMessage[];
 }
 
+/** Parametry żądania elicitacji: komunikat dla użytkownika oraz żądany schemat odpowiedzi. */
 interface ElicitRequestParams {
   message: string;
   requestedSchema: Record<string, unknown>;
 }
 
+/** Działanie elicitacji: przyjęcie, odrzucenie albo anulowanie. */
 type ElicitAction = "accept" | "decline" | "cancel";
 
+/** Wynik elicitacji: działanie oraz opcjonalna treść odpowiedzi. */
 interface ElicitResult {
   action: ElicitAction;
   content?: Record<string, unknown>;
 }
 
+/** Wiadomość próbkowania: rola oraz blok treści. */
 interface SamplingMessage {
   role: "user" | "assistant";
   content: ContentBlock;
 }
 
+/** Preferencje modelu: wskazówki nazw oraz priorytety kosztu, szybkości i jakości. */
 interface ModelPreferences {
   hints?: { name?: string }[];
   costPriority?: number;
@@ -188,6 +222,7 @@ interface ModelPreferences {
   intelligencePriority?: number;
 }
 
+/** Parametry żądania uzupełnienia: wiadomości, opcjonalny prompt systemowy, zakres kontekstu, limit tokenów oraz parametry generowania. */
 interface CreateMessageParams {
   messages: SamplingMessage[];
   systemPrompt?: string;
@@ -199,6 +234,7 @@ interface CreateMessageParams {
   metadata?: unknown;
 }
 
+/** Wynik uzupełnienia: rola, blok treści, nazwa modelu oraz opcjonalna przyczyna zatrzymania. */
 interface CreateMessageResult {
   role: "assistant";
   content: ContentBlock;
@@ -206,11 +242,13 @@ interface CreateMessageResult {
   stopReason?: string;
 }
 
+/** Katalog roboczy: identyfikator URI oraz opcjonalna nazwa. */
 interface Root {
   uri: string;
   name?: string;
 }
 
+/** Wynik wykazu katalogów roboczych: lista katalogów roboczych. */
 interface ListRootsResult {
   roots: Root[];
 }
@@ -273,3 +311,9 @@ export type {
   ServerRequestKind,
   ServerRequestConsent,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

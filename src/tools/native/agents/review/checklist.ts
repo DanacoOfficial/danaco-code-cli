@@ -1,13 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: checklist (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje punkty listy kontrolnej przeglądu, ich wagi i zakresy, wagi
+//   oceny, schemat wyniku wymagany od recenzenta oraz składa samowystarczalne zadanie recenzenta
+//   dla pojedynczego punktu listy kontrolnej.
+// Zależności: typ schematu rdzenia narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { JsonSchemaObject } from "../../core/index.ts";
 
+/** Punkty listy kontrolnej przeglądu oceniane niezależnie przez recenzentów panelu. */
 const ITEMS = ["correctness", "security", "coverage", "naming", "documentation"] as const;
+/** Pojedynczy punkt listy kontrolnej przeglądu. */
 type ChecklistItem = (typeof ITEMS)[number];
 
+/** Wagi ustaleń przeglądu uszeregowane od najcięższej do informacyjnej. */
 const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
+/** Pojedyncza waga ustalenia przeglądu. */
 type Severity = (typeof SEVERITIES)[number];
 
 const ITEM_WEIGHTS: Readonly<Record<ChecklistItem, number>> = { correctness: 3, security: 3, coverage: 2, naming: 1, documentation: 1 };
@@ -68,7 +80,13 @@ interface TaskInput {
 
 const FILES_LISTED_MAX = 80;
 
-/** Buduje samowystarczalne zadanie recenzenta: zakres jednego punktu listy kontrolnej, materiał, zakazy i postać wyniku. */
+/**
+ * Składa samowystarczalne zadanie recenzenta obejmujące zakres jednego punktu listy kontrolnej,
+ * wskazanie materiału, wykaz plików objętych zmianą, zakazy oraz wymaganą postać wyniku.
+ *
+ * @param input Dane wejściowe zadania recenzenta, w tym punkt listy kontrolnej i wykaz plików.
+ * @returns Tekst zadania recenzenta gotowy do przekazania agentowi.
+ */
 function reviewerTask(input: TaskInput): string {
   const listed = input.files.slice(0, FILES_LISTED_MAX).map((file) => "- " + file);
   if (input.files.length > FILES_LISTED_MAX) listed.push("- … oraz " + String(input.files.length - FILES_LISTED_MAX) + " kolejnych (pełny wykaz w materiale)");
@@ -91,3 +109,11 @@ function reviewerTask(input: TaskInput): string {
 
 export { ITEMS, SEVERITIES, ITEM_WEIGHTS, SEVERITY_LABELS, FINDINGS_SCHEMA, reviewerTask };
 export type { ChecklistItem, Severity, TaskInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

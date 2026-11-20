@@ -1,14 +1,25 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Typ umiejętności i budowanie go z pól nagłówka. Zepsuty nagłówek daje umiejętność zastępczą: nazwa
-// z katalogu, opis z pierwszego wiersza treści, puste uprawnienia i pozostałe pola pominięte.
+// -----------------------------------------------------------------------------
+// Moduł: metadata (sektor umiejętności Danaco Code).
+// Odpowiedzialność: moduł definiuje typ umiejętności oraz buduje jej instancję
+//   z pól nagłówka. Nagłówek uszkodzony daje umiejętność zastępczą o nazwie
+//   przejętej z katalogu, opisie z pierwszego wiersza treści, pustym zbiorze
+//   uprawnień i pominiętych polach pozostałych.
+// Zależności: moduł `frontmatter` sektora umiejętności.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { isFrontmatterBroken } from "./frontmatter.ts";
 import type { FrontmatterValue, SkillFrontmatter } from "./frontmatter.ts";
 
+/**
+ * Umiejętność wczytana z pliku SKILL.md. Pola opisują tożsamość umiejętności
+ * (nazwa, opis, katalog, treść), listę dozwolonych narzędzi oraz opcjonalne
+ * parametry wywołania i metadane; pole `broken` oznacza umiejętność zbudowaną
+ * z nagłówka uszkodzonego.
+ */
 interface Skill {
   name: string;
   description: string;
@@ -27,6 +38,11 @@ interface Skill {
   broken?: boolean;
 }
 
+/**
+ * Argumenty budowania umiejętności. Pole `entry` zawiera nazwę katalogu
+ * umiejętności, `directory` jego bezwzględną ścieżkę, `parsed` wynik rozłożenia
+ * nagłówka, a `descriptionLimit` maksymalną długość opisu.
+ */
 interface BuildSkillArgs {
   entry: string;
   directory: string;
@@ -34,10 +50,25 @@ interface BuildSkillArgs {
   descriptionLimit: number;
 }
 
+/**
+ * Zwraca wartość pola jako niepusty łańcuch znaków albo wartość nieokreśloną.
+ *
+ * @param value Wartość pola nagłówka albo wartość nieokreślona.
+ * @returns Niepusty łańcuch znaków albo wartość nieokreślona.
+ */
 function asString(value: FrontmatterValue | undefined): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
+/**
+ * Odczytuje wartość logiczną z pola nagłówka. Wartości `true`, `yes`, `on` oraz
+ * `1` oznaczają prawdę, a `false`, `no`, `off` oraz `0` fałsz; pozostałe
+ * wartości dają wynik nieokreślony.
+ *
+ * @param value Wartość pola nagłówka albo wartość nieokreślona.
+ * @returns Wartość logiczna albo wartość nieokreślona, gdy pole nie jest
+ *   rozpoznawalną wartością logiczną.
+ */
 function asBoolean(value: FrontmatterValue | undefined): boolean | undefined {
   if (typeof value !== "string") return undefined;
   const text = value.toLowerCase().trim();
@@ -46,17 +77,40 @@ function asBoolean(value: FrontmatterValue | undefined): boolean | undefined {
   return undefined;
 }
 
+/**
+ * Normalizuje pole dozwolonych narzędzi do listy nazw. Listę zwraca po
+ * odfiltrowaniu pustych pozycji, a łańcuch znaków rozbija po przecinkach i
+ * białych znakach; pozostałe wartości dają listę pustą.
+ *
+ * @param value Wartość pola nagłówka albo wartość nieokreślona.
+ * @returns Lista nazw narzędzi bez pozycji pustych.
+ */
 function asToolList(value: FrontmatterValue | undefined): string[] {
   if (Array.isArray(value)) return value.filter((item) => item !== "");
   if (typeof value === "string" && value !== "") return value.split(/[,\s]+/).filter((item) => item !== "");
   return [];
 }
 
+/**
+ * Odczytuje nazwę narzędzia wbudowanego z mapy metadanych. Wartość musi być
+ * mapą; pole `tool` zwraca jako niepusty łańcuch znaków albo wartość
+ * nieokreśloną.
+ *
+ * @param value Wartość pola metadanych albo wartość nieokreślona.
+ * @returns Nazwa narzędzia wbudowanego albo wartość nieokreślona.
+ */
 function toolOf(value: FrontmatterValue | undefined): string | undefined {
   if (typeof value !== "object" || Array.isArray(value)) return undefined;
   return asString(value["tool"]);
 }
 
+/**
+ * Zwraca pierwszy niepusty wiersz treści po przycięciu białych znaków.
+ *
+ * @param body Treść umiejętności następująca po nagłówku.
+ * @returns Pierwszy niepusty wiersz treści albo łańcuch pusty, gdy treść nie
+ *   zawiera wierszy niepustych.
+ */
 function firstBodyLine(body: string): string {
   for (const line of body.split("\n")) {
     const trimmed = line.trim();
@@ -65,7 +119,16 @@ function firstBodyLine(body: string): string {
   return "";
 }
 
-/** Składa umiejętność z pól nagłówka; pola opcjonalne dopisuje tylko wtedy, gdy zostały podane. */
+/**
+ * Składa umiejętność z pól nagłówka. Nagłówek uszkodzony daje umiejętność
+ * zastępczą o nazwie z katalogu, opisie z pierwszego wiersza treści oraz pustym
+ * zbiorze uprawnień. Pola opcjonalne zostają dopisane tylko wtedy, gdy zostały
+ * podane w nagłówku.
+ *
+ * @param args Argumenty budowania: nazwa katalogu, ścieżka, wynik rozłożenia
+ *   nagłówka oraz limit długości opisu.
+ * @returns Zbudowana umiejętność.
+ */
 function buildSkill(args: BuildSkillArgs): Skill {
   const { entry, directory, parsed, descriptionLimit } = args;
   const body = parsed.body;
@@ -100,3 +163,11 @@ function buildSkill(args: BuildSkillArgs): Skill {
 
 export { buildSkill, firstBodyLine, asString, asBoolean, asToolList };
 export type { Skill, BuildSkillArgs };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

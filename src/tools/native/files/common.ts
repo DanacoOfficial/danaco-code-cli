@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/common (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł gromadzi wspólne definicje i funkcje pomocnicze narzędzi
+//   odczytu oraz wyszukiwania programu files: zestaw parametrów zgodnych z protokołem,
+//   odczyt i walidację wartości wejściowych, formatowanie rozmiarów i znaczników czasu,
+//   wyznaczanie skrótu wyniku, stronicowanie oraz składanie wyniku końcowego narzędzia.
+// Zależności: moduł `node:fs`, moduł `node:path`, typy i klasa błędu z sektora rdzenia
+//   narzędzi oraz funkcja skrótu z programu bezpieczeństwa.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { statSync } from "node:fs";
 import { sep } from "node:path";
@@ -23,6 +33,13 @@ const SHARED_PROPERTIES: Readonly<Record<string, JsonSchemaProperty>> = {
 
 const CURSOR_PROPERTY: JsonSchemaProperty = { type: "string", pattern: "^[0-9]+$", description: "Wartość cursor z pierwszego wiersza poprzedniego wyniku; zwraca kolejną stronę. Domyślnie brak." };
 
+/**
+ * Tworzy błąd narzędzia klasy `invalid_argument` z opisem oraz opcjonalną podpowiedzią.
+ *
+ * @param message Opis przyczyny odrzucenia argumentu.
+ * @param hint Opcjonalna podpowiedź wskazująca poprawne użycie.
+ * @returns Obiekt błędu narzędzia gotowy do zgłoszenia.
+ */
 function invalid(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
 }
@@ -34,21 +51,51 @@ function charLimit(input: Input, context: ToolContext): number {
   return context.settings.resultLimit;
 }
 
+/**
+ * Odczytuje wartość całkowitą z pola wejściowego, obcinając część ułamkową.
+ *
+ * @param input Mapa wartości wejściowych wywołania narzędzia.
+ * @param name Nazwa odczytywanego pola.
+ * @param fallback Wartość domyślna stosowana, gdy pole nie jest skończoną liczbą.
+ * @returns Wartość całkowita pola albo wartość domyślna.
+ */
 function integerOf(input: Input, name: string, fallback: number): number {
   const value = input[name];
   return typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : fallback;
 }
 
+/**
+ * Odczytuje wartość logiczną z pola wejściowego.
+ *
+ * @param input Mapa wartości wejściowych wywołania narzędzia.
+ * @param name Nazwa odczytywanego pola.
+ * @param fallback Wartość domyślna stosowana, gdy pole nie jest wartością logiczną.
+ * @returns Wartość logiczna pola albo wartość domyślna.
+ */
 function flagOf(input: Input, name: string, fallback: boolean): boolean {
   const value = input[name];
   return typeof value === "boolean" ? value : fallback;
 }
 
+/**
+ * Odczytuje niepustą wartość tekstową z pola wejściowego.
+ *
+ * @param input Mapa wartości wejściowych wywołania narzędzia.
+ * @param name Nazwa odczytywanego pola.
+ * @returns Tekst pola albo wartość `undefined`, gdy pole jest puste lub nie jest tekstem.
+ */
 function textOf(input: Input, name: string): string | undefined {
   const value = input[name];
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
+/**
+ * Odczytuje listę niepustych wartości tekstowych z pola wejściowego będącego tablicą.
+ *
+ * @param input Mapa wartości wejściowych wywołania narzędzia.
+ * @param name Nazwa odczytywanego pola.
+ * @returns Lista niepustych napisów; lista pusta, gdy pole nie jest tablicą.
+ */
 function listOf(input: Input, name: string): string[] {
   const value = input[name];
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item !== "") : [];
@@ -68,6 +115,12 @@ function commonDirectory(paths: readonly string[]): string {
   return shared.length <= 1 ? "" : shared.join(sep) + sep;
 }
 
+/**
+ * Formatuje liczbę bajtów jako zwięzły napis z jednostką binarną (B, K, M, G, T).
+ *
+ * @param bytes Liczba bajtów do sformatowania.
+ * @returns Napis z wartością i jednostką dobraną do rzędu wielkości.
+ */
 function formatSize(bytes: number): string {
   let value = bytes;
   let unit = 0;
@@ -99,10 +152,23 @@ function parseTimeSpec(value: string, name: string, context: ToolContext): numbe
   }
 }
 
+/**
+ * Wyznacza skrót wyniku stosowany jako etag na podstawie początkowych znaków skrótu sha256 tekstu.
+ *
+ * @param text Tekst wyniku, dla którego wyznaczany jest etag.
+ * @returns Dwunastoznakowy skrót wyniku.
+ */
 function etagOf(text: string): string {
   return sha256(text).slice(0, 12);
 }
 
+/**
+ * Ogranicza mapę danych do wskazanych pól, zachowując tylko klucze obecne w danych.
+ *
+ * @param data Pełna mapa danych wyniku.
+ * @param fields Lista nazw pól do zachowania; lista pusta zwraca całą mapę.
+ * @returns Mapa ograniczona do wskazanych pól albo pełna mapa, gdy lista pól jest pusta.
+ */
 function pickFields(data: Record<string, unknown>, fields: readonly string[]): Record<string, unknown> {
   if (fields.length === 0) return data;
   const picked: Record<string, unknown> = {};
@@ -110,6 +176,12 @@ function pickFields(data: Record<string, unknown>, fields: readonly string[]): R
   return picked;
 }
 
+/**
+ * Rozstrzyga, czy wynik ma zostać zwrócony w postaci json na podstawie pola `format` lub `fields`.
+ *
+ * @param input Mapa wartości wejściowych wywołania narzędzia.
+ * @returns Prawda, gdy żądana jest postać json albo wskazano niepustą listę pól.
+ */
 function wantsJson(input: Input): boolean {
   return input["format"] === "json" || listOf(input, "fields").length > 0;
 }
@@ -140,6 +212,15 @@ function pageOffset(input: Input): number {
   return cursor !== undefined ? Number.parseInt(cursor, 10) : Math.max(0, integerOf(input, "offset", 0));
 }
 
+/**
+ * Dobiera polską formę liczebnika do liczby elementów zgodnie z regułami odmiany.
+ *
+ * @param count Liczba elementów.
+ * @param one Forma dla liczby jeden.
+ * @param few Forma dla liczebników kończących się cyframi od dwóch do czterech poza zakresem nastek.
+ * @param many Forma dla pozostałych liczebników.
+ * @returns Napis złożony z liczby i dobranej formy liczebnika.
+ */
 function plural(count: number, one: string, few: string, many: string): string {
   const last = count % 10;
   const teens = count % 100;
@@ -149,3 +230,11 @@ function plural(count: number, one: string, few: string, many: string): string {
 
 export { SHARED_PROPERTIES, CURSOR_PROPERTY, invalid, charLimit, integerOf, flagOf, textOf, listOf, commonDirectory, formatSize, formatTime, parseTimeSpec, etagOf, pickFields, wantsJson, finishResult, pageOf, pageOffset, plural };
 export type { Input };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

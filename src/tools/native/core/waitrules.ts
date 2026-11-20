@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: waitrules (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wykrywa w wierszu poleceń polecenia oczekujące na zdarzenie zewnętrzne oraz
+//   polecenia o nazwie programu nieustalonej statycznie, a następnie odrzuca je z odpowiednim kodem
+//   błędu. Rozpoznaje wstrzymania, pętle odpytujące, odczyty blokujące, nasłuch i połączenia bez limitu
+//   czasu, w tym w kodzie osadzonym i w wyrażeniach dialektu PowerShell.
+// Zależności: klasa błędu narzędzia z modułu kontraktu, typy i analiza wiersza poleceń z modułów rozbioru
+//   składni i analizy wywołań oraz analiza kodu osadzonego z modułu analizy kodu osadzonego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "./contract.ts";
 import type { CommandDialect, CommandLine, LoopBlock, Word } from "./cmdline.ts";
@@ -16,6 +26,7 @@ interface WaitingFinding {
   fragment: string;
 }
 
+/** Opcje wykrywania poleceń oczekujących: najdłuższy dopuszczalny czas polecenia o znanym limicie oraz system wykonania. */
 interface WaitingOptions extends AnalysisOptions {
   /** Najdłuższy dopuszczalny czas polecenia o znanym limicie (`ping -c`, `flock -w`), w sekundach. */
   maxSeconds?: number;
@@ -23,6 +34,7 @@ interface WaitingOptions extends AnalysisOptions {
   platform?: "windows" | "unix";
 }
 
+/** Domyślny najdłuższy dopuszczalny czas polecenia o znanym limicie, wyrażony w sekundach. */
 const MAX_SECONDS = 10;
 
 interface RuleContext {
@@ -740,3 +752,11 @@ function denyWaiting(command: string, dialect: CommandDialect = "bash", options:
 
 export { inspectWaiting, waitingOf, denyWaiting, MAX_SECONDS, POWER_EXPRESSIONS };
 export type { WaitingFinding, WaitingOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

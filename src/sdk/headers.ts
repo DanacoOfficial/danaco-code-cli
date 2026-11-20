@@ -1,9 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Warstwa bazowa nagłówków żądania w kolejności oryginału: Accept, agent żądań, licznik ponowień,
-// limit czasu, platforma, wersja API i ścieżka logowania.
+// Moduł: headers (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł buduje warstwę bazową nagłówków żądania w ustalonej kolejności,
+//   obejmującej nagłówek Accept, agent żądań, licznik ponowień, limit czasu, nagłówki platformy,
+//   wersję API oraz nagłówek toru uwierzytelnienia.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 type AuthPath = { kind: "token"; token: string } | { kind: "apiKey"; apiKey: string };
 
@@ -38,7 +42,7 @@ function normalizeArch(arch: string): string {
   return "unknown";
 }
 
-/** Sześć nagłówków platformy w kolejności oryginału. */
+/** Sześć nagłówków platformy w ustalonej kolejności protokołu. */
 function platformHeaders(runtime: RuntimeInfo, packageVersion: string): HeaderEntries {
   return [
     ["x-danaco-sdk-lang", "js"],
@@ -64,7 +68,7 @@ function authEntry(auth: AuthPath): readonly [string, string] {
   return auth.kind === "apiKey" ? ["x-api-key", auth.apiKey] : ["authorization", `Bearer ${auth.token}`];
 }
 
-/** Warstwa bazowa w kolejności oryginału; limit czasu zapisywany w pełnych sekundach. */
+/** Warstwa bazowa w ustalonej kolejności protokołu; limit czasu zapisywany w pełnych sekundach. */
 function buildHeaders(input: HeaderInput): HeaderEntries {
   const entries: Array<readonly [string, string]> = [
     ["accept", "application/json"],
@@ -90,3 +94,9 @@ function headerNames(entries: HeaderEntries): string[] {
 
 export type { AuthPath, RuntimeInfo, HeaderInput, HeaderEntries };
 export { normalizeOs, normalizeArch, platformHeaders, buildHeaders, headersToObject, headerNames };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

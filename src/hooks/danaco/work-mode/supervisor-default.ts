@@ -1,11 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/supervisor-default.
 //
-// Nadzór domyślny uruchamia się razem z pracą ciągłą, o ile ustawiono cykl w zmiennej środowiska
-// albo w pliku konta. Moduł obsługuje też eskalację: gdy nadzorca zgłosi zignorowane uwagi, hook
-// wyłącza pracę i zapisuje sprawę e1, którą rozstrzyga Danaco Official.
+// Odpowiedzialność: moduł steruje domyślnym nadzorem uruchamianym razem z pracą ciągłą, gdy cykl
+// nadzoru określa zmienna konfiguracyjna albo konfiguracja konta, oraz obsługuje eskalację: gdy
+// nadzorca zgłosi zignorowane uwagi, praca zostaje wyłączona, a sprawa do rozstrzygnięcia zostaje
+// zapisana w stanie sesji.
+//
+// Zależności: typy EnvSource, HookMessages i Clock oraz moduły work-mode account-variables, notice,
+// python-digits, python-io, python-string-ops, python-value i state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { EnvSource } from "../../../config/index.ts";
 import type { HookMessages } from "../messages.ts";
@@ -21,8 +27,11 @@ import type { PyDict, PyValue } from "./python-value.ts";
 import { teraz, timeIso } from "./state.ts";
 import type { Clock } from "../../../shared/clock.ts";
 
+/** Nazwa zmiennej konfiguracyjnej określającej cykl domyślnego nadzoru. */
 const VARIABLE = "DANACO_NADZOR_DOMYSLNIE";
+/** Identyfikator sprawy eskalacji nadzorcy. */
 const ID_ISSUES = "e1";
+/** Górna granica cyklu nadzoru wyrażona w minutach. */
 const MINUTES_LIMIT = 1440;
 /** Po ręcznym wyłączeniu nadzorcy start domyślny jest wstrzymany przez tyle sekund. */
 const WINDOW_MANUAL_DISABLING_S = 600;
@@ -36,6 +45,7 @@ interface SupervisorMailbox {
   change<T>(store: unknown, session: string, mutate: (data: PyDict) => T): T;
 }
 
+/** Zależności domyślnego nadzoru: komunikaty, powiadomienia, środowisko, zegar oraz skrzynka nadzorcy. */
 interface SupervisorDefaultDeps {
   readonly messages: HookMessages;
   readonly notice: NoticeDeps;
@@ -68,6 +78,12 @@ function shouldEnable(state: PyDict, deps: Pick<SupervisorDefaultDeps, "env" | "
   return `[${minutes}]`;
 }
 
+/**
+ * Wyznacza oczekującą sprawę eskalacji nadzorcy zapisaną w stanie sesji.
+ *
+ * @param state Stan sesji.
+ * @returns Słownik sprawy eskalacji o statusie oczekującym albo wartość null, gdy takiej sprawy brak.
+ */
 function issue(state: PyDict): PyDict | null {
   const found = state["supervisor_escalation"];
   return isPyDict(found) && found["status"] === "pending" ? found : null;
@@ -109,6 +125,13 @@ function takeOver(store: unknown, session: string, state: PyDict, deps: Supervis
   return deps.messages.text("work_mode.escalation.required", { note, count, id: ID_ISSUES });
 }
 
+/**
+ * Rozstrzyga, czy argument polecenia odnosi się do oczekującej sprawy eskalacji nadzorcy.
+ *
+ * @param state Stan sesji.
+ * @param argument Argument polecenia albo wartość pusta.
+ * @returns Wartość prawda, gdy istnieje oczekująca sprawa eskalacji, a argument wskazuje jej identyfikator.
+ */
 function isIssue(state: PyDict, argument: string | null): boolean {
   return issue(state) !== null && new RegExp(ISSUE_PREFIX, "iu").test(argument || "");
 }
@@ -134,3 +157,8 @@ function resolve(state: PyDict, accept: boolean, argument: string | null, deps: 
 
 export { VARIABLE, ID_ISSUES, WINDOW_MANUAL_DISABLING_S, minutesDefault, shouldEnable, issue, takeOver, isIssue, resolve };
 export type { SupervisorMailbox, SupervisorDefaultDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

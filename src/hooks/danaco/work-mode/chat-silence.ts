@@ -1,12 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/chat-silence.
 //
-// Cisza w oknie czatu (`/danaco-chat-off`): tryb czatu w stanie sesji, publikacja
-// `chat-gate.json` dla relay, przejścia z trybem pracy, okno odpowiedzi na wiadomość Danaco
-// Official i obsługa zdarzeń hooka (SessionStart, UserPromptSubmit, PreToolUse, Stop). Port
-// chat_silence.py.
+// Odpowiedzialność: moduł obsługuje ciszę w oknie czatu — tryb czatu w stanie sesji, publikację
+// konfiguracji bramy dla przekazania sesji, przejścia z trybem pracy, okno odpowiedzi na wiadomość
+// Danaco Official oraz obsługę poszczególnych zdarzeń obsługi zdarzeń.
+//
+// Zależności: biblioteki standardowe node:fs i node:path oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -152,7 +155,12 @@ function subagent(env: EnvSource, event?: PyDict | null): boolean {
   return env["DANACO_SUBAGENT"] === "1" || pyTruthy(event?.["agent_id"]);
 }
 
-/** Czy egzekwować ciszę (tylko gdy czat-off jest włączony w tej sesji). */
+/**
+ * Rozstrzyga, czy cisza czatu ma być egzekwowana w ramach zadanego stanu sesji.
+ *
+ * @param state Stan sesji.
+ * @returns Wartość prawda, gdy tryb ciszy czatu jest włączony.
+ */
 function enforced(state: PyDict): boolean {
   return silent(state);
 }
@@ -687,3 +695,8 @@ export {
   questionAllowed, onTool, onStop,
 };
 export type { ChatStore, ChatEvidence, ChatDeps, ChatConfig, ChatSegment };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

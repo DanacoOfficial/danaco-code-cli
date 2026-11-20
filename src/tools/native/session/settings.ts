@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: ustawienia Operatora programu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odczytuje i waliduje konfigurację programu sesji przekazaną
+//   w zmiennych środowiskowych o przedrostku określonym stałą PREFIX; dla każdej pozycji
+//   konfiguracji ustala wartość obowiązującą, zastępując wartością domyślną każdy wpis
+//   niepoprawny, oraz buduje wykaz pozycji konfiguracji z oznaczeniem źródła. Odczyt jest
+//   bezstanowy i nie wywołuje efektów ubocznych.
+// Zależności: typ EnvSource z rdzenia sektora narzędzi natywnych, stanowiący źródło
+//   odczytu zmiennych środowiskowych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../core/index.ts";
 
@@ -30,17 +41,24 @@ const SWITCHES = { STATUS_ENABLED: true, REPORT_ENABLED: true } as const;
 
 const TEXTS = { REPORT_EXPORT_FORMAT: "md", EXPORT_DIR: "", SESSIONS_DIR: "" } as const;
 
+/**
+ * Komplet wartości obowiązujących konfiguracji programu sesji: progi liczbowe, przełączniki
+ * włączenia narzędzi oraz wartości tekstowe, rozstrzygnięte wobec wartości domyślnych.
+ */
 type SessionSettings = { -readonly [K in keyof typeof NUMBERS]: number } & { -readonly [K in keyof typeof SWITCHES]: boolean } & {
   -readonly [K in keyof typeof TEXTS]: string;
 };
 
+/** Pozycja wykazu konfiguracji: nazwa zmiennej, wartość obowiązująca i jej źródło. */
 interface ConfigRow {
   name: string;
   value: string;
   source: "env" | "default";
 }
 
+/** Dopuszczalne postacie pliku raportu udostępniane przez polecenie eksportu. */
 const EXPORT_FORMATS = ["md", "html", "json"] as const;
+/** Pojedyncza dopuszczalna postać pliku raportu z listy EXPORT_FORMATS. */
 type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 function numberOf(raw: string | undefined, fallback: number): number {
@@ -83,3 +101,11 @@ function configRows(env: EnvSource): ConfigRow[] {
 
 export { PREFIX, EXPORT_FORMATS, sessionSettings, configRows };
 export type { SessionSettings, ConfigRow, ExportFormat };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

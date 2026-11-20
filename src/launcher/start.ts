@@ -1,9 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Start z profilem zwraca środowisko, argumenty i katalog startowy, z którymi Code CLI wystartuje
-// we własnym procesie, zamiast uruchamiać osobny program.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: launcher/start (przygotowanie startu sesji z profilu).
+// Odpowiedzialność: moduł przygotowuje start sesji z profilu: wyznacza numer sesji, buduje kontekst
+//   sesji, składa jej opis, tworzy katalog wykonawczy, zapisuje pliki katalogu sesji z prawami
+//   dostępu ograniczonymi do konta oraz zwraca środowisko, argumenty i katalog startowy, z którymi
+//   Code CLI rozpoczyna pracę we własnym procesie zamiast uruchamiać osobny program.
+// Zależności: moduł korzysta z modułów arguments, compose, invocation, launch-file, profiles,
+//   session oraz session-directory sektora launcher, a także z operacji systemu plików i generatora
+//   identyfikatorów biblioteki standardowej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -25,7 +33,13 @@ import {
 const SESSION_NUMBER = /^[A-Za-z0-9][A-Za-z0-9-]{7,63}$/;
 const SESSION_NUMBER_FLAGS = ["--session-id", "--resume", "-r"];
 
-/** Numer sesji z argumentów wywołania; rozgałęzienie sesji zawsze dostaje nowy numer. */
+/**
+ * Odczytuje numer sesji z argumentów wywołania. Rozgałęzienie sesji zawsze otrzymuje nowy numer,
+ * dlatego obecność opcji rozgałęzienia powoduje zwrócenie wartości undefined.
+ *
+ * @param args Argumenty wywołania Code CLI przeszukiwane pod kątem opcji numeru i wznowienia sesji.
+ * @returns Numer sesji spełniający wzorzec poprawności albo wartość undefined przy jego braku.
+ */
 function sessionNumber(args: readonly string[]): string | undefined {
   if (args.includes("--fork-session")) return undefined;
   for (let index = 0; index < args.length; index++) {
@@ -42,6 +56,7 @@ function sessionNumber(args: readonly string[]): string | undefined {
   return undefined;
 }
 
+/** Parametry środowiska hosta przygotowujące start sesji z profilu. */
 interface ProfileHost {
   account: string;
   home: string;
@@ -55,6 +70,7 @@ interface ProfileHost {
   store?: string;
 }
 
+/** Wynik przygotowania startu sesji: środowisko, argumenty, katalogi oraz notatki złożenia. */
 interface ProfileLaunch {
   profile: string;
   environment: Record<string, string>;
@@ -79,9 +95,18 @@ function engineEnvironment(files: Record<string, Buffer>, runtime: string): Reco
 }
 
 /**
- * Pliki sesji są zapisywane w katalogu `runtime` z prawami tylko dla konta, bo zawierają
- * ustawienia i konfigurację serwerów MCP profilu. Poświadczenie bramy zostaje puste, ponieważ
- * Code CLI loguje się własnym rejestrem kont zamiast sesji bramy z fazy hosta.
+ * Przygotowuje start sesji z profilu: analizuje wywołanie, wybiera profil, buduje kontekst sesji,
+ * składa opis sesji, tworzy katalog wykonawczy i zapisuje w nim pliki sesji. Pliki sesji są
+ * zapisywane w katalogu wykonawczym z prawami ograniczonymi do konta, ponieważ zawierają ustawienia
+ * oraz konfigurację serwerów MCP profilu; poświadczenie bramy pozostaje puste, ponieważ Code CLI
+ * uwierzytelnia się własnym rejestrem kont.
+ *
+ * @param argv Wektor argumentów wywołania przygotowania sesji.
+ * @param host Parametry środowiska hosta obejmujące konto, katalog domowy, serwer i katalog roboczy.
+ * @returns Opis przygotowanego startu sesji ze środowiskiem, argumentami, katalogami i notatkami.
+ * @throws InvocationError oraz LaunchError, gdy wywołanie, profil albo złożenie sesji są
+ *   nieprawidłowe; SessionDirectoryError, gdy katalog wykonawczy nie może zostać utworzony.
+ * @remarks Funkcja tworzy katalog wykonawczy oraz zapisuje pliki sesji, co stanowi efekt uboczny.
  */
 function prepareProfileLaunch(argv: readonly string[], host: ProfileHost): ProfileLaunch {
   const invocation = parseInvocation(argv);
@@ -148,3 +173,11 @@ function prepareProfileLaunch(argv: readonly string[], host: ProfileHost): Profi
 
 export { sessionNumber, prepareProfileLaunch };
 export type { ProfileHost, ProfileLaunch };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

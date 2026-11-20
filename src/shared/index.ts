@@ -1,8 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Publiczny interfejs sektora wspólnego.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: shared/index — publiczny interfejs sektora wspólnego.
+ *
+ * Odpowiedzialność: zbiera i ponownie udostępnia publiczne symbole modułów sektora wspólnego,
+ * stanowiąc jedyny punkt wejścia do narzędzi podstawowych Code CLI: wyników, błędów,
+ * identyfikatorów, źródła czasu, obliczania opóźnienia prób, sygnałów zdarzeń, operacji na
+ * napisach, zapisu atomowego, kolejki kluczowanej, blokady pliku oraz serializacji JSON.
+ *
+ * Zależności: moduły sektora wspólnego wymienione w instrukcjach reeksportu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 export * from "./result.ts";
 export * from "./errors.ts";
@@ -15,3 +24,11 @@ export * from "./atomic-write.ts";
 export * from "./keyed-queue.ts";
 export * from "./file-lock.ts";
 export * from "./python-json.ts";
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Oprogramowanie własnościowe; użycie, zwielokrotnianie i rozpowszechnianie wyłącznie na
+ * warunkach umowy licencyjnej zawartej z Danaco.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

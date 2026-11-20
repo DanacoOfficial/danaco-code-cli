@@ -3,18 +3,26 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pula slotów workflow: ogranicza liczbę agentów pracujących naraz, rozsuwa ich starty i pozwala
-// zaczekać na dokończenie wszystkich slotów (odpowiednik inSlot/join i PREFIX_STAGGER pierwowzoru).
+// Moduł: pula slotów współbieżności workflow Code CLI.
+// Odpowiedzialność: moduł ogranicza liczbę agentów pracujących jednocześnie do zadanego limitu,
+// rozsuwa w czasie momenty ich startu o stały odstęp, pozwala zaczekać na dokończenie wszystkich
+// slotów łącznie z zadaniami dodanymi w trakcie oczekiwania oraz raportuje szczytową współbieżność.
+// Zależności: moduł korzysta z funkcji sleep i typu Clock modułu shared oraz z typów
+// ConcurrencyConfig i ConcurrencyGate modułu agents/shared-types.
 
 import { sleep } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import type { ConcurrencyConfig, ConcurrencyGate } from "../agents/shared-types.ts";
 
+/** Zależności puli slotów: opcjonalny zegar sterujący odmierzaniem odstępów startu. */
 interface SlotPoolDeps {
   clock?: Clock;
 }
 
-/** Pula slotów; wartość maxConcurrent równa zeru oznacza brak limitu współbieżności. */
+/**
+ * Pula slotów współbieżności ograniczająca liczbę jednocześnie pracujących agentów oraz rozsuwająca
+ * ich starty o stały odstęp. Wartość maxConcurrent równa zeru oznacza brak limitu współbieżności.
+ */
 class SlotPool implements ConcurrencyGate {
   private readonly limit: number;
   private readonly staggerMs: number;
@@ -31,6 +39,13 @@ class SlotPool implements ConcurrencyGate {
     this.clock = deps.clock;
   }
 
+  /**
+   * Wykonuje zadanie w obrębie slotu puli, zajmując slot na czas jego trwania i zwalniając go po zakończeniu.
+   *
+   * @param run Zadanie wykonywane po zajęciu slotu.
+   * @returns Wartość zwrócona przez zadanie.
+   * @remarks Zadanie jest śledzone aż do zakończenia, przez co obejmuje je oczekiwanie metody join.
+   */
   async inSlot<T>(run: () => Promise<T>): Promise<T> {
     let settle: () => void = () => undefined;
     const tracker = new Promise<void>((resolve) => {
@@ -45,11 +60,20 @@ class SlotPool implements ConcurrencyGate {
     }
   }
 
-  // Obejmuje też zadania dodane w trakcie oczekiwania.
+  /**
+   * Czeka na dokończenie wszystkich śledzonych zadań, obejmując również zadania dodane w trakcie oczekiwania.
+   *
+   * @returns Obietnica rozwiązywana, gdy żadne śledzone zadanie nie pozostaje w toku.
+   */
   async join(): Promise<void> {
     while (this.inflight.size > 0) await Promise.allSettled([...this.inflight]);
   }
 
+  /**
+   * Zwraca szczytową liczbę jednocześnie zajętych slotów odnotowaną od utworzenia puli.
+   *
+   * @returns Szczytowa współbieżność puli.
+   */
   peakConcurrency(): number {
     return this.peak;
   }
@@ -100,3 +124,9 @@ class SlotPool implements ConcurrencyGate {
 
 export { SlotPool };
 export type { SlotPoolDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

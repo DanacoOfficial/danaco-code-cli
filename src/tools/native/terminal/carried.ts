@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: carried (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odczytuje stan trwałej sesji powłoki bash zapisany w migawce (zmienne,
+//   aliasy i funkcje) oraz rozwija aliasy i funkcje sesji na polecenia, które strażnica ocenia
+//   razem z poleceniem agenta.
+// Zależności: moduły systemu plików i ścieżek środowiska wykonawczego (node:fs, node:path).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -27,7 +35,13 @@ function noteAssigned(carried: Carried, line: string): void {
   if (alias !== null) carried.aliases[alias[1] ?? ""] = (alias[2] ?? "").replace(/'\\''/g, "'");
 }
 
-/** Stan sesji z migawki `state`; brak pliku albo plik ponad granicę daje stan pusty. */
+/**
+ * Odczytuje stan trwałej sesji powłoki bash z migawki `state` i zwraca zapisane zmienne, aliasy
+ * oraz funkcje. Brak pliku migawki albo plik przekraczający dopuszczalną wielkość skutkuje stanem pustym.
+ *
+ * @param stateDir Ścieżka katalogu stanu sesji terminala zawierającego plik migawki.
+ * @returns Stan sesji z wyodrębnionymi zmiennymi, aliasami i funkcjami.
+ */
 function readCarried(stateDir: string): Carried {
   const path = join(stateDir, "state");
   if (!existsSync(path) || statSync(path).size > STATE_BYTES_MAX) return NOTHING;
@@ -69,4 +83,12 @@ function expansions(programs: ReadonlyArray<{ name: string; args: string[] }>, c
 }
 
 export { readCarried, expansions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
 export type { Carried };

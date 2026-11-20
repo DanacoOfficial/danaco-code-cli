@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/notebook (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie odczytu i edycji notebooków Jupyter w formacie
+//   nbformat 4. Obsługuje odczyt zarysu i pełnej treści komórek, zmianę źródła, zamianę tekstu
+//   w źródłach, wstawianie, usuwanie, przenoszenie, kopiowanie, czyszczenie wyjść, porządkowanie
+//   oraz eksport, z kontrolą składni komórek kodu, alarmem rozbieżności wskazań i trybem
+//   dwuetapowym dla zmian zbiorczych.
+// Zależności: moduł `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia
+//   narzędzi, funkcje bezpieczeństwa i analizy zmian z programu bezpieczeństwa oraz moduły
+//   `common`, `notebook-model` i `pycheck` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { basename } from "node:path";
 import { ToolError, defineCommandTool } from "../../core/index.ts";
@@ -21,6 +33,7 @@ interface NotebookPlan {
   expected: string;
 }
 
+/** Wynik przygotowania zmiany notebooka: plik, model, nowa treść, skutki operacji oraz cel ochrony przed zmianą poza zakresem. */
 interface Mutation {
   file: LoadedFile;
   notebook: Notebook;
@@ -115,6 +128,14 @@ function mutationTarget(file: LoadedFile, after: string, ops: readonly CellOp[],
   return target;
 }
 
+/**
+ * Wykonuje serie operacji na modelu notebooka wczytanym z pliku i składa przygotowaną zmianę.
+ *
+ * @param file Wczytany plik notebooka.
+ * @param ops Lista operacji na komórkach.
+ * @returns Przygotowana zmiana notebooka z nową treścią i skutkami operacji.
+ * @throws Błąd narzędzia wskazujący numer pozycji, gdy operacja zakończy się niepowodzeniem.
+ */
 function mutate(file: LoadedFile, ops: readonly CellOp[]): Mutation {
   const notebook = parseNotebook(file.path, file.text);
   const effects = ops.map((op, index) => {
@@ -179,6 +200,14 @@ async function change(input: Record<string, unknown>, context: ToolContext, ops:
   return { text: [head, ...extraRows(mutation), ...effectRows(mutation.effects)].join("\n"), data: { status: "planned", plan_id: plan.id, cells: cellCount(mutation.effects) } };
 }
 
+/**
+ * Wykonuje zapisany plan zmiany notebooka: ponownie wylicza zmianę, porównuje ją z podglądem i zapisuje.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia zawierające identyfikator planu.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia opisującym rezultat zapisu.
+ * @throws Błąd narzędzia, gdy wynik planu różni się od podglądu.
+ */
 async function applyPlan(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const settings = readWriteSettings(context.env);
   const plan = openSafety(context).plans.redeem<NotebookPlan>(String(input["plan_id"]), TOOL);
@@ -278,6 +307,13 @@ async function readNotebook(input: Record<string, unknown>, context: ToolContext
   return { text: [head, ...rows].join("\n"), data };
 }
 
+/**
+ * Eksportuje notebook do skryptu albo dokumentu i zapisuje wynik w katalogu roboczym sesji.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia zawierające format eksportu.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia z treścią eksportu i ścieżką zapisu.
+ */
 async function exportCells(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const { file, notebook } = openNotebook(input, context, "read");
   const format = input["export_format"] === "md" ? "md" : "py";
@@ -288,6 +324,7 @@ async function exportCells(input: Record<string, unknown>, context: ToolContext)
 
 const TARGET_CELL = { cell_id: CELL_ID, index: INDEX };
 
+/** Definicja narzędzia `NotebookEdit` udostępniającego odczyt i edycję notebooków Jupyter w formacie nbformat 4. */
 const notebookEdit = defineCommandTool({
   name: TOOL,
   description:
@@ -387,3 +424,11 @@ const notebookEdit = defineCommandTool({
 });
 
 export { notebookEdit };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

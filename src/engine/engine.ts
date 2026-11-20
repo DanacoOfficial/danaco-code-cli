@@ -3,9 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Składa gotowe sektory w sesję Code CLI: ustawienia, logowanie, klient API, narzędzia z kontrolą
-// uprawnień, plan cache i historię rozmowy. Hooki działają przy starcie sesji, każdej wiadomości
-// oraz przed i po każdym narzędziu.
+// Moduł: złożenie sesji Code CLI z gotowych sektorów.
+// Odpowiedzialność: moduł składa gotowe sektory w działającą sesję Code CLI, obejmującą ustawienia,
+// logowanie, klient API, narzędzia z kontrolą uprawnień, plan cache oraz historię rozmowy. Hooki
+// działają przy starcie sesji, przy każdej wiadomości oraz przed i po każdym narzędziu.
+// Zależności: moduł korzysta z szerokiej warstwy produktu, w tym sektorów config, sdk, auth, gateway,
+// agents, cache, core, tools, hooks, session, programs, skills, plugins, memory, output-styles i view
+// oraz z pozostałych modułów warstwy pętli agenta.
 
 import { join } from "node:path";
 import { homedir, userInfo } from "node:os";
@@ -132,6 +136,7 @@ import type { ClassifierModelPort } from "../permissions/types.ts";
 import { openAutoMemory } from "../memory/auto-memory.ts";
 import type { AutoMemory } from "../memory/auto-memory.ts";
 
+/** Funkcja rozstrzygająca wywołania narzędzi wymagające zgody Operatora. */
 type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
 
 const AGENT_TOOL = "Agent";
@@ -168,6 +173,11 @@ interface EngineOptions {
   plan?: PlanController;
 }
 
+/**
+ * Fasada działającej sesji Code CLI. Udostępnia metadane sesji, rejestr narzędzi i agentów, prowadzenie
+ * tur rozmowy, doręczenia zadań w tle, kompakcję na żądanie, przeładowanie podsystemów oraz wgląd w
+ * cache i zajętość kontekstu.
+ */
 interface Engine {
   model: string;
   session: { id: string; dir: string };
@@ -186,7 +196,7 @@ interface Engine {
   /** Instrukcje projektu sesji: pliki, segmenty T0/T1/T2 i przeładowanie. */
   instructions: InstructionsView;
   /**
-   * Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`.
+   * Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, o ile `follow` nie ma wartości `false`.
    * `uuid` to identyfikator wiersza klienta usługi, którym żądanie `rewind_conversation` wskazuje turę.
    */
   send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions & { uuid?: string }): Promise<LoopResult>;
@@ -227,6 +237,7 @@ interface Engine {
   clearLaunch(): SessionLaunch;
 }
 
+/** Raport zajętości kontekstu rozszerzony o nazwę modelu oraz informację o włączeniu kompakcji. */
 interface SessionContext extends ContextReport {
   model: string;
   compactEnabled: boolean;
@@ -245,6 +256,7 @@ function nativeToolsIn(messages: readonly MessageParam[], registry: ToolRegistry
   return [...names];
 }
 
+/** Wyznacza źródło startu sesji dla hooka SessionStart na podstawie sposobu otwarcia sesji. */
 function startSourceOf(launch: SessionLaunch | undefined): SessionStartSource {
   if (launch?.kind === "resume") return "resume";
   return launch?.clearOf === undefined ? "startup" : "clear";
@@ -256,6 +268,7 @@ function lastTurnEnd(turns: readonly TurnRecord[]): number | undefined {
   return ends.length === 0 ? undefined : Math.max(...ends);
 }
 
+/** Przycina tekst do zadanej długości, dołączając informację o liczbie pominiętych znaków. */
 function clip(text: string, max: number): string {
   if (text.length <= max) return text;
   return text.slice(0, max) + `\n[output truncated: ${text.length - max} more characters]`;
@@ -311,6 +324,7 @@ function toolExecutor(
   };
 }
 
+/** Buduje listę definicji narzędzi dla modelu, usuwając parametry o wartości stałej. */
 function wireTools(registry: ToolRegistry): WireToolDefinition[] {
   return registry.wire().map((tool) =>
     withoutFixed({
@@ -365,7 +379,15 @@ function resolveOutputStyle(env: EnvSource, cwd: string, accountConfigDir: strin
   return { registry, style: selectOutputStyle(registry, config.selected) };
 }
 
-/** Brak jakiejkolwiek ścieżki logowania kończy się błędem `ERR_ENGINE_NO_AUTH`. */
+/**
+ * Tworzy i uruchamia sesję Code CLI na podstawie opcji środowiska. Rozwiązuje logowanie, bramę kont,
+ * katalog modeli, rejestr narzędzi z kontrolą uprawnień, instrukcje projektu oraz potok kompakcji, a
+ * następnie zwraca fasadę sesji. Brak jakiejkolwiek ścieżki logowania kończy się błędem
+ * `ERR_ENGINE_NO_AUTH`.
+ *
+ * @param options Opcje sesji obejmujące środowisko, katalog roboczy, funkcję uprawnień oraz hooki.
+ * @returns Fasada działającej sesji Code CLI.
+ */
 async function createEngine(options: EngineOptions): Promise<Engine> {
   const keys = readEngineKeys(options.env);
   const sectorKeys = readSectorKeys(options.env);
@@ -936,3 +958,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
 
 export { createEngine, styledSystemBase, systemPrompt };
 export type { Engine, EngineOptions, PermissionFn, SessionContext };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

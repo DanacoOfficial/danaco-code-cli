@@ -3,14 +3,19 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rozstrzyga, czy odnaleziony plugin ma zostać załadowany: katalog wskazany wprost jest włączony
-// zawsze, a plugin z kontenera tylko gdy wymienia go lista `enabledPlugins`. Przedrostek `-`/`!`
-// wyłącza, a ostatnie dopasowanie przeważa; przy braku dopasowania dla kontenera decyzja to NIE.
+// Moduł: reguła włączania pluginów podsystemu Code CLI.
+// Odpowiedzialność: moduł rozstrzyga, czy odkryty plugin zostaje załadowany; katalog wskazany wprost
+// jest włączony zawsze, plugin wbudowany jest włączony domyślnie, a plugin pochodzący z kontenera tylko
+// wtedy, gdy wymienia go lista włączeń. Przedrostek znaku minus albo wykrzyknika wyłącza wpis, przy
+// wielu dopasowaniach rozstrzyga ostatnie, a przy braku dopasowania dla kontenera wynikiem jest odmowa.
+// Zależności: moduł korzysta z funkcji parsePluginRef modułu marketplace.
 
 import { parsePluginRef } from "./marketplace.ts";
 
+/** Pochodzenie pluginu: katalog wskazany wprost, kontener wielu pluginów albo narzędzia wbudowane. */
 type PluginOrigin = "dir" | "container" | "builtin";
 
+/** Dane wejściowe rozstrzygnięcia o włączeniu pojedynczego pluginu: nazwa, opcjonalne źródło, pochodzenie i lista włączeń. */
 interface EnableInput {
   name: string;
   marketplace?: string;
@@ -18,6 +23,7 @@ interface EnableInput {
   enabled: readonly string[];
 }
 
+/** Wynik rozstrzygnięcia o włączeniu pluginu: flaga włączenia oraz jej uzasadnienie w postaci tekstu. */
 interface EnableDecision {
   enabled: boolean;
   reason: string;
@@ -31,6 +37,15 @@ function entryMatches(entry: string, name: string, marketplace?: string): { matc
   return { matched: true, off };
 }
 
+/**
+ * Rozstrzyga, czy pojedynczy plugin zostaje włączony, na podstawie jego pochodzenia i listy włączeń.
+ * Katalog wskazany wprost jest włączony bezwarunkowo, plugin wbudowany jest włączony domyślnie, a plugin
+ * pochodzący z kontenera wymaga dopasowania we wpisie listy włączeń; przedrostek wyłączający odwraca
+ * wpis, a przy wielu dopasowaniach rozstrzyga ostatnie.
+ *
+ * @param input Pochodzenie pluginu, jego nazwa i opcjonalne źródło oraz lista włączeń.
+ * @returns Rozstrzygnięcie o włączeniu wraz z uzasadnieniem.
+ */
 function decideEnable(input: EnableInput): EnableDecision {
   if (input.origin === "dir") return { enabled: true, reason: "explicit plugin directory" };
   let decision: EnableDecision =
@@ -45,6 +60,13 @@ function decideEnable(input: EnableInput): EnableDecision {
   return decision;
 }
 
+/**
+ * Stosuje regułę włączania do listy kandydatów i zwraca każdego z nich wraz z podjętym rozstrzygnięciem.
+ *
+ * @param candidates Lista kandydatów opisanych nazwą, pochodzeniem i opcjonalnym źródłem marketplace.
+ * @param enabled Lista wpisów włączeń rozstrzygająca los pluginów pochodzących z kontenerów.
+ * @returns Lista par kandydat oraz rozstrzygnięcie, zachowująca kolejność wejściową.
+ */
 function evaluateEnable<T extends { name: string; marketplace?: string; origin: PluginOrigin }>(
   candidates: readonly T[],
   enabled: readonly string[],
@@ -62,3 +84,9 @@ function evaluateEnable<T extends { name: string; marketplace?: string; origin: 
 
 export { decideEnable, evaluateEnable };
 export type { PluginOrigin, EnableInput, EnableDecision };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

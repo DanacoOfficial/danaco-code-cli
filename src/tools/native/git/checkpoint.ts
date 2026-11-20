@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/checkpoint (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie punktów kontrolnych drzewa roboczego:
+//   migawkę wszystkich zmian zapisaną jako obiekt git poza gałęziami, bez zmiany historii,
+//   indeksu i plików, wykaz i porównanie punktów, przywrócenie w dwóch krokach z kopią
+//   stanu sprzed oraz usuwanie punktów; pliki z poświadczeniami są pomijane.
+// Zależności: operacje synchroniczne systemu plików z modułu `node:fs`, procedury modułu
+//   `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `common`, `diff`,
+//   `patch`, `refs`, `runner` i `status` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,6 +27,7 @@ import { deleteRefs, listRefs } from "./refs.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 import { changedPaths } from "./status.ts";
 
+/** Punkt kontrolny: identyfikator, pełny skrót rewizji, data utworzenia oraz etykieta. */
 interface Checkpoint {
   id: string;
   commit: string;
@@ -23,6 +35,7 @@ interface Checkpoint {
   label: string;
 }
 
+/** Migawka drzewa roboczego: identyfikator obiektu drzewa git oraz wykaz plików pominiętych polityką. */
 interface Snapshot {
   tree: string;
   /** Zmienione pliki z poświadczeniami i ścieżki chronione, których treść nie trafia do punktu kontrolnego. */
@@ -131,6 +144,7 @@ async function indexDifferences(git: Git, root: string, indexCommit: string, pat
   return output.split("\0").filter((path) => path !== "");
 }
 
+/** Pełny skrót rewizji punktu kontrolnego wskazanego identyfikatorem; identyfikator niepoprawny albo nieznany jest odrzucany. */
 async function resolveCheckpoint(git: Git, root: string, id: string, field = "checkpoint_id"): Promise<string> {
   if (!/^cp-\d+$/.test(id)) throw new ToolError("invalid_argument", "Pole " + field + " wymaga identyfikatora cp-N.");
   const commit = (await git.run(root, ["rev-parse", "--verify", "--quiet", REF_PREFIX + id + "^{commit}"], { allowFailure: true })).trim();
@@ -353,3 +367,11 @@ const gitCheckpoint = defineCommandTool({
 
 export { gitCheckpoint, copyIndex, snapshotTree, createCheckpoint, listCheckpoints, resolveCheckpoint, moveToTrash };
 export type { Checkpoint, Snapshot };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

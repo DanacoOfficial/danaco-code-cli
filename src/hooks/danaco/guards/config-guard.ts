@@ -1,11 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Guard konfiguracji serwera (wywoływany przez guard narzędzi, grupa GUARD) chroni pliki guardów,
-// pakiety, apt i dpkg, konfigurację zarządzaną Code CLI, hasło Danaco Official oraz katalogi
-// konfiguracji i sekretów. Odmawia obejść apt i dpkg oraz wywołań programu hasła i poleceń /auth.
-// Port skryptu `config_guard.py`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: config-guard (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł stanowi guard konfiguracji serwera, uruchamiany przez guard narzędzi
+//   (grupa GUARD). Chroni pliki guardów, pakiety oraz konfigurację menedżerów apt i dpkg,
+//   konfigurację zarządzaną Code CLI, hasło dostępu oraz katalogi konfiguracji i sekretów.
+//   Odmawia obejść konfiguracji apt i dpkg oraz wywołań programu hasła i poleceń /auth.
+// Zależności: moduł konfiguracji zmiennych środowiskowych, moduły formatowania i ścieżek
+//   zgodnych z Pythonem oraz wspólna warstwa guardów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import { pythonSplit, pythonStr, pythonStrip, pythonStripChars } from "../python-format.ts";
@@ -24,8 +29,8 @@ import {
 import type { GuardContext } from "./secrets-guard.ts";
 
 /**
- * Grupa zmiennych GUARD_CONFIG: ścieżka gniazda usługi hasła. Na serwerze wartość jest stałą
- * modułu; tu jest parametrem z wartością domyślną odtworzoną z przypadków testowych guardu.
+ * Grupa zmiennych GUARD_CONFIG: ścieżka gniazda usługi hasła. Wartość jest parametrem
+ * konfiguracji ze zdefiniowaną wartością domyślną.
  */
 const GUARD_CONFIG = defineGroup("GUARD_CONFIG", {
   PASSWORD_SOCKET: { kind: "string", fallback: "/run/danaco-password-socket" },
@@ -595,3 +600,11 @@ export {
   bindConfigGuard,
 };
 export type { ConfigContext };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

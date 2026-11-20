@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: delete-guard (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł stanowi guard kasowania plików. Rozpoznaje polecenia usuwające dane
+//   z pominięciem kosza, w tym `rm`, `rmdir`, `unlink`, `shred` oraz kasowanie realizowane przez
+//   `find` i `xargs`, z uwzględnieniem podniesienia uprawnień, powłok osadzonych oraz katalogów
+//   systemowych, i odmawia takich operacji.
+// Zależności: moduły formatowania zgodnego z Pythonem oraz wspólna warstwa guardów udostępniająca
+//   analizę poleceń powłoki.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { pythonStrip, pythonStripChars } from "../python-format.ts";
 import { lastPart, properCommand, pyFullMatch, pyMatch, pyRe, segments, withoutHeredoc } from "./secrets-guard.ts";
@@ -162,3 +172,11 @@ export {
   bindDeleteGuard,
 };
 export type { DeleteContext };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

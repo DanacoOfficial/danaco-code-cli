@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/html (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł parsuje dokument HTML do drzewa węzłów, dekoduje encje znakowe,
+//   rozkłada atrybuty znaczników oraz udostępnia tokenizację tekstu na potrzeby dalszego
+//   przetwarzania treści strony.
+// Zależności: brak zależności zewnętrznych; moduł korzysta wyłącznie z wbudowanych
+//   mechanizmów języka wykonawczego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 /**
  * Element drzewa HTML: nazwa znacznika małymi literami, atrybuty, rodzic i dzieci (węzły albo
@@ -355,3 +364,11 @@ function parseHtml(html: string, limits: ParseLimits): HtmlDocument {
 
 export { VOID_TAGS, SKIP_TAGS, HEADINGS, BLOCK_TAGS, INLINE_TAGS, IGNORED_TAGS, decodeEntities, tokenize, parseHtml };
 export type { HtmlNode, HtmlDocument, ParseLimits };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: reach (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wykrywa ścieżki chronione, które polecenie mogłoby osiągnąć w głąb drzewa
+//   katalogu, przez napis złożony w treści polecenia albo przez wzorzec nazw rozwijany na dysku.
+// Zależności: funkcja foldCode oraz typy GuardRules i PathGuard z modułu wspólnego narzędzi natywnych,
+//   a także moduły systemu plików i ścieżek środowiska wykonawczego (node:fs, node:path).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readdirSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
@@ -89,3 +97,11 @@ function protectedMatch(pattern: string, directory: string, paths: PathGuard): s
 }
 
 export { NameMatcher, protectedInTree, protectedToken, protectedMatch };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

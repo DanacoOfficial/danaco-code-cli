@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android-template — budowa i udostępnianie wzorca urządzenia Android.
+ *
+ * Odpowiedzialność: moduł buduje wzorzec urządzenia wirtualnego Android przy pierwszym starcie puli: składa
+ * konfigurację i ustawienia urządzenia, wykonuje pierwszy start z obrazu systemu, spłaszcza obrazy dysków oraz
+ * zapisuje gotowy wzorzec, a ponadto przygotowuje urządzenie wirtualne sesji na podstawie wzorca i udostępnia stan wzorca.
+ *
+ * Zależności: moduł korzysta z funkcji losowych oraz operacji systemu plików i ścieżek, z obsługi urządzenia Android,
+ * z konfiguracji Android oraz z funkcji konfiguracji lokalnej.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { randomUUID } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -28,15 +40,16 @@ import { screenOf } from "./android-settings.ts";
 import type { AndroidSettings } from "./android-settings.ts";
 import { settingsOf } from "./settings.ts";
 
-/** Płaskie obrazy dysków AVD wzorca; sesja dostaje do nich dowiązania, a zapisy trafiają do warstw qcow2 sesji. */
+/** Płaskie obrazy dysków urządzenia wirtualnego wzorca; sesja otrzymuje do nich dowiązania, a zapisy trafiają do warstw różnicowych sesji. */
 const IMAGES = ["userdata-qemu.img", "encryptionkey.img", "cache.img"] as const;
 const SKIPPED_IN_SESSION = new Set(["initrd", "multiinstance.lock", "hardware-qemu.ini.lock"]);
 const TEMPLATE_LEFTOVERS = new Set(["snapshots", "data", "tmpAdbCmds", "bootcompleted.ini", "read-snapshot.txt", "emu-launch-params.txt", "hardware-qemu.ini", ...SKIPPED_IN_SESSION]);
 const FILE_MODE = 0o640;
-/** Profile urządzenia w nazwach maszyn Danaco. */
+/** Profile urządzenia dostępne w nazwach maszyn. */
 const PROFILES = ["telefon", "tablet"] as const;
 type DeviceProfile = (typeof PROFILES)[number];
 
+/** Rozpoznaje pary klucz-wartość z tekstu konfiguracji w formacie plików właściwości. */
 function parseIni(text: string): Record<string, string> {
   const result: Record<string, string> = {};
   for (const row of text.split("\n")) {
@@ -46,17 +59,32 @@ function parseIni(text: string): Record<string, string> {
   return result;
 }
 
+/** Składa tekst konfiguracji w formacie plików właściwości z par klucz-wartość. */
 function iniText(data: Record<string, string>): string {
   return Object.entries(data).map(([key, value]) => key + "=" + value + "\n").join("");
 }
 
-/** Składniki pakietu obrazu systemu `system-images;<platforma>;<znacznik>;<abi>`. */
+/**
+ * Rozpoznaje składniki pakietu obrazu systemu zapisanego jako `system-images;<platforma>;<znacznik>;<abi>`.
+ *
+ * @param settings Konfiguracja stosu Android wskazująca pakiet obrazu systemu.
+ * @returns Składniki pakietu obrazu systemu: ścieżka, platforma docelowa, znacznik oraz architektura.
+ * @throws AndroidError, gdy zapis pakietu obrazu systemu jest niepoprawny.
+ */
 function systemImageParts(settings: AndroidSettings): { path: string; target: string; tag: string; abi: string } {
   const parts = settings.SYSTEM_IMAGE.split(";");
   if (parts.length !== 4) throw new AndroidError("DANACO_VM_LOCAL_ANDROID_SYSTEM_IMAGE: oczekiwano zapisu system-images;<platforma>;<znacznik>;<abi>");
   return { path: parts.join("/") + "/", target: parts[1] ?? "", tag: parts[2] ?? "", abi: parts[3] ?? "" };
 }
 
+/**
+ * Składa pola ekranu urządzenia dla wskazanego profilu.
+ *
+ * @param settings Konfiguracja stosu Android wskazująca wymiary ekranu profili.
+ * @param profile Profil urządzenia.
+ * @returns Pola ekranu urządzenia.
+ * @throws AndroidError, gdy zapis wymiarów ekranu profilu jest niepoprawny.
+ */
 function profileScreen(settings: AndroidSettings, profile: DeviceProfile): Record<string, string> {
   const name = profile === "tablet" ? "TABLET_SCREEN" : "PHONE_SCREEN";
   const screen = screenOf(settings[name]);
@@ -64,7 +92,12 @@ function profileScreen(settings: AndroidSettings, profile: DeviceProfile): Recor
   return { "hw.lcd.width": screen.width, "hw.lcd.height": screen.height, "hw.lcd.density": screen.density, "hw.initialOrientation": "portrait" };
 }
 
-/** Konfiguracja AVD wzorca według maszyn Danaco: bez Sklepu Play, bez kamer i dźwięku, zimny start. */
+/**
+ * Składa konfigurację urządzenia wirtualnego wzorca: bez sklepu aplikacji, bez kamer i dźwięku oraz z zimnym startem.
+ *
+ * @param settings Konfiguracja stosu Android.
+ * @returns Pola konfiguracji urządzenia wirtualnego wzorca.
+ */
 function templateConfiguration(settings: AndroidSettings): Record<string, string> {
   const image = systemImageParts(settings);
   return {
@@ -95,7 +128,13 @@ function templateConfiguration(settings: AndroidSettings): Record<string, string
   };
 }
 
-/** Ustawienia urządzenia we wzorcu: bez animacji, ekran nie gaśnie, instalacja z adb bez weryfikacji, język i strefa czasu. */
+/**
+ * Składa polecenia ustawień urządzenia we wzorcu: bez animacji, z ekranem bez wygaszania, z instalacją bez weryfikacji
+ * oraz z językiem i strefą czasową.
+ *
+ * @param settings Konfiguracja stosu Android wskazująca strefę czasową oraz język.
+ * @returns Lista poleceń ustawień urządzenia.
+ */
 function templateSettings(settings: AndroidSettings): string[] {
   return [
     "settings put global window_animation_scale 0",
@@ -112,18 +151,32 @@ function templateSettings(settings: AndroidSettings): string[] {
   ];
 }
 
+/** Wyznacza katalog wzorca w katalogu stanu puli. */
 function templateDir(stateDir: string): string {
   return join(stateDir, "template");
 }
 
+/** Wyznacza katalog urządzenia wirtualnego wzorca. */
 function templateAvd(stateDir: string): string {
   return join(templateDir(stateDir), "avd", AVD_NAME + ".avd");
 }
 
+/**
+ * Sprawdza, czy wzorzec jest gotowy na podstawie obecności obrazu danych urządzenia.
+ *
+ * @param stateDir Katalog stanu puli.
+ * @returns Wartość prawda, gdy wzorzec jest gotowy.
+ */
 function templateReady(stateDir: string): boolean {
   return existsSync(join(templateAvd(stateDir), "userdata-qemu.img"));
 }
 
+/**
+ * Odczytuje opis wzorca z katalogu wzorca.
+ *
+ * @param stateDir Katalog stanu puli.
+ * @returns Opis wzorca albo struktura pusta, gdy opis jest nieczytelny.
+ */
 function templateMeta(stateDir: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(readFileSync(join(templateDir(stateDir), "WZORZEC.json"), "utf8"));
@@ -133,10 +186,17 @@ function templateMeta(stateDir: string): Record<string, unknown> {
   }
 }
 
+/** Odczytuje numer wersji pakietu z tekstu właściwości. */
 function revisionOf(text: string): string {
   return parseIni(text)["Pkg.Revision"] ?? "?";
 }
 
+/**
+ * Sprawdza, czy proces o podanym numerze działa.
+ *
+ * @param pid Numer procesu.
+ * @returns Wartość prawda, gdy proces działa.
+ */
 function isAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -147,9 +207,12 @@ function isAlive(pid: number): boolean {
 }
 
 /**
- * Katalog z plikiem `pid` przenoszony zmianą nazwy na miejsce blokady: zmiana nazwy na istniejący, niepusty katalog
- * się nie udaje, więc blokadę dostaje jeden proces, a jej plik `pid` istnieje od początku. Blokada procesu, który już
- * nie działa, jest zdejmowana.
+ * Zakłada blokadę przez atomowe przeniesienie przygotowanego katalogu z plikiem numeru procesu na miejsce blokady;
+ * blokadę procesu, który już nie działa, zdejmuje kolejna próba.
+ *
+ * @param lock Ścieżka katalogu blokady.
+ * @param content Dodatkowe pliki zapisywane w blokadzie; domyślnie brak.
+ * @returns Wartość prawda, gdy blokada została założona; fałsz, gdy posiada ją działający proces.
  */
 function acquireLock(lock: string, content: Record<string, string> = {}): boolean {
   const staged = lock + "." + randomUUID();
@@ -170,7 +233,14 @@ function acquireLock(lock: string, content: Record<string, string> = {}): boolea
   return acquireLock(lock, content);
 }
 
-/** Spłaszcza warstwy qcow2 pierwszego startu do obrazów płaskich programem qemu-img z SDK obrazu stosu. */
+/**
+ * Spłaszcza warstwy różnicowe pierwszego startu do obrazów płaskich narzędziem obrazu dysku z obrazu stosu oraz usuwa
+ * pozostałości wzorca.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param fresh Katalog budowanego wzorca.
+ * @throws AndroidError, gdy przekształcenie obrazu dysku nie powiedzie się.
+ */
 async function flattenImages(run: AndroidRun, fresh: string): Promise<void> {
   const settings = run.settings;
   const avd = join(fresh, "avd", AVD_NAME + ".avd");
@@ -189,13 +259,22 @@ async function flattenImages(run: AndroidRun, fresh: string): Promise<void> {
   }
 }
 
+/** Fakty o zbudowanym wzorcu: wiersze opisu systemu, wersja emulatora oraz pakiet obrazu systemu. */
 interface TemplateFacts {
   rows: string[];
   emulator: string;
   image: string;
 }
 
-/** Pierwszy start z obrazu systemu, ustawienia urządzenia, sieć, restart i czyste zamknięcie. */
+/**
+ * Wykonuje pierwszy start urządzenia z obrazu systemu: stosuje ustawienia urządzenia, konfiguruje sieć, ponownie
+ * uruchamia system oraz zamyka go w sposób kontrolowany.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param fresh Katalog budowanego wzorca.
+ * @param working Katalog roboczy pierwszego startu.
+ * @returns Fakty o zbudowanym wzorcu.
+ */
 async function firstBoot(run: AndroidRun, fresh: string, working: string): Promise<TemplateFacts> {
   const settings = run.settings;
   const progress = run.local.call.progress;
@@ -230,7 +309,13 @@ async function firstBoot(run: AndroidRun, fresh: string, working: string): Promi
   }
 }
 
-/** Buduje wzorzec AVD od zera przy pierwszym starcie stosu; równoległy start czeka na budowę innego procesu. */
+/**
+ * Buduje wzorzec urządzenia wirtualnego przy pierwszym starcie stosu; start równoległy oczekuje na zakończenie budowy
+ * prowadzonej przez inny proces.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @returns Wartość prawda, gdy wzorzec został zbudowany w tym wywołaniu; fałsz, gdy był już gotowy.
+ */
 async function ensureTemplate(run: AndroidRun): Promise<boolean> {
   const stateDir = run.local.stateDir;
   const lock = join(stateDir, "template.lock");
@@ -252,6 +337,13 @@ async function ensureTemplate(run: AndroidRun): Promise<boolean> {
   return false;
 }
 
+/**
+ * Buduje wzorzec urządzenia wirtualnego od zera: składa konfigurację, wykonuje pierwszy start, spłaszcza obrazy dysków,
+ * zapisuje opis wzorca oraz zamienia katalog wzorca.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @throws AndroidError, gdy pierwszy start nie utworzy kompletnego wzorca.
+ */
 async function buildTemplate(run: AndroidRun): Promise<void> {
   const settings = run.settings;
   const stateDir = run.local.stateDir;
@@ -289,6 +381,15 @@ async function buildTemplate(run: AndroidRun): Promise<void> {
   }
 }
 
+/**
+ * Kopiuje drzewo katalogu urządzenia wirtualnego, pomijając pliki stanu i blokad; obrazy dysków na najwyższym poziomie
+ * zastępuje dowiązaniami do wzorca.
+ *
+ * @param source Katalog źródłowy.
+ * @param target Katalog docelowy.
+ * @param top Znacznik najwyższego poziomu drzewa.
+ * @param settings Konfiguracja stosu Android.
+ */
 function copyTree(source: string, target: string, top: boolean, settings: AndroidSettings): void {
   mkdirSync(target, { recursive: true });
   for (const entry of readdirSync(source, { withFileTypes: true })) {
@@ -306,7 +407,15 @@ function copyTree(source: string, target: string, top: boolean, settings: Androi
   }
 }
 
-/** AVD sesji: małe pliki skopiowane, obrazy dysków jako dowiązania do wzorca (w kontenerze tylko do odczytu), ekran profilu. */
+/**
+ * Przygotowuje urządzenie wirtualne sesji na podstawie wzorca: kopiuje małe pliki, zastępuje obrazy dysków dowiązaniami
+ * do wzorca dostępnego tylko do odczytu oraz stosuje ekran profilu.
+ *
+ * @param settings Konfiguracja stosu Android.
+ * @param stateDir Katalog stanu puli.
+ * @param session Katalog sesji.
+ * @param profile Profil urządzenia.
+ */
 function prepareSessionAvd(settings: AndroidSettings, stateDir: string, session: string, profile: DeviceProfile): void {
   const target = join(session, "avd", AVD_NAME + ".avd");
   copyTree(templateAvd(stateDir), target, true, settings);
@@ -320,3 +429,11 @@ function prepareSessionAvd(settings: AndroidSettings, stateDir: string, session:
 
 export { PROFILES, systemImageParts, templateConfiguration, templateSettings, templateDir, templateReady, templateMeta, ensureTemplate, prepareSessionAvd, isAlive };
 export type { DeviceProfile };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

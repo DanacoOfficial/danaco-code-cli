@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/write (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie atomowego zapisu plików. Obsługuje tworzenie,
+//   nadpisywanie oraz dopisywanie treści, zapis wielu plików w jednej transakcji, zapis
+//   strukturalny zastępujący wartość wskazanego elementu, dobór końców wierszy oraz praw
+//   dostępu, a także kontrolę składni z wycofaniem i alarm przy niezamierzonym usunięciu
+//   elementów pliku.
+// Zależności: moduł `node:fs`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia
+//   narzędzi, funkcje analizy wpływu, składni i różnicy z programu bezpieczeństwa oraz moduły
+//   `common`, `compute`, `steps`, `target` i `pycheck` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { chmodSync, existsSync, readFileSync } from "node:fs";
 import { ToolError, defineTool } from "../../core/index.ts";
@@ -14,6 +26,7 @@ import { parseSpec, runStep } from "./steps.ts";
 import { TARGET } from "./target.ts";
 import { syntaxRunner } from "./pycheck.ts";
 
+/** Tryb zapisu pliku: utworzenie, nadpisanie całej treści, dopisanie na końcu albo dopisanie na początku. */
 type WriteMode = "create" | "overwrite" | "append" | "prepend";
 
 /** Zapis jednego pliku wyliczony przed transakcją. */
@@ -78,6 +91,17 @@ function wholeTarget(file: LoadedFile, after: string): string[] | null {
   return [OUTSIDE_ELEMENTS, ...report.touched.filter((item) => item.effect === "changed").map((item) => item.path)];
 }
 
+/**
+ * Przygotowuje zapis jednego pliku: wczytuje plik, ustala tryb i treść wynikową, sprawdza warunki
+ * zapisu oraz wyznacza cel ochrony przed niezamierzonym usunięciem elementów.
+ *
+ * @param item Pola pojedynczego zapisu.
+ * @param context Kontekst wywołania narzędzia.
+ * @param settings Ustawienia narzędzi zapisu.
+ * @param label Przedrostek komunikatów błędu wskazujący położenie pozycji w wsadzie.
+ * @returns Przygotowany zapis gotowy do transakcji.
+ * @throws Błąd narzędzia, gdy warunki zapisu nie są spełnione (plik istnieje, brak pliku, nieaktualna suma).
+ */
 function prepareWrite(item: Record<string, unknown>, context: ToolContext, settings: WriteSettings, label: string): PreparedWrite {
   const file = loadFile(context, item["file_path"], settings);
   const content = contentOf(item, context, label);
@@ -142,6 +166,17 @@ async function runWrite(input: Record<string, unknown>, context: ToolContext): P
   return serialized(context, items.map((item) => item["file_path"]), () => writeFiles(input, context, settings, items));
 }
 
+/**
+ * Przygotowuje i zapisuje jeden lub wiele plików w jednej transakcji albo zwraca podgląd zmian,
+ * z kontrolą składni, samoczynnym wycofaniem oraz wykryciem pozostawionych odwołań.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia.
+ * @param context Kontekst wywołania narzędzia.
+ * @param settings Ustawienia narzędzi zapisu.
+ * @param items Lista pozycji zapisu.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia opisującym rezultat zapisu.
+ * @throws Błąd argumentu, gdy wsad wymienia ten sam plik więcej niż raz.
+ */
 async function writeFiles(input: Record<string, unknown>, context: ToolContext, settings: WriteSettings, items: Record<string, unknown>[]): Promise<ToolResult> {
   const prepared = items.map((item, index) => prepareWrite(item, context, settings, Array.isArray(input["files"]) ? "files[" + String(index) + "]: " : ""));
   const paths = prepared.map((item) => item.file.path);
@@ -168,6 +203,7 @@ async function writeFiles(input: Record<string, unknown>, context: ToolContext, 
   return { text: rows.join("\n"), data: { status, operation: operation?.id ?? null, files: operation?.files.map((file) => ({ path: file.path, sha256: file.afterHash, added: file.added, removed: file.removed })) ?? [] } };
 }
 
+/** Definicja narzędzia `Write` udostępniającego atomowy zapis plików z ochroną przed niezamierzonym usunięciem treści. */
 const write = defineTool({
   name: "Write",
   description:
@@ -198,3 +234,11 @@ const write = defineTool({
 });
 
 export { write };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

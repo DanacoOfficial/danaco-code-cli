@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Rozbiór polecenia powłoki na polecenia proste z przypisaniami i przekierowaniami oraz znaczniki
-// użytych konstrukcji. Rozbiór niepełny albo konstrukcja nierozpoznana dają wynik nierozstrzygnięty.
+// -----------------------------------------------------------------------------
+// Moduł: shell-parser (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł rozbiera polecenie powłoki na polecenia proste wraz z przypisaniami i
+//   przekierowaniami oraz na znaczniki użytych konstrukcji; rozbiór niepełny albo konstrukcja
+//   nierozpoznana dają wynik nierozstrzygnięty.
+// Zależności: moduł korzysta z funkcji readGroup modułu config, z grupy PERMISSION, z funkcji i typów
+//   leksera modułu shell-lexer oraz z typów polecenia modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -20,7 +25,10 @@ import type {
   SimpleCommand,
 } from "./types.ts";
 
-/** Granice rozbioru: długość polecenia i głębokość zagnieżdżenia. */
+/**
+ * Granice rozbioru polecenia. Pole `maxChars` określa dopuszczalną długość polecenia, a pole
+ * `maxDepth` dopuszczalną głębokość zagnieżdżenia.
+ */
 interface ShellLimits {
   maxChars: number;
   maxDepth: number;
@@ -393,8 +401,12 @@ function rejectInput(command: string, limits: ShellLimits): string | undefined {
 }
 
 /**
- * Rozbiera polecenie. Stan nierozstrzygnięty niesie pierwszy powód oraz polecenia, które udało się
- * odczytać; polecenie dłuższe niż granica jest czytane tylko do granicy.
+ * Rozbiera polecenie powłoki. Stan nierozstrzygnięty niesie pierwszy powód oraz polecenia, które
+ * udało się odczytać; polecenie dłuższe niż granica jest czytane wyłącznie do granicy.
+ *
+ * @param command Treść polecenia powłoki.
+ * @param limits Granice rozbioru polecenia.
+ * @returns Wynik analizy polecenia obejmujący polecenia proste, konstrukcje oraz stan rozbioru.
  */
 function analyzeCommand(command: string, limits: ShellLimits): CommandAnalysis {
   const collector: Collector = {
@@ -416,6 +428,12 @@ function analyzeCommand(command: string, limits: ShellLimits): CommandAnalysis {
   return { status: "undetermined", commands, constructs, reason: collector.flaw };
 }
 
+/**
+ * Tworzy analizator poleceń powłoki związany z zadanymi granicami rozbioru.
+ *
+ * @param limits Granice rozbioru polecenia.
+ * @returns Analizator poleceń powłoki.
+ */
 function createCommandAnalyzer(limits: ShellLimits): CommandAnalyzer {
   return { analyze: (command) => analyzeCommand(command, limits) };
 }
@@ -425,7 +443,13 @@ function positiveInteger(value: number, fallback: number): number {
   return whole >= 1 ? whole : fallback;
 }
 
-/** Granice z grupy PERMISSION; wartość niedodatnia albo nieliczbowa ustępuje wartości domyślnej klucza. */
+/**
+ * Wyznacza granice rozbioru z grupy konfiguracji PERMISSION; wartość niedodatnia albo nieliczbowa
+ * ustępuje wartości domyślnej odpowiedniego klucza.
+ *
+ * @param env źródło zmiennych konfiguracji.
+ * @returns Granice rozbioru polecenia.
+ */
 function shellLimitsFromConfig(env: EnvSource): ShellLimits {
   const values = readGroup(PERMISSION, env);
   return {
@@ -436,3 +460,11 @@ function shellLimitsFromConfig(env: EnvSource): ShellLimits {
 
 export { analyzeCommand, createCommandAnalyzer, shellLimitsFromConfig };
 export type { ShellLimits };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

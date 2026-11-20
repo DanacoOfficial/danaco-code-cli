@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: turn (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi tury agentów w tle: kolejkuje tury jednego agenta, uruchamia
+//   proces Code CLI, śledzi kroki, koszt i budżet, zatrzymuje tury na żądanie oraz rozstrzyga ich
+//   stan końcowy i zapisuje wynik.
+// Zależności: klasa błędu i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów
+//   `report`, `settings` i `store`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../core/index.ts";
 import type { EnvSource, SpawnOutcome, ToolContext } from "../core/index.ts";
@@ -27,6 +36,13 @@ const generations = new Map<string, number>();
 /** Sygnały zatrzymania tur prowadzonych w zadaniu innego narzędzia; zatrzymanie agenta nie kończy wtedy całego zadania. */
 const turnControllers = new Map<string, AbortController>();
 
+/**
+ * Wyznacza klucz identyfikujący agenta w strukturach procesu na podstawie jego katalogu.
+ *
+ * @param store Magazyn agentów sesji.
+ * @param number Numer agenta.
+ * @returns Klucz agenta równy ścieżce jego katalogu.
+ */
 function agentKey(store: AgentStore, number: number): string {
   return store.directory(number);
 }
@@ -43,7 +59,14 @@ function invalidateQueued(runtime: AgentsRuntime, record: AgentRecord): void {
   runtime.store.save({ ...record, generation, updatedAt: runtime.context.clock.now() });
 }
 
-/** Ustawia czynność w kolejce agenta: tury jednego agenta wykonują się kolejno, bez odpytywania stanu. */
+/**
+ * Ustawia czynność w kolejce tur agenta tak, aby tury jednego agenta wykonywały się kolejno bez odpytywania stanu.
+ *
+ * @param store Magazyn agentów sesji.
+ * @param number Numer agenta, do którego kolejki dodawana jest czynność.
+ * @param action Czynność prowadząca turę agenta.
+ * @returns Obietnica wyniku czynności; koniec kolejki jest aktualizowany niezależnie od jej powodzenia.
+ */
 function enqueueTurn<T>(store: AgentStore, number: number, action: () => Promise<T>): Promise<T> {
   const key = agentKey(store, number);
   const previous = queueTails.get(key) ?? Promise.resolve();
@@ -80,6 +103,13 @@ function stopCurrentTurn(runtime: AgentsRuntime, record: AgentRecord, reason: st
   return abortTurn(runtime, record.number, record.currentWork, reason);
 }
 
+/**
+ * Buduje jednowierszowy opis pojedynczego bloku treści zdarzenia asystenta.
+ *
+ * @param block Blok treści zdarzenia strumienia.
+ * @param limit Najwyższa liczba znaków opisu.
+ * @returns Opis bloku tekstowego lub użycia narzędzia albo wartość `null` dla bloków bez treści.
+ */
 function textBlock(block: Record<string, unknown>, limit: number): string | null {
   if (block["type"] === "text" && String(block["text"] ?? "").trim() !== "") return "pisze: " + oneLine(String(block["text"]), limit);
   if (block["type"] !== "tool_use") return null;
@@ -165,7 +195,14 @@ class TurnTracker {
   }
 }
 
-/** Zmienne procesu agenta: znacznik podagenta, dane agenta i zmienne przekazane decyzją Operatora. */
+/**
+ * Składa zmienne środowiskowe procesu agenta: znacznik podagenta, dane agenta oraz zmienne
+ * przekazywane zgodnie z ustawieniami Operatora.
+ *
+ * @param runtime Zależności wywołania, w tym ustawienia Operatora i kontekst.
+ * @param record Wpis agenta, dla którego składane jest środowisko.
+ * @returns Zestaw zmiennych środowiskowych procesu agenta.
+ */
 function agentEnvironment(runtime: AgentsRuntime, record: AgentRecord): EnvSource {
   const env: EnvSource = {
     DANACO_SUBAGENT: "1",
@@ -202,6 +239,14 @@ interface TurnVerdict {
   text: string;
 }
 
+/**
+ * Rozstrzyga stan końcowy tury na podstawie śledzenia zdarzeń, wyniku procesu i ewentualnego powodu zatrzymania.
+ *
+ * @param tracker Obiekt śledzący przebieg tury wraz ze zdarzeniem wyniku.
+ * @param outcome Wynik uruchomionego procesu Code CLI.
+ * @param reason Powód zatrzymania tury, jeśli został zgłoszony.
+ * @returns Rozstrzygnięcie tury ze stanem końcowym, opisem błędu i treścią wyniku.
+ */
 function turnVerdict(tracker: TurnTracker, outcome: SpawnOutcome, reason: string | undefined): TurnVerdict {
   const event = tracker.resultEvent;
   const text = event === null ? "" : String(event["result"] ?? "");
@@ -272,3 +317,11 @@ async function runTurn(runtime: AgentsRuntime, number: number, prompt: string): 
 
 export { armOwnStop, costCeiling, enqueueTurn, invalidateQueued, queueSettled, runTurn, stepDescription, stopCurrentTurn, turnRefusal };
 export type { AgentsRuntime };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

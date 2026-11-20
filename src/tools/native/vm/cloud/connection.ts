@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/cloud/connection — transport protokołu puli chmurowej.
+ *
+ * Odpowiedzialność: moduł nawiązuje połączenie z usługą puli chmurowej z weryfikacją certyfikatu transportu
+ * szyfrowanego, uwierzytelnia je, buforuje odebrane bajty, odczytuje wiersze ramek i dane o znanej długości,
+ * zapisuje żądania z obsługą przeciwciśnienia oraz wymienia ramki protokołu, zapisując dane odpowiedzi do plików.
+ *
+ * Zależności: moduł korzysta z typów gniazda środowiska uruchomieniowego, z operacji systemu plików, z typu zegara,
+ * ze stałej rozmiaru porcji oraz z typu celu połączenia.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { Socket, SocketHandler } from "bun";
 import { closeSync, constants, createReadStream, openSync, writeSync } from "node:fs";
@@ -9,12 +21,13 @@ import { CHUNK } from "../archive.ts";
 import type { Target } from "./endpoint.ts";
 
 /**
- * Etap błędu: `connect` (nawiązanie połączenia, wolno ponowić), `tls` (odrzucony certyfikat, bez ponowienia), `auth`
- * (odmowa uwierzytelnienia), `timeout` i `aborted` (limit czasu operacji, zatrzymanie zadania), `refused` (odmowa
- * chmury), `protocol`, `limit`, `archive`.
+ * Etap błędu połączenia. Wartości rozróżniają nawiązanie połączenia dopuszczające ponowienie, odrzucenie certyfikatu
+ * transportu szyfrowanego, odmowę uwierzytelnienia, przekroczenie czasu i zatrzymanie zadania, odmowę usługi oraz
+ * błędy protokołu, limitu i archiwum.
  */
 type Stage = "connect" | "tls" | "auth" | "timeout" | "aborted" | "refused" | "protocol" | "limit" | "archive";
 
+/** Błąd operacji chmurowej z oznaczeniem etapu, na którym wystąpił. */
 class CloudError extends Error {
   readonly stage: Stage;
 
@@ -29,7 +42,10 @@ const DATA_MODE = 0o600;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** Bajty odebrane z gniazda; czyta wiersze ramek i dane o znanej długości. */
+/**
+ * Bufor bajtów odebranych z gniazda. Udostępnia odczyt wierszy ramek oraz danych o znanej długości, oczekując na kolejne
+ * bajty, gdy jest ich zbyt mało.
+ */
 class ByteQueue {
   #chunks: Uint8Array[] = [];
   #size = 0;
@@ -39,6 +55,7 @@ class ByteQueue {
   #failure: CloudError | null = null;
   #wake: (() => void) | null = null;
 
+  /** Dołącza porcję odebranych bajtów do bufora i budzi oczekujący odczyt. */
   push(chunk: Uint8Array): void {
     if (chunk.byteLength === 0) return;
     this.#chunks.push(chunk);
@@ -47,20 +64,24 @@ class ByteQueue {
     this.#notify();
   }
 
+  /** Zwraca łączną liczbę bajtów odebranych do bufora. */
   get total(): number {
     return this.#total;
   }
 
+  /** Oznacza zakończenie strumienia, opcjonalnie z błędem, i budzi oczekujący odczyt. */
   end(failure: CloudError | null): void {
     this.#ended = true;
     this.#failure ??= failure;
     this.#notify();
   }
 
+  /** Zwraca błąd zakończenia strumienia albo wartość pustą. */
   get failure(): CloudError | null {
     return this.#failure;
   }
 
+  /** Informuje, czy strumień został zakończony. */
   get ended(): boolean {
     return this.#ended;
   }
@@ -115,8 +136,13 @@ class ByteQueue {
   }
 
   /**
-   * Następny wiersz bez znaku końca; `null` po zamknięciu bez danych. Wiersz dłuższy niż `max` jest błędem protokołu.
-   * Ramki odebrane przed zerwaniem połączenia są oddawane przed błędem, żeby odmowa chmury nie ginęła za błędem zapisu.
+   * Odczytuje następny wiersz bez znaku końca; zwraca wartość pustą po zamknięciu strumienia bez danych. Wiersz dłuższy
+   * niż dopuszczalna długość jest błędem protokołu. Ramki odebrane przed zerwaniem połączenia są oddawane przed błędem,
+   * aby odmowa usługi nie ginęła za błędem zapisu.
+   *
+   * @param max Maksymalna dopuszczalna długość wiersza w bajtach.
+   * @returns Odczytany wiersz albo wartość pusta po zamknięciu bez danych.
+   * @throws CloudError, gdy wiersz przekracza długość albo strumień zostaje przerwany.
    */
   async line(max: number): Promise<string | null> {
     for (;;) {
@@ -136,6 +162,13 @@ class ByteQueue {
     }
   }
 
+  /**
+   * Odczytuje zadaną liczbę bajtów, oczekując na ich odbiór.
+   *
+   * @param count Liczba bajtów do odczytania.
+   * @returns Odczytane bajty.
+   * @throws CloudError, gdy strumień zostaje przerwany przed odebraniem wszystkich bajtów.
+   */
   async bytes(count: number): Promise<Uint8Array> {
     for (;;) {
       if (this.#size >= count) return this.#take(count);
@@ -145,7 +178,13 @@ class ByteQueue {
     }
   }
 
-  /** Przekazuje `count` bajtów porcjami w kolejności odbioru, bez sklejania ich w pamięci. */
+  /**
+   * Przekazuje zadaną liczbę bajtów porcjami w kolejności odbioru, bez sklejania ich w pamięci.
+   *
+   * @param count Liczba bajtów do przekazania.
+   * @param write Funkcja odbierająca kolejne porcje bajtów.
+   * @throws CloudError, gdy strumień zostaje przerwany przed przekazaniem wszystkich bajtów.
+   */
   async pipe(count: number, write: (chunk: Uint8Array) => void): Promise<void> {
     let left = count;
     while (left > 0) {
@@ -163,6 +202,7 @@ class ByteQueue {
   }
 }
 
+/** Opcje nawiązania połączenia: cel połączenia, zegar, sygnał przerwania oraz limit czasu nawiązania. */
 interface ConnectOptions {
   target: Target;
   clock: Clock;
@@ -170,12 +210,20 @@ interface ConnectOptions {
   connectTimeoutMs: number;
 }
 
-/** Przyczyna przerwania z sygnału operacji: limit czasu albo zatrzymanie zadania. */
+/**
+ * Wyprowadza przyczynę przerwania z sygnału operacji: przekroczenie czasu albo zatrzymanie zadania.
+ *
+ * @param signal Sygnał przerwania operacji.
+ * @returns Błąd opisujący przyczynę przerwania.
+ */
 function abortReason(signal: AbortSignal): CloudError {
   return signal.reason instanceof CloudError ? signal.reason : new CloudError("aborted", "operacja przerwana");
 }
 
-/** Otwarte połączenie z chmurą: zapis z obsługą przeciwciśnienia, odczyt wierszy i danych, liczniki bajtów. */
+/**
+ * Otwarte połączenie z usługą puli chmurowej. Udostępnia zapis z obsługą przeciwciśnienia, odczyt wierszy i danych oraz
+ * liczniki przesłanych i odebranych bajtów.
+ */
 class BrokerConnection {
   readonly #socket: Socket<undefined>;
   readonly #queue: ByteQueue;
@@ -183,6 +231,13 @@ class BrokerConnection {
   #drained: (() => void) | null = null;
   sent = 0;
 
+  /**
+   * Tworzy połączenie na podstawie otwartego gniazda, bufora odebranych bajtów oraz sygnału przerwania.
+   *
+   * @param socket Otwarte gniazdo połączenia.
+   * @param queue Bufor odebranych bajtów.
+   * @param signal Sygnał przerwania operacji.
+   */
   constructor(socket: Socket<undefined>, queue: ByteQueue, signal: AbortSignal) {
     this.#socket = socket;
     this.#queue = queue;
@@ -192,23 +247,35 @@ class BrokerConnection {
 
   readonly #onAbort = (): void => this.fail(abortReason(this.#signal));
 
+  /** Zwraca łączną liczbę odebranych bajtów. */
   get received(): number {
     return this.#queue.total;
   }
 
+  /** Budzi oczekujący zapis po opróżnieniu bufora gniazda. */
   drain(): void {
     const drained = this.#drained;
     this.#drained = null;
     drained?.();
   }
 
-  /** Kończy połączenie błędem: oczekujący odczyt i zapis dostają ten błąd. */
+  /**
+   * Kończy połączenie błędem; oczekujący odczyt i zapis otrzymują ten błąd.
+   *
+   * @param error Błąd kończący połączenie.
+   */
   fail(error: CloudError): void {
     this.#queue.end(error);
     this.drain();
     this.#socket.terminate();
   }
 
+  /**
+   * Zapisuje bajty do połączenia z obsługą przeciwciśnienia gniazda.
+   *
+   * @param bytes Bajty do zapisania.
+   * @throws CloudError, gdy połączenie zostanie zamknięte podczas wysyłania.
+   */
   async write(bytes: Uint8Array): Promise<void> {
     let offset = 0;
     while (offset < bytes.byteLength) {
@@ -220,30 +287,58 @@ class BrokerConnection {
     this.sent += bytes.byteLength;
   }
 
-  /** Wysyła plik porcjami z obsługą przeciwciśnienia gniazda; pamięć nie zależy od rozmiaru pliku. */
+  /**
+   * Wysyła plik porcjami z obsługą przeciwciśnienia gniazda; zużycie pamięci nie zależy od rozmiaru pliku.
+   *
+   * @param path Ścieżka pliku do wysłania.
+   */
   async writeFile(path: string): Promise<void> {
     for await (const chunk of createReadStream(path, { highWaterMark: CHUNK })) await this.write(chunk as Uint8Array);
   }
 
+  /**
+   * Odczytuje następny wiersz ramki z połączenia.
+   *
+   * @param max Maksymalna dopuszczalna długość wiersza w bajtach.
+   * @returns Odczytany wiersz albo wartość pusta po zamknięciu bez danych.
+   */
   line(max: number): Promise<string | null> {
     return this.#queue.line(max);
   }
 
+  /**
+   * Odczytuje zadaną liczbę bajtów z połączenia.
+   *
+   * @param count Liczba bajtów do odczytania.
+   * @returns Odczytane bajty.
+   */
   bytes(count: number): Promise<Uint8Array> {
     return this.#queue.bytes(count);
   }
 
+  /**
+   * Przekazuje zadaną liczbę bajtów z połączenia porcjami.
+   *
+   * @param count Liczba bajtów do przekazania.
+   * @param write Funkcja odbierająca kolejne porcje bajtów.
+   */
   pipe(count: number, write: (chunk: Uint8Array) => void): Promise<void> {
     return this.#queue.pipe(count, write);
   }
 
+  /** Zamyka połączenie i odłącza obsługę sygnału przerwania. */
   close(): void {
     this.#signal.removeEventListener("abort", this.#onAbort);
     this.#socket.end();
   }
 }
 
-/** Opis błędu nawiązania połączenia bez szczegółów obiektu błędu. */
+/**
+ * Składa opis błędu nawiązania połączenia bez ujawniania szczegółów obiektu błędu.
+ *
+ * @param error Wartość błędu nawiązania połączenia.
+ * @returns Opis błędu nawiązania połączenia.
+ */
 function connectText(error: unknown): string {
   const code = typeof error === "object" && error !== null && "code" in error ? String((error as { code: unknown }).code) : "";
   const known: Record<string, string> = { ENOENT: "brak gniazda", ECONNREFUSED: "połączenie odrzucone", EACCES: "brak dostępu do gniazda", ETIMEDOUT: "brak odpowiedzi hosta" };
@@ -251,8 +346,12 @@ function connectText(error: unknown): string {
 }
 
 /**
- * Nawiązuje połączenie w limicie czasu; dla tls czeka na uzgodnienie z weryfikacją certyfikatu (zapis przed nim
- * Bun odrzuca), dla unix i tcp na otwarcie gniazda.
+ * Nawiązuje połączenie w zadanym limicie czasu; dla transportu szyfrowanego oczekuje na uzgodnienie z weryfikacją
+ * certyfikatu, a dla gniazda uniksowego oraz transportu lokalnego na otwarcie gniazda.
+ *
+ * @param options Opcje nawiązania połączenia.
+ * @returns Otwarte połączenie z usługą puli chmurowej.
+ * @throws CloudError, gdy nawiązanie połączenia nie powiedzie się albo certyfikat zostanie odrzucony.
  */
 function connect(options: ConnectOptions): Promise<BrokerConnection> {
   const { target, clock, signal } = options;
@@ -329,11 +428,18 @@ function connect(options: ConnectOptions): Promise<BrokerConnection> {
   });
 }
 
+/** Koduje wiersz żądania jako dokument JSON zakończony znakiem końca wiersza. */
 function encodeLine(value: Record<string, unknown>): Uint8Array {
   return encoder.encode(JSON.stringify(value) + "\n");
 }
 
-/** Ramka odpowiedzi jako obiekt JSON z polem `typ`. */
+/**
+ * Rozpoznaje ramkę odpowiedzi jako obiekt JSON z polem rodzaju.
+ *
+ * @param line Wiersz ramki odpowiedzi.
+ * @returns Rekord pól ramki odpowiedzi.
+ * @throws CloudError, gdy ramka nie jest poprawnym obiektem JSON.
+ */
 function parseFrame(line: string): Record<string, unknown> {
   let value: unknown;
   try {
@@ -345,6 +451,7 @@ function parseFrame(line: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/** Żądanie uwierzytelnienia: wiersz uwierzytelnienia, limit czasu, maksymalna długość ramki oraz zegar. */
 interface AuthRequest {
   line: Record<string, unknown>;
   timeoutMs: number;
@@ -354,7 +461,14 @@ interface AuthRequest {
 
 const CLOSED_BEFORE_AUTH = "połączenie zamknięte przed uwierzytelnieniem";
 
-/** Wiersz uwierzytelnienia i odpowiedź `uwierzytelniono`; zamknięcie przed odpowiedzią jest błędem nawiązania połączenia. */
+/**
+ * Wysyła wiersz uwierzytelnienia i oczekuje na potwierdzenie; zamknięcie połączenia przed odpowiedzią jest błędem
+ * nawiązania połączenia.
+ *
+ * @param connection Otwarte połączenie z usługą puli chmurowej.
+ * @param request Żądanie uwierzytelnienia.
+ * @throws CloudError, gdy uwierzytelnienie zostanie odrzucone albo połączenie zostanie zamknięte przed odpowiedzią.
+ */
 async function authenticate(connection: BrokerConnection, request: AuthRequest): Promise<void> {
   const cancel = request.clock.setTimeout(() => connection.fail(new CloudError("connect", "brak odpowiedzi na uwierzytelnienie w " + request.timeoutMs / 1000 + " s")), request.timeoutMs);
   let line: string | null;
@@ -373,15 +487,19 @@ async function authenticate(connection: BrokerConnection, request: AuthRequest):
   throw new CloudError("auth", "nieoczekiwana odpowiedź na uwierzytelnienie");
 }
 
-/** Plik wysyłany po nagłówku jako dane żądania (pole `rozmiar`). */
+/** Plik przekazywany po nagłówku jako dane żądania wraz z jego rozmiarem. */
 interface Upload {
   path: string;
   size: number;
 }
 
+/**
+ * Opcje wymiany żądania. Pola wskazują opcjonalny plik danych żądania, funkcję ścieżki pliku dla danych kolejnej ramki,
+ * granice nagłówka, ramki i danych oraz funkcje odbioru postępu i wyjścia.
+ */
 interface ExchangeOptions {
   upload?: Upload;
-  /** Ścieżka nowego pliku na dane `n`-tej ramki `dane` odpowiedzi. */
+  /** Funkcja zwracająca ścieżkę nowego pliku na dane kolejnej ramki danych odpowiedzi. */
   spool(index: number): string;
   headerMax: number;
   frameMax: number;
@@ -390,7 +508,7 @@ interface ExchangeOptions {
   output(text: string): void;
 }
 
-/** Odpowiedź: `data` to pliki z danymi kolejnych ramek `dane`; usuwa je łącze po zakończeniu operacji. */
+/** Odpowiedź wymiany: znacznik powodzenia, wynik, komunikat błędu oraz ścieżki plików z danymi ramek. */
 interface Reply {
   ok: boolean;
   result: unknown;
@@ -398,7 +516,13 @@ interface Reply {
   data: string[];
 }
 
-/** Dane ramki zapisywane porcjami do nowego pliku z prawami 0600. */
+/**
+ * Zapisuje dane ramki porcjami do nowego pliku o prawach ograniczonych do konta i grupy pliku.
+ *
+ * @param connection Otwarte połączenie z usługą puli chmurowej.
+ * @param size Rozmiar danych ramki w bajtach.
+ * @param path Ścieżka pliku docelowego.
+ */
 async function receiveData(connection: BrokerConnection, size: number, path: string): Promise<void> {
   const descriptor = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, DATA_MODE);
   try {
@@ -411,7 +535,16 @@ async function receiveData(connection: BrokerConnection, size: number, path: str
   }
 }
 
-/** Żądanie (wiersz JSON i opcjonalne dane z pliku) oraz ramki odpowiedzi do ramki `koniec`; dane odpowiedzi trafiają do plików. */
+/**
+ * Wysyła żądanie jako wiersz JSON z opcjonalnymi danymi z pliku oraz odbiera ramki odpowiedzi do ramki końcowej; dane
+ * odpowiedzi zapisywane są do plików.
+ *
+ * @param connection Otwarte połączenie z usługą puli chmurowej.
+ * @param header Nagłówek żądania.
+ * @param options Opcje wymiany żądania.
+ * @returns Odpowiedź wymiany wraz ze ścieżkami plików danych.
+ * @throws CloudError, gdy nagłówek przekracza limit, dane przekraczają limit albo połączenie zostanie przerwane.
+ */
 async function exchange(connection: BrokerConnection, header: Record<string, unknown>, options: ExchangeOptions): Promise<Reply> {
   const line = encodeLine(options.upload === undefined ? header : { ...header, rozmiar: options.upload.size });
   if (line.byteLength > options.headerMax) throw new CloudError("limit", "nagłówek żądania ma " + line.byteLength + " bajtów, limit " + options.headerMax + " (DANACO_VM_CLOUD_HEADER_MAX_BYTES)");
@@ -446,3 +579,11 @@ async function exchange(connection: BrokerConnection, header: Record<string, unk
 
 export { CloudError, ByteQueue, BrokerConnection, abortReason, connect, authenticate, exchange, encodeLine, parseFrame };
 export type { Stage, ConnectOptions, AuthRequest, ExchangeOptions, Reply, Upload };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

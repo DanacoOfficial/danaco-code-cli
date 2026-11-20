@@ -1,18 +1,31 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: registry (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi rejestr definicji narzędzi natywnych z kontrolą nazw i zakazem
+//   powtórzeń, waliduje wejście wywołania względem schematu narzędzia lub wybranego polecenia,
+//   dodaje do schematu wspólny parametr limitu znaków oraz składa definicje narzędzi w postać
+//   przekazywaną w żądaniu interfejsu programowego, usuwając z niej powtórzenia opisów pól.
+// Zależności: klasa błędu narzędzia oraz funkcje walidacji i wyboru polecenia z modułu kontraktu,
+//   kontrola nazw programów i narzędzi z modułu nazewnictwa oraz nazwa wspólnego parametru limitu z
+//   modułu wyniku.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, issuesText, selectedCommand, validateInput } from "./contract.ts";
 import type { JsonSchemaObject, JsonSchemaProperty, ToolDefinition } from "./contract.ts";
 import { programProblems, toolProblems } from "./naming.ts";
 import { LIMIT_PARAMETER } from "./result.ts";
 
+/** Definicja narzędzia w postaci przekazywanej w żądaniu interfejsu programowego: nazwa, opis i schemat wejścia. */
 interface WireTool {
   name: string;
   description: string;
   input_schema: JsonSchemaObject;
 }
 
+/** Wynik walidacji wywołania: wybrane polecenie (albo jego brak) oraz zweryfikowana mapa wejścia. */
 interface ValidatedCall {
   command: string | null;
   input: Record<string, unknown>;
@@ -85,6 +98,14 @@ class ToolRegistry {
   readonly #tools = new Map<string, ToolDefinition>();
   readonly #programs = new Map<string, string>();
 
+  /**
+   * Rejestruje definicję narzędzia pod jej nazwą, wiążąc ją z programem źródłowym.
+   *
+   * @param program Nazwa programu dostarczającego narzędzie.
+   * @param tool Definicja rejestrowanego narzędzia.
+   * @throws ToolError o kodzie `naming_violation`, gdy nazwa programu lub narzędzia narusza reguły
+   *   nazewnictwa, oraz o kodzie `duplicate_tool`, gdy narzędzie o tej nazwie jest już zarejestrowane.
+   */
   register(program: string, tool: ToolDefinition): void {
     const problems = [...programProblems(program), ...toolProblems(tool)];
     if (problems.length > 0) throw new ToolError("naming_violation", problems.join("; "));
@@ -93,26 +114,32 @@ class ToolRegistry {
     this.#programs.set(tool.name, program);
   }
 
+  /** Rejestruje kolejno wszystkie definicje narzędzi pochodzące z jednego programu. */
   registerAll(program: string, tools: readonly ToolDefinition[]): void {
     for (const tool of tools) this.register(program, tool);
   }
 
+  /** Zwraca definicję narzędzia o podanej nazwie albo `undefined`, gdy narzędzie nie jest zarejestrowane. */
   get(name: string): ToolDefinition | undefined {
     return this.#tools.get(name);
   }
 
+  /** Zwraca nazwę programu, który dostarczył narzędzie o podanej nazwie, albo `undefined`. */
   program(name: string): string | undefined {
     return this.#programs.get(name);
   }
 
+  /** Zwraca posortowaną rosnąco listę nazw zarejestrowanych narzędzi. */
   names(): string[] {
     return [...this.#tools.keys()].sort();
   }
 
+  /** Zwraca definicje wszystkich zarejestrowanych narzędzi uporządkowane według nazwy. */
   list(): ToolDefinition[] {
     return this.names().flatMap((name) => this.#tools.get(name) ?? []);
   }
 
+  /** Grupuje definicje zarejestrowanych narzędzi według programu źródłowego. */
   byProgram(): Record<string, ToolDefinition[]> {
     const groups: Record<string, ToolDefinition[]> = {};
     for (const tool of this.list()) (groups[this.#programs.get(tool.name) ?? ""] ??= []).push(tool);
@@ -127,3 +154,11 @@ class ToolRegistry {
 
 export { ToolRegistry, validateCall, withLimit, compactItems };
 export type { WireTool, ValidatedCall };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

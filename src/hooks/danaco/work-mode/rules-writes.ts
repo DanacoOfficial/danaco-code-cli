@@ -1,10 +1,14 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/rules-writes.
 //
-// Rozpoznanie zapisu w poleceniach powłoki: edycja w miejscu, polecenia zmieniające pliki i cele
-// zapisu.
+// Odpowiedzialność: moduł rozpoznaje zapis w poleceniach powłoki — edycję pliku w miejscu, polecenia
+// zmieniające, przenoszące i usuwające pliki oraz cele zapisu, w tym przekierowania wyjścia.
+//
+// Zależności: moduły python-format i python-regex oraz moduł work-mode/rules-parse.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { pythonStripChars } from "../python-format.ts";
 import { pythonRegex } from "../python-regex.ts";
@@ -121,3 +125,8 @@ function writeTargets(text: string): string[] {
 
 export { EXCHANGE, EXCHANGE_ALL_TARGETS, editInPlace, writes, textWrites, commandWriteTargets, writeTargets };
 export type { InPlaceEdit };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

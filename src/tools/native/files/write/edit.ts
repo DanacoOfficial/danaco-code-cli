@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/edit (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie edycji pliku z ochroną przed zmianą poza celem.
+//   Obsługuje zamianę fragmentu odporną na różnice białych znaków, zmianę zakresu wierszy,
+//   wstawienie przy kotwicy, cel strukturalny oraz tryby podglądu, zapisu transakcyjnego,
+//   planu zmiany wielu plików i jego wykonania, a także cofnięcie operacji. Zapis jest
+//   wstrzymywany alarmem, gdy zmiana wykracza poza cel, i wycofywany przy nowym błędzie składni.
+// Zależności: funkcje definicji narzędzia, błędu i typy z sektora rdzenia narzędzi, funkcje
+//   bezpieczeństwa i różnicy z programu bezpieczeństwa oraz moduły `common`, `compute`, `plan`
+//   i `steps` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineCommandTool } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
@@ -54,6 +66,15 @@ function creation(file: LoadedFile, specs: readonly ChangeSpec[]): FileComputati
   return { file, after: spec.new_string, step, target: null };
 }
 
+/**
+ * Cofa wskazaną operację zapisu, przywracając poprzednią treść objętych nią plików.
+ *
+ * @param reference Identyfikator operacji w postaci `op-N` albo wartość `last`.
+ * @param context Kontekst wywołania narzędzia dostarczający warstwę bezpieczeństwa i kontrolę zapisu.
+ * @param settings Ustawienia narzędzi zapisu.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia opisującym rezultat cofnięcia.
+ * @throws Błąd argumentu, gdy wskazanie operacji ma niepoprawną postać.
+ */
 async function undoOperation(reference: string, context: ToolContext, settings: WriteSettings): Promise<ToolResult> {
   if (reference !== "last" && !/^op-\d+$/.test(reference)) throw new ToolError("invalid_argument", "undo przyjmuje identyfikator operacji op-N albo last.", "Pełne cofanie daje narzędzie Undo.");
   const changes = openSafety(context).changes;
@@ -66,6 +87,15 @@ async function undoOperation(reference: string, context: ToolContext, settings: 
   return { text: "OK cofnięto " + undone + " plików " + String(done.operation.files.length) + " op=" + done.operation.id, data: { status: "undone", operation: done.operation.id } };
 }
 
+/**
+ * Składa wiersze różnicy do wyniku zmiany zgodnie z żądanym trybem i poziomem szczegółowości.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (tryb różnicy, poziom szczegółowości).
+ * @param change Wyliczona zmiana pliku z treścią przed i po.
+ * @param settings Ustawienia narzędzi zapisu.
+ * @param diffPath Ścieżka pliku z pełną różnicą albo wartość `null`.
+ * @returns Wiersze różnicy albo lista pusta, gdy różnica nie jest pokazywana.
+ */
 function diffRows(input: Record<string, unknown>, change: FileComputation, settings: WriteSettings, diffPath: string | null): string[] {
   if (input["verbosity"] === "quiet" || input["diff"] === "none") return [];
   if (input["diff"] === "unified") return [unifiedDiff(change.file.text, change.after, change.file.path, typeof input["context_lines"] === "number" ? input["context_lines"] : 0).trimEnd()];
@@ -86,6 +116,13 @@ async function appliedResult(input: Record<string, unknown>, context: ToolContex
   return { text: lines.join("\n"), data };
 }
 
+/**
+ * Składa wynik podglądu zmiany bez zapisu pliku wraz z różnicą i notami dopasowania.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (tryb różnicy, liczba wierszy kontekstu).
+ * @param change Wyliczona zmiana pliku z treścią przed i po.
+ * @returns Wynik narzędzia opisujący podgląd zmiany.
+ */
 function previewResult(input: Record<string, unknown>, change: FileComputation): ToolResult {
   const context = typeof input["context_lines"] === "number" ? input["context_lines"] : 3;
   const body = input["diff"] === "none" ? "" : "\n" + unifiedDiff(change.file.text, change.after, change.file.path, context).trimEnd();
@@ -101,6 +138,15 @@ async function runEdit(input: Record<string, unknown>, context: ToolContext): Pr
   return serialized(context, [input["file_path"]], () => editFile(input, context, settings));
 }
 
+/**
+ * Realizuje zmianę jednego pliku: wczytuje plik, wylicza zmianę, wykrywa brak zmian, a następnie
+ * zapisuje ją transakcyjnie albo zwraca podgląd, z kontrolą składni i obsługą utworzenia pliku.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia.
+ * @param context Kontekst wywołania narzędzia.
+ * @param settings Ustawienia narzędzi zapisu.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia opisującym rezultat zmiany.
+ */
 async function editFile(input: Record<string, unknown>, context: ToolContext, settings: WriteSettings): Promise<ToolResult> {
   const file = loadFile(context, input["file_path"], settings);
   const specs = editSpecs(input, settings);
@@ -122,6 +168,7 @@ async function editFile(input: Record<string, unknown>, context: ToolContext, se
   return appliedResult(input, context, change, result, settings);
 }
 
+/** Definicja narzędzia `Edit` udostępniającego edycję plików z ochroną przed zmianą poza celem. */
 const edit = defineCommandTool({
   name: "Edit",
   description:
@@ -166,3 +213,11 @@ const edit = defineCommandTool({
 });
 
 export { edit };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,8 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Czas oczekiwania przed kolejną próbą żądania: wzrost wykładniczy z sufitem i losowym rozrzutem.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: shared/backoff — obliczanie opóźnienia przed ponowieniem żądania.
+ *
+ * Odpowiedzialność: wyznacza czas oczekiwania przed kolejną próbą wykonania żądania według
+ * schematu wzrostu wykładniczego z górnym ograniczeniem oraz z opcjonalnym losowym rozrzutem,
+ * co ogranicza zjawisko jednoczesnego ponawiania prób przez wiele klientów.
+ *
+ * Zależności: brak zależności zewnętrznych; moduł korzysta wyłącznie z typów wbudowanych.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 /**
  * Sposób losowego rozrzutu opóźnienia: `none` — brak; `proportional` — dodaje do opóźnienia
@@ -54,3 +62,11 @@ function backoff(input: BackoffInput): number {
 
 export { backoff };
 export type { BackoffInput, Jitter };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Oprogramowanie własnościowe; użycie, zwielokrotnianie i rozpowszechnianie wyłącznie na
+ * warunkach umowy licencyjnej zawartej z Danaco.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

@@ -1,9 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Magazyny tożsamości sesji (identyfikator, rodzic, projekt, przejścia między sesjami) oraz historii
-// tur rozmowy (otwieranie i zamykanie tur, żądania, kompaktacja, rozgałęzienia i cofanie).
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: history (sektor core Danaco Code).
+// Odpowiedzialność: moduł implementuje dwa magazyny stanu. Magazyn tożsamości sesji śledzi
+//   identyfikator, rodzica, projekt oraz przejścia między sesjami, a magazyn historii tur śledzi
+//   otwieranie i zamykanie tur, przypisywanie żądań, kompaktację, rozgałęzienia oraz cofanie.
+// Zależności: konstruktory wyniku `err` i `ok`, generator identyfikatorów `newId` oraz typ `Result`
+//   z sektora współdzielonego, typ `CoreConfig`, typ `EnvelopedEvent`, typy magazynu z modułu
+//   `store`, wartości `HEALTH_OK` i `violations` oraz klasa błędu `CoreError`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, newId, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -13,27 +20,39 @@ import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, V
 import { HEALTH_OK, violations } from "./store.ts";
 import { CoreError } from "./errors.ts";
 
-/** Rodzaje przejść między sesjami pierwowzoru występujące w Code CLI: `/clear`, rozwidlenie, gałąź i wznowienie. */
+/** Rodzaje przejść między sesjami: wyczyszczenie kontekstu, rozwidlenie, gałąź oraz wznowienie. */
 const TRANSITION_KINDS = ["clear", "fork", "branch", "resume"] as const;
 
+/** Rodzaj przejścia między sesjami ograniczony do wartości wymienionych w stałej `TRANSITION_KINDS`. */
 type TransitionKind = (typeof TRANSITION_KINDS)[number];
 
+/** Domyślny limit liczby wcześniejszych identyfikatorów sesji zachowywanych po przejściu. */
 const DEFAULT_EARLIER_IDS_LIMIT = 8;
 
+/** Przedrostek identyfikatorów sesji nadawanych przez generator identyfikatorów. */
 const SESSION_ID_PREFIX = "session-";
 
+/**
+ * Katalogi projektu sesji. Pole `originalCwd` zawiera pierwotny katalog roboczy, pole `projectRoot`
+ * korzeń projektu, a pole `cwd` bieżący katalog roboczy.
+ */
 interface Project {
   readonly originalCwd: string;
   readonly projectRoot: string;
   readonly cwd: string;
 }
 
+/** Częściowa aktualizacja katalogów projektu; pola nieustawione zachowują wartości dotychczasowe. */
 interface ProjectPatch {
   readonly originalCwd?: string;
   readonly projectRoot?: string;
   readonly cwd?: string;
 }
 
+/**
+ * Zarejestrowane przejście między sesjami. Pole `kind` określa rodzaj przejścia, pola `fromId` oraz
+ * `toId` identyfikatory sesji źródłowej i docelowej, a pole `at` znacznik czasu przejścia.
+ */
 interface Transition {
   readonly kind: TransitionKind;
   readonly fromId: string;
@@ -41,7 +60,10 @@ interface Transition {
   readonly at: number;
 }
 
-/** Błąd występuje, gdy ustawiono tylko część z trzech katalogów projektu. */
+/**
+ * Błąd zgłaszany, gdy ustawiono tylko część z trzech katalogów projektu, przez co zestaw katalogów
+ * jest niekompletny. Ustala kod maszynowy `ERR_CORE_NO_PROJECT_DIRECTORY`.
+ */
 class NoProjectDirectoryError extends CoreError {
   constructor() {
     super("ERR_CORE_NO_PROJECT_DIRECTORY", "This session has no working directory.");
@@ -50,8 +72,12 @@ class NoProjectDirectoryError extends CoreError {
 }
 
 /**
- * Brak wszystkich trzech wartości daje `null`, a zestaw niekompletny zgłasza
- * NoProjectDirectoryError.
+ * Łączy dotychczasowe katalogi projektu z częściową aktualizacją.
+ *
+ * @param previous Dotychczasowe katalogi projektu albo wartość `null`.
+ * @param patch Częściowa aktualizacja katalogów projektu.
+ * @returns Komplet katalogów projektu; wartość `null`, gdy brak wszystkich trzech wartości.
+ * @throws NoProjectDirectoryError, gdy po połączeniu zestaw katalogów jest niekompletny.
  */
 function mergeProject(previous: Project | null, patch: ProjectPatch): Project | null {
   const originalCwd = patch.originalCwd ?? previous?.originalCwd;
@@ -62,6 +88,10 @@ function mergeProject(previous: Project | null, patch: ProjectPatch): Project | 
   return { originalCwd, projectRoot, cwd };
 }
 
+/**
+ * Stan magazynu tożsamości sesji. Obejmuje identyfikator sesji, identyfikator rodzica, identyfikator
+ * korzenia, rodzaj sesji, katalogi projektu, listę wcześniejszych identyfikatorów oraz przejścia.
+ */
 interface SessionIdentityState {
   readonly id: string;
   readonly parentId: string | undefined;
@@ -72,6 +102,10 @@ interface SessionIdentityState {
   readonly transitions: readonly Transition[];
 }
 
+/**
+ * Suma typów zdarzeń magazynu tożsamości sesji obejmująca zidentyfikowanie sesji, zmianę katalogów
+ * projektu oraz przejście między sesjami.
+ */
 type SessionIdentityEvent =
   | (StoreEvent<{ id: string; parentId: string | undefined }> & { type: "session.identified" })
   | (StoreEvent<{ project: Project | null }> & { type: "session.project.changed" })
@@ -79,6 +113,10 @@ type SessionIdentityEvent =
       type: "session.transitioned";
     });
 
+/**
+ * Suma typów komend magazynu tożsamości sesji stanowiąca postać wejściową zdarzeń przed
+ * przetworzeniem przez metodę `apply`.
+ */
 type SessionIdentityCommand =
   | (StoreCommand<{ id: string; parentId?: string }> & { type: "session.identify" })
   | (StoreCommand<ProjectPatch> & { type: "session.setProject" })
@@ -86,6 +124,10 @@ type SessionIdentityCommand =
       type: "session.transition";
     });
 
+/**
+ * Model widoku magazynu tożsamości sesji. Udostępnia identyfikatory sesji, rodzica i korzenia,
+ * rodzaj sesji, katalogi projektu, listę wcześniejszych identyfikatorów oraz ostatnie przejście.
+ */
 interface SessionIdentityView extends ViewModel {
   readonly kind: "session";
   readonly id: string;
@@ -97,10 +139,24 @@ interface SessionIdentityView extends ViewModel {
   readonly lastTransition: Transition | undefined;
 }
 
+/**
+ * Buduje listę identyfikatorów sesji przekazywanych dalej, obejmującą identyfikatory wcześniejsze
+ * oraz bieżący.
+ *
+ * @param state Stan magazynu tożsamości sesji.
+ * @returns Identyfikatory wcześniejsze uzupełnione o identyfikator bieżący.
+ */
 function handedOnSessionIds(state: SessionIdentityState): readonly string[] {
   return [...state.earlierSessionIds, state.id];
 }
 
+/**
+ * Tworzy stan tożsamości rozwidlonej sesji na podstawie stanu bieżącego.
+ *
+ * @param state Stan magazynu tożsamości sesji źródłowej.
+ * @param id Identyfikator sesji rozwidlonej; domyślnie nowo wygenerowany.
+ * @returns Stan tożsamości rozwidlonej sesji.
+ */
 function forkOf(state: SessionIdentityState, id: string = newId(SESSION_ID_PREFIX)): SessionIdentityState {
   return {
     id,
@@ -113,16 +169,38 @@ function forkOf(state: SessionIdentityState, id: string = newId(SESSION_ID_PREFI
   };
 }
 
+/**
+ * Łączy wcześniejsze identyfikatory sesji z nowymi, usuwając powtórzenia i ograniczając listę.
+ *
+ * @param current Dotychczasowe wcześniejsze identyfikatory.
+ * @param added Nowe identyfikatory do dołączenia.
+ * @param limit Maksymalna liczba zachowywanych identyfikatorów; wartość niedodatnia daje listę pustą.
+ * @returns Połączona lista identyfikatorów ograniczona do limitu.
+ */
 function appendEarlierIds(current: readonly string[], added: readonly string[], limit: number): readonly string[] {
   const merged: string[] = [];
   for (const id of [...current, ...added]) if (!merged.includes(id)) merged.push(id);
   return limit <= 0 ? [] : merged.slice(-limit);
 }
 
+/**
+ * Sprawdza, czy tekst jest poprawnym rodzajem przejścia między sesjami.
+ *
+ * @param value Tekst do sprawdzenia.
+ * @returns Wartość prawdziwa, gdy tekst należy do zbioru rodzajów przejść.
+ */
 function isTransitionKind(value: string): value is TransitionKind {
   return (TRANSITION_KINDS as readonly string[]).includes(value);
 }
 
+/**
+ * Magazyn stanu tożsamości sesji implementujący kontrakt `StateStore`.
+ *
+ * Metoda `reduce` stosuje zdarzenia tożsamości do stanu, metoda `apply` przekształca komendy na
+ * zdarzenia albo zwraca błąd przy niepoprawnych danych, metoda `selectView` buduje model widoku,
+ * metody `snapshot` i `restore` utrwalają oraz odtwarzają stan, a metody `invariants` i
+ * `healthProbe` zgłaszają odpowiednio naruszenia niezmienników oraz stan zdrowia magazynu.
+ */
 const sessionIdentityStore: StateStore<
   SessionIdentityState,
   SessionIdentityEvent,
@@ -242,6 +320,11 @@ const sessionIdentityStore: StateStore<
   },
 };
 
+/**
+ * Tura rozmowy. Pole `turnId` zawiera identyfikator tury, pola `startedSeq` oraz `endedSeq` numery
+ * sekwencji rozpoczęcia i zakończenia, pole `requestIds` przypisane żądania, a pole `compacted`
+ * znacznik kompaktacji tury.
+ */
 interface Turn {
   readonly turnId: string;
   readonly startedSeq: number;
@@ -250,11 +333,19 @@ interface Turn {
   readonly compacted: boolean;
 }
 
+/**
+ * Stan magazynu historii tur. Pole `turns` zawiera listę tur, a pole `forks` liczbę dokonanych
+ * rozgałęzień.
+ */
 interface HistoryState {
   readonly turns: readonly Turn[];
   readonly forks: number;
 }
 
+/**
+ * Suma typów zdarzeń magazynu historii tur obejmująca rozpoczęcie i zakończenie tury, przypisanie
+ * żądania, kompaktację tury, rozgałęzienie oraz cofnięcie tury.
+ */
 type HistoryEvent =
   | (StoreEvent<{ turnId: string }> & { type: "history.turn.begun" })
   | (StoreEvent<{ turnId: string; retentionLimit: number }> & { type: "history.turn.ended" })
@@ -263,6 +354,10 @@ type HistoryEvent =
   | (StoreEvent<{ turnId: string; branchId: string; replay: readonly Turn[] }> & { type: "history.forked" })
   | (StoreEvent<{ turnId: string }> & { type: "history.undone" });
 
+/**
+ * Suma typów komend magazynu historii tur stanowiąca postać wejściową zdarzeń przed przetworzeniem
+ * przez metodę `apply`.
+ */
 type HistoryCommand =
   | (StoreCommand<{ turnId?: string }> & { type: "history.beginTurn" })
   | (StoreCommand<{ turnId?: string }> & { type: "history.endTurn" })
@@ -271,6 +366,10 @@ type HistoryCommand =
   | (StoreCommand<{ turnId: string; branchId?: string }> & { type: "history.forkAt" })
   | (StoreCommand<null> & { type: "history.undo" });
 
+/**
+ * Model widoku magazynu historii tur. Udostępnia listę tur, turę otwartą, liczbę tur
+ * skompaktowanych, dostępność cofnięcia oraz liczbę rozgałęzień.
+ */
 interface HistoryView extends ViewModel {
   readonly kind: "history";
   readonly turns: readonly Turn[];
@@ -280,27 +379,64 @@ interface HistoryView extends ViewModel {
   readonly forks: number;
 }
 
+/** Przedrostek identyfikatorów tur nadawanych przez generator identyfikatorów. */
 const TURN_ID_PREFIX = "turn-";
+/** Przedrostek identyfikatorów gałęzi nadawanych przez generator identyfikatorów. */
 const BRANCH_ID_PREFIX = "branch-";
 
+/**
+ * Wyszukuje turę otwartą, czyli ostatnią turę bez numeru sekwencji zakończenia.
+ *
+ * @param state Stan magazynu historii tur.
+ * @returns Otwarta tura albo wartość `undefined`, gdy żadna tura nie jest otwarta.
+ */
 function openTurnOf(state: HistoryState): Turn | undefined {
   const last = state.turns.at(-1);
   return last !== undefined && last.endedSeq === undefined ? last : undefined;
 }
 
+/**
+ * Wyszukuje ostatnią zakończoną turę.
+ *
+ * @param state Stan magazynu historii tur.
+ * @returns Ostatnia zakończona tura albo wartość `undefined`, gdy brak zakończonych tur.
+ */
 function lastEndedTurn(state: HistoryState): Turn | undefined {
   return [...state.turns].reverse().find((turn) => turn.endedSeq !== undefined);
 }
 
+/**
+ * Ogranicza listę tur do zadanego limitu, zachowując tury najnowsze.
+ *
+ * @param turns Lista tur.
+ * @param limit Maksymalna liczba zachowywanych tur; wartość niedodatnia wyłącza ograniczenie.
+ * @returns Lista tur ograniczona do limitu.
+ */
 function retain(turns: readonly Turn[], limit: number): readonly Turn[] {
   return limit > 0 && turns.length > limit ? turns.slice(-limit) : turns;
 }
 
+/**
+ * Zwraca tury od początku historii do wskazanej tury włącznie, na potrzeby rozgałęzienia.
+ *
+ * @param state Stan magazynu historii tur.
+ * @param turnId Identyfikator tury końcowej.
+ * @returns Tury do wskazanej tury włącznie albo wartość `undefined`, gdy tura nie istnieje.
+ */
 function replayUpTo(state: HistoryState, turnId: string): readonly Turn[] | undefined {
   const index = state.turns.findIndex((turn) => turn.turnId === turnId);
   return index === -1 ? undefined : state.turns.slice(0, index + 1);
 }
 
+/**
+ * Magazyn stanu historii tur rozmowy implementujący kontrakt `StateStore`.
+ *
+ * Metoda `reduce` stosuje zdarzenia historii do stanu z zachowaniem limitu retencji tur, metoda
+ * `apply` przekształca komendy na zdarzenia albo zwraca błąd przy niepoprawnych danych, metoda
+ * `selectView` buduje model widoku, metody `snapshot` i `restore` utrwalają oraz odtwarzają stan,
+ * a metody `invariants` i `healthProbe` zgłaszają odpowiednio naruszenia niezmienników oraz stan
+ * zdrowia magazynu.
+ */
 const historyStore: StateStore<HistoryState, HistoryEvent, HistoryCommand, HistoryView> = {
   id: "history",
   schemaVersion: 1,
@@ -461,3 +597,11 @@ export type {
   HistoryCommand,
   HistoryView,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

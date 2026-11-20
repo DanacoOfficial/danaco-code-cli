@@ -1,24 +1,43 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Dobór najwyżej k znaczników programowaniem dynamicznym; niestabilne bloki obniżają zysk.
+// -----------------------------------------------------------------------------
+// Moduł: breakpoints (sektor cache Danaco Code).
+// Odpowiedzialność: moduł dobiera rozmieszczenie najwyżej k znaczników bufora metodą
+//   programowania dynamicznego, maksymalizując oczekiwany zysk z buforowania; bloki o niższej
+//   stabilności obniżają zysk odcinka, a przypięcia operatora są dołączane do wyniku.
+// Zależności: typy `Block` oraz `Segment` z modułu opisu bloku, typ `CostModel` z modułu modelu
+//   kosztu oraz typ `Ttl` z modułu konfiguracji sektora.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Block, Segment } from "./block.ts";
 import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";
 
-/** Stabilność to prawdopodobieństwo, że blok nie zmieni się do następnego wywołania. */
+/**
+ * Model stabilności bloku. Metoda `stability` zwraca prawdopodobieństwo, że blok pozostanie
+ * niezmieniony do następnego wywołania, jako liczbę z przedziału od zera do jednego.
+ */
 interface StabilityModel {
   stability(block: Block): number;
 }
 
+/**
+ * Plan rozmieszczenia znaczników. Pole `positions` zawiera posortowane indeksy bloków, na których
+ * umieszczany jest znacznik, a `expectedGain` oczekiwany zysk wybranego układu.
+ */
 interface BreakpointPlan {
   positions: number[];
   expectedGain: number;
 }
 
+/**
+ * Parametry doboru znaczników. Pole `maxBreakpoints` ogranicza liczbę znaczników, `expectedReads`
+ * określa oczekiwaną liczbę odczytów, `pins` indeksy przypięć operatora, `writeTtl` czas życia
+ * uwzględniany w koszcie zapisu, a opcjonalne `minPosition` najniższy indeks bloku, na którym
+ * wolno umieścić znacznik.
+ */
 interface BreakpointOptions {
   maxBreakpoints: number;
   expectedReads: number;
@@ -28,11 +47,29 @@ interface BreakpointOptions {
   minPosition?: number;
 }
 
+/**
+ * Tworzy model stabilności odczytujący prawdopodobieństwo niezmienności bloku z tablicy segmentów.
+ *
+ * @param table Tablica przypisująca każdemu segmentowi prawdopodobieństwo stabilności.
+ * @returns Model stabilności oparty na segmencie bloku.
+ */
 function segmentStability(table: Record<Segment, number>): StabilityModel {
   return { stability: (block) => table[block.segment] };
 }
 
-/** Zysk odcinka: odczyty razy najsłabsza stabilność razy oszczędność, minus koszt zapisu. */
+/**
+ * Oblicza oczekiwany zysk odcinka bloków objętych jednym znacznikiem jako iloczyn liczby odczytów,
+ * najniższej stabilności w odcinku oraz oszczędności odczytu, pomniejszony o koszt zapisu znacznika.
+ *
+ * @param blocks Uporządkowana sekwencja bloków promptu.
+ * @param from Indeks pierwszego bloku odcinka.
+ * @param to Indeks ostatniego bloku odcinka.
+ * @param model Model stabilności bloków.
+ * @param cost Model kosztu wyznaczający oszczędność odczytu oraz koszt zapisu.
+ * @param reads Oczekiwana liczba odczytów odcinka.
+ * @param ttl Czas życia znacznika uwzględniany w koszcie zapisu.
+ * @returns Oczekiwany zysk netto odcinka.
+ */
 function spanGain(blocks: readonly Block[], from: number, to: number, model: StabilityModel, cost: CostModel, reads: number, ttl: Ttl): number {
   let tokens = 0;
   let stability = 1;
@@ -45,7 +82,18 @@ function spanGain(blocks: readonly Block[], from: number, to: number, model: Sta
   return reads * stability * cost.savingPerRead(tokens) - cost.writeCost(tokens, ttl);
 }
 
-/** Zysk zadanego układu znaczników liczony tą samą miarą co wybór programowaniem dynamicznym. */
+/**
+ * Oblicza oczekiwany zysk zadanego układu znaczników tą samą miarą, którą posługuje się dobór
+ * znaczników metodą programowania dynamicznego. Znaczniki są rozpatrywane w kolejności rosnących
+ * indeksów, a każdy wyznacza odcinek kończący się na jego pozycji.
+ *
+ * @param blocks Uporządkowana sekwencja bloków promptu.
+ * @param marks Układ znaczników opisany indeksem bloku oraz przypisanym czasem życia.
+ * @param model Model stabilności bloków.
+ * @param cost Model kosztu wyznaczający oszczędność odczytu oraz koszt zapisu.
+ * @param reads Oczekiwana liczba odczytów.
+ * @returns Łączny oczekiwany zysk wszystkich odcinków wyznaczonych przez znaczniki.
+ */
 function positionsGain(blocks: readonly Block[], marks: readonly { index: number; ttl: Ttl }[], model: StabilityModel, cost: CostModel, reads: number): number {
   let from = 0;
   let total = 0;
@@ -56,7 +104,18 @@ function positionsGain(blocks: readonly Block[], marks: readonly { index: number
   return total;
 }
 
-/** Tablice programowania dynamicznego: best[j][i] to zysk j znaczników z ostatnim na pozycji i. */
+/**
+ * Wypełnia tablice programowania dynamicznego, w których element `best[j][i]` zawiera najwyższy zysk
+ * układu j znaczników z ostatnim znacznikiem na pozycji i, a `prev[j][i]` pozycję poprzedniego
+ * znacznika umożliwiającą odtworzenie rozwiązania.
+ *
+ * @param blocks Uporządkowana sekwencja bloków promptu.
+ * @param k Maksymalna liczba rozpatrywanych znaczników.
+ * @param floor Najniższy dopuszczalny indeks znacznika.
+ * @param value Funkcja wyznaczająca zysk odcinka z liczby tokenów oraz najniższej stabilności.
+ * @param model Model stabilności bloków.
+ * @returns Para tablic najwyższego zysku oraz poprzednich pozycji.
+ */
 function fillTables(blocks: readonly Block[], k: number, floor: number, value: (tokens: number, stability: number) => number, model: StabilityModel): { best: number[][]; prev: number[][] } {
   const n = blocks.length;
   const best: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n).fill(Number.NEGATIVE_INFINITY));
@@ -85,7 +144,19 @@ function fillTables(blocks: readonly Block[], k: number, floor: number, value: (
   return { best, prev };
 }
 
-/** Przypięcia operatora są dołączane do planu po wyborze znaczników. */
+/**
+ * Wybiera rozmieszczenie znaczników maksymalizujące oczekiwany zysk z buforowania metodą
+ * programowania dynamicznego. Przypięcia operatora są dołączane do planu po wyborze, a wynikowa
+ * liczba znaczników nie przekracza zadanego limitu.
+ *
+ * @param blocks Uporządkowana sekwencja bloków promptu.
+ * @param model Model stabilności bloków.
+ * @param cost Model kosztu wyznaczający oszczędność odczytu oraz koszt zapisu.
+ * @param options Parametry doboru: limit, oczekiwane odczyty, przypięcia, czas życia oraz próg
+ *   pozycji.
+ * @returns Plan rozmieszczenia znaczników wraz z oczekiwanym zyskiem; plan pusty dla braku bloków
+ *   albo zerowego limitu.
+ */
 function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost: CostModel, options: BreakpointOptions): BreakpointPlan {
   const n = blocks.length;
   const k = Math.min(options.maxBreakpoints, n);
@@ -119,3 +190,11 @@ function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost
 
 export { positionsGain, segmentStability, selectBreakpoints, spanGain };
 export type { BreakpointOptions, BreakpointPlan, StabilityModel };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

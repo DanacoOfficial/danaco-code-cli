@@ -3,8 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzia zespołu: TeamCreate, TeamTeardown i TeamStatus działają na tym samym pliku `zespol.json`
-// co hook /team (odczyt jego formatu, zapis zgodnego dokumentu), z okresem parkowania po rozwiązaniu.
+// Moduł: narzędzia zarządzania zespołem ról.
+// Odpowiedzialność: moduł definiuje narzędzia TeamCreate, TeamTeardown i TeamStatus, które tworzą
+// zespół ról, rozwiązują go z okresem parkowania oraz odczytują jego stan, działając na wspólnym
+// pliku stanu zespołu w formacie zgodnym z komendą zespołu.
+// Zależności: moduł korzysta z generatora bajtów losowych, z typu błędu i typów narzędzia, z funkcji
+// pomocniczych i kontroli uprawnień podsystemu, z operacji na stanie zespołu oraz z konstruktorów
+// widoków i typów współdzielonych stanu zespołu.
 
 import { randomBytes } from "node:crypto";
 import { ToolError } from "../tool.ts";
@@ -16,23 +21,42 @@ import { keyValue, panel, viewModel, withId } from "../../view/index.ts";
 import type { KeyValueEntry } from "../../view/index.ts";
 import type { TeamState } from "../../agents/shared-types.ts";
 
+/** Domyślny zestaw nazw ról zespołu. */
 const DEFAULT_ROLES = ["researcher", "executor", "controller", "debugger"];
+/** Domyślny wspólny budżet zespołu w dolarach amerykańskich. */
 const BUDGET_DEFAULT = 30;
+/** Maksymalny wspólny budżet zespołu w dolarach amerykańskich. */
 const BUDGET_MAX = 1000;
+/** Maksymalna długość nazwy zespołu. */
 const NAME_MAX = 120;
+/** Maksymalna długość zadania zespołu. */
 const TASK_MAX = 4000;
+/** Maksymalna długość notatek zespołu. */
 const NOTES_MAX = 2000;
 
+/** Środowisko wykonania narzędzi zespołu: ustawienia zespołu, magazyn stanu i ścieżka pliku stanu. */
 interface TeamRuntime {
   settings: TeamSettings;
   store: TeamStore;
   path: string;
 }
 
+/**
+ * Buduje środowisko wykonania narzędzi zespołu na podstawie kontekstu wywołania: odczytuje
+ * ustawienia zespołu, tworzy magazyn stanu i ustala ścieżkę pliku stanu w katalogu sesji.
+ *
+ * @param context Kontekst wywołania narzędzia ze środowiskiem i sesją.
+ * @returns Środowisko wykonania narzędzi zespołu.
+ */
 function teamRuntimeOf(context: ToolContext): TeamRuntime {
   return { settings: readTeamSettings(context.env), store: new TeamStore(nodeTeamIo()), path: teamFilePath(context.session.dir) };
 }
 
+/**
+ * Generuje identyfikator zespołu w postaci szesnastkowej.
+ *
+ * @returns Identyfikator zespołu.
+ */
 function newTeamId(): string {
   return Buffer.from(randomBytes(4)).toString("hex");
 }
@@ -46,13 +70,26 @@ function roleNames(input: Record<string, unknown>): string[] {
   return (value as string[]).map((item) => item.trim());
 }
 
+/**
+ * Buduje mapę ról zespołu z listy nazw, przypisując każdej roli etykietę i typ równe jej nazwie.
+ *
+ * @param names Lista nazw ról.
+ * @returns Mapa ról zespołu indeksowana nazwą roli.
+ */
 function roleMap(names: string[]): Record<string, RoleInput> {
   const roles: Record<string, RoleInput> = {};
   for (const name of names) roles[name] = { label: name, type: name };
   return roles;
 }
 
-/** Widok zespołu z pól stanu i członków. */
+/**
+ * Buduje model widoku zespołu z pól nazwy, stanu, budżetu i liczby członków oraz z pozycji
+ * poszczególnych członków.
+ *
+ * @param state Stan zespołu.
+ * @param stateLabel Etykieta stanu zespołu.
+ * @returns Model widoku zespołu.
+ */
 function teamView(state: TeamState, stateLabel: string): ReturnType<typeof viewModel> {
   const entries: KeyValueEntry[] = [
     { key: "team", value: state.name },
@@ -64,12 +101,30 @@ function teamView(state: TeamState, stateLabel: string): ReturnType<typeof viewM
   return viewModel(withId(keyValue(entries), "team"));
 }
 
+/**
+ * Sprawdza możliwość ponownego utworzenia zespołu: zespół aktywny albo wciąż zaparkowany po
+ * rozwiązaniu blokuje utworzenie nowego.
+ *
+ * @param doc Dokument stanu zespołu.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Wartość pusta, gdy utworzenie nowego zespołu jest dozwolone.
+ * @throws Błąd konfliktu, gdy zespół jest aktywny albo wciąż zaparkowany.
+ */
 function reactivationBlock(doc: NativeTeamDoc, nowMs: number): void {
   if (isActive(doc)) throw new ToolError("conflict", "A team is already active in this session (" + projectTeamState(doc).name + ").", "Tear it down first with TeamTeardown.");
   if (!parkExpired(doc, nowMs)) throw new ToolError("conflict", "The previous team is still parked; try again after the park timeout.", "Wait for the park window to pass.");
 }
 
-/** Wykonanie `TeamCreate`. */
+/**
+ * Wykonuje narzędzie TeamCreate: waliduje nazwę, budżet, zadanie, notatki i role, sprawdza
+ * uprawnienie zapisu, blokuje utworzenie przy zespole aktywnym albo zaparkowanym, a następnie
+ * zapisuje dokument zespołu i zwraca wynik z widokiem.
+ *
+ * @param input Obiekt wejścia narzędzia z nazwą, budżetem, zadaniem, notatkami i rolami.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z widokiem zespołu, danymi strukturalnymi i opisem tekstowym.
+ * @throws Błąd uprawnienia, błąd konfliktu albo błąd niepoprawnego argumentu zgodnie z walidacją i stanem zespołu.
+ */
 async function runTeamCreate(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const runtime = teamRuntimeOf(context);
   const name = textArgument(input, "team_name", true, 1, NAME_MAX);
@@ -88,7 +143,15 @@ async function runTeamCreate(input: Record<string, unknown>, context: ToolContex
   return { view: teamView(state, "active"), data: { team: state, file: runtime.path }, text: "Team " + name + " created with " + String(names.length) + " roles and a budget of " + budgetUsd.toFixed(2) + " USD." };
 }
 
-/** Wykonanie `TeamTeardown`. */
+/**
+ * Wykonuje narzędzie TeamTeardown: sprawdza uprawnienie zapisu, rozwiązuje aktywny zespół z okresem
+ * parkowania i zwraca wynik; zespół już rozwiązany zwracany jest bez zmian.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z widokiem zespołu, danymi strukturalnymi i opisem tekstowym.
+ * @throws Błąd uprawnienia albo błąd wyszukania, gdy w sesji nie ma zespołu.
+ */
 async function runTeamTeardown(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const runtime = teamRuntimeOf(context);
   await requirePermission(context, "TeamTeardown", "write", input, runtime.path);
@@ -105,7 +168,15 @@ async function runTeamTeardown(input: Record<string, unknown>, context: ToolCont
   return { view: teamView(state, "stopped"), data: { team: state, parkUntil: stopped.park_until }, text: "Team " + state.name + " torn down; it stays parked for " + String(Math.round(runtime.settings.TEARDOWN_PARK_MS / 1000)) + " s." };
 }
 
-/** Wykonanie `TeamStatus`. */
+/**
+ * Wykonuje narzędzie TeamStatus: sprawdza uprawnienie odczytu i zwraca stan zespołu sesji albo
+ * informację o jego braku.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z widokiem zespołu albo informacją o braku zespołu.
+ * @throws Błąd uprawnienia, gdy kontrola uprawnień odmówi odczytu.
+ */
 async function runTeamStatus(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const runtime = teamRuntimeOf(context);
   await requirePermission(context, "TeamStatus", "read", input, runtime.path);
@@ -115,6 +186,11 @@ async function runTeamStatus(input: Record<string, unknown>, context: ToolContex
   return { view: teamView(state, isActive(doc) ? "active" : "stopped"), data: { team: state, active: isActive(doc) }, text: "Team " + state.name + " is " + (isActive(doc) ? "active" : "stopped") + " with " + String(state.members.length) + " members." };
 }
 
+/**
+ * Buduje definicję narzędzia TeamCreate wraz z opisem i schematem wejścia.
+ *
+ * @returns Definicja narzędzia TeamCreate.
+ */
 function teamCreateTool(): ToolDefinition {
   return {
     name: "TeamCreate",
@@ -133,6 +209,11 @@ function teamCreateTool(): ToolDefinition {
   };
 }
 
+/**
+ * Buduje definicję narzędzia TeamTeardown wraz z opisem i schematem wejścia.
+ *
+ * @returns Definicja narzędzia TeamTeardown.
+ */
 function teamTeardownTool(): ToolDefinition {
   return {
     name: "TeamTeardown",
@@ -145,6 +226,11 @@ function teamTeardownTool(): ToolDefinition {
   };
 }
 
+/**
+ * Buduje definicję narzędzia TeamStatus wraz z opisem i schematem wejścia.
+ *
+ * @returns Definicja narzędzia TeamStatus.
+ */
 function teamStatusTool(): ToolDefinition {
   return {
     name: "TeamStatus",
@@ -157,9 +243,20 @@ function teamStatusTool(): ToolDefinition {
   };
 }
 
+/**
+ * Buduje zestaw definicji narzędzi zespołu: tworzenie, rozwiązanie i odczyt stanu zespołu.
+ *
+ * @returns Lista definicji narzędzi zespołu.
+ */
 function teamTools(): ToolDefinition[] {
   return [teamCreateTool(), teamTeardownTool(), teamStatusTool()];
 }
 
 export { teamTools, teamCreateTool, teamTeardownTool, teamStatusTool, runTeamCreate, runTeamTeardown, runTeamStatus, roleNames, roleMap, newTeamId, reactivationBlock };
 export type { TeamRuntime };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

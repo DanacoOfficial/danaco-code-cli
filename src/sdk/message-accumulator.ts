@@ -3,9 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Akumulator składa migawkę wiadomości ze zdarzeń strumienia według reguł oryginału (kolejność
-// zdarzeń, delty bloków, kopiowanie zużycia); emiter udostępnia zdarzenia pochodne oraz finalną
-// wiadomość i tekst.
+// Moduł: message-accumulator (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł składa migawkę wiadomości ze zdarzeń strumienia zgodnie z regułami
+//   protokołu, obejmującymi kolejność zdarzeń, stosowanie delt bloków oraz kopiowanie zużycia,
+//   a następnie udostępnia emiter zdarzeń pochodnych wraz z finalną wiadomością i tekstem.
+// Zależności: sektor współdzielony (sygnał), typy wiadomości, scalanie zużycia z sektora pamięci
+//   podręcznej, typy zdarzeń strumienia, parser częściowego JSON oraz hierarchia błędów.
 
 import { DanacoError, createSignal } from "../shared/index.ts";
 import type { Signal } from "../shared/index.ts";
@@ -411,8 +414,8 @@ class MessageStream {
   }
   #unhandled = false;
   /**
-   * Prawda, gdy błąd albo przerwanie nie miały słuchacza ani konsumenta (oryginał odrzuca wtedy
-   * obietnicę).
+   * Prawda, gdy błąd albo przerwanie nie miały słuchacza ani konsumenta; w takim przypadku
+   * obietnica jest odrzucana.
    */
   get unhandled(): boolean {
     return this.#unhandled;
@@ -481,3 +484,9 @@ export {
   ENDED_MESSAGE,
   NO_CHUNKS_MESSAGE,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

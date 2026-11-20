@@ -1,11 +1,20 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: analiza wpływu zmiany na elementy pliku.
+// Odpowiedzialność: moduł ustala, które elementy pliku zmiana modyfikuje, usuwa, narusza poza
+// zadeklarowanym celem albo poza zakresem, wyznacza pozycje wymagające potwierdzenia oraz naruszenia
+// zakresu plików, a także buduje treść alarmu przedstawianego agentowi przed zapisem.
+// Zależności: moduł korzysta z operacji ścieżki modułu node:path oraz z konspektu elementów modułu
+// structure.
 
 import { sep } from "node:path";
 import { outline, structureFormat } from "./structure.ts";
 import type { Element, StructureFormat } from "./structure.ts";
 
+/** Rodzaj skutku zmiany dla elementu: modyfikacja treści, usunięcie, naruszenie zakresu albo pozostawione odniesienie. */
 type ImpactEffect = "changed" | "removed" | "out_of_scope" | "reference";
 
 /** Element naruszony przez zmianę. */
@@ -19,6 +28,7 @@ interface ImpactItem {
   weight: number;
 }
 
+/** Żądanie analizy wpływu: ścieżka pliku, treść przed i po zmianie oraz deklaracje celu, potwierdzeń i trybu zapisu. */
 interface ImpactRequest {
   path: string;
   before: string;
@@ -33,6 +43,7 @@ interface ImpactRequest {
   nested?: boolean;
 }
 
+/** Raport wpływu: elementy naruszone, poza celem i wymagające potwierdzenia, elementy dodane, cel domyślny oraz znacznik blokady. */
 interface ImpactReport {
   /** Czy plik ma format, w którym narzędzie wyznacza elementy. */
   structured: boolean;
@@ -46,11 +57,13 @@ interface ImpactReport {
   blocked: boolean;
 }
 
+/** Grupa alarmu dla jednego pliku: ścieżka oraz elementy wymagające uwagi agenta przed zapisem. */
 interface AlarmGroup {
   file: string;
   items: readonly ImpactItem[];
 }
 
+/** Dane wejściowe budowy alarmu: opis celu zmiany oraz grupy elementów wymagających potwierdzenia. */
 interface AlarmInput {
   target: string;
   groups: readonly AlarmGroup[];
@@ -288,3 +301,9 @@ function buildAlarm(input: AlarmInput): string {
 
 export { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, CONTENT_LOSS, ALARM_MARK, analyzeImpact, unconfirmedItems, scopeViolations, buildAlarm, describeItem };
 export type { ImpactEffect, ImpactItem, ImpactRequest, ImpactReport, AlarmGroup, AlarmInput };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,8 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: settings (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odczytuje ustawienia rdzenia narzędzi natywnych ze zmiennych środowiskowych
+//   o przedrostku `DANACO_TOOLS_CORE_`, stosując wartości domyślne tam, gdzie zmienna jest nieobecna lub
+//   niepoprawna. Obejmuje limity wyniku, równoległość, pule zadań, progi maskowania oraz parametry
+//   doręczania definicji narzędzi.
+// Zależności: brak zależności od innych modułów sektora; moduł korzysta wyłącznie z mapy zmiennych
+//   środowiskowych przekazanej przez wywołującego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
-/** Źródło zmiennych środowiska. */
+/** Źródło zmiennych środowiska odwzorowane jako mapa nazw na wartości tekstowe albo brak wartości. */
 type EnvSource = Record<string, string | undefined>;
 
 const PREFIX = "DANACO_TOOLS_CORE_";
@@ -28,7 +38,7 @@ interface CoreSettings {
   pools: Record<string, number>;
   /** Przydział narzędzia albo polecenia (`NARZĘDZIE` lub `NARZĘDZIE_POLECENIE`) do puli. */
   toolPools: Record<string, string>;
-  /** Zadania utracone obcego zlecającego: `mark` doręcza zdarzenie oznaczone, `skip` nie doręcza. */
+  /** Zadania utracone obcego pochodzenia: `mark` doręcza zdarzenie oznaczone, `skip` go nie doręcza. */
   lostForeign: "mark" | "skip";
   serviceMax: number;
   deferredMax: number;
@@ -40,6 +50,7 @@ interface CoreSettings {
   definitionSkillLimit: number;
 }
 
+/** Wartości domyślne ustawień rdzenia, stosowane dla każdej zmiennej nieobecnej lub niepoprawnej w środowisku. */
 const DEFAULTS: CoreSettings = {
   resultLimit: 1000,
   resultLimitMax: 200_000,
@@ -91,6 +102,7 @@ function perTool(env: EnvSource, name: string, minimum: number): Record<string, 
   return found;
 }
 
+/** Wzorzec dopuszczalnej nazwy puli zadań: mała litera na początku, dalej małe litery, cyfry i podkreślenia. */
 const POOL_NAME = /^[a-z][a-z0-9_]*$/;
 
 /** Przydziały do pul ze zmiennych `WORK_POOL_TOOL_<NARZĘDZIE>`; wartość jest nazwą puli. */
@@ -104,6 +116,13 @@ function poolAssignments(env: EnvSource): Record<string, string> {
   return found;
 }
 
+/**
+ * Odczytuje komplet ustawień rdzenia ze zmiennych środowiskowych, stosując wartości domyślne oraz
+ * dolne ograniczenia poszczególnych pól.
+ *
+ * @param env Mapa zmiennych środowiskowych będąca źródłem ustawień.
+ * @returns Komplet ustawień rdzenia narzędzi natywnych.
+ */
 function readSettings(env: EnvSource): CoreSettings {
   return {
     resultLimit: integer(env, "RESULT_LIMIT", DEFAULTS.resultLimit),
@@ -133,9 +152,25 @@ function readSettings(env: EnvSource): CoreSettings {
   };
 }
 
+/**
+ * Zwraca wartość ustawienia przypisaną do narzędzia albo wartość zastępczą, gdy przypisanie nie istnieje.
+ *
+ * @param map Mapa wartości na narzędzie o kluczach zapisanych wielkimi literami.
+ * @param tool Nazwa narzędzia; porównanie odbywa się po zamianie na wielkie litery.
+ * @param fallback Wartość zwracana przy braku przypisania.
+ * @returns Wartość ustawienia dla narzędzia albo wartość zastępcza.
+ */
 function toolSetting(map: Record<string, number>, tool: string, fallback: number): number {
   return map[tool.toUpperCase()] ?? fallback;
 }
 
 export { DEFAULTS, POOL_NAME, readSettings, toolSetting };
 export type { CoreSettings, EnvSource };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

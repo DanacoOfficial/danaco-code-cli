@@ -1,9 +1,18 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: prymitywy tekstowe warstwy bezpieczeństwa.
+// Odpowiedzialność: moduł dostarcza podstawowe operacje na treści plików tekstowych, w tym sumę
+// kontrolną SHA-256, wykrywanie i normalizację znaków końca wiersza, podział na wiersze, rozpoznanie
+// treści binarnej oraz dekodowanie UTF-8, ustalenie jednostki wcięcia, a także obliczenie bloków
+// zmienionych wierszy, statystyki różnicy i różnicy zunifikowanej.
+// Zależności: moduł korzysta z funkcji skrótu modułu node:crypto.
 
 import { createHash } from "node:crypto";
 
+/** Rodzaj znaku końca wiersza: pojedynczy znak nowego wiersza albo para znaków powrotu karetki i nowego wiersza. */
 type Eol = "\n" | "\r\n";
 
 /** Zakres zmiany wierszy: `[aStart, aEnd)` w treści przed i `[bStart, bEnd)` w treści po. */
@@ -14,6 +23,7 @@ interface LineChange {
   bEnd: number;
 }
 
+/** Statystyka różnicy dwóch treści: liczba wierszy dodanych i usuniętych. */
 interface DiffStat {
   added: number;
   removed: number;
@@ -232,3 +242,9 @@ function unifiedDiff(before: string, after: string, label: string, context = 3):
 
 export { sha256, detectEol, toEol, lineStarts, lineAt, splitLines, keepLines, isBinary, decodeText, indentOf, indentUnit, lineChanges, diffStat, unifiedDiff };
 export type { Eol, LineChange, DiffStat };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

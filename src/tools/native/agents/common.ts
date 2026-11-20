@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: common (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł gromadzi zależności i funkcje współdzielone narzędzi programu
+//   agents: składanie zależności wywołania, kontrolę zgody, rozpoznawanie wskazanych agentów,
+//   wspólne definicje schematu wejścia, rzutowanie wpisu na widok oraz budowę wyniku tury.
+// Zależności: klasa błędu i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów
+//   `report`, `review/handback`, `settings`, `store` i `turn`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../core/index.ts";
 import type { JsonSchemaProperty, SideEffects, ToolContext, ToolResult } from "../core/index.ts";
@@ -34,6 +43,13 @@ const WORK_ID_PROPERTY: JsonSchemaProperty = {
 const NUMBERS_PROPERTY: JsonSchemaProperty = { type: "array", items: { type: "integer", minimum: 1 }, minItems: 1, maxItems: 50, description: "Numery wielu agentów obsługiwanych jednym wywołaniem. Domyślnie brak." };
 
 /** Zależności wywołania; ustawienia Operatora są czytane dopiero przy pierwszym użyciu. */
+/**
+ * Składa zależności wywołania narzędzia programu agents: kontekst, magazyn agentów sesji oraz
+ * ustawienia Operatora odczytywane leniwie przy pierwszym użyciu.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Zestaw zależności wywołania z leniwie wczytywanymi ustawieniami.
+ */
 function runtimeOf(context: ToolContext): AgentsRuntime {
   let settings: AgentsSettings | undefined;
   return {
@@ -55,11 +71,29 @@ function optionalService<T>(context: ToolContext, name: string): T | null {
   }
 }
 
+/**
+ * Wymusza zgodę na wywołanie narzędzia dla wskazanego celu i rodzaju efektów ubocznych.
+ *
+ * @param context Kontekst wywołania narzędzia, przez który pytany jest system zgody.
+ * @param sideEffects Rodzaj efektów ubocznych deklarowany dla wywołania.
+ * @param input Parametry wywołania przekazywane do oceny zgody.
+ * @param target Opis celu wywołania prezentowany w decyzji zgody.
+ * @returns Obietnica spełniana, gdy zgoda została udzielona.
+ * @throws ToolError, gdy zgoda nie została udzielona.
+ */
 async function requirePermission(context: ToolContext, sideEffects: SideEffects, input: Record<string, unknown>, target: string): Promise<void> {
   const decision = await context.permission({ tool: context.call.tool, sideEffects, input, target });
   if (decision.behavior !== "allow") throw new ToolError("permission_denied", "Brak zgody na wywołanie " + context.call.tool + (decision.reason === undefined ? "." : ": " + decision.reason + "."));
 }
 
+/**
+ * Wyszukuje wpis agenta, którego turę prowadziło zadanie w tle o podanym identyfikatorze.
+ *
+ * @param runtime Zależności wywołania, w tym magazyn agentów.
+ * @param workId Identyfikator zadania w tle prowadzącego turę agenta.
+ * @returns Wpis agenta powiązany z zadaniem.
+ * @throws ToolError, gdy żadnego agenta sesji nie powiązano z zadaniem.
+ */
 function recordByWork(runtime: AgentsRuntime, workId: string): AgentRecord {
   const record = runtime.store.byWork(workId);
   if (record === null) throw new ToolError("not_found", "Zadanie " + workId + " nie prowadzi agenta tej sesji.", "Numery agentów podaje AgentList.");
@@ -84,6 +118,14 @@ function resolveAgents(runtime: AgentsRuntime, input: Record<string, unknown>): 
   return [...numbers].sort((left, right) => left - right).map((number) => runtime.store.load(number));
 }
 
+/**
+ * Rozpoznaje dokładnie jednego agenta wskazanego w parametrach wywołania.
+ *
+ * @param runtime Zależności wywołania, w tym magazyn agentów.
+ * @param input Parametry wywołania zawierające wskazania agenta.
+ * @returns Jedyny wskazany wpis agenta.
+ * @throws ToolError, gdy wskazań brak albo wskazują różnych agentów.
+ */
 function resolveAgent(runtime: AgentsRuntime, input: Record<string, unknown>): AgentRecord {
   const records = resolveAgents(runtime, input);
   const first = records[0];
@@ -109,6 +151,12 @@ interface AgentView {
   error: string;
 }
 
+/**
+ * Rzutuje wpis agenta na widok udostępniany Code CLI i innym programom.
+ *
+ * @param record Wpis agenta w magazynie sesji.
+ * @returns Widok agenta zawierający pola przeznaczone do prezentacji i integracji.
+ */
 function agentView(record: AgentRecord): AgentView {
   return {
     number: record.number,
@@ -149,3 +197,11 @@ function turnResult(runtime: AgentsRuntime, record: AgentRecord, note = "", summ
 
 export { AGENT_POOL, NUMBERS_PROPERTY, NUMBER_PROPERTY, WORK_ID_PROPERTY, agentView, optionalService, requirePermission, resolveAgent, resolveAgents, runtimeOf, turnResult };
 export type { AgentView, GitService, TasksService };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

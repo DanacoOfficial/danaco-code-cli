@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/reports.
 //
-// Widoki bez udziału modelu (`/report`, `/report-cost`, `/report-accounts`, `/session-active`) i
-// raport kosztu sesji.
+// Odpowiedzialność: moduł składa widoki raportów prezentowane bez udziału modelu — raport ogólny,
+// raport kosztów, raport kont oraz widok aktywnych sesji — a także zapisuje raport kosztu sesji.
+//
+// Zależności: biblioteka standardowa node:fs, typy EnvSource, Clock i HookMessages oraz moduły
+// pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { renameSync, statSync, writeFileSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
@@ -534,3 +539,8 @@ export {
   numberText, usageCost, periodTotals, periodNote, monthlyLine, accountsRow, costText, writeCostReport, refusals, lastAction, reportView, sessionsHash, accountsView,
 };
 export type { ReportsDeps, CostRow };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

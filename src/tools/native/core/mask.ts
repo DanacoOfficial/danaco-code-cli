@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: mask (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wykrywa i maskuje dane poufne w tekście oraz w strukturach danych,
+//   zastępując je znacznikiem opisującym rozpoznany rodzaj. Rozpoznaje klucze prywatne, nagłówki
+//   autoryzacji, tokeny dostawców, poświadczenia w adresach URL, hasła w poleceniach oraz pary
+//   nazwa-wartość i wiersze plików środowiska o nazwach wskazujących poświadczenie.
+// Zależności: ustawienia rdzenia z modułu ustawień, z których moduł korzysta wyłącznie z progów
+//   długości wartości maskowanej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { CoreSettings } from "./settings.ts";
 
@@ -9,6 +19,7 @@ type MaskSettings = Pick<CoreSettings, "maskMinValue" | "maskMinResultValue">;
 
 const MARKER_WORD = "ZAMASKOWANO";
 
+/** Rozpoznawany rodzaj danych poufnych, wyznaczający etykietę znacznika maskowania. */
 type MaskKind =
   | "private key"
   | "authorization header"
@@ -119,17 +130,41 @@ function thresholdsFrom(settings: MaskSettings): Thresholds {
   return { minValue: settings.maskMinValue, minResultValue: settings.maskMinResultValue };
 }
 
+/**
+ * Maskuje dane poufne w tekście z zastosowaniem łagodniejszego progu długości właściwego dla treści
+ * wejściowej, na przykład argumentów polecenia.
+ *
+ * @param text Tekst poddawany maskowaniu.
+ * @param settings Progi długości wartości maskowanej.
+ * @returns Tekst z zamaskowanymi danymi poufnymi.
+ */
 function mask(text: string, settings: MaskSettings): string {
   if (!text) return text;
   return masked(text, maskMarker, false, null, thresholdsFrom(settings));
 }
 
+/**
+ * Maskuje dane poufne w wyniku narzędzia, stosując ostrzejszy próg długości i zwracając wykryte rodzaje.
+ *
+ * @param text Tekst wyniku poddawany maskowaniu.
+ * @param settings Progi długości wartości maskowanej.
+ * @returns Para zawierająca tekst po maskowaniu oraz listę wykrytych rodzajów danych poufnych.
+ */
 function maskResult(text: string, settings: MaskSettings): [string, MaskKind[]] {
   if (!text) return [text, []];
   const found: MaskKind[] = [];
   return [masked(text, maskMarker, true, found, thresholdsFrom(settings)), found];
 }
 
+/**
+ * Maskuje dane poufne w dowolnej wartości, przechodząc rekurencyjnie napisy, tablice i obiekty, oraz
+ * dopisuje wykryte rodzaje do przekazanego zbiornika.
+ *
+ * @param value Wartość poddawana maskowaniu.
+ * @param found Zbiornik, do którego dopisywane są wykryte rodzaje danych poufnych.
+ * @param settings Progi długości wartości maskowanej.
+ * @returns Wartość o tej samej strukturze z zamaskowanymi danymi poufnymi.
+ */
 function maskValue(value: unknown, found: MaskKind[], settings: MaskSettings): unknown {
   if (typeof value === "string") {
     const [text, kinds] = maskResult(value, settings);
@@ -144,3 +179,11 @@ function maskValue(value: unknown, found: MaskKind[], settings: MaskSettings): u
 
 export { MASK_LABELS, maskMarker, mask, maskResult, maskValue };
 export type { MaskKind, MaskSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

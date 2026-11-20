@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/plan (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł obsługuje dwuetapową zmianę wielu plików oraz zamianę masową:
+//   ustala zakres plików, wylicza zmiany bez zapisu, sprawdza wymóg odczytu i sumy kontrolne,
+//   tworzy podgląd z identyfikatorem planu oraz wykonuje zapisany plan jedną transakcją po
+//   ponownym wyliczeniu i porównaniu z podglądem.
+// Zależności: moduł `node:path`, klasa błędu i typy z sektora rdzenia narzędzi, funkcje
+//   bezpieczeństwa i składni z programu bezpieczeństwa oraz moduły `common`, `compute`,
+//   `steps` i `pycheck` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { resolve, sep } from "node:path";
 import { ToolError } from "../../core/index.ts";
@@ -33,6 +44,7 @@ interface PlanPayload {
   sources: Record<string, string>;
 }
 
+/** Wynik wyliczenia planu: zmiany plików, łączna liczba zamian oraz liczba plików pominiętych. */
 interface Computed {
   changes: FileComputation[];
   replaced: number;
@@ -301,3 +313,11 @@ async function applyEdit(input: Record<string, unknown>, context: ToolContext): 
 
 export { applyEdit, planEdit };
 export type { PlanPayload };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

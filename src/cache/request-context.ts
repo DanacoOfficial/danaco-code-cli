@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Kontekst żądania cache sesji Code CLI: nakłada plan cache z TTL wyznaczonym z danych sesji,
-// dokłada wariant evict_on_complete i zapisuje decyzję zdarzeniem `cache.planned`.
+// -----------------------------------------------------------------------------
+// Moduł: request-context (sektor cache Danaco Code).
+// Odpowiedzialność: moduł buduje kontekst żądania buforowania sesji: nakłada plan bufora z czasem
+//   życia wyznaczonym z danych sesji, dołącza wariant usuwania wpisu bufora po zakończeniu oraz
+//   utrwala podjętą decyzję zdarzeniem dziennika.
+// Zależności: typ dziennika dopisującego z sektora rdzenia, typy strumienia wiadomości i parametrów
+//   żądania z sektora usługi modelu oraz funkcje i typy modułów usuwania wpisu bufora, zaczepu
+//   żądania, polityki czasu życia, podziału konfiguracji systemowej, źródła czasu życia i planisty.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { AppendOnlyJournal } from "../core/journal.ts";
 import type { MessageStreamResult } from "../sdk/messages.ts";
@@ -20,30 +26,56 @@ import { createTtlSource, isSubagent } from "./ttl-source.ts";
 import type { TtlSourceOptions } from "./ttl-source.ts";
 import type { PlannedRequest } from "./planner.ts";
 
+/**
+ * Dostęp do dziennika sesji. Pole `journal` udostępnia dziennik dopisujący, a `sessionId`
+ * identyfikator bieżącej sesji.
+ */
 interface JournalPort {
   journal: AppendOnlyJournal;
   sessionId: string;
 }
 
+/**
+ * Parametry utworzenia kontekstu żądania buforowania. Rozszerzają parametry źródła czasu życia
+ * o znacznik wznowienia sesji, dostęp do dziennika oraz opcjonalny selektor znaczników.
+ */
 interface CacheRequestOptions extends TtlSourceOptions {
   resumed: boolean;
   journal(): JournalPort;
   selectMarkers?: RequestHookOptions["selectMarkers"];
 }
 
-/** Wskazówka pętli: źródło `compact`, pominięcie zapisu przy kompaktacji i stan degradacji sesji. */
+/** Wskazówka Code CLI: źródło zapytania, pominięcie zapisu przy kompaktacji oraz stan degradacji sesji. */
 type PrepareHint = Pick<RequestHookOptions, "querySource" | "skipCacheWrite" | "canMarkApiSystem" | "scopeRefused">;
 
+/**
+ * Kontekst żądania buforowania. Metoda `prepare` nakłada plan bufora na parametry żądania, a metoda
+ * `send` wysyła żądanie z obsługą wariantu usuwania wpisu bufora.
+ */
 interface CacheRequestContext {
   prepare(params: MessageCreateParams, hint?: PrepareHint): MessageCreateParams;
   send(params: MessageCreateParams, open: OpenStream): MessageStreamResult;
 }
 
-/** Wariant evict obejmuje podagenta uruchomionego od nowa, jak w pierwowzorze (bez wznowienia). */
+/**
+ * Rozpoznaje, czy wariant usuwania wpisu bufora ma zastosowanie. Wariant obejmuje podagenta
+ * uruchomionego od początku, z wyłączeniem sesji wznowionej.
+ *
+ * @param options Parametry utworzenia kontekstu żądania buforowania.
+ * @returns Wartość prawda, gdy wariant usuwania wpisu bufora jest włączony dla danego żądania.
+ */
 function evictEnabled(options: CacheRequestOptions): boolean {
   return options.keys.subagentEvict && isSubagent(options.env) && !options.resumed;
 }
 
+/**
+ * Buduje ładunek zdarzenia dziennika opisujący podjętą decyzję o buforowaniu.
+ *
+ * @param ttl Kontekst decyzji o czasie życia.
+ * @param plan Zaplanowane żądanie.
+ * @param params Parametry żądania po nałożeniu planu.
+ * @returns Ładunek zdarzenia dziennika z informacjami o czasie życia, koncie oraz betach.
+ */
 function plannedPayload(ttl: TtlContext, plan: PlannedRequest, params: MessageCreateParams): Record<string, unknown> {
   return {
     querySource: ttl.querySource,
@@ -57,6 +89,12 @@ function plannedPayload(ttl: TtlContext, plan: PlannedRequest, params: MessageCr
   };
 }
 
+/**
+ * Tworzy kontekst żądania buforowania na podstawie parametrów sesji.
+ *
+ * @param options Parametry utworzenia kontekstu żądania buforowania.
+ * @returns Kontekst żądania buforowania z metodami przygotowania oraz wysłania żądania.
+ */
 function createCacheRequestContext(options: CacheRequestOptions): CacheRequestContext {
   const source = createTtlSource(options);
   const evict = new EvictOnComplete(evictEnabled(options));
@@ -88,3 +126,11 @@ function createCacheRequestContext(options: CacheRequestOptions): CacheRequestCo
 
 export { createCacheRequestContext };
 export type { CacheRequestContext, CacheRequestOptions, JournalPort, PrepareHint };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

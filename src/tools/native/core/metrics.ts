@@ -1,9 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: metrics (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł gromadzi pomiary pojedynczych wywołań narzędzi natywnych, utrwala je w
+//   dzienniku pomiarów sesji w formacie JSON Lines oraz prowadzi zagregowane sumy w pamięci na
+//   potrzeby raportu kosztów sesji i pomiaru wydajności. Dostarcza także parser odczytujący
+//   zapisane pomiary z treści dziennika.
+// Zależności: magazyn plików sesji `SessionStore` udostępniający operacje dopisania i odczytu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { SessionStore } from "./session.ts";
 
+/** Nazwa pliku dziennika pomiarów w obszarze sesji narzędzi natywnych. */
 const METRICS_FILE = "metrics.jsonl";
 
 /** Pomiar jednego wywołania: czasy w ms, rozmiar pełnego wyniku i części doręczonej do kontekstu. */
@@ -21,6 +31,7 @@ interface CallMetric {
   omitted: number;
 }
 
+/** Zagregowane sumy dla zbioru wywołań: liczba wywołań, liczba błędów oraz łączne czasy i rozmiary. */
 interface ToolTotals {
   calls: number;
   errors: number;
@@ -29,6 +40,7 @@ interface ToolTotals {
   delivered: number;
 }
 
+/** Podsumowanie pomiarów sesji: sumy ogólne, liczba wywołań odrzuconych oraz sumy w rozbiciu na narzędzia. */
 interface MetricsSummary extends ToolTotals {
   rejected: number;
   byTool: Record<string, ToolTotals>;
@@ -55,10 +67,17 @@ class MetricsLog {
     this.#store = store;
   }
 
+  /** Zwraca bezwzględną ścieżkę pliku dziennika pomiarów w obszarze sesji. */
   get path(): string {
     return this.#store.path(METRICS_FILE);
   }
 
+  /**
+   * Dolicza pomiar do sum w pamięci oraz dopisuje go do dziennika pomiarów sesji.
+   *
+   * @param metric Pomiar pojedynczego wywołania narzędzia.
+   * @remarks Niepowodzenie dopisania do dziennika jest pochłaniane, aby pomiar nie przerywał obsługi wywołania.
+   */
   record(metric: CallMetric): void {
     addTo(this.#summary, metric);
     addTo((this.#summary.byTool[metric.tool] ??= emptyTotals()), metric);
@@ -69,10 +88,12 @@ class MetricsLog {
     }
   }
 
+  /** Zwiększa licznik wywołań odrzuconych przed wykonaniem. */
   rejected(): void {
     this.#summary.rejected += 1;
   }
 
+  /** Zwraca niezależną kopię bieżącego podsumowania pomiarów sesji. */
   summary(): MetricsSummary {
     return structuredClone(this.#summary);
   }
@@ -91,3 +112,11 @@ function parseMetrics(text: string): CallMetric[] {
 
 export { METRICS_FILE, MetricsLog, parseMetrics };
 export type { CallMetric, ToolTotals, MetricsSummary };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

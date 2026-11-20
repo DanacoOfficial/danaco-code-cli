@@ -1,20 +1,43 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Zdarzenia narzędzi natywnych w protokole usługi: wiersz `tool_delivery` budowany ze zdarzenia doręczenia.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service/tool-events (sektor service Danaco Code).
+// Odpowiedzialność: moduł przekształca zdarzenie doręczenia narzędzia natywnego na wiersz protokołu
+//   `tool_delivery`, uzupełniając go o identyfikatory sesji oraz pola właściwe dla zdarzeń wyniku
+//   i stanu, tak aby interfejs Operatora mógł zbudować wykaz zadań i model widoku.
+// Zależności: typ `Delivered` z kontraktu proxy narzędzi oraz typ `ToolDeliveryRow` z modułu protokołu
+//   sektora service.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Delivered } from "../tools/bridge/contract.ts";
 import type { ToolDeliveryRow } from "./protocol.ts";
 
+/**
+ * Opcje budowy wiersza doręczenia narzędzia. Pole `uuid` zawiera identyfikator wiersza protokołu,
+ * pole `sessionId` identyfikator sesji, do której wiersz należy, a pole `inContext` określa, czy
+ * zdarzenie należy do bieżącego kontekstu rozmowy.
+ */
 interface DeliveryRowOptions {
   uuid: string;
   sessionId: string;
-  /** `false` dla zdarzeń zadań Operatora i okien asystentów. */
+  /** Wartość `false` dla zdarzeń zadań Operatora oraz okien asystentów spoza bieżącego kontekstu. */
   inContext?: boolean;
 }
 
-/** Wiersz dla Operatora: pola zdarzenia potrzebne do wykazu zadań oraz pełny model widoku. */
+/**
+ * Buduje wiersz protokołu `tool_delivery` opisujący zdarzenie doręczenia narzędzia natywnego.
+ *
+ * Wiersz zawiera pola zdarzenia niezbędne do zbudowania wykazu zadań Operatora oraz pełny model
+ * widoku. Dla zdarzenia typu `result` wiersz jest uzupełniany o stan, znacznik błędu i ścieżkę
+ * wyniku, a dla zdarzenia typu `status` o stan.
+ *
+ * @param delivered Zdarzenie doręczenia narzędzia wraz z modelem widoku i jego rodzajem.
+ * @param options Opcje budowy wiersza: identyfikator wiersza, identyfikator sesji oraz przynależność
+ *   do bieżącego kontekstu.
+ * @returns Wiersz protokołu `tool_delivery` gotowy do przekazania klientowi.
+ */
 function toolDeliveryRow(delivered: Delivered, options: DeliveryRowOptions): ToolDeliveryRow {
   const { event } = delivered;
   const row: ToolDeliveryRow = {
@@ -42,3 +65,11 @@ function toolDeliveryRow(delivered: Delivered, options: DeliveryRowOptions): Too
 
 export { toolDeliveryRow };
 export type { DeliveryRowOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

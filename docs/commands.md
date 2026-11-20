@@ -1,41 +1,33 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
-# Polecenia „/” (src/commands)
+# Polecenia rozpoczynające się od ukośnika (src/commands)
 
-Rejestr poleceń wpisywanych ze znakiem ukośnika. Polecenie dostaje migawkę stanu sesji i zwraca
-tekst oraz opcjonalny efekt; host (tryb interaktywny albo tryb usługi) wykonuje efekt. Dzięki temu
-polecenia nie sięgają do rdzenia sesji Code CLI i dają się testować osobno.
+Sektor prowadzi rejestr poleceń wpisywanych ze znakiem ukośnika. Polecenie otrzymuje migawkę stanu sesji i zwraca tekst oraz opcjonalny efekt, który wykonuje host, czyli tryb interaktywny albo tryb usługi. Dzięki temu rozdzieleniu polecenia nie sięgają bezpośrednio do rdzenia sesji Code CLI i podlegają testowaniu w izolacji.
 
 ## Interfejs
-- `createBuiltinRegistry()` — zwraca rejestr z wbudowanymi poleceniami grupy podstawowej.
-- `registry.parse(wiersz)` — rozkłada „/nazwa reszta” na `{ command, args }`; `undefined` dla
-  nieznanej nazwy.
-- `registry.find(nazwa|alias)` — zwraca polecenie albo `undefined`.
-- `registry.list()` — polecenia posortowane nazwą (do `/help` i podpowiedzi).
-- `isCommandInput(wiersz)` — czy wiersz zaczyna się od ukośnika.
+
+- `createBuiltinRegistry()` zwraca rejestr zawierający wbudowane polecenia grupy podstawowej.
+- `registry.parse(wiersz)` rozkłada wejście w formacie „/nazwa reszta” na strukturę `{ command, args }` i zwraca `undefined` dla nieznanej nazwy.
+- `registry.find(nazwa | alias)` zwraca polecenie albo wartość `undefined`.
+- `registry.list()` zwraca polecenia posortowane według nazwy, na potrzeby polecenia `/help` oraz podpowiedzi.
+- `isCommandInput(wiersz)` rozstrzyga, czy wiersz rozpoczyna się od ukośnika.
 
 ## Kontrakt polecenia
-`Command { name, aliases, description, argumentHint, kind, run(args, context) }`.
-`run` zwraca `CommandResult { text, view?, effect? }`. `CommandContext` to migawka tylko do
-odczytu: model, tryb uprawnień, katalog, sesja, narzędzia, serwery MCP, pliki pamięci, katalog
-kodów modeli, koszt, tury, zajętość kontekstu, hooki, wersje.
+
+Polecenie ma postać `Command { name, aliases, description, argumentHint, kind, run(args, context) }`. Metoda `run` zwraca `CommandResult { text, view?, effect? }`. Struktura `CommandContext` jest migawką tylko do odczytu i obejmuje: model, tryb uprawnień, katalog, sesję, narzędzia, serwery MCP, pliki pamięci, katalog kodów modeli, koszt, liczbę tur, zajętość kontekstu, hooki oraz wersje.
 
 ## Efekty dla hosta
-`CommandEffect` obejmuje m.in.: `clear`, `compact`, `quit`, `setModel`, `setPermissionMode`,
-`resume`, `openConfig`, `setEffort`, `setAutoCompact`, `rename`, `init`, `addDir`, `setCwd`,
-`export`, `copy`, `setTheme`, `setOutputStyle`, `openView`, `toggle`, `reload`, `setGoal`,
-`restart`, `rewind`, `branch`, `fork`, `subtask`, `review`, `setColor`, `setRenderer`, `importFile`,
-`manageMcp`, `editMemory`, `memory` (działania `/memory`: `show`, `add`, `forget`, `mode`) i `operatorTool`.
-Host mapuje każdy efekt na metodę sesji Code CLI właściwą dla swojego trybu uruchomienia.
+
+Struktura `CommandEffect` obejmuje między innymi: `clear`, `compact`, `quit`, `setModel`, `setPermissionMode`, `resume`, `openConfig`, `setEffort`, `setAutoCompact`, `rename`, `init`, `addDir`, `setCwd`, `export`, `copy`, `setTheme`, `setOutputStyle`, `openView`, `toggle`, `reload`, `setGoal`, `restart`, `rewind`, `branch`, `fork`, `subtask`, `review`, `setColor`, `setRenderer`, `importFile`, `manageMcp`, `editMemory`, `memory` (działania polecenia `/memory`: `show`, `add`, `forget`, `mode`) oraz `operatorTool`. Host odwzorowuje każdy efekt na metodę sesji Code CLI właściwą dla swojego trybu uruchomienia.
 
 ## Wpięcie w hoście
-1. Zbuduj rejestr raz na sesję.
-2. Dla wiersza wejścia sprawdź `isCommandInput`; jeśli tak, `parse`, uruchom `run` z aktualną
-   migawką stanu, pokaż `text`, a `effect` wykonaj metodą sesji Code CLI.
-3. Nieznane polecenie zgłoś i zaproponuj `/help`.
-W trybie usługi to samo wejście trafia jako żądanie sterujące; efekt wykonuje runner usługi.
+
+1. Zbuduj rejestr jednokrotnie na sesję.
+2. Dla wiersza wejścia sprawdź warunek `isCommandInput`. Jeżeli jest spełniony, wykonaj `parse`, uruchom `run` z aktualną migawką stanu, wyświetl pole `text`, a efekt wykonaj metodą sesji Code CLI.
+3. Nieznane polecenie zgłoś i zaproponuj polecenie `/help`.
+
+W trybie usługi to samo wejście trafia jako żądanie sterujące, a efekt wykonuje runner usługi.
 
 ## Zakres
-Zaimplementowana grupa podstawowa (lokalna): rozmowa i kontekst, model i tryby, zasoby i pamięć,
-sesja i katalogi, agenci i zadania. Polecenia związane z chmurą dostawcy są pominięte (inwentarz w
-katalogu sesji).
+
+Zaimplementowana jest lokalna grupa podstawowa obejmująca: rozmowę i kontekst, model i tryby, zasoby i pamięć, sesję i katalogi oraz agentów i zadania. Polecenia związane z chmurą dostawcy są celowo pominięte, a ich inwentarz znajduje się w katalogu sesji.

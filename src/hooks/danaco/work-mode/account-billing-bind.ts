@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/account-billing-bind.
 //
-// Składa zależności widoków kont i rozliczeń z modułów cost, reports i gateway-accounts, żeby
-// account-billing.ts pozostał niezależny od ich sposobu przekazywania zależności.
+// Odpowiedzialność: moduł składa zależności widoków kont i rozliczeń z modułów kosztu, raportów
+// oraz kont bramy, dzięki czemu moduł account-billing pozostaje niezależny od sposobu
+// przekazywania tych zależności.
+//
+// Zależności: typy EnvSource, Clock i HookMessages oraz moduły work-mode cost, gateway-accounts,
+// goal, python-value, reports i account-billing.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { EnvSource } from "../../../config/index.ts";
 import type { Clock } from "../../../shared/clock.ts";
@@ -19,6 +25,10 @@ import type { PyDict, PyValue } from "./python-value.ts";
 import * as reports from "./reports.ts";
 import type { ReportsDeps } from "./reports.ts";
 
+/**
+ * Zestaw opcji wejściowych wymaganych do złożenia zależności widoków kont i rozliczeń, obejmujący
+ * repozytorium komunikatów, środowisko, zegar, identyfikator procesu oraz dostęp do stanu kont.
+ */
 interface BillingOptions {
   readonly messages: HookMessages;
   readonly env: EnvSource;
@@ -30,6 +40,13 @@ interface BillingOptions {
   readonly currentAccount: () => string;
 }
 
+/**
+ * Składa komplet zależności rozliczeń na podstawie przekazanych opcji, łącząc operacje kont, bramy,
+ * raportów i kosztu w jedną strukturę zależności.
+ *
+ * @param options Opcje wejściowe dostarczające komunikaty, środowisko, zegar oraz dostęp do stanu kont.
+ * @returns Struktura zależności rozliczeń gotowa do przekazania modułowi account-billing.
+ */
 function bindBilling(options: BillingOptions): BillingDeps {
   const deps: ReportsDeps = {
     messages: options.messages, env: options.env, cost: options.cost, goal: options.goal, clock: options.clock, pid: options.pid,
@@ -71,3 +88,8 @@ function bindBilling(options: BillingOptions): BillingDeps {
 
 export { bindBilling };
 export type { BillingOptions };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

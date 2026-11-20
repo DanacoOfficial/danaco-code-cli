@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie TaskList programu zadań.
+// Odpowiedzialność: moduł przedstawia zadania sesji w widokach podsumowania, listy, tablicy, drzewa,
+// osi czasu i kosza z filtrami, grupowaniem i stronicowaniem oraz wskazuje zadanie do podjęcia i
+// ścieżkę krytyczną zależności.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych oraz modułów get, graph, input, model,
+// render, runtime i store.
 
 import { ToolError, defineTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -188,3 +196,9 @@ const taskList = defineTool<Raw>({
 });
 
 export { taskList };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: retry-after (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł odczytuje opóźnienie ponowienia z nagłówków odpowiedzi `retry-after-ms`
+//   oraz `retry-after`, zwracając wartość w milisekundach albo brak wartości, gdy nagłówki nie
+//   określają opóźnienia.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 const MAX_DELAY_MS = 2147483647;
 
@@ -22,3 +29,9 @@ function retryAfterMs(headers: Headers | undefined, now: number): number | undef
 }
 
 export { MAX_DELAY_MS, retryAfterMs };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

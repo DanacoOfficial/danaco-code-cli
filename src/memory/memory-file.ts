@@ -1,9 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Pliki pamięci w markdown: frontmatter wpisu, indeks ze wskaźnikami, walidacja i zapis atomowy.
+/**
+ * Moduł: memory/memory-file — pliki pamięci w formacie markdown.
+ *
+ * Odpowiedzialność: moduł serializuje i odczytuje pliki pamięci z blokiem frontmatter, składa i
+ * parsuje indeks ze wskaźnikami do plików tematycznych, przycina indeks do limitów wierszy i bajtów,
+ * waliduje ścieżkę i treść wpisu oraz zapisuje pliki atomowo wraz z aktualizacją wskaźników indeksu.
+ *
+ * Zależności: moduł korzysta z typu wyniku modułu współdzielonego, z typu konfiguracji
+ * `MemoryConfig` modułu `keys` oraz z modułów `node:fs/promises` i `node:path`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -27,7 +36,7 @@ interface MemoryFile {
   readonly body: string;
 }
 
-/** Postać pierwowzoru (`ACo`): rodzaj i typ wpisu w polu `metadata`, treść po pustym wierszu. */
+/** Składa plik pamięci: blok frontmatter z nazwą, opisem oraz rodzajem i typem wpisu w polu `metadata`, a po pustym wierszu treść wpisu. */
 function serializeMemoryFile(frontmatter: MemoryFrontmatter, body: string): string {
   return ["---", `name: ${frontmatter.name}`, `description: ${frontmatter.description}`, "metadata:", "  node_type: memory", `  type: ${frontmatter.type}`, "---", "", body.trim(), ""].join("\n");
 }
@@ -75,8 +84,8 @@ interface TruncatedIndex {
 }
 
 /**
- * Jak w pierwowzorze: cięcie po ostatnim końcu wiersza przed limitem bajtów, ostrzeżenie
- * wskazuje pierwszy ucięty wiersz.
+ * Przycina tekst indeksu do limitów wierszy i bajtów: cięcie następuje po ostatnim końcu wiersza
+ * przed limitem bajtów, a dołączone ostrzeżenie wskazuje pierwszy ucięty wiersz.
  */
 function truncateIndex(text: string, config: MemoryConfig, indexName: string): TruncatedIndex {
   const trimmed = text.trim();
@@ -98,7 +107,7 @@ function truncateIndex(text: string, config: MemoryConfig, indexName: string): T
   return { content: `${kept}\n\n> WARNING: ${warning}`, lineCount: lines.length, byteCount, wasLineTruncated, wasByteTruncated };
 }
 
-/** Kody zgodne z pierwowzorem. */
+/** Kody przyczyn odrzucenia zapisu wpisu pamięci. */
 type RejectReason = "content_too_large" | "invalid_path" | "content_secret";
 
 /** Ścieżka musi być już w NFC, bo normalizacja po zapisie rozjechałaby nazwę pliku z indeksem. */
@@ -163,7 +172,8 @@ async function readMemoryDirectory(dir: string, config: MemoryConfig): Promise<M
 }
 
 /**
- * Dwuetapowo jak w pierwowzorze: najpierw plik tematyczny, potem wskaźnik w indeksie (gdy go nie ma).
+ * Zapisuje wpis pamięci dwuetapowo: najpierw plik tematyczny, a następnie wskaźnik w indeksie,
+ * o ile wskaźnik o tej nazwie pliku jeszcze w indeksie nie występuje.
  */
 async function saveMemoryEntry(dir: string, fileName: string, frontmatter: MemoryFrontmatter, body: string, config: MemoryConfig): Promise<Result<string, RejectReason>> {
   const path = validateEntryPath(fileName, config);
@@ -192,7 +202,7 @@ async function removeMemoryEntry(dir: string, fileName: string, config: MemoryCo
   return ok(join(dir, fileName));
 }
 
-/** Wykaz plików tematycznych dla polecenia wyciągu, w postaci pierwowzoru (`Flo`): typ, nazwa, czas zmiany i opis. */
+/** Buduje wykaz plików tematycznych dla polecenia wyciągu, po jednym wierszu na plik: typ wpisu, nazwa pliku, czas ostatniej zmiany oraz opis. */
 async function memoryManifest(dir: string, config: MemoryConfig): Promise<string> {
   const directory = await readMemoryDirectory(dir, config);
   const lines: string[] = [];

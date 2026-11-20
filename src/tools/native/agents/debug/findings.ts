@@ -1,6 +1,13 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: findings (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wybiera z tekstu agenta bloki ustaleń, sprawdza każde ustalenie względem
+//   stanu przebiegu, scala ustalenia bez powtórzeń oraz składa ich tekstową prezentację.
+// Zależności: typ ustalenia z modułu `types`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Finding } from "./types.ts";
 
@@ -45,7 +52,13 @@ function editProblem(edit: unknown, checks: Checks): string | null {
   return checks.hasEdit(edit) ? null : "edycja " + edit.slice(0, 40) + " nie została wykonana w tym przebiegu";
 }
 
-/** Sprawdza jedno ustalenie; zwraca ustalenie albo opis naruszenia. */
+/**
+ * Sprawdza jedno surowe ustalenie względem stanu przebiegu.
+ *
+ * @param raw Surowe ustalenie odczytane z bloku ustaleń.
+ * @param checks Funkcje kontrolne stanu przebiegu.
+ * @returns Zweryfikowane ustalenie albo opis naruszenia w postaci napisu.
+ */
 function checkFinding(raw: unknown, checks: Checks): Finding | string {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return "ustalenie musi być obiektem";
   const item = raw as Record<string, unknown>;
@@ -68,7 +81,13 @@ function parseBlock(body: string): unknown[] | null {
   }
 }
 
-/** Wybiera z tekstu agenta bloki ustaleń i sprawdza je względem stanu przebiegu. */
+/**
+ * Wybiera z tekstu agenta bloki ustaleń i sprawdza zawarte w nich ustalenia względem stanu przebiegu.
+ *
+ * @param text Tekst odpowiedzi agenta.
+ * @param checks Funkcje kontrolne stanu przebiegu.
+ * @returns Zebrane ustalenia z podziałem na przyjęte i odrzucone wraz z informacją o obecności bloku.
+ */
 function collectFindings(text: string, checks: Checks): Collected {
   const collected: Collected = { present: false, accepted: [], rejected: [] };
   for (const match of text.matchAll(FENCE)) {
@@ -88,7 +107,13 @@ function findingKey(finding: Finding): string {
   return finding.place + "\0" + finding.description;
 }
 
-/** Dopisuje ustalenia; ustalenie o tym samym miejscu i opisie zastępuje wcześniejsze. */
+/**
+ * Dopisuje ustalenia do zbioru bieżącego; ustalenie o tym samym miejscu i opisie zastępuje wcześniejsze.
+ *
+ * @param current Bieżący zbiór ustaleń.
+ * @param added Ustalenia do dopisania.
+ * @returns Zbiór ustaleń po scaleniu bez powtórzeń.
+ */
 function mergeFindings(current: Finding[], added: readonly Finding[]): Finding[] {
   const merged = new Map(current.map((item) => [findingKey(item), item]));
   for (const item of added) merged.set(findingKey(item), item);
@@ -99,6 +124,13 @@ function findingLine(finding: Finding, index: number): string {
   return index + 1 + ". " + finding.place + " — " + finding.description + (finding.edit === null ? "" : " [" + finding.edit + "]");
 }
 
+/**
+ * Składa tekstową prezentację ustaleń, opcjonalnie wraz z dowodami.
+ *
+ * @param findings Ustalenia do przedstawienia.
+ * @param withEvidence Wartość prawda dołącza dowód każdego ustalenia.
+ * @returns Tekstowa prezentacja ustaleń albo opis ich braku.
+ */
 function findingsText(findings: readonly Finding[], withEvidence: boolean): string {
   if (findings.length === 0) return "brak ustaleń";
   return findings.map((item, index) => findingLine(item, index) + (withEvidence ? "\n   dowód: " + item.evidence : "")).join("\n");
@@ -106,3 +138,11 @@ function findingsText(findings: readonly Finding[], withEvidence: boolean): stri
 
 export { FINDINGS_FORMAT, collectFindings, mergeFindings, findingsText };
 export type { Collected, Checks };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

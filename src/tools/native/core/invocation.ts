@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: invocation (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł analizuje wiersz poleceń, ustalając statycznie wywołania programów na
+//   wszystkich poziomach zagnieżdżenia. Rozwiązuje nazwy programów z uwzględnieniem przypisań, słów
+//   poprzedzających, wrapperów i interpreterów, wydobywa kod osadzony oraz wskazuje miejsca, w których
+//   nazwy programu lub treści polecenia nie da się ustalić statycznie.
+// Zależności: rozbiór wiersza poleceń z modułu rozbioru składni oraz analiza kodu osadzonego z modułu
+//   analizy kodu osadzonego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { bareText, embeddedCommands, parseCommandLine } from "./cmdline.ts";
 import type { CommandDialect, CommandLine, CommandUnit, Word, WordPart } from "./cmdline.ts";
@@ -36,6 +46,7 @@ interface Unresolved {
   fragment: string;
 }
 
+/** Wynik analizy polecenia: dialekt, ustalone wywołania programów, miejsca nieustalone oraz rozbiory wszystkich poziomów zagnieżdżenia. */
 interface CommandAnalysis {
   dialect: CommandDialect;
   invocations: Invocation[];
@@ -44,6 +55,7 @@ interface CommandAnalysis {
   lines: CommandLine[];
 }
 
+/** Opcje analizy polecenia: znane wartości zmiennych środowiskowych oraz treść wejścia standardowego przekazana poleceniu. */
 interface AnalysisOptions {
   /** Znane wartości zmiennych środowiska używane do rozwinięcia nazwy programu i celów. */
   env?: Readonly<Record<string, string | undefined>>;
@@ -73,10 +85,22 @@ const POWER_ALIASES = new Map<string, string>(Object.entries({
   powershell: "pwsh", "pwsh-preview": "pwsh",
 }));
 
+/**
+ * Składa słowo polecenia złożone wyłącznie z tekstu dosłownego, bez cudzysłowów i rozwinięć.
+ *
+ * @param text Tekst dosłowny słowa.
+ * @returns Słowo polecenia o pojedynczej części dosłownej.
+ */
 function makeWord(text: string): Word {
   return { parts: [{ kind: "literal", value: text }], text, raw: text, quoted: false, start: 0, end: 0 };
 }
 
+/**
+ * Zwraca ostatni człon ścieżki, usuwając poprzedzające katalogi rozdzielone ukośnikiem zwykłym albo wstecznym.
+ *
+ * @param path Ścieżka albo nazwa programu.
+ * @returns Ostatni człon ścieżki bez katalogów.
+ */
 function baseName(path: string): string {
   return path.replace(/^.*[\\/]/, "");
 }
@@ -151,6 +175,13 @@ function operands(args: readonly Word[], valued?: RegExp): Word[] {
   return found;
 }
 
+/**
+ * Rozstrzyga, czy wśród argumentów występuje opcja pasująca do wzorca.
+ *
+ * @param args Argumenty wywołania.
+ * @param option Wzorzec nazwy opcji.
+ * @returns Wartość `true`, gdy opcja występuje wśród argumentów.
+ */
 function hasOption(args: readonly Word[], option: RegExp): boolean {
   return args.some((word) => option.test(word.text));
 }
@@ -193,7 +224,7 @@ class Resolver {
 
   /**
    * Podstawienia polecenia, których rozbiór słów nie wydzielił: w rozwinięciu parametru (`${x:-$(…)}`), w arytmetyce,
-   * we wzorcu `case` oraz w wartości przypisania w apostrofach, którą powłoka rozwija później (`PS4`, indeks tablicy).
+   * we wzorcu `case` oraz w wartości przypisania w apostrofach, którą powłoka rozwija na etapie użycia (`PS4`, indeks tablicy).
    */
   #embedded(text: string, line: CommandLine, dialect: CommandDialect, via: string[], fragment: string): void {
     if (dialect !== "bash") return;
@@ -773,3 +804,11 @@ function analyzeCommand(command: string, dialect: CommandDialect = "bash", optio
 
 export { analyzeCommand, operands, optionValue, hasOption, baseName, makeWord };
 export type { Invocation, Unresolved, CommandAnalysis, AnalysisOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Stan wczytanej rozmowy przy wznowieniu: klasa ogona łańcucha (przerwana wiadomość albo tura), wyniki
-// zastępcze wywołań bez wyniku, zgody czekające w zakończonym procesie i treść tury kontynuacji.
+// -----------------------------------------------------------------------------
+// Moduł: session-resume (sektor session Danaco Code).
+// Odpowiedzialność: moduł wyznacza stan wczytanej rozmowy przy wznowieniu sesji. Moduł klasyfikuje
+//   zakończenie łańcucha jako przerwaną wiadomość albo przerwaną turę, wstawia wyniki zastępcze w
+//   miejsce wywołań narzędzi pozostawionych bez wyniku, wycofuje pytania o zgodę oczekujące w procesie,
+//   który został zakończony, ocenia nieaktualność rozmowy wobec limitu wieku oraz wyznacza treść tury
+//   kontynuacji. Moduł rozstrzyga także model sesji na podstawie opcji, zmiennych i zapisanych metadanych.
+// Zależności: źródło zmiennych konfiguracji, typy bloków i wiadomości z warstwy pośredniczącej modelu
+//   oraz typy stanu wznowienia i uprawnień z modułu typów sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../config/index.ts";
 import type { ContentBlockParam, MessageParam, ToolResultBlockParam } from "../sdk/types.ts";
@@ -67,10 +74,13 @@ interface ResumePlan {
   continuation: ContentBlockParam[] | undefined;
 }
 
+/** Treść wyniku zastępczego dla wywołania, którego żądanie zgody wygasło bez odpowiedzi. */
 const APPROVAL_EXPIRED =
   "[Tool call not completed: an approval request expired with no answer, so the action awaiting approval did not run. Nobody refused it, so this is not the user's decision; ask again if it is still needed.]";
+/** Treść wyniku zastępczego dla wywołania przerwanego zakończeniem sesji przed zapisaniem jego wyniku. */
 const CALL_INTERRUPTED =
   "[Tool call interrupted: the session ended before this call's result was recorded, so its outcome is unknown. Check whether it took effect before relying on it or running it again.]";
+/** Treść wyniku zastępczego dla wywołania, którego wynik nie został skopiowany przy rozwidleniu sesji. */
 const NOT_IN_COPY =
   "[Tool call result not in this copy: this session was copied from another session before that session recorded this call's result. The call may have finished there, may still be running there, or may never have run. Check whether it took effect before relying on it or running it again.]";
 const MINUTE_MS = 60_000;
@@ -106,7 +116,14 @@ function userTail(entry: ResumeEntry): TailClass {
   return { interruption: entry.origin?.kind === "auto-continuation" ? "interrupted_turn" : "interrupted_prompt" };
 }
 
-/** Klasa ogona łańcucha: wpis `turn_duration` po ostatnim wpisie rozmowy oznacza turę zakończoną. */
+/**
+ * Klasyfikuje zakończenie łańcucha rozmowy. Wpis czasu trwania tury po ostatnim wpisie rozmowy oznacza
+ * turę zakończoną prawidłowo; w przeciwnym razie rozpoznawany jest rodzaj przerwania na podstawie
+ * ostatniego wpisu rozmowy.
+ *
+ * @param entries Wpisy rozmowy łańcucha w kolejności zapisu.
+ * @returns Klasa zakończenia łańcucha wraz z rodzajem przerwania i rodzajem ogona.
+ */
 function classifyTail(entries: readonly ResumeEntry[]): TailClass {
   const index = entries.findLastIndex(isConversation);
   const last = entries[index];
@@ -132,6 +149,17 @@ function continuationOf(interruption: Interruption, stale: boolean, prompt: stri
   return interruption === "interrupted_turn" ? [{ type: "text", text: prompt }] : [];
 }
 
+/**
+ * Składa plan wznowienia rozmowy na podstawie wczytanych wpisów i opcji wznowienia.
+ *
+ * Plan obejmuje klasę zakończenia łańcucha, wyniki zastępcze dla wywołań narzędzi pozostawionych bez
+ * wyniku, zbiór pytań o zgodę do wycofania oraz treść tury kontynuacji z uwzględnieniem nieaktualności
+ * rozmowy wobec limitu wieku.
+ *
+ * @param input Dane wejściowe wznowienia: wpisy, oczekujące zgody, znacznik ostatniej aktywności i oznaczenie rozwidlenia.
+ * @param options Opcje wznowienia: chwila bieżąca, limit wieku, treść kontynuacji i tryb automatyczny.
+ * @returns Plan wznowienia rozmowy.
+ */
 function planResume(input: ResumeInput, options: ResumeOptions): ResumePlan {
   const { interruption, tail } = classifyTail(input.entries);
   const ageMinutes = Math.max(0, Math.round((options.now - input.lastActivity) / MINUTE_MS));
@@ -148,7 +176,14 @@ function planResume(input: ResumeInput, options: ResumeOptions): ResumePlan {
   };
 }
 
-/** Wyniki zastępcze dołączają do ostatniej wiadomości `user` albo tworzą nową po wywołaniach modelu. */
+/**
+ * Dołącza wyniki zastępcze wywołań narzędzi do historii rozmowy. Gdy ostatnia wiadomość pochodzi od
+ * użytkownika, wyniki są do niej dopisywane; w przeciwnym razie tworzona jest nowa wiadomość
+ * użytkownika zawierająca te wyniki.
+ *
+ * @param history Historia rozmowy modyfikowana w miejscu.
+ * @param placeholders Wyniki zastępcze wywołań narzędzi przeznaczone do dołączenia.
+ */
 function applyPlaceholders(history: MessageParam[], placeholders: readonly ToolResultBlockParam[]): void {
   if (placeholders.length === 0) return;
   const last = history.at(-1);
@@ -166,6 +201,13 @@ function sessionResumedEntry(state: ResumeState): ResumedEntry {
   return { type: "system", subtype: "session_resumed", ...state };
 }
 
+/**
+ * Składa wpis żądania zgody o podanym stanie na podstawie oczekującego pytania o zgodę.
+ *
+ * @param pending Oczekujące pytanie o zgodę.
+ * @param state Stan nadawany wpisowi żądania zgody.
+ * @returns Wpis żądania zgody przeznaczony do zapisu w transkrypcie.
+ */
 function permissionEntry(pending: PendingPermission, state: PermissionState): PermissionEntry {
   return { type: "permission-request", requestId: pending.requestId, toolUseId: pending.toolUseId, tool: pending.tool, state };
 }
@@ -200,12 +242,29 @@ function resumeConversation(
   return { restored: { state: plan.state, withdrawn: plan.withdrawn, title: input.title, planMode, autoResume }, continuation: plan.continuation };
 }
 
-/** Dane wznowienia z wczytanego transkryptu; `forked` dla sesji otwartej rozwidleniem. */
+/**
+ * Składa dane wejściowe wznowienia z wczytanego transkryptu wraz z tytułem i zapisanym trybem uprawnień.
+ *
+ * @param loaded Wczytany transkrypt rozmowy.
+ * @param forked Wartość logiczna prawda, gdy sesja została otwarta przez rozwidlenie.
+ * @returns Dane wejściowe wznowienia uzupełnione o tytuł sesji i tryb uprawnień.
+ */
 function resumeInput(loaded: LoadedTranscript, forked: boolean): ResumeInput & { title: string; permissionMode: string | undefined } {
   return { entries: loaded.entries, pending: loaded.pendingPermissions, lastActivity: loaded.lastActivity, forked, title: loaded.title, permissionMode: loaded.permissionMode };
 }
 
-/** Model sesji: flaga `--model`, zmienna `DANACO_ENGINE_MODEL` w środowisku albo ustawieniach, wpis `model` transkryptu, wartość domyślna. */
+/**
+ * Rozstrzyga model sesji według ustalonego pierwszeństwa źródeł. Pierwszeństwo ma wartość przekazana
+ * opcją wiersza poleceń, następnie wartość skonfigurowana, gdy w środowisku ustawiono odpowiednią
+ * zmienną, a w dalszej kolejności model zapisany w metadanych transkryptu oraz wartość skonfigurowana
+ * jako wartość domyślna.
+ *
+ * @param flag Wartość modelu podana opcją wiersza poleceń albo wartość `undefined`.
+ * @param env Źródło zmiennych konfiguracji.
+ * @param restored Model zapisany w metadanych transkryptu albo wartość `undefined`.
+ * @param configured Model skonfigurowany, stosowany jako wartość domyślna.
+ * @returns Rozstrzygnięta nazwa modelu sesji.
+ */
 function sessionModel(flag: string | undefined, env: EnvSource, restored: string | undefined, configured: string): string {
   if (flag !== undefined) return flag;
   const variable = env["DANACO_ENGINE_MODEL"];
@@ -225,3 +284,11 @@ export {
   sessionModel,
 };
 export type { PermissionEntry, RestoredSession, ResumeEntry, ResumeState, SessionRecord };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

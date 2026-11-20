@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/args (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł waliduje i normalizuje argumenty wywołań narzędzi sieciowych,
+//   sprowadzając wartości wejściowe do typu tekstowego, całkowitego, liczbowego, logicznego
+//   oraz wyboru z listy dozwolonej, i zgłasza błąd argumentu przy naruszeniu ograniczeń.
+// Zależności: klasa błędu `ToolError` z sektora współdzielonego narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../core/index.ts";
 
@@ -63,3 +71,11 @@ function choiceArgument(args: Args, name: string, allowed: readonly string[], fa
 
 export { textArgument, integerArgument, numberArgument, booleanArgument, choiceArgument };
 export type { Args };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

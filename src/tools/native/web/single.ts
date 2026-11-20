@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/single (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wykonuje pobranie pojedynczego adresu wraz z renderowaniem
+//   odpowiedzi do żądanej postaci wynikowej oraz scala stan wspólny wywołania używany
+//   przez pobrania pojedyncze i wsadowe.
+// Zależności: typ kontekstu narzędzia z sektora współdzielonego narzędzi natywnych oraz
+//   moduły `config`, `http`, `render`, `runtime` i `url` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ToolContext } from "../core/index.ts";
 import type { FetchConfig, WebSettings } from "./config.ts";
@@ -92,3 +101,11 @@ async function fetchOne(url: string, request: FetchRequest, run: Run, withProgre
 
 export { progressMessage, fetchOne };
 export type { FetchRequest, Run };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

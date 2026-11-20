@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: guard (program Danaco Terminal w sektorze narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł stanowi strażnicę poleceń terminala; odrzuca polecenia czekające,
+//   interaktywne oraz obejmujące konsolę Operatora, egzekwuje korzenie tylko do odczytu, nie dopuszcza
+//   sięgnięcia do ścieżek chronionych i ocenia skutki polecenia dla plików, wstrzymując zmianę albo
+//   usunięcie plików do potwierdzenia.
+// Zależności: wyrażenia i funkcje strażnicy wspólnej (POWER_EXPRESSIONS, ToolError, foldCode,
+//   plainCommand, rejectOperatorConsole, rejectWaitingCommand) oraz typy EnvSource, GuardRules
+//   i PathGuard z modułu wspólnego narzędzi natywnych, moduł safety, moduły carried, reach, readonly
+//   i settings programu Danaco Terminal, a także moduły środowiska wykonawczego (node:child_process,
+//   node:fs, node:path).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
@@ -194,6 +207,13 @@ const TOOL_HINT: Record<CommandEffect, string> = {
   discard: "Zmiany cofa Undo; stan repozytorium zmieniają narzędzia rodziny Git.",
 };
 
+/**
+ * Dobiera wskazanie narzędzia właściwego dla danego skutku polecenia; skutek nieznany tej wersji
+ * otrzymuje wskazanie domyślne.
+ *
+ * @param effect Nazwa skutku polecenia rozpoznanego przez analizator warstwy safety.
+ * @returns Zdanie wskazujące narzędzie właściwe dla danego skutku.
+ */
 function hintOf(effect: string): string {
   return (TOOL_HINT as Record<string, string | undefined>)[effect] ?? DEFAULT_HINT;
 }
@@ -978,3 +998,11 @@ function reviewCommand(command: string, dialect: CommandDialect = "bash", scope?
 
 export { WAITING_CHECKS, reviewCommand, guardCommand, rejectOperatorConsole, rejectWaiting, rejectInteractive, assessDestructive, checkCommandPaths, pathCandidates, hintOf, splitSegments, programOf, resolveTarget };
 export type { GuardRequest, GuardVerdict, Segment, AnalyzerOptions, WaitingCheck };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

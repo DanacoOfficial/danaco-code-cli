@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: samoczynne zatrzymanie sesji maszyn wirtualnych po okresie bezczynności.
+// Odpowiedzialność: moduł oblicza czas pozostały do zatrzymania, planuje i odwołuje zadanie odroczone
+// zatrzymania, oznacza początek i koniec operacji na maszynie, zatrzymuje sesje po upływie limitu wraz
+// z pobraniem wskazanych ścieżek oraz prowadzi tor zapasowy dla sesji bez zaplanowanego zadania.
+// Zależności: moduł korzysta z funkcji formatDuration i typu ToolError oraz ToolResult rdzenia narzędzi,
+// z rozsyłania wywołań i odczytu pól wejścia, z wyboru i zwolnienia formy sesji, z nazewnictwa narzędzi,
+// z funkcji skrótu, z operacji na stanie maszyn oraz z pobierania ścieżek modułu transfer.
 
 import { formatDuration, ToolError } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
@@ -154,3 +163,9 @@ async function sweepIdle(call: Call): Promise<string[]> {
 }
 
 export { IDLE_PREFIX, idleName, idleLeftMs, armIdle, beginUse, endUse, stopExpired, idleStop, sweepIdle };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

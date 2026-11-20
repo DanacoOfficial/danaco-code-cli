@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-wiring-modules.
 //
-// Porty modułów trybów pracy wiązane z prawdziwymi modułami: każdy port wywołuje funkcję modułu o tej
-// samej nazwie z zależnościami zbudowanymi w środowisku uruchomieniowym.
+// Odpowiedzialność: moduł wiąże porty modułów trybu pracy z ich implementacjami, składając
+// zależności poszczególnych modułów z zależności wspólnych środowiska uruchomieniowego; każdy port
+// wywołuje operację modułu o tej samej nazwie.
+//
+// Zależności: moduł quality/single-test oraz moduły work-mode wiązane z portami obsługi zdarzeń.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { testsInCommand } from "../quality/single-test.ts";
 import * as adhoc from "./adhoc-verify.ts";
@@ -230,3 +235,8 @@ export { createModuleDeps, createModulePorts, startQuestionThread };
 export type { ModuleDeps };
 export { createRuntime };
 export type { PyDict };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,20 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — narzędzie analizy kodu.
+ *
+ * Moduł definiuje narzędzie `CodeAnalyze` Code CLI: analizuje kod narzędziami analizy statycznej
+ * projektu oraz kontrolami wbudowanymi złożoności i powtórzeń, wydaje werdykt `PASS` albo `FAIL`
+ * z uporządkowanymi ustaleniami i trwale zapisuje analizę w sesji. Udostępnia polecenia analizy,
+ * prezentacji zapisanej analizy, wykazu wykrytych narzędzi oraz formatowania plików w dwóch krokach
+ * — podglądu różnic i wykonania z możliwością cofnięcia.
+ *
+ * Zależności: moduł systemu plików i ścieżek środowiska wykonawczego, warstwa rdzenia narzędzi,
+ * moduł kontroli bezpieczeństwa oraz moduły przebiegu analizy, narzędzi analizy, wspólny i metryk
+ * jakości programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +28,7 @@ import type { AnalyzerTool } from "./analyzers.ts";
 import { PATH_PROPERTY, POOL, fullOutput, headLines, plainOutput, optionalNumber, optionalString, projectDir, readPolicy, recordId, requirePermission, requireRecord, saveRecord, strings } from "./common.ts";
 import type { CheckKind, Severity } from "./metrics.ts";
 
+/** Nazwa rodzaju rekordów sesji przechowujących zapisane analizy kodu. */
 const ANALYSES = "analyses";
 const TOOL = "CodeAnalyze";
 const FORMAT_TIMEOUT_MS = 60_000;
@@ -211,6 +226,7 @@ async function format(input: Record<string, unknown>, context: ToolContext): Pro
   return planId === undefined ? formatPreview(input, context) : formatApply(input, context, planId);
 }
 
+/** Definicja narzędzia `CodeAnalyze` z poleceniami analizy, prezentacji analizy, wykazu narzędzi oraz formatowania plików. */
 const codeAnalyze = defineCommandTool({
   name: TOOL,
   title: "Analiza kodu",
@@ -271,3 +287,10 @@ const codeAnalyze = defineCommandTool({
 });
 
 export { codeAnalyze, ANALYSES };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

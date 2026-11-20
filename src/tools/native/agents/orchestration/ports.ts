@@ -1,11 +1,21 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: ports (składowa orkiestracji programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje wąskie interfejsy agentów w tle i wykonawcy rdzenia używane
+//   przez orkiestrację, udostępnia oczekiwanie na zakończenie tury agenta z obsługą zatrzymania
+//   oraz funkcje pomocnicze kontroli nakładania zakresów zapisu i formatowania wartości.
+// Zależności: typ zegara rdzenia narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Clock } from "../../core/index.ts";
 
+/** Stan agenta w tle widziany przez orkiestrację: praca w toku, zakończenie, błąd, zatrzymanie albo utrata procesu. */
 type AgentState = "running" | "done" | "error" | "stopped" | "lost";
 
+/** Żądanie uruchomienia agenta w tle przez orkiestrację: zadanie oraz opcjonalne parametry wykonania. */
 interface AgentRequest {
   task: string;
   description?: string;
@@ -20,6 +30,7 @@ interface AgentRequest {
   worktree?: boolean;
 }
 
+/** Migawka stanu agenta w tle: numer, stan, opis, koszt, liczba tur, wynik, ścieżka wyniku i zakres zapisu. */
 interface AgentSnapshot {
   number: number;
   state: AgentState;
@@ -48,6 +59,12 @@ interface ExecutorPort {
 const AGENTS_SERVICE = "agents";
 const EXECUTOR_SERVICE = "executor";
 
+/**
+ * Ocenia, czy agent zakończył pracę na podstawie jego migawki stanu.
+ *
+ * @param snapshot Migawka stanu agenta.
+ * @returns Wartość prawda, gdy agent nie jest już w stanie pracy; w przeciwnym razie wartość fałsz.
+ */
 function isFinished(snapshot: AgentSnapshot): boolean {
   return snapshot.state !== "running";
 }
@@ -59,7 +76,15 @@ interface FinishOptions {
   reason: string;
 }
 
-/** Spełnia się po zakończeniu tury agenta zgłoszonym przez `subscribe`; sygnał zatrzymuje agenta. */
+/**
+ * Zwraca obietnicę spełnianą po zakończeniu tury agenta zgłoszonym przez obserwację zmian stanu;
+ * zgłoszenie sygnału zatrzymania zatrzymuje agenta i spełnia obietnicę po upływie czasu zwłoki.
+ *
+ * @param port Interfejs agentów w tle.
+ * @param number Numer agenta, na którego zakończenie oczekuje obietnica.
+ * @param options Opcje oczekiwania: sygnał zatrzymania, zegar, czas zwłoki i powód zatrzymania.
+ * @returns Migawka stanu agenta po zakończeniu albo wartość `undefined`, gdy agent nie istnieje.
+ */
 function agentFinished(port: AgentsPort, number: number, options: FinishOptions): Promise<AgentSnapshot | undefined> {
   return new Promise((resolve) => {
     let cancelGrace = (): void => undefined;
@@ -88,7 +113,13 @@ function agentFinished(port: AgentsPort, number: number, options: FinishOptions)
   });
 }
 
-/** Czy dwie ścieżki zakresu zapisu nachodzą na siebie: równe albo jedna zawiera drugą. */
+/**
+ * Ocenia, czy dwie ścieżki zakresu zapisu nakładają się, to jest czy są równe albo jedna zawiera drugą.
+ *
+ * @param left Pierwsza porównywana ścieżka zakresu zapisu.
+ * @param right Druga porównywana ścieżka zakresu zapisu.
+ * @returns Wartość prawda, gdy ścieżki nakładają się; w przeciwnym razie wartość fałsz.
+ */
 function scopesOverlap(left: string, right: string): boolean {
   const first = left.replace(/\/+$/, "");
   const second = right.replace(/\/+$/, "");
@@ -106,3 +137,11 @@ function firstLine(text: string, limit: number): string {
 
 export { AGENTS_SERVICE, EXECUTOR_SERVICE, isFinished, agentFinished, scopesOverlap, usd, firstLine };
 export type { AgentState, AgentRequest, AgentSnapshot, AgentsPort, ExecutorPort, FinishOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

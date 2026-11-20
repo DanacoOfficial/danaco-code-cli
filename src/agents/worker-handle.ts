@@ -1,12 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/worker-handle.
 //
-// Uchwyt jednego procesu roboczego zadania w tle, prowadzonego przez nadzorcę. Uchwyt łączy
-// uruchomienie procesu w pseudoterminalu, obsługę jego wyjścia i awarii, ponowne uruchamianie,
-// wycofanie, przekazywanie odpowiedzi użytkownika oraz wpis procesu do rejestru. Decyzje należą
-// do modułów worker-*, a uchwyt wykonuje je i pilnuje spójności stanu.
+// Odpowiedzialność: moduł udostępnia uchwyt jednego procesu roboczego zadania pracującego w tle,
+// prowadzonego przez nadzorcę. Uchwyt łączy uruchomienie procesu w pseudoterminalu, obsługę jego
+// wyjścia i awarii, ponowne uruchamianie, wycofanie, przekazywanie odpowiedzi użytkownika oraz wpis
+// procesu do rejestru. Rozstrzygnięcia przygotowują moduły uzupełniające sektora procesów roboczych,
+// a uchwyt wykonuje je i pilnuje spójności stanu.
+//
+// Zależności: konstruktory sygnałów i zegar z modułu shared oraz funkcje i typy modułów sektora
+// procesów roboczych, protokołu nadzorcy, stanu zadania, wersji oraz portów otoczenia.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createSignal } from "../shared/index.ts";
 import type { Clock, Signal } from "../shared/index.ts";
@@ -88,10 +94,13 @@ import type {
 import { isParkedIdleFork, retireAfterRead, retirePrecheck } from "./worker-retire.ts";
 import type { RetireDecision, RetireFacts, RetireWindows } from "./worker-retire.ts";
 
+/** Konfiguracja zadań pracujących w tle wyprowadzona z odczytu grupy konfiguracji zadań. */
 type JobConfig = ReturnType<typeof readJobConfig>;
 
+/** Sposób powstania uchwytu procesu roboczego: uruchomienie od zera, przejęcie procesu zapasowego albo przejęcie z rejestru. */
 type WorkerVia = "cold" | "spare" | "adopted";
 
+/** Widok stanu procesu roboczego rozszerzający rekord uchwytu o metadane sesji, zadania oraz czasu. */
 interface WorkerView extends HandleRecord {
   sessionId: string;
   attempt: number;
@@ -109,6 +118,7 @@ interface WorkerView extends HandleRecord {
   settledAt?: number;
 }
 
+/** Zależności uchwytu procesu roboczego: zegar, konfiguracja, magazyn, porty procesu, uruchomienia oraz otoczenia. */
 interface WorkerDeps {
   clock: Clock;
   config: JobConfig;
@@ -125,19 +135,23 @@ interface WorkerDeps {
   log?(line: string): void;
 }
 
+/** Opis procesu zapasowego możliwego do przejęcia: identyfikator procesu, gniazdo oraz klucz pseudoterminala. */
 interface SpareWorker {
   pid: number;
   ptySockPath: string;
   ptyAuth?: string;
 }
 
+/** Rozliczony wpis zadania wraz z potrzebą jego ponownego uruchomienia. */
 interface SettledRow {
   row: JobState;
   neededBy: RestartNeed;
 }
 
+/** Wynik próby ponownego uruchomienia przestarzałego procesu: ponowne uruchomienie albo odmowa z powodem. */
 type StaleRespawnResult = { respawned: true } | { respawned: false; reason: string };
 
+/** Źródło żądania zmiany kluczy gniazd procesu roboczego. */
 type RekeySource =
   | "pty-auth-required"
   | "rv-auth-rejected"
@@ -150,18 +164,32 @@ const REPLY_QUEUE_SINCE: VersionGate = { release: "1.1.0", commitMs: 0 };
 /** Od tej wersji proces roboczy zgłasza zaparkowanie bezczynnej kopii sesji. */
 const PARKING_SINCE: VersionGate = { release: "1.1.0", commitMs: 0 };
 
+/** Szczegół stanu procesu przejętego z rejestru poprzedniego nadzorcy. */
 const ADOPTED_DETAIL = "adopted from previous supervisor";
 
+/** Szczegół stanu procesu przejętego bez możliwości potwierdzenia identyfikatora procesu. */
 const UNVERIFIED_DETAIL = "adopted (pid unverifiable; tracking via pty.sock)";
 
 /** Kod ENOTOWNED oznacza katalog gniazd, który nie należy do użytkownika nadzorcy. */
 const SOCKET_DIRECTORY_NOT_OWNED = "ENOTOWNED";
 
+/**
+ * Buduje tekstowy opis błędu z dowolnej wartości błędu.
+ *
+ * @param failure Wartość błędu.
+ * @returns Tekstowy opis błędu.
+ */
 function describeFailure(failure: unknown): string {
   return failure instanceof Error ? failure.message : String(failure);
 }
 
-/** Uchwyt korzysta z otoczenia wyłącznie przez interfejsy z worker-ports. */
+/**
+ * Uchwyt pojedynczego procesu roboczego zadania pracującego w tle. Klasa realizuje kontrakt uchwytu
+ * procesu roboczego: uruchamia proces w pseudoterminalu, obsługuje jego strumień wyjścia oraz awarie,
+ * ponownie uruchamia i wycofuje proces, przekazuje odpowiedzi użytkownika oraz utrzymuje wpis procesu
+ * w rejestrze. Uchwyt korzysta z otoczenia wyłącznie przez porty zadeklarowane w module portów
+ * otoczenia, co pozwala sprawdzać jego logikę niezależnie od systemu.
+ */
 class JobWorker implements WorkerHandle {
   readonly dispatch: Dispatch;
 
@@ -334,6 +362,15 @@ class JobWorker implements WorkerHandle {
     };
   }
 
+  /**
+   * Tworzy uchwyt i uruchamia nowy proces roboczy od zera.
+   *
+   * @param dispatch Zlecenie uruchomienia.
+   * @param deps Zależności uchwytu procesu roboczego.
+   * @param afterUpgrade Znacznik uruchomienia po aktualizacji, zmieniający sposób przygotowania środowiska.
+   * @returns Utworzony uchwyt procesu roboczego.
+   * @remarks Metoda uruchamia proces w pseudoterminalu.
+   */
   static spawn(dispatch: Dispatch, deps: WorkerDeps, afterUpgrade = false): JobWorker {
     const worker = new JobWorker(dispatch, "cold", deps);
     worker.rvAuth = deps.randomToken();
@@ -350,6 +387,15 @@ class JobWorker implements WorkerHandle {
     return worker;
   }
 
+  /**
+   * Tworzy uchwyt przez przejęcie wcześniej przygotowanego procesu zapasowego.
+   *
+   * @param dispatch Zlecenie uruchomienia.
+   * @param spare Opis przejmowanego procesu zapasowego.
+   * @param deps Zależności uchwytu procesu roboczego.
+   * @returns Utworzony uchwyt procesu roboczego.
+   * @remarks Metoda dołącza się do pseudoterminala procesu zapasowego.
+   */
   static claim(dispatch: Dispatch, spare: SpareWorker, deps: WorkerDeps): JobWorker {
     const seed = { pid: spare.pid, attempt: 1, state: "running", cliVersion: deps.daemonVersion };
     const worker = new JobWorker(dispatch, "spare", deps, seed);
@@ -616,7 +662,15 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  /** Wymieniany jest tylko proces bezczynny; kolejność odmów jest zgodna z pierwowzorem. */
+  /**
+   * Ponownie uruchamia proces roboczy, jeśli jest przestarzały i bezczynny. Wymieniany jest wyłącznie
+   * proces bezczynny, a kolejność odmów jest istotna dla wyniku.
+   *
+   * @param pinned Opcjonalny zbiór przypiętych identyfikatorów zadań.
+   * @param trigger Wyzwalacz ponownego uruchomienia; domyślnie przegląd okresowy.
+   * @returns Wynik próby ponownego uruchomienia: ponowne uruchomienie albo odmowa z powodem.
+   * @remarks Metoda może uruchomić nowy proces roboczy i zmienić stan uchwytu.
+   */
   async respawnIfIdleStale(
     pinned?: ReadonlySet<string>,
     trigger: StaleTrigger = "sweep",
@@ -772,7 +826,12 @@ class JobWorker implements WorkerHandle {
     });
   }
 
-  /** Liczba niedodatnia daje pustą listę fragmentów strumienia. */
+  /**
+   * Zwraca końcowe fragmenty strumienia wyjścia procesu roboczego.
+   *
+   * @param lines Liczba końcowych fragmentów; wartość niedodatnia daje listę pustą.
+   * @returns Lista końcowych fragmentów strumienia.
+   */
   tail(lines: number): string[] {
     return lines > 0 ? this.ring.slice(-lines) : [];
   }
@@ -802,7 +861,14 @@ class JobWorker implements WorkerHandle {
     if (this.lastInputAt !== undefined) this.lastInputAt += ms;
   }
 
-  /** W systemie Windows zmiana rozmiaru jest odraczana do czasu zgłoszenia gotowości procesu. */
+  /**
+   * Zmienia rozmiar pseudoterminala procesu roboczego. W systemie Windows zmiana rozmiaru jest
+   * odraczana do czasu zgłoszenia gotowości procesu.
+   *
+   * @param cols Liczba kolumn.
+   * @param rows Liczba wierszy.
+   * @remarks Metoda może zmienić rozmiar pseudoterminala albo odroczyć zmianę.
+   */
   resize(cols: number, rows: number): void {
     this.ptyCols = cols;
     this.ptyRows = rows;
@@ -896,6 +962,15 @@ class JobWorker implements WorkerHandle {
    * Proces przyjmujący tylko kolejkę dostaje odpowiedź kanałem rendezvous. Drogę dla pozostałych
    * wyznacza stan zadania.
    */
+  /**
+   * Przekazuje procesowi roboczemu odpowiedź użytkownika. Proces przyjmujący wyłącznie kolejkę
+   * otrzymuje odpowiedź kanałem spotkaniowym, a drogę dla pozostałych wyznacza stan zadania.
+   *
+   * @param text Treść odpowiedzi.
+   * @param options Opcje przekazania; pole następnej tury wymusza przekazanie kanałem spotkaniowym.
+   * @returns Wartość prawdziwa, gdy odpowiedź została przekazana; w przeciwnym razie wartość fałszywa.
+   * @remarks Metoda przekazuje dane do procesu roboczego.
+   */
   async reply(text: string, options: { nextTurn?: boolean } = {}): Promise<boolean> {
     const nextTurn = options.nextTurn ?? false;
     this.lastInputAt = this.deps.clock.now();
@@ -943,6 +1018,15 @@ class JobWorker implements WorkerHandle {
   /**
    * Sygnał trafia do pseudoterminala, a bez niego do grupy procesów. Proces bez terminala jest
    * rozliczany od razu, a niezweryfikowany po sprzątnięciu gniazda.
+   */
+  /**
+   * Kończy proces roboczy wybranym sygnałem. Proces zweryfikowany rozliczany jest od razu, a proces
+   * niezweryfikowany po oczyszczeniu gniazda.
+   *
+   * @param signal Sygnał zakończenia; domyślnie sygnał zakończenia łagodnego.
+   * @param reason Powód zakończenia.
+   * @param detail Opcjonalny szczegół zakończenia.
+   * @remarks Metoda wysyła sygnał do procesu i zmienia stan uchwytu.
    */
   kill(signal: KillSignal = "SIGTERM", reason = "killed", detail?: string): void {
     const facts = {
@@ -1570,7 +1654,13 @@ class JobWorker implements WorkerHandle {
     this.stalledLogged = false;
   }
 
-  /** Proces terminala, który zakończył się bez zebrania, kończy proces roboczy wynikiem porażki. */
+  /**
+   * Rozlicza proces roboczy jako nieudany, gdy proces hosta pseudoterminala zakończył się bez zebrania.
+   *
+   * @param context Opis kontekstu wywołania używany w szczegółach stanu.
+   * @returns Wartość prawdziwa, gdy proces został rozliczony jako nieudany; w przeciwnym razie fałszywa.
+   * @remarks Metoda może rozliczyć proces roboczy i zmienić stan uchwytu.
+   */
   async failIfHostExited(context: string): Promise<boolean> {
     const pid = this.record.pid;
     const applies = (): boolean =>
@@ -1649,3 +1739,8 @@ export type {
   StaleRespawnResult,
   RekeySource,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

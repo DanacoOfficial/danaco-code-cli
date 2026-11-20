@@ -1,9 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Jedna lista ścieżek chronionych: reguły strażnicy rdzenia narzędzi natywnych złączone z regułami sekretów hooków Code CLI.
+// -----------------------------------------------------------------------------
+// Moduł: protected-paths (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł buduje jedną listę ścieżek chronionych, łącząc reguły kontroli rdzenia
+//   narzędzi natywnych z regułami sekretów kontroli hooków Code CLI, i udostępnia ocenę, czy ścieżka
+//   jest chroniona dla operacji odczytu albo zapisu, z pamięcią podręczną wyników oceny sekretów.
+// Zależności: moduł korzysta z kontroli sekretów hooków, z klasy Guard i funkcji readSettings rdzenia
+//   narzędzi natywnych, ze źródła komunikatów Danaco oraz z typu EnvSource modułu config.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../config/index.ts";
 import { secretPath as hookSecretPath, nodeGuardSystem } from "../hooks/danaco/guards/secrets-guard.ts";
@@ -12,16 +18,32 @@ import { danacoMessages } from "../hooks/danaco/messages-source.ts";
 import { Guard, readSettings } from "../tools/native/core/index.ts";
 import type { SecretsGuard } from "../tools/native/core/index.ts";
 
+/**
+ * Opcje tworzenia zestawu ścieżek chronionych. Pole `env` dostarcza źródło zmiennych konfiguracji,
+ * pole `cwd` katalog roboczy odniesienia, a pole `system` opcjonalną implementację systemu kontroli
+ * wykorzystywaną przy ocenie sekretów.
+ */
 interface ProtectedPathsOptions {
   env: EnvSource;
   cwd: string;
   system?: GuardSystem;
 }
 
-/** Lista chroniona sesji: źródło sekretów dla strażnicy rdzenia i ocena ścieżki dla polityk Code CLI. */
+/**
+ * Zestaw ścieżek chronionych sesji stanowiący zarazem źródło sekretów dla kontroli rdzenia oraz
+ * narzędzie oceny, czy ścieżka jest chroniona dla danej operacji w politykach Code CLI.
+ */
 interface ProtectedPaths {
   secrets: SecretsGuard;
-  /** Sekret, wpis listy Operatora albo — przy zapisie — wnętrze repozytorium git. */
+  /**
+   * Ocenia, czy ścieżka jest chroniona dla danej operacji. Ochrona obejmuje sekrety, wpisy listy
+   * Operatora oraz — przy operacji zapisu — wnętrze repozytorium git.
+   *
+   * @param path Ścieżka poddawana ocenie.
+   * @param operation Rodzaj operacji: odczyt albo zapis.
+   * @param cwd Opcjonalny katalog roboczy odniesienia.
+   * @returns Wartość logiczna „prawda”, gdy ścieżka jest chroniona dla danej operacji.
+   */
   isProtected(path: string, operation: "read" | "write", cwd?: string): boolean;
 }
 
@@ -38,6 +60,14 @@ function builtinGuard(env: Record<string, string>, cwd: string): Guard {
   return new Guard({ env, cwd, settings: { protectedPaths: "", pathHashLength: settings.pathHashLength }, secrets: null });
 }
 
+/**
+ * Tworzy zestaw ścieżek chronionych na podstawie podanych opcji, łącząc reguły wbudowane kontroli
+ * rdzenia z regułami sekretów kontroli hooków oraz utrzymując pamięć podręczną wyników oceny.
+ *
+ * @param options Opcje obejmujące źródło zmiennych konfiguracji, katalog roboczy oraz opcjonalny
+ *   system kontroli.
+ * @returns Zestaw ścieżek chronionych udostępniający źródło sekretów oraz ocenę ochrony ścieżki.
+ */
 function createProtectedPaths(options: ProtectedPathsOptions): ProtectedPaths {
   const env = textEnv(options.env);
   const builtin = builtinGuard(env, options.cwd);
@@ -76,3 +106,11 @@ function createProtectedPaths(options: ProtectedPathsOptions): ProtectedPaths {
 
 export { createProtectedPaths };
 export type { ProtectedPaths, ProtectedPathsOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

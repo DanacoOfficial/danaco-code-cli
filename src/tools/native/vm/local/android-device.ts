@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android-device — obsługa kontenera emulatora oraz poleceń urządzenia Android.
+ *
+ * Odpowiedzialność: moduł obsługuje kontener emulatora puli Android: składa argumenty uruchomienia, startuje emulator,
+ * oczekuje na gotowość systemu i ekranu głównego, nadaje uprawnienia administratora, konfiguruje sieć i narzędzia
+ * urządzenia oraz wykonuje polecenia urządzenia i programy w kontenerze z limitem czasu przyciętym do terminu operacji.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików i ścieżek, z typu wyniku procesu, z konfiguracji Android, z
+ * obsługi kontenerów, oczekiwania i uruchomienia, z funkcji konfiguracji lokalnej oraz z typów kontekstu i opcji uruchomienia.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { statSync } from "node:fs";
 import { join } from "node:path";
@@ -14,44 +26,71 @@ import { filled, settingsOf, signalOf } from "./settings.ts";
 import type { LocalSettings } from "./settings.ts";
 import type { LocalContext, RuntimeOptions } from "./stack.ts";
 
-/** Błąd operacji opisany dla agenta; stos zwraca go jako wynik z kodem `DANACO_VM_LOCAL_ERROR_CODE`. */
+/** Błąd operacji puli Android opisany na potrzeby wywołującego; stos zwraca go jako wynik z kodem błędu. */
 class AndroidError extends Error {}
 
-/** Upływ limitu całej operacji (`timeoutS` żądania). */
+/** Przekroczenie limitu czasu całej operacji wyznaczonego czasem żądania. */
 class AndroidTimeout extends Error {}
 
-/** Podpolecenie adb wykonujące polecenie powłoki urządzenia z jego kodem wyjścia. */
+/** Podpolecenie wykonujące polecenie powłoki urządzenia wraz z jego kodem zakończenia. */
 const DEVICE_COMMAND = "shell";
 const AVD_NAME = "danaco";
 
-/** Jedno wykonanie operacji stosu: kontekst formy lokalnej, ustawienia i termin całej operacji na zegarze monotonicznym. */
+/**
+ * Kontekst pojedynczego wykonania operacji stosu Android: kontekst puli lokalnej, ustawienia oraz termin całej operacji
+ * na zegarze monotonicznym.
+ */
 interface AndroidRun {
   local: LocalContext;
   settings: AndroidSettings;
   deadline: number;
 }
 
+/** Wynik pojedynczego kroku: kod zakończenia oraz połączone wyjście procesu. */
 interface StepResult {
   code: number;
   text: string;
 }
 
-/** Koniec komunikatu procesu w opisie błędu, długości `ERROR_TAIL_CHARS` rdzenia formy lokalnej. */
+/**
+ * Wyprowadza końcowy fragment komunikatu procesu na potrzeby opisu błędu.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param text Komunikat procesu.
+ * @returns Końcowy fragment komunikatu procesu.
+ */
 function errorText(run: AndroidRun, text: string): string {
   return tail(text, settingsOf(run.local).ERROR_TAIL_CHARS);
 }
 
+/** Zwraca bieżący monotoniczny znacznik czasu. */
 function now(run: AndroidRun): number {
   return run.local.call.context.clock.monotonicNow();
 }
 
+/**
+ * Wyznacza czas pozostały do terminu operacji wyrażony w milisekundach.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @returns Czas pozostały do terminu operacji w milisekundach.
+ * @throws AndroidTimeout, gdy termin operacji został przekroczony.
+ */
 function remainingMs(run: AndroidRun): number {
   const left = run.deadline - now(run);
   if (left <= 0) throw new AndroidTimeout("przekroczony limit czasu operacji (" + run.local.call.request.timeoutS + " s)");
   return left;
 }
 
-/** Proces środowiska kontenerów z limitem kroku przyciętym do terminu operacji. */
+/**
+ * Uruchamia proces środowiska kontenerów z limitem kroku przyciętym do terminu operacji.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param args Argumenty polecenia.
+ * @param stepS Limit kroku w sekundach.
+ * @param options Opcje uruchomienia; domyślnie brak.
+ * @returns Wynik uruchomienia polecenia.
+ * @throws AndroidTimeout, gdy termin operacji zostanie przekroczony.
+ */
 async function containerRun(run: AndroidRun, args: readonly string[], stepS: number, options: RuntimeOptions = {}): Promise<SpawnOutcome> {
   const timeoutMs = Math.min(stepS * 1000, remainingMs(run));
   const outcome = await run.local.runtime.run(args, { ...options, timeoutMs, signal: signalOf(run.local) });
@@ -59,66 +98,128 @@ async function containerRun(run: AndroidRun, args: readonly string[], stepS: num
   return outcome;
 }
 
+/** Składa wynik kroku z wyniku procesu. */
 function stepOf(outcome: SpawnOutcome): StepResult {
   return { code: outcome.timedOut ? -1 : (outcome.exitCode ?? -1), text: [outcome.stdout, outcome.stderr].filter((part) => part !== "").join("\n") };
 }
 
-/** Pauza rdzenia (`pause` z `machine.ts`) przycięta do terminu operacji; przerwanie operacji kończy ją błędem. */
+/**
+ * Oczekuje zadaną liczbę milisekund, przycinając czas do terminu operacji; przerwanie operacji kończy oczekiwanie błędem.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param ms Czas oczekiwania w milisekundach.
+ */
 function pause(run: AndroidRun, ms: number): Promise<void> {
   return machinePause(run.local, Math.min(ms, remainingMs(run)));
 }
 
+/** Wyznacza katalog domowy sesji w przestrzeni kontenera. */
 function sessionHome(settings: AndroidSettings): string {
   return settings.MOUNT_SESSION + "/dom";
 }
 
+/** Wyznacza identyfikator urządzenia emulatora. */
 function serialOf(settings: AndroidSettings): string {
   return "emulator-" + settings.CONSOLE_PORT;
 }
 
+/** Wyznacza ścieżkę programu sterującego urządzeniem w kontenerze. */
 function adbProgram(settings: AndroidSettings): string {
   return settings.CONTAINER_SDK_DIR + "/platform-tools/adb";
 }
 
+/**
+ * Składa argumenty polecenia programu sterującego urządzeniem dla kontenera.
+ *
+ * @param settings Konfiguracja stosu Android.
+ * @param name Nazwa kontenera.
+ * @param args Argumenty polecenia programu sterującego.
+ * @returns Lista argumentów polecenia kontenera.
+ */
 function adbArgs(settings: AndroidSettings, name: string, args: readonly string[]): string[] {
   return ["exec", "-e", "HOME=" + sessionHome(settings), name, adbProgram(settings), "-P", String(settings.ADB_SERVER_PORT), "-s", serialOf(settings), ...args];
 }
 
+/**
+ * Wykonuje polecenie programu sterującego urządzeniem w kontenerze emulatora.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ * @param args Argumenty polecenia programu sterującego.
+ * @param stepS Limit kroku w sekundach; domyślnie limit kroku z konfiguracji.
+ * @returns Wynik kroku.
+ */
 async function adb(run: AndroidRun, name: string, args: readonly string[], stepS = run.settings.STEP_TIMEOUT_S): Promise<StepResult> {
   return stepOf(await containerRun(run, adbArgs(run.settings, name, args), stepS));
 }
 
-/** Polecenie powłoki urządzenia wykonane przez adb w kontenerze emulatora. */
+/**
+ * Wykonuje polecenie powłoki urządzenia przez program sterujący w kontenerze emulatora.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ * @param command Polecenie powłoki urządzenia.
+ * @param stepS Limit kroku w sekundach; domyślnie limit kroku z konfiguracji.
+ * @returns Wynik kroku.
+ */
 async function onDevice(run: AndroidRun, name: string, command: string, stepS = run.settings.STEP_TIMEOUT_S): Promise<StepResult> {
   return adb(run, name, [DEVICE_COMMAND, command], stepS);
 }
 
-/** Program uruchamiany w kontenerze emulatora (bundletool, keytool, apkanalyzer) z katalogiem domowym sesji. */
+/**
+ * Uruchamia program w kontenerze emulatora z katalogiem domowym sesji.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ * @param argv Program wraz z argumentami.
+ * @param stepS Limit kroku w sekundach; domyślnie limit kroku z konfiguracji.
+ * @returns Wynik kroku.
+ */
 async function inContainer(run: AndroidRun, name: string, argv: readonly string[], stepS = run.settings.STEP_TIMEOUT_S): Promise<StepResult> {
   const home = sessionHome(run.settings);
   const tmp = run.settings.MOUNT_SESSION + "/tmp";
   return stepOf(await containerRun(run, ["exec", "-e", "HOME=" + home, "-e", "JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=" + tmp, name, ...argv], stepS));
 }
 
-/** Stan kontenera z limitem kroku przyciętym do terminu operacji (`containerRunning` rdzenia nie zna terminu stosu). */
+/**
+ * Sprawdza, czy kontener działa, z limitem kroku przyciętym do terminu operacji.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ * @returns Wartość prawda, gdy kontener działa.
+ */
 async function isRunning(run: AndroidRun, name: string): Promise<boolean> {
   const outcome = await containerRun(run, ["inspect", "-f", "{{.State.Running}}", name], run.settings.STEP_TIMEOUT_S);
   return outcome.exitCode === 0 && outcome.stdout.trim() === "true";
 }
 
 /**
- * Nazwa kontenera gniazda: `<CONTAINER_PREFIX>-android-<skrót katalogu stanu>-<gniazdo|template>`. Skrót rozdziela
- * kontenery różnych katalogów stanu (kont, hostów) na wspólnym środowisku kontenerów.
+ * Składa nazwę kontenera gniazda z przedrostka, identyfikatora puli, skrótu katalogu stanu oraz przyrostka; skrót
+ * rozdziela kontenery różnych katalogów stanu we wspólnym środowisku kontenerów.
+ *
+ * @param settings Ustawienia rdzenia puli lokalnej wskazujące przedrostek.
+ * @param stateDir Katalog stanu uwzględniany w skrócie nazwy.
+ * @param suffix Przyrostek nazwy, na przykład numer gniazda albo oznaczenie wzorca.
+ * @returns Nazwa kontenera gniazda.
  */
 function slotContainerName(settings: LocalSettings, stateDir: string, suffix: string): string {
   return [settings.CONTAINER_PREFIX, "android", shortHash(stateDir, STATE_HASH_CHARS), suffix].join("-");
 }
 
-/** Usunięcie kontenera rdzeniem formy lokalnej także po przerwaniu operacji; niepowodzenie nie przerywa sprzątania. */
+/**
+ * Usuwa wskazane kontenery, również po przerwaniu operacji; niepowodzenie usunięcia nie przerywa sprzątania.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param names Nazwy kontenerów do usunięcia.
+ */
 async function removeContainers(run: AndroidRun, names: readonly string[]): Promise<void> {
   for (const name of names) await removeContainer(run.local, name, new AbortController().signal).catch(() => undefined);
 }
 
+/**
+ * Opis uruchomienia kontenera emulatora. Pola wskazują nazwę, etykiety, katalog wzorca i jego dostępność do zapisu,
+ * katalog sesji, opcjonalny katalog wymiany, katalog danych emulatora oraz publikowany port.
+ */
 interface ContainerSpec {
   name: string;
   labels: Partial<Record<LabelKey, string>>;
@@ -130,12 +231,25 @@ interface ContainerSpec {
   publishPort: number;
 }
 
-/** Konto procesów kontenera, pod którym pliki w katalogach hosta należą do konta Code CLI (`DOCKER_HOST_ID`, `PODMAN_HOST_ID`). */
+/**
+ * Składa argumenty konta procesów kontenera, pod którym pliki tworzone w katalogach hosta należą do konta bieżącego.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @returns Argumenty konta procesów kontenera.
+ */
 function identityArgs(local: LocalContext): string[] {
   return ["--user", hostIdentity(local.runtime, settingsOf(local))];
 }
 
-/** Argumenty startu emulatora bez okna z KVM, według kontenera maszyn Danaco. */
+/**
+ * Składa argumenty uruchomienia kontenera emulatora bez okna z akceleracją sprzętową, montowaniami, zmiennymi
+ * środowiskowymi oraz poleceniem emulatora.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param settings Konfiguracja stosu Android.
+ * @param spec Opis uruchomienia kontenera emulatora.
+ * @returns Lista argumentów uruchomienia kontenera.
+ */
 function emulatorRunArgs(local: LocalContext, settings: AndroidSettings, spec: ContainerSpec): string[] {
   const sdk = settings.CONTAINER_SDK_DIR;
   const labels = labelArguments(labelMap(settingsOf(local), spec.labels));
@@ -170,13 +284,28 @@ function emulatorRunArgs(local: LocalContext, settings: AndroidSettings, spec: C
   ];
 }
 
+/**
+ * Uruchamia kontener emulatora na podstawie jego opisu, usuwając wcześniej kontener o tej samej nazwie.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param spec Opis uruchomienia kontenera emulatora.
+ * @throws AndroidError, gdy start emulatora nie powiedzie się.
+ */
 async function startEmulator(run: AndroidRun, spec: ContainerSpec): Promise<void> {
   await removeContainers(run, [spec.name]);
   const outcome = await containerRun(run, emulatorRunArgs(run.local, run.settings, spec), run.settings.RUN_TIMEOUT_S);
   if (outcome.exitCode !== 0) throw new AndroidError("start emulatora nie powiódł się: " + errorText(run, outcome.stdout + "\n" + outcome.stderr));
 }
 
-/** Czeka na pełny start systemu: `sys.boot_completed`, menedżer pakietów i ekran; koniec kontenera przerywa oczekiwanie. */
+/**
+ * Oczekuje na pełny start systemu urządzenia: zakończenie rozruchu, dostępność menedżera pakietów oraz ekranu;
+ * zakończenie pracy kontenera przerywa oczekiwanie.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ * @param limitS Maksymalny czas oczekiwania w sekundach.
+ * @throws AndroidError, gdy emulator zakończy pracę albo system nie wystartuje w wyznaczonym czasie.
+ */
 async function waitForSystem(run: AndroidRun, name: string, limitS: number): Promise<void> {
   const settings = run.settings;
   const until = now(run) + limitS * 1000;
@@ -193,7 +322,12 @@ async function waitForSystem(run: AndroidRun, name: string, limitS: number): Pro
   throw new AndroidError("Android nie wystartował w wyznaczonym czasie (" + limitS + " s)");
 }
 
-/** Po `sys.boot_completed` ekran pokazuje jeszcze komunikat startu; pulpit oznacza aktywność launchera. */
+/**
+ * Oczekuje na aktywność ekranu głównego urządzenia po zakończeniu rozruchu.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ */
 async function waitForLauncher(run: AndroidRun, name: string): Promise<void> {
   const until = now(run) + run.settings.LAUNCHER_WAIT_S * 1000;
   while (now(run) < until) {
@@ -203,7 +337,14 @@ async function waitForLauncher(run: AndroidRun, name: string): Promise<void> {
   }
 }
 
-/** adbd z uid 0: stan nie przetrwa restartu, więc ustawia go każdy start sesji, a nie wzorzec. */
+/**
+ * Nadaje usłudze sterującej urządzeniem uprawnienia administratora; ponieważ stan nie przetrwa restartu, ustawia go
+ * każdy start sesji, a nie wzorzec.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ * @throws AndroidError, gdy usługa nie przejdzie w tryb administratora.
+ */
 async function adbdAsRoot(run: AndroidRun, name: string): Promise<void> {
   for (let attempt = 0; attempt < run.settings.ROOT_ATTEMPTS; attempt += 1) {
     await adb(run, name, ["root"]);
@@ -219,9 +360,17 @@ async function adbdAsRoot(run: AndroidRun, name: string): Promise<void> {
 }
 
 
+/** Opis stanu sieci urządzenia: pola tekstowe i logiczne opisujące dostępność internetu oraz interfejs. */
 type NetworkState = Record<string, string | boolean>;
 
-/** Wi-Fi (`NETWORK_WIFI_COMMAND`) i próba sieci (`NETWORK_PROBE_COMMAND`); brak sieci nie przerywa startu, wynik podaje przyczynę. */
+/**
+ * Konfiguruje sieć bezprzewodową urządzenia oraz sprawdza dostęp do sieci; brak sieci nie przerywa startu, a wynik
+ * podaje przyczynę.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ * @returns Opis stanu sieci urządzenia.
+ */
 async function connectNetwork(run: AndroidRun, name: string): Promise<NetworkState> {
   const settings = run.settings;
   const probe = filled(settings.NETWORK_PROBE_COMMAND, { host: settings.NETWORK_PROBE_HOST }) + " >/dev/null 2>&1 && echo SIEC_OK";
@@ -245,7 +394,13 @@ async function connectNetwork(run: AndroidRun, name: string): Promise<NetworkSta
   return { internet: false, interfejs: "wlan0", przyczyna: errorText(run, wifi.text.split(/\s+/).join(" ")) };
 }
 
-/** Narzędzia urządzenia z podkatalogu `bin` katalogu `DEVICE_TOOLS_DIR` hosta; brak podkatalogu daje pustą listę. */
+/**
+ * Przesyła narzędzia urządzenia z podkatalogu katalogu narzędzi hosta; brak podkatalogu daje listę pustą.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ * @returns Lista nazw przesłanych narzędzi urządzenia.
+ */
 async function uploadDeviceTools(run: AndroidRun, name: string): Promise<string[]> {
   const settings = run.settings;
   if (settings.DEVICE_TOOLS_DIR === "" || statSync(join(settings.DEVICE_TOOLS_DIR, "bin"), { throwIfNoEntry: false })?.isDirectory() !== true) return [];
@@ -256,7 +411,12 @@ async function uploadDeviceTools(run: AndroidRun, name: string): Promise<string[
   return listed.text.split("\n").map((line) => line.trim()).filter((line) => line !== "").sort();
 }
 
-/** Czeka na koniec pracy kontenera po wyłączeniu systemu. */
+/**
+ * Oczekuje na zakończenie pracy kontenera po wyłączeniu systemu urządzenia.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param name Nazwa kontenera.
+ */
 async function waitForExit(run: AndroidRun, name: string): Promise<void> {
   const until = now(run) + run.settings.SHUTDOWN_WAIT_S * 1000;
   while (now(run) < until && (await isRunning(run, name))) await pause(run, run.settings.POLL_MS);
@@ -291,3 +451,11 @@ export {
   waitForExit,
 };
 export type { AndroidRun };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

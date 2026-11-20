@@ -3,8 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zasoby MCP: wykaz z paginacją, odczyt pojedynczego zasobu oraz kolekcji, a także powiadomienie
-// o zmianie wykazu. Udostępnia narzędzia modelu ListMcpResources, ReadMcpResource i ReadMcpResourceDir.
+// Moduł: obsługa zasobów serwera połączenia z programem.
+// Odpowiedzialność: moduł obsługuje zasoby serwera, obejmując stronicowany wykaz zasobów oraz szablonów
+// zasobów, odczyt treści pojedynczego zasobu oraz odbiór powiadomienia o zmianie wykazu. Moduł udostępnia
+// także narzędzia modelu do wykazu zasobów, odczytu pojedynczego zasobu oraz odczytu kolekcji zasobów
+// według przedrostka identyfikatora URI.
+// Zależności: moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z typów protokołu
+// połączenia, z typów zasobów modelu połączenia, z typów definicji i wyniku narzędzia oraz z funkcji
+// markdown i viewModel modułu view.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -20,13 +26,16 @@ import type {
 import type { ToolContext, ToolDefinition, ToolResult } from "../tools/tool.ts";
 import { markdown, viewModel } from "../view/index.ts";
 
-/** Dostęp do podłączonych klientów MCP po nazwie serwera; wstrzykiwany przez integratora. */
+/**
+ * Dostawca podłączonych klientów połączenia z programem, udostępniający wykaz nazw serwerów oraz odczyt
+ * klienta po nazwie serwera.
+ */
 interface McpClientProvider {
   serverNames(): string[];
   getClient(serverName: string): McpClient | undefined;
 }
 
-/** Zasób wzbogacony o nazwę serwera, zwracany przez narzędzie ListMcpResources. */
+/** Zasób uzupełniony o nazwę serwera, z którego pochodzi. */
 interface ListedResource extends Resource {
   server: string;
 }
@@ -110,7 +119,14 @@ function asListResourcesResult(value: unknown): Result<ListResourcesResult, Tran
   return ok(nextCursor !== undefined ? { resources, nextCursor } : { resources });
 }
 
-/** Pobiera jedną stronę zasobów (`resources/list`) i normalizuje kształt odpowiedzi serwera. */
+/**
+ * Pobiera jedną stronę wykazu zasobów (metoda `resources/list`) i normalizuje kształt odpowiedzi serwera.
+ *
+ * @param client Klient połączenia, przez który wysyłane jest żądanie.
+ * @param params Opcjonalne parametry żądania obejmujące kursor strony.
+ * @param options Opcjonalne parametry wywołania przekazywane do klienta.
+ * @returns Wynik pomyślny ze znormalizowaną stroną wykazu zasobów albo wynik błędu transportu.
+ */
 async function listResources(
   client: McpClient,
   params?: { cursor?: string },
@@ -122,7 +138,14 @@ async function listResources(
   return asListResourcesResult(result.value);
 }
 
-/** Przechodzi wszystkie strony `resources/list` i zwraca połączony wykaz zasobów serwera. */
+/**
+ * Przechodzi wszystkie strony wykazu zasobów i zwraca połączony wykaz zasobów serwera. Powtórzenie kursora
+ * albo przekroczenie limitu liczby stron jest traktowane jako brak zakończenia paginacji i zwraca błąd.
+ *
+ * @param client Klient połączenia, przez który wysyłane są żądania.
+ * @param options Opcjonalne parametry wywołania przekazywane do klienta.
+ * @returns Wynik pomyślny z połączonym wykazem zasobów albo wynik błędu transportu.
+ */
 async function listAllResources(client: McpClient, options?: McpCallOptions): Promise<Result<Resource[], TransportError>> {
   const all: Resource[] = [];
   const seen = new Set<string>();
@@ -141,7 +164,14 @@ async function listAllResources(client: McpClient, options?: McpCallOptions): Pr
   }
 }
 
-/** Pobiera jedną stronę szablonów zasobów (`resources/templates/list`). */
+/**
+ * Pobiera jedną stronę wykazu szablonów zasobów (metoda `resources/templates/list`) i normalizuje odpowiedź.
+ *
+ * @param client Klient połączenia, przez który wysyłane jest żądanie.
+ * @param params Opcjonalne parametry żądania obejmujące kursor strony.
+ * @param options Opcjonalne parametry wywołania przekazywane do klienta.
+ * @returns Wynik pomyślny ze znormalizowaną stroną wykazu szablonów albo wynik błędu transportu.
+ */
 async function listResourceTemplates(
   client: McpClient,
   params?: { cursor?: string },
@@ -158,7 +188,14 @@ async function listResourceTemplates(
   return ok(nextCursor !== undefined ? { resourceTemplates, nextCursor } : { resourceTemplates });
 }
 
-/** Odczytuje treść jednego zasobu MCP po URI (`resources/read`). */
+/**
+ * Odczytuje treść pojedynczego zasobu po identyfikatorze URI (metoda `resources/read`) i normalizuje odpowiedź.
+ *
+ * @param client Klient połączenia, przez który wysyłane jest żądanie.
+ * @param uri Identyfikator URI zasobu, którego treść jest odczytywana.
+ * @param options Opcjonalne parametry wywołania przekazywane do klienta.
+ * @returns Wynik pomyślny ze znormalizowaną treścią zasobu albo wynik błędu transportu.
+ */
 async function readResource(client: McpClient, uri: string, options?: McpCallOptions): Promise<Result<ReadResourceResult, TransportError>> {
   const result = await client.request("resources/read", { uri }, options);
   if (!result.ok) return result;
@@ -169,7 +206,13 @@ async function readResource(client: McpClient, uri: string, options?: McpCallOpt
   return ok({ contents });
 }
 
-/** Rejestruje odbiór powiadomienia `notifications/resources/list_changed`; zwraca funkcję wypięcia. */
+/**
+ * Rejestruje odbiór powiadomienia o zmianie wykazu zasobów i wywołuje podaną procedurę przy jego nadejściu.
+ *
+ * @param client Klient połączenia, w którym rejestrowany jest odbiór powiadomienia.
+ * @param handler Procedura wywoływana przy nadejściu powiadomienia o zmianie wykazu zasobów.
+ * @returns Funkcja wyrejestrowująca odbiór powiadomienia po jej wywołaniu.
+ */
 function onResourcesListChanged(client: McpClient, handler: () => void): () => void {
   return client.onNotification("notifications/resources/list_changed", () => handler());
 }
@@ -287,10 +330,22 @@ function readMcpResourceDirTool(provider: McpClientProvider): ToolDefinition {
   };
 }
 
-/** Buduje narzędzia modelu dla zasobów: ListMcpResources, ReadMcpResource, ReadMcpResourceDir. */
+/**
+ * Składa komplet narzędzi modelu dla zasobów: wykaz zasobów, odczyt pojedynczego zasobu oraz odczyt
+ * kolekcji zasobów.
+ *
+ * @param provider Dostawca podłączonych klientów połączenia udostępniany poszczególnym narzędziom.
+ * @returns Lista definicji narzędzi modelu dla zasobów.
+ */
 function resourceTools(provider: McpClientProvider): ToolDefinition[] {
   return [listMcpResourcesTool(provider), readMcpResourceTool(provider), readMcpResourceDirTool(provider)];
 }
 
 export { listResources, listAllResources, listResourceTemplates, readResource, onResourcesListChanged, resourceTools };
 export type { McpClientProvider, ListedResource };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

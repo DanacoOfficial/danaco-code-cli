@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: statystyki i ustawienia raportu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł agreguje pomiary rdzenia i liczniki zdarzeń w statystykę zakresu
+//   raportu, przedstawia ją w postaci tekstowej uporządkowanej według liczby wywołań narzędzi
+//   oraz składa wykaz zmiennych konfiguracji z wartościami zamaskowanymi jak wynik narzędzia.
+//   Operacje ograniczają się do przetwarzania danych w pamięci.
+// Zależności: procedura maskowania sekretów i typy pomiarów z rdzenia sektora narzędzi
+//   natywnych oraz moduły dziennika aktywności, funkcji wspólnych, magazynu wpisów, interfejsów
+//   programów współpracujących i ustawień Operatora.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { mask } from "../core/index.ts";
 import type { CallMetric, CoreSettings, EnvSource } from "../core/index.ts";
@@ -23,6 +34,7 @@ interface ToolStats {
   cut: number;
 }
 
+/** Statystyka zakresu raportu: liczniki zdarzeń, czas trwania, pomiary na narzędzie, wpisy i zadania. */
 interface ReportStats extends ActivityCounters {
   elapsed_s: number;
   first: string;
@@ -94,3 +106,11 @@ function renderConfig(rows: readonly ConfigRow[], all: boolean): string {
 
 export { buildStats, renderStats, maskedConfig, renderConfig };
 export type { ReportStats, ToolStats };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

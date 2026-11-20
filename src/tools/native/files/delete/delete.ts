@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/delete/delete (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie usuwania plików i katalogów do kosza sesji w dwóch
+//   krokach: podgląd planu z kontrolą pozostawionych odwołań oraz wykonanie planu jedną operacją
+//   dziennika. Udostępnia także przywracanie usuniętych pozycji oraz wykaz kosza, z alarmem
+//   wstrzymującym usunięcie, gdy w innych plikach pozostają odwołania do usuwanych pozycji.
+// Zależności: moduł `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia
+//   narzędzi, funkcje warstwy bezpieczeństwa oraz moduły `references` i `targets` tego podkatalogu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { dirname } from "node:path";
 import { ToolError, defineCommandTool } from "../../core/index.ts";
@@ -64,6 +74,14 @@ function alarmOf(summary: LeftoverSummary, payload: DeletePayload, intended: rea
   return groups.length === 0 ? null : buildAlarm({ target: "usunięcie " + payload.targets.map((target) => target.path).join(", "), groups });
 }
 
+/**
+ * Składa podgląd usunięcia: wyznacza pozycje, przeprowadza kontrolę pozostawionych odwołań i tworzy
+ * plan z identyfikatorem, niczego nie usuwając.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (ścieżki, tryb rekurencji, kontrola odwołań).
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia z podglądem usunięcia.
+ */
 async function runPlan(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const limits = readLimits(context);
   const selection = selectTargets(strings(input["paths"]), context, { recursive: input["recursive"] === true, skipMissing: input["on_missing"] === "skip", limits });
@@ -80,6 +98,15 @@ async function runPlan(input: Record<string, unknown>, context: ToolContext): Pr
   return { text: lines.join("\n"), keep: "both", data: { plan: plan.id, targets: payload.targets, missing: selection.missing, references: summary.leftovers, blocked: alarm !== null } };
 }
 
+/**
+ * Wykonuje wcześniej przygotowany plan usunięcia: ponawia kontrolę odwołań, uzyskuje zgodę i przenosi
+ * pozycje do kosza sesji jedną operacją dziennika.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (identyfikator planu, potwierdzone odwołania).
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia opisującym rezultat usunięcia.
+ * @throws Błąd narzędzia, gdy brak zgody na usunięcie.
+ */
 async function runApply(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const safety = openSafety(context);
   const planId = String(input["plan_id"]);
@@ -111,6 +138,14 @@ function restorablePaths(input: Record<string, unknown>, context: ToolContext, p
   return paths;
 }
 
+/**
+ * Przywraca z kosza sesji pozycje wskazanej operacji usunięcia: wszystkie albo wybrane ścieżki.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (identyfikator operacji, ścieżki, wymuszenie).
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia opisującym rezultat przywrócenia.
+ * @throws Błąd narzędzia, gdy operacja nie zawiera usunięć albo brak zgody na przywrócenie.
+ */
 async function runRestore(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const changes = openSafety(context).changes;
   const id = String(input["operation_id"]);
@@ -137,6 +172,13 @@ function trashLine(record: OperationRecord, file: FileChange): string {
   return record.id + " " + new Date(record.at).toISOString().slice(11, 19) + " " + record.tool + " " + (file.directory ? "katalog " : "plik ") + file.path + state;
 }
 
+/**
+ * Składa wykaz kosza sesji od najnowszej operacji usunięcia, opcjonalnie z pozycjami już przywróconymi.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (limit pozycji, uwzględnienie przywróconych).
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia z wykazem kosza.
+ */
 async function runList(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const changes = openSafety(context).changes;
   const limit = typeof input["limit"] === "number" ? input["limit"] : LIST_LIMIT;
@@ -198,3 +240,11 @@ const deleteTool: ToolDefinition = defineCommandTool({
 
 export { deleteTool };
 export type { DeletePayload };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

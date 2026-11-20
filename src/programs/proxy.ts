@@ -3,9 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Abstrakcja proxy łączników MCP dostępnych przez bramę: punkt konfiguracji adresu proxy oraz maszyna
-// stanu połączenia ze zdarzeniami uwierzytelnienia, ponownego połączenia i przełączenia; bez adresów
-// i marki dostawcy. Transport proxy opakowuje wstrzykiwany transport sieciowy wskazujący adres proxy.
+// Moduł: transport pośredniczący konektorów dostępnych przez bramę.
+// Odpowiedzialność: moduł udostępnia transport pośredniczący konektorów dostępnych przez bramę wraz z
+// maszyną stanu połączenia emitującą zdarzenia uwierzytelnienia, ponownego połączenia oraz przełączenia
+// adresu. Transport pośredniczący opakowuje dostarczony transport sieciowy wskazujący adres serwera
+// pośredniczącego i prowadzi stan połączenia niezależnie od adresu docelowego.
+// Zależności: moduł korzysta z funkcji err i ok oraz typu Result modułu shared oraz z typów transportu,
+// konfiguracji transportu i jego zdarzeń.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -26,6 +30,7 @@ const DEFAULT_PROXY_MAX_RECONNECTS = 1;
 /** Domyślny rodzaj transportu wewnętrznego używanego do adresu proxy. */
 const DEFAULT_PROXY_INNER_KIND: NetworkTransportSpec["kind"] = "streamable-http";
 
+/** Stan połączenia pośredniczącego: bezczynny, uwierzytelnianie, łączenie, gotowy, ponowne łączenie, niepowodzenie albo zamknięty. */
 type ProxyConnectionState =
   | "idle"
   | "authenticating"
@@ -35,6 +40,7 @@ type ProxyConnectionState =
   | "failed"
   | "closed";
 
+/** Zdarzenie połączenia pośredniczącego opisujące przejście stanu: uwierzytelnienie, łączenie, gotowość, ponowne łączenie, przełączenie adresu, niepowodzenie albo zamknięcie. */
 type ProxyEvent =
   | { kind: "auth-start" }
   | { kind: "auth-end"; ok: boolean }
@@ -45,11 +51,16 @@ type ProxyEvent =
   | { kind: "failed"; message: string }
   | { kind: "closed"; reason: string };
 
+/** Odbiorca zdarzeń połączenia pośredniczącego. */
 type ProxyEventSink = (event: ProxyEvent) => void;
 
 /** Buduje transport wewnętrzny wskazujący adres proxy; wpina go integrator (transport sieciowy). */
 type InnerTransportFactory = (spec: NetworkTransportSpec, deps: TransportDeps) => Result<McpTransport, TransportError>;
 
+/**
+ * Opcje transportu pośredniczącego: funkcja budowy transportu wewnętrznego, opcjonalny odbiorca zdarzeń,
+ * opcjonalny rodzaj transportu wewnętrznego oraz opcjonalny limit prób ponownego połączenia.
+ */
 interface ProxyTransportOptions {
   inner: InnerTransportFactory;
   sink?: ProxyEventSink;
@@ -57,6 +68,7 @@ interface ProxyTransportOptions {
   maxReconnects?: number;
 }
 
+/** Kanał pośredniczący: transport pośredniczący oraz skojarzone z nim połączenie sterujące. */
 interface ProxyChannel {
   transport: McpTransport;
   connection: ProxyConnection;
@@ -88,14 +100,17 @@ class ProxyConnection {
     this.#sink = sink;
   }
 
+  /** Zwraca bieżący stan połączenia. */
   get state(): ProxyConnectionState {
     return this.#state;
   }
 
+  /** Zwraca bieżący adres połączenia. */
   get url(): string {
     return this.#url;
   }
 
+  /** Zwraca liczbę dotychczasowych prób ponownego połączenia. */
   get reconnectAttempts(): number {
     return this.#attempts;
   }
@@ -106,24 +121,47 @@ class ProxyConnection {
     return true;
   }
 
+  /**
+   * Rozpoczyna uwierzytelnianie, przechodząc w stan uwierzytelniania i emitując zdarzenie rozpoczęcia.
+   *
+   * @returns Wartość prawdziwa, gdy przejście stanu było dozwolone; w przeciwnym razie wartość fałszywa.
+   */
   beginAuth(): boolean {
     if (!this.#transition("authenticating")) return false;
     this.#sink({ kind: "auth-start" });
     return true;
   }
 
+  /**
+   * Kończy uwierzytelnianie, przechodząc w stan łączenia przy powodzeniu albo w stan niepowodzenia przy
+   * niepowodzeniu, oraz emitując zdarzenie zakończenia.
+   *
+   * @param authOk Znacznik powodzenia uwierzytelnienia.
+   * @returns Wartość prawdziwa, gdy przejście stanu było dozwolone; w przeciwnym razie wartość fałszywa.
+   */
   completeAuth(authOk: boolean): boolean {
     if (!this.#transition(authOk ? "connecting" : "failed")) return false;
     this.#sink({ kind: "auth-end", ok: authOk });
     return true;
   }
 
+  /**
+   * Oznacza rozpoczęcie łączenia, przechodząc w stan łączenia i emitując odpowiednie zdarzenie.
+   *
+   * @returns Wartość prawdziwa, gdy przejście stanu było dozwolone; w przeciwnym razie wartość fałszywa.
+   */
   markConnecting(): boolean {
     if (!this.#transition("connecting")) return false;
     this.#sink({ kind: "connecting" });
     return true;
   }
 
+  /**
+   * Oznacza gotowość połączenia, przechodząc w stan gotowości, zerując licznik prób ponownego połączenia
+   * i emitując odpowiednie zdarzenie.
+   *
+   * @returns Wartość prawdziwa, gdy przejście stanu było dozwolone; w przeciwnym razie wartość fałszywa.
+   */
   markReady(): boolean {
     if (!this.#transition("ready")) return false;
     this.#attempts = 0;
@@ -131,6 +169,13 @@ class ProxyConnection {
     return true;
   }
 
+  /**
+   * Rozpoczyna ponowne łączenie, przechodząc w stan ponownego łączenia, zwiększając licznik prób i
+   * emitując zdarzenie z numerem próby oraz opcjonalnym szczegółem.
+   *
+   * @param detail Opcjonalny szczegół przyczyny ponownego łączenia.
+   * @returns Wartość prawdziwa, gdy przejście stanu było dozwolone; w przeciwnym razie wartość fałszywa.
+   */
   reconnect(detail?: string): boolean {
     if (!this.#transition("reconnecting")) return false;
     this.#attempts += 1;
@@ -138,6 +183,13 @@ class ProxyConnection {
     return true;
   }
 
+  /**
+   * Przełącza adres połączenia na podany adres i emituje zdarzenie przełączenia; połączenie zamknięte nie
+   * jest przełączane.
+   *
+   * @param url Nowy adres połączenia.
+   * @returns Wartość prawdziwa, gdy przełączenie było dozwolone; w przeciwnym razie wartość fałszywa.
+   */
   switchTo(url: string): boolean {
     if (this.#state === "closed") return false;
     const from = this.#url;
@@ -146,12 +198,24 @@ class ProxyConnection {
     return true;
   }
 
+  /**
+   * Przechodzi w stan niepowodzenia i emituje zdarzenie niepowodzenia z podanym komunikatem.
+   *
+   * @param message Komunikat opisujący przyczynę niepowodzenia.
+   * @returns Wartość prawdziwa, gdy przejście stanu było dozwolone; w przeciwnym razie wartość fałszywa.
+   */
   fail(message: string): boolean {
     if (!this.#transition("failed")) return false;
     this.#sink({ kind: "failed", message });
     return true;
   }
 
+  /**
+   * Zamyka połączenie, przechodząc w stan zamknięty i emitując zdarzenie zamknięcia; połączenie już
+   * zamknięte pozostaje bez zmiany.
+   *
+   * @param reason Przyczyna zamknięcia połączenia.
+   */
   close(reason: string): void {
     if (this.#state === "closed") return;
     this.#state = "closed";
@@ -282,3 +346,9 @@ function createProxyTransport(spec: ProxyTransportSpec, deps: TransportDeps, opt
 
 export { createProxyTransport, createProxyChannel, resolveProxyUrl, ProxyConnection, DEFAULT_PROXY_MAX_RECONNECTS, DEFAULT_PROXY_INNER_KIND };
 export type { ProxyConnectionState, ProxyEvent, ProxyEventSink, InnerTransportFactory, ProxyTransportOptions, ProxyChannel };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

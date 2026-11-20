@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: guards/index (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł agreguje publiczny interfejs guardów serwera oraz hooka hasła i
+//   udostępnia pojedynczy punkt importu dla warstwy hooków. Moduł nie zawiera własnej logiki
+//   i pełni wyłącznie rolę zbiorczego interfejsu ponownego eksportu.
+// Zależności: moduły guardów z tego samego katalogu (accounts-guard, computer-access-guard,
+//   config-guard, delete-guard, disk-guard, rm-target-guard, secrets-guard, guard, modules,
+//   password, password-socket, session-marker oraz transcript).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 export { bindAccounts, GUARD_ACCOUNTS } from "./accounts-guard.ts";
 export type { AccountsDeps, GuardAccountsPort } from "./accounts-guard.ts";
@@ -21,3 +31,11 @@ export { descriptorConnection, fileUserDirectory, invokeSocket, passwordSocketMa
 export { SESSION_MARKER, deadMarkers, loggerSyslog, sessionMarkerContext } from "./session-marker.ts";
 export type { SessionMarkerContext } from "./session-marker.ts";
 export { cleanFile, cleanInBackground, originByPromptId, spawnDetachedProcess, transcriptMain } from "./transcript.ts";
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

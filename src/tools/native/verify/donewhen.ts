@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — ocena kryteriów ukończenia zadania.
+ *
+ * Moduł przetwarza deklarację kryteriów ukończenia zadania (`done_when`) na wykaz warunków i ocenia
+ * je maszynowo: warunek oparty na poleceniu rozstrzyga aktualny dowód albo wykonanie polecenia,
+ * warunek oparty na nazwanym dowodzie rozstrzyga stan tego dowodu, a warunek opisowy pozostaje
+ * niesprawdzalny maszynowo. Z wyników wyprowadza łączny werdykt ukończenia oraz ich opisy tekstowe.
+ *
+ * Zależności: warstwa rdzenia narzędzi oraz moduły dowodów i pamięci podręcznej odcisków stanu kodu
+ * programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import type { ToolContext } from "../core/index.ts";
 import { evaluate, findEvidence, recordCommand } from "./evidence.ts";
@@ -56,6 +68,7 @@ function parseDoneWhen(raw: unknown): Condition[] {
   return Array.isArray(raw) ? raw.map(toCondition) : [toCondition(raw)];
 }
 
+/** Składa czytelny opis warunku kryterium ukończenia zależnie od jego rodzaju. */
 function describeCondition(condition: Condition): string {
   if (condition.kind === "command") return "polecenie „" + condition.command + "” → kod " + String(condition.expectExit);
   if (condition.kind === "evidence") return "dowód „" + condition.name + "”";
@@ -116,11 +129,20 @@ async function evaluateDoneWhen(context: ToolContext, conditions: readonly Condi
   return results;
 }
 
+/**
+ * Wyprowadza łączny werdykt ukończenia z wyników poszczególnych warunków.
+ *
+ * @param results Wyniki oceny warunków kryterium ukończenia.
+ * @returns Werdykt `NIESPEŁNIONE`, gdy którykolwiek sprawdzalny warunek nie jest spełniony;
+ *   `NIEPEŁNE`, gdy wykaz jest pusty albo zawiera warunek niesprawdzalny maszynowo; w pozostałych
+ *   przypadkach `SPEŁNIONE`.
+ */
 function doneVerdict(results: readonly ConditionResult[]): DoneVerdict {
   if (results.some((item) => item.checkable && !item.met)) return "NIESPEŁNIONE";
   return results.length === 0 || results.some((item) => !item.checkable) ? "NIEPEŁNE" : "SPEŁNIONE";
 }
 
+/** Składa jednowierszowy opis wyniku warunku ze znacznikiem stanu oraz opisem i szczegółem warunku. */
 function describeResult(result: ConditionResult): string {
   const mark = result.met ? "OK" : result.checkable ? "BRAK" : "NIESPRAWDZALNE";
   return mark + " " + describeCondition(result.condition) + ": " + result.detail;
@@ -128,3 +150,10 @@ function describeResult(result: ConditionResult): string {
 
 export { parseDoneWhen, evaluateDoneWhen, doneVerdict, describeResult, describeCondition };
 export type { Condition, ConditionResult, DoneWhenOptions, DoneVerdict };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

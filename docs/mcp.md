@@ -2,149 +2,110 @@
 <!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Serwery MCP (src/programs)
 
-Podsystem łączy Danaco Code CLI z serwerami MCP, rejestruje ich narzędzia pod nazwą
-`mcp__<serwer>__<narzędzie>` i wystawia zdolności protokołu MCP. Warstwy są rozdzielone: transport
-(`McpTransport`) to czysty kanał JSON-RPC jednego serwera, a klient (`McpClient`) koreluje
-identyfikatory, pilnuje limitów, rozsyła powiadomienia i obsługuje żądania serwera. Treść serwera jest
-danymi, nie instrukcją: serwer nie ma cichego dostępu do użytkownika ani do modelu.
+Podsystem łączy Danaco Code CLI z serwerami MCP, rejestruje ich narzędzia pod nazwą `mcp__<serwer>__<narzędzie>` i udostępnia zdolności protokołu MCP. Warstwy są rozdzielone: transport (`McpTransport`) stanowi czysty kanał JSON-RPC jednego serwera, a klient (`McpClient`) koreluje identyfikatory, pilnuje limitów, rozsyła powiadomienia oraz obsługuje żądania serwera. Treść serwera jest danymi, a nie instrukcją: serwer nie uzyskuje cichego dostępu ani do użytkownika, ani do modelu.
 
 Katalog kodu: `src/programs`.
 
 ## Transporty
 
-Transport wybiera `buildTransport` po polu `kind` specyfikacji serwera.
+Transport wybiera funkcja `buildTransport` na podstawie pola `kind` specyfikacji serwera.
 
-- **stdio** — klient procesu potomnego (`stdio-client.ts`). Zachowane 1:1: mapowanie nazw,
-  paginacja `tools/list` przez `nextCursor`, `tools/list_changed`, odporność na awarię serwera
-  (`failures`), `annotations.readOnlyHint` → `sideEffects: "read"`.
-- **http / streamable-http** — `transport-http.ts`. Kod HTTP mapuje się na `TransportError`
-  (nigdy na zgodę).
-- **sse** — `transport-sse.ts`, z parserem strumienia i ponownym łączeniem z limitem.
-- **ws** — `transport-ws.ts` (WebSocket).
-- **sse-ide / ws-ide** — `transport-ide.ts`, warianty do integracji z IDE.
-- **sdk** — `transport-sdk.ts`, serwer w tym samym procesie przez `InProcessRegistry` (bez sieci).
-- **proxy** — `proxy.ts`, abstrakcja łącznika bez twardych adresów dostawcy; adres z
-  `DANACO_PROGRAMS_PROXY_URL`, opakowuje wewnętrzny transport http.
+- **stdio** — klient procesu potomnego (`stdio-client.ts`). Zachowuje zgodność w zakresie mapowania nazw, paginacji `tools/list` przez `nextCursor`, obsługi `tools/list_changed`, odporności na awarię serwera (`failures`) oraz odwzorowania `annotations.readOnlyHint` na `sideEffects: "read"`.
+- **http oraz streamable-http** — moduł `transport-http.ts`. Kod HTTP odwzorowuje się na `TransportError` i nigdy na zgodę.
+- **sse** — moduł `transport-sse.ts`, z parserem strumienia oraz ponownym łączeniem z limitem.
+- **ws** — moduł `transport-ws.ts` oparty na protokole WebSocket.
+- **sse-ide oraz ws-ide** — moduł `transport-ide.ts`, warianty przeznaczone do integracji ze środowiskiem IDE.
+- **sdk** — moduł `transport-sdk.ts`, serwer działający w tym samym procesie przez `InProcessRegistry`, bez użycia sieci.
+- **proxy** — moduł `proxy.ts`, abstrakcja łącznika bez zakodowanych na stałe adresów dostawcy; adres pochodzi ze zmiennej `DANACO_PROGRAMS_PROXY_URL` i opakowuje wewnętrzny transport http.
 
-Całe I/O sieciowe przechodzi przez wstrzykiwany `NetworkPort` (`fetch` + `WebSocket`), dlatego testy
-nie zależą od żywego serwera.
+Całe wejście i wyjście sieciowe przechodzi przez `NetworkPort` dostarczony jako zależność (`fetch` oraz `WebSocket`), dzięki czemu testy nie zależą od działającego serwera.
 
 ## Konfiguracja serwerów
 
-Dwa źródła specyfikacji scalają się w `collectSpecs`:
+Dwa źródła specyfikacji scala funkcja `collectSpecs`:
 
-1. **Pojedynczy plik** ze zmiennej `DANACO_PROGRAMS_CONFIG` (sekcja `mcpServers`, wpisy stdio). Odczyt
-   jest odporny: uszkodzony JSON trafia do `failures` pod kluczem ścieżki i nie zatrzymuje reszty,
-   brak pliku jest pomijany bez błędu.
-2. **Projektowy `.mcp.json`** w katalogu roboczym (`config-discovery.ts`), nazwa z
-   `DANACO_PROGRAMS_PROJECT_CONFIG_NAME` (domyślnie `.mcp.json`). Uszkodzony plik zapisuje błąd i
-   ładuje resztę.
+1. Pojedynczy plik wskazany zmienną `DANACO_PROGRAMS_CONFIG` (sekcja `mcpServers`, wpisy stdio). Odczyt jest odporny: uszkodzony JSON trafia do `failures` pod kluczem ścieżki i nie zatrzymuje pozostałych wpisów, a brak pliku jest pomijany bez błędu.
+2. Projektowy plik `.mcp.json` w katalogu roboczym (`config-discovery.ts`), o nazwie wskazanej zmienną `DANACO_PROGRAMS_PROJECT_CONFIG_NAME` (domyślnie `.mcp.json`). Uszkodzony plik zapisuje błąd i ładuje pozostałą część.
 
-Serwery z pluginów dołączają jako `pluginServers` (spina się z `docs/plugins.md`).
+Serwery pochodzące z pluginów dołączają jako `pluginServers`, co łączy się z opisem w `docs/plugins.md`.
 
 ## Zakresy i zatwierdzanie serwerów projektu
 
-Zakresy user / project / local (`scopes.ts`) rozstrzygają, które serwery są włączone:
+Zakresy user, project oraz local (`scopes.ts`) rozstrzygają, które serwery są włączone:
 
-- `DANACO_PROGRAMS_ENABLED_JSON_SERVERS` / `DANACO_PROGRAMS_DISABLED_JSON_SERVERS` — listy włączeń i
-  wyłączeń serwerów z plików projektu.
-- `DANACO_PROGRAMS_ENABLE_ALL_PROJECT` — zgoda hurtowa na serwery projektu.
-- Serwer projektu bez zatwierdzenia jest w stanie `pending` i nie ładuje się bez zgody (magazyn zgód:
-  `DANACO_PROGRAMS_APPROVALS_STORE`).
+- `DANACO_PROGRAMS_ENABLED_JSON_SERVERS` oraz `DANACO_PROGRAMS_DISABLED_JSON_SERVERS` to listy włączeń i wyłączeń serwerów z plików projektu.
+- `DANACO_PROGRAMS_ENABLE_ALL_PROJECT` wyraża zgodę hurtową na serwery projektu.
+- Serwer projektu bez zatwierdzenia pozostaje w stanie `pending` i nie ładuje się bez zgody; magazyn zgód wskazuje zmienna `DANACO_PROGRAMS_APPROVALS_STORE`.
 
 ## Polityka serwerów
 
-`policy.ts` rozstrzyga przy wątpliwości na NIE:
+Moduł `policy.ts` rozstrzyga przy wątpliwości na niekorzyść serwera:
 
-- `DANACO_PROGRAMS_DENIED_SERVERS` — lista zabroniona wygrywa z każdą inną regułą.
-- `DANACO_PROGRAMS_ALLOWED_SERVERS` — gdy niepusta, serwer spoza listy jest blokowany.
-- Serwer projektu niezatwierdzony pozostaje `pending`.
+- `DANACO_PROGRAMS_DENIED_SERVERS` to lista zabroniona, która ma pierwszeństwo przed każdą inną regułą.
+- `DANACO_PROGRAMS_ALLOWED_SERVERS`, gdy jest niepusta, powoduje zablokowanie serwera spoza listy.
+- Serwer projektu bez zatwierdzenia pozostaje w stanie `pending`.
 
 ## Zdolności protokołu
 
-Zdolności wołają wyłącznie `McpClient.request`, a żądania serwera (`elicitation`, `sampling`, `roots`)
-przechodzą przez `handleServerRequest`.
+Zdolności wywołują wyłącznie `McpClient.request`, a żądania serwera (`elicitation`, `sampling`, `roots`) przechodzą przez `handleServerRequest`.
 
-- **Zasoby** — `resources.ts`; narzędzia `ListMcpResources`, `ReadMcpResource`, `ReadMcpResourceDir`.
-  `resources/read` sięga tylko nazwanego serwera, nie plików lokalnych. Zasoby wystawiane są dla
-  serwerów sieciowych i sdk (status `partial`: serwery stdio nie tworzą `McpClient`).
-- **Prompty** — `prompts.ts`; `prompts/list`, `prompts/get`, `list_changed`. Polecenia promptów są
-  zbierane na `promptCommands` (status `partial`: wpięcie w rejestr poleceń `/` należy do warstwy
-  komend/usługi).
-- **Elicitation** — `elicitation.ts`; serwer prosi o dane użytkownika. Żądanie przechodzi przez
-  `ServerRequestConsent`, domyślnie odmowa (`{ action: "decline" }`), a nie method-not-found. Realny
-  port pytania wstrzykuje integrator.
-- **Sampling** — `sampling.ts`; serwer prosi o uzupełnienie od modelu. Zgoda i limit `maxTokens`;
-  domyślna odmowa zwraca błąd `-32001`. Realny kanał modelu wstrzykuje integrator.
-- **Roots** — `roots.ts`; `roots/list` zwraca katalogi z zakresu (`scopedRoots([cwd])`), bez katalogów
-  spoza zakresu.
+- **Zasoby** — moduł `resources.ts` wraz z narzędziami `ListMcpResources`, `ReadMcpResource` oraz `ReadMcpResourceDir`. Operacja `resources/read` sięga wyłącznie nazwanego serwera, a nie plików lokalnych. Zasoby są udostępniane dla serwerów sieciowych oraz sdk. Status częściowy: serwery stdio nie tworzą `McpClient`.
+- **Prompty** — moduł `prompts.ts` wraz z operacjami `prompts/list`, `prompts/get` oraz `list_changed`. Polecenia promptów są zbierane na liście `promptCommands`. Status częściowy: wpięcie w rejestr poleceń rozpoczynających się od ukośnika należy do warstwy komend oraz usługi.
+- **Elicitation** — moduł `elicitation.ts`; serwer prosi o dane użytkownika. Żądanie przechodzi przez `ServerRequestConsent` z domyślną odmową (`{ action: "decline" }`), a nie przez błąd „method not found”. Rzeczywisty kanał pytania dostarcza integrator.
+- **Sampling** — moduł `sampling.ts`; serwer prosi o uzupełnienie od modelu. Operacja wymaga zgody oraz respektuje limit `maxTokens`, a domyślna odmowa zwraca błąd `-32001`. Rzeczywisty kanał modelu dostarcza integrator.
+- **Roots** — moduł `roots.ts`; operacja `roots/list` zwraca katalogi z zakresu (`scopedRoots([cwd])`) i pomija katalogi spoza zakresu.
 
-Rejestracja `elicitation`/`sampling` następuje przed `initialize`, aby obsługa była gotowa, gdy serwer
-odezwie się zaraz po `notifications/initialized`.
+Rejestracja zdolności `elicitation` oraz `sampling` następuje przed operacją `initialize`, aby obsługa była gotowa w momencie, gdy serwer odezwie się bezpośrednio po `notifications/initialized`.
 
-## Limity i timeouty
+## Limity i limity czasu
 
-`limits.ts` buduje `TransportLimits`:
+Moduł `limits.ts` buduje `TransportLimits`:
 
 - `DANACO_PROGRAMS_CONNECT_TIMEOUT_MS` — limit połączenia (domyślnie `30000`).
-- `DANACO_PROGRAMS_CALL_TIMEOUT_MS` — limit wywołania. Przy braku wartości dodatniej obowiązuje
-  skończony domyślny limit `60000 ms` (odpowiednik `MCP_TOOL_TIMEOUT`), aby milczący serwer nie
-  zawiesił wywołania ani łączenia bez końca.
-- `DANACO_PROGRAMS_MAX_OUTPUT_TOKENS` — górny rozmiar wyniku (odpowiednik `MAX_MCP_OUTPUT_TOKENS`);
-  wynik ponad limit daje błąd `too_large`.
+- `DANACO_PROGRAMS_CALL_TIMEOUT_MS` — limit wywołania. Przy braku wartości dodatniej obowiązuje skończony domyślny limit `60000 ms` (odpowiednik `MCP_TOOL_TIMEOUT`), aby milczący serwer nie zawiesił wywołania ani łączenia bez końca.
+- `DANACO_PROGRAMS_MAX_OUTPUT_TOKENS` — górny rozmiar wyniku (odpowiednik `MAX_MCP_OUTPUT_TOKENS`); wynik przekraczający limit zwraca błąd `too_large`.
 
-## Zarządzanie z CLI
+## Zarządzanie z poziomu CLI
 
-`cli.ts` (`runMcpCommand`) obsługuje podkomendę `mcp <sub>`, wpiętą w `src/cli.ts`:
+Moduł `cli.ts` (`runMcpCommand`) obsługuje podkomendę `mcp <sub>`, wpiętą w `src/cli.ts`:
 
-- `mcp add` / `mcp add-json` — dodaje serwer.
-- `mcp remove` — usuwa serwer.
-- `mcp list` / `mcp get` — wypisuje serwery i szczegóły jednego.
-- `mcp reset-project-choices` — kasuje zapamiętane zatwierdzenia serwerów projektu.
-- `mcp serve` — tryb serwera po stronie klienta. Status `partial`: zwraca deskryptor stdio; pętla
-  serwera i kształt wystawianych narzędzi nie są jeszcze wpięte.
+- `mcp add` oraz `mcp add-json` dodają serwer.
+- `mcp remove` usuwa serwer.
+- `mcp list` oraz `mcp get` wypisują serwery oraz szczegóły wybranego serwera.
+- `mcp reset-project-choices` kasuje zapamiętane zatwierdzenia serwerów projektu.
+- `mcp serve` uruchamia tryb serwera po stronie klienta. Status częściowy: polecenie zwraca deskryptor stdio, a pętla serwera oraz kształt udostępnianych narzędzi nie są jeszcze wpięte.
 
 ## Polecenie `/mcp`
 
-`describeMcpServer` (`resources.ts`) pokazuje każdy serwer, jego stan i nazwy narzędzi. Migawka sesji
-(`slash.ts`) bierze listę z `programs.servers` (połączone i nieudane), nie tylko z `programs.failures`.
+Funkcja `describeMcpServer` (`resources.ts`) prezentuje każdy serwer, jego stan oraz nazwy narzędzi. Migawka sesji (`slash.ts`) pobiera listę z `programs.servers` (serwery połączone oraz nieudane), a nie wyłącznie z `programs.failures`.
 
 ## OAuth do serwerów MCP
 
-`oauth.ts` realizuje logowanie OAuth (kod autoryzacji z PKCE przez port zwrotny, wymiana i odświeżanie
-tokenu, magazyn w pliku 0600, redakcja sekretów w logach i podglądzie). Klucze:
-`DANACO_PROGRAMS_OAUTH_CALLBACK_PORT`, `DANACO_PROGRAMS_OAUTH_CLIENT_METADATA_URL`,
-`DANACO_PROGRAMS_OAUTH_CLIENT_SECRET`, `DANACO_PROGRAMS_OAUTH_TOKEN_STORE`.
+Moduł `oauth.ts` realizuje logowanie OAuth: kod autoryzacji z PKCE przez port zwrotny, wymianę oraz odświeżanie tokenu, magazyn w pliku z prawami `0600`, a także redakcję sekretów w logach i podglądzie. Odpowiednie klucze to `DANACO_PROGRAMS_OAUTH_CALLBACK_PORT`, `DANACO_PROGRAMS_OAUTH_CLIENT_METADATA_URL`, `DANACO_PROGRAMS_OAUTH_CLIENT_SECRET` oraz `DANACO_PROGRAMS_OAUTH_TOKEN_STORE`.
 
-Status `partial`: moduł jest kompletny i testowany, lecz ścieżka łączenia nie wstrzykuje jeszcze
-nagłówka `Authorization: Bearer`. Wpięcie wymaga metadanych OAuth na serwer oraz wyzwolenia
-autoryzacji; brak wpięcia nie daje żadnemu serwerowi cichego dostępu.
+Status częściowy: moduł jest kompletny i objęty testami, lecz ścieżka łączenia nie dołącza jeszcze nagłówka `Authorization: Bearer`. Wpięcie wymaga metadanych OAuth dla serwera oraz wyzwolenia autoryzacji; brak wpięcia nie daje żadnemu serwerowi cichego dostępu.
 
 ## Narzędzia modelu i rejestr łączników
 
-`registry-tools.ts` nad danymi połączeń:
+Moduł `registry-tools.ts` operuje na danych połączeń:
 
-- `ListConnectors`, `SuggestConnectors` — nad `programs.servers`.
-- `SearchMcpRegistry` — status `partial`: zwraca pustą listę (runtime nie ma adresu rejestru).
+- `ListConnectors`, `SuggestConnectors` — operacje na `programs.servers`.
+- `SearchMcpRegistry` — status częściowy: zwraca pustą listę, ponieważ środowisko uruchomieniowe nie dysponuje adresem rejestru.
 - `RefreshMcpTools` — ponowne pobranie wykazu narzędzi (`programs.refresh()`).
 - `WaitForMcpServers` — oczekiwanie na odświeżenia (`programs.settled()`).
 
 ## Serwery wbudowane
 
-`builtin-servers.ts` eksportuje deskryptory serwerów wbudowanych (`browser`, `chrome`) bez twardej
-zależności od dostawcy; klucz `DANACO_PROGRAMS_BUILTIN_SERVERS`. Status `partial`: deskryptory są
-obecne i testowane, lecz ścieżka łączenia ich jeszcze nie rejestruje.
+Moduł `builtin-servers.ts` eksportuje deskryptory serwerów wbudowanych (`browser`, `chrome`) bez zakodowanej na stałe zależności od dostawcy; odpowiada za nie klucz `DANACO_PROGRAMS_BUILTIN_SERVERS`. Status częściowy: deskryptory są obecne i objęte testami, lecz ścieżka łączenia ich jeszcze nie rejestruje.
 
 ## Bezpieczeństwo
 
-- Każde wywołanie ma skończony limit czasu, a wynik — limit rozmiaru.
-- Kod HTTP mapuje się na błąd transportu, nigdy na zgodę.
-- Elicitation i sampling przechodzą przez zgodę (domyślnie odmowa); serwer nie steruje użytkownikiem
-  ani modelem.
-- Polityka serwerów i zatwierdzanie serwerów projektu rozstrzygają przy wątpliwości na NIE.
-- Tokeny OAuth w magazynie 0600, sekrety redagowane.
+- Każde wywołanie ma skończony limit czasu, a wynik ma limit rozmiaru.
+- Kod HTTP odwzorowuje się na błąd transportu, nigdy na zgodę.
+- Elicitation oraz sampling przechodzą przez zgodę z domyślną odmową; serwer nie steruje ani użytkownikiem, ani modelem.
+- Polityka serwerów oraz zatwierdzanie serwerów projektu rozstrzygają przy wątpliwości na niekorzyść serwera.
+- Tokeny OAuth pozostają w magazynie z prawami `0600`, a sekrety są redagowane.
 
 ## Świadome pominięcie
 
-Serwer MCP po stronie API (`mcp_toolset`, Managed Agents) nie jest funkcją klienta CLI i jest pominięty
-celowo, zgodnie z kontraktem.
+Serwer MCP po stronie API (`mcp_toolset`, Managed Agents) nie stanowi funkcji klienta CLI i jest pominięty celowo, zgodnie z kontraktem.

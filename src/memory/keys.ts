@@ -1,16 +1,26 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Klucze sektora pamięci: grupa MEMORY, jej odczyt ze środowiska sesji i katalog pamięci automatycznej.
+/**
+ * Moduł: memory/keys — konfiguracja i katalogi sektora pamięci.
+ *
+ * Odpowiedzialność: moduł definiuje grupę zmiennych konfiguracyjnych `DANACO_MEMORY_*` wraz z ich
+ * wartościami domyślnymi, udostępnia funkcję odczytu tej grupy ze źródła zmiennych środowiskowych
+ * oraz wyznacza katalog pamięci automatycznej na podstawie kanonicznego korzenia repozytorium git
+ * katalogu projektu.
+ *
+ * Zależności: moduł korzysta z rejestru konfiguracji (`defineGroup`, `readGroup`) oraz z typu
+ * `EnvSource` modułu konfiguracji produktu, a także z modułów `node:fs` i `node:path`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-/** Limity (4 MiB na plik, importów 5, indeks 200 linii / 25000 bajtów) pochodzą z pierwowzoru. */
+/** Grupa definiuje limity sektora pamięci: rozmiar pliku 4 MiB, głębokość importów równą 5 oraz obcięcie indeksu do 200 wierszy i 25000 bajtów. */
 const MEMORY = defineGroup("MEMORY", {
   INSTRUCTIONS_FILE: { kind: "string", fallback: "DANACO.md" },
   LOCAL_INSTRUCTIONS_FILE: { kind: "string", fallback: "DANACO.local.md" },
@@ -119,7 +129,7 @@ function pointer(file: string, prefix: string): string {
 }
 
 /**
- * Kanoniczny korzeń repozytorium git jak w pierwowzorze: pierwszy katalog w górę z `.git`, a dla
+ * Kanoniczny korzeń repozytorium git: pierwszy katalog w górę zawierający wpis `.git`, a dla
  * dodatkowego drzewa roboczego katalog repozytorium głównego wskazany przez `commondir`, o ile
  * plik `gitdir` repozytorium wskazuje z powrotem to drzewo; `undefined` poza repozytorium.
  */

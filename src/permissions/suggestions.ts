@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Sugestie aktualizacji uprawnień dla decyzji „zapytaj”: reguła przedrostka polecenia, reguła
-// domeny, reguła ścieżki, dodanie katalogu i zmiana trybu. Sugestia nie wykracza poza żądanie.
+// -----------------------------------------------------------------------------
+// Moduł: suggestions (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł tworzy propozycje aktualizacji uprawnień dla żądania wymagającego pytania,
+//   obejmujące regułę przedrostka polecenia, regułę domeny, regułę ścieżki, dodanie katalogu oraz
+//   zmianę trybu; propozycja nie wykracza poza zakres żądania.
+// Zależności: moduł korzysta z funkcji modułu node:path, z funkcji readGroup modułu config, z grupy
+//   PERMISSION, z funkcji rozbioru nazwy narzędzia MCP, z funkcji i typu trybów modułu modes oraz z
+//   typów żądania i propozycji modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { dirname, isAbsolute, parse, resolve } from "node:path";
 import { readGroup } from "../config/index.ts";
@@ -15,6 +21,11 @@ import { modeAvailability } from "./modes.ts";
 import type { ModeConstraints } from "./modes.ts";
 import type { PermissionRequest, PermissionSuggestion, SuggestionFacts } from "./types.ts";
 
+/**
+ * Ustawienia tworzenia propozycji uprawnień. Pola określają liczbę słów przedrostka reguły polecenia,
+ * zbiór poleceń wymagających dokładnego dopasowania, zbiór narzędzi edycji, ograniczenie do reguł
+ * zarządzanych oraz ograniczenia trybów.
+ */
 interface SuggestionSettings {
   prefixWords: number;
   exactCommands: ReadonlySet<string>;
@@ -43,6 +54,15 @@ const GLOB_SYNTAX = /[*?[\]{}\\]/;
 
 const PLAIN_HOST = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/;
 
+/**
+ * Buduje ustawienia tworzenia propozycji uprawnień na podstawie grupy konfiguracji PERMISSION oraz
+ * przekazanych ograniczeń.
+ *
+ * @param env źródło zmiennych konfiguracji.
+ * @param managedRulesOnly Znacznik ograniczenia propozycji do reguł zarządzanych.
+ * @param modes Zestaw ograniczeń trybów.
+ * @returns Ustawienia tworzenia propozycji uprawnień.
+ */
 function suggestionSettingsFromConfig(
   env: EnvSource,
   managedRulesOnly: boolean,
@@ -150,7 +170,15 @@ function modeSuggestion(
   return { type: "setMode", mode: "acceptEdits", destination: "session" };
 }
 
-/** Kolejność: reguła polecenia albo domeny, ścieżka, tryb; w trybie plan lista jest pusta. */
+/**
+ * Tworzy listę propozycji uprawnień dla żądania wymagającego pytania, rozważając kolejno regułę
+ * polecenia albo domeny, regułę ścieżki oraz zmianę trybu. W trybie planowania lista jest pusta.
+ *
+ * @param request Żądanie uprawnień.
+ * @param facts Fakty żądania wykorzystywane przy tworzeniu propozycji.
+ * @param settings Ustawienia tworzenia propozycji uprawnień.
+ * @returns Lista propozycji uprawnień.
+ */
 function suggestFor(
   request: PermissionRequest,
   facts: SuggestionFacts,
@@ -167,3 +195,11 @@ function suggestFor(
 
 export { suggestionSettingsFromConfig, suggestFor };
 export type { SuggestionSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

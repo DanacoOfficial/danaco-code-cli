@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wybór konta dla każdego żądania i przejście do następnego konta po odrzuceniu przez dostawcę.
-// Code CLI wysyła żądania bezpośrednio do dostawcy, bez osobnego procesu bramy.
+// -----------------------------------------------------------------------------
+// Moduł: gateway/rotation (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł wybiera konto dla każdego żądania kierowanego do dostawcy oraz przechodzi
+//   do kolejnego konta po odrzuceniu żądania z przyczyny leżącej po stronie konta, aż do upływu
+//   dopuszczalnego czasu wyboru. Code CLI kieruje żądania bezpośrednio do dostawcy, bez osobnego
+//   procesu bramy, dlatego moduł udostępnia funkcję fetch stosowaną przez klienta interfejsu API.
+// Zależności: typy i procedury sektora SDK oraz pamięci podręcznej zużycia, a także moduły sektora
+//   bramy odpowiedzialne za rejestr kont, pulę, wykluczanie, nagłówki, licznik, dziennik oraz odczyt
+//   informacji o żądaniu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { FetchFunction } from "../sdk/middleware.ts";
 import type { Usage } from "../sdk/types.ts";
@@ -27,6 +34,14 @@ interface ModelAlias {
   upstreamPrefix: string;
 }
 
+/**
+ * Zestaw parametrów konfigurujących funkcję fetch z wyborem konta. Obejmuje opcjonalny alias nazwy
+ * modelu, reguły porządkowania nagłówków żądania i odpowiedzi, obowiązkowy rejestr kont, pulę oraz
+ * grupę sesji, a także opcjonalne role żądania, identyfikator sesji, pomiar limitów, licznik zużycia,
+ * dzienniki, zbiór kodów stanu uznawanych za odrzucenie konta, limity czasowe wyboru oraz punkty
+ * rozszerzenia umożliwiające podstawienie funkcji sieciowej, źródła czasu, procedury oczekiwania i
+ * odbiorcy zdarzeń. Pola opcjonalne przyjmują wartości domyślne w procedurze tworzącej funkcję.
+ */
 interface RotationOptions {
   modelAlias?: ModelAlias;
   requestHeaders?: SanitizeOptions;
@@ -79,10 +94,25 @@ class UsageScanner {
   #scanned = 0;
   #usage: Record<string, unknown> | undefined;
 
+  /**
+   * Tworzy skaner zużycia dostosowany do rodzaju odpowiedzi. Obecność typu zawartości
+   * `text/event-stream` włącza tryb strumieniowy, w którym zużycie odczytywane jest ze zdarzeń
+   * kolejnych wierszy; w przeciwnym razie zużycie odczytywane jest z pełnej treści odpowiedzi JSON.
+   *
+   * @param contentType Wartość nagłówka typu zawartości odpowiedzi.
+   */
   constructor(contentType: string) {
     this.#streaming = contentType.includes("text/event-stream");
   }
 
+  /**
+   * Przetwarza kolejny fragment treści odpowiedzi, dołączając go do bufora i aktualizując odczyt
+   * zużycia. W trybie strumieniowym procedura rozpoznaje zdarzenia w kompletnych wierszach, a odczyt
+   * zostaje wstrzymany po przekroczeniu progu przeskanowanych bajtów, ponieważ dane o zużyciu
+   * występują na początku oraz na końcu strumienia.
+   *
+   * @param chunk Fragment treści odpowiedzi w postaci tablicy bajtów.
+   */
   push(chunk: Uint8Array): void {
     if (this.#scanned > USAGE_SCAN_LIMIT) return;
     this.#scanned += chunk.byteLength;
@@ -104,6 +134,12 @@ class UsageScanner {
     if (data.type === "message_delta" && data.usage) this.#usage = { ...mergeUsageFrame((this.#usage ?? {}) as unknown as Usage, data.usage as Partial<Usage>) };
   }
 
+  /**
+   * Zwraca odczytane dane o zużyciu. W trybie strumieniowym zwracany jest stan złożony ze zdarzeń,
+   * a w trybie nieszumieniowym dane są odczytywane z pola `usage` buforowanej treści odpowiedzi.
+   *
+   * @returns Mapa liczników zużycia albo wartość `undefined`, gdy danych nie udało się odczytać.
+   */
   result(): Record<string, unknown> | undefined {
     if (this.#streaming) return this.#usage;
     try {
@@ -316,3 +352,11 @@ function createRotatingFetch(options: RotationOptions): FetchFunction {
 
 export { UsageScanner, createRotatingFetch };
 export type { ModelAlias, RotationOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

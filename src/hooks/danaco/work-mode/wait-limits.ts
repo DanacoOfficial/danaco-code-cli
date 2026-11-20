@@ -1,11 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/wait-limits.
 //
-// Limity czekania na pierwszym planie (PreToolUse) dla agenta głównego i podagentów: Bash i
-// PowerShell bez `run_in_background` z `timeout` ponad próg, `danaco_agent_result` z `wait_s`
-// ponad próg i `sleep N` ponad próg są odrzucane. Progi: plik `wait-limits.json` i zmienne konta.
+// Odpowiedzialność: moduł egzekwuje limity czekania na pierwszym planie przed uruchomieniem narzędzi,
+// zarówno dla agenta głównego, jak i agentów podrzędnych. Odrzucane są polecenia powłoki bez pracy w
+// tle z limitem czasu ponad próg, odczyt wyniku agenta z czasem oczekiwania ponad próg oraz
+// polecenie wstrzymania ponad próg. Progi pochodzą z pliku danych oraz zmiennych konfiguracyjnych konta.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config (grupy zmiennych), moduł python-format
+// oraz moduły work-mode python-io, notice, tool-equivalents i python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync } from "node:fs";
 import { defineGroup, readGroup, readHead } from "../../../config/index.ts";
@@ -34,10 +40,10 @@ type Limits = { bash_timeout_ms: number; agent_result_wait_s: number; sleep_s: n
 /** Progi domyślne. */
 const DEFAULT: Readonly<Limits> = { bash_timeout_ms: 5000, agent_result_wait_s: 5, sleep_s: 5 };
 
-/** Odmowa: decyzja i powód. */
+/** Odmowa złożona ze stałego rozstrzygnięcia odmownego oraz uzasadnienia. */
 type WaitDenial = readonly ["deny", string];
 
-/** Funkcje analizy poleceń powłoki (moduł `rules`). */
+/** Port analizy poleceń powłoki udostępniający rozpoznawanie poleceń i czasu wstrzymania. */
 interface WaitRules {
   sleepSeconds(args: readonly string[]): number;
   tooLargeToAnalyse(command: string): boolean;
@@ -62,7 +68,13 @@ function integerInRange(value: string | undefined, low: number, high: number): n
   return number >= low && number <= high ? number : undefined;
 }
 
-/** Progi czekania ze zmiennych konta; tylko ustawione i poprawne. */
+/**
+ * Odczytuje progi czekania ze zmiennych konfiguracyjnych konta, uwzględniając jedynie wartości
+ * ustawione i poprawne.
+ *
+ * @param env Źródło zmiennych konfiguracyjnych.
+ * @returns Częściowy zestaw progów czekania; zestaw pusty, gdy kontrola kont jest wyłączona.
+ */
 function limitsWaiting(env: EnvSource): Partial<Limits> {
   if (pythonStrip(readHead(WAIT_SWITCH, env) ?? "") !== "1") return {};
   const values = readGroup(MAIN_AGENT, env);
@@ -74,7 +86,13 @@ function limitsWaiting(env: EnvSource): Partial<Limits> {
   return Object.fromEntries(Object.entries(result).filter(([, value]) => value !== undefined)) as Partial<Limits>;
 }
 
-/** Progi z pliku danych, nadpisane progami konta; błąd pliku daje wartości domyślne. */
+/**
+ * Wyznacza progi czekania na podstawie pliku danych, nadpisane progami konfiguracyjnymi konta.
+ *
+ * @param deps Zależności dostarczające środowisko oraz ścieżkę pliku progów.
+ * @param path Ścieżka pliku progów; domyślnie ścieżka z zależności.
+ * @returns Zestaw progów czekania; wartości domyślne przy błędzie odczytu pliku.
+ */
 function waitLimits(deps: Pick<WaitDeps, "env" | "limitsFile">, path: string = deps.limitsFile): Limits {
   const result: Limits = { ...DEFAULT };
   let data: PyValue = {};
@@ -91,7 +109,12 @@ function waitLimits(deps: Pick<WaitDeps, "env" | "limitsFile">, path: string = d
   return { ...result, ...limitsWaiting(deps.env) };
 }
 
-/** Liczba jak `float()` Pythona; null, gdy wartość nie jest liczbą. */
+/**
+ * Rzutuje wartość na liczbę zgodnie z semantyką funkcji `float()`.
+ *
+ * @param value Wartość wejściowa albo wartość pusta.
+ * @returns Liczba będąca wynikiem rzutowania albo wartość null, gdy wartość nie jest liczbą.
+ */
 function toNumber(value: PyValue | undefined): number | null {
   if (value === null || value === undefined || Array.isArray(value) || isPyDict(value)) return null;
   if (typeof value !== "string") return pyNumber(value);
@@ -102,18 +125,32 @@ function toNumber(value: PyValue | undefined): number | null {
   return decimal.test(text) ? Number(text.replaceAll("_", "")) : null;
 }
 
-/** Odpowiednik OverflowError Pythona. */
+/** Wyjątek odwzorowujący `OverflowError`, zgłaszany przy konwersji wartości nieskończonej. */
 class PythonOverflowError extends Error {
   override name = "OverflowError";
 }
 
-/** Część całkowita liczby jak `int()`; liczba nieskończona zgłasza błąd. */
+/**
+ * Wyznacza część całkowitą liczby przez obcięcie części ułamkowej zgodnie z semantyką funkcji `int()`.
+ *
+ * @param value Liczba wejściowa.
+ * @returns Część całkowita liczby.
+ * @throws PythonOverflowError dla wartości nieskończonej.
+ */
 function truncated(value: number): number {
   if (!Number.isFinite(value)) throw new PythonOverflowError("cannot convert float infinity to integer");
   return Math.trunc(value);
 }
 
-/** Odmowa dla czekania na pierwszym planie ponad próg albo null. */
+/**
+ * Ocenia wywołanie narzędzia pod kątem przekroczenia progów czekania na pierwszym planie.
+ *
+ * @param deps Zależności kontroli czekania.
+ * @param tool Nazwa ocenianego narzędzia.
+ * @param input Dane wejściowe wywołania narzędzia.
+ * @param path Ścieżka pliku progów; domyślnie ścieżka z zależności.
+ * @returns Odmowa z uzasadnieniem, gdy próg czekania został przekroczony; w pozostałych przypadkach null.
+ */
 function checkWait(deps: WaitDeps, tool: string, input: unknown, path: string = deps.limitsFile): WaitDenial | null {
   if (!isPyDict(input)) return null;
   const limits = waitLimits(deps, path);
@@ -150,3 +187,8 @@ function checkWait(deps: WaitDeps, tool: string, input: unknown, path: string = 
 
 export { WAIT_SWITCH, MAIN_AGENT, DEFAULT, PythonOverflowError, limitsWaiting, waitLimits, toNumber, checkWait };
 export type { Limits, WaitDenial, WaitRules, WaitDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

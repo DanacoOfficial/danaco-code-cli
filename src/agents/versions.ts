@@ -1,9 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/versions.
 //
-// Porównywanie wersji Code CLI przez nadzorcę; kanał i czas budowania wynikają z numeru wersji.
+// Odpowiedzialność: moduł porównuje wersje Code CLI stosowane przez nadzorcę oraz proces roboczy,
+// wyprowadzając kanał i czas budowania z numeru wersji oraz porównując wersje semantyczne.
+//
+// Zależności: brak zależności zewnętrznych.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
+/** Rozpoznawane kanały budowania wersji. */
 const BUILD_CHANNELS: readonly string[] = ["dev", "engine", "aot"];
 
 /** Stempel budowania: kanał, data (osiem cyfr) i czas (sześć cyfr) po literze `t`. */
@@ -12,14 +19,32 @@ const BUILD_STAMP = new RegExp(
   "g",
 );
 
+/**
+ * Ustala kanał budowania zawarty w numerze wersji.
+ *
+ * @param version Numer wersji podlegający analizie.
+ * @returns Nazwa kanału budowania albo wartość null, gdy numer wersji nie zawiera kanału.
+ */
 function buildChannel(version: string): string | null {
   return BUILD_CHANNELS.find((channel) => version.includes("-" + channel + ".")) ?? null;
 }
 
+/**
+ * Ustala, czy numer wersji opisuje budowanie kanałowe.
+ *
+ * @param version Numer wersji podlegający analizie.
+ * @returns Wartość prawdziwa, gdy numer wersji zawiera kanał budowania; w przeciwnym razie fałszywa.
+ */
 function isChannelBuild(version: string): boolean {
   return buildChannel(version) !== null;
 }
 
+/**
+ * Wyprowadza czas budowania ze stempla zawartego w numerze wersji.
+ *
+ * @param version Numer wersji zawierający stempel budowania.
+ * @returns Czas budowania w milisekundach albo wartość null, gdy numer wersji nie zawiera poprawnego stempla.
+ */
 function buildStampMs(version: string): number | null {
   let last: RegExpMatchArray | undefined;
   for (const match of version.matchAll(BUILD_STAMP)) last = match;
@@ -40,11 +65,18 @@ function buildStampMs(version: string): number | null {
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
+/** Rozłożona wersja semantyczna: część główna oraz lista oznaczeń przedwydaniowych. */
 interface Semver {
   core: [number, number, number];
   pre: string[];
 }
 
+/**
+ * Rozkłada numer wersji semantycznej na część główną oraz oznaczenia przedwydaniowe.
+ *
+ * @param version Numer wersji semantycznej.
+ * @returns Rozłożona wersja semantyczna albo wartość null, gdy numer nie jest poprawną wersją semantyczną.
+ */
 function parseSemver(version: string): Semver | null {
   const match = SEMVER.exec(version.trim());
   if (!match) return null;
@@ -69,6 +101,14 @@ function comparePre(left: string[], right: string[]): number {
   return Math.sign(left.length - right.length);
 }
 
+/**
+ * Porównuje dwie wersje semantyczne według części głównej oraz oznaczeń przedwydaniowych.
+ *
+ * @param left Pierwsza wersja semantyczna.
+ * @param right Druga wersja semantyczna.
+ * @returns Wartość ujemna, zero albo dodatnia, gdy pierwsza wersja jest odpowiednio wcześniejsza,
+ *   równa albo późniejsza niż druga.
+ */
 function compareSemver(left: Semver, right: Semver): number {
   for (let index = 0; index < 3; index++) {
     const order = Math.sign((left.core[index] ?? 0) - (right.core[index] ?? 0));
@@ -77,7 +117,14 @@ function compareSemver(left: Semver, right: Semver): number {
   return comparePre(left.pre, right.pre);
 }
 
-/** Brak wersji procesu roboczego lub wydanie bez kanału po którejkolwiek stronie daje `false`. */
+/**
+ * Ustala, czy proces roboczy i nadzorca należą do różnych kanałów budowania. Brak wersji procesu
+ * roboczego lub wydanie bez kanału po którejkolwiek stronie daje wartość fałszywą.
+ *
+ * @param worker Numer wersji procesu roboczego albo wartość niezdefiniowana.
+ * @param daemon Numer wersji nadzorcy.
+ * @returns Wartość prawdziwa, gdy obie strony mają kanały budowania i kanały te są różne.
+ */
 function isOtherChannel(worker: string | undefined, daemon: string): boolean {
   if (!worker) return false;
   const workerChannel = buildChannel(worker);
@@ -86,8 +133,13 @@ function isOtherChannel(worker: string | undefined, daemon: string): boolean {
 }
 
 /**
- * Dwa budowania ze stemplem są porównywane czasem budowania w obrębie jednego kanału. Budowanie bez
- * stempla nigdy nie jest nowsze, a wydania są porównywane jako wersje semantyczne.
+ * Ustala, czy wersja procesu roboczego jest nowsza niż wersja nadzorcy. Dwa budowania ze stemplem
+ * są porównywane czasem budowania w obrębie jednego kanału; budowanie bez stempla nigdy nie jest
+ * nowsze, a wydania są porównywane jako wersje semantyczne.
+ *
+ * @param worker Numer wersji procesu roboczego.
+ * @param daemon Numer wersji nadzorcy.
+ * @returns Wartość prawdziwa, gdy wersja procesu roboczego jest nowsza niż wersja nadzorcy.
  */
 function isNewerVersion(worker: string, daemon: string): boolean {
   const workerStamp = buildStampMs(worker);
@@ -101,14 +153,21 @@ function isNewerVersion(worker: string, daemon: string): boolean {
   return left !== null && right !== null && compareSemver(left, right) > 0;
 }
 
+/** Próg wersji: numer wydania oraz czas zatwierdzenia w milisekundach. */
 interface VersionGate {
   release: string;
   commitMs: number;
 }
 
 /**
- * Wersja równa wersji nadzorcy zawsze osiąga próg. Budowanie ze stemplem jest porównywane czasem
- * zatwierdzenia, a wydanie numerem wydania progu; budowanie bez stempla progu nie osiąga.
+ * Ustala, czy wersja procesu roboczego osiąga co najmniej próg wersji. Wersja równa wersji nadzorcy
+ * zawsze osiąga próg; budowanie ze stemplem porównywane jest czasem zatwierdzenia, a wydanie numerem
+ * wydania progu; budowanie bez stempla progu nie osiąga.
+ *
+ * @param worker Numer wersji procesu roboczego albo wartość niezdefiniowana.
+ * @param gate Próg wersji z numerem wydania oraz czasem zatwierdzenia.
+ * @param daemon Numer wersji nadzorcy.
+ * @returns Wartość prawdziwa, gdy wersja procesu roboczego osiąga co najmniej próg wersji.
  */
 function versionAtLeast(worker: string | undefined, gate: VersionGate, daemon: string): boolean {
   if (!worker) return false;
@@ -133,3 +192,8 @@ export {
   versionAtLeast,
 };
 export type { Semver, VersionGate };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

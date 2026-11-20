@@ -1,11 +1,19 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Panel zadań w tle dla Operatora: wykaz `work-N` ze stanem, limity równoległości i priorytety oraz
-// sterowanie (zatrzymanie, limit, priorytet). Sterowanie wywołuje wyłącznie kod Code CLI na polecenie
-// Operatora; model nie ma do niego dostępu.
+// -----------------------------------------------------------------------------
+// Moduł: view/work-panel (sektor view Danaco Code).
+// Odpowiedzialność: moduł buduje panel zadań w tle przeznaczony dla Operatora. Prezentuje
+//   wykaz zadań `work-N` ze stanem, limity równoległości oraz priorytety, a także obsługuje
+//   polecenia sterujące obejmujące zatrzymanie zadania, zmianę limitu równoległości, zmianę
+//   priorytetu oraz zmianę limitu kolejki. Polecenia sterujące wywołuje wyłącznie Code CLI na
+//   polecenie Operatora; model nie ma do nich dostępu. Panel powstaje w postaci modelu widoku
+//   oraz w postaci tekstowej dla sesji terminalowej.
+// Zależności: konstruktory węzłów z modułu `builders`, źródło i funkcja formatująca czas z
+//   modułu `native-view`, typy modelu widoku z modułu `view-model` oraz typy limitów, wyniku
+//   zatrzymania i rekordu zadania z sektora narzędzi natywnych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { cards, keyValue, viewModel } from "./builders.ts";
 import { NATIVE_VIEW_SOURCE, duration } from "./native-view.ts";
@@ -116,7 +124,14 @@ function limitEntries(limits: WorkLimits, works: readonly WorkRecord[]): KeyValu
   ];
 }
 
-/** Model panelu: limity jako pary klucz–wartość, zadania jako karty z akcją zatrzymania dla zadań w toku. */
+/**
+ * Składa model widoku panelu zadań w tle: limity jako pary klucz–wartość oraz zadania jako
+ * karty, przy czym zadania w toku otrzymują akcję zatrzymania.
+ *
+ * @param control Dostęp do stanu i ustawień zadań w tle.
+ * @param now Bieżący znacznik czasu używany do wyznaczenia czasu działania zadań.
+ * @returns Model widoku panelu zadań w tle.
+ */
 function workPanelView(control: WorkPanelControl, now: number): ViewModel {
   const works = ordered(control.works());
   const root: PanelNode = {
@@ -134,7 +149,13 @@ function workLine(work: WorkRecord, now: number): string {
   return work.id + " " + work.state + " " + duration(elapsed(work, now)) + " p=" + String(work.priority) + " " + nameOf(work) + note;
 }
 
-/** Panel w postaci wierszy tekstu dla sesji terminalowej. */
+/**
+ * Składa panel zadań w tle w postaci wierszy tekstu dla sesji terminalowej.
+ *
+ * @param control Dostęp do stanu i ustawień zadań w tle.
+ * @param now Bieżący znacznik czasu używany do wyznaczenia czasu działania zadań.
+ * @returns Tekstowa postać panelu złożona z nagłówka, limitów oraz wierszy zadań.
+ */
 function workPanelText(control: WorkPanelControl, now: number): string {
   const works = ordered(control.works());
   const head = limitEntries(control.settings, works).map((entry) => entry.key + ": " + entry.value);
@@ -180,7 +201,13 @@ function parseQueue(words: string[]): ParsedAction {
   return value === null ? refuse("Limit kolejki jest liczbą całkowitą od 1.") : { ok: true, action: { kind: "queue", value } };
 }
 
-/** Rozbiór argumentów polecenia Operatora; puste argumenty oznaczają sam wykaz. */
+/**
+ * Dokonuje rozbioru argumentów polecenia Operatora i wyznacza działanie panelu zadań.
+ * Puste argumenty oraz polecenie `list` oznaczają sam wykaz zadań.
+ *
+ * @param args Tekst argumentów polecenia Operatora.
+ * @returns Wynik rozbioru: wyznaczone działanie albo komunikat o błędzie wraz z opisem użycia.
+ */
 function parseWorkPanelAction(args: string): ParsedAction {
   const words = args.trim().split(/\s+/).filter((word) => word !== "");
   const verb = words[0];
@@ -230,7 +257,16 @@ function applyAction(control: WorkPanelControl, action: WorkPanelAction): { ok: 
   }
 }
 
-/** Wykonuje polecenie Operatora i zwraca panel po zmianie; bez sesji narzędzi panel jest pusty. */
+/**
+ * Wykonuje wyznaczone działanie panelu zadań i zwraca panel po zmianie. Gdy sesja narzędzi
+ * nie istnieje, panel jest pusty, a wynik powodzenia zależy od rodzaju działania.
+ *
+ * @param control Dostęp do stanu i ustawień zadań w tle albo wartość `undefined` przy braku
+ *   sesji narzędzi.
+ * @param action Działanie panelu zadań do wykonania.
+ * @param now Bieżący znacznik czasu używany do wyznaczenia czasu działania zadań.
+ * @returns Wynik działania: znacznik powodzenia, tekst dla sesji terminalowej oraz model widoku.
+ */
 function runWorkPanel(control: WorkPanelControl | undefined, action: WorkPanelAction, now: number): WorkPanelOutcome {
   if (control === undefined) {
     const text = "Brak zadań w tle: w tej sesji nie wywołano jeszcze narzędzia.";
@@ -242,4 +278,12 @@ function runWorkPanel(control: WorkPanelControl | undefined, action: WorkPanelAc
 }
 
 export { USAGE as WORK_PANEL_USAGE, WORK_PANEL_ID, parseWorkPanelAction, runWorkPanel, workPanelText, workPanelView };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
 export type { ParsedAction, WorkLimits, WorkPanelAction, WorkPanelControl, WorkPanelOutcome };

@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: secrets-guard (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł udostępnia wspólną warstwę guardów oraz guard dostępu do sekretów.
+//   Zawiera prymitywy zgodności wyrażeń regularnych i ścieżek z semantyką Pythona, abstrakcję
+//   dostępu do systemu plików i gita, analizę poleceń powłoki oraz ocenę prób odczytu plików
+//   z poświadczeniami. Moduł dostarcza typy i funkcje wspólne pozostałym guardom.
+// Zależności: moduł konfiguracji zmiennych środowiskowych, warstwa uruchomienia hooków oraz
+//   moduły formatowania i ścieżek zgodnych z Pythonem.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
@@ -127,7 +137,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Dostęp guardów do systemu plików i gita; w testach zastępowany przez mock. */
+/** Dostęp guardów do systemu plików i gita; implementacja jest wymienna. */
 interface GuardSystem {
   /** Czy ścieżka jest zwykłym plikiem (jak `os.path.isfile`). */
   isFile(path: string): boolean;
@@ -160,7 +170,7 @@ function statOf(path: string): ReturnType<typeof statSync> | undefined {
   }
 }
 
-/** Zwraca dostęp do prawdziwego systemu plików i gita (limit gita 3 s, jak na serwerze). */
+/** Zwraca dostęp do rzeczywistego systemu plików i gita (limit operacji gita wynosi 3 s). */
 function nodeGuardSystem(): GuardSystem {
   return {
     isFile: (path) => statOf(path)?.isFile() ?? false,
@@ -497,7 +507,7 @@ function parseSearch(args: string[]): ParsedSearch {
   return { patterns, files: positional, flags };
 }
 
-/** Decyzja guardu: rodzaj (`deny`) i powód. */
+/** Rozstrzygnięcie guardu: rodzaj (`deny`) oraz powód. */
 type GuardVerdict = [string, string];
 
 /** Flagi wyszukiwarki wypisujące wyłącznie liczbę albo nazwy plików. */
@@ -798,3 +808,11 @@ export {
   bindSecretsGuard,
 };
 export type { GuardSystem, GuardContext, GuardVerdict, ParsedSearch, GuardHookDeps };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

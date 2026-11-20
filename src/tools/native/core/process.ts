@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: process (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł uruchamia i nadzoruje procesy potomne poleceń wykonywanych w tle. Przygotowuje
+//   środowisko procesu z pominięciem zmiennych wskazujących poświadczenia, znakuje procesy jednego
+//   uruchomienia, odnajduje i kończy procesy, które opuściły grupę startową, przechwytuje strumienie
+//   wyjścia do plików sesji oraz egzekwuje zatrzymanie i limit czasu wykonania.
+// Zależności: moduły środowiska uruchomieniowego `node:child_process`, `node:fs` i `node:string_decoder`,
+//   kontrakt zegara, klasa błędu i typy uruchomienia procesu z modułu kontraktu, magazyn plików sesji,
+//   źródło zmiennych środowiskowych oraz nazwa katalogu zadań.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
@@ -397,3 +408,11 @@ function runProcess(request: SpawnRequest, host: ProcessHost): Promise<SpawnOutc
 export { CALL_MARKER, CALL_TOKEN, callToken, childEnvironment, killGroup, killTree, launchedByTool, runProcess, strayProcesses };
 export type { StrayProcess };
 export type { ProcessHost };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

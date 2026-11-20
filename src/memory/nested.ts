@@ -1,10 +1,20 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Pliki instrukcji zagnieżdżone, wczytywane leniwie przy dotknięciu ścieżki przez narzędzie
-// (załącznik `nested_memory` pierwowzoru).
+/**
+ * Moduł: memory/nested — leniwe wczytywanie zagnieżdżonych plików instrukcji.
+ *
+ * Odpowiedzialność: moduł wyznacza ścieżki, których dotyka wywołanie narzędzia, i wczytuje
+ * powiązane z nimi pliki instrukcji leniwie: reguły warunkowe zarządzane oraz użytkownika, pliki
+ * instrukcji katalogów zagnieżdżonych pod katalogiem roboczym, a także reguły warunkowe łańcucha
+ * katalogów. Moduł udostępnia również formatowanie przypomnienia systemowego z treścią tych plików
+ * wraz z przycięciem do zadanego limitu.
+ *
+ * Zależności: moduł korzysta z funkcji i typów modułu `instructions` tego sektora, z typu
+ * konfiguracji `MemoryConfig` modułu `keys` oraz z modułu `node:path`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { dirname, join, resolve } from "node:path";
 import { collectRuleGroups, createLoadContext, directoryChain, isWithin, loadInstructionFile, nodeInstructionFs, projectFileCandidates, ruleMatches, rulesDirOf } from "./instructions.ts";
@@ -47,8 +57,17 @@ async function nestedDirectory(ctx: LoadContext, dir: string, target: string): P
 }
 
 /**
- * Kolejność pierwowzoru: reguły warunkowe zarządzane i użytkownika (glob od `cwd`), katalogi
- * zagnieżdżone, reguły warunkowe łańcucha do `cwd`. Pliki `known` są pomijane razem z importami.
+ * Wyznacza pliki instrukcji powiązane ze ścieżką `target` i wczytuje je w ustalonej kolejności:
+ * reguły warunkowe zarządzane i użytkownika (glob liczony od `cwd`), pliki katalogów zagnieżdżonych,
+ * a na końcu reguły warunkowe łańcucha katalogów do `cwd`. Pliki wymienione w `known` są pomijane
+ * razem z ich importami.
+ *
+ * @param sources Źródła instrukcji, w tym katalog roboczy, korzeń projektu i katalogi konfiguracji.
+ * @param config Konfiguracja sektora pamięci sterująca wczytywaniem i dopuszczonymi źródłami.
+ * @param target Ścieżka, której dotknięcie wyzwala wczytanie plików zagnieżdżonych.
+ * @param known Ścieżki już wczytane, pomijane w tym przebiegu.
+ * @param fs Warstwa dostępu do systemu plików; domyślnie implementacja oparta na module `node:fs`.
+ * @returns Lista wczytanych plików instrukcji w kolejności scalania.
  */
 async function nestedInstructions(sources: InstructionSources, config: MemoryConfig, target: string, known: Iterable<string>, fs: InstructionFs = nodeInstructionFs): Promise<InstructionFile[]> {
   if (!config.instructionsEnabled || target === sources.cwd || !isWithin(target, sources.cwd)) return [];

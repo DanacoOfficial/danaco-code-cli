@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/python-digits.
 //
-// Odpowiedniki `isdigit()`, `int()` i `float()` Pythona dla cyfr Unicode.
+// Odpowiedzialność: moduł realizuje rozpoznawanie cyfr oraz konwersje liczbowe zgodne z semantyką
+// funkcji `isdigit()`, `int()` i `float()` środowiska wykonawczego Python, z obsługą cyfr Unicode
+// należących do różnych bloków cyfr dziesiętnych.
+//
+// Zależności: moduł guards/python-os (wyjątek wartości) oraz moduł python-format (przycinanie
+// białych znaków).
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { PythonValueError } from "../guards/python-os.ts";
 import { pythonStrip } from "../python-format.ts";
@@ -24,6 +31,13 @@ const DIGIT_RANGES: readonly (readonly [number, number])[] = [
   [69216, 69224], [69714, 69722], [127232, 127242],
 ];
 
+/**
+ * Wyznacza wartość dziesiętną pojedynczego punktu kodowego należącego do bloku cyfr dziesiętnych.
+ *
+ * @param codePoint Punkt kodowy Unicode badanego znaku.
+ * @returns Wartość dziesiętna od zera do dziewięciu albo wartość minus jeden, gdy znak nie jest cyfrą
+ *   dziesiętną.
+ */
 function decimalValue(codePoint: number): number {
   if (!/^\p{Nd}$/u.test(String.fromCodePoint(codePoint))) return -1;
   let start = -1;
@@ -31,12 +45,23 @@ function decimalValue(codePoint: number): number {
   return start >= 0 && codePoint - start <= 9 ? codePoint - start : -1;
 }
 
+/**
+ * Rozstrzyga, czy punkt kodowy reprezentuje cyfrę w rozumieniu funkcji `isdigit()`.
+ *
+ * @param codePoint Punkt kodowy Unicode badanego znaku.
+ * @returns Wartość prawda, gdy znak jest cyfrą dziesiętną albo cyfrą bez wartości dziesiętnej.
+ */
 function isDigitCharacter(codePoint: number): boolean {
   if (decimalValue(codePoint) >= 0) return true;
   return DIGIT_RANGES.some(([low, high]) => codePoint >= low && codePoint <= high);
 }
 
-/** Odpowiednik `text.isdigit()`. */
+/**
+ * Rozstrzyga, czy cały tekst składa się z cyfr zgodnie z semantyką metody `str.isdigit()`.
+ *
+ * @param text Badany tekst.
+ * @returns Wartość prawda, gdy tekst jest niepusty i wszystkie jego znaki są cyframi.
+ */
 function pythonIsDigit(text: string): boolean {
   if (text === "") return false;
   for (const char of text) if (!isDigitCharacter(char.codePointAt(0) as number)) return false;
@@ -44,8 +69,12 @@ function pythonIsDigit(text: string): boolean {
 }
 
 /**
- * Odpowiednik `int(text)` po `isdigit()`; cyfry bez wartości dziesiętnej dają błąd jak
- * `ValueError`.
+ * Konwertuje tekst złożony z cyfr na liczbę całkowitą zgodnie z semantyką funkcji `int()`
+ * stosowanej po sprawdzeniu `isdigit()`.
+ *
+ * @param text Tekst złożony z cyfr dziesiętnych.
+ * @returns Liczba całkowita o dowolnej precyzji.
+ * @throws PythonValueError, gdy tekst zawiera cyfrę bez wartości dziesiętnej.
  */
 function pythonIntFromDigits(text: string): bigint {
   let ascii = "";
@@ -57,7 +86,12 @@ function pythonIntFromDigits(text: string): bigint {
   return BigInt(ascii);
 }
 
-/** Odpowiednik `float(text)`: liczba albo null, gdy `float` rzuciłby `ValueError`. */
+/**
+ * Odczytuje liczbę zmiennoprzecinkową z tekstu zgodnie z semantyką funkcji `float()`.
+ *
+ * @param text Tekst reprezentujący liczbę zmiennoprzecinkową.
+ * @returns Odczytana liczba zmiennoprzecinkowa albo wartość null, gdy tekst nie jest poprawną liczbą.
+ */
 function pythonFloatOrNull(text: string): number | null {
   let ascii = "";
   for (const char of pythonStrip(text)) {
@@ -73,7 +107,10 @@ function pythonFloatOrNull(text: string): number | null {
 }
 
 /**
- * Odpowiednik `int(text)` dla napisu: liczba (BigInt) albo null, gdy `int` rzuciłby `ValueError`.
+ * Odczytuje liczbę całkowitą z tekstu zgodnie z semantyką funkcji `int()`.
+ *
+ * @param text Tekst reprezentujący liczbę całkowitą.
+ * @returns Liczba całkowita o dowolnej precyzji albo wartość null, gdy tekst nie jest poprawną liczbą.
  */
 function pythonIntOrNull(text: string): bigint | null {
   let ascii = "";
@@ -85,3 +122,8 @@ function pythonIntOrNull(text: string): bigint | null {
 }
 
 export { pythonIsDigit, pythonIntFromDigits, pythonFloatOrNull, pythonIntOrNull };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

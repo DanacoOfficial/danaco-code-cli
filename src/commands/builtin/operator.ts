@@ -3,14 +3,30 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenia Operatora: kolejka promptów, okna asystentów, punkty kontrolne, ponowne wykonanie tury, przestrzeń robocza,
-// załączniki, głos i agent debugowania. Każde zleca hostowi wywołanie narzędzia z rolą Operatora.
+// Moduł: wbudowane polecenia Operatora wiersza poleceń „/” Danaco Code.
+// Odpowiedzialność: moduł udostępnia polecenia roli Operatora obejmujące kolejkę promptów, okna
+// asystentów, punkty kontrolne, ponowne wykonanie tury, przestrzeń roboczą, załączniki, głos oraz
+// agenta debugowania; każde polecenie rozkłada argument na nazwę czynności narzędzia wraz z
+// parametrami i zleca hostowi wywołanie odpowiedniego narzędzia z rolą Operatora. Definicje poleceń
+// powstają na podstawie deklaratywnych specyfikacji.
+// Zależności: moduł korzysta z typów Command oraz CommandResult modułu typów poleceń.
 
 import type { Command, CommandResult } from "../types.ts";
 
-/** Parametr pozycyjny: `nazwa`, `nazwa:int` albo `nazwa:list`; ostatni parametr tekstowy przyjmuje resztę wiersza. */
+/**
+ * Odwzorowanie nazwy czynności narzędzia na listę jej parametrów pozycyjnych. Każdy parametr ma
+ * postać `nazwa`, `nazwa:int` albo `nazwa:list`, a ostatni parametr tekstowy przyjmuje pozostałą
+ * część wiersza.
+ */
 type Actions = Readonly<Record<string, readonly string[]>>;
 
+/**
+ * Deklaratywna specyfikacja polecenia Operatora. Pole `name` zawiera nazwę polecenia, pole `tool`
+ * nazwę wywoływanego narzędzia, pole `description` opis przeznaczenia, pole `fallback` nazwę
+ * czynności przy pustym argumencie, a pole `actions` zbiór dostępnych czynności z ich parametrami.
+ * Opcjonalne pole `window` wskazuje okno asystenta bocznego, a opcjonalne pole `fixed` stałą nazwę
+ * czynności narzędzia, dla której cały argument stanowi parametry.
+ */
 interface Spec {
   name: string;
   tool: string;
@@ -24,6 +40,8 @@ interface Spec {
   fixed?: string;
 }
 
+/** Wspólny zbiór czynności okien asystentów nadzoru, współdzielony przez koordynatora oraz
+ * weryfikatora. */
 const GUARD_ACTIONS: Actions = {
   status: [],
   open: [],
@@ -41,6 +59,7 @@ const GUARD_ACTIONS: Actions = {
   events: ["after:int"],
 };
 
+/** Zbiór specyfikacji poleceń Operatora, na podstawie których budowane są definicje poleceń. */
 const SPECS: readonly Spec[] = [
   {
     name: "queue",
@@ -152,13 +171,30 @@ const SPECS: readonly Spec[] = [
   },
 ];
 
+/**
+ * Konwertuje wartość tekstową parametru na typ wskazany oznaczeniem. Oznaczenie `int` daje liczbę
+ * całkowitą, oznaczenie `list` listę słów rozdzielonych znakami odstępu, a brak oznaczenia zachowuje
+ * wartość tekstową.
+ *
+ * @param kind Oznaczenie typu parametru albo wartość undefined dla parametru tekstowego.
+ * @param value Wartość tekstowa parametru do konwersji.
+ * @returns Wartość parametru po konwersji do typu wskazanego oznaczeniem.
+ */
 function typed(kind: string | undefined, value: string): unknown {
   if (kind === "int") return Number.parseInt(value, 10);
   if (kind === "list") return value.split(/\s+/).filter((item) => item !== "");
   return value;
 }
 
-/** Każdy parametr poza ostatnim przyjmuje jedno słowo; brakujące parametry są pomijane, a brak zgłasza narzędzie. */
+/**
+ * Wiąże wartości z reszty wiersza z parametrami czynności i zwraca mapę parametrów narzędzia. Każdy
+ * parametr poza ostatnim przyjmuje jedno słowo, a parametr ostatni przyjmuje pozostałą część
+ * wiersza; brakujące parametry są pomijane, a ich obowiązkowość rozstrzyga narzędzie.
+ *
+ * @param fields Lista deklaracji parametrów czynności z opcjonalnym oznaczeniem typu.
+ * @param rest Pozostała część wiersza polecenia zawierająca wartości parametrów.
+ * @returns Mapa parametrów narzędzia z wartościami przekonwertowanymi do właściwych typów.
+ */
 function bind(fields: readonly string[], rest: string): Record<string, unknown> {
   const input: Record<string, unknown> = {};
   let remaining = rest.trim();
@@ -174,13 +210,29 @@ function bind(fields: readonly string[], rest: string): Record<string, unknown> 
   return input;
 }
 
+/**
+ * Rozdziela argument na pierwsze słowo oraz pozostałą część wiersza.
+ *
+ * @param args Argument polecenia do rozdzielenia.
+ * @returns Obiekt z polem `head` zawierającym pierwsze słowo oraz polem `rest` z pozostałą częścią
+ *   wiersza.
+ */
 function split(args: string): { head: string; rest: string } {
   const trimmed = args.trim();
   const cut = trimmed.search(/\s/);
   return cut === -1 ? { head: trimmed, rest: "" } : { head: trimmed.slice(0, cut), rest: trimmed.slice(cut + 1) };
 }
 
-/** Nazwa polecenia narzędzia: pierwsze słowo argumentu, a w poleceniu stałym słowo `run` albo polecenie stałe. */
+/**
+ * Ustala nazwę czynności narzędzia oraz pozostałą część argumentu na podstawie specyfikacji. Pusty
+ * argument daje czynność zastępczą, rozpoznana czynność daje własną nazwę, a w poleceniu ze stałą
+ * czynnością pozostałe argumenty są kierowane do czynności stałej.
+ *
+ * @param spec Specyfikacja polecenia Operatora.
+ * @param args Argument polecenia wskazujący czynność oraz jej parametry.
+ * @returns Obiekt z nazwą czynności i pozostałą częścią argumentu albo wartość undefined, gdy
+ *   czynność jest nierozpoznana i polecenie nie ma czynności stałej.
+ */
 function resolve(spec: Spec, args: string): { verb: string; rest: string } | undefined {
   const { head, rest } = split(args);
   if (head === "") return { verb: spec.fallback, rest: "" };
@@ -188,6 +240,15 @@ function resolve(spec: Spec, args: string): { verb: string; rest: string } | und
   return spec.fixed === undefined ? undefined : { verb: spec.fixed, rest: args };
 }
 
+/**
+ * Wykonuje polecenie Operatora: ustala czynność, wiąże jej parametry i buduje efekt zlecający
+ * hostowi wywołanie narzędzia z rolą Operatora. Nierozpoznana czynność bez czynności stałej zwraca
+ * komunikat z wykazem dostępnych czynności.
+ *
+ * @param spec Specyfikacja polecenia Operatora.
+ * @param args Argument polecenia wskazujący czynność oraz jej parametry.
+ * @returns Wynik polecenia z efektem wywołania narzędzia albo komunikatem o dostępnych czynnościach.
+ */
 function run(spec: Spec, args: string): CommandResult {
   const resolved = resolve(spec, args);
   if (resolved === undefined) return { text: "Polecenia /" + spec.name + ": " + Object.keys(spec.actions).join(", ") + "." };
@@ -196,12 +257,32 @@ function run(spec: Spec, args: string): CommandResult {
   return { text: "", effect: { kind: "operatorTool", tool: spec.tool, input, ...(spec.window === undefined ? {} : { window: spec.window }) } };
 }
 
+/**
+ * Buduje podpowiedź składni argumentów polecenia na podstawie jego specyfikacji. Polecenie bez
+ * czynności stałej wymienia dostępne czynności, a polecenie ze stałą czynnością wymienia jej
+ * parametry oraz wariant podglądu planu.
+ *
+ * @param spec Specyfikacja polecenia Operatora.
+ * @returns Napis podpowiedzi składni argumentów prezentowany w pomocy polecenia.
+ */
 function hint(spec: Spec): string {
   return spec.fixed === undefined ? "<" + Object.keys(spec.actions).join("|") + "> […]" : "<" + (spec.actions[spec.fixed] ?? []).map((field) => field.split(":")[0]).join("> <") + "> | run <plan>";
 }
 
+/**
+ * Buduje zestaw poleceń Operatora na podstawie deklaratywnych specyfikacji, nadając każdemu
+ * poleceniu nazwę, opis, podpowiedź składni oraz procedurę wykonania opartą na jego specyfikacji.
+ *
+ * @returns Lista definicji poleceń Operatora gotowa do zarejestrowania.
+ */
 function operatorCommands(): Command[] {
   return SPECS.map((spec) => ({ name: spec.name, aliases: [], description: spec.description, argumentHint: hint(spec), kind: "local", run: (args) => run(spec, args) }));
 }
 
 export { operatorCommands };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

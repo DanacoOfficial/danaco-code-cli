@@ -1,13 +1,27 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — metryki jakości kodu.
+ *
+ * Moduł wyznacza metryki jakości kodu źródłowego niezależne od zewnętrznych narzędzi: złożoność
+ * cyklomatyczną poszczególnych funkcji względem progu oraz powtórzone bloki kodu wykrywane przez
+ * porównanie okien znormalizowanych wierszy. Udostępnia też porządkowanie i opis ustaleń jakości
+ * według wagi, rodzaju kontroli i położenia w pliku.
+ *
+ * Zależności: moduł skrótów kryptograficznych i ścieżek środowiska wykonawczego, moduł kontroli
+ * bezpieczeństwa rozpoznający regiony kodu oraz moduł pomiaru złożoności programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { createHash } from "node:crypto";
 import { extname } from "node:path";
 import { languageOf, maskNonCode, scanRegions } from "../safety/index.ts";
 import { complexityOf, functionComplexities } from "./complexity.ts";
 
+/** Rodzaje kontroli jakości kodu rozpoznawane przez program, w kolejności prezentacji. */
 const CHECK_KINDS = ["lint", "types", "format", "complexity", "duplication"] as const;
+/** Wagi ustaleń jakości w kolejności malejącej istotności. */
 const SEVERITY_ORDER = ["error", "warning", "info"] as const;
 const BRACE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".go", ".rs", ".java", ".c", ".h", ".cpp", ".cs", ".php"]);
 const PYTHON_EXTENSIONS = new Set([".py", ".pyi"]);
@@ -38,6 +52,7 @@ interface DuplicationReport {
   percent: number;
 }
 
+/** Rozstrzyga, czy plik o danej nazwie jest plikiem kodu źródłowego objętym pomiarem metryk. */
 function isSource(file: string): boolean {
   const extension = extname(file).toLowerCase();
   return BRACE_EXTENSIONS.has(extension) || PYTHON_EXTENSIONS.has(extension);
@@ -107,7 +122,7 @@ function earlierPartner(places: readonly WindowPlace[], file: number, index: num
 
 /**
  * Wykrywa powtórzone bloki kodu: okna znormalizowanych wierszy o długości minimalnej są porównywane
- * skrótem, a sąsiednie okna tej samej pary łączone w jeden blok. Zgłaszana jest późniejsza kopia.
+ * skrótem, a sąsiednie okna tej samej pary łączone w jeden blok. Zgłaszane jest drugie wystąpienie bloku.
  */
 function duplicationReport(sources: readonly SourceFile[], minimumLines: number): DuplicationReport {
   const files = sources.map(significantLines);
@@ -156,6 +171,7 @@ function summarizeRuns(sources: readonly SourceFile[], files: readonly CodeLine[
   return { findings, lines, duplicated: duplicated.size, percent: lines === 0 ? 0 : Math.round((duplicated.size / lines) * 1000) / 10 };
 }
 
+/** Ranga wagi ustalenia służąca do porządkowania; niższa wartość oznacza wyższą wagę. */
 function severityRank(severity: Severity): number {
   return SEVERITY_ORDER.indexOf(severity);
 }
@@ -174,6 +190,7 @@ function orderFindings(findings: readonly Finding[]): Finding[] {
   );
 }
 
+/** Składa jednowierszowy opis ustalenia jakości: waga, położenie w pliku, pochodzenie i treść. */
 function describeFinding(finding: Finding): string {
   const place = finding.file === "" ? "(projekt)" : finding.file + (finding.line > 0 ? ":" + String(finding.line) + (finding.column > 1 ? ":" + String(finding.column) : "") : "");
   const origin = finding.rule === "" || finding.rule === "format" ? finding.tool : finding.tool + " " + finding.rule;
@@ -182,3 +199,10 @@ function describeFinding(finding: Finding): string {
 
 export { CHECK_KINDS, SEVERITY_ORDER, isSource, complexityOf, complexityFindings, duplicationReport, orderFindings, describeFinding, severityRank };
 export type { CheckKind, Severity, Finding, SourceFile, DuplicationReport };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

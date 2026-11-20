@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: read-image (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł realizuje polecenia opisu obrazu oraz rozpoznania typu i parametrów
+//   pliku; odczytuje wymiary i metadane obrazu, przekazuje obraz modelowi sesji w celu opisu oraz
+//   składa wynik tekstowy wraz z danymi strukturalnymi i oznaczeniem uszkodzenia pliku.
+// Zależności: klasa błędu i typy z sektora rdzenia, moduły `common`, `read-ocr`, `read-media`,
+//   `sniff`, `validate`, `settings`, port modelu sesji oraz definicje backendów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
@@ -17,15 +26,30 @@ import { imageHeader } from "./sniff.ts";
 import type { ImageHeader } from "./sniff.ts";
 import { fileDamage } from "./validate.ts";
 
+/** Domyślne polecenie opisu obrazu kierowane do modelu sesji przy braku pytania wywołującego. */
 const DEFAULT_QUESTION = "Opisz zwięźle zawartość obrazu: co przedstawia, widoczny tekst, istotne szczegóły.";
+/** Liczba początkowych bajtów pliku obrazu odczytywanych w celu ustalenia jego nagłówka. */
 const HEADER_BYTES = 256 * 1024;
 
+/**
+ * Formatuje rozmiar w bajtach jako czytelną wartość w bajtach, kilobajtach albo megabajtach.
+ *
+ * @param bytes Rozmiar w bajtach.
+ * @returns Tekstowy zapis rozmiaru z odpowiednią jednostką.
+ */
 function sizeText(bytes: number): string {
   if (bytes < 1024) return bytes + " B";
   return bytes < 1024 * 1024 ? decimal(bytes / 1024) + " kB" : decimal(bytes / (1024 * 1024)) + " MB";
 }
 
-/** Wymiary i metadane obrazu: z nagłówka pliku, a dla pozostałych formatów z dekodera. */
+/**
+ * Ustala wymiary i metadane obrazu: odczytuje je z nagłówka pliku, a dla formatów o nieznanym
+ * układzie nagłówka korzysta z dekodera.
+ *
+ * @param backends Zestaw backendów przetwarzania udostępniający dekoder.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @returns Nagłówek obrazu z wymiarami i polami EXIF.
+ */
 async function imageFacts(backends: MediaBackends, file: InputFile): Promise<ImageHeader> {
   const head = new Uint8Array(await Bun.file(file.path).slice(0, HEADER_BYTES).arrayBuffer());
   const header = imageHeader(head, file.type.format);
@@ -35,12 +59,26 @@ async function imageFacts(backends: MediaBackends, file: InputFile): Promise<Ima
   return { width: stream?.width ?? 0, height: stream?.height ?? 0, exif: {} };
 }
 
+/**
+ * Składa czytelny opis parametrów obrazu: format, wymiary, rozmiar oraz wybrane pola EXIF.
+ *
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param facts Nagłówek obrazu z wymiarami i polami EXIF.
+ * @returns Jednowierszowy opis parametrów obrazu.
+ */
 function factsText(file: InputFile, facts: ImageHeader): string {
   const exif = Object.entries(facts.exif).map(([name, value]) => name + " " + value);
   return file.type.format + " " + facts.width + "×" + facts.height + ", " + sizeText(file.bytes) + (exif.length > 0 ? ", EXIF: " + exif.join(", ") : "");
 }
 
-/** Przekazuje obraz modelowi sesji własnym kanałem Code CLI; bez opisu `connected` ma wartość `false`. */
+/**
+ * Przekazuje obraz modelowi sesji kanałem Code CLI i zwraca jego opis.
+ *
+ * @param context Kontekst narzędzia udostępniający port modelu sesji oraz sygnał przerwania.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param question Polecenie określające zakres opisu obrazu.
+ * @returns Tekst opisu wraz ze znacznikiem, czy model sesji był podłączony i zwrócił opis.
+ */
 async function describeImage(context: ToolContext, file: InputFile, question: string): Promise<{ text: string; connected: boolean }> {
   const model = optionalService<SessionModelPort>(context, SERVICES.model);
   if (model === null) return { text: "kanał modelu sesji nie jest podłączony", connected: false };
@@ -52,7 +90,18 @@ async function describeImage(context: ToolContext, file: InputFile, question: st
   }
 }
 
-/** Wynik polecenia `image`: parametry pliku, tekst z obrazu i opis modelu sesji. */
+/**
+ * Buduje wynik polecenia opisu obrazu: parametry pliku, opcjonalnie rozpoznany tekst oraz
+ * opcjonalnie opis modelu sesji.
+ *
+ * @param context Kontekst narzędzia udostępniający port modelu sesji oraz zgłaszanie postępu.
+ * @param backends Zestaw backendów przetwarzania.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param input Parametry polecenia określające zakres rozpoznawania tekstu oraz opisu.
+ * @param settings Konfiguracja narzędzi mediów.
+ * @returns Wynik polecenia wraz z tekstem, danymi strukturalnymi oraz znacznikiem kompletności.
+ * @throws ToolError, gdy plik nie jest obrazem.
+ */
 async function imageResult(context: ToolContext, backends: MediaBackends, file: InputFile, input: Record<string, unknown>, settings: MediaSettings): Promise<CachedResult> {
   if (file.type.kind !== "image") throw new ToolError("unsupported_type", "Plik " + file.path + " nie jest obrazem.", "Typ pliku podaje polecenie info.");
   const facts = await imageFacts(backends, file);
@@ -74,6 +123,13 @@ async function imageResult(context: ToolContext, backends: MediaBackends, file: 
   return { text: lines.join("\n"), data, artifacts: [], complete };
 }
 
+/**
+ * Ustala parametry dokumentu PDF: liczbę stron oraz obecność warstwy tekstowej pierwszej strony.
+ *
+ * @param backends Zestaw backendów przetwarzania udostępniający odczyt dokumentu PDF.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @returns Jednowierszowy opis parametrów dokumentu PDF.
+ */
 async function pdfFacts(backends: MediaBackends, file: InputFile): Promise<string> {
   const document = await openPdf(backends, file);
   try {
@@ -84,13 +140,27 @@ async function pdfFacts(backends: MediaBackends, file: InputFile): Promise<strin
   }
 }
 
-/** Uszkodzenie widoczne w parametrach strumieni: brak strumieni albo obraz bez wymiarów. */
+/**
+ * Wykrywa uszkodzenie widoczne w parametrach strumieni: brak strumieni dźwięku i obrazu albo
+ * strumień obrazu pozbawiony wymiarów.
+ *
+ * @param probe Opis strumieni pliku multimedialnego.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy uszkodzenia nie wykryto.
+ */
 function probeDamage(probe: MediaProbe): string {
   if (probe.streams.length === 0) return "plik nie zawiera strumieni dźwięku ani obrazu";
   return probe.streams.some((stream) => stream.kind === "video" && ((stream.width ?? 0) === 0 || (stream.height ?? 0) === 0)) ? "strumień obrazu bez wymiarów" : "";
 }
 
-/** Parametry właściwe dla typu pliku; `damage` opisuje uszkodzenie wykryte przy ich odczycie. */
+/**
+ * Ustala parametry właściwe dla typu pliku oraz uszkodzenie wykryte przy ich odczycie, uzupełniając
+ * przekazaną mapę danych strukturalnych.
+ *
+ * @param backends Zestaw backendów przetwarzania.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @param data Mapa danych strukturalnych uzupełniana o parametry właściwe dla typu pliku.
+ * @returns Opis parametrów pliku wraz z opisem uszkodzenia albo pustym tekstem.
+ */
 async function typeFacts(backends: MediaBackends, file: InputFile, data: Record<string, unknown>): Promise<{ facts: string; damage: string }> {
   if (file.type.kind === "image") {
     const header = await imageFacts(backends, file);
@@ -104,7 +174,14 @@ async function typeFacts(backends: MediaBackends, file: InputFile, data: Record<
   return { facts: probeText(probe), damage: probeDamage(probe) };
 }
 
-/** Wynik polecenia `info`: typ rozpoznany po treści, parametry właściwe dla typu i oznaczenie uszkodzenia. */
+/**
+ * Buduje wynik polecenia rozpoznania typu pliku: typ ustalony na podstawie treści, parametry
+ * właściwe dla typu oraz oznaczenie uszkodzenia.
+ *
+ * @param backends Zestaw backendów przetwarzania.
+ * @param file Opis zweryfikowanego pliku wejściowego.
+ * @returns Wynik polecenia wraz z tekstem, danymi strukturalnymi oraz znacznikiem kompletności.
+ */
 async function infoResult(backends: MediaBackends, file: InputFile): Promise<CachedResult> {
   const kinds: Record<string, string> = { image: "obraz", pdf: "dokument PDF", audio: "dźwięk", video: "wideo", text: "tekst", unknown: "typ nierozpoznany" };
   const head = (kinds[file.type.kind] ?? "") + (file.type.format !== "" && file.type.kind !== "pdf" ? " " + file.type.format : "") + " (" + file.type.mime + "), " + sizeText(file.bytes);
@@ -122,3 +199,11 @@ async function infoResult(backends: MediaBackends, file: InputFile): Promise<Cac
 }
 
 export { DEFAULT_QUESTION, imageResult, infoResult, sizeText };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

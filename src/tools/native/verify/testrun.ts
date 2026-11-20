@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — narzędzie uruchamiania testów.
+ *
+ * Moduł definiuje narzędzie `TestRun` Code CLI: uruchamia testy projektu z automatycznym wykryciem
+ * frameworka albo z własnym wierszem poleceń, zapisuje przebieg w sesji oraz doręcza wynik
+ * strukturalny z licznikami, czasem i treścią awarii. Udostępnia polecenia uruchomienia testów,
+ * ponowienia wyłącznie testów nieudanych wskazanego przebiegu, prezentacji zapisanego przebiegu
+ * oraz wykazu przebiegów sesji.
+ *
+ * Zależności: warstwa rdzenia narzędzi, moduły wspólne, definicji frameworków oraz wykonania i
+ * prezentacji przebiegów testów programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
@@ -43,7 +56,7 @@ async function run(input: Record<string, unknown>, context: ToolContext): Promis
   return result(record, input);
 }
 
-/** Najnowszy przebieg z awariami, których nie ponowiono później; przebieg ponowiony zastępuje jego ponowienie. */
+/** Najnowszy przebieg z awariami, których nie objęło żadne kolejne ponowienie; przebieg ponowiony zastępuje jego ponowienie. */
 function lastFailed(context: ToolContext, dir: string): RunRecord {
   const superseded = new Set<string>();
   for (const item of projectHistory(context, dir)) {
@@ -102,6 +115,7 @@ async function list(input: Record<string, unknown>, context: ToolContext): Promi
 /** Parametry treści awarii; polecenie `list` ich nie przyjmuje, bo wykaz przebiegów nie pokazuje awarii. */
 const RENDER_PROPERTIES = { failures: FAILURES_PROPERTY, message_lines: MESSAGE_LINES_PROPERTY };
 
+/** Definicja narzędzia `TestRun` z poleceniami uruchomienia, ponowienia awarii, prezentacji i wykazu przebiegów. */
 const testRun = defineCommandTool({
   name: "TestRun",
   title: "Uruchomienie testów",
@@ -154,3 +168,10 @@ const testRun = defineCommandTool({
 });
 
 export { testRun };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

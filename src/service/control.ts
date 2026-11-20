@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Obsługa żądań sterujących klienta: inicjalizacja (z walidacją pól i komunikatami pierwowzoru),
-// przerwanie tury, zakończenie sesji, zmiana trybu uprawnień, modelu i budżetu myślenia oraz
-// zapytania o stan.
+// -----------------------------------------------------------------------------
+// Moduł: service/control (sektor service Danaco Code).
+// Odpowiedzialność: moduł obsługuje żądania sterujące klienta: inicjalizację sesji wraz z walidacją
+//   pól, przerwanie tury, zakończenie sesji, zmianę trybu uprawnień, modelu oraz budżetu myślenia,
+//   obsługę serwerów MCP i zasobów MCP, cofanie rozmowy i plików, a także zapytania o stan sesji.
+// Zależności: typ `Result` z sektora współdzielonego; typ `ModeChangeError` i funkcje walidacji trybu
+//   z modułów uprawnień; stała `PERMISSION_MODES` i typy protokołu z modułu protokołu; typy `HookMatcher`
+//   i `SessionState` z modułu stanu sesji; funkcja `setSdkServers` z modułu `service/sdk-mcp`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Result } from "../shared/index.ts";
 import type { ModeChangeError } from "../permissions/context.ts";
@@ -18,11 +23,19 @@ import type { HookMatcher, SessionState } from "./state.ts";
 import { setSdkServers } from "./sdk-mcp.ts";
 
 /** Wynik obsługi żądania: odpowiedź pozytywna z ładunkiem albo odmowa z opisem i kodem. */
+/**
+ * Wynik obsługi żądania sterującego. Wariant pozytywny zawiera opcjonalny ładunek odpowiedzi, a
+ * wariant negatywny opis błędu oraz opcjonalny kod błędu.
+ */
 type ControlResult =
   | { ok: true; response?: Record<string, unknown> }
   | { ok: false; error: string; code?: string };
 
-/** Zależności obsługi żądań: stan sesji oraz operacje na turach i modelu. */
+/**
+ * Kontekst obsługi żądań sterujących. Struktura udostępnia stan sesji, informacje o wersji oraz
+ * operacje na turach, modelu, uprawnieniach, serwerach MCP i cofaniu rozmowy, a także funkcje
+ * odczytu stanu sesji.
+ */
 interface ControlContext {
   state: SessionState;
   version: string;
@@ -38,7 +51,7 @@ interface ControlContext {
   sessionCost(): Record<string, unknown>;
   settings(): Record<string, unknown>;
   mcpStatus(): Record<string, unknown>[];
-  /** Odpowiedź `rewind_conversation` w kształcie pierwowzoru, także przy odmowie (`rewound: false`). */
+  /** Obsługa żądania `rewind_conversation`; odmowa sesji jest zwracana jako wynik z polem `rewound: false`. */
   rewind?(request: { target: string; expiresAt?: unknown }): Promise<Record<string, unknown>>;
   rewindFiles?(request: { messageId: string; dryRun: boolean }): Promise<{ canRewind: boolean; filesChanged: string[]; error?: string }>;
   mcpReadResource?(server: string, uri: string): Promise<Record<string, unknown>>;
@@ -49,15 +62,32 @@ interface ControlContext {
   ): Promise<Record<string, unknown>>;
 }
 
+/**
+ * Opcje wywołania narzędzia MCP. Pole `timeoutMs` ustala limit czasu wywołania, a pole
+ * `resultNotForModel` wyklucza wynik z kontekstu modelu.
+ */
 interface McpCallOptions {
   timeoutMs?: number;
   resultNotForModel?: boolean;
 }
 
+/**
+ * Buduje wynik negatywny obsługi żądania sterującego.
+ *
+ * @param error Opis błędu.
+ * @param code Opcjonalny kod błędu.
+ * @returns Wynik obsługi o wariancie negatywnym.
+ */
 function refuse(error: string, code?: string): ControlResult {
   return code === undefined ? { ok: false, error } : { ok: false, error, code };
 }
 
+/**
+ * Buduje wynik pozytywny obsługi żądania sterującego.
+ *
+ * @param response Opcjonalny ładunek odpowiedzi.
+ * @returns Wynik obsługi o wariancie pozytywnym.
+ */
 function accept(response?: Record<string, unknown>): ControlResult {
   return response === undefined ? { ok: true } : { ok: true, response };
 }
@@ -74,13 +104,24 @@ const HOOKS_INVALID =
 /** Komunikat odmowy dla niepoprawnej listy skilli. */
 const SKILLS_INVALID = "initialize: skills must be an array of strings";
 
-/** Zwraca, czy wartość jest tablicą napisów albo jej brakiem (`null` i `undefined`). */
+/**
+ * Sprawdza, czy wartość jest tablicą łańcuchów znaków albo jej brakiem.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość prawda, gdy wartość jest tablicą łańcuchów znaków albo wartością pustą.
+ */
 function isOptionalStringArray(value: unknown): boolean {
   if (value === undefined || value === null) return true;
   return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
-/** Zwraca, czy jedno dopasowanie hooka ma tablicę identyfikatorów napisów i napisowy wzorzec. */
+/**
+ * Sprawdza, czy wartość jest poprawnym dopasowaniem hooka.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość prawda, gdy wartość ma tablicę identyfikatorów łańcuchowych oraz opcjonalny
+ *   wzorzec łańcuchowy.
+ */
 function isHookMatcher(value: unknown): value is HookMatcher {
   if (typeof value !== "object" || value === null) return false;
   const matcher = value as Record<string, unknown>;
@@ -90,14 +131,25 @@ function isHookMatcher(value: unknown): value is HookMatcher {
   return pattern === undefined || pattern === null || typeof pattern === "string";
 }
 
-/** Zwraca, czy hooki mapują zdarzenia na tablice poprawnych dopasowań. */
+/**
+ * Sprawdza, czy zestaw hooków mapuje zdarzenia na tablice poprawnych dopasowań.
+ *
+ * @param hooks Zestaw hooków albo wartość pusta.
+ * @returns Wartość prawda, gdy zestaw hooków jest poprawny albo pusty.
+ */
 function areHooksValid(hooks: unknown): boolean {
   if (hooks === undefined || hooks === null) return true;
   if (typeof hooks !== "object" || Array.isArray(hooks)) return false;
   return Object.values(hooks).every((list) => Array.isArray(list) && list.every(isHookMatcher));
 }
 
-/** Odpowiedź na inicjalizację: polecenia, agenci, style, model, tryb i wersje. */
+/**
+ * Buduje odpowiedź na żądanie inicjalizacji opisującą sesję: polecenia, agentów, style wyjścia, model,
+ * tryb uprawnień oraz wersje.
+ *
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Odpowiedź na żądanie inicjalizacji.
+ */
 function initializeResponse(context: ControlContext): Record<string, unknown> {
   const state = context.state;
   return {
@@ -115,8 +167,14 @@ function initializeResponse(context: ControlContext): Record<string, unknown> {
 }
 
 /**
- * Obsługuje inicjalizację. Błędny kształt list serwerów MCP, hooków albo skilli kończy się odmową
- * z komunikatem pierwowzoru; poprawne wartości trafiają do stanu sesji, a odpowiedź opisuje sesję.
+ * Obsługuje żądanie inicjalizacji sesji.
+ *
+ * Błędny kształt list serwerów MCP, hooków albo skilli skutkuje odmową z odpowiednim komunikatem;
+ * poprawne wartości są zapisywane w stanie sesji, a odpowiedź opisuje sesję.
+ *
+ * @param request Żądanie inicjalizacji.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik obsługi inicjalizacji.
  */
 function initialize(
   request: Extract<ControlRequestBody, { subtype: "initialize" }>,
@@ -146,8 +204,15 @@ const INVALID_MODE = `Cannot set permission mode: must be one of ${[...PERMISSIO
   .join(", ")}`;
 
 /**
- * Zmienia tryb uprawnień; zapis `manual` oznacza `default`. Tryb spoza listy kończy się odmową z
- * kodem `invalid_mode`, a tryb wyłączony ustawieniami albo niedostępny kodem `mode_unavailable`.
+ * Zmienia tryb uprawnień sesji.
+ *
+ * Zapis `manual` jest interpretowany jako tryb `default`. Tryb spoza dozwolonej listy skutkuje
+ * odmową z kodem `invalid_mode`, a tryb wyłączony ustawieniami albo niedostępny odmową z kodem
+ * `mode_unavailable`.
+ *
+ * @param mode Żądany tryb uprawnień.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik obsługi zmiany trybu uprawnień.
  */
 function setPermissionMode(mode: unknown, context: ControlContext): ControlResult {
   const parsed = typeof mode === "string" ? parseExternalMode(mode) : undefined;
@@ -160,7 +225,13 @@ function setPermissionMode(mode: unknown, context: ControlContext): ControlResul
   return accept({ mode: parsed });
 }
 
-/** Zmienia model sesji; pusty model kończy się odmową. */
+/**
+ * Zmienia model sesji.
+ *
+ * @param model Żądany identyfikator modelu; wartość pusta skutkuje odmową.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik obsługi zmiany modelu.
+ */
 function setModel(model: unknown, context: ControlContext): ControlResult {
   if (typeof model !== "string" || model === "") {
     return refuse("set_model failed", "internal_error");
@@ -170,7 +241,13 @@ function setModel(model: unknown, context: ControlContext): ControlResult {
   return accept({ model });
 }
 
-/** Przerywa trwającą turę i, na życzenie, odrzuca kolejkę czekających wiadomości. */
+/**
+ * Przerywa trwającą turę i opcjonalnie odrzuca kolejkę oczekujących wiadomości.
+ *
+ * @param request Żądanie przerwania tury.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik obsługi zawierający stan tury oraz listę odrzuconych wiadomości.
+ */
 function interrupt(
   request: Extract<ControlRequestBody, { subtype: "interrupt" }>,
   context: ControlContext,
@@ -181,7 +258,15 @@ function interrupt(
   return accept({ turn: running ? "stopped" : "idle", cancelled });
 }
 
-// Nadpisanie trybu uprawnień MCP per serwer; mode null zdejmuje nadpisanie (tylko zacieśnia kanał).
+/**
+ * Ustawia nadpisanie trybu uprawnień MCP dla pojedynczego serwera.
+ *
+ * Wartość pusta trybu zdejmuje nadpisanie; nadpisanie może jedynie zacieśnić kanał uprawnień.
+ *
+ * @param body Żądanie nadpisania trybu uprawnień MCP.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik obsługi nadpisania trybu uprawnień MCP.
+ */
 function setMcpOverride(
   body: Extract<ControlRequestBody, { subtype: "set_mcp_permission_mode_override" }>,
   context: ControlContext,
@@ -197,7 +282,16 @@ function setMcpOverride(
   return accept();
 }
 
-// Cofnięcie rozmowy jest delegowane do sesji; odmowa sesji (np. wygasłe żądanie) jest odpowiedzią pozytywną z `rewound: false`.
+/**
+ * Obsługuje żądanie cofnięcia rozmowy, delegując je do sesji.
+ *
+ * Odmowa sesji, na przykład z powodu wygasłego żądania, jest zwracana jako wynik pozytywny z polem
+ * `rewound: false`. Brak obsługi cofania skutkuje wynikiem o kodzie `unsupported_request`.
+ *
+ * @param body Żądanie cofnięcia rozmowy.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik obsługi albo jego obietnica.
+ */
 function rewindConversation(
   body: Extract<ControlRequestBody, { subtype: "rewind_conversation" }>,
   context: ControlContext,
@@ -209,7 +303,16 @@ function rewindConversation(
   return context.rewind({ target: body.target_message_uuid, expiresAt: body.expires_at }).then(accept);
 }
 
-// Pliki sprzed tury wiadomości: podgląd (`dry_run`) zawsze odpowiada wynikiem, wykonanie bez przywrócenia jest błędem.
+/**
+ * Obsługuje żądanie cofnięcia plików do stanu sprzed wskazanej wiadomości.
+ *
+ * Podgląd w trybie `dry_run` zawsze zwraca wynik; wykonanie bez możliwości przywrócenia skutkuje
+ * odmową. Brak obsługi cofania plików skutkuje wynikiem o kodzie `unsupported_request`.
+ *
+ * @param body Żądanie cofnięcia plików.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik obsługi albo jego obietnica.
+ */
 function rewindFiles(
   body: Extract<ControlRequestBody, { subtype: "rewind_files" }>,
   context: ControlContext,
@@ -222,11 +325,25 @@ function rewindFiles(
   );
 }
 
-// Odczyt zasobu MCP i wywołanie narzędzia MCP są delegowane do klienta MCP; bez niego żądanie jest nieobsługiwane.
+/**
+ * Buduje wynik odmowy dla żądania nieobsługiwanego w bieżącej konfiguracji.
+ *
+ * @param subtype Podtyp żądania sterującego.
+ * @returns Wynik obsługi o kodzie `unsupported_request`.
+ */
 function unsupported(subtype: string): ControlResult {
   return refuse(`Unsupported control request subtype: ${subtype}`, "unsupported_request");
 }
 
+/**
+ * Obsługuje żądanie odczytu zasobu serwera MCP, delegując je do klienta MCP.
+ *
+ * Brak klienta MCP skutkuje wynikiem o kodzie `unsupported_request`, a błąd odczytu odmową z opisem.
+ *
+ * @param body Żądanie odczytu zasobu MCP.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Obietnica wyniku obsługi odczytu zasobu MCP.
+ */
 async function mcpReadResource(
   body: Extract<ControlRequestBody, { subtype: "mcp_read_resource" }>,
   context: ControlContext,
@@ -243,6 +360,16 @@ async function mcpReadResource(
   }
 }
 
+/**
+ * Obsługuje żądanie wywołania narzędzia serwera MCP, delegując je do klienta MCP.
+ *
+ * Pusta nazwa narzędzia skutkuje odmową, brak klienta MCP wynikiem o kodzie `unsupported_request`,
+ * a błąd wywołania odmową z opisem.
+ *
+ * @param body Żądanie wywołania narzędzia MCP.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Obietnica wyniku obsługi wywołania narzędzia MCP.
+ */
 async function mcpCall(
   body: Extract<ControlRequestBody, { subtype: "mcp_call" }>,
   context: ControlContext,
@@ -264,8 +391,14 @@ async function mcpCall(
 }
 
 /**
- * Wykonuje żądanie sterujące klienta. Żądanie spoza obsługiwanych kończy się odmową z komunikatem
+ * Wykonuje żądanie sterujące klienta, kierując je do właściwej obsługi według podtypu.
+ *
+ * Żądanie o podtypie spoza obsługiwanych skutkuje odmową z komunikatem
  * `Unsupported control request subtype: <podtyp>` i kodem `unsupported_request`.
+ *
+ * @param body Treść żądania sterującego.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik obsługi żądania albo jego obietnica.
  */
 function handleControlRequest(
   body: ControlRequestBody,
@@ -321,3 +454,11 @@ export {
   handleControlRequest,
 };
 export type { ControlResult, ControlContext };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

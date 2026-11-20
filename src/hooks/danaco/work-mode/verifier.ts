@@ -1,10 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/verifier.
 //
-// Część weryfikatora pracy niezależna od obsługi zdarzeń: ścieżki i plik werdyktu, wpis stanu
-// `verification` oraz terminy. Port verifier.py.
+// Odpowiedzialność: moduł obejmuje część weryfikatora pracy niezależną od obsługi zdarzeń —
+// wyznaczanie ścieżki pliku werdyktu, atomowy zapis i odczyt werdyktu, tworzenie wpisu stanu
+// weryfikacji oraz wyliczanie terminów ważności weryfikacji.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs, moduł config (grupy zmiennych),
+// moduł shared/clock (zegar) oraz moduły pomocnicze work-mode odwzorowujące semantykę środowiska
+// wykonawczego Python (gate/python, python-digits, python-coerce, python-process, python-io,
+// python-value).
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { randomUUID } from "node:crypto";
 import { renameSync, unlinkSync, writeFileSync } from "node:fs";
@@ -19,6 +27,7 @@ import { PythonDecodeError, isOsError } from "./python-io.ts";
 import { PythonJsonError, isPyDict, parsePythonJson, pyFloat, pyTruthy, pythonDumps } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
+/** Grupa zmiennych konfiguracyjnych sterujących trybem pracy i terminami weryfikatora. */
 const VERIFIER = defineGroup("VERIFIER", {
   PROCESS: { kind: "optional" },
   DETACHED: { kind: "optional" },
@@ -27,19 +36,34 @@ const VERIFIER = defineGroup("VERIFIER", {
 
 /** Zapas czasu na dopisanie wyniku po upływie czasu weryfikatora. */
 const GRACE_SECONDS = 60;
+/** Domyślna liczba prób weryfikacji, gdy konfiguracja nie określa wartości. */
 const DEFAULT_ATTEMPTS = 3;
+/** Domyślny czas w sekundach, po którym brak procesu i werdyktu oznacza awarię weryfikatora. */
 const DEFAULT_DEAD_AFTER_SECONDS = 10;
 
+/** Zestaw zależności weryfikatora: zegar, identyfikator procesu oraz generator identyfikatorów. */
 interface VerifierDeps {
   readonly clock: Clock;
   readonly pid: number;
   readonly newId?: () => string;
 }
 
+/**
+ * Rozstrzyga, czy bieżący proces pełni rolę procesu weryfikatora.
+ *
+ * @param env Źródło zmiennych konfiguracyjnych.
+ * @returns Wartość prawda, gdy zmienna trybu procesu weryfikatora jest ustawiona na wartość aktywną.
+ */
 function processVerifier(env: EnvSource): boolean {
   return readGroup(VERIFIER, env).PROCESS === "1";
 }
 
+/**
+ * Rozstrzyga, czy weryfikator działa w trybie odłączonym od procesu nadrzędnego.
+ *
+ * @param env Źródło zmiennych konfiguracyjnych.
+ * @returns Wartość prawda, gdy tryb odłączony jest włączony; domyślnie tryb odłączony jest aktywny.
+ */
 function modeDetached(env: EnvSource): boolean {
   return (readGroup(VERIFIER, env).DETACHED ?? "1") !== "0";
 }
@@ -59,6 +83,12 @@ function deadAfterSeconds(env: EnvSource): number {
   }
 }
 
+/**
+ * Wyznacza liczbę prób weryfikacji na podstawie konfiguracji, nie mniejszą niż jedna próba.
+ *
+ * @param config Słownik konfiguracji zawierający opcjonalny klucz liczby prób weryfikatora.
+ * @returns Liczba prób weryfikacji; wartość domyślna, gdy konfiguracja jest błędna lub brakująca.
+ */
 function attemptsNumber(config: PyDict): number {
   try {
     return Math.max(1, intOf(pyGet(config, "proby_weryfikatora", DEFAULT_ATTEMPTS)));
@@ -68,10 +98,29 @@ function attemptsNumber(config: PyDict): number {
   }
 }
 
+/**
+ * Składa ścieżkę pliku werdyktu dla zadanej sesji i identyfikatora weryfikacji.
+ *
+ * @param stateDirectory Katalog stanu, w którym przechowywane są pliki werdyktu.
+ * @param session Identyfikator sesji.
+ * @param verificationId Identyfikator weryfikacji.
+ * @returns Bezwzględna ścieżka pliku werdyktu.
+ */
 function verdictPath(stateDirectory: string, session: string, verificationId: string): string {
   return joinPaths(stateDirectory, `werdykt-${session}-${verificationId}.json`);
 }
 
+/**
+ * Tworzy nowy wpis stanu weryfikacji z unikalnym identyfikatorem, znacznikiem czasu rozpoczęcia
+ * oraz posortowaną listą punktów podlegających ocenie.
+ *
+ * @param deps Zależności weryfikatora dostarczające zegar oraz generator identyfikatorów.
+ * @param points Lista numerów punktów objętych weryfikacją.
+ * @param attempt Numer próby weryfikacji; domyślnie pierwsza próba.
+ * @param scope Zakres weryfikacji; domyślnie zakres pracy.
+ * @param kind Rodzaj weryfikacji; domyślnie ocena punktów.
+ * @returns Słownik opisujący nowy wpis stanu weryfikacji.
+ */
 function newVerification(deps: VerifierDeps, points: readonly number[], attempt = 1, scope = "praca", kind = "points"): PyDict {
   const id = (deps.newId ?? (() => randomUUID().replaceAll("-", "")))().slice(0, 12);
   return {
@@ -93,6 +142,13 @@ function writeVerdict(path: string, payload: PyDict, pid: number): void {
   renameSync(temporary, path);
 }
 
+/**
+ * Odczytuje i parsuje plik werdyktu ze wskazanej ścieżki.
+ *
+ * @param path Ścieżka pliku werdyktu.
+ * @returns Słownik werdyktu albo wartość null, gdy plik nie istnieje, nie daje się odczytać albo
+ *   jego treść nie jest słownikiem.
+ */
 function loadVerdict(path: string): PyDict | null {
   let data: PyValue;
   try {
@@ -104,6 +160,13 @@ function loadVerdict(path: string): PyDict | null {
   return isPyDict(data) ? data : null;
 }
 
+/**
+ * Usuwa plik werdyktu ze wskazanej ścieżki, pomijając błąd braku pliku.
+ *
+ * @param path Ścieżka pliku werdyktu do usunięcia.
+ * @returns Brak wartości; usunięcie pliku jest efektem ubocznym.
+ * @throws Błąd inny niż błąd systemu operacyjnego związany z brakiem pliku.
+ */
 function removeVerdict(path: string): void {
   try {
     unlinkSync(path);
@@ -112,6 +175,13 @@ function removeVerdict(path: string): void {
   }
 }
 
+/**
+ * Wyznacza długość wartości zgodnie z semantyką funkcji `len()` środowiska wykonawczego Python.
+ *
+ * @param value Łańcuch znaków, tablica albo słownik.
+ * @returns Liczba elementów wartości.
+ * @throws PyTypeError, gdy wartość nie posiada określonej długości.
+ */
 function lengthOf(value: unknown): number {
   if (typeof value === "string" || Array.isArray(value) || isDict(value)) return pyIter(value).length;
   throw new PyTypeError(`object of type '${pyTypeName(value)}' has no len()`);
@@ -124,6 +194,15 @@ function deadlineSeconds(verification: PyDict, config: PyDict): number {
   return count * floatOf(pyIndex(config, "czas_dowodu_s")) + floatOf(pyIndex(config, "czas_weryfikatora_s")) + GRACE_SECONDS;
 }
 
+/**
+ * Rozstrzyga, czy weryfikacja przekroczyła termin ważności.
+ *
+ * @param clock Zegar dostarczający bieżący czas, gdy nie podano argumentu now.
+ * @param verification Wpis stanu weryfikacji.
+ * @param config Słownik konfiguracji z wartościami terminów.
+ * @param now Opcjonalny bieżący czas w sekundach.
+ * @returns Wartość prawda, gdy upłynął dopuszczalny czas weryfikacji.
+ */
 function expired(clock: Clock, verification: PyDict, config: PyDict, now?: number): boolean {
   const current = now ?? clock.now() / 1000;
   return current - floatOf(pyGet(verification, "start", 0)) > deadlineSeconds(verification, config);
@@ -160,3 +239,8 @@ export {
   resultsWithVerdict,
 };
 export type { VerifierDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

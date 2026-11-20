@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/rg (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł składa argumenty wywołania programu wyszukiwania tekstu, uruchamia
+//   go jednym procesem i czyta jego wynik strumieniowo, grupując trafienia według plików oraz
+//   obsługując tryby wyniku (zdarzenia strukturalne, liczniki, pliki bez trafień), limit wierszy,
+//   limit czasu i przerwanie po osiągnięciu zadanej liczby wierszy. Rozpoznaje także błędy wzorca
+//   oraz dobiera liczbę wątków do wielkości przeszukiwanego drzewa.
+// Zależności: moduły `node:fs` i `node:path`, klasa błędu oraz typy procesu i kontekstu z sektora
+//   rdzenia narzędzi.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -20,6 +31,7 @@ interface HitRow {
   scope?: string;
 }
 
+/** Trafienia w obrębie jednego pliku: ścieżka, wiersze wyniku oraz łączna liczba dopasowań. */
 interface FileHits {
   path: string;
   rows: HitRow[];
@@ -27,6 +39,7 @@ interface FileHits {
   count: number;
 }
 
+/** Komplet parametrów wywołania programu wyszukiwania tekstu: wzorce, ścieżki, tryb oraz opcje dopasowania i doboru plików. */
 interface RgRequest {
   patterns: string[];
   paths: string[];
@@ -49,6 +62,7 @@ interface RgRequest {
   stopAfterRows?: number;
 }
 
+/** Wynik wyszukiwania: trafienia według plików, łączna liczba dopasowań oraz znaczniki ograniczenia, limitu czasu i przerwania. */
 interface RgOutcome {
   files: FileHits[];
   matches: number;
@@ -130,6 +144,12 @@ function fileArguments(request: RgRequest): string[] {
   return args;
 }
 
+/**
+ * Składa pełną listę argumentów wywołania programu wyszukiwania tekstu na podstawie żądania.
+ *
+ * @param request Parametry wyszukiwania.
+ * @returns Lista argumentów procesu wyszukiwania wraz z nazwą programu i ścieżkami.
+ */
 function rgArguments(request: RgRequest): string[] {
   const patterns = request.patterns.flatMap((pattern) => ["-e", pattern]);
   return ["rg", "--no-messages", "--no-config", "--color", "never", ...modeArguments(request), ...matchArguments(request), ...fileArguments(request), ...patterns, "--", ...request.paths];
@@ -154,6 +174,13 @@ class JsonCollector {
   truncated = false;
   #current: FileHits | undefined;
 
+  /**
+   * Przyjmuje pojedynczy wiersz wyniku strukturalnego programu wyszukiwania i aktualizuje stan zbioru.
+   *
+   * @param line Wiersz wyniku w postaci obiektu zdarzenia; wiersze puste i niewłaściwego kształtu są pomijane.
+   * @returns Metoda nie zwraca wartości.
+   * @effects Dodaje pliki i wiersze trafień oraz aktualizuje liczniki dopasowań i znacznik ograniczenia.
+   */
   feed(line: string): void {
     if (line === "" || line[0] !== "{") return;
     let event: RgEvent;
@@ -250,3 +277,11 @@ async function runRipgrep(context: ToolContext, request: RgRequest): Promise<RgO
 
 export { rgArguments, runRipgrep, searchThreads, JsonCollector, charColumn };
 export type { HitRow, FileHits, RgRequest, RgOutcome };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

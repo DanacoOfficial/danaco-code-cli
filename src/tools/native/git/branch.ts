@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/branch (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie zarządzania gałęziami i drzewami
+//   roboczymi repozytorium: wykaz ze śledzeniem i znacznikiem gałęzi chronionych,
+//   tworzenie, przełączanie, zmianę nazwy, usuwanie w dwóch krokach z kopią odwołania,
+//   dodawanie i wykaz drzew roboczych oraz obsługę kosza odwołań.
+// Zależności: operacja `existsSync` z modułu `node:fs`, narzędzia rdzenia i warstwy
+//   bezpieczeństwa oraz moduły `common`, `checkpoint`, `policy`, `refs`, `runner`
+//   i `status` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync } from "node:fs";
 import { ToolError, defineCommandTool } from "../core/index.ts";
@@ -15,6 +26,7 @@ import type { RefEntry } from "./refs.ts";
 import { Git } from "./runner.ts";
 import { changedPaths } from "./status.ts";
 
+/** Pozycja wykazu gałęzi: nazwa, znacznik gałęzi bieżącej, skrót, gałąź zdalna, stan śledzenia, data, temat oraz znaczniki scalenia z HEAD i ochrony. */
 interface BranchEntry {
   name: string;
   current: boolean;
@@ -40,6 +52,7 @@ interface DeletePlan {
 }
 
 const TOOL = "GitBranch";
+/** Przedrostek odwołań kosza przechowującego kopie usuniętych gałęzi oraz wpisów schowka. */
 const TRASH_PREFIX = "refs/danaco/trash/";
 const BRANCH_FORMAT = ["%(HEAD)", "%(refname:short)", "%(objectname:short)", "%(upstream:short)", "%(upstream:track,nobracket)", "%(committerdate:short)", "%(contents:subject)"].join("\x1f");
 const SHOWN_FILES = 20;
@@ -50,6 +63,7 @@ async function mergedBranches(git: Git, root: string): Promise<Set<string>> {
   return new Set(output.split("\n").filter((name) => name !== ""));
 }
 
+/** Wykaz gałęzi lokalnych ze stanem scalenia z HEAD oraz znacznikiem gałęzi chronionej. */
 async function listBranches(git: Git, root: string): Promise<BranchEntry[]> {
   const [merged, output] = await Promise.all([mergedBranches(git, root), git.run(root, ["for-each-ref", "--format=" + BRANCH_FORMAT, "refs/heads"])]);
   return output.split("\n").filter((line) => line !== "").map((line) => {
@@ -323,3 +337,11 @@ const gitBranch = defineCommandTool({
 
 export { gitBranch, listBranches, TRASH_PREFIX };
 export type { BranchEntry };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

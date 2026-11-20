@@ -3,9 +3,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzie Agent: jedno wywołanie obejmuje subagenta synchronicznego i w tle, fork, izolację,
-// budżet, limity zagnieżdżenia oraz opcjonalny schemat wyjścia. Launcher, bramka spawnu i rejestr
-// definicji wchodzą jako porty (A3, A2, A5), więc moduł nie powiela logiki demona.
+// Moduł: narzędzie Agent uruchamiające subagenta.
+// Odpowiedzialność: moduł definiuje narzędzie Agent, które w jednym wywołaniu obsługuje subagenta
+// synchronicznego i w tle, fork, izolację, budżet, limity zagnieżdżenia i współbieżności oraz
+// opcjonalny schemat wyjścia; launcher, kontrola uruchomienia i rejestr definicji wchodzą jako
+// zależności wymienne, dzięki czemu moduł nie powiela logiki uruchamiania.
+// Zależności: moduł korzysta z konstruktorów widoków, z typu błędu i typów narzędzia, z funkcji
+// pomocniczych i środowiska wykonania podsystemu, z magazynu stanu, z rozliczenia, z budowy
+// specyfikacji forka, z uruchomienia synchronicznego, z limitów, z konfiguracji agenta oraz z typów
+// specyfikacji i typów współdzielonych agentów.
 
 import { cards, keyValue, viewModel, withId } from "../../view/index.ts";
 import type { Card, KeyValueEntry, ViewModel } from "../../view/index.ts";
@@ -34,18 +40,29 @@ import type {
   SpawnGate,
 } from "../../agents/shared-types.ts";
 
-/** Launcher wiązany z kontekstem wywołania; dostarcza go integrator na bazie demona A3. */
+/** Fabryka launchera wiązanego z kontekstem wywołania narzędzia. */
 type AgentLauncherFactory = (context: ToolContext) => AgentLauncher;
 
+/** Zależności wymienne narzędzia Agent: fabryka launchera, kontrola uruchomienia i rejestr definicji. */
 interface AgentToolDeps {
   launcher: AgentLauncherFactory;
   spawnGate?: SpawnGate;
   definitions?: DefinitionRegistry;
 }
 
+/** Dozwolone tryby izolacji uruchomienia subagenta. */
 const ISOLATIONS: readonly AgentToolIsolation[] = ["stdio", "worktree", "remote"];
+/** Dozwolone ustawienia poziomu wysiłku: wartości bezwzględne oraz względne lower i higher. */
 const EFFORT_SETTINGS = ["low", "medium", "high", "xhigh", "max", "lower", "higher"] as const;
 
+/**
+ * Odczytuje i waliduje opcjonalny budżet z wartości wejścia, sprawdzając, że każdy limit jest
+ * liczbą nieujemną.
+ *
+ * @param value Wartość budżetu z wejścia.
+ * @returns Struktura budżetu albo wartość niezdefiniowana przy braku wartości.
+ * @throws Błąd niepoprawnego argumentu, gdy budżet nie jest obiektem albo zawiera niepoprawny limit.
+ */
 function parseBudget(value: unknown): Budget | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "object" || Array.isArray(value)) throw new ToolError("invalid_argument", "Field budget must be an object with optional numeric limits.");
@@ -60,6 +77,14 @@ function parseBudget(value: unknown): Budget | undefined {
   return budget;
 }
 
+/**
+ * Odczytuje opcjonalny schemat wyjścia z wartości wejścia, przyjmując zarówno postać z polami
+ * schematu i trybu ścisłego, jak i sam schemat.
+ *
+ * @param value Wartość schematu wyjścia z wejścia.
+ * @returns Struktura schematu wyjścia albo wartość niezdefiniowana przy braku wartości.
+ * @throws Błąd niepoprawnego argumentu, gdy wartość nie jest obiektem schematu.
+ */
 function parseOutputSchema(value: unknown): OutputSchema | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "object" || Array.isArray(value)) throw new ToolError("invalid_argument", "Field output_schema must be a JSON Schema object.");
@@ -70,6 +95,17 @@ function parseOutputSchema(value: unknown): OutputSchema | undefined {
   return { schema: source, strict: false };
 }
 
+/**
+ * Odczytuje i waliduje wejście narzędzia Agent, składając znormalizowaną strukturę wejścia z
+ * zadaniem, trybem uruchomienia, izolacją, katalogiem roboczym oraz opcjonalnymi polami.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param context Kontekst wywołania narzędzia z katalogiem roboczym.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param limits Limity narzędzia Agent.
+ * @returns Znormalizowane wejście narzędzia Agent.
+ * @throws Błąd niepoprawnego argumentu, gdy pola wejścia nie spełniają ograniczeń.
+ */
 function readAgentToolInput(input: Record<string, unknown>, context: ToolContext, settings: AgentsSettings, limits: AgentToolLimits): AgentToolInput {
   const prompt = textArgument(input, "prompt", true, settings.TASK_MIN_CHARS, settings.TASK_MAX_CHARS);
   const subagentType = textArgument(input, "subagent_type", false, 1, settings.MODEL_MAX_CHARS) || undefined;
@@ -98,6 +134,15 @@ function readAgentToolInput(input: Record<string, unknown>, context: ToolContext
   return result;
 }
 
+/**
+ * Odczytuje opcjonalny zakres zapisu z wartości wejścia jako listę niepustych ścieżek bez powtórzeń
+ * typu; brak wartości daje wartość niezdefiniowaną.
+ *
+ * @param value Wartość zakresu zapisu z wejścia.
+ * @param settings Ustawienia podsystemu agentów z limitem liczby katalogów zakresu.
+ * @returns Lista ścieżek zakresu zapisu albo wartość niezdefiniowana.
+ * @throws Błąd niepoprawnego argumentu, gdy wartość nie jest listą niepustych ścieżek we właściwych granicach.
+ */
 function parseWriteScope(value: unknown, settings: AgentsSettings): string[] | undefined {
   if (value === undefined || value === null) return undefined;
   if (!Array.isArray(value) || value.length > settings.MAX_SCOPE_DIRS || !value.every((item) => typeof item === "string" && item.trim().length > 0))
@@ -105,6 +150,16 @@ function parseWriteScope(value: unknown, settings: AgentsSettings): string[] | u
   return (value as string[]).map((item) => item.trim());
 }
 
+/**
+ * Rozstrzyga model agenta: wymuszony model z limitów ma pierwszeństwo, następnie model z wejścia,
+ * z definicji i model domyślny; brak wartości oznacza model dziedziczony.
+ *
+ * @param toolInput Znormalizowane wejście narzędzia Agent.
+ * @param limits Limity narzędzia Agent z ewentualnym wymuszonym modelem.
+ * @param settings Ustawienia podsystemu agentów z modelem domyślnym.
+ * @param definition Opcjonalna definicja agenta z modelem.
+ * @returns Nazwa modelu albo wartość oznaczająca dziedziczenie modelu.
+ */
 function resolveModel(toolInput: AgentToolInput, limits: AgentToolLimits, settings: AgentsSettings, definition?: AgentDefinition): string {
   if (limits.MODEL_FORCE.length > 0) return limits.MODEL_FORCE;
   const resolved = toolInput.model ?? definition?.model ?? settings.DEFAULT_MODEL;
@@ -134,11 +189,32 @@ function applyDefinition(spec: AgentSpec, definition: AgentDefinition): void {
   if (definition.cacheTtl !== undefined) spec.cacheTtl = definition.cacheTtl;
 }
 
+/**
+ * Rozstrzyga poziom wysiłku specyfikacji: ustawienie z wejścia rozwiązywane jest względem poziomu
+ * agenta nadrzędnego, a w razie jego braku stosowany jest poziom z definicji.
+ *
+ * @param toolInput Znormalizowane wejście narzędzia Agent.
+ * @param parentEffort Poziom wysiłku agenta nadrzędnego.
+ * @param definition Opcjonalna definicja agenta z poziomem wysiłku.
+ * @returns Rozstrzygnięty poziom wysiłku albo wartość niezdefiniowana.
+ */
 function resolveSpecEffort(toolInput: AgentToolInput, parentEffort: Effort, definition: AgentDefinition | undefined): Effort | undefined {
   if (toolInput.effort !== undefined) return resolveEffort(parentEffort, toolInput.effort, true);
   return definition?.effort;
 }
 
+/**
+ * Buduje specyfikację subagenta ze znormalizowanego wejścia, limitów, ustawień, poziomu wysiłku
+ * agenta nadrzędnego oraz opcjonalnej definicji; przy włączonym forku zwraca specyfikację forka.
+ *
+ * @param toolInput Znormalizowane wejście narzędzia Agent.
+ * @param limits Limity narzędzia Agent.
+ * @param settings Ustawienia podsystemu agentów.
+ * @param parentEffort Poziom wysiłku agenta nadrzędnego.
+ * @param definition Opcjonalna definicja agenta.
+ * @returns Specyfikacja subagenta.
+ * @throws Błąd niepoprawnego argumentu, gdy forka nie da się zbudować przy wyłączonej funkcji forka.
+ */
 function buildSpec(toolInput: AgentToolInput, limits: AgentToolLimits, settings: AgentsSettings, parentEffort: Effort, definition?: AgentDefinition): AgentSpec {
   const spec: AgentSpec = {
     role: definition?.name ?? toolInput.subagentType ?? "general-purpose",
@@ -158,6 +234,15 @@ function buildSpec(toolInput: AgentToolInput, limits: AgentToolLimits, settings:
   return forked.value;
 }
 
+/**
+ * Poddaje specyfikację kontroli uruchomienia: odmowa kończy się błędem uprawnienia, a zgoda
+ * zwraca ewentualnie zmienioną specyfikację.
+ *
+ * @param spec Specyfikacja subagenta.
+ * @param gate Opcjonalna kontrola uruchomienia.
+ * @returns Specyfikacja po kontroli uruchomienia.
+ * @throws Błąd uprawnienia, gdy kontrola uruchomienia odmówi zgody.
+ */
 function applyGate(spec: AgentSpec, gate: SpawnGate | undefined): AgentSpec {
   if (gate === undefined) return spec;
   const decision = gate.evaluate(spec);
@@ -165,6 +250,15 @@ function applyGate(spec: AgentSpec, gate: SpawnGate | undefined): AgentSpec {
   return decision.spec;
 }
 
+/**
+ * Egzekwuje limity uruchomienia subagenta na podstawie bieżącego zużycia sesji: głębokość
+ * zagnieżdżenia, współbieżność i liczbę agentów na sesję.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param limits Limity narzędzia Agent.
+ * @returns Wartość pusta po pomyślnym sprawdzeniu limitów.
+ * @throws Błąd limitu, gdy uruchomienie narusza któryś z limitów.
+ */
 function enforceLimits(context: ToolContext, limits: AgentToolLimits): void {
   const { store } = runtimeOf(context);
   const now = context.clock.now();
@@ -174,6 +268,13 @@ function enforceLimits(context: ToolContext, limits: AgentToolLimits): void {
   if (!check.allowed) throw new ToolError("limit", check.message, "Finish or stop a running agent, or raise the matching DANACO_AGENT limit.");
 }
 
+/**
+ * Wyodrębnia wartość w formacie JSON z tekstu, próbując kolejno całego tekstu, zawartości bloku
+ * kodu oraz fragmentu objętego nawiasami klamrowymi.
+ *
+ * @param text Tekst mogący zawierać wartość w formacie JSON.
+ * @returns Odczytana wartość albo wartość niezdefiniowana, gdy nie uda się odczytać formatu JSON.
+ */
 function extractJson(text: string): unknown {
   const trimmed = text.trim();
   const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
@@ -192,6 +293,15 @@ function extractJson(text: string): unknown {
   return undefined;
 }
 
+/**
+ * Konfrontuje treść wyniku ze schematem wyjścia: wyodrębnia wartość w formacie JSON i sprawdza
+ * obecność pól wymaganych, zwracając wartość strukturalną, ewentualną uwagę oraz znacznik
+ * naruszenia.
+ *
+ * @param completion Wynik agenta z treścią.
+ * @param schema Opcjonalny schemat wyjścia.
+ * @returns Obiekt z wartością strukturalną, uwagą i znacznikiem naruszenia, zależnie od zgodności.
+ */
 function applyOutputSchema(completion: AgentCompletion, schema: OutputSchema | undefined): { structured?: unknown; note?: string; violation?: boolean } {
   if (schema === undefined) return {};
   const parsed = extractJson(completion.text);
@@ -202,6 +312,13 @@ function applyOutputSchema(completion: AgentCompletion, schema: OutputSchema | u
   return { structured: parsed };
 }
 
+/**
+ * Buduje kartę prezentacyjną wyniku synchronicznego z polami statusu, rodzaju dziecka, tokenów,
+ * kosztu, możliwości kontynuacji oraz ewentualnego błędu.
+ *
+ * @param completion Wynik agenta.
+ * @returns Karta prezentacyjna wyniku.
+ */
 function completionCard(completion: AgentCompletion): Card {
   const severity = completion.status === "completed" ? "success" : completion.status === "failed" ? "error" : "warning";
   const fields: KeyValueEntry[] = [
@@ -215,6 +332,15 @@ function completionCard(completion: AgentCompletion): Card {
   return { title: "agent (" + completion.childKind + "): " + completion.status, id: "agent-sync", severity, fields };
 }
 
+/**
+ * Składa wynik narzędzia dla trybu synchronicznego: konfrontuje treść ze schematem wyjścia i
+ * buduje widok, dane strukturalne oraz opis tekstowy, oznaczając niepowodzenie albo naruszenie
+ * schematu jako błąd.
+ *
+ * @param completion Wynik agenta.
+ * @param schema Opcjonalny schemat wyjścia.
+ * @returns Wynik narzędzia dla trybu synchronicznego.
+ */
 function syncResult(completion: AgentCompletion, schema: OutputSchema | undefined): ToolResult {
   const applied = applyOutputSchema(completion, schema);
   const data: Record<string, unknown> = { completion };
@@ -224,6 +350,15 @@ function syncResult(completion: AgentCompletion, schema: OutputSchema | undefine
   return { view: viewModel(withId(cards([completionCard(completion)]), "agents")), data, text: completion.text + note, isError: failed };
 }
 
+/**
+ * Składa wynik narzędzia dla trybu w tle: buduje widok i dane strukturalne z identyfikatorem i
+ * numerem agenta oraz opis tekstowy wskazujący odczyt wyniku narzędziem odczytu.
+ *
+ * @param agentId Identyfikator uruchomionego agenta.
+ * @param number Numer agenta w bieżącej sesji.
+ * @param spec Specyfikacja subagenta z rolą.
+ * @returns Wynik narzędzia dla trybu w tle.
+ */
 function backgroundResult(agentId: string, number: number, spec: AgentSpec): ToolResult {
   const entries: KeyValueEntry[] = [
     { key: "agent", value: "#" + String(number) },
@@ -238,6 +373,17 @@ function backgroundResult(agentId: string, number: number, spec: AgentSpec): Too
   };
 }
 
+/**
+ * Realizuje logikę narzędzia Agent: waliduje wejście, sprawdza dostępność izolacji zdalnej,
+ * sprawdza uprawnienie i limity, buduje specyfikację pod kontrolą uruchomienia, a następnie
+ * uruchamia subagenta synchronicznie albo w tle.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param context Kontekst wywołania narzędzia.
+ * @param deps Zależności wymienne narzędzia Agent.
+ * @returns Wynik narzędzia dla trybu synchronicznego albo w tle.
+ * @throws Błąd niedostępności, uprawnienia, limitu albo niepoprawnego argumentu zgodnie z walidacją i kontrolą uruchomienia.
+ */
 async function runAgent(input: Record<string, unknown>, context: ToolContext, deps: AgentToolDeps): Promise<ToolResult> {
   const settings = readAgentsSettings(context.env);
   const limits = readAgentToolLimits(context.env);
@@ -258,10 +404,24 @@ async function runAgent(input: Record<string, unknown>, context: ToolContext, de
   return backgroundResult(launched.agentId, launched.number, spec);
 }
 
+/**
+ * Buduje tekst opisu narzędzia Agent prezentowany w jego definicji.
+ *
+ * @returns Tekst opisu narzędzia Agent.
+ */
 function agentDescriptionText(): string {
   return "Launches a subagent in one call: synchronous (run_in_background=false, result returns to the conversation with status completed) or background (run_in_background=true, read later with AgentResult). Supports fork (inherits the parent conversation without raising permissions), isolation (stdio, worktree, remote), a per-call budget, nesting and concurrency limits, and an optional output schema for a machine-readable result.";
 }
 
+/**
+ * Buduje definicję narzędzia Agent wraz z opisem i schematem wejścia, w którym granice długości i
+ * limity pól pochodzą z przekazanych ustawień; zależności wymienne wiązane są z funkcją
+ * wykonawczą.
+ *
+ * @param settings Ustawienia podsystemu agentów z granicami długości i limitami pól.
+ * @param deps Zależności wymienne narzędzia Agent.
+ * @returns Definicja narzędzia Agent.
+ */
 function agentTool(settings: AgentsSettings, deps: AgentToolDeps): ToolDefinition {
   return {
     name: "Agent",
@@ -305,3 +465,9 @@ export {
   runAgent,
 };
 export type { AgentLauncherFactory, AgentToolDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

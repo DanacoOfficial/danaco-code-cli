@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Klasyfikator bezpieczeństwa narzędzia: kontrakt, wariant wyłączony, ustawienia z grupy PERMISSION
-// i wariant wywołujący model przez port z limitem czasu. Błąd, przerwanie i brak werdyktu nie są zgodą.
+// -----------------------------------------------------------------------------
+// Moduł: classifier (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł definiuje klasyfikator bezpieczeństwa narzędzia, obejmujący kontrakt
+//   klasyfikatora, wariant wyłączony, ustawienia odczytywane z grupy PERMISSION oraz wariant
+//   wywołujący model przez port z limitem czasu; błąd, przerwanie i brak werdyktu nie są traktowane
+//   jako zgoda.
+// Zależności: moduł korzysta z funkcji readGroup modułu config, z funkcji err i typu Result sektora
+//   współdzielonego, z funkcji budujących żądanie i interpretujących werdykt modułu classifier-prompt,
+//   z grupy PERMISSION oraz z typów klasyfikatora modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -21,7 +28,11 @@ import type {
   PermissionRequest,
 } from "./types.ts";
 
-/** Werdykt kontroli: czy zatwierdzalne, czy niedokończone, powód i podpowiedzi. */
+/**
+ * Werdykt klasyfikatora bezpieczeństwa. Pole `approvable` wskazuje, czy żądanie jest zatwierdzalne,
+ * pole `incomplete` oznacza werdykt niedokończony, pole `reason` niesie uzasadnienie, a pole
+ * `suggestions` opcjonalne podpowiedzi.
+ */
 interface SafetyVerdict {
   approvable: boolean;
   incomplete?: boolean;
@@ -29,13 +40,20 @@ interface SafetyVerdict {
   suggestions?: string[];
 }
 
-/** Klasyfikator bezpieczeństwa: znacznik włączenia i ocena pojedynczego żądania. */
+/**
+ * Klasyfikator bezpieczeństwa. Pole `enabled` wskazuje włączenie klasyfikatora, a metoda `classify`
+ * ocenia pojedyncze żądanie i zwraca werdykt.
+ */
 interface SafetyClassifier {
   enabled: boolean;
   classify(request: PermissionRequest, context?: ClassifierContext): Promise<SafetyVerdict>;
 }
 
-/** Ustawienia klasyfikatora; pusty `model` oznacza model wskazany przez dostawcę portu. */
+/**
+ * Ustawienia klasyfikatora bezpieczeństwa. Pusty `model` oznacza model wskazany przez dostawcę
+ * portu. Pozostałe pola określają włączenie, zakres oceny, limit czasu, limit tokenów, rozmiar
+ * kontekstu oraz opcjonalną ścieżkę pliku instrukcji.
+ */
 interface ClassifierSettings {
   enabled: boolean;
   scope: "auto" | "all";
@@ -59,19 +77,35 @@ const PORT_FAILURES: Readonly<Record<ClassifierPortErrorCode, string>> = {
   failed: "the safety classifier request failed",
 };
 
-/** Klasyfikator wyłączony; wywołany mimo wyłączenia zwraca werdykt niedokończony, nigdy zgodę. */
+/**
+ * Wariant wyłączonego klasyfikatora bezpieczeństwa; wywołany mimo wyłączenia zwraca werdykt
+ * niedokończony, nigdy zgodę.
+ */
 const disabledClassifier: SafetyClassifier = {
   enabled: false,
   classify: async () => ({ approvable: false, incomplete: true, reason: "the safety classifier is not enabled" }),
 };
 
-/** Wartość niedodatnia albo nieliczbowa daje wartość domyślną. */
+/**
+ * Sprowadza wartość liczbową do dodatniej liczby całkowitej; wartość niedodatnia albo nieliczbowa
+ * daje wartość domyślną.
+ *
+ * @param value Wartość poddawana sprowadzeniu.
+ * @param fallback Wartość domyślna stosowana, gdy wartość jest niedodatnia albo nieliczbowa.
+ * @returns Dodatnia liczba całkowita albo wartość domyślna.
+ */
 function positiveInteger(value: number, fallback: number): number {
   const whole = Math.floor(value);
   return Number.isFinite(whole) && whole >= 1 ? whole : fallback;
 }
 
-/** Nieznana wartość CLASSIFIER_SCOPE oznacza zakres `auto`. */
+/**
+ * Buduje ustawienia klasyfikatora bezpieczeństwa na podstawie grupy konfiguracji PERMISSION; nieznana
+ * wartość zakresu oznacza zakres „auto”.
+ *
+ * @param env źródło zmiennych konfiguracji.
+ * @returns Ustawienia klasyfikatora bezpieczeństwa.
+ */
 function classifierSettingsFromConfig(env: EnvSource): ClassifierSettings {
   const values = readGroup(PERMISSION, env);
   const defaults = PERMISSION.members;
@@ -130,7 +164,16 @@ function failureReason(error: ClassifierPortError | undefined): string {
   return code !== undefined && Object.hasOwn(PORT_FAILURES, code) ? PORT_FAILURES[code] : PORT_FAILURES.failed;
 }
 
-/** Pusty `prompt`, na przykład po błędzie odczytu pliku, daje zawsze werdykt niedokończony. */
+/**
+ * Tworzy klasyfikator bezpieczeństwa wywołujący model przez port z limitem czasu. Pusty prompt, na
+ * przykład po błędzie odczytu pliku instrukcji, daje zawsze werdykt niedokończony; błąd, przerwanie
+ * oraz brak werdyktu nie są traktowane jako zgoda.
+ *
+ * @param settings Ustawienia klasyfikatora bezpieczeństwa.
+ * @param port Port modelu klasyfikatora.
+ * @param prompt Treść instrukcji przekazywana modelowi.
+ * @returns Klasyfikator bezpieczeństwa.
+ */
 function createSafetyClassifier(settings: ClassifierSettings, port: ClassifierModelPort, prompt: string): SafetyClassifier {
   const enabled = settings.enabled === true;
   async function assess(request: PermissionRequest, context: ClassifierContext): Promise<SafetyVerdict> {
@@ -156,3 +199,11 @@ function createSafetyClassifier(settings: ClassifierSettings, port: ClassifierMo
 
 export { disabledClassifier, positiveInteger, classifierSettingsFromConfig, createSafetyClassifier };
 export type { SafetyVerdict, SafetyClassifier, ClassifierSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

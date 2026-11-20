@@ -1,11 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Obrazy jądra sesji w katalogach `$ROOT/<id>/images`: obraz co DANACO_SNAPSHOT_EVERY_N_TURNS tur i przy
-// zamknięciu, najnowszy obraz sesji do wznowienia oraz jądro potomne z obrazu rodzica; każdy zapisany
-// obraz ma w dzienniku sesji zdarzenie `session.image`.
+// -----------------------------------------------------------------------------
+// Moduł: session-images (sektor session Danaco Code).
+// Odpowiedzialność: moduł utrwala obrazy stanu jądra sesji w podkatalogu obrazów właściwym dla każdej
+//   sesji i udostępnia najnowszy kompletny obraz do wznowienia. Obrazy powstają cyklicznie co ustaloną
+//   w konfiguracji liczbę tur oraz przy zamknięciu sesji, a przy włączonym trybie przyrostowym obraz
+//   bez zmian względem poprzedniego jest pomijany. Moduł wyprowadza także jądro potomne z obrazu
+//   rodzica poddanego przepisaniu magazynów. Każdy utrwalony obraz jest odnotowywany w dzienniku sesji.
+// Zależności: operacje na ścieżkach ze standardowej biblioteki środowiska uruchomieniowego oraz
+//   magazyn treści, konfiguracja rdzenia, magistrala zdarzeń, jądro sesji, operacje na obrazach i stan
+//   tożsamości sesji z sektora rdzenia, a także typ przepisania magazynów z modułu typów sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { join } from "node:path";
 import { ContentStore, DirectoryContentSink } from "../core/content-store.ts";
@@ -18,11 +25,14 @@ import { sessionIdentityStore } from "../core/history.ts";
 import type { SessionIdentityState } from "../core/history.ts";
 import type { BlobRewrite } from "./types.ts";
 
+/** Nazwa podkatalogu sesji przechowującego utrwalone obrazy stanu jądra sesji. */
 const IMAGES_DIRECTORY = "images";
+/** Typ zdarzenia dziennika odnotowującego utrwalenie obrazu stanu jądra sesji. */
 const IMAGE_EVENT = "session.image";
 
 type ImageHeader = Omit<SessionImage, "imageHash">;
 
+/** Ładunek zdarzenia utrwalenia obrazu: skrót obrazu oraz identyfikator sesji rodzica albo wartość pusta. */
 interface ImageEventPayload {
   readonly imageHash: string;
   readonly parentSessionId: string | null;
@@ -82,12 +92,24 @@ class SessionImages {
   readonly #disks = new Map<string, ContentStore>();
   readonly #saved = new Map<string, SessionImage>();
 
+  /**
+   * Tworzy port obrazów działający w katalogu głównym sesji z podaną konfiguracją rdzenia.
+   *
+   * @param root Katalog główny, w którym leżą katalogi poszczególnych sesji.
+   * @param config Konfiguracja rdzenia wyznaczająca sposób haszowania treści i politykę obrazów.
+   */
   constructor(root: string, config: CoreConfig) {
     this.#root = root;
     this.#config = config;
     this.store = new ContentStore(config.contentHash);
   }
 
+  /**
+   * Zwraca najnowszy kompletny obraz sesji i wczytuje jego bloby do magazynu w pamięci.
+   *
+   * @param sessionId Identyfikator sesji, dla której wyszukiwany jest obraz.
+   * @returns Najnowszy kompletny obraz sesji albo wartość `undefined`, gdy żadnego nie da się odtworzyć.
+   */
   latest(sessionId: string): SessionImage | undefined {
     const disk = this.#disk(sessionId);
     const image = newestImage(disk, sessionId);
@@ -97,22 +119,49 @@ class SessionImages {
     return image;
   }
 
+  /**
+   * Utrwala obraz stanu jądra sesji po zakończeniu tury, gdy numer tury jest wielokrotnością
+   * skonfigurowanego odstępu między obrazami.
+   *
+   * @param kernel Jądro sesji, którego stan jest utrwalany.
+   * @param turn Numer zakończonej tury.
+   */
   afterTurn(kernel: SessionKernel, turn: number): void {
     const every = this.#config.snapshotEveryTurns;
     if (every > 0 && turn > 0 && turn % every === 0) this.#capture(kernel);
   }
 
-  /** Obraz przy zamknięciu sesji; przy obrazach przyrostowych obraz bez zmian magazynów jest pomijany. */
+  /**
+   * Utrwala obraz stanu jądra sesji przy zamknięciu sesji. W trybie przyrostowym obraz niezawierający
+   * zmian magazynów względem poprzedniego obrazu jest pomijany.
+   *
+   * @param kernel Jądro sesji, którego stan jest utrwalany.
+   */
   seal(kernel: SessionKernel): void {
     this.#capture(kernel);
   }
 
+  /**
+   * Wyprowadza jądro potomne z obrazu jądra rodzica poddanego przepisaniu magazynów i utrwala obraz
+   * jądra potomnego w jego katalogu sesji.
+   *
+   * @param parent Jądro sesji rodzica, z którego wyprowadzane jest jądro potomne.
+   * @param newId Identyfikator nowej sesji potomnej.
+   * @param bus Magistrala zdarzeń przypisana jądru potomnemu.
+   * @param rewrite Funkcja przepisująca magazyny obrazu rodzica na magazyny jądra potomnego.
+   * @returns Jądro sesji potomnej.
+   */
   derive(parent: SessionKernel, newId: string, bus: EventBus, rewrite: BlobRewrite): SessionKernel {
     const { kernel, image } = parent.fork(newId, bus, this.store, { rewrite });
     this.#persist(kernel, image, parent.sessionId);
     return kernel;
   }
 
+  /**
+   * Zapisuje na nośnik wszystkie otwarte magazyny obrazów poszczególnych sesji.
+   *
+   * @returns Obietnica rozwiązywana po utrwaleniu wszystkich magazynów.
+   */
   async flush(): Promise<void> {
     await Promise.all([...this.#disks.values()].map((disk) => disk.flush()));
   }
@@ -147,3 +196,11 @@ class SessionImages {
 
 export { IMAGES_DIRECTORY, IMAGE_EVENT, SessionImages };
 export type { ImageEventPayload };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

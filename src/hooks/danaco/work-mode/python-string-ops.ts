@@ -1,7 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/python-string-ops.
+//
+// Odpowiedzialność: moduł gromadzi operacje na łańcuchach znaków, ścieżkach oraz wartościach JSON
+// zgodne z semantyką środowiska wykonawczego Python — przycinanie białych znaków, podział tekstu,
+// kodowanie i dekodowanie, porównywanie wartości oraz ich reprezentacje tekstowe.
+//
+// Zależności: moduł python-format, moduł guards/python-os (wyjątek typu) oraz moduły work-mode
+// python-io, python-errors i python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS } from "../python-format.ts";
 import { PythonDecodeError } from "./python-io.ts";
@@ -13,12 +22,24 @@ import type { PyDict, PyValue } from "./python-value.ts";
 /** Wzorzec białych znaków na początku napisu. */
 const LEADING_SPACE = new RegExp(`^[${PYTHON_SPACE_CLASS}]+`, "u");
 
-/** Odpowiednik `str.lstrip()`. */
+/**
+ * Usuwa białe znaki z początku tekstu zgodnie z semantyką metody `str.lstrip()`.
+ *
+ * @param text Tekst wejściowy.
+ * @returns Tekst bez początkowych białych znaków.
+ */
 function pythonLeftStrip(text: string): string {
   return text.replace(LEADING_SPACE, "");
 }
 
-/** Odpowiednik `str.lstrip(znaki)`. */
+/**
+ * Usuwa z początku tekstu znaki należące do zadanego zbioru zgodnie z semantyką metody
+ * `str.lstrip(znaki)`.
+ *
+ * @param text Tekst wejściowy.
+ * @param characters Zbiór znaków usuwanych z początku tekstu.
+ * @returns Tekst bez początkowych znaków należących do zbioru.
+ */
 function pythonLeftStripChars(text: string, characters: string): string {
   let start = 0;
   while (start < text.length && characters.includes(text[start] ?? "")) start++;
@@ -26,8 +47,12 @@ function pythonLeftStripChars(text: string, characters: string): string {
 }
 
 /**
- * Odpowiednik `str.split(None, 1)`: pierwszy człon i reszta po białych znakach (reszta bez
- * początkowych białych znaków).
+ * Dzieli tekst na pierwszy człon oraz resztę po białych znakach zgodnie z semantyką wywołania
+ * `str.split(None, 1)`; reszta pozbawiona jest początkowych białych znaków.
+ *
+ * @param text Tekst wejściowy.
+ * @returns Tablica pusta dla tekstu złożonego z białych znaków, tablica jednoelementowa, gdy brak
+ *   drugiego członu, albo tablica dwuelementowa z pierwszym członem i resztą.
  */
 function pythonSplitFirst(text: string): string[] {
   const stripped = pythonLeftStrip(text);
@@ -38,17 +63,34 @@ function pythonSplitFirst(text: string): string[] {
   return rest === "" ? [stripped.slice(0, gap.index)] : [stripped.slice(0, gap.index), rest];
 }
 
-/** Odpowiednik `str.encode("utf-8", "replace")`: osierocone zastępniki dają znak zapytania. */
+/**
+ * Koduje tekst jako UTF-8 zgodnie z semantyką `str.encode("utf-8", "replace")`, zastępując
+ * osierocone zastępniki znakiem zapytania.
+ *
+ * @param text Tekst wejściowy.
+ * @returns Bufor bajtów zakodowanego tekstu.
+ */
 function encodeReplace(text: string): Buffer {
   return Buffer.from(text.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "?"), "utf8");
 }
 
-/** Czy znak należy do klasy `\w` Pythona. */
+/**
+ * Rozstrzyga, czy znak należy do klasy znaków słowa zgodnie z semantyką klasy `\w` środowiska
+ * wykonawczego Python.
+ *
+ * @param character Pojedynczy znak.
+ * @returns Wartość prawda, gdy znak należy do klasy znaków słowa.
+ */
 function isWordCharacter(character: string): boolean {
   return new RegExp(`^[${PYTHON_WORD_CLASS}]$`, "u").test(character);
 }
 
-/** Wykrywanie kodowania bajtów JSON jak `json.detect_encoding`. */
+/**
+ * Wykrywa kodowanie bajtów dokumentu JSON zgodnie z semantyką funkcji `json.detect_encoding`.
+ *
+ * @param bytes Bajty dokumentu JSON.
+ * @returns Nazwa wykrytego kodowania.
+ */
 function detectEncoding(bytes: Uint8Array): string {
   const starts = (...prefix: number[]): boolean => prefix.every((value, index) => bytes[index] === value);
   if (starts(0xff, 0xfe, 0, 0) || starts(0, 0, 0xfe, 0xff)) return "utf-32";
@@ -64,6 +106,14 @@ function detectEncoding(bytes: Uint8Array): string {
   return "utf-8";
 }
 
+/**
+ * Dekoduje bajty zapisane w kodowaniu UTF-32 w zadanej kolejności bajtów.
+ *
+ * @param bytes Bajty do zdekodowania.
+ * @param order Kolejność bajtów: wielki koniec, mały koniec albo wynikająca ze znacznika BOM.
+ * @returns Zdekodowany tekst.
+ * @throws PythonDecodeError, gdy dane są uręte albo zawierają punkt kodowy spoza zakresu.
+ */
 function decodeUtf32(bytes: Uint8Array, order: "be" | "le" | "bom"): string {
   let little = order === "le";
   let offset = 0;
@@ -82,6 +132,13 @@ function decodeUtf32(bytes: Uint8Array, order: "be" | "le" | "bom"): string {
   return text;
 }
 
+/**
+ * Dekoduje bajty dokumentu JSON na tekst, wybierając kodowanie na podstawie wykrycia.
+ *
+ * @param bytes Bajty dokumentu JSON.
+ * @returns Zdekodowany tekst dokumentu.
+ * @throws PythonDecodeError, gdy bajtów nie da się zdekodować w wykrytym kodowaniu.
+ */
 function decodeJsonBytes(bytes: Uint8Array): string {
   const encoding = detectEncoding(bytes);
   try {
@@ -98,19 +155,34 @@ function decodeJsonBytes(bytes: Uint8Array): string {
 }
 
 /**
- * Odpowiednik `json.loads(bytes)`: błąd dekodowania i błąd JSON zgłaszają wyjątki podklas
- * `ValueError`.
+ * Parsuje bajty dokumentu JSON zgodnie z semantyką funkcji `json.loads` przyjmującej bajty.
+ *
+ * @param bytes Bajty dokumentu JSON.
+ * @returns Odczytana wartość JSON.
+ * @throws Wyjątek rodziny `ValueError` przy błędzie dekodowania albo błędzie składni JSON.
  */
 function parseJsonBytes(bytes: Uint8Array): PyValue {
   return parsePythonJson(decodeJsonBytes(bytes));
 }
 
-/** Czy wyjątek odpowiada `ValueError` z `json.loads` (błąd JSON albo dekodowania). */
+/**
+ * Rozstrzyga, czy wyjątek należy do rodziny `ValueError` zgłaszanej podczas parsowania JSON.
+ *
+ * @param failure Dowolna wartość przechwycona w bloku obsługi wyjątku.
+ * @returns Wartość prawda, gdy wyjątek jest błędem JSON, błędem dekodowania albo innym wyjątkiem
+ *   rodziny `ValueError`.
+ */
 function isValueError(failure: unknown): boolean {
   return failure instanceof PythonJsonError || failure instanceof PythonDecodeError || isValueErrorKind(failure);
 }
 
-/** Odczyt `value or {}` z wymaganiem słownika (inaczej błąd atrybutu jak w Pythonie). */
+/**
+ * Zwraca wartość jako słownik, traktując wartość fałszywą jak pusty słownik.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Słownik; dla wartości fałszywej słownik pusty.
+ * @throws PythonAttributeError, gdy wartość prawdziwa nie jest słownikiem.
+ */
 function dictOrEmpty(value: unknown): PyDict {
   const chosen = pyTruthy(value) ? value : {};
   if (!isPyDict(chosen)) throw new PythonAttributeError("object has no attribute 'get'");
@@ -118,8 +190,13 @@ function dictOrEmpty(value: unknown): PyDict {
 }
 
 /**
- * Równość wartości jak `==` Pythona dla wartości JSON (bool i liczby porównywane liczbowo,
- * słowniki bez względu na kolejność).
+ * Porównuje dwie wartości JSON zgodnie z semantyką operatora równości środowiska wykonawczego
+ * Python: wartości logiczne i liczby porównywane są liczbowo, a słowniki niezależnie od kolejności
+ * kluczy.
+ *
+ * @param left Pierwsza porównywana wartość.
+ * @param right Druga porównywana wartość.
+ * @returns Wartość prawda, gdy wartości są równe.
  */
 function pyEquals(left: unknown, right: unknown): boolean {
   if (isPyNumber(left) && isPyNumber(right)) return pyNumber(left) === pyNumber(right);
@@ -131,20 +208,34 @@ function pyEquals(left: unknown, right: unknown): boolean {
   return left === right;
 }
 
-/** Odpowiednik `os.path.dirname` dla ścieżek POSIX. */
+/**
+ * Wyznacza część katalogową ścieżki zgodnie z semantyką funkcji `os.path.dirname` dla ścieżek POSIX.
+ *
+ * @param path Ścieżka wejściowa.
+ * @returns Część katalogowa ścieżki.
+ */
 function pythonDirname(path: string): string {
   const head = path.slice(0, path.lastIndexOf("/") + 1);
   return head !== "" && head !== "/".repeat(head.length) ? head.replace(/\/+$/, "") : head;
 }
 
-/** Odpowiednik `os.path.basename` dla ścieżek POSIX. */
+/**
+ * Wyznacza nazwę końcowego składnika ścieżki zgodnie z semantyką funkcji `os.path.basename` dla
+ * ścieżek POSIX.
+ *
+ * @param path Ścieżka wejściowa.
+ * @returns Nazwa końcowego składnika ścieżki.
+ */
 function pythonBasename(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
 /**
- * Wymaga słownika przed wywołaniem `.get`; inna wartość daje `AttributeError`, także wartość
- * fałszywa.
+ * Zwraca wartość jako słownik, wymagając, by wartość była słownikiem.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość jako słownik.
+ * @throws PythonAttributeError, gdy wartość nie jest słownikiem, włącznie z wartością fałszywą.
  */
 function dictStrict(value: unknown): PyDict {
   if (!isPyDict(value)) throw new PythonAttributeError("object has no attribute 'get'");
@@ -152,8 +243,12 @@ function dictStrict(value: unknown): PyDict {
 }
 
 /**
- * Odczyt `value[key]` dla wartości JSON: brak klucza słownika daje `KeyError`, inny typ
- * `TypeError`.
+ * Odczytuje wartość pola słownika zgodnie z semantyką indeksowania `value[key]`.
+ *
+ * @param value Wartość indeksowana, oczekiwany słownik.
+ * @param key Klucz odczytywanego pola.
+ * @returns Wartość pola o zadanym kluczu.
+ * @throws PythonTypeError, gdy wartość nie jest słownikiem; PythonKeyError, gdy klucza brak.
  */
 function subscript(value: unknown, key: string): PyValue {
   if (!isPyDict(value)) throw new PythonTypeError("object is not subscriptable with a string key");
@@ -161,7 +256,12 @@ function subscript(value: unknown, key: string): PyValue {
   return value[key] as PyValue;
 }
 
-/** Odpowiednik `repr()` dla wartości JSON. */
+/**
+ * Składa reprezentację tekstową wartości JSON zgodnie z semantyką funkcji `repr()`.
+ *
+ * @param value Wartość JSON albo wartość pusta.
+ * @returns Reprezentacja tekstowa wartości.
+ */
 function pyRepr(value: PyValue | undefined): string {
   if (typeof value === "string") {
     const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
@@ -184,9 +284,20 @@ function pyRepr(value: PyValue | undefined): string {
   return pyStr(value);
 }
 
-/** Odpowiednik `str()` dla wartości JSON (kontenery w postaci `repr`). */
+/**
+ * Składa reprezentację tekstową wartości JSON zgodnie z semantyką funkcji `str()`; kontenery
+ * zapisywane są w postaci reprezentacji `repr`.
+ *
+ * @param value Wartość JSON albo wartość pusta.
+ * @returns Reprezentacja tekstowa wartości.
+ */
 function pyStrOf(value: PyValue | undefined): string {
   return typeof value === "string" ? value : Array.isArray(value) || isPyDict(value) ? pyRepr(value) : pyStr(value);
 }
 
 export { dictStrict, subscript, pyRepr, pyStrOf, pyEquals, pythonDirname, pythonBasename, dictOrEmpty, pythonLeftStrip, pythonLeftStripChars, pythonSplitFirst, encodeReplace, isWordCharacter, parseJsonBytes, isValueError };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

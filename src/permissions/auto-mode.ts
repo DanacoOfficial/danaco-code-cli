@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Przebieg trybu auto: skróty bez klasyfikatora, ocena klasyfikatorem oraz liczniki odmów, po
-// których decyzja wraca do operatora. Kontroler nigdy nie zezwala bez skrótu albo werdyktu zgody.
+// -----------------------------------------------------------------------------
+// Moduł: auto-mode (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł realizuje tryb automatyczny uprawnień, obejmujący skróty bez
+//   klasyfikatora, ocenę klasyfikatorem bezpieczeństwa oraz liczniki odmów, po których
+//   rozstrzygnięcie wraca do Operatora; kontroler nigdy nie zezwala bez skrótu albo werdyktu zgody.
+// Zależności: moduł korzysta z funkcji readGroup modułu config, z funkcji i typów klasyfikatora, z
+//   grupy PERMISSION, z funkcji i typów trybów modułu modes oraz z typów trybu automatycznego modułu
+//   types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -22,7 +28,11 @@ import type {
   PermissionRequest,
 } from "./types.ts";
 
-/** Ustawienia trybu auto: narzędzia przyjmowane bez klasyfikatora i progi odmów. */
+/**
+ * Ustawienia trybu automatycznego. Pole `safeTools` zawiera zbiór narzędzi przyjmowanych bez
+ * klasyfikatora, pole `maxConsecutiveDenials` próg kolejnych odmów, a pole `maxTotalDenials` próg
+ * łącznej liczby odmów w sesji.
+ */
 interface AutoModeSettings {
   safeTools: ReadonlySet<string>;
   maxConsecutiveDenials: number;
@@ -32,6 +42,13 @@ interface AutoModeSettings {
 /** Przedrostek nazw narzędzi serwerów MCP (stała protokołu). */
 const MCP_TOOL_PREFIX = "mcp__";
 
+/**
+ * Buduje ustawienia trybu automatycznego na podstawie grupy konfiguracji PERMISSION, przycinając
+ * progi odmów do wartości dodatnich całkowitych.
+ *
+ * @param env źródło zmiennych konfiguracji.
+ * @returns Ustawienia trybu automatycznego.
+ */
 function autoModeSettingsFromConfig(env: EnvSource): AutoModeSettings {
   const values = readGroup(PERMISSION, env);
   const defaults = PERMISSION.members;
@@ -42,7 +59,13 @@ function autoModeSettingsFromConfig(env: EnvSource): AutoModeSettings {
   };
 }
 
-/** Tryb auto jest niedostępny przy `disableAutoMode` albo bez włączonego klasyfikatora. */
+/**
+ * Ocenia dostępność trybu automatycznego; tryb jest niedostępny przy ustawieniu wyłączającym albo
+ * bez włączonego klasyfikatora bezpieczeństwa.
+ *
+ * @param constraints Zestaw ograniczeń polityki.
+ * @returns Wynik oceny dostępności trybu automatycznego.
+ */
 function autoModeAvailability(constraints: ModeConstraints): ModeAvailability {
   return modeAvailability("auto", constraints);
 }
@@ -83,7 +106,15 @@ async function classifyGuarded(
   }
 }
 
-/** Liczniki odmów należą do jednego kontrolera, czyli do jednej sesji. */
+/**
+ * Tworzy kontroler trybu automatycznego utrzymujący liczniki odmów w obrębie jednej sesji. Kontroler
+ * rozstrzyga żądania przez skróty bez klasyfikatora oraz ocenę klasyfikatorem i nigdy nie zezwala bez
+ * skrótu albo werdyktu zgody.
+ *
+ * @param settings Ustawienia trybu automatycznego.
+ * @param classifier Klasyfikator bezpieczeństwa oceniający żądania.
+ * @returns Kontroler trybu automatycznego udostępniający rozstrzyganie żądań i rejestrację odmów.
+ */
 function createAutoModeController(settings: AutoModeSettings, classifier: SafetyClassifier): AutoModeController {
   const state: DenialState = { consecutive: 0, total: 0 };
 
@@ -116,7 +147,7 @@ function createAutoModeController(settings: AutoModeSettings, classifier: Safety
     return settle(await classifyGuarded(classifier, request, context));
   }
 
-  /** Decyzja nigdy nie kończy się wyjątkiem: usterka przebiegu daje pytanie operatora. */
+  /** Rozstrzygnięcie nigdy nie kończy się wyjątkiem; usterka wykonania prowadzi do pytania Operatora. */
   async function decide(request: PermissionRequest, facts: AutoModeFacts, context?: ClassifierContext): Promise<AutoModeDecision> {
     try {
       return await resolve(request, facts, context);
@@ -139,3 +170,11 @@ function createAutoModeController(settings: AutoModeSettings, classifier: Safety
 
 export { autoModeSettingsFromConfig, autoModeAvailability, createAutoModeController };
 export type { AutoModeSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

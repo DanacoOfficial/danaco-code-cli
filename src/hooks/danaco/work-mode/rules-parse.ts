@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/rules-parse.
 //
-// Rozbiór poleceń powłoki dla reguł blokad trybów pracy: słowa, przedrostki, pętle, dokumenty
-// „here”, kod podany interpreterowi wprost, pliki skryptów i zbiory plików. Port części rozbioru
-// z rules.py.
+// Odpowiedzialność: moduł realizuje rozbiór poleceń powłoki na potrzeby reguł blokad trybu pracy —
+// wyodrębnia słowa, przedrostki, pętle, dokumenty wejściowe, kod przekazany interpreterowi wprost,
+// pliki skryptów oraz zbiory plików.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs, moduł config oraz moduły pomocnicze
+// work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
@@ -591,3 +596,8 @@ export {
   isSystemError,
 };
 export type { ParsedCommand, ParseDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

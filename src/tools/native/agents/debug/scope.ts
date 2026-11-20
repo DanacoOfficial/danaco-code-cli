@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: scope (składowa debugowania programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł ustala katalog główny repozytorium oraz zakres przebiegu debugowania:
+//   pliki tekstowe śledzone przez git, zawężone wzorcami, z pominięciem plików chronionych, binarnych
+//   i dowiązań, a także wczytuje treść pojedynczego pliku.
+// Zależności: funkcje systemu plików środowiska wykonawczego, klasa błędu i typ kontekstu rdzenia
+//   narzędzi natywnych, funkcje modułu bezpieczeństwa oraz klasy i typy modułów `boundary`,
+//   `ledger` i `types`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { ToolError } from "../../core/index.ts";
@@ -24,7 +34,13 @@ interface LoadedText {
 
 type Loaded = { kind: "text"; file: LoadedText } | { kind: "missing" | "binary" | "link" };
 
-/** Odczyt pliku tekstowego; dowiązanie, katalog, brak pliku i treść binarna nie są tekstem. */
+/**
+ * Wczytuje plik tekstowy; dowiązanie, katalog, brak pliku oraz treść binarna nie są traktowane jako tekst.
+ *
+ * @param path Ścieżka pliku do wczytania.
+ * @param followLinks Wartość prawda pozwala podążać za dowiązaniami symbolicznymi.
+ * @returns Wczytany plik tekstowy albo oznaczenie przyczyny pominięcia.
+ */
 function loadFile(path: string, followLinks: boolean): Loaded {
   if (!existsSync(path)) return { kind: "missing" };
   if (!followLinks && lstatSync(path).isSymbolicLink()) return { kind: "link" };
@@ -50,7 +66,14 @@ async function git(context: ToolContext, directory: string, args: readonly strin
   return { code: outcome.exitCode ?? -1, stdout };
 }
 
-/** Katalog główny repozytorium; wskazany katalog musi nim być. */
+/**
+ * Ustala katalog główny repozytorium na podstawie wskazanego katalogu, który musi nim być.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane jest polecenie git.
+ * @param input Ścieżka katalogu wskazanego przez wywołującego.
+ * @returns Ścieżka katalogu głównego repozytorium.
+ * @throws ToolError, gdy katalog nie istnieje, nie jest repozytorium git albo nie jest jego katalogiem głównym.
+ */
 async function repositoryRoot(context: ToolContext, input: string): Promise<string> {
   const directory = context.guard.check("read", input, context.cwd);
   if (!existsSync(directory) || !statSync(directory).isDirectory()) throw new ToolError("not_found", "Brak katalogu repozytorium: " + input + ".");
@@ -67,7 +90,16 @@ function matcher(boundary: Boundary, patterns: readonly string[]): (path: string
   return (path) => globs.some((glob) => glob.match(path));
 }
 
-/** Ustala zakres: pliki tekstowe śledzone przez git, zawężone wzorcami, bez chronionych, binarnych i dowiązań. */
+/**
+ * Ustala zakres przebiegu obejmujący pliki tekstowe śledzone przez git, zawężone wzorcami, z
+ * pominięciem plików chronionych, binarnych i dowiązań.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane jest polecenie git.
+ * @param root Katalog główny repozytorium.
+ * @param patterns Wzorce zawężające zakres; lista pusta obejmuje wszystkie śledzone pliki.
+ * @returns Zakres przebiegu z granicą, wykazem plików śledzonych, rejestrem pokrycia i licznikami pominięć.
+ * @throws ToolError, gdy nie uda się odczytać wykazu plików albo zakres nie zawiera żadnego pliku tekstowego.
+ */
 async function establishScope(context: ToolContext, root: string, patterns: readonly string[]): Promise<Scope> {
   const boundary = new Boundary(root);
   const matches = matcher(boundary, patterns);
@@ -94,3 +126,11 @@ async function establishScope(context: ToolContext, root: string, patterns: read
 
 export { establishScope, repositoryRoot, loadFile };
 export type { Scope, LoadedText, Loaded };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

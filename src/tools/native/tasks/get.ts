@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie TaskGet programu zadań.
+// Odpowiedzialność: moduł zwraca kartę zadania z opisem, kryterium ukończenia, powiązaniami i historią,
+// dołącza na żądanie dowody oraz stan pracy w tle, a także udostępnia funkcje widoku publicznego
+// zadania współdzielone z narzędziem listy.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych oraz modułów graph, input, model, render,
+// runtime i store.
 
 import { ToolError, defineTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -30,6 +38,7 @@ function selectFields(view: Record<string, unknown>, fields: readonly string[]):
   return selected;
 }
 
+/** Jednowierszowy zapis widoku zadania: numer zadania i pary pole=wartość. */
 function fieldsLine(view: Record<string, unknown>): string {
   const pairs = Object.entries(view).filter(([key]) => key !== "id").map(([key, value]) => key + "=" + (typeof value === "string" ? value : JSON.stringify(value)));
   return ["#" + String(view["id"]), ...pairs].join(" ");
@@ -141,3 +150,9 @@ const taskGet = defineTool<Raw>({
 });
 
 export { taskGet, publicView, selectFields, fieldsLine, revisionOf };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

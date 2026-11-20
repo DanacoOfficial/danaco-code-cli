@@ -1,28 +1,38 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Rozruch sesji: tworzy Code CLI przez `createEngine` i zwraca uchwyt z idempotentnym zamknięciem
-// bramy, procesów programów i narzędzi sesji, także po sygnale zakończenia.
+// -----------------------------------------------------------------------------
+// Moduł: launcher/boot (rozruch i zamknięcie sesji Code CLI).
+// Odpowiedzialność: moduł tworzy Code CLI za pomocą funkcji createEngine oraz zwraca uchwyt sesji
+//   z idempotentnym zamknięciem bramy, procesów programów i narzędzi sesji, obejmującym również
+//   zamknięcie wywołane sygnałem zakończenia procesu.
+// Zależności: moduł korzysta z funkcji createEngine oraz z typów Engine i EngineOptions warstwy
+//   Code CLI.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createEngine } from "../engine/index.ts";
 import type { Engine, EngineOptions } from "../engine/index.ts";
 
+/** Uchwyt uruchomionej sesji: dostęp do Code CLI oraz dwa warianty jej zamknięcia. */
 interface BootedSession {
   engine: Engine;
+  /** Inicjuje idempotentne zwolnienie zasobów sesji bez oczekiwania na jego zakończenie. */
   close(): void;
   /** Zamknięcie z oczekiwaniem na rozliczenie zadań w tle i procesów usługowych narzędzi. */
   shutdown(reason?: string): Promise<void>;
 }
 
+/** Zbiór sygnałów systemowych, których odebranie powoduje zamknięcie sesji. */
 type StopSignal = "SIGTERM" | "SIGHUP";
 
+/** Źródło sygnałów zakończenia z możliwością rejestracji i wyrejestrowania pojedynczej obsługi. */
 interface SignalHost {
   once(signal: StopSignal, handler: () => void): unknown;
   off(signal: StopSignal, handler: () => void): unknown;
 }
 
+/** Opcje rozruchu: opcje Code CLI rozszerzone o konstruktor, źródło sygnałów i obserwatora sygnału. */
 interface BootOptions extends EngineOptions {
   create?: (options: EngineOptions) => Promise<Engine>;
   signals?: SignalHost | null;
@@ -31,7 +41,15 @@ interface BootOptions extends EngineOptions {
 
 const SIGNALS: StopSignal[] = ["SIGTERM", "SIGHUP"];
 
-/** Błąd jednego zasobu nie blokuje zwolnienia pozostałych. */
+/**
+ * Zwalnia zasoby Code CLI w ustalonej kolejności i izoluje błędy poszczególnych kroków, aby
+ * niepowodzenie zwolnienia jednego zasobu nie zablokowało zwolnienia pozostałych.
+ *
+ * @param engine Instancja Code CLI, której zasoby mają zostać zwolnione.
+ * @param reason Opis przyczyny zamknięcia przekazywany do procedury zamykania Code CLI.
+ * @returns Obietnica rozwiązywana po zakończeniu zamykania narzędzi sesji.
+ * @remarks Funkcja zamyka narzędzia sesji, procesy programów oraz bramę; błędy są przechwytywane.
+ */
 function releaseEngine(engine: Engine, reason = "session closed"): Promise<void> {
   let tools: Promise<void> = Promise.resolve();
   const stopTools = (): void => {
@@ -47,6 +65,16 @@ function releaseEngine(engine: Engine, reason = "session closed"): Promise<void>
   return tools;
 }
 
+/**
+ * Uruchamia sesję: tworzy Code CLI z podanych opcji, rejestruje obsługę sygnałów zakończenia oraz
+ * zwraca uchwyt sesji z idempotentnym zamknięciem jej zasobów.
+ *
+ * @param options Opcje Code CLI rozszerzone o wstrzykiwany konstruktor, źródło sygnałów oraz
+ *   funkcję wywoływaną po odebraniu sygnału zakończenia.
+ * @returns Uchwyt uruchomionej sesji udostępniający Code CLI oraz procedury jej zamknięcia.
+ * @throws Błąd zgłoszony przez konstruktor Code CLI, gdy utworzenie Code CLI nie powiedzie się.
+ * @remarks Rejestracja obsługi sygnałów zakończenia stanowi efekt uboczny usuwany przy zamknięciu.
+ */
 async function bootSession(options: BootOptions): Promise<BootedSession> {
   const { create = createEngine, signals = process, onSignal, ...engineOptions } = options;
   const engine = await create(engineOptions);
@@ -78,3 +106,11 @@ async function bootSession(options: BootOptions): Promise<BootedSession> {
 
 export { bootSession, releaseEngine };
 export type { BootedSession, BootOptions, SignalHost, StopSignal };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

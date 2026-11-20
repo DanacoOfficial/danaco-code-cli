@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Bramka uprawnień składa jedną decyzję z polityki, listy serwerów MCP, reguł, zakresu katalogów,
-// trybu, wpisów always-allow, klasyfikatora i hooka. Wątpliwość kończy się pytaniem albo odmową.
+// -----------------------------------------------------------------------------
+// Moduł: gate (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł stanowi bramkę uprawnień, która wyznacza jedno rozstrzygnięcie na
+//   podstawie polityki, listy serwerów MCP, reguł, zakresu katalogów, trybu, wpisów listy
+//   bezwarunkowego zezwolenia, klasyfikatora oraz hooka; wątpliwość kończy się pytaniem albo odmową.
+// Zależności: moduł korzysta z funkcji i typów pozostałych modułów sektora uprawnień, obejmujących
+//   walidację poleceń, klasyfikator, konstruktory rozstrzygnięć, obsługę MCP, tryby, dopasowanie
+//   reguł, ścieżki poleceń, propozycje, aktualizacje oraz typy wspólne.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { validateForAcceptEdits, isReadOnlyCommand } from "./command.ts";
 import type { SafetyClassifier, SafetyVerdict } from "./classifier.ts";
@@ -46,7 +52,11 @@ import type {
   UpdateTargets,
 } from "./types.ts";
 
-/** Kontekst bramki; `mode` i `rules` mogą być polami żywymi, czytanymi przy każdym żądaniu. */
+/**
+ * Kontekst bramki uprawnień. Pola `mode` i `rules` mogą być polami żywymi, odczytywanymi przy każdym
+ * żądaniu, a pozostałe pola dostarczają politykę, listy, zbiory narzędzi, funkcje rozwiązywania oraz
+ * cele aktualizacji wykorzystywane w ocenie żądania.
+ */
 interface GateContext {
   mode: PermissionMode;
   isBypassAvailable: boolean;
@@ -132,6 +142,12 @@ const DOMAIN_PREFIX = "domain:";
 
 const UNREADABLE: CommandAnalysis = { status: "undetermined", commands: [], constructs: [], reason: "command analysis failed" };
 
+/**
+ * Wyznacza zestaw ograniczeń trybów na podstawie kontekstu bramki.
+ *
+ * @param context Kontekst bramki uprawnień.
+ * @returns Zestaw ograniczeń trybów.
+ */
 function constraintsOf(context: GateContext): ModeConstraints {
   return {
     bypassDisabled: context.policy.bypassDisabled,
@@ -574,9 +590,15 @@ function failClosed(context: GateContext): PermissionDecision {
 }
 
 /**
- * Kolejność: serwer MCP, reguły odmowy, blokada zakresu, podłoga trybu plan, pytanie twarde o ścieżkę, fakty nieustalone,
- * reguły pytania, always-allow, bypass, ścieżka chroniona, argument ukryty, kontrola bezpieczeństwa, ścieżka polecenia,
- * reguły zezwolenia, acceptEdits, odczyt w zakresie, pytanie.
+ * Ocenia żądanie uprawnień i wyznacza rozstrzygnięcie bramki. Ocena zachowuje kolejność: serwer MCP,
+ * reguły odmowy, blokada zakresu, podłoga trybu planowania, pytanie twarde o ścieżkę, fakty
+ * nieustalone, reguły pytania, lista bezwarunkowego zezwolenia, tryb obejścia, ścieżka chroniona,
+ * argument ukryty, kontrola bezpieczeństwa, ścieżka polecenia, reguły zezwolenia, tryb akceptacji
+ * edycji, odczyt w zakresie oraz pytanie. Usterka samej oceny nigdy nie daje zgody.
+ *
+ * @param request Żądanie uprawnień poddawane ocenie.
+ * @param context Kontekst bramki uprawnień.
+ * @returns Rozstrzygnięcie bramki uprawnień.
  */
 async function evaluate(request: PermissionRequest, context: GateContext): Promise<PermissionDecision> {
   if (typeof request?.tool !== "string" || request.tool === "") return failClosed(context);
@@ -589,3 +611,11 @@ async function evaluate(request: PermissionRequest, context: GateContext): Promi
 
 export { evaluate, constraintsOf };
 export type { GateContext, PermissionRequest };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

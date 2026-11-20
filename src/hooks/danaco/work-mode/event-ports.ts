@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-ports.
 //
-// Obsługa zdarzeń trybów pracy korzysta z modułów dowodów, limitów, nadzorcy, debugera i zespołu
-// wyłącznie przez poniższe porty; każdy odpowiada wywołaniom modułu o tej samej nazwie w
-// serwerze.
+// Odpowiedzialność: moduł deklaruje interfejsy portów oraz zależności, przez które obsługa zdarzeń
+// trybu pracy korzysta z modułów dowodów, limitów, wykrywacza pętli, nadzorcy, debugera, zespołu ról
+// oraz pozostałych modułów współpracujących; każdy port odpowiada operacji modułu o tej samej nazwie.
+//
+// Zależności: typy EnvSource, Clock i HookMessages oraz typy modułów work-mode command-exec,
+// commands, chat-silence, notice, python-value i state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { EnvSource } from "../../../config/index.ts";
 import type { Clock } from "../../../shared/clock.ts";
@@ -221,3 +226,8 @@ export type {
   EvidencePort, LimitsPort, LoopGuardPort, DecisionsPort, SupervisorPort, DebuggerPort, TeamPort, GoalPort, AutopilotPort, AdhocVerifyPort, ResumePort,
   SupervisorDefaultPort, PromptPort, BackgroundAgentsFull, EventPorts, EventDeps, EventContext,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

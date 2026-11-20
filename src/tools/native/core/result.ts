@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: result (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł kształtuje wynik narzędzia przeznaczony do dostarczenia do kontekstu
+//   modelu. Ucina nadmiarową treść do dopuszczalnego limitu znaków z zachowaniem wskazanej części
+//   wyniku, rozstrzyga obowiązujący limit na podstawie parametrów wywołania i ustawień Operatora
+//   oraz oczyszcza surowe wyjście procesu z sekwencji sterujących terminala i powtórzonych wierszy.
+// Zależności: definicja narzędzia i tryb zachowania treści z modułu kontraktu oraz ustawienia
+//   rdzenia z modułu ustawień.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { KeepMode, ToolDefinition } from "./contract.ts";
 import type { CoreSettings } from "./settings.ts";
@@ -8,8 +18,10 @@ import type { CoreSettings } from "./settings.ts";
 /** Wspólny parametr limitu znaków wyniku, dodawany do schematu każdego narzędzia. */
 const LIMIT_PARAMETER = "max_chars";
 
+/** Nazwa podkatalogu sesji przechowującego pełne wyniki narzędzi przed ewentualnym ucięciem. */
 const RESULTS_DIRECTORY = "results";
 
+/** Wynik po ukształtowaniu: treść dostarczana do kontekstu, pełna liczba znaków oraz liczba znaków pominiętych. */
 interface ShapedResult {
   text: string;
   chars: number;
@@ -89,3 +101,11 @@ function cleanOutput(text: string, options: { repeats?: boolean } = {}): string 
 
 export { LIMIT_PARAMETER, RESULTS_DIRECTORY, shapeResult, resolveLimit, cleanOutput };
 export type { ShapedResult };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

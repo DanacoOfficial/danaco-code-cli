@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/host — pomiar zasobów hosta oraz przydział zasobów maszyny.
+ *
+ * Odpowiedzialność: moduł mierzy zasoby hosta, w tym liczbę wątków procesora, rozmiar pamięci, wolne miejsce
+ * katalogu stanu, dostępność akceleracji sprzętowej oraz obecność wymaganych programów, ocenia zdolność hosta
+ * do obsługi stosu, przydziela zasoby maszyny w granicach stosu oraz składa opis hosta.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików, informacji o systemie i ścieżkach, z typu źródła
+ * środowiska, z wyszukiwania programów, ze stałych i typu konfiguracji lokalnej oraz z typów zasobów hosta
+ * i wymagań stosu.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { accessSync, constants, existsSync, statfsSync } from "node:fs";
 import { availableParallelism, hostname, totalmem } from "node:os";
@@ -13,13 +26,17 @@ import type { HostResources, StackRequirements } from "./stack.ts";
 
 const GIGABYTE = 1024 * MEGABYTE;
 
+/**
+ * Wynik pomiaru hosta. Pole `host` niesie zmierzone zasoby, pole `missing` listę brakujących programów, a pole
+ * `kvmProblem` opis przyczyny niedostępności akceleracji sprzętowej albo ciąg pusty.
+ */
 interface HostMeasure {
   host: HostResources;
   missing: string[];
   kvmProblem: string;
 }
 
-/** Sufity i minima stosu dla przydziału zasobów maszyny. */
+/** Granice przydziału zasobów maszyny: dolne i górne ograniczenia liczby rdzeni oraz rozmiaru pamięci stosu. */
 interface ResourceBounds {
   minCpus: number;
   maxCpus: number;
@@ -27,18 +44,31 @@ interface ResourceBounds {
   maxMemoryMb: number;
 }
 
+/** Przydział zasobów maszyny: liczba rdzeni oraz rozmiar pamięci w megabajtach. */
 interface Allocation {
   cpus: number;
   memoryMb: number;
 }
 
+/**
+ * Wyznacza najbliższy istniejący katalog nadrzędny wskazanej ścieżki.
+ *
+ * @param path Ścieżka początkowa.
+ * @returns Najbliższy istniejący katalog nadrzędny albo sama ścieżka, gdy istnieje.
+ */
 function existingAncestor(path: string): string {
   let current = path;
   while (!existsSync(current) && dirname(current) !== current) current = dirname(current);
   return current;
 }
 
-/** Wolne i całkowite miejsce systemu plików ścieżki w GB z jednym miejscem po przecinku. */
+/**
+ * Mierzy wolne i całkowite miejsce systemu plików dla wskazanej ścieżki, z dokładnością do jednego miejsca
+ * po przecinku w gigabajtach.
+ *
+ * @param path Ścieżka, której system plików jest mierzony.
+ * @returns Struktura z wolnym i całkowitym miejscem w gigabajtach; wartości zerowe przy błędzie pomiaru.
+ */
 function diskSpace(path: string): { freeGb: number; totalGb: number } {
   const tenths = (bytes: number): number => Math.floor((bytes * 10) / GIGABYTE) / 10;
   try {
@@ -50,9 +80,13 @@ function diskSpace(path: string): { freeGb: number; totalGb: number } {
 }
 
 /**
- * Problem urządzenia KVM; pusty, gdy go nie ma. Docker z demonem administratora otwiera urządzenie sam (`--device`,
- * `--group-add`), więc wtedy wystarcza istnienie urządzenia; Podman bez uprawnień administratora wymaga odczytu
- * i zapisu przez konto Code CLI.
+ * Rozpoznaje przyczynę niedostępności urządzenia akceleracji sprzętowej; ciąg pusty oznacza jego dostępność.
+ * Środowisko kontenerów z demonem administratora otwiera urządzenie samodzielnie, dlatego wystarcza jego
+ * istnienie; środowisko bez uprawnień administratora wymaga prawa odczytu i zapisu dla konta bieżącego.
+ *
+ * @param device Ścieżka urządzenia akceleracji sprzętowej.
+ * @param accountAccess Wartość prawda wymaga prawa odczytu i zapisu; wartość fałsz wymaga jedynie istnienia urządzenia.
+ * @returns Opis przyczyny niedostępności albo ciąg pusty, gdy urządzenie jest dostępne.
  */
 function kvmProblem(device: string, accountAccess = true): string {
   try {
@@ -65,7 +99,17 @@ function kvmProblem(device: string, accountAccess = true): string {
   }
 }
 
-/** Zasoby hosta Code CLI: wątki, pamięć, wolne miejsce katalogu stanu, KVM i programy z `PATH` wywołania. */
+/**
+ * Mierzy zasoby hosta: liczbę wątków procesora, rozmiar pamięci, wolne miejsce katalogu stanu, dostępność
+ * akceleracji sprzętowej oraz obecność wymaganych programów na ścieżce wyszukiwania wywołania.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @param settings Ustawienia rdzenia puli lokalnej.
+ * @param stateDir Katalog stanu, którego wolne miejsce jest mierzone.
+ * @param programs Lista nazw wymaganych programów.
+ * @param kvmAccount Wartość prawda wymaga prawa odczytu i zapisu urządzenia akceleracji; domyślnie prawda.
+ * @returns Wynik pomiaru hosta wraz z listą brakujących programów i przyczyną niedostępności akceleracji.
+ */
 function measureHost(env: EnvSource, settings: LocalSettings, stateDir: string, programs: readonly string[], kvmAccount = true): HostMeasure {
   const problem = kvmProblem(settings.KVM_DEVICE, kvmAccount);
   const found: Record<string, string> = {};
@@ -79,7 +123,14 @@ function measureHost(env: EnvSource, settings: LocalSettings, stateDir: string, 
   return { host, missing, kvmProblem: problem };
 }
 
-/** Powody, dla których host nie obsłuży stosu; pusta lista oznacza zdolność. */
+/**
+ * Wyprowadza listę przyczyn, dla których host nie obsłuży stosu; pusta lista oznacza zdolność hosta.
+ *
+ * @param requirements Wymagania stosu wobec hosta.
+ * @param measure Wynik pomiaru hosta.
+ * @param stateDir Katalog stanu uwzględniany w opisie przyczyny braku miejsca.
+ * @returns Lista przyczyn niezdolności hosta; pusta, gdy host spełnia wymagania.
+ */
 function requirementReasons(requirements: StackRequirements, measure: HostMeasure, stateDir: string): string[] {
   const { host } = measure;
   const reasons: string[] = [];
@@ -91,15 +142,38 @@ function requirementReasons(requirements: StackRequirements, measure: HostMeasur
   return reasons;
 }
 
-/** Przydział maszyny: udział `CPU_SHARE_PCT` i `MEMORY_SHARE_PCT` zasobów hosta w granicach stosu. */
+/**
+ * Przydziela zasoby maszyny jako udział zasobów hosta określony konfiguracją, ograniczony granicami stosu.
+ *
+ * @param host Zmierzone zasoby hosta.
+ * @param settings Ustawienia rdzenia puli lokalnej wskazujące udziały procesora i pamięci.
+ * @param bounds Granice przydziału zasobów maszyny.
+ * @returns Przydział zasobów maszyny.
+ */
 function allocate(host: HostResources, settings: LocalSettings, bounds: ResourceBounds): Allocation {
   const share = (total: number, percent: number, low: number, high: number): number => Math.max(low, Math.min(high, Math.floor((total * percent) / 100)));
   return { cpus: share(host.cpus, settings.CPU_SHARE_PCT, bounds.minCpus, bounds.maxCpus), memoryMb: share(host.memoryMb, settings.MEMORY_SHARE_PCT, bounds.minMemoryMb, bounds.maxMemoryMb) };
 }
 
+/**
+ * Składa opis hosta oraz środowiska uruchomieniowego na potrzeby prezentacji stanu puli.
+ *
+ * @param host Zmierzone zasoby hosta.
+ * @param runtime Nazwa środowiska uruchomieniowego kontenerów.
+ * @param stateDir Katalog stanu puli.
+ * @returns Odwzorowanie nazw pól opisu na ich wartości tekstowe.
+ */
 function hostDetails(host: HostResources, runtime: string, stateDir: string): Record<string, string> {
   return { host: hostname(), runtime, cpus: String(host.cpus), memory_mb: String(host.memoryMb), disk_free_gb: String(host.diskFreeGb), state_dir: stateDir };
 }
 
 export { GIGABYTE, existingAncestor, diskSpace, kvmProblem, measureHost, requirementReasons, allocate, hostDetails };
 export type { HostMeasure, ResourceBounds, Allocation };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

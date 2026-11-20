@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: retry-delay (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł wyznacza opóźnienie ponowienia w milisekundach jako wzrost wykładniczy od
+//   wartości bazowej do wartości sufitu, z losowym rozrzutem.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 interface RetryDelayInput {
   retriesRemaining: number;
@@ -23,3 +29,9 @@ function retryDelayMs(input: RetryDelayInput): number {
 
 export type { RetryDelayInput };
 export { retryDelayMs };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

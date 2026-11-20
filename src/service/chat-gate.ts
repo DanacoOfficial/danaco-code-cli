@@ -1,23 +1,45 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Hook trybów pracy może włączyć ciszę czatu w pliku `chat-gate.json`; wtedy tekst modelu nie
-// trafia do klienta, a wywołania narzędzi przechodzą, tak jak w relay launchera.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service/chat-gate (sektor service Danaco Code).
+// Odpowiedzialność: moduł obsługuje ciszę czatu sterowaną plikiem `chat-gate.json`. Gdy cisza jest
+//   włączona, tekst modelu nie jest przekazywany do klienta, natomiast wywołania narzędzi przechodzą
+//   bez zmian. Moduł udostępnia klasę odczytującą stan ciszy oraz filtr wierszy protokołu ukrywający
+//   tekst w czasie ciszy.
+// Zależności: funkcje `readFileSync` oraz `statSync` z modułu `node:fs`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, statSync } from "node:fs";
 
+/**
+ * Stan ciszy czatu odczytany z pliku konfiguracyjnego. Pole `silent` włącza ciszę, a pole
+ * `reply_until` wyznacza znacznik czasu w sekundach epoki, do którego cisza jest zniesiona.
+ */
 interface GateState {
   silent?: boolean;
   reply_until?: number;
 }
 
-// Odczyt tylko po zmianie czasu modyfikacji; brak pliku znosi ciszę, nieczytelna treść zachowuje stan.
+/**
+ * Odczyt stanu ciszy czatu z pliku konfiguracyjnego. Plik jest odczytywany ponownie dopiero po
+ * upływie zadanego okresu i po zmianie czasu modyfikacji; brak pliku znosi ciszę, a nieczytelna
+ * treść zachowuje poprzedni stan.
+ */
 class ChatGate {
   private checked = Number.NEGATIVE_INFINITY;
   private mtime: number | undefined;
   private data: GateState = {};
 
+  /**
+   * Tworzy odczyt ciszy czatu dla zadanego pliku konfiguracyjnego.
+   *
+   * @param path Ścieżka pliku stanu ciszy czatu.
+   * @param now Funkcja zwracająca bieżący czas rzeczywisty w milisekundach.
+   * @param monotonic Funkcja zwracająca monotoniczny znacznik czasu w milisekundach.
+   * @param checkMs Minimalny odstęp między kolejnymi odczytami pliku w milisekundach.
+   */
   constructor(
     private readonly path: string,
     private readonly now: () => number,
@@ -25,6 +47,11 @@ class ChatGate {
     private readonly checkMs: number,
   ) {}
 
+  /**
+   * Odświeża stan ciszy, odczytując plik konfiguracyjny, gdy upłynął zadany odstęp oraz zmienił się
+   * czas modyfikacji pliku. Brak pliku zeruje stan, a błąd odczytu lub analizy zachowuje stan
+   * poprzedni.
+   */
   private refresh(): void {
     const moment = this.monotonic();
     if (moment - this.checked < this.checkMs) return;
@@ -47,7 +74,13 @@ class ChatGate {
     }
   }
 
-  /** Okno odpowiedzi na wiadomość Danaco Official (`reply_until`, sekundy epoki) znosi ciszę. */
+  /**
+   * Informuje, czy cisza czatu jest obecnie aktywna. Okno odpowiedzi wyznaczone polem `reply_until`
+   * w sekundach epoki znosi ciszę do upływu wskazanego znacznika czasu.
+   *
+   * @returns Wartość prawda, gdy cisza czatu jest aktywna i tekst modelu nie powinien trafić do
+   *   klienta.
+   */
   closed(): boolean {
     if (!this.path) return false;
     this.refresh();
@@ -57,6 +90,7 @@ class ChatGate {
   }
 }
 
+/** Wiersz protokołu w postaci rekordu pól o nazwach łańcuchowych. */
 type Row = Record<string, unknown>;
 
 /**
@@ -94,3 +128,11 @@ function createChatFilter(gate: ChatGate): (row: Row) => Row | undefined {
 }
 
 export { ChatGate, createChatFilter };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

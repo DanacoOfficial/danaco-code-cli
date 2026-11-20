@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie TaskCreate programu zadań.
+// Odpowiedzialność: moduł tworzy pojedyncze zadanie albo atomowy wsad zadań z zależnościami,
+// priorytetem, kryterium ukończenia, zakresem zapisu i budżetem, obsługuje szablony wsadu oraz
+// składa jednowierszowe potwierdzenie utworzenia.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych, modułów input, model, mutations i runtime
+// oraz z modułów systemu plików node:fs i node:path.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -139,3 +147,9 @@ const taskCreate = defineTool<Raw>({
 });
 
 export { taskCreate, BUILTIN_TEMPLATES };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: zrzuty ekranu i akcje wejściowe maszyn wirtualnych z ekranem.
+// Odpowiedzialność: moduł wykonuje zrzuty ekranu i opisuje zapisane obrazy wraz z porównaniem do obrazu
+// odniesienia, wycina i skaluje obrazy, zapamiętuje rozdzielczość pełnego ekranu, składa i waliduje akcje
+// wskaźnika oraz gesty ekranu dotykowego i wykonuje je, a także obsługuje wejście łączone ze zrzutem.
+// Zależności: moduł korzysta z funkcji systemu plików środowiska wykonawczego, z typu ToolError oraz
+// ToolResult rdzenia narzędzi, z odczytu pól wejścia i rozsyłania wywołań, z wykazu akcji, z funkcji
+// formatowania wyniku, z funkcji obsługi obrazów PNG, z typów obszaru i akcji oraz z operacji na stanie maszyn.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,7 +24,7 @@ import type { Region } from "./png.ts";
 import type { PointerAction, TouchAction } from "./requests.ts";
 import { AREA, findMachine, updateCallMachine, updateState } from "./state.ts";
 
-/** Wartość `diff_since` oznaczająca poprzedni zrzut tej sesji maszyny. */
+/** Wartość `diff_since` oznaczająca poprzedni zrzut sesji maszyny. */
 const LAST = "last";
 
 function regionOf(input: Input): Region | null {
@@ -268,3 +277,9 @@ async function toolInput(call: Call): Promise<ToolResult> {
 }
 
 export { LAST, sessionImagePath, referencePath, describeImage, captureScreen, vncAction, vncActions, touchAction, toolInput };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

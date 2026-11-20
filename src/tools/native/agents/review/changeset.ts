@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: changeset (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza zbiór zmian worktree agenta względem drzewa głównego,
+//   rozstrzyga sposób przeniesienia każdego pliku z uwzględnieniem scalenia trójstronnego,
+//   polityki konfliktów i zakresu zapisu, oraz liczy różnice wierszy, nie zapisując niczego.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu i typ kontekstu
+//   rdzenia narzędzi natywnych, funkcje modułu bezpieczeństwa, operacje git z modułu `gitops`
+//   oraz odczyt ustawień z modułu `services`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -10,8 +20,10 @@ import { decodeText, diffStat, sha256 } from "../../safety/index.ts";
 import { git, hashPaths, isRegularFile, outputBytes, revision, splitZero, treeBlobs } from "./gitops.ts";
 import { agentsSetting } from "./services.ts";
 
+/** Polityka rozstrzygania konfliktów scalania: zatrzymanie, pominięcie pliku albo przyjęcie wersji worktree. */
 type ConflictPolicy = "stop" | "skip" | "theirs";
 
+/** Żądanie wyznaczenia zbioru zmian: katalogi worktree i drzewa głównego, zakres zapisu, filtr plików i polityka konfliktów. */
 interface MergeRequest {
   worktree: string;
   main: string;
@@ -22,6 +34,7 @@ interface MergeRequest {
   onConflict: ConflictPolicy;
 }
 
+/** Pozycja zbioru zmian opisująca jeden plik: ścieżkę, rodzaj zmiany, sposób rozstrzygnięcia, treść docelową i liczby zmienionych wierszy. */
 interface FileEntry {
   path: string;
   action: "add" | "modify" | "delete";
@@ -36,6 +49,7 @@ interface FileEntry {
   removed: number;
 }
 
+/** Zbiór zmian worktree względem drzewa głównego: rewizja wspólna, rewizja worktree, pozycje plików oraz liczniki stanu. */
 interface ChangeSet {
   base: string;
   worktreeHead: string;
@@ -55,6 +69,13 @@ interface BlobIds {
 const FILES_MAX_DEFAULT = 500;
 const STAT_CHARS_MAX = 400_000;
 
+/**
+ * Ocenia, czy ścieżka leży pod którymkolwiek z podanych przedrostków katalogów.
+ *
+ * @param path Badana ścieżka pliku.
+ * @param prefixes Przedrostki katalogów; przedrostek pusty obejmuje każdą ścieżkę.
+ * @returns Wartość prawda, gdy ścieżka leży pod którymś z przedrostków; w przeciwnym razie wartość fałsz.
+ */
 function underPrefix(path: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => prefix === "" || path === prefix || path.startsWith(prefix + "/"));
 }
@@ -146,7 +167,15 @@ function digestOf(base: string, worktreeHead: string, entries: readonly FileEntr
   return sha256(JSON.stringify([base, worktreeHead, entries.map((entry) => [entry.path, entry.action, entry.resolution, entry.content === null ? "" : sha256(entry.content)])]));
 }
 
-/** Wyznacza zbiór zmian worktree względem drzewa głównego z rozstrzygnięciem każdego pliku; niczego nie zapisuje. */
+/**
+ * Wyznacza zbiór zmian worktree względem drzewa głównego, rozstrzygając sposób przeniesienia
+ * każdego pliku; operacja niczego nie zapisuje w repozytorium.
+ *
+ * @param context Kontekst wywołania, przez który uruchamiane są polecenia git.
+ * @param request Żądanie wyznaczenia zbioru zmian.
+ * @returns Zbiór zmian z rozstrzygnięciem każdego pliku i licznikami stanu.
+ * @throws ToolError, gdy worktree i drzewo główne nie mają wspólnej rewizji albo liczba plików przekracza limit Operatora.
+ */
 async function computeChangeSet(context: ToolContext, request: MergeRequest): Promise<ChangeSet> {
   const mainHead = await revision(context, request.main, "HEAD");
   const worktreeHead = await revision(context, request.worktree, "HEAD");
@@ -172,3 +201,11 @@ async function computeChangeSet(context: ToolContext, request: MergeRequest): Pr
 
 export { computeChangeSet, underPrefix };
 export type { MergeRequest, FileEntry, ChangeSet, ConflictPolicy };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

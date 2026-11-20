@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Ocena bezpieczeństwa rozebranego polecenia powłoki dla trybu acceptEdits i dla trybu plan: nazwy
-// poleceń, opcje, ścieżki argumentów i cele przekierowań. Każda wątpliwość wyłącza zgodę automatyczną.
+// -----------------------------------------------------------------------------
+// Moduł: shell-safety (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł ocenia bezpieczeństwo rozebranego polecenia powłoki dla trybu akceptacji
+//   edycji oraz dla trybu planowania, badając nazwy poleceń, opcje, ścieżki argumentów i cele
+//   przekierowań; każda wątpliwość wyłącza zgodę automatyczną.
+// Zależności: moduł korzysta z grupy PERMISSION oraz z typów polecenia, dostępu i zakresu modułu
+//   types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { PERMISSION } from "./keys.ts";
 import type {
@@ -17,7 +22,11 @@ import type {
   SimpleCommand,
 } from "./types.ts";
 
-/** Zbiory i kontrola zakresu oceny; `readOnly` wyklucza każdy zapis. */
+/**
+ * Profil oceny bezpieczeństwa polecenia. Pola zawierają zbiór poleceń bezpiecznych, zbiór poleceń
+ * zapisujących, zbiór bezpiecznych celów przekierowania, zbiór zablokowanych opcji, funkcję kontroli
+ * zakresu ścieżek oraz znacznik `readOnly`, który wyklucza każdy zapis.
+ */
 interface SafetyProfile {
   safeCommands: ReadonlySet<string>;
   writeCommands: ReadonlySet<string>;
@@ -27,6 +36,10 @@ interface SafetyProfile {
   readOnly: boolean;
 }
 
+/**
+ * Wynik oceny bezpieczeństwa. Wariant bezpieczny nie niesie dodatkowych danych, a wariant
+ * niebezpieczny niesie tekstowe uzasadnienie.
+ */
 type SafetyFinding = { safe: true } | { safe: false; reason: string };
 
 interface ArgumentRules {
@@ -34,7 +47,10 @@ interface ArgumentRules {
   guardPatterns: boolean;
 }
 
-/** Opcje wykonujące kod: rg uruchamia program, a test -v oblicza indeks tablicy razem z podstawieniem. */
+/**
+ * Domyślna lista zablokowanych opcji poleceń. Opcje te wykonują kod: narzędzie przeszukiwania
+ * uruchamia program, a opcja indeksu testu oblicza indeks tablicy wraz z podstawieniem.
+ */
 const DEFAULT_BLOCKED_OPTIONS: readonly string[] = PERMISSION.members.ACCEPT_EDITS_BLOCKED_OPTIONS.fallback;
 
 const SUBSTITUTIONS: readonly ShellConstruct[] = ["commandSubstitution", "processSubstitution"];
@@ -50,12 +66,25 @@ function hasParentSegment(path: string): boolean {
   return path.split("/").includes("..");
 }
 
-/** Kontrola bez dostępu do dysku: ścieżka bezwzględna, od tyldy albo z członem „..” leży poza zakresem. */
+/**
+ * Ocenia zakres ścieżki bez dostępu do dysku. Ścieżka bezwzględna, rozpoczynająca się od katalogu
+ * domowego albo zawierająca człon „..” jest uznawana za leżącą poza zakresem.
+ *
+ * @param path Ścieżka poddawana ocenie.
+ * @param _access Rodzaj dostępu; nie wpływa na ocenę leksykalną.
+ * @returns Wynik zakresu wskazujący położenie wewnątrz zakresu albo konieczność pytania.
+ */
 function lexicalScope(path: string, _access: PathAccess): ScopeOutcome {
   return path.startsWith("/") || path.startsWith("~") || hasParentSegment(path) ? "ask" : "inside";
 }
 
-/** Najdłuższy początkowy katalog bez wzorca. */
+/**
+ * Wyznacza najdłuższy początkowy katalog ścieżki niezawierający znaku wzorca.
+ *
+ * @param path Ścieżka operandu.
+ * @param at Pozycja pierwszego znaku wzorca albo wartość -1, gdy wzorzec nie występuje.
+ * @returns Początkowy katalog ścieżki bez znaku wzorca.
+ */
 function patternBase(path: string, at: number): string {
   if (at === -1) return path;
   const cut = path.lastIndexOf("/", at);
@@ -71,7 +100,13 @@ function pathInside(path: string, access: PathAccess, scope: PathScopeCheck): bo
   return scope(patternBase(path, at), access) === "inside";
 }
 
-/** Możliwe ścieżki w opcji: wartość po znaku równości, tekst za opcją jednoliterową i tekst od pierwszego ukośnika w zbitce liter. */
+/**
+ * Wyznacza możliwe ścieżki zawarte w opcji: wartość po znaku równości, tekst za opcją jednoliterową
+ * oraz tekst od pierwszego ukośnika w zbitce liter.
+ *
+ * @param option Argument będący opcją polecenia.
+ * @returns Lista tekstów mogących być ścieżkami.
+ */
 function optionValues(option: string): string[] {
   const equals = option.indexOf("=");
   if (equals !== -1) return [option.slice(equals + 1)];
@@ -154,7 +189,14 @@ function assessSimple(command: SimpleCommand, globbed: boolean, profile: SafetyP
   return SAFE;
 }
 
-/** Bezpieczne jest tylko polecenie rozebrane w całości, niepuste, bez podstawień i z samych poleceń dozwolonych. */
+/**
+ * Ocenia bezpieczeństwo rozebranego polecenia. Bezpieczne jest wyłącznie polecenie rozebrane w
+ * całości, niepuste, bez podstawień oraz złożone z samych poleceń dozwolonych.
+ *
+ * @param analysis Wynik analizy polecenia powłoki.
+ * @param profile Profil oceny bezpieczeństwa.
+ * @returns Wynik oceny wskazujący bezpieczeństwo albo uzasadnienie odrzucenia.
+ */
 function assessCommand(analysis: CommandAnalysis, profile: SafetyProfile): SafetyFinding {
   if (analysis.status !== "parsed") return unsafe(analysis.reason ?? "analysis is undetermined");
   if (analysis.commands.length === 0) return unsafe("empty command");
@@ -170,3 +212,11 @@ function assessCommand(analysis: CommandAnalysis, profile: SafetyProfile): Safet
 
 export { DEFAULT_BLOCKED_OPTIONS, assessCommand, lexicalScope, optionValues, patternBase };
 export type { SafetyFinding, SafetyProfile };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-wiring-runtime.
 //
-// Środowisko uruchomieniowe obsługi zdarzeń: z jednego zestawu ustawień powstają zależności
-// wszystkich modułów trybów pracy, tak jak w serwerze łączy je wspólny import modułów.
+// Odpowiedzialność: moduł buduje środowisko uruchomieniowe obsługi zdarzeń, składając z jednego
+// zestawu ustawień i zmiennych konfiguracyjnych zależności wspólne dla wszystkich modułów trybu pracy.
+//
+// Zależności: biblioteki standardowe node:crypto, node:fs, node:os i node:path, moduł config,
+// moduły shared/clock i shared/file-lock, moduły guards oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { randomBytes as systemRandomBytes } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
@@ -230,3 +235,8 @@ function createRuntime(options: WiringOptions): WiringRuntime {
 
 export { WIRING, createRuntime, processAccount, sleepSeconds };
 export type { WiringOptions, WiringRuntime };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

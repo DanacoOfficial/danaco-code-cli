@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wiersze wyniku i inicjalizacji trybu usługi: sumowanie zużycia tokenów w turze, wiersz wyniku
-// dla każdego zakończenia tury (sukces, limit tur, przerwanie, błąd wykonania, błąd uruchomienia)
-// oraz wiersz `system/init` zapowiadający turę.
+// -----------------------------------------------------------------------------
+// Moduł: service/results (sektor service Danaco Code).
+// Odpowiedzialność: moduł buduje wiersze wyniku i inicjalizacji trybu usługi. Sumuje zużycie tokenów
+//   w turze, tworzy wiersz wyniku dla każdego sposobu zakończenia tury — powodzenia, osiągnięcia
+//   limitu tur, przerwania, błędu wykonania oraz błędu uruchomienia — a także wiersz `system/init`
+//   zapowiadający turę.
+// Zależności: typy `ContentBlock`, `Message` i `Usage` z sektora SDK; funkcja `normalizeUsage` z modułu
+//   pamięci podręcznej zużycia; typy wierszy protokołu z modułu protokołu sektora service.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ContentBlock, Message, Usage } from "../sdk/types.ts";
 import { normalizeUsage } from "../cache/usage.ts";
@@ -38,6 +43,11 @@ interface ModelLimits {
   maxOutputTokens: number;
 }
 
+/**
+ * Tworzy puste sumy zużycia tokenów tury.
+ *
+ * @returns Struktura sum zużycia z wartościami zerowymi i pustym podziałem na modele.
+ */
 function emptyUsage(): UsageTotals {
   return {
     input: 0,
@@ -50,7 +60,14 @@ function emptyUsage(): UsageTotals {
   };
 }
 
-/** Zwraca model ze zużyciem zapisanym w sumach; brakujący wpis tworzy z granicami modelu. */
+/**
+ * Zwraca wpis zużycia modelu z sum tury, tworząc brakujący wpis z granicami modelu.
+ *
+ * @param totals Sumy zużycia tokenów tury.
+ * @param model Identyfikator modelu.
+ * @param limits Granice modelu wykorzystywane przy tworzeniu nowego wpisu.
+ * @returns Wpis zużycia wskazanego modelu.
+ */
 function modelEntry(totals: UsageTotals, model: string, limits: ModelLimits): ModelUsage {
   const existing = totals.byModel[model];
   if (existing) return existing;
@@ -68,7 +85,18 @@ function modelEntry(totals: UsageTotals, model: string, limits: ModelLimits): Mo
   return created;
 }
 
-/** Dolicza zużycie po normalizacji (zapis cache także z koszyków TTL) i koszt odpowiedzi modelu. */
+/**
+ * Dolicza zużycie odpowiedzi modelu do sum tury oraz do wpisu danego modelu.
+ *
+ * Zużycie jest normalizowane przed doliczeniem, w tym zapis pamięci podręcznej z koszyków czasu
+ * życia. Koszt odpowiedzi jest doliczany do sumy kosztów oraz do wpisu modelu.
+ *
+ * @param totals Sumy zużycia tokenów tury aktualizowane w miejscu.
+ * @param model Identyfikator modelu.
+ * @param raw Surowe zużycie odpowiedzi modelu.
+ * @param limits Granice modelu wykorzystywane przy tworzeniu wpisu.
+ * @param costUsd Koszt odpowiedzi w dolarach amerykańskich; domyślnie zero.
+ */
 function addUsage(
   totals: UsageTotals,
   model: string,
@@ -92,6 +120,12 @@ function addUsage(
   entry.costUSD += costUsd;
 }
 
+/**
+ * Przekształca sumy zużycia tury na obiekt w kształcie pola `usage` wiersza wyniku.
+ *
+ * @param totals Sumy zużycia tokenów tury.
+ * @returns Obiekt zużycia w kształcie oczekiwanym w wierszu wyniku.
+ */
 function usageObject(totals: UsageTotals): Record<string, unknown> {
   return {
     input_tokens: totals.input,
@@ -131,7 +165,12 @@ function replyText(message: Message | undefined): string {
     .join("");
 }
 
-/** Zwraca rodzaj ostatniego bloku wiadomości albo `none`, gdy wiadomość nie ma treści. */
+/**
+ * Zwraca rodzaj ostatniego bloku wiadomości.
+ *
+ * @param message Wiadomość albo wartość niezdefiniowana.
+ * @returns Rodzaj ostatniego bloku wiadomości albo `none`, gdy wiadomość nie ma treści.
+ */
 function lastBlockType(message: Message | undefined): string {
   return message?.content.at(-1)?.type ?? "none";
 }
@@ -144,12 +183,25 @@ function interruptDiagnostic(message: Message | undefined): string {
   return `[ede_diagnostic] result_type=${type} last_content_type=${last} stop_reason=${reason}`;
 }
 
+/**
+ * Wyznacza przyczynę zakończenia tury na podstawie sposobu jej zakończenia.
+ *
+ * @param end Sposób zakończenia tury.
+ * @returns Przyczyna zakończenia tury właściwa dla wiersza wyniku.
+ */
 function terminalReasonOf(end: TurnEnd): TerminalReason {
   if (end.kind === "completed") return "completed";
   if (end.kind === "max_turns") return "max_turns";
   return end.kind === "aborted" ? "aborted_streaming" : "api_error";
 }
 
+/**
+ * Buduje wspólną część wiersza wyniku niezależną od sposobu zakończenia tury.
+ *
+ * @param summary Dane tury potrzebne do zbudowania wiersza wyniku.
+ * @param isError Znacznik wyniku błędnego.
+ * @returns Wspólna część wiersza wyniku.
+ */
 function resultBase(summary: TurnSummary, isError: boolean) {
   return {
     type: "result" as const,
@@ -228,6 +280,12 @@ interface InitInfo {
   sessionId: string;
 }
 
+/**
+ * Buduje wiersz `system/init` zapowiadający turę.
+ *
+ * @param info Dane inicjalizacji sesji.
+ * @returns Wiersz inicjalizacji przeznaczony dla klienta.
+ */
 function buildInit(info: InitInfo): InitRow {
   return {
     type: "system",
@@ -260,3 +318,11 @@ export {
   buildInit,
 };
 export type { UsageTotals, ModelLimits, TurnEnd, TurnSummary, InitInfo };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/loader (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł rozwiązuje ścieżkę pliku z poszanowaniem kontroli dostępu,
+//   wczytuje treść pliku tekstowego z pamięci podręcznej sesji albo z dysku z przestrzeganiem
+//   limitów rozmiaru oraz wyznacza elementy strukturalne pliku. Dekodowanie treści odrzuca
+//   dane niebędące tekstem w kodowaniu UTF-8.
+// Zależności: moduł `node:fs`, klasa błędu i typ kontekstu z sektora rdzenia narzędzi,
+//   funkcje przetwarzania tekstu z programu bezpieczeństwa oraz moduły `common`, `settings`
+//   i `state` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, statSync } from "node:fs";
 import type { Stats } from "node:fs";
@@ -19,6 +30,7 @@ interface LoadedFile extends CachedFile {
   fromCache: boolean;
 }
 
+/** Zlokalizowany plik gotowy do odczytu: rozwiązana ścieżka bezwzględna oraz metadane systemu plików. */
 interface Located {
   path: string;
   stats: Stats;
@@ -38,6 +50,14 @@ function locate(context: ToolContext, raw: string): Located {
   return { path, stats };
 }
 
+/**
+ * Dekoduje surowe bajty pliku jako tekst w kodowaniu UTF-8, pomijając znacznik kolejności bajtów.
+ *
+ * @param path Bezwzględna ścieżka pliku wykorzystywana w komunikacie błędu.
+ * @param data Surowe bajty treści pliku.
+ * @returns Zdekodowany tekst pliku.
+ * @throws Błąd narzędzia klasy `binary_file`, gdy treści nie da się zdekodować jako tekst UTF-8.
+ */
 function decode(path: string, data: Uint8Array): string {
   const body = data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf ? data.subarray(3) : data;
   const text = decodeText(body);
@@ -77,3 +97,11 @@ function elementsOf(context: ToolContext, file: LoadedFile): Element[] {
 
 export { locate, loadText, elementsOf };
 export type { LoadedFile, Located };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

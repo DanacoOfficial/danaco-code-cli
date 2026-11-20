@@ -1,10 +1,24 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/select (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wybiera fragmenty treści: sekcję wyznaczoną nagłówkiem, akapity
+//   dopasowane do wzorca oraz wartości wskazane ścieżką w dokumencie JSON, i zgłasza błąd
+//   braku dopasowania wraz z podpowiedzią dostępnych nagłówków.
+// Zależności: klasa błędu z modułu `url` oraz typ bloku z modułu `renderer` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { WebError } from "./url.ts";
 import type { Block } from "./renderer.ts";
 
+/**
+ * Limity wyboru fragmentów treści: pole `findMaxLength` ogranicza długość wzorca
+ * wyszukiwania, pole `matchMaxChars` wielkość przeszukiwanego obszaru, pole `jsonPrettyMax`
+ * próg sformatowanego zapisu JSON, a pola `sectionHintHeadings` oraz `sectionHintChars`
+ * liczbę i długość nagłówków w podpowiedzi przy braku dopasowania.
+ */
 interface SelectLimits {
   findMaxLength: number;
   matchMaxChars: number;
@@ -141,3 +155,11 @@ function dumpJson(value: unknown, prettyMax: number): string {
 
 export { pickSection, compilePattern, pickMatches, jsonSelect, dumpJson };
 export type { SelectLimits };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

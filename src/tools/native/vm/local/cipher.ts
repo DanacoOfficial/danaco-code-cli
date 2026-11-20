@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/cipher — implementacja szyfru blokowego DES na potrzeby uwierzytelnienia ekranu zdalnego.
+ *
+ * Odpowiedzialność: moduł realizuje szyfr blokowy DES w trybie pojedynczego bloku oraz składa odpowiedź na
+ * wyzwanie uwierzytelnienia protokołu ekranu zdalnego, stosując wymaganą przez ten protokół zamianę kolejności
+ * bitów klucza.
+ *
+ * Zależności: moduł nie korzysta z zależności zewnętrznych.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 /** Pozycje bitów tablic DES (FIPS 46-3) liczone od 1, bit 1 to najstarszy bit bloku. */
 const KEY_PERMUTATION = [
@@ -35,12 +46,14 @@ const CHALLENGE_BYTES = 16;
 
 type Bits = number[];
 
+/** Rozkłada ciąg bajtów na listę bitów, poczynając od najstarszego bitu każdego bajtu. */
 function toBits(bytes: Uint8Array): Bits {
   const bits: Bits = [];
   for (const byte of bytes) for (let bit = 7; bit >= 0; bit -= 1) bits.push((byte >> bit) & 1);
   return bits;
 }
 
+/** Składa listę bitów w ciąg bajtów, poczynając od najstarszego bitu każdego bajtu. */
 function fromBits(bits: Bits): Uint8Array {
   const bytes = new Uint8Array(bits.length / 8);
   bits.forEach((bit, index) => {
@@ -49,14 +62,17 @@ function fromBits(bits: Bits): Uint8Array {
   return bytes;
 }
 
+/** Przestawia bity według tablicy pozycji liczonych od jedności. */
 function permute(bits: Bits, table: readonly number[]): Bits {
   return table.map((position) => bits[position - 1] ?? 0);
 }
 
+/** Przesuwa cyklicznie listę bitów w lewo o zadaną liczbę pozycji. */
 function rotate(bits: Bits, count: number): Bits {
   return [...bits.slice(count), ...bits.slice(0, count)];
 }
 
+/** Wyprowadza zestaw podkluczy rund algorytmu DES z klucza głównego. */
 function subkeys(key: Uint8Array): Bits[] {
   const selected = permute(toBits(key), KEY_PERMUTATION);
   let left = selected.slice(0, 28);
@@ -68,6 +84,7 @@ function subkeys(key: Uint8Array): Bits[] {
   });
 }
 
+/** Wykonuje funkcję rundy DES: rozszerzenie połowy bloku, połączenie z podkluczem, podstawienie oraz permutację. */
 function feistel(half: Bits, subkey: Bits): Bits {
   const mixed = permute(half, EXPANSION).map((bit, index) => bit ^ (subkey[index] ?? 0));
   const output: Bits = [];
@@ -81,7 +98,14 @@ function feistel(half: Bits, subkey: Bits): Bits {
   return permute(output, PERMUTATION);
 }
 
-/** Szyfruje jeden blok 8 bajtów kluczem 8 bajtów (DES, tryb ECB). */
+/**
+ * Szyfruje pojedynczy blok ośmiu bajtów kluczem ośmiu bajtów algorytmem DES w trybie pojedynczego bloku.
+ *
+ * @param key Klucz o długości ośmiu bajtów.
+ * @param block Blok danych o długości ośmiu bajtów.
+ * @returns Zaszyfrowany blok ośmiu bajtów.
+ * @throws RangeError, gdy klucz albo blok nie ma ośmiu bajtów.
+ */
 function encryptBlock(key: Uint8Array, block: Uint8Array): Uint8Array {
   if (key.length !== BLOCK_BYTES || block.length !== BLOCK_BYTES) throw new RangeError("DES: klucz i blok mają po " + BLOCK_BYTES + " bajtów");
   const permuted = permute(toBits(block), INITIAL_PERMUTATION);
@@ -95,6 +119,7 @@ function encryptBlock(key: Uint8Array, block: Uint8Array): Uint8Array {
   return fromBits(permute([...right, ...left], FINAL_PERMUTATION));
 }
 
+/** Odwraca kolejność bitów w pojedynczym bajcie. */
 function reverseBits(byte: number): number {
   let result = 0;
   for (let bit = 0; bit < 8; bit += 1) result |= ((byte >> bit) & 1) << (7 - bit);
@@ -102,8 +127,14 @@ function reverseBits(byte: number): number {
 }
 
 /**
- * Odpowiedź na wyzwanie VNC Authentication: hasło (UTF-8) ucięte albo dopełnione zerami do 8 bajtów,
- * w każdym bajcie odwrócona kolejność bitów (odstępstwo serwerów VNC od DES), oba bloki wyzwania osobno.
+ * Składa odpowiedź na wyzwanie uwierzytelnienia protokołu ekranu zdalnego. Hasło w kodowaniu UTF-8 jest ucinane
+ * albo dopełniane zerami do ośmiu bajtów, w każdym bajcie klucza odwracana jest kolejność bitów zgodnie z
+ * odstępstwem serwerów ekranu zdalnego od algorytmu DES, a oba bloki wyzwania szyfrowane są niezależnie.
+ *
+ * @param password Hasło dostępu do ekranu zdalnego.
+ * @param challenge Wyzwanie o długości szesnastu bajtów.
+ * @returns Odpowiedź o długości szesnastu bajtów.
+ * @throws RangeError, gdy wyzwanie nie ma szesnastu bajtów.
  */
 function vncAuthResponse(password: string, challenge: Uint8Array): Uint8Array {
   if (challenge.length !== CHALLENGE_BYTES) throw new RangeError("VNC: wyzwanie ma " + CHALLENGE_BYTES + " bajtów");
@@ -116,3 +147,11 @@ function vncAuthResponse(password: string, challenge: Uint8Array): Uint8Array {
 }
 
 export { encryptBlock, vncAuthResponse };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

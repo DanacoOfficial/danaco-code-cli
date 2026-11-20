@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/fetch (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie pobierania adresów, które sprowadza zasoby
+//   spod adresów http oraz https i renderuje ich treść w wielu postaciach wynikowych, w
+//   tym w trybie równoległego pobrania wielu adresów w jednym wyniku.
+// Zależności: klasa błędu oraz typy z sektora współdzielonego narzędzi natywnych, a także
+//   moduły `args`, `config`, `http`, `render`, `runtime`, `single` i `url` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, errorText } from "../core/index.ts";
 import type { EnvSource, JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
@@ -299,3 +308,11 @@ function fetchTool(deps: WebDeps = {}): ToolDefinition {
 
 export { FETCH, fetchTool, parallel, sharedBody };
 export type { WebDeps };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

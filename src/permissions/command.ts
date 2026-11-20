@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Walidacja poleceń powłoki dla trybu acceptEdits i rozpoznanie poleceń tylko do odczytu dla trybu
-// plan: rozbiór powłoki, lista poleceń z konfiguracji oraz kontrola argumentów i przekierowań.
+// -----------------------------------------------------------------------------
+// Moduł: command (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł waliduje polecenia powłoki dla trybu akceptacji edycji oraz rozpoznaje
+//   polecenia tylko do odczytu dla trybu planowania, wykonując rozbiór polecenia, odczyt list poleceń
+//   z konfiguracji oraz kontrolę argumentów i przekierowań.
+// Zależności: moduł korzysta z funkcji readGroup modułu config, z grupy PERMISSION, z funkcji
+//   budujących analizator poleceń modułu shell-parser, z funkcji oraz profilu bezpieczeństwa modułu
+//   shell-safety, a także z typów modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -18,7 +24,14 @@ const SEPARATORS = /\s*(?:&&|\|\||[;|]|\n)\s*/;
 
 const SIMPLE_ARGUMENT = /^['"]?[\w./~@=:+-]+['"]?$/;
 
-/** Opcje z grupy PERMISSION; bez funkcji zakresu działa kontrola leksykalna. */
+/**
+ * Buduje zestaw opcji walidacji poleceń dla trybu akceptacji edycji na podstawie grupy konfiguracji
+ * PERMISSION. Bez przekazanej funkcji zakresu stosowana jest kontrola leksykalna.
+ *
+ * @param env źródło zmiennych konfiguracji.
+ * @param scope Opcjonalna funkcja kontroli zakresu ścieżek.
+ * @returns Zestaw opcji walidacji poleceń dla trybu akceptacji edycji.
+ */
 function acceptEditsOptionsFromConfig(env: EnvSource, scope?: PathScopeCheck): AcceptEditsOptions {
   const values = readGroup(PERMISSION, env);
   const options: AcceptEditsOptions = {
@@ -37,6 +50,7 @@ const DEFAULT_ANALYZER = createCommandAnalyzer(shellLimitsFromConfig({}));
 const BLOCKED_OPTIONS: ReadonlySet<string> = new Set(DEFAULT_BLOCKED_OPTIONS);
 const EMPTY: ReadonlySet<string> = new Set();
 
+/** Zbiór nazw poleceń uznawanych za bezpieczne w domyślnym zestawie opcji walidacji. */
 const AUTO_EDIT_SAFE: ReadonlySet<string> = DEFAULT_OPTIONS.safeCommands ?? EMPTY;
 
 function profileOf(options: AcceptEditsOptions, readOnly: boolean): SafetyProfile {
@@ -60,16 +74,38 @@ function isSafe(command: string, options: AcceptEditsOptions, readOnly: boolean)
   }
 }
 
-/** Zwraca allow tylko dla polecenia rozebranego w całości i bezpiecznego w zakresie. */
+/**
+ * Waliduje polecenie powłoki dla trybu akceptacji edycji, zwracając zezwolenie wyłącznie dla
+ * polecenia rozebranego w całości i bezpiecznego w zakresie; w pozostałych przypadkach żądanie jest
+ * przepuszczane do dalszej oceny.
+ *
+ * @param command Treść polecenia powłoki.
+ * @param options Opcje walidacji polecenia.
+ * @returns Wartość „allow” dla polecenia bezpiecznego albo „passthrough” w pozostałych przypadkach.
+ */
 function validateForAcceptEdits(command: string, options: AcceptEditsOptions = {}): "allow" | "passthrough" {
   return isSafe(command, options, false) ? "allow" : "passthrough";
 }
 
-/** Polecenie tylko do odczytu: bez poleceń zapisu i bez przekierowania zapisu poza cele bezpieczne. */
+/**
+ * Ustala, czy polecenie powłoki jest poleceniem tylko do odczytu, to znaczy nie zawiera poleceń
+ * zapisu ani przekierowania zapisu poza cele uznane za bezpieczne.
+ *
+ * @param command Treść polecenia powłoki.
+ * @param options Opcje walidacji polecenia.
+ * @returns Wartość logiczna „prawda”, gdy polecenie jest poleceniem tylko do odczytu.
+ */
 function isReadOnlyCommand(command: string, options: AcceptEditsOptions = {}): boolean {
   return isSafe(command, options, true);
 }
 
+/**
+ * Dzieli złożone polecenie powłoki na segmenty rozdzielone operatorami sekwencji i potoku oraz usuwa
+ * segmenty puste.
+ *
+ * @param command Treść polecenia powłoki.
+ * @returns Lista niepustych segmentów polecenia.
+ */
 function splitCommands(command: string): string[] {
   return command
     .split(SEPARATORS)
@@ -77,11 +113,24 @@ function splitCommands(command: string): string[] {
     .filter((segment) => segment.length > 0);
 }
 
+/**
+ * Zwraca nazwę polecenia będącą pierwszym członem segmentu.
+ *
+ * @param segment Segment polecenia powłoki.
+ * @returns Nazwa polecenia albo pusty łańcuch, gdy segment nie zawiera członu.
+ */
 function baseCommand(segment: string): string {
   const [head] = segment.split(/\s+/);
   return head ?? "";
 }
 
+/**
+ * Ustala, czy wszystkie argumenty segmentu są argumentami prostymi, to znaczy złożonymi wyłącznie ze
+ * znaków dopuszczonych dla prostego argumentu.
+ *
+ * @param segment Segment polecenia powłoki.
+ * @returns Wartość logiczna „prawda”, gdy wszystkie argumenty są proste.
+ */
 function touchIsSimple(segment: string): boolean {
   const parts = segment.split(/\s+/).slice(1);
   return parts.every((part) => SIMPLE_ARGUMENT.test(part));
@@ -96,3 +145,11 @@ export {
   isReadOnlyCommand,
   acceptEditsOptionsFromConfig,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

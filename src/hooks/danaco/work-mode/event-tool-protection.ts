@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-tool-protection.
 //
-// Ochrona klienta, transkryptu i konfiguracji przed poleceniami modelu przy wywołaniu narzędzia.
+// Odpowiedzialność: moduł chroni proces klienta, transkrypt oraz konfigurację przed poleceniami
+// modelu przy wywołaniu narzędzia — rozpoznaje polecenia mogące zakończyć proces klienta, zapisać do
+// deskryptora innego procesu, zmodyfikować transkrypt albo wyłączyć mechanizmy ochronne.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config (grupy zmiennych), moduły python-regex,
+// python-path, guards/secrets-guard oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { statSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -44,11 +51,18 @@ const KILL_SUBSTITUTION = pythonRegex(String.raw`(?<![\w-])kill\b[^\n;|&]*[$` + 
 const INTEGER_ARGUMENT = pythonRegex(String.raw`^(?:-?\d+)$`);
 const CODE_CLI_PLUGIN_VERB = ["disable", "uninstall", "remove", "rm", "marketplace"];
 
+/** Zależności ochrony: zależności reguł oraz dostęp do zbioru identyfikatorów procesów nadrzędnych. */
 interface ProtectionDeps {
   readonly rules: RulesDeps;
   readonly ancestors: () => ReadonlySet<number>;
 }
 
+/**
+ * Wyodrębnia człony polecenia z rozpoznanej struktury polecenia powłoki.
+ *
+ * @param command Rozpoznana struktura polecenia.
+ * @returns Tablica członów polecenia.
+ */
 function words(command: R.ParsedCommand): string[] {
   return command[0];
 }
@@ -258,3 +272,8 @@ function protectsMechanism(deps: ProtectionDeps, tool: string, input: PyDict, sh
 
 export { PROTECTION, PATHS_FILE, TRANSCRIPT_CLIENT, relatedFromState, withSource, killingClient, trustedProgram, writeToClient, writesToTranscript, protectedWriteTarget, protectsMechanism };
 export type { ProtectionDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

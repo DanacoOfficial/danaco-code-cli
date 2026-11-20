@@ -1,81 +1,68 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
-# Skille (src/skills)
+# Umiejętności (src/skills)
 
-Skill to plik `SKILL.md` z nagłówkiem frontmatter i treścią instrukcji. Narzędzie `Skill` podstawia
-`$ARGUMENTS` oraz token katalogu skilla i udostępnia treść modelowi. Skill z katalogu to treść
-zewnętrzna: jego `allowed-tools` przechodzą przez bramkę uprawnień, nie omijają jej.
+Umiejętność to plik `SKILL.md` złożony z nagłówka frontmatter oraz treści instrukcji. Narzędzie `Skill` podstawia wartość `$ARGUMENTS` oraz token katalogu umiejętności i udostępnia treść modelowi. Umiejętność pochodząca z katalogu stanowi treść zewnętrzną, dlatego jej pole `allowed-tools` przechodzi przez bramkę uprawnień i jej nie omija.
 
 Katalog kodu: `src/skills`.
 
 ## Odkrywanie katalogów
 
-`discovery.ts` (`discoverSkillDirectories`) zbiera katalogi w kolejności pierwszy-wygrywa:
+Moduł `discovery.ts` (`discoverSkillDirectories`) zbiera katalogi w kolejności, w której pierwsze wystąpienie ma pierwszeństwo:
 
 1. Katalog projektu `<cwd>/.danaco/skills` (nazwa z `DANACO_SKILLS_PROJECT_DIR_NAME`).
 2. Katalog użytkownika `DANACO_SKILLS_USER_DIR` (domyślnie `~/.danaco/skills`).
-3. Lista `DANACO_SKILLS_DIRS`.
-4. Katalogi skilli z pluginów (przez interfejs podsystemu pluginów).
+3. Lista katalogów `DANACO_SKILLS_DIRS`.
+4. Katalogi umiejętności z pluginów, udostępniane przez interfejs podsystemu pluginów.
 
-Przy powtórzonej nazwie zachowywane jest **pierwsze** wystąpienie (`loader.ts`), więc skill projektu
-przesłania skill użytkownika. Zasada jest celowa i udokumentowana tutaj.
+Przy powtórzonej nazwie zachowywane jest pierwsze wystąpienie (`loader.ts`), dlatego umiejętność projektu przesłania umiejętność użytkownika. Zasada ta jest celowa.
 
 ## Format i parser frontmatter
 
-`frontmatter.ts` to pełny parser: bloki `>`/`|`, listy `[...]` i wieloliniowe, mapy, cytowania.
-`metadata.ts` rozpoznaje pola nagłówka:
+Moduł `frontmatter.ts` jest pełnym parserem obsługującym bloki `>` oraz `|`, listy `[...]` i listy wieloliniowe, mapy oraz cytowania. Moduł `metadata.ts` rozpoznaje pola nagłówka:
 
-- `name`, `description` — nazwa i opis.
-- `allowed-tools` — lista narzędzi do nadania uprawnień.
+- `name`, `description` — nazwa oraz opis.
+- `allowed-tools` — lista narzędzi, dla których nadawane są uprawnienia.
 - `model` — preferowany model.
-- `when_to_use` — wskazówka doboru (używana przez `SearchSkills` / `SuggestSkills`).
-- `user-invocable` — czy użytkownik może wywołać skill.
+- `when_to_use` — wskazówka doboru wykorzystywana przez `SearchSkills` oraz `SuggestSkills`.
+- `user-invocable` — wartość rozstrzygająca, czy użytkownik może wywołać umiejętność.
 - `disable-model-invocation` — blokada wywołania przez model.
 - `argument-hint` — podpowiedź argumentów.
 - `version`, `license`, `compatibility`, `metadata`, `paths`.
 
-Zepsuty frontmatter (blok między `---` nie parsuje się) powoduje odrzucenie wszystkich pól: nazwa
-spada do nazwy katalogu, opis do pierwszej linii treści.
+Uszkodzony frontmatter, czyli blok między znacznikami `---`, którego nie da się sparsować, powoduje odrzucenie wszystkich pól: nazwa przyjmuje wartość nazwy katalogu, a opis przyjmuje pierwszy wiersz treści.
 
 ## Narzędzie Skill
 
-`tool.ts` buduje `skillText`: podstawia `$ARGUMENTS` oraz `${DANACO_SKILL_DIR}` (katalog skilla) obok
-nagłówka „Base directory”. `disable-model-invocation` blokuje wywołanie przez model (czytelny
-komunikat). `user-invocable` filtruje listę skilli widoczną dla modelu.
+Moduł `tool.ts` buduje `skillText`: podstawia wartość `$ARGUMENTS` oraz `${DANACO_SKILL_DIR}` (katalog umiejętności) obok nagłówka „Base directory”. Pole `disable-model-invocation` blokuje wywołanie przez model i zwraca czytelny komunikat, a pole `user-invocable` filtruje listę umiejętności widoczną dla modelu.
 
-## Nadawanie uprawnień z allowed-tools
+## Nadawanie uprawnień z pola allowed-tools
 
-`granting.ts` (`grantsForSkill`, `isToolAllowedByGrants`) tłumaczy `allowed-tools` na zakresowe
-zezwolenia, które ma nadawać bramka uprawnień przy uruchomieniu skilla (nie omijając bramki).
+Moduł `granting.ts` (`grantsForSkill`, `isToolAllowedByGrants`) przekłada pole `allowed-tools` na zakresowe zezwolenia, które bramka uprawnień nadaje przy uruchomieniu umiejętności, nie omijając przy tym bramki.
 
-Status `partial`: dane grantów i pole `allowedTools` narzędzia `Skill` są wyliczane, lecz realne
-nadanie przez bramkę nie jest wpięte, bo sektor uprawnień jest poza tym worktree. Luka funkcjonalna,
-nie przełamanie bramki.
+Status częściowy: dane grantów oraz pole `allowedTools` narzędzia `Skill` są wyliczane, lecz rzeczywiste nadanie przez bramkę nie jest jeszcze wpięte, ponieważ sektor uprawnień znajduje się poza tym worktree. Jest to luka funkcjonalna, a nie przełamanie bramki.
 
 ## Nadpisania w ustawieniach
 
-`overrides.ts` obsługuje mapę `skillOverrides` (name → `on` | `name-only` | `user-invocable-only` |
-`off`) oraz skrót `DANACO_SKILLS_DISABLED` dla samego „off”. Wyłączony skill daje czytelny komunikat.
+Moduł `overrides.ts` obsługuje mapę `skillOverrides` (nazwa na wartość `on`, `name-only`, `user-invocable-only` albo `off`) oraz skrót `DANACO_SKILLS_DISABLED` odpowiadający wartości `off`. Wyłączona umiejętność zwraca czytelny komunikat.
 
-Status `partial`: Code CLI używa obecnie skrótu `DANACO_SKILLS_DISABLED`; pełna mapa name → tryb z
-ustawień wymaga akcesora w `settings` i jest odroczona.
+Status częściowy: Code CLI korzysta obecnie ze skrótu `DANACO_SKILLS_DISABLED`, a pełna mapa nazwy na tryb z ustawień wymaga akcesora w module `settings` i jest odroczona do kolejnego etapu.
 
 ## Diagnostyka i przeładowanie
 
-- `doctor.ts` (`runSkillDoctor`, `isFrontmatterBroken`) — `/skill-doctor` wykrywa zepsuty frontmatter.
-- `reload-skills` — `slash.ts` mapuje efekt `reload` na `reloadSkills`; przebudowa narzędzi `Skill`,
-  `ListSkills`, `SearchSkills`, `SuggestSkills`, `ProposeSkills` (z `ToolRegistry.unregister`).
+- `doctor.ts` (`runSkillDoctor`, `isFrontmatterBroken`) obsługuje polecenie `/skill-doctor`, które wykrywa uszkodzony frontmatter.
+- `reload-skills` — moduł `slash.ts` odwzorowuje efekt `reload` na operację `reloadSkills`, która przebudowuje narzędzia `Skill`, `ListSkills`, `SearchSkills`, `SuggestSkills` oraz `ProposeSkills` (z użyciem `ToolRegistry.unregister`).
 
 ## Narzędzia modelu
 
-`catalog-tools.ts`:
+Moduł `catalog-tools.ts` udostępnia:
 
-- `ListSkills` — wykaz z `whenToUse` i `argumentHint`.
-- `SearchSkills`, `SuggestSkills` — dopasowanie po opisie i `when_to_use`.
-- `ProposeSkills` — propozycja nowych skilli.
+- `ListSkills` — wykaz wraz z polami `whenToUse` oraz `argumentHint`.
+- `SearchSkills`, `SuggestSkills` — dopasowanie według opisu oraz pola `when_to_use`.
+- `ProposeSkills` — propozycja nowych umiejętności.
 
 ## Bezpieczeństwo
 
-- Skill z katalogu nie nadaje zaufania; `allowed-tools` przechodzą przez bramkę uprawnień.
-- `disable-model-invocation` odbiera modelowi możliwość wywołania skilla.
-- Odkrywanie i nadpisania rozstrzygają widoczność skilla w sesji.
+- Umiejętność pochodząca z katalogu nie nadaje zaufania; pole `allowed-tools` przechodzi przez bramkę uprawnień.
+- Pole `disable-model-invocation` odbiera modelowi możliwość wywołania umiejętności.
+- Odkrywanie oraz nadpisania rozstrzygają widoczność umiejętności w sesji.

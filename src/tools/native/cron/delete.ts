@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie CronDelete Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie usuwające, wstrzymujące oraz wznawiające zadania harmonogramu
+// sesji, z podglądem oraz planem wykonania dla operacji obejmujących więcej niż jedno zadanie.
+// Zależności: moduł korzysta z funkcji definiującej narzędzie poleceń oraz typów rdzenia narzędzi, z modułu
+// bezpieczeństwa, a także z modułów render, schedule, scheduler i store programu harmonogramu.
 
 import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
@@ -20,11 +27,13 @@ const TARGETS: Record<string, JsonSchemaProperty> = {
   all: { type: "boolean", description: "Obejmuje wszystkie zadania sesji; usunięcie wymaga podglądu i plan_id. Domyślnie false." },
 };
 
+/** Wynik wyboru zadań do operacji: wskazane definicje oraz znacznik operacji obejmującej wiele zadań. */
 interface Selection {
   tasks: TaskDefinition[];
   mass: boolean;
 }
 
+/** Wybiera zadania na podstawie dokładnie jednego z pól wejściowych (id, ids albo all) i weryfikuje ich istnienie. */
 function select(input: Record<string, unknown>, scheduler: Scheduler): Selection {
   const everything = input["all"] === true;
   const many = Array.isArray(input["ids"]) ? [...new Set(input["ids"] as string[])] : null;
@@ -38,10 +47,12 @@ function select(input: Record<string, unknown>, scheduler: Scheduler): Selection
   return { tasks: wanted.flatMap((id) => scheduler.task(id)?.definition ?? []), mass: wanted.length > 1 };
 }
 
+/** Buduje dane strukturalne wskazanych zadań na potrzeby wyniku narzędzia. */
 function rows(tasks: readonly TaskDefinition[], scheduler: Scheduler, now: number): Record<string, unknown>[] {
   return tasks.map((task) => taskData(task, scheduler.runtimeOf(task.id), now));
 }
 
+/** Tworzy plan usunięcia wskazanych zadań i zwraca jego podgląd bez trwałej zmiany; wykonanie wymaga ponownego wywołania z identyfikatorem planu. */
 function previewDelete(input: Record<string, unknown>, tasks: TaskDefinition[], scheduler: Scheduler, context: ToolContext): ToolResult {
   const now = context.clock.now();
   if (tasks.length === 0) return { text: "brak zadań", data: [] };
@@ -81,6 +92,7 @@ async function executeDelete(input: Record<string, unknown>, tasks: TaskDefiniti
   return present(input, data.map((row) => ({ ...row, state: "deleted", operation: operation?.id ?? null })), ["usunięto " + subject + undo + (stopped.length === 0 ? "" : " zatrzymano " + stopped.join(", "))]);
 }
 
+/** Usuwa zadania: pojedyncze od razu, a obejmujące wiele zadań przez podgląd z planem, który wykonuje kolejne wywołanie. */
 async function deleteTasks(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const scheduler = schedulerFor(context);
   if (typeof input["plan_id"] === "string") {
@@ -147,3 +159,9 @@ const cronDelete = defineCommandTool({
 });
 
 export { cronDelete };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

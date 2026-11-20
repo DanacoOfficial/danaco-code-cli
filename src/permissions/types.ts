@@ -1,34 +1,49 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Typy wspólne sektora uprawnień: reguły, żądanie, aktualizacje, ustawienia oraz interfejsy i porty
-// łączące moduły sektora z bramką. Plik nie zawiera logiki.
+// -----------------------------------------------------------------------------
+// Moduł: types (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł gromadzi typy wspólne sektora uprawnień, obejmujące reguły, żądanie,
+//   aktualizacje, ustawienia oraz interfejsy i porty łączące moduły sektora z bramką; moduł nie
+//   zawiera logiki wykonywalnej.
+// Zależności: moduł korzysta z typu Result sektora współdzielonego oraz z typów trybów modułu modes.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Result } from "../shared/index.ts";
 import type { ExternalPermissionMode, ModeConstraints, PermissionMode } from "./modes.ts";
 
-/** Źródło reguły: warstwa ustawień, argument wiersza poleceń albo sesja. */
+/** Źródło reguły uprawnień wskazujące warstwę ustawień, argument wiersza polecenia albo sesję. */
 type RuleSource = "user" | "project" | "local" | "flag" | "managed" | "cliArg" | "session";
 
+/** Skutek reguły uprawnień: zezwolenie, odmowa albo pytanie. */
 type RuleEffect = "allow" | "deny" | "ask";
 
-/** Wzorzec nazwy narzędzia i specyfikator po zdjęciu znaków ucieczki. */
+/**
+ * Wartość reguły obejmująca wzorzec nazwy narzędzia oraz specyfikator po zdjęciu znaków ucieczki.
+ */
 interface RuleValue {
   tool: string;
   content?: string;
 }
 
-/** `root` to korzeń źródła ustawień dla kotwicy „/” specyfikatora ścieżki. */
+/**
+ * Reguła uprawnień rozszerzająca wartość reguły o jej źródło, skutek oraz opcjonalny korzeń źródła
+ * ustawień wykorzystywany jako kotwica „/” specyfikatora ścieżki.
+ */
 interface PermissionRule extends RuleValue {
   source: RuleSource;
   effect: RuleEffect;
   root?: string;
 }
 
+/** Rodzaj skutku ubocznego wywołania: odczyt, zapis, wykonanie albo dostęp sieciowy. */
 type SideEffectKind = "read" | "write" | "exec" | "network";
 
+/**
+ * Żądanie uprawnień. Pole `tool` zawiera nazwę narzędzia, pole `input` jego wejście, a pola
+ * opcjonalne wskazują serwer MCP, polecenie, treść oraz rodzaj skutku ubocznego.
+ */
 interface PermissionRequest {
   tool: string;
   input: unknown;
@@ -38,22 +53,29 @@ interface PermissionRequest {
   sideEffects?: SideEffectKind;
 }
 
+/** Rodzaj dostępu do ścieżki: odczyt albo zapis. */
 type PathAccess = "read" | "write";
 
-/** Ścieżka kanoniczna żądania z rodzajem dostępu. */
+/** Kanoniczna ścieżka żądania wraz z rodzajem dostępu. */
 interface SubjectPath {
   path: string;
   access: PathAccess;
 }
 
-/** `allowEligible` równe false wyklucza dopasowanie zezwolenia; `inner` to zapisy polecenia opakowanego dla reguł odmowy i pytania. */
+/**
+ * Polecenie składowe podmiotu żądania. Pole `allowEligible` o wartości fałsz wyklucza dopasowanie
+ * zezwolenia, a pole `inner` niesie zapisy polecenia opakowanego widoczne dla reguł odmowy i pytania.
+ */
 interface SubjectCommand {
   text: string;
   allowEligible: boolean;
   inner?: readonly string[];
 }
 
-/** Fakty żądania, do których dopasowywane są reguły. */
+/**
+ * Fakty żądania, do których dopasowywane są reguły, obejmujące nazwę narzędzia, polecenia składowe,
+ * kompletność rozbioru, ścieżki, host oraz treść.
+ */
 interface RuleSubject {
   tool: string;
   commands?: readonly SubjectCommand[];
@@ -63,19 +85,24 @@ interface RuleSubject {
   content?: string;
 }
 
-/** Kotwice specyfikatorów ścieżek i kanonizacja. */
+/**
+ * Środowisko dopasowania reguł obejmujące katalog roboczy, katalog domowy oraz funkcję
+ * rozwiązywania ścieżek stosowaną przy kanonizacji kotwic specyfikatorów.
+ */
 interface MatchEnvironment {
   cwd: string;
   home: string;
   resolver: PathResolver;
 }
 
+/** Wynik dopasowania reguł obejmujący skutek, dopasowaną regułę oraz jej źródło. */
 interface RuleVerdict {
   effect: RuleEffect;
   rule: PermissionRule;
   source: RuleSource;
 }
 
+/** Kod błędu składni reguły wskazujący rodzaj niepoprawnego zapisu. */
 type RuleSyntaxErrorCode =
   | "empty"
   | "malformed"
@@ -85,18 +112,26 @@ type RuleSyntaxErrorCode =
   | "mcp-content"
   | "wildcard-tool";
 
+/**
+ * Błąd składni reguły. Pole `code` wskazuje rodzaj błędu, pole `message` jego opis, a pole `text`
+ * zapis reguły, którego dotyczy błąd.
+ */
 interface RuleSyntaxError {
   code: RuleSyntaxErrorCode;
   message: string;
   text: string;
 }
 
-/** Rozbiór i zapis reguły przekazywany modułom, które czytają i utrwalają reguły. */
+/**
+ * Kodek reguł przekazywany modułom, które odczytują i utrwalają reguły; metoda `parse` rozbiera
+ * zapis tekstowy, a metoda `format` zapisuje wartość reguły.
+ */
 interface RuleCodec {
   parse(text: string, effect: RuleEffect): Result<RuleValue, RuleSyntaxError>;
   format(value: RuleValue): string;
 }
 
+/** Rodzaj konstrukcji powłoki rozpoznanej podczas rozbioru polecenia. */
 type ShellConstruct =
   | "pipeline"
   | "list"
@@ -113,9 +148,13 @@ type ShellConstruct =
   | "assignment"
   | "compound";
 
+/** Rodzaj przekierowania: plik, deskryptor albo treść wbudowana. */
 type RedirectKind = "file" | "descriptor" | "inline";
 
-/** `access` występuje tylko dla celu będącego plikiem. */
+/**
+ * Przekierowanie polecenia powłoki. Pole `access` występuje wyłącznie dla celu będącego plikiem, a
+ * pole `descriptor` niesie numer deskryptora, gdy został podany.
+ */
 interface ShellRedirect {
   operator: string;
   kind: RedirectKind;
@@ -125,13 +164,20 @@ interface ShellRedirect {
   access?: PathAccess;
 }
 
+/**
+ * Przypisanie zmiennej poprzedzające polecenie. Pole `literal` wskazuje, że wartość nie zależy od
+ * rozwinięć powłoki.
+ */
 interface ShellAssignment {
   name: string;
   value: string;
   literal: boolean;
 }
 
-/** `nested` oznacza pochodzenie z podstawienia albo podpowłoki. */
+/**
+ * Polecenie proste rozpoznane w rozbiorze. Pole `nested` oznacza pochodzenie z podstawienia albo
+ * podpowłoki, a pole `literal` wskazuje polecenie niezależne od rozwinięć powłoki.
+ */
 interface SimpleCommand {
   text: string;
   name: string;
@@ -142,9 +188,12 @@ interface SimpleCommand {
   nested: boolean;
 }
 
+/** Stan analizy polecenia: rozbiór pełny albo nierozstrzygnięty. */
 type AnalysisStatus = "parsed" | "undetermined";
 
-/** Stan `undetermined` nigdy nie oznacza polecenia bezpiecznego. */
+/**
+ * Wynik analizy polecenia powłoki. Stan „undetermined” nigdy nie oznacza polecenia bezpiecznego.
+ */
 interface CommandAnalysis {
   status: AnalysisStatus;
   commands: readonly SimpleCommand[];
@@ -152,14 +201,22 @@ interface CommandAnalysis {
   reason?: string;
 }
 
+/** Analizator poleceń powłoki udostępniający analizę pojedynczego polecenia. */
 interface CommandAnalyzer {
   analyze(command: string): CommandAnalysis;
 }
 
+/** Rozstrzygnięcie zakresu ścieżki: wewnątrz zakresu, pytanie albo odmowa. */
 type ScopeOutcome = "inside" | "ask" | "deny";
 
+/** Funkcja kontroli zakresu ścieżki zwracająca rozstrzygnięcie zakresu dla ścieżki i rodzaju dostępu. */
 type PathScopeCheck = (path: string, access: PathAccess) => ScopeOutcome;
 
+/**
+ * Opcje walidacji poleceń dla trybu akceptacji edycji, obejmujące zbiory poleceń bezpiecznych i
+ * zapisujących, bezpieczne cele przekierowania, zablokowane opcje, funkcję kontroli zakresu oraz
+ * analizator poleceń.
+ */
 interface AcceptEditsOptions {
   safeCommands?: ReadonlySet<string>;
   writeCommands?: ReadonlySet<string>;
@@ -169,23 +226,36 @@ interface AcceptEditsOptions {
   analyzer?: CommandAnalyzer;
 }
 
+/** Kod błędu rozwiązywania ścieżki: ścieżka pusta, niepoprawna albo nierozwiązywalna. */
 type PathErrorCode = "empty" | "invalid" | "unresolvable";
 
+/**
+ * Błąd rozwiązywania ścieżki. Pole `code` wskazuje rodzaj błędu, pole `path` ścieżkę, a pole
+ * `message` opis błędu.
+ */
 interface PathError {
   code: PathErrorCode;
   path: string;
   message: string;
 }
 
-/** Normalizacja bez dostępu do dysku i kanonizacja z rozwiązaniem dowiązań. */
+/**
+ * Funkcja rozwiązywania ścieżek. Metoda `normalize` normalizuje ścieżkę bez dostępu do dysku, a
+ * metoda `canonicalize` kanonizuje ją z rozwiązaniem dowiązań.
+ */
 interface PathResolver {
   normalize(path: string, base?: string): string;
   canonicalize(path: string, base?: string): Result<string, PathError>;
 }
 
+/** Źródło katalogu roboczego: źródło reguły albo katalog roboczy sesji. */
 type DirectorySource = RuleSource | "cwd";
 
-/** Ścieżka kanoniczna, zapis podany przez wywołującego i źródło. */
+/**
+ * Katalog roboczy sesji. Pole `path` zawiera ścieżkę kanoniczną, pole `given` zapis podany przez
+ * wywołującego, pole `source` źródło, a pole `asGiven` znacznik zachowania zapisu bez rozwiązywania
+ * dowiązań.
+ */
 interface WorkingDirectory {
   path: string;
   given: string;
@@ -193,24 +263,32 @@ interface WorkingDirectory {
   asGiven: boolean;
 }
 
+/** Kod błędu operacji na katalogu roboczym. */
 type DirectoryErrorCode = "invalid" | "not-found" | "not-directory" | "read-only";
 
+/** Błąd operacji na katalogu roboczym obejmujący kod, ścieżkę oraz opis błędu. */
 interface DirectoryError {
   code: DirectoryErrorCode;
   path: string;
   message: string;
 }
 
+/**
+ * Zbiór katalogów roboczych sesji udostępniający odczyt listy, dodawanie oraz usuwanie wpisów.
+ */
 interface DirectorySet {
   list(): readonly WorkingDirectory[];
   add(path: string, source: DirectorySource): Result<WorkingDirectory, DirectoryError>;
   remove(path: string, source: DirectorySource): Result<boolean, DirectoryError>;
 }
 
-/** Wejście narzędzia plikowego albo polecenie powłoki. */
+/** Pochodzenie żądania zakresu: wejście narzędzia plikowego albo polecenie powłoki. */
 type ScopeOrigin = "tool" | "shell";
 
-/** `firm` oznacza blokadę, której nie znosi reguła ani tryb. */
+/**
+ * Rozstrzygnięcie zakresu ścieżki. Pole `firm` oznacza blokadę, której nie znosi reguła ani tryb, a
+ * pozostałe pola niosą rozstrzygnięcie, ścieżkę, rodzaj dostępu oraz opcjonalne uzasadnienie.
+ */
 interface ScopeVerdict {
   outcome: ScopeOutcome;
   firm: boolean;
@@ -219,10 +297,15 @@ interface ScopeVerdict {
   reason?: string;
 }
 
+/** Funkcja rozstrzygania zakresu ścieżki dla operacji i pochodzenia żądania. */
 interface DirectoryScope {
   check(path: string, access: PathAccess, origin?: ScopeOrigin): ScopeVerdict;
 }
 
+/**
+ * Polityka zakresu katalogów roboczych obejmująca blokady odczytu i zapisu poza katalogami
+ * roboczymi, wyjątki odczytu oraz katalogi zachowywane w zapisie bez rozwiązywania dowiązań.
+ */
 interface ScopePolicy {
   blockReads: boolean;
   blockWrites: boolean;
@@ -230,28 +313,38 @@ interface ScopePolicy {
   asGivenDirectories: readonly string[];
 }
 
-/** `unresolved` oznacza, że ścieżek żądania nie ustalono w pełni: błędny wpis narzędzia, błędne pole wejścia, błąd kanonizacji albo brak wymaganej ścieżki zapisu. */
+/**
+ * Fakty ścieżek narzędzia. Pole `unresolved` oznacza, że ścieżek żądania nie ustalono w pełni, co
+ * wynika z błędnego wpisu narzędzia, błędnego pola wejścia, błędu kanonizacji albo braku wymaganej
+ * ścieżki zapisu.
+ */
 interface ToolPathFacts {
   paths: readonly SubjectPath[];
   unresolved: boolean;
 }
 
-/** Brak wyniku oznacza narzędzie spoza mapy. */
+/** Funkcja rozwiązywania ścieżek narzędzi. Brak wyniku oznacza narzędzie spoza odwzorowania. */
 interface ToolPathResolver {
   resolve(request: PermissionRequest): ToolPathFacts | undefined;
 }
 
+/** Kod błędu systemu plików: brak wpisu, brak uprawnienia albo błąd wejścia-wyjścia. */
 type FsErrorCode = "not-found" | "not-permitted" | "io";
 
+/** Błąd operacji systemu plików obejmujący kod, ścieżkę oraz opis błędu. */
 interface FsError {
   code: FsErrorCode;
   path: string;
   message: string;
 }
 
+/** Rodzaj wpisu systemu plików: plik, katalog albo inny. */
 type FsEntryKind = "file" | "directory" | "other";
 
-/** Zapis jest atomowy i tworzy brakujące katalogi nadrzędne. */
+/**
+ * Port systemu plików udostępniający odczyt i zapis plików oraz odczyt wpisów katalogu, ścieżki
+ * rzeczywistej i rodzaju wpisu. Zapis jest atomowy i tworzy brakujące katalogi nadrzędne.
+ */
 interface FileSystemPort {
   readText(path: string): Result<string, FsError>;
   writeText(path: string, text: string): Result<void, FsError>;
@@ -260,6 +353,10 @@ interface FileSystemPort {
   entryKind(path: string): Result<FsEntryKind, FsError>;
 }
 
+/**
+ * Zapytanie modelu klasyfikatora obejmujące nazwę modelu, część systemową, treść zapytania oraz
+ * limit tokenów.
+ */
 interface ClassifierModelRequest {
   model: string;
   system: string;
@@ -267,27 +364,33 @@ interface ClassifierModelRequest {
   maxTokens: number;
 }
 
+/** Kod błędu portu modelu klasyfikatora. */
 type ClassifierPortErrorCode = "timeout" | "aborted" | "unavailable" | "failed";
 
+/** Błąd portu modelu klasyfikatora obejmujący kod oraz opis błędu. */
 interface ClassifierPortError {
   code: ClassifierPortErrorCode;
   message: string;
 }
 
-/** Zwraca surowy tekst odpowiedzi modelu. */
+/** Port modelu klasyfikatora; metoda `complete` zwraca surowy tekst odpowiedzi modelu. */
 interface ClassifierModelPort {
   complete(request: ClassifierModelRequest, signal: AbortSignal): Promise<Result<string, ClassifierPortError>>;
 }
 
-/** Wiadomość operatora albo wywołanie narzędzia przez model. */
+/** Wpis zapisu rozmowy: wiadomość Operatora albo wywołanie narzędzia przez model. */
 type ClassifierTurn = { kind: "operator"; text: string } | { kind: "toolCall"; tool: string; input: unknown };
 
+/** Reguły trybu automatycznego: listy wpisów zezwolenia, odmowy oraz środowiska. */
 interface AutoModeRules {
   allow: readonly string[];
   deny: readonly string[];
   environment: readonly string[];
 }
 
+/**
+ * Kontekst klasyfikacji obejmujący zapis rozmowy, reguły, katalog roboczy oraz sygnał przerwania.
+ */
 interface ClassifierContext {
   transcript?: readonly ClassifierTurn[];
   rules?: AutoModeRules;
@@ -295,19 +398,25 @@ interface ClassifierContext {
   signal?: AbortSignal;
 }
 
-/** Liczniki odmów trybu auto: kolejnych i łącznych. */
+/** Liczniki odmów trybu automatycznego: kolejnych oraz łącznych w sesji. */
 interface DenialState {
   consecutive: number;
   total: number;
 }
 
+/** Fakty trybu automatycznego; pole wskazuje, czy działanie byłoby dozwolone w trybie akceptacji edycji. */
 interface AutoModeFacts {
   acceptEditsWouldAllow: boolean;
 }
 
+/** Skutek oceny trybu automatycznego: zezwolenie, odmowa albo pytanie. */
 type AutoModeOutcome = "allow" | "deny" | "ask";
 
-/** `checkIncomplete` oznacza kontrolę, która się nie zakończyła. */
+/**
+ * Rozstrzygnięcie trybu automatycznego. Pole `checkIncomplete` oznacza kontrolę, która się nie
+ * zakończyła, a pozostałe pola niosą skutek, uzasadnienie, znacznik oceny klasyfikatorem oraz
+ * opcjonalne podpowiedzi.
+ */
 interface AutoModeDecision {
   outcome: AutoModeOutcome;
   reason: string;
@@ -316,19 +425,28 @@ interface AutoModeDecision {
   hints?: string[];
 }
 
+/**
+ * Kontroler trybu automatycznego udostępniający rozstrzyganie żądań, rejestrację rozstrzygnięcia
+ * Operatora oraz odczyt liczników odmów.
+ */
 interface AutoModeController {
   decide(request: PermissionRequest, facts: AutoModeFacts, context?: ClassifierContext): Promise<AutoModeDecision>;
   recordOperatorDecision(approved: boolean): void;
   denials(): DenialState;
 }
 
+/** Warstwa ustawień uprawnień. */
 type SettingsLayer = "user" | "project" | "local" | "flag" | "managed";
 
+/** Wpis listy serwerów MCP obejmujący nazwę serwera. */
 interface McpServerEntry {
   serverName: string;
 }
 
-/** Blok `permissions` pliku ustawień po walidacji. */
+/**
+ * Blok `permissions` pliku ustawień po walidacji, gromadzący reguły, tryb domyślny, katalogi oraz
+ * ustawienia blokad i wyjątków.
+ */
 interface PermissionsBlock {
   allow?: string[];
   deny?: string[];
@@ -345,6 +463,10 @@ interface PermissionsBlock {
   mcpPermissionModeOverrides?: Record<string, ExternalPermissionMode>;
 }
 
+/**
+ * Zawartość pliku ustawień uprawnień po walidacji, obejmująca blok uprawnień, przełączniki polityki,
+ * listy serwerów MCP oraz ustawienia trybu automatycznego.
+ */
 interface PermissionSettingsFile {
   permissions?: PermissionsBlock;
   allowManagedPermissionRulesOnly?: boolean;
@@ -355,8 +477,10 @@ interface PermissionSettingsFile {
   autoMode?: { allow?: string[]; deny?: string[]; environment?: string[] };
 }
 
+/** Waga diagnostyki ustawień: ostrzeżenie albo błąd. */
 type DiagnosticSeverity = "warning" | "error";
 
+/** Wpis diagnostyki ustawień obejmujący warstwę, ścieżkę pliku, klucz, wagę oraz komunikat. */
 interface SettingsDiagnostic {
   layer: SettingsLayer;
   path: string;
@@ -365,7 +489,11 @@ interface SettingsDiagnostic {
   message: string;
 }
 
-/** `policyFault` oznacza błąd warstwy polityki i wyklucza zezwolenia. */
+/**
+ * Polityka uprawnień. Pole `policyFault` oznacza błąd warstwy polityki i wyklucza zezwolenia, a
+ * pozostałe pola niosą przełączniki trybu obejścia, trybu automatycznego, odmowy zamiast pytania oraz
+ * ograniczeń do zasobów zarządzanych.
+ */
 interface PermissionPolicy {
   bypassDisabled: boolean;
   autoDisabled: boolean;
@@ -375,27 +503,37 @@ interface PermissionPolicy {
   policyFault: boolean;
 }
 
-/** Brak `allowed` oznacza brak listy dozwolonych serwerów. */
+/**
+ * Polityka serwerów MCP. Brak pola `allowed` oznacza brak listy serwerów dozwolonych; pole `denied`
+ * niesie listę serwerów zabronionych, a pole `modeOverrides` nadpisania trybu.
+ */
 interface McpServerPolicy {
   denied: readonly string[];
   modeOverrides: Readonly<Record<string, ExternalPermissionMode>>;
   allowed?: readonly string[];
 }
 
+/** Źródło trybu domyślnego: warstwa ustawień, argument wiersza polecenia, zmienna środowiskowa albo wartość zastępcza. */
 type DefaultModeSource = SettingsLayer | "cliArg" | "env" | "fallback";
 
-/** Listy serwerów MCP jednej warstwy ustawień. */
+/** Listy serwerów MCP jednej warstwy ustawień: dozwolonych oraz zabronionych. */
 interface McpLayerLists {
   layer: SettingsLayer;
   allowed?: readonly string[];
   denied?: readonly string[];
 }
 
+/** Katalog dodatkowy pochodzący ze wskazanej warstwy ustawień. */
 interface LayerDirectory {
   path: string;
   source: SettingsLayer;
 }
 
+/**
+ * Obowiązujące ustawienia uprawnień po scaleniu warstw, obejmujące tryb domyślny i jego źródło,
+ * reguły, katalogi dodatkowe, politykę, zakres, warstwy serwerów MCP, nadpisania trybu, reguły trybu
+ * automatycznego oraz diagnostykę.
+ */
 interface EffectiveSettings {
   defaultMode: ExternalPermissionMode;
   defaultModeSource: DefaultModeSource;
@@ -409,18 +547,26 @@ interface EffectiveSettings {
   diagnostics: readonly SettingsDiagnostic[];
 }
 
+/** Miejsce docelowe aktualizacji: sesja albo warstwa zapisywalna ustawień. */
 type UpdateDestination = "session" | "local" | "project" | "user";
 
+/** Miejsce docelowe aktualizacji utrwalane w pliku ustawień, z pominięciem sesji. */
 type PersistedDestination = Exclude<UpdateDestination, "session">;
 
+/** Kod błędu magazynu reguł: tylko do odczytu, reguła niepoprawna albo niepowodzenie zapisu. */
 type RuleStoreErrorCode = "read-only" | "invalid-rule" | "write-failed";
 
+/** Błąd operacji magazynu reguł obejmujący kod oraz opis błędu. */
 interface RuleStoreError {
   code: RuleStoreErrorCode;
   message: string;
 }
 
-/** `active` uwzględnia allowManagedPermissionRulesOnly. */
+/**
+ * Magazyn reguł uprawnień. Metoda `active` uwzględnia ograniczenie do reguł zarządzanych, a
+ * pozostałe metody udostępniają odczyt wszystkich reguł oraz dodawanie, zastępowanie i usuwanie
+ * reguł.
+ */
 interface RuleStore {
   all(): readonly PermissionRule[];
   active(): readonly PermissionRule[];
@@ -429,15 +575,21 @@ interface RuleStore {
   remove(destination: UpdateDestination, effect: RuleEffect, rules: readonly RuleValue[]): Result<void, RuleStoreError>;
 }
 
+/** Rodzaj zmiany katalogów: dodanie albo usunięcie. */
 type DirectoryChange = "add" | "remove";
 
-/** Utrwalanie trybu domyślnego i katalogów w pliku warstwy docelowej. */
+/**
+ * Utrwalanie ustawień obejmujące zapis trybu domyślnego oraz katalogów w pliku warstwy docelowej.
+ */
 interface SettingsPersistence {
   saveDefaultMode(destination: PersistedDestination, mode: ExternalPermissionMode): Result<void, RuleStoreError>;
   saveDirectories(destination: PersistedDestination, directories: readonly string[], change: DirectoryChange): Result<void, RuleStoreError>;
 }
 
-/** Aktualizacja uprawnień z decyzji operatora, hooka albo sugestii. */
+/**
+ * Aktualizacja uprawnień pochodząca z rozstrzygnięcia Operatora, z hooka albo z propozycji; warianty
+ * obejmują zmianę reguł, trybu oraz katalogów roboczych.
+ */
 type PermissionUpdate =
   | { type: "addRules"; rules: RuleValue[]; behavior: RuleEffect; destination: UpdateDestination }
   | { type: "replaceRules"; rules: RuleValue[]; behavior: RuleEffect; destination: UpdateDestination }
@@ -446,11 +598,13 @@ type PermissionUpdate =
   | { type: "addDirectories"; directories: string[]; destination: UpdateDestination }
   | { type: "removeDirectories"; directories: string[]; destination: UpdateDestination };
 
+/** Propozycja aktualizacji uprawnień o kształcie zgodnym z aktualizacją. */
 type PermissionSuggestion = PermissionUpdate;
 
-/** Hook i sugestia podlegają ostrzejszej walidacji niż operator. */
+/** Pochodzenie aktualizacji; hook oraz propozycja podlegają ostrzejszej walidacji niż Operator. */
 type UpdateOrigin = "operator" | "hook" | "suggestion";
 
+/** Kod błędu aktualizacji uprawnień. */
 type UpdateErrorCode =
   | "invalid"
   | "internal-mode"
@@ -461,18 +615,27 @@ type UpdateErrorCode =
   | "store-failed"
   | "directory-failed";
 
+/** Błąd aktualizacji uprawnień obejmujący kod, opis oraz opcjonalnie aktualizację, której dotyczy. */
 interface UpdateError {
   code: UpdateErrorCode;
   message: string;
   update?: PermissionUpdate;
 }
 
+/**
+ * Ograniczenia aktualizacji obejmujące ograniczenia trybów, ograniczenie do reguł zarządzanych oraz
+ * pochodzenie aktualizacji.
+ */
 interface UpdateConstraints {
   modes: ModeConstraints;
   managedRulesOnly: boolean;
   origin: UpdateOrigin;
 }
 
+/**
+ * Cele zastosowania aktualizacji obejmujące magazyn reguł, zbiór katalogów, utrwalanie ustawień oraz
+ * funkcję zmiany trybu.
+ */
 interface UpdateTargets {
   rules: RuleStore;
   directories: DirectorySet;
@@ -480,11 +643,19 @@ interface UpdateTargets {
   setMode(mode: ExternalPermissionMode): void;
 }
 
+/**
+ * Wynik zastosowania aktualizacji obejmujący listę zastosowanych aktualizacji oraz opcjonalnie
+ * ustawiony tryb.
+ */
 interface AppliedUpdates {
   applied: readonly PermissionUpdate[];
   mode?: ExternalPermissionMode;
 }
 
+/**
+ * Fakty żądania wykorzystywane przy tworzeniu propozycji uprawnień, obejmujące tryb, katalog roboczy,
+ * polecenia składowe, kompletność rozbioru, ścieżki, ścieżkę poza zakresem oraz host.
+ */
 interface SuggestionFacts {
   mode: PermissionMode;
   cwd: string;
@@ -495,13 +666,19 @@ interface SuggestionFacts {
   host?: string;
 }
 
+/** Nazwa narzędzia MCP rozłożona na nazwę serwera oraz opcjonalną nazwę narzędzia. */
 interface McpToolName {
   server: string;
   tool?: string;
 }
 
+/** Wynik oceny dostępu do serwera MCP: dopuszczenie albo odmowa z uzasadnieniem. */
 type McpAccess = { allowed: true } | { allowed: false; reason: string };
 
+/**
+ * Wynik hooka żądania uprawnień obejmujący zachowanie, uzasadnienie oraz opcjonalnie zmienione
+ * wejście i aktualizacje uprawnień.
+ */
 interface HookPermissionOutcome {
   behavior: "allow" | "deny";
   reason: string;
@@ -509,7 +686,10 @@ interface HookPermissionOutcome {
   updatedPermissions?: PermissionUpdate[];
 }
 
-/** Port hooka PermissionRequest dla decyzji „zapytaj”; `suggestions` to sugestie tego pytania. */
+/**
+ * Port hooka żądania uprawnień wywoływany dla rozstrzygnięcia „zapytaj”; parametr propozycji niesie
+ * propozycje tego pytania.
+ */
 type PermissionHookPort = (
   request: PermissionRequest,
   signal?: AbortSignal,
@@ -606,3 +786,11 @@ export type {
   HookPermissionOutcome,
   PermissionHookPort,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/media (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł obsługuje odczyt plików nietekstowych oraz strukturalnych na potrzeby
+//   narzędzia odczytu: rozpoznaje rodzaj pliku z rozszerzenia, wyznacza wymiary obrazów,
+//   przygotowuje podgląd obrazu, czyta tekst i obrazy stron dokumentów PDF, przedstawia
+//   komórki notebooka oraz wartości JSON wskazane ścieżką. Dostarcza także wspólną strukturę
+//   wyniku pojedynczego celu odczytu.
+// Zależności: moduły `node:fs` i `node:path`, klasa błędu i typ kontekstu z sektora rdzenia
+//   narzędzi, funkcja skrótu z programu bezpieczeństwa oraz moduły `common`, `loader`, `lines`
+//   i `settings` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, openSync, readSync, closeSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
@@ -31,6 +43,7 @@ interface Block {
   view?: unknown;
 }
 
+/** Pojedyncza komórka notebooka: rodzaj, identyfikator, treść źródłowa oraz wyniki wykonania. */
 interface NotebookCell {
   cell_type?: string;
   id?: string;
@@ -44,6 +57,16 @@ const OUTPUT_LINES_BRIEF = 3;
 const OUTPUT_LINES_FULL = 50;
 const PDF_CAPTURE_CHARS = 4_000_000;
 
+/**
+ * Składa prosty wynik odczytu bez numeracji wierszy i informacji o dalszym ciągu.
+ *
+ * @param path Bezwzględna ścieżka pliku.
+ * @param digest Skrót treści pliku albo pusty napis, gdy skrót nie jest wyznaczany.
+ * @param head Tekst nagłówka wyniku umieszczany po znaku rozpoznawczym i ścieżce.
+ * @param texts Wiersze treści wyniku.
+ * @param data Dane strukturalne wyniku.
+ * @returns Struktura wyniku pojedynczego celu odczytu.
+ */
 function plainBlock(path: string, digest: string, head: string, texts: readonly string[], data: Record<string, unknown>): Block {
   return { path, sha256: digest, head, rows: texts.map((text) => ({ text, last: 0 })), outline: [], lined: false, contiguous: false, nextOffset: null, unchanged: false, data };
 }
@@ -282,3 +305,11 @@ function readJsonValue(file: LoadedFile, args: Input): Block {
 
 export { mediaKind, plainBlock, imageSize, readImage, parsePages, readPdf, readNotebook, readJsonValue };
 export type { Block };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

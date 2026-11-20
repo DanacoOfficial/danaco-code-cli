@@ -3,10 +3,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Łączy Code CLI z serwerami MCP wybranymi przez odkrywanie konfiguracji i politykę, a potem
-// rejestruje ich narzędzia pod nazwą `mcp__<serwer>__<narzędzie>`. Serwer stdio działa na kliencie
-// procesu potomnego, a serwery sieciowe, sdk i proxy przez transport z kontraktu i klienta
-// korelującego identyfikatory. Awaria jednego serwera trafia do wykazu błędów i nie zatrzymuje reszty.
+// Moduł: łączenie produktu z serwerami programowymi i rejestracja ich narzędzi.
+// Odpowiedzialność: moduł łączy produkt z serwerami programowymi wybranymi przez odkrywanie konfiguracji
+// oraz politykę i rejestruje ich narzędzia pod nazwą złożoną z przedrostka połączenia, nazwy serwera oraz
+// nazwy narzędzia. Serwer wejścia i wyjścia standardowego działa na kliencie procesu potomnego, a serwery
+// sieciowe, serwery działające w tym samym procesie oraz serwery pośredniczące działają przez transport z
+// kontraktu i klienta korelującego identyfikatory. Niepowodzenie pojedynczego serwera jest zapisywane w
+// wykazie błędów i nie zatrzymuje łączenia pozostałych serwerów.
+// Zależności: moduł korzysta z odczytu konfiguracji, odkrywania serwerów, polityki, limitów transportu,
+// klienta połączenia, transportów, obsługi zasobów, promptów oraz żądań serwera, a także z funkcji
+// systemu plików modułu node:fs i z funkcji pomocniczych modułów shared i view.
 
 import { readFileSync } from "node:fs";
 import { readGroup } from "../config/index.ts";
@@ -48,6 +54,7 @@ import type {
   TransportSpec,
 } from "./transport-types.ts";
 
+/** Opis narzędzia serwera wejścia i wyjścia standardowego: nazwa oraz opcjonalny opis, schemat wejścia i adnotacje. */
 interface McpTool {
   name: string;
   description?: string;
@@ -55,6 +62,7 @@ interface McpTool {
   annotations?: { readOnlyHint?: boolean; title?: string };
 }
 
+/** Blok treści wyniku narzędzia: rodzaj oraz opcjonalny tekst, identyfikator URI i nazwa. */
 interface McpContent {
   type: string;
   text?: string;
@@ -86,7 +94,11 @@ interface ProgramConnectors {
   close(): void;
 }
 
-/** Zależności i zgody transportów sieciowych wstrzykiwane przez integratora; w testach są to mocki. */
+/**
+ * Opcje połączenia: katalog roboczy, serwery pluginów, zgoda operatora na żądania serwera, dostawca
+ * katalogów roboczych, porty próbkowania i elicitacji, port sieciowy, zegar oraz rejestr serwerów
+ * działających w tym samym procesie. Zależności transportu są przekazywane przez integratora.
+ */
 interface ConnectOptions {
   cwd?: string;
   pluginServers?: Record<string, unknown>;
@@ -103,9 +115,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// Format pliku jest ten sam co w ustawieniach serwerów MCP klienta: sekcja `mcpServers`, a w niej
-// wpisy typu stdio z poleceniem, argumentami i zmiennymi środowiska. Wpisy innego typu są pomijane,
-// bo ten pojedynczy plik obsługuje transport stdio; serwery sieciowe wchodzą przez odkrywanie.
+/**
+ * Odczytuje serwery wejścia i wyjścia standardowego z pliku konfiguracyjnego. Rozpoznawana jest sekcja
+ * serwerów, a w niej wpisy wejścia i wyjścia standardowego z poleceniem, argumentami oraz zmiennymi
+ * środowiskowymi; wpisy innego rodzaju są pomijane, ponieważ ten plik obsługuje wyłącznie transport
+ * wejścia i wyjścia standardowego, a serwery sieciowe są wprowadzane przez odkrywanie konfiguracji.
+ *
+ * @param path Ścieżka pliku konfiguracyjnego, z którego odczytywane są serwery.
+ * @returns Mapa serwerów wejścia i wyjścia standardowego według nazwy.
+ */
 function readServers(path: string): Record<string, StdioServer> {
   const data: unknown = JSON.parse(readFileSync(path, "utf8"));
   const section = isRecord(data) && isRecord(data["mcpServers"]) ? data["mcpServers"] : {};
@@ -135,8 +153,13 @@ function readServersSafe(path: string): { servers: Record<string, StdioServer>; 
   }
 }
 
-// Bloki inne niż tekst (obraz, odnośnik do zasobu) model dostaje jako krótką wzmiankę, bo pętla
-// Code CLI odsyła wynik narzędzia jako tekst.
+/**
+ * Składa tekstową reprezentację treści wyniku narzędzia. Bloki tekstowe są zachowywane, odnośniki do
+ * zasobów są przedstawiane jako krótka wzmianka, a pozostałe rodzaje bloków jako wzmianka o rodzaju.
+ *
+ * @param content Wartość treści wyniku narzędzia odebrana od serwera.
+ * @returns Tekstowa reprezentacja treści wyniku narzędzia.
+ */
 function contentText(content: unknown): string {
   if (!Array.isArray(content)) return "";
   return content
@@ -194,7 +217,12 @@ function networkTool(server: string, spec: McpToolSpec, client: McpClient): Tool
   };
 }
 
-/** Domyślny port sieciowy na globalnym `fetch` i `WebSocket`; transporty nie wołają I/O wprost. */
+/**
+ * Tworzy domyślny port sieciowy oparty na globalnych funkcjach pobierania zasobów oraz połączenia gniazda
+ * sieciowego, dzięki czemu transporty nie wykonują operacji wejścia i wyjścia bezpośrednio.
+ *
+ * @returns Domyślny port sieciowy udostępniający pobieranie zasobów oraz połączenie gniazda sieciowego.
+ */
 function nodeNetworkPort(): NetworkPort {
   return {
     async fetch(url, init) {
@@ -299,8 +327,15 @@ function collectSpecs(env: EnvSource, configPath: string | undefined, options: C
 }
 
 /**
- * Łączy Code CLI z wybranymi serwerami i rejestruje ich narzędzia; bez źródeł nie robi nic. Narzędzie
- * o nazwie już zajętej w rejestrze jest pomijane. Serwery sieciowe, sdk i proxy używają klienta MCP.
+ * Łączy produkt z wybranymi serwerami programowymi i rejestruje ich narzędzia; przy braku źródeł nie
+ * wykonuje żadnego połączenia. Narzędzie o nazwie już zajętej w rejestrze jest pomijane, a serwery
+ * sieciowe, serwery działające w tym samym procesie oraz serwery pośredniczące korzystają z klienta
+ * połączenia. Niepowodzenie pojedynczego serwera jest zapisywane w wykazie błędów i nie zatrzymuje reszty.
+ *
+ * @param registry Rejestr narzędzi, w którym rejestrowane są narzędzia połączonych serwerów.
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest konfiguracja połączenia.
+ * @param options Opcje połączenia obejmujące katalog roboczy, serwery pluginów, zgody oraz porty.
+ * @returns Wynik połączenia obejmujący zarejestrowane narzędzia, błędy, stan serwerów oraz operacje sterujące.
  */
 async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: ConnectOptions = {}): Promise<ProgramConnectors> {
   const values = readGroup(PROGRAMS, env);
@@ -431,3 +466,9 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
 
 export { connectPrograms, contentText, readServers, nodeNetworkPort };
 export type { ProgramConnectors, ProgramServerStatus, ConnectOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

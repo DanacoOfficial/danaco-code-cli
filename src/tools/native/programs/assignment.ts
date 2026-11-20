@@ -1,13 +1,26 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: assignment (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł wczytuje i stosuje przydział programów profilu, który określa, które
+//   kategorie i programy katalogu są dostępne. Rozpoznaje także programy katalogu występujące
+//   w poleceniu, które leżą poza przydziałem.
+// Zależności: funkcja normalizacji tekstu oraz standardowy odczyt plików.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import { fold } from "./text.ts";
 
 const SEPARATORS = /[\s;&|()<>`'"$]+/;
 
-/** Przydział programów profilu: cały katalog albo wskazane kategorie i programy. */
+/**
+ * Przydział programów profilu. Pole `all` o wartości prawda oznacza dostęp do całego katalogu;
+ * w przeciwnym razie dostęp obejmuje kategorie z pola `categories` oraz programy z pola
+ * `programs`. Pole `error` niesie opis przyczyny, dla której przydział zamknięto, i jest puste,
+ * gdy przydział odczytano poprawnie.
+ */
 interface Assignment {
   all: boolean;
   categories: ReadonlySet<string>;
@@ -26,7 +39,15 @@ function nameList(value: unknown): string[] | null {
   return Array.isArray(value) && value.every((item) => typeof item === "string") ? (value as string[]) : null;
 }
 
-/** Wczytuje przydział z pliku; brak ścieżki daje cały katalog, plik nieczytelny zamyka katalog. */
+/**
+ * Wczytuje przydział programów profilu ze wskazanego pliku w formacie JSON. Brak ścieżki oznacza
+ * dostęp do całego katalogu, natomiast plik nieczytelny albo o nieprawidłowej strukturze zamyka
+ * dostęp i opatruje przydział opisem przyczyny.
+ *
+ * @param path Ścieżka pliku przydziału albo pusty napis oznaczający dostęp do całego katalogu.
+ * @returns Przydział programów profilu; przy błędzie odczytu przydział zamknięty z opisem
+ *   przyczyny w polu `error`.
+ */
 function loadAssignment(path: string): Assignment {
   if (path === "") return EVERYTHING;
   let data: unknown;
@@ -46,11 +67,31 @@ function loadAssignment(path: string): Assignment {
   return { all: everything, categories: new Set(categories.map(fold)), programs: new Set(programs), error: "" };
 }
 
+/**
+ * Rozstrzyga, czy przydział obejmuje wskazany program. Dostęp przysługuje, gdy przydział obejmuje
+ * cały katalog, gdy nazwa programu występuje w wykazie programów albo gdy kategoria programu
+ * występuje w wykazie kategorii.
+ *
+ * @param assignment Przydział programów profilu.
+ * @param name Nazwa programu katalogu.
+ * @param category Kategoria, do której należy program.
+ * @returns Wartość prawda, gdy program mieści się w przydziale, w przeciwnym razie fałsz.
+ */
 function allows(assignment: Assignment, name: string, category: string): boolean {
   return assignment.all || assignment.programs.has(name) || assignment.categories.has(fold(category));
 }
 
-/** Programy katalogu użyte w poleceniu, których przydział nie obejmuje; wrapper podlega przydziałowi pozycji głównej. */
+/**
+ * Wyznacza programy katalogu występujące w poleceniu, których przydział profilu nie obejmuje.
+ * Nazwa wrappera jest rozwijana do pozycji głównej i podlega jej przydziałowi, a dostęp do całego
+ * katalogu zwraca wykaz pusty.
+ *
+ * @param assignment Przydział programów profilu.
+ * @param command Treść polecenia powłoki poddawana analizie.
+ * @param catalog Odwzorowanie nazwy programu na jego kategorię.
+ * @param aliases Odwzorowanie nazwy wrappera na pozycję główną.
+ * @returns Posortowany wykaz nazw programów leżących poza przydziałem.
+ */
 function outsideAssignment(assignment: Assignment, command: string, catalog: ReadonlyMap<string, string>, aliases: ReadonlyMap<string, string>): string[] {
   if (assignment.all) return [];
   const words = new Set(command.split(SEPARATORS).filter((word) => word !== "").map((word) => word.slice(word.lastIndexOf("/") + 1)));
@@ -65,3 +106,11 @@ function outsideAssignment(assignment: Assignment, command: string, catalog: Rea
 
 export { loadAssignment, allows, outsideAssignment };
 export type { Assignment };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

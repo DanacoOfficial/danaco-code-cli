@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/cache (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł utrzymuje dyskową pamięć podręczną odpowiedzi sieciowych,
+//   zapisując dla każdego klucza metadane oraz treść, egzekwując prywatne prawa katalogu i
+//   limit rozmiaru, a także wyprowadza klucz wpisu i czas jego ważności z nagłówków
+//   Cache-Control.
+// Zależności: moduły standardowe `node:crypto`, `node:fs` oraz `node:path`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, openSync, closeSync, writeSync, renameSync, unlinkSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -172,3 +181,11 @@ function cacheTtl(headers: Record<string, string>, fallback: number): number | u
 
 export { DiskCache, cacheKey, cacheControl, cacheTtl, writePrivate };
 export type { CacheMeta };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

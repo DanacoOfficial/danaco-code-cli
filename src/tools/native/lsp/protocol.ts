@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/protocol (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł obsługuje warstwę transportową protokołu JSON-RPC serwera języka: koduje
+//   komunikaty w ramki z nagłówkiem Content-Length, składa ramki z dowolnie pociętego strumienia
+//   bajtów oraz uruchamia serwer języka jako proces usługowy rdzenia z własnym kanałem wejścia i
+//   wyjścia i własnym katalogiem tymczasowym usuwanym po zakończeniu procesu.
+// Zależności: funkcje skrótu, systemu plików, katalogu tymczasowego i ścieżek środowiska wykonawczego
+//   oraz typ błędu narzędzia i typy procesów usługowych z sektora rdzenia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,6 +51,14 @@ type Launcher = (argv: readonly string[], cwd: string, env: Record<string, strin
 const HEADER_END = new Uint8Array([13, 10, 13, 10]);
 const MESSAGE_BYTES_MAX = 64 * 1024 * 1024;
 
+/**
+ * Koduje komunikat protokołu JSON-RPC w ramkę gotową do wysłania do serwera języka. Ramka składa się
+ * z nagłówka `Content-Length` zakończonego podwójnym znakiem końca wiersza oraz ciała w postaci
+ * tekstu JSON zakodowanego w UTF-8.
+ *
+ * @param message Komunikat protokołu JSON-RPC do zakodowania.
+ * @returns Ramka bajtowa złożona z nagłówka długości i ciała komunikatu.
+ */
 function encodeMessage(message: RpcMessage): Uint8Array {
   const body = new TextEncoder().encode(JSON.stringify(message));
   const head = new TextEncoder().encode("Content-Length: " + String(body.length) + "\r\n\r\n");
@@ -166,3 +185,11 @@ const processLauncher: Launcher = (argv, cwd, env, host) => {
 
 export { encodeMessage, MessageDecoder, processLauncher, serviceName };
 export type { RpcMessage, Transport, Launcher, LaunchHost };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

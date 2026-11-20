@@ -1,18 +1,34 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykonanie pętli agentowej.
+// Moduł: wykonanie pętli agentowej workflow Code CLI.
+// Odpowiedzialność: moduł wykonuje ciało węzła pętli iteracyjnie aż do osiągnięcia limitu iteracji
+// albo spełnienia warunku zatrzymania, akumulując po każdej iteracji zgłoszone przez ciało różnice
+// stanu, takie jak liczba rund zastoju, liczba świeżych wyników, osiągnięcie celu i zużyte tokeny.
+// Zależności: moduł korzysta z funkcji emptyLoopState i shouldStop oraz typu LoopState modułu
+// stop-conditions, a także z typu LoopNode modułu types.
 
 import { emptyLoopState, shouldStop } from "./stop-conditions.ts";
 import type { LoopState } from "./stop-conditions.ts";
 import type { LoopNode } from "./types.ts";
 
+/** Punkty zaczepienia pętli: wykonanie ciała dla bieżącej iteracji zwracające różnicę stanu. */
 interface LoopHooks {
   runBody(iteration: number): Promise<Partial<LoopState>>;
 }
 
-/** Uruchamia pętlę do limitu albo warunku stopu. */
+/**
+ * Wykonuje ciało pętli aż do osiągnięcia limitu iteracji albo spełnienia warunku zatrzymania,
+ * aktualizując stan o różnice zgłoszone przez każdą iterację.
+ *
+ * @param node Węzeł pętli wnoszący limit iteracji oraz warunek zatrzymania.
+ * @param hooks Punkty zaczepienia dostarczające wykonanie ciała dla kolejnych iteracji.
+ * @returns Końcowy stan pętli po jej zatrzymaniu.
+ * @remarks Różnice stanu są nakładane selektywnie; pole spentTokens jest sumowane, pozostałe pola są
+ * nadpisywane ostatnią zgłoszoną wartością.
+ */
 async function runLoop(node: LoopNode, hooks: LoopHooks): Promise<LoopState> {
   const state = emptyLoopState();
   const atLimit = (): boolean => node.maxIterations > 0 && state.iteration >= node.maxIterations;
@@ -29,3 +45,9 @@ async function runLoop(node: LoopNode, hooks: LoopHooks): Promise<LoopState> {
 
 export { runLoop };
 export type { LoopHooks };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

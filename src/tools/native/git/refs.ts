@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: git/refs (program git, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia operacje na odwołaniach pomocniczych programu
+//   (punkty kontrolne oraz kosz odwołań): wykaz odwołań o wskazanym przedrostku wraz
+//   ze skrótem, datą i tematem oraz usuwanie odwołań jedną transakcją.
+// Zależności: warstwa wywołań `Git` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Git } from "./runner.ts";
 
@@ -13,6 +21,7 @@ interface RefEntry {
   subject: string;
 }
 
+/** Szablon formatu `for-each-ref`: pełna nazwa odwołania, skrót obiektu, data utworzenia i temat, rozdzielone separatorem jednostki. */
 const REF_FORMAT = ["%(refname)", "%(objectname)", "%(creatordate:iso-strict)", "%(contents:subject)"].join("\x1f");
 
 /** Wykaz odwołań o wskazanym przedrostku. */
@@ -33,3 +42,11 @@ async function deleteRefs(git: Git, root: string, entries: ReadonlyArray<{ ref: 
 
 export { listRefs, deleteRefs };
 export type { RefEntry };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

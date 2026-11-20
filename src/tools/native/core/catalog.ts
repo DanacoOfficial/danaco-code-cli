@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: catalog (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł buduje wykaz startowy narzędzi z opisami krótkimi oraz ładuje pełne
+//   definicje narzędzi z plików pluginów: schemat wejścia i dokument skilla. Rozbiera dokument skilla
+//   na nagłówek, tytuł i sekcje, wydziela część zasadniczą skilla, składa opis zastępczy z definicji w
+//   kodzie oraz porównuje rozmiar wykazu startowego z sumą pełnych definicji.
+// Zależności: moduły środowiska uruchomieniowego `node:fs` i `node:path`, klasa błędu i typy schematu
+//   z modułu kontraktu, przynależność do rodziny z modułu nazewnictwa, przekształcenia schematu z
+//   modułu rejestru oraz wartości domyślne ustawień.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +22,7 @@ import { compactItems, withLimit } from "./registry.ts";
 import type { ToolRegistry } from "./registry.ts";
 import { DEFAULTS } from "./settings.ts";
 
-/** Katalog pluginów w `native/` oraz nazwy plików standardu (opis: `native/plugins/README.md`). */
+/** Nazwa katalogu pluginów oraz ustalone nazwy plików standardu pluginu, narzędzia, schematu i skilla. */
 const PLUGINS_DIRECTORY = "plugins";
 const PLUGIN_FILE = "plugin.json";
 const PLUGIN_SOURCE_FILE = "plugin.source.json";
@@ -34,8 +45,10 @@ const SKILL_SECTIONS: readonly string[] = ["Do czego służy", "Kiedy używać, 
 /** Sekcje części zasadniczej skilla doręczanej do kontekstu; pozostałe zostają w pliku. */
 const ESSENTIAL_SECTIONS: readonly string[] = ["Do czego służy", "Zasady działania", "Pułapki i typowe błędy"];
 
+/** Katalog pluginów rozwiązywany względem położenia modułu w czasie uruchomienia. */
 const DEFAULT_ROOT = join(import.meta.dir, "..", PLUGINS_DIRECTORY);
 
+/** Pozycja narzędzia w manifeście pluginu: nazwa, opis krótki, program, ścieżka, efekty uboczne, rola Operatora i polecenia. */
 interface PluginToolEntry {
   name: string;
   short: string;
@@ -46,6 +59,7 @@ interface PluginToolEntry {
   commands: string[];
 }
 
+/** Pozycja skilla w manifeście pluginu: nazwa, narzędzie, ścieżka pliku i opis. */
 interface PluginSkillEntry {
   name: string;
   tool: string;
@@ -53,6 +67,7 @@ interface PluginSkillEntry {
   description: string;
 }
 
+/** Zmienna konfiguracyjna deklarowana przez plugin: nazwa, wartość domyślna, opis i źródło. */
 interface PluginVariable {
   name: string;
   default: string;
@@ -75,6 +90,7 @@ interface PluginManifest {
   variables: PluginVariable[];
 }
 
+/** Pozycja polecenia w opisie narzędzia: nazwa, opis, efekty uboczne oraz wymóg roli Operatora. */
 interface ToolCommandEntry {
   name: string;
   description: string;
@@ -94,6 +110,7 @@ interface ToolManifest {
   related: string[];
 }
 
+/** Opis polecenia w dokumencie schematu: opis, pola wymagane oraz nazwy parametrów. */
 interface SchemaCommand {
   description: string;
   required: string[];
@@ -107,11 +124,13 @@ interface SchemaDocument {
   commands: { parameter: string; default: string | null; entries: Record<string, SchemaCommand> } | null;
 }
 
+/** Sekcja dokumentu skilla: nagłówek oraz treść sekcji. */
 interface SkillSection {
   heading: string;
   body: string;
 }
 
+/** Rozebrany dokument skilla: nagłówek, mapa metadanych, tytuł, sekcje oraz treść zasadnicza. */
 interface SkillDocument {
   front: Record<string, string>;
   metadata: Record<string, string>;
@@ -120,11 +139,13 @@ interface SkillDocument {
   body: string;
 }
 
+/** Pozycja narzędzia w wykazie startowym: nazwa oraz opis krótki. */
 interface CatalogTool {
   name: string;
   short: string;
 }
 
+/** Grupa narzędzi w wykazie startowym należących do jednego pluginu: nazwa, tytuł oraz lista narzędzi. */
 interface CatalogPlugin {
   name: string;
   title: string;
@@ -190,10 +211,12 @@ function schemaDocument(tool: ToolDefinition): SchemaDocument {
   };
 }
 
+/** Serializuje wartość do tekstu JSON z wcięciem dwóch spacji, zakończonego znakiem nowego wiersza. */
 function serialize(value: unknown): string {
   return JSON.stringify(value, null, 2) + "\n";
 }
 
+/** Odczytuje i rozbiera plik JSON ze wskazanej ścieżki; zwraca `null`, gdy plik nie istnieje lub jest niepoprawny. */
 function readJson(path: string): unknown {
   if (!existsSync(path)) return null;
   try {
@@ -306,6 +329,7 @@ class ToolCatalog {
     return pluginOf(name, program);
   }
 
+  /** Zwraca katalog plików narzędzia w obrębie jego pluginu. */
   toolDirectory(name: string): string {
     return join(this.root, this.plugin(name), TOOLS_DIRECTORY, name);
   }
@@ -400,3 +424,11 @@ export {
   essentialSkill,
 };
 export type { PluginManifest, PluginToolEntry, PluginSkillEntry, PluginVariable, ToolManifest, ToolCommandEntry, SchemaDocument, SchemaCommand, SkillDocument, SkillSection, StartCatalog, CatalogPlugin, CatalogTool, LoadedDefinition, CatalogMeasure };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

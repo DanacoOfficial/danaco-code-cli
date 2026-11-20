@@ -1,9 +1,14 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Publiczny interfejs sektora cache.
+// -----------------------------------------------------------------------------
+// Moduł: index (sektor cache Danaco Code).
+// Odpowiedzialność: moduł stanowi publiczny punkt wejścia sektora buforowania i ponownie
+//   eksportuje symbole poszczególnych modułów sektora, udostępniając je pozostałym częściom
+//   produktu jako jedną spójną powierzchnię.
+// Zależności: moduły składowe sektora buforowania wymienione w instrukcjach ponownego eksportu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 export * from "./keys.ts";
 export * from "./block.ts";
@@ -32,3 +37,11 @@ export * from "./usage.ts";
 export * from "./coverage.ts";
 export * from "./miss-diagnosis.ts";
 export * from "./request-hook.ts";
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

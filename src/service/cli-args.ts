@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Argumenty trybu wydruku i trybu strumieniowego: flagi formatu wejścia i wyjścia, wiadomości
-// częściowe, powtarzanie wiadomości użytkownika, tryb uprawnień, limit tur i flagi sesji. Są
-// sprawdzane w kolejności i z komunikatami pierwowzoru.
+// -----------------------------------------------------------------------------
+// Moduł: service/cli-args (sektor service Danaco Code).
+// Odpowiedzialność: moduł odczytuje i sprawdza argumenty wiersza poleceń trybu wydruku oraz trybu
+//   strumieniowego: flagi formatu wejścia i wyjścia, wiadomości częściowe, powtarzanie wiadomości
+//   użytkownika, tryb uprawnień, limit tur oraz flagi sesji. Flagi są sprawdzane w ustalonej
+//   kolejności, a niepoprawne argumenty skutkują komunikatem błędu z kodem wyjścia jeden.
+// Zależności: typ `GateHost` z kontekstu uprawnień; funkcja `resolveModeAlias` z modułu trybów
+//   uprawnień; stała `PERMISSION_MODES` i typ `PermissionMode` z modułu protokołu sektora service.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { GateHost } from "../permissions/context.ts";
 import { resolveModeAlias } from "../permissions/modes.ts";
@@ -85,7 +90,7 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--socket": "socket",
 };
 
-// Flagi z wartością, które nie są jeszcze używane; wartość jest pomijana, ponieważ profil ustawia launcher.
+/** Flagi z wartością przyjmowane i pomijane; ich wartości wyznacza profil poprzez launcher. */
 const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--fallback-model",
   "--effort",
@@ -99,7 +104,7 @@ const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--debug-file",
 ]);
 
-// Flagi bez wartości, które są przyjmowane i pomijane, ponieważ pierwowzór ich nie odrzuca.
+/** Flagi bez wartości przyjmowane i pomijane bez wpływu na tryb pracy. */
 const ACCEPTED_BOOLEAN_FLAGS: ReadonlySet<string> = new Set([
   "--include-hook-events",
   "--await-initialize",
@@ -138,6 +143,11 @@ const SESSION_FLAGS: ReadonlySet<string> = new Set([
   "--no-session-persistence",
 ]);
 
+/**
+ * Tworzy zestaw argumentów wiersza poleceń z wartościami domyślnymi.
+ *
+ * @returns Zestaw argumentów z wartościami domyślnymi.
+ */
 function emptyOptions(): CliOptions {
   return {
     version: false,
@@ -173,6 +183,13 @@ function emptyOptions(): CliOptions {
   };
 }
 
+/**
+ * Przypisuje wartość do pola zestawu argumentów wskazanego kluczem.
+ *
+ * @param options Zestaw argumentów modyfikowany w miejscu.
+ * @param key Klucz pola zestawu argumentów.
+ * @param value Wartość przypisywana do pola.
+ */
 function assign(options: CliOptions, key: keyof CliOptions, value: string | boolean): void {
   (options as unknown as Record<string, unknown>)[key] = value;
 }
@@ -207,7 +224,18 @@ function splitFlag(arg: string): { name: string; inline: string | undefined } {
   return equals === -1 ? { name: arg, inline: undefined } : { name: arg.slice(0, equals), inline: arg.slice(equals + 1) };
 }
 
-/** `--resume` ma wartość opcjonalną jak w pierwowzorze; bez wartości pole przyjmuje `true`. */
+/**
+ * Odczytuje flagę `--resume` o wartości opcjonalnej.
+ *
+ * Flaga bez wartości ustawia pole na wartość prawda; wartość może być podana po znaku równości albo
+ * jako kolejny argument.
+ *
+ * @param options Zestaw argumentów modyfikowany w miejscu.
+ * @param argv Tablica argumentów wiersza poleceń.
+ * @param index Indeks bieżącego argumentu.
+ * @param inline Wartość podana po znaku równości albo wartość niezdefiniowana.
+ * @returns Indeks ostatniego zużytego argumentu.
+ */
 function readResume(options: CliOptions, argv: readonly string[], index: number, inline: string | undefined): number {
   const next = argv[index + 1];
   if (inline !== undefined) options.resume = inline === "" ? true : inline;
@@ -277,11 +305,26 @@ interface StreamSettings {
 /** Wynik sprawdzenia: ustawienia albo komunikat błędu z kodem wyjścia 1. */
 type CheckResult = { ok: true; settings: StreamSettings } | { ok: false; error: string };
 
+/**
+ * Buduje wynik sprawdzenia oznaczający niepowodzenie z komunikatem błędu.
+ *
+ * @param error Komunikat błędu.
+ * @returns Wynik sprawdzenia o wariancie niepowodzenia.
+ */
 function failure(error: string): CheckResult {
   return { ok: false, error };
 }
 
-// Zgodność flag jest sprawdzana w kolejności pierwowzoru, z jego komunikatami.
+/**
+ * Sprawdza zgodność flag trybu strumieniowego i buduje jego ustawienia.
+ *
+ * Flagi są sprawdzane w ustalonej kolejności; niepoprawny format wejścia lub wyjścia, niezgodne
+ * połączenia flag, niedozwolony tryb uprawnień oraz niepoprawny limit tur skutkują niepowodzeniem z
+ * komunikatem błędu.
+ *
+ * @param options Zestaw argumentów wiersza poleceń.
+ * @returns Wynik sprawdzenia z ustawieniami trybu strumieniowego albo komunikatem błędu.
+ */
 function checkStreamOptions(options: CliOptions): CheckResult {
   const input = options.inputFormat;
   const output = options.outputFormat;
@@ -294,8 +337,9 @@ function checkStreamOptions(options: CliOptions): CheckResult {
   if (input === "stream-json" && output !== "stream-json") {
     return failure("Error: --input-format=stream-json requires output-format=stream-json.");
   }
-  // Wejście stream-json razem z wyjściem stream-json bez --print to dwukierunkowa sesja usługi
-  // (tryb serwowania klienta okienkowego); wymóg --print dotyczy tylko trybu jednorazowego.
+  // Wejście stream-json razem z wyjściem stream-json bez flagi --print oznacza dwukierunkową sesję
+  // usługi w trybie serwowania klienta okienkowego; wymóg flagi --print dotyczy wyłącznie trybu
+  // jednorazowego.
   const serveMode = !options.print && input === "stream-json" && output === "stream-json";
   if (options.replayUserMessages && (input !== "stream-json" || output !== "stream-json")) {
     return failure(
@@ -336,9 +380,14 @@ function checkStreamOptions(options: CliOptions): CheckResult {
 }
 
 /**
- * Zwraca, czy argumenty kierują wywołanie do pętli usługi: podano format wejścia albo wyjścia,
- * wiadomości częściowe, powtarzanie wiadomości, tryb uprawnień, limit tur, `--attach-serve` albo
- * `--verbose`. Flagi sesji nie wybierają trybu pracy.
+ * Sprawdza, czy argumenty kierują wywołanie do pętli usługi.
+ *
+ * Wywółanie trafia do pętli usługi, gdy podano format wejścia albo wyjścia, wiadomości częściowe,
+ * powtarzanie wiadomości, tryb uprawnień, limit tur, flagę `--attach-serve` albo flagę `--verbose`.
+ * Flagi sesji nie wybierają trybu pracy.
+ *
+ * @param options Zestaw argumentów wiersza poleceń.
+ * @returns Wartość prawda, gdy argumenty kierują wywołanie do pętli usługi.
  */
 function usesServiceFlags(options: CliOptions): boolean {
   return (
@@ -353,7 +402,12 @@ function usesServiceFlags(options: CliOptions): boolean {
   );
 }
 
-/** Flagi uprawnień wiersza poleceń w postaci danych hosta dla sektora uprawnień. */
+/**
+ * Buduje dane hosta uprawnień na podstawie flag uprawnień wiersza poleceń.
+ *
+ * @param options Zestaw argumentów wiersza poleceń.
+ * @returns Dane hosta uprawnień dla sektora uprawnień.
+ */
 function permissionFlags(options: CliOptions): PermissionFlags {
   return {
     cli: {
@@ -369,3 +423,11 @@ function permissionFlags(options: CliOptions): PermissionFlags {
 
 export { parseCliArguments, checkStreamOptions, usesServiceFlags, permissionFlags, sessionFlagEnd };
 export type { InputFormat, OutputFormat, CliOptions, StreamSettings, CheckResult, PermissionFlags };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

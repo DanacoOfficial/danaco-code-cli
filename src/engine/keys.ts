@@ -3,14 +3,23 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zmienne grupy ENGINE sterujące pętlą rozmowy (model, limity, prompt bazowy, katalog sesji).
+// Moduł: konfiguracja grupy zmiennych ENGINE pętli rozmowy Code CLI.
+// Odpowiedzialność: moduł definiuje grupę zmiennych środowiskowych ENGINE oraz odczytuje je do
+// znormalizowanej struktury sterującej pętlą rozmowy, obejmującej wybór modelu, limity tokenów i
+// tur, prompt bazowy, katalog sesji, parametry wznawiania tur oraz parametry doręczania i kompakcji.
+// Zależności: moduł korzysta z funkcji defineGroup i readGroup oraz z typu EnvSource modułu config.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
+/**
+ * Definicja grupy zmiennych środowiskowych ENGINE wraz z wartością domyślną każdej zmiennej.
+ * Grupa obejmuje wybór modelu po stronie klienta, limity tokenów i tur, prompt bazowy, lokalizację
+ * sesji, parametry wznawiania przerwanej tury oraz parametry dziennika żądań, doręczeń i kompakcji.
+ */
 const ENGINE = defineGroup("ENGINE", {
-  // Skrót modelu po stronie klienta; bramę 127.0.0.1:18480 mapuje przedrostek klienta na dostawcę.
-  // Surowe nazwy modeli dostawcy nie występują w kodzie.
+  // Skrót modelu po stronie klienta; przedrostek klienta mapuje brama na nazwę dostawcy. Adres bramy
+  // pochodzi z konfiguracji (DANACO_API_GATEWAY_URL). Surowe nazwy modeli dostawcy nie występują w kodzie.
   MODEL: { kind: "string", fallback: "danaco-haiku-4-5" },
   MAX_TOKENS: { kind: "number", fallback: 8192 },
   MAX_TURNS: { kind: "number", fallback: 50 },
@@ -45,6 +54,11 @@ const ENGINE = defineGroup("ENGINE", {
   COMPACT_PROMPT: { kind: "string", fallback: "" },
 });
 
+/**
+ * Znormalizowany zestaw ustawień pętli rozmowy odczytany z grupy ENGINE. Pola liczbowe są już
+ * ograniczone do wartości dopuszczalnych, a pola opcjonalne przyjmują wartość undefined w razie
+ * braku odpowiedniej zmiennej środowiskowej.
+ */
 interface EngineKeys {
   model: string;
   maxTokens: number;
@@ -71,17 +85,31 @@ interface EngineKeys {
 const DEFAULT_TRANSCRIPT_FILE = "transcript.jsonl";
 const INTERRUPTED_TURN_FALLBACK_MS = 3600000;
 
-/** Nazwa pliku bez katalogu z rozszerzeniem `.jsonl`; inna wartość daje nazwę domyślną. */
+/**
+ * Zwraca podaną nazwę, gdy jest ona nazwą pliku bez segmentu katalogu oraz ma rozszerzenie `.jsonl`;
+ * w przeciwnym razie zwraca domyślną nazwę pliku transkryptu.
+ */
 function transcriptFileName(value: string): string {
   return value.endsWith(".jsonl") && !value.includes("/") && value !== ".jsonl" ? value : DEFAULT_TRANSCRIPT_FILE;
 }
 
-/** `0` oznacza brak limitu; wartość ujemna albo nieliczbowa daje limit godzinny. */
+/**
+ * Interpretuje wartość wieku przerwanej tury: wartość `0` oznacza brak limitu, natomiast wartość
+ * ujemna albo nieliczbowa daje domyślny limit godzinny.
+ */
 function interruptedTurnMaxAge(value: string): number {
   const parsed = Number(value.trim() === "" ? "0" : value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : INTERRUPTED_TURN_FALLBACK_MS;
 }
 
+/**
+ * Odczytuje grupę ENGINE z podanego źródła środowiska i zwraca znormalizowaną strukturę ustawień.
+ * Wartości liczbowe są przycinane do dopuszczalnych zakresów, nazwa pliku transkryptu jest
+ * weryfikowana, a wiek przerwanej tury jest interpretowany zgodnie z regułą limitu godzinnego.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są wartości grupy ENGINE.
+ * @returns Struktura EngineKeys z ustawieniami sterującymi pętlą rozmowy.
+ */
 function readEngineKeys(env: EnvSource): EngineKeys {
   const values = readGroup(ENGINE, env);
   return {
@@ -110,3 +138,9 @@ function readEngineKeys(env: EnvSource): EngineKeys {
 
 export { ENGINE, readEngineKeys };
 export type { EngineKeys };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

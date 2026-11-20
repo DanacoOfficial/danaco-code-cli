@@ -1,34 +1,58 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/python-errors.
+//
+// Odpowiedzialność: moduł definiuje klasy wyjątków odwzorowujące wybrane wyjątki środowiska
+// wykonawczego Python oraz predykaty rozpoznające rodzinę wyjątków ValueError i OSError, dzięki
+// czemu komunikaty o błędach konfiguracji zachowują jednolite nazewnictwo w obrębie Code CLI.
+//
+// Zależności: moduł guards/python-os dostarczający klasę PythonValueError.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { PythonValueError } from "../guards/python-os.ts";
 
+/** Wyjątek odwzorowujący `RuntimeError`, zgłaszany przy błędzie wykonania bez dedykowanej klasy. */
 class PythonRuntimeError extends Error {
   override name = "RuntimeError";
 }
 
+/** Wyjątek odwzorowujący `IndexError`, zgłaszany przy odwołaniu do indeksu spoza zakresu sekwencji. */
 class PythonIndexError extends Error {
   override name = "IndexError";
 }
 
+/** Wyjątek odwzorowujący `KeyError`, zgłaszany przy odwołaniu do nieobecnego klucza słownika. */
 class PythonKeyError extends Error {
   override name = "KeyError";
 }
 
+/** Wyjątek odwzorowujący `AttributeError`, zgłaszany przy odwołaniu do nieobecnego atrybutu obiektu. */
 class PythonAttributeError extends Error {
   override name = "AttributeError";
 }
 
 const VALUE_ERROR_NAMES: ReadonlySet<string> = new Set(["ValueError", "JSONDecodeError", "UnicodeDecodeError", "UnicodeEncodeError"]);
 
-/** Czy wyjątek jest `ValueError` lub jego podklasą. */
+/**
+ * Rozstrzyga, czy przekazany wyjątek należy do rodziny `ValueError`.
+ *
+ * @param failure Dowolna wartość przechwycona w bloku obsługi wyjątku.
+ * @returns Wartość prawda, gdy wyjątek jest instancją PythonValueError albo błędem o nazwie
+ *   należącej do zbioru nazw rodziny ValueError; w przeciwnym razie wartość fałsz.
+ */
 function isValueErrorKind(failure: unknown): boolean {
   return failure instanceof PythonValueError || (failure instanceof Error && VALUE_ERROR_NAMES.has(failure.name));
 }
 
-/** Czy wyjątek jest `OSError`. */
+/**
+ * Rozstrzyga, czy przekazany wyjątek reprezentuje błąd systemu operacyjnego `OSError`.
+ *
+ * @param failure Dowolna wartość przechwycona w bloku obsługi wyjątku.
+ * @returns Wartość prawda, gdy wartość jest obiektem posiadającym tekstowy kod błędu systemowego
+ *   w formacie wielkich liter; w przeciwnym razie wartość fałsz.
+ */
 function isOsErrorKind(failure: unknown): boolean {
   if (typeof failure !== "object" || failure === null) return false;
   const code = (failure as NodeJS.ErrnoException).code;
@@ -36,3 +60,8 @@ function isOsErrorKind(failure: unknown): boolean {
 }
 
 export { PythonRuntimeError, PythonIndexError, PythonKeyError, PythonAttributeError, isValueErrorKind, isOsErrorKind };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,11 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Przewijanie sesji: rozmowa przez sterowanie rozmową, pliki przez narzędzia natywne SessionRewind
-// (podgląd i punkt sprzed tury) oraz SessionCheckpoint (plan i wykonanie przywrócenia) w roli
-// Operatora, z wygasaniem żądań `rewind_conversation`.
+// -----------------------------------------------------------------------------
+// Moduł: session-rewind (sektor session Danaco Code).
+// Odpowiedzialność: moduł realizuje przewijanie sesji do stanu sprzed wybranej tury. Przewijanie
+//   rozmowy odbywa się przez sterowanie rozmową, a przywrócenie stanu plików przez narzędzia natywne
+//   wykonywane w roli Operatora: narzędzie podglądu wyznacza punkt sprzed tury, a narzędzie planu i
+//   wykonania przywrócenia stosuje ten punkt. Moduł obsługuje także żądania przewinięcia rozmowy wraz
+//   z ich wygasaniem oraz udostępnia rejestr rozmowy odczytujący liść i gałęzie z pliku transkryptu.
+// Zależności: typy trybu przewijania i sterowania rozmową, moduły odczytu transkryptu i jądra sesji,
+//   typy sygnałów pętli, sterownika tur, sesji narzędzi natywnych oraz żądania zgody narzędzia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { RewindMode } from "../commands/types.ts";
 import type { ConversationControl, ConversationLedger } from "../engine/conversation.ts";
@@ -75,9 +81,13 @@ interface Rewinder {
   files(messageId: string, dryRun: boolean): Promise<FilesRewindResult>;
 }
 
+/** Nazwa narzędzia natywnego podglądu i wyznaczania punktu przywrócenia sprzed tury. */
 const REWIND_TOOL = "SessionRewind";
+/** Nazwa narzędzia natywnego planu i wykonania przywrócenia stanu plików. */
 const CHECKPOINT_TOOL = "SessionCheckpoint";
+/** Identyfikator punktu stanu plików sprzed pierwszej tury. */
 const BASE_POINT = "cp-0";
+/** Komunikat zgłaszany, gdy wskazany punkt stanu plików nie został odnaleziony. */
 const SNAPSHOT_MISSING = "The selected snapshot was not found";
 const REFUSALS: Record<RewindRefusal, string> = {
   turn_running: "turn running",
@@ -93,7 +103,13 @@ function approvalKey(tool: string, plan: string): string {
   return tool + "\u0000" + plan;
 }
 
-/** Pytanie narzędzia o wykonanie planu zleconego przez Code CLI; zgoda zużywa się przy pierwszym pytaniu. */
+/**
+ * Rozstrzyga, czy narzędzie otrzymało zgodę gospodarza na wykonanie wskazanego planu przywrócenia.
+ * Zgoda udzielona na dany plan jest jednorazowa i zostaje usunięta przy pierwszym rozpatrzeniu pytania.
+ *
+ * @param request Żądanie zgody narzędzia zawierające identyfikator planu.
+ * @returns Wartość logiczna prawda, gdy dla danego planu istniała zgoda gospodarza.
+ */
 function hostApproved(request: PermissionRequest): boolean {
   const plan = request.input["plan_id"];
   return typeof plan === "string" && approvals.delete(approvalKey(request.tool, plan));
@@ -103,7 +119,16 @@ function dataOf(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-/** Wywołanie narzędzia natywnego w roli Operatora z oczekiwaniem na zdarzenie wyniku. */
+/**
+ * Tworzy funkcję wywołującą narzędzie natywne w roli Operatora i oczekującą na zdarzenie wyniku.
+ *
+ * Funkcja subskrybuje zdarzenia Operatora przed zleceniem wywołania, buforuje zdarzenia napływające
+ * przed poznaniem identyfikatora wywołania, a po jego poznaniu rozstrzyga oczekiwanie na podstawie
+ * zdarzenia wyniku o zgodnym identyfikatorze. Odrzucenie zlecenia kończy oczekiwanie wynikiem błędu.
+ *
+ * @param session Dostęp do bieżącej sesji narzędzi natywnych.
+ * @returns Funkcja wykonująca pojedyncze wywołanie narzędzia i zwracająca jego wynik.
+ */
 function nativeCall(session: () => NativeSession): NativeCall {
   return (tool, input) =>
     new Promise((resolve) => {
@@ -138,6 +163,15 @@ function deadlineOf(value: unknown): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
+/**
+ * Rozstrzyga, czy żądanie przewinięcia rozmowy wygasło. Żądanie wygasa po przekroczeniu własnego
+ * terminu, a także po przekroczeniu dopuszczalnego wieku liczonego od chwili odczytu żądania.
+ *
+ * @param request Żądanie przewinięcia rozmowy wraz z terminem i chwilą odczytu.
+ * @param now Chwila bieżąca w milisekundach od epoki.
+ * @param maxAgeMs Dopuszczalny wiek żądania w milisekundach; wartość niedodatnia wyłącza kontrolę wieku.
+ * @returns Wartość logiczna prawda, gdy żądanie uznaje się za wygasłe.
+ */
 function isExpired(request: ConversationRewindRequest, now: number, maxAgeMs: number): boolean {
   const deadline = deadlineOf(request.expiresAt);
   if (deadline !== undefined && now > deadline) return true;
@@ -279,6 +313,14 @@ function rewindTarget(entries: readonly TargetEntry[], turns: readonly { number:
   return { kind: "prompt", turn, text: record.message, precedingAssistantUuid: precedingAssistant(entries, entry) };
 }
 
+/**
+ * Składa obiekt przewijania sesji udostępniający wykaz tur, podgląd punktu sprzed tury, przewinięcie
+ * tury w wybranym trybie, obsługę żądania przewinięcia rozmowy oraz przywrócenie plików.
+ *
+ * @param options Zależności przewijania: wywołanie narzędzi, dostęp do sterowania rozmową, wyszukanie
+ *   celu, stan tury w toku, źródło czasu oraz dopuszczalny wiek żądań.
+ * @returns Obiekt przewijania sesji.
+ */
 function createRewinder(options: RewinderOptions): Rewinder {
   return {
     list: () => listTurns(options),
@@ -289,7 +331,14 @@ function createRewinder(options: RewinderOptions): Rewinder {
   };
 }
 
-/** Łańcuch transkryptu sesji do liścia `leaf` (domyślnie bieżącego); `undefined` bez zapisu sesji albo dla nieznanego liścia. */
+/**
+ * Odczytuje łańcuch transkryptu sesji do wskazanego liścia, a przy jego pominięciu do liścia bieżącego.
+ *
+ * @param store Fragment magazynu sesji wskazujący, czy sesja jest utrwalana, oraz ścieżkę transkryptu.
+ * @param leaf Identyfikator liścia docelowego; pominięcie oznacza liść bieżący.
+ * @returns Wczytany łańcuch transkryptu albo wartość `undefined`, gdy sesja nie jest utrwalana lub
+ *   liścia nie da się odczytać.
+ */
 function readChain(store: Pick<SessionStore, "persist" | "transcriptPath">, leaf?: string): LoadedTranscript | undefined {
   if (!store.persist) return undefined;
   try {
@@ -331,7 +380,17 @@ interface SessionPortsOptions {
   maxAgeMs: number;
 }
 
-/** Przewijanie sesji z turami wskazanymi wierszami klienta usługi i stanem tury w toku z sygnałów pętli. */
+/**
+ * Składa porty przewijania sesji, w których tury są wskazywane wierszami klienta usługi, a stan tury
+ * w toku pochodzi z sygnałów pętli rozmowy.
+ *
+ * Zwracana funkcja rejestrująca wiąże identyfikator wiersza z numerem najbliższej tury Operatora i
+ * zwraca funkcję wyrejestrowania tego powiązania.
+ *
+ * @param options Zależności portów: sygnały pętli, sterownik tur, dostęp do sterowania rozmową,
+ *   wywołanie narzędzi, źródło wpisów rozmowy oraz dopuszczalny wiek żądań.
+ * @returns Obiekt przewijania sesji wraz z funkcją rejestrującą powiązanie wiersza z turą.
+ */
 function sessionPorts(options: SessionPortsOptions): { rewind: Rewinder; rowTurn(uuid: string): () => void } {
   const rowTurns = new Map<string, number>();
   let running = false;
@@ -358,3 +417,11 @@ function sessionPorts(options: SessionPortsOptions): { rewind: Rewinder; rowTurn
 
 export { SNAPSHOT_MISSING, createRewinder, hostApproved, isExpired, nativeCall, readChain, rewindTarget, sessionPorts, transcriptLedger };
 export type { NativeCall, Rewinder, RewinderOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,15 +1,24 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Rozmieszczanie znaczników cache w transkrypcie według reguł pierwowzoru: które wiadomości mogą
-// nieść znacznik, gdzie stoi ostatni i drugi znacznik oraz jak znacznik nakłada się na treść.
+// -----------------------------------------------------------------------------
+// Moduł: placement (sektor cache Danaco Code).
+// Odpowiedzialność: moduł rozmieszcza znaczniki bufora w transkrypcie: rozstrzyga, które
+//   wiadomości mogą nieść znacznik, wyznacza położenie ostatniego oraz drugiego znacznika i nakłada
+//   znacznik na treść wiadomości użytkownika oraz asystenta.
+// Zależności: typy kontroli bufora oraz bloku treści z sektora usługi modelu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { CacheControl, ContentBlockParam } from "../sdk/types.ts";
 
+/** Rodzaj wpisu transkryptu: wiadomość użytkownika, asystenta albo wpis konfiguracji systemowej. */
 type EntryType = "user" | "assistant" | "api_system";
 
+/**
+ * Wpis transkryptu. Pola obejmują rodzaj wpisu, opcjonalny identyfikator, znacznik ulotności,
+ * opcjonalny ulotny suffiks, treść wiadomości oraz opcjonalne listy dodanych i usuniętych narzędzi.
+ */
 interface TranscriptEntry {
   type: EntryType;
   uuid?: string;
@@ -20,6 +29,12 @@ interface TranscriptEntry {
   toolRemovals?: string[];
 }
 
+/**
+ * Dane wejściowe rozmieszczania znaczników. Pola obejmują wpisy transkryptu, znacznik aktywności
+ * buforowania, pominięcie zapisu bufora, możliwość oznaczenia ogona konfiguracji systemowej,
+ * przypięcie punktu rozwidlenia, regułę oznaczania białych znaków, znacznik żądania oraz dane
+ * dotyczące punktu rozwidlenia i rozejścia się historii.
+ */
 interface PlacementInput {
   entries: readonly TranscriptEntry[];
   cachingEnabled: boolean;
@@ -34,6 +49,11 @@ interface PlacementInput {
   parentReplyId?: string;
 }
 
+/**
+ * Rozmieszczenie znaczników. Pole `markerIndices` zawiera indeksy oznaczonych wpisów, `lastMarkerIndex`
+ * indeks ostatniego znacznika, `forkPointPinned` znacznik przypięcia punktu rozwidlenia, a
+ * `parentPromptEndMarked` znacznik oznaczenia końca promptu nadrzędnego.
+ */
 interface Placement {
   markerIndices: Set<number>;
   lastMarkerIndex: number;
@@ -41,9 +61,18 @@ interface Placement {
   parentPromptEndMarked: boolean;
 }
 
+/** Token zastępczy treści dla wiadomości pozbawionej niepustego bloku tekstu. */
 const EMPTY_TEXT_PLACEHOLDER = "(no content)";
 
-/** Znacznika nie może nieść blok myślenia ani pusty tekst. */
+/**
+ * Rozpoznaje, czy blok treści może nieść znacznik bufora. Bloku znacznika nie może nieść blok
+ * myślenia ani pusty tekst.
+ *
+ * @param block Blok treści.
+ * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie
+ *   podlega oznaczeniu.
+ * @returns Wartość prawda, gdy blok może nieść znacznik.
+ */
 function isStampableBlock(block: ContentBlockParam, whitespaceUnstampable: boolean): boolean {
   if (block.type === "text") {
     if (typeof block.text !== "string" || block.text === "") return false;
@@ -52,6 +81,14 @@ function isStampableBlock(block: ContentBlockParam, whitespaceUnstampable: boole
   return block.type !== "thinking" && block.type !== "redacted_thinking";
 }
 
+/**
+ * Rozpoznaje, czy wpis transkryptu może nieść znacznik bufora na swoim ostatnim bloku treści.
+ *
+ * @param entry Wpis transkryptu.
+ * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie
+ *   podlega oznaczeniu.
+ * @returns Wartość prawda, gdy wpis może nieść znacznik.
+ */
 function isStampableEntry(entry: TranscriptEntry, whitespaceUnstampable: boolean): boolean {
   if (entry.type !== "assistant") return true;
   const content = entry.message.content;
@@ -61,9 +98,14 @@ function isStampableEntry(entry: TranscriptEntry, whitespaceUnstampable: boolean
 }
 
 /**
- * Ostatni znacznik stoi na ostatnim wpisie, który może go nieść; przy skipCacheWrite jest cofany,
- * a gdy wolno, przenoszony na niepusty ogon api_system. Drugi znacznik stoi przed odpowiedzią
- * rozwidlenia.
+ * Wyznacza rozmieszczenie znaczników w transkrypcie. Ostatni znacznik stoi na ostatnim wpisie
+ * zdolnym go nieść; przy pominiętym zapisie bufora jest cofany, a gdy jest to dozwolone, przenoszony
+ * na niepusty ogon konfiguracji systemowej. Drugi znacznik stoi przed odpowiedzią w punkcie
+ * rozwidlenia, a przypięcie punktu rozwidlenia jest uwzględniane zgodnie z konfiguracją.
+ *
+ * @param input Dane wejściowe rozmieszczania znaczników.
+ * @returns Rozmieszczenie znaczników z indeksami oznaczonych wpisów oraz dodatkowymi znacznikami
+ *   stanu.
  */
 function selectMarkerIndices(input: PlacementInput): Placement {
   const entries = input.entries;
@@ -129,6 +171,13 @@ function selectMarkerIndices(input: PlacementInput): Placement {
   return { markerIndices: markers, lastMarkerIndex: lastMarker, forkPointPinned, parentPromptEndMarked: parentIndex === anchor && anchor >= 0 && markers.has(second) };
 }
 
+/**
+ * Usuwa z końca listy bloków bloki tekstu pozbawione niepustej treści. Gdy po usunięciu nie pozostaje
+ * żaden blok, zwracany jest pojedynczy blok z tokenem zastępczym treści.
+ *
+ * @param blocks Lista bloków treści.
+ * @returns Lista bloków bez końcowych bloków pustego tekstu.
+ */
 function trimTrailingEmptyText(blocks: readonly ContentBlockParam[]): ContentBlockParam[] {
   let kept: ContentBlockParam[] | undefined;
   blocks.forEach((block, index) => {
@@ -139,6 +188,13 @@ function trimTrailingEmptyText(blocks: readonly ContentBlockParam[]): ContentBlo
   return kept.length > 0 ? kept : [{ type: "text", text: EMPTY_TEXT_PLACEHOLDER }];
 }
 
+/**
+ * Nakłada znacznik bufora na ostatni blok listy, z pominięciem bloku myślenia.
+ *
+ * @param blocks Lista bloków treści.
+ * @param control Opis kontroli bufora albo wartość niezdefiniowana.
+ * @returns Lista bloków z oznaczonym ostatnim blokiem albo lista niezmieniona.
+ */
 function markLast(blocks: ContentBlockParam[], control: CacheControl | undefined): ContentBlockParam[] {
   if (control === undefined || blocks.length === 0) return blocks;
   const last = blocks[blocks.length - 1]!;
@@ -146,11 +202,28 @@ function markLast(blocks: ContentBlockParam[], control: CacheControl | undefined
   return [...blocks.slice(0, -1), { ...last, cache_control: control }];
 }
 
+/**
+ * Nakłada znacznik bufora na treść wiadomości użytkownika, sprowadzając treść tekstową do bloku
+ * oraz usuwając końcowe bloki pustego tekstu.
+ *
+ * @param content Treść wiadomości w postaci tekstu albo listy bloków.
+ * @param control Opis kontroli bufora albo wartość niezdefiniowana.
+ * @returns Lista bloków treści z nałożonym znacznikiem.
+ */
 function applyUserMarker(content: string | ContentBlockParam[], control: CacheControl | undefined): ContentBlockParam[] {
   if (typeof content === "string") return markLast([{ type: "text", text: content }], control);
   return markLast(trimTrailingEmptyText(content), control);
 }
 
+/**
+ * Nakłada znacznik bufora na treść wiadomości asystenta, gdy ostatni blok treści może go nieść.
+ *
+ * @param content Treść wiadomości w postaci tekstu albo listy bloków.
+ * @param control Opis kontroli bufora albo wartość niezdefiniowana.
+ * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie
+ *   podlega oznaczeniu.
+ * @returns Lista bloków treści z nałożonym znacznikiem albo lista niezmieniona.
+ */
 function applyAssistantMarker(content: string | ContentBlockParam[], control: CacheControl | undefined, whitespaceUnstampable: boolean): ContentBlockParam[] {
   if (typeof content === "string") return markLast([{ type: "text", text: content }], control);
   const last = content.at(-1);
@@ -160,3 +233,11 @@ function applyAssistantMarker(content: string | ContentBlockParam[], control: Ca
 
 export { EMPTY_TEXT_PLACEHOLDER, applyAssistantMarker, applyUserMarker, isStampableBlock, isStampableEntry, selectMarkerIndices, trimTrailingEmptyText };
 export type { Placement, PlacementInput, TranscriptEntry };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

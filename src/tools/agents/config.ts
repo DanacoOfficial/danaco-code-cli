@@ -2,13 +2,23 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Grupa zmiennych TOOLS_AGENTS podsystemu agentów w tle: limity argumentów, czasy oczekiwania,
-// granice wyniku, polecenie Code CLI i katalog stanu.
+//
+// Moduł: konfiguracja grupy zmiennych TOOLS_AGENTS podsystemu agentów w tle.
+// Odpowiedzialność: moduł definiuje grupę zmiennych środowiskowych TOOLS_AGENTS wraz z wartościami
+// domyślnymi oraz odczytuje je do znormalizowanej struktury ustawień obejmującej limity argumentów,
+// czasy oczekiwania, granice wyniku, polecenie Code CLI i szablon katalogu stanu.
+// Zależności: moduł korzysta z funkcji definicji i odczytu grupy oraz z wyliczenia nazw zmiennych
+// modułu konfiguracji.
 
 import { defineGroup, groupNames, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-/** Grupa zmiennych podsystemu agentów z wartościami domyślnymi oryginału. */
+/**
+ * Definicja grupy zmiennych środowiskowych TOOLS_AGENTS wraz z wartością domyślną każdej zmiennej.
+ * Grupa obejmuje szablon katalogu stanu, granice długości argumentów, limity liczby i współbieżności
+ * agentów, czasy oczekiwania i odpytywania, granice objętości wyniku oraz polecenie i argumenty Code
+ * CLI uruchamiające proces agenta w tle.
+ */
 const TOOLS_AGENTS = defineGroup("TOOLS_AGENTS", {
   BASE_DIR_TEMPLATE: { kind: "string", fallback: "/{host}/danaco-cache/accounts/{user}/agenci-w-tle" },
   TASK_MIN_CHARS: { kind: "number", fallback: 20 },
@@ -60,17 +70,35 @@ const TOOLS_AGENTS = defineGroup("TOOLS_AGENTS", {
   MODEL_LABEL: { kind: "string", fallback: "Danaco Agent [danaco-agent-5-0]" },
 });
 
-/** Odczytane wartości grupy TOOLS_AGENTS. */
+/** Znormalizowany zestaw ustawień podsystemu agentów odczytany z grupy zmiennych TOOLS_AGENTS. */
 type AgentsSettings = Values<typeof TOOLS_AGENTS.members>;
 
+/**
+ * Odczytuje grupę zmiennych TOOLS_AGENTS z podanego źródła środowiska i zwraca znormalizowaną
+ * strukturę ustawień podsystemu agentów.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są wartości grupy.
+ * @returns Struktura ustawień podsystemu agentów.
+ */
 function readAgentsSettings(env: EnvSource): AgentsSettings {
   return readGroup(TOOLS_AGENTS, env);
 }
 
-/** Nazwy zmiennych grupy: zmienna główna i zmienne podrzędne. */
+/**
+ * Zwraca nazwy wszystkich zmiennych środowiskowych grupy TOOLS_AGENTS: zmiennej głównej oraz
+ * zmiennych podrzędnych.
+ *
+ * @returns Lista nazw zmiennych środowiskowych grupy.
+ */
 function agentsVariableNames(): string[] {
   return groupNames(TOOLS_AGENTS);
 }
 
 export { TOOLS_AGENTS, agentsVariableNames, readAgentsSettings };
 export type { AgentsSettings };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

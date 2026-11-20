@@ -1,15 +1,24 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Normalizacja i kanonizacja ścieżek sektora uprawnień: katalog domowy, ścieżki względne, człony
-// z dwiema kropkami i dowiązania symboliczne rozwiązywane przez port systemu plików.
+// -----------------------------------------------------------------------------
+// Moduł: path-resolve (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł normalizuje i kanonizuje ścieżki sektora uprawnień, rozwijając katalog
+//   domowy, ścieżki względne, człony z dwiema kropkami oraz dowiązania symboliczne rozwiązywane przez
+//   port systemu plików, a także ocenia zawieranie się ścieżki w katalogu.
+// Zależności: moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, a także
+//   z typów systemu plików i ścieżek modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { FileSystemPort, PathError, PathErrorCode, PathResolver } from "./types.ts";
 
+/**
+ * Dane wejściowe funkcji rozwiązywania ścieżek. Pole `cwd` zawiera katalog roboczy, pole `home`
+ * katalog domowy, a pole `fs` port systemu plików wykorzystywany przy kanonizacji.
+ */
 interface PathResolverInput {
   cwd: string;
   home: string;
@@ -148,6 +157,13 @@ function canonicalize(path: string, base: string | undefined, input: PathResolve
   return lexical;
 }
 
+/**
+ * Tworzy funkcję rozwiązywania ścieżek udostępniającą normalizację leksykalną oraz kanonizację z
+ * rozwiązywaniem dowiązań przez port systemu plików.
+ *
+ * @param input Dane wejściowe obejmujące katalogi oraz port systemu plików.
+ * @returns Funkcja rozwiązywania ścieżek.
+ */
 function createPathResolver(input: PathResolverInput): PathResolver {
   return {
     normalize: (path, base) => collapse(anchor(path, base, input).text),
@@ -162,7 +178,14 @@ function strictSegments(path: string): string[] | undefined {
   return segments.some((segment) => segment === CURRENT || segment === PARENT) ? undefined : segments;
 }
 
-/** Ścieżka równa katalogowi albo pod nim; porównanie całych członów, zapis nieznormalizowany daje false. */
+/**
+ * Sprawdza, czy ścieżka jest równa katalogowi albo leży pod nim, porównując całe człony. Zapis
+ * nieznormalizowany daje wynik fałszywy.
+ *
+ * @param path Ścieżka poddawana sprawdzeniu.
+ * @param directory Katalog odniesienia.
+ * @returns Wartość logiczna „prawda”, gdy ścieżka leży w katalogu albo jest mu równa.
+ */
 function isWithin(path: string, directory: string): boolean {
   const inner = strictSegments(path);
   const outer = strictSegments(directory);
@@ -172,3 +195,11 @@ function isWithin(path: string, directory: string): boolean {
 
 export { createPathResolver, isWithin };
 export type { PathResolverInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

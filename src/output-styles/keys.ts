@@ -2,23 +2,48 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: konfiguracja grupy zmiennych OUTPUT_STYLE sterującej stylami wyjścia Code CLI.
+// Odpowiedzialność: moduł definiuje grupę zmiennych środowiskowych OUTPUT_STYLE oraz odczytuje je do
+// znormalizowanej struktury, obejmującej nazwę wybranego stylu, katalog plików stylów oraz górny
+// limit rozmiaru pojedynczego pliku stylu.
+// Zależności: moduł korzysta z funkcji defineGroup i readGroup oraz z typu EnvSource modułu config,
+// a także z nazwy stylu domyślnego zdefiniowanej w module styles.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { DEFAULT_STYLE_NAME } from "./styles.ts";
 
+/**
+ * Definicja grupy zmiennych środowiskowych OUTPUT_STYLE wraz z wartością domyślną każdej zmiennej.
+ * Grupa obejmuje nazwę aktywnego stylu wyjścia, nazwę katalogu, z którego wczytywane są pliki stylów,
+ * oraz górny limit rozmiaru pojedynczego pliku stylu wyrażony w bajtach.
+ */
 const OUTPUT_STYLE = defineGroup("OUTPUT_STYLE", {
   SELECTED: { kind: "string", fallback: DEFAULT_STYLE_NAME },
   DIRECTORY: { kind: "string", fallback: "output-styles" },
   MAX_FILE_BYTES: { kind: "number", fallback: 1048576 },
 });
 
+/**
+ * Znormalizowany zestaw ustawień stylów wyjścia odczytany z grupy OUTPUT_STYLE. Pole selected
+ * zawiera nazwę aktywnego stylu, pole directory nazwę katalogu plików stylów, a pole maxFileBytes
+ * górny limit rozmiaru pojedynczego pliku stylu wyrażony w bajtach.
+ */
 interface OutputStyleConfig {
   readonly selected: string;
   readonly directory: string;
   readonly maxFileBytes: number;
 }
 
+/**
+ * Odczytuje grupę OUTPUT_STYLE z podanego źródła środowiska i zwraca znormalizowaną strukturę
+ * ustawień. Pusta nazwa wybranego stylu jest sprowadzana do nazwy stylu domyślnego, co gwarantuje
+ * niepusty identyfikator stylu w wyniku.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są wartości grupy OUTPUT_STYLE.
+ * @returns Struktura OutputStyleConfig z nazwą stylu, katalogiem plików stylów oraz limitem rozmiaru.
+ */
 function resolveOutputStyleConfig(env: EnvSource): OutputStyleConfig {
   const values = readGroup(OUTPUT_STYLE, env);
   return {
@@ -30,3 +55,9 @@ function resolveOutputStyleConfig(env: EnvSource): OutputStyleConfig {
 
 export { OUTPUT_STYLE, resolveOutputStyleConfig };
 export type { OutputStyleConfig };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,11 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wczytuje listy kont z pliku `accounts.conf`, jedynego miejsca z nazwami kont używanymi przez
-// guardy. Brak pliku albo jego uszkodzenie daje listy puste i jeden wiersz na standardowym
-// wyjściu błędów, dzięki czemu usterka konfiguracji nigdy nie odblokowuje dostępu. Zachowanie
-// odpowiada skryptowi `accounts_guard.py` na serwerze.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: accounts-guard (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł wczytuje listy kont z pliku `accounts.conf`, który jest jedynym
+//   źródłem nazw kont wykorzystywanych przez guardy. Brak pliku albo jego uszkodzenie skutkuje
+//   pustymi listami oraz jednym wierszem na standardowym wyjściu błędów, dzięki czemu usterka
+//   konfiguracji nigdy nie prowadzi do odblokowania dostępu.
+// Zależności: moduł konfiguracji zmiennych środowiskowych, moduły formatowania zgodnego z
+//   Pythonem oraz interfejs dostępu do systemu plików ze wspólnej warstwy guardów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
@@ -141,3 +146,11 @@ export {
   bindAccounts,
 };
 export type { AccountKey, AccountLists, AccountsDeps, GuardAccountsPort };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

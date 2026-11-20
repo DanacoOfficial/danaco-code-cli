@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: magazyn planów operacji dwukrokowych.
+// Odpowiedzialność: moduł utrwala w katalogu sesji podgląd operacji wymagającej potwierdzenia, odczytuje
+// plan po jego identyfikatorze przy wykonaniu drugiego kroku oraz wyznacza odcisk treści planu, który wiąże
+// potwierdzenie z niezmienionym stanem wejściowym.
+// Zależności: moduł korzysta z operacji systemu plików modułu node:fs, z operacji ścieżki modułu node:path,
+// z typu błędu narzędzia rdzenia oraz z kontekstu i funkcji skrótu modułów store i text.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,6 +30,7 @@ interface Plan<T> {
   payload: T;
 }
 
+/** Dane zakładanego planu: narzędzie, rodzaj operacji, streszczenie, objęte pliki oraz ładunek właściwy dla narzędzia. */
 interface PlanInput<T> {
   tool: string;
   kind: string;
@@ -139,3 +148,9 @@ class PlanStore {
 
 export { PlanStore, fingerprint };
 export type { Plan, PlanInput };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

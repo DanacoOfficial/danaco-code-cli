@@ -1,12 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Guard dostępu do komputera Danaco Official (wywoływany przez guard narzędzi, grupa GUARD) odmawia
-// poleceń prowadzących do komputera: ssh, scp, sftp, rsync, sshfs i pokrewnych, adresu w sieci
-// WireGuard, nazwy klucza, znacznika drogi, starego tunelu i narzędzi pulpitu. Dostęp mają konta
-// z listy lub profilu znacznika, tylko w sesji odblokowanej. Port skryptu
-// `computer_access_guard.py`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: computer-access-guard (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł stanowi guard dostępu do komputera, uruchamiany przez guard narzędzi
+//   (grupa GUARD). Odmawia poleceń prowadzących do komputera: ssh, scp, sftp, rsync, sshfs oraz
+//   programów pokrewnych, adresu w sieci WireGuard, nazwy klucza, znacznika drogi, dawnego tunelu
+//   oraz narzędzi sterowania pulpitem. Dostęp przysługuje kontom z listy albo z profilu znacznika
+//   i wyłącznie w sesji odblokowanej.
+// Zależności: operacje systemu operacyjnego środowiska uruchomieniowego, moduł konfiguracji
+//   zmiennych środowiskowych, warstwa uruchomienia hooków i komunikatów oraz pozostałe moduły
+//   guardów (konfiguracja, wspólna warstwa guardów oraz znacznik sesji).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { userInfo } from "node:os";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -104,7 +110,7 @@ const EMERGENCY_MENTION = pyRe(String.raw`komputer|danaco-official-pc|10\.77\.`,
 const MODE_MARKER = "znacznik";
 /** Tryb: sesja w zakresie bez znacznika. */
 const MODE_NONE = "brak-znacznika";
-/** Tryb: decyzja według listy kont. */
+/** Tryb: rozstrzygnięcie według listy kont. */
 const MODE_ACCOUNT = "konto";
 
 /** Adresy, aliasy, znaczniki i wzorzec kodu zdalnego komputera. */
@@ -581,7 +587,7 @@ function evaluateEmergency(
   }
 }
 
-/** Decyzja znacznika sesji: tryb, zakres i treść znacznika. */
+/** Rozstrzygnięcie znacznika sesji: tryb, zakres i treść znacznika. */
 interface SessionDecision {
   mode: string;
   scope: string | null;
@@ -681,3 +687,11 @@ export {
   bindComputerAccessGuard,
 };
 export type { ProtectedValues, ProtectedDeps, ComputerContext, SessionDecision, SessionMarkerPort, DecisionDeps };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

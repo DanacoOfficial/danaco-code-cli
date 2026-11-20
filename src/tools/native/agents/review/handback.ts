@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: handback (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentHandback, które pozwala agentowi w tle zwrócić
+//   wynik w ustalonym schemacie, rejestruje schemat wyniku wymagany od agenta, sprawdza zwrócony
+//   wynik względem schematu, maskuje sekrety oraz udostępnia odczyt, schemat i wykaz zwrotów.
+// Zależności: funkcje systemu plików środowiska wykonawczego, klasa błędu, funkcja definiująca
+//   narzędzie poleceń, funkcja maskowania i typy rdzenia narzędzi natywnych oraz funkcje modułów
+//   `schema` i `services`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { ToolError, defineCommandTool, maskValue } from "../../core/index.ts";
@@ -8,8 +18,10 @@ import type { JsonSchemaObject, JsonSchemaProperty, MaskKind, ToolContext, ToolR
 import { fieldAt, isRecord, resultProblems, schemaProblems } from "./schema.ts";
 import { agentsFlag, agentsSetting, optionalAgents } from "./services.ts";
 
+/** Stan pracy agenta zgłoszony przy zwrocie wyniku: komplet, część albo niepowodzenie. */
 type HandbackStatus = "done" | "partial" | "failed";
 
+/** Przyjęty wynik agenta: znacznik czasu, zadanie zwrotu, stan, podsumowanie, wartość wyniku, artefakty i liczba znaków. */
 interface AcceptedResult {
   at: number;
   work: string;
@@ -20,6 +32,7 @@ interface AcceptedResult {
   chars: number;
 }
 
+/** Stan zwrotu wyniku agenta: numer, zarejestrowany schemat, stan, liczba prób, ostatnie naruszenia i przyjęty wynik. */
 interface HandbackRecord {
   number: number;
   schema: JsonSchemaObject | null;
@@ -58,7 +71,13 @@ function numberOf(input: Record<string, unknown>, context: ToolContext): number 
   return own;
 }
 
-/** Odczytuje stan zwrotu wyniku agenta; brak pliku oznacza brak oczekiwania i brak wyniku. */
+/**
+ * Odczytuje stan zwrotu wyniku agenta.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param number Numer agenta, którego stan zwrotu jest odczytywany.
+ * @returns Stan zwrotu wyniku agenta albo wartość `null`, gdy nie ma oczekiwania ani wyniku.
+ */
 function readHandback(context: ToolContext, number: number): HandbackRecord | null {
   const path = recordPath(context, number);
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as HandbackRecord) : null;
@@ -68,7 +87,16 @@ function save(context: ToolContext, record: HandbackRecord): string {
   return context.session.write(relativePath(record.number), JSON.stringify(record));
 }
 
-/** Rejestruje schemat wyniku wymagany od agenta; wywoływane poleceniem `expect` oraz przez `AgentStart` z `result_schema`. */
+/**
+ * Rejestruje schemat wyniku wymagany od agenta; wywoływane poleceniem `expect` oraz przez narzędzie
+ * AgentStart dla parametru `result_schema`.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param number Numer agenta, dla którego rejestrowany jest schemat.
+ * @param schema Schemat wyniku do zarejestrowania.
+ * @returns Zaktualizowany stan zwrotu wyniku agenta.
+ * @throws ToolError, gdy schemat wyniku jest niepoprawny.
+ */
 function expectHandback(context: ToolContext, number: number, schema: unknown): HandbackRecord {
   const problems = schemaProblems(schema);
   if (problems.length > 0) throw new ToolError("invalid_schema", "Schemat wyniku jest niepoprawny: " + problems.join("; ") + ".");
@@ -239,3 +267,11 @@ const agentHandback = defineCommandTool({
 
 export { agentHandback, expectHandback, readHandback, NUMBER_VARIABLE };
 export type { HandbackRecord, AcceptedResult, HandbackStatus };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

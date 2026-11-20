@@ -3,9 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rejestr serwerów MCP dostarczanych z Code CLI (przeglądarka i proxy do Chrome): rejestracja i cykl życia
-// bez zależności od konkretnego produktu dostawcy. Dostępność serwera ustala wstrzykiwana sonda zasobów;
-// brak zasobu oznacza serwer niedostępny wraz z podaniem powodu.
+// Moduł: rejestr serwerów wbudowanych dostarczanych z produktem.
+// Odpowiedzialność: moduł prowadzi rejestr serwerów wbudowanych wraz z ich rejestracją i rozstrzyganiem
+// dostępności. Dostępność serwera ustala dostarczona sonda zasobów; brak wymaganego zasobu oznacza serwer
+// niedostępny wraz z podaniem przyczyny. Domyślny komplet obejmuje serwer automatyzacji przeglądarki oraz
+// serwer pośredniczący do przeglądarki Chrome.
+// Zależności: moduł korzysta z funkcji err i ok oraz typu Result modułu shared oraz z typów błędu i
+// specyfikacji transportu.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -17,6 +21,10 @@ interface ResourceProbe {
   locate(resource: string): string | undefined;
 }
 
+/**
+ * Rozstrzygnięcie dostępności serwera wbudowanego: dostępny wraz ze specyfikacją transportu albo
+ * niedostępny wraz z przyczyną.
+ */
 type BuiltinAvailability =
   | { available: true; spec: TransportSpec }
   | { available: false; reason: string };
@@ -29,8 +37,10 @@ interface BuiltinServerDescriptor {
   availability(probe: ResourceProbe): BuiltinAvailability;
 }
 
+/** Status serwera wbudowanego: gotowy do użycia, niedostępny albo nieznany dla rejestru. */
 type BuiltinServerStatus = "ready" | "unavailable" | "unknown";
 
+/** Wynik rozstrzygnięcia serwera wbudowanego: nazwa, status oraz opcjonalnie streszczenie, specyfikacja transportu i przyczyna. */
 interface BuiltinResolution {
   name: string;
   status: BuiltinServerStatus;
@@ -39,6 +49,10 @@ interface BuiltinResolution {
   reason?: string;
 }
 
+/**
+ * Rejestr serwerów wbudowanych udostępniający rejestrację opisu serwera, wykaz nazw, odczyt opisu oraz
+ * rozstrzyganie dostępności pojedynczego serwera i wyboru serwerów.
+ */
 interface BuiltinServerRegistry {
   register(descriptor: BuiltinServerDescriptor): Result<void, TransportError>;
   names(): string[];
@@ -53,7 +67,12 @@ function resolveDescriptor(descriptor: BuiltinServerDescriptor, probe: ResourceP
   return { name: descriptor.name, status: "unavailable", summary: descriptor.summary, reason: availability.reason };
 }
 
-/** Pusty rejestr serwerów wbudowanych; duplikat nazwy jest odrzucany jako błąd konfiguracji. */
+/**
+ * Tworzy pusty rejestr serwerów wbudowanych. Rejestracja opisu z pustą nazwą albo z nazwą już
+ * zarejestrowaną jest odrzucana jako błąd konfiguracji.
+ *
+ * @returns Nowy, pusty rejestr serwerów wbudowanych.
+ */
 function createBuiltinServerRegistry(): BuiltinServerRegistry {
   const descriptors = new Map<string, BuiltinServerDescriptor>();
   return {
@@ -88,7 +107,13 @@ function createBuiltinServerRegistry(): BuiltinServerRegistry {
   };
 }
 
-/** Serwer przeglądarki uruchamiany jako proces potomny; wymaga środowiska uruchomieniowego i skryptu serwera. */
+/**
+ * Tworzy opis serwera automatyzacji przeglądarki uruchamianego jako proces potomny. Serwer wymaga
+ * środowiska uruchomieniowego przeglądarki oraz skryptu serwera; brak któregokolwiek zasobu czyni
+ * serwer niedostępnym wraz z podaniem przyczyny.
+ *
+ * @returns Opis serwera wbudowanego automatyzacji przeglądarki.
+ */
 function browserServerDescriptor(): BuiltinServerDescriptor {
   return {
     name: "browser",
@@ -104,7 +129,12 @@ function browserServerDescriptor(): BuiltinServerDescriptor {
   };
 }
 
-/** Proxy do przeglądarki Chrome dostępne przez bramę; wymaga skonfigurowanego adresu proxy. */
+/**
+ * Tworzy opis serwera pośredniczącego do przeglądarki Chrome dostępnego przez bramę. Serwer wymaga
+ * skonfigurowanego adresu serwera pośredniczącego; jego brak czyni serwer niedostępnym wraz z przyczyną.
+ *
+ * @returns Opis serwera wbudowanego pośredniczącego do przeglądarki Chrome.
+ */
 function chromeServerDescriptor(): BuiltinServerDescriptor {
   return {
     name: "chrome",
@@ -118,7 +148,12 @@ function chromeServerDescriptor(): BuiltinServerDescriptor {
   };
 }
 
-/** Rejestr z domyślnym kompletem serwerów wbudowanych Code CLI (przeglądarka i proxy do Chrome). */
+/**
+ * Tworzy rejestr wypełniony domyślnym kompletem serwerów wbudowanych, obejmującym serwer automatyzacji
+ * przeglądarki oraz serwer pośredniczący do przeglądarki Chrome.
+ *
+ * @returns Rejestr serwerów wbudowanych z domyślnym kompletem opisów.
+ */
 function defaultBuiltinServerRegistry(): BuiltinServerRegistry {
   const registry = createBuiltinServerRegistry();
   registry.register(browserServerDescriptor());
@@ -128,3 +163,9 @@ function defaultBuiltinServerRegistry(): BuiltinServerRegistry {
 
 export { createBuiltinServerRegistry, defaultBuiltinServerRegistry, browserServerDescriptor, chromeServerDescriptor };
 export type { ResourceProbe, BuiltinAvailability, BuiltinServerDescriptor, BuiltinServerStatus, BuiltinResolution, BuiltinServerRegistry };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł agents/definitions.
 //
-// Rejestr definicji agentów (wczytane z plików plus wbudowane), rozstrzyganie typu z normalizacją
-// i wykryciem niejednoznaczności, bramka spawnu wpinająca hooki oraz grupa ustawień modułu A2.
+// Odpowiedzialność: moduł prowadzi rejestr definicji agentów — wczytanych z plików oraz wbudowanych —
+// rozstrzyga typ agenta z normalizacją i wykryciem niejednoznaczności, buduje bramę uruchomienia
+// wpinającą hooki oraz definiuje grupę ustawień sektora agentów.
+//
+// Zależności: definicja i odczyt grupy konfiguracji z modułu config; rozstrzyganie uruchomienia
+// z modułu agents/spawn; definicje wbudowane oraz loader definicji; typy sektora agentów.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -16,6 +22,7 @@ import type { SourceDir } from "./definition-loader.ts";
 import type { AgentSource, AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 import type { AgentDefinition, DefinitionRegistry, ObserverConfig, SpawnGate } from "./shared-types.ts";
 
+/** Grupa konfiguracji definicji agentów: katalogi definicji, pamięć, włączenie wbudowanych, obserwatorzy oraz postęp. */
 const AGENT_DEFINITIONS = defineGroup("AGENT", {
   DEFINITIONS_DIRS: { kind: "list", fallback: [".danaco/agents"] },
   MEMORY_DIR: { kind: "optional" },
@@ -27,6 +34,7 @@ const AGENT_DEFINITIONS = defineGroup("AGENT", {
   PROGRESS_HISTORY_MAX: { kind: "number", fallback: 50 },
 });
 
+/** Rozpoznana konfiguracja definicji agentów: katalogi, katalog pamięci, włączenie wbudowanych, obserwatorzy oraz postęp. */
 interface AgentDefinitionsConfig {
   definitionDirs: string[];
   memoryDir: string | undefined;
@@ -35,6 +43,12 @@ interface AgentDefinitionsConfig {
   progress: { enabled: boolean; historyMax: number };
 }
 
+/**
+ * Odczytuje i rozkłada konfigurację definicji agentów na postać używaną przez sektor agentów.
+ *
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych.
+ * @returns Rozpoznana konfiguracja definicji agentów.
+ */
 function readAgentDefinitionsConfig(env?: EnvSource): AgentDefinitionsConfig {
   const values = readGroup(AGENT_DEFINITIONS, env);
   return {
@@ -46,27 +60,48 @@ function readAgentDefinitionsConfig(env?: EnvSource): AgentDefinitionsConfig {
   };
 }
 
-// NFKC, małe litery, usunięcie białych znaków, łączników i podkreśleń — zgodnie z normalizacją pierwowzoru.
+/**
+ * Normalizuje typ agenta do postaci porównywalnej: stosuje normalizację NFKC, małe litery oraz
+ * usuwa białe znaki, łączniki i podkreślenia.
+ *
+ * @param value Wartość typu agenta podlegająca normalizacji.
+ * @returns Znormalizowana postać typu agenta.
+ */
 function normalizeAgentType(value: string): string {
   return value.normalize("NFKC").toLowerCase().replace(/[\p{White_Space}\p{Pd}_]+/gu, "");
 }
 
+/** Wynik rozstrzygania typu agenta: znaleziono, nie znaleziono albo rozstrzygnięcie niejednoznaczne. */
 type ResolveOutcome =
   | { kind: "found"; definition: AgentDefinition }
   | { kind: "not_found"; available: string[] }
   | { kind: "ambiguous"; matches: string[]; available: string[] };
 
+/** Rejestr definicji agentów rozszerzony o szczegółowe rozstrzyganie typu agenta. */
 interface AgentRegistry extends DefinitionRegistry {
   resolveDetailed(agentType: string): ResolveOutcome;
 }
 
-// Przy powtórzonej nazwie wygrywa definicja podana wcześniej (projekt nad użytkownikiem nad wbudowaną).
+/**
+ * Usuwa definicje o powtórzonych nazwach, zachowując definicję podaną wcześniej; dzięki temu
+ * źródło projektu ma pierwszeństwo przed użytkownikiem, a użytkownik przed definicjami wbudowanymi.
+ *
+ * @param definitions Lista definicji agentów, potencjalnie z powtórzeniami nazw.
+ * @returns Lista definicji bez powtórzeń nazw.
+ */
 function dedupeByName(definitions: readonly AgentDefinition[]): AgentDefinition[] {
   const byName = new Map<string, AgentDefinition>();
   for (const definition of definitions) if (!byName.has(definition.name)) byName.set(definition.name, definition);
   return [...byName.values()];
 }
 
+/**
+ * Tworzy rejestr definicji agentów zapewniający rozstrzyganie typu dokładne oraz znormalizowane.
+ *
+ * @param definitions Lista definicji agentów.
+ * @param builtinsOn Wartość prawdziwa oznacza, że definicje wbudowane są włączone.
+ * @returns Rejestr definicji agentów.
+ */
 function createDefinitionRegistry(definitions: readonly AgentDefinition[], builtinsOn: boolean): AgentRegistry {
   const all = dedupeByName(definitions);
   const byName = new Map(all.map((definition) => [definition.name, definition]));
@@ -92,19 +127,35 @@ function createDefinitionRegistry(definitions: readonly AgentDefinition[], built
   };
 }
 
-// Scala definicje wczytane z plików z wbudowanymi według przełącznika i buduje rejestr.
+/**
+ * Scala definicje wczytane z plików z definicjami wbudowanymi zgodnie z przełącznikiem konfiguracji
+ * i buduje rejestr definicji agentów.
+ *
+ * @param loaded Definicje wczytane z plików.
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych.
+ * @returns Rejestr definicji agentów.
+ */
 function buildRegistry(loaded: readonly AgentDefinition[], env?: EnvSource): AgentRegistry {
   const config = readAgentDefinitionsConfig(env);
   return createDefinitionRegistry([...loaded, ...builtinDefinitions(config.builtinsEnabled)], config.builtinsEnabled);
 }
 
+/** Opcje budowy specyfikacji z definicji: tryb uruchomienia, tryb izolacji oraz identyfikator rodzica. */
 interface SpecOptions {
   launchMode: LaunchMode;
   isolation: IsolationMode;
   parentId?: string;
 }
 
-// Przenosi metadane definicji na specyfikację uruchomienia; zadaniem agenta jest taskPrompt.
+/**
+ * Przenosi metadane definicji agenta na specyfikację uruchomienia, przyjmując treść zadania jako
+ * treść konfigurującą agenta.
+ *
+ * @param definition Definicja agenta będąca źródłem metadanych.
+ * @param taskPrompt Treść zadania przekazywana agentowi.
+ * @param options Opcje budowy specyfikacji.
+ * @returns Specyfikacja uruchomienia agenta zgodna z definicją.
+ */
 function specFromDefinition(definition: AgentDefinition, taskPrompt: string, options: SpecOptions): AgentSpec {
   return {
     role: definition.name,
@@ -124,11 +175,25 @@ function specFromDefinition(definition: AgentDefinition, taskPrompt: string, opt
   };
 }
 
+/**
+ * Tworzy bramę uruchomienia agentów opakowującą łańcuch hooków oraz sygnał przerwania.
+ *
+ * @param hooks Łańcuch hooków oceniających specyfikację uruchomienia.
+ * @param isAborted Funkcja zwracająca znacznik przerwania uruchomienia.
+ * @returns Brama uruchomienia udostępniająca ocenę specyfikacji.
+ */
 function createSpawnGate(hooks: readonly SpawnHook[], isAborted: () => boolean): SpawnGate {
   return { evaluate: (spec: AgentSpec): SpawnDecision => resolveSpawn(spec, [...hooks], isAborted()) };
 }
 
-/** Wczytuje definicje z katalogów ustawień (źródło projektu) i scala z wbudowanymi w jeden rejestr. */
+/**
+ * Wczytuje definicje agentów z katalogów ustawień oznaczonych jako źródło projektu i scala je
+ * z definicjami wbudowanymi w jeden rejestr.
+ *
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych.
+ * @returns Rejestr definicji agentów.
+ * @remarks Metoda odczytuje definicje z systemu plików.
+ */
 function loadDefinitionRegistry(env?: EnvSource): AgentRegistry {
   const config = readAgentDefinitionsConfig(env);
   const dirs: SourceDir[] = config.definitionDirs.map((dir) => ({ dir, source: "project" as AgentSource }));
@@ -147,3 +212,8 @@ export {
   createSpawnGate,
 };
 export type { AgentDefinitionsConfig, AgentRegistry, ResolveOutcome, SpecOptions };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,9 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-loops-system.
 //
-// Rzeczywiste wykonanie portów pętli procesów w tle: system plików, blokada `flock` i proces odłączony.
+// Odpowiedzialność: moduł dostarcza rzeczywiste wykonanie portów pętli procesów w tle — operacje
+// systemu plików, wyłączną blokadę pliku oraz uruchomienie procesu odłączonego od obsługi zdarzeń.
+//
+// Zależności: interfejs obcego kodu środowiska wykonawczego, biblioteki standardowe node:child_process,
+// node:fs i node:path, typ Clock oraz moduły work-mode event-loops i python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { dlopen, FFIType } from "bun:ffi";
 import { spawn } from "node:child_process";
@@ -22,6 +28,11 @@ type Flock = (descriptor: number, operation: number) => number;
 
 let cachedFlock: Flock | null | undefined;
 
+/**
+ * Wyznacza i zapamiętuje funkcję wyłącznej blokady pliku dostarczaną przez bibliotekę systemową.
+ *
+ * @returns Funkcja blokady pliku albo wartość null, gdy biblioteki nie udało się załadować.
+ */
 function systemFlock(): Flock | null {
   if (cachedFlock !== undefined) return cachedFlock;
   cachedFlock = null;
@@ -57,6 +68,14 @@ function openFlockLock(path: string): LockFile {
   };
 }
 
+/**
+ * Odczytuje zadany zakres bajtów z pliku, począwszy od wskazanego przesunięcia.
+ *
+ * @param path Ścieżka pliku.
+ * @param offset Przesunięcie początku odczytu w bajtach.
+ * @param length Liczba bajtów do odczytania.
+ * @returns Bufor odczytanych bajtów; może być krótszy, gdy plik kończy się wcześniej.
+ */
 function readRange(path: string, offset: number, length: number): Buffer {
   const descriptor = openSync(path, "r");
   try {
@@ -73,6 +92,12 @@ function readRange(path: string, offset: number, length: number): Buffer {
   }
 }
 
+/**
+ * Przygotowuje katalog stanu, tworząc podkatalog sesji oraz ograniczając prawa dostępu.
+ *
+ * @param directory Ścieżka katalogu stanu.
+ * @returns Brak wartości; utworzenie katalogów i zmiana praw dostępu są efektem ubocznym.
+ */
 function prepareStateDirectory(directory: string): void {
   mkdirSync(join(directory, "sesje"), { recursive: true, mode: 0o700 });
   try {
@@ -82,6 +107,12 @@ function prepareStateDirectory(directory: string): void {
   }
 }
 
+/**
+ * Składa rzeczywistą implementację portów systemowych pętli procesów w tle.
+ *
+ * @param clock Zegar dostarczający czas monotoniczny oraz operację wstrzymania.
+ * @returns Zestaw portów systemowych pętli procesów w tle.
+ */
 function realLoopSystem(clock: Clock): LoopSystem {
   return {
     monotonic: () => clock.monotonicNow() / 1000,
@@ -132,3 +163,8 @@ function spawnDetachedLauncher(command: (kind: DetachedKind) => readonly string[
 }
 
 export { realLoopSystem, openFlockLock, spawnDetachedLauncher };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

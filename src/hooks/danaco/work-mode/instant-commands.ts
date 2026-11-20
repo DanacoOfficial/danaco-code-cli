@@ -1,10 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/instant-commands.
 //
-// Polecenia Danaco Official stosowane od razu przez relay sesji, bez tury modelu. Port
-// instant_commands.py.
+// Odpowiedzialność: moduł obsługuje polecenia Danaco Official stosowane bezpośrednio przez przekazanie
+// sesji, bez tury modelu. Rozpoznaje polecenia w treści, składa wynik w kolejności pól protokołu
+// przekazania oraz zarządza kontekstami poleceń oczekującymi w stanie sesji.
+//
+// Zależności: biblioteka standardowa node:fs, moduł python-format, moduły work-mode commands,
+// notice, python-io, python-string-ops, python-value i state.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { existsSync } from "node:fs";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonStrip } from "../python-format.ts";
@@ -44,6 +50,7 @@ interface InstantHandler {
   readonly withoutAnswersInDuring: string;
 }
 
+/** Zależności modułu: powiadomienia, katalog poleceń, magazyn stanu oraz obsługa poleceń. */
 interface InstantDeps {
   readonly notice: NoticeDeps;
   readonly catalog: CommandCatalog;
@@ -66,6 +73,15 @@ function neutralize(text: string | null | undefined): string {
   return (text || "").replace(COMMAND_LINE, (_match, indent: string, start: string) => `${indent}» ${start}`);
 }
 
+/**
+ * Dopisuje kontekst polecenia do listy kontekstów oczekujących w stanie sesji, zachowując limit
+ * liczby oraz długości wpisów.
+ *
+ * @param store Magazyn stanu sesji.
+ * @param session Identyfikator sesji.
+ * @param text Treść kontekstu do dopisania.
+ * @returns Brak wartości; dopisanie kontekstu jest efektem ubocznym na stanie sesji.
+ */
 function addNotice(store: InstantStore, session: string, text: string): void {
   if (!text) return;
   store.lock(() => {
@@ -106,6 +122,17 @@ function withNotices(store: InstantStore, session: string, pair: readonly [strin
   return [[waiting, context].filter(Boolean).join("\n\n"), message];
 }
 
+/**
+ * Stosuje polecenie rozpoznane w treści, składając wynik zawierający klasę polecenia, komunikat dla
+ * Danaco Official oraz tekst do dołączenia do kontekstu modelu.
+ *
+ * @param session Identyfikator sesji albo wartość pusta.
+ * @param text Treść polecenia albo wartość pusta.
+ * @param options Opcje polecenia: katalog roboczy, ścieżka transkryptu, znacznik bezczynności oraz
+ *   identyfikator wywołania.
+ * @param deps Zależności modułu.
+ * @returns Wynik zastosowania polecenia w postaci struktury protokołu przekazania.
+ */
 function applyCommand(
   session: string | null,
   text: string | null,
@@ -166,8 +193,13 @@ function applyCommand(
 }
 
 /**
- * `command <sesja> [--cwd X] [--transkrypt Y] [--uuid U] [--bezczynny]`: wynik zawsze jako jeden
- * obiekt.
+ * Obsługuje wywołanie polecenia z wiersza poleceń, odczytując argumenty opcjonalne i stosując
+ * polecenie; wynik zwracany jest zawsze jako pojedyncza struktura.
+ *
+ * @param argv Argumenty wywołania, w których pierwszy element jest identyfikatorem sesji.
+ * @param input Treść polecenia przekazana na wejściu.
+ * @param deps Zależności modułu.
+ * @returns Wynik zastosowania polecenia albo struktura opisu błędu.
  */
 function cli(argv: readonly string[], input: string, deps: InstantDeps): InstantResult | PyDict {
   let cwd = "";
@@ -200,3 +232,8 @@ function cli(argv: readonly string[], input: string, deps: InstantDeps): Instant
 
 export { MAX_NOTICES, CLASS_UNSUPPORTED, CLASS_STOP, NOTICE_KEY, neutralize, addNotice, takeNotices, withNotices, applyCommand, cli };
 export type { InstantStore, InstantHandler, InstantDeps, InstantResult };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

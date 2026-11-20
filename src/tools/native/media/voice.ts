@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: voice (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie głosowe wraz z poleceniami dyktowania, odczytu
+//   tekstu, rozmowy głosowej z agentem oraz obsługi stanu sesji; łączy strumień klienta, model
+//   mowy i syntezy oraz kanał rozmowy z agentem, prowadząc sesję głosową do stanu końcowego.
+// Zależności: komponent definicji narzędzia i klasa błędu z sektora rdzenia, moduły `common`,
+//   `read-media`, `voice-flow`, `voice-store`, `settings`, porty głosowe oraz definicje backendów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineCommandTool, errorText, hasOperatorRole } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
@@ -15,12 +24,22 @@ import type { SpeakOptions } from "./voice-flow.ts";
 import { VoiceLink, isActive, loadVoiceState, saveVoiceState } from "./voice-store.ts";
 import type { VoiceKind, VoiceSession } from "./voice-store.ts";
 
+/** Wspólna definicja parametru ścieżki pliku dźwiękowego z wypowiedzią. */
 const FILE: JsonSchemaProperty = { type: "string", minLength: 1, description: "Ścieżka pliku dźwiękowego z wypowiedzią. Domyślnie brak (wtedy wymagany jest stream)." };
+/** Wspólna definicja parametru identyfikatora strumienia dźwięku z mikrofonu klienta. */
 const STREAM: JsonSchemaProperty = { type: "string", pattern: "^[A-Za-z0-9_.-]{1,64}$", description: "Identyfikator strumienia dźwięku z mikrofonu klienta. Domyślnie brak (wtedy wymagany jest file_path)." };
+/** Wspólna definicja parametru identyfikatora głosu syntezy. */
 const VOICE: JsonSchemaProperty = { type: "string", pattern: "^[a-z0-9_]{1,32}$", description: "Identyfikator głosu z polecenia voices. Domyślnie głos ustawiony przez Operatora (gosia)." };
+/** Wspólna definicja parametru tempa mowy. */
 const RATE: JsonSchemaProperty = { type: "number", minimum: 0.5, maximum: 2, description: "Tempo mowy; 1 to tempo naturalne głosu. Domyślnie 1." };
+/** Wskazówka dołączana do błędów odwołujących się do stanu sesji głosowych. */
 const SESSION_HINT = "Stan sesji głosowych podaje polecenie status.";
 
+/**
+ * Komplet zależności sesji głosowej. Pola zawierają konfigurację, zestaw backendów przetwarzania,
+ * port klienta oraz port agenta; port klienta i port agenta przyjmują wartość `null`, gdy nie
+ * zostały podłączone.
+ */
 interface Parts {
   settings: MediaSettings;
   backends: MediaBackends;
@@ -28,16 +47,40 @@ interface Parts {
   agent: VoiceAgentPort | null;
 }
 
+/**
+ * Zbiera komplet zależności sesji głosowej z kontekstu narzędzia.
+ *
+ * @param context Kontekst narzędzia udostępniający środowisko oraz rejestr interfejsów.
+ * @returns Komplet zależności sesji głosowej.
+ */
 function parts(context: ToolContext): Parts {
   const settings = settingsOf(context);
   return { settings, backends: backendsOf(context, settings), client: optionalService<VoiceClientPort>(context, SERVICES.client), agent: optionalService<VoiceAgentPort>(context, SERVICES.agent) };
 }
 
+/**
+ * Buduje opcje odczytu tekstu na podstawie parametrów wejściowych oraz konfiguracji.
+ *
+ * @param input Parametry wejściowe polecenia.
+ * @param settings Konfiguracja narzędzi mediów.
+ * @returns Opcje odczytu: głos, tempo oraz znacznik wysyłania dźwięku klientowi.
+ */
 function speakOptions(input: Record<string, unknown>, settings: MediaSettings): SpeakOptions {
   return { voice: typeof input["voice"] === "string" ? input["voice"] : settings.voice, rate: typeof input["rate"] === "number" ? input["rate"] : 1, playback: input["playback"] !== false };
 }
 
-/** Prowadzi sesję głosową do stanu końcowego; błąd trafia do klienta zdarzeniem `error` i kończy sesję stanem `failed`. */
+/**
+ * Prowadzi sesję głosową do stanu końcowego: tworzy łącze sesji, wykonuje jej przebieg oraz ustala
+ * stan końcowy; błąd jest przekazywany klientowi zdarzeniem oraz kończy sesję stanem niepowodzenia.
+ *
+ * @param context Kontekst narzędzia udostępniający sygnał przerwania oraz obszar roboczy sesji.
+ * @param kind Rodzaj sesji głosowej.
+ * @param voice Identyfikator głosu stosowanego w sesji.
+ * @param client Port klienta sesji głosowej albo wartość `null`.
+ * @param body Przebieg sesji operujący na łączu sesji.
+ * @returns Wynik przebiegu sesji.
+ * @throws Błąd przebiegu sesji, po uprzednim przekazaniu go klientowi oraz utrwaleniu stanu niepowodzenia.
+ */
 async function inSession(context: ToolContext, kind: VoiceKind, voice: string, client: VoiceClientPort | null, body: (link: VoiceLink) => Promise<ToolResult>): Promise<ToolResult> {
   const link = new VoiceLink(context, kind, voice, client);
   try {
@@ -52,7 +95,16 @@ async function inSession(context: ToolContext, kind: VoiceKind, voice: string, c
   }
 }
 
-/** Tekst do odczytu: wskazany w wywołaniu albo ostatnia odpowiedź agenta. */
+/**
+ * Ustala tekst do odczytu: wskazany w wywołaniu albo ostatnią odpowiedź agenta.
+ *
+ * @param input Parametry wejściowe polecenia.
+ * @param agent Port agenta albo wartość `null`, gdy kanał agenta nie jest podłączony.
+ * @param settings Konfiguracja narzędzi mediów, w tym limit długości tekstu.
+ * @returns Tekst do odczytu.
+ * @throws ToolError, gdy źródło odpowiedzi agenta nie jest podłączone, tekst jest pusty albo
+ *   przekracza dopuszczalną długość.
+ */
 function speakText(input: Record<string, unknown>, agent: VoiceAgentPort | null, settings: MediaSettings): string {
   const given = typeof input["text"] === "string" ? input["text"] : "";
   const fromReply = input["source"] === "last_reply" || (input["source"] === undefined && given === "");
@@ -63,6 +115,14 @@ function speakText(input: Record<string, unknown>, agent: VoiceAgentPort | null,
   return text;
 }
 
+/**
+ * Wykonuje polecenie odczytu tekstu: ustala tekst i opcje, przeprowadza syntezę w ramach sesji
+ * oraz składa wynik wraz z plikiem nagrania.
+ *
+ * @param input Parametry wejściowe polecenia.
+ * @param context Kontekst narzędzia.
+ * @returns Wynik polecenia odczytu wraz z podsumowaniem oraz ścieżką nagrania.
+ */
 async function runSpeak(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const { settings, backends, client, agent } = parts(context);
   const text = speakText(input, agent, settings);
@@ -77,7 +137,16 @@ async function runSpeak(input: Record<string, unknown>, context: ToolContext): P
   });
 }
 
-/** Przekazuje treść dyktowania: do pola czatu zdarzeniem klienta albo jako wiadomość Operatora do agenta. */
+/**
+ * Przekazuje treść dyktowania zgodnie z jej przeznaczeniem: do pola czatu po stronie klienta albo
+ * jako wiadomość Operatora do agenta.
+ *
+ * @param text Rozpoznana treść dyktowania.
+ * @param target Przeznaczenie treści: pole czatu albo wiadomość do agenta.
+ * @param agent Port agenta albo wartość `null`, gdy kanał agenta nie jest podłączony.
+ * @param connected Znacznik podłączenia klienta.
+ * @returns Opis sposóbu przekazania treści.
+ */
 async function deliverDictation(text: string, target: "input" | "send", agent: VoiceAgentPort | null, connected: boolean): Promise<string> {
   if (text === "") return "brak rozpoznanej mowy";
   if (target === "input") return connected ? "wstawiono do pola czatu" : "treść do wstawienia w pole czatu";
@@ -86,6 +155,15 @@ async function deliverDictation(text: string, target: "input" | "send", agent: V
   return "wysłano do agenta";
 }
 
+/**
+ * Wykonuje polecenie dyktowania: rozpoznaje wypowiedź ze strumienia klienta albo z pliku, a następnie
+ * przekazuje rozpoznaną treść zgodnie z jej przeznaczeniem.
+ *
+ * @param input Parametry wejściowe polecenia.
+ * @param context Kontekst narzędzia.
+ * @returns Wynik polecenia dyktowania wraz z rozpoznaną treścią.
+ * @throws ToolError, gdy brakuje źródła wypowiedzi albo strumień wymaga niepodłączonego klienta.
+ */
 async function runListen(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const { settings, backends, client, agent } = parts(context);
   const target = input["target"] === "send" ? "send" : "input";
@@ -108,6 +186,15 @@ async function runListen(input: Record<string, unknown>, context: ToolContext): 
   });
 }
 
+/**
+ * Wykonuje polecenie rozmowy głosowej: przekazuje wypowiedź agentowi i odczytuje jego odpowiedź,
+ * obsługując zarówno pojedynczą turę z pliku, jak i ciągłą rozmowę ze strumienia.
+ *
+ * @param input Parametry wejściowe polecenia.
+ * @param context Kontekst narzędzia.
+ * @returns Wynik polecenia rozmowy wraz z liczbą tur oraz przyczyną zakończenia.
+ * @throws ToolError, gdy kanał agenta nie jest podłączony albo brakuje źródła wypowiedzi.
+ */
 async function runTalk(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const { settings, backends, client, agent } = parts(context);
   const stream = typeof input["stream"] === "string" ? input["stream"] : "";
@@ -131,6 +218,15 @@ async function runTalk(input: Record<string, unknown>, context: ToolContext): Pr
   });
 }
 
+/**
+ * Wykonuje polecenie zatrzymania sesji głosowych: kończy wskazaną albo wszystkie czynne sesje,
+ * przerywa ich zadania oraz powiadamia klienta.
+ *
+ * @param input Parametry wejściowe polecenia, w tym opcjonalny identyfikator sesji.
+ * @param context Kontekst narzędzia.
+ * @returns Wynik polecenia wraz z listą zatrzymanych sesji.
+ * @throws ToolError, gdy wskazana sesja nie istnieje.
+ */
 async function runStop(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const client = optionalService<VoiceClientPort>(context, SERVICES.client);
   const state = loadVoiceState(context);
@@ -149,10 +245,24 @@ async function runStop(input: Record<string, unknown>, context: ToolContext): Pr
   return { text, data: { stopped: stopped.map((session) => session.id) } };
 }
 
+/**
+ * Składa jednowierszowy opis sesji głosowej na potrzeby polecenia stanu.
+ *
+ * @param session Opis sesji głosowej.
+ * @returns Jednowierszowy opis sesji.
+ */
 function sessionLine(session: VoiceSession): string {
   return session.id + " " + session.kind + " " + session.state + (session.error === undefined ? "" : " (" + session.error + ")") + ", tury: " + session.turns + (session.voice !== "" ? ", głos: " + session.voice : "") + ", zadanie: " + session.work;
 }
 
+/**
+ * Wykonuje polecenie stanu: zestawia liczbę sesji czynnych i zakończonych, podłączenie klienta
+ * i agenta oraz dostępność funkcji rozpoznawania i syntezy.
+ *
+ * @param _input Parametry wejściowe polecenia; polecenie ich nie wykorzystuje.
+ * @param context Kontekst narzędzia.
+ * @returns Wynik polecenia stanu wraz z opisem sesji oraz dostępnością funkcji.
+ */
 async function runStatus(_input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const { settings, backends, client, agent } = parts(context);
   const sessions = loadVoiceState(context).sessions;
@@ -167,6 +277,14 @@ async function runStatus(_input: Record<string, unknown>, context: ToolContext):
   return { text: lines.join("\n"), data: { sessions, features } };
 }
 
+/**
+ * Wykonuje polecenie wykazu głosów: zestawia dostępne głosy syntezy wraz z ich parametrami oraz
+ * oznaczeniem głosu domyślnego.
+ *
+ * @param _input Parametry wejściowe polecenia; polecenie ich nie wykorzystuje.
+ * @param context Kontekst narzędzia.
+ * @returns Wynik polecenia wraz z wykazem głosów syntezy.
+ */
 async function runVoices(_input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const { settings, backends } = parts(context);
   const voices = (await backends.voice()).voices();
@@ -174,6 +292,11 @@ async function runVoices(_input: Record<string, unknown>, context: ToolContext):
   return { text: text === "" ? "Brak głosów w wykazie zasobów." : text, data: { voices, default: settings.voice } };
 }
 
+/**
+ * Definicja narzędzia głosowego wraz z poleceniami dyktowania, odczytu tekstu, rozmowy głosowej
+ * oraz obsługi stanu sesji; każde polecenie określa własne parametry, wymagania roli oraz
+ * procedurę wykonania.
+ */
 const mediaVoice = defineCommandTool({
   name: "MediaVoice",
   title: "Głos: dyktowanie, odczyt i rozmowa",
@@ -231,3 +354,11 @@ const mediaVoice = defineCommandTool({
 });
 
 export { mediaVoice };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

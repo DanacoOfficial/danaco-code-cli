@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: rozbiór oraz wyznaczanie terminów harmonogramu Code CLI.
+// Odpowiedzialność: moduł rozbiera wyrażenia harmonogramu w postaci interwału oraz pięciopolowego wyrażenia
+// cron, wyznacza najbliższy termin po wskazanej chwili, a także rozbiera oraz formatuje pojedyncze chwile
+// czasu lokalnego serwera.
+// Zależności: moduł korzysta z typu błędu ToolError rdzenia narzędzi.
 
 import { ToolError } from "../core/index.ts";
 
@@ -153,3 +160,9 @@ function formatMoment(moment: number | null, nowMs: number): string {
 
 export { parseSchedule, nextAfter, parseMoment, formatMoment };
 export type { Schedule };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

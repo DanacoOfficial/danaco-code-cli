@@ -1,10 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Odczyt transkryptu: liść, łańcuch wpisów po `parentUuid`, wiadomości od ostatniej kompakcji, tury
-// i metadane sesji.
+// -----------------------------------------------------------------------------
+// Moduł: session-transcript-reader (sektor session Danaco Code).
+// Odpowiedzialność: moduł odczytuje plik transkryptu sesji i odtwarza z niego stan rozmowy. Moduł
+//   wyznacza liść łańcucha, składa łańcuch wpisów po odniesieniach nadrzędnych z rodzicem zastępczym
+//   dla wpisów osieroconych, wyznacza linię wpisów sięgającą poprzez granice kompakcji, buduje
+//   wiadomości i rekordy tur oraz odczytuje metadane sesji. Moduł udostępnia także wyznaczenie liścia
+//   wznowienia uciętego do wskazanego wpisu wraz z kontrolą odcinanego zakresu jednej tury.
+// Zależności: funkcja odczytu pliku ze standardowej biblioteki środowiska uruchomieniowego, typ błędu
+//   dziedziny z sektora współdzielonego, konwersja wiadomości z pętli rozmowy, typy wiadomości i
+//   rekordu tury oraz narzędzia i typy wpisów z modułów sektora session.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import { DanacoError } from "../shared/index.ts";
@@ -29,6 +37,7 @@ const FALLBACK_WINDOW_MS = 5000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KNOWN_SUBTYPES: readonly string[] = ["session_start", "turn_duration", "compact_boundary", "session_resumed"];
 
+/** Wynik rozbioru pliku transkryptu: odczytane wpisy oraz liczba wierszy pominiętych jako nieczytelne. */
 interface ParsedTranscript {
   entries: TranscriptEntry[];
   skippedLines: number;
@@ -47,6 +56,13 @@ interface Metadata {
   permissions: Map<string, PendingPermission & { state: PermissionRequestState }>;
 }
 
+/**
+ * Rozbiera tekst pliku transkryptu na wpisy, pomijając wiersze puste oraz wiersze, których nie da się
+ * odczytać jako obiektu z polem typu.
+ *
+ * @param text Pełna treść pliku transkryptu.
+ * @returns Odczytane wpisy wraz z liczbą wierszy pominiętych jako nieczytelne.
+ */
 function parseTranscript(text: string): ParsedTranscript {
   const entries: TranscriptEntry[] = [];
   let skippedLines = 0;
@@ -63,6 +79,12 @@ function parseTranscript(text: string): ParsedTranscript {
   return { entries, skippedLines };
 }
 
+/**
+ * Odczytuje plik transkryptu ze wskazanej ścieżki i rozbiera jego treść na wpisy.
+ *
+ * @param path Ścieżka pliku transkryptu.
+ * @returns Odczytane wpisy wraz z liczbą wierszy pominiętych jako nieczytelne.
+ */
 function readTranscriptFile(path: string): ParsedTranscript {
   return parseTranscript(readFileSync(path, "utf8"));
 }
@@ -207,6 +229,12 @@ function fallbackTitle(lineage: readonly ConversationEntry[]): string {
   return text.replace(/\s+/g, " ").trim().slice(0, TITLE_LENGTH);
 }
 
+/**
+ * Odnajduje wpis rozpoczęcia sesji wśród wpisów transkryptu.
+ *
+ * @param entries Wpisy transkryptu w kolejności zapisu.
+ * @returns Wpis rozpoczęcia sesji albo wartość `undefined`, gdy takiego wpisu nie ma.
+ */
 function sessionStartOf(entries: readonly TranscriptEntry[]): SystemEntry | undefined {
   return entries.find((entry): entry is SystemEntry => entry.type === "system" && entry.subtype === "session_start");
 }
@@ -222,13 +250,29 @@ function pendingOf(meta: Metadata): PendingPermission[] {
   return [...meta.permissions.values()].filter((item) => item.state === "asked").map(({ requestId, toolUseId, tool }) => ({ requestId, toolUseId, tool }));
 }
 
-/** Wpisy rozmowy od korzenia do `leaf` razem z wpisami sprzed granic kompakcji. */
+/**
+ * Składa linię wpisów rozmowy od korzenia do wskazanego liścia wraz z wpisami poprzedzającymi granice
+ * kompakcji.
+ *
+ * @param parsed Wynik rozbioru pliku transkryptu.
+ * @param leaf Identyfikator liścia, do którego prowadzi linia wpisów.
+ * @returns Wpisy rozmowy tworzące linię od korzenia do liścia.
+ */
 function lineageTo(parsed: ParsedTranscript, leaf: string): ConversationEntry[] {
   const byUuid = conversationOf(parsed.entries);
   return lineageOf(byUuid, chainTo(byUuid, leaf));
 }
 
-/** Rozmowa od liścia `leaf` albo od liścia wyznaczonego z pliku. */
+/**
+ * Odtwarza pełny stan rozmowy od wskazanego liścia albo od liścia wyznaczonego z pliku, składając
+ * wiadomości, rekordy tur, linię wpisów, metadane oraz stan oczekujących pytań o zgodę.
+ *
+ * @param parsed Wynik rozbioru pliku transkryptu.
+ * @param path Ścieżka pliku transkryptu, używana w komunikacie błędu.
+ * @param leaf Identyfikator liścia; domyślnie liść wyznaczony z pliku.
+ * @returns Odtworzony stan rozmowy.
+ * @throws Błąd dziedziny wznowienia, gdy liścia nie da się ustalić albo łańcuch wpisów jest uszkodzony.
+ */
 function loadEntries(parsed: ParsedTranscript, path: string, leaf: string | undefined = leafOf(parsed.entries)): LoadedTranscript {
   const byUuid = conversationOf(parsed.entries);
   const chain = leaf === undefined ? [] : chainTo(byUuid, leaf);
@@ -302,7 +346,17 @@ function droppedTurnRefusal(range: readonly ConversationEntry[], turnId: string)
   return undefined;
 }
 
-/** Liść wznowienia ucięty do wpisu `at`; `dropsTurn` dopuszcza odcięcie wyłącznie wpisów jednej tury. */
+/**
+ * Wyznacza liść wznowienia ucięty do wskazanego wpisu. Gdy podano identyfikator odcinanej tury,
+ * odcięcie jest dopuszczane wyłącznie wtedy, gdy zakres za wpisem zawiera jedynie wpisy tej tury.
+ *
+ * @param parsed Wynik rozbioru pliku transkryptu.
+ * @param at Identyfikator wpisu, do którego ucinany jest łańcuch.
+ * @param dropsTurn Identyfikator odcinanej tury albo wartość `undefined`, gdy kontrola tury jest wyłączona.
+ * @returns Identyfikator liścia wznowienia równy wskazanemu wpisowi.
+ * @throws Błąd dziedziny wznowienia, gdy wskazanego wpisu nie ma w łańcuchu albo gdy odcięcie
+ *   naruszyłoby wpisy spoza wskazanej tury.
+ */
 function resumeLeaf(parsed: ParsedTranscript, at: string, dropsTurn: string | undefined): string {
   const byUuid = conversationOf(parsed.entries);
   const leaf = leafOf(parsed.entries);
@@ -320,3 +374,11 @@ function resumeLeaf(parsed: ParsedTranscript, at: string, dropsTurn: string | un
 
 export { lineageTo, loadEntries, parseTranscript, readTranscriptFile, resumeLeaf, sessionStartOf };
 export type { ParsedTranscript };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

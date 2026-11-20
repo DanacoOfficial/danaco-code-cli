@@ -1,16 +1,37 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wyłączny dostęp do pliku stanu między procesami przez `flock` na pliku `.lock` (poza Windows).
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: shared/file-lock — międzyprocesowa blokada wyłączna pliku stanu.
+ *
+ * Odpowiedzialność: udostępnia wyłączny dostęp do pliku stanu między procesami za pośrednictwem
+ * wywołania systemowego `flock` zakładanego na towarzyszący plik `.lock`. Mechanizm jest dostępny
+ * w systemach rodziny Unix; na systemie Windows biblioteka `flock` nie jest wczytywana i chroniona
+ * czynność wykonywana jest bez blokady.
+ *
+ * Zależności: interfejs obcych funkcji środowiska uruchomieniowego (`bun:ffi`) oraz standardowy
+ * moduł `node:fs`.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { dlopen, FFIType } from "bun:ffi";
 import { closeSync, openSync } from "node:fs";
 
-/** Wynik próby blokady bez czekania. */
+/**
+ * Wynik próby założenia blokady bez czekania.
+ *
+ * Wariant powodzenia niesie wartość zwróconą przez chronioną czynność; wariant niepowodzenia
+ * oznacza, że blokada była zajęta, a czynność nie została wykonana.
+ */
 type TryLockResult<T> = { ok: true; value: T } | { ok: false };
 
-/** `tryExclusive` przy zajętej blokadzie zwraca odmowę bez wykonania czynności. */
+/**
+ * Blokada wyłączna pliku.
+ *
+ * Metoda `exclusive` wykonuje czynność po uzyskaniu blokady, oczekując na jej zwolnienie, gdy
+ * jest zajęta. Metoda `tryExclusive` podejmuje próbę bez czekania i przy zajętej blokadzie
+ * zwraca odmowę bez wykonania czynności.
+ */
 interface FileLock {
   exclusive<T>(lockPath: string, action: () => T): T;
   tryExclusive<T>(lockPath: string, action: () => T): TryLockResult<T>;
@@ -42,11 +63,25 @@ function systemFlock(): Flock | null {
   return cachedFlock;
 }
 
+/**
+ * Rozpoznaje, czy międzyprocesowa blokada pliku jest dostępna w bieżącym środowisku.
+ *
+ * @returns Wartość prawda, gdy biblioteka systemowa udostępnia funkcję `flock`; w przeciwnym
+ *   razie fałsz.
+ */
 function fileLockAvailable(): boolean {
   return systemFlock() !== null;
 }
 
-/** `flock` na czas czynności, zwolnienie także po błędzie; bez `flock` czynność działa bez blokady. */
+/**
+ * Realizacja blokady wyłącznej oparta na wywołaniu systemowym `flock`.
+ *
+ * Blokada obowiązuje przez czas wykonywania chronionej czynności i jest zwalniana także po
+ * zgłoszeniu błędu. W środowisku bez funkcji `flock` czynność wykonywana jest bez blokady.
+ *
+ * Efekty uboczne: otwiera i zamyka deskryptor towarzyszącego pliku `.lock` oraz zakłada i
+ * zwalnia blokadę systemową.
+ */
 const flockFileLock: FileLock = {
   exclusive<T>(lockPath: string, action: () => T): T {
     const flock = systemFlock();
@@ -80,3 +115,11 @@ const flockFileLock: FileLock = {
 
 export { fileLockAvailable, flockFileLock };
 export type { FileLock, TryLockResult };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Oprogramowanie własnościowe; użycie, zwielokrotnianie i rozpowszechnianie wyłącznie na
+ * warunkach umowy licencyjnej zawartej z Danaco.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

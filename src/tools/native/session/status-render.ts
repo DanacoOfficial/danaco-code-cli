@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: prezentacja pulpitu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł zamienia złożony obiekt pulpitu sesji na postać tekstową według
+//   wybranego poziomu szczegółowości: jednowierszowe podsumowanie, układ wierszy liczników na
+//   sekcję albo układ rozszerzony z wykazami pozycji. Moduł jedynie formatuje dane; nie czyta
+//   stanu systemu ani nie wywołuje efektów ubocznych.
+// Zależności: funkcje formatujące z modułu funkcji wspólnych, formatowanie wiersza zdarzenia
+//   z modułu dziennika aktywności oraz typy obiektu pulpitu z modułu budowy pulpitu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { activityLine } from "./activity.ts";
 import { clip, counterText, sessionRef, shortDuration } from "./common.ts";
@@ -103,3 +113,11 @@ function renderStatus(snapshot: StatusSnapshot, verbosity: Verbosity, sessionDir
 }
 
 export { renderStatus, renderQuiet };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/adhoc-verify.
 //
-// Doraźna niezależna ocena zmian po poleceniu `/supervision-verify`: diff względem HEAD trafia do weryfikatora, a wynik wraca przy najbliższym zdarzeniu. Port adhoc_verify.py.
+// Odpowiedzialność: moduł realizuje doraźną niezależną ocenę zmian: zbiera różnicę względem
+// bieżącego stanu repozytorium, przekazuje ją weryfikatorowi, zapisuje zadanie oraz wynik oceny i
+// składa tekst wyniku zwracany przy najbliższym zdarzeniu.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs, typy Clock i HookMessages, moduły
+// gate/python i python-format oraz moduły work-mode evidence, goal, python-io, python-process,
+// python-value i verifier.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -33,6 +41,7 @@ interface AdhocPorts {
   readonly readGoal: (sessionId: string) => string;
 }
 
+/** Zależności doraźnej oceny: komunikaty, porty weryfikatora i celu, zegar oraz identyfikator procesu. */
 interface AdhocDeps {
   readonly messages: HookMessages;
   readonly ports: AdhocPorts;
@@ -52,16 +61,38 @@ function bindAdhocPorts(evidence: EvidenceDeps, goal: GoalDeps): AdhocPorts {
   };
 }
 
+/**
+ * Składa ścieżkę pliku wyniku doraźnej oceny dla zadanej sesji i identyfikatora zadania.
+ *
+ * @param stateDirectory Katalog stanu, w którym przechowywane są pliki wyników.
+ * @param session Identyfikator sesji.
+ * @param id Identyfikator zadania oceny.
+ * @returns Ścieżka pliku wyniku oceny.
+ */
 function resultFile(stateDirectory: string, session: string, id: string): string {
   return joinPaths(stateDirectory, `dorazna-${session}-${id}.json`);
 }
 
+/**
+ * Sprowadza wartość do tekstu pozbawionego otaczających białych znaków, wymagając typu łańcucha.
+ *
+ * @param value Wartość wejściowa.
+ * @returns Tekst bez otaczających białych znaków albo łańcuch pusty dla wartości fałszywej.
+ * @throws PyAttributeError, gdy wartość prawdziwa nie jest łańcuchem znaków.
+ */
 function stripText(value: unknown): string {
   if (!pyTruthy(value)) return "";
   if (typeof value !== "string") throw new PyAttributeError(`'${pyTypeName(value)}' object has no attribute 'strip'`);
   return pythonStrip(value);
 }
 
+/**
+ * Uruchamia polecenie z ograniczonym limitem czasu i przechwytuje jego standardowe wyjście.
+ *
+ * @param command Polecenie złożone z programu oraz argumentów.
+ * @returns Struktura z kodem zakończenia i standardowym wyjściem albo wartość null przy błędzie
+ *   uruchomienia lub przekroczeniu limitu czasu.
+ */
 function capture(command: readonly string[]): { code: number; stdout: string } | null {
   let result;
   try {
@@ -97,6 +128,14 @@ function criterion(deps: AdhocDeps, argument: string, state: PyDict, sessionId: 
   return pythonStrip(deps.ports.readGoal(sessionId));
 }
 
+/**
+ * Składa treść zapytania do weryfikatora z kryterium oceny oraz zebranych zmian.
+ *
+ * @param deps Zależności doraźnej oceny.
+ * @param criterionText Tekst kryterium oceny.
+ * @param changes Zebrane zmiany poddawane ocenie.
+ * @returns Treść zapytania do weryfikatora.
+ */
 function promptText(deps: AdhocDeps, criterionText: unknown, changes: string): string {
   const messages = deps.messages;
   return messages.text("work_mode.adhoc.prompt", {
@@ -148,6 +187,14 @@ function execute(deps: AdhocDeps, task: PyDict, stateDirectory: string, session:
   return result;
 }
 
+/**
+ * Składa tekst wyniku doraźnej oceny do prezentacji.
+ *
+ * @param deps Zależności doraźnej oceny.
+ * @param result Słownik wyniku oceny.
+ * @returns Tekst wyniku oceny albo komunikat o jej niedostępności.
+ * @throws PyAttributeError, gdy pole werdyktu nie jest łańcuchem znaków.
+ */
 function resultText(deps: AdhocDeps, result: PyDict): string {
   const messages = deps.messages;
   if (pyTruthy(pyGet(result, "error"))) return messages.text("work_mode.adhoc.unavailable", { error: pyStr(pyGet(result, "error")) });
@@ -168,6 +215,13 @@ function firstElements(value: unknown, count: number): PyValue {
   throw new PyTypeError(`'${pyTypeName(value)}' object is not subscriptable`);
 }
 
+/**
+ * Odczytuje i parsuje plik wyniku doraźnej oceny.
+ *
+ * @param path Ścieżka pliku wyniku.
+ * @returns Odczytana wartość wyniku albo wartość undefined, gdy pliku nie da się odczytać lub
+ *   sparsować.
+ */
 function readResult(path: string): PyValue | undefined {
   try {
     return parsePythonJson(decodeText(readPythonFile(path)));
@@ -210,3 +264,8 @@ function wait(deps: AdhocDeps, stateDirectory: string, session: string, id: stri
 
 export { MODEL, CHANGES_LIMIT_BYTES, MAX_REASONS, bindAdhocPorts, resultFile, collectChanges, criterion, promptText, prepare, execute, resultText, receive, wait };
 export type { AdhocDeps, AdhocPorts };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wybór formy wykonania oraz rejestr sesji maszyn wirtualnych.
+// Odpowiedzialność: moduł prowadzi rejestr sesji maszyn uruchomionych w ramach sesji Code CLI,
+// wyznacza formę sesji, ustala formę wywołania na podstawie pola wejścia, rejestru i wartości domyślnej,
+// bada dostępność form oraz składa wyniki dotyczące dostępności i odmowy wykonania.
+// Zależności: moduł korzysta z typów schematu i kontekstu oraz wyniku rdzenia narzędzi, ze zbioru form
+// i funkcji rozpoznawania oraz zmiany formy, z odczytu pól wejścia, z typów wywołania, ze zbioru pul oraz
+// typu puli, z typu ustawień oraz z nazwy obszaru sesji i klucza stanu.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +23,7 @@ import type { Pool } from "./names.ts";
 import type { VmSettings } from "./settings.ts";
 import { AREA, machineKey } from "./state.ts";
 
+/** Źródło wyboru formy: pole wejścia, rejestr sesji albo wartość domyślna. */
 type FormSource = "input" | "session" | "default";
 
 /** Forma wywołania i jej źródło; `capability` zostaje, gdy wybór `auto` już ją sprawdził. */
@@ -23,7 +33,7 @@ interface FormChoice {
   capability?: FormCapability;
 }
 
-/** Wpis rejestru sesji: maszyna uruchomiona w tej sesji Code CLI i forma, w której wystartowała. */
+/** Wpis rejestru sesji: maszyna uruchomiona w ramach sesji Code CLI oraz forma, w której wystartowała. */
 interface SessionRecord {
   form: VmForm;
   pool: Pool;
@@ -32,11 +42,14 @@ interface SessionRecord {
   startedAt: number;
 }
 
+/** Rejestr sesji indeksowany kluczem wpisu. */
 type SessionRegistry = Record<string, SessionRecord>;
 type RegistryAccess = Pick<CallBase, "context" | "settings">;
 
+/** Opis źródeł wyboru formy w postaci tekstowej na potrzeby komunikatów wyniku. */
 const SOURCE_TEXT: Readonly<Record<FormSource, string>> = { input: "pole form", session: "rejestr sesji", default: "wartość domyślna" };
 
+/** Definicja pola schematu `form` narzędzi pul wraz z jego opisem oraz zbiorem dozwolonych wartości. */
 const FORM_FIELD: JsonSchemaProperty = {
   type: "string",
   enum: [...FORMS],
@@ -51,6 +64,12 @@ function isSessionRecord(value: unknown): value is SessionRecord {
   return isForm(item["form"]) && pool && typeof item["vmSession"] === "string" && typeof item["profile"] === "string" && typeof item["startedAt"] === "number";
 }
 
+/**
+ * Odczytuje rejestr sesji z pliku w obszarze sesji, pomijając wpisy o nieprawidłowej strukturze.
+ *
+ * @param access Dostęp do kontekstu oraz ustawień, wyznaczający plik rejestru.
+ * @returns Rejestr sesji; pusty rejestr przy braku pliku, błędzie odczytu lub niepoprawnej treści.
+ */
 function readRegistry(access: RegistryAccess): SessionRegistry {
   try {
     const data: unknown = JSON.parse(readFileSync(join(access.context.session.area(AREA), access.settings.sessionsFile), "utf8"));
@@ -161,6 +180,12 @@ function reasonsOf(capability: FormCapability): string[] {
   return capability.reasons.length > 0 ? capability.reasons : ["backend nie podał powodu"];
 }
 
+/**
+ * Składa tekstowy opis dostępności formy.
+ *
+ * @param capability Opis dostępności formy.
+ * @returns Wiersz informujący o niedostępności wraz z powodami albo o dostępności wraz ze szczegółami.
+ */
 function capabilityText(capability: FormCapability): string {
   if (!capability.available) return capability.form + " niedostępna: " + reasonsOf(capability).join("; ");
   const details = Object.entries(capability.details).map(([key, value]) => key + " " + value);
@@ -200,3 +225,9 @@ export {
   unavailableResult, formRefusal, formsReport,
 };
 export type { FormSource, FormChoice, SessionRecord, SessionRegistry };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

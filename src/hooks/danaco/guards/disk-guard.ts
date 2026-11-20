@@ -1,11 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Guard dysku systemowego (hook PreToolUse, grupa GUARD) odmawia zapisu na urządzeniu katalogu
-// `/` poza ścieżkami dozwolonymi. O położeniu rozstrzyga tablica montowań, a nie sama ścieżka;
-// guard milczy tam, gdzie dysk danych nie jest osobnym systemem plików. Opisy celów zostają po
-// polsku, bo trafiają dosłownie do komunikatu jak na serwerze. Port skryptu `disk_guard.py`.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: disk-guard (sektor guardów hooków Danaco Code).
+// Odpowiedzialność: moduł stanowi guard dysku systemowego, uruchamiany w hooku PreToolUse
+//   (grupa GUARD). Odmawia zapisu na urządzeniu katalogu `/` poza ścieżkami dozwolonymi.
+//   O położeniu ścieżki rozstrzyga tablica montowań, a nie sama ścieżka; guard pozostaje
+//   nieaktywny tam, gdzie dysk danych nie jest osobnym systemem plików. Opisy celów są
+//   formułowane w języku polskim, ponieważ trafiają dosłownie do komunikatu dla odbiorcy.
+// Zależności: moduł konfiguracji zmiennych środowiskowych, warstwa uruchomienia hooków,
+//   moduły formatowania i ścieżek zgodnych z Pythonem oraz wspólna warstwa guardów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import { answered, passed } from "../hook-run.ts";
@@ -424,7 +430,7 @@ function pipxDescription(rest: string[], words: string[], context: DiskContext):
   return null;
 }
 
-/** Błąd odpowiadający `IndexError` Pythona (odwołanie poza listę argumentów, jak na serwerze). */
+/** Błąd odpowiadający `IndexError` Pythona (odwołanie poza listę argumentów). */
 class IndexError extends Error {
   override name = "IndexError";
 }
@@ -512,8 +518,8 @@ interface DiskGuardDeps extends GuardHookDeps {
 }
 
 /**
- * Uruchamia guard dysku dla zdarzenia PreToolUse. Usterka (np. brak tablicy montowań) przepuszcza
- * polecenie bez treści, tak jak samodzielny guard na serwerze.
+ * Uruchamia guard dysku dla zdarzenia PreToolUse. Usterka oceny (na przykład brak tablicy
+ * montowań) przepuszcza polecenie bez dodatkowej treści.
  */
 function diskGuardHook(event: unknown, deps: DiskGuardDeps): HookRun {
   let result: GuardVerdict | null = null;
@@ -541,7 +547,7 @@ function diskGuardHook(event: unknown, deps: DiskGuardDeps): HookRun {
 
 /**
  * Wiąże ocenę polecenia i zapisu pliku z zależnościami; tablica montowań jest czytana raz (przy
- * pierwszej potrzebie), a nieudany odczyt powtarza się przy następnym wywołaniu, jak na serwerze.
+ * pierwszej potrzebie), a nieudany odczyt jest ponawiany przy następnym wywołaniu.
  */
 function bindDiskGuard(deps: DiskGuardDeps): {
   evaluate(command: string, cwd: string): GuardVerdict | null;
@@ -591,3 +597,11 @@ export {
   bindDiskGuard,
 };
 export type { Mount, DiskContext, WriteTarget, DiskGuardDeps };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

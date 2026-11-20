@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie cofania operacji na plikach.
+// Odpowiedzialność: moduł definiuje narzędzie, które cofa operacje zmieniające pliki wykonane w sesji —
+// ostatnią, wskazaną identyfikatorem albo wszystkie zmiany pliku od wskazanego momentu — oraz prowadzi
+// cofnięcie wieloetapowe jako operację dwukrokową z podglądem i wykonaniem.
+// Zależności: moduł korzysta z definicji narzędzia rdzenia oraz z magazynów operacji i planów modułów
+// store i plans.
 
 import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
@@ -165,3 +173,9 @@ const undo: ToolDefinition = defineCommandTool({
 });
 
 export { undo };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,10 +1,24 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/settings (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje zbiór ustawień programu files oraz ich wartości
+//   domyślne i czyta je ze zmiennych środowiskowych o przedrostku `DANACO_TOOLS_FILES_`.
+//   Ustawienia obejmują granice rozmiaru i liczby wierszy odczytu, parametry przetwarzania
+//   dokumentów PDF oraz limity i progi wyszukiwania. Wartości spoza dozwolonego formatu
+//   są zastępowane wartościami domyślnymi.
+// Zależności: typ `EnvSource` z sektora rdzenia narzędzi.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../core/index.ts";
 
-/** Ustawienia Operatora programu files; agent nie ma parametru, który je znosi. */
+/**
+ * Zbiór ustawień programu files ustalanych przez Operatora za pośrednictwem zmiennych
+ * środowiskowych. Ustawienia te nie podlegają nadpisaniu przez parametry pojedynczego wywołania
+ * narzędzia i określają wspólne limity oraz progi obowiązujące dla wszystkich narzędzi programu.
+ */
 interface FilesSettings {
   readMaxBytes: number;
   /** Górna granica rozmiaru pliku czytanego z selektorem zakresu. */
@@ -28,6 +42,7 @@ interface FilesSettings {
 
 const PREFIX = "DANACO_TOOLS_FILES_";
 
+/** Wartości domyślne ustawień programu files stosowane wobec braku lub niepoprawnej wartości zmiennej. */
 const DEFAULTS: Readonly<FilesSettings> = {
   readMaxBytes: 10_000_000,
   readSelectMaxBytes: 200_000_000,
@@ -47,18 +62,42 @@ const DEFAULTS: Readonly<FilesSettings> = {
   statMaxPaths: 200,
 };
 
+/**
+ * Odczytuje wartość całkowitą ustawienia ze zmiennej środowiskowej o podanej nazwie.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @param name Nazwa ustawienia dopisywana do przedrostka `DANACO_TOOLS_FILES_`.
+ * @param fallback Wartość domyślna stosowana wobec braku lub niepoprawnego formatu zmiennej.
+ * @param minimum Dolna granica zwracanej wartości; wartości mniejsze są do niej podnoszone.
+ * @returns Wartość całkowita ustawienia nie mniejsza niż zadane minimum.
+ */
 function integer(env: EnvSource, name: string, fallback: number, minimum = 1): number {
   const raw = env[PREFIX + name];
   if (raw === undefined || !/^\d+$/.test(raw.trim())) return fallback;
   return Math.max(minimum, Number.parseInt(raw.trim(), 10));
 }
 
+/**
+ * Odczytuje wartość tekstową ustawienia rozmiaru (liczba z opcjonalnym przyrostkiem K, M lub G).
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @param name Nazwa ustawienia dopisywana do przedrostka `DANACO_TOOLS_FILES_`.
+ * @param fallback Wartość domyślna stosowana wobec braku lub niepoprawnego formatu zmiennej.
+ * @returns Poprawnie sformatowany tekst rozmiaru albo wartość domyślna.
+ */
 function sizeText(env: EnvSource, name: string, fallback: string): string {
   const raw = (env[PREFIX + name] ?? "").trim();
   return /^\d+[KMG]?$/.test(raw) ? raw : fallback;
 }
 
-/** Czyta ustawienia programu ze zmiennych `DANACO_TOOLS_FILES_<NAZWA>`. */
+/**
+ * Czyta pełny zbiór ustawień programu files ze zmiennych środowiskowych o przedrostku
+ * `DANACO_TOOLS_FILES_`, uzupełniając wartościami domyślnymi każde ustawienie nieokreślone
+ * lub podane w niepoprawnym formacie.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Kompletny zbiór ustawień programu files.
+ */
 function readFilesSettings(env: EnvSource): FilesSettings {
   return {
     readMaxBytes: integer(env, "READ_MAX_BYTES", DEFAULTS.readMaxBytes),
@@ -82,3 +121,11 @@ function readFilesSettings(env: EnvSource): FilesSettings {
 
 export { DEFAULTS, readFilesSettings };
 export type { FilesSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

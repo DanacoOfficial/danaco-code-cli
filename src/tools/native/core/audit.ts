@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: audit (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł prowadzi dziennik audytu sesji w formacie JSON Lines, wyłącznie dopisywany i
+//   zabezpieczony łańcuchem skrótów kryptograficznych, w którym każdy wiersz wskazuje skrót wiersza
+//   poprzedniego. Maskuje dane wrażliwe w zapisywanych zdarzeniach oraz udostępnia weryfikację
+//   nienaruszalności łańcucha skrótów.
+// Zależności: moduły środowiska uruchomieniowego `node:crypto` i `node:fs`, funkcja znacznika czasu i
+//   kontrakt zegara, maskowanie danych wrażliwych z modułu maskowania oraz magazyn plików sesji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
@@ -10,9 +20,12 @@ import { mask } from "./mask.ts";
 import type { MaskSettings } from "./mask.ts";
 import type { SessionStore } from "./session.ts";
 
+/** Nazwa pliku dziennika audytu w obszarze sesji narzędzi natywnych. */
 const AUDIT_FILE = "audit.jsonl";
+/** Skrót początkowy łańcucha audytu, wskazywany przez pierwszy zapisany wiersz dziennika. */
 const GENESIS = "0".repeat(64);
 
+/** Orzeczenie weryfikacji dziennika: poprawność łańcucha, liczba wierszy oraz położenie pierwszego naruszenia. */
 interface AuditVerdict {
   ok: boolean;
   records: number;
@@ -73,10 +86,18 @@ class AuditLog {
     this.#settings = settings;
   }
 
+  /** Zwraca bezwzględną ścieżkę pliku dziennika audytu w obszarze sesji. */
   get path(): string {
     return this.#store.path(AUDIT_FILE);
   }
 
+  /**
+   * Dopisuje zdarzenie do dziennika audytu, uzupełniając je o numer kolejny, znacznik czasu i
+   * identyfikator sesji, maskując dane wrażliwe oraz dowiązując wiersz do skrótu wiersza poprzedniego.
+   *
+   * @param event Zdarzenie audytu w postaci mapy właściwości.
+   * @remarks Niepowodzenie zapisu jest pochłaniane, aby dziennik audytu nie przerywał obsługi wywołania.
+   */
   append(event: Record<string, unknown>): void {
     try {
       this.#synchronize();
@@ -106,3 +127,11 @@ class AuditLog {
 
 export { AUDIT_FILE, GENESIS as AUDIT_GENESIS, digest as auditDigest, AuditLog, verifyAudit };
 export type { AuditVerdict };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

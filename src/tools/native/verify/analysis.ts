@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: weryfikacja — przebieg analizy kodu.
+ *
+ * Moduł wyznacza zakres analizy (cały projekt, wskazane ścieżki albo pliki zmienione względem
+ * rewizji), uruchamia wykryte narzędzia analizy statycznej oraz kontrole wbudowane złożoności i
+ * powtórzeń kodu, scala i porządkuje ustalenia, wydaje werdykt zależny od przyjętego progu wagi i
+ * składa rekord analizy. Udostępnia też wybór ustaleń według filtra oraz prezentację analizy i jej
+ * danych strukturalnych.
+ *
+ * Zależności: moduł systemu plików i ścieżek środowiska wykonawczego, warstwa rdzenia narzędzi oraz
+ * moduły narzędzi analizy, wspólny, odcisku stanu kodu i metryk jakości programu.
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco Official; wszelkie prawa zastrzeżone.
+ */
 
 import { readFileSync, statSync } from "node:fs";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -204,6 +217,7 @@ interface FindingFilter {
   limit: number;
 }
 
+/** Wybiera z rekordu analizy ustalenia o wadze nie niższej od progu filtra oraz zgodne z filtrem rodzaju kontroli i pliku. */
 function selectFindings(record: AnalysisRecord, filter: FindingFilter): Finding[] {
   const rank = ["error", "warning", "info"].indexOf(filter.severity);
   return record.findings.filter((item) => ["error", "warning", "info"].indexOf(item.severity) <= rank && (filter.check === null || item.check === filter.check) && (filter.file === null || item.file.includes(filter.file)));
@@ -222,9 +236,17 @@ function renderAnalysis(record: AnalysisRecord, filter: FindingFilter): string {
   return lines.join("\n");
 }
 
+/** Dane strukturalne analizy dołączane do wyniku narzędzia dla odbiorcy maszynowego. */
 function analysisData(record: AnalysisRecord): Record<string, unknown> {
   return { analysis_id: record.id, verdict: record.verdict, counts: record.counts, files: record.files, scoped: record.scoped, fingerprint: record.fingerprint.id, duration_ms: record.durationMs };
 }
 
 export { CHECK_KINDS, analyze, resolveScope, renderAnalysis, analysisData, selectFindings, toolPaths };
 export type { AnalysisRecord, AnalysisRequest, FindingFilter, Scope };
+
+/*
+ * (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+ * Licencja własnościowa Danaco Official; redystrybucja, modyfikacja i użycie poza warunkami licencji są zabronione.
+ * Kontakt wsparcia: support@danaco-group.pl.
+ * Koniec pliku.
+ */

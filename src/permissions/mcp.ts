@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzia MCP w bramce uprawnień: rozbiór nazwy narzędzia na serwer i narzędzie, listy serwerów
-// dozwolonych i zabronionych z warstw ustawień oraz tryb uprawnień nadpisany dla serwera.
+// -----------------------------------------------------------------------------
+// Moduł: mcp (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł obsługuje narzędzia serwerów MCP w bramce uprawnień, rozbierając nazwę
+//   narzędzia na nazwę serwera i nazwę narzędzia, wyznaczając listy serwerów dozwolonych i
+//   zabronionych z warstw ustawień oraz ustalając tryb uprawnień nadpisany dla serwera.
+// Zależności: moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, z funkcji
+//   i typów trybów modułu modes oraz z typów MCP modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -19,12 +24,20 @@ import type {
   UpdateError,
 } from "./types.ts";
 
-/** Przedrostek nazwy narzędzia MCP; stała protokołu. */
+/** Przedrostek nazw narzędzi serwera MCP stanowiący stałą protokołu. */
 const MCP_TOOL_PREFIX = "mcp__";
 
+/** Separator oddzielający nazwę serwera MCP od nazwy narzędzia w pełnej nazwie narzędzia. */
 const MCP_SEPARATOR = "__";
 
-/** Serwer to człon do pierwszego separatora; pusty daje brak wyniku. */
+/**
+ * Rozbiera nazwę narzędzia MCP na nazwę serwera i nazwę narzędzia. Nazwą serwera jest człon do
+ * pierwszego separatora; pusta nazwa serwera daje brak wyniku.
+ *
+ * @param tool Pełna nazwa narzędzia MCP.
+ * @returns Struktura z nazwą serwera i opcjonalną nazwą narzędzia albo wartość undefined, gdy nazwa
+ *   nie jest nazwą narzędzia MCP.
+ */
 function parseMcpToolName(tool: string): McpToolName | undefined {
   if (!tool.startsWith(MCP_TOOL_PREFIX)) return undefined;
   const rest = tool.slice(MCP_TOOL_PREFIX.length);
@@ -35,13 +48,25 @@ function parseMcpToolName(tool: string): McpToolName | undefined {
   return name.length === 0 ? { server } : { server, tool: name };
 }
 
-/** Pole żądania ma pierwszeństwo przed rozbiorem nazwy. */
+/**
+ * Ustala nazwę serwera MCP dla żądania. Pole serwera w żądaniu ma pierwszeństwo przed rozbiorem
+ * nazwy narzędzia.
+ *
+ * @param request Żądanie uprawnień.
+ * @returns Nazwa serwera MCP albo wartość undefined, gdy nazwy nie można ustalić.
+ */
 function mcpServerOf(request: PermissionRequest): string | undefined {
   if (typeof request.mcpServer === "string" && request.mcpServer.length > 0) return request.mcpServer;
   return parseMcpToolName(request.tool)?.server;
 }
 
-/** Nazwa serwera może zawierać separator, więc bez pola żądania możliwy jest każdy człon kończący się przed separatorem. */
+/**
+ * Wyznacza listę możliwych nazw serwera MCP dla żądania. Nazwa serwera może zawierać separator,
+ * dlatego bez pola serwera w żądaniu rozważany jest każdy człon kończący się przed separatorem.
+ *
+ * @param request Żądanie uprawnień.
+ * @returns Lista możliwych nazw serwera MCP.
+ */
 function mcpServerCandidates(request: PermissionRequest): string[] {
   if (typeof request.mcpServer === "string" && request.mcpServer.length > 0) return [request.mcpServer];
   const parsed = parseMcpToolName(request.tool);
@@ -60,7 +85,15 @@ function mergeNames(lists: readonly (readonly string[] | undefined)[]): string[]
   return [...merged];
 }
 
-/** Przy `managedServersOnly` lista dozwolonych pochodzi tylko z polityki. */
+/**
+ * Wyznacza politykę serwerów MCP na podstawie warstw ustawień oraz nadpisań trybu. Przy włączonym
+ * ograniczeniu do serwerów zarządzanych lista dozwolonych pochodzi wyłącznie z warstwy zarządzanej.
+ *
+ * @param layers Lista warstw list serwerów dozwolonych i zabronionych.
+ * @param managedServersOnly Znacznik ograniczenia listy dozwolonych do warstwy zarządzanej.
+ * @param overrides Odwzorowanie serwerów na nadpisania trybu uprawnień.
+ * @returns Polityka serwerów MCP obejmująca listy oraz nadpisania trybu.
+ */
 function resolveMcpPolicy(
   layers: readonly McpLayerLists[],
   managedServersOnly: boolean,
@@ -76,7 +109,14 @@ function resolveMcpPolicy(
   return { ...policy, allowed: mergeNames(defining.map((entry) => entry.allowed)) };
 }
 
-/** Lista zabronionych wygrywa z listą dozwolonych. */
+/**
+ * Sprawdza dostęp do serwera MCP wobec polityki. Lista zabronionych ma pierwszeństwo przed listą
+ * dozwolonych.
+ *
+ * @param server Nazwa serwera MCP.
+ * @param policy Polityka serwerów MCP.
+ * @returns Wynik oceny dostępu wskazujący dopuszczenie albo powód odmowy.
+ */
 function checkMcpServer(server: string, policy: McpServerPolicy): McpAccess {
   const name = JSON.stringify(server);
   if (policy.denied.includes(server)) {
@@ -88,7 +128,14 @@ function checkMcpServer(server: string, policy: McpServerPolicy): McpAccess {
   return { allowed: true };
 }
 
-/** Każda możliwa nazwa serwera musi przejść listy; odmowa dla jednej zamyka żądanie. */
+/**
+ * Sprawdza dostęp dla każdej możliwej nazwy serwera MCP; odmowa dla którejkolwiek nazwy zamyka
+ * żądanie.
+ *
+ * @param servers Lista możliwych nazw serwera MCP.
+ * @param policy Polityka serwerów MCP.
+ * @returns Wynik oceny dostępu wskazujący dopuszczenie albo powód odmowy.
+ */
 function checkMcpServers(servers: readonly string[], policy: McpServerPolicy): McpAccess {
   for (const server of servers) {
     const access = checkMcpServer(server, policy);
@@ -97,7 +144,15 @@ function checkMcpServers(servers: readonly string[], policy: McpServerPolicy): M
   return { allowed: true };
 }
 
-/** Nadpisanie nigdy nie poszerza trybu sesji; wpis nieznany działa jak `default`. */
+/**
+ * Wyznacza tryb uprawnień obowiązujący dla serwera MCP. Nadpisanie nigdy nie poszerza trybu sesji, a
+ * wpis nieznany jest traktowany jak tryb „default”.
+ *
+ * @param mode Bieżący tryb uprawnień sesji.
+ * @param server Nazwa serwera MCP albo wartość undefined.
+ * @param overrides Odwzorowanie serwerów na nadpisania trybu uprawnień.
+ * @returns Tryb uprawnień obowiązujący dla serwera.
+ */
 function mcpEffectiveMode(
   mode: PermissionMode,
   server: string | undefined,
@@ -109,7 +164,13 @@ function mcpEffectiveMode(
   return narrowMode(override, mode) ?? mode;
 }
 
-/** Wartość `null` zdejmuje nadpisanie. */
+/**
+ * Waliduje nadpisanie trybu uprawnień dla serwera MCP. Wartość null zdejmuje nadpisanie, a tryb
+ * wewnętrzny nie jest dopuszczany jako nadpisanie.
+ *
+ * @param mode Tekstowy zapis trybu albo wartość null.
+ * @returns Wynik pomyślny z trybem zewnętrznym albo wartością undefined, albo wynik błędu z opisem.
+ */
 function validateModeOverride(mode: string | null): Result<ExternalPermissionMode | undefined, UpdateError> {
   if (mode === null) return ok(undefined);
   if (typeof mode !== "string") return err({ code: "invalid", message: "MCP mode override must be a string or null" });
@@ -133,3 +194,11 @@ export {
   mcpEffectiveMode,
   validateModeOverride,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/linux — stos uruchomieniowy puli Linux.
+ *
+ * Odpowiedzialność: moduł realizuje operacje puli Linux: uruchamia maszynę na warstwie różnicowej nad wzorcem,
+ * wykonuje polecenia powłoki z limitem czasu, przesyła projekt do katalogu pracy oraz pobiera wyniki, a ponadto
+ * udostępnia definicję stosu puli.
+ *
+ * Zależności: moduł korzysta z funkcji losowych oraz operacji systemu plików i ścieżek, z typu wyniku i modułu
+ * archiwów, z typu operacji żądania, z obsługi kontenerów, wzorca, konfiguracji, maszyny, uruchomienia, konfiguracji
+ * lokalnej i połączenia SSH puli lokalnej oraz z typów kontekstu i stosu.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { randomUUID } from "node:crypto";
 import { rmSync, statSync } from "node:fs";
@@ -20,32 +33,79 @@ import { copyFile, sshAnswers, sshRun, unixQuote } from "./ssh.ts";
 import type { SshTarget } from "./ssh.ts";
 import type { LocalContext, LocalStack } from "./stack.ts";
 
-/** Znaki niedozwolone w ścieżce pobrania: ścieżka trafia do polecenia powłoki maszyny bez cudzysłowu, żeby działały wzorce. */
+/**
+ * Wzorzec znaków niedozwolonych w ścieżce pobrania; ścieżka jest przekazywana do polecenia powłoki maszyny bez
+ * cudzysłowu, aby zachować działanie wzorców nazw.
+ */
 const UNSAFE_PATH = /[\x00-\x1f'"`$\\;&|<>]/;
 const READY_TEXT = "gotowe";
 
+/**
+ * Wyznacza ścieżkę pliku znanych kluczy hosta w katalogu sesji.
+ *
+ * @param dir Katalog sesji.
+ * @returns Ścieżka pliku znanych kluczy hosta.
+ */
 function knownHosts(dir: string): string {
   return join(dir, "known_hosts");
 }
 
+/**
+ * Składa adres maszyny osiąganej przez SSH na podstawie opisu sesji.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux.
+ * @param dir Katalog sesji.
+ * @param file Opis sesji zawierający opublikowane porty.
+ * @returns Adres maszyny osiąganej przez SSH.
+ * @throws StackError, gdy sesja nie publikuje portu SSH.
+ */
 function targetOf(local: LocalContext, linux: LinuxSettings, dir: string, file: SessionFile): SshTarget {
   const port = file.ports[String(linux.FORWARD_PORT)];
   if (port === undefined) throw new StackError("sesja nie publikuje portu SSH");
   return { host: settingsOf(local).BIND_ADDRESS, port, user: linux.USER, knownHosts: knownHosts(dir) };
 }
 
+/**
+ * Wyznacza aktywną sesję maszyny oraz adres jej połączenia SSH.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux.
+ * @returns Aktywna sesja wraz z adresem połączenia SSH.
+ */
 function activeTarget(local: LocalContext, linux: LinuxSettings): { active: ActiveSession; target: SshTarget } {
   const active = activeSession(local);
   return { active, target: targetOf(local, linux, active.place.dir, active.file) };
 }
 
+/**
+ * Wykonuje polecenie w maszynie przez SSH z kontrolą powodzenia i zwraca jego wyjście.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param target Adres maszyny osiąganej przez SSH.
+ * @param remote Polecenie wykonywane w maszynie.
+ * @param what Opis polecenia używany w komunikacie błędu.
+ * @param timeoutMs Opcjonalny limit czasu wyrażony w milisekundach.
+ * @returns Wyjście polecenia.
+ * @throws StackError, gdy polecenie nie zakończy się powodzeniem.
+ */
 async function checkedSsh(local: LocalContext, target: SshTarget, remote: string, what: string, timeoutMs?: number): Promise<string> {
   const outcome = await sshRun(local, target, remote, timeoutMs === undefined ? {} : { timeoutMs });
   if (outcome.exitCode !== 0 || outcome.timedOut) throw new StackError(what + ": " + outcomeText(outcome, settingsOf(local)));
   return outcome.stdout;
 }
 
-/** Gotowość po starcie: odpowiedź SSH, katalogi pracy i opis systemu w polach odpowiedzi startu maszyn Danaco. */
+/**
+ * Potwierdza gotowość maszyny po starcie: oczekuje na odpowiedź SSH, tworzy katalogi pracy oraz odczytuje opis
+ * systemu, składając pola odpowiedzi startu.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux.
+ * @param place Miejsce sesji maszyny.
+ * @param file Opis sesji maszyny.
+ * @returns Pola odpowiedzi startu maszyny.
+ * @throws StackError, gdy maszyna nie odpowie w wyznaczonym czasie.
+ */
 async function linuxReady(local: LocalContext, linux: LinuxSettings, place: SessionPlace, file: SessionFile): Promise<Record<string, unknown>> {
   const target = targetOf(local, linux, place.dir, file);
   local.call.progress("Start maszyny Linux");
@@ -67,6 +127,13 @@ async function linuxReady(local: LocalContext, linux: LinuxSettings, place: Sess
   };
 }
 
+/**
+ * Uruchamia maszynę Linux na warstwie różnicowej nad wzorcem oraz potwierdza jej gotowość.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux.
+ * @returns Wynik operacji startu maszyny.
+ */
 function linuxStart(local: LocalContext, linux: LinuxSettings): Promise<VmResult> {
   const template = templateDir(local);
   const forward = String(linux.FORWARD_PORT);
@@ -92,7 +159,16 @@ function linuxStart(local: LocalContext, linux: LinuxSettings): Promise<VmResult
   });
 }
 
-/** Bash w katalogu pracy z limitem; po przekroczeniu czasu cała grupa procesów polecenia w maszynie dostaje KILL. */
+/**
+ * Wykonuje polecenie powłoki w katalogu pracy maszyny z limitem czasu; po jego przekroczeniu cała grupa procesów
+ * polecenia w maszynie zostaje zatrzymana.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux wskazująca katalog pracy oraz granice polecenia.
+ * @param operation Operacja wykonania polecenia wraz z poleceniem i limitem czasu.
+ * @returns Wynik wykonania polecenia.
+ * @throws StackError, gdy polecenie jest puste albo przekracza dopuszczalną długość.
+ */
 async function linuxExec(local: LocalContext, linux: LinuxSettings, operation: OperationOf<"exec">): Promise<VmResult> {
   if (operation.command.trim() === "" || operation.command.length > linux.COMMAND_MAX_CHARS) throw new StackError("polecenie musi mieć od 1 do " + linux.COMMAND_MAX_CHARS + " znaków");
   const { target } = activeTarget(local, linux);
@@ -110,16 +186,37 @@ async function linuxExec(local: LocalContext, linux: LinuxSettings, operation: O
   return { code: local.call.settings.numbers.TIMEOUT_CODE, stdout: outcome.stdout, stderr: "przekroczony czas polecenia (" + limit + " s)", timedOut: true, durationMs: 0 };
 }
 
-/** Plik przesyłu hosta w katalogu sesji maszyny (prawa 0700); usuwany po operacji. */
+/**
+ * Wyznacza ścieżkę pliku archiwum przesyłu w katalogu sesji maszyny.
+ *
+ * @param active Aktywna sesja maszyny.
+ * @returns Ścieżka pliku archiwum przesyłu.
+ */
 function transferArchive(active: ActiveSession): string {
   return join(active.place.dir, "transfer-" + randomUUID() + ".tar.gz");
 }
 
+/**
+ * Usuwa plik w maszynie, pomijając błędy usunięcia.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param target Adres maszyny osiąganej przez SSH.
+ * @param path Ścieżka pliku w maszynie.
+ */
 async function removeMachineFile(local: LocalContext, target: SshTarget, path: string): Promise<void> {
   await sshRun(local, target, "rm -f " + unixQuote(path), { signal: new AbortController().signal }).catch(() => undefined);
 }
 
-/** Archiwum projektu w pliku hosta, kopia scp do pliku tymczasowego maszyny i rozpakowanie w katalogu pracy. */
+/**
+ * Przesyła projekt do katalogu pracy maszyny: pakuje źródło w pliku hosta, kopiuje je do pliku tymczasowego maszyny
+ * i rozpakowuje w katalogu pracy.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux wskazująca katalog pracy oraz plik przesyłu.
+ * @param operation Operacja przesłania projektu wraz z katalogiem źródłowym i znacznikiem zastąpienia.
+ * @returns Wynik operacji przesłania projektu.
+ * @throws StackError, gdy kopiowanie albo rozpakowanie projektu nie powiedzie się.
+ */
 async function linuxUpload(local: LocalContext, linux: LinuxSettings, operation: OperationOf<"upload">): Promise<VmResult> {
   const { active, target } = activeTarget(local, linux);
   const archive = transferArchive(active);
@@ -145,6 +242,14 @@ async function linuxUpload(local: LocalContext, linux: LinuxSettings, operation:
   }
 }
 
+/**
+ * Weryfikuje ścieżki wyników do pobrania pod kątem liczby oraz dopuszczalnych znaków i położenia względem katalogu pracy.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux wskazująca katalog pracy.
+ * @param paths Lista ścieżek wyników względem katalogu pracy.
+ * @throws StackError, gdy liczba ścieżek jest niepoprawna albo ścieżka jest niedozwolona.
+ */
 function checkDownloadPaths(local: LocalContext, linux: LinuxSettings, paths: readonly string[]): void {
   if (paths.length === 0 || paths.length > settingsOf(local).DOWNLOAD_MAX_PATHS) throw new StackError("podaj od 1 do " + settingsOf(local).DOWNLOAD_MAX_PATHS + " ścieżek wyników względem " + linux.WORK_DIR);
   for (const path of paths) {
@@ -153,8 +258,14 @@ function checkDownloadPaths(local: LocalContext, linux: LinuxSettings, paths: re
 }
 
 /**
- * Pliki katalogu pracy jako tar.gz (dowiązania rozwinięte) w pliku tymczasowym maszyny; rozmiar archiwum jest
- * sprawdzany przed kopią scp, a rozpakowanie do `targetDir` idzie strumieniowo z kontrolą archiwów maszyn Danaco.
+ * Pobiera wyniki z katalogu pracy maszyny: pakuje wskazane pliki w pliku tymczasowym maszyny z rozwinięciem dowiązań,
+ * sprawdza rozmiar archiwum przed kopiowaniem oraz rozpakowuje je strumieniowo do katalogu docelowego z kontrolą archiwów.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux wskazująca katalog pracy oraz plik przesyłu.
+ * @param operation Operacja pobrania wyników wraz ze ścieżkami oraz katalogiem docelowym.
+ * @returns Wynik operacji pobrania wyników.
+ * @throws StackError, gdy ścieżki nie zostaną znalezione, kopiowanie zawiedzie albo archiwum przekroczy limit.
  */
 async function linuxDownload(local: LocalContext, linux: LinuxSettings, operation: OperationOf<"download">): Promise<VmResult> {
   checkDownloadPaths(local, linux, operation.paths);
@@ -183,6 +294,14 @@ async function linuxDownload(local: LocalContext, linux: LinuxSettings, operatio
   }
 }
 
+/**
+ * Kieruje żądaną operację puli Linux do właściwej procedury: stanu, startu, zatrzymania, polecenia, przesłania albo pobrania.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux.
+ * @returns Wynik żądanej operacji.
+ * @throws StackError, gdy żądana operacja nie jest obsługiwana przez pulę Linux.
+ */
 async function linuxOperation(local: LocalContext, linux: LinuxSettings): Promise<VmResult> {
   const operation = local.call.request.operation;
   switch (operation.op) {
@@ -204,6 +323,7 @@ async function linuxOperation(local: LocalContext, linux: LinuxSettings): Promis
   }
 }
 
+/** Definicja stosu uruchomieniowego puli Linux: pula, wymagania wobec hosta oraz wykonanie operacji. */
 const LINUX_STACK: LocalStack = {
   environment: "linux",
   requirements(env) {
@@ -215,3 +335,11 @@ const LINUX_STACK: LocalStack = {
 };
 
 export { LINUX_STACK, linuxExec, linuxUpload, linuxDownload, checkDownloadPaths };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

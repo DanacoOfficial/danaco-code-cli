@@ -1,6 +1,16 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: operacje właściwe dla puli studia projektowego maszyn wirtualnych.
+// Odpowiedzialność: moduł składa opcje i warianty renderowania, zleca i odbiera wyniki renderu tym
+// samym torem co pobranie, obsługuje arkusz podglądu wraz z obrazem, udostępnia adres podglądu
+// sandboxa oraz zmienia profil sandboxa wraz z przeniesieniem stanu sesji i zegara bezczynności.
+// Zależności: moduł korzysta z funkcji systemu plików środowiska wykonawczego, z typu ToolResult rdzenia
+// narzędzi, z odczytu pól wejścia i rozsyłania wywołań, z przeniesienia sesji, z mapowania profili studia,
+// z funkcji formatowania wyniku, z nazewnictwa zadania bezczynności, z typów renderu, z pomocniczych
+// funkcji obrazu ekranu oraz z operacji na stanie maszyn i pobierania plików.
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -147,3 +157,9 @@ async function toolProfile(call: Call): Promise<ToolResult> {
 }
 
 export { renderOptions, toolRender, toolSheet, toolPreview, toolProfile };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

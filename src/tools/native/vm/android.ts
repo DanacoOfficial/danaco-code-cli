@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: operacje właściwe dla puli android maszyn wirtualnych.
+// Odpowiedzialność: moduł odczytuje i filtruje dziennik urządzenia, skraca ślady stosu do ramek pakietu
+// aplikacji, ogranicza wiersze do chwili ostatniego uruchomienia, uruchamia i instaluje aplikacje wraz
+// z buforem awarii oraz wyodrębnia elementy interfejsu urządzenia.
+// Zależności: moduł korzysta z funkcji cleanOutput i typu ToolResult rdzenia narzędzi, ze scalania wyjścia,
+// z odczytu pól wejścia i rozsyłania wywołań, z wykonywania poleceń, z funkcji formatowania wyniku oraz
+// z operacji na stanie maszyn.
 
 import { cleanOutput } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
@@ -77,6 +86,12 @@ async function readLogcat(call: Call, pkg: string, lines: number | null, sinceSt
   return { text: text === "" ? "brak wierszy dziennika" : text, keep: "tail", data: { lines: text === "" ? 0 : text.split("\n").length } };
 }
 
+/**
+ * Obsługuje operację odczytu dziennika na podstawie pól wejścia `package`, `lines` i `since_start`.
+ *
+ * @param call Wywołanie narzędzia.
+ * @returns Wynik narzędzia z wierszami dziennika albo informacją o ich braku.
+ */
 async function toolLogcat(call: Call): Promise<ToolResult> {
   return readLogcat(call, textOf(call.input, "package"), numberOf(call.input, "lines"), flagOf(call.input, "since_start"));
 }
@@ -102,6 +117,12 @@ async function launchPackage(call: Call, pkg: string, activity: string, logcatLi
   return { text: started.text + "\n--- dziennik pakietu ---\n" + log.text, data: started.data, keep: "tail" };
 }
 
+/**
+ * Obsługuje operację uruchomienia aplikacji na podstawie pól wejścia `package`, `activity` i `logcat_lines`.
+ *
+ * @param call Wywołanie narzędzia.
+ * @returns Wynik narzędzia opisujący uruchomienie wraz z opcjonalnymi wierszami dziennika.
+ */
 async function toolRun(call: Call): Promise<ToolResult> {
   return launchPackage(call, textOf(call.input, "package"), textOf(call.input, "activity"), numberOf(call.input, "logcat_lines"));
 }
@@ -169,3 +190,9 @@ async function toolUi(call: Call): Promise<ToolResult> {
 }
 
 export { shortenTraces, sinceLaunch, elementLine, toolLogcat, toolRun, toolInstall, toolUi };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/settings — konfiguracja rdzenia puli lokalnej.
+ *
+ * Odpowiedzialność: moduł definiuje grupy ustawień katalogu programów oraz rdzenia puli lokalnej, odczytuje
+ * je ze źródła środowiska, rozwiązuje konfigurację oraz sygnał przerwania kontekstu, wyznacza katalog stanu
+ * o prawach ograniczonych do konta, wyprowadza limity archiwów oraz wypełnia wzorce ustawień wartościami
+ * i dzieli je na argumenty.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików, katalogu domowego i ścieżek, z typu źródła środowiska,
+ * z gałęzi konfiguracji oraz z typu kontekstu puli lokalnej.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { chmodSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -10,6 +23,10 @@ import { LOCAL_PREFIX, readBranch } from "../branches.ts";
 import type { Branch } from "../branches.ts";
 import type { LocalContext } from "./stack.ts";
 
+/**
+ * Ustawienia dostępu do katalogu programów puli lokalnej odczytywane z gałęzi `DANACO_VM_LOCAL_<NAZWA>`.
+ * Każde pole deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
+ */
 const CATALOG = {
   CATALOG_DIR: "/danaco-nexus/danaco-programs/catalog",
   CATALOG_HOST: "danaco-nexus",
@@ -20,7 +37,11 @@ const CATALOG = {
   CATALOG_SYNC_TIMEOUT_S: 300,
 } as const;
 
-/** Rdzeń formy lokalnej: środowisko kontenerów, zasoby hosta, katalog stanu, nazwy, etykiety, porty i SSH. */
+/**
+ * Ustawienia rdzenia puli lokalnej odczytywane z gałęzi `DANACO_VM_LOCAL_<NAZWA>`, obejmujące środowisko
+ * kontenerów, udział zasobów hosta, katalog stanu, nazwy i etykiety, adresy oraz parametry połączenia SSH;
+ * każde pole deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
+ */
 const LOCAL = {
   RUNTIME: "auto",
   RUNTIME_ORDER: "docker podman",
@@ -61,38 +82,78 @@ const LOCAL = {
   DOWNLOAD_MAX_PATHS: 50,
 } as const;
 
+/** Komplet ustawień dostępu do katalogu programów po odczytaniu wartości z gałęzi konfiguracji. */
 type CatalogSettings = Branch<typeof CATALOG>;
+/** Komplet ustawień rdzenia puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
 type LocalSettings = Branch<typeof LOCAL>;
 
 const MEGABYTE = 1024 * 1024;
 const STATE_MODE = 0o700;
 
+/**
+ * Odczytuje komplet ustawień dostępu do katalogu programów ze wskazanego źródła środowiska.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @returns Komplet ustawień dostępu do katalogu programów.
+ */
 function readCatalogSettings(env: EnvSource): CatalogSettings {
   return readBranch(env, LOCAL_PREFIX, CATALOG);
 }
 
+/**
+ * Odczytuje komplet ustawień rdzenia puli lokalnej ze wskazanego źródła środowiska.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @returns Komplet ustawień rdzenia puli lokalnej.
+ */
 function readLocalSettings(env: EnvSource): LocalSettings {
   return readBranch(env, LOCAL_PREFIX, LOCAL);
 }
 
-/** Rdzeń formy lokalnej kontekstu stosu; kontekst bez pola `settings` czyta gałąź ze środowiska wywołania. */
+/**
+ * Rozwiązuje ustawienia rdzenia puli lokalnej dla kontekstu stosu; kontekst bez własnych ustawień odczytuje
+ * gałąź ze środowiska wywołania.
+ *
+ * @param local Kontekst puli lokalnej albo jego część z polami wywołania i ustawień.
+ * @returns Komplet ustawień rdzenia puli lokalnej.
+ */
 function settingsOf(local: Pick<LocalContext, "call" | "settings">): LocalSettings {
   return local.settings ?? readLocalSettings(local.call.context.env);
 }
 
-/** Sygnał przerwania operacji stosu; kontekst bez pola `signal` używa sygnału zadania. */
+/**
+ * Rozwiązuje sygnał przerwania operacji stosu dla kontekstu; kontekst bez własnego sygnału korzysta z sygnału
+ * zadania.
+ *
+ * @param local Kontekst puli lokalnej albo jego część z polami wywołania i sygnału.
+ * @returns Sygnał przerwania operacji.
+ */
 function signalOf(local: Pick<LocalContext, "call" | "signal">): AbortSignal {
   return local.signal ?? local.call.context.signal;
 }
 
-/** Katalog stanu formy lokalnej: `STORAGE_DIR`, a pusty — `$XDG_DATA_HOME/danaco-code/vm` albo `$HOME/.local/share/danaco-code/vm`. */
+/**
+ * Wyznacza katalog stanu puli lokalnej: wartość ustawienia katalogu stanu, a przy jej braku katalog danych
+ * użytkownika rozwiązywany w czasie uruchomienia na podstawie zmiennych środowiskowych.
+ *
+ * @param env źródło zmiennych środowiskowych.
+ * @param settings Ustawienia rdzenia puli lokalnej wskazujące katalog stanu.
+ * @returns Ścieżka katalogu stanu puli lokalnej.
+ */
 function storageRoot(env: EnvSource, settings: LocalSettings): string {
   if (settings.STORAGE_DIR !== "") return settings.STORAGE_DIR;
   const data = (env["XDG_DATA_HOME"] ?? "").trim() || join((env["HOME"] ?? "").trim() || homedir(), ".local", "share");
   return join(data, "danaco-code", "vm");
 }
 
-/** Katalog tylko dla konta Code CLI (0700); istniejący katalog tego konta z szerszymi prawami dostaje 0700. */
+/**
+ * Tworzy katalog o prawach ograniczonych do konta i grupy pliku oraz zawęża prawa istniejącego katalogu tego
+ * konta, gdy są szersze niż wymagane.
+ *
+ * @param path Ścieżka katalogu.
+ * @returns Ścieżka utworzonego katalogu.
+ * Efekty uboczne: tworzy katalog oraz może zmienić prawa istniejącego katalogu.
+ */
 function privateDirectory(path: string): string {
   mkdirSync(path, { recursive: true, mode: STATE_MODE });
   const stat = statSync(path);
@@ -100,17 +161,37 @@ function privateDirectory(path: string): string {
   return path;
 }
 
-/** Limity archiwów przesyłu formy lokalnej. */
+/**
+ * Wyprowadza limity archiwum przesyłu puli lokalnej dla wskazanego rodzaju przesyłu.
+ *
+ * @param settings Ustawienia rdzenia puli lokalnej wskazujące limity rozmiaru i liczby plików.
+ * @param kind Rodzaj przesyłu: przesłanie danych albo pobranie wyników.
+ * @returns Struktura z maksymalnym rozmiarem w bajtach oraz maksymalną liczbą plików.
+ */
 function transferLimits(settings: LocalSettings, kind: "upload" | "results"): { maxBytes: number; maxFiles: number } {
   return { maxBytes: (kind === "upload" ? settings.UPLOAD_MAX_MB : settings.RESULTS_MAX_MB) * MEGABYTE, maxFiles: settings.ARCHIVE_MAX_FILES };
 }
 
-/** Wartość ustawienia z polami `{nazwa}` zastąpionymi wartościami; pole nieznane zostaje bez zmian. */
+/**
+ * Wypełnia wzorzec ustawienia, zastępując pola w postaci `{nazwa}` odpowiadającymi wartościami; pole bez
+ * odpowiednika pozostaje bez zmian.
+ *
+ * @param template Wzorzec ustawienia z polami w nawiasach klamrowych.
+ * @param values Odwzorowanie nazw pól na wartości.
+ * @returns Wzorzec z polami zastąpionymi wartościami.
+ */
 function filled(template: string, values: Readonly<Record<string, string | number>>): string {
   return template.replace(/\{([a-z_]+)\}/g, (whole, name: string) => (values[name] === undefined ? whole : String(values[name])));
 }
 
-/** Argumenty z ustawienia: wartość po wypełnieniu pól dzielona na słowa białymi znakami. */
+/**
+ * Wyprowadza listę argumentów z ustawienia, wypełniając jego pola wartościami i dzieląc wynik na słowa według
+ * białych znaków.
+ *
+ * @param template Wzorzec ustawienia.
+ * @param values Odwzorowanie nazw pól na wartości; domyślnie brak.
+ * @returns Lista argumentów wyprowadzona z ustawienia.
+ */
 function argumentsOf(template: string, values: Readonly<Record<string, string | number>> = {}): string[] {
   return filled(template, values)
     .split(/\s+/)
@@ -119,3 +200,11 @@ function argumentsOf(template: string, values: Readonly<Record<string, string | 
 
 export { CATALOG, LOCAL, MEGABYTE, STATE_MODE, readCatalogSettings, readLocalSettings, settingsOf, signalOf, storageRoot, privateDirectory, transferLimits, filled, argumentsOf };
 export type { CatalogSettings, LocalSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

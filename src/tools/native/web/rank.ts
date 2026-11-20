@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: web/rank (program web narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł porządkuje bloki treści według trafności dla zapytania,
+//   normalizuje wyrazy, rozpoznaje ich odmiany oraz wyznacza miary nasycenia terminami i
+//   długości tekstu wpływające na wynik rankingu.
+// Zależności: typ bloku z modułu `renderer` programu web.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Block } from "./renderer.ts";
 
@@ -150,3 +158,11 @@ function sectionSizes(blocks: Block[]): Array<[Block, number]> {
 }
 
 export { terms, related, rankBlocks, footnoteLinks, markdownBlocks, sectionSizes };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

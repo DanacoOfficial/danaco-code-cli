@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/supervisor.
 //
-// Nadzorca pracy agenta głównego. Hook nigdy nie czeka na model: czyta skrzynkę i wstawia uwagi
-// do kontekstu, a ocenę wykonuje osobny proces w tle (`loop`), który dostaje wynik od modelu
-// tylko do odczytu.
+// Odpowiedzialność: moduł realizuje nadzór pracy agenta głównego. Obsługa zdarzenia nie oczekuje na
+// model: odczytuje skrzynkę nadzorcy i wstawia uwagi do kontekstu, natomiast ocenę wykonuje osobny
+// proces działający w tle, który otrzymuje wynik modelu wyłącznie do odczytu.
+//
+// Zależności: biblioteki standardowe node:crypto i node:fs, moduł python-path oraz moduły pomocnicze
+// work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
@@ -809,3 +814,8 @@ export {
   atPrompt, enable, askQuestion, waitOnAnswer, summary, callModel, transcriptPathForModel, promptReview, promptQuestions, oneRotation, loop,
 };
 export type { HookResult, StateStore };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

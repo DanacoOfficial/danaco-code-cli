@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: dziennik aktywności programu sesji (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł odtwarza zdarzenia aktywności z dziennika audytu rdzenia, wiąże
+//   przyjęcie wywołania z jego zakończeniem, wyznacza katalogi i dolną granicę czasu zakresu,
+//   uzupełnia zdarzenia kodami wyjścia, filtruje je według stanu, zlicza oraz formatuje wiersze
+//   i kursory stronicowania. Operacje ograniczają się do odczytu plików dziennika i pomiarów.
+// Zależności: moduł standardowy node:fs i node:path, stałe oraz procedury rdzenia sektora
+//   narzędzi natywnych (obszary plików, znacznik czasu, rozbiór pomiarów) i funkcje wspólne.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,9 +21,12 @@ import type { SessionSettings } from "./settings.ts";
 
 /** Stany zdarzeń dziennika; `limit` (wynik ucięty), `exited` (kod wyjścia różny od zera) i `unchanged` są wartościami zgodności z MCP. */
 const ACTIVITY_STATUSES = ["ok", "error", "denied", "rejected", "running", "stopped", "lost", "limit", "exited", "unchanged"] as const;
+/** Stan zdarzenia aktywności odtworzony z dziennika; stany zgodności nie występują w tym typie. */
 type ActivityStatus = "ok" | "error" | "denied" | "rejected" | "running" | "stopped" | "lost";
 
+/** Dopuszczalne zakresy danych: sesja bieżąca, bieżący dzień albo wszystkie sesje. */
 const SCOPES = ["session", "today", "all"] as const;
+/** Pojedynczy zakres danych z listy SCOPES. */
 type Scope = (typeof SCOPES)[number];
 
 /** Zdarzenie aktywności odtworzone z dziennika audytu rdzenia. */
@@ -33,6 +46,7 @@ interface ActivityEvent {
   exit?: number | null;
 }
 
+/** Liczniki zdarzeń aktywności według stanu oraz liczba wyników uciętych i kodów wyjścia różnych od zera. */
 interface ActivityCounters {
   events: number;
   ok: number;
@@ -192,6 +206,12 @@ function matchesStatus(event: ActivityEvent, status: string): boolean {
   return event.status === status;
 }
 
+/**
+ * Zlicza zdarzenia aktywności według stanu oraz wyniki ucięte i kody wyjścia różne od zera.
+ *
+ * @param events Lista zdarzeń aktywności do policzenia.
+ * @returns Komplet liczników zdarzeń według stanu wraz z liczbą wyników uciętych i zakończeń błędem.
+ */
 function countActivity(events: readonly ActivityEvent[]): ActivityCounters {
   const counters: ActivityCounters = { events: events.length, ok: 0, errors: 0, denied: 0, rejected: 0, stopped: 0, lost: 0, running: 0, cut: 0, exited: 0 };
   const keys: Record<ActivityStatus, keyof ActivityCounters> = { ok: "ok", error: "errors", denied: "denied", rejected: "rejected", stopped: "stopped", lost: "lost", running: "running" };
@@ -228,3 +248,11 @@ function beforeCursor(events: readonly ActivityEvent[], cursor: string): Activit
 
 export { ACTIVITY_STATUSES, SCOPES, readActivity, scopeDirectories, scopeStart, collectActivity, collectMetrics, attachExits, withoutCall, matchesStatus, countActivity, activityLine, cursorOf, beforeCursor };
 export type { ActivityEvent, ActivityStatus, ActivityCounters, Scope };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/backend — backend puli lokalnej.
+ *
+ * Odpowiedzialność: moduł realizuje backend puli lokalnej: ocenia zdolność hosta do zbudowania maszyny, wybiera
+ * środowisko kontenerów, przygotowuje katalog stanu, wykonuje stos puli z limitem czasu żądania oraz odwzorowuje
+ * błędy na wynik zamiast zgłaszać wyjątek.
+ *
+ * Zależności: moduł korzysta z operacji ścieżek, z typu kontekstu narzędzia, z typów wywołania, zdolności, backendu
+ * i wyniku, z typu identyfikatora puli, z pomiaru hosta, z obsługi środowiska uruchomieniowego, z konfiguracji
+ * lokalnej, z typów kontekstu i stosu oraz z rejestru stosów.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { join } from "node:path";
 import type { ToolContext } from "../../core/index.ts";
@@ -15,8 +28,13 @@ import type { LocalSettings } from "./settings.ts";
 import type { LocalContext, LocalStack } from "./stack.ts";
 import { LOCAL_STACKS } from "./stacks.ts";
 
+/** Odwzorowanie identyfikatora puli na definicję jej stosu uruchomieniowego. */
 type LocalStacks = Readonly<Record<Pool, LocalStack>>;
 
+/**
+ * Wynik oceny zdolności hosta do zbudowania maszyny puli. Pola niosą opis zdolności, wybór środowiska kontenerów,
+ * pomiar hosta, katalog stanu oraz ustawienia rdzenia puli lokalnej.
+ */
 interface Assessment {
   capability: FormCapability;
   choice: RuntimeChoice;
@@ -25,11 +43,25 @@ interface Assessment {
   settings: LocalSettings;
 }
 
+/**
+ * Wyprowadza komunikat błędu z dowolnej wartości wyjątku.
+ *
+ * @param error Wartość wyjątku.
+ * @returns Komunikat błędu.
+ */
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Zdolność hosta Code CLI do zbudowania maszyny środowiska: środowisko kontenerów i wymagania stosu. */
+/**
+ * Ocenia zdolność hosta do zbudowania maszyny danej puli, uwzględniając dostępność środowiska kontenerów oraz
+ * spełnienie wymagań stosu.
+ *
+ * @param stacks Rejestr stosów pul.
+ * @param environment Identyfikator puli.
+ * @param context Kontekst narzędzia dostarczający środowisko oraz uruchamianie procesów.
+ * @returns Wynik oceny zdolności hosta wraz z opisem zdolności puli.
+ */
 async function assess(stacks: LocalStacks, environment: Pool, context: ToolContext): Promise<Assessment> {
   const settings = readLocalSettings(context.env);
   const stateDir = join(storageRoot(context.env, settings), environment);
@@ -43,11 +75,25 @@ async function assess(stacks: LocalStacks, environment: Pool, context: ToolConte
   return { capability: { form: "local", environment, available, reasons, details }, choice, measure, stateDir, settings };
 }
 
+/**
+ * Składa wynik operacji oznaczający niepowodzenie z podanym kodem oraz komunikatem błędu.
+ *
+ * @param code Kod zakończenia wyniku.
+ * @param stderr Treść komunikatu błędu.
+ * @param timedOut Znacznik przekroczenia czasu; domyślnie fałsz.
+ * @returns Wynik operacji oznaczający niepowodzenie.
+ */
 function failed(code: number, stderr: string, timedOut = false): VmResult {
   return { code, stdout: "", stderr, timedOut, durationMs: 0 };
 }
 
-/** Wykonanie stosu; błąd stosu albo procesu jest wynikiem z kodem `ERROR_CODE`, nigdy wyjątkiem. */
+/**
+ * Wykonuje stos puli lokalnej, odwzorowując błąd stosu albo procesu na wynik z kodem błędu zamiast zgłaszać wyjątek.
+ *
+ * @param stack Stos uruchomieniowy puli.
+ * @param local Kontekst wykonania puli lokalnej.
+ * @returns Wynik wykonania stosu.
+ */
 async function runStack(stack: LocalStack, local: LocalContext): Promise<VmResult> {
   try {
     return await stack.execute(local);
@@ -56,7 +102,15 @@ async function runStack(stack: LocalStack, local: LocalContext): Promise<VmResul
   }
 }
 
-/** Limit `timeoutS` żądania: po jego upływie operacja jest przerywana, a wynik ma `timedOut` i kod `TIMEOUT_CODE`. */
+/**
+ * Wykonuje stos puli lokalnej z limitem czasu żądania; po jego upływie operacja jest przerywana, a wynik otrzymuje
+ * znacznik przekroczenia czasu oraz kod przekroczenia czasu.
+ *
+ * @param call Wywołanie backendu dostarczające kontekst, zegar oraz żądanie.
+ * @param stack Stos uruchomieniowy puli.
+ * @param assessment Wynik oceny zdolności hosta.
+ * @returns Wynik wykonania stosu w granicy czasu żądania.
+ */
 async function runLimited(call: BackendCall, stack: LocalStack, assessment: Assessment): Promise<VmResult> {
   const { context, request, settings } = call;
   const controller = new AbortController();
@@ -81,7 +135,12 @@ async function runLimited(call: BackendCall, stack: LocalStack, assessment: Asse
   }
 }
 
-/** Backend formy lokalnej: maszyny budowane na hoście Code CLI przez stosy środowisk (`LOCAL_STACKS`). */
+/**
+ * Tworzy backend puli lokalnej budujący maszyny na hoście za pośrednictwem stosów uruchomieniowych pul.
+ *
+ * @param stacks Rejestr stosów pul; domyślnie wbudowany rejestr stosów.
+ * @returns Backend puli lokalnej.
+ */
 function createLocalBackend(stacks: LocalStacks = LOCAL_STACKS): VmBackend {
   return {
     form: "local",
@@ -111,3 +170,11 @@ function createLocalBackend(stacks: LocalStacks = LOCAL_STACKS): VmBackend {
 
 export { createLocalBackend };
 export type { LocalStacks };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

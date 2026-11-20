@@ -1,13 +1,25 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: checks (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł przeprowadza kontrole spójności katalogu narzędzi natywnych. Weryfikuje
+//   obecność wymaganego nagłówka w plikach kodu pluginów, zgodność plików licencji i manifestów z
+//   zestawem narzędzi oraz odnajduje narzędzia eksportowane przez pliki wejściowe programów, a także
+//   zapisuje pliki licencji katalogów narzędzi.
+// Zależności: moduły środowiska uruchomieniowego `node:fs` i `node:path`, typ definicji narzędzia z
+//   modułu kontraktu oraz kontrola nazw z modułu nazewnictwa.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, extname, join, relative, sep } from "node:path";
 import type { ToolDefinition } from "./contract.ts";
 import { checkNames } from "./naming.ts";
 
+/** Wymagany nagłówek plików kodu pluginów w postaci wierszy; cały nagłówek składa stała `HEADER`. */
 const HEADER_LINES: readonly string[] = ["// (c) 2026 Danaco Official. All rights reserved.", "// Danaco Code", "// Version: 1.1.0"];
+/** Wymagany nagłówek plików kodu pluginów jako pojedynczy napis zakończony znakiem nowego wiersza. */
 const HEADER = HEADER_LINES.join("\n") + "\n";
 
 /** Rozszerzenia plików kodu, w których nagłówek jest poprawnym komentarzem. */
@@ -17,17 +29,21 @@ const CODE_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".mts", ".cts", ".js"
 const UNSUPPORTED_EXTENSIONS: readonly string[] = [".py", ".sh", ".bash", ".zsh", ".ps1", ".rb", ".pl", ".lua", ".go", ".rs"];
 
 const SKIPPED_DIRECTORIES: readonly string[] = ["node_modules", "coverage", ".git"];
+/** Nazwa eksportu pliku wejściowego programu zawierającego tablicę definicji narzędzi. */
 const TOOLS_EXPORT = "tools";
 const LICENSE_FILE = "LICENSE";
 const MANIFEST_FILE = "PROGRAM.md";
+/** Początek pierwszego wiersza pliku licencji katalogu narzędzi, po którym następują nazwy objętych narzędzi. */
 const LICENSE_HEADING = "Narzędzia objęte tym plikiem licencji: ";
 
+/** Odnalezione narzędzie wraz z jego programem i katalogiem definicji. */
 interface LocatedTool {
   program: string;
   directory: string;
   tool: ToolDefinition;
 }
 
+/** Wynik odnajdywania narzędzi: lista odnalezionych narzędzi oraz wykryte problemy. */
 interface Discovery {
   located: LocatedTool[];
   problems: string[];
@@ -170,6 +186,7 @@ async function discoverTools(root: string): Promise<Discovery> {
   return { located: [...placed.values()], problems };
 }
 
+/** Grupuje odnalezione narzędzia według programu, do którego należą. */
 function namesByProgram(located: readonly LocatedTool[]): Record<string, ToolDefinition[]> {
   const groups: Record<string, ToolDefinition[]> = {};
   for (const item of located) (groups[item.program] ??= []).push(item.tool);
@@ -189,3 +206,11 @@ async function checkAll(root: string): Promise<{ names: string[]; headers: strin
 
 export { HEADER, HEADER_LINES, LICENSE_HEADING, TOOLS_EXPORT, headerProblem, checkHeaders, licenseText, checkLicenses, writeLicenses, discoverTools, namesByProgram, checkAll };
 export type { LocatedTool, Discovery };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

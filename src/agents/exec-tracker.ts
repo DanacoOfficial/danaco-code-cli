@@ -1,15 +1,31 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/exec-tracker.
 //
-// Śledzenie polecenia w tle: ostatni niepusty wiersz wyjścia i okresowy zapis stanu zadania,
-// aby użytkownik widział postęp bez przeglądania całego wyjścia.
+// Odpowiedzialność: moduł śledzi przebieg polecenia pracującego w tle, utrzymując ostatni niepusty
+// wiersz wyjścia oraz okresowo zapisując stan zadania, tak aby użytkownik widział postęp bez
+// przeglądania całości wyjścia.
+//
+// Zależności: typ zegara z modułu shared; funkcje przycinania i usuwania sekwencji sterujących
+// z modułu agents/worker-exit; typ magazynu zadań z modułu agents/worker-ports.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { Clock } from "../shared/index.ts";
 import { clip, stripEscapes } from "./worker-exit.ts";
 import type { JobStore } from "./worker-ports.ts";
 
-/** Odliczanie nie wstrzymuje zakończenia procesu, więc nie trzeba go zatrzymywać przy wyjściu. */
+/**
+ * Uruchamia zadanie powtarzane w stałym odstępie czasu na podstawie zegara. Odliczanie nie wstrzymuje
+ * zakończenia procesu, dlatego nie wymaga zatrzymania przy wyjściu.
+ *
+ * @param clock Zegar dostarczający mechanizm odmierzania czasu.
+ * @param ms Odstęp powtarzania w milisekundach.
+ * @param task Zadanie wywoływane po każdym odstępie.
+ * @returns Funkcja zatrzymująca powtarzanie.
+ * @remarks Metoda planuje cykliczne wywołania za pośrednictwem zegara.
+ */
 function repeatEvery(clock: Clock, ms: number, task: () => void): () => void {
   let stopped = false;
   let cancel: () => void = () => {};
@@ -35,6 +51,12 @@ const CURSOR_BACK = /\u001b\[\d*D/g;
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 
+/**
+ * Normalizuje fragment wyjścia, usuwając sekwencje sterujące oraz ujednolicając znaki końca wiersza.
+ *
+ * @param chunk Fragment surowego wyjścia.
+ * @returns Znormalizowany fragment wyjścia z ujednoliconymi znakami końca wiersza.
+ */
 function normalizeOutput(chunk: string): string {
   const marked = chunk.includes("\u001b")
     ? stripEscapes(chunk.replace(CURSOR_BACK, "\u0000"))
@@ -42,11 +64,16 @@ function normalizeOutput(chunk: string): string {
   return marked.replace(/\r\n?/g, "\n").replace(/\u0000+$/, "").replace(/\u0000/g, "\n");
 }
 
+/** Limity śledzenia przebiegu: odstęp zapisu stanu oraz maksymalna długość śledzonego wiersza. */
 interface ExecTrackerLimits {
   trackMs: number;
   lineChars: number;
 }
 
+/**
+ * Narzędzie śledzące przebieg polecenia: przyjmuje fragmenty wyjścia, zwalnia zasoby oraz udostępnia
+ * ostatni śledzony wiersz.
+ */
 interface ExecTracker {
   feed(chunk: string): void;
   dispose(): void;
@@ -54,8 +81,16 @@ interface ExecTracker {
 }
 
 /**
- * Niezakończony ostatni wiersz oznacza oczekiwanie na dane (np. na odpowiedź użytkownika). Ten sam
- * stan z tym samym szczegółem nie jest zapisywany ponownie, aby nie powielać zapisów.
+ * Tworzy narzędzie śledzące przebieg polecenia pracującego w tle. Niezakończony ostatni wiersz
+ * oznacza oczekiwanie na dane, na przykład na odpowiedź użytkownika. Ten sam stan z tym samym
+ * szczegółem nie jest zapisywany ponownie, aby uniknąć powielania zapisów.
+ *
+ * @param short Krótki identyfikator zadania w magazynie zadań.
+ * @param store Magazyn zadań, do którego zapisywany jest stan przebiegu.
+ * @param clock Zegar sterujący okresowym zapisem stanu.
+ * @param limits Limity śledzenia przebiegu.
+ * @returns Narzędzie śledzące przebieg polecenia.
+ * @remarks Narzędzie planuje okresowe zapisy do magazynu zadań za pośrednictwem zegara.
  */
 function createExecTracker(
   short: string,
@@ -115,3 +150,8 @@ function createExecTracker(
 
 export { repeatEvery, normalizeOutput, createExecTracker };
 export type { ExecTrackerLimits, ExecTracker };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

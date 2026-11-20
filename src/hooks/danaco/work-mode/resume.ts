@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/resume.
 //
-// Plik resume.json w katalogu sesji przechowuje dane potrzebne do wznowienia pracy ciągłej po
-// przerwie. Hook zapisuje tylko własne pola; pola procesu wznawiającego (próby, status, sprawa)
-// zostają nietknięte.
+// Odpowiedzialność: moduł utrzymuje plik wznowienia w katalogu sesji, przechowujący dane potrzebne
+// do wznowienia pracy ciągłej po przerwie. Zapisywane są wyłącznie pola właściwe obsłudze zdarzeń,
+// a pola procesu wznawiającego, takie jak liczba prób, status oraz sprawa, pozostają nienaruszone.
+//
+// Zależności: biblioteki standardowe node:fs i node:path, typy EnvSource, Clock, FileLock i
+// HookMessages, moduły python-format i guards/python-os oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { closeSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
@@ -41,6 +46,13 @@ interface ResumeDeps {
   readonly lock?: FileLock;
 }
 
+/**
+ * Składa ścieżkę pliku wznowienia dla zadanej sesji.
+ *
+ * @param sessionId Identyfikator sesji.
+ * @param deps Zależności dostarczające katalog sesji.
+ * @returns Ścieżka pliku wznowienia albo łańcuch pusty, gdy katalogu sesji nie ustalono.
+ */
 function path(sessionId: string, deps: Pick<ResumeDeps, "sessionDir">): string {
   const directory = deps.sessionDir(sessionId);
   return directory ? join(directory, FILE_NAME) : "";
@@ -62,6 +74,14 @@ function read(sessionId: string, deps: Pick<ResumeDeps, "sessionDir">): PyDict {
   }
 }
 
+/**
+ * Wykonuje operację w wyłącznej blokadzie pliku wznowienia.
+ *
+ * @param file Ścieżka pliku wznowienia.
+ * @param deps Zależności dostarczające blokadę pliku.
+ * @param action Operacja wykonywana w blokadzie.
+ * @returns Wartość zwrócona przez operację.
+ */
 function withLock<T>(file: string, deps: Pick<ResumeDeps, "lock">, action: () => T): T {
   return (deps.lock ?? flockFileLock).exclusive(join(pythonDirname(file), ".resume.lock"), action);
 }
@@ -137,6 +157,12 @@ function refresh(state: PyDict, sessionId: string, cwd: string, enabled: boolean
   }
 }
 
+/**
+ * Rozstrzyga, czy wznowienie pracy ciągłej jest włączone w stanie sesji.
+ *
+ * @param state Stan sesji.
+ * @returns Wartość prawda, gdy wznowienie jest włączone.
+ */
 function enabled(state: PyDict): boolean {
   return pyTruthy(dictOrEmpty(state["resume"])["enabled"]);
 }
@@ -151,12 +177,30 @@ function setResume(state: PyDict, value: boolean): void {
   state["resume"]["enabled"] = value;
 }
 
+/**
+ * Włącza wznowienie pracy ciągłej, aktualizując stan sesji oraz plik wznowienia.
+ *
+ * @param state Stan sesji modyfikowany w miejscu.
+ * @param sessionId Identyfikator sesji.
+ * @param cwd Katalog roboczy zapisywany w pliku wznowienia.
+ * @param deps Zależności modułu.
+ * @returns Komunikat do prezentacji, zależny od powodzenia zapisu pliku.
+ */
 function enable(state: PyDict, sessionId: string, cwd: string, deps: ResumeDeps): string {
   setResume(state, true);
   refresh(state, sessionId, cwd, true, deps);
   return deps.messages.text(pyTruthy(read(sessionId, deps)["enabled"]) ? "work_mode.resume.enabled" : "work_mode.resume.state_only");
 }
 
+/**
+ * Wyłącza wznowienie pracy ciągłej, aktualizując stan sesji oraz plik wznowienia.
+ *
+ * @param state Stan sesji modyfikowany w miejscu.
+ * @param sessionId Identyfikator sesji.
+ * @param cwd Katalog roboczy zapisywany w pliku wznowienia.
+ * @param deps Zależności modułu.
+ * @returns Komunikat do prezentacji.
+ */
 function disable(state: PyDict, sessionId: string, cwd: string, deps: ResumeDeps): string {
   setResume(state, false);
   refresh(state, sessionId, cwd, false, deps);
@@ -164,18 +208,37 @@ function disable(state: PyDict, sessionId: string, cwd: string, deps: ResumeDeps
 }
 
 /**
- * Sprawa r1 czeka na decyzję Danaco Official, gdy proces wznawiający zapisał ją ze statusem
- * `pending`.
+ * Wyznacza oczekującą sprawę wznowienia zapisaną przez proces wznawiający ze statusem oczekującym.
+ *
+ * @param sessionId Identyfikator sesji.
+ * @param deps Zależności dostarczające katalog sesji.
+ * @returns Słownik sprawy o statusie oczekującym albo wartość null, gdy takiej sprawy brak.
  */
 function issue(sessionId: string, deps: Pick<ResumeDeps, "sessionDir">): PyDict | null {
   const found = dictOrEmpty(read(sessionId, deps))["case"];
   return isPyDict(found) && found["status"] === "pending" ? found : null;
 }
 
+/**
+ * Rozstrzyga, czy argument polecenia odnosi się do oczekującej sprawy wznowienia.
+ *
+ * @param sessionId Identyfikator sesji.
+ * @param argument Argument polecenia albo wartość pusta.
+ * @param deps Zależności dostarczające katalog sesji.
+ * @returns Wartość prawda, gdy argument wskazuje identyfikator oczekującej sprawy wznowienia.
+ */
 function isIssue(sessionId: string, argument: string | null, deps: Pick<ResumeDeps, "sessionDir">): boolean {
   return ISSUE_PREFIX.test(argument || "") && issue(sessionId, deps) !== null;
 }
 
+/**
+ * Rozstrzyga oczekującą sprawę wznowienia, zapisując jej przyjęcie albo odrzucenie w pliku wznowienia.
+ *
+ * @param sessionId Identyfikator sesji.
+ * @param accept Znacznik przyjęcia sprawy.
+ * @param deps Zależności modułu.
+ * @returns Komunikat do prezentacji informujący o przyjęciu albo odrzuceniu sprawy.
+ */
 function resolve(sessionId: string, accept: boolean, deps: ResumeDeps): string {
   const file = path(sessionId, deps);
   withLock(file, deps, () => {
@@ -192,3 +255,8 @@ function resolve(sessionId: string, accept: boolean, deps: ResumeDeps): string {
 
 export { FILE_NAME, ID_ISSUES, path, read, save, fieldsHook, refresh, enabled, enable, disable, issue, isIssue, resolve };
 export type { ResumeDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: kontrola nadpisań istniejącej treści.
+// Odpowiedzialność: moduł planuje operacje zapisu wobec istniejących plików, wykrywa nadpisanie treści
+// przekraczające próg bezpieczeństwa oraz wymaga potwierdzenia dla takich zapisów, zanim treść zostanie
+// zastąpiona.
+// Zależności: moduł korzysta z operacji systemu plików modułu node:fs, z operacji ścieżki modułu node:path,
+// z narzędzia rdzenia i analizy poleceń oraz z kontekstu modułów plans i store.
 
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, resolve, sep } from "node:path";
@@ -12,6 +20,7 @@ import type { PlanStore } from "./plans.ts";
 import { entryStat } from "./store.ts";
 import type { ChangeStore, Observation } from "./store.ts";
 
+/** Rodzaj działania polecenia na ścieżce docelowej: nadpisanie, usunięcie, dopisanie albo zmiana praw. */
 type OverwriteAction = "overwrite" | "remove" | "append" | "attributes";
 
 /** Ścieżka, którą polecenie nadpisze, usunie, uzupełni albo której zmieni prawa. */
@@ -23,6 +32,7 @@ interface OverwriteTarget {
   exists: boolean;
 }
 
+/** Plan nadpisań polecenia: cele, pliki istniejące i katalogi, miejsca nierozstrzygnięte oraz pliki wymagające potwierdzenia wraz z uwagami. */
 interface OverwritePlan {
   targets: OverwriteTarget[];
   /** Istniejące pliki, których treść polecenie nadpisze albo usunie (katalogi rozwinięte do plików). */
@@ -39,6 +49,7 @@ interface OverwritePlan {
   notes: string[];
 }
 
+/** Parametry planowania nadpisań: opcje analizy poleceń rozszerzone o katalog bieżący, względem którego rozwiązywane są ścieżki. */
 interface PlanOptions extends AnalysisOptions {
   cwd: string;
 }
@@ -607,6 +618,7 @@ function planOverwrites(command: string, dialect: CommandDialect, options: PlanO
   return collector.plan;
 }
 
+/** Żądanie kontroli nadpisań: treść i dialekt polecenia, strażnica ścieżek, magazyny zmian i planów, katalog sesji oraz progi potwierdzenia. */
 interface OverwriteRequest extends PlanOptions {
   command: string;
   dialect?: CommandDialect;
@@ -623,6 +635,7 @@ interface OverwriteRequest extends PlanOptions {
   threshold?: number;
 }
 
+/** Rozstrzygnięcie kontroli nadpisań: stan decyzji, treść komunikatu, obserwacja do zakończenia, plan oraz ostrzeżenia. */
 interface OverwriteVerdict {
   /** `clear` — brak celów; `observed` — migawka założona; `preview` — wymagany drugi krok; `denied` — odmowa. */
   status: "clear" | "observed" | "preview" | "denied";
@@ -709,3 +722,9 @@ function guardOverwrites(request: OverwriteRequest): OverwriteVerdict {
 
 export { planOverwrites, guardOverwrites, THRESHOLD as OVERWRITE_THRESHOLD };
 export type { OverwriteAction, OverwriteTarget, OverwritePlan, PlanOptions, OverwriteRequest, OverwriteVerdict };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/android — stos uruchomieniowy puli Android.
+ *
+ * Odpowiedzialność: moduł realizuje operacje puli Android: uruchamia sesję emulatora z czystego wzorca, oczekuje
+ * na gotowość systemu, konfiguruje uprawnienia, sieć i narzędzia urządzenia, kieruje operacje sesji do procedur oraz
+ * udostępnia definicję stosu puli.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików i ścieżek, z typu wyniku, z wykazu profili urządzenia, z
+ * typów operacji i żądania, z obsługi urządzenia, obrazu, operacji, konfiguracji, gniazd i wzorca Android, z funkcji
+ * konfiguracji lokalnej oraz z typów kontekstu i stosu.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -34,6 +47,13 @@ import { settingsOf } from "./settings.ts";
 import type { LocalContext, LocalStack } from "./stack.ts";
 
 
+/**
+ * Rozpoznaje profil urządzenia na podstawie jego nazwy.
+ *
+ * @param device Nazwa urządzenia albo ciąg pusty oznaczający profil domyślny.
+ * @returns Profil urządzenia.
+ * @throws AndroidError, gdy nazwa urządzenia nie jest rozpoznawana.
+ */
 function deviceProfile(device: string): DeviceProfile {
   if (device === "") return "telefon";
   const profile = ANDROID_PROFILES[device] ?? device;
@@ -41,7 +61,12 @@ function deviceProfile(device: string): DeviceProfile {
   return profile as DeviceProfile;
 }
 
-/** Czeka, aż start tej samej sesji w innym wywołaniu się skończy (gotowa albo zwolniona). */
+/**
+ * Oczekuje na zakończenie startu tej samej sesji prowadzonego przez inne wywołanie, aż sesja będzie gotowa albo zwolniona.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @returns Gniazdo sesji po zakończeniu równoległego startu albo wartość pusta, gdy sesja nie istnieje.
+ */
 async function awaitConcurrentStart(run: AndroidRun): Promise<Slot | undefined> {
   const vmSession = run.local.call.request.vmSession;
   let own = findOwn(run.local.stateDir, vmSession);
@@ -55,7 +80,17 @@ async function awaitConcurrentStart(run: AndroidRun): Promise<Slot | undefined> 
   return own;
 }
 
-/** Sesja z czystego wzorca: obraz i wzorzec przy pierwszym starcie, emulator bez okna z KVM, root, sieć, narzędzia. */
+/**
+ * Uruchamia sesję z czystego wzorca: udostępnia obraz i wzorzec przy pierwszym starcie, uruchamia emulator bez okna
+ * z akceleracją sprzętową, nadaje uprawnienia administratora, konfiguruje sieć oraz narzędzia urządzenia.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param slot Gniazdo sesji.
+ * @param profile Profil urządzenia.
+ * @param started Monotoniczny znacznik rozpoczęcia operacji.
+ * @returns Pola opisu uruchomionej sesji.
+ * @throws AndroidError, gdy gniazdo nie ma zapisu sesji albo uruchomienie sesji nie powiedzie się.
+ */
 async function bootSession(run: AndroidRun, slot: Slot, profile: DeviceProfile, started: number): Promise<Record<string, unknown>> {
   const settings = run.settings;
   const call = run.local.call;
@@ -104,6 +139,13 @@ async function bootSession(run: AndroidRun, slot: Slot, profile: DeviceProfile, 
   };
 }
 
+/**
+ * Uruchamia sesję Android: ponawia użycie gotowej sesji albo przydziela gniazdo i uruchamia nową sesję.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param operation Operacja startu wraz z profilem urządzenia oraz czasem oczekiwania w kolejce.
+ * @returns Wynik operacji startu sesji.
+ */
 async function startSession(run: AndroidRun, operation: OperationOf<"start">): Promise<Outcome> {
   const profile = deviceProfile(operation.device);
   const started = now(run);
@@ -124,6 +166,12 @@ async function startSession(run: AndroidRun, operation: OperationOf<"start">): P
   }
 }
 
+/**
+ * Zatrzymuje sesję Android bieżącego zadania oraz zwalnia jej gniazdo.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @returns Wynik operacji zatrzymania sesji.
+ */
 async function stopSession(run: AndroidRun): Promise<Outcome> {
   const own = findOwn(run.local.stateDir, run.local.call.request.vmSession);
   if (own === undefined) return json({ sesja: null });
@@ -132,7 +180,13 @@ async function stopSession(run: AndroidRun): Promise<Outcome> {
   return json({ zakonczono: true, gniazdo: own.number });
 }
 
-/** Gotowa sesja tego `vm_session` z działającym kontenerem; użycie przesuwa licznik bezczynności. */
+/**
+ * Wyznacza gotową sesję bieżącego zadania z działającym kontenerem i przesuwa jej licznik bezczynności.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @returns Gniazdo gotowej sesji.
+ * @throws AndroidError, gdy brak gotowej sesji bieżącego zadania.
+ */
 async function requireSession(run: AndroidRun): Promise<Slot> {
   const own = findOwn(run.local.stateDir, run.local.call.request.vmSession);
   if (own?.record?.gotowa !== true || !(await isRunning(run, own.record.kontener))) throw new AndroidError("brak Twojej sesji w puli android formy lokalnej — zacznij od operacji start");
@@ -140,6 +194,14 @@ async function requireSession(run: AndroidRun): Promise<Slot> {
   return own;
 }
 
+/**
+ * Kieruje operację wykonywaną na gotowej sesji do właściwej procedury obsługi.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @param operation Operacja sesji.
+ * @returns Wynik operacji sesji.
+ * @throws AndroidError, gdy operacja nie należy do puli Android.
+ */
 async function onSession(run: AndroidRun, operation: VmOperation): Promise<Outcome> {
   const slot = await requireSession(run);
   switch (operation.op) {
@@ -166,6 +228,12 @@ async function onSession(run: AndroidRun, operation: VmOperation): Promise<Outco
   }
 }
 
+/**
+ * Kieruje żądaną operację puli Android do właściwej procedury: opisu puli, startu, zatrzymania albo operacji sesji.
+ *
+ * @param run Kontekst wykonania operacji Android.
+ * @returns Wynik żądanej operacji.
+ */
 async function perform(run: AndroidRun): Promise<Outcome> {
   const operation = run.local.call.request.operation;
   switch (operation.op) {
@@ -182,7 +250,12 @@ async function perform(run: AndroidRun): Promise<Outcome> {
   }
 }
 
-/** Wykonuje żądanie; błędy operacji wracają jako wynik z kodem `DANACO_VM_LOCAL_ERROR_CODE`, upływ limitu jako `timedOut` z kodem limitu. */
+/**
+ * Wykonuje żądanie puli Android, odwzorowując błędy operacji oraz przekroczenie czasu na wynik zamiast zgłaszać wyjątek.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @returns Wynik operacji puli Android.
+ */
 async function executeAndroid(local: LocalContext): Promise<VmResult> {
   const clock = local.call.context.clock;
   const started = clock.monotonicNow();
@@ -198,7 +271,7 @@ async function executeAndroid(local: LocalContext): Promise<VmResult> {
   }
 }
 
-/** Stos android formy lokalnej: emulator Androida bez okna w kontenerze, według puli android maszyn Danaco. */
+/** Definicja stosu uruchomieniowego puli Android: emulator bez okna w kontenerze wraz z wymaganiami wobec hosta. */
 const ANDROID_STACK: LocalStack = {
   environment: "android",
   requirements: (env) => {
@@ -209,3 +282,11 @@ const ANDROID_STACK: LocalStack = {
 };
 
 export { ANDROID_STACK, deviceProfile };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

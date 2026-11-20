@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: lsp/code/rename-edits (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł wyznacza położenie symbolu i składa zmiany tekstu dla zmiany nazwy. Lokalizuje
+//   symbol z nazwy albo pozycji, przelicza zmiany serwera języka na pozycje znaków, rozpoznaje składowe
+//   i dostępy do pól wyłączane z zamiany tekstowej, składa zmiany całego identyfikatora w wybranych
+//   strefach składni, łączy zestawy zmian i stosuje je do treści pliku.
+// Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, typ błędu narzędzia z sektora
+//   rdzenia, operacje zarysu i wyszukiwania wystąpień z sektora bezpieczeństwa oraz typ zmiany tekstu
+//   z modułu services warstwy operacji na kodzie.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { existsSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
@@ -30,6 +41,7 @@ interface SymbolLocation {
   column: number;
 }
 
+/** Wskazanie symbolu do lokalizacji: nazwa albo ścieżka kwalifikowana symbolu, albo pozycja w pliku wyrażona wierszem i kolumną. */
 interface LocateInput {
   symbol?: string;
   line?: number;
@@ -48,6 +60,12 @@ const FAMILIES: readonly (readonly string[])[] = [
 const ROOT_MARKERS = [".git", "package.json", "pyproject.toml", "go.mod", "Cargo.toml"];
 const ROOT_LEVELS_MAX = 16;
 
+/**
+ * Rozstrzyga, czy tekst jest poprawnym identyfikatorem programistycznym.
+ *
+ * @param name Tekst poddawany ocenie.
+ * @returns Wartość `true`, gdy tekst spełnia zasady budowy identyfikatora, w przeciwnym razie `false`.
+ */
 function isIdentifier(name: string): boolean {
   return IDENTIFIER.test(name);
 }
@@ -193,3 +211,11 @@ function applyEdits(text: string, edits: readonly OffsetEdit[]): string {
 
 export { isIdentifier, sameFamily, projectRoot, locateSymbol, toOffsetEdits, identifierEdits, mergeEdits, applyEdits, isMember, fieldUses };
 export type { OffsetEdit, FilePlan, SymbolLocation, LocateInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

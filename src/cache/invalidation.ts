@@ -1,12 +1,23 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wyjaśnianie unieważnień cache: pierwszy zmieniony blok i powód zmiany.
+// -----------------------------------------------------------------------------
+// Moduł: invalidation (sektor cache Danaco Code).
+// Odpowiedzialność: moduł wyjaśnia unieważnienie bufora przez porównanie poprzedniej i bieżącej
+//   sekwencji bloków: wskazuje pierwszy zmieniony blok, klasyfikuje rodzaj zmiany oraz wyznacza
+//   liczbę tokenów stabilnego prefiksu i tokenów utraconych.
+// Zależności: typ `Block` z modułu opisu bloku.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Block } from "./block.ts";
 
+/**
+ * Wynik analizy unieważnienia bufora. Pole `firstChanged` zawiera indeks pierwszego zmienionego
+ * bloku albo wartość ujemną, gdy sekwencje są identyczne; `changedBlockId` identyfikator tego bloku;
+ * `reason` rodzaj zmiany; `stablePrefixTokens` liczbę tokenów prefiksu zachowanego bez zmian;
+ * a `lostTokens` liczbę tokenów, które utraciły ważność w buforze.
+ */
 interface Invalidation {
   firstChanged: number;
   changedBlockId: string | undefined;
@@ -15,7 +26,17 @@ interface Invalidation {
   lostTokens: number;
 }
 
-/** Bloki są porównywane po hashach; dopisanie za niezmienionym prefiksem nie traci cache. */
+/**
+ * Analizuje unieważnienie bufora przez porównanie dwóch sekwencji bloków po skrótach. Bloki
+ * wspólnego prefiksu są uznawane za stabilne, a dopisanie nowych bloków za niezmienionym prefiksem
+ * nie powoduje utraty zawartości bufora. Rodzaj zmiany jest rozpoznawany jako edycja, wstawienie,
+ * usunięcie albo zmiana kolejności.
+ *
+ * @param previous Poprzednia sekwencja bloków promptu.
+ * @param current Bieżąca sekwencja bloków promptu.
+ * @returns Opis unieważnienia z pierwszym zmienionym blokiem, rodzajem zmiany oraz bilansem
+ *   tokenów stabilnych i utraconych.
+ */
 function explainInvalidation(previous: readonly Block[], current: readonly Block[]): Invalidation {
   const length = Math.min(previous.length, current.length);
   let index = 0;
@@ -41,3 +62,11 @@ function explainInvalidation(previous: readonly Block[], current: readonly Block
 
 export { explainInvalidation };
 export type { Invalidation };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

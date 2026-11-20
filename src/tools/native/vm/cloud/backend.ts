@@ -1,6 +1,19 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/cloud/backend — backend puli chmurowej.
+ *
+ * Odpowiedzialność: moduł realizuje backend puli chmurowej: ocenia zdolność puli na podstawie adresu i
+ * poświadczeń, wykonuje operację na łączu z limitem czasu żądania oraz zatrzymaniem zadania, odwzorowuje błędy
+ * wymiany na wynik oraz utrwala wynik w rozliczeniu.
+ *
+ * Zależności: moduł korzysta z typu kontekstu narzędzia, z typów wywołania i wyniku backendu, z typu identyfikatora
+ * puli, z rozliczenia, z obsługi błędów połączenia, z rozpoznania adresu, z łącza, z wykonania operacji oraz z
+ * konfiguracji chmurowej.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { ToolContext } from "../../core/index.ts";
 import type { BackendCall, FormCapability, VmBackend, VmResult } from "../backend.ts";
@@ -15,10 +28,22 @@ import type { Outcome } from "./outcome.ts";
 import { readCloudSettings } from "./settings.ts";
 import type { CloudSettings } from "./settings.ts";
 
+/**
+ * Wyprowadza komunikat błędu z dowolnej wartości wyjątku.
+ *
+ * @param error Wartość wyjątku.
+ * @returns Komunikat błędu.
+ */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Składa cel połączenia dla ustawień puli chmurowej, przechwytując wyjątek i zwracając go jako przyczynę niedostępności.
+ *
+ * @param settings Ustawienia puli chmurowej.
+ * @returns Cel połączenia albo lista przyczyn niedostępności.
+ */
 function resolveSafely(settings: CloudSettings): Resolved {
   try {
     return resolveTarget(settings);
@@ -27,7 +52,14 @@ function resolveSafely(settings: CloudSettings): Resolved {
   }
 }
 
-/** Zdolność chmury środowiska: poprawny adres, dostępne gniazdo uniksowe albo czytelny token i certyfikaty CA; bez połączenia sieciowego. */
+/**
+ * Ocenia zdolność puli chmurowej: poprawność adresu, dostępność gniazda uniksowego albo czytelność tokenu i
+ * certyfikatów, bez nawiązywania połączenia.
+ *
+ * @param environment Identyfikator puli.
+ * @param context Kontekst narzędzia dostarczający środowisko.
+ * @returns Opis zdolności puli wraz z przyczynami niedostępności, gdy pula nie jest dostępna.
+ */
 async function cloudCapability(environment: Pool, context: ToolContext): Promise<FormCapability> {
   const resolved = resolveSafely(readCloudSettings(context.env, environment));
   if (resolved.target === undefined) return { form: "cloud", environment, available: false, reasons: resolved.reasons, details: {} };
@@ -35,7 +67,15 @@ async function cloudCapability(environment: Pool, context: ToolContext): Promise
   return { form: "cloud", environment, available: true, reasons: [], details: { połączenie: endpoint.text, ...(endpoint.kind === "unix" ? {} : { uwierzytelnienie: "token" }) } };
 }
 
-/** Błąd wymiany: limit czasu z kodem limitu, brak połączenia, odrzucony certyfikat i odmowa uwierzytelnienia z kodem niedostępności, reszta z kodem błędu. */
+/**
+ * Odwzorowuje błąd wymiany na wynik operacji: przekroczenie czasu otrzymuje kod przekroczenia czasu, brak
+ * połączenia, odrzucony certyfikat oraz odmowa uwierzytelnienia kod niedostępności, a pozostałe błędy kod błędu.
+ *
+ * @param error Wartość wyjątku wymiany.
+ * @param link Łącze puli chmurowej dostarczające wyjście oraz ustawienia.
+ * @param call Wywołanie backendu dostarczające konfigurację kodów wyniku.
+ * @returns Wynik operacji odpowiadający rodzajowi błędu.
+ */
 function errorOutcome(error: unknown, link: CloudLink, call: BackendCall): Outcome {
   link.output.finish();
   const stdout = link.output.text;
@@ -47,17 +87,40 @@ function errorOutcome(error: unknown, link: CloudLink, call: BackendCall): Outco
   return { code: link.settings.common.FAILURE_CODE, stdout, stderr: error.message };
 }
 
+/**
+ * Łączy niepuste fragmenty tekstu znakami końca wiersza.
+ *
+ * @param parts Fragmenty tekstu.
+ * @returns Połączony tekst bez pustych fragmentów.
+ */
 function joined(...parts: string[]): string {
   return parts.filter((part) => part !== "").join("\n");
 }
 
+/**
+ * Sprawdza uprawnienie połączenia z pulą chmurową dla transportu szyfrowanego; pozostałe transporty nie wymagają
+ * sprawdzenia.
+ *
+ * @param call Wywołanie backendu dostarczające kontrolę uprawnień.
+ * @param target Cel połączenia.
+ * @returns Ciąg pusty przy zgodzie albo opis przyczyny odmowy.
+ */
 async function permitted(call: BackendCall, target: Target): Promise<string> {
   if (target.endpoint.kind !== "tls") return "";
   const decision = await call.context.permission({ tool: call.context.call.tool, sideEffects: "network", input: {}, target: target.endpoint.text });
   return decision.behavior === "allow" ? "" : "brak zgody na połączenie z chmurą " + target.endpoint.text + (decision.reason === undefined ? "" : ": " + decision.reason);
 }
 
-/** Operacja na łączu z limitem czasu żądania na zegarze rdzenia i zatrzymaniem zadania; wynik trafia do rozliczenia. */
+/**
+ * Wykonuje operację na łączu puli chmurowej z limitem czasu żądania na zegarze rdzenia oraz zatrzymaniem zadania;
+ * wynik jest maskowany i utrwalany w rozliczeniu.
+ *
+ * @param call Wywołanie backendu dostarczające kontekst, zegar oraz żądanie.
+ * @param settings Ustawienia puli chmurowej.
+ * @param target Cel połączenia.
+ * @param started Monotoniczny znacznik rozpoczęcia operacji.
+ * @returns Wynik operacji wraz z czasem trwania.
+ */
 async function runLinked(call: BackendCall, settings: CloudSettings, target: Target, started: number): Promise<VmResult> {
   const clock = call.context.clock;
   const controller = new AbortController();
@@ -82,6 +145,13 @@ async function runLinked(call: BackendCall, settings: CloudSettings, target: Tar
   return note === "" ? result : { ...result, stderr: joined(result.stderr, note) };
 }
 
+/**
+ * Wykonuje operację puli chmurowej: odczytuje ustawienia, składa cel połączenia, sprawdza uprawnienie oraz
+ * uruchamia operację na łączu, zwracając wynik niedostępności przy niepowodzeniu rozpoznania albo odmowie.
+ *
+ * @param call Wywołanie backendu dostarczające kontekst, zegar oraz żądanie.
+ * @returns Wynik operacji puli chmurowej.
+ */
 async function executeCloud(call: BackendCall): Promise<VmResult> {
   const clock = call.context.clock;
   const started = clock.monotonicNow();
@@ -98,7 +168,10 @@ async function executeCloud(call: BackendCall): Promise<VmResult> {
   }
 }
 
-/** Forma chmury: cztery chmury maszyn Danaco, każda pod własnym punktem połączenia `DANACO_VM_CLOUD_<ŚRODOWISKO>_ENDPOINT`. */
+/**
+ * Tworzy backend puli chmurowej udostępniający ocenę zdolności oraz wykonanie operacji; każda pula korzysta z
+ * własnego adresu usługi wskazanego zmienną środowiskową.
+ */
 const createCloudBackend = (): VmBackend => ({
   form: "cloud",
   capability: (environment, context) => cloudCapability(environment, context),
@@ -106,3 +179,11 @@ const createCloudBackend = (): VmBackend => ({
 });
 
 export { createCloudBackend, cloudCapability, executeCloud };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

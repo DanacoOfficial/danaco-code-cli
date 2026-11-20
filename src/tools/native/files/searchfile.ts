@@ -1,6 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/searchfile (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie wyszukiwania plików i katalogów według wzorców
+//   glob z obsługą dopasowania rozmytego, filtrów czasu modyfikacji, zestawów wykluczeń oraz
+//   indeksu repozytorium kontroli wersji. Składa wyniki w postaci listy, drzewa katalogów,
+//   podsumowania rozmiarów lub liczników grupujących, ze stronicowaniem i poszanowaniem
+//   kontroli dostępu.
+// Zależności: moduły `node:fs` i `node:path`, funkcje definicji narzędzia, błędu i typy
+//   z sektora rdzenia narzędzi oraz moduły `common`, `settings` i `walk` tego programu.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync, statSync } from "node:fs";
 import { extname } from "node:path";
@@ -237,6 +248,7 @@ function overflowSummary(relatives: readonly string[], limit: number): string[] 
   return ["# katalogi (liczba wpisów)", ...kept, "# lista"];
 }
 
+/** Parametry przedstawienia listy wpisów: styl ścieżek, kolumny dodatkowe, znacznik jawnego wyboru oraz budżet znaków. */
 interface Shape {
   style: string;
   columns: string[];
@@ -308,6 +320,16 @@ function renderPatterns(input: Input, found: readonly Found[], settings: FilesSe
   return rows.join("\n");
 }
 
+/**
+ * Realizuje wywołanie narzędzia wyszukiwania plików: ustala parametry zapytania, wyszukuje wpisy
+ * dla każdego wzorca i składa wynik w wybranym widoku z poszanowaniem stronicowania i limitu znaków.
+ *
+ * @param input Wartości wejściowe wywołania narzędzia (wzorce, filtry, widok, parametry wspólne).
+ * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, katalog roboczy,
+ *   zmienne środowiskowe oraz uruchamianie procesów pomocniczych.
+ * @returns Obietnica rozwiązywana wynikiem narzędzia z wykazem znalezionych wpisów.
+ * @throws Błąd argumentu, gdy połączenie widoku i typu wpisu jest niedozwolone.
+ */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = readFilesSettings(context.env);
   const patterns = patternsOf(input);
@@ -336,6 +358,7 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   return finishResult(input, rendered.text, { ...data, entries: rendered.shown.map(entryData), next_cursor: rendered.next === null ? null : String(rendered.next) });
 }
 
+/** Definicja narzędzia `SearchFile` udostępniającego wyszukiwanie plików i katalogów według wzorców glob. */
 const searchFile: ToolDefinition = defineTool<Input>({
   name: "SearchFile",
   title: "Wyszukiwanie plików",
@@ -382,3 +405,11 @@ const searchFile: ToolDefinition = defineTool<Input>({
 });
 
 export { searchFile, groupRows, treeRows, sizeRows };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

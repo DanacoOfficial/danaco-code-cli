@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: model żądań operacji maszyn wirtualnych niezależny od formy wykonania.
+// Odpowiedzialność: moduł definiuje typy akcji wejściowych (wskaźnika oraz ekranu dotykowego),
+// opcje i warianty żądania renderowania, pełny zbiór operacji maszyny oraz strukturę żądania
+// przekazywanego backendowi wybranej formy.
+// Zależności: moduł korzysta z typu Pool opisującego pulę maszyn wirtualnych.
 
 import type { Pool } from "./names.ts";
 
@@ -20,6 +27,7 @@ type TouchAction =
   | { action: "type"; text: string }
   | { action: "key"; key: string };
 
+/** Opcje renderowania: liczba próbek, rozdzielczość, zakres klatek, format, jakość, liczba klatek na sekundę oraz współczynnik kompresji. */
 interface RenderOptions {
   samples: number | null;
   resolution: string;
@@ -30,6 +38,7 @@ interface RenderOptions {
   crf: number | null;
 }
 
+/** Żądanie renderowania: zlecenie zadania, wykaz zadań, anulowanie zadania albo pobranie wyniku zadania. */
 type RenderRequest =
   | { mode: "order"; path: string; options: RenderOptions }
   | { mode: "list"; all: boolean }
@@ -57,7 +66,9 @@ type VmOperation =
   | { op: "preview" }
   | { op: "profile"; next: string };
 
+/** Nazwa operacji maszyny, czyli wartość pola `op` operacji. */
 type OperationName = VmOperation["op"];
+/** Wariant operacji odpowiadający podanej nazwie operacji. */
 type OperationOf<N extends OperationName> = Extract<VmOperation, { op: N }>;
 
 /** Żądanie niezależne od formy; `profile` to publiczna nazwa profilu sandboxa studia, w pozostałych pulach pusta. */
@@ -70,3 +81,9 @@ interface VmRequest {
 }
 
 export type { PointerAction, TouchAction, RenderOptions, RenderRequest, VmOperation, OperationName, OperationOf, VmRequest };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

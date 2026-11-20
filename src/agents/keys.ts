@@ -1,14 +1,21 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/keys.
 //
-// Klucze konfiguracji sektora agentów (grupy zmiennych DANACO_AGENT, DANACO_AGENTS, DANACO_WORKFLOW
-// i DANACO_JOB). Grupa DANACO_SESSION ma jedyną definicję w rdzeniu i stamtąd jest odczytywana.
+// Odpowiedzialność: moduł definiuje grupy kluczy konfiguracji sektora agentów obejmujące grupy
+// zmiennych DANACO_AGENT, DANACO_AGENTS, DANACO_WORKFLOW oraz DANACO_JOB i udostępnia funkcje
+// odczytu ich wartości. Grupa DANACO_SESSION ma jedyną definicję w rdzeniu i stamtąd jest odczytywana.
+//
+// Zależności: definicja i odczyt grupy konfiguracji z modułu config; grupa SESSION z modułu core.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { SESSION } from "../core/index.ts";
 
+/** Grupa konfiguracji pojedynczego agenta: model, poziom wysiłku, tryby oraz odstęp sygnału życia. */
 const AGENT = defineGroup("AGENT", {
   DEFAULT_MODEL: { kind: "string", fallback: "s1" },
   DEFAULT_EFFORT: { kind: "string", fallback: "medium" },
@@ -19,7 +26,7 @@ const AGENT = defineGroup("AGENT", {
   HEARTBEAT_MS: { kind: "number", fallback: 15000 },
 });
 
-/** Dla grupy zespołu agentów wartość zero oznacza brak limitu danej miary. */
+/** Grupa konfiguracji zespołu agentów; wartość zero danej miary oznacza brak limitu tej miary. */
 const AGENTS = defineGroup("AGENTS", {
   TREE_LAYOUT: { kind: "string", fallback: "vertical" },
   ROLE_PALETTE: { kind: "optional" },
@@ -29,6 +36,7 @@ const AGENTS = defineGroup("AGENTS", {
   MAX_LANES: { kind: "number", fallback: 0 },
 });
 
+/** Grupa konfiguracji przepływu pracy agentów: strategia, limit iteracji pętli oraz ustawienia jakości i wznowienia. */
 const WORKFLOW = defineGroup("WORKFLOW", {
   DEFAULT_STRATEGY: { kind: "string", fallback: "pipeline" },
   MAX_LOOP_ITERATIONS: { kind: "number", fallback: 0 },
@@ -37,7 +45,7 @@ const WORKFLOW = defineGroup("WORKFLOW", {
   CAS_PATH: { kind: "optional" },
 });
 
-/** Wartości domyślne grupy zadań w tle są zgodne z pierwowzorem. */
+/** Grupa konfiguracji zadań pracujących w tle, obejmująca limity czasu, rozmiarów oraz zachowania procesu roboczego. */
 const JOB = defineGroup("JOB", {
   ORPHAN_GRACE_MS: { kind: "number", fallback: 5000 },
   DEAD_EPOCH_MS: { kind: "number", fallback: 172800000 },
@@ -96,23 +104,52 @@ const JOB = defineGroup("JOB", {
   KEEP_EMPTY_SESSIONS: { kind: "boolean", fallback: false },
 });
 
-/** Bez przekazanego środowiska używane jest środowisko domyślne sektora konfiguracji. */
+/**
+ * Odczytuje wartości grupy konfiguracji pojedynczego agenta.
+ *
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych; przy jego braku stosowane jest źródło domyślne.
+ * @returns Wartości grupy konfiguracji agenta.
+ */
 function readAgentConfig(env?: EnvSource) {
   return readGroup(AGENT, env);
 }
 
+/**
+ * Odczytuje wartości grupy konfiguracji zespołu agentów.
+ *
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych; przy jego braku stosowane jest źródło domyślne.
+ * @returns Wartości grupy konfiguracji zespołu agentów.
+ */
 function readAgentsConfig(env?: EnvSource) {
   return readGroup(AGENTS, env);
 }
 
+/**
+ * Odczytuje wartości grupy konfiguracji przepływu pracy agentów.
+ *
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych; przy jego braku stosowane jest źródło domyślne.
+ * @returns Wartości grupy konfiguracji przepływu pracy.
+ */
 function readWorkflowConfig(env?: EnvSource) {
   return readGroup(WORKFLOW, env);
 }
 
+/**
+ * Odczytuje wartości grupy konfiguracji sesji zdefiniowanej w rdzeniu.
+ *
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych; przy jego braku stosowane jest źródło domyślne.
+ * @returns Wartości grupy konfiguracji sesji.
+ */
 function readSessionConfig(env?: EnvSource) {
   return readGroup(SESSION, env);
 }
 
+/**
+ * Odczytuje wartości grupy konfiguracji zadań pracujących w tle.
+ *
+ * @param env Opcjonalne źródło zmiennych konfiguracyjnych; przy jego braku stosowane jest źródło domyślne.
+ * @returns Wartości grupy konfiguracji zadań w tle.
+ */
 function readJobConfig(env?: EnvSource) {
   return readGroup(JOB, env);
 }
@@ -128,3 +165,8 @@ export {
   readSessionConfig,
   readJobConfig,
 };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

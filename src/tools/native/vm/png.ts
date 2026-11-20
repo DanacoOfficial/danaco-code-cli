@@ -1,16 +1,24 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: kodowanie, dekodowanie i porównywanie obrazów PNG na potrzeby zrzutów ekranu maszyn.
+// Odpowiedzialność: moduł rozpoznaje format PNG i odczytuje wymiary obrazu, dekoduje obrazy
+// ośmiobitowe bez przeplotu do postaci RGBA, koduje obrazy RGBA do PNG, wycina i skaluje fragmenty
+// oraz wyznacza różnice między dwoma obrazami wraz z prostokątem obejmującym zmiany.
+// Zależności: moduł korzysta z funkcji kompresji i dekompresji środowiska wykonawczego.
 
 import { deflateSync, inflateSync } from "node:zlib";
 
-/** Obraz rastrowy po dekodowaniu: piksele RGBA, 4 bajty na piksel. */
+/** Obraz rastrowy po dekodowaniu: wymiary oraz piksele w zapisie RGBA po cztery bajty na piksel. */
 interface Raster {
   width: number;
   height: number;
   pixels: Uint8Array;
 }
 
+/** Prostokątny obszar obrazu: współrzędne lewego górnego narożnika oraz wymiary. */
 interface Region {
   x: number;
   y: number;
@@ -29,6 +37,12 @@ const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 /** Liczba kanałów na piksel dla typów barwnych PNG: szarość, RGB, szarość z alfą, RGBA. */
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 4: 2, 6: 4 };
 
+/**
+ * Sprawdza, czy dane zaczynają się sygnaturą formatu PNG.
+ *
+ * @param bytes Dane binarne do sprawdzenia.
+ * @returns Prawda, gdy dane są dłuższe niż nagłówek i rozpoczynają się sygnaturą PNG.
+ */
 function isPng(bytes: Uint8Array): boolean {
   return bytes.length > 24 && SIGNATURE.every((value, index) => bytes[index] === value);
 }
@@ -190,3 +204,9 @@ function diffRasters(before: Raster, after: Raster): PixelDiff {
 
 export { isPng, pngSize, decodePng, encodePng, transform, diffRasters };
 export type { Raster, Region, PixelDiff };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

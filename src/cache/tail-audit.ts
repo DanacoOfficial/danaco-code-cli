@@ -1,15 +1,23 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Audyt ogona: tokeny wysyłane po ostatnim znaczniku i powód ich obecności według rankingu z
-// pierwowzoru.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: tail-audit (sektor cache Danaco Code).
+// Odpowiedzialność: moduł audytuje ogon żądania, czyli tokeny wysyłane po ostatnim znaczniku
+//   bufora, oraz wskazuje powód ich obecności według ustalonego rankingu ważności powodów.
+// Zależności: typ bloku treści z sektora usługi modelu oraz funkcja i typ wpisu transkryptu
+//   z modułu rozmieszczania znaczników.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ContentBlockParam } from "../sdk/types.ts";
 import { isStampableEntry } from "./placement.ts";
 import type { TranscriptEntry } from "./placement.ts";
 
-/** Powody uporządkowane od nieistotnego do nieusprawiedliwionego; wygrywa wyższy. */
+/**
+ * Ranking powodów obecności ogona uporządkowany od nieistotnego do nieusprawiedliwionego. Przy wielu
+ * powodach rozstrzyga powód o wyższej randze.
+ */
 const TAIL_REASON_RANK = {
   none: 0,
   sent_once_text: 1,
@@ -25,8 +33,13 @@ const TAIL_REASON_RANK = {
   unexcused: 11,
 } as const;
 
+/** Powód obecności ogona żądania wyznaczony z rankingu powodów. */
 type TailReason = keyof typeof TAIL_REASON_RANK;
 
+/**
+ * Warunki audytu ogona. Pola wskazują degradację wymuszoną przez pośredniczący serwer, wyłączenie
+ * bet eksperymentalnych, symulację użycia proxy oraz pominięcie znaczników bufora wiadomości.
+ */
 interface TailTerms {
   proxyDemoted: boolean;
   experimentalBetasDisabled: boolean;
@@ -34,6 +47,12 @@ interface TailTerms {
   skipMessageCacheMarkers: boolean;
 }
 
+/**
+ * Dane wejściowe audytu ogona. Pola obejmują wpisy transkryptu, indeks pierwszego wpisu ogona,
+ * znacznik aktywności buforowania, pominięcie zapisu bufora, możliwość oznaczenia ogona konfiguracji
+ * systemowej, warunki audytu, regułę oznaczania białych znaków, próg ponadwymiarowego bloku oraz
+ * funkcję szacowania liczby tokenów.
+ */
 interface TailAuditInput {
   entries: readonly TranscriptEntry[];
   firstTailIndex: number;
@@ -46,6 +65,11 @@ interface TailAuditInput {
   estimate: (text: string) => number;
 }
 
+/**
+ * Wynik audytu ogona. Pole `reason` zawiera rozstrzygający powód obecności ogona, `messagesAfterMarker`
+ * liczbę wiadomości po ostatnim znaczniku, a pozostałe pola oszacowaną liczbę tokenów ogona wysyłanych
+ * ponownie, wysyłanych jednokrotnie oraz nieusprawiedliwionych.
+ */
 interface TailAudit {
   reason: TailReason;
   messagesAfterMarker: number;
@@ -54,7 +78,14 @@ interface TailAudit {
   unexcusedTailTokensEst: number;
 }
 
-/** Białe znaki liczą się jako zero tokenów. */
+/**
+ * Szacuje liczbę tokenów treści wiadomości. Treść złożona wyłącznie z białych znaków jest liczona
+ * jako zero tokenów.
+ *
+ * @param content Treść wiadomości w postaci tekstu albo listy bloków treści.
+ * @param estimate Funkcja szacująca liczbę tokenów tekstu.
+ * @returns Oszacowana liczba tokenów treści.
+ */
 function contentTokens(content: string | ContentBlockParam[], estimate: (text: string) => number): number {
   if (typeof content === "string") return content.trim() === "" ? 0 : estimate(content);
   let total = 0;
@@ -62,7 +93,13 @@ function contentTokens(content: string | ContentBlockParam[], estimate: (text: s
   return total;
 }
 
-/** Pominięty zapis cache wymusza powód rozwidlenia. */
+/**
+ * Przeprowadza audyt ogona żądania, wyznaczając rozstrzygający powód jego obecności oraz oszacowaną
+ * liczbę tokenów w poszczególnych kategoriach. Pominięcie zapisu bufora wymusza powód rozwidlenia.
+ *
+ * @param input Dane wejściowe audytu ogona.
+ * @returns Wynik audytu ogona z powodem oraz oszacowaniami liczby tokenów.
+ */
 function auditTail(input: TailAuditInput): TailAudit {
   const entries = input.entries;
   const last = entries.length - 1;
@@ -132,3 +169,11 @@ function auditTail(input: TailAuditInput): TailAudit {
 
 export { TAIL_REASON_RANK, auditTail, contentTokens };
 export type { TailAudit, TailAuditInput, TailReason, TailTerms };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

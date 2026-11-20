@@ -1,14 +1,27 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Fakty wywołania narzędzia natywnego dla bramki uprawnień: polecenie, skutek uboczny polecenia i znacznik Operatora.
+// -----------------------------------------------------------------------------
+// Moduł: native-calls (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł ustala fakty wywołania narzędzia natywnego istotne dla bramki uprawnień,
+//   obejmujące wybrane polecenie, rodzaj skutku ubocznego, znacznik operacji Operatora oraz
+//   informację o samodzielnej prośbie narzędzia o zgodę, a także rozpoznaje cele operacji Operatora
+//   i ustala powód odmowy poleceń konsolowych.
+// Zależności: moduł korzysta z funkcji rejectOperatorConsole i selectedCommand oraz z typu definicji
+//   narzędzia natywnego rdzenia narzędzi, a także z typu rodzaju skutku ubocznego modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { rejectOperatorConsole, selectedCommand } from "../tools/native/core/index.ts";
 import type { ToolDefinition as NativeDefinition } from "../tools/native/core/index.ts";
 import type { SideEffectKind } from "./types.ts";
 
+/**
+ * Fakty wywołania narzędzia natywnego istotne dla bramki uprawnień. Pole `tool` zawiera nazwę
+ * narzędzia, pole `command` wybrane polecenie albo wartość null, pole `sideEffects` rodzaj skutku
+ * ubocznego, pole `operator` znacznik operacji Operatora, a pole `asksInWork` informację, czy
+ * narzędzie samodzielnie prosi o zgodę przed skutkiem polecenia już jako zadanie w tle.
+ */
 interface NativeCallFacts {
   tool: string;
   command: string | null;
@@ -20,7 +33,10 @@ interface NativeCallFacts {
 
 const EVERY_COMMAND = "*";
 
-/** Wywołania, które same proszą bramkę o zgodę przed skutkiem ubocznym; wpis wymaga sprawdzenia w kodzie narzędzia. */
+/**
+ * Mapa wywołań, które samodzielnie proszą bramkę o zgodę przed wystąpieniem skutku ubocznego. Każdy
+ * wpis wymaga potwierdzenia w kodzie danego narzędzia; wartość „*” obejmuje każde polecenie.
+ */
 const ASKS_IN_WORK: Readonly<Record<string, readonly string[]>> = {
   Bash: [EVERY_COMMAND],
   PowerShell: [EVERY_COMMAND],
@@ -36,6 +52,7 @@ const ASKS_IN_WORK: Readonly<Record<string, readonly string[]>> = {
   Delete: ["apply", "restore"],
 };
 
+/** Przedrostek celu wskazujący operację kierowaną do Operatora. */
 const OPERATOR_TARGET_PREFIX = "operator:";
 const COMMAND_FIELD = "command";
 
@@ -49,6 +66,15 @@ function inputRecord(input: unknown): Record<string, unknown> {
   return typeof input === "object" && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
 }
 
+/**
+ * Ustala fakty wywołania narzędzia natywnego na podstawie jego definicji i wejścia, wyznaczając
+ * wybrane polecenie, rodzaj skutku ubocznego, znacznik operacji Operatora oraz informację o
+ * samodzielnej prośbie o zgodę.
+ *
+ * @param definition Definicja narzędzia natywnego.
+ * @param input Wejście wywołania narzędzia.
+ * @returns Struktura faktów wywołania narzędzia.
+ */
 function nativeCallFacts(definition: NativeDefinition, input: unknown): NativeCallFacts {
   const command = selectedCommand(definition, inputRecord(input));
   const entries = definition.commands?.entries;
@@ -62,11 +88,24 @@ function nativeCallFacts(definition: NativeDefinition, input: unknown): NativeCa
   };
 }
 
+/**
+ * Sprawdza, czy podany cel odwołuje się do operacji kierowanej do Operatora.
+ *
+ * @param target Cel operacji albo wartość undefined.
+ * @returns Wartość logiczna „prawda”, gdy cel wskazuje operację Operatora.
+ */
 function isOperatorTarget(target: string | undefined): boolean {
   return target !== undefined && target.startsWith(OPERATOR_TARGET_PREFIX);
 }
 
-/** Powód odmowy polecenia konsolowego programów Operatora. */
+/**
+ * Ustala powód odmowy dla polecenia konsolowego programów Operatora, sprawdzając treść polecenia
+ * oraz cel operacji.
+ *
+ * @param input Wejście wywołania narzędzia.
+ * @param target Opcjonalny cel operacji.
+ * @returns Komunikat powodu odmowy albo wartość undefined, gdy odmowa nie zachodzi.
+ */
 function operatorConsoleRefusal(input: unknown, target?: string): string | undefined {
   const record = inputRecord(input);
   const command = Object.hasOwn(record, COMMAND_FIELD) ? record[COMMAND_FIELD] : undefined;
@@ -83,3 +122,11 @@ function operatorConsoleRefusal(input: unknown, target?: string): string | undef
 
 export { ASKS_IN_WORK, OPERATOR_TARGET_PREFIX, isOperatorTarget, nativeCallFacts, operatorConsoleRefusal };
 export type { NativeCallFacts };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

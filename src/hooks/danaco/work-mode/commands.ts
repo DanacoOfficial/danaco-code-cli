@@ -1,11 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/commands.
 //
-// Polecenia Danaco Official: rozpoznanie w treści wiadomości. Katalog poleceń
-// (command-catalog.json) jest jedynym źródłem nazw; tabela akcji opisuje zachowanie hooka. Port
-// commands.py.
+// Odpowiedzialność: moduł rozpoznaje polecenia Danaco Official w treści wiadomości. Katalog poleceń
+// jest jedynym źródłem nazw poleceń, a tabela akcji opisuje zachowanie obsługi zdarzeń dla każdego
+// polecenia.
+//
+// Zależności: biblioteka standardowa node:fs, moduł python-format oraz moduł work-mode/exec-table.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync } from "node:fs";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonSplitLines, pythonStrip } from "../python-format.ts";
@@ -433,3 +437,8 @@ export {
   loadDirectory, CommandCatalog,
 };
 export type { Action, BuiltCommands };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

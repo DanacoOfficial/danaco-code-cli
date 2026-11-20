@@ -3,8 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wczytywanie stylów wyjścia z plików .md (frontmatter name, description, keep-coding-instructions,
-// force-for-plugin) oraz ze stylów pluginów. force-for-plugin obowiązuje tylko w stylach pluginów.
+// Moduł: wczytywanie definicji stylów wyjścia z plików Markdown oraz ze stylów pluginów.
+// Odpowiedzialność: moduł parsuje pliki stylów wyjścia z warstw ustawień oraz z pluginów, odczytując
+// z ich frontmatteru pola name, description, keep-coding-instructions i force-for-plugin, buduje na
+// ich podstawie definicje stylów oraz wczytuje wszystkie pliki stylów z zadanego katalogu. Pole
+// force-for-plugin jest honorowane wyłącznie w stylach pochodzących z pluginów; w stylach warstw
+// ustawień jest ignorowane z ostrzeżeniem.
+// Zależności: moduł korzysta z funkcji systemu plików modułu node:fs, z funkcji ścieżek modułu
+// node:path oraz z parsera frontmatteru i jego typu z pakietu skills, a także z typu OutputStyle.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -60,7 +66,18 @@ function frontmatterName(value: FrontmatterValue | undefined, fallback: string):
   return trimmed === "" ? fallback : trimmed;
 }
 
-/** Parsuje pojedynczy plik stylu z warstwy ustawień; force-for-plugin jest tu ignorowane z ostrzeżeniem. */
+/**
+ * Parsuje pojedynczy plik stylu wyjścia pochodzący z warstwy ustawień i buduje jego definicję.
+ * Nazwa stylu jest odczytywana z frontmatteru, a w razie jej braku wyprowadzana z nazwy pliku; opis
+ * pochodzi z frontmatteru albo z pierwszego istotnego wiersza treści. Pole force-for-plugin jest w
+ * tej warstwie ignorowane, a jego obecność jest sygnalizowana ostrzeżeniem.
+ *
+ * @param fileName Nazwa pliku stylu, z której wyprowadzana jest zapasowa nazwa stylu.
+ * @param text Pełna treść pliku stylu obejmująca frontmatter oraz ciało Markdown.
+ * @param source Warstwa ustawień, z której pochodzi plik stylu.
+ * @param baseDir Opcjonalny katalog bazowy pliku stylu dołączany do definicji, gdy jest podany.
+ * @returns Struktura ParsedOutputStyle z gotową definicją stylu oraz listą ostrzeżeń parsowania.
+ */
 function parseOutputStyleFile(
   fileName: string,
   text: string,
@@ -91,7 +108,17 @@ function parseOutputStyleFile(
   return { style, warnings };
 }
 
-/** Parsuje styl pluginu; nazwa jest kwalifikowana prefiksem pluginu, force-for-plugin obowiązuje. */
+/**
+ * Parsuje plik stylu wyjścia pochodzący z pluginu i buduje jego definicję. Nazwa stylu jest
+ * kwalifikowana prefiksem nazwy pluginu w postaci `plugin:styl`, co zapewnia jej jednoznaczność w
+ * rejestrze. Pole force-for-plugin jest w tej warstwie honorowane i, gdy jest zadeklarowane,
+ * dołączane do definicji stylu.
+ *
+ * @param fileName Nazwa pliku stylu, z której wyprowadzana jest lokalna nazwa stylu w razie braku deklaracji.
+ * @param text Pełna treść pliku stylu obejmująca frontmatter oraz ciało Markdown.
+ * @param pluginName Nazwa pluginu stanowiąca prefiks kwalifikujący nazwę stylu.
+ * @returns Definicja OutputStyle pochodząca z pluginu wraz z opcjonalną flagą wymuszenia.
+ */
 function parsePluginOutputStyleFile(fileName: string, text: string, pluginName: string): OutputStyle {
   const parsed = parseSkillFrontmatter(text);
   const fields = parsed.fields;
@@ -111,7 +138,16 @@ function parsePluginOutputStyleFile(fileName: string, text: string, pluginName: 
   };
 }
 
-/** Wczytuje wszystkie pliki .md z katalogu; katalog nieobecny daje pusty wynik. */
+/**
+ * Wczytuje wszystkie pliki Markdown z zadanego katalogu stylów wyjścia i buduje ich definicje.
+ * Wpisy katalogu są odczytywane w porządku leksykograficznym; pliki bez rozszerzenia `.md` oraz
+ * pliki, których odczyt nie powiódł się, są pomijane. Nieobecność katalogu nie jest traktowana jako
+ * błąd i skutkuje pustym wynikiem.
+ *
+ * @param directory Ścieżka katalogu, z którego wczytywane są pliki stylów wyjścia.
+ * @param source Warstwa ustawień przypisywana wszystkim wczytanym stylom.
+ * @returns Obiekt z listą wczytanych stylów oraz zbiorczą listą ostrzeżeń parsowania.
+ */
 function loadOutputStyleDirectory(
   directory: string,
   source: OutputStyleLayerSource,
@@ -141,3 +177,9 @@ function loadOutputStyleDirectory(
 
 export { parseOutputStyleFile, parsePluginOutputStyleFile, loadOutputStyleDirectory };
 export type { OutputStyleLayerSource, ParsedOutputStyle };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

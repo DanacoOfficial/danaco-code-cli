@@ -3,24 +3,48 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Plik planu: zapis dokumentu jako markdown z checkboxami, odczyt z dysku i parsowanie z
-// powrotem.
+// Moduł: utrwalanie dokumentu planu sektora planu.
+// Odpowiedzialność: moduł serializuje dokument planu do formatu Markdown z listą kroków oznaczonych
+// polami wyboru, odczytuje dokument z systemu plików oraz odtwarza strukturę dokumentu z treści
+// Markdown, a ponadto wyznacza skrót dokumentu wiążący odpowiedź akceptacji z jego wersją.
+// Zależności: moduł korzysta z asynchronicznych operacji systemu plików modułu node:fs/promises,
+// z funkcji skrótu modułu node:crypto, z funkcji dirname modułu node:path oraz z typów PlanDocument,
+// PlanStep i StepStatus modułu transitions.
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { dirname } from "node:path";
 import type { PlanDocument, PlanStep, StepStatus } from "./transitions.ts";
 
+/** Odwzorowanie statusu kroku na pojedynczy znak pola wyboru w serializacji Markdown. */
 const STATUS_MARK: Readonly<Record<StepStatus, string>> = { pending: " ", in_progress: "~", done: "x", skipped: "-" };
 
+/**
+ * Odwzorowanie znaku pola wyboru na status kroku podczas parsowania treści Markdown. Warianty
+ * małej oraz wielkiej litery znaku ukończenia są odwzorowywane na ten sam status.
+ */
 const MARK_STATUS: Readonly<Record<string, StepStatus>> = { " ": "pending", "~": "in_progress", x: "done", X: "done", "-": "skipped" };
 
+/**
+ * Buduje pojedynczy wiersz Markdown reprezentujący krok planu, obejmujący znak statusu, identyfikator,
+ * treść kroku oraz opcjonalne oznaczenia zależności i przypisanego wykonawcy.
+ *
+ * @param step Krok planu podlegający serializacji.
+ * @returns Wiersz Markdown opisujący krok w notacji listy z polem wyboru.
+ */
 function stepLine(step: PlanStep): string {
   const dependsOn = step.dependsOn.length > 0 ? ` (after: ${step.dependsOn.join(", ")})` : "";
   const owner = step.owner !== undefined && step.owner !== "" ? ` @${step.owner}` : "";
   return `- [${STATUS_MARK[step.status]}] [${step.id}] ${step.text}${dependsOn}${owner}`;
 }
 
+/**
+ * Serializuje dokument planu do pełnej treści Markdown, obejmującej nagłówek tytułu, sekcję kroków
+ * oraz, gdy dokument zawiera niepuste notatki, odrębną sekcję notatek.
+ *
+ * @param document Dokument planu podlegający serializacji.
+ * @returns Treść Markdown reprezentująca dokument, zakończona znakiem końca wiersza.
+ */
 function toMarkdown(document: PlanDocument): string {
   const lines = [`# ${document.title || document.slug}`, "", "## Steps", "", ...document.steps.map(stepLine)];
   if (document.notes.trim() !== "") lines.push("", "## Notes", "", document.notes.trim());
@@ -30,8 +54,13 @@ function toMarkdown(document: PlanDocument): string {
 const STEP_LINE = /^[-*]\s+\[([ xX~-])\]\s+(?:\[([^\]]+)\]\s+)?(.*?)(?:\s+\(after:\s*([^)]*)\))?(?:\s+@(\S+))?\s*$/;
 
 /**
- * Wiersze bez checkboxa poza sekcją notatek są pomijane, żeby plan pisany swobodnie
- * nadal się wczytał; brak identyfikatora w nawiasach daje kolejny numer kroku.
+ * Odtwarza strukturę dokumentu planu z treści Markdown. Wiersze bez pola wyboru położone poza sekcją
+ * notatek są pomijane, dzięki czemu dokument zapisany w sposób swobodny pozostaje odczytywalny; brak
+ * identyfikatora kroku w nawiasach skutkuje nadaniem kolejnego numeru porządkowego.
+ *
+ * @param text Treść Markdown stanowiąca źródło odczytu.
+ * @param slug Identyfikator dokumentu nadawany odtworzonej strukturze.
+ * @returns Dokument planu odtworzony z podanej treści Markdown.
  */
 function fromMarkdown(text: string, slug: string): PlanDocument {
   let title = "";
@@ -68,12 +97,26 @@ function fromMarkdown(text: string, slug: string): PlanDocument {
   return { slug, title, steps, notes: notes.join("\n").trim() };
 }
 
-/** Wiąże odpowiedź akceptacji z konkretną wersją planu. */
+/**
+ * Wyznacza skrót kryptograficzny treści planu, służący do powiązania odpowiedzi akceptacji z
+ * konkretną wersją dokumentu.
+ *
+ * @param text Treść planu, dla której wyznaczany jest skrót.
+ * @returns Skrót SHA-256 treści w zapisie szesnastkowym.
+ */
 function planDigest(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-/** Zapis przez plik tymczasowy i zmianę nazwy: czytelnik nigdy nie zobaczy pliku częściowego. */
+/**
+ * Zapisuje treść planu do wskazanego pliku w sposób atomowy: tworzy brakujące katalogi nadrzędne,
+ * zapisuje treść do pliku tymczasowego, a następnie zmienia jego nazwę na docelową, dzięki czemu
+ * czytelnik nigdy nie napotka pliku zapisanego częściowo.
+ *
+ * @param path Docelowa ścieżka pliku planu.
+ * @param text Treść planu podlegająca zapisowi.
+ * @returns Obietnica spełniana po trwałym zapisaniu treści pod docelową ścieżką.
+ */
 async function writePlanFile(path: string, text: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
@@ -81,7 +124,14 @@ async function writePlanFile(path: string, text: string): Promise<void> {
   await rename(temporary, path);
 }
 
-/** Brak pliku daje null, inne błędy są przekazywane dalej. */
+/**
+ * Odczytuje treść pliku planu spod wskazanej ścieżki. Brak pliku skutkuje zwróceniem wartości null,
+ * natomiast każdy inny błąd systemu plików jest przekazywany dalej bez obsługi.
+ *
+ * @param path Ścieżka pliku planu podlegającego odczytowi.
+ * @returns Obietnica rozwiązywana treścią pliku albo wartością null, gdy plik nie istnieje.
+ * @throws NodeJS.ErrnoException w razie błędu systemu plików innego niż brak pliku.
+ */
 async function readPlanFile(path: string): Promise<string | null> {
   try {
     return await readFile(path, "utf8");
@@ -92,3 +142,9 @@ async function readPlanFile(path: string): Promise<string | null> {
 }
 
 export { STATUS_MARK, MARK_STATUS, stepLine, toMarkdown, fromMarkdown, planDigest, writePlanFile, readPlanFile };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

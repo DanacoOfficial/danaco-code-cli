@@ -3,9 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzie SendMessage: wiadomość w każdym kierunku (główny↔agent, agent↔agent, agent→lider) z
-// nazwami zarezerwowanymi, adresowaniem po numerze agenta, nazwie i identyfikatorze sesji oraz
-// broadcastem do wielu adresatów.
+// Moduł: narzędzie komunikacji między agentami.
+// Odpowiedzialność: moduł definiuje narzędzie SendMessage, które przekazuje wiadomość w dowolnym
+// kierunku między sesją główną, agentami i liderem zespołu, z nazwami zarezerwowanymi, adresowaniem po
+// numerze agenta, nazwie i identyfikatorze sesji oraz rozgłaszaniem do wielu adresatów.
+// Zależności: moduł korzysta z funkcji systemu plików i ścieżek, z typu błędu i typów narzędzia, z
+// funkcji pomocniczych i środowiska wykonania podsystemu, z operacji na stanie zespołu, z
+// rozwiązywania adresu sesji, z nazw zarezerwowanych i typów wiadomości oraz z konstruktorów widoków.
 
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,21 +32,31 @@ const SYSTEM = "system";
 const SUBAGENT_ENV = "DANACO_SUBAGENT";
 const AGENT_NAME_ENV = "DANACO_AGENT_NAME";
 
+/** Rola nadawcy wiadomości: sesja główna albo agent. */
 type SenderRole = "main" | "agent";
+/** Rodzaj adresata wiadomości. */
 type RecipientKind = "main" | "lead" | "user" | "system" | "number" | "session" | "named";
 
+/** Nadawca wiadomości: rola oraz nazwa. */
 interface Sender {
   role: SenderRole;
   name: string;
 }
 
+/** Adresat wiadomości: rodzaj, wartość tekstowa oraz opcjonalny numer agenta. */
 interface Recipient {
   kind: RecipientKind;
   value: string;
   number?: number;
 }
 
-/** Nadawca z kontekstu: proces podagenta zgłasza się przez zmienną środowiska, inaczej główny. */
+/**
+ * Ustala nadawcę na podstawie środowiska: proces podagenta rozpoznawany jest po zmiennej
+ * środowiskowej, a w przeciwnym razie nadawcą jest sesja główna.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Nadawca wiadomości z rolą i nazwą.
+ */
 function callerIdentity(env: Record<string, string | undefined>): Sender {
   const marker = env[SUBAGENT_ENV];
   if (marker !== undefined && marker !== "" && marker !== "0") {
@@ -52,11 +66,26 @@ function callerIdentity(env: Record<string, string | undefined>): Sender {
   return { role: "main", name: MAIN };
 }
 
+/**
+ * Sprawdza, że subagent nie podszywa się pod nazwę zarezerwowaną.
+ *
+ * @param sender Nadawca wiadomości.
+ * @returns Wartość pusta, gdy nadawca nie używa nazwy zarezerwowanej.
+ * @throws Błąd niepoprawnego argumentu, gdy subagent używa nazwy zarezerwowanej.
+ */
 function assertNoImpersonation(sender: Sender): void {
   if (sender.role === "agent" && (RESERVED_AGENT_NAMES as readonly string[]).includes(sender.name))
     throw new ToolError("invalid_argument", "A subagent cannot send under the reserved name " + sender.name + ".", "Use the agent's own name.");
 }
 
+/**
+ * Klasyfikuje surowy adres do rodzaju adresata: nazwy zarezerwowane, identyfikator sesji, numer
+ * agenta albo nazwa członka zespołu.
+ *
+ * @param raw Surowy adres adresata.
+ * @returns Sklasyfikowany adresat.
+ * @throws Błąd niepoprawnego argumentu, gdy adres jest pusty.
+ */
 function classifyRecipient(raw: string): Recipient {
   const trimmed = raw.trim();
   if (trimmed.length === 0) throw new ToolError("invalid_argument", "A recipient is empty.", "Give a name, an agent number or a session id.");
@@ -70,7 +99,15 @@ function classifyRecipient(raw: string): Recipient {
   return { kind: "named", value: trimmed };
 }
 
-/** Kierunek wiadomości; adres zarezerwowany user/system i samowiadomość głównego są odrzucane. */
+/**
+ * Ustala kierunek wiadomości na podstawie roli nadawcy i rodzaju adresata; adresy zarezerwowane
+ * użytkownika i systemu oraz wiadomość sesji głównej do samej siebie są odrzucane.
+ *
+ * @param sender Nadawca wiadomości.
+ * @param kind Rodzaj adresata.
+ * @returns Kierunek wiadomości.
+ * @throws Błąd niepoprawnego argumentu dla adresu zarezerwowanego użytkownika albo systemu oraz dla wiadomości sesji głównej do samej siebie.
+ */
 function directionFor(sender: Sender, kind: RecipientKind): MessageDirection {
   if (kind === "user" || kind === "system")
     throw new ToolError("invalid_argument", "The reserved address " + kind + " cannot receive messages.", "Message an agent, the main session or the lead.");
@@ -83,6 +120,15 @@ function directionFor(sender: Sender, kind: RecipientKind): MessageDirection {
   return "agent-to-agent";
 }
 
+/**
+ * Ustala listę adresatów z wejścia: pojedynczy adres albo lista adresatów rozgłaszania; pola te
+ * wzajemnie się wykluczają.
+ *
+ * @param input Obiekt wejścia narzędzia.
+ * @param max Maksymalna dopuszczalna liczba adresatów rozgłaszania.
+ * @returns Lista surowych adresów adresatów.
+ * @throws Błąd niepoprawnego argumentu, gdy brakuje adresata, podano oba pola naraz albo lista narusza granice.
+ */
 function expandRecipients(input: Record<string, unknown>, max: number): string[] {
   const list = input["recipients"];
   const single = input["to"];
@@ -102,7 +148,14 @@ function safeTarget(target: string): string {
   return cleaned.length > 0 && !/^\.+$/.test(cleaned) ? cleaned : "inbox";
 }
 
-/** Dopisuje kopertę do skrzynki sesji (adresat główny, lider, nazwa lub sesja). */
+/**
+ * Dopisuje kopertę wiadomości do skrzynki sesji dla adresata głównego, lidera, nazwanego albo sesji.
+ *
+ * @param sessionDir Katalog sesji.
+ * @param target Nazwa docelowej skrzynki.
+ * @param envelope Koperta wiadomości.
+ * @returns Ścieżka zapisanego pliku koperty.
+ */
 function writeSessionInbox(sessionDir: string, target: string, envelope: InboxMessage): string {
   const dir = join(sessionDir, "inbox", safeTarget(target));
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -117,7 +170,13 @@ function writeSessionInbox(sessionDir: string, target: string, envelope: InboxMe
   return path;
 }
 
-/** Numer agenta przypisany do nazwy w rosterze zespołu, jeśli jest. */
+/**
+ * Odczytuje numer agenta przypisany do nazwy w składzie zespołu, jeśli taki istnieje.
+ *
+ * @param sessionDir Katalog sesji.
+ * @param name Nazwa członka zespołu.
+ * @returns Numer agenta albo wartość niezdefiniowana przy braku przypisania.
+ */
 function rosterNumber(sessionDir: string, name: string): number | undefined {
   const store = new TeamStore(nodeTeamIo());
   const doc = store.readDoc(teamFilePath(sessionDir));
@@ -126,6 +185,7 @@ function rosterNumber(sessionDir: string, name: string): number | undefined {
   return member?.agentNumber;
 }
 
+/** Opis dostarczenia pojedynczej wiadomości: adresat, kierunek, kanał dostarczenia i opcjonalna ścieżka. */
 interface Delivery {
   to: string;
   direction: MessageDirection;
@@ -162,6 +222,13 @@ async function deliverOne(context: ToolContext, runtime: AgentsRuntime, teamSett
   return { to: recipient.value, direction, via: "session-inbox", path: writeSessionInbox(sessionDir, recipient.value, envelope) };
 }
 
+/**
+ * Buduje model widoku dostarczeń wiadomości z nadawcą oraz pozycjami poszczególnych dostarczeń.
+ *
+ * @param from Nazwa nadawcy.
+ * @param deliveries Lista opisów dostarczeń.
+ * @returns Model widoku dostarczeń wiadomości.
+ */
 function deliveryView(from: string, deliveries: Delivery[]): ReturnType<typeof viewModel> {
   const entries: KeyValueEntry[] = [{ key: "from", value: from }];
   for (const item of deliveries) entries.push({ key: item.to, value: item.direction + " via " + item.via });
@@ -206,4 +273,10 @@ function sendMessageTool(messageMax: number, broadcastMax: number): ToolDefiniti
 
 export { sendMessageTool, runSendMessage, callerIdentity, classifyRecipient, directionFor, expandRecipients, assertNoImpersonation, rosterNumber, safeTarget };
 export type { Sender, Recipient, Delivery, SenderRole, RecipientKind };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
 

@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: envelope (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł opakowuje zdarzenia strumienia wspólną kopertą zawierającą identyfikator
+//   żądania, nazwę modelu klienta i modelu dostawcy oraz numer próby.
+// Zależności: typ StreamEvent z modułu zdarzeń strumienia.
 
 import type { StreamEvent } from "./stream-events.ts";
 
@@ -26,3 +32,9 @@ function envelope(context: EnvelopeContext, event: StreamEvent): EnvelopedEvent 
 
 export type { EnvelopedEvent, EnvelopeContext };
 export { envelope };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

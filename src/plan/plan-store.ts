@@ -3,8 +3,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Store trybu planu: tryb planowania i tryb powrotu, dokument planu z krokami oraz akceptacja
-// operatora. Załączniki dla następnej tury odpowiadają typom plan_mode, plan_mode_exit i plan_mode_reentry.
+// Moduł: magazyn stanu trybu planu sektora planu.
+// Odpowiedzialność: moduł definiuje magazyn stanu trybu planu zgodny z kontraktem StateStore,
+// obejmujący tryb planu i tryb uprawnień przywracany po wyjściu, dokument planu z krokami oraz obsługę
+// akceptacji operatora. Magazyn przetwarza polecenia na zdarzenia, odtwarza stan ze zdarzeń, udostępnia
+// model widoku, tworzy i odtwarza migawkę stanu oraz kontroluje niezmienniki i stan zdrowia. Załączniki
+// przygotowywane dla następnej tury odpowiadają typom plan_mode, plan_mode_exit oraz plan_mode_reentry.
+// Zależności: moduł korzysta z konstruktorów wyniku err i ok oraz typu Result modułu shared, z typów i
+// funkcji sektora rdzenia obejmujących kontrakt magazynu stanu, model widoku i raport zdrowia, a także
+// z konfiguracji grupy PLAN i czystych reguł trybu planu modułu transitions.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -14,6 +21,7 @@ import type { PlanConfig } from "./keys.ts";
 import type { ApprovalRequest, ApprovalResponse, PlanDocument, PlanMode, PlanStep, ReminderKind, StepStatus } from "./transitions.ts";
 import { bindApproval, canTransition, currentStep, dependenciesSatisfied, isEditable, isExecutable, isValidSlug, pickSlug, planReturnMode, progressOf, reminderFor, reorderSteps, stepViolations } from "./transitions.ts";
 
+/** Załącznik trybu planu przygotowany dla następnej tury, opisujący rodzaj, przypomnienie i stan pliku planu. */
 interface PlanAttachment {
   readonly type: "plan_mode" | "plan_mode_exit" | "plan_mode_reentry";
   readonly reminder?: ReminderKind;
@@ -21,6 +29,7 @@ interface PlanAttachment {
   readonly planExists: boolean;
 }
 
+/** Pełny stan magazynu trybu planu obejmujący tryb, dokument, dane przypomnień oraz dane akceptacji. */
 interface PlanState {
   readonly mode: PlanMode;
   readonly returnMode: string;
@@ -37,6 +46,7 @@ interface PlanState {
   readonly slugSeed: string | undefined;
 }
 
+/** Suma zdarzeń magazynu trybu planu; każdy wariant utrwala pojedynczą zmianę stanu. */
 type PlanEvent =
   | (StoreEvent<{ returnMode: string; slug: string; planFilePath: string; collided: boolean }> & { type: "plan.entered" })
   | (StoreEvent<{ returnMode: string; planExists: boolean }> & { type: "plan.exited" })
@@ -55,6 +65,7 @@ type PlanEvent =
   | (StoreEvent<null> & { type: "plan.turn.passed" })
   | (StoreEvent<null> & { type: "plan.reset" });
 
+/** Suma poleceń magazynu trybu planu; każdy wariant żąda pojedynczej operacji przetwarzanej na zdarzenia. */
 type PlanCommand =
   | (StoreCommand<{ returnMode?: string; slugSeed?: string; takenFiles?: readonly string[]; slug?: string }> & { type: "plan.enter" })
   | (StoreCommand<{ reason?: string }> & { type: "plan.exit" })
@@ -73,6 +84,7 @@ type PlanCommand =
   | (StoreCommand<null> & { type: "plan.turnPassed" })
   | (StoreCommand<null> & { type: "plan.reset" });
 
+/** Model widoku magazynu trybu planu udostępniający stan planu w postaci przeznaczonej do prezentacji. */
 interface PlanView extends ViewModel {
   readonly kind: "plan";
   readonly mode: PlanMode;
@@ -89,11 +101,20 @@ interface PlanView extends ViewModel {
   readonly pendingAttachment: PlanAttachment | null;
 }
 
+/** Zależności magazynu trybu planu: konfiguracja grupy PLAN oraz funkcja zwracająca losowe słowo. */
 interface PlanStoreDeps {
   readonly config: PlanConfig;
   readonly randomWord: () => string;
 }
 
+/**
+ * Tworzy stan początkowy magazynu trybu planu z wartościami wynikającymi z konfiguracji. Stan
+ * początkowy odpowiada trybowi wyłączonemu bez dokumentu planu, bez oczekującej akceptacji i bez
+ * przygotowanego załącznika.
+ *
+ * @param config Konfiguracja grupy PLAN dostarczająca między innymi domyślny tryb powrotu.
+ * @returns Stan początkowy magazynu trybu planu.
+ */
 function initialState(config: PlanConfig): PlanState {
   return {
     mode: "off",
@@ -112,22 +133,52 @@ function initialState(config: PlanConfig): PlanState {
   };
 }
 
+/**
+ * Składa ścieżkę pliku planu z katalogu dokumentów planu, identyfikatora dokumentu oraz rozszerzenia
+ * pliku określonych w konfiguracji.
+ *
+ * @param config Konfiguracja grupy PLAN dostarczająca katalog oraz rozszerzenie pliku.
+ * @param slug Identyfikator dokumentu planu.
+ * @returns Ścieżka pliku planu właściwa dla podanego identyfikatora.
+ */
 function planFilePath(config: PlanConfig, slug: string): string {
   return `${config.directory}/${slug}${config.fileSuffix}`;
 }
 
+/**
+ * Zwraca nowy stan z podstawionym dokumentem planu, pozostawiając pozostałe pola stanu bez zmiany.
+ *
+ * @param state Stan bieżący magazynu trybu planu.
+ * @param document Dokument planu podstawiany do stanu.
+ * @returns Nowy stan zawierający podany dokument.
+ */
 function withDocument(state: PlanState, document: PlanDocument): PlanState {
   return { ...state, document };
 }
 
+/**
+ * Zwraca nowy stan, w którym krok o podanym identyfikatorze został przekształcony podaną funkcją, a
+ * pozostałe kroki pozostały bez zmiany. Brak dokumentu planu skutkuje zwróceniem stanu bieżącego.
+ *
+ * @param state Stan bieżący magazynu trybu planu.
+ * @param id Identyfikator kroku podlegającego przekształceniu.
+ * @param update Funkcja przekształcająca wskazany krok.
+ * @returns Nowy stan z przekształconym krokiem albo stan bieżący, gdy dokument nie istnieje.
+ */
 function mapStep(state: PlanState, id: string, update: (step: PlanStep) => PlanStep): PlanState {
   if (!state.document) return state;
   return withDocument(state, { ...state.document, steps: state.document.steps.map((step) => (step.id === id ? update(step) : step)) });
 }
 
 /**
- * Edycja planu jest możliwa tylko w trybach planning i rejected, a wykonanie w approved i
- * executing.
+ * Tworzy magazyn stanu trybu planu zgodny z kontraktem StateStore. Magazyn inicjalizuje stan,
+ * przetwarza polecenia na zdarzenia, odtwarza stan ze zdarzeń, udostępnia model widoku, tworzy oraz
+ * odtwarza migawkę stanu, a także kontroluje niezmienniki i stan zdrowia. Edycja dokumentu planu jest
+ * dopuszczalna wyłącznie w trybach planning oraz rejected, a wykonanie kroków wyłącznie w trybach
+ * approved oraz executing.
+ *
+ * @param deps Zależności magazynu obejmujące konfigurację grupy PLAN oraz funkcję losującą słowo.
+ * @returns Magazyn stanu trybu planu zgodny z kontraktem StateStore.
  */
 function createPlanStore(deps: PlanStoreDeps): StateStore<PlanState, PlanEvent, PlanCommand, PlanView> {
   const { config } = deps;
@@ -376,3 +427,9 @@ function createPlanStore(deps: PlanStoreDeps): StateStore<PlanState, PlanEvent, 
 
 export { createPlanStore, planFilePath, initialState };
 export type { PlanAttachment, PlanState, PlanEvent, PlanCommand, PlanView, PlanStoreDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

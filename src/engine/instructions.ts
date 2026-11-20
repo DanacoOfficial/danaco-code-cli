@@ -3,9 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Instrukcje projektu (`DANACO.md`) w potoku sesji: wczytanie na start, przeładowanie przed turą
-// po zmianie pliku, po zmianie katalogu roboczego i dodaniu katalogu, pliki zagnieżdżone przy
-// dotknięciu ścieżki, zdarzenia dziennika, hooki i limity treści względem okna modelu.
+// Moduł: instrukcje projektu w potoku sesji Code CLI.
+// Odpowiedzialność: moduł wczytuje instrukcje projektu (pliki `DANACO.md`) na start sesji oraz
+// przeładowuje je przed turą po zmianie pliku, zmianie katalogu roboczego i dodaniu katalogu, dołącza
+// instrukcje zagnieżdżone przy dotknięciu ścieżki, emituje zdarzenia dziennika oraz hooki i kontroluje
+// limity treści względem okna kontekstu modelu.
+// Zależności: moduł korzysta z node:crypto, node:fs, node:os i node:path oraz z warstw config, core,
+// memory, permissions i sdk.
 
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -45,13 +49,16 @@ import type {
 import { settingsLocations } from "../permissions/settings-sources.ts";
 import type { MessageParam } from "../sdk/types.ts";
 
+/** Nazwa hooka instrukcji wyzwalanego przy wczytaniu, zmianie katalogu roboczego albo dodaniu katalogu. */
 type InstructionsHook = "InstructionsLoaded" | "CwdChanged" | "DirectoryAdded";
 
+/** Wywołanie narzędzia w kształcie potrzebnym do wykrycia instrukcji zagnieżdżonych. */
 interface ToolInvocation {
   name: string;
   input: Record<string, unknown>;
 }
 
+/** Wynik narzędzia w kształcie potrzebnym do dołączenia przypomnień o instrukcjach zagnieżdżonych. */
 interface ToolResult {
   content: string;
   isError: boolean;
@@ -99,6 +106,7 @@ interface InstructionsView {
   nested<C extends ToolInvocation, O extends ToolResult>(execute: (call: C, signal: AbortSignal) => Promise<O>, history: readonly MessageParam[]): (call: C, signal: AbortSignal) => Promise<O>;
 }
 
+/** Składa komunikat o plikach instrukcji, które nie zostały wczytane, wraz z przyczyną pominięcia. */
 function describeWithheld(withheld: readonly WithheldFile[]): string {
   if (withheld.length === 0) return "";
   return `Some instruction files were not loaded:\n${withheld.map((file) => `- ${file.path}: ${file.why}`).join("\n")}`;
@@ -114,6 +122,7 @@ function policyInstructions(text: string): string | undefined {
   }
 }
 
+/** Przekształca ładunek zdarzenia wczytania instrukcji na pola ładunku hooka. */
 function hookPayload(payload: InstructionsLoadedPayload): Record<string, unknown> {
   return {
     file_path: payload.filePath,
@@ -125,6 +134,7 @@ function hookPayload(payload: InstructionsLoadedPayload): Record<string, unknown
   };
 }
 
+/** Wydobywa teksty z bloków treści wiadomości, obejmując bloki tekstowe oraz wyniki narzędzi. */
 function blockTexts(content: MessageParam["content"]): string[] {
   if (typeof content === "string") return [content];
   return content.flatMap((block) => {
@@ -139,6 +149,7 @@ function mentioned(history: readonly MessageParam[], marker: string): boolean {
   return history.some((message) => blockTexts(message.content).some((text) => text.includes(marker)));
 }
 
+/** Składa komunikat o przekroczeniu limitu znaków przez pliki instrukcji oraz limitu łącznego. */
 function limitNotice(report: ContentLimitReport, files: readonly InstructionFile[]): string {
   const size = (path: string): number => files.find((file) => file.path === path)?.content.length ?? 0;
   const lines = report.filesOverLimit.map((path) => `**${path}** is over the ${report.limitChars}-char limit (${size(path)} chars) · /memory to free up context`);
@@ -149,6 +160,11 @@ function limitNotice(report: ContentLimitReport, files: readonly InstructionFile
   return lines.join("\n");
 }
 
+/**
+ * Implementacja widoku instrukcji sesji. Wczytuje i przeładowuje pliki instrukcji, utrzymuje źródła
+ * oraz warstwę polityki, emituje zdarzenia i hooki wczytania, zgłasza przekroczenia limitów treści oraz
+ * dołącza przypomnienia o instrukcjach zagnieżdżonych; operacje zmieniające stan biegną po kolei.
+ */
 class SessionInstructions implements InstructionsView {
   readonly #options: InstructionsOptions;
   readonly #config: MemoryConfig;
@@ -370,3 +386,9 @@ async function openInstructions(options: InstructionsOptions): Promise<Instructi
 
 export { describeWithheld, openInstructions };
 export type { AutoMemorySegment, InstructionsHook, InstructionsOptions, InstructionsView };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

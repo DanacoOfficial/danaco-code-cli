@@ -1,14 +1,22 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Sumy sekcji pliku uruchomienia liczy render w Pythonie, więc postać kanoniczna JSON, odczyt bez
-// powtórzonych kluczy i podzbiór JSON Schema muszą zachowywać się dokładnie jak w tamtym kodzie.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: launcher/json (kanoniczna postać JSON, ścisły odczyt i walidacja schematu).
+// Odpowiedzialność: moduł wyznacza kanoniczną postać tekstową i sumy kontrolne sekcji pliku
+//   uruchomienia, odczytuje dokumenty JSON z odrzuceniem powtórzonych kluczy oraz waliduje wartości
+//   wobec obsługiwanego podzbioru standardu JSON Schema. Zachowanie tych procedur odpowiada ściśle
+//   generatorowi profili, który oblicza sumy kontrolne tą samą metodą.
+// Zależności: moduł korzysta z funkcji skrótu biblioteki standardowej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 
+/** Rekurencyjny typ wartości dokumentu JSON. */
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
+/** Błąd zgłaszany, gdy plik uruchomienia jest niepoprawny albo nie spełnia wymagań schematu. */
 class LaunchError extends Error {
   constructor(message: string) {
     super(message);
@@ -16,6 +24,12 @@ class LaunchError extends Error {
   }
 }
 
+/**
+ * Rozstrzyga, czy wartość jest słownikiem JSON, czyli obiektem niepustym niebedącym listą.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość logiczna wskazująca, czy wartość jest słownikiem właściwości.
+ */
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -31,20 +45,43 @@ function canonicalText(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/**
+ * Wyznacza kanoniczną postać bajtową wartości JSON w kodowaniu UTF-8.
+ *
+ * @param value Wartość poddawana kanonizacji.
+ * @returns Bufor bajtów zawierający kanoniczną postać tekstową wartości.
+ */
 function canonical(value: unknown): Buffer {
   return Buffer.from(canonicalText(value), "utf8");
 }
 
+/**
+ * Oblicza sumę kontrolną SHA-256 podanych danych i zwraca ją w postaci szesnastkowej.
+ *
+ * @param data Dane bajtowe poddawane obliczeniu sumy kontrolnej.
+ * @returns Suma kontrolna SHA-256 zapisana szesnastkowo.
+ */
 function digest(data: Uint8Array): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
+/**
+ * Oblicza sumę kontrolną sekcji pliku uruchomienia z jej kanonicznej postaci bajtowej.
+ *
+ * @param value Wartość sekcji pliku uruchomienia.
+ * @returns Suma kontrolna sekcji zapisana szesnastkowo.
+ */
 function sectionDigest(value: unknown): string {
   return digest(canonical(value));
 }
 
-// Komunikaty cytują wartość tak, jak robi to `repr` w Pythonie, żeby treść błędu pozostała
-// rozpoznawalna.
+/**
+ * Formatuje wartość do postaci cytowanej zgodnej z reprezentacją generatora profili, aby treść
+ * komunikatu błędu pozostała rozpoznawalna po obu stronach.
+ *
+ * @param value Wartość poddawana formatowaniu.
+ * @returns Tekstowa reprezentacja wartości w ustalonej postaci cytowanej.
+ */
 function pyRepr(value: unknown): string {
   if (typeof value === "string") return `'${value}'`;
   if (value === true) return "True";
@@ -53,8 +90,14 @@ function pyRepr(value: unknown): string {
   return JSON.stringify(value);
 }
 
-// W Pythonie `True == 1`, dlatego porównanie `const` i `enum` traktuje wartości logiczne jak
-// liczby.
+/**
+ * Porównuje dwie wartości JSON z regułą zgodną z generatorem profili, w której wartości logiczne są
+ * traktowane jak odpowiadające im liczby podczas porównań słów kluczowych `const` i `enum`.
+ *
+ * @param left Pierwsza porównywana wartość.
+ * @param right Druga porównywana wartość.
+ * @returns Wartość logiczna wskazująca, czy wartości są równe według przyjętej reguły.
+ */
 function pyEqual(left: unknown, right: unknown): boolean {
   const scalar = (value: unknown): unknown => (typeof value === "boolean" ? Number(value) : value);
   if (Array.isArray(left) && Array.isArray(right)) {
@@ -173,6 +216,14 @@ class StrictParser {
   }
 }
 
+/**
+ * Odczytuje dokument JSON w trybie ścisłym, odrzucając powtórzone klucze obiektów.
+ *
+ * @param text Tekst albo dane bajtowe dokumentu JSON.
+ * @param label Etykieta źródła dokumentu używana w komunikacie błędu.
+ * @returns Wartość odczytanego dokumentu JSON.
+ * @throws LaunchError, gdy dokument nie jest poprawnym dokumentem JSON lub zawiera powtórzony klucz.
+ */
 function parseJson(text: string | Uint8Array, label: string): Json {
   const source = typeof text === "string" ? text : Buffer.from(text).toString("utf8");
   try {
@@ -184,6 +235,7 @@ function parseJson(text: string | Uint8Array, label: string): Json {
 }
 
 // --- Podzbiór JSON Schema draft 2020-12 ---
+/** Węzeł schematu w obsługiwanym podzbiorze standardu JSON Schema. */
 type Schema = Record<string, unknown>;
 
 function resolveRef(ref: string, root: Schema): Schema {
@@ -337,3 +389,11 @@ export {
   schemaErrors,
 };
 export type { Json, Schema };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

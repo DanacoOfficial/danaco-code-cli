@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wykrywanie odniesień do symbolu dla kontroli kompletności zmiany.
+// Odpowiedzialność: moduł wyznacza pliki kandydujące, wyszukuje w nich odniesienia do wskazanego symbolu
+// z podziałem na kategorie oraz formatuje raport kompletności, który wskazuje miejsca wymagające
+// uzgodnienia ze zmianą.
+// Zależności: moduł korzysta z operacji systemu plików modułu node:fs, z operacji ścieżki modułu node:path
+// oraz z prymitywów modułów store, syntax, text i verify.
 
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, extname, join } from "node:path";
@@ -10,6 +18,7 @@ import type { RegionKind } from "./syntax.ts";
 import { decodeText, splitLines } from "./text.ts";
 import type { CommandRunner } from "./verify.ts";
 
+/** Kategoria odniesienia do nazwy: kod, import, konfiguracja, dokumentacja, test albo nazwa pliku. */
 type ReferenceCategory = "code" | "import" | "config" | "docs" | "test" | "filename";
 
 /** Pozostawione odwołanie do nazwy. */
@@ -21,6 +30,7 @@ interface Reference {
   region: RegionKind;
 }
 
+/** Żądanie wyszukania odniesień: nazwa symbolu, zakres przeszukania, wyłączenia, strażnica ścieżek oraz ograniczenia dopasowania. */
 interface ReferenceRequest {
   name: string;
   /** Katalogi i pliki do przeszukania. */
@@ -37,6 +47,7 @@ interface ReferenceRequest {
   wholeIdentifier?: boolean;
 }
 
+/** Raport odniesień: nazwa symbolu, znalezione odwołania, liczności według kategorii, suma, znacznik obcięcia oraz liczba przeszukanych plików. */
 interface ReferenceReport {
   name: string;
   references: Reference[];
@@ -151,3 +162,9 @@ function formatReferences(report: ReferenceReport, max = 12): string {
 
 export { findReferences, candidateFiles, formatReferences };
 export type { Reference, ReferenceCategory, ReferenceRequest, ReferenceReport };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

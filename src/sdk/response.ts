@@ -1,9 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Zamiana odpowiedzi HTTP na wartość: null dla 204, surowa odpowiedź dla trybu binarnego i
-// strumienia, JSON z identyfikatorami żądania, inaczej tekst.
+// Moduł: response (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł zamienia odpowiedź HTTP na wartość wyniku: zwraca wartość pustą dla kodu
+//   stanu 204, surową odpowiedź dla trybu binarnego oraz strumienia, dokument JSON wraz
+//   z identyfikatorami żądania, a w pozostałych przypadkach treść tekstową.
+// Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
 interface ParseOptions {
   stream?: boolean;
@@ -50,3 +54,9 @@ async function parseResponse(response: Response, options: ParseOptions): Promise
 
 export type { ParseOptions, RequestResult };
 export { isJsonContentType, attachResponseIds, parseResponse };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

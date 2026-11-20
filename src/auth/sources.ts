@@ -1,9 +1,17 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wybór źródła uwierzytelnienia w stałej kolejności: polecenie apiKeyHelper, klucz API, token ze
-// środowiska, token z deskryptora pliku, magazyn OAuth, poświadczenie sesji bramy.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: sources (sektor auth Danaco Code).
+// Odpowiedzialność: moduł wybiera źródło uwierzytelnienia w ustalonej kolejności pierwszeństwa:
+//   polecenie apiKeyHelper, klucz API, token ze środowiska, token z deskryptora pliku, magazyn
+//   OAuth oraz poświadczenie sesji bramy. Udostępnia także nazwę wybranego źródła oraz odczyt
+//   tokenu z deskryptora pliku.
+// Zależności: odczyt pliku i katalog domowy ze standardowej biblioteki środowiska uruchomieniowego,
+//   typ błędu domeny i zestaw kluczy konfiguracji oraz moduły magazynu, klienta OAuth, dostawców
+//   tokenu, sesji bramy, adresów usług OAuth i dostawcy klucza API sektora auth.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -18,29 +26,60 @@ import { sessionCredentialProvider } from "./gateway-session.ts";
 import { resolveOAuthEndpoints } from "./endpoints.ts";
 import { ApiKeyHelper } from "./api-key-helper.ts";
 
+/**
+ * Rozstrzygnięte źródło uwierzytelnienia. Wariant `apiKey` przenosi klucz API, wariant
+ * `apiKeyHelper` dostawcę klucza z polecenia, a wariant `token` dostawcę tokenu; każdy wariant
+ * zawiera adres usługi.
+ */
 type ResolvedAuth =
   | { kind: "apiKey"; apiKey: string; url: string }
   | { kind: "apiKeyHelper"; helper: ApiKeyHelper; url: string }
   | { kind: "token"; provider: TokenProvider; url: string };
 
+/** Nazwa wybranego źródła uwierzytelnienia albo wartość `none`, gdy źródła nie ustalono. */
 type AuthSourceName = "api-key-helper" | "api-key" | "env" | "fd" | "credentials-store" | "gateway-session" | "none";
 
+/**
+ * Zależności wyboru źródła wstrzykiwane na potrzeby testów oraz konfiguracji. Pole `readFd`
+ * dostarcza odczyt deskryptora pliku; pole `home` katalog domowy; pole `now` źródło czasu; pole
+ * `apiKeyHelper` treść polecenia pobierania klucza; pole `cwd` katalog roboczy polecenia.
+ */
 interface SourceDeps {
   readFd?: (fd: number) => string;
   home?: () => string;
   now?: () => number;
-  /** Polecenie apiKeyHelper z ustawień; pierwszeństwo przed kluczem ze środowiska, jak w pierwowzorze. */
+  /** Polecenie apiKeyHelper z konfiguracji; ma pierwszeństwo przed kluczem pobieranym ze środowiska. */
   apiKeyHelper?: string;
   cwd?: string;
 }
 
+/**
+ * Odczytuje token z deskryptora pliku wskazanego napisem liczbowym.
+ *
+ * @param raw Napis zawierający numer deskryptora pliku.
+ * @param readFd Funkcja odczytująca zawartość deskryptora pliku.
+ * @returns Odczytany token pozbawiony białych znaków z początku i końca.
+ * @throws DanacoError o kodzie AUTH_TOKEN_FD_INVALID, gdy napis nie reprezentuje nieujemnej liczby
+ *   całkowitej.
+ */
 function readDescriptor(raw: string, readFd: (fd: number) => string): string {
   const fd = Number(raw);
   if (!Number.isInteger(fd) || fd < 0) throw new DanacoError("AUTH_TOKEN_FD_INVALID", "token file descriptor is not a non-negative integer");
   return readFd(fd).trim();
 }
 
-/** Magazyn OAuth wchodzi w grę tylko wtedy, gdy znany jest identyfikator klienta. */
+/**
+ * Wybiera źródło uwierzytelnienia zgodnie z ustaloną kolejnością pierwszeństwa.
+ *
+ * Magazyn OAuth jest brany pod uwagę wyłącznie wtedy, gdy znany jest identyfikator klienta.
+ *
+ * @param keys Zestaw kluczy konfiguracji sektora.
+ * @param deps Zależności wyboru źródła.
+ * @returns Rozstrzygnięte źródło uwierzytelnienia albo wartość null, gdy żadne źródło nie jest
+ *   dostępne.
+ * @throws DanacoError o kodzie AUTH_TOKEN_FD_INVALID, gdy wskazany deskryptor pliku jest
+ *   nieprawidłowy.
+ */
 function resolveAuth(keys: SectorKeys, deps: SourceDeps = {}): ResolvedAuth | null {
   const url = keys.apiUrl ?? keys.gatewayUrl;
   if (deps.apiKeyHelper)
@@ -79,6 +118,12 @@ function resolveAuth(keys: SectorKeys, deps: SourceDeps = {}): ResolvedAuth | nu
   return null;
 }
 
+/**
+ * Ustala nazwę źródła uwierzytelnienia na podstawie rozstrzygniętego wyniku.
+ *
+ * @param auth Rozstrzygnięte źródło uwierzytelnienia albo wartość null.
+ * @returns Nazwa źródła; wartość `none`, gdy źródła nie ustalono.
+ */
 function authSourceName(auth: ResolvedAuth | null): AuthSourceName {
   if (!auth) return "none";
   if (auth.kind === "apiKeyHelper") return "api-key-helper";
@@ -88,3 +133,11 @@ function authSourceName(auth: ResolvedAuth | null): AuthSourceName {
 
 export type { ResolvedAuth, AuthSourceName, SourceDeps };
 export { resolveAuth, readDescriptor, authSourceName };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

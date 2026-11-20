@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Dziennik żądań i dziennik limitów kont w formacie wierszy JSON.
-// Wpisy nie zawierają treści żądań ani odpowiedzi, tokenów kont ani poświadczeń sesji.
+// -----------------------------------------------------------------------------
+// Moduł: gateway/log (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł prowadzi dziennik żądań oraz dziennik limitów kont w formacie kolejnych
+//   wierszy JSON. Wpisy nie zawierają treści żądań ani odpowiedzi, tokenów kont ani poświadczeń
+//   sesji, a plik dziennika jest otwierany przy każdym wpisie, aby umożliwić zewnętrzną rotację bez
+//   sygnałów do procesu.
+// Zależności: procedury systemu plików oraz procedury składania ścieżek środowiska wykonawczego.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { chmodSync, closeSync, fstatSync, openSync, readdirSync, statSync, unlinkSync, writeSync, constants } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -72,13 +77,24 @@ const REQUEST_FIELDS = [
   "cache_creation_input_tokens",
 ] as const;
 
+/** Zestaw pól pojedynczego wpisu dziennika żądań; wszystkie pola są opcjonalne. */
 type RequestFields = Partial<Record<(typeof REQUEST_FIELDS)[number], string | number | null>>;
 
+/**
+ * Dziennik żądań utrwalany w pliku w formacie kolejnych wierszy JSON. Każdy wpis jest dopisywany na
+ * końcu pliku, a przeterminowane pliki dziennika są usuwane w ramach okresowego porządkowania.
+ */
 class RequestLog {
   readonly path: string;
   readonly #retentionDays: number;
   #lastCleanup = 0;
 
+  /**
+   * Tworzy dziennik żądań utrwalany pod wskazaną ścieżką.
+   *
+   * @param path Ścieżka pliku dziennika żądań.
+   * @param retentionDays Liczba dni, przez którą zachowywane są przeniesione pliki dziennika.
+   */
   constructor(path: string, retentionDays = 30) {
     this.path = path;
     this.#retentionDays = retentionDays;
@@ -135,11 +151,22 @@ class RequestLog {
 
 const LIMIT_FIELDS = ["time", "event", "account", "model", "window", "reset", "until", "reason"] as const;
 
+/** Zestaw pól pojedynczego wpisu dziennika limitów kont; wszystkie pola są opcjonalne. */
 type LimitFields = Partial<Record<(typeof LIMIT_FIELDS)[number], string | number | null>>;
 
+/**
+ * Dziennik limitów kont utrwalany w pliku w formacie kolejnych wierszy JSON. Każdy wpis jest
+ * dopisywany na końcu pliku, a terminy wyrażone w sekundach epoki są zapisywane jako czas
+ * uniwersalny.
+ */
 class LimitsLog {
   readonly path: string;
 
+  /**
+   * Tworzy dziennik limitów kont utrwalany pod wskazaną ścieżką.
+   *
+   * @param path Ścieżka pliku dziennika limitów kont.
+   */
   constructor(path: string) {
     this.path = path;
   }
@@ -159,3 +186,11 @@ class LimitsLog {
 
 export { LimitsLog, RequestLog, appendLine, isoTime, systemEvent };
 export type { LimitFields, RequestFields };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

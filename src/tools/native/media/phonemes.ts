@@ -1,10 +1,23 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: phonemes (sektor narzędzi natywnych mediów Danaco Code).
+// Odpowiedzialność: moduł zamienia tekst polski na zdania w zapisie fonemów IPA stosowanym przez
+//   głosy syntezy mowy; rozwija zapisy liczbowe, dzieli tekst na zdania i frazy, przekształca
+//   litery i dwuznaki na głoski, rozstrzyga samogłoski nosowe, upodobnienia dźwięczności oraz
+//   akcent wyrazowy.
+// Zależności: funkcja rozwijania zapisów liczbowych z modułu `numbers`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { expandNumbers } from "./numbers.ts";
 
-/** Głoska w zapisie IPA; `yields` oznacza „w” i „rz”, które ubezdźwięczniają się po głosce bezdźwięcznej. */
+/**
+ * Pojedyncza głoska w zapisie IPA. Pole `s` zawiera zapis głoski, pole `yields` oznacza głoski
+ * odpowiadające literom „w” oraz „rz”, które ubezdźwięczniają się po głosce bezdźwięcznej, a pole
+ * `liquid` głoskę odpowiadającą literze „ł”, która zanika między spółgłoskami.
+ */
 interface Unit {
   s: string;
   yields?: boolean;
@@ -12,6 +25,10 @@ interface Unit {
   liquid?: boolean;
 }
 
+/**
+ * Wynik rozpoznania fragmentu zapisu wyrazu. Pole `units` zawiera rozpoznane głoski, a pole
+ * `length` liczbę liter wyrazu pokrytych przez to rozpoznanie.
+ */
 interface Scan {
   units: Unit[];
   length: number;
@@ -46,18 +63,44 @@ const LETTER_NAMES: Record<string, string> = {
 };
 const SENTENCE_LIMIT = 280;
 
+/**
+ * Sprawdza, czy litera jest samogłoską.
+ *
+ * @param letter Badana litera albo wartość nieokreślona.
+ * @returns Wartość logiczna informująca, czy litera jest samogłoską.
+ */
 function isVowelLetter(letter: string | undefined): boolean {
   return letter !== undefined && letter !== "" && VOWEL_LETTERS.includes(letter);
 }
 
+/**
+ * Sprawdza, czy głoska jest samogłoską.
+ *
+ * @param unit Badana głoska albo wartość nieokreślona.
+ * @returns Wartość logiczna informująca, czy głoska jest samogłoską.
+ */
 function isVowel(unit: Unit | undefined): boolean {
   return unit !== undefined && VOWEL_SOUNDS.includes(unit.s[0] ?? " ");
 }
 
+/**
+ * Tworzy listę głosek z zapisu rozdzielonego spacjami, nadając każdej wspólne znaczniki.
+ *
+ * @param text Zapis głosek rozdzielonych spacjami.
+ * @param flags Wspólne znaczniki nadawane każdej głosce.
+ * @returns Lista głosek.
+ */
 function units(text: string, flags: Partial<Unit> = {}): Unit[] {
   return text.split(" ").map((s) => ({ s, ...flags }));
 }
 
+/**
+ * Rozpoznaje spółgłoskę zmiękczaną przez następującą literę „i” na zadanej pozycji wyrazu.
+ *
+ * @param word Zapis wyrazu.
+ * @param index Pozycja w wyrazie, od której prowadzone jest rozpoznanie.
+ * @returns Wynik rozpoznania albo wartość `null`, gdy wzorzec nie pasuje.
+ */
 function scanSoft(word: string, index: number): Scan | null {
   for (const [letters, soft] of SOFT) {
     if (!word.startsWith(letters + "i", index)) continue;
@@ -67,6 +110,13 @@ function scanSoft(word: string, index: number): Scan | null {
   return null;
 }
 
+/**
+ * Rozpoznaje dwuznak na zadanej pozycji wyrazu, uwzględniając wyjątki wymowy.
+ *
+ * @param word Zapis wyrazu.
+ * @param index Pozycja w wyrazie, od której prowadzone jest rozpoznanie.
+ * @returns Wynik rozpoznania albo wartość `null`, gdy żaden dwuznak nie pasuje.
+ */
 function scanDigraph(word: string, index: number): Scan | null {
   for (const [letters, sound] of DIGRAPHS) {
     if (!word.startsWith(letters, index)) continue;
@@ -77,6 +127,13 @@ function scanDigraph(word: string, index: number): Scan | null {
   return null;
 }
 
+/**
+ * Rozpoznaje spółgłoskę przed literą „i” oznaczającą zmiękczenie albo głoskę „j”.
+ *
+ * @param word Zapis wyrazu.
+ * @param index Pozycja w wyrazie, od której prowadzone jest rozpoznanie.
+ * @returns Wynik rozpoznania albo wartość `null`, gdy wzorzec nie pasuje.
+ */
 function scanGlide(word: string, index: number): Scan | null {
   const letter = word[index] ?? "";
   if (word[index + 1] !== "i") return null;
@@ -86,7 +143,14 @@ function scanGlide(word: string, index: number): Scan | null {
   return { units: units(sound, letter === "w" ? { yields: true } : {}), length: beforeVowel ? 2 : 1 };
 }
 
-/** Połączenia „au” i „eu” wymawiane jak dwugłoska w wyrazach zapożyczonych. */
+/**
+ * Sprawdza, czy połączenie „au” albo „eu” jest wymawiane jak dwugłoska, co zachodzi w wyrazach
+ * zapożyczonych.
+ *
+ * @param word Zapis wyrazu.
+ * @param index Pozycja pierwszej litery połączenia.
+ * @returns Wartość logiczna informująca, czy połączenie jest dwugłoską.
+ */
 function isDiphthong(word: string, index: number): boolean {
   const letter = word[index];
   if (word[index + 1] !== "u") return false;
@@ -94,6 +158,13 @@ function isDiphthong(word: string, index: number): boolean {
   return letter === "e" && word[index - 1] !== "i" && !word.endsWith("eum") && !word.startsWith("eusz", index);
 }
 
+/**
+ * Rozpoznaje pojedynczą literę wyrazu na zadanej pozycji, uwzględniając wyjątki wymowy.
+ *
+ * @param word Zapis wyrazu.
+ * @param index Pozycja rozpoznawanej litery.
+ * @returns Wynik rozpoznania pojedynczej litery.
+ */
 function scanPlain(word: string, index: number): Scan {
   const letter = word[index] ?? "";
   if (letter === "x") return { units: units("k s"), length: 1 };
@@ -105,6 +176,13 @@ function scanPlain(word: string, index: number): Scan {
   return { units: sound === undefined ? [] : units(sound), length: 1 };
 }
 
+/**
+ * Przekształca zapis wyrazu na listę głosek, kolejno rozpoznając zmiękczenia, dwuznaki, połączenia
+ * z literą „i” oraz pojedyncze litery.
+ *
+ * @param word Zapis wyrazu.
+ * @returns Lista głosek wyrazu.
+ */
 function scanWord(word: string): Unit[] {
   const found: Unit[] = [];
   let index = 0;
@@ -116,11 +194,23 @@ function scanWord(word: string): Unit[] {
   return found;
 }
 
+/**
+ * Zwraca podstawowy zapis głoski bez znaku zmiękczenia.
+ *
+ * @param unit Głoska źródłowa.
+ * @returns Podstawowy zapis głoski.
+ */
 function base(unit: Unit): string {
   return unit.s.endsWith("ʲ") ? unit.s.slice(0, -1) : unit.s;
 }
 
-/** Dźwięczność spółgłoski właściwej; `null` dla samogłosek i spółgłosek półotwartych. */
+/**
+ * Określa dźwięczność spółgłoski właściwej.
+ *
+ * @param unit Badana głoska albo wartość nieokreślona.
+ * @returns Wartość logiczna dźwięczności albo wartość `null` dla samogłosek oraz spółgłosek
+ *   półotwartych.
+ */
 function voicing(unit: Unit | undefined): boolean | null {
   if (unit === undefined) return null;
   const sound = base(unit);
@@ -128,12 +218,25 @@ function voicing(unit: Unit | undefined): boolean | null {
   return VOICED[sound] !== undefined || VOICELESS_ONLY.includes(sound) ? false : null;
 }
 
+/**
+ * Ustawia dźwięczność głoski, zamieniając jej zapis na odpowiednik dźwięczny albo bezdźwięczny.
+ *
+ * @param unit Głoska, której dźwięczność jest ustawiana.
+ * @param voiced Wartość logiczna określająca dźwięczność docelową.
+ * @returns Brak wartości; funkcja zmienia zapis głoski.
+ */
 function setVoicing(unit: Unit, voiced: boolean): void {
   const sound = base(unit);
   const changed = voiced ? VOICED[sound] : DEVOICED[sound];
   if (changed !== undefined) unit.s = changed + unit.s.slice(sound.length);
 }
 
+/**
+ * Usuwa głoskę odpowiadającą literze „ł”, gdy występuje między spółgłoskami.
+ *
+ * @param found Lista głosek wyrazu.
+ * @returns Lista głosek po usunięciu zanikających głosek półotwartych.
+ */
 function dropLiquid(found: Unit[]): Unit[] {
   return found.filter((unit, index) => {
     if (unit.liquid !== true || index === 0 || isVowel(found[index - 1])) return true;
@@ -141,7 +244,14 @@ function dropLiquid(found: Unit[]): Unit[] {
   });
 }
 
-/** Zapis samogłoski nosowej zależnie od następnej głoski. */
+/**
+ * Wyznacza zapis samogłoski nosowej zależnie od następnej głoski oraz położenia w wyrazie.
+ *
+ * @param vowel Podstawowy zapis samogłoski.
+ * @param next Następna głoska albo wartość nieokreślona.
+ * @param final Znacznik położenia samogłoski na końcu wyrazu.
+ * @returns Zapis samogłoski nosowej.
+ */
 function nasal(vowel: string, next: Unit | undefined, final: boolean): string {
   if (next === undefined) return final && vowel === "ɛ" ? "ɛ" : vowel + "̃";
   const sound = base(next);
@@ -152,6 +262,13 @@ function nasal(vowel: string, next: Unit | undefined, final: boolean): string {
   return sound === "l" || sound === "w" ? vowel : vowel + "̃";
 }
 
+/**
+ * Rozstrzyga zapis samogłosek nosowych oraz upodobnienia głoski nosowej przed spółgłoskami
+ * tylnojęzykowymi.
+ *
+ * @param found Lista głosek wyrazu.
+ * @returns Lista głosek z rozstrzygniętymi samogłoskami nosowymi.
+ */
 function resolveNasals(found: Unit[]): Unit[] {
   const resolved: Unit[] = [];
   found.forEach((unit, index) => {
@@ -165,7 +282,13 @@ function resolveNasals(found: Unit[]): Unit[] {
   return resolved;
 }
 
-/** Upodobnienie dźwięczności w grupie spółgłosek; `finalVoiced` ustala dźwięczność wygłosu. */
+/**
+ * Przeprowadza upodobnienie dźwięczności w grupie spółgłosek oraz ustala dźwięczność wygłosu.
+ *
+ * @param found Lista głosek wyrazu modyfikowana w miejscu.
+ * @param finalVoiced Dźwięczność wygłosu albo wartość `null`, gdy nie jest narzucona.
+ * @returns Brak wartości; funkcja modyfikuje dźwięczność głosek.
+ */
 function assimilate(found: Unit[], finalVoiced: boolean | null): void {
   const last = found[found.length - 1];
   if (last !== undefined && finalVoiced !== null && voicing(last) !== null) setVoicing(last, finalVoiced);
@@ -180,11 +303,23 @@ function assimilate(found: Unit[], finalVoiced: boolean | null): void {
   }
 }
 
-/** Dwie jednakowe zwarto-szczelinowe obok siebie wymawia się jak jedną. */
+/**
+ * Scala dwie jednakowe głoski zwarto-szczelinowe występujące obok siebie w jedną.
+ *
+ * @param found Lista głosek wyrazu.
+ * @returns Lista głosek po scaleniu powtórzonych głosek zwarto-szczelinowych.
+ */
 function mergeDoubles(found: Unit[]): Unit[] {
   return found.filter((unit, index) => !(["dʑ", "tɕ"].includes(unit.s) && found[index - 1]?.s === unit.s));
 }
 
+/**
+ * Wyznacza pozycję akcentowanej samogłoski wyrazu.
+ *
+ * @param word Zapis wyrazu.
+ * @param found Lista głosek wyrazu.
+ * @returns Pozycja akcentowanej głoski albo wartość minus jeden, gdy wyraz nie nosi akcentu.
+ */
 function stressIndex(word: string, found: Unit[]): number {
   const vowels: number[] = [];
   found.forEach((unit, index) => {
@@ -196,13 +331,26 @@ function stressIndex(word: string, found: Unit[]): number {
   return vowels[vowels.length - fromEnd] ?? -1;
 }
 
+/**
+ * Ustala dźwięczność wygłosu wyrazu z uwzględnieniem przyimków oraz początku wyrazu następnego.
+ *
+ * @param word Zapis wyrazu.
+ * @param next Lista głosek wyrazu następnego albo wartość nieokreślona.
+ * @returns Dźwięczność wygłosu albo wartość `null`, gdy nie jest narzucona.
+ */
 function finalVoicing(word: string, next: Unit[] | undefined): boolean | null {
   const following = voicing(next?.[0]);
   if (PREPOSITIONS.includes(word)) return next === undefined || following === false ? false : null;
   return following === true;
 }
 
-/** Zamienia wyrazy jednej frazy na zapis IPA z akcentem; upodobnienia sięgają granic wyrazów. */
+/**
+ * Zamienia wyrazy jednej frazy na zapis IPA z akcentem, przy czym upodobnienia dźwięczności
+ * sięgają granic wyrazów.
+ *
+ * @param words Lista wyrazów frazy.
+ * @returns Lista wyrazów w zapisie IPA z zaznaczonym akcentem.
+ */
 function phrasePhonemes(words: string[]): string[] {
   const scanned = words.map((word) => resolveNasals(dropLiquid(scanWord(word))));
   for (let index = scanned.length - 1; index >= 0; index -= 1) assimilate(scanned[index]!, finalVoicing(words[index]!, scanned[index + 1]));
@@ -212,13 +360,26 @@ function phrasePhonemes(words: string[]): string[] {
   });
 }
 
-/** Skrótowiec bez samogłosek jest odczytywany literami. */
+/**
+ * Rozwija skrótowiec bez samogłosek na nazwy kolejnych liter; pozostałe wyrazy pozostawia bez
+ * zmian.
+ *
+ * @param token Wyraz albo skrótowiec.
+ * @returns Lista wyrazów: nazwy liter skrótowca albo pojedynczy wyraz zapisany małymi literami.
+ */
 function spellOut(token: string): string[] {
   const letters = token.toLowerCase();
   const acronym = token.length >= 2 && token.length <= 5 && token === token.toUpperCase() && ![...letters].some((letter) => isVowelLetter(letter));
   return acronym ? [...letters].map((letter) => LETTER_NAMES[letter] ?? letter) : [letters];
 }
 
+/**
+ * Zamienia zdanie na zapis fonemów IPA, grupując wyrazy we frazy rozdzielane znakami
+ * interpunkcyjnymi.
+ *
+ * @param sentence Zapis zdania.
+ * @returns Zapis zdania w fonemach IPA wraz z zachowaną interpunkcją.
+ */
 function sentencePhonemes(sentence: string): string {
   const tokens = sentence.match(/\p{L}+|[,.;:!?]/gu) ?? [];
   const parts: string[] = [];
@@ -238,7 +399,12 @@ function sentencePhonemes(sentence: string): string {
   return parts.join(" ").trim();
 }
 
-/** Dzieli zdanie dłuższe niż limit w miejscach przecinków albo odstępów. */
+/**
+ * Dzieli zdanie przekraczające przyjęty limit długości w miejscach przecinków albo odstępów.
+ *
+ * @param sentence Zapis zdania.
+ * @returns Lista części zdania nieprzekraczających limitu długości.
+ */
 function limitLength(sentence: string): string[] {
   const pieces: string[] = [];
   let rest = sentence;
@@ -253,13 +419,33 @@ function limitLength(sentence: string): string[] {
   return pieces;
 }
 
+/**
+ * Dzieli tekst na zdania po znakach końca zdania oraz po przejściach do nowego wiersza, dzieląc
+ * nadmiernie długie zdania na części.
+ *
+ * @param text Zapis tekstu.
+ * @returns Lista zdań i ich części.
+ */
 function splitSentences(text: string): string[] {
   return text.split(/(?<=[.!?…])\s+|\n+/).map((sentence) => sentence.trim()).filter((sentence) => sentence !== "").flatMap(limitLength);
 }
 
-/** Zamienia tekst polski na zdania w zapisie fonemów IPA używanym przez głosy syntezy. */
+/**
+ * Zamienia tekst polski na zdania w zapisie fonemów IPA stosowanym przez głosy syntezy mowy.
+ *
+ * @param text Zapis tekstu źródłowego.
+ * @returns Lista zdań w zapisie fonemów IPA, z pominięciem zdań pozbawionych liter.
+ */
 function phonemize(text: string): string[] {
   return splitSentences(expandNumbers(text)).map(sentencePhonemes).filter((sentence) => /\p{L}/u.test(sentence));
 }
 
 export { phonemize, phrasePhonemes, splitSentences };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

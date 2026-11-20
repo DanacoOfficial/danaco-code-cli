@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Rozbiór i zapis tekstowy reguły uprawnień: sama nazwa narzędzia albo Narzędzie(specyfikator) ze
-// znakami ucieczki. Błędny zapis daje błąd, nigdy regułę domyślną.
+// -----------------------------------------------------------------------------
+// Moduł: rule-syntax (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł rozbiera i zapisuje tekstową postać reguły uprawnień obejmującą samą
+//   nazwę narzędzia albo postać „Narzędzie(specyfikator)” ze znakami ucieczki; niepoprawny zapis daje
+//   wynik błędu, nigdy reguły domyślnej.
+// Zależności: moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, a także
+//   z typów kodeka i reguły modułu types.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -71,7 +76,15 @@ function toolOnly(name: string, effect: RuleEffect | undefined, text: string): R
   return tool.ok ? ok({ tool: tool.value }) : tool;
 }
 
-/** Rozbiera zapis reguły; skutek `allow` włącza kontrolę gwiazdki w nazwie narzędzia. */
+/**
+ * Rozbiera tekstowy zapis reguły uprawnień do postaci wartości reguły. Zapis obejmuje samą nazwę
+ * narzędzia albo postać „Narzędzie(specyfikator)” ze znakami ucieczki. Skutek „allow” włącza kontrolę
+ * gwiazdki w nazwie narzędzia.
+ *
+ * @param text Tekstowy zapis reguły.
+ * @param effect Opcjonalny skutek reguły wpływający na kontrolę gwiazdki.
+ * @returns Wynik pomyślny z wartością reguły albo wynik błędu z opisem niepoprawnego zapisu.
+ */
 function parseRule(text: string, effect?: RuleEffect): Result<RuleValue, RuleSyntaxError> {
   const trimmed = text.trim();
   if (trimmed === "") return failure("empty", "the rule is empty", text);
@@ -90,13 +103,30 @@ function parseRule(text: string, effect?: RuleEffect): Result<RuleValue, RuleSyn
   return ok({ tool: tool.value, content: unescapeContent(raw) });
 }
 
-/** Zapis odwrotny do `parseRule`; reguła bez specyfikatora to sama nazwa narzędzia. */
+/**
+ * Zapisuje wartość reguły w postaci tekstowej, stanowiącej operację odwrotną do rozbioru. Reguła bez
+ * specyfikatora jest zapisywana jako sama nazwa narzędzia.
+ *
+ * @param value Wartość reguły do zapisu.
+ * @returns Tekstowy zapis reguły.
+ */
 function formatRule(value: RuleValue): string {
   if (value.content === undefined || value.content === "") return value.tool;
   return `${value.tool}(${escapeContent(value.content)})`;
 }
 
-/** Rozbiór z wymaganym skutkiem i zapis dla modułów, które czytają i utrwalają reguły. */
+/**
+ * Kodek reguł łączący rozbiór z wymaganym skutkiem oraz zapis tekstowy, przeznaczony dla modułów,
+ * które odczytują i utrwalają reguły.
+ */
 const ruleCodec: RuleCodec = { parse: (text, effect) => parseRule(text, effect), format: formatRule };
 
 export { parseRule, formatRule, ruleCodec };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

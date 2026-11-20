@@ -1,9 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Limity żądań nakładane przed wysłaniem do dostawcy. Chronią proces przed
-// przeciążeniem przez własnych agentów i nie zastępują limitów dostawcy.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: gateway/limits (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł egzekwuje limity żądań po stronie klienta przed skierowaniem żądania
+//   do dostawcy, chroniąc proces przed przeciążeniem wynikającym z równoległej pracy wielu agentów.
+//   Limity te stanowią zabezpieczenie lokalne i nie zastępują limitów nakładanych przez dostawcę.
+// Zależności: brak zależności zewnętrznych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 /**
  * Wynik dopuszczenia; `retryAfterSeconds` jest wartością dla nagłówka Retry-After przy odmowie.
@@ -14,6 +19,14 @@ interface Admission {
   retryAfterSeconds: number;
 }
 
+/**
+ * Zestaw parametrów konfigurujących egzekwowanie limitów. Pole `perMinute` określa dopuszczalną
+ * liczbę żądań w przesuwnym oknie minutowym, pole `concurrent` dopuszczalną liczbę żądań równoległych
+ * dla pojedynczego klucza, pole `queueMax` maksymalną długość kolejki oczekujących, pole
+ * `queueTimeoutSeconds` dopuszczalny czas oczekiwania w kolejce, pole `gatewayConcurrent` globalny
+ * limit żądań równoległych w procesie, a pole `clock` źródło czasu monotonicznego wyrażonego w
+ * sekundach stosowane w testach oraz w środowisku produkcyjnym.
+ */
 interface LimitSettings {
   perMinute: number;
   concurrent: number;
@@ -23,6 +36,11 @@ interface LimitSettings {
   clock?: () => number;
 }
 
+/**
+ * Wewnętrzny rekord oczekującego w kolejce. Pole `key` wiąże oczekującego z kluczem limitowania,
+ * pole `resolve` rozstrzyga obietnicę dopuszczenia, a pole `done` zapobiega podwójnemu rozstrzygnięciu
+ * przy współbieżnym przebudzeniu i upływie czasu oczekiwania.
+ */
 interface Waiter {
   key: string;
   resolve: (admitted: boolean) => void;
@@ -48,6 +66,13 @@ class ClientLimits {
   #waiters: Waiter[] = [];
   #total = 0;
 
+  /**
+   * Tworzy instancję egzekwującą limity na podstawie przekazanej konfiguracji. Pola opcjonalne
+   * przyjmują wartości domyślne: pusta kolejka oczekujących, brak limitu oczekiwania, praktycznie
+   * nieograniczony limit globalny oraz zegar oparty na czasie monotonicznym procesu.
+   *
+   * @param settings Konfiguracja limitów opisana typem `LimitSettings`.
+   */
   constructor(settings: LimitSettings) {
     this.#perMinute = settings.perMinute;
     this.#concurrent = settings.concurrent;
@@ -70,7 +95,20 @@ class ClientLimits {
     this.#total += 1;
   }
 
-  /** `limits` zastępuje limity domyślne klucza do chwili, gdy klucz nie ma już żadnych żądań. */
+  /**
+   * Ubiega się o dopuszczenie żądania powiązanego z kluczem. Procedura sprawdza kolejno okno
+   * minutowe oraz limit równoległości; żądanie przekraczające okno minutowe jest odrzucane bez
+   * kolejkowania, natomiast żądanie przekraczające limit równoległości oczekuje w kolejnosci
+   * przyjścia, o ile kolejka nie jest pełna, a czas oczekiwania jest dodatni.
+   *
+   * @param key Klucz limitowania identyfikujący konto albo inny zakres wspólnego limitu.
+   * @param limits Opcjonalna para zastępująca limity domyślne klucza do chwili, w której klucz
+   *   przestaje mieć aktywne żądania oraz wpisy w oknie minutowym.
+   * @returns Obietnica wyniku dopuszczenia; przy odmowie pole `retryAfterSeconds` wskazuje zalecany
+   *   czas odczekania przed ponowieniem.
+   * @remarks Procedura modyfikuje stan wewnętrzny instancji: okno minutowe, licznik żądań w toku
+   *   oraz kolejkę oczekujących.
+   */
   async enter(key: string, limits?: [perMinute: number, concurrent: number]): Promise<Admission> {
     if (limits) this.#overrides.set(key, limits);
     const perMinute = this.#limitsFor(key)[0];
@@ -121,7 +159,16 @@ class ClientLimits {
     });
   }
 
-  /** Klucz bez trwających żądań i bez wpisów w oknie traci zastąpione limity. */
+  /**
+   * Zwalnia dopuszczenie żądania powiązanego z kluczem po jego zakończeniu, zmniejszając licznik
+   * żądań w toku dla klucza oraz licznik globalny i przebudzając oczekujących, których można
+   * dopuścić. Klucz pozbawiony aktywnych żądań oraz wpisów w oknie minutowym traci limity
+   * zastępcze przypisane wcześniej przez procedurę `enter`.
+   *
+   * @param key Klucz limitowania, dla którego żądanie zostało zakończone.
+   * @remarks Procedura modyfikuje stan wewnętrzny instancji i może rozstrzygnąć obietnice
+   *   oczekujących w kolejce.
+   */
   leave(key: string): void {
     const count = (this.#inflight.get(key) ?? 0) - 1;
     if (count > 0) this.#inflight.set(key, count);
@@ -150,6 +197,12 @@ class ClientLimits {
     }
   }
 
+  /**
+   * Zwraca migawkę bieżącego obciążenia instancji złożoną z liczby żądań w toku w całym procesie
+   * oraz liczby oczekujących w kolejce.
+   *
+   * @returns Obiekt z polami `inflight` oraz `queued` opisującymi aktualny stan obciążenia.
+   */
   state(): { inflight: number; queued: number } {
     return { inflight: this.#total, queued: this.#waiters.length };
   }
@@ -157,3 +210,11 @@ class ClientLimits {
 
 export { ClientLimits };
 export type { Admission, LimitSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

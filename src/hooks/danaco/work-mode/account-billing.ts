@@ -1,11 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/account-billing.
 //
-// Widoki poleceń grup account i billing dla Danaco Official. Dane pochodzą z widoku kont bramy, z
-// transkryptów sesji i z cennika; polecenia bez wsparcia w bramie wypisują, czego brakuje, i nie
-// zmieniają stanu.
+// Odpowiedzialność: moduł składa widoki poleceń kont i rozliczeń przeznaczone dla Danaco Official.
+// Dane pochodzą z widoku kont bramy, z transkryptów sesji oraz z cennika; polecenia bez wsparcia w
+// bramie wypisują brakujące dane i nie zmieniają stanu.
+//
+// Zależności: typ Clock, moduł shared/python-json, typ HookMessages oraz moduły pomocnicze work-mode.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import type { Clock } from "../../../shared/clock.ts";
 import { compareCodePoints } from "../../../shared/python-json.ts";
@@ -446,3 +450,8 @@ async function render(command: string, sessionId: string, transcript: string, ag
 
 export { DETAIL_TURNS, SHOWN, MISSING, ALL, usd, int, share, remaining, accountList, accountInfo, accountUsage, accountBalance, accountRefresh, costTable, costView, billing, billingSession, billingModel, billingSummary, lastTurns, billingDetail, billingExport, missing, render };
 export type { BillingGateway, BillingReports, BillingCost, BillingDeps, PeriodTotal, Turn };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,10 +1,14 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Dopasowanie ścieżki do wzorca w stylu gitignore względem katalogu podstawy: gwiazdka, podwójna
-// gwiazdka, znak zapytania i klasy znaków. Wzorzec nie jest zamieniany na wyrażenie regularne.
+// -----------------------------------------------------------------------------
+// Moduł: glob (sektor uprawnień Danaco Code).
+// Odpowiedzialność: moduł dopasowuje ścieżkę do wzorca w stylu gitignore względem katalogu podstawy,
+//   obsługując gwiazdkę, podwójną gwiazdkę, znak zapytania oraz klasy znaków; wzorzec nie jest
+//   zamieniany na wyrażenie regularne.
+// Zależności: moduł nie korzysta z innych modułów.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 interface ClassRange {
   from: number;
@@ -169,7 +173,15 @@ function segmentsUnder(path: string, base: string): string[] | undefined {
   return root.every((name, index) => target[index] === name) ? target.slice(root.length) : undefined;
 }
 
-/** Czy ścieżka bezwzględna pasuje do wzorca liczonego od `base`; wzorzec bez ukośnika pasuje na dowolnej głębokości. */
+/**
+ * Sprawdza, czy ścieżka bezwzględna pasuje do wzorca liczonego od katalogu podstawy. Wzorzec bez
+ * ukośnika pasuje na dowolnej głębokości poniżej podstawy.
+ *
+ * @param pattern Wzorzec w stylu gitignore.
+ * @param path Ścieżka bezwzględna poddawana dopasowaniu.
+ * @param base Katalog podstawy, względem którego liczony jest wzorzec.
+ * @returns Wartość logiczna „prawda”, gdy ścieżka pasuje do wzorca.
+ */
 function matchGlob(pattern: string, path: string, base: string): boolean {
   const target = segmentsUnder(path, base);
   if (target === undefined) return false;
@@ -181,3 +193,11 @@ function matchGlob(pattern: string, path: string, base: string): boolean {
 }
 
 export { matchGlob };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

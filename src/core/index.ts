@@ -1,8 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Publiczny punkt wejścia rdzenia sesji: ponowny eksport wszystkich modułów sektora core.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: core/index (publiczny punkt wejścia sektora core Danaco Code).
+// Odpowiedzialność: moduł stanowi zbiorczy punkt wejścia rdzenia sesji i ponownie eksportuje
+//   publiczne symbole wszystkich modułów sektora core, aby konsumenci korzystali z jednej,
+//   stabilnej ścieżki importu zamiast odwoływać się do poszczególnych plików składowych.
+// Zależności: wszystkie moduły sektora core wymienione w instrukcjach ponownego eksportu poniżej.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 export * from "./keys.ts";
 export * from "./errors.ts";
@@ -28,3 +34,11 @@ export * from "./content-store.ts";
 export * from "./snapshot.ts";
 export * from "./derivation.ts";
 export * from "./session-env.ts";
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -3,9 +3,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Logowanie OAuth do serwerów MCP: kod autoryzacji z PKCE przez port zwrotny, wymiana i
-// odświeżanie tokenu przez wstrzyknięty dostęp sieciowy oraz magazyn tokenów w pliku 0600.
-// Sekrety są redagowane w podglądzie i dzienniku; żaden token nie trafia do logu w postaci jawnej.
+// Moduł: logowanie OAuth do serwerów programowych.
+// Odpowiedzialność: moduł przeprowadza logowanie OAuth do serwerów programowych metodą kodu autoryzacji z
+// mechanizmem PKCE przez port wywołania zwrotnego, wymienia kod autoryzacji na token dostępu oraz odświeża
+// token przez dostarczony dostęp sieciowy, a tokeny utrwala w pliku z prawami dostępu 0600. Wartości
+// poufne są maskowane w obrazie przeznaczonym do podglądu, aby żaden token nie został ujawniony w postaci jawnej.
+// Zależności: moduł korzysta z funkcji createHash modułu node:crypto, z funkcji systemu plików modułu
+// node:fs, z funkcji dirname modułu node:path, z funkcji homedir modułu node:os, z funkcji err, ok i
+// writeFileAtomicSync oraz typów Clock i Result modułu shared, z typu EnvSource modułu config, z typu portu
+// sieciowego oraz z odczytu konfiguracji OAuth.
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -17,13 +23,16 @@ import type { EnvSource } from "../config/index.ts";
 import type { NetworkPort } from "./transport-types.ts";
 import { readProgramsOauth } from "./mcp-keys.ts";
 
+/** Kod błędu OAuth klasyfikujący przyczynę niepowodzenia logowania albo operacji na magazynie tokenów. */
 type OAuthErrorCode = "network" | "unauthorized" | "protocol" | "config" | "state_mismatch" | "store";
 
+/** Błąd OAuth: kod oraz komunikat. */
 interface OAuthError {
   code: OAuthErrorCode;
   message: string;
 }
 
+/** Token OAuth: token dostępu oraz opcjonalny typ, token odświeżenia, czas wygaśnięcia i zakres. */
 interface OAuthToken {
   accessToken: string;
   tokenType?: string;
@@ -32,6 +41,7 @@ interface OAuthToken {
   scope?: string;
 }
 
+/** Konfiguracja serwera OAuth: adresy autoryzacji i tokenu, identyfikator klienta oraz opcjonalne zakresy, sekret klienta, adres metadanych i wskazanie zasobu. */
 interface OAuthServer {
   authorizationEndpoint: string;
   tokenEndpoint: string;
@@ -42,28 +52,33 @@ interface OAuthServer {
   resource?: string;
 }
 
+/** Magazyn tokenów OAuth: odczyt, zapis oraz usunięcie tokenu po kluczu serwera. */
 interface TokenStore {
   get(key: string): OAuthToken | undefined;
   set(key: string, token: OAuthToken): Result<void, string>;
   remove(key: string): Result<void, string>;
 }
 
+/** Para PKCE: weryfikator, wyzwanie oraz metoda wyzwania. */
 interface Pkce {
   verifier: string;
   challenge: string;
   method: "S256";
 }
 
+/** Sesja wywołania zwrotnego: adres przekierowania, oczekiwanie na kod autoryzacji oraz zamknięcie sesji. */
 interface CallbackSession {
   readonly redirectUri: string;
   waitForCode(expectedState: string, signal?: AbortSignal): Promise<Result<string, OAuthError>>;
   close(): void;
 }
 
+/** Port wywołania zwrotnego nasłuchujący na wskazanym porcie i zwracający sesję wywołania zwrotnego. */
 interface CallbackPort {
   listen(port: number): Promise<Result<CallbackSession, OAuthError>>;
 }
 
+/** Zależności logowania: dostęp sieciowy, zegar, magazyn tokenów, port wywołania zwrotnego, generator losowy oraz opcjonalne otwarcie adresu. */
 interface AuthorizeDeps {
   network: NetworkPort;
   clock: Clock;
@@ -73,6 +88,7 @@ interface AuthorizeDeps {
   openUrl?: (url: string) => void;
 }
 
+/** Opcje logowania: nazwa serwera, konfiguracja serwera OAuth, port wywołania zwrotnego oraz opcjonalny sygnał przerwania. */
 interface AuthorizeOptions {
   serverName: string;
   server: OAuthServer;
@@ -80,6 +96,7 @@ interface AuthorizeOptions {
   signal?: AbortSignal;
 }
 
+/** Konfiguracja klienta OAuth: port wywołania zwrotnego, opcjonalny adres metadanych i sekret klienta oraz ścieżka magazynu tokenów. */
 interface OAuthClientConfig {
   callbackPort: number;
   clientMetadataUrl?: string;
@@ -94,19 +111,37 @@ function base64url(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
-/** Tworzy parę PKCE: weryfikator z losowych bajtów i wyzwanie jako base64url(SHA-256). */
+/**
+ * Tworzy parę PKCE: weryfikator z losowych bajtów oraz wyzwanie jako zakodowany skrót weryfikatora.
+ *
+ * @param random Generator bajtów losowych o zadanej długości.
+ * @returns Para PKCE z weryfikatorem, wyzwaniem oraz metodą wyzwania.
+ */
 function createPkce(random: (length: number) => Uint8Array): Pkce {
   const verifier = base64url(random(32));
   const challenge = base64url(new Uint8Array(createHash("sha256").update(verifier).digest()));
   return { verifier, challenge, method: "S256" };
 }
 
-/** Losowy identyfikator stanu chroniący przed podstawieniem odpowiedzi logowania. */
+/**
+ * Tworzy losowy identyfikator stanu chroniący przed podstawieniem odpowiedzi logowania.
+ *
+ * @param random Generator bajtów losowych o zadanej długości.
+ * @returns Losowy identyfikator stanu.
+ */
 function createState(random: (length: number) => Uint8Array): string {
   return base64url(random(16));
 }
 
-/** Buduje adres autoryzacji z parametrami PKCE, zakresem i opcjonalnym wskaźnikiem zasobu. */
+/**
+ * Buduje adres autoryzacji z parametrami PKCE, identyfikatorem stanu, zakresem oraz opcjonalnym wskazaniem zasobu.
+ *
+ * @param server Konfiguracja serwera OAuth zawierająca adres autoryzacji oraz identyfikator klienta.
+ * @param redirectUri Adres przekierowania, pod który serwer autoryzacji zwróci kod.
+ * @param pkce Para PKCE, z której pobierane są wyzwanie oraz metoda wyzwania.
+ * @param state Identyfikator stanu dołączany do adresu autoryzacji.
+ * @returns Adres autoryzacji w postaci łańcucha znaków.
+ */
 function buildAuthorizationUrl(server: OAuthServer, redirectUri: string, pkce: Pkce, state: string): string {
   const url = new URL(server.authorizationEndpoint);
   url.searchParams.set("response_type", "code");
@@ -120,6 +155,14 @@ function buildAuthorizationUrl(server: OAuthServer, redirectUri: string, pkce: P
   return url.toString();
 }
 
+/**
+ * Parsuje odpowiedź serwera tokenu na token OAuth, wyznaczając czas wygaśnięcia na podstawie czasu
+ * bieżącego oraz podanego okresu ważności. Niepoprawny format albo brak tokenu dostępu zwraca błąd protokołu.
+ *
+ * @param body Treść odpowiedzi serwera tokenu w formacie JSON.
+ * @param now Czas bieżący w milisekundach używany do wyznaczenia czasu wygaśnięcia.
+ * @returns Wynik pomyślny z tokenem OAuth albo wynik błędu OAuth.
+ */
 function parseTokenResponse(body: string, now: number): Result<OAuthToken, OAuthError> {
   let data: unknown;
   try {
@@ -171,7 +214,15 @@ function withClientSecret(form: Record<string, string>, server: OAuthServer): Re
   return server.clientSecret !== undefined && server.clientSecret !== "" ? { ...form, client_secret: server.clientSecret } : form;
 }
 
-/** Wymienia kod autoryzacji na token dostępu z weryfikatorem PKCE. */
+/**
+ * Wymienia kod autoryzacji na token dostępu, dołączając weryfikator PKCE oraz, gdy jest dostępny, sekret klienta.
+ *
+ * @param deps Zależności logowania udostępniające dostęp sieciowy oraz zegar.
+ * @param server Konfiguracja serwera OAuth zawierająca adres tokenu oraz identyfikator klienta.
+ * @param params Parametry wymiany: kod autoryzacji, adres przekierowania oraz weryfikator PKCE.
+ * @param signal Opcjonalny sygnał przerwania żądania.
+ * @returns Wynik pomyślny z tokenem OAuth albo wynik błędu OAuth.
+ */
 function exchangeCode(
   deps: AuthorizeDeps,
   server: OAuthServer,
@@ -185,7 +236,16 @@ function exchangeCode(
   return requestToken(deps, server, form, signal);
 }
 
-/** Odświeża token na podstawie refresh_token i zapamiętuje nowy token w magazynie. */
+/**
+ * Odświeża token na podstawie zapisanego tokenu odświeżenia i zapisuje nowy token w magazynie. Brak
+ * tokenu odświeżenia zwraca błąd konfiguracji, a niepowodzenie zapisu zwraca błąd magazynu.
+ *
+ * @param deps Zależności logowania udostępniające dostęp sieciowy, zegar oraz magazyn tokenów.
+ * @param serverName Nazwa serwera, dla którego odświeżany jest token.
+ * @param server Konfiguracja serwera OAuth zawierająca adres tokenu oraz identyfikator klienta.
+ * @param signal Opcjonalny sygnał przerwania żądania.
+ * @returns Wynik pomyślny z odświeżonym tokenem albo wynik błędu OAuth.
+ */
 async function refreshStoredToken(
   deps: AuthorizeDeps,
   serverName: string,
@@ -202,7 +262,15 @@ async function refreshStoredToken(
   return stored.ok ? ok(merged) : err({ code: "store", message: stored.error });
 }
 
-/** Przeprowadza logowanie kodem autoryzacji przez port zwrotny i zapisuje token. */
+/**
+ * Przeprowadza logowanie metodą kodu autoryzacji przez port wywołania zwrotnego: otwiera sesję, buduje
+ * adres autoryzacji, oczekuje na kod, wymienia go na token i zapisuje token w magazynie. Sesja wywołania
+ * zwrotnego jest zamykana niezależnie od wyniku.
+ *
+ * @param deps Zależności logowania udostępniające dostęp sieciowy, zegar, magazyn, port i generator losowy.
+ * @param options Opcje logowania obejmujące nazwę serwera, konfigurację serwera oraz port wywołania zwrotnego.
+ * @returns Wynik pomyślny z tokenem OAuth albo wynik błędu OAuth.
+ */
 async function authorize(deps: AuthorizeDeps, options: AuthorizeOptions): Promise<Result<OAuthToken, OAuthError>> {
   const pkce = createPkce(deps.random);
   const state = createState(deps.random);
@@ -222,24 +290,49 @@ async function authorize(deps: AuthorizeDeps, options: AuthorizeOptions): Promis
   }
 }
 
-/** Czy token wygasł względem podanego czasu z zapasem na zegar. */
+/**
+ * Rozstrzyga, czy token wygasł względem podanego czasu z uwzględnieniem zapasu na odchylenie zegara.
+ *
+ * @param token Token OAuth poddawany sprawdzeniu.
+ * @param now Czas bieżący w milisekundach.
+ * @param skewMs Zapas na odchylenie zegara w milisekundach.
+ * @returns Wartość prawdziwa, gdy token wygasł; w przeciwnym razie wartość fałszywa.
+ */
 function tokenExpired(token: OAuthToken, now: number, skewMs = 0): boolean {
   return token.expiresAt !== undefined && token.expiresAt - skewMs <= now;
 }
 
-/** Zwraca ważny token z magazynu albo nic, gdy brak go lub wygasł. */
+/**
+ * Zwraca ważny token z magazynu albo wartość nieokreśloną, gdy token nie istnieje lub wygasł.
+ *
+ * @param store Magazyn tokenów, z którego odczytywany jest token.
+ * @param serverName Nazwa serwera, dla którego pobierany jest token.
+ * @param now Czas bieżący w milisekundach.
+ * @param skewMs Zapas na odchylenie zegara w milisekundach.
+ * @returns Ważny token OAuth albo wartość nieokreśloną.
+ */
 function loadValidToken(store: TokenStore, serverName: string, now: number, skewMs = 0): OAuthToken | undefined {
   const token = store.get(serverName);
   if (token === undefined || tokenExpired(token, now, skewMs)) return undefined;
   return token;
 }
 
-/** Zastępuje wartość sekretu stałą maską; wartość pusta pozostaje pusta. */
+/**
+ * Zastępuje wartość poufną stałą maską; wartość pusta albo nieokreślona pozostaje pustym łańcuchem znaków.
+ *
+ * @param value Wartość poufna przeznaczona do zamaskowania.
+ * @returns Maska wartości poufnej albo pusty łańcuch znaków.
+ */
 function redactSecret(value: string | undefined): string {
   return value !== undefined && value !== "" ? REDACTED : "";
 }
 
-/** Zredagowany obraz tokenu do podglądu: wartości access i refresh zamaskowane. */
+/**
+ * Tworzy obraz tokenu przeznaczony do podglądu, maskując token dostępu oraz token odświeżenia.
+ *
+ * @param token Token OAuth, którego obraz jest tworzony.
+ * @returns Obraz tokenu z zamaskowanymi wartościami poufnymi.
+ */
 function redactToken(token: OAuthToken): Record<string, unknown> {
   return {
     accessToken: redactSecret(token.accessToken),
@@ -250,7 +343,12 @@ function redactToken(token: OAuthToken): Record<string, unknown> {
   };
 }
 
-/** Zredagowany obraz konfiguracji serwera: sekret klienta zamaskowany. */
+/**
+ * Tworzy obraz konfiguracji serwera OAuth przeznaczony do podglądu, maskując sekret klienta.
+ *
+ * @param server Konfiguracja serwera OAuth, której obraz jest tworzony.
+ * @returns Obraz konfiguracji serwera z zamaskowaną wartością poufną.
+ */
 function redactServer(server: OAuthServer): Record<string, unknown> {
   return {
     authorizationEndpoint: server.authorizationEndpoint,
@@ -262,11 +360,26 @@ function redactServer(server: OAuthServer): Record<string, unknown> {
   };
 }
 
+/**
+ * Rozwija przedrostek katalogu domowego w ścieżce: pojedynczy znak tyldy albo tylda z następującym
+ * ukośnikiem jest zastępowana podanym katalogiem domowym, a pozostałe ścieżki są zwracane bez zmiany.
+ *
+ * @param path Ścieżka, w której rozwijany jest przedrostek katalogu domowego.
+ * @param home Ścieżka katalogu domowego podstawiana w miejsce przedrostka.
+ * @returns Ścieżka z rozwiniętym przedrostkiem katalogu domowego.
+ */
 function expandHome(path: string, home: string): string {
   return path === "~" || path.startsWith("~/") ? home + path.slice(1) : path;
 }
 
-/** Odczytuje konfigurację OAuth; port spoza zakresu 0..65535 oznacza port efemeryczny (0). */
+/**
+ * Odczytuje konfigurację klienta OAuth z konfiguracji połączeń z programami; port wywołania zwrotnego
+ * spoza dozwolonego zakresu jest sprowadzany do portu efemerycznego.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest konfiguracja.
+ * @param home Ścieżka katalogu domowego używana do rozwinięcia ścieżki magazynu tokenów.
+ * @returns Konfiguracja klienta OAuth.
+ */
 function readOAuthConfig(env: EnvSource, home: string = homedir()): OAuthClientConfig {
   const values = readProgramsOauth(env);
   const port = Number.isFinite(values.CALLBACK_PORT) && values.CALLBACK_PORT >= 0 && values.CALLBACK_PORT <= MAX_PORT ? Math.trunc(values.CALLBACK_PORT) : 0;
@@ -309,12 +422,23 @@ function tokenStoreFrom(data: TokenData, persist: (data: TokenData) => Result<vo
   };
 }
 
-/** Magazyn tokenów tylko w pamięci; używany w testach. */
+/**
+ * Tworzy magazyn tokenów przechowywany wyłącznie w pamięci, stosowany tam, gdzie trwałość nie jest wymagana.
+ *
+ * @param initial Początkowy zestaw tokenów, kopiowany przy utworzeniu magazynu.
+ * @returns Magazyn tokenów działający w pamięci.
+ */
 function memoryTokenStore(initial: TokenData = {}): TokenStore {
   return tokenStoreFrom(structuredClone(initial), () => ok(undefined));
 }
 
-/** Magazyn tokenów utrwalany w pliku JSON z prawami 0600; katalog tworzony przy zapisie. */
+/**
+ * Tworzy magazyn tokenów utrwalany w pliku JSON z prawami dostępu 0600; katalog nadrzędny jest tworzony
+ * podczas zapisu, a wynik zapisu zgłasza ewentualny błąd operacji na pliku.
+ *
+ * @param path Ścieżka pliku, w którym utrwalane są tokeny.
+ * @returns Magazyn tokenów utrwalany w pliku.
+ */
 function fileTokenStore(path: string): TokenStore {
   const persist = (data: TokenData): Result<void, string> => {
     try {
@@ -328,7 +452,13 @@ function fileTokenStore(path: string): TokenStore {
   return tokenStoreFrom(loadTokenData(path), persist);
 }
 
-/** Otwiera plikowy magazyn tokenów dla bieżącego środowiska. */
+/**
+ * Otwiera plikowy magazyn tokenów dla ścieżki wyznaczonej z konfiguracji.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest ścieżka magazynu.
+ * @param home Ścieżka katalogu domowego używana do rozwinięcia ścieżki magazynu tokenów.
+ * @returns Plikowy magazyn tokenów.
+ */
 function openTokenStore(env: EnvSource, home: string = homedir()): TokenStore {
   return fileTokenStore(readOAuthConfig(env, home).tokenStorePath);
 }
@@ -364,3 +494,9 @@ export type {
   Pkce,
   TokenStore,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

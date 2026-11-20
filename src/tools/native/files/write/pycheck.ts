@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: files/write/pycheck (program files, sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł udostępnia uruchamianie kontroli składni dla narzędzi zapisu,
+//   kierując kontrolę składni języka Python do trwałego procesu usługowego sesji zamiast
+//   uruchamiać interpreter przy każdej zmianie. Brak odpowiedzi procesu albo jego
+//   niedostępność powoduje przejście do zwykłego, jednorazowego uruchomienia kontroli.
+// Zależności: typy procesu usługowego i kontekstu z sektora rdzenia narzędzi oraz funkcje
+//   uruchamiania poleceń z programu bezpieczeństwa.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { ServiceProcess, ToolContext } from "../../core/index.ts";
 import { contextRunner } from "../../safety/index.ts";
@@ -21,6 +31,7 @@ interface Checker {
 }
 
 const PREFIX = "DANACO_TOOLS_FILES_WRITE_";
+/** Nazwa trwałego procesu usługowego sesji realizującego kontrolę składni języka Python. */
 const SERVICE_NAME = "files-python-check";
 const IDLE_S = 300;
 const REPLY_TIMEOUT_MS = 5000;
@@ -141,3 +152,11 @@ function syntaxRunner(context: ToolContext): CommandRunner {
 }
 
 export { SERVICE_NAME, syntaxRunner };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -3,15 +3,19 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Sterowanie rozmową dla narzędzia SessionRewind i przewijania sesji: tury, zatrzymanie, odcięcie i
-// przywrócenie końca rozmowy. Odcięta część zostaje w transkrypcie poza łańcuchem; gałąź wskazuje
-// identyfikator liścia łańcucha sprzed odcięcia.
+// Moduł: sterowanie rozmową narzędzia SessionRewind Code CLI.
+// Odpowiedzialność: moduł udostępnia sterowanie rozmową sesji dla narzędzia SessionRewind, obejmujące
+// listę tur, zatrzymanie tury oraz odcięcie i przywrócenie końca rozmowy. Odcięta część pozostaje w
+// transkrypcie poza łańcuchem, a gałąź wskazuje identyfikator liścia łańcucha sprzed odcięcia.
+// Zależności: moduł korzysta z node:fs i node:path, typu MessageParam modułu sdk oraz typów
+// ConversationCut, TurnDriver i TurnRecord modułu turns.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MessageParam } from "../sdk/types.ts";
 import type { ConversationCut, TurnDriver, TurnRecord } from "./turns.ts";
 
+/** Opis jednej tury rozmowy: numer, treść wyzwalająca oraz znaczniki czasu rozpoczęcia i zakończenia. */
 interface ConversationTurn {
   number: number;
   message: string;
@@ -39,6 +43,10 @@ interface ConversationLedger {
   restore(leaf: string, messages: readonly MessageParam[]): void;
 }
 
+/**
+ * Zależności sterowania rozmową: sterownik tur, rejestr rozmowy, funkcja katalogu sesji oraz funkcja
+ * wprowadzania wiadomości do rozmowy.
+ */
 interface ConversationOptions {
   driver: TurnDriver;
   ledger: ConversationLedger;
@@ -61,6 +69,7 @@ function legacyBranch(dir: string, branch: string): ConversationCut | undefined 
   }
 }
 
+/** Przywraca odciętą część rozmowy zapisaną w rejestrze prób SessionRewind sprzed transkryptu JSONL. */
 function restoreLegacy(options: ConversationOptions, kept: ConversationCut): { restored: boolean; branch: string | null } {
   if (kept.index > options.driver.length) return { restored: false, branch: null };
   const replaced = options.ledger.leaf();
@@ -69,6 +78,7 @@ function restoreLegacy(options: ConversationOptions, kept: ConversationCut): { r
   return { restored: true, branch: replaced };
 }
 
+/** Przywraca rozmowę do stanu wskazanego liścia łańcucha, przestawiając historię sterownika tur. */
 function restoreLeaf(options: ConversationOptions, leaf: string): { restored: boolean; branch: string | null } {
   const chain = options.ledger.chain(leaf);
   if (chain === undefined) return { restored: false, branch: null };
@@ -79,6 +89,7 @@ function restoreLeaf(options: ConversationOptions, leaf: string): { restored: bo
   return { restored: true, branch: replaced };
 }
 
+/** Tworzy obiekt sterowania rozmową łączący sterownik tur z rejestrem rozmowy sesji. */
 function createConversation(options: ConversationOptions): ConversationControl {
   return {
     turns: () => options.driver.turns().map(({ number, message, startedAt, endedAt }) => ({ number, message, startedAt, endedAt })),
@@ -100,17 +111,26 @@ function createConversation(options: ConversationOptions): ConversationControl {
   };
 }
 
+/** Rejestruje sterowanie rozmową dla wskazanej sesji. */
 function registerConversation(sessionId: string, control: ConversationControl): void {
   controls.set(sessionId, control);
 }
 
+/** Zwraca sterowanie rozmową wskazanej sesji albo undefined, gdy sesja go nie zarejestrowała. */
 function conversationFor(sessionId: string): ConversationControl | undefined {
   return controls.get(sessionId);
 }
 
+/** Usuwa sterowanie rozmową wskazanej sesji. */
 function releaseConversation(sessionId: string): void {
   controls.delete(sessionId);
 }
 
 export { conversationFor, createConversation, registerConversation, releaseConversation };
 export type { ConversationControl, ConversationLedger, ConversationOptions, ConversationTurn };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

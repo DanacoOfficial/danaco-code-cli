@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: trwały stan sesji maszyn wirtualnych w obszarze sesji Code CLI.
+// Odpowiedzialność: moduł definiuje model stanu pojedynczych maszyn (czasy, przesyły, zrzuty oraz
+// samoczynne zatrzymanie) i stanu całego pakietu, wyznacza klucze wpisów oraz odczytuje, zmienia
+// i zapisuje stan jako jednostkę synchroniczną, w tym przeniesienie wpisu sandboxa studia.
+// Zależności: moduł korzysta z funkcji systemu plików środowiska wykonawczego, z typu ToolContext
+// rdzenia narzędzi oraz z wyboru profilu i typu wywołania modułu call.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,10 +16,12 @@ import type { ToolContext } from "../core/index.ts";
 import { profileOf } from "./call.ts";
 import type { Call } from "./call.ts";
 
-/** Obszar programu w katalogu sesji: `$DANACO_SESSION/native/vm`. */
+/** Nazwa obszaru pakietu w katalogu sesji Code CLI, rozwiązywanego w czasie uruchomienia. */
 const AREA = "vm";
+/** Nazwa pliku przechowującego stan pakietu w obszarze sesji. */
 const STATE_FILE = "state.json";
 
+/** Zapis ostatniego zrzutu ekranu maszyny: ścieżka pliku oraz wymiary obrazu. */
 interface ScreenRecord {
   path: string;
   width: number;
@@ -38,6 +48,7 @@ interface MachineRecord {
   busy?: Record<string, number>;
 }
 
+/** Pełny stan pakietu: odczyty skilli maszyn, wpisy maszyn, skróty stanów pul oraz licznik numeracji. */
 interface VmState {
   /** Odczyty skilli maszyn: pula → czas odczytu. */
   skills: Record<string, number>;
@@ -47,6 +58,11 @@ interface VmState {
   counter: number;
 }
 
+/**
+ * Tworzy pusty stan pakietu bez odczytów skilli, maszyn i skrótów.
+ *
+ * @returns Stan początkowy z pustymi mapami oraz zerowym licznikiem.
+ */
 function emptyState(): VmState {
   return { skills: {}, machines: {}, etags: {}, counter: 0 };
 }
@@ -63,6 +79,12 @@ function resolveKey(state: VmState, pool: string, vmSession: string, profile: st
   return keys.length === 1 && keys[0] !== undefined ? keys[0] : machineKey(pool, vmSession);
 }
 
+/**
+ * Odczytuje stan pakietu z pliku w obszarze sesji.
+ *
+ * @param context Kontekst narzędzia udostępniający katalog obszaru sesji.
+ * @returns Stan odczytany z pliku uzupełniony wartościami domyślnymi, a przy braku lub błędzie stan pusty.
+ */
 function loadState(context: ToolContext): VmState {
   try {
     const parsed = JSON.parse(readFileSync(join(context.session.area(AREA), STATE_FILE), "utf8")) as Partial<VmState>;
@@ -80,10 +102,28 @@ function updateState<T>(context: ToolContext, change: (state: VmState) => T): T 
   return value;
 }
 
+/**
+ * Tworzy wpis nowej maszyny z pustymi przesyłami oraz czasami startu i ostatniego użycia ustawionymi na podaną chwilę.
+ *
+ * @param pool Nazwa puli maszyny.
+ * @param vmSession Identyfikator sesji maszyny.
+ * @param now Bieżąca chwila jako znacznik czasu.
+ * @returns Wpis maszyny w stanie początkowym.
+ */
 function newMachine(pool: string, vmSession: string, now: number): MachineRecord {
   return { pool, vmSession, startedAt: now, usedAt: now, ttlMin: null, getOnStop: [], getTarget: "", profile: "", uploaded: {}, fetched: {}, screen: null, launchedAt: null, launchStamp: null, busy: {} };
 }
 
+/**
+ * Zmienia wpis maszyny w stanie, tworząc go przy braku, i zapisuje stan.
+ *
+ * @param context Kontekst narzędzia udostępniający obszar sesji oraz zegar.
+ * @param pool Nazwa puli maszyny.
+ * @param vmSession Identyfikator sesji maszyny.
+ * @param change Funkcja zmieniająca wpis maszyny i zwracająca wartość wyniku.
+ * @param profile Profil sandboxa studia składający się na klucz wpisu; w pozostałych pulach pusty.
+ * @returns Wartość zwrócona przez funkcję zmieniającą.
+ */
 function updateMachine<T>(context: ToolContext, pool: string, vmSession: string, change: (machine: MachineRecord) => T, profile = ""): T {
   return updateState(context, (state) => {
     const key = resolveKey(state, pool, vmSession, profile);
@@ -111,11 +151,29 @@ function moveSandbox(context: ToolContext, vmSession: string, profile: string, n
   });
 }
 
+/**
+ * Odnajduje wpis maszyny w bieżącym stanie.
+ *
+ * @param context Kontekst narzędzia udostępniający obszar sesji.
+ * @param pool Nazwa puli maszyny.
+ * @param vmSession Identyfikator sesji maszyny.
+ * @param profile Profil sandboxa studia składający się na klucz wpisu; w pozostałych pulach pusty.
+ * @returns Wpis maszyny albo wartość `undefined`, gdy wpis nie istnieje.
+ */
 function findMachine(context: ToolContext, pool: string, vmSession: string, profile = ""): MachineRecord | undefined {
   const state = loadState(context);
   return state.machines[resolveKey(state, pool, vmSession, profile)];
 }
 
+/**
+ * Usuwa wpis maszyny ze stanu i zapisuje stan.
+ *
+ * @param context Kontekst narzędzia udostępniający obszar sesji.
+ * @param pool Nazwa puli maszyny.
+ * @param vmSession Identyfikator sesji maszyny.
+ * @param profile Profil sandboxa studia składający się na klucz wpisu; w pozostałych pulach pusty.
+ * @returns Nie zwraca wartości.
+ */
 function forgetMachine(context: ToolContext, pool: string, vmSession: string, profile = ""): void {
   updateState(context, (state) => {
     delete state.machines[resolveKey(state, pool, vmSession, profile)];
@@ -124,3 +182,9 @@ function forgetMachine(context: ToolContext, pool: string, vmSession: string, pr
 
 export { AREA, STATE_FILE, emptyState, machineKey, resolveKey, loadState, updateState, updateMachine, updateCallMachine, moveSandbox, findMachine, forgetMachine, newMachine };
 export type { VmState, MachineRecord, ScreenRecord };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: środowisko wykonania narzędzi programu zadań.
+// Odpowiedzialność: moduł otwiera magazyn zadań z synchronizacją tablicy Operatora, składa wynik
+// tekstowy albo JSON wraz z ostrzeżeniami, dołącza do danych wyniku zdarzenie zmiany listy oraz
+// definiuje wąskie interfejsy usług weryfikacji i agentów używane przez narzędzia.
+// Zależności: moduł korzysta z warstwy narzędzi natywnych, modułów model, render i store oraz z modułu
+// systemu plików node:path.
 
 import { join } from "node:path";
 import { ToolError } from "../core/index.ts";
@@ -69,6 +77,7 @@ function boardText(host: StoreHost, store: TaskStore, state: StoreState, now: nu
   return store.settings.boardSync ? boardFile(state, host.session.id, now, store.settings.progressBar) : null;
 }
 
+/** Bezwzględna ścieżka pliku tablicy Operatora w katalogu sesji magazynu. */
 function boardPath(store: TaskStore): string {
   return join(store.directory, BOARD_FILE);
 }
@@ -79,6 +88,7 @@ function withEvent(result: ToolResult, store: TaskStore, action: string, ids: re
   return { ...result, data: { ...(result.data as Record<string, unknown> | undefined), event } };
 }
 
+/** Limity operacji zmiany: najwyższa liczba zadań i długość historii z ustawień magazynu. */
 function limitsOf(store: TaskStore): MutationLimits {
   return { max: store.settings.max, historyKeep: store.settings.historyKeep };
 }
@@ -91,3 +101,9 @@ function finish(format: unknown, lines: readonly string[], data: Record<string, 
 
 export { BOARD_FILE, optionalService, openStore, boardText, boardPath, withEvent, limitsOf, finish };
 export type { EvidenceItem, VerifyService, AgentInfo, AgentsService };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

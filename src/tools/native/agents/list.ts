@@ -1,6 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: list (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentList, które zwraca wykaz agentów sesji z ich
+//   stanem, typem, czasem, kosztem, celem i zakresem zapisu, zwija wpisy niezmienione od
+//   poprzedniego wykazu oraz podaje sumę kosztu i budżet pozostały.
+// Zależności: funkcja `defineTool` i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów
+//   `common`, `report`, `settings`, `store` i `workspace`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -27,7 +36,14 @@ interface ListInput extends Record<string, unknown> {
   state?: string;
 }
 
-/** Wiersz agenta: `#3 working wykonawca 4m 0.42$ cel zapis=/katalog`. */
+/**
+ * Buduje wiersz wykazu dla pojedynczego agenta, na przykład `#3 working wykonawca 4m 0.42$ cel zapis=/katalog`.
+ *
+ * @param record Wpis agenta prezentowany w wierszu.
+ * @param now Bieżący znacznik czasu używany do wyliczenia czasu pracy.
+ * @param goalChars Najwyższa liczba znaków opisu celu w wierszu.
+ * @returns Jednowierszowy opis agenta.
+ */
 function listLine(record: AgentRecord, now: number, goalChars: number): string {
   const parts = ["#" + String(record.number), record.state, record.type, shortDuration((record.endedAt ?? now) - record.startedAt), money(record.costUsd), oneLine(record.description, goalChars)];
   if (record.writeScope.length > 0) parts.push("zapis=" + record.writeScope.join(","));
@@ -35,7 +51,13 @@ function listLine(record: AgentRecord, now: number, goalChars: number): string {
   return parts.join(" ");
 }
 
-/** Wiersz końcowy: liczba agentów, pracujący, suma kosztu i budżet pozostały. */
+/**
+ * Buduje wiersz końcowy wykazu z liczbą agentów, liczbą pracujących, sumą kosztu i budżetem pozostałym.
+ *
+ * @param records Wpisy agentów uwzględniane w podsumowaniu.
+ * @param settings Ustawienia Operatora, z których pobierany jest limit równoległości i budżet łączny.
+ * @returns Jednowierszowe podsumowanie wykazu.
+ */
 function totalsLine(records: readonly AgentRecord[], settings: AgentsSettings): string {
   const spent = records.reduce((sum, record) => sum + record.costUsd, 0);
   const working = records.filter((record) => record.state === "working").length;
@@ -43,6 +65,14 @@ function totalsLine(records: readonly AgentRecord[], settings: AgentsSettings): 
   return "razem " + String(records.length) + ", pracuje " + String(working) + " z " + String(settings.maxParallel) + ", koszt " + money(spent) + budget;
 }
 
+/**
+ * Realizuje wywołanie narzędzia AgentList: filtruje agentów według stanu, zwija wpisy niezmienione
+ * od poprzedniego wykazu, oznacza nakładające się zakresy zapisu i dołącza wiersz podsumowania.
+ *
+ * @param input Parametry wywołania z opcjonalnym filtrem stanu.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik narzędzia z tekstem wykazu i danymi strukturalnymi wybranych agentów.
+ */
 async function runList(input: ListInput, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);
   const all = runtime.store.all();
@@ -96,3 +126,11 @@ const agentList = defineTool<ListInput>({
 
 export { agentList };
 export type { ListInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

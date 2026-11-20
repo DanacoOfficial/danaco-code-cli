@@ -1,9 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Danaco Code — moduł agents/manager.
 //
-// Menedżer agentów. Interfejs steruje agentem wyłącznie przez menedżera, który łączy rejestr
-// statusów, maszynę stanów i wykonawcę, aby stan agenta zawsze odpowiadał jego faktycznej pracy.
+// Odpowiedzialność: moduł udostępnia menedżera agentów, który łączy rejestr statusów, maszynę
+// stanów oraz wykonawcę, tak aby stan agenta zawsze odpowiadał jego faktycznej pracy. Warstwa
+// interfejsu steruje agentem wyłącznie za pośrednictwem menedżera.
+//
+// Zależności: generator identyfikatorów i zegar systemowy z modułu shared; rejestr statusów,
+// maszyna stanów i rozliczanie zużycia z modułów sektora agentów; port wykonawcy oraz typy agentów.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { newId, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -13,21 +20,38 @@ import { addSpent, emptySpent } from "./budget.ts";
 import type { RunnerPort } from "./contracts.ts";
 import type { AgentId, AgentSpec, AgentState, AgentStatus, Spent } from "./types.ts";
 
+/** Zależności menedżera agentów: rejestr statusów, port wykonawcy oraz opcjonalny zegar. */
 interface ManagerDeps {
   registry: AgentRegistry;
   runner: RunnerPort;
   clock?: Clock;
 }
 
+/**
+ * Menedżer agentów zarządzający cyklem życia agentów: tworzy status, uruchamia wykonawcę,
+ * wstrzymuje, wznawia oraz zatrzymuje agentów, a także rejestruje ich zużycie i błędy.
+ */
 class AgentManager {
   private readonly registry: AgentRegistry;
   private readonly runner: RunnerPort;
   private readonly clock: Clock;
+  /**
+   * Inicjuje menedżera przekazanymi zależnościami.
+   *
+   * @param deps Zależności menedżera; przy braku zegara stosowany jest zegar systemowy.
+   */
   constructor(deps: ManagerDeps) {
     this.registry = deps.registry;
     this.runner = deps.runner;
     this.clock = deps.clock ?? systemClock;
   }
+  /**
+   * Tworzy nowy status agenta w stanie początkowym i rejestruje go w rejestrze statusów.
+   *
+   * @param spec Specyfikacja tworzonego agenta.
+   * @returns Utworzony status agenta z nadanym identyfikatorem i zerowym zużyciem.
+   * @remarks Metoda modyfikuje rejestr statusów i emituje zdarzenie rejestracji.
+   */
   create(spec: AgentSpec): AgentStatus {
     const status: AgentStatus = {
       id: newId("agent-a"),
@@ -39,6 +63,14 @@ class AgentManager {
     this.registry.register(status);
     return status;
   }
+  /**
+   * Uruchamia agenta, przeprowadza przejście do stanu pracy i podłącza zdarzenia zwrotne wykonawcy.
+   *
+   * @param id Identyfikator agenta do uruchomienia.
+   * @returns Zaktualizowany status agenta albo wartość undefined, gdy agent nie istnieje lub
+   *   przejście jest niedozwolone.
+   * @remarks Metoda modyfikuje rejestr statusów i uruchamia wykonawcę.
+   */
   start(id: AgentId): AgentStatus | undefined {
     return this.move(
       id,
@@ -54,18 +86,50 @@ class AgentManager {
       { startedAt: this.clock.now() },
     );
   }
+  /**
+   * Wstrzymuje pracę agenta i przeprowadza przejście do stanu wstrzymania.
+   *
+   * @param id Identyfikator agenta do wstrzymania.
+   * @returns Zaktualizowany status albo wartość undefined, gdy przejście jest niemożliwe.
+   * @remarks Metoda modyfikuje rejestr statusów i powiadamia wykonawcę.
+   */
   pause(id: AgentId): AgentStatus | undefined {
     return this.move(id, "paused", () => this.runner.pause(id));
   }
+  /**
+   * Wznawia pracę wstrzymanego agenta i przeprowadza przejście do stanu pracy.
+   *
+   * @param id Identyfikator agenta do wznowienia.
+   * @returns Zaktualizowany status albo wartość undefined, gdy przejście jest niemożliwe.
+   * @remarks Metoda modyfikuje rejestr statusów i powiadamia wykonawcę.
+   */
   resume(id: AgentId): AgentStatus | undefined {
     return this.move(id, "running", () => this.runner.resume(id));
   }
+  /**
+   * Zatrzymuje agenta i przeprowadza przejście do stanu zatrzymywania.
+   *
+   * @param id Identyfikator agenta do zatrzymania.
+   * @returns Zaktualizowany status albo wartość undefined, gdy przejście jest niemożliwe.
+   * @remarks Metoda modyfikuje rejestr statusów i powiadamia wykonawcę.
+   */
   stop(id: AgentId): AgentStatus | undefined {
     return this.move(id, "stopping", () => this.runner.stop(id));
   }
+  /**
+   * Zwraca bieżący status agenta o podanym identyfikatorze.
+   *
+   * @param id Identyfikator poszukiwanego agenta.
+   * @returns Status agenta albo wartość undefined, gdy agent nie istnieje.
+   */
   get(id: AgentId): AgentStatus | undefined {
     return this.registry.get(id);
   }
+  /**
+   * Zwraca statusy wszystkich zarejestrowanych agentów.
+   *
+   * @returns Lista statusów wszystkich agentów.
+   */
   list(): AgentStatus[] {
     return this.registry.list();
   }
@@ -100,3 +164,8 @@ class AgentManager {
 
 export { AgentManager };
 export type { ManagerDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

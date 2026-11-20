@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: native/vm/local/machine — cykl życia maszyn, gniazda sesji oraz blokada wzorca puli lokalnej.
+ *
+ * Odpowiedzialność: moduł zarządza cyklem życia maszyn puli lokalnej: zajmuje i zwalnia gniazda sesji, rozpoznaje
+ * i odzyskuje sesje utracone, zakłada blokadę budowy wzorca, uruchamia jednorazowe kontenery, startuje i zatrzymuje
+ * maszyny, odczytuje i zapisuje stan sesji oraz składa opisy sesji i puli.
+ *
+ * Zależności: moduł korzysta z operacji systemu plików, informacji o koncie i ścieżek, z typu wyniku procesu, z typu
+ * wyniku maszyny, z obsługi kontenerów, pomiaru hosta, uruchomienia oraz z funkcji konfiguracji lokalnej i typu kontekstu puli.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { userInfo } from "node:os";
@@ -21,7 +33,10 @@ const SLOTS_DIRECTORY = "slots";
 const SLOT_HOLDER = "sesja";
 const TEMPLATE_LOCK = "template.lock";
 
-/** Opis wzorca zapisany po jego budowie; `klucz` to klucz SSH hosta wpisany do wzorca. */
+/**
+ * Opis wzorca zapisany po jego budowie. Pole `zbudowany` niesie znacznik budowy, `system` nazwę systemu bazowego,
+ * `zrodlo` źródło obrazu, a `klucz` identyfikator klucza SSH hosta wpisanego do wzorca.
+ */
 interface TemplateMeta {
   zbudowany?: string;
   system?: string;
@@ -29,7 +44,11 @@ interface TemplateMeta {
   klucz?: string;
 }
 
-/** Jednorazowy kontener bez sieci; bez `root` procesy działają na koncie, pod którym pliki w katalogach hosta należą do konta Code CLI. */
+/**
+ * Opis jednorazowego kontenera bez dostępu do sieci. Bez uprawnień administratora procesy działają na koncie, pod
+ * którym pliki tworzone w katalogach hosta należą do konta bieżącego. Pola wskazują obraz, punkt wejścia, argumenty,
+ * montowania, opis operacji, znacznik uprawnień administratora, limit czasu oraz sygnał przerwania.
+ */
 interface HelperRun {
   image: string;
   entrypoint: string;
@@ -41,7 +60,10 @@ interface HelperRun {
   signal?: AbortSignal;
 }
 
-/** Stan sesji maszyny zapisany w jej katalogu: gniazdo, porty hosta, czasy i gotowość; `lost` to powód zwolnienia gniazda sesji, której kontener przestał działać. */
+/**
+ * Stan sesji maszyny zapisany w jej katalogu. Pola niosą nazwę, identyfikator zadania, numer gniazda, porty hosta,
+ * znaczniki czasu i gotowości; pole `lost` zawiera przyczynę zwolnienia gniazda sesji, której kontener przestał działać.
+ */
 interface SessionFile {
   name: string;
   session?: string;
@@ -53,18 +75,23 @@ interface SessionFile {
   lost?: string;
 }
 
+/** Umiejscowienie sesji maszyny: tożsamość, nazwa kontenera oraz katalog sesji. */
 interface SessionPlace {
   identity: Identity;
   name: string;
   dir: string;
 }
 
+/** Aktywna sesja maszyny: jej umiejscowienie oraz zapis stanu sesji. */
 interface ActiveSession {
   place: SessionPlace;
   file: SessionFile;
 }
 
-/** Przebieg startu stosu: publikowane porty, przygotowanie katalogu sesji, argumenty kontenera i oczekiwanie na gotowość. */
+/**
+ * Plan startu stosu. Pola wskazują obraz, publikowane porty, porty do rozwiązania oraz procedury przygotowania
+ * katalogu sesji, złożenia argumentów kontenera i potwierdzenia gotowości maszyny.
+ */
 interface StartPlan {
   image: string;
   ports: readonly string[];
@@ -74,6 +101,10 @@ interface StartPlan {
   ready(place: SessionPlace, file: SessionFile): Promise<Record<string, unknown>>;
 }
 
+/**
+ * Opcje oczekiwania. Pola wskazują limit czasu, odstęp sprawdzeń, warunek gotowości, opcjonalny warunek działania
+ * maszyny, komunikat zatrzymania oraz funkcję odnotowującą upływ czasu.
+ */
 interface WaitOptions {
   timeoutMs: number;
   intervalMs: number;
@@ -83,6 +114,12 @@ interface WaitOptions {
   tick?(elapsedMs: number): void;
 }
 
+/**
+ * Odczytuje opis wzorca z katalogu wzorca.
+ *
+ * @param dir Katalog wzorca.
+ * @returns Opis wzorca albo wartość pusta, gdy opis jest nieczytelny.
+ */
 function readTemplateMeta(dir: string): TemplateMeta | undefined {
   try {
     return JSON.parse(readFileSync(join(dir, TEMPLATE_META), "utf8")) as TemplateMeta;
@@ -91,6 +128,14 @@ function readTemplateMeta(dir: string): TemplateMeta | undefined {
   }
 }
 
+/**
+ * Uruchamia jednorazowy kontener bez dostępu do sieci z zadanymi montowaniami i argumentami.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param helper Opis jednorazowego kontenera.
+ * @returns Wynik uruchomienia kontenera.
+ * @throws StackError, gdy uruchomienie kontenera nie powiedzie się.
+ */
 function runHelper(local: LocalContext, helper: HelperRun): Promise<SpawnOutcome> {
   const volumes = helper.mounts.flatMap(([host, container, readOnly]) => ["-v", host + ":" + container + (readOnly ? ":ro" : "")]);
   const account = helper.root === true ? [] : ["--user", hostIdentity(local.runtime, settingsOf(local))];
@@ -98,20 +143,39 @@ function runHelper(local: LocalContext, helper: HelperRun): Promise<SpawnOutcome
   return runChecked(local.runtime, settingsOf(local), helper.what, command, { ...(helper.timeoutMs === undefined ? {} : { timeoutMs: helper.timeoutMs }), ...(helper.signal === undefined ? {} : { signal: helper.signal }) });
 }
 
+/**
+ * Składa wynik powodzenia operacji, zapisując wartość jako dokument JSON w strumieniu wyniku.
+ *
+ * @param value Wartość serializowana do dokumentu JSON.
+ * @returns Wynik powodzenia operacji.
+ */
 function jsonResult(value: unknown): VmResult {
   return { code: 0, stdout: JSON.stringify(value), stderr: "", timedOut: false, durationMs: 0 };
 }
 
+/** Zwraca bieżący znacznik czasu z zegara kontekstu. */
 function now(local: LocalContext): number {
   return local.call.context.clock.now();
 }
 
+/**
+ * Wyznacza umiejscowienie sesji dla bieżącego żądania.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @returns Umiejscowienie sesji.
+ */
 function placeOf(local: LocalContext): SessionPlace {
   const identity = identityOf(local.call.request);
   const name = containerName(settingsOf(local), identity, local.stateDir);
   return { identity, name, dir: join(local.stateDir, SESSIONS_DIRECTORY, name) };
 }
 
+/**
+ * Odczytuje stan sesji z katalogu sesji.
+ *
+ * @param dir Katalog sesji.
+ * @returns Stan sesji albo wartość pusta, gdy stan jest nieczytelny albo niepoprawny.
+ */
 function readSessionFile(dir: string): SessionFile | undefined {
   try {
     const data = JSON.parse(readFileSync(join(dir, SESSION_FILE), "utf8")) as SessionFile;
@@ -121,11 +185,23 @@ function readSessionFile(dir: string): SessionFile | undefined {
   }
 }
 
+/**
+ * Zapisuje stan sesji do katalogu sesji.
+ *
+ * @param dir Katalog sesji.
+ * @param file Stan sesji.
+ */
 function writeSessionFile(dir: string, file: SessionFile): void {
   writeFileSync(join(dir, SESSION_FILE), JSON.stringify(file));
 }
 
-/** Pauza odmierzana zegarem kontekstu; przerwanie operacji kończy ją błędem. */
+/**
+ * Oczekuje zadaną liczbę milisekund, odmierzając czas zegarem kontekstu; przerwanie operacji kończy oczekiwanie błędem.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param ms Czas oczekiwania w milisekundach.
+ * @throws StackError, gdy operacja zostanie przerwana.
+ */
 function pause(local: LocalContext, ms: number): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signalOf(local).aborted) {
@@ -144,7 +220,15 @@ function pause(local: LocalContext, ms: number): Promise<void> {
   });
 }
 
-/** Powtarza `check` co `intervalMs` do `timeoutMs`; `alive` zwracające `false` kończy oczekiwanie błędem. */
+/**
+ * Powtarza warunek gotowości w zadanych odstępach do upływu limitu czasu; warunek działania maszyny zwracający fałsz
+ * kończy oczekiwanie błędem.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param options Opcje oczekiwania.
+ * @returns Wartość prawda, gdy warunek gotowości został spełniony; fałsz po upływie limitu czasu.
+ * @throws StackError, gdy maszyna przestanie działać podczas oczekiwania.
+ */
 async function waitUntil(local: LocalContext, options: WaitOptions): Promise<boolean> {
   const clock = local.call.context.clock;
   const start = clock.monotonicNow();
@@ -158,18 +242,28 @@ async function waitUntil(local: LocalContext, options: WaitOptions): Promise<boo
   }
 }
 
+/**
+ * Wybiera z opisów kontenerów te, które odpowiadają sesjom maszyn.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param records Opisy kontenerów.
+ * @returns Opisy kontenerów sesji.
+ */
 function sessionRecords(local: LocalContext, records: readonly ContainerRecord[]): ContainerRecord[] {
   return records.filter((record) => labelOf(settingsOf(local), record, "kind") === "session");
 }
 
+/** Odczytuje numer gniazda z opisu kontenera sesji. */
 function slotOf(local: LocalContext, record: ContainerRecord): number {
   return Number(labelOf(settingsOf(local), record, "slot")) || 0;
 }
 
+/** Wyprowadza kod błędu systemowego z wartości wyjątku albo ciąg pusty. */
 function errorCode(error: unknown): string {
   return error instanceof Error && "code" in error ? String(error.code) : "";
 }
 
+/** Odczytuje nazwę sesji zajmującej gniazdo z pliku rezerwacji katalogu gniazda. */
 function slotHolder(directory: string): string {
   try {
     return readFileSync(join(directory, SLOT_HOLDER), "utf8");
@@ -178,7 +272,13 @@ function slotHolder(directory: string): string {
   }
 }
 
-/** Rezerwacja katalogiem `slots/<n>` (mkdir bez `recursive` jest atomowy) z nazwą sesji w pliku `sesja`. */
+/**
+ * Rezerwuje gniazdo przez atomowe utworzenie katalogu gniazda oraz zapis nazwy sesji w pliku rezerwacji.
+ *
+ * @param directory Katalog gniazda.
+ * @param name Nazwa sesji zajmującej gniazdo.
+ * @returns Wartość prawda, gdy gniazdo zostało zarezerwowane; fałsz, gdy było już zajęte.
+ */
 function reserve(directory: string, name: string): boolean {
   try {
     mkdirSync(directory, { mode: STATE_MODE });
@@ -191,8 +291,14 @@ function reserve(directory: string, name: string): boolean {
 }
 
 /**
- * Najniższe wolne gniazdo `1..SLOTS` zajęte atomowo, także gdy kilka startów biegnie równolegle; `null`, gdy wolnego nie ma.
- * Rezerwacja sesji bez działającego kontenera i bez katalogu sesji (start przerwany, sesja usunięta) albo sesji utraconej jest zwalniana.
+ * Zajmuje atomowo najniższe wolne gniazdo w zakresie liczby gniazd, również gdy kilka startów biegnie równolegle;
+ * zwraca wartość pustą, gdy brak wolnego gniazda. Rezerwacja sesji bez działającego kontenera i bez katalogu sesji
+ * albo sesji utraconej jest zwalniana.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param records Opisy kontenerów puli.
+ * @param place Umiejscowienie sesji ubiegającej się o gniazdo.
+ * @returns Numer zajętego gniazda albo wartość pusta, gdy brak wolnego gniazda.
  */
 function claimSlot(local: LocalContext, records: readonly ContainerRecord[], place: SessionPlace): number | null {
   const root = join(local.stateDir, SLOTS_DIRECTORY);
@@ -213,13 +319,27 @@ function claimSlot(local: LocalContext, records: readonly ContainerRecord[], pla
   return null;
 }
 
-/** Powód utraty maszyny gotowej sesji: kontener nie działa według wykazu i świeżego `inspect`; pusty, gdy kontener działa. */
+/**
+ * Rozpoznaje przyczynę utraty maszyny gotowej sesji na podstawie wykazu oraz świeżego sprawdzenia kontenera; ciąg
+ * pusty oznacza, że kontener działa.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param records Opisy kontenerów puli.
+ * @param name Nazwa kontenera sesji.
+ * @returns Przyczyna utraty maszyny albo ciąg pusty, gdy kontener działa.
+ */
 async function lostReason(local: LocalContext, records: readonly ContainerRecord[], name: string): Promise<string> {
   if (records.some((record) => record.name === name && record.running) || (await containerRunning(local, name))) return "";
   return records.some((record) => record.name === name) ? "kontener zatrzymany" : "kontener usunięty";
 }
 
-/** Zapis sesji utraconej; katalog usunięty w międzyczasie przez Stop albo Start tej sesji daje `false`. */
+/**
+ * Zapisuje stan sesji utraconej; katalog usunięty w międzyczasie przez zatrzymanie albo ponowny start tej sesji daje fałsz.
+ *
+ * @param dir Katalog sesji.
+ * @param file Stan sesji z oznaczeniem utraty.
+ * @returns Wartość prawda, gdy stan został zapisany; fałsz, gdy katalog sesji nie istnieje.
+ */
 function markLost(dir: string, file: SessionFile): boolean {
   try {
     writeSessionFile(dir, file);
@@ -231,8 +351,13 @@ function markLost(dir: string, file: SessionFile): boolean {
 }
 
 /**
- * Zwalnia gniazda gotowych sesji, których kontener przestał działać, choć katalog sesji został; bez tego gniazdo czekałoby
- * na Stop albo ponowny Start tej sesji. Sesja dostaje w `session.json` powód (`lost`). Zwraca komunikaty zwolnień.
+ * Zwalnia gniazda gotowych sesji, których kontener przestał działać, choć katalog sesji pozostał; bez tego gniazdo
+ * czekałoby na zatrzymanie albo ponowny start tej sesji. Sesja otrzymuje w swoim stanie przyczynę utraty. Zwraca
+ * komunikaty o zwolnieniach.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param records Opisy kontenerów puli.
+ * @returns Lista komunikatów o zwolnionych gniazdach.
  */
 async function releaseLostSlots(local: LocalContext, records: readonly ContainerRecord[]): Promise<string[]> {
   const root = join(local.stateDir, SLOTS_DIRECTORY);
@@ -252,13 +377,24 @@ async function releaseLostSlots(local: LocalContext, records: readonly Container
   return notes;
 }
 
+/**
+ * Zwalnia wszystkie gniazda zarezerwowane przez sesję o podanej nazwie.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param name Nazwa sesji.
+ */
 function releaseSlots(local: LocalContext, name: string): void {
   const root = join(local.stateDir, SLOTS_DIRECTORY);
   if (!existsSync(root)) return;
   for (const slot of readdirSync(root)) if (slotHolder(join(root, slot)) === name) rmSync(join(root, slot), { recursive: true, force: true });
 }
 
-/** Numer procesu z pliku blokady; blokada usunięta w międzyczasie albo nieczytelna daje 0. */
+/**
+ * Odczytuje numer procesu z pliku blokady; blokada usunięta w międzyczasie albo nieczytelna daje zero.
+ *
+ * @param path Ścieżka pliku blokady.
+ * @returns Numer procesu posiadającego blokadę albo zero.
+ */
 function lockHolder(path: string): number {
   try {
     return Number(readFileSync(path, "utf8").trim());
@@ -267,6 +403,12 @@ function lockHolder(path: string): number {
   }
 }
 
+/**
+ * Sprawdza, czy proces o podanym numerze działa.
+ *
+ * @param pid Numer procesu.
+ * @returns Wartość prawda, gdy proces działa.
+ */
 function processAlive(pid: number): boolean {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
@@ -278,8 +420,12 @@ function processAlive(pid: number): boolean {
 }
 
 /**
- * Blokada budowy wzorca środowiska plikiem `template.lock` z numerem procesu (tworzenie wyłączne); blokadę procesu,
- * który już nie działa, przejmuje następna budowa. Zwraca funkcję zdejmującą blokadę.
+ * Zakłada blokadę budowy wzorca plikiem blokady z numerem procesu, tworzonym wyłącznie; blokadę procesu, który już
+ * nie działa, przejmuje następna budowa. Zwraca funkcję zdejmującą blokadę.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @returns Funkcja zdejmująca blokadę budowy wzorca.
+ * @throws StackError, gdy wzorzec jest właśnie budowany przez inną sesję.
  */
 function lockTemplate(local: LocalContext): () => void {
   const path = join(local.stateDir, TEMPLATE_LOCK);
@@ -298,7 +444,13 @@ function lockTemplate(local: LocalContext): () => void {
   throw new StackError("wzorzec " + local.call.request.environment + " jest właśnie budowany przez inną sesję; ponów start po zakończeniu budowy");
 }
 
-/** Opis sesji w kształcie protokołu maszyn Danaco. */
+/**
+ * Składa opis sesji w kształcie protokołu puli.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param record Opis kontenera sesji.
+ * @returns Pola opisu sesji.
+ */
 function sessionDescription(local: LocalContext, record: ContainerRecord): Record<string, unknown> {
   const file = readSessionFile(join(local.stateDir, SESSIONS_DIRECTORY, record.name));
   const started = Number(labelOf(settingsOf(local), record, "started")) || record.startedAt;
@@ -319,13 +471,29 @@ function sessionDescription(local: LocalContext, record: ContainerRecord): Recor
   };
 }
 
-/** Sesja utracona (gniazdo zwolnione albo kontener gotowej sesji nie działa) nie zajmuje gniazda puli. */
+/**
+ * Sprawdza, czy sesja jest utracona, czyli jej gniazdo zostało zwolnione albo kontener gotowej sesji nie działa;
+ * sesja utracona nie zajmuje gniazda puli.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param record Opis kontenera sesji.
+ * @returns Wartość prawda, gdy sesja jest utracona.
+ */
 function isLost(local: LocalContext, record: ContainerRecord): boolean {
   const file = readSessionFile(join(local.stateDir, SESSIONS_DIRECTORY, record.name));
   return file?.lost !== undefined || (!record.running && file?.ready === true);
 }
 
-/** Opis puli jak odpowiedź `stan` maszyn Danaco: gniazda, sesje z etykiet kontenerów bez sesji utraconych, miejsce w katalogu stanu. */
+/**
+ * Składa opis puli w kształcie odpowiedzi stanu: gniazda, sesje odczytane z etykiet kontenerów z pominięciem sesji
+ * utraconych oraz miejsce w katalogu stanu.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param pool Identyfikator puli.
+ * @param records Opisy kontenerów puli.
+ * @param extra Dodatkowe pola dołączane do opisu; domyślnie brak.
+ * @returns Pola opisu puli.
+ */
 function poolDescription(local: LocalContext, pool: string, records: readonly ContainerRecord[], extra: Record<string, unknown> = {}): Record<string, unknown> {
   const sessions = sessionRecords(local, records)
     .filter((record) => !isLost(local, record))
@@ -348,7 +516,14 @@ function poolDescription(local: LocalContext, pool: string, records: readonly Co
   };
 }
 
-/** Wynik `status` (stan puli) albo `pools` (`{<pula>: stan}`) po zwolnieniu gniazd sesji utraconych; komunikaty zwolnień w `stderr`. */
+/**
+ * Składa wynik operacji stanu albo wykazu pul po zwolnieniu gniazd sesji utraconych; komunikaty o zwolnieniach trafiają
+ * do strumienia błędu.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param extra Dodatkowe pola dołączane do opisu puli.
+ * @returns Wynik operacji stanu albo wykazu pul.
+ */
 async function poolResult(local: LocalContext, extra: Record<string, unknown>): Promise<VmResult> {
   const pool = local.call.request.environment;
   const records = await listContainers(local, pool);
@@ -357,7 +532,13 @@ async function poolResult(local: LocalContext, extra: Record<string, unknown>): 
   return { ...jsonResult(local.call.request.operation.op === "pools" ? { [pool]: state } : state), stderr: notes.join("\n") };
 }
 
-/** Usuwa katalog; pliki zapisane w kontenerze przez inne konto usuwa jednorazowy kontener z `PURGE_COMMAND`. */
+/**
+ * Usuwa katalog; pliki zapisane w kontenerze przez inne konto usuwa jednorazowy kontener z poleceniem czyszczenia.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param dir Katalog do usunięcia.
+ * @param image Nazwa obrazu kontenera czyszczącego.
+ */
 async function purgeDirectory(local: LocalContext, dir: string, image: string): Promise<void> {
   try {
     rmSync(dir, { recursive: true, force: true });
@@ -371,14 +552,26 @@ async function purgeDirectory(local: LocalContext, dir: string, image: string): 
   rmSync(dir, { recursive: true, force: true });
 }
 
-/** Oddaje kontu Code CLI pliki zapisane w kontenerze przez konto `root` (`CHOWN_COMMAND`). */
+/**
+ * Oddaje kontu bieżącemu pliki zapisane w kontenerze przez konto administratora.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param dir Katalog, którego pliki są przejmowane.
+ * @param image Nazwa obrazu kontenera przejmującego pliki.
+ */
 async function reclaimDirectory(local: LocalContext, dir: string, image: string): Promise<void> {
   const settings = settingsOf(local);
   const [entrypoint = "", ...args] = argumentsOf(settings.CHOWN_COMMAND, { id: hostIdentity(local.runtime, settings), mount: settings.HELPER_MOUNT });
   await runHelper(local, { image, entrypoint, args, mounts: [[dir, settings.HELPER_MOUNT, false]], what: "przejęcie plików " + dir, root: true });
 }
 
-/** Sesja gotowa do operacji; odczyt przesuwa czas ostatniego użycia. */
+/**
+ * Wyznacza gotową sesję bieżącego zadania i przesuwa jej znacznik ostatniego użycia.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @returns Aktywna sesja maszyny.
+ * @throws StackError, gdy sesja została utracona albo nie jest gotowa.
+ */
 function activeSession(local: LocalContext): ActiveSession {
   const place = placeOf(local);
   const file = readSessionFile(place.dir);
@@ -389,13 +582,27 @@ function activeSession(local: LocalContext): ActiveSession {
   return { place, file };
 }
 
-/** Port hosta sesji dla portu kontenera zapisany przy starcie. */
+/**
+ * Wyznacza port hosta sesji odpowiadający portowi kontenera zapisanemu przy starcie.
+ *
+ * @param active Aktywna sesja maszyny.
+ * @param port Port kontenera.
+ * @returns Port hosta publikujący port kontenera.
+ * @throws StackError, gdy sesja nie publikuje portu.
+ */
 function sessionPort(active: ActiveSession, port: string): number {
   const value = active.file.ports[port];
   if (value === undefined) throw new StackError("sesja " + active.place.name + " nie publikuje portu " + port);
   return value;
 }
 
+/**
+ * Kończy sesję: usuwa kontener, czyści katalog sesji oraz zwalnia jej gniazda.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param place Umiejscowienie sesji.
+ * @param image Nazwa obrazu kontenera czyszczącego.
+ */
 async function discard(local: LocalContext, place: SessionPlace, image: string): Promise<void> {
   const cleanup = new AbortController().signal;
   await removeContainer(local, place.name, cleanup);
@@ -403,7 +610,15 @@ async function discard(local: LocalContext, place: SessionPlace, image: string):
   releaseSlots(local, place.name);
 }
 
-/** Wspólny start maszyny: sesja trwająca wraca bez zmian, nowa dostaje wolne gniazdo, kontener z etykietami i porty efemeryczne. */
+/**
+ * Wspólny start maszyny: sesja trwająca wraca bez zmian, nowa otrzymuje wolne gniazdo, kontener z etykietami oraz
+ * porty efemeryczne hosta.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param plan Plan startu stosu.
+ * @returns Wynik operacji startu maszyny.
+ * @throws StackError, gdy brak wolnego gniazda albo start maszyny nie powiedzie się.
+ */
 async function startMachine(local: LocalContext, plan: StartPlan): Promise<VmResult> {
   const settings = settingsOf(local);
   const place = placeOf(local);
@@ -440,7 +655,13 @@ async function startMachine(local: LocalContext, plan: StartPlan): Promise<VmRes
   }
 }
 
-/** Koniec sesji: kontener i katalog sesji znikają; brak sesji daje `{"sesja": null}`. */
+/**
+ * Kończy sesję maszyny: usuwa kontener oraz katalog sesji; brak sesji daje wynik bez sesji.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param image Nazwa obrazu kontenera czyszczącego.
+ * @returns Wynik operacji zatrzymania maszyny.
+ */
 async function stopMachine(local: LocalContext, image: string): Promise<VmResult> {
   const place = placeOf(local);
   const records = await listContainers(local, place.identity.environment);
@@ -457,3 +678,11 @@ export {
   poolResult, purgeDirectory, activeSession, sessionPort, startMachine, stopMachine,
 };
 export type { TemplateMeta, HelperRun, SessionFile, SessionPlace, ActiveSession, StartPlan, WaitOptions };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

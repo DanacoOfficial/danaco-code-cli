@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: stage (grupa programów katalogu Danaco Code).
+// Odpowiedzialność: moduł przygotowuje środowisko wykonania polecenia programu i obsługuje jego
+//   cykl życia. Zakłada katalog roboczy z katalogami wejścia i wyjścia lokalnie albo zdalnie,
+//   wykonuje polecenie w osobnej grupie procesów z egzekwowaniem limitów, przenosi wyniki do
+//   katalogu docelowego, usuwa katalog roboczy, przenosi poprzednią zawartość do kosza sesji oraz
+//   udostępnia wykaz plików wynikowych i tekst strumieni wyjścia.
+// Zależności: typy i błędy narzędzia z sektora współdzielonego, kontrola zmian odwracalnych,
+//   argumenty połączenia zdalnego, budowa limitów oraz cytowanie argumentów, a także standardowe
+//   funkcje systemu plików i informacji o maszynie.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { closeSync, cpSync, lstatSync, mkdirSync, openSync, readSync, readdirSync, renameSync, rmSync, rmdirSync, symlinkSync } from "node:fs";
 import { hostname } from "node:os";
@@ -33,6 +45,7 @@ interface Stage {
   remote: boolean;
 }
 
+/** Plik wynikowy: ścieżka względna wobec katalogu wyników oraz rozmiar w bajtach. */
 interface ResultFile {
   name: string;
   size: number;
@@ -44,7 +57,16 @@ function onNexus(context: ToolContext, settings: ProgramsSettings, script: strin
   return context.spawn({ argv: [...SSH, settings.nexus, "bash -lc " + quote(script)], timeoutMs, captureChars: CAPTURE_CHARS });
 }
 
-/** Konto na serwerze programów; katalog wymiany zadań zdalnych należy do tego konta. */
+/**
+ * Ustala konto na serwerze programów wykorzystywane do rozmieszczenia zadań zdalnych, buforując
+ * wynik dla danego serwera. Katalog wymiany zadań zdalnych należy do tego konta.
+ *
+ * @param context Kontekst narzędzia udostępniający wykonanie poleceń.
+ * @param settings Obowiązujące ustawienia grupy programów.
+ * @returns Nazwa konta na serwerze programów.
+ * @throws Błąd narzędzia, gdy nie uda się nawiązać połączenia z serwerem programów.
+ * @sideeffect Zapisuje ustalone konto w buforze dla danego serwera.
+ */
 async function nexusAccount(context: ToolContext, settings: ProgramsSettings): Promise<string> {
   const known = ACCOUNTS.get(settings.nexus);
   if (known !== undefined) return known;
@@ -74,7 +96,22 @@ function makeResults(resultsDir: string): void {
   }
 }
 
-/** Zakłada katalog roboczy: lokalnie w obszarze sesji z dowiązaniami do plików wejściowych, zdalnie w katalogu wymiany. */
+/**
+ * Zakłada katalog roboczy uruchomienia wraz z katalogiem wyników. W trybie lokalnym katalog
+ * roboczy powstaje w obszarze sesji, a pliki wejściowe są udostępniane przez dowiązania; w trybie
+ * zdalnym katalog roboczy powstaje w katalogu wymiany, a pliki wejściowe są przesyłane partiami.
+ *
+ * @param context Kontekst narzędzia udostępniający obszar sesji, zdarzenia oraz wykonanie
+ *   poleceń.
+ * @param settings Obowiązujące ustawienia grupy programów.
+ * @param name Nazwa uruchomienia używana w ścieżce katalogu roboczego.
+ * @param files Ścieżki plików wejściowych udostępnianych w katalogu wejścia.
+ * @param resultsDir Ścieżka katalogu wyników po stronie sesji.
+ * @param timeoutMs Limit czasu operacji przesyłania plików w milisekundach.
+ * @returns Opis założonego katalogu roboczego uruchomienia.
+ * @throws Błąd narzędzia, gdy założenie katalogu albo przesłanie plików się nie powiedzie.
+ * @sideeffect Zakłada katalogi wejścia, wyjścia i wyników oraz przesyła pliki wejściowe.
+ */
 async function prepareStage(context: ToolContext, settings: ProgramsSettings, name: string, files: readonly string[], resultsDir: string, timeoutMs: number): Promise<Stage> {
   const root = settings.remote ? join(settings.exchange, await nexusAccount(context, settings), hostname()) : join(context.session.area("programs"), "run");
   const workDir = join(root, name);
@@ -105,7 +142,20 @@ function remoteScript(prefix: string, limits: RunLimits, command: string, timeou
   ].join("\n");
 }
 
-/** Wykonuje polecenie w katalogu `output`; proces należy do zadania, więc zatrzymanie zadania kończy całą grupę, także po stronie zdalnej. */
+/**
+ * Wykonuje polecenie w katalogu wyjścia uruchomienia z ustawionymi zmiennymi katalogów wejścia
+ * i wyjścia oraz limitami zasobów. Polecenie należy do grupy procesów zadania, dlatego zatrzymanie
+ * zadania kończy całą grupę, także po stronie zdalnej.
+ *
+ * @param context Kontekst narzędzia udostępniający wykonanie poleceń.
+ * @param settings Obowiązujące ustawienia grupy programów.
+ * @param stage Opis katalogu roboczego uruchomienia.
+ * @param command Treść polecenia powłoki do wykonania.
+ * @param timeoutS Limit czasu polecenia w sekundach.
+ * @param limits Obowiązujące limity zasobów uruchomienia.
+ * @param onLine Wywołanie zwrotne otrzymujące kolejne wiersze strumieni wyjścia.
+ * @returns Wynik wykonania polecenia obejmujący kod wyjścia, strumienie i stan zakończenia.
+ */
 function execute(context: ToolContext, settings: ProgramsSettings, stage: Stage, command: string, timeoutS: number, limits: RunLimits, onLine: (stream: "stdout" | "stderr", line: string) => void): Promise<SpawnOutcome> {
   const prefix = "cd " + quote(stage.outputDir) + " && export INPUT_DIR=" + quote(stage.inputDir) + " OUTPUT_DIR=" + quote(stage.outputDir) + " && " + limitPrelude(limits);
   if (stage.remote) {
@@ -115,7 +165,13 @@ function execute(context: ToolContext, settings: ProgramsSettings, stage: Stage,
   return context.spawn({ argv: ["bash", settings.login ? "-lc" : "-c", prefix + "exec " + commandWords(limits, command)], timeoutMs: timeoutS * 1000, captureChars: CAPTURE_CHARS, onLine });
 }
 
-/** Usuwa pusty katalog wyników założony domyślnie oraz pusty katalog nadrzędny; zwraca prawdę po usunięciu. */
+/**
+ * Usuwa pusty katalog wyników założony domyślnie oraz, gdy stał się pusty, katalog nadrzędny.
+ *
+ * @param resultsDir Ścieżka katalogu wyników.
+ * @returns Wartość prawda, gdy katalog wyników usunięto, w przeciwnym razie fałsz.
+ * @sideeffect Usuwa pusty katalog wyników oraz ewentualnie pusty katalog nadrzędny.
+ */
 function dropEmptyResults(resultsDir: string): boolean {
   try {
     rmdirSync(resultsDir);
@@ -130,7 +186,15 @@ function dropEmptyResults(resultsDir: string): boolean {
   return true;
 }
 
-/** Poprzednia zawartość katalogu wyników trafia do kosza sesji; zwraca identyfikator operacji do cofnięcia. */
+/**
+ * Przenosi poprzednią zawartość katalogu wyników do kosza sesji, aby operację dało się cofnąć.
+ *
+ * @param context Kontekst narzędzia udostępniający kontrolę zmian odwracalnych.
+ * @param resultsDir Ścieżka katalogu wyników.
+ * @returns Identyfikator operacji umożliwiającej cofnięcie albo pusty napis, gdy katalog był
+ *   pusty.
+ * @sideeffect Przenosi zawartość katalogu wyników do kosza sesji.
+ */
 function trashPrevious(context: ToolContext, resultsDir: string): string {
   const existing = readdirSync(resultsDir);
   if (existing.length === 0) return "";
@@ -156,7 +220,18 @@ function moveLocal(stage: Stage, keepWork: boolean): void {
   }
 }
 
-/** Przenosi zawartość `output` do katalogu wyników; zwraca opis błędu albo pusty napis. */
+/**
+ * Przenosi zawartość katalogu wyjścia do katalogu wyników. W trybie lokalnym przenosi pliki
+ * w obrębie systemu plików, a w trybie zdalnym pobiera je z serwera programów.
+ *
+ * @param context Kontekst narzędzia udostępniający wykonanie poleceń.
+ * @param settings Obowiązujące ustawienia grupy programów.
+ * @param stage Opis katalogu roboczego uruchomienia.
+ * @param keepWork Wartość prawda zachowuje katalog roboczy i kopiuje pliki zamiast je przenosić.
+ * @param timeoutMs Limit czasu operacji pobierania w milisekundach.
+ * @returns Opis błędu przeniesienia albo pusty napis, gdy operacja się powiodła.
+ * @sideeffect Przenosi albo kopiuje pliki wynikowe do katalogu wyników.
+ */
 async function fetchResults(context: ToolContext, settings: ProgramsSettings, stage: Stage, keepWork: boolean, timeoutMs: number): Promise<string> {
   try {
     if (!stage.remote) {
@@ -170,12 +245,27 @@ async function fetchResults(context: ToolContext, settings: ProgramsSettings, st
   }
 }
 
+/**
+ * Usuwa katalog roboczy uruchomienia lokalnie albo na serwerze programów w trybie zdalnym.
+ *
+ * @param context Kontekst narzędzia udostępniający wykonanie poleceń.
+ * @param settings Obowiązujące ustawienia grupy programów.
+ * @param stage Opis katalogu roboczego uruchomienia.
+ * @sideeffect Usuwa katalog roboczy uruchomienia wraz z jego zawartością.
+ */
 async function removeWork(context: ToolContext, settings: ProgramsSettings, stage: Stage): Promise<void> {
   if (stage.remote) await onNexus(context, settings, "/usr/bin/rm -rf -- " + quote(stage.workDir), CLEANUP_TIMEOUT_MS);
   else rmSync(stage.workDir, { recursive: true, force: true });
 }
 
-/** Pliki katalogu wyników ze ścieżką względną i rozmiarem, w kolejności nazw. */
+/**
+ * Zbiera pliki katalogu wyników wraz ze ścieżką względną i rozmiarem, przechodząc katalogi
+ * zagnieżdżone i porządkując pozycje według nazwy.
+ *
+ * @param root Ścieżka katalogu wyników.
+ * @param prefix Ścieżka względna bieżącego poziomu używana przy przejściu rekurencyjnym.
+ * @returns Lista plików wynikowych ze ścieżką względną i rozmiarem.
+ */
 function listFiles(root: string, prefix = ""): ResultFile[] {
   const files: ResultFile[] = [];
   let names: string[] = [];
@@ -193,7 +283,17 @@ function listFiles(root: string, prefix = ""): ResultFile[] {
   return files;
 }
 
-/** Tekst strumienia: całość z pamięci albo początek i koniec, gdy wyjście przekroczyło część trzymaną w pamięci. */
+/**
+ * Składa tekst strumienia wyjścia. Gdy całe wyjście mieści się w części zachowanej w pamięci,
+ * zwraca je w całości; w przeciwnym razie zwraca początek z pamięci oraz koniec odczytany z pliku
+ * strumienia, rozdzielone znacznikiem pominięcia.
+ *
+ * @param captured Część wyjścia zachowana w pamięci.
+ * @param chars Całkowita liczba znaków wyjścia strumienia.
+ * @param path Ścieżka pliku strumienia wyjścia.
+ * @returns Tekst strumienia w całości albo złożony z początku i końca, gdy wyjście przekroczyło
+ *   pamięć.
+ */
 function streamText(captured: string, chars: number, path: string): string {
   if (chars <= captured.length) return captured;
   try {
@@ -212,3 +312,11 @@ function streamText(captured: string, chars: number, path: string): string {
 
 export { prepareStage, execute, dropEmptyResults, trashPrevious, fetchResults, removeWork, listFiles, streamText };
 export type { Stage, ResultFile };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

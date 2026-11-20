@@ -1,6 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: executor (sektor narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł koordynuje wykonanie wywołań narzędzi natywnych. Przyjmuje wywołania,
+//   kolejkuje je z uwzględnieniem priorytetów i limitów równoległości, uruchamia funkcje narzędzi w
+//   przygotowanym kontekście, kształtuje i maskuje wyniki, doręcza zdarzenia przez kanał doręczeń,
+//   prowadzi dziennik audytu i pomiary oraz obsługuje zadania odroczone, procesy usługowe i wiadomości
+//   Operatora.
+// Zależności: moduł `node:crypto` oraz moduły sektora: audyt, katalog, zegar, kontrakt, zadania
+//   odroczone, definicje, doręczenia, strażnica ścieżek, maskowanie, pomiary, izolacja, procesy,
+//   rejestr, wynik, pieczęć, usługi, ustawienia i zadania w tle.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
 import { AuditLog } from "./audit.ts";
@@ -51,6 +63,7 @@ import type { CoreSettings, EnvSource } from "./settings.ts";
 import { WorkRegistry, isFinished } from "./work.ts";
 import type { StoredWork } from "./work.ts";
 
+/** Opcje składania wykonawcy: rejestr narzędzi, środowisko, katalog bieżący, zegar, kanał doręczeń, uprawnienia, interfejsy usług oraz ustawienia izolacji i pul. */
 interface ExecutorOptions {
   registry: ToolRegistry;
   env: EnvSource;
@@ -90,6 +103,7 @@ interface SubmitOptions {
 }
 
 /** Limity i progi zmieniane przez Operatora w trakcie sesji. */
+/** Podzbiór ustawień rdzenia, które Operator może zmienić w czasie działania wykonawcy. */
 type OperatorLimits = Partial<
   Pick<CoreSettings, "parallel" | "parallelPerTool" | "priorities" | "queueMax" | "timerThresholdMs" | "timerIntervalMs" | "resultLimit" | "resultLimitMax" | "poolLimit" | "pools" | "toolPools" | "serviceMax" | "deferredMax">
 >;
@@ -307,6 +321,7 @@ class Executor {
     return this.#catalog.load(name);
   }
 
+  /** Zwraca pomiar rozmiaru wykazu startowego wobec sumy pełnych definicji narzędzi. */
   catalogMeasure(): CatalogMeasure {
     return this.#catalog.measure();
   }
@@ -318,7 +333,7 @@ class Executor {
     return event;
   }
 
-  /** Narzędzia, których definicję doręczono w tej sesji. */
+  /** Narzędzia, których definicję doręczono w obrębie bieżącej sesji. */
   definitions(): string[] {
     return this.#definitions.loaded();
   }
@@ -352,6 +367,13 @@ class Executor {
   }
 
   /** Zatrzymuje zadanie: oczekujące od razu, działające sygnałem anulowania z wymuszeniem po karencji. */
+  /**
+   * Zatrzymuje zadanie w tle: usuwa je z kolejki albo przerywa działający proces, a po karencji wymusza zakończenie.
+   *
+   * @param id Identyfikator zadania w tle.
+   * @param reason Powód zatrzymania zapisywany w dzienniku i wyniku.
+   * @returns Wynik żądania zatrzymania: odnalezienie zadania, rozpoczęcie zatrzymywania oraz stan.
+   */
   stop(id: string, reason = "zatrzymane na żądanie"): StopOutcome {
     const queued = this.#queue.findIndex((entry) => entry.record.id === id);
     if (queued >= 0) {
@@ -369,6 +391,7 @@ class Executor {
     return this.#stopForeign(id);
   }
 
+  /** Podłącza kanał doręczeń i wydaje do niego zdarzenia nagromadzone przed podłączeniem. */
   attach(channel: DeliveryChannel): void {
     this.#channel = channel;
     for (const event of this.#pending.splice(0)) this.#deliver(event);
@@ -424,10 +447,12 @@ class Executor {
     this.#deliver(event);
   }
 
+  /** Zwraca rekordy wszystkich zadań w tle sesji. */
   works(): WorkRecord[] {
     return this.#works.list();
   }
 
+  /** Zwraca rekord zadania w tle o podanym identyfikatorze albo `undefined`, gdy zadanie nie istnieje. */
   work(id: string): WorkRecord | undefined {
     return this.#works.get(id);
   }
@@ -442,6 +467,7 @@ class Executor {
     return this.#services.list();
   }
 
+  /** Zatrzymuje proces usługowy o podanej nazwie; zwraca `false`, gdy proces nie działa. */
   stopService(name: string, reason?: string): boolean {
     return this.#services.stop(name, reason);
   }
@@ -451,6 +477,7 @@ class Executor {
     return this.#deferred.list();
   }
 
+  /** Anuluje zadanie odroczone o podanej nazwie; zwraca `false`, gdy zadanie nie istnieje. */
   cancelDeferred(name: string): boolean {
     return this.#deferred.cancel(name);
   }
@@ -466,18 +493,22 @@ class Executor {
     return () => void this.#signalListeners.delete(listener);
   }
 
+  /** Zwraca podsumowanie pomiarów wywołań sesji. */
   metrics(): MetricsSummary {
     return this.#metrics.summary();
   }
 
+  /** Zwraca definicje zarejestrowanych narzędzi w postaci przekazywanej w żądaniu interfejsu programowego. */
   tools(): WireTool[] {
     return this.#options.registry.wire(this.settings.resultLimit);
   }
 
+  /** Zwraca bezwzględną ścieżkę pliku dziennika audytu sesji. */
   get auditPath(): string {
     return this.#audit.path;
   }
 
+  /** Zwraca bezwzględną ścieżkę pliku dziennika pomiarów sesji. */
   get metricsPath(): string {
     return this.#metrics.path;
   }
@@ -845,3 +876,11 @@ class Executor {
 
 export { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_SENDER };
 export type { ExecutorOptions, SubmitOptions, OperatorLimits };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

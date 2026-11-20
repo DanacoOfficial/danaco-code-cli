@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wykonanie zadań harmonogramu sesji Code CLI.
+// Odpowiedzialność: moduł wykonuje polecenia oraz komunikaty zadań, sprawdza polecenie strażnicą tuż przed
+// uruchomieniem, zapisuje wynik w stanie oraz historii zadania i obsługuje uruchomienie ręczne oraz termin
+// zgłaszany przez zegar.
+// Zależności: moduł korzysta z funkcji skrótu środowiska wykonawczego, z funkcji oraz typów rdzenia
+// narzędzi, z modułu bezpieczeństwa, a także z modułów render, scheduler i store programu harmonogramu.
 
 import { createHash } from "node:crypto";
 import { ToolError, cleanOutput, errorText, formatDuration, rejectWaitingCommand, reviewByTerminal } from "../core/index.ts";
@@ -14,6 +22,7 @@ import type { RunEntry, TaskDefinition, TaskRuntime } from "./store.ts";
 
 const CAPTURE_CHARS = 200_000;
 
+/** Wynik pojedynczego wykonania zadania: stan końcowy, kod wyjścia, czas trwania, treść wyniku oraz plik pełnego wyjścia. */
 interface Execution {
   state: RunEntry["state"];
   exit: number | null;
@@ -22,7 +31,7 @@ interface Execution {
   output: string | null;
 }
 
-/** Jedno uruchomienie zadania: kto je zlecił i kiedy się zaczęło. */
+/** Pojedyncze uruchomienie zadania: jego definicja, kontekst wykonania, pochodzenie terminu oraz chwila rozpoczęcia. */
 interface Run {
   definition: TaskDefinition;
   scheduler: Scheduler;
@@ -60,6 +69,7 @@ async function refusal(run: Run, command: string): Promise<string | null> {
   return "brak zgody na uruchomienie terminowe" + (decision.reason === undefined ? "" : ": " + decision.reason);
 }
 
+/** Wykonuje polecenie zadania w wyznaczonym katalogu z limitem czasu i zwraca jego wynik; odmowa strażnicy kończy wykonanie stanem odrzucenia. */
 async function executeCommand(run: Run, command: string): Promise<Execution> {
   const { definition, context } = run;
   const refused = await refusal(run, command);
@@ -79,11 +89,13 @@ async function executeCommand(run: Run, command: string): Promise<Execution> {
   return { state, exit: outcome.exitCode, durationMs: outcome.durationMs, body, output: outcome.stdoutPath };
 }
 
+/** Dopisuje komunikat zadania do skrzynki sesji i zwraca wynik oznaczony jako doręczenie komunikatu. */
 function executeMessage(run: Run, message: string): Execution {
   run.scheduler.store.appendInbox({ id: run.definition.id, name: run.definition.name, at: run.context.clock.now(), message });
   return { state: "message", exit: null, durationMs: 0, body: message, output: null };
 }
 
+/** Składa tekst wyniku uruchomienia: nagłówek z oznaczeniem, wynikiem i czasem trwania oraz, gdy jest, treść wyniku. */
 function resultText(definition: TaskDefinition, execution: Execution, label: string, unchanged: boolean): string {
   if (execution.state === "message") return definition.id + ": " + execution.body;
   const head = definition.id + " " + label + " " + runWord(execution) + " " + formatDuration(execution.durationMs);
@@ -123,6 +135,7 @@ function settle(run: Run, execution: Execution): { text: string; silent: boolean
   return { text: resultText(definition, execution, scheduled ? "#" + runtime.run_count : "ręcznie", unchanged), silent: unchanged };
 }
 
+/** Wykonuje zadanie (polecenie albo komunikat), utrwala jego wynik i zwraca go jako wynik narzędzia; przerwanie wykonania również zapisuje stan zadania. */
 async function perform(run: Run): Promise<ToolResult> {
   const { definition, scheduled } = run;
   let execution: Execution;
@@ -167,3 +180,9 @@ async function tickTask(input: Record<string, unknown>, context: ToolContext): P
 }
 
 export { runTask, tickTask, checkCommand };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

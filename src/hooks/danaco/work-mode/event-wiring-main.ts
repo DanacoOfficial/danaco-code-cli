@@ -1,10 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/event-wiring-main.
 //
-// Złożenie obsługi zdarzeń trybów pracy: z jednego zestawu opcji powstają zależności wszystkich
-// etapów (wiadomość, narzędzie, Stop, sesja, czuwanie), a wejście uruchamia wybrany tryb hooka.
+// Odpowiedzialność: moduł składa całość obsługi zdarzeń trybu pracy — z jednego zestawu opcji buduje
+// zależności wszystkich etapów obsługi, a wejście uruchamia wybrany tryb obsługi zdarzenia.
+//
+// Zależności: biblioteka standardowa node:fs, moduły guards oraz moduły work-mode składające
+// środowisko uruchomieniowe i porty obsługi zdarzeń.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { bindAccounts } from "../guards/accounts-guard.ts";
@@ -434,3 +439,8 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
 
 export { createEventHandler, processIo };
 export type { EventHandler, EventHandlerOptions };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

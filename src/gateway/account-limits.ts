@@ -1,22 +1,36 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Pomiar zużycia limitów kont z nagłówków odpowiedzi dostawcy. Wynik służy
-// do równoważenia wyboru konta i do pola zużycia okien na ekranie kont.
+// -----------------------------------------------------------------------------
+// Moduł: gateway/account-limits (sektor bramy Danaco Code).
+// Odpowiedzialność: moduł mierzy zużycie limitów poszczególnych kont na podstawie nagłówków
+//   odpowiedzi dostawcy i utrzymuje ich bieżący stan. Wynik pomiaru służy do równoważenia wyboru
+//   konta oraz do prezentacji zużycia okien limitów na ekranie kont.
+// Zależności: stałe, typy i procedury rozpoznawania nagłówków limitu z modułu wykluczania kont.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ACCOUNT_WINDOWS, RATELIMIT_PREFIX, modelScopedRejection, ratelimitWindows, usageConfirmed, usingOverage } from "./exclusion.ts";
 import type { LowerHeaders } from "./exclusion.ts";
 
+/**
+ * Stan konta wyprowadzony z odpowiedzi dostawcy: `ok` dla konta dostępnego, `limited` dla konta z
+ * aktywnym limitem, `replace` dla konta wymagającego wymiany poświadczenia, `denied` dla trwałej
+ * odmowy na poziomie organizacji oraz `error` dla stanu przejściowego, który nie jest utrwalany.
+ */
 type AccountState = "ok" | "limited" | "replace" | "denied" | "error";
 
+/** Pojedyncze okno limitu: zużycie, termin odnowienia w sekundach epoki oraz status okna. */
 interface WindowEntry {
   utilization?: number;
   reset?: number;
   status?: string;
 }
 
+/**
+ * Limit dotyczący pojedynczego modelu: kod odpowiedzi, termin odnowienia w sekundach epoki albo jego
+ * brak oraz chwila odczytu limitu.
+ */
 interface ModelLimit {
   http: number;
   reset: number | null;
@@ -138,6 +152,13 @@ class AccountLimitsState {
   readonly #clock: () => number;
   readonly #accounts = new Map<string, AccountEntry>();
 
+  /**
+   * Tworzy rejestr stanu limitów kont. Zbiór kodów wymiany poświadczenia oraz źródło czasu mają
+   * wartości domyślne i mogą zostać podstawione, co jest wykorzystywane w testach.
+   *
+   * @param replaceCodes Kody odpowiedzi uznawane za wymagające wymiany poświadczenia.
+   * @param clock Źródło czasu zwracające bieżącą chwilę w sekundach od epoki uniksowej.
+   */
   constructor(replaceCodes: readonly number[] = [401, 403], clock: () => number = () => Date.now() / 1000) {
     this.#replaceCodes = replaceCodes;
     this.#clock = clock;
@@ -183,10 +204,22 @@ class AccountLimitsState {
     return this.#accounts.get(account)?.overage === true;
   }
 
+  /**
+   * Usuwa zapisany stan limitów wskazanego konta.
+   *
+   * @param account Nazwa konta, którego stan jest usuwany.
+   * @remarks Procedura modyfikuje stan wewnętrzny rejestru.
+   */
   forget(account: string): void {
     this.#accounts.delete(account);
   }
 
+  /**
+   * Zwraca bieżące zużycie każdego konta wyznaczone na podstawie jego okien limitów, z uwzględnieniem
+   * terminów odnowienia obowiązujących w chwili wywołania.
+   *
+   * @returns Mapa kont na wartość zużycia albo `undefined`, gdy zużycia nie można ustalić.
+   */
   utilizations(): Record<string, number | undefined> {
     const now = this.#clock();
     const result: Record<string, number | undefined> = {};
@@ -203,6 +236,12 @@ class AccountLimitsState {
     return { "5h": value(entry?.util_5h, entry?.reset_5h), "7d": value(entry?.util_7d, entry?.reset_7d) };
   }
 
+  /**
+   * Zwraca niezależną kopię bieżącego stanu wszystkich kont, aby warstwa wywołująca mogła odczytać
+   * stan bez ryzyka modyfikacji danych wewnętrznych rejestru.
+   *
+   * @returns Mapa kont na głębokie kopie ich wpisów stanu.
+   */
   snapshot(): Record<string, AccountEntry> {
     return Object.fromEntries([...this.#accounts].map(([account, entry]) => [account, structuredClone(entry)]));
   }
@@ -210,3 +249,11 @@ class AccountLimitsState {
 
 export { AccountLimitsState, evaluateResponse, utilization };
 export type { AccountEntry, AccountState, ModelLimit, WindowEntry };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

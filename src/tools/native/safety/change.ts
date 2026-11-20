@@ -1,6 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: zastosowanie zbioru zmian plików z zabezpieczeniami.
+// Odpowiedzialność: moduł wykonuje żądanie zmiany wielu plików jako jedną operację, poprzedza zapis
+// analizą wpływu i alarmem dla elementów poza celem, odrzuca zapis przy równoległej modyfikacji pliku,
+// a po zapisie przeprowadza kontrolę składni z samoczynnym wycofaniem oraz przygotowuje podgląd i wynik
+// tekstowy dla agenta.
+// Zależności: moduł korzysta z operacji systemu plików modułu node:fs, z typu błędu narzędzia rdzenia
+// oraz z prymitywów modułów impact, store, text i verify.
 
 import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 import { ToolError } from "../core/index.ts";
@@ -27,6 +36,7 @@ interface FileEdit {
   nested?: boolean;
 }
 
+/** Żądanie zmiany: zestaw edycji plików wraz z parametrami analizy wpływu, kontroli zakresu i weryfikacji składni. */
 interface ChangeRequest {
   tool?: string;
   summary: string;
@@ -52,11 +62,13 @@ interface ChangeRequest {
   expected?: ReadonlyMap<string, string | null>;
 }
 
+/** Problem składniowy powiązany z konkretnym plikiem objętym zmianą. */
 interface FileProblem {
   file: string;
   problem: SyntaxProblem;
 }
 
+/** Wynik zastosowania zmiany: stan operacji, zapis operacji, treść alarmu, raporty wpływu, problemy składni oraz podgląd różnicy i tekstu. */
 interface ChangeOutcome {
   status: "applied" | "blocked" | "rolled_back" | "preview" | "unchanged";
   operation: OperationRecord | null;
@@ -202,3 +214,9 @@ async function applyChanges(changes: ChangeStore, request: ChangeRequest): Promi
 
 export { applyChanges };
 export type { FileEdit, ChangeRequest, ChangeOutcome, FileProblem };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: start (program agents narzędzi natywnych Danaco Code).
+// Odpowiedzialność: moduł definiuje narzędzie AgentStart, które uruchamia agenta w tle: waliduje
+//   wejście z zastosowaniem wartości ról, sprawdza limity sesji i rozłączność zakresów zapisu,
+//   rezerwuje numer i miejsce pracy oraz ustawia pierwszą turę agenta.
+// Zależności: funkcje systemowe identyfikatora i ścieżek, klasa błędu, funkcja `defineTool`
+//   i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `common`, `report`,
+//   `review/handback`, `settings`, `store`, `turn` i `workspace`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { randomUUID } from "node:crypto";
 import { isAbsolute } from "node:path";
@@ -60,6 +70,14 @@ interface StartParameters {
   tasks: string[];
 }
 
+/**
+ * Sprawdza długość zadania agenta w granicach ustawionych przez Operatora.
+ *
+ * @param input Parametry uruchomienia zawierające treść zadania.
+ * @param settings Ustawienia Operatora z granicami długości zadania.
+ * @returns Oczyszczona treść zadania.
+ * @throws ToolError, gdy długość zadania jest poza dopuszczalnymi granicami.
+ */
 function checkedTask(input: StartInput, settings: AgentsSettings): string {
   const task = input.task.trim();
   if (task.length < settings.taskMinChars || task.length > settings.taskMaxChars)
@@ -67,6 +85,15 @@ function checkedTask(input: StartInput, settings: AgentsSettings): string {
   return task;
 }
 
+/**
+ * Ustala model agenta z wejścia, wartości roli albo wartości domyślnej konta i sprawdza jego dostępność.
+ *
+ * @param input Parametry uruchomienia.
+ * @param settings Ustawienia Operatora z listą dostępnych modeli.
+ * @param defaults Wartości domyślne roli.
+ * @returns Nazwa modelu agenta.
+ * @throws ToolError, gdy wskazany model nie znajduje się na liście dostępnych modeli.
+ */
 function checkedModel(input: StartInput, settings: AgentsSettings, defaults: RoleDefaults): string {
   const model = input.model ?? defaults.model ?? settings.defaultModel;
   if (model !== "" && settings.models.length > 0 && !settings.models.includes(model))
@@ -79,7 +106,15 @@ function orRole(given: number | undefined, fromRole: number | undefined): number
   return given !== undefined && given > 0 ? given : (fromRole ?? 0);
 }
 
-/** Limit tur i budżet w granicach Operatora. */
+/**
+ * Ustala limit tur i budżet agenta z wejścia albo wartości roli i sprawdza ich zgodność z granicami Operatora.
+ *
+ * @param input Parametry uruchomienia.
+ * @param settings Ustawienia Operatora z górnymi granicami limitu tur i budżetu.
+ * @param defaults Wartości domyślne roli.
+ * @returns Limit tur i budżet agenta.
+ * @throws ToolError, gdy limit tur albo budżet przekracza granicę Operatora.
+ */
 function checkedLimits(input: StartInput, settings: AgentsSettings, defaults: RoleDefaults): Pick<StartParameters, "maxTurns" | "budgetUsd"> {
   const maxTurns = orRole(input.max_turns, defaults.maxTurns);
   const budgetUsd = Math.round(orRole(input.budget_usd, defaults.budgetUsd) * 100) / 100;
@@ -88,7 +123,15 @@ function checkedLimits(input: StartInput, settings: AgentsSettings, defaults: Ro
   return { maxTurns, budgetUsd };
 }
 
-/** Katalog roboczy, zakres zapisu i worktree; wartości domyślne z roli. */
+/**
+ * Ustala katalog roboczy, zakres zapisu oraz wybór worktree agenta, stosując wartości domyślne roli.
+ *
+ * @param input Parametry uruchomienia.
+ * @param context Kontekst wywołania, przez który sprawdzany jest dostęp do katalogu.
+ * @param defaults Wartości domyślne roli.
+ * @returns Katalog roboczy, znormalizowany zakres zapisu oraz wybór worktree wraz z oznaczeniem jego jawności.
+ * @throws ToolError, gdy katalog roboczy nie jest ścieżką bezwzględną albo zakres zapisu jest nieprawidłowy.
+ */
 function checkedPlace(input: StartInput, context: ToolContext, defaults: RoleDefaults): Pick<StartParameters, "directory" | "writeScope" | "worktree" | "worktreeExplicit"> {
   const directory = input.directory ?? context.cwd;
   if (!isAbsolute(directory)) throw new ToolError("invalid_argument", "directory: wymagana ścieżka bezwzględna.");
@@ -102,6 +145,14 @@ function checkedPlace(input: StartInput, context: ToolContext, defaults: RoleDef
   };
 }
 
+/**
+ * Składa pełny zestaw parametrów uruchomienia agenta po walidacji i zastosowaniu wartości roli.
+ *
+ * @param input Parametry uruchomienia podane w wywołaniu.
+ * @param runtime Zależności wywołania, w tym ustawienia Operatora i kontekst.
+ * @returns Zestaw parametrów uruchomienia gotowy do utworzenia wpisu agenta.
+ * @throws ToolError, gdy którykolwiek parametr nie spełnia warunków walidacji.
+ */
 function readParameters(input: StartInput, runtime: AgentsRuntime): StartParameters {
   const { settings, context } = runtime;
   const task = checkedTask(input, settings);
@@ -141,6 +192,14 @@ function checkLimits(runtime: AgentsRuntime, parameters: StartParameters): void 
     throw new ToolError("scope_conflict", "write_scope " + collision.mine + " nakłada się na zakres " + collision.theirs + " pracującego agenta #" + String(collision.number) + ".", "Przydziel inny katalog albo uruchom agenta po zakończeniu tamtego.");
 }
 
+/**
+ * Tworzy początkowy wpis agenta w stanie pracy na podstawie przydzielonego numeru i parametrów uruchomienia.
+ *
+ * @param runtime Zależności wywołania, w tym zegar i kontekst.
+ * @param number Numer przydzielony agentowi w sesji.
+ * @param parameters Zweryfikowane parametry uruchomienia.
+ * @returns Początkowy wpis agenta gotowy do zapisania w magazynie sesji.
+ */
 function newRecord(runtime: AgentsRuntime, number: number, parameters: StartParameters): AgentRecord {
   const now = runtime.context.clock.now();
   return {
@@ -237,6 +296,15 @@ async function launchAgent(context: ToolContext, input: StartInput, ownStop = fa
   }
 }
 
+/**
+ * Realizuje wywołanie narzędzia AgentStart: uruchamia agenta, ustawia samoczynne doręczenie wyniku
+ * zgodnie z wartością `notify`, czeka na zakończenie pierwszej tury i zwraca jej wynik.
+ *
+ * @param input Parametry uruchomienia agenta.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik pierwszej tury agenta wraz z notami przygotowania.
+ * @throws ToolError, gdy walidacja wejścia, limity sesji albo przygotowanie miejsca pracy nie powiodą się.
+ */
 async function runStart(input: StartInput, context: ToolContext): Promise<ToolResult> {
   const launched = await launchAgent(context, input);
   const notify = input.notify ?? runtimeOf(context).settings.notify;
@@ -290,3 +358,11 @@ const agentStart = defineTool<StartInput>({
 
 export { EFFORTS, NOTIFY, ROLES, TYPES, agentStart, launchAgent };
 export type { LaunchedAgent, StartInput };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

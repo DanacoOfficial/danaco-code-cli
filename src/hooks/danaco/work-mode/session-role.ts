@@ -1,11 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Code — moduł work-mode/session-role.
 //
-// Rola rozmówcy z konta sesji, uwierzytelnienie `/auth` i warunki dołączania znacznika roli.
-// Grupa warunków znacznika nie zmienia tekstów znacznika. Błędy odczytu plików i JSON są obsługiwane
-// wewnątrz funkcji.
+// Odpowiedzialność: moduł ustala rolę rozmówcy na podstawie konta sesji, obsługuje uwierzytelnienie
+// oraz warunki dołączania znacznika roli, rozpoznając pochodzenie tury. Błędy odczytu plików i danych
+// JSON są obsługiwane wewnątrz poszczególnych operacji.
+//
+// Zależności: biblioteka standardowa node:fs, moduł config (grupy zmiennych), moduły python-format,
+// python-regex oraz moduły work-mode python-io, notice i python-value.
+//
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync } from "node:fs";
 import { defineGroup, readGroup, readHead } from "../../../config/index.ts";
@@ -59,7 +64,7 @@ const FORK_SCAN_ROWS = 400;
 /** Identyfikator sesji. */
 const SESSION_ID = pythonRegex("^[A-Za-z0-9][A-Za-z0-9-]{7,63}$");
 
-/** Decyzja znacznika zakresu bieżącego procesu. */
+/** Rozstrzygnięcie znacznika zakresu bieżącego procesu. */
 interface MarkerDecision {
   readonly mode?: string | null;
   readonly marker?: PyDict | null;
@@ -106,6 +111,11 @@ class SessionRole {
   readonly #deps: SessionRoleDeps;
   readonly #peer: RegExp;
 
+  /**
+   * Tworzy obiekt roli sesji.
+   *
+   * @param deps Zależności roli sesji.
+   */
   constructor(deps: SessionRoleDeps) {
     this.#deps = deps;
     const prefix = deps.peerPrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -128,7 +138,11 @@ class SessionRole {
     return DEVELOPER_ACCOUNTS;
   }
 
-  /** Decyzja znacznika zakresu; null przy braku modułu albo błędzie. */
+  /**
+   * Wyznacza rozstrzygnięcie znacznika zakresu.
+   *
+   * @returns Rozstrzygnięcie znacznika zakresu albo wartość null przy braku modułu lub błędzie.
+   */
   markersDecision(): MarkerDecision | null {
     try {
       return this.#deps.markers?.decision() ?? null;
@@ -283,3 +297,8 @@ class SessionRole {
 
 export { MARKER_RULES, ROLE_MARKER, DEVELOPER_ACCOUNTS, DEVELOPER, USER, ORIGIN_KINDS, ORIGIN_UNKNOWN, PEER, SessionRole };
 export type { MarkerDecision, SessionMarkers, PasswordChecks, TranscriptOrigin, SessionRoleDeps };
+
+// Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.

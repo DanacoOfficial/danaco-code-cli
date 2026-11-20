@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Klient OAuth: wymiana kodu autoryzacji (PKCE), odświeżenie i unieważnienie tokenu. Komunikaty
-// błędów i treści żądań są zgodne z pierwowzorem, więc nie należy ich przeformułowywać.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: oauth (sektor auth Danaco Code).
+// Odpowiedzialność: moduł udostępnia klienta OAuth realizującego wymianę kodu autoryzacji w
+//   przepływie PKCE, odświeżenie tokenu oraz jego unieważnienie. Komunikaty błędów i treści żądań
+//   stanowią część kontraktu protokołu z usługą OAuth i zachowują stałe brzmienie.
+// Zależności: typ błędu domeny i zegar systemowy ze sektora współdzielonego, definicje poświadczeń
+//   z modułu credentials oraz klasyfikacja niepowodzeń odświeżenia z modułu revocation.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -11,13 +17,19 @@ import type { OAuthCredentials } from "./credentials.ts";
 import { classifyRefreshFailure } from "./revocation.ts";
 import type { RefreshFailure } from "./revocation.ts";
 
+/** Sygnatura funkcji wykonującej żądanie sieciowe zgodna z interfejsem pobierania zasobów. */
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
+/** Odbiorca komunikatów diagnostycznych klienta OAuth z poziomami ostrzeżenia oraz śledzenia. */
 interface OAuthLogger {
   warn(message: string): void;
   debug(message: string): void;
 }
 
+/**
+ * Opcje konfiguracji klienta OAuth: adresy wymiany tokenów i unieważnienia, identyfikator klienta,
+ * zakresy, limity czasu żądań oraz opcjonalne zależności pobierania, zegara i rejestratora.
+ */
 interface OAuthOptions {
   tokenUrl: string;
   revokeUrl: string;
@@ -30,6 +42,10 @@ interface OAuthOptions {
   logger?: OAuthLogger;
 }
 
+/**
+ * Dane wejściowe wymiany kodu autoryzacji: kod autoryzacji, weryfikator kodu PKCE, adres
+ * przekierowania, wartość stanu oraz opcjonalny czas ważności tokenu.
+ */
 interface ExchangeInput {
   code: string;
   codeVerifier: string;
@@ -38,12 +54,20 @@ interface ExchangeInput {
   expiresIn?: number;
 }
 
+/**
+ * Dane wejściowe odświeżenia tokenu: opcjonalne zakresy, opcjonalny czas ważności oraz opcjonalny
+ * sygnał przerwania żądania.
+ */
 interface RefreshInput {
   scopes?: string[];
   expiresIn?: number;
   signal?: AbortSignal;
 }
 
+/**
+ * Struktura odpowiedzi usługi tokenów: token dostępu, opcjonalny token odświeżenia, czas ważności
+ * tokenu dostępu oraz opcjonalny czas ważności tokenu odświeżenia i zakresy.
+ */
 interface TokenResponse {
   access_token: string;
   refresh_token?: string;
@@ -52,6 +76,10 @@ interface TokenResponse {
   scope?: string;
 }
 
+/**
+ * Błąd odpowiedzi usługi OAuth. Oprócz kodu i komunikatu domeny przenosi kod stanu HTTP, surową
+ * treść odpowiedzi oraz sklasyfikowaną kategorię niepowodzenia.
+ */
 class OAuthResponseError extends DanacoError {
   readonly status: number;
   readonly body: unknown;
@@ -68,12 +96,24 @@ class OAuthResponseError extends DanacoError {
 /** Identyfikator żądania w odpowiedzi potwierdza, że odpowiedź pochodzi od serwera OAuth. */
 const REQUEST_ID_STAMP = /^req_[A-Za-z0-9_-]{1,36}$/;
 
+/**
+ * Predykat typu sprawdzający, czy wartość jest poprawną odpowiedzią usługi tokenów.
+ *
+ * @param value Wartość do sprawdzenia.
+ * @returns Prawda, gdy wartość zawiera tekstowy token dostępu oraz liczbowy czas ważności.
+ */
 function isTokenResponse(value: unknown): value is TokenResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Partial<TokenResponse>;
   return typeof record.access_token === "string" && typeof record.expires_in === "number";
 }
 
+/**
+ * Rozkłada napis zakresów rozdzielonych spacjami na listę pojedynczych zakresów.
+ *
+ * @param scope Napis zakresów albo wartość innego typu.
+ * @returns Lista niepustych zakresów; pusta lista, gdy wejście nie jest napisem.
+ */
 function parseScopes(scope: unknown): string[] {
   return typeof scope === "string" ? scope.split(" ").filter(Boolean) : [];
 }
@@ -95,8 +135,16 @@ class OAuthClient {
   }
 
   /**
-   * Status 401 oznacza nieprawidłowy kod; inny status odmowny daje komunikat ze statusem i
-   * treścią.
+   * Wymienia kod autoryzacji na poświadczenia OAuth.
+   *
+   * Status 401 oznacza nieprawidłowy kod autoryzacji; inny status odmowny skutkuje komunikatem
+   * zawierającym kod stanu oraz treść odpowiedzi.
+   *
+   * @param input Dane wejściowe wymiany kodu autoryzacji.
+   * @returns Poświadczenia OAuth zbudowane z odpowiedzi usługi tokenów.
+   * @throws OAuthResponseError, gdy usługa zwróci status inny niż 200.
+   * @throws DanacoError o kodzie OAUTH_UNREACHABLE, gdy usługa jest nieosiągalna, albo
+   *   OAUTH_MALFORMED, gdy odpowiedź ma niepoprawną strukturę.
    */
   async exchangeCode(input: ExchangeInput): Promise<OAuthCredentials> {
     const body: Record<string, string | number> = {
@@ -118,8 +166,17 @@ class OAuthClient {
   }
 
   /**
-   * Status odmowny daje błąd sklasyfikowany jako invalid_grant, konto wstrzymane lub
-   * invalid_scope.
+   * Odświeża token dostępu na podstawie tokenu odświeżenia.
+   *
+   * Status odmowny skutkuje błędem sklasyfikowanym jako nieprawidłowe nadanie, konto wstrzymane
+   * albo nieprawidłowy zakres.
+   *
+   * @param refreshToken Token odświeżenia przesyłany do usługi.
+   * @param input Dane wejściowe odświeżenia: zakresy, czas ważności oraz sygnał przerwania.
+   * @returns Odświeżone poświadczenia OAuth.
+   * @throws OAuthResponseError, gdy usługa zwróci status inny niż 200.
+   * @throws DanacoError o kodzie OAUTH_UNREACHABLE lub OAUTH_MALFORMED w razie niedostępności albo
+   *   niepoprawnej struktury odpowiedzi.
    */
   async refresh(refreshToken: string, input: RefreshInput = {}): Promise<OAuthCredentials> {
     const scopes = input.scopes && input.scopes.length > 0 ? input.scopes : this.#options.scopes;
@@ -139,8 +196,15 @@ class OAuthClient {
   }
 
   /**
-   * Zwraca prawdę tylko dla odpowiedzi 2xx z identyfikatorem żądania. Pozostałe wyniki dają fałsz
-   * i wpis w dzienniku, a wylogowanie lokalne i tak się wykonuje.
+   * Unieważnia token w usłudze OAuth.
+   *
+   * Zwraca prawdę tylko dla odpowiedzi z zakresu 2xx opatrzonej potwierdzonym identyfikatorem
+   * żądania. Pozostałe wyniki skutkują wartością fałsz oraz wpisem diagnostycznym; wylogowanie
+   * lokalne jest wykonywane niezależnie od wyniku. Metoda nie zgłasza wyjątków.
+   *
+   * @param token Token do unieważnienia.
+   * @param tokenTypeHint Podpowiedź rodzaju tokenu przekazywana usłudze.
+   * @returns Prawda, gdy usługa potwierdziła unieważnienie; w przeciwnym razie fałsz.
    */
   async revoke(token: string, tokenTypeHint: "refresh_token" | "access_token" = "refresh_token"): Promise<boolean> {
     try {
@@ -188,3 +252,11 @@ class OAuthClient {
 
 export type { FetchLike, OAuthLogger, OAuthOptions, ExchangeInput, RefreshInput, TokenResponse };
 export { OAuthClient, OAuthResponseError, isTokenResponse, parseScopes, REQUEST_ID_STAMP };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

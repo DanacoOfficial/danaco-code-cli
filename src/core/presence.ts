@@ -1,9 +1,15 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Magazyn obecności operatora: czas ostatniej interakcji i zatwierdzenia, fokus terminala,
-// aktywność przewijania oraz stan pętli głównej.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: presence (sektor core Danaco Code).
+// Odpowiedzialność: moduł implementuje magazyn stanu obecności operatora. Śledzi czas ostatniej
+//   interakcji oraz zatwierdzenia, fokus terminala, aktywność przewijania oraz stan pętli głównej,
+//   udostępniając komendy, zdarzenia, model widoku oraz funkcje pomocnicze oceny aktywności.
+// Zależności: konstruktory wyniku `err` i `ok` z sektora współdzielonego, typ `CoreConfig`, typ
+//   `EnvelopedEvent`, typy magazynu z modułu `store` oraz wartości `HEALTH_OK` i `violations`.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -23,6 +29,10 @@ const DEFAULT_SCROLL_IDLE_MS = 150;
  */
 const DEFAULT_IDLE_THRESHOLD_MS = 60000;
 
+/**
+ * Stan pętli głównej sesji: `idle` bezczynność, `running` praca w toku, `busy` przetwarzanie
+ * blokujące dalsze interakcje.
+ */
 type LoopStatus = "idle" | "running" | "busy";
 
 /** Znacznik `dirty` oznacza interakcję czekającą na zatwierdzenie przez `flush`. */
@@ -37,6 +47,11 @@ interface PresenceState {
   readonly interactionEpoch: number;
 }
 
+/**
+ * Suma typów zdarzeń magazynu obecności. Poszczególne warianty odwzorowują zarejestrowanie
+ * interakcji, zatwierdzenie oczekującej interakcji, zgłoszenie wysłania, zapis interakcji osoby,
+ * zmianę fokusu terminala, rozpoczęcie i zakończenie przewijania, zmianę stanu pętli oraz reset.
+ */
 type PresenceEvent =
   | (StoreEvent<{ immediate: boolean }> & { type: "presence.interaction.recorded" })
   | (StoreEvent<null> & { type: "presence.flushed" })
@@ -48,6 +63,10 @@ type PresenceEvent =
   | (StoreEvent<{ status: LoopStatus }> & { type: "presence.loop.status" })
   | (StoreEvent<null> & { type: "presence.reset" });
 
+/**
+ * Suma typów komend magazynu obecności. Poszczególne warianty odpowiadają zdarzeniom magazynu i
+ * stanowią ich postać wejściową przed przetworzeniem przez metodę `apply`.
+ */
 type PresenceCommand =
   | (StoreCommand<{ immediate: boolean }> & { type: "presence.interaction" })
   | (StoreCommand<null> & { type: "presence.flush" })
@@ -59,6 +78,11 @@ type PresenceCommand =
   | (StoreCommand<{ status: LoopStatus }> & { type: "presence.loopStatus" })
   | (StoreCommand<null> & { type: "presence.reset" });
 
+/**
+ * Model widoku magazynu obecności. Udostępnia czas ostatniej interakcji i wysłania, fokus
+ * terminala, informację o trwającym przewijaniu, stan pętli głównej wraz z oznaczeniem jej
+ * zajętości oraz znacznik oczekującej interakcji.
+ */
 interface PresenceView extends ViewModel {
   readonly kind: "presence";
   readonly lastInteractionAt: number;
@@ -70,16 +94,40 @@ interface PresenceView extends ViewModel {
   readonly dirty: boolean;
 }
 
+/**
+ * Ocenia, czy przewijanie jest nadal aktywne.
+ *
+ * @param state Stan magazynu obecności.
+ * @param now Bieżący znacznik czasu.
+ * @param scrollIdleMs Czas bezczynności w milisekundach, po którym przewijanie uznaje się za
+ *   zakończone.
+ * @returns Wartość prawdziwa, gdy od ostatniego zdarzenia przewijania upłynął czas krótszy od
+ *   progu bezczynności.
+ */
 function isScrollDraining(state: PresenceState, now: number, scrollIdleMs = DEFAULT_SCROLL_IDLE_MS): boolean {
   return state.scrollActiveAt !== null && now - state.scrollActiveAt < scrollIdleMs;
 }
 
-/** Fokus terminala rozstrzyga, gdy jest znany; inaczej liczy się czas od ostatniej interakcji. */
+/**
+ * Ocenia, czy operator jest aktywny. Fokus terminala rozstrzyga, gdy jest znany; w przeciwnym
+ * razie decyduje czas od ostatniej interakcji względem progu bezczynności.
+ *
+ * @param state Stan magazynu obecności.
+ * @param now Bieżący znacznik czasu.
+ * @param idleThresholdMs Próg bezczynności w milisekundach stosowany przy nieznanym fokusie.
+ * @returns Wartość prawdziwa, gdy operator jest uznawany za aktywnego.
+ */
 function isPersonActive(state: PresenceState, now: number, idleThresholdMs = DEFAULT_IDLE_THRESHOLD_MS): boolean {
   if (state.terminalFocus !== undefined) return state.terminalFocus;
   return now - state.lastInteractionAt < idleThresholdMs;
 }
 
+/**
+ * Tworzy początkowy stan magazynu obecności.
+ *
+ * @param now Znacznik czasu przyjmowany jako czas ostatniej interakcji w stanie początkowym.
+ * @returns Początkowy stan magazynu obecności.
+ */
 function initialPresence(now: number): PresenceState {
   return {
     lastInteractionAt: now,
@@ -93,8 +141,17 @@ function initialPresence(now: number): PresenceState {
   };
 }
 
+/** Dopuszczalne wartości stanu pętli głównej wykorzystywane przy weryfikacji komend i niezmienników. */
 const LOOP_STATUSES: readonly LoopStatus[] = ["idle", "running", "busy"];
 
+/**
+ * Magazyn stanu obecności operatora implementujący kontrakt `StateStore`.
+ *
+ * Metoda `reduce` stosuje zdarzenia obecności do stanu, metoda `apply` przekształca komendy na
+ * zdarzenia albo zwraca błąd przy niepoprawnych danych, metoda `selectView` buduje model widoku,
+ * metody `snapshot` i `restore` utrwalają oraz odtwarzają stan, a metody `invariants` i
+ * `healthProbe` zgłaszają odpowiednio naruszenia niezmienników oraz stan zdrowia magazynu.
+ */
 const presenceStore: StateStore<PresenceState, PresenceEvent, PresenceCommand, PresenceView> = {
   id: "presence",
   schemaVersion: 1,
@@ -193,3 +250,11 @@ const presenceStore: StateStore<PresenceState, PresenceEvent, PresenceCommand, P
 
 export { presenceStore, isScrollDraining, isPersonActive, initialPresence, DEFAULT_SCROLL_IDLE_MS, DEFAULT_IDLE_THRESHOLD_MS };
 export type { LoopStatus, PresenceState, PresenceEvent, PresenceCommand, PresenceView };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

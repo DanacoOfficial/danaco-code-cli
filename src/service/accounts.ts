@@ -1,15 +1,26 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Żądania kont są rozszerzeniem względem pierwowzoru; odpowiedź obsługi kont bramy trafia do
-// klienta bez zmian.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: service/accounts (sektor service Danaco Code).
+// Odpowiedzialność: moduł obsługuje żądania sterujące dotyczące kont: wykaz kont, przełączenie konta,
+//   logowanie oraz wylogowanie. Walidatuje treść żądania, przekazuje je do portu obsługi kont bramy
+//   i zwraca jego odpowiedź klientowi bez zmian.
+// Zależności: typy `AccountControlRequest` oraz `AccountControlResponse` z modułu sterowania kontami
+//   bramy; typ `ControlResult` z modułu sterowania sektora service.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { AccountControlRequest, AccountControlResponse } from "../gateway/account-control.ts";
 import type { ControlResult } from "./control.ts";
 
+/**
+ * Port obsługi kont bramy. Przyjmuje zwalidowane żądanie sterujące kontem i zwraca obietnicę
+ * odpowiedzi bramy.
+ */
 type AccountsPort = (request: AccountControlRequest) => Promise<AccountControlResponse>;
 
+/** Lista podtypów żądań sterujących obsługiwanych przez moduł kont. */
 const ACCOUNT_SUBTYPES: readonly string[] = [
   "accounts_list",
   "account_switch",
@@ -17,10 +28,25 @@ const ACCOUNT_SUBTYPES: readonly string[] = [
   "account_logout",
 ];
 
+/**
+ * Sprawdza, czy wartość jest łańcuchem znaków albo jest niezdefiniowana.
+ *
+ * @param value Wartość poddawana sprawdzeniu.
+ * @returns Wartość prawda, gdy wartość jest łańcuchem znaków albo jest niezdefiniowana.
+ */
 function optionalString(value: unknown): value is string | undefined {
   return value === undefined || typeof value === "string";
 }
 
+/**
+ * Przekształca treść żądania sterującego na strukturalne żądanie konta albo komunikat błędu.
+ *
+ * Walidacja obejmuje dopuszczalną metodę logowania oraz typ pól tekstowych, a dla żądań operujących
+ * na koncie wymaga niepustego identyfikatora konta.
+ *
+ * @param body Treść żądania sterującego w postaci rekordu pól.
+ * @returns Strukturalne żądanie konta albo łańcuch z komunikatem błędu walidacji.
+ */
 function toRequest(body: Record<string, unknown>): AccountControlRequest | string {
   const subtype = String(body.subtype);
   const id = body.account_id;
@@ -44,8 +70,17 @@ function toRequest(body: Record<string, unknown>): AccountControlRequest | strin
     : { type: "account_logout", account_id: id };
 }
 
-// Wynik bramy, także z błędem konta, jest zwracany jako odpowiedź pozytywna, aby klient zawsze
-// otrzymał aktualną listę kont.
+/**
+ * Obsługuje żądanie sterujące dotyczące konta i zwraca wynik przeznaczony dla klienta.
+ *
+ * Wynik portu bramy, również zawierający błąd konta, jest zwracany jako odpowiedź pozytywna, aby
+ * klient zawsze otrzymał aktualny stan kont. Brak dostępnego portu skutkuje wynikiem negatywnym z
+ * kodem `unsupported_request`, a błąd walidacji treści skutkuje wynikiem negatywnym z komunikatem.
+ *
+ * @param body Treść żądania sterującego w postaci rekordu pól.
+ * @param port Opcjonalny port obsługi kont bramy.
+ * @returns Wynik sterowania do przekazania klientowi.
+ */
 async function handleAccountRequest(
   body: Record<string, unknown>,
   port: AccountsPort | undefined,
@@ -62,3 +97,11 @@ async function handleAccountRequest(
 
 export { ACCOUNT_SUBTYPES, handleAccountRequest };
 export type { AccountsPort };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

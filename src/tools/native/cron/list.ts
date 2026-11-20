@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie CronList Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie zwracające wykaz zadań harmonogramu sesji oraz szczegóły
+// pojedynczego zadania wraz z historią jego ostatnich uruchomień.
+// Zależności: moduł korzysta z funkcji definiującej narzędzie oraz typów rdzenia narzędzi, a także z
+// modułów render, scheduler i store programu harmonogramu.
 
 import { defineTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
@@ -10,6 +17,7 @@ import { ID_PATTERN, statusOf } from "./store.ts";
 
 const HISTORY_SHOWN = 5;
 
+/** Zwraca szczegóły jednego zadania wraz z jego ostatnimi uruchomieniami oraz ewentualną przyczyną odmowy terminu. */
 function taskDetails(input: Record<string, unknown>, context: ToolContext): ToolResult {
   const scheduler = schedulerFor(context);
   const now = context.clock.now();
@@ -21,6 +29,7 @@ function taskDetails(input: Record<string, unknown>, context: ToolContext): Tool
   return present(input, [{ ...taskData(definition, runtime, now), refused, history: recent }], [lines.join("\n")]);
 }
 
+/** Zwraca wykaz zadań sesji, opcjonalnie zawężony do wskazanego stanu, albo szczegóły zadania wskazanego identyfikatorem. */
 async function listTasks(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   if (typeof input["id"] === "string") return taskDetails(input, context);
   const scheduler = schedulerFor(context);
@@ -59,3 +68,9 @@ const cronList = defineTool({
 });
 
 export { cronList };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
