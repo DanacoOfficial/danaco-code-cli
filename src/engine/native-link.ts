@@ -43,6 +43,7 @@ interface NativeLink {
   turnEnded(turn: FinishedTurn): Promise<void>;
   /** Kolejka wiadomości Operatora wydaje pozycję wyłącznie przy `final` równym `true`. */
   release(turnId: string, final: boolean): Promise<void>;
+  /** Kończy sesje narzędzi każdego katalogu połączenia, także sesję katalogu bieżącego otwartą poza nim. */
   close(reason?: string): Promise<void>;
 }
 
@@ -52,6 +53,8 @@ const ACTIVE = new Set(["queued", "running"]);
 
 function createNativeLink(options: NativeLinkOptions): NativeLink {
   let attached: { session: NativeSession; detach(): void } | undefined;
+  /** Katalog porzucony po zmianie katalogu sesji hookiem zostaje tu do zamknięcia, bo jego asystenci dalej oceniają. */
+  const dirs = new Set<string>();
   let closed = false;
   let reviewing = 0;
   const watchers = new Set<DeliveryWatcher>();
@@ -80,6 +83,7 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
   const attach = (): NativeSession => {
     if (closed) throw new DanacoError("ERR_ENGINE_SESSION", "The session is closed.");
     const session = options.sessions.for(options.context());
+    dirs.add(session.dir);
     if (attached?.session === session) return session;
     attached?.detach();
     const collect = (): void => {
@@ -131,12 +135,12 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     release,
     async close(reason) {
       closed = true;
-      const session = attached?.session;
+      dirs.add(options.context().session.dir);
       attached?.detach();
       attached = undefined;
       options.inbox.close();
       watchers.clear();
-      if (session !== undefined) await options.sessions.shutdown(session.dir, reason);
+      await Promise.all([...dirs].map((dir) => options.sessions.shutdown(dir, reason)));
     },
   };
 }

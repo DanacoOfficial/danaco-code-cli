@@ -127,6 +127,8 @@ class Guardian {
   readonly #periodic: PeriodicDriver;
   readonly #interventions: Interventions;
   readonly #tickets = new Map<string, Ticket>();
+  /** Ponowienia czekające na odstęp; zatrzymanie odbioru porzuca je od razu. */
+  readonly #retries = new Set<() => void>();
   readonly #memory: RuleMemory;
   readonly #backlog: Backlog;
   readonly #keeper: ScheduleKeeper;
@@ -137,6 +139,8 @@ class Guardian {
   #choice: ModeChoice = { mode: null, autonomy: null, changed_at: null };
   #agreements: Agreement[] = [];
   #unsubscribe: (() => void) | null = null;
+  /** Odbiór zatrzymany; odrębny od braku subskrypcji, bo odtworzenie zdarzeń przed startem odbywa się bez niej. */
+  #stopped = false;
   #lastSeq: number | null = null;
   #issued = 0;
   #recovered = false;
@@ -158,7 +162,7 @@ class Guardian {
       queueLimit: this.#settings.queueEvents,
       textLimit: this.#settings.eventChars,
       turnsKeep: this.#settings.turnsKeep,
-      active: () => this.modes().mode === "watch",
+      active: () => !this.#stopped && this.modes().mode === "watch",
       evaluate: (assignment: Assignment) => this.#evaluate(assignment),
       onFailure: (error: unknown, assignment: Assignment) => this.#abandon(error, assignment),
       onDrop: (dropped: Assignment) => this.#backlog.mark(dropped.batch.events),
@@ -311,15 +315,18 @@ class Guardian {
   /** Rozpoczyna odbiór zdarzeń sesji głównej. */
   start(): void {
     if (this.#unsubscribe !== null) return;
+    this.#stopped = false;
     this.#recover();
     this.#unsubscribe = this.#options.stream.subscribe((event) => this.#onEvent(event));
     this.#refresh();
   }
 
-  /** Kończy odbiór zdarzeń i usuwa wpis harmonogramu. */
+  /** Kończy odbiór zdarzeń i usuwa wpis harmonogramu; tury czekające na ocenę zostają w dzienniku zdarzeń do następnego uruchomienia. */
   stop(): Promise<void> {
+    this.#stopped = true;
     this.#unsubscribe?.();
     this.#unsubscribe = null;
+    for (const abandon of [...this.#retries]) abandon();
     return this.#keeper.apply(null).then(
       () => undefined,
       (error: unknown) => this.#report("schedule_failed", error),
@@ -401,16 +408,27 @@ class Guardian {
 
   /** Ponowienie po odstępie odmierzanym zegarem rdzenia; nic na nie nie czeka. Po zakończeniu odbioru zakres zostaje w dzienniku zdarzeń do następnego uruchomienia. */
   #retry(assignment: Assignment, error: unknown): Promise<void> {
+    const failure = error instanceof Error ? error : new Error(String(error));
+    if (this.#stopped) return Promise.reject(failure);
     this.#report("assess_retry", messageOf(error) + spanText(assignment));
     return new Promise((resolve, reject) => {
-      const again = (): void => void (this.#unsubscribe === null ? reject(error) : this.#attempt(assignment).then(resolve, reject));
-      this.#options.clock.setTimeout(again, this.#settings.retryDelayMs, { unref: true });
+      const abandon = (): void => {
+        this.#retries.delete(abandon);
+        cancel();
+        reject(failure);
+      };
+      const again = (): void => {
+        this.#retries.delete(abandon);
+        this.#attempt(assignment).then(resolve, reject);
+      };
+      const cancel = this.#options.clock.setTimeout(again, this.#settings.retryDelayMs, { unref: true });
+      this.#retries.add(abandon);
     });
   }
 
   /** Ocena nieudana także po ponowieniu: zakres nieocenionych zdarzeń trafia do Operatora. */
   #abandon(error: unknown, assignment: Assignment): void {
-    if (this.#unsubscribe === null) return;
+    if (this.#stopped) return;
     const span = spanText(assignment);
     this.#report("assess_failed", messageOf(error) + span);
     this.#escalate("Ocena modelu nie powiodła się także po ponowieniu (" + messageOf(error).slice(0, 300) + "). Zdarzenia sesji głównej pozostały bez oceny:" + span + ". Oceń je poleceniem assess albo przejrzyj samodzielnie.", assignment.turn);

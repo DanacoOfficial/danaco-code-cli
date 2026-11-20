@@ -1,11 +1,11 @@
 {
   "source": {
-    "path": "/danaco-nexus/danaco-projects/danaco-code-mcp/native",
-    "revision": "4ad9a25cfa8cead6691ed0f5fc06ad038f9d4fda",
-    "branch": "main",
+    "path": "/danaco-nexus/danaco-projects/danaco-code-mcp-worktrees/fix-session-reattach/native",
+    "revision": "26e4859c1b0e656b16d0c0ce5eb36c59cd627fc5",
+    "branch": "danacotools-fix-session-reattach",
     "uncommitted": 0
   },
-  "importedAt": "2026-11-20T09:20:50.778Z",
+  "importedAt": "2026-11-20T13:54:39.235Z",
   "counts": {
     "files": 989,
     "generated": 19,
@@ -1375,8 +1375,8 @@
     },
     {
       "path": "core/executor.ts",
-      "sha256": "e106f5a83767636d6c81410876c7fe07f3a0ecf432e906f9391bae71317acbd6",
-      "bytes": 40713
+      "sha256": "00d778eb21ffdca6a2ec9583b531fe87d69507e3ab60e2ba19aea28caff546d9",
+      "bytes": 41085
     },
     {
       "path": "core/guard.ts",
@@ -4900,8 +4900,8 @@
     },
     {
       "path": "sub-assist/guard/guardian.ts",
-      "sha256": "2ee4fa101345117ea91c646f1702067f396f1714e4aca6cdafa7d50a902d723a",
-      "bytes": 20656
+      "sha256": "43c8676e722eb9a67398a5c6de18b741316a21b9bcc9bf33c11b339396c0bf9b",
+      "bytes": 21440
     },
     {
       "path": "sub-assist/guard/intervention.ts",

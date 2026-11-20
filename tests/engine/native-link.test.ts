@@ -4,7 +4,8 @@
 // Version: 1.1.0
 //
 // Test powiązania sesji narzędzi natywnych z sesją Code CLI po zamknięciu: kolejne wywołanie `attach`
-// kończy się błędem i nie otwiera nowej sesji narzędzi ani nie tworzy usuniętego katalogu sesji.
+// kończy się błędem i nie otwiera nowej sesji narzędzi ani nie tworzy usuniętego katalogu sesji, a zamknięcie
+// kończy każdą sesję narzędzi katalogów połączenia.
 
 import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -43,4 +44,22 @@ test("attach after close fails with ERR_ENGINE_SESSION without opening a tool se
   expect((failure as DanacoError).message).toBe("The session is closed.");
   expect(opened).toEqual([dir]);
   expect(existsSync(dir)).toBe(false);
+});
+
+test("close shuts down every tool session of the link, also one opened outside it and one left behind by a hook change of the session directory", async () => {
+  const first = mkdtempSync(join(tmpdir(), "danaco-native-link-"));
+  const second = mkdtempSync(join(tmpdir(), "danaco-native-link-"));
+  const sessions = new NativeSessions();
+  let dir = first;
+  const context = () =>
+    createToolContext({ env: {}, cwd: first, signal: new AbortController().signal, session: { dir, id: "session-moved" }, emit: () => {}, permission: async () => ({ behavior: "allow" }) });
+  const link = createNativeLink({ sessions, inbox: new DeliveryInbox({ wakeDelayMs: 5 }), context });
+  link.attach();
+  dir = second;
+  sessions.for(context());
+  await link.close("test finished");
+
+  expect(sessions.get(first)).toBeUndefined();
+  expect(sessions.get(second)).toBeUndefined();
+  for (const path of [first, second]) rmSync(path, { recursive: true, force: true });
 });
