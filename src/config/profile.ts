@@ -3,24 +3,39 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykrywanie profilu uruchomienia: `standalone` (domyślny) kontra `server`. Rozstrzyga jawna zmienna
-// DANACO_PROFILE, a bez niej auto-detekcja. Moduł dostarcza politykę degradacji guardów jako
-// prymityw dla późniejszych fal i nie modyfikuje żadnego istniejącego guarda.
+// Moduł: config/profile.
+// Odpowiedzialność: Wykrywanie profilu uruchomienia: `standalone` (domyślny) kontra `server`. Rozstrzyga jawna zmienna
+//   DANACO_PROFILE, a bez niej auto-detekcja. Moduł dostarcza politykę degradacji guardów jako
+//   prymityw dla późniejszych fal i nie modyfikuje żadnego istniejącego guarda.
+// Zależności: moduły env; biblioteka standardowa (node:fs, node:os).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { existsSync } from "node:fs";
 import { hostname as osHostname } from "node:os";
 import { envBoolean, envList, envOptional } from "./env.ts";
 import type { EnvSource } from "./env.ts";
 
+/** Tryb profilu uruchomienia: `server` dla hosta z infrastrukturą serwerową albo `standalone`. */
 type ProfileMode = "server" | "standalone";
+/** Sposób obsługi guardów: `enforce` wymusza odmowę, a `warn` zastępuje ją ostrzeżeniem. */
 type GuardsMode = "enforce" | "warn";
 
+/**
+ * Dane wejściowe wyznaczania profilu: środowisko, nazwa hosta oraz funkcja sprawdzająca
+ * istnienie ścieżki.
+ */
 interface ProfileInput {
   env?: EnvSource;
   hostname?: string;
   exists?: (path: string) => boolean;
 }
 
+/**
+ * Wynik wyznaczenia profilu: tryb, tryb guardów, lista znanych serwerów oraz informacja o
+ * obecności infrastruktury.
+ */
 interface Profile {
   mode: ProfileMode;
   guardsMode: GuardsMode;
@@ -39,6 +54,10 @@ function resolveHostname(input: ProfileInput, env: EnvSource): string {
 }
 
 // Marker to ścieżka z DANACO_INFRA_MARKER; brak zmiennej oznacza brak infrastruktury.
+/**
+ * Sprawdza, czy istnieje plik wskazany zmienną `DANACO_INFRA_MARKER`; brak zmiennej oznacza brak
+ * infrastruktury.
+ */
 function hasDanacoInfra(input: ProfileInput = {}): boolean {
   const env = input.env ?? process.env;
   const marker = envOptional(env, INFRA_MARKER_VARIABLE);
@@ -61,6 +80,10 @@ function detectGuardsMode(env: EnvSource, mode: ProfileMode): GuardsMode {
   return mode === "server" ? "enforce" : "warn";
 }
 
+/**
+ * Wyznacza profil uruchomienia na podstawie zmiennych środowiska, nazwy hosta i obecności
+ * infrastruktury.
+ */
 function resolveProfile(input: ProfileInput = {}): Profile {
   const env = input.env ?? process.env;
   const knownServers = envList(env, KNOWN_SERVERS_VARIABLE, []);
@@ -69,14 +92,17 @@ function resolveProfile(input: ProfileInput = {}): Profile {
   return { mode, guardsMode: detectGuardsMode(env, mode), knownServers, hasDanacoInfra: infra };
 }
 
+/** Zwraca sam tryb profilu uruchomienia wyznaczony przez `resolveProfile`. */
 function profileMode(input: ProfileInput = {}): ProfileMode {
   return resolveProfile(input).mode;
 }
 
+/** Zwraca `true`, gdy bieżący profil uruchomienia ma tryb `server`. */
 function isServerProfile(input: ProfileInput = {}): boolean {
   return profileMode(input) === "server";
 }
 
+/** Zwraca `true`, gdy bieżący profil uruchomienia ma tryb `standalone`. */
 function isStandalone(input: ProfileInput = {}): boolean {
   return profileMode(input) === "standalone";
 }
@@ -94,6 +120,10 @@ function profileServer(input: ProfileInput = {}): string | undefined {
   return known.includes(host) ? host : known[0];
 }
 
+/**
+ * Rozstrzyga, czy guardy wymuszają odmowę: zmienna `DANACO_CODE_CLI_GUARDS_STRICT` ma
+ * pierwszeństwo przed trybem guardów profilu.
+ */
 function guardsEnforced(input: ProfileInput = {}): boolean {
   const env = input.env ?? process.env;
   const profile = resolveProfile(input);
@@ -102,3 +132,11 @@ function guardsEnforced(input: ProfileInput = {}): boolean {
 
 export { resolveProfile, profileMode, isServerProfile, isStandalone, hasDanacoInfra, guardsEnforced, profileServer };
 export type { Profile, ProfileInput, ProfileMode, GuardsMode };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

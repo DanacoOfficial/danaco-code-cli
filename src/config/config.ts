@@ -3,12 +3,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Konfiguracja bazowa: grupy zmiennych potrzebne każdemu sektorowi, złożone w jeden obiekt.
+// Moduł: config/config.
+// Odpowiedzialność: Konfiguracja bazowa: grupy zmiennych potrzebne każdemu sektorowi, złożone w jeden obiekt.
+// Zależności: moduły group, env, shared/index.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { defineGroup, readGroup } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 import { DanacoError } from "../shared/index.ts";
 
+/** Grupa zmiennych bramy interfejsu programistycznego: adres, port i pokrewne ustawienia. */
 const API_GATEWAY = defineGroup("API_GATEWAY", {
   ADDRESS: { kind: "string", fallback: "127.0.0.1" },
   PORT: { kind: "number", fallback: 18480 },
@@ -16,6 +22,7 @@ const API_GATEWAY = defineGroup("API_GATEWAY", {
   SCHEME: { kind: "string", fallback: "https" },
 });
 
+/** Grupa zmiennych klienta SDK: wersja interfejsu, liczba ponowień i pokrewne ustawienia. */
 const SDK = defineGroup("SDK", {
   API_VERSION: { kind: "string", fallback: "2023-06-01" },
   MAX_RETRIES: { kind: "number", fallback: 2 },
@@ -26,6 +33,7 @@ const SDK = defineGroup("SDK", {
   RETRY_JITTER_MAX: { kind: "number", fallback: 1 },
 });
 
+/** Grupa zmiennych pamięci podręcznej żądań: liczba punktów podziału i czasy ważności. */
 const CACHE = defineGroup("CACHE", {
   MAX_BREAKPOINTS: { kind: "number", fallback: 4 },
   TTL_SHORT: { kind: "string", fallback: "5m" },
@@ -33,10 +41,15 @@ const CACHE = defineGroup("CACHE", {
   SEGMENTS: { kind: "list", fallback: ["T0", "T1", "T2"] },
 });
 
+/** Grupa zmiennych uwierzytelniania, w tym maskowanie danych poufnych w dziennikach. */
 const AUTH = defineGroup("AUTH", {
   REDACT_LOGS: { kind: "boolean", fallback: true },
 });
 
+/**
+ * Rozwiązana konfiguracja produktu zebrana z grup zmiennych bramy, SDK, pamięci podręcznej i
+ * uwierzytelniania.
+ */
 interface Config {
   apiVersion: string;
   gateway: { address: string; port: number; url: string };
@@ -76,6 +89,10 @@ function gatewayUrlFrom(gateway: { ADDRESS: string; PORT: number; URL: string | 
   return "http://" + gateway.ADDRESS + ":" + gateway.PORT;
 }
 
+/**
+ * Odczytuje grupy zmiennych ze środowiska i zwraca rozwiązaną konfigurację z wartościami
+ * domyślnymi.
+ */
 function resolveConfig(env: EnvSource = process.env): Config {
   const gateway = readGroup(API_GATEWAY, env);
   const sdk = readGroup(SDK, env);
@@ -104,3 +121,11 @@ function resolveConfig(env: EnvSource = process.env): Config {
 
 export { API_GATEWAY, SDK, CACHE, AUTH, resolveConfig, normalizeGatewayUrl };
 export type { Config };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

@@ -3,8 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Odczyt plików ustawień `danaco.settings.json` z katalogów `.danaco`; zmienna środowiska ma
-// pierwszeństwo przed wartością z pliku.
+// Moduł: config/settings.
+// Odpowiedzialność: Odczyt plików ustawień `danaco.settings.json` z katalogów `.danaco`; zmienna środowiska ma
+//   pierwszeństwo przed wartością z pliku.
+// Zależności: moduły group, env.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { headName, memberName } from "./group.ts";
 import type { EnvSource } from "./env.ts";
@@ -12,6 +17,7 @@ import type { EnvSource } from "./env.ts";
 /** Nazwa katalogu konfiguracji sesji przeszukiwanego w katalogu domowym i w drzewie projektu. */
 const SETTINGS_DIRECTORY = ".danaco";
 
+/** Nazwa pliku ustawień odczytywanego z katalogów konfiguracji. */
 const SETTINGS_FILE = "danaco.settings.json";
 
 /** Czytnik jest wstrzykiwany, aby moduł dało się testować bez dostępu do dysku. */
@@ -43,6 +49,7 @@ function expandEntry(key: string, value: unknown, into: Record<string, string>):
   if (text !== undefined) into[headName(key)] = text;
 }
 
+/** Spłaszcza zagnieżdżone ustawienia do odwzorowania nazw zmiennych na wartości tekstowe. */
 function flattenSettings(settings: Record<string, unknown>): Record<string, string> {
   const flat: Record<string, string> = {};
   for (const [key, value] of Object.entries(settings)) expandEntry(key, value, flat);
@@ -94,6 +101,10 @@ function mergeSettings(layer: Record<string, string>, env: EnvSource): EnvSource
   return merged;
 }
 
+/**
+ * Scala ustawienia z plików ze środowiskiem; zmienna środowiska ma pierwszeństwo przed wartością
+ * z pliku.
+ */
 function resolveSettings(
   env: EnvSource,
   read: FileReader,
@@ -122,3 +133,11 @@ export {
   resolveSettings,
 };
 export type { FileReader };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

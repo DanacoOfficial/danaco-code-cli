@@ -3,8 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Grupy zmiennych w układzie ustalonym przez operatora: zmienna główna ma nazwę
-// DANACO_CODE_CLI_<GRUPA>, a zmienne podrzędne DANACO_<GRUPA>_<NAZWA>.
+// Moduł: config/group.
+// Odpowiedzialność: Grupy zmiennych w układzie ustalonym przez operatora: zmienna główna ma nazwę
+//   DANACO_CODE_CLI_<GRUPA>, a zmienne podrzędne DANACO_<GRUPA>_<NAZWA>.
+// Zależności: moduły env.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { envBoolean, envList, envNumber, envOptional, envString } from "./env.ts";
 import type { EnvSource } from "./env.ts";
@@ -17,8 +22,13 @@ type Member =
   | { kind: "list"; fallback: string[] }
   | { kind: "optional" };
 
+/**
+ * Słownik składowych grupy zmiennych, w którym kluczem jest nazwa składowej, a wartością jej
+ * opis.
+ */
 type Members = Record<string, Member>;
 
+/** Typ wartości odczytanej dla pojedynczej składowej, wyznaczony na podstawie jej rodzaju. */
 type ValueOf<M extends Member> = M extends { kind: "string" }
   ? string
   : M extends { kind: "number" }
@@ -29,8 +39,13 @@ type ValueOf<M extends Member> = M extends { kind: "string" }
         ? string[]
         : string | undefined;
 
+/**
+ * Typ obiektu wartości wszystkich składowych grupy, odwzorowujący każdy klucz na typ wartości
+ * składowej.
+ */
 type Values<M extends Members> = { [K in keyof M]: ValueOf<M[K]> };
 
+/** Opis grupy zmiennych: nazwa grupy, nazwa zmiennej głównej oraz zestaw składowych. */
 interface Group<M extends Members> {
   group: string;
   head: string;
@@ -40,10 +55,12 @@ interface Group<M extends Members> {
 const HEAD_PREFIX = "DANACO_CODE_CLI_";
 const MEMBER_PREFIX = "DANACO_";
 
+/** Zwraca nazwę zmiennej głównej grupy w postaci `DANACO_CODE_CLI_<GRUPA>`. */
 function headName(group: string): string {
   return HEAD_PREFIX + group;
 }
 
+/** Zwraca nazwę zmiennej składowej grupy w postaci `DANACO_<GRUPA>_<KLUCZ>`. */
 function memberName(group: string, key: string): string {
   return MEMBER_PREFIX + group + "_" + key;
 }
@@ -60,10 +77,15 @@ function defineGroup<M extends Members>(group: string, members: M): Group<M> {
 // Ta sama grupa bywa definiowana w kilku sektorach, więc inspekcja musi wykryć sprzeczne opisy.
 const catalog: Group<Members>[] = [];
 
+/** Zwraca kopię listy wszystkich grup zdefiniowanych dotychczas w procesie. */
 function definedGroups(): Group<Members>[] {
   return [...catalog];
 }
 
+/**
+ * Opis zmiennej zdefiniowanej w kilku grupach w sposób niezgodny, wraz z wszystkimi jej
+ * definicjami.
+ */
 interface MemberConflict {
   name: string;
   definitions: Member[];
@@ -103,6 +125,10 @@ function readMember(env: EnvSource, name: string, member: Member): unknown {
   }
 }
 
+/**
+ * Odczytuje wartości wszystkich składowych grupy ze wskazanego środowiska, stosując wartości
+ * domyślne dla zmiennych nieustawionych.
+ */
 function readGroup<M extends Members>(group: Group<M>, env: EnvSource = process.env): Values<M> {
   const values: Record<string, unknown> = {};
   for (const [key, member] of Object.entries(group.members))
@@ -110,10 +136,14 @@ function readGroup<M extends Members>(group: Group<M>, env: EnvSource = process.
   return values as Values<M>;
 }
 
+/** Zwraca nazwy zmiennych grupy: zmienną główną oraz zmienne wszystkich składowych. */
 function groupNames<M extends Members>(group: Group<M>): string[] {
   return [group.head, ...Object.keys(group.members).map((key) => memberName(group.group, key))];
 }
 
+/**
+ * Odczytuje wartość zmiennej głównej grupy; zwraca `undefined`, gdy zmienna nie jest ustawiona.
+ */
 function readHead<M extends Members>(group: Group<M>, env: EnvSource = process.env): string | undefined {
   return envOptional(env, group.head);
 }
@@ -141,3 +171,11 @@ export {
   isGroupEnabled,
 };
 export type { Group, Member, MemberConflict, Members, Values };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

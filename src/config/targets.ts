@@ -144,6 +144,7 @@ const DEFAULT_INSTALL_DIR = ".danaco-code/bin";
 const DEFAULT_BINARY_NAME = "danaco-code";
 const DEFAULT_DECODE_COMMAND = "base64 -d";
 
+/** Grupa zmiennych zdalnego celu wykonania: rodzaj celu oraz parametry połączenia SSH. */
 const REMOTE = defineGroup("REMOTE", {
   TARGET: { kind: "string", fallback: "local" },
   SSH_HOST: { kind: "optional" },
@@ -168,14 +169,18 @@ const REMOTE = defineGroup("REMOTE", {
   PROVISION_PROGRAMS: { kind: "list", fallback: [] },
 });
 
+/** Dopuszczalne metody uwierzytelniania SSH. */
 const SSH_AUTH_METHODS: readonly SshAuthMethod[] = ["key", "agent"];
+/** Dopuszczalne tryby weryfikacji klucza hosta SSH. */
 const HOST_KEY_CHECKS: readonly HostKeyCheck[] = ["accept-new", "yes", "no"];
 
+/** Normalizuje nazwę metody uwierzytelniania SSH; wartość nieznana daje metodę `key`. */
 function normalizeAuthMethod(value: string): SshAuthMethod {
   const lower = value.toLowerCase().trim();
   return (SSH_AUTH_METHODS as readonly string[]).includes(lower) ? (lower as SshAuthMethod) : "key";
 }
 
+/** Normalizuje tryb weryfikacji klucza hosta; wartość nieznana daje tryb `accept-new`. */
 function normalizeHostKeyCheck(value: string): HostKeyCheck {
   const lower = value.toLowerCase().trim();
   return (HOST_KEY_CHECKS as readonly string[]).includes(lower) ? (lower as HostKeyCheck) : "accept-new";

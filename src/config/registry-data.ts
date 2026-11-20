@@ -3,13 +3,22 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykaz zmiennych Danaco Code CLI przeniesiony z rejestru konfiguracji serwera. Plik zawiera
-// wyłącznie dane; odczyt i walidację realizuje registry.ts.
+// Moduł: config/registry-data.
+// Odpowiedzialność: Wykaz zmiennych Danaco Code CLI przeniesiony z rejestru konfiguracji serwera. Plik zawiera
+//   wyłącznie dane; odczyt i walidację realizuje registry.ts.
+// Zależności: moduły platform, registry; biblioteka standardowa (node:path).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { join, sep } from "node:path";
 import { cacheHome, dataHome } from "./platform.ts";
 import type { RegistryEntry } from "./registry.ts";
 
+/**
+ * Wykaz zmiennych konfiguracji produktu wraz z rodzajem, wartością domyślną, opisem i skutkiem
+ * zmiany.
+ */
 const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_ACCESS_KEY",
@@ -9667,3 +9676,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
 ];
 
 export { REGISTRY_ENTRIES };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
