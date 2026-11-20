@@ -100,19 +100,19 @@
     },
     {
       "name": "DANACO_CATALOG",
-      "default": "/danaco-nexus/danaco-programs/catalog; zdalnie $DANACO_SESSION/native/programs/catalog",
+      "default": "katalog `catalog` obszaru programów hosta katalogu; zdalnie `$DANACO_SESSION/native/programs/catalog`",
       "description": "katalog programów",
       "source": "programs/README.md"
     },
     {
       "name": "DANACO_EXCHANGE_DIR",
-      "default": "/danaco-nexus/danaco-cache/system/programs-jobs",
+      "default": "katalog `programs-jobs` obszaru pamięci podręcznej hosta katalogu",
       "description": "katalog wymiany zadań zdalnych (ścieżka serwera wspólna z MCP, uzasadnienie w `PROGRAM.md`)",
       "source": "programs/README.md"
     },
     {
       "name": "DANACO_NEXUS_HOST",
-      "default": "danaco-nexus",
+      "default": "host katalogu programów z konfiguracji profilu",
       "description": "serwer programów",
       "source": "programs/README.md"
     },
@@ -286,7 +286,7 @@
     },
     {
       "name": "DANACO_TOOLS_PROGRAMS_NEXUS_CATALOG",
-      "default": "/danaco-nexus/danaco-programs/catalog",
+      "default": "katalog `catalog` obszaru programów hosta katalogu",
       "description": "katalog źródłowy kopii zdalnej",
       "source": "programs/README.md"
     },

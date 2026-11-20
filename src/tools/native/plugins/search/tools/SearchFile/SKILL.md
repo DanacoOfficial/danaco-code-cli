@@ -40,7 +40,7 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 | `path` | string | nie | Katalog startowy. Domyślnie katalog roboczy. |
 | `type` | `f`, `d`, `l` | nie | Typ wpisu: plik, katalog albo dowiązanie. Domyślnie `f`. |
 | `max_depth` | integer | nie | Największa głębokość podkatalogów; 0 bez limitu. Domyślnie 0. |
-| `newer_than`, `older_than` | string | nie | Wpisy nowsze albo starsze niż: data ISO (`2026-01-31`), czas względny (`2h`, `7d`) albo ścieżka pliku wzorcowego. |
+| `newer_than`, `older_than` | string | nie | Wpisy nowsze albo starsze niż: data ISO (`RRRR-MM-DD`), czas względny (`2h`, `7d`) albo ścieżka pliku wzorcowego. |
 | `include_hidden` | boolean | nie | Uwzględnia wpisy o nazwie zaczynającej się kropką. Domyślnie `false`. |
 | `respect_gitignore` | boolean | nie | Pomija pliki ignorowane przez git; działa dla `type: "f"` w repozytorium git. Domyślnie `true`. |
 | `exclude` | array<string> | nie | Wzorce wykluczeń w składni gitignore, najwyżej 50; wzorzec z `!` przywraca wpis, rozstrzyga ostatni pasujący. |
@@ -176,7 +176,7 @@ src/util/format.ts
 - Wzorzec `*.ts` obejmuje tylko katalog startowy. Wynik `brak wpisów dla *.ts w /srv/app (wzorzec bez ** obejmuje tylko katalog startowy; podkatalogi: **/*.ts)` nie jest błędem; podaj `**/*.ts`.
 - `ERR invalid_argument: Wymagane jest pattern, patterns albo query.`
 - `ERR not_found: Katalog startowy nie istnieje: /srv/app/brak.`; `ERR not_directory` — `path` wskazuje plik; metadane pliku zwraca `Stat`.
-- `ERR invalid_argument: Pole newer_than nie jest datą ISO, czasem względnym ani istniejącym plikiem: wczoraj. Przykłady: 2026-01-31, 2h, 7d.`
+- `ERR invalid_argument: Pole newer_than nie jest datą ISO, czasem względnym ani istniejącym plikiem: wczoraj. Przykłady: RRRR-MM-DD, 2h, 7d.`
 - Plik w katalogu ignorowanym przez git (np. `build/`) nie pojawia się w wyniku; `respect_gitignore: false` go pokazuje. Katalogi (`type: "d"`) nie podlegają temu filtrowi.
 - Pliki o nazwie z kropką (`.gitignore`, `.env`) wymagają `include_hidden: true`.
 - Domyślna kolejność to czas zmiany od najnowszych, nie alfabet; kolejność alfabetyczną daje `sort: "name"`.
