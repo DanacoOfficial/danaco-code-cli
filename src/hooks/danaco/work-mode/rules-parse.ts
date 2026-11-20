@@ -17,6 +17,7 @@ import { readFileSync, statSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { isFile, readTextReplacing } from "../gate/python.ts";
+import { hostPath } from "../guards/host-slots.ts";
 import { fragments, segments, withoutHeredoc } from "../guards/secrets-guard.ts";
 import { pythonSplit, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { expandUser, joinPath } from "../python-path.ts";
@@ -109,10 +110,18 @@ const MISSING_TARGET = "\x00";
 /** Opcje globalne gita z wartością, stojące przed podpoleceniem. */
 const GIT_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix"]);
 
-/** Korzenie narzędzi Danaco Official. */
-const TRUSTED_ROOTS: readonly string[] = [
-  "/usr/local/sbin", "/usr/local/bin", "/danaco-nexus/danaco-services/danaco-code-cli/bin", "/danaco-server/danaco-config", "/danaco-nexus/danaco-config",
-];
+/** Korzenie narzędzi Danaco Official niezależne od serwera. */
+const SYSTEM_TRUSTED_ROOTS: readonly string[] = ["/usr/local/sbin", "/usr/local/bin"];
+
+/** Korzenie narzędzi Danaco Official: systemowe oraz katalogi ze slotów serwera (puste sloty pomijane). */
+function trustedRoots(env: EnvSource): readonly string[] {
+  const slots = [
+    hostPath("nexus", "danaco-services/danaco-code-cli/bin", env),
+    hostPath("server", "danaco-config", env),
+    hostPath("nexus", "danaco-config", env),
+  ];
+  return [...SYSTEM_TRUSTED_ROOTS, ...slots.filter((root) => root !== "")];
+}
 
 /**
  * Pary `ścieżka` → skrót treści z konfiguracji (`DANACO_RULES_TRUSTED_CONTENT`: `ścieżka=skrót`,
@@ -391,7 +400,7 @@ function trustedTool(path: string, deps: ParseDeps): boolean {
     const real = realPath(path);
     const trusted = deps.trustedContent ?? {};
     if (Object.hasOwn(trusted, real)) return contentDigest(real) === trusted[real];
-    if (!TRUSTED_ROOTS.some((root) => real.startsWith(root + "/"))) return false;
+    if (!trustedRoots(deps.env).some((root) => real.startsWith(root + "/"))) return false;
     for (const element of [real, real.slice(0, Math.max(real.lastIndexOf("/"), 0)) || "/"]) {
       const info = statSync(element);
       if (info.uid !== 0 || (info.mode & 0o022) !== 0) return false;

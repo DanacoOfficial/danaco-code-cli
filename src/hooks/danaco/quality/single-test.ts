@@ -29,6 +29,7 @@ import type { HookRun } from "../hook-run.ts";
 import type { HookMessages } from "../messages.ts";
 import { pythonSplit, pythonStr, pythonStrip, pythonStripChars, utcStamp } from "../python-format.ts";
 import type { MessageValue } from "../python-format.ts";
+import { hostPath, serverRootOf } from "../guards/host-slots.ts";
 import { expandUser, expandVariables, joinPath, normalizePath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
 
@@ -38,7 +39,7 @@ import { pythonRegex } from "../python-regex.ts";
  */
 const SINGLE_TEST = defineGroup("SINGLE_TEST", {
   DIR: { kind: "optional" },
-  DATA_DIRECTORIES: { kind: "list", fallback: ["/danaco-nexus/danaco-cache", "/danaco-server/danaco-cache"] },
+  DATA_DIRECTORIES: { kind: "list", fallback: [] },
   STATE_NAME: { kind: "string", fallback: "test-once" },
   CLEANUP_AGE_SECONDS: { kind: "number", fallback: 30 * 86400 },
   CLEANUP_INTERVAL_SECONDS: { kind: "number", fallback: 86400 },
@@ -70,6 +71,9 @@ interface SingleTestDeps {
 }
 
 const RESULTS_DIRECTORY = "wyniki";
+
+/** Położenie pliku reguł pracy względem katalogu głównego danych serwera. */
+const RULES_RELATIVE_PATH = "danaco-config/danaco-server-config/rules/danaco-work-rules.pl.md";
 
 /** Podkatalog konta z przebiegami rozpoczętymi, które nie mają jeszcze wyniku. */
 const PENDING_DIRECTORY = "oczekujace";
@@ -273,7 +277,11 @@ function readSettings(env: EnvSource) {
 function singleTestDirectory(env: EnvSource): string | null {
   const settings = readSettings(env);
   if (settings.DIR) return settings.DIR;
-  for (const base of settings.DATA_DIRECTORIES) if (isDirectory(base)) return join(base, settings.STATE_NAME);
+  const bases =
+    settings.DATA_DIRECTORIES.length > 0
+      ? settings.DATA_DIRECTORIES
+      : [hostPath("nexus", "danaco-cache", env), hostPath("server", "danaco-cache", env)].filter((base) => base !== "");
+  for (const base of bases) if (isDirectory(base)) return join(base, settings.STATE_NAME);
   return null;
 }
 
@@ -371,7 +379,7 @@ function refusal(test: string, root: string, recordPath: string, deps: SingleTes
     result: messageValue(record["plik_wyniku"]),
     server,
     basis: settings.RULES_BASIS,
-    rules: settings.RULES_FILE || `/${server}/danaco-config/danaco-server-config/rules/danaco-work-rules.pl.md`,
+    rules: settings.RULES_FILE || `${serverRootOf(server, deps.env)}/${RULES_RELATIVE_PATH}`,
   });
   return answered(
     deps.messages.attachOfficial({

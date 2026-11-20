@@ -14,6 +14,7 @@ import type { EnvSource } from "../../../../config/index.ts";
 import { parsePartialJson } from "../../../../sdk/partial-json.ts";
 import type { StreamEvent } from "../../../../sdk/stream-events.ts";
 import type { HookMessages } from "../../messages.ts";
+import { hostPath } from "../../guards/host-slots.ts";
 import { addedLines } from "./added.ts";
 import { detectCommitMessage, detectDefects } from "./detect.ts";
 import { commitMessagesFromCommand, proposedChange, sourceStyle } from "./extract.ts";
@@ -101,6 +102,9 @@ function heredocWrites(command: string): { path: string; append: boolean; body: 
 
 function createOutputClassifier(options: ClassifierOptions): OutputClassifier {
   const values = readGroup(CODE_DEFECTS, options.env);
+  // Bez jawnej listy repozytorium Danaco Code leży pod katalogiem projektów ze slotu serwera.
+  const defaultRepo = hostPath("nexus", "danaco-projects/danaco-code/", options.env);
+  const standardRepos = values.STANDARD_REPOS.length > 0 ? values.STANDARD_REPOS : defaultRepo === "" ? [] : [defaultRepo];
   const settings: DefectSettings = defectSettings(options.env);
   const readText = options.readText ?? defaultReadText;
   const messages = options.messages ?? codeDefectsMessages();
@@ -127,7 +131,7 @@ function createOutputClassifier(options: ClassifierOptions): OutputClassifier {
         path,
         style,
         newFile,
-        danacoStandard: underPrefix(path, values.STANDARD_REPOS),
+        danacoStandard: underPrefix(path, standardRepos),
         cliOutput: values.CLI_OUTPUT_FILES.includes(basename(path)),
         added: addedLines(before, text),
         ...(before !== undefined && !partial ? { before } : {}),

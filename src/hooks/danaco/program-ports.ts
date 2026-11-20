@@ -76,7 +76,7 @@ function gateBase(runtime: DanacoHookRuntime, resources: GatePortResources): Gat
     configurationDirectory: resources.configurationDirectory,
     catalogDirectory:
       resources.catalogDirectory ??
-      programsDirectory(runtime.env["DANACO_CATALOG"], runtime.env["XDG_CACHE_HOME"], home),
+      programsDirectory(runtime.env["DANACO_CATALOG"], runtime.env["XDG_CACHE_HOME"], home, runtime.env),
     ...(resources.temporaryName ? { temporaryName: resources.temporaryName } : {}),
   };
 }
@@ -90,7 +90,7 @@ function gateProgramPorts(resources: GatePortResources): Map<string, DanacoPort>
       (event, entry, runtime) =>
         requiredReviewHook(entry.argument ?? "", event, {
           ...gateBase(runtime, resources),
-          patternsDirectory: resources.patternsDirectory ?? patternsDirectory(runtime.env["DANACO_PATTERNS"]),
+          patternsDirectory: resources.patternsDirectory ?? patternsDirectory(runtime.env["DANACO_PATTERNS"], runtime.env),
         }),
     ],
     [

@@ -23,6 +23,7 @@ import { compareText, dirName, globPattern, pyStr, pyTypeName } from "../gate/py
 import { PythonTypeError, PythonValueError, loadsJson, pythonErrorRepr, pythonErrorText } from "../guards/python-os.ts";
 import type { GatewayRun } from "./gateway-runner.ts";
 import { PythonDecodeError, headCodePoints } from "./python-io.ts";
+import { hostPath } from "../guards/host-slots.ts";
 import { dictUpdate } from "./python-dict.ts";
 import { PythonAttributeError, PythonIndexError, PythonRuntimeError, isOsErrorKind, isValueErrorKind } from "./python-errors.ts";
 import { ProcessTimeout, compactLocalStamp, decodeText, isDigits, makeDirectories, pythonInt, readPythonFile, runProcess } from "./python-process.ts";
@@ -45,13 +46,16 @@ interface EvidenceDeps {
   readonly gatewayRun: GatewayRun;
 }
 
+/** Położenie polecenia Code CLI względem katalogu głównego danych serwera. */
+const CODE_CLI_RELATIVE_PATH = "danaco-services/danaco-code-cli/bin/danaco-code-cli";
+
 /** Wartości domyślne konfiguracji `evidence.json`. */
 const DEFAULT_CONFIGURATION: PyDict = {
   rejestr_decyzji: "",
   model_domyslny: "opus-5-5",
   modele: { "opus-5-5": "claude-opus-5-5", "opus-4-8": "claude-opus-4-8", "sonnet-5-5": "claude-sonnet-5-5" },
   miejsca: { "danaco-official": "danaco-official/subagent-verifier-danaco-official" },
-  polecenie_code_cli: "/danaco-nexus/danaco-services/danaco-code-cli/bin/danaco-code-cli",
+  polecenie_code_cli: "",
   limit_odbic: 3,
   czas_dowodu_s: 120,
   czas_weryfikatora_s: 900,
@@ -127,6 +131,8 @@ function isNumberLike(value: PyValue | undefined): boolean {
 /** Konfiguracja z `evidence.json` (ścieżka z DANACO_EVIDENCE_CONFIG) z wartościami domyślnymi. */
 function configuration(deps: EvidenceDeps): PyDict {
   const result = deepCopy(DEFAULT_CONFIGURATION);
+  // Domyślne polecenie Code CLI wynika ze slotu serwera; plik konfiguracji może je nadpisać.
+  result["polecenie_code_cli"] = hostPath("nexus", CODE_CLI_RELATIVE_PATH, deps.env);
   const file = deps.env["DANACO_EVIDENCE_CONFIG"] || pjoin(deps.codeDirectory, "evidence.json");
   try {
     const loaded = parsePythonJson(decodeText(readPythonFile(file)));

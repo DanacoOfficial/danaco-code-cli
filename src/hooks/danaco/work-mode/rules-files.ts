@@ -16,6 +16,8 @@ import { statSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import { SequenceMatcher } from "../gate/difflib.ts";
 import { PyAttributeError, fnmatch, isDict, isFile, pyGet, pyIn, pyIter, pyTruthy, readTextReplacing } from "../gate/python.ts";
+import type { EnvSource } from "../../../config/index.ts";
+import { hostPath } from "../guards/host-slots.ts";
 import { pythonSplit, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { expandUser, joinPath, normalizePath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
@@ -90,13 +92,22 @@ const DEFAULT_PRODUCTION: readonly PyDict[] = [
   { name: "poweroff", allow_args: [] },
   { name: "halt", allow_args: [] },
 ];
-const DEFAULT_PRODUCTION_PATHS: readonly string[] = [
-  "/danaco-server/danaco-projects/*/releases/", "/danaco-nexus/danaco-projects/*/releases/",
-  "/danaco-server/danaco-projects/*/environments/production/", "/danaco-nexus/danaco-projects/*/environments/production/",
-  "/danaco-server/danaco-projects/*/environments/staging/releases/", "/danaco-nexus/danaco-projects/*/environments/staging/releases/",
-  "/danaco-server/danaco-projects/*/environments/rollback/", "/danaco-nexus/danaco-projects/*/environments/rollback/",
-  "/etc/systemd/system/", "/etc/caddy/", "/usr/local/sbin/", "/usr/local/bin/",
+/** Wzorce ścieżek wdrożeniowych względem katalogu projektów serwera. */
+const PRODUCTION_PROJECT_PATTERNS: readonly string[] = [
+  "danaco-projects/*/releases/",
+  "danaco-projects/*/environments/production/",
+  "danaco-projects/*/environments/staging/releases/",
+  "danaco-projects/*/environments/rollback/",
 ];
+const SYSTEM_PRODUCTION_PATHS: readonly string[] = ["/etc/systemd/system/", "/etc/caddy/", "/usr/local/sbin/", "/usr/local/bin/"];
+
+/** Domyślne ścieżki wdrożeniowe: wzorce pod slotami obu serwerów (puste sloty pomijane) i ścieżki systemowe. */
+function defaultProductionPaths(env: EnvSource): string[] {
+  const projects = PRODUCTION_PROJECT_PATTERNS.flatMap((pattern) =>
+    [hostPath("server", pattern, env), hostPath("nexus", pattern, env)].filter((path) => path !== ""),
+  );
+  return [...projects, ...SYSTEM_PRODUCTION_PATHS];
+}
 const CREATION_SCOPE: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["mkdir", new Set(["-m", "--mode", "-Z", "--context"])],
   ["mkfifo", new Set(["-m", "--mode"])],
@@ -293,7 +304,7 @@ function productionSet(deps: RulesDeps): PyDict[] {
 function productionPaths(deps: RulesDeps): string[] {
   const paths = productionFile(deps)["paths"];
   if (Array.isArray(paths) && paths.length > 0 && paths.every((item) => typeof item === "string" && item.startsWith("/"))) return paths as string[];
-  return [...DEFAULT_PRODUCTION_PATHS];
+  return defaultProductionPaths(deps.env);
 }
 
 /** Odmowa zapisu w ścieżkach wdrożeniowych przy `/danaco-production-off`. */
@@ -604,7 +615,7 @@ function removalLock(deps: RulesDeps, text: string, cwd: string, depth = 0): str
 }
 
 export {
-  PRODUCTION, REMOVAL_CODE, REMOVING, DEFAULT_PRODUCTION, DEFAULT_PRODUCTION_PATHS, gitChanges, optionValue, downloadedText, writeDownload, writeLock,
+  PRODUCTION, REMOVAL_CODE, REMOVING, DEFAULT_PRODUCTION, defaultProductionPaths, gitChanges, optionValue, downloadedText, writeDownload, writeLock,
   lockGit, productionSet, productionPaths, writeLockProduction, lockProduction, scopeTargets, scopeLock, looksLikeBackup, backupExisting,
   backupLockFile, newGitNames, backupLock, removalLock,
 };

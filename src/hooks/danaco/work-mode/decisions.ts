@@ -23,6 +23,7 @@ import type { Clock } from "../../../shared/clock.ts";
 import type { HookMessages } from "../messages.ts";
 import type { MessageValues } from "../python-format.ts";
 import { pythonRegex } from "../python-regex.ts";
+import { serverCachePath } from "../guards/host-slots.ts";
 import { headCodePoints, isOsError } from "./python-io.ts";
 import { AttributeFailure } from "./state.ts";
 import { PythonFloat, isPyDict, pyNumber, pyStr, pyTruthy, pythonDumps, pythonDumpsIndented, setKey } from "./python-value.ts";
@@ -31,11 +32,11 @@ import type { PyDict, PyValue } from "./python-value.ts";
 /** Wersja formatu eksportu. */
 const VERSION = 1;
 
-/** Domyślny katalog eksportu; `off` w zmiennej wyłącza eksport do katalogu systemowego. */
-const DIRECTORY_SYSTEM = "/danaco-server/danaco-cache/system/work-decisions";
+/** Położenie domyślnego katalogu eksportu względem katalogu podręcznego; `off` w zmiennej wyłącza eksport. */
+const SYSTEM_RELATIVE_DIRECTORY = "system/work-decisions";
 
 /** Grupa DECISIONS: katalog eksportu. */
-const DECISIONS = defineGroup("DECISIONS", { DIR: { kind: "string", fallback: DIRECTORY_SYSTEM } });
+const DECISIONS = defineGroup("DECISIONS", { DIR: { kind: "optional" } });
 
 /** Liczba rozstrzygniętych spraw w eksporcie. */
 const RESOLVED_LIMIT = 20;
@@ -302,7 +303,7 @@ function writeAtomically(deps: Pick<DecisionDeps, "pid">, path: string, document
 
 /** Katalog eksportu spraw. */
 function directorySystem(env: EnvSource): string {
-  return readGroup(DECISIONS, env).DIR;
+  return readGroup(DECISIONS, env).DIR ?? serverCachePath(SYSTEM_RELATIVE_DIRECTORY, env);
 }
 
 /** Nazwa pliku eksportu konta i sesji. */
@@ -428,7 +429,7 @@ function validate(deps: DecisionDeps, value: PyValue | undefined, schema: PyDict
   return errors;
 }
 
-export { VERSION, DIRECTORY_SYSTEM, DECISIONS, RESOLVED_LIMIT, PERMISSIONS_FILE, KINDS, STATES_FINISHED, IRREVERSIBLE };
+export { VERSION, SYSTEM_RELATIVE_DIRECTORY, DECISIONS, RESOLVED_LIMIT, PERMISSIONS_FILE, KINDS, STATES_FINISHED, IRREVERSIBLE };
 export { collectIssues, issuesState, nowIso, noteAction, syncIssues, textView, exportDocument, fingerprint, writeAtomically };
 export { directorySystem, exportFileName, exportIssues, validate };
 export type { DecisionDeps, IssueSource };

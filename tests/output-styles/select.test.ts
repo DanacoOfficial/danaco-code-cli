@@ -11,6 +11,7 @@ import {
   outputStyleFacts,
   outputStylePrompt,
   outputStyleTurnReminder,
+  resolveOutputStyle,
   selectOutputStyle,
   shouldKeepCodingInstructions,
 } from "../../src/output-styles/select.ts";
@@ -73,4 +74,41 @@ test("the prompt, turn reminder and facts helpers reflect the active style", () 
   expect(outputStylePrompt(active)).toBe("prompt-Terse");
   expect(outputStyleTurnReminder(active)).toBe("stay short");
   expect(outputStyleFacts(active)).toEqual({ name: "Terse", isKeepingCodingInstructions: true });
+});
+
+test("style names are matched regardless of letter case for every built-in style", () => {
+  const registry = buildOutputStyleRegistry();
+  for (const name of ["Proactive", "Concise", "Explanatory", "Learning"]) {
+    expect(selectOutputStyle(registry, name.toLowerCase())?.name).toBe(name);
+    expect(selectOutputStyle(registry, name.toUpperCase())?.name).toBe(name);
+  }
+  expect(selectOutputStyle(registry, "DEFAULT")).toBeNull();
+  expect(resolveOutputStyle(registry, "  Default ")).toEqual({ kind: "resolved", name: "default", style: null });
+});
+
+test("an unknown name yields a readable message listing the available styles", () => {
+  const registry = buildOutputStyleRegistry();
+  const resolved = resolveOutputStyle(registry, "nonexistent");
+  expect(resolved.kind).toBe("unknown");
+  if (resolved.kind === "unknown") {
+    expect(resolved.requested).toBe("nonexistent");
+    expect(resolved.message).toBe(
+      'Unknown output style "nonexistent". Available styles: default, Proactive, Concise, Explanatory, Learning.',
+    );
+  }
+});
+
+test("an exact match wins and an ambiguous case-insensitive match is reported as unknown", () => {
+  const registry = buildOutputStyleRegistry({
+    user: [style({ name: "Terse" }), style({ name: "TERSE", prompt: "upper" })],
+  });
+  expect(selectOutputStyle(registry, "TERSE")?.prompt).toBe("upper");
+  expect(selectOutputStyle(registry, "Terse")?.prompt).toBe("prompt-Terse");
+  expect(resolveOutputStyle(registry, "terse").kind).toBe("unknown");
+});
+
+test("a forced plugin style is reported as resolved even for an unknown name", () => {
+  const forced = style({ name: "team:House", source: "plugin", forceForPlugin: true });
+  const registry = buildOutputStyleRegistry({ plugin: [forced] });
+  expect(resolveOutputStyle(registry, "nonexistent")).toEqual({ kind: "resolved", name: "team:House", style: forced });
 });
