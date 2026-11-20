@@ -5,8 +5,11 @@
 Podsystem sesji zapisuje rozmowę w katalogu sesji, wznawia ją, rozwidla, czyści i przewija w trybie
 terminala, wydruku i usługi. Jedynym zapisem rozmowy jest transkrypt `transcript.jsonl` dopisywany
 wpisami z łańcuchem `uuid`/`parentUuid`; tożsamość sesji i historię tur prowadzi jądro sesji na
-dzienniku `events.jsonl`. `$ROOT` oznacza wartość `DANACO_ENGINE_SESSIONS_ROOT` albo
-`$HOME/.danaco/sessions`.
+dzienniku `events.jsonl`. `$ROOT` oznacza wartość `DANACO_ENGINE_SESSIONS_ROOT` albo podkatalog
+`sessions` katalogu danych produktu właściwego dla systemu operacyjnego (`$XDG_DATA_HOME/danaco-code`
+albo `$HOME/.local/share/danaco-code` w Linuksie, `~/Library/Application Support/danaco-code` w macOS,
+`%APPDATA%\danaco-code` w Windows). Gdy istnieje wyłącznie katalog `$HOME/.danaco/sessions` z
+wcześniejszego układu, pozostaje używany.
 
 ## Moduły
 
@@ -22,7 +25,8 @@ dzienniku `events.jsonl`. `$ROOT` oznacza wartość `DANACO_ENGINE_SESSIONS_ROOT
 | `src/session/migrate.ts` | migracja `history.json` w wersji 1 i 2 |
 | `src/session/kernel.ts` | jądro sesji: nowa sesja, wznowienie, rozwidlenie, `/clear`, tury `history.*`, odcięcie tur |
 | `src/session/images.ts` | obrazy jądra sesji w `$ROOT/<id>/images` i jądro potomne z obrazu rodzica |
-| `src/session/lock.ts` | blokada `session.lock` |
+| `src/session/lock.ts` | blokada `session.lock`: ten sam `machineId` i nieistniejący proces oznaczają blokadę martwą, którą wolno przejąć; inny `machineId` jest oceniany według wieku blokady (24 godziny) |
+| `src/session/machine-id.ts` | stabilny identyfikator komputera niezależny od nazwy hosta |
 | `src/session/launch.ts`, `locate.ts` | flagi sesji na `SessionLaunch`, wybór sesji dla `--continue` i `/resume` |
 | `src/session/resume.ts` | klasyfikacja przerwanej tury, wyniki zastępcze, wycofanie zgód, kontynuacja, model sesji |
 | `src/session/rewind.ts` | `/rewind`, `rewind_conversation`, `rewind_files` przez `SessionRewind` i `SessionCheckpoint` |
@@ -38,7 +42,7 @@ dzienniku `events.jsonl`. `$ROOT` oznacza wartość `DANACO_ENGINE_SESSIONS_ROOT
 | `$ROOT/<id>/events.jsonl` | 0600 | JSONL, obiekt `EnvelopedEvent` w wierszu | dziennik jądra sesji i zużycia |
 | `$ROOT/<id>/history.json` | 0600 | JSON, wersja 1 albo 2 | zapis sprzed transkryptu JSONL, czytany wyłącznie przy migracji |
 | `$ROOT/<id>/images/<hash>.json` | 0600 | JSON | bloby i obrazy jądra sesji |
-| `$ROOT/<id>/session.lock` | 0600 | `{"pid", "startedAt", "hostname", "sessionId"}` | blokada procesu otwierającego sesję |
+| `$ROOT/<id>/session.lock` | 0600 | `{"pid", "startedAt", "hostname", "sessionId", "machineId"}` | blokada procesu otwierającego sesję; `hostname` jest polem informacyjnym, a rekord bez `machineId` (starszy format) jest nadal czytany |
 
 Dziennik `events.jsonl` przy pierwszym dostępie procesu dostaje prawa 0600 (także plik zapisany przez
 wcześniejszą wersję), a pierwszy zapis procesu zamyka wiersz urwany przez przerwany zapis, aby nowe
@@ -49,7 +53,8 @@ zdarzenie nie skleiło się z jego resztą.
 | Nazwa | Typ | Domyślnie | Skutek |
 |---|---|---|---|
 | `DANACO_ENGINE_TRANSCRIPT_FILE` | string | `transcript.jsonl` | nazwa transkryptu; wartość bez `.jsonl` albo ze znakiem `/` daje wartość domyślną |
-| `DANACO_ENGINE_SESSIONS_ROOT` | string | `$HOME/.danaco/sessions` | katalog `$ROOT` |
+| `DANACO_ENGINE_SESSIONS_ROOT` | string | `<katalog danych produktu>/sessions` | katalog `$ROOT` |
+| `DANACO_MACHINE_ID` | string, 8–128 znaków `A-Za-z0-9._-` | plik `machine-id` w katalogu danych produktu, tworzony przy pierwszym użyciu | identyfikator komputera zapisywany w blokadzie sesji |
 | `DANACO_ENGINE_SESSION_DIR` | string | brak | katalog danych nowej sesji; `$ROOT/<id>` jest dowiązaniem; pomijany przy wznowieniu, rozwidleniu i `/clear` |
 | `DANACO_ENGINE_RESUME_PROMPT` | string | `Continue from where you left off.` | treść kontynuacji przerwanej tury |
 | `DANACO_ENGINE_RESUME_INTERRUPTED_TURN` | boolean | `false` | `true`: tura kontynuacji rusza od razu po wznowieniu, jak flaga `--reply-on-resume` |

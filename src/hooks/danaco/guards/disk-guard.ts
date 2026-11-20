@@ -20,7 +20,7 @@ import { answered, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import { pythonSplit, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { joinPath, normalizePath } from "../python-path.ts";
-import { WARNING_PREFIX, degradedDecision, hostRoots } from "./host-slots.ts";
+import { WARNING_PREFIX, degradedDecision, hostRoots, rulesRelativePath } from "./host-slots.ts";
 import {
   commandOfTool,
   decisionOutput,
@@ -130,7 +130,8 @@ function dataRoot(context: DiskContext): string {
 function rulesFile(context: DiskContext): string {
   const root = dataRoot(context);
   const candidates = ["/etc/danaco/rules/server.md"];
-  if (root !== "") candidates.push(`${root}/danaco-config/danaco-server-config/rules/session-rules/danaco-nexus-source.md`);
+  const relative = rulesRelativePath(context.env);
+  if (root !== "" && relative !== "") candidates.push(`${root}/${relative}`);
   for (const path of candidates) if (context.system.isFile(path)) return path;
   return candidates[1] ?? candidates[0] ?? "";
 }
