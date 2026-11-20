@@ -587,6 +587,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       send: (params, abort) => contextManagement.send(params, (next) => client.messages.stream(next, { signal: abort })),
       execute,
       prepare: (params, hint) => contextManagement.decorate(applyRequestPlan(params, cacheKeys).params, hint),
+      settle: recordUsage,
       compaction: compactor,
       classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.

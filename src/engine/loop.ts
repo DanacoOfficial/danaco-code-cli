@@ -53,7 +53,7 @@ interface PrepareHint {
 
 /**
  * Wspólna baza żądań tury i kompakcji. Funkcja `prepare` może zmienić treść żądania tuż przed
- * wysłaniem (plan cache).
+ * wysłaniem (plan cache), a `settle` zapisuje zużycie odpowiedzi żądania streszczenia.
  */
 interface RequestBase {
   model: string;
@@ -62,6 +62,7 @@ interface RequestBase {
   history: MessageParam[];
   send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
   prepare?(params: MessageCreateParams, hint?: PrepareHint): MessageCreateParams;
+  settle?(message: Message, requestId: string): void;
   signal: AbortSignal;
 }
 

@@ -127,10 +127,12 @@ function prepared(base: RequestBase, params: MessageCreateParams, hint: PrepareH
   return base.prepare ? base.prepare(params, hint) : params;
 }
 
+/** Zużycie każdej odpowiedzi streszczenia trafia do dziennika kosztów jak odpowiedź tury. */
 async function drain(context: RunContext, params: MessageCreateParams): Promise<{ text: string; usage: Usage }> {
   const stream = context.base.send(params, context.signal);
   for await (const _event of stream) void _event;
   const message = await stream.finalMessage();
+  context.base.settle?.(message, stream.requestId);
   return { text: replyText(message), usage: message.usage };
 }
 
