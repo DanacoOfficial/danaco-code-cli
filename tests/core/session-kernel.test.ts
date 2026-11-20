@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -143,15 +144,33 @@ test("a fork shares the parent's blobs, starts with identical views and diverges
   parent.dispatch("a", { type: "add", payload: 3, actor: "operator" });
   const store = new ContentStore("sha256");
   const childBus = new EventBus(new AppendOnlyJournal(), new VirtualClock("virtual", systemClock), "block", 100);
-  const child = parent.fork("session-fork", childBus, store);
+  const { kernel: child, image } = parent.fork("session-fork", childBus, store);
   expect(child.sessionId).toBe("session-fork");
+  expect(image.sessionId).toBe("session-fork");
+  expect(image.parentImageHash).toBe(parent.imageHistory().at(-1) ?? "");
   expect(child.view<CounterView>("a").count).toBe(parent.view<CounterView>("a").count);
-  expect(child.imageHistory()).toEqual(parent.imageHistory());
+  expect(child.imageHistory()).toEqual([image.imageHash]);
+  expect(image.seq).toBe(0);
+  expect(child.lastSeq).toBe(0);
   expect(store.size).toBe(1);
   child.dispatch("a", { type: "add", payload: 4, actor: "model" });
+  expect(child.bus.journal.replay().map((event) => event.seq)).toEqual([1]);
   expect(child.state<CounterState>("a").count).toBe(7);
   expect(parent.state<CounterState>("a").count).toBe(3);
   parent.dispatch("a", { type: "add", payload: 1, actor: "model" });
   expect(parent.state<CounterState>("a").count).toBe(4);
   expect(child.state<CounterState>("a").count).toBe(7);
+});
+
+test("a fork rewrites the parent's blobs before the child restores them and leaves the parent unchanged", () => {
+  const { ContentStore } = require("../../src/core/content-store.ts") as typeof import("../../src/core/content-store.ts");
+  const parent = kernel();
+  parent.register(counterStore("a"));
+  parent.dispatch("a", { type: "add", payload: 3, actor: "operator" });
+  const store = new ContentStore("sha256");
+  const childBus = new EventBus(new AppendOnlyJournal(), new VirtualClock("virtual", systemClock), "block", 100);
+  const { kernel: child } = parent.fork("session-fork", childBus, store, { rewrite: (blobs) => ({ ...blobs, a: { schemaVersion: 1, data: { count: 40 } } }) });
+  expect(child.state<CounterState>("a").count).toBe(40);
+  expect(parent.state<CounterState>("a").count).toBe(3);
+  expect(store.size).toBe(2);
 });
