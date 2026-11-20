@@ -78,6 +78,7 @@ function unblocksCount(id: string, tasks: TaskMap, blocks: Record<string, string
   return seen.size;
 }
 
+/** Zadanie wybrane do podjęcia w następnej kolejności wraz z uzasadnieniem wyboru. */
 interface NextChoice {
   task: TaskRecord;
   reason: string;
@@ -109,6 +110,7 @@ function pickNext(tasks: TaskMap): NextChoice | null {
   return { task: best.task, reason: parts.join(", ") };
 }
 
+/** Ścieżka krytyczna zależności: identyfikatory zadań w kolejności oraz suma szacowanego czasu w minutach. */
 interface CriticalPath {
   ids: string[];
   minutes: number;

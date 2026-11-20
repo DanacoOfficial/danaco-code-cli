@@ -156,6 +156,9 @@ async function run(input: Raw, context: ToolContext): Promise<ToolResult> {
   return finish(input["format"], listText(view, page, items, state, input, store), data, store.takeWarnings());
 }
 
+/**
+ * Definicja narzędzia TaskList, które pokazuje zadania sesji: podsumowanie ze statusami, postępem i rewizją magazynu, zadanie do podjęcia w następnej kolejności oraz ścieżkę krytyczną zależności. Narzędzie jest tylko do odczytu.
+ */
 const taskList = defineTool<Raw>({
   name: "TaskList",
   description:

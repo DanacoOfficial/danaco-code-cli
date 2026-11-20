@@ -7,7 +7,7 @@
 | **Licencja** | `native/tasks/LICENSE` |
 | **Rola** | lista zadań sesji z zależnościami, priorytetami, kryterium ukończenia i tablicą dla Operatora |
 | **Obszar sesji** | `$DANACO_SESSION/native/tasks/` (`store.json`, `tasks.md`, `templates/`) |
-| **Podkatalogi programu** | `native/tasks/dispatch` (`TaskDispatch`) — manifest szczegółowy i plik licencji w tym katalogu |
+| **Podkatalogi programu** | `native/tasks/dispatch` (`TaskDispatch`) — manifest szczegółowy i plik licencji w katalogu podprogramu |
 
 ## Narzędzia
 
@@ -89,7 +89,7 @@ Zwrot sterowania po stronie natywnej: 0,13–0,17 ms. Żadne narzędzie programu
 
 ## Decyzje i ograniczenia
 
-- Nazwa parametru przypisania w `TaskCreate`, `TaskList` i `TaskUpdate` jest przeniesiona ze schematu MCP; w opisach, wynikach i rekordzie zadania stosowane jest słowo „przypisanie” (pole `assignee`). Zmiana nazwy parametru jest decyzją Operatora (ustalenie O14 przeglądu).
+- Nazwa parametru przypisania w `TaskCreate`, `TaskList` i `TaskUpdate` jest przeniesiona ze schematu MCP; w opisach, wynikach i rekordzie zadania stosowane jest słowo „przypisanie” (pole `assignee`). Zmiana nazwy parametru wymaga zatwierdzenia przez Operatora.
 - `Undo op-N` przywraca cały plik stanu sprzed usunięcia; tablica `tasks.md` wraca do stanu listy przy pierwszym odczycie listy po cofnięciu. Precyzyjne przywrócenie pojedynczych zadań daje `TaskUpdate action=restore`.
 - Zapis stanu jest synchroniczny i trwa pojedyncze milisekundy; próby przejęcia blokady trzymanej przez inny żywy proces sesji trwają najwyżej `LOCK_WAIT_MS` (250 ms), potem wywołanie kończy się `ERR busy`.
 - Złożoność cyklomatyczna funkcji programu według kontroli `complexityFindings` programu `verify`: najwyżej 14 (`buildChecks` w `list.ts`); `applyDependencies` rozbito z 17 na dwie funkcje.

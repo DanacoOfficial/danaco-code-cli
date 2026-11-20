@@ -11,7 +11,9 @@
 
 import type { EnvSource } from "../core/index.ts";
 
+/** Status zadania: oczekujące, w toku, ukończone, zablokowane albo anulowane. */
 type Status = "pending" | "in_progress" | "completed" | "blocked" | "cancelled";
+/** Priorytet zadania, od niskiego do pilnego. */
 type Priority = "low" | "normal" | "high" | "urgent";
 
 /** Kryterium ukończenia sprawdzalne poleceniem z oczekiwanym kodem wyjścia. */
@@ -25,6 +27,7 @@ interface EvidenceCriterion {
   evidence: string;
 }
 
+/** Kryterium ukończenia zadania: opis tekstowy, polecenie z oczekiwanym wynikiem albo odwołanie do dowodu. */
 type DoneWhen = string | CommandCriterion | EvidenceCriterion;
 
 /** Budżet zadania przekazywany agentowi wykonującemu. */
@@ -84,8 +87,10 @@ interface TrashEntry {
   plan: string;
 }
 
+/** Odwzorowanie identyfikatorów na rekordy zadań. */
 type TaskMap = Record<string, TaskRecord>;
 
+/** Trwały stan magazynu zadań: wersja formatu, rewizja, następny numer, zadania oraz kosz usuniętych zadań. */
 interface StoreState {
   version: 1;
   rev: number;
@@ -94,6 +99,7 @@ interface StoreState {
   trash: TrashEntry[];
 }
 
+/** Ustawienia programu zadań odczytywane z konfiguracji produktu. */
 interface TasksSettings {
   max: number;
   historyKeep: number;
@@ -108,16 +114,26 @@ interface TasksSettings {
   lockWaitMs: number;
 }
 
+/** Wszystkie dopuszczalne statusy zadania. */
 const STATUSES: readonly Status[] = ["pending", "in_progress", "completed", "blocked", "cancelled"];
+/** Wszystkie dopuszczalne priorytety zadania, od niskiego do pilnego. */
 const PRIORITIES: readonly Priority[] = ["low", "normal", "high", "urgent"];
+/** Statusy zadań rozstrzygniętych, czyli zakończonych ukończeniem albo anulowaniem. */
 const RESOLVED: readonly Status[] = ["completed", "cancelled"];
+/** Statusy zadań otwartych, czyli oczekujących, w toku i zablokowanych. */
 const OPEN: readonly Status[] = ["pending", "in_progress", "blocked"];
+/** Kolejność statusów przy wyświetlaniu tablicy zadań. */
 const BOARD_ORDER: readonly Status[] = ["in_progress", "pending", "blocked", "completed", "cancelled"];
+/** Ranga priorytetu przy sortowaniu; mniejsza wartość oznacza wyższy priorytet. */
 const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
+/** Znaki graficzne oznaczające status zadania w wierszu tablicy. */
 const STATUS_MARK: Record<Status, string> = { pending: "○", in_progress: "▶", completed: "✓", blocked: "■", cancelled: "✗" };
+/** Nazwa obszaru magazynu sesji, w którym przechowywane są dane programu zadań. */
 const AREA = "tasks";
+/** Nazwa narzędzia zmiany zadań. */
 const TOOL_UPDATE = "TaskUpdate";
 const ENV_PREFIX = "DANACO_TOOLS_TASKS_";
+/** Największa dopuszczalna liczba znaków metadanych zadania po serializacji. */
 const METADATA_MAX_CHARS = 8192;
 
 function envInteger(env: EnvSource, name: string, fallback: number, minimum: number): number {

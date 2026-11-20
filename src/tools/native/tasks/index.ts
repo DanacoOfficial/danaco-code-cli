@@ -16,6 +16,7 @@ import { taskGet } from "./get.ts";
 import { taskList } from "./list.ts";
 import { taskUpdate } from "./update.ts";
 
+/** Niezmienna tablica definicji narzędzi programu zadań: TaskCreate, TaskGet, TaskList i TaskUpdate. */
 const tools: readonly ToolDefinition[] = [taskCreate, taskGet, taskList, taskUpdate];
 
 export { tools, taskCreate, taskGet, taskList, taskUpdate };

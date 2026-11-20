@@ -30,6 +30,7 @@ type StateWriter = (path: string, text: string) => void;
 /** Hak po zapisie stanu (tablica dla Operatora); zwraca ostrzeżenia do wyniku narzędzia. */
 type SavedHook = (state: StoreState, now: number) => string[];
 
+/** Wynik zmiany magazynu: wartość zwracana, nowy stan, znacznik zmiany oraz ostrzeżenia. */
 interface Mutation<T> {
   value: T;
   state: StoreState;
@@ -43,6 +44,7 @@ interface CacheEntry {
   body: string;
 }
 
+/** Nazwa pliku magazynu zadań. */
 const STORE_FILE = "store.json";
 const LOCK_PAUSE_MS = 5;
 const CACHE = new Map<string, CacheEntry>();

@@ -17,10 +17,14 @@ import type { Assignment, Deferred, DispatchOptions, DispatchPlan } from "./plan
 import { agentFinished, firstLine, usd } from "./ports.ts";
 import type { AgentRequest, AgentSnapshot, AgentsPort, TaskUpdate, TasksPort } from "./ports.ts";
 
+/** Stan przydziału zadania agentowi: w toku, ukończony, do przeglądu, zablokowany, zwolniony albo nieudany. */
 type AssignmentState = "running" | "completed" | "review" | "blocked" | "released" | "failed";
+/** Stan przekazania zadań: zaplanowane, w toku, zakończone, nieudane albo zatrzymane. */
 type DispatchState = "planned" | "running" | "done" | "failed" | "stopped";
+/** Sposób zamykania zadania po pracy agenta: skierowanie do przeglądu albo oznaczenie jako ukończone. */
 type DoneMode = "review" | "complete";
 
+/** Trwały zapis przydziału jednego zadania agentowi: zadanie, fala, agent, zakres zapisu, budżet, koszt i stan. */
 interface AssignmentRecord {
   task: string;
   subject: string;
@@ -35,6 +39,7 @@ interface AssignmentRecord {
   result_path: string;
 }
 
+/** Trwały zapis przekazania zadań: identyfikator, stan, zadanie w tle, parametry, odcisk parametrów i przydziały. */
 interface DispatchRecord {
   id: string;
   state: DispatchState;
@@ -51,6 +56,7 @@ interface DispatchRecord {
   updated_at: number;
 }
 
+/** Zależności dyspozytora: porty agentów i zadań, zegar, sygnał przerwania, czas na zatrzymanie, opcje i domyślne parametry agenta. */
 interface DispatcherDeps {
   agents: AgentsPort;
   tasks: TasksPort;
@@ -66,6 +72,7 @@ interface DispatcherDeps {
   emit(note: string): void;
 }
 
+/** Powód zatrzymania przekazania zadań zapisywany w rekordach przerwanych przydziałów. */
 const STOP_REASON = "zatrzymanie przekazania zadań";
 const DECLARATION_PATTERN = /^\s*WYNIK\s*:\s*(WYKONANE|NIEWYKONANE)\b/gim;
 const DECLARATION_REQUEST = "Zakończ odpowiedź wierszem „WYNIK: WYKONANE” albo „WYNIK: NIEWYKONANE” i jednym zdaniem uzasadnienia.";

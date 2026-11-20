@@ -18,6 +18,7 @@ interface Section {
   rows: string[];
 }
 
+/** Opcje wiersza zadania: wyświetlanie statusu, paska postępu oraz wcięcie. */
 interface RowOptions {
   withStatus?: boolean;
   bar?: boolean;
@@ -184,6 +185,7 @@ function historyLine(entry: HistoryEntry): string {
   return "r" + String(entry.rev) + " " + stamp(entry.at) + (changes.length > 0 ? " " + changes.join(", ") : "") + comment;
 }
 
+/** Opcje karty zadania: historia, wyświetlanie zadań blokujących, pasek postępu i dodatkowe wiersze. */
 interface CardOptions {
   history: HistoryEntry[];
   withBlockers: boolean;

@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { scopesOverlap } from "./ports.ts";
 import type { TaskCard, TaskPriority } from "./ports.ts";
 
+/** Opcje planowania przekazania: wybór zadań, znaczniki, najniższy priorytet, liczba agentów oraz limity budżetu. */
 interface DispatchOptions {
   tasks: string[] | null;
   tags: string[];
@@ -25,12 +26,14 @@ interface DispatchOptions {
   readOnly: boolean;
 }
 
+/** Przydział zaplanowany dla zadania: karta zadania, zakres zapisu i budżet w dolarach. */
 interface Assignment {
   task: TaskCard;
   scope: string[];
   budget_usd: number;
 }
 
+/** Zadanie odroczone w planie wraz z przyczyną odroczenia. */
 interface Deferred {
   id: string;
   reason: string;
@@ -42,11 +45,13 @@ interface Occupied {
   scope: string[];
 }
 
+/** Plan przekazania: przydziały wybrane do wykonania oraz zadania odroczone. */
 interface DispatchPlan {
   selected: Assignment[];
   deferred: Deferred[];
 }
 
+/** Dane wejściowe planowania: zadania gotowe, wyszukiwanie zadania po identyfikatorze, zajęte zakresy zapisu, zaangażowany budżet i opcje. */
 interface PlanInput {
   ready: TaskCard[];
   lookup(id: string): TaskCard | undefined;
@@ -55,6 +60,7 @@ interface PlanInput {
   options: DispatchOptions;
 }
 
+/** Ranga priorytetu przy planowaniu przekazania; większa wartość oznacza wyższy priorytet. */
 const PRIORITY_RANK: Record<TaskPriority, number> = { low: 0, normal: 1, high: 2, urgent: 3 };
 
 function byPriorityThenNumber(left: TaskCard, right: TaskCard): number {

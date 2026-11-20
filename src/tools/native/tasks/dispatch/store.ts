@@ -13,6 +13,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionAccess } from "../../core/index.ts";
 
+/** Rekord zawierający identyfikator, który może być zapisany w magazynie rekordów. */
 interface Identified {
   id: string;
 }

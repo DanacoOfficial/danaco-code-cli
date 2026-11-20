@@ -117,6 +117,9 @@ async function run(input: Raw, context: ToolContext): Promise<ToolResult> {
 
 const { subject, ...itemFields } = CREATE_FIELDS;
 
+/**
+ * Definicja narzędzia TaskCreate, które tworzy zadanie albo wsad zadań na liście sesji z zależnościami, priorytetem, kryterium ukończenia, zakresem zapisu i budżetem. Wsad jest atomowy, a cykl zależności jest odrzucany. Błędy argumentów są zgłaszane jako `ToolError`, a efektem ubocznym jest zapis nowych zadań w magazynie sesji.
+ */
 const taskCreate = defineTool<Raw>({
   name: "TaskCreate",
   description:

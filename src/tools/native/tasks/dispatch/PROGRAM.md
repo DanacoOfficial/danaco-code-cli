@@ -50,7 +50,7 @@ MCP nie ma odpowiednika; punktem odniesienia jest ręczne łączenie `TaskList`,
 | budżet zadania, budżet łączny i limity Operatora | koszt pod kontrolą | `budżet zadania, budżet łączny i limity Operatora` |
 | rozliczenie według deklaracji agenta (`WYNIK: WYKONANE` albo `NIEWYKONANE`) | status zadania zgodny z wynikiem, bez ręcznego czytania | `rozliczenie według deklaracji agenta i stanu tury` |
 | fale: zadania odblokowane zamknięciem poprzednich przekazywane samoczynnie | graf zależności wykonany jednym wywołaniem | `kolejne fale przekazują zadania odblokowane zamknięciem poprzednich` |
-| podgląd z identyfikatorem planu i unieważnieniem | decyzja przed wydaniem budżetu | `plan traci ważność po zmianie zadań, a plan_id wyklucza parametry wyboru` |
+| podgląd z identyfikatorem planu i unieważnieniem | potwierdzenie przed wydaniem budżetu | `plan traci ważność po zmianie zadań, a plan_id wyklucza parametry wyboru` |
 | zatrzymanie zwalnia zadania (status `pending`, bez przypisania) | lista zadań spójna po przerwaniu | `polecenie stop zatrzymuje agentów i zwalnia zadania` |
 | polecenia sterujące poza kolejką, `run` w puli `agent` | stan i zatrzymanie dostępne przy zajętych limitach | `polecenia status, list i stop są sterujące, a run należy do puli agentów` |
 | wznowienie po końcu procesu | przekazanie przerwane nie wymaga ręcznego rozliczania | `polecenie resume rozlicza agentów przerwanego przekazania i prowadzi dalsze fale` |
