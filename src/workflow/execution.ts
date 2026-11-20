@@ -50,6 +50,10 @@ class WorkflowBudgetExceededError extends Error {
   }
 }
 
+/**
+ * Zwraca łączną liczbę tokenów zużytych przez agenta: wejściowych, wyjściowych, zapisu pamięci
+ * podręcznej i rozumowania.
+ */
 function usageTokens(usage: AgentCompletion["accounting"]["usage"]): number {
   return usage.inputTokens + usage.outputTokens + usage.cacheCreationTokens + usage.thinkingTokens;
 }
