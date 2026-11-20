@@ -13,6 +13,7 @@ import type { Engine } from "../engine/index.ts";
 import type { OperatorHost } from "../operator/host.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
 import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
+import { memoryActionOf } from "../memory/auto-memory.ts";
 
 interface SlashRegistry {
   list(): Command[];
@@ -39,6 +40,7 @@ interface SlashHost {
     | "reloadPlugins"
     | "reloadSkills"
     | "instructions"
+    | "memory"
   >;
   registry: SlashRegistry;
   version: string;
@@ -115,6 +117,12 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
   return { kind: "text", text: `The effect "${effect.kind}" is not supported in the terminal session.` };
 }
 
+/** Działania `/memory` i `/pause-memory` wykonuje magazyn pamięci sesji. */
+async function applyMemoryEffect(host: SlashHost, effect: CommandEffect | undefined): Promise<SlashOutcome | undefined> {
+  const action = memoryActionOf(effect);
+  return action === undefined ? undefined : { kind: "text", text: await host.engine.memory.run(action) };
+}
+
 /** Zwraca `undefined`, gdy wiersz nie jest znanym poleceniem i trafia do modelu jako zwykła wiadomość. */
 async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | undefined> {
   if (!line.trimStart().startsWith("/")) return undefined;
@@ -122,7 +130,7 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
   if (!parsed) return undefined;
   const result = await parsed.command.run(parsed.args, snapshot(host));
   if (parsed.command.kind === "prompt") return { kind: "prompt", text: result.text };
-  const effect = applyEffect(host, result.effect);
+  const effect = (await applyMemoryEffect(host, result.effect)) ?? applyEffect(host, result.effect);
   if (effect?.kind === "quit" || effect?.kind === "prompt") return effect;
   const text = [result.text, effect?.kind === "text" ? effect.text : ""].filter((part) => part !== "").join("\n");
   return text === "" ? { kind: "none" } : { kind: "text", text };

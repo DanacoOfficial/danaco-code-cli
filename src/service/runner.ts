@@ -59,6 +59,8 @@ import { createControlRequests } from "./requests.ts";
 import { addUsage, buildInit, buildResult, emptyUsage, startupFailureResult } from "./results.ts";
 import type { ModelLimits, TurnEnd, UsageTotals } from "./results.ts";
 import { createSessionState, takeDenials } from "./state.ts";
+import { memoryActionOf } from "../memory/auto-memory.ts";
+import type { AutoMemory } from "../memory/auto-memory.ts";
 import type { SessionState } from "./state.ts";
 
 /**
@@ -90,6 +92,7 @@ interface ServiceEngine {
   instructions?: Pick<InstructionsView, "files" | "setCwd" | "addDirectory">;
   context?(): SessionContext;
   setAutoCompact?(tokens: number): string;
+  memory?: Pick<AutoMemory, "run">;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -389,6 +392,13 @@ async function runService(options: ServiceOptions): Promise<number> {
     return sessionWorkPanel(engine.session.dir, action, options.clock.now());
   };
 
+  /** Działania `/memory` i `/pause-memory` wykonuje magazyn pamięci sesji; wynik dołącza do tekstu polecenia. */
+  const runMemoryEffect = async (effect: CommandEffect | undefined, text: string): Promise<string | undefined> => {
+    const action = memoryActionOf(effect);
+    if (action === undefined || engine.memory === undefined) return undefined;
+    return [text, await engine.memory.run(action)].filter((part) => part !== "").join("\n");
+  };
+
   /**
    * Polecenie lokalne kończy się wierszem wyniku jak tura, aby klient mógł rozpoznać jego zakończenie.
    */
@@ -404,7 +414,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     writer.write({
       type: "system",
       subtype: "local_command_output",
-      content: runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? runContextEffect(outcome.effect) ?? outcome.text,
+      content: runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? runContextEffect(outcome.effect) ?? (await runMemoryEffect(outcome.effect, outcome.text)) ?? outcome.text,
       ...(panel?.view === undefined ? {} : { view: panel.view }),
       uuid: options.newUuid(),
       session_id: sessionId,

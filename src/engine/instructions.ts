@@ -7,6 +7,7 @@
 // po zmianie pliku, po zmianie katalogu roboczego i dodaniu katalogu, pliki zagnieżdżone przy
 // dotknięciu ścieżki, zdarzenia dziennika, hooki i limity treści względem okna modelu.
 
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -68,6 +69,20 @@ interface InstructionsOptions {
   record(event: EventInput<unknown>): void;
   notify(text: string): void;
   fs?: InstructionFs;
+  autoMemory?: AutoMemorySegment;
+}
+
+/** Pamięć automatyczna sesji; poza trybem `on` segment T2 nie ma indeksu MEMORY.md ani sekcji `# auto memory`. */
+interface AutoMemorySegment {
+  active(): boolean;
+  section(): string;
+}
+
+/** Sekcja `# auto memory` otwiera segment T2 przed indeksem MEMORY.md. */
+function withAutoMemorySection(segments: InstructionSegments, section: string): InstructionSegments {
+  if (section === "") return segments;
+  const text = segments.T2 === undefined ? section : `${section}\n\n${segments.T2.text}`;
+  return { ...segments, T2: { text, files: segments.T2?.files ?? [], hash: createHash("sha256").update(text).digest("hex") } };
 }
 
 /** Widok instrukcji sesji; operacje zmieniające stan wykonują się po kolei. */
@@ -165,11 +180,16 @@ class SessionInstructions implements InstructionsView {
   }
 
   files(): readonly InstructionFile[] {
-    return this.#files;
+    return this.#autoMemoryOn() ? this.#files : this.#files.filter((file) => file.type !== "AutoMem");
   }
 
   segments(): InstructionSegments {
-    return instructionSegments(this.#files);
+    const segments = instructionSegments(this.files());
+    return this.#autoMemoryOn() ? withAutoMemorySection(segments, this.#options.autoMemory?.section() ?? "") : segments;
+  }
+
+  #autoMemoryOn(): boolean {
+    return this.#options.autoMemory?.active() ?? true;
   }
 
   text(): string {
@@ -349,4 +369,4 @@ async function openInstructions(options: InstructionsOptions): Promise<Instructi
 }
 
 export { describeWithheld, openInstructions };
-export type { InstructionsHook, InstructionsOptions, InstructionsView };
+export type { AutoMemorySegment, InstructionsHook, InstructionsOptions, InstructionsView };

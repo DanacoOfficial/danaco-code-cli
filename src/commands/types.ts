@@ -25,7 +25,6 @@ type CommandEffect =
   | { kind: "setEffort"; level: string }
   | { kind: "setAutoCompact"; tokens: number }
   | { kind: "rename"; title: string }
-  | { kind: "init" }
   | { kind: "addDir"; path: string }
   | { kind: "setCwd"; path: string }
   | { kind: "export"; path: string }
@@ -46,7 +45,14 @@ type CommandEffect =
   | { kind: "setColor"; color: string }
   | { kind: "setRenderer"; renderer: string }
   | { kind: "importFile"; path: string }
-  | { kind: "operatorTool"; tool: string; input: Record<string, unknown>; window?: string };
+  | { kind: "operatorTool"; tool: string; input: Record<string, unknown>; window?: string }
+  | { kind: "memory"; action: MemoryAction };
+
+type MemoryAction =
+  | { kind: "show" }
+  | { kind: "add"; scope: "project" | "user" | "session"; text: string; type?: string }
+  | { kind: "forget"; id: string }
+  | { kind: "mode"; mode: "on" | "off" | "pause" | "resume" | "toggle" };
 
 interface CommandResult {
   text: string;
@@ -95,4 +101,4 @@ interface Command {
   run(args: string, context: CommandContext): CommandResult | Promise<CommandResult>;
 }
 
-export type { CommandKind, CommandEffect, CommandResult, CommandContext, ContextSnapshot, Command };
+export type { CommandKind, CommandEffect, CommandResult, CommandContext, ContextSnapshot, Command, MemoryAction };

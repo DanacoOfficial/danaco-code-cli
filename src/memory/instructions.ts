@@ -560,8 +560,9 @@ function mergeInstructions(files: readonly InstructionFile[]): string {
 
 /**
  * Przyczyna ładowania raportowana w zdarzeniu: start sesji, zmiana katalogu, zmiana pliku,
- * jawne odświeżenie, import z pliku nadrzędnego, dodany katalog, kompakcja albo leniwe
- * wczytanie pliku zagnieżdżonego (przejście katalogów albo dopasowanie globu reguły).
+ * jawne odświeżenie, import z pliku nadrzędnego, dodany katalog, kompakcja, leniwe
+ * wczytanie pliku zagnieżdżonego (przejście katalogów albo dopasowanie globu reguły) albo zmiana
+ * trybu pamięci automatycznej.
  */
 type LoadReason =
   | "session_start"
@@ -572,7 +573,11 @@ type LoadReason =
   | "directory_added"
   | "compact"
   | "nested_traversal"
-  | "path_glob_match";
+  | "path_glob_match"
+  | "auto_memory_off"
+  | "auto_memory_back_on"
+  | "memory_paused"
+  | "memory_resumed";
 
 /**
  * Ładunek zdarzenia "memory.instructions_loaded" dla jednego pliku; odpowiednik pól hooka
