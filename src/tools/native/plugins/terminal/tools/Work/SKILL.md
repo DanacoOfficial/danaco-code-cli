@@ -218,7 +218,7 @@ Znaczenie wartości i zależności:
 - `stop` wymaga jednego z: `work_id`, `work_ids`, `tool`, `all: true`. Sygnał `TERM` bez `grace_s` kończy grupę procesów zadania, a po karencji wymusza zakończenie; `KILL` działa od razu. Wynik zatrzymanego zadania przychodzi jego własnym zdarzeniem `result` ze stanem `STOP`.
 - `rerun` wymaga `work_id` i tworzy nowe zadanie z zapisanym wejściem wywołania.
 - `purge` jest dwukrokowe: bez `plan_id` zwraca podgląd `plan-N` (zawężenie: `work_ids`, `tool`, `older_than_s`), z `plan_id` wykonuje usunięcie. Plan jest jednorazowy, ważny 900 s i traci ważność po zmianie stanu zadania. Zadania czynne nie są usuwane.
-- `timers` bez parametrów podaje próg i okres timerów oraz wiersz na zadanie czynne (`timer za 56s` albo `timer czynny, stan za 55s`); `threshold_s` i `interval_s` zmieniają wartości dla zadań przyjmowanych później.
+- `timers` bez parametrów podaje próg i okres timerów oraz wiersz na zadanie czynne (`timer za 56s` albo `timer czynny, stan za 55s`); `threshold_s` i `interval_s` zmieniają wartości dla zadań przyjmowanych po zmianie.
 - `limits` bez parametrów podaje równoległość, kolejkę, timery i limit wyniku; `parallel`, `queue_max` oraz `tool` z `tool_parallel` albo `tool_priority` je zmieniają.
 - `pause` bez parametrów wstrzymuje start zadań z kolejki; z `work_id` albo `all: true` wstrzymuje także procesy. `resume` wznawia kolejkę i procesy. `priority` wymaga `work_id` i `priority` i dotyczy wyłącznie zadania w stanie `QUEUE`.
 
