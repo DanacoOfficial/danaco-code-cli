@@ -10,11 +10,11 @@
 import { homedir } from "node:os";
 import { basename, resolve, sep } from "node:path";
 import type { EnvSource } from "../config/index.ts";
-import { autoCompactThreshold, modelContextLevel, resolveAutoCompactWindow, shouldPrecompute, windowVariableNotice } from "../core/autocompact.ts";
+import { shouldPrecompute, windowVariableNotice } from "../core/autocompact.ts";
 import type { ContextLevelReport, ModelWindowInfo, WindowSetting, WindowSource } from "../core/autocompact.ts";
 import { afterCompaction, contextCompactedEvent, liveTokens, nextTurn, roundGroups, thrashMessage, thrashStep, usageTokens } from "../core/compaction.ts";
 import type { ThrashState, UsageAnchor } from "../core/compaction.ts";
-import { catalogWindowInfo } from "../core/context-window.ts";
+import { catalogWindowInfo, contextReport } from "../core/context-window.ts";
 import type { EventInput } from "../core/event.ts";
 import { resolveCoreConfig } from "../core/keys.ts";
 import type { CoreConfig } from "../core/keys.ts";
@@ -204,19 +204,12 @@ class SessionCompactor implements Compactor {
     return auto === this.#config.autoCompactEnabled ? this.#config : { ...this.#config, autoCompactEnabled: auto };
   }
 
+  /** Okno, próg i poziom liczy `contextReport`, ta sama funkcja co widok `/context`. */
   #facts(base: RequestBase): Facts {
     const config = this.#effective();
     const info = catalogWindowInfo(this.#catalog, base.model, config);
-    const setting = config.autoCompactEnabled ? this.#options.setting() : undefined;
-    const used = this.#used(base);
-    return {
-      info,
-      source: resolveAutoCompactWindow(info, setting, config).source,
-      used,
-      threshold: autoCompactThreshold(info, setting, config),
-      level: modelContextLevel(used, info, setting, config).level,
-      auto: config.autoCompactEnabled,
-    };
+    const report = contextReport({ usedTokens: this.#used(base), model: info, setting: this.#options.setting(), compactEnabled: config.compactEnabled }, config);
+    return { info, source: report.source, used: report.usedTokens, threshold: report.thresholds.compactAt, level: report.level.level, auto: report.thresholds.enabled };
   }
 
   usedTokens(history: readonly MessageParam[]): number {

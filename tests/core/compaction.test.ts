@@ -3,12 +3,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy kompaktacji: granica kompaktacji, klasyfikacja wiadomości, wyłącznik zapętlenia,
-// mikrokompaktacja wyników narzędzi i decyzja o kompaktacji.
+// Testy kompaktacji: granica kompaktacji, wyłącznik zapętlenia, mikrokompaktacja wyników narzędzi,
+// zajętość kontekstu i odcinanie najstarszych rund.
 
 import { expect, test } from "bun:test";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
-import { thresholdsFor } from "../../src/core/context-window.ts";
 import {
   CLEARED_PLACEHOLDER,
   PERSISTED_PREFIX,
@@ -16,15 +15,10 @@ import {
   preservedLines,
   afterCompaction,
   applyMicrocompact,
-  classifyMessage,
   compactBoundary,
-  compactionPlan,
   contextCompactedEvent,
-  isCompactBoundary,
-  microcompact,
   nextTurn,
   planMicrocompact,
-  shouldCompact,
   thrashMessage,
   thrashStep,
   toolUseIds,
@@ -57,22 +51,6 @@ test("the compaction boundary record carries metadata and includes the logical p
   const withParent = compactBoundary("manual", 10, { messagesSummarized: 1, logicalParentUuid: "p-1", userContext: "keep the plan" }, "uuid-2", "t");
   expect(withParent.logicalParentUuid).toBe("p-1");
   expect(withParent.compactMetadata.userContext).toBe("keep the plan");
-  expect(isCompactBoundary(withParent)).toBe(true);
-  expect(isCompactBoundary({ type: "system", subtype: "local_command" })).toBe(false);
-  expect(isCompactBoundary(undefined)).toBe(false);
-});
-
-test("messages are classified as block, result, delivery or boundary according to their role", () => {
-  expect(classifyMessage(assistant("batch-1", ["t1"]), "batch-1")).toBe("block");
-  expect(classifyMessage(assistant("batch-1", ["t1"]), "batch-2")).toBe("boundary");
-  expect(classifyMessage(assistant("batch-1", []), undefined)).toBe("boundary");
-  expect(classifyMessage(result("t1", "out"), undefined)).toBe("result");
-  expect(classifyMessage({ type: "user", message: { content: "hello" } }, undefined)).toBe("delivery");
-  expect(classifyMessage({ type: "user", message: { content: "hello" } }, undefined, () => false)).toBe("boundary");
-  expect(classifyMessage({ type: "system", subtype: "compact_boundary" }, undefined)).toBe("boundary");
-  expect(classifyMessage({ type: "system", subtype: "local_command" }, undefined)).toBe("boundary");
-  expect(classifyMessage({ type: "system", subtype: "api_error" }, undefined)).toBe("delivery");
-  expect(classifyMessage({ type: "progress" }, undefined)).toBe("delivery");
 });
 
 test("thrash detection trips exactly when rapid refills reach the configured count", () => {
@@ -124,7 +102,6 @@ test("microcompaction returns null for an empty history, no older candidates, cl
   expect(planMicrocompact(cleared, { keepRecent: 1, minSavedTokens: 1 })).toBeNull();
   const small = [assistant("a1", ["t1", "t2"]), result("t1", "tiny"), result("t2", "fresh")];
   expect(planMicrocompact(small, { keepRecent: 1, minSavedTokens: 100 })).toBeNull();
-  expect(microcompact(small, { keepRecent: 1, minSavedTokens: 100 })).toBeNull();
 });
 
 test("media results are cleared and counted at the image token rate unless they also carry preserved markers", () => {
@@ -160,25 +137,9 @@ test("a custom token estimator drives the saving computed by the plan", () => {
   const messages = [assistant("a1", ["t1", "t2"]), result("t1", "a"), result("t2", "b")];
   const plan = planMicrocompact(messages, { keepRecent: 1, minSavedTokens: 10, estimateTokens: () => 25 });
   expect(plan!.tokensSaved).toBe(25);
-  const withResult = microcompact(messages, { keepRecent: 1, minSavedTokens: 10, estimateTokens: () => 25 });
-  expect(withResult!.messages.length).toBe(3);
-  expect([...withResult!.clearedIds]).toEqual(["t1"]);
-});
-
-test("the compaction decision follows the window thresholds and respects the disabled and minimum-window guards", () => {
-  const thresholds = thresholdsFor(200000, 32000, config);
-  expect(compactionPlan(1000, thresholds).decision).toBe("none");
-  expect(compactionPlan(thresholds.warnAt, thresholds).decision).toBe("warn");
-  expect(compactionPlan(thresholds.compactAt, thresholds).decision).toBe("compact");
-  expect(compactionPlan(thresholds.blockedAt, thresholds).decision).toBe("block");
-  expect(shouldCompact(thresholds.compactAt - 10, thresholds)).toBe(false);
-  expect(shouldCompact(thresholds.compactAt - 10, thresholds, { pendingTokens: 10 })).toBe(true);
-  expect(shouldCompact(thresholds.compactAt, thresholds, { forceWindowAtLeast: 1000000 })).toBe(false);
-  expect(compactionPlan(thresholds.compactAt, thresholds, { forceWindowAtLeast: 1000000 }).decision).toBe("warn");
-  const disabled = thresholdsFor(200000, 32000, resolveCoreConfig({ DANACO_CONTEXT_AUTO_COMPACT_ENABLED: "off" }));
-  expect(shouldCompact(disabled.compactAt + 1, disabled)).toBe(false);
-  expect(compactionPlan(disabled.blockedAt, disabled).decision).toBe("block");
-  expect(compactionPlan(disabled.effective - config.warnGapTokens, disabled).decision).toBe("warn");
+  const cleared = applyMicrocompact(messages, plan!.clearedIds);
+  expect(cleared.length).toBe(3);
+  expect([...plan!.clearedIds]).toEqual(["t1"]);
 });
 
 test("the context.compacted event is built for the session with a system actor and optional correlation", () => {

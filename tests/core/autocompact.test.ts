@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -6,13 +7,10 @@
 
 import { expect, test } from "bun:test";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
+import { contextReport } from "../../src/core/context-window.ts";
 import {
-  autoCompactThreshold,
   compactThreshold,
-  contextLevel,
   effectiveAutoCompactWindow,
-  effectiveModelWindow,
-  modelContextLevel,
   parseLooseInteger,
   parseWindowSize,
   precomputeFraction,
@@ -106,17 +104,18 @@ test("thresholds use the headroom, the percentage override, the precompute buffe
   const m = model();
   expect(effectiveAutoCompactWindow(m, 200000, config)).toBe(180000);
   expect(effectiveAutoCompactWindow(m, 200000, resolveCoreConfig({ DANACO_CONTEXT_AUTO_COMPACT_ENABLED: "off" }))).toBe(980000);
-  expect(effectiveModelWindow(m, config)).toBe(980000);
-  expect(autoCompactThreshold(m, 200000, config)).toBe(167000);
-  expect(modelContextLevel(178000, m, 200000, config).level).toBe("compact");
-  expect(modelContextLevel(978000, m, 200000, config).level).toBe("blocked");
+  const report = (usedTokens: number) => contextReport({ usedTokens, model: m, setting: 200000, compactEnabled: true }, config);
+  expect(report(0).thresholds.compactAt).toBe(167000);
+  expect(report(0).thresholds.blockedAt).toBe(977000);
+  expect(report(178000).level.level).toBe("compact");
+  expect(report(978000).level.level).toBe("blocked");
 });
 
 test("the level report omits the remaining percentage when the context is fine", () => {
-  expect(contextLevel(1000, 180000, thresholdOptions(config), config)).toEqual({ level: "ok" });
-  expect(contextLevel(150000, 180000, thresholdOptions(config), config)).toEqual({ level: "warn", pctLeft: 10 });
-  const agent = { effectiveWindow: 100000, enabled: true, threshold: 60000 };
-  expect(modelContextLevel(60000, model(), undefined, config, agent).level).toBe("compact");
+  const standard = model({ contextWindow: 200000, apiContextWindowWithoutOptIn: 200000 });
+  const level = (usedTokens: number) => contextReport({ usedTokens, model: standard, setting: undefined, compactEnabled: true }, config).level;
+  expect(level(1000)).toEqual({ level: "ok" });
+  expect(level(150000)).toEqual({ level: "warn", pctLeft: 10 });
 });
 
 test("the precompute buffer table selects exact rows, the default row or falls back to the scalar", () => {
