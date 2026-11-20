@@ -211,6 +211,32 @@ function providesBundledCodeCli(transport: ExecutionTransport): transport is Exe
 }
 
 /**
+ * Zdolność transportu, którego cel wykonuje zdalny proces Code CLI uwierzytelniany kluczem dostępu konta
+ * Danaco. Transport wskazuje zmienne środowiskowe, które przenoszą poświadczenie do zdalnego procesu.
+ */
+interface RemoteCredentialSource {
+  /**
+   * Zwraca zmienne środowiskowe, którymi zdalny proces Code CLI otrzymuje klucz dostępu konta Danaco i
+   * adres bramy. Wartości przeznaczone są wyłącznie do pola środowiska procesu w żądaniu uruchomienia;
+   * nie wolno ich umieszczać w argumentach procesu ani w dziennikach.
+   *
+   * @returns Mapa zmiennych środowiskowych zdalnego procesu.
+   * @throws TransportError, gdy poświadczenie albo adres bramy nie są skonfigurowane.
+   */
+  remoteCredentialEnv(): Promise<Record<string, string>>;
+}
+
+/**
+ * Rozpoznaje, czy transport potrafi dostarczyć poświadczenie dla zdalnego procesu Code CLI.
+ *
+ * @param transport Transport wykonania do sprawdzenia.
+ * @returns Wartość prawdziwa, gdy transport udostępnia zmienne środowiskowe poświadczenia.
+ */
+function providesRemoteCredentialEnv(transport: ExecutionTransport): transport is ExecutionTransport & RemoteCredentialSource {
+  return typeof (transport as Partial<RemoteCredentialSource>).remoteCredentialEnv === "function";
+}
+
+/**
  * Błąd warstwy wykonania pracy. Pole `code` zawiera stabilny identyfikator przyczyny błędu.
  */
 class TransportError extends Error {
@@ -245,7 +271,7 @@ function isTransportError(value: unknown): value is TransportError {
   return value instanceof TransportError;
 }
 
-export { TransportError, TargetUnavailableError, isTransportError, providesBundledCodeCli };
+export { TransportError, TargetUnavailableError, isTransportError, providesBundledCodeCli, providesRemoteCredentialEnv };
 export type {
   TransportKind,
   OutputStream,
@@ -257,6 +283,7 @@ export type {
   TransportFs,
   ExecutionTransport,
   BundledCodeCliSource,
+  RemoteCredentialSource,
 };
 
 // -----------------------------------------------------------------------------

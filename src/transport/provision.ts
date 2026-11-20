@@ -18,7 +18,7 @@ import { readFile } from "node:fs/promises";
 import { posix } from "node:path";
 import { Buffer } from "node:buffer";
 import { quotePosix } from "./ssh.ts";
-import { providesBundledCodeCli } from "./transport.ts";
+import { providesBundledCodeCli, providesRemoteCredentialEnv } from "./transport.ts";
 import type { ExecutionTransport } from "./transport.ts";
 import type { ProvisionSettings } from "../config/targets.ts";
 
@@ -79,14 +79,17 @@ async function defaultReadLocalBinary(path: string): Promise<Uint8Array> {
  * @param transport Abstrakcja wykonania kierująca pracę na cel.
  * @param binaryPath Ścieżka programu na celu.
  * @param versionArgs Argumenty odczytu wersji.
+ * @param env Zmienne środowiskowe zdalnego procesu, na przykład poświadczenie dostarczone przez transport;
+ *   pominięcie powoduje uruchomienie bez dodatkowych zmiennych.
  * @returns Tekst wersji, gdy program odpowiada kodem wyjścia zero, albo wartość `undefined`.
  */
 async function probeVersion(
   transport: ExecutionTransport,
   binaryPath: string,
   versionArgs: string[],
+  env?: Record<string, string>,
 ): Promise<string | undefined> {
-  const outcome = await transport.spawn({ argv: [binaryPath, ...versionArgs] });
+  const outcome = await transport.spawn({ argv: [binaryPath, ...versionArgs], ...(env !== undefined ? { env } : {}) });
   return outcome.exitCode === 0 ? outcome.stdout.trim() : undefined;
 }
 
@@ -114,7 +117,10 @@ async function missingPrograms(transport: ExecutionTransport, programs: string[]
  * zwraca stan `bundled`. W przeciwnym razie procedura sprawdza, czy program odpowiada na odczyt wersji
  * pod docelową ścieżką; obecny program kończy pracę bez zmian. Gdy programu brakuje, gdy prowisjonowanie jest włączone i wskazano
  * lokalne źródło programu, procedura tworzy katalog instalacji, przenosi program zakodowany w Base64,
- * nadaje prawo wykonania i weryfikuje działanie przez ponowny odczyt wersji.
+ * nadaje prawo wykonania i weryfikuje działanie przez ponowny odczyt wersji. Gdy transport dostarcza
+ * poświadczenie dla zdalnego procesu (środowisko chmurowe), odczyty wersji programu otrzymują je
+ * wyłącznie w środowisku procesu; poświadczenie nie występuje w argumentach, w strumieniu przenoszonego
+ * programu ani w wyniku prowisjonowania.
  *
  * @param transport Abstrakcja wykonania kierująca pracę na cel.
  * @param settings Konfiguracja prowisjonowania wyznaczająca katalog instalacji, nazwę programu,
@@ -133,11 +139,14 @@ async function ensureEngine(
   const versionArgs = deps.versionArgs ?? [...DEFAULT_VERSION_ARGS];
   const readLocalBinary = deps.readLocalBinary ?? defaultReadLocalBinary;
   const binaryPath = posix.join(settings.installDir, settings.binaryName);
+  // Poświadczenie trafia do zdalnego procesu Code CLI wyłącznie w środowisku procesu; dostarczanie
+  // programu (strumień Base64 na wejściu, chmod, mkdir) przebiega bez poświadczenia.
+  const processEnv = providesRemoteCredentialEnv(transport) ? await transport.remoteCredentialEnv() : undefined;
 
   if (providesBundledCodeCli(transport)) {
     const bundledPath = await transport.bundledCodeCliPath();
     if (bundledPath !== undefined) {
-      const bundledVersion = await probeVersion(transport, bundledPath, versionArgs);
+      const bundledVersion = await probeVersion(transport, bundledPath, versionArgs, processEnv);
       if (bundledVersion === undefined)
         throw new ProvisionError("ERR_PROVISION_BUNDLED_UNAVAILABLE", "cel deklaruje wbudowany Code CLI, który nie odpowiada na odczyt wersji");
       return {
@@ -149,7 +158,7 @@ async function ensureEngine(
     }
   }
 
-  const existing = await probeVersion(transport, binaryPath, versionArgs);
+  const existing = await probeVersion(transport, binaryPath, versionArgs, processEnv);
   if (existing !== undefined)
     return { status: "present", binaryPath, version: existing, missingPrograms: await missingPrograms(transport, settings.programs) };
 
@@ -171,7 +180,7 @@ async function ensureEngine(
   if (chmod.exitCode !== 0)
     throw new ProvisionError("ERR_PROVISION_CHMOD", "nadanie prawa wykonania nie powiodło się: " + chmod.stderr.trim());
 
-  const verified = await probeVersion(transport, binaryPath, versionArgs);
+  const verified = await probeVersion(transport, binaryPath, versionArgs, processEnv);
   if (verified === undefined)
     throw new ProvisionError("ERR_PROVISION_VERIFY", "weryfikacja działania programu na celu nie powiodła się");
 
