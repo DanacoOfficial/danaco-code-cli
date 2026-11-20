@@ -38,6 +38,7 @@ import type { ServiceOptions, ToolRunOutcome, ToolRunRequest } from "./runner.ts
 import type { AccountsPort } from "./accounts.ts";
 import { operatorHost } from "../operator/host.ts";
 import type { OperatorHost } from "../operator/host.ts";
+import { createSessionSwitcher } from "../session/switch.ts";
 
 /**
  * Zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz kontrola ustawień.
@@ -206,6 +207,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     runTool: toolRunner(options),
     announceAtStart: settings.inputFormat === "stream-json",
     commands: createBuiltinCommands(),
+    sessions: createSessionSwitcher(options.env, options.cwd),
     applicationServers: options.applicationServers ?? null,
     ...(options.forkArguments ? { forkArguments: options.forkArguments } : {}),
     ...(forkRunner ? { forkRunner } : {}),

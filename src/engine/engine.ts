@@ -47,7 +47,11 @@ import type { HostOutcome, HostWorks } from "./host-work.ts";
 import { createNativeLink } from "./native-link.ts";
 import { loopSignals, releaseLoopSignals } from "./signals.ts";
 import type { LoopSignals } from "./signals.ts";
-import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { conversationFor, createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { nativeCall, readChain, sessionPorts, transcriptLedger } from "../session/rewind.ts";
+import type { Rewinder } from "../session/rewind.ts";
+import { resumeConversation, resumeInput, sessionModel } from "../session/resume.ts";
+import type { RestoredSession, SessionRecord } from "../session/resume.ts";
 import { connectOperator } from "./operator-link.ts";
 import { operatorSessions } from "../operator/session.ts";
 import { TurnDriver } from "./turns.ts";
@@ -131,8 +135,11 @@ interface Engine {
   skills: string[];
   // Załadowane pluginy w kształcie wiersza init protokołu usługi.
   plugins: InitPluginView[];
-  /** Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`. */
-  send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions): Promise<LoopResult>;
+  /**
+   * Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`.
+   * `uuid` to identyfikator wiersza klienta usługi, którym żądanie `rewind_conversation` wskazuje turę.
+   */
+  send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions & { uuid?: string }): Promise<LoopResult>;
   /** Jedna tura ze zdarzeń doręczenia czekających na agenta; `undefined`, gdy nic nie czeka. */
   resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
@@ -148,6 +155,12 @@ interface Engine {
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
+  /** Stan wznowienia sesji; `undefined` dla sesji nowej. */
+  readonly restored: RestoredSession | undefined;
+  /** Kontynuacja tury przerwanej końcem poprzedniego procesu, raz; tekst Operatora dołącza do tej samej tury. */
+  continueInterrupted(events: LoopEvents, signal: AbortSignal, text?: string): Promise<LoopResult | undefined>;
+  rewind: Rewinder;
+  record(entry: SessionRecord): void;
 }
 
 function clip(text: string, max: number): string {
@@ -342,7 +355,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     ),
   });
   const restored = store.restored;
-  let model = options.model ?? restored?.model ?? keys.model;
+  let model = sessionModel(options.model, options.env, restored?.model, keys.model);
   const history: MessageParam[] = restored ? [...restored.messages] : [];
   const turnRecords: TurnRecord[] = restored ? [...restored.turns] : [];
   if (restored?.model !== model) store.record({ type: "model", model });
@@ -350,6 +363,11 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   // Dziennik zdarzeń jądra sesji jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
   const journal = store.journal;
   const persist = (): void => store.sync(history, turnRecords);
+  // Wznowienie: wyniki zastępcze, wycofanie zgód zakończonego procesu i treść tury kontynuacji.
+  const forked = options.launch?.kind === "resume" && options.launch.fork;
+  const resumeOptions = { now: Date.now(), maxAgeMs: keys.resumeInterruptedTurnMaxAgeMs, prompt: keys.resumePrompt };
+  const resumed = restored === undefined ? undefined : resumeConversation(resumeInput(store.id, restored, forked), resumeOptions, { history, record: (entry) => store.record(entry) });
+  if (resumed !== undefined) persist();
   // Każda odpowiedź modelu zapisuje zużycie tury jako zdarzenie `usage.settled`; z niego księga
   // kosztów odtwarza koszt. Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
   const recordUsage = (message: Message, requestId: string): void => {
@@ -514,12 +532,23 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     session.id,
     createConversation({
       driver,
+      ledger: transcriptLedger(store, persist),
       dir: () => session.dir,
       inject: (text) => native.attach().native.executor.operatorMessage({ id: "rewind-" + String(++injected), text }),
-      saved: persist,
-      now: () => Date.now(),
     }),
   );
+  const ports = sessionPorts({
+    signals,
+    driver,
+    conversation: () => conversationFor(session.id),
+    call: nativeCall(() => native.attach()),
+    entries: () => {
+      persist();
+      return readChain(store)?.entries ?? [];
+    },
+    maxAgeMs: keys.rewindRequestMaxAgeMs,
+  });
+  let continuation = resumed?.continuation;
   return {
     get model() {
       return model;
@@ -557,8 +586,21 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
     async send(text, events, signal, sendOptions) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
-      return driver.send(text, events, signal, sendOptions);
+      const release = sendOptions?.uuid === undefined ? undefined : ports.rowTurn(sendOptions.uuid);
+      try {
+        return await driver.send(text, events, signal, sendOptions);
+      } finally {
+        release?.();
+      }
     },
+    restored: resumed?.restored,
+    continueInterrupted(events, signal, text) {
+      const content = continuation;
+      continuation = undefined;
+      return content === undefined ? Promise.resolve(undefined) : driver.continueTurn(content, text, events, signal);
+    },
+    rewind: ports.rewind,
+    record: (entry) => store.record(entry),
     resume: (events, signal) => driver.resume(events, signal),
     settle: (events, signal) => driver.settle(events, signal),
     wake: driver.wake,

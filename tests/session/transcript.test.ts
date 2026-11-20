@@ -176,7 +176,7 @@ test("a process killed during a turn leaves a transcript that is resumed with th
     expect(killed.code).not.toBe(0);
     expect(rows.at(-1)).toMatchObject({ type: "user", turn: 2, origin: "operator" });
     expect(run.code).toBe(0);
-    expect(messageTexts(local.gateway.bodies.at(-1) ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: second question", "user: third question"]);
+    expect(messageTexts(local.gateway.bodies.at(-1) ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: second question | third question"]);
   } finally {
     local.close();
   }

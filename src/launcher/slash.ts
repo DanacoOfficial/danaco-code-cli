@@ -4,12 +4,17 @@
 // Version: 1.1.0
 //
 // Host poleceń ukośnikowych sesji terminala: buduje migawkę stanu dla poleceń z rejestru sektora
-// `commands`, uruchamia je i realizuje efekty możliwe w terminalu.
+// `commands`, uruchamia je i realizuje efekty możliwe w terminalu, w tym polecenia sesji: wznowienie,
+// rozwidlenie, gałąź, przewinięcie i tytuł.
 
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 import type { Engine } from "../engine/index.ts";
 import type { OperatorHost } from "../operator/host.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
+import type { SessionRecord } from "../session/resume.ts";
+import type { Rewinder } from "../session/rewind.ts";
+import { branchSwitch, forkSwitch, resumeSwitch } from "../session/switch.ts";
+import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
 import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
 
 interface SlashRegistry {
@@ -17,14 +22,22 @@ interface SlashRegistry {
   parse(input: string): { command: Command; args: string } | undefined;
 }
 
+/** `switch` przechodzi do innej sesji; `prefill` wypełnia wiersz wejścia treścią odciętej tury. */
 type SlashOutcome =
   | { kind: "none" }
   | { kind: "text"; text: string }
   | { kind: "prompt"; text: string }
-  | { kind: "quit" };
+  | { kind: "quit" }
+  | { kind: "switch"; sessionId: string; text: string; title?: string }
+  | { kind: "prefill"; text: string; prefill: string };
+
+interface SlashEngine extends Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills"> {
+  rewind?: Pick<Rewinder, "list" | "preview" | "turn">;
+  record?(entry: SessionRecord): void;
+}
 
 interface SlashHost {
-  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills">;
+  engine: SlashEngine;
   registry: SlashRegistry;
   version: string;
   cwd: string;
@@ -32,7 +45,14 @@ interface SlashHost {
   permissions?: Pick<PermissionRuntime, "mode" | "setMode" | "leavePlan" | "addDirectory">;
   /** Wejście Operatora terminala; wiersz polecenia wpisany w terminalu jest kanałem atestowanym. */
   operator?: Pick<OperatorHost, "command">;
+  sessions?: SessionSwitcher;
+  /** Pytanie tak/nie w terminalu; bez niego polecenia wymagające potwierdzenia wykonują się od razu. */
+  confirm?(question: string): Promise<boolean>;
 }
+
+type SessionEffect = Extract<CommandEffect, { kind: "resume" | "fork" | "branch" | "rewind" | "rename" }>;
+
+const NO_SESSIONS = "Session commands are not available in this session.";
 
 function snapshot(host: SlashHost): CommandContext {
   return {
@@ -60,19 +80,61 @@ function snapshot(host: SlashHost): CommandContext {
 function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOutcome | undefined {
   const permissions = host.permissions;
   if (permissions === undefined) return undefined;
+  const recorded = (mode: string): string => {
+    host.engine.record?.({ type: "permission-mode", permissionMode: mode });
+    return mode;
+  };
   if (effect.kind === "setPermissionMode") {
     const changed = permissions.setMode(effect.mode);
-    return { kind: "text", text: changed.ok ? `Permission mode set to ${changed.value}.` : `Permission mode not changed: ${changed.error.message}.` };
+    return { kind: "text", text: changed.ok ? `Permission mode set to ${recorded(changed.value)}.` : `Permission mode not changed: ${changed.error.message}.` };
   }
-  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Permission mode set to ${permissions.leavePlan()}.` };
+  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Permission mode set to ${recorded(permissions.leavePlan())}.` };
   if (effect.kind !== "addDir") return undefined;
   const added = permissions.addDirectory(effect.path);
   return { kind: "text", text: added.ok ? `Working directory added: ${added.value.path}.` : `Working directory not added: ${added.error.message}.` };
 }
 
+function switchOutcome(outcome: SwitchOutcome): SlashOutcome {
+  if (outcome.open === undefined) return { kind: "text", text: outcome.text };
+  return { kind: "switch", sessionId: outcome.open.sessionId, text: outcome.text, ...(outcome.open.title === undefined ? {} : { title: outcome.open.title }) };
+}
+
+/** Przewinięcie w terminalu: podgląd plików, pytanie tak/nie i wypełnienie wiersza treścią odciętej tury. */
+async function rewindOutcome(host: SlashHost, effect: Extract<CommandEffect, { kind: "rewind" }>): Promise<SlashOutcome> {
+  const rewind = host.engine.rewind;
+  if (rewind === undefined) return { kind: "text", text: NO_SESSIONS };
+  if (effect.turn === undefined) return { kind: "text", text: await rewind.list() };
+  const mode = effect.mode ?? "both";
+  const preview = mode === "conversation" ? undefined : await rewind.preview(effect.turn);
+  if (preview !== undefined && !preview.ok) return { kind: "text", text: "Rewind not possible: " + preview.text };
+  const question = (preview === undefined ? "" : preview.text + "\n") + `Rewind to turn ${effect.turn}? [y/N] `;
+  if (host.confirm !== undefined && !(await host.confirm(question))) return { kind: "text", text: "Rewind cancelled." };
+  const outcome = await rewind.turn(effect.turn, mode);
+  return outcome.prefill === undefined ? { kind: "text", text: outcome.text } : { kind: "prefill", text: outcome.text, prefill: outcome.prefill };
+}
+
+async function applySessionEffect(host: SlashHost, effect: SessionEffect): Promise<SlashOutcome> {
+  if (effect.kind === "rewind") return rewindOutcome(host, effect);
+  if (effect.kind === "rename") {
+    host.engine.record?.({ type: "custom-title", customTitle: effect.title, source: "user" });
+    return { kind: "none" };
+  }
+  const sessions = host.sessions;
+  const current = host.engine.session.id;
+  if (sessions === undefined) return { kind: "text", text: NO_SESSIONS };
+  if (effect.kind === "resume") return switchOutcome(resumeSwitch(sessions, current, effect.sessionId));
+  if (effect.kind === "fork") return switchOutcome(await forkSwitch(sessions, current, effect.prompt));
+  return switchOutcome(await branchSwitch(sessions, current, effect.title));
+}
+
+function isSessionEffect(effect: CommandEffect): effect is SessionEffect {
+  return effect.kind === "resume" || effect.kind === "fork" || effect.kind === "branch" || effect.kind === "rewind" || effect.kind === "rename";
+}
+
 /** Efekt możliwy w terminalu zmienia stan hosta; pozostałe zwracają komunikat o braku obsługi. */
-function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashOutcome | undefined {
+async function applyEffect(host: SlashHost, effect: CommandEffect | undefined): Promise<SlashOutcome | undefined> {
   if (!effect || effect.kind === "none") return undefined;
+  if (isSessionEffect(effect)) return applySessionEffect(host, effect);
   const permitted = applyPermissionEffect(host, effect);
   if (permitted !== undefined) return permitted;
   if (effect.kind === "quit") return { kind: "quit" };
@@ -99,9 +161,11 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
   if (!parsed) return undefined;
   const result = await parsed.command.run(parsed.args, snapshot(host));
   if (parsed.command.kind === "prompt") return { kind: "prompt", text: result.text };
-  const effect = applyEffect(host, result.effect);
+  const effect = await applyEffect(host, result.effect);
   if (effect?.kind === "quit" || effect?.kind === "prompt") return effect;
-  const text = [result.text, effect?.kind === "text" ? effect.text : ""].filter((part) => part !== "").join("\n");
+  const shown = effect?.kind === "text" || effect?.kind === "switch" || effect?.kind === "prefill" ? effect.text : "";
+  const text = [result.text, shown].filter((part) => part !== "").join("\n");
+  if (effect?.kind === "switch" || effect?.kind === "prefill") return { ...effect, text };
   return text === "" ? { kind: "none" } : { kind: "text", text };
 }
 

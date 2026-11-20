@@ -108,10 +108,17 @@ test("mcp and memory list the loaded resources", async () => {
   expect((await registry.find("memory")!.run("", context)).text).toContain("DANACO.md");
 });
 
-test("resume requires a session identifier", async () => {
+test("resume lists the sessions without an argument and resumes the named one; rewind, branch and fork pass their arguments", async () => {
   const registry = createBuiltinRegistry();
-  expect((await registry.find("resume")!.run("", context)).effect).toBeUndefined();
+  expect((await registry.find("resume")!.run("", context)).effect).toEqual({ kind: "resume" });
   expect((await registry.find("resume")!.run("sesja-9", context)).effect).toEqual({ kind: "resume", sessionId: "sesja-9" });
+  expect(registry.find("continue")?.name).toBe("resume");
+  expect((await registry.find("rewind")!.run("", context)).effect).toEqual({ kind: "rewind" });
+  expect((await registry.find("rewind")!.run("2 code", context)).effect).toEqual({ kind: "rewind", turn: 2, mode: "code" });
+  expect((await registry.find("undo")!.run("3", context)).effect).toEqual({ kind: "rewind", turn: 3, mode: "both" });
+  expect((await registry.find("rewind")!.run("zero", context)).effect).toBeUndefined();
+  expect((await registry.find("branch")!.run("plan B", context)).effect).toEqual({ kind: "branch", title: "plan B" });
+  expect((await registry.find("fork")!.run("", context)).effect).toEqual({ kind: "fork" });
 });
 
 test("effort accepts a known level and rejects others", async () => {
