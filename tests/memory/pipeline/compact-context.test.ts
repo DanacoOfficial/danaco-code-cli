@@ -12,17 +12,29 @@ import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createBuiltinRegistry } from "../../../src/commands/index.ts";
 import { createEngine } from "../../../src/engine/index.ts";
 import { runSlash } from "../../../src/launcher/slash.ts";
-import type { SlashHost } from "../../../src/launcher/slash.ts";
 import type { MessageParam } from "../../../src/sdk/types.ts";
-import { readServiceConfig } from "../../../src/service/keys.ts";
 import { loadCostMeter } from "../../../src/service/pricing.ts";
-import { runService } from "../../../src/service/runner.ts";
-import { systemClock } from "../../../src/shared/index.ts";
 import type { CompactionOutcome } from "../../../src/engine/compactor.ts";
-import { betasOf, clearingRefused, contextManagementOf, contextManagementRejected, lastUserText, messagesOf, recordingHooks, replyWithUsage, startGatewayStub, startPipelineSession, textOf } from "./gateway-stub.ts";
+import {
+  betasOf,
+  clearingRefused,
+  contextManagementOf,
+  contextManagementRejected,
+  lastUserText,
+  localOutputs,
+  messagesOf,
+  recordingHooks,
+  replyWithUsage,
+  serviceRows,
+  startGatewayStub,
+  startPipelineSession,
+  terminalHost,
+  textOf,
+  until,
+  userRow,
+} from "./gateway-stub.ts";
 import type { GatewayStub, HookCall, PipelineSession, RecordedRequest, Script, StubReply } from "./gateway-stub.ts";
 
 type Row = Record<string, unknown>;
@@ -54,87 +66,6 @@ function journalOf(rows: Row[], type: string): Row[] {
   return rows.filter((row) => row["type"] === type).map((row) => row["payload"] as Row);
 }
 
-/** Host poleceń terminala nad sesją potoku. */
-function terminal(engine: PipelineSession["engine"], cwd: string): SlashHost {
-  return { engine, registry: createBuiltinRegistry(), version: "test", cwd };
-}
-
-/** Wejście trybu usługi zasilane z testu; zamknięcie kończy pętlę usługi. */
-class ServiceInput implements AsyncIterable<string> {
-  private lines: string[] = [];
-  private waiting: ((value: IteratorResult<string>) => void) | undefined;
-  private closed = false;
-
-  push(row: Row): void {
-    const line = JSON.stringify(row) + "\n";
-    if (this.waiting === undefined) this.lines.push(line);
-    else this.waiting({ value: line, done: false });
-    this.waiting = undefined;
-  }
-
-  close(): void {
-    this.closed = true;
-    this.waiting?.({ value: undefined, done: true });
-  }
-
-  [Symbol.asyncIterator](): AsyncIterator<string> {
-    return {
-      next: () => {
-        const line = this.lines.shift();
-        if (line !== undefined) return Promise.resolve({ value: line, done: false });
-        if (this.closed) return Promise.resolve({ value: undefined, done: true });
-        return new Promise((resolve) => (this.waiting = resolve));
-      },
-    };
-  }
-}
-
-async function until(holds: () => boolean): Promise<void> {
-  for (let attempt = 0; attempt < 500 && !holds(); attempt++) await new Promise((resolve) => setTimeout(resolve, 10));
-  expect(holds()).toBe(true);
-}
-
-/** Tryb usługi nad sesją potoku: każdy wiersz czeka na wynik albo odpowiedź sterującą poprzedniego. */
-async function serviceRows(engine: PipelineSession["engine"], cwd: string, inputs: Row[]): Promise<Row[]> {
-  const input = new ServiceInput();
-  const rows: Row[] = [];
-  let counter = 0;
-  const done = runService({
-    input,
-    write: (text) => rows.push(...text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as Row)),
-    logError: () => {},
-    config: readServiceConfig({}),
-    clock: systemClock,
-    version: "test",
-    apiKeySource: "none",
-    cwd,
-    permissionMode: "default",
-    includePartialMessages: false,
-    replayUserMessages: false,
-    maxTurns: 5,
-    limits: () => ({ contextWindow: 1, maxOutputTokens: 1 }),
-    newUuid: () => "u" + String(++counter),
-    createEngine: async () => engine,
-    commands: createBuiltinRegistry(),
-  });
-  for (const row of inputs) {
-    const answered = (): number => rows.filter((item) => item["type"] === "result" || item["type"] === "control_response").length;
-    const before = answered();
-    input.push(row);
-    await until(() => answered() > before);
-  }
-  input.close();
-  await done;
-  return rows;
-}
-
-function userRow(text: string): Row {
-  return { type: "user", message: { role: "user", content: text }, parent_tool_use_id: null };
-}
-
-function localOutputs(rows: Row[]): string[] {
-  return rows.filter((row) => row["subtype"] === "local_command_output").map((row) => String(row["content"]));
-}
 
 test("D1 context: okna i limity wyjścia rodzin modeli Code CLI bez katalogu modeli zgodne z tabelą pierwowzoru", async () => {
   const expected: [string, number, number][] = [
@@ -195,10 +126,10 @@ const CONTEXT_WARN = ["Kontekst: 150000 z 200000 tokenów (75%).", "Autokompakcj
 
 test("D3 context: /context w terminalu i usłudze oraz get_context_usage podają zajętość, okno, próg, poziom i wskaźnik", async () => {
   session = await startPipelineSession(() => replyWithUsage("gotowe", 150000), { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5" } });
-  const before = await runSlash(terminal(session.engine, session.cwd), "/context");
+  const before = await runSlash(terminalHost(session.engine, session.cwd), "/context");
   expect(before).toEqual({ kind: "text", text: ["Kontekst: 0 z 200000 tokenów (0%).", "Autokompakcja: okno 200000 tokenów (źródło auto), próg 167000 tokenów.", "Poziom: ok."].join("\n") });
   await session.engine.send("pierwsza", {}, signal());
-  expect(await runSlash(terminal(session.engine, session.cwd), "/context")).toEqual({ kind: "text", text: CONTEXT_WARN });
+  expect(await runSlash(terminalHost(session.engine, session.cwd), "/context")).toEqual({ kind: "text", text: CONTEXT_WARN });
   const rows = await serviceRows(session.engine, session.cwd, [userRow("/context"), { type: "control_request", request_id: "c1", request: { subtype: "get_context_usage" } }]);
   expect(localOutputs(rows)).toEqual([CONTEXT_WARN]);
   const usage = rows.find((row) => row["type"] === "control_response")!["response"] as Row;
@@ -218,7 +149,7 @@ test("D3 context: /context w terminalu i usłudze oraz get_context_usage podają
 
 test("D5 context: /autocompact ustawia okno autokompakcji sesji w obu trybach, a zmienna środowiska ma pierwszeństwo", async () => {
   session = await startPipelineSession(() => undefined, { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5" } });
-  const host = terminal(session.engine, session.cwd);
+  const host = terminalHost(session.engine, session.cwd);
   expect(await runSlash(host, "/autocompact 150000")).toEqual({ kind: "text", text: "Auto-compact window set to 150000 tokens; compaction starts at 117000 tokens." });
   expect(session.engine.context().source).toBe("settings");
   const rows = await serviceRows(session.engine, session.cwd, [userRow("/autocompact 120k"), userRow("/context")]);
@@ -226,7 +157,7 @@ test("D5 context: /autocompact ustawia okno autokompakcji sesji w obu trybach, a
   expect(localOutputs(rows)[1]).toContain("Autokompakcja: okno 120000 tokenów (źródło settings), próg 87000 tokenów.");
   await session.close();
   session = await startPipelineSession(() => undefined, { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5", DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "180k" } });
-  const text = await runSlash(terminal(session.engine, session.cwd), "/autocompact 150000");
+  const text = await runSlash(terminalHost(session.engine, session.cwd), "/autocompact 150000");
   expect(text).toEqual({ kind: "text", text: "The session auto-compact window of 150000 tokens is stored, but DANACO_CONTEXT_AUTO_COMPACT_WINDOW takes precedence: the window stays 180000 tokens." });
   expect(session.engine.context().source).toBe("env");
 });
@@ -236,7 +167,7 @@ test("D5 context: kolejne sprawdzenie progu przed żądaniem używa okna /autoco
   await session.engine.send("pierwsza", {}, signal());
   await session.engine.send("druga", {}, signal());
   expect(session.gateway.requests.filter(isSummary)).toHaveLength(0);
-  await runSlash(terminal(session.engine, session.cwd), "/autocompact 150000");
+  await runSlash(terminalHost(session.engine, session.cwd), "/autocompact 150000");
   const outcomes: CompactionOutcome[] = [];
   await session.engine.send("trzecia", { compacted: (outcome) => void outcomes.push(outcome) }, signal());
   expect(session.gateway.requests.filter(isSummary)).toHaveLength(1);
@@ -439,7 +370,7 @@ function requestText(request: RecordedRequest): string {
 test("D4 context: /compact w terminalu i usłudze wykonuje kompakcję ręczną z wierszem compact_boundary trigger manual", async () => {
   session = await startPipelineSession(scripted([]), { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5" } });
   await session.engine.send("pierwsza", {}, signal());
-  const slash = await runSlash(terminal(session.engine, session.cwd), "/compact skup się na testach");
+  const slash = await runSlash(terminalHost(session.engine, session.cwd), "/compact skup się na testach");
   expect(slash).toEqual({ kind: "compact", instructions: "skup się na testach" });
   const outcomes: CompactionOutcome[] = [];
   await session.engine.compact({ instructions: "skup się na testach" }, { compacted: (outcome) => void outcomes.push(outcome) }, signal());
@@ -457,7 +388,7 @@ test("D4 context: przy DANACO_CONTEXT_COMPACT_ENABLED=false /compact odpowiada k
   session = await startPipelineSession(scripted([replyWithUsage("gotowe", 170000)]), { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5", DANACO_CONTEXT_COMPACT_ENABLED: "false" } });
   await session.engine.send("pierwsza", {}, signal());
   expect(session.engine.context().indicator).toBe("Context low (6% remaining)");
-  expect(await runSlash(terminal(session.engine, session.cwd), "/compact")).toEqual({ kind: "compact", instructions: "" });
+  expect(await runSlash(terminalHost(session.engine, session.cwd), "/compact")).toEqual({ kind: "compact", instructions: "" });
   await expect(session.engine.compact({}, {}, signal())).rejects.toThrow("Compaction is turned off: DANACO_CONTEXT_COMPACT_ENABLED is false.");
   const rows = await serviceRows(session.engine, session.cwd, [userRow("/compact")]);
   expect(localOutputs(rows)).toEqual(["Compaction is turned off: DANACO_CONTEXT_COMPACT_ENABLED is false."]);
