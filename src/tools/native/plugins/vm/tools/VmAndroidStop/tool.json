@@ -1,7 +1,7 @@
 {
   "name": "VmAndroidStop",
   "plugin": "vm",
-  "short": "Kończy sesję emulatora Android w dwóch krokach: pierwsze wywołanie zwraca plan zatrzymania, drugie z identyfikatorem planu zatrzymuje urządzenie i może wcześniej pobrać wskazane pliki. Użyj po zakończeniu testów, aby zwolnić gniazdo; urządzenie i wszystkie jego dane znikają, więc wyniki pobierz wcześniej narzędziem VmAndroidGet albo w tym samym wywołaniu.",
+  "short": "Kończy sesję emulatora Android w dwóch krokach: pierwsze wywołanie zwraca plan zatrzymania, drugie z identyfikatorem planu zatrzymuje urządzenie i może wcześniej pobrać wskazane pliki. Użyj po zakończeniu testów, aby zwolnić gniazdo; urządzenie i jego dane znikają, więc wyniki pobierz wcześniej narzędziem VmAndroidGet albo w tym samym wywołaniu.",
   "program": {
     "key": "vm",
     "directory": "vm"

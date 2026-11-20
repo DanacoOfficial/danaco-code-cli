@@ -1,7 +1,7 @@
 {
   "name": "Status",
   "plugin": "session",
-  "short": "Zwraca pulpit bieżącej sesji: pozycje wymagające uwagi, liczniki zadań, zadań w tle, timerów i agentów, ostatnie zdarzenia dziennika, zmiany plików możliwe do cofnięcia, budżet i katalog wyników. Użyj, aby sprawdzić, co trwa i co wymaga reakcji, albo czy stan zmienił się od poprzedniego odczytu; raport z wykonanej pracy składa Report, a wyjście jednego zadania w tle zwraca Work.",
+  "short": "Zwraca pulpit bieżącej sesji: pozycje wymagające uwagi, liczniki zadań, zadań w tle, timerów i agentów, ostatnie zdarzenia dziennika, zmiany plików do cofnięcia, budżet i katalog wyników. Użyj, aby sprawdzić, co trwa i wymaga reakcji albo co zmieniło się od poprzedniego odczytu; raport pracy składa Report, a wyjście zadania w tle zwraca Work.",
   "program": {
     "key": "session",
     "directory": "session"

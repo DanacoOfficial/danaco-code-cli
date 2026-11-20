@@ -1,7 +1,7 @@
 {
   "name": "Monitor",
   "plugin": "terminal",
-  "short": "Rejestruje subskrypcję wyjścia działającego zadania w tle albo wszystkich takich zadań: nowe wiersze przychodzą zdarzeniami z ograniczeniem częstości i liczby wierszy, z filtrem, wzorcem kończącym i wykryciem ciszy. Użyj zamiast śledzenia pliku i pętli odpytującej, gdy trzeba zauważyć błąd albo komunikat gotowości w trakcie długiego polecenia. Jednorazowy odczyt stanu i wyjścia daje Work, a wynik końcowy przychodzi sam.",
+  "short": "Rejestruje subskrypcję wyjścia zadania w tle albo wszystkich takich zadań: nowe wiersze przychodzą zdarzeniami z limitem częstości i liczby wierszy, filtrem, wzorcem kończącym i wykryciem ciszy. Użyj zamiast śledzenia pliku i pętli odpytującej, aby zauważyć błąd albo gotowość w trakcie długiego polecenia; jednorazowy odczyt daje Work.",
   "program": {
     "key": "terminal",
     "directory": "terminal/work"

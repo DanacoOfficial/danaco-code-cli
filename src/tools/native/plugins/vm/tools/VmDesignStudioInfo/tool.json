@@ -1,7 +1,7 @@
 {
   "name": "VmDesignStudioInfo",
   "plugin": "vm",
-  "short": "Zwraca skrócony opis pul sandboxa projektowego (profile, zasoby, limity, role, katalog pracy, stan formy lokalnej i chmury), a skill maszyny i dokumentację środowiska dla formy z pola form zapisuje w plikach sesji. Użyj raz na początku pracy nad grafiką, stroną, modelem 3D, animacją albo filmem, bo bez tego odczytu start sandboxa i polecenia w nim są odrzucane; zajętość gniazd pokazuje VmDesignStudioStatus.",
+  "short": "Zwraca opis pul sandboxa projektowego (profile, zasoby, limity, role, katalog pracy, stan obu form), a skill maszyny i dokumentację dla formy z pola form zapisuje w plikach sesji. Użyj raz przed pracą nad grafiką, stroną, modelem 3D, animacją albo filmem, bo bez tego odczytu start i polecenia są odrzucane; gniazda pokazuje VmDesignStudioStatus.",
   "program": {
     "key": "vm",
     "directory": "vm"

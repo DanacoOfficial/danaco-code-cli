@@ -8,11 +8,11 @@ import { join } from "node:path";
 import type { VmResult } from "../backend.ts";
 import { packToFile, unpackFile } from "../archive.ts";
 import type { OperationOf } from "../requests.ts";
-import { containerRunning, listContainers } from "./containers.ts";
+import { containerRunning } from "./containers.ts";
 import { ensureLinuxTemplate, templateState } from "./linux-template.ts";
 import { linuxAllocation, qemuArguments, qemuImg, readLinuxSettings, templateDir } from "./linux-settings.ts";
 import type { LinuxSettings } from "./linux-settings.ts";
-import { activeSession, jsonResult, poolDescription, startMachine, stopMachine, waitUntil } from "./machine.ts";
+import { activeSession, jsonResult, poolResult, startMachine, stopMachine, waitUntil } from "./machine.ts";
 import type { ActiveSession, SessionFile, SessionPlace } from "./machine.ts";
 import { hostIdentity, kvmArguments, outcomeText, StackError } from "./runtime.ts";
 import { argumentsOf, filled, MEGABYTE, readLocalSettings, settingsOf, transferLimits } from "./settings.ts";
@@ -183,17 +183,12 @@ async function linuxDownload(local: LocalContext, linux: LinuxSettings, operatio
   }
 }
 
-async function linuxPool(local: LocalContext, linux: LinuxSettings): Promise<Record<string, unknown>> {
-  return poolDescription(local, "linux", await listContainers(local, "linux"), { wzorzec: templateState(local, linux) });
-}
-
 async function linuxOperation(local: LocalContext, linux: LinuxSettings): Promise<VmResult> {
   const operation = local.call.request.operation;
   switch (operation.op) {
     case "pools":
-      return jsonResult({ linux: await linuxPool(local, linux) });
     case "status":
-      return jsonResult(await linuxPool(local, linux));
+      return poolResult(local, { wzorzec: templateState(local, linux) });
     case "start":
       return linuxStart(local, linux);
     case "stop":

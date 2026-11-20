@@ -12,7 +12,7 @@
   "tools": [
     {
       "name": "Delete",
-      "short": "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: podgląd z wykazem pozycji i odwołań pozostających w innych plikach, potem wykonanie; pokazuje też zawartość kosza i przywraca z niego pozycje. Użyj zamiast polecenia rm w terminalu, gdy plik albo katalog ma zniknąć z możliwością przywrócenia; fragment treści pliku usuwa Edit, a zmianę treści cofa Undo.",
+      "short": "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: podgląd z wykazem pozycji i odwołań pozostających w innych plikach, potem wykonanie; pokazuje też kosz i przywraca z niego pozycje. Użyj zamiast rm w terminalu, gdy plik albo katalog ma zniknąć z możliwością przywrócenia; fragment treści pliku usuwa Edit, a zmianę treści cofa Undo.",
       "program": "files",
       "path": "tools/Delete",
       "side_effects": "write",
@@ -26,7 +26,7 @@
     },
     {
       "name": "Edit",
-      "short": "Zmienia fragment istniejącego pliku: zamienia tekst dopasowany odpornie na różnice wcięć, zastępuje zakres wierszy, wstawia tekst przy kotwicy albo zmienia wskazaną funkcję, klucz lub sekcję; zmianę wielu plików i usunięcie elementu prowadzi w dwóch krokach z podglądem. Użyj do każdej poprawki w istniejącym pliku; całą treść zapisuje Write, komórki notatnika NotebookEdit, a zmianę nazwy symbolu z odwołaniami CodeRename.",
+      "short": "Zmienia fragment istniejącego pliku: zamienia tekst dopasowany odpornie na różnice wcięć, zastępuje zakres wierszy, wstawia przy kotwicy albo zmienia funkcję, klucz lub sekcję; zmiana wielu plików i usunięcie elementu mają podgląd. Użyj do poprawek w pliku; całość zapisuje Write, notatnik NotebookEdit, a nazwę symbolu z odwołaniami CodeRename.",
       "program": "files",
       "path": "tools/Edit",
       "side_effects": "write",
@@ -39,7 +39,7 @@
     },
     {
       "name": "NotebookEdit",
-      "short": "Czyta i zmienia notatnik Jupyter na poziomie komórek: zarys i źródła komórek, zamiana treści, wstawienie, usunięcie, przeniesienie, kopia, czyszczenie wyjść, eksport do skryptu albo Markdown. Użyj do każdej zmiany pliku .ipynb zamiast Edit i Write, ponieważ komórki nietknięte wracają do pliku znak w znak; usunięcia i zmiany wielu komórek mają podgląd przed zapisem, a operacje cofa Undo.",
+      "short": "Czyta i zmienia notatnik Jupyter na poziomie komórek: zarys, źródła, zamiana treści, wstawienie, usunięcie, przeniesienie, kopia, czyszczenie wyjść, eksport do skryptu albo Markdown. Użyj do zmian pliku .ipynb zamiast Edit i Write, bo nietknięte komórki wracają znak w znak; zmiany wielu komórek i usunięcia mają podgląd, a operacje cofa Undo.",
       "program": "files",
       "path": "tools/NotebookEdit",
       "side_effects": "write",
@@ -60,7 +60,7 @@
     },
     {
       "name": "Read",
-      "short": "Czyta treść pliku tekstowego, obrazu, PDF albo notatnika i zwraca ją z numerami wierszy oraz skrótem sha256; zakres wskazują wiersze, symbol kodu, sekcja Markdown, klucz konfiguracji albo komórka, także dla wielu plików naraz. Użyj, gdy potrzebna jest treść znanego pliku i przed każdą jego zmianą; plik o nieznanej ścieżce znajdzie SearchFile, miejsce w treści SearchContent, a same metadane poda Stat.",
+      "short": "Czyta plik tekstowy, obraz, PDF albo notatnik i zwraca treść z numerami wierszy i skrótem sha256; zakres wskazują wiersze, symbol kodu, sekcja Markdown, klucz konfiguracji albo komórka, także w wielu plikach. Użyj do odczytu znanego pliku i przed jego zmianą; nieznaną ścieżkę znajdzie SearchFile, miejsce w treści SearchContent, a metadane Stat.",
       "program": "files",
       "path": "tools/Read",
       "side_effects": "read",
@@ -78,7 +78,7 @@
     },
     {
       "name": "Write",
-      "short": "Zapisuje całą treść pliku: tworzy nowy plik, nadpisuje istniejący, dopisuje na początku albo na końcu, zastępuje wartość klucza, sekcję albo symbol, a kilka plików zapisuje jedną transakcją. Użyj do nowych plików i do wymiany całej treści; zmianę fragmentu istniejącego pliku wykonuje Edit, a komórki notatnika NotebookEdit. Zapis, który usunąłby elementy pliku, jest wstrzymywany alarmem, a każdą operację cofa Undo.",
+      "short": "Zapisuje całą treść pliku: tworzy nowy, nadpisuje istniejący, dopisuje na początku albo końcu, zastępuje wartość klucza, sekcję albo symbol, a kilka plików zapisuje jedną transakcją. Użyj do nowych plików i wymiany całej treści; fragment zmienia Edit, a notatnik NotebookEdit. Zapis usuwający elementy pliku wstrzymuje alarm, a operacje cofa Undo.",
       "program": "files",
       "path": "tools/Write",
       "side_effects": "write",

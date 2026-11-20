@@ -1,7 +1,7 @@
 {
   "name": "SessionWorkspace",
   "plugin": "session",
-  "short": "Prowadzi przestrzeń roboczą sesji złożoną z kilku repozytoriów albo katalogów: zwraca korzenie z aliasem, trybem i zakresem zapisu, stan i zmiany wszystkich repozytoriów naraz, ścieżkę adresu alias:ścieżka, trafienia wyszukiwania we wszystkich korzeniach i tworzy wspólny punkt kontrolny. Użyj przy pracy na więcej niż jednym repozytorium i gdy zapis został odrzucony; skład i tryby zmienia wyłącznie Operator.",
+  "short": "Prowadzi przestrzeń roboczą sesji z kilku repozytoriów albo katalogów: zwraca korzenie z aliasem, trybem i zakresem zapisu, stan repozytoriów, ścieżkę adresu alias:ścieżka i trafienia we wszystkich korzeniach oraz tworzy wspólny punkt kontrolny. Użyj przy pracy na kilku repozytoriach i po odrzuconym zapisie; skład i tryby zmienia Operator.",
   "program": {
     "key": "session",
     "directory": "session/workspace"

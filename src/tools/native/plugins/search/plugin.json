@@ -15,7 +15,7 @@
   "tools": [
     {
       "name": "SearchCode",
-      "short": "Wyszukuje definicje symboli kodu po nazwie albo jej fragmencie: funkcje, klasy, metody, typy, zmienne i stałe, i zwraca rodzaj, nazwę oraz plik z numerem wiersza, na żądanie z sygnaturą i liczbą odwołań. Użyj, gdy pytanie brzmi „gdzie jest zdefiniowane”; każde wystąpienie tekstu znajduje SearchContent, pliki po nazwie SearchFile, a odwołania i typy z serwera języka podaje Lsp.",
+      "short": "Wyszukuje definicje symboli kodu po nazwie albo jej fragmencie (funkcje, klasy, metody, typy, zmienne, stałe) i zwraca rodzaj, nazwę oraz plik z wierszem, na żądanie z sygnaturą i liczbą odwołań. Użyj, gdy pytanie brzmi „gdzie jest zdefiniowane”; tekst znajduje SearchContent, pliki po nazwie SearchFile, a odwołania i typy z serwera języka Lsp.",
       "program": "lsp",
       "path": "tools/SearchCode",
       "side_effects": "read",
@@ -24,7 +24,7 @@
     },
     {
       "name": "SearchContent",
-      "short": "Przeszukuje treść plików wyrażeniem regularnym albo tekstem dosłownym i zwraca pliki z trafieniami, wiersze z kontekstem albo liczniki; potrafi ograniczyć trafienia do kodu, komentarzy albo napisów i podać obejmującą funkcję. Użyj, gdy szukasz miejsc wystąpienia tekstu w wielu plikach; pliki po nazwie znajduje SearchFile, definicję symbolu SearchCode, a treść znanego pliku czyta Read.",
+      "short": "Przeszukuje treść plików wyrażeniem regularnym albo tekstem dosłownym i zwraca pliki z trafieniami, wiersze z kontekstem albo liczniki; zawęża trafienia do kodu, komentarzy albo napisów i podaje obejmującą funkcję. Użyj do szukania tekstu w wielu plikach; pliki po nazwie znajduje SearchFile, a definicję symbolu SearchCode.",
       "program": "files",
       "path": "tools/SearchContent",
       "side_effects": "read",
@@ -33,7 +33,7 @@
     },
     {
       "name": "SearchFile",
-      "short": "Wyszukuje pliki i katalogi po nazwie: wzorcem glob albo zapytaniem rozmytym, z filtrem czasu i typu, i zwraca listę ścieżek, drzewo, liczniki albo rozmiary katalogów. Użyj, gdy nie znasz ścieżki pliku albo chcesz poznać układ katalogu; treść plików przeszukuje SearchContent, definicje funkcji i klas znajduje SearchCode, a metadane znanych ścieżek podaje Stat.",
+      "short": "Wyszukuje pliki i katalogi po nazwie, wzorcem glob albo zapytaniem rozmytym, z filtrem czasu i typu, i zwraca ścieżki, drzewo, liczniki albo rozmiary katalogów. Użyj, gdy nie znasz ścieżki pliku albo chcesz poznać układ katalogu; treść plików przeszukuje SearchContent, definicje funkcji i klas SearchCode, a metadane znanych ścieżek podaje Stat.",
       "program": "files",
       "path": "tools/SearchFile",
       "side_effects": "read",
@@ -42,7 +42,7 @@
     },
     {
       "name": "SearchPrograms",
-      "short": "Wyszukuje programy i skille katalogu programów według słów kluczowych zadania po polsku albo angielsku i zwraca nazwy z kategorią oraz jednowierszowym przeznaczeniem. Użyj, gdy zadanie wymaga programu spoza narzędzi sesji, a jego nazwa nie jest znana; pełny wykaz kategorii zwraca ProgramsCatalog, kartę programu ProgramsDescribe, a uruchomienie wykonuje ProgramsRun.",
+      "short": "Wyszukuje programy i skille katalogu programów według słów kluczowych zadania po polsku albo angielsku i zwraca nazwy z kategorią i jednowierszowym przeznaczeniem. Użyj, gdy zadanie wymaga programu spoza narzędzi sesji o nieznanej nazwie; wykaz kategorii zwraca ProgramsCatalog, kartę programu ProgramsDescribe, a uruchomienie wykonuje ProgramsRun.",
       "program": "programs",
       "path": "tools/SearchPrograms",
       "side_effects": "read",

@@ -1,7 +1,7 @@
 {
   "name": "AgentWait",
   "plugin": "agent",
-  "short": "Rejestruje barierę na zbiorze agentów w tle i kończy się od razu, a po spełnieniu warunku (wszyscy, dowolny albo N z M zakończonych) lub po upływie terminu doręcza jedno zdarzenie ze stanem agentów. Użyj, gdy dalsza praca ma ruszyć dopiero po wynikach kilku agentów uruchomionych osobno. Agentów jednego drzewa rozlicza AgentWorkflow, a bieżący stan bez bariery podaje AgentList.",
+  "short": "Rejestruje barierę na zbiorze agentów w tle i kończy się od razu; po spełnieniu warunku (wszyscy, dowolny albo N z M zakończonych) lub upływie terminu doręcza jedno zdarzenie ze stanem agentów. Użyj, gdy dalsza praca czeka na wyniki kilku agentów uruchomionych osobno; agentów jednego drzewa rozlicza AgentWorkflow, a stan bez bariery AgentList.",
   "program": {
     "key": "agents",
     "directory": "agents/orchestration"

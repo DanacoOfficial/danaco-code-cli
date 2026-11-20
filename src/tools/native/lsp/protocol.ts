@@ -2,9 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 import { createHash } from "node:crypto";
-import { basename } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { ToolError } from "../core/index.ts";
-import type { ServiceProcesses } from "../core/index.ts";
+import type { ServiceProcess, ServiceProcesses } from "../core/index.ts";
 
 /** Komunikat JSON-RPC protokołu serwera języka. */
 interface RpcMessage {
@@ -107,9 +109,29 @@ function serviceName(processes: ServiceProcesses, program: string, root: string)
   throw new ToolError("lsp_unavailable", "Zbyt wiele procesów serwera języka " + basename(program) + " dla korzenia " + root + ".");
 }
 
-/** Uruchamia serwer języka jako proces usługowy rdzenia; standardowe wejście i wyjście są kanałem, wyjście błędów trafia do pliku sesji. */
-const processLauncher: Launcher = (argv, cwd, _env, host) => {
-  const running = host.processes.start({ name: serviceName(host.processes, argv[0] ?? "", cwd), argv: [...argv], cwd, capture: "stderr", idleMs: host.idleMs });
+function removeScratch(path: string): void {
+  try {
+    rmSync(path, { recursive: true, force: true });
+  } catch {
+    return;
+  }
+}
+
+/**
+ * Uruchamia serwer języka jako proces usługowy rdzenia; standardowe wejście i wyjście są kanałem, wyjście błędów trafia do pliku sesji.
+ * Proces dostaje własny `TMPDIR` usuwany po jego zakończeniu: serwery zatrzymane sygnałem, a typescript-language-server także po zwykłym
+ * końcu, zostawiają w katalogu tymczasowym swoje katalogi robocze.
+ */
+const processLauncher: Launcher = (argv, cwd, env, host) => {
+  const name = serviceName(host.processes, argv[0] ?? "", cwd);
+  const scratch = mkdtempSync(join(env["TMPDIR"] || tmpdir(), "danaco-lsp-"));
+  let running: ServiceProcess;
+  try {
+    running = host.processes.start({ name, argv: [...argv], cwd, env: { TMPDIR: scratch }, capture: "stderr", idleMs: host.idleMs });
+  } catch (error) {
+    removeScratch(scratch);
+    throw error;
+  }
   const dataListeners: Array<(chunk: Uint8Array) => void> = [];
   const exitListeners: Array<(detail?: string) => void> = [];
   let lastError = "";
@@ -121,6 +143,7 @@ const processLauncher: Launcher = (argv, cwd, _env, host) => {
       if (stream === "stderr" && line.trim() !== "") lastError = line.trim();
     },
     exit: () => {
+      removeScratch(scratch);
       for (const listener of exitListeners) listener(lastError === "" ? undefined : lastError);
     },
   });

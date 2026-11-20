@@ -1,7 +1,7 @@
 {
   "name": "SessionCheckpoint",
   "plugin": "session",
-  "short": "Zapisuje stan plików przestrzeni roboczej jako punkt kontrolny sesji, bez udziału git i razem z plikami nieśledzonymi, po każdej turze i na żądanie; porównuje punkty ze stanem bieżącym i przywraca całość albo wybrane pliki w dwóch krokach. Użyj przed ryzykowną zmianą wielu plików i do powrotu do wcześniejszego stanu; jedną operację cofa Undo, a punkt w repozytorium tworzy GitCheckpoint.",
+  "short": "Zapisuje stan plików przestrzeni roboczej jako punkt kontrolny, bez git i z plikami nieśledzonymi, po każdej turze i na żądanie; porównuje punkty ze stanem bieżącym i przywraca całość albo wybrane pliki w dwóch krokach. Użyj przed ryzykowną zmianą wielu plików i do jej wycofania; jedną operację cofa Undo, a punkt w repozytorium GitCheckpoint.",
   "program": {
     "key": "session",
     "directory": "session/checkpoint"

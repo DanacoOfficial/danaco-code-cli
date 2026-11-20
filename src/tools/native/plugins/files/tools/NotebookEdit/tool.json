@@ -1,7 +1,7 @@
 {
   "name": "NotebookEdit",
   "plugin": "files",
-  "short": "Czyta i zmienia notatnik Jupyter na poziomie komórek: zarys i źródła komórek, zamiana treści, wstawienie, usunięcie, przeniesienie, kopia, czyszczenie wyjść, eksport do skryptu albo Markdown. Użyj do każdej zmiany pliku .ipynb zamiast Edit i Write, ponieważ komórki nietknięte wracają do pliku znak w znak; usunięcia i zmiany wielu komórek mają podgląd przed zapisem, a operacje cofa Undo.",
+  "short": "Czyta i zmienia notatnik Jupyter na poziomie komórek: zarys, źródła, zamiana treści, wstawienie, usunięcie, przeniesienie, kopia, czyszczenie wyjść, eksport do skryptu albo Markdown. Użyj do zmian pliku .ipynb zamiast Edit i Write, bo nietknięte komórki wracają znak w znak; zmiany wielu komórek i usunięcia mają podgląd, a operacje cofa Undo.",
   "program": {
     "key": "files",
     "directory": "files/write"

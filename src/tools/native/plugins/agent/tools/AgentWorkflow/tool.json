@@ -1,7 +1,7 @@
 {
   "name": "AgentWorkflow",
   "plugin": "agent",
-  "short": "Uruchamia drzewo agentów w tle jednym wywołaniem: wachlarz równoległy, potok kroków z przekazaniem wyniku i panel sędziów z kworum, ze wspólnym budżetem, planem bez uruchamiania, wznowieniem i zatrzymaniem. Zwraca jedno rozliczenie wszystkich węzłów po zakończeniu całości. Użyj zamiast serii AgentStart, gdy agenci zależą od siebie albo mają dzielić limit równoległości i budżet.",
+  "short": "Uruchamia drzewo agentów w tle jednym wywołaniem: wachlarz równoległy, potok z przekazaniem wyniku i panel sędziów z kworum, ze wspólnym budżetem, planem bez uruchamiania, wznowieniem i zatrzymaniem; na końcu zwraca rozliczenie wszystkich węzłów. Użyj zamiast serii AgentStart, gdy agenci zależą od siebie albo dzielą limit równoległości i budżet.",
   "program": {
     "key": "agents",
     "directory": "agents/orchestration"

@@ -1,7 +1,7 @@
 {
   "name": "Write",
   "plugin": "files",
-  "short": "Zapisuje całą treść pliku: tworzy nowy plik, nadpisuje istniejący, dopisuje na początku albo na końcu, zastępuje wartość klucza, sekcję albo symbol, a kilka plików zapisuje jedną transakcją. Użyj do nowych plików i do wymiany całej treści; zmianę fragmentu istniejącego pliku wykonuje Edit, a komórki notatnika NotebookEdit. Zapis, który usunąłby elementy pliku, jest wstrzymywany alarmem, a każdą operację cofa Undo.",
+  "short": "Zapisuje całą treść pliku: tworzy nowy, nadpisuje istniejący, dopisuje na początku albo końcu, zastępuje wartość klucza, sekcję albo symbol, a kilka plików zapisuje jedną transakcją. Użyj do nowych plików i wymiany całej treści; fragment zmienia Edit, a notatnik NotebookEdit. Zapis usuwający elementy pliku wstrzymuje alarm, a operacje cofa Undo.",
   "program": {
     "key": "files",
     "directory": "files/write"

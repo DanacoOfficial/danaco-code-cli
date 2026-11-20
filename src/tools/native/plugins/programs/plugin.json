@@ -39,7 +39,7 @@
     },
     {
       "name": "ProgramsCatalog",
-      "short": "Przegląda katalog programów zainstalowanych na serwerze programów: zwraca wykaz kategorii z liczbą programów, podkategorie wskazanej kategorii albo programy podkategorii, po jednym wierszu z opisem. Użyj, gdy nie wiadomo, w jakiej dziedzinie szukać, oraz przed uznaniem, że programu do zadania nie ma. Program według opisu zadania znajduje SearchPrograms.",
+      "short": "Przegląda katalog programów zainstalowanych na serwerze programów: zwraca kategorie z liczbą programów, podkategorie wskazanej kategorii albo programy podkategorii, po jednym wierszu z opisem. Użyj, gdy nie wiadomo, w jakiej dziedzinie szukać, i przed uznaniem, że programu do zadania nie ma; program według opisu zadania znajduje SearchPrograms.",
       "program": "programs",
       "path": "tools/ProgramsCatalog",
       "side_effects": "read",
@@ -48,7 +48,7 @@
     },
     {
       "name": "ProgramsCode",
-      "short": "Wykaz programów do programowania: środowiska i kompilatory języków Python, JavaScript, TypeScript, Go, Rust, Java, C, C++, Ruby i PHP, systemy budowania i pakowania, lintery, formatery, git, wyszukiwanie w kodzie i debugery. Użyj, gdy trzeba zbudować, sprawdzić, sformatować albo zdebugować kod; testy są w ProgramsTests, a skanery podatności w ProgramsSecurity.",
+      "short": "Wykaz programów do programowania: kompilatory i środowiska języków Python, JavaScript, TypeScript, Go, Rust, Java, C, C++, Ruby i PHP, budowanie i pakowanie, lintery, formatery, git, wyszukiwanie w kodzie i debugery. Użyj, by zbudować, sprawdzić, sformatować albo zdebugować kod; testy są w ProgramsTests, a skanery podatności w ProgramsSecurity.",
       "program": "programs",
       "path": "tools/ProgramsCode",
       "side_effects": "read",
@@ -66,7 +66,7 @@
     },
     {
       "name": "ProgramsDescribe",
-      "short": "Zwraca kartę programu katalogu i jego skill: wersję, ścieżkę, wywołanie przykładowe, pułapki, spis sekcji i treść instrukcji, w całości albo jako wybrany fragment. Użyj przed pierwszym użyciem programu w sesji, bo odczyt karty jest warunkiem jego uruchomienia, oraz gdy trzeba sprawdzić opcje albo pułapki programu. Wymaga dokładnej nazwy, którą podaje SearchPrograms albo wykaz kategorii.",
+      "short": "Zwraca kartę programu katalogu i jego skill: wersję, ścieżkę, wywołanie przykładowe, pułapki, spis sekcji i treść instrukcji, w całości albo we fragmencie. Użyj przed pierwszym użyciem programu w sesji, bo odczyt karty warunkuje jego uruchomienie, oraz przy sprawdzaniu opcji i pułapek. Wymaga dokładnej nazwy z SearchPrograms albo wykazu kategorii.",
       "program": "programs",
       "path": "tools/ProgramsDescribe",
       "side_effects": "read",
@@ -75,7 +75,7 @@
     },
     {
       "name": "ProgramsDevops",
-      "short": "Wykaz programów do pracy na serwerach: kontenery i infrastruktura jako kod, transfer plików, zdalny dostęp, poczta, serwery aplikacji, kolejki i obserwowalność, operacje na plikach, archiwa oraz procesy systemu. Użyj, gdy zadanie dotyczy wdrożenia, utrzymania usługi albo plików na serwerze; ustalanie przyczyny awarii i spowolnień jest w ProgramsDiagnostics.",
+      "short": "Wykaz programów do pracy na serwerach: kontenery i infrastruktura jako kod, transfer plików, zdalny dostęp, poczta, serwery aplikacji, kolejki i obserwowalność, operacje na plikach, archiwa i procesy systemu. Użyj przy wdrożeniu, utrzymaniu usługi albo plikach na serwerze; ustalanie przyczyny awarii i spowolnień jest w ProgramsDiagnostics.",
       "program": "programs",
       "path": "tools/ProgramsDevops",
       "side_effects": "read",
@@ -111,7 +111,7 @@
     },
     {
       "name": "ProgramsImages",
-      "short": "Wykaz programów do zdjęć: skalowanie, konwersja i wywoływanie RAW, usuwanie tła i retusz modelami, kodowanie do AVIF, WebP i JPEG XL, zmniejszanie rozmiaru plików oraz metadane EXIF i ocena jakości. Użyj, gdy trzeba przetworzyć albo zoptymalizować gotowe zdjęcia; projektowanie grafiki jest w ProgramsGraphics, a generowanie obrazów z opisu w ProgramsAi.",
+      "short": "Wykaz programów do zdjęć: skalowanie, konwersja i wywoływanie RAW, usuwanie tła i retusz modelami, kodowanie do AVIF, WebP i JPEG XL, zmniejszanie plików, metadane EXIF i ocena jakości. Użyj, gdy trzeba przetworzyć albo zoptymalizować gotowe zdjęcia; projektowanie grafiki jest w ProgramsGraphics, a generowanie obrazów z opisu w ProgramsAi.",
       "program": "programs",
       "path": "tools/ProgramsImages",
       "side_effects": "read",
@@ -138,7 +138,7 @@
     },
     {
       "name": "ProgramsRun",
-      "short": "Wykonuje polecenie bash z programami katalogu na serwerze programów: udostępnia poleceniu pliki wejściowe, a pliki, które polecenie utworzy, przenosi do katalogu wyników i zwraca kod wyjścia, czas, wykaz plików oraz wyjście. Użyj do pracy programem katalogu na plikach, także długiej i ciężkiej (render, kodowanie, OCR, modele), również z innego serwera. Zwykłe polecenia systemu sesji i git wykonuje Bash.",
+      "short": "Wykonuje polecenie bash z programami katalogu na serwerze programów: udostępnia pliki wejściowe, nowe pliki przenosi do katalogu wyników i zwraca kod wyjścia, czas, wykaz plików i wyjście. Użyj do pracy programem katalogu na plikach, także ciężkiej (render, kodowanie, OCR, modele) i z innego serwera; polecenia systemu sesji i git wykonuje Bash.",
       "program": "programs",
       "path": "tools/ProgramsRun",
       "side_effects": "exec",

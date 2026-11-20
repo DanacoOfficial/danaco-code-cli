@@ -56,6 +56,7 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 - Polecenie: `bash -lc` przez SSH w `/home/danaco/praca`, `setsid` i `timeout -s KILL` (limit polecenia plus 5 s); po limicie cała grupa procesów polecenia dostaje `KILL`, wynik `TIMEOUT 124`. Polecenie ma od 1 do 64000 znaków (`DANACO_VM_LOCAL_LINUX_COMMAND_MAX_CHARS`).
 - Wyjście jest zbierane z procesu SSH albo środowiska kontenerów; limit operacji to `timeout_s` plus 60 s (`DANACO_TOOLS_VM_CLIENT_MARGIN_S`).
+- Sesja, której gniazdo zwolnił stan albo start po utracie kontenera, daje błąd `maszyna sesji <vm_session> nie działa (<powód>), gniazdo zwolnione — zakończ sesję (Stop) albo zacznij od nowa (Start)`.
 - Wymagania hosta Code CLI: `docker` albo `podman`, `/dev/kvm` z prawem odczytu i zapisu, co najmniej 2 wątki procesora, 2048 MB pamięci, 20 GB wolnego miejsca katalogu stanu, programy `ssh` i `ssh-keygen`; host bez nich zgłasza powody i wskazuje formę `cloud`.
 
 ### Forma chmury (`cloud`)

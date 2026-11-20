@@ -12,7 +12,7 @@
   "tools": [
     {
       "name": "Bash",
-      "short": "Wykonuje polecenie bash na hoście sesji jako zadanie w tle i zwraca wiersz stanu z kodem wyjścia oraz skrócone wyjście; katalog, zmienne i funkcje pozostają między wywołaniami. Użyj do budowania, testów, instalacji i programów wiersza poleceń, gdy czynność nie ma własnego narzędzia. Polecenia czekające, interaktywne oraz masową edycję i usuwanie plików odrzuca: pliki czyta Read, zmienia Edit, usuwa Delete, a wyjście długiego polecenia śledzi Monitor.",
+      "short": "Wykonuje polecenie bash na hoście sesji w tle i zwraca kod wyjścia oraz skrócone wyjście; katalog, zmienne i funkcje trwają między wywołaniami. Użyj do budowania, testów, instalacji i programów bez własnego narzędzia. Odrzuca polecenia czekające, interaktywne oraz masową edycję i usuwanie plików (do tego Edit i Delete); wyjście śledzi Monitor.",
       "program": "terminal",
       "path": "tools/Bash",
       "side_effects": "exec",
@@ -21,7 +21,7 @@
     },
     {
       "name": "Monitor",
-      "short": "Rejestruje subskrypcję wyjścia działającego zadania w tle albo wszystkich takich zadań: nowe wiersze przychodzą zdarzeniami z ograniczeniem częstości i liczby wierszy, z filtrem, wzorcem kończącym i wykryciem ciszy. Użyj zamiast śledzenia pliku i pętli odpytującej, gdy trzeba zauważyć błąd albo komunikat gotowości w trakcie długiego polecenia. Jednorazowy odczyt stanu i wyjścia daje Work, a wynik końcowy przychodzi sam.",
+      "short": "Rejestruje subskrypcję wyjścia zadania w tle albo wszystkich takich zadań: nowe wiersze przychodzą zdarzeniami z limitem częstości i liczby wierszy, filtrem, wzorcem kończącym i wykryciem ciszy. Użyj zamiast śledzenia pliku i pętli odpytującej, aby zauważyć błąd albo gotowość w trakcie długiego polecenia; jednorazowy odczyt daje Work.",
       "program": "terminal",
       "path": "tools/Monitor",
       "side_effects": "read",
@@ -34,7 +34,7 @@
     },
     {
       "name": "PowerShell",
-      "short": "Wykonuje polecenie PowerShell na hoście sesji jako zadanie w tle, w trwałym procesie, który zachowuje zmienne, funkcje, środowisko i obiekty między wywołaniami; zwraca wiersz stanu z liczbą błędów oraz skrócone wyjście. Użyj do cmdletów, skryptów ps1 i potoków obiektów, a do zwykłych poleceń systemowych wybierz Bash. Polecenia czekające, interaktywne oraz usuwające i masowo zmieniające pliki odrzuca; PowerShell w systemie Windows wykonuje VmWindowsExec.",
+      "short": "Wykonuje polecenie PowerShell w tle, w trwałym procesie hosta sesji zachowującym zmienne, funkcje, środowisko i obiekty; zwraca liczbę błędów i wyjście. Użyj do cmdletów, skryptów ps1 i potoków obiektów; zwykłe polecenia wykonuje Bash, a Windows VmWindowsExec. Odrzuca polecenia czekające, interaktywne, usuwające i masowo zmieniające pliki.",
       "program": "terminal",
       "path": "tools/PowerShell",
       "side_effects": "exec",
@@ -43,7 +43,7 @@
     },
     {
       "name": "Work",
-      "short": "Zarządza zadaniami w tle sesji uruchomionymi przez dowolne narzędzie: podaje wykaz i stan z postępem, nowe wyjście oraz zapisany wynik z innym filtrem, zatrzymuje i ponawia zadania, a zakończone usuwa do kosza sesji. Użyj, aby sprawdzić, co jeszcze działa, przerwać polecenie albo obejrzeć pełny wynik bez ponownego uruchamiania. Bieżące wyjście zdarzeniami dostarcza Monitor, a plan pracy prowadzi rodzina Task.",
+      "short": "Zarządza zadaniami w tle sesji z dowolnego narzędzia: podaje wykaz i stan z postępem, nowe wyjście i zapisany wynik z innym filtrem, zatrzymuje i ponawia, a zakończone usuwa do kosza sesji. Użyj, aby sprawdzić, co działa, przerwać polecenie albo obejrzeć pełny wynik bez ponawiania; wyjście zdarzeniami daje Monitor, a plan pracy rodzina Task.",
       "program": "terminal",
       "path": "tools/Work",
       "side_effects": "exec",

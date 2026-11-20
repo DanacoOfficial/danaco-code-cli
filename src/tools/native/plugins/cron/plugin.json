@@ -12,7 +12,7 @@
   "tools": [
     {
       "name": "CronCreate",
-      "short": "Tworzy zadanie terminowe sesji: polecenie bash albo przypomnienie wykonywane według wyrażenia cron, co stały interwał albo jednorazowo o wskazanej porze, z wynikiem każdego uruchomienia doręczanym zdarzeniem; potrafi też uruchomić istniejące zadanie od razu. Użyj zamiast czekania i pętli odpytującej, gdy coś ma się stać później albo cyklicznie. Zadanie nie uruchamia agentów, a polecenie wykonywane teraz zleca Bash.",
+      "short": "Tworzy zadanie terminowe sesji: polecenie bash albo przypomnienie według wyrażenia cron, interwału albo jednorazowo o wskazanej porze, z wynikiem uruchomień w zdarzeniach; uruchamia też zadanie od razu. Użyj zamiast czekania i pętli odpytującej, gdy coś ma się stać później albo cyklicznie. Nie uruchamia agentów, a polecenie na teraz wykonuje Bash.",
       "program": "cron",
       "path": "tools/CronCreate",
       "side_effects": "exec",
@@ -38,7 +38,7 @@
     },
     {
       "name": "CronList",
-      "short": "Zwraca wykaz zadań terminowych sesji ze stanem, harmonogramem, następnym terminem i wynikiem ostatniego uruchomienia, a dla wskazanego zadania jego akcję, limity i historię uruchomień z plikami wyjścia. Użyj, aby sprawdzić, co jest zaplanowane, i poznać identyfikator zadania przed jego wstrzymaniem albo usunięciem. Zadania tworzy CronCreate, a zmienia i usuwa CronDelete.",
+      "short": "Zwraca wykaz zadań terminowych sesji ze stanem, harmonogramem, następnym terminem i wynikiem ostatniego uruchomienia, a dla wskazanego zadania akcję, limity i historię uruchomień z plikami wyjścia. Użyj, aby sprawdzić plan i poznać identyfikator przed wstrzymaniem albo usunięciem zadania; tworzy je CronCreate, a zmienia i usuwa CronDelete.",
       "program": "cron",
       "path": "tools/CronList",
       "side_effects": "read",
