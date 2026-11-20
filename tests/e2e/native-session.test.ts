@@ -15,8 +15,6 @@ import type { EngineHooks } from "../../src/hooks/engine-hooks.ts";
 import { operatorHost } from "../../src/operator/host.ts";
 import type { Delivered } from "../../src/tools/bridge/contract.ts";
 import { nativeSessions } from "../../src/tools/bridge/session.ts";
-import { readEngineKeys } from "../../src/engine/keys.ts";
-import { saveTranscript, transcriptPath } from "../../src/engine/transcript.ts";
 import { configureWorkflow, resetWorkflow } from "../../src/tools/workflow/workflow-tool.ts";
 
 type Row = Record<string, unknown>;
@@ -275,14 +273,14 @@ test("a host tool result above 1000 characters reaches the agent cut, with the f
 test("resuming a session opens its native tools at once: a work lost with the killed process wakes the agent without an Operator message", async () => {
   const session = join(dir, "sessions", "res1");
   mkdirSync(session, { recursive: true });
-  const saved = { sessionId: "res1", model: "m", cwd: dir, savedAt: new Date().toISOString(), messages: [{ role: "user" as const, content: "start" }, { role: "assistant" as const, content: "started" }] };
-  saveTranscript(transcriptPath(session, readEngineKeys({}).transcriptFile), saved);
+  const saved = { version: 1, sessionId: "res1", model: "m", cwd: dir, savedAt: new Date().toISOString(), messages: [{ role: "user", content: "start" }, { role: "assistant", content: "started" }] };
+  writeFileSync(join(session, "history.json"), JSON.stringify(saved), { mode: 0o600 });
   const child = Bun.spawn([process.execPath, "-e", LOST_WORK, NATIVE_INDEX, session, dir], { stdout: "pipe", stderr: "ignore" });
   const first = await child.stdout.getReader().read();
   expect(new TextDecoder().decode(first.value)).toContain('"accepted":true');
   child.kill("SIGKILL");
   await child.exited;
-  const engine = await createEngine({ env: environment("/bin/false"), cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), resume: "res1" });
+  const engine = await createEngine({ env: environment("/bin/false"), cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), launch: { kind: "resume", target: { sessionId: "res1" }, fork: false, persist: true } });
   script = [[text("noted the lost work")]];
   await resumeWhenWoken(engine);
   expect(JSON.stringify(bodies.at(-1))).toContain("ERR lost");
