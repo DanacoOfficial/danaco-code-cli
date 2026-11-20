@@ -9,6 +9,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { EnvSource } from "../../config/index.ts";
 import { operatorSessions } from "../../operator/session.ts";
+import { withChildAgents } from "../bindings/agents/listing.ts";
 import { composeBindings } from "../bindings/index.ts";
 import type { BindingContext } from "../bindings/index.ts";
 import type { DeliveryEvent } from "../native/core/index.ts";
@@ -55,7 +56,7 @@ function openSession(context: BindingContext): NativeSession {
     return native.isOperatorWork(event.id) || native.assistants.owns(event.id);
   };
   const deliver = (event: DeliveryEvent): void => {
-    const delivered = toDelivered(event);
+    const delivered = toDelivered(withChildAgents(event, context.env, context.session.id, Date.now()));
     context.emit(delivered.view);
     if (forOperator(event)) {
       for (const listener of operatorListeners) listener(delivered);

@@ -11,6 +11,7 @@ import { ToolCatalog } from "../native/core/index.ts";
 import type { ToolDefinition as NativeDefinition } from "../native/core/index.ts";
 import { createRegistry } from "../native/index.ts";
 import type { ToolDefinition } from "../tool.ts";
+import { childResult } from "../bindings/agents/listing.ts";
 import { adaptNativeTool } from "./contract.ts";
 import type { Submit } from "./contract.ts";
 import { nativeSessions } from "./session.ts";
@@ -49,7 +50,13 @@ function offeredNativeTools(env: EnvSource): { catalog: ToolCatalog; tools: Nati
 function nativeToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
   const { catalog, tools } = offeredNativeTools(env);
   const submit: Submit = (name, input, context) => sessions.for(context).native.submit(name, input);
-  return tools.map((tool) => adaptNativeTool(tool, catalog.short(tool), submit));
+  return tools.map((tool) => withChildAgents(adaptNativeTool(tool, catalog.short(tool), submit)));
+}
+
+/** AgentResult z numerem `sub-N` czyta magazyn agentów Code CLI zamiast magazynu natywnego. */
+function withChildAgents(tool: ToolDefinition): ToolDefinition {
+  const run = tool.run;
+  return { ...tool, run: (input, context) => childResult(tool.name, input, context) ?? run(input, context) };
 }
 
 export { NATIVE_PLUGINS_DIRECTORY, NATIVE_WITHHELD, OPERATOR_WINDOWS, REMAINING_WITHHELD, nativeToolDefinitions, offeredNativeTools, operatorCommands, operatorOnly };
