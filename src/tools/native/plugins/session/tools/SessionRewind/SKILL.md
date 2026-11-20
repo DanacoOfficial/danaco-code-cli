@@ -196,7 +196,7 @@ wiadomość tury 1: dodaj schemat
 - `ERR operator_required: Polecenie list wymaga roli Operatora.` — dotyczy każdego polecenia, także `list` i `preview`. Agent proponuje Operatorowi cofnięcie, nie wykonuje go.
 - `ERR point_missing: Brak punktu automatycznego sprzed tury N.` — punkty automatyczne wymagają trybu `turn` narzędzia `SessionCheckpoint`; turę bez punktu cofa się razem z wcześniejszą.
 - `ERR no_turn: Brak zakończonej tury do cofnięcia.` — rozmowa nie ma jeszcze tury, a bez sterowania rozmową nie ma jeszcze punktu automatycznego tury.
-- `ERR invalid_argument: Polecenie retry wymaga pola hint (podgląd) albo plan_id (wykonanie).` — to samo dla `change` (`turn` i `message`) i `adopt` (`attempt`); `Tura 7 nie istnieje; ostatnia tura to 2.` dla tury spoza rozmowy.
+- `ERR invalid_argument: Polecenie retry wymaga pola hint (podgląd) albo plan_id (wykonanie).` — to samo dla `change` (`turn` i `message`) i `adopt` (`attempt`); `Tura … nie istnieje; ostatnia tura to …` dla tury spoza rozmowy.
 - `ERR plan_mismatch: Plan plan-1 należy do polecenia retry.` — plan wykonuje to samo polecenie, które go utworzyło.
 - `ERR external_changes`, `plan_stale`, `plan_used`, `plan_not_found` — brak potwierdzenia alarmu, zmiana plików po podglądzie, plan wykonany, plan nieistniejący; poza pierwszym wymagają nowego podglądu.
 - `ERR not_found: Brak próby 9.1. Wykaz tur i prób zwraca polecenie list.` — identyfikatory prób podaje `list`.

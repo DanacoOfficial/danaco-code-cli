@@ -82,7 +82,7 @@ Punkt ręczny przed zmianą; pierwszy punkt zapisuje też stan początkowy:
 ```
 
 ```text
-cp-1 tura 1 ręczny 2026-11-20 01:24 plików 0 0 B „przed refaktoryzacją”: zmienione 0, utworzone 0, usunięte 0 | od poprzedniego 0 | magazyn +0 B
+cp-1 tura 1 ręczny RRRR-MM-DD 01:24 plików 0 0 B „przed refaktoryzacją”: zmienione 0, utworzone 0, usunięte 0 | od poprzedniego 0 | magazyn +0 B
 stan początkowy zapisany: /srv/proba/project
 ```
 
@@ -105,7 +105,7 @@ Opis punktu utworzonego po tych zmianach:
 ```
 
 ```text
-cp-2 tura 1 ręczny 2026-11-20 01:24 plików 2 38 B „po zmianach”
+cp-2 tura 1 ręczny RRRR-MM-DD 01:24 plików 2 38 B „po zmianach”
 korzenie: /srv/proba/project
 od poprzedniego punktu 2 | pominięte: chronione 0, ponad limit rozmiaru 0, wykluczone nazwy 0
 zmienione poza narzędziami sesji 1:
@@ -148,8 +148,8 @@ Wykaz punktów:
 
 ```text
 punktów 3: ręczny 2, bezpieczeństwa 1 | przypięte 0 | magazyn 68 B z 2048.0 MB | tryb manual
-cp-3 tura 1 bezpieczeństwa 2026-11-20 01:24 plików 2 38 B „przed przywróceniem cp-1”
-cp-2 tura 1 ręczny 2026-11-20 01:24 plików 2 38 B „po zmianach”
+cp-3 tura 1 bezpieczeństwa RRRR-MM-DD 01:24 plików 2 38 B „przed przywróceniem cp-1”
+cp-2 tura 1 ręczny RRRR-MM-DD 01:24 plików 2 38 B „po zmianach”
 … starszych 1
 ```
 
@@ -162,7 +162,7 @@ Usunięcie punktu: podgląd i wykonanie:
 ```text
 plan-2 usunięcie punktów: 1 (usunięcia nie da się cofnąć narzędziem)
 wykonanie: SessionCheckpoint action=remove plan_id=plan-2
-cp-2 tura 1 ręczny 2026-11-20 01:24 plików 2 38 B „po zmianach”
+cp-2 tura 1 ręczny RRRR-MM-DD 01:24 plików 2 38 B „po zmianach”
 ```
 
 ```json

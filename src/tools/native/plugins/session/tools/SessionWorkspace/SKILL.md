@@ -39,7 +39,7 @@ Polecenie wybiera parametr `action` (domyślnie `list`).
 | `list` | każdy | wiersz podsumowania i wiersz na korzeń; gwiazdka oznacza korzeń główny | — |
 | `status` | każdy | gałąź, wyprzedzenie i liczniki zmian każdego repozytorium | `aliases` |
 | `set` | Operator | zmienia tryb, korzeń główny albo zakres zapisu | `alias` (wymagany), `mode`, `primary`, `write_scope` |
-| `resolve` | każdy | ścieżka bezwzględna, korzeń i decyzja o zapisie | `address` (wymagany) |
+| `resolve` | każdy | ścieżka bezwzględna, korzeń i rozstrzygnięcie o zapisie | `address` (wymagany) |
 | `search` | każdy | trafienia w treści albo w nazwach, pogrupowane według korzenia | `pattern`, `name`, `limit`, `aliases` |
 | `diff` | każdy | liczba zmienionych plików i wierszy na korzeń z trzema największymi plikami | `aliases` |
 | `checkpoint` | każdy | punkt kontrolny każdego korzenia i rekord wspólny `wcp-N` | `label`, `aliases` |

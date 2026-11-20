@@ -98,7 +98,7 @@ Opis jednego załącznika:
 ```text
 att-2 „suma.ts”: tekst plain, 63 B
 ścieżka: /srv/sesja/native/session/attach/files/att-2/suma.ts
-typ MIME text/plain, sha256 b9ec9d465770d81d5c84824edddcaed40da1756ccdaf70cda26157b351453c89, przyjęto 2026-11-19T22:40:14Z
+typ MIME text/plain, sha256 <skrót-1>, przyjęto 2026-11-19T22:40:14Z
 Notatka Operatora: do analizy
 wierszy 4
 zarys: function suma (w. 1–3)
