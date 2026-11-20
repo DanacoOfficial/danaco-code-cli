@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -67,13 +68,23 @@ function filesMaterial(context: ToolContext, listed: readonly string[]): Materia
   return { kind: "files", subject: "pliki: " + String(paths.length), directory: context.cwd, files: paths, text, hidden: 0, maskedSecrets: 0, repository: false };
 }
 
+/** Zakres różnicy rewizji: zakres podany wprost, zmiany względem rodzica, a dla rewizji bez rodzica względem pustego drzewa. */
+async function revisionRange(context: ToolContext, root: string, name: string): Promise<string[]> {
+  if (name.includes("..")) return [name];
+  const commit = await revision(context, root, name);
+  const parents = (await git(context, root, ["rev-list", "--parents", "-n", "1", commit])).stdout.trim().split(" ");
+  if (parents.length > 1) return [name + "^!"];
+  const empty = (await git(context, root, ["hash-object", "-t", "tree", "--stdin"], { stdin: "" })).stdout.trim();
+  return [empty, commit];
+}
+
 async function repositoryMaterial(input: Record<string, unknown>, context: ToolContext): Promise<Material> {
   const directory = typeof input["directory"] === "string" ? resolve(context.cwd, input["directory"]) : context.cwd;
   const root = await topLevel(context, context.guard.check("read", directory));
   const common = { directory: root, repository: true, maskedSecrets: 0 };
   if (typeof input["revision"] === "string") {
     const name = checkedRevision(input["revision"]);
-    const part = await diffMaterial(context, root, [name.includes("..") ? name : name + "^!"], false);
+    const part = await diffMaterial(context, root, await revisionRange(context, root, name), false);
     return { kind: "revision", subject: "rewizja " + name, ...common, ...part };
   }
   if (input["staged"] === true) return { kind: "staged", subject: "zmiany przygotowane do rewizji", ...common, ...(await diffMaterial(context, root, ["--cached"], false)) };

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -108,7 +109,7 @@ function startProfile(call: Call): string[] {
 /** Sprawdza limity Operatora: liczbę sesji maszyn tej sesji Code CLI i najdłuższy czas bezczynności. */
 function checkStartLimits(call: Call): number | null {
   const { MAX_SESSIONS, MAX_TTL_MIN } = call.settings.numbers;
-  const others = Object.keys(loadState(call.context).machines).filter((key) => key !== machineKey(call.pool, call.vmSession));
+  const others = Object.keys(loadState(call.context).machines).filter((key) => key !== machineKey(call.pool, call.vmSession, profileOf(call)));
   if (others.length >= MAX_SESSIONS) throw new ToolError("session_limit", "Limit Operatora: najwyżej " + MAX_SESSIONS + " sesji maszyn naraz; działają: " + others.join(", ") + ".", "Zatrzymaj zbędną sesję.");
   const ttl = numberOf(call.input, "ttl_min");
   if (ttl !== null && ttl > MAX_TTL_MIN) throw invalid("Pole ttl_min może wynosić najwyżej " + MAX_TTL_MIN + " (limit Operatora).");
@@ -145,7 +146,7 @@ function startReport(result: ClientResult): StartReport {
 function recordStart(call: Call, ttl: number | null, resumed: boolean): number | null {
   const now = call.context.clock.now();
   return updateState(call.context, (state) => {
-    const key = machineKey(call.pool, call.vmSession);
+    const key = machineKey(call.pool, call.vmSession, profileOf(call));
     const known = resumed ? state.machines[key] : undefined;
     const machine = known ?? newMachine(call.pool, call.vmSession, now);
     if (known === undefined || ttl !== null) {

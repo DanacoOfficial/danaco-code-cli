@@ -3,9 +3,9 @@
     "path": "/danaco-nexus/danaco-projects/danaco-code-mcp-worktrees/integration/native",
     "revision": "79f6c947e3f8ef733f999ce3ab28b422c168c23d",
     "branch": "danacotools-integration",
-    "uncommitted": 16
+    "uncommitted": 37
   },
-  "importedAt": "2026-11-20T01:40:18.544Z",
+  "importedAt": "2026-11-20T01:48:18.971Z",
   "counts": {
     "files": 931,
     "generated": 19,
@@ -1185,8 +1185,8 @@
     },
     {
       "path": "agents/orchestration/runner.ts",
-      "sha256": "2c2fd6fa4bba1152cd4929a6292ea3293cccace06321335c758d6e981a7acb86",
-      "bytes": 15486
+      "sha256": "cfdd145759b28dfce4debe8b4e1b08e5282ca5dd4840047ca622e58bdadf2491",
+      "bytes": 15591
     },
     {
       "path": "agents/orchestration/store.ts",
@@ -1255,8 +1255,8 @@
     },
     {
       "path": "agents/review/material.ts",
-      "sha256": "dad43ff47f5aa8221d899b8ae4d6a0a5581e6b8b4d517808da88e20e6f048cab",
-      "bytes": 7317
+      "sha256": "13d94a1189854abf33174a4dd4d39ad7f50bd2c5cd056d02385aba19dcc2fce1",
+      "bytes": 8026
     },
     {
       "path": "agents/review/merge.ts",
@@ -1475,8 +1475,8 @@
     },
     {
       "path": "cron/create.ts",
-      "sha256": "0639923e0cafdb5abe11be122cd3409c486383ccb04c2bf6d9ad640a819b26cb",
-      "bytes": 11933
+      "sha256": "579b722d6b4301590eff5f9e9f95f5a2b1d80f691fc5a7df122edbb770ec9868",
+      "bytes": 12203
     },
     {
       "path": "cron/delete.ts",
@@ -1505,8 +1505,8 @@
     },
     {
       "path": "cron/render.ts",
-      "sha256": "6b1120d13e0fd3ce4e8fe190eb48162cfd717763e63bd3aae86dfb6258330592",
-      "bytes": 7225
+      "sha256": "f059685b0dd8a8089299b966e1ada6c1dec8297ce5361f0fdc22b937d9bd7476",
+      "bytes": 7599
     },
     {
       "path": "cron/run.ts",
@@ -1610,8 +1610,8 @@
     },
     {
       "path": "files/rg.ts",
-      "sha256": "bd1cb12c5a33aa55b78d32f37cdc55cf2023c75ed73485ce38eb5ecd73b49c64",
-      "bytes": 9347
+      "sha256": "06b2470daf9bb8ea7fe28481c500981e7c1c09f63eac95403f85b79692890d7b",
+      "bytes": 10447
     },
     {
       "path": "files/searchcontent.ts",
@@ -1730,13 +1730,13 @@
     },
     {
       "path": "git/diff.ts",
-      "sha256": "25517edaa1811e03b5190b3b32bfb3131e0a272938e02d7db6e84ad5d5703948",
-      "bytes": 9056
+      "sha256": "c576d4cd080e21c9e15eba07575a8defaa27825e9f527fd12cf18c9a7b9b5542",
+      "bytes": 9065
     },
     {
       "path": "git/history.ts",
-      "sha256": "37e1139f5fd1f0b7f9b420240e600e01a04e1f5635819c174ef3d96e01efaa2c",
-      "bytes": 17070
+      "sha256": "b9af2244386650b1d154ceb6b964b5ec992487bcb12fda9b2a3fc47c7dae7b8b",
+      "bytes": 17301
     },
     {
       "path": "git/index.ts",
@@ -1750,8 +1750,8 @@
     },
     {
       "path": "git/patch.ts",
-      "sha256": "2b422a4adf9d1b9399beef92b4214619fad8f832bb4b78113848ff51729e2876",
-      "bytes": 13659
+      "sha256": "954a33e591d82986c88e86f244bc3a77fac1d7d4fa2f62412c1256d3a78af5f4",
+      "bytes": 16120
     },
     {
       "path": "git/policy.ts",
@@ -4645,8 +4645,8 @@
     },
     {
       "path": "session/operator/cost.ts",
-      "sha256": "d9d6aa2531056ce674d3f4ffb7bc838333603006250df4daa520395b08d863a8",
-      "bytes": 16776
+      "sha256": "e8f46de955f8aa59e3a22ca927949caed882426891da0ec5bb92f92912915160",
+      "bytes": 16986
     },
     {
       "path": "session/operator/index.ts",
@@ -5140,8 +5140,8 @@
     },
     {
       "path": "tasks/dispatch/dispatch.ts",
-      "sha256": "1004bb9b46c1d9580ad350ad3d962217f28434c55a109cb582b3e16a36139161",
-      "bytes": 19586
+      "sha256": "2fd4dbd2bfd67d6249308b5b1d89179e5b8fa60f07b9a79fc330639253dea23d",
+      "bytes": 19893
     },
     {
       "path": "tasks/dispatch/dispatcher.ts",
@@ -5220,8 +5220,8 @@
     },
     {
       "path": "tasks/mutations.ts",
-      "sha256": "33d10d92ca8708c75d6fc188cf41f6684049c56621695813cd830769b9d4eca2",
-      "bytes": 19527
+      "sha256": "c49f57ac1161e2a49ac1c8d77ef35f9f00188bd1fe0407409275081d42ad5cda",
+      "bytes": 19738
     },
     {
       "path": "tasks/PROGRAM.md",
@@ -5230,8 +5230,8 @@
     },
     {
       "path": "tasks/render.ts",
-      "sha256": "28abde15b612e5f65618e0fc54806c23c8d1e78ad60054d9f68da6284e2db9f4",
-      "bytes": 14096
+      "sha256": "05680412a2ef79ddf0f98ccdda672df5e0bf09fc26baba6cd9f637645c645534",
+      "bytes": 14351
     },
     {
       "path": "tasks/runtime.ts",
@@ -5505,8 +5505,8 @@
     },
     {
       "path": "vm/android.ts",
-      "sha256": "7ae49250be08b8c5acd411095da5ba24511375248a06e156063fa14163bd3633",
-      "bytes": 9324
+      "sha256": "2a46f32b2faec663ebf8a60d9026c6f5ee71ea13cf49bf4dc1c5caf8e0de385a",
+      "bytes": 9397
     },
     {
       "path": "vm/call.ts",
@@ -5540,8 +5540,8 @@
     },
     {
       "path": "vm/idle.ts",
-      "sha256": "3b11701d6e195a323abb89e7698d5d4e8564f74a612df996f9b43a8e45e08f64",
-      "bytes": 7898
+      "sha256": "f1f30cc6adda072ca005c05673b3dee4abe53fbee49d683a6db8e38f2ec1b540",
+      "bytes": 8383
     },
     {
       "path": "vm/index.ts",
@@ -5560,8 +5560,8 @@
     },
     {
       "path": "vm/operations.ts",
-      "sha256": "1fa252da93419f3f63cdb26cec4ecb7cb923b1349d51885344e6b284522b8e68",
-      "bytes": 20628
+      "sha256": "8e14c9fc31df36230303fdb2db54827eabfa33855f8a02e6d4a3df1df63ebce2",
+      "bytes": 20735
     },
     {
       "path": "vm/output.ts",
@@ -5590,13 +5590,13 @@
     },
     {
       "path": "vm/state.ts",
-      "sha256": "d9469a2e129dad9dab1c160cc47410744e67b0ef79e36c0231fc143cfb806c1a",
-      "bytes": 4607
+      "sha256": "17689b2d52983118b9a8c53b68efe00985b43a487fb0a4ca513bfbe033d5251e",
+      "bytes": 5261
     },
     {
       "path": "vm/studio.ts",
-      "sha256": "18daa0b2fc7ecc8af26773b852364ad9235d30572cf91bbe8e516f53fd258bde",
-      "bytes": 6932
+      "sha256": "e83e18cc10a7d390ac198366743eefc87e8985c758a588dd6d910f73da6a6be2",
+      "bytes": 7670
     },
     {
       "path": "vm/transfer.ts",

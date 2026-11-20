@@ -1,9 +1,10 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 
-import { readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { ToolError } from "../core/index.ts";
 import type { SpawnOutcome, ToolContext } from "../core/index.ts";
 
@@ -197,13 +198,27 @@ function countLine(line: string, files: FileHits[]): number {
   return count;
 }
 
-/** Zgłasza błąd wywołania ripgrep: odrzucony wzorzec albo brak programu; przerwanie i limit czasu nie są błędem. */
+/** Komunikaty ripgrep o błędzie składni wzorca albo wzorca glob. */
+const PATTERN_ERROR = /regex parse error|error parsing|unclosed|unrecognized|unopened|repetition operator|look-around/i;
+
+/** Błąd ripgrep według komunikatu: odrzucony wzorzec albo inny błąd wyszukiwania. */
+function rgFailure(outcome: SpawnOutcome): ToolError {
+  const reason = outcome.stderr.split("\n").filter((line) => line.trim() !== "").slice(0, 3).join(" ").slice(0, 300);
+  const text = reason === "" ? "kod " + String(outcome.exitCode) : reason;
+  if (PATTERN_ERROR.test(reason)) return new ToolError("invalid_pattern", "ripgrep odrzucił wywołanie: " + text + ".", "Tekst dosłowny przyjmuje fixed_strings=true.");
+  return new ToolError("search_failed", "ripgrep zakończył wyszukiwanie błędem: " + text + ".");
+}
+
+/** Brak ścieżki wyszukiwania jest błędem `not_found`; ripgrep z `--no-messages` zgłasza go samym kodem 2. */
+function requirePaths(context: ToolContext, paths: readonly string[]): void {
+  const missing = paths.filter((path) => !existsSync(resolve(context.cwd, path)));
+  if (missing.length > 0) throw new ToolError("not_found", "Ścieżka wyszukiwania nie istnieje: " + missing.join(", ") + ".", "Ścieżkę wskaże SearchFile.");
+}
+
+/** Zgłasza błąd wywołania ripgrep: odrzucony wzorzec, inny błąd albo brak programu; przerwanie i limit czasu nie są błędem. */
 function requireRun(outcome: SpawnOutcome): void {
   if (outcome.timedOut || outcome.stopped) return;
-  if (outcome.exitCode !== null && outcome.exitCode > 1) {
-    const reason = outcome.stderr.split("\n").filter((line) => line.trim() !== "").slice(0, 3).join(" ").slice(0, 300);
-    throw new ToolError("invalid_pattern", "ripgrep odrzucił wywołanie: " + (reason === "" ? "kod " + String(outcome.exitCode) : reason) + ".", "Tekst dosłowny przyjmuje fixed_strings=true.");
-  }
+  if (outcome.exitCode !== null && outcome.exitCode > 1) throw rgFailure(outcome);
   if (outcome.exitCode === null && outcome.signal === null) throw new ToolError("program_missing", "Nie udało się uruchomić programu rg.");
 }
 
@@ -214,6 +229,7 @@ async function runRipgrep(context: ToolContext, request: RgRequest): Promise<RgO
   const enough = new AbortController();
   const rowLimit = request.mode === "json" ? (request.stopAfterRows ?? 0) : 0;
   let counted = 0;
+  requirePaths(context, request.paths);
   const outcome = await context.spawn({
     argv: rgArguments({ ...request, threads: request.threads ?? searchThreads(request.paths) }),
     timeoutMs: request.timeoutMs,

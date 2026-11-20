@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -48,6 +49,11 @@ function capped(requested: unknown, top: number): number {
   return wanted === 0 ? top : Math.min(wanted, top);
 }
 
+/** Limit agentów fali: zero oznacza brak limitu, wartość ułamkowa jest zaokrąglana w dół do co najmniej 1. */
+function agentLimit(value: number): number {
+  return value <= 0 ? Number.POSITIVE_INFINITY : Math.max(1, Math.floor(value));
+}
+
 function texts(value: unknown): string[] {
   return Array.isArray(value) ? value.map(String) : [];
 }
@@ -58,7 +64,7 @@ function dispatchOptions(params: Input, env: EnvSource): DispatchOptions {
     tasks: Array.isArray(params["tasks"]) ? texts(params["tasks"]).map((id) => id.replace(/^#/, "")) : null,
     tags: texts(params["tags"]),
     minPriority: (params["min_priority"] as TaskPriority | undefined) ?? "low",
-    maxAgents: Math.max(1, Math.floor(capped(params["max_agents"], operatorNumber(env, "MAX_AGENTS", 4)))),
+    maxAgents: agentLimit(capped(params["max_agents"], operatorNumber(env, "MAX_AGENTS", 4))),
     budgetPerTask: typeof params["budget_usd"] === "number" ? params["budget_usd"] : 0,
     budgetCap: operatorNumber(env, "BUDGET_USD_MAX", 0),
     budgetTotal: capped(params["budget_total_usd"], operatorNumber(env, "BUDGET_TOTAL_USD", 0)),
