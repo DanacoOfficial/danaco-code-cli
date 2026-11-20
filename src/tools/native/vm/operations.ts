@@ -10,7 +10,7 @@ import type { Call } from "./call.ts";
 import { describePools, syncCatalog } from "./catalog.ts";
 import { mergedOutput } from "./client.ts";
 import type { ClientResult } from "./client.ts";
-import { runCommand } from "./exec.ts";
+import { powershellQuote, runCommand, unixQuote } from "./exec.ts";
 import { idleLeftMs, idleStop } from "./idle.ts";
 import { ANDROID_PROFILES, CLIENT_FLAGS, CLIENT_OPERATIONS, POOL_SKILLS, STUDIO_PROFILES, toolName } from "./names.ts";
 import { clientOutcome, failure, isRecord, parseJson, shortHash, sizeText } from "./output.ts";
@@ -22,6 +22,11 @@ import { fetchPaths, uploadDirectory } from "./transfer.ts";
 const START_LOG_LINES = 3;
 /** Liczba niepobranych plików wymienianych w planie zatrzymania. */
 const PLAN_SAMPLE = 12;
+/** Liczba plików w jednym poleceniu skrótów treści i limit czasu tego polecenia w sekundach. */
+const HASH_BATCH = 100;
+const HASH_TIMEOUT_S = 120;
+/** Wiersz wyniku polecenia skrótów: 64 znaki szesnastkowe, odstęp, ścieżka. */
+const HASH_LINE = /^\\?([0-9a-f]{64})[ \t]+\*?(.+)$/i;
 
 async function toolInfo(call: Call): Promise<ToolResult> {
   await syncCatalog(call.context, call.settings);
@@ -133,18 +138,31 @@ function startReport(result: ClientResult): StartReport {
   return { lines: [...(parts.length === 0 ? [] : [parts.join(", ")]), ...tail(cleanOutput(result.stderr))], resumed, slot };
 }
 
-/** Zapisuje sesję w stanie; sesja wznowiona zachowuje znaczniki przesyłów i czas startu. */
-function recordStart(call: Call, ttl: number | null, resumed: boolean): void {
+/**
+ * Zapisuje sesję w stanie i zwraca obowiązujący limit bezczynności. Sesja wznowiona zachowuje znaczniki przesyłów
+ * i czas startu, a bez nowego `ttl_min` także dotychczasowy limit z pobraniem przed zatrzymaniem.
+ */
+function recordStart(call: Call, ttl: number | null, resumed: boolean): number | null {
   const now = call.context.clock.now();
-  updateState(call.context, (state) => {
+  return updateState(call.context, (state) => {
     const key = machineKey(call.pool, call.vmSession);
-    const machine = (resumed ? state.machines[key] : undefined) ?? newMachine(call.pool, call.vmSession, now);
-    machine.ttlMin = ttl;
-    machine.getOnStop = listOf(call.input, "get_on_stop");
-    machine.getTarget = textOf(call.input, "target_dir");
-    machine.profile = textOf(call.input, "profile");
+    const known = resumed ? state.machines[key] : undefined;
+    const machine = known ?? newMachine(call.pool, call.vmSession, now);
+    if (known === undefined || ttl !== null) {
+      machine.ttlMin = ttl;
+      machine.getOnStop = listOf(call.input, "get_on_stop");
+      machine.getTarget = textOf(call.input, "target_dir");
+    }
+    if (known === undefined || textOf(call.input, "profile") !== "") machine.profile = textOf(call.input, "profile");
     state.machines[key] = machine;
+    return machine.ttlMin;
   });
+}
+
+/** Dopisek wiersza gotowości o samoczynnym zatrzymaniu; limit bez nowego `ttl_min` pochodzi z poprzedniego startu. */
+function idleNote(ttl: number | null, kept: number | null): string {
+  if (ttl !== null) return ", samoczynne zatrzymanie po " + ttl + " min bezczynności";
+  return kept === null ? "" : ", samoczynne zatrzymanie po " + kept + " min bezczynności (limit z poprzedniego startu)";
 }
 
 /** Start sesji z czystego wzorca; etapy kolejki i rozruchu trafiają do notatki zadania, gotowość do wyniku. */
@@ -156,8 +174,8 @@ async function toolStart(call: Call): Promise<ToolResult> {
   const result = await runClient(call, operation, START_QUEUE_S + START_TIMEOUT_S);
   if (result.code !== 0) return failure(result);
   const report = startReport(result);
-  recordStart(call, ttl, report.resumed);
-  const lines = ["gotowa: " + call.pool + "/" + call.vmSession + " po " + formatDuration(result.durationMs) + (ttl === null ? "" : ", samoczynne zatrzymanie po " + ttl + " min bezczynności"), ...report.lines];
+  const kept = recordStart(call, ttl, report.resumed);
+  const lines = ["gotowa: " + call.pool + "/" + call.vmSession + " po " + formatDuration(result.durationMs) + idleNote(ttl, kept), ...report.lines];
   const data: Record<string, unknown> = { pool: call.pool, vm_session: call.vmSession, state: "running", ...(report.slot === null ? {} : { slot: report.slot }), ...(report.resumed ? { resumed: true } : {}) };
   const upload = textOf(call.input, "upload_dir");
   if (upload === "") return { text: lines.join("\n"), data };
@@ -165,17 +183,24 @@ async function toolStart(call: Call): Promise<ToolResult> {
   return { text: [...lines, sent.text].join("\n"), data: { ...data, upload: sent.data }, ...(sent.isError === true ? { isError: true } : {}) };
 }
 
-/** Polecenie wykazu plików katalogu pracy maszyny: ścieżka względna, tabulator, rozmiar. */
+/** Polecenie wykazu plików katalogu pracy maszyny: ścieżka względna, rozmiar i czas modyfikacji rozdzielone tabulatorami. */
 function listingCommand(call: Call): string | undefined {
   const limit = call.settings.numbers.LISTING_MAX_FILES;
   if (call.pool === "android") return undefined;
-  if (call.pool === "windows") return "Get-ChildItem -Recurse -File | Select-Object -First " + limit + " | ForEach-Object { (Resolve-Path -Relative $_.FullName) + \"`t\" + $_.Length }";
-  return "find . -type f -printf '%P\\t%s\\n' | head -n " + limit;
+  if (call.pool === "windows") return "Get-ChildItem -Recurse -File | Select-Object -First " + limit + " | ForEach-Object { (Resolve-Path -Relative $_.FullName) + \"`t\" + $_.Length + \"`t\" + $_.LastWriteTimeUtc.Ticks }";
+  return "find . -type f -printf '%P\\t%s\\t%T@\\n' | head -n " + limit;
 }
 
 interface RemoteFile {
   path: string;
   bytes: number;
+  /** Czas modyfikacji w zapisie maszyny; pusty, gdy wykaz go nie podaje. */
+  stamp: string;
+}
+
+/** Ścieżka wykazu w zapisie wspólnym: bez przedrostka katalogu bieżącego i z ukośnikami zwykłymi. */
+function listedPath(path: string): string {
+  return path.replace(/^\.[\\/]/, "").replaceAll("\\", "/");
 }
 
 /** Pliki katalogu pracy maszyny albo `undefined`, gdy wykaz jest niedostępny (pula bez wykazu, brak sesji). */
@@ -186,19 +211,48 @@ async function listRemote(call: Call): Promise<RemoteFile[] | undefined> {
   if (result.code !== 0) return undefined;
   const files: RemoteFile[] = [];
   for (const line of result.stdout.split("\n")) {
-    const [path, bytes] = line.trim().split("\t");
-    if (path !== undefined && path !== "" && bytes !== undefined) files.push({ path: path.replace(/^\.[\\/]/, "").replaceAll("\\", "/"), bytes: Number(bytes) });
+    const [path, bytes, stamp] = line.trim().split("\t");
+    if (path !== undefined && path !== "" && bytes !== undefined) files.push({ path: listedPath(path), bytes: Number(bytes), stamp: stamp ?? "" });
   }
   return files.sort((left, right) => left.path.localeCompare(right.path));
 }
 
 function listingHash(files: RemoteFile[] | undefined): string {
-  return files === undefined ? "brak" : shortHash(files.map((file) => file.path + ":" + file.bytes).join("\n"));
+  return files === undefined ? "brak" : shortHash(files.map((file) => file.path + ":" + file.bytes + ":" + file.stamp).join("\n"));
 }
 
-function unfetched(call: Call, files: readonly RemoteFile[]): RemoteFile[] {
+/** Polecenie skrótów SHA-256 plików katalogu pracy: skrót, odstęp, ścieżka względna. */
+function hashCommand(call: Call, paths: readonly string[]): string {
+  if (call.pool === "windows") return "Get-FileHash -Algorithm SHA256 -LiteralPath " + paths.map(powershellQuote).join(",") + " | ForEach-Object { $_.Hash.ToLower() + \"`t\" + (Resolve-Path -Relative -LiteralPath $_.Path) }";
+  return "sha256sum -- " + paths.map((path) => unixQuote("./" + path)).join(" ");
+}
+
+/** Skróty SHA-256 treści plików maszyny; plik, którego skrótu maszyna nie podała, nie ma wpisu. */
+async function remoteHashes(call: Call, paths: readonly string[]): Promise<Map<string, string>> {
+  const hashes = new Map<string, string>();
+  for (let start = 0; start < paths.length; start += HASH_BATCH) {
+    const result = await runCommand(call, hashCommand(call, paths.slice(start, start + HASH_BATCH)), HASH_TIMEOUT_S);
+    for (const line of result.stdout.split("\n")) {
+      const match = HASH_LINE.exec(line.trim());
+      if (match !== null) hashes.set(listedPath(match[2] ?? ""), (match[1] ?? "").toLowerCase());
+    }
+  }
+  return hashes;
+}
+
+/**
+ * Pliki maszyny bez pobranej kopii o tej samej treści. Rozmiar wybiera kandydatów, a o zgodności rozstrzyga skrót
+ * treści policzony w maszynie: plik zmieniony po pobraniu bez zmiany rozmiaru jest niepobrany.
+ */
+async function unfetched(call: Call, files: readonly RemoteFile[]): Promise<RemoteFile[]> {
   const fetched = findMachine(call.context, call.pool, call.vmSession)?.fetched ?? {};
-  return files.filter((file) => !(fetched[file.path] ?? "").startsWith(file.bytes + ":"));
+  const sized = files.filter((file) => (fetched[file.path] ?? "").startsWith(file.bytes + ":"));
+  const hashes = sized.length === 0 ? new Map<string, string>() : await remoteHashes(call, sized.map((file) => file.path));
+  return files.filter((file) => {
+    const expected = (fetched[file.path] ?? "").split(":")[1] ?? "";
+    const actual = hashes.get(file.path);
+    return expected === "" || actual === undefined || !actual.startsWith(expected);
+  });
 }
 
 function workedText(call: Call): string {
@@ -215,7 +269,7 @@ interface StopPayload {
 /** Podgląd zatrzymania: pliki maszyny niepobrane od ostatniego Get i identyfikator planu do wykonania. */
 async function planStop(call: Call): Promise<ToolResult> {
   const files = await listRemote(call);
-  const pending = files === undefined ? [] : unfetched(call, files);
+  const pending = files === undefined ? [] : await unfetched(call, files);
   const payload: StopPayload = { pool: call.pool, vmSession: call.vmSession, listing: listingHash(files) };
   const plan = openSafety(call.context).plans.create({ tool: call.tool, kind: "vm-stop", summary: "zatrzymanie " + call.pool + "/" + call.vmSession, files: [], payload });
   const sample = pending.slice(0, PLAN_SAMPLE).map((file) => file.path + " " + sizeText(file.bytes));

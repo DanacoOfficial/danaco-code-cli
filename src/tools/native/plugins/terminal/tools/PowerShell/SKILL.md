@@ -89,9 +89,9 @@ Strażnica ocenia tekst polecenia przed uruchomieniem; polecenie odrzucone nie w
 | interaktywne: pytanie o wartość | `Read-Host`, `Get-Credential`, `Out-GridView`, `Enter-PSSession`, `Show-Command`, `pause`, `$Host.UI.ReadLine()`, `$Host.UI.PromptForChoice()` | `ERR interactive_command` | wartość w poleceniu (zmienna albo argument) |
 | interaktywne: potwierdzenie | opcja `-Confirm` | `ERR interactive_command` | pominięcie `-Confirm` albo `-Confirm:$false` |
 | interaktywne: programy terminalowe | `vim`, `less`, `top`, `ssh` bez polecenia i pozostałe z listy narzędzia `Bash` | `ERR interactive_command` | `Edit`, `Read`, wariant nieinteraktywny z podpowiedzi |
-| masowa edycja | potok `-replace` z `Set-Content` na ten sam plik | `ERR destructive_command` | `Edit` (zamiana masowa z podglądem i cofaniem) |
-| usuwanie | `Remove-Item` (także alias `rm` oraz `-Recurse`), także na końcu potoku | `ERR destructive_command` | `Delete` (kosz sesji, cofnięcie przez `Undo`) |
-| nadpisanie pliku | `Set-Content`, `Out-File`, `>` na istniejący plik, `Move-Item -Force` | `!!! ALARM`, polecenie nieuruchomione | `Write` albo `Edit`; świadome nadpisanie: ponowienie z `intended` |
+| masowa edycja | potok `-replace` z `Set-Content` na ten sam plik; programy zewnętrzne `sed -i`, `perl -pi`, `ruby -i`, `awk -i inplace`, `ex -sc` | `ERR destructive_command` | `Edit` (zamiana masowa z podglądem i cofaniem) |
+| usuwanie | `Remove-Item` (także aliasy `rm`, `del`, `erase`, `ri`, `rd`, `rmdir` oraz `-Recurse`), także na końcu potoku; programy zewnętrzne `find -delete`, `find -exec rm`, `xargs rm`, `unlink`, `shred`, `git rm`, `rsync --delete` | `ERR destructive_command` | `Delete` (kosz sesji, cofnięcie przez `Undo`) |
+| nadpisanie pliku | `Set-Content`, `Out-File`, `Tee-Object` bez `-Append`, `>` na istniejący plik, `Copy-Item` na istniejący plik, `Move-Item -Force`, programy zewnętrzne `truncate`, `dd of=` | `!!! ALARM`, polecenie nieuruchomione | `Write` albo `Edit`; świadome nadpisanie: ponowienie z `intended` |
 | porzucenie zmian | `git reset --hard`, `git checkout -- plik` | `!!! ALARM` | `Undo`, narzędzia rodziny `Git`; świadomie: `intended: ["git-discard"]` |
 | ścieżka chroniona | `$env:HOME/.ssh/id_rsa`, `.env`, wnętrze `.git`, obszary chronione katalogu sesji | `ERR protected_path` | brak; dostęp jest zamknięty polityką |
 
@@ -100,7 +100,8 @@ Reguły uzupełniające:
 - Utworzenie nowego pliku (`Out-File`, `>`) i dopisanie (`Add-Content`, `>>`) są dozwolone; dopisanie do istniejącego pliku zapisuje migawkę (`migawka op-N` w wierszu stanu).
 - Cele w katalogach roboczych (`$TMPDIR`, `/tmp`, `/var/tmp`) nie podlegają strażnicy plików.
 - Polecenie potwierdzone przez `intended` zapisuje stan plików sprzed uruchomienia; cofa je `Undo`.
-- Pętla, której treść jest samym napisem (`foreach ($i in 1..3) { "wiersz $i" }`), jest odrzucana jako `pętla zajęta bez polecenia w treści`; ta sama pętla z poleceniem albo wyrażeniem w treści (`Write-Output "wiersz $i"`, `$_ * 2`) wykonuje się.
+- Pętla skończona, której treść jest samym napisem (`foreach ($i in 1..3) { "wiersz $i" }`), wykonuje się i wypisuje napisy. Odrzucana jako `pętla zajęta bez polecenia w treści` jest pętla o treści pustej (`foreach ($i in 1..3) { }`); pętla bez końca i pętla odpytująca są odrzucane także z napisem w treści.
+- Błąd składni polecenia ma postać `Syntax error: At line:1 char:N` z fragmentem polecenia i opisem, a `Write-Error` na poziomie polecenia postać `Write-Error: treść`; treść błędu nie zawiera wierszy kodu prowadzącego polecenie.
 
 ## Przykłady
 
@@ -230,13 +231,12 @@ OK 0.0s migawka op-1 (cofnięcie: Undo)
 
 - `ERR waiting_command` — `Start-Sleep`, `Wait-Process`, `Start-Process -Wait`, `Get-Content -Wait`, pętla `while ($true)` albo odpytująca. Usuń oczekiwanie: wynik przychodzi sam; wyjście śledzi `Monitor`, stan podaje `Work`, termin ustawia `CronCreate`.
 - `ERR interactive_command` — `Read-Host`, `Get-Credential`, `-Confirm`, `pause`. Wartość podaj w poleceniu (zmienna albo argument); użyj `-Confirm:$false`.
-- `ERR destructive_command` — `Remove-Item` (także `rm`) i potok `-replace` z `Set-Content`. Pliki usuwa `Delete`, treść zmienia `Edit`; parametr `intended` tego odrzucenia nie znosi.
+- `ERR destructive_command` — `Remove-Item` (także `rm`), potok `-replace` z `Set-Content` oraz programy zewnętrzne edycji w miejscu i usuwania (`sed -i`, `perl -pi`, `find -delete`, `unlink`, `git rm`). Pliki usuwa `Delete`, treść zmienia `Edit`; parametr `intended` tego odrzucenia nie znosi.
 - `ERR protected_path` — polecenie wymienia ścieżkę chronioną (`.env`, `~/.ssh`).
 - `ERR unavailable: Brak programu pwsh na hoście sesji.` — polecenia PowerShell w maszynie Windows wykonuje `VmWindowsExec`.
 - `ERR invalid_argument: env: zmienna PATH nie jest na liście dozwolonych` — ustaw ją w poleceniu: `$env:PATH = '…'`.
 - Stan `ERRORS n` ma kod wyjścia 0: polecenie doszło do końca mimo błędów. Gdy pierwszy błąd ma przerwać pracę, ustaw `on_error: "stop"`.
 - `$input` nie zawiera treści parametru `stdin`; czytają ją programy zewnętrzne.
-- Pętla z samym napisem w treści jest odrzucana; wypisuj przez `Write-Output`.
 
 ## Narzędzia powiązane
 

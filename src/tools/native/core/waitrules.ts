@@ -646,13 +646,13 @@ function xargsRule(invocation: Invocation, context: RuleContext): string | null 
 }
 
 /** Wyrażenia PowerShell poza pozycją nazwy programu; sprawdzane na tekście bez treści napisów. */
-const POWER_EXPRESSIONS: ReadonlyArray<{ pattern: RegExp; name: string }> = [
+const POWER_EXPRESSIONS: ReadonlyArray<{ pattern: RegExp; name: string; emptyBody?: true }> = [
   { pattern: /\.WaitForExit\s*\(|\bReadKey\s*\(|\.WaitOne\s*\(|\bWait-[A-Za-z]+\b/i, name: "polecenie oczekujące" },
   { pattern: /\[(?:System\.)?Threading\.Thread\]::Sleep|\[(?:System\.)?Threading\.Tasks\.Task\]::Delay/i, name: "wstrzymanie wykonania" },
   { pattern: /::\s*(?:Sleep|Delay|SpinUntil|SpinWait|SpinOnce|Wait(?:All|Any|One)?|Yield)\b|\.(?:Join|Wait|WaitAll|WaitAny|WaitForInputIdle|WaitForConnection|WaitForPendingFinalizers|Sleep|GetResult|GetAwaiter)\s*\(|\bThreading\.|\b(?:SpinWait|ManualResetEvent\w*|AutoResetEvent|CountdownEvent|Semaphore\w*|Mutex|Timers\.Timer)\b/i, name: "wstrzymanie wykonania" },
   { pattern: /::\s*[($]|\.\s*\(\s*[^)]|\.\s*\$\w+\s*\(|\[type\]\s*[($\s]|-as\s+\[type\]|\bType\]::GetType\b|\bAdd-Type\b|\bReflection\.|\.(?:GetMethod|InvokeMember|GetType\s*\(\s*\)\s*\.\s*GetMethod)\b/i, name: "typ albo metoda wybierane nazwą wyliczaną" },
   { pattern: /\bwhile\s*\(\s*(?:\$true|-?\d+|-not\s+\$false|!\s*\$false|-?\d+\s*-(?:eq|ne|lt|gt|le|ge)\s*-?\d+)\s*\)|\bfor\s*\([^;()]{0,300};\s*;|\bfor\s*\([^;]{0,300};[^;]{0,300};\s*\)|\buntil\s*\(\s*(?:\$false|0)\s*\)/i, name: "pętla bez końca" },
-  { pattern: /\b(?:while|for|foreach|until)\s*\((?:[^(){}]|\([^(){}]*\))*\)\s*\{\s*\}|(?:%|\bforeach(?:-object)?)\s*\{\s*\}|\bdo\s*\{\s*\}/i, name: "pętla zajęta bez polecenia w treści" },
+  { pattern: /\b(?:while|for|foreach|until)\s*\((?:[^(){}]|\([^(){}]*\))*\)\s*\{\s*\}|(?:%|\bforeach(?:-object)?)\s*\{\s*\}|\bdo\s*\{\s*\}/i, name: "pętla zajęta bez polecenia w treści", emptyBody: true },
   { pattern: /\bBlockingCollection\b|\.(?:Try)?Take\s*\(|\.Connect(?:Async)?\s*\(|\b(?:WebClient|HttpClient|TcpClient|ClientWebSocket)\b/i, name: "odczyt blokujący albo połączenie bez limitu czasu" },
   { pattern: /\d\s*\.\.\s*\d{7,}|\d{7,}\s*\.\.\s*\d/, name: "pętla o bardzo dużej liczbie obrotów" },
   { pattern: /\b(?:Tcp|Http)Listener\b|\bUdpClient\b|\bNamedPipeServerStream\b|\.(?:Accept\w*|Receive\w*|GetContext|BeginGetContext|Listen)\s*\(|\[(?:System\.)?Console\]::(?:Read|In\b)/i, name: "nasłuch albo odczyt blokujący" },
@@ -673,6 +673,19 @@ function powerClockLoop(masked: string): string | null {
   return clock === null ? null : (loop[0] + " … " + clock[0]).slice(0, 120);
 }
 
+/**
+ * Pierwsze trafienie wzoru w tekście bez treści napisów. Reguła pustej treści pętli wymaga, aby treść była pusta
+ * także w źródle: napis w treści jest wyrażeniem wypisującym wartość, a nie brakiem polecenia.
+ */
+function expressionMatch(rule: (typeof POWER_EXPRESSIONS)[number], line: CommandLine): string | null {
+  if (rule.emptyBody !== true) return rule.pattern.exec(line.masked)?.[0] ?? null;
+  for (const match of line.masked.matchAll(new RegExp(rule.pattern.source, rule.pattern.flags + "g"))) {
+    const open = match.index + match[0].lastIndexOf("{");
+    if (line.source.slice(open, match.index + match[0].length).trim() === match[0].slice(match[0].lastIndexOf("{")).trim()) return match[0];
+  }
+  return null;
+}
+
 function lineFindings(line: CommandLine, analysis: CommandAnalysis, findings: WaitingFinding[]): void {
   for (const loop of line.loops) {
     const name = loopFinding(loop, line, analysis);
@@ -680,8 +693,8 @@ function lineFindings(line: CommandLine, analysis: CommandAnalysis, findings: Wa
   }
   if (line.dialect !== "powershell") return;
   for (const rule of POWER_EXPRESSIONS) {
-    const match = rule.pattern.exec(line.masked);
-    if (match !== null) findings.push({ kind: "waiting", name: rule.name, fragment: match[0].slice(0, 120) });
+    const match = expressionMatch(rule, line);
+    if (match !== null) findings.push({ kind: "waiting", name: rule.name, fragment: match.slice(0, 120) });
   }
   const clocked = powerClockLoop(line.masked);
   if (clocked !== null) findings.push({ kind: "waiting", name: "pętla zajęta z warunkiem czasu albo stanu procesu", fragment: clocked });

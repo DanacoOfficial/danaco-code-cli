@@ -40,7 +40,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `target_dir` | string | nie | Katalog docelowy na serwerze dla `get_on_stop`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Zależności: `get_on_stop` bez `ttl_min` albo bez `target_dir` jest odrzucane. Ponowne wywołanie dla sesji już działającej nie uruchamia maszyny od nowa (wiersz `sesja już działała — bez ponownego startu z wzorca`), ale zapisuje nowe wartości `ttl_min`, `get_on_stop` i `target_dir`.
+Zależności: `get_on_stop` bez `ttl_min` albo bez `target_dir` jest odrzucane. Ponowne wywołanie dla sesji już działającej nie uruchamia maszyny od nowa (wiersz `sesja już działała — bez ponownego startu z wzorca`), a bez `ttl_min` zachowuje dotychczasowy limit bezczynności razem z `get_on_stop` i `target_dir` (dopisek `limit z poprzedniego startu`); wywołanie z `ttl_min` zapisuje nowe wartości wszystkich trzech pól.
 
 ## Przykłady
 
@@ -94,7 +94,7 @@ ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.
 - `ERR invalid_argument: Pole ttl_min może wynosić najwyżej 240 (limit Operatora).` — schemat dopuszcza 1440, limit Operatora jest niższy.
 - `ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.` — podaj wszystkie trzy pola.
 - `EXIT 1 1.2 s` z komunikatem klienta maszyn — start nieudany; sesja nie powstała.
-- Ponowny start działającej sesji bez `ttl_min` wyłącza jej samoczynne zatrzymanie: pola `ttl_min`, `get_on_stop` i `target_dir` są zapisywane przy każdym wywołaniu.
+- Ponowny start działającej sesji bez `ttl_min` nie zmienia jej samoczynnego zatrzymania. Ponowny start z `ttl_min` zastępuje także `get_on_stop` i `target_dir`: podaj je ponownie, gdy pobranie przed zatrzymaniem ma zostać.
 - Błąd wysyłki `upload_dir` oznacza wynik jako błędny, lecz maszyna działa: ponów samą wysyłkę przez `VmLinuxUpload`.
 - Sesja bez `ttl_min` zajmuje gniazdo do `VmLinuxStop`; nie zostawiaj jej po zakończeniu pracy.
 

@@ -197,6 +197,8 @@ const SED_SCRIPT = /^(?:-[a-zA-Z]*[ef]|--expression|--file)$/;
 const PERL_SCRIPT = /^-[a-zA-Z0-9]*[eE]$/;
 const POWER_VALUED = /^-(?:Include|Exclude|Filter|Encoding|Value|Stream|Credential)$/i;
 const POWER_RECURSE = /^-(?:r(?:e(?:c(?:u(?:r(?:se?)?)?)?)?)?|rf|fr)$/i;
+/** Opcje `Tee-Object`, przy których plik nie jest nadpisywany: dopisanie albo zapis do zmiennej. */
+const POWER_TEE_KEEPS = /^-(?:a(?:p(?:p(?:e(?:nd?)?)?)?)?|v(?:a(?:r(?:i(?:a(?:b(?:le?)?)?)?)?)?)?)$/i;
 const SHRED_VALUED = /^(?:-[sn]|--size|--iterations|--reference|-r)$/;
 
 /** Programy nadpisujące pliki, których cele dostarcza program nadrzędny (`find -exec`, `xargs`). */
@@ -243,6 +245,7 @@ const RULES: readonly ProgramRule[] = [
   rule("replace-pipeline", "powershell", "edit", true, [], "edycja pliku potokiem -replace | Set-Content", never),
   rule("foreach-write", "powershell", "edit", true, [], "zmiana wielu plików w pętli", never),
   rule("io-file", "powershell", "overwrite", false, [], "zapis albo usunięcie przez System.IO", never),
+  rule("tee-object", "powershell", "overwrite", false, ["tee-object"], "nadpisanie pliku (Tee-Object bez -Append)", (invocation) => when(!hasOption(invocation.args, POWER_TEE_KEEPS), () => files([optionValue(invocation.args, /^-(?:FilePath|LiteralPath|Path)$/i) ?? operands(invocation.args, POWER_VALUED)[0]].filter((word): word is Word => word !== undefined)))),
   rule("move-force", "powershell", "overwrite", false, ["move-item", "copy-item"], "nadpisanie pliku docelowego (-Force)", (invocation) => when(hasOption(invocation.args, /^-Fo(?:r(?:ce?)?)?$/i), () => files(operands(invocation.args, POWER_VALUED)))),
 ];
 
@@ -289,11 +292,23 @@ function named(id: string, fragment: string, targets: string[] = []): CommandHit
   return hitOf(item, fragment, targets);
 }
 
+/** Reguły dialektu `bash` opisują programy zewnętrzne, więc obowiązują także przy wywołaniu z PowerShell. */
+function applies(item: ProgramRule, dialect: CommandDialect): boolean {
+  return item.dialect === "any" || item.dialect === dialect || (item.dialect === "bash" && dialect === "powershell");
+}
+
+/** Nazwa programu do wyboru reguły: w PowerShell bez rozszerzenia pliku wykonywalnego (`sed.exe`). */
+function ruleProgram(invocation: Invocation): string {
+  return invocation.dialect === "powershell" ? invocation.program.replace(/\.exe$/i, "") : invocation.program;
+}
+
 /** Trafienia reguł programu; polecenie wykonywane przez `find -exec` albo `xargs` jest zgłaszane regułą programu nadrzędnego. */
-function invocationHits(invocation: Invocation, options: InspectOptions): CommandHit[] {
+function invocationHits(given: Invocation, options: InspectOptions): CommandHit[] {
+  const program = ruleProgram(given);
+  const invocation = program === given.program ? given : { ...given, program };
   const found: CommandHit[] = [];
   for (const item of RULES) {
-    if ((item.dialect !== "any" && item.dialect !== invocation.dialect) || !item.programs.includes(invocation.program)) continue;
+    if (!applies(item, invocation.dialect) || !item.programs.includes(program)) continue;
     const targets = item.detect(invocation, options);
     if (targets !== null) found.push(hitOf(item, invocation.fragment, targets));
   }

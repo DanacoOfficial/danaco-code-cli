@@ -93,7 +93,7 @@ ERR plan_stale: Plan plan-2 jest nieaktualny: pliki maszyny zmieniły się po po
 - `ERR plan_not_found: Brak planu plan-N.` — identyfikator spoza tej sesji Code CLI.
 - `ERR invalid_argument: Pole target_dir nie może być puste.` — `get_paths` bez `target_dir`.
 - `EXIT 1 …` z komunikatem klienta — maszyna nie została zatrzymana, a plan jest zużyty; sprawdź `VmDesignStudioStatus`.
-- Plik pobrany, a potem zmieniony bez zmiany rozmiaru nie jest wykazywany jako niepobrany; po zmianach pobierz go ponownie.
+- Plik pobrany, a potem zmieniony jest wykazywany jako niepobrany, także bez zmiany rozmiaru (porównanie skrótu treści SHA-256 policzonego w maszynie); po zmianach pobierz go ponownie.
 - `ERR invalid_argument: Pole idle_stop dotyczy wyłącznie sesji uruchomionej z ttl_min.` — do zwykłego zatrzymania nie podawaj `idle_stop`.
 - Przy kilku sandboxach tej samej sesji podaj `profile` w obu krokach.
 
