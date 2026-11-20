@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,11 +6,24 @@
 // Polecenia informacyjne pokazują stan sesji bez jej zmiany: koszt, zajętość kontekstu, wersję
 // oraz zbiorczy status. Każde zwraca gotowy tekst zbudowany z migawki stanu przekazanej w kontekście.
 
-import type { Command } from "../types.ts";
+import type { Command, CommandContext } from "../types.ts";
 
 function percent(part: number, whole: number): string {
   if (whole <= 0) return "—";
   return String(Math.round((part / whole) * 100)) + "%";
+}
+
+/** Okno i próg autokompakcji, poziom zajętości oraz wskaźnik pierwowzoru, gdy host je podaje. */
+function contextLines(ctx: CommandContext): string[] {
+  const report = ctx.context;
+  if (report === undefined) return [];
+  const compaction = report.autoCompactEnabled
+    ? "Autokompakcja: okno " + String(report.autoCompactWindow) + " tokenów (źródło " + report.source + "), próg " + String(report.threshold) + " tokenów."
+    : "Autokompakcja wyłączona.";
+  const lines = [compaction, "Poziom: " + report.level + "."];
+  if (report.indicator !== undefined) lines.push(report.indicator);
+  if (report.notice !== undefined) lines.push(report.notice);
+  return lines;
 }
 
 const cost: Command = {
@@ -30,14 +44,7 @@ const context: Command = {
   argumentHint: "",
   kind: "local",
   run: (_args, ctx) => ({
-    text:
-      "Kontekst: " +
-      String(ctx.contextTokens) +
-      " z " +
-      String(ctx.contextLimit) +
-      " tokenów (" +
-      percent(ctx.contextTokens, ctx.contextLimit) +
-      ").",
+    text: ["Kontekst: " + String(ctx.contextTokens) + " z " + String(ctx.contextLimit) + " tokenów (" + percent(ctx.contextTokens, ctx.contextLimit) + ").", ...contextLines(ctx)].join("\n"),
   }),
 };
 

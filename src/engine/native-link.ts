@@ -32,7 +32,8 @@ interface NativeLink {
   /** Zdarzenie pracy Code CLI spoza rdzenia natywnego; droga jak dla zdarzeń sesji natywnej. */
   deliver(event: DeliveryEvent): void;
   background(): number;
-  compacted(): void;
+  /** Doręcza definicje `redeliver` po kompakcji; zwraca narzędzia z definicją sprzed niej. */
+  compacted(redeliver: readonly string[]): string[];
   turnEnded(turn: FinishedTurn): Promise<void>;
   /** Kolejka wiadomości Operatora wydaje pozycję wyłącznie przy `final` równym `true`. */
   release(turnId: string, final: boolean): Promise<void>;
@@ -103,8 +104,8 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
       if (native === undefined) return host;
       return host + native.executor.works().filter((work) => ACTIVE.has(work.state) && work.role !== "operator" && !native.assistants.owns(work.id)).length;
     },
-    compacted() {
-      attached?.session.native.executor.compacted();
+    compacted(redeliver) {
+      return attached?.session.native.executor.compacted(redeliver) ?? [];
     },
     turnEnded: (turn) => release(turn.id, turn.final),
     release,

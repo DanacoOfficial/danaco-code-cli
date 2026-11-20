@@ -163,7 +163,7 @@ function createBench(options: BenchOptions): Bench {
     },
     saved: async () => {},
     background: () => link.background(),
-    compacted: () => link.compacted(),
+    compacted: () => link.compacted([]),
     pollMs: 20,
     graceMs: 20,
   });
