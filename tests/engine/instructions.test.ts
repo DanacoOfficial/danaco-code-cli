@@ -20,9 +20,9 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const keys = readEngineKeys({});
 
-test("the system prompt without instructions contains only the configured text, the directory and the platform", () => {
+test("the system prompt without instructions contains only the configured text, the boundary marker, the directory and the platform", () => {
   const text = systemPrompt(keys, "/work");
-  expect(text).toBe(`${keys.systemPrompt}\n\nWorking directory: /work\nPlatform: ${process.platform}`);
+  expect(text).toBe(`${keys.systemPrompt}\n__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__\nWorking directory: /work\nPlatform: ${process.platform}`);
 });
 
 test("the system prompt never carries a foreign identity literal", () => {

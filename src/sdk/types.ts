@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -12,6 +13,12 @@ interface CacheControl {
   type: "ephemeral";
   ttl?: CacheTtl;
   scope?: "global";
+}
+
+interface RequestCacheControl {
+  type: "ephemeral";
+  ttl?: CacheTtl;
+  evict_on_complete: true;
 }
 
 interface TextBlockParam {
@@ -109,6 +116,7 @@ interface MessageCreateParams {
   metadata?: Metadata;
   stream?: boolean;
   betas?: string[];
+  cache_control?: RequestCacheControl;
   output_config?: OutputConfig;
   /** Pole wycofane: przenoszone do `output_config.format` przed wysłaniem. */
   output_format?: Record<string, unknown>;
@@ -181,6 +189,7 @@ interface Message {
 export type {
   CacheTtl,
   CacheControl,
+  RequestCacheControl,
   TextBlockParam,
   ImageSource,
   ImageBlockParam,
