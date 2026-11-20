@@ -517,7 +517,7 @@ C „compact-core” (faza 1)
 | C13 | `engine.compact({ instructions: "skup się na testach" })` wykonuje kompakcję ręczną w kolejce tur (`TurnDriver`) z `trigger: "manual"` i instrukcjami w „Additional Instructions”. |
 
 Stan wdrożenia C (gałąź `danacotools-memory-memory-compact`, test
-`/danaco-nexus/danaco-projects/danaco-code/tests/memory/pipeline/compact-core.test.ts`, 17 testów
+`/danaco-nexus/danaco-projects/danaco-code/tests/memory/pipeline/compact-core.test.ts`, 18 testów
 dla C1–C13, blok `test.todo` C usunięty z `pipeline.test.ts`):
 
 | element | stan po wdrożeniu |
@@ -529,7 +529,7 @@ dla C1–C13, blok `test.todo` C usunięty z `pipeline.test.ts`):
 | `CompactMetadata` | pola opcjonalne `postTokens`, `durationMs`, `preservedSegment {anchorIndex, headIndex, tailIndex}` (pozycje w historii po kompakcji, bo `MessageParam` nie ma uuid), `precomputed` |
 | kompakcja na żądanie | `Engine.compact(request: CompactRequest {instructions?, turn?, direction?}, events, signal)` → `TurnDriver.compact` (kolejka tur) → `TurnHost.compact(request, index, signal)` → `Compactor.manual` |
 | usługa | `endOf` (`runner.ts`) daje `error_during_execution` z treścią `notice`; wiersz `compact_boundary` niesie `trigger`, `pre_tokens`, `post_tokens`, `duration_ms` |
-| dziennik sesji | `context.compacted`, `context.compact.failed {trigger, reason, message}`, `context.compact.partial_failed {reason, direction, message}`, `context.compact.ptl_retry`, `context.compact.precomputed {kind: started\|applied\|failed\|discarded}`, `context.compact.breaker {kind: rapid_refill\|failures}`, `context.compact.replaced_by_hook`, `context.compact.skipped`, `context.compact.after_prompt_too_long`, `context.blocked`, `cache.compact {mode, reason?}` |
+| dziennik sesji | `context.compacted`, `context.compact.failed {trigger, reason, message}`, `context.compact.partial_failed {reason, direction, message}`, `context.compact.ptl_retry`, `context.compact.precomputed {kind: started\|applied\|failed\|discarded}`, `context.compact.breaker {kind: rapid_refill\|failures}`, `context.compact.replaced_by_hook`, `context.compact.skipped`, `context.compact.after_prompt_too_long`, `context.blocked`, `context.window_notice {notice}` (wartość `DANACO_CONTEXT_AUTO_COMPACT_WINDOW` spoza zakresu; ten sam tekst `windowVariableNotice` dostaje Operator), `cache.compact {mode, reason?}` |
 | korekta C1 | zajętość przed żądaniem obejmuje szacunek nowej wiadomości (`Kf`); test podaje `usage` 166998 i 166999 z wiadomością „abcd” (1 token), co daje zajętość 166999 i 167000, i wyłącza streszczenie w tle zmienną `DANACO_CONTEXT_PRECOMPUTE_BUFFER_FRACTION=0` (przy 166998 próg przygotowania 144000 jest przekroczony) |
 | korekta C4 | równość prefiksu `messages` dotyczy kompakcji pełnej (źródło okna `auto`); przy oknie ze zmiennej żądanie streszczenia obejmuje historię bez ostatniej grupy rund |
 | korekta C7 | odcięcie grupy złożonej z jednej wiadomości nie zmniejsza liczby wiadomości, bo na początek trafia „[earlier conversation truncated for compaction retry]”; test sprawdza brak najstarszych tur w kolejnych żądaniach; każda próba to żądanie wspólne i samodzielne, jak `DNn` |

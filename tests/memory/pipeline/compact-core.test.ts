@@ -137,6 +137,16 @@ test("C1 próg kompakcji to okno efektywne minus 13000, a DANACO_CONTEXT_AUTO_CO
   for (const file of ["src/engine/loop.ts", "src/engine/keys.ts"]) expect(readFileSync(join(REPO, file), "utf8")).not.toContain("AUTO_COMPACT_TOKENS");
 });
 
+test("C1 okno kompakcji poniżej minimum jest podnoszone do 100k z komunikatem pierwowzoru", async () => {
+  const current = await start(scripted([replyWithUsage("r1", 87001)]), { env: { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "50k", DANACO_CONTEXT_PRECOMPUTE_BUFFER_FRACTION: "0" } });
+  await send(current, "pierwsza");
+  await send(current, "dalej");
+  expect(journalOf(current, "context.window_notice")).toEqual([
+    { notice: 'DANACO_CONTEXT_AUTO_COMPACT_WINDOW="50k" reads as 50,000 tokens, so Danaco Code treats it as the 100k minimum. Set it to a size from 100k to 1M, such as 200k or 200000, or unset it.' },
+  ]);
+  expect(summaries(current)).toHaveLength(1);
+});
+
 test("C2 zajętość po odpowiedzi z tool_use ponad progiem daje streszczenie przed żądaniem z wynikiem narzędzia", async () => {
   const current = await start(scripted([toolUse("call-1", 170000), replyWithUsage("koniec", 10)]), { env: WINDOW_FROM_ENV });
   const result = await send(current, "uruchom narzędzie");
