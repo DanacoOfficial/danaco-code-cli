@@ -6,11 +6,25 @@
 // Polecenia informacyjne pokazują stan sesji bez jej zmiany: koszt, zajętość kontekstu, wersję
 // oraz zbiorczy status. Każde zwraca gotowy tekst zbudowany z migawki stanu przekazanej w kontekście.
 
-import type { Command, CommandContext } from "../types.ts";
+import type { ContextReport } from "../../core/index.ts";
+import type { Command, CommandContext, ContextSnapshot } from "../types.ts";
 
 function percent(part: number, whole: number): string {
   if (whole <= 0) return "—";
   return String(Math.round((part / whole) * 100)) + "%";
+}
+
+/** Migawka raportu zajętości sesji dla kontekstu poleceń w terminalu i w trybie usługi. */
+function contextSnapshot(report: ContextReport): ContextSnapshot {
+  return {
+    autoCompactWindow: report.autoCompactWindow,
+    source: report.source,
+    threshold: report.thresholds.compactAt,
+    autoCompactEnabled: report.thresholds.enabled,
+    level: report.level.level,
+    indicator: report.indicator,
+    notice: report.notice,
+  };
 }
 
 /** Okno i próg autokompakcji, poziom zajętości oraz wskaźnik pierwowzoru, gdy host je podaje. */
@@ -81,4 +95,4 @@ function infoCommands(): Command[] {
   return [cost, context, version, status];
 }
 
-export { infoCommands };
+export { contextSnapshot, infoCommands };

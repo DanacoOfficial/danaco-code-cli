@@ -14,6 +14,8 @@ import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, V
 import { HEALTH_OK, violations } from "./store.ts";
 import { compactThreshold, precomputeThreshold, resolveAutoCompactWindow, thresholdOptions, windowVariableNotice } from "./autocompact.ts";
 import type { ContextLevelReport, ModelWindowInfo, WindowResolution, WindowSetting, WindowSource } from "./autocompact.ts";
+import { familyLimits } from "./model-catalog.ts";
+import type { ModelCatalog } from "./model-catalog.ts";
 
 type WindowInputs = Partial<Omit<ModelWindowInfo, "contextWindow" | "maxOutputTokens" | "settingsKey">> & { readonly settings?: WindowSetting };
 
@@ -29,6 +31,13 @@ function modelWindowInfo(contextWindow: number, maxOutputTokens: number, setting
     maxOutputTokens,
     settingsKey,
   };
+}
+
+/** Okno i limit wyjścia modelu z katalogu sesji; model spoza katalogu i tabeli rodzin jest nierozpoznany. */
+function catalogWindowInfo(catalog: ModelCatalog, model: string, config: CoreConfig): ModelWindowInfo {
+  const window = catalog.contextWindowOf(model, { disable1m: config.disable1mContext });
+  const recognized = catalog.resolve(model) !== undefined || familyLimits(model) !== undefined;
+  return modelWindowInfo(window, catalog.maxOutputOf(model).default, model, { recognized });
 }
 
 type ContextLevel = "ok" | "warn" | "compact" | "blocked";
@@ -363,5 +372,5 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
   },
 };
 
-export { contextWindowStore, modelWindowInfo, windowOf, thresholdsFor, levelFor, contextIndicator, contextReport, usedTokensOf, usagePercent, blockTokens, SEGMENTS };
+export { catalogWindowInfo, contextWindowStore, modelWindowInfo, windowOf, thresholdsFor, levelFor, contextIndicator, contextReport, usedTokensOf, usagePercent, blockTokens, SEGMENTS };
 export type { WindowInputs, ContextLevel, Thresholds, LevelReport, ContextReport, ContextReportInput, ApiUsageTokens, Segment, BlockKind, ContextBlock, ContextState, ContextEvent, ContextCommand, ContextView };

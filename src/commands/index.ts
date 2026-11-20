@@ -7,7 +7,7 @@
 
 import type { Command } from "./types.ts";
 import { createCommandRegistry, isCommandInput } from "./registry.ts";
-import { infoCommands } from "./builtin/info.ts";
+import { contextSnapshot, infoCommands } from "./builtin/info.ts";
 import { controlCommands } from "./builtin/control.ts";
 import { resourceCommands } from "./builtin/resources.ts";
 import { extraCommands } from "./builtin/extra.ts";
@@ -40,6 +40,6 @@ function createBuiltinRegistry() {
   return createCommandRegistry(createBuiltinCommands());
 }
 
-export { createBuiltinCommands, createBuiltinRegistry, createCommandRegistry, formatHelp, isCommandInput };
+export { contextSnapshot, createBuiltinCommands, createBuiltinRegistry, createCommandRegistry, formatHelp, isCommandInput };
 export type { Command } from "./types.ts";
-export type { CommandContext, CommandEffect, CommandResult, CommandKind } from "./types.ts";
+export type { CommandContext, CommandEffect, CommandResult, CommandKind, ContextSnapshot } from "./types.ts";

@@ -203,6 +203,9 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
     try {
       const result = await run(controller.signal);
       if (result !== undefined) process.stdout.write(`\n${color.dim}${summary(result)}${color.reset}\n`);
+      // Wskaźnik pierwowzoru do autokompakcji pojawia się od poziomu ostrzeżenia.
+      const indicator = engine.context().indicator;
+      if (indicator !== undefined) process.stdout.write(`${color.dim}${indicator}${color.reset}\n`);
       return result !== undefined;
     } catch (failure) {
       process.stdout.write(`\n${color.red}${failure instanceof Error ? failure.message : String(failure)}${color.reset}\n`);

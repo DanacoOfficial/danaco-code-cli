@@ -20,7 +20,7 @@ import type { EngineGateway } from "../gateway/engine-gateway.ts";
 import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
-import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
+import type { Message, MessageParam, ToolDefinition as WireToolDefinition, Usage } from "../sdk/types.ts";
 import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
@@ -82,10 +82,12 @@ import {
 } from "../plugins/index.ts";
 import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts";
 import type { ServerRequestConsent } from "../programs/index.ts";
-import { readGroup, isGroupEnabled } from "../config/index.ts";
+import { readGroup, isGroupEnabled, memberName } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
 import { openJournal } from "../core/journal.ts";
+import { catalogWindowInfo, contextReport, loadModelCatalog, resolveCoreConfig } from "../core/index.ts";
+import type { ContextReport, WindowSetting } from "../core/index.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
@@ -153,6 +155,15 @@ interface Engine {
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
+  /** Zajętość kontekstu wobec okna modelu i progu autokompakcji. */
+  context(): SessionContext;
+  /** Ustawia okno autokompakcji sesji; zwraca komunikat dla Operatora. */
+  setAutoCompact(tokens: number): string;
+}
+
+interface SessionContext extends ContextReport {
+  model: string;
+  compactEnabled: boolean;
 }
 
 // Sesje leżą domyślnie w katalogu domowym, a nie tymczasowym, bo wznowienie ma działać także po
@@ -176,6 +187,11 @@ function nativeToolsIn(messages: readonly MessageParam[], registry: ToolRegistry
     }
   }
   return [...names];
+}
+
+/** Zajętość kontekstu odpowiedzi: wejście, zapis i odczyt cache oraz wyjście. */
+function usageTokens(usage: Usage): number {
+  return usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + usage.output_tokens;
 }
 
 /** Koniec ostatniej zakończonej tury wczytanej sesji; brak tur daje `undefined`. */
@@ -351,6 +367,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
+  const models = await loadModelCatalog(options.env);
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const instructions = loadedInstructions.text;
   const withheldNotice = describeWithheld(loadedInstructions);
@@ -480,6 +497,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     notify,
     lastReplyAt: lastTurnEnd(turnRecords),
   });
+  if (models.error !== undefined) notify(models.error.message);
+  // Okno autokompakcji ustawione poleceniem `/autocompact` (źródło `settings`) do końca sesji.
+  let autoCompactSetting: WindowSetting = undefined;
+  let observedUsage: Usage | undefined;
+  const sessionContext = (): SessionContext => {
+    const config = resolveCoreConfig(options.env);
+    const usedTokens = observedUsage === undefined ? 0 : usageTokens(observedUsage);
+    const report = contextReport({ usedTokens, model: catalogWindowInfo(models.catalog, model, config), setting: autoCompactSetting, compactEnabled: true }, config);
+    return { ...report, model, compactEnabled: true };
+  };
   // Jedyna reakcja po kompakcji: definicje narzędzi natywnych użytych w zachowanych wiadomościach
   // wracają od razu, pozostałe są odnotowane jako zdjęte, a stan czyszczenia wyników wygasa.
   const afterCompaction = (kept: readonly MessageParam[]): void => {
@@ -487,6 +514,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     const dropped = native.compacted(redeliver).filter((name) => !redeliver.includes(name));
     if (dropped.length > 0) recordEvent("context.tools_dropped_at_compaction", { dropped: dropped.length, tools: dropped });
     contextManagement.compacted();
+    observedUsage = undefined;
   };
   const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     native.attach();
@@ -513,6 +541,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
         message(message, requestId) {
           events.message?.(message, requestId);
           recordUsage(message, requestId);
+          observedUsage = message.usage;
         },
       },
       deliveries: () => driver.step(),
@@ -609,6 +638,14 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       skills = buildSkillTools();
       return `Reloaded ${skills.length} skill(s).`;
     },
+    context: sessionContext,
+    setAutoCompact(tokens) {
+      const config = resolveCoreConfig(options.env);
+      autoCompactSetting = Math.min(config.windowMaxTokens, Math.max(config.windowMinTokens, tokens));
+      const report = sessionContext();
+      if (report.source === "env") return `The session auto-compact window of ${autoCompactSetting} tokens is stored, but ${memberName("CONTEXT", "AUTO_COMPACT_WINDOW")} takes precedence: the window stays ${report.autoCompactWindow} tokens.`;
+      return `Auto-compact window set to ${report.autoCompactWindow} tokens; compaction starts at ${report.thresholds.compactAt} tokens.`;
+    },
     async send(text, events, signal, sendOptions) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
       return driver.send(text, events, signal, sendOptions);
@@ -631,4 +668,4 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
 }
 
 export { createEngine, systemPrompt };
-export type { Engine, EngineOptions, PermissionFn };
+export type { Engine, EngineOptions, PermissionFn, SessionContext };

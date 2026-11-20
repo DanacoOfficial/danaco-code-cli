@@ -6,6 +6,7 @@
 // Host poleceń ukośnikowych sesji terminala: buduje migawkę stanu dla poleceń z rejestru sektora
 // `commands`, uruchamia je i realizuje efekty możliwe w terminalu.
 
+import { contextSnapshot } from "../commands/index.ts";
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 import type { Engine } from "../engine/index.ts";
 import type { OperatorHost } from "../operator/host.ts";
@@ -24,7 +25,7 @@ type SlashOutcome =
   | { kind: "quit" };
 
 interface SlashHost {
-  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills">;
+  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "context" | "setAutoCompact" | "reloadPlugins" | "reloadSkills">;
   registry: SlashRegistry;
   version: string;
   cwd: string;
@@ -35,6 +36,7 @@ interface SlashHost {
 }
 
 function snapshot(host: SlashHost): CommandContext {
+  const report = host.engine.context();
   return {
     model: host.engine.model,
     permissionMode: host.permissions?.mode() ?? host.permissionMode ?? "default",
@@ -51,8 +53,9 @@ function snapshot(host: SlashHost): CommandContext {
     models: [],
     costUsd: 0,
     turns: 0,
-    contextTokens: 0,
-    contextLimit: 0,
+    contextTokens: report.usedTokens,
+    contextLimit: report.contextWindow,
+    context: contextSnapshot(report),
   };
 }
 
@@ -84,6 +87,7 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
     return { kind: "text", text: `Model set to ${effect.model}.` };
   }
   if (effect.kind === "sendPrompt") return { kind: "prompt", text: effect.prompt };
+  if (effect.kind === "setAutoCompact") return { kind: "text", text: host.engine.setAutoCompact(effect.tokens) };
   if (effect.kind === "reload") {
     if (effect.target === "plugins") return { kind: "text", text: host.engine.reloadPlugins() };
     if (effect.target === "skills") return { kind: "text", text: host.engine.reloadSkills() };
