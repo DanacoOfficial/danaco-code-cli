@@ -22,6 +22,11 @@ type PolicyMode = "economical" | "balanced" | "aggressive";
 /** Nazwa algorytmu skrótu stosowanego do bloków: `sha256` albo `blake2b256`. */
 type HashName = "sha256" | "blake2b256";
 
+/**
+ * Grupa kluczy konfiguracji `DANACO_CACHE_*` polityki pamięci podręcznej promptów: mnożniki
+ * kosztu odczytu i zapisu, nazwa polityki, minimalny wiek bloku, współczynnik prognozy
+ * oraz progi stabilności segmentów.
+ */
 const CACHE_POLICY = defineGroup("CACHE", {
   READ_MULTIPLIER: { kind: "number", fallback: 0.1 },
   WRITE_5M_MULTIPLIER: { kind: "number", fallback: 1.25 },
@@ -212,3 +217,9 @@ export type { CacheKeys, HashName, PolicyMode, Ttl };
 // Kontakt wsparcia: support@danaco-group.pl.
 // Koniec pliku.
 // -----------------------------------------------------------------------------
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
