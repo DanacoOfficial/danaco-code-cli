@@ -57,20 +57,6 @@ test("błąd 400 bez rozpoznanej przyczyny kończy turę po jednym żądaniu", a
   expect(session.gateway.requests).toHaveLength(1);
 });
 
-test.todo("C1 core: próg okno efektywne minus 13000 z okna modelu, AUTO_COMPACT_WINDOW i AUTO_COMPACT_PCT; kompakcja tylko nad progiem");
-test.todo("C2 core: sprawdzenie progu przed każdym żądaniem tury, także w turze z narzędziami");
-test.todo("C3 core: AUTO_COMPACT_ENABLED=false i COMPACT_ENABLED=false; poziom blocked kończy turę bez żądania z powodem blocking_limit");
-test.todo("C4 core: żądanie streszczenia z systemem i tools tury, prompt pierwowzoru, odrzucenie odpowiedzi bez bloku summary");
-test.todo("C5 core: zachowana ostatnia runda API z notą i przywrócone do 5 ostatnio czytanych plików w budżecie 5000 i 50000 tokenów");
-test.todo("C6 core: częściowa kompakcja from i up_to przez engine.compact z preservedSegment i zdarzeniem partial_failed");
-test.todo("C7 core: prompt is too long w streszczeniu odcina najstarsze rundy i ponawia do 3 razy, potem Conversation too long");
-test.todo("C8 core: prompt is too long w żądaniu tury daje jedną kompakcję reaktywną i ponowienie tury");
-test.todo("C9 core: wstępnie policzona kompakcja w tle po progu przygotowania i jej użycie po progu kompakcji");
-test.todo("C10 core: wyłącznik szybkiego zapełnienia po 3 kompakcjach w mniej niż 3 tury i wyłącznik 3 niepowodzeń");
-test.todo("C11 core: kolejność PreCompact, streszczenie, PostCompact, SessionStart compact; odmowa blokuje; session.compact zastępuje");
-test.todo("C12 core: compact_boundary z metadanymi w wyniku, w terminalu, w wierszu usługi i w dzienniku context.compacted");
-test.todo("C13 core: engine.compact z instrukcjami wykonuje kompakcję ręczną w kolejce tur");
-
 test("odpowiedź prompt is too long ma treść rozpoznawaną wyrażeniem pierwowzoru", () => {
   const reply = promptTooLong(210000, 200000);
   const match = /prompt is too long[^0-9]*(\d+)\s*tokens?\s*>\s*(\d+)/i.exec(reply.message);
