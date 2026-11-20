@@ -647,6 +647,7 @@ interface OverwriteVerdict {
   warnings: string[];
 }
 
+/** Domyślna największa liczba nadpisywanych plików, po której przekroczeniu zapis wymaga potwierdzenia planu. */
 const THRESHOLD = 20;
 const PLAN_KIND = "command-overwrite";
 

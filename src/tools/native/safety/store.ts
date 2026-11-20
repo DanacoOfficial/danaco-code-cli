@@ -105,6 +105,7 @@ interface UndoPlan {
   chain: boolean;
 }
 
+/** Wynik wykonania cofnięcia: zastosowany plan oraz zapis operacji, która dokonała cofnięcia. */
 interface UndoOutcome {
   plan: UndoPlan;
   /** Operacja wykonująca cofnięcie; `null`, gdy stan plików już odpowiadał stanowi sprzed zmian. */
@@ -113,6 +114,7 @@ interface UndoOutcome {
 
 type Staged = { kind: "write"; path: string; data: Uint8Array; mode: number | null } | { kind: "remove"; path: string } | { kind: "revive"; path: string; source: string };
 
+/** Nazwa obszaru magazynu sesji, w którym przechowywane są dane modułu bezpieczeństwa. */
 const AREA = "safety";
 const OPERATIONS = "operations";
 const JOURNAL = "journal.jsonl";
@@ -123,6 +125,12 @@ const OBSERVE_MAX_FILES = 2000;
 const OBSERVE_MAX_BYTES = 64 * 1024 * 1024;
 const NOOP = "bez-zmian";
 
+/**
+ * Odczytuje atrybuty wpisu systemu plików bez podążania za dowiązaniami symbolicznymi.
+ *
+ * @param path Ścieżka wpisu.
+ * @returns Atrybuty wpisu albo `null`, gdy wpis nie istnieje lub nie można go odczytać.
+ */
 function entryStat(path: string): Stats | null {
   try {
     return lstatSync(path);
@@ -131,6 +139,12 @@ function entryStat(path: string): Stats | null {
   }
 }
 
+/**
+ * Wydobywa numer porządkowy z identyfikatora operacji w postaci `op-<liczba>`.
+ *
+ * @param id Identyfikator operacji.
+ * @returns Numer operacji albo `NaN`, gdy identyfikator nie ma oczekiwanej postaci.
+ */
 function operationNumber(id: string): number {
   return Number(/^op-(\d+)$/.exec(id)?.[1] ?? Number.NaN);
 }
