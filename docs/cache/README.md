@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Sektor cache (src/cache) — mapa modułów i użycie
+Odpowiedzialność: Dokument opisuje moduły sektora cache, przepływ planowania znaczników prompt-cache dla jednego żądania, interfejsy sektora, zmienne konfiguracji i testy.
+Zależności:       Moduł src/cache oraz moduły src/engine, src/session i src/view korzystające z sektora.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Sektor cache (`src/cache`) — mapa modułów i użycie
 
 Jedyne ulepszenie potoku API: inteligentny podział cache promptu. Drut pozostaje bajtowo zgodny
@@ -18,7 +26,7 @@ zmienia się wyłącznie położenie i TTL znaczników oraz obserwowalność.
    wymaganych przez TTL. Definicje narzędzi przechodzą bez znacznika, jak w żądaniu głównym
    pierwowzoru.
 2. Nowy allocator (ponad pierwowzór): `allocator.createAllocator(keys, estimator, forecast)`
-   klasyfikuje bloki do segmentów T0/T1/T2 (`segments`), liczy hash prefiksu (`prefix`),
+   klasyfikuje bloki do segmentów stabilnego, pośredniego i zmiennego (`segments`), liczy hash prefiksu (`prefix`),
    dobiera najwyżej k znaczników programowaniem dynamicznym (`breakpoints`) i TTL z modelu
    kosztu (`cost-model`, `ttl`) i prognozy odstępów (`forecast`). Planistę znaczników
    wiadomości wybiera `planner-select` zmienną `DANACO_CACHE_PLANNER`: `prototype` (domyślnie,
@@ -30,7 +38,7 @@ zmienia się wyłącznie położenie i TTL znaczników oraz obserwowalność.
    porównanie `compareFingerprints`, zerwanie `cacheBroke`), a `coverage.assessCoverage`
    wykrywa endpoint zdejmujący znaczniki. Błędy 400/413 klasyfikuje `wire-errors`,
    a `MarkerDegradation` prowadzi degradację ogona `api_system` (demote i próg 1024) i odmowę
-   bety `prompt-caching-scope-2026-01-05` (ponowienie bez `scope` i bez bety do końca rozmowy,
+   bety zasięgu prompt-cache (ponowienie bez `scope` i bez bety do końca rozmowy,
    akcja `retry:beta-rejected:prompt_caching_scope`). Odmowa 400 z `cache_control` bez znacznika
    `api_system` przechodzi w wątku głównym jako błąd tury, jak w pierwowzorze. Stan degradacji i
    tory księgi `session-ledger` odtwarza przy wznowieniu z dziennika (`cache.degraded`,
@@ -64,8 +72,8 @@ Potok żądań Code CLI (`src/engine/engine.ts`, `src/engine/loop.ts`) korzysta 
   (`shared` albo `fallback` z przyczyną) zapisuje `cacheSession.compacted` w reakcji po udanej
   kompakcji (`afterCompaction` w `src/engine/engine.ts`); kompakcję zastąpioną hookiem zapisuje tryb
   `replaced_by_hook`.
-- Instrukcje projektu wchodzą do `system` segmentami T0 (pliki zarządzane i użytkownika), T1 (projekt
-  i plik lokalny) i T2 (pamięć automatyczna) w osobnych blokach `instructions` bez znacznika za
+- Instrukcje projektu wchodzą do `system` segmentami stabilnym (pliki zarządzane i użytkownika), pośrednim (projekt
+  i plik lokalny) i zmiennym (pamięć automatyczna) w osobnych blokach `instructions` bez znacznika za
   częścią dynamiczną; w napisie promptu segmenty rozdziela wiersz `__INSTRUCTIONS_SEGMENT_BOUNDARY__`,
   który plan zdejmuje razem z markerem granicy (`system-blocks.composeSystemPrompt`,
   `parseSystemPrompt`).
@@ -77,12 +85,12 @@ Potok żądań Code CLI (`src/engine/engine.ts`, `src/engine/loop.ts`) korzysta 
 
 ## Zmienne (grupa `CACHE`, zmienna główna `DANACO_CODE_CLI_CACHE`, człony `DANACO_CACHE_*`)
 
-Bazowe (konfiguracja): `MAX_BREAKPOINTS=4`, `TTL_SHORT=5m`, `TTL_LONG=1h`, `SEGMENTS=T0,T1,T2`.
+Bazowe (konfiguracja): `MAX_BREAKPOINTS=4`, `DANACO_CACHE_TTL_SHORT=5m`, `DANACO_CACHE_TTL_LONG=1h`, `SEGMENTS` (segmenty: stabilny, pośredni i zmienny).
 Polityka sektora: `READ_MULTIPLIER=0.1`, `WRITE_5M_MULTIPLIER=1.25`, `WRITE_1H_MULTIPLIER=2`,
 `POLICY=balanced`, `PROTECT_LEADING_BLOCKS=1`, `T1_MIN_AGE_TURNS=3`, `FORECAST_ALPHA=0.3`,
 `STABILITY_T0=0.95`, `STABILITY_T1=0.8`, `STABILITY_T2=0.4`,
 `ESTIMATOR_CHARS_PER_TOKEN=3.6`, `EXPLAIN=true`, `HASH=sha256|blake2b256`,
-`TTL_FORCE_5M=false`, `TTL_MAIN`, `TTL_SUBAGENT`, `TTL_MESSAGES`, `ENABLE_1H=false`,
+`TTL_FORCE_5M=false`, `DANACO_CACHE_TTL_MAIN`, `TTL_SUBAGENT`, `TTL_MESSAGES`, `ENABLE_1H=false`,
 `ONE_HOUR_SOURCES=repl_main_thread*,sdk,auto_mode,memdir_relevance`, `WHITESPACE_UNSTAMPABLE=true`,
 `TAIL_OVERSIZED_TOKENS=256`, `BOUNDARY_MARKER=__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__`,
 `BILLING_HEADER_PREFIX=x-anthropic-billing-header:`, `TTL_SHORT_MS=300000`, `TTL_LONG_MS=3600000`,
@@ -98,3 +106,9 @@ przez rejestr konfiguracji; w logice sektora nie ma stałych.
 (`tests/cache/pipeline`) po polsku. Test całościowy potoku (`tests/cache/pipeline/integration.test.ts`)
 prowadzi rozmowę z narzędziem, wznowieniem, kompakcją i odmową 400 bety zasięgu na zaślepce bramy
 z emulatorem cache (`CacheEmulator`).
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
