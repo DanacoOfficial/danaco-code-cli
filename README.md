@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         README — przegląd produktu Danaco Code
+Odpowiedzialność: Dokument przedstawia przeznaczenie, zasady, architekturę sektorów, wymagania oraz sposób budowy i testowania produktu Danaco Code.
+Zależności:       Dokumentacja sektorów w katalogu docs.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Danaco Code
 
 Danaco Code jest agentowym środowiskiem programistycznym przeznaczonym do pracy inżynierskiej prowadzonej przez model.
@@ -15,7 +23,7 @@ Danaco Code jest agentowym środowiskiem programistycznym przeznaczonym do pracy
 
 - Konfiguracja pozostaje wyłącznie w przestrzeni nazw `DANACO_*` i jest odczytywana w grupach (`DANACO_CODE_CLI_<GRUPA>`, `DANACO_<GRUPA>_<KLUCZ>`). Nagłówki `anthropic-*` występują wyłącznie w wywołaniu kierowanym do usługi nadrzędnej.
 - Przydział modeli następuje przez krótkie oznaczenia na bramie `127.0.0.1:18480`. Surowe nazwy modeli nie występują ani w kodzie, ani w interfejsie.
-- Potok API oraz uwierzytelnianie auth-tokenem stanowią niezmiennik bajtowy. Jedynym rozszerzeniem potoku jest inteligentny podział prompt-cache na segmenty T0, T1 i T2.
+- Potok API oraz uwierzytelnianie auth-tokenem stanowią niezmiennik bajtowy. Jedynym rozszerzeniem potoku jest inteligentny podział prompt-cache na segmenty: stabilny, pośredni i zmienny.
 - Kod nie zawiera wartości zakodowanych na stałe; wszystkie wartości pochodzą z konfiguracji i podlegają edycji.
 
 ## Architektura
@@ -26,7 +34,7 @@ Rdzeń i potok:
 
 - `sdk/` — klient Danaco Agent SDK: transport z ponowieniami i limitem czasu, dekoder SSE, akumulator wiadomości strumienia, obsługa nagłówków oraz kanoniczna serializacja treści, która zachowuje niezmiennik bajtowy prefiksu pamięci podręcznej.
 - `core/` — rdzeń sesji: katalog modeli, wycena i księga kosztów, okno kontekstu wraz z kompaktacją, dziennik żądań, magazyn treściowo-adresowany, szyna zdarzeń oraz graf derywacji sesji.
-- `cache/` — inteligentny podział prompt-cache: rozmieszczanie znaczników, polityka czasu życia 5 minut oraz 1 godziny, księga oszczędności, segmenty T0, T1 i T2 oraz hak żądania.
+- `cache/` — inteligentny podział prompt-cache: rozmieszczanie znaczników, polityka czasu życia 5 minut oraz 1 godziny, księga oszczędności, segmenty stabilny, pośredni i zmienny oraz hak żądania.
 - `auth/` — poświadczenia i auth-token: OAuth PKCE, dostawca tokenu z odświeżaniem, magazyn z prawami `0600`, redakcja sekretów oraz poświadczenie sesji bramy.
 - `config/` — rejestr zmiennych środowiskowych w grupach `DANACO_*` wraz z walidacją i inspekcją.
 - `shared/` — elementy wspólne: `Result`, zegar, identyfikatory, zdarzenia, mechanizm backoff, zapis atomowy oraz blokada pliku.
@@ -60,7 +68,7 @@ Punktem wejścia jest `src/cli.ts`.
 
 ## Stan
 
-Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: uruchamia bramę lokalną, tworzy instancję Code CLI, montuje narzędzia w rejestrze, wiąże hooki, podłącza widok oraz polecenia rozpoczynające się od ukośnika, a także ustanawia most MCP do programów Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem i obsługuje `--version`, tryby, polecenia rozpoczynające się od ukośnika oraz wznowienie poleceniem `--resume <id>`. Potok API konfiguruje sankcjonowaną tożsamość w pierwszym bloku `system` na torze subskrypcyjnym, zachowując niezmiennik bajtowy, oraz egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony z jednym znanym wyjątkiem: scenariusz „session scenario” w `tests/hooks/work-mode/event-wiring.test.ts` zależy od środowiska sesji i może zakończyć się niepowodzeniem.
+Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: uruchamia bramę lokalną, tworzy instancję Code CLI, montuje narzędzia w rejestrze, wiąże hooki, podłącza widok oraz polecenia rozpoczynające się od ukośnika, a także ustanawia połączenie MCP z programami Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem i obsługuje `--version`, tryby, polecenia rozpoczynające się od ukośnika oraz wznowienie poleceniem `--resume <id>`. Potok API konfiguruje sankcjonowaną tożsamość w pierwszym bloku `system` na torze subskrypcyjnym, zachowując niezmiennik bajtowy, oraz egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony z jednym znanym wyjątkiem: scenariusz „session scenario” w `tests/hooks/work-mode/event-wiring.test.ts` zależy od środowiska uruchomienia i może zakończyć się niepowodzeniem.
 
 ## Wymagania
 
@@ -81,3 +89,9 @@ Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Wszyst
     tests/      testy jednostkowe odwzorowujące strukturę katalogu src/
     docs/       dokumentacja sektorów
     package.json · tsconfig.json · bunfig.toml · LICENSE
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
