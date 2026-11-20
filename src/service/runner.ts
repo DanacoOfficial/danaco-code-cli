@@ -11,6 +11,7 @@ import type { Clock } from "../shared/index.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
 import type { WakePort } from "../engine/turns.ts";
 import type { Delivered } from "../tools/bridge/contract.ts";
+import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
 import { toolDeliveryRow } from "./tool-events.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
 import type { CommandEffect } from "../commands/index.ts";
@@ -332,6 +333,14 @@ async function runService(options: ServiceOptions): Promise<number> {
     return operator.command(effect).text;
   };
 
+  /** Panel zadań w tle; akcję sterującą wykonuje wyłącznie wiersz wejścia Operatora. */
+  const runPanelEffect = (effect: CommandEffect | undefined, row: UserInputRow): { text: string; view?: ViewModel } | undefined => {
+    const action = workPanelAction(effect);
+    if (action === undefined) return undefined;
+    if (action.kind !== "show" && !isOperatorRow(row)) return { text: "Operator command rejected: the input does not come from the Operator channel." };
+    return sessionWorkPanel(engine.session.dir, action, options.clock.now());
+  };
+
   /**
    * Polecenie lokalne kończy się wierszem wyniku jak tura, aby klient mógł rozpoznać jego zakończenie.
    */
@@ -343,10 +352,12 @@ async function runService(options: ServiceOptions): Promise<number> {
       turn.text = outcome.text;
       return false;
     }
+    const panel = runPanelEffect(outcome.effect, turn.row);
     writer.write({
       type: "system",
       subtype: "local_command_output",
-      content: runOperatorEffect(outcome.effect, turn.row) ?? outcome.text,
+      content: runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? outcome.text,
+      ...(panel?.view === undefined ? {} : { view: panel.view }),
       uuid: options.newUuid(),
       session_id: sessionId,
     });

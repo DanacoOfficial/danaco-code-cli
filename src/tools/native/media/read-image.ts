@@ -4,17 +4,18 @@
 
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
-import type { MediaBackends } from "./backends/types.ts";
+import type { MediaBackends, MediaProbe } from "./backends/types.ts";
 import type { CachedResult } from "./cache.ts";
 import { decimal, optionalService } from "./common.ts";
 import type { InputFile } from "./common.ts";
 import type { SessionModelPort } from "./ports.ts";
-import { averageConfidence, ocrFile, pagesText } from "./read-ocr.ts";
+import { averageConfidence, ocrFile, openPdf, pagesText } from "./read-ocr.ts";
 import { probeText } from "./read-media.ts";
 import { SERVICES } from "./settings.ts";
 import type { MediaSettings } from "./settings.ts";
 import { imageHeader } from "./sniff.ts";
 import type { ImageHeader } from "./sniff.ts";
+import { fileDamage } from "./validate.ts";
 
 const DEFAULT_QUESTION = "Opisz zwięźle zawartość obrazu: co przedstawia, widoczny tekst, istotne szczegóły.";
 const HEADER_BYTES = 256 * 1024;
@@ -59,7 +60,7 @@ async function imageResult(context: ToolContext, backends: MediaBackends, file: 
   const data: Record<string, unknown> = { format: file.type.format, width: facts.width, height: facts.height, bytes: file.bytes, exif: facts.exif };
   let complete = true;
   if (input["ocr"] !== false) {
-    const pages = await ocrFile(context, backends, file, { languages: settings.ocrLanguages, layout: "auto", pages: null, dpi: settings.pdfDpi, minConfidence: 0, textLayer: false }, settings);
+    const { pages } = await ocrFile(context, backends, file, { languages: settings.ocrLanguages, layout: "auto", pages: null, dpi: settings.pdfDpi, minConfidence: 0, textLayer: false }, settings);
     const text = pagesText(pages);
     data["text"] = text;
     lines.push(text === "" ? "Tekst: brak" : "Tekst (pewność " + averageConfidence(pages) + "%): " + text);
@@ -74,32 +75,50 @@ async function imageResult(context: ToolContext, backends: MediaBackends, file: 
 }
 
 async function pdfFacts(backends: MediaBackends, file: InputFile): Promise<string> {
-  const document = await (await backends.pdf()).open(new Uint8Array(await Bun.file(file.path).arrayBuffer()));
+  const document = await openPdf(backends, file);
   try {
-    const layer = document.pages > 0 && document.text(0).length > 0;
+    const layer = document.pages > 0 && (await document.text(0)).length > 0;
     return "strony: " + document.pages + ", warstwa tekstowa pierwszej strony: " + (layer ? "jest" : "brak");
   } finally {
     document.close();
   }
 }
 
-/** Wynik polecenia `info`: typ rozpoznany po treści i parametry właściwe dla typu. */
+/** Uszkodzenie widoczne w parametrach strumieni: brak strumieni albo obraz bez wymiarów. */
+function probeDamage(probe: MediaProbe): string {
+  if (probe.streams.length === 0) return "plik nie zawiera strumieni dźwięku ani obrazu";
+  return probe.streams.some((stream) => stream.kind === "video" && ((stream.width ?? 0) === 0 || (stream.height ?? 0) === 0)) ? "strumień obrazu bez wymiarów" : "";
+}
+
+/** Parametry właściwe dla typu pliku; `damage` opisuje uszkodzenie wykryte przy ich odczycie. */
+async function typeFacts(backends: MediaBackends, file: InputFile, data: Record<string, unknown>): Promise<{ facts: string; damage: string }> {
+  if (file.type.kind === "image") {
+    const header = await imageFacts(backends, file);
+    Object.assign(data, { width: header.width, height: header.height, exif: header.exif });
+    return { facts: factsText(file, header), damage: header.width === 0 || header.height === 0 ? "obraz bez wymiarów" : "" };
+  }
+  if (file.type.kind === "pdf") return { facts: await pdfFacts(backends, file), damage: "" };
+  if (file.type.kind !== "audio" && file.type.kind !== "video") return { facts: "", damage: "" };
+  const probe = await (await backends.decode()).probe(file.path);
+  data["probe"] = probe;
+  return { facts: probeText(probe), damage: probeDamage(probe) };
+}
+
+/** Wynik polecenia `info`: typ rozpoznany po treści, parametry właściwe dla typu i oznaczenie uszkodzenia. */
 async function infoResult(backends: MediaBackends, file: InputFile): Promise<CachedResult> {
   const kinds: Record<string, string> = { image: "obraz", pdf: "dokument PDF", audio: "dźwięk", video: "wideo", text: "tekst", unknown: "typ nierozpoznany" };
   const head = (kinds[file.type.kind] ?? "") + (file.type.format !== "" && file.type.kind !== "pdf" ? " " + file.type.format : "") + " (" + file.type.mime + "), " + sizeText(file.bytes);
   const data: Record<string, unknown> = { kind: file.type.kind, format: file.type.format, mime: file.type.mime, bytes: file.bytes };
-  let facts = "";
-  if (file.type.kind === "image") {
-    const header = await imageFacts(backends, file);
-    Object.assign(data, { width: header.width, height: header.height, exif: header.exif });
-    facts = factsText(file, header);
-  } else if (file.type.kind === "pdf") facts = await pdfFacts(backends, file);
-  else if (file.type.kind === "audio" || file.type.kind === "video") {
-    const probe = await (await backends.decode()).probe(file.path);
-    data["probe"] = probe;
-    facts = probeText(probe);
-  }
-  return { text: head + (facts !== "" ? "\n" + facts : ""), data, artifacts: [] };
+  let damage = await fileDamage(file.path, file.bytes, file.type);
+  const found = await typeFacts(backends, file, data).catch((error: unknown) => {
+    if (!(error instanceof ToolError) || error.code !== "decode_failed") throw error;
+    return { facts: "", damage: error.message };
+  });
+  if (damage === "") damage = found.damage;
+  data["damaged"] = damage !== "";
+  if (damage !== "") data["damage"] = damage;
+  const lines = [head, found.facts, damage !== "" ? "Uszkodzenie: " + damage : ""].filter((line) => line !== "");
+  return { text: lines.join("\n"), data, artifacts: [], complete: damage === "" };
 }
 
 export { DEFAULT_QUESTION, imageResult, infoResult, sizeText };

@@ -18,6 +18,7 @@ import { inert, renderBatch } from "./events.ts";
 import type { GuardPort } from "./guardian.ts";
 import { TYPE_LABELS } from "./intervention.ts";
 import type { Actuators, Interventions, MainControl } from "./intervention.ts";
+import { basisDenial, fixedRulesText } from "./basis.ts";
 import { ledgerText } from "./ledger.ts";
 import type { Agreement, AgreementDraft, LedgerStore } from "./ledger.ts";
 import { modesText } from "./modes.ts";
@@ -88,7 +89,7 @@ function actuatorsOf(runtime: GuardRuntime): Actuators {
 /** Domyślne zlecenie oceny: tryb, rejestr ustaleń, zdarzenia partii albo tury, raport końcowy i pytanie Operatora. */
 function defaultBrief(input: BriefInput): string {
   const { assignment } = input;
-  const parts = ["[OCENA · " + guardOf(input.profile).focus + "]", "<tryb>" + modesText(input.modes) + "</tryb>", "<rejestr_ustalen>\n" + ledgerText(input.agreements) + "\n</rejestr_ustalen>"];
+  const parts = ["[OCENA · " + guardOf(input.profile).focus + "]", "<tryb>" + modesText(input.modes) + "</tryb>", "<rejestr_ustalen>\n" + ledgerText(input.agreements) + "\n</rejestr_ustalen>", "<reguly_stale>\n" + fixedRulesText(input.profile.id) + "\n</reguly_stale>"];
   if (assignment !== null) {
     const turn = assignment.turn === null ? "" : ' tura="' + assignment.turn + '"';
     const span = assignment.turns === undefined ? "" : ' okres="od poprzedniej oceny" tury="' + assignment.turns.join(",") + '"';
@@ -102,7 +103,7 @@ function defaultBrief(input: BriefInput): string {
 }
 
 function interventionLine(item: Intervention): string {
-  return item.id + " " + TYPE_LABELS[item.type] + (item.agreement_id === null ? "" : " [" + item.agreement_id + "]") + " (" + STATE_LABELS[item.state] + "): " + item.text.replace(/\s+/g, " ").slice(0, 200);
+  return item.id + " " + TYPE_LABELS[item.type] + (item.agreement_id === null ? ((item.rule_id ?? null) === null ? "" : " [" + String(item.rule_id) + "]") : " [" + item.agreement_id + "]") + " (" + STATE_LABELS[item.state] + "): " + item.text.replace(/\s+/g, " ").slice(0, 200);
 }
 
 /** Zakres oceny: tura, skrajne numery zdarzeń i liczniki partii. */
@@ -233,6 +234,17 @@ function verdictPlans(runtime: GuardRuntime, request: AssessRequest, verdict: Pi
   return screened(verdict.interventions, scope, (reason) => runtime.context.audit({ event: "sub_assist_rollback_denied", assistant: runtime.profile.id, reason: reason.slice(0, 300) }));
 }
 
+/** Interwencje werdyktu w postaci, w jakiej zostały przyjęte: pozycja bez podstawy jest eskalacją do Operatora. */
+function effectivePlans(runtime: GuardRuntime, plans: Verdict["interventions"]): Verdict["interventions"] {
+  let agreements: readonly Agreement[] = [];
+  try {
+    agreements = runtime.ledger.read().agreements;
+  } catch {
+    agreements = [];
+  }
+  return plans.map((plan) => (plan.type !== "escalation" && basisDenial(plan, runtime.profile.id, agreements) !== null ? { ...plan, type: "escalation" as const } : plan));
+}
+
 async function concluded(runtime: GuardRuntime, request: AssessRequest, assessment: Assessment, text: string, hooks: AssessHooks, created: readonly string[]): Promise<ToolResult> {
   const { store, context, profile } = runtime;
   const modes = runtime.modes();
@@ -244,10 +256,11 @@ async function concluded(runtime: GuardRuntime, request: AssessRequest, assessme
   const { remarks } = verdict;
   const added = await applyAgreements(runtime, verdict.agreements, assessment.id, request.assignment);
   const meta = { origin: "model" as const, turn: assessment.turn, event_seq: assessment.last_seq, assessment_id: assessment.id, work_id: context.call.id };
-  const interventions = await runtime.interventions.submit(verdictPlans(runtime, request, verdict, created), meta, modes.autonomy, actuatorsOf(runtime));
+  const plans = verdictPlans(runtime, request, verdict, created);
+  const interventions = await runtime.interventions.submit(plans, meta, modes.autonomy, actuatorsOf(runtime));
   const saved = await closed(runtime, assessment.id, { state: "done", status: verdict.status, summary: verdict.summary, interventions: interventions.map((item) => item.id) }, remarks === "" ? verdict.summary : remarks);
   if (remarks !== "") await store.eventAsync("assistant_message", context.call.id, saved.id, { text: remarks });
-  const extra = parsed === null ? [] : ((await hooks.afterVerdict?.(parsed, saved, runtime, request.assignment)) ?? []);
+  const extra = parsed === null ? [] : ((await hooks.afterVerdict?.({ ...parsed, interventions: effectivePlans(runtime, plans) }, saved, runtime, request.assignment)) ?? []);
   const all = [...interventions, ...extra];
   const done = extra.length === 0 ? saved : await amended(runtime, saved.id, all.map((item) => item.id));
   await store.eventAsync("assessment", context.call.id, done.id, { assessment: done, agreements: added });

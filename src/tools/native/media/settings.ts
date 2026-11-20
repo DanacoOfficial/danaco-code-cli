@@ -23,6 +23,10 @@ interface MediaSettings {
   threads: number;
   ocrLanguages: string[];
   ocrMaxPages: number;
+  /** Największa liczba pikseli obrazu przekazywanego do rozpoznawania; większy obraz jest pomniejszany. */
+  ocrMaxPixels: number;
+  /** Limit czasu rozpoznawania jednej strony albo obrazu w milisekundach. */
+  ocrPageTimeoutMs: number;
   pdfDpi: number;
   maxFileBytes: number;
   audioMaxSeconds: number;
@@ -57,6 +61,8 @@ function readMediaSettings(env: EnvSource): MediaSettings {
     threads: integer(env, "THREADS", 4, 1, 64),
     ocrLanguages: words(env, "OCR_LANGUAGES", ["pol", "eng"]),
     ocrMaxPages: integer(env, "OCR_MAX_PAGES", 50, 1, 5000),
+    ocrMaxPixels: integer(env, "OCR_MAX_MEGAPIXELS", 12, 1, 100) * 1_000_000,
+    ocrPageTimeoutMs: integer(env, "OCR_PAGE_TIMEOUT_S", 120, 1, 3600) * 1000,
     pdfDpi: integer(env, "PDF_DPI", 200, 72, 600),
     maxFileBytes: integer(env, "MAX_FILE_MB", 2048, 1, 65_536) * 1024 * 1024,
     audioMaxSeconds: integer(env, "AUDIO_MAX_S", 14_400, 1, 86_400),

@@ -2,7 +2,6 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { existsSync, renameSync } from "node:fs";
 import { AuditLog, SessionStore, ToolError, readSettings } from "../../core/index.ts";
 import type { Clock, EnvSource, Receipt, SessionAccess } from "../../core/index.ts";
 import type { AssistantTools } from "../shared/checks.ts";
@@ -154,7 +153,7 @@ class Guardian {
     this.#memory = options.memory ?? emptyMemory();
     this.#backlog = new Backlog(this.store.backlogPath, this.#settings.queueEvents);
     this.#keeper = new ScheduleKeeper({ schedule: options.schedule ?? null, store: this.store, window: options.profile.id });
-    this.#interventions = new Interventions({ profile: options.profile, store: this.store, audit: options.audit, lastSeq: () => this.#lastSeq, historyKeep: this.#settings.historyKeep });
+    this.#interventions = new Interventions({ profile: options.profile, store: this.store, audit: options.audit, lastSeq: () => this.#lastSeq, historyKeep: this.#settings.historyKeep, agreements: () => this.#ledgerItems() });
     const driverOptions = {
       queueLimit: this.#settings.queueEvents,
       textLimit: this.#settings.eventChars,
@@ -201,7 +200,7 @@ class Guardian {
   /** Uszkodzony plik stanu okna jest odkładany obok, a okno dostaje stan pusty z ostatnim poprawnym wyborem trybu. */
   #heal(): void {
     try {
-      if (existsSync(this.store.statePath)) renameSync(this.store.statePath, this.store.statePath + ".corrupt-" + this.#options.clock.now());
+      this.store.retire(".corrupt-" + this.#options.clock.now());
       const choice = this.#choice;
       this.store.update((state) => {
         state.mode = choice;
@@ -220,6 +219,15 @@ class Guardian {
       this.#fault("ledger", error);
     }
     return this.#agreements;
+  }
+
+  /** Pozycje rejestru do kontroli podstawy interwencji; przy rejestrze nieczytelnym ostatnie pozycje obowiązujące. */
+  #ledgerItems(): readonly Agreement[] {
+    try {
+      return this.ledger.read().agreements;
+    } catch {
+      return this.#agreements;
+    }
   }
 
   /** Eskalacja do Operatora poza oceną modelu. */

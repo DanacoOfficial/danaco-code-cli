@@ -9,7 +9,7 @@
 
 import { diff, keyValue, progress, table, viewModel } from "./builders.ts";
 import type { DiffHunk, DiffNode, KeyValueEntry, PanelNode, Severity, TableCell, ViewAction, ViewModel, ViewNode } from "./view-model.ts";
-import type { DefinitionEvent, DeliveryEvent, NoticeEvent, OperatorEvent, Receipt, ResultEvent, StatusEvent, TimerEvent } from "../tools/native/core/index.ts";
+import type { AssistantEvent, DefinitionEvent, DeliveryEvent, EscalationEvent, NoticeEvent, OperatorEvent, Receipt, ResultEvent, StatusEvent, TimerEvent } from "../tools/native/core/index.ts";
 
 const NATIVE_VIEW_SOURCE = "native";
 
@@ -38,6 +38,8 @@ type NativeViewKind =
   | "vm"
   | "notice"
   | "operator"
+  | "assistant"
+  | "escalation"
   | "definition";
 
 interface NativeView {
@@ -381,6 +383,22 @@ function operatorView(event: OperatorEvent): NativeView {
   return compose("operator", panelOf(event.id, "Operator " + event.id, "notice", event.text, [keyValue(entries)]), event.at);
 }
 
+/** Wiadomość asystenta bocznego dla agenta; nadawcą jest asystent, nie Operator. */
+function assistantView(event: AssistantEvent): NativeView {
+  const entries: KeyValueEntry[] = [{ key: "nadawca", value: event.actor }];
+  if (event.messagePath !== "") entries.push({ key: "pełna treść", value: event.messagePath });
+  return compose("assistant", panelOf(event.id, "Asystent " + event.actor + " " + event.id, "notice", event.text, [keyValue(entries)]), event.at);
+}
+
+/** Eskalacja do Operatora; widok trafia wyłącznie do Operatora. */
+function escalationView(event: EscalationEvent): NativeView {
+  const entries: KeyValueEntry[] = [
+    { key: "nadawca", value: event.tool },
+    { key: "temat", value: event.topic, severity: "warning" },
+  ];
+  return compose("escalation", panelOf(event.id, "Eskalacja do Operatora " + event.id, "warning", event.text, [keyValue(entries)]), event.at);
+}
+
 function definitionView(event: DefinitionEvent): NativeView {
   const entries: KeyValueEntry[] = [
     { key: "narzędzie", value: event.tool },
@@ -405,6 +423,10 @@ function deliveryView(event: DeliveryEvent): NativeView {
       return noticeView(event);
     case "operator":
       return operatorView(event);
+    case "assistant":
+      return assistantView(event);
+    case "escalation":
+      return escalationView(event);
     case "definition":
       return definitionView(event);
   }

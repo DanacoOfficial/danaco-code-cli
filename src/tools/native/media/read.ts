@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { defineCommandTool } from "../core/index.ts";
+import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
 import { cached } from "./cache.ts";
 import type { CachedResult } from "./cache.ts";
@@ -13,6 +13,7 @@ import { imageResult, infoResult } from "./read-image.ts";
 import { audioResult, timeRange, transcribeFile, videoOptions, videoResult } from "./read-media.ts";
 import { ocrFile, ocrOptions, ocrResult } from "./read-ocr.ts";
 import type { MediaSettings } from "./settings.ts";
+import { fileDamage } from "./validate.ts";
 
 const START: JsonSchemaProperty = { type: "number", minimum: 0, description: "Początek zakresu w sekundach. Domyślnie 0." };
 const END: JsonSchemaProperty = { type: "number", minimum: 0, description: "Koniec zakresu w sekundach; 0 oznacza koniec pliku. Domyślnie 0." };
@@ -25,7 +26,16 @@ async function run(input: Record<string, unknown>, context: ToolContext, paramet
   const settings = settingsOf(context);
   const file = inputFile(context, input["file_path"], settings);
   const backends = backendsOf(context, settings);
-  return cached(context, settings.cache && input["cache"] !== false, file, parameters, (key) => compute(context, backends, file, key, settings));
+  return cached(context, settings.cache && input["cache"] !== false, file, parameters, async (key) => {
+    if (context.call.command !== "info") await requireIntact(file);
+    return compute(context, backends, file, key, settings);
+  });
+}
+
+/** Odrzuca plik o uszkodzonej budowie przed przekazaniem do bibliotek dekodujących. */
+async function requireIntact(file: InputFile): Promise<void> {
+  const damage = await fileDamage(file.path, file.bytes, file.type);
+  if (damage !== "") throw new ToolError("decode_failed", "Plik " + file.path + " jest uszkodzony: " + damage + ".", "Stan pliku podaje polecenie info.");
 }
 
 const mediaRead = defineCommandTool({

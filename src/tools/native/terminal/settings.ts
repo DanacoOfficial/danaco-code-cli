@@ -36,7 +36,12 @@ interface TerminalSettings {
   timerIntervalMinS: number;
   /** Najdłuższy okres zdarzeń stanu, jaki może ustawić wywołanie parametrem `timer_interval_s`. */
   timerIntervalMaxS: number;
+  /** Izolacja poleceń od katalogów stanu Operatora: `auto` włącza ją, gdy działa; `on` jej wymaga; `off` wyłącza. */
+  isolation: IsolationPolicy;
 }
+
+type IsolationPolicy = "auto" | "on" | "off";
+const ISOLATION_POLICIES: readonly IsolationPolicy[] = ["auto", "on", "off"];
 
 type NotifyMode = "exit" | "error" | "none";
 const NOTIFY_MODES: readonly NotifyMode[] = ["exit", "error", "none"];
@@ -108,8 +113,9 @@ function readTerminalSettings(env: EnvSource): TerminalSettings {
     notify: notifyMode(text(env, "NOTIFY", "exit").toLowerCase(), "exit"),
     timerIntervalMinS: integer(env, "TIMER_INTERVAL_MIN_S", 10),
     timerIntervalMaxS: integer(env, "TIMER_INTERVAL_MAX_S", 600, 86_400),
+    isolation: ISOLATION_POLICIES.find((policy) => policy === text(env, "ISOLATION", "auto").toLowerCase()) ?? "auto",
   };
 }
 
 export { readTerminalSettings, notifyMode, DEFAULT_QUIET_COMMANDS, NOTIFY_MODES };
-export type { TerminalSettings, DestructivePolicy, NotifyMode };
+export type { TerminalSettings, DestructivePolicy, NotifyMode, IsolationPolicy };

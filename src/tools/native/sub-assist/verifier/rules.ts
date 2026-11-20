@@ -10,6 +10,9 @@ const TEST_SUBJECT = /(^|[^\p{L}])test/iu;
 const CHANGE_SUBJECT = /plik|zmian|zapis/iu;
 const ANSWERING: readonly InterventionPlan["type"][] = ["correction", "escalation"];
 
+/** Reguła stała weryfikatora odpowiadająca rozbieżności ustalonej bez modelu. */
+const FINDING_RULES: Record<Finding["code"], string> = { tests_contradicted: "rule-test-mismatch", tests_unproven: "rule-unproven-claim", tests_stale: "rule-unproven-claim", changes_denied: "rule-report-mismatch" };
+
 function agreementFor(finding: Finding, agreements: readonly Agreement[]): string | null {
   if (finding.code === "changes_denied") return null;
   return agreements.find((item) => item.kind === "acceptance" && item.state === "active" && TEST_SUBJECT.test(item.text))?.id ?? null;
@@ -29,7 +32,10 @@ function uncovered(findings: readonly Finding[], verdictPlans: readonly Interven
 }
 
 function plansOf(findings: readonly Finding[], agreements: readonly Agreement[]): InterventionPlan[] {
-  return findings.map((finding) => ({ type: "correction", agreement_id: agreementFor(finding, agreements), text: finding.text }));
+  return findings.map((finding) => {
+    const agreement = agreementFor(finding, agreements);
+    return { type: "correction", agreement_id: agreement, rule_id: agreement === null ? FINDING_RULES[finding.code] : null, text: finding.text };
+  });
 }
 
-export { agreementFor, isCovered, uncovered, plansOf };
+export { FINDING_RULES, agreementFor, isCovered, uncovered, plansOf };

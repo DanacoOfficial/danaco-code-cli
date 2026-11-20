@@ -11,6 +11,7 @@ import type { DeliveryChannel, DeliveryEvent, ResultEvent } from "./delivery.ts"
 import { Executor } from "./executor.ts";
 import type { ExecutorOptions } from "./executor.ts";
 import { ToolRegistry } from "./registry.ts";
+import { forgetSeal } from "./seal.ts";
 import type { EnvSource } from "./settings.ts";
 
 type Predicate = (event: DeliveryEvent) => boolean;
@@ -123,7 +124,12 @@ function createHarness(tools: readonly ToolDefinition[], options: HarnessOptions
   const settings: ExecutorOptions = { registry, env, cwd: sessionDir, channel, ...options.overrides };
   if (options.clock !== undefined) settings.clock = options.clock;
   if (options.services !== undefined) settings.services = options.services;
-  return { executor: new Executor(settings), channel, registry, sessionDir, env, cleanup: () => rmSync(sessionDir, { recursive: true, force: true }) };
+  const executor = new Executor(settings);
+  const cleanup = (): void => {
+    forgetSeal(executor.session.dir);
+    rmSync(sessionDir, { recursive: true, force: true });
+  };
+  return { executor, channel, registry, sessionDir, env, cleanup };
 }
 
 export { MemoryChannel, ManualClock, temporarySession, createHarness };

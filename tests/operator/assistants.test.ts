@@ -88,7 +88,7 @@ test("main control forwards assistant messages and stops to the loop and the con
   sim = simulate({ model: modelStub([], []) });
   const services = sim.session.services();
   const control = services["sub_assist_main_control"] as MainControl;
-  const meta = { window: "subver" as const, intervention_id: "intervention-1", agreement_id: null };
+  const meta = { window: "subver" as const, intervention_id: "intervention-1", agreement_id: null, rule_id: null, basis: "polecenie Operatora" };
   await control.message("popraw test", meta);
   await control.stopTurn("naruszenie", meta);
   expect(sim.loop.messages).toEqual([{ text: "popraw test", origin: { source: "assistant", label: "subver" } }]);

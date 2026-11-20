@@ -142,6 +142,8 @@ interface PersistentCommand {
   program: string[];
   processEnv: Record<string, string>;
   idleMs: number;
+  /** Uruchomienie procesu sesji w izolacji od katalogów stanu Operatora. */
+  isolate?: boolean;
   onLine(stream: Stream, line: string): void;
 }
 
@@ -276,6 +278,7 @@ function startHost(command: PersistentCommand, context: ToolContext): Host | nul
       cwd: command.baseCwd,
       env: { ...command.processEnv, __DANACO_STATE: command.stateDir },
       capture: "none",
+      isolate: command.isolate === true,
     });
   } catch {
     return null;

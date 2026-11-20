@@ -56,8 +56,9 @@ function runtimeOf(context: ToolContext, profile: AssistantProfile): GuardRuntim
   store.sink = windowSink(context);
   const port = optionalService<GuardPort>(context, guardService(profile.id));
   const guardSettings = readGuardSettings(context.env);
-  const interventions = new Interventions({ profile, store, audit: (event) => context.audit(event), lastSeq: () => port?.lastSeq() ?? null, historyKeep: guardSettings.historyKeep });
-  return { context, profile, settings: readAssistSettings(context.env), guardSettings, store, ledger: new LedgerStore(base.session, base.clock, base.lock), interventions, port, modes: () => effectiveModes(profile, context.env, store.modeChoice()), trigger: () => workingTrigger(context, profile, store.modeChoice(), port) };
+  const ledger = new LedgerStore(base.session, base.clock, base.lock);
+  const interventions = new Interventions({ profile, store, audit: (event) => context.audit(event), lastSeq: () => port?.lastSeq() ?? null, historyKeep: guardSettings.historyKeep, agreements: () => ledger.read().agreements });
+  return { context, profile, settings: readAssistSettings(context.env), guardSettings, store, ledger, interventions, port, modes: () => effectiveModes(profile, context.env, store.modeChoice()), trigger: () => workingTrigger(context, profile, store.modeChoice(), port) };
 }
 
 /** Sposób działający: okresowy wymaga sterownika i podłączonego harmonogramu, inaczej obowiązuje forma profilu. */

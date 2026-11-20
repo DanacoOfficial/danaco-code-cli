@@ -127,12 +127,21 @@ function writeLicenses(root: string, located: readonly LocatedTool[]): string[] 
   });
 }
 
+/** Czy wartość eksportu jest definicją narzędzia; rozpoznaje narzędzie wyeksportowane poza tablicą `tools`. */
+function isToolDefinition(value: unknown): value is ToolDefinition {
+  if (typeof value !== "object" || value === null) return false;
+  const row = value as Record<string, unknown>;
+  return typeof row["name"] === "string" && typeof row["description"] === "string" && typeof row["inputSchema"] === "object" && typeof row["run"] === "function";
+}
+
 async function exportedTools(indexPath: string): Promise<ToolDefinition[] | string | null> {
   try {
     const module = (await import(indexPath)) as Record<string, unknown>;
     const exported = module[TOOLS_EXPORT];
-    if (exported === undefined) return null;
-    return Array.isArray(exported) ? (exported as ToolDefinition[]) : "eksport tools nie jest tablicą definicji";
+    const single = Object.values(module).filter(isToolDefinition);
+    if (exported === undefined) return single.length === 0 ? null : single;
+    if (!Array.isArray(exported)) return "eksport tools nie jest tablicą definicji";
+    return [...new Set([...(exported as ToolDefinition[]), ...single])];
   } catch (failure) {
     return "nie udało się wczytać: " + (failure instanceof Error ? failure.message : String(failure));
   }
@@ -140,8 +149,8 @@ async function exportedTools(indexPath: string): Promise<ToolDefinition[] | stri
 
 /**
  * Odnajduje narzędzia: każdy katalog pod `root` (poza `core`), którego `index.ts` eksportuje
- * tablicę `tools`. Narzędzie wyeksportowane ponownie przez katalog nadrzędny należy do katalogu
- * najgłębszego.
+ * tablicę `tools` albo pojedynczą definicję narzędzia. Narzędzie wyeksportowane ponownie przez
+ * katalog nadrzędny należy do katalogu najgłębszego.
  */
 async function discoverTools(root: string): Promise<Discovery> {
   const indexes: string[] = [];

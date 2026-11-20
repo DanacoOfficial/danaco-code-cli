@@ -18,8 +18,10 @@ interface PromptItem {
   closed_at: number | null;
   released_turn: string | null;
   delivered_at: number | null;
+  /** Trwałe pochodzenie treści: `operator` albo nazwa narzędzia asystenta, który dodał pozycję (`SubcorAssist`). */
+  origin: string;
   /** Identyfikator pozycji źródłowej przy ponownym wstawieniu. */
-  origin: string | null;
+  source: string | null;
 }
 
 interface QueueState {
@@ -43,6 +45,8 @@ const ID_PATTERN = /^prompt-[0-9]+$/;
 const NUMBER_PATTERN = /^[1-9][0-9]*$/;
 const REFERENCE_PATTERN = "^(prompt-[0-9]+|[1-9][0-9]*)$";
 const TURNS_KEPT = 512;
+/** Pochodzenie pozycji dodanej poleceniem Operatora. */
+const OPERATOR_ORIGIN = "operator";
 
 function emptyState(): QueueState {
   return { version: 1, counter: 0, turn_counter: 0, paused: false, pending: [], history: [], turns: [] };
@@ -103,18 +107,18 @@ function checkRoom(state: QueueState, added: number, limits: QueueLimits): void 
   if (state.pending.length + added > limits.queueMax) throw new ToolError("queue_full", "Kolejka pomieści najwyżej " + limits.queueMax + " pozycji.");
 }
 
-function newItem(state: QueueState, content: string, now: number, origin: string | null): PromptItem {
+function newItem(state: QueueState, content: string, now: number, origin: string, source: string | null): PromptItem {
   state.counter += 1;
-  return { id: "prompt-" + state.counter, content, state: "pending", added_at: now, updated_at: null, closed_at: null, released_turn: null, delivered_at: null, origin };
+  return { id: "prompt-" + state.counter, content, state: "pending", added_at: now, updated_at: null, closed_at: null, released_turn: null, delivered_at: null, origin, source };
 }
 
-/** Dodaje pozycje w podanej kolejności od miejsca docelowego (domyślnie na końcu). */
-function addItems(state: QueueState, contents: readonly string[], position: number | undefined, now: number, limits: QueueLimits): PromptItem[] {
+/** Dodaje pozycje w podanej kolejności od miejsca docelowego (domyślnie na końcu); `origin` zapisuje pochodzenie treści. */
+function addItems(state: QueueState, contents: readonly string[], position: number | undefined, now: number, limits: QueueLimits, origin: string = OPERATOR_ORIGIN): PromptItem[] {
   if (contents.length === 0) throw new ToolError("invalid_argument", "Brak treści do dodania.");
   checkRoom(state, contents.length, limits);
   const checked = contents.map((content) => checkContent(content, limits));
   const index = insertIndex(state, position);
-  const created = checked.map((content) => newItem(state, content, now, null));
+  const created = checked.map((content) => newItem(state, content, now, origin, null));
   state.pending.splice(index, 0, ...created);
   return created;
 }
@@ -150,9 +154,11 @@ function reorder(state: QueueState, references: readonly string[]): void {
   state.pending = ordered;
 }
 
+/** Zmienia treść pozycji; zmienia ją wyłącznie Operator, więc pochodzeniem treści staje się Operator. */
 function editItem(state: QueueState, reference: string, content: string, now: number, limits: QueueLimits): PromptItem {
   const item = state.pending[pendingIndex(state, reference)] as PromptItem;
   item.content = checkContent(content, limits);
+  item.origin = OPERATOR_ORIGIN;
   item.updated_at = now;
   return item;
 }
@@ -188,12 +194,12 @@ function clearScope(state: QueueState, scope: Scope, now: number, limits: QueueL
   return cleared;
 }
 
-/** Wstawia do kolejki nową pozycję o treści pozycji z historii; wpis historii pozostaje. */
+/** Wstawia do kolejki nową pozycję o treści i pochodzeniu pozycji z historii; wpis historii pozostaje. */
 function requeue(state: QueueState, reference: string, position: number | undefined, now: number, limits: QueueLimits): PromptItem {
   const source = historyItem(state, reference);
   checkRoom(state, 1, limits);
   const index = insertIndex(state, position);
-  const item = newItem(state, source.content, now, source.id);
+  const item = newItem(state, source.content, now, source.origin, source.id);
   state.pending.splice(index, 0, item);
   return item;
 }
@@ -219,6 +225,14 @@ function itemList(value: unknown): value is PromptItem[] {
   return Array.isArray(value) && value.every(isItem);
 }
 
+/** Pozycja sprzed wprowadzenia pochodzenia: pole `origin` niosło źródło ponownego wstawienia, a treść pochodziła od Operatora. */
+function upgradeItem(item: PromptItem): void {
+  const legacy = item as { origin?: string | null; source?: string | null };
+  if (legacy.source !== undefined) return;
+  legacy.source = typeof legacy.origin === "string" && ID_PATTERN.test(legacy.origin) ? legacy.origin : null;
+  legacy.origin = OPERATOR_ORIGIN;
+}
+
 /** Sprawdza kształt stanu odczytanego z pliku; stan niepoprawny daje `null`. */
 function parseState(text: string): QueueState | null {
   let raw: unknown;
@@ -232,8 +246,10 @@ function parseState(text: string): QueueState | null {
   const numbers = typeof state["counter"] === "number" && typeof state["turn_counter"] === "number";
   const lists = itemList(state["pending"]) && itemList(state["history"]) && Array.isArray(state["turns"]);
   if (state["version"] !== 1 || !numbers || !lists || typeof state["paused"] !== "boolean") return null;
-  return raw as QueueState;
+  const parsed = raw as QueueState;
+  for (const item of [...parsed.pending, ...parsed.history]) upgradeItem(item);
+  return parsed;
 }
 
-export { ID_PATTERN, REFERENCE_PATTERN, emptyState, pendingIndex, locate, addItems, moveItem, moveToEdge, swapItems, reorder, editItem, withdraw, skipItem, clearScope, requeue, releaseFirst, parseState };
+export { ID_PATTERN, REFERENCE_PATTERN, OPERATOR_ORIGIN, emptyState, pendingIndex, locate, addItems, moveItem, moveToEdge, swapItems, reorder, editItem, withdraw, skipItem, clearScope, requeue, releaseFirst, parseState };
 export type { ItemState, Scope, PromptItem, QueueState, QueueLimits };

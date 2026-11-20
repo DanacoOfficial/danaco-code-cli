@@ -331,7 +331,7 @@ class LibavDecode implements DecodeBackend {
     }
   }
 
-  async image(path: string): Promise<Bitmap> {
+  async image(path: string, maxPixels = 0): Promise<Bitmap> {
     const av = await load();
     const input = await openVideo(av, path);
     try {
@@ -341,7 +341,10 @@ class LibavDecode implements DecodeBackend {
         input.packet.unref();
       }
       if (!decoded) throw failed(path, "plik nie zawiera obrazu możliwego do odczytania");
-      const converted = await convertFrame(av, input.frame, av.c.AV_PIX_FMT_RGBA, Number.MAX_SAFE_INTEGER);
+      const { width, height } = input.frame;
+      if (width <= 0 || height <= 0) throw failed(path, "obraz bez wymiarów");
+      const limit = maxPixels > 0 && width * height > maxPixels ? Math.floor(Math.sqrt((maxPixels * width) / height)) : Number.MAX_SAFE_INTEGER;
+      const converted = await convertFrame(av, input.frame, av.c.AV_PIX_FMT_RGBA, limit);
       try {
         return frameBitmap(converted);
       } finally {

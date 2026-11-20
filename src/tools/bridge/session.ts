@@ -5,6 +5,9 @@
 //
 // Narzędzia natywne jednej sesji Code CLI: `createNative` z katalogiem sesji, kanał doręczeń i kolejka zdarzeń dla pętli agenta.
 
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { EnvSource } from "../../config/index.ts";
 import { operatorSessions } from "../../operator/session.ts";
 import { composeBindings } from "../bindings/index.ts";
 import type { BindingContext } from "../bindings/index.ts";
@@ -25,14 +28,29 @@ interface NativeSession {
   shutdown(reason?: string): Promise<void>;
 }
 
+const AGENT_COMMAND = "DANACO_TOOLS_AGENTS_CLI_COMMAND";
+const AGENT_ARGS = "DANACO_TOOLS_AGENTS_CLI_ARGS";
+const AGENT_PRINT_ARGS: readonly string[] = ["-p", "--output-format", "stream-json", "--verbose"];
+
+/** Proces agenta w tle to ten sam Code CLI, o ile Operator nie wskazał polecenia ani argumentów. */
+function agentProcessDefaults(env: EnvSource): EnvSource {
+  if (env[AGENT_COMMAND] !== undefined || env[AGENT_ARGS] !== undefined) return {};
+  const entry = fileURLToPath(new URL("../../cli.ts", import.meta.url));
+  if (!existsSync(entry)) return {};
+  return { [AGENT_COMMAND]: process.execPath, [AGENT_ARGS]: JSON.stringify([entry, ...AGENT_PRINT_ARGS]) };
+}
+
 function openSession(context: BindingContext): NativeSession {
   const pending: Delivered[] = [];
   const listeners = new Set<Listener>();
   const composed = composeBindings(context);
   let native: Native | undefined;
-  /** Zdarzenia zadań Operatora i okien asystentów trafiają do widoku, nie do kontekstu agenta. */
-  const forOperator = (event: DeliveryEvent): boolean =>
-    event.type !== "operator" && native !== undefined && (native.isOperatorWork(event.id) || native.assistants.owns(event.id));
+  /** Eskalacje oraz zdarzenia zadań Operatora i okien asystentów trafiają do widoku, nie do kontekstu agenta. */
+  const forOperator = (event: DeliveryEvent): boolean => {
+    if (event.type === "escalation") return true;
+    if (event.type === "operator" || event.type === "assistant" || native === undefined) return false;
+    return native.isOperatorWork(event.id) || native.assistants.owns(event.id);
+  };
   const deliver = (event: DeliveryEvent): void => {
     const delivered = toDelivered(event);
     context.emit(delivered.view);
@@ -42,7 +60,7 @@ function openSession(context: BindingContext): NativeSession {
   };
   native = createNative({
     ...composed.options,
-    env: { ...context.env, DANACO_SESSION: context.session.dir },
+    env: { ...context.env, ...agentProcessDefaults(context.env), DANACO_SESSION: context.session.dir },
     cwd: context.cwd,
     origin: context.session.id,
     permission: composed.options.permission ?? context.permission,

@@ -30,6 +30,8 @@ interface ServiceHost {
   /** Najwyższa liczba działających procesów usługowych tego gospodarza. */
   max(): number;
   audit(event: Record<string, unknown>): void;
+  /** Polecenie w izolacji od katalogów stanu Operatora; bez działającej izolacji bez zmian. */
+  wrap?(argv: readonly string[]): string[];
 }
 
 interface Initiator {
@@ -226,7 +228,8 @@ class ServiceManager {
     const base = SERVICE_DIRECTORY + "/" + request.name;
     const stdoutPath = capture === "all" ? this.#host.store.target(base + ".stdout") : "";
     const stderrPath = capture === "none" ? "" : this.#host.store.target(base + ".stderr");
-    const child = spawn(program, request.argv.slice(1), {
+    const argv = request.isolate === true && this.#host.wrap !== undefined ? this.#host.wrap(request.argv) : request.argv;
+    const child = spawn(argv[0] ?? program, argv.slice(1), {
       cwd: request.cwd ?? this.#host.cwd,
       env: childEnvironment(this.#host.env, { ...request.env, [CALL_TOKEN]: callToken(this.#host.store.id, "service", request.name) }),
       detached: true,

@@ -100,9 +100,21 @@
       "source": "media/README.md"
     },
     {
+      "name": "DANACO_TOOLS_MEDIA_OCR_MAX_MEGAPIXELS",
+      "default": "12",
+      "description": "największy obraz przekazywany do rozpoznawania, w milionach pikseli (1–100); większy jest pomniejszany",
+      "source": "media/README.md"
+    },
+    {
       "name": "DANACO_TOOLS_MEDIA_OCR_MAX_PAGES",
       "default": "50",
       "description": "najwyższa liczba stron PDF w jednym wywołaniu",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_OCR_PAGE_TIMEOUT_S",
+      "default": "120",
+      "description": "limit czasu rozpoznawania jednej strony, obrazu albo klatki w sekundach (1–3600)",
       "source": "media/README.md"
     },
     {

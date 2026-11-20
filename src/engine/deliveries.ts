@@ -44,7 +44,7 @@ function fullPath(event: DeliveryEvent): string {
   if (event.type === "result") return event.resultPath;
   if (event.type === "notice") return event.noticePath;
   if (event.type === "definition") return event.definitionPath;
-  return event.type === "operator" ? event.messagePath : "";
+  return event.type === "operator" || event.type === "assistant" ? event.messagePath : "";
 }
 
 function cut(item: DeliveryItem, limit: number): string {

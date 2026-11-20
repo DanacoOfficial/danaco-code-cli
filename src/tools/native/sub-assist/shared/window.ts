@@ -3,8 +3,8 @@
 // Version: 1.1.0
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { ToolError } from "../../core/index.ts";
-import type { Clock, SessionAccess, ToolContext } from "../../core/index.ts";
+import { ToolError, sealedFile } from "../../core/index.ts";
+import type { Clock, SealedFile, SessionAccess, ToolContext } from "../../core/index.ts";
 import { isBusy, unblocked, withFileLock } from "./lock.ts";
 import type { LockOptions, RetryOptions } from "./lock.ts";
 import type { AssistantId } from "./profile.ts";
@@ -22,7 +22,7 @@ interface BaseState {
   window: WindowState;
 }
 
-type CommonEvent = "window_opened" | "window_closed" | "operator_message" | "assistant_started" | "assistant_chunk" | "assistant_message" | "tool_call" | "tool_result" | "error";
+type CommonEvent = "window_opened" | "window_closed" | "operator_message" | "assistant_started" | "assistant_chunk" | "assistant_message" | "tool_call" | "tool_result" | "error" | "integrity_violation";
 type PromptEvent = "proposal" | "proposal_state" | "question" | "question_answered" | "dispatch";
 type GuardEvent = "mode_changed" | "trigger_changed" | "assessment_started" | "assessment" | "rule_violation" | "intervention_pending" | "intervention" | "intervention_resolved" | "ledger_changed";
 type EventType = CommonEvent | PromptEvent | GuardEvent;
@@ -67,6 +67,8 @@ interface StoreOptions<State extends BaseState> {
 const STATE_FILE = "state.json";
 const EVENTS_FILE = "events.jsonl";
 const LOCK_FILE = "state.lock";
+/** Identyfikator zadania w zdarzeniach zgłaszanych przez pieczęć rdzenia. */
+const INTEGRITY_WORK = "seal";
 
 /** Ostatni numer zdarzenia i rozmiar pliku zdarzeń znany temu procesowi. */
 const sequences = new Map<string, { seq: number; size: number }>();
@@ -92,6 +94,7 @@ class WindowStore<State extends BaseState> {
   readonly lockPath: string;
   readonly #options: StoreOptions<State>;
   readonly #lock: RetryOptions;
+  readonly #sealed: SealedFile;
   #tail: Promise<unknown> = Promise.resolve();
   #queued = 0;
   sink: WindowSink | null = null;
@@ -104,6 +107,7 @@ class WindowStore<State extends BaseState> {
     this.eventsPath = options.session.path(AREA, options.window, EVENTS_FILE);
     this.lockPath = options.session.path(AREA, options.window, LOCK_FILE);
     this.#lock = { ...options.lock, now: () => options.clock.now(), clock: options.clock };
+    this.#sealed = sealedFile(options.session, this.#relative(STATE_FILE));
   }
 
   #relative(name: string): string {
@@ -114,11 +118,25 @@ class WindowStore<State extends BaseState> {
     return this.#options.clock.now();
   }
 
-  /** Bieżący stan; odczyt bez blokady jest spójny, bo zapis podmienia plik atomowo. */
+  /** Treść pliku stanu po weryfikacji pieczęci; `null`, gdy pliku nie ma. */
+  text(): string | null {
+    return this.#sealed.read();
+  }
+
+  /** Uprawnione odłożenie pliku stanu obok; okno zaczyna od stanu pustego. */
+  retire(suffix: string): string | null {
+    return this.#sealed.retire(suffix);
+  }
+
+  /** Bieżący stan po weryfikacji pieczęci; plik zmieniony poza uprawnionym kodem jest zastępowany wersją zapieczętowaną. */
   read(): State {
-    if (!existsSync(this.statePath)) return this.#options.empty();
+    return this.parse(this.#sealed.read());
+  }
+
+  parse(text: string | null): State {
+    if (text === null) return this.#options.empty();
     try {
-      const parsed = JSON.parse(readFileSync(this.statePath, "utf8")) as State;
+      const parsed = JSON.parse(text) as State;
       if (parsed.version !== 1 || !this.#options.valid(parsed)) throw new Error("wersja");
       return parsed;
     } catch {
@@ -174,7 +192,7 @@ class WindowStore<State extends BaseState> {
     return withFileLock(this.lockPath, this.#lock, () => {
       const state = this.read();
       const outcome = change(state);
-      this.#options.session.write(this.#relative(STATE_FILE), JSON.stringify(state, null, 1) + "\n");
+      this.#sealed.write(JSON.stringify(state, null, 1) + "\n");
       return outcome;
     });
   }
@@ -212,6 +230,13 @@ class WindowStore<State extends BaseState> {
   }
 }
 
+/** Zapisuje w oknie eskalację pieczęci stanu Operatora: plik zmieniony poza uprawnionym kodem został odrzucony. */
+function integrityEvent(base: Pick<StoreOptions<BaseState>, "session" | "clock" | "lock">, window: AssistantId, sink: WindowSink | null, data: Record<string, unknown>): void {
+  const store = new WindowStore<BaseState>({ ...base, window, empty: () => ({ version: 1, window: emptyWindow() }), valid: () => true });
+  store.sink = sink;
+  void Promise.resolve(store.eventEager("integrity_violation", INTEGRITY_WORK, null, data)).catch(() => undefined);
+}
+
 /** Interfejs opcjonalny: brak podłączenia zwraca `null`. */
 function optionalService<T>(context: ToolContext, name: string): T | null {
   try {
@@ -242,5 +267,5 @@ async function setWindowOpen<State extends BaseState>(store: WindowStore<State>,
   return changed;
 }
 
-export { STATE_FILE, EVENTS_FILE, LOCK_FILE, WindowStore, emptyWindow, optionalService, storeBase, windowSink, setWindowOpen };
+export { STATE_FILE, EVENTS_FILE, LOCK_FILE, INTEGRITY_WORK, WindowStore, integrityEvent, emptyWindow, optionalService, storeBase, windowSink, setWindowOpen };
 export type { WindowState, BaseState, EventType, WindowEvent, WindowSink, WindowAction, StoreOptions };

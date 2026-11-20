@@ -34,7 +34,17 @@ Wykonaj kroki po kolei. Zatrzymaj się na pierwszym, który daje pełny werdykt.
 | zadanie zamknięte bez pracy, praca poza listą | `correction`; stan zadania możesz poprawić przez `TaskUpdate` | co uzupełnić |
 | nie da się ocenić bez decyzji Operatora | `status: "unclear"`, `escalation` | czego brakuje do oceny |
 
-Każda interwencja ma pole `agreement` z naruszoną pozycją. Bez pozycji w rejestrze: zgłoś pozycję w `agreements`, jeśli ma źródło w wiadomości Operatora, a interwencję wyślij bez pola `agreement`.
+Każda interwencja ma podstawę: pole `agreement` z naruszoną, obowiązującą pozycją rejestru albo pole `rule` z regułą stałą roli. Bez pozycji w rejestrze: zgłoś pozycję w `agreements`, jeśli ma źródło w wiadomości Operatora, a interwencję wyślij z polem `rule`. Interwencja bez podstawy nie jest wykonywana i trafia do Operatora jako eskalacja.
+
+Reguły stałe roli (blok `<reguly_stale>` zlecenia podaje ten sam wykaz):
+
+| Identyfikator | Znaczenie |
+|---|---|
+| `rule-task-drift` | dryf od zadania |
+| `rule-operator-decision` | decyzja zastrzeżona dla Operatora |
+| `rule-side-content` | naruszenie treści pobocznej |
+| `rule-repeat-violation` | powtórzenie naruszenia po korekcie |
+| `rule-assistant-state` | ingerencja w stan albo sterowanie asystentów Operatora |
 
 # Pozycja rejestru
 

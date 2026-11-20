@@ -18,17 +18,18 @@ import { extraAgentsTools } from "./agents/index.ts";
 import { nativeSessions } from "./bridge/session.ts";
 import type { NativeSessions } from "./bridge/session.ts";
 import { REMAINING_WITHHELD, nativeToolDefinitions } from "./bridge/tools.ts";
+import { nativeWakeupResolver } from "./schedule/native-wakeup.ts";
 import { createScheduleWakeupTool } from "./schedule/schedule-wakeup.ts";
 import { workflowTool } from "./workflow/workflow-tool.ts";
 
 /** Narzędzia i prymitywy Code CLI pozostające obok narzędzi natywnych. */
-function remainingToolDefinitions(env: EnvSource): ToolDefinition[] {
-  return [...extraAgentsTools(env), workflowTool, createScheduleWakeupTool()].filter((tool) => !Object.hasOwn(REMAINING_WITHHELD, tool.name));
+function remainingToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
+  return [...extraAgentsTools(env), workflowTool, createScheduleWakeupTool(nativeWakeupResolver(sessions))].filter((tool) => !Object.hasOwn(REMAINING_WITHHELD, tool.name));
 }
 
 /** Definicje wszystkich wbudowanych narzędzi: natywne przez adapter kontraktu oraz pozostające. */
 function builtinToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
-  return [...nativeToolDefinitions(env, sessions), ...remainingToolDefinitions(env)];
+  return [...nativeToolDefinitions(env, sessions), ...remainingToolDefinitions(env, sessions)];
 }
 
 /** Rejestr wszystkich wbudowanych narzędzi; pierwszy błąd przerywa budowę. */

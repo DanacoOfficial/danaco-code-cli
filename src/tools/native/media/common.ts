@@ -54,6 +54,7 @@ function inputFile(context: ToolContext, value: unknown, settings: MediaSettings
   const path = context.guard.check("read", value, context.cwd);
   const stat = existsSync(path) ? statSync(path) : null;
   if (stat === null || !stat.isFile()) throw new ToolError("not_found", "Plik " + path + " nie istnieje albo nie jest zwykłym plikiem.");
+  if (stat.size === 0) throw new ToolError("empty_file", "Plik " + path + " jest pusty.");
   if (stat.size > settings.maxFileBytes) throw new ToolError("too_large", "Plik " + path + " ma " + stat.size + " B; limit to " + settings.maxFileBytes + " B.", "Limit ustawia Operator zmienną DANACO_TOOLS_MEDIA_MAX_FILE_MB.");
   return { path, bytes: stat.size, type: sniff(headBytes(path, 4096)) };
 }

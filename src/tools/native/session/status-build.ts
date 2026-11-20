@@ -11,7 +11,7 @@ import type { OperationRecord } from "../safety/index.ts";
 import { attachExits, collectActivity, countActivity } from "./activity.ts";
 import type { ActivityCounters, ActivityEvent } from "./activity.ts";
 import { clip, etagOf, fileStamp } from "./common.ts";
-import { countTasks, indexTasks, isBlocked, readService, unresolved } from "./services.ts";
+import { countTasks, indexTasks, isBlocked, optionalService, readService, unresolved } from "./services.ts";
 import type { AgentEntry, AgentsReader, BudgetEntry, CostReader, Reading, TaskCounters, TaskEntry, TasksReader } from "./services.ts";
 import type { SessionSettings } from "./settings.ts";
 
@@ -97,6 +97,11 @@ interface StatusSources {
   stamps: string[];
 }
 
+/** Ostrzeżenia integratora o ochronie stanu Operatora (interfejs `session_warnings`): izolacja terminala i pieczęć. */
+function protectionWarnings(context: ToolContext): string[] {
+  return optionalService<{ warnings(): string[] }>(context, "session_warnings")?.warnings() ?? [];
+}
+
 /** Zbiera stan magazynów potrzebny do odcisku i sekcji; własne wywołania pulpitu są pomijane. */
 async function gatherSources(context: ToolContext): Promise<StatusSources> {
   const works = context.work.list().filter((record) => !OWN_TOOLS.has(record.tool));
@@ -109,6 +114,8 @@ async function gatherSources(context: ToolContext): Promise<StatusSources> {
     stamps.push("agents:" + (service.revision?.() ?? ""));
     return service.list();
   });
+  const protection = protectionWarnings(context);
+  if (protection.length > 0) stamps.push("protection:" + protection.join("|"));
   return { works, tasks, agents, stamps };
 }
 
@@ -239,6 +246,7 @@ function warningLines(sources: StatusSources, context: ToolContext, tasks: TaskC
   if (tasks !== undefined && tasks.overdue > 0) found.push("zadania po terminie: " + tasks.overdue);
   if (sources.tasks.error !== "") found.push("zadania: błąd odczytu (" + clip(sources.tasks.error, 80) + ")");
   if (sources.agents.error !== "") found.push("agenci: błąd odczytu (" + clip(sources.agents.error, 80) + ")");
+  found.push(...protectionWarnings(context));
   return found;
 }
 

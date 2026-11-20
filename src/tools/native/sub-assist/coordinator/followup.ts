@@ -25,6 +25,9 @@ function repeatText(agreement: string | null, earlier: Intervention): string {
   return subject + " po korekcie " + earlier.id + ". Tura zatrzymana; dalsza praca po decyzji Operatora.";
 }
 
+/** Reguła stała będąca podstawą zatrzymania, gdy powtórzona korekta nie wskazuje pozycji rejestru. */
+const REPEAT_RULE = "rule-repeat-violation";
+
 /** Powtórzenie naruszenia po korekcie: zatrzymanie tury, o ile werdykt sam go nie nakazał. */
 function repeatPlans(verdict: Verdict, assessment: Assessment, history: readonly Intervention[]): InterventionPlan[] {
   if (verdict.interventions.some((plan) => plan.type === "stop")) return [];
@@ -32,7 +35,7 @@ function repeatPlans(verdict: Verdict, assessment: Assessment, history: readonly
   for (const plan of verdict.interventions) {
     if (plan.type !== "correction") continue;
     const earlier = earlierCorrection(plan, assessment, history);
-    if (earlier !== null) plans.set(String(plan.agreement_id), { type: "stop", agreement_id: plan.agreement_id, text: repeatText(plan.agreement_id, earlier) });
+    if (earlier !== null) plans.set(String(plan.agreement_id), { type: "stop", agreement_id: plan.agreement_id, rule_id: plan.agreement_id === null ? REPEAT_RULE : null, text: repeatText(plan.agreement_id, earlier) });
   }
   return [...plans.values()];
 }

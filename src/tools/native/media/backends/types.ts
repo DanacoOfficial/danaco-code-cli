@@ -34,6 +34,12 @@ interface OcrRequest {
   image: Uint8Array;
   languages: string[];
   layout: OcrLayout;
+  /** Opis źródła obrazu w komunikacie błędu, np. ścieżka pliku. */
+  source?: string;
+  /** Limit czasu rozpoznawania w milisekundach; przekroczenie daje błąd `ocr_timeout`. */
+  timeoutMs?: number;
+  /** Zatrzymanie w trakcie rozpoznawania daje błąd `ocr_stopped`. */
+  signal?: AbortSignal;
 }
 
 interface OcrBackend {
@@ -45,14 +51,19 @@ interface OcrBackend {
 
 interface PdfDocument {
   pages: number;
-  text(page: number): string;
-  render(page: number, scale: number): Promise<Bitmap>;
+  text(page: number): string | Promise<string>;
+  /** Rasteryzuje stronę; skala jest zmniejszana tak, aby obraz nie przekroczył `maxPixels` pikseli. */
+  render(page: number, scale: number, maxPixels?: number): Promise<Bitmap>;
   close(): void;
 }
 
 interface PdfBackend {
   readonly name: string;
-  open(bytes: Uint8Array): Promise<PdfDocument>;
+  /**
+   * Otwiera dokument; bufor `bytes` przechodzi do modułu i po wywołaniu nie nadaje się do użycia.
+   * `source` to opis źródła w komunikacie błędu, np. ścieżka pliku.
+   */
+  open(bytes: Uint8Array, source?: string): Promise<PdfDocument>;
 }
 
 interface StreamInfo {
@@ -102,7 +113,8 @@ interface DecodeBackend {
   audio(path: string, rate: number, range: TimeRange, signal?: AbortSignal): Promise<Pcm>;
   /** Dekoduje klatki kluczowe w zadanym odstępie; każda trafia do `onFrame` jako JPEG. */
   keyframes(path: string, request: KeyframeRequest, onFrame: (frame: Keyframe) => Promise<void> | void, signal?: AbortSignal): Promise<number>;
-  image(path: string): Promise<Bitmap>;
+  /** Dekoduje obraz; z `maxPixels` obraz większy jest pomniejszany do tej liczby pikseli. */
+  image(path: string, maxPixels?: number): Promise<Bitmap>;
 }
 
 interface SpeechToken {
@@ -150,6 +162,8 @@ interface MediaBackends {
   speech(): Promise<SpeechBackend>;
   voice(): Promise<VoiceBackend>;
   describe(): Promise<Array<{ feature: string; library: string; available: boolean; reason: string }>>;
+  /** Sprawdza zasoby i biblioteki wskazanych funkcji; brak daje błąd `backend_unavailable`. */
+  require?(features: readonly string[]): Promise<void>;
   close(): Promise<void>;
 }
 

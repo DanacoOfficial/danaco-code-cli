@@ -2,6 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 
+import type { IsolationStatus } from "./isolation.ts";
 import type { Clock } from "./clock.ts";
 import type { CoreSettings, EnvSource } from "./settings.ts";
 
@@ -49,7 +50,8 @@ type KeepMode = "head" | "tail" | "both";
 type DeliveryMode = "all" | "error" | "none";
 
 /** Rola wywołania nadawana wyłącznie przez kod Code CLI w `Executor.submit`; wejście narzędzia jej nie niesie. */
-type CallRole = "operator";
+/** `operator` nadaje wyłącznie kod Code CLI dla poleceń Operatora; `assistant` to wąskie upoważnienie wywołań asystenta bocznego. */
+type CallRole = "operator" | "assistant";
 
 interface ToolResult {
   text: string;
@@ -95,6 +97,8 @@ interface SpawnRequest {
    * przychodzi po zakończeniu pracy w tle.
    */
   lingering?: boolean;
+  /** Uruchomienie z katalogami stanu Operatora niedostępnymi, gdy izolacja działa (`context.isolation`). */
+  isolate?: boolean;
 }
 
 /** Uchwyt działającego procesu zadania: zapis na wejście bez oczekiwania. */
@@ -119,6 +123,8 @@ interface SpawnOutcome {
   durationMs: number;
   /** Czas od końca procesu startowego do końca procesów odłączonych; brak, gdy takich procesów nie było. */
   lingeredMs?: number;
+  /** `true`, gdy proces działał w izolacji od katalogów stanu Operatora. */
+  isolated?: boolean;
 }
 
 type WorkState = "queued" | "running" | "done" | "error" | "stopped" | "lost";
@@ -145,6 +151,8 @@ interface WorkRecord {
   /** Znacznik zlecającego z `ExecutorOptions.origin`; pusty, gdy go nie podano. */
   origin?: string;
   role?: CallRole | null;
+  /** Narzędzie asystenta, w którego imieniu przyjęto wywołanie z rolą `assistant`; puste w pozostałych. */
+  actor?: string;
   /** Pula równoległości; pusty napis oznacza limit wspólny. */
   pool?: string;
   control?: boolean;
@@ -205,6 +213,8 @@ interface ServiceProcessRequest {
   env?: EnvSource;
   /** Strumienie zapisywane do plików sesji; domyślnie `stderr`. */
   capture?: ServiceCapture;
+  /** Uruchomienie w izolacji od katalogów stanu Operatora, gdy samosprawdzenie ją potwierdziło. */
+  isolate?: boolean;
   /** Zatrzymanie po tylu ms bez wejścia i wyjścia; domyślnie bez limitu. */
   idleMs?: number;
 }
@@ -313,7 +323,7 @@ interface ToolContext {
   cwd: string;
   settings: CoreSettings;
   session: SessionAccess;
-  call: { id: string; tool: string; command: string | null; role: CallRole | null };
+  call: { id: string; tool: string; command: string | null; role: CallRole | null; actor?: string };
   guard: PathGuard;
   work: WorkControl;
   processes: ServiceProcesses;
@@ -327,6 +337,8 @@ interface ToolContext {
   permission(request: PermissionRequest): Promise<PermissionDecision>;
   audit(event: Record<string, unknown>): void;
   spawn(request: SpawnRequest): Promise<SpawnOutcome>;
+  /** Wynik samosprawdzenia izolacji procesów potomnych. */
+  isolation(): Promise<IsolationStatus>;
   service<T>(name: string): T;
 }
 

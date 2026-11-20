@@ -126,7 +126,7 @@
     {
       "name": "DANACO_TOOLS_SUB_ASSIST_CLI_QUEUE_COMMAND",
       "default": "brak",
-      "description": "polecenie kolejki dla polecenia konsolowego",
+      "description": "zewnętrzne polecenie kolejki dla polecenia konsolowego; bez niego zatwierdzona propozycja trafia do kolejki sesji narzędziem `PromptQuery` z rolą Operatora",
       "source": "sub-assist/README.md"
     },
     {

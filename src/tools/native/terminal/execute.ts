@@ -47,6 +47,8 @@ interface Launch {
   onceCwd: string;
   /** Czy stan sesji ma zostać zapisany po poleceniu. */
   keep: boolean;
+  /** Czy proces polecenia działa w izolacji od katalogów stanu Operatora. */
+  isolate: boolean;
 }
 
 function buildSpawn(launch: Launch, context: ToolContext): SpawnRequest {
@@ -66,7 +68,7 @@ function buildSpawn(launch: Launch, context: ToolContext): SpawnRequest {
     argv = limited ? [settings.bashProgram, "--noprofile", "--norc", "-c", LIMIT_PRELUDE, "bash", memKb, String(request.cpuS), merge, ...program] : program;
     env = { ...env, __DANACO_COMMAND: request.command, __DANACO_STATE: launch.stateDir, __DANACO_ID: context.call.id, __DANACO_KEEP: keep, __DANACO_CWD: launch.onceCwd, __DANACO_ON_ERROR: request.onError };
   }
-  const spawn: SpawnRequest = { argv: [...nice, ...argv], cwd: launch.baseCwd, env, captureChars: 0 };
+  const spawn: SpawnRequest = { argv: [...nice, ...argv], cwd: launch.baseCwd, env, captureChars: 0, isolate: launch.isolate };
   if (request.stdin !== undefined) spawn.stdin = request.stdin;
   if (request.timeoutMs !== undefined) spawn.timeoutMs = request.timeoutMs;
   return spawn;
@@ -228,7 +230,7 @@ function buildResult(done: Finished, extras: Extras): ToolResult {
   const exit = { exitCode: outcome.exitCode, signal: outcome.signal };
   if (request.format === "json" || request.fields.length > 0) return { text: structuredText(data, request), data, isError: done.failed, ...exit };
   const pointer = body.omitted > 0 && mode !== "none" && mode !== "summary" ? pointerLine(body.omitted, done, request.mergeStderr) : "";
-  const verbose = request.verbosity === "verbose" ? "stdout: " + outcome.stdoutPath + "\nstderr: " + outcome.stderrPath + "\nsesja: " + extras.launch.stateDir : "";
+  const verbose = request.verbosity === "verbose" ? "izolacja stanu Operatora: " + (extras.launch.isolate ? "tak" : "nie") + "\nstdout: " + outcome.stdoutPath + "\nstderr: " + outcome.stderrPath + "\nsesja: " + extras.launch.stateDir : "";
   return { text: [status, body.text, pointer, verbose].filter((part) => part !== "").join("\n"), data, isError: done.failed, ...exit };
 }
 
@@ -312,6 +314,7 @@ function persistentRun(launch: Launch, context: ToolContext, onLine: PersistentC
     program,
     processEnv: { ...QUIET_ENVIRONMENT, ...launch.workspaceEnv },
     idleMs: settings.powershellIdleS * 1000,
+    isolate: launch.isolate,
     onLine,
   };
   return runPersistent(command, request.restart, context);
@@ -376,7 +379,16 @@ function onceDirectory(cwd: string | null, baseCwd: string, workspace: TerminalW
   return isAbsolute(cwd) ? resolve(cwd) : resolve(baseCwd, cwd);
 }
 
-function prepareLaunch(dialect: Dialect, request: TerminalRequest, settings: TerminalSettings, context: ToolContext): Launch {
+/** Rozstrzyga izolację polecenia według ustawienia Operatora i samosprawdzenia rdzenia; `on` bez działającej izolacji odrzuca polecenie. */
+async function isolationOf(settings: TerminalSettings, context: ToolContext): Promise<boolean> {
+  if (settings.isolation === "off") return false;
+  const status = await context.isolation();
+  if (status.state === "available") return true;
+  if (settings.isolation === "on") throw new ToolError("isolation_unavailable", "Izolacja poleceń terminala jest wymagana, a niedostępna: " + status.reason + ".", "Wymaganie znosi Operator ustawieniem DANACO_TOOLS_TERMINAL_ISOLATION=auto.");
+  return false;
+}
+
+function prepareLaunch(dialect: Dialect, request: TerminalRequest, settings: TerminalSettings, context: ToolContext, isolate = false): Launch {
   const relative = stateDirectory(dialect, request.sessionName);
   context.session.area("terminal");
   const savedCwd = sessionCwd(context.session, dialect, request.sessionName);
@@ -384,7 +396,7 @@ function prepareLaunch(dialect: Dialect, request: TerminalRequest, settings: Ter
   const workspace = workspaceOf(context);
   const onceCwd = onceDirectory(request.cwd, baseCwd, workspace);
   const keep = request.cwd === null && Object.keys(request.env).length === 0;
-  return { dialect, request, settings, stateDir: context.session.path(relative), baseCwd, savedCwd, onceCwd, keep, workspace, workspaceEnv: workspace?.environment() ?? {} };
+  return { dialect, request, settings, stateDir: context.session.path(relative), baseCwd, savedCwd, onceCwd, keep, isolate, workspace, workspaceEnv: workspace?.environment() ?? {} };
 }
 
 /** Przejmuje sesję terminala: zapisuje identyfikator zadania uprawnionego do zapisu stanu i czyści stan przy `restart`. */
@@ -434,7 +446,7 @@ async function executeCommand(dialect: Dialect, input: Input, context: ToolConte
   const settings = readTerminalSettings(context.env);
   const request = parseRequest(input, context, settings);
   if (dialect === "powershell") requirePowershell(settings.powershellProgram, context);
-  const launch = prepareLaunch(dialect, request, settings, context);
+  const launch = prepareLaunch(dialect, request, settings, context, await isolationOf(settings, context));
   const cwd = guardedCwd(launch, context);
   const verdict = guardCommand({ command: request.command, dialect, hasStdin: request.stdin !== undefined, ...(request.stdin === undefined ? {} : { stdin: request.stdin }), intended: request.intended, cwd, env: { ...context.env, ...launch.workspaceEnv, ...request.env }, policy: settings.destructive, scratch: scratchRoots(context), sessionDir: context.session.dir, paths: context.guard, workspace: launch.workspace, ...(dialect === "bash" ? { carried: readCarried(launch.stateDir) } : {}) });
   if (verdict.alarm !== null) return { text: verdict.alarm, isError: true, data: { state: "BLOCKED", alarm: true } };

@@ -4,7 +4,7 @@
 
 import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
-import { requireOperator } from "./access.ts";
+import { originOf, requireOperator, requireQueueAccess } from "./access.ts";
 import { REFERENCE_PATTERN } from "./model.ts";
 import type { QueueState, Scope } from "./model.ts";
 import { PromptQueue } from "./queue.ts";
@@ -71,7 +71,7 @@ function summary(state: QueueState): { pending: number; history: number; paused:
 /** Wynik zmiany: wiersz skutku i wykaz kolejki po zmianie; treść pozycji nie trafia do dziennika audytu. */
 function changed(context: ToolContext, verb: string, change: Change): ToolResult {
   const ids = change.items.map((item) => item.id);
-  context.audit({ event: "prompt_query_change", command: context.call.command, items: ids });
+  context.audit({ event: "prompt_query_change", command: context.call.command, items: ids, ...(context.call.role === "assistant" ? { actor: context.call.actor } : {}) });
   return { text: changeText(verb, change.state, change.items), data: { items: ids, ...summary(change.state) } };
 }
 
@@ -81,6 +81,14 @@ type Action = (queue: PromptQueue, input: Input, context: ToolContext) => Promis
 function operatorOnly(action: Action): (input: Input, context: ToolContext) => Promise<ToolResult> {
   return async (input, context) => {
     requireOperator(context);
+    return action(open(context), input, context);
+  };
+}
+
+/** Polecenie dostępne Operatorowi oraz asystentowi z wąskim upoważnieniem (odczyt, dodanie, kolejność). */
+function shared(action: Action): (input: Input, context: ToolContext) => Promise<ToolResult> {
+  return async (input, context) => {
+    requireQueueAccess(context);
     return action(open(context), input, context);
   };
 }
@@ -110,18 +118,18 @@ const promptQuery = defineCommandTool({
   name: "PromptQuery",
   title: "Kolejka promptów Operatora",
   description:
-    "Kolejka promptów Operatora: Operator zapisuje kolejne wiadomości, gdy model pracuje, a po każdej turze zakończonej raportem końcowym model otrzymuje dokładnie jedną, pierwszą w bieżącej kolejności. Polecenia zmieniające i odczytujące treść wymagają roli Operatora; bez niej dostępne jest wyłącznie count.",
+    "Kolejka promptów Operatora: Operator zapisuje kolejne wiadomości, gdy model pracuje, a po każdej turze zakończonej raportem końcowym model otrzymuje dokładnie jedną, pierwszą w bieżącej kolejności. Polecenia zmieniające i odczytujące treść wymagają roli Operatora; bez niej dostępne jest wyłącznie count. Koordynator z upoważnieniem asystenta odczytuje kolejkę, dodaje pozycje oznaczone jego nazwą i zmienia kolejność.",
   sideEffects: "write",
   control: true,
   defaultCommand: "count",
   commands: {
     count: { description: "liczba pozycji oczekujących i stan wydawania; dostępne bez roli Operatora", sideEffects: "read", run: count },
-    list: { description: "wykaz numerowany kolejki i historia pozycji wydanych, pominiętych i usuniętych", sideEffects: "read", properties: { scope: SCOPE }, run: operatorOnly(list) },
-    show: { description: "pełna treść i metadane pozycji z kolejki albo historii", sideEffects: "read", properties: { item: ITEM }, required: ["item"], run: operatorOnly(show) },
+    list: { description: "wykaz numerowany kolejki i historia pozycji wydanych, pominiętych i usuniętych", sideEffects: "read", properties: { scope: SCOPE }, run: shared(list) },
+    show: { description: "pełna treść i metadane pozycji z kolejki albo historii", sideEffects: "read", properties: { item: ITEM }, required: ["item"], run: shared(show) },
     add: {
       description: "dodaje jedną pozycję (content) albo wiele (contents) na końcu albo od miejsca position",
       properties: { content: CONTENT, contents: CONTENTS, position: POSITION },
-      run: operatorOnly(async (queue, input, context) => changed(context, "dodano", await queue.add(contents(input), position(input)))),
+      run: shared(async (queue, input, context) => changed(context, "dodano", await queue.add(contents(input), position(input), originOf(context)))),
     },
     edit: {
       description: "zmienia treść pozycji oczekującej",
@@ -133,31 +141,31 @@ const promptQuery = defineCommandTool({
       description: "przenosi pozycję na miejsce position",
       properties: { item: ITEM, position: POSITION },
       required: ["item", "position"],
-      run: operatorOnly(async (queue, input, context) => changed(context, "przeniesiono", await queue.move(required(input, "item"), position(input) ?? 1))),
+      run: shared(async (queue, input, context) => changed(context, "przeniesiono", await queue.move(required(input, "item"), position(input) ?? 1))),
     },
     first: {
       description: "przenosi pozycję na początek kolejki",
       properties: { item: ITEM },
       required: ["item"],
-      run: operatorOnly(async (queue, input, context) => changed(context, "przeniesiono", await queue.first(required(input, "item")))),
+      run: shared(async (queue, input, context) => changed(context, "przeniesiono", await queue.first(required(input, "item")))),
     },
     last: {
       description: "przenosi pozycję na koniec kolejki",
       properties: { item: ITEM },
       required: ["item"],
-      run: operatorOnly(async (queue, input, context) => changed(context, "przeniesiono", await queue.last(required(input, "item")))),
+      run: shared(async (queue, input, context) => changed(context, "przeniesiono", await queue.last(required(input, "item")))),
     },
     swap: {
       description: "zamienia miejscami pozycje item i other",
       properties: { item: ITEM, other: OTHER },
       required: ["item", "other"],
-      run: operatorOnly(async (queue, input, context) => changed(context, "zamieniono", await queue.swap(required(input, "item"), required(input, "other")))),
+      run: shared(async (queue, input, context) => changed(context, "zamieniono", await queue.swap(required(input, "item"), required(input, "other")))),
     },
     order: {
       description: "ustawia całą kolejność od nowa według listy items",
       properties: { items: ITEMS },
       required: ["items"],
-      run: operatorOnly(async (queue, input, context) => changed(context, "ustawiono kolejność", { ...(await queue.order(references(input))), items: [] })),
+      run: shared(async (queue, input, context) => changed(context, "ustawiono kolejność", { ...(await queue.order(references(input))), items: [] })),
     },
     remove: {
       description: "usuwa pozycje z kolejki; wpis pozostaje w historii jako usunięty",

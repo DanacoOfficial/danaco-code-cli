@@ -80,7 +80,7 @@ test("stopping background work on behalf of an assistant leaves Operator work un
   await current.until(() => (current.native.executor.work(background.id ?? "")?.state === "running" ? true : undefined));
   const queued = current.session.call(operator, "PromptQuery", { action: "list" });
   const control = current.session.services()["sub_assist_main_control"] as import("../../src/tools/native/sub-assist/index.ts").MainControl;
-  await control.stopBackground("naruszenie zakresu", { window: "subcor", intervention_id: "intervention-1", agreement_id: null });
+  await control.stopBackground("naruszenie zakresu", { window: "subcor", intervention_id: "intervention-1", agreement_id: null, rule_id: null, basis: "polecenie Operatora" });
   const stopped = await current.until(() => current.agent.find((event) => event.type === "result" && event.id === background.id));
   expect(stopped.type === "result" && stopped.state).toBe("stopped");
   expect((await resultOf(current, queued.id)).isError).toBe(false);

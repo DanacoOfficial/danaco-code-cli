@@ -21,6 +21,7 @@ import type { AssistantModel } from "./shared/model.ts";
 import { ASSISTANT_IDS, profileOf } from "./shared/profile.ts";
 import type { AssistantId } from "./shared/profile.ts";
 import { SERVICES, guardService, readAssistSettings, toolsService } from "./shared/settings.ts";
+import { integrityEvent } from "./shared/window.ts";
 import type { WindowSink } from "./shared/window.ts";
 
 type GuardId = Exclude<AssistantId, "subprom">;
@@ -62,6 +63,8 @@ interface Wiring {
   stop(): Promise<void>;
   /** Sygnał uruchomienia wpisu harmonogramu; `true`, gdy zlecono ocenę. */
   fire(name: string): boolean;
+  /** Eskalacja pieczęci stanu Operatora: zdarzenie `integrity_violation` w każdym oknie bocznym. */
+  integrity(data: Record<string, unknown>): void;
 }
 
 const GUARD_IDS: readonly GuardId[] = ["subcor", "subver"];
@@ -120,7 +123,7 @@ function createWiring(options: WiringOptions): Wiring {
   const gate = new OperatorGate();
   const settings = readAssistSettings(options.env);
   const checks = {} as Record<AssistantId, AssistantChecks>;
-  for (const id of ASSISTANT_IDS) checks[id] = createAssistantChecks({ profile: profileOf(id), submit: options.submit, definitions: options.definitions, resultChars: settings.toolResultChars });
+  for (const id of ASSISTANT_IDS) checks[id] = createAssistantChecks({ profile: profileOf(id), submit: (tool, input) => options.submit(tool, input, { role: "assistant", actor: profileOf(id).tool }), definitions: options.definitions, resultChars: settings.toolResultChars });
   const services = defined({
     [SERVICES.model]: options.model,
     [SERVICES.mainContext]: options.mainContext,
@@ -145,6 +148,10 @@ function createWiring(options: WiringOptions): Wiring {
     start: () => GUARD_IDS.forEach((id) => guardians[id]?.start()),
     stop: () => Promise.all(GUARD_IDS.map((id) => guardians[id]?.stop())).then(() => undefined),
     fire: (name) => GUARD_IDS.some((id) => scheduleName(id) === name && guardians[id]?.tick() === true),
+    integrity: (data) => {
+      const base = { session: options.session, clock: options.clock ?? systemClock, lock: { timeoutMs: settings.lockTimeoutMs, staleMs: settings.lockStaleMs } };
+      for (const id of ASSISTANT_IDS) integrityEvent(base, id, options.window ?? null, data);
+    },
   };
 }
 

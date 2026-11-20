@@ -24,18 +24,19 @@ function isFinished(record: WorkRecord): boolean {
 /** Rekord z kompletem pól; taki zapisuje i zwraca rejestr. */
 type StoredWork = Required<WorkRecord>;
 
-const ADDED_FIELDS: Pick<StoredWork, "exitCode" | "signal" | "origin" | "role" | "pool" | "control" | "delivery" | "delivered"> = {
+const ADDED_FIELDS: Pick<StoredWork, "exitCode" | "signal" | "origin" | "role" | "actor" | "pool" | "control" | "delivery" | "delivered"> = {
   exitCode: null,
   signal: null,
   origin: "",
   role: null,
+  actor: "",
   pool: "",
   control: false,
   delivery: "all",
   delivered: null,
 };
 
-type WorkTraits = Partial<Pick<StoredWork, "origin" | "role" | "pool" | "control" | "delivery">>;
+type WorkTraits = Partial<Pick<StoredWork, "origin" | "role" | "actor" | "pool" | "control" | "delivery">>;
 
 function hostAlive(pid: number): boolean {
   try {
