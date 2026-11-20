@@ -8,7 +8,8 @@
 // udostępnia funkcje ich odczytu do znormalizowanych struktur ustawień. Grupa PROGRAMS obejmuje górny
 // limit liczby tokenów wyniku, nazwę pliku konfiguracyjnego projektu, przełączniki i listy serwerów
 // projektu, listy serwerów dozwolonych i zabronionych, ścieżkę magazynu zatwierdzeń, listę serwerów
-// wbudowanych oraz opcjonalny adres serwera pośredniczącego; grupa PROGRAMS_OAUTH obejmuje port
+// wbudowanych, opcjonalny adres serwera pośredniczącego oraz listę skutków ubocznych dopuszczonych w trybie
+// serwera MCP (domyślnie wyłącznie odczyt); grupa PROGRAMS_OAUTH obejmuje port
 // wywołania zwrotnego, adres metadanych klienta, sekret klienta oraz ścieżkę magazynu tokenów.
 // Zależności: moduł korzysta z funkcji defineGroup i readGroup oraz z typów EnvSource i Values modułu config.
 
@@ -17,7 +18,9 @@ import type { EnvSource, Values } from "../config/index.ts";
 
 /**
  * Definicja grupy zmiennych środowiskowych PROGRAMS obejmującej ustawienia odkrywania i polityki
- * serwerów programowych wraz z wartością domyślną każdej zmiennej.
+ * serwerów programowych wraz z wartością domyślną każdej zmiennej. Zmienna SERVE_ALLOW
+ * (DANACO_PROGRAMS_SERVE_ALLOW) wylicza oddzielone przecinkami skutki uboczne (read, write, exec, network),
+ * które polecenie `mcp serve` dopuszcza bez pytania; wartość `none` wyłącza wszystkie skutki.
  */
 const PROGRAMS_MCP = defineGroup("PROGRAMS", {
   MAX_OUTPUT_TOKENS: { kind: "number", fallback: 0 },
@@ -30,6 +33,7 @@ const PROGRAMS_MCP = defineGroup("PROGRAMS", {
   APPROVALS_STORE: { kind: "string", fallback: "~/.danaco/mcp-approvals.json" },
   BUILTIN_SERVERS: { kind: "list", fallback: [] },
   PROXY_URL: { kind: "optional" },
+  SERVE_ALLOW: { kind: "list", fallback: ["read"] },
 });
 
 /**

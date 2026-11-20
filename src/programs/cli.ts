@@ -33,6 +33,7 @@ import type { SideEffects } from "../tools/tool.ts";
 import { createConnectorAuth } from "./oauth-connector.ts";
 import type { ConnectorOAuthOptions } from "./oauth-connector.ts";
 import { redactToken } from "./oauth.ts";
+import { readProgramsMcp } from "./mcp-keys.ts";
 import { createMcpServer, permissionFor, serveLines } from "./serve.ts";
 import type { McpServeOptions, ServeIo } from "./serve.ts";
 import type { NetworkPort } from "./transport-types.ts";
@@ -309,17 +310,23 @@ function commandLogout(deps: McpCliDeps, parsed: ParsedArgs, runtime: McpAsyncRu
   return removed.ok ? { code: 0, lines: [`Removed stored credentials for MCP server "${name}".`] } : fail(`mcp logout: ${removed.error}`);
 }
 
-function allowedEffects(args: string[]): SideEffects[] | string {
+/**
+ * Rozstrzyga skutki uboczne dopuszczone w trybie serwera: lista z flagi `--allow` ma pierwszeństwo, a bez
+ * flagi obowiązuje lista z konfiguracji `DANACO_PROGRAMS_SERVE_ALLOW`, domyślnie wyłącznie odczyt. Wartość
+ * `none` na liście oznacza brak dopuszczonych skutków; nieznana nazwa daje komunikat błędu.
+ */
+function allowedEffects(args: string[], env: EnvSource): SideEffects[] | string {
   const at = args.indexOf("--allow");
-  if (at < 0) return [];
-  const raw = (args[at + 1] ?? "").split(",").map((item) => item.trim()).filter((item) => item !== "");
-  const unknown = raw.find((item) => !(SIDE_EFFECTS as readonly string[]).includes(item));
-  return unknown === undefined ? (raw as SideEffects[]) : `mcp serve: unknown side effect ${JSON.stringify(unknown)} in --allow`;
+  const source = at < 0 ? "DANACO_PROGRAMS_SERVE_ALLOW" : "--allow";
+  const raw = at < 0 ? readProgramsMcp(env).SERVE_ALLOW : (args[at + 1] ?? "").split(",").map((item) => item.trim()).filter((item) => item !== "");
+  const named = raw.filter((item) => item !== "none");
+  const unknown = named.find((item) => !(SIDE_EFFECTS as readonly string[]).includes(item));
+  return unknown === undefined ? (named as SideEffects[]) : `mcp serve: unknown side effect ${JSON.stringify(unknown)} in ${source}`;
 }
 
-async function commandServeLoop(args: string[], runtime: McpAsyncRuntime): Promise<McpCommandResult> {
+async function commandServeLoop(args: string[], env: EnvSource, runtime: McpAsyncRuntime): Promise<McpCommandResult> {
   if (runtime.serve === undefined) return fail("mcp serve: the server runtime is not attached to this session");
-  const allowed = allowedEffects(args);
+  const allowed = allowedEffects(args, env);
   if (typeof allowed === "string") return fail(allowed);
   const { options, io } = runtime.serve;
   const permission = permissionFor(allowed);
@@ -330,7 +337,8 @@ async function commandServeLoop(args: string[], runtime: McpAsyncRuntime): Promi
 
 /**
  * Obsługuje polecenia wymagające operacji asynchronicznych: `serve` (pętla serwera MCP, w której skutki
- * uboczne narzędzi są dozwolone wyłącznie z listy flagi `--allow`, domyślnie żadne), `login` (logowanie
+ * uboczne narzędzi są dozwolone wyłącznie z listy flagi `--allow` albo, bez flagi, z konfiguracji
+ * `DANACO_PROGRAMS_SERVE_ALLOW`, domyślnie wyłącznie odczyt), `login` (logowanie
  * OAuth connectora) oraz `logout` (usunięcie zapisanych poświadczeń). Pozostałe podpolecenia są obsługiwane
  * synchronicznie przez `runMcpCommand`.
  *
@@ -341,7 +349,7 @@ async function commandServeLoop(args: string[], runtime: McpAsyncRuntime): Promi
  */
 async function runMcpCommandAsync(argv: string[], deps: McpCliDeps, runtime: McpAsyncRuntime): Promise<McpCommandResult> {
   const [sub, ...rest] = argv;
-  if (sub === "serve") return commandServeLoop(rest, runtime);
+  if (sub === "serve") return commandServeLoop(rest, deps.env, runtime);
   if (sub === "login") return commandLogin(deps, parseArgs(rest), runtime);
   if (sub === "logout") return commandLogout(deps, parseArgs(rest), runtime);
   return runMcpCommand(argv, deps);

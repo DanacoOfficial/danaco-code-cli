@@ -36,7 +36,7 @@ Moduł `enable.ts` odczytuje zmienną `DANACO_PLUGINS_ENABLED` (odpowiednik `ena
 
 Moduł `marketplace.ts` wczytuje plik `.danaco-plugin/marketplace.json` o strukturze `{ name, owner?, metadata?, plugins: [{ name, source, version?, description? }] }`. Źródła pochodzą ze zmiennej `DANACO_PLUGINS_MARKETPLACES` (odpowiednik `known_marketplaces` oraz `extraKnownMarketplaces`), z uwzględnieniem blokad `blockedMarketplaces`. Pamięć podręczną wskazuje `DANACO_PLUGINS_CACHE_DIR`.
 
-Status częściowy: obsługiwany jest marketplace lokalny, oparty na systemie plików. Pobieranie marketplace spod adresu sieciowego ma przebiegać wyłącznie przez `NetworkPort` dostarczony jako zależność i nie jest jeszcze wpięte.
+Moduł `marketplace-source.ts` łączy źródła marketplace z ładowaniem pluginów przez funkcję `connectMarketplace`. Lokalne katalogi (`DANACO_PLUGINS_MARKETPLACES`) oraz zdalne indeksy (`DANACO_PLUGINS_MARKETPLACE_URLS`, limit czasu `DANACO_PLUGINS_MARKETPLACE_TIMEOUT_MS`, blokady `DANACO_PLUGINS_MARKETPLACE_BLOCKED`) trafiają do jednego rejestru, a katalog instalacji (`DANACO_PLUGINS_CACHE_DIR`) i lokalne katalogi marketplace stają się kontenerami odkrywania pluginów. Narzędzia modelu otrzymują ten rejestr, stan konfiguracji oraz instalator wpisów: bez żadnego źródła wyszukiwanie i instalacja zwracają komunikat o konfiguracji zamiast błędu. Zainstalowany plugin pozostaje wyłączony do chwili wpisania go na listę `DANACO_PLUGINS_ENABLED`. Dostęp do sieci i klonowanie repozytoriów przechodzą przez porty wstrzykiwane do modułu. Wyłącznik grupy `DANACO_CODE_CLI_PLUGINS` wyłącza także źródła marketplace.
 
 ## Narzędzia modelu
 

@@ -106,7 +106,7 @@ import {
   toInitPlugin,
   nodePluginFs,
   pluginModelTools,
-  loadMarketplaces,
+  connectMarketplace,
   registerPluginHooks,
 } from "../plugins/index.ts";
 import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts";
@@ -122,8 +122,8 @@ import {
   buildOutputStyleRegistry,
   loadOutputStyleDirectory,
   outputStylePrompt,
+  resolveOutputStyle,
   resolveOutputStyleConfig,
-  selectOutputStyle,
   shouldKeepCodingInstructions,
 } from "../output-styles/index.ts";
 import type { OutputStyle } from "../output-styles/index.ts";
@@ -202,7 +202,7 @@ interface Engine {
   skills: string[];
   // Załadowane pluginy w kształcie wiersza init protokołu usługi.
   plugins: InitPluginView[];
-  /** Instrukcje projektu sesji: pliki, segmenty T0/T1/T2 i przeładowanie. */
+  /** Instrukcje projektu sesji: pliki, segmenty warstw instrukcji i przeładowanie. */
   instructions: InstructionsView;
   /**
    * Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, o ile `follow` nie ma wartości `false`.
@@ -365,7 +365,7 @@ function withholdUnloaded(registry: ToolRegistry, catalog: StartCatalog): void {
 /**
  * Wyłącznie treść systemowa Danaco; literał tożsamości toru subskrypcji dokłada sektor SDK jako
  * pierwszy blok `system`. Część stała leży przed markerem granicy, katalog roboczy i platforma za
- * nim, a instrukcje projektu (`DANACO.md`) na końcu, o ile istnieją, segmentami T0, T1 i T2 w osobnych
+ * nim, a instrukcje projektu (`DANACO.md`) na końcu, o ile istnieją, kolejnymi segmentami warstw w osobnych
  * blokach; marker usuwa plan cache.
  */
 function systemPrompt(keys: EngineKeys, cwd: string, instructions: string | readonly string[] = "", boundaryMarker = SYSTEM_PROMPT_DYNAMIC_BOUNDARY): string {
@@ -383,17 +383,34 @@ function styledSystemBase(keys: EngineKeys, style: OutputStyle | null): string {
   return [coding, stylePrompt].filter((part) => part.trim() !== "").join("\n\n");
 }
 
-/** Buduje rejestr stylów odpowiedzi z warstw konta i projektu i wybiera styl ze zmiennej wyboru. */
-function resolveOutputStyle(env: EnvSource, cwd: string, accountConfigDir: string): {
-  registry: ReturnType<typeof buildOutputStyleRegistry>;
+/** Aktywny styl odpowiedzi wraz z komunikatem o nieznanej nazwie, gdy wybór wrócił do stylu domyślnego. */
+interface ChosenOutputStyle {
   style: OutputStyle | null;
+  notice: string | undefined;
+}
+
+/**
+ * Rozstrzyga nazwę stylu odpowiedzi w rejestrze. Nazwa spoza rejestru nie jest ignorowana po cichu: wynik
+ * zawiera styl domyślny oraz komunikat z żądaną nazwą, listą dostępnych stylów i informacją o powrocie do
+ * stylu domyślnego.
+ */
+function chooseOutputStyle(registry: ReturnType<typeof buildOutputStyleRegistry>, requested: string): ChosenOutputStyle {
+  const resolution = resolveOutputStyle(registry, requested);
+  if (resolution.kind === "resolved") return { style: resolution.style, notice: undefined };
+  return { style: null, notice: `${resolution.message} Falling back to the ${DEFAULT_STYLE_NAME} style.` };
+}
+
+/** Buduje rejestr stylów odpowiedzi z warstw konta i projektu i wybiera styl ze zmiennej wyboru. */
+function resolveSessionOutputStyle(env: EnvSource, cwd: string, accountConfigDir: string): {
+  registry: ReturnType<typeof buildOutputStyleRegistry>;
+  chosen: ChosenOutputStyle;
 } {
   const config = resolveOutputStyleConfig(env);
   const registry = buildOutputStyleRegistry({
     user: loadOutputStyleDirectory(join(accountConfigDir, config.directory), "user").styles,
     project: loadOutputStyleDirectory(join(cwd, config.directory), "project").styles,
   });
-  return { registry, style: selectOutputStyle(registry, config.selected) };
+  return { registry, chosen: chooseOutputStyle(registry, config.selected) };
 }
 
 /**
@@ -447,14 +464,18 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   // Katalog konfiguracji konta: miejsce stanu hooków, portów programów i warstwy stylów odpowiedzi konta.
   const accountConfigDir = join(home, ".danaco");
   // Styl odpowiedzi: rejestr z warstw konta i projektu oraz wybór ze zmiennej; polecenie /output-style go zmienia.
-  const outputStyleResolved = resolveOutputStyle(options.env, options.cwd, accountConfigDir);
+  const outputStyleResolved = resolveSessionOutputStyle(options.env, options.cwd, accountConfigDir);
   const outputStyleRegistry = outputStyleResolved.registry;
-  let outputStyle = outputStyleResolved.style;
+  let outputStyle = outputStyleResolved.chosen.style;
+  if (outputStyleResolved.chosen.notice !== undefined) options.emit?.(viewModel(markdown(outputStyleResolved.chosen.notice), { source: "output-style" }));
   // Pluginy: odkrycie katalogów i kontenerów, rejestr i komponenty; wyłącznik grupy wyłącza odkrywanie.
   const pluginFs = nodePluginFs();
   const pluginValues = readGroup(PLUGINS, options.env);
-  const pluginSources = isGroupEnabled(PLUGINS, options.env)
-    ? buildSources({ configDirs: pluginValues.DIRS, cacheDir: pluginValues.CACHE_DIR, marketplaceDirs: pluginValues.MARKETPLACES })
+  const pluginsEnabled = isGroupEnabled(PLUGINS, options.env);
+  // Źródła marketplace (katalogi lokalne i indeksy zdalne) wyznaczają katalogi odkrywania pluginów oraz zasilają narzędzia modelu.
+  const marketplace = await connectMarketplace(options.env, pluginsEnabled, { fs: pluginFs });
+  const pluginSources = pluginsEnabled
+    ? buildSources({ configDirs: pluginValues.DIRS, ...marketplace.discovery })
     : { pluginDirs: [], containerDirs: [] };
   const pluginHost = createPluginHost({ sources: pluginSources, enabled: pluginValues.ENABLED, projectDir: options.cwd, fs: pluginFs });
   const pluginSkillSource = { skillDirectories: () => pluginHost.registry().plugins.flatMap((plugin) => plugin.components.skillDirs) };
@@ -475,8 +496,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   let skills = buildSkillTools();
 
   // Narzędzia modelu podsystemu pluginów: wykaz, wyszukiwanie, propozycja, instalacja i publikacja.
-  const marketplaces = loadMarketplaces(pluginValues.MARKETPLACES, pluginFs).registry;
-  for (const tool of pluginModelTools({ registry: () => pluginHost.registry(), marketplaces })) registry.register(tool);
+  const pluginTools = pluginModelTools({ registry: () => pluginHost.registry(), marketplaces: marketplace.registry, status: marketplace.status, install: marketplace.install });
+  for (const tool of pluginTools) registry.register(tool);
 
   // Serwery MCP: pojedynczy plik konfiguracji, odkrywanie projektu i serwery z pluginów; żądania
   // serwerów są domyślnie odrzucane.
@@ -945,8 +966,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       return `Reloaded ${skills.length} skill(s).`;
     },
     setOutputStyle(style) {
-      outputStyle = selectOutputStyle(outputStyleRegistry, style);
-      return `Output style set to ${outputStyle?.name ?? DEFAULT_STYLE_NAME}.`;
+      const chosen = chooseOutputStyle(outputStyleRegistry, style);
+      outputStyle = chosen.style;
+      const applied = `Output style set to ${outputStyle?.name ?? DEFAULT_STYLE_NAME}.`;
+      return chosen.notice === undefined ? applied : `${chosen.notice} ${applied}`;
     },
     context: sessionContext,
     setAutoCompact(tokens) {

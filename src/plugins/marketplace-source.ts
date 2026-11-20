@@ -6,8 +6,9 @@
 // Moduł: konfiguracja źródeł marketplace oraz instalacja pluginów podsystemu Code CLI.
 // Odpowiedzialność: moduł wyznacza konfigurowalne źródła marketplace ze zmiennych środowiskowych
 // DANACO_*, buduje rejestr z lokalnych katalogów i ze zdalnych indeksów, raportuje stan konfiguracji
-// bez zgłaszania błędu, gdy żadne źródło nie jest wskazane, oraz instaluje plugin z wpisu marketplace
-// do katalogu pamięci podręcznej pluginów. Moduł nie zawiera stałych adresów: każde źródło pochodzi z
+// bez zgłaszania błędu, gdy żadne źródło nie jest wskazane, instaluje plugin z wpisu marketplace
+// do katalogu pamięci podręcznej pluginów oraz łączy te źródła z ładowaniem pluginów, wyznaczając opcje
+// odkrywania, stan konfiguracji i instalator dla narzędzi modelu. Moduł nie zawiera stałych adresów: każde źródło pochodzi z
 // konfiguracji. Dostęp do sieci, do kopiowania plików i do klonowania repozytoriów przechodzi przez
 // wstrzykiwane porty, dzięki czemu moduł można sprawdzać bez rzeczywistej sieci.
 // Zależności: moduł korzysta z konstruktorów wyników modułu shared, z modułów manifest, marketplace
@@ -19,6 +20,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import { expandHome } from "./discovery.ts";
+import type { DiscoveryOptions } from "./discovery.ts";
 import { nodePluginFs, readManifest } from "./manifest.ts";
 import type { PluginFs } from "./manifest.ts";
 import { loadMarketplaces, parseMarketplace } from "./marketplace.ts";
@@ -356,6 +358,57 @@ function isPluginInstalled(config: MarketplaceSourceConfig, name: string): boole
   return SAFE_PLUGIN_NAME.test(name) && existsSync(join(config.cacheDir, name));
 }
 
+/** Połączone źródła marketplace gotowe do podpięcia w ładowaniu pluginów i w narzędziach modelu. */
+interface MarketplaceConnection {
+  config: MarketplaceSourceConfig;
+  /** Opcje odkrywania wynikające ze źródeł: katalog instalacji i lokalne katalogi marketplace. */
+  discovery: Pick<DiscoveryOptions, "cacheDir" | "marketplaceDirs">;
+  registry: MarketplaceRegistry;
+  failures: Record<string, string>;
+  status: () => MarketplaceStatus;
+  install: (entry: MarketplaceEntry, marketplace: string) => Promise<Result<InstalledPluginInfo, string>>;
+}
+
+/**
+ * Wyznacza opcje odkrywania pluginów wynikające z konfiguracji źródeł marketplace: katalog instalacji
+ * pluginów oraz lokalne katalogi marketplace, które są kontenerami pluginów.
+ *
+ * @param config Konfiguracja źródeł marketplace.
+ * @returns Katalog instalacji i lokalne katalogi marketplace w postaci opcji odkrywania.
+ */
+function marketplaceDiscoveryOptions(config: MarketplaceSourceConfig): Pick<DiscoveryOptions, "cacheDir" | "marketplaceDirs"> {
+  return { cacheDir: config.cacheDir, marketplaceDirs: config.localDirs };
+}
+
+/**
+ * Łączy źródła marketplace ze zmiennych środowiskowych DANACO_* z ładowaniem pluginów: wczytuje lokalne
+ * katalogi i zdalne indeksy do jednego rejestru, wyznacza opcje odkrywania pluginów oraz buduje instalator
+ * wpisów marketplace. Gdy odkrywanie pluginów jest wyłączone, listy źródeł są puste, a stan informuje o braku
+ * konfiguracji, bez dostępu do dysku i sieci.
+ *
+ * @param env Mapa zmiennych środowiskowych, z której odczytywana jest konfiguracja.
+ * @param enabled Wartość fałsz wyłącza wszystkie źródła marketplace; domyślnie prawda.
+ * @param ports Opcjonalne porty odczytu dysku, sieci oraz instalatora; brakujące zastępują implementacje domyślne.
+ * @returns Połączenie źródeł z rejestrem, opcjami odkrywania, stanem konfiguracji i instalatorem.
+ */
+async function connectMarketplace(
+  env: Readonly<Record<string, string | undefined>>,
+  enabled = true,
+  ports: { fs?: PluginFs; fetchPort?: MarketplaceFetch; installer?: InstallerPorts } = {},
+): Promise<MarketplaceConnection> {
+  const resolved = resolveMarketplaceSources(env);
+  const config: MarketplaceSourceConfig = enabled ? resolved : { ...resolved, localDirs: [], indexUrls: [] };
+  const loaded = await loadConfiguredMarketplaces(config, ports.fs, ports.fetchPort);
+  return {
+    config,
+    discovery: marketplaceDiscoveryOptions(config),
+    registry: loaded.registry,
+    failures: loaded.failures,
+    status: () => loaded.status,
+    install: createPluginInstaller(config, ports.installer),
+  };
+}
+
 export {
   ENV_MARKETPLACE_DIRS,
   ENV_MARKETPLACE_URLS,
@@ -371,8 +424,11 @@ export {
   defaultRepositoryClone,
   createPluginInstaller,
   isPluginInstalled,
+  marketplaceDiscoveryOptions,
+  connectMarketplace,
 };
 export type {
+  MarketplaceConnection,
   MarketplaceSourceConfig,
   MarketplaceStatus,
   FetchResponse,

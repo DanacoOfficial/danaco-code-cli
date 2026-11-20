@@ -141,7 +141,7 @@ describe("tools/call", () => {
       registry,
       createContext: (signal) => {
         signals.push(signal);
-        return { signal } as unknown as ToolContext;
+        return { signal, permission: permissionFor(["read"]) } as unknown as ToolContext;
       },
       serverInfo: { name: "n", version: "1" },
       protocolVersion: "2025-06-18",
@@ -157,6 +157,40 @@ describe("tools/call", () => {
     server.cancelAll();
     expect(one(await again).result).toMatchObject({ content: [{ text: "aborted" }] });
     expect(signals.every((s) => s.aborted)).toBe(true);
+  });
+});
+
+describe("server-level permission gate", () => {
+  test("refuses a tool whose side effect is not allowed before the tool runs, even when the tool never asks", async () => {
+    let ran = false;
+    const registry = new ToolRegistry();
+    registry.register(tool("mutate", { sideEffects: "write", run: async () => ((ran = true), { view: viewModel(markdown("v")), text: "done" }) }));
+    const server = createMcpServer({
+      registry,
+      createContext: () => ({ permission: permissionFor(["read"]) }) as unknown as ToolContext,
+      serverInfo: { name: "danaco-code", version: "1.1.0" },
+      protocolVersion: "2025-06-18",
+    });
+    await ready(server);
+    const denied = one(await server.handle(rpc(1, "tools/call", { name: "mutate", arguments: { text: "x" } })));
+    expect(ran).toBe(false);
+    expect(denied.result).toMatchObject({ isError: true, content: [{ type: "text" }] });
+    expect(JSON.stringify(denied.result)).toContain('side effect \\"write\\" is not allowed');
+  });
+
+  test("treats a request for operator confirmation as a refusal because the server mode cannot ask", async () => {
+    const registry = new ToolRegistry();
+    registry.register(tool("echo"));
+    const server = createMcpServer({
+      registry,
+      createContext: () => ({ permission: async () => ({ behavior: "ask" as const }) }) as unknown as ToolContext,
+      serverInfo: { name: "danaco-code", version: "1.1.0" },
+      protocolVersion: "2025-06-18",
+    });
+    await ready(server);
+    const refused = one(await server.handle(rpc(1, "tools/call", { name: "echo", arguments: { text: "x" } })));
+    expect(refused.result).toMatchObject({ isError: true });
+    expect(JSON.stringify(refused.result)).toContain("cannot request");
   });
 });
 

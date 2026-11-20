@@ -123,15 +123,30 @@ describe("mcp serve", () => {
   const call = JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "writer", arguments: {} } });
   const init = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" });
 
-  test("denies side effects by default and allows the effects named by --allow", async () => {
+  test("allows only reading by default and allows the effects named by --allow", async () => {
     const denied: string[] = [];
     const first = await runMcpCommandAsync(["serve"], deps(files), serveRuntime([init, call], denied));
-    expect(first).toMatchObject({ code: 0, data: { handled: 2, allowed: [] } });
+    expect(first).toMatchObject({ code: 0, data: { handled: 2, allowed: ["read"] } });
     expect(denied.some((line) => line.includes('"isError":true'))).toBe(true);
     const allowed: string[] = [];
     const second = await runMcpCommandAsync(["serve", "--allow", "write,read"], deps(files), serveRuntime([init, call], allowed));
     expect(second.data).toMatchObject({ allowed: ["write", "read"] });
     expect(allowed.some((line) => line.includes('"text":"allow"'))).toBe(true);
+  });
+
+  test("takes the allowed side effects from DANACO_PROGRAMS_SERVE_ALLOW and lets --allow override them", async () => {
+    const withEnv = (value: string): McpCliDeps => ({ ...deps(files), env: { DANACO_PROGRAMS_SERVE_ALLOW: value } });
+    const configured: string[] = [];
+    const first = await runMcpCommandAsync(["serve"], withEnv("read, write"), serveRuntime([init, call], configured));
+    expect(first.data).toMatchObject({ allowed: ["read", "write"] });
+    expect(configured.some((line) => line.includes('"text":"allow"'))).toBe(true);
+    const none = await runMcpCommandAsync(["serve"], withEnv("none"), serveRuntime([init, call], []));
+    expect(none.data).toMatchObject({ allowed: [] });
+    const overridden = await runMcpCommandAsync(["serve", "--allow", "read"], withEnv("read,write"), serveRuntime([init, call], []));
+    expect(overridden.data).toMatchObject({ allowed: ["read"] });
+    const invalid = await runMcpCommandAsync(["serve"], withEnv("read,root"), serveRuntime([], []));
+    expect(invalid).toMatchObject({ code: 1 });
+    expect(invalid.lines[0]).toContain("DANACO_PROGRAMS_SERVE_ALLOW");
   });
 
   test("rejects an unknown --allow value and a missing runtime", async () => {

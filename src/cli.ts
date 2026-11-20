@@ -47,7 +47,8 @@ import { operatorHost } from "./operator/host.ts";
 import type { SlashHost } from "./launcher/slash.ts";
 import { runLogin } from "./launcher/login.ts";
 import { createBuiltinRegistry } from "./commands/index.ts";
-import { runMcpCommand, defaultMcpCliDeps } from "./programs/index.ts";
+import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "./programs/index.ts";
+import { createServeRuntime } from "./programs/serve-runtime.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -96,11 +97,47 @@ function withPluginDirs(env: EnvSource, dirs: readonly string[]): EnvSource {
   return dirs.length > 0 ? { ...env, DANACO_PLUGINS_DIRS: mergeDirs(env["DANACO_PLUGINS_DIRS"], dirs) } : env;
 }
 
+/**
+ * Uruchamia serwer MCP po standardowym wejściu i wyjściu nad rejestrem narzędzi Code CLI. Standardowe wyjście
+ * niesie wyłącznie ramki protokołu, dlatego podsumowanie i błędy trafiają na wyjście błędów. Sygnały
+ * przerwania anulują trwające żądania; po zamknięciu wejścia funkcja czeka na opróżnienie wyjścia.
+ */
+async function mcpServe(argv: string[], effectiveEnv: EnvSource, cwd: string): Promise<number> {
+  const controller = new AbortController();
+  const onSignal = (): void => controller.abort();
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
+  process.stdin.setEncoding("utf8");
+  const built = createServeRuntime({
+    env: effectiveEnv,
+    cwd,
+    version: VERSION,
+    input: process.stdin as AsyncIterable<string>,
+    write: (line) => void process.stdout.write(line + "\n"),
+    signal: controller.signal,
+  });
+  if (!built.ok) {
+    process.stderr.write(`${built.error}\n`);
+    return 1;
+  }
+  try {
+    const result = await runMcpCommandAsync(argv, defaultMcpCliDeps(effectiveEnv, cwd), built.value.runtime);
+    await new Promise<void>((resolve) => process.stdout.write("", () => resolve()));
+    for (const line of result.lines) process.stderr.write(line + "\n");
+    return result.code;
+  } finally {
+    process.off("SIGINT", onSignal);
+    process.off("SIGTERM", onSignal);
+    built.value.dispose();
+  }
+}
+
 /** Obsługuje polecenie wiersza `mcp <podkomenda>`; zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
-function mcpMode(argv: string[], env: EnvSource): number | undefined {
+async function mcpMode(argv: string[], env: EnvSource): Promise<number | undefined> {
   if (argv[0] !== "mcp") return undefined;
   const cwd = process.cwd();
   const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  if (argv[1] === "serve") return mcpServe(argv.slice(1), effectiveEnv, cwd);
   const result = runMcpCommand(argv.slice(1), defaultMcpCliDeps(effectiveEnv, cwd));
   for (const line of result.lines) process.stdout.write(line + "\n");
   return result.code;
@@ -184,13 +221,15 @@ function summary(result: LoopResult): string {
 
 /**
  * Zwraca odbiorcę widoków sesji, który wypisuje przyciemniony tekst komunikatów hooków (banery
- * dla Danaco Official) i pamięci (zapisane wpisy, instrukcje ponad limitem) na wyjście błędów, bo
+ * dla Danaco Official), pamięci (zapisane wpisy, instrukcje ponad limitem) i wyboru stylu odpowiedzi
+ * (nieznana nazwa stylu z powrotem do stylu domyślnego) na wyjście błędów, bo
  * standardowe wyjście niesie odpowiedź modelu; pozostałe widoki, np. postęp narzędzi, są pomijane.
  */
 function hookNotices(tty: boolean): (view: ViewModel) => void {
   const color = palette(tty);
   return (view) => {
-    if ((view.meta?.source !== "hooks" && view.meta?.source !== "memory") || view.root.kind !== "markdown") return;
+    const source = view.meta?.source;
+    if ((source !== "hooks" && source !== "memory" && source !== "output-style") || view.root.kind !== "markdown") return;
     process.stderr.write(`${color.dim}${view.root.props.text}${color.reset}\n`);
   };
 }
@@ -501,7 +540,7 @@ async function profileMode(argv: string[], env: EnvSource): Promise<number | und
 async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const { argv, pluginDirs } = extractPluginDirs(rawArgv);
   const env = withPluginDirs(baseEnv, pluginDirs);
-  const mcp = mcpMode(argv, env);
+  const mcp = await mcpMode(argv, env);
   if (mcp !== undefined) return mcp;
   const profiled = await profileMode(argv, env);
   if (profiled !== undefined) return profiled;
