@@ -55,6 +55,12 @@ export {
   tokenExpired,
 } from "./oauth.ts";
 export * from "./connectors.ts";
+export { createConnectorAuth, discoverOAuthServer, parseChallenge, withConnectorAuth } from "./oauth-connector.ts";
+export type { ConnectorAuth, ConnectorAuthDeps, ConnectorOAuthOptions, DiscoveredOAuth, InteractiveLogin, OAuthChallenge } from "./oauth-connector.ts";
+export { nodeCallbackPort } from "./oauth-callback.ts";
+export type { NodeCallbackOptions } from "./oauth-callback.ts";
+export { createMcpServer, permissionFor, serveLines } from "./serve.ts";
+export type { McpServeOptions, McpServer, McpServerInfo, ServeIo, ServeResponse } from "./serve.ts";
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

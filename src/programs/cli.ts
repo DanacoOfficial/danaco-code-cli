@@ -28,6 +28,14 @@ import type { ConfigFs, ServerScope } from "./config-discovery.ts";
 import { buildPolicyContext, resolveServer, selectServers } from "./policy.ts";
 import { openApprovalStore } from "./scopes.ts";
 import type { ApprovalStore } from "./scopes.ts";
+import type { Clock } from "../shared/index.ts";
+import type { SideEffects } from "../tools/tool.ts";
+import { createConnectorAuth } from "./oauth-connector.ts";
+import type { ConnectorOAuthOptions } from "./oauth-connector.ts";
+import { redactToken } from "./oauth.ts";
+import { createMcpServer, permissionFor, serveLines } from "./serve.ts";
+import type { McpServeOptions, ServeIo } from "./serve.ts";
+import type { NetworkPort } from "./transport-types.ts";
 
 /**
  * Zależności poleceń interfejsu wiersza poleceń: źródło środowiska, katalog roboczy, dostęp do plików,
@@ -222,7 +230,7 @@ function commandReset(deps: McpCliDeps): McpCommandResult {
 function commandServe(deps: McpCliDeps): McpCommandResult {
   return {
     code: 0,
-    lines: ["mcp serve: exposing Danaco Code tools over MCP (stdio); integrator attaches the server loop."],
+    lines: ["mcp serve: exposes Danaco Code tools over MCP (stdio); the server loop runs through runMcpCommandAsync."],
     data: { mode: "serve", transport: "stdio", cwd: deps.cwd },
   };
 }
@@ -260,6 +268,83 @@ function runMcpCommand(argv: string[], deps: McpCliDeps): McpCommandResult {
     default:
       return fail(`mcp: unknown subcommand ${JSON.stringify(sub ?? "")}`);
   }
+}
+
+/** Środowisko poleceń asynchronicznych: dostęp do OAuth (port sieciowy, zegar, opcje) oraz pętli serwera MCP. */
+interface McpAsyncRuntime {
+  oauth?: { network: NetworkPort; clock: Clock; options: ConnectorOAuthOptions };
+  serve?: { options: McpServeOptions; io: ServeIo };
+}
+
+const OAUTH_SERVER_KINDS: readonly string[] = ["http", "streamable-http", "sse", "ws"];
+const SIDE_EFFECTS: readonly SideEffects[] = ["read", "write", "exec", "network"];
+
+function findOAuthServer(deps: McpCliDeps, name: string): { url: string } | { error: string } {
+  const server = discoverServers({ cwd: deps.cwd, env: deps.env, fs: deps.fs }).servers.get(name);
+  if (server === undefined) return { error: `No MCP server named "${name}" is configured.` };
+  const spec = server.spec;
+  if (!OAUTH_SERVER_KINDS.includes(spec.kind) || !("url" in spec)) return { error: `MCP server "${name}" (${spec.kind}) does not use OAuth.` };
+  return { url: spec.url };
+}
+
+async function commandLogin(deps: McpCliDeps, parsed: ParsedArgs, runtime: McpAsyncRuntime): Promise<McpCommandResult> {
+  const name = parsed.positionals[0];
+  if (name === undefined || name === "") return fail("mcp login: a server name is required");
+  if (runtime.oauth === undefined) return fail("mcp login: OAuth is not available in this session");
+  const found = findOAuthServer(deps, name);
+  if ("error" in found) return fail(`mcp login: ${found.error}`);
+  const auth = createConnectorAuth(name, found.url, runtime.oauth);
+  const result = await auth.login();
+  if (!result.ok) return fail(`mcp login: ${result.error.code}: ${result.error.message}`);
+  return { code: 0, lines: [`Logged in to MCP server "${name}".`], data: { name, token: redactToken(result.value) } };
+}
+
+function commandLogout(deps: McpCliDeps, parsed: ParsedArgs, runtime: McpAsyncRuntime): McpCommandResult {
+  const name = parsed.positionals[0];
+  if (name === undefined || name === "") return fail("mcp logout: a server name is required");
+  if (runtime.oauth === undefined) return fail("mcp logout: OAuth is not available in this session");
+  const found = findOAuthServer(deps, name);
+  if ("error" in found) return fail(`mcp logout: ${found.error}`);
+  const removed = runtime.oauth.options.store.remove(name);
+  return removed.ok ? { code: 0, lines: [`Removed stored credentials for MCP server "${name}".`] } : fail(`mcp logout: ${removed.error}`);
+}
+
+function allowedEffects(args: string[]): SideEffects[] | string {
+  const at = args.indexOf("--allow");
+  if (at < 0) return [];
+  const raw = (args[at + 1] ?? "").split(",").map((item) => item.trim()).filter((item) => item !== "");
+  const unknown = raw.find((item) => !(SIDE_EFFECTS as readonly string[]).includes(item));
+  return unknown === undefined ? (raw as SideEffects[]) : `mcp serve: unknown side effect ${JSON.stringify(unknown)} in --allow`;
+}
+
+async function commandServeLoop(args: string[], runtime: McpAsyncRuntime): Promise<McpCommandResult> {
+  if (runtime.serve === undefined) return fail("mcp serve: the server runtime is not attached to this session");
+  const allowed = allowedEffects(args);
+  if (typeof allowed === "string") return fail(allowed);
+  const { options, io } = runtime.serve;
+  const permission = permissionFor(allowed);
+  const server = createMcpServer({ ...options, createContext: (signal) => ({ ...options.createContext(signal), permission }) });
+  const handled = await serveLines(server, io);
+  return { code: 0, lines: [`mcp serve: input closed after ${handled} message(s).`], data: { mode: "serve", transport: "stdio", handled, allowed } };
+}
+
+/**
+ * Obsługuje polecenia wymagające operacji asynchronicznych: `serve` (pętla serwera MCP, w której skutki
+ * uboczne narzędzi są dozwolone wyłącznie z listy flagi `--allow`, domyślnie żadne), `login` (logowanie
+ * OAuth connectora) oraz `logout` (usunięcie zapisanych poświadczeń). Pozostałe podpolecenia są obsługiwane
+ * synchronicznie przez `runMcpCommand`.
+ *
+ * @param argv Lista argumentów polecenia obejmująca nazwę podpolecenia oraz jego argumenty.
+ * @param deps Zależności poleceń przekazywane do obsługi podpolecenia.
+ * @param runtime Środowisko asynchroniczne: OAuth oraz pętla serwera MCP.
+ * @returns Wynik obsługi podpolecenia.
+ */
+async function runMcpCommandAsync(argv: string[], deps: McpCliDeps, runtime: McpAsyncRuntime): Promise<McpCommandResult> {
+  const [sub, ...rest] = argv;
+  if (sub === "serve") return commandServeLoop(rest, runtime);
+  if (sub === "login") return commandLogin(deps, parseArgs(rest), runtime);
+  if (sub === "logout") return commandLogout(deps, parseArgs(rest), runtime);
+  return runMcpCommand(argv, deps);
 }
 
 /**
@@ -307,8 +392,8 @@ function defaultMcpCliDeps(env: EnvSource, cwd: string): McpCliDeps {
   };
 }
 
-export { defaultConfigPathForScope, defaultMcpCliDeps, parseArgs, runMcpCommand };
-export type { McpCliDeps, McpCommandResult };
+export { defaultConfigPathForScope, defaultMcpCliDeps, parseArgs, runMcpCommand, runMcpCommandAsync };
+export type { McpAsyncRuntime, McpCliDeps, McpCommandResult };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

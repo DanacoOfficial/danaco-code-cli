@@ -20,7 +20,7 @@ import type { EnvSource } from "../config/index.ts";
 import type { JsonSchemaObject, ToolDefinition, ToolRegistry } from "../tools/tool.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import { err, systemClock } from "../shared/index.ts";
-import type { Clock } from "../shared/index.ts";
+import type { Clock, Result } from "../shared/index.ts";
 import { PROGRAMS } from "./keys.ts";
 import { StdioMcpConnection } from "./stdio-client.ts";
 import type { StdioServer } from "./stdio-client.ts";
@@ -35,6 +35,10 @@ import { createWsTransport } from "./transport-ws.ts";
 import { createIdeTransport } from "./transport-ide.ts";
 import { createSdkTransport, createInProcessRegistry } from "./transport-sdk.ts";
 import { createProxyTransport } from "./proxy.ts";
+import { createConnectorAuth, withConnectorAuth } from "./oauth-connector.ts";
+import type { ConnectorAuth, ConnectorOAuthOptions } from "./oauth-connector.ts";
+import { readOAuthConfig } from "./oauth.ts";
+import type { OAuthError, OAuthToken } from "./oauth.ts";
 import { resourceTools } from "./resources.ts";
 import type { McpClientProvider } from "./resources.ts";
 import { listAllPrompts, promptCommands } from "./prompts.ts";
@@ -91,6 +95,9 @@ interface ProgramConnectors {
   provider: McpClientProvider;
   settled(): Promise<void>;
   refresh(): Promise<string[]>;
+  login?(name: string, signal?: AbortSignal): Promise<Result<OAuthToken, OAuthError>>;
+  logout?(name: string): Result<void, string>;
+  oauthStatus?(): Record<string, unknown>[];
   close(): void;
 }
 
@@ -109,7 +116,10 @@ interface ConnectOptions {
   network?: NetworkPort;
   clock?: Clock;
   inProcess?: InProcessRegistry;
+  oauth?: ConnectorOAuthOptions;
 }
+
+const OAUTH_KINDS: readonly string[] = ["http", "streamable-http", "sse", "ws"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -348,6 +358,7 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
   };
   const stdioConnections: StdioMcpConnection[] = [];
   const networkClients = new Map<string, McpClient>();
+  const oauthByServer = new Map<string, ConnectorAuth>();
   const tools: string[] = [];
   const servers: ProgramServerStatus[] = [];
   const registrations: (() => Promise<void>)[] = [];
@@ -385,13 +396,19 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
   };
 
   const connectNetwork = async (name: string, spec: TransportSpec): Promise<void> => {
-    const transport = buildTransport(spec, deps);
+    let serverDeps = deps;
+    if (options.oauth !== undefined && "url" in spec && OAUTH_KINDS.includes(spec.kind)) {
+      const auth = createConnectorAuth(name, spec.url, { network: deps.network, clock: deps.clock, options: { ...options.oauth, config: options.oauth.config ?? readOAuthConfig(env) } });
+      oauthByServer.set(name, auth);
+      serverDeps = { ...deps, network: withConnectorAuth(deps.network, auth) };
+    }
+    const transport = buildTransport(spec, serverDeps);
     if (!transport.ok) {
       failures[name] = transport.error.message;
       servers.push({ name, kind: spec.kind, status: "failed", detail: transport.error.message });
       return;
     }
-    const client = createMcpClient(name, transport.value, deps);
+    const client = createMcpClient(name, transport.value, serverDeps);
     // Zdolności żądań serwera są rejestrowane przed `initialize`, aby obsługa była gotowa, gdy serwer
     // odezwie się zaraz po `notifications/initialized`, a nie trafiał na method-not-found.
     registerServerRequests(client, name, options);
@@ -457,6 +474,15 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
       tools.sort();
       return [...tools];
     },
+    login: async (name, signal) => {
+      const auth = oauthByServer.get(name);
+      return auth === undefined ? err({ code: "config", message: `no OAuth connector named ${JSON.stringify(name)}` }) : auth.login(signal);
+    },
+    logout: (name) => {
+      const auth = oauthByServer.get(name);
+      return auth === undefined ? err(`no OAuth connector named ${JSON.stringify(name)}`) : auth.logout();
+    },
+    oauthStatus: () => [...oauthByServer.values()].map((auth) => auth.status()),
     close: () => {
       for (const connection of stdioConnections) connection.close();
       for (const client of networkClients.values()) client.close();
