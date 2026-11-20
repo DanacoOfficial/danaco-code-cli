@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { defineGroup } from "../config/index.ts";
 const PLUGINS = defineGroup("PLUGINS", {
   DIRS: { kind: "list", fallback: [] },

@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Polityka ładowania serwerów MCP: listy dozwolonych i zabronionych łączą się z zatwierdzeniem
-// serwera projektu. Kolejność: zabroniony, poza listą dozwolonych, niezatwierdzony projekt,
-// wyłączony, a w pozostałych przypadkach ładowanie. Przy wątpliwości decyzja idzie na NIE.
+// serwera projektu. Kolejność kontroli: serwer zabroniony, serwer spoza listy dozwolonych, następnie
+// stan zatwierdzenia serwera projektu (wyłączony, odrzucony, oczekujący); w pozostałych przypadkach serwer jest ładowany.
 
 import type { EnvSource } from "../config/index.ts";
 import { readProgramsMcp } from "./mcp-keys.ts";

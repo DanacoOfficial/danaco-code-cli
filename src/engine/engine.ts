@@ -60,7 +60,7 @@ import {
   loadMarketplaces,
   registerPluginHooks,
 } from "../plugins/index.ts";
-import type { InitPluginView } from "../plugins/index.ts";
+import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts";
 import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
@@ -238,7 +238,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const marketplaces = loadMarketplaces(pluginValues.MARKETPLACES, pluginFs).registry;
   for (const tool of pluginModelTools({ registry: () => pluginHost.registry(), marketplaces })) registry.register(tool);
 
-  // Serwery MCP: dawna konfiguracja, projekt i serwery z pluginów; zgoda na żądania serwera domyślnie odmawia.
+  // Serwery MCP: pojedynczy plik konfiguracji, odkrywanie projektu i serwery z pluginów; żądania
+  // serwerów są domyślnie odrzucane.
   const denyConsent: ServerRequestConsent = { confirm: async () => false };
   const programs = await connectPrograms(registry, options.env, {
     cwd: options.cwd,
@@ -318,10 +319,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   hooks.bind(session);
   // Hooki pluginów rejestrują się w istniejącym rejestrze hooków; wykonanie samego działania
   // (polecenia) należy do sektora hooków i bramki uprawnień, dlatego domyślny runner przepuszcza.
+  // Uchwyty poprzedniej rejestracji są zwalniane przed kolejną, aby przeładowanie nie dublowało handlerów.
   const pluginHookRunner = (): undefined => undefined;
+  let pluginHookHandles: RegisteredPluginHooks[] = [];
   const registerPluginHookSpecs = (): void => {
-    for (const plugin of pluginHost.registry().plugins)
-      registerPluginHooks(hooks.registry, plugin.name, plugin.components.hookSpecs, { runner: pluginHookRunner });
+    for (const handle of pluginHookHandles) handle.dispose();
+    pluginHookHandles = pluginHost
+      .registry()
+      .plugins.map((plugin) =>
+        registerPluginHooks(hooks.registry, plugin.name, plugin.components.hookSpecs, { runner: pluginHookRunner }),
+      );
   };
   registerPluginHookSpecs();
   const notify = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "hooks" }));

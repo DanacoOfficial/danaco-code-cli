@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Narzędzie AgentStart: waliduje parametry uruchomienia, limity sesji i serwera oraz rozłączność
 // zakresów zapisu, tworzy wpis agenta z zadaniem w skrzynce i startuje proces w tle. Tryb FOLLOW
 // czeka w jednym wywołaniu na koniec tury.
@@ -95,6 +96,7 @@ interface StartParameters {
   worktree: boolean;
 }
 
+/** Waliduje pola wejścia `AgentStart` i uzupełnia wartości domyślne z ustawień. */
 function readParameters(input: Record<string, unknown>, context: ToolContext, settings: AgentsSettings): StartParameters {
   const task = textArgument(input, "task", true, settings.TASK_MIN_CHARS, settings.TASK_MAX_CHARS);
   const notify = choiceArgument(input, "notify", NOTIFY_VALUES, settings.NOTIFY_DEFAULT);
@@ -144,6 +146,7 @@ function buildRecord(store: AgentStore, number: number, parameters: StartParamet
   };
 }
 
+/** Sprawdza limity, zapisuje wpis agenta z zadaniem w skrzynce i uruchamia proces w tle; błąd startu usuwa wpis. */
 function launch(runtime: AgentsRuntime, parameters: StartParameters, nowMs: number): AgentRecord {
   const { store, settings, env } = runtime;
   checkLimits(runtime, parameters, nowMs);

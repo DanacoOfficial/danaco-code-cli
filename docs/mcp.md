@@ -1,4 +1,5 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Serwery MCP (src/programs)
 
 Podsystem łączy Danaco Code CLI z serwerami MCP, rejestruje ich narzędzia pod nazwą
@@ -7,13 +8,13 @@ Podsystem łączy Danaco Code CLI z serwerami MCP, rejestruje ich narzędzia pod
 identyfikatory, pilnuje limitów, rozsyła powiadomienia i obsługuje żądania serwera. Treść serwera jest
 danymi, nie instrukcją: serwer nie ma cichego dostępu do użytkownika ani do modelu.
 
-Katalog kodu: `/danaco-nexus/danaco-projects/engine-net-mcp/src/programs`.
+Katalog kodu: `src/programs`.
 
 ## Transporty
 
 Transport wybiera `buildTransport` po polu `kind` specyfikacji serwera.
 
-- **stdio** — dawny klient procesu potomnego (`stdio-client.ts`). Zachowane 1:1: mapowanie nazw,
+- **stdio** — klient procesu potomnego (`stdio-client.ts`). Zachowane 1:1: mapowanie nazw,
   paginacja `tools/list` przez `nextCursor`, `tools/list_changed`, odporność na awarię serwera
   (`failures`), `annotations.readOnlyHint` → `sideEffects: "read"`.
 - **http / streamable-http** — `transport-http.ts`. Kod HTTP mapuje się na `TransportError`
@@ -100,8 +101,8 @@ odezwie się zaraz po `notifications/initialized`.
 - `mcp remove` — usuwa serwer.
 - `mcp list` / `mcp get` — wypisuje serwery i szczegóły jednego.
 - `mcp reset-project-choices` — kasuje zapamiętane zatwierdzenia serwerów projektu.
-- `mcp serve` — tryb serwera po stronie klienta. Status `partial`: zwraca deskryptor stdio, pętli
-  serwera i kształtu wystawianych narzędzi integrator jeszcze nie wpiął.
+- `mcp serve` — tryb serwera po stronie klienta. Status `partial`: zwraca deskryptor stdio; pętla
+  serwera i kształt wystawianych narzędzi nie są jeszcze wpięte.
 
 ## Polecenie `/mcp`
 
@@ -130,7 +131,7 @@ autoryzacji; brak wpięcia nie daje żadnemu serwerowi cichego dostępu.
 
 ## Serwery wbudowane
 
-`builtin-servers.ts` eksportuje deskryptory serwerów wbudowanych (Playwright, Chrome) bez twardej
+`builtin-servers.ts` eksportuje deskryptory serwerów wbudowanych (`browser`, `chrome`) bez twardej
 zależności od dostawcy; klucz `DANACO_PROGRAMS_BUILTIN_SERVERS`. Status `partial`: deskryptory są
 obecne i testowane, lecz ścieżka łączenia ich jeszcze nie rejestruje.
 

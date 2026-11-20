@@ -106,8 +106,8 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Agenci w tle",
     program: "danaco-code-cli",
     description:
-      "Katalog pamięci definicji agentów odczytywanej i zapisywanej z kontrolą ścieżek; pusta wartość wyłącza pamięć.",
-    effect: "Zmiana obowiązuje od następnej sesji Code CLI.",
+      "Katalog pamięci definicji agentów. Wartość jest odczytywana do konfiguracji definicji agentów (pole memoryDir), lecz w bieżącym kodzie żaden moduł jej nie wykorzystuje.",
+    effect: "Zmiana nie ma obecnie skutku w działaniu kodu.",
     execution: "brak",
   },
   {
@@ -194,7 +194,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Agenci w tle",
     program: "danaco-code-cli",
     description:
-      "Domyślny tryb narzędzia Agent przy braku pola run_in_background: true uruchamia synchronicznie, false w tle.",
+      "Domyślny tryb narzędzia Agent przy braku pola run_in_background: wartość true uruchamia agenta synchronicznie, a wartość false w tle.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
@@ -205,7 +205,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Agenci w tle",
     program: "danaco-code-cli",
     description:
-      "Najdłuższy czas oczekiwania na wynik subagenta synchronicznego w sekundach; po nim wynik jest stopped.",
+      "Najdłuższy czas oczekiwania na wynik subagenta synchronicznego w sekundach; po jego upływie wynik otrzymuje status stopped.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
@@ -2099,7 +2099,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Nazwa modelu po stronie dostawcy przypisana w katalogu modeli do kodu f1 i etykiety Fable. Interfejs i dziennik posługują się kodem, a pełna nazwa trafia wyłącznie do żądania interfejsu API. Pusta wartość oznacza użycie wartości domyślnej.",
     effect:
-      "Katalog modeli jest składany z środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
+      "Katalog modeli jest składany ze środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
     execution: "brak",
   },
   {
@@ -2111,7 +2111,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Nazwa modelu po stronie dostawcy przypisana w katalogu modeli do kodu h1 i etykiety Haiku. Interfejs i dziennik posługują się kodem, a pełna nazwa trafia wyłącznie do żądania interfejsu API. Pusta wartość oznacza użycie wartości domyślnej.",
     effect:
-      "Katalog modeli jest składany z środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
+      "Katalog modeli jest składany ze środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
     execution: "brak",
   },
   {
@@ -2123,7 +2123,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Nazwa modelu po stronie dostawcy przypisana w katalogu modeli do kodu o1 i etykiety Opus. Interfejs i dziennik posługują się kodem, a pełna nazwa trafia wyłącznie do żądania interfejsu API. Pusta wartość oznacza użycie wartości domyślnej.",
     effect:
-      "Katalog modeli jest składany z środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
+      "Katalog modeli jest składany ze środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
     execution: "brak",
   },
   {
@@ -2135,7 +2135,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Nazwa modelu po stronie dostawcy przypisana w katalogu modeli do kodu s1 i etykiety Sonnet. Interfejs i dziennik posługują się kodem, a pełna nazwa trafia wyłącznie do żądania interfejsu API. Pusta wartość oznacza użycie wartości domyślnej.",
     effect:
-      "Katalog modeli jest składany z środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
+      "Katalog modeli jest składany ze środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
     execution: "brak",
   },
   {
@@ -2800,7 +2800,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pluginy",
     program: "danaco-code-cli",
     description:
-      "Katalog instalacji pluginów i lokalnych indeksów marketplace. Plugin z marketplace jest kopiowany tutaj, a jego katalog staje się kontenerem rozpoznawanym przy odkrywaniu. Tylda na początku oznacza katalog domowy konta.",
+      "Katalog instalacji pluginów. Każdy jego podkatalog z manifestem jest rozpoznawany przy odkrywaniu jako plugin z kontenera i wymaga wpisu na liście DANACO_PLUGINS_ENABLED. Tylda na początku oznacza katalog domowy konta.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ katalog jest odczytywany jednorazowo przy odkrywaniu pluginów.",
     execution: "brak",
@@ -2826,7 +2826,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Lista nazw pluginów włączanych z kontenerów (cache i marketplace), oddzielonych przecinkami. Wpis ma postać nazwy albo nazwa@marketplace; przedrostek - albo ! wyłącza, a ostatnie dopasowanie przeważa. Plugin spoza listy i spoza katalogów wskazanych wprost nie jest ładowany.",
     effect:
-      "Zmiana obowiązuje od następnej sesji albo po poleceniu przeładowania pluginów.",
+      "Zmiana obowiązuje od następnej sesji. Polecenie przeładowania pluginów ponownie odkrywa katalogi, lecz stosuje listę odczytaną przy starcie sesji.",
     execution: "brak",
   },
   {
@@ -2836,7 +2836,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pluginy",
     program: "danaco-code-cli",
     description:
-      "Lista znanych źródeł marketplace z indeksem pluginów, oddzielonych przecinkami. Indeks jest odczytywany lokalnie; pobranie z sieci przechodzi przez wstrzykiwany kanał sieciowy. Źródło na liście blokad nie jest brane pod uwagę.",
+      "Lista katalogów źródeł marketplace z indeksem pluginów, oddzielonych przecinkami. Indeks jest odczytywany lokalnie, a silnik niczego nie pobiera z sieci; bez portu instalatora instalacja zwraca wyłącznie plan. Podkatalogi z manifestem w tych katalogach są dodatkowo odkrywane jak pluginy z kontenera.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ wykaz marketplace jest budowany jednorazowo przy odkrywaniu pluginów.",
     execution: "brak",
@@ -2884,7 +2884,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Lista dozwolonych nazw serwerów MCP (polityka zarządzana), oddzielonych przecinkami. Lista pusta oznacza brak aktywnej listy dozwolonych, czyli każdy serwer jest dopuszczony. Gdy lista jest niepusta, serwer spoza niej nie jest ładowany. Lista zabronionych ma pierwszeństwo.",
+      "Lista dozwolonych nazw serwerów MCP (polityka zarządzana), oddzielonych przecinkami. Lista pusta oznacza brak aktywnej listy dozwolonych, czyli każdy serwer jest dopuszczony. Gdy lista jest niepusta, serwer spoza niej nie jest ładowany, z wyjątkiem serwera zarządzanego. Lista zabronionych ma pierwszeństwo.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ polityka serwerów jest rozstrzygana jednorazowo przy łączeniu z serwerami.",
     execution: "brak",
@@ -2896,7 +2896,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Ścieżka pliku JSON ze stanem zatwierdzeń serwerów z projektowego pliku .mcp.json, utrwalanym per katalog projektu. Serwer projektu bez zatwierdzenia i bez włączenia wszystkich serwerów projektu nie jest ładowany. Polecenie mcp reset-project-choices zeruje wybór. Tylda oznacza katalog domowy konta.",
+      "Ścieżka pliku JSON ze stanem zatwierdzeń serwerów z projektowego pliku .mcp.json, utrwalanym osobno dla każdego katalogu projektu. Serwer projektu bez zatwierdzenia i bez włączenia wszystkich serwerów projektu nie jest ładowany. Polecenie mcp reset-project-choices zeruje wybór. Tylda oznacza katalog domowy konta.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ magazyn zatwierdzeń jest otwierany jednorazowo przy łączeniu z serwerami.",
     execution: "brak",
@@ -2908,9 +2908,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Lista nazw serwerów wbudowanych do włączenia (na przykład browser, chrome), oddzielonych przecinkami. Serwer wbudowany jest ładowany tylko wtedy, gdy jego zasoby środowiska są dostępne; w przeciwnym razie jest pomijany z podaniem powodu. Lista pusta oznacza brak serwerów wbudowanych.",
+      "Lista nazw serwerów wbudowanych (na przykład browser, chrome), oddzielonych przecinkami. W bieżącym kodzie żaden moduł nie odczytuje tej wartości, a funkcja wyboru serwerów wbudowanych po nazwach nie ma wywołań.",
     effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ serwery wbudowane są wybierane jednorazowo przy łączeniu z serwerami.",
+      "Zmiana nie ma obecnie skutku w działaniu kodu.",
     execution: "brak",
   },
   {
@@ -2920,7 +2920,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Najdłuższy czas oczekiwania w milisekundach na odpowiedź serwera programu na żądania wysyłane po nawiązaniu połączenia, w tym na pobranie wykazu narzędzi i wywołanie narzędzia. Wartość 0 oznacza brak ograniczenia czasu.",
+      "Najdłuższy czas oczekiwania w milisekundach na odpowiedź serwera programu na żądania wysyłane po nawiązaniu połączenia, w tym na pobranie wykazu narzędzi i wywołanie narzędzia. Dla serwerów uruchamianych przez standardowe wejście i wyjście wartość 0 lub mniejsza oznacza brak ograniczenia czasu, a dla serwerów sieciowych wartość 0 lub mniejsza oznacza limit 60000 milisekund.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Po przekroczeniu czasu żądanie kończy się błędem z informacją o braku odpowiedzi w podanym czasie. Wartość niebędąca liczbą skończoną zostaje zastąpiona wartością domyślną.",
     execution: "brak",
@@ -3114,9 +3114,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Adres proxy łączników MCP (abstrakcja bez adresu dostawcy). Transport proxy kieruje przez ten adres ruch łącznika zdalnego. Brak wartości oznacza wyłączenie transportu proxy.",
+      "Adres proxy łączników MCP. W bieżącym kodzie żaden moduł nie odczytuje tej wartości; adres transportu proxy pochodzi z pola url wpisu serwera typu proxy.",
     effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ adres proxy jest odczytywany jednorazowo przy budowaniu łączników.",
+      "Zmiana nie ma obecnie skutku w działaniu kodu.",
     execution: "brak",
   },
   {
@@ -3138,7 +3138,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Wydania projektów",
     program: "danaco-project-release (danaco-managed-deploy --project, danaco-releases-retention.timer)",
     description:
-      "Liczba najnowszych wydań production projektu przechowywanych jako rollback. Dalsze wydania trafiają do kosza. Bieżące wydanie, wydanie docelowe cofnięcia oraz najnowsze wydania w liczbie określonej zmienną DANACO_PROJECT_RELEASES_RETENTION_PROTECTED pozostają zawsze. Wydanie trafia do kosza po przekroczeniu dowolnego z limitów: 90 dni albo 90 wydań.",
+      "Liczba najnowszych wydań production projektu przechowywanych jako rollback. Dalsze wydania trafiają do kosza. Bieżące wydanie, wydanie docelowe cofnięcia oraz najnowsze wydania w liczbie określonej zmienną DANACO_PROJECT_RELEASES_RETENTION_PROTECTED pozostają zawsze. Wydanie trafia do kosza po przekroczeniu dowolnego z limitów: liczby dni z DANACO_PROJECT_RELEASES_RETENTION_DAYS albo liczby wydań z tej zmiennej.",
     effect:
       "Zmiana obowiązuje od następnego wydania albo następnego przebiegu retencji.",
     execution: "brak",
@@ -3151,7 +3151,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Wydania projektów",
     program: "danaco-project-release (danaco-managed-deploy --project, danaco-releases-retention.timer)",
     description:
-      "Liczba dni przechowywania wydań production projektów w katalogu environments/production/releases, które służą jako rollback. Starsze wydania trafiają do kosza przy każdym wydaniu oraz codziennie za sprawą timera danaco-releases-retention.timer. Obowiązuje limit 90 dni albo 90 wydań.",
+      "Liczba dni przechowywania wydań production projektów w katalogu environments/production/releases, które służą jako rollback. Starsze wydania trafiają do kosza przy każdym wydaniu oraz codziennie za sprawą timera danaco-releases-retention.timer. Obowiązuje limit liczby dni z tej zmiennej albo liczby wydań z DANACO_PROJECT_RELEASES_RETENTION_COUNT.",
     effect:
       "Zmiana obowiązuje od następnego wydania albo następnego przebiegu retencji.",
     execution: "brak",
@@ -3201,7 +3201,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Harmonogram",
     program: "danaco-code-cli",
     description:
-      "Najwyższa długość nazwy zdarzenia wyzwalającego wybudzenie w narzędziu ScheduleWakeup.",
+      "Największa liczba znaków nazwy zdarzenia wyzwalającego wybudzenie w narzędziu ScheduleWakeup. Dłuższa nazwa jest odrzucana jako błędny argument. Wartość mniejsza niż 1 jest podnoszona do 1.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
@@ -3212,7 +3212,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Harmonogram",
     program: "danaco-code-cli",
     description:
-      "Najdalszy termin wybudzenia zlecanego przez ScheduleWakeup w sekundach; opóźnienie ponad tę wartość jest docinane.",
+      "Największe opóźnienie wybudzenia zlecanego przez ScheduleWakeup w sekundach. Większe opóźnienie jest ograniczane do tej wartości, a wartość mniejsza od DANACO_SCHEDULE_MIN_AHEAD_S jest podnoszona do tamtej.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
@@ -3223,7 +3223,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Harmonogram",
     program: "danaco-code-cli",
     description:
-      "Najbliższy termin wybudzenia zlecanego przez ScheduleWakeup w sekundach.",
+      "Najmniejsze opóźnienie wybudzenia zlecanego przez ScheduleWakeup w sekundach. Mniejsze opóźnienie jest podnoszone do tej wartości, a wartość mniejsza niż 1 jest podnoszona do 1.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
@@ -3234,7 +3234,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Harmonogram",
     program: "danaco-code-cli",
     description:
-      "Najwyższa długość polecenia dołączanego do wybudzenia w narzędziu ScheduleWakeup.",
+      "Największa liczba znaków pola prompt dołączanego do wybudzenia w narzędziu ScheduleWakeup. Dłuższy tekst jest odrzucany jako błędny argument. Wartość mniejsza niż 1 jest podnoszona do 1.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
@@ -3245,7 +3245,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Harmonogram",
     program: "danaco-code-cli",
     description:
-      "Najwyższa długość powodu wybudzenia w narzędziu ScheduleWakeup.",
+      "Największa liczba znaków pola reason, czyli powodu wybudzenia w narzędziu ScheduleWakeup. Dłuższy tekst jest odrzucany jako błędny argument. Wartość mniejsza niż 1 jest podnoszona do 1.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
@@ -3629,9 +3629,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Umiejętności",
     program: "danaco-code-cli",
     description:
-      "Największa liczba znaków opisu umiejętności, określona jako zmienna grupy umiejętności. Wartość domyślna 1024 jest równa domyślnemu limitowi funkcji wczytującej umiejętności. Silnik nie przekazuje jednak tej zmiennej do funkcji wczytującej, więc zmiana wartości nie wpływa na wczytywane opisy.",
+      "Największa liczba znaków opisu umiejętności wczytywanej z pliku SKILL.md. Dłuższy opis jest obcinany do tego limitu. Silnik przekazuje wartość funkcji wczytującej umiejętności przy tworzeniu silnika.",
     effect:
-      "Zmiana nie ma obecnie skutku w działaniu silnika, ponieważ żaden moduł nie odczytuje tej zmiennej.",
+      "Zmiana obowiązuje od następnej sesji, ponieważ umiejętności są wczytywane jednorazowo przy tworzeniu silnika. Wartość niebędąca liczbą skończoną zostaje zastąpiona wartością domyślną.",
     execution: "brak",
   },
   {
@@ -3641,7 +3641,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Umiejętności",
     program: "danaco-code-cli",
     description:
-      "Lista katalogów z umiejętnościami, oddzielonych przecinkami; spacje wokół pozycji są pomijane. Każdy podkatalog zawierający plik SKILL.md jest wczytywany jako umiejętność. Przy powtórzonej nazwie obowiązuje umiejętność z katalogu wymienionego wcześniej. Pusta lista oznacza brak umiejętności, a katalogi nieistniejące są pomijane. Gdy wczytano co najmniej jedną umiejętność, silnik rejestruje narzędzie umiejętności.",
+      "Lista katalogów z umiejętnościami, oddzielonych przecinkami; spacje wokół pozycji są pomijane. Każdy podkatalog zawierający plik SKILL.md jest wczytywany jako umiejętność. Przy powtórzonej nazwie obowiązuje umiejętność z katalogu wymienionego wcześniej. Pusta lista oznacza brak katalogów dodatkowych, a katalogi projektu i użytkownika są odkrywane niezależnie od niej. Katalogi nieistniejące są pomijane. Gdy wczytano co najmniej jedną umiejętność, silnik rejestruje narzędzie umiejętności.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ umiejętności są wczytywane jednorazowo przy tworzeniu silnika.",
     execution: "brak",
@@ -3653,9 +3653,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Umiejętności",
     program: "danaco-code-cli",
     description:
-      "Lista nazw umiejętności wyłączonych, oddzielonych przecinkami; skrót trybu off z mapy nadpisań umiejętności. Umiejętność z tej listy nie jest dostępna ani dla modelu, ani jako polecenie, a próba użycia daje czytelny komunikat. Pełna mapa trybów nadpisań pochodzi z ustawień.",
+      "Lista nazw umiejętności wyłączonych, oddzielonych przecinkami; wymusza tryb off w mapie nadpisań umiejętności. Umiejętność z tej listy nie jest dostępna ani dla modelu, ani jako polecenie, a próba użycia daje komunikat o wyłączeniu umiejętności. Silnik nie przekazuje mapy trybów z ustawień, więc ta lista jest jedynym źródłem nadpisań.",
     effect:
-      "Zmiana obowiązuje od następnej sesji albo po poleceniu przeładowania umiejętności.",
+      "Zmiana obowiązuje od następnej sesji, ponieważ lista jest odczytywana jednorazowo przy tworzeniu silnika; polecenie przeładowania umiejętności jej nie odświeża.",
     execution: "brak",
   },
   {
@@ -3906,8 +3906,8 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Zespół",
     program: "danaco-code-cli",
     description:
-      "Okres odpytywania skrzynki zespołu przez poller w milisekundach.",
-    effect: "Zmiana obowiązuje od następnej sesji Code CLI.",
+      "Okres odpytywania skrzynki zespołu w milisekundach, przewidziany jako odstęp pollera skrzynki. W bieżącym kodzie żaden moduł nie odczytuje tej wartości.",
+    effect: "Zmiana nie ma obecnie skutku w działaniu kodu.",
     execution: "brak",
   },
   {
@@ -4588,7 +4588,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia podstawowe",
     program: "danaco-code-cli",
     description:
-      "Nazwa narzędzia odczytu, którą komunikaty o przelewie wyniku podają jako sposób odczytania pełnej treści. Pusta wartość oznacza nazwę domyślną.",
+      "Nazwa narzędzia odczytu, którą komunikaty o nadwyżce wyniku podają jako sposób odczytania pełnej treści. Pusta wartość oznacza nazwę domyślną.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
@@ -5131,7 +5131,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia plików",
     program: "danaco-code-cli",
     description:
-      "Największy rozmiar pliku w bajtach, który narzędzia zapisu, edycji i edycji notatników wczytują i zapisują. Wynik większy od tego limitu jest odrzucany.",
+      "Największy rozmiar pliku w bajtach, który narzędzia zapisu, edycji i edycji notatników wczytują i zapisują. Wczytywany plik albo wynik zapisu większy od tego limitu jest odrzucany.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia. Przekroczenie limitu kończy wywołanie błędem o zbyt dużym rozmiarze.",
     execution: "brak",
@@ -5397,7 +5397,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia plików",
     program: "danaco-code-cli",
     description:
-      "Największa liczba stron dokumentu PDF, które odczyt zwraca jako obrazy PNG. Pominięte strony są wymienione w osobnej linii wyniku.",
+      "Największa liczba stron dokumentu PDF, które odczyt zwraca jako obrazy PNG. Pominięte strony są wymienione w osobnym wierszu wyniku.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
@@ -5639,7 +5639,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia git",
     program: "danaco-code-cli",
     description:
-      "Lista dodatkowych ścieżek chronionych, które narzędzie git traktuje jako chronione. Ścieżki względne są rozwiązywane względem katalogu roboczego, a znak tyldy na początku oznacza katalog domowy. Lista jest łączona ze ścieżkami ze zmiennej DANACO_TOOLS_FILES_PATHS_PROTECTED.",
+      "Lista dodatkowych ścieżek, które narzędzie git traktuje jako chronione. Ścieżki względne są rozwiązywane względem katalogu roboczego, a znak tyldy na początku oznacza katalog domowy. Lista jest łączona ze ścieżkami ze zmiennej DANACO_TOOLS_FILES_PATHS_PROTECTED.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia. Pozycje listy rozdziela się przecinkami, a puste pozycje są pomijane.",
     execution: "brak",
@@ -6110,7 +6110,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Największa liczba wierszy otoczenia, jaką wywołanie może zażądać w polu filter_context przy filtrowaniu wyjścia wyrażeniem regularnym. Pole oznacza liczbę wierszy przed i po każdym trafieniu.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość pola większa od sufitu kończy się błędem argumentu.",
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość pola większa od tego limitu kończy się błędem argumentu.",
     execution: "brak",
   },
   {
@@ -6158,7 +6158,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Największa wartość w sekundach pola grace_s akcji stop narzędzia Jobs, czyli czasu oczekiwania na zakończenie grupy procesów po wysłaniu sygnału, zanim zostanie użyty sygnał KILL.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole grace_s większe od sufitu kończy się błędem argumentu.",
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole grace_s większe od tego limitu kończy się błędem argumentu.",
     execution: "brak",
   },
   {
@@ -6253,7 +6253,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Limity czasu",
     program: "danaco-code-cli",
     description:
-      "Sufit czasu procesora w sekundach dla pojedynczego polecenia. Pole max_cpu_s podane w wywołaniu nie może go przekroczyć, a gdy wywołanie nie podaje limitu, stosowany jest ten sufit. Wartość 0 oznacza brak sufitu.",
+      "Górny limit czasu procesora w sekundach dla pojedynczego polecenia. Pole max_cpu_s podane w wywołaniu nie może go przekroczyć, a gdy wywołanie nie podaje limitu, stosowany jest ten limit. Wartość 0 oznacza brak górnego limitu.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
@@ -6265,7 +6265,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia powłoki",
     program: "danaco-code-cli",
     description:
-      "Sufit pamięci w megabajtach dla pojedynczego polecenia. Pole max_mem_mb podane w wywołaniu nie może go przekroczyć, a gdy wywołanie nie podaje limitu, stosowany jest ten sufit. Wartość 0 oznacza brak sufitu.",
+      "Górny limit pamięci w megabajtach dla pojedynczego polecenia. Pole max_mem_mb podane w wywołaniu nie może go przekroczyć, a gdy wywołanie nie podaje limitu, stosowany jest ten limit. Wartość 0 oznacza brak górnego limitu.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
@@ -6279,7 +6279,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Największa liczba wierszy, jaką wywołanie narzędzia Monitor może zażądać w polu max_lines.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole max_lines większe od sufitu kończy się błędem argumentu.",
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole max_lines większe od tego limitu kończy się błędem argumentu.",
     execution: "brak",
   },
   {
@@ -6315,7 +6315,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Największa wartość pola nice, którą wywołanie może podać w celu obniżenia priorytetu polecenia. Wartość 0 oznacza brak obniżenia priorytetu.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole nice większe od sufitu kończy się błędem argumentu.",
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole nice większe od tego limitu kończy się błędem argumentu.",
     execution: "brak",
   },
   {
@@ -6446,9 +6446,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia powłoki",
     program: "danaco-code-cli",
     description:
-      "Bezwzględny sufit liczby znaków wyjścia polecenia w jednym wyniku narzędzia. Ogranicza zarówno wartość domyślną DANACO_TOOLS_SHELL_OUTPUT_MAX_CHARS, jak i pole max_output_chars podawane w wywołaniu.",
+      "Bezwzględny górny limit liczby znaków wyjścia polecenia w jednym wyniku narzędzia. Ogranicza zarówno wartość domyślną DANACO_TOOLS_SHELL_OUTPUT_MAX_CHARS, jak i pole max_output_chars podawane w wywołaniu.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole max_output_chars większe od sufitu kończy się błędem argumentu.",
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole max_output_chars większe od tego limitu kończy się błędem argumentu.",
     execution: "brak",
   },
   {
@@ -6508,7 +6508,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Największa wartość w sekundach, jaką wywołanie może podać w polu timeout_s jako limit czasu całego polecenia. Wartość mniejsza od 1 jest traktowana jak 1.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole timeout_s większe od sufitu kończy się błędem argumentu.",
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole timeout_s większe od tego limitu kończy się błędem argumentu.",
     execution: "brak",
   },
   {
@@ -7301,7 +7301,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia sieci",
     program: "danaco-code-cli",
     description:
-      "Największy rozmiar jednej strony wyniku narzędzia Fetch w bajtach UTF-8, jaki może wskazać wywołujący argumentem max_bytes. Faktyczny limit jest mniejszą z wartości tej zmiennej oraz limitu wyniku DANACO_TOOLS_WEB_RESULT_MAX_CHARS pomniejszonego o stały zapas na linię sterującą, i nie spada poniżej najmniejszego rozmiaru strony.",
+      "Największy rozmiar jednej strony wyniku narzędzia Fetch w bajtach UTF-8, jaki może wskazać wywołujący argumentem max_bytes. Faktyczny limit jest mniejszą z wartości tej zmiennej oraz limitu wyniku DANACO_TOOLS_WEB_RESULT_MAX_CHARS pomniejszonego o stały zapas na wiersz sterujący, i nie spada poniżej najmniejszego rozmiaru strony.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -7421,7 +7421,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia sieci",
     program: "danaco-code-cli",
     description:
-      "Limit rozmiaru wyniku narzędzi sieci, wyrażony w znakach, z którego wyznaczany jest największy rozmiar strony wyniku narzędzia Fetch. Od tego limitu odejmowany jest zapas na linię sterującą stronicowania.",
+      "Limit rozmiaru wyniku narzędzi sieci, wyrażony w znakach, z którego wyznaczany jest największy rozmiar strony wyniku narzędzia Fetch. Od tego limitu odejmowany jest zapas na wiersz sterujący stronicowania.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -7575,7 +7575,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Workflow",
     program: "danaco-code-cli",
     description:
-      "Włącza journal workflow na dysku, który pozwala wznowić przebieg od pierwszego niezapisanego wywołania agent().",
+      "Włącza zapis dziennika workflow na dysku, który służy do wznowienia przebiegu od pierwszego niezapisanego wywołania agent(). Po wyłączeniu dziennik jest przechowywany wyłącznie w pamięci.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },

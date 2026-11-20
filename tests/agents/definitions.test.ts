@@ -181,7 +181,12 @@ test("loadDefinitionRegistry reads file definitions and merges built-ins", () =>
 });
 
 test("loadDefinitionRegistry drops built-ins when they are disabled", () => {
-  const registry = loadDefinitionRegistry({ DANACO_AGENT_DEFINITIONS_DIRS: tmpdir(), DANACO_AGENT_BUILTINS_DISABLE: "true" });
-  expect(registry.resolve("Explore")).toBeUndefined();
-  expect(registry.builtinsEnabled()).toBe(false);
+  const dir = mkdtempSync(join(tmpdir(), "danaco-defs-"));
+  try {
+    const registry = loadDefinitionRegistry({ DANACO_AGENT_DEFINITIONS_DIRS: dir, DANACO_AGENT_BUILTINS_DISABLE: "true" });
+    expect(registry.resolve("Explore")).toBeUndefined();
+    expect(registry.builtinsEnabled()).toBe(false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

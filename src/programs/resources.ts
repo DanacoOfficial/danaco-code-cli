@@ -31,7 +31,7 @@ interface ListedResource extends Resource {
   server: string;
 }
 
-// Ograniczenie liczby stron chroni przed serwerem, który w kółko oddaje ten sam kursor paginacji.
+// Ograniczenie liczby stron chroni przed serwerem, który wielokrotnie zwraca ten sam kursor paginacji.
 const MAX_RESOURCE_PAGES = 1000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -279,7 +279,7 @@ function readMcpResourceDirTool(provider: McpClientProvider): ToolDefinition {
       if (client === undefined) return errorResult(`MCP server ${server} is not connected.`);
       const listed = await listAllResources(client, { signal: context.signal });
       if (!listed.ok) return errorResult(`resources/list failed: ${listed.error.message}`);
-      const under = listed.value.filter((resource) => resource.uri === uri || resource.uri.startsWith(uri));
+      const under = listed.value.filter((resource) => resource.uri.startsWith(uri));
       const lines = under.map((resource) => `- ${resource.uri} (${resource.name})`);
       const text = lines.length > 0 ? lines.join("\n") : `No resources found under ${uri}.`;
       return { view: viewModel(markdown(text)), text, data: { resources: under } };

@@ -7,7 +7,7 @@
 // trwały magazyn zatwierdzeń w pamięci i w pliku z prawami 0600.
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -102,6 +102,23 @@ describe("fileApprovalStore", () => {
     expect(store.reject("/p", "s").ok).toBe(true);
     const reopened = fileApprovalStore(path);
     expect([...reopened.snapshot("/p").rejected]).toEqual(["s"]);
+    const corrupt = join(root, "corrupt-approvals.json");
+    writeFileSync(corrupt, "{ not json");
+    expect([...fileApprovalStore(corrupt).snapshot("/p").approved]).toEqual([]);
+  });
+});
+
+describe("fileApprovalStore with a non-object file", () => {
+  test("a JSON array file is treated as missing data and replaced by an object on write", () => {
+    const path = join(root, "array-approvals.json");
+    writeFileSync(path, JSON.stringify([{ approved: ["stray"], rejected: [] }]));
+    const store = fileApprovalStore(path);
+    expect([...store.snapshot("0").approved]).toEqual([]);
+    expect([...store.snapshot("/p").approved]).toEqual([]);
+    expect(store.approve("/p", "srv").ok).toBe(true);
+    const persisted: unknown = JSON.parse(readFileSync(path, "utf8"));
+    expect(Array.isArray(persisted)).toBe(false);
+    expect(persisted).toEqual({ "/p": { approved: ["srv"], rejected: [] } });
   });
 });
 

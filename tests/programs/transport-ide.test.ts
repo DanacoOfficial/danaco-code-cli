@@ -185,9 +185,11 @@ test("nieobsługiwany wariant transportu IDE jest odrzucany", () => {
 test("sse-ide ze złym schematem adresu jest odrzucany", () => {
   const built = createIdeTransport({ kind: "sse-ide", url: "ws://127.0.0.1/sse" }, deps(netWith()));
   expect(built.ok).toBe(false);
+  if (!built.ok) expect(built.error.code).toBe("config");
 });
 
 test("ws-ide ze złym schematem adresu jest odrzucany", () => {
   const built = createIdeTransport({ kind: "ws-ide", url: "http://127.0.0.1/mcp" }, deps(netWith()));
   expect(built.ok).toBe(false);
+  if (!built.ok) expect(built.error.code).toBe("config");
 });

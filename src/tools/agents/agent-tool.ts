@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Narzędzie Agent: jedno wywołanie obejmuje subagenta synchronicznego i w tle, fork, izolację,
 // budżet, limity zagnieżdżenia oraz opcjonalny schemat wyjścia. Launcher, bramka spawnu i rejestr
 // definicji wchodzą jako porty (A3, A2, A5), więc moduł nie powiela logiki demona.
@@ -110,7 +111,7 @@ function resolveModel(toolInput: AgentToolInput, limits: AgentToolLimits, settin
   return resolved !== undefined && resolved.length > 0 ? resolved : "inherit";
 }
 
-/** Zwraca definicję pasującą do typu subagenta; nieznany typ zostawia dotychczasowe zachowanie (rola = typ). */
+/** Zwraca definicję pasującą do typu subagenta; dla typu nieznanego zwraca `undefined`, a rola przyjmuje nazwę typu. */
 function resolveDefinition(registry: DefinitionRegistry | undefined, subagentType: string | undefined): AgentDefinition | undefined {
   if (registry === undefined || subagentType === undefined) return undefined;
   return registry.resolve(subagentType);

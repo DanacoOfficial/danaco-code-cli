@@ -8,7 +8,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { err, ok } from "../../src/shared/index.ts";
@@ -164,13 +164,25 @@ describe("token requests", () => {
     expect(unauth.ok).toBe(false);
     if (!unauth.ok) expect(unauth.error.code).toBe("unauthorized");
     const bad = await exchangeCode(deps({ network: network(() => response(500, "")) }), server, { code: "C", redirectUri: "r", verifier: "V" });
+    expect(bad.ok).toBe(false);
     if (!bad.ok) expect(bad.error.code).toBe("network");
     const thrown = await exchangeCode(
       deps({ network: { fetch: async () => { throw new Error("down"); }, connectWebSocket: async () => err({ code: "network", message: "x" }) } }),
       server,
       { code: "C", redirectUri: "r", verifier: "V" },
     );
+    expect(thrown.ok).toBe(false);
     if (!thrown.ok) expect(thrown.error.code).toBe("network");
+  });
+
+  test("a failure while reading the token response body is returned as a network error", async () => {
+    const unreadable: HttpResponsePort = { status: 200, header: () => undefined, text: () => Promise.reject(new Error("connection reset")), stream: () => undefined };
+    const result = await exchangeCode(deps({ network: network(() => unreadable) }), server, { code: "C", redirectUri: "r", verifier: "V" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("network");
+      expect(result.error.message).toContain("connection reset");
+    }
   });
 });
 
@@ -285,5 +297,23 @@ describe("configuration and token store", () => {
     expect(fileTokenStore(corrupt).get("s")).toBeUndefined();
     const absent = join(root, "gone.json");
     expect(fileTokenStore(absent).get("s")).toBeUndefined();
+  });
+
+  test("a token file holding a JSON array is discarded and tokens are written as an object", () => {
+    const path = join(root, "array-tokens.json");
+    writeFileSync(path, JSON.stringify([{ accessToken: "stray" }]));
+    const store = fileTokenStore(path);
+    expect(store.get("0")).toBeUndefined();
+    expect(store.set("srv", { accessToken: "AT" }).ok).toBe(true);
+    const persisted: unknown = JSON.parse(readFileSync(path, "utf8"));
+    expect(Array.isArray(persisted)).toBe(false);
+    expect(persisted).toEqual({ srv: { accessToken: "AT" } });
+  });
+
+  test("a key inherited from the object prototype never yields a token", () => {
+    const path = join(root, "proto-tokens.json");
+    expect(memoryTokenStore().get("constructor")).toBeUndefined();
+    expect(memoryTokenStore({ srv: { accessToken: "AT" } }).get("toString")).toBeUndefined();
+    expect(fileTokenStore(path).get("constructor")).toBeUndefined();
   });
 });

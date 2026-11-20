@@ -1,4 +1,6 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+
 # Agenci (src/agents, src/tools/agents)
 
 Podsystem subagentów i agentów w tle doprowadzony do parytetu z referencją 2.1.323 i rozbudowany:
@@ -12,8 +14,8 @@ Jedno wywołanie wybiera tryb i parametry bez wielu rund (`src/tools/agents/agen
 - `prompt` — samowystarczalne zadanie (wymagane).
 - `subagent_type` — typ albo nazwa definicji agenta (domyślnie `general-purpose`).
 - `run_in_background` — `true` uruchamia w tle (wynik przez `AgentResult`), `false` synchronicznie
-  (wynik wraca do rozmowy ze statusem `completed`). Domyślnie tło, chyba że ustawiono
-  `DANACO_AGENT_SYNC_DEFAULT`.
+  (wynik wraca do rozmowy ze statusem `completed`). Domyślnie tło; wartość domyślną zmienia na
+  tryb synchroniczny ustawienie `DANACO_AGENT_SYNC_DEFAULT`.
 - `fork` — dziecko jako gałąź rozmowy rodzica bez podniesienia uprawnień (domyślnie `false`).
 - `isolation` — `stdio`, `worktree` albo `remote`.
 - `cwd`, `model`, `effort` (poziom bezwzględny `low..max` albo `lower`/`higher` względem rodzica),

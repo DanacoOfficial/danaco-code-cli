@@ -187,7 +187,7 @@ const reloadPlugins: Command = {
 const skillDoctor: Command = {
   name: "skill-doctor",
   aliases: [],
-  description: "Sprawdza nagłówki umiejętności i wypisuje pliki z zepsutym frontmatter.",
+  description: "Sprawdza nagłówki frontmatter umiejętności i wypisuje pliki z uszkodzonym nagłówkiem.",
   argumentHint: "",
   kind: "local",
   run: (_args, ctx) => ({ text: skillDoctorReport(runSkillDoctor(skillDirectoriesFromEnv(ctx.cwd, process.env))) }),

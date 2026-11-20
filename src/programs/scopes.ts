@@ -5,10 +5,9 @@
 //
 // Zakresy i zatwierdzanie serwerów MCP z projektowego .mcp.json: listy włączeń i wyłączeń,
 // automatyczne zatwierdzenie całego projektu oraz trwały magazyn decyzji per katalog projektu.
-// Serwer projektu bez zatwierdzenia nie jest ładowany, a rozstrzyganie przy wątpliwości idzie na NIE.
+// Serwer projektu bez zatwierdzenia nie jest ładowany; brak decyzji oznacza stan oczekujący.
 
-import { mkdirSync } from "node:fs";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { homedir } from "node:os";
 import { err, ok, writeFileAtomicSync } from "../shared/index.ts";
@@ -112,7 +111,7 @@ function loadApprovalData(path: string): ApprovalData {
   }
   try {
     const parsed: unknown = JSON.parse(text);
-    return typeof parsed === "object" && parsed !== null ? (parsed as ApprovalData) : {};
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as ApprovalData) : {};
   } catch {
     return {};
   }

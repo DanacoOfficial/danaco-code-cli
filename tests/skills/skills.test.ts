@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { loadSkills, parseFrontmatter } from "../../src/skills/loader.ts";
-import { skillTool, skillsListing } from "../../src/skills/tool.ts";
+import { skillText, skillTool, skillsListing } from "../../src/skills/tool.ts";
 
 let workspace = "";
 
@@ -69,6 +69,14 @@ test("the Skill tool returns the skill text with its base directory and substitu
   expect(unknown.isError).toBe(true);
   expect(tool.description).toContain("- review: Przegląd: zmiany");
   expect(skillsListing([])).toBe("");
+});
+
+test("skillText inserts the arguments and the directory verbatim, without replacement patterns", () => {
+  const base = { name: "s", description: "d", directory: "/d$&x", allowedTools: [] };
+  const withToken = skillText({ ...base, body: "Dir ${DANACO_SKILL_DIR}, args $ARGUMENTS." }, "q$&r$'s");
+  expect(withToken).toBe("Base directory for this skill: /d$&x\n\nDir /d$&x, args q$&r$'s.");
+  const appended = skillText({ ...base, body: "Body" }, "q$&r$'s");
+  expect(appended).toBe("Base directory for this skill: /d$&x\n\nBody\n\nARGUMENTS: q$&r$'s");
 });
 
 test("the Danaco plugin skills on this server load with names and descriptions", () => {

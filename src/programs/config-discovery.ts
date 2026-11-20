@@ -5,7 +5,8 @@
 //
 // Wyszukiwanie i parsowanie konfiguracji serwerów MCP: projektowy plik .mcp.json oraz plik
 // wskazany zmienną DANACO_PROGRAMS_CONFIG. Wpisy z zakresów user, project i local są scalane,
-// a zakres niższy nadpisuje wyższy; serwery pochodzące z projektu są oznaczane do zatwierdzenia.
+// przy czym zakres węższy (local, następnie project) nadpisuje szerszy (user); serwery pochodzące
+// z projektu są oznaczane do zatwierdzenia.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -179,7 +180,7 @@ function defaultScopes(cwd: string, env: EnvSource): ScopeInput[] {
   return scopes;
 }
 
-/** Scala serwery z zakresów user, project i local; zakres niższy nadpisuje wyższy po nazwie. */
+/** Scala serwery z zakresów user, project i local; zakres węższy nadpisuje szerszy po nazwie serwera. */
 function discoverServers(options: DiscoveryOptions): DiscoveryResult {
   const fs = options.fs ?? defaultConfigFs;
   const inputs = options.scopes ?? defaultScopes(options.cwd, options.env);

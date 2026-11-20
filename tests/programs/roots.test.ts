@@ -51,6 +51,7 @@ describe("roots handler", () => {
   it("maps paths to file URIs and drops duplicates and empties", () => {
     const roots = scopedRoots(["/a", "/a", "", "/b"]);
     expect(roots.map((root) => root.uri)).toHaveLength(2);
+    expect(roots.every((root) => root.uri.startsWith("file://"))).toBe(true);
   });
 
   it("sanitizes roots by removing invalid uris and duplicates while keeping names", () => {

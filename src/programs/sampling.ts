@@ -16,7 +16,7 @@ const JSON_RPC_INVALID_PARAMS = -32602;
 const REQUEST_REJECTED = -32001;
 const CONSENT_SUMMARY_LIMIT = 200;
 
-// Górny pułap `maxTokens` uzupełnienia, gdy integrator nie poda własnego; wartość do przeniesienia do konfiguracji.
+// Domyślny górny pułap `maxTokens` uzupełnienia, stosowany, gdy integrator nie poda własnego (`maxTokensCap`).
 const SAMPLING_MAX_TOKENS_CAP = 8192;
 
 /** Kanał uzupełnienia modelu; wstrzykiwany przez integratora (wywołanie modelu Code CLI). */

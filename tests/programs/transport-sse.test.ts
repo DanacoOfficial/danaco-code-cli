@@ -236,6 +236,7 @@ test("parseUrl odrzuca niepoprawny adres i zły schemat", () => {
 test("isLoopbackHost rozpoznaje host pętli zwrotnej", () => {
   expect(isLoopbackHost(new URL("http://127.0.0.1:9/x"))).toBe(true);
   expect(isLoopbackHost(new URL("http://localhost/x"))).toBe(true);
+  expect(isLoopbackHost(new URL("http://[::1]/x"))).toBe(true);
   expect(isLoopbackHost(new URL("http://app.localhost/x"))).toBe(true);
   expect(isLoopbackHost(new URL("http://example.com/x"))).toBe(false);
 });
@@ -258,6 +259,7 @@ test("createSseTransport odrzuca adres o złym schemacie", () => {
   const fc = fakeClock();
   const built = createSseTransport({ kind: "sse", url: "ws://127.0.0.1/x" }, deps(net, fc.clock, limits()));
   expect(built.ok).toBe(false);
+  if (!built.ok) expect(built.error.code).toBe("config");
 });
 
 test("otwarcie odbiera kanał żądań i dostarcza wiadomości serwera", async () => {

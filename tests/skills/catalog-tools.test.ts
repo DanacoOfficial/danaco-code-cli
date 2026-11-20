@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { expect, test } from "bun:test";
 import {
   catalogTools,
@@ -54,6 +55,12 @@ test("SuggestSkills ranks by term overlap and ignores short terms", async () => 
   const tool = suggestSkillsTool(skills, overrides);
   expect(names(await tool.run({ task: "help me write code now" }, {} as never))).toEqual(["coding"]);
   expect(names(await tool.run({ task: "no overlap at all zz" }, {} as never))).toEqual([]);
+});
+
+test("SuggestSkills keeps words with diacritics intact when matching terms", async () => {
+  const polish = [skill("deploy", { description: "zażółć gęślą jaźń" }), skill("other", { description: "unrelated" })];
+  const tool = suggestSkillsTool(polish, undefined);
+  expect(names(await tool.run({ task: "Gęślą" }, {} as never))).toEqual(["deploy"]);
 });
 
 test("ProposeSkills derives a slug and echoes the context", async () => {

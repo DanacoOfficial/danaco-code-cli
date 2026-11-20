@@ -4,7 +4,8 @@
 // Version: 1.1.0
 //
 // Narzędzie TaskStop: zatrzymuje jedno albo wiele zadań, ustawiając status cancelled z opcjonalnym
-// powodem w historii; domyka parytet rodziny Task* z referencją (alias KillShell/KillBash).
+// powodem w historii; domyka parytet rodziny Task* z referencją, w której TaskStop ma aliasy
+// KillShell i KillBash (aliasy nie są tu rejestrowane).
 
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 import type { KeyValueEntry } from "../../view/index.ts";

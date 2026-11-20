@@ -2,6 +2,11 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy klienta MCP: korelacja żądań z odpowiedziami po identyfikatorze, inicjalizacja, mapowanie
+// błędów, limit rozmiaru wyniku, obsługa powiadomień i żądań serwera, limit czasu, przerwanie
+// oraz zamknięcie połączenia.
+
 import { expect, test } from "bun:test";
 import { ok, err } from "../../src/shared/index.ts";
 import type { Result } from "../../src/shared/index.ts";
@@ -78,6 +83,7 @@ const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0
 test("byteLength measures UTF-8 bytes and treats undefined as empty", () => {
   expect(byteLength(undefined)).toBe(0);
   expect(byteLength({ a: 1 })).toBe(7);
+  expect(byteLength("ą")).toBe(4);
 });
 
 test("a request is correlated to its response by id and returns the result", async () => {
@@ -170,6 +176,21 @@ test("a server request is answered by its handler, and an unknown one yields met
   expect(refused.error?.code).toBe(-32601);
 });
 
+test("a server request handler that throws is answered with a JSON-RPC internal error", async () => {
+  const transport = new FakeTransport();
+  const client = createMcpClient("fake", transport, deps());
+  void client.request("ping");
+  await tick();
+  client.handleServerRequest("roots/list", async () => {
+    throw new Error("handler failure");
+  });
+  transport.deliver({ jsonrpc: "2.0", id: 77, method: "roots/list" });
+  await tick();
+  const answer = transport.sent.find((message) => "id" in message && message.id === 77) as { error?: { code: number; message: string } };
+  expect(answer.error?.code).toBe(-32603);
+  expect(answer.error?.message).toContain("handler failure");
+});
+
 test("a request without an answer times out on the injected clock", async () => {
   const timers = fakeClock();
   const client = createMcpClient("fake", new FakeTransport(), { limits: { connectTimeoutMs: 0, callTimeoutMs: 500, maxOutputBytes: 0 }, network, clock: timers.clock });
@@ -198,6 +219,7 @@ test("a failure to open or send the transport surfaces as a transport error", as
   const failing = createMcpClient("fake", openFail, deps());
   const openResult = await failing.request("tools/list");
   expect(openResult.ok).toBe(false);
+  if (!openResult.ok) expect(openResult.error.code).toBe("connect_timeout");
   const sendFail = new FakeTransport();
   sendFail.sendResult = err({ code: "network", message: "no send" });
   const client = createMcpClient("fake", sendFail, deps());

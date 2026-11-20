@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy trybu ultraplan: budowa układu z dociskiem liczby kontekstów, tryb teleport, przypadki
+// Testy trybu ultraplan: budowa układu z ograniczeniem liczby kontekstów, tryb teleport, przypadki
 // błędne oraz wykonanie i scalenie na mocku WorkflowScriptApi.
 
 import { describe, expect, test } from "bun:test";
@@ -34,7 +34,7 @@ function completion(text: string, status: AgentCompletion["status"] = "completed
   };
 }
 
-/** Mock portu WorkflowScriptApi; zapisuje prompty i odpowiada echem. */
+/** Mock portu WorkflowScriptApi; zapisuje prompty i domyślnie odpowiada tekstem "done". */
 function fakeApi(agentImpl?: (prompt: string) => AgentCompletion): { api: WorkflowScriptApi; prompts: string[] } {
   const prompts: string[] = [];
   const api: WorkflowScriptApi = {

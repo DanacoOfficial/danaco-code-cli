@@ -2,8 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Limity narzędzia Agent: konfigurowalna głębokość zagnieżdżenia, współbieżność i liczba agentów na
-// sesję oraz rozwiązanie wysiłku lower/higher względem rodzica, jak w referencji.
+// sesję oraz rozwiązanie wysiłku lower/higher względem rodzica, jak w pierwowzorze.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
