@@ -321,16 +321,27 @@ const RESUME_NOTE =
 const KEPT_MESSAGES_NOTE =
   "The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.";
 
-/** `resume` kończy treść poleceniem kontynuacji bez pytań (kompakcja automatyczna). */
+/** `resume` kończy treść poleceniem kontynuacji bez pytań (kompakcja automatyczna); `toolsUsed` to nazwy narzędzi użytych w rozmowie. */
 interface SummaryNotes {
   headTruncated: boolean;
   resume: boolean;
   kept: boolean;
+  toolsUsed: readonly string[];
 }
 
-/** Treść wiadomości ze streszczeniem (`Sde`) z notami pierwowzoru. */
+const TOOLS_USED_TAG = "tools-used-before-summary";
+const READABLE_TOOL_NAME = /^[A-Za-z0-9_.:-]{1,256}$/;
+const UNREADABLE_TOOL_NAME = "unreadable-tools-used-before-summary";
+
+/** Blok `Z2n` pierwowzoru: nazwy narzędzi w kolejności podanej, nazwa spoza wzorca zastępowana znacznikiem. */
+function toolsUsedBlock(names: readonly string[]): string {
+  const listed = names.map((name) => (READABLE_TOOL_NAME.test(name) ? name : UNREADABLE_TOOL_NAME)).join(", ");
+  return `<system-reminder>\n<${TOOLS_USED_TAG}>${listed}</${TOOLS_USED_TAG}>\n</system-reminder>`;
+}
+
+/** Treść wiadomości ze streszczeniem (`Sde`) z listą użytych narzędzi i notami pierwowzoru. */
 function summaryMessageText(reply: string, notes: SummaryNotes): string {
-  let text = `${CONTINUATION_LEAD}\n\n${formatSummary(reply)}`;
+  let text = `${CONTINUATION_LEAD}\n\n${toolsUsedBlock(notes.toolsUsed)}\n${formatSummary(reply)}`;
   if (notes.headTruncated) text += `\n\n${HEAD_TRUNCATED_NOTE}`;
   if (notes.resume) text += `\n${RESUME_NOTE}`;
   if (notes.kept) text += `\n\n${KEPT_MESSAGES_NOTE}`;
@@ -360,5 +371,6 @@ export {
   partialSummaryPrompt,
   summaryMessageText,
   summaryPrompt,
+  toolsUsedBlock,
 };
 export type { PartialDirection, SummaryNotes };

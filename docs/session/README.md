@@ -81,7 +81,7 @@ zdarzenie nie skleiło się z jego resztą.
 | `toolEnd` | wynik narzędzia od razu jako wpis `user` z `sourceToolAssistantUUID`, zanim pętla wyśle kolejne żądanie; kolejne wyniki tej samej odpowiedzi są dalszymi wpisami tej samej wiadomości, a wiadomość `user` z wynikami przejmuje te wpisy |
 | bloki dołączone do zapisanej wiadomości `user` | wpis `user` z dodanymi blokami (`origin: {"kind": "task-notification"}`, przy kontynuacji `{"kind": "auto-continuation"}` z `isMeta: true`) |
 | koniec tury | `system`/`turn_duration` z `turn`, `end`, `durationMs`, `messageCount` |
-| kompakcja rozmowy | `system`/`compact_boundary` z `parentUuid: null`, `logicalParentUuid`, `compactMetadata`, potem `user` z `isCompactSummary: true` |
+| kompakcja rozmowy (automatyczna, `/compact`, częściowa) | `system`/`compact_boundary` z `parentUuid: null`, `logicalParentUuid` (liść przed granicą) i `compactMetadata` z wyniku kompakcji (`trigger` `auto` albo `manual`, `preTokens`, `messagesSummarized`), potem wiadomości nowej historii w jej kolejności: `user` ze streszczeniem i `isCompactSummary: true` oraz wiadomości zachowane dosłownie (początek tury z `turn` po przeindeksowaniu tur); zapis wywołuje reakcja po kompakcji `afterCompaction` w `src/engine/engine.ts` |
 | `/rename`, tytuł z hooka, tytuł gałęzi | `custom-title` ze źródłem `user`, `hook`, `branch` |
 | start sesji i zmiana modelu | `model` |
 | zmiana trybu uprawnień | `permission-mode` |

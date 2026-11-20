@@ -4,11 +4,11 @@
 // Version: 1.1.0
 //
 // Test potoku pamięci i kompakcji: sesja Code CLI wysyła żądania do zaślepki bramy, która rejestruje
-// prompt systemowy, wiadomości i `usage`. Testy `todo` są kryteriami odbioru agentów wdrożenia A–D
-// z dokumentu /danaco-nexus/danaco-projects/danaco-code/docs/memory/memory-compaction-wiring.md;
-// bloki agentów rozdzielają testy bazowe, aby usuwanie bloków w równoległych gałęziach nie kolidowało.
+// prompt systemowy, wiadomości i `usage`; katalogi sesji, pamięci i kont bramy leżą w katalogu tymczasowym.
 
 import { afterEach, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { promptTooLong, startPipelineSession, systemText } from "./gateway-stub.ts";
 import type { PipelineSession } from "./gateway-stub.ts";
 
@@ -33,6 +33,13 @@ test("zaślepka rejestruje żądanie sesji z instrukcjami projektu w prompcie sy
   const usage = (settled[0]!["payload"] as { usage: Record<string, unknown> }).usage;
   expect(usage["input_tokens"]).toBe(1200);
   expect(usage["output_tokens"]).toBe(5);
+});
+
+test("dziennik żądań i księga zużycia bramy sesji potoku trafiają do katalogu kont w katalogu tymczasowym", async () => {
+  session = await startPipelineSession(() => undefined);
+  await session.engine.send("wiadomość", {}, new AbortController().signal);
+  expect(existsSync(join(session.root, "accounts", "logs", "requests.log"))).toBe(true);
+  expect(existsSync(join(session.home, ".danaco", "accounts"))).toBe(false);
 });
 
 test("zaślepka hooków zapisuje hook Stop zakończonej tury", async () => {

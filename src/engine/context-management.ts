@@ -6,16 +6,20 @@
 // Czyszczenie starych wyników narzędzi po powrocie z bezczynności: edycja serwera
 // `clear_tool_uses_20250919` w polu `context_management` z betą, wyłączenie edycji po odrzuceniu
 // przez API z ponowieniem żądania oraz mikrokompakcja historii, gdy edycja serwera jest niedostępna.
+// Treść wyników narzędzi natywnych z doręczeń czyści się po stronie klienta, bo edycja serwera
+// obejmuje wyłącznie bloki `tool_result`.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
-import { applyMicrocompact, planMicrocompact, resolveCoreConfig } from "../core/index.ts";
+import { applyMicrocompact, planMicrocompact, resolveCoreConfig, toolUseIds } from "../core/index.ts";
 import type { ContentBlock as CoreBlock, ConversationMessage } from "../core/index.ts";
 import { ApiError } from "../sdk/errors.ts";
 import type { MessageStreamResult } from "../sdk/messages.ts";
 import type { ContentBlockParam, ContextEdit, MessageCreateParams, MessageParam } from "../sdk/types.ts";
+import { deliveredResults, replaceDelivered } from "./delivered-results.ts";
+import type { DeliveredResult } from "./delivered-results.ts";
 
 const TOOL_CLEARING = defineGroup("CONTEXT", {
   TOOL_CLEARING: { kind: "string", fallback: "on" },
@@ -118,15 +122,37 @@ function withoutEdits(params: MessageCreateParams, drop: (edit: ContextEdit) => 
   return kept.length > 0 ? { ...rest, betas: kept } : rest;
 }
 
+/** `refs` zastępują treść bloków `tool_result`, a `delivered` treść wyników narzędzi natywnych w doręczeniach. */
 interface ClearedResults {
   readonly clearedIds: ReadonlySet<string>;
   readonly refs: ReadonlyMap<string, string>;
+  readonly delivered: ReadonlyMap<string, string>;
+}
+
+/** Próg, zachowane wywołania i zakres czyszczenia: wszystkie wyniki albo tylko treści doręczeń. */
+interface ClearingPolicy {
+  readonly keepRecent: number;
+  readonly minSavedTokens: number;
+  readonly deliveredOnly: boolean;
+  readonly minToolUses: number;
 }
 
 /** Te same wyniki wyczyszczone w kopii wiadomości żądania; pozostałe pola bloków zostają. */
 function clearedMessages(messages: MessageParam[], cleared: ClearedResults): MessageParam[] {
-  const next = applyMicrocompact(messages.map(toConversation), cleared.clearedIds, cleared.refs);
-  return next.map((message, index) => fromConversation(message, messages[index]!));
+  const next = applyMicrocompact(messages.map(toConversation), cleared.clearedIds, cleared.refs).map((message, index) => fromConversation(message, messages[index]!));
+  if (cleared.delivered.size === 0) return next;
+  const copies = next.map((message) => (typeof message.content === "string" ? message : { ...message, content: [...message.content] }));
+  replaceDelivered(copies, cleared.delivered);
+  return copies;
+}
+
+/** Do planu treść wyniku pracy natywnej zastępuje potwierdzenie w `tool_result`, więc rozmiar i stan wyczyszczenia odpowiadają doręczeniu. */
+function planningView(history: readonly MessageParam[], delivered: ReadonlyMap<string, DeliveredResult>): ConversationMessage[] {
+  return history.map((message) => {
+    if (typeof message.content === "string" || delivered.size === 0) return toConversation(message);
+    const content = message.content.map((block) => (block.type === "tool_result" && delivered.has(block.tool_use_id) ? { ...block, content: delivered.get(block.tool_use_id)!.text } : block));
+    return toConversation({ ...message, content });
+  });
 }
 
 function toConversation(message: MessageParam): ConversationMessage {
@@ -197,37 +223,62 @@ function createContextManagement(options: ContextManagementOptions): ContextMana
   const editAvailable = (model: string): boolean => mode() === "on" && !fieldRejected && !refusedModels.has(model);
 
   /** Pełne treści wyczyszczonych wyników zostają w katalogu sesji; błąd zapisu daje tekst zastępczy pierwowzoru. */
-  const persist = (clearedIds: ReadonlySet<string>): Map<string, string> => {
+  const persist = (texts: ReadonlyMap<string, string>): Map<string, string> => {
     const refs = new Map<string, string>();
     const directory = join(options.directory(), RESULTS_DIRECTORY);
-    for (const message of history)
-      for (const block of blocksOf(message.content)) {
-        if (block.type !== "tool_result" || !clearedIds.has(block.tool_use_id) || typeof block.content !== "string") continue;
-        try {
-          if (refs.size === 0) mkdirSync(directory, { recursive: true, mode: 0o700 });
-          const path = join(directory, block.tool_use_id.replace(/[^\w-]/g, "_") + ".txt");
-          writeFileSync(path, block.content, { mode: 0o600 });
-          refs.set(block.tool_use_id, persistedReference(path));
-        } catch {
-          continue;
-        }
+    for (const [id, text] of texts) {
+      try {
+        mkdirSync(directory, { recursive: true, mode: 0o700 });
+        const path = join(directory, id.replace(/[^\w-]/g, "_") + ".txt");
+        writeFileSync(path, text, { mode: 0o600 });
+        refs.set(id, persistedReference(path));
+      } catch {
+        continue;
       }
+    }
     return refs;
   };
 
-  const microcompact = (): ClearedResults | undefined => {
+  const resultTexts = (ids: ReadonlySet<string>): Map<string, string> => {
+    const texts = new Map<string, string>();
+    for (const message of history)
+      for (const block of blocksOf(message.content))
+        if (block.type === "tool_result" && ids.has(block.tool_use_id) && typeof block.content === "string") texts.set(block.tool_use_id, block.content);
+    return texts;
+  };
+
+  /** Wiadomości zachowują tożsamość obiektów, więc zapis transkryptu nie dopisuje ich ponownie. */
+  const microcompact = (policy: ClearingPolicy): ClearedResults | undefined => {
     const config = resolveCoreConfig(options.env);
-    const plan = planMicrocompact(history.map(toConversation), {
-      keepRecent: config.microcompactKeepRecent,
-      minSavedTokens: config.microcompactMinSavedTokens,
-      imageTokens: config.microcompactImageTokens,
-      isCompactable: (name) => COMPACTABLE_TOOLS.has(name),
-    });
+    const delivered = deliveredResults(history);
+    const view = planningView(history, delivered);
+    const isCompactable = (name: string, id: string): boolean => COMPACTABLE_TOOLS.has(name) && (!policy.deliveredOnly || delivered.has(id));
+    if (toolUseIds(view, isCompactable).length < policy.minToolUses) return undefined;
+    const plan = planMicrocompact(view, { keepRecent: policy.keepRecent, minSavedTokens: policy.minSavedTokens, imageTokens: config.microcompactImageTokens, isCompactable });
     if (plan === null) return undefined;
-    const cleared = { clearedIds: plan.clearedIds, refs: persist(plan.clearedIds) };
-    history.splice(0, history.length, ...clearedMessages(history, cleared));
-    options.record("context.microcompact", { toolsCleared: plan.clearedIds.size, toolsKept: plan.keptIds.size, keepRecent: config.microcompactKeepRecent, tokensSaved: plan.tokensSaved, trigger: "idle" });
+    const classic = new Set([...plan.clearedIds].filter((id) => !delivered.has(id)));
+    const native = new Map([...plan.clearedIds].flatMap((id) => (delivered.has(id) ? [[id, delivered.get(id)!.text] as const] : [])));
+    const cleared: ClearedResults = { clearedIds: classic, refs: persist(resultTexts(classic)), delivered: persist(native) };
+    const next = applyMicrocompact(history.map(toConversation), cleared.clearedIds, cleared.refs);
+    next.forEach((message, index) => {
+      const content = message.message?.content;
+      if (content !== undefined && content !== history[index]!.content) history[index]!.content = content as MessageParam["content"];
+    });
+    replaceDelivered(history, cleared.delivered);
+    const payload = { toolsCleared: plan.clearedIds.size, toolsKept: plan.keptIds.size, keepRecent: policy.keepRecent, tokensSaved: plan.tokensSaved, trigger: "idle" };
+    options.record("context.microcompact", native.size === 0 ? payload : { ...payload, deliveredCleared: native.size });
     return cleared;
+  };
+
+  const localPolicy = (): ClearingPolicy => {
+    const config = resolveCoreConfig(options.env);
+    return { keepRecent: config.microcompactKeepRecent, minSavedTokens: config.microcompactMinSavedTokens, deliveredOnly: false, minToolUses: 0 };
+  };
+
+  /** Doręczenia czyści klient według reguł edycji serwera: próg wywołań, liczba zachowanych i minimalna oszczędność. */
+  const deliveredPolicy = (): ClearingPolicy => {
+    const keys = readGroup(TOOL_CLEARING, options.env);
+    return { keepRecent: keys.TOOL_CLEARING_KEEP, minSavedTokens: keys.TOOL_CLEARING_CLEAR_AT_LEAST_TOKENS, deliveredOnly: true, minToolUses: keys.TOOL_CLEARING_KEEP + TRIGGER_MARGIN };
   };
 
   const onReturn = (model: string, idle: IdleReturn): void => {
@@ -240,9 +291,10 @@ function createContextManagement(options: ContextManagementOptions): ContextMana
     if (editAvailable(model)) {
       returned = idle;
       options.record("context.tool_clearing", { mode: current, model, idleSeconds: idle.idleSeconds });
+      microcompact(deliveredPolicy());
       return;
     }
-    microcompact();
+    microcompact(localPolicy());
   };
 
   const recover = (failure: unknown, params: MessageCreateParams): MessageCreateParams | undefined => {
@@ -254,7 +306,7 @@ function createContextManagement(options: ContextManagementOptions): ContextMana
       options.notify(`The API does not support clear_tool_uses_20250919 on ${params.model}. Code CLI stops sending it to that model until the process ends and clears old tool results on its own after idle periods.`);
     } else fieldRejected = true;
     returned = undefined;
-    const cleared = microcompact();
+    const cleared = microcompact(localPolicy());
     const next = kind === "field" ? withoutEdits(params, () => true) : withoutEdits(params, (edit) => edit.type === "clear_tool_uses_20250919");
     if (cleared === undefined || params.messages === history) return next;
     return { ...next, messages: clearedMessages(params.messages, cleared) };

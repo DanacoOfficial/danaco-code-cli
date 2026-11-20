@@ -96,6 +96,7 @@ import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts"
 import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled, memberName } from "../config/index.ts";
 import { openInstructions } from "./instructions.ts";
+import { segmentTexts } from "../memory/instructions.ts";
 import type { InstructionsView } from "./instructions.ts";
 import { composeSystemPrompt } from "../cache/system-blocks.ts";
 import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from "../core/prompt-assembly.ts";
@@ -315,9 +316,10 @@ function withholdUnloaded(registry: ToolRegistry, catalog: StartCatalog): void {
 /**
  * Wyłącznie treść systemowa Danaco; literał tożsamości toru subskrypcji dokłada sektor SDK jako
  * pierwszy blok `system`. Część stała leży przed markerem granicy, katalog roboczy i platforma za
- * nim, a instrukcje projektu (`DANACO.md`) na końcu, o ile istnieją; marker usuwa plan cache.
+ * nim, a instrukcje projektu (`DANACO.md`) na końcu, o ile istnieją, segmentami T0, T1 i T2 w osobnych
+ * blokach; marker usuwa plan cache.
  */
-function systemPrompt(keys: EngineKeys, cwd: string, instructions = "", boundaryMarker = SYSTEM_PROMPT_DYNAMIC_BOUNDARY): string {
+function systemPrompt(keys: EngineKeys, cwd: string, instructions: string | readonly string[] = "", boundaryMarker = SYSTEM_PROMPT_DYNAMIC_BOUNDARY): string {
   return composeSystemPrompt({ stable: [keys.systemPrompt], dynamic: [`Working directory: ${cwd}\nPlatform: ${process.platform}`], instructions }, boundaryMarker);
 }
 
@@ -608,7 +610,13 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     now: () => Date.now(),
   });
   // Wynik narzędzia na ścieżce pod katalogiem roboczym niesie instrukcje zagnieżdżone, wczytane raz do kompakcji.
-  const execute = instructions.nested(hooks.wrapExecute(toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables()), { confirm, notify }), history);
+  const executeTool = toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables());
+  // Zapis pliku pamięci narzędziem Write albo Edit przechodzi lint pamięci przed wykonaniem, jak w pierwowzorze.
+  const linted = async (call: ToolCall, signal: AbortSignal): Promise<ToolOutcome> => {
+    const refused = memory.lintToolWrite(call.name, call.input);
+    return refused === undefined ? executeTool(call, signal) : { content: refused, isError: true };
+  };
+  const execute = instructions.nested(hooks.wrapExecute(linted, { confirm, notify }), history);
   const signals = loopSignals(session.id);
   const recorded = store.follow(signals, history, turnRecords);
   const inbox = new DeliveryInbox({
@@ -696,7 +704,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const turnRequest = () => ({
     model,
     maxTokens: keys.maxTokens,
-    system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(styledSystemBase(keys, outputStyle), toolCatalog) }, options.cwd, instructions.text(), cacheKeys.boundaryMarker),
+    system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(styledSystemBase(keys, outputStyle), toolCatalog) }, options.cwd, segmentTexts(instructions.segments()), cacheKeys.boundaryMarker),
     tools: catalogWire(wireTools(registry), toolCatalog),
   });
   const requestBase = (signal: AbortSignal): RequestBase => ({
@@ -870,7 +878,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     turns: () => driver.turns(),
     memory,
     async close(reason) {
-      await memory.close();
+      await memory.close(options.entrypoint !== "terminal");
       disconnectOperator();
       compactor.close();
       operatorSessions.close(operatorDirectory);

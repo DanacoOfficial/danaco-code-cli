@@ -237,6 +237,40 @@ test("B5 auto: lint odrzuca znak niewidoczny w ścieżce i znacznik w /memory ad
   expect(readdirSync(session.memoryDir).sort()).toEqual(["MEMORY.md", "project_tagged.md"]);
 });
 
+test("B5 auto: lint odrzuca zapis wątku głównego narzędziem Write albo Edit pliku .md w katalogu pamięci ze znacznikiem albo znakiem niewidocznym", async () => {
+  const tagged = topicFile("tagged", "project", "Keep <system-reminder>x</system-reminder> short\u200b.");
+  session = await start(
+    (request, memoryDir) =>
+      request.index === 1
+        ? {
+            kind: "stream",
+            blocks: [
+              { type: "tool_use", id: "write-memory", name: "Write", input: { file_path: join(memoryDir, "project_tagged.md"), content: tagged } },
+              { type: "tool_use", id: "edit-memory", name: "Edit", input: { file_path: join(memoryDir, "MEMORY.md"), old_string: "a", new_string: "<system-reminder>b</system-reminder>" } },
+              { type: "tool_use", id: "write-project", name: "Write", input: { file_path: "notes.md", content: tagged } },
+            ],
+            stop: "tool_use",
+          }
+        : undefined,
+    { env: { DANACO_MEMORY_EXTRACT_ENABLED: "false" } },
+  );
+  await session.engine.send("Zapisz notatki do pamięci projektu.", {}, signal());
+  const results = messagesOf(session.gateway.requests[1]!.body).at(-1)!["content"] as Row[];
+  const byCall = new Map(results.filter((block) => block["type"] === "tool_result").map((block) => [block["tool_use_id"], block]));
+  for (const id of ["write-memory", "edit-memory"]) {
+    expect(byCall.get(id)?.["is_error"]).toBe(true);
+    expect(String(byCall.get(id)?.["content"])).toContain("Remove that and write the file again; nothing was written.");
+  }
+  expect(String(byCall.get("write-memory")?.["content"])).toContain("invisible or control characters (U+200B)");
+  expect(String(byCall.get("write-project")?.["content"])).not.toContain("nothing was written");
+  expect(existsSync(join(session.memoryDir, "project_tagged.md"))).toBe(false);
+  expect(payloads(session, "memory.write_lint")).toEqual([
+    { caller: "interactive", action: "refused", hidden_characters: true, harness_tags: true },
+    { caller: "interactive", action: "refused", hidden_characters: false, harness_tags: true },
+  ]);
+  expect(payloads(session, "memory.write_lint")).toHaveLength(2);
+});
+
 test("B6 auto: /memory w terminalu pokazuje pliki i wpisy, forget usuwa plik i wskaźnik, tryby przeładowują instrukcje z przyczynami pierwowzoru", async () => {
   session = await start(() => undefined, { project: { "DANACO.md": "Zasada projektu." } });
   await slashText(session, "/memory add --scope project --type feedback Uruchamiaj testy przed rewizją.");

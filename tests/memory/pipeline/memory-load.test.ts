@@ -245,7 +245,7 @@ test("A5 load: narzędzie na ścieżce w podkatalogu dołącza zagnieżdżony DA
   expect(resultText(3).length).toBeLessThan(41000);
 });
 
-test("A6 load: limit pliku max(40000, okno x 0,05 x 4) i sumy max(120000, limit) daje komunikat Operatora i zdarzenie dziennika", async () => {
+test("A6 load: limit pliku max(40000, okno x 0,05 x znaki na token) i sumy max(120000, limit) daje komunikat Operatora i zdarzenie dziennika", async () => {
   const views: ViewModel[] = [];
   const policy = mkdtempSync(join(tmpdir(), "danaco-memory-policy-"));
   temporary.push(policy);
@@ -264,12 +264,12 @@ test("A6 load: limit pliku max(40000, okno x 0,05 x 4) i sumy max(120000, limit)
   await small.close();
   session = undefined;
   const large = await open({
-    env: { DANACO_MODEL_UNKNOWN_WINDOW_TOKENS: "1000000", DANACO_ENGINE_MODEL: "danaco-sonnet-4-6" },
+    env: { DANACO_ENGINE_MODEL: "danaco-opus-4-8" },
     project: { "DANACO.md": "y".repeat(200001), "AGENTS.md": "z".repeat(45000) },
   });
   await send(large, "wiadomość");
   expect(journalOf(large, "memory.instructions_limit")).toEqual([
-    { limitChars: 200000, totalLimitChars: 200000, totalChars: 245001, filesOverLimit: [join(large.cwd, "DANACO.md")], totalOverLimit: false },
+    { limitChars: 150000, totalLimitChars: 150000, totalChars: 245001, filesOverLimit: [join(large.cwd, "DANACO.md")], totalOverLimit: false },
   ]);
 });
 
@@ -299,7 +299,7 @@ test("A7 load: memory.instructions_loaded w dzienniku i hook InstructionsLoaded 
   expect(initial?.["byType"]).toEqual({ User: 1, Project: 2, Local: 0, Managed: 0, AutoMem: 0 });
 });
 
-test("A8 load: instructions.segments() dzieli pliki na T0, T1, T2, a prompt systemowy niesie je w tej kolejności", async () => {
+test("A8 load: instructions.segments() dzieli pliki na T0, T1, T2, a prompt systemowy niesie je w tej kolejności w osobnych blokach", async () => {
   const current = await open({
     home: { ".danaco/DANACO.md": "Segment użytkownika." },
     project: { "DANACO.md": "Segment projektu.", "DANACO.local.md": "Segment lokalny." },
@@ -313,7 +313,9 @@ test("A8 load: instructions.segments() dzieli pliki na T0, T1, T2, a prompt syst
   expect(segments.T0?.hash).toMatch(/^[0-9a-f]{64}$/);
   const text = system(current, 0);
   expect(inOrder(text, [segments.T0?.text ?? "-", segments.T1?.text ?? "-", segments.T2?.text ?? "-"])).toBe(true);
-  expect(text).toContain(current.engine.instructions.text());
+  const blocks = (current.gateway.requests[0]!.body["system"] as Row[]).map((block) => String(block["text"]));
+  expect(blocks.slice(-3)).toEqual([`Project instructions:\n\n${segments.T0?.text}`, segments.T1?.text ?? "-", segments.T2?.text ?? "-"]);
+  expect(blocks.slice(-3).join("\n\n")).toBe(`Project instructions:\n\n${current.engine.instructions.text()}`);
 });
 
 test("A9 load: MEMORY.md z DANACO_MEMORY_DIR jako AutoMem T2 obcięty do 200 wierszy i 25000 bajtów; AUTO_ENABLED=false wyłącza", async () => {

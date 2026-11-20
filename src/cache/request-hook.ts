@@ -42,7 +42,7 @@ function systemInput(system: MessageCreateParams["system"], boundaryMarker: stri
   if (system === undefined) return { parts: [], instructionBlocks: new Set() };
   if (typeof system !== "string") return { parts: system.map((block: TextBlockParam) => block.text), instructionBlocks: new Set() };
   const parsed = parseSystemPrompt(system, boundaryMarker);
-  return { parts: parsed.parts, instructionBlocks: new Set(parsed.instructions === undefined ? [] : [parsed.instructions]) };
+  return { parts: parsed.parts, instructionBlocks: new Set(parsed.instructions) };
 }
 
 /** Wiadomość roli `system` jest wpisem api_system pierwowzoru. */

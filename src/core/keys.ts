@@ -41,7 +41,7 @@ const MODEL = defineGroup("MODEL", {
   PRICING_REFRESH_S: { kind: "number", fallback: 3600 },
   CACHE_DISABLED_FAMILIES: { kind: "list", fallback: [] },
   CACHE_DISABLED_MODELS: { kind: "list", fallback: [] },
-  UNKNOWN_WINDOW_TOKENS: { kind: "number", fallback: 200000 },
+  UNKNOWN_WINDOW_TOKENS: { kind: "number", fallback: 1000000 },
   STANDARD_WINDOW_TOKENS: { kind: "number", fallback: 200000 },
   OUTPUT_DEFAULT_TOKENS: { kind: "number", fallback: 32000 },
   OUTPUT_UPPER_TOKENS: { kind: "number", fallback: 128000 },

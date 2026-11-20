@@ -38,26 +38,29 @@ const JOIN = "\n\n";
 
 /** Nagłówek części z instrukcjami projektu w napisie promptu systemowego. */
 const INSTRUCTIONS_HEADER = "Project instructions:";
+/** Wiersz rozdzielający segmenty instrukcji (T0, T1, T2) w napisie; plan cache zdejmuje go jak marker granicy. */
+const SEGMENT_SEPARATOR = "\n__INSTRUCTIONS_SEGMENT_BOUNDARY__\n";
 
 interface SystemPromptParts {
   stable: readonly string[];
   dynamic: readonly string[];
-  instructions?: string;
+  instructions?: string | readonly string[];
 }
 
+/** `instructions` to segmenty instrukcji projektu w kolejności; pierwszy zaczyna się nagłówkiem. */
 interface ParsedSystemPrompt {
   parts: string[];
-  instructions: string | undefined;
+  instructions: string[];
 }
 
 /**
  * Marker granicy stoi w osobnym wierszu, jak w pierwowzorze; instrukcje projektu zaczynają się
- * nagłówkiem za częścią dynamiczną.
+ * nagłówkiem za częścią dynamiczną, a każdy segment trafia do osobnego bloku.
  */
 function composeSystemPrompt(parts: SystemPromptParts, boundaryMarker: string): string {
   const head = parts.stable.join(JOIN) + "\n" + boundaryMarker + "\n" + parts.dynamic.join(JOIN);
-  const instructions = parts.instructions ?? "";
-  return instructions.trim() === "" ? head : head + JOIN + INSTRUCTIONS_HEADER + JOIN + instructions;
+  const segments = (typeof parts.instructions === "string" ? [parts.instructions] : (parts.instructions ?? [])).filter((segment) => segment.trim() !== "");
+  return segments.length === 0 ? head : head + JOIN + INSTRUCTIONS_HEADER + JOIN + segments.join(SEGMENT_SEPARATOR);
 }
 
 function boundaryLine(text: string, marker: string): { start: number; end: number } | undefined {
@@ -76,14 +79,13 @@ function boundaryLine(text: string, marker: string): { start: number; end: numbe
 /** Odwrotność `composeSystemPrompt`; napis bez markera daje jedną część. */
 function parseSystemPrompt(text: string, boundaryMarker: string): ParsedSystemPrompt {
   const line = boundaryLine(text, boundaryMarker);
-  if (line === undefined) return { parts: [text], instructions: undefined };
+  if (line === undefined) return { parts: [text], instructions: [] };
   const before = text.slice(0, line.start).replace(/\n$/, "");
   const rest = text.slice(line.end).replace(/^\n/, "");
   const header = rest.indexOf(JOIN + INSTRUCTIONS_HEADER + JOIN);
   const dynamic = header === -1 ? rest : rest.slice(0, header);
-  const instructions = header === -1 ? undefined : rest.slice(header + JOIN.length);
-  const parts = [before, boundaryMarker, dynamic, ...(instructions === undefined ? [] : [instructions])];
-  return { parts, instructions };
+  const instructions = header === -1 ? [] : rest.slice(header + JOIN.length).split(SEGMENT_SEPARATOR);
+  return { parts: [before, boundaryMarker, dynamic, ...instructions], instructions };
 }
 
 function splitStatic(text: string, separator: string | undefined): string[] {
@@ -169,5 +171,5 @@ function systemBlocksToParams(blocks: readonly SystemBlock[], options: { caching
   });
 }
 
-export { INSTRUCTIONS_HEADER, cacheControlFor, composeSystemPrompt, parseSystemPrompt, splitStatic, splitSystemBlocks, systemBlocksToParams, wireTtl };
+export { INSTRUCTIONS_HEADER, SEGMENT_SEPARATOR, cacheControlFor, composeSystemPrompt, parseSystemPrompt, splitStatic, splitSystemBlocks, systemBlocksToParams, wireTtl };
 export type { CacheScope, ParsedSystemPrompt, SystemBlock, SystemPromptParts, SystemSplit, SystemSplitOptions };

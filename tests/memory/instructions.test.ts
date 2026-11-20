@@ -94,6 +94,14 @@ test("frontmatter paths become conditional globs and a universal glob means no c
   expect(parseFrontmatter("plain")).toEqual({ content: "plain" });
 });
 
+test("frontmatter paths written as a string split on commas outside braces and expand braces, as in the original", () => {
+  expect(parseFrontmatter("---\npaths: src/**\n---\nbody")).toEqual({ content: "body", paths: ["src"] });
+  expect(parseFrontmatter("---\npaths: \"src/**, test/{unit,e2e}/*.ts\"\n---\nbody").paths).toEqual(["src", "test/unit/*.ts", "test/e2e/*.ts"]);
+  expect(parseFrontmatter("---\npaths: [\"{a,b}/x.md\", c.md]\n---\nbody").paths).toEqual(["a/x.md", "b/x.md", "c.md"]);
+  expect(parseFrontmatter("---\npaths:\n  - lib/**, docs/*.md\n---\nbody").paths).toEqual(["lib", "docs/*.md"]);
+  expect(parseFrontmatter("---\npaths: \"**\"\n---\nbody")).toEqual({ content: "body" });
+});
+
 test("loading follows the hierarchy, honours imports with depth and cycle protection and reports withheld files", async () => {
   const fs = fakeFs({
     "/managed/DANACO.md": "managed rules",

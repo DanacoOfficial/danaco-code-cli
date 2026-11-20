@@ -156,27 +156,83 @@ function parseImports(text: string, filePath: string, homeDir: string): readonly
   return [...found];
 }
 
-/** Samo "**" w polu paths oznacza brak warunku, więc reguła jest bezwarunkowa. */
+const BRACE_RESULTS = 1000;
+const BRACE_BYTES = 4194304;
+
+/** Podział po przecinkach leżących poza nawiasami klamrowymi; puste części odpadają. */
+function splitOutsideBraces(text: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (const char of text) {
+    if (char === "," && depth === 0) {
+      parts.push(current.trim());
+      current = "";
+      continue;
+    }
+    if (char === "{") depth++;
+    if (char === "}") depth--;
+    current += char;
+  }
+  parts.push(current.trim());
+  return parts.filter((part) => part !== "");
+}
+
+/** Rozwinięcie nawiasów klamrowych w budżecie pierwowzoru (`$u`); po jego przekroczeniu wzorzec zostaje bez rozwinięcia. */
+function expandBraces(pattern: string, budget: { results: number; bytes: number }): string[] {
+  if (!pattern.includes("{")) return [pattern];
+  const done: string[] = [];
+  const pending = [pattern];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    const match = /^([^{]*)\{([^}]+)\}(.*)$/.exec(next);
+    if (!match) {
+      done.push(next);
+      continue;
+    }
+    const options = (match[2] ?? "").split(",").map((option) => option.trim());
+    budget.bytes -= next.length;
+    const count = done.length + pending.length + options.length;
+    if (budget.bytes < 0 || count > budget.results || count * pattern.length > budget.bytes) return [pattern];
+    for (let index = options.length - 1; index >= 0; index--) pending.push((match[1] ?? "") + (options[index] ?? "") + (match[3] ?? ""));
+  }
+  budget.results -= done.length;
+  budget.bytes -= done.length * pattern.length;
+  return done;
+}
+
+function unquoted(text: string): string {
+  return text.trim().replace(/^["']|["']$/g, "");
+}
+
+/**
+ * Wartość `paths` jak `ia` pierwowzoru: lista, lista w nawiasach albo napis, każdy element dzielony po
+ * przecinkach poza nawiasami klamrowymi i rozwijany. Samo "**" oznacza brak warunku, więc reguła jest
+ * bezwarunkowa.
+ */
 function parseFrontmatter(text: string): { content: string; paths?: readonly string[] } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
   if (!match) return { content: text };
   const content = text.slice(match[0].length);
   const body = match[1] ?? "";
   const pathsLine = /^paths:[ \t]*(.*)$/m.exec(body);
-  const inlineList = pathsLine?.[1]?.trim() ?? "";
+  const scalar = pathsLine?.[1]?.trim() ?? "";
   const items: string[] = [];
-  if (inlineList.startsWith("[")) {
-    for (const item of inlineList.slice(1, inlineList.lastIndexOf("]")).split(",")) items.push(item.trim().replace(/^["']|["']$/g, ""));
+  if (scalar.startsWith("[")) {
+    items.push(...splitOutsideBraces(scalar.slice(1, scalar.lastIndexOf("]"))).map(unquoted));
+  } else if (scalar !== "") {
+    items.push(unquoted(scalar));
   } else if (pathsLine) {
     const after = body.slice((pathsLine.index ?? 0) + pathsLine[0].length);
     for (const line of after.split(/\r?\n/)) {
       if (line.trim() === "") continue;
       const entry = /^\s+-\s+(.+)$/.exec(line);
       if (!entry) break;
-      items.push((entry[1] ?? "").trim().replace(/^["']|["']$/g, ""));
+      items.push(unquoted(entry[1] ?? ""));
     }
   }
-  const paths = items.map((item) => (item.endsWith("/**") ? item.slice(0, -3) : item)).filter((item) => item.length > 0);
+  const budget = { results: BRACE_RESULTS, bytes: BRACE_BYTES };
+  const patterns = items.flatMap(splitOutsideBraces).flatMap((item) => expandBraces(item, budget));
+  const paths = patterns.map((item) => (item.endsWith("/**") ? item.slice(0, -3) : item)).filter((item) => item.length > 0);
   if (paths.length === 0 || paths.every((item) => item === "**")) return { content };
   return { content, paths };
 }
@@ -535,9 +591,14 @@ function instructionSegments(files: readonly InstructionFile[]): InstructionSegm
   return segments;
 }
 
+/** Teksty niepustych segmentów w kolejności T0, T1, T2; każdy trafia do osobnego bloku promptu systemowego. */
+function segmentTexts(segments: InstructionSegments): string[] {
+  return SEGMENT_ORDER.flatMap((name) => (segments[name] === undefined ? [] : [segments[name].text]));
+}
+
 /** Tekst instrukcji w kolejności segmentów T0, T1, T2. */
 function segmentsText(segments: InstructionSegments): string {
-  return SEGMENT_ORDER.flatMap((name) => (segments[name] === undefined ? [] : [segments[name].text])).join("\n\n");
+  return segmentTexts(segments).join("\n\n");
 }
 
 /**
@@ -651,6 +712,7 @@ export {
   contentLimits,
   segmentFor,
   instructionSegments,
+  segmentTexts,
   segmentsText,
   hashInstructions,
   mergeInstructions,

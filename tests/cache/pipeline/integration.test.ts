@@ -105,14 +105,15 @@ function expectWire(request: RecordedRequest, dir: string, staticText: string, s
   expect(betasOf(request).filter((beta) => beta === SCOPE_BETA)).toHaveLength(scoped ? 1 : 0);
   expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
   const system = request.body["system"] as Row[];
-  expect(system).toHaveLength(4);
+  const instructions = system.slice(3);
+  expect(system.length).toBeGreaterThanOrEqual(4);
   expect(system[0]!["cache_control"]).toBeUndefined();
   expect(system[1]!["text"]).toBe(staticText);
   expect(system[2]!["text"] as string).toStartWith("Working directory: " + dir);
   expect(system[2]!["cache_control"]).toEqual(ttls[0] === undefined ? { type: "ephemeral" } : { type: "ephemeral", ttl: ttls[0] });
   expect(system[3]!["text"] as string).toStartWith("Project instructions:");
-  expect(system[3]!["text"] as string).toContain(INSTRUCTIONS);
-  expect(system[3]!["cache_control"]).toBeUndefined();
+  expect(instructions.map((block) => block["text"]).join("\n\n")).toContain(INSTRUCTIONS);
+  for (const block of instructions) expect(block["cache_control"]).toBeUndefined();
 }
 
 function payloads(type: string): Row[] {

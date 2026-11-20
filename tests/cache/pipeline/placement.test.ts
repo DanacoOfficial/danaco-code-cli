@@ -144,7 +144,7 @@ const EMPTY_HISTORY: MessageParam[] = [
   { role: "assistant", content: [{ type: "text", text: "uwaga" }, { type: "text", text: "   " }] },
 ];
 
-test("B placement: system jako bloki statyczne scope global, dynamiczne i DANACO.md bez scope, wykaz narzędzi natywnych przed granicą", async () => {
+test("B placement: system jako bloki statyczne scope global, dynamiczne i segmenty instrukcji bez scope, wykaz narzędzi natywnych przed granicą", async () => {
   const session = await openSession({ instructions: "Zawsze uruchamiaj testy." });
   await session.send("pierwsza wiadomość");
   const request = session.gateway.requests[0]!;
@@ -152,15 +152,17 @@ test("B placement: system jako bloki statyczne scope global, dynamiczne i DANACO
   const staticIndex = system.findIndex((block) => (block["text"] as string).includes("Narzędzia wbudowane:"));
   const dynamicIndex = system.findIndex((block) => (block["text"] as string).startsWith("Working directory: " + session.cwd));
   const instructionsIndex = system.findIndex((block) => (block["text"] as string).startsWith("Project instructions:"));
+  const instructions = system.slice(instructionsIndex);
   expect(staticIndex).toBeGreaterThanOrEqual(0);
   expect(dynamicIndex).toBe(staticIndex + 1);
-  expect(instructionsIndex).toBe(system.length - 1);
+  expect(instructionsIndex).toBe(dynamicIndex + 1);
   expect(system[staticIndex]!["cache_control"]).toEqual({ type: "ephemeral", scope: "global" });
   expect(system[staticIndex]!["text"] as string).not.toContain("Working directory:");
   expect(system[dynamicIndex]!["cache_control"]).toEqual({ type: "ephemeral" });
-  expect(system[instructionsIndex]!["cache_control"]).toBeUndefined();
+  for (const block of instructions) expect(block["cache_control"]).toBeUndefined();
   expect(system[instructionsIndex]!["text"] as string).toContain("Zawsze uruchamiaj testy.");
   expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
+  expect(JSON.stringify(request.body)).not.toContain("__INSTRUCTIONS_SEGMENT_BOUNDARY__");
   expect(betasOf(request).filter((beta) => beta === SCOPE_BETA)).toHaveLength(1);
   expectMarkerShapes(request);
   expect(cacheMarkers(request.body).map((marker) => marker.where)).toEqual(["system", "system", "messages"]);

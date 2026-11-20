@@ -97,6 +97,23 @@ function failureOf(failure: unknown): CompactFailure {
   return new CompactFailure("api_error", failure instanceof Error ? failure.message : String(failure));
 }
 
+const COULD_NOT_COMPACT = "Could not compact";
+const DETAIL_LIMIT = 300;
+
+/** Pierwszy wiersz przyczyny z wielokropkiem, gdy był dłuższy albo wierszy jest więcej (`Fs` pierwowzoru). */
+function detailOf(text: string): string {
+  const newline = text.indexOf("\n");
+  const line = newline === -1 ? text : `${text.slice(0, newline)}…`;
+  return line.length <= DETAIL_LIMIT ? line : `${line.slice(0, DETAIL_LIMIT - 1)}…`;
+}
+
+/** Komunikat `Cc` pierwowzoru: wyczerpane ponowienia i brak grup rund odsyłają do /compact, błąd podaje przyczynę. */
+function couldNotCompact(failure: CompactFailure): string {
+  if (failure.reason === "prompt_too_long" || failure.reason === "not_enough_messages") return `${COULD_NOT_COMPACT} · try /compact`;
+  const detail = detailOf(failure.message.trim());
+  return detail === "" ? COULD_NOT_COMPACT : `${COULD_NOT_COMPACT} · ${detail}`;
+}
+
 class SessionCompactor implements Compactor {
   readonly #options: CompactorOptions;
   readonly #config: CoreConfig;
@@ -127,18 +144,25 @@ class SessionCompactor implements Compactor {
     };
   }
 
+  /** Stan pierwowzoru `compactTracking` zeruje się na początku każdej pętli zapytania, także licznik niepowodzeń. */
   started(): void {
     this.#thrash = undefined;
+    this.#failures = 0;
+    this.#breakerOpen = false;
   }
 
   continued(): void {
     if (this.#thrash !== undefined) this.#thrash = nextTurn(this.#thrash);
   }
 
+  /**
+   * Przy źródle okna `auto` pierwowzór nie kompaktuje przed żądaniem (`T3r`): rozmowa biegnie do granicy
+   * okna, a kompakcję uruchamia dopiero `prompt is too long` (`overflow`).
+   */
   async before(base: RequestBase): Promise<CompactStep> {
     this.#options.beforeRequest?.(base.model);
     const facts = this.#facts(base);
-    if (!facts.auto || facts.used < facts.threshold) return this.#blocking(facts);
+    if (!facts.auto || facts.source === "auto" || facts.used < facts.threshold) return this.#blocking(facts);
     const step = thrashStep(this.#thrash, this.#config);
     if (step.action === "trip") return this.#tripped(step.consecutiveRapidRefills);
     const outcome = await this.#autoCompact(base, facts, step.consecutiveRapidRefills);
@@ -154,11 +178,17 @@ class SessionCompactor implements Compactor {
     if (shouldPrecompute(anchor.tokens, facts.info, this.#options.setting(), this.#effective())) this.#startPrecompute(base, anchor.tokens);
   }
 
-  /** `prompt is too long` w żądaniu tury: jedna kompakcja z zachowaniem ostatniej grupy rund. */
+  /**
+   * `prompt is too long` w żądaniu tury: streszczenie wstępnie policzone, gdy jest aktualne, a bez niego
+   * jedna kompakcja z zachowaniem ostatniej grupy rund.
+   */
   async overflow(base: RequestBase): Promise<CompactionOutcome | undefined> {
-    if (!this.#config.compactEnabled || roundGroups(base.history).length < 2) return undefined;
-    this.#record("context.compact.after_prompt_too_long", { messages: base.history.length });
+    if (!this.#config.compactEnabled) return undefined;
     try {
+      const precomputed = await this.#takePrecomputed(base, this.#used(base));
+      if (precomputed !== undefined) return this.#applied(base, precomputed);
+      if (roundGroups(base.history).length < 2) return undefined;
+      this.#record("context.compact.after_prompt_too_long", { messages: base.history.length });
       const run = await runCompaction(this.#context(base, base.signal), this.#plan(base, "auto", undefined, true));
       return this.#applied(base, run);
     } catch (failure) {
@@ -195,8 +225,8 @@ class SessionCompactor implements Compactor {
     if (site.kind === "skip") throw new CompactFailure("hook_blocked", `Compaction skipped by a hook: ${site.reason}`);
     if (site.kind === "replace") return replaceByHook(context, "manual", this.#used(base), site.messages);
     if (index !== undefined && request.direction !== undefined) return runCompaction(context, this.#partialPlan(base, request, index, request.direction));
-    if (base.history.length === 0) throw new CompactFailure("not_enough_messages", NOT_ENOUGH_MESSAGES);
-    return runCompaction(context, this.#plan(base, "manual", request.instructions, false));
+    if (roundGroups(base.history).length < 2) throw new CompactFailure("not_enough_messages", NOT_ENOUGH_MESSAGES);
+    return runCompaction(context, this.#plan(base, "manual", request.instructions, true));
   }
 
   #effective(): CoreConfig {
@@ -249,7 +279,7 @@ class SessionCompactor implements Compactor {
     }
   }
 
-  /** Źródło okna inne niż `auto` (zmienna, ustawienie) zachowuje ostatnią grupę rund, jak w pierwowzorze. */
+  /** Kompakcja przed żądaniem biegnie drogą reaktywną pierwowzoru i zachowuje ostatnią grupę rund. */
   async #autoRun(base: RequestBase, facts: Facts): Promise<CompactRun | undefined> {
     if (roundGroups(base.history).length < 2) return undefined;
     const context = this.#context(base, base.signal);
@@ -264,7 +294,7 @@ class SessionCompactor implements Compactor {
     }
     const precomputed = await this.#takePrecomputed(base, facts.used);
     if (precomputed !== undefined) return precomputed;
-    return runCompaction(context, this.#plan(base, "auto", undefined, facts.source !== "auto"));
+    return runCompaction(context, this.#plan(base, "auto", undefined, true));
   }
 
   #plan(base: RequestBase, trigger: "auto" | "manual", instructions: string | undefined, keep: boolean): CompactPlan {
@@ -328,17 +358,19 @@ class SessionCompactor implements Compactor {
     return outcome;
   }
 
-  /** Kolejne niepowodzenia kompakcji automatycznej do limitu wyłączają ją do końca sesji. */
+  /**
+   * Kolejne niepowodzenia kompakcji automatycznej do limitu wyłączają ją do końca pętli zapytania; komunikat
+   * dla Operatora pojawia się tylko przy niepowodzeniu na limicie (`Cc` pierwowzoru).
+   */
   #failed(trigger: "auto" | "manual", failure: CompactFailure): void {
     this.#record("context.compact.failed", { trigger, reason: failure.reason, message: failure.message });
     if (trigger === "manual") return;
-    this.#options.notify(failure.message);
-    if (failure.reason === "hook_blocked") return;
+    if (failure.reason === "hook_blocked") return void this.#options.notify(failure.message);
     this.#failures += 1;
     if (this.#failures < this.#config.compactFailureLimit) return;
     this.#breakerOpen = true;
     this.#record("context.compact.breaker", { kind: "failures", consecutiveFailures: this.#failures });
-    this.#options.notify(`Autocompact is turned off for the rest of this session after ${this.#failures} consecutive failures. Use /compact to compact manually.`);
+    if (this.#failures === this.#config.compactFailureLimit) this.#options.notify(couldNotCompact(failure));
   }
 
   #startPrecompute(base: RequestBase, tokens: number): void {

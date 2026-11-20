@@ -24,8 +24,9 @@ kodów modeli, koszt, tury, zajętość kontekstu, hooki, wersje.
 `CommandEffect` obejmuje m.in.: `clear`, `compact`, `quit`, `setModel`, `setPermissionMode`,
 `resume`, `openConfig`, `setEffort`, `setAutoCompact`, `rename`, `init`, `addDir`, `setCwd`,
 `export`, `copy`, `setTheme`, `setOutputStyle`, `openView`, `toggle`, `reload`, `setGoal`,
-`restart`, `rewind`, `branch`, `fork`, `subtask`, `review`, `setColor`, `setRenderer`, `importFile`.
-Host mapuje każdy efekt na metodę silnika właściwą dla swojego trybu uruchomienia.
+`restart`, `rewind`, `branch`, `fork`, `subtask`, `review`, `setColor`, `setRenderer`, `importFile`,
+`manageMcp`, `editMemory`, `memory` (działania `/memory`: `show`, `add`, `forget`, `mode`) i `operatorTool`.
+Host mapuje każdy efekt na metodę sesji Code CLI właściwą dla swojego trybu uruchomienia.
 
 ## Wpięcie w hoście
 1. Zbuduj rejestr raz na sesję.

@@ -8,7 +8,7 @@
 // z przeładowaniem instrukcji po zmianie trybu, lint zapisu i wyciąg pamięci po turze w tle.
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { EventBus, SessionKernel, VirtualClock, resolveCoreConfig } from "../core/index.ts";
@@ -36,6 +36,15 @@ const MEMORY_AUTO = defineGroup("MEMORY", {
   EXTRACT_DRAIN_MS: { kind: "number", fallback: 60000 },
   WRITE_LINT: { kind: "boolean", fallback: true },
 });
+
+const LINTED_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit"]);
+const MARKDOWN_FILE = /\.md[. ]*$/iu;
+
+/** Tekst wpisywany narzędziem Edit: `new_string` albo `new_string` każdej zmiany z listy `edits`. */
+function editedText(input: Record<string, unknown>): string {
+  const edits = Array.isArray(input["edits"]) ? (input["edits"] as unknown[]) : [input];
+  return edits.map((edit) => (typeof edit === "object" && edit !== null ? (edit as Record<string, unknown>)["new_string"] : undefined)).filter((text): text is string => typeof text === "string").join("\n");
+}
 
 interface AutoMemoryConfig {
   memory: MemoryConfig;
@@ -122,7 +131,10 @@ interface AutoMemory {
   afterTurn(history: readonly MessageParam[]): void;
   extracting(): boolean;
   idle(): Promise<void>;
-  close(): Promise<void>;
+  /** Odmowa lintu dla zapisu wątku głównego narzędziem Write albo Edit; `undefined` dopuszcza zapis. */
+  lintToolWrite(tool: string, input: Record<string, unknown>): string | undefined;
+  /** `drain` czeka na wyciąg w toku do limitu czasu (tryb `-p` i usługa); bez niego wyciąg jest przerywany. */
+  close(drain: boolean): Promise<void>;
 }
 
 interface Located {
@@ -163,11 +175,13 @@ class AutoMemorySession implements AutoMemory {
   readonly #journal: AppendOnlyJournal;
   readonly #reload: (reason: MemoryModeReason) => Promise<void>;
   readonly #extractor: MemoryExtractor;
+  readonly #cwd: string;
   #directoryReady = false;
 
   constructor(options: AutoMemoryOptions, config: AutoMemoryConfig, kernel: SessionKernel) {
     this.#config = config;
     this.#kernel = kernel;
+    this.#cwd = options.cwd;
     this.#sessionId = options.sessionId;
     this.#journal = options.journal;
     this.#reload = options.reload;
@@ -247,9 +261,22 @@ class AutoMemorySession implements AutoMemory {
     await this.#journal.flush();
   }
 
-  async close(): Promise<void> {
-    await this.#extractor.close();
+  async close(drain: boolean): Promise<void> {
+    await this.#extractor.close(drain);
     await this.#journal.flush();
+  }
+
+  /** Odpowiednik `MDt` pierwowzoru przy zapisie narzędziem pliku `.md` w katalogu pamięci projektu albo użytkownika. */
+  lintToolWrite(tool: string, input: Record<string, unknown>): string | undefined {
+    const raw = input["file_path"];
+    if (!this.#config.writeLint || !LINTED_TOOLS.has(tool) || typeof raw !== "string" || !MARKDOWN_FILE.test(raw)) return undefined;
+    const target = this.#locate(isAbsolute(raw) ? resolve(raw) : resolve(this.#cwd, raw));
+    if (target === undefined) return undefined;
+    const content = tool === "Write" ? input["content"] : editedText(input);
+    const verdict = lintMemoryWrite(target.name, typeof content === "string" ? content : "", "interactive");
+    if (verdict.action !== "refused") return undefined;
+    this.#record("memory.write_lint", { caller: "interactive", action: "refused", hidden_characters: verdict.findings.hidden, harness_tags: verdict.findings.tags });
+    return verdict.message;
   }
 
   #locate(path: string): Located | undefined {

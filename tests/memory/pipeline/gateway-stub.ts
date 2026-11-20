@@ -289,7 +289,8 @@ function writeRestored(sessionsRoot: string, cwd: string, model: string, restore
 
 /**
  * Sesja Code CLI złożona przez `createEngine` z kontem API wskazującym zaślepkę bramy. Zmienne
- * `HOME`, `DANACO_ENGINE_SESSIONS_ROOT` i `DANACO_MEMORY_DIR` wskazują katalogi tymczasowe.
+ * `HOME`, `DANACO_AUTH_ACCOUNTS_DIR`, `DANACO_ENGINE_SESSIONS_ROOT` i `DANACO_MEMORY_DIR` wskazują
+ * katalogi tymczasowe, więc dziennik żądań i licznik zużycia bramy nie trafiają do katalogu domowego.
  */
 async function startPipelineSession(script: Script, options: PipelineOptions = {}): Promise<PipelineSession> {
   const root = mkdtempSync(join(tmpdir(), "danaco-memory-pipeline-"));
@@ -305,6 +306,7 @@ async function startPipelineSession(script: Script, options: PipelineOptions = {
     HOME: home,
     DANACO_AUTH_API_KEY: "test-key",
     DANACO_AUTH_API_URL: gateway.url,
+    DANACO_AUTH_ACCOUNTS_DIR: join(root, "accounts"),
     DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"),
     DANACO_MEMORY_DIR: memoryDir,
     // Wyciąg pamięci po turze dokłada żądania w tle; włączają go jawnie testy pamięci automatycznej.

@@ -1714,7 +1714,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Rozmiar okna kontekstu w tokenach, od którego liczy się próg kompakcji automatycznej, na przykład 200k, 1m albo 200000. Wartość większa niż okno modelu jest ograniczana do okna modelu, a wartość spoza przedziału od DANACO_CONTEXT_WINDOW_MIN_TOKENS do DANACO_CONTEXT_WINDOW_MAX_TOKENS do granicy przedziału. Przy ustawionym oknie kompakcja zachowuje dosłownie ostatnią rundę rozmowy. Zmienna nie ma wartości domyślnej; bez niej obowiązuje okno modelu z katalogu modeli. Odpowiednik CLAUDE_CODE_AUTO_COMPACT_WINDOW pierwowzoru.",
+      "Rozmiar okna kontekstu w tokenach, od którego liczy się próg kompakcji automatycznej, na przykład 200k, 1m albo 200000. Wartość większa niż okno modelu jest ograniczana do okna modelu, a wartość spoza przedziału od DANACO_CONTEXT_WINDOW_MIN_TOKENS do DANACO_CONTEXT_WINDOW_MAX_TOKENS do granicy przedziału. Przy ustawionym oknie (źródło env) kompakcja automatyczna biegnie przed żądaniem tury po przekroczeniu progu i zachowuje dosłownie ostatnią grupę rund rozmowy. Zmienna nie ma wartości domyślnej; bez niej obowiązuje okno modelu z katalogu modeli, a przy źródle okna auto kompakcję uruchamia dopiero odpowiedź prompt is too long, jak w pierwowzorze. Odpowiednik CLAUDE_CODE_AUTO_COMPACT_WINDOW pierwowzoru.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość nieczytelna jest pomijana.",
     execution: "brak",
@@ -1786,7 +1786,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Liczba kolejnych nieudanych kompakcji automatycznych, po której kompakcja automatyczna jest wyłączana do końca sesji z komunikatem dla Operatora. Udana kompakcja zeruje licznik, a odmowa hooka PreCompact nie jest liczona.",
+      "Liczba kolejnych nieudanych kompakcji automatycznych w jednej pętli zapytania (turze z wiadomości Operatora albo ze zdarzeń), po której kompakcja automatyczna jest wyłączana do końca tej pętli z komunikatem dla Operatora „Could not compact · try /compact” albo „Could not compact · <przyczyna>”. Następna pętla zaczyna licznik od zera, udana kompakcja go zeruje, a odmowa hooka PreCompact nie jest liczona.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -1837,7 +1837,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Największa liczba tokenów treści jednego pliku przywracanego po kompakcji; dłuższa treść jest obcinana ze znacznikiem obcięcia.",
+      "Największa liczba tokenów treści jednego pliku przywracanego po kompakcji; plik dłuższy wraca jako nota compact_file_reference odsyłająca do narzędzia Read, bez treści.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -1922,7 +1922,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Liczba ostatnich wywołań narzędzi, których wyniki mikrokompakcja zostawia bez zmian. Mikrokompakcja działa przy powrocie po bezczynności dłuższej niż DANACO_CONTEXT_TOOL_CLEARING_IDLE_SECONDS, gdy edycja serwera clear_tool_uses_20250919 jest niedostępna: tryb off, odmowa modelu albo odrzucenie pola context_management. Starsze wyniki narzędzi Read, Bash, PowerShell, SearchContent, SearchFile, SearchWeb, Fetch, Edit i Write są zastępowane odnośnikiem do pliku w podkatalogu tool-results katalogu sesji albo tekstem [Old tool result content cleared]. Wartość mniejsza od 1 działa jak 1.",
+      "Liczba ostatnich wywołań narzędzi, których wyniki mikrokompakcja zostawia bez zmian. Mikrokompakcja działa przy powrocie po bezczynności dłuższej niż DANACO_CONTEXT_TOOL_CLEARING_IDLE_SECONDS, gdy edycja serwera clear_tool_uses_20250919 jest niedostępna: tryb off, odmowa modelu albo odrzucenie pola context_management. Starsze wyniki narzędzi Read, Bash, PowerShell, SearchContent, SearchFile, SearchWeb, Fetch, Edit i Write, także treść wyników narzędzi natywnych w doręczeniach <task-notification>, są zastępowane odnośnikiem do pliku w podkatalogu tool-results katalogu sesji albo tekstem [Old tool result content cleared]. Wartość mniejsza od 1 działa jak 1.",
     effect:
       "Zmiana obowiązuje od następnego powrotu po bezczynności w sesji Code CLI.",
     execution: "brak",
@@ -1972,7 +1972,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Udział okna efektywnego wyznaczający próg przygotowania streszczenia w tle: okno efektywne pomniejszone o ten udział, nie więcej niż próg kompakcji. Po osiągnięciu tego progu Code CLI liczy w tle streszczenie dotychczasowej rozmowy, a po osiągnięciu progu kompakcji używa go bez drugiego żądania streszczenia.",
+      "Udział okna efektywnego wyznaczający próg przygotowania streszczenia w tle: okno efektywne pomniejszone o ten udział, nie więcej niż próg kompakcji. Po osiągnięciu tego progu Code CLI liczy w tle streszczenie dotychczasowej rozmowy, a przy kompakcji (po osiągnięciu progu albo po odpowiedzi prompt is too long przy źródle okna auto) używa go bez drugiego żądania streszczenia.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość spoza przedziału od 0 do 1 jest traktowana jak 0.",
     execution: "brak",
@@ -2020,7 +2020,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Tryb czyszczenia starych wyników narzędzi po powrocie z bezczynności. Wartość on dokłada do żądań tury pole context_management z edycją clear_tool_uses_20250919 i betę context-management-2025-06-27; odmowa modelu albo odrzucenie pola przez API wyłącza edycję, ponawia żądanie bez niej i uruchamia mikrokompakcję. Wartość shadow zapisuje plan edycji w dzienniku sesji jako zdarzenie context.tool_clearing bez wysyłania pola. Wartość off nie wysyła pola i czyści wyniki mikrokompakcją po stronie Code CLI.",
+      "Tryb czyszczenia starych wyników narzędzi po powrocie z bezczynności. Wartość on dokłada do żądań tury pole context_management z edycją clear_tool_uses_20250919 i betę context-management-2025-06-27, a treść wyników narzędzi natywnych w doręczeniach, której edycja serwera nie obejmuje, czyści Code CLI według DANACO_CONTEXT_TOOL_CLEARING_KEEP i DANACO_CONTEXT_TOOL_CLEARING_CLEAR_AT_LEAST_TOKENS; odmowa modelu albo odrzucenie pola przez API wyłącza edycję, ponawia żądanie bez niej i uruchamia mikrokompakcję. Wartość shadow zapisuje plan edycji w dzienniku sesji jako zdarzenie context.tool_clearing bez wysyłania pola. Wartość off nie wysyła pola i czyści wyniki mikrokompakcją po stronie Code CLI.",
     effect:
       "Zmiana obowiązuje od następnego powrotu po bezczynności w sesji Code CLI. Wartość nierozpoznana działa jak on.",
     execution: "brak",
@@ -2457,7 +2457,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Najdłuższy czas w milisekundach, przez który zamknięcie sesji Code CLI czeka na wyciąg pamięci automatycznej w toku, także na przebieg końcowy po koalescencji. Po tym czasie wyciąg jest przerywany, a wpisy zapisane do tej chwili zostają w katalogu pamięci. Wartość 0 przerywa wyciąg od razu.",
+      "Najdłuższy czas w milisekundach, przez który zamknięcie sesji Code CLI w trybie -p i w trybie usługi czeka na wyciąg pamięci automatycznej w toku, także na przebieg końcowy po koalescencji. Po tym czasie wyciąg jest przerywany, a wpisy zapisane do tej chwili zostają w katalogu pamięci. Sesja terminala przerywa wyciąg w toku od razu, jak pierwowzór poza trybem bez terminala. Wartość 0 przerywa wyciąg od razu.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI. Wartość ujemna jest traktowana jak 0, a wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -2713,7 +2713,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Włącza kontrolę zapisu do pamięci automatycznej: ścieżka ze znakami sterującymi albo formatującymi jest odrzucana, a treść ze znakami niewidocznymi albo znacznikami uprzęży jest odrzucana przy zapisie interaktywnym i oczyszczana przy wyciągu w tle. Każda decyzja trafia do dziennika sesji jako zdarzenie memory.write_lint.",
+      "Włącza kontrolę zapisu do pamięci automatycznej: ścieżka ze znakami sterującymi albo formatującymi jest odrzucana, a treść ze znakami niewidocznymi albo znacznikami uprzęży jest odrzucana przy zapisie interaktywnym (/memory add oraz narzędzia Write i Edit pliku .md w katalogu pamięci projektu albo użytkownika w wątku głównym, przed wykonaniem narzędzia) i oczyszczana przy wyciągu w tle. Każda decyzja trafia do dziennika sesji jako zdarzenie memory.write_lint.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI. Wartość nierozpoznana jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -2773,7 +2773,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
-      "Ścieżka pliku JSON katalogu modeli (tablica rekordów albo obiekt z polem models) z oknem kontekstu, limitem wyjścia, możliwościami i cennikiem. Katalog wczytuje jedna funkcja dla progu autokompakcji, limitu instrukcji, polecenia /context i wyceny trybu usługi. Pusta wartość albo plik nieczytelny oznacza katalog pusty: rodziny haiku-4-5, sonnet-4-6, opus-4-1, opus-4-8 i fable-5-2 dostają okno i limit wyjścia z tabeli modeli pierwowzoru, a pozostałe modele wartości DANACO_MODEL_UNKNOWN_WINDOW_TOKENS, DANACO_MODEL_OUTPUT_DEFAULT_TOKENS i DANACO_MODEL_OUTPUT_UPPER_TOKENS. Nazwy z przedrostkiem danaco- odpowiadają rodzinom z przedrostkiem claude-.",
+      "Ścieżka pliku JSON katalogu modeli (tablica rekordów albo obiekt z polem models) z oknem kontekstu, limitem wyjścia, możliwościami i cennikiem. Katalog wczytuje jedna funkcja dla progu autokompakcji, limitu instrukcji, polecenia /context i wyceny trybu usługi. Pusta wartość albo plik nieczytelny oznacza katalog pusty: rodziny haiku-4-5, sonnet-4-5, sonnet-4-6, opus-4-1, opus-4-8 i fable-5-2 dostają okno, okno maksymalne i limit wyjścia z wbudowanego katalogu modeli pierwowzoru, a pozostałe modele wartości DANACO_MODEL_UNKNOWN_WINDOW_TOKENS, DANACO_MODEL_OUTPUT_DEFAULT_TOKENS i DANACO_MODEL_OUTPUT_UPPER_TOKENS. Nazwy z przedrostkiem danaco- odpowiadają rodzinom z przedrostkiem claude-.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
@@ -2807,11 +2807,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_MODEL_UNKNOWN_WINDOW_TOKENS",
     kind: "number",
-    fallback: 200000,
+    fallback: 1000000,
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
-      "Okno kontekstu w tokenach modelu bez rekordu w katalogu i bez wpisu w tabeli rodzin. Okno wyznacza próg autokompakcji, poziomy zajętości polecenia /context i limit treści plików instrukcji.",
+      "Okno kontekstu w tokenach modelu bez rekordu w katalogu i bez wpisu w tabeli rodzin, jak okno długie pierwowzoru dla modelu spoza katalogu; przy wyłączonym oknie 1M obowiązuje okno standardowe. Okno wyznacza próg autokompakcji, poziomy zajętości polecenia /context i limit treści plików instrukcji.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
