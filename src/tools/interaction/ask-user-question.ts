@@ -1,17 +1,27 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzie AskUserQuestion: zadaje użytkownikowi pytania z wariantami odpowiedzi (jedno- albo
-// wielokrotnego wyboru, z podglądem). Samo przygotowuje i waliduje pytania, a zebranie odpowiedzi
-// realizuje port wstrzykiwany przez integratora; bez portu narzędzie zwraca błąd braku interakcji.
+/**
+ * Moduł: tools/interaction/ask-user-question — narzędzie AskUserQuestion.
+ *
+ * Odpowiedzialność: moduł definiuje narzędzie AskUserQuestion, które zadaje użytkownikowi pytania z
+ * wariantami odpowiedzi (jednokrotnego lub wielokrotnego wyboru, z podglądem). Narzędzie
+ * przygotowuje i waliduje pytania, a zebranie odpowiedzi realizuje port wstrzykiwany przez
+ * integratora; bez portu narzędzie zwraca błąd braku interakcji.
+ *
+ * Zależności: moduł korzysta z typów narzędzi Code CLI.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { keyValue, panel, viewModel } from "../../view/index.ts";
 import type { KeyValueEntry, ViewNode } from "../../view/index.ts";
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 
+/**
+ * Nazwa narzędzia zadającego użytkownikowi pytania z wariantami odpowiedzi.
+ */
 const ASK_USER_QUESTION = "AskUserQuestion";
 
 /** Wariant odpowiedzi: etykieta, opcjonalny opis i podgląd skutku wyboru. */
@@ -54,6 +64,9 @@ const MAX_QUESTIONS = 4;
 const MAX_OPTIONS = 12;
 const HEADER_MAX = 60;
 
+/**
+ * Opis narzędzia AskUserQuestion przekazywany modelowi.
+ */
 const ASK_USER_QUESTION_DESCRIPTION = `Zadaje użytkownikowi pytania z gotowymi wariantami odpowiedzi i zwraca jego wybór.
 
 # Instrukcje
@@ -180,7 +193,16 @@ function createAskUserQuestionTool(deps: AskUserQuestionDeps = {}): ToolDefiniti
   };
 }
 
+/**
+ * Domyślny zestaw narzędzi interakcji z użytkownikiem.
+ */
 const INTERACTION_TOOLS: readonly ToolDefinition[] = [createAskUserQuestionTool()];
 
 export { ASK_USER_QUESTION, ASK_USER_QUESTION_DESCRIPTION, ASK_USER_QUESTION_SCHEMA, createAskUserQuestionTool, parseQuestions, INTERACTION_TOOLS };
 export type { AskOption, AskQuestion, AskAnswer, AskReply, AskHandler, AskUserQuestionDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

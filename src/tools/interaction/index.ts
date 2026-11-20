@@ -1,16 +1,38 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+/**
+ * Moduł: tools/interaction — rejestracja narzędzi interakcji.
+ *
+ * Odpowiedzialność: moduł buduje listę narzędzi interakcji z użytkownikiem i rejestruje je w
+ * rejestrze narzędzi; błąd rejestracji jest zgłaszany jako wyjątek.
+ *
+ * Zależności: moduł korzysta z rejestru narzędzi oraz z modułu `ask-user-question`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { INTERACTION_TOOLS, createAskUserQuestionTool } from "./ask-user-question.ts";
 import type { AskUserQuestionDeps } from "./ask-user-question.ts";
 
+/**
+ * Buduje listę narzędzi interakcji z użytkownikiem.
+ *
+ * @param deps Zależności narzędzia AskUserQuestion.
+ * @returns Lista definicji narzędzi.
+ */
 function interactionTools(deps: AskUserQuestionDeps = {}): ToolDefinition[] {
   return [createAskUserQuestionTool(deps)];
 }
 
+/**
+ * Rejestruje narzędzia interakcji w rejestrze narzędzi.
+ *
+ * @param registry Rejestr narzędzi.
+ * @param deps Zależności narzędzia AskUserQuestion.
+ * @throws Error rejestracji, gdy rejestr odrzuci narzędzie.
+ */
 function registerInteraction(registry: ToolRegistry, deps: AskUserQuestionDeps = {}): void {
   for (const tool of interactionTools(deps)) {
     const outcome = registry.register(tool);
@@ -21,3 +43,9 @@ function registerInteraction(registry: ToolRegistry, deps: AskUserQuestionDeps =
 export { INTERACTION_TOOLS, interactionTools, registerInteraction };
 export { ASK_USER_QUESTION, createAskUserQuestionTool } from "./ask-user-question.ts";
 export type { AskOption, AskQuestion, AskAnswer, AskReply, AskHandler, AskUserQuestionDeps } from "./ask-user-question.ts";
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
