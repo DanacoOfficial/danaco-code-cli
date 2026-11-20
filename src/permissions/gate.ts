@@ -122,7 +122,7 @@ interface Facts {
   scope: ScopeFindings;
 }
 
-/** Pytanie czekające na krok 13; `firm` to pytanie twarde, `floor` podłoga trybu plan. */
+/** Pytanie czekające na rozstrzygnięcie według trybu, hooka i polityki; `firm` to pytanie twarde, `floor` podłoga trybu plan. */
 interface Pending {
   why: PermissionReason;
   firm: boolean;
@@ -158,7 +158,7 @@ function constraintsOf(context: GateContext): ModeConstraints {
   };
 }
 
-/** Krok 0: zawężenie trybu dla serwera MCP, potem kontrola dostępności. */
+/** Zawężenie trybu dla serwera MCP, potem kontrola dostępności. */
 function gateMode(context: GateContext, server: string | undefined): PermissionMode {
   const narrowed = mcpEffectiveMode(context.mode, server, context.mcp.modeOverrides);
   const mode = effectiveMode(narrowed, constraintsOf(context));
@@ -249,7 +249,7 @@ function operandVerdicts(context: GateContext, shell: ShellFacts): ScopeVerdict[
   return checked.map((operand) => context.scope.check(operand.path, "read", "shell"));
 }
 
-/** Krok 4: ścieżki narzędzia, cele przekierowań i argumenty polecenia powłoki. */
+/** Ścieżki narzędzia, cele przekierowań i argumenty polecenia powłoki. */
 function scopeFindings(context: GateContext, paths: ToolPathFacts | undefined, shell: ShellFacts | undefined): ScopeFindings {
   const verdicts = (paths?.paths ?? []).map((entry) => context.scope.check(entry.path, entry.access, "tool"));
   const safeTargets = context.acceptEdits.safeRedirectTargets;
@@ -265,7 +265,7 @@ function scopeFindings(context: GateContext, paths: ToolPathFacts | undefined, s
   };
 }
 
-/** Kroki 0, 2 i 3: tryb, fakty żądania i werdykt reguł. */
+/** Tryb, fakty żądania i werdykt reguł. */
 function gatherFacts(request: PermissionRequest, context: GateContext, server: string | undefined): Facts {
   const rules = canonicalRules(context);
   const shell = shellFacts(request, context);
@@ -300,25 +300,25 @@ function hard(why: PermissionReason, extra: Partial<Pending> = {}): Pending {
   return { why, firm: true, ...extra };
 }
 
-/** Krok 1: serwer spoza listy dozwolonych albo z listy zabronionych; nazwa niejednoznaczna musi przejść listy w każdym odczytaniu. */
+/** Serwer spoza listy dozwolonych albo z listy zabronionych; nazwa niejednoznaczna musi przejść listy w każdym odczytaniu. */
 function refuseServer(request: PermissionRequest, context: GateContext): PermissionDecision | undefined {
   const access = checkMcpServers(mcpServerCandidates(request), context.mcp);
   return access.allowed ? undefined : deny(reason("mcp", access.reason));
 }
 
-/** Krok 3: odmowa z reguły, także z reguły ścieżek wobec polecenia powłoki. */
+/** Odmowa z reguły, także z reguły ścieżek wobec polecenia powłoki. */
 function denyByRule(facts: Facts): PermissionDecision | undefined {
   const hit = [facts.verdict, facts.pathVerdict].find((verdict) => verdict?.effect === "deny");
   return hit === undefined ? undefined : deny(ruleReason(hit.rule, "denied by a permission rule"));
 }
 
-/** Krok 4: odmowa z blokady zakresu katalogów. */
+/** Odmowa z blokady zakresu katalogów. */
 function scopeDenial(facts: Facts): PermissionDecision | undefined {
   const denied = facts.scope.denied;
   return denied === undefined ? undefined : deny(reason("scope", denied.reason ?? "path is blocked"), { blockedPath: denied.path });
 }
 
-/** Krok 4: pytanie twarde o ścieżkę; stoi za podłogą trybu plan, aby hook nie zniósł jej tą drogą. */
+/** Pytanie twarde o ścieżkę; stoi za podłogą trybu plan, aby hook nie zniósł jej tą drogą. */
 function scopeQuestion(facts: Facts): Pending | undefined {
   const firm = facts.scope.firm;
   return firm === undefined ? undefined : hard(reason("scope", firm.reason ?? "path needs confirmation"), { blockedPath: firm.path });
@@ -341,7 +341,7 @@ function changesState(facts: Facts): boolean {
   return command === undefined || !isReadOnlyCommand(command, facts.context.acceptEdits);
 }
 
-/** Krok 5: w trybie plan żądanie zmieniające stan dostaje pytanie twarde bez sugestii. */
+/** W trybie plan żądanie zmieniające stan dostaje pytanie twarde bez sugestii. */
 function planFloor(facts: Facts): Pending | undefined {
   if (facts.mode !== "plan" || !changesState(facts) || listed(facts.context.planAllowedTools, facts)) return undefined;
   return hard(modeReason("plan", `Cannot call ${facts.request.tool} while in plan mode`), { floor: true });
@@ -403,7 +403,7 @@ function askByRule(facts: Facts): Pending | undefined {
   return hit === undefined ? undefined : hard(ruleReason(hit.rule, "a permission rule requires confirmation"));
 }
 
-/** Krok 8: tryb bypass. */
+/** Tryb bypass. */
 function bypass(facts: Facts): PermissionDecision | undefined {
   const { context, mode } = facts;
   if (facts.fault || !bypassActive(mode, context.isBypassAvailable, context.forRemoteExecution)) return undefined;
@@ -418,7 +418,7 @@ async function classify(facts: Facts): Promise<SafetyVerdict | undefined> {
   }
 }
 
-/** Krok 9: kontrola bezpieczeństwa poza trybem auto; sama nie zezwala. */
+/** Kontrola bezpieczeństwa poza trybem auto; sama nie zezwala. */
 async function safetyCheck(facts: Facts): Promise<Outcome | undefined> {
   const { context } = facts;
   if (context.classifier.enabled !== true || context.classifierScope !== "all" || facts.mode === "auto") return undefined;
@@ -430,14 +430,14 @@ async function safetyCheck(facts: Facts): Promise<Outcome | undefined> {
   return verdict.suggestions !== undefined ? deny(why, { suggestions: verdict.suggestions }) : deny(why);
 }
 
-/** Krok 10: reguła zezwolenia. */
+/** Reguła zezwolenia. */
 function allowByRule(facts: Facts): PermissionDecision | undefined {
   const verdict = facts.verdict;
   if (facts.fault || verdict?.effect !== "allow") return undefined;
   return allow(ruleReason(verdict.rule, "allowed by a permission rule"));
 }
 
-/** Warunek kroku 11: narzędzie edycji ze ścieżką zapisu w zakresie albo bezpieczne polecenie powłoki. */
+/** Warunek trybu acceptEdits: narzędzie edycji ze ścieżką zapisu w zakresie albo bezpieczne polecenie powłoki. */
 function acceptEditsWouldAllow(facts: Facts): boolean {
   const { context, paths, scope } = facts;
   if (listed(context.editTools, facts)) {
@@ -448,14 +448,14 @@ function acceptEditsWouldAllow(facts: Facts): boolean {
   return command !== undefined && validateForAcceptEdits(command, context.acceptEdits) === "allow";
 }
 
-/** Krok 11: tryb acceptEdits. */
+/** Tryb acceptEdits. */
 function acceptEdits(facts: Facts): PermissionDecision | undefined {
   if (facts.fault || facts.mode !== "acceptEdits" || !acceptEditsWouldAllow(facts)) return undefined;
   const detail = facts.parsedShell ? "acceptEdits auto-accepts a safe command" : "acceptEdits auto-accepts edit tools";
   return allow(modeReason("acceptEdits", detail));
 }
 
-/** Krok 12: odczyt w zakresie katalogów; nie dotyczy narzędzi serwerów MCP. */
+/** Odczyt w zakresie katalogów; nie dotyczy narzędzi serwerów MCP. */
 function readInScope(facts: Facts): PermissionDecision | undefined {
   const { request, context, paths, scope } = facts;
   if (facts.fault || facts.server !== undefined || request.sideEffects !== "read") return undefined;
@@ -492,7 +492,7 @@ function askOptions(facts: Facts, pending: Pending, forward: boolean): AskOption
   return options;
 }
 
-/** Krok 13.2: przebieg trybu auto dla pytania miękkiego albo domyślnego. */
+/** Przebieg trybu auto dla pytania miękkiego albo domyślnego. */
 async function autoOutcome(facts: Facts, pending: Pending): Promise<Outcome> {
   const { context, request } = facts;
   const shortcut = { acceptEditsWouldAllow: acceptEditsWouldAllow(facts) };
@@ -525,7 +525,7 @@ function applyHookUpdates(context: GateContext, updates: readonly PermissionUpda
   return applyUpdates(updates, context.updateTargets, constraints).ok;
 }
 
-/** Krok 13.4: zgoda hooka nie znosi podłogi trybu plan ani błędu polityki, a przy pytaniu twardym nie poszerza reguł. */
+/** Zgoda hooka nie znosi podłogi trybu plan ani błędu polityki, a przy pytaniu twardym nie poszerza reguł. */
 async function hookOutcome(facts: Facts, pending: Pending, options: AskOptions): Promise<PermissionDecision | undefined> {
   const { context, request } = facts;
   if (context.hook === undefined) return undefined;
@@ -547,7 +547,7 @@ function refusal(context: GateContext, pending: Pending): PermissionDecision {
   return pending.blockedPath === undefined ? deny(reason("policy", detail)) : deny(reason("policy", detail), { blockedPath: pending.blockedPath });
 }
 
-/** Krok 13: rozstrzygnięcie pytania według trybu, hooka i polityki. */
+/** Rozstrzygnięcie pytania według trybu, hooka i polityki. */
 async function resolveAsk(facts: Facts, asked: Pending): Promise<PermissionDecision> {
   const { context, mode } = facts;
   if (mode === "dontAsk") return deny(modeReason("dontAsk", "this call needs approval and dontAsk mode does not prompt"));
@@ -619,3 +619,9 @@ export type { GateContext, PermissionRequest };
 // Kontakt wsparcia: support@danaco-group.pl.
 // Koniec pliku.
 // -----------------------------------------------------------------------------
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
