@@ -15,6 +15,7 @@ import { permissionFromRuntime } from "./tools/permission-adapter.ts";
 import { createPermissionRuntime } from "./permissions/context.ts";
 import type { PermissionRuntime } from "./permissions/context.ts";
 import { lateClassifierPort } from "./engine/classifier-port.ts";
+import { ensureProductDirectories } from "./config/first-run.ts";
 import { resolveOperatorSettings, resolveSettings, withLegacyEnv } from "./config/index.ts";
 import type { EnvSource } from "./config/index.ts";
 import { readFileSync } from "node:fs";
@@ -557,6 +558,7 @@ async function profileMode(argv: string[], env: EnvSource): Promise<number | und
 async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const { argv, pluginDirs } = extractPluginDirs(rawArgv);
   const env = withPluginDirs(baseEnv, pluginDirs);
+  if (!argv.some((value) => ["--version", "-v", "--help", "-h"].includes(value))) ensureProductDirectories({ env });
   const accessKey = await accessKeyMode(argv, env);
   if (accessKey !== undefined) return accessKey;
   const mcp = await mcpMode(argv, env);
