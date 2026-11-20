@@ -24,6 +24,8 @@ interface PdfCall {
 interface PdfReply {
   id: number;
   error?: string;
+  code?: string;
+  hint?: string;
   document?: number;
   pages?: number;
   text?: string;
@@ -71,16 +73,16 @@ async function handle(call: PdfCall): Promise<PdfReply> {
   return { id: call.id };
 }
 
-/** Opis błędu przekazywany wątkowi głównemu; błąd narzędzia zachowuje swoją wskazówkę. */
-function describeFailure(error: unknown): string {
-  if (error instanceof ToolError && error.hint !== "") return error.message + " " + error.hint;
-  return error instanceof Error ? error.message : String(error);
+/** Odpowiedź błędu dla wątku głównego; błąd narzędzia zachowuje swój kod i wskazówkę. */
+function failureReply(id: number, error: unknown): PdfReply {
+  if (error instanceof ToolError) return { id, error: error.message, code: error.code, hint: error.hint };
+  return { id, error: error instanceof Error ? error.message : String(error) };
 }
 
 parentPort?.on("message", (call: PdfCall) => {
   handle(call).then(
     (reply) => parentPort?.postMessage(reply, reply.rgba !== undefined ? [reply.rgba.buffer as ArrayBuffer] : []),
-    (error: unknown) => parentPort?.postMessage({ id: call.id, error: describeFailure(error) }),
+    (error: unknown) => parentPort?.postMessage(failureReply(call.id, error)),
   );
 });
 

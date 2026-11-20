@@ -113,6 +113,65 @@ test.skipIf(process.platform !== "linux" || process.arch !== "x64")(
   120_000,
 );
 
+const PDF_PROBE = "tests/build/fixtures/pdf-probe.ts";
+
+interface ProbeResult {
+  ok: boolean;
+  pages?: number;
+  code?: string;
+  message?: string;
+}
+
+function parseProbe(stdout: string): ProbeResult {
+  return JSON.parse(stdout.trim().split("\n").pop() ?? "{}") as ProbeResult;
+}
+
+test("wątek roboczy PDF uruchamia się ze źródeł i otwiera dokument", () => {
+  const run = spawnSync("bun", [PDF_PROBE], { cwd: REPOSITORY, encoding: "utf8" });
+  expect(run.status).toBe(0);
+  expect(parseProbe(run.stdout)).toEqual({ ok: true, pages: 1 });
+});
+
+test("polecenie budowy osadza wątek roboczy PDF jako dodatkowy punkt wejścia", () => {
+  const run = spawnSync("bun", ["scripts/build-exe.ts", "--dry-run"], {
+    cwd: REPOSITORY,
+    encoding: "utf8",
+    env: { ...process.env, DANACO_BUILD_TARGETS: "bun-linux-x64" },
+  });
+  expect(run.status).toBe(0);
+  expect(run.stdout).toContain("src/tools/native/media/backends/pdf-worker.ts");
+  expect(run.stdout).toContain("--root .");
+});
+
+test.skipIf(process.platform !== "linux" || process.arch !== "x64")(
+  "pakiet wykonywalny uruchamia wątek roboczy PDF poza katalogiem repozytorium",
+  () => {
+    const output = mkdtempSync(join(tmpdir(), "danaco-probe-build-"));
+    const outside = mkdtempSync(join(tmpdir(), "danaco-probe-run-"));
+    try {
+      const build = spawnSync("bun", ["scripts/build-exe.ts"], {
+        cwd: REPOSITORY,
+        encoding: "utf8",
+        env: { ...process.env, DANACO_BUILD_TARGETS: "bun-linux-x64", DANACO_BUILD_OUTPUT_DIR: output, DANACO_BUILD_ENTRY: PDF_PROBE },
+      });
+      expect(build.status).toBe(0);
+      const run = spawnSync(join(output, "danaco-code-linux-x64"), [], { cwd: outside, encoding: "utf8" });
+      expect(run.status).toBe(0);
+      const result = parseProbe(run.stdout);
+      // Wątek uruchomił się; bez biblioteki pdfium obok pakietu wynikiem jest kontrolowany błąd, nie brak pliku wątku.
+      if (result.ok) expect(result.pages).toBe(1);
+      else {
+        expect(result.code).toBe(NATIVE_MODULE_MISSING);
+        expect(result.message).toContain("@hyzyla/pdfium");
+      }
+    } finally {
+      rmSync(output, { recursive: true, force: true });
+      rmSync(outside, { recursive: true, force: true });
+    }
+  },
+  120_000,
+);
+
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Licencja własnościowa Danaco; użycie wyłącznie na warunkach licencji produktu Danaco Code.

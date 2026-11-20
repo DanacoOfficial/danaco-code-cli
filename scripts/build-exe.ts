@@ -78,13 +78,24 @@ const EXTERNAL_MODULES: readonly string[] = [
   "tesseract.js",
 ];
 
+/**
+ * Dodatkowe punkty wejścia kompilacji: pliki wątków roboczych. Bun osadza je w pliku wykonywalnym
+ * pod ścieżką względną do korzenia repozytorium (opcja `--root`), z rozszerzeniem `.js`. Moduł
+ * odczytu PDF wyznacza tę ścieżkę w czasie działania, więc wątek roboczy działa zarówno ze źródeł,
+ * jak i ze skompilowanego pliku.
+ */
+const WORKER_ENTRIES: readonly string[] = ["src/tools/native/media/backends/pdf-worker.ts"];
+
 function commandFor(plan: BuildPlan, target: BuildTarget): string[] {
   return [
     "build",
     "--compile",
     `--target=${target.bunTarget}`,
+    "--root",
+    ".",
     ...EXTERNAL_MODULES.flatMap((module) => ["--external", module]),
     plan.entry,
+    ...WORKER_ENTRIES,
     "--outfile",
     join(plan.outputDirectory, target.outputFile),
   ];
