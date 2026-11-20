@@ -20,6 +20,17 @@ WAGI MODELU  <->  DANACO GATEWAY  <->  DANACO-CODE (silnik)
 ### Konsekwencja dla kodu silnika
 Machineria tokenów modelu **wychodzi z silnika** do mini-serwera bramy. W repo silnika do usunięcia/przeniesienia: `src/gateway/pool.ts` (AccountPool), `src/gateway/rotation.ts`, `src/gateway/oauth-login.ts`, `src/gateway/engine-gateway.ts` oraz rejestr kont. W silniku zostaje wyłącznie: uwierzytelnienie użytkownika Danaco do bramy (zredukowany `src/auth`) i konfigurowalny adres bramy w `src/sdk/transport.ts` (`baseUrl` = adres bramy).
 
+### Uwierzytelnianie użytkownika Danaco
+
+Uwierzytelnianie Code CLI przed bramą i uwierzytelnianie bramy przed dostawcą modelu to dwie odrębne warstwy o odrębnych regułach. Poniższe zasady dotyczą wyłącznie warstwy Code CLI → brama.
+
+- **Tożsamość.** Tożsamością jest zawsze konto użytkownika Danaco identyfikowane przez UID w katalogu kont (FreeIPA, z sekretami w OpenBao). Konto jest wspólnym mianownikiem wszystkich kanałów dostępu; instalacja Code CLI nie jest tożsamością.
+- **Usługi przeglądarkowe.** Użytkownik loguje się na konto w zwykły sposób i otrzymuje sesję powiązaną z UID.
+- **Code CLI, automatyzacja i instancje zdalne.** Code CLI uwierzytelnia się kluczem dostępu wydanym dla konta (UID). Klucz nie ma daty ważności. Konto może mieć wiele kluczy, każdy z opisem i z możliwością osobnego unieważnienia. Code CLI otrzymuje klucz jednorazowo (zmienna konfiguracji, plik, systemowy magazyn kluczy albo OpenBao na serwerach Danaco) i działa bez logowania interaktywnego i bez odświeżania. Klucz jest przesyłany wyłącznie w nagłówku `Authorization: Bearer`. Brama przechowuje tylko skrót klucza i odwzorowuje klucz na UID.
+- **Uprawnienie konta.** Brama sprawdza uprawnienie konta przy każdym żądaniu. Konta Danaco mają dostęp bez limitu i bezterminowy. Konta klientów mają dostęp do wyczerpania wykupionego limitu; po jego wyczerpaniu brama zwraca jawną odmowę z powodem, a po doładowaniu dostęp wraca bez wydawania nowego klucza. Zablokowanie konta albo unieważnienie klucza działa natychmiast.
+- **Zużycie.** Zużycie i limity są liczone per UID, niezależnie od klucza i kanału, którym przyszło żądanie.
+- **Logowanie interaktywne** nie jest wymagane w żadnym scenariuszu, ponieważ przerwałoby dostęp kont automatycznych i instancji uruchomionych bez nadzoru.
+
 ## Oś 2 — Płaszczyzna wykonania (gdzie dzieje się praca)
 
 Wybierana per sesja; niezależna od osi 1 (droga do wag i tak prowadzi przez bramę).
