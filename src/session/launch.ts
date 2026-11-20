@@ -1,0 +1,155 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Rozstrzygnięcie flag sesji wiersza poleceń w sposób otwarcia sesji: nowa sesja, wznowienie po
+// identyfikatorze, ścieżce albo tytule, kontynuacja najnowszej sesji katalogu roboczego, rozwidlenie,
+// ucięcie rozmowy do wpisu oraz praca bez zapisu. Kolejność kontroli i komunikaty błędów pochodzą z
+// pierwowzoru; ucięcie i kontrolę odcinanej tury wykonuje otwarcie sesji w `store.ts`.
+
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { CliOptions } from "../service/cli-args.ts";
+import { latestSession, readSession, sameDirectory, sessionCwd, sessionExists, sessionsMatching, sessionsTitled } from "./locate.ts";
+import type { SessionPlace, SessionSummary } from "./locate.ts";
+import type { SessionLaunch } from "./types.ts";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PICK_LIMIT = 20;
+const SESSION_ID_WITHOUT_FORK =
+  "Error: --session-id can only be used with --continue or --resume if --fork-session is also specified.";
+const INVALID_SESSION_ID = "Error: Invalid session ID. Must be a valid UUID.";
+const PERSISTENCE_OUTSIDE_PRINT = "Error: --no-session-persistence can only be used with --print mode.";
+const NOTHING_TO_CONTINUE = "No conversation found to continue";
+const NOTHING_TO_RESUME = "No conversations found to resume.";
+const PRINT_RESUME_USAGE =
+  "Error: --resume requires a valid session ID or session title when used with --print. Usage: danaco-code -p --resume <session-id|title>";
+
+type SessionTarget = Extract<SessionLaunch, { kind: "resume" }>["target"];
+
+interface LaunchContext {
+  /** Sesja interaktywna w terminalu; tryb wydruku i usługi mają wartość `false`. */
+  terminal: boolean;
+  /** Tryb wydruku: flaga `-p`, treść w argumentach albo wejście niebędące terminalem. */
+  print: boolean;
+  cwd: string;
+  place: SessionPlace;
+  pid?: number;
+}
+
+/** Otwarcie sesji, wybór sesji z wykazu w terminalu albo odmowa z komunikatem i kodem wyjścia 1. */
+type LaunchPlan =
+  | { kind: "open"; launch: SessionLaunch }
+  | { kind: "pick"; sessions: SessionSummary[]; open(sessionId: string): SessionLaunch }
+  | { kind: "refuse"; message: string };
+
+function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
+
+function refuse(message: string): LaunchPlan {
+  return { kind: "refuse", message };
+}
+
+function open(launch: SessionLaunch): LaunchPlan {
+  return { kind: "open", launch };
+}
+
+function notFound(value: string): string {
+  return `No conversation found with session ID: ${value}`;
+}
+
+function sessionInUse(options: CliOptions, place: SessionPlace, id: string): boolean {
+  return !(options.forkSession && options.resume === id) && existsSync(join(place.root, id));
+}
+
+/** Kontrole flag w kolejności pierwowzoru; zwraca komunikat odmowy. */
+function checkFlags(options: CliOptions, context: LaunchContext): string | undefined {
+  const id = options.sessionId;
+  if (id) {
+    if ((options.continue || options.resume !== undefined) && !options.forkSession) return SESSION_ID_WITHOUT_FORK;
+    if (!isUuid(id)) return INVALID_SESSION_ID;
+    if (sessionInUse(options, context.place, id)) return `Error: Session ID ${id} is already in use.`;
+  }
+  if (options.noSessionPersistence && !context.print) return PERSISTENCE_OUTSIDE_PRINT;
+  return undefined;
+}
+
+function newLaunch(options: CliOptions): SessionLaunch {
+  return { kind: "new", persist: !options.noSessionPersistence, ...(options.sessionId ? { sessionId: options.sessionId } : {}) };
+}
+
+/** Ucięcie do wpisu działa tylko przy `--resume` w trybie wydruku, a kontrola tury tylko razem z nim. */
+function resumeLaunch(options: CliOptions, target: SessionTarget, truncates: boolean): SessionLaunch {
+  const at = truncates ? options.resumeSessionAt : undefined;
+  return {
+    kind: "resume",
+    target,
+    fork: options.forkSession,
+    persist: !options.noSessionPersistence,
+    ...(options.sessionId ? { newSessionId: options.sessionId } : {}),
+    ...(at ? { resumeAt: at } : {}),
+    ...(at && options.resumeDropsTurn !== undefined ? { dropsTurn: options.resumeDropsTurn } : {}),
+  };
+}
+
+function continuePlan(options: CliOptions, context: LaunchContext): LaunchPlan {
+  const latest = latestSession(context.place, context.cwd, context.pid);
+  if (latest) return open(resumeLaunch(options, { sessionId: latest.sessionId }, false));
+  return context.terminal ? refuse(NOTHING_TO_CONTINUE) : open(newLaunch(options));
+}
+
+function ambiguous(value: string, sessions: readonly SessionSummary[]): string {
+  const lines = sessions.map((session) => `  ${session.sessionId}  (modified ${new Date(session.modified).toISOString()})`);
+  return [`Error: --resume "${value}" matches ${sessions.length} sessions. Pass one of these session IDs to disambiguate:`, ...lines].join("\n");
+}
+
+/** Wartość niebędąca UUID ani ścieżką jest tytułem; w terminalu bez dokładnego trafienia otwiera wykaz. */
+function titlePlan(options: CliOptions, value: string, context: LaunchContext): LaunchPlan {
+  const titled = value === "" ? [] : sessionsTitled(context.place, context.cwd, value);
+  const [only] = titled;
+  if (only && titled.length === 1) return open(resumeLaunch(options, { sessionId: only.sessionId }, !context.terminal));
+  if (titled.length > 1) return refuse(ambiguous(value, titled));
+  if (!context.terminal) {
+    const provided = value === "" ? "" : `. Provided value "${value}" is not a UUID and does not match any session title.`;
+    return refuse(PRINT_RESUME_USAGE + provided);
+  }
+  const sessions = sessionsMatching(context.place, context.cwd, value, PICK_LIMIT);
+  if (sessions.length === 0) return refuse(NOTHING_TO_RESUME);
+  return { kind: "pick", sessions, open: (sessionId) => resumeLaunch(options, { sessionId }, false) };
+}
+
+function shellQuote(path: string): string {
+  return /^[\w@%+=:,./-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`;
+}
+
+/** W terminalu sesja innego katalogu roboczego nie jest otwierana; komunikat podaje polecenie wznowienia. */
+function foundPlan(options: CliOptions, target: SessionTarget, cwd: string | undefined, context: LaunchContext): LaunchPlan {
+  if (!context.terminal || cwd === undefined || sameDirectory(cwd, context.cwd)) return open(resumeLaunch(options, target, !context.terminal));
+  const value = "sessionId" in target ? target.sessionId : shellQuote(target.path);
+  return refuse(`This conversation is from a different directory.\nTo resume, run:\n  cd ${shellQuote(cwd)} && danaco-code --resume ${value}`);
+}
+
+function resumePlan(options: CliOptions, context: LaunchContext): LaunchPlan {
+  const value = options.resume === true ? "" : (options.resume ?? "").trim();
+  if (value.toLowerCase().endsWith(".jsonl")) {
+    const path = resolve(context.cwd, value);
+    return existsSync(path) ? foundPlan(options, { path }, sessionCwd(path), context) : refuse(notFound(value));
+  }
+  if (!isUuid(value)) return titlePlan(options, value, context);
+  if (!sessionExists(context.place, value)) return refuse(notFound(value));
+  return foundPlan(options, { sessionId: value }, readSession(context.place, value)?.cwd, context);
+}
+
+/** Rozstrzyga flagi sesji przed utworzeniem obiektu Engine; odmowa nie tworzy katalogu sesji. */
+function sessionLaunchFrom(options: CliOptions, context: LaunchContext): LaunchPlan {
+  const refused = checkFlags(options, context);
+  if (refused !== undefined) return refuse(refused);
+  if (options.continue) return continuePlan(options, context);
+  if (options.resume !== undefined) return resumePlan(options, context);
+  return open(newLaunch(options));
+}
+
+export { NOTHING_TO_RESUME, sessionLaunchFrom };
+export type { LaunchContext, LaunchPlan };
