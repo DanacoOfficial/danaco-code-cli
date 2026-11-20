@@ -37,6 +37,7 @@ class WebError extends Error {
   }
 }
 
+/** Wskazówka dołączana do odmów, informująca, że nie należy szukać obejścia odmowy. */
 const NO_BYPASS_HINT = "Nie należy szukać obejścia.";
 
 /**
@@ -51,8 +52,10 @@ interface Target {
   url: string;
 }
 
+/** Nazwy nagłówków żądania, które wywołujący może ustawić. */
 const ALLOWED_HEADERS = ["accept", "accept-language", "cache-control", "if-none-match", "if-modified-since", "range", "referer", "user-agent"] as const;
 
+/** Nazwy hostów usług metadanych środowisk chmurowych, do których połączenia są odrzucane. */
 const METADATA_HOSTS = ["metadata.google.internal", "metadata.goog", "metadata", "instance-data", "instance-data.ec2.internal", "metadata.azure.internal"];
 
 const CONTROL_CHAR = /[\x00-\x1f\x7f]/;
@@ -310,6 +313,7 @@ function sleep(ms: number, clock: Clock, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Funkcja rozwiązująca nazwę hosta na adresy IP w zadanym limicie czasu. */
 type Resolver = (host: string, port: number, timeoutMs: number) => Promise<string[]>;
 
 /**

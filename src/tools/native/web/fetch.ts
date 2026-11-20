@@ -27,6 +27,7 @@ import { fetchOne } from "./single.ts";
 import type { FetchRequest, Run } from "./single.ts";
 import type { Resolver } from "./url.ts";
 
+/** Nazwa narzędzia pobierania stron. */
 const FETCH = "Fetch";
 
 /** Znaki wiersza etag odejmowane od limitu przy wyznaczaniu progu zarysu. */

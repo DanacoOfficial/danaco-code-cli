@@ -148,6 +148,14 @@ function parseHosts(raw: string | string[]): string[] {
   return items.map((item) => String(item).trim().toLowerCase()).filter((item) => item.length > 0);
 }
 
+/**
+ * Składa pełną konfigurację pobierania z ustawień narzędzi sieciowych.
+ *
+ * @param settings Ustawienia narzędzi sieciowych.
+ * @param cacheDir Katalog pamięci podręcznej pobranych stron.
+ * @param overrides Wartości zastępujące te, które wynikają z ustawień.
+ * @returns Konfiguracja pobierania.
+ */
 function fetchConfig(settings: WebSettings, cacheDir: string, overrides: Partial<FetchConfig> = {}): FetchConfig {
   return {
     maxBytes: settings.FETCH_MAX_BYTES,

@@ -20,11 +20,16 @@ import type { FetchConfig } from "./config.ts";
 import { WebError } from "./url.ts";
 import type { Resolver, Target } from "./url.ts";
 
+/** Domyślna wartość nagłówka Accept wysyłanego w żądaniach pobierania. */
 const DEFAULT_ACCEPT = "text/html,application/xhtml+xml,application/json;q=0.9,text/plain;q=0.8,*/*;q=0.5";
+/** Kody odpowiedzi HTTP oznaczające przekierowanie. */
 const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
+/** Kody odpowiedzi HTTP, po których żądanie może zostać ponowione. */
 const RETRY_STATUSES = [429, 502, 503, 504];
+/** Dostępne tryby korzystania z pamięci podręcznej: użycie, ponowna walidacja, pominięcie i wyłącznie pamięć. */
 const CACHE_MODES = ["use", "revalidate", "bypass", "only"] as const;
 
+/** Tryb korzystania z pamięci podręcznej. */
 type CacheMode = (typeof CACHE_MODES)[number];
 
 /** Odpowiedź HTTP po przekierowaniach; `cache` przyjmuje miss, hit, revalidated albo bypass. */
@@ -126,6 +131,14 @@ function stoppedError(): WebError {
   return new WebError("stopped", "Pobieranie zatrzymane.");
 }
 
+/**
+ * Przekształca awarię połączenia w błąd warstwy sieciowej, rozróżniając przekroczenie czasu, błąd TLS i pozostałe błędy.
+ *
+ * @param failure Przechwycona awaria.
+ * @param plan Plan żądania wraz z zegarem i terminem.
+ * @param phase Faza pobierania: nawiązanie połączenia albo odczyt treści.
+ * @returns Błąd warstwy sieciowej opisujący awarię.
+ */
 function networkError(failure: unknown, plan: RequestPlan, phase: "connect" | "body"): WebError {
   const code = typeof failure === "object" && failure !== null && "code" in failure ? String((failure as { code: unknown }).code) : "";
   const expired = plan.clock.monotonicNow() >= plan.deadline;

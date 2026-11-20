@@ -16,10 +16,17 @@ import { fetchTool } from "./fetch.ts";
 import type { WebDeps } from "./fetch.ts";
 import { searchTool } from "./search.ts";
 
+/**
+ * Buduje definicje narzędzi sieciowych Code CLI: pobierania stron i wyszukiwania w sieci.
+ *
+ * @param deps Zależności wstrzykiwane do narzędzi; domyślnie brak.
+ * @returns Tablica definicji narzędzi.
+ */
 function webTools(deps: WebDeps = {}): ToolDefinition[] {
   return [fetchTool(deps), searchTool(deps)];
 }
 
+/** Niezmienna tablica definicji narzędzi sieciowych zbudowanych z zależności domyślnych. */
 const tools: readonly ToolDefinition[] = webTools();
 
 export { tools, webTools };

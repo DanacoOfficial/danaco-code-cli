@@ -31,6 +31,7 @@ import type { Shape } from "./runtime.ts";
 import { fetchOne } from "./single.ts";
 import type { Run } from "./single.ts";
 
+/** Nazwa narzędzia wyszukiwania w sieci. */
 const SEARCH = "SearchWeb";
 
 const SITE_PATTERN = /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$/;

@@ -36,9 +36,11 @@ function joinBlocks(blocks: Block[], markdown: boolean): string {
 }
 
 const INLINE_MARKS: Record<string, string> = { strong: "**", b: "**", em: "*", i: "*", code: "`" };
+/** Wyrażenie dopasowujące ciągi białych znaków. */
 const WS = /\s+/g;
 const UNSAFE_HREF = /^(javascript|data|vbscript|blob):/i;
 const SAFE_SCHEME = /^(https?|mailto|tel):/i;
+/** Wyrażenie dopasowujące końcowy znacznik odnośnika nagłówka (¶ albo #) wraz z otaczającymi białymi znakami. */
 const HEADING_ANCHOR = /\s*[¶#]+\s*$/;
 
 /**
