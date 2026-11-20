@@ -39,7 +39,7 @@ import { randomUUID } from "node:crypto";
 import { permissionEntry } from "./session/resume.ts";
 import type { PermissionEntry } from "./session/resume.ts";
 import { hostApproved } from "./session/rewind.ts";
-import { resumedText } from "./session/switch.ts";
+import { createSessionSwitcher, resumedText } from "./session/switch.ts";
 import { promptOrWake } from "./launcher/terminal-prompt.ts";
 import { operatorHost } from "./operator/host.ts";
 import type { SlashHost } from "./launcher/slash.ts";
@@ -516,13 +516,15 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     if (reader) {
       const terminalOperator = (session: Engine["session"]) => operatorHost({ env: effectiveEnv, cwd, session, permission, emit: options.emit }, "terminal");
       const confirm = (question: string): Promise<boolean> => reader.question(`${question.trimEnd()}\n> `).then((answer) => answer.trim().toLowerCase().startsWith("y"));
-      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator: terminalOperator(engine.session), confirm };
+      const sessions = createSessionSwitcher(effectiveEnv, cwd);
+      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator: terminalOperator(engine.session), confirm, sessions };
       const open: SessionOpener = async (sessionId) => {
         const previous = booted;
         booted = await bootSession({
           ...options,
           ...(args.model === undefined ? {} : { model: args.model }),
-          resume: sessionId,
+          launch: { kind: "resume", target: { sessionId }, fork: false, persist: true },
+          entrypoint: "terminal",
           onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
         });
         await previous?.shutdown("session switched");

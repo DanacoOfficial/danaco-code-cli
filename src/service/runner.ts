@@ -704,21 +704,27 @@ async function runService(options: ServiceOptions): Promise<number> {
     },
   };
 
-  /**
-   * Żądanie przewinięcia czeka za turami w kolejce; wiek liczy się od odczytu wiersza, więc żądanie
-   * przechowane dłużej niż limit wygasa.
-   */
-  async function rewindConversation(request: { target: string; expiresAt?: unknown }): Promise<Record<string, unknown>> {
-    const receivedAt = options.clock.now();
-    await drain;
-    if (engine.rewind === undefined) return { rewound: false, prefillText: null, precedingAssistantUuid: null, error: "target not found", reason: "target_not_found" };
-    return { ...(await engine.rewind.conversation({ ...request, receivedAt })) };
+  /** Żądanie sterujące w kolejce tur: wykona się po turach przyjętych wcześniej i przed późniejszymi. */
+  function queued<T>(run: () => Promise<T>): Promise<T> {
+    const result = drain.then(run);
+    drain = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
   }
 
-  async function rewindFiles(request: { messageId: string; dryRun: boolean }): Promise<{ canRewind: boolean; filesChanged: string[]; error?: string }> {
-    await drain;
-    if (engine.rewind === undefined) return { canRewind: false, filesChanged: [], error: "The selected snapshot was not found" };
-    return engine.rewind.files(request.messageId, request.dryRun);
+  /** Wiek żądania przewinięcia liczy się od odczytu wiersza, więc żądanie czekające za turami dłużej niż limit wygasa. */
+  function rewindConversation(request: { target: string; expiresAt?: unknown }): Promise<Record<string, unknown>> {
+    const receivedAt = options.clock.now();
+    return queued(async () => {
+      if (engine.rewind === undefined) return { rewound: false, prefillText: null, precedingAssistantUuid: null, error: "target not found", reason: "target_not_found" };
+      return { ...(await engine.rewind.conversation({ ...request, receivedAt })) };
+    });
+  }
+
+  function rewindFiles(request: { messageId: string; dryRun: boolean }): Promise<{ canRewind: boolean; filesChanged: string[]; error?: string }> {
+    return queued(async () => (engine.rewind === undefined ? { canRewind: false, filesChanged: [], error: "The selected snapshot was not found" } : engine.rewind.files(request.messageId, request.dryRun)));
   }
 
   const respond = (requestId: string, result: ControlResult): void => {

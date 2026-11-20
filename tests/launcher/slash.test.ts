@@ -193,8 +193,8 @@ function sessionHost(confirmed: boolean[] = []): { host: SlashHost; forks: strin
           find: (value) => sessions.filter((session) => session.sessionId === value || session.title === value),
           titles: () => new Set(["plan (Branch)"]),
         }),
-        fork: async (source, transition) => {
-          forks.push(source + ":" + transition);
+        fork: async (source) => {
+          forks.push(source);
           return "s-" + String(forks.length + 1);
         },
         startTurn: (sessionId, prompt) => {
@@ -230,7 +230,7 @@ test("/fork copies the conversation and stays, /branch copies it under a free ti
     title: "plan (Branch 2)",
     text: 'Branched conversation "plan (Branch 2)". You are now in the new branch (session s-4). Use /resume s-1 to return to the original, or run danaco-code -r s-1 in a new terminal.',
   });
-  expect(forks).toEqual(["s-1:fork", "s-1:fork", "s-1:branch"]);
+  expect(forks).toEqual(["s-1", "s-1", "s-1"]);
 });
 
 test("/rewind lists the turns, asks before rewinding and fills the input line with the message of the cut turn", async () => {

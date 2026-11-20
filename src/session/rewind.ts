@@ -8,7 +8,11 @@
 // Operatora, z wygasaniem żądań `rewind_conversation`.
 
 import type { RewindMode } from "../commands/types.ts";
-import type { ConversationControl } from "../engine/conversation.ts";
+import type { ConversationControl, ConversationLedger } from "../engine/conversation.ts";
+import { loadEntries, readTranscriptFile } from "./transcript-reader.ts";
+import type { LoadedTranscript, SessionStore } from "./types.ts";
+import type { HistoryCommand, HistoryState } from "../core/history.ts";
+import type { SessionKernel } from "../core/session-kernel.ts";
 import type { LoopSignals } from "../engine/signals.ts";
 import type { TurnDriver } from "../engine/turns.ts";
 import type { NativeSession } from "../tools/bridge/session.ts";
@@ -76,7 +80,6 @@ const REWIND_TOOL = "SessionRewind";
 const CHECKPOINT_TOOL = "SessionCheckpoint";
 const BASE_POINT = "cp-0";
 const SNAPSHOT_MISSING = "The selected snapshot was not found";
-const DEFAULT_REQUEST_MAX_AGE_MS = 1_800_000;
 const REFUSALS: Record<RewindRefusal, string> = {
   turn_running: "turn running",
   target_not_found: "target not found",
@@ -124,12 +127,6 @@ function nativeCall(session: () => NativeSession): NativeCall {
       id = receipt.id;
       for (const delivered of early.splice(0)) settle(delivered);
     });
-}
-
-/** Limit wieku żądania `rewind_conversation`: liczba całkowita ≥ 0, `0` wyłącza limit. */
-function rewindRequestMaxAge(value: string | undefined): number {
-  const parsed = Number(value);
-  return value !== undefined && value.trim() !== "" && Number.isInteger(parsed) && parsed >= 0 ? parsed : DEFAULT_REQUEST_MAX_AGE_MS;
 }
 
 /** Termin `expires_at`: liczba ms od epoki albo data ISO 8601; wartość nieczytelna jest pomijana. */
@@ -289,6 +286,48 @@ function createRewinder(options: RewinderOptions): Rewinder {
   };
 }
 
+/** Jądro sesji po odcięciu `removed` ostatnich tur: rozwidlenie historii na ostatniej zachowanej turze i cofnięcie każdej odciętej. */
+function undoTurns(kernel: SessionKernel, removed: number): void {
+  const state = kernel.state<HistoryState>("history");
+  const index = state.turns.length - removed - 1;
+  const kept = index >= 0 ? state.turns[index] : undefined;
+  const dispatch = (command: HistoryCommand): void => void kernel.dispatch("history", command);
+  if (kept !== undefined) dispatch({ type: "history.forkAt", payload: { turnId: kept.turnId }, actor: "operator" });
+  for (let count = 0; count < removed; count++) dispatch({ type: "history.undo", payload: null, actor: "operator" });
+}
+
+/** Łańcuch transkryptu sesji do liścia `leaf` (domyślnie bieżącego); `undefined` bez zapisu sesji albo dla nieznanego liścia. */
+function readChain(store: Pick<SessionStore, "persist" | "transcriptPath">, leaf?: string): LoadedTranscript | undefined {
+  if (!store.persist) return undefined;
+  try {
+    return loadEntries(readTranscriptFile(store.transcriptPath), store.transcriptPath, leaf);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Rejestr rozmowy na transkrypcie: liść i gałęzie z pliku po zapisie historii (`sync`), odcięcie zapisuje
+ * synchronizacja historii (wpis `last-prompt`) i jądro sesji.
+ */
+function transcriptLedger(store: Pick<SessionStore, "persist" | "transcriptPath" | "kernel">, sync: () => void): ConversationLedger {
+  return {
+    leaf() {
+      sync();
+      return readChain(store)?.leafUuid ?? null;
+    },
+    cut(cut) {
+      sync();
+      undoTurns(store.kernel, cut.turns.length);
+    },
+    chain(leaf) {
+      const loaded = readChain(store, leaf);
+      return loaded === undefined ? undefined : { messages: loaded.messages, turns: loaded.turns };
+    },
+    restore: () => sync(),
+  };
+}
+
 interface SessionPortsOptions {
   signals: Pick<LoopSignals, "on">;
   driver: Pick<TurnDriver, "turns">;
@@ -324,17 +363,5 @@ function sessionPorts(options: SessionPortsOptions): { rewind: Rewinder; rowTurn
   return { rewind, rowTurn };
 }
 
-export { SNAPSHOT_MISSING, createRewinder, deadlineOf, hostApproved, isExpired, nativeCall, rewindRequestMaxAge, rewindTarget, sessionPorts };
-export type {
-  ConversationRewindRequest,
-  ConversationRewindResponse,
-  FilesRewindResult,
-  NativeCall,
-  NativeOutcome,
-  Rewinder,
-  RewinderOptions,
-  RewindRefusal,
-  RewindTarget,
-  TargetEntry,
-  TurnRewindOutcome,
-};
+export { SNAPSHOT_MISSING, createRewinder, hostApproved, isExpired, nativeCall, readChain, rewindTarget, sessionPorts, transcriptLedger };
+export type { NativeCall, Rewinder, RewinderOptions };

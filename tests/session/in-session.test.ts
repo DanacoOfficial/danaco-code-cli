@@ -8,14 +8,19 @@
 // oraz wybór sesji i tytuł gałęzi.
 
 import { describe, expect, test } from "bun:test";
-import { APPROVAL_EXPIRED, CALL_INTERRUPTED, NOT_IN_COPY, applyPlaceholders, classifyTail, interruptedTurnMaxAge, planResume, resumeConversation } from "../../src/session/resume.ts";
+import { APPROVAL_EXPIRED, CALL_INTERRUPTED, NOT_IN_COPY, applyPlaceholders, classifyTail, planResume, resumeConversation, sessionModel } from "../../src/session/resume.ts";
 import type { ResumeEntry } from "../../src/session/resume.ts";
-import { SNAPSHOT_MISSING, createRewinder, hostApproved, isExpired, rewindRequestMaxAge, rewindTarget } from "../../src/session/rewind.ts";
+import { SNAPSHOT_MISSING, createRewinder, hostApproved, isExpired, rewindTarget } from "../../src/session/rewind.ts";
 import type { NativeCall, RewinderOptions } from "../../src/session/rewind.ts";
 import type { ConversationControl } from "../../src/engine/conversation.ts";
 import { branchTitle, chooseResume } from "../../src/session/switch.ts";
 import type { SessionDirectory, SessionListing } from "../../src/session/switch.ts";
 import type { MessageParam } from "../../src/sdk/types.ts";
+import { messageTexts, openSandbox, readJsonl, runCli, runService, runTerminal, screen, sessionIds, textReply, transcriptFile, userRow } from "./cli-runner.ts";
+import type { SessionSandbox } from "./cli-runner.ts";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 
 const SESSION = "11111111-2222-4333-8444-555555555555";
 const prompt: ResumeEntry = { type: "user", origin: "operator", sessionId: SESSION, message: { content: "run the tool" } };
@@ -80,12 +85,11 @@ describe("interrupted turn", () => {
     expect(resumeConversation({ ...input, forked: true }, options, { history: [], record: () => {} }).restored.planMode).toBe(false);
   });
 
-  test("the age limit variable follows the original: unset and 0 disable it, an invalid value gives one hour", () => {
-    expect(interruptedTurnMaxAge(undefined)).toBe(0);
-    expect(interruptedTurnMaxAge("0")).toBe(0);
-    expect(interruptedTurnMaxAge("250")).toBe(250);
-    expect(interruptedTurnMaxAge("-5")).toBe(3_600_000);
-    expect(interruptedTurnMaxAge("soon")).toBe(3_600_000);
+  test("the model of a resumed session comes from the flag, then the configured variable, then the transcript", () => {
+    expect(sessionModel("flag-model", { DANACO_ENGINE_MODEL: "env-model" }, "saved-model", "env-model")).toBe("flag-model");
+    expect(sessionModel(undefined, { DANACO_ENGINE_MODEL: "env-model" }, "saved-model", "env-model")).toBe("env-model");
+    expect(sessionModel(undefined, {}, "saved-model", "danaco-haiku-4-5")).toBe("saved-model");
+    expect(sessionModel(undefined, { DANACO_ENGINE_MODEL: " " }, undefined, "danaco-haiku-4-5")).toBe("danaco-haiku-4-5");
   });
 });
 
@@ -142,9 +146,6 @@ describe("rewind", () => {
     const { rewind, conversation } = rewinder(async () => ({ ok: true, text: "", data: {} }), { now: () => 2_000_000, maxAgeMs: 1 });
     expect(await rewind.conversation({ target: "m2", receivedAt: 1_000_000 })).toEqual({ rewound: false, prefillText: null, precedingAssistantUuid: null, error: "expired", reason: "expired" });
     expect(conversation.cuts).toEqual([]);
-    expect(rewindRequestMaxAge(undefined)).toBe(1_800_000);
-    expect(rewindRequestMaxAge("0")).toBe(0);
-    expect(rewindRequestMaxAge("-3")).toBe(1_800_000);
   });
 
   test("files are restored through SessionRewind and SessionCheckpoint with a one-time approval of the plan", async () => {
@@ -238,4 +239,94 @@ describe("session switch", () => {
     expect(branchTitle("plan", undefined, new Set(["plan (Branch)", "plan (Branch 2)"]))).toBe("plan (Branch 3)");
     expect(branchTitle(undefined, undefined, new Set())).toBe("Conversation (Branch)");
   });
+});
+
+describe("plan mode on resume", () => {
+  function initOf(rows: readonly Record<string, unknown>[]): Record<string, unknown> | undefined {
+    return rows.find((row) => row["type"] === "system" && row["subtype"] === "init");
+  }
+
+  test("a resumed session returns to plan mode without a mode flag, a forked one keeps the mode of its flags", async () => {
+    const sandbox = openSandbox();
+    try {
+      await runService(sandbox, ["--permission-mode", "plan"], [userRow("first question")]);
+      const id = sessionIds(sandbox)[0] ?? "";
+      const resumed = await runService(sandbox, ["--resume", id], [userRow("second question")]);
+      const forked = await runService(sandbox, ["--resume", id, "--fork-session"], [userRow("third question")]);
+      const modes = readJsonl(transcriptFile(sandbox, id)).filter((row) => row["type"] === "permission-mode");
+
+      expect(modes.at(0)).toMatchObject({ permissionMode: "plan" });
+      expect(initOf(resumed.rows)?.["permissionMode"]).toBe("plan");
+      expect(initOf(forked.rows)?.["permissionMode"]).toBe("default");
+    } finally {
+      sandbox.close();
+    }
+  }, 120_000);
+});
+
+describe("session commands in the other mode", () => {
+  test("/fork in the terminal copies the conversation into a new session and stays in the current one", async () => {
+    const sandbox = openSandbox();
+    try {
+      await runCli(sandbox, ["-p", "first question"]);
+      const source = sessionIds(sandbox)[0] ?? "";
+      const run = await runTerminal(sandbox, ["--resume", source], ["/fork", "after the fork", "/exit"]);
+      const forked = sessionIds(sandbox).find((id) => id !== source) ?? "";
+      const prompts = (id: string) => readJsonl(transcriptFile(sandbox, id)).filter((row) => row["type"] === "user" && row["origin"] === "operator");
+
+      expect(run.code).toBe(0);
+      expect(screen(run.stdout)).toContain("Forked conversation into session " + forked + ". Resume it with: /resume " + forked);
+      expect(prompts(source)).toHaveLength(2);
+      expect(prompts(forked)).toHaveLength(1);
+    } finally {
+      sandbox.close();
+    }
+  }, 120_000);
+
+  test("/rewind and rewind_files in service mode restore the files of the turn without asking and cut the conversation", async () => {
+    const holder: { sandbox?: SessionSandbox } = {};
+    const sandbox = openSandbox((_body, index) => {
+      if (index === 2) writeFileSync(join(holder.sandbox?.cwd ?? "", "notes.txt"), "changed in turn 2\n");
+      return textReply("reply " + String(index));
+    });
+    holder.sandbox = sandbox;
+    try {
+      writeFileSync(join(sandbox.cwd, "notes.txt"), "original\n");
+      const second = "aaaaaaaa-0000-4000-8000-000000000002";
+      const preview = { type: "control_request", request_id: "rf-1", request: { subtype: "rewind_files", user_message_id: second, dry_run: true } };
+      const run = await runService(sandbox, [], [userRow("first question"), userRow("second question", second), preview, userRow("/rewind 2"), userRow("third question")]);
+      const response = run.rows.find((row) => row["type"] === "control_response");
+      const output = run.rows.find((row) => row["subtype"] === "local_command_output");
+
+      expect(run.code).toBe(0);
+      expect(response?.["response"]).toMatchObject({ subtype: "success", response: { canRewind: true, filesChanged: [join(realpathSync(sandbox.cwd), "notes.txt")] } });
+      expect(String(output?.["content"])).toContain("Conversation rewound to before turn 2");
+      expect(readFileSync(join(sandbox.cwd, "notes.txt"), "utf8")).toBe("original\n");
+      expect(messageTexts(sandbox.gateway.bodies[2] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: third question"]);
+    } finally {
+      sandbox.close();
+    }
+  }, 120_000);
+
+  test("print mode joins the message to the continuation of an interrupted turn in one request", async () => {
+    const sandbox = openSandbox();
+    try {
+      const id = randomUUID();
+      const dir = join(sandbox.sessionsRoot, id);
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const base = { sessionId: id, timestamp: new Date().toISOString(), cwd: sandbox.cwd, version: "1.1.0", isSidechain: false };
+      const start = { ...base, type: "system", subtype: "session_start", uuid: "e0", parentUuid: null, isMeta: true, transition: "new", model: "danaco-haiku-4-5" };
+      const prompt = { ...base, type: "user", uuid: "e1", parentUuid: "e0", turn: 1, origin: "operator", message: { role: "user", content: "run the tool" } };
+      const usage = { input_tokens: 1, output_tokens: 1 };
+      const call = { ...base, type: "assistant", uuid: "e2", parentUuid: "e1", message: { id: "m0", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", id: "toolu_lost", name: "Read", input: {} }], stop_reason: "tool_use", stop_sequence: null, usage } };
+      writeFileSync(join(dir, "transcript.jsonl"), [start, prompt, call].map((row) => JSON.stringify(row) + "\n").join(""), { mode: 0o600 });
+      const run = await runCli(sandbox, ["--resume", id, "-p", "go on"]);
+
+      expect(run.code).toBe(0);
+      expect(sandbox.gateway.bodies).toHaveLength(1);
+      expect(messageTexts(sandbox.gateway.bodies[0] ?? {}).at(-1)).toBe("user: tool_result | " + "Continue from where you left off." + " | go on");
+    } finally {
+      sandbox.close();
+    }
+  }, 120_000);
 });
