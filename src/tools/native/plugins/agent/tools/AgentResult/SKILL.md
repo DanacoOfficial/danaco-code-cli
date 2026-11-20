@@ -109,7 +109,7 @@ PYTANIA: brak
 
 ## Pułapki i typowe błędy
 
-- `ERR not_found: Brak agenta #99 w tej sesji. Numery podaje AgentList.` — numery podaje `AgentList`.
+- `ERR not_found: Brak agenta #99 … Numery podaje AgentList.` — numery podaje `AgentList`.
 - `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji. Numery agentów podaje AgentList.` — `work_id` nie pochodzi z `AgentStart` ani `AgentSend`.
 - `ERR invalid_argument: Brak wskazania agenta.` — podaj `number` albo `work_id`.
 - `ERR invalid_argument: Wskazania number i work_id dotyczą różnych agentów.` — podaj jedno wskazanie.

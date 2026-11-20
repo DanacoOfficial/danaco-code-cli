@@ -18,7 +18,7 @@ metadata:
 
 | Zadanie | Narzędzie |
 |---|---|
-| decyzja, o którą agent pyta w wierszu `pytania:` | `AgentSend` |
+| rozstrzygnięcie kwestii, o którą agent pyta w wierszu `pytania:` | `AgentSend` |
 | korekta zadania agenta pracującego | `AgentSend` (po bieżącej turze) albo z `interrupt: true` (natychmiast) |
 | kolejny etap tej samej pracy u agenta zakończonego | `AgentSend` |
 | wznowienie agenta zatrzymanego albo po błędzie | `AgentSend` |
@@ -118,7 +118,7 @@ worktree: $DANACO_SESSION/native/agents/agent-2/worktree (gałąź agent/<sesja>
 - `ERR limit` — pracuje już limit agentów albo agent wyczerpał limit tur; nową pracę uruchamia `AgentStart`.
 - `ERR budget: Agent #N wyczerpał budżet` — budżet ustala `budget_usd` przy uruchomieniu oraz Operator.
 - `ERR busy: Agent #N pracuje pod innym procesem Code CLI.` — wyślij wiadomość po zakończeniu jego tury.
-- `ERR not_found: Brak agenta #N w tej sesji. Numery podaje AgentList.` — numery podaje `AgentList`; nieznany `work_id` daje `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji. Numery agentów podaje AgentList.`
+- `ERR not_found: Brak agenta #N … Numery podaje AgentList.` — numery podaje `AgentList`; nieznany `work_id` daje `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji. Numery agentów podaje AgentList.`
 - `interrupt: true` porzuca bieżący krok agenta; praca tego kroku może pozostać niedokończona w plikach.
 - Wiadomość musi być zrozumiała bez rozmowy zlecającego: agent zna tylko zadanie, własną pracę i wcześniejsze wiadomości.
 

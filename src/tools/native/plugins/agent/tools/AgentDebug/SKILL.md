@@ -157,7 +157,7 @@ run-2 pracuje 0.0% plików 0/2 edycji 0 ustaleń 0 0s agent:main /srv/projekt
 - `ERR invalid_argument: run_id: wymagane` — `stop` nie przyjmuje przebiegu domyślnego.
 - `ERR not_found: Brak przebiegu run-9.` albo `Sesja nie ma żadnego przebiegu.`
 - `ERR not_launcher` — przebieg zatrzymuje uruchamiający albo Operator.
-- `ERR service_missing: Interfejs agent_debug_model nie został podłączony.` — polecenie `start` jest niedostępne w tym środowisku; pozostałe polecenia działają.
+- `ERR service_missing: Interfejs agent_debug_model nie został podłączony.` — polecenie `start` jest niedostępne bez podłączonego interfejsu; pozostałe polecenia działają.
 - `ERR limit` — pracuje już limit przebiegów sesji.
 - Koszt rośnie z rozmiarem zakresu: każdy wiersz musi zostać odczytany. Duże repozytorium zawężaj przez `scope` albo ustaw limit.
 - Agent nie uruchamia poleceń ani testów; poprawkę sprawdza się po przebiegu osobno.
