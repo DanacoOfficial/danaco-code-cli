@@ -1,10 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzie Workflow: jedno wywołanie uruchamia zarejestrowany skrypt orkiestracji przez pulę
-// slotów, budżet całości i journal, zwracając uchwyt przebiegu, postęp i listę usterek.
+/**
+ * Moduł: tools/workflow/workflow-tool — narzędzie Workflow.
+ *
+ * Odpowiedzialność: moduł definiuje narzędzie Workflow: jedno wywołanie uruchamia zarejestrowany
+ * skrypt orkiestracji przez pulę slotów, budżet całości i dziennik wyników, zwracając uchwyt
+ * przebiegu, postęp i listę usterek.
+ *
+ * Zależności: moduł korzysta z konfiguracji Code CLI, z rejestru narzędzi, z typów sektora agentów
+ * oraz z modułów środowiska skryptów workflow.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { join } from "node:path";
 import { newId, toError } from "../../shared/index.ts";
@@ -41,8 +49,17 @@ const WORKFLOW_SETTINGS = defineGroup("WORKFLOW", {
   STALL_RESTART_LIMIT: { kind: "number", fallback: 2 },
 });
 
+/**
+ * Ustawienia narzędzia Workflow odczytane z grupy kluczy konfiguracji.
+ */
 type WorkflowSettings = Values<typeof WORKFLOW_SETTINGS.members>;
 
+/**
+ * Odczytuje ustawienia narzędzia Workflow ze zmiennych środowiskowych.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Ustawienia narzędzia Workflow.
+ */
 function readWorkflowToolSettings(env: EnvSource): WorkflowSettings {
   return readGroup(WORKFLOW_SETTINGS, env);
 }
@@ -50,6 +67,9 @@ function readWorkflowToolSettings(env: EnvSource): WorkflowSettings {
 /** Skrypt workflow: dostaje API skryptu i parametry wywołania, zwraca dowolny wynik. */
 type WorkflowScript = (api: WorkflowScriptApi, params: Record<string, unknown>) => Promise<unknown>;
 
+/**
+ * Konfiguracja narzędzia Workflow: zarejestrowane skrypty oraz wykonawca agentów.
+ */
 interface WorkflowConfig {
   scripts?: Record<string, WorkflowScript>;
   runner?: WorkflowAgentRunner;
@@ -78,12 +98,15 @@ const UNWIRED_RUNNER: WorkflowAgentRunner = {
 let scriptRegistry = new Map<string, WorkflowScript>();
 let activeRunner: WorkflowAgentRunner = UNWIRED_RUNNER;
 
-/** Integrator wpina rejestr skryptów i runner agentów (sektory A1 i A3) przez tę funkcję. */
+/** Integrator wpina rejestr skryptów i wykonawcę agentów przez tę funkcję. */
 function configureWorkflow(config: WorkflowConfig): void {
   if (config.scripts !== undefined) scriptRegistry = new Map(Object.entries(config.scripts));
   if (config.runner !== undefined) activeRunner = config.runner;
 }
 
+/**
+ * Przywraca stan początkowy narzędzia Workflow: rejestr skryptów jest pusty, a wykonawca agentów niepodłączony.
+ */
 function resetWorkflow(): void {
   scriptRegistry = new Map<string, WorkflowScript>();
   activeRunner = UNWIRED_RUNNER;
@@ -248,3 +271,9 @@ const workflowTool: ToolDefinition = {
 
 export { WORKFLOW_SETTINGS, configureWorkflow, readWorkflowToolSettings, resetWorkflow, workflowTool };
 export type { WorkflowConfig, WorkflowScript, WorkflowSettings };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

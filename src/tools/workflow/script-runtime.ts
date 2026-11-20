@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Runtime skryptu workflow: udostępnia agent(), parallel(), pipeline(), phase() i log() oparte na
-// puli slotów, budżecie całości i journalu, a także gotowe wzorce jakości z modułu quality.
+/**
+ * Moduł: tools/workflow/script-runtime — środowisko uruchomieniowe skryptu workflow.
+ *
+ * Odpowiedzialność: moduł udostępnia skryptowi workflow funkcje agent, parallel, pipeline, phase i
+ * log oparte na puli slotów, budżecie całości i dzienniku wyników, a także gotowe wzorce jakości.
+ *
+ * Zależności: moduł korzysta z funkcji współdzielonych Code CLI, z typów sektora agentów oraz z
+ * modułów dziennika, budżetu i jakości workflow.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { newId, toError } from "../../shared/index.ts";
 import type { AgentId } from "../../agents/types.ts";
@@ -26,12 +33,19 @@ import type {
   WorkflowScriptApi,
 } from "../../agents/shared-types.ts";
 
+/**
+ * Zdarzenie postępu workflow: rodzaj (faza albo wpis dziennika), komunikat oraz opcjonalny indeks.
+ */
 interface WorkflowProgress {
   kind: "phase" | "log";
   message: string;
   index?: number;
 }
 
+/**
+ * Zależności środowiska skryptu workflow: wykonawca agentów, bramka współbieżności, dziennik wyników,
+ * śledzenie budżetu, sygnał przerwania, limit wznowień po przestoju, limity schematów oraz stan wznowienia.
+ */
 interface ScriptRuntimeDeps {
   runner: WorkflowAgentRunner;
   gate: ConcurrencyGate;
@@ -46,6 +60,13 @@ interface ScriptRuntimeDeps {
   newAgentId?: () => AgentId;
 }
 
+/**
+ * Łączy dwa ograniczenia narzędzi, sumując listy wyłączonych narzędzi i ograniczeń poleceń powłoki.
+ *
+ * @param base Ograniczenie podstawowe.
+ * @param extra Ograniczenie dodatkowe.
+ * @returns Ograniczenie złożone albo undefined, gdy żadne nie jest zdefiniowane.
+ */
 function mergeClamp(base: ToolClamp | undefined, extra: ToolClamp | undefined): ToolClamp | undefined {
   if (base === undefined) return extra;
   if (extra === undefined) return base;
@@ -57,6 +78,13 @@ function mergeClamp(base: ToolClamp | undefined, extra: ToolClamp | undefined): 
   return clamp;
 }
 
+/**
+ * Odczytuje ocenę z zakończenia pracy agenta. Wynik uporządkowany ma pierwszeństwo; w jego
+ * braku ocena wynika z treści odpowiedzi.
+ *
+ * @param completion Zakończenie pracy agenta.
+ * @returns Ocena z rozstrzygnięciem i uzasadnieniem.
+ */
 function parseJudgment(completion: AgentCompletion): Judgment {
   const structured = completion.structured;
   if (structured !== null && typeof structured === "object") {
@@ -181,3 +209,9 @@ class ScriptRuntime implements WorkflowScriptApi {
 
 export { ScriptRuntime, mergeClamp, parseJudgment };
 export type { ScriptRuntimeDeps, WorkflowProgress };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,22 +1,41 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wbudowane skrypty workflow dostępne od razu przez narzędzie Workflow, bez loadera z dysku: fan-out
-// równoległy, pipeline sekwencyjny i wzorzec trzech wariantów z krytyką (three_subagents_with_critique).
+/**
+ * Moduł: tools/workflow/builtin-scripts — wbudowane skrypty workflow.
+ *
+ * Odpowiedzialność: moduł udostępnia wbudowane skrypty workflow dostępne od razu przez narzędzie
+ * Workflow, bez ładowania z dysku: wywołanie równoległe wielu agentów, potok sekwencyjny oraz
+ * wzorzec trzech wariantów z krytyką.
+ *
+ * Zależności: moduł korzysta z typów współdzielonych sektora agentów oraz z modułów skryptu
+ * workflow.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { AgentCompletion, OutputSchema, WorkflowAgentOptions, WorkflowScriptApi } from "../../agents/shared-types.ts";
 
 /** Skrypt workflow w kształcie oczekiwanym przez narzędzie: API skryptu plus parametry wywołania. */
 type BuiltinWorkflowScript = (api: WorkflowScriptApi, params: Record<string, unknown>) => Promise<unknown>;
 
+/**
+ * Streszczenie wyniku agenta: status, tekst oraz opcjonalny wynik uporządkowany.
+ */
 interface AgentSummary {
   status: AgentCompletion["status"];
   text: string;
   structured?: unknown;
 }
 
+/**
+ * Wymaga niepustej listy niepustych napisów.
+ *
+ * @param value Sprawdzana wartość.
+ * @param name Nazwa pola używana w komunikacie błędu.
+ * @returns Lista napisów z usuniętymi białymi znakami brzegowymi.
+ * @throws Error, gdy wartość nie jest niepustą listą niepustych napisów.
+ */
 function requireStringList(value: unknown, name: string): string[] {
   if (!Array.isArray(value) || value.length === 0 || !value.every((item) => typeof item === "string" && item.trim().length > 0))
     throw new Error("Field " + name + " must be a non-empty list of non-empty strings.");
@@ -32,6 +51,13 @@ function optString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 }
 
+/**
+ * Odczytuje opcjonalny schemat wyniku z parametru skryptu. Obiekt z polem `schema` jest traktowany
+ * jako schemat wraz z flagą ścisłości, a każdy inny obiekt jako schemat nieścisły.
+ *
+ * @param value Wartość parametru.
+ * @returns Schemat wyniku albo undefined, gdy wartość nie jest obiektem.
+ */
 function optSchema(value: unknown): OutputSchema | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
   const source = value as Record<string, unknown>;
@@ -41,6 +67,12 @@ function optSchema(value: unknown): OutputSchema | undefined {
   return { schema: source, strict: false };
 }
 
+/**
+ * Ogranicza liczbę wariantów do przedziału od 2 do 6; wartość nieliczbowa daje 3.
+ *
+ * @param value Wartość parametru.
+ * @returns Liczba wariantów w dozwolonym przedziale.
+ */
 function clampVariants(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 3;
   return Math.max(2, Math.min(6, Math.trunc(value)));
@@ -53,6 +85,12 @@ function buildOptions(model: string | undefined, schema: OutputSchema | undefine
   return options;
 }
 
+/**
+ * Sprowadza zakończenie pracy agenta do streszczenia.
+ *
+ * @param completion Zakończenie pracy agenta.
+ * @returns Streszczenie ze statusem, tekstem i wynikiem uporządkowanym, o ile istnieje.
+ */
 function summarize(completion: AgentCompletion): AgentSummary {
   const summary: AgentSummary = { status: completion.status, text: completion.text };
   if (completion.structured !== undefined) summary.structured = completion.structured;
@@ -104,3 +142,9 @@ function builtinWorkflowScripts(): Record<string, BuiltinWorkflowScript> {
 
 export { builtinWorkflowScripts, clampVariants, optSchema, requireStringList, summarize };
 export type { AgentSummary, BuiltinWorkflowScript };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
