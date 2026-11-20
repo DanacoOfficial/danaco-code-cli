@@ -1,29 +1,38 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!--
+Dokument:         Wykaz startowy narzędzi natywnych i definicje na żądanie w Danaco Code CLI
+Odpowiedzialność: Dokument opisuje wykaz startowy narzędzi natywnych, definicje wysyłane w żądaniu, doręczanie schematu i skilla przy pierwszym użyciu oraz widoczność pluginów i skilli narzędzi.
+Zależności:       Moduły src/tools/native, src/tools oraz src/engine.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Wykaz startowy narzędzi natywnych i definicje na żądanie w Danaco Code CLI
 
-Dokument opisuje, jak Danaco Code CLI w repozytorium `/danaco-nexus/danaco-projects/danaco-code` podaje modelowi narzędzia natywne: wykaz startowy z opisami krótkimi, definicje wysyłane w polu `tools` żądania, doręczenie schematu i skilla przy pierwszym użyciu oraz widoczność pluginów i skilli narzędzi w mechanizmie pluginów i skilli Code CLI. Liczby pochodzą z uruchomienia 20.11.2026 (Bun 1.4.2) na kopii źródła o rewizji `39f02236a1064919a3a2c1de2150fcab446d3529`.
+Dokument opisuje, jak Danaco Code CLI w repozytorium produktu podaje modelowi narzędzia natywne: wykaz startowy z opisami krótkimi, definicje wysyłane w polu `tools` żądania, doręczenie schematu i skilla przy pierwszym użyciu oraz widoczność pluginów i skilli narzędzi w mechanizmie pluginów i skilli Code CLI. Liczby pochodzą z uruchomienia na kopii źródła narzędzi natywnych.
 
 ## 1. Podział odpowiedzialności
 
 | Element | Moduł | Działanie |
 |---|---|---|
-| Opis krótki, schemat i skill narzędzia | `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/plugins/<plugin>/tools/<Narzędzie>/{tool.json, schema.json, SKILL.md}` | wpięta kopia źródła; jedyne miejsce treści |
-| Katalog rdzenia natywnego | `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/core/catalog.ts`, `definitions.ts`, `executor.ts` | `ToolCatalog.short`, `load`, zdarzenie `definition`, stan załadowania, `compacted` |
-| Narzędzia oferowane modelowi | `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/tools.ts` | `offeredNativeTools(env)`: rejestr natywny bez narzędzi z `NATIVE_WITHHELD` i bez narzędzi Operatora (`operatorOnly`); `operatorCommands(tool)` |
-| Wykaz startowy i definicje dla modelu | `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/catalog.ts` | `startCatalog(env)`, `withStartCatalog(system, catalog)`, `catalogSection(catalog, estimate)`, `catalogWire(tools, catalog)`, `measureStart(env, wire)` |
-| Kontener pluginów natywnych | `/danaco-nexus/danaco-projects/danaco-code/src/plugins/discovery.ts`, `enable.ts` | stała `BUILTIN_PLUGINS_DIRECTORY`, pochodzenie `builtin`, włączenie bez listy `DANACO_PLUGINS_ENABLED` |
-| Skille narzędzi w katalogu skilli | `/danaco-nexus/danaco-projects/danaco-code/src/skills/loader.ts`, `metadata.ts`, `tool.ts`, `catalog-tools.ts` | katalog pojedynczego skilla, pole `tool` z `metadata.tool`, pominięcie w opisie narzędzia `Skill`, jeden wiersz w `ListSkills` |
+| Opis krótki, schemat i skill narzędzia | `src/tools/native/plugins/<plugin>/tools/<Narzędzie>/{tool.json, schema.json, SKILL.md}` | wpięta kopia źródła; jedyne miejsce treści |
+| Katalog rdzenia natywnego | `src/tools/native/core/catalog.ts`, `definitions.ts`, `executor.ts` | `ToolCatalog.short`, `load`, zdarzenie `definition`, stan załadowania, `compacted` |
+| Narzędzia oferowane modelowi | `src/tools/bridge/tools.ts` | `offeredNativeTools(env)`: rejestr natywny bez narzędzi z `NATIVE_WITHHELD` i bez narzędzi Operatora (`operatorOnly`); `operatorCommands(tool)` |
+| Wykaz startowy i definicje dla modelu | `src/tools/bridge/catalog.ts` | `startCatalog(env)`, `withStartCatalog(system, catalog)`, `catalogSection(catalog, estimate)`, `catalogWire(tools, catalog)`, `measureStart(env, wire)` |
+| Kontener pluginów natywnych | `src/plugins/discovery.ts`, `enable.ts` | stała `BUILTIN_PLUGINS_DIRECTORY`, pochodzenie `builtin`, włączenie bez listy `DANACO_PLUGINS_ENABLED` |
+| Skille narzędzi w katalogu skilli | `src/skills/loader.ts`, `metadata.ts`, `tool.ts`, `catalog-tools.ts` | katalog pojedynczego skilla, pole `tool` z `metadata.tool`, pominięcie w opisie narzędzia `Skill`, jeden wiersz w `ListSkills` |
 
-Code CLI nie ma własnego odroczonego ładowania schematów narzędzi: typ `ToolDefinition` w `/danaco-nexus/danaco-projects/danaco-code/src/sdk/types.ts` ma pola `name`, `description`, `input_schema`, `cache_control`, a pole `defer_loading` występuje wyłącznie w regule znaczników pamięci podręcznej (`/danaco-nexus/danaco-projects/danaco-code/src/cache/tool-markers.ts`). Mechanizmem ładowania na żądanie jest więc katalog rdzenia natywnego; Code CLI go nie powiela. Narzędzie `ToolSearch` (`/danaco-nexus/danaco-projects/danaco-code/src/tools/meta/tool-search.ts`) korzysta z tego samego katalogu: funkcja `deferredTools(env, loaded)` w `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/catalog.ts` zwraca narzędzia wykazu startowego z opisem pełnym i schematem `ToolCatalog.load`, uzupełnionym o pola pierwowzoru `Fetch` i `SearchWeb`, więc `select:Fetch` daje ten sam schemat co zdarzenie `definition`.
+Code CLI nie ma własnego odroczonego ładowania schematów narzędzi: typ `ToolDefinition` w `src/sdk/types.ts` ma pola `name`, `description`, `input_schema`, `cache_control`, a pole `defer_loading` występuje wyłącznie w regule znaczników pamięci podręcznej (`src/cache/tool-markers.ts`). Mechanizmem ładowania na żądanie jest więc katalog rdzenia natywnego; Code CLI go nie powiela. Narzędzie `ToolSearch` (`src/tools/meta/tool-search.ts`) korzysta z tego samego katalogu: funkcja `deferredTools(env, loaded)` w `src/tools/bridge/catalog.ts` zwraca narzędzia wykazu startowego z opisem pełnym i schematem `ToolCatalog.load`, uzupełnionym o pola pierwowzoru `Fetch` i `SearchWeb`, więc `select:Fetch` daje ten sam schemat co zdarzenie `definition`.
 
 ## 2. Sposób wywołania narzędzia przed załadowaniem schematu
 
-Interfejs modelu używany w `/danaco-nexus/danaco-projects/danaco-code/src/sdk` pozwala modelowi wywołać wyłącznie narzędzie zadeklarowane w polu `tools` żądania. Rozwiązanie:
+Interfejs modelu używany w `src/sdk` pozwala modelowi wywołać wyłącznie narzędzie zadeklarowane w polu `tools` żądania. Rozwiązanie:
 
 1. Każde narzędzie natywne oferowane modelowi jest zadeklarowane w polu `tools` pod własną nazwą, z odesłaniem `Wykaz narzędzi wbudowanych, plugin <plugin>.` w polu `description` i schematem `{"type":"object"}`. Schemat bez pól przyjmuje dowolne argumenty, więc model wywołuje narzędzie po nazwie z wykazu bez wcześniejszego kroku.
 2. Wykaz z nazwami i opisami krótkimi leży w konfiguracji systemowej sesji (punkt 3).
 3. Argumenty sprawdza rdzeń natywny względem pełnego schematu. Wywołanie poprawne jest przyjmowane od razu (`work-N`), a zdarzenie `definition` z powodem `first_call` niesie schemat i część zasadniczą skilla. Wywołanie błędne jest odrzucane (`ERR invalid_argument`), a zdarzenie `definition` z powodem `invalid_arguments` niesie wiersz `Błędy wywołania: …` i schemat.
-4. Zdarzenie `definition` wchodzi do rozmowy tą samą drogą co wynik: kolejka `drain()` sesji narzędzi i wstrzyknięcie przed następnym żądaniem do modelu. Schemat `Fetch` i `SearchWeb` w tym zdarzeniu ma pola pierwowzoru (`prompt`, `allowed_domains`, `blocked_domains`) dopisane przez `adaptDefinition` z `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/prototype-fields.ts`.
+4. Zdarzenie `definition` wchodzi do rozmowy tą samą drogą co wynik: kolejka `drain()` sesji narzędzi i wstrzyknięcie przed następnym żądaniem do modelu. Schemat `Fetch` i `SearchWeb` w tym zdarzeniu ma pola pierwowzoru (`prompt`, `allowed_domains`, `blocked_domains`) dopisane przez `adaptDefinition` z `src/tools/bridge/prototype-fields.ts`.
 5. Definicję bez wykonania zwraca też `ToolSearch` z zapytaniem `select:<nazwy>`; wynik to blok `<functions>` z opisem pełnym i schematem.
 
 Odrzucone warianty:
@@ -60,7 +69,7 @@ Narzędzia wbudowane: 126 w 18 pluginach. Wykaz podaje nazwę i opis krótki ka�
 | Polecenia Operatora | dopisek `Polecenia wyłącznie dla Operatora: <polecenia>.` przy `MediaVoice`, `SessionAttach`, `SessionWorkspace` |
 | Miejsce | `withStartCatalog(keys.systemPrompt, catalog)`: zaraz po stałej treści systemowej, przed katalogiem roboczym i instrukcjami projektu |
 | Pamięć podręczna | treść jest stała w sesji; pole `tools` i pole `system` leżą przed wiadomościami, a plan żądania (`applyRequestPlan`) stawia znacznik `cache_control` z zasięgiem `global` na bloku statycznym `system` (z wykazem) i znacznik na ostatniej wiadomości, więc wykaz jest w przedrostku objętym pamięcią podręczną; definicje narzędzi nie niosą znacznika, jak w pierwowzorze |
-| Marker granicy | wykaz leży przed markerem `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` (`composeSystemPrompt`, `/danaco-nexus/danaco-projects/danaco-code/src/cache/system-blocks.ts`); plan żądania zdejmuje marker przed wysłaniem |
+| Marker granicy | wykaz leży przed markerem `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` (`composeSystemPrompt`, `src/cache/system-blocks.ts`); plan żądania zdejmuje marker przed wysłaniem |
 | Kompakcja | wykaz jest w polu `system`, więc kompakcja historii go nie usuwa |
 
 ## 4. Definicja na żądanie
@@ -75,7 +84,7 @@ Narzędzia wbudowane: 126 w 18 pluginach. Wykaz podaje nazwę i opis krótki ka�
 | stan załadowania w katalogu sesji | `<katalog sesji>/native/catalog/loaded-<klucz>.json`; po zamknięciu i ponownym otwarciu sesji narzędzi to samo narzędzie nie dostaje definicji drugi raz |
 | ponowne doręczenie po kompakcji | `native.executor.compacted(["Stat"])` zeruje stan i doręcza definicję z powodem `compaction`; `compacted()` bez nazw zeruje stan, a następne wywołanie daje `first_call` |
 
-Wywołanie `compacted` po kompakcji historii należy do pętli agenta (`/danaco-nexus/danaco-projects/danaco-code/src/engine/loop.ts`, zdarzenie `compacted`).
+Wywołanie `compacted` po kompakcji historii należy do pętli agenta (`src/engine/loop.ts`, zdarzenie `compacted`).
 
 ## 5. Narzędzia Operatora
 
@@ -138,7 +147,13 @@ Model dostaje opisy krótkie wyłącznie w wykazie startowym konfiguracji system
 
 | Kontrola | Plik |
 |---|---|
-| wykaz, pominięcie i oznaczenie narzędzi Operatora, miejsce w konfiguracji systemowej, deklaracje dla modelu, pomiar, definicja na żądanie, stan, kompakcja, pętla agenta, pluginy i skille natywne | `/danaco-nexus/danaco-projects/danaco-code/tests/tools/bridge/catalog.test.ts` (13 testów) |
-| skład rejestru bez narzędzi Operatora | `/danaco-nexus/danaco-projects/danaco-code/tests/tools/registry.test.ts` (7 testów) |
-| kontener `builtin`, pochodzenie, włączenie | `/danaco-nexus/danaco-projects/danaco-code/tests/plugins/discovery.test.ts`, `enable.test.ts` |
-| katalog pojedynczego skilla, pole `tool`, opis narzędzia `Skill` | `/danaco-nexus/danaco-projects/danaco-code/tests/skills/skills.test.ts` |
+| wykaz, pominięcie i oznaczenie narzędzi Operatora, miejsce w konfiguracji systemowej, deklaracje dla modelu, pomiar, definicja na żądanie, stan, kompakcja, pętla agenta, pluginy i skille natywne | `tests/tools/bridge/catalog.test.ts` (13 testów) |
+| skład rejestru bez narzędzi Operatora | `tests/tools/registry.test.ts` (7 testów) |
+| kontener `builtin`, pochodzenie, włączenie | `tests/plugins/discovery.test.ts`, `enable.test.ts` |
+| katalog pojedynczego skilla, pole `tool`, opis narzędzia `Skill` | `tests/skills/skills.test.ts` |
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
