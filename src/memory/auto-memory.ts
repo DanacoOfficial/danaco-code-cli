@@ -1,0 +1,366 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Pamięć automatyczna sesji: magazyn `memory-store` w jądrze sesji z dziennikiem sesji, katalogi
+// pamięci projektu i użytkownika, sekcja `# auto memory` z indeksem MEMORY.md w kontekście, polecenie
+// `/memory`, lint zapisu i wyciąg pamięci po turze w tle.
+
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { defineGroup, readGroup } from "../config/index.ts";
+import type { EnvSource } from "../config/index.ts";
+import { EventBus, SessionKernel, VirtualClock, resolveCoreConfig } from "../core/index.ts";
+import type { AppendOnlyJournal, EnvelopedEvent } from "../core/index.ts";
+import { systemClock } from "../shared/index.ts";
+import type { CommandEffect, MemoryAction } from "../commands/types.ts";
+import type { MessageParam } from "../sdk/types.ts";
+import { resolveMemoryConfig } from "./keys.ts";
+import type { MemoryConfig } from "./keys.ts";
+import { createMemoryStore } from "./memory-store.ts";
+import type { MemoryCommand, MemoryEntry, MemoryMode, MemoryModeReason, MemoryScope, MemoryState, MemoryView } from "./memory-store.ts";
+import { MEMORY_TYPES, memoryManifest, parseMemoryFile, readMemoryDirectory, removeMemoryEntry, saveMemoryEntry, serializeMemoryFile, truncateIndex, writeAtomic } from "./memory-file.ts";
+import type { MemoryType } from "./memory-file.ts";
+import { lintMemoryWrite } from "./lint.ts";
+import type { LintCaller } from "./lint.ts";
+import { autoMemorySection, indexBlock } from "./auto-prompt.ts";
+import { MemoryExtractor } from "./extract.ts";
+import type { ExtractionPort, ExtractionSettings, SavedEntry, WriteOutcome } from "./extract.ts";
+
+/** Odpowiedniki flag pierwowzoru `tengu_passport_quail`, `tengu_bramble_lintel`, `maxTurns: 5`, `drainer(60000)` i `tengu_memdir_write_lint`. */
+const MEMORY_AUTO = defineGroup("MEMORY", {
+  EXTRACT_ENABLED: { kind: "boolean", fallback: true },
+  EXTRACT_EVERY_TURNS: { kind: "number", fallback: 1 },
+  EXTRACT_MAX_TURNS: { kind: "number", fallback: 5 },
+  EXTRACT_DRAIN_MS: { kind: "number", fallback: 60000 },
+  WRITE_LINT: { kind: "boolean", fallback: true },
+});
+
+interface AutoMemoryConfig {
+  memory: MemoryConfig;
+  extraction: ExtractionSettings;
+  writeLint: boolean;
+}
+
+function resolveAutoMemoryConfig(env: EnvSource): AutoMemoryConfig {
+  const values = readGroup(MEMORY_AUTO, env);
+  const whole = (value: number): number => (Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1);
+  return {
+    memory: resolveMemoryConfig(env),
+    extraction: {
+      enabled: values.EXTRACT_ENABLED,
+      everyTurns: whole(values.EXTRACT_EVERY_TURNS),
+      maxTurns: whole(values.EXTRACT_MAX_TURNS),
+      drainMs: Number.isFinite(values.EXTRACT_DRAIN_MS) ? Math.max(0, values.EXTRACT_DRAIN_MS) : 60000,
+    },
+    writeLint: values.WRITE_LINT,
+  };
+}
+
+/** Korzeń projektu: najbliższy katalog z `.git` od katalogu roboczego w górę, inaczej katalog roboczy. */
+function projectRootOf(cwd: string): string {
+  const start = resolve(cwd);
+  for (let dir = start; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, ".git"))) return dir;
+    if (dirname(dir) === dir) return start;
+  }
+}
+
+/** `DANACO_MEMORY_DIR` albo katalog `projects/<klucz projektu>/memory` w katalogu `.danaco` katalogu domowego, jak w pierwowzorze. */
+function autoMemoryDirectory(config: MemoryConfig, home: string, cwd: string): string {
+  if (config.dir !== "") return resolve(config.dir);
+  return join(home, config.configDirName, "projects", projectRootOf(cwd).replace(/[^A-Za-z0-9]/g, "-"), "memory");
+}
+
+function userMemoryDirectory(config: MemoryConfig, home: string): string {
+  return join(home, config.configDirName, "memory");
+}
+
+function slugOf(text: string): string {
+  const ascii = text.replace(/[łŁ]/g, "l").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  const slug = ascii.replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 40).replace(/-+$/, "");
+  return slug === "" ? "entry" : slug;
+}
+
+function uniqueFileName(dir: string, kind: MemoryType, text: string): string {
+  const stem = `${kind}_${slugOf(text)}`;
+  let name = `${stem}.md`;
+  for (let attempt = 2; existsSync(join(dir, name)); attempt++) name = `${stem}-${attempt}.md`;
+  return name;
+}
+
+/** Działanie `/memory` z efektu polecenia; `/pause-memory` przełącza wstrzymanie. */
+function memoryActionOf(effect: CommandEffect | undefined): MemoryAction | undefined {
+  if (effect?.kind === "memory") return effect.action;
+  if (effect?.kind === "toggle" && effect.feature === "memory") return { kind: "mode", mode: "toggle" };
+  return undefined;
+}
+
+type ModeTarget = Extract<MemoryAction, { kind: "mode" }>["mode"];
+
+/** Przejście trybu z przyczyną pierwowzoru albo komunikat, gdy przejście nie ma sensu. */
+function transition(current: MemoryMode, target: ModeTarget): { mode: MemoryMode; reason: MemoryModeReason } | string {
+  const wanted = target === "toggle" ? (current === "paused" ? "resume" : "pause") : target;
+  if (wanted === "off") return current === "off" ? "Pamięć automatyczna jest już wyłączona." : { mode: "off", reason: "auto_memory_off" };
+  if (wanted === "on") {
+    if (current === "on") return "Pamięć automatyczna jest już włączona.";
+    return { mode: "on", reason: current === "paused" ? "memory_resumed" : "auto_memory_back_on" };
+  }
+  if (wanted === "pause") {
+    if (current === "on") return { mode: "paused", reason: "memory_paused" };
+    return current === "paused" ? "Pamięć automatyczna jest już wstrzymana." : "Pamięć automatyczna jest wyłączona; włącz ją poleceniem /memory on.";
+  }
+  return current === "paused" ? { mode: "on", reason: "memory_resumed" } : "Pamięć automatyczna nie jest wstrzymana.";
+}
+
+interface AutoMemoryOptions {
+  env: EnvSource;
+  cwd: string;
+  home: string;
+  sessionId: string;
+  journal: AppendOnlyJournal;
+  model: ExtractionPort;
+  notify(text: string): void;
+}
+
+interface AutoMemory {
+  readonly directory: string;
+  readonly userDirectory: string;
+  mode(): MemoryMode;
+  view(): MemoryView;
+  /** Sekcja `# auto memory` z indeksami w trybie `on`; poza nim napis pusty. */
+  context(): string;
+  run(action: MemoryAction): Promise<string>;
+  afterTurn(history: readonly MessageParam[]): void;
+  extracting(): boolean;
+  idle(): Promise<void>;
+  close(): Promise<void>;
+}
+
+interface Located {
+  dir: string;
+  scope: "project" | "user";
+  name: string;
+}
+
+const STORE = "memory";
+
+/** Wpisy z plików katalogów pamięci wchodzą do stanu bez zapisu w dzienniku, bo ich źródłem jest dysk. */
+async function diskEntries(sessionId: string, dir: string, scope: "project" | "user", config: MemoryConfig): Promise<EnvelopedEvent[]> {
+  const directory = await readMemoryDirectory(dir, config);
+  return directory.files
+    .filter((file) => file.body.trim() !== "")
+    .map((file) => ({ seq: 0, logicalTs: 0, wallTs: 0, sessionId, type: "memory.entry.added", payload: { id: `${scope}/${file.fileName}`, scope, kind: file.frontmatter.type, text: file.body.trim(), tags: [], source: "model", pinned: false } }));
+}
+
+function readIndex(dir: string, config: MemoryConfig): string {
+  try {
+    return truncateIndex(readFileSync(join(dir, config.indexFile), "utf8"), config, config.indexFile).content;
+  } catch {
+    return "";
+  }
+}
+
+function describeEntry(entry: MemoryEntry): string {
+  const line = entry.text.split("\n")[0] ?? "";
+  return `- ${entry.id} [${entry.kind}] — ${line.length > 100 ? line.slice(0, 99) + "…" : line}`;
+}
+
+class AutoMemorySession implements AutoMemory {
+  readonly directory: string;
+  readonly userDirectory: string;
+  readonly #config: AutoMemoryConfig;
+  readonly #kernel: SessionKernel;
+  readonly #sessionId: string;
+  readonly #journal: AppendOnlyJournal;
+  readonly #extractor: MemoryExtractor;
+  #directoryReady = false;
+
+  constructor(options: AutoMemoryOptions, config: AutoMemoryConfig, kernel: SessionKernel) {
+    this.#config = config;
+    this.#kernel = kernel;
+    this.#sessionId = options.sessionId;
+    this.#journal = options.journal;
+    this.directory = autoMemoryDirectory(config.memory, options.home, options.cwd);
+    this.userDirectory = userMemoryDirectory(config.memory, options.home);
+    const host = {
+      active: () => this.mode() === "on",
+      directories: () => [this.directory, this.userDirectory],
+      manifest: () => memoryManifest(this.directory, config.memory),
+      write: (path: string, content: string) => this.#writeFile(path, content, "background"),
+      finish: (entries: readonly SavedEntry[], written: number, durationMs: number) => this.#extracted(entries, written, durationMs),
+      record: (type: string, payload: Record<string, unknown>) => this.#record(type, payload),
+      notify: options.notify,
+    };
+    this.#extractor = new MemoryExtractor(host, options.model, config.extraction, () => Date.now());
+  }
+
+  #state(): MemoryState {
+    return this.#kernel.state<MemoryState>(STORE);
+  }
+
+  #dispatch(command: MemoryCommand): string | undefined {
+    const result = this.#kernel.dispatch(STORE, command);
+    return result.ok ? undefined : result.error.message;
+  }
+
+  #record(type: string, payload: Record<string, unknown>): void {
+    this.#kernel.ingest({ sessionId: this.#sessionId, type, payload, actor: "system" });
+  }
+
+  mode(): MemoryMode {
+    return this.#state().mode;
+  }
+
+  view(): MemoryView {
+    return this.#kernel.view<MemoryView>(STORE);
+  }
+
+  context(): string {
+    if (this.mode() !== "on") return "";
+    if (!this.#directoryReady) {
+      mkdirSync(this.directory, { recursive: true });
+      this.#directoryReady = true;
+    }
+    const memory = this.#config.memory;
+    const parts = [autoMemorySection(this.directory, memory.indexFile, memory.indexMaxLines), indexBlock(memory.indexFile, memory.indexFile, readIndex(this.directory, memory))];
+    const user = readIndex(this.userDirectory, memory);
+    if (user !== "") parts.push(indexBlock(`User ${memory.indexFile} (${this.userDirectory})`, memory.indexFile, user));
+    return parts.join("\n\n");
+  }
+
+  async run(action: MemoryAction): Promise<string> {
+    if (action.kind === "show") return this.#describe();
+    if (action.kind === "add") return this.#add(action);
+    if (action.kind === "forget") return this.#forget(action.id);
+    return this.#setMode(action.mode);
+  }
+
+  afterTurn(history: readonly MessageParam[]): void {
+    this.#extractor.afterTurn(history);
+  }
+
+  extracting(): boolean {
+    return this.#extractor.running;
+  }
+
+  /** Koniec przebiegów wyciągu i zapis ich zdarzeń w dzienniku. */
+  async idle(): Promise<void> {
+    await this.#extractor.idle();
+    await this.#journal.flush();
+  }
+
+  async close(): Promise<void> {
+    await this.#extractor.close();
+    await this.#journal.flush();
+  }
+
+  #locate(path: string): Located | undefined {
+    for (const [dir, scope] of [[this.directory, "project"], [this.userDirectory, "user"]] as const) {
+      const name = relative(dir, path);
+      if (name !== "" && !name.startsWith("..") && !isAbsolute(name)) return { dir, scope, name };
+    }
+    return undefined;
+  }
+
+  /** Jedyna ścieżka zapisu plików pamięci: lint, potem indeks albo plik tematyczny ze wskaźnikiem. */
+  async #writeFile(path: string, content: string, caller: LintCaller): Promise<WriteOutcome> {
+    const target = this.#locate(path);
+    if (target === undefined) return { ok: false, message: `The path ${path} is outside the memory directories.` };
+    let text = content;
+    if (this.#config.writeLint) {
+      const verdict = lintMemoryWrite(target.name, content, caller);
+      if (verdict.action !== "allowed") this.#record("memory.write_lint", { caller, action: verdict.action, hidden_characters: verdict.findings.hidden, harness_tags: verdict.findings.tags });
+      if (verdict.action === "refused") return { ok: false, message: verdict.message };
+      text = verdict.content;
+    }
+    if (target.name === this.#config.memory.indexFile) {
+      await writeAtomic(join(target.dir, target.name), text);
+      return { ok: true, entry: undefined };
+    }
+    const parsed = parseMemoryFile(target.name, text);
+    if (!parsed.ok) return { ok: false, message: `${parsed.error.message}; write the frontmatter with name, description and type.` };
+    const saved = await saveMemoryEntry(target.dir, target.name, parsed.value.frontmatter, parsed.value.body, this.#config.memory);
+    if (!saved.ok) return { ok: false, message: `The memory file was not written: ${saved.error}.` };
+    return { ok: true, entry: { id: `${target.scope}/${target.name}`, scope: target.scope, kind: parsed.value.frontmatter.type, text: parsed.value.body.trim() } };
+  }
+
+  #extracted(entries: readonly SavedEntry[], written: number, durationMs: number): void {
+    const known = new Set(this.#state().entries.map((entry) => entry.id));
+    for (const entry of entries.filter((item) => known.has(item.id) && item.text !== "")) this.#dispatch({ type: "memory.edit", payload: { id: entry.id, text: entry.text, kind: entry.kind }, actor: "model" });
+    const fresh = entries.filter((entry) => !known.has(entry.id)).map((entry) => ({ ...entry, tags: [] }));
+    this.#dispatch({ type: "memory.autoExtract", payload: { entries: fresh, written, durationMs }, actor: "model" });
+  }
+
+  #describe(): string {
+    const view = this.view();
+    const lines = [`Pamięć automatyczna: ${view.mode}; katalog projektu ${this.directory}; katalog użytkownika ${this.userDirectory}.`];
+    if (this.extracting()) lines.push("Wyciąg pamięci w toku.");
+    lines.push(view.entries.length === 0 ? "Brak wpisów pamięci." : `Wpisy pamięci (${view.entries.length}):`);
+    lines.push(...view.entries.map(describeEntry));
+    return lines.join("\n");
+  }
+
+  async #add(action: Extract<MemoryAction, { kind: "add" }>): Promise<string> {
+    const mode = this.mode();
+    if (mode !== "on") return `Pamięć automatyczna ma tryb ${mode}; wpis nie został zapisany.`;
+    const kind = (action.type ?? (action.scope === "user" ? "user" : "project")) as MemoryType;
+    if (!MEMORY_TYPES.includes(kind)) return `Typ wpisu musi być jednym z: ${MEMORY_TYPES.join(", ")}.`;
+    if (action.scope === "session") return this.#addSession(kind, action.text);
+    const dir = action.scope === "project" ? this.directory : this.userDirectory;
+    const name = uniqueFileName(dir, kind, action.text);
+    const line = (action.text.split("\n")[0] ?? "").trim();
+    const content = serializeMemoryFile({ name: slugOf(action.text), description: line.length > 150 ? line.slice(0, 149) + "…" : line, type: kind }, action.text);
+    const written = await this.#writeFile(join(dir, name), content, "interactive");
+    if (!written.ok) return `Wpis nie został zapisany. ${written.message}`;
+    const failed = this.#dispatch({ type: "memory.add", payload: { id: `${action.scope}/${name}`, scope: action.scope, kind, text: action.text, tags: [], source: "operator" }, actor: "operator" });
+    return failed ?? `Zapisano wpis pamięci ${action.scope}/${name} w ${join(dir, name)}.`;
+  }
+
+  #addSession(kind: MemoryType, text: string): string {
+    const used = this.#state().entries.filter((entry) => entry.scope === "session").map((entry) => Number.parseInt(entry.id.slice("session/".length), 10) || 0);
+    const id = `session/${Math.max(0, ...used) + 1}`;
+    const failed = this.#dispatch({ type: "memory.add", payload: { id, scope: "session" as MemoryScope, kind, text, tags: [], source: "operator" }, actor: "operator" });
+    return failed ?? `Zapisano wpis pamięci ${id} na czas sesji.`;
+  }
+
+  async #forget(id: string): Promise<string> {
+    const entry = this.#state().entries.find((item) => item.id === id);
+    if (entry === undefined) return `Nie ma wpisu pamięci ${id}.`;
+    if (entry.scope !== "session") {
+      const dir = entry.scope === "project" ? this.directory : this.userDirectory;
+      const removed = await removeMemoryEntry(dir, id.slice(entry.scope.length + 1), this.#config.memory);
+      if (!removed.ok) return `Nie usunięto wpisu pamięci ${id}: ${removed.error}.`;
+    }
+    return this.#dispatch({ type: "memory.remove", payload: { id }, actor: "operator" }) ?? `Usunięto wpis pamięci ${id}.`;
+  }
+
+  #setMode(target: ModeTarget): string {
+    const current = this.mode();
+    const next = transition(current, target);
+    if (typeof next === "string") return next;
+    const failed = this.#dispatch({ type: "memory.setMode", payload: { mode: next.mode, reason: next.reason }, actor: "operator" });
+    if (failed !== undefined) return failed;
+    const enabled = next.mode !== "off";
+    if (this.#state().autoEnabled !== enabled && (next.mode === "off" || current === "off")) this.#dispatch({ type: "memory.setAuto", payload: { enabled }, actor: "operator" });
+    return `Pamięć automatyczna: ${next.mode} (${next.reason}).`;
+  }
+}
+
+/** Stan magazynu powstaje z plików katalogów pamięci i zdarzeń `memory.*` dziennika wznawianej sesji. */
+async function openAutoMemory(options: AutoMemoryOptions): Promise<AutoMemory> {
+  const config = resolveAutoMemoryConfig(options.env);
+  const kernel = new SessionKernel(options.sessionId, new EventBus(options.journal, new VirtualClock("wall", systemClock), "block", 100), resolveCoreConfig(options.env));
+  kernel.register(createMemoryStore(config.memory));
+  const session = new AutoMemorySession(options, config, kernel);
+  kernel.replay([
+    ...(await diskEntries(options.sessionId, session.directory, "project", config.memory)),
+    ...(await diskEntries(options.sessionId, session.userDirectory, "user", config.memory)),
+    ...options.journal.replay().filter((event) => event.type.startsWith("memory.")),
+  ]);
+  return session;
+}
+
+export { MEMORY_AUTO, autoMemoryDirectory, memoryActionOf, openAutoMemory, resolveAutoMemoryConfig, userMemoryDirectory };
+export type { AutoMemory, AutoMemoryConfig, AutoMemoryOptions };

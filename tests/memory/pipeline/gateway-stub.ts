@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { createEngine } from "../../../src/engine/index.ts";
 import type { EngineHooks } from "../../../src/hooks/engine-hooks.ts";
 import type { DispatchResult, HookTarget } from "../../../src/hooks/types.ts";
+import type { ViewModel } from "../../../src/view/index.ts";
 
 type Row = Record<string, unknown>;
 
@@ -52,8 +53,8 @@ interface RecordedRequest {
   body: Row;
 }
 
-/** Brak odpowiedzi scenariusza oznacza krótki tekst końcowy z domyślnym `usage`. */
-type Script = (request: RecordedRequest) => StubReply | undefined;
+/** Brak odpowiedzi scenariusza oznacza krótki tekst końcowy z domyślnym `usage`; obietnica wstrzymuje odpowiedź. */
+type Script = (request: RecordedRequest) => StubReply | undefined | Promise<StubReply | undefined>;
 
 interface GatewayStub {
   url: string;
@@ -76,6 +77,7 @@ interface PipelineOptions {
   project?: Record<string, string>;
   home?: Record<string, string>;
   hooks?: HookScript;
+  emit?(view: ViewModel): void;
 }
 
 interface PipelineSession {
@@ -152,7 +154,7 @@ function startGatewayStub(script: Script): GatewayStub {
       const recorded: RecordedRequest = { index: requests.length + 1, path: new URL(request.url).pathname, headers: lowerHeaders(request.headers), body };
       requests.push(recorded);
       const requestId = "req-" + String(recorded.index);
-      const reply = script(recorded) ?? { kind: "stream", blocks: [{ type: "text", text: "done " + String(recorded.index) }] };
+      const reply = (await script(recorded)) ?? { kind: "stream", blocks: [{ type: "text", text: "done " + String(recorded.index) }] };
       return reply.kind === "error" ? errorResponse(reply, requestId) : streamResponse(reply, requestId);
     },
   });
@@ -281,7 +283,7 @@ async function startPipelineSession(script: Script, options: PipelineOptions = {
     ...options.env,
   };
   const hookCalls: HookCall[] = [];
-  const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: recordingHooks(hookCalls, options.hooks) });
+  const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: recordingHooks(hookCalls, options.hooks), ...(options.emit && { emit: options.emit }) });
   const close = async (): Promise<void> => {
     await engine.close("memory pipeline test finished");
     gateway.stop();
