@@ -16,7 +16,7 @@ const FIXTURES = join(import.meta.dir, "fixtures");
 const messages = danacoMessages();
 
 /** Stałe środowisko testów. */
-const ENV: Record<string, string | undefined> = { HOME: "/root", TMPDIR: "/tmp/guard-tests", USER: "tester" };
+const ENV: Record<string, string | undefined> = { HOME: "/root", TMPDIR: "/tmp/guard-tests", USER: "tester", DANACO_PROFILE: "server" };
 
 const REPO = "/srv/repo-testowe";
 

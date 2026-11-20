@@ -11,12 +11,12 @@ const fixture = loadFixture<{ command: string; expected: string | null }[]>("del
 describe("delete guard matches the server guard", () => {
   for (const item of fixture) {
     test(`evaluates ${label(item.command)} with the same reason`, () => {
-      expect(evaluate(item.command, { messages })).toBe(item.expected);
+      expect(evaluate(item.command, { messages, env: { DANACO_PROFILE: "server" } })).toBe(item.expected);
     });
   }
 });
 
 test("the bound delete guard gives the same reason as the plain evaluation", () => {
   const item = fixture.find((entry) => entry.expected !== null);
-  expect(bindDeleteGuard({ messages }).evaluate(item?.command ?? "")).toBe(item?.expected ?? null);
+  expect(bindDeleteGuard({ messages, env: { DANACO_PROFILE: "server" } }).evaluate(item?.command ?? "")).toBe(item?.expected ?? null);
 });

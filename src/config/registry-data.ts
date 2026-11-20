@@ -6,6 +6,8 @@
 // Wykaz zmiennych Danaco Code CLI przeniesiony z rejestru konfiguracji serwera. Plik zawiera
 // wyłącznie dane; odczyt i walidację realizuje registry.ts.
 
+import { join, sep } from "node:path";
+import { cacheHome, dataHome } from "./platform.ts";
 import type { RegistryEntry } from "./registry.ts";
 
 const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
@@ -344,7 +346,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Brama API",
     program: "danaco-code-cli",
     description:
-      "Adres pośrednika HTTP CONNECT, przez który silnik wysyła żądania do dostawcy modeli. Brak wartości oznacza połączenie bezpośrednie z uwzględnieniem zmiennych HTTPS_PROXY i NO_PROXY środowiska.",
+      "Adres pośrednika HTTP CONNECT, przez który Code CLI wysyła żądania do dostawcy modeli. Brak wartości oznacza połączenie bezpośrednie z uwzględnieniem zmiennych HTTPS_PROXY i NO_PROXY środowiska.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -665,7 +667,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Brama API",
     program: "danaco-code-cli",
     description:
-      "Włącza przechodzenie silnika na inne konto po odrzuceniu żądania z powodu konta (kody z DANACO_API_GATEWAY_EXCLUDING_STATUS_CODES). Po wyłączeniu żądanie idzie zawsze na aktywne konto grupy sesji, a odpowiedź odmowna trafia do klienta bez zmiany konta.",
+      "Włącza przechodzenie Code CLI na inne konto po odrzuceniu żądania z powodu konta (kody z DANACO_API_GATEWAY_EXCLUDING_STATUS_CODES). Po wyłączeniu żądanie idzie zawsze na aktywne konto grupy sesji, a odpowiedź odmowna trafia do klienta bez zmiany konta.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -1005,7 +1007,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Adres bazowy API, do którego silnik wysyła żądania z kluczem albo tokenem. Brak wartości oznacza adres bramy z konfiguracji silnika. Adres jest jednym z dwóch dopuszczalnych sposobów połączenia: klucz API albo adres z tokenem.",
+      "Adres bazowy API, do którego Code CLI wysyła żądania z kluczem albo tokenem. Brak wartości oznacza adres bramy z konfiguracji Code CLI. Adres jest jednym z dwóch dopuszczalnych sposobów połączenia: klucz API albo adres z tokenem.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -1029,7 +1031,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Włącza zastępowanie tokenów, kluczy i nagłówków uwierzytelnienia znacznikiem zamaskowania we wpisach dzienników silnika. Wyłączenie jest przeznaczone wyłącznie do diagnostyki w środowisku testowym, ponieważ token nigdy nie powinien trafić do dziennika.",
+      "Włącza zastępowanie tokenów, kluczy i nagłówków uwierzytelnienia znacznikiem zamaskowania we wpisach dzienników Code CLI. Wyłączenie jest przeznaczone wyłącznie do diagnostyki w środowisku testowym, ponieważ token nigdy nie powinien trafić do dziennika.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -1041,7 +1043,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Margines w sekundach przed wygaśnięciem tokenu OAuth, od którego silnik odświeża token przed wysłaniem żądania. Większy margines zmniejsza ryzyko odrzucenia żądania wygasłym tokenem kosztem częstszego odświeżania.",
+      "Margines w sekundach przed wygaśnięciem tokenu OAuth, od którego Code CLI odświeża token przed wysłaniem żądania. Większy margines zmniejsza ryzyko odrzucenia żądania wygasłym tokenem kosztem częstszego odświeżania.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -1066,7 +1068,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Numer deskryptora pliku, z którego silnik odczytuje token przy starcie. Deskryptor pozwala przekazać token bez umieszczania go w środowisku procesu. Wartość musi być nieujemną liczbą całkowitą.",
+      "Numer deskryptora pliku, z którego Code CLI odczytuje token przy starcie. Deskryptor pozwala przekazać token bez umieszczania go w środowisku procesu. Wartość musi być nieujemną liczbą całkowitą.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość, która nie jest nieujemną liczbą całkowitą, kończy start błędem AUTH_TOKEN_FD_INVALID.",
     execution: "brak",
@@ -1164,7 +1166,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Cache promptów",
     program: "danaco-code-cli",
     description:
-      "Przełącznik drugiego znacznika cache w wiadomościach wątku: znacznik stoi na przedostatniej wiadomości, która może go nieść, obok znacznika ostatniej wiadomości. Odpowiada fladze pierwowzoru tengu_basalt_spur o wartości domyślnej false. Domyślnie wznowiona sesja, sesja rozwidlona i kolejne tury mają wyłącznie znacznik ostatniej wiadomości. Znacznik na poziomie żądania (evict_on_complete) i drugi znacznik przy rozbieżności historii mają pierwszeństwo przed przypięciem.",
+      "Przełącznik drugiego znacznika cache w wiadomościach wątku: znacznik stoi na przedostatniej wiadomości, która może go nieść, obok znacznika ostatniej wiadomości. Wartość domyślna wynosi false. Domyślnie wznowiona sesja, sesja rozwidlona i kolejne tury mają wyłącznie znacznik ostatniej wiadomości. Znacznik na poziomie żądania (evict_on_complete) i drugi znacznik przy rozbieżności historii mają pierwszeństwo przed przypięciem.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
@@ -1200,7 +1202,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Cache promptów",
     program: "danaco-code-cli",
     description:
-      "Planista znaczników cache na wiadomościach. Wartość prototype stosuje reguły rozmieszczenia zgodne z pierwowzorem: znacznik na ostatniej wiadomości, która może go nieść, drugi znacznik przy rozbieżności historii i przypięcie punktu rozwidlenia przy włączonej zmiennej DANACO_CACHE_FORK_PIN. Wartość allocator wybiera pozycje w tym samym budżecie znaczników modelem kosztu i stabilności segmentów, z prognozą odstępów między żądaniami. Znaczniki promptu systemowego, czas życia i bety nie zależą od planisty; definicje narzędzi nie dostają znacznika, jak w pierwowzorze. Panel /cache pokazuje aktywnego planistę i symulację polityk allocatora obok planu z ostatniego żądania.",
+      "Planista znaczników cache na wiadomościach. Wartość prototype stosuje reguły rozmieszczenia: znacznik na ostatniej wiadomości, która może go nieść, drugi znacznik przy rozbieżności historii i przypięcie punktu rozwidlenia przy włączonej zmiennej DANACO_CACHE_FORK_PIN. Wartość allocator wybiera pozycje w tym samym budżecie znaczników modelem kosztu i stabilności segmentów, z prognozą odstępów między żądaniami. Znaczniki promptu systemowego, czas życia i bety nie zależą od planisty; definicje narzędzi nie dostają znacznika. Panel /cache pokazuje aktywnego planistę i symulację polityk allocatora obok planu z ostatniego żądania.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI. Wartość nieznana jest traktowana jak prototype.",
     execution: "brak",
@@ -1576,7 +1578,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_CODE_DEFECTS_STANDARD_REPOS",
     kind: "list",
-    fallback: ["/danaco-nexus/danaco-projects/danaco-code/"],
+    fallback: [`${join(dataHome(), "projects", "danaco-code")}${sep}`],
     tab: "Code CLI / Jakość kodu",
     program: "danaco-code-cli",
     description:
@@ -1690,7 +1692,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Włącza kompakcję automatyczną rozmowy. Przed każdym żądaniem tury Code CLI porównuje zajętość kontekstu z progiem kompakcji i po jego osiągnięciu zastępuje wcześniejszą część rozmowy streszczeniem. Wartość fałszywa wyłącza kompakcję automatyczną; zajętość na poziomie blokady kończy wtedy turę bez żądania komunikatem „Prompt is too long”. Odpowiednik ustawienia autoCompactEnabled i zmiennej DISABLE_AUTO_COMPACT pierwowzoru.",
+      "Włącza kompakcję automatyczną rozmowy. Przed każdym żądaniem tury Code CLI porównuje zajętość kontekstu z progiem kompakcji i po jego osiągnięciu zastępuje wcześniejszą część rozmowy streszczeniem. Wartość fałszywa wyłącza kompakcję automatyczną; zajętość na poziomie blokady kończy wtedy turę bez żądania komunikatem „Prompt is too long”. Odpowiada ustawieniu autoCompactEnabled i zmiennej DISABLE_AUTO_COMPACT.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -1702,7 +1704,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Procent okna efektywnego (okna kompakcji pomniejszonego o rezerwę wyjścia), przy którym zaczyna się kompakcja automatyczna, w zakresie od 1 do 100. Próg jest mniejszą z dwóch wartości: tym procentem okna efektywnego i progiem domyślnym, czyli oknem efektywnym pomniejszonym o DANACO_CONTEXT_COMPACT_HEADROOM_TOKENS. Zmienna nie ma wartości domyślnej; wartość pusta albo spoza zakresu nie zmienia progu. Odpowiednik CLAUDE_AUTOCOMPACT_PCT_OVERRIDE pierwowzoru.",
+      "Procent okna efektywnego (okna kompakcji pomniejszonego o rezerwę wyjścia), przy którym zaczyna się kompakcja automatyczna, w zakresie od 1 do 100. Próg jest mniejszą z dwóch wartości: tym procentem okna efektywnego i progiem domyślnym, czyli oknem efektywnym pomniejszonym o DANACO_CONTEXT_COMPACT_HEADROOM_TOKENS. Zmienna nie ma wartości domyślnej; wartość pusta albo spoza zakresu nie zmienia progu. Odpowiada zmiennej CLAUDE_AUTOCOMPACT_PCT_OVERRIDE.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -1714,7 +1716,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Rozmiar okna kontekstu w tokenach, od którego liczy się próg kompakcji automatycznej, na przykład 200k, 1m albo 200000. Wartość większa niż okno modelu jest ograniczana do okna modelu, a wartość spoza przedziału od DANACO_CONTEXT_WINDOW_MIN_TOKENS do DANACO_CONTEXT_WINDOW_MAX_TOKENS do granicy przedziału. Przy ustawionym oknie (źródło env) kompakcja automatyczna biegnie przed żądaniem tury po przekroczeniu progu i zachowuje dosłownie ostatnią grupę rund rozmowy. Zmienna nie ma wartości domyślnej; bez niej obowiązuje okno modelu z katalogu modeli, a przy źródle okna auto kompakcję uruchamia dopiero odpowiedź prompt is too long, jak w pierwowzorze. Odpowiednik CLAUDE_CODE_AUTO_COMPACT_WINDOW pierwowzoru.",
+      "Rozmiar okna kontekstu w tokenach, od którego liczy się próg kompakcji automatycznej, na przykład 200k, 1m albo 200000. Wartość większa niż okno modelu jest ograniczana do okna modelu, a wartość spoza przedziału od DANACO_CONTEXT_WINDOW_MIN_TOKENS do DANACO_CONTEXT_WINDOW_MAX_TOKENS do granicy przedziału. Przy ustawionym oknie (źródło env) kompakcja automatyczna biegnie przed żądaniem tury po przekroczeniu progu i zachowuje dosłownie ostatnią grupę rund rozmowy. Zmienna nie ma wartości domyślnej; bez niej obowiązuje okno modelu z katalogu modeli, a przy źródle okna auto kompakcję uruchamia dopiero odpowiedź prompt is too long. Odpowiada zmiennej CLAUDE_CODE_AUTO_COMPACT_WINDOW.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość nieczytelna jest pomijana.",
     execution: "brak",
@@ -1762,7 +1764,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Zajętość kontekstu w tokenach, od której obowiązuje poziom blokady, zamiast wartości wyznaczonej z okna modelu. Przy wyłączonej kompakcji automatycznej albo ustawionym oknie kompakcji poziom blokady kończy turę bez żądania z powodem blocking_limit. Zmienna nie ma wartości domyślnej. Odpowiednik CLAUDE_CODE_BLOCKING_LIMIT_OVERRIDE pierwowzoru.",
+      "Zajętość kontekstu w tokenach, od której obowiązuje poziom blokady, zamiast wartości wyznaczonej z okna modelu. Przy wyłączonej kompakcji automatycznej albo ustawionym oknie kompakcji poziom blokady kończy turę bez żądania z powodem blocking_limit. Zmienna nie ma wartości domyślnej. Odpowiada zmiennej CLAUDE_CODE_BLOCKING_LIMIT_OVERRIDE.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość nieczytelna albo niedodatnia jest pomijana.",
     execution: "brak",
@@ -1774,7 +1776,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Włącza kompakcję rozmowy w każdej postaci: automatycznej, ręcznej poleceniem /compact i metodą compact sesji oraz kompakcji po odpowiedzi „prompt is too long”. Wartość fałszywa wyłącza je wszystkie, a żądanie kompakcji ręcznej kończy się komunikatem o wyłączeniu. Odpowiednik zmiennej DISABLE_COMPACT pierwowzoru.",
+      "Włącza kompakcję rozmowy w każdej postaci: automatycznej, ręcznej poleceniem /compact i metodą compact sesji oraz kompakcji po odpowiedzi „prompt is too long”. Wartość fałszywa wyłącza je wszystkie, a żądanie kompakcji ręcznej kończy się komunikatem o wyłączeniu. Odpowiada zmiennej DISABLE_COMPACT.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -2132,7 +2134,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Dawny próg kompakcji automatycznej w tokenach. Code CLI go nie stosuje: próg wynika z okna kontekstu modelu, DANACO_CONTEXT_AUTO_COMPACT_WINDOW i DANACO_CONTEXT_AUTO_COMPACT_PCT, jak w pierwowzorze. Ustawiona wartość daje na starcie sesji komunikat dla Operatora ze zmiennymi zastępczymi i zdarzenie context.window_notice w dzienniku sesji.",
+      "Dawny próg kompakcji automatycznej w tokenach. Code CLI go nie stosuje: próg wynika z okna kontekstu modelu, DANACO_CONTEXT_AUTO_COMPACT_WINDOW i DANACO_CONTEXT_AUTO_COMPACT_PCT. Ustawiona wartość daje na starcie sesji komunikat dla Operatora ze zmiennymi zastępczymi i zdarzenie context.window_notice w dzienniku sesji.",
     effect:
       "Brak wpływu na kompakcję; komunikat pojawia się od następnej sesji, dopóki zmienna jest ustawiona.",
     execution: "brak",
@@ -2141,7 +2143,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     name: "DANACO_ENGINE_COMPACT_MAX_TOKENS",
     kind: "number",
     fallback: 16000,
-    tab: "Code CLI / Silnik",
+    tab: "Code CLI / Pętla rozmowy",
     program: "danaco-code-cli",
     description:
       "Największa liczba tokenów wyjściowych streszczenia tworzonego podczas kompaktacji historii. Wartość jest przekazywana do interfejsu API w polu max_tokens żądania kompaktacji i nie wpływa na zwykłe tury rozmowy.",
@@ -2153,10 +2155,10 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     name: "DANACO_ENGINE_COMPACT_PROMPT",
     kind: "string",
     fallback: "",
-    tab: "Code CLI / Silnik",
+    tab: "Code CLI / Pętla rozmowy",
     program: "danaco-code-cli",
     description:
-      "Treść główna promptu streszczenia kompakcji, zastępująca treść pierwowzoru (dziewięć sekcji, blok <analysis> i blok <summary>). Code CLI otacza ją zakazem wywołań narzędzi, dopisuje brakujące noty o zachowaniu ograniczeń bezpieczeństwa i o rolach wiadomości oraz instrukcje dodatkowe z żądania kompakcji i hooków PreCompact. Odpowiedź musi zawierać blok <summary>. Wartość pusta oznacza treść pierwowzoru.",
+      "Treść główna promptu streszczenia kompakcji, zastępująca treść domyślną (dziewięć sekcji, blok <analysis> i blok <summary>). Code CLI otacza ją zakazem wywołań narzędzi, dopisuje brakujące noty o zachowaniu ograniczeń bezpieczeństwa i o rolach wiadomości oraz instrukcje dodatkowe z żądania kompakcji i hooków PreCompact. Odpowiedź musi zawierać blok <summary>. Wartość pusta oznacza treść domyślną.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -2165,7 +2167,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     name: "DANACO_ENGINE_MAX_TOKENS",
     kind: "number",
     fallback: 8192,
-    tab: "Code CLI / Silnik",
+    tab: "Code CLI / Pętla rozmowy",
     program: "danaco-code-cli",
     description:
       "Największa liczba tokenów wyjściowych, którą model może wytworzyć w jednej odpowiedzi na żądanie pętli rozmowy. Wartość jest przekazywana do interfejsu API w polu max_tokens każdego żądania tury.",
@@ -2177,10 +2179,10 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     name: "DANACO_ENGINE_MAX_TURNS",
     kind: "number",
     fallback: 50,
-    tab: "Code CLI / Silnik",
+    tab: "Code CLI / Pętla rozmowy",
     program: "danaco-code-cli",
     description:
-      "Największa liczba tur, czyli żądań do modelu, którą silnik wykonuje w odpowiedzi na jedną wiadomość operatora. Po wyczerpaniu limitu pętla kończy się z powodem osiągnięcia maksymalnej liczby tur. Wartość zero albo ujemna powoduje zakończenie przed pierwszym żądaniem. Limit z argumentu wywołania usługi ma pierwszeństwo przed tą zmienną.",
+      "Największa liczba tur, czyli żądań do modelu, którą Code CLI wykonuje w odpowiedzi na jedną wiadomość operatora. Po wyczerpaniu limitu pętla kończy się z powodem osiągnięcia maksymalnej liczby tur. Wartość zero albo ujemna powoduje zakończenie przed pierwszym żądaniem. Limit z argumentu wywołania usługi ma pierwszeństwo przed tą zmienną.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną albo pusta jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -2189,12 +2191,12 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     name: "DANACO_ENGINE_MODEL",
     kind: "string",
     fallback: "claude-haiku-4-5",
-    tab: "Code CLI / Silnik",
+    tab: "Code CLI / Pętla rozmowy",
     program: "danaco-code-cli",
     description:
-      "Nazwa modelu po stronie dostawcy, której silnik używa w nowej sesji, gdy nie wskazano modelu argumentem --model ani modelu zapisanego w historii wznawianej sesji. Pusta wartość oznacza użycie wartości domyślnej.",
+      "Nazwa modelu po stronie dostawcy, której Code CLI używa w nowej sesji, gdy nie wskazano modelu argumentem --model ani modelu zapisanego w historii wznawianej sesji. Pusta wartość oznacza użycie wartości domyślnej.",
     effect:
-      "Zmiana obowiązuje od następnej sesji. Silnik nie sprawdza poprawności nazwy, a nazwa nieznana dostawcy powoduje błąd odpowiedzi interfejsu API przy pierwszym żądaniu.",
+      "Zmiana obowiązuje od następnej sesji. Code CLI nie sprawdza poprawności nazwy, a nazwa nieznana dostawcy powoduje błąd odpowiedzi interfejsu API przy pierwszym żądaniu.",
     execution: "brak",
   },
   {
@@ -2273,10 +2275,10 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     name: "DANACO_ENGINE_SYSTEM_PROMPT",
     kind: "string",
     fallback: "You are Danaco Agent, the coding agent of Danaco Code. Use the available tools to inspect and change files and run commands. Every built-in tool call returns at once with a work-N receipt and runs in the background; its result is delivered into the conversation automatically, so never poll, wait or sleep for a result: continue with other work or end the turn. A delivered result holds up to 1000 characters by default and the full result is kept in a file in the session directory. The full schema and skill of a tool are delivered on its first call. Answer concisely and report what you did.",
-    tab: "Code CLI / Silnik",
+    tab: "Code CLI / Pętla rozmowy",
     program: "danaco-code-cli",
     description:
-      "Treść bazowego polecenia systemowego wysyłanego do modelu w każdym żądaniu. Silnik dołącza do niej po pustym wierszu katalog roboczy i nazwę platformy. To samo polecenie jest używane w żądaniu kompaktacji historii. Pusta wartość oznacza użycie wartości domyślnej.",
+      "Treść bazowego polecenia systemowego wysyłanego do modelu w każdym żądaniu. Code CLI dołącza do niej po pustym wierszu katalog roboczy i nazwę platformy. To samo polecenie jest używane w żądaniu kompaktacji historii. Pusta wartość oznacza użycie wartości domyślnej.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -2285,7 +2287,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     name: "DANACO_ENGINE_TOOL_RESULT_MAX_CHARS",
     kind: "number",
     fallback: 100000,
-    tab: "Code CLI / Silnik",
+    tab: "Code CLI / Pętla rozmowy",
     program: "danaco-code-cli",
     description:
       "Największa liczba znaków wyniku narzędzia, która wraca do modelu. Dłuższy wynik, także komunikat o błędzie narzędzia, jest obcinany do tej liczby znaków i uzupełniany wierszem z liczbą pominiętych znaków. Wartość zero powoduje pozostawienie wyłącznie tego wiersza.",
@@ -2469,7 +2471,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Najdłuższy czas w milisekundach, przez który zamknięcie sesji Code CLI w trybie -p i w trybie usługi czeka na wyciąg pamięci automatycznej w toku, także na przebieg końcowy po koalescencji. Po tym czasie wyciąg jest przerywany, a wpisy zapisane do tej chwili zostają w katalogu pamięci. Sesja terminala przerywa wyciąg w toku od razu, jak pierwowzór poza trybem bez terminala. Wartość 0 przerywa wyciąg od razu.",
+      "Najdłuższy czas w milisekundach, przez który zamknięcie sesji Code CLI w trybie -p i w trybie usługi czeka na wyciąg pamięci automatycznej w toku, także na przebieg końcowy po koalescencji. Po tym czasie wyciąg jest przerywany, a wpisy zapisane do tej chwili zostają w katalogu pamięci. Sesja terminala przerywa wyciąg w toku od razu. Wartość 0 przerywa wyciąg od razu.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI. Wartość ujemna jest traktowana jak 0, a wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -2785,7 +2787,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
-      "Ścieżka pliku JSON katalogu modeli (tablica rekordów albo obiekt z polem models) z oknem kontekstu, limitem wyjścia, możliwościami i cennikiem. Katalog wczytuje jedna funkcja dla progu autokompakcji, limitu instrukcji, polecenia /context i wyceny trybu usługi. Pusta wartość albo plik nieczytelny oznacza katalog pusty: rodziny haiku-4-5, sonnet-4-5, sonnet-4-6, opus-4-1, opus-4-8 i fable-5-2 dostają okno, okno maksymalne i limit wyjścia z wbudowanego katalogu modeli pierwowzoru, a pozostałe modele wartości DANACO_MODEL_UNKNOWN_WINDOW_TOKENS, DANACO_MODEL_OUTPUT_DEFAULT_TOKENS i DANACO_MODEL_OUTPUT_UPPER_TOKENS. Nazwy z przedrostkiem danaco- odpowiadają rodzinom z przedrostkiem claude-.",
+      "Ścieżka pliku JSON katalogu modeli (tablica rekordów albo obiekt z polem models) z oknem kontekstu, limitem wyjścia, możliwościami i cennikiem. Katalog wczytuje jedna funkcja dla progu autokompakcji, limitu instrukcji, polecenia /context i wyceny trybu usługi. Pusta wartość albo plik nieczytelny oznacza katalog pusty: rodziny haiku-4-5, sonnet-4-5, sonnet-4-6, opus-4-1, opus-4-8 i fable-5-2 dostają okno, okno maksymalne i limit wyjścia z wbudowanego katalogu modeli, a pozostałe modele wartości DANACO_MODEL_UNKNOWN_WINDOW_TOKENS, DANACO_MODEL_OUTPUT_DEFAULT_TOKENS i DANACO_MODEL_OUTPUT_UPPER_TOKENS. Nazwy z przedrostkiem danaco- odpowiadają rodzinom z przedrostkiem claude-.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
@@ -2823,7 +2825,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
-      "Okno kontekstu w tokenach modelu bez rekordu w katalogu i bez wpisu w tabeli rodzin, jak okno długie pierwowzoru dla modelu spoza katalogu; przy wyłączonym oknie 1M obowiązuje okno standardowe. Okno wyznacza próg autokompakcji, poziomy zajętości polecenia /context i limit treści plików instrukcji.",
+      "Okno kontekstu w tokenach modelu bez rekordu w katalogu i bez wpisu w tabeli rodzin, jak okno długie dla modelu spoza katalogu; przy wyłączonym oknie 1M obowiązuje okno standardowe. Okno wyznacza próg autokompakcji, poziomy zajętości polecenia /context i limit treści plików instrukcji.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
@@ -2838,7 +2840,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Limit czasu kontroli stanu Nexusa poleceniem nexus.cli doctor podczas testu wersji.",
     effect:
-      "Zmiana obowiązuje od następnego testu wersji na serwerze danaco-nexus.",
+      "Zmiana obowiązuje od następnego testu wersji na serwerze testowym.",
     execution: "brak",
   },
   {
@@ -2872,7 +2874,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Adres bazowy serwera logowania OAuth, z którego silnik wyprowadza adresy autoryzacji, wymiany tokenów, unieważnienia i przekierowania ręcznego. Brak wartości oznacza adres bramy. Gdy DANACO_OAUTH_ALLOWED_HOSTS nie jest pusta, adres musi się na niej znajdować.",
+      "Adres bazowy serwera logowania OAuth, z którego Code CLI wyprowadza adresy autoryzacji, wymiany tokenów, unieważnienia i przekierowania ręcznego. Brak wartości oznacza adres bramy. Gdy DANACO_OAUTH_ALLOWED_HOSTS nie jest pusta, adres musi się na niej znajdować.",
     effect:
       "Zmiana obowiązuje od następnego logowania i odświeżenia tokenu. Adres spoza listy dozwolonej kończy odczyt błędem OAUTH_BASE_URL_NOT_APPROVED.",
     execution: "brak",
@@ -2884,7 +2886,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Identyfikator klienta OAuth. Bez identyfikatora silnik nie korzysta z magazynu OAuth, a logowanie kolejnych kont w kliencie zwraca błąd ACCOUNT_LOGIN_UNAVAILABLE. Jawny identyfikator wyłącza zakresy domyślne, więc zakresy trzeba wtedy podać w DANACO_OAUTH_SCOPES.",
+      "Identyfikator klienta OAuth. Bez identyfikatora Code CLI nie korzysta z magazynu OAuth, a logowanie kolejnych kont w kliencie zwraca błąd ACCOUNT_LOGIN_UNAVAILABLE. Jawny identyfikator wyłącza zakresy domyślne, więc zakresy trzeba wtedy podać w DANACO_OAUTH_SCOPES.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -3563,7 +3565,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pluginy",
     program: "danaco-code-cli",
     description:
-      "Lista katalogów źródeł marketplace z indeksem pluginów, oddzielonych przecinkami. Indeks jest odczytywany lokalnie, a silnik niczego nie pobiera z sieci; bez portu instalatora instalacja zwraca wyłącznie plan. Podkatalogi z manifestem w tych katalogach są dodatkowo odkrywane jak pluginy z kontenera.",
+      "Lista katalogów źródeł marketplace z indeksem pluginów, oddzielonych przecinkami. Indeks jest odczytywany lokalnie, a Code CLI niczego nie pobiera z sieci; bez portu instalatora instalacja zwraca wyłącznie plan. Podkatalogi z manifestem w tych katalogach są dodatkowo odkrywane jak pluginy z kontenera.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ wykaz marketplace jest budowany jednorazowo przy odkrywaniu pluginów.",
     execution: "brak",
@@ -3683,9 +3685,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Ścieżka do pliku JSON z opisem zewnętrznych serwerów programów, z którymi silnik łączy się przez standardowe wejście i wyjście. Plik zawiera sekcję mcpServers, a w niej wpisy z polami command, args, env i cwd; wpisy innego typu niż stdio albo bez pola command są pomijane. Brak wartości oznacza, że żaden serwer nie jest podłączany, a narzędzia programów nie są rejestrowane.",
+      "Ścieżka do pliku JSON z opisem zewnętrznych serwerów programów, z którymi Code CLI łączy się przez standardowe wejście i wyjście. Plik zawiera sekcję mcpServers, a w niej wpisy z polami command, args, env i cwd; wpisy innego typu niż stdio albo bez pola command są pomijane. Brak wartości oznacza, że żaden serwer nie jest podłączany, a narzędzia programów nie są rejestrowane.",
     effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ plik jest odczytywany jednorazowo podczas łączenia silnika z programami. Błąd odczytu albo niepoprawny zapis JSON w podanym pliku przerywa łączenie programów.",
+      "Zmiana obowiązuje od następnej sesji, ponieważ plik jest odczytywany jednorazowo podczas łączenia Code CLI z programami. Błąd odczytu albo niepoprawny zapis JSON w podanym pliku przerywa łączenie programów.",
     execution: "brak",
   },
   {
@@ -3695,7 +3697,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Najdłuższy czas oczekiwania w milisekundach na odpowiedź serwera programu na żądanie inicjalizacji podczas nawiązywania połączenia. Wartość 0 lub mniejsza wyłącza ograniczenie czasu, a silnik czeka na odpowiedź bez limitu.",
+      "Najdłuższy czas oczekiwania w milisekundach na odpowiedź serwera programu na żądanie inicjalizacji podczas nawiązywania połączenia. Wartość 0 lub mniejsza wyłącza ograniczenie czasu, a Code CLI czeka na odpowiedź bez limitu.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Po przekroczeniu czasu połączenie z danym serwerem zostaje zamknięte, a przyczyna jest zapisywana jako niepowodzenie tego serwera; pozostałe serwery są podłączane niezależnie. Wartość niebędąca liczbą skończoną zostaje zastąpiona wartością domyślną.",
     execution: "brak",
@@ -4244,7 +4246,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_SINGLE_TEST_DATA_DIRECTORIES",
     kind: "list",
-    fallback: ["/danaco-nexus/danaco-cache", "/danaco-server/danaco-cache"],
+    fallback: [cacheHome()],
     tab: "Code CLI / Miejsca",
     program: "danaco-code-cli",
     description:
@@ -4356,9 +4358,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Umiejętności",
     program: "danaco-code-cli",
     description:
-      "Największa liczba znaków opisu umiejętności wczytywanej z pliku SKILL.md. Dłuższy opis jest obcinany do tego limitu. Silnik przekazuje wartość funkcji wczytującej umiejętności przy tworzeniu silnika.",
+      "Największa liczba znaków opisu umiejętności wczytywanej z pliku SKILL.md. Dłuższy opis jest obcinany do tego limitu. Code CLI przekazuje wartość funkcji wczytującej umiejętności przy uruchamianiu sesji.",
     effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ umiejętności są wczytywane jednorazowo przy tworzeniu silnika. Wartość niebędąca liczbą skończoną zostaje zastąpiona wartością domyślną.",
+      "Zmiana obowiązuje od następnej sesji, ponieważ umiejętności są wczytywane jednorazowo przy uruchamianiu sesji. Wartość niebędąca liczbą skończoną zostaje zastąpiona wartością domyślną.",
     execution: "brak",
   },
   {
@@ -4368,9 +4370,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Umiejętności",
     program: "danaco-code-cli",
     description:
-      "Lista katalogów z umiejętnościami, oddzielonych przecinkami; spacje wokół pozycji są pomijane. Każdy podkatalog zawierający plik SKILL.md jest wczytywany jako umiejętność. Przy powtórzonej nazwie obowiązuje umiejętność z katalogu wymienionego wcześniej. Pusta lista oznacza brak katalogów dodatkowych, a katalogi projektu i użytkownika są odkrywane niezależnie od niej. Katalogi nieistniejące są pomijane. Gdy wczytano co najmniej jedną umiejętność, silnik rejestruje narzędzie umiejętności.",
+      "Lista katalogów z umiejętnościami, oddzielonych przecinkami; spacje wokół pozycji są pomijane. Każdy podkatalog zawierający plik SKILL.md jest wczytywany jako umiejętność. Przy powtórzonej nazwie obowiązuje umiejętność z katalogu wymienionego wcześniej. Pusta lista oznacza brak katalogów dodatkowych, a katalogi projektu i użytkownika są odkrywane niezależnie od niej. Katalogi nieistniejące są pomijane. Gdy wczytano co najmniej jedną umiejętność, Code CLI rejestruje narzędzie umiejętności.",
     effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ umiejętności są wczytywane jednorazowo przy tworzeniu silnika.",
+      "Zmiana obowiązuje od następnej sesji, ponieważ umiejętności są wczytywane jednorazowo przy uruchamianiu sesji.",
     execution: "brak",
   },
   {
@@ -4380,9 +4382,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Umiejętności",
     program: "danaco-code-cli",
     description:
-      "Lista nazw umiejętności wyłączonych, oddzielonych przecinkami; wymusza tryb off w mapie nadpisań umiejętności. Umiejętność z tej listy nie jest dostępna ani dla modelu, ani jako polecenie, a próba użycia daje komunikat o wyłączeniu umiejętności. Silnik nie przekazuje mapy trybów z ustawień, więc ta lista jest jedynym źródłem nadpisań.",
+      "Lista nazw umiejętności wyłączonych, oddzielonych przecinkami; wymusza tryb off w mapie nadpisań umiejętności. Umiejętność z tej listy nie jest dostępna ani dla modelu, ani jako polecenie, a próba użycia daje komunikat o wyłączeniu umiejętności. Code CLI nie przekazuje mapy trybów z ustawień, więc ta lista jest jedynym źródłem nadpisań.",
     effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ lista jest odczytywana jednorazowo przy tworzeniu silnika; polecenie przeładowania umiejętności jej nie odświeża.",
+      "Zmiana obowiązuje od następnej sesji, ponieważ lista jest odczytywana jednorazowo przy uruchamianiu sesji; polecenie przeładowania umiejętności jej nie odświeża.",
     execution: "brak",
   },
   {
@@ -4394,7 +4396,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Nazwa katalogu umiejętności projektu, odczytywanego w katalogu roboczym jako pierwsze źródło odkrywania. Umiejętność projektu przesłania umiejętność użytkownika o tej samej nazwie. Katalog nieistniejący jest pomijany.",
     effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ katalogi umiejętności są odkrywane jednorazowo przy tworzeniu silnika.",
+      "Zmiana obowiązuje od następnej sesji, ponieważ katalogi umiejętności są odkrywane jednorazowo przy uruchamianiu sesji.",
     execution: "brak",
   },
   {
@@ -4406,7 +4408,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Katalog umiejętności użytkownika, odczytywany jako drugie źródło odkrywania, po katalogu projektu. Tylda na początku oznacza katalog domowy konta. Katalog nieistniejący jest pomijany.",
     effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ katalogi umiejętności są odkrywane jednorazowo przy tworzeniu silnika.",
+      "Zmiana obowiązuje od następnej sesji, ponieważ katalogi umiejętności są odkrywane jednorazowo przy uruchamianiu sesji.",
     execution: "brak",
   },
   {
@@ -7108,7 +7110,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_TOOLS_SHELL_POWERSHELL_FALLBACK",
     kind: "string",
-    fallback: "/danaco-nexus/danaco-programs/bin/pwsh",
+    fallback: "pwsh",
     tab: "Code CLI / Miejsca",
     program: "danaco-code-cli",
     description:
@@ -7637,7 +7639,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_TOOLS_VM_NEXUS_CATALOG",
     kind: "string",
-    fallback: "/danaco-nexus/danaco-programs/catalog",
+    fallback: join(dataHome(), "programs", "catalog"),
     tab: "Code CLI / Miejsca dla ścieżek",
     program: "danaco-code-cli",
     description:

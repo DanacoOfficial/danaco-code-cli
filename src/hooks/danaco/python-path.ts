@@ -4,7 +4,7 @@
 //
 // Ścieżki w stylu `os.path` Pythona: normalizacja, łączenie członów oraz rozwijanie zmiennych i
 // katalogu domowego jak w hookach serwera. Rozwinięcie `~użytkownik` dla innego użytkownika
-// zostawia ścieżkę bez zmian, bo silnik nie czyta bazy kont.
+// zostawia ścieżkę bez zmian, bo Code CLI nie czyta bazy kont.
 
 import type { EnvSource } from "../../config/index.ts";
 

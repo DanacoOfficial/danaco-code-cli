@@ -14,6 +14,8 @@
 
 import { pythonStrip, pythonStripChars } from "../python-format.ts";
 import { lastPart, properCommand, pyFullMatch, pyMatch, pyRe, segments, withoutHeredoc } from "./secrets-guard.ts";
+import type { EnvSource } from "../../../config/index.ts";
+import { hostPath } from "./host-slots.ts";
 import type { GuardContext } from "./secrets-guard.ts";
 
 /** Polecenia kasujące od razu (bez kosza), gdy pochodzą z systemu albo działają jako root. */
@@ -24,9 +26,18 @@ const SYSTEM_DIRECTORIES: ReadonlySet<string> = new Set([
   "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin", "/usr/local/sbin",
 ]);
 /** Opakowania kosza wywołane pełną ścieżką: także pod sudo przenoszą do kosza. */
-const TRASH_WRAPPERS: ReadonlySet<string> = new Set([
-  "/danaco-server/danaco-services/trash-fs/app/bin/rm", "/danaco-nexus/danaco-programs/bin/rm",
-]);
+const TRASH_WRAPPER_PATHS: readonly (readonly ["nexus" | "server", string])[] = [
+  ["server", "danaco-services/trash-fs/app/bin/rm"],
+  ["nexus", "danaco-programs/bin/rm"],
+];
+
+/**
+ * Zwraca ścieżki opakowań kosza wynikające ze slotów `DANACO_HOST_*_ROOT`; poza profilem `server`
+ * bez ustawionych slotów zbiór jest pusty.
+ */
+function trashWrappers(env: EnvSource = process.env): ReadonlySet<string> {
+  return new Set(TRASH_WRAPPER_PATHS.map(([which, relative]) => hostPath(which, relative, env)).filter((path) => path !== ""));
+}
 /** Przedrostki podnoszące uprawnienia. */
 const ELEVATING: ReadonlySet<string> = new Set(["sudo", "doas", "pkexec"]);
 /** Powłoki przyjmujące kod po `-c`. */
@@ -48,7 +59,7 @@ const DELETE_PRESENT = pyRe(String.raw`(^|[\s;&|(/'"` + "`" + String.raw`])(rm|r
 const EXEC_ENDS = [";", "\\;", "+"];
 
 /** Kontekst guardu kasowania: komunikaty. */
-type DeleteContext = Pick<GuardContext, "messages">;
+type DeleteContext = Pick<GuardContext, "messages"> & { env?: EnvSource };
 
 function withoutQuotes(word: string): string {
   return pythonStripChars(pythonStrip(word), "'\"");
@@ -62,7 +73,7 @@ function deletesSystemWide(words: string[], asRoot: boolean, context: DeleteCont
   if (name === "busybox" && words.length > 1) return deletesSystemWide(words.slice(1), true, context);
   if (ALWAYS_WITHOUT_TRASH.has(name)) return msg("guard.delete.immediate", { program: name });
   if (DELETING.has(name)) {
-    if (TRASH_WRAPPERS.has(path)) return null;
+    if (trashWrappers(context.env).has(path)) return null;
     const directory = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
     if (SYSTEM_DIRECTORIES.has(directory)) return msg("guard.delete.system_path", { path, program: name });
     if (asRoot) return msg("guard.delete.as_root", { program: name });
@@ -161,7 +172,7 @@ export {
   DELETING,
   ALWAYS_WITHOUT_TRASH,
   SYSTEM_DIRECTORIES,
-  TRASH_WRAPPERS,
+  trashWrappers,
   ELEVATING,
   SHELLS,
   USER_CHANGING_COMMANDS,

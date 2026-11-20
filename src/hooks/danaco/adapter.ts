@@ -56,7 +56,7 @@ type DanacoPort = (event: unknown, entry: DanacoHookEntry, runtime: DanacoHookRu
 /** Katalog komunikatów wykrywacza używany, gdy zależności nie podają własnego. */
 let defaultDefectMessages: HookMessages | undefined;
 
-/** Programy hooków przeniesionych z serwera i wbudowanych w silnik, według nazwy z katalogu. */
+/** Programy hooków przeniesionych z serwera i wbudowanych w Code CLI, według nazwy z katalogu. */
 const PORTS: ReadonlyMap<string, DanacoPort> = new Map<string, DanacoPort>([
   [
     "dcc_session_hook",
@@ -137,8 +137,8 @@ function actionOf(value: unknown): HookAction | undefined {
 
 /**
  * Zwraca rozstrzygnięcie i powód z wyniku hooka. Kod wyjścia 2 blokuje z tekstem błędów jako
- * powodem; decyzja uprawnienia, decyzja zdarzenia zgody oraz `decision: "block"` mają
- * pierwszeństwo w tej kolejności.
+ * powodem; rozstrzygnięcie uprawnienia, rozstrzygnięcie zdarzenia zgody oraz `decision: "block"`
+ * mają pierwszeństwo w tej kolejności.
  */
 function verdictOf(run: HookRun): { action?: HookAction; reason?: string } {
   const output = run.output;
@@ -230,8 +230,8 @@ function handlerFor(entry: DanacoHookEntry, port: DanacoPort, runtime: DanacoHoo
 
 /**
  * Zwraca rejestracje handlerów dla wpisów katalogu z przeniesionym programem i dla hooków
- * wbudowanych w silnik, po rozwinięciu aliasów, usunięciu powtórzeń i pominięciu programów
- * wskazanych przez operatora. Porty dodatkowe (np. straże i tryby pracy z innych sektorów)
+ * wbudowanych w Code CLI, po rozwinięciu aliasów, usunięciu powtórzeń i pominięciu programów
+ * wskazanych przez operatora. Porty dodatkowe (np. guardy i tryby pracy z innych sektorów)
  * uzupełniają porty tego modułu.
  */
 function danacoHookRegistrations(

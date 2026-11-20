@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Źródło treści komunikatów: katalog z pliku wbudowanego w silnik (kopia `messages.json` serwera)
+// Źródło treści komunikatów: katalog z pliku wbudowanego w Code CLI (kopia `messages.json` serwera)
 // albo z pliku wskazanego przez operatora.
 
 import { readFileSync } from "node:fs";
