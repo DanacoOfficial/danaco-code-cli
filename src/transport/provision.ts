@@ -67,6 +67,7 @@ class ProvisionError extends Error {
   }
 }
 
+/** Domyślne argumenty wywołania programu w celu odczytania jego wersji. */
 const DEFAULT_VERSION_ARGS: readonly string[] = ["--version"];
 
 async function defaultReadLocalBinary(path: string): Promise<Uint8Array> {

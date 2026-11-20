@@ -27,6 +27,7 @@ import type {
 import type { Stats } from "node:fs";
 import type { LocalTargetDescriptor } from "../config/targets.ts";
 
+/** Opis lokalnego celu wykonania. */
 const LOCAL_DESCRIPTOR: LocalTargetDescriptor = { kind: "local" };
 
 /**
