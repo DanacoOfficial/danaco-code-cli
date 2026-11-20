@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Pamięć, okno kontekstu i kompakcja Code CLI
+Odpowiedzialność: Dokument opisuje instrukcje projektu, pamięć automatyczną, okno kontekstu modelu, kompakcję rozmowy oraz czyszczenie starych wyników narzędzi w sesji Code CLI.
+Zależności:       Moduły src/memory, src/core oraz src/engine.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Pamięć, okno kontekstu i kompakcja Code CLI
 
 Instrukcje projektu, pamięć automatyczna, okno kontekstu modelu, kompakcja rozmowy i czyszczenie
@@ -10,19 +18,19 @@ wymienia część 8.
 
 | Plik | Zadanie |
 |---|---|
-| `/danaco-nexus/danaco-projects/danaco-code/src/memory/instructions.ts` | wczytanie plików instrukcji (`Managed`, `User`, `Project`, `Local`, `AutoMem`), importy `@ścieżka`, reguły z polem `paths`, limity treści, segmenty T0/T1/T2, zdarzenia `memory.instructions_loaded` |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/instructions.ts` | widok instrukcji sesji `openInstructions`: porównanie z dyskiem przed każdą turą, przeładowanie, pliki zagnieżdżone, hook `InstructionsLoaded`, sekcja `# auto memory` w segmencie T2 |
-| `/danaco-nexus/danaco-projects/danaco-code/src/memory/auto-memory.ts` | pamięć automatyczna: tryb, magazyn `memory-store` w jądrze sesji, polecenie `/memory`, lint zapisu narzędziami Write i Edit |
-| `/danaco-nexus/danaco-projects/danaco-code/src/memory/extract.ts` | wyciąg pamięci po turze w tle |
-| `/danaco-nexus/danaco-projects/danaco-code/src/memory/lint.ts` | lint zapisu pamięci |
-| `/danaco-nexus/danaco-projects/danaco-code/src/core/model-catalog.ts` | katalog modeli `loadModelCatalog` i tabela rodzin `FAMILY_LIMITS` |
-| `/danaco-nexus/danaco-projects/danaco-code/src/core/context-window.ts` | okno modelu `catalogWindowInfo`, progi `thresholdsFor`, raport `contextReport` dla `/context`, wskaźnika terminala i `get_context_usage` |
-| `/danaco-nexus/danaco-projects/danaco-code/src/core/autocompact.ts` | okno autokompakcji i jego źródło, próg kompakcji i streszczenia wstępnego |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/compactor.ts` | kompakcja w pętli: krok przed żądaniem, `prompt is too long`, kompakcja ręczna i częściowa, streszczenie wstępne, wyłączniki |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/compact-run.ts` | jeden przebieg kompakcji: hooki, żądanie streszczenia, ponowienia, pliki przywracane, granica |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/compact-prompt.ts` | prompt streszczenia i treść wiadomości ze streszczeniem |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/context-management.ts` | czyszczenie starych wyników po bezczynności: edycja serwera `clear_tool_uses_20250919` i mikrokompakcja |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/delivered-results.ts` | położenie treści wyników narzędzi natywnych w blokach `<task-notification>` |
+| `src/memory/instructions.ts` | wczytanie plików instrukcji (`Managed`, `User`, `Project`, `Local`, `AutoMem`), importy `@ścieżka`, reguły z polem `paths`, limity treści, segmenty stabilny, pośredni i zmienny, zdarzenia `memory.instructions_loaded` |
+| `src/engine/instructions.ts` | widok instrukcji sesji `openInstructions`: porównanie z dyskiem przed każdą turą, przeładowanie, pliki zagnieżdżone, hook `InstructionsLoaded`, sekcja `# auto memory` w segmencie zmiennym |
+| `src/memory/auto-memory.ts` | pamięć automatyczna: tryb, magazyn `memory-store` w jądrze sesji, polecenie `/memory`, lint zapisu narzędziami Write i Edit |
+| `src/memory/extract.ts` | wyciąg pamięci po turze w tle |
+| `src/memory/lint.ts` | lint zapisu pamięci |
+| `src/core/model-catalog.ts` | katalog modeli `loadModelCatalog` i tabela rodzin `FAMILY_LIMITS` |
+| `src/core/context-window.ts` | okno modelu `catalogWindowInfo`, progi `thresholdsFor`, raport `contextReport` dla `/context`, wskaźnika terminala i `get_context_usage` |
+| `src/core/autocompact.ts` | okno autokompakcji i jego źródło, próg kompakcji i streszczenia wstępnego |
+| `src/engine/compactor.ts` | kompakcja w pętli: krok przed żądaniem, `prompt is too long`, kompakcja ręczna i częściowa, streszczenie wstępne, wyłączniki |
+| `src/engine/compact-run.ts` | jeden przebieg kompakcji: hooki, żądanie streszczenia, ponowienia, pliki przywracane, granica |
+| `src/engine/compact-prompt.ts` | prompt streszczenia i treść wiadomości ze streszczeniem |
+| `src/engine/context-management.ts` | czyszczenie starych wyników po bezczynności: edycja serwera `clear_tool_uses_20250919` i mikrokompakcja |
+| `src/engine/delivered-results.ts` | położenie treści wyników narzędzi natywnych w blokach `<task-notification>` |
 
 ## 2. Instrukcje projektu
 
@@ -42,7 +50,7 @@ sesji.
 | przeładowanie | przed każdą turą po zmianie czasu modyfikacji albo rozmiaru (`file_changed`), po `/cd` (`cwd_changed`), `/add-dir` (`directory_added`), po kompakcji (`compact`) i zmianie trybu pamięci |
 
 W `system` instrukcje stoją za częścią dynamiczną pod nagłówkiem `Project instructions:` w trzech
-blokach bez znacznika cache: T0 (zarządzane i użytkownika), T1 (projekt i plik lokalny), T2 (pamięć
+blokach bez znacznika cache: segment stabilny (zarządzane i użytkownika), segment pośredni (projekt i plik lokalny), segment zmienny (pamięć
 automatyczna). Blok pustego segmentu nie powstaje.
 
 ## 3. Pamięć automatyczna
@@ -52,7 +60,7 @@ automatyczna). Blok pustego segmentu nie powstaje.
 | katalog projektu | `DANACO_MEMORY_DIR` albo `<HOME>/.danaco/projects/<klucz korzenia git>/memory` |
 | katalog użytkownika | `<HOME>/.danaco/memory` |
 | indeks | `MEMORY.md`, do `DANACO_MEMORY_INDEX_MAX_LINES` (200) wierszy i `DANACO_MEMORY_INDEX_MAX_BYTES` (25000) B, z ostrzeżeniem o obcięciu |
-| sekcja dla modelu | `# auto memory` z katalogiem, typami wpisów (`user`, `feedback`, `project`, `reference`) i formatem frontmatter, w segmencie T2, tylko w trybie `on` |
+| sekcja dla modelu | `# auto memory` z katalogiem, typami wpisów (`user`, `feedback`, `project`, `reference`) i formatem frontmatter, w segmencie zmiennym, tylko w trybie `on` |
 | tryby | `on`, `paused`, `off`; zmiana przeładowuje instrukcje z przyczyną `auto_memory_off`, `auto_memory_back_on`, `memory_paused` albo `memory_resumed` |
 
 Wyciąg po turze Operatora zakończonej odpowiedzią końcową biegnie w tle i nie wstrzymuje kolejnej
@@ -69,7 +77,7 @@ Lint zapisu (`DANACO_MEMORY_WRITE_LINT=true`) odrzuca ścieżkę ze znakiem niew
 Treść ze znakiem niewidocznym albo znacznikiem uprzęży (`<system-reminder>`, `<task-notification>` i
 inne) jest odrzucana przy zapisie wątku głównego (`/memory add`, narzędzia Write i Edit pliku `.md`
 w katalogu pamięci) z komunikatem kończącym się zdaniem „Remove that and write the file again;
-nothing was written.” i oczyszczana przy wyciągu. Każda decyzja trafia do dziennika zdarzeniem
+nothing was written.” i oczyszczana przy wyciągu. Każde rozstrzygnięcie trafia do dziennika zdarzeniem
 `memory.write_lint`.
 
 ## 4. Okno kontekstu
@@ -124,7 +132,7 @@ narzędzi użytych w rozmowie), streszczenie i noty pierwowzoru. Wraca do
 include. Use Read tool if you need to access it.” Potem hooki `SessionStart` (`source: compact`) i
 `PostCompact` oraz zdarzenie `context.compacted`.
 
-Reakcja po kompakcji (`afterCompaction` w `/danaco-nexus/danaco-projects/danaco-code/src/engine/engine.ts`):
+Reakcja po kompakcji (`afterCompaction` w `src/engine/engine.ts`):
 definicje narzędzi natywnych z wiadomości zachowanych wracają od razu, instrukcje przeładowują się z
 przyczyną `compact`, transkrypt dostaje wpis `compact_boundary` i wiadomości nowej historii, księga
 cache oczekuje spadku odczytu (`cache.compact` z trybem żądania streszczenia), a stan czyszczenia
@@ -144,7 +152,7 @@ Po powrocie z bezczynności dłuższej niż `DANACO_CONTEXT_TOOL_CLEARING_IDLE_S
 
 | `DANACO_CONTEXT_TOOL_CLEARING` | Zachowanie |
 |---|---|
-| `on` | żądania tury do następnej kompakcji niosą `context_management` z `clear_tool_uses_20250919` i betą `context-management-2025-06-27`; treść wyników narzędzi natywnych w doręczeniach, której edycja serwera nie obejmuje, czyści Code CLI przy powrocie, gdy wywołań jest więcej niż `DANACO_CONTEXT_TOOL_CLEARING_KEEP` (12) + 15, zostawiając 12 ostatnich i przy oszczędności od `DANACO_CONTEXT_TOOL_CLEARING_CLEAR_AT_LEAST_TOKENS` (20000) |
+| `on` | żądania tury do następnej kompakcji niosą `context_management` z `clear_tool_uses_20250919` i betą zarządzania kontekstem; treść wyników narzędzi natywnych w doręczeniach, której edycja serwera nie obejmuje, czyści Code CLI przy powrocie, gdy wywołań jest więcej niż `DANACO_CONTEXT_TOOL_CLEARING_KEEP` (12) + 15, zostawiając 12 ostatnich i przy oszczędności od `DANACO_CONTEXT_TOOL_CLEARING_CLEAR_AT_LEAST_TOKENS` (20000) |
 | odmowa modelu albo odrzucenie pola | ponowienie bez edycji i mikrokompakcja; model, który odmówił, nie dostaje edycji do końca procesu |
 | `shadow` | plan edycji w dzienniku zdarzeniem `context.tool_clearing` |
 | `off` | mikrokompakcja: wyniki narzędzi Read, Bash, PowerShell, SearchContent, SearchFile, SearchWeb, Fetch, Edit i Write starsze niż `DANACO_CONTEXT_MICROCOMPACT_KEEP_RECENT` (5) ostatnich wywołań, przy oszczędności od `DANACO_CONTEXT_MICROCOMPACT_MIN_SAVED_TOKENS` (20000) |
@@ -180,9 +188,15 @@ zachowuje pełną treść. Dziennik: `context.microcompact` (`toolsCleared`, `to
 
 | Plik | Zakres |
 |---|---|
-| `/danaco-nexus/danaco-projects/danaco-code/tests/memory/pipeline/memory-load.test.ts` | instrukcje w potoku: kolejność, importy, reguły, pliki zagnieżdżone, limity, segmenty, przeładowanie |
-| `/danaco-nexus/danaco-projects/danaco-code/tests/memory/pipeline/memory-auto.test.ts` | pamięć automatyczna, wyciąg, lint, `/memory`, `/init` |
-| `/danaco-nexus/danaco-projects/danaco-code/tests/memory/pipeline/compact-core.test.ts` | kompakcja: progi, źródło `auto`, streszczenie, pliki, kompakcja ręczna i częściowa, `prompt is too long`, streszczenie wstępne, wyłączniki, hooki, granica |
-| `/danaco-nexus/danaco-projects/danaco-code/tests/memory/pipeline/compact-context.test.ts` | okna rodzin modeli, `/context`, `/autocompact`, czyszczenie wyników po bezczynności |
-| `/danaco-nexus/danaco-projects/danaco-code/tests/engine/context-management.test.ts` | czyszczenie treści wyników narzędzi natywnych w doręczeniach |
-| `/danaco-nexus/danaco-projects/danaco-code/tests/memory/auto-memory.test.ts` | magazyn i wyciąg pamięci, kursor, zamknięcie sesji |
+| `tests/memory/pipeline/memory-load.test.ts` | instrukcje w potoku: kolejność, importy, reguły, pliki zagnieżdżone, limity, segmenty, przeładowanie |
+| `tests/memory/pipeline/memory-auto.test.ts` | pamięć automatyczna, wyciąg, lint, `/memory`, `/init` |
+| `tests/memory/pipeline/compact-core.test.ts` | kompakcja: progi, źródło `auto`, streszczenie, pliki, kompakcja ręczna i częściowa, `prompt is too long`, streszczenie wstępne, wyłączniki, hooki, granica |
+| `tests/memory/pipeline/compact-context.test.ts` | okna rodzin modeli, `/context`, `/autocompact`, czyszczenie wyników po bezczynności |
+| `tests/engine/context-management.test.ts` | czyszczenie treści wyników narzędzi natywnych w doręczeniach |
+| `tests/memory/auto-memory.test.ts` | magazyn i wyciąg pamięci, kursor, zamknięcie sesji |
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
