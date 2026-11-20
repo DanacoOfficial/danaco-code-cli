@@ -4,9 +4,12 @@
 // Odpowiedzialność: moduł definiuje interfejs eksportera telemetrii oraz jego złożenia: eksporter
 //   pusty o zerowym koszcie, eksporter zbiorczy rozgłaszający sygnały do wielu eksporterów oraz
 //   fabrykę budującą zestaw eksporterów na podstawie konfiguracji. Eksportery przyjmują dzienniki,
-//   spany i metryki oraz obsługują wymuszenie zrzutu i zamknięcie.
+//   spany i metryki oraz obsługują wymuszenie zrzutu i zamknięcie. Moduł udostępnia także
+//   opakowanie maskujące dane wrażliwe, które stosuje się przed przekazaniem sygnałów do dowolnego
+//   eksportera.
 // Zależności: typ konfiguracji telemetrii, rekord dziennika, punkt metryki oraz span z odpowiednich
-//   modułów warstwy telemetrii, a także eksportery strumienia diagnostycznego i plikowy JSONL.
+//   modułów warstwy telemetrii, procedury maskowania z modułu rekordu dziennika, a także
+//   eksportery strumienia diagnostycznego, plikowy JSONL i sieciowy OTLP.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
@@ -18,6 +21,10 @@ import type { MetricPoint } from "./metrics.ts";
 import type { Span } from "./trace.ts";
 import { consoleExporter } from "./console-exporter.ts";
 import { jsonlExporter } from "./jsonl-exporter.ts";
+import { isSecretKey, MASK, maskAttributes, maskText } from "./log.ts";
+import { otlpExporter } from "./otlp-exporter.ts";
+import type { FetchLike } from "./otlp-exporter.ts";
+import type { Resource } from "./resource.ts";
 
 /** Odbiorca pojedynczego wiersza tekstu przeznaczonego do zapisu lub wyświetlenia. */
 type Sink = (line: string) => void;
@@ -39,11 +46,15 @@ interface Exporter {
  * Zależności fabryki eksporterów.
  *
  * Pole `consoleSink` pozwala wstrzyknąć odbiorcę wierszy eksportera strumienia diagnostycznego, a
- * pole `append` procedurę dopisywania wierszy wykorzystywaną przez eksporter plikowy JSONL.
+ * pole `append` procedurę dopisywania wierszy wykorzystywaną przez eksporter plikowy JSONL. Pola
+ * `resource` i `fetch` dostarczają odpowiednio zasób telemetrii oraz funkcję wykonującą żądania
+ * eksportera sieciowego OTLP.
  */
 interface ExporterDeps {
   readonly consoleSink?: Sink;
   readonly append?: (path: string, line: string) => void;
+  readonly resource?: Resource;
+  readonly fetch?: FetchLike;
 }
 
 /** Eksporter pusty, którego wszystkie metody nie wywołują żadnego efektu. */
@@ -77,11 +88,45 @@ function compositeExporter(exporters: readonly Exporter[]): Exporter {
 }
 
 /**
+ * Opakowuje eksporter tak, aby każdy sygnał przed przekazaniem był pozbawiony danych wrażliwych.
+ * Maskowaniu podlegają treść i atrybuty rekordów dziennika, nazwy, atrybuty, zdarzenia i opisy
+ * statusu spanów oraz wartości etykiet metryk. Dla eksportera pustego zwracany jest on sam.
+ *
+ * @param inner Eksporter docelowy otrzymujący sygnały po zamaskowaniu.
+ * @returns Eksporter maskujący sygnały przed eksportem.
+ */
+function maskingExporter(inner: Exporter): Exporter {
+  if (inner === noopExporter) return inner;
+  const maskLabels = (labels: Readonly<Record<string, string>>): Readonly<Record<string, string>> => {
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(labels)) out[key] = isSecretKey(key) ? MASK : maskText(value);
+    return out;
+  };
+  const maskSpan = (span: Span): Span => ({
+    ...span,
+    name: maskText(span.name),
+    attributes: maskAttributes(span.attributes, true),
+    events: span.events.map((event) => ({ ...event, name: maskText(event.name), attributes: maskAttributes(event.attributes, true) })),
+    status: span.status.message !== undefined ? { code: span.status.code, message: maskText(span.status.message) } : span.status,
+  });
+  return {
+    exportLogs: (records) => inner.exportLogs(records.map((record) => ({ ...record, body: maskText(record.body), attributes: maskAttributes(record.attributes, true) }))),
+    exportSpans: (spans) => inner.exportSpans(spans.map(maskSpan)),
+    exportMetrics: (points) => inner.exportMetrics(points.map((point) => ({ ...point, labels: maskLabels(point.labels) }))),
+    forceFlush: () => inner.forceFlush(),
+    shutdown: () => inner.shutdown(),
+  };
+}
+
+/**
  * Buduje eksporter na podstawie listy eksporterów wskazanej w konfiguracji. Rozpoznawane są eksporter
- * strumienia diagnostycznego oraz eksporter plikowy JSONL; pozostałe nazwy są pomijane.
+ * strumienia diagnostycznego, eksporter plikowy JSONL oraz eksporter sieciowy OTLP, który wymaga
+ * adresu odbiornika; pozostałe nazwy są pomijane. Gdy w konfiguracji włączono maskowanie, eksporter
+ * wynikowy maskuje dane wrażliwe przed przekazaniem sygnałów.
  *
  * @param config Konfiguracja telemetrii wskazująca aktywne eksportery i ich parametry.
- * @param deps Zależności pozwalające wstrzyknąć odbiorcę wierszy oraz procedurę dopisywania.
+ * @param deps Zależności pozwalające wstrzyknąć odbiorcę wierszy, procedurę dopisywania, zasób i
+ *   funkcję wykonującą żądania sieciowe.
  * @returns Eksporter zbiorczy złożony z eksporterów wskazanych w konfiguracji.
  */
 function exporterFromConfig(config: TelemetryConfig, deps: ExporterDeps = {}): Exporter {
@@ -89,11 +134,15 @@ function exporterFromConfig(config: TelemetryConfig, deps: ExporterDeps = {}): E
   for (const name of config.exporters) {
     if (name === "console") built.push(consoleExporter(config, deps.consoleSink !== undefined ? { sink: deps.consoleSink } : {}));
     else if (name === "jsonl") built.push(jsonlExporter(config, deps.append !== undefined ? { append: deps.append } : {}));
+    else if (name === "otlp" && config.endpoint !== "") {
+      built.push(otlpExporter(config, deps.resource ?? { attributes: {} }, deps.fetch !== undefined ? { fetch: deps.fetch } : {}));
+    }
   }
-  return compositeExporter(built);
+  const composed = compositeExporter(built);
+  return config.maskSecrets ? maskingExporter(composed) : composed;
 }
 
-export { noopExporter, compositeExporter, exporterFromConfig };
+export { noopExporter, compositeExporter, maskingExporter, exporterFromConfig };
 export type { Exporter, Sink, ExporterDeps };
 
 // -----------------------------------------------------------------------------

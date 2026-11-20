@@ -8,7 +8,8 @@
 //   wykonuje wywołanie fetch z limitem czasu do chwili odebrania nagłówków odpowiedzi, podejmuje
 //   decyzję o ponowieniu na podstawie nagłówka retry-after albo opóźnienia wykładniczego,
 //   klasyfikuje błędy oraz zapisuje w dzienniku każdą próbę, zachowując kolejność i semantykę
-//   protokołu.
+//   protokołu. Czas trwania każdej próby i zużycie tokenów odczytane z odpowiedzi są przekazywane
+//   zarejestrowanym obserwatorom transportu, którzy nie wpływają na przebieg żądania.
 // Zależności: sektor współdzielony, moduł nagłówków, hierarchia błędów, normalizacja błędów oraz
 //   reguły ponawiania.
 
@@ -89,6 +90,97 @@ interface TransportOptions {
 interface ParsedResult {
   data: unknown;
   result: RequestResult<RequestOptions>;
+}
+
+/**
+ * Obserwacja pojedynczej próby żądania przekazywana obserwatorom transportu. Zawiera metodę, hosta
+ * i ścieżkę adresu bez parametrów zapytania, kod odpowiedzi (nieobecny przy błędzie połączenia),
+ * czas trwania próby do odebrania nagłówków, numer próby oraz wynik próby.
+ */
+interface TransportObservation {
+  readonly method: string;
+  readonly host: string;
+  readonly path: string;
+  readonly status?: number;
+  readonly durationMs: number;
+  readonly attempt: number;
+  readonly outcome: "ok" | "http_error" | "network_error" | "timeout";
+}
+
+/** Zużycie tokenów odczytane z treści odpowiedzi na żądanie. */
+interface TransportUsage {
+  readonly inputTokens?: number;
+  readonly outputTokens?: number;
+  readonly cacheReadTokens?: number;
+  readonly cacheCreationTokens?: number;
+}
+
+/**
+ * Obserwator transportu. Metoda `request` jest wywoływana po każdej próbie żądania, a `usage` po
+ * sparsowaniu odpowiedzi zawierającej zużycie tokenów. Obserwator nie wpływa na przebieg żądania;
+ * wyjątki zgłaszane przez obserwatora są pochłaniane.
+ */
+interface TransportObserver {
+  request?(observation: TransportObservation): void;
+  usage?(usage: TransportUsage): void;
+}
+
+/** Zarejestrowani obserwatorzy transportu; pusty zbiór oznacza brak jakiegokolwiek narzutu pomiaru. */
+const observers = new Set<TransportObserver>();
+
+/**
+ * Rejestruje obserwatora wszystkich transportów procesu.
+ *
+ * @param observer Obserwator otrzymujący obserwacje prób żądań i zużycia tokenów.
+ * @returns Funkcja wyrejestrowująca obserwatora; wielokrotne wywołanie nie ma dodatkowego skutku.
+ */
+function registerTransportObserver(observer: TransportObserver): () => void {
+  observers.add(observer);
+  return () => void observers.delete(observer);
+}
+
+/** Zamienia adres żądania na hosta i ścieżkę bez parametrów zapytania; adres niepoprawny daje puste pola. */
+function splitUrl(url: string): { host: string; path: string } {
+  try {
+    const parsed = new URL(url);
+    return { host: parsed.host, path: parsed.pathname };
+  } catch {
+    return { host: "", path: "" };
+  }
+}
+
+/** Przekazuje obserwację próby żądania obserwatorom; bez obserwatorów nie wykonuje żadnej pracy. */
+function observeAttempt(url: string, method: string, attempt: number, durationMs: number, outcome: TransportObservation["outcome"], status?: number): void {
+  if (observers.size === 0) return;
+  const observation: TransportObservation = { method, ...splitUrl(url), ...(status !== undefined ? { status } : {}), durationMs, attempt, outcome };
+  for (const observer of observers) {
+    try {
+      observer.request?.(observation);
+    } catch {}
+  }
+}
+
+/** Odczytuje zużycie tokenów z sparsowanej odpowiedzi i przekazuje je obserwatorom. */
+function observeUsage(data: unknown): void {
+  if (observers.size === 0 || typeof data !== "object" || data === null) return;
+  const usage = (data as { usage?: Record<string, unknown> }).usage;
+  if (typeof usage !== "object" || usage === null) return;
+  const count = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+  const inputTokens = count(usage["input_tokens"]);
+  const outputTokens = count(usage["output_tokens"]);
+  const cacheReadTokens = count(usage["cache_read_input_tokens"]);
+  const cacheCreationTokens = count(usage["cache_creation_input_tokens"]);
+  const reading: TransportUsage = {
+    ...(inputTokens !== undefined ? { inputTokens } : {}),
+    ...(outputTokens !== undefined ? { outputTokens } : {}),
+    ...(cacheReadTokens !== undefined ? { cacheReadTokens } : {}),
+    ...(cacheCreationTokens !== undefined ? { cacheCreationTokens } : {}),
+  };
+  for (const observer of observers) {
+    try {
+      observer.usage?.(reading);
+    } catch {}
+  }
 }
 
 /** Rozpoznaje adres bezwzględny po schemacie na początku. */
@@ -222,6 +314,7 @@ class Transport {
   async request(options: RequestOptions): Promise<ParsedResult> {
     const result = await this.makeRequest(options, null, undefined);
     const data = await parseResponse(result.response, options);
+    observeUsage(data);
     this.#logger.debug(`[${result.requestLogId}] response parsed`, {
       retryOfRequestLogID: result.retryOfRequestLogId,
       url: result.response.url,
@@ -267,6 +360,7 @@ class Transport {
       const error = normalizeError(raw);
       if (options.signal?.aborted) throw new AbortError();
       const timedOut = isAbortLike(error) || TIMED_OUT.test(String(error) + ("cause" in error ? String(error.cause) : ""));
+      observeAttempt(url, method, maxRetries - retriesRemaining, this.#clock.now() - startTime, timedOut ? "timeout" : "network_error");
       const middlewareError = this.#middleware.length > 0 && !timedOut && !isFetchError(error) && !(error instanceof ConnectionError);
       if (middlewareError) {
         this.#logger.info(`[${requestLogId_}${retryOfSuffix(retryOf)}] middleware error (not retryable)`);
@@ -281,6 +375,7 @@ class Transport {
       throw timedOut ? new TimeoutError() : new ConnectionError("Connection error.", error);
     }
     const durationMs = this.#clock.now() - startTime;
+    observeAttempt(response.url || url, method, maxRetries - retriesRemaining, durationMs, response.ok ? "ok" : "http_error", response.status);
     const outcome = response.ok ? "succeeded" : "failed";
     const prefix = `[${requestLogId_}${retryOfSuffix(retryOf)}${correlationSuffix(response.headers)}] ${method} ${response.url || url} ${outcome} with status ${response.status} in ${durationMs}ms`;
     if (!response.ok) {
@@ -413,8 +508,8 @@ class Transport {
   }
 }
 
-export type { AuthSource, RequestBody, HttpMethod, RequestOptions, TransportOptions, ParsedResult };
-export { Transport, joinUrl, applyQuery, isStreamBody, mergeHeaderLayers, safeJson, TIMED_OUT, ABSOLUTE_URL };
+export type { AuthSource, RequestBody, HttpMethod, RequestOptions, TransportOptions, ParsedResult, TransportObservation, TransportUsage, TransportObserver };
+export { Transport, registerTransportObserver, joinUrl, applyQuery, isStreamBody, mergeHeaderLayers, safeJson, TIMED_OUT, ABSOLUTE_URL };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

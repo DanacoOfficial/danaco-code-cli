@@ -17,8 +17,8 @@ import {
 } from "../../src/config/index.ts";
 
 test("the registry carries every variable of the server registry exactly once", () => {
-  expect(REGISTRY_ENTRIES.length).toBe(737);
-  expect(new Set(registryNames()).size).toBe(737);
+  expect(REGISTRY_ENTRIES.length).toBe(758);
+  expect(new Set(registryNames()).size).toBe(758);
   expect(registryNames()).toEqual([...registryNames()].sort());
 });
 
@@ -85,6 +85,7 @@ test("credential-shaped defaults are not stored and are marked as sensitive", ()
     "DANACO_AUTH_API_KEY",
     "DANACO_AUTH_TOKEN",
     "DANACO_PROGRAMS_OAUTH_CLIENT_SECRET",
+    "DANACO_TELEMETRY_HEADERS",
     "DANACO_USER_TOKEN",
   ]);
   for (const entry of sensitive) expect(entry.fallback).toBe("");
@@ -92,12 +93,12 @@ test("credential-shaped defaults are not stored and are marked as sensitive", ()
 
 test("the inspection lists every variable and the tabs group all entries", () => {
   const inspected = inspectRegistry({ DANACO_API_GATEWAY_PORT: "19000" });
-  expect(inspected.length).toBe(737);
+  expect(inspected.length).toBe(758);
   expect(inspected.filter((item) => item.provenance === "environment").map((item) => item.entry.name)).toEqual([
     "DANACO_API_GATEWAY_PORT",
   ]);
   const tabs = entriesByTab();
-  expect([...tabs.values()].reduce((sum, list) => sum + list.length, 0)).toBe(737);
+  expect([...tabs.values()].reduce((sum, list) => sum + list.length, 0)).toBe(758);
   expect(tabs.get("Code CLI / Brama API")?.length).toBe(59);
   expect(tabs.get("")?.length).toBe(9);
 });

@@ -20,6 +20,15 @@ import type { Span } from "./trace.ts";
 /** Wersja schematu kodowania OTLP/JSON realizowanego przez moduł. */
 const SCHEMA_VERSION = 1;
 
+/** Numery rodzajów spanu w kodowaniu OTLP. */
+const SPAN_KIND_NUMBER: Readonly<Record<Span["kind"], number>> = { internal: 1, server: 2, client: 3, producer: 4, consumer: 5 };
+
+/** Numery kodów statusu spanu w kodowaniu OTLP. */
+const STATUS_CODE_NUMBER: Readonly<Record<Span["status"]["code"], number>> = { unset: 0, ok: 1, error: 2 };
+
+/** Numer skumulowanej temporalności agregacji metryk w kodowaniu OTLP. */
+const CUMULATIVE = 2;
+
 /**
  * Konwertuje znacznik czasu w milisekundach na łańcuch nanosekund wymagany przez kodowanie OTLP.
  *
@@ -95,12 +104,12 @@ function encodeSpans(resource: Resource, spans: readonly Span[]): Record<string,
     spanId: span.context.spanId,
     ...(span.parentSpanId !== undefined ? { parentSpanId: span.parentSpanId } : {}),
     name: span.name,
-    kind: span.kind,
+    kind: SPAN_KIND_NUMBER[span.kind],
     startTimeUnixNano: toUnixNano(span.startUnixMs),
     ...(span.endUnixMs !== undefined ? { endTimeUnixNano: toUnixNano(span.endUnixMs) } : {}),
     attributes: encodeAttributes(span.attributes),
     events: span.events.map((event) => ({ timeUnixNano: toUnixNano(event.timeUnixMs), name: event.name, attributes: encodeAttributes(event.attributes) })),
-    status: span.status,
+    status: { code: STATUS_CODE_NUMBER[span.status.code], ...(span.status.message !== undefined ? { message: span.status.message } : {}) },
   }));
   return { resourceSpans: [{ resource: encodeResource(resource), scopeSpans: [{ spans: encoded }] }] };
 }
@@ -111,11 +120,16 @@ function encodeSpans(resource: Resource, spans: readonly Span[]): Record<string,
  * @param point Punkt metryki: chwilowy, sumaryczny albo histogram.
  * @returns Obiekt metryki z zakodowanym rodzajem agregacji i punktem danych.
  */
-function encodeMetricPoint(point: MetricPoint): Record<string, unknown> {
+function encodeMetricPoint(point: MetricPoint, timeUnixNano: string): Record<string, unknown> {
   const attributes = encodeAttributes(point.labels);
-  if (point.kind === "gauge") return { name: point.name, gauge: { dataPoints: [{ attributes, asDouble: point.value }] } };
-  if (point.kind === "sum") return { name: point.name, sum: { isMonotonic: point.monotonic, dataPoints: [{ attributes, asDouble: point.value }] } };
-  return { name: point.name, histogram: { dataPoints: [{ attributes, count: point.count, sum: point.sum, min: point.min, max: point.max }] } };
+  if (point.kind === "gauge") return { name: point.name, gauge: { dataPoints: [{ attributes, timeUnixNano, asDouble: point.value }] } };
+  if (point.kind === "sum") {
+    return { name: point.name, sum: { aggregationTemporality: CUMULATIVE, isMonotonic: point.monotonic, dataPoints: [{ attributes, timeUnixNano, asDouble: point.value }] } };
+  }
+  return {
+    name: point.name,
+    histogram: { aggregationTemporality: CUMULATIVE, dataPoints: [{ attributes, timeUnixNano, count: String(point.count), sum: point.sum, min: point.min, max: point.max }] },
+  };
 }
 
 /**
@@ -123,10 +137,12 @@ function encodeMetricPoint(point: MetricPoint): Record<string, unknown> {
  *
  * @param resource Zasób telemetrii opisujący źródło metryk.
  * @param points Punkty metryk do zakodowania.
+ * @param timeUnixMs Znacznik czasu zrzutu w milisekundach ery uniksowej; domyślnie chwila bieżąca.
  * @returns Obiekt struktury resourceMetrics z zakodowanym zasobem i metrykami.
  */
-function encodeMetrics(resource: Resource, points: readonly MetricPoint[]): Record<string, unknown> {
-  return { resourceMetrics: [{ resource: encodeResource(resource), scopeMetrics: [{ metrics: points.map(encodeMetricPoint) }] }] };
+function encodeMetrics(resource: Resource, points: readonly MetricPoint[], timeUnixMs: number = Date.now()): Record<string, unknown> {
+  const timeUnixNano = toUnixNano(timeUnixMs);
+  return { resourceMetrics: [{ resource: encodeResource(resource), scopeMetrics: [{ metrics: points.map((point) => encodeMetricPoint(point, timeUnixNano)) }] }] };
 }
 
 export { encodeLogs, encodeSpans, encodeMetrics, encodeAttributes, encodeResource, toUnixNano, SCHEMA_VERSION };

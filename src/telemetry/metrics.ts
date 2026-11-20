@@ -105,6 +105,8 @@ const METRIC_NAMES = {
   toolTotalMs: "tool.total.duration",
   toolError: "tool.error.count",
   httpClientDuration: "http.client.duration",
+  httpClientRequests: "http.client.request.count",
+  httpClientTokens: "http.client.token.usage",
   slowOperation: "operation.slow.duration",
 } as const;
 
