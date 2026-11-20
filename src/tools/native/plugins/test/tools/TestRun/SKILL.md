@@ -30,13 +30,13 @@ metadata:
 
 Polecenie wybiera parametr `action`; domyślnie `run`. Każdy parametr jest opcjonalny.
 
-Parametry wspólne wszystkich poleceń:
+Parametry wspólne (`failures` i `message_lines` przyjmują polecenia pokazujące treść awarii; `list` je odrzuca):
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `action` | `run`, `failed`, `show`, `list` | nie | Polecenie. Domyślnie `run`. |
-| `failures` | integer 0–200 | nie | Liczba awarii pokazanych z treścią; nadmiar zgłasza wiersz `+N dalszych awarii: TestRun action=show run_id=run-N`. W `show` wyznacza liczbę pokazanych przypadków (czterokrotność wartości, co najmniej 4). Domyślnie 5. |
-| `message_lines` | integer 1–200 | nie | Liczba wierszy treści jednej awarii; nadmiar kończy znacznik `…(+N w.)`. Domyślnie 6. |
+| `failures` | integer 0–200 | nie | Polecenia `run`, `failed` i `show`. Liczba awarii pokazanych z treścią; nadmiar zgłasza wiersz `+N dalszych awarii: TestRun action=show run_id=run-N`. W `show` wyznacza liczbę pokazanych przypadków (czterokrotność wartości, co najmniej 4). Domyślnie 5. |
+| `message_lines` | integer 1–200 | nie | Polecenia `run`, `failed` i `show`. Liczba wierszy treści jednej awarii; nadmiar kończy znacznik `…(+N w.)`. Domyślnie 6. |
 | `max_chars` | integer ≥ 0 | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
 ### `run`

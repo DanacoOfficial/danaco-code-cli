@@ -50,7 +50,7 @@ Wywołanie podaje `file_path` oraz jeden sposób zmiany: `old_string` z `new_str
 | `line_range` | array<integer> | nie | Zakres wierszy `[od, do]` zastępowany przez `new_string`. |
 | `insert_after`, `insert_before` | string | nie | Wiersz kotwicy, po którym albo przed którym wstawiany jest `new_string`. |
 | `at_line` | integer | nie | Numer wiersza: pozycja wstawienia albo zawężenie kotwicy. |
-| `target` | object | nie | Cel strukturalny: `{symbol}` (`Klasa.metoda`), `{key}` (`a.b[0].c` w JSON, YAML, TOML), `{section}` (`Tytuł > Podtytuł`) albo `{cell}` (komórka notatnika). Z `old_string` wyszukiwanie odbywa się wyłącznie w granicach celu; bez `old_string` zamieniany jest cały element (dla klucza: wartość). |
+| `target` | object | nie | Cel strukturalny: `{symbol}` (`Klasa.metoda`), `{key}` (`a.b[0].c` w JSON, YAML, TOML), `{section}` (`Tytuł > Podtytuł`) albo `{cell}` (komórka notatnika). Z `old_string` wyszukiwanie odbywa się wyłącznie w granicach celu; bez `old_string` zamieniany jest cały element (dla klucza: wartość); `new_string` dostaje wcięcie elementu i jednostkę wcięcia pliku, a komentarz nad symbolem zostaje, gdy `new_string` nie zaczyna się komentarzem. |
 | `scope` | `code`, `comments`, `strings`, `all` | nie | Strefy składni objęte zamianą. Domyślnie `code` przy `replace_all` identyfikatora w pliku kodu, w pozostałych przypadkach `all`. |
 | `whole_identifier` | boolean | nie | Dopasowuje wyłącznie cały identyfikator (`user` nie trafia w `userName`). Domyślnie `true` przy `replace_all` identyfikatora. |
 | `on_missing` | `error`, `skip` | nie | Zachowanie przy braku dopasowania. Domyślnie `error`. |
@@ -89,7 +89,7 @@ Przyjmuje parametry zmiany polecenia `edit` (bez `dry_run`, `diff`, `context_lin
 
 1. **Odczyt przed zmianą.** Każdy zmieniany plik wymaga odczytu `Read` w tej sesji albo zgodnego skrótu (`expect_sha256`, w planie także `known`). Brak odczytu daje `ERR not_read`, plik zmieniony po odczycie `ERR stale`.
 2. **Adresowanie strukturalne.** `target` wskazuje element po nazwie zamiast po tekście. Granice elementu wyznacza narzędzie: element kodu obejmuje przylegające powyżej komentarze i dekoratory, klucz JSON, YAML albo TOML samą wartość, sekcja Markdown nagłówek z treścią sekcji. Zmiana z `target` nie może dotknąć niczego poza elementem bez alarmu.
-3. **Dopasowanie odporne.** `old_string` nie musi zgadzać się co do wcięć, spacji końcowych, białych znaków wewnątrz wiersza ani końców wierszy. Narzędzie stosuje najściślejszy tryb, który daje trafienie, i dopisuje notę `dopasowanie: pominięto różnice białych znaków`. Tekst zastępczy dostaje wcięcie i końce wierszy pliku. Odmowa następuje wyłącznie przy braku trafienia (`ERR no_match` z najbliższym fragmentem) albo niejednoznaczności (`ERR ambiguous_match` z wierszami i nazwami obejmujących elementów).
+3. **Dopasowanie odporne.** `old_string` nie musi zgadzać się co do wcięć, spacji końcowych, białych znaków wewnątrz wiersza ani końców wierszy. Narzędzie stosuje najściślejszy tryb, który daje trafienie, i dopisuje notę `dopasowanie: pominięto różnice białych znaków`. Tekst zastępczy dostaje wcięcie i końce wierszy pliku, także przy `target` bez `old_string` (symbol i wielowierszowa wartość klucza JSON); plik bez końcowego znaku nowego wiersza pozostaje bez niego. Odmowa następuje wyłącznie przy braku trafienia (`ERR no_match` z najbliższym fragmentem) albo niejednoznaczności (`ERR ambiguous_match` z wierszami i nazwami obejmujących elementów).
 4. **Zamiana świadoma składni.** `replace_all` nazwy w pliku kodu zmienia wyłącznie całe identyfikatory w kodzie; wystąpienia w komentarzach i napisach są pomijane i policzone w wyniku (`pominięto wystąpienia: 2 w komentarzach i napisach`). Zamiana jednym krokiem bez `target`, która obejmuje więcej niż 3 elementy, wymaga potwierdzenia elementów w `intended` albo planu.
 5. **Alarm ingerencji.** Celem zmiany jest element z `target`, a bez niego element obejmujący dopasowanie (`Cel: nie wskazano (przyjęto: median)`). Zmiana naruszająca inny element albo treść poza elementami (`(poza elementami)`: importy, kod luźny) wstrzymuje zapis blokiem `!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!`. Plik pozostaje nietknięty, także przy `dry_run`.
 6. **Potwierdzanie elementów.** Alarm kończy wiersz `powtórz wywołanie z intended=["average"]`. Powtórz wywołanie z tą wartością tylko wtedy, gdy każdy wymieniony element ma zostać zmieniony albo usunięty; w innym razie zawęź zmianę (`target`, krótszy `old_string`, dokładniejszy `line_range`).
@@ -256,8 +256,8 @@ plan-1: plików 1, zmian 1 (+0 -6); nic nie zapisano — wykonanie: action=apply
 - `ERR plan_used`, `ERR plan_stale`, `ERR plan_expired`, `ERR plan_not_found` — wykonaj podgląd ponownie.
 - `ERR invalid_argument: replace_all i occurrence wykluczają się.`; `pole new_string jest wymagane.`; `Plan wymaga zakresu: file_path, files albo glob.`; `ERR no_match: Wzorzec glob … nie obejmuje żadnego pliku.`.
 - `ERR count_mismatch: Dopasowań jest 6, oczekiwano 9.`; `ERR element_not_found`; `ERR unsupported_target` (plik bez elementów strukturalnych: użyj `old_string` albo `line_range`).
-- Wstawienie komentarza bezpośrednio przed funkcją zmienia tę funkcję (komentarz przylegający należy do elementu): podaj `target` albo potwierdź element w `intended`.
-- `target` bez `old_string` wstawia `new_string` dosłownie: pierwszy wiersz zagnieżdżonej metody musi mieć własne wcięcie.
+- Wiersz wstawiony tuż przed funkcją albo jej komentarzem jest zmianą tej funkcji (bez alarmu).
+- `target: {symbol}` bez `old_string` zostawia komentarz nad elementem, gdy `new_string` nie zaczyna się komentarzem.
 - `replace_all` nazwy nie zmienia komentarzy i napisów; pełną zamianę daje `scope: "all"`.
 
 ## Narzędzia powiązane

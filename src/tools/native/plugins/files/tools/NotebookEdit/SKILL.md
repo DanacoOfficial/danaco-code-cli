@@ -78,7 +78,7 @@ Polecenia zapisu (`replace`, `insert`, `move`, `copy`, `clear_outputs`, `normali
 
 ## Zabezpieczenia zmiany
 
-1. **Adresowanie strukturalne.** Zmiana dotyczy komórek wskazanych identyfikatorem albo numerem; narzędzie nie przyjmuje fragmentów JSON. Komórki nietknięte zachowują wcięcia, kolejność kluczy i zapis liczb.
+1. **Adresowanie strukturalne.** Zmiana dotyczy komórek wskazanych identyfikatorem albo numerem; narzędzie nie przyjmuje fragmentów JSON. Komórki nietknięte zachowują wcięcia, kolejność kluczy i zapis liczb; w komórce zmienianej zachowują je pola nieobjęte zmianą.
 2. **Dwa kroki.** `delete`, `ops`, `clear_outputs` bez wskazania komórki oraz `replace` z `find` w wielu komórkach zwracają podgląd `plan-N: komórek N; nic nie zapisano` z wierszem na operację. Zapis wykonuje `action: "apply"` z `plan_id`. Plan jest jednorazowy, ważny 900 s i traci ważność po zmianie pliku (`ERR plan_stale`).
 3. **Alarm ingerencji.** Rozbieżność `cell_id` i `index` (identyfikator wskazuje inną komórkę niż numer) wstrzymuje zapis blokiem `!!! ALARM`; po potwierdzeniu `intended=["cells[N]"]` zmieniana jest komórka o podanym `cell_id`. Alarm powstaje też, gdy zapis zmienia pole komórki spoza celu operacji.
 4. **Kontrola przed zapisem.** Błąd składni Pythona w zmienionej albo nowej komórce kodu odrzuca zmianę: `ODRZUCONO przed zapisem: błąd składni Pythona w komórce kodu, plik bez zmian.` Wiersze magii `%`, `!`, `?` i komórki `%%` są pomijane.
@@ -216,7 +216,7 @@ plan-4: komórek 2; nic nie zapisano — wykonanie: action=apply plan_id=plan-4
 - `ERR plan_stale: Plan plan-1 jest nieaktualny, pliki zmieniły się po podglądzie` — każda zmiana notatnika unieważnia wcześniejsze plany; wykonaj podgląd ponownie.
 - `ERR not_read`, `ERR stale`, `ERR invalid_notebook`, `ERR not_found` — brak odczytu, plik zmieniony po odczycie, plik niezgodny z formatem notatnika, brak pliku.
 - Numery komórek przesuwają się po `insert`, `delete`, `move` i `copy`; w kolejnych wywołaniach wskazuj komórki przez `cell_id`.
-- `clear_outputs` komórki zapisanej w pliku w jednym wierszu JSON zgłasza alarm z pozycją `cells[N].source`: komórka jest zapisywana na nowo w układzie standardowym. Źródło nie zmienia treści; potwierdź pozycje w `intended`.
+- Zmiana typu komórki (`cell_type`) i `normalize` zapisują całą komórkę na nowo; pozostałe polecenia zmieniają w tekście komórki wyłącznie pola objęte zmianą, także gdy komórka jest zapisana w jednym wierszu JSON. Nowa komórka (`insert`) w pliku, w którym każda komórka zajmuje jeden wiersz, też zajmuje jeden wiersz z separatorami pliku, a kopia (`copy`) powtarza zapis oryginału ze zmienionym identyfikatorem.
 - Wynik `OK … bez zmian` oznacza, że operacja niczego nie zmieniła (np. `clear_outputs` komórki bez wyjść).
 
 ## Narzędzia powiązane

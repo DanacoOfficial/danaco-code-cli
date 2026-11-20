@@ -219,11 +219,11 @@ const codeAnalyze = defineCommandTool({
   sideEffects: "exec",
   pool: POOL,
   defaultCommand: "check",
-  shared: { path: PATH_PROPERTY },
   commands: {
     check: {
       description: "uruchamia kontrole i zapisuje analizę z werdyktem",
       properties: {
+        path: PATH_PROPERTY,
         paths: PATHS_PROPERTY,
         changed_only: CHANGED_PROPERTY,
         checks: { type: "array", items: { type: "string", enum: [...CHECK_KINDS] }, maxItems: 5, description: "Kontrole do wykonania. Domyślnie wszystkie." },
@@ -253,6 +253,7 @@ const codeAnalyze = defineCommandTool({
       description: "formatuje pliki narzędziem projektu: bez plan_id podgląd, z plan_id wykonanie",
       sideEffects: "write",
       properties: {
+        path: PATH_PROPERTY,
         paths: PATHS_PROPERTY,
         changed_only: CHANGED_PROPERTY,
         plan_id: { type: "string", pattern: "^plan-[0-9]+$", description: "Identyfikator planu z podglądu; plan traci ważność po zmianie plików. Domyślnie brak (podgląd)." },
@@ -263,7 +264,7 @@ const codeAnalyze = defineCommandTool({
     tools: {
       description: "wykaz narzędzi analizy wykrytych w projekcie, bez uruchamiania",
       sideEffects: "read",
-      properties: { paths: PATHS_PROPERTY, changed_only: CHANGED_PROPERTY },
+      properties: { path: PATH_PROPERTY, paths: PATHS_PROPERTY, changed_only: CHANGED_PROPERTY },
       run: listTools,
     },
   },

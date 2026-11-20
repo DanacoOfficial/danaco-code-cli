@@ -190,7 +190,7 @@ async function requireWrite(context: ToolContext, paths: readonly string[], sett
   });
   if (decision.behavior === "allow") return;
   const where = outside.length > 0 ? " (poza korzeniami zapisu: " + outside.join(", ") + ")" : "";
-  throw new ToolError("permission", "Brak zgody na zapis" + where + (decision.reason === undefined ? "." : ": " + decision.reason + "."));
+  throw new ToolError("permission_denied", "Brak zgody na zapis" + where + (decision.reason === undefined ? "." : ": " + decision.reason + "."));
 }
 
 function requireParent(path: string, create: boolean): void {

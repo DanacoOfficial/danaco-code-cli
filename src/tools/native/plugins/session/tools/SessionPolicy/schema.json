@@ -11,7 +11,7 @@
           "paths",
           "rules"
         ],
-        "description": "Polecenie: check (ocena jednego planowanego wywołania); batch (ocena wielu planowanych wywołań, jeden wiersz na wywołanie); paths (ocena samych ścieżek dla odczytu albo zapisu); rules (obowiązujące reguły, zakres zapisu i podłączone usługi podglądu). Domyślnie check."
+        "description": "Polecenie: check (ocena jednego planowanego wywołania); batch (ocena wielu planowanych wywołań, jeden wiersz na wywołanie); paths (ocena samych ścieżek dla odczytu albo zapisu); rules (obowiązujące reguły, zakres zapisu, korzenie przestrzeni roboczej i podłączone usługi podglądu). Domyślnie check."
       },
       "write_scope": {
         "type": "array",
@@ -146,7 +146,7 @@
         ]
       },
       "rules": {
-        "description": "obowiązujące reguły, zakres zapisu i podłączone usługi podglądu",
+        "description": "obowiązujące reguły, zakres zapisu, korzenie przestrzeni roboczej i podłączone usługi podglądu",
         "required": [],
         "parameters": [
           "write_scope",

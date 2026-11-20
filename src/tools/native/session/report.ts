@@ -45,8 +45,8 @@ const DESCRIPTION =
   'Przykład: action "render", items [{"kind": "done", "text": "Testy przechodzą", "ref": "ev-3"}].';
 
 const ENTRY_PROPERTIES: Record<string, JsonSchemaProperty> = {
-  title: { type: "string", maxLength: 2000, description: "Tytuł raportu zapisywany przed wykonaniem polecenia. Domyślnie bez zmiany." },
-  summary: { type: "string", maxLength: 10000, description: "Streszczenie raportu zapisywane przed wykonaniem polecenia. Domyślnie bez zmiany." },
+  title: { type: "string", maxLength: 2000, description: "Tytuł raportu zapisywany przed wykonaniem polecenia; dłuższy od limitu Operatora (domyślnie 120 znaków) jest odrzucany. Domyślnie bez zmiany." },
+  summary: { type: "string", maxLength: 10000, description: "Streszczenie raportu zapisywane przed wykonaniem polecenia; dłuższe od limitu Operatora (domyślnie 600 znaków) jest odrzucane. Domyślnie bez zmiany." },
   items: {
     type: "array",
     minItems: 1,
@@ -65,10 +65,10 @@ const ENTRY_PROPERTIES: Record<string, JsonSchemaProperty> = {
   },
 };
 
-const SHARED_PROPERTIES: Record<string, JsonSchemaProperty> = {
+/** Zakres danych raportu; polecenia `add` i `config` go nie przyjmują, bo nie czytają danych zakresu. */
+const SCOPE_PROPERTIES: Record<string, JsonSchemaProperty> = {
   scope: { type: "string", enum: SCOPES, description: "Zakres danych: session, today albo all. Domyślnie session." },
   since: { type: "string", maxLength: 40, description: "Dolna granica czasu UTC w formacie RRRR-MM-DD albo RRRR-MM-DDTGG:MM:SSZ. Domyślnie bez granicy." },
-  ...OUTPUT_PROPERTIES,
 };
 
 function frameOf(input: Input, context: ToolContext): Frame {
@@ -221,16 +221,17 @@ function filterActivity(events: readonly ActivityEvent[], input: Input): Activit
 
 async function runActivity(input: Input, context: ToolContext): Promise<ToolResult> {
   const frame = frameOf(input, context);
-  const limit = typeof input["limit"] === "number" ? input["limit"] : Math.min(frame.settings.ACTIVITY_LIMIT_DEFAULT, frame.settings.ACTIVITY_LIMIT_MAX);
-  if (limit > frame.settings.ACTIVITY_LIMIT_MAX) throw new ToolError("invalid_argument", "Pole limit przyjmuje wartości 1–" + frame.settings.ACTIVITY_LIMIT_MAX + ".");
+  const requested = typeof input["limit"] === "number" ? input["limit"] : frame.settings.ACTIVITY_LIMIT_DEFAULT;
+  const limit = Math.min(requested, frame.settings.ACTIVITY_LIMIT_MAX);
+  const lowered = typeof input["limit"] === "number" && limit < requested ? " | limit " + requested + " obniżono do limitu Operatora " + limit : "";
   const matching = filterActivity(scopeEvents(context, frame), input);
   const older = typeof input["cursor"] === "string" ? beforeCursor(matching, input["cursor"]) : matching;
   if (older === null) throw new ToolError("invalid_argument", "Pole cursor nie pochodzi z wyniku polecenia activity.", "Kursor podaje pierwszy wiersz poprzedniej strony.");
   const page = older.slice(-limit).reverse();
   const oldest = page.at(-1);
   const next = older.length > page.length && oldest !== undefined ? cursorOf(oldest) : null;
-  const head = "zdarzenia " + page.length + " z " + matching.length + (next === null ? "" : " | cursor=" + next);
-  return shapeOutput(input, [head, ...page.map(activityLine)].join("\n"), { total: matching.length, events: page, next_cursor: next });
+  const head = "zdarzenia " + page.length + " z " + matching.length + (next === null ? "" : " | cursor=" + next) + lowered;
+  return shapeOutput(input, [head, ...page.map(activityLine)].join("\n"), { total: matching.length, events: page, next_cursor: next, limit });
 }
 
 const report = defineCommandTool({
@@ -239,25 +240,27 @@ const report = defineCommandTool({
   description: DESCRIPTION,
   sideEffects: "write",
   defaultCommand: "render",
-  shared: SHARED_PROPERTIES,
+  shared: OUTPUT_PROPERTIES,
   commands: {
     render: {
       description: "zapisuje raport do pliku report.md w katalogu sesji i zwraca streszczenie",
       properties: {
+        ...SCOPE_PROPERTIES,
         ...ENTRY_PROPERTIES,
         unchanged_since: { type: "string", minLength: 6, maxLength: 64, description: "Dla render: etag poprzedniego raportu; zgodny daje potwierdzenie braku zmian. Domyślnie brak." },
       },
       run: runRender,
     },
     add: { description: "dopisuje wpisy ręczne, tytuł i streszczenie", properties: ENTRY_PROPERTIES, run: runAdd },
-    show: { description: "zwraca wpisy ręczne", sideEffects: "read", control: true, run: runShow },
-    stats: { description: "liczniki zdarzeń oraz czas i znaki na narzędzie", sideEffects: "read", control: true, run: runStats },
+    show: { description: "zwraca wpisy ręczne", sideEffects: "read", control: true, properties: SCOPE_PROPERTIES, run: runShow },
+    stats: { description: "liczniki zdarzeń oraz czas i znaki na narzędzie", sideEffects: "read", control: true, properties: SCOPE_PROPERTIES, run: runStats },
     config: { description: "zmienne Operatora programu", sideEffects: "read", control: true, run: runConfig },
     activity: {
       description: "zdarzenia dziennika aktywności od najnowszego",
       sideEffects: "read",
       control: true,
       properties: {
+        ...SCOPE_PROPERTIES,
         statuses: {
           type: "array",
           items: { type: "string", enum: ACTIVITY_STATUSES },
@@ -265,7 +268,7 @@ const report = defineCommandTool({
           description: "Dla activity: stany zdarzeń do pokazania (ok, error, denied, rejected, running, stopped, lost; limit oznacza wynik ucięty, exited kod wyjścia różny od zera, unchanged wynik bez zmian od poprzedniego odczytu). Domyślnie wszystkie.",
         },
         tools: { type: "array", items: { type: "string", minLength: 1, maxLength: 64 }, maxItems: 30, description: "Dla activity: nazwy narzędzi (np. Read, Bash); najwyżej 30. Domyślnie wszystkie." },
-        limit: { type: "integer", minimum: 1, maximum: 5000, description: "Dla activity: liczba ostatnich zdarzeń; górną granicę ustawia Operator (500). Domyślnie 50." },
+        limit: { type: "integer", minimum: 1, maximum: 5000, description: "Dla activity: liczba ostatnich zdarzeń; wartość ponad limit Operatora (domyślnie 500) jest obniżana do limitu z notą w pierwszym wierszu. Domyślnie 50." },
         cursor: { type: "string", minLength: 3, maxLength: 80, description: "Dla activity: kursor starszych zdarzeń z pierwszego wiersza poprzedniej strony. Domyślnie brak." },
       },
       run: runActivity,
@@ -273,6 +276,7 @@ const report = defineCommandTool({
     export: {
       description: "zapisuje raport do pliku md, html albo json w katalogu sesji",
       properties: {
+        ...SCOPE_PROPERTIES,
         ...ENTRY_PROPERTIES,
         export_format: { type: "string", enum: EXPORT_FORMATS, description: "Dla export: postać pliku raportu (md, html albo json). Domyślnie wartość ustawiona przez Operatora (md)." },
       },

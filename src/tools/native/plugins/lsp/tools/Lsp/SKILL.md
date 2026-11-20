@@ -40,7 +40,7 @@ Wskazanie symbolu (polecenia `definition`, `references`, `hover`, `rename`, `imp
 | `column` | integer ≥ 1 | nie | Kolumna od 1. Domyślnie pierwszy identyfikator wiersza. |
 | `symbol` | string | nie | Nazwa symbolu albo `Kontener.nazwa` zamiast `line` i `column`; pozycję definicji wyznacza narzędzie w pliku `file` albo w indeksie korzenia. Domyślnie brak. |
 
-Parametry wspólne wszystkich poleceń:
+Parametry wspólne. Polecenie `servers` przyjmuje z nich tylko `operation`, `verbosity`, `format`, `fields` i `max_chars`, a `hover` nie przyjmuje `limit`; parametr spoza polecenia odrzuca potwierdzenie:
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|

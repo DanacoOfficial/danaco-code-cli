@@ -66,14 +66,21 @@ function recordByWork(runtime: AgentsRuntime, workId: string): AgentRecord {
   return record;
 }
 
-/** Agenci wskazani przez `number`, `numbers`, `work_id` albo `all`; brak wskazania jest błędem. */
+/** Podpowiedź braku wskazania agenta: wymienia wyłącznie parametry przyjmowane przez wywołane narzędzie. */
+const INDICATION_HINTS: Readonly<Record<string, string>> = {
+  AgentStop: "Podaj number, numbers, work_id albo all.",
+  AgentSend: "Podaj number, numbers albo work_id.",
+};
+const SINGLE_INDICATION_HINT = "Podaj number albo work_id.";
+
+/** Agenci wskazani przez `number`, `numbers`, `work_id` albo `all`; wskazania podane razem sumują się, brak wskazania jest błędem. */
 function resolveAgents(runtime: AgentsRuntime, input: Record<string, unknown>): AgentRecord[] {
   const numbers = new Set<number>();
   if (typeof input["number"] === "number") numbers.add(input["number"]);
   if (Array.isArray(input["numbers"])) for (const item of input["numbers"]) numbers.add(Number(item));
   if (typeof input["work_id"] === "string") numbers.add(recordByWork(runtime, input["work_id"]).number);
   if (input["all"] === true) for (const record of runtime.store.all()) if (record.state === "working") numbers.add(record.number);
-  if (numbers.size === 0 && input["all"] !== true) throw new ToolError("invalid_argument", "Brak wskazania agenta.", "Podaj number, numbers albo work_id; AgentStop przyjmuje także all.");
+  if (numbers.size === 0 && input["all"] !== true) throw new ToolError("invalid_argument", "Brak wskazania agenta.", INDICATION_HINTS[runtime.context.call.tool] ?? SINGLE_INDICATION_HINT);
   return [...numbers].sort((left, right) => left - right).map((number) => runtime.store.load(number));
 }
 

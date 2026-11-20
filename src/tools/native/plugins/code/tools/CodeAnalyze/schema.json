@@ -148,7 +148,6 @@
         "description": "pokazuje ustalenia zapisanej analizy z filtrem i przesunięciem",
         "required": [],
         "parameters": [
-          "path",
           "analysis_id",
           "check",
           "file",

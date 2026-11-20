@@ -88,8 +88,15 @@ function fieldCounts(schema: JsonSchemaObject): string {
   return "pól " + String(Object.keys(schema.properties).length) + " (wymagane " + String(schema.required?.length ?? 0) + ")";
 }
 
+/** Rejestracja schematu wymaga agenta istniejącego w sesji; bez interfejsu `agents` kontrola jest pomijana. */
+function requireAgent(context: ToolContext, number: number): void {
+  const agents = optionalAgents(context);
+  if (agents !== null && agents.describe(number) === undefined) throw new ToolError("agent_not_found", "Brak agenta #" + String(number) + " w tej sesji.", "Numery agentów podaje AgentList.");
+}
+
 async function runExpect(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const number = numberOf(input, context);
+  requireAgent(context, number);
   const record = expectHandback(context, number, input["schema"]);
   const kept = record.accepted === null ? (record.lastIssues === "" ? "" : "; wcześniejszy wynik odrzucony: " + record.lastIssues) : "; wcześniejszy wynik zgodny";
   return { text: "#" + String(number) + " oczekiwany wynik: " + fieldCounts(record.schema as JsonSchemaObject) + kept, data: { number, state: record.state } };
@@ -199,11 +206,11 @@ const agentHandback = defineCommandTool({
     "Zwraca wynik agenta w tle w ustalonym schemacie zamiast skracanego tekstu. Agent w tle przekazuje obiekt JSON poleceniem submit; narzędzie sprawdza go względem schematu zarejestrowanego przez zlecającego i przy niezgodności podaje wszystkie naruszenia naraz. Zlecający rejestruje schemat poleceniem expect i odbiera wynik albo pojedyncze pole poleceniem read. Wynik wywołania jest doręczany samoczynnie.",
   sideEffects: "write",
   defaultCommand: "submit",
-  shared: { number: NUMBER },
   commands: {
     submit: {
       description: "agent w tle zwraca wynik",
       properties: {
+        number: NUMBER,
         result: { type: "object", description: "Wynik agenta jako obiekt JSON zgodny z zarejestrowanym schematem. Domyślnie brak (wymagany)." },
         status: { type: "string", enum: ["done", "partial", "failed"], description: "Stan pracy agenta: done (komplet), partial (część) albo failed (niepowodzenie). Domyślnie done." },
         summary: { type: "string", maxLength: 500, description: "Jednozdaniowe podsumowanie do wykazu. Domyślnie puste." },
@@ -215,17 +222,17 @@ const agentHandback = defineCommandTool({
     },
     expect: {
       description: "zlecający rejestruje schemat wyniku",
-      properties: { schema: { type: "object", description: "Schemat JSON wyniku (type object, properties, required). Domyślnie brak (wymagany)." } },
+      properties: { number: NUMBER, schema: { type: "object", description: "Schemat JSON wyniku (type object, properties, required). Domyślnie brak (wymagany)." } },
       required: ["schema"],
       run: runExpect,
     },
     read: {
       description: "odczyt przyjętego wyniku albo jednego pola",
       sideEffects: "read",
-      properties: { field: { type: "string", minLength: 1, description: "Ścieżka pola wyniku, np. files[0].path; zwracana jest tylko jego wartość. Domyślnie cały wynik." } },
+      properties: { number: NUMBER, field: { type: "string", minLength: 1, description: "Ścieżka pola wyniku, np. files[0].path; zwracana jest tylko jego wartość. Domyślnie cały wynik." } },
       run: runRead,
     },
-    schema: { description: "schemat wymagany od agenta", sideEffects: "read", run: runSchema },
+    schema: { description: "schemat wymagany od agenta", sideEffects: "read", properties: { number: NUMBER }, run: runSchema },
     list: { description: "wykaz zwrotów sesji", sideEffects: "read", run: runList },
   },
 });

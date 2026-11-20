@@ -9,9 +9,11 @@ import { DESTRUCTIVE_COMMAND_PATTERNS } from "../../safety/index.ts";
 import { FORMAT_PROPERTY, isRecord, optionalService, render, textOf } from "./common.ts";
 import { builtinProfile, commandDialect, inspectPlannedCommand, isWithin, plannedPaths, readWriteScope, resolvePath, stringsOf } from "./profile.ts";
 import type { PlannedPath, ToolProfile } from "./profile.ts";
+import { createWorkspaceAccess } from "../workspace/access.ts";
+import type { WorkspaceAccess } from "../workspace/access.ts";
 
 type Verdict = "allow" | "ask" | "deny";
-type LayerName = "registry" | "waiting" | "guard" | "scope" | "command" | "hooks" | "permission";
+type LayerName = "registry" | "waiting" | "guard" | "scope" | "workspace" | "command" | "hooks" | "permission";
 
 /** Ocena jednej warstwy; `unknown` oznacza brak danych do przewidzenia decyzji. */
 interface LayerResult {
@@ -63,6 +65,7 @@ const LAYER_LABEL: Record<LayerName, string> = {
   waiting: "polecenie czekające",
   guard: "strażnica ścieżek",
   scope: "zakres zapisu",
+  workspace: "przestrzeń robocza",
   command: "polecenie zmieniające pliki",
   hooks: "hooki",
   permission: "uprawnienia",
@@ -128,6 +131,47 @@ function scopeLayer(profile: ToolProfile, paths: readonly PlannedPath[], scope: 
   return { layer: "scope", verdict: "allow", detail: written.length === 0 ? "wywołanie niczego nie zapisuje" : "zapis w zakresie: " + written.length };
 }
 
+/** Adres `alias:ścieżka` istniejącego korzenia; pozostałe napisy są zwykłymi ścieżkami. */
+function isAddress(access: WorkspaceAccess, path: string): boolean {
+  return access.roots().some((root) => path.startsWith(root.alias + ":"));
+}
+
+/** Ścieżka adresu `alias:ścieżka`; `null` dla zwykłej ścieżki i dla adresu wychodzącego poza korzeń. */
+function addressLocator(access: WorkspaceAccess): (path: string) => string | null {
+  return (path) => {
+    if (!isAddress(access, path)) return null;
+    try {
+      return access.resolve(path).path;
+    } catch {
+      return null;
+    }
+  };
+}
+
+/** Kod odmowy przestrzeni roboczej (`workspace_read_only`, `workspace_scope`, `workspace_outside`) albo `null`. */
+function workspaceDenial(access: WorkspaceAccess, item: Pick<PlannedPath, "path" | "resolved" | "op">): string | null {
+  try {
+    access.check(item.op, isAddress(access, item.path) ? item.path : item.resolved);
+    return null;
+  } catch (failure) {
+    return failure instanceof ToolError ? failure.code : "workspace_outside";
+  }
+}
+
+/** Tryb i zakres zapisu korzeni przestrzeni roboczej; przestrzeń bez korzeni nie daje warstwy. */
+function workspaceLayer(profile: ToolProfile, paths: readonly PlannedPath[], access: WorkspaceAccess): LayerResult | null {
+  if (!access.active()) return null;
+  const denied = paths.flatMap((item) => {
+    const code = workspaceDenial(access, item);
+    return code === null ? [] : [code + ": " + item.parameter + "=" + item.path];
+  });
+  if (denied.length > 0) return { layer: "workspace", verdict: "deny", detail: listed(denied) };
+  const written = paths.filter((item) => item.op === "write").length;
+  if (profile.effects === "exec") return { layer: "workspace", verdict: "unknown", detail: "skutków zapisu wykonywanego polecenia nie da się w pełni przewidzieć; wykryte cele mieszczą się w korzeniach do zapisu" };
+  if (profile.effects === "write" && written === 0) return { layer: "workspace", verdict: "unknown", detail: "narzędzie zapisujące bez wskazanej ścieżki docelowej" };
+  return { layer: "workspace", verdict: "allow", detail: written === 0 ? "wywołanie niczego nie zapisuje" : "zapis w korzeniach do zapisu: " + written };
+}
+
 function commandLayer(call: PlannedCall): LayerResult | null {
   const inspection = inspectPlannedCommand(call.tool, call.input);
   if (inspection === null) return null;
@@ -168,8 +212,18 @@ function strictest(layers: readonly LayerResult[]): Verdict {
 /** Przewiduje decyzję wszystkich warstw dla jednego planowanego wywołania; niczego nie wykonuje i nie pyta Operatora. */
 async function predict(call: PlannedCall, scope: readonly string[], context: ToolContext): Promise<Prediction> {
   const { profile, layer } = registryLayer(call, context);
-  const paths = plannedPaths(profile, call.input, call.cwd, context.env);
-  const layers = [layer, waitingLayer(call), guardLayer(paths, call, context), scopeLayer(profile, paths, scope, context), commandLayer(call), await hooksLayer(call, context), await permissionLayer(profile, call, paths, context)];
+  const access = createWorkspaceAccess(context);
+  const paths = plannedPaths(profile, call.input, call.cwd, context.env, addressLocator(access));
+  const layers = [
+    layer,
+    waitingLayer(call),
+    guardLayer(paths, call, context),
+    scopeLayer(profile, paths, scope, context),
+    workspaceLayer(profile, paths, access),
+    commandLayer(call),
+    await hooksLayer(call, context),
+    await permissionLayer(profile, call, paths, context),
+  ];
   const present = layers.filter((item): item is LayerResult => item !== null);
   return { tool: call.tool, effects: profile.effects, verdict: strictest(present), complete: present.every((item) => item.verdict !== "unknown"), layers: present };
 }
@@ -231,12 +285,16 @@ async function batch(input: Record<string, unknown>, context: ToolContext): Prom
 async function paths(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const cwd = workingDirectory(input, context);
   const scope = readWriteScope(input["write_scope"], cwd, context.env);
-  const op = textOf(input["op"], "write");
+  const op = textOf(input["op"], "write") === "read" ? "read" : "write";
+  const access = createWorkspaceAccess(context);
+  const locate = addressLocator(access);
   const rows = stringsOf(input["paths"]).map((path) => {
-    const resolved = resolvePath(path, cwd, context.env);
+    const resolved = locate(path) ?? resolvePath(path, cwd, context.env);
     if (context.guard.isProtected(resolved, cwd)) return { path, verdict: "deny" as const, reason: "ścieżka chroniona" };
     const outside = op === "write" && scope.length > 0 && !isWithin(resolved, context.session.dir) && !scope.some((root) => isWithin(resolved, root));
-    return outside ? { path, verdict: "deny" as const, reason: "poza zakresem zapisu" } : { path, verdict: "allow" as const, reason: "" };
+    if (outside) return { path, verdict: "deny" as const, reason: "poza zakresem zapisu" };
+    const code = access.active() ? workspaceDenial(access, { path, resolved, op }) : null;
+    return code === null ? { path, verdict: "allow" as const, reason: "" } : { path, verdict: "deny" as const, reason: LAYER_LABEL.workspace + ": " + code };
   });
   context.audit({ event: "policy_preview", target: "paths:" + op, verdict: rows.some((row) => row.verdict === "deny") ? "deny" : "allow", complete: true });
   return render(input, rows.map((row) => row.verdict + " " + row.path + (row.reason === "" ? "" : ": " + row.reason)), { op, rows });
@@ -256,9 +314,19 @@ function guardLine(context: ToolContext): string {
   return "strażnica ścieżek: " + parts.join("; ") + (guard.external ? "; sekrety rozstrzyga usługa Code CLI" : "");
 }
 
+/** Wiersz korzeni przestrzeni roboczej: alias, tryb i zakres zapisu. */
+function workspaceLine(roots: readonly { alias: string; mode: string; scope: readonly string[] }[]): string {
+  if (roots.length === 0) return LAYER_LABEL.workspace + ": bez korzeni, zapis nie jest ograniczony do korzeni";
+  const shown = roots.map((root) => root.alias + "=" + (root.mode === "write" ? "zapis" : "odczyt") + (root.mode === "write" && root.scope.length > 0 ? " (zakres: " + root.scope.join(", ") + ")" : ""));
+  return LAYER_LABEL.workspace + ": " + shown.join(", ");
+}
+
 async function rules(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const cwd = workingDirectory(input, context);
   const scope = readWriteScope(input["write_scope"], cwd, context.env);
+  const roots = createWorkspaceAccess(context)
+    .roots()
+    .map((root) => ({ alias: root.alias, path: root.path, mode: root.mode, scope: root.scope }));
   const connected = (name: string): boolean => optionalService<unknown>(context, name) !== null;
   const services = { tools: connected("tools"), hooks: connected("hooks"), permissions: connected("permissions") };
   const state = (present: boolean): string => (present ? "podłączona" : "niepodłączona");
@@ -268,15 +336,16 @@ async function rules(input: Record<string, unknown>, context: ToolContext): Prom
     "polecenia czekające: odrzucane (sleep, wait, watch, tail -f, read -t, pętle odpytujące)",
     "polecenia zmieniające pliki: " + DESTRUCTIVE_COMMAND_PATTERNS.length + " wzorców dających alarm przed wykonaniem",
     "usługi podglądu: rejestr " + state(services.tools) + ", hooki " + state(services.hooks) + ", uprawnienia " + state(services.permissions),
+    workspaceLine(roots),
   ];
-  return render(input, lines, { writeScope: scope, sessionDir: context.session.dir, guard: context.guard.rules(), services, commandPatterns: DESTRUCTIVE_COMMAND_PATTERNS.length });
+  return render(input, lines, { writeScope: scope, sessionDir: context.session.dir, guard: context.guard.rules(), workspace: roots, services, commandPatterns: DESTRUCTIVE_COMMAND_PATTERNS.length });
 }
 
 const sessionPolicy = defineCommandTool({
   name: "SessionPolicy",
   title: "Podgląd polityki sesji",
   description:
-    "Przewiduje decyzję dla planowanego wywołania bez jego wykonania: rejestr i schemat, polecenia czekające, strażnica ścieżek, zakres zapisu (write_scope), alarm poleceń zmieniających pliki, hooki i uprawnienia. Zwraca werdykt allow, ask albo deny z przyczyną; warstwa bez danych jest oznaczona znakiem zapytania.",
+    "Przewiduje decyzję dla planowanego wywołania bez jego wykonania: rejestr i schemat, polecenia czekające, strażnica ścieżek, zakres zapisu (write_scope), tryb i zakres korzeni przestrzeni roboczej, alarm poleceń zmieniających pliki, hooki i uprawnienia. Zwraca werdykt allow, ask albo deny z przyczyną; warstwa bez danych jest oznaczona znakiem zapytania.",
   sideEffects: "read",
   annotations: { readOnlyHint: true, idempotentHint: true },
   control: true,
@@ -306,7 +375,7 @@ const sessionPolicy = defineCommandTool({
       required: ["paths"],
       run: paths,
     },
-    rules: { description: "obowiązujące reguły, zakres zapisu i podłączone usługi podglądu", run: rules },
+    rules: { description: "obowiązujące reguły, zakres zapisu, korzenie przestrzeni roboczej i podłączone usługi podglądu", run: rules },
   },
 });
 

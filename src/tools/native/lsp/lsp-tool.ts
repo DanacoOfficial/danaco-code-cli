@@ -19,13 +19,18 @@ const FILE: JsonSchemaProperty = { type: "string", minLength: 1, description: "P
 const LINE: JsonSchemaProperty = { type: "integer", minimum: 1, description: "Wiersz od 1. Domyślnie 1." };
 const COLUMN: JsonSchemaProperty = { type: "integer", minimum: 1, description: "Kolumna od 1. Domyślnie pierwszy identyfikator wiersza." };
 const SYMBOL: JsonSchemaProperty = { type: "string", minLength: 1, description: "Nazwa symbolu albo Kontener.nazwa zamiast line i column; pozycję definicji wyznacza narzędzie (w pliku file albo w indeksie korzenia). Domyślnie brak." };
-const POSITION = { file: FILE, line: LINE, column: COLUMN, symbol: SYMBOL };
-
-const SHARED: Record<string, JsonSchemaProperty> = {
+/** Wybór projektu i serwera języka; polecenie `servers` go nie przyjmuje, bo opisuje całą pulę serwerów. */
+const PROJECT: Record<string, JsonSchemaProperty> = {
   language: { type: "string", enum: [...LANGUAGE_NAMES], description: "Język wymuszony zamiast wykrytego po rozszerzeniu. Domyślnie wykrywany." },
   root: { type: "string", minLength: 1, description: "Korzeń projektu. Domyślnie najbliższy katalog ze znacznikiem projektu." },
-  limit: { type: "integer", minimum: 1, maximum: 5000, description: "Najwyżej tyle pozycji w wyniku. Domyślnie 100." },
   timeout_s: { type: "number", minimum: 0.05, description: "Limit pracy serwera języka w sekundach; po limicie wynik pochodzi z analizy lokalnej, a serwer rozgrzewa się dalej; wartość ponad limit Operatora (zmienna DANACO_TOOLS_LSP_TIMEOUT_MAX_S, domyślnie 120) jest obniżana do limitu. Domyślnie 20." },
+};
+const LIMIT: JsonSchemaProperty = { type: "integer", minimum: 1, maximum: 5000, description: "Najwyżej tyle pozycji w wyniku. Domyślnie 100." };
+/** Wskazanie symbolu z wyborem projektu; `hover` zwraca jedną pozycję, więc nie przyjmuje `limit`. */
+const SINGLE = { file: FILE, line: LINE, column: COLUMN, symbol: SYMBOL, ...PROJECT };
+const POSITION = { ...SINGLE, limit: LIMIT };
+
+const SHARED: Record<string, JsonSchemaProperty> = {
   verbosity: { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość: quiet (podsumowanie i liczniki), normal, verbose (pełna treść). Domyślnie normal." },
   format: { type: "string", enum: ["text", "json"], description: "Postać wyniku: text albo json. Domyślnie text." },
   fields: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 20, description: "Nazwy pól pozycji wyniku do zwrócenia (np. path, line); reszta pomijana. Domyślnie wszystkie." },
@@ -126,10 +131,10 @@ function createLspTool(runtime: LspRuntime): ToolDefinition {
         properties: { ...POSITION, include_declaration: { type: "boolean", description: "Odwołania razem z deklaracją. Domyślnie true." } },
         run: onTarget((bench, target, limit, input) => references(bench, target, input["include_declaration"] !== false, limit)),
       },
-      hover: { description: "sygnatura i pierwsze zdanie dokumentacji", properties: POSITION, run: onTarget((bench, target, _limit, input) => hover(bench, target, input["verbosity"] === "verbose")) },
+      hover: { description: "sygnatura i pierwsze zdanie dokumentacji", properties: SINGLE, run: onTarget((bench, target, _limit, input) => hover(bench, target, input["verbosity"] === "verbose")) },
       document_symbols: {
         description: "symbole pliku",
-        properties: { file: FILE },
+        properties: { file: FILE, ...PROJECT, limit: LIMIT },
         required: ["file"],
         run: async (input, context) => {
           const { bench, limit } = start(input, context);
@@ -139,7 +144,7 @@ function createLspTool(runtime: LspRuntime): ToolDefinition {
       },
       workspace_symbols: {
         description: "symbole projektu po fragmencie nazwy",
-        properties: { file: FILE, query: { type: "string", minLength: 1, description: "Fragment nazwy symbolu. Domyślnie brak (wymagany)." } },
+        properties: { ...PROJECT, limit: LIMIT, file: FILE, query: { type: "string", minLength: 1, description: "Fragment nazwy symbolu. Domyślnie brak (wymagany)." } },
         required: ["query"],
         run: async (input, context) => {
           const { bench, limit } = start(input, context);
@@ -152,6 +157,8 @@ function createLspTool(runtime: LspRuntime): ToolDefinition {
       diagnostics: {
         description: "diagnostyka jednego albo wielu plików, posortowana według wagi",
         properties: {
+          ...PROJECT,
+          limit: LIMIT,
           file: FILE,
           files: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 200, description: "Dodatkowe pliki do sprawdzenia jednym wywołaniem. Domyślnie brak." },
           changed: { type: "boolean", description: "Dołącza pliki zmienione w sesji według dziennika operacji. Domyślnie false." },

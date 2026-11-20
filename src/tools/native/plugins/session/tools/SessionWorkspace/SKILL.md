@@ -190,7 +190,7 @@ Adres: backend:ścieżka; zmienna terminala DANACO_WORKSPACE_BACKEND. Korzeni: 1
 - `ERR not_found: Przestrzeń robocza nie ma korzenia nic. Korzenie: backend.` — alias spoza przestrzeni; `ERR workspace_empty` — polecenie wymagające korzeni w pustej przestrzeni.
 - `ERR invalid_argument: Polecenie search wymaga parametru pattern albo name.`; `Polecenie set wymaga parametru mode, primary albo write_scope.`
 - `ERR exists` — alias zajęty albo katalog jest już korzeniem; `ERR primary_root` — odłączenie korzenia głównego przy innych korzeniach; `ERR too_many` — limit 16 korzeni; `ERR not_directory` — ścieżka nie jest katalogiem.
-- `checkpoint` korzenia z ustawionym zakresem zapisu kończy się błędem tego korzenia: `BŁĄD Ścieżka jest poza zakresem zapisu korzenia …`.
+- `checkpoint` repozytorium tylko do odczytu kończy się błędem tego korzenia (`BŁĄD Korzeń … jest w trybie tylko do odczytu`); korzeń z zakresem zapisu dostaje punkt, bo punkt zapisuje tylko w `.git`.
 - Napis z dwukropkiem jest adresem tylko wtedy, gdy część przed dwukropkiem jest aliasem istniejącego korzenia.
 - Trafienia `search` w ścieżkach chronionych są pomijane; `limit` liczy się osobno dla każdego korzenia.
 

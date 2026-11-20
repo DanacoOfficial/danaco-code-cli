@@ -42,7 +42,7 @@ Narzędzie nie ma poleceń. Tryb wyznaczają parametry: dokładnie jedno z `file
 | `signoff` | boolean | nie | Dopisuje stopkę `Signed-off-by` z tożsamością git repozytorium. Domyślnie `true`. |
 | `plan_id` | string | nie | Identyfikator `plan-N` z podglądu `all: true`; wykonuje zaplanowaną rewizję z komunikatem zapisanym w planie. Domyślnie brak. |
 | `intended` | array<string> | nie | Klucze znalezisk z alarmu samokontroli potwierdzone jako zamierzone, w postaci podanej w alarmie (`plik:wiersz` albo sama ścieżka), najwyżej 500. Domyślnie brak. |
-| `verbosity` | `quiet`, `normal`, `verbose` | nie | Nie zmienia wyniku tego narzędzia. Domyślnie `normal`. |
+| `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: sam wiersz `skrót temat`, a w podglądzie `all=true` wiersz planu i wiersz wykonania bez wykazu plików; `verbose`: po wierszu rewizji pliki z licznikami `+N -M`, uwagi samokontroli i wiersz `pełna różnica: ścieżka`, a w podglądzie pełny wykaz plików. Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | `json` zwraca dane strukturalne. Domyślnie `text`. |
 | `fields` | array<string> | nie | Nazwy pól danych do zwrócenia, najwyżej 30; podanie pól samo wybiera wynik `json`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |

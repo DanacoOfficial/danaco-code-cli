@@ -28,7 +28,7 @@ metadata:
 
 ## Polecenia i parametry
 
-Polecenie wybiera parametr `action` (domyślnie `submit`). Parametr `number` jest wspólny dla wszystkich poleceń.
+Polecenie wybiera parametr `action` (domyślnie `submit`). Parametr `number` przyjmują polecenia `submit`, `expect`, `read` i `schema`; `list` go nie przyjmuje.
 
 | Polecenie | Kto wywołuje | Skutek | Parametry |
 |---|---|---|---|
@@ -144,7 +144,7 @@ Odczyt całego wyniku i wykaz zwrotów sesji:
 - `ERR not_found: Brak pliku artefaktu: …` — plik z `artifacts` musi istnieć przed zwrotem.
 - `ERR foreign_agent` — agent podał `number` innego agenta.
 - `ERR schema_missing` — Operator wymaga schematu, a zlecający go nie zarejestrował; `ERR too_large` — wynik ponad limit znaków.
-- `expect` nie sprawdza, czy agent o podanym numerze istnieje: rejestracja dla błędnego numeru kończy się powodzeniem.
+- `ERR agent_not_found: Brak agenta #N w tej sesji.` — `expect` dla numeru, którego nie ma w sesji; schemat nie jest zapisywany. Numery podaje `AgentList`.
 - `read` agenta bez zwrotu nie jest błędem: `#2 brak wyniku i brak zarejestrowanego schematu`.
 - Parametr `status` opisuje stan pracy agenta, a nie wartość pola o tej samej nazwie wewnątrz `result`.
 

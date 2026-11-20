@@ -17,15 +17,16 @@ import { gitStatus } from "./status.ts";
 
 /** Wąski interfejs programu `git` dla innych programów: punkt kontrolny, zestawienie zmian roboczych i rewizje sesji. */
 interface GitService {
-  checkpoint(context: ToolContext, repo: string, label: string): Promise<{ id: string; commit: string }>;
+  /** `access` równe `read` pomija kontrolę zapisu katalogu głównego: punkt zapisuje wyłącznie w katalogu `.git`. */
+  checkpoint(context: ToolContext, repo: string, label: string, access?: "read" | "write"): Promise<{ id: string; commit: string }>;
   changeStat(context: ToolContext, repo: string): Promise<{ files: number; added: number; removed: number }>;
   commits(context: ToolContext): SessionCommit[];
 }
 
 const service: GitService = {
-  async checkpoint(context, repo, label) {
+  async checkpoint(context, repo, label, access = "write") {
     const git = new Git(context);
-    const created = await createCheckpoint(git, await git.resolve(repo, "write"), label);
+    const created = await createCheckpoint(git, await git.resolve(repo, access), label);
     return { id: created.id, commit: created.commit };
   },
   async changeStat(context, repo) {

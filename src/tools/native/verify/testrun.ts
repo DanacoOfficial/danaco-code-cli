@@ -95,6 +95,9 @@ async function list(input: Record<string, unknown>, context: ToolContext): Promi
   return { text: lines.join("\n"), data: { runs: records.map((item) => runData(item)) } };
 }
 
+/** Parametry treści awarii; polecenie `list` ich nie przyjmuje, bo wykaz przebiegów nie pokazuje awarii. */
+const RENDER_PROPERTIES = { failures: FAILURES_PROPERTY, message_lines: MESSAGE_LINES_PROPERTY };
+
 const testRun = defineCommandTool({
   name: "TestRun",
   title: "Uruchomienie testów",
@@ -103,7 +106,6 @@ const testRun = defineCommandTool({
   sideEffects: "exec",
   pool: POOL,
   defaultCommand: "run",
-  shared: { failures: FAILURES_PROPERTY, message_lines: MESSAGE_LINES_PROPERTY },
   commands: {
     run: {
       description: "uruchamia testy i zapisuje przebieg",
@@ -116,12 +118,13 @@ const testRun = defineCommandTool({
         command: { type: "string", minLength: 1, maxLength: 4000, description: "Własny wiersz poleceń testów (framework custom); wyjście TAP albo wiersze (pass)/(fail) dają liczniki. Domyślnie brak." },
         timeout_s: TIMEOUT_PROPERTY,
         slowest: { type: "integer", minimum: 0, maximum: 50, description: "Liczba najwolniejszych testów w wyniku. Domyślnie 0." },
+        ...RENDER_PROPERTIES,
       },
       run,
     },
     failed: {
       description: "ponawia wyłącznie nieudane testy wskazanego przebiegu",
-      properties: { run_id: RUN_ID_PROPERTY, path: PATH_PROPERTY, timeout_s: TIMEOUT_PROPERTY },
+      properties: { run_id: RUN_ID_PROPERTY, path: PATH_PROPERTY, timeout_s: TIMEOUT_PROPERTY, ...RENDER_PROPERTIES },
       run: failed,
     },
     show: {
@@ -132,6 +135,7 @@ const testRun = defineCommandTool({
         run_id: RUN_ID_PROPERTY,
         test: { type: "string", minLength: 1, description: "Fragment nazwy albo pliku przypadku. Domyślnie wszystkie." },
         status: { type: "string", enum: ["fail", "pass", "skip", "all"], description: "Status pokazywanych przypadków. Domyślnie fail." },
+        ...RENDER_PROPERTIES,
       },
       run: show,
     },

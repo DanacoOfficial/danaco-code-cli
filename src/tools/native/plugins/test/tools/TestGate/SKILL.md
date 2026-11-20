@@ -29,7 +29,7 @@ metadata:
 
 Polecenie wybiera parametr `action`; domyślnie `check`. Każdy parametr jest opcjonalny.
 
-Parametry wspólne wszystkich poleceń:
+Parametry wspólne (`weakest` przyjmują polecenia `check` i `show`; `policy` go odrzuca):
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|

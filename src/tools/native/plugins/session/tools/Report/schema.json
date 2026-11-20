@@ -16,20 +16,6 @@
         ],
         "description": "Polecenie: render (zapisuje raport do pliku report.md w katalogu sesji i zwraca streszczenie); add (dopisuje wpisy ręczne, tytuł i streszczenie); show (zwraca wpisy ręczne); stats (liczniki zdarzeń oraz czas i znaki na narzędzie); config (zmienne Operatora programu); activity (zdarzenia dziennika aktywności od najnowszego); export (zapisuje raport do pliku md, html albo json w katalogu sesji). Domyślnie render."
       },
-      "scope": {
-        "type": "string",
-        "enum": [
-          "session",
-          "today",
-          "all"
-        ],
-        "description": "Zakres danych: session, today albo all. Domyślnie session."
-      },
-      "since": {
-        "type": "string",
-        "maxLength": 40,
-        "description": "Dolna granica czasu UTC w formacie RRRR-MM-DD albo RRRR-MM-DDTGG:MM:SSZ. Domyślnie bez granicy."
-      },
       "verbosity": {
         "type": "string",
         "enum": [
@@ -57,15 +43,29 @@
         "maxItems": 20,
         "description": "Pola obiektu danych zwracane przy format=json, także ścieżki z kropką (np. work.running). Domyślnie wszystkie."
       },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "session",
+          "today",
+          "all"
+        ],
+        "description": "Zakres danych: session, today albo all. Domyślnie session."
+      },
+      "since": {
+        "type": "string",
+        "maxLength": 40,
+        "description": "Dolna granica czasu UTC w formacie RRRR-MM-DD albo RRRR-MM-DDTGG:MM:SSZ. Domyślnie bez granicy."
+      },
       "title": {
         "type": "string",
         "maxLength": 2000,
-        "description": "Tytuł raportu zapisywany przed wykonaniem polecenia. Domyślnie bez zmiany."
+        "description": "Tytuł raportu zapisywany przed wykonaniem polecenia; dłuższy od limitu Operatora (domyślnie 120 znaków) jest odrzucany. Domyślnie bez zmiany."
       },
       "summary": {
         "type": "string",
         "maxLength": 10000,
-        "description": "Streszczenie raportu zapisywane przed wykonaniem polecenia. Domyślnie bez zmiany."
+        "description": "Streszczenie raportu zapisywane przed wykonaniem polecenia; dłuższe od limitu Operatora (domyślnie 600 znaków) jest odrzucane. Domyślnie bez zmiany."
       },
       "items": {
         "type": "array",
@@ -142,7 +142,7 @@
         "type": "integer",
         "minimum": 1,
         "maximum": 5000,
-        "description": "Dla activity: liczba ostatnich zdarzeń; górną granicę ustawia Operator (500). Domyślnie 50."
+        "description": "Dla activity: liczba ostatnich zdarzeń; wartość ponad limit Operatora (domyślnie 500) jest obniżana do limitu z notą w pierwszym wierszu. Domyślnie 50."
       },
       "cursor": {
         "type": "string",
@@ -176,11 +176,11 @@
         "description": "zapisuje raport do pliku report.md w katalogu sesji i zwraca streszczenie",
         "required": [],
         "parameters": [
-          "scope",
-          "since",
           "verbosity",
           "format",
           "fields",
+          "scope",
+          "since",
           "title",
           "summary",
           "items",
@@ -191,8 +191,6 @@
         "description": "dopisuje wpisy ręczne, tytuł i streszczenie",
         "required": [],
         "parameters": [
-          "scope",
-          "since",
           "verbosity",
           "format",
           "fields",
@@ -205,30 +203,28 @@
         "description": "zwraca wpisy ręczne",
         "required": [],
         "parameters": [
-          "scope",
-          "since",
           "verbosity",
           "format",
-          "fields"
+          "fields",
+          "scope",
+          "since"
         ]
       },
       "stats": {
         "description": "liczniki zdarzeń oraz czas i znaki na narzędzie",
         "required": [],
         "parameters": [
-          "scope",
-          "since",
           "verbosity",
           "format",
-          "fields"
+          "fields",
+          "scope",
+          "since"
         ]
       },
       "config": {
         "description": "zmienne Operatora programu",
         "required": [],
         "parameters": [
-          "scope",
-          "since",
           "verbosity",
           "format",
           "fields"
@@ -238,11 +234,11 @@
         "description": "zdarzenia dziennika aktywności od najnowszego",
         "required": [],
         "parameters": [
-          "scope",
-          "since",
           "verbosity",
           "format",
           "fields",
+          "scope",
+          "since",
           "statuses",
           "tools",
           "limit",
@@ -253,11 +249,11 @@
         "description": "zapisuje raport do pliku md, html albo json w katalogu sesji",
         "required": [],
         "parameters": [
-          "scope",
-          "since",
           "verbosity",
           "format",
           "fields",
+          "scope",
+          "since",
           "title",
           "summary",
           "items",

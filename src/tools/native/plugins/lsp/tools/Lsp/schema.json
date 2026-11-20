@@ -21,40 +21,6 @@
         ],
         "description": "Polecenie: definition (definicja symbolu pod pozycją); references (odwołania pogrupowane według pliku z podziałem na definicję, import, użycie i test); hover (sygnatura i pierwsze zdanie dokumentacji); document_symbols (symbole pliku); workspace_symbols (symbole projektu po fragmencie nazwy); diagnostics (diagnostyka jednego albo wielu plików, posortowana według wagi); rename (podgląd zmiany nazwy symbolu z kontrolą kompletności; niczego nie zapisuje (zapis wykonuje CodeRename)); implementations (implementacje interfejsu albo typy pochodne); type_definition (definicja typu symbolu (wymaga serwera języka)); call_hierarchy (wołający i wołani funkcji); code_actions (akcje kodu serwera języka dla zakresu wierszy (wykaz bez wykonania)); servers (stan puli serwerów języka i serwery dostępne na hoście). Domyślnie brak (wymagany)."
       },
-      "language": {
-        "type": "string",
-        "enum": [
-          "python",
-          "typescript",
-          "javascript",
-          "go",
-          "rust",
-          "c",
-          "cpp",
-          "java",
-          "csharp",
-          "php",
-          "kotlin",
-          "swift"
-        ],
-        "description": "Język wymuszony zamiast wykrytego po rozszerzeniu. Domyślnie wykrywany."
-      },
-      "root": {
-        "type": "string",
-        "minLength": 1,
-        "description": "Korzeń projektu. Domyślnie najbliższy katalog ze znacznikiem projektu."
-      },
-      "limit": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 5000,
-        "description": "Najwyżej tyle pozycji w wyniku. Domyślnie 100."
-      },
-      "timeout_s": {
-        "type": "number",
-        "minimum": 0.05,
-        "description": "Limit pracy serwera języka w sekundach; po limicie wynik pochodzi z analizy lokalnej, a serwer rozgrzewa się dalej; wartość ponad limit Operatora (zmienna DANACO_TOOLS_LSP_TIMEOUT_MAX_S, domyślnie 120) jest obniżana do limitu. Domyślnie 20."
-      },
       "verbosity": {
         "type": "string",
         "enum": [
@@ -100,6 +66,40 @@
         "type": "string",
         "minLength": 1,
         "description": "Nazwa symbolu albo Kontener.nazwa zamiast line i column; pozycję definicji wyznacza narzędzie (w pliku file albo w indeksie korzenia). Domyślnie brak."
+      },
+      "language": {
+        "type": "string",
+        "enum": [
+          "python",
+          "typescript",
+          "javascript",
+          "go",
+          "rust",
+          "c",
+          "cpp",
+          "java",
+          "csharp",
+          "php",
+          "kotlin",
+          "swift"
+        ],
+        "description": "Język wymuszony zamiast wykrytego po rozszerzeniu. Domyślnie wykrywany."
+      },
+      "root": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Korzeń projektu. Domyślnie najbliższy katalog ze znacznikiem projektu."
+      },
+      "timeout_s": {
+        "type": "number",
+        "minimum": 0.05,
+        "description": "Limit pracy serwera języka w sekundach; po limicie wynik pochodzi z analizy lokalnej, a serwer rozgrzewa się dalej; wartość ponad limit Operatora (zmienna DANACO_TOOLS_LSP_TIMEOUT_MAX_S, domyślnie 120) jest obniżana do limitu. Domyślnie 20."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000,
+        "description": "Najwyżej tyle pozycji w wyniku. Domyślnie 100."
       },
       "include_declaration": {
         "type": "boolean",
@@ -172,27 +172,6 @@
         "description": "definicja symbolu pod pozycją",
         "required": [],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
-          "verbosity",
-          "format",
-          "fields",
-          "file",
-          "line",
-          "column",
-          "symbol"
-        ]
-      },
-      "references": {
-        "description": "odwołania pogrupowane według pliku z podziałem na definicję, import, użycie i test",
-        "required": [],
-        "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields",
@@ -200,6 +179,27 @@
           "line",
           "column",
           "symbol",
+          "language",
+          "root",
+          "timeout_s",
+          "limit"
+        ]
+      },
+      "references": {
+        "description": "odwołania pogrupowane według pliku z podziałem na definicję, import, użycie i test",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "file",
+          "line",
+          "column",
+          "symbol",
+          "language",
+          "root",
+          "timeout_s",
+          "limit",
           "include_declaration"
         ]
       },
@@ -207,17 +207,16 @@
         "description": "sygnatura i pierwsze zdanie dokumentacji",
         "required": [],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields",
           "file",
           "line",
           "column",
-          "symbol"
+          "symbol",
+          "language",
+          "root",
+          "timeout_s"
         ]
       },
       "document_symbols": {
@@ -226,14 +225,14 @@
           "file"
         ],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields",
-          "file"
+          "file",
+          "language",
+          "root",
+          "timeout_s",
+          "limit"
         ]
       },
       "workspace_symbols": {
@@ -242,13 +241,13 @@
           "query"
         ],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields",
+          "language",
+          "root",
+          "timeout_s",
+          "limit",
           "file",
           "query"
         ]
@@ -257,13 +256,13 @@
         "description": "diagnostyka jednego albo wielu plików, posortowana według wagi",
         "required": [],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields",
+          "language",
+          "root",
+          "timeout_s",
+          "limit",
           "file",
           "files",
           "changed",
@@ -276,10 +275,6 @@
           "new_name"
         ],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields",
@@ -287,6 +282,10 @@
           "line",
           "column",
           "symbol",
+          "language",
+          "root",
+          "timeout_s",
+          "limit",
           "new_name"
         ]
       },
@@ -294,44 +293,6 @@
         "description": "implementacje interfejsu albo typy pochodne",
         "required": [],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
-          "verbosity",
-          "format",
-          "fields",
-          "file",
-          "line",
-          "column",
-          "symbol"
-        ]
-      },
-      "type_definition": {
-        "description": "definicja typu symbolu (wymaga serwera języka)",
-        "required": [],
-        "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
-          "verbosity",
-          "format",
-          "fields",
-          "file",
-          "line",
-          "column",
-          "symbol"
-        ]
-      },
-      "call_hierarchy": {
-        "description": "wołający i wołani funkcji",
-        "required": [],
-        "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields",
@@ -339,6 +300,44 @@
           "line",
           "column",
           "symbol",
+          "language",
+          "root",
+          "timeout_s",
+          "limit"
+        ]
+      },
+      "type_definition": {
+        "description": "definicja typu symbolu (wymaga serwera języka)",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "file",
+          "line",
+          "column",
+          "symbol",
+          "language",
+          "root",
+          "timeout_s",
+          "limit"
+        ]
+      },
+      "call_hierarchy": {
+        "description": "wołający i wołani funkcji",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "file",
+          "line",
+          "column",
+          "symbol",
+          "language",
+          "root",
+          "timeout_s",
+          "limit",
           "direction"
         ]
       },
@@ -346,10 +345,6 @@
         "description": "akcje kodu serwera języka dla zakresu wierszy (wykaz bez wykonania)",
         "required": [],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields",
@@ -357,6 +352,10 @@
           "line",
           "column",
           "symbol",
+          "language",
+          "root",
+          "timeout_s",
+          "limit",
           "end_line"
         ]
       },
@@ -364,10 +363,6 @@
         "description": "stan puli serwerów języka i serwery dostępne na hoście",
         "required": [],
         "parameters": [
-          "language",
-          "root",
-          "limit",
-          "timeout_s",
           "verbosity",
           "format",
           "fields"

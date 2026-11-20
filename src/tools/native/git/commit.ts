@@ -7,11 +7,12 @@ import { join } from "node:path";
 import { ToolError, defineTool } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
 import { openSafety } from "../safety/index.ts";
-import { COMMON, INTENDED, PLAN, REPO, alarm, capped, finish, flag, list, signed, text } from "./common.ts";
+import { COMMON, INTENDED, PLAN, REPO, alarm, capped, finish, flag, isQuiet, isVerbose, list, signed, text } from "./common.ts";
 import type { Input } from "./common.ts";
 import { copyIndex } from "./checkpoint.ts";
 import { collectFromPatch, saveDiff } from "./diff.ts";
 import { totals } from "./patch.ts";
+import type { PatchFile } from "./patch.ts";
 import { checkBranch, checkMessage, ensureFooter } from "./policy.ts";
 import { findingKey, findingLine, gatherChanges, resolveScope, review } from "./review.ts";
 import type { Check, Finding, KnownState } from "./review.ts";
@@ -193,6 +194,15 @@ async function commitWithUndo(git: Git, spec: CommitSpec, head: string): Promise
   return git.run(root, ["show", ...DIFF_FLAGS, "--no-renames", "--format=%H%x1e", "-U3", "HEAD", "--"]);
 }
 
+/** Wiersze dopisywane przy `verbosity=verbose`: pliki rewizji z licznikami, uwagi samokontroli i ścieżka pełnej różnicy. */
+function verboseLines(files: readonly PatchFile[], warnings: readonly Finding[], diffPath: string): string[] {
+  const listed = capped(
+    files.map((file) => "  " + file.path + " " + signed(file.added, file.removed)),
+    SHOWN_FILES,
+  );
+  return [...listed, ...warnings.map(findingLine), ...(diffPath === "" ? [] : ["pełna różnica: " + diffPath])];
+}
+
 async function performCommit(git: Git, spec: CommitSpec, input: Input, state: RepoState): Promise<ToolResult> {
   const context = git.context;
   const root = spec.root;
@@ -212,7 +222,9 @@ async function performCommit(git: Git, spec: CommitSpec, input: Input, state: Re
   const diffPath = saveDiff(context, shown.raw);
   context.audit({ event: spec.amend ? "commit_amend" : "commit", hash, branch: state.branch, files: fileCount });
   const notes = checked.warnings.length > 0 ? " | uwagi " + String(checked.warnings.length) + " (GitReview)" : "";
-  const body = hash.slice(0, 7) + " " + subject + " | pliki " + String(fileCount) + " " + signed(sum.added, sum.removed) + " | " + state.branch + notes;
+  const head = hash.slice(0, 7) + " " + subject;
+  const summary = head + " | pliki " + String(fileCount) + " " + signed(sum.added, sum.removed) + " | " + state.branch + notes;
+  const body = isQuiet(input) ? head : [summary, ...(isVerbose(input) ? verboseLines(shown.files, checked.warnings, diffPath) : [])].join("\n");
   return finish(input, body, { root, hash, short: hash.slice(0, 7), branch: state.branch, subject, file_count: fileCount, added: sum.added, removed: sum.removed, warnings: checked.warnings, diff_path: diffPath });
 }
 
@@ -226,7 +238,8 @@ async function previewAll(git: Git, spec: CommitSpec, input: Input, head: string
   const payload: CommitPlan = { ...spec, head, names };
   const summary = "rewizja wszystkich zmian: pliki " + String(names.length) + " (nieśledzone " + String(untracked.length) + ")";
   const plan = openSafety(git.context).plans.create({ tool: TOOL, kind: "commit_all", summary, files: names.map((name) => join(root, name)), payload });
-  const lines = [plan.id + " " + summary + (checked.warnings.length > 0 ? " | uwagi " + String(checked.warnings.length) : ""), "wykonanie: GitCommit plan_id=" + plan.id, ...capped(names, SHOWN_FILES).map((name) => "  " + name), ...checked.warnings.map(findingLine)];
+  const listed = isQuiet(input) ? [] : [...capped(names, isVerbose(input) ? names.length : SHOWN_FILES).map((name) => "  " + name), ...checked.warnings.map(findingLine)];
+  const lines = [plan.id + " " + summary + (checked.warnings.length > 0 ? " | uwagi " + String(checked.warnings.length) : ""), "wykonanie: GitCommit plan_id=" + plan.id, ...listed];
   return finish(input, lines.join("\n"), { root, plan_id: plan.id, files: names, untracked, warnings: checked.warnings });
 }
 

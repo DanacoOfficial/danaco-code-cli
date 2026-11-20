@@ -4,7 +4,7 @@
 
 import { ToolError } from "../../core/index.ts";
 import type { JsonSchemaProperty } from "../../core/index.ts";
-import { OUTSIDE_ELEMENTS, adaptReplacement, detectEol, elementsInRange, keepLines, languageOf, lineAt, lineStarts, locate, regionAt, scanRegions, toEol } from "../../safety/index.ts";
+import { OUTSIDE_ELEMENTS, adaptBlock, adaptReplacement, detectEol, elementsInRange, indentOf, keepLines, languageOf, lineAt, lineStarts, locate, regionAt, scanRegions, structureFormat, toEol } from "../../safety/index.ts";
 import type { Element, MatchMode, RegionKind, TextMatch } from "../../safety/index.ts";
 import { TARGET, cachedOutline, deepestContaining, parseTarget, removalRange, resolveTarget, valueRange } from "./target.ts";
 import type { TargetSpec } from "./target.ts";
@@ -368,14 +368,39 @@ function anchorRow(text: string, spec: ChangeSpec, anchor: string): number | nul
   return rows[0] as number;
 }
 
-/** Wstawienie pełnych wierszy na pozycji znaku; cel to element obejmujący pozycję albo treść poza elementami. */
-function insertAt(path: string, text: string, offset: number, spec: ChangeSpec): StepOutcome {
-  const lead = offset === text.length && text !== "" && !text.endsWith("\n") ? (text.includes("\r\n") ? "\r\n" : "\n") : "";
-  const region = regionOf(path, text, spec);
-  const inside = cachedOutline(path, text).filter((element) => element.start < offset && offset < element.end);
+const INDEXED_KINDS: readonly string[] = ["key", "item", "table"];
+
+/** Element istniejący przed zmianą, który po wstawieniu obejmuje wstawiony zakres (wiersz przylegający do początku elementu). */
+function adoptingElement(path: string, before: readonly Element[], after: string, start: number, end: number): Element | undefined {
+  let elements: Element[];
+  try {
+    elements = cachedOutline(path, after);
+  } catch {
+    return undefined;
+  }
+  const known = new Set(before.map((element) => element.path));
+  return deepestContaining(elements.filter((element) => known.has(element.path) && !INDEXED_KINDS.includes(element.kind)), start, end);
+}
+
+/** Cel wstawienia: element obejmujący pozycję albo głębszy element, do którego wstawiony wiersz przylega; w pozostałych przypadkach treść poza elementami. */
+function insertOwner(path: string, text: string, after: string, offset: number, length: number): string {
+  const before = cachedOutline(path, text);
+  const inside = before.filter((element) => element.start < offset && offset < element.end);
   const owner = inside.reduce<Element | undefined>((best, element) => (best === undefined || element.depth >= best.depth ? element : best), undefined);
-  const targets = region.element !== null ? [region.element.path] : [owner?.path ?? OUTSIDE_ELEMENTS];
-  return { ...emptyOutcome(splice(text, offset, offset, lead + asLines(text, spec.new_string))), replaced: 1, targets, mode: "insert" };
+  const adopted = adoptingElement(path, before, after, offset, offset + length);
+  if (adopted !== undefined && (owner === undefined || adopted.depth > owner.depth)) return adopted.path;
+  return owner?.path ?? OUTSIDE_ELEMENTS;
+}
+
+/** Wstawienie pełnych wierszy na pozycji znaku; plik bez końcowego znaku nowego wiersza pozostaje bez niego. */
+function insertAt(path: string, text: string, offset: number, spec: ChangeSpec): StepOutcome {
+  const open = offset === text.length && text !== "" && !text.endsWith("\n");
+  const lines = asLines(text, spec.new_string);
+  const insert = open ? (text.includes("\r\n") ? "\r\n" : "\n") + lines.replace(/\r?\n$/, "") : lines;
+  const after = splice(text, offset, offset, insert);
+  const region = regionOf(path, text, spec);
+  const targets = region.element !== null ? [region.element.path] : [insertOwner(path, text, after, offset, insert.length)];
+  return { ...emptyOutcome(after), replaced: 1, targets, mode: "insert" };
 }
 
 function anchorStep(path: string, text: string, spec: ChangeSpec): StepOutcome {
@@ -394,6 +419,52 @@ function lineStep(path: string, text: string, spec: ChangeSpec): StepOutcome {
   return insertAt(path, text, row > count ? text.length : (starts[row - 1] ?? text.length), spec);
 }
 
+/** Zamiennik całego symbolu we wcięciu elementu; element zaczynający się w środku wiersza przyjmuje zamiennik dosłownie. */
+function symbolText(text: string, start: number, end: number, insert: string): string {
+  const before = text.slice(text.lastIndexOf("\n", start - 1) + 1, start);
+  if (before.trim() !== "") return insert;
+  const shaped = adaptBlock(insert, before + indentOf(text.slice(start, end)), text);
+  return shaped.startsWith(before) ? shaped.slice(before.length) : shaped;
+}
+
+/** Pozycja pierwszego znaku za odstępami i komentarzami w zakresie tekstu. */
+function skipComments(text: string, from: number, to: number, language: string): number {
+  const zones = scanRegions(text, language);
+  let at = from;
+  for (;;) {
+    while (at < to && /\s/.test(text.charAt(at))) at += 1;
+    const position = at;
+    const zone = zones.find((candidate) => candidate.start <= position && position < candidate.end);
+    if (at >= to || zone === undefined || zone.kind !== "comment") return at;
+    at = zone.end;
+  }
+}
+
+/** Początek zamiany symbolu: komentarz wiodący elementu pozostaje w pliku, gdy zamiennik nie zaczyna się komentarzem. */
+function symbolStart(path: string, text: string, element: Element, insert: string): number {
+  const language = languageOf(path);
+  if (skipComments(insert, 0, insert.length, language) > insert.length - insert.trimStart().length) return element.start;
+  const code = skipComments(text, element.start, element.end, language);
+  if (code >= element.end) return element.start;
+  const lineStart = text.lastIndexOf("\n", code - 1) + 1;
+  if (lineStart <= element.start) return element.start;
+  return text.slice(lineStart, code).trim() === "" ? lineStart : code;
+}
+
+/** Zamiennik całego elementu: wcięcie symbolu z pliku oraz końcowe puste wiersze elementu zastępowanego. */
+function wholeText(text: string, start: number, end: number, insert: string, symbol: boolean, eol: "\n" | "\r\n"): string {
+  const body = symbol ? symbolText(text, start, end, insert) : insert;
+  return toEol(body.trimEnd(), eol) + (/\s*$/.exec(text.slice(start, end))?.[0] ?? "");
+}
+
+/** Wielowierszowa wartość klucza JSON we wcięciu wiersza klucza; pozostałe formaty przyjmują wartość dosłownie. */
+function jsonValueText(path: string, text: string, element: Element, insert: string): string {
+  if (structureFormat(path) !== "json" || !insert.includes("\n")) return insert;
+  const base = indentOf(text.slice(text.lastIndexOf("\n", element.start - 1) + 1, element.start));
+  const shaped = adaptBlock(insert, base, text);
+  return shaped.startsWith(base) ? shaped.slice(base.length) : shaped;
+}
+
 /** Zamiana całego elementu wskazanego celem; dla klucza zamieniana jest wartość, pusty new_string usuwa element. */
 function elementStep(path: string, text: string, spec: ChangeSpec, options: StepOptions): StepOutcome {
   const element = resolveTarget(path, text, spec.target as TargetSpec);
@@ -402,12 +473,13 @@ function elementStep(path: string, text: string, spec: ChangeSpec, options: Step
     const [start, end] = removalRange(path, text, element);
     return { ...emptyOutcome(splice(text, start, end, "")), replaced: 1, targets: [element.path], removed: [element.name], mode: "element" };
   }
-  const [start, end] = valueRange(path, text, element);
-  const whole = start === element.start && end === element.end;
+  const [from, end] = valueRange(path, text, element);
+  const whole = from === element.start && end === element.end;
+  const symbol = whole && (spec.target as TargetSpec).symbol !== undefined;
+  const start = symbol ? symbolStart(path, text, element, spec.new_string) : from;
   const eol = text.includes("\n") ? detectEol(text) : "\n";
-  let insert = toEol(spec.new_string, eol);
-  if (whole && text.slice(start, end).endsWith(eol) && !insert.endsWith(eol)) insert += eol;
-  return { ...emptyOutcome(splice(text, start, end, insert)), replaced: 1, targets: [element.path], mode: "element" };
+  const shaped = whole ? wholeText(text, start, end, spec.new_string, symbol, eol) : toEol(jsonValueText(path, text, element, spec.new_string), eol);
+  return { ...emptyOutcome(splice(text, start, end, shaped)), replaced: 1, targets: [element.path], mode: "element" };
 }
 
 /** Wykonuje jedną zmianę na treści pliku i wyznacza jej cel; treść poza zmienianym zakresem pozostaje nietknięta. */

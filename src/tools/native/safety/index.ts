@@ -32,7 +32,7 @@ export { JsonSyntaxError, structureFormat, outline, findElement, enclosingElemen
 export type { Element, ElementKind, StructureFormat } from "./structure.ts";
 export { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, CONTENT_LOSS, ALARM_MARK, analyzeImpact, unconfirmedItems, scopeViolations, buildAlarm, describeItem } from "./impact.ts";
 export type { ImpactEffect, ImpactItem, ImpactRequest, ImpactReport, AlarmGroup, AlarmInput } from "./impact.ts";
-export { locate, adaptReplacement, replaceTolerant } from "./match.ts";
+export { locate, adaptReplacement, adaptBlock, replaceTolerant } from "./match.ts";
 export type { MatchMode, TextMatch, ReplaceOptions, ReplaceOutcome } from "./match.ts";
 export { contextRunner, checkSyntax, newProblems, describeProblem } from "./verify.ts";
 export type { SyntaxProblem, CommandRunner, RunOutcome } from "./verify.ts";

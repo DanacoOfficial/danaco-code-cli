@@ -33,11 +33,11 @@ Polecenie wybiera parametr `action` (domyślnie `summary`). Żaden parametr nie 
 
 | Polecenie | Działanie | Parametry własne |
 |---|---|---|
-| `summary` | koszt, tokeny, budżet i najdroższe pozycje w kilku wierszach | — |
-| `breakdown` | pełny podział według wybranego wymiaru | `by`, `sort`, `top` |
-| `budget` | limity Operatora ze stanem, wydatkiem i prognozą; filtry nie mają zastosowania | — |
-| `timeline` | koszt w przedziałach czasu ze wskazaniem szczytu | `bucket_min` |
-| `export` | zapis pełnego zestawienia do pliku w katalogu sesji | `file_format` |
+| `summary` | koszt, tokeny, budżet i najdroższe pozycje w kilku wierszach | filtry `since`, `until`, `model`, `agent`, `tool` |
+| `breakdown` | pełny podział według wybranego wymiaru | `by`, `sort`, `top` oraz filtry jak w `summary` |
+| `budget` | limity Operatora ze stanem, wydatkiem i prognozą dla całej sesji; nie przyjmuje filtrów | — |
+| `timeline` | koszt w przedziałach czasu ze wskazaniem szczytu | `bucket_min` oraz filtry `since`, `until`, `model`, `agent` |
+| `export` | zapis pełnego zestawienia do pliku w katalogu sesji | `file_format` oraz filtry jak w `summary` |
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
@@ -155,7 +155,7 @@ wierszy: modele 2, agenci 2, narzędzia 3, polecenia 4 | koszt $2.83
 - `ERR invalid_argument: by: dozwolone: model, agent, tool, command` — nazwa wymiaru spoza listy; odrzucenie następuje w potwierdzeniu, bez zadania. Tak samo odrzucany jest parametr spoza polecenia (`nieznane pole`), np. `top` w `summary`.
 - Koszt narzędzia jest szacunkiem jednokrotnego wczytania wyniku do kontekstu, nie kwotą rozliczoną; wiersz zaczyna się od `narzędzia (szac., …)`.
 - Bez danych o zużyciu modeli pierwszy wiersz brzmi `koszt modeli: brak danych zużycia (…)`, a wynik zawiera wyłącznie szacunek narzędzi. Model bez ceny w cenniku nie jest wliczany i trafia do wiersza `uwagi`. Niska kwota nie oznacza wtedy niskiego wydatku.
-- `budget` pomija `since`, `until`, `model`, `agent` i `tool`: limity dotyczą całej sesji.
+- `budget` nie przyjmuje `since`, `until`, `model`, `agent` ani `tool` (limity dotyczą całej sesji), a `timeline` nie przyjmuje `tool`; taki parametr odrzuca potwierdzenie błędem `ERR invalid_argument`.
 - Filtr `model` albo `agent` nie zawęża wiersza limitów ani prognozy; odnoszą się do całej sesji.
 - Ścieżka z `export` ma zapis `$DANACO_SESSION/…`; postać bezwzględną podaje pole `path` przy `format=json`.
 

@@ -114,9 +114,7 @@
       "list": {
         "description": "wykaz zwrotów sesji",
         "required": [],
-        "parameters": [
-          "number"
-        ]
+        "parameters": []
       }
     }
   }
