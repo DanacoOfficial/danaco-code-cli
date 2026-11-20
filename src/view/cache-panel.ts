@@ -143,7 +143,7 @@ function sectionLines(panel: CachePanelView, section: CacheSection, now: number)
   return [
     "Symulacja polityk (" + forecastLine(panel) + "):",
     ...simulationRows(panel).map((row) => "  " + row.map(cellText).join(" | ")),
-    ...(panel.simulation?.baseline.reasons ?? []).map((reason) => "  allocator: " + reason),
+    ...(panel.simulation?.baseline.reasons ?? []).map((reason) => "  plan bazowy allocatora: " + reason),
   ];
 }
 

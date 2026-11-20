@@ -74,8 +74,8 @@ test("/cache shows the journal numbers, the markers of the last request, the inv
   expect(lines).toContain("  system[0] · 1h · global · system[0] · T0");
   expect(lines).toContain("  messages[0] · 5m · messages[0] · T2");
   expect(result.text).toContain("Unieważnienie: Powód edited, Pierwszy zmieniony blok system[1]");
-  const simulation = lines.slice(lines.findIndex((line) => line.startsWith("Symulacja polityk")) + 1).filter((line) => line.startsWith("  ") && !line.includes("allocator:"));
-  expect(simulation.map((line) => line.trim().split(" | ")[0])).toEqual(["prototype", "economical", "balanced", "aggressive"]);
+  const simulation = lines.slice(lines.findIndex((line) => line.startsWith("Symulacja polityk")) + 1).filter((line) => line.startsWith("  ") && !line.includes("plan bazowy allocatora:"));
+  expect(simulation.map((line) => line.trim().split(" | ")[0])).toEqual(["żądanie (prototype)", "economical", "balanced", "aggressive"]);
 });
 
 test("/cache returns the panel view with status, markers, invalidation and simulation nodes", () => {

@@ -82,7 +82,7 @@ test("inspection: the panel lists the request markers and simulates the policies
   const panel = inspection.panel();
   expect(panel.invalidation?.reason).toBe("appended");
   expect(panel.markers.map((marker) => marker.blockId)).toEqual(["tools", "system[0]", "messages[0]"]);
-  expect(panel.simulation?.rows.map((row) => row.label)).toEqual(["prototype", "economical", "balanced", "aggressive"]);
+  expect(panel.simulation?.rows.map((row) => row.label)).toEqual(["żądanie (prototype)", "economical", "balanced", "aggressive"]);
   expect(panel.simulation?.rows[0]?.breakpoints).toBe(3);
   expect(panel.forecast.samples).toBe(2);
 });

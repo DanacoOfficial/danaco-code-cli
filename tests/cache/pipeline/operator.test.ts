@@ -147,13 +147,15 @@ test("D operator: polecenie /cache po dwóch turach i wznowieniu ze zmianą DANA
   expect(lineValue(text, "Żądania")).toBe("2");
   expect(lineValue(text, "Odczyt")).toBe("3000");
   expect(lineValue(text, "Zapis")).toBe("3120 (1h: 0)");
+  expect(lineValue(text, "Wynik ostatniego żądania")).toBe("cold");
+  expect(lineValue(text, "TTL")).toMatch(/^5m, wygasa za /);
   const last = session.gateway.requests[1]!;
   const markers = cacheMarkers(last.body);
   expect(text).toContain("Znaczniki ostatniego żądania (" + String(markers.length) + "):");
   for (const marker of markers) expect(text).toContain("\n  " + marker.where + "[" + String(marker.index) + "] · " + String(marker.control["ttl"]));
   expect(text).toMatch(/Unieważnienie: Powód (edited|inserted), Pierwszy zmieniony blok system\[\d+\]/);
-  const simulation = text.split("\n").filter((line) => /^ {2}\w+ \| \d+ \| /.test(line));
-  expect(simulation.map((line) => line.trim().split(" | ")[0])).toEqual(["prototype", "economical", "balanced", "aggressive"]);
+  const simulation = text.split("\n").filter((line) => /^ {2}(żądanie \(\w+\)|\w+) \| \d+ \| /.test(line));
+  expect(simulation.map((line) => line.trim().split(" | ")[0])).toEqual(["żądanie (prototype)", "economical", "balanced", "aggressive"]);
 });
 
 test("D operator: wiersz statusu cache w protokole usługi po każdej turze zawiera te same liczby co panel /cache", async () => {
@@ -191,6 +193,10 @@ test("D operator: wiersz statusu cache w protokole usługi po każdej turze zawi
   expect(totals["requests"]).toBe(2);
   expect(totals["readTokens"]).toBe(3000);
   expect(totals["writeTokens"]).toBe(3120);
+  const cache = last["cache"] as { summary: Row; last: Row };
+  expect(cache.summary["requests"]).toBe(2);
+  expect(cache.last["outcome"]).toBe("hit");
+  expect(String(last["status_line"])).toStartWith("Prompt cache (main): 2 requests · ");
   const panel = rows.find((row) => row["subtype"] === "local_command_output");
   const content = String(panel?.["content"] ?? "");
   expect(content.split("\n")[0]).toBe(String(last["status_line"]));
@@ -215,6 +221,9 @@ test("D operator: DANACO_CACHE_PLANNER=allocator zmienia planistę, a domyślny 
   for (const request of [...prototype.session.gateway.requests, ...allocator.session.gateway.requests]) expect(cacheMarkers(request.body).length).toBeLessThanOrEqual(4);
   expect(lineValue(await slash(prototype.session.engine, prototype.session.dir, "/cache"), "Planista")).toBe("prototype");
   expect(lineValue(await slash(allocator.session.engine, allocator.session.dir, "/cache"), "Planista")).toBe("allocator");
+  const planners = (session: PipelineSession): unknown[] => [...new Set(session.journal().flatMap((event) => (event["type"] === "cache.settled" ? [(event["payload"] as Row)["planner"]] : [])))];
+  expect(planners(prototype.session)).toEqual(["prototype"]);
+  expect(planners(allocator.session)).toEqual(["allocator"]);
   const sum = (reads: number[]): number => reads.reduce((total, read) => total + read, 0);
   expect(sum(prototype.emulator.reads)).toBeGreaterThan(sum(allocator.emulator.reads));
 });

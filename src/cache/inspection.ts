@@ -76,7 +76,7 @@ function buildPanel(keys: CacheKeys, estimator: Estimator, snapshots: Snapshots,
     snapshot: last,
     plan,
     invalidation: snapshots.previous !== undefined && last !== undefined ? explainInvalidation(snapshots.previous.blocks, last.blocks) : undefined,
-    simulation: last === undefined || plan === undefined ? undefined : simulate(allocator, { blocks: last.blocks }, scenarios, { label: status.planner, plan }),
+    simulation: last === undefined || plan === undefined ? undefined : simulate(allocator, { blocks: last.blocks }, scenarios, { label: "żądanie (" + status.planner + ")", plan }),
     forecast: {
       gapSeconds: Number.isFinite(gap) ? gap : null,
       expectedReads: forecast.expectedReads(keys.ttlMs[keys.ttlShort] / 1000),
