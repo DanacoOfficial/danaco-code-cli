@@ -18,8 +18,10 @@ pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
 2. Nowy allocator (ponad pierwowzór): `allocator.createAllocator(keys, estimator, forecast)`
    klasyfikuje bloki do segmentów T0/T1/T2 (`segments`), liczy hash prefiksu (`prefix`),
    dobiera najwyżej k znaczników programowaniem dynamicznym (`breakpoints`) i TTL z modelu
-   kosztu (`cost-model`, `ttl`) i prognozy odstępów (`forecast`); `wire-hook.applyCachePlan`
-   nakłada plan na `MessageCreateParams` bez mutacji wejścia.
+   kosztu (`cost-model`, `ttl`) i prognozy odstępów (`forecast`). Planistę znaczników
+   wiadomości wybiera `planner-select` zmienną `DANACO_CACHE_PLANNER`: `prototype` (domyślnie,
+   `placement.selectMarkerIndices`) albo `allocator` (pozycje stemplowalne w tym samym budżecie
+   znaczników); wybór trafia do `planRequest` opcją `selectMarkers`.
 3. Po odpowiedzi: `usage.normalizeUsage` / `mergeUsageFrame` porządkują liczniki cache;
    `prompt-cache-ledger` ocenia żądanie (cold / uncached / hit / miss / expected), przyjmuje
    atrybucję chybienia z `miss-diagnosis.diagnoseMiss` (odcisk żądania `fingerprint`,
@@ -27,10 +29,15 @@ pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
    wykrywa endpoint zdejmujący znaczniki. Błędy 400/413 klasyfikuje `wire-errors`,
    a `MarkerDegradation` prowadzi jedno ponowienie bez znacznika końca i degradację ogona
    `api_system`.
-4. Widok operatora: `view-model.cachePanelView` (pasek segmentów, znaczniki, sumy księgi,
-   ostrzeżenie o utracie prefiksu), `prompt-cache-ledger.statusLine` (wiersz statusu),
-   `invalidation.explainInvalidation` (co i dlaczego unieważniło prefiks),
-   `simulation.simulate` (co by było po przypięciu albo zmianie polityki).
+4. Widok Operatora: `request-snapshot` zapisuje migawkę każdego wysłanego żądania (bloki z hashem
+   i liczbą tokenów, znaczniki) w pliku `cache-request.json` katalogu sesji, `status` odtwarza
+   stan z dziennika (`usage.settled`, `cache.*`), a `inspection` składa panel
+   `view-model.cachePanelView`: wiersz statusu (`prompt-cache-ledger.statusLine`), znaczniki
+   ostatniego żądania, udział segmentów, `invalidation.explainInvalidation` (pierwszy zmieniony
+   blok względem poprzedniego żądania, także po wznowieniu) i `simulation.simulate` (polityki
+   allocatora obok planu z żądania). Prezentacja: polecenie `/cache [status | markers | explain |
+   simulate | planner]` (`src/view/cache-panel.ts`) i wiersz `system/cache_status` protokołu
+   usługi po każdej turze.
 
 ## Interfejsy sektora
 
@@ -39,7 +46,7 @@ z `planRequest` na `MessageCreateParams`) oraz `resolveCacheKeys`. Pozostałe in
 `src/cache/index.ts` dla sektorów `sdk`, `core` i widoku operatora; w kodzie poza `src/cache` nie
 mają jeszcze odbiorców:
 
-- potok żądania: `planRequest`, `applyCachePlan`, `createCacheControlHook`, `mergeUsageFrame`,
+- potok żądania: `planRequest`, `mergeUsageFrame`,
   `classifyWireError`, `MarkerDegradation`, `requiresOneHourBeta`.
 - księga: `PromptCacheLedger.summary(lane, now)` → `PromptCacheSummary`, `estimateRecacheTokens`,
   `expectDrop` przy kompaktacji, `nextTtl`.
@@ -59,7 +66,7 @@ Polityka sektora: `READ_MULTIPLIER=0.1`, `WRITE_5M_MULTIPLIER=1.25`, `WRITE_1H_M
 `LEDGER_LANE_ENTRIES=200`, `LEDGER_HIT_RATIO=0.95`, `LEDGER_MISS_MIN_TOKENS=2000`,
 `COVERAGE_MIN_INPUT_TOKENS=20000`, `COVERAGE_MIN_CACHE_RATIO=0.1`, `COVERAGE_FIRE_AFTER=3`,
 `API_SYSTEM_MIN_INPUT_TOKENS=1024`, `HASH_LONG_TEXT_CHARS=65536`, `HASH_SAMPLE_CHARS=4096`,
-`DISABLED_MODEL_FAMILIES=`, `SIMULATE_PROXY=false`. Każda wartość jest edytowalna na żywo
+`DISABLED_MODEL_FAMILIES=`, `SIMULATE_PROXY=false`, `PLANNER=prototype|allocator`. Każda wartość jest edytowalna na żywo
 przez rejestr konfiguracji; w logice sektora nie ma stałych.
 
 ## Testy

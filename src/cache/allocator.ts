@@ -12,7 +12,7 @@ import { classifyKind, orderedBySegment } from "./segments.ts";
 import { blockHash, createHasher, prefixChain } from "./prefix.ts";
 import { positionsGain, segmentStability, selectBreakpoints } from "./breakpoints.ts";
 import { chooseTtl } from "./ttl.ts";
-import { createCostModel } from "./cost-model.ts";
+import { costModelFor } from "./cost-model.ts";
 import type { Block, BlockInput } from "./block.ts";
 import type { Estimator } from "./estimator.ts";
 import type { Forecast } from "./forecast.ts";
@@ -55,7 +55,7 @@ function limitForPolicy(mode: PolicyMode, max: number): number {
 /** Zły porządek segmentów kończy się błędem cache.segment-order. */
 function createAllocator(keys: CacheKeys, estimator: Estimator, forecast: Forecast): Allocator {
   const hasher = createHasher(keys.hash);
-  const cost = createCostModel({ read: keys.readMultiplier, write5m: keys.write5mMultiplier, write1h: keys.write1hMultiplier });
+  const cost = costModelFor(keys);
   const stability = segmentStability(keys.stability);
   const reads = (): { short: number; long: number } => ({
     short: forecast.expectedReads(keys.ttlMs[keys.ttlShort] / 1000),

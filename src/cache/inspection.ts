@@ -9,7 +9,7 @@
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { MessageCreateParams, Usage } from "../sdk/types.ts";
 import { createAllocator } from "./allocator.ts";
-import { createCostModel } from "./cost-model.ts";
+import { costModelFor } from "./cost-model.ts";
 import { createEstimator } from "./estimator.ts";
 import type { Estimator } from "./estimator.ts";
 import { createForecast } from "./forecast.ts";
@@ -92,7 +92,7 @@ function createCacheInspector(options: InspectorOptions): CacheInspector {
   const now = options.now ?? Date.now;
   const estimator = createEstimator(keys.charsPerToken, keys.forecastAlpha);
   const blocks = createAllocator(keys, estimator, createForecast(keys.forecastAlpha));
-  const cost = createCostModel({ read: keys.readMultiplier, write5m: keys.write5mMultiplier, write1h: keys.write1hMultiplier });
+  const cost = costModelFor(keys);
   const snapshots: Snapshots = { previous: undefined, last: readSnapshot(options.file()), calibratedSeq: 0 };
   return {
     observe(params) {

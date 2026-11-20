@@ -56,7 +56,7 @@ import { connectOperator } from "./operator-link.ts";
 import { operatorSessions } from "../operator/session.ts";
 import { createCacheInspector } from "../cache/inspection.ts";
 import type { CacheInspection } from "../cache/inspection.ts";
-import { plannerName } from "../cache/planner-select.ts";
+import { createMarkerSelector, plannerName } from "../cache/planner-select.ts";
 import { SNAPSHOT_FILE } from "../cache/request-snapshot.ts";
 import { TurnDriver } from "./turns.ts";
 import type { FinishedTurn, SendOptions, TurnRecord, WakePort } from "./turns.ts";
@@ -340,6 +340,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
+  const cachePlanner = createMarkerSelector(plannerName(options.env), cacheKeys);
   const cacheRequest = createCacheRequestContext({
     env: options.env,
     cwd: options.cwd,
@@ -348,6 +349,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     group,
     resumed: options.resume !== undefined,
     journal: () => ({ journal, sessionId: session.id }),
+    selectMarkers: cachePlanner.select,
   });
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const instructions = loadedInstructions.text;
@@ -466,7 +468,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     hostWorks: () => hostWorks.active(),
   });
-  const cacheInspector = createCacheInspector({ keys: cacheKeys, planner: plannerName(options.env), file: () => join(session.dir, SNAPSHOT_FILE) });
+  const cacheInspector = createCacheInspector({ keys: cacheKeys, planner: cachePlanner.name, file: () => join(session.dir, SNAPSHOT_FILE) });
   const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     native.attach();
     return runLoop({
