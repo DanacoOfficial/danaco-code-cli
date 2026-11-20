@@ -4,7 +4,8 @@
 // Version: 1.1.0
 //
 // Test potoku cache, grupa Operatora: polecenie /cache w sesji Code CLI, wiersz statusu cache w
-// protokole usługi oraz wybór planisty znaczników zmienną DANACO_CACHE_PLANNER.
+// protokole usługi, diagnoza chybienia po wznowieniu ze zmianą DANACO.md oraz wybór planisty
+// znaczników zmienną DANACO_CACHE_PLANNER.
 
 import { afterEach, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
@@ -96,10 +97,44 @@ test("D operator: polecenie /cache po dwóch turach i wznowieniu ze zmianą DANA
   const last = session.gateway.requests[1]!;
   const markers = cacheMarkers(last.body);
   expect(text).toContain("Znaczniki ostatniego żądania (" + String(markers.length) + "):");
-  for (const marker of markers) expect(text).toContain("\n  " + marker.where + "[" + String(marker.index) + "] · " + String(marker.control["ttl"]));
-  expect(text).toMatch(/Unieważnienie: Powód (edited|inserted), Pierwszy zmieniony blok system\[\d+\]/);
+  for (const marker of markers) expect(text).toContain("\n  " + marker.where + "[" + String(marker.index) + "] · " + String(marker.control["ttl"] ?? "5m"));
+  expect(text).toMatch(/Unieważnienie: Powód: (edited|inserted), Pierwszy zmieniony blok: system\[\d+\]/);
+  expect(text).toContain("\n  Plan | Znaczniki | Zysk | Różnica | TTL\n");
   const simulation = text.split("\n").filter((line) => /^ {2}(żądanie \(\w+\)|\w+) \| \d+ \| /.test(line));
   expect(simulation.map((line) => line.trim().split(" | ")[0])).toEqual(["żądanie (prototype)", "economical", "balanced", "aggressive"]);
+});
+
+test("D operator: /cache przed pierwszym żądaniem wznowionej sesji podaje brak poprzedniego żądania jedną etykietą", async () => {
+  const session = await open(cachedReply);
+  await session.engine.send("pierwsza wiadomość", {}, new AbortController().signal);
+  await session.engine.close("restart");
+  const text = await slash(await resumeSession(session), session.dir, "/cache");
+  expect(text).toContain("\nUnieważnienie: brak poprzedniego żądania do porównania\n");
+  expect(text).not.toContain("Unieważnienie: Unieważnienie");
+});
+
+test("D operator: chybienie po wznowieniu ze zmianą DANACO.md ma przyczynę system_prompt_changed w dzienniku, panelu i wierszu statusu", async () => {
+  const usages: Record<number, [number, number]> = { 1: [0, 30000], 2: [30000, 200], 3: [1000, 29500] };
+  const session = await open((request) => {
+    const [read, creation] = usages[request.index] ?? [0, 0];
+    return { kind: "stream", blocks: [{ type: "text", text: "odpowiedź " + String(request.index) }], startUsage: { input_tokens: 100, output_tokens: 1, cache_read_input_tokens: read, cache_creation_input_tokens: creation } };
+  });
+  await session.engine.send("pierwsza", {}, new AbortController().signal);
+  await session.engine.close("restart");
+  const second = await resumeSession(session);
+  await second.send("druga", {}, new AbortController().signal);
+  await second.close("restart");
+  writeFileSync(join(session.dir, "DANACO.md"), "Zasady projektu: zmienione.\n");
+  const third = await resumeSession(session);
+  await third.send("trzecia", {}, new AbortController().signal);
+  expect(session.gateway.requests).toHaveLength(3);
+  const settled = session.journal().flatMap((event) => (event["type"] === "cache.settled" ? [event["payload"] as Row] : []));
+  expect(settled.map((payload) => payload["outcome"])).toEqual(["cold", "hit", "miss"]);
+  expect((settled[2]!["attribution"] as Row)["causes"]).toEqual(["system_prompt_changed"]);
+  expect((settled[2]!["summary"] as Row)["lastMissAttribution"]).toMatchObject({ causes: ["system_prompt_changed"] });
+  const text = await slash(third, session.dir, "/cache");
+  expect(lineValue(text, "Ostatnie chybienie")).toMatch(/^system prompt changed \(/);
+  expect(text.split("\n")[0]).toContain("likely cause: system prompt changed");
 });
 
 test("D operator: wiersz statusu cache w protokole usługi po każdej turze zawiera te same liczby co panel /cache", async () => {

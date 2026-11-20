@@ -60,9 +60,7 @@ interface CompactionOutcome {
 interface RequestRecovery {
   canMarkApiSystem(): boolean;
   scopeRefused(): boolean;
-  adjust(params: MessageCreateParams): MessageCreateParams;
   recover(error: unknown, params: MessageCreateParams, reprepare: () => MessageCreateParams): MessageCreateParams | undefined;
-  retried(requestId: string): void;
 }
 
 /** Surowe zdarzenia strumienia tryb usługi przekazuje klientowi jako wiersze `stream_event`. */
@@ -164,18 +162,14 @@ type TurnReply = { message: Message; requestId: string } | { stopped: string; te
 
 type SharedSummary = { summary: string } | { reason: "no_text_response" | "error" };
 
-/** Plan cache, a po nim zdjęcie znaczników wyłączonych przez degradację w sesji. */
+/** Plan cache ze stanem degradacji sesji. */
 function prepared(options: LoopOptions, base: MessageCreateParams, request: PrepareRequest): MessageCreateParams {
   const recovery = options.recovery;
   const hints = recovery === undefined ? request : { ...request, canMarkApiSystem: recovery.canMarkApiSystem(), scopeRefused: recovery.scopeRefused() };
-  const params = options.prepare ? options.prepare(base, hints) : base;
-  return recovery === undefined ? params : recovery.adjust(params);
+  return options.prepare ? options.prepare(base, hints) : base;
 }
 
-/**
- * Odmowa dotycząca znacznika cache daje jedno ponowienie z treścią wskazaną przez degradację; błąd
- * ponowienia wraca do degradacji, aby drugi taki błąd wyczerpał ponowienia w sesji.
- */
+/** Odmowa dotycząca znacznika cache albo bety zasięgu daje jedno ponowienie z planem po degradacji. */
 async function withRecovery<T extends { requestId: string }>(
   options: LoopOptions,
   base: MessageCreateParams,
@@ -189,14 +183,7 @@ async function withRecovery<T extends { requestId: string }>(
   } catch (error) {
     const retry = options.signal.aborted ? undefined : options.recovery?.recover(error, params, replan);
     if (retry === undefined) throw error;
-    try {
-      const result = await attempt(retry);
-      options.recovery?.retried(result.requestId);
-      return { result, params: retry };
-    } catch (failure) {
-      options.recovery?.recover(failure, retry, replan);
-      throw failure;
-    }
+    return { result: await attempt(retry), params: retry };
   }
 }
 

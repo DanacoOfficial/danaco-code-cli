@@ -27,7 +27,7 @@ test("status: totals come from every usage.settled event and the summary from th
   expect(status.last).toEqual({ requestId: "req-2", outcome: "miss", causes: ["system_prompt_changed"], tail: { reason: "none", unexcusedTokens: 0 } });
   expect(status.lastMissLabel).toBe("system prompt changed");
   expect(status.planned).toEqual({ querySource: "repl_main_thread", systemTtl: "1h", messagesTtl: "5m", reason: "subscriber" });
-  expect(status.degraded).toEqual({ action: "retry:prompt-end-mark", state: "retrying" });
+  expect(status.degraded).toEqual({ action: "retry:beta-rejected:prompt_caching_scope", state: "scopeRefused" });
   expect(status.coverage).toBe("counted");
   expect(status.recacheTokens).toBe(3140);
   expect(status.statusLine).toBe(statusLine(MAIN_LANE, status.summary!, 6000, 3140));

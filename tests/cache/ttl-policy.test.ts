@@ -7,7 +7,7 @@
 
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
-import { cachingDisabledForModel, matchesSource, requiresOneHourBeta, resolveMessagesTtl, resolveTtl, transcriptMarkerTtl } from "../../src/cache/ttl-policy.ts";
+import { cachingDisabledForModel, matchesSource, resolveMessagesTtl, resolveTtl } from "../../src/cache/ttl-policy.ts";
 
 const keys = resolveCacheKeys({});
 const base = { querySource: "repl_main_thread", subscriber: true, usingOverage: false };
@@ -49,14 +49,9 @@ test("ttl-policy: messages ttl follows the system ttl and the configuration can 
   expect(resolveMessagesTtl(resolveCacheKeys({ DANACO_CACHE_TTL_MESSAGES: "1h" }), "5m", true)).toBe("5m");
 });
 
-test("ttl-policy: transcript marker ttl, source matching with wildcard and the one hour beta requirement", () => {
-  expect(transcriptMarkerTtl("1h", "5m")).toBe("5m");
-  expect(transcriptMarkerTtl("1h", undefined)).toBe("1h");
-  expect(transcriptMarkerTtl("5m", undefined)).toBeUndefined();
+test("ttl-policy: source matching with a wildcard prefix and an exact name", () => {
   expect(matchesSource("repl_main_thread_x", ["repl_main_thread*"])).toBe(true);
   expect(matchesSource("sdk2", ["sdk"])).toBe(false);
-  expect(requiresOneHourBeta("1h")).toBe(true);
-  expect(requiresOneHourBeta("5m")).toBe(false);
 });
 
 test("ttl-policy: model families listed as disabled turn caching off regardless of letter case", () => {

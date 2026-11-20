@@ -68,13 +68,14 @@ test("/cache shows the journal numbers, the markers of the last request, the inv
   expect(lines).toContain("Wynik ostatniego żądania: miss");
   expect(lines).toContain("Ostatnie chybienie: system prompt changed (1 s temu)");
   expect(lines).toContain("Wybór TTL: 1h (subscriber, repl_main_thread)");
-  expect(lines).toContain("Degradacja: retry:prompt-end-mark → retrying");
-  expect(lines).toContain("Znaczniki ostatniego żądania (3):");
-  expect(lines).toContain("  tools[1] · 5m · tools · T0");
+  expect(lines).toContain("Degradacja: retry:beta-rejected:prompt_caching_scope → scopeRefused");
+  expect(lines).toContain("Znaczniki ostatniego żądania (2):");
   expect(lines).toContain("  system[0] · 1h · global · system[0] · T0");
   expect(lines).toContain("  messages[0] · 5m · messages[0] · T2");
-  expect(result.text).toContain("Unieważnienie: Powód edited, Pierwszy zmieniony blok system[1]");
-  const simulation = lines.slice(lines.findIndex((line) => line.startsWith("Symulacja polityk")) + 1).filter((line) => line.startsWith("  ") && !line.includes("plan bazowy allocatora:"));
+  expect(result.text).toContain("Unieważnienie: Powód: edited, Pierwszy zmieniony blok: system[1]");
+  const start = lines.findIndex((line) => line.startsWith("Symulacja polityk"));
+  expect(lines[start + 1]).toBe("  Plan | Znaczniki | Zysk | Różnica | TTL");
+  const simulation = lines.slice(start + 2).filter((line) => line.startsWith("  ") && !line.includes("plan bazowy allocatora:"));
   expect(simulation.map((line) => line.trim().split(" | ")[0])).toEqual(["żądanie (prototype)", "economical", "balanced", "aggressive"]);
 });
 
@@ -85,15 +86,15 @@ test("/cache returns the panel view with status, markers, invalidation and simul
   expect(view.root.severity).toBe("warning");
   expect(view.root.children?.map((node) => node.title)).toEqual(["Stan", "Znaczniki ostatniego żądania", "Unieważnienie", expect.stringContaining("Symulacja polityk") as unknown as string]);
   const markers = view.root.children?.[1];
-  expect(markers?.kind === "table" ? markers.props.rows.length : 0).toBe(3);
+  expect(markers?.kind === "table" ? markers.props.rows.length : 0).toBe(2);
 });
 
 test("/cache subcommands show one section, the status line or the planner", () => {
   const ctx = context();
   expect(runCache("status", ctx, NOW).text).toBe(ctx.cache!.status.statusLine);
-  expect(runCache("explain", ctx, NOW).text.startsWith("Unieważnienie: Powód edited")).toBe(true);
+  expect(runCache("explain", ctx, NOW).text.startsWith("Unieważnienie: Powód: edited")).toBe(true);
   expect(runCache("simulate", ctx, NOW).text.startsWith("Symulacja polityk")).toBe(true);
-  expect(runCache("markers", ctx, NOW).text.startsWith("Znaczniki ostatniego żądania (3):")).toBe(true);
+  expect(runCache("markers", ctx, NOW).text.startsWith("Znaczniki ostatniego żądania (2):")).toBe(true);
   expect(runCache("planner", ctx, NOW).text).toContain("Planista znaczników: prototype.");
   expect(runCache("inne", ctx, NOW).text).toBe("Użycie: /cache [status | markers | explain | simulate | planner]");
 });

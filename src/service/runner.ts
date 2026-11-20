@@ -59,6 +59,7 @@ import { createSessionState, takeDenials } from "./state.ts";
 import type { SessionState } from "./state.ts";
 import { cacheStatusRow } from "../view/cache-panel.ts";
 import type { CacheInspection } from "../cache/inspection.ts";
+import { normalizeUsage } from "../cache/usage.ts";
 
 /**
  * Zdarzenia tury: zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych.
@@ -441,10 +442,8 @@ async function runService(options: ServiceOptions): Promise<number> {
         const spent = options.cost?.(message.model, message.usage) ?? 0;
         addUsage(usage, message.model, message.usage, limits, spent);
         addUsage(sessionUsage, message.model, message.usage, limits, spent);
-        lastContextTokens =
-          message.usage.input_tokens +
-          (message.usage.cache_read_input_tokens ?? 0) +
-          (message.usage.cache_creation_input_tokens ?? 0);
+        const normalized = normalizeUsage(message.usage);
+        lastContextTokens = normalized.inputTokens + normalized.cacheReadTokens + normalized.cacheCreationTokens;
         writer.write({
           type: "assistant",
           message,

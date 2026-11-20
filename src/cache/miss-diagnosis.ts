@@ -231,33 +231,5 @@ function diagnoseMiss(changes: FingerprintChanges | undefined, context: MissCont
   return attribution;
 }
 
-/** Opisy diagnostyczne są po angielsku i w kolejności pierwowzoru. */
-function describeChanges(changes: FingerprintChanges): string[] {
-  const reasons: string[] = [];
-  if (changes.systemPromptChanged) reasons.push("system prompt changed (" + (changes.systemCharDelta >= 0 ? "+" : "") + changes.systemCharDelta + " chars)");
-  if (changes.modelChanged) reasons.push("model changed");
-  if (changes.toolSchemasChanged)
-    reasons.push("tools changed" + (changes.addedToolCount > 0 || changes.removedToolCount > 0 ? " (+" + changes.addedToolCount + "/-" + changes.removedToolCount + " tools)" : " (tool prompt/schema changed, same tool set)"));
-  if (changes.fastModeChanged) reasons.push("fast mode toggled");
-  if (changes.globalCacheStrategyChanged) reasons.push("global cache strategy changed");
-  if (changes.cacheControlChanged && !changes.globalCacheStrategyChanged && !changes.systemPromptChanged) reasons.push("cache_control changed (scope or TTL)");
-  if (changes.betasChanged) {
-    const added = changes.addedBetas.length ? "+" + changes.addedBetas.join(",") : "";
-    const removed = changes.removedBetas.length ? "-" + changes.removedBetas.join(",") : "";
-    const detail = [added, removed].filter(Boolean).join(" ");
-    reasons.push("betas changed" + (detail ? " (" + detail + ")" : ""));
-  }
-  if (changes.autoModeChanged) reasons.push("auto mode toggled");
-  if (changes.overageChanged) reasons.push("overage state changed (TTL flip expected)");
-  if (changes.cacheDiagnosisChanged) reasons.push("cache diagnosis toggled");
-  if (changes.effortChanged) reasons.push("effort changed");
-  if (changes.thinkingModeChanged) reasons.push("thinking mode changed");
-  if (changes.thinkingDisplayChanged) reasons.push("thinking display changed");
-  if (changes.extraBodyChanged) reasons.push("extra body params changed");
-  if (changes.deferLoadingPresenceChanged) reasons.push("defer_loading presence flipped");
-  if (changes.messagesHistoryChanged) reasons.push("message history mutated at index " + changes.firstChangedMessageIndex + "/" + changes.prevMessageCount);
-  return reasons;
-}
-
-export { cacheBroke, canonicalJson, compareFingerprints, describeChanges, diagnoseMiss, fingerprint, sampledHash, withoutCacheControl };
+export { cacheBroke, canonicalJson, compareFingerprints, diagnoseMiss, fingerprint, sampledHash, withoutCacheControl };
 export type { FingerprintChanges, FingerprintInput, MissContext, RequestFingerprint, WireToolLike };
