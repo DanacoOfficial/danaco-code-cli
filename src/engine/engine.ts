@@ -17,7 +17,7 @@ import type { EnvSource } from "../config/index.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import { resolveAuth } from "../auth/sources.ts";
 import { createClient } from "../sdk/client.ts";
-import { createEngineGateway } from "../gateway/engine-gateway.ts";
+import { asEngineGateway, createGateway, isRemoteGateway } from "../gateway/remote-gateway.ts";
 import type { EngineGateway } from "../gateway/engine-gateway.ts";
 import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
@@ -66,6 +66,10 @@ import { DeliveryInbox } from "./deliveries.ts";
 import { createHostWorks, fixedInput, withoutFixed } from "./host-work.ts";
 import type { HostOutcome, HostWorks } from "./host-work.ts";
 import { createNativeLink } from "./native-link.ts";
+import { createEngineTelemetry } from "./telemetry-link.ts";
+import { runProvisioning } from "./provisioning-step.ts";
+import type { ProvisioningStepDeps } from "./provisioning-step.ts";
+import type { TelemetryProvider, ToolSample } from "../telemetry/index.ts";
 import { loopSignals, releaseLoopSignals } from "./signals.ts";
 import type { LoopSignals } from "./signals.ts";
 import { conversationFor, createConversation, registerConversation, releaseConversation } from "./conversation.ts";
@@ -171,6 +175,10 @@ interface EngineOptions {
   ask?: AskHandler;
   // Tryb planu w stanie uprawnień sesji dla EnterPlanMode i ExitPlanMode; bez portu narzędzia nie są oferowane.
   plan?: PlanController;
+  // Dostawca telemetrii sesji; bez niego powstaje ze zmiennych DANACO_TELEMETRY_*, a przy ich braku jest pusty.
+  telemetry?: TelemetryProvider;
+  // Zależności kroku provisioningu przy starcie; bez nich krok używa zależności produkcyjnych.
+  provisioning?: ProvisioningStepDeps;
 }
 
 /**
@@ -185,6 +193,7 @@ interface Engine {
   hooks: EngineHooks;
   accounts: AccountRegistry;
   group: string;
+  /** Brama sesji; w trybie zdalnym komponenty lokalne (pula kont, limity, licznik zużycia, dzienniki) zgłaszają błąd przy odczycie. */
   gateway: EngineGateway;
   // Tryb usługi dokłada w trakcie sesji narzędzia serwerów MCP klienta i czyta rejestr agentów.
   tools: ToolRegistry;
@@ -302,14 +311,19 @@ function toolExecutor(
   keys: EngineKeys,
   host: HostWorks,
   hookVariables: () => Record<string, string> = () => ({}),
+  sample: (sample: ToolSample) => void = () => {},
 ): (call: ToolCall, signal: AbortSignal) => Promise<ToolOutcome> {
   const context = (signal: AbortSignal, emit = options.emit ?? (() => {})) =>
     createToolContext({ env: { ...options.env, ...hookVariables() }, cwd: options.cwd, signal, session, emit, permission: options.permission });
   const follow = (number: number): void =>
     void host.submit(AGENT_TOOL, async (signal) => hostOutcome(ok(await followChild(number, context(signal, () => {})))), CHILD_LABEL + String(number));
   const background = (call: ToolCall): ToolOutcome => {
+    const submittedAt = Date.now();
     const id = host.submit(call.name, async (signal) => {
+      const startedAt = Date.now();
       const outcome = hostOutcome(await runBuiltinTool(registry, call.name, fixedInput(call.name, call.input), context(signal)));
+      const endedAt = Date.now();
+      sample({ tool: call.name, queuedMs: startedAt - submittedAt, runMs: endedAt - startedAt, totalMs: endedAt - submittedAt, error: outcome.isError });
       const child = childOf(call.name, outcome);
       if (child !== undefined) follow(child);
       return outcome;
@@ -319,7 +333,10 @@ function toolExecutor(
   return async (call, signal) => {
     const tool = registry.get(call.name);
     if (tool !== undefined && (!isNativeTool(tool) || isChildCall(call.name, call.input))) return background(call);
+    const startedAt = Date.now();
     const outcome = hostOutcome(await runBuiltinTool(registry, call.name, call.input, context(signal)));
+    const elapsed = Date.now() - startedAt;
+    sample({ tool: call.name, runMs: elapsed, totalMs: elapsed, error: outcome.isError });
     return { content: clip(outcome.text, keys.toolResultMaxChars), isError: outcome.isError };
   };
 }
@@ -380,10 +397,13 @@ function resolveOutputStyle(env: EnvSource, cwd: string, accountConfigDir: strin
 }
 
 /**
- * Tworzy i uruchamia sesję Code CLI na podstawie opcji środowiska. Rozwiązuje logowanie, bramę kont,
- * katalog modeli, rejestr narzędzi z kontrolą uprawnień, instrukcje projektu oraz potok kompakcji, a
- * następnie zwraca fasadę sesji. Brak jakiejkolwiek ścieżki logowania kończy się błędem
- * `ERR_ENGINE_NO_AUTH`.
+ * Tworzy i uruchamia sesję Code CLI na podstawie opcji środowiska. Przy starcie wykonuje obowiązkowe
+ * dociągnięcie komponentów, gdy skonfigurowano DANACO_PROVISIONING_*, i uruchamia dostawcę telemetrii
+ * zgodnie z DANACO_TELEMETRY_*, zamykanego razem z sesją. Rozwiązuje logowanie, bramę, katalog modeli,
+ * rejestr narzędzi z kontrolą uprawnień, instrukcje projektu oraz potok kompakcji, a następnie zwraca
+ * fasadę sesji. Gdy skonfigurowano DANACO_API_GATEWAY_URL i uwierzytelnienie użytkownika, żądania idą do
+ * zdalnej bramy bez lokalnej puli kont i rotacji; w przeciwnym razie działa brama lokalna. Brak
+ * jakiejkolwiek ścieżki logowania kończy się błędem `ERR_ENGINE_NO_AUTH`.
  *
  * @param options Opcje sesji obejmujące środowisko, katalog roboczy, funkcję uprawnień oraz hooki.
  * @returns Fasada działającej sesji Code CLI.
@@ -395,13 +415,18 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const group = options.group ?? "default";
   // Katalog domowy sesji pochodzi ze środowiska sesji, aby konta, dzienniki żądań i stan hooków trafiały tam, gdzie wskazuje HOME sesji.
   const home = options.env["HOME"] ?? homedir();
-  const gateway = await createEngineGateway({
+  // Obowiązkowe dociągnięcie komponentów przy starcie, gdy skonfigurowano DANACO_PROVISIONING_*; bez konfiguracji bez skutku.
+  await runProvisioning(options.env, options.provisioning);
+  const telemetry = createEngineTelemetry(options.env, options.telemetry);
+  // Brama zdalna (DANACO_API_GATEWAY_URL i uwierzytelnienie użytkownika) nie tworzy puli kont ani rotacji; bez adresu działa brama lokalna.
+  const gatewayHandle = await createGateway({
     env: options.env,
     keys: sectorKeys,
     auth,
     group,
     home,
   });
+  const gateway = asEngineGateway(gatewayHandle, options.env);
   const accounts = gateway.registry;
   const noAuth = (): DanacoError =>
     new DanacoError(
@@ -409,7 +434,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       "No authentication is configured: set an API key or a token for the API URL.",
     );
   if (accounts.activeFor(group) === undefined && options.allowNoAuth !== true) throw noAuth();
-  const url = auth?.url ?? sectorKeys.apiUrl ?? sectorKeys.gatewayUrl;
+  const url = isRemoteGateway(gatewayHandle) ? gatewayHandle.url : (auth?.url ?? sectorKeys.apiUrl ?? sectorKeys.gatewayUrl);
   const source = accounts.authSourceFor(group);
   const client: Client = await createClient({
     keys: sectorKeys,
@@ -495,6 +520,11 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     registry.unregister(tool.name);
     registry.register(tool);
   }
+  // Każde zdarzenie dopisane do dziennika sesji trafia także do telemetrii (zdarzenia, koszty).
+  const appendEvent = (event: EnvelopedEvent): void => {
+    journal.append(event);
+    telemetry.event(event);
+  };
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
   const models = await loadModelCatalog(options.env);
   const cachePlanner = createMarkerSelector(plannerName(options.env), cacheKeys);
@@ -502,7 +532,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     env: options.env,
     cwd: options.cwd,
     keys: cacheKeys,
-    accounts: gateway,
+    accounts: gatewayHandle,
     group,
     resumed: options.launch?.kind === "resume",
     ...(options.querySource !== undefined ? { mainSource: options.querySource } : {}),
@@ -518,12 +548,13 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     sessionId: () => session.id,
     async hook(target, payload) {
       const result = await hooks.run(target, payload, new AbortController().signal).catch((failure: unknown) => {
+        telemetry.error(failure);
         notify(failure instanceof Error ? failure.message : String(failure));
         return undefined;
       });
       for (const notice of result?.notices ?? []) notify(notice);
     },
-    record: (event) => journal.append({ ...event, seq: journal.lastSeq + 1, logicalTs: Date.now(), wallTs: Date.now() }),
+    record: (event) => appendEvent({ ...event, seq: journal.lastSeq + 1, logicalTs: Date.now(), wallTs: Date.now() }),
     notify: (text) => options.emit?.(viewModel(markdown(text), { source: "memory" })),
     // Tryb pamięci automatycznej czytają tekst i pliki instrukcji przed turami, po otwarciu `memory`.
     autoMemory: { active: () => memory.mode() === "on", section: () => memory.section() },
@@ -579,7 +610,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       actor: type === "usage.settled" ? "model" : "system",
       payload,
     };
-    journal.append(event);
+    appendEvent(event);
   };
   const recordUsage = (message: Message, requestId: string): void =>
     record("usage.settled", { requestId, model, modelCode: model, attempt: 1, usage: settledUsage(message.usage) }, requestId);
@@ -665,7 +696,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     now: () => Date.now(),
   });
   // Wynik narzędzia na ścieżce pod katalogiem roboczym niesie instrukcje zagnieżdżone, wczytane raz do kompakcji.
-  const executeTool = toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables());
+  const executeTool = toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables(), (sample) => telemetry.tool(sample));
   // Zapis pliku pamięci narzędziem Write albo Edit przechodzi lint pamięci przed wykonaniem, jak w pierwowzorze.
   const linted = async (call: ToolCall, signal: AbortSignal): Promise<ToolOutcome> => {
     const refused = memory.lintToolWrite(call.name, call.input);
@@ -730,7 +761,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     hooks,
     record: (input) => {
       const now = Date.now();
-      journal.append({ ...input, seq: journal.lastSeq + 1, logicalTs: now, wallTs: now });
+      appendEvent({ ...input, seq: journal.lastSeq + 1, logicalTs: now, wallTs: now });
     },
     notify,
     now: () => Date.now(),
@@ -805,7 +836,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const finished = async (turn: FinishedTurn, signal: AbortSignal): Promise<void> => {
     const stop = await hooks.run("Stop", { stop_reason: turn.result.end }, signal);
     for (const notice of stop.notices) notify(notice);
-    await native.turnEnded(turn).catch((failure: unknown) => notify(failure instanceof Error ? failure.message : String(failure)));
+    await native.turnEnded(turn).catch((failure: unknown) => {
+      telemetry.error(failure);
+      notify(failure instanceof Error ? failure.message : String(failure));
+    });
     if (turn.origin === "operator" && turn.result.end === "completed") memory.afterTurn(history);
   };
   const driver: TurnDriver = new TurnDriver({
@@ -871,6 +905,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     maxAgeMs: keys.rewindRequestMaxAgeMs,
   });
   driver.carry(resumed?.continuation);
+  telemetry.start();
   return {
     get model() {
       return model;
@@ -924,9 +959,14 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     async send(text, events, signal, sendOptions) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
       const release = sendOptions?.uuid === undefined ? undefined : ports.rowTurn(sendOptions.uuid);
+      const startedAt = Date.now();
       try {
         return await driver.send(text, events, signal, sendOptions);
+      } catch (failure) {
+        telemetry.error(failure);
+        throw failure;
       } finally {
+        telemetry.turn(Date.now() - startedAt);
         release?.();
       }
     },
@@ -952,6 +992,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       releaseLoopSignals(session.id);
       releaseConversation(session.id);
       await store.close();
+      telemetry.close();
     },
   };
 }

@@ -1,0 +1,156 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Test cyklu życia sesji Code CLI z wpiętymi sektorami: zdalna brama bez lokalnej puli kont,
+// krok provisioningu przy starcie oraz telemetria uruchamiana ze startem i zamykana z sesją.
+
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createEngine } from "../../src/engine/index.ts";
+import type { EngineHooks } from "../../src/hooks/engine-hooks.ts";
+import { createTelemetryProvider, resolveTelemetryConfig } from "../../src/telemetry/index.ts";
+import type { Exporter, LogRecord } from "../../src/telemetry/index.ts";
+import type { InstallOptions, InstallReport } from "../../src/provisioning/index.ts";
+
+type Row = Record<string, unknown>;
+
+let dir = "";
+let server: ReturnType<typeof Bun.serve> | undefined;
+let seen: { path: string; authorization: string }[] = [];
+
+function reply(): Response {
+  const usage = { input_tokens: 1, output_tokens: 1 };
+  const rows: Row[] = [
+    { type: "message_start", message: { id: "msg", type: "message", role: "assistant", model: "m", content: [], stop_reason: null, stop_sequence: null, usage } },
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "done" } },
+    { type: "content_block_stop", index: 0 },
+    { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 2 } },
+    { type: "message_stop" },
+  ];
+  const text = rows.map((row) => "event: " + String(row["type"]) + "\ndata: " + JSON.stringify(row) + "\n\n").join("");
+  return new Response(text, { headers: { "content-type": "text/event-stream", "request-id": "request-1" } });
+}
+
+function quietHooks(): EngineHooks {
+  const hooks = {
+    async delivered() {
+      return [];
+    },
+    registry: {},
+    bind: () => {},
+    run: async () => ({ notices: [], contexts: [], action: "allow" }),
+    prompt: async (text: string) => ({ blocked: false, content: text }),
+    wrapExecute: (execute: unknown) => execute,
+    permissionRequest: async () => undefined,
+    variables: () => ({}),
+    attachTranscript: () => {},
+  };
+  return hooks as unknown as EngineHooks;
+}
+
+function baseEnv(): Record<string, string> {
+  return {
+    PATH: process.env["PATH"] ?? "/usr/bin:/bin",
+    HOME: dir,
+    DANACO_AUTH_API_KEY: "user-key",
+    DANACO_AUTH_ACCOUNTS_DIR: join(dir, "accounts"),
+    DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
+    DANACO_MEMORY_EXTRACT_ENABLED: "false",
+  };
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "danaco-lifecycle-"));
+  seen = [];
+  server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    async fetch(request) {
+      seen.push({ path: new URL(request.url).pathname, authorization: request.headers.get("x-api-key") ?? request.headers.get("authorization") ?? "" });
+      await request.json();
+      return reply();
+    },
+  });
+});
+
+afterEach(() => {
+  server?.stop(true);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("the remote gateway address with user authentication sends requests to the remote gateway without the local account pool", async () => {
+  const env = { ...baseEnv(), DANACO_API_GATEWAY_URL: "http://127.0.0.1:" + String(server?.port) };
+  const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  const result = await engine.send("hello", {}, new AbortController().signal);
+  expect(result).toMatchObject({ end: "completed" });
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.every((request) => request.path === "/v1/messages" && request.authorization.includes("user-key"))).toBe(true);
+  expect(engine.accounts.activeFor(engine.group)).toBe("environment");
+  expect(() => engine.gateway.pool).toThrow("DANACO_API_GATEWAY_URL");
+  expect(existsSync(join(dir, "accounts", "logs"))).toBe(false);
+  await engine.close("test finished");
+});
+
+test("without the remote gateway address the local gateway with the account pool is created", async () => {
+  const env = { ...baseEnv(), DANACO_AUTH_API_URL: "http://127.0.0.1:" + String(server?.port) };
+  const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  expect(engine.gateway.pool.snapshot().inflight).toEqual({});
+  expect(existsSync(join(dir, "accounts", "logs"))).toBe(true);
+  await engine.close("test finished");
+  engine.gateway.close();
+});
+
+test("a configured provisioning step runs before the session is created and a failure aborts the start", async () => {
+  const manifest = JSON.stringify({ components: [{ id: "tool-a", version: "1.0.0", purpose: "test component", sizeBytes: 1, checksum: { algorithm: "sha256", value: "ab" } }] });
+  const env = { ...baseEnv(), DANACO_AUTH_API_URL: "http://127.0.0.1:" + String(server?.port), DANACO_PROVISIONING_MANIFEST_INLINE: manifest };
+  const calls: InstallOptions[] = [];
+  const report: InstallReport = { ok: true, components: [], installed: 0, alreadyPresent: 1, failed: 0 };
+  const engine = await createEngine({
+    env,
+    cwd: dir,
+    permission: async () => ({ behavior: "allow" }),
+    hooks: quietHooks(),
+    provisioning: { ensure: async (options) => (calls.push(options), report) },
+  });
+  expect(calls).toHaveLength(1);
+  await engine.close("test finished");
+  engine.gateway.close();
+
+  const failing = { ensure: async (): Promise<InstallReport> => Promise.reject(new Error("component not delivered")) };
+  await expect(createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), provisioning: failing })).rejects.toThrow("component not delivered");
+});
+
+test("telemetry records the session events and is flushed and shut down when the session closes", async () => {
+  const logs: LogRecord[] = [];
+  let shutdowns = 0;
+  const exporter: Exporter = {
+    exportLogs: (records) => void logs.push(...records),
+    exportSpans() {},
+    exportMetrics() {},
+    forceFlush() {},
+    shutdown: () => void (shutdowns += 1),
+  };
+  const telemetryEnv = { DANACO_TELEMETRY_ENABLED: "true", DANACO_TELEMETRY_LOGS_ENABLED: "true", DANACO_TELEMETRY_METRICS_FLUSH_MS: "0" };
+  const telemetry = createTelemetryProvider(resolveTelemetryConfig(telemetryEnv), { exporter });
+  const env = { ...baseEnv(), DANACO_AUTH_API_URL: "http://127.0.0.1:" + String(server?.port) };
+  const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), telemetry });
+  await engine.send("hello", {}, new AbortController().signal);
+  expect(shutdowns).toBe(0);
+  await engine.close("test finished");
+  engine.gateway.close();
+  expect(shutdowns).toBe(1);
+  expect(logs.map((record) => record.body)).toContain("usage.settled");
+});
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
