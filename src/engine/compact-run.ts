@@ -386,6 +386,10 @@ function isMessageParam(value: unknown): value is MessageParam {
   return (record["role"] === "user" || record["role"] === "assistant") && (typeof record["content"] === "string" || Array.isArray(record["content"]));
 }
 
+/**
+ * Rozstrzygnięcie punktu rozszerzenia kompakcji: wykonanie rdzeniowe, pominięcie z przyczyną
+ * albo zastąpienie wiadomości.
+ */
 type SiteDecision = { kind: "core" } | { kind: "skip"; reason: string } | { kind: "replace"; messages: MessageParam[] };
 
 /** Punkt rozszerzenia `session.compact`: odmowa pomija kompakcję, inne `messages` ją zastępują. */
