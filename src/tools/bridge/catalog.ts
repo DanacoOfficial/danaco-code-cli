@@ -73,8 +73,8 @@ function catalogText(plugins: readonly StartPlugin[], tools: number): string {
 }
 
 /** Kolejność stała: pluginy i narzędzia według nazw, więc treść jest identyczna między żądaniami. */
-function startCatalog(env: EnvSource): StartCatalog {
-  const { catalog, tools } = offeredNativeTools(env);
+function startCatalog(env: EnvSource, loaded?: ReadonlySet<string>): StartCatalog {
+  const { catalog, tools } = offeredNativeTools(env, loaded);
   const titles = new Map(catalog.catalog().plugins.map((plugin) => [plugin.name, plugin.title]));
   const groups = new Map<string, StartTool[]>();
   const pluginOf = new Map<string, string>();

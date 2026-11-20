@@ -6,7 +6,9 @@
 // Połączenie sesji Code CLI z narzędziami natywnymi.
 
 import type { BindingContext } from "../tools/bindings/index.ts";
+import { toDelivered } from "../tools/bridge/contract.ts";
 import type { Delivered } from "../tools/bridge/contract.ts";
+import type { DeliveryEvent } from "../tools/native/core/index.ts";
 import type { NativeSession, NativeSessions } from "../tools/bridge/session.ts";
 import type { DeliveryInbox } from "./deliveries.ts";
 import type { FinishedTurn } from "./turns.ts";
@@ -18,6 +20,8 @@ interface NativeLinkOptions {
   context(): BindingContext;
   /** Hooki wyniku zadania w tle; zwrócone teksty wchodzą do rozmowy razem z wynikiem. */
   review?(delivered: Delivered): Promise<string[]>;
+  /** Liczba prac Code CLI w tle spoza rdzenia natywnego. */
+  hostWorks?(): number;
 }
 
 interface NativeLink {
@@ -25,6 +29,8 @@ interface NativeLink {
   attach(): NativeSession;
   /** Odbiorca dostaje każde zdarzenie w chwili doręczenia, także między turami; `inContext` ma wartość `false` dla zdarzeń wyłącznie dla Operatora. */
   watch(listener: DeliveryWatcher): () => void;
+  /** Zdarzenie pracy Code CLI spoza rdzenia natywnego; droga jak dla zdarzeń sesji natywnej. */
+  deliver(event: DeliveryEvent): void;
   background(): number;
   compacted(): void;
   turnEnded(turn: FinishedTurn): Promise<void>;
@@ -85,10 +91,17 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
       watchers.add(listener);
       return () => void watchers.delete(listener);
     },
+    deliver(event) {
+      const delivered = toDelivered(event);
+      options.context().emit(delivered.view);
+      for (const watcher of [...watchers]) watcher(delivered, true);
+      enter(delivered);
+    },
     background() {
       const native = attached?.session.native;
-      if (native === undefined) return 0;
-      return reviewing + native.executor.works().filter((work) => ACTIVE.has(work.state) && work.role !== "operator" && !native.assistants.owns(work.id)).length;
+      const host = reviewing + (options.hostWorks?.() ?? 0);
+      if (native === undefined) return host;
+      return host + native.executor.works().filter((work) => ACTIVE.has(work.state) && work.role !== "operator" && !native.assistants.owns(work.id)).length;
     },
     compacted() {
       attached?.session.native.executor.compacted();

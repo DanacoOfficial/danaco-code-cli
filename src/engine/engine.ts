@@ -31,6 +31,11 @@ import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../too
 import { nativeSessions } from "../tools/bridge/session.ts";
 import type { Delivered } from "../tools/bridge/contract.ts";
 import { catalogWire, startCatalog, withStartCatalog } from "../tools/bridge/catalog.ts";
+import type { StartCatalog } from "../tools/bridge/catalog.ts";
+import { isNativeTool } from "../tools/bridge/tools.ts";
+import { CHILD_LABEL, followChild, isChildCall } from "../tools/bindings/agents/listing.ts";
+import { readSettings as readNativeSettings } from "../tools/native/core/index.ts";
+import type { PluginRegistry } from "../plugins/loader.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
 import { createEngineHooks } from "../hooks/engine-hooks.ts";
@@ -41,6 +46,8 @@ import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
 import { runLoop } from "./loop.ts";
 import { DeliveryInbox } from "./deliveries.ts";
+import { createHostWorks, fixedInput, withoutFixed } from "./host-work.ts";
+import type { HostOutcome, HostWorks } from "./host-work.ts";
 import { createNativeLink } from "./native-link.ts";
 import { loopSignals, releaseLoopSignals } from "./signals.ts";
 import type { LoopSignals } from "./signals.ts";
@@ -85,6 +92,11 @@ import { classifierModelPort } from "./classifier-port.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
 
 type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
+
+const AGENT_TOOL = "Agent";
+const HOST_RECEIPT = " (wynik nadejdzie zdarzeniem doręczenia)";
+/** Narzędzia przebudowy, których jedynym działaniem jest oczekiwanie; nie są oferowane modelowi. */
+const WAITING_TOOLS: readonly string[] = ["WaitForMcpServers"];
 
 /**
  * `permission` rozstrzyga wywołania wymagające zgody, `emit` odbiera widoki postępu narzędzi i
@@ -157,46 +169,74 @@ function clip(text: string, max: number): string {
   return text.slice(0, max) + `\n[output truncated: ${text.length - max} more characters]`;
 }
 
+type ToolCallResult = Awaited<ReturnType<typeof runBuiltinTool>>;
+
 /** Błąd narzędzia wraca do modelu jako wynik z oznaczeniem błędu, a nie jako wyjątek. */
+function hostOutcome(result: ToolCallResult): HostOutcome {
+  if (!result.ok) {
+    const hint = result.error.hint ? `\n${result.error.hint}` : "";
+    return { text: `${result.error.code}: ${result.error.message}${hint}`, isError: true };
+  }
+  const value = result.value;
+  const text = value.text ?? (value.data === undefined ? "(no output)" : JSON.stringify(value.data));
+  return { text, isError: value.isError === true, data: value.data, view: value.view };
+}
+
+/** Numer agenta uruchomionego narzędziem Agent; jego koniec przychodzi osobnym zdarzeniem `sub-N`. */
+function childOf(tool: string, outcome: HostOutcome): number | undefined {
+  if (tool !== AGENT_TOOL || outcome.isError) return undefined;
+  const data = outcome.data as { number?: unknown } | undefined;
+  return typeof data?.number === "number" ? data.number : undefined;
+}
+
+/** Narzędzia natywne wracają potwierdzeniem rdzenia; pozostałe wykonują się w tle jako prace `host-N`. */
 function toolExecutor(
   registry: ToolRegistry,
   options: EngineOptions,
   session: { id: string; dir: string },
   keys: EngineKeys,
+  host: HostWorks,
   hookVariables: () => Record<string, string> = () => ({}),
 ): (call: ToolCall, signal: AbortSignal) => Promise<ToolOutcome> {
-  return async (call, signal) => {
-    const context = createToolContext({
-      env: { ...options.env, ...hookVariables() },
-      cwd: options.cwd,
-      signal,
-      session,
-      emit: options.emit ?? (() => {}),
-      permission: options.permission,
+  const context = (signal: AbortSignal, emit = options.emit ?? (() => {})) =>
+    createToolContext({ env: { ...options.env, ...hookVariables() }, cwd: options.cwd, signal, session, emit, permission: options.permission });
+  const follow = (number: number): void =>
+    void host.submit(AGENT_TOOL, async (signal) => hostOutcome(ok(await followChild(number, context(signal, () => {})))), CHILD_LABEL + String(number));
+  const background = (call: ToolCall): ToolOutcome => {
+    const id = host.submit(call.name, async (signal) => {
+      const outcome = hostOutcome(await runBuiltinTool(registry, call.name, fixedInput(call.name, call.input), context(signal)));
+      const child = childOf(call.name, outcome);
+      if (child !== undefined) follow(child);
+      return outcome;
     });
-    const result = await runBuiltinTool(registry, call.name, call.input, context);
-    if (!result.ok) {
-      const hint = result.error.hint ? `\n${result.error.hint}` : "";
-      return {
-        content: clip(`${result.error.code}: ${result.error.message}${hint}`, keys.toolResultMaxChars),
-        isError: true,
-      };
-    }
-    const value = result.value;
-    const text = value.text ?? (value.data === undefined ? "(no output)" : JSON.stringify(value.data));
-    return {
-      content: clip(text, keys.toolResultMaxChars),
-      isError: value.isError === true,
-    };
+    return { content: id + HOST_RECEIPT, isError: false };
+  };
+  return async (call, signal) => {
+    const tool = registry.get(call.name);
+    if (tool !== undefined && (!isNativeTool(tool) || isChildCall(call.name, call.input))) return background(call);
+    const outcome = hostOutcome(await runBuiltinTool(registry, call.name, call.input, context(signal)));
+    return { content: clip(outcome.text, keys.toolResultMaxChars), isError: outcome.isError };
   };
 }
 
 function wireTools(registry: ToolRegistry): WireToolDefinition[] {
-  return registry.wire().map((tool) => ({
-    name: tool.name,
-    description: tool.description,
-    input_schema: { ...tool.input_schema },
-  }));
+  return registry.wire().map((tool) =>
+    withoutFixed({
+      name: tool.name,
+      description: tool.description,
+      input_schema: { ...tool.input_schema },
+    }),
+  );
+}
+
+/** Pluginy narzędzi wbudowanych załadowane przez mechanizm pluginów Code CLI. */
+function loadedBuiltinPlugins(registry: PluginRegistry): Set<string> {
+  return new Set(registry.plugins.filter((plugin) => plugin.origin === "builtin").map((plugin) => plugin.name));
+}
+
+/** Narzędzia natywne pluginów niezaładowanych przez Code CLI znikają z rejestru sesji. */
+function withholdUnloaded(registry: ToolRegistry, catalog: StartCatalog): void {
+  for (const tool of registry.list()) if (isNativeTool(tool) && !catalog.pluginOf.has(tool.name)) registry.unregister(tool.name);
 }
 
 /**
@@ -245,6 +285,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     : { pluginDirs: [], containerDirs: [] };
   const pluginHost = createPluginHost({ sources: pluginSources, enabled: pluginValues.ENABLED, projectDir: options.cwd, fs: pluginFs });
   const pluginSkillSource = { skillDirectories: () => pluginHost.registry().plugins.flatMap((plugin) => plugin.components.skillDirs) };
+  // Wykaz startowy obejmuje wyłącznie pluginy wbudowane załadowane przez mechanizm pluginów; pole `tools` zostaje bez opisów.
+  const toolCatalog = startCatalog(options.env, loadedBuiltinPlugins(pluginHost.registry()));
+  withholdUnloaded(registry, toolCatalog);
 
   // Umiejętności: katalog projektu, użytkownika, lista DIRS i katalogi z pluginów; projekt przesłania resztę.
   const skillValues = readGroup(SKILLS, options.env);
@@ -286,7 +329,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       await programs.settled();
     },
   };
-  for (const tool of registryTools(programsRuntime)) registry.register(tool);
+  for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const instructions = loadedInstructions.text;
@@ -371,10 +414,14 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       ).behavior === "allow"
     );
   };
-  const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, () => hooks.variables()), { confirm, notify });
+  const hostWorks = createHostWorks({
+    directory: () => session.dir,
+    settings: () => readNativeSettings({ ...options.env, ...hooks.variables() }),
+    deliver: (event) => native.deliver(event),
+    now: () => Date.now(),
+  });
+  const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables()), { confirm, notify });
   const signals = loopSignals(session.id);
-  // Wykaz startowy niesie opisy krótkie narzędzi wbudowanych; pole `tools` żądania zostaje bez opisów.
-  const toolCatalog = startCatalog(options.env);
   const inbox = new DeliveryInbox({
     batchEvents: keys.deliveryBatchEvents,
     batchChars: keys.deliveryBatchChars,
@@ -398,6 +445,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       permission: options.permission,
       emit: options.emit ?? (() => {}),
     }),
+    hostWorks: () => hostWorks.active(),
   });
   const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     native.attach();
@@ -472,6 +520,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     release: (turnId) => native.release(turnId, native.background() === 0 && !inbox.wakeful),
     now: () => Date.now(),
   });
+  // Wznowienie otwiera narzędzia sesji od razu: zadania utracone i odtworzone wybudzają agenta bez wiadomości Operatora.
+  if (options.resume !== undefined) native.attach();
   let injected = 0;
   registerConversation(
     session.id,
@@ -530,6 +580,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     async close(reason) {
       disconnectOperator();
       operatorSessions.close(operatorDirectory);
+      hostWorks.close();
       await native.close(reason);
       releaseLoopSignals(session.id);
       releaseConversation(session.id);

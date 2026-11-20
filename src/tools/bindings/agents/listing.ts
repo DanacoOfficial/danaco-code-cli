@@ -6,6 +6,8 @@
 // AgentList i AgentResult obejmują agentów magazynu Code CLI (numery `sub-N`).
 
 import type { EnvSource } from "../../../config/index.ts";
+import { runtimeOf } from "../../agents/common.ts";
+import { followToEnd } from "../../agents/launcher.ts";
 import { runResultTool } from "../../agents/result.ts";
 import type { ToolContext, ToolResult } from "../../tool.ts";
 import type { DeliveryEvent } from "../../native/core/index.ts";
@@ -28,12 +30,29 @@ function withChildAgents(event: DeliveryEvent, env: EnvSource, sessionId: string
   return section === "" ? event : { ...event, text: event.text + "\n\n" + section };
 }
 
-/** Bez oczekiwania; `undefined` dla agentów natywnych. */
-function childResult(tool: string, input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> | undefined {
+function childNumber(tool: string, input: Record<string, unknown>): number | undefined {
   if (tool !== RESULT_TOOL || typeof input["number"] !== "string") return undefined;
   const match = CHILD_NUMBER.exec(input["number"]);
-  if (match === null) return undefined;
-  return runResultTool({ number: Number(match[1]), wait_s: 0, full: input["full"] === true }, context);
+  return match === null ? undefined : Number(match[1]);
 }
 
-export { childResult, childrenSection, withChildAgents };
+/** Czy wywołanie AgentResult dotyczy agenta magazynu Code CLI, a nie rdzenia natywnego. */
+function isChildCall(tool: string, input: Record<string, unknown>): boolean {
+  return childNumber(tool, input) !== undefined;
+}
+
+/** Bez oczekiwania; `undefined` dla agentów natywnych. */
+function childResult(tool: string, input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> | undefined {
+  const number = childNumber(tool, input);
+  if (number === undefined) return undefined;
+  return runResultTool({ number, wait_s: 0, full: input["full"] === true }, context);
+}
+
+/** Czeka na koniec pracy agenta narzędzia Agent i zwraca jego wynik w kształcie AgentResult. */
+async function followChild(number: number, context: ToolContext): Promise<ToolResult> {
+  const runtime = runtimeOf(context);
+  await followToEnd(runtime, runtime.store.load(number, context.clock.now()), "agent", context, context.signal);
+  return runResultTool({ number, wait_s: 0 }, context);
+}
+
+export { LABEL as CHILD_LABEL, childResult, childrenSection, followChild, isChildCall, withChildAgents };

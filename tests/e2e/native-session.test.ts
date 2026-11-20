@@ -6,7 +6,7 @@
 // Próba całościowa sesji Code CLI z narzędziami natywnymi na zastępczym serwerze modelu.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEngine } from "../../src/engine/index.ts";
@@ -15,6 +15,9 @@ import type { EngineHooks } from "../../src/hooks/engine-hooks.ts";
 import { operatorHost } from "../../src/operator/host.ts";
 import type { Delivered } from "../../src/tools/bridge/contract.ts";
 import { nativeSessions } from "../../src/tools/bridge/session.ts";
+import { readEngineKeys } from "../../src/engine/keys.ts";
+import { saveTranscript, transcriptPath } from "../../src/engine/transcript.ts";
+import { configureWorkflow, resetWorkflow } from "../../src/tools/workflow/workflow-tool.ts";
 
 type Row = Record<string, unknown>;
 type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Row };
@@ -32,6 +35,18 @@ const FAKE_CLI = [
   '  emit({ type: "result", subtype: "success", is_error: false, result: "child done", total_cost_usd: 0 });',
   "}",
 ].join("\n");
+
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/** Proces sesji natywnej zleca długie obliczenie i trwa do zabicia; argumenty: moduł narzędzi natywnych, katalog sesji, katalog roboczy. */
+const LOST_WORK = [
+  "const [entry, session, cwd] = process.argv.slice(1);",
+  "const { createNative } = await import(entry);",
+  'const native = createNative({ env: { ...process.env, DANACO_SESSION: session }, cwd, origin: "res1" });',
+  'const receipt = native.submit("Bash", { command: "timeout 9 seq 1 3000000000 | md5sum" });',
+  'process.stdout.write(JSON.stringify({ accepted: receipt.accepted }) + "\\n");',
+  "setInterval(() => {}, 1000);",
+].join("\n");
+const NATIVE_INDEX = join(import.meta.dir, "..", "..", "src", "tools", "native", "index.ts");
 
 let dir = "";
 let bodies: Row[] = [];
@@ -194,21 +209,107 @@ test("a Code CLI session with native tools: start listing, definitions on demand
   await engine.close("test finished");
 }, 30000);
 
-test("the primitives of the parallel rebuild still work next to the native tools: subagent, team and workflow", async () => {
+test("the primitives of the parallel rebuild run in the background: receipt at once, result and the end of the child as delivery events", async () => {
   const cli = join(dir, "fake-cli.ts");
   writeFileSync(cli, "#!" + process.execPath + "\n" + FAKE_CLI, { mode: 0o700 });
   chmodSync(cli, 0o700);
   const engine = await createEngine({ env: environment(cli), cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  const delivered: Delivered[] = [];
+  engine.onDelivery((item) => void delivered.push(item));
+  const result = (id: string) => delivered.find((item) => item.event.type === "result" && item.event.id === id);
   const task = "Inspect the repository tests and write a short report without changing any files.";
   script = [
-    [call("a1", "Agent", { prompt: task, description: "e2e child", run_in_background: true }), call("t1", "TeamCreate", { team_name: "zespol-e2e" }), call("t2", "TeamStatus", {})],
-    [call("w1", "Workflow", { script: "fanout", params: { prompts: [task] }, background: true })],
+    [call("a1", "Agent", { prompt: task, description: "e2e child", run_in_background: false }), call("t1", "TeamCreate", { team_name: "zespol-e2e" })],
+    [call("w1", "Workflow", { script: "fanout", params: { prompts: [task] }, background: false })],
     [text("primitives done")],
   ];
   await engine.send("primitives", {}, new AbortController().signal, { follow: false });
-  expect(toolResult(bodies[1], "a1").isError).toBe(false);
-  expect(toolResult(bodies[1], "t1").isError).toBe(false);
-  expect(toolResult(bodies[1], "t2").text).toContain("zespol-e2e");
-  expect(toolResult(bodies[2], "w1").isError).toBe(false);
+  const tools = (bodies[0]?.["tools"] ?? []) as Array<{ name: string; input_schema: { properties?: Record<string, unknown> } }>;
+  expect(tools.some((tool) => tool.name === "WaitForMcpServers")).toBe(false);
+  expect(Object.keys(tools.find((tool) => tool.name === "Agent")?.input_schema.properties ?? {})).not.toContain("run_in_background");
+  expect(Object.keys(tools.find((tool) => tool.name === "Workflow")?.input_schema.properties ?? {})).not.toContain("background");
+  expect(toolResult(bodies[1], "a1").text).toMatch(/^host-\d+ \(wynik nadejdzie zdarzeniem doręczenia\)$/);
+  expect(toolResult(bodies[1], "t1").text).toMatch(/^host-\d+ /);
+  expect(toolResult(bodies[2], "w1").text).toMatch(/^host-\d+ /);
+  const child = await until(() => result("sub-1"), "end of the child agent");
+  expect(child.event.tool).toBe("Agent");
+  expect(child.text).toContain("child done");
+  expect(delivered.some((item) => item.event.type === "result" && item.event.tool === "Agent" && item.text.includes("started in the background"))).toBe(true);
+  expect(delivered.some((item) => item.event.type === "result" && item.event.tool === "TeamCreate" && !item.event.isError)).toBe(true);
+  await until(() => delivered.some((item) => item.event.type === "result" && item.event.tool === "Workflow"), "workflow result");
+  await until(() => engine.wake.background() === 0, "no background work");
+  expect(engine.wake.pending()).toBe(true);
   await engine.close("test finished");
+}, 30000);
+
+test("a slow workflow script returns its receipt at once and its result wakes the agent after the turn", async () => {
+  const engine = await createEngine({ env: { ...environment("/bin/false"), DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "60000" }, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  configureWorkflow({ scripts: { slow: () => new Promise((resolve) => setTimeout(() => resolve("slow script done"), 1500)) } });
+  script = [[call("w1", "Workflow", { script: "slow" })], [text("waiting for the event")], [text("got it")]];
+  const begin = performance.now();
+  await engine.send("run slow", {}, new AbortController().signal, { follow: false });
+  expect(performance.now() - begin).toBeLessThan(1400);
+  expect(toolResult(bodies[1], "w1").text).toMatch(/^host-1 /);
+  expect(engine.wake.background()).toBe(1);
+  await resumeWhenWoken(engine);
+  expect(JSON.stringify(bodies.at(-1))).toContain("slow script done");
+  resetWorkflow();
+  await engine.close("test finished");
+}, 30000);
+
+test("a host tool result above 1000 characters reaches the agent cut, with the full result in a file of the session directory", async () => {
+  const engine = await createEngine({ env: environment("/bin/false"), cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  const delivered: Delivered[] = [];
+  engine.onDelivery((item) => void delivered.push(item));
+  script = [[call("p1", "ListSkills", {})], [text("listed")]];
+  await engine.send("list skills", {}, new AbortController().signal, { follow: false });
+  const listed = await until(() => delivered.find((item) => item.event.type === "result" && item.event.tool === "ListSkills"), "skill list");
+  if (listed.event.type !== "result") throw new Error("no result");
+  expect(listed.event.chars).toBeGreaterThan(1000);
+  expect(listed.event.resultPath.startsWith(engine.session.dir)).toBe(true);
+  expect(listed.text).toContain("pełny wynik: " + listed.event.resultPath);
+  expect(readFileSync(listed.event.resultPath, "utf8").length).toBe(listed.event.chars);
+  await engine.close("test finished");
+}, 30000);
+
+test("resuming a session opens its native tools at once: a work lost with the killed process wakes the agent without an Operator message", async () => {
+  const session = join(dir, "sessions", "res1");
+  mkdirSync(session, { recursive: true });
+  const saved = { sessionId: "res1", model: "m", cwd: dir, savedAt: new Date().toISOString(), messages: [{ role: "user" as const, content: "start" }, { role: "assistant" as const, content: "started" }] };
+  saveTranscript(transcriptPath(session, readEngineKeys({}).transcriptFile), saved);
+  const child = Bun.spawn([process.execPath, "-e", LOST_WORK, NATIVE_INDEX, session, dir], { stdout: "pipe", stderr: "ignore" });
+  const first = await child.stdout.getReader().read();
+  expect(new TextDecoder().decode(first.value)).toContain('"accepted":true');
+  child.kill("SIGKILL");
+  await child.exited;
+  const engine = await createEngine({ env: environment("/bin/false"), cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), resume: "res1" });
+  script = [[text("noted the lost work")]];
+  await resumeWhenWoken(engine);
+  expect(JSON.stringify(bodies.at(-1))).toContain("ERR lost");
+  await engine.close("test finished");
+}, 30000);
+
+test("native tools follow the plugin mechanism of Code CLI: an entry disabling a built-in plugin and the plugin switch remove its tools from the session", async () => {
+  const offered = async (extra: Record<string, string>) => {
+    bodies = [];
+    script = [[text("ok")]];
+    const engine = await createEngine({ env: { ...environment("/bin/false"), ...extra }, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+    await engine.send("hello", {}, new AbortController().signal, { follow: false });
+    const names = engine.toolNames;
+    await engine.close("test finished");
+    const tools = ((bodies[0]?.["tools"] ?? []) as Array<{ name: string }>).map((tool) => tool.name);
+    return { tools, names, system: JSON.stringify(bodies[0]?.["system"] ?? "") };
+  };
+  const all = await offered({});
+  expect(all.tools).toContain("Read");
+  expect(all.system).toContain("[files]");
+  const withoutFiles = await offered({ DANACO_PLUGINS_ENABLED: "-files" });
+  expect(withoutFiles.tools).not.toContain("Read");
+  expect(withoutFiles.names).not.toContain("Read");
+  expect(withoutFiles.system).not.toContain("[files]");
+  expect(withoutFiles.tools).toContain("Bash");
+  const switchedOff = await offered({ DANACO_CODE_CLI_PLUGINS: "false" });
+  expect(switchedOff.tools).not.toContain("Bash");
+  expect(switchedOff.tools).not.toContain("Skill");
+  expect(switchedOff.system).not.toContain("Narzędzia wbudowane:");
 }, 30000);
