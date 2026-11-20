@@ -40,6 +40,14 @@ interface CommitSigningPlan {
   /** Argumenty polecenia tworzącego rewizję włączające natywne podpisywanie. */
   commitArgs: string[];
   reason: string;
+  /** Prawda, gdy wywołujący zażądał podpisania jawnie (`sign: true`); brak podpisu jest wówczas niepowodzeniem. */
+  required: boolean;
+}
+
+/** Opcje planowania podpisywania: jawne żądanie albo wyłączenie podpisu dla pojedynczej operacji. */
+interface CommitSigningOptions {
+  /** `true` wymaga podpisu, `false` go wyłącza; pominięcie pozostawia decyzję konfiguracji. */
+  sign?: boolean;
 }
 
 /** Wynik podpisywania rewizji: stan, schemat, klucz, skrót rewizji po podpisaniu oraz powód rozstrzygnięcia. */
@@ -69,27 +77,31 @@ const NOT_CONFIGURED_REASON = "podpisywanie nieskonfigurowane: ustaw DANACO_CRYP
  * plan wyłączony; podpisywanie nie jest wymuszane.
  *
  * @param config Konfiguracja warstwy kryptografii.
+ * @param options Opcje operacji: `sign: false` wyłącza podpisywanie, a `sign: true` czyni je wymaganym.
  * @returns Plan podpisywania; dla schematów OpenPGP i SSH z ustawieniami oraz argumentami
  *   natywnego podpisywania, dla schematu Ed25519 bez argumentów (podpis dopisywany po rewizji).
  */
-function planCommitSigning(config: CryptoConfig): CommitSigningPlan {
+function planCommitSigning(config: CryptoConfig, options: CommitSigningOptions = {}): CommitSigningPlan {
   const keyId = config.signKeyId;
   const algorithm = config.signAlgorithm;
-  if (keyId === undefined || keyId.trim() === "") return { mode: "disabled", algorithm, keyId: undefined, config: [], commitArgs: [], reason: NOT_CONFIGURED_REASON };
-  if (algorithm === "openpgp") return { mode: "native", algorithm, keyId, config: ["gpg.format=openpgp", "gpg.program=" + config.gpgBin], commitArgs: ["--gpg-sign=" + keyId], reason: "podpisywanie natywne OpenPGP" };
-  if (algorithm === "ssh") return { mode: "native", algorithm, keyId, config: ["gpg.format=ssh", "gpg.ssh.program=" + config.sshKeygenBin], commitArgs: ["--gpg-sign=" + keyId], reason: "podpisywanie natywne SSH" };
-  return { mode: "ed25519", algorithm, keyId, config: [], commitArgs: [], reason: "podpis Ed25519 dopisywany po utworzeniu rewizji" };
+  const required = options.sign === true;
+  if (options.sign === false) return { mode: "disabled", algorithm, keyId: undefined, config: [], commitArgs: [], reason: "podpisywanie wyłączone parametrem sign=false", required: false };
+  if (keyId === undefined || keyId.trim() === "") return { mode: "disabled", algorithm, keyId: undefined, config: [], commitArgs: [], reason: NOT_CONFIGURED_REASON, required };
+  if (algorithm === "openpgp") return { mode: "native", algorithm, keyId, config: ["gpg.format=openpgp", "gpg.program=" + config.gpgBin], commitArgs: ["--gpg-sign=" + keyId], reason: "podpisywanie natywne OpenPGP", required };
+  if (algorithm === "ssh") return { mode: "native", algorithm, keyId, config: ["gpg.format=ssh", "gpg.ssh.program=" + config.sshKeygenBin], commitArgs: ["--gpg-sign=" + keyId], reason: "podpisywanie natywne SSH", required };
+  return { mode: "ed25519", algorithm, keyId, config: [], commitArgs: [], reason: "podpis Ed25519 dopisywany po utworzeniu rewizji", required };
 }
 
 /**
  * Wyznacza plan podpisywania rewizji bezpośrednio ze zmiennych środowiska.
  *
  * @param env Źródło zmiennych środowiska; domyślnie zmienne procesu.
+ * @param options Opcje operacji przekazywane do planowania.
  * @returns Konfiguracja warstwy kryptografii wraz z planem podpisywania.
  */
-function resolveCommitSigning(env: EnvSource = process.env): { config: CryptoConfig; plan: CommitSigningPlan } {
+function resolveCommitSigning(env: EnvSource = process.env, options: CommitSigningOptions = {}): { config: CryptoConfig; plan: CommitSigningPlan } {
   const config = resolveCryptoConfig(env);
-  return { config, plan: planCommitSigning(config) };
+  return { config, plan: planCommitSigning(config, options) };
 }
 
 /**
@@ -119,7 +131,7 @@ function outcome(status: CommitSigningOutcome["status"], plan: CommitSigningPlan
  */
 async function finalizeCommitSigning(request: FinalizeRequest): Promise<CommitSigningOutcome> {
   const plan = request.plan;
-  if (plan.mode === "disabled") return outcome("not_requested", plan, "", plan.reason);
+  if (plan.mode === "disabled") return outcome(plan.required ? "failed" : "not_requested", plan, "", plan.reason);
   const runner = request.runner ?? spawnCommand;
   const git = request.gitBin ?? "git";
   const cwd = request.cwd !== undefined ? { cwd: request.cwd } : {};
@@ -173,7 +185,7 @@ function signingData(result: CommitSigningOutcome): Record<string, unknown> {
 }
 
 export { planCommitSigning, resolveCommitSigning, finalizeCommitSigning, signingLine, signingData };
-export type { CommitSigningMode, CommitSigningPlan, CommitSigningOutcome, FinalizeRequest };
+export type { CommitSigningMode, CommitSigningPlan, CommitSigningOptions, CommitSigningOutcome, FinalizeRequest };
 
 // ----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

@@ -15,6 +15,8 @@ import { spawnCommand } from "../command.ts";
 import type { CommandRunner } from "../command.ts";
 import type { CryptoConfig } from "../settings.ts";
 import { resolveKeychainBackend } from "./detect.ts";
+import { EncryptedFileKeychain } from "./encrypted-file.ts";
+import type { EncryptedFileOptions } from "./encrypted-file.ts";
 import { FileKeychain } from "./file.ts";
 import { LibsecretKeychain } from "./libsecret.ts";
 import { MacosKeychain } from "./macos.ts";
@@ -53,8 +55,8 @@ function createKeychain(config: CryptoConfig, deps: KeychainDeps = {}): Keychain
   return new FileKeychain(config.keychainFilePath);
 }
 
-export { createKeychain, resolveKeychainBackend, FileKeychain, MacosKeychain, LibsecretKeychain, WindowsKeychain };
-export type { Keychain, KeychainDeps };
+export { createKeychain, resolveKeychainBackend, FileKeychain, EncryptedFileKeychain, MacosKeychain, LibsecretKeychain, WindowsKeychain };
+export type { Keychain, KeychainDeps, EncryptedFileOptions };
 
 // ----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
