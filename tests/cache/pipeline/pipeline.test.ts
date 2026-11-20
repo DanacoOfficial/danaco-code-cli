@@ -54,10 +54,6 @@ test("stan wyjściowy: błąd 400 dotyczący cache_control kończy turę bez pon
   expect(session.gateway.requests).toHaveLength(1);
 });
 
-test.todo("B placement: system jako bloki statyczne scope global, dynamiczne i DANACO.md bez scope, wykaz narzędzi natywnych przed granicą");
-test.todo("B placement: wiadomość asystenta zakończona blokiem thinking nie niesie znacznika, łącznie najwyżej 4 znaczniki");
-test.todo("B placement: narzędzie defer_loading nie niesie znacznika, znacznik stoi na ostatnim narzędziu bez defer_loading");
-test.todo("B placement: przypięcie punktu rozwidlenia w sesji fork i drugi slot przy rozbieżności historii");
 test.todo("C resilience: 400 dotyczący cache_control daje jedno ponowienie bez znacznika końca promptu, a drugi 400 kończy turę");
 test.todo("C resilience: usage z klatek message_start i message_delta jest scalane maksimum i normalizowane jedną funkcją w dzienniku i księdze bramy");
 test.todo("C resilience: księga cache klasyfikuje kolejne żądania jako cold, hit, miss z przyczyną i expected po kompaktacji");

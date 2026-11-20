@@ -84,6 +84,9 @@ import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
+import { composeSystemPrompt } from "../cache/system-blocks.ts";
+import { pinForkPoint } from "../cache/request-hook.ts";
+import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from "../core/prompt-assembly.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
@@ -241,11 +244,11 @@ function withholdUnloaded(registry: ToolRegistry, catalog: StartCatalog): void {
 
 /**
  * Wyłącznie treść systemowa Danaco; literał tożsamości toru subskrypcji dokłada sektor SDK jako
- * pierwszy blok `system`. Instrukcje projektu (`DANACO.md`) wchodzą na końcu, o ile istnieją.
+ * pierwszy blok `system`. Część stała leży przed markerem granicy, katalog roboczy i platforma za
+ * nim, a instrukcje projektu (`DANACO.md`) na końcu, o ile istnieją; marker usuwa plan cache.
  */
-function systemPrompt(keys: EngineKeys, cwd: string, instructions = ""): string {
-  const base = `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
-  return instructions.trim() === "" ? base : `${base}\n\nProject instructions:\n\n${instructions}`;
+function systemPrompt(keys: EngineKeys, cwd: string, instructions = "", boundaryMarker = SYSTEM_PROMPT_DYNAMIC_BOUNDARY): string {
+  return composeSystemPrompt({ stable: [keys.systemPrompt], dynamic: [`Working directory: ${cwd}\nPlatform: ${process.platform}`], instructions }, boundaryMarker);
 }
 
 /** Brak jakiejkolwiek ścieżki logowania kończy się błędem `ERR_ENGINE_NO_AUTH`. */
@@ -363,6 +366,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   let model = options.model ?? restored?.model ?? keys.model;
   const history: MessageParam[] = restored ? [...restored.messages] : [];
   const turnRecords: TurnRecord[] = restored?.turns ? [...restored.turns] : [];
+  if (restored !== undefined) pinForkPoint(history);
   options.onClassifierPort?.(classifierModelPort((params, call) => client.messages.create(params, call), () => model));
   // Dziennik żądań jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
   const journal = openJournal(keys.journalBackend as JournalBackend, join(session.dir, keys.journalFile));
@@ -462,7 +466,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       model,
       maxTokens: keys.maxTokens,
       maxTurns: keys.maxTurns,
-      system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions),
+      system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions, cacheKeys.boundaryMarker),
       tools: catalogWire(wireTools(registry), toolCatalog),
       history,
       send: (params, abort) => cacheRequest.send(params, (next) => client.messages.stream(next, { signal: abort })),

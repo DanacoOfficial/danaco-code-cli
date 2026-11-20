@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,7 +6,7 @@
 // Testy podziału promptu systemowego na bloki z zasięgiem.
 
 import { expect, test } from "bun:test";
-import { splitSystemBlocks, systemBlocksToParams } from "../../src/cache/system-blocks.ts";
+import { composeSystemPrompt, parseSystemPrompt, splitSystemBlocks, systemBlocksToParams } from "../../src/cache/system-blocks.ts";
 
 const options = {
   boundaryMarker: "__BOUNDARY__",
@@ -44,6 +45,33 @@ test("system-blocks: without the global strategy no block carries a scope and th
   const split = splitSystemBlocks(["OUTCOMES", "a"], { ...options, globalStrategy: false });
   expect(split.blocks.map((b) => b.kind)).toEqual(["plain"]);
   expect(split.blocks.every((b) => b.cacheScope === null)).toBe(true);
+});
+
+test("system-blocks: a composed prompt parses back into the static part, the marker, the dynamic part and the instructions", () => {
+  const text = composeSystemPrompt({ stable: ["base", "catalog"], dynamic: ["Working directory: /w"], instructions: "# rules" }, "__BOUNDARY__");
+  expect(text).toBe("base\n\ncatalog\n__BOUNDARY__\nWorking directory: /w\n\nProject instructions:\n\n# rules");
+  const parsed = parseSystemPrompt(text, "__BOUNDARY__");
+  expect(parsed.parts).toEqual(["base\n\ncatalog", "__BOUNDARY__", "Working directory: /w", "Project instructions:\n\n# rules"]);
+  expect(parsed.instructions).toBe("Project instructions:\n\n# rules");
+  expect(composeSystemPrompt({ stable: ["base"], dynamic: ["d"], instructions: " \n" }, "__BOUNDARY__")).toBe("base\n__BOUNDARY__\nd");
+});
+
+test("system-blocks: the marker counts only on a line of its own and a prompt without it stays one part", () => {
+  expect(parseSystemPrompt("a __BOUNDARY__ b", "__BOUNDARY__").parts).toEqual(["a __BOUNDARY__ b"]);
+  expect(parseSystemPrompt("x __BOUNDARY__\nstatic\n__BOUNDARY__\ndyn", "__BOUNDARY__").parts).toEqual(["x __BOUNDARY__\nstatic", "__BOUNDARY__", "dyn"]);
+  expect(parseSystemPrompt("plain", "__BOUNDARY__")).toEqual({ parts: ["plain"], instructions: undefined });
+});
+
+test("system-blocks: instruction blocks close the list without a scope in every strategy", () => {
+  const parts = ["static", "__BOUNDARY__", "dyn", "Project instructions:\n\nX"];
+  const instructionBlocks = new Set(["Project instructions:\n\nX"]);
+  for (const variant of [{}, { skipGlobalCacheForSystemPrompt: true }, { globalStrategy: false }]) {
+    const blocks = splitSystemBlocks(parts, { ...options, instructionBlocks, ...variant }).blocks;
+    expect(blocks.at(-1)).toEqual({ text: "Project instructions:\n\nX", cacheScope: null, kind: "instructions" });
+    expect(blocks.filter((block) => block.kind === "instructions")).toHaveLength(1);
+  }
+  const global = splitSystemBlocks(parts, { ...options, instructionBlocks }).blocks;
+  expect(global.map((block) => [block.kind, block.cacheScope])).toEqual([["static", "global"], ["dynamic", "org"], ["instructions", null]]);
 });
 
 test("system-blocks: parameters carry cache_control only for scoped blocks and drop the scope field when refused", () => {
