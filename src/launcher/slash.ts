@@ -22,7 +22,7 @@ type SlashOutcome =
   | { kind: "quit" };
 
 interface SlashHost {
-  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills" | "rewind" | "fork" | "resumeSession">;
+  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills" | "rewind" | "fork" | "resumeSession" | "setOutputStyle">;
   registry: SlashRegistry;
   version: string;
   cwd: string;
@@ -31,6 +31,12 @@ interface SlashHost {
 }
 
 function snapshot(host: SlashHost): CommandContext {
+  const tools = host.engine.toolNames;
+  // Serwery MCP skonfigurowane: stan i liczba narzędzi wyliczona z prefiksu mcp__<serwer>__.
+  const mcpServersConfigured = host.engine.programs.servers.map((server) => {
+    const toolCount = tools.filter((tool) => tool.startsWith("mcp__" + server.name + "__")).length;
+    return { name: server.name, status: server.status, ...(toolCount > 0 ? { toolCount } : {}) };
+  });
   return {
     model: host.engine.model,
     permissionMode: host.permissions?.mode() ?? host.permissionMode ?? "default",
@@ -38,12 +44,14 @@ function snapshot(host: SlashHost): CommandContext {
     sessionId: host.engine.session.id,
     danacoVersion: host.version,
     protocolVersion: "",
-    tools: host.engine.toolNames,
+    tools,
     skills: host.engine.skills,
     slashCommands: host.registry.list().map((command) => command.name),
     mcpServers: host.engine.programs.servers.map((server) => ({ name: server.name, status: server.status })),
     memoryFiles: [],
     hooks: [],
+    mcpServersConfigured,
+    skillsManaged: host.engine.skills.map((name) => ({ name })),
     models: [],
     costUsd: 0,
     turns: 0,
@@ -86,6 +94,8 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
   if (effect.kind === "rewind") return { kind: "text", text: host.engine.rewind() };
   if (effect.kind === "fork" || effect.kind === "branch") return { kind: "text", text: host.engine.fork() };
   if (effect.kind === "resume") return { kind: "text", text: host.engine.resumeSession(effect.sessionId) };
+  // Styl odpowiedzi: zapis wyboru i przebudowa aktywnego stylu po stronie sesji Code CLI.
+  if (effect.kind === "setOutputStyle") return { kind: "text", text: host.engine.setOutputStyle(effect.style) };
   return { kind: "text", text: `The effect "${effect.kind}" is not supported in the terminal session.` };
 }
 

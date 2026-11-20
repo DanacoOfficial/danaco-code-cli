@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -21,6 +22,7 @@ export * from "./danaco/state.ts";
 export * from "./danaco/control-base.ts";
 export * from "./danaco/hook-run.ts";
 export * from "./danaco/adapter.ts";
+export * from "./danaco/program-ports.ts";
 export * from "./danaco/skipped.ts";
 export * from "./danaco/access/secrets-hook.ts";
 export * from "./danaco/access/permission-approval.ts";

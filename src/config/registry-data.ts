@@ -2271,6 +2271,42 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_OUTPUT_STYLE_DIRECTORY",
+    kind: "string",
+    fallback: "output-styles",
+    tab: "Code CLI / Styl odpowiedzi",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa podkatalogu warstw ustawień (konto i projekt), z którego wczytywane są pliki stylów odpowiedzi w formacie .md. Pliki stylów przesłaniają style wbudowane według precedencji: wbudowane, plugin, konto, projekt, polityka.",
+    effect:
+      "Zmiana obowiązuje od następnego zbudowania rejestru stylów przy starcie sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_OUTPUT_STYLE_MAX_FILE_BYTES",
+    kind: "number",
+    fallback: 1048576,
+    tab: "Code CLI / Styl odpowiedzi",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar w bajtach pojedynczego pliku stylu odpowiedzi wczytywanego z warstw ustawień. Plik większy niż ten limit jest pomijany podczas budowy rejestru stylów.",
+    effect:
+      "Zmiana obowiązuje od następnego zbudowania rejestru stylów przy starcie sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_OUTPUT_STYLE_SELECTED",
+    kind: "string",
+    fallback: "default",
+    tab: "Code CLI / Styl odpowiedzi",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa wybranego stylu odpowiedzi. Wartość default oznacza styl domyślny, czyli pełne instrukcje kodu bez dodatkowego promptu stylu. Nazwa spoza rejestru stylów sprowadza się do stylu domyślnego. Wymuszony styl pluginu ma pierwszeństwo przed tą wartością.",
+    effect:
+      "Zmiana obowiązuje od następnej kompozycji konfiguracji systemowej, czyli od następnej wiadomości w sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PERMISSION_ACCEPT_EDITS_BLOCKED_OPTIONS",
     kind: "list",
     fallback: ["rg:--pre", "rg:--hostname-bin", "test:-v", "test:-R"],

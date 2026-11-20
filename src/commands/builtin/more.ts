@@ -13,8 +13,8 @@ const RENDERERS = ["default", "fullscreen"];
 
 const usage: Command = {
   name: "usage",
-  aliases: [],
-  description: "Pokazuje koszt sesji oraz zajętość kontekstu.",
+  aliases: ["stats"],
+  description: "Pokazuje koszt sesji, zużycie limitu i statystyki aktywności.",
   argumentHint: "",
   kind: "local",
   run: (_args, ctx) => ({

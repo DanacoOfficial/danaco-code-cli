@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -248,7 +249,7 @@ test("invalid arguments are reported with their codes and unknown fields are rej
     [{ url: server.base + "/article", links: "footnotes" }, "invalid_argument"],
   ];
   for (const [args, code] of cases) expect((await call(args)).text, JSON.stringify(args)).toMatch(new RegExp(`^ERR ${code}: `));
-  const unknown = await call({ url: server.base + "/", prompt: "summarize" });
+  const unknown = await call({ url: server.base + "/", not_a_field: "x" });
   expect(unknown.ok).toBe(false);
   expect(unknown.code).toBe("invalid_argument");
   expect(server.hits.filter((hit) => hit[1] === "/").length).toBe(0);
