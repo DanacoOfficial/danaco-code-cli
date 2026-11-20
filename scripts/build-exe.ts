@@ -65,11 +65,25 @@ function buildPlan(argv: string[]): BuildPlan {
   };
 }
 
+/**
+ * Biblioteki natywne wyłączone z pakietu. Pliki `.node` zależą od systemu i architektury, więc nie
+ * są osadzane w pliku wykonywalnym; moduły mediów ładują je leniwie, a brak biblioteki kończy się
+ * kontrolowanym błędem wskazującym sektor provisioningu komponentów.
+ */
+const EXTERNAL_MODULES: readonly string[] = [
+  "@hyzyla/pdfium",
+  "node-av-lgpl",
+  "node-av-lgpl/*",
+  "sherpa-onnx-node",
+  "tesseract.js",
+];
+
 function commandFor(plan: BuildPlan, target: BuildTarget): string[] {
   return [
     "build",
     "--compile",
     `--target=${target.bunTarget}`,
+    ...EXTERNAL_MODULES.flatMap((module) => ["--external", module]),
     plan.entry,
     "--outfile",
     join(plan.outputDirectory, target.outputFile),

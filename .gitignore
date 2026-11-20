@@ -3,7 +3,7 @@
 # Version: 1.1.0
 node_modules/
 dist/
-build/
+/build/
 coverage/
 engine-2.1.323/
 *.log

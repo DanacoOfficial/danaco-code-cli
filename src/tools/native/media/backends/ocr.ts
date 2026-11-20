@@ -5,6 +5,7 @@
 import { dirname } from "node:path";
 import { ToolError } from "../../core/index.ts";
 import type { AssetStore } from "../assets.ts";
+import { loadNativeModule } from "./native-module.ts";
 import type { OcrBackend, OcrLayout, OcrLine, OcrPage, OcrRequest } from "./types.ts";
 
 type Tesseract = typeof import("tesseract.js");
@@ -148,7 +149,7 @@ class TesseractOcr implements OcrBackend {
   private async start(languages: string[]): Promise<Slot> {
     const ids = languages.map((language) => "ocr-" + language);
     await this.assets.require("rozpoznawania tekstu", ids);
-    const library: Tesseract = await import("tesseract.js");
+    const library: Tesseract = await loadNativeModule("tesseract.js", "rozpoznawania tekstu", () => import("tesseract.js"));
     // Bez `errorHandler` biblioteka rzuca wyjątek w obsłudze komunikatu wątku, poza obietnicą zadania.
     const worker = await library.createWorker(languages, 1, { langPath: dirname(this.assets.path(ids[0] ?? "ocr-pol")), gzip: false, cacheMethod: "none", errorHandler: () => undefined });
     const thread = (worker as unknown as { worker?: Thread }).worker;

@@ -3,12 +3,13 @@
 // Version: 1.1.0
 
 import { createRequire } from "node:module";
-import { errorText } from "../../core/index.ts";
+import { errorText, ToolError } from "../../core/index.ts";
 import { AssetStore, unavailable } from "../assets.ts";
 import type { MediaSettings } from "../settings.ts";
 import { LibavDecode } from "./decode.ts";
 import { TesseractOcr } from "./ocr.ts";
 import { PdfiumPdf } from "./pdf.ts";
+import { loadNativeModule, requireNativeModule } from "./native-module.ts";
 import { SherpaSpeech, SherpaVoice } from "./speech.ts";
 import type { DecodeBackend, MediaBackends, OcrBackend, PdfBackend, SpeechBackend, VoiceBackend } from "./types.ts";
 
@@ -33,10 +34,11 @@ function requiredAssets(store: AssetStore, feature: string, languages: readonly 
 
 /** Ładuje bibliotekę funkcji do procesu; błąd ładowania wyłącza funkcję. */
 async function loadLibrary(feature: string): Promise<void> {
-  if (feature === "ocr") await import("tesseract.js");
-  else if (feature === "pdf") await import("@hyzyla/pdfium");
-  else if (feature === "decode") await import("node-av-lgpl/lib");
-  else createRequire(import.meta.url)("sherpa-onnx-node");
+  const label = LABELS[feature] ?? feature;
+  if (feature === "ocr") await loadNativeModule("tesseract.js", label, () => import("tesseract.js"));
+  else if (feature === "pdf") await loadNativeModule("@hyzyla/pdfium", label, () => import("@hyzyla/pdfium"));
+  else if (feature === "decode") await loadNativeModule("node-av-lgpl", label, () => import("node-av-lgpl/lib"));
+  else requireNativeModule("sherpa-onnx-node", label, () => createRequire(import.meta.url)("sherpa-onnx-node"));
 }
 
 /** Moduły przetwarzania działające w procesie: biblioteki ładowane przy pierwszym użyciu funkcji. */
@@ -96,6 +98,7 @@ class InProcessBackends implements MediaBackends {
   private async check(feature: string, label: string): Promise<void> {
     await this.store.require(label, requiredAssets(this.store, feature, this.settings.ocrLanguages));
     await loadLibrary(feature).catch((error: unknown) => {
+      if (error instanceof ToolError) throw error;
       throw unavailable(label, "biblioteka nie ładuje się (" + (error instanceof Error ? error.message : String(error)) + ")");
     });
   }

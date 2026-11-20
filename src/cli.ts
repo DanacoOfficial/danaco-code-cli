@@ -52,6 +52,27 @@ import { runMcpCommand, defaultMcpCliDeps } from "./programs/index.ts";
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
 
+/** Opis użycia wypisywany przez `--help`; nie wymaga uwierzytelnienia ani dostępu do katalogu repozytorium. */
+const USAGE = [
+  `${PRODUCT} ${VERSION}`,
+  "",
+  "Użycie:",
+  "  danaco-code [opcje] [wiadomość]      sesja interaktywna albo tryb wydruku",
+  "  danaco-code mcp <podkomenda>         zarządzanie serwerami MCP",
+  "",
+  "Opcje:",
+  "  -h, --help                           wypisuje ten opis i kończy działanie",
+  "  -v, --version                        wypisuje wersję i kończy działanie",
+  "  -p, --print [wiadomość]              tryb wydruku bez sesji interaktywnej",
+  "  --model <model>                      wybór modelu",
+  "  --login [nazwa]                      logowanie i zapis poświadczeń",
+  "  --profile <nazwa>                    wybór profilu uruchomienia",
+  "  --plugin-dir <ścieżka>               dodatkowy katalog wtyczek (powtarzalna)",
+  "  --output-format <format>             format wyjścia trybu wydruku",
+  "  --input-format <format>              format wejścia trybu wydruku",
+  "",
+].join("\n");
+
 /** Scala istniejącą listę katalogów pluginów z katalogami podanymi flagą `--plugin-dir`. */
 function mergeDirs(existing: string | undefined, dirs: readonly string[]): string {
   return [existing, ...dirs].filter((value): value is string => value !== undefined && value !== "").join(",");
@@ -88,6 +109,7 @@ function mcpMode(argv: string[], env: EnvSource): number | undefined {
 /** Odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
 interface CliArguments {
   version: boolean;
+  help: boolean;
   print: string | undefined;
   model: string | undefined;
   login: boolean;
@@ -99,7 +121,7 @@ interface CliArguments {
  * a flagi sesji odczytuje parser wspólny z trybem usługi.
  */
 function parseArguments(argv: string[]): CliArguments {
-  const result: CliArguments = { version: false, print: undefined, model: undefined, login: false, loginName: undefined };
+  const result: CliArguments = { version: false, help: false, print: undefined, model: undefined, login: false, loginName: undefined };
   const rest: string[] = [];
   for (let index = 0; index < argv.length; index++) {
     const value = argv[index] ?? "";
@@ -107,6 +129,7 @@ function parseArguments(argv: string[]): CliArguments {
     const sessionEnd = sessionFlagEnd(argv, index);
     if (sessionEnd !== undefined) index = sessionEnd;
     else if (value === "--version" || value === "-v") result.version = true;
+    else if (value === "--help" || value === "-h") result.help = true;
     else if (value === "--model") result.model = argv[++index];
     else if (value === "--login") {
       result.login = true;
@@ -410,7 +433,7 @@ async function serviceMode(
 }
 
 /**
- * Pytanie poboczne `/btw` biegnie w osobnym procesie Code CLI z flagami bieżącego wywołania; treść wiadomości
+ * Pytanie poboczne, zadawane poleceniem ukośnikowym, biegnie w osobnym procesie Code CLI z flagami bieżącego wywołania; treść wiadomości
  * podana w argumentach zastąpiłaby pytanie z wejścia, dlatego wtedy proces dostaje wyłącznie flagi rozwidlenia.
  */
 function sideQuestionFork(argv: readonly string[], options: CliOptions): { forkCommand: string[]; forkArguments: readonly string[] } {
@@ -487,6 +510,10 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const args = parseArguments(argv);
   if (args.version) {
     process.stdout.write(`${PRODUCT} ${VERSION}\n`);
+    return 0;
+  }
+  if (args.help) {
+    process.stdout.write(USAGE);
     return 0;
   }
   const cwd = process.cwd();
