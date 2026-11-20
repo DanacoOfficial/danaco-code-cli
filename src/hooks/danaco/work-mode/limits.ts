@@ -14,6 +14,7 @@
 import { mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
+import { sessionsRoot } from "../guards/host-slots.ts";
 import type { Clock } from "../../../shared/clock.ts";
 import { compareCodePoints } from "../../../shared/python-json.ts";
 import { isDict, pyStr, pyTruthy, readTextReplacing } from "../gate/python.ts";
@@ -179,7 +180,7 @@ function limitDescription(deps: LimitsDeps, limit: PyDict): string {
 
 /** Katalog sesji `<root>/<konto>/<data>-<id8>`; pusty napis, gdy go brak. */
 function sessionDirectory(deps: LimitsDeps, sessionId: string): string {
-  const root = readGroup(SESSIONS, deps.env).ROOT || `/${deps.hostname}/danaco-users/sessions`;
+  const root = readGroup(SESSIONS, deps.env).ROOT || sessionsRoot(deps.hostname, deps.env);
   const pattern = joinPath(joinPath(root, "*"), `*-${Array.from(String(sessionId)).slice(0, 8).join("")}`);
   const matches = globPaths(pattern, false).sort(compareCodePoints);
   return matches[0] ?? "";

@@ -11,7 +11,7 @@ import { closeSync, mkdirSync, openSync, renameSync, writeSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import type { EnvSource } from "../../../config/index.ts";
 import { flockFileLock } from "../../../shared/file-lock.ts";
-import { hostPath } from "../guards/host-slots.ts";
+import { programsPath } from "../guards/host-slots.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import type { HookMessages, HookOutput } from "../messages.ts";
@@ -47,12 +47,12 @@ import {
 } from "./python.ts";
 import { shlexSplit } from "./shlex.ts";
 
-/** Położenie katalogu programów względem katalogu głównego danych serwera (slot `DANACO_HOST_NEXUS_ROOT`). */
-const NEXUS_RELATIVE_DIRECTORY = "danaco-programs/catalog";
+/** Położenie katalogu programów względem korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`). */
+const NEXUS_RELATIVE_DIRECTORY = "catalog";
 
-/** Katalog programów na serwerze; pusty ciąg oznacza brak infrastruktury serwera. */
+/** Katalog programów lokalny dla hosta; jego brak powoduje użycie kopii w pamięci podręcznej konta. */
 function nexusDirectory(env: EnvSource = process.env): string {
-  return hostPath("nexus", NEXUS_RELATIVE_DIRECTORY, env);
+  return programsPath(NEXUS_RELATIVE_DIRECTORY, env);
 }
 
 /** Podkatalog stanu przeczytanych opisów w katalogu stanu hooków. */

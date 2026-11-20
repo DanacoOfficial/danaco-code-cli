@@ -21,15 +21,31 @@ import type { HookMessages } from "../messages.ts";
 import { pythonSplit, pythonStr, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { shellCommand } from "./config-guard.ts";
 import { fragments, isRecord, lastPart, properCommand, pyMatch, pyRe, segments, translatePattern } from "./secrets-guard.ts";
-import { hostPath } from "./host-slots.ts";
+import { configPath, hostPath } from "./host-slots.ts";
+import type { EnvSource } from "../../../config/index.ts";
 import type { GuardSystem } from "./secrets-guard.ts";
 
 /** Grupa zmiennych GUARD_COMPUTER: plik rejestru urządzeń poszerzający wartości wbudowane. */
 const GUARD_COMPUTER = defineGroup("GUARD_COMPUTER", {
   NODES_FILE: { kind: "optional" },
 });
+/** Zmienna DANACO_COMPUTER_NODES_FILE wskazuje rejestr urządzeń; ma pierwszeństwo przed DANACO_GUARD_COMPUTER_NODES_FILE. */
+const COMPUTER_NODES = defineGroup("COMPUTER", {
+  NODES_FILE: { kind: "optional" },
+});
 /** Położenie rejestru urządzeń względem katalogu głównego danych serwera (slot `DANACO_HOST_NEXUS_ROOT`). */
 const NODES_RELATIVE_PATH = "danaco-services/danaco-diagnostic/config/danaco-vrack/nodes.json";
+/** Położenie rejestru urządzeń względem katalogu konfiguracji produktu poza profilem `server`. */
+const NODES_PRODUCT_FILE = "nodes.json";
+
+/** Plik rejestru urządzeń: zmienna, slot serwera albo katalog konfiguracji produktu; brak pliku to brak uzupełnień. */
+function nodesFile(env: EnvSource): string {
+  return (
+    readGroup(COMPUTER_NODES, env).NODES_FILE ||
+    readGroup(GUARD_COMPUTER, env).NODES_FILE ||
+    (hostPath("nexus", NODES_RELATIVE_PATH, env) || configPath(NODES_PRODUCT_FILE, env))
+  );
+}
 /** Alias ssh komputera (także HostKeyAlias). */
 const SSH_ALIAS = "danaco-official-pc";
 /** Dawne aliasy usunięte z ssh_config, rozpoznawane dalej także z przedrostkiem. */
@@ -220,7 +236,7 @@ function longestFirst(names: Iterable<string>): string[] {
 
 /** Zwraca wartości chronione: wbudowane i uzupełnienia z rejestru urządzeń. */
 function loadProtected(deps: ProtectedDeps, path?: string): ProtectedValues {
-  const file = path ?? (readGroup(GUARD_COMPUTER, deps.env).NODES_FILE || hostPath("nexus", NODES_RELATIVE_PATH, deps.env));
+  const file = path ?? nodesFile(deps.env);
   const addresses = new Set<number>();
   const aliases = new Set<string>([SSH_ALIAS, ...FORMER_ALIASES]);
   const markers = new Set<string>(MARKERS);

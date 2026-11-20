@@ -12,7 +12,7 @@
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 import type { EnvSource } from "../../../config/index.ts";
@@ -30,7 +30,7 @@ import { dictStrict, isValueError, pyStrOf, subscript } from "./python-string-op
 import { PythonFloat, isPyDict, parsePythonJson, pyNumber, pyStr, pyTruthy, pythonDumps } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 import { teraz } from "./state.ts";
-import { SERVER_PROFILE_DEFAULTS, serverRootOf } from "../guards/host-slots.ts";
+import { programsPath } from "../guards/host-slots.ts";
 
 const CONFIRM: readonly string[] = ["--tak", "potwierdzam"];
 const OUTPUT_LIMIT = 6000;
@@ -276,7 +276,11 @@ const viewProgramInfo: View = (spec, _id, args, ctx, deps) => {
   const short = pyTruthy(tool["short_description"]) ? pyStr(tool["short_description"]) : "";
   let body: string;
   if (spec["pole"] === "doc") body = pyTruthy(tool["detailed_description"]) ? pyStr(tool["detailed_description"]) : "";
-  else if (spec["pole"] === "skill") body = `skill: ${field("skill")}\nplik: ${serverRootOf(SERVER_PROFILE_DEFAULTS.nexusName, deps.env)}/danaco-programs/catalog/skills/${field("skill")}/SKILL.md`;
+  else if (spec["pole"] === "skill") {
+    // Wiersz z plikiem SKILL.md występuje tylko wtedy, gdy katalog skilli katalogu programów istnieje.
+    const skills = programsPath("catalog/skills", deps.env);
+    body = `skill: ${field("skill")}` + (existsSync(skills) ? `\nplik: ${skills}/${field("skill")}/SKILL.md` : "");
+  }
   else if (spec["pole"] === "version") body = `ścieżka: ${field("path")}\nzweryfikowano: ${field("verified")}`;
   else body = `kategoria: ${field("category")}\nścieżka: ${field("path")}\n${short}`;
   return result(deps, spec.grupa, ctx.command, "registry/*.json", body);

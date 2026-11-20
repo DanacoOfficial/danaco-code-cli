@@ -9,7 +9,7 @@
 
 import { closeSync, openSync, renameSync, writeSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
-import { hostPath } from "../guards/host-slots.ts";
+import { programsPath } from "../guards/host-slots.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import type { HookMessages } from "../messages.ts";
@@ -63,8 +63,8 @@ import { normalizePath } from "../python-path.ts";
 import { shlexSplit } from "./shlex.ts";
 import { studioConfiguration, studioInvocations } from "./studio-sessions.ts";
 
-/** Położenie galerii wzorców względem katalogu głównego danych serwera (slot `DANACO_HOST_NEXUS_ROOT`). */
-const PATTERNS_RELATIVE_PATH = "danaco-programs/assets/wzorce";
+/** Położenie galerii wzorców względem korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`). */
+const PATTERNS_RELATIVE_PATH = "assets/wzorce";
 
 /** Podkatalog stanu przejrzanych wzorców w katalogu stanu hooków. */
 const REVIEW_STATE_NAME = "przejrzane-wzorce";
@@ -128,7 +128,7 @@ interface ReviewDeps extends GateDeps {
 
 /** Katalog galerii: wartość `DANACO_PATTERNS` (także pusta) albo katalog domyślny. */
 function patternsDirectory(explicit: string | undefined, env: EnvSource = process.env): string {
-  return explicit ?? hostPath("nexus", PATTERNS_RELATIVE_PATH, env);
+  return explicit ?? programsPath(PATTERNS_RELATIVE_PATH, env);
 }
 
 /** Konfiguracja przeglądu z pliku `required-review.json` modułu. */

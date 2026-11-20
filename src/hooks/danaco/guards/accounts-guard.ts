@@ -15,14 +15,20 @@
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { pythonSplit, pythonSplitLines, pythonStrip } from "../python-format.ts";
-import { hostPath } from "./host-slots.ts";
+import { configPath } from "./host-slots.ts";
+import { isServerProfile } from "../../../config/profile.ts";
 import type { GuardSystem } from "./secrets-guard.ts";
 
-/** Położenie pliku kont względem katalogu głównego danych serwera (slot `DANACO_HOST_NEXUS_ROOT`). */
-const ACCOUNTS_RELATIVE_PATH = "danaco-config/danaco-server-config/guards/accounts.conf";
+/** Położenie pliku kont względem katalogu konfiguracji guardów (serwera albo produktu). */
+const ACCOUNTS_RELATIVE_PATH = "guards/accounts.conf";
 
 const GUARD_ACCOUNTS = defineGroup("GUARD", {
   ACCOUNTS: { kind: "optional" },
+});
+
+/** Zmienna DANACO_ACCOUNTS_FILE wskazuje plik kont guardów; ma pierwszeństwo przed DANACO_GUARD_ACCOUNTS. */
+const ACCOUNTS_FILE_GROUP = defineGroup("ACCOUNTS", {
+  FILE: { kind: "optional" },
 });
 
 const KEYS = ["zawsze_odblokowane", "dostep_do_komputera", "grupy_tozsamosci", "konto_ssh_hasla"] as const;
@@ -56,7 +62,12 @@ class RuntimeError extends Error {
 }
 
 function accountsFilePath(deps: AccountsDeps): string {
-  return readGroup(GUARD_ACCOUNTS, deps.env).ACCOUNTS || deps.defaultFile || hostPath("nexus", ACCOUNTS_RELATIVE_PATH, deps.env);
+  return (
+    readGroup(ACCOUNTS_FILE_GROUP, deps.env).FILE ||
+    readGroup(GUARD_ACCOUNTS, deps.env).ACCOUNTS ||
+    deps.defaultFile ||
+    configPath(ACCOUNTS_RELATIVE_PATH, deps.env)
+  );
 }
 
 function strerror(error: unknown): string {
@@ -77,7 +88,11 @@ function loadAccounts(deps: AccountsDeps, path?: string): AccountLists {
   try {
     lines = pythonSplitLines(deps.system.readText(file));
   } catch (error) {
-    deps.stderr(`[danaco-guard] brak konfiguracji kont guardów (${file}: ${strerror(error)}); listy puste`);
+    // Poza profilem `server` brak pliku kont jest stanem zwykłym i nie wymaga komunikatu.
+    const missing = (error as { code?: unknown } | null)?.code === "ENOENT";
+    if (!(missing && !isServerProfile({ env: deps.env }))) {
+      deps.stderr(`[danaco-guard] brak konfiguracji kont guardów (${file}: ${strerror(error)}); listy puste`);
+    }
     return emptyLists();
   }
   const result: Record<AccountKey, string[]> = {

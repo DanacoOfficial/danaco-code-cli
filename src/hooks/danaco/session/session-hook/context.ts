@@ -11,6 +11,8 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync }
 import { dirname, join } from "node:path";
 import { readGroup } from "../../../../config/index.ts";
 import type { EnvSource } from "../../../../config/index.ts";
+import { isServerProfile } from "../../../../config/profile.ts";
+import { serverRootOf, sessionsRoot } from "../../guards/host-slots.ts";
 import { writeFileAtomicSync } from "../../../../shared/atomic-write.ts";
 import type { Clock } from "../../../../shared/index.ts";
 import { compareCodePoints } from "../../../../shared/python-json.ts";
@@ -60,17 +62,21 @@ interface SessionContext {
   created: string[];
 }
 
+/** Nazwa projektu sesji poza profilem `server`, w którym nie ma serwera Danaco. */
+const LOCAL_PROJECT = "local";
+
 const SESSION_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function buildContext(deps: SessionHookDeps): SessionContext {
   const values = readGroup(SESSIONS, deps.env);
-  const root = values.ROOT || `/${deps.nodeName}/danaco-users/sessions`;
+  const server = deps.nodeName.split(".")[0] ?? "";
+  const root = values.ROOT || sessionsRoot(deps.nodeName, deps.env);
   return {
     deps,
     root,
     users: values.USERS || dirname(root.replace(/\/+$/, "")),
-    serverRoot: values.SERVER_ROOT || `/${deps.nodeName}`,
-    serverProject: `${deps.nodeName}-server`,
+    serverRoot: values.SERVER_ROOT || serverRootOf(server, deps.env),
+    serverProject: isServerProfile({ env: deps.env }) ? `${server}-server` : LOCAL_PROJECT,
     accounts: values.ACCOUNTS,
     identityGroup: values.IDENTITY_GROUP,
     created: [],

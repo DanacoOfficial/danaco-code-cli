@@ -14,6 +14,7 @@
 
 import { pythonStrip, pythonStripChars } from "../python-format.ts";
 import { lastPart, properCommand, pyFullMatch, pyMatch, pyRe, segments, withoutHeredoc } from "./secrets-guard.ts";
+import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { hostPath } from "./host-slots.ts";
 import type { GuardContext } from "./secrets-guard.ts";
@@ -31,12 +32,19 @@ const TRASH_WRAPPER_PATHS: readonly (readonly ["nexus" | "server", string])[] = 
   ["nexus", "danaco-programs/bin/rm"],
 ];
 
+/** Zmienna DANACO_TRASH_RM_PATHS: lista pełnych ścieżek opakowań kosza uznawanych za bezpieczne. */
+const TRASH_PATHS = defineGroup("TRASH", {
+  RM_PATHS: { kind: "list", fallback: [] },
+});
+
 /**
- * Zwraca ścieżki opakowań kosza wynikające ze slotów `DANACO_HOST_*_ROOT`; poza profilem `server`
- * bez ustawionych slotów zbiór jest pusty.
+ * Zwraca ścieżki opakowań kosza: jawną listę z `DANACO_TRASH_RM_PATHS` oraz ścieżki wynikające ze
+ * slotów `DANACO_HOST_*_ROOT`; poza profilem `server` bez ustawionych slotów i listy zbiór jest pusty.
  */
 function trashWrappers(env: EnvSource = process.env): ReadonlySet<string> {
-  return new Set(TRASH_WRAPPER_PATHS.map(([which, relative]) => hostPath(which, relative, env)).filter((path) => path !== ""));
+  const slots = TRASH_WRAPPER_PATHS.map(([which, relative]) => hostPath(which, relative, env));
+  const listed = readGroup(TRASH_PATHS, env).RM_PATHS;
+  return new Set([...slots, ...listed].filter((path) => path !== ""));
 }
 /** Przedrostki podnoszące uprawnienia. */
 const ELEVATING: ReadonlySet<string> = new Set(["sudo", "doas", "pkexec"]);
@@ -160,7 +168,19 @@ function evaluate(command: string, context: DeleteContext): string | null {
   if (!DELETE_PRESENT.test(command || "")) return null;
   const reason = evaluateText(command, false, 0, context);
   if (reason === null) return null;
-  return context.messages.text("guard.delete.prefix", { reason, hint: context.messages.text("guard.delete.hint") });
+  const wrapper = wrapperDescription(context);
+  return context.messages.text("guard.delete.prefix", { reason, wrapper, hint: context.messages.text("guard.delete.hint", { wrapper }) });
+}
+
+/**
+ * Opis opakowania kosza do komunikatu: pierwsza znana ścieżka wywołana przez `sudo` albo informacja,
+ * że w bieżącym profilu opakowanie nie jest skonfigurowane.
+ */
+function wrapperDescription(context: DeleteContext): string {
+  const env = context.env ?? process.env;
+  const preferred = hostPath("nexus", "danaco-programs/bin/rm", env);
+  const first = preferred !== "" ? preferred : [...trashWrappers(env)][0];
+  return first === undefined ? "— (DANACO_TRASH_RM_PATHS)" : `\`sudo ${first}\``;
 }
 
 /** Wiąże ocenę polecenia z komunikatami. */

@@ -493,8 +493,8 @@
    "fragment": true
   },
   "guard.delete.hint": {
-   "model_en": "The trash wrapper is `sudo /danaco-nexus/danaco-programs/bin/rm`; a file deleted with it goes to the trash and is recoverable within 24 hours. Immediate deletion is performed only by Danaco Official.",
-   "model_pl": "Wrapper kosza to `sudo /danaco-nexus/danaco-programs/bin/rm`, a usunięty nim plik trafia do kosza i można go odzyskać w ciągu 24 godzin. Usuwanie natychmiastowe wykonuje wyłącznie Danaco Official.",
+   "model_en": "The trash wrapper is {wrapper}; a file deleted with it goes to the trash and is recoverable within 24 hours. Immediate deletion is performed only by Danaco Official.",
+   "model_pl": "Wrapper kosza to {wrapper}, a usunięty nim plik trafia do kosza i można go odzyskać w ciągu 24 godzin. Usuwanie natychmiastowe wykonuje wyłącznie Danaco Official.",
    "fragment": true
   },
   "guard.delete.immediate": {
@@ -509,8 +509,8 @@
   },
   "guard.delete.prefix": {
    "group": "ACCESS",
-   "model_en": "Call rejected by file deletion guard. Reason: {reason}. Deletion syntax: `rm` without `sudo`, full literal path; root-owned files → `sudo /danaco-nexus/danaco-programs/bin/rm` (moves to trash for 24 h).",
-   "model_pl": "Wywołanie odrzucone przez guard usuwania plików. Przyczyna: {reason}. Składnia usuwania: `rm` bez `sudo`, pełna dosłowna ścieżka; pliki roota → `sudo /danaco-nexus/danaco-programs/bin/rm` (przenoszenie do kosza na 24 h)."
+   "model_en": "Call rejected by file deletion guard. Reason: {reason}. Deletion syntax: `rm` without `sudo`, full literal path; root-owned files → {wrapper} (moves to trash for 24 h).",
+   "model_pl": "Wywołanie odrzucone przez guard usuwania plików. Przyczyna: {reason}. Składnia usuwania: `rm` bez `sudo`, pełna dosłowna ścieżka; pliki roota → {wrapper} (przenoszenie do kosza na 24 h)."
   },
   "guard.delete.system_path": {
    "model_en": "`{path}` is the system command `{program}` without a trash",
@@ -538,8 +538,8 @@
    "fragment": true
   },
   "guard.disk.hint_programs": {
-   "model_en": "programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `{data}/danaco-services/<program>/app`",
-   "model_pl": "programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `{data}/danaco-services/<program>/app`",
+   "model_en": "programs and tools in the directory `{data}/danaco-programs/<domain>/<program>`, with a wrapper in `{data}/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `{data}/danaco-services/<program>/app`",
+   "model_pl": "programy i narzędzia w katalogu `{data}/danaco-programs/<dziedzina>/<program>`, z wrapperem w `{data}/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `{data}/danaco-services/<program>/app`",
    "fragment": true
   },
   "guard.disk.hint_services": {
@@ -3020,7 +3020,7 @@
    "model_pl": "Podagenci i agenci w tle: "
   },
   "work_mode.event.agents_unavailable": {
-   "model_pl": "Moduł agentów w tle `/danaco-nexus/danaco-programs/agents/danaco-mcp/background_agents.py` jest niedostępny, a widok nie został wyświetlony.",
+   "model_pl": "Moduł agentów w tle (`background_agents.py` w katalogu agentów programów) jest niedostępny, a widok nie został wyświetlony.",
    "plain": true
   },
   "work_mode.event.agents_usage_message": {

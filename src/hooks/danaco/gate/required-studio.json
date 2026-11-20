@@ -9,8 +9,10 @@
     "package.json", "pyproject.toml", "go.mod", "Cargo.toml", "composer.json", "pom.xml", "build.gradle",
     "build.gradle.kts", "pubspec.yaml", "deno.json", "CMakeLists.txt", "Makefile", ".git"
   ],
-  "korzenie_bez_znacznika": ["/", "/danaco-nexus", "/danaco-nexus/danaco-projects", "/danaco-server", "/danaco-server/danaco-projects"],
-  "katalogi_robocze_stron": ["/tmp", "/var/tmp", "/danaco-nexus/danaco-users/danaco-official/danaco-official/sessions", "/danaco-server/danaco-users/danaco-official/danaco-official/sessions", "/danaco-nexus/danaco-users/danaco-official/danaco-diagnostic/sessions", "/danaco-server/danaco-users/danaco-official/danaco-diagnostic/sessions"],
+  "korzenie_bez_znacznika": ["/"],
+  "korzenie_serwera_bez_znacznika": ["", "danaco-projects"],
+  "katalogi_robocze_stron": ["/tmp", "/var/tmp"],
+  "katalogi_robocze_stron_serwera": ["danaco-users/danaco-official/danaco-official/sessions", "danaco-users/danaco-official/danaco-diagnostic/sessions"],
   "programy": [
     "inkscape", "inkscape-mcp", "gimp", "krita", "krita-mcp", "scribus",
     "blender", "blender-launcher", "blender-produkt", "blenderproc", "logo3d", "mockup", "python-bpy", "python-mitsuba", "pbrt",

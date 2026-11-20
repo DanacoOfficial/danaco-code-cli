@@ -29,7 +29,8 @@ import type { HookRun } from "../hook-run.ts";
 import type { HookMessages } from "../messages.ts";
 import { pythonSplit, pythonStr, pythonStrip, pythonStripChars, utcStamp } from "../python-format.ts";
 import type { MessageValue } from "../python-format.ts";
-import { hostPath, serverRootOf } from "../guards/host-slots.ts";
+import { cacheHome } from "../../../config/platform.ts";
+import { hostPath, serverConfigPathOf } from "../guards/host-slots.ts";
 import { expandUser, expandVariables, joinPath, normalizePath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
 
@@ -72,8 +73,13 @@ interface SingleTestDeps {
 
 const RESULTS_DIRECTORY = "wyniki";
 
-/** Położenie pliku reguł pracy względem katalogu głównego danych serwera. */
-const RULES_RELATIVE_PATH = "danaco-config/danaco-server-config/rules/danaco-work-rules.pl.md";
+/** Położenie pliku reguł pracy względem katalogu konfiguracji (serwera albo produktu). */
+const RULES_RELATIVE_PATH = "rules/danaco-work-rules.pl.md";
+
+/** Zmienna DANACO_WORK_RULES_FILE wskazuje plik reguł pracy; ma pierwszeństwo przed DANACO_SINGLE_TEST_RULES_FILE. */
+const WORK_RULES = defineGroup("WORK", {
+  RULES_FILE: { kind: "optional" },
+});
 
 /** Podkatalog konta z przebiegami rozpoczętymi, które nie mają jeszcze wyniku. */
 const PENDING_DIRECTORY = "oczekujace";
@@ -282,6 +288,8 @@ function singleTestDirectory(env: EnvSource): string | null {
       ? settings.DATA_DIRECTORIES
       : [hostPath("nexus", "danaco-cache", env), hostPath("server", "danaco-cache", env)].filter((base) => base !== "");
   for (const base of bases) if (isDirectory(base)) return join(base, settings.STATE_NAME);
+  // Bez katalogów serwera stan leży w katalogu podręcznym produktu (tworzonym przy pierwszym zapisie).
+  if (bases.length === 0) return join(cacheHome({ env }), settings.STATE_NAME);
   return null;
 }
 
@@ -379,7 +387,7 @@ function refusal(test: string, root: string, recordPath: string, deps: SingleTes
     result: messageValue(record["plik_wyniku"]),
     server,
     basis: settings.RULES_BASIS,
-    rules: settings.RULES_FILE || `${serverRootOf(server, deps.env)}/${RULES_RELATIVE_PATH}`,
+    rules: readGroup(WORK_RULES, deps.env).RULES_FILE || settings.RULES_FILE || serverConfigPathOf(server, RULES_RELATIVE_PATH, deps.env),
   });
   return answered(
     deps.messages.attachOfficial({

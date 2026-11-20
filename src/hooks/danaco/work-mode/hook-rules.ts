@@ -14,7 +14,10 @@
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { readGroup } from "../../../config/index.ts";
+import { dataHome } from "../../../config/platform.ts";
+import { serverRootOf } from "../guards/host-slots.ts";
 import { isDict, pyStr, pyTruthy } from "../gate/python.ts";
 import { PythonRegexError } from "../python-regex.ts";
 import { globPaths } from "./rules-text.ts";
@@ -103,7 +106,11 @@ function attempt(deps: HookRulesDeps, data: PyDict): PyDict {
 function transcriptPatterns(deps: HookRulesDeps): string[] {
   const explicit = readGroup(HOOK_RULES, deps.rules.env).TRANSCRIPTS;
   if (explicit) return explicit.split(":").filter((item) => item);
-  const root = `/${serverName(deps)}`;
+  const root = serverRootOf(serverName(deps), deps.rules.env);
+  if (root === "") {
+    const sessions = join(dataHome({ env: deps.rules.env }), "sessions");
+    return [`${sessions}/*/*/transkrypt.jsonl`, `${sessions}/*/*/transcript-files/subagents/*.jsonl`];
+  }
   return [
     `${root}/danaco-users/sessions/*/*/transkrypt.jsonl`,
     `${root}/danaco-users/sessions/*/*/transcript-files/subagents/*.jsonl`,

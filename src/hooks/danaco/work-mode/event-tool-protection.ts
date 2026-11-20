@@ -26,7 +26,7 @@ import { withoutHeredoc } from "../guards/secrets-guard.ts";
 import { pythonIntOrNull } from "./python-digits.ts";
 import { pyStrOf, pythonBasename, pythonDirname } from "./python-string-ops.ts";
 import { pyTruthy } from "./python-value.ts";
-import { hostPath } from "../guards/host-slots.ts";
+import { programsPath } from "../guards/host-slots.ts";
 import type { PyDict } from "./python-value.ts";
 
 /** Katalog programów zaufanych, katalog główny pluginu i katalog ustawień klienta bywają przeniesione, więc pochodzą ze zmiennych. */
@@ -136,11 +136,10 @@ function killingClient(deps: ProtectionDeps, shell: string, cwd = "", depth = 0)
 /** Wrapper programu z katalogu programów Danaco nie jest skryptem napisanym przez model. */
 function trustedProgram(path: string, env: EnvSource): boolean {
   const explicit = readGroup(PROTECTION, env).PROGRAMS_DIRECTORY;
-  const slot = hostPath("nexus", "danaco-programs/bin/", env);
-  const directory = explicit || slot;
-  // Pusty katalog oznacza brak katalogu programów serwera: żaden program nie jest zaufany.
-  if (directory === "") return false;
+  const directory = (explicit || programsPath("bin", env)).replace(/\/+$/, "") + "/";
+  // Gdy katalog programów nie istnieje, żaden program nie jest zaufany.
   try {
+    if (!statSync(directory).isDirectory()) return false;
     return realPath(path).startsWith(directory) && statSync(path).isFile();
   } catch {
     return false;

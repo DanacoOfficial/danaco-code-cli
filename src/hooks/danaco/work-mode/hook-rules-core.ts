@@ -12,7 +12,9 @@
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { defineGroup, readGroup } from "../../../config/index.ts";
+import { dataHome } from "../../../config/platform.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import type { Clock } from "../../../shared/clock.ts";
 import type { FileLock } from "../../../shared/file-lock.ts";
@@ -25,7 +27,8 @@ import { PythonFloat, parsePythonJson, pyNumber, pythonDumps, pythonDumpsIndente
 import type { PyDict, PyValue } from "./python-value.ts";
 import { FloatConversionError, floatOf, route as routeMessage } from "./rules-deps.ts";
 import type { RulesDeps } from "./rules-deps.ts";
-import { SERVER_PROFILE_DEFAULTS, hostPath, nexusRoot, serverRootOf } from "../guards/host-slots.ts";
+import { isServerProfile, resolveProfile } from "../../../config/profile.ts";
+import { SERVER_PROFILE_DEFAULTS, hostPath, nexusRoot, serverConfigPathOf, serverStatePathOf } from "../guards/host-slots.ts";
 import { withoutHeredoc } from "../guards/secrets-guard.ts";
 import { commandShell } from "./rules-shell.ts";
 import { assignments, commands as parseCommands, expandTarget, gitSubcommand, name as programName, redirects } from "./rules-parse.ts";
@@ -90,12 +93,19 @@ const UNBLOCKABLE = {
   texts: ["/auth", "127.0.0.1:9180", "hook-rules.json", "hook-rules.needs.json", "hook-rules/"],
 } as const;
 
-const SERVER_RULES_RELATIVE_DIR = "danaco-config/danaco-server-config/hooks/work-mode";
+const SERVER_RULES_RELATIVE_DIR = "hooks/work-mode";
+const KILL_SWITCH_RELATIVE_PATH = "hook-rules/kill-switch.json";
+const COUNTERS_RELATIVE_PATH = "hook-rules/counters.json";
 const protectedEvent = (tool: string, input: PyDict): PyDict => ({ hook_event_name: "PreToolUse", tool_name: tool, tool_input: input });
-/** Zdarzenia chronione; ścieżki serwera pochodzą ze slotu `DANACO_HOST_SERVER_ROOT` (bez niego ze stałej nazwy serwera). */
+/**
+ * Zdarzenia chronione; reguły pochodzą z katalogu konfiguracji (serwera w profilu `server`, inaczej
+ * produktu), a przełącznik awaryjny i liczniki z katalogu stanu.
+ */
 function eventsProtected(env: EnvSource): readonly PyDict[] {
-  const root = serverRootOf(SERVER_PROFILE_DEFAULTS.serverName, env);
-  const rulesDirectory = `${root}/${SERVER_RULES_RELATIVE_DIR}`;
+  const name = SERVER_PROFILE_DEFAULTS.serverName;
+  const rulesDirectory = serverConfigPathOf(name, SERVER_RULES_RELATIVE_DIR, env);
+  const killSwitch = serverStatePathOf(name, KILL_SWITCH_RELATIVE_PATH, env);
+  const counters = serverStatePathOf(name, COUNTERS_RELATIVE_PATH, env);
   return [
   protectedEvent("Bash", { command: "danaco-diagnostic-release status" }),
   protectedEvent("Bash", { command: "danaco-diagnostic-zainstaluj --pomoc" }),
@@ -106,8 +116,8 @@ function eventsProtected(env: EnvSource): readonly PyDict[] {
   protectedEvent("Bash", { command: "systemctl status danaco-diagnostic" }),
   protectedEvent("Edit", { file_path: `${rulesDirectory}/hook-rules.json` }),
   protectedEvent("Write", { file_path: `${rulesDirectory}/hook-rules.needs.json` }),
-  protectedEvent("Write", { file_path: `${root}/danaco-cache/system/hook-rules/kill-switch.json` }),
-  protectedEvent("Bash", { command: `cat ${root}/danaco-cache/system/hook-rules/counters.json` }),
+  protectedEvent("Write", { file_path: killSwitch }),
+  protectedEvent("Bash", { command: `cat ${counters}` }),
   { hook_event_name: "UserPromptSubmit", prompt: "/auth" },
   ];
 }
@@ -222,17 +232,25 @@ function fromIso(text: V): number | null {
   return utc / 1000 - offset + Number((fraction + "000000").slice(0, 6)) / 1e6;
 }
 
+/**
+ * Nazwa serwera reguł: jawna z `DANACO_HOOK_RULES_SERVER`; w profilu `server` nazwa hosta znana z
+ * `DANACO_KNOWN_SERVERS`, serwer z katalogu skryptów albo serwer drugi; poza profilem `server` pusty
+ * ciąg, czyli brak serwera.
+ */
 function serverName(deps: HookRulesDeps): string {
   const explicit = readGroup(HOOK_RULES, deps.rules.env).SERVER;
   if (explicit) return explicit;
+  if (!isServerProfile({ env: deps.rules.env })) return "";
+  const host = deps.rules.hostname.split(".")[0] ?? "";
+  if (resolveProfile({ env: deps.rules.env }).knownServers.includes(host)) return host;
   const nexus = nexusRoot(deps.rules.env);
   const onNexus = nexus !== "" && deps.scriptsDirectory.startsWith(nexus + "/");
-  if (deps.rules.hostname.includes("nexus") || onNexus) return SERVER_PROFILE_DEFAULTS.nexusName;
+  if (host === SERVER_PROFILE_DEFAULTS.nexusName || onNexus) return SERVER_PROFILE_DEFAULTS.nexusName;
   return SERVER_PROFILE_DEFAULTS.serverName;
 }
 
 function stateDirectory(deps: HookRulesDeps): string {
-  return readGroup(HOOK_RULES, deps.rules.env).STATE || `/${serverName(deps)}/danaco-cache/system/hook-rules`;
+  return readGroup(HOOK_RULES, deps.rules.env).STATE || serverStatePathOf(serverName(deps), "hook-rules", deps.rules.env);
 }
 
 function accountName(deps: HookRulesDeps): string {
@@ -410,6 +428,7 @@ function regexProblem(deps: HookRulesDeps, text: V): string | null {
 
 function programsManifest(deps: HookRulesDeps): Set<string> {
   const result = new Set<string>();
+  // Manifest wdrożeniowy istnieje tylko na serwerze; jego brak (profil samodzielny) daje zbiór pusty.
   const binDirectory = hostPath("nexus", "danaco-services/danaco-code-cli/bin", deps.rules.env);
   try {
     const text = readFileSync(joinPath(rootRepository(deps), "danaco-server-config/deploy/manifest.tsv"), "utf8");
@@ -429,6 +448,8 @@ function programsManifest(deps: HookRulesDeps): Set<string> {
  * null, gdy pliku brak.
  */
 function registrations(deps: HookRulesDeps): Record<string, number> | null {
+  // Bez nazwy serwera (poza profilem `server`) polityka zarządzana nie istnieje.
+  if (serverName(deps) === "") return null;
   const file = joinPath(rootRepository(deps), `danaco-code-cli-config/managed/${serverName(deps)}/managed-settings.json`);
   let hooks: PyValue;
   try {
@@ -698,7 +719,11 @@ class Facts {
 
   project(): string | null {
     const match = /^\/danaco-[a-z]+\/danaco-projects\/([a-z0-9-]+)/.exec(this.cwd);
-    return match ? (match[1] as string) : null;
+    if (match) return match[1] as string;
+    // Poza profilem `server` projekty leżą w podkatalogu projektów katalogu danych produktu.
+    const projects = join(dataHome({ env: this.deps.rules.env }), "projects") + "/";
+    if (this.cwd.startsWith(projects)) return /^([a-z0-9-]+)/.exec(this.cwd.slice(projects.length))?.[1] ?? null;
+    return null;
   }
 
   /**

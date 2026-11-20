@@ -63,11 +63,11 @@ import {
   recordUnlock,
   unlockedByMarker,
 } from "./session-marker.ts";
-import { hostPath, infraEnforced, nexusName } from "./host-slots.ts";
+import { configPath, infraEnforced, nexusName } from "./host-slots.ts";
 import type { GuardAccounts, SessionMarkerContext, SyslogSink } from "./session-marker.ts";
 
-/** Położenie pliku polityki prób względem katalogu głównego danych serwera (slot `DANACO_HOST_NEXUS_ROOT`). */
-const POLICY_RELATIVE_PATH = "danaco-config/danaco-server-config/guards/password-policy.json";
+/** Położenie pliku polityki prób względem katalogu konfiguracji guardów (serwera albo produktu). */
+const POLICY_RELATIVE_PATH = "guards/password-policy.json";
 
 /**
  * Grupa zmiennych PASSWORD: katalog stanu hasła, katalogi odblokowań, programy, serwery i
@@ -296,7 +296,7 @@ function passwordContext(sources: PasswordSources): PasswordContext {
     minLength: MIN_LENGTH,
     validity: VALIDITY,
     pauseAfterError: PAUSE_AFTER_ERROR,
-    policy: loadAttemptsPolicy(values.POLICY_FILE || hostPath("nexus", POLICY_RELATIVE_PATH, sources.env)),
+    policy: loadAttemptsPolicy(values.POLICY_FILE || configPath(POLICY_RELATIVE_PATH, sources.env)),
     interlocutorAccount: null,
     interlocutorPid: null,
     env: sources.env,
