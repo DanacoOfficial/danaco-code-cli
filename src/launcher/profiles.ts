@@ -5,8 +5,10 @@
 //   serwerowym opartym na katalogu konta, projektu i profilu oraz w układzie pomocniczym z
 //   podkatalogiem `profiles` — wyznacza ścieżki plików uruchomienia, rozwiązuje dowiązania etapu
 //   do programu wykonywalnego oraz wczytuje wykaz zmiennych klasy zabronionej.
-// Zależności: moduł korzysta z operacji systemu plików, funkcji odczytu nazwy serwera oraz funkcji
-//   łączenia ścieżek biblioteki standardowej.
+// Zależności: moduł korzysta z operacji systemu plików i funkcji łączenia ścieżek biblioteki
+//   standardowej oraz z modułów profilu uruchomienia i katalogów użytkownika; nazwa hosta nie
+//   wyznacza tożsamości serwera, bo rozstrzyga o niej profil (zmienna DANACO_PROFILE i lista
+//   DANACO_KNOWN_SERVERS).
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
@@ -14,18 +16,24 @@
 
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { accessSync, constants } from "node:fs";
-import { hostname } from "node:os";
 import { join, sep } from "node:path";
+import type { EnvSource } from "../config/env.ts";
+import { dataHome, configHome } from "../config/platform.ts";
+import { isServerProfile, profileServer, resolveProfile } from "../config/profile.ts";
+import { serverRootOf } from "../hooks/danaco/guards/host-slots.ts";
 
-// Nazwy katalogów i serwerów są częścią układu zapisywanego przez render, a nie progami.
-const SERVERS = ["danaco-nexus", "danaco-server"] as const;
+// Nazwy katalogów są częścią układu zapisywanego przez render, a nie progami.
 const STORE_NAME = "danaco-code-cli";
+/** Nazwa serwera lokalnego w profilu samodzielnym, w którym nie ma serwera Danaco. */
+const LOCAL_SERVER = "local";
 const LAUNCH_FILE_NAME = "launch.json";
 // Katalogi `secrets`, `password` i `rules` w katalogu głównym nie są kontami, a `desktop`, `keys`
 // i `rules` w katalogu konta nie są projektami z profilami.
 const CONFIG_RESERVED = new Set(["secrets", "password", "rules"]);
 const CONFIG_ACCOUNT_RESERVED = new Set(["desktop", "keys", "rules"]);
 const VARIABLES_CATALOG = "danaco-config/danaco-code-cli-config/variables/code-cli-variables.json";
+/** Położenie wykazu zmiennych w katalogu konfiguracji produktu (profil samodzielny). */
+const LOCAL_VARIABLES_CATALOG = "variables/code-cli-variables.json";
 
 /** Błąd zgłaszany, gdy profil uruchomienia albo wykaz zmiennych nie może zostać odczytany. */
 class ProfileError extends Error {
@@ -35,41 +43,55 @@ class ProfileError extends Error {
   }
 }
 
+/** Serwery obsługiwane w profilu `server`: lista `DANACO_KNOWN_SERVERS` uzupełniona serwerem bieżącego hosta. */
+function supportedServers(env: EnvSource): string[] {
+  const known = resolveProfile({ env }).knownServers;
+  const own = profileServer({ env });
+  return own !== undefined && !known.includes(own) ? [...known, own] : known;
+}
+
 /**
- * Ustala nazwę serwera lokalnego na podstawie nazwy hosta i weryfikuje jej obsługę.
+ * Ustala nazwę serwera lokalnego. W profilu samodzielnym wynikiem jest stała nazwa lokalna i żadna
+ * nazwa nie jest odrzucana; w profilu `server` nazwa musi należeć do listy `DANACO_KNOWN_SERVERS`.
  *
- * @param name Nazwa hosta, z której wyodrębniana jest nazwa serwera; domyślnie nazwa bieżącego hosta.
- * @returns Nazwa obsługiwanego serwera lokalnego.
- * @throws ProfileError, gdy wyznaczona nazwa serwera nie należy do zbioru obsługiwanych serwerów.
+ * @param name Nazwa serwera (także w postaci pełnej nazwy hosta); domyślnie serwer bieżącego hosta z profilu.
+ * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
+ * @returns Nazwa serwera lokalnego.
+ * @throws ProfileError, gdy w profilu `server` nazwa nie jest ustalona albo nie należy do znanych serwerów.
  */
-function localServer(name: string = hostname()): string {
-  const server = name.split(".")[0] ?? "";
-  if (!(SERVERS as readonly string[]).includes(server)) {
-    const supported = SERVERS.join(", ");
-    throw new ProfileError(`Server '${server}' is not supported. Supported servers: ${supported}.`);
+function localServer(name?: string, env: EnvSource = process.env): string {
+  if (!isServerProfile({ env })) return LOCAL_SERVER;
+  const server = (name ?? profileServer({ env }) ?? "").split(".")[0] ?? "";
+  const supported = supportedServers(env);
+  if (server === "" || (supported.length > 0 && !supported.includes(server))) {
+    throw new ProfileError(`Server '${server}' is not supported. Supported servers: ${supported.join(", ")}.`);
   }
   return server;
 }
 
 /**
- * Wyznacza katalog magazynu konfiguracji sesji na podanym serwerze.
+ * Wyznacza katalog magazynu konfiguracji sesji. W profilu `server` leży on w przestrzeni danych
+ * podanego serwera, a w profilu samodzielnym w katalogu danych użytkownika produktu.
  *
  * @param server Nazwa serwera, w którego przestrzeni danych umieszczony jest magazyn.
+ * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
  * @returns Bezwzględna ścieżka katalogu magazynu konfiguracji sesji.
  */
-function storeDirectory(server: string): string {
-  return `/${server}/danaco-services/${STORE_NAME}`;
+function storeDirectory(server: string, env: EnvSource = process.env): string {
+  if (!isServerProfile({ env })) return join(dataHome({ env }), STORE_NAME);
+  return `${serverRootOf(server, env)}/danaco-services/${STORE_NAME}`;
 }
 
 /**
  * Rozstrzyga, czy podany katalog magazynu jest katalogiem serwerowym obsługiwanego serwera.
  *
  * @param store Ścieżka katalogu magazynu konfiguracji sesji do sprawdzenia.
+ * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
  * @returns Wartość logiczna wskazująca, czy katalog jest kanonicznym katalogiem serwerowym.
  */
-function isServerStore(store: string): boolean {
-  const server = store.split(sep).filter(Boolean)[0] ?? "";
-  return (SERVERS as readonly string[]).includes(server) && store === storeDirectory(server);
+function isServerStore(store: string, env: EnvSource = process.env): boolean {
+  if (!isServerProfile({ env })) return false;
+  return supportedServers(env).some((server) => store === storeDirectory(server, env));
 }
 
 /**
@@ -86,10 +108,11 @@ interface ProfileLayout {
  *
  * @param store Ścieżka katalogu magazynu konfiguracji sesji.
  * @param root Katalog główny, w którym wyszukiwane są katalogi kont z profilami.
+ * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
  * @returns Opis układu katalogów profili ze znacznikiem układu serwerowego.
  */
-function layoutFor(store: string, root: string): ProfileLayout {
-  return { root, serverStore: isServerStore(store) };
+function layoutFor(store: string, root: string, env: EnvSource = process.env): ProfileLayout {
+  return { root, serverStore: isServerStore(store, env) };
 }
 
 function subdirectories(path: string): string[] {
@@ -229,15 +252,24 @@ function stageVersion(link: string): string {
 
 /**
  * Wczytuje wykaz zmiennych klasy zabronionej dla podanego serwera. Brak albo uszkodzenie wykazu
- * przerywa start sesji, ponieważ bez niego nie można ustalić zbioru zmiennych zabronionych.
+ * przerywa start sesji, ponieważ bez niego nie można ustalić zbioru zmiennych zabronionych. Wyjątek
+ * stanowi profil samodzielny bez jawnego katalogu głównego: brak wykazu w katalogu konfiguracji
+ * produktu oznacza pusty zbiór, a uszkodzony wykaz nadal przerywa start.
  *
  * @param server Nazwa serwera, dla którego odczytywany jest wykaz zmiennych.
- * @param root Katalog główny, względem którego rozwiązywana jest ścieżka wykazu; domyślnie katalog główny systemu plików.
+ * @param root Katalog główny, względem którego rozwiązywana jest ścieżka wykazu; bez niego w profilu `server` katalog główny systemu plików, a w samodzielnym katalog konfiguracji produktu.
+ * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
  * @returns Zbiór nazw zmiennych oznaczonych w wykazie jako zabronione.
  * @throws ProfileError, gdy wykaz zmiennych nie może zostać odczytany ani przetworzony.
  */
-function forbiddenVariables(server: string, root = "/"): Set<string> {
-  const path = join(root, server, VARIABLES_CATALOG);
+function forbiddenVariables(server: string, root?: string, env: EnvSource = process.env): Set<string> {
+  const optional = root === undefined && !isServerProfile({ env });
+  const path =
+    root !== undefined
+      ? join(root, server, VARIABLES_CATALOG)
+      : isServerProfile({ env })
+        ? join("/", server, VARIABLES_CATALOG)
+        : join(configHome({ env }), LOCAL_VARIABLES_CATALOG);
   try {
     type Catalog = { variables: Record<string, { class?: string }> };
     const catalog = JSON.parse(readFileSync(path, "utf8")) as Catalog;
@@ -246,6 +278,7 @@ function forbiddenVariables(server: string, root = "/"): Set<string> {
       .map(([name]) => name);
     return new Set(names);
   } catch (failure) {
+    if (optional && (failure as { code?: unknown } | null)?.code === "ENOENT") return new Set();
     const kind = failure instanceof Error ? failure.name : typeof failure;
     const message = `Cannot read the variables catalog ${path}: ${kind}.`;
     throw new ProfileError(`${message} The session start was stopped.`);
@@ -253,7 +286,7 @@ function forbiddenVariables(server: string, root = "/"): Set<string> {
 }
 
 export {
-  SERVERS,
+  LOCAL_SERVER,
   STORE_NAME,
   LAUNCH_FILE_NAME,
   ProfileError,

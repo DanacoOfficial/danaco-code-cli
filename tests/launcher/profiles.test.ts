@@ -10,7 +10,9 @@ import { chmodSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  LOCAL_SERVER,
   ProfileError,
+  STORE_NAME,
   forbiddenVariables,
   isServerStore,
   localServer,
@@ -18,6 +20,7 @@ import {
   renderedProfiles,
   stageProgram,
   stageVersion,
+  storeDirectory,
 } from "../../src/launcher/profiles.ts";
 
 function accounts() {
@@ -70,11 +73,30 @@ test("a test store keeps profiles in its profiles directory", () => {
   expect([...renderedProfiles(store, layout).keys()]).toEqual(["p/a"]);
 });
 
-test("only the server service directory counts as a server store", () => {
-  expect(isServerStore("/danaco-nexus/danaco-services/danaco-code-cli")).toBe(true);
-  expect(isServerStore("/tmp/danaco-code-cli")).toBe(false);
-  expect(localServer("danaco-nexus.local")).toBe("danaco-nexus");
-  expect(() => localServer("laptop")).toThrow("Server 'laptop' is not supported");
+const SERVER_PROFILE = { DANACO_PROFILE: "server", DANACO_KNOWN_SERVERS: "alpha,beta" };
+const STANDALONE_PROFILE = { DANACO_PROFILE: "standalone" };
+
+test("only the server service directory counts as a server store in the server profile", () => {
+  const env = SERVER_PROFILE;
+  expect(storeDirectory("alpha", env)).toBe("/alpha/danaco-services/danaco-code-cli");
+  expect(isServerStore("/alpha/danaco-services/danaco-code-cli", env)).toBe(true);
+  expect(isServerStore("/beta/danaco-services/danaco-code-cli", env)).toBe(true);
+  expect(isServerStore("/tmp/danaco-code-cli", env)).toBe(false);
+});
+
+test("the server profile accepts only the known servers and takes the short name of a host name", () => {
+  expect(localServer("alpha.example", SERVER_PROFILE)).toBe("alpha");
+  expect(() => localServer("laptop", SERVER_PROFILE)).toThrow("Server 'laptop' is not supported");
+  expect(localServer(undefined, { ...SERVER_PROFILE, DANACO_KNOWN_SERVERS: "alpha" })).toBe("alpha");
+  expect(() => localServer(undefined, { DANACO_PROFILE: "server" })).toThrow(ProfileError);
+});
+
+test("the standalone profile never throws and keeps the store in the user data directory", () => {
+  const env = { ...STANDALONE_PROFILE, DANACO_DATA_ROOT: "/data/product" };
+  expect(localServer("laptop", env)).toBe(LOCAL_SERVER);
+  expect(localServer(undefined, env)).toBe(LOCAL_SERVER);
+  expect(storeDirectory("local", env)).toBe(join("/data/product", STORE_NAME));
+  expect(isServerStore(storeDirectory("local", env), env)).toBe(false);
 });
 
 test("the stage link must point to an executable file inside the service directory", () => {
@@ -107,4 +129,16 @@ test("forbidden variables come from the catalog and a missing catalog stops the 
   writeFileSync(join(catalog, "code-cli-variables.json"), JSON.stringify({ variables }));
   expect(forbiddenVariables("srv", base)).toEqual(new Set(["HTTPS_PROXY", "NODE_OPTIONS"]));
   expect(() => forbiddenVariables("missing", base)).toThrow("The session start was stopped.");
+});
+
+test("a standalone profile without the variables catalog forbids nothing, but a damaged catalog stops the start", () => {
+  const { base } = accounts();
+  const config = join(base, "config");
+  const env = { DANACO_PROFILE: "standalone", DANACO_CONFIG_ROOT: config };
+  expect(forbiddenVariables("local", undefined, env)).toEqual(new Set());
+  mkdirSync(join(config, "variables"), { recursive: true });
+  writeFileSync(join(config, "variables", "code-cli-variables.json"), "{ damaged");
+  expect(() => forbiddenVariables("local", undefined, env)).toThrow("The session start was stopped.");
+  writeFileSync(join(config, "variables", "code-cli-variables.json"), JSON.stringify({ variables: { A: { class: "forbid" } } }));
+  expect(forbiddenVariables("local", undefined, env)).toEqual(new Set(["A"]));
 });
