@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`Monitor` rejestruje subskrypcję wyjścia jednego zadania `work-N` albo wszystkich działających zadań sesji. Wywołanie `subscribe` kończy się od razu potwierdzeniem `work-20 obserwuje work-12; zdarzenia najwyżej co 30s`, a nowe wiersze przychodzą później zdarzeniami `notice`: najwyżej jedno na ustalony odstęp, z ograniczeniem liczby wierszy i znaków. Subskrypcja wygasa sama z końcem obserwowanego zadania; polecenia `list` i `cancel` pokazują i anulują subskrypcje.
+`Monitor` rejestruje subskrypcję wyjścia jednego zadania `work-N` albo wszystkich działających zadań sesji. Wywołanie `subscribe` kończy się od razu potwierdzeniem `work-20 obserwuje work-12; zdarzenia najwyżej co 30s`, a nowe wiersze przychodzą następnie zdarzeniami `notice`: najwyżej jedno na ustalony odstęp, z ograniczeniem liczby wierszy i znaków. Subskrypcja wygasa sama z końcem obserwowanego zadania; polecenia `list` i `cancel` pokazują i anulują subskrypcje.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -72,7 +72,7 @@ anulowanie subskrypcji
 Znaczenie wartości i zależności:
 
 - Identyfikatorem subskrypcji jest identyfikator `work-N` wywołania `subscribe`, które ją zarejestrowało; tę wartość przyjmuje `subscription_id`.
-- `work_id` pominięty: subskrypcja obejmuje wszystkie działające zadania, także uruchomione później; każdy wiersz jest poprzedzony identyfikatorem zadania (`work-12 tekst`, a dla strumienia błędów `work-12! tekst`). W subskrypcji jednego zadania wiersz strumienia błędów ma znacznik `!`.
+- `work_id` pominięty: subskrypcja obejmuje wszystkie działające zadania, także uruchomione po rejestracji subskrypcji; każdy wiersz jest poprzedzony identyfikatorem zadania (`work-12 tekst`, a dla strumienia błędów `work-12! tekst`). W subskrypcji jednego zadania wiersz strumienia błędów ma znacznik `!`.
 - `pattern` filtruje wiersze; zdarzenie końca zadania (`[work-12 DONE 42s]`) przychodzi zawsze. `pattern_stop` doręcza pierwsze trafienie od razu i kończy subskrypcję wierszem `[koniec subskrypcji work-20: trafienie pattern_stop; wierszy N]`.
 - `min_interval_s`: pierwsze zdarzenie z wierszami przychodzi od razu, kolejne nie częściej niż co podany odstęp; wartość mniejszą od granicy Operatora (domyślnie 1 s) narzędzie podnosi do tej granicy. Wiersze z okresu między zdarzeniami są łączone w jedno zdarzenie.
 - `max_lines`: zdarzenie niesie najwyżej tyle ostatnich wierszy; nadmiar ma postać `(+N wierszy; pełny zapis: /ścieżka/w/sesji.log)`. Górna granica Operatora: 500.
