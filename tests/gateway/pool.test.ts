@@ -7,8 +7,8 @@
 
 import { describe, expect, test } from "bun:test";
 import scenario from "./fixtures/original-pool.json";
-import { AccountPool, requestSession } from "../../src/gateway/pool.ts";
-import type { ExclusionKind, RequestRole } from "../../src/gateway/index.ts";
+import { AccountPool, requestSession } from "../../src/gateway/local/pool.ts";
+import type { ExclusionKind, RequestRole } from "../../src/gateway/local/index.ts";
 
 /** Jeden krok scenariusza z pliku wzorców. */
 interface Step {

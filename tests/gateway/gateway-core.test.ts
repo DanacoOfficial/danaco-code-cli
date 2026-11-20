@@ -29,8 +29,8 @@ import {
   requestShape,
   websocketHeadersToClient,
   websocketUpgrade,
-} from "../../src/gateway/index.ts";
-import type { HeaderPair } from "../../src/gateway/index.ts";
+} from "../../src/gateway/local/index.ts";
+import type { HeaderPair } from "../../src/gateway/local/index.ts";
 
 function pairs(list: string[][]): HeaderPair[] {
   return list.map((pair) => [pair[0] ?? "", pair[1] ?? ""] as HeaderPair);

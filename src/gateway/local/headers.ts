@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/headers (sektor bramy Danaco Code).
+// Moduł: gateway/local/headers (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł porządkuje nagłówki żądania kierowanego do dostawcy, usuwając nagłówki
 //   wewnętrzne, połączeniowe oraz uwierzytelnienia klienta, a także filtruje nagłówki odpowiedzi
 //   zwracanej klientowi, przepuszczając wyłącznie pozycje z listy dozwolonej i pomijając nagłówki

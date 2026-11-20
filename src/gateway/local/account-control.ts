@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/account-control (sektor bramy Danaco Code).
+// Moduł: gateway/local/account-control (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł obsługuje żądania sterujące kontami (lista kont, przełączenie konta,
 //   logowanie oraz wylogowanie) dla trybu usługi, zwracając odpowiedzi, których pola są uzgodnione
 //   z ekranem kont klienta. Moduł obejmuje również dwuetapowe logowanie OAuth oraz nadawanie nazw
@@ -12,7 +12,7 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { StaticTokenProvider } from "../auth/token-provider.ts";
+import { StaticTokenProvider } from "../../auth/token-provider.ts";
 import { AccountError } from "./accounts.ts";
 import type { AccountRegistry, AccountView } from "./accounts.ts";
 import { validAccountName } from "./account-setup.ts";

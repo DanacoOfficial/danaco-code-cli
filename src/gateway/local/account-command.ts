@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/account-command (sektor bramy Danaco Code).
+// Moduł: gateway/local/account-command (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł obsługuje polecenie `/account`, realizując operacje na rejestrze kont —
 //   wypisanie listy kont, przełączenie konta aktywnego, zalogowanie oraz wylogowanie — i zwracając
 //   wynik w postaci tekstowej dla terminala oraz w postaci modelu widoku dla klienta okienkowego.
@@ -11,8 +11,8 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { keyValue, markdown, panel, table, viewModel } from "../view/index.ts";
-import type { TableCell, ViewModel } from "../view/index.ts";
+import { keyValue, markdown, panel, table, viewModel } from "../../view/index.ts";
+import type { TableCell, ViewModel } from "../../view/index.ts";
 import { AccountError } from "./accounts.ts";
 import type { AccountCredential, AccountRegistry, AccountView } from "./accounts.ts";
 import { validAccountName } from "./account-setup.ts";

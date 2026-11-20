@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/engine-gateway (sektor bramy Danaco Code).
+// Moduł: gateway/local/engine-gateway (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł składa funkcje sektora bramy w jedną spójną całość udostępnianą dla Code
 //   CLI, dzięki czemu produkt działa bez osobnego procesu bramy. Złożenie obejmuje rejestr kont,
 //   pulę, limity, pomiar zużycia, dzienniki oraz funkcję fetch kierowaną do dostawcy i stosowaną
@@ -16,11 +16,11 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { defineGroup, readGroup } from "../config/index.ts";
-import type { EnvSource } from "../config/index.ts";
-import type { ResolvedAuth } from "../auth/sources.ts";
-import type { SectorKeys } from "../sdk/keys.ts";
-import type { FetchFunction } from "../sdk/middleware.ts";
+import { defineGroup, readGroup } from "../../config/index.ts";
+import type { EnvSource } from "../../config/index.ts";
+import type { ResolvedAuth } from "../../auth/sources.ts";
+import type { SectorKeys } from "../../sdk/keys.ts";
+import type { FetchFunction } from "../../sdk/middleware.ts";
 import { AccountLimitsState } from "./account-limits.ts";
 import { accountsDirectory, createAccountRegistry } from "./account-setup.ts";
 import type { AccountRegistry } from "./accounts.ts";

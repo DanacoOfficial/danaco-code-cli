@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { StaticTokenProvider } from "../../src/auth/token-provider.ts";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
-import { createEngineGateway, runGatewayCommand } from "../../src/gateway/index.ts";
+import { createEngineGateway, runGatewayCommand } from "../../src/gateway/local/index.ts";
 
 const BODY = JSON.stringify({ model: "danaco-haiku-4-5", max_tokens: 5, messages: [] });
 

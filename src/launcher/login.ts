@@ -15,9 +15,8 @@ import { homedir } from "node:os";
 import type { EnvSource } from "../config/index.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import type { SectorKeys } from "../sdk/keys.ts";
-import { createOAuthLoginFlow } from "../gateway/oauth-login.ts";
-import { createAccountRegistry, validAccountName } from "../gateway/account-setup.ts";
-import type { AccountCredential, AccountDescriptor } from "../gateway/accounts.ts";
+import { createAccountRegistry, createOAuthLoginFlow, validAccountName } from "../gateway/local/index.ts";
+import type { AccountCredential, AccountDescriptor } from "../gateway/local/index.ts";
 
 /** Interfejs wejścia i wyjścia powłoki terminala używany podczas logowania. */
 interface LoginIo {

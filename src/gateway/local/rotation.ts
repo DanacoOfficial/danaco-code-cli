@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/rotation (sektor bramy Danaco Code).
+// Moduł: gateway/local/rotation (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł wybiera konto dla każdego żądania kierowanego do dostawcy oraz przechodzi
 //   do kolejnego konta po odrzuceniu żądania z przyczyny leżącej po stronie konta, aż do upływu
 //   dopuszczalnego czasu wyboru. Code CLI kieruje żądania bezpośrednio do dostawcy, bez osobnego
@@ -13,9 +13,9 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import type { FetchFunction } from "../sdk/middleware.ts";
-import type { Usage } from "../sdk/types.ts";
-import { mergeUsageFrame } from "../cache/usage.ts";
+import type { FetchFunction } from "../../sdk/middleware.ts";
+import type { Usage } from "../../sdk/types.ts";
+import { mergeUsageFrame } from "../../cache/usage.ts";
 import type { AccountLimitsState } from "./account-limits.ts";
 import type { AccountRegistry } from "./accounts.ts";
 import { providerRejection, rejectionReason } from "./exclusion.ts";

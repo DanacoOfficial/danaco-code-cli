@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/request-info (sektor bramy Danaco Code).
+// Moduł: gateway/local/request-info (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł odczytuje z treści żądania oraz odpowiedzi dane pomocnicze na potrzeby
 //   wpisów dziennika, obejmujące nazwę modelu, parametry żądania oraz opis błędu dostawcy, a także
 //   realizuje aliasowanie nazw modeli polegające na zamianie przedrostka nazwy modelu w żądaniu

@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/exclusion (sektor bramy Danaco Code).
+// Moduł: gateway/local/exclusion (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł wyznacza blokadę konta — jej rodzaj, zakres oraz termin — na podstawie
 //   kodu odpowiedzi, nagłówków limitu i opisu błędu dostawcy po odrzuceniu żądania. Kod należący do
 //   zbioru kodów wymiany poświadczenia (domyślnie 401 oraz 403) blokuje całe konto bezterminowo, a

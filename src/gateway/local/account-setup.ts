@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/account-setup (sektor bramy Danaco Code).
+// Moduł: gateway/local/account-setup (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł konfiguruje i wczytuje rejestr kont dla Code CLI, rozstrzygając katalog
 //   oraz ścieżki stanu i poświadczeń kont, budując fabrykę poświadczeń dla kont OAuth oraz dołączając
 //   logowanie pochodzące ze środowiska jako konto tymczasowe domyślne do chwili jawnej zmiany konta.
@@ -14,14 +14,14 @@
 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { defineGroup, readGroup } from "../config/index.ts";
-import type { EnvSource } from "../config/index.ts";
-import type { ResolvedAuth } from "../auth/sources.ts";
-import { FileCredentialStore } from "../auth/store.ts";
-import { OAuthClient } from "../auth/oauth.ts";
-import { OAuthTokenProvider } from "../auth/token-provider.ts";
-import { resolveOAuthEndpoints, SANCTIONED_OAUTH_AUTHORIZE_URL, SANCTIONED_OAUTH_CLIENT_ID, SANCTIONED_OAUTH_REDIRECT_URL, SANCTIONED_OAUTH_SCOPES } from "../auth/endpoints.ts";
-import type { SectorKeys } from "../sdk/keys.ts";
+import { defineGroup, readGroup } from "../../config/index.ts";
+import type { EnvSource } from "../../config/index.ts";
+import type { ResolvedAuth } from "../../auth/sources.ts";
+import { FileCredentialStore } from "../../auth/store.ts";
+import { OAuthClient } from "../../auth/oauth.ts";
+import { OAuthTokenProvider } from "../../auth/token-provider.ts";
+import { resolveOAuthEndpoints, SANCTIONED_OAUTH_AUTHORIZE_URL, SANCTIONED_OAUTH_CLIENT_ID, SANCTIONED_OAUTH_REDIRECT_URL, SANCTIONED_OAUTH_SCOPES } from "../../auth/endpoints.ts";
+import type { SectorKeys } from "../../sdk/keys.ts";
 import { AccountRegistry, FileStateStore } from "./accounts.ts";
 import type { AccountCredential, AccountDescriptor, CredentialFactory } from "./accounts.ts";
 import type { AccountPool } from "./pool.ts";

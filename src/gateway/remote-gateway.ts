@@ -23,17 +23,19 @@ import { resolveUserCredential } from "../auth/user-credential.ts";
 import type { DanacoUserCredential } from "../auth/user-credential.ts";
 import type { FetchFunction } from "../sdk/middleware.ts";
 import { DanacoError } from "../shared/index.ts";
-import type { AccountLimitsState } from "./account-limits.ts";
-import { accountsDirectory } from "./account-setup.ts";
-import type { AccountRegistry } from "./accounts.ts";
-import { EGRESS, createEngineGateway } from "./engine-gateway.ts";
-import { readGatewayKeys } from "./keys.ts";
+import { EGRESS, accountsDirectory, createEngineGateway, readGatewayKeys } from "./local/index.ts";
+import type {
+  AccountLimitsState,
+  AccountPool,
+  AccountRegistry,
+  ClientLimits,
+  EngineGateway,
+  EngineGatewayOptions,
+  LimitsLog,
+  RequestLog,
+  UsageLedger,
+} from "./local/index.ts";
 import { UserSessionRegistry } from "./user-session.ts";
-import type { UsageLedger } from "./ledger.ts";
-import type { ClientLimits } from "./limits.ts";
-import type { LimitsLog, RequestLog } from "./log.ts";
-import type { AccountPool } from "./pool.ts";
-import type { EngineGateway, EngineGatewayOptions } from "./engine-gateway.ts";
 
 /**
  * Tryb pracy bramy: `remote` oznacza kierowanie żądań do zdalnej bramy z uwierzytelnieniem

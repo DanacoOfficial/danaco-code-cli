@@ -6,7 +6,7 @@
 import { expect, test } from "bun:test";
 import { runLogin } from "../../src/launcher/login.ts";
 import type { LoginFlow, LoginRegistry } from "../../src/launcher/login.ts";
-import type { AccountCredential, AccountDescriptor } from "../../src/gateway/accounts.ts";
+import type { AccountCredential, AccountDescriptor } from "../../src/gateway/local/accounts.ts";
 
 function fakeFlow(overrides: Partial<LoginFlow> = {}): LoginFlow {
   return {

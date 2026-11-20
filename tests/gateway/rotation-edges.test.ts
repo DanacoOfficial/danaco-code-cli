@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { StaticTokenProvider } from "../../src/auth/token-provider.ts";
-import { AccountPool, AccountRegistry, MemoryStateStore, createRotatingFetch } from "../../src/gateway/index.ts";
+import { AccountPool, AccountRegistry, MemoryStateStore, createRotatingFetch } from "../../src/gateway/local/index.ts";
 
 const BODY = JSON.stringify({ model: "danaco-haiku-4-5", max_tokens: 5, messages: [] });
 const URL_MESSAGES = "https://api.example.test/v1/messages";
