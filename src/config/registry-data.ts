@@ -8912,6 +8912,30 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_VM_LOCAL_ACCEL",
+    kind: "string",
+    fallback: "auto",
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Mechanizm akceleracji maszyn wirtualnych budowanych na hoście Code CLI. Wartość „auto” wybiera mechanizm według systemu hosta: kvm w systemie Linux, hvf w systemie macOS, whpx w systemie Windows. Wartości „kvm”, „hvf”, „whpx” i „tcg” wymuszają wskazany mechanizm; mechanizm niedostępny w systemie hosta jest zastępowany emulacją programową tcg. Brak akceleracji sprzętowej nie blokuje budowy maszyny: Code CLI zgłasza ostrzeżenie i uruchamia maszynę na emulacji programowej, która jest wolniejsza.",
+    effect:
+      "Zmiana obowiązuje od następnej oceny zdolności hosta albo następnego startu maszyny. Wartość nierozpoznana działa jak „auto”.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_VM_LOCAL_CATALOG_URL",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Adres https katalogu wzorców maszyn wirtualnych (plik vms.json oraz skille w podkatalogu skills). Gdy zmienna jest ustawiona, Code CLI pobiera kopię katalogu przez https bez użycia SSH, po uzyskaniu zgody na dostęp do sieci; transport https ma pierwszeństwo przed kopiowaniem programem rsync. Adres inny niż https jest odrzucany. Gdy zmienna jest pusta albo nieustawiona, transport https jest wyłączony.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny, po upływie odstępu synchronizacji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_WORKFLOW_BUDGET_TOKENS",
     kind: "number",
     fallback: 0,
