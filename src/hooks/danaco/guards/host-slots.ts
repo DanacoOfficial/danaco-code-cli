@@ -21,13 +21,15 @@ import { guardsEnforced, isServerProfile } from "../../../config/profile.ts";
 
 /**
  * Grupa zmiennych HOST: `DANACO_HOST_NEXUS_ROOT` i `DANACO_HOST_SERVER_ROOT` wskazują katalogi
- * główne danych serwerów, a `DANACO_HOST_NEXUS_NAME` nazwę serwera we wspólnym haśle. Brak
+ * główne danych serwerów, `DANACO_HOST_NEXUS_NAME` nazwę serwera we wspólnym haśle, a
+ * `DANACO_HOST_RULES_PATH` ścieżkę pliku zasad względem katalogu głównego danych. Brak
  * wartości oznacza wartość historyczną w profilu `server` i brak infrastruktury poza nim.
  */
 const HOST = defineGroup("HOST", {
   NEXUS_ROOT: { kind: "optional" },
   SERVER_ROOT: { kind: "optional" },
   NEXUS_NAME: { kind: "optional" },
+  RULES_PATH: { kind: "optional" },
 });
 
 /** Wartości historyczne obowiązujące wyłącznie w profilu `server`, gdy slot nie jest ustawiony. */
@@ -36,6 +38,7 @@ const SERVER_PROFILE_DEFAULTS = {
   serverRoot: "/danaco-server",
   nexusName: "danaco-nexus",
   serverName: "danaco-server",
+  rulesRelative: "danaco-config/danaco-server-config/rules/session-rules/danaco-nexus-source.md",
 } as const;
 
 /** Prefiks ostrzeżenia guardu, który zastępuje odmowę poza profilem `server`. */
@@ -59,6 +62,14 @@ function serverRoot(env: EnvSource = process.env): string {
 /** Nazwa serwera we wspólnym haśle; pusty ciąg oznacza brak serwera. */
 function nexusName(env: EnvSource = process.env): string {
   return resolved(readGroup(HOST, env).NEXUS_NAME, SERVER_PROFILE_DEFAULTS.nexusName, env);
+}
+
+/**
+ * Ścieżka pliku zasad serwera względem katalogu głównego danych (`DANACO_HOST_RULES_PATH`); pusty
+ * ciąg oznacza brak pliku zasad w danym profilu uruchomienia.
+ */
+function rulesRelativePath(env: EnvSource = process.env): string {
+  return resolved(readGroup(HOST, env).RULES_PATH, SERVER_PROFILE_DEFAULTS.rulesRelative, env).replace(/^\/+/, "");
 }
 
 /**
@@ -115,6 +126,7 @@ export {
   nexusRoot,
   serverRoot,
   nexusName,
+  rulesRelativePath,
   hostRoots,
   serverRootOf,
   hostPath,

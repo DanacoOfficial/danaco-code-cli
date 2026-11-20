@@ -20,6 +20,8 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { EnvSource } from "../config/index.ts";
+import { dataHome } from "../config/platform.ts";
+import type { PlatformInput } from "../config/platform.ts";
 import type { MessageParam } from "../sdk/types.ts";
 import { DanacoError } from "../shared/index.ts";
 import { AppendOnlyJournal, openJournal } from "../core/journal.ts";
@@ -109,14 +111,22 @@ interface Opened {
 }
 
 /**
- * Wyznacza katalog główny sesji na podstawie konfiguracji Code CLI, przyjmując katalog domyślny w
- * profilu użytkownika, gdy konfiguracja nie wskazuje innego.
+ * Wyznacza katalog główny sesji na podstawie konfiguracji Code CLI.
+ *
+ * Jawna konfiguracja ma pierwszeństwo. Bez niej katalog pochodzi z katalogu danych produktu
+ * właściwego dla systemu operacyjnego (moduł platformy). Gdy istnieje wyłącznie katalog z
+ * wcześniejszego układu w profilu użytkownika, pozostaje on używany, aby zachować dostęp do
+ * zapisanych sesji.
  *
  * @param keys Konfiguracja Code CLI.
+ * @param platform Parametry platformy; domyślnie bieżący system operacyjny i środowisko procesu.
  * @returns Bezwzględna ścieżka katalogu głównego sesji.
  */
-function sessionsRoot(keys: EngineKeys): string {
-  return keys.sessionsRoot ?? join(homedir(), ".danaco", "sessions");
+function sessionsRoot(keys: EngineKeys, platform: PlatformInput = {}): string {
+  if (keys.sessionsRoot !== undefined) return keys.sessionsRoot;
+  const current = join(dataHome(platform), "sessions");
+  const legacy = join(platform.homeDir ?? homedir(), ".danaco", "sessions");
+  return !existsSync(current) && existsSync(legacy) ? legacy : current;
 }
 
 /**
