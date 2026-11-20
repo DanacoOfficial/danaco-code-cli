@@ -114,7 +114,7 @@ Tekst ze zrzutu ekranu:
 ```
 
 ```text
-Strony: 1, znaki: 36, pewność: 87%, języki: pol+eng, układ wierszy: $DANACO_SESSION/native/media/ocr/3bad79dae266a9651c316164054cb4f8.json
+Strony: 1, znaki: 36, pewność: 87%, języki: pol+eng, układ wierszy: $DANACO_SESSION/native/media/ocr/<skrót-1>.json
 Zażółć gęślą jaźń
 Faktura numer 2026
 ```
@@ -126,7 +126,7 @@ Transkrypcja nagrania:
 ```
 
 ```text
-Transkrypcja: 3,9 s, słowa: 10, język pl, pewność: 98%, słowa z czasem: $DANACO_SESSION/native/media/audio/b4ad54e244bd4b3fd2cad13175824b41.json, napisy: $DANACO_SESSION/native/media/audio/b4ad54e244bd4b3fd2cad13175824b41.srt
+Transkrypcja: 3,9 s, słowa: 10, język pl, pewność: 98%, słowa z czasem: $DANACO_SESSION/native/media/audio/<skrót-2>.json, napisy: $DANACO_SESSION/native/media/audio/<skrót-2>.srt
 [0:00] Dzień dobry, to jest próba rozpoznawania mowy w języku polskim.
 ```
 
@@ -138,7 +138,7 @@ Wideo z klatką najwyżej co sekundę i limitem trzech klatek:
 
 ```text
 mp4; czas 0:03 (3,9 s); obraz mpeg4 640×240 5,26 kl./s; dźwięk aac 22050 Hz, kanały: 1
-Klatki kluczowe: 3 w $DANACO_SESSION/native/media/video/686b0766ce919398b5ac34df0a0e1971, szczegóły: $DANACO_SESSION/native/media/video/686b0766ce919398b5ac34df0a0e1971/video.json
+Klatki kluczowe: 3 w $DANACO_SESSION/native/media/video/<skrót-3>, szczegóły: $DANACO_SESSION/native/media/video/<skrót-3>/video.json
 Tekst na klatkach:
 [0:00] Zażółć gęślą jaźń Faktura numer 2026
 Transkrypcja (3,9 s, słowa: 10, język pl, pewność: 99%):
@@ -152,7 +152,7 @@ Tekst o pewności co najmniej 90% z pominięciem zapisanego wyniku:
 ```
 
 ```text
-Strony: 1, znaki: 18, pewność: 96%, języki: pol+eng, układ wierszy: $DANACO_SESSION/native/media/ocr/292fc95ef8ef1e89d3f6f3f77ed3e64e.json
+Strony: 1, znaki: 18, pewność: 96%, języki: pol+eng, układ wierszy: $DANACO_SESSION/native/media/ocr/<skrót-4>.json
 Faktura numer 2026
 ```
 
