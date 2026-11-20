@@ -200,6 +200,7 @@ class Executor {
   #channel: DeliveryChannel | null;
   #rejections = 0;
   #escalations = 0;
+  #closed = false;
   #sealOff: () => void = () => undefined;
 
   constructor(options: ExecutorOptions) {
@@ -249,6 +250,8 @@ class Executor {
    * Opcje (rola Operatora, doręczanie) podaje wyłącznie kod Code CLI.
    */
   submit(name: string, input: unknown, options: SubmitOptions = {}): Receipt {
+    // Odmowa po zamknięciu omija dziennik audytu i metryki: zapis odtworzyłby usunięty katalog sesji.
+    if (this.#closed) return this.#rejection(name, new ToolError("session_closed", "Sesja narzędzi jest zamknięta; wywołanie nie zostało przyjęte."));
     if (this.#known(name, options) && asksDefinition(input)) return this.#definitionReceipt(name);
     try {
       const { tool, command, traits } = this.#checkCall(name, input, options);
@@ -481,9 +484,10 @@ class Executor {
 
   /**
    * Zamknięcie przez Code CLI: zatrzymuje odliczania, zadania i procesy usługowe; obietnica spełnia
-   * się po ich rozliczeniu.
+   * się po ich rozliczeniu. Od tej chwili `submit` odrzuca wywołania kodem `session_closed`.
    */
   shutdown(reason = "zamknięcie sesji"): Promise<void> {
+    this.#closed = true;
     this.#deferred.close();
     for (const entry of [...this.#queue, ...this.#running.values()]) this.stop(entry.record.id, reason);
     const settled = this.#running.size === 0 ? Promise.resolve() : new Promise<void>((resolve) => this.#idle.push(resolve));
