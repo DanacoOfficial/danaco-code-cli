@@ -22,6 +22,10 @@ import { InsecureSourceError, ProvisioningError } from "./errors.ts";
 import { componentFileName } from "./manifest.ts";
 import type { RequiredComponent } from "./manifest.ts";
 
+/**
+ * Grupa zmiennych źródła zaopatrzenia: adres bazowy oraz wskazanie manifestu przez adres, plik
+ * albo treść.
+ */
 const PROVISIONING = defineGroup("PROVISIONING", {
   BASE_URL: { kind: "optional" },
   MANIFEST_URL: { kind: "optional" },
