@@ -10,6 +10,7 @@
 import type { Clock } from "../shared/index.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
 import type { WakePort } from "../engine/turns.ts";
+import type { InstructionsView } from "../engine/instructions.ts";
 import type { Delivered } from "../tools/bridge/contract.ts";
 import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
 import { toolDeliveryRow } from "./tool-events.ts";
@@ -83,6 +84,8 @@ interface ServiceEngine {
   plugins?: InitPlugin[];
   reloadPlugins?(): string;
   reloadSkills?(): string;
+  /** Instrukcje projektu: pliki dla `/memory` i przeładowanie po zmianie katalogu. */
+  instructions?: Pick<InstructionsView, "files" | "setCwd" | "addDirectory">;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -283,7 +286,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     skills: state.skills,
     slashCommands: options.commands?.list().map((command) => command.name) ?? [],
     mcpServers: state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
-    memoryFiles: [],
+    memoryFiles: engine.instructions?.files().map((file) => file.path) ?? [],
     hooks: Object.keys(state.hooks),
     models: [{ code: state.model, label: state.model }],
     costUsd: sessionUsage.costUsd,
@@ -292,9 +295,22 @@ async function runService(options: ServiceOptions): Promise<number> {
     contextLimit: options.limits(state.model).contextWindow,
   });
 
+  /** Efekty katalogów: katalog dodany do uprawnień i przeładowanie instrukcji projektu. */
+  const applyDirectoryEffect = (effect: CommandEffect): boolean => {
+    if (effect.kind === "addDir") {
+      const added = permissions.addDirectory(effect.path);
+      if (added.ok) void engine.instructions?.addDirectory(added.value.path);
+      else options.logError(`[service] ${added.error.message}\n`);
+      return true;
+    }
+    if (effect.kind !== "setCwd") return false;
+    void engine.instructions?.setCwd(effect.path);
+    return true;
+  };
+
   // Efekty nieobsługiwane przez usługę są pomijane; tekst polecenia i tak trafia do klienta.
   const applyEffect = (effect: CommandEffect | undefined): QueuedTurn | undefined => {
-    if (!effect) return undefined;
+    if (!effect || applyDirectoryEffect(effect)) return undefined;
     if (effect.kind === "setModel") {
       engine.setModel?.(effect.model);
       state.model = effect.model;
@@ -307,9 +323,6 @@ async function runService(options: ServiceOptions): Promise<number> {
     } else if (effect.kind === "toggle" && effect.feature === "plan") {
       permissions.leavePlan();
       state.permissionMode = sessionMode();
-    } else if (effect.kind === "addDir") {
-      const added = permissions.addDirectory(effect.path);
-      if (!added.ok) options.logError(`[service] ${added.error.message}\n`);
     } else if (effect.kind === "quit") {
       context.endSession();
     } else if (effect.kind === "sendPrompt") {

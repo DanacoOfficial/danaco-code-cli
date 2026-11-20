@@ -35,17 +35,6 @@ test("zaślepka rejestruje żądanie sesji z instrukcjami projektu w prompcie sy
   expect(usage["output_tokens"]).toBe(5);
 });
 
-test.todo("A1 load: User z HOME sesji, Project, AGENTS.md, rules i Local w kolejności Managed, User, katalogi od korzenia do cwd");
-test.todo("A2 load: DANACO.md i rules warstwy polityki oraz pole danacoMd jako <managed-settings> typu Managed bez wykluczeń");
-test.todo("A3 load: zmiana DANACO.md między turami daje nowy prompt systemowy i InstructionsLoaded z load_reason file_changed");
-test.todo("A4 load: efekty setCwd i addDir przeładowują łańcuch z cwd_changed i directory_added oraz hookami CwdChanged i DirectoryAdded");
-test.todo("A5 load: narzędzie na ścieżce w podkatalogu dołącza zagnieżdżony DANACO.md i regułę warunkową raz, z nested_traversal i path_glob_match");
-test.todo("A6 load: limit pliku max(40000, okno x 0,05 x 4) i sumy max(120000, limit) daje komunikat Operatora i zdarzenie dziennika");
-test.todo("A7 load: memory.instructions_loaded w dzienniku i hook InstructionsLoaded z polami pierwowzoru dla każdego pliku");
-test.todo("A8 load: instructions.segments() dzieli pliki na T0, T1, T2, a prompt systemowy niesie je w tej kolejności");
-test.todo("A9 load: MEMORY.md z DANACO_MEMORY_DIR jako AutoMem T2 obcięty do 200 wierszy i 25000 bajtów; AUTO_ENABLED=false wyłącza");
-test.todo("A10 load: /memory w terminalu i usłudze wymienia wczytane pliki instrukcji");
-
 test("zaślepka hooków zapisuje hook Stop zakończonej tury", async () => {
   session = await startPipelineSession(() => undefined);
   await session.engine.send("wiadomość", {}, new AbortController().signal);
