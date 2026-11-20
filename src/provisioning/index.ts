@@ -41,6 +41,9 @@ export type { StoreDeps } from "./store.ts";
 export { install, ensureProvisioned } from "./installer.ts";
 export type { InstallOptions, InstallReport, ComponentOutcome, ComponentStatus } from "./installer.ts";
 
+export { DEFAULT_MANIFEST_DEPS, applyProvisioningPlan, manifestForPlan, provisionedProbe, tryLoadManifest } from "./plan.ts";
+export type { ApplyPlanOptions, PlanOutcome } from "./plan.ts";
+
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Licencja własnościowa Danaco; użycie wyłącznie na warunkach licencji produktu Danaco Code.

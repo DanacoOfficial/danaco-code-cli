@@ -17,6 +17,8 @@ import { agentDescription, resultClock } from "./describe.ts";
 import { agentNumber, booleanArgument, numberArgument, runtimeOf } from "./common.ts";
 import type { AgentsRuntime } from "./common.ts";
 import { WORKING_STATES, duration, truncate } from "./store.ts";
+import { promoteQueued } from "./remote-queue.ts";
+import { spawnQueuedRunner } from "./runner.ts";
 import type { AgentRecord, AgentState } from "./store.ts";
 import { URIS, directoryLink, resultView, waitProgress } from "./views.ts";
 import type { ResultLink } from "./views.ts";
@@ -115,6 +117,7 @@ async function waitForTurn(runtime: AgentsRuntime, number: number, waitS: number
   while ((WORKING_STATES.includes(record.state) || store.hasPendingMessage(number)) && context.clock.monotonicNow() < deadline) {
     context.emit(waitProgress((context.clock.monotonicNow() - begin) / 1000, waitS, message()));
     await sleep(Math.min(settings.RESULT_POLL_MS, deadline - context.clock.monotonicNow()), context.clock, context.signal);
+    if (record.state === "queued") promoteQueued(store, settings, context.clock.now(), spawnQueuedRunner);
     record = store.load(number, context.clock.now());
   }
   return record;

@@ -19,7 +19,7 @@ import { launch, normalizeScope } from "./start.ts";
 import type { StartParameters } from "./start.ts";
 import { runResult } from "./result.ts";
 import { stopRecord } from "./stop.ts";
-import { FINAL_STATES, WORKING_STATES } from "./store.ts";
+import { FINAL_STATES, LIVE_STATES } from "./store.ts";
 import type { AgentRecord, AgentState } from "./store.ts";
 import type { AgentSpec } from "../../agents/types.ts";
 import type {
@@ -156,7 +156,7 @@ async function followToEnd(runtime: AgentsRuntime, start: AgentRecord, childKind
   const step = runtime.settings.FOLLOW_STEP_S;
   let current = start;
   let text = "";
-  while (WORKING_STATES.includes(current.state)) {
+  while (LIVE_STATES.includes(current.state)) {
     if (signal.aborted) return toCompletion(await stopRecord(runtime, current.number, inner), text || "Synchronous agent was stopped.", childKind);
     try {
       const outcome = await runResult(runtime, { number: current.number, wait_s: step }, inner, step);

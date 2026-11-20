@@ -11,11 +11,12 @@
 // agenta, stanu, magazynu i wiadomości skrzynki oraz z ustawień podsystemu agentów.
 
 import { FINAL_STATES, WORKING_STATES, duration, truncate } from "./store.ts";
-import type { AgentRecord, AgentState, AgentStore, MailboxMessage } from "./store.ts";
+import type { AgentRecord, AgentState, AgentStore, MailboxMessage, RemoteState } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 
 /** Etykiety stanów agenta prezentowane w tekście wyniku. */
 const STATE_LABELS: Record<AgentState, string> = {
+  queued: "queued (waiting for a remote slot)",
   starting: "starting",
   working: "working",
   ready: "ready (waiting for a message)",
@@ -195,6 +196,21 @@ function resultLines(record: AgentRecord, store: AgentStore, settings: AgentsSet
 }
 
 /**
+ * Buduje wiersz opisu stanu agenta uruchamianego na celu zdalnym: cel, etap połączenia, program Code
+ * CLI na hoście docelowym, liczbę wznowień połączenia i ostatni błąd połączenia.
+ *
+ * @param state Stan zdalny agenta.
+ * @returns Wiersz opisu stanu zdalnego.
+ */
+function remoteLine(state: RemoteState): string {
+  const parts = ["remote: " + (state.target.length > 0 ? state.target : "-"), "stage: " + state.stage];
+  if (state.binaryPath.length > 0) parts.push("program: " + state.binaryPath);
+  if (state.reconnects > 0) parts.push("reconnects: " + String(state.reconnects));
+  if (state.lastError.length > 0) parts.push("last connection error: " + state.lastError);
+  return parts.join(" | ");
+}
+
+/**
  * Komunikat o agencie dla `AgentStart`, `AgentResult`, `AgentSend` i `AgentStop`: nagłówek,
  * ostatni krok, wiersz roli, prośba, błąd i wynik (gdy `withResult`).
  */
@@ -207,6 +223,7 @@ function agentDescription(record: AgentRecord, store: AgentStore, settings: Agen
     if (record.writeScope.length > 0) lines.push("write scope: " + record.writeScope.join(", "));
     if (record.worktree) lines.push("worktree: separate working tree");
   }
+  if (record.remoteState !== undefined) lines.push(remoteLine(record.remoteState));
   if (record.lastRequest !== null)
     lines.push("request to the main agent (" + (record.lastRequest.at || "-") + "): " + truncate(record.lastRequest.text, settings.REQUEST_MAX));
   if (record.error.length > 0) lines.push("error: " + record.error);
@@ -276,7 +293,7 @@ function isFinal(state: AgentState): boolean {
   return FINAL_STATES.includes(state);
 }
 
-export { LIST_FILTERS, MAIN_AGENT, STATE_LABELS, agentDescription, fileReference, isFinal, labeled, listRender, resultClock, selectAgents, truncateResult };
+export { LIST_FILTERS, MAIN_AGENT, STATE_LABELS, agentDescription, fileReference, isFinal, labeled, listRender, remoteLine, resultClock, selectAgents, truncateResult };
 export type { DescribeOptions };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

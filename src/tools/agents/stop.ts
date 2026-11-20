@@ -16,15 +16,16 @@ import { agentDescription } from "./describe.ts";
 import { agentNumber, requirePermission, runtimeOf } from "./common.ts";
 import type { AgentsRuntime } from "./common.ts";
 import { stopAgent } from "./runner.ts";
-import { WORKING_STATES, processAlive } from "./store.ts";
+import { QUEUED_STATES, WORKING_STATES, isoNow, processAlive } from "./store.ts";
 import type { AgentRecord } from "./store.ts";
 import { URIS, agentView } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
 /**
  * Zatrzymuje wskazanego agenta i zwraca jego aktualny wpis. Agent w stanie końcowym, którego proces
- * już nie żyje, zwracany jest bez zmian. W pozostałych przypadkach wykonywana jest procedura
- * zatrzymania procesu w tle.
+ * już nie żyje, zwracany jest bez zmian. Agent oczekujący w kolejce nie ma procesu, więc jest
+ * oznaczany jako zatrzymany i nie zostanie uruchomiony. W pozostałych przypadkach wykonywana jest
+ * procedura zatrzymania procesu w tle.
  *
  * @param runtime Środowisko wykonania narzędzi agentów z ustawieniami i magazynem stanu.
  * @param number Numer agenta w bieżącej sesji.
@@ -34,6 +35,12 @@ import type { ResultLink } from "./views.ts";
 async function stopRecord(runtime: AgentsRuntime, number: number, context: ToolContext): Promise<AgentRecord> {
   const { store, settings } = runtime;
   const record = store.load(number, context.clock.now());
+  if (QUEUED_STATES.includes(record.state)) {
+    store.discardPending(number);
+    const stopped: AgentRecord = { ...record, state: "stopped", endedAt: isoNow(context.clock.now()) };
+    store.save(record.remoteState !== undefined ? { ...stopped, remoteState: { ...record.remoteState, stage: "stopped", updatedAt: isoNow(context.clock.now()) } } : stopped);
+    return store.load(number, context.clock.now());
+  }
   if (!WORKING_STATES.includes(record.state) && !processAlive(record.runnerPid)) return record;
   await stopAgent(store, record, settings, context.clock);
   return store.load(number, context.clock.now());

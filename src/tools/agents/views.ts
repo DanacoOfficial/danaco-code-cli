@@ -61,6 +61,7 @@ function severityOf(state: AgentState): Severity {
       return "success";
     case "stopped":
       return "warning";
+    case "queued":
     case "starting":
       return "notice";
     case "working":

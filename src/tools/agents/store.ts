@@ -14,20 +14,28 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { ToolError } from "../tool.ts";
+import { dataHome } from "../../config/platform.ts";
 import type { EnvSource } from "../../config/index.ts";
 import type { AgentsSettings } from "./config.ts";
 
 /** Stan agenta w kodzie (nazwy angielskie). */
-type AgentState = "starting" | "working" | "ready" | "finished" | "error" | "stopped";
+type AgentState = "queued" | "starting" | "working" | "ready" | "finished" | "error" | "stopped";
 
 /** Stany, w których proces w tle pracuje. */
 const WORKING_STATES: readonly AgentState[] = ["starting", "working"];
+
+/** Stany agenta zakwalifikowanego do uruchomienia, który oczekuje w kolejce na wolne miejsce na celu zdalnym. */
+const QUEUED_STATES: readonly AgentState[] = ["queued"];
+
+/** Stany agenta niezakończonego: oczekującego w kolejce na uruchomienie albo pracującego. */
+const LIVE_STATES: readonly AgentState[] = ["queued", "starting", "working"];
 
 /** Stany końcowe (czas pracy liczony do czasu końca). */
 const FINAL_STATES: readonly AgentState[] = ["ready", "finished", "error", "stopped"];
 
 /** Odwzorowanie stanu agenta na wartość zapisywaną w pliku stanu na dysku. */
 const STATE_ON_DISK: Record<AgentState, string> = {
+  queued: "w_kolejce",
   starting: "uruchamianie",
   working: "pracuje",
   ready: "gotowy",
@@ -52,6 +60,29 @@ interface MailboxMessage {
   from: string;
   at: string;
   text: string;
+}
+
+/** Etap połączenia agenta z celem zdalnym zapisywany w stanie zdalnym wpisu agenta. */
+type RemoteStage = "queued" | "connecting" | "running" | "reconnecting" | "finished" | "failed" | "stopped";
+
+/** Dozwolone wartości etapu połączenia z celem zdalnym. */
+const REMOTE_STAGES: readonly RemoteStage[] = ["queued", "connecting", "running", "reconnecting", "finished", "failed", "stopped"];
+
+/**
+ * Stan agenta uruchamianego na celu zdalnym.
+ *
+ * Pole `target` zawiera czytelną etykietę celu bez danych uwierzytelniających. Pole `stage` wskazuje
+ * etap połączenia. Pole `binaryPath` zawiera ścieżkę Code CLI na hoście docelowym po zapewnieniu jego
+ * obecności. Pole `reconnects` zawiera liczbę wznowień połączenia po jego utracie. Pole `lastError`
+ * zawiera opis ostatniego błędu połączenia. Pole `updatedAt` zawiera czas ostatniej zmiany w formacie ISO.
+ */
+interface RemoteState {
+  target: string;
+  stage: RemoteStage;
+  binaryPath: string;
+  reconnects: number;
+  lastError: string;
+  updatedAt: string;
 }
 
 /** Wpis agenta w tle: stan, zadanie, proces, koszty i parametry zespołu. */
@@ -83,6 +114,7 @@ interface AgentRecord {
   writeScope: string[];
   worktree: boolean;
   remote?: boolean;
+  remoteState?: RemoteState;
   totalCostUsd: number;
   notify: string;
   resumes: number;
@@ -98,10 +130,36 @@ const DISK_KEYS: Record<keyof AgentRecord, string> = {
   state: "stan", startedAt: "start", endedAt: "koniec", systemAccount: "konto_systemowe", modelAccount: "konto_modelu",
   workingDirectory: "katalog_roboczy", lastStep: "ostatni_krok", result: "wynik", error: "blad", turns: "tur",
   runnerPid: "pid_runnera", processPid: "pid_procesu", role: "rola", roleName: "rola_nazwa", effort: "effort",
-  maxTurns: "max_turns", budgetUsd: "budget_usd", writeScope: "write_scope", worktree: "worktree", remote: "remote",
+  maxTurns: "max_turns", budgetUsd: "budget_usd", writeScope: "write_scope", worktree: "worktree", remote: "remote", remoteState: "zdalny",
   totalCostUsd: "koszt_laczny_usd", notify: "notify", resumes: "wznowien", cliSession: "sesja_cli",
   cliSessionCreated: "sesja_zalozona", channelKey: "channel_key", lastRequest: "ostatnia_prosba",
 };
+
+/**
+ * Serializuje stan zdalny agenta do obiektu zapisywanego w pliku stanu agenta.
+ *
+ * @param state Stan zdalny agenta.
+ * @returns Obiekt z polskimi kluczami pliku stanu.
+ */
+function remoteToDisk(state: RemoteState): Record<string, unknown> {
+  return { cel: state.target, etap: state.stage, program: state.binaryPath, wznowien_polaczenia: state.reconnects, ostatni_blad: state.lastError, zmiana: state.updatedAt };
+}
+
+/**
+ * Odtwarza stan zdalny agenta z wartości zapisanej w pliku stanu; wartość niepoprawna daje wartość
+ * niezdefiniowaną, a nieznany etap jest sprowadzany do etapu połączenia.
+ *
+ * @param value Wartość odczytana z pliku stanu agenta.
+ * @returns Stan zdalny agenta albo wartość niezdefiniowana.
+ */
+function remoteFromDisk(value: unknown): RemoteState | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const text = (key: string): string => (typeof raw[key] === "string" ? (raw[key] as string) : "");
+  const stage = REMOTE_STAGES.find((item) => item === raw["etap"]) ?? "connecting";
+  const reconnects = typeof raw["wznowien_polaczenia"] === "number" ? (raw["wznowien_polaczenia"] as number) : 0;
+  return { target: text("cel"), stage, binaryPath: text("program"), reconnects, lastError: text("ostatni_blad"), updatedAt: text("zmiana") };
+}
 
 /**
  * Serializuje wpis agenta do obiektu pliku stanu, odwzorowując pola na klucze dyskowe oraz stan i
@@ -116,7 +174,9 @@ function toDisk(record: AgentRecord): Record<string, unknown> {
     const value = record[key];
     if (key === "state") out[DISK_KEYS[key]] = STATE_ON_DISK[record.state];
     else if (key === "lastRequest") out[DISK_KEYS[key]] = record.lastRequest === null ? null : { czas: record.lastRequest.at, tekst: record.lastRequest.text };
-    else out[DISK_KEYS[key]] = value;
+    else if (key === "remoteState") {
+      if (record.remoteState !== undefined) out[DISK_KEYS[key]] = remoteToDisk(record.remoteState);
+    } else out[DISK_KEYS[key]] = value;
   }
   return out;
 }
@@ -132,7 +192,9 @@ function fromDisk(raw: Record<string, unknown>): AgentRecord {
   const count = (key: string): number => (typeof raw[key] === "number" ? (raw[key] as number) : 0);
   const pid = (key: string): number | null => (typeof raw[key] === "number" ? (raw[key] as number) : null);
   const request = raw["ostatnia_prosba"];
+  const remoteState = remoteFromDisk(raw["zdalny"]);
   return {
+    ...(remoteState !== undefined ? { remoteState } : {}),
     number: count("nr"), id: text("id"), session: text("sesja"), type: text("typ"), model: text("model"),
     description: text("opis"), task: text("zadanie"), state: stateFromDisk(raw["stan"]), startedAt: text("start"),
     endedAt: typeof raw["koniec"] === "string" ? (raw["koniec"] as string) : null, systemAccount: text("konto_systemowe"),
@@ -162,6 +224,7 @@ const FILES = {
   notifiedMarker: "powiadomiono",
   requests: "prosby",
   lock: ".blokada",
+  dequeued: "wyjety-z-kolejki",
 } as const;
 
 /**
@@ -185,8 +248,9 @@ function systemAccount(env: EnvSource): string {
 }
 
 /**
- * Ustala katalog bazowy stanu agentów konta na podstawie szablonu z podstawieniem nazwy hosta i
- * konta.
+ * Ustala katalog bazowy stanu agentów konta na podstawie szablonu z podstawieniem katalogu danych
+ * produktu właściwego dla systemu operacyjnego ({data}), nazwy hosta bez domeny ({host}) i konta
+ * ({user}).
  *
  * @param settings Ustawienia podsystemu agentów z szablonem katalogu bazowego.
  * @param account Nazwa konta systemowego.
@@ -194,7 +258,7 @@ function systemAccount(env: EnvSource): string {
  */
 function baseDir(settings: AgentsSettings, account: string): string {
   const host = hostname().split(".")[0] ?? "";
-  return settings.BASE_DIR_TEMPLATE.replace("{host}", host).replace("{user}", account);
+  return settings.BASE_DIR_TEMPLATE.replace("{data}", dataHome()).replace("{host}", host).replace("{user}", account);
 }
 
 /**
@@ -525,6 +589,27 @@ class AgentStore {
     }
   }
 
+  /**
+   * Oznacza wszystkie nieodebrane wiadomości skrzynki agenta jako odebrane, aby agent, który nie
+   * zostanie uruchomiony, nie był traktowany jako mający oczekującą pracę.
+   *
+   * @param number Numer agenta.
+   * @returns Liczba wiadomości oznaczonych jako odebrane.
+   */
+  discardPending(number: number): number {
+    const mailbox = join(this.agentDir(number), FILES.mailbox);
+    let discarded = 0;
+    try {
+      for (const name of readdirSync(mailbox).filter((entry) => entry.endsWith(".json"))) {
+        renameSync(join(mailbox, name), join(mailbox, name.slice(0, -".json".length) + ".odebrane"));
+        discarded += 1;
+      }
+    } catch {
+      return discarded;
+    }
+    return discarded;
+  }
+
   /** Czy plik wyniku agenta istnieje. */
   hasResultFile(number: number): boolean {
     return existsSync(this.resultPath(number));
@@ -576,10 +661,10 @@ class AgentStore {
 }
 
 export {
-  AgentStore, FILES, FINAL_STATES, STATE_ON_DISK, WORKING_STATES, agentDir, baseDir, countRunningOnServer, duration, fromDisk, isoNow, makeDir,
-  processAlive, readJson, safeSession, secondsOf, sessionDir, stateFromDisk, systemAccount, toDisk, truncate, writeJson,
+  AgentStore, FILES, FINAL_STATES, LIVE_STATES, QUEUED_STATES, REMOTE_STAGES, STATE_ON_DISK, WORKING_STATES, agentDir, baseDir, countRunningOnServer, duration, fromDisk, isoNow, makeDir,
+  processAlive, readJson, remoteFromDisk, remoteToDisk, safeSession, secondsOf, sessionDir, stateFromDisk, systemAccount, toDisk, truncate, writeJson,
 };
-export type { AgentRecord, AgentState, MailboxMessage };
+export type { AgentRecord, AgentState, MailboxMessage, RemoteStage, RemoteState };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

@@ -31,6 +31,15 @@ Moduły `src/agents/builtins.ts` oraz `builtins-wiring.ts` dostarczają wbudowan
 
 Dostępne są tryby `stdio` (domyślny), `worktree` (osobne drzewo git, włączane również dla ról executor oraz debugger) oraz `remote` (domyślnie wyłączony ustawieniem `DANACO_AGENT_REMOTE_ENABLE=false`, który zwraca jednoznaczny powód niedostępności). Pole `write_scope` wymusza rozłączność katalogów zapisu między pracującymi agentami.
 
+### Izolacja remote: transport, limity, kolejka, wznawianie i stan
+
+Agent z izolacją `remote` pracuje na celu wskazanym zmiennymi `DANACO_REMOTE_*` i korzysta wyłącznie z jednej warstwy wykonania `ExecutionTransport` z `src/transport`; agenci nie mają odrębnej warstwy transportu. Przed pierwszym uruchomieniem sesja zdalna zapewnia obecność Code CLI na hoście docelowym (`ensureEngine`).
+
+- **Limity.** Liczbę jednocześnie pracujących agentów zdalnych w sesji ogranicza `DANACO_TOOLS_AGENTS_REMOTE_RUNNING_LIMIT` (domyślnie 2; `0` wyłącza ograniczenie). Agenci lokalni nie zajmują tego limitu.
+- **Kolejka.** Agent zgłoszony ponad limit trafia do kolejki w stanie `queued`, bez procesu; jej długość ogranicza `DANACO_TOOLS_AGENTS_REMOTE_QUEUE_LIMIT` (domyślnie 16; `0` wyłącza kolejkę, a zgłoszenie ponad limit jest odrzucane). Agenci startują w kolejności zgłoszeń, gdy zwolni się miejsce: po zakończeniu agenta zdalnego, przy uruchomieniu kolejnego agenta oraz podczas oczekiwania na wynik agenta z kolejki. Agenta oczekującego zatrzymuje `AgentStop` bez uruchamiania procesu. Kolejka jest utrwalona w stanie agentów sesji.
+- **Wznawianie.** Utrata połączenia z celem, także w trakcie tury, jest ponawiana do `DANACO_TOOLS_AGENTS_REMOTE_RESUME_MAX` razy (domyślnie 3) co `DANACO_TOOLS_AGENTS_REMOTE_RESUME_DELAY_S` sekund. Wznowienie kontynuuje sesję Code CLI agenta (`--resume`) i ponownie przekazuje wiadomości, na które agent nie zdążył odpowiedzieć. Błędy konfiguracji celu i prowisjonowania nie są ponawiane. Polecenie `respawn` narzędzia `AgentControl` uruchamia agenta zdalnego ponownie z zachowaniem izolacji `remote`.
+- **Stan.** Wpis agenta zawiera stan zdalny: etykietę celu bez danych uwierzytelniających, etap połączenia (`queued`, `connecting`, `running`, `reconnecting`, `finished`, `failed`, `stopped`), ścieżkę Code CLI na hoście docelowym, liczbę wznowień połączenia i ostatni błąd połączenia. Opis agenta przedstawia go w wierszu `remote`.
+
 ## Limity, budżet oraz księgowanie
 
 - Limity są egzekwowane przed startem (`src/tools/agents/limits.ts`): głębokość zagnieżdżenia (`DANACO_AGENT_MAX_SPAWN_DEPTH`, przy czym agent w tle otrzymuje `DANACO_SUBAGENT=1` i nie zagnieżdża dalej), współbieżność (`DANACO_AGENT_MAX_CONCURRENT`) oraz liczba agentów na sesję (`DANACO_AGENT_MAX_PER_SESSION`, wartość `0` oznacza brak limitu). Przekroczenie zatrzymuje wykonanie, a nie zezwala w sposób cichy.
