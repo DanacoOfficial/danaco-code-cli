@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import type { AssistantId, InterventionType } from "../shared/profile.ts";
 import { AREA } from "../shared/settings.ts";
 import { WindowStore, emptyWindow } from "../shared/window.ts";
@@ -22,8 +22,10 @@ interface RollbackStep {
 interface Intervention {
   id: string;
   type: InterventionType;
-  /** Naruszone ustalenie z rejestru albo `null`, gdy interwencja nie ma pozycji w rejestrze. */
+  /** Naruszone ustalenie z rejestru albo `null`, gdy podstawą jest reguła stała albo polecenie Operatora. */
   agreement_id: string | null;
+  /** Reguła stała roli z wykazu `FIXED_RULES`. */
+  rule_id?: string | null;
   text: string;
   steps: RollbackStep[];
   origin: InterventionOrigin;
@@ -98,7 +100,7 @@ class GuardStore extends WindowStore<GuardState> {
   readonly journalPath: string;
   /** Dziennik zdarzeń sesji głównej czekających na ocenę. */
   readonly backlogPath: string;
-  #modeCache: { stamp: string; mode: ModeChoice } | null = null;
+  #modeCache: { text: string; mode: ModeChoice } | null = null;
 
   constructor(base: Pick<StoreOptions<GuardState>, "session" | "clock" | "lock">, window: AssistantId) {
     super({ ...base, window, empty: emptyGuardState, valid: (state) => Array.isArray(state.interventions) && Array.isArray(state.assessments) });
@@ -106,12 +108,11 @@ class GuardStore extends WindowStore<GuardState> {
     this.backlogPath = base.session.path(AREA, window, BACKLOG_FILE);
   }
 
-  /** Wybór trybu bez rozbioru pliku stanu, gdy plik nie zmienił się od poprzedniego odczytu. */
+  /** Wybór trybu po weryfikacji pieczęci; bez rozbioru, gdy treść nie zmieniła się od poprzedniego odczytu. */
   modeChoice(): ModeChoice {
-    if (!existsSync(this.statePath)) return emptyGuardState().mode;
-    const stat = statSync(this.statePath);
-    const stamp = stat.mtimeMs + ":" + stat.size + ":" + stat.ino;
-    if (this.#modeCache?.stamp !== stamp) this.#modeCache = { stamp, mode: this.read().mode };
+    const text = this.text();
+    if (text === null) return emptyGuardState().mode;
+    if (this.#modeCache?.text !== text) this.#modeCache = { text, mode: this.parse(text).mode };
     return this.#modeCache.mode;
   }
 

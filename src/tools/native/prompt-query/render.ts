@@ -3,6 +3,7 @@
 // Version: 1.1.0
 
 import { isoStamp } from "../core/index.ts";
+import { OPERATOR_ORIGIN } from "./model.ts";
 import type { PromptItem, QueueState, Scope } from "./model.ts";
 
 const PREVIEW_WIDTH = 80;
@@ -28,11 +29,16 @@ function releasing(state: QueueState): string {
   return state.paused ? "wydawanie wstrzymane" : "wydawanie aktywne";
 }
 
+/** Oznaczenie pozycji, której treści nie napisał Operator; pozycja Operatora nie ma oznaczenia. */
+function authorMark(item: PromptItem): string {
+  return item.origin === OPERATOR_ORIGIN ? "" : "[" + item.origin + "] ";
+}
+
 /** Wykaz numerowany kolejki: numer kolejny, stały identyfikator i początek treści. */
 function queueLines(state: QueueState): string[] {
   if (state.pending.length === 0) return ["Kolejka: pusta, " + releasing(state)];
   const width = String(state.pending.length).length;
-  const rows = state.pending.map((item, index) => String(index + 1).padStart(width) + ". " + item.id + "  " + preview(item.content));
+  const rows = state.pending.map((item, index) => String(index + 1).padStart(width) + ". " + item.id + "  " + authorMark(item) + preview(item.content));
   return ["Kolejka: " + state.pending.length + ", " + releasing(state), ...rows];
 }
 
@@ -45,7 +51,7 @@ function closing(item: PromptItem): string {
 /** Historia od najnowszego wpisu: stan, chwila, tura wydania i początek treści. */
 function historyLines(state: QueueState): string[] {
   if (state.history.length === 0) return ["Historia: pusta"];
-  const rows = [...state.history].reverse().map((item) => item.id + "  " + closing(item) + "  " + preview(item.content));
+  const rows = [...state.history].reverse().map((item) => item.id + "  " + closing(item) + "  " + authorMark(item) + preview(item.content));
   return ["Historia: " + state.history.length, ...rows];
 }
 
@@ -60,7 +66,8 @@ function listText(state: QueueState, scope: Scope): string {
 function itemText(item: PromptItem, number: number | null): string {
   const head = [item.id + (number === null ? "" : " nr " + number) + ": " + (item.state === "pending" ? "oczekuje" : closing(item)), "dodano " + stamp(item.added_at)];
   if (item.updated_at !== null) head.push("zmieniono " + stamp(item.updated_at));
-  if (item.origin !== null) head.push("wstawiono ponownie z " + item.origin);
+  if (item.origin !== OPERATOR_ORIGIN) head.push("pochodzenie: koordynator " + item.origin);
+  if (item.source !== null) head.push("wstawiono ponownie z " + item.source);
   return head.join("; ") + "\n" + item.content;
 }
 
@@ -84,4 +91,4 @@ function countText(pending: number, paused: boolean): string {
   return "oczekujące: " + pending + (paused ? ", wydawanie wstrzymane" : ", wydawanie aktywne");
 }
 
-export { preview, stamp, numberOf, queueLines, historyLines, listText, itemText, placed, changeText, countText };
+export { authorMark, preview, stamp, numberOf, queueLines, historyLines, listText, itemText, placed, changeText, countText };

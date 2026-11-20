@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { ToolError } from "../core/index.ts";
-import type { Clock, EnvSource, SessionAccess } from "../core/index.ts";
+import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { ToolError, sealedFile } from "../core/index.ts";
+import type { Clock, EnvSource, SealedFile, SessionAccess } from "../core/index.ts";
 import { emptyState, parseState } from "./model.ts";
 import type { PromptItem, QueueLimits, QueueState } from "./model.ts";
 
@@ -57,13 +57,14 @@ function readText(path: string): string | null {
   }
 }
 
-/** Trwały stan kolejki w katalogu sesji: zapis atomowy i blokada między procesami. */
+/** Trwały stan kolejki w katalogu sesji: zapis atomowy pod pieczęcią stanu Operatora i blokada między procesami. */
 class QueueStore {
   readonly settings: StoreSettings;
   readonly statePath: string;
   readonly lockPath: string;
   readonly #session: SessionAccess;
   readonly #clock: Clock;
+  readonly #sealed: SealedFile;
 
   constructor(session: SessionAccess, clock: Clock, env: EnvSource) {
     this.#session = session;
@@ -72,12 +73,14 @@ class QueueStore {
     session.area(AREA);
     this.statePath = session.path(AREA, STATE_FILE);
     this.lockPath = session.path(AREA, LOCK_FILE);
+    this.#sealed = sealedFile(session, AREA + "/" + STATE_FILE);
   }
 
-  /** Bieżący stan; odczyt bez blokady jest spójny, bo zapis podmienia plik atomowo. */
+  /** Bieżący stan po weryfikacji pieczęci; plik zmieniony poza uprawnionym kodem jest zastępowany wersją zapieczętowaną. */
   read(): QueueState {
-    if (!existsSync(this.statePath)) return emptyState();
-    const state = parseState(readFileSync(this.statePath, "utf8"));
+    const text = this.#sealed.read();
+    if (text === null) return emptyState();
+    const state = parseState(text);
     if (state === null) throw new ToolError("state_corrupt", "Plik stanu kolejki jest uszkodzony: " + this.statePath + ".", "Napraw albo usuń plik; kolejka nie została zmieniona.");
     return state;
   }
@@ -88,7 +91,7 @@ class QueueStore {
     try {
       const state = this.read();
       const result = change(state, this.#clock.now());
-      this.#session.write(AREA + "/" + STATE_FILE, JSON.stringify(state, null, 1) + "\n");
+      this.#sealed.write(JSON.stringify(state, null, 1) + "\n");
       return result;
     } finally {
       rmSync(this.lockPath, { force: true });

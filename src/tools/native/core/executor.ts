@@ -37,10 +37,13 @@ import type { SecretsGuard, WorkspaceGate } from "./guard.ts";
 import { mask, maskResult, maskValue } from "./mask.ts";
 import { MetricsLog } from "./metrics.ts";
 import type { MetricsSummary } from "./metrics.ts";
+import { Isolation } from "./isolation.ts";
 import { killTree, runProcess } from "./process.ts";
 import { validateCall } from "./registry.ts";
 import type { ToolRegistry, WireTool } from "./registry.ts";
 import { RESULTS_DIRECTORY, resolveLimit, shapeResult } from "./result.ts";
+import { SEAL_AREA, sealAuthority } from "./seal.ts";
+import type { SealAuthority, SealViolation } from "./seal.ts";
 import { ServiceManager } from "./service.ts";
 import { SessionStore } from "./session.ts";
 import { readSettings, toolSetting } from "./settings.ts";
@@ -60,6 +63,10 @@ interface ExecutorOptions {
   secrets?: SecretsGuard | null;
   /** Znacznik zlecającego (instancji Code CLI); rozstrzyga, czyje zadania utracone są własne. */
   origin?: string;
+  /** Ścieżki bezwzględne stanu Operatora przesłaniane procesom izolowanym; obszary `seal` i wyników Operatora są dołączane zawsze. */
+  hidden?: readonly string[];
+  /** `true` wyłącznie w procesie Code CLI: przejmuje pieczęć stanu Operatora sesji. */
+  claimSeal?: boolean;
   /** Przydział do pul równoległości: klucz `Narzędzie` albo `Narzędzie.polecenie`, wartość to nazwa puli. */
   pools?: Record<string, string>;
   /** Wywołania sterujące wskazane przez integratora: `Narzędzie` albo `Narzędzie.polecenie`. */
@@ -75,6 +82,8 @@ interface ExecutorOptions {
 /** Opcje wywołania podawane wyłącznie przez kod Code CLI; wejście narzędzia ich nie niesie. */
 interface SubmitOptions {
   role?: CallRole;
+  /** Narzędzie asystenta przy roli `assistant`; podaje je wyłącznie kod połączeń asystentów. */
+  actor?: string;
   delivery?: DeliveryMode;
   /** `false`: wywołanie spoza kontekstu agenta, bez doręczania definicji narzędzia. */
   definition?: boolean;
@@ -123,6 +132,8 @@ function inputDigest(input: unknown): string {
 const NAME_LIMIT = 80;
 /** Obszar sesji z wynikami wywołań z rolą Operatora; agent nie odczytuje go narzędziami. */
 const OPERATOR_RESULTS_DIRECTORY = "operator-results";
+/** Nadawca zdarzeń eskalacji pieczęci stanu Operatora. */
+const SEAL_SENDER = "Seal";
 const REJECTIONS_FILE = RESULTS_DIRECTORY + "/rejected";
 
 function clip(text: string, limit: number): string {
@@ -167,6 +178,10 @@ class Executor {
   readonly settings: CoreSettings;
   readonly session: SessionStore;
   readonly origin: string;
+  /** Pieczęć integralności stanu Operatora sesji. */
+  readonly seal: SealAuthority;
+  /** Izolacja procesów potomnych od katalogów stanu Operatora. */
+  readonly isolation: Isolation;
   readonly #options: ExecutorOptions;
   readonly #clock: Clock;
   readonly #cwd: string;
@@ -184,6 +199,8 @@ class Executor {
   readonly #idle: Array<() => void> = [];
   #channel: DeliveryChannel | null;
   #rejections = 0;
+  #escalations = 0;
+  #sealOff: () => void = () => undefined;
 
   constructor(options: ExecutorOptions) {
     this.#options = options;
@@ -195,11 +212,14 @@ class Executor {
     this.session.area(RESULTS_DIRECTORY);
     this.session.area(OPERATOR_RESULTS_DIRECTORY);
     this.#audit = new AuditLog(this.session, this.#clock, this.settings);
+    this.seal = sealAuthority(this.session, { clock: this.#clock, claim: options.claimSeal === true });
+    const hidden = [this.session.path(SEAL_AREA), this.session.path(OPERATOR_RESULTS_DIRECTORY), ...(options.hidden ?? [])];
+    this.isolation = new Isolation({ env: options.env, hidden: () => hidden, probeDirectory: this.session.path(SEAL_AREA) });
     this.#metrics = new MetricsLog(this.session);
     this.#works = new WorkRegistry(this.session, this.#clock);
     this.#channel = options.channel ?? null;
     const audit = (event: Record<string, unknown>): void => this.#audit.append(event);
-    this.#services = new ServiceManager({ store: this.session, clock: this.#clock, env: options.env, cwd: this.#cwd, graceMs: this.settings.stopGraceMs, max: () => this.settings.serviceMax, audit });
+    this.#services = new ServiceManager({ store: this.session, clock: this.#clock, env: options.env, cwd: this.#cwd, graceMs: this.settings.stopGraceMs, max: () => this.settings.serviceMax, audit, wrap: (argv) => this.isolation.wrap(argv) });
     this.#deferred = new DeferredManager({
       store: this.session,
       clock: this.#clock,
@@ -221,6 +241,7 @@ class Executor {
     for (const lost of this.#works.recoverLost()) this.#reportLost(lost);
     this.#services.recover();
     this.#deferred.recover();
+    this.#sealOff = this.seal.onViolation((violation) => this.#sealEvent(violation));
   }
 
   /**
@@ -366,6 +387,23 @@ class Executor {
     return true;
   }
 
+  /** Wiadomość asystenta bocznego dla agenta jako zdarzenie `assistant`; nigdy jako wiadomość Operatora. */
+  assistantMessage(message: OperatorMessage & { actor: string }): void {
+    this.#audit.append({ event: "assistant_message", id: message.id, actor: message.actor, chars: message.text.length });
+    const event: DeliveryEvent = { type: "assistant", actor: message.actor, id: message.id, tool: message.tool ?? message.actor, command: message.command ?? null, at: this.#clock.now(), text: message.text, chars: message.text.length, messagePath: message.messagePath ?? "" };
+    if (message.data !== undefined) event.data = message.data;
+    this.#deliver(event);
+  }
+
+  /** Zdarzenie pieczęci: wpis dziennika audytu, a naruszenie także jako eskalacja roli Operatora w kanale doręczeń. */
+  #sealEvent(violation: SealViolation): void {
+    this.#audit.append({ event: violation.escalate ? "seal_violation" : "seal_adopted", file: violation.file, reason: violation.reason, restored: violation.restored, rejected: violation.rejectedPath });
+    if (!violation.escalate) return;
+    this.#escalations += 1;
+    const data = { kind: "seal_violation", file: violation.file, path: violation.path, reason: violation.reason, restored: violation.restored, rejected_path: violation.rejectedPath };
+    this.#deliver({ type: "escalation", role: "operator", id: "escalation-" + this.#escalations, tool: SEAL_SENDER, command: null, at: violation.at, topic: "seal_violation", text: violation.text, chars: violation.text.length, data });
+  }
+
   /** Wiadomość Operatora dla agenta jako zdarzenie `operator`; treść bez limitu znaków i bez maskowania. */
   operatorMessage(message: OperatorMessage): void {
     this.#audit.append({ event: "operator_message", id: message.id, chars: message.text.length });
@@ -449,7 +487,12 @@ class Executor {
     this.#deferred.close();
     for (const entry of [...this.#queue, ...this.#running.values()]) this.stop(entry.record.id, reason);
     const settled = this.#running.size === 0 ? Promise.resolve() : new Promise<void>((resolve) => this.#idle.push(resolve));
-    return settled.then(() => this.#services.shutdown(reason));
+    return settled
+      .then(() => this.#services.shutdown(reason))
+      .then(() => {
+        this.#sealOff();
+        this.seal.release();
+      });
   }
 
   /** Sprawdza wywołanie bez jego przyjęcia: narzędzie, schemat, rola; zwraca cechy wywołania. */
@@ -491,6 +534,7 @@ class Executor {
     const record = this.#works.create(tool.name, command, priority, inputDigest(input), {
       origin: this.origin,
       role: options.role ?? null,
+      actor: options.role === "assistant" ? (options.actor ?? "") : "",
       pool: traits.pool,
       control: traits.control,
       delivery: options.delivery ?? "all",
@@ -627,7 +671,7 @@ class Executor {
       cwd: this.#cwd,
       settings: this.settings,
       session: this.session,
-      call: { id: record.id, tool: tool.name, command: record.command, role: record.role },
+      call: { id: record.id, tool: tool.name, command: record.command, role: record.role, actor: record.actor },
       guard: new Guard({ env: this.#options.env, cwd: this.#cwd, settings: this.settings, tool: tool.name, audit, workspace: this.#options.workspace?.({ session: this.session, env: this.#options.env, cwd: this.#cwd }) ?? null, secrets: this.#options.secrets ?? null }),
       work: this.#control(),
       processes: this.#services.view(by),
@@ -639,6 +683,7 @@ class Executor {
       permission: (request) => this.#permission(request),
       audit,
       spawn: (request) => this.#spawn(entry, request),
+      isolation: () => this.isolation.ready(),
       service: <T>(name: string): T => this.#service<T>(context, name),
     };
     return context;
@@ -675,7 +720,15 @@ class Executor {
     const onExit = (exitCode: number | null, signal: string | null): void => {
       Object.assign(record, { exitCode, signal });
     };
+    if (request.isolate === true) return this.isolation.ready().then((status) => this.#isolated(entry, request, status.state === "available", { onPid, onExit }));
     return runProcess(request, { store: this.session, clock: this.#clock, signal: entry.controller.signal, workId: record.id, env: this.#options.env, cwd: this.#cwd, graceMs: this.settings.stopGraceMs, sequence: entry.spawned, onPid, onExit });
+  }
+
+  /** Proces w izolacji od katalogów stanu Operatora; bez działającej izolacji polecenie rusza bez zmian. */
+  #isolated(entry: Entry, request: SpawnRequest, isolated: boolean, hooks: { onPid(pid: number): void; onExit(exitCode: number | null, signal: string | null): void }): Promise<SpawnOutcome> {
+    const wrapped = isolated ? { ...request, argv: this.isolation.wrap(request.argv) } : request;
+    const host = { store: this.session, clock: this.#clock, signal: entry.controller.signal, workId: entry.record.id, env: this.#options.env, cwd: this.#cwd, graceMs: this.settings.stopGraceMs, sequence: entry.spawned, ...hooks };
+    return runProcess(wrapped, host).then((outcome) => ({ ...outcome, isolated }));
   }
 
   #service<T>(context: ToolContext, name: string): T {
@@ -786,5 +839,5 @@ class Executor {
   }
 }
 
-export { Executor, OPERATOR_RESULTS_DIRECTORY };
+export { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_SENDER };
 export type { ExecutorOptions, SubmitOptions, OperatorLimits };

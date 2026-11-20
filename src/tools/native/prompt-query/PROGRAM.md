@@ -39,6 +39,8 @@ Parametr wyboru: `action` (domyślnie `count`). Parametr wspólny: `max_chars`. 
 | `clear` | tak | czyści kolejkę, historię albo jedno i drugie | `scope` (domyślnie `queue`) |
 | `pause`, `resume` | tak | wstrzymuje albo wznawia wydawanie | — |
 
+Kolumna „Rola Operatora”: polecenia `list`, `show`, `add`, `move`, `first`, `last`, `swap` i `order` przyjmują także wywołanie z upoważnieniem asystenta (`{ role: "assistant", actor: "SubcorAssist" }`, nadawane przez kod połączeń asystentów wywołaniom modelu koordynatora); pozycja dodana tą drogą ma pochodzenie `origin: "SubcorAssist"`, jest oznaczona w wykazie i wydawana z nagłówkiem koordynatora zdarzeniem `assistant`. Stan `queue.json` chroni pieczęć integralności rdzenia: pozycja zmieniona poza uprawnionym kodem nie jest wydawana.
+
 ## Zastosowanie wymagań wspólnych
 
 | Wymaganie | Realizacja |

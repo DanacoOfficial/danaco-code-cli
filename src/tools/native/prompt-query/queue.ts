@@ -48,8 +48,9 @@ class PromptQueue {
     return locate(this.store.read(), reference);
   }
 
-  add(contents: readonly string[], position?: number): Promise<Change> {
-    return this.#change((state, now, limits) => addItems(state, contents, position, now, limits));
+  /** Dodaje pozycje; `origin` podaje wyłącznie kod przyjmujący wywołanie asystenta, domyślnie pochodzeniem jest Operator. */
+  add(contents: readonly string[], position?: number, origin?: string): Promise<Change> {
+    return this.#change((state, now, limits) => addItems(state, contents, position, now, limits, origin));
   }
 
   move(reference: string, position: number): Promise<Change> {

@@ -4,7 +4,7 @@
 
 import { ToolError } from "../core/index.ts";
 import type { DeliveryChannel, ResultEvent } from "../core/index.ts";
-import { releaseFirst } from "./model.ts";
+import { OPERATOR_ORIGIN, releaseFirst } from "./model.ts";
 import type { PromptItem, QueueLimits, QueueState } from "./model.ts";
 import { PromptQueue } from "./queue.ts";
 import type { QueueOptions } from "./queue.ts";
@@ -13,6 +13,8 @@ const TOOL_NAME = "PromptQuery";
 const RELEASE_COMMAND = "release";
 /** Wartość pola `data.kind` zdarzenia niosącego wiadomość Operatora. */
 const OPERATOR_MESSAGE = "operator_message";
+/** Wartość pola `data.kind` zdarzenia niosącego wiadomość koordynatora; nie jest wiadomością Operatora. */
+const ASSISTANT_MESSAGE = "assistant_message";
 const TURN_ID_MAX = 200;
 
 /** Sygnał Code CLI: tura modelu dobiegła końca. */
@@ -29,7 +31,9 @@ type ReleaseReason = "released" | "empty" | "paused" | "not_final" | "turn_used"
 interface ReleasedPrompt {
   id: string;
   content: string;
-  /** Treść z wierszem oznaczającym wiadomość Operatora; ta sama co w zdarzeniu kanału doręczeń. */
+  /** Pochodzenie treści: `operator` albo nazwa narzędzia koordynatora. */
+  origin: string;
+  /** Treść z wierszem oznaczającym nadawcę; ta sama co w zdarzeniu kanału doręczeń. */
   text: string;
   turn_id: string;
   released_at: number;
@@ -79,8 +83,10 @@ function decide(state: QueueState, given: string | undefined, now: number, limit
   return item === null ? idle("empty") : { item, reason: "released", turn, remaining: state.pending.length };
 }
 
+/** Nagłówek odróżnia treść Operatora od treści napisanej przez koordynatora. */
 function operatorText(item: PromptItem): string {
-  return "[Wiadomość Operatora z kolejki, pozycja " + item.id + "]\n" + item.content;
+  const sender = item.origin === OPERATOR_ORIGIN ? "Operatora" : "koordynatora " + item.origin;
+  return "[Wiadomość " + sender + " z kolejki, pozycja " + item.id + "]\n" + item.content;
 }
 
 function releaseEvent(prompt: ReleasedPrompt): ResultEvent {
@@ -97,7 +103,7 @@ function releaseEvent(prompt: ReleasedPrompt): ResultEvent {
     omitted: 0,
     resultPath: prompt.path,
     durationMs: 0,
-    data: { kind: OPERATOR_MESSAGE, origin: "operator", item_id: prompt.id, turn_id: prompt.turn_id, remaining: prompt.remaining, content: prompt.content },
+    data: { kind: prompt.origin === OPERATOR_ORIGIN ? OPERATOR_MESSAGE : ASSISTANT_MESSAGE, origin: prompt.origin, item_id: prompt.id, turn_id: prompt.turn_id, remaining: prompt.remaining, content: prompt.content },
   };
 }
 
@@ -123,6 +129,7 @@ class Releaser implements PromptRelease {
     const released: ReleasedPrompt = {
       id: item.id,
       content: item.content,
+      origin: item.origin,
       text: operatorText(item),
       turn_id: decision.turn,
       released_at: item.closed_at ?? this.#queue.clock.now(),
@@ -143,5 +150,5 @@ function createPromptRelease(options: ReleaseOptions): PromptRelease {
   return new Releaser(options);
 }
 
-export { TOOL_NAME, RELEASE_COMMAND, OPERATOR_MESSAGE, createPromptRelease };
+export { TOOL_NAME, RELEASE_COMMAND, OPERATOR_MESSAGE, ASSISTANT_MESSAGE, createPromptRelease };
 export type { TurnSignal, ReleaseReason, ReleasedPrompt, ReleaseOutcome, PromptRelease, ReleaseOptions };

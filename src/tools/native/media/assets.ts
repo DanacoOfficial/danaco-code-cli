@@ -114,7 +114,8 @@ class AssetStore {
   }
 
   private async verify(feature: string, id: string): Promise<void> {
-    const asset = this.entry(id);
+    const asset = this.manifest.assets.find((item) => item.id === id);
+    if (asset === undefined) throw unavailable(feature, "zasób " + id + " nie występuje w wykazie zasobów");
     const path = join(this.dir, asset.file);
     if (!existsSync(path)) throw unavailable(feature, "brak pliku zasobu " + asset.file);
     const size = statSync(path).size;

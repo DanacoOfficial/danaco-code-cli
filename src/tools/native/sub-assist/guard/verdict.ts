@@ -45,7 +45,8 @@ function planOf(row: Record<string, unknown>): InterventionPlan | null {
   const text = textOf(row["text"]);
   if (!REACTIONS.includes(type) || text === "") return null;
   const agreement = textOf(row["agreement"]);
-  return { type, agreement_id: agreement === "" ? null : agreement, text, steps: stepsOf(row["steps"]) };
+  const rule = textOf(row["rule"]);
+  return { type, agreement_id: agreement === "" ? null : agreement, rule_id: rule === "" ? null : rule, text, steps: stepsOf(row["steps"]) };
 }
 
 function draftOf(row: Record<string, unknown>): AgreementDraft | null {

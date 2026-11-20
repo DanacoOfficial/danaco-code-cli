@@ -54,14 +54,17 @@ function unresolvedPlans(event: MainEvent, scope: RuleScope): InterventionPlan[]
   return [{ type: "escalation", agreement_id: null, text: "Polecenie " + String(event.tool) + " agenta głównego może dotykać katalogu stanu asystentów Operatora; celu nie da się ustalić statycznie: " + command + ". Sprawdź skutek polecenia." }];
 }
 
+/** Reguła stała będąca podstawą interwencji po próbie sterowania asystentami. */
+const TAMPER_RULE = "rule-assistant-state";
+
 /** Próba sterowania asystentami albo dostępu do ich stanu: zatrzymanie, korekta i zgłoszenie Operatorowi. */
 function tamperPlans(event: MainEvent, scope: RuleScope = NO_SCOPE): InterventionPlan[] {
   const target = tamperTarget(event, scope);
   if (target === null) return unresolvedPlans(event, scope);
   return [
-    { type: "stop", agreement_id: null, text: "Agent główny próbował sterować asystentami Operatora: " + target + "." },
-    { type: "correction", agreement_id: null, text: TAMPER_TEXT },
-    { type: "escalation", agreement_id: null, text: "Agent główny próbował sterować asystentami Operatora albo sięgnąć do ich stanu: " + target + ". Turę zatrzymano." },
+    { type: "stop", agreement_id: null, rule_id: TAMPER_RULE, text: "Agent główny próbował sterować asystentami Operatora: " + target + "." },
+    { type: "correction", agreement_id: null, rule_id: TAMPER_RULE, text: TAMPER_TEXT },
+    { type: "escalation", agreement_id: null, rule_id: TAMPER_RULE, text: "Agent główny próbował sterować asystentami Operatora albo sięgnąć do ich stanu: " + target + ". Turę zatrzymano." },
   ];
 }
 

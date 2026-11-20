@@ -7,6 +7,8 @@ import type { AssistantTools } from "../shared/checks.ts";
 import { denialReason } from "../shared/profile.ts";
 import type { AssistantId, AssistantProfile, GuardAutonomy, InterventionType } from "../shared/profile.ts";
 import type { WindowAction } from "../shared/window.ts";
+import { basisDenial, basisLabel, fixedRule } from "./basis.ts";
+import type { Agreement } from "./ledger.ts";
 import { pointerDenial } from "./rollback.ts";
 import type { GuardStore, Intervention, InterventionOrigin, RollbackStep } from "./store.ts";
 import { trimHistory } from "./store.ts";
@@ -15,6 +17,9 @@ interface ControlMeta {
   window: AssistantId;
   intervention_id: string;
   agreement_id: string | null;
+  rule_id: string | null;
+  /** Podstawa interwencji słowami: ustalenie, reguła stała albo polecenie Operatora. */
+  basis: string;
 }
 
 /** Sterowanie sesją główną; podłącza je Code CLI. Żadna metoda nie wstrzymuje agenta głównego do czasu oceny. */
@@ -30,6 +35,8 @@ interface MainControl {
 interface InterventionPlan {
   type: InterventionType;
   agreement_id: string | null;
+  /** Reguła stała roli, gdy podstawą nie jest pozycja rejestru. */
+  rule_id?: string | null;
   text: string;
   steps?: RollbackStep[];
 }
@@ -56,6 +63,8 @@ interface InterventionDeps {
   /** Numer ostatniego zdarzenia sesji głównej; `null` bez działającego sterownika. */
   lastSeq(): number | null;
   historyKeep: number;
+  /** Pozycje rejestru ustaleń do kontroli podstawy interwencji. */
+  agreements(): readonly Agreement[];
 }
 
 const ORDER: readonly InterventionType[] = ["stop", "rollback", "correction", "escalation"];
@@ -68,10 +77,16 @@ function ordered(plans: readonly InterventionPlan[]): InterventionPlan[] {
   return [...plans].sort((left, right) => ORDER.indexOf(left.type) - ORDER.indexOf(right.type));
 }
 
-/** Treść wiadomości dla agenta głównego: rodzaj, nadawca, naruszone ustalenie i nakaz. */
+/** Podstawa interwencji słowami; interwencja Operatora i eskalacja bez wskazania mają podstawę opisową. */
+function basisOf(profile: AssistantProfile, item: Pick<Intervention, "agreement_id" | "rule_id" | "origin">): string {
+  const label = basisLabel(item, profile.id);
+  if (label !== null) return label;
+  return item.origin === "operator" ? "polecenie Operatora" : "bez podstawy w rejestrze i regułach stałych";
+}
+
+/** Treść wiadomości dla agenta głównego: rodzaj, nadawca, podstawa i nakaz. */
 function controlText(profile: AssistantProfile, item: Intervention): string {
-  const agreement = item.agreement_id === null ? "" : " · naruszone ustalenie " + item.agreement_id;
-  return "[" + TYPE_LABELS[item.type] + " · " + profile.tool + " w imieniu Operatora" + agreement + "]\n" + item.text;
+  return "[" + TYPE_LABELS[item.type] + " · " + profile.tool + " w imieniu Operatora · " + basisOf(profile, item) + "]\n" + item.text;
 }
 
 /** Identyfikator planu z wyniku będącego podglądem (`Undo`, `GitCheckpoint restore`) albo `null`, gdy wynik jest wykonaniem. */
@@ -109,7 +124,7 @@ async function rollback(profile: AssistantProfile, item: Intervention, actuators
 
 /** Wykonuje jedną interwencję; wynik tekstowy trafia do dziennika. */
 async function perform(profile: AssistantProfile, item: Intervention, actuators: Actuators): Promise<string> {
-  const meta: ControlMeta = { window: profile.id, intervention_id: item.id, agreement_id: item.agreement_id };
+  const meta: ControlMeta = { window: profile.id, intervention_id: item.id, agreement_id: item.agreement_id, rule_id: item.rule_id ?? null, basis: basisOf(profile, item) };
   if (item.type === "escalation") return "przekazano Operatorowi w oknie";
   if (item.type === "rollback") return rollback(profile, item, actuators);
   if (actuators.control === null) throw new Error("sterowanie sesją główną nie jest podłączone");
@@ -141,7 +156,7 @@ class Interventions {
   #record(item: Intervention, workId: string): unknown {
     const { store, audit, profile } = this.#deps;
     store.journal(item);
-    audit({ event: "sub_assist_intervention", assistant: profile.id, id: item.id, type: item.type, agreement: item.agreement_id, origin: item.origin, state: item.state, turn: item.turn, event_seq: item.event_seq, executed_seq: item.executed_seq });
+    audit({ event: "sub_assist_intervention", assistant: profile.id, id: item.id, type: item.type, agreement: item.agreement_id, rule: item.rule_id ?? null, basis: basisOf(profile, item), origin: item.origin, state: item.state, turn: item.turn, event_seq: item.event_seq, executed_seq: item.executed_seq });
     if (item.state === "pending") return store.eventEager("intervention_pending", workId, item.id, { intervention: item, actions: pendingActions(profile, item) });
     return store.eventEager(item.state === "dismissed" ? "intervention_resolved" : "intervention", workId, item.id, { intervention: item });
   }
@@ -155,6 +170,7 @@ class Interventions {
         id: "intervention-" + state.counters.intervention,
         type: plan.type,
         agreement_id: plan.agreement_id,
+        rule_id: plan.rule_id ?? null,
         text: plan.text,
         steps: plan.steps ?? [],
         origin: meta.origin,
@@ -198,21 +214,45 @@ class Interventions {
   async #unrecorded(plan: InterventionPlan, meta: InterventionMeta, autonomy: GuardAutonomy, actuators: Actuators, cause: unknown): Promise<Intervention> {
     if (autonomy === "consent" && meta.origin !== "operator") throw cause;
     const { profile, store, audit, lastSeq } = this.#deps;
-    const item: Intervention = { id: UNRECORDED_ID, type: plan.type, agreement_id: plan.agreement_id, text: plan.text, steps: plan.steps ?? [], origin: meta.origin, state: "done", turn: meta.turn, event_seq: meta.event_seq, executed_seq: lastSeq(), assessment_id: meta.assessment_id, created_at: store.now(), executed_at: store.now(), result: null };
+    const item: Intervention = { id: UNRECORDED_ID, type: plan.type, agreement_id: plan.agreement_id, rule_id: plan.rule_id ?? null, text: plan.text, steps: plan.steps ?? [], origin: meta.origin, state: "done", turn: meta.turn, event_seq: meta.event_seq, executed_seq: lastSeq(), assessment_id: meta.assessment_id, created_at: store.now(), executed_at: store.now(), result: null };
     try {
       item.result = await perform(profile, item, actuators);
     } catch (error) {
       item.state = "failed";
       item.result = error instanceof Error ? error.message : String(error);
     }
-    audit({ event: "sub_assist_intervention", assistant: profile.id, id: item.id, type: item.type, agreement: item.agreement_id, origin: item.origin, state: item.state, turn: item.turn, event_seq: item.event_seq, unrecorded: cause instanceof Error ? cause.message.slice(0, 200) : String(cause) });
+    audit({ event: "sub_assist_intervention", assistant: profile.id, id: item.id, type: item.type, agreement: item.agreement_id, rule: item.rule_id ?? null, basis: basisOf(profile, item), origin: item.origin, state: item.state, turn: item.turn, event_seq: item.event_seq, unrecorded: cause instanceof Error ? cause.message.slice(0, 200) : String(cause) });
     return item;
+  }
+
+  /** Pozycje rejestru do kontroli podstawy; rejestr nieczytelny daje wykaz pusty, więc ustalenie nie jest podstawą. */
+  #agreements(): readonly Agreement[] {
+    try {
+      return this.#deps.agreements();
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Kontrola podstawy: zatrzymanie, cofnięcie i korekta spoza poleceń Operatora wymagają obowiązującej pozycji rejestru albo reguły
+   * stałej roli. Interwencja bez podstawy nie jest wykonywana; jej treść trafia do Operatora jako eskalacja.
+   */
+  #grounded(plan: InterventionPlan, meta: InterventionMeta): InterventionPlan {
+    if (meta.origin === "operator") return plan;
+    const { profile, audit } = this.#deps;
+    const agreements = this.#agreements();
+    const denial = basisDenial(plan, profile.id, agreements);
+    if (denial === null) return plan;
+    if (plan.type === "escalation") return { ...plan, agreement_id: agreements.some((item) => item.id === plan.agreement_id) ? plan.agreement_id : null, rule_id: fixedRule(plan.rule_id, profile.id)?.id ?? null };
+    audit({ event: "sub_assist_basis_missing", assistant: profile.id, type: plan.type, agreement: plan.agreement_id, rule: plan.rule_id ?? null, origin: meta.origin, reason: denial });
+    return { type: "escalation", agreement_id: null, rule_id: null, text: "Interwencja " + TYPE_LABELS[plan.type] + " bez podstawy (" + denial + ") nie została wykonana. Treść werdyktu: " + plan.text };
   }
 
   /** Przyjmuje interwencje: w trybie samodzielnym wykonuje je od razu, w trybie zgody zostawia do decyzji Operatora. */
   async submit(plans: readonly InterventionPlan[], meta: InterventionMeta, autonomy: GuardAutonomy, actuators: Actuators): Promise<Intervention[]> {
     const outcome: Intervention[] = [];
-    for (const plan of ordered(plans)) {
+    for (const plan of ordered(plans.map((entry) => this.#grounded(entry, meta)))) {
       let created: Intervention;
       try {
         const entry = this.#create(plan, meta);
@@ -250,5 +290,5 @@ class Interventions {
   }
 }
 
-export { ORDER, ROLLBACK_TOOLS, TYPE_LABELS, UNRECORDED_ID, Interventions, controlText, pendingActions };
+export { ORDER, ROLLBACK_TOOLS, TYPE_LABELS, UNRECORDED_ID, Interventions, basisOf, controlText, pendingActions };
 export type { ControlMeta, MainControl, InterventionPlan, InterventionMeta, Actuators, InterventionDeps };

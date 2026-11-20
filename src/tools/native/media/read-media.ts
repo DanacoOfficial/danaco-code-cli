@@ -2,12 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 
+import { rmSync } from "node:fs";
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
 import type { MediaBackends, MediaProbe, StreamInfo, TimeRange } from "./backends/types.ts";
 import type { CachedResult } from "./cache.ts";
 import { decimal, formatSeconds, writeArea, writeAreaText } from "./common.ts";
 import type { InputFile } from "./common.ts";
+import { AREA } from "./settings.ts";
 import type { MediaSettings } from "./settings.ts";
 import { segmentLines, toSrt, transcribe } from "./transcript.ts";
 import type { Transcript } from "./transcript.ts";
@@ -95,7 +97,7 @@ function videoOptions(input: Record<string, unknown>, settings: MediaSettings): 
 }
 
 /** Zapisuje klatki kluczowe w katalogu sesji i rozpoznaje na nich tekst. */
-async function collectFrames(context: ToolContext, backends: MediaBackends, file: InputFile, key: string, options: VideoOptions): Promise<FrameNote[]> {
+async function collectFrames(context: ToolContext, backends: MediaBackends, file: InputFile, key: string, options: VideoOptions, timeoutMs: number): Promise<FrameNote[]> {
   const decode = await backends.decode();
   const frames: FrameNote[] = [];
   await decode.keyframes(
@@ -107,7 +109,7 @@ async function collectFrames(context: ToolContext, backends: MediaBackends, file
       context.emit("Klatka " + (frames.length + 1) + ": " + formatSeconds(frame.timeS));
       const note: FrameNote = { timeS: frame.timeS, path, text: "", confidence: 0 };
       if (options.ocr) {
-        const page = await (await backends.ocr()).recognize({ image: frame.jpeg, languages: options.languages, layout: "sparse" });
+        const page = await (await backends.ocr()).recognize({ image: frame.jpeg, languages: options.languages, layout: "sparse", source: "klatki " + formatSeconds(frame.timeS) + " pliku " + file.path, timeoutMs, signal: context.signal });
         if (page.confidence >= FRAME_TEXT_MIN) Object.assign(note, { text: page.text.replace(/\s+/g, " ").trim(), confidence: page.confidence });
       }
       frames.push(note);
@@ -128,13 +130,34 @@ function frameLines(frames: FrameNote[]): string[] {
   return lines;
 }
 
+/** Uszkodzenie widoczne w parametrach pliku wideo: strumień obrazu bez wymiarów. */
+function requireVideo(file: InputFile, probe: MediaProbe): void {
+  const video = probe.streams.filter((stream) => stream.kind === "video");
+  if (video.length === 0) throw new ToolError("no_video", "Plik " + file.path + " nie zawiera obrazu.", "Samą ścieżkę dźwiękową czyta polecenie audio.");
+  if (video.every((stream) => (stream.width ?? 0) === 0 || (stream.height ?? 0) === 0)) throw new ToolError("decode_failed", "Plik " + file.path + " jest uszkodzony: strumień obrazu bez wymiarów.", "Stan pliku podaje polecenie info.");
+}
+
+/** Klatki i transkrypcja; błąd w trakcie usuwa pliki pochodne zapisane w katalogu sesji. */
+async function videoParts(context: ToolContext, backends: MediaBackends, file: InputFile, key: string, options: VideoOptions, settings: MediaSettings, hasAudio: boolean): Promise<{ frames: FrameNote[]; transcript: Transcript | null }> {
+  try {
+    const frames = await collectFrames(context, backends, file, key, options, settings.ocrPageTimeoutMs);
+    if (frames.length === 0 && options.startS === 0 && !context.signal.aborted) throw new ToolError("decode_failed", "Plik " + file.path + " jest uszkodzony: nie udało się zdekodować żadnej klatki obrazu.", "Stan pliku podaje polecenie info.");
+    const transcript = options.transcribe && hasAudio && !context.signal.aborted ? await transcribeFile(context, backends, file, options, settings) : null;
+    return { frames, transcript };
+  } catch (error) {
+    rmSync(context.session.path(AREA, "video", key), { recursive: true, force: true });
+    throw error;
+  }
+}
+
 /** Wynik polecenia `video`: metadane, klatki kluczowe z tekstem, transkrypcja ścieżki dźwiękowej. */
 async function videoResult(context: ToolContext, backends: MediaBackends, file: InputFile, key: string, options: VideoOptions, settings: MediaSettings): Promise<CachedResult> {
   const probe = await (await backends.decode()).probe(file.path);
-  if (!probe.streams.some((stream) => stream.kind === "video")) throw new ToolError("no_video", "Plik " + file.path + " nie zawiera obrazu.", "Samą ścieżkę dźwiękową czyta polecenie audio.");
-  const frames = await collectFrames(context, backends, file, key, options);
+  requireVideo(file, probe);
   const hasAudio = probe.streams.some((stream) => stream.kind === "audio");
-  const transcript = options.transcribe && hasAudio && !context.signal.aborted ? await transcribeFile(context, backends, file, options, settings) : null;
+  // Dostępność modułów jest sprawdzana przed zapisem pierwszej klatki w katalogu sesji.
+  await backends.require?.([...(options.ocr ? ["ocr"] : []), ...(options.transcribe && hasAudio ? ["speech"] : [])]);
+  const { frames, transcript } = await videoParts(context, backends, file, key, options, settings, hasAudio);
   const details = writeAreaText(context, "video/" + key + "/video.json", JSON.stringify({ probe, frames, transcript }));
   const lines = [probeText(probe), "Klatki kluczowe: " + frames.length + (frames.length > 0 ? " w " + context.session.path("media", "video", key) : "") + ", szczegóły: " + details];
   const texts = frameLines(frames);

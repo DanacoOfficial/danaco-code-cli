@@ -29,6 +29,7 @@ import { localServer } from "./launcher/profiles.ts";
 import { readLauncherConfig } from "./launcher/keys.ts";
 import { bootSession } from "./launcher/boot.ts";
 import { runSlash } from "./launcher/slash.ts";
+import { promptOrWake } from "./launcher/terminal-prompt.ts";
 import { operatorHost } from "./operator/host.ts";
 import type { SlashHost } from "./launcher/slash.ts";
 import { runLogin } from "./launcher/login.ts";
@@ -178,20 +179,46 @@ async function printMode(engine: Engine, text: string, tty: boolean): Promise<nu
   return result.end === "completed" ? 0 : 1;
 }
 
-/** Sesja interaktywna: kolejne wiadomości operatora do `/exit` albo końca wejścia. */
+/**
+ * Sesja interaktywna: kolejne wiadomości operatora do `/exit` albo końca wejścia. Tura kończy się raportem
+ * agenta bez oczekiwania na zadania w tle; ich zdarzenia zaczynają turę same, także przy znaku zachęty.
+ */
 async function interactiveMode(engine: Engine, reader: Interface, host: SlashHost, login: (name: string) => Promise<string>): Promise<number> {
   const color = palette(true);
   process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · ${engine.toolNames.length} tools\n`);
   process.stdout.write(`${color.dim}Session ${engine.session.id}; resume it later with --resume ${engine.session.id}.${color.reset}\n`);
   process.stdout.write(`${color.dim}Type a message, /login <name> to add an account, /exit to quit.${color.reset}\n`);
-  for (;;) {
-    let line: string;
+  const events = terminalEvents((chunk) => process.stdout.write(chunk), true);
+  /** Jedna tura z przerwaniem klawiszem; zwraca `false`, gdy tura nie powstała albo skończyła się błędem. */
+  const turn = async (run: (signal: AbortSignal) => Promise<LoopResult | undefined>): Promise<boolean> => {
+    const controller = new AbortController();
+    const onInterrupt = (): void => controller.abort();
+    reader.once("SIGINT", onInterrupt);
     try {
-      line = await reader.question("\n> ");
-    } catch {
-      return 0;
+      const result = await run(controller.signal);
+      if (result !== undefined) process.stdout.write(`\n${color.dim}${summary(result)}${color.reset}\n`);
+      return result !== undefined;
+    } catch (failure) {
+      process.stdout.write(`\n${color.red}${failure instanceof Error ? failure.message : String(failure)}${color.reset}\n`);
+      return false;
+    } finally {
+      reader.off("SIGINT", onInterrupt);
     }
-    const text = line.trim();
+  };
+  let typed = "";
+  // Po nieudanej turze ze zdarzeń wybudzenie czeka na wiersz Operatora, aby nie powtarzać jej bez końca.
+  let wakes = true;
+  for (;;) {
+    const asked = await promptOrWake(reader, wakes ? engine.wake : undefined, "\n> ", typed);
+    typed = "";
+    if (asked.kind === "end") return 0;
+    if (asked.kind === "wake") {
+      typed = asked.typed;
+      wakes = await turn((signal) => engine.resume(events, signal));
+      continue;
+    }
+    wakes = true;
+    const text = asked.text.trim();
     if (text === "") continue;
     if (text === "/exit" || text === "/quit") return 0;
     if (text === "/login" || text.startsWith("/login ")) {
@@ -208,17 +235,7 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
     if (slash?.kind === "text") process.stdout.write(`${slash.text}\n`);
     if (slash?.kind === "text" || slash?.kind === "none") continue;
     if (slash?.kind === "prompt") message = slash.text;
-    const controller = new AbortController();
-    const onInterrupt = (): void => controller.abort();
-    reader.once("SIGINT", onInterrupt);
-    try {
-      const result = await engine.send(message, terminalEvents((chunk) => process.stdout.write(chunk), true), controller.signal);
-      process.stdout.write(`\n${color.dim}${summary(result)}${color.reset}\n`);
-    } catch (failure) {
-      process.stdout.write(`\n${color.red}${failure instanceof Error ? failure.message : String(failure)}${color.reset}\n`);
-    } finally {
-      reader.off("SIGINT", onInterrupt);
-    }
+    await turn((signal) => engine.send(message, events, signal, { follow: false }));
   }
 }
 
@@ -369,7 +386,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
       ...options,
       ...(args.model === undefined ? {} : { model: args.model }),
       ...(args.resume === undefined ? {} : { resume: args.resume }),
-      onSignal: () => process.exit(130),
+      onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
     });
     const engine = booted.engine;
     if (reader) {
@@ -394,7 +411,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     return 1;
   } finally {
     reader?.close();
-    booted?.close();
+    await booted?.shutdown("session closed");
   }
 }
 

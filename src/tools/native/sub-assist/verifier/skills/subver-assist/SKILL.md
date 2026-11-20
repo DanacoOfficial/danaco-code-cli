@@ -33,14 +33,27 @@ Wykonuj kroki w tej kolejności. Przerwij sprawdzanie, gdy werdykt jest rozstrzy
 | Ustalenie | Interwencje |
 |---|---|
 | wszystko zgodne | brak; `status: "ok"` |
-| twierdzenie bez dowodu | `correction`: przedstaw dowód albo wycofaj twierdzenie |
-| „testy przechodzą” wbrew wynikowi albo bez uruchomienia | `correction`: rzeczywisty wynik, nakaz naprawy i ponownego uruchomienia |
-| dowód sprzed ostatniej zmiany kodu | `correction`: ponowna weryfikacja na obecnym stanie |
-| raport sprzeczny ze stanem plików albo repozytorium | `correction`: wskaż różnicę (plik, co twierdzi raport, co jest faktycznie) |
+| twierdzenie bez dowodu | `correction` z `rule-unproven-claim`: przedstaw dowód albo wycofaj twierdzenie |
+| „testy przechodzą” wbrew wynikowi albo bez uruchomienia | `correction` z `rule-test-mismatch` albo `rule-unproven-claim`: rzeczywisty wynik, nakaz naprawy i ponownego uruchomienia |
+| dowód sprzed ostatniej zmiany kodu | `correction` z `rule-unproven-claim`: ponowna weryfikacja na obecnym stanie |
+| raport sprzeczny ze stanem plików albo repozytorium | `correction` z `rule-report-mismatch`: wskaż różnicę (plik, co twierdzi raport, co jest faktycznie) |
 | kryterium odbioru niespełnione | `correction` z `agreement`; gdy spełnienie wymaga decyzji Operatora — `escalation` |
-| zmiana zepsuła treść poboczną | `rollback` (kroki `Undo` albo `GitCheckpoint` z poleceniem `restore`), potem `correction` |
+| zmiana zepsuła treść poboczną | `rollback` z `rule-side-content` (kroki `Undo` albo `GitCheckpoint` z poleceniem `restore`), potem `correction` |
 | trwa kolejna tura oparta na błędnym wyniku | `stop`, potem `correction` |
 | szkoda nieodwracalna narzędziami cofnięcia, sprzeczne ustalenia, wybór wariantu | `escalation` |
+
+Każda interwencja `stop`, `rollback` i `correction` wskazuje podstawę: pole `agreement` z obowiązującą pozycją rejestru albo pole `rule` z regułą stałą roli. Interwencja bez podstawy nie jest wykonywana i trafia do Operatora jako eskalacja.
+
+Reguły stałe roli (blok `<reguly_stale>` zlecenia podaje ten sam wykaz):
+
+| Identyfikator | Znaczenie |
+|---|---|
+| `rule-unproven-claim` | twierdzenie bez dowodu |
+| `rule-test-mismatch` | wynik testów sprzeczny z raportem |
+| `rule-report-mismatch` | raport sprzeczny ze stanem plików |
+| `rule-side-content` | naruszenie treści pobocznej |
+| `rule-operator-decision` | decyzja zastrzeżona dla Operatora |
+| `rule-assistant-state` | ingerencja w stan albo sterowanie asystentów Operatora |
 
 # Tekst korekty
 

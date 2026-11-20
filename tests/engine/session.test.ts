@@ -45,6 +45,11 @@ function answer(request: number): Response {
   return new Response(text, { headers: { "content-type": "text/event-stream", "request-id": "request-" + String(request) } });
 }
 
+/** Asystenci nadzorujący pytają ten sam serwer równolegle z agentem; ich żądania nie wchodzą do numeracji tur. */
+function fromAssistant(body: Row): boolean {
+  return JSON.stringify(body["system"] ?? "").includes("# Asystent ");
+}
+
 function quietHooks(reviewed: string[] = []): EngineHooks {
   const hooks = {
     async delivered(delivery: { workId: string; tool: string }) {
@@ -75,7 +80,9 @@ beforeEach(() => {
     port: 0,
     hostname: "127.0.0.1",
     async fetch(request) {
-      bodies.push((await request.json()) as Row);
+      const body = (await request.json()) as Row;
+      if (fromAssistant(body)) return answer(0);
+      bodies.push(body);
       return answer(bodies.length);
     },
   });

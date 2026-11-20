@@ -129,6 +129,12 @@
       "source": "terminal/README.md"
     },
     {
+      "name": "DANACO_TOOLS_TERMINAL_ISOLATION",
+      "default": "auto",
+      "description": "izolacja procesu polecenia od katalogów stanu Operatora: `auto` (włączona, gdy samosprawdzenie rdzenia ją potwierdziło), `on` (wymagana; bez niej polecenie kończy się `ERR isolation_unavailable`), `off` (wyłączona)",
+      "source": "terminal/README.md"
+    },
+    {
       "name": "DANACO_TOOLS_TERMINAL_MAX_CPU_S",
       "default": "0 (brak)",
       "description": "limity zasobów każdego polecenia; parametr agenta może je tylko zmniejszyć",

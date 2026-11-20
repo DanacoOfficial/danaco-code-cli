@@ -10,6 +10,7 @@ import type { Command, CommandContext, CommandEffect } from "../commands/index.t
 import type { Engine } from "../engine/index.ts";
 import type { OperatorHost } from "../operator/host.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
+import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
 
 interface SlashRegistry {
   list(): Command[];
@@ -75,6 +76,8 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
   const permitted = applyPermissionEffect(host, effect);
   if (permitted !== undefined) return permitted;
   if (effect.kind === "quit") return { kind: "quit" };
+  const panel = workPanelAction(effect);
+  if (panel !== undefined) return { kind: "text", text: sessionWorkPanel(host.engine.session.dir, panel, Date.now()).text };
   if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? "Operator commands are not available in this session." };
   if (effect.kind === "setModel") {
     host.engine.setModel(effect.model);

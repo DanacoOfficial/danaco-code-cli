@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { ToolError } from "../../core/index.ts";
-import type { Clock, SessionAccess } from "../../core/index.ts";
+import { mkdirSync } from "node:fs";
+import { ToolError, sealedFile } from "../../core/index.ts";
+import type { Clock, SealedFile, SessionAccess } from "../../core/index.ts";
 import { unblocked, withFileLock } from "../shared/lock.ts";
 import type { LockOptions, RetryOptions } from "../shared/lock.ts";
 import type { InterventionType } from "../shared/profile.ts";
@@ -149,19 +149,19 @@ function emptyLedger(): LedgerState {
 /** Rejestr ustaleń sesji: wspólny plik danych obu asystentów nadzorujących; zapis atomowy pod blokadą. */
 class LedgerStore implements LedgerReader {
   readonly path: string;
-  readonly #session: SessionAccess;
   readonly #clock: Clock;
   readonly #lock: RetryOptions;
   readonly #lockPath: string;
-  #cache: { stamp: string; state: LedgerState } | null = null;
+  readonly #sealed: SealedFile;
+  #cache: { text: string; state: LedgerState } | null = null;
 
   constructor(session: SessionAccess, clock: Clock, lock: Pick<LockOptions, "timeoutMs" | "staleMs">) {
-    this.#session = session;
     this.#clock = clock;
     mkdirSync(session.path(AREA, LEDGER_DIRECTORY), { recursive: true, mode: 0o700 });
     this.path = session.path(AREA, LEDGER_DIRECTORY, LEDGER_FILE);
     this.#lockPath = session.path(AREA, LEDGER_DIRECTORY, "ledger.lock");
     this.#lock = { ...lock, now: () => clock.now(), clock };
+    this.#sealed = sealedFile(session, AREA + "/" + LEDGER_DIRECTORY + "/" + LEDGER_FILE);
   }
 
   /** Zmiana rejestru z ponawianiem asynchronicznym, gdy blokadę trzyma inny proces. */
@@ -169,19 +169,19 @@ class LedgerStore implements LedgerReader {
     return unblocked(this.#lock, () => change(this));
   }
 
+  /** Rejestr po weryfikacji pieczęci; plik zmieniony poza uprawnionym kodem jest zastępowany wersją zapieczętowaną. */
   read(): LedgerState {
-    if (!existsSync(this.path)) return emptyLedger();
-    const stat = statSync(this.path);
-    const stamp = stat.mtimeMs + ":" + stat.size + ":" + stat.ino;
-    if (this.#cache?.stamp === stamp) return structuredClone(this.#cache.state);
+    const text = this.#sealed.read();
+    if (text === null) return emptyLedger();
+    if (this.#cache?.text === text) return structuredClone(this.#cache.state);
     let state: LedgerState;
     try {
-      state = JSON.parse(readFileSync(this.path, "utf8")) as LedgerState;
+      state = JSON.parse(text) as LedgerState;
       if (state.version !== 1 || !Array.isArray(state.agreements)) throw new Error("wersja");
     } catch {
       throw new ToolError("state_corrupt", "Plik rejestru ustaleń jest uszkodzony: " + this.path + ".", "Przenieś plik w inne miejsce, aby rozpocząć od rejestru pustego.");
     }
-    this.#cache = { stamp, state };
+    this.#cache = { text, state };
     return structuredClone(state);
   }
 
@@ -195,7 +195,7 @@ class LedgerStore implements LedgerReader {
     return withFileLock(this.#lockPath, this.#lock, () => {
       const state = this.read();
       const outcome = change(state, this.#clock.now());
-      this.#session.write(AREA + "/" + LEDGER_DIRECTORY + "/" + LEDGER_FILE, JSON.stringify(state, null, 1) + "\n");
+      this.#sealed.write(JSON.stringify(state, null, 1) + "\n");
       this.#cache = null;
       return outcome;
     });

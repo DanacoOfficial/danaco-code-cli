@@ -99,7 +99,7 @@ function screened(plans: readonly InterventionPlan[], scope: RollbackScope, deni
     const reason = steps.map((step) => rangeDenial(step, scope)).find((item) => item !== null) ?? null;
     if (reason === null) return { ...plan, steps: steps.map((step) => bounded(step, scope)) };
     denied(reason);
-    return { type: "escalation", agreement_id: plan.agreement_id, text: "Odrzucono cofnięcie: " + reason + ". Treść interwencji: " + plan.text };
+    return { type: "escalation", agreement_id: plan.agreement_id, rule_id: plan.rule_id ?? null, text: "Odrzucono cofnięcie: " + reason + ". Treść interwencji: " + plan.text };
   });
 }
 

@@ -60,6 +60,24 @@ interface OperatorEvent extends EventBase {
   data?: unknown;
 }
 
+/** Wiadomość asystenta bocznego dla agenta; nie jest wiadomością Operatora. */
+interface AssistantEvent extends EventBase {
+  type: "assistant";
+  actor: string;
+  chars: number;
+  messagePath: string;
+  data?: unknown;
+}
+
+/** Eskalacja do Operatora; Code CLI nie przekazuje jej agentowi. */
+interface EscalationEvent extends EventBase {
+  type: "escalation";
+  role: "operator";
+  topic: string;
+  chars: number;
+  data?: unknown;
+}
+
 type DefinitionReason = "first_call" | "invalid_arguments" | "explicit" | "compaction";
 
 /** Schemat i skill narzędzia doręczane na żądanie; `id` to identyfikator zadania albo `definition-N`. */
@@ -73,7 +91,7 @@ interface DefinitionEvent extends EventBase {
   skill: boolean;
 }
 
-type DeliveryEvent = ResultEvent | TimerEvent | StatusEvent | NoticeEvent | OperatorEvent | DefinitionEvent;
+type DeliveryEvent = ResultEvent | TimerEvent | StatusEvent | NoticeEvent | OperatorEvent | DefinitionEvent | EscalationEvent | AssistantEvent;
 
 interface DeliveryChannel {
   deliver(event: DeliveryEvent): void;
@@ -95,6 +113,7 @@ interface Receipt {
 interface OperatorMessage {
   id: string;
   text: string;
+  actor?: string;
   tool?: string;
   command?: string | null;
   messagePath?: string;
@@ -116,6 +135,8 @@ function statusText(event: Omit<StatusEvent, "text">): string {
 
 function eventHeading(event: DeliveryEvent): string {
   if (event.type === "operator") return "Operator " + event.id;
+  if (event.type === "assistant") return "Asystent " + event.actor + " " + event.id;
+  if (event.type === "escalation") return "Eskalacja do Operatora " + event.id + " [" + event.topic + "]";
   if (event.type === "notice") return label(event) + " [" + (event.topic === "" ? "notice" : event.topic) + "]";
   if (event.type === "definition") return event.id + " " + event.tool + " [definicja]";
   if (event.type !== "result") return "";
@@ -124,4 +145,4 @@ function eventHeading(event: DeliveryEvent): string {
 }
 
 export { timerText, statusText, eventHeading };
-export type { ResultEvent, TimerEvent, StatusEvent, NoticeEvent, OperatorEvent, DefinitionEvent, DefinitionReason, OperatorMessage, DeliveryEvent, DeliveryChannel, Receipt };
+export type { ResultEvent, TimerEvent, StatusEvent, NoticeEvent, OperatorEvent, DefinitionEvent, EscalationEvent, AssistantEvent, DefinitionReason, OperatorMessage, DeliveryEvent, DeliveryChannel, Receipt };

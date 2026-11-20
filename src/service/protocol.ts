@@ -253,7 +253,7 @@ interface ToolDeliveryRow {
   work_id: string;
   tool: string;
   command: string | null;
-  event: "result" | "timer" | "status" | "notice" | "operator" | "definition";
+  event: "result" | "timer" | "status" | "notice" | "operator" | "definition" | "escalation" | "assistant";
   view_kind: string;
   state?: string;
   is_error?: boolean;

@@ -7,7 +7,7 @@ import { tools as debugTools } from "./agents/debug/index.ts";
 import { tools as agentsTools } from "./agents/index.ts";
 import { disarmSession, tools as orchestrationTools } from "./agents/orchestration/index.ts";
 import { tools as reviewTools } from "./agents/review/index.ts";
-import { Executor, OPERATOR_RESULTS_DIRECTORY, ToolRegistry, systemClock } from "./core/index.ts";
+import { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_AREA, ToolRegistry, systemClock } from "./core/index.ts";
 import type { Clock, DeliveryChannel, DeliveryEvent, EnvSource, PermissionDecision, PermissionRequest, Receipt, SecretsGuard, ToolDefinition } from "./core/index.ts";
 import { tools as cronTools } from "./cron/index.ts";
 import { tools as deleteTools } from "./files/delete/index.ts";
@@ -18,7 +18,7 @@ import { tools as codeTools } from "./lsp/code/index.ts";
 import { api as lspApi, tools as lspTools } from "./lsp/index.ts";
 import { tools as mediaTools } from "./media/index.ts";
 import { tools as programsTools } from "./programs/index.ts";
-import { AREA as QUEUE_AREA, PromptQueue, createPromptRelease, tools as promptQueryTools } from "./prompt-query/index.ts";
+import { AREA as QUEUE_AREA, ASSISTANT_MESSAGE, PromptQueue, createPromptRelease, tools as promptQueryTools } from "./prompt-query/index.ts";
 import type { PromptRelease } from "./prompt-query/index.ts";
 import { SAFETY_AREA, onRestored, tools as safetyTools } from "./safety/index.ts";
 import { RelayChannel, contextualServices, permissionsPreview, toolsCatalog } from "./services.ts";
@@ -34,6 +34,7 @@ import type { AssistantModel, GuardSchedule, MainContextProvider, MainControl, M
 import { tools as dispatchTools } from "./tasks/dispatch/index.ts";
 import { tools as tasksTools } from "./tasks/index.ts";
 import { tools as terminalTools } from "./terminal/index.ts";
+import { readTerminalSettings } from "./terminal/settings.ts";
 import { createWorkHost, tools as workTools } from "./terminal/work/index.ts";
 import type { WorkHost } from "./terminal/work/index.ts";
 import { tools as verifyTools } from "./verify/index.ts";
@@ -73,15 +74,13 @@ const SESSION_AREAS: readonly string[] = ["session/workspace", "session/checkpoi
  * Obszary katalogu sesji ze stanem Operatora (kolejka, asystenci boczni, wyniki wywołań z rolą Operatora, przestrzeń robocza, punkty kontrolne) oraz magazyn migawek,
  * dziennik i kosz warstwy safety: agent nie czyta ich ani nie zapisuje narzędziami plików i terminalem.
  */
-const OPERATOR_AREAS: readonly string[] = [QUEUE_AREA, ASSIST_AREA, OPERATOR_RESULTS_DIRECTORY, SAFETY_AREA, ...SESSION_AREAS];
+const OPERATOR_AREAS: readonly string[] = [QUEUE_AREA, ASSIST_AREA, OPERATOR_RESULTS_DIRECTORY, SEAL_AREA, SAFETY_AREA, ...SESSION_AREAS];
 const PROTECTED_VARIABLE = "DANACO_TOOLS_FILES_PATHS_PROTECTED";
 /** Obszar stanu programu i narzędzie odczytu, które po przywróceniu pliku przez Undo odświeża terminy albo tablicę zadań. */
 const RESTORE_REFRESH: ReadonlyArray<[string, string]> = [
   ["cron", "CronList"],
   ["tasks", "TaskList"],
 ];
-/** Narzędzie, którego polecenia Operatora asystenci boczni wykonują w jego imieniu. */
-const QUEUE_TOOL = "PromptQuery";
 const MINUTE_MS = 60_000;
 
 interface NativeOptions {
@@ -111,7 +110,10 @@ interface Native {
   work: WorkHost;
   /** Przyjmuje wywołanie narzędzia i wraca natychmiast; wynik nadejdzie zdarzeniem kanału doręczeń. */
   submit(tool: string, input: unknown): Receipt;
-  /** Polecenie wpisane przez Operatora w Code CLI albo oknie bocznym: wywołanie z rolą Operatora rdzenia. Nigdy dla wywołań modelu. */
+  /**
+   * Polecenie wpisane przez Operatora w Code CLI albo oknie bocznym: wywołanie z rolą Operatora rdzenia. Nigdy dla wywołań modelu:
+   * wywołania narzędzi zgłaszane przez model asystenta bocznego dostają wyłącznie upoważnienie `assistant` z nazwą asystenta.
+   */
   operator(tool: string, input: unknown): Receipt;
   /** Czy zadanie przyjęto z rolą Operatora; jego zdarzenia należą do Operatora, nie do kontekstu agenta. */
   isOperatorWork(id: string): boolean;
@@ -132,21 +134,29 @@ function createRegistry(env: EnvSource = {}): ToolRegistry {
   return registry;
 }
 
+/** Ścieżki bezwzględne obszarów stanu Operatora w katalogu sesji. */
+function operatorPaths(env: EnvSource): string[] {
+  const session = (env["DANACO_SESSION"] ?? "").trim();
+  return session === "" ? [] : OPERATOR_AREAS.map((area) => resolve(session, "native", area));
+}
+
 /** Środowisko sesji z obszarami stanu Operatora dopisanymi do ścieżek chronionych strażnicy. */
 function guardedEnv(env: EnvSource): EnvSource {
-  const session = (env["DANACO_SESSION"] ?? "").trim();
-  if (session === "") return env;
-  const areas = OPERATOR_AREAS.map((area) => resolve(session, "native", area));
+  const areas = operatorPaths(env);
+  if (areas.length === 0) return env;
   const current = (env[PROTECTED_VARIABLE] ?? "").split(":").filter((entry) => entry.trim() !== "");
   return { ...env, [PROTECTED_VARIABLE]: [...new Set([...current, ...areas])].join(":") };
 }
 
-/** Kanał wiadomości Operatora: treść wydana przez PromptQuery albo zatwierdzona w SubpromAssist trafia do agenta zdarzeniem `operator`. */
+/** Kanał wiadomości kolejki: treść Operatora (PromptQuery, SubpromAssist) trafia do agenta zdarzeniem `operator`, pozycja dodana przez koordynatora zdarzeniem `assistant`. */
 function operatorChannel(executor: Executor, fallback: DeliveryChannel): DeliveryChannel {
   return {
     deliver(event: DeliveryEvent): void {
       if (event.type !== "result") return fallback.deliver(event);
-      executor.operatorMessage({ id: event.id, text: event.text, tool: event.tool, command: event.command, messagePath: event.resultPath, data: event.data });
+      const message = { id: event.id, text: event.text, tool: event.tool, command: event.command, messagePath: event.resultPath, data: event.data };
+      const data = (event.data ?? {}) as { kind?: unknown; origin?: unknown };
+      if (data.kind === ASSISTANT_MESSAGE && typeof data.origin === "string") executor.assistantMessage({ ...message, actor: data.origin });
+      else executor.operatorMessage(message);
     },
   };
 }
@@ -185,6 +195,18 @@ function guardSchedule(executor: Executor): GuardSchedule {
   };
 }
 
+/** Ostrzeżenia pulpitu `Status` o ochronie stanu Operatora: izolacja poleceń terminala i odrzucone zmiany plików pod pieczęcią. */
+function protectionWarnings(executor: Executor, env: EnvSource): string[] {
+  const found: string[] = [];
+  const status = executor.isolation.current();
+  if (readTerminalSettings(env).isolation === "off") found.push("izolacja terminala wyłączona ustawieniem Operatora; treść kolejki Operatora jest dostępna dla poleceń terminala");
+  else if (status === null) found.push("izolacja terminala: samosprawdzenie w toku");
+  else if (status.state === "unavailable") found.push("izolacja terminala niedostępna (" + status.reason + "); treść kolejki Operatora jest dostępna dla poleceń terminala, integralność zapewnia pieczęć");
+  const rejected = executor.seal.status().violations;
+  if (rejected > 0) found.push("pieczęć stanu Operatora: odrzucone zmiany plików poza uprawnionym kodem: " + rejected);
+  return found;
+}
+
 /** Interfejs Code CLI podany w `options.services`; brak daje `undefined`. */
 function provided<T>(options: NativeOptions, name: string): T | undefined {
   return options.services?.[name] as T | undefined;
@@ -205,7 +227,7 @@ function assistantWiring(options: NativeOptions, executor: Executor, registry: T
     session: executor.session,
     clock: parts.clock,
     submit: (tool, input, role) => {
-      const receipt = executor.submit(tool, input, { ...(role ?? (tool === QUEUE_TOOL ? { role: "operator" } : {})), definition: false });
+      const receipt = executor.submit(tool, input, { ...(role ?? {}), definition: false });
       if (receipt.id !== null) parts.internal.add(receipt.id);
       return receipt;
     },
@@ -242,7 +264,10 @@ function createNative(options: NativeOptions): Native {
     workspace: (host) => createWorkspaceAccess(host),
     definitions: options.definitions ?? true,
     ...(options.plugins === undefined ? {} : { plugins: options.plugins }),
+    hidden: operatorPaths(env),
+    claimSeal: true,
   });
+  void executor.isolation.ready();
   const work = createWorkHost({ executor, channel: relay, env, clock });
   const submit = (tool: string, input: unknown): Receipt => work.submit(tool, input);
   const messages = operatorChannel(executor, relay);
@@ -255,10 +280,14 @@ function createNative(options: NativeOptions): Native {
     return true;
   });
   const stopSignals = executor.onSignal((name) => void assistants.fire(name));
+  const stopSeal = executor.seal.onViolation((violation) => {
+    if (violation.escalate) assistants.integrity({ text: violation.text, file: violation.file, reason: violation.reason, restored: violation.restored, rejected_path: violation.rejectedPath });
+  });
   Object.assign(wired, {
     executor: { submit },
     work,
     tools: toolsCatalog(registry, () => executor.settings.resultLimit),
+    session_warnings: { warnings: () => protectionWarnings(executor, env) },
     ...assistants.services,
   });
   if (options.permissionPreview !== undefined) wired["permissions"] = permissionsPreview(options.permissionPreview);
@@ -280,6 +309,7 @@ function createNative(options: NativeOptions): Native {
       work.monitors.close();
       stopRefresh();
       stopSignals();
+      stopSeal();
       stopTurns?.();
       await assistants.stop();
       disarmSession(executor.session.dir);

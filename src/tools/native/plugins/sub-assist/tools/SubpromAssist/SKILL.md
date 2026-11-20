@@ -160,12 +160,12 @@ bun sub-assist/cli.ts compose "niech poprawi ten test w kronie i nie rusza sched
 bun sub-assist/cli.ts answer "schedule.test.ts"
 bun sub-assist/cli.ts revise "dopisz, że ma pokazać wynik testów"
 bun sub-assist/cli.ts edit "Popraw test harmonogramu." --handoff
-bun sub-assist/cli.ts approve queue --position 1 --queue-command "bun prompt-query/cli.ts"
+bun sub-assist/cli.ts approve queue --position 1
 bun sub-assist/cli.ts approve main
 bun sub-assist/cli.ts reject "nieaktualne"
 ```
 
-Opcje: `--session KATALOG`, `--proposal proposal-N`, `--question question-N`, `--position N`, `--version N`, `--after N`, `--handoff`, `--queue-command POLECENIE`; argument `-` czyta treść ze standardowego wejścia. Kody wyjścia: 0 sukces, 1 błąd polecenia, 2 błędne użycie albo brak terminala.
+Opcje: `--session KATALOG`, `--proposal proposal-N`, `--question question-N`, `--position N`, `--version N`, `--after N`, `--handoff`, `--queue-command POLECENIE` (własny skrypt kolejki zamiast kolejki sesji; bez opcji `approve queue` dodaje pozycję do kolejki sesji); argument `-` czyta treść ze standardowego wejścia. Kody wyjścia: 0 sukces, 1 błąd polecenia, 2 błędne użycie albo brak terminala.
 
 Zmienne Operatora `DANACO_TOOLS_SUB_ASSIST_<NAZWA>`: `CONTENT_MAX` (100000 znaków treści), `PROPOSALS_MAX` (500 propozycji w sesji), `MAIN_CONTEXT_CHARS` (240000), `SIDE_CHARS` (120000), `TOOL_ROUNDS` (8 rund sprawdzeń w turze), `TURN_TIME_S` (300), `LIST_LIMIT` (50), `CLI_QUEUE_COMMAND` (polecenie kolejki dla konsoli). Model asystenta i limit jego odpowiedzi są stałe: nie zmienia ich żaden parametr ani zmienna.
 

@@ -5,8 +5,9 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Executor, ToolRegistry, errorText, launchedByTool } from "../core/index.ts";
-import type { DeliveryChannel, DeliveryEvent, EnvSource, ResultEvent } from "../core/index.ts";
+import { Executor, ToolRegistry, contextual, errorText, launchedByTool } from "../core/index.ts";
+import type { DeliveryChannel, DeliveryEvent, EnvSource, ResultEvent, ToolContext } from "../core/index.ts";
+import { tools as queueTools } from "../prompt-query/index.ts";
 import { tools } from "./index.ts";
 import type { PromptQueuePort, QueuedPrompt } from "./prompt/dispatch.ts";
 import { OperatorGate } from "./shared/access.ts";
@@ -53,9 +54,15 @@ const USAGE = [
   "",
   "Opcje: --session KATALOG, --proposal proposal-N, --question question-N, --position N, --version N, --after N,",
   "       --handoff, --stop, --kind RODZAJ, --rule JSON, --agreement agreement-N, --reason POWÓD, --turn N,",
-  "       --context PLIK.json (kontekst sesji głównej), --queue-command POLECENIE (dodanie do kolejki).",
+  "       --context PLIK.json (kontekst sesji głównej), --queue-command POLECENIE (własne polecenie kolejki zamiast kolejki sesji).",
   "Sesję wskazuje --session albo zmienna DANACO_SESSION. Polecenia wymagają terminala Operatora.",
 ].join("\n");
+
+/** Program i narzędzie kolejki promptów sesji; bez --queue-command zatwierdzona propozycja trafia do niej z rolą Operatora. */
+const QUEUE_PROGRAM = "prompt-query";
+const QUEUE_TOOL = "PromptQuery";
+/** Limit znaków wyjścia polecenia kolejki czytanego po identyfikator pozycji. */
+const QUEUE_OUTPUT_CHARS = 4000;
 
 const COMMON: readonly string[] = ["status", "open", "close", "events"];
 const PROMPT_COMMANDS: readonly string[] = [...COMMON, "compose", "revise", "edit", "approve", "reject", "answer", "list", "show"];
@@ -209,21 +216,37 @@ function words(command: string): string[] {
   return command.split(/\s+/).filter((word) => word !== "");
 }
 
-async function runProcess(argv: string[], stdin: string): Promise<{ code: number; stdout: string }> {
-  const child = Bun.spawn(argv, { stdin: new TextEncoder().encode(stdin), stdout: "pipe", stderr: "inherit" });
-  const stdout = await new Response(child.stdout).text();
-  return { code: await child.exited, stdout };
+/** Proces polecenia kolejki drogą rdzenia (`context.spawn`): proces zadania z limitem wyjścia i zatrzymaniem razem z zadaniem. */
+async function runProcess(context: ToolContext, argv: string[], stdin: string, io: CliIo): Promise<{ code: number; stdout: string }> {
+  const done = await context.spawn({ argv, stdin, captureChars: QUEUE_OUTPUT_CHARS });
+  if (done.stderr.trim() !== "") io.err(done.stderr.trim());
+  return { code: done.exitCode ?? 1, stdout: done.stdout };
 }
 
 /** Kolejka przez polecenie zewnętrzne: `POLECENIE [--position N] add -` z treścią na wejściu. */
-function commandQueue(command: string, io: CliIo): PromptQueuePort {
+function commandQueue(command: string, io: CliIo, context: ToolContext): PromptQueuePort {
   return {
     async add(content, position): Promise<QueuedPrompt> {
       const argv = [...words(command), ...(position === undefined ? [] : ["--position", String(position)]), "add", "-"];
-      const outcome = await (io.run ?? runProcess)(argv, content);
+      const outcome = io.run === undefined ? await runProcess(context, argv, content, io) : await io.run(argv, content);
       const match = /(prompt-\d+)(?: nr (\d+))?/.exec(outcome.stdout);
       if (outcome.code !== 0 || match === null) throw new Error("polecenie kolejki zakończyło się kodem " + outcome.code);
       return { id: match[1] ?? "", number: Number(match[2] ?? 0) };
+    },
+  };
+}
+
+type QueueCall = (input: Record<string, unknown>) => Promise<ResultEvent>;
+
+/** Kolejka sesji przez narzędzie kolejki z rolą Operatora: polecenie wpisał Operator w swoim terminalu. */
+function nativeQueue(call: QueueCall): PromptQueuePort {
+  return {
+    async add(content, position): Promise<QueuedPrompt> {
+      const event = await call({ action: "add", content, ...(position === undefined ? {} : { position }) });
+      const data = (event.data ?? {}) as { items?: string[]; order?: string[] };
+      const id = data.items?.[0];
+      if (event.isError || id === undefined) throw new Error(event.text.split("\n")[0] ?? "kolejka nie przyjęła pozycji");
+      return { id, number: (data.order ?? []).indexOf(id) + 1 };
     },
   };
 }
@@ -241,6 +264,7 @@ const EVENT_LINES: Partial<Record<WindowEvent["type"], (data: Record<string, unk
   trigger_changed: (data) => "[oceny] " + String(data["trigger"]) + (data["trigger"] === "periodic" ? " co " + String(data["every_min"]) + " min" : ""),
   rule_violation: (data) => "[reguła] " + String(data["agreement_id"]) + ": " + String(data["reason"]),
   ledger_changed: (data) => "[rejestr] " + String(data["change"]),
+  integrity_violation: (data) => "[pieczęć] " + String(data["text"]),
 };
 
 function eventLine(event: WindowEvent): string | null {
@@ -266,11 +290,11 @@ function terminalWindow(io: CliIo): WindowSink {
   };
 }
 
-function services(parsed: Parsed, io: CliIo): Record<string, unknown> {
+function services(parsed: Parsed, io: CliIo, call: QueueCall): Record<string, unknown> {
   const main: DeliveryChannel = { deliver: (event) => io.out("[agent główny] tryb konsolowy: treść zapisano w " + (event.type === "result" ? event.resultPath : "")) };
   const connected: Record<string, unknown> = { [SERVICES.window]: terminalWindow(io), [SERVICES.mainAgent]: main };
   const queueCommand = parsed.options["queue_command"] ?? (io.env[PREFIX + "CLI_QUEUE_COMMAND"] ?? "").trim();
-  if (queueCommand !== "") connected[SERVICES.queue] = commandQueue(queueCommand, io);
+  connected[SERVICES.queue] = queueCommand === "" ? nativeQueue(call) : contextual((context) => commandQueue(queueCommand, io, context));
   const contextFile = parsed.options["context"];
   if (contextFile !== undefined) connected[SERVICES.mainContext] = fileContext(contextFile);
   return { ...connected, ...(io.services ?? {}) };
@@ -295,10 +319,17 @@ async function execute(parsed: Parsed, io: CliIo): Promise<number> {
   if (parsed.options["session"] !== undefined) env["DANACO_SESSION"] = resolve(parsed.options["session"]);
   const registry = new ToolRegistry();
   registry.registerAll(AREA, tools);
+  registry.registerAll(QUEUE_PROGRAM, queueTools);
   const gate = new OperatorGate();
   const results = new Map<string, (event: ResultEvent) => void>();
+  const call: QueueCall = (input) =>
+    new Promise((done, fail) => {
+      const receipt = executor.submit(QUEUE_TOOL, input, { role: "operator" });
+      if (!receipt.accepted || receipt.id === null) fail(new Error(receipt.text));
+      else results.set(receipt.id, done);
+    });
   const channel: DeliveryChannel = { deliver: (event: DeliveryEvent) => (event.type === "result" ? results.get(event.id)?.(event) : undefined) };
-  const executor = new Executor({ registry, env, cwd: process.cwd(), channel, services: services(parsed, io) });
+  const executor = new Executor({ registry, env, cwd: process.cwd(), channel, services: services(parsed, io, call) });
   try {
     let code = 0;
     for (const assistant of parsed.assistants) code = Math.max(code, await callWindow(executor, gate, results, assistant, await toolInput(parsed, io, assistant), io, parsed.assistants.length > 1));
