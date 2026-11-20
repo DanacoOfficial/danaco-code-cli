@@ -74,7 +74,6 @@ Obie płaszczyzny czynne równolegle; agent używa narzędzia natywnego albo pro
 | SSH jako cel + kaskada | płaszczyzna wykonania | brak transportu SSH | wykonanie przez SSH, kaskada instancji Code CLI |
 | Obserwowalność/telemetria | przekrojowy | brak sektora `src/telemetry` | metryki/traces/eksport, spięcie z cost-ledger |
 | Crypto/podpisy | przekrojowy | brak sektora `src/crypto` | weryfikacja/podpisywanie, keychain per-OS |
-| Brakujące narzędzia | płaszczyzna narzędzi | brak SendFile/lifecycle/RemoteTrigger | implementacja w `src/tools` |
 
 ## Zasada nadrzędna — narzędzia wbudowane zawsze działają
 
