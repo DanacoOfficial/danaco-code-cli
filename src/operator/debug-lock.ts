@@ -1,16 +1,30 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Blokada końca tury agenta debugowania w pętli Code CLI.
+/**
+ * Moduł: operator/debug-lock — blokada końca tury agenta debugowania.
+ *
+ * Odpowiedzialność: moduł uruchamia pętlę Code CLI z blokadą końca tury agenta debugowania; odmowa
+ * zakończenia tury zgłoszona przez blokadę wraca do modelu jako wiadomość, a praca trwa dalej.
+ *
+ * Zależności: moduł korzysta z pętli agenta Code CLI oraz z typu blokady końca tury sektora agentów
+ * debugowania.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { runLoop } from "../engine/loop.ts";
 import type { LoopOptions, LoopResult } from "../engine/loop.ts";
 import type { TurnEndLock } from "../tools/native/agents/debug/index.ts";
 
+/**
+ * Opcje pętli z blokadą końca tury; narzędzia i wykonanie wywołań dostarcza blokada, dlatego te pola są pomijane.
+ */
 type LockedOptions = Omit<LoopOptions, "tools" | "execute">;
 
+/**
+ * Wynik pętli z blokadą końca tury, uzupełniony o liczbę odrzuconych prób zakończenia tury.
+ */
 interface LockedResult extends LoopResult {
   rejected: number;
 }
@@ -46,3 +60,9 @@ async function runLockedLoop(options: LockedOptions, lock: TurnEndLock, run: Run
 
 export { runLockedLoop };
 export type { LockedOptions, LockedResult };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

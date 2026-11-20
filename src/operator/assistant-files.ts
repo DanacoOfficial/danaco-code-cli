@@ -1,9 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Sześć plików sterujących asystentów bocznych wbudowanych w program Code CLI.
+/**
+ * Moduł: operator/assistant-files — pliki sterujące asystentów bocznych.
+ *
+ * Odpowiedzialność: moduł udostępnia sześć plików sterujących asystentów bocznych wbudowanych w
+ * program Code CLI (prompty systemowe i opisy umiejętności trzech asystentów) oraz funkcję
+ * zapisującą je na dysk w układzie katalogów programu.
+ *
+ * Zależności: moduł korzysta z plików Markdown wbudowanych jako tekst w sektorze narzędzi natywnych
+ * oraz z modułów `node:fs` i `node:path`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -35,3 +44,9 @@ function unpackAssistantFiles(directory: string): string {
 }
 
 export { ASSISTANT_FILES, unpackAssistantFiles };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

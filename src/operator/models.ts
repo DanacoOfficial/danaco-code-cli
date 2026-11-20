@@ -1,9 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Klienci modelu dla narzędzi Operatora przez bramę Code CLI: asystenci boczni i odczyt obrazu modelem sesji.
+/**
+ * Moduł: operator/models — klienci modelu dla narzędzi Operatora.
+ *
+ * Odpowiedzialność: moduł udostępnia klientów modelu dla narzędzi Operatora przez bramę Code CLI:
+ * żądania asystentów bocznych oraz odczyt obrazu modelem sesji. Moduł przekształca żądania narzędzi
+ * na parametry wywołania modelu i odpowiedzi modelu na odpowiedzi narzędzi.
+ *
+ * Zależności: moduł korzysta z typów protokołu SDK, z portów mediów i profili asystentów sektora
+ * narzędzi natywnych oraz z modułu `signals` sektora Operatora.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { readFile } from "node:fs/promises";
 import type { ContentBlockParam, Message, MessageCreateParams, MessageParam } from "../sdk/types.ts";
@@ -115,3 +124,9 @@ function sessionModel(source: PortSource): SessionModelPort {
 }
 
 export { assistantModel, sessionModel, wireParams };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
