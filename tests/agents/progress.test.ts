@@ -22,6 +22,8 @@ test("readProgressConfig is disabled by default and reads overrides", () => {
 test("summarize collapses whitespace and truncates to the limit", () => {
   expect(summarize("  hello\n\tworld  ")).toBe("hello world");
   expect(summarize("abcdef", 4)).toBe("abc…");
+  expect(summarize("abcdef", 1)).toBe("…");
+  expect(summarize("abcdef", 0)).toBe("");
 });
 
 test("a disabled tracker records nothing", () => {

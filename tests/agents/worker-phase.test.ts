@@ -7,6 +7,7 @@
 
 import { expect, test } from "bun:test";
 import {
+  ARTIFACT_WATCH,
   canEnterPhase,
   describePhase,
   hasInFlightWork,
@@ -210,6 +211,7 @@ test("non-blocking work does not hold a settled job but does hold an unsettled o
 test("drainable artifact watches count neither as tasks nor as kinds of work", () => {
   const watch = { tasks: 2, queued: 0, kinds: ["artifact_watch"], drainableMonitors: 2 };
   expect(hasInFlightWork(job({ inFlight: watch }))).toBe(false);
+  expect(ARTIFACT_WATCH).toBe("artifact_watch");
 });
 
 test("a stale respawn is refused before the state read in the documented order", () => {

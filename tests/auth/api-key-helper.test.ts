@@ -68,4 +68,25 @@ describe("API key helper", () => {
   test("the shell runner returns the output and exit code of the command", async () => {
     expect(await runShell("printf abc; exit 0", { timeoutMs: 5000 })).toEqual({ code: 0, stdout: "abc", stderr: "", timedOut: false });
   });
+
+  test("the shell runner cancels its timeout timer when reading the output fails", async () => {
+    const holder = Bun as unknown as { spawn: unknown };
+    const original = holder.spawn;
+    let kills = 0;
+    holder.spawn = () => ({
+      stdout: new ReadableStream({ start: (controller) => controller.error(new Error("stream failure")) }),
+      stderr: new ReadableStream({ start: (controller) => controller.close() }),
+      exited: Promise.resolve(0),
+      kill: () => {
+        kills += 1;
+      },
+    });
+    try {
+      await expect(runShell("x", { timeoutMs: 30 })).rejects.toThrow("stream failure");
+      await Bun.sleep(100);
+      expect(kills).toBe(0);
+    } finally {
+      holder.spawn = original;
+    }
+  });
 });

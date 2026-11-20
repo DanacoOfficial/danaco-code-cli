@@ -77,8 +77,8 @@ class SdkTransport implements McpTransport {
     this.#closed = true;
     try {
       this.#server.close();
-    } catch (error) {
-      void error;
+    } catch {
+      // Błąd zamknięcia serwera in-process nie przerywa zamykania transportu.
     }
     this.#handlers?.closed({ reason: "client closed the sdk transport" });
   }
@@ -92,7 +92,7 @@ class SdkTransport implements McpTransport {
   }
 }
 
-/** Buduje transport sdk; brak rejestru in-process albo nieznany serwer to błąd konfiguracji, nie zgoda. */
+/** Buduje transport sdk; brak rejestru in-process albo nieznany serwer to błąd konfiguracji. */
 function createSdkTransport(spec: SdkTransportSpec, deps: TransportDeps): Result<McpTransport, TransportError> {
   if (spec.kind !== "sdk") return err(configError("transport spec is not an sdk spec"));
   const registry = deps.inProcess;
@@ -120,7 +120,7 @@ function createInProcessRegistry(): InProcessRegistry {
   };
 }
 
-/** Buduje serwer in-process z jednej funkcji obsługi; przyjmuje jedno połączenie i milczy po zamknięciu. */
+/** Buduje serwer in-process z jednej funkcji obsługi; przyjmuje jedno połączenie i nie dostarcza wiadomości po zamknięciu. */
 function createInProcessServer(options: InProcessServerOptions): InProcessServer {
   let toClient: ((message: JsonRpcMessage) => void) | undefined;
   let closed = false;

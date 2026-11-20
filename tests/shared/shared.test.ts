@@ -55,6 +55,8 @@ test("errors: code, cause and normalization", () => {
   const cyclic: Record<string, unknown> = {};
   cyclic.self = cyclic;
   expect(toError(cyclic).message).toBe("[object Object]");
+  expect(toError(undefined).message).toBe("undefined");
+  expect(toError(() => 1).message).toBe("() => 1");
 });
 
 test("ids: generation and validation", () => {

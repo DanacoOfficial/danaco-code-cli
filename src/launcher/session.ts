@@ -72,6 +72,16 @@ function sessionContext(
   };
 }
 
+/** Zapisuje własną właściwość także dla klucza `__proto__`, który zwykłe przypisanie zamieniłoby na prototyp. */
+function setOwn(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
 function substitute<T>(value: T, context: SessionContext): T {
   if (typeof value === "string") {
     return value
@@ -81,7 +91,7 @@ function substitute<T>(value: T, context: SessionContext): T {
   if (Array.isArray(value)) return value.map((item) => substitute(item, context)) as T;
   if (isObject(value)) {
     const result: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) result[key] = substitute(item, context);
+    for (const [key, item] of Object.entries(value)) setOwn(result, key, substitute(item, context));
     return result as T;
   }
   return value;
@@ -189,9 +199,12 @@ function merge(
 ): Record<string, unknown> {
   const result: Record<string, unknown> = structuredClone(base);
   for (const [key, value] of Object.entries(upper)) {
-    const current = result[key];
-    result[key] =
-      isObject(value) && isObject(current) ? merge(current, value) : structuredClone(value);
+    const current = Object.hasOwn(result, key) ? result[key] : undefined;
+    setOwn(
+      result,
+      key,
+      isObject(value) && isObject(current) ? merge(current, value) : structuredClone(value),
+    );
   }
   return result;
 }

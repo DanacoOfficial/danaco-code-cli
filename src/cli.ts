@@ -57,6 +57,11 @@ function extractPluginDirs(argv: readonly string[]): { argv: string[]; pluginDir
   return { argv: rest, pluginDirs };
 }
 
+/** Dopisuje katalogi z flagi `--plugin-dir` do `DANACO_PLUGINS_DIRS`; bez katalogów zwraca środowisko bez zmian. */
+function withPluginDirs(env: EnvSource, dirs: readonly string[]): EnvSource {
+  return dirs.length > 0 ? { ...env, DANACO_PLUGINS_DIRS: mergeDirs(env["DANACO_PLUGINS_DIRS"], dirs) } : env;
+}
+
 /** Obsługuje polecenie wiersza `mcp <podkomenda>`; zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
 function mcpMode(argv: string[], env: EnvSource): number | undefined {
   if (argv[0] !== "mcp") return undefined;
@@ -77,6 +82,7 @@ interface CliArguments {
   loginName: string | undefined;
 }
 
+/** Odczytuje argumenty trybu terminala; argumenty niebędące flagami składają treść wiadomości trybu wydruku. */
 function parseArguments(argv: string[]): CliArguments {
   const result: CliArguments = { version: false, print: undefined, model: undefined, resume: undefined, login: false, loginName: undefined };
   const rest: string[] = [];
@@ -239,12 +245,14 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
   }
 }
 
+/** Odczytuje całe standardowe wejście jako tekst UTF-8 (treść wiadomości przekazana potokiem). */
 async function readPipedInput(): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks).toString("utf8");
 }
 
+/** Zwraca treść pliku ustawień albo `undefined`, gdy plik nie istnieje lub nie da się go odczytać. */
 function readSettingsFile(path: string): string | undefined {
   try {
     return readFileSync(path, "utf-8");
@@ -323,9 +331,10 @@ async function profileMode(argv: string[], env: EnvSource): Promise<number | und
     });
     for (const note of prepared.notes) process.stderr.write(`${note}\n`);
     process.chdir(prepared.cwd);
-    const profileEnv: EnvSource = { ...env, ...prepared.environment };
-    const service = await serviceMode(prepared.arguments, profileEnv, prepared.applicationServers);
-    return service ?? (await main(prepared.arguments, profileEnv));
+    const launched = extractPluginDirs(prepared.arguments);
+    const profileEnv = withPluginDirs({ ...env, ...prepared.environment }, launched.pluginDirs);
+    const service = await serviceMode(launched.argv, profileEnv, prepared.applicationServers);
+    return service ?? (await main(launched.argv, profileEnv));
   } catch (failure) {
     process.stderr.write(`launcher: ${failure instanceof Error ? failure.message : String(failure)}\n`);
     return 1;
@@ -335,7 +344,7 @@ async function profileMode(argv: string[], env: EnvSource): Promise<number | und
 /** Uruchamia CLI: wersja, tryb wydruku, tryb MCP albo sesja interaktywna; zwraca kod wyjścia. */
 async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const { argv, pluginDirs } = extractPluginDirs(rawArgv);
-  const env = pluginDirs.length > 0 ? { ...baseEnv, DANACO_PLUGINS_DIRS: mergeDirs(baseEnv["DANACO_PLUGINS_DIRS"], pluginDirs) } : baseEnv;
+  const env = withPluginDirs(baseEnv, pluginDirs);
   const mcp = mcpMode(argv, env);
   if (mcp !== undefined) return mcp;
   const profiled = await profileMode(argv, env);

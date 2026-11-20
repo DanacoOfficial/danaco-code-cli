@@ -20,6 +20,8 @@ const DEFAULT_ROLES = ["researcher", "executor", "controller", "debugger"];
 const BUDGET_DEFAULT = 30;
 const BUDGET_MAX = 1000;
 const NAME_MAX = 120;
+const TASK_MAX = 4000;
+const NOTES_MAX = 2000;
 
 interface TeamRuntime {
   settings: TeamSettings;
@@ -72,8 +74,8 @@ async function runTeamCreate(input: Record<string, unknown>, context: ToolContex
   const runtime = teamRuntimeOf(context);
   const name = textArgument(input, "team_name", true, 1, NAME_MAX);
   const budgetUsd = numberArgument(input, "budget_usd", BUDGET_DEFAULT, 0, BUDGET_MAX, false);
-  const task = textArgument(input, "task", false, 0, 4000);
-  const notes = textArgument(input, "notes", false, 0, 2000);
+  const task = textArgument(input, "task", false, 0, TASK_MAX);
+  const notes = textArgument(input, "notes", false, 0, NOTES_MAX);
   const names = roleNames(input);
   await requirePermission(context, "TeamCreate", "write", input, runtime.path);
   const nowMs = context.clock.now();
@@ -122,8 +124,8 @@ function teamCreateTool(): ToolDefinition {
       team_name: { type: "string", minLength: 1, maxLength: NAME_MAX, description: "Team label. Default: none (required)." },
       roles: { type: "array", items: { type: "string", minLength: 1 }, description: "Role names for the team. Default: researcher, executor, controller, debugger." },
       budget_usd: { type: "number", minimum: 0, maximum: BUDGET_MAX, description: "Shared budget in USD. Default: " + String(BUDGET_DEFAULT) + "." },
-      task: { type: "string", description: "Team task for the coordinator. Default: empty." },
-      notes: { type: "string", description: "Extra notes for the team. Default: empty." },
+      task: { type: "string", maxLength: TASK_MAX, description: "Team task for the coordinator. Default: empty." },
+      notes: { type: "string", maxLength: NOTES_MAX, description: "Extra notes for the team. Default: empty." },
     }, ["team_name"]),
     sideEffects: "write",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

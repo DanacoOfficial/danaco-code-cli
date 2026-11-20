@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Testy narzędzia Agent: parsowanie wejścia, budowa specyfikacji, bramka spawnu, schemat wyjścia,
 // limity oraz wykonanie w trybie synchronicznym i w tle. Obejmują też księgowanie zużycia.
 

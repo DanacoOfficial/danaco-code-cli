@@ -42,6 +42,7 @@ describe("sampling handler", () => {
     const handler = samplingHandler({ serverName: "srv", consent: consentSpy(true).consent, port: port(ok(reply)).port });
     const result = await handler({ messages: base["messages"], maxTokens: 0 }, new AbortController().signal);
     expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe(-32602);
   });
 
   it("returns a rejection error when consent is refused", async () => {
@@ -62,6 +63,7 @@ describe("sampling handler", () => {
     const handler = samplingHandler({ serverName: "srv", consent: spy.consent, port: port(ok(reply)).port });
     const result = await handler(base, controller.signal);
     expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe(-32001);
     expect(spy.calls).toBe(0);
   });
 

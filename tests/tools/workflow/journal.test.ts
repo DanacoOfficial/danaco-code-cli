@@ -38,6 +38,16 @@ test("completed on a missing journal file returns an empty list", async () => {
   expect(await journal.completed()).toEqual([]);
 });
 
+test("a failed append does not block later appends in the file journal", async () => {
+  const blocker = join(root, "blocked");
+  await Bun.write(blocker, "x");
+  const journal = new FileJournal(join(blocker, "wf.jsonl"));
+  await expect(journal.appendStarted(1)).rejects.toThrow();
+  rmSync(blocker, { force: true });
+  await journal.appendStarted(2);
+  expect(await journal.completed()).toEqual([{ call: 2, status: "started" }]);
+});
+
 test("resumeState keeps the last outcome per call so a re-run starts at the first unwritten call", () => {
   const state = resumeState([
     { call: 1, status: "started" },

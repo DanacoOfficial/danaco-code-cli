@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt wejścia połączeń z programami Danaco: konfiguracja, klient stdio i konektory.
+// Punkt wejścia połączeń z programami Danaco: konfiguracja, transporty, polityka, OAuth i konektory.
 
 export * from "./keys.ts";
 export * from "./mcp-keys.ts";

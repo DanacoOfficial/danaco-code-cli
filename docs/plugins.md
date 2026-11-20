@@ -1,4 +1,5 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Pluginy (src/plugins)
 
 Plugin to treść zewnętrzna dostarczająca skille, hooki, komendy, agentów oraz serwery MCP. Wczytanie
@@ -6,7 +7,7 @@ pluginu nie nadaje mu zaufania: jego `allowed-tools` i uprawnienia przechodzą p
 nie omijają jej. Wadliwy plugin jest izolowany (wzór `failures` z łączenia serwerów MCP) i nie
 zatrzymuje pozostałych.
 
-Katalog kodu: `/danaco-nexus/danaco-projects/engine-net-mcp/src/plugins`.
+Katalog kodu: `src/plugins`.
 
 ## Manifest
 
@@ -78,7 +79,7 @@ dodanych pluginów (wymaga pełnej przebudowy rejestru narzędzi).
 - `tool.call` → `HookEvent` `PreToolUse`.
 - `tool.check` → `HookEvent` `PermissionRequest`.
 
-Dedykowanych site `tool.call` / `tool.check` nie ma; luka jest odnotowana, nowego site nie dodajemy.
+Dedykowanych site `tool.call` / `tool.check` nie ma; luka jest odnotowana, a nowy site nie jest dodawany.
 
 Status `partial`: handlery są rejestrowane w żywym rejestrze hooków, lecz wstrzyknięty runner jest
 zachowawczym passthrough — bramkowane wykonanie polecenia należy do sektora hooków/uprawnień, nieobecnego

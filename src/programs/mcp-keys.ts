@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Klucze konfiguracji MCP w przestrzeni DANACO_*: zakresy serwerów projektu, polityka serwerów,
-// limit wyniku oraz przepływ OAuth. Integrator przenosi te wpisy do rejestru zmiennych Code CLI.
+// limit wyniku oraz przepływ OAuth. Wpisy są odwzorowane w rejestrze zmiennych Code CLI (sektor config).
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource, Values } from "../config/index.ts";

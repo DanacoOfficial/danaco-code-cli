@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { expect, test } from "bun:test";
 import { createPluginHost, loadPlugins, registryMcp, toInitPlugin } from "../../src/plugins/loader.ts";
 import {
@@ -123,6 +124,7 @@ test("substituteTokens replaces known tokens and keeps unknown ones", () => {
   expect(substituteTokens("${DANACO_PLUGIN_ROOT}/a", vars)).toBe("/root/a");
   expect(substituteTokens("${CLAUDE_PROJECT_DIR}/b", vars)).toBe("/proj/b");
   expect(substituteTokens("${UNKNOWN}", vars)).toBe("${UNKNOWN}");
+  expect(substituteTokens("${constructor}/${toString}", vars)).toBe("${constructor}/${toString}");
 });
 
 test("substituteDeep walks arrays and objects", () => {

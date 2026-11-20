@@ -7,9 +7,8 @@
 // oraz narzędzia modelu ListMcpResources, ReadMcpResource i ReadMcpResourceDir z przypadkami błędnymi.
 
 import { describe, expect, it } from "bun:test";
-import { ok } from "../../src/shared/index.ts";
+import { ok, systemClock } from "../../src/shared/index.ts";
 import type { Result } from "../../src/shared/index.ts";
-import { systemClock } from "../../src/shared/index.ts";
 import { resolveConfig } from "../../src/config/index.ts";
 import type { McpCallOptions, McpClient, ServerRequestHandler, TransportError } from "../../src/programs/transport-types.ts";
 import {
@@ -146,6 +145,7 @@ describe("resources list/read", () => {
     const { client } = fakeClient(() => ok({ nope: true }));
     const result = await readResource(client, "file:///a");
     expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("protocol");
   });
 
   it("normalizes resource templates", async () => {

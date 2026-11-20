@@ -61,7 +61,7 @@ function resolveAutoBackgroundTimeout(input: AutoBackgroundInput): number {
   return Math.min(input.requestedTimeoutMs, cap);
 }
 
-/** Głos klasyfikatora „nie" wstrzymuje tło, „tak" je wymusza; bez głosu rozstrzyga upływ limitu. */
+/** Głos klasyfikatora „nie” wstrzymuje tło, „tak” je wymusza; bez głosu rozstrzyga upływ limitu. */
 function evaluateAutoBackground(input: AutoBackgroundEvaluation): AutoBackgroundDecision {
   const effectiveTimeoutMs = resolveAutoBackgroundTimeout(input);
   if (!autoBackgroundActive(input)) return { background: false, reason: "disabled", effectiveTimeoutMs };

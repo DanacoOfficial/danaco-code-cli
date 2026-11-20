@@ -20,7 +20,7 @@ import type {
   TransportKind,
 } from "./transport-types.ts";
 
-/** Domyślna liczba kolejnych prób ponownego połączenia proxy; kandydat na klucz konfiguracji. */
+/** Domyślna liczba kolejnych prób ponownego połączenia proxy; nadpisywana opcją `maxReconnects`. */
 const DEFAULT_PROXY_MAX_RECONNECTS = 1;
 
 /** Domyślny rodzaj transportu wewnętrznego używanego do adresu proxy. */

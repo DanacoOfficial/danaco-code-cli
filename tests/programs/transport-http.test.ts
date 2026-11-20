@@ -199,6 +199,7 @@ test("createHttpTransport buduje warianty http i streamable-http, odrzuca zły a
   expect(http.ok).toBe(true);
   if (http.ok) expect(http.value.kind).toBe("http");
   const streamable = createHttpTransport({ kind: "streamable-http", url: "https://host/mcp" }, deps(net, fc.clock, limits()));
+  expect(streamable.ok).toBe(true);
   if (streamable.ok) expect(streamable.value.kind).toBe("streamable-http");
   const bad = createHttpTransport({ kind: "http", url: "ws://127.0.0.1/mcp" }, deps(net, fc.clock, limits()));
   expect(bad.ok).toBe(false);
@@ -296,7 +297,7 @@ test("odpowiedź application/json dostarcza wsad wiadomości", async () => {
   expect(rec.messages.length).toBe(2);
 });
 
-test("odpowiedź text/event-stream dostarcza wiadomości z strumienia", async () => {
+test("odpowiedź text/event-stream dostarcza wiadomości ze strumienia", async () => {
   const net = mockNet();
   const fc = fakeClock();
   const channel = makeChannel();

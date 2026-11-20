@@ -97,8 +97,8 @@ test("after close the sdk transport rejects sends and a new open with closed err
 
 test("a server that throws on delivery turns the send into a protocol error", async () => {
   const registry = createInProcessRegistry();
-  registry.register(createInProcessServer({ name: "boom", onMessage: () => { throw new Error("delivery blew up"); } }));
-  const transport = unwrap(createSdkTransport({ kind: "sdk", serverId: "boom" }, deps(registry)));
+  registry.register(createInProcessServer({ name: "faulty", onMessage: () => { throw new Error("delivery failed"); } }));
+  const transport = unwrap(createSdkTransport({ kind: "sdk", serverId: "faulty" }, deps(registry)));
   await transport.open(sink([]));
   const send = await transport.send({ jsonrpc: "2.0", id: 3, method: "ping" });
   expect(send.ok).toBe(false);
@@ -142,7 +142,7 @@ test("the registry rejects a duplicate name and lists registered servers", () =>
   expect(registry.get("none")).toBeUndefined();
 });
 
-test("an in-process server accepts one connection, refuses a second, and goes quiet once closed", () => {
+test("an in-process server accepts one connection, refuses a second, and stops replying once closed", () => {
   const server = pingServer("calc");
   const first: JsonRpcMessage[] = [];
   expect(server.connect((message) => first.push(message)).ok).toBe(true);

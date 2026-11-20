@@ -35,6 +35,7 @@ import {
   run,
   runFlow,
   save,
+  unlockPath,
   unlockedFlag,
   unlockedForGuard,
   writeComputerAccess,
@@ -152,6 +153,8 @@ test("A session identifier with a trailing newline still matches, as with the do
   expect(execute(context, "set", A, "haslo-testowe-1")).toBe(0);
   expect(unlockedFlag(context, A + "\n")).toBe(false);
   expect(unlockedFlag(context, A)).toBe(true);
+  writeFileSync(unlockPath(context, A + "\n"), "");
+  expect(unlockedFlag(context, A + "\n")).toBe(true);
 });
 
 // --- Stan z drugiego serwera ---

@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Tryb ultraplan (teleport): rozkłada cel na kilka równoległych kontekstów planujących i scala je
-// w jeden plan. Wykonanie idzie przez port WorkflowScriptApi (A5); teleport oznacza plan zdolny do
-// przekazania między wykonaniem zdalnym a lokalnym.
+// w jeden plan. Wykonanie odbywa się przez port WorkflowScriptApi (sektor workflow); teleport
+// oznacza plan zdolny do przekazania między wykonaniem zdalnym a lokalnym.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -40,7 +40,7 @@ function contextPrompt(index: number, total: number, teleport: boolean, goal: st
 }
 
 /**
- * Buduje układ ultraplanu: dociska liczbę kontekstów do `[1, ULTRAPLAN_MAX_CONTEXTS]`, nadaje role
+ * Buduje układ ultraplanu: ogranicza liczbę kontekstów do `[1, ULTRAPLAN_MAX_CONTEXTS]`, nadaje role
  * i prompty. Pusty cel jest błędem.
  */
 function buildUltraplan(request: UltraplanRequest): Result<UltraplanLayout, PlanError> {

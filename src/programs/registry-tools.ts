@@ -67,9 +67,9 @@ function searchRegistryTool(runtime: McpToolsRuntime): ToolDefinition {
     inputSchema: flatSchema({ query: { type: "string", description: "Search text matched against registry server names and descriptions." } }, ["query"]),
     sideEffects: "network",
     annotations: { readOnlyHint: true, openWorldHint: true },
-    async run(input) {
+    async run(input, context) {
       const query = stringArgument(input, "query");
-      const found = await runtime.searchRegistry(query);
+      const found = await runtime.searchRegistry(query, context.signal);
       if (!found.ok) return { view: viewModel(markdown(found.error)), text: found.error, isError: true };
       const text = renderRegistry(found.value);
       return { view: viewModel(markdown(text)), data: { query, entries: found.value }, text };

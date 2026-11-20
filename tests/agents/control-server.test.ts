@@ -6,6 +6,7 @@
 
 import { expect, test } from "bun:test";
 import {
+  REPLY_ON_RESUME,
   attachStallThresholdMs,
   controlKeyMatches,
   dispatchAuthRefusal,
@@ -398,6 +399,7 @@ test("resume flags gain the reply flag once after activity and lose it otherwise
   expect(resumeFlags(["--x"], true)).toEqual(["--x", "--reply-on-resume"]);
   expect(resumeFlags(["--reply-on-resume"], true)).toEqual(["--reply-on-resume"]);
   expect(resumeFlags(["--x", "--reply-on-resume"], false)).toEqual(["--x"]);
+  expect(REPLY_ON_RESUME).toBe("--reply-on-resume");
 });
 
 test("an attach stall is acted on only past the threshold and for an eligible job", () => {

@@ -97,6 +97,13 @@ test("parent_id accepts a number or a ref and ref must start with a letter", () 
   expect(normalize({ subject: "a", parent_id: "#3" }, CREATE_KEYS, true, S)["parent_id"]).toBe("3");
   expect(normalize({ subject: "a", parent_id: "first" }, CREATE_KEYS, true, S)["parent_id"]).toBe("first");
   expect(error(() => normalize({ subject: "a", parent_id: "abc def" }, CREATE_KEYS, true, S)).message).toBe("Field parent_id must be a task number.");
+  expect(normalize({ parent_id: 7 }, UPDATE_KEYS, false, S)["parent_id"]).toBe("7");
+  expect(normalize({ parent_id: "" }, UPDATE_KEYS, false, S)["parent_id"]).toBe("");
+  for (const given of [true, false, 1.5, {}, ["3"]]) {
+    const failure = error(() => normalize({ parent_id: given }, UPDATE_KEYS, false, S));
+    expect(failure.code).toBe("invalid_argument");
+    expect(failure.message).toBe("Field parent_id must be a task number.");
+  }
   expect(normalize({ subject: "a", ref: "a_b.c-d" }, CREATE_KEYS, true, S)["ref"]).toBe("a_b.c-d");
   expect(error(() => normalize({ subject: "a", ref: "1abc" }, CREATE_KEYS, true, S)).message).toContain("Field ref must start with a letter");
 });

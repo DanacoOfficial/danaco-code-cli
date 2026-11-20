@@ -1,11 +1,12 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Skille (src/skills)
 
 Skill to plik `SKILL.md` z nagłówkiem frontmatter i treścią instrukcji. Narzędzie `Skill` podstawia
 `$ARGUMENTS` oraz token katalogu skilla i udostępnia treść modelowi. Skill z katalogu to treść
 zewnętrzna: jego `allowed-tools` przechodzą przez bramkę uprawnień, nie omijają jej.
 
-Katalog kodu: `/danaco-nexus/danaco-projects/engine-net-mcp/src/skills`.
+Katalog kodu: `src/skills`.
 
 ## Odkrywanie katalogów
 

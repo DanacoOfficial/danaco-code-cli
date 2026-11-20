@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Pula slotów workflow: ogranicza liczbę agentów pracujących naraz, rozsuwa ich starty i pozwala
-// zaczekać na dokończenie wszystkich slotów (odpowiednik inSlot/join i PREFIX_STAGGER referencji).
+// zaczekać na dokończenie wszystkich slotów (odpowiednik inSlot/join i PREFIX_STAGGER pierwowzoru).
 
 import { sleep } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";

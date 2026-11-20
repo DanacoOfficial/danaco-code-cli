@@ -161,7 +161,7 @@ interface CurrentTurn {
   toolUseId: string;
 }
 
-// Nagłówek bloku narzędzia dostaje jedno pole wejścia albo skrót JSON, obcięty do jednego wiersza.
+/** Zwraca nagłówek bloku narzędzia: nazwę z jednym polem wejścia albo skrótem JSON, obciętym do jednego wiersza. */
 function toolSummary(name: string, input: Record<string, unknown>): string {
   const first = Object.values(input).find((value) => typeof value === "string");
   const detail = typeof first === "string" ? first : JSON.stringify(input);
@@ -489,9 +489,11 @@ async function runService(options: ServiceOptions): Promise<number> {
     );
   };
 
-  /** Ustawia turę w kolejce; kolejne tury biegną jedna po drugiej. */
-  // Priorytet `now` przerywa trwającą turę i staje na czele kolejki, `next` staje przed pierwszą
-  // wiadomością `later`, a `later` i brak priorytetu na końcu, jak w kolejce wiadomości pierwowzoru.
+  /**
+   * Ustawia turę w kolejce; kolejne tury biegną jedna po drugiej. Priorytet `now` przerywa trwającą turę
+   * i staje na czele kolejki, `next` staje przed pierwszą wiadomością `later`, a `later` i brak
+   * priorytetu na końcu, jak w kolejce wiadomości pierwowzoru.
+   */
   const schedule = (turn: QueuedTurn): void => {
     const priority = turn.row.priority;
     if (priority === "now") {
@@ -803,19 +805,29 @@ async function runService(options: ServiceOptions): Promise<number> {
       if (state.endRequested) break;
     }
   } catch (failure) {
-    if (!(failure instanceof InputFatalError)) throw failure;
+    if (!(failure instanceof InputFatalError)) {
+      keepAlive?.();
+      throw failure;
+    }
     fatal = failure.message;
   }
   requests.closeInput();
-  await settleBackground(fatal === undefined);
-  if (fatal !== undefined) {
-    current?.controller.abort(new DOMException("shutdown", "AbortError"));
-    queue.length = 0;
-    options.logError(`${fatal}\n`);
+  // Żądania trwające przy końcu wejścia: ich błąd kończy usługę, choć same znikają z wykazu po rozstrzygnięciu.
+  const inFlight = Promise.all([...pendingTools]);
+  inFlight.catch(() => undefined);
+  try {
+    await settleBackground(fatal === undefined);
+    await inFlight;
+    if (fatal !== undefined) {
+      current?.controller.abort(new DOMException("shutdown", "AbortError"));
+      queue.length = 0;
+      options.logError(`${fatal}\n`);
+    }
+    await drain;
+    await Promise.all(pendingTools);
+  } finally {
+    keepAlive?.();
   }
-  await drain;
-  await Promise.all(pendingTools);
-  keepAlive?.();
   return fatal === undefined ? 0 : 1;
 }
 

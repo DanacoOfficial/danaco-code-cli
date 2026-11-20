@@ -13,7 +13,7 @@ describe("buildTransportLimits", () => {
   test("defaults use the base connect timeout, a finite call timeout and the core token budget", () => {
     const limits = buildTransportLimits({});
     expect(limits.connectTimeoutMs).toBe(30000);
-    // Regresja F2: brak klucza nie może dawać callTimeoutMs=0, bo milczący serwer wisiałby bez końca.
+    // Brak klucza nie może dawać callTimeoutMs=0, ponieważ milczący serwer blokowałby wywołanie bez końca.
     expect(limits.callTimeoutMs).toBe(60000);
     expect(limits.callTimeoutMs).toBeGreaterThan(0);
     expect(limits.maxOutputBytes).toBe(25000 * 2);

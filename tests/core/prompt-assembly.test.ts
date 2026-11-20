@@ -88,9 +88,13 @@ test("invalidation increments the epoch, records any reason and defaults to othe
   expect(view.lastInvalidationReason).toBe("tools");
   k.dispatch(ID, { type: "prompt.invalidate", payload: {}, actor: "system" });
   expect(k.view<PromptAssemblyView>(ID).lastInvalidationReason).toBe("other");
+  k.dispatch(ID, { type: "prompt.recordSection", payload: { name: "identity", section: { text: "A", tokens: 10, segment: "T0", stable: true } }, actor: "system" });
+  expect(k.view<PromptAssemblyView>(ID).sections.map((section) => section.name)).toEqual(["identity"]);
   k.dispatch(ID, { type: "prompt.forgetAll", payload: { reason: "weather" }, actor: "system" });
   expect(k.view<PromptAssemblyView>(ID).epoch).toBe(4);
   expect(k.view<PromptAssemblyView>(ID).lastInvalidationReason).toBe("weather");
+  expect(k.view<PromptAssemblyView>(ID).sections).toEqual([]);
+  k.dispatch(ID, { type: "prompt.recordSection", payload: { name: "identity", section: { text: "A", tokens: 10, segment: "T0", stable: true } }, actor: "system" });
   k.dispatch(ID, { type: "prompt.forgetAll", payload: null, actor: "system" });
   expect(k.view<PromptAssemblyView>(ID).epoch).toBe(4);
   expect(k.view<PromptAssemblyView>(ID).sections).toEqual([]);

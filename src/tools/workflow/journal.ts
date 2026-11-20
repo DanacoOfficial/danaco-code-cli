@@ -79,8 +79,9 @@ class FileJournal implements JournalPort {
   }
 
   private write(entry: JournalEntry): Promise<void> {
-    this.chain = this.chain.then(() => this.appendLine(entry));
-    return this.chain;
+    const next = this.chain.catch(() => undefined).then(() => this.appendLine(entry));
+    this.chain = next;
+    return next;
   }
 
   private async appendLine(entry: JournalEntry): Promise<void> {
