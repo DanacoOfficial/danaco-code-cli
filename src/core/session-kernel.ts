@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -31,6 +32,16 @@ interface SnapshotOptions {
 
 interface RestoreOptions {
   readonly migrations?: Readonly<Record<string, (blob: ContentBlob) => ContentBlob>>;
+}
+
+interface ForkOptions {
+  /** Zmienia bloby obrazu rodzica przed odtworzeniem w jądrze potomnym, na przykład stan tożsamości. */
+  readonly rewrite?: (blobs: Readonly<Record<string, ContentBlob>>) => Readonly<Record<string, ContentBlob>>;
+}
+
+interface ForkResult {
+  readonly kernel: SessionKernel;
+  readonly image: SessionImage;
 }
 
 interface KernelHealth {
@@ -209,12 +220,22 @@ class SessionKernel {
     if (this.#images.at(-1) !== image.imageHash) this.#images.push(image.imageHash);
   }
 
-  fork(newSessionId: string, bus: EventBus, contentStore: ContentStore): SessionKernel {
-    const image = this.snapshot(contentStore);
+  /**
+   * Potomek startuje z własnego obrazu z blobami rodzica i numerem `seq` dziennika swojej szyny, aby
+   * wznowienie potomka powtórzyło każde jego zdarzenie; rodzicem obrazu jest obraz rodzica.
+   */
+  fork(newSessionId: string, bus: EventBus, contentStore: ContentStore, options: ForkOptions = {}): ForkResult {
+    const parentImage = this.snapshot(contentStore);
+    const blobs = restoreImage(parentImage, contentStore);
+    const image = buildImage(
+      { sessionId: newSessionId, seq: bus.journal.lastSeq, wallTs: bus.clock.now(), logicalTs: bus.clock.logicalTs, blobs: options.rewrite?.(blobs) ?? blobs },
+      contentStore,
+      { parentImageHash: parentImage.imageHash },
+    );
     const child = new SessionKernel(newSessionId, bus, this.#config);
     for (const store of this.#ordered) child.register(store);
     child.restore(image, contentStore);
-    return child;
+    return { kernel: child, image };
   }
 
   imageHistory(): readonly string[] {
@@ -248,4 +269,4 @@ class SessionKernel {
 }
 
 export { SessionKernel, orderByDependencies };
-export type { AnyStore, DispatchResult, KernelHealth, SnapshotOptions, RestoreOptions };
+export type { AnyStore, DispatchResult, KernelHealth, SnapshotOptions, RestoreOptions, ForkOptions, ForkResult };

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,6 +6,7 @@
 // Testy magazynu treściowo-adresowanego: kanoniczny JSON, skróty, deduplikacja i zapis w katalogu.
 
 import { expect, test } from "bun:test";
+import { statSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -73,6 +75,27 @@ test("a directory sink persists blobs atomically and lists them after reopening"
   const reopened = new ContentStore("sha256", sink);
   expect(await reopened.load()).toBe(2);
   expect(reopened.get(b.hash)).toEqual({ n: 2 });
+  await rm(dir, { recursive: true, force: true });
+});
+
+test("a directory sink keeps blobs private and a store loads them synchronously without creating a missing directory", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "danaco-content-"));
+  const nested = join(dir, "images");
+  const store = new ContentStore("sha256", new DirectoryContentSink(nested));
+  const a = store.put({ n: 1 });
+  await store.flush();
+  expect(statSync(nested).mode & 0o777).toBe(0o700);
+  expect(statSync(join(nested, a.hash + ".json")).mode & 0o777).toBe(0o600);
+  const reopened = new ContentStore("sha256", new DirectoryContentSink(nested));
+  expect(reopened.loadSync()).toBe(1);
+  expect(reopened.loadSync()).toBe(0);
+  expect(reopened.hashes()).toEqual([a.hash]);
+  expect(reopened.get(a.hash)).toEqual({ n: 1 });
+  const absent = new DirectoryContentSink(join(dir, "absent"));
+  expect(absent.listSync()).toEqual([]);
+  expect(absent.readSync(a.hash)).toBeUndefined();
+  expect(new ContentStore("sha256", absent).loadSync()).toBe(0);
+  expect(new ContentStore("sha256").loadSync()).toBe(0);
   await rm(dir, { recursive: true, force: true });
 });
 

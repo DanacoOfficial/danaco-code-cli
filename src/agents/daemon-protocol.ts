@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -421,6 +422,12 @@ type DaemonErrorClass = "respawning" | "unreachable" | "stalled" | "kicked" | "o
 
 const SESSION_OPENED_ELSEWHERE = "Session opened in another window";
 
+/** Odmowa ponownego uruchomienia przez wznowienie rozmowy otwartej w innym procesie Code CLI. */
+const RESUME_SESSION_LIVE_ELSEWHERE = "resume_session_live_elsewhere";
+
+const SESSION_LIVE_ELSEWHERE_DETAIL =
+  "This conversation is already open in another running Danaco Code session — use that one, or close it and try again";
+
 const RESPAWNING_ERROR = /ERESPAWNING|ESTARTING/;
 
 const UNREACHABLE_ERROR = /\bE(?:NOENT|CONNREFUSED|CONNRESET)\b|control socket closed/;
@@ -457,6 +464,8 @@ export {
   KILL_SIGNALS,
   LEASE_CLOSING_REASONS,
   SESSION_OPENED_ELSEWHERE,
+  RESUME_SESSION_LIVE_ELSEWHERE,
+  SESSION_LIVE_ELSEWHERE_DETAIL,
   isRecord,
   isShort,
   isCells,
