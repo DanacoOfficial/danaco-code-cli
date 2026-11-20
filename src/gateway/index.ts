@@ -25,6 +25,7 @@ export * from "./limits.ts";
 export * from "./log.ts";
 export * from "./oauth-login.ts";
 export * from "./pool.ts";
+export * from "./remote-gateway.ts";
 export * from "./request-info.ts";
 export * from "./rotation.ts";
 
