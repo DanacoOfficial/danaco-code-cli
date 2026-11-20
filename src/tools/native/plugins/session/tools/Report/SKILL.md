@@ -95,7 +95,7 @@ plik: $DANACO_SESSION/native/session/report/report.md
 [problemy] Bash error ×1
 [następne] Naprawić polecenie
 [wykonane] Wywołania narzędzi: Write ×1
-[zmiany] op-1 Write: plików 1 +1 −0 — zapis plików: 1 [/danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-…
+[zmiany] op-1 Write: plików 1 +1 −0 — zapis plików: 1 [<katalog sesji>/…
 [problemy] Polecenie kończy się kodem 3 [work-2]
 ```
 

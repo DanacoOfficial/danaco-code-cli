@@ -1,6 +1,6 @@
 ---
 name: session-policy
-description: "Przewidzenie decyzji dla planowanego wywołania narzędzia bez jego wykonania: werdykt allow, ask albo deny z warstwą, która go wydała (rejestr narzędzi, polecenie czekające, strażnica ścieżek, zakres zapisu, przestrzeń robocza, polecenie zmieniające pliki, hooki, uprawnienia). Używaj, gdy pada „czy to wywołanie przejdzie”, „czy mogę zapisać w tym katalogu”, „dlaczego to zostanie odrzucone”, „sprawdź plan wywołań przed uruchomieniem”, „jakie ścieżki są chronione”, „jaki jest zakres zapisu”."
+description: "Przewidzenie decyzji dla planowanego wywołania narzędzia bez jego wykonania: werdykt allow, ask albo deny z warstwą, która go wydała (rejestr narzędzi, polecenie czekające, strażnica ścieżek, zakres zapisu, przestrzeń robocza, polecenie zmieniające pliki, hooki, uprawnienia). Używaj, gdy pada „czy to wywołanie przejdzie”, „czy mogę zapisać w katalogu projektu”, „dlaczego to zostanie odrzucone”, „sprawdź plan wywołań przed uruchomieniem”, „jakie ścieżki są chronione”, „jaki jest zakres zapisu”."
 license: "Plik LICENSE pluginu session"
 metadata:
   tool: SessionPolicy
@@ -40,7 +40,7 @@ Polecenie wybiera parametr `action` (domyślnie `check`).
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `action` | string | nie | Jedno z poleceń tabeli wyżej. Domyślnie `check`. |
-| `tool` | string | w `check` | Nazwa narzędzia planowanego wywołania: wielka litera, potem litery i cyfry (`^[A-Z][A-Za-z0-9]*$`); do 64 znaków. |
+| `tool` | string | w `check` | Nazwa narzędzia planowanego wywołania: pierwszy znak wielką literą, dalsze znaki literami albo cyframi; do 64 znaków. |
 | `input` | object | nie | Parametry planowanego wywołania w postaci, w jakiej dostałoby je narzędzie. Domyślnie pusty obiekt. |
 | `verbose` | boolean | nie | Pokazuje także warstwy z werdyktem `allow`. Domyślnie `false` (tylko warstwy inne niż `allow`). |
 | `calls` | array<object> | w `batch` | 1–50 obiektów `{tool, input}`; `tool` jest wymagany w każdej pozycji. |
@@ -62,7 +62,7 @@ Warstwy oceny w kolejności wyniku:
 | przestrzeń robocza | tryb i zakres zapisu korzeni: zapis w korzeniu tylko do odczytu (`workspace_read_only`), poza zakresem zapisu korzenia (`workspace_scope`), poza korzeniami i adres `alias:ścieżka` wychodzący poza korzeń (`workspace_outside`); warstwa występuje tylko w sesji z korzeniami | `allow`, `deny`, `?` |
 | polecenie zmieniające pliki | wzorce `rm`, `sed -i`, przekierowanie, `git reset --hard` i pozostałe dające alarm przed wykonaniem | `allow`, `ask` |
 | hooki | reguły hooków Operatora | `allow`, `ask`, `deny`, `?` |
-| uprawnienia | decyzja bramki uprawnień bez pytania Operatora | `allow`, `ask`, `deny`, `?` |
+| uprawnienia | rozstrzygnięcie bramki uprawnień bez pytania Operatora | `allow`, `ask`, `deny`, `?` |
 
 Werdykt końcowy to najsurowszy werdykt warstw: `deny` przed `ask` przed `allow`. Znak `?` oznacza warstwę bez danych; nagłówek podaje wtedy `ocena częściowa, warstw bez oceny: N`.
 

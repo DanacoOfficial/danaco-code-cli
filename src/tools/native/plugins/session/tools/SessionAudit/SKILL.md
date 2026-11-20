@@ -60,7 +60,7 @@ Polecenie wybiera parametr `action` (domyślnie `verify`). Żaden parametr nie j
 
 Przyczyny zerwania łańcucha podawane przez `verify`: `wiersz nieczytelny`, `skrót poprzednika niezgodny` (wpis usunięty, wstawiony albo przestawiony), `treść wpisu zmieniona po zapisie`. Kontrola nie zatrzymuje się na pierwszym zerwaniu.
 
-Odmową jest: odrzucenie wywołania przez Code CLI (kod błędu), decyzja `deny` strażnicy ścieżek, każde zdarzenie z decyzją `deny` oraz zdarzenie alarmu.
+Odmową jest: odrzucenie wywołania przez Code CLI (kod błędu), rozstrzygnięcie `deny` strażnicy ścieżek, każde zdarzenie z rozstrzygnięciem `deny` oraz zdarzenie alarmu.
 
 | Anomalia | Waga | Znaczenie |
 |---|---|---|
@@ -96,7 +96,7 @@ Zapis kotwicy:
 ```
 
 ```text
-kotwica zapisana: 20 wpisów, seq 20, skrót 14fe04f7d2df457c
+kotwica zapisana: 20 wpisów, seq 20, skrót <skrót-1>
 $DANACO_SESSION/native/session/audit-anchor.json
 ```
 
@@ -127,13 +127,13 @@ Wyciąg decyzji strażnicy ścieżek od najstarszej:
 Kontrola ze skrótem przechowanym poza sesją, którego dziennik nie zawiera:
 
 ```json
-{ "anchor_hash": "0123456789abcdef" }
+{ "anchor_hash": "<skrót-2>" }
 ```
 
 ```text
 ALARM dziennik niezgodny ze skrótem zewnętrznym: 27 wpisów, seq 1–27, 2026-11-20T01:20:24Z – 2026-11-20T01:20:24Z
 kotwica: zgodna (20 wpisów, 2026-11-20T01:20:24Z)
-skrót zewnętrzny: NIEZGODNY — brak wpisu o skrócie 0123456789abcdef (dziennik przepisany albo skrócony)
+skrót zewnętrzny: NIEZGODNY — brak wpisu o skrócie <skrót-2> (dziennik przepisany albo skrócony)
 odmowy 1, anomalie 0 (wysokie 0); szczegóły: polecenia denials i anomalies
 ```
 
@@ -166,9 +166,9 @@ Trzy najnowsze wpisy:
 ```
 
 ```text
-37 01:20:24 accept SessionAudit work-13 command=extract input=14288b8c47a2d930
+37 01:20:24 accept SessionAudit work-13 command=extract input=<skrót-3>
 36 01:20:24 finish SessionAudit work-12 state=done ms=1 chars=13
-35 01:20:24 accept SessionAudit work-12 command=anomalies input=c84ea41729ba079f
+35 01:20:24 accept SessionAudit work-12 command=anomalies input=<skrót-4>
 +34 dalszych (parametr limit albo polecenie export)
 ```
 
