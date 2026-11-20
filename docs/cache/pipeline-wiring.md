@@ -70,8 +70,9 @@ asercje na żądaniach zarejestrowanych przez zaślepkę bramy, odpowiedziach, p
   `memdir_relevance`; `live_5m_cache` tylko przy fladze `tengu_tidy_frost` o wartości domyślnej `false`; inaczej 1h
   `subscriber`). Overage: `chunk-4fa5b8w5.js:1540–1569` —
   `isUsingOverage = unified-status === "rejected" && overage-status ∈ {allowed, allowed_warning}`.
-- Kryterium: (a) konto `oauth`/`token` na źródle wątku głównego → znaczniki `ttl:"1h"` w `system`/`tools`, `ttl:"5m"` w
-  `messages` (§2.9), beta `extended-cache-ttl-2025-04-11`; (b) odpowiedź z nagłówkami
+- Kryterium: (a) konto `oauth`/`token` na źródle wątku głównego → znaczniki `ttl:"1h"` w `system`/`tools` i `messages`
+  (pierwowzór: `Iv = Ez(ttl)`, `chunk-579w43z0.js:125078`, wiadomości dostają 5m wyłącznie przy
+  `DANACO_CACHE_TTL_MESSAGES=5m`), beta `extended-cache-ttl-2025-04-11`; (b) odpowiedź z nagłówkami
   `anthropic-ratelimit-unified-status: rejected` i `anthropic-ratelimit-unified-overage-status: allowed` → kolejne
   żądanie 5m; (c) konto `apiKey` → 5m; (d) `DANACO_CACHE_TTL_FORCE_5M`, `DANACO_CACHE_TTL_MAIN`, ustawienie w
   `$HOME/.danaco/danaco.settings.json`, podagent → powody `force_5m_env`, `env`, `setting`, `default` w zdarzeniu

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -25,16 +26,16 @@ const input: PlanRequestInput = {
   estimate: (text) => text.length,
 };
 
-test("planner: a subscriber request gets one hour system markers, five minute message markers and the one hour beta", () => {
+test("planner: a subscriber request gets one hour system and message markers and the one hour beta", () => {
   const plan = planRequest(input, keys);
   expect(plan.systemTtl).toEqual({ ttl: "1h", reason: "subscriber" });
-  expect(plan.messagesTtl).toBe("5m");
+  expect(plan.messagesTtl).toBe("1h");
   expect(plan.requiredBetas).toEqual([ONE_HOUR_BETA]);
   expect(plan.system.map((b) => b.cache_control?.ttl)).toEqual([undefined, "1h", "1h"]);
   expect(plan.tools[0]?.cache_control?.ttl).toBe("1h");
   const last = plan.messages[2]!.content as Array<{ cache_control?: unknown }>;
   expect(last.length).toBe(1);
-  expect(last[0]?.cache_control).toEqual({ type: "ephemeral", ttl: "5m" });
+  expect(last[0]?.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
   expect(plan.tail.messagesAfterMarker).toBe(0);
 });
 
@@ -52,6 +53,45 @@ test("planner: api_system entries are reported by index and not converted into m
   expect(plan.apiSystemIndices).toEqual([3]);
   expect(plan.messages.length).toBe(3);
   expect(plan.placement.lastMarkerIndex).toBe(3);
+});
+
+const forkInput: PlanRequestInput = {
+  ...input,
+  entries: [
+    { type: "user", uuid: "u0", message: { content: "hello" } },
+    { type: "assistant", uuid: "a1", message: { content: [{ type: "text", text: "hi" }] } },
+    { type: "user", uuid: "u2", message: { content: "again" } },
+  ],
+  placement: { ...input.placement, forkCachePin: true, forkPointUuid: "a1" },
+};
+
+function markerCount(plan: ReturnType<typeof planRequest>): number {
+  return JSON.stringify([plan.system, plan.tools, plan.messages]).split('"cache_control"').length - 1;
+}
+
+test("planner: a pinned fork point takes the tool marker slot so the request stays within four markers", () => {
+  const plan = planRequest(forkInput, keys);
+  expect([...plan.placement.markerIndices].sort()).toEqual([1, 2]);
+  expect(plan.tools.every((tool) => tool.cache_control === undefined)).toBe(true);
+  expect(markerCount(plan)).toBe(4);
+});
+
+test("planner: a lower breakpoint limit drops the tool marker, then the pin and then trailing system markers", () => {
+  const three = planRequest(forkInput, resolveCacheKeys({ DANACO_CACHE_MAX_BREAKPOINTS: "3" }));
+  expect([...three.placement.markerIndices]).toEqual([2]);
+  expect(three.placement.forkPointPinned).toBe(false);
+  expect(markerCount(three)).toBe(3);
+  const two = planRequest(forkInput, resolveCacheKeys({ DANACO_CACHE_MAX_BREAKPOINTS: "2" }));
+  expect(two.system.map((block) => block.cache_control?.scope)).toEqual([undefined, "global", undefined]);
+  expect(markerCount(two)).toBe(2);
+});
+
+test("planner: a request level marker counts towards the limit and a custom marker selection replaces the prototype rule", () => {
+  const requestLevel = planRequest({ ...forkInput, placement: { ...forkInput.placement, requestLevelMarker: true } }, keys);
+  expect([...requestLevel.placement.markerIndices]).toEqual([2]);
+  expect(markerCount(requestLevel)).toBe(3);
+  const custom = planRequest({ ...input, selectMarkers: () => ({ markerIndices: new Set([0]), lastMarkerIndex: 0, forkPointPinned: false, parentPromptEndMarked: false }) }, keys);
+  expect(custom.messages.map((message) => JSON.stringify(message.content).includes("cache_control"))).toEqual([true, false, false]);
 });
 
 test("planner: simulating a proxy strips every marker and every beta even for a subscriber", () => {

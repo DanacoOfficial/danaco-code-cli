@@ -145,7 +145,7 @@ test("C resilience: wznowiona sesja odtwarza z dziennika wyczerpaną degradację
   }
   const after = session.gateway.requests.at(-1)!;
   expect(session.gateway.requests).toHaveLength(3);
-  expect(messageMarkers(after)).toEqual([]);
+  expect(messageMarkers(after)).not.toContain((after.body["messages"] as unknown[]).length - 1);
 });
 
 test("C resilience: usage z klatek message_start i message_delta jest scalane maksimum i normalizowane jedną funkcją w dzienniku i księdze bramy", async () => {
@@ -222,7 +222,8 @@ test("C resilience: kompakcja wysyła prefiks identyczny z turą (system, tools,
   const compactionMessages = compaction!.body["messages"] as Row[];
   expect(compactionMessages).toHaveLength((turn!.body["messages"] as unknown[]).length + 2);
   expect(stripped(compactionMessages.at(-1))).toBe(stripped({ role: "user", content: [{ type: "text", text: COMPACT_PROMPT }] }));
-  expect(messageMarkers(compaction!)).toHaveLength(1);
+  expect(messageMarkers(compaction!)).toEqual([compactionMessages.length - 2]);
+  expect(payloads("cache.planned").map((event) => event["querySource"])).toContain("compact");
   const lanes = payloads("cache.settled").map((event) => [event["lane"], (event["usage"] as Row)["cacheReadTokens"], (event["tail"] as Row)["reason"]]);
   expect(lanes[2]).toEqual(["compact", 60000, "fork_tail_skip_cache_write"]);
   expect(payloads("usage.settled").map((event) => event["requestId"])).toEqual(payloads("cache.settled").map((event) => event["requestId"]));

@@ -100,6 +100,11 @@ test("toStartParameters uses the given cwd when the input omits one", () => {
   expect(params.model).toBe("");
 });
 
+test("toStartParameters carries the cache ttl of the agent definition only when the spec has one", () => {
+  expect(toStartParameters(spec({ cacheTtl: "1h" }), input(), runtime(), "/c").cacheTtl).toBe("1h");
+  expect("cacheTtl" in toStartParameters(spec(), input(), runtime(), "/c")).toBe(false);
+});
+
 test("createAgentLauncher exposes the launcher port methods", () => {
   const context = { cwd: "/c" } as unknown as ToolContext;
   const launcher = createAgentLauncher(context);
