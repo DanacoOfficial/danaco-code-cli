@@ -1,16 +1,25 @@
+<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!--
+Dokument:         Plan budowy samowystarczalnego Code CLI (danaco-code 1.1.0)
+Odpowiedzialność: Dokument przedstawia plan budowy samowystarczalnego Code CLI w ośmiu obszarach funkcjonalnych wraz z przeglądem kompletności, mapą plików współdzielonych, blokadami infrastrukturalnymi i podziałem na etapy implementacji.
+Zależności:       Moduły src/config, src/sdk, src/tools, src/hooks, src/launcher, src/session oraz planowane sektory src/transport, src/telemetry i src/crypto.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Plan budowy samowystarczalnego Code CLI (danaco-code 1.1.0)
 
-Dokument zbiorczy: osiem obszarów planów budowy plus krytyka kompletności, scalone w jeden
-uporządkowany backlog. Faza planowania — bez zmian w kodzie. Repozytorium:
-`/danaco-nexus/danaco-projects/danaco-code` (realne `src/`, nie lustro `engine-2.1.323`).
+Dokument przedstawia osiem obszarów funkcjonalnych planu budowy wraz z przeglądem kompletności,
+uporządkowane w jeden backlog. Plan nie zmienia kodu. Repozytorium: `danaco-code` (katalog `src/`).
 
 Reguły stałe dla całej budowy:
 - Cel nadrzędny: jeden przenośny `danaco-code.exe` instalowalny na DOWOLNEJ maszynie
-  (Windows/macOS/Linux), niezależny od serwera nexus, adaptujący się do środowiska
+  (Windows/macOS/Linux), niezależny od serwera infrastruktury Danaco, adaptujący się do środowiska
   (lokalny host / chmura Danaco po sieci / zdalny host po SSH / świeży host z auto-provisioningiem).
 - Zasada Danaco: zero stałych w kodzie — każda ścieżka, adres, poświadczenie i polecenie przez
   konfigurację `DANACO_*`; domyślne wartości neutralne per-OS (nie serwerowe).
-- Zero placeholderów, zero zaślepek. Poświadczenia wyłącznie z `/etc/danaco/secrets`.
+- Zero atrap, zero zaślepek. Poświadczenia wyłącznie z magazynu sekretów wskazanego konfiguracją.
 
 ---
 
@@ -20,12 +29,12 @@ Jeden plik wykonywalny `danaco-code.exe`, który:
 1. Instaluje się na dowolnej maszynie bez żadnej stałej ścieżki serwerowej w kodzie.
 2. Liczy wszystkie katalogi domyślne per-OS z katalogów użytkownika (APPDATA/LOCALAPPDATA na
    Windows, `$HOME/Library` i XDG na macOS, XDG na Linux, z fallbackiem `homedir()`).
-3. Pracuje w dwóch profilach: `standalone` (domyślny, neutralny) oraz `server` (ścieżki nexus/server),
+3. Pracuje w dwóch profilach: `standalone` (domyślny, neutralny) oraz `server` (ścieżki serwerowe),
    z auto-detekcją przez `DANACO_PROFILE`.
 4. Łączy się z bramą API jako konfigurowalnym URL zdalnym lub idzie wprost na `DANACO_AUTH_API_URL`.
 5. Wykonuje polecenia i operacje plikowe na wybranym celu: lokalnie, w chmurze Danaco po sieci,
    na dowolnym hoście po SSH, z auto-provisioningiem świeżej maszyny.
-6. Uruchamia subagentów zdalnie (`isolation=remote`) z realnym transportem i self-bootstrapem silnika.
+6. Uruchamia subagentów zdalnie (`isolation=remote`) z realnym transportem i self-bootstrapem Code CLI.
 7. Degraduje łagodnie warstwę guardów i katalog programów, gdy infrastruktury Danaco nie ma.
 8. Dostarcza opcjonalną telemetrię, kryptografię/podpisy oraz brakujące narzędzia cyklu życia tury
    i kanału do użytkownika.
@@ -34,41 +43,41 @@ Jeden plik wykonywalny `danaco-code.exe`, który:
 
 ## 2. Tabela obszarów (waga i ryzyko)
 
-| # | Obszar | Waga | Ryzyko | Zadania |
-|---|--------|------|--------|---------|
-| 1 | HOST-INDEPENDENCE — uniezależnienie od serwera nexus, profil server/standalone, degradacja guardów | krytyczna | wysokie | 29 |
-| 2 | Brama jako zdalny mini-serwer — adres bramy jako URL zdalny, praca bez bramy, model-resolving | wysoka | średnie | 9 |
-| 3 | Zdalne wykonanie agentów + auto-provisioning + self-bootstrap na świeży host | krytyczna | wysokie | 19 |
-| 4 | SSH jako cel wykonania — warstwa transportu, rejestracja hosta, wybór celu pracy | krytyczna | wysokie | 25 |
-| 5 | Maszyny wirtualne — local provisioning + chmura Danaco, neutralne defaulty, OS-aware akceleracja | wysoka | średnie | 15 |
-| 6 | Obserwowalność i telemetria — nowy sektor `src/telemetry` (logi, metryki, traces, OTLP) | wysoka | średnie | 21 |
-| 7 | Crypto, podpisy, tożsamość — nowy sektor `src/crypto` (weryfikacja, podpisy, keychain per-OS) | wysoka | średnie | 26 |
-| 8 | Brakujące narzędzia — kanał agent→użytkownik, cykl życia tury, wyzwalacze zdalne | wysoka | średnie | 26 |
-| — | **RAZEM (osiem obszarów)** | — | — | **170** |
+| Obszar | Waga | Ryzyko | Zadania |
+|--------|------|--------|---------|
+| Niezależność od hosta — uniezależnienie od serwera infrastruktury Danaco, profil server/standalone, degradacja guardów | krytyczna | wysokie | 29 |
+| Brama jako zdalny mini-serwer — adres bramy jako URL zdalny, praca bez bramy, model-resolving | wysoka | średnie | 9 |
+| Zdalne wykonanie agentów + auto-provisioning + self-bootstrap na świeży host | krytyczna | wysokie | 19 |
+| Cel wykonania przez SSH — warstwa transportu, rejestracja hosta, wybór celu pracy | krytyczna | wysokie | 25 |
+| Maszyny wirtualne — local provisioning + chmura Danaco, neutralne defaulty, OS-aware akceleracja | wysoka | średnie | 15 |
+| Obserwowalność i telemetria — nowy sektor `src/telemetry` (logi, metryki, traces, OTLP) | wysoka | średnie | 21 |
+| Kryptografia, podpisy, tożsamość — nowy sektor `src/crypto` (weryfikacja, podpisy, keychain per-OS) | wysoka | średnie | 26 |
+| Brakujące narzędzia — kanał agent→użytkownik, cykl życia tury, wyzwalacze zdalne | wysoka | średnie | 26 |
+| **RAZEM (osiem obszarów)** | — | — | **170** |
 
-Obszary dodatkowe wskazane przez krytyka (sekcja 4.A) nie są jeszcze rozpisane na zadania per-plik
-i wymagają decyzji właściciela przed dekompozycją.
+Obszary dodatkowe wskazane w przeglądzie kompletności (podsekcja „Obszary pominięte”) nie są jeszcze
+rozpisane na zadania per-plik i wymagają decyzji właściciela przed dekompozycją.
 
 ---
 
 ## 3. Obszary — stan, cel, zadania, sektory, klucze, testy
 
-### Obszar 1 — HOST-INDEPENDENCE (waga: krytyczna, ryzyko: wysokie)
+### Niezależność od hosta (waga: krytyczna, ryzyko: wysokie)
 
-**Stan obecny (dowody plik:linia).** Code CLI jest twardo przygwożdżony do serwera nexus. Brak
+**Stan obecny (dowody plik:linia).** Code CLI jest silnie powiązany z konkretnym serwerem infrastruktury Danaco. Brak
 centralnego resolvera katalogów zależnego od OS — jedyny neutralny wzorzec istnieje lokalnie w
 `src/tools/native/vm/local/settings.ts:88-92` (storageRoot: XDG_DATA_HOME lub `$HOME/.local/share/danaco-code/vm`).
 Mechanizm `DANACO_*` (`src/config/env.ts`, `src/config/registry.ts:124-132`, `defineGroup` w
 `src/config/config.ts`) rozwiązuje fallbacki serwerowe. Twarde ścieżki i założenia tożsamości hosta:
-- `src/config/registry-data.ts:1579` STANDARD_REPOS `/danaco-nexus/danaco-projects/danaco-code/`;
+- `src/config/registry-data.ts:1579` STANDARD_REPOS (ścieżka repozytorium w katalogu projektów serwera);
   `:4042` top-level `danaco-users/...`; `:4247` SINGLE_TEST_DATA_DIRECTORIES; `:4725`
   `/{host}/danaco-cache/accounts/{user}/agenci-w-tle`; `:7111` POWERSHELL_FALLBACK
-  `/danaco-nexus/danaco-programs/bin/pwsh`; `:7640` catalog `/danaco-nexus/danaco-programs/catalog`;
-  `:7652` NEXUS_HOST fallback `danaco-nexus`.
+  (ścieżka programu `pwsh` w katalogu programów serwera); `:7640` katalog `catalog` programów serwera;
+  `:7652` NEXUS_HOST fallback (nazwa hosta serwera).
 - `src/launcher/profiles.ts:14` SERVERS; `:30-36` localServer() rzuca ProfileError; `:39-41`
   storeDirectory; `:43-46` isServerStore; `:10` import hostname.
 - `src/launcher/session-directory.ts:16-19` SESSION_PROJECTS; `:44` accountTmpdir; `:90` projekt
-  domyślny `danaco-nexus-server`.
+  domyślny projekt serwerowy.
 - Guardy: `disk-guard.ts:47/:107/:113-116/:124-128`; `accounts-guard.ts:15`;
   `password.ts:70-73`; `computer-access-guard.ts:24`; `delete-guard.ts:18`; `config-guard.ts:50-58/:341`.
 - Work-mode: `hook-rules-core.ts:88/:100-101/:218-219/:402-406`; `evidence.ts:48/:239/:242/:289`;
@@ -104,7 +113,7 @@ programów opcjonalne, degradują się łagodnie (no-op/allow bez błędu) bez i
 18. `src/hooks/danaco/work-mode/event-wiring-prompt.ts` (modyfikacja) — REGISTRY_DIRECTORY → `{programsRoot}/catalog/registry`; standalone degraduje.
 19. `src/hooks/danaco/work-mode/rules-parse.ts` (modyfikacja) — zaufane bin z `DANACO_TRUSTED_BIN_DIRS`; domyślnie `/usr/local/sbin,/usr/local/bin`.
 20. `src/hooks/danaco/work-mode/command-exec.ts` (modyfikacja) — skill → `{programsRoot}/catalog/skills/`; brak katalogu → bez wiersza SKILL.md.
-21. `src/tools/native/programs/settings.ts` (modyfikacja) — NEXUS_CATALOG/DEFAULT_EXCHANGE z `DANACO_PROGRAMS_ROOT/cacheHome`; standalone bez hosta nexus; katalog programów opcjonalny.
+21. `src/tools/native/programs/settings.ts` (modyfikacja) — NEXUS_CATALOG/DEFAULT_EXCHANGE z `DANACO_PROGRAMS_ROOT/cacheHome`; standalone bez hosta serwerowego; katalog programów opcjonalny.
 22. `src/tools/native/vm/local/settings.ts` (modyfikacja) — CATALOG_DIR/CATALOG_HOST z `DANACO_PROGRAMS_ROOT/DANACO_CATALOG_HOST`; storageRoot zostaje wzorcem.
 23. `src/hooks/danaco/gate/required-review.ts` (modyfikacja) — DEFAULT_PATTERNS_DIRECTORY → `{programsRoot}/assets/wzorce`; brak → degradacja.
 24. `src/hooks/danaco/gate/programs-hook.ts` (modyfikacja) — NEXUS_DIRECTORY → `{programsRoot}/catalog`; standalone no-op/allow.
@@ -116,11 +125,11 @@ programów opcjonalne, degradują się łagodnie (no-op/allow bez błędu) bez i
 
 **Nowe sektory:** `src/config/platform.ts`, `src/config/profile.ts`.
 **Klucze DANACO_*:** DANACO_PROFILE, _KNOWN_SERVERS, _DATA_ROOT, _CONFIG_ROOT, _CACHE_ROOT, _PROGRAMS_ROOT, _DATA_ROOTS, _ACCOUNTS_FILE, _COMPUTER_NODES_FILE, _TRASH_RM_PATHS, _WORK_ORDERS_DIR, _WORK_DECISIONS_DIR, _PRODUCTION_PATHS, _TRUSTED_BIN_DIRS, _WORK_RULES_FILE, _CODE_CLI_BIN, _PROGRAMS_RESULTS_DIR, _CATALOG_HOST, _NEXUS_HOST, _CODE_DEFECTS_STANDARD_REPOS, _SESSIONS_ROOT, _SESSIONS_CACHE.
-**Testy:** platform.ts (win32/darwin/linux + fallback homedir); profile.ts (auto-detekcja, hasDanacoInfra); launcher/profiles (standalone nie rzuca, storeDirectory neutralny); guards (degradacja do allow); programs (czytelny brak); regresja server-profile; grep kontrolny braku literału `/danaco-nexus|/danaco-server` w `src` (bramka CI).
+**Testy:** platform.ts (win32/darwin/linux + fallback homedir); profile.ts (auto-detekcja, hasDanacoInfra); launcher/profiles (standalone nie rzuca, storeDirectory neutralny); guards (degradacja do allow); programs (czytelny brak); regresja server-profile; grep kontrolny braku literałów ścieżek bezwzględnych infrastruktury serwerowej w `src` (bramka CI).
 
 ---
 
-### Obszar 2 — Brama jako zdalny mini-serwer (waga: wysoka, ryzyko: średnie)
+### Brama jako zdalny mini-serwer (waga: wysoka, ryzyko: średnie)
 
 **Stan obecny.** Klient wymusza lokalną bramę pętli zwrotnej z twardym portem 18480 i schematem http.
 `src/config/config.ts:10-13` grupa API_GATEWAY ADDRESS fallback `127.0.0.1`, PORT 18480; `:38` typ
@@ -133,7 +142,7 @@ ADDRESS fallback 127.0.0.1 allowed loopback; `:503-512` PORT 18480. REMOTE_* (`:
 serwera bramy, nie URL klienta. `src/sdk/messages.ts:114,116,139,151` wysyła alias klienta.
 
 **Cel.** Adres bramy po stronie klienta to pełny konfigurowalny URL zdalny bez domyślnej wartości
-lokalnej. Bez bramy silnik idzie wprost na apiUrl. Model-resolving: przy połączeniu wprost nazwa
+lokalnej. Bez bramy Code CLI idzie wprost na apiUrl. Model-resolving: przy połączeniu wprost nazwa
 modelu mapowana na przedrostek dostawcy po stronie klienta; przez bramę alias bez zmian. Parametry
 nasłuchu bramy (serwer) i URL bramy (klient) rozdzielone.
 
@@ -153,7 +162,7 @@ nasłuchu bramy (serwer) i URL bramy (klient) rozdzielone.
 
 ---
 
-### Obszar 3 — Zdalne wykonanie agentów + auto-provisioning + self-bootstrap (waga: krytyczna, ryzyko: wysokie)
+### Zdalne wykonanie agentów, auto-provisioning i self-bootstrap (waga: krytyczna, ryzyko: wysokie)
 
 **Stan obecny.** Tryb `remote` to zaślepka. `agent-tool.ts:46` ISOLATIONS zawiera `remote`; `:277` pole
 isolation; `:245-246` bezwarunkowy throw „unavailable” gdy remote i !REMOTE_ENABLE. `limits.ts:22`
@@ -165,7 +174,7 @@ serwerowy. `start.ts:158-176/:144-155` tylko lokalnie. `agents/types.ts:14` Isol
 DANACO_AGENT_REMOTE_ENABLE. Brak modułu SSH/scp/provision/bootstrap.
 
 **Cel.** `isolation="remote"` realnie uruchamia subagenta na docelowym hoście przez wymienny transport
-(local/cloud/ssh), a przy świeżym hoście silnik sam wykrywa środowisko, wysyła binarkę, instaluje i
+(local/cloud/ssh), a przy świeżym hoście Code CLI sam wykrywa środowisko, wysyła binarkę, instaluje i
 bootstrapuje, po czym startuje agenta. Zero stałych; defaulty neutralne.
 
 **Zadania (19):**
@@ -195,7 +204,7 @@ bootstrapuje, po czym startuje agenta. Zero stałych; defaulty neutralne.
 
 ---
 
-### Obszar 4 — SSH jako cel wykonania (waga: krytyczna, ryzyko: wysokie)
+### Cel wykonania przez SSH (waga: krytyczna, ryzyko: wysokie)
 
 **Stan obecny.** Model wykonania jest lokalny, brak warstwy wyboru celu. Jedyny punkt uruchamiania:
 `src/tools/native/core/process.ts:351` runProcess (node:child_process). `executor.ts:717` #spawn, `:728`
@@ -218,7 +227,7 @@ rejestrowany przez DANACO_* oraz narzędzie przełączania. Izolacja remote prze
 3. `src/transport/ssh.ts` (nowy) — SshTransport niezależny od LocalContext; uogólnione helpery z vm/local/ssh.ts; spawn owija argv w `ssh -T`, mapuje cwd na remoteCwd, strumieniuje onLine, honoruje timeoutMs/signal; fs przez sftp/scp; uwierzytelnienie kluczem (IdentitiesOnly, BatchMode, StrictHostKeyChecking=accept-new).
 4. `src/transport/provision.ts` (nowy) — auto-provisioning: wykrycie systemu, authorized_keys, instalacja programów zdalnych, mapa programs; klucze DANACO_REMOTE_PROVISION_*.
 5. `src/transport/index.ts` (nowy) — fabryka transportFor(target, env); reeksport typów.
-6. `src/config/targets.ts` (nowy) — resolveTarget(env) z DANACO_REMOTE_* (TARGET default local; dla ssh HOST/PORT/USER/KEY_FILE/KNOWN_HOSTS/AUTH_METHOD/REMOTE_CWD/CONNECT_TIMEOUT_S/PROVISION); poświadczenia wskazują `/etc/danaco/secrets`.
+6. `src/config/targets.ts` (nowy) — resolveTarget(env) z DANACO_REMOTE_* (TARGET default local; dla ssh klucze `DANACO_REMOTE_SSH_*`: host, port, użytkownik, plik klucza, known_hosts, metoda uwierzytelniania, katalog zdalny, limit czasu połączenia oraz `DANACO_REMOTE_PROVISION_*`); poświadczenia wskazują magazyn sekretów określony konfiguracją.
 7. `src/config/registry-data.ts` (modyfikacja) — wpisy DANACO_REMOTE_* i _PROVISION_*; klucze poświadczeń jako sensitive.
 8. `src/tools/native/core/contract.ts` (modyfikacja) — ToolContext o `transport: ExecutionTransport`; wsteczna zgodność dla local; SpawnRequest bez zmian pól.
 9. `src/tools/native/core/executor.ts` (modyfikacja) — #context wstawia transport; #spawn deleguje do transport.spawn; ExecutorOptions dostają fabrykę/cel; izolacja tylko local.
@@ -245,9 +254,9 @@ rejestrowany przez DANACO_* oraz narzędzie przełączania. Izolacja remote prze
 
 ---
 
-### Obszar 5 — Maszyny wirtualne: dwie formy (waga: wysoka, ryzyko: średnie)
+### Maszyny wirtualne: dwie formy (waga: wysoka, ryzyko: średnie)
 
-**Stan obecny.** UWAGA: żądana architektura JUŻ ISTNIEJE i jest kompletna; brak TODO/placeholder/stub
+**Stan obecny.** UWAGA: żądana architektura JUŻ ISTNIEJE i jest kompletna; brak znaczników roboczych, atrap i zaślepek
 w katalogu `src/tools/native/vm`. Abstrakcja VmBackend (`backend.ts:43-46`, FORMS `:13-14`,
 createBackends `:59-61`, resolveBackends `:64-71`). Backend lokalny (`local/backend.ts:85-108`,
 assess `:33-44`, LOCAL_STACKS `local/stacks.ts:12-17` — linux/windows/android/studio). Backend chmury
@@ -281,11 +290,11 @@ formy per wywołanie dla czterech środowisk plus design-studio.
 
 **Nowe sektory:** `src/tools/native/vm/local/provision.ts`, `src/tools/native/vm/local/acceleration.ts`, katalog wzorców dołączany do exe (poza src).
 **Klucze:** DANACO_VM_LOCAL_CATALOG_DIR (neutralny pusty), _CATALOG_HOST (pusty), _CATALOG_URL (nowy), _CATALOG_CACHE_DIR, _STORAGE_DIR, _RUNTIME_ORDER, _LINUX_QEMU_ARGS/accel, DANACO_VM_CLOUD_<ŚRODOWISKO>_ENDPOINT, _TOKEN_FILE, DANACO_VM_CLOUD_TLS_CA_FILE, DANACO_TOOLS_VM_FORM_DEFAULT.
-**Testy:** jak w zadaniu 15 powyżej.
+**Testy:** jak w ostatnim zadaniu powyżej.
 
 ---
 
-### Obszar 6 — Obserwowalność i telemetria (waga: wysoka, ryzyko: średnie)
+### Obserwowalność i telemetria (waga: wysoka, ryzyko: średnie)
 
 **Stan obecny.** Sektor `src/telemetry` NIE ISTNIEJE. Obserwowalność rozproszona i w dużej części
 niewpięta: `src/core/diagnostics.ts` (diagnosticsStore, zamknięta lista METRIC_NAMES `:22-36`, odrzuca
@@ -330,7 +339,7 @@ flight-recorder — spiąć. Wyłączona telemetria = zerowy narzut.
 
 ---
 
-### Obszar 7 — Crypto, podpisy, tożsamość (waga: wysoka, ryzyko: średnie)
+### Kryptografia, podpisy i tożsamość (waga: wysoka, ryzyko: średnie)
 
 **Stan obecny.** Sektor `src/crypto` NIE ISTNIEJE. Haszowanie rozproszone (`node:crypto` w 79 plikach,
 createHash w 48): `content-store.ts:10,35`, `launcher/json.ts:39`, `system-prompt.ts:180`,
@@ -348,7 +357,7 @@ stałych (DANACO_CRYPTO_*), defaulty neutralne.
 
 **Zadania (26):**
 1. `src/crypto/index.ts` (nowy) — barrel sektora.
-2. `src/crypto/settings.ts` (nowy) — defineGroup("CRYPTO"): VERIFY_ENABLED (false), COMMIT/RELEASE/PLUGIN_VERIFY_POLICY (off), TRUSTED_KEYS_DIR, TRUSTED_KEYS, ALGORITHMS (ed25519), GPG_BIN (gpg), SSH_KEYGEN_BIN (ssh-keygen), KEYCHAIN_BACKEND (auto), KEYCHAIN_SERVICE (danaco-code), KEYCHAIN_FILE_PATH, SIGN_KEY_ID, SIGN_ALGORITHM (ed25519), DIGEST (sha256); resolveCryptoConfig.
+2. `src/crypto/settings.ts` (nowy) — defineGroup("CRYPTO"): VERIFY_ENABLED (false), COMMIT/RELEASE/PLUGIN_VERIFY_POLICY (off), TRUSTED_KEYS_DIR, TRUSTED_KEYS, ALGORITHMS (ed25519), DANACO_CRYPTO_GPG_BIN (gpg), SSH_KEYGEN_BIN (ssh-keygen), KEYCHAIN_BACKEND (auto), KEYCHAIN_SERVICE (danaco-code), KEYCHAIN_FILE_PATH, SIGN_KEY_ID, SIGN_ALGORITHM (ed25519), DIGEST (sha256); resolveCryptoConfig.
 3. `src/config/registry-data.ts` (modyfikacja) — wpisy wszystkich DANACO_CRYPTO_*.
 4. `src/crypto/errors.ts` (nowy) — CryptoError/UntrustedKeyError/SignatureInvalidError/KeychainUnavailableError.
 5. `src/crypto/hash.ts` (nowy) — hash()/hashFile(); wspólny punkt dla nowego kodu.
@@ -366,7 +375,7 @@ stałych (DANACO_CRYPTO_*), defaulty neutralne.
 17. `src/crypto/keychain/libsecret.ts` (nowy) — `secret-tool`; degradacja do file.
 18. `src/crypto/keychain/index.ts` (nowy) — createKeychain(config).
 19. `src/crypto/release-sign.ts` (nowy) — signRelease (SHA256SUMS + podpis z keychain); verifyReleaseSignature.
-20. `src/auth/store.ts` (modyfikacja) — opcjonalny backend keychain; zachować wariant plikowy + migrację (uzgodnić z obszarem AUTH).
+20. `src/auth/store.ts` (modyfikacja) — opcjonalny backend keychain; zachować wariant plikowy + migrację (uzgodnić z sektorem `src/auth`).
 21. `src/tools/native/git/settings.ts` (modyfikacja) — przełącznik podpisywania commitów (polityka DANACO_CRYPTO_*).
 22. `src/tools/native/git/commit.ts` (modyfikacja) — `:158` dołożyć `-S`/ssh-signing z keychain; opcja `sign` obok `signoff`.
 23. `src/tools/native/git/policy.ts` (modyfikacja) — kontrola weryfikacji HEAD/zakresu wg COMMIT_VERIFY_POLICY; require blokuje niezaufane.
@@ -380,7 +389,7 @@ stałych (DANACO_CRYPTO_*), defaulty neutralne.
 
 ---
 
-### Obszar 8 — Brakujące narzędzia (waga: wysoka, ryzyko: średnie)
+### Brakujące narzędzia (waga: wysoka, ryzyko: średnie)
 
 **Stan obecny.** Brak trzech grup narzędzi. (1) Kanał do użytkownika NIE istnieje — jest tylko
 międzyagentowy SendMessage (`send-message.ts`, inbox `agents/inbox.ts:36-60`, kierunki
@@ -432,7 +441,7 @@ AskHandler/WakeupScheduler). Zero stałych; defaulty neutralne.
 
 ## 4. Krytyka kompletności (obszary pominięte, zadania niekompletne)
 
-### 4.A Obszary pominięte (brak w ośmiu planach, blokują cel)
+### Obszary pominięte (brak w ośmiu obszarach planu, blokują cel)
 
 1. **KRYTYCZNE — brak pipeline'u budowy jednego exe.** `package.json` ma tylko start/test/typecheck,
    `main: src/cli.ts`, bin przez `bun src/cli.ts`; w `scripts/` tylko tools-import.ts i
@@ -443,35 +452,35 @@ AskHandler/WakeupScheduler). Zero stałych; defaulty neutralne.
    `tesseract.js` to moduły z binariami `.node` per-OS/arch. `bun --compile` nie osadza natywnych
    `.node` w pełni przenośnie. Potrzebna strategia: leniwe ładowanie z degradacją albo dystrybucja per-OS.
 3. **Poddrzewo `src/tools/native/plugins/programs/tools/*`** (~40 plików tool.json/schema.json/SKILL.md)
-   — twarde `/danaco-nexus`, nazwa `nexus-results`, ścieżki bin. Host-independence dotyka tylko
+   — twarde ścieżki serwera, nazwa `nexus-results`, ścieżki bin. Niezależność od hosta dotyka tylko
    `programs/*`. Teksty SKILL i `guides/*` (87 trafień) oraz SKILL (14) nie objęte bramką CI.
-4. **`src/tools/native/media/assets`** (10 trafień nexus) oraz **`src/hooks/danaco/program-ports.ts`** —
+4. **`src/tools/native/media/assets`** (10 trafień nazwy serwera) oraz **`src/hooks/danaco/program-ports.ts`** —
    nieujęte.
 5. **Klient OAuth katalogu programów:** `src/programs/oauth.ts`, `scopes.ts`, DANACO_PROGRAMS_OAUTH_* —
    degradacja w standalone nieplanowana.
 6. **System-prompt, skille, cenniki jako zasoby dla świeżego hosta** — brak globalnej strategii bundlingu
    analogicznej do katalogu wzorców VM.
 7. **Przenośność sesji:** `src/session/store.ts:102` fallback `~/.danaco/sessions` (nie per-OS);
-   `src/session/lock.ts` wiąże rekord z `hostname()`. Host-independence nie wymienia store.ts/lock.ts.
+   `src/session/lock.ts` wiąże rekord z `hostname()`. Niezależność od hosta nie wymienia store.ts/lock.ts.
 8. **Brak kanału dystrybucji i self-update exe.** Crypto weryfikuje podpisy, ale nikt nie dostarcza/
    aktualizuje binarki na świeżym hoście.
 9. **Brak jednego wykrywacza zdolności hosta.** Każdy obszar osobno zakłada runtime (gpg/ssh-keygen/
    secret-tool, OpenSSH, qemu/docker). Brak wspólnego modułu „probe + raport braków + plan provisioningu”.
 
-### 4.B Zadania niekompletne w planach
+### Zadania niekompletne w planach
 
-- **Gateway (obszar 2)** rozwiązuje `gateway.url=undefined`, ale `DANACO_AUTH_API_URL`
+- **Brama jako zdalny mini-serwer** rozwiązuje `gateway.url=undefined`, ale `DANACO_AUTH_API_URL`
   (registry-data.ts:1008) i `DANACO_OAUTH_BASE_URL` (:2875) mają semantykę „brak = adres bramy”. W
   standalone bez bramy baza API i OAuth stają się undefined → logowanie martwe. Plan nie dotyka
   `src/gateway/oauth-login.ts`, `src/auth/*`. Potrzebna neutralna ścieżka/jasny błąd.
-- **Obszary 3 i 4** definiują NIEZALEŻNIE dwie warstwy transportu SSH, dwa provision/ensureEngine, dwa
-  interfejsy (`AgentTransport` vs `ExecutionTransport`) i obie znoszą tę samą zaślepkę
-  `agent-tool.ts:245-246`. Nakładające się projekty — wymagają scalenia w JEDNĄ warstwę.
-- **Kanał chmury:** `cloud-transport.ts` (obszar 3) i `CloudLink` VM (obszar 5) to dwa modele kanału bez
-  wspólnego protokołu.
-- **Host-independence pomija:** `program-ports.ts`, `session/store.ts`, `session/lock.ts`, teksty
-  SKILL.md/*.json w `plugins/programs/tools` i `vm/guides` — bramka „zero literałów /danaco-nexus” musi
-  objąć także te pliki.
+- **Zdalne wykonanie agentów oraz cel wykonania przez SSH** definiują NIEZALEŻNIE dwie warstwy transportu
+  SSH, dwa provision/ensureEngine, dwa interfejsy (`AgentTransport` vs `ExecutionTransport`) i obie znoszą
+  tę samą zaślepkę `agent-tool.ts:245-246`. Nakładające się projekty — wymagają scalenia w JEDNĄ warstwę.
+- **Kanał chmury:** `cloud-transport.ts` (zdalne wykonanie agentów) i `CloudLink` VM (maszyny wirtualne)
+  to dwa modele kanału bez wspólnego protokołu.
+- **Niezależność od hosta pomija:** `program-ports.ts`, `session/store.ts`, `session/lock.ts`, teksty
+  SKILL.md/*.json w `plugins/programs/tools` i `vm/guides` — bramka „zero literałów ścieżek serwerowych”
+  musi objąć także te pliki.
 
 ---
 
@@ -481,44 +490,47 @@ Pliki dotykane przez wiele obszarów (ryzyko konfliktu scalania):
 
 | Plik | Obszary | Uwaga |
 |------|---------|-------|
-| `src/config/registry-data.ts` | WSZYSTKIE 8 | Największy punkt zderzenia. Najpierw rozbić rejestr na moduły per-sektor, potem każdy obszar dodaje własny moduł. |
-| `src/engine/engine.ts` (EngineOptions + sessionTools 462-473) | 8, 6, 3 | Trzy obszary edytują ten sam interfejs i blok. |
-| `src/tools/agents/agent-tool.ts, launcher.ts, limits.ts, store.ts, runner.ts` | 3, 4 | Muszą być scalone w jedną warstwę. |
-| `src/tools/native/core/contract.ts, executor.ts, process.ts` | 4 | Rdzeń wszystkich narzędzi. |
-| `src/tools/native/vm/local/ssh.ts` | 4, 5 | Jedna implementacja SSH. |
-| `src/tools/native/vm/local/settings.ts:14-15` | 1, 5 | Te same linie. |
-| `src/tools/native/programs/settings.ts, stage.ts` | 1, 3, 4 | — |
-| `src/hooks/danaco/adapter.ts, guards/index.ts, modules.ts` | 1 | Styk z work-mode. |
-| `src/sdk/transport.ts` | 2, 6 | baseUrl + hook durationMs. |
-| `src/auth/store.ts` | 7, 2 | keychain + derywacja. |
-| `src/tools/registry.ts` | 8 | lifecycle + remote-trigger. |
-| `src/service/protocol.ts, start.ts, interaction.ts` | 8 | — |
-| `src/permissions/keys.ts, classifier-prompt.ts` | 4 | — |
+| `src/config/registry-data.ts` | wszystkie osiem obszarów | Największy punkt zderzenia. Najpierw rozbić rejestr na moduły per-sektor, potem każdy obszar dodaje własny moduł. |
+| `src/engine/engine.ts` (EngineOptions + sessionTools 462-473) | brakujące narzędzia, obserwowalność i telemetria, zdalne wykonanie agentów | Trzy obszary edytują ten sam interfejs i blok. |
+| `src/tools/agents/agent-tool.ts, launcher.ts, limits.ts, store.ts, runner.ts` | zdalne wykonanie agentów, cel wykonania przez SSH | Muszą być scalone w jedną warstwę. |
+| `src/tools/native/core/contract.ts, executor.ts, process.ts` | cel wykonania przez SSH | Rdzeń wszystkich narzędzi. |
+| `src/tools/native/vm/local/ssh.ts` | cel wykonania przez SSH, maszyny wirtualne | Jedna implementacja SSH. |
+| `src/tools/native/vm/local/settings.ts:14-15` | niezależność od hosta, maszyny wirtualne | Te same linie. |
+| `src/tools/native/programs/settings.ts, stage.ts` | niezależność od hosta, zdalne wykonanie agentów, cel wykonania przez SSH | — |
+| `src/hooks/danaco/adapter.ts, guards/index.ts, modules.ts` | niezależność od hosta | Styk z work-mode. |
+| `src/sdk/transport.ts` | brama jako zdalny mini-serwer, obserwowalność i telemetria | baseUrl + hook durationMs. |
+| `src/auth/store.ts` | kryptografia i podpisy, brama jako zdalny mini-serwer | keychain + derywacja. |
+| `src/tools/registry.ts` | brakujące narzędzia | lifecycle + remote-trigger. |
+| `src/service/protocol.ts, start.ts, interaction.ts` | brakujące narzędzia | — |
+| `src/permissions/keys.ts, classifier-prompt.ts` | cel wykonania przez SSH | — |
 
 **Zalecana kolejność (zależnościowa):**
-1. **FUNDAMENT:** pipeline budowy exe (4.A.1) + `src/config/platform.ts` + `src/config/profile.ts` +
-   modularizacja `registry-data.ts`. Bez platform.ts żaden obszar nie ma neutralnych katalogów.
-2. **Gateway (obszar 2)** — auth/OAuth i wszystkie transporty zależą od rozstrzygnięcia baseUrl
-   (uwzględnić lukę 4.B: wyprowadzanie auth/OAuth z bramy).
-3. **JEDNA warstwa transportu:** scalić obszary 3+4 w `src/transport/` (`ExecutionTransport ≡
-   AgentTransport`), używana i przez narzędzia natywne, i przez agentów; dopiero potem provision/bootstrap.
-4. **VM (obszar 5)** — konsumuje `src/transport/ssh.ts`, bez duplikatu w `vm/local/ssh.ts`.
-5. **Crypto (obszar 7)** — keychain przed zmianą `auth/store.ts`; podpisy przed self-update/release.
-6. **Narzędzia (obszar 8)** — po ustabilizowaniu `engine.ts`/`registry.ts`.
-7. **Telemetry (obszar 6)** — ostatnia, mosty-only, zależy od `engine.ts` po obszarze 8.
+1. **FUNDAMENT:** pipeline budowy exe (pierwszy obszar pominięty) + `src/config/platform.ts` +
+   `src/config/profile.ts` + modularizacja `registry-data.ts`. Bez platform.ts żaden obszar nie ma
+   neutralnych katalogów.
+2. **Brama jako zdalny mini-serwer** — auth/OAuth i wszystkie transporty zależą od rozstrzygnięcia baseUrl
+   (uwzględnić lukę z podsekcji „Zadania niekompletne w planach”: wyprowadzanie auth/OAuth z bramy).
+3. **JEDNA warstwa transportu:** scalić obszary „zdalne wykonanie agentów” i „cel wykonania przez SSH”
+   w `src/transport/` (`ExecutionTransport ≡ AgentTransport`), używana i przez narzędzia natywne, i przez
+   agentów; dopiero potem provision/bootstrap.
+4. **Maszyny wirtualne** — konsumują `src/transport/ssh.ts`, bez duplikatu w `vm/local/ssh.ts`.
+5. **Kryptografia i podpisy** — keychain przed zmianą `auth/store.ts`; podpisy przed self-update/release.
+6. **Brakujące narzędzia** — po ustabilizowaniu `engine.ts`/`registry.ts`.
+7. **Obserwowalność i telemetria** — ostatnia, mosty-only, zależy od `engine.ts` po obszarze brakujących
+   narzędzi.
 
 ---
 
 ## 6. Blokady infrastrukturalne wymagające decyzji właściciela
 
-### 6.A Konsolidacja (decyzje nadrzędne — krytyk, sekcja D) — 8 pozycji
+### Decyzje nadrzędne (konsolidacja) — 8 pozycji
 
 1. Czy exe ma być w pełni statyczny bez Bun na hoście oraz los czterech zależności natywnych
    (pdfium/sherpa/node-av/tesseract) — rozstrzyga, czy „dowolna maszyna” jest osiągalna.
 2. Kanoniczny artefakt wydania + podpis + kanał dystrybucji/self-update + custody klucza prywatnego podpisu.
 3. Jeden protokół kanału chmury Danaco dla agentów i VM, adresy czterech pul VM
    (`DANACO_VM_CLOUD_*_ENDPOINT`), model mTLS po stronie klienta.
-4. Poświadczenia SSH i inwentarz hostów w `/etc/danaco/secrets`, polityka klucza hosta
+4. Poświadczenia SSH i inwentarz hostów w magazynie sekretów wskazanym konfiguracją, polityka klucza hosta
    (`accept-new` vs known_hosts).
 5. Model uprawnień dla zdalnego exec (odrębna zgoda dla `isolation=remote`/targetu, `write_scope` na
    hoście docelowym).
@@ -527,88 +539,103 @@ Pliki dotykane przez wiele obszarów (ryzyko konfliktu scalania):
 7. Neutralny domyślny schemat (http vs https) i domyślny podkatalog produktu w katalogach użytkownika.
 8. Hosting katalogu wzorców VM/skilli/cenników przez HTTPS wraz z podpisem i polityką aktualizacji.
 
-### 6.B Blokady per obszar — 37 pozycji
+### Blokady per obszar — 37 pozycji
 
-**Obszar 1 (6):** domyślny podkatalog produktu i układ configHome/dataHome/cacheHome; kanoniczna nazwa
-katalogu wyników zastępująca `nexus-results`; czy `cloud`/`ssh-remote` to warianty server czy osobne
-profile; źródło listy znanych serwerów; polityka degradacji bramki hasła i guardów; auto-provisioning
-świeżego hosta jako osobny obszar.
+**Niezależność od hosta (6):** domyślny podkatalog produktu i układ configHome/dataHome/cacheHome;
+kanoniczna nazwa katalogu wyników zastępująca `nexus-results`; czy `cloud`/`ssh-remote` to warianty server
+czy osobne profile; źródło listy znanych serwerów; polityka degradacji bramki hasła i guardów;
+auto-provisioning świeżego hosta jako osobny obszar.
 
-**Obszar 2 (3):** czy usunięcie domyślnej lokalnej bramy 127.0.0.1:18480 nie zrywa instalacji lokalnych;
-model TLS/mTLS klienta dla bramy zdalnej (brak zmiennych materiału TLS po stronie klienta); wybór
-neutralnego schematu (http vs https).
+**Brama jako zdalny mini-serwer (3):** czy usunięcie domyślnej lokalnej bramy 127.0.0.1:18480 nie zrywa
+instalacji lokalnych; model TLS/mTLS klienta dla bramy zdalnej (brak zmiennych materiału TLS po stronie
+klienta); wybór neutralnego schematu (http vs https).
 
-**Obszar 3 (6):** protokół kanału chmury (brama mTLS vs osobny kanał agent-exec); źródło i polityka
-poświadczeń SSH; dystrybucja binarki (kanoniczny artefakt, wersjonowanie, podpis); samowystarczalność
-binarki (statyczny exe vs runtime); model uprawnień dla zdalnego exec; katalog instalacji i cache per OS.
+**Zdalne wykonanie agentów (6):** protokół kanału chmury (brama mTLS vs osobny kanał agent-exec); źródło i
+polityka poświadczeń SSH; dystrybucja binarki (kanoniczny artefakt, wersjonowanie, podpis);
+samowystarczalność binarki (statyczny exe vs runtime); model uprawnień dla zdalnego exec; katalog
+instalacji i cache per OS.
 
-**Obszar 4 (5):** poświadczenia SSH w `/etc/danaco/secrets`; biblioteka SSH (programy systemowe vs czysta
-biblioteka); zakres uprawnień na hoście do auto-provisioningu; polityka weryfikacji odcisku hosta
-(`accept-new`); poziom egzekwowania limitów pamięci/CPU zdalnie.
+**Cel wykonania przez SSH (5):** poświadczenia SSH w magazynie sekretów wskazanym konfiguracją; biblioteka
+SSH (programy systemowe vs czysta biblioteka); zakres uprawnień na hoście do auto-provisioningu; polityka
+weryfikacji odcisku hosta (`accept-new`); poziom egzekwowania limitów pamięci/CPU zdalnie.
 
-**Obszar 5 (4):** technologia wirtualizacji per OS (KVM/HVF/WHPX/tcg) i instalacja pakietów; adresy
-czterech pul chmury + tokeny + CA; dystrybucja katalogu wzorców na świeży host bez SSH (HTTPS + podpis);
-instalacja środowiska kontenerów (uprawnienia administracyjne).
+**Maszyny wirtualne (4):** technologia wirtualizacji per OS (KVM/HVF/WHPX/tcg) i instalacja pakietów;
+adresy czterech pul chmury + tokeny + CA; dystrybucja katalogu wzorców na świeży host bez SSH (HTTPS +
+podpis); instalacja środowiska kontenerów (uprawnienia administracyjne).
 
-**Obszar 6 (4):** docelowy format/odbiorca eksportu (plik JSONL vs kolektor sieciowy); taksonomia nazw
-metryk i atrybutów (spójność ze starym podsystemem 166 modułów); źródło service.version (budowa vs
-konfiguracja); zakres podpięcia providera w engine.ts/transport.ts.
+**Obserwowalność i telemetria (4):** docelowy format/odbiorca eksportu (plik JSONL vs kolektor sieciowy);
+taksonomia nazw metryk i atrybutów (spójność ze starym podsystemem 166 modułów); źródło service.version
+(budowa vs konfiguracja); zakres podpięcia providera w engine.ts/transport.ts.
 
-**Obszar 7 (5):** tryb OpenPGP/SSH (adapter systemowy vs czysto-TS); custody klucza prywatnego do
-podpisywania wydań (keychain/HSM/CI); zestaw zaufanych kluczy publicznych governance Danaco; źródło i
-treść polityki repo-governance (require vs warn); zmiana składu poświadczeń w `auth/store.ts` (migracja
-OAuth).
+**Kryptografia i podpisy (5):** tryb OpenPGP/SSH (adapter systemowy vs czysto-TS); custody klucza
+prywatnego do podpisywania wydań (keychain/HSM/CI); zestaw zaufanych kluczy publicznych governance Danaco;
+źródło i treść polityki repo-governance (require vs warn); zmiana składu poświadczeń w `auth/store.ts`
+(migracja OAuth).
 
-**Obszar 8 (4):** realny nasłuch webhooków dla RemoteTrigger (cron / chmura / pośrednik SSH); transport
-pliku SendUserFile/SendFile w trybie zdalnym/chmurowym + katalogi dozwolone; semantyka EndConversation/
-WrapUp (tura vs cała sesja); podtyp protokołu `user_delivery` uzgodniony z klientem okienkowym.
+**Brakujące narzędzia (4):** realny nasłuch webhooków dla RemoteTrigger (cron / chmura / pośrednik SSH);
+transport pliku SendUserFile/SendFile w trybie zdalnym/chmurowym + katalogi dozwolone; semantyka
+EndConversation/WrapUp (tura vs cała sesja); podtyp protokołu `user_delivery` uzgodniony z klientem
+okienkowym.
 
-**Łącznie blokad infrastrukturalnych: 45** (8 konsolidacja + 37 per obszar; część pozycji per obszar
-pokrywa się tematycznie z konsolidacją krytyka).
+**Łącznie blokad infrastrukturalnych: 45** (8 decyzji nadrzędnych + 37 per obszar; część pozycji per
+obszar pokrywa się tematycznie z decyzjami nadrzędnymi).
 
 ---
 
-## 7. Rekomendowany podział na fale implementacyjne dla swarmu agentów
+## 7. Rekomendowany podział na etapy implementacji dla zespołu agentów
 
-Fale projektowane tak, by pliki o najwyższym konflikcie (`registry-data.ts`, `engine.ts`, warstwa
+Etapy projektowane tak, by pliki o najwyższym konflikcie (`registry-data.ts`, `engine.ts`, warstwa
 transportu, warstwa agentów) nie były edytowane równolegle przez wielu agentów.
 
-**Fala 0 — FUNDAMENT (sekwencyjnie, przed resztą).** Jeden zespół:
-- pipeline budowy exe cross-OS + strategia czterech zależności natywnych (obszar 4.A.1-2);
-- `src/config/platform.ts`, `src/config/profile.ts` (obszar 1, zadania 1-2);
+**Fundament (sekwencyjnie, przed resztą).** Jeden zespół:
+- pipeline budowy exe cross-OS + strategia czterech zależności natywnych (dwa pierwsze obszary pominięte);
+- `src/config/platform.ts`, `src/config/profile.ts` (niezależność od hosta, zadania 1-2);
 - modularizacja `src/config/registry-data.ts` na moduły per-sektor;
-- wspólny wykrywacz zdolności hosta (obszar 4.A.9).
-Bramka wyjścia: brak literału `/danaco-nexus|/danaco-server` w nowych modułach; grep CI.
+- wspólny wykrywacz zdolności hosta (dziewiąty obszar pominięty).
+Bramka wyjścia: brak literału ścieżek serwerowych w nowych modułach; grep CI.
 
-**Fala 1 — Gateway + auth/OAuth (obszar 2 + luka 4.B).** Jeden zespół na `src/config/config.ts`,
-`src/sdk/*`, `src/engine/keys.ts` oraz wyprowadzanie auth/OAuth z bramy. Musi zamknąć baseUrl przed falą
-transportu.
+**Brama i uwierzytelnianie (brama jako zdalny mini-serwer + luka w zadaniach niekompletnych).** Jeden zespół
+na `src/config/config.ts`, `src/sdk/*`, `src/engine/keys.ts` oraz wyprowadzanie auth/OAuth z bramy. Musi
+zamknąć baseUrl przed etapem transportu.
 
-**Fala 2 — JEDNA warstwa transportu (scalone obszary 3+4).** Jeden zespół buduje `src/transport/`
-(transport.ts/local.ts/ssh.ts/provision.ts/index.ts) + `src/config/targets.ts`, potem adaptuje rdzeń
-narzędzi (`core/contract.ts`, `executor.ts`, `process.ts`), pliki (`files/*`), terminal, agentów
-(`agents/*`), bootstrap i boot. Zaślepka `agent-tool.ts:245-246` znoszona raz. Konsumenci VM dopiero po tej fali.
+**Jedna warstwa transportu (scalone obszary zdalnego wykonania agentów i celu wykonania przez SSH).** Jeden
+zespół buduje `src/transport/` (transport.ts/local.ts/ssh.ts/provision.ts/index.ts) +
+`src/config/targets.ts`, potem adaptuje rdzeń narzędzi (`core/contract.ts`, `executor.ts`, `process.ts`),
+pliki (`files/*`), terminal, agentów (`agents/*`), bootstrap i boot. Zaślepka `agent-tool.ts:245-246`
+znoszona raz. Konsumenci VM dopiero po tym etapie.
 
-**Fala 3 — równolegle po Fali 2:**
-- 3a: VM (obszar 5) — konsumuje `src/transport/ssh.ts`, bez duplikatu.
-- 3b: Crypto (obszar 7) — sektor `src/crypto` + keychain; `auth/store.ts` po keychain, uzgodnione z AUTH.
+**Maszyny wirtualne i kryptografia (równolegle po etapie jednej warstwy transportu):**
+- Maszyny wirtualne — konsumują `src/transport/ssh.ts`, bez duplikatu.
+- Kryptografia — sektor `src/crypto` + keychain; `auth/store.ts` po keychain, uzgodnione z sektorem auth.
 Pliki rozłączne (VM vs crypto), bezpieczna równoległość.
 
-**Fala 4 — Narzędzia (obszar 8).** Po ustabilizowaniu `engine.ts`/`registry.ts`. Jeden zespół na
+**Narzędzia (brakujące narzędzia).** Po ustabilizowaniu `engine.ts`/`registry.ts`. Jeden zespół na
 `src/tools/interaction/*`, `src/tools/lifecycle/*`, `src/tools/trigger/*`, `src/service/protocol.ts`,
 `src/service/start.ts`, `src/engine/engine.ts` (userChannel + lifecycle).
 
-**Fala 5 — Telemetry (obszar 6).** Ostatnia, mosty-only. Sektor `src/telemetry` + podpięcie w
-`engine.ts` (po Fali 4) i `transport.ts` (po Fali 2). Zerowy narzut przy ENABLED=false.
+**Telemetria (obserwowalność i telemetria).** Ostatnia, mosty-only. Sektor `src/telemetry` + podpięcie w
+`engine.ts` (po etapie narzędzi) i `transport.ts` (po etapie jednej warstwy transportu). Zerowy narzut
+przy ENABLED=false.
 
-**Fala 6 — domknięcie host-independence (reszta obszaru 1 + luki 4.A).** Pozostałe guardy, work-mode,
-programy, poddrzewo `plugins/programs/tools`, `media/assets`, `program-ports.ts`, `session/store.ts`,
-`session/lock.ts`, teksty SKILL.md/guides; bramka CI „zero literałów serwerowych” rozszerzona na te pliki.
+**Domknięcie niezależności od hosta (reszta obszaru niezależności od hosta + luki z obszarów pominiętych).**
+Pozostałe guardy, work-mode, programy, poddrzewo `plugins/programs/tools`, `media/assets`,
+`program-ports.ts`, `session/store.ts`, `session/lock.ts`, teksty SKILL.md/guides; bramka CI „zero
+literałów serwerowych” rozszerzona na te pliki.
 
-Każda fala kończy się: `bun typecheck` + testy sektora + grep kontrolny. Decyzje z sekcji 6 muszą być
-podjęte przed falami, których dotyczą (6.A.1-2 przed Falą 0; 6.A.3 przed kanałem chmury w Falach 2-3;
-6.A.4-5 przed Falą 2; 6.A.6-7 przed Falą 0/1; 6.A.8 przed Falą 3a).
+Każdy etap kończy się: `bun typecheck` + testy sektora + grep kontrolny. Decyzje z sekcji o blokadach
+infrastrukturalnych muszą być podjęte przed etapami, których dotyczą: decyzje o exe statycznym i artefakcie
+wydania — przed etapem „Fundament”; rozstrzygnięcie o protokole kanału chmury — przed kanałem chmury w etapach
+„Jedna warstwa transportu” oraz „Maszyny wirtualne i kryptografia”; decyzje o poświadczeniach SSH i modelu
+uprawnień zdalnego exec — przed etapem „Jedna warstwa transportu”; decyzje o liście znanych serwerów i o
+domyślnym schemacie — przed etapami „Fundament” oraz „Brama i uwierzytelnianie”; rozstrzygnięcie o hostingu
+katalogu wzorców — przed etapem maszyn wirtualnych.
 
 ---
 
-Dokument zbiorczy fazy planowania. Implementacja wymaga zatwierdzenia decyzji z sekcji 6.
+Wdrożenie planu wymaga zatwierdzenia decyzji z sekcji o blokadach infrastrukturalnych.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
