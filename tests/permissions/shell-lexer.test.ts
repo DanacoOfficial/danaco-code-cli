@@ -95,7 +95,7 @@ test("an ANSI-C quote is decoded", () => {
   expect(word(`$'${BACKSLASH}x72m'`).value).toBe("rm");
 });
 
-test("an ANSI-C quote that hides a control or non-ASCII byte is reported", () => {
+test("an ANSI-C quote with a control character, a malformed code point or an unsupported escape is reported", () => {
   const cases: [string, string][] = [
     ["x01", "control character in an ANSI-C quote"],
     ["0", "control character in an ANSI-C quote"],

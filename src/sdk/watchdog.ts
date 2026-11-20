@@ -72,7 +72,7 @@ interface SuspendCheck {
 /**
  * Ocenia uśpienie: `lateMs` to różnica między upływem czasu monotonicznego a progiem, `sleptMs`
  * to nadwyżka czasu ściennego nad monotonicznym. Uśpienie zachodzi, gdy czas monotoniczny upłynął
- * o ponad połowę progu krócej niż próg, a nadwyżka czasu ściennego przekracza połowę progu.
+ * krócej niż połowa progu, a nadwyżka czasu ściennego przekracza połowę progu.
  */
 function detectSuspend(clock: Clock, check: SuspendCheck): { lateMs: number; sleptMs: number; suspended: boolean } {
   const monotonicElapsed = clock.monotonicNow() - check.armedAtMonotonic;

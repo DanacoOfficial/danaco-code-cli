@@ -208,13 +208,15 @@ test("the SearchWeb schema requires query, forbids unknown fields and has a read
   expect(tool.description).not.toContain("danaco_");
 });
 
-test("preview events after a search carry the count and up to three first addresses, and errors carry the error state", async () => {
+test("preview events after a search carry the count and up to the configured number of first addresses, and errors carry the error state", async () => {
   await search({ query: "unittest mock" });
   let event = previewEvents(env.root).pop()!;
   expect([event["kind"], event["tool"], event["state"], event["target"], event["summary"]]).toEqual(["web", "SearchWeb", "ok", "unittest mock", "3 results"]);
   expect(event["hits"]).toEqual({ count: 3, first: ["https://docs.python.org/3/library/unittest.mock.html", "https://example.org/artykul?a=1&b=2", "https://example.net/"] });
-  const many = "".concat(...Array.from({ length: 6 }, (_, n) => `<a class="result__a" href="https://h${n}.test/">W${n}</a>`));
-  expect(parseResults(many, "https://p.test/", 400).slice(0, 5).slice(0, 3).map((row) => row.url)).toEqual(["https://h0.test/", "https://h1.test/", "https://h2.test/"]);
+  env.set("DANACO_TOOLS_WEB_SEARCH_FIRST_HITS", "2");
+  await search({ query: "unittest mock" });
+  event = previewEvents(env.root).pop()!;
+  expect(event["hits"]).toEqual({ count: 3, first: ["https://docs.python.org/3/library/unittest.mock.html", "https://example.org/artykul?a=1&b=2"] });
   env.set("DANACO_TOOLS_WEB_SEARCH_URL", `${server.base}/search-status/404`);
   await search({ query: "zły" });
   event = previewEvents(env.root).pop()!;

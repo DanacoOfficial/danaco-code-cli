@@ -94,6 +94,12 @@ test("reading the first lines returns at most the requested number of lines", ()
   expect(readFirstLines(path, 10)).toEqual(["1\n", "2\n", "3\n", "4\n"]);
 });
 
+test("reading the first lines treats a carriage return ending a 65536-byte chunk and the following line feed as one line ending", () => {
+  const path = fixture("h.txt", Buffer.from("a".repeat(65535) + "\r\nb\r\nc\n"));
+  expect(readFirstLines(path, 10).map((line) => line.length)).toEqual([65536, 2, 2]);
+  expect(readFirstLines(path, 2).map((line) => line.length)).toEqual([65536, 2]);
+});
+
 test("file system errors map to the Python exception class names", () => {
   expect(osErrorName({ code: "ENOENT" })).toBe("FileNotFoundError");
   expect(osErrorName({ code: "EACCES" })).toBe("PermissionError");

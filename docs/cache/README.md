@@ -32,13 +32,18 @@ pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
    `invalidation.explainInvalidation` (co i dlaczego unieważniło prefiks),
    `simulation.simulate` (co by było po przypięciu albo zmianie polityki).
 
-## Interfejsy czytane przez inne sektory
+## Interfejsy sektora
 
-- sdk: `planRequest`, `applyCachePlan`, `createCacheControlHook`, `mergeUsageFrame`,
+Sektor `engine` odczytuje `request-hook.applyRequestPlan(params, keys, options?)` (nakłada plan
+z `planRequest` na `MessageCreateParams`) oraz `resolveCacheKeys`. Pozostałe interfejsy publikuje
+`src/cache/index.ts` dla sektorów `sdk`, `core` i widoku operatora; w kodzie poza `src/cache` nie
+mają jeszcze odbiorców:
+
+- potok żądania: `planRequest`, `applyCachePlan`, `createCacheControlHook`, `mergeUsageFrame`,
   `classifyWireError`, `MarkerDegradation`, `requiresOneHourBeta`.
-- core: `PromptCacheLedger.summary(lane, now)` → `PromptCacheSummary`, `estimateRecacheTokens`,
+- księga: `PromptCacheLedger.summary(lane, now)` → `PromptCacheSummary`, `estimateRecacheTokens`,
   `expectDrop` przy kompaktacji, `nextTtl`.
-- operator-bridge: `CachePanelView`, `statusLine`, `Simulation`, `Invalidation`, `TailAudit`.
+- widok operatora: `CachePanelView`, `statusLine`, `Simulation`, `Invalidation`, `TailAudit`.
 
 ## Zmienne (grupa `CACHE`, zmienna główna `DANACO_CODE_CLI_CACHE`, człony `DANACO_CACHE_*`)
 

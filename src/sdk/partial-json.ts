@@ -145,7 +145,7 @@ function closeTokens(tokens: Token[]): Token[] {
   return [...tokens, ...closers];
 }
 
-/** Składa tokeny w tekst: napisy w cudzysłowach, pozostałe bez zmian, bez znaków rozdzielających. */
+/** Składa tokeny w tekst: napisy w cudzysłowach, pozostałe bez zmian; tokeny są łączone bez dodatkowych znaków. */
 function serializeTokens(tokens: Token[]): string {
   return tokens.map((token) => (token.type === "string" ? `"${token.value}"` : token.value)).join("");
 }

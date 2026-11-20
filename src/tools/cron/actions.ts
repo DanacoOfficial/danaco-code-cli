@@ -155,27 +155,37 @@ class CronActions {
     }
   }
 
-  /** Czeka na koniec procesu z limitem czasu; po limicie kończy grupę i dopisuje notatkę. */
+  /** Dopisuje notatkę do pliku wyjścia; błąd zapisu jest pomijany. */
+  #appendNote(log: string, note: string): void {
+    try {
+      const descriptor = openSync(log, "a", FILE_MODE);
+      try {
+        writeSync(descriptor, note);
+      } finally {
+        closeSync(descriptor);
+      }
+    } catch {
+      return;
+    }
+  }
+
+  /** Czeka na koniec procesu z limitem czasu; po limicie kończy grupę. Brak startu (`error` bez PID) kończy przebieg kodem -1. */
   #finish(child: ChildProcess, job: CronJob, log: string, startedMs: number, lock: FileLock | null): Promise<void> {
     const limit = job.action.type === "bash" && job.action.timeout_s > 0 ? job.action.timeout_s : this.#settings.timeoutS;
     return new Promise<void>((resolveDone) => {
       let timedOut = false;
+      let settled = false;
       const cancelTimeout = this.#clock.setTimeout(() => {
         timedOut = true;
         this.#stopProcess(child);
-        try {
-          const descriptor = openSync(log, "a", FILE_MODE);
-          writeSync(descriptor, "\n[interrupted: time limit of " + limit + " s exceeded]\n");
-          closeSync(descriptor);
-        } catch {
-          return;
-        }
+        this.#appendNote(log, "\n[interrupted: time limit of " + limit + " s exceeded]\n");
       }, limit * MS_PER_SECOND, { unref: true });
-      child.once("exit", (code, signal) => {
+      const settle = (exitCode: number): void => {
+        if (settled) return;
+        settled = true;
         cancelTimeout();
-        if (child.pid !== undefined) this.#running.delete(child.pid);
+        this.#running.delete(child.pid ?? 0);
         lock?.release();
-        const exitCode = this.#exitCode(code, signal);
         const elapsed = Math.round(((this.#clock.now() - startedMs) / MS_PER_SECOND) * 10) / 10;
         this.#recordExit(job.id, exitCode);
         safeEvent(this.#sink, {
@@ -184,6 +194,12 @@ class CronActions {
           fields: { job: job.id, exit_code: exitCode, tail: this.tail(log), elapsed_s: elapsed, timed_out: timedOut },
         });
         resolveDone();
+      };
+      child.once("exit", (code, signal) => settle(this.#exitCode(code, signal)));
+      child.on("error", (failure: NodeJS.ErrnoException) => {
+        if (child.pid !== undefined) return;
+        this.#appendNote(log, "\n[start failed: " + (failure.code ?? failure.message) + "]\n");
+        settle(-1);
       });
     });
   }

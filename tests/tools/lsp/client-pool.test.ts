@@ -171,6 +171,21 @@ describe("lsp client", () => {
     expect(client.alive).toBe(false);
   });
 
+  test("the exit message quotes the retained stderr lines and none when STDERR_KEEP_LINES is 0", async () => {
+    const command = [process.execPath, "-e", "console.error('line-one'); console.error('line-two'); setTimeout(() => process.exit(1), 400)"];
+    const failure = async (keep: number): Promise<string> => {
+      const client = new LspClient(command, project.root, { clock: systemClock, env: TEST_ENV, settings: { ...settings(), STDERR_KEEP_LINES: keep } });
+      try {
+        await client.start(20);
+      } catch (error) {
+        return (error as LspError).message;
+      }
+      throw new Error("expected the start to fail");
+    };
+    expect(await failure(1)).toBe("Language server exited: line-two.");
+    expect(await failure(0)).toBe("Language server exited: no message.");
+  });
+
   test("close terminates child processes of the server within the grace period", async () => {
     const pidfile = path.join(project.session, "child.pid");
     const client = makeClient(project.root, fakeCommand(project.session, { child_pidfile: pidfile }));

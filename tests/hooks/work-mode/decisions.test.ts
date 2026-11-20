@@ -152,3 +152,31 @@ test("the export file name, the export directory variable and the constants matc
   expect(["/tmp/xyz", "off"].map((value) => D.directorySystem({ DANACO_DECISIONS_DIR: value }))).toEqual(expected["directory_system"]);
   expect([D.VERSION, D.RESOLVED_LIMIT, D.PERMISSIONS_FILE, [...D.KINDS]]).toEqual(expected["constants"]);
 });
+
+test("atomic writing replaces the target with the serialised document, applies the requested permissions and leaves no temporary file", () => {
+  const directory = mkdtempSync(join(root, "atomic-"));
+  const target = join(directory, "document.json");
+  D.writeAtomically({ pid: 4242 }, target, { version: 1, items: [] }, 0o600);
+  expect(readFileSync(target, "utf8")).toBe('{\n "version": 1,\n "items": []\n}\n');
+  expect(statSync(target).mode & 0o7777).toBe(0o600);
+  expect(readdirSync(directory)).toEqual(["document.json"]);
+});
+
+test("atomic writing closes the temporary file and removes it when serialising the document fails", () => {
+  const directory = mkdtempSync(join(root, "atomic-"));
+  const target = join(directory, "document.json");
+  const failing: Any = {};
+  Object.defineProperty(failing, "field", {
+    enumerable: true,
+    get: () => {
+      throw new Error("serialisation failure");
+    },
+  });
+  const openDescriptors = (): number => readdirSync("/proc/self/fd").length;
+  const before = openDescriptors();
+  for (let attempt = 0; attempt < 20; attempt++) {
+    expect(() => D.writeAtomically({ pid: 4242 }, target, failing as never)).toThrow("serialisation failure");
+  }
+  expect(openDescriptors()).toBe(before);
+  expect(readdirSync(directory)).toEqual([]);
+});
