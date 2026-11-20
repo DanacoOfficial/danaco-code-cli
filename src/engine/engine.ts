@@ -45,6 +45,8 @@ import { DanacoError, ok } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
 import { runLoop } from "./loop.ts";
+import { openCompactor } from "./compactor.ts";
+import type { CompactRequest, CompactionOutcome } from "./compactor.ts";
 import { DeliveryInbox } from "./deliveries.ts";
 import { createHostWorks, fixedInput, withoutFixed } from "./host-work.ts";
 import type { HostOutcome, HostWorks } from "./host-work.ts";
@@ -88,7 +90,7 @@ import type { InstructionsView } from "./instructions.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
-import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
+import type { LoopEvents, LoopOptions, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 import { classifierModelPort } from "./classifier-port.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
 import { openAutoMemory } from "../memory/auto-memory.ts";
@@ -156,6 +158,8 @@ interface Engine {
   /** Zamyka narzędzia sesji: zadania w tle, procesy usługowe i zadania odroczone. */
   close(reason?: string): Promise<void>;
   setModel(model: string): void;
+  /** Kompakcja na żądanie w kolejce tur: pełna z instrukcjami albo częściowa od tury `turn` w kierunku `direction`. */
+  compact(request: CompactRequest, events: LoopEvents, signal: AbortSignal): Promise<CompactionOutcome>;
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
@@ -485,6 +489,20 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     hostWorks: () => hostWorks.active(),
   });
+  const compactor = await openCompactor({
+    env: options.env,
+    cwd: options.cwd,
+    sessionId: session.id,
+    hooks,
+    record: (input) => {
+      const now = Date.now();
+      journal.append({ ...input, seq: journal.lastSeq + 1, logicalTs: now, wallTs: now });
+    },
+    notify,
+    now: () => Date.now(),
+    maxTokens: keys.compactMaxTokens,
+    promptBody: keys.compactPrompt,
+  });
   // Baza żądania tury z instrukcjami i sekcją pamięci automatycznej; tę samą bazę wysyła wyciąg pamięci.
   const turnRequest = () => ({
     model,
@@ -492,21 +510,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions.text()),
     tools: catalogWire(wireTools(registry), toolCatalog),
   });
-  const loop = async (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
+  const loopOptions = (events: LoopEvents, signal: AbortSignal): LoopOptions => {
     native.attach();
-    await instructions.refresh();
-    return runLoop({
+    return {
       ...turnRequest(),
       maxTurns: keys.maxTurns,
       history,
       send: (params, abort) => client.messages.stream(params, { signal: abort }),
       execute,
       prepare: (params) => applyRequestPlan(params, cacheKeys).params,
-      compaction: {
-        thresholdTokens: keys.autoCompactTokens,
-        maxTokens: keys.compactMaxTokens,
-        prompt: keys.compactPrompt,
-      },
+      compaction: compactor,
       classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
       events: {
@@ -518,7 +531,12 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       },
       deliveries: () => driver.step(),
       signal,
-    });
+    };
+  };
+  // Instrukcje są porównywane z dyskiem przed każdą turą, więc prompt systemowy tury ma ich bieżącą treść.
+  const loop = async (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
+    await instructions.refresh();
+    return runLoop(loopOptions(events, signal));
   };
   // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.
   const finished = async (turn: FinishedTurn, signal: AbortSignal): Promise<void> => {
@@ -547,6 +565,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       await journal.flush();
     },
     background: () => native.background(),
+    compact: (request, index, signal) => compactor.manual(request, loopOptions({}, signal), index),
     compacted: () => native.compacted(),
   });
   // Sesja Operatora dostaje sygnały tur, wejście wiadomości, model sesji i wydawanie kolejki poza końcem tury.
@@ -604,6 +623,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     setModel(next) {
       model = next;
     },
+    compact: (request, events, signal) => driver.compact(request, events, signal),
     reloadPlugins() {
       const next = pluginHost.reload();
       registerPluginHookSpecs();
@@ -628,6 +648,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     async close(reason) {
       await memory.close();
       disconnectOperator();
+      compactor.close();
       operatorSessions.close(operatorDirectory);
       hostWorks.close();
       await native.close(reason);

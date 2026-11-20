@@ -13,6 +13,7 @@ import { createWorkspace, runtimeIn } from "../permissions/gate-fixture.ts";
 import { runService } from "../../src/service/runner.ts";
 import type { EngineHooks, ServiceEngine, ServiceOptions } from "../../src/service/runner.ts";
 import { readServiceConfig } from "../../src/service/keys.ts";
+import { compactBoundary } from "../../src/core/compaction.ts";
 import type { LoopResult } from "../../src/engine/loop.ts";
 import type { Message } from "../../src/sdk/types.ts";
 import { systemClock } from "../../src/shared/index.ts";
@@ -780,7 +781,8 @@ test("a tool call emits a summary row and compaction emits a boundary row", asyn
   const behavior: Behavior = async (text, events, signal, hooks) => {
     events.toolStart?.({ id: "tu1", name: "Bash", input: { command: "ls -la" } });
     events.toolEnd?.({ id: "tu1", name: "Bash", input: {} }, { content: "ok", isError: false });
-    events.compacted?.(900000);
+    const boundary = compactBoundary("auto", 900000, { messagesSummarized: 4, postTokens: 1200, durationMs: 35 }, "boundary-1", "2026-01-01T00:00:00.000Z");
+    events.compacted?.({ boundary, summary: { role: "user", content: "summary" }, kept: [], attachments: [], trigger: "auto", preTokens: 900000, postTokens: 1200, usage: undefined, ptlAttempts: 0, replacedByHook: false, keptRange: undefined });
     return replyOk(text, events, signal, hooks);
   };
   const { input, rows, done } = harness(behavior);
@@ -791,7 +793,7 @@ test("a tool call emits a summary row and compaction emits a boundary row", asyn
   expect(summary.summary).toBe("Bash(ls -la)");
   expect(summary.preceding_tool_use_ids).toEqual(["tu1"]);
   const boundary = rows.find((row) => row.subtype === "compact_boundary") as Row;
-  expect(boundary.compact_metadata).toEqual({ trigger: "auto", pre_tokens: 900000 });
+  expect(boundary.compact_metadata).toEqual({ trigger: "auto", pre_tokens: 900000, post_tokens: 1200, duration_ms: 35 });
 });
 
 /** Zegar z licznikiem: zlicza uzbrojenia pulsu i wywołania funkcji zatrzymującej, bez uruchamiania czasomierza. */
