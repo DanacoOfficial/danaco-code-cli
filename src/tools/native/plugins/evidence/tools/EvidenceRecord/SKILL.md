@@ -79,7 +79,7 @@ Dowód z polecenia, nazwany i przypisany do zadania:
 ```
 
 ```text
-ev-2 POTWIERDZONY [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik b2e19f1feb97 | odcisk 0ee09bd347bbb80d | zadanie 7
+ev-2 POTWIERDZONY [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik b2e19f1feb97 | odcisk <odcisk-1> | zadanie 7
 ```
 
 Dowód negatywny: polecenie ma niczego nie znaleźć, a odcisk obejmuje wyłącznie katalog `src`:
@@ -89,7 +89,7 @@ Dowód negatywny: polecenie ma niczego nie znaleźć, a odcisk obejmuje wyłącz
 ```
 
 ```text
-ev-4 POTWIERDZONY [migracja] „kod nie zawiera starej nazwy” | kod 1 (oczekiwany 1) | wynik 01ba4719c80b | odcisk 30138331f5c73192
+ev-4 POTWIERDZONY [migracja] „kod nie zawiera starej nazwy” | kod 1 (oczekiwany 1) | wynik 01ba4719c80b | odcisk <odcisk-2>
 ```
 
 Dowód wskazujący zapisany przebieg testów:
@@ -99,7 +99,7 @@ Dowód wskazujący zapisany przebieg testów:
 ```
 
 ```text
-ev-3 POTWIERDZONY „przebieg testów zaliczony” | rekord run-1 | wynik accc4d880c57 | odcisk 0ee09bd347bbb80d
+ev-3 POTWIERDZONY „przebieg testów zaliczony” | rekord run-1 | wynik accc4d880c57 | odcisk <odcisk-1>
 ```
 
 Dowód niepotwierdzony (zapisany i zwrócony jako błąd):
@@ -109,7 +109,7 @@ Dowód niepotwierdzony (zapisany i zwrócony jako błąd):
 ```
 
 ```text
-ev-5 NIEPOTWIERDZONY „plik budowy istnieje” | kod 1 (oczekiwany 0) | wynik 01ba4719c80b | odcisk 0ee09bd347bbb80d
+ev-5 NIEPOTWIERDZONY „plik budowy istnieje” | kod 1 (oczekiwany 0) | wynik 01ba4719c80b | odcisk <odcisk-1>
 wyjście: $DANACO_SESSION/native/work/work-5.1.stdout
 ```
 
@@ -130,10 +130,10 @@ Wykaz dowodów po odwołaniu:
 ```
 
 ```text
-ev-5 „plik budowy istnieje” | kod 1 (oczekiwany 0) | wynik 01ba4719c80b | odcisk 0ee09bd347bbb80d | NIEPOTWIERDZONY
-ev-4 [migracja] „kod nie zawiera starej nazwy” | kod 1 (oczekiwany 1) | wynik 01ba4719c80b | odcisk 30138331f5c73192 | ODWOŁANY: zakres dowodu za wąski
-ev-3 „przebieg testów zaliczony” | rekord run-1 | wynik accc4d880c57 | odcisk 0ee09bd347bbb80d
-ev-2 [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik b2e19f1feb97 | odcisk 0ee09bd347bbb80d | zadanie 7
+ev-5 „plik budowy istnieje” | kod 1 (oczekiwany 0) | wynik 01ba4719c80b | odcisk <odcisk-1> | NIEPOTWIERDZONY
+ev-4 [migracja] „kod nie zawiera starej nazwy” | kod 1 (oczekiwany 1) | wynik 01ba4719c80b | odcisk <odcisk-2> | ODWOŁANY: zakres dowodu za wąski
+ev-3 „przebieg testów zaliczony” | rekord run-1 | wynik accc4d880c57 | odcisk <odcisk-1>
+ev-2 [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik b2e19f1feb97 | odcisk <odcisk-1> | zadanie 7
 ```
 
 ## Zasady działania
@@ -150,7 +150,7 @@ ev-2 [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik
 
 - `ERR invalid_argument: Podaj dokładnie jedno z: command albo reference.` — brak obu parametrów albo oba naraz.
 - `ERR destructive_command: !!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA NARZĘDZIAMI EDYCJI !!!` — polecenie dowodowe ma wyłącznie sprawdzać (np. `rm -rf dist` jest odrzucane); zmianę wykonaj innym narzędziem, a dowodem niech będzie kontrola wyniku.
-- `ERR not_found: Brak rekordu gate-77 w tej sesji.` — `reference` wskazuje rekord spoza sesji; `Brak dowodu ev-N.` przy `revoke`.
+- `ERR not_found: Brak rekordu gate-77 …` — `reference` wskazuje rekord spoza sesji; `Brak dowodu ev-N.` przy `revoke`.
 - `ERR invalid_argument: expect_output: niepoprawne wyrażenie regularne.` — wyrażenie jest sprawdzane przed uruchomieniem polecenia.
 - Polecenie, które ma zakończyć się kodem różnym od 0 (`grep` bez trafień daje 1), wymaga `expect_exit`; bez niego dowód jest `NIEPOTWIERDZONY`.
 - Dowód z `reference` nie jest odświeżany samoczynnie: po zmianie kodu trzeba ponowić źródło (`TestRun`, `TestGate`, `CodeAnalyze`) i zapisać nowy dowód.
