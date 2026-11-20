@@ -367,7 +367,9 @@ interface ReleaseOptions {
   out: string;
   channel: string;
   baseUrl: string | undefined;
-  bump: string;
+  repo: string;
+  publish: boolean;
+  dryRun: boolean;
   help: boolean;
 }
 
@@ -386,7 +388,9 @@ function parseOptions(argv: readonly string[], env: EnvSource): ReleaseOptions {
     out: defaults.OUT_DIR,
     channel: defaults.CHANNEL,
     baseUrl: defaults.BASE_URL,
-    bump: "auto",
+    repo: defaults.REPO,
+    publish: false,
+    dryRun: false,
     help: false,
   };
   for (let index = 0; index < argv.length; index += 1) {
@@ -401,10 +405,13 @@ function parseOptions(argv: readonly string[], env: EnvSource): ReleaseOptions {
     else if (argument === "--out") options.out = value();
     else if (argument === "--channel") options.channel = value();
     else if (argument === "--base-url") options.baseUrl = value();
-    else if (argument === "--bump") options.bump = value();
+    else if (argument === "--repo") options.repo = value();
+    else if (argument === "--publish") options.publish = true;
+    else if (argument === "--dry-run") options.dryRun = true;
     else if (argument === "--help" || argument === "-h") options.help = true;
     else throw new ReleaseError(`nieznany argument: ${argument}`);
   }
+  if (options.publish && options.dryRun) throw new ReleaseError("nieznany układ argumentów: --publish wyklucza --dry-run");
   return options;
 }
 
@@ -412,9 +419,12 @@ const USAGE = [
   "Użycie:",
   "  bun scripts/release.ts bump <major|minor|patch|auto|wersja>",
   "  bun scripts/release.ts [--dist <katalog>] [--out <katalog>] [--channel <kanał>] [--base-url <adres>]",
+  "                         [--repo <właściciel/repozytorium>] [--dry-run | --publish]",
   "",
   "Polecenie bump wpisuje nową wersję do plików wersji. Bez polecenia skrypt zbiera artefakty z katalogu",
   "budowy, składa i podpisuje manifest wydania oraz generuje notatki wydania w katalogu wyjściowym.",
+  "Domyślnie działa w trybie próbnym: nie publikuje niczego i wypisuje polecenie publikacji. Wydanie",
+  "GitHub powstaje wyłącznie po jawnej fladze --publish.",
 ].join("\n");
 
 function readPackageVersion(root: string): string {
@@ -458,8 +468,97 @@ async function prepareRelease(options: ReleaseOptions, deps: ReleaseDeps): Promi
 }
 
 /**
+ * Buduje argumenty polecenia `gh release create` dla przygotowanego wydania. Znacznik wydania
+ * powstaje z wersji i wskazuje commit, z którego zbudowano artefakty. Wydanie stabilne, nie będące
+ * wersją wstępną, jest oznaczane jako najnowsze, ponieważ adres manifestu w wariancie „latest”
+ * serwisu wydań wskazuje plik manifestu najnowszego wydania.
+ *
+ * @param prepared Przygotowane wydanie.
+ * @param options Opcje procesu wydawniczego.
+ * @returns Argumenty polecenia `gh`.
+ */
+function buildPublishArguments(prepared: PreparedRelease, options: ReleaseOptions): string[] {
+  const prerelease = (parseVersion(prepared.version)?.prerelease.length ?? 0) > 0;
+  const latest = options.channel === "stable" && !prerelease;
+  return [
+    "release",
+    "create",
+    `v${prepared.version}`,
+    "--repo",
+    options.repo,
+    "--title",
+    `Danaco Code ${prepared.version}`,
+    "--notes-file",
+    prepared.notesPath,
+    "--target",
+    prepared.commit,
+    ...(prerelease ? ["--prerelease"] : []),
+    `--latest=${latest ? "true" : "false"}`,
+    ...prepared.artifacts.map((artifact) => artifact.path),
+    prepared.manifestPath,
+  ];
+}
+
+function succeeds(runner: Runner, command: string, args: readonly string[], cwd: string): boolean {
+  try {
+    runner(command, args, cwd);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sprawdza warunki publikacji: czyste drzewo robocze, commit obecny w repozytorium zdalnym oraz
+ * brak istniejącego wydania o tym znaczniku.
+ *
+ * @param prepared Przygotowane wydanie.
+ * @param options Opcje procesu wydawniczego.
+ * @param deps Zależności procesu wydawniczego.
+ * @throws {@link ReleaseError} Gdy którykolwiek warunek nie jest spełniony.
+ */
+function assertPublishable(prepared: PreparedRelease, options: ReleaseOptions, deps: ReleaseDeps): void {
+  if (deps.runner("git", ["status", "--porcelain", "--untracked-files=no"], deps.root).trim() !== "") {
+    throw new ReleaseError("drzewo robocze zawiera niezatwierdzone zmiany; zatwierdź je przed publikacją");
+  }
+  if (deps.runner("git", ["branch", "--remote", "--contains", prepared.commit], deps.root).trim() === "") {
+    throw new ReleaseError("commit wydania nie jest wypchnięty do repozytorium zdalnego");
+  }
+  if (succeeds(deps.runner, "gh", ["release", "view", `v${prepared.version}`, "--repo", options.repo], deps.root)) {
+    throw new ReleaseError(`wydanie v${prepared.version} już istnieje w repozytorium ${options.repo}`);
+  }
+}
+
+/**
+ * Publikuje wydanie GitHub z artefaktami i podpisanym manifestem. Tryb próbny nie wykonuje żadnej
+ * czynności zdalnej i wypisuje polecenie, które zostałoby uruchomione.
+ *
+ * @param prepared Przygotowane wydanie.
+ * @param options Opcje procesu wydawniczego; publikacja wymaga ustawionej flagi `publish`.
+ * @param deps Zależności procesu wydawniczego.
+ * @returns Argumenty polecenia `gh`, wykonanego albo zaplanowanego.
+ * @throws {@link ReleaseError} Gdy warunki publikacji nie są spełnione albo polecenie `gh` się nie powiedzie.
+ */
+function publishRelease(prepared: PreparedRelease, options: ReleaseOptions, deps: ReleaseDeps): string[] {
+  const args = buildPublishArguments(prepared, options);
+  if (!options.publish) {
+    deps.write(`Tryb próbny: wydanie nie zostało opublikowane. Polecenie publikacji:\ngh ${args.join(" ")}\n`);
+    return args;
+  }
+  assertPublishable(prepared, options, deps);
+  try {
+    deps.write(deps.runner("gh", args, deps.root));
+  } catch (cause) {
+    throw new ReleaseError(`publikacja wydania nie powiodła się: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+  }
+  deps.write(`Opublikowano wydanie v${prepared.version} w repozytorium ${options.repo}\n`);
+  return args;
+}
+
+/**
  * Punkt wejścia skryptu: polecenie `bump` podnosi wersję, a wywołanie bez polecenia przygotowuje
- * wydanie bieżącej wersji.
+ * wydanie bieżącej wersji i, w trybie próbnym (domyślnym) albo po fladze `--publish`, planuje lub
+ * wykonuje jego publikację.
  *
  * @param argv Argumenty bez nazw programu i skryptu.
  * @param env Zmienne środowiskowe.
@@ -500,11 +599,12 @@ async function main(argv: readonly string[], env: EnvSource = process.env, deps?
     const prepared = await prepareRelease(options, full);
     write(`Wydanie ${prepared.version} (kanał ${options.channel}): ${prepared.artifacts.length} artefaktów\n`);
     write(`Manifest: ${prepared.manifestPath}\nNotatki: ${prepared.notesPath}\n`);
+    publishRelease(prepared, options, full);
     return EXIT_OK;
   } catch (error) {
     if (error instanceof ReleaseError) {
       write(`${error.message}\n`);
-      return error.message.startsWith("nieznany argument") || error.message.startsWith("brak") ? EXIT_USAGE : EXIT_FAILED;
+      return error.message.startsWith("nieznany") || error.message.startsWith("brak") ? EXIT_USAGE : EXIT_FAILED;
     }
     throw error;
   }
@@ -532,6 +632,9 @@ export {
   buildUnsignedManifest,
   signReleaseManifest,
   prepareRelease,
+  buildPublishArguments,
+  assertPublishable,
+  publishRelease,
   parseOptions,
   main,
 };
