@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wykonawca wybudzeń ScheduleWakeup na harmonogramie natywnym: wybudzenie czasowe jest jednorazowym przypomnieniem CronCreate.
+/**
+ * Moduł: tools/schedule/native-wakeup — wykonawca wybudzeń na harmonogramie natywnym.
+ *
+ * Odpowiedzialność: moduł wykonuje wybudzenia narzędzia ScheduleWakeup na harmonogramie natywnym;
+ * wybudzenie czasowe jest jednorazowym przypomnieniem tworzonym narzędziem CronCreate.
+ *
+ * Zależności: moduł korzysta z magazynu zadań harmonogramu natywnego oraz z typów narzędzi Code CLI.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { CronStore, statusOf } from "../native/cron/store.ts";
 import type { TaskDefinition } from "../native/cron/store.ts";
@@ -17,6 +24,9 @@ import { InMemoryWakeupScheduler } from "./schedule-wakeup.ts";
 import type { WakeupResolver, WakeupScheduler } from "./schedule-wakeup.ts";
 
 const CRON_AREA = "cron";
+/**
+ * Nazwa zadania harmonogramu natywnego, którą oznaczane są wybudzenia.
+ */
 const WAKEUP_NAME = "wakeup";
 const MESSAGE_MAX_CHARS = 4000;
 const DEFAULT_MESSAGE = "Wybudzenie sesji zaplanowane narzędziem ScheduleWakeup.";
@@ -83,3 +93,9 @@ function nativeWakeupResolver(sessions: NativeSessions = nativeSessions, now: ()
 }
 
 export { NativeCronWakeupScheduler, nativeWakeupResolver, WAKEUP_NAME };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

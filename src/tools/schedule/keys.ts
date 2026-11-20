@@ -1,13 +1,25 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Klucze konfiguracji podsystemu harmonogramu: grupa SCHEDULE (granice terminu i długości tekstu).
+/**
+ * Moduł: tools/schedule/keys — klucze konfiguracji harmonogramu.
+ *
+ * Odpowiedzialność: moduł definiuje grupę kluczy konfiguracji `DANACO_SCHEDULE_*` podsystemu
+ * harmonogramu, określającą granice terminu oraz największe długości tekstów, i rozwiązuje je do
+ * postaci konfiguracji.
+ *
+ * Zależności: moduł korzysta z modułu konfiguracji Code CLI.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 
+/**
+ * Grupa kluczy konfiguracji `DANACO_SCHEDULE_*`: najkrótszy i najdłuższy termin wybudzenia w sekundach
+ * oraz największe długości promptu, uzasadnienia i nazwy zdarzenia.
+ */
 const SCHEDULE = defineGroup("SCHEDULE", {
   MAX_AHEAD_S: { kind: "number", fallback: 604800 },
   MIN_AHEAD_S: { kind: "number", fallback: 1 },
@@ -16,6 +28,9 @@ const SCHEDULE = defineGroup("SCHEDULE", {
   EVENT_MAX: { kind: "number", fallback: 200 },
 });
 
+/**
+ * Konfiguracja harmonogramu: granice terminu w sekundach oraz największe długości tekstów.
+ */
 interface ScheduleConfig {
   readonly minAheadS: number;
   readonly maxAheadS: number;
@@ -24,6 +39,13 @@ interface ScheduleConfig {
   readonly eventMax: number;
 }
 
+/**
+ * Rozwiązuje konfigurację harmonogramu; liczby są zaokrąglane w dół i sprowadzane do wartości
+ * nie mniejszych niż jeden, a najdłuższy termin nie jest krótszy od najkrótszego.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Konfiguracja harmonogramu.
+ */
 function resolveScheduleConfig(env: EnvSource): ScheduleConfig {
   const values = readGroup(SCHEDULE, env);
   const minAheadS = Math.max(1, Math.floor(values.MIN_AHEAD_S));
@@ -39,3 +61,9 @@ function resolveScheduleConfig(env: EnvSource): ScheduleConfig {
 
 export { SCHEDULE, resolveScheduleConfig };
 export type { ScheduleConfig };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
