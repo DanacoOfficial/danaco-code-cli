@@ -1,6 +1,6 @@
 ---
 name: git-diff
-description: "Treść zmian w repozytorium git: zmiany robocze, zmiany w indeksie albo różnica między rewizjami, w zwięzłej postaci z wierszem sumy, zestawieniem plików i fragmentami; zawężenie do ścieżek albo jednej funkcji, różnica na poziomie słów, pomijanie białych znaków i bloków przeniesionych. Używaj, gdy pada „pokaż zmiany”, „co zmieniłem”, „pokaż diff”, „czym różni się gałąź od main”, „co jest w indeksie”, oraz przed rewizją do przeczytania własnych zmian."
+description: "Treść zmian w repozytorium git: zmiany robocze, zmiany w indeksie albo różnica między rewizjami, w zwięzłej postaci z wierszem sumy, zestawieniem plików i fragmentami; zawężenie do ścieżek albo jednej funkcji, różnica na poziomie słów, pomijanie białych znaków i bloków przeniesionych. Używaj, gdy pada „pokaż zmiany”, „co zostało zmienione”, „pokaż diff”, „czym różni się gałąź od main”, „co jest w indeksie”, oraz przed rewizją do przeczytania własnych zmian."
 license: "Plik LICENSE pluginu git"
 metadata:
   tool: GitDiff

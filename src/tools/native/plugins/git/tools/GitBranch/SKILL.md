@@ -108,9 +108,9 @@ Wykaz pełny:
 ```
 
 ```text
-* work ed97dec 2026-11-19 feat(calc): zaokrąglij iloczyn
-  feature/pierwiastek ed97dec 2026-11-19 feat(calc): zaokrąglij iloczyn
-  stara da5657e 2026-11-19 docs(readme): opisz mnożenie kalkulatora
+* work ed97dec RRRR-MM-DD feat(calc): zaokrąglij iloczyn
+  feature/pierwiastek ed97dec RRRR-MM-DD feat(calc): zaokrąglij iloczyn
+  stara da5657e RRRR-MM-DD docs(readme): opisz mnożenie kalkulatora
 chronione: main, master, release/*
 ```
 

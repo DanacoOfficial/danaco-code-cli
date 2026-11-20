@@ -98,7 +98,7 @@ Zakres zapisu ograniczony do katalogu `src`:
 ```text
 BLOKADA: blokujące 2, uwagi 1 | pliki 3 +5 -3
 B README.md zakres: poza zakresem zapisu: src
-B notes/todo.txt zakres: poza zakresem zapisu: src
+B notes/zadania.txt zakres: poza zakresem zapisu: src
 U src/calc.ts testy: testy niezmienione: src/calc.test.ts
 ```
 

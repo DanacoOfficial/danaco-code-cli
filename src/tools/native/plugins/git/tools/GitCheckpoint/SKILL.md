@@ -83,7 +83,7 @@ Zestawienie zmian od punktu:
 ```text
 cp-1 → stan roboczy
 pliki 3 | +3 -1
-M notes/todo.txt +1 -0
+M notes/zadania.txt +1 -0
 M src/calc.ts +1 -1
 A src/extra.ts +1 -0
 ```
@@ -98,10 +98,10 @@ Przywrócenie, krok pierwszy (podgląd): różnica pokazuje, co stanie się z pl
 plan-2 przywrócenie cp-1: nadpisanie 2, utworzenie 0, usunięcie do kosza 1, indeks: pozycje 0
 wykonanie: GitCheckpoint action=restore plan_id=plan-2
 pliki 3 | +1 -3
-M notes/todo.txt +0 -1
+M notes/zadania.txt +0 -1
 M src/calc.ts +1 -1
 D src/extra.ts +0 -1
---- notes/todo.txt
+--- notes/zadania.txt
 @@ -1,2 +1 @@
  sprawdzić dzielenie
 -dodać pierwiastek

@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`GitCommit` tworzy rewizję na bieżącej gałęzi roboczej. Z parametrem `files` zapisuje od razu pełną treść roboczą wskazanych plików i katalogów; z `all: true` najpierw zwraca podgląd z wykazem plików i identyfikatorem `plan-N`, a rewizję tworzy drugie wywołanie z `plan_id`. Komunikat musi mieć nagłówek Conventional Commits; narzędzie dopisuje stopkę `Signed-off-by` i stopkę autorstwa agenta. Wynik to jeden wiersz `skrót temat | pliki N +A -R | gałąź`. Narzędzie niczego nie wysyła do repozytorium zdalnego, a poprawić pozwala wyłącznie ostatnią rewizję utworzoną w tej sesji.
+`GitCommit` tworzy rewizję na bieżącej gałęzi roboczej. Z parametrem `files` zapisuje od razu pełną treść roboczą wskazanych plików i katalogów; z `all: true` najpierw zwraca podgląd z wykazem plików i identyfikatorem `plan-N`, a rewizję tworzy drugie wywołanie z `plan_id`. Komunikat musi mieć nagłówek Conventional Commits; narzędzie dopisuje stopkę `Signed-off-by` i stopkę autorstwa agenta. Wynik to jeden wiersz `skrót temat | pliki N +A -R | gałąź`. Narzędzie niczego nie wysyła do repozytorium zdalnego, a poprawić pozwala wyłącznie ostatnią rewizję utworzoną w bieżącej sesji.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -20,11 +20,11 @@ metadata:
 |---|---|
 | rewizja wskazanych plików | `GitCommit` z `files` |
 | rewizja wszystkich zmian, także plików nieśledzonych | `GitCommit` z `all: true`, potem z `plan_id` |
-| poprawienie komunikatu albo zawartości ostatniej rewizji utworzonej w tej sesji | `GitCommit` z `amend: true` |
+| poprawienie komunikatu albo zawartości ostatniej rewizji utworzonej w bieżącej sesji | `GitCommit` z `amend: true` |
 | sprawdzenie zmian i komunikatu bez zapisu | `GitReview` |
 | wykaz i treść zmian przed rewizją | `GitStatus`, `GitDiff` |
 | zapis stanu do przywrócenia (rollback) bez rewizji w historii | `GitCheckpoint` z poleceniem `create` |
-| odłożenie zmian na później | `GitStage` z poleceniem `stash_push` |
+| odłożenie zmian do późniejszego użycia | `GitStage` z poleceniem `stash_push` |
 | gałąź robocza, gdy bieżąca jest chroniona | `GitBranch` z poleceniem `create` i `switch: true` |
 | potwierdzenie utworzonej rewizji | `GitLog`, `GitShow` |
 
@@ -71,7 +71,7 @@ Rewizja wszystkich zmian, krok pierwszy (podgląd):
 plan-4 rewizja wszystkich zmian: pliki 4 (nieśledzone 3) | uwagi 2
 wykonanie: GitCommit plan_id=plan-4
   .gitignore
-  notes/todo.txt
+  notes/zadania.txt
   src/calc.ts
   src/config.ts
 U src/calc.ts testy: testy niezmienione: src/calc.test.ts
@@ -136,7 +136,7 @@ da5657e docs(readme): opisz mnożenie kalkulatora | pliki 1 +1 -1 | work
 Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytorium.
 
 - `ERR plan_stale`, `ERR plan_used`, `ERR plan_expired` — powtórz podgląd `all: true`.
-- `ERR permission: Pole amend dotyczy wyłącznie rewizji utworzonej w tej sesji. Utwórz nową rewizję.` oraz `ERR permission: Rewizja jest już w repozytorium zdalnym; pole amend jest niedostępne.` — utwórz nową rewizję.
+- `ERR permission: Pole amend dotyczy wyłącznie rewizji utworzonej … Utwórz nową rewizję.` oraz `ERR permission: Rewizja jest już w repozytorium zdalnym; pole amend jest niedostępne.` — utwórz nową rewizję.
 - `ERR permission: HEAD jest odłączony: gałąź docelowa jest nieznana.` i `ERR permission: Repozytorium zawiera niescalone konflikty.` — utwórz gałąź albo rozwiąż konflikty (`GitStage` `add`).
 - `ERR permission: Operacja merge jest w toku: zapis jest niedostępny.` — scalenia nie da się dokończyć tym narzędziem.
 
