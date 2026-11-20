@@ -24,6 +24,7 @@ type SlashOutcome =
   | { kind: "none" }
   | { kind: "text"; text: string }
   | { kind: "prompt"; text: string }
+  | { kind: "compact"; instructions: string }
   | { kind: "quit" };
 
 interface SlashHost {
@@ -37,6 +38,7 @@ interface SlashHost {
     | "setModel"
     | "context"
     | "setAutoCompact"
+    | "compact"
     | "reloadPlugins"
     | "reloadSkills"
     | "instructions"
@@ -90,10 +92,16 @@ function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOut
   return { kind: "text", text: added.ok ? `Working directory added: ${added.value.path}.` : `Working directory not added: ${added.error.message}.` };
 }
 
+/** Efekty kontekstu: okno autokompakcji sesji i kompakcja na żądanie, którą host terminala wykonuje jak turę. */
+function applyContextEffect(host: SlashHost, effect: CommandEffect): SlashOutcome | undefined {
+  if (effect.kind === "setAutoCompact") return { kind: "text", text: host.engine.setAutoCompact(effect.tokens) };
+  return effect.kind === "compact" ? { kind: "compact", instructions: effect.instructions } : undefined;
+}
+
 /** Efekt możliwy w terminalu zmienia stan hosta; pozostałe zwracają komunikat o braku obsługi. */
 function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashOutcome | undefined {
   if (!effect || effect.kind === "none") return undefined;
-  const permitted = applyPermissionEffect(host, effect);
+  const permitted = applyPermissionEffect(host, effect) ?? applyContextEffect(host, effect);
   if (permitted !== undefined) return permitted;
   if (effect.kind === "quit") return { kind: "quit" };
   const panel = workPanelAction(effect);
@@ -108,7 +116,6 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
     return { kind: "text", text: `Model set to ${effect.model}.` };
   }
   if (effect.kind === "sendPrompt") return { kind: "prompt", text: effect.prompt };
-  if (effect.kind === "setAutoCompact") return { kind: "text", text: host.engine.setAutoCompact(effect.tokens) };
   if (effect.kind === "reload") {
     if (effect.target === "plugins") return { kind: "text", text: host.engine.reloadPlugins() };
     if (effect.target === "skills") return { kind: "text", text: host.engine.reloadSkills() };
@@ -131,7 +138,7 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
   const result = await parsed.command.run(parsed.args, snapshot(host));
   if (parsed.command.kind === "prompt") return { kind: "prompt", text: result.text };
   const effect = (await applyMemoryEffect(host, result.effect)) ?? applyEffect(host, result.effect);
-  if (effect?.kind === "quit" || effect?.kind === "prompt") return effect;
+  if (effect?.kind === "quit" || effect?.kind === "prompt" || effect?.kind === "compact") return effect;
   const text = [result.text, effect?.kind === "text" ? effect.text : ""].filter((part) => part !== "").join("\n");
   return text === "" ? { kind: "none" } : { kind: "text", text };
 }

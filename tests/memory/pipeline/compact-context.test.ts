@@ -22,8 +22,9 @@ import { readServiceConfig } from "../../../src/service/keys.ts";
 import { loadCostMeter } from "../../../src/service/pricing.ts";
 import { runService } from "../../../src/service/runner.ts";
 import { systemClock } from "../../../src/shared/index.ts";
-import { betasOf, clearingRefused, contextManagementOf, contextManagementRejected, messagesOf, recordingHooks, replyWithUsage, startGatewayStub, startPipelineSession } from "./gateway-stub.ts";
-import type { GatewayStub, HookCall, PipelineSession, Script } from "./gateway-stub.ts";
+import type { CompactionOutcome } from "../../../src/engine/compactor.ts";
+import { betasOf, clearingRefused, contextManagementOf, contextManagementRejected, lastUserText, messagesOf, recordingHooks, replyWithUsage, startGatewayStub, startPipelineSession, textOf } from "./gateway-stub.ts";
+import type { GatewayStub, HookCall, PipelineSession, RecordedRequest, Script, StubReply } from "./gateway-stub.ts";
 
 type Row = Record<string, unknown>;
 
@@ -397,4 +398,112 @@ test("D8 context: tryb off czyści stare wyniki po bezczynności bez pola, a osz
   await resumed.engine.send("wracam po przerwie", {}, signal());
   expect(toolResults(resumed.gateway.requests[0]!.body).every((block) => String(block["content"]).length === RESULT_CHARS)).toBe(true);
   expect(journalOf(resumed.journal(), "context.microcompact")).toEqual([]);
+});
+
+const SUMMARY = "<analysis>przegląd rozmowy</analysis>\n<summary>1. Primary Request and Intent: test kontekstu</summary>";
+
+function isSummary(request: RecordedRequest): boolean {
+  return lastUserText(request.body).includes("CRITICAL: Respond with TEXT ONLY");
+}
+
+/** Kolejka odpowiedzi tury ze ścieżkami względem katalogu projektu sesji; streszczenie z blokiem `<summary>`. */
+function scripted(turns: (StubReply | undefined)[]): Script {
+  return (request) => {
+    if (isSummary(request)) return { kind: "stream", blocks: [{ type: "text", text: SUMMARY }] };
+    const reply = turns.shift();
+    return reply === undefined ? undefined : (JSON.parse(JSON.stringify(reply).replaceAll("$CWD", session!.cwd)) as StubReply);
+  };
+}
+
+function toolCall(id: string, name: string, input: Row, tokens = 1000): StubReply {
+  return { kind: "stream", blocks: [{ type: "tool_use", id, name, input }], stop: "tool_use", startUsage: { input_tokens: tokens - 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } };
+}
+
+function requestText(request: RecordedRequest): string {
+  return messagesOf(request.body).map((message) => textOf(message["content"])).join("\n");
+}
+
+test("D4 context: /compact w terminalu i usłudze wykonuje kompakcję ręczną z wierszem compact_boundary trigger manual", async () => {
+  session = await startPipelineSession(scripted([]), { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5" } });
+  await session.engine.send("pierwsza", {}, signal());
+  const slash = await runSlash(terminal(session.engine, session.cwd), "/compact skup się na testach");
+  expect(slash).toEqual({ kind: "compact", instructions: "skup się na testach" });
+  const outcomes: CompactionOutcome[] = [];
+  await session.engine.compact({ instructions: "skup się na testach" }, { compacted: (outcome) => void outcomes.push(outcome) }, signal());
+  expect(outcomes.map((outcome) => outcome.trigger)).toEqual(["manual"]);
+  expect(lastUserText(session.gateway.requests.filter(isSummary)[0]!.body)).toContain("skup się na testach");
+  await session.engine.send("druga", {}, signal());
+  const rows = await serviceRows(session.engine, session.cwd, [userRow("/compact skup się na kodzie")]);
+  const boundary = rows.find((row) => row["subtype"] === "compact_boundary");
+  expect((boundary?.["compact_metadata"] as Row | undefined)?.["trigger"]).toBe("manual");
+  expect(localOutputs(rows)[0]).toMatch(/^Conversation compacted: \d+ → \d+ tokens\.$/);
+  expect(lastUserText(session.gateway.requests.filter(isSummary)[1]!.body)).toContain("skup się na kodzie");
+});
+
+test("D4 context: przy DANACO_CONTEXT_COMPACT_ENABLED=false /compact odpowiada komunikatem bez żądania, a wskaźnik nie podpowiada /compact", async () => {
+  session = await startPipelineSession(scripted([replyWithUsage("gotowe", 170000)]), { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5", DANACO_CONTEXT_COMPACT_ENABLED: "false" } });
+  await session.engine.send("pierwsza", {}, signal());
+  expect(session.engine.context().indicator).toBe("Context low (6% remaining)");
+  expect(await runSlash(terminal(session.engine, session.cwd), "/compact")).toEqual({ kind: "compact", instructions: "" });
+  await expect(session.engine.compact({}, {}, signal())).rejects.toThrow("Compaction is turned off: DANACO_CONTEXT_COMPACT_ENABLED is false.");
+  const rows = await serviceRows(session.engine, session.cwd, [userRow("/compact")]);
+  expect(localOutputs(rows)).toEqual(["Compaction is turned off: DANACO_CONTEXT_COMPACT_ENABLED is false."]);
+  expect(rows.some((row) => row["subtype"] === "compact_boundary")).toBe(false);
+  expect(session.gateway.requests.filter(isSummary)).toHaveLength(0);
+});
+
+/** Definicje narzędzi doręczone w sesji: nazwa narzędzia i powód z treści zdarzenia `definition`. */
+function definitionsOf(engine: PipelineSession["engine"]): { tool: string; text: string }[] {
+  const seen: { tool: string; text: string }[] = [];
+  engine.onDelivery((delivered) => {
+    if (delivered.event.type === "definition") seen.push({ tool: delivered.event.tool, text: delivered.text });
+  });
+  return seen;
+}
+
+test("D9 context: po kompakcji z zachowaną rundą narzędzie natywne dostaje definicję ponownie, a pominięte są odnotowane", async () => {
+  session = await startPipelineSession(
+    scripted([
+      toolCall("toolu_stat", "Stat", { paths: ["$CWD"] }),
+      undefined,
+      toolCall("toolu_read", "Read", { file_path: "$CWD/notes.txt" }, 80000),
+      undefined,
+      toolCall("toolu_stat_2", "Stat", { paths: ["$CWD"] }),
+      undefined,
+    ]),
+    { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5", DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100k" }, project: { "notes.txt": "notatki" } },
+  );
+  const definitions = definitionsOf(session.engine);
+  const once = { follow: false };
+  await session.engine.send("pierwsza", {}, signal(), once);
+  const outcomes: CompactionOutcome[] = [];
+  await session.engine.send("druga", { compacted: (outcome) => void outcomes.push(outcome) }, signal(), once);
+  expect(outcomes).toHaveLength(1);
+  expect(outcomes[0]!.kept.length).toBe(2);
+  expect(outcomes[0]!.boundary.compactMetadata.preCompactDiscoveredTools).toEqual(["Read", "Stat"]);
+  expect(journalOf(session.journal(), "context.tools_dropped_at_compaction")).toEqual([{ dropped: 1, tools: ["Stat"] }]);
+  await session.engine.send("trzecia", {}, signal(), once);
+  await session.engine.send("czwarta", {}, signal(), once);
+  const reasons = definitions.map((item) => item.tool + ": " + (/\): ([^;.]+)/.exec(item.text)?.[1] ?? ""));
+  expect(reasons).toEqual(["Stat: pierwsze wywołanie w sesji", "Read: pierwsze wywołanie w sesji", "Read: ponowne doręczenie po kompakcji kontekstu", "Stat: pierwsze wywołanie w sesji"]);
+  const summaryAt = session.gateway.requests.findIndex(isSummary);
+  const later = session.gateway.requests.slice(summaryAt + 1).map(requestText).join("\n");
+  expect(later).toMatch(/Definicja narzędzia Read \(plugin files\): ponowne doręczenie po kompakcji kontekstu/);
+  expect(later).toMatch(/Definicja narzędzia Stat \(plugin files\): pierwsze wywołanie w sesji/);
+});
+
+test("D10 context: reakcja po kompakcji dołącza ponownie plik zagnieżdżony i przeładowuje instrukcje z load_reason compact", async () => {
+  session = await startPipelineSession(
+    scripted([toolCall("toolu_1", "Read", { file_path: "$CWD/pkg/src/x.ts" }), undefined, toolCall("toolu_2", "Read", { file_path: "$CWD/pkg/src/x.ts" }), undefined]),
+    { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5" }, project: { "DANACO.md": "Zasada projektu.", "pkg/DANACO.md": "Zasada pakietu.", "pkg/src/x.ts": "export {};" } },
+  );
+  await session.engine.send("pierwsza", {}, signal());
+  const nested = (): number => session!.gateway.requests.filter((request) => !isSummary(request) && requestText(request).includes("Zasada pakietu.")).length;
+  expect(nested()).toBe(1);
+  await session.engine.compact({}, {}, signal());
+  await until(() => session!.hookCalls.some((call) => call.target === "InstructionsLoaded" && call.payload["load_reason"] === "compact"));
+  await session.engine.send("druga", {}, signal());
+  const last = session.gateway.requests.at(-1)!;
+  expect(requestText(last)).toContain("Zasada pakietu.");
+  expect(session.hookCalls.filter((call) => call.target === "InstructionsLoaded" && call.payload["load_reason"] === "compact").map((call) => call.payload["file_path"])).toContain(join(session.cwd, "DANACO.md"));
 });
