@@ -8,6 +8,7 @@
 //   nagłówków zawierających sekrety oraz identyfikatory wpisów dziennika.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
+/** Interfejs dziennika z metodami poziomów błędu, ostrzeżenia, informacji i diagnostyki. */
 interface Logger {
   error(message: string, ...rest: unknown[]): void;
   warn(message: string, ...rest: unknown[]): void;
@@ -18,8 +19,10 @@ interface Logger {
 /** Poziomy dziennika; `off` wyłącza wszystko. */
 const LOG_LEVELS = { off: 0, error: 200, warn: 300, info: 400, debug: 500 } as const;
 
+/** Nazwa poziomu dziennika. */
 type LogLevel = keyof typeof LOG_LEVELS;
 
+/** Domyślny poziom dziennika klienta. */
 const DEFAULT_LOG_LEVEL: LogLevel = "warn";
 
 /** Sprawdza nazwę poziomu; nieznana wartość jest zgłaszana ostrzeżeniem i daje `undefined`. */
@@ -30,6 +33,7 @@ function resolveLogLevel(value: string | undefined, source: string, logger: Logg
   return undefined;
 }
 
+/** Dziennik o pustych metodach, stosowany przy braku dziennika skonfigurowanego. */
 const noopLogger: Logger = { error() {}, warn() {}, info() {}, debug() {} };
 
 /** Zwraca logger z pustymi metodami poniżej progu; brak loggera albo poziom `off` daje logger pusty. */
@@ -41,8 +45,10 @@ function leveledLogger(logger: Logger | undefined, level: LogLevel): Logger {
   return { error: pick("error"), warn: pick("warn"), info: pick("info"), debug: pick("debug") };
 }
 
+/** Nazwy nagłówków zawierających dane poufne, których wartości są maskowane w dziennikach. */
 const SECRET_HEADER_NAMES: ReadonlySet<string> = new Set(["authorization", "api-key", "x-api-key", "cookie", "set-cookie"]);
 
+/** Zwraca kopię nagłówków, w której wartości nagłówków poufnych są zamaskowane. */
 function maskHeaders(headers: Record<string, string> | Headers | undefined): Record<string, string> {
   const result: Record<string, string> = {};
   if (!headers) return result;
@@ -56,6 +62,10 @@ function requestLogId(random: () => number = Math.random): string {
   return "log_" + ((random() * 16777216) | 0).toString(16).padStart(6, "0");
 }
 
+/**
+ * Zwraca przyrostek komunikatu dziennika wskazujący identyfikator żądania ponawianego albo pusty
+ * tekst.
+ */
 function retryOfSuffix(retryOfRequestLogId: string | undefined): string {
   return retryOfRequestLogId ? `, retryOf: ${retryOfRequestLogId}` : "";
 }

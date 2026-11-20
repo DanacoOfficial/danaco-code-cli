@@ -75,13 +75,24 @@ class ApiError extends DanacoError {
   }
 }
 
+/** Błąd odpowiedzi o statusie 400: żądanie jest niepoprawne. */
 class BadRequestError extends ApiError {}
+/** Błąd odpowiedzi o statusie 401: uwierzytelnienie nie powiodło się. */
 class AuthenticationError extends ApiError {}
+/** Błąd odpowiedzi o statusie 403: brak uprawnień do wykonania operacji. */
 class PermissionDeniedError extends ApiError {}
+/** Błąd odpowiedzi o statusie 404: zasób nie został znaleziony. */
 class NotFoundError extends ApiError {}
+/** Błąd odpowiedzi o statusie 409: żądanie koliduje ze stanem zasobu. */
 class ConflictError extends ApiError {}
+/**
+ * Błąd odpowiedzi o statusie 422: żądanie jest poprawne składniowo, lecz niemożliwe do
+ * przetworzenia.
+ */
 class UnprocessableEntityError extends ApiError {}
+/** Błąd odpowiedzi o statusie 429: przekroczono limit żądań. */
 class RateLimitError extends ApiError {}
+/** Błąd odpowiedzi o statusie 5xx: awaria po stronie serwera. */
 class InternalServerError extends ApiError {}
 
 /** Błąd połączenia: bez statusu i nagłówków; przyczyna tylko gdy prawdziwa. */

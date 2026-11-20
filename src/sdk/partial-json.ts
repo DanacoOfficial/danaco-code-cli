@@ -8,6 +8,7 @@
 //   tekst, przycina urwany ogon oraz domyka otwarte struktury, odtwarzając poprawny dokument JSON.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
+/** Rodzaj tokenu analizatora częściowego JSON. */
 type TokenType = "brace" | "paren" | "separator" | "delimiter" | "string" | "number" | "name";
 
 /** Token: rodzaj i surowa wartość (napisy bez cudzysłowów, z sekwencjami ucieczki). */
@@ -16,6 +17,7 @@ interface Token {
   value: string;
 }
 
+/** Słowa kluczowe JSON rozpoznawane jako nazwy: `true`, `false` i `null`. */
 const NAME_WORDS: ReadonlySet<string> = new Set(["true", "false", "null"]);
 
 function isDigit(char: string): boolean {

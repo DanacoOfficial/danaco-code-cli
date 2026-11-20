@@ -9,12 +9,14 @@
 //   z pól event oraz data.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
+/** Zdarzenie strumienia zdarzeń serwera: nazwa, dane oraz surowe wiersze. */
 interface ServerSentEvent {
   event: string | null;
   data: string;
   raw: string[];
 }
 
+/** Kod znaku znacznika kolejności bajtów usuwanego z początku strumienia. */
 const BOM = 65279;
 
 /** Składa zdarzenia z wierszy: pusty wiersz zamyka zdarzenie, komentarze trafiają tylko do `raw`. */
@@ -86,6 +88,7 @@ class LineDecoder {
   }
 }
 
+/** Komunikat błędu zgłaszanego przy iteracji odpowiedzi bez treści. */
 const NO_BODY_MESSAGE = "Attempted to iterate over a response with no body";
 
 /** Iteruje po zdarzeniach strumienia; zdarzenie bez kończącego pustego wiersza jest tracone, z wyjątkiem sytuacji, gdy resztką pozostał sam znak CR. */
@@ -112,6 +115,7 @@ async function* iterateSse(body: ReadableStream<Uint8Array>, signal?: AbortSigna
   }
 }
 
+/** Zwraca iterator zdarzeń odpowiedzi; zgłasza błąd, gdy odpowiedź nie ma treści. */
 function sseFromResponse(response: Response, signal?: AbortSignal): AsyncGenerator<ServerSentEvent> {
   if (!response.body) throw new Error(NO_BODY_MESSAGE);
   return iterateSse(response.body, signal);

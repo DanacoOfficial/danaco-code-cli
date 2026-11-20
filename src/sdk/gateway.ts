@@ -44,10 +44,15 @@ function resolveWireModel(
   return viaGateway ? wireModel(model) : upstreamModel(model, keys);
 }
 
+/** Zwraca nazwę modelu u dostawcy odpowiadającą nazwie modelu klienta, według kluczy sektora. */
 function upstreamModelFor(model: string, keys: SectorKeys): string {
   return upstreamModel(model, keys);
 }
 
+/**
+ * Parsuje niestandardowe nagłówki zapisane w wierszach `Nazwa: wartość` do odwzorowania nazw na
+ * wartości.
+ */
 function parseCustomHeaders(raw: string | undefined): Record<string, string> {
   const result: Record<string, string> = {};
   if (!raw) return result;
@@ -60,6 +65,7 @@ function parseCustomHeaders(raw: string | undefined): Record<string, string> {
   return result;
 }
 
+/** Rozdziela nagłówek autoryzacji od pozostałych nagłówków. */
 function splitAuthorization(headers: Record<string, string>): { value: string | undefined; rest: Record<string, string> } {
   let value: string | undefined;
   const rest: Record<string, string> = {};
@@ -70,12 +76,20 @@ function splitAuthorization(headers: Record<string, string>): { value: string | 
   return { value, rest };
 }
 
+/**
+ * Dopisuje znacznik funkcji eksperymentalnej do listy rozdzielonej przecinkami, bez
+ * duplikowania.
+ */
 function withBetaFlag(existing: string | undefined, flag: string): string {
   const list = existing === undefined ? [] : existing.split(",").map((item) => item.trim());
   if (!list.includes(flag)) list.push(flag);
   return list.join(",");
 }
 
+/**
+ * Scala znaczniki funkcji eksperymentalnych z parametrów i z kluczy z zachowaniem kolejności i
+ * bez powtórzeń.
+ */
 function mergeBetas(fromParams: readonly string[] | undefined, fromKeys: readonly string[]): string[] {
   const result: string[] = [];
   for (const beta of [...(fromParams ?? []), ...fromKeys]) if (beta && !result.includes(beta)) result.push(beta);

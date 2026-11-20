@@ -16,12 +16,14 @@
  */
 type AuthPath = { kind: "token"; token: string } | { kind: "apiKey"; apiKey: string } | { kind: "danacoUser"; token: string };
 
+/** Informacje o środowisku uruchomieniowym klienta: platforma, architektura i wersja. */
 interface RuntimeInfo {
   platform: string;
   arch: string;
   version: string;
 }
 
+/** Uporządkowana lista par nazwa-wartość nagłówków. */
 type HeaderEntries = ReadonlyArray<readonly [string, string]>;
 
 /** Nazwa systemu w postaci z nagłówka; nieznana niepusta daje `Other:<nazwa>`, pusta `Unknown`. */
@@ -38,6 +40,7 @@ function normalizeOs(platform: string): string {
   return "Unknown";
 }
 
+/** Zwraca nazwę architektury w postaci stosowanej w nagłówkach. */
 function normalizeArch(arch: string): string {
   if (arch === "x32") return "x32";
   if (arch === "x86_64" || arch === "x64") return "x64";
@@ -88,12 +91,17 @@ function buildHeaders(input: HeaderInput): HeaderEntries {
   return entries;
 }
 
+/**
+ * Zamienia listę par nagłówków na obiekt; późniejszy nagłówek o tej samej nazwie zastępuje
+ * wcześniejszy.
+ */
 function headersToObject(entries: HeaderEntries): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [name, value] of entries) result[name] = value;
   return result;
 }
 
+/** Zwraca nazwy nagłówków w kolejności listy. */
 function headerNames(entries: HeaderEntries): string[] {
   return entries.map(([name]) => name);
 }

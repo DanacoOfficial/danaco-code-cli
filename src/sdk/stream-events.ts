@@ -10,6 +10,7 @@
 
 import type { ContentBlock, Message, StopReason, Usage } from "./types.ts";
 
+/** Zdarzenie rozpoczęcia wiadomości zawierające jej wstępną postać. */
 interface MessageStartEvent {
   type: "message_start";
   message: Omit<Message, "model_upstream">;
@@ -24,16 +25,22 @@ interface MessageDeltaEvent {
   input_transformations?: unknown;
 }
 
+/** Zdarzenie zakończenia wiadomości. */
 interface MessageStopEvent {
   type: "message_stop";
 }
 
+/** Zdarzenie rozpoczęcia bloku treści o danym indeksie. */
 interface ContentBlockStartEvent {
   type: "content_block_start";
   index: number;
   content_block: ContentBlock;
 }
 
+/**
+ * Przyrost treści bloku: tekstu, fragmentu danych JSON, rozumowania, podpisu, cytowania albo
+ * zagęszczenia.
+ */
 type ContentDelta =
   | { type: "text_delta"; text: string }
   | { type: "input_json_delta"; partial_json: string }
@@ -42,12 +49,14 @@ type ContentDelta =
   | { type: "citations_delta"; citation: unknown }
   | { type: "compaction_delta"; content: unknown; encrypted_content?: unknown };
 
+/** Zdarzenie przyrostu treści bloku o danym indeksie. */
 interface ContentBlockDeltaEvent {
   type: "content_block_delta";
   index: number;
   delta: ContentDelta;
 }
 
+/** Zdarzenie zakończenia bloku treści o danym indeksie. */
 interface ContentBlockStopEvent {
   type: "content_block_stop";
   index: number;
@@ -58,6 +67,7 @@ interface PingEvent {
   type: "ping";
 }
 
+/** Zdarzenie błędu przesłane w strumieniu: typ i komunikat. */
 interface ErrorEvent {
   type: "error";
   error: { type: string; message: string };

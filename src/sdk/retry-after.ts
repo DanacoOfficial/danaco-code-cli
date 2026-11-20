@@ -9,6 +9,7 @@
 //   określają opóźnienia.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
+/** Największe opóźnienie w milisekundach akceptowane przez zegar środowiska. */
 const MAX_DELAY_MS = 2147483647;
 
 /** Opóźnienie z nagłówków albo `undefined` (użyj domyślnego). */

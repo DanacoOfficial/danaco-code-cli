@@ -8,6 +8,10 @@
 //   wartości bazowej do wartości sufitu, z losowym rozrzutem.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
+/**
+ * Dane wejściowe obliczania opóźnienia ponowienia: pozostałe ponowienia, ich limit, opóźnienie
+ * bazowe i maksymalne, zakres losowego rozrzutu oraz źródło losowości.
+ */
 interface RetryDelayInput {
   retriesRemaining: number;
   maxRetries: number;

@@ -16,6 +16,10 @@ interface MiddlewareRequest {
   init: RequestInit;
 }
 
+/**
+ * Kontekst przekazywany warstwie pośredniej: opcje żądania, dziennik oraz funkcja parsowania
+ * odpowiedzi.
+ */
 interface MiddlewareContext {
   options: unknown;
   logger: { debug(message: string, ...rest: unknown[]): void };
@@ -29,11 +33,15 @@ type Middleware = (
   context: MiddlewareContext,
 ) => Promise<Response>;
 
+/** Sygnatura funkcji wykonującej żądanie sieciowe. */
 type FetchFunction = (url: string, init: RequestInit) => Promise<Response>;
 
 /** Błędy rzucone przez samo wywołanie fetch. */
 const fetchErrors = new WeakSet<object>();
 
+/**
+ * Sprawdza, czy błąd, także w łańcuchu przyczyn, pochodzi z samego wywołania funkcji sieciowej.
+ */
 function isFetchError(error: unknown): boolean {
   const seen = new Set<unknown>();
   let current: unknown = error;
@@ -45,12 +53,15 @@ function isFetchError(error: unknown): boolean {
   return false;
 }
 
+/** Komunikat błędu zgłaszanego, gdy warstwa pośrednia zużyła treść odpowiedzi. */
 const CONSUMED_BODY_MESSAGE =
   "middleware consumed the response body; use response.clone() to inspect it, or return new Response(body, response) to consume and replace it";
 
+/** Komunikat błędu zgłaszanego przy próbie parsowania odpowiedzi o zużytej treści. */
 const PARSE_CONSUMED_MESSAGE =
   "cannot ctx.parse() a response whose body was already consumed; call ctx.parse() instead of reading the body, or read via response.clone()";
 
+/** Sprawdza, czy treść odpowiedzi została już zużyta albo jest zablokowana do odczytu. */
 function bodyConsumed(response: Response): boolean {
   return response.bodyUsed || (response.body?.locked ?? false);
 }

@@ -9,6 +9,7 @@
 //   tokenów oraz finalną wiadomość.
 // Zależności: brak zależności modułowych; moduł zawiera wyłącznie deklaracje typów.
 
+/** Czas ważności wpisu pamięci podręcznej żądania: pięć minut albo godzina. */
 type CacheTtl = "5m" | "1h";
 
 /** Znacznik punktu cache na bloku; `scope` równe `global` oznacza wpis współdzielony dla statycznych bloków systemu. */
@@ -18,18 +19,24 @@ interface CacheControl {
   scope?: "global";
 }
 
+/**
+ * Sterowanie pamięcią podręczną na poziomie żądania: czas ważności oraz wywłaszczenie po
+ * zakończeniu.
+ */
 interface RequestCacheControl {
   type: "ephemeral";
   ttl?: CacheTtl;
   evict_on_complete: true;
 }
 
+/** Blok tekstowy w parametrach wiadomości, z opcjonalnym znacznikiem pamięci podręcznej. */
 interface TextBlockParam {
   type: "text";
   text: string;
   cache_control?: CacheControl;
 }
 
+/** Źródło obrazu w bloku obrazu: dane zakodowane w formacie base64 albo adres URL. */
 interface ImageSource {
   type: "base64" | "url";
   media_type?: string;
@@ -37,12 +44,17 @@ interface ImageSource {
   url?: string;
 }
 
+/** Blok obrazu w parametrach wiadomości, z opcjonalnym znacznikiem pamięci podręcznej. */
 interface ImageBlockParam {
   type: "image";
   source: ImageSource;
   cache_control?: CacheControl;
 }
 
+/**
+ * Blok wywołania narzędzia w parametrach wiadomości asystenta: identyfikator, nazwa i dane
+ * wejściowe.
+ */
 interface ToolUseBlockParam {
   type: "tool_use";
   id: string;
@@ -51,6 +63,10 @@ interface ToolUseBlockParam {
   cache_control?: CacheControl;
 }
 
+/**
+ * Blok wyniku narzędzia w parametrach wiadomości użytkownika, powiązany z wywołaniem przez
+ * identyfikator.
+ */
 interface ToolResultBlockParam {
   type: "tool_result";
   tool_use_id: string;
@@ -59,17 +75,20 @@ interface ToolResultBlockParam {
   cache_control?: CacheControl;
 }
 
+/** Blok rozumowania w parametrach wiadomości wraz z podpisem potwierdzającym jego pochodzenie. */
 interface ThinkingBlockParam {
   type: "thinking";
   thinking: string;
   signature: string;
 }
 
+/** Zredagowany blok rozumowania w parametrach wiadomości, przenoszony jako dane nieprzejrzyste. */
 interface RedactedThinkingBlockParam {
   type: "redacted_thinking";
   data: string;
 }
 
+/** Suma typów bloków treści dopuszczalnych w parametrach wiadomości. */
 type ContentBlockParam =
   | TextBlockParam
   | ImageBlockParam
@@ -78,11 +97,13 @@ type ContentBlockParam =
   | ThinkingBlockParam
   | RedactedThinkingBlockParam;
 
+/** Pojedyncza wiadomość żądania: rola oraz treść w postaci tekstu albo listy bloków. */
 interface MessageParam {
   role: "user" | "assistant";
   content: string | ContentBlockParam[];
 }
 
+/** Definicja narzędzia przekazywana modelowi: nazwa, opis oraz schemat danych wejściowych. */
 interface ToolDefinition {
   name: string;
   description?: string;
@@ -90,6 +111,10 @@ interface ToolDefinition {
   cache_control?: CacheControl;
 }
 
+/**
+ * Sposób wyboru narzędzia przez model: automatyczny, dowolne narzędzie albo narzędzie wskazane
+ * nazwą.
+ */
 type ToolChoice =
   | { type: "auto"; disable_parallel_tool_use?: boolean }
   | { type: "any"; disable_parallel_tool_use?: boolean }
@@ -99,6 +124,7 @@ type ToolChoice =
 /** Ustawienie myślenia: włączone z budżetem tokenów, adaptacyjne albo wyłączone. */
 type ThinkingConfig = { type: "enabled"; budget_tokens: number } | { type: "adaptive" } | { type: "disabled" };
 
+/** Metadane żądania, w tym opcjonalny identyfikator użytkownika. */
 interface Metadata {
   user_id?: string;
 }
@@ -137,6 +163,7 @@ type ContextEdit =
     }
   | { type: "clear_thinking_20251015"; keep: "all" };
 
+/** Ustawienia zarządzania kontekstem: lista edycji kontekstu wykonywanych po stronie dostawcy. */
 interface ContextManagement {
   edits: ContextEdit[];
 }
@@ -147,6 +174,10 @@ interface OutputConfig {
   [key: string]: unknown;
 }
 
+/**
+ * Liczba tokenów zapisanych w pamięci podręcznej z podziałem na czas ważności pięciu minut i
+ * jednej godziny.
+ */
 interface CacheCreation {
   ephemeral_5m_input_tokens: number;
   ephemeral_1h_input_tokens: number;
@@ -164,12 +195,14 @@ interface Usage {
   iterations?: number | null;
 }
 
+/** Blok tekstowy w odpowiedzi modelu, z opcjonalnymi cytowaniami. */
 interface TextBlock {
   type: "text";
   text: string;
   citations?: unknown[] | null;
 }
 
+/** Blok wywołania narzędzia w odpowiedzi modelu: identyfikator, nazwa i dane wejściowe. */
 interface ToolUseBlock {
   type: "tool_use";
   id: string;
@@ -177,19 +210,25 @@ interface ToolUseBlock {
   input: Record<string, unknown>;
 }
 
+/** Blok rozumowania w odpowiedzi modelu wraz z podpisem. */
 interface ThinkingBlock {
   type: "thinking";
   thinking: string;
   signature: string;
 }
 
+/** Zredagowany blok rozumowania w odpowiedzi modelu. */
 interface RedactedThinkingBlock {
   type: "redacted_thinking";
   data: string;
 }
 
+/** Suma typów bloków treści występujących w odpowiedzi modelu. */
 type ContentBlock = TextBlock | ToolUseBlock | ThinkingBlock | RedactedThinkingBlock;
 
+/**
+ * Przyczyna zakończenia generowania odpowiedzi; wartość `null` oznacza odpowiedź niezakończoną.
+ */
 type StopReason = "end_turn" | "max_tokens" | "stop_sequence" | "tool_use" | "pause_turn" | "refusal" | null;
 
 /** Finalna wiadomość: `model` to nazwa z drutu (alias klienta), `model_upstream` nazwa dostawcy do cennika. */

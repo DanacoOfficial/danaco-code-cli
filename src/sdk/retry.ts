@@ -8,16 +8,22 @@
 //   podręcznej tokenu oraz odświeżenia poświadczenia po odpowiedzi o kodzie stanu 401.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
+/**
+ * Znaczniki przebiegu uwierzytelniania w trakcie ponowień: użycie pamięci podręcznej tokenu i
+ * odświeżenie po odpowiedzi 401.
+ */
 interface AuthFlags {
   usedTokenCache: boolean;
   didRefreshFor401: boolean;
 }
 
+/** Rozstrzygnięcie o ponowieniu: czy ponowić żądanie oraz czy unieważnić token. */
 interface RetryDecision {
   retry: boolean;
   invalidateToken: boolean;
 }
 
+/** Tworzy znaczniki przebiegu uwierzytelniania w stanie początkowym. */
 function newAuthFlags(): AuthFlags {
   return { usedTokenCache: false, didRefreshFor401: false };
 }

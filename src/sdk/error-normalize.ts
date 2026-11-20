@@ -8,6 +8,10 @@
 //   kody systemowe i przeszukuje łańcuch przyczyn błędu.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
+/**
+ * Sprawdza, czy obiekt ma znacznik błędu lub wyjątku środowiska, także gdy pochodzi z innego
+ * obszaru wykonania.
+ */
 function hasErrorTag(value: object): boolean {
   const tag = Object.prototype.toString.call(value);
   return tag === "[object Error]" || tag === "[object DOMException]";
@@ -34,10 +38,14 @@ function normalizeError(value: unknown): Error {
   return new Error(value as string);
 }
 
+/**
+ * Zwraca wartość, jeżeli jest błędem, a w przeciwnym razie tworzy błąd z jej tekstowej postaci.
+ */
 function toErrorStrict(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value));
 }
 
+/** Zwraca komunikat błędu albo tekstową postać wartości niebędącej błędem. */
 function errorMessage(value: unknown): string {
   return value instanceof Error ? value.message : String(value);
 }
@@ -58,6 +66,7 @@ function isCancellation(value: unknown): boolean {
   }
 }
 
+/** Zwraca tekstowy kod błędu systemowego albo `undefined`, gdy wartość go nie zawiera. */
 function errorCode(value: unknown): string | undefined {
   if (!value || typeof value !== "object") return undefined;
   const code = (value as { code?: unknown }).code;
@@ -70,13 +79,19 @@ function systemErrorCode(value: unknown): string | undefined {
   return /^E[A-Z0-9]+$/.test(value) || value === "UNKNOWN" || value.startsWith("Unknown system error") ? value : undefined;
 }
 
+/** Kody błędów oznaczające brak miejsca na dysku albo przekroczenie przydziału. */
 const DISK_FULL_CODES: ReadonlySet<string> = new Set(["ENOSPC", "EDQUOT"]);
 
+/** Sprawdza, czy błąd oznacza brak miejsca na dysku albo przekroczenie przydziału. */
 function isDiskFull(value: unknown): boolean {
   const code = errorCode(value);
   return code !== undefined && DISK_FULL_CODES.has(code);
 }
 
+/**
+ * Sprawdza, czy status odpowiedzi jest trwałym błędem klienta, którego ponowienie nie ma sensu;
+ * statusy 408, 409 i 429 są wyłączone.
+ */
 function isPermanentClientStatus(status: number | undefined): boolean {
   return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 409 && status !== 429;
 }
