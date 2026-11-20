@@ -211,15 +211,146 @@ describe("transcript", () => {
 });
 
 describe("flags", () => {
-  test.todo("--continue and -c resume the most recent session of the working directory");
-  test.todo("--continue in a directory without sessions starts a new session in print mode and reports it in the terminal");
-  test.todo("--resume without -p in a terminal opens the interactive session with the restored conversation");
-  test.todo("--resume with an unknown identifier exits with code 1 and leaves no session directory");
-  test.todo("--resume with a path to a transcript.jsonl file resumes that transcript");
-  test.todo("--fork-session with --resume writes the continuation into a new session and leaves the parent transcript unchanged");
-  test.todo("--session-id gives the new session the identifier and is refused for an identifier already in use");
-  test.todo("--resume-session-at keeps the conversation up to the given entry and refuses an unknown entry");
-  test.todo("--resume-drops-turn refuses a truncating resume that would discard entries of another turn");
+  const unknown = "12345678-1234-4234-8234-123456789012";
+  const entryOf = (id: string, type: string, text: string): string => {
+    const row = readJsonl(transcriptFile(sandbox, id)).find((entry) => entry["type"] === type && JSON.stringify(entry["message"]).includes(text));
+    return String(row?.["uuid"]);
+  };
+
+  test("--continue and -c resume the most recent session of the working directory", async () => {
+    await runCli(sandbox, ["-p", "first in work"]);
+    await runCli(sandbox, ["-p", "second in work"]);
+    await runCli(sandbox, ["-p", "third elsewhere"], { cwd: sandbox.home });
+    const continued = await runCli(sandbox, ["--continue", "-p", "continued"]);
+    const short = await runCli(sandbox, ["-c", "-p", "again"]);
+
+    expect([continued.code, short.code]).toEqual([0, 0]);
+    expect(sessionIds(sandbox)).toHaveLength(3);
+    expect(messageTexts(sandbox.gateway.bodies[3] ?? {})).toEqual(["user: second in work", "assistant: reply 2", "user: continued"]);
+    expect(messageTexts(sandbox.gateway.bodies[4] ?? {})).toEqual(["user: second in work", "assistant: reply 2", "user: continued", "assistant: reply 4", "user: again"]);
+  }, 60_000);
+
+  test("--continue in a directory without sessions starts a new session in print mode and reports it in the terminal", async () => {
+    const terminal = await runTerminal(sandbox, ["--continue"], []);
+    expect(terminal.code).toBe(1);
+    expect(screen(terminal.stdout)).toContain("No conversation found to continue");
+    expect(sessionIds(sandbox)).toEqual([]);
+
+    const print = await runCli(sandbox, ["--continue", "-p", "hello"]);
+    expect(print.code).toBe(0);
+    expect(print.stdout.trim()).toBe("reply 1");
+    expect(sessionIds(sandbox)).toHaveLength(1);
+  }, 60_000);
+
+  test("--resume without -p in a terminal opens the interactive session with the restored conversation", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    const run = await runTerminal(sandbox, ["--resume", id], ["next question", "/exit"]);
+
+    expect(run.code).toBe(0);
+    expect(screen(run.stdout)).toContain("Session " + id);
+    expect(sessionIds(sandbox)).toEqual([id]);
+    expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: next question"]);
+  }, 60_000);
+
+  test("--resume with an unknown identifier exits with code 1 and leaves no session directory", async () => {
+    const print = await runCli(sandbox, ["--resume", unknown, "-p", "question"]);
+    const terminal = await runTerminal(sandbox, ["--resume", unknown], []);
+    const service = await runService(sandbox, ["--resume", unknown], [userRow("question")]);
+    const result = service.rows.find((row) => row["type"] === "result");
+
+    expect([print.code, terminal.code, service.code]).toEqual([1, 1, 1]);
+    expect(print.stderr).toContain(`No conversation found with session ID: ${unknown}`);
+    expect(screen(terminal.stdout)).toContain(`No conversation found with session ID: ${unknown}`);
+    expect(result?.["is_error"]).toBe(true);
+    expect(sessionIds(sandbox)).toEqual([]);
+    expect(sandbox.gateway.bodies).toHaveLength(0);
+  }, 60_000);
+
+  test("--resume with a path to a transcript.jsonl file resumes that transcript", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    const path = transcriptFile(sandbox, id);
+    const before = readJsonl(path).length;
+    const run = await runCli(sandbox, ["--resume", path, "-p", "second question"]);
+    const after = readJsonl(path);
+
+    expect(run.code).toBe(0);
+    expect(sessionIds(sandbox)).toEqual([id]);
+    expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: second question"]);
+    expect(after.length).toBeGreaterThan(before);
+    expect(after.slice(before).some((row) => row["type"] === "assistant" && JSON.stringify(row["message"]).includes("reply 2"))).toBe(true);
+  }, 60_000);
+
+  test("--fork-session with --resume writes the continuation into a new session and leaves the parent transcript unchanged", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const parent = sessionIds(sandbox)[0] ?? "";
+    const bytes = readFileSync(transcriptFile(sandbox, parent));
+    const run = await runCli(sandbox, ["--resume", parent, "--fork-session", "-p", "forked question"]);
+    const child = sessionIds(sandbox).find((id) => id !== parent) ?? "";
+    const start = readJsonl(transcriptFile(sandbox, child))[0];
+
+    expect(run.code).toBe(0);
+    expect(sessionIds(sandbox)).toHaveLength(2);
+    expect(readFileSync(transcriptFile(sandbox, parent)).equals(bytes)).toBe(true);
+    expect(start?.["subtype"]).toBe("session_start");
+    expect(start?.["transition"]).toBe("fork");
+    expect(start?.["parentSessionId"]).toBe(parent);
+    expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: forked question"]);
+  }, 60_000);
+
+  test("--session-id gives the new session the identifier and is refused for an identifier already in use", async () => {
+    const id = "11111111-2222-4333-8444-555555555555";
+    const first = await runService(sandbox, ["--session-id", id], [userRow("hello")]);
+    const init = first.rows.find((row) => row["type"] === "system" && row["subtype"] === "init");
+    const again = await runCli(sandbox, ["--session-id", id, "-p", "again"]);
+    const invalid = await runCli(sandbox, ["--session-id", "not-a-uuid", "-p", "again"]);
+    const resumed = await runCli(sandbox, ["--resume", id, "--session-id", unknown, "-p", "again"]);
+
+    expect(first.code).toBe(0);
+    expect(init?.["session_id"]).toBe(id);
+    expect(sessionIds(sandbox)).toEqual([id]);
+    expect(again.code).toBe(1);
+    expect(again.stderr).toContain(`Error: Session ID ${id} is already in use.`);
+    expect(invalid.stderr).toContain("Error: Invalid session ID. Must be a valid UUID.");
+    expect(resumed.stderr).toContain("Error: --session-id can only be used with --continue or --resume if --fork-session is also specified.");
+    expect(sandbox.gateway.bodies).toHaveLength(1);
+  }, 60_000);
+
+  test("--resume-session-at keeps the conversation up to the given entry and refuses an unknown entry", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    await runCli(sandbox, ["--resume", id, "-p", "second question"]);
+    const kept = entryOf(id, "assistant", "reply 1");
+    const run = await runCli(sandbox, ["--resume", id, "--resume-session-at", kept, "-p", "third question"]);
+    const missing = await runCli(sandbox, ["--resume", id, "--resume-session-at", unknown, "-p", "fourth question"]);
+
+    expect(run.code).toBe(0);
+    expect(messageTexts(sandbox.gateway.bodies[2] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: third question"]);
+    expect(missing.code).toBe(1);
+    expect(missing.stderr).toContain(`No message found with message.uuid of: ${unknown}`);
+    expect(sandbox.gateway.bodies).toHaveLength(3);
+  }, 60_000);
+
+  test("--resume-drops-turn refuses a truncating resume that would discard entries of another turn", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    await runCli(sandbox, ["--resume", id, "-p", "second question"]);
+    const prompt = readJsonl(transcriptFile(sandbox, id)).find((row) => row["type"] === "user" && JSON.stringify(row["message"]).includes("second question"));
+    const kept = String(prompt?.["parentUuid"]);
+    const firstTurn = entryOf(id, "user", "first question");
+    const secondTurn = String(prompt?.["uuid"]);
+    const at = ["--resume", id, "--resume-session-at", kept];
+    const refused = await runCli(sandbox, [...at, "--resume-drops-turn", firstTurn, "-p", "third question"]);
+    const accepted = await runCli(sandbox, [...at, "--resume-drops-turn", secondTurn, "-p", "third question"]);
+
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain(
+      `Resume rejected by --resume-drops-turn: resuming at ${kept} would discard entries not attributable to turn ${firstTurn}: range does not start with the declared turn prompt`,
+    );
+    expect(accepted.code).toBe(0);
+    expect(messageTexts(sandbox.gateway.bodies[2] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: third question"]);
+  }, 60_000);
 });
 
 describe("inSession", () => {

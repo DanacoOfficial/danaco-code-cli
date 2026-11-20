@@ -52,6 +52,7 @@ import type {
 } from "./protocol.ts";
 import { OPERATOR_SUBTYPES, createOperatorRequests, isOperatorRow, operatorEventRow } from "./operator.ts";
 import type { OperatorHost } from "../operator/host.ts";
+import type { SessionLaunch } from "../session/types.ts";
 import { createControlRequests } from "./requests.ts";
 import { addUsage, buildInit, buildResult, emptyUsage, startupFailureResult } from "./results.ts";
 import type { ModelLimits, TurnEnd, UsageTotals } from "./results.ts";
@@ -129,7 +130,8 @@ interface ServiceOptions {
   limits(model: string): ModelLimits;
   cost?(model: string, usage: Usage): number;
   newUuid(): string;
-  createEngine(hooks: EngineHooks): Promise<ServiceEngine>;
+  /** Bez `launch` sesja otwiera się sposobem z flag wiersza poleceń. */
+  createEngine(hooks: EngineHooks, launch?: SessionLaunch): Promise<ServiceEngine>;
   environment?: ServiceEnvironment;
   runTool?(request: ToolRunRequest): Promise<ToolRunOutcome>;
   announceAtStart?: boolean;
