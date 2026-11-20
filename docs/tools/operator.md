@@ -66,7 +66,7 @@ Sesja Operatora (`operatorSessions.for(katalogSesji)`, `src/operator/session.ts`
 | `tool_result`, `delivery` | zdarzenie `tool_result` z treścią wyniku |
 | `turn_end` | zdarzenie `turn_end` z raportem; przy `end: "completed"` raport jest odpowiedzią dla `media_voice_agent` |
 
-Punkt automatyczny `SessionCheckpoint` (opcja `turnSignal`), wydanie pozycji kolejki (`native.promptRelease.turnEnded`) i interfejs `conversation` narzędzia `SessionRewind` podłącza połączenie obszaru `loop`. Sesja Operatora zgłasza zmianę kolejki poleceniem Operatora odbiorcom `session.onQueueChange(odbiorca)`; argument `idle` oznacza brak trwającej tury.
+Punkt automatyczny `SessionCheckpoint` (opcja `turnSignal`), wydanie pozycji kolejki (`native.promptRelease.turnEnded`) i interfejs `conversation` narzędzia `SessionRewind` podłącza połączenie obszaru `loop`. Sesja Operatora zgłasza zmianę kolejki poleceniem Operatora odbiorcom `session.onQueueChange(odbiorca)`; argument `idle` oznacza brak trwającej tury. Kolejka wydaje jedną pozycję po każdej turze zakończonej raportem końcowym modelu, także gdy zadania agenta działają w tle; zmiana kolejki przy bezczynnym modelu wydaje pozycję w ramach ostatniej tury zakończonej raportem, o ile ta tura jeszcze niczego nie wydała.
 
 Połączenia podawane wywołaniem `session.connect({ … })`:
 

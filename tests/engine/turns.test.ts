@@ -51,7 +51,7 @@ test("a long task does not hold the turn and its result starts the next turn wit
   expect(first).toMatchObject({ end: "completed", turns: 2 });
   expect(created.link.background()).toBe(1);
   expect(textsOf(created.history[2])[0]).toMatch(/^work-\d+$/);
-  expect(created.finished[0]).toMatchObject({ origin: "operator", final: false, background: 1, report: "report 2" });
+  expect(created.finished[0]).toMatchObject({ origin: "operator", final: true, background: 1, report: "report 2" });
   expect(resultsIn(userTexts(created.history))).toEqual([]);
 
   await held.release();
@@ -80,7 +80,7 @@ test("a send that follows the background work ends after the turn started by the
   expect(result.turns).toBe(3);
   const event = created.delivered.find((delivered) => delivered.event.type === "result" && delivered.event.tool === "Bash");
   expect(lastUser(created.history)[0]).toContain(event?.text ?? "missing");
-  expect(created.finished.map((turn) => turn.final)).toEqual([false, true]);
+  expect(created.finished.map((turn) => turn.final)).toEqual([true, true]);
 });
 
 test("a result above the limit enters the conversation cut and names a file inside the session directory", async () => {
@@ -144,7 +144,7 @@ test("events collected during one step enter the running turn as one block in th
   expect(merged).not.toContain("c.txt");
   const definitionAt = created.requests.findIndex((request) => textsOf(request.messages.at(-1)).some((text) => text.includes("[definicja]")));
   expect(definitionAt === 1 || definitionAt === 2).toBe(true);
-  expect(created.finished[0]?.final).toBe(false);
+  expect(created.finished[0]?.final).toBe(true);
   expect(created.inbox.wakeful).toBe(true);
   const after = await created.driver.resume(created.events, created.signal);
   expect(after?.turns).toBe(1);
@@ -197,6 +197,32 @@ test("a message of the Operator from the queue starts a turn of the Operator wit
   expect(created.driver.turns().map((turn) => turn.number)).toEqual([1, 2, 3]);
   expect(created.driver.turns()[2]?.message).toContain("task from the queue");
   expect(created.signals.filter((signal) => signal.type === "operator_message")).toHaveLength(3);
+});
+
+test("every turn ended with the final report releases one message of the Operator from the queue while a task still runs in the background", async () => {
+  const created = bench({ model: (_params, request) => (request === 1 ? use("call-1", "Bash", { command: "cat gate" }) : say("report " + String(request))) });
+  gate(created.dir);
+  const native = created.link.attach().native;
+  const added = native.operator("PromptQuery", { action: "add", contents: ["QUEUED-ONE", "QUEUED-TWO"] });
+  await until(() => native.executor.work(added.id ?? "")?.state === "done");
+  await created.driver.send("run the long task", created.events, created.signal, { follow: false });
+  expect(created.finished[0]).toMatchObject({ final: true, background: 1 });
+  expect(created.inbox.wakeful).toBe(true);
+
+  await created.driver.resume(created.events, created.signal);
+  expect(lastUser(created.history).join("\n")).toContain("QUEUED-ONE");
+  expect(lastUser(created.history).join("\n")).not.toContain("QUEUED-TWO");
+  expect(created.link.background()).toBe(1);
+
+  await created.driver.resume(created.events, created.signal);
+  expect(lastUser(created.history).join("\n")).toContain("QUEUED-TWO");
+  expect(created.link.background()).toBe(1);
+  expect(created.finished.map((turn) => [turn.final, turn.background])).toEqual([
+    [true, 1],
+    [true, 1],
+    [true, 1],
+  ]);
+  expect(created.signals.filter((signal) => signal.type === "turn_start").map((signal) => (signal.type === "turn_start" ? signal.origin : ""))).toEqual(["operator", "operator", "operator"]);
 });
 
 test("a notification blocked by a hook stays in the inbox and enters the conversation with the next message of the Operator", async () => {

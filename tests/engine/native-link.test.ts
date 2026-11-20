@@ -3,18 +3,52 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test powiązania sesji narzędzi natywnych z sesją Code CLI po zamknięciu: kolejne wywołanie `attach`
-// kończy się błędem i nie otwiera nowej sesji narzędzi ani nie tworzy usuniętego katalogu sesji, a zamknięcie
-// kończy każdą sesję narzędzi katalogów połączenia.
+// Testy powiązania sesji narzędzi natywnych z sesją Code CLI: `attach` po zamknięciu kończy się błędem bez
+// otwarcia nowej sesji narzędzi i bez odtworzenia usuniętego katalogu sesji, zamknięcie kończy sesje narzędzi
+// wszystkich katalogów połączenia, a kolejka wiadomości Operatora wydaje najwyżej jedną pozycję na turę z raportem.
 
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeliveryInbox, createNativeLink } from "../../src/engine/index.ts";
+import type { FinishedTurn } from "../../src/engine/index.ts";
+import type { DeliveryEvent } from "../../src/tools/native/core/index.ts";
 import { NativeSessions } from "../../src/tools/bridge/session.ts";
 import { createToolContext } from "../../src/tools/registry.ts";
 import { DanacoError } from "../../src/shared/index.ts";
+import { createBench, say, until } from "./helpers.ts";
+import type { Bench } from "./helpers.ts";
+
+let benches: Bench[] = [];
+
+afterEach(async () => {
+  for (const created of benches.splice(0)) await created.close();
+});
+
+function bench(review?: () => Promise<string[]>): Bench {
+  const created = createBench({ model: () => say("unused"), ...(review === undefined ? {} : { review }) });
+  benches.push(created);
+  return created;
+}
+
+function finishedTurn(id: string, final = true): FinishedTurn {
+  return { id, number: 1, origin: "operator", result: { end: final ? "completed" : "aborted", turns: 1, last: undefined }, report: "", background: 1, final };
+}
+
+async function queue(created: Bench, contents: string[]): Promise<void> {
+  const native = created.link.attach().native;
+  const added = native.operator("PromptQuery", { action: "add", contents });
+  await until(() => native.executor.work(added.id ?? "")?.state === "done");
+}
+
+function released(created: Bench): string[] {
+  return created.delivered.filter(({ event }) => event.tool === "PromptQuery" && event.command === "release").map(({ event }) => event.id);
+}
+
+function hostResult(id: string): DeliveryEvent {
+  return { type: "result", id, tool: "Bash", command: "echo", at: Date.now(), text: "echo reviewed", state: "done", isError: false, chars: 13, omitted: 0, resultPath: "", durationMs: 1 };
+}
 
 test("attach after close fails with ERR_ENGINE_SESSION without opening a tool session or recreating the session directory", async () => {
   const dir = mkdtempSync(join(tmpdir(), "danaco-native-link-"));
@@ -62,4 +96,77 @@ test("close shuts down every tool session of the link, also one opened outside i
   expect(sessions.get(first)).toBeUndefined();
   expect(sessions.get(second)).toBeUndefined();
   for (const path of [first, second]) rmSync(path, { recursive: true, force: true });
+});
+
+test("a queue change while the model is idle releases within the last turn ended with the report, never a second message for that turn", async () => {
+  const created = bench();
+  await queue(created, ["before any turn"]);
+  await created.link.queueChanged();
+  expect(released(created)).toEqual([]);
+
+  await created.link.turnEnded(finishedTurn("turn-1"));
+  expect(released(created)).toEqual(["prompt-1"]);
+  created.inbox.take();
+  await queue(created, ["second"]);
+  await created.link.queueChanged();
+  expect(released(created)).toEqual(["prompt-1"]);
+
+  await created.link.turnEnded(finishedTurn("turn-2"));
+  expect(released(created)).toEqual(["prompt-1", "prompt-2"]);
+  created.inbox.take();
+  await created.link.turnEnded(finishedTurn("turn-3"));
+  await queue(created, ["third"]);
+  await created.link.queueChanged();
+  expect(released(created)).toEqual(["prompt-1", "prompt-2", "prompt-3"]);
+
+  created.inbox.take();
+  await created.link.turnEnded(finishedTurn("turn-4", false));
+  await queue(created, ["fourth"]);
+  await created.link.queueChanged();
+  expect(released(created)).toEqual(["prompt-1", "prompt-2", "prompt-3"]);
+});
+
+test("a message released earlier and still waiting in the inbox holds the next one until a turn with it ends", async () => {
+  const created = bench();
+  await queue(created, ["first", "second"]);
+  await created.link.turnEnded(finishedTurn("turn-1"));
+  expect(released(created)).toEqual(["prompt-1"]);
+
+  await created.link.turnEnded(finishedTurn("turn-2"));
+  await created.link.queueChanged();
+  expect(released(created)).toEqual(["prompt-1"]);
+  created.inbox.take();
+  await created.link.queueChanged();
+  expect(released(created)).toEqual(["prompt-1"]);
+
+  await created.link.turnEnded(finishedTurn("turn-3"));
+  expect(released(created)).toEqual(["prompt-1", "prompt-2"]);
+});
+
+test("a message released while the hooks still review a background result holds the next one until a turn with it ends", async () => {
+  let open: (notes: string[]) => void = () => {};
+  const reviewed = new Promise<string[]>((resolve) => (open = resolve));
+  const created = bench(() => reviewed);
+  await queue(created, ["first", "second"]);
+  created.link.deliver(hostResult("bash-1"));
+  await created.link.turnEnded(finishedTurn("turn-1"));
+  await created.link.turnEnded(finishedTurn("turn-2"));
+  await created.link.queueChanged();
+  expect(released(created)).toEqual(["prompt-1"]);
+
+  open([]);
+  await until(() => created.inbox.contains((event) => event.tool === "PromptQuery"));
+  const batch = created.inbox.take()?.items.map(({ event }) => event.id) ?? [];
+  expect(batch.filter((id) => id.startsWith("prompt-"))).toEqual(["prompt-1"]);
+  expect(batch.indexOf("bash-1")).toBeLessThan(batch.indexOf("prompt-1"));
+  await created.link.turnEnded(finishedTurn("turn-3"));
+  expect(released(created)).toEqual(["prompt-1", "prompt-2"]);
+});
+
+test("a queue change at the end of a turn waits for the release of that turn, so both give one message", async () => {
+  const created = bench();
+  await created.link.turnEnded(finishedTurn("turn-1"));
+  await queue(created, ["first", "second"]);
+  await Promise.all([created.link.queueChanged(), created.link.turnEnded(finishedTurn("turn-2"))]);
+  expect(released(created)).toEqual(["prompt-1"]);
 });
