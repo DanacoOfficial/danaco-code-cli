@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`ProgramsDevops` jest wykazem programów kategorii `devops` katalogu programów (122 programów w 9 podkategoriach w chwili opisu): kontenery, Kubernetes i infrastruktura jako kod, transfer i synchronizacja plików, zdalny dostęp i sieci prywatne, poczta i kalendarze, serwery aplikacji i wdrożenia, kolejki i obserwowalność, operacje na plikach i katalogach, archiwa i sumy kontrolne oraz procesy i stan systemu. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
+`ProgramsDevops` jest wykazem programów kategorii `devops` katalogu programów (122 programy w 9 podkategoriach w chwili opisu): kontenery, Kubernetes i infrastruktura jako kod, transfer i synchronizacja plików, zdalny dostęp i sieci prywatne, poczta i kalendarze, serwery aplikacji i wdrożenia, kolejki i obserwowalność, operacje na plikach i katalogach, archiwa i sumy kontrolne oraz procesy i stan systemu. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
 
 ## Kiedy używać, a kiedy innego narzędzia
 

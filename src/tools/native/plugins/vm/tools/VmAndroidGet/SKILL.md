@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmAndroidGet` pobiera wskazane pliki i katalogi z maszyny puli `android` do katalogu serwera `target_dir`. Pliki trafiają najpierw do katalogu sesji i są porównywane z celem: nowe są zapisywane, identyczne pomijane, a istniejący plik o innej treści wstrzymuje cały zapis alarmem. Wynik to wiersz `pobrano N plików (rozmiar) do <katalog>` z dopiskami i po jednym wierszu `ścieżka rozmiar skrót` na zapisany plik.
+`VmAndroidGet` pobiera wskazane pliki i katalogi z maszyny puli `android` do katalogu serwera `target_dir`. Pliki trafiają najpierw do katalogu sesji i są porównywane z celem: nowe są zapisywane, identyczne pomijane, a istniejący plik o innej treści wstrzymuje cały zapis alarmem. Wynik to wiersz `pobrano N plików (rozmiar) do <katalog>` z dopiskami i po jednym wierszu `ścieżka rozmiar skrót` na zapisany plik; ścieżka pliku to ścieżka urządzenia bez początkowego `/`, odtworzona pod `target_dir`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -42,45 +42,45 @@ Dopiski wiersza wyniku: `nadpisano K (op-N)`, `identyczne K`, `bez zmian od popr
 
 ## Przykłady
 
-Pobranie katalogu wyników (odpowiedź klienta z testów programu):
+Pobranie katalogu wyników (odpowiedź zaślepki klienta na rejestrze narzędzi):
 
 ```json
-{"paths": ["wynik"], "target_dir": "/srv/projekt/odbior"}
+{"paths": ["/sdcard/Download/wynik"], "target_dir": "/srv/projekt/odbior"}
 ```
 
 ```text
-pobrano 2 plików (76 B) do /srv/projekt/odbior
-wynik/ekran.png 72 B 490d32a15a09
-wynik/raport.txt 4 B a405eba78bf2
+pobrano 2 plików (18 B) do /srv/projekt/odbior
+sdcard/Download/wynik/log.txt 15 B e8e5a66e15b7
+sdcard/Download/wynik/raport.txt 3 B 2d27fbdf4e8c
 ```
 
 Ten sam cel po zmianie pliku w urządzeniu: alarm i brak zapisu:
 
 ```json
-{"paths": ["wynik"], "target_dir": "/srv/projekt/odbior"}
+{"paths": ["/sdcard/Download/wynik"], "target_dir": "/srv/projekt/odbior"}
 ```
 
 ```text
 !!! ALARM: pobranie nadpisałoby 1 plików o innej treści w /srv/projekt/odbior; zapis wstrzymany, nic nie zmieniono.
-- wynik/raport.txt (9 B)
+- sdcard/Download/wynik/raport.txt (9 B)
 Kontynuacja: to samo wywołanie z replace=true (poprzednia treść trafi do migawki sesji; cofnięcie narzędziem Undo).
 ```
 
 Ponowienie z nadpisaniem:
 
 ```json
-{"paths": ["wynik"], "target_dir": "/srv/projekt/odbior", "replace": true}
+{"paths": ["/sdcard/Download/wynik"], "target_dir": "/srv/projekt/odbior", "replace": true}
 ```
 
 ```text
 pobrano 1 plików (9 B) do /srv/projekt/odbior; nadpisano 1 (op-1), identyczne 1
-wynik/raport.txt 9 B 81fa2dbdc165
+sdcard/Download/wynik/raport.txt 9 B fb7db1891f01
 ```
 
 Tylko pliki zmienione od poprzedniego pobrania:
 
 ```json
-{"paths": ["wynik"], "target_dir": "/srv/projekt/odbior", "newer_only": true}
+{"paths": ["/sdcard/Download/wynik"], "target_dir": "/srv/projekt/odbior", "newer_only": true}
 ```
 
 ```text
@@ -106,7 +106,7 @@ pobrano 0 plików (0 B) do /srv/projekt/odbior; bez zmian od poprzedniego pobran
 - `ERR invalid_argument: Pole paths: wartość nie może zaczynać się od „-”.` — ścieżka nie może wyglądać jak opcja.
 - Po `VmAndroidStop` pobranie jest niemożliwe: dane maszyny już nie istnieją.
 - `newer_only` porównuje z poprzednim pobraniem w tej sesji maszyny, nie z zawartością `target_dir`: plik usunięty z serwera po pobraniu nie wróci, dopóki nie zmieni się w maszynie.
-- Opis parametru `paths` w schemacie mówi o ścieżkach względnych wobec katalogu pracy; w puli `android` klient oczekuje ścieżek urządzenia (na przykład `/sdcard/Download/raport.txt`), a katalog `wejscie` służy do wysyłki.
+- W puli `android` `paths` to ścieżki urządzenia (na przykład `/sdcard/Download/raport.txt`), a nie ścieżki względne jak w pozostałych pulach; katalog `wejscie` służy do wysyłki.
 
 ## Narzędzia powiązane
 

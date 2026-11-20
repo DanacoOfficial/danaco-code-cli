@@ -14,8 +14,8 @@ interface FileEntry {
   mark: string;
 }
 
-/** Pliki zwykłe katalogu rekurencyjnie, bez dowiązań; przekroczenie limitu liczby plików jest błędem. */
-function walkFiles(root: string, limit: number): string[] {
+/** Pliki zwykłe katalogu rekurencyjnie, bez dowiązań; limit liczby obejmuje wyłącznie pliki przyjęte przez `accept`. */
+function walkFiles(root: string, limit: number, accept: (path: string) => boolean = () => true): string[] {
   const found: string[] = [];
   const pending = [""];
   while (pending.length > 0) {
@@ -23,7 +23,7 @@ function walkFiles(root: string, limit: number): string[] {
     for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {
       const path = relative === "" ? entry.name : relative + "/" + entry.name;
       if (entry.isDirectory()) pending.push(path);
-      else if (entry.isFile()) found.push(path);
+      else if (entry.isFile() && accept(path)) found.push(path);
     }
     if (found.length > limit) throw new ToolError("too_many_files", "Katalog " + root + " ma ponad " + limit + " plików.", "Zawęź zakres polami include i exclude.");
   }
@@ -39,15 +39,15 @@ function matchesAny(patterns: readonly string[], path: string): boolean {
   return patterns.some((pattern) => new Bun.Glob(pattern).match(path));
 }
 
-/** Wzorce glob z pliku `.gitignore` katalogu głównego; negacje i komentarze są pomijane. */
+/** Wzorce glob katalogu `.git` i pliku `.gitignore` katalogu głównego; negacje i komentarze są pomijane. */
 function gitignorePatterns(root: string): string[] {
+  const patterns = [".git/**", "**/.git/**"];
   let text: string;
   try {
     text = readFileSync(join(root, ".gitignore"), "utf8");
   } catch {
-    return [];
+    return patterns;
   }
-  const patterns = [".git/**"];
   for (const raw of text.split("\n")) {
     const line = raw.trim().replace(/\/$/, "");
     if (line === "" || line.startsWith("#") || line.startsWith("!")) continue;

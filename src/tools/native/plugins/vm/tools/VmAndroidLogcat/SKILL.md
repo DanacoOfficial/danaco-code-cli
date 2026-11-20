@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmAndroidLogcat` pobiera dziennik urządzenia puli `android` i zwraca go w zwięzłej postaci: domyślnie wiersze poziomu ostrzeżeń i wyższego, z kolejnymi identycznymi wierszami zwiniętymi do jednego z licznikiem `(×N)` i śladami stosu skróconymi. Z `package` zostają ramki stosu tego pakietu, a pozostałe zastępuje wiersz `… N ramek pominiętych`; bez `package` zostaje pierwszych 5 ramek każdego śladu. Pusty dziennik daje wynik `brak wierszy dziennika`.
+`VmAndroidLogcat` pobiera dziennik urządzenia puli `android` i zwraca go w zwięzłej postaci: domyślnie wiersze poziomu ostrzeżeń i wyższego, z co najmniej trzema kolejnymi identycznymi wierszami zwiniętymi do jednego z licznikiem `(×N)` i śladami stosu skróconymi. Z `package` zostają ramki stosu tego pakietu, a bez `package` pierwszych 5 ramek każdego śladu; pominięte ramki zastępuje wiersz `… N ramek pominiętych` na końcu śladu. Pusty dziennik daje wynik `brak wierszy dziennika`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -57,7 +57,7 @@ Błędy jednej aplikacji; ramki spoza pakietu zastąpione licznikiem (dziennik z
 Znaczniki zamiast poziomu, tylko od ostatniego uruchomienia; bez `package` ślad stosu zostaje do 5 ramek:
 
 ```json
-{"filter": "flutter:V *:S", "since_start": true}
+{"filter": "AndroidRuntime:E *:S", "since_start": true}
 ```
 
 ```text
@@ -95,7 +95,7 @@ brak wierszy dziennika
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`), z dłuższego zachowywany jest koniec; pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Narzędzie wyłącznie czyta dziennik: nie czyści go i nie zmienia stanu urządzenia.
-- `since_start` porównuje znaczniki czasu wierszy z czasem urządzenia zapisanym przy ostatnim uruchomieniu aplikacji, bez udziału zegara serwera.
+- `since_start` porównuje znaczniki czasu wierszy z czasem urządzenia zapisanym przy ostatnim uruchomieniu aplikacji, bez udziału zegara serwera; gdy urządzenie nie podało czasu, porównanie używa czasu serwera z chwili uruchomienia pomniejszonego o 1 s.
 - Limit czasu odczytu to 300 s (`DANACO_TOOLS_VM_RUN_TIMEOUT_S`).
 
 ## Pułapki i typowe błędy

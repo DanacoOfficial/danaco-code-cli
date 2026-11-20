@@ -34,7 +34,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `vm_session` | string | nie | Identyfikator sesji maszyny: 1–100 znaków spośród liter, cyfr, `.`, `_`, `@`, `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI, więc wywołania bez tego pola trafiają do tej samej maszyny. |
 | `path` | string | nie | Plik PNG do zapisu na serwerze (do 4096 znaków). Domyślnie `$DANACO_SESSION/native/vm/screens/windows-<sesja>-ekran-<N>.png`. |
 | `attach` | boolean | nie | Dołącza obraz PNG do danych wyniku, o ile plik ma najwyżej 3 000 000 bajtów; większy daje uwagę `obraz ponad limit załącznika`. Bez tego wynik podaje samą ścieżkę, wymiary i skrót. Domyślnie `false`. |
-| `diff_since` | string | nie | Porównanie z poprzednim obrazem: `last` (ostatni zrzut tej sesji maszyny) albo ścieżka pliku PNG na serwerze; wynik dostaje dopisek `zmiana N% w x,y szer.xwys.` albo `zmiana 0%`. Domyślnie brak. |
+| `diff_since` | string | nie | Porównanie z poprzednim obrazem: `last` (ostatni pełny zrzut tej sesji maszyny, bez `region` i `scale`) albo ścieżka pliku PNG na serwerze; wynik dostaje dopisek `zmiana N% w x,y szer.xwys.` albo `zmiana 0%`. Domyślnie brak. |
 | `region` | object | nie | Prostokąt obrazu do zachowania: `width` i `height` (wymagane, od 1) oraz `x` i `y` (od 0, domyślnie 0), w pikselach. Domyślnie cały obraz. |
 | `scale` | number | nie | Skala zmniejszenia obrazu od 0.05 do 1, stosowana po wycięciu `region`. Domyślnie 1. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
@@ -88,7 +88,7 @@ zrzut: /projekty/app/ekran.png 100x50 d72473380ffc
 - `zrzut: klient nie zapisał pliku <ścieżka>` — maszyna nie zwróciła obrazu; wynik jest błędem, ponów po chwili.
 - `ERR unsupported_image: Pola region i scale wymagają obrazu PNG 8-bitowego bez przeplotu.` — zrzut został zapisany bez zmian pod podaną ścieżką; pomiń `region` i `scale`.
 - `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `path` wskazuje obszar chroniony.
-- Dopisek `brak poprzedniego zrzutu do porównania` przy `diff_since: "last"` oznacza pierwszy zrzut tej sesji maszyny; dopisek `obraz odniesienia nieczytelny` oznacza błędną ścieżkę pliku odniesienia.
+- Dopisek `brak poprzedniego zrzutu do porównania` przy `diff_since: "last"` oznacza pierwszy zrzut tej sesji maszyny; dopisek `obraz odniesienia nieczytelny` oznacza błędną ścieżkę pliku odniesienia, a `porównanie niedostępne dla tego wariantu PNG` obraz spoza PNG 8-bitowego bez przeplotu. Obrazy o różnych wymiarach dają `zmiana 100%` na całym obrazie.
 - Zrzut z `region` albo `scale` zapisuje plik zmniejszony, ale granicą współrzędnych `VmWindowsInput` pozostaje rozdzielczość pełnego ekranu, a `diff_since: "last"` porównuje z ostatnim zrzutem pełnym (bez `region` i `scale`).
 - Współrzędne akcji w `VmWindowsInput` odnoszą się do pełnego ekranu, a nie do wycinka `region`.
 

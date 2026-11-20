@@ -126,8 +126,19 @@ Odczyt tekstu do pliku (wywołanie agenta, bez odtwarzania u klienta):
 ```
 
 ```text
-Odczyt: 3,4 s, zdania: 2, głos: gosia, tempo: 1,00
-$DANACO_SESSION/native/media/voice/voice-1-work-20-1.wav
+Odczyt: 3,6 s, zdania: 2, głos: gosia, tempo: 1,00
+$DANACO_SESSION/native/media/voice/voice-1-work-3-1.wav
+```
+
+Inny głos i szybsze tempo:
+
+```json
+{ "action": "speak", "text": "Dzień dobry.", "voice": "darkman", "rate": 1.2 }
+```
+
+```text
+Odczyt: 0,8 s, zdania: 1, głos: darkman, tempo: 1,20
+$DANACO_SESSION/native/media/voice/voice-2-work-4-1.wav
 ```
 
 Dyktowanie z pliku w roli Operatora, bez podłączonego klienta:
@@ -147,7 +158,7 @@ To samo wywołanie bez roli Operatora jest odrzucane od razu, bez zadania w tle:
 ERR operator_required: Polecenie listen wymaga roli Operatora.
 ```
 
-Stan po kilku sesjach:
+Stan po kilku sesjach (`voice-3` to odrzucone wywołanie `speak` z nieznanym głosem `ania`, zapisane jako `stopped`):
 
 ```json
 { "action": "status" }
@@ -160,11 +171,11 @@ pdf: dostępny (@hyzyla/pdfium)
 decode: dostępny (node-av-lgpl)
 speech: dostępny (sherpa-onnx-node)
 voice: dostępny (sherpa-onnx-node)
-voice-5 listen finished, tury: 1, zadanie: work-25
-voice-4 listen finished, tury: 1, zadanie: work-24
-voice-3 speak stopped, tury: 0, głos: ania, zadanie: work-23
-voice-2 speak finished, tury: 0, głos: darkman, zadanie: work-21
-voice-1 speak finished, tury: 0, głos: gosia, zadanie: work-20
+voice-5 listen finished, tury: 1, zadanie: work-10
+voice-4 listen finished, tury: 1, zadanie: work-7
+voice-3 speak stopped, tury: 0, głos: ania, zadanie: work-5
+voice-2 speak finished, tury: 0, głos: darkman, zadanie: work-4
+voice-1 speak finished, tury: 0, głos: gosia, zadanie: work-3
 ```
 
 ## Obsługa przez Operatora
@@ -193,7 +204,7 @@ Zmienne Operatora `DANACO_TOOLS_MEDIA_<NAZWA>`: `VOICE` (głos domyślny, `gosia
 
 - `ERR operator_required: Polecenie listen wymaga roli Operatora.` — agent nie uruchamia `listen`, `talk` ani `stop`; nie ponawiaj wywołania i nie szukaj obejścia.
 - `ERR service_missing: Źródło odpowiedzi agenta nie jest podłączone.` — `speak` bez parametru `text`; podaj `text`.
-- `ERR service_missing: Strumień dźwięku wymaga podłączonego klienta z mikrofonem.` — bez klienta wypowiedź podaje się plikiem (`file_path`).
+- `ERR service_missing: Strumień dźwięku wymaga podłączonego klienta z mikrofonem.` — bez klienta wypowiedź podaje się plikiem (`file_path`); `Rozmowa głosowa wymaga podłączonego kanału rozmowy z agentem.` — `talk` działa tylko w kliencie z podłączonym kanałem agenta, także z `file_path`.
 - `ERR invalid_argument: Polecenie listen wymaga parametru file_path albo stream.`
 - `ERR empty_text`, `ERR too_long` — pusty tekst albo tekst ponad limit odczytu (20000 znaków).
 - `ERR invalid_argument: Synteza mowy: nieznany głos ania; dostępne: gosia, darkman, mc_speech.` — identyfikator spoza wykazu `voices`. Kod `backend_unavailable` oznacza brak zasobów modeli (stan podaje `status`).

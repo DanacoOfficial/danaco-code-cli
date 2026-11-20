@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`ProgramsDocuments` jest wykazem programów kategorii `documents` katalogu programów (103 programów w 8 podkategoriach w chwili opisu): obróbka, podpisywanie i walidacja PDF, rozpoznawanie tekstu ze skanów, skład publikacji i prezentacji w Typst i LaTeX, konwersja dokumentów biurowych, e-booki, Markdown i XML, polskie teksty marketingowe, korekta, typografia i tłumaczenie oraz analiza języka polskiego. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
+`ProgramsDocuments` jest wykazem programów kategorii `documents` katalogu programów (103 programy w 8 podkategoriach w chwili opisu): obróbka, podpisywanie i walidacja PDF, rozpoznawanie tekstu ze skanów, skład publikacji i prezentacji w Typst i LaTeX, konwersja dokumentów biurowych, e-booki, Markdown i XML, polskie teksty marketingowe, korekta, typografia i tłumaczenie oraz analiza języka polskiego. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
 
 ## Kiedy używać, a kiedy innego narzędzia
 

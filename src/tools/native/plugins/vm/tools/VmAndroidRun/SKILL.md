@@ -80,9 +80,9 @@ aplikacja zakończyła pracę przy starcie
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
-- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`), z dłuższego zachowywany jest koniec; pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
+- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); z dłuższego zachowywany jest koniec, a z samego potwierdzenia startu bez dziennika początek; pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
-- Udany start zapisuje chwilę uruchomienia według zegara urządzenia; od niej `VmAndroidLogcat` z `since_start` liczy wiersze dziennika.
+- Przed startem narzędzie odczytuje czas urządzenia poleceniem `date` (limit 30 s). Udany start zapisuje chwilę uruchomienia według zegara urządzenia, a gdy urządzenie nie podało czasu, według zegara serwera; od niej `VmAndroidLogcat` z `since_start` liczy wiersze dziennika.
 - Uruchomienie zmienia wyłącznie stan urządzenia: nie ma podglądu ani cofania.
 - Limit czasu uruchomienia to 300 s (`DANACO_TOOLS_VM_RUN_TIMEOUT_S`).
 

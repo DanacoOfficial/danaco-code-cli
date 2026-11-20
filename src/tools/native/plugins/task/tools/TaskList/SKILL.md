@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`TaskList` odczytuje listę zadań sesji i zwraca jej zwięzły obraz. Wywołanie bez parametrów daje wiersz liczników `zadań 7 · ▶1 ○5 ✓1 · postęp 14% · r6` oraz zadania gotowe do podjęcia (status `pending`, bez otwartych zadań blokujących). Pozostałe widoki pokazują po wierszu na zadanie w postaci `#4 ○ low Temat [tag] czeka:#2 termin:2026-11-30`. Narzędzie wyłącznie czyta.
+`TaskList` odczytuje listę zadań sesji i zwraca jej zwięzły obraz. Wywołanie bez parametrów daje wiersz liczników `zadań 8 · ▶1 ○6 ✓1 · postęp 13% · r3` oraz zadania gotowe do podjęcia (status `pending`, bez otwartych zadań blokujących). Pozostałe widoki pokazują po wierszu na zadanie w postaci `#4 ○ low Temat [tag] czeka:#2 termin:2026-11-30`. Narzędzie wyłącznie czyta.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -55,20 +55,26 @@ Narzędzie nie ma poleceń i nie ma parametrów wymaganych.
 | `unchanged_since` | string | nie | Rewizja magazynu z poprzedniego wyniku (r12); zgodna zwraca samo potwierdzenie braku zmian bez renderowania. Domyślnie brak. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal. |
 | `format` | `text`, `compact`, `json`, `markdown` | nie | Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text. |
+| `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
+
+Granice: `owner` do 80 znaków, `tag` do 40, `search` do 200, `limit` 0–10000, `cursor` w postaci `o<liczba>`, `fields` najwyżej 30 nazw.
 
 Znaczenie wartości i zależności:
 
-- `view`: `summary` (liczniki i zadania gotowe), `list` (wiersz na zadanie; tu działają `sort`, `order`, `group_by`, `limit`, `offset`, `cursor`), `board` (zadania pod nagłówkami statusów), `tree` (zadania podrzędne pod nadrzędnymi według `parent_id`), `timeline` (grupy terminów `due`, na końcu `bez terminu` z sumą `estimate_min`), `trash` (zadania usunięte z datą i planem usunięcia).
-- Znaki statusu: `○` pending, `▶` in_progress, `✓` completed, `■` blocked. Priorytet `normal` jest w wierszu pomijany. Człon `czeka:#2` wymienia otwarte zadania blokujące, `termin:` pole `due`.
-- `status`: wartość statusu, `open` (pending, in_progress, blocked) albo `all`. Zadania zamknięte ponad 7 dni temu są ukryte, dopóki nie ustawisz `include_done: true`.
+- `view`: `summary` (liczniki i zadania gotowe), `list` (wiersz na zadanie; tu działają `sort`, `order`, `group_by`, `limit`, `offset`, `cursor`), `board` (zadania pod nagłówkami statusów, w sekcji według priorytetu), `tree` (zadania podrzędne pod nadrzędnymi według `parent_id`), `timeline` (grupy `po terminie`, `dziś`, `ten tydzień`, `później`, `bez terminu`; przy grupie suma `estimate_min`, gdy większa od zera), `trash` (zadania usunięte z datą i planem usunięcia). `group_by` działa w `list`; w `board`, `tree`, `trash` i `summary` jest pomijany.
+- Znaki statusu: `○` pending, `▶` in_progress, `✓` completed, `■` blocked, `✗` cancelled. Priorytet `normal` jest w wierszu pomijany. Człon `czeka:#2` wymienia otwarte zadania blokujące, `termin:` pole `due`.
+- `status`: wartość statusu, `open` (pending, in_progress, blocked) albo `all`. Bez `status` zadania zamknięte ponad 7 dni temu są ukryte (liczbę dni ustawia Operator zmienną `DANACO_TOOLS_TASKS_LIST_DONE_DAYS`); pokazuje je `include_done: true` albo jawny `status`, także `all`.
 - `ready: true` zostawia zadania `pending` bez otwartych blokad; `overdue: true` otwarte zadania po terminie; `search` szuka w temacie, opisie i tagach bez rozróżniania wielkości liter; `changed_since` przyjmuje liczbę z rewizji listy.
-- `next: true` zwraca jedno zadanie wybrane według priorytetu, terminu i liczby zadań, które odblokowuje; `critical_path: true` zwraca najdłuższy łańcuch zależności otwartych zadań z sumą `estimate_min`.
+- `next: true` zwraca jedno zadanie wybrane według priorytetu, terminu i liczby zadań, które odblokowuje; `critical_path: true` zwraca najdłuższy łańcuch zależności otwartych zadań z sumą `estimate_min`, a z `verbosity: "verbose"` także wiersze zadań łańcucha. Oba pomijają filtry i widok: działają na całej liście.
 - Strony widoku `list`: `limit` ustawia rozmiar strony, a wynik kończy wiersz `dalej: cursor=o4 (pozostało 3)`; wartość `cursor` podaje się w następnym wywołaniu.
-- `fields` zamienia wiersz zadania na pary `pole=wartość`; `verbosity: "quiet"` zwraca same numery (`#1 #2 #5`).
-- `unchanged_since`: rewizja listy z poprzedniego wyniku (`r3`); bez zmian wynik to `bez zmian r3`.
-- `format`: `text` (to samo co `compact`), `markdown` (lista wypunktowana) albo `json` (obiekt `rev`, `total`, `items`).
+- `fields` zamienia wiersz zadania na pary `pole=wartość` (nazwy pól jak w `TaskGet`, przypisanie to `owner`, gotowość `ready`; pole nieustawione jest pomijane); `verbosity: "quiet"` zwraca same numery (`#1 #2 #5`) w każdym widoku, także w `summary`; `verbosity: "verbose"` dopisuje pod widokiem wiersz liczników.
+- `group_by: "tag"` pokazuje zadanie z kilkoma tagami w każdej z ich grup; zadania bez tagu trafiają do grupy `bez tagu`, bez przypisania do `bez przypisania`.
+- `unchanged_since`: rewizja listy z poprzedniego wyniku (`r3`); gdy jest równa bieżącej, wynik to `bez zmian r3`, inaczej zwykły widok.
+- `format`: `text` (to samo co `compact`), `markdown` (wiersze jako lista wypunktowana `- …`, tytuły sekcji jako `## …`; widok `summary` bez zmian) albo `json` (obiekt `rev`, `total`, `items`, `next_cursor`; przy `next` obiekt `rev`, `next`, `reason`).
 
 ## Przykłady
+
+Wyniki pochodzą z listy ośmiu zadań: #1 w toku, #8 zamknięte (termin 2026-11-10), #3 i #4 czekają na #2, łańcuch #5 → #6 → #7.
 
 Podsumowanie domyślne:
 
@@ -77,11 +83,10 @@ Podsumowanie domyślne:
 ```
 
 ```text
-zadań 7 · ▶1 ○5 ✓1 · postęp 14% · r6
-gotowe 3:
-#3 ○ Napisać testy eksportu CSV
+zadań 8 · ▶1 ○6 ✓1 · postęp 13% · r3
+gotowe 2:
+#2 ○ high Zmienić format eksportu CSV
 #5 ○ Błąd 500 przy pustym koszyku: odtworzenie błędu
-#4 ○ low Opisać format w README termin:2026-11-30
 ```
 
 Zadanie do podjęcia teraz:
@@ -91,7 +96,7 @@ Zadanie do podjęcia teraz:
 ```
 
 ```text
-#2 ○ high Zmienić format eksportu CSV — priorytet high, odblokowuje 2, gotowych 3
+#2 ○ high Zmienić format eksportu CSV — priorytet high, odblokowuje 2, gotowych 2
 ```
 
 Wykaz otwartych zadań ze stronami:
@@ -101,34 +106,38 @@ Wykaz otwartych zadań ze stronami:
 ```
 
 ```text
+#4 ○ low Opisać format w README czeka:#2 termin:2026-11-30
 #7 ○ Błąd 500 przy pustym koszyku: test regresji czeka:#6
 #6 ○ Błąd 500 przy pustym koszyku: poprawka czeka:#5
 #5 ○ Błąd 500 przy pustym koszyku: odtworzenie błędu
-#4 ○ Opisać format w README czeka:#2 termin:2026-11-30
 dalej: cursor=o4 (pozostało 3)
 ```
 
-Ścieżka krytyczna:
+Ścieżka krytyczna z wierszami zadań:
 
 ```json
-{ "critical_path": true }
+{ "critical_path": true, "verbosity": "verbose" }
 ```
 
 ```text
 ścieżka krytyczna (2, 90 min): #2 → #3
+#2 ○ high Zmienić format eksportu CSV
+#3 ○ Napisać testy eksportu CSV czeka:#2
 ```
 
-Oś terminów:
+Oś terminów (zadanie zamknięte z minionym terminem też trafia do grupy `po terminie`):
 
 ```json
 { "view": "timeline" }
 ```
 
 ```text
+po terminie (1)
+  #8 ✓ Uzgodnić nazwy kolumn termin:2026-11-10
 później (1)
-  #4 ○ Opisać format w README czeka:#2 termin:2026-11-30
+  #4 ○ low Opisać format w README czeka:#2 termin:2026-11-30
 bez terminu (6) · 130 min
-  #1 ○ high Dodać walidację adresu e-mail w formularzu rejestracji [api,formularz]
+  #1 ▶ high Dodać walidację adresu e-mail w formularzu rejestracji [api,formularz]
   #2 ○ high Zmienić format eksportu CSV
   #3 ○ Napisać testy eksportu CSV czeka:#2
   #5 ○ Błąd 500 przy pustym koszyku: odtworzenie błędu
@@ -136,14 +145,34 @@ bez terminu (6) · 130 min
   #7 ○ Błąd 500 przy pustym koszyku: test regresji czeka:#6
 ```
 
-Kosz po usunięciu zadania:
+Tablica statusów:
+
+```json
+{ "view": "board" }
+```
+
+```text
+▶ in_progress 1
+  #1 high Dodać walidację adresu e-mail w formularzu rejestracji [api,formularz]
+○ pending 6
+  #2 high Zmienić format eksportu CSV
+  #3 Napisać testy eksportu CSV czeka:#2
+  #5 Błąd 500 przy pustym koszyku: odtworzenie błędu
+  #6 Błąd 500 przy pustym koszyku: poprawka czeka:#5
+  #7 Błąd 500 przy pustym koszyku: test regresji czeka:#6
+  #4 low Opisać format w README czeka:#2 termin:2026-11-30
+✓ completed 1
+  #8 Uzgodnić nazwy kolumn termin:2026-11-10
+```
+
+Kosz po usunięciu zadania #2 (`TaskUpdate` z `action: "apply"`):
 
 ```json
 { "view": "trash" }
 ```
 
 ```text
-#1 Zmienić format eksportu CSV (usunięto 2026-11-19T22:42, plan-1)
+#2 Zmienić format eksportu CSV (usunięto 2026-11-20T01:08, plan-1)
 ```
 
 Odczyt warunkowy:
@@ -161,15 +190,15 @@ bez zmian r3
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`. Długą listę zawężaj filtrem albo stronami zamiast podnosić limit.
 - Narzędzie wyłącznie czyta stan listy z `$DANACO_SESSION/native/tasks/store.json`: niczego nie zmienia, więc nie ma podglądu ani cofania.
-- Człon `r6` wiersza liczników to rewizja listy; rośnie przy każdej zmianie dowolnego zadania.
-- Podsumowanie pokazuje najwyżej 10 zadań gotowych.
+- Człon `r3` wiersza liczników to rewizja listy; rośnie przy każdej zmianie dowolnego zadania.
+- Podsumowanie pokazuje najwyżej 10 zadań gotowych (najpilniejsze najpierw, nadwyżka jako `… +N`); liczbę ustawia `limit` albo zmienna Operatora `DANACO_TOOLS_TASKS_READY_LIMIT`.
 
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Parametr group_by nie łączy się z view=timeline. Grupowanie działa w view=list.` — grupowanie dotyczy wyłącznie widoku `list`.
 - `sort`, `order`, `limit`, `offset` i `cursor` działają w widoku `list`; w `summary` parametr `limit` ogranicza liczbę zadań gotowych.
-- Pusta lista zwraca `0 · r0`, pusty kosz `0`; nie są to błędy.
-- Zadanie zamknięte ponad 7 dni temu znika z widoków; pokazuje je `include_done: true`.
+- Pusta lista (także po filtrach) zwraca w `summary` `0 · rN`, pusty widok i pusty kosz `0`; nie są to błędy.
+- Zadanie zamknięte ponad 7 dni temu znika z widoków bez `status`; pokazuje je `include_done: true` albo jawny `status`.
 - `status: "deleted"` nie istnieje w filtrze: zadania usunięte pokazuje wyłącznie `view: "trash"`.
 - Zadania gotowe to nie wszystkie otwarte: zadanie z otwartym zadaniem blokującym pojawi się dopiero po jego zamknięciu.
 - `format: "json"` przy limicie 1000 znaków ucina obiekt w połowie; pełny plik wskazuje wiersz `[pominięto N zn.; pełny wynik: …]`.

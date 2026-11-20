@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń i nie przyjmuje `vm_session` ani `profile`: opisuje p
 | `section` | string | nie | Fragment nagłówka sekcji drugiego poziomu skilla, od 1 do 120 znaków, bez rozróżniania wielkości liter. Wynikiem jest treść tej sekcji zamiast opisu puli; odczyt także oznacza skill jako odczytany, niezależnie od `include_skill`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Wiersze wyniku: `pula — system: opis` (opis do 160 znaków), `gniazda N (rezerwa R); CPU …, RAM …`, `limity: polecenie …, wysyłka … MB, wyniki … MB`, `role (gniazda×sesja/bezczynność): …` (dla każdej roli liczba gniazd, najdłuższa sesja i limit bezczynności puli), `katalog pracy: …`, ścieżka pliku z liczbą znaków oraz nazwy sekcji skilla.
+Wiersze wyniku dla każdej puli: `pula — system, profile …: opis` (profile z wykazu maszyn, opis do 160 znaków), `gniazda N (rezerwa R); CPU …, RAM …`, `limity: polecenie …, wysyłka … MB, wyniki … MB`, `role (gniazda×sesja/bezczynność): …` (dla każdej roli liczba gniazd, najdłuższa sesja i limit bezczynności puli), `katalog pracy: …`, ścieżka pliku z liczbą znaków oraz nazwy sekcji skilla.
 
 ## Przykłady
 

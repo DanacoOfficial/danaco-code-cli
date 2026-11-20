@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `actions` | array<object> | tak | Od 1 do 50 akcji wykonywanych kolejno; każda ma pole `action` i pola właściwe dla rodzaju (tabela niżej). |
 | `screenshot_after` | boolean | nie | Wykonuje zrzut ekranu po serii akcji do pliku w katalogu sesji; parametry obrazu poniżej dotyczą tego zrzutu. Domyślnie `false`. |
 | `attach` | boolean | nie | Dołącza obraz PNG do danych wyniku, o ile plik ma najwyżej 3 000 000 bajtów; większy daje uwagę `obraz ponad limit załącznika`. Bez tego wynik podaje samą ścieżkę, wymiary i skrót. Domyślnie `false`. |
-| `diff_since` | string | nie | Porównanie z poprzednim obrazem: `last` (ostatni zrzut tej sesji maszyny) albo ścieżka pliku PNG na serwerze; wynik dostaje dopisek `zmiana N% w x,y szer.xwys.` albo `zmiana 0%`. Domyślnie brak. |
+| `diff_since` | string | nie | Porównanie z poprzednim obrazem: `last` (ostatni pełny zrzut tej sesji maszyny, bez `region` i `scale`) albo ścieżka pliku PNG na serwerze; wynik dostaje dopisek `zmiana N% w x,y szer.xwys.` albo `zmiana 0%`. Domyślnie brak. |
 | `region` | object | nie | Prostokąt obrazu do zachowania: `width` i `height` (wymagane, od 1) oraz `x` i `y` (od 0, domyślnie 0), w pikselach. Domyślnie cały obraz. |
 | `scale` | number | nie | Skala zmniejszenia obrazu od 0.05 do 1, stosowana po wycięciu `region`. Domyślnie 1. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
@@ -45,12 +45,12 @@ Rodzaje akcji (pole `action`):
 | Akcja | Pola | Działanie |
 |---|---|---|
 | `move` | `x`, `y` (wymagane, liczby całkowite od 0) | przesuwa wskaźnik |
-| `click` | `x`, `y` (opcjonalne), `button` (`1` lewy, `3` prawy; domyślnie `1`) | klika; bez `x` i `y` w miejscu ostatniej akcji `move` albo `click` tej samej serii |
+| `click` | `x`, `y` (opcjonalne), `button` (`1` lewy, `3` prawy; domyślnie `1`) | klika; bez `x` i `y` w miejscu ostatniej akcji `move` albo `click` tej samej serii; sama `x` albo sama `y` działa jak brak obu |
 | `type` | `text` (wymagane) | pisze tekst do 500 znaków bez znaków sterujących, w tym bez końca wiersza |
 | `paste` | `text` (wymagane, do 5000 znaków) | wkleja tekst, także wielowierszowy; najwyżej jedna akcja `paste` w serii |
 | `key` | `key` (wymagane), np. `enter`, `tab`, `esc`, `f5` | naciska klawisz; nazwa jest zamieniana na małe litery |
 | `key_combo` | `keys` (wymagane, 2–5 nazw), np. `["ctrl", "s"]` | naciska klawisze razem |
-| `pause` | `seconds` (domyślnie 1) | krótka przerwa między akcjami, najwyżej 1 s (limit Operatora) |
+| `pause` | `seconds` (domyślnie 1) | krótka przerwa między akcjami: więcej niż 0 i najwyżej 1 s (limit Operatora) |
 
 Schemat akcji zawiera wyłącznie pola używane przez akcje tej puli: `action`, `x`, `y`, `button`, `text`, `key`, `keys`, `seconds`.
 
@@ -105,7 +105,8 @@ ERR invalid_argument: Akcja click: x=5000 poza ekranem 1280x800.
 - `ERR waiting_command: Akcja pause może trwać najwyżej 1 s.` — zamiast czekać, wykonaj zrzut i oceń `diff_since`.
 - `ERR invalid_argument: actions[0].action: dozwolone: move, click, type, paste, key, pause, key_combo` — akcje `scroll`, `drag` i `tap` nie istnieją w tej puli; przewijaj akcją `key`.
 - `0/N akcji potwierdzonych` i `EXIT 1 …` — błąd klienta maszyn, np. brak sesji; przed ponowieniem wykonaj zrzut, bo część akcji mogła zadziałać.
-- Bez wcześniejszego zrzutu w tej sesji maszyny współrzędne nie są sprawdzane, a po zrzucie z `region` albo `scale` (także przez `screenshot_after`) są sprawdzane względem wymiarów pliku zmniejszonego; wtedy wykonaj pełny zrzut.
+- Bez wcześniejszego zrzutu w tej sesji maszyny współrzędne nie są sprawdzane; zrzut z `region` albo `scale` zachowuje jako granicę rozdzielczość pełnego ekranu.
+- `ERR invalid_argument: Akcja pause wymaga pola seconds większego od 0.` — schemat przyjmuje 0, kod odrzuca.
 
 ## Narzędzia powiązane
 

@@ -156,16 +156,25 @@ drzewo robocze /repo/projekt-wt | gałąź eksperyment (nowa)
 
 ## Pułapki i typowe błędy
 
+- `ERR permission: Nazwa main należy do gałęzi chronionych.` — `rename` nie przyjmuje nazwy chronionej; `ERR permission: Gałąź main jest chroniona polityką repozytorium.` — `delete` i `rename` gałęzi chronionej.
+- `ERR plan_used: Plan plan-6 został już wykonany. Wykonaj podgląd ponownie.` — plan jest jednorazowy; alarm nie zużywa planu.
+- `switch` z `checkpoint: true` albo z `intended` nie odkłada zmian: gdy zmieniony plik różni się między gałęziami, git odmawia (`ERR git_failed: error: Your local changes to the following files would be overwritten by checkout: …`), a punkt kontrolny utworzony przed próbą pozostaje. Zmiany trzeba wtedy zapisać rewizją albo odłożyć do schowka (`GitStage` `stash_push`).
+- `switch` przy niezapisanych zmianach zgłasza alarm także wtedy, gdy gałąź docelowa nie istnieje; nazwę sprawdź wcześniej przez `list`.
+- `switch` w trakcie scalania kończy się `ERR git_failed: fatal: cannot switch branch while merging`.
+
+## Pozostałe komunikaty błędów
+
+Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytorium.
+
 - `ERR invalid_argument: name: wymagane` — `create`, `switch`, `rename` i `worktree_add` wymagają `name`.
 - `ERR invalid_argument: Pole name zawiera niedozwoloną nazwę gałęzi: "zła nazwa".` — nazwa ze spacją albo znakiem niedozwolonym w git.
 - `ERR git_failed: fatal: a branch named 'stara' already exists` — `create` nie nadpisuje istniejącej gałęzi.
-- `ERR not_found: Nie ma gałęzi lokalnej nie-ma.` — wykaz gałęzi daje `list`.
-- `ERR invalid_argument: Nie można usunąć gałęzi bieżącej.` — najpierw `switch` na inną gałąź.
-- `ERR permission: Nazwa main należy do gałęzi chronionych.` — `rename` nie przyjmuje nazwy chronionej; `ERR permission: Gałąź main jest chroniona polityką repozytorium.` — `delete` i `rename` gałęzi chronionej.
+- `ERR not_found: Nie ma gałęzi lokalnej nie-ma. Wykaz: GitBranch action=list.` — `delete` i `rename` wymagają istniejącej gałęzi lokalnej.
+- `ERR invalid_argument: Nie można usunąć gałęzi bieżącej. Przełącz gałąź: GitBranch action=switch.` — najpierw `switch` na inną gałąź.
+- `ERR invalid_argument: Polecenie delete wymaga pola name (podgląd) albo plan_id (wykonanie). Wykaz gałęzi: GitBranch action=list.` — `delete` bez obu pól.
+- `ERR not_found: Nie ma w koszu odwołań: x. Wykaz: GitBranch action=trash_list.` — `names` w `trash_purge` wskazuje pozycję spoza kosza.
+- `ERR permission_denied: Brak zgody na usunięcie gałęzi.` — bramka uprawnień odrzuciła wykonanie `delete` (dla `trash_purge`: `Brak zgody na opróżnienie kosza odwołań.`).
 - `ERR invalid_argument: Ścieżka drzewa roboczego już istnieje: …` — `worktree_add` wymaga nieistniejącego katalogu.
-- `ERR plan_used: Plan plan-6 został już wykonany.` — plan jest jednorazowy; alarm nie zużywa planu.
-- `switch` przy niezapisanych zmianach zgłasza alarm także wtedy, gdy gałąź docelowa nie istnieje; nazwę sprawdź wcześniej przez `list`.
-- `switch` w trakcie scalania kończy się `ERR git_failed: fatal: cannot switch branch while merging`.
 
 ## Narzędzia powiązane
 

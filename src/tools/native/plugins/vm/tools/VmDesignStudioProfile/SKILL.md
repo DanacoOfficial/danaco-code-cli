@@ -59,7 +59,7 @@ Zmiana przyjęta, sandbox jeszcze się przełącza:
 profil zmieniony na graphics; sesja jeszcze się przełącza
 ```
 
-Profil innego rodzaju sandboxa (komunikat klienta z próby):
+Profil innego rodzaju sandboxa (wynik z odpowiedzią zaślepki klienta; brzmienie drugiego wiersza podaje klient maszyn):
 
 ```json
 {"new_profile": "3d"}

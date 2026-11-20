@@ -39,10 +39,10 @@ Narzędzie nie ma poleceń. Wymagane jest dokładnie jedno z pól `command` i `c
 | `cwd` | string | nie | Katalog polecenia względem katalogu pracy maszyny, bez `..` i bez ścieżki bezwzględnej. Domyślnie katalog pracy. |
 | `env` | object | nie | Zmienne środowiska `{nazwa: wartość}`; nazwa z liter, cyfr i `_`, bez cyfry na początku, wartość tekstowa. Domyślnie brak. |
 | `stdin` | string | nie | Tekst na standardowe wejście polecenia, do 1 000 000 znaków; w serii dostaje go każde polecenie. Domyślnie brak. |
-| `output` | `auto`, `head`, `tail`, `stderr`, `errors`, `none` | nie | Część wyjścia w wyniku: `auto` i `tail` zachowują koniec, `head` początek, `stderr` sam strumień błędów, `errors` wiersze pasujące do wzorca błędów (`error`, `błąd`, `fail`, `exception`, `traceback`, `fatal`, `denied`), `none` sam wiersz stanu. Domyślnie `auto`. |
+| `output` | `auto`, `head`, `tail`, `stderr`, `errors`, `none` | nie | Część wyjścia w wyniku: `auto` i `tail` zachowują koniec, `head` początek, `stderr` sam strumień błędów, `errors` wiersze pasujące do wzorca błędów (`error`, `błąd`, `blad`, `fail`, `exception`, `traceback`, `fatal`, `denied`, bez rozróżniania wielkości liter), `none` sam wiersz stanu. Domyślnie `auto`. |
 | `output_filter` | string | nie | Wyrażenie regularne, do 500 znaków; wynik zawiera tylko pasujące wiersze. W trybie `errors` jest pomijane. Domyślnie brak. |
 | `quiet_on_success` | boolean | nie | Przy kodzie wyjścia 0 zwraca sam wiersz stanu. Domyślnie `false`. |
-| `progress_regex` | string | nie | Wyrażenie regularne z pierwszą grupą liczbową, do 200 znaków; trafienie w wyjściu daje zdarzenie stanu `postęp N%`. Domyślnie brak. |
+| `progress_regex` | string | nie | Wyrażenie regularne z pierwszą grupą liczbową, do 200 znaków; trafienie w wierszu wyjścia standardowego (nie błędów) daje zdarzenie stanu `postęp N%`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 ## Przykłady
@@ -61,14 +61,14 @@ OK 0 1.2 s
 Seria przerwana na pierwszym błędzie:
 
 ```json
-{"commands": ["echo ok", "pm list packages pl.brak", "echo dalej"]}
+{"commands": ["echo ok", "ls /sdcard/brak", "echo dalej"]}
 ```
 
 ```text
 [1/3] OK 0 1.2 s
 ok
 [2/3] EXIT 1 1.2 s
-Error: brak pakietu
+ls: /sdcard/brak: No such file or directory
 pominięto 1 kolejnych poleceń
 ```
 
@@ -95,7 +95,7 @@ ERR waiting_command: Polecenie czekające (sleep) jest odrzucane. Wynik każdego
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result` po zakończeniu polecenia. Narzędzie nie ma parametru oczekiwania.
-- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`), z dłuższego zachowywany jest koniec; pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
+- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`), z dłuższego zachowywany jest koniec, a przy `output=head` początek; pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Wynik z kodem różnym od 0 jest oznaczony jako błąd; kody wszystkich wykonanych poleceń są w danych wyniku (`exit_codes`).
 - Polecenia czekające i odpytujące (`sleep`, `wait`, `watch`, `tail -f`, `read -t`, `inotifywait`, pętle odpytujące) są odrzucane przed wysłaniem do maszyny.
@@ -109,6 +109,7 @@ ERR waiting_command: Polecenie czekające (sleep) jest odrzucane. Wynik każdego
 - `ERR invalid_argument: Pole cwd musi być ścieżką względną wobec katalogu pracy maszyny, bez „..”.` — katalog spoza katalogu pracy ustaw w samym poleceniu (`cd /ścieżka && …`).
 - `ERR invalid_argument: Pole env: nazwa „…” albo jej wartość jest niepoprawna.` — nazwa ze spacją albo wartość nietekstowa.
 - `ERR invalid_argument: Pole output_filter nie jest poprawnym wyrażeniem regularnym: ….` — to samo dotyczy `progress_regex`.
+- `ERR invalid_argument: Pole stdin nie może zawierać wiersza DANACO_STDIN_END.` — wyślij dane plikiem przez `VmAndroidUpload`.
 - `TIMEOUT 124 <czas>` — polecenie przekroczyło `timeout_s`; zwiększ limit (najwyżej 7200 s) albo podziel pracę.
 - `EXIT <kod>` z komunikatem klienta o braku sesji — maszyna nie działa; sprawdź `VmAndroidStatus`.
 - Stan powłoki nie przechodzi między poleceniami serii ani między wywołaniami: `cd` i zmienne z jednego polecenia nie obowiązują w następnym. Użyj `cwd`, `env` albo połącz kroki operatorem `&&` w jednym poleceniu.

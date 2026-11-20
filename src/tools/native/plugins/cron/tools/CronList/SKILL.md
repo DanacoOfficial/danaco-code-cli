@@ -41,10 +41,10 @@ Narzędzie nie ma poleceń i nie ma parametrów wymaganych.
 
 Znaczenie wartości i zależności:
 
-- `state`: `active` (zadanie ma następny termin), `paused` (wstrzymane przez `CronDelete`), `completed` (wyczerpane `max_runs` albo wykonane zadanie jednorazowe), `expired` (minął czas `expires` albo termin jednorazowy spóźnił się ponad próg), `all`.
-- `id`: wiersz zadania, wiersz akcji (`polecenie: … (limit 900 s, deliver change)` albo `komunikat: …`) i historia w postaci `22:42:35 ręcznie OK 4 ms work-36 /ścieżka/do/wyjścia`. Wyzwalacz to `ręcznie` albo termin; wynik to `OK`, `EXIT n`, `TIMEOUT`, `STOP` albo `odrzucone`.
+- `state`: `active` (zadanie ma następny termin), `paused` (wstrzymane przez `CronDelete`), `completed` (wyczerpane `max_runs` albo wykonane zadanie jednorazowe), `expired` (minął czas `expires` albo termin jednorazowy spóźnił się ponad próg), `all`. Z parametrem `id` filtr stanu nie działa.
+- `id`: wiersz zadania, wiersz akcji (`polecenie: … (limit 900 s, deliver change)` albo `komunikat: …`), wiersz `ostatni termin nieprzyjęty: …`, gdy wykonawca odrzucił termin, i historia w postaci `01:09:13 ręcznie OK 4 ms work-5 /ścieżka/do/wyjścia`. Wyzwalacz to `ręcznie` albo `termin`; wynik to `OK`, `EXIT n`, `TIMEOUT`, `STOP`, `komunikat` albo `odrzucone`.
 - `verbosity`: `quiet` (identyfikator, nazwa, stan), `normal`, `verbose` (wiersz akcji i limity pod każdym zadaniem).
-- `fields`: nazwy pól danych zadania, m.in. `id`, `state`, `name`, `schedule`, `next_run`, `last_run`; pole o nieznanej nazwie jest odrzucane (`ERR invalid_argument: fields: nieznane pola …`) z wykazem dostępnych pól.
+- `fields`: nazwy pól danych zadania: `id`, `name`, `state`, `schedule`, `at`, `action`, `command`, `message`, `next_run`, `last_run`, `last_exit`, `run_count`, `skipped`, `max_runs`, `expires`, `deliver`, `overlap`, `run_max_chars`, `timeout_s`, `cwd`, `running`; z `id` także `refused` i `history`. Bez `format: "json"` wynik ma wiersze `pole=wartość`. Pole o nieznanej nazwie jest odrzucane (`ERR invalid_argument: fields: nieznane pola …`) z wykazem dostępnych pól. Czasy w danych mają postać lokalną `2026-11-20T08:30:00` bez strefy.
 - Nazwa zadania (`name` z `CronCreate`) stoi w nawiasach kwadratowych po identyfikatorze.
 
 ## Przykłady
@@ -56,9 +56,9 @@ Wykaz wszystkich zadań:
 ```
 
 ```text
-cron-1 [wdrożenie] active jednorazowo 23:27:34 następne 23:27:34 ostatnie 22:42:37
-cron-2 [zmiany] active every 10m następne 22:52:34 ostatnie 0
-cron-3 active 30 8 * * mon-fri następne 2026-11-20 08:30 ostatnie 0
+cron-1 [wdrożenie] active jednorazowo 01:54:13 następne 01:54:13 ostatnie 01:09:16
+cron-2 [zmiany] active every 10m następne 01:19:13 ostatnie 0
+cron-3 active 30 8 * * mon-fri następne 08:30 ostatnie 0
 ```
 
 Szczegóły i historia jednego zadania:
@@ -68,9 +68,9 @@ Szczegóły i historia jednego zadania:
 ```
 
 ```text
-cron-2 [zmiany] active every 10m następne 22:52:34 ostatnie 0
-  polecenie: git -C /projekt status --short | wc -l (limit 900 s, deliver change)
-  22:42:35 ręcznie OK 4 ms work-36 $DANACO_SESSION/native/work/work-36.1.stdout
+cron-2 [zmiany] active every 10m następne 01:19:13 ostatnie 0
+  polecenie: ls /var/log | wc -l (limit 900 s, deliver change)
+  01:09:13 ręcznie OK 4 ms work-5 $DANACO_SESSION/native/work/work-5.1.stdout
 ```
 
 Zadania aktywne z akcją i limitami:
@@ -80,22 +80,32 @@ Zadania aktywne z akcją i limitami:
 ```
 
 ```text
-cron-1 [wdrożenie] active jednorazowo 23:27:34 następne 23:27:34 ostatnie 22:42:37
+cron-1 [wdrożenie] active jednorazowo 01:54:13 następne 01:54:13 ostatnie 01:09:16
   komunikat: Sprawdzić wynik wdrożenia na środowisku testowym
-cron-2 [zmiany] active every 10m następne 22:52:34 ostatnie 0
-  polecenie: git -C /projekt status --short | wc -l (limit 900 s, deliver change)
-cron-3 active 30 8 * * mon-fri następne 2026-11-20 08:30 ostatnie 0
-  polecenie: df -h / | tail -1 (max 5×, wygasa 2026-11-26 22:42:34, limit 60 s)
+cron-2 [zmiany] active every 10m następne 01:19:13 ostatnie 0
+  polecenie: ls /var/log | wc -l (limit 900 s, deliver change)
+cron-3 active 30 8 * * mon-fri następne 08:30 ostatnie 0
+  polecenie: df -h / | tail -1 (max 5×, wygasa 2026-11-27 01:09:15, limit 60 s)
 ```
 
-Wybrane pola w postaci danych (pole `next` nie istnieje, więc zostało pominięte):
+Wybrane pola w postaci danych:
+
+```json
+{ "fields": ["id", "state", "next_run"], "format": "json" }
+```
+
+```text
+[{"id":"cron-1","state":"active","next_run":"2026-11-20T01:54:13"},{"id":"cron-2","state":"active","next_run":"2026-11-20T01:19:13"},{"id":"cron-3","state":"active","next_run":"2026-11-20T08:30:00"}]
+```
+
+Nieznana nazwa pola:
 
 ```json
 { "fields": ["id", "state", "next"], "format": "json" }
 ```
 
 ```text
-[{"id":"cron-1","state":"active"},{"id":"cron-2","state":"active"},{"id":"cron-3","state":"active"}]
+ERR invalid_argument: fields: nieznane pola next. Dostępne pola: id, name, state, schedule, at, action, command, message, next_run, last_run, last_exit, run_count, skipped, max_runs, expires, deliver, overlap, run_max_chars, timeout_s, cwd, running.
 ```
 
 ## Zasady działania

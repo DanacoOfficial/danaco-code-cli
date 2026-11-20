@@ -48,14 +48,14 @@ Narzędzie nie ma poleceń. Zakres różnicy wyznaczają `staged`, `base` i `tar
 | `staged` | boolean | nie | Różnica indeksu zamiast zmian roboczych; wyklucza `target`. Domyślnie `false`. |
 | `base` | string | nie | Rewizja wyjściowa: skrót, gałąź, znacznik albo zapis typu `HEAD~2`. Domyślnie brak. |
 | `target` | string | nie | Rewizja docelowa; wymaga `base`. Domyślnie brak. |
-| `stat` | boolean | nie | Samo zestawienie: wiersz sumy i wiersze plików, bez fragmentów. Domyślnie `false`. |
+| `stat` | boolean | nie | Samo zestawienie: wiersz sumy i wiersze plików, bez fragmentów; plik pełnej różnicy nie powstaje (`diff_path` pusty), a litera stanu każdego pliku bez zmiany nazwy to `M`, także dla pliku dodanego i usuniętego. Domyślnie `false`. |
 | `context` | integer | nie | Liczba wierszy kontekstu wokół zmiany, od 0 do 200. Domyślnie 3. |
 | `function_context` | boolean | nie | Rozszerza każdy fragment do całej funkcji, w której leży zmiana. Domyślnie `false`. |
 | `symbol` | string | nie | Nazwa albo ścieżka elementu (funkcja, klasa, klucz): zostają fragmenty leżące w jego granicach, a suma liczy tylko je. Granice pochodzą z nowej strony różnicy: z rewizji `target`, z indeksu (`staged`) albo z pliku roboczego. Wymaga dokładnie jednego pliku w `paths`. Domyślnie brak. |
 | `word_diff` | boolean | nie | Różnica na poziomie słów w zapisie `[-stare-]{+nowe+}`, dla dokumentów i długich wierszy; wiersz sumy ma wtedy jednostkę `słowa` i liczy zmienione segmenty. Domyślnie `false`. |
 | `ignore_whitespace` | boolean | nie | Pomija zmiany samych białych znaków. Domyślnie `false`. |
 | `ignore_moved` | boolean | nie | Blok co najmniej 3 wierszy usunięty w jednym miejscu i dodany w innym zastępuje wierszem `~ przeniesiono N w. → plik:wiersz`; suma dostaje dopisek `przeniesione bloki N`. Nie działa razem z `word_diff`. Domyślnie `false`. |
-| `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet` zwraca sam wiersz sumy; `verbose` dopisuje na końcu wiersz `pełna różnica: ścieżka`. Domyślnie `normal`. |
+| `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet` zwraca sam wiersz sumy; `verbose` dopisuje na końcu wiersz `pełna różnica: ścieżka`, gdy plik różnicy powstał (nie powstaje przy `stat: true` bez `symbol` ani przy braku zmian). Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | `json` zwraca dane strukturalne bez treści fragmentów. Domyślnie `text`. |
 | `fields` | array<string> | nie | Nazwy pól danych do zwrócenia, najwyżej 30; podanie pól samo wybiera wynik `json`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
@@ -84,7 +84,7 @@ M src/calc.ts +3 -2
  
  export function describe(): string {
    return "kalkulator " + VERSION;
-@@ -15,5 +15,6 @@ export function clamp(value: number, low: number, high: number): number {
+@@ -13,5 +13,6 @@ export function clamp(value: number, low: number, high: number): number {
  }
  
  export function mul(a: number, b: number): number {
@@ -103,7 +103,7 @@ Zmiany jednej funkcji w tym samym pliku:
 ```text
 pliki 1 | +2 -1
 M src/calc.ts +2 -1
-@@ -15,5 +15,6 @@ export function clamp(value: number, low: number, high: number): number {
+@@ -13,5 +13,6 @@ export function clamp(value: number, low: number, high: number): number {
  }
  
  export function mul(a: number, b: number): number {
@@ -120,9 +120,11 @@ Zestawienie różnicy między dwiema rewizjami:
 ```
 
 ```text
-pliki 1 | +5 -1
-M src/calc.ts +5 -1
+pliki 1 | +1 -0
+M b.txt +1 -0
 ```
+
+Plik `b.txt` został w tym zakresie dodany; zestawienie `stat` oznacza każdy plik bez zmiany nazwy literą `M` (pełna różnica bez `stat` daje `A b.txt +1 -0`).
 
 Różnica słów w zmianach zaindeksowanych:
 
@@ -142,10 +144,10 @@ Kalkulator z [-dodawaniem.-]{+dodawaniem i mnożeniem.+}
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result` o tym samym identyfikatorze. Narzędzie nie ma parametru oczekiwania.
-- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pełna różnica w formacie git w `$DANACO_SESSION/native/git/diffs/work-N.diff` (pole `diff_path`). Dużą różnicę zaczynaj od `stat: true`, potem zawężaj przez `paths` albo `symbol`.
+- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pełna różnica w formacie git w `$DANACO_SESSION/native/git/diffs/work-N.diff` (pole `diff_path`; pusty przy `stat: true` i przy braku zmian). Dużą różnicę zaczynaj od `stat: true`, potem zawężaj przez `paths` albo `symbol`.
 - Narzędzie wyłącznie czyta: nie zmienia plików, indeksu ani gałęzi, więc nie ma podglądu zmiany ani cofania.
 - Odczyt nie wykonuje kodu z repozytorium: zewnętrzne programy różnic, haki i sterowniki filtrów są wyłączone; polecenie git ma limit czasu 30 s.
-- Pliki z poświadczeniami (`.env`, `*.pem`, `*.key`, `credentials*`, `secrets.*`) i ścieżki chronione nie są pokazywane; wiersz sumy podaje ich liczbę jako `ukryte polityką N`.
+- Pliki z poświadczeniami (m.in. `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `credentials`, `credentials.*`, `secrets.*`; bez szablonów `*.example`, `*.sample`, `*.template` i kluczy `*.pub`) i ścieżki chronione nie są pokazywane; wiersz sumy podaje ich liczbę jako `ukryte polityką N`.
 - Zmiany nazw plików są wykrywane: plik o statusie `R` ma w danych pole `from`.
 
 ## Pułapki i typowe błędy

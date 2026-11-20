@@ -82,7 +82,7 @@ ERR invalid_argument: Instalacja zakończona, ale odpowiedź nie podaje nazwy pa
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
-- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`), z dłuższego zachowywany jest koniec; pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
+- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); z dłuższego zachowywany jest początek, a koniec, gdy wynik zawiera blok dziennika pakietu albo jest błędem klienta; pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Instalacja zmienia wyłącznie urządzenie: nie ma podglądu ani cofania, `Undo` jej nie obejmuje. Według skilla maszyny instalacja zastępuje wcześniejszą wersję pakietu, a plik AAB jest instalowany z podpisem testowym.
 - Limit czasu instalacji to 900 s (`DANACO_TOOLS_VM_INSTALL_TIMEOUT_S`), uruchomienia 300 s.

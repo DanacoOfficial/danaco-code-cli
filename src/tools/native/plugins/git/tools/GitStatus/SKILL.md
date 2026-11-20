@@ -33,7 +33,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów opisuje repozytorium kata
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `repo` | string | nie | Katalog w repozytorium (także podkatalog); korzeń repozytorium jest ustalany w górę drzewa katalogów. Domyślnie katalog roboczy wywołania. |
+| `repo` | string | nie | Katalog w repozytorium (także podkatalog; ścieżka pliku albo wpisu nieistniejącego oznacza jego katalog nadrzędny); korzeń repozytorium jest ustalany w górę drzewa katalogów. Domyślnie katalog roboczy wywołania. |
 | `repos` | array<string> | nie | Katalogi kilku repozytoriów albo drzew roboczych, najwyżej 20; zastępuje `repo`. Każde repozytorium dostaje w wyniku własny blok poprzedzony ścieżką korzenia. Domyślnie brak. |
 | `untracked` | `normal`, `all`, `no` | nie | Pliki nieśledzone: `normal` pokazuje nowy katalog jednym wpisem (`notes/`), `all` rozwija katalogi do plików, `no` pomija pliki nieśledzone (licznik wynosi wtedy 0). Domyślnie `normal`. |
 | `limit` | integer | nie | Najwyżej tyle plików na sekcję w tekście wyniku, od 1 do 5000; nadwyżkę podaje wiersz `… +N`. Dane strukturalne zawierają wszystkie pliki. Domyślnie 200. |
@@ -76,7 +76,7 @@ work | indeks 1 | robocze 1 | nieśledzone 1 | konflikty 0
 indeks
   ./: M README.md +1 -1
 robocze
-  src/: M calc.ts +3 -2
+  src/: M calc.ts +4 -2
 nieśledzone
   notes/: todo.txt
 ```
@@ -128,7 +128,8 @@ robocze
 
 ## Pułapki i typowe błędy
 
-- `ERR not_found: Brak repozytorium git w: /tmp.` — katalog nie leży w repozytorium; wskaż w `repo` katalog repozytorium. Katalog nieistniejący daje `ERR not_found: Katalog nie istnieje: …`.
+- `ERR not_found: Brak repozytorium git w: /tmp. Wskaż w polu repo katalog repozytorium.` — katalog nie leży w repozytorium; wskaż w `repo` katalog repozytorium.
+- Ścieżka nieistniejąca albo ścieżka pliku jest zastępowana katalogiem nadrzędnym: `repo` wskazujące nieistniejący wpis w repozytorium daje stan tego repozytorium bez błędu. `ERR not_found: Katalog nie istnieje: …` pojawia się dopiero wtedy, gdy nie istnieje także katalog nadrzędny.
 - `ERR invalid_argument: limit: najmniej 1` — wartość spoza zakresu 1–5000; wywołanie jest odrzucane przed uruchomieniem.
 - Parametr `repos` zastępuje `repo`: podanie obu daje stan wyłącznie repozytoriów z `repos`.
 - Przy `untracked: "normal"` nowy katalog liczy się jako jedna pozycja (`notes/`), niezależnie od liczby plików w środku; liczbę plików podaje `untracked: "all"`.

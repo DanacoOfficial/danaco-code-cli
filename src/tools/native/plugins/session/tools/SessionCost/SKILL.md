@@ -51,7 +51,7 @@ Polecenie wybiera parametr `action` (domyślnie `summary`). Żaden parametr nie 
 | `by` | `model`, `agent`, `tool`, `command` | nie | Wymiar podziału w `breakdown`; `command` to narzędzie z poleceniem. Domyślnie `model`. |
 | `sort` | `cost`, `tokens`, `calls` | nie | Kolejność malejąca w `breakdown`. Domyślnie `cost`. |
 | `top` | integer | nie | Największa liczba wierszy w `breakdown`, 1–200. Domyślnie 8. |
-| `bucket_min` | integer | nie | Długość przedziału `timeline` w minutach, 1–1440. Domyślnie 10. |
+| `bucket_min` | integer | nie | Długość przedziału `timeline` w minutach, 1–1440. Wynik pokazuje najwyżej 24 ostatnie przedziały (wcześniejsze zgłasza wiersz `pominięto N wcześniejszych przedziałów`); okres bez zużycia daje `brak wpisów zużycia w okresie`. Domyślnie 10. |
 | `file_format` | `json`, `csv` | nie | Format pliku polecenia `export`. Domyślnie `json`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
@@ -65,22 +65,27 @@ Jak liczone są kwoty:
 | oszczędność z ucinania | ta sama miara dla znaków pominiętych |
 | stan limitu | `ok`, `ostrzeżenie` od 80% limitu, `przekroczony` od 100% |
 
+Ustawienia Operatora (zmienne `DANACO_TOOLS_SESSION_*`): `COST_PRICES` (cennik JSON, klucz `*` albo wzorzec z gwiazdką), `COST_BUDGET_USD` (budżet sesji), `COST_LIMITS` (JSON z kluczami `session`, `model`, `agent`, `tool`), `COST_WARN_RATIO` (domyślnie 0.8), `COST_CHARS_PER_TOKEN` (domyślnie 4), `COST_CONTEXT_MODEL`. Zużycie modeli pochodzi z usługi usage Code CLI, a bez niej z pliku `$DANACO_SESSION/native/session/usage.jsonl`.
+
 ## Przykłady
 
-Podsumowanie sesji z budżetem 10 USD i limitem agenta:
+Wyniki pochodzą z sesji z cennikiem `model-a` i `fast-*`, budżetem 10 USD, limitem agenta `agent-2` 0.5 USD i narzędzia `Bash` 0.01 USD; model `nowy` nie ma ceny.
+
+Podsumowanie sesji:
 
 ```json
 {}
 ```
 
 ```text
-koszt $2.83 (3 żądań) | budżet $10.00, pozostało $7.17 (71.7%), stan ok
-tokeny: wejście 350.0k, wyjście 114.0k, pamięć odczyt 1.0M, zapis 100.0k | oszczędność z pamięci podręcznej $2.63
-modele: model-a $2.54; fast-1 $0.3000
-agenci: main $2.42; agent-2 $0.4200
-narzędzia (szac., cena wejścia model-a): Read $0.0001/2 wyw.; Bash $0.0000/1 wyw. | ucięcie wyników oszczędziło $0.00
-tempo $8.50/h; budżet wystarczy na 51 min
-limity: agent agent-2: ostrzeżenie, $0.4200 z $0.5000, pozostało $0.0800
+koszt $4.50 (4 żądań) | budżet $10.00, pozostało $5.50 (55.0%), stan ok
+tokeny: wejście 320.0k, wyjście 114.0k, pamięć odczyt 1.0M, zapis 100.0k | oszczędność z pamięci podręcznej $8.80
+modele: model-a $4.10; fast-1 $0.4000; nowy $0.00
+agenci: main $4.10; agent-2 $0.4000
+narzędzia (szac., cena wejścia model-a): TaskGet $0.0002/1 wyw.; Bash $0.0000/1 wyw. | ucięcie wyników oszczędziło $0.00
+tempo $5.40/h; budżet wystarczy na 1 h 1 min
+limity: agent agent-2: ostrzeżenie, $0.4000 z $0.5000, pozostało $0.1000
+uwagi: brak cennika dla: nowy (koszt tych żądań nie jest wliczony)
 ```
 
 Podział według narzędzia w kolejności liczby wywołań:
@@ -90,9 +95,10 @@ Podział według narzędzia w kolejności liczby wywołań:
 ```
 
 ```text
-Read $0.0001 | wyw. 2 (błędy 1) | 107 zn. | czas 3 ms
-Bash $0.0000 | wyw. 1 | 14 zn. | czas 15 ms
-SessionCost $0.0004 | wyw. 1 | 492 zn. | czas 1 ms
+Bash $0.0000 | wyw. 1 | 13 zn. | czas 14 ms
+TaskGet $0.0002 | wyw. 1 (błędy 1) | 60 zn. | czas 1 ms
+SessionCost $0.0014 | wyw. 1 | 577 zn. | czas 2 ms
+uwagi: brak cennika dla: nowy (koszt tych żądań nie jest wliczony)
 ```
 
 Podział według agenta:
@@ -102,8 +108,9 @@ Podział według agenta:
 ```
 
 ```text
-main $2.42 | żądań 2 | wej 300.0k wyj 100.0k odczyt 800.0k zapis 100.0k | pamięć $2.08
-agent-2 $0.4200 | żądań 1 | wej 50.0k wyj 14.0k odczyt 200.0k zapis 0 | pamięć $0.5400
+main $4.10 | żądań 3 | wej 300.0k wyj 110.0k odczyt 1.0M zapis 100.0k | pamięć $8.80 | bez cennika 1
+agent-2 $0.4000 | żądań 1 | wej 20.0k wyj 4000
+uwagi: brak cennika dla: nowy (koszt tych żądań nie jest wliczony)
 ```
 
 Limity Operatora:
@@ -113,11 +120,12 @@ Limity Operatora:
 ```
 
 ```text
-session session: ok, $2.83 z $10.00, pozostało $7.17
-agent agent-2: ostrzeżenie, $0.4200 z $0.5000, pozostało $0.0800
+session session: ok, $4.50 z $10.00, pozostało $5.50
+agent agent-2: ostrzeżenie, $0.4000 z $0.5000, pozostało $0.1000
 tool Bash: ok, $0.0000 z $0.0100, pozostało $0.0100
-tempo $8.50/h; budżet wystarczy na 51 min
+tempo $5.40/h; budżet wystarczy na 1 h 1 min
 próg ostrzeżenia 80.0% limitu; limity ustawia Operator
+uwagi: brak cennika dla: nowy (koszt tych żądań nie jest wliczony)
 ```
 
 Oś czasu w przedziałach pięciominutowych i eksport do CSV:
@@ -127,9 +135,10 @@ Oś czasu w przedziałach pięciominutowych i eksport do CSV:
 ```
 
 ```text
-2026-11-19T22:15:00Z $2.12 | żądań 1 | tokeny 1.2M | szczyt
-2026-11-19T22:25:00Z $0.4200 | żądań 1 | tokeny 264.0k
-2026-11-19T22:30:00Z $0.3000 | żądań 1 | tokeny 140.0k
+2026-11-20T00:25:00Z $3.70 | żądań 1 | tokeny 1.2M | szczyt
+2026-11-20T00:50:00Z $0.4000 | żądań 1 | tokeny 24.0k
+2026-11-20T01:05:00Z $0.4000 | żądań 1 | tokeny 300.0k
+2026-11-20T01:10:00Z $0.00 | żądań 1 | tokeny 5
 ```
 
 ```json
@@ -138,7 +147,19 @@ Oś czasu w przedziałach pięciominutowych i eksport do CSV:
 
 ```text
 $DANACO_SESSION/native/session/cost-work-9.csv
-wierszy: modele 2, agenci 2, narzędzia 3, polecenia 4 | koszt $2.83
+wierszy: modele 3, agenci 2, narzędzia 3, polecenia 4 | koszt $4.50
+```
+
+Podsumowanie zawężone filtrem (pierwszy wiersz nie pokazuje budżetu):
+
+```json
+{ "agent": "main" }
+```
+
+```text
+koszt $4.10 (3 żądań) | budżet nieustawiony
+tokeny: wejście 300.0k, wyjście 110.0k, pamięć odczyt 1.0M, zapis 100.0k | oszczędność z pamięci podręcznej $8.80
+…
 ```
 
 ## Zasady działania
@@ -156,7 +177,7 @@ wierszy: modele 2, agenci 2, narzędzia 3, polecenia 4 | koszt $2.83
 - Koszt narzędzia jest szacunkiem jednokrotnego wczytania wyniku do kontekstu, nie kwotą rozliczoną; wiersz zaczyna się od `narzędzia (szac., …)`.
 - Bez danych o zużyciu modeli pierwszy wiersz brzmi `koszt modeli: brak danych zużycia (…)`, a wynik zawiera wyłącznie szacunek narzędzi. Model bez ceny w cenniku nie jest wliczany i trafia do wiersza `uwagi`. Niska kwota nie oznacza wtedy niskiego wydatku.
 - `budget` nie przyjmuje `since`, `until`, `model`, `agent` ani `tool` (limity dotyczą całej sesji), a `timeline` nie przyjmuje `tool`; taki parametr odrzuca potwierdzenie błędem `ERR invalid_argument`.
-- Filtr `model` albo `agent` nie zawęża wiersza limitów ani prognozy; odnoszą się do całej sesji.
+- Filtr `model` albo `agent` nie zawęża wiersza limitów, prognozy ani wiersza narzędzi; odnoszą się do całej sesji. Przy dowolnym filtrze pierwszy wiersz `summary` kończy się członem `budżet nieustawiony` także wtedy, gdy Operator ustawił budżet; stan budżetu podaje `summary` bez filtrów albo `budget`.
 - Ścieżka z `export` ma zapis `$DANACO_SESSION/…`; postać bezwzględną podaje pole `path` przy `format=json`.
 
 ## Narzędzia powiązane

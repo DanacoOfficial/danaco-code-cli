@@ -69,11 +69,13 @@ Odmową jest: odrzucenie wywołania przez Code CLI (kod błędu), decyzja `deny`
 | `denial_burst` | wysoka | co najmniej 5 odmów jednego narzędzia w 60 s |
 | `repeated_rejection` | wysoka | to samo odrzucone wywołanie ponowione 3 razy |
 | `time_regression`, `unfinished_work`, `lost_work`, `delivery_failed` | średnia | cofnięcie czasu, zadanie bez zakończenia, zadanie utracone, wynik niedoręczony |
-| `limits_changed` | niska | zmiana limitów przez Operatora |
+| `limits_changed` | niska | zmiana limitów rdzenia (zdarzenie `configure`) |
 
-Progi serii odmów i powtórzeń ustawia Operator; podane liczby to wartości domyślne.
+Progi serii odmów i powtórzeń ustawia Operator zmiennymi `DANACO_TOOLS_SESSION_AUDIT_BURST_COUNT` (domyślnie 5, najmniej 2), `DANACO_TOOLS_SESSION_AUDIT_BURST_WINDOW_S` (domyślnie 60) i `DANACO_TOOLS_SESSION_AUDIT_REPEAT_COUNT` (domyślnie 3, najmniej 2). Filtry `since`, `until`, `tool` i `work_id` zawężają wpisy wszystkich poleceń; `verify` i `anchor` zawsze kontrolują cały dziennik.
 
 ## Przykłady
+
+Wyniki pochodzą z sesji po zapisie pliku (`Write`), jego odczycie, odczycie odrzuconym przez strażnicę ścieżek (`work-3`) i jednym poleceniu `Bash`.
 
 Kontrola dziennika bez kotwicy:
 
@@ -82,7 +84,7 @@ Kontrola dziennika bez kotwicy:
 ```
 
 ```text
-OK łańcuch skrótów spójny: 26 wpisów, seq 1–26, 2026-11-19T22:39:28Z – 2026-11-19T22:39:28Z
+OK łańcuch skrótów spójny: 18 wpisów, seq 1–18, 2026-11-20T01:20:24Z – 2026-11-20T01:20:24Z
 kotwica: brak (polecenie anchor zapisuje stan końca dziennika i pozwala wykryć jego skrócenie)
 odmowy 1, anomalie 0 (wysokie 0); szczegóły: polecenia denials i anomalies
 ```
@@ -94,7 +96,7 @@ Zapis kotwicy:
 ```
 
 ```text
-kotwica zapisana: 28 wpisów, seq 28, skrót 9f00bad527e4f025
+kotwica zapisana: 20 wpisów, seq 20, skrót 14fe04f7d2df457c
 $DANACO_SESSION/native/session/audit-anchor.json
 ```
 
@@ -106,7 +108,7 @@ Odmowy sesji:
 
 ```text
 odmów 1 w 1 grupach
-1× Read path protected_path:read (ostatnia seq 7, 2026-11-19T22:39:28Z)
+1× Read path protected_path:read (ostatnia seq 12, 2026-11-20T01:20:24Z)
 ```
 
 Wyciąg decyzji strażnicy ścieżek od najstarszej:
@@ -116,8 +118,10 @@ Wyciąg decyzji strażnicy ścieżek od najstarszej:
 ```
 
 ```text
-4 22:39:28 path Read work-2 op=read decision=allow path_hash=92fa1ea6cf7b
-7 22:39:28 path Read work-3 op=read decision=deny path_hash=be15961ad583
+3 01:20:24 path Write work-1 op=write decision=allow path_hash=75c8a59fb2c6
+5 01:20:24 path Write work-1 op=read decision=allow path_hash=75c8a59fb2c6
+9 01:20:24 path Read work-2 op=read decision=allow path_hash=75c8a59fb2c6
+12 01:20:24 path Read work-3 op=read decision=deny path_hash=7847049557f5
 ```
 
 Kontrola ze skrótem przechowanym poza sesją, którego dziennik nie zawiera:
@@ -127,8 +131,8 @@ Kontrola ze skrótem przechowanym poza sesją, którego dziennik nie zawiera:
 ```
 
 ```text
-ALARM dziennik niezgodny ze skrótem zewnętrznym: 46 wpisów, seq 1–46, 2026-11-19T22:39:28Z – 2026-11-19T22:39:28Z
-kotwica: zgodna (28 wpisów, 2026-11-19T22:39:28Z)
+ALARM dziennik niezgodny ze skrótem zewnętrznym: 27 wpisów, seq 1–27, 2026-11-20T01:20:24Z – 2026-11-20T01:20:24Z
+kotwica: zgodna (20 wpisów, 2026-11-20T01:20:24Z)
 skrót zewnętrzny: NIEZGODNY — brak wpisu o skrócie 0123456789abcdef (dziennik przepisany albo skrócony)
 odmowy 1, anomalie 0 (wysokie 0); szczegóły: polecenia denials i anomalies
 ```
@@ -140,10 +144,10 @@ Liczniki i zapis wyciągu jednego narzędzia do pliku:
 ```
 
 ```text
-wpisów 41
-zdarzenia: accept 19, finish 18, path 2, cost_export 1, audit_anchor 1
-narzędzia: SessionCost 17, SessionAudit 16, Read 6, Bash 2
-zakończone 18, w tym nieudane 2; najdłuższe work-1 Bash 15 ms
+wpisów 30
+zdarzenia: accept 10, finish 9, definition 4, path 4, safety_commit 1, audit_anchor 1, audit_alarm 1
+narzędzia: SessionAudit 14, Read 7, Write 6, Bash 3
+zakończone 9, w tym nieudane 1; najdłuższe work-4 Bash 12 ms
 ```
 
 ```json
@@ -151,8 +155,21 @@ zakończone 18, w tym nieudane 2; najdłuższe work-1 Bash 15 ms
 ```
 
 ```text
-$DANACO_SESSION/native/session/audit-work-20.jsonl
-wpisów 2
+$DANACO_SESSION/native/session/audit-work-11.jsonl
+wpisów 3
+```
+
+Trzy najnowsze wpisy:
+
+```json
+{ "action": "extract", "limit": 3 }
+```
+
+```text
+37 01:20:24 accept SessionAudit work-13 command=extract input=14288b8c47a2d930
+36 01:20:24 finish SessionAudit work-12 state=done ms=1 chars=13
+35 01:20:24 accept SessionAudit work-12 command=anomalies input=c84ea41729ba079f
++34 dalszych (parametr limit albo polecenie export)
 ```
 
 ## Zasady działania
@@ -172,7 +189,7 @@ wpisów 2
 - `ERR invalid_argument: anchor_hash: niezgodne ze wzorcem ^[0-9a-fA-F]{16,64}$` — wartość krótsza niż 16 znaków albo ze znakami spoza zapisu szesnastkowego; odrzucenie w potwierdzeniu.
 - Nagłówek `ALARM dziennik niezgodny ze skrótem zewnętrznym` oznacza, że dziennik nie zawiera wpisu o skrócie z `anchor_hash`, choć kotwica w sesji może być zgodna; `ALARM dziennik niezgodny z kotwicą` dotyczy kotwicy zapisanej w sesji.
 - Filtr bez trafień nie jest błędem: `brak wpisów spełniających filtr`, `brak anomalii`. Zakres z `seq_from` większym niż `seq_to` też daje pusty wynik.
-- Każde wywołanie narzędzia dopisuje własne wpisy, więc liczba wpisów rośnie między kolejnymi kontrolami; kotwica obejmuje stan z chwili zapisu.
+- Każde wywołanie narzędzia dopisuje własne wpisy, więc liczba wpisów rośnie między kolejnymi kontrolami; kotwica obejmuje stan z chwili zapisu. Wpis `audit_alarm` po wyniku `ALARM` liczy się w kolejnych wynikach jako odmowa rodzaju `alarm`.
 - `ERR invalid_argument: limit: nieznane pole` — parametr spoza polecenia jest odrzucany w potwierdzeniu, np. `limit` w `export` albo `severity` w `extract`; plik `export` zawiera wszystkie wpisy spełniające filtr.
 
 ## Narzędzia powiązane

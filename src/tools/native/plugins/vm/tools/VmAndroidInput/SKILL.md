@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń.
 | `actions` | array<object> | tak | Od 1 do 50 akcji wykonywanych kolejno; każda ma pole `action` i pola właściwe dla rodzaju akcji (tabela niżej). |
 | `screenshot_after` | boolean | nie | Wykonuje zrzut ekranu po serii do katalogu sesji; wiersz zrzutu jest dopisywany do wyniku. Domyślnie `false`. |
 | `attach` | boolean | nie | Dołącza obraz PNG do danych wyniku (pole `image`), o ile plik ma najwyżej 3 000 000 bajtów (`DANACO_TOOLS_VM_IMAGE_LIMIT_BYTES`); większy daje dopisek `; obraz ponad limit załącznika`. Dotyczy zrzutu z `screenshot_after`. Domyślnie `false`: wynik podaje ścieżkę, wymiary i skrót. |
-| `diff_since` | string | nie | Porównanie z obrazem odniesienia: `last` (ostatni zrzut ekranu tej sesji maszyny) albo ścieżka pliku PNG na serwerze. Wynik dostaje dopisek `; zmiana N% w x,y SZERxWYS` albo `; zmiana 0%`. Dotyczy zrzutu z `screenshot_after`. Domyślnie brak. |
+| `diff_since` | string | nie | Porównanie z obrazem odniesienia: `last` (ostatni pełny zrzut ekranu tej sesji maszyny, wykonany bez `region` i `scale`) albo ścieżka pliku PNG na serwerze. Porównywany jest pełny zrzut, przed wycięciem i skalowaniem. Wynik dostaje dopisek `; zmiana N% w x,y SZERxWYS` albo `; zmiana 0%`. Dotyczy zrzutu z `screenshot_after`. Domyślnie brak. |
 | `region` | object | nie | Prostokąt obrazu do zachowania w pikselach: `width` i `height` wymagane (od 1), `x` i `y` od 0, domyślnie 0. Dotyczy zrzutu z `screenshot_after`. Domyślnie cały obraz. |
 | `scale` | number | nie | Skala zmniejszenia zapisanego obrazu, od 0.05 do 1. Dotyczy zrzutu z `screenshot_after`. Domyślnie 1. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
@@ -54,7 +54,7 @@ Współrzędne `x`, `y`, `x2`, `y2` to liczby całkowite od 0 do 10000 w piksela
 
 ## Przykłady
 
-Po zrzucie pełnego ekranu: dotknięcie pola, tekst, klawisz i zrzut z oceną zmiany (odpowiedź klienta z testów programu):
+Po zrzucie pełnego ekranu: dotknięcie pola, tekst, klawisz i zrzut z oceną zmiany (odpowiedź zaślepki klienta na rejestrze narzędzi):
 
 ```json
 {"actions": [{"action": "tap", "x": 540, "y": 120}, {"action": "type", "text": "jan@example.pl"}, {"action": "key", "key": "enter"}], "screenshot_after": true, "diff_since": "last"}
@@ -62,7 +62,7 @@ Po zrzucie pełnego ekranu: dotknięcie pola, tekst, klawisz i zrzut z oceną zm
 
 ```text
 3/3 akcji
-zrzut: $DANACO_SESSION/native/vm/screens/android-abcd1234-ekran-2.png 1080x240 42e74d6c1647; zmiana 3.09% w 100,50 200x40
+zrzut: $DANACO_SESSION/native/vm/screens/android-abcd1234-ekran-2.png 1080x240 a5af1eaee395; zmiana 1.39% w 0,0 60x60
 ```
 
 Przewinięcie i przesunięcie:
@@ -114,7 +114,7 @@ ERR invalid_argument: Akcja tap: x=2000 poza ekranem 1080x240.
 - `ERR invalid_argument: actions[0].action: dozwolone: tap, swipe, type, key, drag, scroll` — akcje myszy (`move`, `click`, `paste`, `key_combo`, `pause`) nie istnieją w puli `android`.
 - `ERR invalid_argument: Akcja key wymaga pola key.` — to samo dotyczy `text` w akcji `type`; puste wartości są odrzucane.
 - Według skilla maszyny wpisywanie przyjmuje od 1 do 500 znaków ASCII: tekst z polskimi znakami kończy się błędem klienta `EXIT`; schemat dopuszcza do 5000 znaków.
-- Kierunek `scroll` opisuje ruch treści: `down` przesuwa palec w górę o `amount` pikseli, więc treść niżej wchodzi na ekran; punkt końcowy jest obcinany do 0.
+- Kierunek `scroll` opisuje ruch treści: `down` przesuwa palec w górę o `amount` pikseli, więc treść niżej wchodzi na ekran; ujemna współrzędna końca gestu jest zastępowana zerem.
 - Nazwy klawiszy są przekazywane klientowi bez zmian; nazwa spoza zestawu ze skilla maszyny daje błąd klienta w wyniku serii.
 - Interfejs potrzebuje czasu na reakcję: zrzut z `screenshot_after` może pokazać stan sprzed zakończenia animacji; w razie wątpliwości wykonaj kolejny zrzut osobnym wywołaniem.
 

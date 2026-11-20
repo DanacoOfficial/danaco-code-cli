@@ -49,10 +49,10 @@ Tekst z obrazu, skanu albo stron PDF. Wynik: `Strony: N (warstwa tekstowa: K), z
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `languages` | array<string>, 1–4 pozycje | nie | Języki rozpoznawania w kodach trzyliterowych (`pol`, `eng`). Domyślnie `pol` i `eng`; innych danych językowych nie ma. |
+| `languages` | array<string>, 1–4 pozycje | nie | Języki rozpoznawania w kodach trzyliterowych (`pol`, `eng`). Domyślnie języki Operatora (`DANACO_TOOLS_MEDIA_OCR_LANGUAGES`, domyślnie `pol` i `eng`); język bez danych w zasobach jest odrzucany. |
 | `layout` | `auto`, `block`, `column`, `line`, `word`, `sparse` | nie | Układ treści: strona z podziałem samoczynnym, jeden blok, jedna kolumna, jeden wiersz, jedno słowo, tekst rozproszony. Domyślnie `auto`. |
 | `pages` | string | nie | Strony PDF numerowane od 1, np. `1-3,5`. Domyślnie wszystkie strony do limitu Operatora (50 stron w jednym wywołaniu). |
-| `dpi` | integer 72–600 | nie | Rozdzielczość rasteryzacji stron PDF. Domyślnie 200. |
+| `dpi` | integer 72–600 | nie | Rozdzielczość rasteryzacji stron PDF. Domyślnie wartość Operatora (`DANACO_TOOLS_MEDIA_PDF_DPI`, 200). |
 | `min_confidence` | number 0–100 | nie | Wiersze o pewności poniżej progu są pomijane. Domyślnie 0. |
 | `text_layer` | `auto`, `never` | nie | `auto`: strona PDF z warstwą tekstową (co najmniej 20 znaków) jest czytana z warstwy, bez rozpoznawania; `never` wymusza rozpoznawanie z obrazu. Domyślnie `auto`. |
 
@@ -91,6 +91,8 @@ Odczyt wideo. Wynik: wiersz metadanych (kontener, czas, kodek i wymiary obrazu, 
 ### `info`
 
 Typ pliku rozpoznany po treści. Wynik: `rodzaj format (typ MIME), rozmiar` i wiersz parametrów: wymiary obrazu, liczba stron PDF albo strumienie nagrania. Bez parametrów własnych.
+
+Zmienne Operatora `DANACO_TOOLS_MEDIA_<NAZWA>`: `MAX_FILE_MB` (2048), `OCR_MAX_PAGES` (50), `OCR_MAX_MEGAPIXELS` (12), `OCR_PAGE_TIMEOUT_S` (120), `AUDIO_MAX_S` (14400), `VIDEO_MAX_FRAMES` (60), `CACHE` (`0` wyłącza pamięć wyników), `ASSETS_DIR` (katalog zasobów modeli).
 
 ## Przykłady
 
@@ -143,6 +145,17 @@ Transkrypcja (3,9 s, słowa: 10, język pl, pewność: 99%):
 [0:00] Dzień dobry, to jest próba rozpoznawania mowy w języku polskim.
 ```
 
+Tekst o pewności co najmniej 90% z pominięciem zapisanego wyniku:
+
+```json
+{ "action": "ocr", "file_path": "/repo/native/media/tests/fixtures/tekst.png", "min_confidence": 90, "cache": false }
+```
+
+```text
+Strony: 1, znaki: 18, pewność: 96%, języki: pol+eng, układ wierszy: $DANACO_SESSION/native/media/ocr/292fc95ef8ef1e89d3f6f3f77ed3e64e.json
+Faktura numer 2026
+```
+
 Obraz bez podłączonego kanału modelu sesji:
 
 ```json
@@ -170,7 +183,7 @@ Opis: kanał modelu sesji nie jest podłączony
 - `ERR invalid_argument: action: wymagane` — narzędzie nie ma polecenia domyślnego.
 - `ERR unsupported_type: Plik … nie jest obrazem ani dokumentem PDF.` — `ocr` albo `image` na nagraniu; sprawdź rodzaj poleceniem `info`.
 - `ERR no_audio` i `ERR no_video` — plik bez ścieżki dźwiękowej albo bez obrazu; nagranie dźwiękowe czyta `audio`, nie `video`.
-- `ERR too_long: Zakres ma … s; limit to 14400 s.` — zawęź zakres parametrami `start_s` i `end_s`.
+- `ERR too_long: Zakres ma … s; limit to 14400 s.` — zawęź zakres parametrami `start_s` i `end_s`; `ERR invalid_argument: Koniec zakresu (1 s) musi być większy od początku (2 s).`
 - `ERR too_large`, `ERR not_found`, `ERR protected_path` — plik ponad limit, brak pliku, ścieżka chroniona.
 - `ERR invalid_argument: Rozpoznawanie tekstu: brak danych języka deu; dostępne: pol, eng.` — język spoza danych. Kod `backend_unavailable` oznacza brak zasobów modeli, które przygotowuje Operator.
 - `Opis: kanał modelu sesji nie jest podłączony` nie jest błędem: wynik zawiera wtedy wymiary i tekst, bez opisu.

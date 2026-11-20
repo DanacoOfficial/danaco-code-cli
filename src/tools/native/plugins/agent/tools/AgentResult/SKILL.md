@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`AgentResult` zwraca stan i wynik jednego agenta w tle tej sesji. Bez parametrów wyboru podaje ten sam raport, który przyszedł jako wynik tury: nagłówek `#N stan typ czas tury koszt`, podsumowanie oraz wiersze `zmiany:`, `testy:`, `pytania:`, `worktree:`, `pełny wynik:`; u agenta pracującego nagłówek i wiersz `krok N: opis`. Parametry zawężają odczyt do jednej części, rozszerzają go do pełnego tekstu albo dodają zestawienie zmian w katalogu agenta.
+`AgentResult` zwraca stan i wynik jednego agenta w tle tej sesji. Bez parametrów wyboru podaje ten sam raport, który przyszedł jako wynik tury: nagłówek `#N stan typ czas tury koszt`, podsumowanie oraz wiersze `zmiany:`, `testy:`, `pytania:`, `worktree:` (każdy tylko wtedy, gdy dotyczy) i `pełny wynik:` (gdy pełny tekst agenta jest dłuższy niż podsumowanie); u agenta pracującego nagłówek i wiersz `krok N: opis`. Parametry zawężają odczyt do jednej części, rozszerzają go do pełnego tekstu albo dodają zestawienie zmian w katalogu agenta.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -109,8 +109,8 @@ PYTANIA: brak
 
 ## Pułapki i typowe błędy
 
-- `ERR not_found: Brak agenta #99 w tej sesji.` — numery podaje `AgentList`.
-- `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji.` — `work_id` nie pochodzi z `AgentStart` ani `AgentSend`.
+- `ERR not_found: Brak agenta #99 w tej sesji. Numery podaje AgentList.` — numery podaje `AgentList`.
+- `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji. Numery agentów podaje AgentList.` — `work_id` nie pochodzi z `AgentStart` ani `AgentSend`.
 - `ERR invalid_argument: Brak wskazania agenta.` — podaj `number` albo `work_id`.
 - `ERR invalid_argument: Wskazania number i work_id dotyczą różnych agentów.` — podaj jedno wskazanie.
 - `ERR invalid_argument: wait_s: nieznane pole` — narzędzie nie czeka na agenta; koniec tury jest doręczany sam.

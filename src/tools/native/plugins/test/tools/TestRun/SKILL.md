@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`TestRun` uruchamia testy projektu, sam wykrywa framework po plikach katalogu i zamiast surowego wyjścia zwraca wynik strukturalny. Pierwszy wiersz ma postać `PASS|FAIL|ERROR run-N framework: X ok, Y fail, Z skip w czas | kod K | odcisk …`; kolejne podają regresje i naprawy względem poprzedniego przebiegu tego projektu w sesji, treść pierwszych awarii oraz gotowe wywołanie ponowienia nieudanych testów. Każdy przebieg jest zapisywany jako rekord `run-N`, do którego wracają polecenia `failed`, `show` i `list` oraz narzędzia `TestGate` i `EvidenceRecord`.
+`TestRun` uruchamia testy projektu, sam wykrywa framework po plikach katalogu i zamiast surowego wyjścia zwraca wynik strukturalny. Pierwszy wiersz ma postać `PASS|FAIL|ERROR run-N framework: X ok, Y fail, Z skip w czas | kod K | odcisk …` (bez rozpoznanych przypadków `liczniki nieznane`, zamiast kodu `limit czasu` albo `zatrzymano`); kolejne podają regresje i naprawy względem wcześniejszych przebiegów tego katalogu w sesji, treść pierwszych awarii oraz gotowe wywołanie ponowienia nieudanych testów. Każdy przebieg jest zapisywany jako rekord `run-N`, do którego wracają polecenia `failed`, `show` i `list` oraz narzędzia `TestGate` i `EvidenceRecord`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -46,7 +46,7 @@ Uruchamia testy i zapisuje przebieg `run-N`.
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `path` | string | nie | Katalog projektu; ścieżka względna jest liczona od katalogu roboczego. Domyślnie katalog roboczy. |
-| `framework` | `auto`, `bun`, `vitest`, `jest`, `npm`, `pytest`, `go`, `cargo`, `custom` | nie | Framework testów. `auto` wykrywa go po plikach projektu w kolejności: `bun` (`bunfig.toml`, `bun.lock`, skrypt `bun test`), `vitest`, `jest`, `npm` (skrypt `test`), `pytest` (`pytest.ini`, `conftest.py`, `tox.ini`, sekcja pytest w `pyproject.toml`, pliki `test_*.py`), `go` (`go.mod`), `cargo` (`Cargo.toml`). Katalog bez konfiguracji, w którym leżą pliki `*.test.*` albo `*.spec.*`, uruchamia `bun`. Domyślnie `auto`. |
+| `framework` | `auto`, `bun`, `vitest`, `jest`, `npm`, `pytest`, `go`, `cargo`, `custom` | nie | Framework testów. `auto` wykrywa go po plikach projektu w kolejności: `bun` (`bunfig.toml`, `bun.lock`, `bun.lockb`, skrypt `bun test`), `vitest` (zależność albo `vitest.config.*`), `jest` (zależność, pole `jest` albo `jest.config.*`), `npm` (skrypt `test`, tylko gdy nie wykryto trzech poprzednich), `pytest` (`pytest.ini`, `conftest.py`, `tox.ini`, sekcja pytest w `pyproject.toml` albo `setup.cfg`, pliki `test_*.py` albo `*_test.py` w katalogu, `tests` lub `test`), `go` (`go.mod`), `cargo` (`Cargo.toml`). Bez frameworka JavaScript pliki `*.test.*` albo `*.spec.*` w katalogu, `test`, `tests`, `__tests__` lub `src` uruchamiają `bun`. Pozostałe wykryte frameworki wymienia wiersz `uwaga: wykryto także: …`. Domyślnie `auto`. |
 | `targets` | array<string>, do 200 | nie | Pliki, katalogi albo pakiety testów przekazane frameworkowi. Wartość zaczynająca się od myślnika jest odrzucana. Domyślnie cały projekt. |
 | `filter` | string | nie | Wzorzec nazwy testu w składni frameworka (`-t` w bun, vitest i jest, `-k` w pytest, `-run` w go). Domyślnie brak. |
 | `bail` | boolean | nie | Przerywa przebieg po pierwszej awarii. Domyślnie `false`. |
@@ -60,7 +60,7 @@ Ponawia wyłącznie nieudane testy wskazanego przebiegu i zapisuje nowy przebieg
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `run_id` | string `run-N` | nie | Przebieg źródłowy. Domyślnie ostatni przebieg z awariami dla katalogu `path`. |
+| `run_id` | string `run-N` | nie | Przebieg źródłowy. Domyślnie ostatni przebieg z awariami dla katalogu `path`, także gdy późniejszy przebieg już przeszedł. Przebieg bez awarii daje wynik `run-N: brak nieudanych testów do ponowienia`. |
 | `path` | string | nie | Katalog projektu, w którym szukany jest ostatni przebieg z awariami, gdy brak `run_id`. Domyślnie katalog roboczy. |
 | `timeout_s` | integer 1–86400 | nie | Jak w `run`. |
 
@@ -82,7 +82,7 @@ Wykaz przebiegów sesji od najnowszego: wiersz zbiorczy, znacznik ponowienia i k
 |---|---|---|---|
 | `limit` | integer 1–100 | nie | Liczba przebiegów. Domyślnie 10. |
 
-Statusy przebiegu: `PASS` (kod 0, bez awarii), `FAIL` (awarie albo kod różny od 0 przy rozpoznanych przypadkach), `ERROR` (limit czasu, zatrzymanie albo kod różny od 0 bez rozpoznanych przypadków; wynik zawiera koniec wyjścia i ścieżki plików wyjścia). Regresja to przypadek nieudany, który w poprzednim przebiegu tego projektu w sesji przeszedł; „naprawione” to kierunek odwrotny. Czas przypadku jest dopisywany do wiersza awarii od 10 ms.
+Statusy przebiegu: `PASS` (kod 0, bez awarii), `FAIL` (awarie albo kod różny od 0 przy rozpoznanych przypadkach), `ERROR` (limit czasu, zatrzymanie albo kod różny od 0 bez rozpoznanych przypadków; wynik zawiera koniec wyjścia i ścieżki plików wyjścia). Regresja to przypadek nieudany, którego ostatni wcześniejszy wynik w przebiegach tego katalogu (do 20 wstecz) był udany; „naprawione” to kierunek odwrotny. Wiersz `REGRESJE (K) względem run-M:` wskazuje przebieg, z którym porównano najwięcej przypadków. Czas przypadku jest dopisywany do wiersza awarii od 10 ms.
 
 ## Przykłady
 
@@ -93,17 +93,17 @@ Cały projekt z wykryciem frameworka i dwoma najwolniejszymi testami:
 ```
 
 ```text
-FAIL run-1 bun: 1 ok, 1 fail, 0 skip w 0.01s | kod 1 | odcisk 26543211db953a58
+FAIL run-1 bun: 1 ok, 1 fail, 0 skip w 0.01s | kod 1 | odcisk 299de9d75ce1a416
 FAIL src/suma.test.ts > iloraz dzieli liczby
   AssertionError: expect(received).toBe(expected)
   Expected: 3
   Received: 2
-        at src/suma.test.ts:9:24
+        at src/suma.test.ts:3:52
 ponowienie nieudanych: TestRun action=failed run_id=run-1
 najwolniejsze: src/suma.test.ts > iloraz dzieli liczby 0.00s; src/suma.test.ts > suma dodaje dwie liczby 0.00s
 ```
 
-Ponowienie nieudanych testów po poprawce:
+Ponowienie nieudanych testów po poprawce (nowy przebieg obejmuje wyłącznie ponowione przypadki):
 
 ```json
 { "action": "failed" }
@@ -111,22 +111,54 @@ Ponowienie nieudanych testów po poprawce:
 
 ```text
 ponowiono 1 z run-1: nadal nieudane 0
-PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk 648951de13e662cb
+PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk 0ee09bd347bbb80d
 naprawione (1): src/suma.test.ts > iloraz dzieli liczby
 ```
 
-Odczyt zapisanego przebiegu ze wszystkimi przypadkami:
+Odczyt ostatniego przebiegu ze wszystkimi przypadkami:
 
 ```json
 { "action": "show", "status": "all" }
 ```
 
 ```text
-PASS run-3 bun: 2 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk 648951de13e662cb
-polecenie: bun test src --reporter=junit --reporter-outfile=$DANACO_SESSION/native/verify/reports/run-3.xml
-PASS src/suma.test.ts > suma dodaje dwie liczby
+PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk 0ee09bd347bbb80d
+polecenie: bun test src/suma.test.ts --reporter=junit --reporter-outfile=$DANACO_SESSION/native/verify/reports/run-2.xml -t (?:iloraz dzieli liczby)$
 PASS src/suma.test.ts > iloraz dzieli liczby
-wyjście: $DANACO_SESSION/native/work/work-3.1.stdout
+wyjście: $DANACO_SESSION/native/work/work-2.1.stdout
+```
+
+Wykaz przebiegów:
+
+```json
+{ "action": "list" }
+```
+
+```text
+PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk 0ee09bd347bbb80d | ponowienie run-1 | /home/user/projekt
+FAIL run-1 bun: 1 ok, 1 fail, 0 skip w 0.01s | kod 1 | odcisk 299de9d75ce1a416 | /home/user/projekt
+```
+
+Własny wiersz poleceń zakończony błędem bez rozpoznanych przypadków:
+
+```json
+{ "command": "echo 'brak modułu x' >&2; exit 2" }
+```
+
+```text
+ERROR run-5 custom: liczniki nieznane w 0.00s | kod 2 | odcisk 0ee09bd347bbb80d
+  brak modułu x
+wyjście: $DANACO_SESSION/native/work/work-5.1.stdout | błędy: $DANACO_SESSION/native/work/work-5.1.stderr
+```
+
+Wzorzec nazwy z przerwaniem po pierwszej awarii (przypadek spoza wzorca jest liczony jako pominięty):
+
+```json
+{ "targets": ["src"], "filter": "suma", "bail": true }
+```
+
+```text
+PASS run-6 bun: 1 ok, 0 fail, 1 skip w 0.01s | kod 0 | odcisk 0ee09bd347bbb80d
 ```
 
 Inne poprawne wywołania:
@@ -144,7 +176,7 @@ Inne poprawne wywołania:
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result` po zakończeniu procesu testów. Narzędzie nie ma parametru oczekiwania; `timeout_s` ogranicza czas procesu, nie czas oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, rekord przebiegu w `$DANACO_SESSION/native/verify/runs/run-N.json`. Numer rekordu równa się numerowi zadania (`work-12` → `run-12`).
 - Status `FAIL` i `ERROR` jest doręczany jako błąd wywołania.
-- Odcisk to 16 znaków skrótu stanu plików projektu; ten sam odcisk oznacza ten sam kod. `TestGate` i `EvidenceVerify` uznają przebieg tylko dla bieżącego odcisku.
+- Odcisk to 16 znaków skrótu stanu plików projektu; ten sam odcisk oznacza ten sam kod. `TestGate` z `coverage_file` (albo bez kontroli pokrycia) przyjmuje ostatni przebieg katalogu tylko przy bieżącym odcisku.
 - Narzędzie nie zmienia plików projektu. Własny wiersz `command` nie może zmieniać ani usuwać plików, ani czekać na proces.
 - Przed uruchomieniem procesu narzędzie pyta o zgodę; odmowa daje `ERR permission_denied`.
 - Polecenia `show` i `list` startują od razu, także gdy pula przebiegów jest zajęta. Limit czasu Operatora ustawia `DANACO_TOOLS_VERIFY_TEST_TIMEOUT_S` (domyślnie 1800).
@@ -153,14 +185,18 @@ Inne poprawne wywołania:
 
 - `ERR framework_not_found: Nie wykryto frameworka testów w <katalog>.` — `path` nie wskazuje katalogu projektu; podaj właściwy `path`, `framework` albo `command`.
 - `ERR invalid_argument: targets: wartość „-x” zaczyna się od myślnika…` — opcji programu nie przekazuje się w `targets`; wzorzec nazwy podaje `filter`.
-- `ERR invalid_argument: framework=custom wymaga parametru command.`
 - `ERR waiting_command` — `command` zawiera oczekiwanie (`sleep`, `wait`); usuń je, wynik przyjdzie sam.
 - `ERR destructive_command` — `command` zmienia albo usuwa pliki; sprzątanie wykonaj osobno.
 - `ERR not_found: Brak rekordu przebiegu: run-99.` albo `Brak przebiegu z awariami dla <katalog>.` — identyfikator spoza sesji albo `failed` bez wcześniejszej awarii w tym katalogu.
+- `failed` bez `run_id` ponawia ostatni przebieg z awariami nawet po udanym ponowieniu; po poprawce wskaż `run_id` albo uruchom `run`.
 - `ERROR` zamiast `FAIL` oznacza, że proces nie dał rozpoznanych przypadków (błąd składni, brak zależności, limit czasu); przyczynę pokazuje koniec wyjścia w wyniku.
-- Pełną treść jednej awarii daje `show` z `test` i większym `message_lines`, a nie ponowny przebieg.
-- Regresje liczone są względem poprzedniego przebiegu tego samego katalogu `path`.
 
+## Dalsze komunikaty i uwagi
+
+- `ERR invalid_argument: framework=custom wymaga parametru command.`
+- `ERR not_found: Katalog projektu nie istnieje: <ścieżka>` — błędny `path`.
+- Pełną treść jednej awarii daje `show` z `test` i większym `message_lines`, a nie ponowny przebieg.
+- Regresje liczone są wyłącznie w obrębie tego samego katalogu `path`.
 ## Narzędzia powiązane
 
 - `TestGate` — bramka jakości: sama uruchamia testy z pomiarem pokrycia i porównuje wynik z progami; `TestRun` służy do pracy nad testami, `TestGate` do werdyktu.

@@ -117,7 +117,7 @@ ERR ambiguous_match: Fragment występuje 2 razy:
 ```
 
 ```text
-OK /srv/app/app.ts:16 +1 -1 sha=aa5a2dc2a814 op=op-2
+OK /srv/app/app.ts:16 +1 -1 sha=4a15c31900d8 op=op-1
 -16   if (items.length === 0) return 0;
 +16   if (items.length === 0) return NaN;
 ```
@@ -133,7 +133,7 @@ Zmiana wykraczająca poza przyjęty cel:
 Cel: nie wskazano (przyjęto: median)
 Elementy poza celem: 1
 /srv/app/app.ts
-  - function average (w. 10–12): zmieniony
+  - function average (w. 10–13): zmieniony
 Żaden plik nie został zmieniony. Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["average"]
 !!!
 ```
@@ -145,14 +145,15 @@ Zamiana identyfikatora w całym pliku z kontrolą kompletności:
 ```
 
 ```text
-OK /srv/app/app.ts:4-16 +2 -2 sha=8fdab7667ab7 op=op-7 zamian=2
-Kontrola kompletności: pozostałe odwołania do „total”: 1 (dokumentacja 1)
+OK /srv/app/app.ts:4-18 +2 -2 sha=7adcff229b7e op=op-2 zamian=2
+Kontrola kompletności: pozostałe odwołania do „total”: 2 (dokumentacja 2)
+  dokumentacja: notes.txt:9 Wywołaj `total([1, 2])`.
   dokumentacja: NOTES.md:9 Wywołaj `total([1, 2])`.
   (ścieżki względem /srv/app)
 -4 export function total(items: number[]): number {
 +4 export function sumOf(items: number[]): number {
--16   return items[0] ?? total(items);
-+16   return items[0] ?? sumOf(items);
+-18   return items[0] ?? total(items);
++18   return items[0] ?? sumOf(items);
 pominięto wystąpienia: 2 w komentarzach i napisach
 ```
 
@@ -163,7 +164,7 @@ Nowa wartość klucza JSON:
 ```
 
 ```text
-OK /srv/app/settings.json:3 +1 -1 sha=f01bc111fdce op=op-8
+OK /srv/app/settings.json:3 +1 -1 sha=cdde8ced0e84 op=op-3
 -3   "server": { "port": 8080, "host": "localhost" },
 +3   "server": { "port": 9090, "host": "localhost" },
 ```
@@ -175,7 +176,7 @@ Błąd składni wprowadzony zmianą — samoczynne wycofanie:
 ```
 
 ```text
-WYCOFANO op-6: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany (plików: 1).
+WYCOFANO op-4: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany (plików: 1).
   /srv/app/app.ts:7:15 Unexpected ; [bun]
   /srv/app/app.ts:7:15 Expression expected. [typescript-language-server]
 ```
@@ -210,7 +211,7 @@ plan-1: plików 3, zmian 4 (+4 -4); nic nie zapisano — wykonanie: action=apply
 ```
 
 ```text
-OK plan-1 plików 3 zmian 4 +4 -4 op=op-10
+OK plan-1 plików 3 zmian 4 +4 -4 op=op-5
 /srv/app/
   app.ts 1
   config.ts 1
@@ -224,16 +225,15 @@ Usunięcie całej funkcji — podgląd planu:
 ```
 
 ```text
-plan-1: plików 1, zmian 1 (+0 -6); nic nie zapisano — wykonanie: action=apply plan_id=plan-1
+plan-2: plików 1, zmian 1 (+0 -5); nic nie zapisano — wykonanie: action=apply plan_id=plan-2
 /srv/app/
   app.ts 1
 @ app.ts
--13 export function median(items: number[]): number {
--14   if (items.length === 0) return NaN;
--15   const label = "total";
--16   return items[0] ?? sumOf(items);
--17 }
--18 
+-15 export function median(items: number[]): number {
+-16   if (items.length === 0) return NaN;
+-17   const label = "total";
+-18   return items[0] ?? sumOf(items);
+-19 }
 ```
 
 ## Zasady działania
@@ -251,11 +251,11 @@ plan-1: plików 1, zmian 1 (+0 -6); nic nie zapisano — wykonanie: action=apply
 
 - `ERR not_read` — najpierw `Read` albo `expect_sha256`.
 - `ERR ambiguous_match: Fragment występuje 2 razy` — wskaż `target`, `occurrence` albo `in_lines`, albo rozszerz fragment.
-- `ERR no_match: … Najbliższy fragment w. 7: return sum;` — odczytaj aktualną treść; w `edits` komunikat ma przedrostek `edits[1]:` i żadna pozycja nie jest zapisana.
+- `ERR no_match: Nie znaleziono fragmentu (tolerancja: normalize). Najbliższy fragment w. 7: return sum;` — odczytaj aktualną treść; w `edits` komunikat ma przedrostek `edits[1]:` i żadna pozycja nie jest zapisana.
 - `ERR two_step_required: Usunięcie elementu median wymaga dwóch kroków.` — użyj `plan` ze zmianą w `edits`, potem `apply`.
 - `ERR plan_used`, `ERR plan_stale`, `ERR plan_expired`, `ERR plan_not_found` — wykonaj podgląd ponownie.
 - `ERR invalid_argument: replace_all i occurrence wykluczają się.`; `pole new_string jest wymagane.`; `Plan wymaga zakresu: file_path, files albo glob.`; `ERR no_match: Wzorzec glob … nie obejmuje żadnego pliku.`.
-- `ERR count_mismatch: Dopasowań jest 6, oczekiwano 9.`; `ERR element_not_found`; `ERR unsupported_target` (plik bez elementów strukturalnych: użyj `old_string` albo `line_range`).
+- `ERR count_mismatch: Dopasowań jest 8, oczekiwano 9.` z wykazem wierszy; `ERR element_not_found`; `ERR unsupported_target` (plik bez elementów strukturalnych: użyj `old_string` albo `line_range`).
 - Wiersz wstawiony tuż przed funkcją albo jej komentarzem jest zmianą tej funkcji (bez alarmu).
 - `target: {symbol}` bez `old_string` zostawia komentarz nad elementem, gdy `new_string` nie zaczyna się komentarzem.
 - `replace_all` nazwy nie zmienia komentarzy i napisów; pełną zamianę daje `scope: "all"`.

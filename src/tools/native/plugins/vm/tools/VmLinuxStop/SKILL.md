@@ -85,7 +85,7 @@ ERR plan_stale: Plan plan-1 jest nieaktualny: pliki maszyny zmieniły się po po
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca od razu, a wynik przychodzi zdarzeniem `result`; narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
-- Dwa kroki: podgląd bez `plan_id` niczego nie zmienia; zatrzymanie wymaga `plan_id` z podglądu. Plan jest jednorazowy i dotyczy jednej sesji.
+- Dwa kroki: podgląd bez `plan_id` niczego nie zmienia; zatrzymanie wymaga `plan_id` z podglądu. Plan jest jednorazowy, dotyczy jednej sesji i traci ważność po 15 min (`ERR plan_expired`).
 - Zatrzymanie jest nieodwracalne: maszyna i jej dane znikają, a `Undo` ich nie przywraca. Cofnąć da się wyłącznie nadpisanie plików na serwerze wykonane z `replace: true` (operacja `op-N`).
 - Błąd pobrania `get_paths`, w tym alarm `!!! ALARM` o pliku o innej treści w `target_dir`, wstrzymuje zatrzymanie: wynik kończy wiersz `maszyna NIE została zatrzymana`.
 
@@ -96,9 +96,10 @@ ERR plan_stale: Plan plan-1 jest nieaktualny: pliki maszyny zmieniły się po po
 - `ERR plan_mismatch: Plan plan-N dotyczy sesji linux/…` — podaj to samo `vm_session` co w podglądzie.
 - `ERR plan_not_found: Brak planu plan-N.` — identyfikator spoza tej sesji.
 - `ERR invalid_argument: Pole get_paths działa razem z plan_id.` — najpierw podgląd.
-- `ERR invalid_argument: Pole target_dir nie może być puste.` — `get_paths` bez `target_dir`.
+- `ERR invalid_argument: Pole target_dir nie może być puste.` — `target_dir` z samych odstępów.
+- `ERR plan_expired: Plan plan-N utracił ważność.` — wykonaj podgląd ponownie; ważność jest sprawdzana po pobraniu `get_paths`, więc pliki mogły już zostać zapisane.
 - `ERR invalid_argument: Pole idle_stop dotyczy wyłącznie sesji uruchomionej z ttl_min.` — do zatrzymania ręcznego nie używaj `idle_stop`.
-- `EXIT 1 …` z komunikatem klienta maszyn — zatrzymanie nieudane, np. sesja już nie istnieje; sprawdź `VmLinuxStatus`.
+- `EXIT 1 …` z komunikatem klienta maszyn — zatrzymanie nieudane, np. sesja już nie istnieje; plan jest zużyty, a pliki `get_paths` zapisane. Sprawdź `VmLinuxStatus`.
 - Wiersz `wykaz plików maszyny niedostępny; pobierz wyniki przed wykonaniem` oznacza, że plan nie chroni przed utratą plików.
 - Plik zmieniony po pobraniu wraca do wykazu niepobranych, także bez zmiany rozmiaru. Zmiana czasu modyfikacji pliku po podglądzie unieważnia plan (`ERR plan_stale`).
 

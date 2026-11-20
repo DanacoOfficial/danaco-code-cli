@@ -40,11 +40,11 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `timeout_s` | integer | nie | Limit czasu jednego polecenia w sekundach, 1–7200. Domyślnie 1800. |
 | `cwd` | string | nie | Katalog polecenia względem katalogu pracy maszyny, bez `..` i bez ścieżki bezwzględnej; ustawiany przez `Set-Location -LiteralPath` przed każdym poleceniem. Domyślnie katalog pracy. |
 | `env` | object | nie | Zmienne środowiska `{nazwa: wartość}`; nazwa z liter, cyfr i `_`, nie od cyfry, wartość tekstowa. Domyślnie brak. |
-| `stdin` | string | nie | Tekst przekazany na standardowe wejście każdego polecenia, do 1 000 000 znaków; nie może zawierać wiersza zaczynającego się od `'@`. Domyślnie brak. |
-| `output` | `auto`, `head`, `tail`, `stderr`, `errors`, `none` | nie | Część wyjścia w wyniku: `auto` i `tail` zachowują koniec, `head` początek, `stderr` sam strumień błędów, `errors` wiersze zawierające `error`, `błąd`, `fail`, `exception`, `traceback`, `fatal` albo `denied`, `none` sam wiersz stanu. Domyślnie `auto`. |
+| `stdin` | string | nie | Tekst do 1 000 000 znaków przekazywany każdemu poleceniu potokiem PowerShell (`@'…'@ \| & { polecenie }`), czyli jako wejście potoku `$input`; nie może zawierać wiersza zaczynającego się od `'@`. Domyślnie brak. |
+| `output` | `auto`, `head`, `tail`, `stderr`, `errors`, `none` | nie | Część wyjścia w wyniku: `auto` i `tail` zachowują koniec, `head` początek, `stderr` sam strumień błędów, `errors` wiersze zawierające `error`, `błąd`, `blad`, `fail`, `exception`, `traceback`, `fatal` albo `denied`, `none` sam wiersz stanu. Domyślnie `auto`. |
 | `output_filter` | string | nie | Wyrażenie regularne (do 500 znaków); wynik zawiera tylko pasujące wiersze. Pomijane przy `output: "errors"`. Domyślnie brak. |
 | `quiet_on_success` | boolean | nie | Przy kodzie wyjścia 0 zwraca sam wiersz stanu. Domyślnie `false`. |
-| `progress_regex` | string | nie | Wyrażenie regularne z grupą 1 liczbową (do 200 znaków); trafienie w wierszu wyjścia daje wpis `postęp N%` w zdarzeniach stanu. Domyślnie brak. |
+| `progress_regex` | string | nie | Wyrażenie regularne z grupą 1 liczbową (do 200 znaków); trafienie w wierszu wyjścia standardowego (nie błędów) daje wpis `postęp N%` w zdarzeniach stanu. Domyślnie brak. |
 | `desktop` | boolean | nie | Uruchamia polecenie w sesji pulpitu maszyny; potrzebne dla programu z oknem obsługiwanego przez ekran (`VmWindowsScreenshot`, `VmWindowsInput`). Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 

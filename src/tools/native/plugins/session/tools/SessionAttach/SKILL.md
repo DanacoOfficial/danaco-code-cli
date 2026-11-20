@@ -55,7 +55,7 @@ Polecenie wybiera parametr `action` (domyślnie `list`).
 | `overwrite` | boolean | nie | Zezwala na nadpisanie istniejącego pliku docelowego. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
-Polecenie `add` wymaga jednego ze źródeł: `paths`, `content_base64` albo `stream_ids`. Limity Operatora: 64 MiB na plik, 200 załączników w sesji, 1 GiB łącznie.
+Polecenie `add` wymaga jednego ze źródeł: `paths`, `content_base64` albo `stream_ids`. Limity Operatora: 64 MiB na plik (`DANACO_TOOLS_SESSION_ATTACH_MAX_BYTES`), 50 plików na wywołanie (`DANACO_TOOLS_SESSION_ATTACH_MAX_BATCH`), 200 załączników w sesji (`DANACO_TOOLS_SESSION_ATTACH_MAX_FILES`), 1 GiB łącznie (`DANACO_TOOLS_SESSION_ATTACH_MAX_TOTAL_BYTES`). `list` pokazuje ostatnie 30 załączników z wierszem `Pokazano ostatnie 30 z N.`; wynik `add` dla kilku plików skraca opis każdego pliku do dwóch wierszy.
 
 Typ pliku wynika wyłącznie z treści; rozszerzenie nazwy nie bierze udziału.
 
@@ -72,7 +72,7 @@ Typ pliku wynika wyłącznie z treści; rozszerzenie nazwy nie bierze udziału.
 
 Opis zależy od typu: tekst dostaje liczbę wierszy, zarys elementów najwyższego poziomu i pięć pierwszych niepustych wierszy (badane są pierwsze 2 MiB); archiwum ZIP i TAR liczbę pozycji i osiem pierwszych nazw; plik wykonywalny znacznik `wykonywalny`; obraz, nagranie, wideo i PDF wiersz `odczyt treści: MediaRead action=… file_path=…`. Plik z wykrytym sekretem ma znacznik `sekrety` i wiersz `wykryte sekrety: <rodzaje>`, a jego początek nie trafia do kontekstu.
 
-Kody odrzucenia pojedynczego pliku w `add`: `too_large` (ponad limit rozmiaru), `too_many` (limit liczby załączników albo plików wywołania), `quota_exceeded` (limit łączny), `not_found`, `not_file` (katalog albo inny wpis), `protected_path` (ścieżka chroniona), `stream_not_found` (strumień nie istnieje albo został odebrany).
+Kody odrzucenia pojedynczego pliku w `add` (wiersz `Odrzucono „nazwa”: kod — powód`): `too_large` (ponad limit rozmiaru), `too_many` (limit liczby załączników w sesji), `quota_exceeded` (limit łączny), `not_found`, `not_file` (katalog albo inny wpis), `protected_path` (ścieżka chroniona), `stream_not_found` (strumień nie istnieje albo został odebrany). Przekroczenie limitu plików jednego wywołania odrzuca całe wywołanie: `ERR too_many: Jedno wywołanie przyjmuje najwyżej 50 plików.`
 
 ## Przykłady
 
@@ -83,10 +83,10 @@ Wykaz załączników:
 ```
 
 ```text
-Załączniki: 3 z limitu 200, razem 130 B z 1.00 GB
-att-1 „notatki.md”: tekst plain, 38 B
+Załączniki: 3 z limitu 200, razem 129 B z 1.00 GB
+att-1 „notatki.md”: tekst plain, 51 B
 att-2 „suma.ts”: tekst plain, 63 B
-att-3 „wklejka.txt”: tekst plain, 29 B
+att-3 „wklejka.txt”: tekst plain, 15 B
 ```
 
 Opis jednego załącznika:
@@ -137,7 +137,7 @@ Zdarzenie, które agent dostaje po przyjęciu plików przez Operatora (wywołani
 ```
 
 ```text
-Operator załączył plik att-1 „notatki.md”: tekst plain, 38 B
+Operator załączył plik att-1 „notatki.md”: tekst plain, 51 B
   ścieżka: /srv/sesja/native/session/attach/files/att-1/notatki.md
   wierszy 7
   zarys: section Notatki (w. 1–6)
@@ -158,7 +158,7 @@ Usunięcie przez Operatora: podgląd i wykonanie:
 
 ```text
 PODGLĄD plan-2: do kosza sesji trafi załączników 1
-  att-1 „notatki.md”: tekst plain, 38 B
+  att-1 „notatki.md”: tekst plain, 51 B
 Wykonanie: SessionAttach action=remove plan_id=plan-2
 ```
 
@@ -182,7 +182,8 @@ Przywrócenie: narzędzie Undo dla operacji op-2.
 
 ## Pułapki i typowe błędy
 
-- `ERR operator_required: Polecenie add wymaga roli Operatora.` — agent nie przyjmuje ani nie usuwa załączników; odrzucenie następuje w potwierdzeniu, bez zadania.
+- `ERR operator_required: Polecenie add wymaga roli Operatora.` (tak samo `remove`) — agent nie przyjmuje ani nie usuwa załączników; odrzucenie następuje w potwierdzeniu, bez zadania.
+- `ERR invalid_argument: Polecenie add wymaga parametru paths, content_base64 albo stream_ids.`; `Polecenie remove wymaga parametru attachment_ids albo plan_id.`
 - `ERR invalid_argument: attachment_id: wymagane` — `show` bez identyfikatora; `Podgląd polecenia export wymaga parametrów attachment_id i target.` — `export` bez celu.
 - `ERR not_found: Załącznik att-9 nie istnieje.` — identyfikatory podaje `list`.
 - `ERR exists: Plik docelowy już istnieje: …` — nadpisanie wymaga nowego podglądu z `overwrite=true`.

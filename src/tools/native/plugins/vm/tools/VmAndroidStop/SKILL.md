@@ -56,12 +56,12 @@ wykonanie: plan_id=plan-1
 Wykonanie planu z pobraniem wyników:
 
 ```json
-{"plan_id": "plan-1", "get_paths": ["wynik"], "target_dir": "/srv/projekt/koniec"}
+{"plan_id": "plan-1", "get_paths": ["/sdcard/Download/wynik"], "target_dir": "/srv/projekt/koniec"}
 ```
 
 ```text
 zatrzymano android/abcd1234 po 2 min 5 s
-pobrano 2 plików (81 B) do /srv/projekt/koniec
+pobrano 2 plików (24 B) do /srv/projekt/koniec
 ```
 
 Ten sam plan po raz drugi:
@@ -89,8 +89,8 @@ ERR plan_used: Plan plan-1 został już wykonany. Wykonaj podgląd ponownie.
 - `ERR plan_stale: Plan plan-N jest nieaktualny: pliki maszyny zmieniły się po podglądzie.` — wykonaj podgląd ponownie. W puli `android` ten błąd nie występuje, bo wykazu nie ma.
 - `ERR plan_used: Plan plan-N został już wykonany.` — plan jest jednorazowy. Błąd pobrania `get_paths` albo brak `target_dir` (`ERR invalid_argument: Pole get_paths wymaga pola target_dir.`) nie zużywa planu: popraw wywołanie i powtórz je z tym samym `plan_id`.
 - `ERR plan_mismatch: Plan plan-N dotyczy sesji android/<sesja>.` — `vm_session` różni się od sesji z podglądu.
-- `ERR plan_not_found: Brak planu plan-N.` — identyfikator spoza tej sesji Code CLI.
-- `ERR invalid_argument: Pole target_dir nie może być puste.` — `get_paths` bez `target_dir`.
+- `ERR plan_not_found: Brak planu plan-N. Wykonaj podgląd, aby otrzymać identyfikator planu.` — identyfikator spoza tej sesji Code CLI.
+- Podgląd nie sprawdza, czy sesja istnieje: plan powstaje także dla nazwy `vm_session` bez działającej maszyny; nazwę sesji sprawdź wcześniej przez `VmAndroidStatus`.
 - `EXIT 1 …` z komunikatem klienta — maszyna nie została zatrzymana, a plan jest zużyty; sprawdź `VmAndroidStatus`.
 - Ścieżki `get_paths` są ścieżkami urządzenia, jak w `VmAndroidGet`.
 - `ERR invalid_argument: Pole idle_stop dotyczy wyłącznie sesji uruchomionej z ttl_min.` — do zwykłego zatrzymania nie podawaj `idle_stop`.

@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`Lsp` odpowiada na pytania o znaczenie kodu: gdzie symbol jest zdefiniowany, gdzie jest używany, jaki ma typ i sygnaturę, jakie błędy zgłasza kompilator w pliku. Korzysta z serwera języka utrzymywanego w puli między wywołaniami, a bez serwera, przy jego błędzie albo po limicie czasu zwraca wynik analizy lokalnej. Pierwszy wiersz wyniku podaje licznik, źródło w nawiasie (nazwa serwera albo `index`, `text`, `outline`, `syntax`) i korzeń projektu; dalsze wiersze mają ścieżki względne wobec korzenia, wiersze i kolumny liczone od 1. Narzędzie niczego nie zapisuje.
+`Lsp` odpowiada na pytania o znaczenie kodu: gdzie symbol jest zdefiniowany, gdzie jest używany, jaki ma typ i sygnaturę, jakie błędy zgłasza kompilator w pliku. Korzysta z serwera języka utrzymywanego w puli między wywołaniami, a bez serwera, przy jego błędzie albo po limicie czasu zwraca wynik analizy lokalnej. Pierwszy wiersz wyniku podaje licznik i źródło w nawiasie (nazwa serwera albo `index`, `text`, `outline`, `syntax`); dalsze wiersze mają ścieżki względne wobec korzenia projektu (korzeń i ścieżki bezwzględne podaje `format: "json"`), wiersze i kolumny liczone od 1. Narzędzie niczego nie zapisuje.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -110,7 +110,7 @@ Diagnostyka pliku po edycji:
 
 ```text
 diagnostyka: błędy 1 w 1 plikach (typescript-language-server)
-E src/app.ts:8:7 Type 'string' is not assignable to type 'number'. [2322]
+E src/app.ts:8:14 Type 'string' is not assignable to type 'number'. [2322]
 ```
 
 Sygnatura i dokumentacja:
@@ -171,14 +171,62 @@ wywołania total: 2; wołający 2, wołani 0 (typescript-language-server)
 ← module tests math.test.ts tests/math.test.ts:1
 ```
 
-Stan puli serwerów:
+Implementacje interfejsu:
+
+```json
+{ "operation": "implementations", "symbol": "Shape" }
+```
+
+```text
+implementacje: 1 (typescript-language-server)
+src/math.ts:12:14 export class Square implements Shape {
+```
+
+Akcje kodu dla wiersza (wykaz bez wykonania):
+
+```json
+{ "operation": "code_actions", "file": "src/app.ts", "line": 8 }
+```
+
+```text
+akcje kodu: 4 (typescript-language-server) w src/app.ts:8
+refactor.rewrite.export.default: Convert named export to default export
+refactor.move.newFile: Move to a new file
+refactor.extract.function: Extract to function in module scope
+refactor.extract.constant: Extract to constant in enclosing scope
+```
+
+Odwołania po przekroczeniu limitu serwera (wynik analizy lokalnej):
+
+```json
+{ "operation": "references", "symbol": "total", "timeout_s": 0.05 }
+```
+
+```text
+odwołania do total: 5 w 3 plikach; definicja 1, import 2, użycie 1, test 1 (text; serwer typescript-language-server przekroczył limit czasu, wynik z analizy lokalnej)
+src/app.ts [2]
+  1 [imp] import { Square, total } from "./math.ts";
+```
+
+Postać strukturalna z wybranymi polami:
+
+```json
+{ "operation": "definition", "symbol": "total", "format": "json", "fields": ["path", "line"] }
+```
+
+```text
+{"analysis":"typescript-language-server","root":"/srv/app","count":1,"items":[{"path":"/srv/app/src/math.ts","line":2}]}
+```
+
+Stan puli serwerów po kilku wywołaniach:
 
 ```json
 { "operation": "servers" }
 ```
 
 ```text
-serwery języka: aktywne 0 (limit 4, wygaszenie po 600 s bezczynności)
+serwery języka: aktywne 1 (limit 4, wygaszenie po 600 s bezczynności)
+typescript-language-server /srv/app pid 291640 gotowy, wywołań 11, bezczynny 0 s
 dostępne: python pyright-langserver; typescript typescript-language-server; javascript typescript-language-server; go gopls; rust rust-analyzer; c clangd; cpp clangd
 ```
 
@@ -195,15 +243,19 @@ dostępne: python pyright-langserver; typescript typescript-language-server; jav
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: operation: wymagane` — każde wywołanie podaje `operation`.
-- `ERR invalid_argument: Operacja wymaga parametru file albo symbol.` oraz `Operacja diagnostics wymaga file, files albo changed=true.`
+- `ERR invalid_argument: Operacja wymaga parametru file albo symbol.` oraz `Operacja diagnostics wymaga file, files albo changed=true.`; `changed: true` bez zmian w sesji daje wynik `diagnostyka: brak plików zmienionych w sesji`.
 - `ERR symbol_not_found: Nie znaleziono definicji symbolu X.` — sprawdź nazwę w `SearchCode` albo podaj `file`, `line` i `column`.
 - `ERR symbol_ambiguous: Symbol X ma N definicje: …` — podaj `file` albo nazwę z kontenerem (`Kontener.nazwa`).
 - `ERR unsupported_language: Nieobsługiwane rozszerzenie pliku …` — podaj `language`; pliki dokumentacji nie mają symboli.
-- `ERR invalid_argument: line: plik … ma mniej niż 99 wierszy.` — pozycja poza plikiem.
 - `ERR unavailable: Operacja type_definition wymaga serwera języka …` — `type_definition` i `code_actions` nie mają analizy lokalnej.
-- `ERR unreadable` — plik nie istnieje, jest binarny albo przekracza limit rozmiaru (1 MiB).
+- `ERR unreadable: Nie można odczytać pliku <ścieżka>.` — plik nie istnieje, jest binarny albo przekracza limit rozmiaru (1 MiB, `DANACO_TOOLS_LSP_FILE_BYTES_MAX`).
 - Źródło `index`, `text` albo `outline` w pierwszym wierszu oznacza wynik przybliżony; do decyzji o zmianie w wielu plikach ponów wywołanie, gdy serwer się rozgrzeje.
+
+## Dalsze komunikaty i uwagi
+
 - `column` bez podania wskazuje pierwszy identyfikator wiersza, często słowo kluczowe; dla symbolu w środku wiersza podaj `column` albo `symbol`.
+- `ERR invalid_argument: line: plik … ma mniej niż 99 wierszy.` — pozycja poza plikiem.
+- Operator ustawia `DANACO_TOOLS_LSP_SERVERS` (dozwolone serwery, `off` wyłącza), `…_TIMEOUT_S` (20), `…_TIMEOUT_MAX_S` (120), `…_MAX_SERVERS` (4), `…_IDLE_S` (600).
 - `rename` niczego nie zmienia: zapis wykonuje `CodeRename`.
 
 ## Narzędzia powiązane

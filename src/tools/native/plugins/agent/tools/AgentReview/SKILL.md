@@ -72,12 +72,12 @@ Reguły werdyktu:
 | Element | Reguła |
 |---|---|
 | waga ustalenia | kara wagi (40, 20, 8, 3, 0) × pewność (domyślnie 0,8) × (1 + 0,25 × liczba dodatkowych recenzentów zgłaszających to samo) |
-| łączenie ustaleń | ten sam plik i ten sam wiersz albo ten sam plik, bliskie wiersze i podobny tytuł; ustalenie połączone bierze najwyższą wagę i dostaje dopisek `(×N)` |
+| łączenie ustaleń | ten sam plik i ten sam wiersz albo ten sam plik, wiersze odległe najwyżej o 3 (albo ustalenie bez numeru wiersza) i podobny tytuł; ustalenie połączone bierze najwyższą wagę i dostaje dopisek `(×N)` |
 | ocena punktu listy | 100 minus suma wag ustaleń punktu, nie mniej niż 0 |
 | ocena łączna | średnia ocen punktów ważona `weights` |
 | `REJECT` | ustalenie `critical` o pewności co najmniej 0,5 |
 | `REQUEST_CHANGES` | ustalenie o wadze co najmniej `block_on`, ocena recenzenta `fail` albo ocena łączna poniżej `min_score` |
-| `INCOMPLETE` | brak oceny któregokolwiek recenzenta przy braku ustaleń blokujących |
+| `INCOMPLETE` | brak oceny któregokolwiek recenzenta przy braku ustaleń blokujących i ocen `fail`; ma pierwszeństwo przed progiem `min_score`, który nie jest wtedy sprawdzany |
 | `APPROVE_WITH_COMMENTS` | pozostały ustalenia inne niż `info` |
 | `APPROVE` | brak ustaleń albo wyłącznie `info` |
 
@@ -145,16 +145,22 @@ review-2 request_changes 91/100 ustaleń 1 — pliki: 1
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Parametry revision, staged wykluczają się.` — podaj jeden cel przeglądu.
-- `ERR invalid_argument: Niepoprawna nazwa rewizji: -x.` — nazwa zaczyna się od myślnika albo zawiera znaki spoza nazw git.
 - `ERR nothing_to_review: Brak zmian do przeglądu: zmiany drzewa roboczego względem HEAD.` — drzewo jest czyste; wskaż `revision`, `files` albo `number`.
 - `ERR no_worktree: Agent #2 nie ma własnego worktree.` — użyj przeglądu drzewa roboczego bez `number`.
-- `ERR agent_not_found: Brak agenta #9 w tej sesji.`
+- `ERR nothing_to_review: Brak zmian do przeglądu: rewizja HEAD.` — także dla pierwszej rewizji repozytorium (bez rodzica), której `revision` nie obejmuje; przejrzyj jej pliki przez `files`. `ERR not_found: Brak pliku: …` — plik z `files` nie istnieje.
 - `ERR panel_too_large: Panel liczy 15 recenzentów, limit Operatora 10.` — zmniejsz `panel_size` albo `checklist`.
-- `ERR review_not_found: Brak przeglądu review-9.` — identyfikatory podaje `list`.
 - `ERR too_large` — materiał ponad limit; zawęź przegląd przez `files` albo `revision`.
 - Ustalenia dwóch punktów listy w tym samym wierszu pliku są łączone w jedno, także gdy opisują różne problemy; pełne raporty recenzentów są w `report.json`.
 - Filtry polecenia `show` zawężają wykaz ustaleń, nie zmieniają decyzji ani oceny w pierwszym wierszu.
 - Pełna lista z `panel_size: 1` to pięciu agentów; koszt ogranicza `checklist` i `budget_usd`.
+
+## Pozostałe komunikaty błędów
+
+Komunikaty rzadziej spotykane; każdy kończy wywołanie bez uruchomienia recenzentów.
+
+- `ERR invalid_argument: Niepoprawna nazwa rewizji: -x.` — nazwa zaczyna się od myślnika albo zawiera znaki spoza nazw git.
+- `ERR agent_not_found: Brak agenta #9 w tej sesji.`
+- `ERR review_not_found: Brak przeglądu review-9.` — identyfikatory podaje `list`.
 
 ## Narzędzia powiązane
 

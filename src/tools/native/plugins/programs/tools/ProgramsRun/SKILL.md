@@ -59,7 +59,9 @@ Zależności i znaczenie wartości:
 - `max_mem_mb` i `max_cpu_s` ograniczają każdy proces polecenia osobno, nie sumę procesów.
 - Dwa pliki wejściowe o tej samej nazwie z różnych katalogów kończą wywołanie błędem `ERR invalid_argument: … nazwy muszą być różne; powtórzone: …`.
 - Domyślnie działa jedno uruchomienie naraz; liczbę równoległych uruchomień ustala Operator.
-- Pusty katalog wyników założony domyślnie jest usuwany, a wiersz stanu nie podaje wtedy ścieżki; katalog z `results_dir` zostaje zawsze.
+- Pusty katalog wyników założony domyślnie jest usuwany (razem z pustym katalogiem `nexus-results`), a wiersz stanu nie podaje wtedy ścieżki; katalog z `results_dir` zostaje zawsze.
+- Niepoprawne `progress_regex` daje `ERR invalid_argument: Niepoprawne progress_regex: …`, a katalog wyników, którego nie da się założyć, `ERR results_dir: Nie można założyć katalogu wyników …`; oba przed uruchomieniem polecenia.
+- Kontrolę kart ustawia Operator zmienną `DANACO_TOOLS_PROGRAMS_CARD_GATE`: `block` (domyślnie), `warn` (polecenie rusza, a wynik dostaje wiersz `karty nieodczytane: …`) albo `off`.
 
 ## Przykłady
 
@@ -105,8 +107,8 @@ To samo wywołanie powtórzone bez zmian: plik wynikowy w katalogu wyników.
 ```
 
 ```text
-EXIT 0 · 0,0 s · 1 plik 56 B → /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/projekt/wynik
-sciezki.txt 56 B
+EXIT 0 · 0,0 s · 1 plik 57 B → /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/wynik
+sciezki.txt 57 B
 ```
 
 Ponowny zapis do katalogu z zawartością bez `replace`:
@@ -116,7 +118,7 @@ Ponowny zapis do katalogu z zawartością bez `replace`:
 ```
 
 ```text
-ERR results_exist: Katalog wyników /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/projekt/wynik zawiera 1 poz. Podaj replace=true (poprzednia zawartość trafi do kosza sesji) albo inny results_dir.
+ERR results_exist: Katalog wyników /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/wynik zawiera 1 poz. Podaj replace=true (poprzednia zawartość trafi do kosza sesji) albo inny results_dir.
 ```
 
 Zastąpienie wyników z kontrolą plików: brakuje pliku pasującego do `*.csv`, a poprzednia zawartość jest w koszu sesji:
@@ -162,7 +164,7 @@ Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["/danaco-nexus
 !!!
 ```
 
-To samo polecenie z potwierdzeniem w `intended`: zmiana wykonana, jej cofnięcie umożliwia `Undo`:
+To samo polecenie z potwierdzeniem w `intended`, gdy plik celu już istnieje i jego treść się zmienia: zmiana wykonana, jej cofnięcie umożliwia `Undo` (cel nowy albo niezmieniony nie daje wiersza `zmiany poza katalogiem wyników`):
 
 ```json
 {
@@ -214,7 +216,7 @@ stan.json 21 B
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pełne wyjście polecenia w plikach sesji.
 - Kontrole przed startem (czekanie, przydział profilu, pliki wejściowe, karty, alarm, katalog wyników, zgoda) odrzucają wywołanie bez uruchomienia polecenia.
 - Karta: program bez odczytanej karty wstrzymuje pierwsze wywołanie (`ERR card_required`), a wynik zawiera kartę skróconą i zapisuje ją jako odczytaną.
-- Alarm (dwa kroki): polecenie zmieniające albo usuwające pliki poza `$OUTPUT_DIR` rusza dopiero po powtórzeniu celów w `intended`; istniejące cele dostają migawkę, a zmianę cofa `Undo`.
+- Alarm (dwa kroki): polecenie zmieniające albo usuwające pliki poza `$OUTPUT_DIR` rusza dopiero po powtórzeniu celów w `intended`; istniejące cele dostają migawkę, a zmianę ich treści cofa `Undo`.
 - Katalog wyników z zawartością wymaga `replace: true`; poprzednia zawartość trafia do kosza sesji (`Undo`).
 - Uruchomienia czekają w kolejce zadań ciężkich (stan `w kolejce zadań ciężkich: N`); zatrzymanie kończy polecenie także na serwerze programów.
 

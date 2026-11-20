@@ -52,7 +52,7 @@ Polecenie wybiera parametr `action`; domyślne to `last`.
 | `deleted` | boolean | `list` | Zawęża wykaz do operacji z usunięciami (zawartość kosza sesji). Domyślnie `false`. |
 | `max_chars` | integer | wszystkie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
-Wiersz wykazu: `op-N godzina narzędzie plik-albo-liczba-plików [stan] — opis`. Stany: `[cofnięta: op-M]`, `[częściowo cofnięta: op-M]`, `[wycofana samoczynnie]`.
+Wiersz wykazu: `op-N godzina narzędzie plik-albo-liczba-plików [stan] — opis`; wykaz dłuższy niż `limit` kończy wiersz `… oraz N starszych (parametr limit)`. Stany: `[cofnięta: op-M]`, `[częściowo cofnięta: op-M]`, `[wycofana samoczynnie]`.
 
 Skutek cofnięcia według rodzaju zmiany pliku: plik zmieniony — `przywrócenie treści`; plik utworzony — `usunięcie do kosza sesji`; plik usunięty — `przywrócenie z kosza sesji`.
 
@@ -86,11 +86,11 @@ op-1 22:42:19 Write /srv/app/NOTES.md — zapis plików: 1
 Cofnięcie wskazanej operacji (jeden plik, zmiana treści — wykonanie od razu):
 
 ```json
-{ "action": "operation", "operation_id": "op-2" }
+{ "action": "operation", "operation_id": "op-6" }
 ```
 
 ```text
-op-7: cofnięto op-2, plików 1
+op-7: cofnięto op-6, plików 1
   przywrócenie treści /srv/app/conf.yaml
 ```
 
@@ -176,6 +176,7 @@ op-5: cofnięto op-2, plików 1
 - Operacja ze stanem `[wycofana samoczynnie]` została już przywrócona przez kontrolę po zapisie; nie wymaga cofania.
 - `file` cofa cały łańcuch zmian pliku od `since`, także zmiany poprawne; pojedynczą zmianę cofa `operation`.
 - Pusty wykaz ma treść `Brak operacji w tej sesji.`
+- Cofnięcie zmienia plik po ostatnim odczycie: kolejna zmiana narzędziem `Edit` albo `Write` bez ponownego odczytu daje `ERR stale: Plik zmienił się po odczycie`; odczytaj plik narzędziem `Read` po cofnięciu.
 
 ## Narzędzia powiązane
 

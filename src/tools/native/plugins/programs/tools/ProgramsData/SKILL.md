@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`ProgramsData` jest wykazem programów kategorii `data` katalogu programów (132 programów w 11 podkategoriach w chwili opisu): przetwarzanie tekstu wiersz po wierszu w potokach, dane strukturalne JSON, YAML i CSV, dane powiązane RDF, PostgreSQL 18 z kopiami, replikacją i diagnostyką, pozostałe bazy i wyszukiwarki, analiza i raporty, dane geograficzne oraz pobieranie danych ze stron. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
+`ProgramsData` jest wykazem programów kategorii `data` katalogu programów (132 programy w 11 podkategoriach w chwili opisu): przetwarzanie tekstu wiersz po wierszu w potokach, dane strukturalne JSON, YAML i CSV, dane powiązane RDF, PostgreSQL 18 z kopiami, replikacją i diagnostyką, pozostałe bazy i wyszukiwarki, analiza i raporty, dane geograficzne oraz pobieranie danych ze stron. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
 
 ## Kiedy używać, a kiedy innego narzędzia
 

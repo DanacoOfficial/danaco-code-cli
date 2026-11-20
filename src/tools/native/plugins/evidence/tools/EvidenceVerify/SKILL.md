@@ -49,7 +49,7 @@ Ocenia aktualność dowodów i spełnienie `done_when`.
 | `execute` | boolean | nie | Gdy kryterium z poleceniem nie ma aktualnego dowodu, wykonuje polecenie i zapisuje nowy dowód `ev-N.M` z twierdzeniem `done_when: <polecenie>`. Wartość `false` wyłącza wykonanie. Domyślnie `true`. |
 | `path` | string | nie | Katalog wykonania poleceń kryteriów. Domyślnie katalog roboczy. |
 
-Kryteria: `{command, expect_exit}` spełnia aktualny dowód o identycznym poleceniu i kodzie, a przy jego braku wykonanie polecenia; `{evidence}` spełnia aktualny dowód o tej nazwie albo identyfikatorze; kryterium opisowe (zwykły tekst) jest niesprawdzalne maszynowo. Werdykt: `SPEŁNIONE` (wszystkie kryteria spełnione), `NIESPEŁNIONE` (kryterium sprawdzalne niespełnione), `NIEPEŁNE` (brak kryteriów albo kryteria opisowe).
+Kryteria: `{command, expect_exit}` spełnia najnowszy dowód o identycznym poleceniu i kodzie (dowód innego zadania się nie liczy; dowód bez zadania liczy się dla każdego), o ile jest aktualny, a w przeciwnym razie wykonanie polecenia; `{evidence}` spełnia aktualny dowód o tej nazwie albo identyfikatorze; kryterium opisowe (zwykły tekst) jest niesprawdzalne maszynowo. Werdykt: `SPEŁNIONE` (wszystkie kryteria spełnione), `NIESPEŁNIONE` (kryterium sprawdzalne niespełnione), `NIEPEŁNE` (brak kryteriów albo kryteria opisowe).
 
 ### `refresh`
 
@@ -108,7 +108,20 @@ Odświeżenie dowodu o nazwie `testy`:
 
 ```text
 odświeżono 1 z 1 nieaktualnych (sprawdzono 1), niepotwierdzone 0
-ev-2 → ev-15 POTWIERDZONY „testy modułu suma przechodzą”
+ev-2 → ev-9 POTWIERDZONY „testy modułu suma przechodzą”
+```
+
+Odświeżenie wszystkich pozostałych dowodów (dowód niepotwierdzony jest wykonywany ponownie, dowód z `reference` pomijany):
+
+```json
+{ "action": "refresh" }
+```
+
+```text
+odświeżono 2 z 3 nieaktualnych (sprawdzono 4), niepotwierdzone 1
+ev-5 → ev-10 NIEPOTWIERDZONY: kod 1 | wyjście: $DANACO_SESSION/native/work/work-10.7.stdout „plik budowy istnieje”
+ev-4 → ev-10.1 POTWIERDZONY „kod nie zawiera starej nazwy”
+ev-3 pominięty: dowód wskazuje rekord run-1; ponów źródło i zapisz dowód
 ```
 
 Kryterium bez wykonywania polecenia:
@@ -142,7 +155,8 @@ BRAK polecenie „bun test” → kod 0: brak aktualnego dowodu
 - `{ "command": "bun test" }` nie jest spełnione przez dowód polecenia `bun test src`: brzmienie musi być identyczne.
 - `ev-3 pominięty: dowód wskazuje rekord run-1; ponów źródło i zapisz dowód` — `refresh` nie odtwarza dowodów z `reference`.
 - Każda zmiana pliku w zakresie dowodu czyni go nieaktualnym, także zmiana komentarza; utworzenie rewizji git bez zmiany treści odcisku nie zmienia.
-- Kryterium opisowe zawsze daje `NIEPEŁNE`; do werdyktu `SPEŁNIONE` kryteria muszą mieć postać `{command}` albo `{evidence}`.
+- Kryterium opisowe daje `NIEPEŁNE` (albo `NIESPEŁNIONE`, gdy inne kryterium jest niespełnione); do werdyktu `SPEŁNIONE` kryteria muszą mieć postać `{command}` albo `{evidence}`.
+- Filtr bez trafień daje błąd `dowody: aktualne 0, nieaktualne 0, niepotwierdzone 0 (brak dowodów spełniających filtr)`.
 
 ## Narzędzia powiązane
 

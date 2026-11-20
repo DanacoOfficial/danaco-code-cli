@@ -41,6 +41,8 @@ Polecenie wybiera parametr `action` (domyślnie `render`). Żaden parametr nie j
 | `activity` | zdarzenia dziennika od najnowszego | `statuses`, `tools`, `limit`, `cursor` |
 | `export` | zapisuje raport jako `report.md`, `report.html` albo `report.json` | `items`, `title`, `summary`, `export_format` |
 
+Plik raportu nosi nazwę `report.<format>` dla `scope: "session"`, a `report-today.<format>` i `report-all.<format>` dla pozostałych zakresów. `scope: "today"` liczy od północy UTC; `today` i `all` czytają wszystkie katalogi sesji w katalogu nadrzędnym bieżącej sesji albo w katalogu ze zmiennej Operatora `DANACO_TOOLS_SESSION_SESSIONS_DIR`.
+
 Parametry wspólne (`scope` i `since` przyjmują polecenia `render`, `show`, `stats`, `activity` i `export`; `add` i `config` je odrzucają):
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
@@ -57,7 +59,7 @@ Parametry poleceń:
 
 | Parametr | Typ | Polecenia | Opis i wartość domyślna |
 |---|---|---|---|
-| `items` | array<object> | `render`, `add`, `export` | Wpisy `{kind, text, ref}`: `kind` to `done`, `problem`, `decision` albo `next`; `text` wymagany; `ref` opcjonalny (identyfikator dowodu, zadania, operacji albo ścieżka). Wpis z `ref` równym identyfikatorowi dowodu dostaje w raporcie dopisek z werdyktem. Limity Operatora: 50 wpisów na wywołanie, `text` do 500 znaków, `ref` do 200. Wpis powtórzony jest pomijany. Domyślnie brak. |
+| `items` | array<object> | `render`, `add`, `export` | Wpisy `{kind, text, ref}`: `kind` to `done`, `problem`, `decision` albo `next`; `text` wymagany; `ref` opcjonalny (identyfikator dowodu, zadania, operacji albo ścieżka). Wpis z `ref` równym identyfikatorowi dowodu dostaje w raporcie dopisek z werdyktem. Limity Operatora: 50 wpisów na wywołanie, `text` do 500 znaków, `ref` do 200 (zmienne `DANACO_TOOLS_SESSION_ITEMS_PER_CALL`, `ITEM_TEXT_MAX`, `ITEM_REF_MAX`). Wpis powtórzony jest pomijany; treść przypominająca sekret jest maskowana przed zapisem. Domyślnie brak. |
 | `title` | string | `render`, `add`, `export` | Tytuł raportu zapisywany przed wykonaniem polecenia; dłuższy od limitu Operatora (domyślnie 120 znaków) jest odrzucany. Domyślnie bez zmiany. |
 | `summary` | string | `render`, `add`, `export` | Streszczenie raportu; dłuższe od limitu Operatora (domyślnie 600 znaków) jest odrzucane. Domyślnie bez zmiany. |
 | `unchanged_since` | string | `render` | Etag poprzedniego raportu, 6–64 znaków; zgodny daje `bez zmian etag=…` i wiersz pliku. Domyślnie brak. |
@@ -69,10 +71,12 @@ Parametry poleceń:
 
 ## Przykłady
 
+Wyniki pochodzą z sesji po zapisie pliku narzędziem `Write` (`op-1`) i poleceniu `Bash` zakończonym kodem 3 (`work-2`).
+
 Dopisanie wpisów i tytułu:
 
 ```json
-{ "action": "add", "title": "Próba raportu", "items": [{ "kind": "done", "text": "Dodano test odczytu" }, { "kind": "problem", "text": "Polecenie kończy się kodem 3", "ref": "work-3" }] }
+{ "action": "add", "title": "Próba raportu", "items": [{ "kind": "done", "text": "Dodano test odczytu" }, { "kind": "problem", "text": "Polecenie kończy się kodem 3", "ref": "work-2" }] }
 ```
 
 ```text
@@ -86,13 +90,13 @@ Raport z dopisaniem następnego kroku w tym samym wywołaniu:
 ```
 
 ```text
-raport: wykonane 2, problemy 2, następne 1, zmiany 1 | etag=3fdff1d77989
+raport: wykonane 2, problemy 2, następne 1, zmiany 1 | etag=78729cd7928e
 plik: $DANACO_SESSION/native/session/report/report.md
 [problemy] Bash error ×1
 [następne] Naprawić polecenie
-[wykonane] Wywołania narzędzi: Stat ×1, Write ×1
-[zmiany] op-1 Write: plików 1 +1 −0 — zapis plików: 1 [/danaco-nexus/danaco-cache/accounts/danaco-official/tmp/sess-pl…
-[problemy] Polecenie kończy się kodem 3 [work-3]
+[wykonane] Wywołania narzędzi: Write ×1
+[zmiany] op-1 Write: plików 1 +1 −0 — zapis plików: 1 [/danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-…
+[problemy] Polecenie kończy się kodem 3 [work-2]
 ```
 
 Statystyki narzędzi:
@@ -102,8 +106,8 @@ Statystyki narzędzi:
 ```
 
 ```text
-events=8 errors=1 exited=1 czas=0ms
-narzędzia: Report 5× 5ms 997zn; Bash 1× 9ms 63zn błędy 1; Stat 1× 4ms 118zn; Write 1× 6ms 124zn
+events=6 errors=1 exited=1 czas=0ms
+narzędzia: Report 4× 5ms 625zn; Bash 1× 14ms 63zn błędy 1; Write 1× 8ms 122zn
 wpisy: done 1, problem 1, next 1
 ```
 
@@ -114,10 +118,10 @@ Dziennik: trzy ostatnie zdarzenia oraz zadania zakończone kodem różnym od zer
 ```
 
 ```text
-zdarzenia 3 z 9 | cursor=2026-11-19T22:38:39Z#17
-22:38:39 Report.stats ok 1ms 164zn work-9
-22:38:39 Report.render ok 1ms 399zn work-8
-22:38:39 Report.render ok 3ms 399zn work-7
+zdarzenia 3 z 7 | cursor=2026-11-20T01:17:53Z#16
+01:17:53 Report.stats ok 1ms 146zn work-7
+01:17:53 Report.show ok 0ms 157zn work-6
+01:17:53 Report.render ok 3ms 390zn work-5
 ```
 
 ```json
@@ -126,7 +130,7 @@ zdarzenia 3 z 9 | cursor=2026-11-19T22:38:39Z#17
 
 ```text
 zdarzenia 1 z 1
-22:38:39 Bash error 9ms 63zn work-3 exit=3
+01:17:53 Bash error 14ms 63zn work-2 exit=3
 ```
 
 Eksport do pliku JSON:
@@ -136,8 +140,21 @@ Eksport do pliku JSON:
 ```
 
 ```text
-raport: wykonane 2, problemy 2, następne 1, zmiany 1 | etag=3fdff1d77989
-plik: $DANACO_SESSION/native/session/report/report.json (889 zn.)
+raport: wykonane 2, problemy 2, następne 1, zmiany 1 | etag=78729cd7928e
+plik: $DANACO_SESSION/native/session/report/report.json (891 zn.)
+```
+
+Wpisy ręczne z numerami:
+
+```json
+{ "action": "show" }
+```
+
+```text
+wpisy 3: done 1, problem 1, next 1 | Próba raportu
+1 [done] Dodano test odczytu
+2 [problem] Polecenie kończy się kodem 3 [work-2]
+3 [next] Naprawić polecenie
 ```
 
 ## Zasady działania
@@ -154,7 +171,7 @@ plik: $DANACO_SESSION/native/session/report/report.json (889 zn.)
 - `ERR invalid_argument: Polecenie add wymaga items, title albo summary.` — `add` bez treści; podaj co najmniej jedno z pól.
 - `ERR invalid_argument: Pole since musi mieć postać RRRR-MM-DD albo RRRR-MM-DDTGG:MM:SSZ.` — `since` nie przyjmuje minut wstecz ani słów (`30m`, `wczoraj`).
 - `ERR invalid_argument: Pole cursor nie pochodzi z wyniku polecenia activity.` — kursor przepisuje się dosłownie z wiersza `zdarzenia N z M | cursor=…`.
-- `ERR invalid_argument: Jedno wywołanie przyjmuje najwyżej 50 wpisów.` oraz `Wpis wymaga kind (…) i text do 500 znaków.` — limity Operatora są niższe niż granice schematu (500 wpisów, tytuł 2000, streszczenie 10000 znaków).
+- `ERR invalid_argument: Jedno wywołanie przyjmuje najwyżej 50 wpisów.`, `Wpis wymaga kind (…) i text do 500 znaków.`, `Pole ref wpisu przyjmuje najwyżej 200 znaków.`, `Pole title przyjmuje najwyżej 120 znaków.`, `Pole summary przyjmuje najwyżej 600 znaków.` — limity Operatora są niższe niż granice schematu (500 wpisów, tytuł 2000, streszczenie 10000 znaków).
 - `ERR disabled: Narzędzie Report jest wyłączone przez Operatora.` i `ERR permission_denied: Brak zgody na zapis raportu poza katalogiem sesji` — decyzje Operatora; agent ich nie znosi.
 - Ten sam wpis podany drugi raz nie powstaje ponownie: wynik to `dodano 0, pominięto powtórzone 1; razem 2`.
 - `ERR invalid_argument: unchanged_since: nieznane pole` — parametr spoza polecenia jest odrzucany w potwierdzeniu: `unchanged_since` działa tylko w `render`, `export_format` tylko w `export`. Etag raportu jest inny niż etag pulpitu `Status`.

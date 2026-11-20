@@ -94,7 +94,7 @@ Zarys notatnika:
 ```
 
 ```text
-komórek 3 etag=79b790ad6dcc
+komórek 3 etag=8a002a1bd569
 0 markdown id=intro 2L | # Analiza
 1 code id=load 2L out:1 | data = [1, 2, 3]
 2 code id=calc 2L | total = sum(data)
@@ -107,7 +107,7 @@ Pełne źródło jednej komórki z wyjściem tekstowym:
 ```
 
 ```text
-komórek 3 pokazano 1 etag=79b790ad6dcc
+komórek 3 pokazano 1 etag=8a002a1bd569
 1 code id=load 2L out:1
 data = [1, 2, 3]
 print(len(data))
@@ -121,7 +121,7 @@ Nowa treść komórki:
 ```
 
 ```text
-OK /srv/app/nb.ipynb +11 -1 sha=902f9c7db663 op=op-1 komórek=1
+OK /srv/app/nb.ipynb +1 -1 sha=f02ee342fd29 op=op-1 komórek=1
   replace 2 code id=calc 2L | total = sum(data)
 ```
 
@@ -160,8 +160,8 @@ Usunięcie komórki w dwóch krokach:
 
 ```text
 plan-3: komórek 1, usuwane wiersze źródła 2; nic nie zapisano — wykonanie: action=apply plan_id=plan-3
-POZOSTAŁE UŻYCIA nazw usuniętych definicji: data — komórki 0
-  delete 0 code id=load 2L | data = [1, 2, 3]
+POZOSTAŁE UŻYCIA nazw usuniętych definicji: data — komórki 1
+  delete 1 code id=load 2L out:1 | data = [1, 2, 3]
 ```
 
 ```json
@@ -169,9 +169,9 @@ POZOSTAŁE UŻYCIA nazw usuniętych definicji: data — komórki 0
 ```
 
 ```text
-OK /srv/app/b.ipynb +0 -11 sha=6fb4536cb757 op=op-2 komórek=1
-POZOSTAŁE UŻYCIA nazw usuniętych definicji: data — komórki 0
-  delete 0 code id=load 2L | data = [1, 2, 3]
+OK /srv/app/b.ipynb +0 -19 sha=5a7c75a94f46 op=op-2 komórek=1
+POZOSTAŁE UŻYCIA nazw usuniętych definicji: data — komórki 1
+  delete 1 code id=load 2L out:1 | data = [1, 2, 3]
 ```
 
 Zamiana nazwy we wszystkich komórkach — podgląd:
@@ -193,9 +193,9 @@ Seria operacji w jednym zapisie — podgląd:
 ```
 
 ```text
-plan-4: komórek 2; nic nie zapisano — wykonanie: action=apply plan_id=plan-4
-  insert 0 markdown id=68bcc52b 1L | Wstęp
-  replace 5 code id=calc 2L | total = sum(data)
+plan-2: komórek 2; nic nie zapisano — wykonanie: action=apply plan_id=plan-2
+  insert 0 markdown id=96dba6d1 1L | Wstęp
+  replace 3 code id=calc 2L | total = sum(data)
 ```
 
 ## Zasady działania

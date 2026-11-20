@@ -78,7 +78,9 @@ Znaczenie wartości i zależności:
 - `max_lines`: zdarzenie niesie najwyżej tyle ostatnich wierszy; nadmiar ma postać `(+N wierszy; pełny zapis: /ścieżka/w/sesji.log)`. Górna granica Operatora: 500.
 - `on_silence_s`: wiersz `[cisza 2m: work-12]`, raz na okres bez wyjścia.
 - `backlog`: tyle ostatnich istniejących wierszy trafia do potwierdzenia rejestracji.
-- `cancel` wymaga `subscription_id` albo `all: true`.
+- Granice schematu: `pattern` i `pattern_stop` do 500 znaków, `max_lines` 1–500, `min_interval_s` 0–3600, `on_silence_s` 1–86400, `backlog` 0–500.
+- Koniec obserwowanego zadania zamyka subskrypcję zdarzeniem `[work-12 DONE 0.9s]` i wierszem `[koniec subskrypcji work-20: zadanie zakończone; wierszy N]`; zdarzenie to podlega odstępowi `min_interval_s`, więc tuż po końcu zadania `list` może jeszcze pokazywać subskrypcję.
+- `cancel` wymaga `subscription_id` albo `all: true`. Pusty wykaz ma treść `brak subskrypcji`.
 - Limit aktywnych subskrypcji: 8.
 
 Wszystkie pasujące wiersze subskrypcji trafiają do pliku `$DANACO_SESSION/native/terminal/monitor/<subskrypcja>.log`.

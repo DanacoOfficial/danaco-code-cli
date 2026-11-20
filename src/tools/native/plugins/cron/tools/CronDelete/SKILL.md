@@ -73,10 +73,10 @@ wznawia zadania wstrzymane; następny termin liczony od chwili wznowienia
 Znaczenie wartości i zależności:
 
 - Każde polecenie wymaga dokładnie jednego z `id`, `ids`, `all`; wyjątkiem jest `delete` z `plan_id`, które wykonuje zapisany plan.
-- `delete` z `id`: usunięcie natychmiastowe jednego zadania. `delete` z `ids` wskazującym więcej niż jedno zadanie albo z `all: true`: wynik to podgląd `plan-N: podgląd usunięcia 2 zadań; wykonanie: plan_id=plan-N` z wierszem na zadanie; usunięcie następuje dopiero po wywołaniu z `plan_id`.
-- Plan jest jednorazowy i traci ważność po zmianie definicji zadań, których dotyczy.
-- `pause` działa na zadania w stanie `active`; terminy z czasu wstrzymania przepadają. `resume` działa na zadania w stanie `paused`; następny termin jest liczony od chwili wznowienia. Zadanie w innym stanie zwraca `bez zmian (inny stan): cron-2`.
-- Usunięcie zadania wysyła sygnał zatrzymania także jego uruchomieniu, które właśnie trwa. Samo uruchomienie, bez usuwania zadania, zatrzymuje `Work`.
+- `delete` z `id` albo z `ids` o jednym identyfikatorze (powtórzenia się nie liczą): usunięcie natychmiastowe jednego zadania. `delete` z `ids` wskazującym więcej niż jedno zadanie albo z `all: true`: wynik to podgląd `plan-N: podgląd usunięcia 2 zadań; wykonanie: plan_id=plan-N` z wierszem na zadanie; usunięcie następuje dopiero po wywołaniu z `plan_id`.
+- Plan jest jednorazowy (`plan_used`), traci ważność po zmianie definicji zadań, których dotyczy (`plan_stale`, np. po `pause`), i po upływie czasu ważności planu (`plan_expired`).
+- `pause` i `resume` z `ids` albo `all` działają od razu, bez planu. `pause` działa na zadania w stanie `active`; terminy z czasu wstrzymania przepadają. `resume` działa na zadania w stanie `paused`; następny termin jest liczony od chwili wznowienia. Zadanie w innym stanie zwraca `bez zmian (inny stan): cron-2`.
+- Usunięcie zadania wysyła sygnał zatrzymania także jego uruchomieniu, które właśnie trwa; wynik dopisuje wtedy `zatrzymano work-N`. Samo uruchomienie, bez usuwania zadania, zatrzymuje `Work`.
 
 ## Przykłady
 
@@ -95,7 +95,7 @@ wstrzymano cron-2
 ```
 
 ```text
-wznowiono cron-2 następne 22:52:39
+wznowiono cron-2 następne 01:21:40
 ```
 
 Usunięcie jednego zadania:
@@ -105,7 +105,7 @@ Usunięcie jednego zadania:
 ```
 
 ```text
-usunięto cron-1 (op-3, przywraca Undo)
+usunięto cron-1 (op-1, przywraca Undo)
 ```
 
 Usunięcie dwóch zadań: podgląd, potem wykonanie planu:
@@ -115,17 +115,27 @@ Usunięcie dwóch zadań: podgląd, potem wykonanie planu:
 ```
 
 ```text
-plan-3: podgląd usunięcia 2 zadań; wykonanie: plan_id=plan-3
-  cron-2 [zmiany] active every 10m następne 22:52:39 ostatnie 0
-  cron-3 active 30 8 * * mon-fri następne 2026-11-20 08:30 ostatnie 0
+plan-1: podgląd usunięcia 2 zadań; wykonanie: plan_id=plan-1
+  cron-2 [zmiany] active every 10m następne 01:21:40
+  cron-3 active 30 8 * * mon-fri następne 08:30
 ```
 
 ```json
-{ "plan_id": "plan-3" }
+{ "plan_id": "plan-1" }
 ```
 
 ```text
-usunięto 2: cron-2, cron-3 (op-4, przywraca Undo)
+usunięto 2: cron-2, cron-3 (op-2, przywraca Undo)
+```
+
+Plan po zmianie definicji zadania (wstrzymanie po podglądzie):
+
+```json
+{ "plan_id": "plan-1" }
+```
+
+```text
+ERR plan_stale: Plan plan-1 jest nieaktualny, pliki zmieniły się po podglądzie: $DANACO_SESSION/native/cron/tasks/cron-3.json. Wykonaj podgląd ponownie.
 ```
 
 ## Zasady działania
@@ -133,7 +143,7 @@ usunięto 2: cron-2, cron-3 (op-4, przywraca Undo)
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Usunięcie wielu zadań ma dwa kroki: podgląd z planem, potem wykonanie z `plan_id`. Podgląd niczego nie zmienia.
-- Wykonanie usunięcia pyta o zgodę Code CLI. Definicje trafiają do kosza sesji jedną operacją `op-N`; przywraca je `Undo`, a przywrócone zadanie aktywne odzyskuje termin przy najbliższym wywołaniu dowolnego narzędzia rodziny.
+- Wykonanie usunięcia pyta o zgodę Code CLI. Definicje trafiają do kosza sesji jedną operacją `op-N`; przywraca je `Undo` (operację wielu zadań przez podgląd z `plan_id`), a przywrócone zadanie aktywne odzyskuje termin przy najbliższym wywołaniu dowolnego narzędzia rodziny.
 - `pause` i `resume` nie usuwają niczego i nie wymagają planu.
 
 ## Pułapki i typowe błędy
@@ -141,6 +151,7 @@ usunięto 2: cron-2, cron-3 (op-4, przywraca Undo)
 - `ERR invalid_argument: Wymagane jest dokładnie jedno z pól id, ids, all.` — wywołanie bez celu albo z dwoma naraz (`id` i `all`).
 - `ERR not_found: Brak zadań: cron-55. Wykaz zadań zwraca CronList.` — błędny identyfikator; żadne zadanie z listy nie zostaje wtedy usunięte.
 - `ERR permission_denied: Brak zgody na usunięcie zadań.` — odmowa zgody Code CLI.
+- `ERR plan_stale` albo `ERR plan_used` — definicja zadania zmieniła się po podglądzie albo plan już wykonano; wykonaj podgląd ponownie.
 - `all: true` przy pustym harmonogramie zwraca `brak zadań`, bez planu.
 - Samo `ids` z dwoma zadaniami niczego nie usuwa: wynik to podgląd, a usunięcie wymaga drugiego wywołania z `plan_id`.
 - `bez zmian (inny stan): cron-2` — `resume` zadania aktywnego albo `pause` zadania wstrzymanego; nie jest to błąd.

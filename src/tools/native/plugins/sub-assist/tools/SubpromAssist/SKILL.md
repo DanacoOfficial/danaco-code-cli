@@ -186,7 +186,7 @@ Pliki okna: `$DANACO_SESSION/native/sub-assist/subprom/` — `state.json`, `even
 - `ERR not_ready: Propozycja proposal-1 nie jest gotowa do zatwierdzenia.` — najpierw `answer` albo zakończenie redakcji.
 - `ERR invalid_argument: Polecenie revise dla propozycji gotowej wymaga parametru remarks.`
 - `ERR invalid_argument: Parametr position dotyczy wyłącznie wysyłki do kolejki.`
-- `ERR invalid_argument: Nie ma propozycji otwartej.` oraz niejednoznaczne wskazanie przy kilku otwartych — podaj `proposal_id`.
+- `ERR invalid_argument: Nie ma propozycji otwartej. Wykaz zwraca polecenie list.` oraz niejednoznaczne wskazanie przy kilku otwartych — podaj `proposal_id`; dotyczy także `show` propozycji wysłanej albo odrzuconej.
 - `ERR not_found` (nieznana propozycja, wersja, pytanie), `ERR invalid_state`, `ERR proposal_busy` (trwa redakcja albo wysyłka).
 - `ERR queue_missing`, `ERR queue_failed`, `ERR main_agent_missing` — cel wysyłki niedostępny; propozycja pozostaje gotowa do decyzji.
 - Błędy modelu asystenta mają kody z przedrostkiem `assistant_` (`assistant_unavailable`, `assistant_limit`, `assistant_format`, `assistant_tool_rounds`, `assistant_stopped`); propozycja przechodzi w stan błędu z zachowaną treścią.

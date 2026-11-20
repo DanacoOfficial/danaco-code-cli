@@ -101,7 +101,7 @@ Strażnica ocenia tekst polecenia przed uruchomieniem; polecenie odrzucone nie w
 | nadpisanie pliku | `>` na istniejący plik, `tee`, `truncate`, `dd of=`, `cp` na istniejący plik | `!!! ALARM`, polecenie nieuruchomione | `Write` albo `Edit`; świadome nadpisanie: ponowienie z `intended` |
 | porzucenie zmian | `git reset --hard`, `git checkout -- plik`, `git checkout <rewizja> <ścieżka>`, `git apply -R` | `!!! ALARM` | `Undo`, narzędzia rodziny `Git`; świadomie: `intended: ["git-discard"]` |
 | ścieżka chroniona | `.env`, `~/.ssh/id_rsa`, `/etc/shadow`, wnętrze `.git`, obszary chronione katalogu sesji | `ERR protected_path` | brak; dostęp jest zamknięty polityką |
-| nazwa programu ze zmiennej | `$PROG arg`, podstawienie polecenia w miejscu nazwy | `ERR unresolved_program` | nazwa programu podana jawnie |
+| nazwa programu ze zmiennej | `$PROG arg` ze zmienną nieprzypisaną wcześniej w tym samym poleceniu i nieobecną w środowisku sesji (`PROG=ls; $PROG /` przechodzi), podstawienie polecenia `$(…)` w miejscu nazwy | `ERR unresolved_program` | nazwa programu podana jawnie |
 
 Reguły uzupełniające:
 
@@ -245,7 +245,7 @@ OK 0.0s migawka op-1 (cofnięcie: Undo)
 - `ERR interactive_command` — edytor, `less`, `top`, `ssh` bez polecenia, `python3` bez skryptu, `git rebase -i`, `docker exec -it`. Zastosuj wariant z podpowiedzi; plik czyta `Read`, zmienia `Edit`.
 - `ERR destructive_command` — `sed -i`, `perl -pi`, `rm`, `find -delete`, `xargs rm`, `rsync --delete`. Treść zmienia `Edit`, pliki usuwa `Delete`; parametr `intended` tego odrzucenia nie znosi.
 - `ERR protected_path` — polecenie wymienia ścieżkę chronioną (`.env`, `~/.ssh`, wnętrze `.git`).
-- `ERR unresolved_program` — nazwa programu ze zmiennej (`$PROG arg`); podaj ją jawnie.
+- `ERR unresolved_program: Polecenie odrzucone: nazwa programu nieustalona statycznie (rozwinięcie zmiennej $PROG) — $PROG /.` — nazwa programu ze zmiennej o nieznanej wartości albo z `$(…)`; podaj ją jawnie.
 - `EXIT 125 … (nie ustawiono katalogu albo limitu zasobów)` — katalog z `cwd` nie istnieje.
 - `ERR invalid_argument: env: zmienna HOME nie jest na liście dozwolonych` — ustaw zmienną w poleceniu: `HOME=/x polecenie`.
 - `exit 2` kończy powłokę: wynik ma uwagę `stan sesji bez zmian`, a `cd` i `export` z tego polecenia przepadają. Kod błędu programu bez `exit` zachowuje stan.

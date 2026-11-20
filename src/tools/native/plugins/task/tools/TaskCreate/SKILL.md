@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`TaskCreate` dopisuje do listy zadań sesji jedno zadanie albo wsad do 200 zadań tworzony atomowo: błąd dowolnej pozycji nie zostawia żadnego zadania. Zadania we wsadzie wskazują się nazwami lokalnymi `ref`, więc zależności powstają w tym samym wywołaniu. Wynik to numer i status (`#12 pending`), a dla wsadu zakres numerów (`#12-#19 (8)`). Lista jest planem pracy widocznym dla Operatora jako tablica `tasks.md`.
+`TaskCreate` dopisuje do listy zadań sesji jedno zadanie albo wsad do 200 zadań tworzony atomowo: błąd dowolnej pozycji nie zostawia żadnego zadania. Zadania we wsadzie wskazują się nazwami lokalnymi `ref`, więc zależności powstają w tym samym wywołaniu. Wynik to numer i status (`#12 pending`), a dla wsadu zakres numerów (`#12-#19 (8)`; dwa zadania albo numery nieciągłe jako `#8 #9 (2)`). Lista jest planem pracy widocznym dla Operatora jako tablica `tasks.md`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -58,18 +58,22 @@ Narzędzie nie ma poleceń. Wywołanie ma jedną z trzech postaci: pojedyncze za
 | `save_template` | string | nie | Zapisuje wsad tasks jako szablon sesji o tej nazwie i tworzy zadania. Domyślnie brak. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal. |
 | `format` | `text`, `compact`, `json`, `markdown` | nie | Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text. |
+| `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
+
+Granice: `subject` 1–300 znaków, `description` do 20000, `activeForm` i tekst `done_when` do 400, `owner` do 80, `estimate_min` 0–100000, `progress` 0–100, `write_scope` i `work_ids` najwyżej 50 pozycji, `blockedBy` i `blocks` najwyżej 200, tag do 40 znaków, `due` w postaci `RRRR-MM-DD` albo `RRRR-MM-DDTGG:MM[:SS]`, `template` i `save_template` w postaci `[a-z][a-z0-9_-]{0,30}`.
 
 Znaczenie wartości i zależności:
 
-- `status`: `pending` (domyślnie), `in_progress`, `completed`, `blocked`, `cancelled`. Znaki statusu w wynikach innych narzędzi rodziny: `○` pending, `▶` in_progress, `✓` completed, `■` blocked.
+- `status`: `pending` (domyślnie), `in_progress`, `completed`, `blocked`, `cancelled`. Znaki statusu w wynikach innych narzędzi rodziny: `○` pending, `▶` in_progress, `✓` completed, `■` blocked, `✗` cancelled.
 - `blockedBy`, `blocks`, `parent_id`: numery istniejących zadań albo `ref` z tego samego wsadu. Zależność tworząca cykl daje `ERR cycle`.
 - `done_when`: tekst albo obiekt z dokładnie jednym z pól `command` (z `expect_exit`) lub `evidence`. Postać sprawdzalna powoduje, że zamknięcie zadania wymaga aktualnego dowodu zapisanego narzędziem `EvidenceRecord`.
 - `write_scope` i `budget` (`tokens`, `minutes`, `cost`) są danymi dla `TaskDispatch`: zadanie bez zakresu zapisu nie trafi do agenta wykonującego zmiany.
-- `template`: `change` (zmiana, testy, przegląd), `bugfix` (odtworzenie błędu, poprawka, test regresji) albo szablon zapisany w sesji; pozostałe pola wywołania są wartościami domyślnymi każdego zadania szablonu.
+- `template`: `change` (zmiana, testy, przegląd), `bugfix` (odtworzenie błędu, poprawka, test regresji) albo szablon zapisany w sesji; `subject` daje przedrostek `<subject>: `, a pozostałe pola wywołania są wartościami domyślnymi każdego zadania szablonu (pole zapisane w szablonie ma pierwszeństwo, `ref` wywołania jest pomijany). Szablon sesji o nazwie `change` albo `bugfix` zastępuje wbudowany.
 - `save_template` wymaga wsadu `tasks`; zapisuje go w `$DANACO_SESSION/native/tasks/templates/<nazwa>.json` i tworzy zadania.
-- `dedupe: true` zwraca istniejące otwarte zadanie o tym samym temacie (`#1 pending (istniejące)`) zamiast kopii.
-- `verbosity: "verbose"` dopisuje do wyniku wsadu mapę `ref=#numer`.
-- Limity: 500 zadań na liście, 20 tagów na zadanie, `metadata` do 8192 znaków po serializacji.
+- `dedupe: true` zwraca istniejące otwarte zadanie o tym samym temacie (porównanie bez wielkości liter i skrajnych odstępów, także między pozycjami wsadu) zamiast kopii: `#1 pending (istniejące)`, we wsadzie `istniejące: #1`. Status w tym wierszu to status z wywołania (domyślnie `pending`), nie bieżący status zadania; bieżący podaje `TaskGet`.
+- `verbosity: "verbose"` dopisuje do wyniku wsadu mapę `ref=#numer`; `quiet` zostawia sam pierwszy wiersz.
+- `format: "json"` zwraca obiekt `{ids, created, rev}`; `markdown` daje ten sam tekst co `text`.
+- Limity: 500 zadań na liście (zmienna Operatora `DANACO_TOOLS_TASKS_MAX`), 20 tagów na zadanie, `metadata` do 8192 znaków po serializacji.
 
 ## Przykłady
 
@@ -130,9 +134,12 @@ Ochrona przed kopią:
 - `ERR evidence_missing: Zadanie „…” ze sprawdzalnym done_when nie może powstać jako completed.` — utwórz zadanie otwarte, zapisz dowód (`EvidenceRecord`) i zamknij je przez `TaskUpdate`.
 - `ERR invalid_argument: Parametr save_template wymaga wsadu tasks.` — szablon zapisuje się wyłącznie z wsadu.
 - `ERR invalid_argument: Parametry subject i tasks wykluczają się.` — pola zadań podaje się w elementach `tasks`.
-- `ERR not_found: Brak szablonu …` — wbudowane są `change` i `bugfix`.
-- `ERR limit` — lista przekroczyłaby 500 zadań.
-- `ERR busy` — plik stanu zapisuje inny proces sesji; ponów wywołanie.
+- `ERR invalid_argument: Parametry template i tasks wykluczają się.` — szablon tworzy własny wsad.
+- `ERR invalid_argument: Pole done_when w postaci obiektu wymaga dokładnie jednego z pól: command albo evidence.`
+- `ERR cycle: Zależność tworzy cykl: #8 → #9 → #8. Usuń jedną z zależności cyklu.`
+- `ERR not_found: Brak szablonu brak. Szablony wbudowane: change, bugfix; własny zapisuje save_template.`
+- `ERR limit: Lista przekroczyłaby limit 500 zadań.` — usuń zamknięte zadania albo poproś Operatora o wyższy limit.
+- `ERR busy: Magazyn zadań jest zajęty przez inny proces.` — plik stanu zapisuje inny proces sesji; ponów wywołanie.
 - Jedno zadanie na jeden sprawdzalny wynik: zadanie „zrobić wszystko” nie daje się zamknąć ani przekazać agentowi.
 
 ## Narzędzia powiązane

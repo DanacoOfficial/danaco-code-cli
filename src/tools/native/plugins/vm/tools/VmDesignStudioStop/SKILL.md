@@ -62,7 +62,7 @@ Wykonanie planu z pobraniem brakującego pliku:
 
 ```text
 zatrzymano design-studio/abcd1234 po 60 ms
-pobrano 1 plików (3 B) do /srv/projekt/wyniki
+pobrano 1 plików (20.0 KB) do /srv/projekt/wyniki
 ```
 
 Plan po zmianie plików w `/praca`:
@@ -90,8 +90,8 @@ ERR plan_stale: Plan plan-2 jest nieaktualny: pliki maszyny zmieniły się po po
 - `ERR plan_stale: Plan plan-N jest nieaktualny: pliki maszyny zmieniły się po podglądzie.` — wykonaj podgląd ponownie.
 - `ERR plan_used: Plan plan-N został już wykonany.` — plan jest jednorazowy. Błąd pobrania `get_paths` albo brak `target_dir` (`ERR invalid_argument: Pole get_paths wymaga pola target_dir.`) nie zużywa planu: popraw wywołanie i powtórz je z tym samym `plan_id`.
 - `ERR plan_mismatch: Plan plan-N dotyczy sesji design-studio/<sesja>.` — `vm_session` różni się od sesji z podglądu.
-- `ERR plan_not_found: Brak planu plan-N.` — identyfikator spoza tej sesji Code CLI.
-- `ERR invalid_argument: Pole target_dir nie może być puste.` — `get_paths` bez `target_dir`.
+- `ERR plan_not_found: Brak planu plan-N. Wykonaj podgląd, aby otrzymać identyfikator planu.` — identyfikator spoza tej sesji Code CLI.
+- Zgodność wykazu sprawdzana przed wykonaniem obejmuje ścieżkę, rozmiar i czas modyfikacji plików `/praca`: każdy zapis w `/praca` po podglądzie, także przez narzędzie główne na ekranie, daje `plan_stale`.
 - `EXIT 1 …` z komunikatem klienta — maszyna nie została zatrzymana, a plan jest zużyty; sprawdź `VmDesignStudioStatus`.
 - Plik pobrany, a potem zmieniony jest wykazywany jako niepobrany, także bez zmiany rozmiaru (porównanie skrótu treści SHA-256 policzonego w maszynie); po zmianach pobierz go ponownie.
 - `ERR invalid_argument: Pole idle_stop dotyczy wyłącznie sesji uruchomionej z ttl_min.` — do zwykłego zatrzymania nie podawaj `idle_stop`.

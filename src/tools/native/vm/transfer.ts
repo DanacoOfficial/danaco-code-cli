@@ -7,13 +7,13 @@ import { join } from "node:path";
 import { formatDuration } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
 import { ALARM_MARK, openSafety } from "../safety/index.ts";
-import { clientValue, flagOf, invalid, listOf, runClient, serverPath, studioProfile, textOf } from "./call.ts";
+import { clientValue, flagOf, invalid, listOf, profileOf, runClient, serverPath, studioProfile, textOf } from "./call.ts";
 import type { Call } from "./call.ts";
 import { describeFile, fileExists, gitignorePatterns, moveFile, placeFile, selectFiles, walkFiles } from "./files.ts";
 import type { FileEntry } from "./files.ts";
 import { CLIENT_FLAGS, CLIENT_OPERATIONS } from "./names.ts";
 import { failure, isRecord, parseJson, shortHash, sizeText } from "./output.ts";
-import { AREA, findMachine, updateMachine } from "./state.ts";
+import { AREA, findMachine, updateCallMachine } from "./state.ts";
 
 function totalBytes(entries: readonly FileEntry[]): number {
   return entries.reduce((sum, entry) => sum + entry.bytes, 0);
@@ -28,14 +28,20 @@ interface UploadPlan {
 
 /** Wybiera pliki do wysłania: bez chronionych, po wzorcach i `.gitignore`, a przyrostowo tylko o zmienionym znaczniku. */
 function planUpload(call: Call, source: string): UploadPlan {
-  const all = walkFiles(source, call.settings.numbers.UPLOAD_MAX_FILES);
-  const open = all.filter((path) => !call.context.guard.isProtected(join(source, path)));
   const exclude = [...listOf(call.input, "exclude"), ...(flagOf(call.input, "gitignore") ? gitignorePatterns(source) : [])];
-  const chosen = selectFiles(open, { include: listOf(call.input, "include"), exclude });
+  const selection = { include: listOf(call.input, "include"), exclude };
+  const skipped = { hidden: 0, rejected: 0 };
+  const accept = (path: string): boolean => {
+    if (call.context.guard.isProtected(join(source, path))) skipped.hidden += 1;
+    else if (selectFiles([path], selection).length === 0) skipped.rejected += 1;
+    else return true;
+    return false;
+  };
+  const chosen = walkFiles(source, call.settings.numbers.UPLOAD_MAX_FILES, accept);
   const selected = chosen.map((path) => describeFile(source, path));
-  const sent = flagOf(call.input, "replace") ? {} : (findMachine(call.context, call.pool, call.vmSession)?.uploaded ?? {});
+  const sent = flagOf(call.input, "replace") ? {} : (findMachine(call.context, call.pool, call.vmSession, profileOf(call))?.uploaded ?? {});
   const changed = selected.filter((entry) => sent[entry.path] !== entry.mark);
-  return { selected, changed, hidden: all.length - open.length, filtered: chosen.length !== all.length };
+  return { selected, changed, hidden: skipped.hidden, filtered: skipped.hidden + skipped.rejected > 0 };
 }
 
 /** Katalog przekazywany klientowi: źródło w całości albo katalog sesji z samymi plikami do wysłania. */
@@ -46,10 +52,16 @@ function stageUpload(call: Call, source: string, plan: UploadPlan): { directory:
   return { directory, staged: true };
 }
 
+/** Katalog serwera do wysłania; brak katalogu albo ścieżka chroniona są błędem. */
+function uploadSource(call: Call, sourceValue: string, field = "source_dir"): string {
+  const source = serverPath(call.context, "read", sourceValue, field);
+  if (!statSync(source, { throwIfNoEntry: false })?.isDirectory()) throw invalid("Katalog do wysłania nie istnieje albo nie jest katalogiem: " + source + ".");
+  return source;
+}
+
 /** Wysyła katalog serwera do katalogu pracy maszyny; kolejne wysłania w tej sesji maszyny obejmują tylko pliki zmienione. */
 async function uploadDirectory(call: Call, sourceValue: string): Promise<ToolResult> {
-  const source = serverPath(call.context, "read", sourceValue, "source_dir");
-  if (!statSync(source, { throwIfNoEntry: false })?.isDirectory()) throw invalid("Katalog do wysłania nie istnieje albo nie jest katalogiem: " + source + ".");
+  const source = uploadSource(call, sourceValue);
   const plan = planUpload(call, source);
   const skipped = plan.selected.length - plan.changed.length;
   if (plan.changed.length === 0) return { text: "bez zmian: 0 z " + plan.selected.length + " plików do wysłania", data: { files: 0, unchanged: skipped } };
@@ -58,7 +70,7 @@ async function uploadDirectory(call: Call, sourceValue: string): Promise<ToolRes
   const result = await runClient(call, operation, call.settings.numbers.TRANSFER_TIMEOUT_S);
   if (stage.staged) rmSync(stage.directory, { recursive: true, force: true });
   if (result.code !== 0) return failure(result);
-  updateMachine(call.context, call.pool, call.vmSession, (machine) => {
+  updateCallMachine(call, (machine) => {
     if (flagOf(call.input, "replace")) machine.uploaded = {};
     for (const entry of plan.changed) machine.uploaded[entry.path] = entry.mark;
   });
@@ -80,7 +92,7 @@ interface Incoming {
 
 /** Klasyfikuje pobrane pliki względem katalogu docelowego i poprzedniego pobrania. */
 function classifyIncoming(call: Call, staging: string, target: string, newerOnly: boolean): Incoming[] {
-  const fetched = findMachine(call.context, call.pool, call.vmSession)?.fetched ?? {};
+  const fetched = findMachine(call.context, call.pool, call.vmSession, profileOf(call))?.fetched ?? {};
   return walkFiles(staging, call.settings.numbers.UPLOAD_MAX_FILES).map((path) => {
     const entry = describeFile(staging, path);
     const destination = join(target, path);
@@ -142,7 +154,7 @@ async function fetchPaths(call: Call, paths: readonly string[], targetValue: str
     const conflicts = items.filter((item) => item.state === "conflict");
     if (conflicts.length > 0 && !options.replace) return conflictAlarm(target, conflicts);
     const operationId = storeIncoming(call, staging, items);
-    updateMachine(call.context, call.pool, call.vmSession, (machine) => {
+    updateCallMachine(call, (machine) => {
       for (const item of items) if (item.state !== "protected") machine.fetched[item.entry.path] = item.entry.mark;
     });
     const response = parseJson(result.stdout);
@@ -157,4 +169,4 @@ async function toolGet(call: Call): Promise<ToolResult> {
   return fetchPaths(call, listOf(call.input, "paths"), textOf(call.input, "target_dir"), { replace: flagOf(call.input, "replace"), newerOnly: flagOf(call.input, "newer_only") });
 }
 
-export { planUpload, uploadDirectory, toolUpload, classifyIncoming, fetchPaths, toolGet };
+export { planUpload, uploadSource, uploadDirectory, toolUpload, classifyIncoming, fetchPaths, toolGet };

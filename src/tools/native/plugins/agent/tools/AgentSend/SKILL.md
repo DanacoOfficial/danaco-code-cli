@@ -52,7 +52,7 @@ Wskazania `number`, `numbers` i `work_id` podane razem sumują się: wiadomość
 
 ## Przykłady
 
-Wyniki pochodzą z próby w repozytorium próbnym; `$DANACO_SESSION` oznacza katalog sesji. Odpowiedź na pytanie agenta zakończonego:
+Wyniki pochodzą z próby w repozytorium próbnym; `$DANACO_SESSION` oznacza katalog sesji. Wiersz `pełny wynik:` pojawia się wyłącznie wtedy, gdy pełny tekst agenta jest dłuższy niż podsumowanie w raporcie, dlatego krótkie odpowiedzi poniżej go nie mają. Odpowiedź na pytanie agenta zakończonego:
 
 ```json
 { "number": 1, "text": "Test nie jest potrzebny. Zakończ pracę bez zmian." }
@@ -61,7 +61,6 @@ Wyniki pochodzą z próby w repozytorium próbnym; `$DANACO_SESSION` oznacza kat
 ```text
 #1 finished rozpoznanie 0s 6 tur 0.50$ | wznowiony wiadomością
 Przyjęto decyzję: test nie jest potrzebny; praca zakończona bez zmian.
-pełny wynik: $DANACO_SESSION/native/agents/agent-1/result.txt
 ```
 
 Korekta z przerwaniem kroku agenta pracującego:
@@ -74,7 +73,6 @@ Korekta z przerwaniem kroku agenta pracującego:
 #1 finished wykonawca 0s 3 tur 0.25$ | krok przerwany, wiadomość doręczona
 Przyjęto decyzję: test nie jest potrzebny; praca zakończona bez zmian.
 worktree: $DANACO_SESSION/native/agents/agent-1/worktree (gałąź agent/<sesja>-1)
-pełny wynik: $DANACO_SESSION/native/agents/agent-1/result.txt
 ```
 
 Przerwana tura kończy w tym samym czasie własne zadanie `AgentStart` wynikiem częściowym:
@@ -96,12 +94,10 @@ Ta sama wiadomość dla dwóch agentów:
 #1 finished wykonawca 0s 6 tur 0.50$ | wznowiony wiadomością
 Przyjęto decyzję: test nie jest potrzebny; praca zakończona bez zmian.
 worktree: $DANACO_SESSION/native/agents/agent-1/worktree (gałąź agent/<sesja>-1)
-pełny wynik: $DANACO_SESSION/native/agents/agent-1/result.txt
 
 #2 finished wykonawca 0s 3 tur 0.25$ | wznowiony wiadomością
 Przyjęto decyzję: test nie jest potrzebny; praca zakończona bez zmian.
 worktree: $DANACO_SESSION/native/agents/agent-2/worktree (gałąź agent/<sesja>-2)
-pełny wynik: $DANACO_SESSION/native/agents/agent-2/result.txt
 ```
 
 ## Zasady działania
@@ -122,7 +118,7 @@ pełny wynik: $DANACO_SESSION/native/agents/agent-2/result.txt
 - `ERR limit` — pracuje już limit agentów albo agent wyczerpał limit tur; nową pracę uruchamia `AgentStart`.
 - `ERR budget: Agent #N wyczerpał budżet` — budżet ustala `budget_usd` przy uruchomieniu oraz Operator.
 - `ERR busy: Agent #N pracuje pod innym procesem Code CLI.` — wyślij wiadomość po zakończeniu jego tury.
-- `ERR not_found: Brak agenta #N w tej sesji.` — numery podaje `AgentList`.
+- `ERR not_found: Brak agenta #N w tej sesji. Numery podaje AgentList.` — numery podaje `AgentList`; nieznany `work_id` daje `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji. Numery agentów podaje AgentList.`
 - `interrupt: true` porzuca bieżący krok agenta; praca tego kroku może pozostać niedokończona w plikach.
 - Wiadomość musi być zrozumiała bez rozmowy zlecającego: agent zna tylko zadanie, własną pracę i wcześniejsze wiadomości.
 

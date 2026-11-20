@@ -40,7 +40,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów pokazuje rewizję HEAD.
 | `file` | string | nie | Plik, którego treść w rewizji ma być zwrócona zamiast różnicy; przy `revs` używana jest pierwsza rewizja. Domyślnie brak. |
 | `offset` | integer | nie | Numer pierwszego wiersza treści pliku, od 1; działa z `file`. Domyślnie 1. |
 | `limit` | integer | nie | Liczba wierszy treści pliku, od 1 do 5000; działa z `file`. Domyślnie 200. |
-| `stat` | boolean | nie | Samo zestawienie plików bez fragmentów. Domyślnie `false`. |
+| `stat` | boolean | nie | Samo zestawienie plików bez fragmentów; plik różnicy nie powstaje (`diff_path` pusty), a każdy plik ma literę stanu `M`, także dodany i usunięty. Domyślnie `false`. |
 | `context` | integer | nie | Liczba wierszy kontekstu wokół zmiany, od 0 do 200. Domyślnie 3. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: metadane, temat i wiersz sumy; `normal`: dodatkowo treść komunikatu bez stopek podpisów i różnica; `verbose`: pełny skrót, data z godziną, adres autora i stopki `Signed-off-by` oraz `Co-Authored-By`. Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | `json` zwraca dane strukturalne bez treści fragmentów. Domyślnie `text`. |

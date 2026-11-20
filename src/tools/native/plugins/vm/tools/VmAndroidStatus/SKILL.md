@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmAndroidStatus` pyta klienta maszyn o stan puli `android` i zwraca trzy wiersze: `gniazda: wolne W/N` (z wolnym miejscem na dysku i znacznikiem `etag`), `kolejka: N` (z własną pozycją, gdy sesja czeka) oraz `sesja <id>: …` ze stanem (`gotowa` albo `startuje`), gniazdem, czasem pracy, bezczynnością od jednej minuty i czasem do samoczynnego zatrzymania. Narzędzie niczego nie uruchamia i nie zmienia.
+`VmAndroidStatus` pyta klienta maszyn o stan puli `android` i zwraca trzy wiersze: `gniazda: wolne W/N` (z wolnym miejscem na dysku i znacznikiem `etag`), `kolejka: N` (z własną pozycją, gdy sesja czeka) oraz `sesja <id>: …` ze stanem (`gotowa` albo `startuje`), gniazdem, czasem pracy, bezczynnością od jednej minuty i czasem do samoczynnego zatrzymania. Narzędzie nie uruchamia maszyny i nie zmienia stanu własnej sesji.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -79,6 +79,7 @@ bez zmian [etag 146d00f2]
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Narzędzie wyłącznie czyta: nie uruchamia maszyny, nie wymaga odczytanego skilla i nie liczy się jako użycie maszyny, więc nie przesuwa samoczynnego zatrzymania ustawionego przez `ttl_min`.
 - Dopisek `samoczynne zatrzymanie za …` pojawia się tylko dla sesji uruchomionej z `ttl_min`; dopisek `bezczynna …` podaje bezczynność zgłoszoną przez pulę, gdy wynosi co najmniej minutę.
+- Jak każde narzędzie maszyn poza `VmAndroidInfo`, wywołanie zatrzymuje inne sesje maszyn tej sesji Code CLI, które przekroczyły `ttl_min` bez ustawionego zatrzymania na zegarze; wynik dostaje wtedy na początku wiersz `samoczynnie zatrzymano <pula>/<sesja> (bezczynność ponad N min)`.
 - Gotowość po `VmAndroidStart` przychodzi sama zdarzeniem wyniku startu; odpytywanie stanu w oczekiwaniu na start jest zbędne.
 
 ## Pułapki i typowe błędy

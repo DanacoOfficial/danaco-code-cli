@@ -43,71 +43,89 @@ Narzędzie nie ma poleceń. Wymagany jest `taskId` albo `ids`; oba można łącz
 | `unchanged_since` | string | nie | Rewizja magazynu z poprzedniego wyniku (r12); bez zmian zadań zwraca samo potwierdzenie. Domyślnie brak. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal. |
 | `format` | `text`, `compact`, `json`, `markdown` | nie | Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text. |
+| `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Znaczenie wartości i zależności:
 
-- `history`: `last` (domyślnie; ostatni wpis w jednym wierszu), `full` (wszystkie zachowane wpisy, najwyżej 50 na zadanie), `none`. `since_rev` zawęża wpisy do nowszych niż podana rewizja zadania. Zadanie bez zmian od utworzenia nie ma wiersza historii.
+- `history`: `last` (domyślnie; ostatni wpis w jednym wierszu), `full` (wszystkie zachowane wpisy, najwyżej 50 na zadanie; limit ustawia Operator zmienną `DANACO_TOOLS_TASKS_HISTORY_KEEP`), `none`. Bez `history` przy `verbosity: "verbose"` obowiązuje `full`. `since_rev` zawęża wpisy do nowszych niż podana rewizja zadania. Zadanie bez zmian od utworzenia nie ma wiersza historii.
 - `with_blockers` dopisuje do wiersza `czeka na` status i temat każdego zadania blokującego: `czeka na: #2 ○ Zmienić format eksportu CSV`. Bez tego parametru zamknięte zadanie blokujące ma znak `✓` przy numerze (`#1✓`).
-- `with_evidence` dopisuje wiersz `dowody: …` (albo `dowody: brak`); `with_work` dopisuje stan zadań w tle z pola `work_ids` zadania oraz stan przypisanego agenta.
-- `fields`: nazwy pól zadania, np. `status`, `priority`, `blockedBy`, `blocks`, `tags`, `due`, `progress`, `rev`; listy wracają w zapisie JSON (`blocks=["3","4"]`).
-- `unchanged_since`: rewizja listy z poprzedniego wyniku (`r12`); gdy żadne ze wskazanych zadań nie zmieniło się od tej rewizji, wynik to samo potwierdzenie braku zmian.
-- Znaki statusu: `○` pending, `▶` in_progress, `✓` completed, `■` blocked. Człon `rev N` to rewizja zadania przyjmowana przez `expect_rev` narzędzia `TaskUpdate`.
+- `with_evidence` dopisuje wiersz `dowody: …` (albo `dowody: brak`; bez usługi verify `dowody: pominięto, brak usługi verify`); `with_work` dopisuje wiersze `w tle: work-N <stan> <narzędzie>` dla pola `work_ids` zadania oraz wiersz `agent: …`, gdy usługa agents zna przypisanie.
+- `fields`: nazwy pól zadania, np. `status`, `priority`, `blockedBy`, `blocks`, `ready`, `owner` (przypisanie), `tags`, `due`, `progress`, `rev`, `history`; listy wracają w zapisie JSON (`blocks=["2","3"]`). Pole nieustawione albo nieznane jest pomijane bez błędu.
+- `verbosity`: `quiet` zwraca sam wiersz zadania bez karty; `verbose` włącza `with_blockers` i pełną historię.
+- `format`: `json` zwraca obiekt `{rev, tasks}` z polami zadań; `markdown` daje ten sam tekst co `text`.
+- `unchanged_since`: rewizja listy z poprzedniego wyniku (`r12`); gdy żadne ze wskazanych zadań nie zmieniło się od tej rewizji, wynik to `bez zmian rN` z bieżącą rewizją listy.
+- Znaki statusu: `○` pending, `▶` in_progress, `✓` completed, `■` blocked, `✗` cancelled. Człon `rev N` to rewizja zadania przyjmowana przez `expect_rev` narzędzia `TaskUpdate`.
 
 ## Przykłady
 
-Karta zadania z kryterium sprawdzalnym:
-
-```json
-{ "taskId": 3 }
-```
-
-```text
-#3 ○ Napisać testy eksportu CSV · rev 1
-czeka na: #2
-ukończone, gdy: polecenie `bun test export` z kodem 0
-szacunek: 30 min
-```
+Wyniki pochodzą z listy: #1 „Zmienić format eksportu CSV” (zamknięte), #2 i #3 czekające na #1, #4 bez zależności.
 
 Pełna historia zamkniętego zadania:
 
 ```json
-{ "taskId": 2, "history": "full" }
+{ "taskId": 1, "history": "full" }
 ```
 
 ```text
-#2 ✓ high Zmienić format eksportu CSV @agent-1 30% · rev 3
-blokuje: #3 #4
+#1 ✓ high Zmienić format eksportu CSV @agent-1 30% · rev 3
+blokuje: #2 #3
 podsumowanie: Eksport zapisuje średnik jako separator; 14 testów zielonych
 szacunek: 60 min
 zakres zapisu: /projekt/src/export
 historia:
-  r2 2026-11-19T22:41 status pending→in_progress, assignee agent-1, progress 30
-  r3 2026-11-19T22:41 status in_progress→completed, done_summary Eksport zapisuje średnik jako separator; 14 testów zielonych
+  r2 2026-11-20T01:07 status pending→in_progress, assignee agent-1, progress 30
+  r3 2026-11-20T01:07 status in_progress→completed, done_summary Eksport zapisuje średnik jako separator; 14 testów zielonych
 ```
 
 Wybrane pola trzech zadań:
 
 ```json
-{ "taskId": 1, "ids": [2, 4], "fields": ["status", "priority", "blockedBy", "blocks"] }
+{ "taskId": 4, "ids": [1, 3], "fields": ["status", "priority", "blockedBy", "blocks"] }
 ```
 
 ```text
-#1 status=pending priority=high blockedBy=[] blocks=[]
-#2 status=pending priority=high blockedBy=[] blocks=["3","4"]
-#4 status=pending priority=normal blockedBy=["2"] blocks=[]
+#4 status=pending priority=high blockedBy=[] blocks=[]
+#1 status=completed priority=high blockedBy=[] blocks=["2","3"]
+#3 status=pending priority=normal blockedBy=["1"] blocks=[]
 ```
 
-Zadania blokujące z tematem:
+Zadania blokujące z tematem i statusem:
 
 ```json
-{ "taskId": 3, "with_blockers": true, "history": "full", "verbosity": "verbose" }
+{ "taskId": 2, "with_blockers": true, "history": "full", "verbosity": "verbose" }
 ```
 
 ```text
-#3 ○ Napisać testy eksportu CSV · rev 1
-czeka na: #2 ○ Zmienić format eksportu CSV
+#2 ○ Napisać testy eksportu CSV · rev 1
+czeka na: #1 ✓ Zmienić format eksportu CSV
 ukończone, gdy: polecenie `bun test export` z kodem 0
 szacunek: 30 min
+```
+
+Karta z dowodami (zadanie bez zadań w tle w `work_ids`):
+
+```json
+{ "taskId": 1, "with_evidence": true, "with_work": true }
+```
+
+```text
+#1 ✓ high Zmienić format eksportu CSV @agent-1 30% · rev 3
+blokuje: #2 #3
+podsumowanie: Eksport zapisuje średnik jako separator; 14 testów zielonych
+szacunek: 60 min
+zakres zapisu: /projekt/src/export
+dowody: brak
+historia: r3 2026-11-20T01:07 status in_progress→completed, done_summary Eksport zapisuje średnik jako separator; 14 testów zielonych
+```
+
+Odczyt warunkowy po rewizji listy `r4`:
+
+```json
+{ "taskId": 2, "unchanged_since": "r4" }
+```
+
+```text
+bez zmian r4
 ```
 
 ## Zasady działania

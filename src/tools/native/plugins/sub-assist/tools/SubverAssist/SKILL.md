@@ -86,7 +86,7 @@ Rozbieżność nieobjętą werdyktem modelu mechanizm zgłasza sam korektą, tak
 
 ## Przykłady
 
-Wyniki pochodzą z rzeczywistego przebiegu narzędzia w roli Operatora; odpowiedź asystenta dostarczył model podstawiony w próbie.
+Wyniki pochodzą z rzeczywistego przebiegu narzędzia w roli Operatora; odpowiedź asystenta dostarczył model podstawiony w próbie (werdykt `ok` z podsumowaniem „brak naruszeń ustaleń”).
 
 Stan okna (polecenie domyślne):
 
@@ -119,7 +119,6 @@ Ocena na żądanie z pytaniem:
 
 ```text
 assessment-1 [zgodne] brak naruszeń ustaleń
-Brak zdarzeń sesji głównej do oceny.
 ```
 
 Wykaz werdyktów:
@@ -142,7 +141,7 @@ Kryterium odbioru w rejestrze:
 agreement-1 acceptance: Raport końcowy podaje liczbę testów z rzeczywistego uruchomienia.
 ```
 
-Żądanie ponownej weryfikacji (wynik z testów programu, sesja z podłączonym sterowaniem):
+Żądanie ponownej weryfikacji (sesja z podłączonym sterowaniem; bez niego ta sama interwencja ma stan `nieudana`, a wynik jest błędem):
 
 ```json
 { "action": "recheck" }
@@ -208,7 +207,11 @@ Model asystenta i limit jego odpowiedzi są stałe: nie zmienia ich żaden param
 - `ERR invalid_argument: action: dozwolone: …` — polecenia `process` i `review` należą do `SubcorAssist`; `trigger: "parallel"` także.
 - `ERR invalid_argument: Polecenie mode wymaga parametru mode albo autonomy.`; `ERR invalid_state` dla interwencji albo pozycji, która nie czeka na decyzję.
 - Interwencja w stanie „nieudana” oznacza brak podłączonego sterowania sesją główną albo odrzucone cofnięcie; wynik polecenia jest wtedy błędem.
-- Wiersz `ostatnia ocena` polecenia `status` podaje wynik kodem (`ok`, `violation`, `unclear`), a wykazy słowem („zgodne”, „naruszenie”, „niejasne”).
+
+## Dalsze komunikaty i uwagi
+
+- Wiersz `ostatnia ocena` polecenia `status` i wykazy podają wynik słowem („zgodne”, „naruszenie”, „niejasne”), np. `ostatnia ocena: assessment-1 [zgodne] brak naruszeń ustaleń`; kodów `ok`, `violation`, `unclear`, `failed` używa parametr `outcome` polecenia `verdicts`.
+- `ERR not_found: Tura 3 nie ma karty dowodowej.` — tura bez oceny zakończonej werdyktem.
 
 ## Narzędzia powiązane
 
