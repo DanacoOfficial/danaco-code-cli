@@ -23,6 +23,7 @@ import { catalogBinding } from "./catalog.ts";
 import { loopBinding } from "./loop.ts";
 import { operatorBinding } from "./operator.ts";
 import { permissionsBinding } from "./permissions.ts";
+import { targetBinding } from "./target.ts";
 import { viewBinding } from "./view.ts";
 
 /**
@@ -64,7 +65,7 @@ interface ComposedBindings {
 /**
  * Uporządkowany wykaz wszystkich połączeń narzędzi natywnych z modułami Code CLI.
  */
-const BINDINGS: readonly NativeBinding[] = [loopBinding, catalogBinding, permissionsBinding, operatorBinding, agentsBinding, viewBinding];
+const BINDINGS: readonly NativeBinding[] = [loopBinding, catalogBinding, permissionsBinding, operatorBinding, agentsBinding, viewBinding, targetBinding];
 
 function claim(providers: Map<string, string>, kind: string, key: string, binding: string): void {
   const previous = providers.get(kind + ":" + key);

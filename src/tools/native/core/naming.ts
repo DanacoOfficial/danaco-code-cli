@@ -43,7 +43,7 @@ const BARE: readonly string[] = [
 ];
 
 /** Zamknięta lista dozwolonych nazw programów dostarczających narzędzia. */
-const PROGRAMS: readonly string[] = ["core", "safety", "files", "terminal", "web", "tasks", "session", "agents", "programs", "vm", "cron", "lsp", "git", "verify", "prompt-query", "sub-assist", "media"];
+const PROGRAMS: readonly string[] = ["core", "safety", "files", "terminal", "web", "tasks", "session", "agents", "programs", "vm", "cron", "lsp", "git", "verify", "prompt-query", "sub-assist", "media", "remote"];
 
 /** Słowa niedopuszczalne w nazwach narzędzi. */
 const FORBIDDEN_WORDS: readonly string[] = ["Danaco", "Shell", "Job"];
