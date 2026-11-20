@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: prompt-query/store (magazyn stanu kolejki).
+// Odpowiedzialność: moduł przechowuje stan kolejki promptów w katalogu sesji: odczytuje ustawienia ze
+//   zmiennych środowiskowych, zapisuje stan atomowo pod pieczęcią Operatora, udostępnia
+//   blokadę między procesami oraz zapisuje pełną treść wydanych pozycji.
+// Zależności: moduł rdzenia narzędzi (sesja, zegar, plik zapieczętowany) oraz moduł modelu kolejki.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { ToolError, sealedFile } from "../core/index.ts";
@@ -8,28 +16,64 @@ import type { Clock, EnvSource, SealedFile, SessionAccess } from "../core/index.
 import { emptyState, parseState } from "./model.ts";
 import type { PromptItem, QueueLimits, QueueState } from "./model.ts";
 
-/** Obszar programu w katalogu sesji: `$DANACO_SESSION/native/prompt-query`. */
+/**
+ * Obszar programu w katalogu sesji, wskazywany jako DANACO_SESSION/native/prompt-query.
+ */
 const AREA = "prompt-query";
+/**
+ * Nazwa pliku stanu kolejki.
+ */
 const STATE_FILE = "queue.json";
+/**
+ * Nazwa pliku blokady kolejki.
+ */
 const LOCK_FILE = "queue.lock";
+/**
+ * Nazwa katalogu z pełną treścią wydanych pozycji.
+ */
 const RELEASED_DIRECTORY = "released";
+/**
+ * Prefiks zmiennych środowiskowych z ustawieniami kolejki.
+ */
 const SETTINGS_PREFIX = "DANACO_TOOLS_PROMPT_QUERY_";
 const RETRY_MS = 10;
 
+/**
+ * Ustawienia magazynu: limity kolejki oraz czasy oczekiwania i przeterminowania blokady w
+ * milisekundach.
+ */
 interface StoreSettings extends QueueLimits {
   lockTimeoutMs: number;
   lockStaleMs: number;
 }
 
+/**
+ * Domyślne ustawienia magazynu stosowane, gdy zmienna środowiskowa nie jest ustawiona albo ma
+ * wartość błędną.
+ */
 const DEFAULT_SETTINGS: StoreSettings = { queueMax: 500, contentMax: 100_000, historyMax: 1000, lockTimeoutMs: 5000, lockStaleMs: 30_000 };
 
+/**
+ * Odczytuje dodatnią liczbę całkowitą ze zmiennej środowiskowej o podanej nazwie.
+ *
+ * @param env środowisko.
+ * @param name nazwa ustawienia bez prefiksu.
+ * @param fallback wartość domyślna.
+ * @returns Wartość ustawienia albo wartość domyślna.
+ */
 function numberSetting(env: EnvSource, name: string, fallback: number): number {
   const raw = (env[SETTINGS_PREFIX + name] ?? "").trim();
   const value = Number(raw);
   return raw !== "" && Number.isInteger(value) && value > 0 ? value : fallback;
 }
 
-/** Ustawienia Operatora ze zmiennych `DANACO_TOOLS_PROMPT_QUERY_<NAZWA>`; wartość błędna daje domyślną. */
+/**
+ * Odczytuje ustawienia Operatora ze zmiennych DANACO_TOOLS_PROMPT_QUERY_<NAZWA>; wartość błędna
+ * daje wartość domyślną.
+ *
+ * @param env środowisko.
+ * @returns Ustawienia magazynu.
+ */
 function readStoreSettings(env: EnvSource): StoreSettings {
   return {
     queueMax: numberSetting(env, "QUEUE_MAX", DEFAULT_SETTINGS.queueMax),
@@ -40,6 +84,12 @@ function readStoreSettings(env: EnvSource): StoreSettings {
   };
 }
 
+/**
+ * Sprawdza, czy proces o podanym identyfikatorze istnieje.
+ *
+ * @param pid identyfikator procesu.
+ * @returns Prawda, gdy proces istnieje.
+ */
 function processAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -49,6 +99,12 @@ function processAlive(pid: number): boolean {
   }
 }
 
+/**
+ * Odczytuje plik tekstowy, zwracając null przy błędzie odczytu.
+ *
+ * @param path ścieżka pliku.
+ * @returns Treść pliku albo null.
+ */
 function readText(path: string): string | null {
   try {
     return readFileSync(path, "utf8");
@@ -57,7 +113,10 @@ function readText(path: string): string | null {
   }
 }
 
-/** Trwały stan kolejki w katalogu sesji: zapis atomowy pod pieczęcią stanu Operatora i blokada między procesami. */
+/**
+ * Trwały stan kolejki w katalogu sesji: zapis atomowy pod pieczęcią stanu Operatora oraz blokada
+ * między procesami.
+ */
 class QueueStore {
   readonly settings: StoreSettings;
   readonly statePath: string;
@@ -66,6 +125,13 @@ class QueueStore {
   readonly #clock: Clock;
   readonly #sealed: SealedFile;
 
+  /**
+   * Tworzy magazyn i przygotowuje obszar programu w katalogu sesji.
+   *
+   * @param session dostęp do katalogu sesji.
+   * @param clock zegar.
+   * @param env środowisko z ustawieniami.
+   */
   constructor(session: SessionAccess, clock: Clock, env: EnvSource) {
     this.#session = session;
     this.#clock = clock;
@@ -76,7 +142,13 @@ class QueueStore {
     this.#sealed = sealedFile(session, AREA + "/" + STATE_FILE);
   }
 
-  /** Bieżący stan po weryfikacji pieczęci; plik zmieniony poza uprawnionym kodem jest zastępowany wersją zapieczętowaną. */
+  /**
+   * Odczytuje bieżący stan po weryfikacji pieczęci; plik zmieniony poza uprawnionym kodem jest
+   * zastępowany wersją zapieczętowaną.
+   *
+   * @returns Stan kolejki albo stan pusty, gdy plik nie istnieje.
+   * @throws ToolError o kodzie state_corrupt, gdy plik stanu jest uszkodzony.
+   */
   read(): QueueState {
     const text = this.#sealed.read();
     if (text === null) return emptyState();
@@ -85,7 +157,13 @@ class QueueStore {
     return state;
   }
 
-  /** Wykonuje zmianę stanu pod blokadą; wyjątek ze zmiany pozostawia plik bez zmian. */
+  /**
+   * Wykonuje zmianę stanu pod blokadą; wyjątek zgłoszony przez zmianę pozostawia plik bez zmian.
+   *
+   * @param change funkcja modyfikująca stan.
+   * @returns Wynik funkcji zmiany.
+   * @throws ToolError o kodzie queue_busy, gdy blokada nie zostanie uzyskana w czasie oczekiwania.
+   */
   async transact<T>(change: (state: QueueState, now: number) => T): Promise<T> {
     await this.#acquire();
     try {
@@ -98,7 +176,12 @@ class QueueStore {
     }
   }
 
-  /** Zapisuje pełną treść wydanej pozycji; zwraca ścieżkę bezwzględną. */
+  /**
+   * Zapisuje pełną treść wydanej pozycji w katalogu sesji.
+   *
+   * @param item wydana pozycja.
+   * @returns Bezwzględna ścieżka zapisanego pliku.
+   */
   writeReleased(item: PromptItem): string {
     mkdirSync(this.#session.path(AREA, RELEASED_DIRECTORY), { recursive: true, mode: 0o700 });
     return this.#session.write(AREA + "/" + RELEASED_DIRECTORY + "/" + item.id + ".txt", item.content);
@@ -163,3 +246,11 @@ class QueueStore {
 
 export { AREA, STATE_FILE, LOCK_FILE, RELEASED_DIRECTORY, SETTINGS_PREFIX, DEFAULT_SETTINGS, readStoreSettings, QueueStore };
 export type { StoreSettings };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
