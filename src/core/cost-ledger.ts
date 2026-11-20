@@ -1,9 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Księga kosztów sesji: rozliczenie zużycia per żądanie i model, wycena z cennika, budżet z progiem
-// ostrzeżenia, czasy trwania, zmienione wiersze oraz przywracanie stanu z migawki.
+// Moduł: core/cost-ledger.
+// Odpowiedzialność: Księga kosztów sesji: rozliczenie zużycia per żądanie i model, wycena z cennika, budżet z progiem
+//   ostrzeżenia, czasy trwania, zmienione wiersze oraz przywracanie stanu z migawki.
+// Zależności: moduły shared/index, keys, event, pricing, store.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -43,6 +49,10 @@ type CostBasis = "managed" | "unknown" | "list";
 /** Dostawca przyjmowany przy połączeniu bezpośrednim, gdy rozliczenie go nie podaje. */
 const DEFAULT_PROVIDER = "firstParty";
 
+/**
+ * Sumy zużycia tokenów: wejściowych, wyjściowych oraz odczytanych i zapisanych w pamięci
+ * podręcznej.
+ */
 interface TokenTotals {
   readonly inputTokens: number;
   readonly outputTokens: number;
@@ -50,6 +60,7 @@ interface TokenTotals {
   readonly cacheCreationInputTokens: number;
 }
 
+/** Rozliczone zużycie pojedynczego żądania: identyfikator żądania, model oraz liczba tokenów. */
 interface UsageSettled {
   readonly requestId: string;
   readonly model: string;
@@ -64,12 +75,17 @@ interface UsageSettled {
   readonly apiDurationWithoutRetriesMs?: number;
 }
 
+/** Wpis księgi kosztów: rozliczone zużycie uzupełnione o numer kolejny, czas i wyliczony koszt. */
 interface CostEntry extends UsageSettled {
   readonly seq: number;
   readonly at: number;
   readonly cost: CostBreakdown;
 }
 
+/**
+ * Stan księgi kosztów sesji: wpisy rozliczeń, budżet, cennik, czasy trwania oraz wartości
+ * przywrócone z migawki.
+ */
 interface CostState {
   readonly ownerSessionId: string;
   readonly startedAt: number;
@@ -95,6 +111,10 @@ interface CostState {
   readonly warnRatio: number;
 }
 
+/**
+ * Zdarzenia księgi kosztów: rozliczenie zużycia oraz aktualizacje cennika, budżetu i znaczników
+ * czasu.
+ */
 type CostEvent =
   | (StoreEvent<UsageSettled> & { type: "usage.settled" })
   | (StoreEvent<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string>; defaultModel?: string }> & { type: "pricing.updated" })
@@ -112,6 +132,9 @@ type CostEvent =
   | (StoreEvent<null> & { type: "cost.clock.restarted" })
   | (StoreEvent<{ sessionId: string }> & { type: "cost.reset" });
 
+/**
+ * Polecenia księgi kosztów: ustawienie budżetu, wczytanie cennika i pokrewne operacje na stanie.
+ */
 type CostCommand =
   | (StoreCommand<{ budgetUsd: number; warnRatio?: number }> & { type: "cost.setBudget" })
   | (StoreCommand<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string>; defaultModel?: string }> & { type: "cost.loadPricing" })
@@ -128,6 +151,7 @@ type CostCommand =
   | (StoreCommand<null> & { type: "cost.restartClock" })
   | (StoreCommand<{ sessionId: string }> & { type: "cost.reset" });
 
+/** Migawka księgi kosztów w postaci zapisywanej i przywracanej między sesjami. */
 interface CostSnapshot {
   readonly ownerSessionId: string;
   readonly totalCostUSD: number;
@@ -145,6 +169,10 @@ interface CostSnapshot {
   readonly modelUsage: Readonly<Record<string, ModelUsage>>;
 }
 
+/**
+ * Widok księgi kosztów udostępniany warstwie prezentacji: sumy, zużycie według modeli i stan
+ * budżetu.
+ */
 interface CostView extends ViewModel {
   readonly kind: "cost";
   readonly ownerSessionId: string;
@@ -164,8 +192,11 @@ interface CostView extends ViewModel {
   readonly safetyStops: number;
 }
 
+/** Górna granica liczby tokenów akceptowanej w pojedynczym rozliczeniu. */
 const MAX_TOKENS = 1e15;
+/** Górna granica kosztu w dolarach amerykańskich akceptowanego w pojedynczym rozliczeniu. */
 const MAX_COST_USD = 1e9;
+/** Nazwa zdarzenia zakończenia wiadomości, na które reaguje księga kosztów. */
 const MESSAGE_STOP = "sdk.message_stop";
 const MODEL_KEY = /^[^\p{Cc}\p{Cf}]+$/u;
 const ZERO_TOTALS: TokenTotals = { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
@@ -213,11 +244,19 @@ function accumulate(previous: ModelUsage, entry: CostEntry): ModelUsage {
   };
 }
 
+/**
+ * Wyznacza podstawę wyceny wpisu: `unknown` dla modelu nieznanego, `managed` dla cennika
+ * skonfigurowanego albo `list` dla cennika katalogowego.
+ */
 function costBasisOf(cost: CostBreakdown): CostBasis {
   if (cost.unknownModel) return "unknown";
   return cost.basis === "configured" ? "managed" : "list";
 }
 
+/**
+ * Agreguje wpisy księgi według modeli, w kolejności numerów wpisów, na podstawie opcjonalnego
+ * stanu bazowego.
+ */
 function modelUsage(entries: Readonly<Record<string, CostEntry>>, base: Readonly<Record<string, ModelUsage>> = {}): Record<string, ModelUsage> {
   const byModel: Record<string, ModelUsage> = { ...base };
   const ordered = Object.values(entries).sort((a, b) => a.seq - b.seq);
@@ -225,6 +264,10 @@ function modelUsage(entries: Readonly<Record<string, CostEntry>>, base: Readonly
   return byModel;
 }
 
+/**
+ * Sumuje zużycie wszystkich modeli: liczby tokenów, zapytań wyszukiwania oraz koszt w dolarach
+ * amerykańskich.
+ */
 function totalsOf(usages: Readonly<Record<string, ModelUsage>>): TokenTotals & { webSearchRequests: number; costUSD: number } {
   let inputTokens = 0;
   let outputTokens = 0;
@@ -286,16 +329,19 @@ function isUsageSettled(payload: unknown): payload is UsageSettled {
   );
 }
 
+/** Zwraca sumę kosztów wpisów zarejestrowanych w bieżącej sesji. */
 function liveCostUsd(state: CostState): number {
   let sum = 0;
   for (const entry of Object.values(state.entries)) sum += entry.cost.totalUsd;
   return sum;
 }
 
+/** Zwraca łączny koszt sesji: koszt przywrócony z migawki powiększony o koszt wpisów bieżących. */
 function totalCostUsd(state: CostState): number {
   return state.restoredCostUSD + liveCostUsd(state);
 }
 
+/** Magazyn stanu księgi kosztów: reduktory zdarzeń, obsługa poleceń i budowa widoku. */
 const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> = {
   id: "cost",
   schemaVersion: 2,
@@ -537,6 +583,7 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
   },
 };
 
+/** Buduje migawkę księgi kosztów na podany moment. */
 function toSnapshot(state: CostState, now: number): CostSnapshot {
   return {
     ownerSessionId: state.ownerSessionId,
@@ -556,13 +603,25 @@ function toSnapshot(state: CostState, now: number): CostSnapshot {
   };
 }
 
+/** Zwraca czas trwania sesji w milisekundach; wartość zero, gdy sesja nie została rozpoczęta. */
 function sessionDurationMs(state: CostState, now: number): number {
   return state.startedAt === 0 ? 0 : Math.max(0, now - state.startedAt);
 }
 
+/**
+ * Zwraca moment rozpoczęcia sesji, z uwzględnieniem początku logicznego przywróconego z migawki.
+ */
 function sessionStartTime(state: CostState): number {
   return state.logicalStartAt ?? state.startedAt;
 }
 
 export { DEFAULT_PROVIDER, costBasisOf, costLedgerStore, modelUsage, totalsOf, totalCostUsd, liveCostUsd, toSnapshot, sessionDurationMs, sessionStartTime, MESSAGE_STOP, MAX_TOKENS, MAX_COST_USD, UNPRICED };
 export type { CostBasis, ModelUsage, TokenTotals, UsageSettled, CostEntry, CostState, CostEvent, CostCommand, CostSnapshot, CostView };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
