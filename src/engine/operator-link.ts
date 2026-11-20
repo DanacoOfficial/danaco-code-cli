@@ -26,9 +26,8 @@ interface OperatorLinkOptions {
   model: ModelPort;
   native(): Native;
   sideEffects(tool: string): SideEffects | undefined;
-  /** Wydanie pozycji kolejki wiadomości Operatora poza końcem tury. */
-  release(turnId: string): Promise<unknown>;
-  now(): number;
+  /** Wydanie pozycji kolejki wiadomości Operatora poza końcem tury, w ramach ostatniej tury zakończonej raportem. */
+  release(): Promise<unknown>;
 }
 
 const ACTIVE = new Set(["queued", "running"]);
@@ -80,12 +79,11 @@ function loopPort(options: OperatorLinkOptions): LoopPort {
 
 /** Zwraca funkcję rozłączenia sygnałów i kolejki. */
 function connectOperator(options: OperatorLinkOptions): () => void {
-  let released = 0;
   options.session.connect({ loop: loopPort(options), model: options.model, native: options.native, sideEffects: options.sideEffects });
   const stopSignals = options.session.listen(options.signals);
   // Pozycja dodana do kolejki po zakończonej turze jest wydawana od razu, bo następny koniec tury nie nadejdzie sam.
   const stopQueue = options.session.onQueueChange((idle) => {
-    if (idle) void options.release("idle-" + String(options.now()) + "-" + String(++released)).catch(() => undefined);
+    if (idle) void options.release().catch(() => undefined);
   });
   return () => {
     stopSignals();

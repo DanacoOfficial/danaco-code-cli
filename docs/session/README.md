@@ -226,5 +226,5 @@ process <pid>.` (kod 1), a ponowne uruchomienie procesu roboczego zwraca
 | `tests/session/transcript-compact.test.ts` | kompakcja pliku transkryptu i zdarzenia dziennika |
 | `tests/session/kernel.test.ts` | tożsamość nowej sesji, tury, odcięcie, przywrócenie gałęzi, rozwidlenie, `/clear` |
 | `tests/core/journal.test.ts` | wiersz urwany i prawa 0600 dziennika |
-| `tests/engine/native-link.test.ts` | sesja narzędzi po zamknięciu |
+| `tests/engine/native-link.test.ts` | sesja narzędzi po zamknięciu; wydanie kolejki Operatora po turze z raportem i po zmianie kolejki |
 | `tests/session/*.test.ts` | procesy `bun src/cli.ts` na zaślepce bramy: wznowienie, kontynuacja, rozwidlenie, `/clear`, przewijanie, blokada, agenci |

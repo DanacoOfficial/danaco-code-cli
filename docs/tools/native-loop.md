@@ -11,7 +11,7 @@ Dokument opisuje, jak Danaco Code CLI (repozytorium `/danaco-nexus/danaco-projec
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/deliveries.ts` | `DeliveryInbox`: kolejka zdarzeń doręczenia, łączenie w jedną wiadomość, limity, wybudzenie |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/turns.ts` | `TurnDriver`: tura z wiadomości Operatora (`send`), tura ze zdarzeń (`resume`), tury do wyczerpania zadań w tle (`settle`), port wybudzeń `wake`, wykaz tur, przerwanie, odcięcie końca rozmowy |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/signals.ts` | `LoopSignals` i `loopSignals(identyfikator sesji)`: typowane sygnały pętli |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/native-link.ts` | `createNativeLink`: otwarcie narzędzi sesji, kanał doręczeń do skrzynki, liczba zadań w tle, kompakcja, koniec tury, zamknięcie |
+| `/danaco-nexus/danaco-projects/danaco-code/src/engine/native-link.ts` | `createNativeLink`: otwarcie narzędzi sesji, kanał doręczeń do skrzynki, liczba zadań w tle, kompakcja, koniec tury i wydanie kolejki Operatora, zamknięcie |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/operator-link.ts` | `connectOperator`: sesja Operatora (`/danaco-nexus/danaco-projects/danaco-code/src/operator/session.ts`) dostaje sygnały pętli, wejście wiadomości (`LoopPort`), model sesji (`ModelPort`) i wydanie kolejki poza końcem tury |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/conversation.ts` | sterowanie rozmową dla `SessionRewind` (interfejs `conversation`) |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/engine.ts` | złożenie: `Engine.send`, `resume`, `settle`, `wake`, `signals`, `turns`, `close` |
@@ -96,7 +96,14 @@ Narzędzie `ScheduleWakeup` równoległej przebudowy ma wykonawcę na tym samym 
 
 `turn` jest numerem wiadomości Operatora w rozmowie, od 1; tura ze zdarzeń narzędzi nosi numer tury, którą kontynuuje.
 
-Po każdej turze: hook `Stop`, sygnał `turn_end` (opcja `turnSignal` zleca punkt `SessionCheckpoint` z rolą Operatora), `native.promptRelease.turnEnded({ turn_id, final_report })`. `final_report` ma wartość `true`, gdy tura zakończyła się raportem, żadne zadanie agenta nie działa w tle i żadne zdarzenie nie czeka; dopiero wtedy kolejka `PromptQuery` wydaje następną pozycję.
+Po każdej turze: hook `Stop`, sygnał `turn_end` (opcja `turnSignal` zleca punkt `SessionCheckpoint` z rolą Operatora), `native.promptRelease.turnEnded({ turn_id, final_report })` przez `NativeLink.turnEnded`. Kolejka `PromptQuery` wydaje jedną pozycję po każdej turze zakończonej raportem końcowym modelu (`end` równe `completed`, pole `final` tury), niezależnie od zadań agenta działających w tle i od zdarzeń czekających w skrzynce; wydana pozycja zaczyna następną turę jako wiadomość Operatora.
+
+| Reguła wydania | Działanie |
+|---|---|
+| Tura bez raportu | tura przerwana, zakończona limitem kroków albo błędem wysyła `final_report: false`; nic nie jest wydawane |
+| Jedna pozycja na turę | `turn_id` tury jest stały; ponowny sygnał tej samej tury rdzeń kończy powodem `turn_used` |
+| Pozycja wydana, która jeszcze czeka | gdy pozycja wydana wcześniej nie weszła jeszcze do rozmowy (zdarzenie `PromptQuery` / `release` w skrzynce), tura wysyła `final_report: false`; następna pozycja wychodzi po turze, którą zaczęła pozycja czekająca |
+| Kolejność sygnałów | wydania po końcu tury i po zmianie kolejki wykonują się po kolei, więc drugie widzi w skrzynce pozycję wydaną przez pierwsze |
 
 ### Połączenie z sesją Operatora
 
@@ -110,7 +117,7 @@ Po każdej turze: hook `Stop`, sygnał `turn_end` (opcja `turnSignal` zleca punk
 | `LoopPort.context()` | rozmowa z historii sesji według ról (`operator`, `agent`, `tool`, `system` dla powiadomień i przypomnień), katalog roboczy, działające zadania agenta, instrukcje projektu |
 | `ModelPort` | `stream` klienta bramy sesji, model sesji i limit tokenów |
 | `sideEffects(narzędzie)` | skutki uboczne z rejestru narzędzi sesji |
-| `session.onQueueChange(odbiorca)` | zmiana kolejki przy braku trwającej tury wydaje pozycję od razu (`turn_id` o postaci `idle-<czas>-<n>`), o ile żadne zadanie agenta nie działa w tle i żadne zdarzenie nie czeka |
+| `session.onQueueChange(odbiorca)` | zmiana kolejki przy braku trwającej tury wywołuje `NativeLink.queueChanged()`: sygnał z `turn_id` ostatniej tury zakończonej raportem wydaje pozycję od razu, także gdy zadania agenta działają w tle; tura, która już wydała pozycję, nie wyda drugiej (`turn_used`), a pozycja wydana i czekająca w skrzynce wstrzymuje wydanie |
 
 Zdarzenia zadań Operatora i okien asystentów sesja narzędzi przekazuje sesji Operatora (`operatorSessions.get(katalog sesji)?.operatorEvent(zdarzenie)` w `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/session.ts`).
 
@@ -136,9 +143,10 @@ Polecenie `/rewind` bez argumentu wypisuje tury z punktami kontrolnymi, a `/rewi
 | Kontrola | Plik |
 |---|---|
 | skrzynka: kolejność, łączenie, limity, przepełnienie, wybudzenie (13 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/deliveries.test.ts` |
-| tury na zaślepce modelu z prawdziwymi narzędziami: zadanie długie nie wstrzymuje tury, wynik bez wywołania, timer, tura po turze, kolejność i łączenie, limit, sygnały, kolejka Operatora, blokada hooka, hooki wyniku, przerwanie, zamknięcie, zadanie utracone (13 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/turns.test.ts` |
+| tury na zaślepce modelu z prawdziwymi narzędziami: zadanie długie nie wstrzymuje tury, wynik bez wywołania, timer, tura po turze, kolejność i łączenie, limit, sygnały, kolejka Operatora (także przy zadaniu w tle), blokada hooka, hooki wyniku, przerwanie, zamknięcie, zadanie utracone (14 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/turns.test.ts` |
+| powiązanie z narzędziami natywnymi: `attach` po zamknięciu, wydanie kolejki po zmianie przy bezczynnym modelu w ramach ostatniej tury z raportem, pozycja czekająca w skrzynce, wydania po kolei (4 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/native-link.test.ts` |
 | sesja złożona przez `createEngine` na zastępczym serwerze modelu: narzędzie w tle, tura ze zdarzenia, wykaz startowy, transkrypt, dziennik żądań, zamknięcie (1 test) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/session.test.ts` |
 | sygnały (4 testy), sterowanie rozmową i połączenie `loop` (8 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/signals.test.ts`, `conversation.test.ts` |
 | tryb usługi: tura ze zdarzeń w bezczynności i po turze, zamknięcie narzędzi, wiersz `tool_delivery` (3 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/service/runner.test.ts` |
-| połączenie z sesją Operatora: wiadomość między turami, kontekst, role rozmowy, sygnały i kolejka (4 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/operator-link.test.ts` |
+| połączenie z sesją Operatora: wiadomość między turami, wiadomość koordynatora, kontekst, role rozmowy, sygnały i kolejka (5 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/operator-link.test.ts` |
 | zamknięcie sesji terminala (1 test) | `/danaco-nexus/danaco-projects/danaco-code/tests/launcher/boot.test.ts` |

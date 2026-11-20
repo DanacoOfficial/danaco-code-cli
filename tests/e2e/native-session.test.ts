@@ -207,6 +207,30 @@ test("a Code CLI session with native tools: start listing, definitions on demand
   await engine.close("test finished");
 }, 30000);
 
+test("the queue of the Operator releases one message after every turn ended with the report while a task still runs in the background", async () => {
+  Bun.spawnSync(["mkfifo", join(dir, "gate")]);
+  const env = { ...environment("/bin/false"), DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "600000" };
+  const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  script = [[call("c1", "Bash", { command: "cat gate" })], [text("turn one")]];
+  await engine.send("start", {}, new AbortController().signal, { follow: false });
+  const native = nativeSessions.get(engine.session.dir)?.native;
+  const running = () => native?.executor.works().filter((work) => work.tool === "Bash" && work.state === "running") ?? [];
+  expect(running()).toHaveLength(1);
+
+  const host = operatorHost({ env, cwd: dir, session: engine.session, permission: async () => ({ behavior: "allow" }), emit: () => {} }, "terminal");
+  expect(host.run("PromptQuery", { action: "add", contents: ["QUEUED-ONE", "QUEUED-TWO"] }).accepted).toBe(true);
+  script = [[text("turn two")]];
+  await resumeWhenWoken(engine);
+  expect(JSON.stringify(bodies.at(-1))).toContain("QUEUED-ONE");
+  expect(JSON.stringify(bodies.at(-1))).not.toContain("QUEUED-TWO");
+
+  script = [[text("turn three")]];
+  await resumeWhenWoken(engine);
+  expect(JSON.stringify(bodies.at(-1))).toContain("QUEUED-TWO");
+  expect(running()).toHaveLength(1);
+  await engine.close("test finished");
+}, 30000);
+
 test("the primitives of the parallel rebuild run in the background: receipt at once, result and the end of the child as delivery events", async () => {
   const cli = join(dir, "fake-cli.ts");
   writeFileSync(cli, "#!" + process.execPath + "\n" + FAKE_CLI, { mode: 0o700 });
