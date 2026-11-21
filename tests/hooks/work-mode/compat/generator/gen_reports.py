@@ -34,7 +34,7 @@ def tool_line(name, inp, stamp="2026-11-18T10:20:30Z"):
                                                                          "content": [{"type": "text", "text": "x"}, {"type": "tool_use", "name": name, "input": inp}]}}, ensure_ascii=False)
 
 
-# --- drobne funkcje ---
+# Ta sekcja dotyczy tematu „Drobne funkcje”.
 for v in ["", "  a   b\n c  ", "x" * 200, "ąę" * 100, None, 12, 3.5, ["a", "b"], {"k": "v"}, "ab", "abc", "a b c d e f g h"]:
     for n in (1, 5, 90):
         add("shorten", [v, n])
@@ -49,7 +49,7 @@ for v in [0.5, 0.125, 0.135, 1, None, True, "x", 0.005, 0.015, 0.025, 0.035, 2.5
 for epoch in [None, "x", True, NOW - 5, NOW, NOW + 59, NOW + 3600, NOW + 86400, NOW + 90061, NOW + 86399.9, NOW + 100 * 86400, NOW + 0.5, False, 0, NOW + 5400.7]:
     add("renewal", [epoch, NOW])
 
-# --- widoki kont ---
+# Ta sekcja dotyczy tematu „Widoki kont”.
 VIEW = {"month": "2026-11", "day": "2026-11-18", "ledger_since": "2026-11-02", "accounts": {
     "b-konto": {"state": "ok", "util_7d": 0.1234, "reset_7d": NOW + 90000, "http": 200, "checked_at": NOW - 600,
                 "month": {"requests": 5, "unknown_requests": 2, "input_tokens": 1000000, "output_tokens": 50000, "cache_read_input_tokens": 12345, "cache_creation_input_tokens": 777},
@@ -82,7 +82,7 @@ add("accounts_row", [NOW], gateway={"status": 200, "body": json.dumps(VIEW), "wr
 add("accounts_row", [NOW], id="accounts-no-env")
 add("accounts_view", [NOW], gateway={"status": 200, "body": json.dumps({"accounts": {"x": {"state": "ok", "checked_at": NOW - 7200.5}}, "month": "2026-11"}), }, id="accounts-view-measured")
 
-# --- koszt ---
+# Ta sekcja dotyczy tematu „Koszt”.
 files = {}
 opus = "claude-opus-5-5"
 files["t/sess.jsonl"] = "\n".join([line("m1", opus, usage(1000, 10)), line("m1", opus, usage(1000, 500, 200, 300, 100, 200)), line("m2", "claude-sonnet-5-5", usage(10, 5)),
@@ -122,7 +122,7 @@ add("write_cost_report", ["abcd1234efgh", "{SB}/t/sess.jsonl", "{SB}/agents", "l
 add("write_cost_report", ["abcd1234efgh", "{SB}/t/sess.jsonl", "", ""], files=files, env=sess_env, dirs=["sess/2026-11-18-abcd1234"], written="2026-11-18-abcd1234/raport-koszt.md")
 add("write_cost_report", ["zzzz9999", "{SB}/t/sess.jsonl", "", ""], files=files, env={"DANACO_SESSIONS_ROOT": "{SB}/none"})
 
-# --- dziennik odmów i raport ---
+# Ta sekcja dotyczy tematu „Dziennik odmów i raport”.
 log = "\n".join([json.dumps({"sesja": "S1", "zdarzenie": "odmowa", "czas": "2026-11-18T10:00:00+00:00"}), json.dumps({"sesja": "S1", "zdarzenie": "odmowa", "czas": "2026-11-18T12:00:00+00:00"}),
                  json.dumps({"sesja": "S2", "zdarzenie": "odmowa", "czas": "2026-11-18T12:00:00+00:00"}), json.dumps({"sesja": "S1", "zdarzenie": "inne", "czas": "2026-11-18T12:00:00+00:00"}),
                  "zła \"odmowa\" S1", json.dumps({"sesja": "S1", "zdarzenie": "odmowa", "czas": "nie czas"}), json.dumps({"sesja": "S1", "zdarzenie": "odmowa"})]) + "\n"
@@ -160,7 +160,7 @@ add("report_view", [{"praca": {"zlecenie": "tylko zlecenie"}, "agenci": {}}, SES
 add("report_view", [{"praca": {}, "agenci": {}}, SESS, "", "", "", "{SB}/log.jsonl", 0, "", 1763499999.0], files={"log.jsonl": ""}, env={"DANACO_SESSION": "{SB}/sess/2026-11-18-abcd1234"},
     dirs=["sess/2026-11-18-abcd1234"], id="report-none")
 
-# --- sesje ---
+# Ta sekcja dotyczy tematu „Sesje”.
 SESSIONS = """Serwer danaco-nexus (2026-11-18)
 AKTYWNE
 Sesja abcdef123456789

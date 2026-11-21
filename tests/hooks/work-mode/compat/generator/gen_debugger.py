@@ -48,7 +48,7 @@ def config_file(**kw):
     return json.dumps(c)
 
 
-# --- argument i konfiguracja ---
+# Ta sekcja dotyczy tematu „Argument i konfiguracja”.
 add("configuration")
 for text in ['{"proby_pliku": 5, "x": 1}', "zły", "[1]", '{"rozszerzenia": [".zig"]}', "[]", '""']:
     add("configuration", env={"DANACO_DEBUG_CONFIG": "{SB}/d.json"}, files={"d.json": text}, id="conf-" + text[:10])
@@ -58,7 +58,7 @@ for arg in ["", "opus-4-8", "[opus-4-8]", "[opus-4-8]+[uwagi]", "[src/]", "[src/
 for settings in [{}, {"model": "m"}, {"model_nazwa": "opus-4-8", "zakres": ["a", "b"], "uwagi": "dużo"}, {"model_nazwa": "x", "zakres": [], "uwagi": ""}]:
     add("settings_description", [settings])
 
-# --- ścieżki i pliki ---
+# Ta sekcja dotyczy tematu „Ścieżki i pliki”.
 for path in ["/danaco-nexus/danaco-projects/foo/bar", "/danaco-nexus/danaco-projects/foo", "/danaco-nexus/danaco-projects", "/tmp/x/y", "/a/danaco-projects/p/q/r"]:
     add("directory", [path])
 add("directory", ["{SB}/danaco-projects/proj/repo"], dirs=["danaco-projects/proj/repo"])
@@ -80,7 +80,7 @@ add("exclusion", ["{SB}/repo", "{SB}/repo/.git/danaco-x"], dirs=["repo/.git/info
 add("exclusion", ["{SB}/repo", "{SB}/other"], dirs=["repo/.git/info", "other"], read=["repo/.git/info/exclude"], id="exclusion-outside")
 add("exclusion", ["{SB}/repo", "{SB}/repo/dbg"], dirs=["repo/.git/info", "repo/dbg"], files={"repo/.git/info/exclude": "dbg/\n"}, read=["repo/.git/info/exclude"], id="exclusion-present")
 
-# --- git ---
+# Ta sekcja dotyczy tematu „Git”.
 add("root_repo", ["{SB}/repo"], setup=SETUP_REPO, env=GIT_ENV)
 add("root_repo", ["{SB}/repo/src"], setup=SETUP_REPO, env=GIT_ENV, id="root-subdir")
 add("root_repo", ["{SB}/nogit"], dirs=["nogit"], env=GIT_ENV)
@@ -103,7 +103,7 @@ add("queue", ["{SB}/repo", ["src"]], setup=SETUP_REPO + ["cd repo && git worktre
 state_known = {"wersja": 1, "pliki": {"a.py": {"hash": "0" * 40, "wynik": "ok"}, "late.py": {"hash": "x", "wynik": "niepelny"}, "bad.py": {"hash": "x", "wynik": "blad"}}, "przebiegi": []}
 add("queue", ["{SB}/repo", []], setup=SETUP_REPO, env=GIT_ENV, files={"repo/.git/danaco-debugowanie/stan.json": json.dumps(state_known)}, id="queue-known")
 
-# --- model: prompt, zdarzenia, pokrycie ---
+# Ta sekcja dotyczy tematu „Model: prompt, zdarzenia, pokrycie”.
 add("prompt_file", ["a.py", 10, "", None])
 add("prompt_file", ["a.py", 10, "uwagi dla debugera", [[1, 3], [7, 10]]])
 add("prompt_file", ["b/c.py", 0, "u", []])
@@ -130,7 +130,7 @@ add("agent_answer", [[{"type": "result", "result": '{"usterki": [1]}'}, {"type":
 add("agent_answer", [[]])
 add("agent_answer", [[{"type": "result"}]])
 
-# --- zatwierdzanie poprawek ---
+# Ta sekcja dotyczy tematu „Zatwierdzanie poprawek”.
 repo_tree = SETUP_REPO + ["cd repo && git worktree add -q -b debugowanie .git/danaco-debugowanie/drzewo HEAD"]
 mod = ["cd repo/.git/danaco-debugowanie/drzewo && printf 'x = 2\\n' > bad.py && printf 'nowy\\n' > extra.py && printf 'y\\n' >> a.py"]
 add("approve", ["{SB}/repo", "bad.py", [{"wiersz": 1, "opis": "błąd " * 80, "poprawka": "popr " * 80}, {"wiersz": 2, "opis": "drugi"}], None], setup=repo_tree + mod, env=GIT_ENV, id="approve-modified")
@@ -138,7 +138,7 @@ add("approve", ["{SB}/repo", "late.py", [], None], setup=repo_tree + mod, env=GI
 add("approve", ["{SB}/repo", "new.py", [{"opis": "o"}], "HASH"], setup=repo_tree + ["cd repo/.git/danaco-debugowanie/drzewo && printf 'n\\n' > new.py"], env=GIT_ENV, id="approve-unchanged-untracked")
 add("approve", ["{SB}/repo", "x.py", [], None], setup=repo_tree, env=GIT_ENV, id="approve-nothing")
 
-# --- skrzynka ---
+# Ta sekcja dotyczy tematu „Skrzynka”.
 add("mailbox_append", ["{SB}/store", "s1", "wiersz", None], read=["store/nadzor/debug-s1.json"])
 add("mailbox_append", ["{SB}/store", "s1", "wiersz", "zgłoszenie commitu"], read=["store/nadzor/debug-s1.json"])
 add("mailbox_append", ["{SB}/store", "s1", "drugi", "drugie"], files={"store/nadzor/debug-s1.json": json.dumps({"wersja": 1, "wpisy": [{"czas": 1.0, "tekst": "stary", "pokazany": True}], "zgloszenia": [{"id": "z", "czas": 1.0, "tekst": "t", "status": "czeka"}], "pytania": [], "uwagi": []})},
@@ -162,13 +162,13 @@ add("state_summary", [None, {}, {}], id="state-summary-never")
 add("prompt_questions", [None, box, settings, {"tekst": "Jak?"}])
 add("prompt_questions", ["{SB}/repo", box, settings, {"tekst": "Jak?"}], setup=SETUP_REPO[:1], env=GIT_ENV, files={"repo/.git/danaco-debugowanie/historia.md": "x"}, id="prompt-questions-history")
 
-# --- odpowiedź na pytanie ---
+# Ta sekcja dotyczy tematu „Odpowiedź na pytanie”.
 qbox = dict(box, pytania=[{"id": "p9", "klucz": "k", "czas": 1.0, "tekst": "Jak idzie?", "odpowiedz": None, "pokazana": False}])
 for body, name in [('printf \'%s\' \'{"odpowiedz": " dobrze "}\'', "json"), ("echo zwykły tekst", "text"), ("printf '%s' '{\"result\": \"z koperty\"}'", "envelope"), ("exit 3", "exit"), ("sleep 5", "timeout"), ("true", "empty")]:
     add("answer_question", ["{SB}/store", "s1", None, {"model": "mm", "wlaczony": True}, {"czas_pytania_s": 1}, {"id": "p9", "tekst": "Jak?"}], env={"DANACO_DEBUG_PROGRAM": "{SB}/qprog.sh"},
         files={"qprog.sh": "#!/bin/sh\ncat >/dev/null\n" + body + "\n", "store/nadzor/debug-s1.json": json.dumps(qbox)}, executable=["qprog.sh"], read=["store/nadzor/debug-s1.json"], id="answer-" + name)
 
-# --- przebieg pliku i pętla ---
+# Ta sekcja dotyczy tematu „Przebieg pliku i pętla”.
 env_prog = GIT_ENV | {"DANACO_DEBUG_PROGRAM": "{SB}/prog.py", "DANACO_DEBUG_CONFIG": "{SB}/d.json"}
 pfiles = dict(FILES_PROG)
 pfiles["d.json"] = config_file()

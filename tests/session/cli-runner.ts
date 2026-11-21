@@ -285,7 +285,7 @@ function originKind(row: Row): unknown {
   return (row["origin"] as Row | undefined)?.["kind"];
 }
 
-/** Prawa dostępu pliku bez bitów typu, np. 0o600. */
+/** Prawa dostępu pliku bez bitów typu, na przykład `0o600`. */
 function fileMode(path: string): number {
   return statSync(path).mode & 0o777;
 }

@@ -18,7 +18,7 @@ import type { PasswordContext } from "../../../src/hooks/danaco/guards/password.
 import { danacoMessages } from "../../../src/hooks/danaco/messages-source.ts";
 import { HookState } from "../../../src/hooks/danaco/state.ts";
 
-// --- Otoczenie prób ---
+// Ta sekcja dotyczy tematu „Otoczenie prób”.
 /** Katalog tymczasowy prób usuwany po testach. */
 const ROOT = mkdtempSync(join(tmpdir(), "guards-modules-"));
 
@@ -64,7 +64,7 @@ async function decide(context: GuardContext, session: string, tool: string, inpu
   return (run.output ?? {}) as Record<string, any>;
 }
 
-// --- Komunikaty z banerem ---
+// Ta sekcja dotyczy tematu „Komunikaty z banerem”.
 test("The text method of the composed messages behaves like notice and remembers the banner pair.", () => {
   const plain = danacoMessages();
   const view = bannerMessages(plain);
@@ -74,7 +74,7 @@ test("The text method of the composed messages behaves like notice and remembers
   expect(String(output.systemMessage)).toContain("[DANACO_ACCESS_NOTICE] Danaco Agent 5.0:");
 });
 
-// --- Guardy złożone ---
+// Ta sekcja dotyczy tematu „Guardy złożone”.
 test("The composed guards return the reasons of the original for computer, rm, delete, config, secrets and disk.", () => {
   const { context } = setup("compose", false);
   const modules = context.modules;
@@ -92,7 +92,7 @@ test("The composed guards return the reasons of the original for computer, rm, d
   expect(modules.disk.evaluateFileWrite("/danaco-nexus/work/ok.txt", "/w")).toBeNull();
 });
 
-// --- Decyzje hooka na złożonych guardach ---
+// Ta sekcja dotyczy tematu „Decyzje hooka na złożonych guardach”.
 test("Computer access is denied for an account without access and allowed in an unlocked session with access.", async () => {
   const denied = setup("computer-denied", false);
   const reason = (await decide(denied.context, LOCKED, "Bash", { command: "ssh danaco-official-pc true" }))["hookSpecificOutput"]["permissionDecisionReason"];

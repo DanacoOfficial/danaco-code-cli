@@ -27,7 +27,7 @@ import {
 import type { SessionMarkerContext } from "../../../src/hooks/danaco/guards/session-marker.ts";
 import { pythonJson } from "../../../src/shared/python-json.ts";
 
-// --- Otoczenie prób ---
+// Ta sekcja dotyczy tematu „Otoczenie prób”.
 /** Katalog tymczasowy prób usuwany po testach. */
 const ROOT = mkdtempSync(join(tmpdir(), "guards-marker-"));
 
@@ -72,7 +72,7 @@ function setup(name: string): { context: SessionMarkerContext; markers: string; 
   return { context, markers, cgroup: (text) => writeFileSync(cgroupFile, text), logs };
 }
 
-// --- Zakres procesu ---
+// Ta sekcja dotyczy tematu „Zakres procesu”.
 test("The process scope is taken from the last path field of a cgroup line ending with a session scope.", () => {
   const { context, cgroup } = setup("scope");
   const cases: [string, string | null][] = [
@@ -88,7 +88,7 @@ test("The process scope is taken from the last path field of a cgroup line endin
   }
 });
 
-// --- Tryby decyzji ---
+// Ta sekcja dotyczy tematu „Tryby decyzji”.
 test("A valid marker gives the marker mode with fields taken from the marker.", () => {
   const { context, markers, cgroup, logs } = setup("valid");
   cgroup("0::/user.slice/" + SCOPE + ".scope\n");
@@ -157,7 +157,7 @@ test("An unlock time stored as a boolean is not a valid unlock and a null profil
   expect(describeDecision(value)).toBe("tryb=znacznik zakres=" + SCOPE + " profile=None");
 });
 
-// --- Zapis i unieważnienie ---
+// Ta sekcja dotyczy tematu „Zapis i unieważnienie”.
 test("Recording an unlock stores the truncated expiry time in the marker of the client scope.", () => {
   const { context, markers, cgroup } = setup("record");
   cgroup("0::/user.slice/" + SCOPE + ".scope\n");
@@ -179,7 +179,7 @@ test("Invalidating unlocks clears the expiry time in every other marker that has
   expect(readFileSync(join(markers, SCOPE), "utf8")).toContain('"unlocked_until": 9');
 });
 
-// --- Znacznik nadzorcy i sprzątanie ---
+// Ta sekcja dotyczy tematu „Znacznik nadzorcy i sprzątanie”.
 test("A supervisor marker requires the verifier profile, a true pipe flag and a result hash.", () => {
   const { context, markers } = setup("supervisor");
   const scope = "danaco-agent-supervisor-0123abcd";

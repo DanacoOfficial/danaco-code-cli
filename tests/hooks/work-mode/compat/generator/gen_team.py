@@ -35,7 +35,7 @@ def spec(**kw):
     return json.dumps(s)
 
 
-# --- parse i konfiguracja ---
+# Ta sekcja dotyczy tematu „Parse i konfiguracja”.
 for arg in ["", "   ", "zadanie", "[zadanie]", "[zadanie]+[10]", "[zadanie]+[12,5 USD]+[uwagi]", "[zadanie]+[$5]", "[zadanie]+[abc]", "[zadanie]+[0]", "[zadanie]+[1001]", "[zadanie]+[1000]", "[]", "[zadanie", "[a]]+[5]",
             "[wielolinijkowe\nzadanie]+[3.456]+[uwagi\ndwa]", "[z]+[0.125]", "[z]+[2.675]", "[z]+[nan]", "[z]+[inf]", "[z]+[1e2]", "[ z ] + [ 7 ] + [ u ]", "x" * 5000, "[" + "y" * 5000 + "]+[1]+[" + "n" * 3000 + "]"]:
     add("parse", [arg], id="parse-" + arg[:20])
@@ -50,7 +50,7 @@ for text, name in {"empty": "{}", "bad": "zły", "roles-list": '{"roles": [1]}',
     add("roles_config", files={"wm/roles.json": text, "wm/limits.json": json.dumps({"team": {"usd": 12}})}, dirs=["wm"], id="roles-" + name)
 add("roles_config", dirs=["wm"], id="roles-missing")
 
-# --- ścieżki i pliki ---
+# Ta sekcja dotyczy tematu „Ścieżki i pliki”.
 add("session_dir", ["abcd1234ef"], env=ENV, dirs=DIRS)
 add("session_dir", ["zzzz9999"], env=ENV, dirs=DIRS)
 add("session_dir", ["abcd1234ef"], env=ENV | {"DANACO_SESSION": "{SB}/nope"}, dirs=DIRS)
@@ -74,7 +74,7 @@ add("instruction", [doc0, {"roles": {"researcher": {"type": "rozpoznanie", "mode
                       "team": {"default_roles": ["researcher", "executor", "nope"]}}])
 add("instruction", [dict(doc0, notes=""), {"roles": {}, "team": {"default_roles": []}}])
 
-# --- start i stop ---
+# Ta sekcja dotyczy tematu „Start i stop”.
 for arg in ["[Zrób projekt]+[15]+[ważne]", "Samo zlecenie", "", "[x]+[abc]"]:
     for active in (False, True):
         add("start", [{"team": {"active": active}} if active else {}, "abcd1234ef", arg, "/w"], env=ENV, dirs=DIRS, files=BASE_FILES | ({TEAM_PATH: json.dumps(doc0)} if active else {}),
@@ -87,7 +87,7 @@ add("stop", [{"team": {"active": True}}, "abcd1234ef"], env=ENV, dirs=DIRS, file
     read=[TEAM_PATH, "orders/danaco-official-abcd1234.json", "agents.calls"], id="stop-agents")
 add("stop", [{"team": {"active": True}}, "abcd1234ef"], env=ENV, dirs=DIRS, files=BASE_FILES | {TEAM_PATH: json.dumps(doc0)}, read=[TEAM_PATH], id="stop-no-agents-module")
 
-# --- odświeżanie, eksport, debuger ---
+# Ta sekcja dotyczy tematu „Odświeżanie, eksport, debuger”.
 agents = [agent(1, state="gotowy", koniec=T0 - 100), agent(2, "researcher", "pracuje", worktree=None, _koszt=0.5), agent(3, "controller", "blad", rola_nazwa="", worktree=None, write_scope=[])]
 gitspec = {"diff --name-only abcdef1234567890..HEAD@/wt/1": "a.py\nb.py\n", "ls-files --others --exclude-standard@/wt/1": "b.py\nc.py\n"}
 for force in (False, True):
@@ -130,7 +130,7 @@ add("costs", [order_doc])
 add("costs", [dict(doc0)])
 add("costs", [{"orders": [{"role": "r", "cost_usd": 0.005, "budget_usd": 0.125}], "cost_usd": 2.675}])
 
-# --- widoki ---
+# Ta sekcja dotyczy tematu „Widoki”.
 vfiles = BASE_FILES | {TEAM_PATH: json.dumps(order_doc), "agents.json": spec(agents=agents, git=gitspec, short={"claude-sonnet-5-5": "sonnet"})}
 add("view", ["abcd1234ef", "zespol-lista", ""], env=ENV | {"DANACO_WORK_ORDERS_DIR": "off"}, dirs=DIRS, files=vfiles, id="view-list")
 add("view", ["abcd1234ef", "zespol-lista", ""], env=ENV | {"DANACO_WORK_ORDERS_DIR": "off"}, dirs=DIRS, files=BASE_FILES, id="view-list-none")

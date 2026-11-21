@@ -10,7 +10,7 @@ import { STUDIO_STATE_DIRECTORY, STUDIO_STATE_FILE } from "../../../src/hooks/da
 import { STATE_ROOT_NAME } from "../../../src/hooks/danaco/state.ts";
 import type { GateCase, VmAnswer } from "./gate-fixture.ts";
 
-// --- Wspólne pliki ---
+// Ta sekcja dotyczy tematu „Wspólne pliki”.
 /** Identyfikator sesji z przedrostkiem zadania `abcd1234`. */
 const SESSION = "abcd1234-0000-4000-8000-000000000001";
 
@@ -94,7 +94,7 @@ const PNG_BASE64 = "base64:" + Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 
 /** Narzędzie opisu programów. */
 const DESCRIBE = "mcp__Danaco__ProgramsDescribe";
 
-// --- Przypadki hooka programów ---
+// Ta sekcja dotyczy tematu „Przypadki hooka programów”.
 /** Przypadki hooka obowiązku odczytu skilla programów. */
 const PROGRAMS_CASES: GateCase[] = [
   programsBefore("A required program without the skill read is refused.", "inkscape in.svg"),
@@ -181,7 +181,7 @@ const PROGRAMS_CASES: GateCase[] = [
   { name: "Invalid JSON in the event reports a hook error.", hook: "programs", mode: "after", event: "{zły", files: CATALOG },
 ];
 
-// --- Przypadki hooka przeglądu ---
+// Ta sekcja dotyczy tematu „Przypadki hooka przeglądu”.
 /** Pliki przeglądu: katalog programów i galeria. */
 const REVIEW_FILES = { ...CATALOG, ...GALLERY };
 
@@ -231,7 +231,7 @@ const REVIEW_CASES: GateCase[] = [
   reviewBefore("Invalid JSON in a review event reports a hook error.", "nie json"),
 ];
 
-// --- Przypadki hooka studia ---
+// Ta sekcja dotyczy tematu „Przypadki hooka studia”.
 /** Pliki studia: katalog programów i galeria. */
 const STUDIO_FILES = { ...CATALOG, ...GALLERY };
 
@@ -342,7 +342,7 @@ const STUDIO_CASES: GateCase[] = [
   studioBefore("Invalid JSON in a studio event reports a hook error.", "", {}),
 ];
 
-// --- Przypadki brzegowe ---
+// Ta sekcja dotyczy tematu „Przypadki brzegowe”.
 /** Długi wiersz z powtórzeniami (autojunk przy co najmniej 200 elementach). */
 const LONG_LINE = "ab ".repeat(90) + "koniec";
 

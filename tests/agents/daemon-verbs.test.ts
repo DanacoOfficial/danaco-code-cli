@@ -122,7 +122,7 @@ test("a batch counts successes and failures over many targets", async () => {
   expect(batch.results.map((item) => item.target)).toEqual(["1", "2", "9"]);
 });
 
-// --- Narzędzie AgentControl: backend oparty na magazynie w katalogu tymczasowym ---
+// Ta sekcja dotyczy tematu „Narzędzie AgentControl: backend oparty na magazynie w katalogu tymczasowym”.
 
 let dir: string;
 let runtime: AgentsRuntime;

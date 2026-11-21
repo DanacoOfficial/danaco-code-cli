@@ -15,7 +15,7 @@ import type { HookRun } from "../../../src/hooks/danaco/hook-run.ts";
 import { danacoMessages } from "../../../src/hooks/danaco/messages-source.ts";
 import { pythonJson } from "../../../src/shared/python-json.ts";
 
-// --- Przypadek i wynik ---
+// Ta sekcja dotyczy tematu „Przypadek i wynik”.
 /** Odpowiedź klienta maszyn dla argumentów po ścieżce klienta. */
 interface VmAnswer {
   code: number;
@@ -58,7 +58,7 @@ const ACCOUNT_MARK = "<ACCOUNT>";
 /** Katalogi objęte migawką. */
 const SNAPSHOT_DIRECTORIES = ["state", "sessions", "users", "tmp", "home"];
 
-// --- Przygotowanie katalogu ---
+// Ta sekcja dotyczy tematu „Przygotowanie katalogu”.
 /** Zamienia znaczniki na ścieżkę katalogu i nazwę konta. */
 function expand(text: string, root: string): string {
   return text.replaceAll(ROOT_MARK, root).replaceAll(ACCOUNT_MARK, userInfo().username);
@@ -106,7 +106,7 @@ function caseEnvironment(gateCase: GateCase, root: string): Record<string, strin
   return env;
 }
 
-// --- Uruchomienie portu ---
+// Ta sekcja dotyczy tematu „Uruchomienie portu”.
 /** Uruchamia port hooka przypadku i zwraca wynik uruchomienia. */
 function runPort(gateCase: GateCase, root: string): HookRun {
   const env = caseEnvironment(gateCase, root);
@@ -144,7 +144,7 @@ function runPort(gateCase: GateCase, root: string): HookRun {
   });
 }
 
-// --- Migawka i wynik ---
+// Ta sekcja dotyczy tematu „Migawka i wynik”.
 /** Migawka plików i katalogów stanu przypadku z trybami i treścią. */
 function snapshot(root: string): Record<string, SnapshotEntry> {
   const result: Record<string, SnapshotEntry> = {};

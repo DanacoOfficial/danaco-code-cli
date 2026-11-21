@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test potoku kompakcji (kryteria C1–C13): sesja Code CLI na zaślepce bramy z `usage` i błędami,
+// Test potoku kompakcji (kryteria odbioru oznaczone w nazwach testów): sesja Code CLI na zaślepce bramy z `usage` i błędami,
 // próg z okna modelu, wyłączniki, streszczenie ze wspólnym prefiksem, zachowanie rund, pliki,
 // częściowa kompakcja, `prompt is too long`, streszczenie w tle, hooki i granica kompakcji.
 

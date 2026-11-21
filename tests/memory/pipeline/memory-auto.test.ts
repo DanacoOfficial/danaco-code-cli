@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Kryteria B1–B8 pamięci automatycznej na poziomie potoku: sesja `createEngine` wysyła żądania do
+// Kryteria odbioru pamięci automatycznej na poziomie potoku, oznaczone w nazwach testów: sesja `createEngine` wysyła żądania do
 // zaślepki bramy, a wyciąg pamięci, polecenia `/memory` i `/init` działają w terminalu i w usłudze.
 
 import { afterEach, expect, test } from "bun:test";

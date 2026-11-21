@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test potoku wczytania pamięci (kryteria A1–A10): sesja Code CLI wysyła żądania do zaślepki bramy,
+// Test potoku wczytania pamięci (kryteria odbioru oznaczone w nazwach testów): sesja Code CLI wysyła żądania do zaślepki bramy,
 // a test sprawdza instrukcje w prompcie systemowym, przeładowanie po zmianie pliku i katalogu,
 // pliki zagnieżdżone w wynikach narzędzi, limity treści, segmenty, indeks pamięci automatycznej,
 // zdarzenia dziennika, hooki oraz polecenie /memory w terminalu i w usłudze.
