@@ -48,7 +48,7 @@ interface SettingsLocations {
   managedDropInDir?: string;
 }
 
-/** Stała dotyczy: nazwa zmiennej launchera wskazującej plik ustawień zarządzanych sesji. */
+/** Stała dotyczy: nazwa zmiennej środowiska wskazującej plik ustawień zarządzanych sesji. */
 const MANAGED_SOURCE_VARIABLE = "DANACO_MANAGED_SOURCE";
 
 const NOT_FOUND_CODES: ReadonlySet<string> = new Set(["ENOENT", "ENOTDIR"]);
@@ -57,7 +57,7 @@ const ACCESS_BITS = 0o777;
 
 /**
  * Ustala wskazanie pliku ustawień zarządzanych. Pierwszeństwo ma wartość konfiguracji
- * MANAGED_SETTINGS_PATH, a w razie jej braku wartość zmiennej launchera.
+ * MANAGED_SETTINGS_PATH, a w razie jej braku wartość tej zmiennej środowiska.
  *
  * @param env źródło zmiennych konfiguracji.
  * @returns Wskazanie pliku ustawień zarządzanych albo wartość undefined, gdy nie zostało podane.

@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: launcher/slash (host poleceń ukośnikowych sesji terminala).
+// Moduł: terminal/slash (host poleceń ukośnikowych sesji terminala).
 // Odpowiedzialność: moduł buduje migawkę stanu dla poleceń rejestru sektora poleceń, uruchamia
 //   rozpoznane polecenie ukośnikowe oraz realizuje jego efekt w zakresie możliwym w sesji terminala,
 //   w tym polecenia sesji: wznowienie, rozwidlenie, gałąź, przewinięcie i zmianę tytułu, a także
