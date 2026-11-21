@@ -275,7 +275,7 @@ const runTool = defineTool<RunInput>({
     "(poprzednia zawartość trafia do kosza sesji); pusty katalog domyślny jest usuwany. `max_mem_mb`, `max_cpu_s` i `nice` ograniczają zasoby polecenia. " +
     "Polecenie zmieniające albo usuwające pliki poza $OUTPUT_DIR jest wstrzymywane alarmem do potwierdzenia w `intended`. Program bez odczytanej karty wstrzymuje pierwsze wywołanie i zwraca kartę skróconą. " +
     "Zatrzymanie zadania kończy polecenie także na serwerze programów. " +
-    "Odrzucane: programy spoza przydziału profilu, brak pliku wejściowego, ścieżka chroniona, polecenia czekające. Zwykłe polecenia systemu sesji (ls, git, edycja plików) wykonuje Bash.",
+    "Odrzucane: programy spoza przydziału profilu, brak pliku wejściowego, polecenia czekające. Zwykłe polecenia systemu sesji (ls, git, edycja plików) wykonuje Bash.",
   sideEffects: "exec",
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   keep: "both",

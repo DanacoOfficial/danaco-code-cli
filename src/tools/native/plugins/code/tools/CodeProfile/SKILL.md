@@ -136,7 +136,6 @@ Inne postaci wierszy: nagłówek poza repozytorium ma `bez repozytorium git` zam
 - Narzędzie wyłącznie czyta: nie uruchamia poleceń projektu i nie zmienia plików, więc nie ma podglądu ani cofania.
 - Profil jest zwracany z pamięci podręcznej sesji, dopóki nie upłynął czas ważności (600 s), rewizja git jest ta sama, okres `days` jest ten sam i żaden odczytany manifest nie zmienił czasu modyfikacji. Nagłówek podaje `[odczyt bieżący]` albo `[z pamięci podręcznej sesji, wiek N s]`.
 - `sections` i `limit` zmieniają tylko widok i nie unieważniają pamięci. Wykaz zmian niezatwierdzonych jest odczytywany przy każdym wywołaniu.
-- Pliki chronione nie są czytane i nie pojawiają się w punktach wejścia, instrukcjach ani ogniskach zmian.
 - Operator ustawia: `DANACO_TOOLS_LSP_PROFILE_TTL_S` (600), `…_PROFILE_MAX_FILES` (50000 plików wykazu), `…_PROFILE_HOTSPOT_DAYS` (90).
 
 ## Pułapki i typowe błędy

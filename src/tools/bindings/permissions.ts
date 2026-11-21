@@ -5,7 +5,7 @@
  * Odpowiedzialność: moduł łączy narzędzia natywne z sektorem uprawnień: kontrola uprawnień, podgląd
  * decyzji, ochrona sekretów i zakres zapisu.
  *
- * Zależności: moduł korzysta z modułów sektora uprawnień (zgody, kontekst bramy, ścieżki chronione)
+ * Zależności: moduł korzysta z modułów sektora uprawnień (zgody, kontekst bramy)
  * oraz z typu połączenia z modułu `index`.
  *
  * Autor: Danaco Official — Danaco Agent.
@@ -17,7 +17,6 @@ import { ConsentLedger, inWorkScope } from "../../permissions/consent.ts";
 import type { ConsentEntry, WorkScope } from "../../permissions/consent.ts";
 import { defaultGateHost, gateContextFromConfig } from "../../permissions/context.ts";
 import type { GateContext } from "../../permissions/gate.ts";
-import { createProtectedPaths } from "../../permissions/protected-paths.ts";
 import { classifyForTarget, remoteClassificationFromConfig } from "../../permissions/remote.ts";
 import type { RemoteClassification } from "../../permissions/remote.ts";
 import { selectionOf } from "./target.ts";
@@ -142,7 +141,6 @@ function options(context: BindingContext): BindingOptions {
   return {
     permission: workPermission(context, session, auditWriter(context)),
     permissionPreview: previewPermission(context, session),
-    secrets: createProtectedPaths({ env: context.env, cwd: context.cwd }).secrets,
   };
 }
 

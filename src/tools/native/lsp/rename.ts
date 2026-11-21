@@ -75,13 +75,12 @@ function sortEdits(files: Map<string, TextEdit[]>): FileEdits[] {
     .map(([path, edits]) => ({ path, edits: edits.sort((left, right) => left.line - right.line || left.column - right.column) }));
 }
 
-/** Sprowadza `WorkspaceEdit` serwera do zmian według plików; pliki chronione są pomijane. */
+/** Sprowadza `WorkspaceEdit` serwera do zmian według plików. */
 function fromWorkspaceEdit(bench: Workbench, raw: RawWorkspaceEdit | null): FileEdits[] {
   const files = new Map<string, TextEdit[]>();
   const add = (uri: string | undefined, edits: readonly RawEdit[] | undefined): void => {
     if (uri === undefined || !uri.startsWith("file:") || edits === undefined) return;
     const path = fileURLToPath(uri);
-    if (bench.context.guard.isProtected(path)) return;
     files.set(path, [...(files.get(path) ?? []), ...edits.map(toEdit).filter((edit): edit is TextEdit => edit !== null)]);
   };
   for (const [uri, edits] of Object.entries(raw?.changes ?? {})) add(uri, edits);

@@ -129,7 +129,6 @@ function summaryLine(set: ChangeSet): string {
     ["konflikty", set.entries.filter((entry) => entry.resolution === "conflict").length],
     ["pominięte", set.entries.filter((entry) => entry.resolution === "skip").length],
     ["już zgodne", set.identical],
-    ["chronione", set.hidden],
     ["niezatwierdzone w worktree", set.uncommitted],
   ];
   for (const [label, value] of extras) if (value > 0) parts.push(label + " " + String(value));
@@ -156,7 +155,7 @@ async function leftoverReferences(context: ToolContext, set: ChangeSet, main: st
   for (const entry of removed) {
     const name = basename(entry.path, extname(entry.path));
     const candidates = await candidateFiles(name, [main], contextRunner(context));
-    const report = findReferences({ name, roots: [main], exclude, guard: context.guard, ...(candidates === null ? {} : { candidates }) });
+    const report = findReferences({ name, roots: [main], exclude, ...(candidates === null ? {} : { candidates }) });
     if (report.total > 0) lines.push("Pozostawione odwołania do usuwanego " + entry.path + ": " + formatReferences(report, 6));
   }
   return lines;

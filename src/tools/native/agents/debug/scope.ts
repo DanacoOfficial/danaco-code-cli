@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // Moduł: scope (składowa debugowania programu agents narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł ustala katalog główny repozytorium oraz zakres przebiegu debugowania:
-//   pliki tekstowe śledzone przez git, zawężone wzorcami, z pominięciem plików chronionych, binarnych
+//   pliki tekstowe śledzone przez git, zawężone wzorcami, z pominięciem plików binarnych
 //   i dowiązań, a także wczytuje treść pojedynczego pliku.
 // Zależności: funkcje systemu plików środowiska wykonawczego, klasa błędu i typ kontekstu rdzenia
 //   narzędzi natywnych, funkcje modułu bezpieczeństwa oraz klasy i typy modułów `boundary`,
@@ -95,7 +95,7 @@ function matcher(boundary: Boundary, patterns: readonly string[]): (path: string
 
 /**
  * Ustala zakres przebiegu obejmujący pliki tekstowe śledzone przez git, zawężone wzorcami, z
- * pominięciem plików chronionych, binarnych i dowiązań.
+ * pominięciem plików binarnych i dowiązań.
  *
  * @param context Kontekst wywołania, przez który uruchamiane jest polecenie git.
  * @param root Katalog główny repozytorium.
@@ -110,13 +110,9 @@ async function establishScope(context: ToolContext, root: string, patterns: read
   if (listed.code !== 0) throw new ToolError("git_failed", "Nie udało się odczytać wykazu plików śledzonych.");
   const tracked = [...new Set(listed.stdout.split("\0").filter((item) => item !== ""))].sort();
   const ledger = new Ledger();
-  const skipped: SkippedFiles = { binary: 0, protected: 0, missing: 0, links: 0 };
+  const skipped: SkippedFiles = { binary: 0, missing: 0, links: 0 };
   for (const path of tracked.filter(matches)) {
     const absolute = boundary.absolute(path);
-    if (context.guard.isProtected(absolute)) {
-      skipped.protected += 1;
-      continue;
-    }
     const loaded = loadFile(absolute, false);
     if (loaded.kind === "text") ledger.add({ path, scope: true, lines: loaded.file.lines.length, hash: loaded.file.hash, size: loaded.file.size, mtimeMs: loaded.file.mtimeMs, ranges: [], partial: null, note: "" }, loaded.file.lines);
     else if (loaded.kind === "binary") skipped.binary += 1;

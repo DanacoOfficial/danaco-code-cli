@@ -1,6 +1,6 @@
 ---
 name: session-policy
-description: "Przewidzenie decyzji dla planowanego wywołania narzędzia bez jego wykonania: werdykt allow, ask albo deny z warstwą, która go wydała (rejestr narzędzi, polecenie czekające, strażnica ścieżek, zakres zapisu, przestrzeń robocza, polecenie zmieniające pliki, hooki, uprawnienia). Używaj, gdy pada „czy to wywołanie przejdzie”, „czy mogę zapisać w katalogu projektu”, „dlaczego to zostanie odrzucone”, „sprawdź plan wywołań przed uruchomieniem”, „jakie ścieżki są chronione”, „jaki jest zakres zapisu”."
+description: "Przewidzenie decyzji dla planowanego wywołania narzędzia bez jego wykonania: werdykt allow, ask albo deny z warstwą, która go wydała (rejestr narzędzi, polecenie czekające, zakres zapisu, przestrzeń robocza, polecenie zmieniające pliki, hooki, uprawnienia). Używaj, gdy pada „czy to wywołanie przejdzie”, „czy mogę zapisać w katalogu projektu”, „dlaczego to zostanie odrzucone”, „sprawdź plan wywołań przed uruchomieniem”, „jaki jest zakres zapisu”."
 license: "Plik LICENSE pluginu session"
 metadata:
   tool: SessionPolicy
@@ -21,7 +21,7 @@ metadata:
 | czy jedno planowane wywołanie zostanie dopuszczone i która warstwa je zatrzyma | `SessionPolicy` (`check`) |
 | ocena całego planu wywołań przed zleceniem | `SessionPolicy` (`batch`) |
 | czy ścieżki nadają się do odczytu albo zapisu | `SessionPolicy` (`paths`) |
-| obowiązujące reguły: lista chroniona, zakres zapisu, polecenia odrzucane | `SessionPolicy` (`rules`) |
+| obowiązujące reguły: zakres zapisu, polecenia odrzucane | `SessionPolicy` (`rules`) |
 | odmowy, które już zaszły w sesji | `SessionAudit` (`denials`) |
 | tryb i zakres zapisu korzeni przestrzeni roboczej, rozwiązanie adresu `alias:ścieżka` | `SessionWorkspace` (`list`, `resolve`) |
 | czy plik istnieje i jakie ma prawa | `Stat` |
@@ -57,7 +57,6 @@ Warstwy oceny w kolejności wyniku:
 |---|---|---|
 | rejestr narzędzi | istnienie narzędzia, zgodność wejścia ze schematem, skutek uboczny | `allow`, `deny`, `?` |
 | polecenie czekające | `sleep`, `wait`, `watch`, `tail -f`, `read -t` i pętle odpytujące w `Bash` i `PowerShell` | `allow`, `deny` |
-| strażnica ścieżek | ścieżki chronione w parametrach ścieżkowych i w celach polecenia | `allow`, `deny` |
 | zakres zapisu | cel zapisu wobec `write_scope` | `allow`, `deny`, `?` |
 | przestrzeń robocza | tryb i zakres zapisu korzeni: zapis w korzeniu tylko do odczytu (`workspace_read_only`), poza zakresem zapisu korzenia (`workspace_scope`), poza korzeniami i adres `alias:ścieżka` wychodzący poza korzeń (`workspace_outside`); warstwa występuje tylko w sesji z korzeniami | `allow`, `deny`, `?` |
 | polecenie zmieniające pliki | wzorce `rm`, `sed -i`, przekierowanie, `git reset --hard` i pozostałe dające alarm przed wykonaniem | `allow`, `ask` |
@@ -70,19 +69,6 @@ Parametry traktowane jako ścieżki: `file_path`, `notebook_path`, `path`, `path
 
 ## Przykłady
 
-Edycja pliku chronionego:
-
-```json
-{ "tool": "Edit", "input": { "file_path": ".env", "old_string": "A", "new_string": "B" } }
-```
-
-```text
-deny Edit [write] — ocena częściowa, warstw bez oceny: 2
-deny strażnica ścieżek: ścieżka chroniona: file_path=.env
-? hooki: usługa podglądu hooków niepodłączona
-? uprawnienia: usługa podglądu uprawnień niepodłączona (skutek write)
-```
-
 Polecenie usuwające katalog, ze wszystkimi warstwami:
 
 ```json
@@ -93,7 +79,6 @@ Polecenie usuwające katalog, ze wszystkimi warstwami:
 ask Bash [exec] — ocena częściowa, warstw bez oceny: 2
 allow rejestr narzędzi: skutek exec
 allow polecenie czekające: brak polecenia czekającego
-allow strażnica ścieżek: ścieżek sprawdzonych: 1
 allow zakres zapisu: brak ograniczenia zakresu zapisu
 ask polecenie zmieniające pliki: alarm przed wykonaniem i potwierdzenie zamiaru: rm-recursive [masowe]
 ? hooki: usługa podglądu hooków niepodłączona
@@ -133,7 +118,6 @@ Wejście niezgodne ze schematem narzędzia:
 ```text
 deny Read [read] — ocena częściowa, warstw bez oceny: 2
 deny rejestr narzędzi: wejście niezgodne ze schematem: bogus: nieznane pole
-allow strażnica ścieżek: ścieżek sprawdzonych: 1
 allow zakres zapisu: brak ograniczenia zakresu zapisu
 ? hooki: usługa podglądu hooków niepodłączona
 ? uprawnienia: usługa podglądu uprawnień niepodłączona (skutek read)
@@ -147,7 +131,6 @@ Obowiązujące reguły (sesja bez korzeni przestrzeni roboczej):
 
 ```text
 zakres zapisu: bez ograniczenia; katalog sesji zawsze dozwolony
-strażnica ścieżek: katalogi Operatora $S/native/prompt-query, $S/native/sub-assist, $S/native/operator-results, $S/native/seal +4; człony .sekrety, .ssh, .gnupg, .aws; nazwy .env, .env.*, *.env, .netrc +5; drzewa /root, /etc/danaco/secrets, /etc/shadow, /etc/gshadow; wnętrze repozytorium (zapis) .git
 polecenia czekające: odrzucane (sleep, wait, watch, tail -f, read -t, pętle odpytujące)
 polecenia zmieniające pliki: 25 wzorców dających alarm przed wykonaniem
 usługi podglądu: rejestr podłączona, hooki niepodłączona, uprawnienia niepodłączona
@@ -175,7 +158,7 @@ deny przestrzeń robocza: workspace_read_only: file_path=lib:nowy.txt
 - Do kontekstu trafia najwyżej 1000 znaków (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Narzędzie wyłącznie czyta reguły: ocenianego wywołania nie wykonuje, plików nie dotyka, zgody nie zapisuje. Nie ma podglądu zmiany ani cofania.
 - Werdykt `ask` oznacza, że wywołanie zatrzyma się na alarmie przed wykonaniem albo na pytaniu o zgodę; `deny`, że zostanie odrzucone.
-- Polecenie `rules` wymienia katalogi Operatora (w tym obszary stanu Operatora w katalogu sesji), człony ścieżek, nazwy plików i drzewa listy chronionej, zakres zapisu, liczbę wzorców poleceń zmieniających pliki, stan usług podglądu oraz korzenie przestrzeni roboczej z trybem i zakresem zapisu (`przestrzeń robocza: main=zapis (zakres: src), lib=odczyt`).
+- Polecenie `rules` wymienia zakres zapisu, liczbę wzorców poleceń zmieniających pliki, stan usług podglądu oraz korzenie przestrzeni roboczej z trybem i zakresem zapisu (`przestrzeń robocza: main=zapis (zakres: src), lib=odczyt`).
 - Polecenie `paths` z `op=write` odrzuca ścieżkę w korzeniu tylko do odczytu, poza zakresem zapisu korzenia i poza korzeniami wierszem `deny ścieżka: przestrzeń robocza: kod`.
 
 ## Pułapki i typowe błędy

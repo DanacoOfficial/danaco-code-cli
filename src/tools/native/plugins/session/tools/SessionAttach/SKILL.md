@@ -72,7 +72,7 @@ Typ pliku wynika wyłącznie z treści; rozszerzenie nazwy nie bierze udziału.
 
 Opis zależy od typu: tekst dostaje liczbę wierszy, zarys elementów najwyższego poziomu i pięć pierwszych niepustych wierszy (badane są pierwsze 2 MiB); archiwum ZIP i TAR liczbę pozycji i osiem pierwszych nazw; plik wykonywalny znacznik `wykonywalny`; obraz, nagranie, wideo i PDF wiersz `odczyt treści: MediaRead action=… file_path=…`. Plik z wykrytym sekretem ma znacznik `sekrety` i wiersz `wykryte sekrety: <rodzaje>`, a jego początek nie trafia do kontekstu.
 
-Kody odrzucenia pojedynczego pliku w `add` (wiersz `Odrzucono „nazwa”: kod — powód`): `too_large` (ponad limit rozmiaru), `too_many` (limit liczby załączników w sesji), `quota_exceeded` (limit łączny), `not_found`, `not_file` (katalog albo inny wpis), `protected_path` (ścieżka chroniona), `stream_not_found` (strumień nie istnieje albo został odebrany). Przekroczenie limitu plików jednego wywołania odrzuca całe wywołanie: `ERR too_many: Jedno wywołanie przyjmuje najwyżej 50 plików.`
+Kody odrzucenia pojedynczego pliku w `add` (wiersz `Odrzucono „nazwa”: kod — powód`): `too_large` (ponad limit rozmiaru), `too_many` (limit liczby załączników w sesji), `quota_exceeded` (limit łączny), `not_found`, `not_file` (katalog albo inny wpis), `stream_not_found` (strumień nie istnieje albo został odebrany). Przekroczenie limitu plików jednego wywołania odrzuca całe wywołanie: `ERR too_many: Jedno wywołanie przyjmuje najwyżej 50 plików.`
 
 ## Przykłady
 

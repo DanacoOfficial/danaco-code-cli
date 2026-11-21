@@ -21,13 +21,13 @@ export { LIMIT_PARAMETER, RESULTS_DIRECTORY, shapeResult, resolveLimit, cleanOut
 export type { ShapedResult } from "./result.ts";
 export { MASK_LABELS, maskMarker, mask, maskResult, maskValue } from "./mask.ts";
 export type { MaskKind, MaskSettings } from "./mask.ts";
-export { PolicyDenied, Guard, canonical, isUnder } from "./guard.ts";
-export type { SecretsGuard, GuardOptions, WorkspaceGate } from "./guard.ts";
+export { Guard, canonical, isUnder } from "./guard.ts";
+export type { GuardOptions, WorkspaceGate } from "./guard.ts";
 export { AUDIT_FILE, AUDIT_GENESIS, auditDigest, AuditLog, verifyAudit } from "./audit.ts";
 export type { AuditVerdict } from "./audit.ts";
 export { METRICS_FILE, MetricsLog, parseMetrics } from "./metrics.ts";
 export type { CallMetric, ToolTotals, MetricsSummary } from "./metrics.ts";
-export { findWaitingCommand, plainCommand, rejectWaitingCommand, rejectOperatorConsole, reviewByTerminal } from "./waiting.ts";
+export { findWaitingCommand, plainCommand, rejectWaitingCommand, reviewByTerminal } from "./waiting.ts";
 export { parseCommandLine, bareText } from "./cmdline.ts";
 export type { CommandDialect, CommandLine, CommandUnit, LoopBlock, Word, WordPart, Redirect, Assignment } from "./cmdline.ts";
 export { analyzeCommand, operands, optionValue, hasOption, baseName, makeWord } from "./invocation.ts";

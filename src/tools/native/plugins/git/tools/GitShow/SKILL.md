@@ -120,14 +120,13 @@ M src/calc.ts +4 -0
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pełna różnica rewizji w `$DANACO_SESSION/native/git/diffs/work-N.diff` (pole `diff_path`; przy `revs` pliki `work-N-1.diff`, `work-N-2.diff`). Dużą rewizję zaczynaj od `stat: true`, potem zawężaj przez `paths`.
 - Narzędzie wyłącznie czyta: nie zmienia plików, indeksu ani gałęzi i nie przełącza rewizji, więc nie ma podglądu zmiany ani cofania.
 - Odczyt nie wykonuje kodu z repozytorium; polecenie git ma limit czasu 30 s.
-- Pliki z poświadczeniami i ścieżki chronione są pomijane w różnicy (dopisek `ukryte polityką N` w wierszu sumy), a ich treści nie zwraca także parametr `file`.
+- Pliki z poświadczeniami są pomijane w różnicy (dopisek `ukryte polityką N` w wierszu sumy), a ich treści nie zwraca także parametr `file`.
 - Pliki generowane, blokady zależności i pliki binarne zajmują jeden wiersz, np. `A bun.lock +2 -0 (zwinięty: blokada zależności)`.
 
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Pole rev nie wskazuje rewizji: "nieznana".` — nazwa nie jest rewizją; skróty podaje `GitLog`, nazwy gałęzi `GitBranch`.
 - `ERR git_failed: fatal: path 'brak.ts' does not exist in '…'` — pliku z `file` nie było w tej rewizji; sprawdź nazwę przez `GitShow` z `stat` albo `GitLog` z `follow`.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `file` wskazuje plik z poświadczeniami (np. `.env`) albo ścieżkę chronioną; treści takiego pliku narzędzie nie zwraca.
 - `ERR invalid_argument: Pole offset=100 wykracza poza plik src/calc.ts (wierszy: 15).` — `offset` większy niż liczba wierszy pliku.
 - Z `file` parametry `stat`, `context` i `paths` nie mają znaczenia, a z listy `revs` brana jest tylko pierwsza rewizja.
 - Rewizja scalająca bez ręcznie rozwiązanych konfliktów nie ma własnej różnicy: wynik zawiera metadane i `brak zmian`; zmiany scalenia pokazuje `GitDiff` z `base` i `target`.

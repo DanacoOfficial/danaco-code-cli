@@ -20,7 +20,7 @@ import { checkMcpServers, mcpEffectiveMode, mcpServerCandidates, mcpServerOf, pa
 import { bypassActive, effectiveMode } from "./modes.ts";
 import type { ModeConstraints, PermissionMode } from "./modes.ts";
 import { commandFacts, hostOf, matchRules, matchToolName } from "./rule-match.ts";
-import { anchorPath, isProtectedPath, shellBase, shellOperands } from "./shell-paths.ts";
+import { anchorPath, shellBase, shellOperands } from "./shell-paths.ts";
 import type { ShellOperand } from "./shell-paths.ts";
 import { suggestFor } from "./suggestions.ts";
 import type { SuggestionSettings } from "./suggestions.ts";
@@ -77,7 +77,6 @@ interface GateContext {
   shellTools: ReadonlySet<string>;
   shellCwdFields: readonly string[];
   commandWrappers: ReadonlySet<string>;
-  protectedPaths: ReadonlySet<string>;
   toolAliases: ReadonlyMap<string, string>;
   planAllowedTools: ReadonlySet<string>;
   acceptEdits: AcceptEditsOptions;
@@ -367,16 +366,6 @@ function unreadable(facts: Facts): Pending | undefined {
   return undefined;
 }
 
-/** Zapis do ścieżki chronionej pyta operatora przed regułą zezwolenia, trybem acceptEdits i skrótami trybu auto. */
-function protectedWrite(facts: Facts): Pending | undefined {
-  const { context } = facts;
-  const targets = (facts.shell?.targets ?? []).map((target) => ({ path: canonical(target.path, context), access: target.access }));
-  const written = [...(facts.paths?.paths ?? []), ...targets].filter((entry) => entry.access === "write");
-  const hit = written.find((entry) => isProtectedPath(entry.path, context.protectedPaths));
-  if (hit === undefined) return undefined;
-  return hard(reason("safetyCheck", "the path is a protected file or lies in a protected directory"), { blockedPath: hit.path });
-}
-
 /** Reguły ścieżek nie widzą celu za rozwinięciem powłoki, więc taka ścieżka odbiera zgody z reguł i trybów. */
 function veiledPathQuestion(facts: Facts): Pending | undefined {
   if (!facts.parsedShell || facts.shell?.veiled !== true || pathRestrictive(facts.rules).length === 0) return undefined;
@@ -566,7 +555,7 @@ async function resolveAsk(facts: Facts, asked: Pending): Promise<PermissionDecis
 function earlyOutcome(facts: Facts): Outcome | undefined {
   const refused: Outcome | undefined = denyByRule(facts) ?? scopeDenial(facts) ?? planFloor(facts) ?? scopeQuestion(facts) ?? unreadable(facts);
   const settled: Outcome | undefined = refused ?? askByRule(facts) ?? alwaysAllowed(facts) ?? bypass(facts);
-  return settled ?? protectedWrite(facts) ?? veiledPathQuestion(facts);
+  return settled ?? veiledPathQuestion(facts);
 }
 
 /** Pytanie o ścieżkę polecenia powłoki, potem zgody z reguły, trybu acceptEdits i odczytu w zakresie. */
@@ -592,7 +581,7 @@ function failClosed(context: GateContext): PermissionDecision {
 /**
  * Ocenia żądanie uprawnień i wyznacza rozstrzygnięcie bramki. Ocena zachowuje kolejność: serwer MCP,
  * reguły odmowy, blokada zakresu, podłoga trybu planowania, pytanie twarde o ścieżkę, fakty
- * nieustalone, reguły pytania, lista bezwarunkowego zezwolenia, tryb obejścia, ścieżka chroniona,
+ * nieustalone, reguły pytania, lista bezwarunkowego zezwolenia, tryb obejścia,
  * argument ukryty, kontrola bezpieczeństwa, ścieżka polecenia, reguły zezwolenia, tryb akceptacji
  * edycji, odczyt w zakresie oraz pytanie. Usterka samej oceny nigdy nie daje zgody.
  *

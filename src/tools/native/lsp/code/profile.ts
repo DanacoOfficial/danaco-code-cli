@@ -116,7 +116,7 @@ function manifestReader(context: ToolContext, root: string, files: ReadonlySet<s
     has: (relative) => files.has(relative),
     read(relative) {
       const absolute = join(root, relative);
-      if (!files.has(relative) || context.guard.isProtected(absolute)) return null;
+      if (!files.has(relative)) return null;
       const stat = lstatSync(absolute, { throwIfNoEntry: false });
       if (stat === undefined || !stat.isFile() || stat.size > MANIFEST_BYTES_MAX) return null;
       watched[relative] = stat.mtimeMs;
@@ -134,7 +134,6 @@ async function buildProfile(context: ToolContext, root: string, settings: Profil
   for (const manifest of facts.manifests) watched[manifest] = mtimeOf(join(root, manifest));
   context.emit("profil: historia zmian");
   const hotspots = await findHotspots(context, root, listing.files, settings.days, STORED_ITEMS);
-  const visible = (path: string): boolean => !context.guard.isProtected(join(root, path));
   return {
     version: VERSION,
     root,
@@ -144,10 +143,10 @@ async function buildProfile(context: ToolContext, root: string, settings: Profil
     listing: { origin: listing.origin, files: listing.files.length, truncated: listing.truncated },
     languages: languageShares(listing.files),
     modules: findModules(listing.files).slice(0, STORED_ITEMS),
-    entryPoints: facts.entryPoints.filter((entry) => visible(entry.path)).slice(0, STORED_ITEMS).map((entry) => ({ ...entry, present: entry.path.includes(" → ") || files.has(entry.path) })),
+    entryPoints: facts.entryPoints.slice(0, STORED_ITEMS).map((entry) => ({ ...entry, present: entry.path.includes(" → ") || files.has(entry.path) })),
     commands: facts.commands.slice(0, STORED_ITEMS),
     instructions: findInstructions(context, root, listing.files).slice(0, STORED_ITEMS),
-    hotspots: { ...hotspots, items: hotspots.items.filter((item) => visible(item.path)) },
+    hotspots,
     watched,
   };
 }

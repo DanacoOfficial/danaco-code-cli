@@ -54,7 +54,7 @@ function renderRequest(call: Call, listing: boolean, cancel: string, fetch: stri
 
 /**
  * Odbiór renderu tym samym torem co pobranie: backend zapisuje wyniki w katalogu sesji, a do `<target_dir>/render-<id>`
- * trafiają pliki nowe przeniesieniem i nadpisywane transakcją z migawką (`Undo`), bez ścieżek chronionych.
+ * trafiają pliki nowe przeniesieniem i nadpisywane transakcją z migawką (`Undo`).
  */
 async function fetchRender(call: Call, render: RenderRequest & { mode: "fetch" }): Promise<ToolResult> {
   const staging = join(call.context.session.area(AREA), "incoming", call.context.call.id);

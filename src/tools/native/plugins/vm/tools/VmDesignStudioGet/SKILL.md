@@ -41,7 +41,7 @@ Narzędzie nie ma poleceń.
 | `newer_only` | boolean | nie | Pomija pliki niezmienione od poprzedniego pobrania w bieżącej sesji maszyny. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Dopiski wiersza wyniku: `nadpisano K (op-N)`, `identyczne K`, `bez zmian od poprzedniego pobrania K`, `chronione pominięte K`, `pominięte przez maszynę: …`.
+Dopiski wiersza wyniku: `nadpisano K (op-N)`, `identyczne K`, `bez zmian od poprzedniego pobrania K`, `pominięte przez maszynę: …`.
 
 Forma `local`: sandbox pakuje wskazane ścieżki bez dowiązań, plików specjalnych, `__pycache__` i `*.pyc`; host czyta archiwum z katalogu wymiany bez podążania za dowiązaniem i rozpakowuje je z odrzuceniem ścieżek spoza katalogu. Jedno pobranie przyjmuje od 1 do `DANACO_VM_LOCAL_STUDIO_PATHS_MAX` ścieżek (domyślnie 50) i do `DANACO_VM_LOCAL_STUDIO_RESULTS_MAX_MB` MB. Błąd `plik wymiany niedostępny` albo `plik wymiany nie jest zwykłym plikiem` oznacza, że sandbox podstawił dowiązanie albo plik specjalny w miejsce archiwum; host niczego nie zapisał.
 
@@ -141,7 +141,6 @@ forma cloud dostępna: wywołaj VmDesignStudioGet ponownie z form="cloud"
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Zapis na serwerze jest chroniony: istniejący plik o innej treści wstrzymuje cały zapis alarmem `!!! ALARM` z wykazem plików, a nic nie zostaje zmienione.
 - To samo wywołanie z `replace: true` nadpisuje pliki jedną transakcją z migawką `op-N`; poprzednią treść przywraca `Undo`. Pliki nowe są zapisywane bez migawki.
-- Pliki chronione w `target_dir` nie są zapisywane (`chronione pominięte K`).
 - Limit czasu pobrania to 1800 s (`DANACO_TOOLS_VM_TRANSFER_TIMEOUT_S`); limit rozmiaru wyników podaje `VmDesignStudioInfo`.
 
 ## Pułapki i typowe błędy
@@ -149,7 +148,6 @@ forma cloud dostępna: wywołaj VmDesignStudioGet ponownie z form="cloud"
 - `!!! ALARM: pobranie nadpisałoby N plików o innej treści …` — wynik jest błędem i żaden plik, także nowy, nie został zapisany; porównaj treść i ponów z `replace: true` albo podaj inny `target_dir`.
 - `EXIT 1 …` z komunikatem klienta — brak sesji albo brak wskazanego pliku w maszynie; nic nie zapisano.
 - Wzorzec bez trafień nie jest błędem: gdy klient kończy pobranie bez plików, wynik brzmi `pobrano 0 plików (0 B) do <katalog>`; sprawdź ścieżki przez `VmDesignStudioExec`.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `target_dir` w obszarze chronionym.
 - `ERR invalid_argument: Pole paths: wartość nie może zaczynać się od „-”.` — ścieżka nie może wyglądać jak opcja.
 - Po `VmDesignStudioStop` pobranie jest niemożliwe: dane maszyny już nie istnieją.
 - `newer_only` porównuje z poprzednim pobraniem w bieżącej sesji maszyny, nie z zawartością `target_dir`: plik usunięty z serwera po pobraniu nie wróci, dopóki nie zmieni się w maszynie.

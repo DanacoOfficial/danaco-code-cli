@@ -66,7 +66,7 @@ Parametr wyboru: `operation` (wyjątek zgodności z MCP; bez polecenia domyślne
 | wiersz nagłówka i korzeń w każdym wyniku | bez nagłówka; korzeń równy katalogowi roboczemu pominięty, wewnątrz niego względny |
 | serwer uruchamiany przez program | proces usługowy rdzenia z rejestrem sesji, limitem `SERVICE_MAX`, sprzątaniem w `Executor.shutdown()` i własnym `TMPDIR` usuwanym po zakończeniu procesu |
 
-Pozostałe parametry i zachowania MCP narzędzi `Lsp` i `SearchCode` (`operation`, `file`, `line`, `query`, `language`, `root`, `include_declaration`, `limit`, `timeout_s`, `path`, `kind`, `match`, `glob`, `verbosity`, `fields`, `format`, pole `analysis`, pomijanie `.git`, `node_modules`, `__pycache__`, `venv` i ścieżek chronionych, podgląd wyszukiwań Operatora w `view`) mają odpowiednik o tej samej nazwie.
+Pozostałe parametry i zachowania MCP narzędzi `Lsp` i `SearchCode` (`operation`, `file`, `line`, `query`, `language`, `root`, `include_declaration`, `limit`, `timeout_s`, `path`, `kind`, `match`, `glob`, `verbosity`, `fields`, `format`, pole `analysis`, pomijanie `.git`, `node_modules`, `__pycache__`, `venv`, podgląd wyszukiwań Operatora w `view`) mają odpowiednik o tej samej nazwie.
 
 ## Pomiar względem MCP
 

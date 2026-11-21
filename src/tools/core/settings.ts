@@ -76,18 +76,6 @@ const TOOLS_CORE = defineGroup("TOOLS_CORE", {
 });
 
 /**
- * Definicja częściowej grupy `TOOLS_FILES` ograniczonej do pojedynczego elementu
- * `PATHS_PROTECTED`, który przechowuje listę ścieżek chronionych rozdzieloną dwukropkami.
- * Element jest odczytywany przez politykę ścieżek narzędzi plikowych; wartością domyślną
- * jest ciąg pusty oznaczający brak ścieżek chronionych.
- *
- * Efekty uboczne: wywołanie rejestruje grupę w rejestrze konfiguracji produktu.
- */
-const TOOLS_FILES_GUARD = defineGroup("TOOLS_FILES", {
-  PATHS_PROTECTED: { kind: "string", fallback: "" },
-});
-
-/**
  * Typ reprezentujący komplet wartości grupy `TOOLS_CORE` po ich odczytaniu ze źródła
  * środowiska. Każde pole odpowiada jednemu elementowi grupy, a jego typ wynika z rodzaju
  * zadeklarowanego w definicji.
@@ -183,30 +171,17 @@ function saveOverwriteEnabled(env: EnvSource): boolean {
 }
 
 /**
- * Zwraca listę ścieżek chronionych polityki ścieżek, odczytaną z grupy `TOOLS_FILES`.
- * Lista jest ciągiem znaków, w którym kolejne ścieżki rozdziela znak dwukropka.
- *
- * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest lista chroniona.
- * @returns Lista ścieżek chronionych rozdzielona dwukropkami; ciąg pusty oznacza brak ścieżek.
- */
-function protectedPathsSetting(env: EnvSource): string {
-  return readGroup(TOOLS_FILES_GUARD, env).PATHS_PROTECTED;
-}
-
-/**
  * Publiczny interfejs modułu: definicje grup konfiguracyjnych, funkcja odczytu wartości grupy
  * oraz funkcje pochodne wyprowadzające limity i przełączniki używane przez narzędzia rdzenia.
  */
 export {
   TOOLS_CORE,
-  TOOLS_FILES_GUARD,
   coreSettings,
   resultLimit,
   readToolHint,
   maskResultsEnabled,
   previewEnabled,
   saveOverwriteEnabled,
-  protectedPathsSetting,
 };
 export type { CoreSettings };
 

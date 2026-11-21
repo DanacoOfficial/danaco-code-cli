@@ -31,13 +31,13 @@ import { GLOB_CHARS, blockedNames, gitRoot, hasHiddenSegment, listTree, listTree
 /** Metadane jednej ścieżki; `values` niesie wartości kolumn w postaci tekstu wyniku. */
 interface PathInfo {
   path: string;
-  state: "ok" | "missing" | "protected" | "same";
+  state: "ok" | "missing" | "same";
   size: number;
   values: Record<string, string>;
   sha256?: string;
 }
 
-const COLUMN_NAMES: readonly string[] = ["exists", "type", "size", "mtime", "mode", "account", "symlink", "sha256", "lines", "encoding", "eol", "protected", "git", "symbols"];
+const COLUMN_NAMES: readonly string[] = ["exists", "type", "size", "mtime", "mode", "account", "symlink", "sha256", "lines", "encoding", "eol", "git", "symbols"];
 const DEFAULT_COLUMNS: readonly string[] = ["type", "size", "mtime"];
 const CONTENT_COLUMNS: readonly string[] = ["lines", "encoding", "eol", "symbols"];
 const SYMBOL_KINDS: readonly string[] = ["function", "method", "class", "type"];
@@ -131,13 +131,12 @@ async function contentValuesRemote(context: ToolContext, info: PathInfo, size: n
 async function describeRemotePath(context: ToolContext, raw: string, columns: readonly string[], settings: FilesSettings, known: Input): Promise<PathInfo> {
   const path = posix.resolve(context.cwd, raw);
   const info: PathInfo = { path, state: "ok", size: 0, values: {} };
-  if (context.guard.isProtected(path, context.cwd)) return { ...info, state: "protected" };
   const probe = await context.spawn({ argv: ["stat", "-c", "%F|%s|%Y|%a|%U:%G", "--", path], env: { LC_ALL: "C" }, timeoutMs: settings.programTimeoutS * 1000 });
   if (probe.exitCode !== 0) return { ...info, state: "missing" };
   const [kind = "", size = "0", mtime = "0", mode = "0", account = "-"] = probe.stdout.trim().split("|");
   const type = remoteTypeName(kind);
   info.size = type === "file" ? Number(size) || 0 : 0;
-  info.values = { exists: "yes", type, size, mtime: formatTime((Number(mtime) || 0) * 1000), mode: mode.padStart(3, "0"), account, protected: "no" };
+  info.values = { exists: "yes", type, size, mtime: formatTime((Number(mtime) || 0) * 1000), mode: mode.padStart(3, "0"), account };
   if (columns.includes("symlink")) {
     const link = type === "link" ? await context.spawn({ argv: ["readlink", "--", path], timeoutMs: settings.programTimeoutS * 1000 }) : null;
     info.values["symlink"] = link === null ? "-" : link.exitCode === 0 ? link.stdout.trim() : "?";
@@ -153,7 +152,6 @@ async function describePath(context: ToolContext, raw: string, columns: readonly
   if (isRemote(context)) return describeRemotePath(context, raw, columns, settings, known);
   const path = resolve(context.cwd, raw);
   const info: PathInfo = { path, state: "ok", size: 0, values: {} };
-  if (context.guard.isProtected(path, context.cwd)) return { ...info, state: "protected" };
   let stats: Stats;
   try {
     stats = await lstat(path);
@@ -161,7 +159,7 @@ async function describePath(context: ToolContext, raw: string, columns: readonly
     return { ...info, state: "missing" };
   }
   info.size = stats.isFile() ? stats.size : 0;
-  info.values = { exists: "yes", type: typeName(stats), size: String(stats.size), mtime: formatTime(stats.mtimeMs), mode: (stats.mode & 0o7777).toString(8).padStart(3, "0"), account: accountOf(stats), protected: "no" };
+  info.values = { exists: "yes", type: typeName(stats), size: String(stats.size), mtime: formatTime(stats.mtimeMs), mode: (stats.mode & 0o7777).toString(8).padStart(3, "0"), account: accountOf(stats) };
   if (columns.includes("symlink")) info.values["symlink"] = stats.isSymbolicLink() ? await readlink(path).catch(() => "?") : "-";
   const expected = textOf(known, raw) ?? textOf(known, path);
   await contentValues(info, stats, expected === undefined ? columns : [...columns, "sha256"], settings);
@@ -228,7 +226,7 @@ async function expandPaths(context: ToolContext, raw: readonly string[], setting
 }
 
 function rowOf(info: PathInfo, label: string, columns: readonly string[]): string {
-  if (info.state === "missing" || info.state === "protected") return label + "\t" + (columns.includes("exists") && info.state === "missing" ? "no" : info.state);
+  if (info.state === "missing") return label + "\t" + (columns.includes("exists") ? "no" : info.state);
   return [label, ...(info.state === "same" ? ["="] : []), ...columns.map((column) => info.values[column] ?? "-")].join("\t");
 }
 
@@ -264,9 +262,8 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   if (infos.length === 1) return finishResult(input, rowOf(first, first.path, columns), data);
   const prefix = commonDirectory(infos.map((info) => info.path));
   const missing = infos.filter((info) => info.state === "missing").length;
-  const guarded = infos.filter((info) => info.state === "protected").length;
   const size = infos.reduce((sum, info) => sum + info.size, 0);
-  const head = (prefix === "" ? "" : prefix + " · ") + plural(infos.length, "ścieżka", "ścieżki", "ścieżek") + ", " + formatSize(size) + (missing > 0 ? ", brak: " + String(missing) : "") + (guarded > 0 ? ", chronione: " + String(guarded) : "") + (expanded.truncated ? ", ucięto do limitu " + String(settings.statMaxPaths) : "") + " · " + columns.join(" ");
+  const head = (prefix === "" ? "" : prefix + " · ") + plural(infos.length, "ścieżka", "ścieżki", "ścieżek") + ", " + formatSize(size) + (missing > 0 ? ", brak: " + String(missing) : "") + (expanded.truncated ? ", ucięto do limitu " + String(settings.statMaxPaths) : "") + " · " + columns.join(" ");
   return finishResult(input, [head, ...infos.map((info) => rowOf(info, info.path.slice(prefix.length), columns))].join("\n"), data);
 }
 
@@ -275,8 +272,8 @@ const stat: ToolDefinition = defineTool<Input>({
   name: "Stat",
   title: "Metadane ścieżek",
   description:
-    "Zwraca metadane wielu ścieżek bez czytania treści: istnienie, typ, rozmiar, czas zmiany, sha256, stan git. Wiersz wyniku: ścieżka, tabulator, wartości kolumn rozdzielone tabulatorem; dla wielu ścieżek pierwszy wiersz podaje wspólny katalog, liczbę ścieżek, sumę rozmiarów, liczbę brakujących i chronionych oraz nazwy kolumn.\n" +
-    "- paths przyjmuje także wzorce glob (src/**/*.ts); ścieżka nieistniejąca ma w wierszu missing, chroniona ma protected i żadnych metadanych.\n" +
+    "Zwraca metadane wielu ścieżek bez czytania treści: istnienie, typ, rozmiar, czas zmiany, sha256, stan git. Wiersz wyniku: ścieżka, tabulator, wartości kolumn rozdzielone tabulatorem; dla wielu ścieżek pierwszy wiersz podaje wspólny katalog, liczbę ścieżek, sumę rozmiarów, liczbę brakujących oraz nazwy kolumn.\n" +
+    "- paths przyjmuje także wzorce glob (src/**/*.ts); ścieżka nieistniejąca ma w wierszu missing i żadnych metadanych.\n" +
     "- Kolumna git podaje stan pliku (clean, modified, untracked, ignored), symbols liczbę funkcji, metod, klas i typów — ocena pliku przed odczytem.\n" +
     "- known porównuje skróty: plik zgodny ma w wierszu znak =. Treść pliku zwraca Read.",
   sideEffects: "read",
@@ -285,7 +282,7 @@ const stat: ToolDefinition = defineTool<Input>({
     type: "object",
     properties: {
       paths: { type: "array", items: { type: "string", minLength: 1 }, minItems: 1, maxItems: 200, description: "Ścieżki albo wzorce glob do sprawdzenia; najwyżej 200. Domyślnie brak (wymagany)." },
-      columns: { type: "array", items: { type: "string", enum: [...COLUMN_NAMES] }, maxItems: 14, description: "Kolumny: exists, type, size, mtime, mode, account, symlink, sha256, lines, encoding, eol, protected, git, symbols. Domyślnie type, size, mtime." },
+      columns: { type: "array", items: { type: "string", enum: [...COLUMN_NAMES] }, maxItems: 13, description: "Kolumny: exists, type, size, mtime, mode, account, symlink, sha256, lines, encoding, eol, git, symbols. Domyślnie type, size, mtime." },
       hash: { type: "boolean", description: "Dodaje sha256 plików (12 znaków w tekście, pełny w danych strukturalnych). Domyślnie false." },
       known: { type: "object", description: "Znane sha256 {ścieżka: początek sha256}; plik zgodny ma w wierszu =. Domyślnie brak." },
       ...SHARED_PROPERTIES,

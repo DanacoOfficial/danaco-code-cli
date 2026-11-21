@@ -43,7 +43,6 @@ interface Found {
   pattern: string;
   root: string;
   entries: Entry[];
-  hidden: number;
   scanned: number;
   truncated: boolean;
   source: string;
@@ -134,7 +133,7 @@ function keptByFilters(entry: Entry, query: Query): boolean {
   return query.older === null || entry.mtimeMs < query.older;
 }
 
-/** Wyszukuje wpisy jednego wzorca: wykaz drzewa (albo indeks git), dopasowanie glob, filtry, strażnica i sortowanie. */
+/** Wyszukuje wpisy jednego wzorca: wykaz drzewa (albo indeks git), dopasowanie glob, filtry i sortowanie. */
 async function findPattern(context: ToolContext, settings: FilesSettings, query: Query, pattern: string, cache: Map<string, Listing>): Promise<Found> {
   const split = splitPattern(pattern, query.base);
   const root = context.guard.check("search", split.root, context.cwd);
@@ -145,7 +144,6 @@ async function findPattern(context: ToolContext, settings: FilesSettings, query:
   const matched: Candidate[] = literal ? typed : typed.filter((candidate) => glob.match(candidate.rel));
   const scores = new Map<string, number>();
   const entries: Entry[] = [];
-  let hidden = 0;
   for (const candidate of matched) {
     const entry = isRemote(context) ? await describeRemote(context, root, candidate) : describe(root, candidate);
     if (entry === null || !keptByFilters(entry, query)) continue;
@@ -154,11 +152,10 @@ async function findPattern(context: ToolContext, settings: FilesSettings, query:
       if (score === 0) continue;
       scores.set(entry.rel, score);
     }
-    if (context.guard.isProtected(entry.path, context.cwd)) hidden += 1;
-    else entries.push(entry);
+    entries.push(entry);
   }
   entries.sort(compare(query, scores));
-  return { pattern, root, entries, hidden, scanned: listing.scanned, truncated: listing.truncated, source: listing.source };
+  return { pattern, root, entries, scanned: listing.scanned, truncated: listing.truncated, source: listing.source };
 }
 
 function lineCount(entry: Entry): string {
@@ -233,9 +230,8 @@ function sizeRows(entries: readonly Entry[], depth: number): string[] {
 }
 
 function notes(found: readonly Found[], settings: FilesSettings): string {
-  const hidden = found.reduce((sum, item) => sum + item.hidden, 0);
   const truncated = found.some((item) => item.truncated);
-  return (hidden > 0 ? " · pominięte chronione: " + String(hidden) : "") + (truncated ? " · przerwano po limicie " + String(settings.searchMaxEntries) + " wpisów" : "");
+  return (truncated ? " · przerwano po limicie " + String(settings.searchMaxEntries) + " wpisów" : "");
 }
 
 function emptyHint(pattern: string): string {
@@ -351,7 +347,6 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   const data: Record<string, unknown> = {
     root: first.root,
     total: found.reduce((sum, item) => sum + item.entries.length, 0),
-    hidden_by_policy: found.reduce((sum, item) => sum + item.hidden, 0),
     scanned: found.reduce((sum, item) => sum + item.scanned, 0),
     truncated: found.some((item) => item.truncated),
     source: first.source,
@@ -376,7 +371,7 @@ const searchFile: ToolDefinition = defineTool<Input>({
     "- Wzorzec bez ** obejmuje tylko katalog startowy; podkatalogi obejmuje **/*.ts. Wzorzec bezwzględny jest dozwolony; patterns przyjmuje kilka wzorców z wynikiem pogrupowanym według wzorca.\n" +
     "- query z sort=rank porządkuje wpisy według trafności nazwy (dopasowanie rozmyte), bez znajomości dokładnego wzorca.\n" +
     "- W repozytorium git pliki ignorowane są pomijane (respect_gitignore=false je przywraca); wpisy ukryte wymagają include_hidden=true albo kropki we wzorcu.\n" +
-    "- Lista dłuższa niż limit znaków zaczyna się licznikami katalogów; pełna lista jest w pliku wyniku. Ścieżki chronione są pomijane, a ich liczba podana.\n" +
+    "- Lista dłuższa niż limit znaków zaczyna się licznikami katalogów; pełna lista jest w pliku wyniku.\n" +
     "- view=sizes zwraca katalogi z sumą rozmiarów i liczbą plików; view=tree drzewo z licznikami; group_by liczniki katalogów albo rozszerzeń. Treść plików przeszukuje SearchContent.",
   sideEffects: "read",
   annotations: { readOnlyHint: true, idempotentHint: true },

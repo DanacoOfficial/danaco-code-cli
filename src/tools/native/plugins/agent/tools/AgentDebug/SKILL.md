@@ -52,7 +52,7 @@ Polecenie wybiera parametr `action`; jest wymagany i nie ma wartości domyślnej
 | `reason` | string | nie | Powód zatrzymania do dziennika, od 1 do 300 znaków. Domyślnie znacznik zatrzymującego. |
 | `max_chars` | integer ≥ 0 | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
-Zakres plików powstaje przy starcie: pliki śledzone przez git, zawężone wzorcami `scope`, bez plików binarnych, chronionych, dowiązań symbolicznych i plików nieobecnych w drzewie roboczym. Pliki ignorowane i nieśledzone do zakresu nie należą.
+Zakres plików powstaje przy starcie: pliki śledzone przez git, zawężone wzorcami `scope`, bez plików binarnych, dowiązań symbolicznych i plików nieobecnych w drzewie roboczym. Pliki ignorowane i nieśledzone do zakresu nie należą.
 
 Stany przebiegu: `pracuje` (`working`), `ukończony` (`complete`, pełne pokrycie), `niedokończony` (`unfinished`, wyczerpany limit czasu albo tokenów), `zatrzymany` (`stopped`), błąd (`failed`).
 
@@ -145,7 +145,7 @@ run-2 pracuje 0.0% plików 0/2 edycji 0 ustaleń 0 0s agent:main /srv/projekt
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana przez `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pliki przebiegu (stan, zakres, pokrycie, ustalenia, edycje, zapis rozmowy) w `$DANACO_SESSION/native/agents/debug/run-N/`.
 - Bez limitu przebieg trwa do pełnego pokrycia. Po wyczerpaniu `time_limit_s` albo `token_limit` kończy się stanem `niedokończony` z wykazem nieodczytanych wierszy.
 - Edycje agenta przechodzą przez warstwę bezpieczeństwa zapisu: migawka, kontrola składni z samoczynnym wycofaniem i operacja `op-N` cofana przez `Undo`.
-- Agent nie wychodzi poza repozytorium ani do katalogu `.git`; pliki chronione są pomijane, a wartości wyglądające na sekrety maskowane.
+- Agent nie wychodzi poza repozytorium ani do katalogu `.git`; wartości wyglądające na sekrety maskowane.
 - W sesji pracują najwyżej 4 przebiegi jednocześnie (limit Operatora). Przebieg zatrzymuje ten, kto go uruchomił, albo Operator.
 
 ## Pułapki i typowe błędy

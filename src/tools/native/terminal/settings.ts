@@ -14,9 +14,6 @@ import type { EnvSource } from "../core/index.ts";
 
 const PREFIX = "DANACO_TOOLS_TERMINAL_";
 
-/** Sposób traktowania poleceń masowej edycji i usuwania: odrzucenie albo alarm z potwierdzeniem. */
-type DestructivePolicy = "reject" | "alarm";
-
 /** Ustawienia Operatora programu Danaco Terminal ze zmiennych `DANACO_TOOLS_TERMINAL_<NAZWA>`. */
 interface TerminalSettings {
   maxMemMb: number;
@@ -29,7 +26,6 @@ interface TerminalSettings {
   progressRegex: string;
   quietCommands: string[];
   errorContext: number;
-  destructive: DestructivePolicy;
   sessionPatienceMs: number;
   changedFiles: boolean;
   bashProgram: string;
@@ -130,7 +126,6 @@ function readTerminalSettings(env: EnvSource): TerminalSettings {
     progressRegex: (env[PREFIX + "PROGRESS_REGEX"] ?? "").trim(),
     quietCommands: list(env, "QUIET_COMMANDS", DEFAULT_QUIET_COMMANDS),
     errorContext: integer(env, "ERROR_CONTEXT", 2, 20),
-    destructive: text(env, "DESTRUCTIVE", "reject") === "alarm" ? "alarm" : "reject",
     sessionPatienceMs: integer(env, "SESSION_PATIENCE_MS", 3000),
     changedFiles: enabled(env, "CHANGED_FILES", false),
     bashProgram: text(env, "BASH_PROGRAM", "bash"),
@@ -145,7 +140,7 @@ function readTerminalSettings(env: EnvSource): TerminalSettings {
 }
 
 export { readTerminalSettings, notifyMode, DEFAULT_QUIET_COMMANDS, NOTIFY_MODES };
-export type { TerminalSettings, DestructivePolicy, NotifyMode, IsolationPolicy };
+export type { TerminalSettings, NotifyMode, IsolationPolicy };
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

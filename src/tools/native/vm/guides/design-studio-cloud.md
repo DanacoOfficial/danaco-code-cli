@@ -87,7 +87,7 @@ forma local dostępna: wywołaj VmDesignStudioStatus ponownie z form="local"
 
 Gdy druga forma też jest niedostępna, ostatni wiersz brzmi `forma local również niedostępna:`, a po nim stoją jej powody. Dane wyniku: `exit_code`, `form`, `environment`, `available`, `reasons`, `details` i `other` (te same pola drugiej formy). `VmDesignStudioInfo` i `VmCatalog` nie odmawiają: podają stan obu form w wierszu `formy pracy` (`VmDesignStudioInfo`) albo `formy design-studio` (`VmCatalog`).
 
-Pola wejścia i ścieżki hosta (strażnica ścieżek chronionych, `diff_since`, `target_dir`) są sprawdzane przed przekazaniem żądania formie; błędne wywołanie nie wykonuje żadnej operacji maszyny.
+Pola wejścia i ścieżki hosta (`diff_since`, `target_dir`) są sprawdzane przed przekazaniem żądania formie; błędne wywołanie nie wykonuje żadnej operacji maszyny.
 
 ### 1.3 Rejestr sesji i nakładanie się form
 
@@ -103,7 +103,7 @@ Pola wejścia i ścieżki hosta (strażnica ścieżek chronionych, `diff_since`,
 
 Formy nakładają się bez ograniczeń: jedna sesja Code CLI prowadzi jednocześnie maszyny obu form (różne `vm_session` albo różne środowiska), a łączna liczba sesji maszyn jednej sesji Code CLI w obu formach nie przekracza `DANACO_TOOLS_VM_MAX_SESSIONS` (domyślnie 4). Code CLI uruchomiony wewnątrz maszyny formy chmury korzysta w niej z formy lokalnej, jeżeli ta maszyna ma środowisko kontenerów, KVM i zasoby stosu; formy tej maszyny i hosta Code CLI są od siebie niezależne. Znaczniki przesyłów i zrzutów w `$DANACO_SESSION/native/vm/state.json` mają klucz `<pula>/<vm_session>[/<profil>]` bez formy: wywołanie z jawnym `form` innym niż forma z rejestru korzysta ze znaczników maszyny drugiej formy, a `VmDesignStudioUpload` bez `replace=true` pomija wtedy pliki wysłane do tamtej maszyny.
 
-Projekt sandboxa (`project` w `VmDesignStudioStart`) jest widoczny w sandboxie w całości (montowanie w formie lokalnej i ścieżka albo archiwum w formie chmury), więc projekt zawierający pliki chronione strażnicy ścieżek (na przykład `.env`) jest odrzucany przed startem w obu formach: `ERR protected_path: Projekt <katalog> zawiera pliki chronione (<ścieżki>), które sandbox widziałby w katalogu projektu.`
+Projekt sandboxa (`project` w `VmDesignStudioStart`) jest widoczny w sandboxie w całości (montowanie w formie lokalnej i ścieżka albo archiwum w formie chmury).
 
 ### 1.4 Narzędzia środowiska
 
@@ -171,7 +171,7 @@ Zmienne konfiguracji czyta Code CLI ze środowiska procesu przy każdym wywołan
 | `DANACO_TOOLS_VM_LISTING_TIMEOUT_S` | liczba | `60` | liczba całkowita ≥ 0 | limit czasu polecenia wykazu plików maszyny w planie zatrzymania (s) |
 | `DANACO_TOOLS_VM_HASH_BATCH` | liczba | `100` | liczba całkowita ≥ 0 | liczba plików w jednym poleceniu skrótów SHA-256 planu zatrzymania |
 | `DANACO_TOOLS_VM_HASH_TIMEOUT_S` | liczba | `120` | liczba całkowita ≥ 0 | limit czasu jednego polecenia skrótów SHA-256 planu zatrzymania (s) |
-| `DANACO_TOOLS_VM_PLAN_SAMPLE` | liczba | `12` | liczba całkowita ≥ 0 | liczba plików wymienianych w wyniku planu zatrzymania i odmowy projektu z plikami chronionymi |
+| `DANACO_TOOLS_VM_PLAN_SAMPLE` | liczba | `12` | liczba całkowita ≥ 0 | liczba plików wymienianych w wyniku planu zatrzymania |
 | `DANACO_TOOLS_VM_START_LOG_LINES` | liczba | `3` | liczba całkowita ≥ 0 | liczba końcowych wierszy dziennika startu w wyniku |
 | `DANACO_TOOLS_VM_IDLE_SHOWN_S` | liczba | `60` | liczba całkowita ≥ 0 | próg bezczynności sesji (s), od którego wiersz stanu ją podaje |
 | `DANACO_TOOLS_VM_DESCRIPTION_CHARS` | liczba | `160` | liczba całkowita ≥ 0 | najwyższa liczba znaków opisu puli w skrócie Info i VmCatalog |
@@ -344,7 +344,7 @@ Strefę studia wyznacza profil: Code CLI pyta chmurę operacją `{"op":"strefy"}
 | podgląd | `{"op":"podglad"}` | polecenie tunelu SSH i adres noVNC podane przez chmurę |
 | profil | `{"op":"zmien-profil","profil"}` w strefie profilu docelowego | JSON; potem odczyt `stan` w strefie nowego profilu |
 
-Forma chmury nie nadaje kontu usługi uprawnień ACL do katalogu wyników renderu w projekcie; wynik renderu, którego usługa nie zapisała w projekcie, odbiera się polem `fetch_id`. Odbiór polem `fetch_id` idzie tym samym torem co `VmDesignStudioGet`: backend zapisuje wyniki w `$DANACO_SESSION/native/vm/incoming/<id wywołania>/render-<id>`, a do `<target_dir>/render-<id>` trafiają pliki nowe (przeniesienie) i pliki o innej treści (transakcja z migawką, cofnięcie narzędziem `Undo`); ścieżki chronione są pomijane, a wynik podaje liczbę plików, nadpisania i pominięcia.
+Forma chmury nie nadaje kontu usługi uprawnień ACL do katalogu wyników renderu w projekcie; wynik renderu, którego usługa nie zapisała w projekcie, odbiera się polem `fetch_id`. Odbiór polem `fetch_id` idzie tym samym torem co `VmDesignStudioGet`: backend zapisuje wyniki w `$DANACO_SESSION/native/vm/incoming/<id wywołania>/render-<id>`, a do `<target_dir>/render-<id>` trafiają pliki nowe (przeniesienie) i pliki o innej treści (transakcja z migawką, cofnięcie narzędziem `Undo`); wynik podaje liczbę plików, nadpisania i pominięcia.
 
 ### 3.5 Limity czasu operacji
 

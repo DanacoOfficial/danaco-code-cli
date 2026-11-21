@@ -320,12 +320,12 @@ interface RawSymbol {
   children?: RawSymbol[];
 }
 
-/** Symbol narzędzia z pozycji odpowiedzi serwera; `null` dla pozycji niepełnej albo z pliku chronionego. */
+/** Symbol narzędzia z pozycji odpowiedzi serwera; `null` dla pozycji niepełnej. */
 function toSymbol(bench: Workbench, item: RawSymbol, fallbackPath: string, container: string): CodeSymbol | null {
   const range = item.selectionRange ?? item.location?.range ?? item.range;
   const uri = item.location?.uri;
   const path = uri?.startsWith("file:") === true ? fileURLToPath(uri) : fallbackPath;
-  if (typeof item.name !== "string" || range === undefined || path === "" || bench.context.guard.isProtected(path)) return null;
+  if (typeof item.name !== "string" || range === undefined || path === "") return null;
   const whole = item.range ?? range;
   return { name: item.name, kind: LSP_KINDS[item.kind ?? 0] ?? "variable", path, line: range.start.line + 1, column: range.start.character + 1, end_line: whole.end.line + 1, container: item.containerName ?? container, signature: item.detail ?? "", exported: true };
 }

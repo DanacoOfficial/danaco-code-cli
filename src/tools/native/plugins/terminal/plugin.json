@@ -12,7 +12,7 @@
   "tools": [
     {
       "name": "Bash",
-      "short": "Wykonuje polecenie bash na hoście sesji w tle i zwraca kod wyjścia oraz skrócone wyjście; katalog, zmienne i funkcje trwają między wywołaniami. Użyj do budowania, testów, instalacji i programów bez własnego narzędzia. Odrzuca polecenia czekające, interaktywne oraz masową edycję i usuwanie plików (do tego Edit i Delete); wyjście śledzi Monitor.",
+      "short": "Wykonuje polecenie bash na hoście sesji w tle i zwraca kod wyjścia oraz skrócone wyjście; katalog, zmienne i funkcje trwają między wywołaniami. Użyj do budowania, testów, instalacji i programów bez własnego narzędzia. Odrzuca polecenia czekające i interaktywne; wyjście śledzi Monitor.",
       "program": "terminal",
       "path": "tools/Bash",
       "side_effects": "exec",
@@ -34,7 +34,7 @@
     },
     {
       "name": "PowerShell",
-      "short": "Wykonuje polecenie PowerShell w tle, w trwałym procesie hosta sesji zachowującym zmienne, funkcje, środowisko i obiekty; zwraca liczbę błędów i wyjście. Użyj do cmdletów, skryptów ps1 i potoków obiektów; zwykłe polecenia wykonuje Bash, a Windows VmWindowsExec. Odrzuca polecenia czekające, interaktywne, usuwające i masowo zmieniające pliki.",
+      "short": "Wykonuje polecenie PowerShell w tle, w trwałym procesie hosta sesji zachowującym zmienne, funkcje, środowisko i obiekty; zwraca liczbę błędów i wyjście. Użyj do cmdletów, skryptów ps1 i potoków obiektów; zwykłe polecenia wykonuje Bash, a Windows VmWindowsExec. Odrzuca polecenia czekające i interaktywne.",
       "program": "terminal",
       "path": "tools/PowerShell",
       "side_effects": "exec",
@@ -108,12 +108,6 @@
       "name": "DANACO_TOOLS_TERMINAL_DEFAULT_TIMEOUT_S",
       "default": "3600",
       "description": "limit czasu polecenia bez parametru `timeout_s`; `0` wyłącza limit domyślny",
-      "source": "terminal/README.md"
-    },
-    {
-      "name": "DANACO_TOOLS_TERMINAL_DESTRUCTIVE",
-      "default": "reject",
-      "description": "`reject` (odrzucenie masowej edycji i usuwania) albo `alarm` (alarm z potwierdzeniem i migawką)",
       "source": "terminal/README.md"
     },
     {

@@ -387,7 +387,7 @@ function lspFacade() {
 function terminalFacade() {
   return contextual((context) => ({
     sessions: () => sessionsService(context.session).sessions(),
-    review: (command: string, cwd?: unknown): string | null => reviewCommand(command, "bash", { cwd: typeof cwd === "string" ? cwd : context.cwd, env: context.env, paths: context.guard, sessionDir: context.session.dir }),
+    review: (command: string): string | null => reviewCommand(command, "bash", { env: context.env }),
   }));
 }
 
@@ -447,7 +447,7 @@ function searchExpression(pattern: string): RegExp {
   }
 }
 
-/** Interfejs `workspace_search`: wyszukiwanie SessionWorkspace na wykazie plików programu `files`; ścieżki chronione są pomijane. */
+/** Interfejs `workspace_search`: wyszukiwanie SessionWorkspace na wykazie plików programu `files`. */
 function workspaceSearch() {
   return contextual((context): WorkspaceSearch => {
     const listed = async (root: string): Promise<string[]> => (await filesApi.list(context, { root, limit: SEARCH_FILES_MAX })).map((path) => join(root, path));
@@ -462,7 +462,7 @@ function workspaceSearch() {
         const hits: Array<{ path: string; line: number; text: string }> = [];
         for (const path of await listed(request.root)) {
           if (hits.length >= request.limit || context.signal.aborted) break;
-          if (!wanted(path.slice(request.root.length + 1)) || context.guard.isProtected(path, request.root)) continue;
+          if (!wanted(path.slice(request.root.length + 1))) continue;
           hits.push(...(await fileHits(path, expression)));
         }
         return hits.slice(0, request.limit);

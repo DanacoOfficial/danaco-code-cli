@@ -65,7 +65,6 @@ interface ScanOptions {
   avoid: readonly string[];
   fileMaxBytes: number;
   maxFiles: number;
-  isProtected(path: string): boolean;
   cache: Map<string, StatRow>;
   sink?: BlobSink;
 }
@@ -124,10 +123,6 @@ function fileEntry(path: string, stat: Stats, options: ScanOptions): Entry {
 }
 
 function visit(path: string, options: ScanOptions, scan: Scan): void {
-  if (options.isProtected(path)) {
-    scan.skipped.protected += 1;
-    return;
-  }
   const stat = entryStat(path);
   if (stat === null || (!stat.isFile() && !stat.isSymbolicLink())) return;
   if (scan.files.size >= options.maxFiles) {

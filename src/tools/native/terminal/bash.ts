@@ -20,7 +20,7 @@ const DESCRIPTION = [
   "Sesja terminala trwa między wywołaniami: katalog roboczy, zmienne, funkcje, aliasy, opcje i aktywowane środowiska przechodzą do kolejnych poleceń; session_name daje niezależną sesję, restart czyści stan.",
   "Polecenia jednej sesji wykonują się po kolei; polecenie dłuższe niż próg Operatora nie wstrzymuje następnych, a jego zmiany stanu nie wracają wtedy do sesji.",
   "Wiersz stanu: OK, EXIT n, SIG, TIMEOUT albo STOP, czas, liczba wierszy, liczniki i trafienia summary_regex. Przy błędzie treścią są wiersze błędów z otoczeniem; pełne wyjście leży w pliku sesji wskazanym w wyniku.",
-  "Odrzucane są polecenia czekające (sleep, wait, watch, tail -f, read -t, pętle odpytujące), interaktywne (edytory, less, top, ssh bez polecenia, git rebase -i) oraz masowa edycja i usuwanie (sed -i, perl -pi, find -delete, rm); służą do tego Edit, Write i Delete. Nadpisanie istniejącego pliku wstrzymuje alarm do potwierdzenia w intended. Polecenie wymieniające ścieżkę chronioną (sekrety, klucze, pliki .env) kończy się błędem protected_path.",
+  "Odrzucane są polecenia czekające (sleep, wait, watch, tail -f, read -t, pętle odpytujące), interaktywne (edytory, less, top, ssh bez polecenia, git rebase -i). Stan plików zmienianych poleceniem przed jego uruchomieniem trafia do migawki cofanej przez Undo.",
   "notify=error albo none wycisza zdarzenie końcowe; wynik zostaje w pliku sesji i w wykazie Work.",
   "Do czytania i szukania w plikach służą Read, SearchFile i SearchContent. Poświadczeń nie wpisuje się w poleceniu ani w env.",
 ].join("\n");

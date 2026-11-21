@@ -2,8 +2,7 @@
 // -----------------------------------------------------------------------------
 // Moduł: shell-paths (sektor uprawnień Danaco Code).
 // Odpowiedzialność: moduł wyodrębnia ścieżki z argumentów polecenia powłoki, odnosi ścieżki względne
-//   do katalogu polecenia oraz rozpoznaje ścieżki zawierające człon należący do zbioru nazw
-//   chronionych.
+//   do katalogu polecenia.
 // Zależności: moduł korzysta z funkcji optionValues i patternBase modułu shell-safety oraz z typu
 //   analizy polecenia modułu types.
 // Autor: Danaco Official — Danaco Agent.
@@ -94,18 +93,7 @@ function shellBase(input: unknown, fields: readonly string[]): string | undefine
   return undefined;
 }
 
-/**
- * Sprawdza, czy ścieżka zawiera człon o nazwie należącej do zbioru nazw chronionych.
- *
- * @param path Ścieżka poddawana sprawdzeniu.
- * @param names Zbiór nazw członów uznawanych za chronione.
- * @returns Wartość logiczna „prawda”, gdy ścieżka zawiera chroniony człon.
- */
-function isProtectedPath(path: string, names: ReadonlySet<string>): boolean {
-  return path.split(SEPARATOR).some((segment) => names.has(segment));
-}
-
-export { anchorPath, shellOperands, shellBase, isProtectedPath };
+export { anchorPath, shellOperands, shellBase };
 export type { ShellOperand };
 
 // -----------------------------------------------------------------------------

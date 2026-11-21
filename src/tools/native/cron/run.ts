@@ -41,7 +41,7 @@ interface Run {
 }
 
 /**
- * Strażnica polecenia: polecenie czekające, konsolę Operatora i ścieżkę chronioną odrzuca wyjątkiem; zwraca wzorce
+ * Strażnica polecenia: polecenie czekające i interaktywne odrzuca wyjątkiem; zwraca wzorce
  * zmiany plików spoza `intended` i tekst alarmu.
  */
 function checkCommand(context: ToolContext, command: string, intended: readonly string[], cwd?: string): { pending: string[]; alarm: string } {

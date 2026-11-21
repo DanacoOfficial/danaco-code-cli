@@ -61,8 +61,8 @@ export type { Invocation, Unresolved, CommandAnalysis, AnalysisOptions } from ".
 export { inspectWaiting, waitingOf, denyWaiting, MAX_SECONDS } from "../core/index.ts";
 export type { WaitingFinding, WaitingOptions } from "../core/index.ts";
 export { UNRESOLVED_PROGRAM, inspectAnalysis } from "./commands.ts";
-export { planOverwrites, guardOverwrites, OVERWRITE_THRESHOLD } from "./overwrite.ts";
-export type { OverwriteAction, OverwriteTarget, OverwritePlan, PlanOptions, OverwriteRequest, OverwriteVerdict } from "./overwrite.ts";
+export { planOverwrites, OVERWRITE_THRESHOLD } from "./overwrite.ts";
+export type { OverwriteAction, OverwriteTarget, OverwritePlan, PlanOptions } from "./overwrite.ts";
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

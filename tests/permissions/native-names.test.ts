@@ -3,19 +3,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy tabeli zmian nazw, faktów wywołania narzędzia natywnego, rejestru próśb o zgodę i listy ścieżek chronionych.
+// Testy tabeli zmian nazw, faktów wywołania narzędzia natywnego, rejestru próśb o zgodę.
 
-import { afterAll, expect, test } from "bun:test";
-import { join } from "node:path";
+import { expect, test } from "bun:test";
 import { ConsentLedger } from "../../src/permissions/consent.ts";
-import { ASKS_IN_WORK, isOperatorTarget, nativeCallFacts, operatorConsoleRefusal } from "../../src/permissions/native-calls.ts";
+import { ASKS_IN_WORK, isOperatorTarget, nativeCallFacts } from "../../src/permissions/native-calls.ts";
 import { formerToolNames, isNativeToolName, nativeProgramName, nativeToolName, renameInput } from "../../src/permissions/native-names.ts";
-import { createProtectedPaths } from "../../src/permissions/protected-paths.ts";
 import { tools } from "../../src/tools/native/index.ts";
-import { createWorkspace } from "./gate-fixture.ts";
-
-const workspace = createWorkspace();
-afterAll(() => workspace.cleanup());
 
 function definition(name: string) {
   const found = tools.find((tool) => tool.name === name);
@@ -67,14 +61,10 @@ test("native-calls: every listed self-asking call names a native tool and one of
   }
 });
 
-test("native-calls: operator targets and the console of the operator programs are recognised", () => {
+test("native-calls: operator targets are recognised", () => {
   expect(isOperatorTarget("operator:pause all")).toBe(true);
   expect(isOperatorTarget("pause all")).toBe(false);
   expect(isOperatorTarget(undefined)).toBe(false);
-  expect(operatorConsoleRefusal({ command: "bun native/sub-assist/cli.ts status" })).toContain("Polecenie konsolowe Operatora");
-  expect(operatorConsoleRefusal({ command: "ls" }, "cd prompt-query && bun cli.ts list")).toContain("Polecenie konsolowe Operatora");
-  expect(operatorConsoleRefusal({ command: "ls -la" }, "ls -la")).toBeUndefined();
-  expect(operatorConsoleRefusal({ command: 5 })).toBeUndefined();
 });
 
 test("consent: a request is visible while it waits for the operator and leaves the ledger when settled", () => {
@@ -91,18 +81,4 @@ test("consent: a request is visible while it waits for the operator and leaves t
   ledger.settle(asked, "deny", "declined");
   expect(ledger.pending()).toEqual([]);
   expect(told).toEqual(["consent-2:awaiting", "consent-2:denied"]);
-});
-
-test("protected-paths: one list joins the rules of the native guard with the secret rules of the Code CLI hooks", () => {
-  const tracked: string[] = [];
-  const system = { isFile: () => true, isDir: () => false, exists: () => true, mode: () => 0o600, gitTracked: (_directory: string, name: string) => (tracked.push(name), false), readText: () => "" };
-  const list = createProtectedPaths({ env: { HOME: workspace.home }, cwd: workspace.cwd, system });
-  const at = (name: string): string => join(workspace.cwd, name);
-  for (const path of [at(".env"), at(".ssh/id_ed25519"), at(".aws/credentials"), "/etc/danaco/secrets/api-key", "/root/notes.txt"]) expect(`${path}: ${list.isProtected(path, "read")}`).toBe(`${path}: true`);
-  for (const path of [at("server.pem"), at("certs/site.key"), at(".netrc"), at("db-haslo")]) expect(`${path}: ${list.secrets.secretPath(path, workspace.cwd)}`).toBe(`${path}: true`);
-  for (const path of [at("src/main.ts"), at(".env.example"), at("README.md")]) expect(`${path}: ${list.isProtected(path, "write")}`).toBe(`${path}: false`);
-  expect(list.isProtected(at(".git/config"), "read")).toBe(false);
-  expect(list.isProtected(at(".git/config"), "write")).toBe(true);
-  list.secrets.secretPath(at("db-haslo"), workspace.cwd);
-  expect(tracked).toEqual(["db-haslo"]);
 });
