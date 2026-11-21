@@ -15,6 +15,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { discoverSettingsFiles, loadSettingsLayer } from "../config/index.ts";
+import { resolvePlatformPaths } from "../config/platform.ts";
 import type { EnvSource, FileReader } from "../config/index.ts";
 import type { CacheKeys, Ttl } from "./keys.ts";
 import { cachingDisabledForModel } from "./ttl-policy.ts";
@@ -167,7 +168,7 @@ function subscriberAccount(accounts: AccountSource, account: string | undefined)
  */
 function createTtlSource(options: TtlSourceOptions): TtlSource {
   const home = options.env["HOME"] ?? homedir();
-  const layer = loadSettingsLayer(discoverSettingsFiles(options.cwd, home), options.read ?? readText);
+  const layer = loadSettingsLayer(discoverSettingsFiles(options.cwd, resolvePlatformPaths({ env: options.env, homeDir: home }).configHome), options.read ?? readText);
   const keys: CacheKeys = {
     ...options.keys,
     ttlMain: environmentTtl(options.env, layer, TTL_MAIN),

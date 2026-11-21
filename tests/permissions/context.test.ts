@@ -33,8 +33,8 @@ function fileReader(path: string): string | undefined {
 
 /** Stan zbudowany jak w punkcie wejścia: środowisko pełne z plikami projektu oraz środowisko operatora bez nich. */
 function launched(local: Workspace, env: EnvSource, host: Partial<GateHost> = {}): PermissionRuntime {
-  const full = withLegacyEnv(resolveSettings(env, fileReader, local.cwd, local.home));
-  const trustedEnv = withLegacyEnv(resolveOperatorSettings(env, fileReader, local.home));
+  const full = withLegacyEnv(resolveSettings({ DANACO_CODE_CONFIG_DIR: join(local.home, ".danaco"), ...env }, fileReader, local.cwd, join(local.home, ".danaco")));
+  const trustedEnv = withLegacyEnv(resolveOperatorSettings({ DANACO_CODE_CONFIG_DIR: join(local.home, ".danaco"), ...env }, fileReader, join(local.home, ".danaco")));
   return createPermissionRuntime(full, { cwd: local.cwd, home: local.home, trustedEnv, ...host });
 }
 

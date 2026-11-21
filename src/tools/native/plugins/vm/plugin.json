@@ -1574,7 +1574,7 @@
     {
       "name": "DANACO_VM_LOCAL_CATALOG_CACHE_DIR",
       "default": "puste",
-      "description": "katalog kopii; puste oznacza `$XDG_CACHE_HOME/danaco-programs/catalog` (bez `XDG_CACHE_HOME`: `$HOME/.cache/danaco-programs/catalog`)",
+      "description": "katalog kopii; puste oznacza podkatalog `vm-catalog` katalogu pamięci podręcznej użytkownika Code CLI",
       "source": "vm/README.md"
     },
     {

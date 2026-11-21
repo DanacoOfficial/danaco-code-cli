@@ -158,10 +158,10 @@ function canonicalGitRoot(start: string): string | undefined {
  * gdzie klucz to kanoniczny korzeń repozytorium git katalogu projektu (poza repozytorium sam katalog)
  * ze znakami spoza `[A-Za-z0-9]` zamienionymi na `-`.
  */
-function autoMemoryDirectory(config: MemoryConfig, home: string, projectRoot: string): string {
+function autoMemoryDirectory(config: MemoryConfig, dataDirectory: string, projectRoot: string): string {
   if (config.dir.trim() !== "") return resolve(config.dir);
   const key = (canonicalGitRoot(projectRoot) ?? resolve(projectRoot)).replace(/[^A-Za-z0-9]/g, "-");
-  return join(home, config.configDirName, "projects", key, "memory");
+  return join(dataDirectory, "projects", key, "memory");
 }
 
 export { MEMORY, autoMemoryDirectory, resolveMemoryConfig };

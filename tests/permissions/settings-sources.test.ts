@@ -23,7 +23,7 @@ afterAll(() => {
 });
 
 function source(env: Record<string, string> = {}, extra: Partial<SourceInput> = {}): SourceInput {
-  return { env, cwd: "/work/repo", home: "/home/operator", ...extra };
+  return { env: { DANACO_CODE_CONFIG_DIR: "/home/operator/.danaco", ...env }, cwd: "/work/repo", home: "/home/operator", ...extra };
 }
 
 test("the default locations follow the home directory and the working directory", () => {
@@ -50,7 +50,7 @@ test("the directory and file names come from the PERMISSION group", () => {
     }),
   );
   expect(locations).toEqual({
-    user: "/home/operator/.config-x/perm.json",
+    user: "/home/operator/.danaco/perm.json",
     project: "/work/repo/.config-x/perm.json",
     local: "/work/repo/.config-x/perm.local.json",
   });

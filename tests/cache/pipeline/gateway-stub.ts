@@ -257,10 +257,11 @@ async function startPipelineSession(script: Script, env: Record<string, string> 
   const base = {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
     HOME: dir,
-    DANACO_AUTH_API_KEY: "test-key",
-    DANACO_AUTH_API_URL: gateway.url,
+    DANACO_CODE_CONFIG_DIR: join(dir, ".danaco"),
+    DANACO_PROGRAMS_DENIED_SERVERS: "Danaco",
+    DANACO_ACCESS_KEY: "test-key",
+    DANACO_CODE_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
-    DANACO_AUTH_ACCOUNTS_DIR: join(dir, "accounts"),
     // Wyciąg pamięci po turze dokłada żądania w tle, które zmieniałyby liczbę żądań i księgę cache.
     DANACO_MEMORY_EXTRACT_ENABLED: "false",
   };

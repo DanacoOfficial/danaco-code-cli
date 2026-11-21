@@ -2,7 +2,7 @@
 <!--
 Dokument:         Narzędzia wbudowane Danaco Code CLI
 Odpowiedzialność: Dokument opisuje skład narzędzi wbudowanych, model pracy w tle, wykaz startowy, mechanizm przenoszenia kodu, widoki dla Operatora, panel zadań oraz zmienne konfiguracji.
-Zależności:       Moduły src/tools/native, src/tools oraz skrypt scripts/tools-import.ts.
+Zależności:       Moduły src/tools/native i src/tools.
 Autor:            Danaco Official — Danaco Agent
 Wersja:           1.1.0
 Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
@@ -74,7 +74,7 @@ Domyślna konfiguracja systemowa Code CLI (zmienna `DANACO_ENGINE_SYSTEM_PROMPT`
 | Definicja na żądanie | przy pierwszym wywołaniu narzędzia w sesji rdzeń doręcza zdarzenie `definition` z pełnym schematem i skillem; wywołanie z poprawnymi argumentami wykonuje się od razu | `src/tools/native/core/definitions.ts` |
 | Ponowne doręczenie definicji | powody zdarzenia: `first_call`, `invalid_arguments`, `explicit` (parametr `definition` wywołania), `compaction` | pole `reason` zdarzenia `definition` |
 | Plik definicji | `<DANACO_SESSION>/native/catalog/…`; ścieżkę podaje pole `definitionPath` zdarzenia | `src/tools/native/core/definitions.ts` |
-| Pluginy natywne w mechanizmie pluginów Code CLI | skrypt przenoszenia generuje `src/tools/native/plugins/<plugin>/.danaco-plugin/plugin.json`; `loadPlugins` ładuje 19 pluginów, każdy z jednym katalogiem skilla na narzędzie | `scripts/tools-import.ts`, `tests/tools/bridge/contract.test.ts` |
+| Pluginy natywne w mechanizmie pluginów Code CLI | manifesty `src/tools/native/plugins/<plugin>/.danaco-plugin/plugin.json`; `loadPlugins` ładuje 19 pluginów, każdy z jednym katalogiem skilla na narzędzie | `tests/tools/bridge/contract.test.ts` |
 
 ## 4. Mechanizm przenoszenia
 

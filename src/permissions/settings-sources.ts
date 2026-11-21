@@ -15,6 +15,7 @@
 import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { readGroup } from "../config/index.ts";
+import { resolvePlatformPaths } from "../config/platform.ts";
 import type { EnvSource } from "../config/index.ts";
 import { err, ok, writeFileAtomicSync } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -80,7 +81,7 @@ function settingsLocations(input: SourceInput): SettingsLocations {
   const values = readGroup(PERMISSION, input.env);
   const projectDirectory = join(input.projectRoot ?? input.cwd, values.SETTINGS_DIR_NAME);
   const locations: SettingsLocations = {
-    user: join(input.home, values.SETTINGS_DIR_NAME, values.SETTINGS_FILE),
+    user: join(resolvePlatformPaths({ env: input.env, homeDir: input.home }).configHome, values.SETTINGS_FILE),
     project: join(projectDirectory, values.SETTINGS_FILE),
     local: join(projectDirectory, values.LOCAL_SETTINGS_FILE),
   };

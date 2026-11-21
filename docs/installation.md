@@ -15,6 +15,17 @@ systemu, układ katalogów produktu na dysku, podział komponentów na osadzone 
 dystrybucji, ich instalację i sprawdzanie przy każdym starcie, skrypt wydawcy oraz krok dociągania
 komponentów z sieci (provisioning).
 
+## Instalacja u użytkownika
+
+Code CLI działa na dowolnej maszynie użytkownika w dowolnym kraju; nie wymaga żadnego serwera ani katalogu producenta poza interfejsem danaco-code.
+
+1. Użytkownik pobiera plik wykonywalny dla swojego systemu i architektury (Linux albo Windows, x64) i sprawdza sumę z pliku `SHA256SUMS`.
+2. Użytkownik umieszcza plik w katalogu z listy `PATH` i uruchamia `danaco-code --version`.
+3. Użytkownik loguje się poleceniem `danaco-code login`: Code CLI wypisuje kod i adres, otwiera przeglądarkę, gdy jest dostępna, i zapisuje tokeny w magazynie kluczy systemu albo w zaszyfrowanym pliku w katalogu konfiguracji użytkownika. Opis zawiera dokument `docs/login.md`.
+4. Polecenie `danaco-code status` pokazuje adres interfejsu, użytkownika i źródło poświadczenia.
+
+Interfejs danaco-code jest jedynym adresem zewnętrznym produktu; opisuje go dokument `docs/api-address.md`. Dopóki adres produktu nie jest uzupełniony, Code CLI zgłasza komunikat „brak adresu interfejsu danaco-code (do dokończenia)”. Konfiguracja i stan leżą wyłącznie w katalogach użytkownika opisanych w sekcji „Katalogi produktu”; zmienna `DANACO_CODE_CONFIG_DIR` przenosi je do jednego wskazanego katalogu.
+
 ## 1. Plik wykonywalny per system
 
 Plik wykonywalny zawiera całą logikę i wszystkie narzędzia natywne oraz te komponenty, które są małe i
@@ -88,7 +99,10 @@ ma domyślną nazwę `danaco-code`.
 
 Do wartości z tabeli dołączany jest podkatalog produktu. Zmienne `DANACO_CONFIG_ROOT`,
 `DANACO_DATA_ROOT`, `DANACO_CACHE_ROOT` i `DANACO_STATE_ROOT` wskazują katalog dosłownie (bez
-dołączania podkatalogu), a `DANACO_PRODUCT_DIRECTORY` zmienia nazwę podkatalogu produktu.
+dołączania podkatalogu), a `DANACO_PRODUCT_DIRECTORY` zmienia nazwę podkatalogu produktu. Zmienna
+`DANACO_CODE_CONFIG_DIR` wskazuje jeden katalog całego produktu: konfiguracja leży w nim bezpośrednio, a
+dane, pamięć podręczna i stan w podkatalogach `data`, `cache` i `state`; jawne korzenie mają pierwszeństwo
+przed tą zmienną.
 
 ## 3. Komponenty
 

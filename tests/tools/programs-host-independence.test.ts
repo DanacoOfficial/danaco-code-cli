@@ -1,10 +1,10 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
 // Moduł: programs-host-independence (testy niezależności narzędzi programów od hosta).
-// Odpowiedzialność: testy sprawdzają, że ustawienia narzędzia programów i katalogu wzorców maszyn
-//   wirtualnych nie zakładają serwera Danaco: bez hosta serwera programy działają
-//   lokalnie (bez ssh i rsync), katalog programów wynika z `DANACO_PROGRAMS_ROOT` albo katalogu danych
-//   produktu, a katalog wyników ma neutralną nazwę.
+// Odpowiedzialność: testy sprawdzają, że ustawienia narzędzia programów, katalogu wzorców maszyn
+//   wirtualnych i zasobów multimediów nie zakładają serwera Danaco: programy działają zawsze
+//   lokalnie (bez ssh i rsync), a katalog programów wynika wyłącznie z jawnej zmiennej `DANACO_PROGRAMS_ROOT`;
+//   katalog wyników ma neutralną nazwę.
 // Zależności: moduł bun:test oraz testowane moduły ustawień narzędzi.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -13,59 +13,44 @@
 
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import { programsAvailable } from "../../src/tools/native/programs/availability.ts";
 import { DEFAULT_RESULTS_DIRECTORY, readProgramsSettings } from "../../src/tools/native/programs/settings.ts";
 import { readCatalogSettings } from "../../src/tools/native/vm/local/settings.ts";
 
-const STANDALONE = { DANACO_PROFILE: "standalone", DANACO_DATA_ROOT: "/data/product", DANACO_STATE_ROOT: "/state/product" };
-
-test("without a programs host the tool works locally, with no remote mode and a neutral results directory", () => {
-  const settings = readProgramsSettings(STANDALONE, "/session/area");
-  expect(settings.nexus).toBe("");
-  expect(settings.remote).toBe(false);
-  expect(settings.catalog).toBe(join("/data/product", "programs", "catalog"));
-  expect(settings.nexusCatalog).toBe(join("/data/product", "programs", "catalog"));
-  expect(settings.exchange).toBe(join("/state/product", "system", "programs-jobs"));
+test("without a programs root the tool has no catalog, works locally and uses a neutral results directory", () => {
+  const settings = readProgramsSettings({}, "/session/area");
+  expect(settings.catalog).toBe("");
   expect(settings.resultsDirectory).toBe(DEFAULT_RESULTS_DIRECTORY);
+  expect(Object.keys(settings).filter((name) => /nexus|remote|sync|exchange/i.test(name))).toEqual([]);
 });
 
-test("an explicit remote mode without a configured host stays local", () => {
-  expect(readProgramsSettings({ ...STANDALONE, DANACO_PROGRAMS_MODE: "remote" }, "/session/area").remote).toBe(false);
+test("the programs tools are offered only when the user points to a catalog with a registry", () => {
+  expect(programsAvailable({})).toBe(false);
+  expect(programsAvailable({ DANACO_PROGRAMS_ROOT: "/nie/ma/takiego/katalogu" })).toBe(false);
 });
 
-test("a configured host on another machine enables the remote mode with a catalog copy in the session area", () => {
-  const env = { ...STANDALONE, DANACO_NEXUS_HOST: "programs-host.example", DANACO_PROGRAMS_ROOT: "/srv/programs" };
-  const settings = readProgramsSettings(env, "/session/area");
-  expect(settings.remote).toBe(true);
-  expect(settings.nexus).toBe("programs-host.example");
-  expect(settings.catalog).toBe(join("/session/area", "catalog"));
-  expect(settings.nexusCatalog).toBe(join("/srv/programs", "catalog"));
+test("the old programs host variable and the remote mode variable have no effect", () => {
+  const settings = readProgramsSettings({ DANACO_NEXUS_HOST: "inny-host", DANACO_PROGRAMS_MODE: "remote" }, "/session/area");
+  expect(settings).toEqual(readProgramsSettings({}, "/session/area"));
 });
 
-test("explicit variables replace the defaults of the catalog, the exchange directory and the results directory", () => {
-  const env = {
-    ...STANDALONE,
-    DANACO_CATALOG: "/own/catalog",
-    DANACO_EXCHANGE_DIR: "/own/exchange",
-    DANACO_PROGRAMS_RESULTS_DIR: "wyniki",
-    DANACO_PROGRAMS_MODE: "local",
-    DANACO_NEXUS_HOST: "programs-host.example",
-  };
+test("an explicit programs root and explicit variables define the catalog and the results directory", () => {
+  expect(readProgramsSettings({ DANACO_PROGRAMS_ROOT: "/srv/programs" }, "/session/area").catalog).toBe(join("/srv/programs", "catalog"));
+  const env = { DANACO_PROGRAMS_ROOT: "/srv/programs", DANACO_CATALOG: "/own/catalog", DANACO_PROGRAMS_RESULTS_DIR: "wyniki" };
   const settings = readProgramsSettings(env, "/session/area");
   expect(settings.catalog).toBe("/own/catalog");
-  expect(settings.exchange).toBe("/own/exchange");
   expect(settings.resultsDirectory).toBe("wyniki");
-  expect(settings.remote).toBe(false);
 });
 
-test("the machine pool catalog defaults to the programs root and takes the host from the variables", () => {
-  const local = readCatalogSettings(STANDALONE);
-  expect(local.CATALOG_DIR).toBe(join("/data/product", "programs", "catalog"));
+test("the machine pool catalog has no default location and takes the host only from its own variables", () => {
+  const local = readCatalogSettings({});
+  expect(local.CATALOG_DIR).toBe("");
   expect(local.CATALOG_HOST).toBe("");
-  const configured = readCatalogSettings({ ...STANDALONE, DANACO_PROGRAMS_ROOT: "/srv/programs", DANACO_CATALOG_HOST: "catalog-host" });
+  const configured = readCatalogSettings({ DANACO_PROGRAMS_ROOT: "/srv/programs", DANACO_CATALOG_HOST: "catalog-host" });
   expect(configured.CATALOG_DIR).toBe(join("/srv/programs", "catalog"));
   expect(configured.CATALOG_HOST).toBe("catalog-host");
-  expect(readCatalogSettings({ ...STANDALONE, DANACO_NEXUS_HOST: "programs-host" }).CATALOG_HOST).toBe("programs-host");
-  expect(readCatalogSettings({ ...STANDALONE, DANACO_VM_LOCAL_CATALOG_DIR: "/own", DANACO_VM_LOCAL_CATALOG_HOST: "own-host" })).toMatchObject({
+  expect(readCatalogSettings({ DANACO_NEXUS_HOST: "programs-host" }).CATALOG_HOST).toBe("");
+  expect(readCatalogSettings({ DANACO_VM_LOCAL_CATALOG_DIR: "/own", DANACO_VM_LOCAL_CATALOG_HOST: "own-host" })).toMatchObject({
     CATALOG_DIR: "/own",
     CATALOG_HOST: "own-host",
   });

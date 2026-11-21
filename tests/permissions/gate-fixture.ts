@@ -46,7 +46,7 @@ function createWorkspace(): Workspace {
 }
 
 function runtimeIn(workspace: Workspace, env: EnvSource = {}, host: Partial<GateHost> = {}): PermissionRuntime {
-  return createPermissionRuntime(env, { cwd: workspace.cwd, home: workspace.home, ...host });
+  return createPermissionRuntime({ DANACO_CODE_CONFIG_DIR: join(workspace.home, ".danaco"), ...env }, { cwd: workspace.cwd, home: workspace.home, ...host });
 }
 
 /** Kontekst z nadpisaniami jest migawką stanu zbudowanego w katalogu testu. */

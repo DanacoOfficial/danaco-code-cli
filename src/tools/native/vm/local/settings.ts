@@ -18,7 +18,7 @@
 import { chmodSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { programsRoot } from "../../../../hooks/danaco/host-slots.ts";
+import { programsRoot } from "../../../../config/programs-root.ts";
 import type { EnvSource } from "../../core/index.ts";
 import { LOCAL_PREFIX, readBranch } from "../branches.ts";
 import type { Branch } from "../branches.ts";
@@ -95,12 +95,12 @@ const STATE_MODE = 0o700;
  * Odczytuje komplet ustawień dostępu do katalogu programów ze wskazanego źródła środowiska.
  *
  * @param env Źródło zmiennych środowiskowych.
- * @returns Komplet ustawień dostępu do katalogu programów. Katalog domyślny to podkatalog `catalog` korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`), a host katalogu pochodzi z `DANACO_CATALOG_HOST` albo `DANACO_NEXUS_HOST`; bez hosta kopia zdalna nie jest odświeżana.
+ * @returns Komplet ustawień dostępu do katalogu programów. Katalog domyślny to podkatalog `catalog` korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`), a host katalogu pochodzi z `DANACO_CATALOG_HOST`; bez hosta kopia zdalna nie jest odświeżana.
  */
 function readCatalogSettings(env: EnvSource): CatalogSettings {
   const settings = readBranch(env, LOCAL_PREFIX, CATALOG);
-  const host = settings.CATALOG_HOST || (env["DANACO_CATALOG_HOST"] ?? "").trim() || (env["DANACO_NEXUS_HOST"] ?? "").trim();
-  return { ...settings, CATALOG_DIR: settings.CATALOG_DIR || join(programsRoot(env), "catalog"), CATALOG_HOST: host };
+  const host = settings.CATALOG_HOST || (env["DANACO_CATALOG_HOST"] ?? "").trim();
+  return { ...settings, CATALOG_DIR: settings.CATALOG_DIR || (programsRoot(env) === "" ? "" : join(programsRoot(env), "catalog")), CATALOG_HOST: host };
 }
 
 /**

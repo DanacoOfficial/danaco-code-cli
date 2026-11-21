@@ -15,7 +15,7 @@ import { canonicalJson } from "../../../src/cache/miss-diagnosis.ts";
 import { SCOPE_BETA } from "../../../src/cache/request-hook.ts";
 import { createBuiltinRegistry } from "../../../src/commands/index.ts";
 import type { Engine } from "../../../src/engine/index.ts";
-import { runSlash } from "../../../src/launcher/slash.ts";
+import { runSlash } from "../../../src/terminal/slash.ts";
 import { CacheEmulator, betasOf, cacheMarkers, resumePipelineSession, startPipelineSession } from "./gateway-stub.ts";
 import type { PipelineSession, RecordedRequest, StubBlock, StubReply, StubUsage } from "./gateway-stub.ts";
 
@@ -27,7 +27,7 @@ const COMPACT_PROMPT = "Streść dotychczasową rozmowę.";
 const INSTRUCTIONS = "Zasady projektu: odpowiadaj krótko.";
 const REFUSED = "odmowa 400";
 const REJECTION = "Unexpected value(s) `" + SCOPE_BETA + "` for the `anthropic-beta` header. Please consult our documentation.";
-const ENV = { DANACO_AUTH_TOKEN: "test-token", DANACO_AUTH_API_KEY: "", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
+const ENV = { DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
 // Sesja wznowiona ma próg autokompakcji 50 000 tokenów (62,5% okna efektywnego 80 000 z okna 100 000 ze
 // zmiennej): długa druga wiadomość daje kompakcję przed pierwszym żądaniem po wznowieniu.
 const COMPACTING = { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100000", DANACO_CONTEXT_AUTO_COMPACT_PCT: "62.5" };

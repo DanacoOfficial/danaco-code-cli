@@ -106,7 +106,7 @@ się regułą szerszą: jest pomijany z diagnostyką.
 | `project` | `<korzeń projektu>/.danaco/settings.json` | tak |
 | `local` | `<korzeń projektu>/.danaco/settings.local.json` | tak |
 | `flag` | plik z klucza `RULES_PATH` oraz plik albo tekst JSON flagi `--settings` | nie |
-| `managed` | plik z klucza `MANAGED_SETTINGS_PATH`, a bez niego ze zmiennej `DANACO_MANAGED_SOURCE` ustawianej przez launcher; potem pliki `*.json` katalogu `managed-settings.d` obok tego pliku, w kolejności nazw | nie |
+| `managed` | plik z klucza `MANAGED_SETTINGS_PATH`, a bez niego ze zmiennej `DANACO_MANAGED_SOURCE`; potem pliki `*.json` katalogu `managed-settings.d` obok tego pliku, w kolejności nazw | nie |
 | `cliArg` | flagi `--permission-mode`, `--allowedTools`, `--disallowedTools`, `--add-dir` | nie |
 | `session` | aktualizacje w trakcie sesji | tylko w pamięci |
 

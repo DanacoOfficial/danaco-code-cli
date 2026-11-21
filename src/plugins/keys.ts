@@ -20,7 +20,7 @@ const PLUGINS = defineGroup("PLUGINS", {
   DIRS: { kind: "list", fallback: [] },
   ENABLED: { kind: "list", fallback: [] },
   MARKETPLACES: { kind: "list", fallback: [] },
-  CACHE_DIR: { kind: "string", fallback: "~/.danaco/plugins" },
+  CACHE_DIR: { kind: "string", fallback: "" },
 });
 /**
  * Nazwa tokenu podstawienia wskazującego katalog instalacji pluginu; token jest podstawiany podczas

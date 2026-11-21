@@ -318,12 +318,6 @@
       "source": "programs/README.md"
     },
     {
-      "name": "DANACO_NEXUS_HOST",
-      "default": "brak (programy działają lokalnie)",
-      "description": "serwer programów; tryb zdalny (ssh i rsync) wymaga ustawionego hosta",
-      "source": "programs/README.md"
-    },
-    {
       "name": "DANACO_PROGRAMS_ROOT",
       "default": "katalog danych produktu, podkatalog `programs`",
       "description": "korzeń katalogu programów (katalog `catalog` z indeksem i kartami oraz `bin` z programami)",

@@ -220,15 +220,6 @@ test("a process killed during a turn leaves a transcript that is resumed with th
   }
 }, 60_000);
 
-test("the session gateway keeps the request log and the usage ledger under HOME of the session environment", async () => {
-  const env = Object.fromEntries(Object.entries(sandbox.env).filter(([name]) => name !== "DANACO_AUTH_ACCOUNTS_DIR"));
-  const engine = await createEngine({ env, cwd: sandbox.cwd, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
-  await talk(engine, "where do the logs go");
-  const accounts = join(sandbox.home, ".danaco", "accounts");
-  expect(existsSync(join(accounts, "logs", "requests.log"))).toBe(true);
-  expect(readFileSync(join(accounts, "logs", "requests.log"), "utf8")).not.toBe("");
-});
-
 test("a closed session directory is not created again by a pending assessment of the supervising assistants", async () => {
   const engine = await engineFor(undefined, quietHooks(), { DANACO_TOOLS_SUB_ASSIST_GUARD_RETRY_DELAY_MS: "20" });
   const signal = new AbortController().signal;

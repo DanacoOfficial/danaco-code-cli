@@ -129,9 +129,11 @@ function environment(cli: string): Record<string, string> {
   return {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
     HOME: dir,
+    DANACO_CODE_CONFIG_DIR: join(dir, ".danaco"),
+    DANACO_PROGRAMS_DENIED_SERVERS: "Danaco",
     USER: "tester",
-    DANACO_AUTH_API_KEY: "test-key",
-    DANACO_AUTH_API_URL: "http://127.0.0.1:" + String(server?.port),
+    DANACO_ACCESS_KEY: "test-key",
+    DANACO_CODE_API_URL: "http://127.0.0.1:" + String(server?.port),
     DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
     DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "150",
     DANACO_TOOLS_CORE_WORK_TIMER_INTERVAL_MS: "150",
