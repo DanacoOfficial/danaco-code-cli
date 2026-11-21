@@ -29,7 +29,7 @@ function harness(env: Record<string, string>, pathKind: AuthPathKind, gateEnable
     calls.push({ body: JSON.parse(String(init.body)), headers: init.headers as Record<string, string> });
     return new Response(OK, { headers: { "content-type": "application/json" } });
   };
-  const messages = new Messages(new Transport({ keys, auth, fetch: fetchFunction }), keys, undefined, { pathKind, identityGateEnabled: gateEnabled && keys.identityGateEnabled });
+  const messages = new Messages(new Transport({ baseUrl: "https://api.danaco.test", keys, auth, fetch: fetchFunction }), keys, undefined, { pathKind, identityGateEnabled: gateEnabled && keys.identityGateEnabled });
   return { messages, calls };
 }
 
@@ -160,7 +160,7 @@ test("The stream request body carries the literal as the first system block on t
     const start = '{"type":"message_start","message":{"id":"m1","type":"message","role":"assistant","model":"danaco-haiku-4-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1,"cache_creation_input_tokens":null,"cache_read_input_tokens":null}}}';
     return new Response(`event: message_start\ndata: ${start}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n`, { headers: { "content-type": "text/event-stream" } });
   };
-  const messages = new Messages(new Transport({ keys, auth, fetch: fetchFunction }), keys, undefined, { pathKind: "subscription", identityGateEnabled: true });
+  const messages = new Messages(new Transport({ baseUrl: "https://api.danaco.test", keys, auth, fetch: fetchFunction }), keys, undefined, { pathKind: "subscription", identityGateEnabled: true });
   for await (const _event of messages.stream({ ...base, system: "P" })) void _event;
   expect(JSON.parse(bodies[0] ?? "{}").system[0].text).toBe(IDENTITY_AGENT_SDK);
 });

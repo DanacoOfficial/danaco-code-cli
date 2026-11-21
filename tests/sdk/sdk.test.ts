@@ -8,33 +8,20 @@ import { buildHeaders, headerNames, headersToObject, normalizeArch, normalizeOs,
 import { serializeBody } from "../../src/sdk/wire.ts";
 import type { MessageCreateParams } from "../../src/sdk/types.ts";
 
-test("readSectorKeys returns documented defaults for an empty environment, honours the short variable names, and exposes both authentication paths", () => {
+test("readSectorKeys returns documented defaults for an empty environment, and honours the short variable names", () => {
   const defaults = readSectorKeys({});
   expect(defaults.apiVersion).toBe("2023-06-01");
-  expect(defaults.gatewayUrl).toBe("http://127.0.0.1:18480");
   expect(defaults.maxRetries).toBe(2);
   expect(defaults.streamRetries).toBe(0);
   expect(defaults.requestTimeoutSeconds).toBe(600);
   expect(defaults.requestAgent).toBe("Danaco Code/1.1.0");
   expect(defaults.modelAliasClientPrefix).toBe("danaco-");
-  expect(defaults.apiKey).toBeUndefined();
-  expect(defaults.token).toBeUndefined();
-  expect(defaults.oauthTimeoutSeconds).toBe(30);
-  expect(defaults.refreshMarginSeconds).toBe(300);
   const custom = readSectorKeys({
     DANACO_SDK_API_BETAS: "context-1m, effort",
-    DANACO_API_GATEWAY_PORT: "19000",
     DANACO_REQUEST_AGENT: "UA/2",
-    DANACO_AUTH_API_KEY: "k",
-    DANACO_AUTH_API_URL: "https://example.test",
-    DANACO_OAUTH_SCOPES: "a,b",
   });
   expect(custom.apiBetas).toEqual(["context-1m", "effort"]);
-  expect(custom.gatewayUrl).toBe("http://127.0.0.1:19000");
   expect(custom.requestAgent).toBe("UA/2");
-  expect(custom.apiKey).toBe("k");
-  expect(custom.apiUrl).toBe("https://example.test");
-  expect(custom.oauthScopes).toEqual(["a", "b"]);
   expect(upstreamModel("danaco-opus-4-8", defaults)).toBe("claude-opus-4-8");
   expect(upstreamModel("other-x", defaults)).toBe("other-x");
 });

@@ -6,3 +6,4 @@ exact = true
 
 [test]
 coverage = true
+preload = ["./tests/support/isolate-config.ts"]

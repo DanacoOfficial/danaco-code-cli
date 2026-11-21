@@ -50,9 +50,6 @@ test("resolveWireModel keeps the client alias through the gateway and maps the p
   expect(resolveWireModel("danaco-haiku-4-5", keys, true)).toBe("danaco-haiku-4-5");
   expect(resolveWireModel("danaco-haiku-4-5", keys, false)).toBe("claude-haiku-4-5");
   expect(resolveWireModel("other-model", keys, false)).toBe("other-model");
-  const custom = readSectorKeys({ DANACO_API_GATEWAY_MODEL_ALIAS_CLIENT_PREFIX: "acme-", DANACO_API_GATEWAY_MODEL_ALIAS_UPSTREAM_PREFIX: "up-" });
-  expect(resolveWireModel("acme-fast", custom, false)).toBe("up-fast");
-  expect(resolveWireModel("acme-fast", custom, true)).toBe("acme-fast");
 });
 
 test("the model on the wire is the alias through the gateway and the provider name on a direct connection", async () => {
@@ -69,37 +66,11 @@ test("the model on the wire is the alias through the gateway and the provider na
   expect(direct.calls[1]?.body.model).toBe("claude-haiku-4-5");
 });
 
-test("the transport takes the base from the explicit address, then the API address, then the gateway address", () => {
+test("the transport takes the base from the explicit address and goes through the gateway by default", () => {
   const source = userAuth();
-  const gatewayOnly = readSectorKeys({ DANACO_API_GATEWAY_URL: "https://gw.example.test" });
-  expect(new Transport({ keys: gatewayOnly, auth: source }).baseUrl).toBe("https://gw.example.test");
-  const both = readSectorKeys({ DANACO_API_GATEWAY_URL: "https://gw.example.test", DANACO_AUTH_API_URL: "https://api.example.test" });
-  expect(new Transport({ keys: both, auth: source }).baseUrl).toBe("https://api.example.test");
-  expect(new Transport({ keys: both, auth: source, baseUrl: "https://explicit.example.test" }).baseUrl).toBe("https://explicit.example.test");
-  expect(new Transport({ keys: both, auth: source }).viaGateway).toBe(true);
-  expect(new Transport({ keys: both, auth: source, viaGateway: false }).viaGateway).toBe(false);
-});
-
-test("the client takes the base from the credential address, then the API address, then the gateway address", async () => {
-  const withApi = readSectorKeys({ DANACO_API_GATEWAY_URL: "https://gw.example.test", DANACO_AUTH_API_URL: "https://api.example.test" });
-  const fromApi = await createClient({ keys: withApi, auth: { kind: "accounts", source: userAuth(), url: "" } });
-  expect(fromApi.baseUrl).toBe("https://api.example.test");
-  const fromGateway = await createClient({ keys: readSectorKeys({ DANACO_API_GATEWAY_URL: "https://gw.example.test" }), auth: { kind: "accounts", source: userAuth(), url: "" } });
-  expect(fromGateway.baseUrl).toBe("https://gw.example.test");
-  const fromCredential = await createClient({ keys: withApi, auth: { kind: "accounts", source: userAuth(), url: "https://credential.example.test" } });
-  expect(fromCredential.baseUrl).toBe("https://credential.example.test");
-  const missing = { ...keys, apiUrl: undefined, gatewayUrl: "" };
-  await expect(createClient({ keys: missing, auth: { kind: "accounts", source: userAuth(), url: "" } })).rejects.toThrow("DANACO_API_GATEWAY_URL");
-});
-
-test("the transport reports a missing base address with a clear error", () => {
-  const empty = { ...keys, apiUrl: undefined, gatewayUrl: "" };
-  expect(() => new Transport({ keys: empty, auth: userAuth() })).toThrow("DANACO_AUTH_API_URL or DANACO_API_GATEWAY_URL");
-  try {
-    new Transport({ keys: empty, auth: userAuth() });
-  } catch (error) {
-    expect((error as { code?: string }).code).toBe("MISSING_BASE_URL");
-  }
+  expect(new Transport({ keys, auth: source, baseUrl: "https://explicit.example.test" }).baseUrl).toBe("https://explicit.example.test");
+  expect(new Transport({ baseUrl: "https://api.danaco.test", keys, auth: source }).viaGateway).toBe(true);
+  expect(new Transport({ baseUrl: "https://api.danaco.test", keys, auth: source, viaGateway: false }).viaGateway).toBe(false);
 });
 
 test("the Danaco user credential has its own gateway path: bearer only, no provider beta and no identity block", async () => {

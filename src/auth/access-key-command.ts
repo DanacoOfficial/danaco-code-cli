@@ -14,12 +14,13 @@
 
 import { readFileSync } from "node:fs";
 import type { EnvSource } from "../config/index.ts";
-import { readSectorKeys } from "../sdk/keys.ts";
+
 import { DanacoError } from "../shared/index.ts";
-import { openAccessKeyStore, resolveUserCredential, storeAccessKey } from "./user-credential.ts";
+import { openStore, resolveUserCredential, storeAccessKey } from "./user-credential.ts";
+import type { TokenStore } from "./token-store.ts";
 
 /**
- * Zależności polecenia wstrzykiwane na potrzeby testów: źródło środowiska, odczyt standardowego wejścia
+ * Ten opis zawiera zależności polecenia wstrzykiwane na potrzeby testów: źródło środowiska, odczyt standardowego wejścia
  * (całość tekstu), informacja o terminalu na wejściu, odczyt pliku, katalog domowy oraz zapis wierszy
  * na standardowe wyjście i standardowe wyjście błędów.
  */
@@ -28,7 +29,8 @@ interface AccessKeyCommandDeps {
   readStdin: () => Promise<string>;
   stdinIsTerminal: boolean;
   readFile?: (path: string) => string;
-  home?: () => string;
+  home?: string;
+  store?: TokenStore;
   out: (line: string) => void;
   err: (line: string) => void;
 }
@@ -84,23 +86,23 @@ async function runAccessKeyCommand(argv: readonly string[], deps: AccessKeyComma
     for (const line of ACCESS_KEY_USAGE) deps.err(line);
     return 2;
   }
-  const keys = readSectorKeys(deps.env);
-  const storeDeps = { env: deps.env, ...(deps.home && { home: deps.home }), ...(deps.readFile && { readFile: deps.readFile }) };
+
+  const storeDeps = { ...(deps.home !== undefined ? { home: deps.home } : {}), ...(deps.store !== undefined ? { store: deps.store } : {}), ...(deps.readFile !== undefined ? { readFile: deps.readFile } : {}) };
   try {
     if (sub === "set") {
       const { file } = parseOptions(argv.slice(1));
-      const location = await storeAccessKey(await readKeyInput(file, deps), keys, storeDeps);
+      const location = await storeAccessKey(await readKeyInput(file, deps), deps.env, storeDeps);
       deps.out(`The access key was stored (${location}).`);
       return 0;
     }
     parseOptions(argv.slice(1));
     if (sub === "clear") {
-      const store = openAccessKeyStore(keys, storeDeps);
-      await store.write({});
-      deps.out(`The stored access key was removed (${store.path}).`);
+      const store = openStore(deps.env, storeDeps);
+      await store.clear();
+      deps.out(`The stored credentials were removed (${store.location()}).`);
       return 0;
     }
-    const credential = await resolveUserCredential(keys, storeDeps);
+    const credential = await resolveUserCredential(deps.env, storeDeps);
     deps.out(credential === null ? "No access key is configured. Store one with `danaco-code access-key set`." : `The access key comes from the source: ${credential.source}.`);
     return credential === null ? 1 : 0;
   } catch (error) {

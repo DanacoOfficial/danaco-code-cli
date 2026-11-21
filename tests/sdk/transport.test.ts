@@ -75,7 +75,7 @@ test("Transport retries a 500 response with the default backoff and succeeds on 
   ]);
   const clock = immediateClock();
   const logger = recordingLogger();
-  const transport = new Transport({ keys, auth: tokenAuth(), fetch: fetchFunction, clock, logger, random: () => 0 });
+  const transport = new Transport({ baseUrl: "https://api.danaco.test", keys, auth: tokenAuth(), fetch: fetchFunction, clock, logger, random: () => 0 });
   const { data, result } = await transport.request(post);
   expect(calls.length).toBe(2);
   expect((data as { id: string }).id).toBe("msg_1");
@@ -94,7 +94,7 @@ test("Transport honours retry-after in seconds and retry-after-ms before falling
     () => new Response("ok", { status: 200 }),
   ]);
   const clock = immediateClock();
-  const transport = new Transport({ keys, auth: tokenAuth(), fetch: fetchFunction, clock, random: () => 0 });
+  const transport = new Transport({ baseUrl: "https://api.danaco.test", keys, auth: tokenAuth(), fetch: fetchFunction, clock, random: () => 0 });
   const { data } = await transport.request(post);
   expect(data).toBe("ok");
   expect(clock.delays.filter((ms) => ms === 2000 || ms === 250)).toEqual([2000, 250]);
@@ -106,7 +106,7 @@ test("Transport invalidates the cached token once after a 401 and surfaces the s
     () => new Response('{"error":{"type":"authentication_error","message":"bad token"}}', { status: 401, headers: { "content-type": "application/json" } }),
   ]);
   const auth = tokenAuth();
-  const transport = new Transport({ keys, auth, fetch: fetchFunction, clock: immediateClock(), random: () => 0 });
+  const transport = new Transport({ baseUrl: "https://api.danaco.test", keys, auth, fetch: fetchFunction, clock: immediateClock(), random: () => 0 });
   await expect(transport.request(post)).rejects.toBeInstanceOf(AuthenticationError);
   expect(calls.length).toBe(2);
   expect(auth.invalidations).toBe(1);
@@ -114,7 +114,7 @@ test("Transport invalidates the cached token once after a 401 and surfaces the s
 
 test("Transport sends a streaming request body exactly once because stream bodies disable retries", async () => {
   const { calls, fetchFunction } = sequence([() => new Response("down", { status: 503 })]);
-  const transport = new Transport({ keys, auth: tokenAuth(), fetch: fetchFunction, clock: immediateClock(), random: () => 0 });
+  const transport = new Transport({ baseUrl: "https://api.danaco.test", keys, auth: tokenAuth(), fetch: fetchFunction, clock: immediateClock(), random: () => 0 });
   const body = new ReadableStream<Uint8Array>({ start: (controller) => controller.close() });
   await expect(transport.request({ method: "post", path: "/v1/messages", body })).rejects.toBeInstanceOf(InternalServerError);
   expect(calls.length).toBe(1);
@@ -127,14 +127,14 @@ test("Transport turns a request that never answers before the timeout into Timeo
       init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" })));
     });
   const clock = immediateClock();
-  const transport = new Transport({ keys, auth: tokenAuth(), fetch: hanging, clock, random: () => 0 });
+  const transport = new Transport({ baseUrl: "https://api.danaco.test", keys, auth: tokenAuth(), fetch: hanging, clock, random: () => 0 });
   await expect(transport.request({ ...post, timeoutMs: 5 })).rejects.toBeInstanceOf(TimeoutError);
   expect(clock.timers.filter((ms) => ms === 5).length).toBe(3);
 });
 
 test("Transport throws AbortError without calling fetch when the caller signal is already aborted", async () => {
   const { calls, fetchFunction } = sequence([() => new Response("ok")]);
-  const transport = new Transport({ keys, auth: tokenAuth(), fetch: fetchFunction, clock: immediateClock() });
+  const transport = new Transport({ baseUrl: "https://api.danaco.test", keys, auth: tokenAuth(), fetch: fetchFunction, clock: immediateClock() });
   const controller = new AbortController();
   controller.abort();
   await expect(transport.request({ ...post, signal: controller.signal })).rejects.toBeInstanceOf(AbortError);
@@ -144,6 +144,7 @@ test("Transport throws AbortError without calling fetch when the caller signal i
 test("Transport layers headers in the prototype order, counts retries in the header, and lets later layers override earlier ones", async () => {
   const { calls, fetchFunction } = sequence([() => new Response("", { status: 500 }), () => new Response("ok")]);
   const transport = new Transport({
+    baseUrl: "https://api.danaco.test",
     keys: readSectorKeys({ DANACO_SDK_API_BETAS: "context-1m" }),
     auth: tokenAuth(),
     fetch: fetchFunction,
@@ -179,9 +180,9 @@ test("Transport layers headers in the prototype order, counts retries in the hea
   expect(headers["x-danaco-sdk-package-version"]).toBe("1.1.0");
   expect((calls[1]?.init.headers as Record<string, string>)["x-danaco-sdk-retry-count"]).toBe("1");
   expect(calls[0]?.init.method).toBe("POST");
-  expect(calls[0]?.url).toBe("http://127.0.0.1:18480/v1/messages");
+  expect(calls[0]?.url).toBe("https://api.danaco.test/v1/messages");
   const timed = sequence([() => new Response("ok")]);
-  const timedTransport = new Transport({ keys, auth: tokenAuth(), fetch: timed.fetchFunction, clock: immediateClock() });
+  const timedTransport = new Transport({ baseUrl: "https://api.danaco.test", keys, auth: tokenAuth(), fetch: timed.fetchFunction, clock: immediateClock() });
   await timedTransport.request({ ...post, timeoutMs: 600000 });
   expect((timed.calls[0]?.init.headers as Record<string, string>)["x-danaco-sdk-timeout"]).toBe("600");
 });

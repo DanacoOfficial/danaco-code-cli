@@ -14,15 +14,14 @@
 // -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../config/index.ts";
-import { readSectorKeys } from "../sdk/keys.ts";
 import { resolveUserCredential } from "./user-credential.ts";
 import type { UserCredentialDeps } from "./user-credential.ts";
 
-/** Zmienna środowiska niosąca klucz dostępu konta Danaco. */
+/** Ta stała zawiera nazwę zmiennej środowiska, która niesie klucz dostępu konta Danaco. */
 const ACCESS_KEY_VARIABLE = "DANACO_ACCESS_KEY";
 
-/** Zmienne, których wartość jest sekretem: klucz dostępu i jego dawna nazwa. */
-const SECRET_ENV_NAMES: ReadonlySet<string> = new Set([ACCESS_KEY_VARIABLE, "DANACO_USER_TOKEN"]);
+/** Ta stała zawiera zmienne, których wartość jest sekretem. */
+const SECRET_ENV_NAMES: ReadonlySet<string> = new Set([ACCESS_KEY_VARIABLE]);
 
 /** Zmienne związane z lokalnym hostem, które nie mają sensu na hoście zdalnym: ścieżka pliku z kluczem. */
 const HOST_BOUND_NAMES: ReadonlySet<string> = new Set(["DANACO_ACCESS_KEY_FILE"]);
@@ -51,11 +50,10 @@ async function inheritAccessKey(
   deps: UserCredentialDeps = {},
 ): Promise<Record<string, string | undefined> | undefined> {
   if (env === undefined || !Object.keys(env).some((name) => name.startsWith("DANACO_"))) return env;
-  const credential = await resolveUserCredential(readSectorKeys(source), { env: source, ...deps });
+  const credential = await resolveUserCredential(source, deps);
   const inherited: Record<string, string | undefined> = { ...env };
   for (const name of HOST_BOUND_NAMES) delete inherited[name];
   if (credential === null) return inherited;
-  delete inherited["DANACO_USER_TOKEN"];
   inherited[ACCESS_KEY_VARIABLE] = await credential.getToken();
   return inherited;
 }

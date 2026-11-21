@@ -108,57 +108,47 @@ Moduł `builtin-servers.ts` eksportuje deskryptory serwerów wbudowanych (`brows
 
 ## Programy Danaco przez wbudowane połączenie MCP
 
-Każda instalacja Code CLI zawiera wbudowane połączenie z serwerem MCP Danaco o nazwie `Danaco`. Dzięki niemu model ma dostęp do ponad 1200 programów specjalistycznych Danaco bez wpisu w pliku `.mcp.json`, bez ręcznej konfiguracji i bez dostępu przez ssh. Połączenie powstaje przy starcie sesji, tak samo jak połączenia z serwerami z konfiguracji (`src/programs/danaco-server.ts`, `src/programs/connectors.ts`).
+Każda instalacja Code CLI zawiera wbudowane połączenie z serwerem MCP Danaco o nazwie `Danaco`. Dzięki niemu model ma dostęp do programów specjalistycznych Danaco bez wpisu w pliku `.mcp.json`, bez ręcznej konfiguracji i bez dostępu przez ssh. Połączenie powstaje przy starcie sesji, tak samo jak połączenia z serwerami z konfiguracji (`src/programs/danaco-mcp.ts`, `src/programs/connectors.ts`).
 
 ### Narzędzia widoczne dla modelu
 
-Po połączeniu model widzi narzędzia serwera pod nazwami `mcp__Danaco__<narzędzie>`, zgodnie z kontraktem serwera. Kontrakt obejmuje wyszukiwanie programów (`SearchPrograms`), przegląd katalogu (`ProgramsCatalog`), kartę programu ze skillem (`ProgramsDescribe`), uruchamianie programów (`ProgramsRun`), narzędzia kategorii i podkategorii katalogu (`Programs<Kategoria>`, na przykład `ProgramsCode`) oraz narzędzia maszyn wirtualnych (`Vm*`). Dokładny wykaz zależy od serwera i od przydziału programów konta użytkownika.
+Po połączeniu model widzi narzędzia serwera pod nazwami `mcp__Danaco__<narzędzie>`, zgodnie z kontraktem serwera. Kontrakt obejmuje wyszukiwanie programów (`SearchPrograms`), przegląd katalogu (`ProgramsCatalog`), kartę programu ze skillem (`ProgramsDescribe`), uruchamianie programów (`ProgramsRun`), narzędzia kategorii i podkategorii katalogu (`Programs<Kategoria>`, na przykład `ProgramsCode`) oraz narzędzia maszyn wirtualnych (`Vm*`). Dokładny wykaz zależy od interfejsu i od przydziału programów konta użytkownika.
 
-### Parametry
+### Adres
 
-| Zmienna | Domyślnie | Znaczenie |
-|---|---|---|
-| `DANACO_PROGRAMS_DANACO_MCP_URL` | pusta | Adres punktu dostępu serwera MCP Danaco. |
-| `DANACO_PROGRAMS_DANACO_MCP_TRANSPORT` | `streamable-http` | Rodzaj transportu: `streamable-http` albo `sse`. |
+Punkt dostępu MCP nie ma własnej zmiennej: powstaje z adresu interfejsu danaco-code jako `<adres>/v1/code/mcp` (transport Streamable HTTP), a punkt przekazywania plików jako `<adres>/v1/code/files`. Adres opisuje dokument `docs/api-address.md`.
 
 Wbudowane połączenie podlega polityce serwerów: nazwa `Danaco` na liście `DANACO_PROGRAMS_DENIED_SERVERS` wyłącza je, a niepusta lista `DANACO_PROGRAMS_ALLOWED_SERVERS` bez tej nazwy również. Wpis serwera o nazwie `Danaco` w konfiguracji ma pierwszeństwo przed połączeniem wbudowanym.
 
 ### Uwierzytelnienie
 
-Połączenie używa poświadczenia użytkownika Danaco, którego Code CLI używa wobec bramy Danaco: klucza dostępu konta (zmienna `DANACO_ACCESS_KEY`, plik z `DANACO_ACCESS_KEY_FILE` albo magazyn kluczy z polecenia `danaco-code access-key set`). Przy zdalnej bramie połączenie współdzieli poświadczenie bramy, więc użytkownik nie loguje się osobno do programów Danaco. Poświadczenie jest odczytywane przy każdym żądaniu, dzięki czemu poświadczenie sesji jest odnawiane przed wygaśnięciem przez swojego dostawcę. Odpowiedź o kodzie 401 unieważnia poświadczenie i powoduje jedno ponowienie żądania, jeśli poświadczenie zmieniło wartość.
+Połączenie używa tego samego poświadczenia użytkownika Danaco co żądania modeli: tokenu logowania (`danaco-code login`), klucza dostępu ze zmiennej `DANACO_ACCESS_KEY`, z pliku `DANACO_ACCESS_KEY_FILE` albo z magazynu (`danaco-code access-key set`). Użytkownik nie loguje się osobno do programów Danaco. Poświadczenie jest odczytywane przy każdym żądaniu, dzięki czemu token logowania jest odnawiany przed wygaśnięciem. Odpowiedź o kodzie 401 unieważnia poświadczenie i powoduje jedno ponowienie żądania, jeśli poświadczenie zmieniło wartość. Opis logowania zawiera dokument `docs/login.md`.
 
-Brak poświadczenia kończy się komunikatem z poleceniem logowania, a połączenie z serwerem Danaco jest wtedy oznaczone jako nieudane. Odrzucenie poświadczenia przez serwer jest zgłaszane z poleceniem `danaco-code access-key status`. Żaden z tych stanów nie blokuje uruchomienia sesji.
+Brak poświadczenia kończy się komunikatem z poleceniem logowania, a połączenie z serwerem Danaco jest wtedy oznaczone jako nieudane. Odrzucenie poświadczenia jest zgłaszane z poleceniem `danaco-code status`. Żaden z tych stanów nie blokuje uruchomienia sesji.
 
 ### Pliki wejściowe i wyniki
 
-Serwer MCP Danaco przyjmuje w narzędziu `ProgramsRun` wyłącznie ścieżki na własnym dysku. Code CLI uzupełnia to po stronie klienta: narzędzie `mcp__Danaco__ProgramsRun` przyjmuje ścieżki plików i katalogów oraz katalog wyników z maszyny użytkownika, a samo przekazuje pliki przez punkt przekazywania plików serwera:
+Serwer MCP Danaco przyjmuje w narzędziu `ProgramsRun` wyłącznie ścieżki na własnym dysku. Code CLI uzupełnia to po stronie klienta: narzędzie `mcp__Danaco__ProgramsRun` przyjmuje ścieżki plików i katalogów oraz katalog wyników z maszyny użytkownika, a samo przekazuje pliki przez punkt przekazywania plików interfejsu:
 
-1. otwarcie transferu (`POST <adres>/files/transfers`) zwraca identyfikator oraz katalogi wejściowy i wynikowy na serwerze;
-2. wysłanie każdego pliku wejściowego (`PUT <adres>/files/transfers/<id>/input/<ścieżka>`); katalogi są wysyłane z zachowaniem struktury, a dowiązania symboliczne są pomijane;
-3. wywołanie `ProgramsRun` na serwerze z odpowiadającymi ścieżkami serwera;
-4. odczyt wykazu wyników (`GET <adres>/files/transfers/<id>/results`) i pobranie każdego pliku (`GET <adres>/files/transfers/<id>/results/<ścieżka>`) do katalogu wyników na maszynie użytkownika; ścieżka wychodząca poza ten katalog jest odrzucana;
-5. zamknięcie transferu (`DELETE <adres>/files/transfers/<id>`).
+1. otwarcie transferu (`POST /v1/code/files/transfers`) zwraca identyfikator oraz katalogi wejściowy i wynikowy po stronie interfejsu;
+2. wysłanie każdego pliku wejściowego (`PUT /v1/code/files/transfers/<id>/input/<ścieżka>`); katalogi są wysyłane z zachowaniem struktury, a dowiązania symboliczne są pomijane;
+3. wywołanie `ProgramsRun` z odpowiadającymi ścieżkami;
+4. odczyt wykazu wyników (`GET /v1/code/files/transfers/<id>/results`) i pobranie każdego pliku (`GET /v1/code/files/transfers/<id>/results/<ścieżka>`) do katalogu wyników na maszynie użytkownika; ścieżka wychodząca poza ten katalog jest odrzucana;
+5. zamknięcie transferu (`DELETE /v1/code/files/transfers/<id>`).
 
-W odpowiedzi ścieżki serwera są zamieniane na ścieżki lokalne. Bez wskazanego katalogu wyników pliki trafiają do `program-results/<data-godzina>` w katalogu roboczym (katalog bazowy zmienia `DANACO_PROGRAMS_RESULTS_DIR`). Każde żądanie przekazywania plików niesie to samo poświadczenie co połączenie MCP. Narzędzie ma skutki uboczne typu `exec`, więc przekazanie plików użytkownika podlega bramce uprawnień. Przekazywanie plików obejmuje wyłącznie `ProgramsRun`; pozostałe narzędzia serwera, w tym `Vm*`, przyjmują ścieżki na dysku serwera bez zmian.
+W odpowiedzi ścieżki serwera są zamieniane na ścieżki lokalne. Bez wskazanego katalogu wyników pliki trafiają do `program-results/<data-godzina>` w katalogu roboczym (katalog bazowy zmienia `DANACO_PROGRAMS_RESULTS_DIR`). Każde żądanie przekazywania plików niesie to samo poświadczenie co połączenie MCP. Narzędzie ma skutki uboczne typu `exec`, więc przekazanie plików użytkownika podlega bramce uprawnień. Przekazywanie plików obejmuje wyłącznie `ProgramsRun`; pozostałe narzędzia serwera, w tym `Vm*`, przyjmują ścieżki bez zmian.
 
 ### Narzędzia natywne Programs*
 
-Narzędzia natywne grupy programów katalogu (`ProgramsRun`, `ProgramsCatalog`, `SearchPrograms` i pozostałe) są pokazywane modelowi, gdy rejestr programów leży na maszynie użytkownika (`DANACO_PROGRAMS_ROOT`) albo skonfigurowano host serwera programów `DANACO_NEXUS_HOST` (tryb ssh i rsync). W pozostałych przypadkach narzędzia natywne nie są rejestrowane, a model korzysta z programów przez połączenie MCP.
+Narzędzia natywne grupy programów katalogu (`ProgramsRun`, `ProgramsCatalog`, `SearchPrograms` i pozostałe) obsługują wyłącznie katalog programów na maszynie użytkownika, który użytkownik wskazuje jawnie zmienną `DANACO_PROGRAMS_ROOT` (albo `DANACO_CATALOG`). Narzędzia są pokazywane modelowi tylko wtedy, gdy rejestr programów leży w tym katalogu; nie łączą się z żadnym zdalnym serwerem. W pozostałych przypadkach narzędzia natywne nie są rejestrowane, a model korzysta z programów Danaco przez połączenie MCP.
 
 ### Stan „do dokończenia”
 
-Dopóki zmienna `DANACO_PROGRAMS_DANACO_MCP_URL` jest pusta, Code CLI zgłasza przy starcie komunikat „brak punktu dostępu do programów Danaco przez MCP (do dokończenia)” z nazwą brakującego parametru, a sesja startuje bez programów Danaco. Test `tests/pending/pending.test.ts` wypisuje tę pozycję w każdym przebiegu testów jako test typu todo wraz z miejscem wpisu wartości (`src/config/registry-data.ts`, pole `fallback`) i nie blokuje pozostałych testów.
-
-Po stronie serwera brakują dwie rzeczy:
-
-- sieciowy punkt dostępu serwera MCP Danaco dla użytkowników spoza serwera (transport strumieniowy HTTP z uwierzytelnieniem nagłówkiem Authorization typu Bearer);
-- punkt przekazywania plików w opisanym wyżej kształcie. Do czasu jego powstania wywołanie `ProgramsRun` z plikami wejściowymi kończy się komunikatem „do dokończenia po stronie serwera”, a wywołanie bez plików wejściowych działa, lecz pliki wynikowe zostają na serwerze.
-
-Nazwy narzędzi, których nie powinni widzieć użytkownicy zdalni (narzędzia plików i powłoki działające na dysku serwera), ogranicza przydział programów profilu po stronie serwera.
+Dopóki adres interfejsu danaco-code jest pusty, Code CLI zgłasza przy starcie komunikat „brak adresu interfejsu danaco-code (do dokończenia)”, a sesja startuje bez programów Danaco. Test `tests/pending/pending.test.ts` wypisuje tę pozycję w każdym przebiegu testów jako test typu todo wraz z miejscem wpisu wartości (`src/api/endpoint.ts`, stała `PRODUCT_API_URL`) i nie blokuje pozostałych testów.
 
 ### Test
 
-Test `tests/programs/danaco-server.test.ts` uruchamia tymczasową lokalną usługę zgodną z kontraktem serwera MCP Danaco (`tests/programs/danaco-service.ts`), łączy się z poświadczeniem użytkownika, wypisuje narzędzia, uruchamia przykładowy program z plikiem wejściowym i odbiera plik wynikowy; sprawdza także odmowę przy złym poświadczeniu, komunikat przy braku poświadczenia i przy pustym adresie oraz odnawianie poświadczenia po odpowiedzi 401.
+Test `tests/programs/danaco-mcp.test.ts` uruchamia tymczasową lokalną usługę zgodną z umową interfejsu (`tests/programs/danaco-service.ts`), łączy się z poświadczeniem użytkownika, wypisuje narzędzia, uruchamia przykładowy program z plikiem wejściowym i odbiera plik wynikowy; sprawdza także odmowę przy złym poświadczeniu, komunikat przy braku poświadczenia i przy pustym adresie oraz odnawianie poświadczenia po odpowiedzi 401.
 
 ## Bezpieczeństwo
 

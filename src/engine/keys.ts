@@ -18,8 +18,8 @@ import type { EnvSource } from "../config/index.ts";
  * sesji, parametry wznawiania przerwanej tury oraz parametry dziennika żądań, doręczeń i kompakcji.
  */
 const ENGINE = defineGroup("ENGINE", {
-  // Skrót modelu po stronie klienta; przedrostek klienta mapuje brama na nazwę dostawcy. Adres bramy
-  // pochodzi z konfiguracji (DANACO_API_GATEWAY_URL). Surowe nazwy modeli dostawcy nie występują w kodzie.
+  // Skrót modelu po stronie klienta; przedrostek klienta mapuje interfejs danaco-code na nazwę własną. Adres
+  // interfejsu pochodzi z modułu api/endpoint. Surowe nazwy modeli dostawcy nie występują w kodzie.
   MODEL: { kind: "string", fallback: "danaco-haiku-4-5" },
   MAX_TOKENS: { kind: "number", fallback: 8192 },
   MAX_TURNS: { kind: "number", fallback: 50 },

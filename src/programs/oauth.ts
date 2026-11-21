@@ -15,7 +15,8 @@
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
+import { resolvePlatformPaths } from "../config/platform.ts";
 import { homedir } from "node:os";
 import { DanacoError, err, ok, writeFileAtomicSync } from "../shared/index.ts";
 import type { Clock, Result } from "../shared/index.ts";
@@ -436,7 +437,7 @@ function readOAuthConfig(env: EnvSource, home: string = homedir()): OAuthClientC
     callbackPort: port,
     ...(values.CLIENT_METADATA_URL !== undefined ? { clientMetadataUrl: values.CLIENT_METADATA_URL } : {}),
     ...(values.CLIENT_SECRET !== undefined ? { clientSecret: values.CLIENT_SECRET } : {}),
-    tokenStorePath: expandHome(values.TOKEN_STORE, home),
+    tokenStorePath: values.TOKEN_STORE === "" ? join(resolvePlatformPaths({ env, homeDir: home }).dataHome, "mcp-tokens.json") : expandHome(values.TOKEN_STORE, home),
   };
 }
 

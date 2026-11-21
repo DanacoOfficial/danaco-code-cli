@@ -59,14 +59,14 @@ interpretera (`bun`, `node`, `deno`) kończy się błędem `ERR_UPDATE_NOT_STAND
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_UPDATE_URL` | brak | pełny adres manifestu; ma pierwszeństwo przed adresem wyprowadzonym z bramy |
+| `DANACO_UPDATE_URL` | brak | pełny adres manifestu; ma pierwszeństwo przed adresem wyprowadzonym z adresu interfejsu danaco-code |
 | `DANACO_UPDATE_CHANNEL` | `stable` | kanał wydań |
-| `DANACO_UPDATE_PATH` | `/v1/updates/{channel}/manifest.json` | szablon ścieżki manifestu względem adresu bramy; `{channel}` jest zastępowany kanałem |
+| `DANACO_UPDATE_PATH` | `/v1/updates/{channel}/manifest.json` | szablon ścieżki manifestu względem adresu interfejsu danaco-code; `{channel}` jest zastępowany kanałem |
 | `DANACO_UPDATE_KEY_ID` | brak | wymagany odcisk klucza wydawcy; manifest podpisany innym kluczem jest odrzucany |
 | `DANACO_UPDATE_TIMEOUT_MS` | `60000` | limit czasu pobrania manifestu i artefaktu |
 | `DANACO_UPDATE_MAX_BYTES` | `1073741824` | najwyższy dopuszczalny rozmiar artefaktu; gdy manifest podaje `size`, obowiązuje mniejsza z wartości |
 | `DANACO_UPDATE_ALLOW_INSECURE` | `false` | dopuszcza adresy `http://` |
-| `DANACO_API_GATEWAY_URL` | brak | adres bramy, z którego wyprowadzany jest adres manifestu, gdy nie ustawiono `DANACO_UPDATE_URL` |
+| `DANACO_CODE_API_URL` | brak | adres interfejsu danaco-code, z którego wyprowadzany jest adres manifestu, gdy nie ustawiono `DANACO_UPDATE_URL` |
 | `DANACO_CRYPTO_TRUSTED_KEYS` | pusta lista | zaufane klucze publiczne wydawcy |
 | `DANACO_CRYPTO_TRUSTED_KEYS_DIR` | brak | katalog zaufanych kluczy publicznych |
 
@@ -102,7 +102,7 @@ Adres artefaktu może być względny wobec adresu manifestu.
 
 | Kod | Przyczyna |
 |---|---|
-| `ERR_UPDATE_NO_SOURCE` | nie ustawiono `DANACO_UPDATE_URL` ani `DANACO_API_GATEWAY_URL` |
+| `ERR_UPDATE_NO_SOURCE` | nie ustawiono `DANACO_UPDATE_URL`, a adres interfejsu danaco-code nie jest uzupełniony |
 | `ERR_UPDATE_INVALID_URL` | adres jest nieprawidłowy |
 | `ERR_UPDATE_INSECURE_SOURCE` | adres nie używa HTTPS, a `DANACO_UPDATE_ALLOW_INSECURE` ma wartość `false` |
 | `ERR_UPDATE_FETCH_FAILED` | pobranie manifestu nie powiodło się |

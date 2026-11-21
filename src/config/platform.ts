@@ -16,11 +16,11 @@ import { join } from "node:path";
 import { envOptional, envString } from "./env.ts";
 import type { EnvSource } from "./env.ts";
 
-/** Nazwa platformy systemu operacyjnego w postaci stosowanej przez środowisko uruchomieniowe. */
+/** Ten typ opisuje nazwę platformy systemu operacyjnego w postaci stosowanej przez środowisko uruchomieniowe. */
 type PlatformName = NodeJS.Platform;
 
 /**
- * Dane wejściowe rozwiązywania katalogów: opcjonalna platforma, środowisko oraz katalog domowy.
+ * Ten opis zawiera dane wejściowe rozwiązywania katalogów: opcjonalną platformę, środowisko oraz katalog domowy.
  */
 interface PlatformInput {
   platform?: PlatformName;
@@ -28,7 +28,7 @@ interface PlatformInput {
   homeDir?: string;
 }
 
-/** Zestaw katalogów użytkownika produktu: konfiguracji, danych, pamięci podręcznej i stanu. */
+/** Ten opis zawiera zestaw katalogów użytkownika produktu: konfiguracji, danych, pamięci podręcznej i stanu. */
 interface PlatformPaths {
   configHome: string;
   dataHome: string;
@@ -42,6 +42,7 @@ const CONFIG_ROOT_VARIABLE = "DANACO_CONFIG_ROOT";
 const DATA_ROOT_VARIABLE = "DANACO_DATA_ROOT";
 const CACHE_ROOT_VARIABLE = "DANACO_CACHE_ROOT";
 const STATE_ROOT_VARIABLE = "DANACO_STATE_ROOT";
+const CODE_CONFIG_DIR_VARIABLE = "DANACO_CODE_CONFIG_DIR";
 
 function resolveHome(input: PlatformInput, env: EnvSource): string {
   if (input.homeDir !== undefined && input.homeDir !== "") return input.homeDir;
@@ -77,22 +78,25 @@ function baseDirectories(platform: PlatformName, env: EnvSource, home: string): 
   return xdgBases(env, home);
 }
 
-// Jawny korzeń z DANACO_*_ROOT użyty dosłownie; inaczej katalog bazowy zyskuje podkatalog produktu.
 /**
- * Rozwiązuje katalogi użytkownika właściwe dla platformy na podstawie przekazanego środowiska,
- * bez stałych ścieżek serwerowych.
+ * Funkcja rozwiązuje katalogi użytkownika właściwe dla platformy na podstawie przekazanego środowiska.
+ * Zmienna DANACO_CODE_CONFIG_DIR wskazuje jeden katalog całego produktu: konfiguracja leży w nim
+ * bezpośrednio, a dane, pamięć podręczna i stan w podkatalogach `data`, `cache` i `state`. Jawny
+ * korzeń z DANACO_*_ROOT ma pierwszeństwo przed każdym innym wyborem; bez tych zmiennych katalog
+ * bazowy platformy zyskuje podkatalog produktu.
  */
 function resolvePlatformPaths(input: PlatformInput = {}): PlatformPaths {
   const env = input.env ?? process.env;
   const platform = input.platform ?? process.platform;
   const home = resolveHome(input, env);
   const product = envString(env, PRODUCT_DIRECTORY_VARIABLE, DEFAULT_PRODUCT_DIRECTORY);
+  const single = envOptional(env, CODE_CONFIG_DIR_VARIABLE);
   const bases = baseDirectories(platform, env, home);
   return {
-    configHome: envOptional(env, CONFIG_ROOT_VARIABLE) ?? join(bases.configHome, product),
-    dataHome: envOptional(env, DATA_ROOT_VARIABLE) ?? join(bases.dataHome, product),
-    cacheHome: envOptional(env, CACHE_ROOT_VARIABLE) ?? join(bases.cacheHome, product),
-    stateHome: envOptional(env, STATE_ROOT_VARIABLE) ?? join(bases.stateHome, product),
+    configHome: envOptional(env, CONFIG_ROOT_VARIABLE) ?? single ?? join(bases.configHome, product),
+    dataHome: envOptional(env, DATA_ROOT_VARIABLE) ?? (single !== undefined ? join(single, "data") : join(bases.dataHome, product)),
+    cacheHome: envOptional(env, CACHE_ROOT_VARIABLE) ?? (single !== undefined ? join(single, "cache") : join(bases.cacheHome, product)),
+    stateHome: envOptional(env, STATE_ROOT_VARIABLE) ?? (single !== undefined ? join(single, "state") : join(bases.stateHome, product)),
   };
 }
 

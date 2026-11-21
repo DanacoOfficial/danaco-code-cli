@@ -12,6 +12,7 @@
 // Zależności: moduł korzysta z node:os i node:path, warstw config, core, memory i sdk oraz z modułów
 // compact-prompt, compact-run i loop.
 
+import { resolvePlatformPaths } from "../config/platform.ts";
 import { homedir } from "node:os";
 import { basename, resolve, sep } from "node:path";
 import type { EnvSource } from "../config/index.ts";
@@ -92,7 +93,7 @@ interface Precompute {
 function memoryFiles(env: EnvSource, cwd: string): (path: string) => boolean {
   const memory = resolveMemoryConfig(env);
   const names = new Set([memory.instructionsFile, memory.localInstructionsFile, memory.indexFile, ...memory.extraInstructionFiles]);
-  const dir = autoMemoryDirectory(memory, env["HOME"]?.trim() || homedir(), resolve(cwd)) + sep;
+  const dir = autoMemoryDirectory(memory, resolvePlatformPaths({ env, homeDir: env["HOME"]?.trim() || homedir() }).dataHome, resolve(cwd)) + sep;
   return (path) => names.has(basename(path)) || path.startsWith(dir);
 }
 

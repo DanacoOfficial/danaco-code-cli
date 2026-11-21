@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Moduł: config/settings.
-// Odpowiedzialność: Odczyt plików ustawień `danaco.settings.json` z katalogów `.danaco`; zmienna środowiska ma
+// Odpowiedzialność: Odczyt plików ustawień `danaco.settings.json` z katalogu konfiguracji użytkownika i z katalogów `.danaco` projektu; zmienna środowiska ma
 //   pierwszeństwo przed wartością z pliku.
 // Zależności: moduły group, env.
 // Autor: Danaco Official — Danaco Agent.
@@ -14,7 +14,7 @@
 import { headName, memberName } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
-/** Nazwa katalogu konfiguracji sesji przeszukiwanego w katalogu domowym i w drzewie projektu. */
+/** Ta stała zawiera nazwę katalogu konfiguracji projektu przeszukiwanego w drzewie katalogów. */
 const SETTINGS_DIRECTORY = ".danaco";
 
 /** Nazwa pliku ustawień odczytywanego z katalogów konfiguracji. */
@@ -57,13 +57,13 @@ function flattenSettings(settings: Record<string, unknown>): Record<string, stri
 }
 
 /**
- * Kolejność od ogólnych (katalog domowy) do szczegółowych sprawia, że ustawienia projektu
+ * Kolejność od ogólnych (katalog konfiguracji użytkownika) do szczegółowych sprawia, że ustawienia projektu
  * nadpisują ogólne.
  */
-function discoverSettingsFiles(workingDirectory: string, homeDirectory?: string): string[] {
+function discoverSettingsFiles(workingDirectory: string, userDirectory?: string): string[] {
   const separator = "/";
   const paths: string[] = [];
-  if (homeDirectory) paths.push(homeDirectory + separator + SETTINGS_DIRECTORY + separator + SETTINGS_FILE);
+  if (userDirectory) paths.push(userDirectory + separator + SETTINGS_FILE);
   const parts = workingDirectory.split(separator).filter((part) => part.length > 0);
   const ancestors: string[] = [];
   let prefix = workingDirectory.startsWith(separator) ? "" : ".";
@@ -109,16 +109,16 @@ function resolveSettings(
   env: EnvSource,
   read: FileReader,
   workingDirectory: string,
-  homeDirectory?: string,
+  userDirectory?: string,
 ): EnvSource {
-  const paths = discoverSettingsFiles(workingDirectory, homeDirectory);
+  const paths = discoverSettingsFiles(workingDirectory, userDirectory);
   const layer = loadSettingsLayer(paths, read);
   return mergeSettings(layer, env);
 }
 
 /** Środowisko i plik katalogu domowego, bez plików projektu. */
-function resolveOperatorSettings(env: EnvSource, read: FileReader, homeDirectory?: string): EnvSource {
-  const paths = homeDirectory ? [homeDirectory + "/" + SETTINGS_DIRECTORY + "/" + SETTINGS_FILE] : [];
+function resolveOperatorSettings(env: EnvSource, read: FileReader, userDirectory?: string): EnvSource {
+  const paths = userDirectory ? [userDirectory + "/" + SETTINGS_FILE] : [];
   return mergeSettings(loadSettingsLayer(paths, read), env);
 }
 

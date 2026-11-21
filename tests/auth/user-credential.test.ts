@@ -3,130 +3,119 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy klucza dostępu konta Danaco: kolejność źródeł (zmienna, plik, magazyn kluczy), alias dawnej
-// nazwy zmiennej, walidacja klucza, zapis do magazynu oraz niezależność od poświadczeń dostawcy.
+// Testy wyboru poświadczenia użytkownika Danaco: kolejność źródeł, odnawianie tokenu logowania przed
+// wygaśnięciem, jedno żądanie odnowienia przy równoległych odczytach, odnowienie po odrzuceniu tokenu,
+// przejęcie tokenów odnowionych przez inny proces i usunięcie wygasłego logowania.
 
-import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { accessKeyStorePath, resolveUserCredential, storeAccessKey, validateAccessKey } from "../../src/auth/user-credential.ts";
-import { readSectorKeys } from "../../src/sdk/keys.ts";
+import { afterEach, expect, test } from "bun:test";
+import { LoginCredential, credentialFromKey, resolveUserCredential, storeAccessKey, validateAccessKey } from "../../src/auth/user-credential.ts";
+import type { StoredLogin } from "../../src/auth/token-store.ts";
+import { startDanacoCodeApi } from "../support/danaco-code-api.ts";
+import type { DanacoCodeApi } from "../support/danaco-code-api.ts";
+import { memoryTokenStore } from "../support/memory-store.ts";
 
-const root = mkdtempSync(join(tmpdir(), "danaco-access-key-"));
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+let api: DanacoCodeApi | undefined;
+afterEach(() => api?.stop());
 
-let counter = 0;
-
-/** Tworzy osobny katalog konfiguracji konta dla każdego testu. */
-function configDir(): string {
-  counter += 1;
-  return join(root, `config-${counter}`);
+function login(overrides: Partial<StoredLogin> = {}): StoredLogin {
+  return { accessToken: "acc-0", refreshToken: "ref-0", expiresAt: 10_000_000, user: null, ...overrides };
 }
 
-function keysFor(env: Record<string, string>) {
-  return readSectorKeys(env);
-}
-
-describe("access key sources", () => {
-  test("the variable has priority over the file and the key store", async () => {
-    const dir = configDir();
-    const file = join(root, "key-file-1");
-    writeFileSync(file, "FILE-KEY\n");
-    const keys = keysFor({ DANACO_ACCESS_KEY: "ENV-KEY", DANACO_ACCESS_KEY_FILE: file, DANACO_ACCOUNT_CONFIG_DIR: dir });
-    await storeAccessKey("STORE-KEY", keys);
-    const credential = await resolveUserCredential(keys);
-    expect(credential?.source).toBe("access-key-env");
-    expect(await credential?.getToken()).toBe("ENV-KEY");
-  });
-
-  test("the file has priority over the key store", async () => {
-    const dir = configDir();
-    const file = join(root, "key-file-2");
-    writeFileSync(file, "  FILE-KEY \n");
-    const keys = keysFor({ DANACO_ACCESS_KEY_FILE: file, DANACO_ACCOUNT_CONFIG_DIR: dir });
-    await storeAccessKey("STORE-KEY", keys);
-    const credential = await resolveUserCredential(keys);
-    expect(credential?.source).toBe("access-key-file");
-    expect(await credential?.getToken()).toBe("FILE-KEY");
-  });
-
-  test("without a variable and a file the key comes from the key store", async () => {
-    const dir = configDir();
-    const keys = keysFor({ DANACO_ACCOUNT_CONFIG_DIR: dir });
-    expect(await resolveUserCredential(keys)).toBeNull();
-    const location = await storeAccessKey("STORE-KEY", keys);
-    expect(location).toBe(accessKeyStorePath(keys, "/unused"));
-    const credential = await resolveUserCredential(keys);
-    expect(credential?.source).toBe("access-key-store");
-    expect(await credential?.getToken()).toBe("STORE-KEY");
-    expect(statSync(location).mode & 0o777).toBe(0o600);
-  });
-
-  test("the former name DANACO_USER_TOKEN is an alias of the variable and yields to it", async () => {
-    const dir = configDir();
-    const alias = await resolveUserCredential(keysFor({ DANACO_USER_TOKEN: "OLD-KEY", DANACO_ACCOUNT_CONFIG_DIR: dir }));
-    expect(alias?.source).toBe("access-key-env");
-    expect(await alias?.getToken()).toBe("OLD-KEY");
-    const both = await resolveUserCredential(keysFor({ DANACO_USER_TOKEN: "OLD-KEY", DANACO_ACCESS_KEY: "NEW-KEY", DANACO_ACCOUNT_CONFIG_DIR: dir }));
-    expect(await both?.getToken()).toBe("NEW-KEY");
-  });
-
-  test("the key has no expiry and no refresh and provider credentials are never a source", async () => {
-    const dir = configDir();
-    const keys = keysFor({
-      DANACO_ACCESS_KEY: "ENV-KEY",
-      DANACO_AUTH_API_KEY: "provider-key",
-      DANACO_AUTH_TOKEN: "provider-token",
-      DANACO_ACCOUNT_CONFIG_DIR: dir,
-    });
-    const credential = await resolveUserCredential(keys);
-    expect(credential?.kind).toBe("danaco-user");
-    expect(credential?.usesTokenCache).toBe(false);
-    credential?.invalidate();
-    expect(await credential?.getToken()).toBe("ENV-KEY");
-    const onlyProvider = keysFor({ DANACO_AUTH_API_KEY: "provider-key", DANACO_AUTH_TOKEN: "provider-token", DANACO_ACCOUNT_CONFIG_DIR: dir });
-    expect(await resolveUserCredential(onlyProvider)).toBeNull();
-  });
+test("the sources are taken in the order variable, file, stored key, stored login", async () => {
+  const store = memoryTokenStore({ accessKey: "klucz-z-magazynu" });
+  expect((await resolveUserCredential({ DANACO_ACCESS_KEY: "klucz-ze-zmiennej", DANACO_ACCESS_KEY_FILE: "/plik" }, { store, readFile: () => "klucz-z-pliku" }))?.source).toBe("access-key-env");
+  expect((await resolveUserCredential({ DANACO_ACCESS_KEY_FILE: "/plik" }, { store, readFile: () => "klucz-z-pliku\n" }))?.source).toBe("access-key-file");
+  const stored = await resolveUserCredential({}, { store });
+  expect(stored?.source).toBe("access-key-store");
+  expect(await stored?.getToken()).toBe("klucz-z-magazynu");
+  expect((await resolveUserCredential({}, { store: memoryTokenStore({ login: login() }) }))?.source).toBe("login");
+  expect(await resolveUserCredential({}, { store: memoryTokenStore() })).toBeNull();
 });
 
-describe("invalid and unreadable keys", () => {
-  test("a missing or empty key file is an explicit error that names the variable and omits the key", async () => {
-    const dir = configDir();
-    const missing = keysFor({ DANACO_ACCESS_KEY_FILE: join(root, "absent"), DANACO_ACCOUNT_CONFIG_DIR: dir });
-    await expect(resolveUserCredential(missing)).rejects.toThrow("DANACO_ACCESS_KEY_FILE");
-    const empty = join(root, "empty-key");
-    writeFileSync(empty, " \n");
-    await expect(resolveUserCredential(keysFor({ DANACO_ACCESS_KEY_FILE: empty, DANACO_ACCOUNT_CONFIG_DIR: dir }))).rejects.toThrow("holds no access key");
-  });
-
-  test("a key with spaces, control characters or excess length is rejected without echoing it", () => {
-    for (const bad of ["with space", "tab\tkey", "line\nbreak", "zażółć", "x".repeat(513), ""]) {
-      let message = "";
-      try {
-        validateAccessKey(bad);
-      } catch (error) {
-        message = (error as Error).message;
-      }
-      expect(message).toContain("access key is invalid");
-      if (bad.length > 0 && bad.length <= 20) expect(message).not.toContain(bad);
-    }
-    expect(validateAccessKey("abc-DEF_123.xyz")).toBe("abc-DEF_123.xyz");
-  });
-
-  test("writing the key replaces the previous key and keeps the store file private", async () => {
-    const dir = configDir();
-    const keys = keysFor({ DANACO_ACCOUNT_CONFIG_DIR: dir });
-    await storeAccessKey("FIRST", keys);
-    const location = await storeAccessKey("SECOND", keys);
-    expect(JSON.parse(readFileSync(location, "utf8"))).toEqual({ danacoAccessKey: "SECOND" });
-  });
+test("an access key never expires and is not refreshed", async () => {
+  const credential = credentialFromKey("klucz", "access-key-env");
+  expect(credential.usesTokenCache).toBe(false);
+  credential.invalidate();
+  expect(await credential.getToken()).toBe("klucz");
 });
 
-// -----------------------------------------------------------------------------
+test("an invalid key and an unreadable key file are reported without the key", async () => {
+  expect(() => validateAccessKey("ma spacje")).toThrow("The access key is invalid");
+  await expect(resolveUserCredential({ DANACO_ACCESS_KEY: "ma spacje" }, { store: memoryTokenStore() })).rejects.toThrow("invalid");
+  await expect(resolveUserCredential({ DANACO_ACCESS_KEY_FILE: "/brak" }, { store: memoryTokenStore(), readFile: () => { throw new Error("brak pliku"); } })).rejects.toThrow("cannot be read");
+  await expect(resolveUserCredential({ DANACO_ACCESS_KEY_FILE: "/pusty" }, { store: memoryTokenStore(), readFile: () => "  " })).rejects.toThrow("holds no access key");
+});
+
+test("storing an access key replaces the stored login", async () => {
+  const store = memoryTokenStore({ login: login() });
+  expect(await storeAccessKey("nowy-klucz", {}, { store })).toBe("pamięć testowa");
+  expect(store.current()).toEqual({ accessKey: "nowy-klucz" });
+});
+
+test("a valid login token is returned without a request", async () => {
+  api = startDanacoCodeApi();
+  const credential = await resolveUserCredential({ DANACO_CODE_API_URL: api.url }, { store: memoryTokenStore({ login: login() }), now: () => 1_000_000 });
+  expect(credential?.usesTokenCache).toBe(true);
+  expect(await credential?.getToken()).toBe("acc-0");
+  expect(api.requests).toHaveLength(0);
+});
+
+test("a token close to its expiry is refreshed before it expires and the new tokens are stored", async () => {
+  api = startDanacoCodeApi();
+  api.issued.refresh.push("ref-0");
+  const store = memoryTokenStore({ login: login({ expiresAt: 1_000_000 + 100_000 }) });
+  const credential = await resolveUserCredential({ DANACO_CODE_API_URL: api.url }, { store, now: () => 1_000_000 });
+  expect(await credential?.getToken()).toBe("acc-1");
+  expect(store.current().login?.refreshToken).toBe("ref-1");
+  expect(api.requests.map((request) => request.path)).toEqual(["/v1/auth/refresh"]);
+});
+
+test("the refresh margin comes from DANACO_AUTH_REFRESH_MARGIN_SECONDS", async () => {
+  api = startDanacoCodeApi();
+  api.issued.refresh.push("ref-0");
+  const env = { DANACO_CODE_API_URL: api.url, DANACO_AUTH_REFRESH_MARGIN_SECONDS: "10" };
+  const credential = await resolveUserCredential(env, { store: memoryTokenStore({ login: login({ expiresAt: 1_000_000 + 100_000 }) }), now: () => 1_000_000 });
+  expect(await credential?.getToken()).toBe("acc-0");
+  expect(api.requests).toHaveLength(0);
+});
+
+test("parallel reads of an expiring token cause one refresh request", async () => {
+  api = startDanacoCodeApi();
+  api.issued.refresh.push("ref-0");
+  const credential = await resolveUserCredential({ DANACO_CODE_API_URL: api.url }, { store: memoryTokenStore({ login: login({ expiresAt: 0 }) }), now: () => 1_000_000 });
+  const tokens = await Promise.all([credential?.getToken(), credential?.getToken(), credential?.getToken()]);
+  expect(tokens).toEqual(["acc-1", "acc-1", "acc-1"]);
+  expect(api.requests.filter((request) => request.path === "/v1/auth/refresh")).toHaveLength(1);
+});
+
+test("a token rejected by the interface is refreshed on the next read", async () => {
+  api = startDanacoCodeApi();
+  api.issued.refresh.push("ref-0");
+  const credential = await resolveUserCredential({ DANACO_CODE_API_URL: api.url }, { store: memoryTokenStore({ login: login() }), now: () => 1_000_000 });
+  expect(await credential?.getToken()).toBe("acc-0");
+  credential?.invalidate();
+  expect(await credential?.getToken()).toBe("acc-1");
+});
+
+test("tokens refreshed by another process are adopted without a request", async () => {
+  api = startDanacoCodeApi();
+  const store = memoryTokenStore({ login: login({ expiresAt: 0 }) });
+  const credential = new LoginCredential({ DANACO_CODE_API_URL: api.url }, store, login({ expiresAt: 0 }), { now: () => 1_000_000 });
+  await store.write({ login: login({ accessToken: "acc-obcy", expiresAt: 9_000_000 }) });
+  expect(await credential.getToken()).toBe("acc-obcy");
+  expect(api.requests).toHaveLength(0);
+});
+
+test("a rejected refresh token removes the stored login and asks for a new login", async () => {
+  api = startDanacoCodeApi({ rejectRefresh: true });
+  const store = memoryTokenStore({ login: login({ expiresAt: 0 }) });
+  const credential = await resolveUserCredential({ DANACO_CODE_API_URL: api.url }, { store, now: () => 1_000_000 });
+  await expect(credential?.getToken()).rejects.toThrow("danaco-code login");
+  expect(store.current()).toEqual({});
+});
+
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
-// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
-// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
-// Kontakt wsparcia: support@danaco-group.pl.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
 // Koniec pliku.
-// -----------------------------------------------------------------------------

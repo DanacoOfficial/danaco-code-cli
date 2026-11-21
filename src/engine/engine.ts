@@ -7,7 +7,7 @@
 // Odpowiedzialność: moduł składa gotowe sektory w działającą sesję Code CLI, obejmującą ustawienia,
 // logowanie, klient API, narzędzia z kontrolą uprawnień, plan cache oraz historię rozmowy. Hooki
 // działają przy starcie sesji, przy każdej wiadomości oraz przed i po każdym narzędziu.
-// Zależności: moduł korzysta z szerokiej warstwy produktu, w tym sektorów config, sdk, auth, gateway,
+// Zależności: moduł korzysta z szerokiej warstwy produktu, w tym sektorów config, sdk, auth, api,
 // agents, cache, core, tools, hooks, session, programs, skills, plugins, memory, output-styles i view
 // oraz z pozostałych modułów warstwy pętli agenta.
 
@@ -15,11 +15,9 @@ import { join } from "node:path";
 import { homedir, userInfo } from "node:os";
 import type { EnvSource } from "../config/index.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
-import { resolveAuth } from "../auth/sources.ts";
 import { createClient } from "../sdk/client.ts";
-import { resolveUserCredential } from "../auth/user-credential.ts";
-import { asEngineGateway, createGateway, isRemoteGateway } from "../gateway/remote-gateway.ts";
-import type { AccountRegistry, EngineGateway } from "../gateway/local/index.ts";
+import { NOT_LOGGED_IN_MESSAGE, createApiSession } from "../api/session.ts";
+import { resolvePlatformPaths } from "../config/platform.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
 import type { Message, MessageCreateParams, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
@@ -53,7 +51,6 @@ import type { PluginRegistry } from "../plugins/loader.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
 import { createEngineHooks } from "../hooks/engine-hooks.ts";
-import { createOutputClassifier } from "../hooks/danaco/quality/code-defects/classifier.ts";
 import type { EngineHooks, SessionStartSource } from "../hooks/engine-hooks.ts";
 import { DanacoError, ok } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
@@ -128,7 +125,6 @@ import {
   resolveOutputStyleConfig,
 } from "../output-styles/index.ts";
 import type { OutputStyle, OutputStyleEntry } from "../output-styles/index.ts";
-import { danacoProgramPorts } from "../hooks/danaco/program-ports.ts";
 import { diskPorts, openSessionStore } from "../session/store.ts";
 import type { SessionEntrypoint, SessionLaunch } from "../session/types.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
@@ -192,10 +188,7 @@ interface Engine {
   session: { id: string; dir: string };
   toolNames: string[];
   hooks: EngineHooks;
-  accounts: AccountRegistry;
   group: string;
-  /** Brama sesji; w trybie zdalnym komponenty lokalne (pula kont, limity, licznik zużycia, dzienniki) zgłaszają błąd przy odczycie. */
-  gateway: EngineGateway;
   // Tryb usługi dokłada w trakcie sesji narzędzia serwerów MCP klienta i czyta rejestr agentów.
   tools: ToolRegistry;
   agents: AgentRegistry;
@@ -419,11 +412,11 @@ function buildSessionOutputStyleRegistry(config: ReturnType<typeof resolveOutput
 /**
  * Tworzy i uruchamia sesję Code CLI na podstawie opcji środowiska. Przy starcie wykonuje obowiązkowe
  * dociągnięcie komponentów, gdy skonfigurowano DANACO_PROVISIONING_*, i uruchamia dostawcę telemetrii
- * zgodnie z DANACO_TELEMETRY_*, zamykanego razem z sesją. Rozwiązuje logowanie, bramę, katalog modeli,
- * rejestr narzędzi z kontrolą uprawnień, instrukcje projektu oraz potok kompakcji, a następnie zwraca
- * fasadę sesji. Gdy skonfigurowano DANACO_API_GATEWAY_URL i uwierzytelnienie użytkownika, żądania idą do
- * zdalnej bramy bez lokalnej puli kont i rotacji; w przeciwnym razie działa brama lokalna. Brak
- * jakiejkolwiek ścieżki logowania kończy się błędem `ERR_ENGINE_NO_AUTH`.
+ * zgodnie z DANACO_TELEMETRY_*, zamykanego razem z sesją. Rozwiązuje adres interfejsu danaco-code i
+ * logowanie użytkownika Danaco, katalog modeli, rejestr narzędzi z kontrolą uprawnień, instrukcje
+ * projektu oraz potok kompakcji, a następnie zwraca fasadę sesji. Żądania modeli idą wyłącznie na adres
+ * `/v1/messages` interfejsu z tokenem użytkownika. Brak adresu kończy się błędem `ERR_API_URL_MISSING`,
+ * a brak logowania błędem `ERR_ENGINE_NO_AUTH`.
  *
  * @param options Opcje sesji obejmujące środowisko, katalog roboczy, funkcję uprawnień oraz hooki.
  * @returns Fasada działającej sesji Code CLI.
@@ -431,41 +424,25 @@ function buildSessionOutputStyleRegistry(config: ReturnType<typeof resolveOutput
 async function createEngine(options: EngineOptions): Promise<Engine> {
   const keys = readEngineKeys(options.env);
   const sectorKeys = readSectorKeys(options.env);
-  const auth = resolveAuth(sectorKeys);
   const group = options.group ?? "default";
   // Katalog domowy sesji pochodzi ze środowiska sesji, aby konta, dzienniki żądań i stan hooków trafiały tam, gdzie wskazuje HOME sesji.
   const home = options.env["HOME"] ?? homedir();
   // Obowiązkowe dociągnięcie komponentów przy starcie, gdy skonfigurowano DANACO_PROVISIONING_*; bez konfiguracji bez skutku.
   await runProvisioning(options.env, options.provisioning);
   const telemetry = createEngineTelemetry(options.env, options.telemetry);
-  // Brama zdalna (DANACO_API_GATEWAY_URL i uwierzytelnienie użytkownika) nie tworzy puli kont ani rotacji; bez adresu działa brama lokalna.
-  const gatewayHandle = await createGateway({
-    env: options.env,
-    keys: sectorKeys,
-    auth,
-    group,
-    home,
-  });
-  const gateway = asEngineGateway(gatewayHandle, options.env);
-  const accounts = gateway.registry;
-  const noAuth = (): DanacoError =>
-    new DanacoError(
-      "ERR_ENGINE_NO_AUTH",
-      "No authentication is configured: set an API key or a token for the API URL.",
-    );
-  if (accounts.activeFor(group) === undefined && options.allowNoAuth !== true) throw noAuth();
-  const url = isRemoteGateway(gatewayHandle) ? gatewayHandle.url : (auth?.url ?? sectorKeys.apiUrl ?? sectorKeys.gatewayUrl);
-  const source = accounts.authSourceFor(group);
+  // Wszystkie żądania Code CLI idą do interfejsu danaco-code z tokenem użytkownika Danaco; brak adresu albo logowania kończy start błędem.
+  const api = await createApiSession({ env: options.env, home, allowPending: options.allowNoAuth === true });
+  const noAuth = (): DanacoError => new DanacoError("ERR_ENGINE_NO_AUTH", NOT_LOGGED_IN_MESSAGE);
   const client: Client = await createClient({
     keys: sectorKeys,
-    auth: { kind: "accounts", source, url },
-    fetch: gateway.fetch,
+    auth: { kind: "accounts", source: api.authSource, url: api.url },
+    fetch: api.fetch,
   });
   const registered = createBuiltinRegistry(options.env);
   if (!registered.ok) throw registered.error;
   const registry = registered.value;
   // Katalog konfiguracji konta przechowuje stan hooków, porty programów i warstwę stylów odpowiedzi konta.
-  const accountConfigDir = join(home, ".danaco");
+  const accountConfigDir = resolvePlatformPaths({ env: options.env, homeDir: home }).configHome;
   // Styl odpowiedzi: rejestr z warstw konta i projektu oraz wybór ze zmiennej; polecenie /output-style go zmienia.
   const outputStyleConfig = resolveOutputStyleConfig(options.env);
   const outputStyleBuilt = buildSessionOutputStyleRegistry(outputStyleConfig, options.cwd, accountConfigDir);
@@ -483,7 +460,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const pluginFs = nodePluginFs();
   const pluginValues = readGroup(PLUGINS, options.env);
   const pluginSources = isGroupEnabled(PLUGINS, options.env)
-    ? buildSources({ configDirs: pluginValues.DIRS, cacheDir: pluginValues.CACHE_DIR, marketplaceDirs: pluginValues.MARKETPLACES })
+    ? buildSources({ configDirs: pluginValues.DIRS, cacheDir: pluginValues.CACHE_DIR !== "" ? pluginValues.CACHE_DIR : join(resolvePlatformPaths({ env: options.env, homeDir: home }).dataHome, "plugins"), marketplaceDirs: pluginValues.MARKETPLACES })
     : { pluginDirs: [], containerDirs: [] };
   const pluginHost = createPluginHost({ sources: pluginSources, enabled: pluginValues.ENABLED, projectDir: options.cwd, fs: pluginFs });
   const pluginSkillSource = { skillDirectories: () => pluginHost.registry().plugins.flatMap((plugin) => plugin.components.skillDirs) };
@@ -516,7 +493,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     consent: denyConsent,
     roots: () => scopedRoots([options.cwd]),
     // Wbudowany serwer programów Danaco używa poświadczenia użytkownika, którego Code CLI używa wobec bramy.
-    danaco: { credential: async () => (isRemoteGateway(gatewayHandle) ? gatewayHandle.credential : resolveUserCredential(sectorKeys, { home: () => home, env: options.env })) },
+    danaco: { credential: () => api.credential() },
   });
   for (const text of programs.notices) options.emit?.(viewModel(markdown(text), { source: "programs" }));
 
@@ -564,7 +541,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     env: options.env,
     cwd: options.cwd,
     keys: cacheKeys,
-    accounts: gatewayHandle,
+    accounts: api.accounts,
     group,
     resumed: options.launch?.kind === "resume",
     ...(options.querySource !== undefined ? { mainSource: options.querySource } : {}),
@@ -651,26 +628,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     recordUsage(sent.message, sent.requestId);
     cacheSession.settle(sent);
   };
-  // Porty programów hooków, czyli bramy zasobów i agenci Stop, korzystają z zasobów zbudowanych przez integratora;
-  // katalogi pochodne wylicza środowisko. Zestaw minimalny obejmuje katalog konfiguracji, plik ról, konto
-  // procesu i katalog zapasowy stanu. Porty rejestrują się tylko dla programów obecnych w katalogu hooków.
-  const extraPorts = danacoProgramPorts({
-    gate: { configurationDirectory: accountConfigDir },
-    stop: {
-      roleFile: join(accountConfigDir, "developer-roles.json"),
-      processAccount: () => {
-        try {
-          return userInfo().username;
-        } catch {
-          return null;
-        }
-      },
-      stateFallbackDirectory: join(accountConfigDir, "work-state"),
-    },
-  });
   const hooks =
     options.hooks ??
-    createEngineHooks({ env: options.env, cwd: options.cwd, configurationDirectory: accountConfigDir, extraPorts });
+    createEngineHooks({ env: options.env, cwd: options.cwd, configurationDirectory: accountConfigDir });
   if (store.persist) hooks.attachTranscript(store.transcriptPath);
   hooks.bind(session, startSourceOf(options.launch));
   // Magazyn pamięci zapisuje zdarzenia w dzienniku sesji; wyciąg po turze wysyła bazę żądania tury.
@@ -854,7 +814,6 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       maxTurns: keys.maxTurns,
       execute,
       compaction: compactor,
-      classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
       events: recorded(events),
       // Zdarzenia doręczenia poprzedzają przypomnienie o stylu, które trafia do rozmowy wraz z nimi.
@@ -960,9 +919,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     instructions,
     agents: options.agents ?? new AgentRegistry(),
     hooks,
-    accounts,
     group,
-    gateway,
     cache: () => cacheInspector.inspect(journal.replay()),
     setModel(next) {
       if (next !== model) store.record({ type: "model", model: next });
@@ -998,7 +955,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       return `Auto-compact window set to ${report.autoCompactWindow} tokens; compaction starts at ${report.thresholds.compactAt} tokens.`;
     },
     async send(text, events, signal, sendOptions) {
-      if (accounts.activeFor(group) === undefined) throw noAuth();
+      if ((await api.credential()) === null) throw noAuth();
       const release = sendOptions?.uuid === undefined ? undefined : ports.rowTurn(sendOptions.uuid);
       const startedAt = Date.now();
       try {

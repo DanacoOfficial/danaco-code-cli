@@ -14,6 +14,7 @@
 // Zależności: moduł korzysta z ustawień grupy PROGRAMS, z poświadczenia użytkownika Danaco, z klienta
 // przekazywania plików i z wariantu ProgramsRun z plikami.
 
+import { API_PATHS, API_URL_MISSING_MESSAGE, findApiBase } from "../api/endpoint.ts";
 import type { EnvSource } from "../config/index.ts";
 import type { ToolDefinition } from "../tools/tool.ts";
 import { MISSING_CREDENTIAL_MESSAGE } from "./danaco-credential.ts";
@@ -28,17 +29,11 @@ import type { NetworkTransportSpec, TransportError } from "./transport-types.ts"
 /** Nazwa wbudowanego serwera; z niej powstaje przedrostek nazw jego narzędzi mcp__Danaco__. */
 const DANACO_SERVER_NAME = "Danaco";
 
-/** Ta stała zawiera nazwę zmiennej konfiguracji z adresem punktu dostępu do programów Danaco przez MCP. */
-const DANACO_MCP_URL_VARIABLE = "DANACO_PROGRAMS_DANACO_MCP_URL";
-
-/** Komunikat startowy o braku punktu dostępu; stan „do dokończenia” nie blokuje sesji. */
-const DANACO_MCP_URL_MISSING = `brak punktu dostępu do programów Danaco przez MCP (do dokończenia): brakujący parametr ${DANACO_MCP_URL_VARIABLE}`;
+/** Ta stała zawiera komunikat startowy o braku adresu interfejsu danaco-code; stan „do dokończenia” nie blokuje sesji. */
+const DANACO_MCP_URL_MISSING = API_URL_MISSING_MESSAGE;
 
 /** Nazwa narzędzia serwera, które uruchamia programy i wymaga przekazywania plików. */
 const RUN_TOOL = "ProgramsRun";
-
-/** Ta lista wylicza rodzaje transportu dopuszczone dla wbudowanego serwera. */
-const TRANSPORTS: readonly string[] = ["streamable-http", "sse"];
 
 /** Te opcje wskazują źródło poświadczenia oraz funkcję pobierania plików, którą podmieniają testy. */
 interface DanacoServerOptions {
@@ -73,13 +68,13 @@ function skippedByPolicy(env: EnvSource): boolean {
  */
 async function planDanacoServer(env: EnvSource, resolveCredential: CredentialResolver): Promise<DanacoPlan> {
   if (skippedByPolicy(env)) return { status: "skipped" };
-  const settings = readProgramsMcp(env);
-  const url = (settings.DANACO_MCP_URL ?? "").trim();
-  if (url === "") return { status: "unavailable", message: DANACO_MCP_URL_MISSING, missingUrl: true };
-  const transport = settings.DANACO_MCP_TRANSPORT.trim().toLowerCase();
-  if (!TRANSPORTS.includes(transport)) {
-    return { status: "unavailable", message: `nieobsługiwany rodzaj transportu serwera programów Danaco: ${settings.DANACO_MCP_TRANSPORT} (dozwolone: ${TRANSPORTS.join(", ")})`, missingUrl: false };
+  let base: string | undefined;
+  try {
+    base = findApiBase(env)?.url;
+  } catch (error) {
+    return { status: "unavailable", message: error instanceof Error ? error.message : String(error), missingUrl: false };
   }
+  if (base === undefined) return { status: "unavailable", message: DANACO_MCP_URL_MISSING, missingUrl: true };
   let credential: DanacoCredential | null;
   try {
     credential = await resolveCredential();
@@ -87,7 +82,7 @@ async function planDanacoServer(env: EnvSource, resolveCredential: CredentialRes
     return { status: "unavailable", message: `poświadczenie użytkownika Danaco jest niepoprawne: ${error instanceof Error ? error.message : String(error)}`, missingUrl: false };
   }
   if (credential === null) return { status: "unavailable", message: MISSING_CREDENTIAL_MESSAGE, missingUrl: false };
-  return { status: "ready", spec: { kind: transport as NetworkTransportSpec["kind"], url }, filesUrl: `${url.replace(/\/+$/, "")}/files`, credential };
+  return { status: "ready", spec: { kind: "streamable-http", url: base + API_PATHS.mcp }, filesUrl: base + API_PATHS.files, credential };
 }
 
 /**
@@ -99,7 +94,7 @@ async function planDanacoServer(env: EnvSource, resolveCredential: CredentialRes
  */
 function describeDanacoFailure(error: TransportError): string {
   if (error.code === "unauthorized" || error.httpStatus === 401 || error.httpStatus === 403) {
-    return "serwer programów Danaco odrzucił poświadczenie użytkownika: sprawdź klucz dostępu poleceniem `danaco-code access-key status` albo zaloguj się ponownie poleceniem `danaco-code access-key set`";
+    return "serwer programów Danaco odrzucił poświadczenie użytkownika: sprawdź logowanie poleceniem `danaco-code status` albo zaloguj się ponownie poleceniem `danaco-code login`";
   }
   return error.message;
 }
@@ -123,7 +118,7 @@ function decorateDanacoTool(tool: ToolDefinition, plan: Extract<DanacoPlan, { st
   };
 }
 
-export { DANACO_MCP_URL_MISSING, DANACO_MCP_URL_VARIABLE, DANACO_SERVER_NAME, RUN_TOOL, decorateDanacoTool, describeDanacoFailure, planDanacoServer };
+export { DANACO_MCP_URL_MISSING, DANACO_SERVER_NAME, RUN_TOOL, decorateDanacoTool, describeDanacoFailure, planDanacoServer };
 export type { DanacoPlan, DanacoServerOptions };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

@@ -19,16 +19,6 @@ import type { EnvSource } from "./env.ts";
 // (pierwsza obecna wygrywa).
 /** Odwzorowanie zmiennych `DANACO_*` na zmienne starszych nazw uznawane jako źródło zastępcze. */
 const COMPAT: Record<string, readonly string[]> = {
-  DANACO_AUTH_API_URL: ["ANTHROPIC_BASE_URL"],
-  DANACO_AUTH_API_KEY: ["ANTHROPIC_API_KEY"],
-  DANACO_AUTH_TOKEN: [
-    "ANTHROPIC_AUTH_TOKEN",
-    "CLAUDE_CODE_OAUTH_TOKEN",
-    "CLAUDE_CODE_SESSIONS_OAUTH_TOKEN",
-    "DANACO_CODE_OAUTH_TOKEN",
-    "DANACO_CODE_SESSIONS_OAUTH_TOKEN",
-  ],
-  DANACO_ACCOUNT_CONFIG_DIR: ["CLAUDE_CONFIG_DIR"],
   DANACO_ENGINE_TMPDIR: ["CLAUDE_CODE_TMPDIR"],
   // Nadpisania podagenta spod nazw zgodności: model i limit równoległych podagentów.
   DANACO_AGENT_DEFAULT_MODEL: ["CLAUDE_CODE_SUBAGENT_MODEL"],
