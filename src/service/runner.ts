@@ -40,10 +40,8 @@ import type { CommandRegistry } from "./commands.ts";
 import { createSdkMcpClient } from "./sdk-mcp.ts";
 import { registerSdkMcpTools } from "./sdk-mcp-tools.ts";
 import type { ToolRegistry } from "../tools/tool.ts";
-import { ACCOUNT_SUBTYPES, handleAccountRequest } from "./accounts.ts";
 import { AGENT_SUBTYPES, handleAgentsRequest } from "./agents.ts";
 import type { AgentsPort } from "./agents.ts";
-import type { AccountsPort } from "./accounts.ts";
 import { handleControlRequest } from "./control.ts";
 import type { ControlContext, ControlResult } from "./control.ts";
 import type { ServiceConfig } from "./keys.ts";
@@ -102,7 +100,6 @@ interface ServiceEngine {
   onDelivery?(listener: (delivered: Delivered, inContext: boolean) => void): () => void;
   close?(reason?: string): Promise<void>;
   setModel?(model: string): void;
-  accountControl?: AccountsPort;
   hooks?: { registry: HookRegistry };
   tools?: ToolRegistry;
   plugins?: InitPlugin[];
@@ -188,7 +185,6 @@ interface ServiceOptions {
   outputFilter?: (row: Record<string, unknown>) => Record<string, unknown> | undefined;
   forkArguments?: readonly string[];
   forkRunner?: ForkRunner;
-  accounts?: AccountsPort;
   sessions?: SessionSwitcher;
 }
 
@@ -959,15 +955,6 @@ async function runService(options: ServiceOptions): Promise<number> {
     if (subtype === "side_question") {
       const forkArgs = options.forkArguments ?? [];
       const running = handleSideQuestion(row.request, sessionId, forkArgs, options.forkRunner)
-        .then((result) => respond(row.request_id, result))
-        .catch((failure) => respondFailure(row.request_id, failure))
-        .finally(() => pendingTools.delete(running));
-      pendingTools.add(running);
-      return;
-    }
-    if (ACCOUNT_SUBTYPES.includes(subtype)) {
-      const request = row.request;
-      const running = handleAccountRequest(request, options.accounts ?? engine.accountControl)
         .then((result) => respond(row.request_id, result))
         .catch((failure) => respondFailure(row.request_id, failure))
         .finally(() => pendingTools.delete(running));

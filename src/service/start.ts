@@ -15,13 +15,11 @@
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createEngine } from "../engine/index.ts";
-import { createOAuthLoginFlow, handleAccountControl } from "../gateway/local/index.ts";
 import { createBuiltinRegistry as createBuiltinCommands } from "../commands/index.ts";
 import type { AgentRegistry } from "../agents/registry.ts";
 import { watchAgents } from "./agents.ts";
 import { ChatGate, createChatFilter } from "./chat-gate.ts";
 import type { AgentsPort } from "./agents.ts";
-import { readSectorKeys } from "../sdk/keys.ts";
 import type { EngineHooks as DanacoHooks } from "../hooks/engine-hooks.ts";
 import type { EnvSource } from "../config/index.ts";
 import { systemClock } from "../shared/index.ts";
@@ -39,7 +37,6 @@ import type { PermissionMode } from "./protocol.ts";
 import { runService } from "./runner.ts";
 import { serveOverSocket } from "./serve.ts";
 import type { ServiceOptions, ToolRunOutcome, ToolRunRequest } from "./runner.ts";
-import type { AccountsPort } from "./accounts.ts";
 import { operatorHost } from "../operator/host.ts";
 import type { OperatorHost } from "../operator/host.ts";
 import { createSessionSwitcher } from "../session/switch.ts";
@@ -217,9 +214,6 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   for (const note of options.permissions.notes) options.stderr(`[permissions] ${note}\n`);
   const filter = chatFilter(options.env);
   const forkRunner = createForkRunner(options.forkCommand ?? [], options.env, options.cwd);
-  // Stan logowania OAuth jest przechowywany w pamięci jednej instancji, dlatego instancja jest
-  // tworzona raz na proces usługi.
-  const oauth = createOAuthLoginFlow(options.env, readSectorKeys(options.env));
   let agents: AgentsPort | undefined;
   let operator: OperatorHost | undefined;
   const build = (
@@ -272,9 +266,6 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       const engine = await createEngine(
         options.model === undefined ? base : { ...base, model: options.model },
       );
-      const registry = { registry: engine.accounts, group: engine.group };
-      const context = oauth ? { ...registry, oauth } : registry;
-      const accountControl: AccountsPort = (request) => handleAccountControl(request, context);
       // Pole `agents` sesji jest dostępne tylko po podłączeniu rejestru agentów; w przeciwnym
       // razie lista pozostaje pusta.
       const agentRegistry = (engine as { agents?: AgentRegistry }).agents;
@@ -283,7 +274,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       // Żądania sterujące klienta są atestowanym kanałem Operatora tej sesji.
       operator = operatorHost({ env: options.env, cwd: options.cwd, session: engine.session, permission, emit: hooks.emit }, "service-control");
       operator.session.connect({ voiceClient: true });
-      return Object.assign(engine, { accountControl });
+      return engine;
     },
     ...(options.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
     operator: () => operator,
