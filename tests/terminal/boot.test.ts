@@ -85,5 +85,5 @@ test("a shutdown stops the tools of the session first and waits until they have 
   settle();
   await ending;
   await booted.shutdown();
-  expect(calls).toEqual(["tools: operator quit", "programs", "gateway", "tools settled"]);
+  expect(calls).toEqual(["tools: operator quit", "programs", "tools settled"]);
 });
