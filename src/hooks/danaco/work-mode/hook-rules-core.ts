@@ -89,8 +89,8 @@ const POWER: Readonly<Record<string, number>> = { deny: 3, ask: 2 };
 const TOOLS_FILE: readonly string[] = ["file_path", "notebook_path", "path"];
 const MCP_ADDRESS_FIELDS: readonly string[] = ["url", "uri", "href", "link", "address", "adres", "target_url"];
 const UNBLOCKABLE = {
-  programs: ["danaco-haslo*", "danaco-password*", "danaco-diagnostic*", "danaco-config-deploy", "danaco-code-cli*", "danaco-zarzadzane-wdroz"],
-  texts: ["/auth", "127.0.0.1:9180", "hook-rules.json", "hook-rules.needs.json", "hook-rules/"],
+  programs: ["danaco-diagnostic*", "danaco-config-deploy", "danaco-code-cli*", "danaco-zarzadzane-wdroz"],
+  texts: ["127.0.0.1:9180", "hook-rules.json", "hook-rules.needs.json", "hook-rules/"],
 } as const;
 
 const SERVER_RULES_RELATIVE_DIR = "hooks/work-mode";
@@ -112,13 +112,11 @@ function eventsProtected(env: EnvSource): readonly PyDict[] {
   protectedEvent("Bash", { command: "danaco-config-deploy --check" }),
   protectedEvent("Bash", { command: "danaco-code-cli restore danaco-official/danaco-official" }),
   protectedEvent("Bash", { command: "danaco-zarzadzane-wdroz --proba" }),
-  protectedEvent("Bash", { command: "danaco-haslo sprawdz" }),
   protectedEvent("Bash", { command: "systemctl status danaco-diagnostic" }),
   protectedEvent("Edit", { file_path: `${rulesDirectory}/hook-rules.json` }),
   protectedEvent("Write", { file_path: `${rulesDirectory}/hook-rules.needs.json` }),
   protectedEvent("Write", { file_path: killSwitch }),
   protectedEvent("Bash", { command: `cat ${counters}` }),
-  { hook_event_name: "UserPromptSubmit", prompt: "/auth" },
   ];
 }
 
