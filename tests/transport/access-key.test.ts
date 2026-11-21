@@ -65,7 +65,7 @@ describe("inheriting the access key", () => {
     const env = { DANACO_ACCESS_KEY: KEY };
     expect(await inheritAccessKey({ PATH: "/bin" }, env)).toEqual({ PATH: "/bin" });
     expect(await inheritAccessKey(undefined, env)).toBeUndefined();
-    const launched = await inheritAccessKey({ ...productEnv, DANACO_ACCESS_KEY_FILE: "/local/key", DANACO_USER_TOKEN: "old" }, env);
+    const launched = await inheritAccessKey({ ...productEnv, DANACO_ACCESS_KEY_FILE: "/local/key"  }, env);
     expect(launched).toEqual({ ...productEnv, DANACO_ACCESS_KEY: KEY });
   });
 
@@ -74,8 +74,8 @@ describe("inheriting the access key", () => {
     const file = join(root, "inherit-key-file");
     writeFileSync(file, KEY + "\n");
     expect((await inheritAccessKey(productEnv, { DANACO_ACCESS_KEY_FILE: file }))?.["DANACO_ACCESS_KEY"]).toBe(KEY);
-    const env = { DANACO_ACCOUNT_CONFIG_DIR: dir };
-    await storeAccessKey(KEY, readSectorKeys(env));
+    const env = { DANACO_CODE_CONFIG_DIR: dir, DANACO_CRYPTO_KEYCHAIN_BACKEND: "file" };
+    await storeAccessKey(KEY, env);
     expect((await inheritAccessKey(productEnv, env))?.["DANACO_ACCESS_KEY"]).toBe(KEY);
   });
 });
@@ -106,8 +106,8 @@ describe("ssh instances", () => {
 
   test("a key from the key store is inherited and a request without product variables is untouched", async () => {
     const dir = configDir();
-    const env = { DANACO_ACCOUNT_CONFIG_DIR: dir };
-    await storeAccessKey(KEY, readSectorKeys(env));
+    const env = { DANACO_CODE_CONFIG_DIR: dir, DANACO_CRYPTO_KEYCHAIN_BACKEND: "file" };
+    await storeAccessKey(KEY, env);
     const host = new RecordingHost();
     const transport = new SshTransport({ target: SSH_TARGET, host, env });
     await transport.spawn({ argv: ["danaco-code"], env: productEnv });

@@ -135,7 +135,7 @@ describe("odmowa instalacji", () => {
     const previous = process.env["HOME"];
     process.env["HOME"] = home;
     try {
-      const failure = await ensureComponents(options({ [API_URL_VARIABLE]: server.url }, { token: undefined })).catch((error: unknown) => error);
+      const failure = await ensureComponents(options({ [API_URL_VARIABLE]: server.url, DANACO_CODE_CONFIG_DIR: join(home, ".danaco") }, { token: undefined })).catch((error: unknown) => error);
       expect(failure).toBeInstanceOf(ComponentsUnavailableError);
       expect((failure as Error).message).toContain("brak klucza dostępu konta Danaco");
       expect(behavior.requests).toEqual([]);

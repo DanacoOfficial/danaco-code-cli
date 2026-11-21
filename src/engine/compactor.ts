@@ -33,23 +33,23 @@ import { CompactFailure, compactSite, finishRun, replaceByHook, requestSummary, 
 import type { CompactPlan, CompactPorts, CompactRun, CompactionOutcome, HookPort, RunContext, SummaryReply } from "./compact-run.ts";
 import type { CompactStep, LoopCompaction, RequestBase } from "./loop.ts";
 
-/** Kompakcja na żądanie: instrukcje dodatkowe, a dla kompakcji częściowej numer tury i kierunek. */
+/** Typ dotyczy: kompakcja na żądanie: instrukcje dodatkowe, a dla kompakcji częściowej numer tury i kierunek. */
 interface CompactRequest {
   instructions?: string;
   turn?: number;
   direction?: PartialDirection;
 }
 
-/** Interfejs kompaktora sesji rozszerzający kompakcję pętli o kompakcję ręczną, pomiar zajętości i zamknięcie. */
+/** Typ dotyczy: interfejs kompaktora sesji rozszerzający kompakcję pętli o kompakcję ręczną, pomiar zajętości i zamknięcie. */
 interface Compactor extends LoopCompaction {
   /** `index` to pozycja pierwszej wiadomości tury `request.turn` w historii. */
   manual(request: CompactRequest, base: RequestBase, index?: number): Promise<CompactionOutcome>;
-  /** Zajętość kontekstu historii liczona jak przed żądaniem tury. */
+  /** Metoda dotyczy: zajętość kontekstu historii liczona jak przed żądaniem tury. */
   usedTokens(history: readonly MessageParam[]): number;
   close(): void;
 }
 
-/** Zależności kompaktora sesji: środowisko, identyfikacja sesji, hooki, katalog modeli oraz kanały zdarzeń. */
+/** Typ dotyczy: zależności kompaktora sesji: środowisko, identyfikacja sesji, hooki, katalog modeli oraz kanały zdarzeń. */
 interface CompactorOptions {
   env: EnvSource;
   cwd: string;
@@ -60,17 +60,17 @@ interface CompactorOptions {
   now(): number;
   maxTokens: number;
   promptBody: string;
-  /** Katalog modeli sesji z `loadModelCatalog`. */
+  /** Pole dotyczy: katalog modeli sesji z `loadModelCatalog`. */
   catalog: ModelCatalog;
-  /** Okno autokompakcji sesji ustawione poleceniem `/autocompact`. */
+  /** Metoda dotyczy: okno autokompakcji sesji ustawione poleceniem `/autocompact`. */
   setting(): WindowSetting;
-  /** Krok przed sprawdzeniem progu, jak w pierwowzorze: powrót po bezczynności i mikrokompakcja. */
+  /** Komentarz dotyczy: krok przed sprawdzeniem progu, jak w pierwowzorze: powrót po bezczynności i mikrokompakcja. */
   beforeRequest?(model: string): void;
-  /** Narzędzia z doręczoną definicją przed kompakcją (`preCompactDiscoveredTools`). */
+  /** Komentarz dotyczy: narzędzia z doręczoną definicją przed kompakcją (`preCompactDiscoveredTools`). */
   discoveredTools?(): readonly string[];
 }
 
-/** Fakty okna kontekstu dla żądania: informacja o oknie, źródło, zajętość, próg, poziom i tryb automatyczny. */
+/** Typ dotyczy: fakty okna kontekstu dla żądania: informacja o oknie, źródło, zajętość, próg, poziom i tryb automatyczny. */
 interface Facts {
   info: ModelWindowInfo;
   source: WindowSource;
@@ -126,7 +126,7 @@ function couldNotCompact(failure: CompactFailure): string {
 }
 
 /**
- * Implementacja kompaktora sesji. Ocenia zajętość kontekstu przed żądaniem, uruchamia kompakcję
+ * Klasa dotyczy: implementacja kompaktora sesji. Ocenia zajętość kontekstu przed żądaniem, uruchamia kompakcję
  * automatyczną, po przepełnieniu oraz na żądanie, utrzymuje wyłączniki niepowodzeń i szybkiego
  * ponownego zapełnienia, liczy streszczenie wstępnie w tle oraz zapisuje zdarzenia przebiegu.
  */

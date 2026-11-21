@@ -27,7 +27,7 @@ import { quote } from "./text.ts";
 const CAPTURE_CHARS = 20_000;
 const HEAD_CHARS = 2000;
 
-/** Katalogi jednego uruchomienia: roboczy z `input` i `output` oraz katalog wyników po stronie sesji. */
+/** Typ dotyczy: katalogi jednego uruchomienia: roboczy z `input` i `output` oraz katalog wyników po stronie sesji. */
 interface Stage {
   name: string;
   workDir: string;
@@ -36,7 +36,7 @@ interface Stage {
   resultsDir: string;
 }
 
-/** Plik wynikowy: ścieżka względna wobec katalogu wyników oraz rozmiar w bajtach. */
+/** Typ dotyczy: plik wynikowy: ścieżka względna wobec katalogu wyników oraz rozmiar w bajtach. */
 interface ResultFile {
   name: string;
   size: number;
@@ -51,11 +51,10 @@ function makeResults(resultsDir: string): void {
 }
 
 /**
- * Zakłada katalog roboczy uruchomienia wraz z katalogiem wyników. Katalog
+ * Funkcja zakłada katalog roboczy uruchomienia wraz z katalogiem wyników. Katalog
  * roboczy powstaje w obszarze sesji, a pliki wejściowe są udostępniane przez dowiązania.
  *
- * @param context Kontekst narzędzia udostępniający obszar sesji, zdarzenia oraz wykonanie
- *   poleceń.
+ * @param context Kontekst narzędzia udostępniający obszar sesji, zdarzenia oraz wykonanie poleceń.
  * @param settings Obowiązujące ustawienia grupy programów.
  * @param name Nazwa uruchomienia używana w ścieżce katalogu roboczego.
  * @param files Ścieżki plików wejściowych udostępnianych w katalogu wejścia.
@@ -63,7 +62,7 @@ function makeResults(resultsDir: string): void {
  * @param timeoutMs Limit czasu operacji przesyłania plików w milisekundach.
  * @returns Opis założonego katalogu roboczego uruchomienia.
  * @throws Błąd narzędzia, gdy założenie katalogu albo przesłanie plików się nie powiedzie.
- * @sideeffect Zakłada katalogi wejścia, wyjścia i wyników oraz przesyła pliki wejściowe.
+ * Zakłada katalogi wejścia, wyjścia i wyników oraz przesyła pliki wejściowe.
  */
 async function prepareStage(context: ToolContext, settings: ProgramsSettings, name: string, files: readonly string[], resultsDir: string, timeoutMs: number): Promise<Stage> {
   const root = join(context.session.area("programs"), "run");
@@ -100,7 +99,7 @@ function execute(context: ToolContext, settings: ProgramsSettings, stage: Stage,
  *
  * @param resultsDir Ścieżka katalogu wyników.
  * @returns Wartość prawda, gdy katalog wyników usunięto, w przeciwnym razie fałsz.
- * @sideeffect Usuwa pusty katalog wyników oraz ewentualnie pusty katalog nadrzędny.
+ * Usuwa pusty katalog wyników oraz ewentualnie pusty katalog nadrzędny.
  */
 function dropEmptyResults(resultsDir: string): boolean {
   try {
@@ -117,13 +116,12 @@ function dropEmptyResults(resultsDir: string): boolean {
 }
 
 /**
- * Przenosi poprzednią zawartość katalogu wyników do kosza sesji, aby operację dało się cofnąć.
+ * Funkcja przenosi poprzednią zawartość katalogu wyników do kosza sesji, aby operację dało się cofnąć.
  *
  * @param context Kontekst narzędzia udostępniający kontrolę zmian odwracalnych.
  * @param resultsDir Ścieżka katalogu wyników.
- * @returns Identyfikator operacji umożliwiającej cofnięcie albo pusty napis, gdy katalog był
- *   pusty.
- * @sideeffect Przenosi zawartość katalogu wyników do kosza sesji.
+ * @returns Identyfikator operacji umożliwiającej cofnięcie albo pusty napis, gdy katalog był pusty.
+ * Przenosi zawartość katalogu wyników do kosza sesji.
  */
 function trashPrevious(context: ToolContext, resultsDir: string): string {
   const existing = readdirSync(resultsDir);
@@ -160,7 +158,7 @@ function moveLocal(stage: Stage, keepWork: boolean): void {
  * @param keepWork Wartość prawda zachowuje katalog roboczy i kopiuje pliki zamiast je przenosić.
  * @param timeoutMs Limit czasu operacji pobierania w milisekundach.
  * @returns Opis błędu przeniesienia albo pusty napis, gdy operacja się powiodła.
- * @sideeffect Przenosi albo kopiuje pliki wynikowe do katalogu wyników.
+ * Przenosi albo kopiuje pliki wynikowe do katalogu wyników.
  */
 async function fetchResults(context: ToolContext, settings: ProgramsSettings, stage: Stage, keepWork: boolean, timeoutMs: number): Promise<string> {
   try {
@@ -177,7 +175,7 @@ async function fetchResults(context: ToolContext, settings: ProgramsSettings, st
  * @param context Kontekst narzędzia udostępniający wykonanie poleceń.
  * @param settings Obowiązujące ustawienia grupy programów.
  * @param stage Opis katalogu roboczego uruchomienia.
- * @sideeffect Usuwa katalog roboczy uruchomienia wraz z jego zawartością.
+ * Usuwa katalog roboczy uruchomienia wraz z jego zawartością.
  */
 async function removeWork(context: ToolContext, settings: ProgramsSettings, stage: Stage): Promise<void> {
   rmSync(stage.workDir, { recursive: true, force: true });
@@ -209,15 +207,14 @@ function listFiles(root: string, prefix = ""): ResultFile[] {
 }
 
 /**
- * Składa tekst strumienia wyjścia. Gdy całe wyjście mieści się w części zachowanej w pamięci,
+ * Funkcja składa tekst strumienia wyjścia. Gdy całe wyjście mieści się w części zachowanej w pamięci,
  * zwraca je w całości; w przeciwnym razie zwraca początek z pamięci oraz koniec odczytany z pliku
  * strumienia, rozdzielone znacznikiem pominięcia.
  *
  * @param captured Część wyjścia zachowana w pamięci.
  * @param chars Całkowita liczba znaków wyjścia strumienia.
  * @param path Ścieżka pliku strumienia wyjścia.
- * @returns Tekst strumienia w całości albo złożony z początku i końca, gdy wyjście przekroczyło
- *   pamięć.
+ * @returns Tekst strumienia w całości albo złożony z początku i końca, gdy wyjście przekroczyło pamięć.
  */
 function streamText(captured: string, chars: number, path: string): string {
   if (chars <= captured.length) return captured;

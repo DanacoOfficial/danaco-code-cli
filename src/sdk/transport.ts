@@ -34,7 +34,7 @@ import { parseResponse } from "./response.ts";
 import type { RequestResult } from "./response.ts";
 
 /**
- * Źródło ścieżki logowania na każdą próbę. `usesTokenCache` włącza regułę jednorazowego
+ * Typ dotyczy: źródło ścieżki logowania na każdą próbę. `usesTokenCache` włącza regułę jednorazowego
  * odświeżenia po 401, a `invalidate` unieważnia zapamiętany token.
  */
 interface AuthSource {
@@ -43,14 +43,14 @@ interface AuthSource {
   invalidate(): void;
 }
 
-/** Treść żądania: napis JSON, bajty, strumień bajtów albo brak treści. */
+/** Typ dotyczy: treść żądania: napis JSON, bajty, strumień bajtów albo brak treści. */
 type RequestBody = string | Uint8Array | ReadableStream<Uint8Array> | null | undefined;
 
-/** Metoda HTTP zapisana małymi literami, zgodnie z wymaganiem protokołu. */
+/** Typ dotyczy: metoda HTTP zapisana małymi literami, zgodnie z wymaganiem protokołu. */
 type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 /**
- * Opcje jednego żądania. `timeoutMs` równe 0 jest wartością jawną (nie zastępowaną domyślną);
+ * Typ dotyczy: opcje jednego żądania. `timeoutMs` równe 0 jest wartością jawną (nie zastępowaną domyślną);
  * `stream` oznacza odpowiedź strumieniową, `binaryResponse` zwrot surowej odpowiedzi.
  */
 interface RequestOptions {
@@ -70,7 +70,7 @@ interface RequestOptions {
   parentSession?: string;
 }
 
-/** Zależności transportu; wszystkie wstrzykiwalne, z systemowymi wartościami domyślnymi. */
+/** Typ dotyczy: zależności transportu; wszystkie wstrzykiwalne, z systemowymi wartościami domyślnymi. */
 interface TransportOptions {
   keys: SectorKeys;
   auth: AuthSource;
@@ -87,14 +87,14 @@ interface TransportOptions {
   runtime?: RuntimeInfo;
 }
 
-/** Wynik żądania po parsowaniu: wartość i surowy rezultat próby. */
+/** Typ dotyczy: wynik żądania po parsowaniu: wartość i surowy rezultat próby. */
 interface ParsedResult {
   data: unknown;
   result: RequestResult<RequestOptions>;
 }
 
 /**
- * Obserwacja pojedynczej próby żądania przekazywana obserwatorom transportu. Zawiera metodę, hosta
+ * Typ dotyczy: obserwacja pojedynczej próby żądania przekazywana obserwatorom transportu. Zawiera metodę, hosta
  * i ścieżkę adresu bez parametrów zapytania, kod odpowiedzi (nieobecny przy błędzie połączenia),
  * czas trwania próby do odebrania nagłówków, numer próby oraz wynik próby.
  */
@@ -108,7 +108,7 @@ interface TransportObservation {
   readonly outcome: "ok" | "http_error" | "network_error" | "timeout";
 }
 
-/** Zużycie tokenów odczytane z treści odpowiedzi na żądanie. */
+/** Typ dotyczy: zużycie tokenów odczytane z treści odpowiedzi na żądanie. */
 interface TransportUsage {
   readonly inputTokens?: number;
   readonly outputTokens?: number;
@@ -117,7 +117,7 @@ interface TransportUsage {
 }
 
 /**
- * Obserwator transportu. Metoda `request` jest wywoływana po każdej próbie żądania, a `usage` po
+ * Typ dotyczy: obserwator transportu. Metoda `request` jest wywoływana po każdej próbie żądania, a `usage` po
  * sparsowaniu odpowiedzi zawierającej zużycie tokenów. Obserwator nie wpływa na przebieg żądania;
  * wyjątki zgłaszane przez obserwatora są pochłaniane.
  */
@@ -187,7 +187,7 @@ function observeUsage(data: unknown): void {
 /** Rozpoznaje adres bezwzględny po schemacie na początku. */
 const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:/i;
 
-/** Wzorzec komunikatu błędu świadczącego o przekroczeniu limitu czasu. */
+/** Stała dotyczy: wzorzec komunikatu błędu świadczącego o przekroczeniu limitu czasu. */
 const TIMED_OUT = /timed? ?out/i;
 
 /**
@@ -221,8 +221,8 @@ function isStreamBody(body: RequestBody): body is ReadableStream<Uint8Array> {
 }
 
 /**
- * Scala warstwy nagłówków w kolejności podania: późniejsza warstwa nadpisuje wcześniejszą,
- * wartość `null` usuwa nagłówek, `undefined` jest pomijane. Nazwy porównywane małymi literami.
+ * Funkcja scala warstwy nagłówków w kolejności podania. Późniejsza warstwa nadpisuje wcześniejszą,
+ * wartość `null` usuwa nagłówek, a `undefined` jest pomijane. Nazwy są porównywane małymi literami.
  */
 function mergeHeaderLayers(...layers: Array<Record<string, string | null | undefined> | undefined>): Record<string, string> {
   const result: Record<string, string> = {};
@@ -255,7 +255,7 @@ async function drainBody(response: Response): Promise<void> {
 }
 
 /**
- * Transport żądań do API. Jedna instancja obsługuje wiele żądań; stan ponowień i flagi
+ * Klasa dotyczy: transport żądań do API. Jedna instancja obsługuje wiele żądań; stan ponowień i flagi
  * uwierzytelnienia są trzymane per obiekt opcji żądania i przeżywają kolejne próby.
  */
 class Transport {
@@ -289,7 +289,7 @@ class Transport {
     this.#platform = platformHeaders(runtime, options.keys.packageVersion);
   }
 
-  /** Adres bazowy żądań, rozstrzygnięty przy tworzeniu transportu. */
+  /** Metoda dotyczy: adres bazowy żądań, rozstrzygnięty przy tworzeniu transportu. */
   get baseUrl(): string {
     return this.#baseUrl;
   }
@@ -302,7 +302,7 @@ class Transport {
     return this.#viaGateway;
   }
 
-  /** Domyślny limit czasu żądania w milisekundach, z ustawień sektora. */
+  /** Metoda dotyczy: domyślny limit czasu żądania w milisekundach, z ustawień sektora. */
   get defaultTimeoutMs(): number {
     return this.#keys.requestTimeoutSeconds * 1000;
   }

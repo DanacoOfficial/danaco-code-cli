@@ -268,7 +268,7 @@ interface ResumedSession {
 
 const RESULT_CHARS = 30000;
 
-/** Osiem wywołań narzędzia Read z wynikami po 30000 znaków (7500 tokenów szacunku). */
+/** Funkcja dotyczy: osiem wywołań narzędzia Read z wynikami po 30000 znaków (7500 tokenów szacunku). */
 function readHistory(): MessageParam[] {
   const history: MessageParam[] = [{ role: "user", content: "przeczytaj pliki" }];
   for (let index = 1; index <= 8; index++) {
@@ -279,7 +279,7 @@ function readHistory(): MessageParam[] {
   return history;
 }
 
-/** Sesja wznowiona z zapisu: historia z wynikami narzędzi i tura zakończona przed dwiema godzinami. */
+/** Funkcja dotyczy: sesja wznowiona z zapisu: historia z wynikami narzędzi i tura zakończona przed dwiema godzinami. */
 async function startResumed(script: Script, env: Record<string, string>): Promise<ResumedSession> {
   const root = mkdtempSync(join(tmpdir(), "danaco-compact-context-"));
   const cwd = join(root, "project");
@@ -352,7 +352,7 @@ function isSummary(request: RecordedRequest): boolean {
   return lastUserText(request.body).includes("CRITICAL: Respond with TEXT ONLY");
 }
 
-/** Kolejka odpowiedzi tury ze ścieżkami względem katalogu projektu sesji; streszczenie z blokiem `<summary>`. */
+/** Funkcja dotyczy: kolejka odpowiedzi tury ze ścieżkami względem katalogu projektu sesji; streszczenie z blokiem `<summary>`. */
 function scripted(turns: (StubReply | undefined)[]): Script {
   return (request) => {
     if (isSummary(request)) return { kind: "stream", blocks: [{ type: "text", text: SUMMARY }] };
@@ -398,7 +398,7 @@ test("D4 context: przy DANACO_CONTEXT_COMPACT_ENABLED=false /compact odpowiada k
   expect(session.gateway.requests.filter(isSummary)).toHaveLength(0);
 });
 
-/** Definicje narzędzi doręczone w sesji: nazwa narzędzia i powód z treści zdarzenia `definition`. */
+/** Funkcja dotyczy: definicje narzędzi doręczone w sesji: nazwa narzędzia i powód z treści zdarzenia `definition`. */
 function definitionsOf(engine: PipelineSession["engine"]): { tool: string; text: string }[] {
   const seen: { tool: string; text: string }[] = [];
   engine.onDelivery((delivered) => {

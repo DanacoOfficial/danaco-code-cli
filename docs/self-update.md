@@ -40,7 +40,7 @@ Przykłady:
 3. Weryfikacja podpisu Ed25519 manifestu względem zaufanych kluczy wydawcy.
 4. Porównanie wersji manifestu z wersją bieżącą według Semantic Versioning 2.0.0. Wersja nowsza
    oznacza dostępność aktualizacji.
-5. Wybór artefaktu dla bieżącego celu w postaci `system-architektura`, np. `linux-x64`,
+5. Wybór artefaktu dla bieżącego celu w postaci `system-architektura`, na przykład `linux-x64`,
    `darwin-arm64`, `windows-x64`.
 6. Pobranie artefaktu do katalogu tymczasowego obok pliku wykonywalnego, z limitem rozmiaru i czasu,
    oraz kontrola rozmiaru i sumy SHA-256.
@@ -93,7 +93,7 @@ Manifest jest dokumentem JSON ze schematem w wersji `1` i produktem `danaco-code
 | `version` | wersja semantyczna wydania |
 | `publishedAt` | opcjonalny czas publikacji |
 | `notes` | opcjonalne notatki wydania |
-| `artifacts` | niepusty obiekt: klucz celu (`system-architektura`) → `url`, `sha256` (64 znaki szesnastkowe), opcjonalnie `size` |
+| `artifacts` | niepusty obiekt: klucz celu (`system-architektura`) : obiekt z polami `url`, `sha256` (64 znaki szesnastkowe), opcjonalnie `size` |
 | `signature` | `algorithm` (`ed25519`), `keyId`, `value` (Base64) |
 
 Adres artefaktu może być względny wobec adresu manifestu.

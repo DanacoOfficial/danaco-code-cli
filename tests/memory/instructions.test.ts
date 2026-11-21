@@ -280,7 +280,7 @@ test("a nested reminder is cut at the last line end before the limit, except for
 });
 
 test("the default auto memory directory is keyed by the project root under the configuration directory", () => {
-  expect(autoMemoryDirectory(config, "/home/u", "/work/my.repo")).toBe("/home/u/.danaco/projects/-work-my-repo/memory");
+  expect(autoMemoryDirectory(config, "/home/u", "/work/my.repo")).toBe("/home/u/projects/-work-my-repo/memory");
   expect(autoMemoryDirectory(resolveMemoryConfig({ DANACO_MEMORY_DIR: "/data/mem" }), "/home/u", "/work")).toBe("/data/mem");
 });
 
@@ -296,11 +296,11 @@ test("the auto memory key is the canonical git root, shared by a subdirectory an
     await writeFile(join(tree, ".git"), `gitdir: ${admin}\n`);
     await writeFile(join(admin, "commondir"), "../..\n");
     await writeFile(join(admin, "gitdir"), join(tree, ".git") + "\n");
-    const expected = join("/home/u", ".danaco", "projects", repo.replace(/[^A-Za-z0-9]/g, "-"), "memory");
+    const expected = join("/home/u", "projects", repo.replace(/[^A-Za-z0-9]/g, "-"), "memory");
     expect(autoMemoryDirectory(config, "/home/u", join(repo, "pkg", "src"))).toBe(expected);
     expect(autoMemoryDirectory(config, "/home/u", join(tree, "sub"))).toBe(expected);
     await writeFile(join(admin, "gitdir"), join(root, "elsewhere", ".git") + "\n");
-    expect(autoMemoryDirectory(config, "/home/u", tree)).toBe(join("/home/u", ".danaco", "projects", tree.replace(/[^A-Za-z0-9]/g, "-"), "memory"));
+    expect(autoMemoryDirectory(config, "/home/u", tree)).toBe(join("/home/u", "projects", tree.replace(/[^A-Za-z0-9]/g, "-"), "memory"));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

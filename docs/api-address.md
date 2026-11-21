@@ -46,6 +46,8 @@ Dopóki stała `PRODUCT_API_URL` jest pusta, a zmienna `DANACO_CODE_API_URL` nie
 - wbudowane połączenie z programami Danaco przez MCP jest oznaczone jako nieudane z tym komunikatem, a sesja startuje bez programów Danaco,
 - polecenie `danaco-code status` wypisuje ten komunikat w wierszu adresu.
 
+Pobieranie komponentów używa tego samego adresu (`/v1/code/components/*`) i tego samego tokenu; osobną pozycją „do dokończenia” jest klucz publiczny podpisu komponentów (stała `COMPONENTS_PUBLIC_KEY` w pliku `src/components/distribution.ts`).
+
 Test `tests/pending/pending.test.ts` wypisuje tę pozycję w każdym przebiegu testów jako test typu todo wraz z miejscem wpisu wartości (`src/api/endpoint.ts`, stała `PRODUCT_API_URL`) i nie blokuje pozostałych testów. Pozycja znika z wykazu, gdy wartość zostanie wpisana.
 
 ## 4. Test zgodności z umową

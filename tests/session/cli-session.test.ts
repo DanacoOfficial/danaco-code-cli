@@ -20,7 +20,6 @@ import { resolveCoreConfig } from "../../src/core/keys.ts";
 import { SessionKernel } from "../../src/core/session-kernel.ts";
 import { historyStore, sessionIdentityStore } from "../../src/core/history.ts";
 import type { HistoryState, SessionIdentityState } from "../../src/core/history.ts";
-import { eventLines, eventText } from "../../src/hooks/danaco/control-base.ts";
 import { IMAGE_EVENT, IMAGES_DIRECTORY, SessionImages } from "../../src/session/images.ts";
 import { LOCK_FILE } from "../../src/session/lock.ts";
 import { loadEntries, readTranscriptFile } from "../../src/session/transcript-reader.ts";
@@ -237,7 +236,9 @@ describe("transcript", () => {
     const id = sessionIds(sandbox)[0] ?? "";
     const event = { transcript_path: transcriptFile(sandbox, id) };
 
-    expect(eventText(event, eventLines(event))).toBe("reply 1");
+    const rows = readFileSync(event.transcript_path, "utf8").split("\n").filter((row) => row.trim() !== "").map((row) => JSON.parse(row) as { type?: string; message?: { content?: Array<{ type: string; text?: string }> } });
+    const assistant = rows.filter((row) => row.type === "assistant").at(-1);
+    expect((assistant?.message?.content ?? []).map((block) => block.text ?? "").join("")).toBe("reply 1");
   }, 60_000);
 });
 

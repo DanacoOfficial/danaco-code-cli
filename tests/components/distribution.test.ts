@@ -42,7 +42,7 @@ describe("parametry punktu dystrybucji", () => {
 
   test("adres może zastąpić zmienna DANACO_CODE_API_URL, a klucz publiczny jest argumentem budowy", () => {
     const partial = resolveDistribution({ [API_URL_VARIABLE]: " https://api.example.test/ " });
-    expect(partial.url).toBe("https://api.example.test/");
+    expect(partial.url).toBe("https://api.example.test");
     expect(partial.missing).toEqual([PUBLIC_KEY_PARAMETER]);
     expect(resolveDistribution({ [API_URL_VARIABLE]: "https://a.example" }, "klucz").missing).toEqual([]);
     expect(resolveDistribution({}, "klucz").missing).toEqual([API_URL_VARIABLE]);

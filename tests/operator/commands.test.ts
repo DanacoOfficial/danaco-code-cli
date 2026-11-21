@@ -41,7 +41,7 @@ async function effectOf(line: string): Promise<CommandEffect | undefined> {
   return (await parsed.command.run(parsed.args, CONTEXT)).effect;
 }
 
-/** Host Operatora na symulowanej sesji z atestacją podanego kanału. */
+/** Funkcja dotyczy: host Operatora na symulowanej sesji z atestacją podanego kanału. */
 function hostOf(current: Simulated): OperatorHost & { calls: Array<[string, Record<string, unknown>, string | undefined]> } {
   const attestation = attestOperatorChannel("service-control");
   const calls: Array<[string, Record<string, unknown>, string | undefined]> = [];

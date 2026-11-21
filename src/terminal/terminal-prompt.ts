@@ -12,7 +12,7 @@
 
 import type { WakePort } from "../engine/turns.ts";
 
-/** Część interfejsu wiersza poleceń potrzebna do pytania z przerwaniem i odtworzenia wpisywanego tekstu. */
+/** Typ dotyczy: część interfejsu wiersza poleceń potrzebna do pytania z przerwaniem i odtworzenia wpisywanego tekstu. */
 interface PromptReader {
   readonly line: string;
   question(query: string, options: { signal: AbortSignal }): Promise<string>;
@@ -26,7 +26,7 @@ type Prompted =
   | { kind: "end" };
 
 /**
- * Czeka na wiersz wprowadzony przez Operatora, a gdy zdarzenia zadań w tle oczekują na obsługę,
+ * Funkcja czeka na wiersz wprowadzony przez Operatora, a gdy zdarzenia zadań w tle oczekują na obsługę,
  * przerywa pytanie, aby tura wynikająca z tych zdarzeń rozpoczęła się bez wiadomości Operatora;
  * tekst wpisany do chwili przerwania jest zwracany i odtwarzany przy kolejnym wywołaniu pytania.
  *
@@ -35,8 +35,7 @@ type Prompted =
  * @param query Tekst znaku zachęty prezentowany Operatorowi podczas oczekiwania na wiersz.
  * @param typed Tekst wpisany wcześniej, odtwarzany w wierszu wejścia po rozpoczęciu pytania.
  * @returns Rozstrzygnięcie oczekiwania: wprowadzony wiersz, sygnał wybudzenia albo koniec wejścia.
- * @remarks Funkcja subskrybuje źródło wybudzenia na czas oczekiwania i zwalnia subskrypcję po jego
- *   zakończeniu, a przerwane pytanie nie jest traktowane jako błąd.
+ * Funkcja subskrybuje źródło wybudzenia na czas oczekiwania i zwalnia subskrypcję po jego zakończeniu, a przerwane pytanie nie jest traktowane jako błąd.
  */
 async function promptOrWake(reader: PromptReader, wake: Pick<WakePort, "pending" | "subscribe"> | undefined, query: string, typed = ""): Promise<Prompted> {
   if (wake?.pending() === true) return { kind: "wake", typed };

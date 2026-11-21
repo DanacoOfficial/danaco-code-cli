@@ -68,7 +68,7 @@ function oneHourBetas(request: RecordedRequest): number {
   return betasOf(request).filter((beta) => beta === ONE_HOUR_BETA).length;
 }
 
-/** Tymczasowy katalog domowy z plikiem ustawień `danaco.settings.json`. */
+/** Funkcja dotyczy: tymczasowy katalog domowy z plikiem ustawień `danaco.settings.json`. */
 function homeWithSettings(settings: Row): string {
   home = mkdtempSync(join(tmpdir(), "danaco-cache-ttl-home-"));
   mkdirSync(join(home, ".danaco"), { recursive: true });

@@ -13,7 +13,7 @@
 import { defineGroup, readGroup } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
-/** Grupa zmiennych klienta SDK: wersja interfejsu, liczba ponowień i pokrewne ustawienia. */
+/** Stała dotyczy: grupa zmiennych klienta SDK: wersja interfejsu, liczba ponowień i pokrewne ustawienia. */
 const SDK = defineGroup("SDK", {
   API_VERSION: { kind: "string", fallback: "2023-06-01" },
   MAX_RETRIES: { kind: "number", fallback: 2 },
@@ -24,7 +24,7 @@ const SDK = defineGroup("SDK", {
   RETRY_JITTER_MAX: { kind: "number", fallback: 1 },
 });
 
-/** Grupa zmiennych pamięci podręcznej żądań: liczba punktów podziału i czasy ważności. */
+/** Stała dotyczy: grupa zmiennych pamięci podręcznej żądań: liczba punktów podziału i czasy ważności. */
 const CACHE = defineGroup("CACHE", {
   MAX_BREAKPOINTS: { kind: "number", fallback: 4 },
   TTL_SHORT: { kind: "string", fallback: "5m" },
@@ -32,13 +32,13 @@ const CACHE = defineGroup("CACHE", {
   SEGMENTS: { kind: "list", fallback: ["T0", "T1", "T2"] },
 });
 
-/** Grupa zmiennych uwierzytelniania, w tym maskowanie danych poufnych w dziennikach. */
+/** Stała dotyczy: grupa zmiennych uwierzytelniania, w tym maskowanie danych poufnych w dziennikach. */
 const AUTH = defineGroup("AUTH", {
   REDACT_LOGS: { kind: "boolean", fallback: true },
 });
 
 /**
- * Rozwiązana konfiguracja produktu zebrana z grup zmiennych SDK, pamięci podręcznej i
+ * Typ dotyczy: rozwiązana konfiguracja produktu zebrana z grup zmiennych SDK, pamięci podręcznej i
  * uwierzytelniania.
  */
 interface Config {

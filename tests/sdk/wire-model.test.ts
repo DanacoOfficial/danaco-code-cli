@@ -33,7 +33,7 @@ function userAuth(): AuthSource {
   return { usesTokenCache: false, path: async () => ({ kind: "danacoUser" as const, token: "U" }), invalidate() {} };
 }
 
-/** Funkcja sieciowa zapisująca treść i nagłówki żądań. */
+/** Funkcja dotyczy: funkcja sieciowa zapisująca treść i nagłówki żądań. */
 function capture(): { calls: Array<{ url: string; body: { model: string; system?: unknown }; headers: Headers }>; fetch: (url: string, init: RequestInit) => Promise<Response> } {
   const calls: Array<{ url: string; body: { model: string; system?: unknown }; headers: Headers }> = [];
   return {

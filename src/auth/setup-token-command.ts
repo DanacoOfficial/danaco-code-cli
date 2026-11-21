@@ -21,7 +21,7 @@ import { defaultBrowserAvailable, defaultOpenBrowser } from "./login-command.ts"
 import type { LoginCommandDeps } from "./login-command.ts";
 import { resolveUserCredential } from "./user-credential.ts";
 
-/** Opis użycia polecenia setup-token. */
+/** Stała dotyczy: opis użycia polecenia setup-token. */
 const SETUP_TOKEN_USAGE = [
   "Użycie: danaco-code setup-token [--no-browser]   wydaje długotrwały token do pracy bez człowieka",
   "        danaco-code setup-token --list           wypisuje wydane tokeny",

@@ -510,36 +510,15 @@ test("run_tool, side_question and account requests answer with an error when the
     forkRunner: async () => {
       throw new Error("fork failed");
     },
-    accounts: async () => {
-      throw new Error("accounts failed");
-    },
   });
   input.push(control("t1", { subtype: "run_tool", name: "Read", input: {} }));
   input.push(control("s1", { subtype: "side_question", question: "why" }));
-  input.push(control("a1", { subtype: "accounts_list" }));
   input.close();
   await done;
   const errors = rows.map((row) => (row.response as Row).error);
-  expect(errors).toHaveLength(3);
+  expect(errors).toHaveLength(2);
   expect(errors).toContain("tool runner failed");
   expect(errors).toContain("fork failed");
-  expect(errors).toContain("accounts failed");
-});
-
-test("account requests are answered through the accounts port", async () => {
-  const requests: unknown[] = [];
-  const { input, rows, done } = harness(replyOk, {
-    accounts: async (request) => {
-      requests.push(request);
-      return { ok: true, accounts: [], active: null };
-    },
-  });
-  input.push(control("a1", { subtype: "account_switch", account_id: "a" }));
-  input.close();
-  await done;
-  expect(requests).toEqual([{ type: "account_switch", account_id: "a" }]);
-  const answer = ((rows[0] as Row).response as Row).response as Row;
-  expect(answer).toEqual({ ok: true, accounts: [], active: null });
 });
 
 test("mcp_set_servers replaces the client servers and reports the changes", async () => {
@@ -894,22 +873,6 @@ test("the keep_alive timer is stopped when draining the turn queue rejects", asy
   input.push(user("hello"));
   input.close();
   await expect(done).rejects.toThrow("limits failed");
-  expect(counts).toEqual({ armed: 1, stopped: 1 });
-});
-
-test("the keep_alive timer is stopped when a pending tool request rejects", async () => {
-  const { clock, counts } = countingClock();
-  const { input, done } = harness(replyOk, {
-    clock,
-    config: keepAliveConfig,
-    accounts: async () => ({ ok: true, accounts: [], active: null }),
-    write: (text) => {
-      if (text.includes('"control_response"')) throw new Error("response write failed");
-    },
-  });
-  input.push(control("a1", { subtype: "account_switch", account_id: "a" }));
-  input.close();
-  await expect(done).rejects.toThrow("response write failed");
   expect(counts).toEqual({ armed: 1, stopped: 1 });
 });
 

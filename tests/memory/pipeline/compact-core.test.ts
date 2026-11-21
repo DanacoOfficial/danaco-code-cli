@@ -45,7 +45,7 @@ function summaryReply(text = SUMMARY): StreamReply {
   return { kind: "stream", blocks: [{ type: "text", text }] };
 }
 
-/** Odpowiedź z wywołaniem narzędzia o zajętości kontekstu `tokens`. */
+/** Funkcja dotyczy: odpowiedź z wywołaniem narzędzia o zajętości kontekstu `tokens`. */
 function toolUse(id: string, tokens: number, name = "Probe", input: Row = {}): StreamReply {
   return { kind: "stream", blocks: [{ type: "tool_use", id, name, input }], stop: "tool_use", startUsage: { input_tokens: tokens - 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } };
 }

@@ -41,7 +41,7 @@ interface AccountsAuth {
   url: string;
 }
 
-/** Uwierzytelnienie klienta: pojedyncza ścieżka logowania albo rejestr kont. */
+/** Typ dotyczy: uwierzytelnienie klienta: pojedyncza ścieżka logowania albo rejestr kont. */
 type ClientAuth = ResolvedAuth | AccountsAuth;
 
 /** Nazwy źródeł tokenu pochodzącego z magazynu z odświeżaniem; tylko dla nich działa reguła odświeżenia po 401. */
@@ -61,7 +61,7 @@ function authSourceFor(auth: ClientAuth): AuthSource {
   };
 }
 
-/** Migawka tożsamości klienta: rodzaj ścieżki, źródło i odcisk tokenu (nigdy sam token). */
+/** Typ dotyczy: migawka tożsamości klienta: rodzaj ścieżki, źródło i odcisk tokenu (nigdy sam token). */
 interface AuthIdentity {
   kind: ClientAuth["kind"];
   source: string;
@@ -69,7 +69,7 @@ interface AuthIdentity {
   url: string;
 }
 
-/** Odcisk sekretu do porównań: długość i prosty skrót wielomianowy znaków, bez treści sekretu. */
+/** Funkcja dotyczy: odcisk sekretu do porównań: długość i prosty skrót wielomianowy znaków, bez treści sekretu. */
 function fingerprint(secret: string): string {
   let hash = 0;
   for (let index = 0; index < secret.length; index += 1) hash = (hash * 31 + secret.charCodeAt(index)) >>> 0;
@@ -86,7 +86,7 @@ async function authIdentity(auth: ClientAuth): Promise<AuthIdentity> {
   return { kind: "token", source: auth.provider.source, fingerprint: fingerprint(await auth.provider.getToken()), url: auth.url };
 }
 
-/** Tor z rodzaju poświadczenia; dla rejestru kont z aktywnego konta. */
+/** Funkcja dotyczy: tor z rodzaju poświadczenia; dla rejestru kont z aktywnego konta. */
 async function authPathKind(auth: ClientAuth): Promise<AuthPathKind | undefined> {
   if (auth.kind !== "accounts") return pathKindForAuthKind(auth.kind);
   try {
@@ -120,7 +120,7 @@ interface ClientOptions {
   viaGateway?: boolean;
 }
 
-/** Klient potoku: transport, zasób wiadomości, dziennik i migawka tożsamości. */
+/** Typ dotyczy: klient potoku: transport, zasób wiadomości, dziennik i migawka tożsamości. */
 interface Client {
   transport: Transport;
   messages: Messages;
@@ -130,7 +130,7 @@ interface Client {
   baseUrl: string;
 }
 
-/** Nagłówki domyślne: x-danaco-*, własne operatora (bez autoryzacji), na końcu jawne. */
+/** Funkcja dotyczy: nagłówki domyślne: x-danaco-*, własne operatora (bez autoryzacji), na końcu jawne. */
 function defaultHeadersFor(
   keys: SectorKeys,
   explicit: Record<string, string | null> | undefined,

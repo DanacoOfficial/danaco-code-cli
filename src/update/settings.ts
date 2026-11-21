@@ -16,7 +16,7 @@ import { findApiBase } from "../api/endpoint.ts";
 import type { EnvSource } from "../config/env.ts";
 import { UpdateError } from "./errors.ts";
 
-/** Grupa zmiennych aktualizacji: adres, kanał, ścieżka manifestu oraz identyfikator klucza. */
+/** Stała dotyczy: grupa zmiennych aktualizacji: adres, kanał, ścieżka manifestu oraz identyfikator klucza. */
 const UPDATE = defineGroup("UPDATE", {
   URL: { kind: "optional" },
   CHANNEL: { kind: "string", fallback: "stable" },
@@ -28,7 +28,7 @@ const UPDATE = defineGroup("UPDATE", {
 });
 
 /**
- * Rozwiązana konfiguracja sektora aktualizacji. Pole `manifestUrl` jest nieokreślone, gdy nie
+ * Typ dotyczy: rozwiązana konfiguracja sektora aktualizacji. Pole `manifestUrl` jest nieokreślone, gdy nie
  * skonfigurowano ani adresu jawnego, ani adresu interfejsu; decyzję o błędzie podejmuje {@link requireManifestUrl}.
  */
 interface UpdateConfig {

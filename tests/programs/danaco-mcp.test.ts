@@ -104,13 +104,13 @@ test("a missing input file is reported without contacting the server", async () 
   expect(service.calls.length).toBe(before);
 });
 
-test("a wrong credential is refused with a message pointing to the access key command", async () => {
+test("a wrong credential is refused with a message pointing to the login command", async () => {
   const { registry, connectors } = await connect(service.url, "zly-klucz");
   expect(connectors.tools).toEqual([]);
   expect(registry.get("mcp__Danaco__ProgramsRun")).toBeUndefined();
   expect(connectors.servers[0]?.status).toBe("failed");
   expect(connectors.failures["Danaco"]).toContain("odrzucił poświadczenie użytkownika");
-  expect(connectors.failures["Danaco"]).toContain("danaco-code access-key");
+  expect(connectors.failures["Danaco"]).toContain("danaco-code login");
 });
 
 test("a missing credential yields a clear message with the login command and does not block the session", async () => {

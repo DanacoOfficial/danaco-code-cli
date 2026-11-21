@@ -93,14 +93,13 @@ test("an empty resource set yields a valid module with empty maps", async () => 
   expect(Object.keys(loaded.EMBEDDED_BINARY_RESOURCES)).toEqual([]);
 });
 
-test("the default patterns cover the plugins, guides, data, assistant files and gate configuration", () => {
+test("the default patterns cover the plugins, guides, data, and assistant files", () => {
   const paths = collectResources(REPOSITORY_SOURCES, RESOURCE_PATTERNS).map((entry) => entry.logicalPath);
   const has = (prefix: string): boolean => paths.some((path) => path.startsWith(prefix));
   expect(has("tools/native/plugins/")).toBe(true);
   expect(has("tools/native/vm/guides/")).toBe(true);
   expect(has("tools/native/programs/data/")).toBe(true);
   expect(has("tools/native/sub-assist/")).toBe(true);
-  expect(has("hooks/danaco/gate/required-")).toBe(true);
   expect(paths).toContain("tools/native/IMPORT.json");
 });
 

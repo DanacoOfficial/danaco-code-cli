@@ -49,8 +49,7 @@ test("configuration reads the extraction switches with defaults and clamps the t
 });
 
 test("the user memory directory lies in the configuration directory of the session home", () => {
-  expect(userMemoryDirectory(resolveMemoryConfig({}), "/home/operator")).toBe("/home/operator/.danaco/memory");
-  expect(userMemoryDirectory(resolveMemoryConfig({ DANACO_MEMORY_CONFIG_DIR_NAME: ".cfg" }), "/home/operator")).toBe("/home/operator/.cfg/memory");
+  expect(userMemoryDirectory(resolveMemoryConfig({}), "/home/operator/.danaco")).toBe("/home/operator/.danaco/memory");
 });
 
 test("/memory parses add with scope and type, forget and modes into a memory effect and lists instruction files", async () => {

@@ -14,7 +14,7 @@
 import { defineGroup } from "../config/index.ts";
 
 /**
- * Grupa konfiguracji umiejętności. Pole `DIRS` zawiera dodatkowe katalogi
+ * Stała dotyczy: grupa konfiguracji umiejętności. Pole `DIRS` zawiera dodatkowe katalogi
  * przeszukiwane poza katalogiem projektu i katalogiem użytkownika,
  * `DESCRIPTION_LIMIT` ogranicza długość opisu wczytywanego z nagłówka pliku,
  * `USER_DIR` wskazuje katalog umiejętności użytkownika, `PROJECT_DIR_NAME`

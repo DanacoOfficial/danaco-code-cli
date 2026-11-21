@@ -17,10 +17,10 @@ import type { EnvSource } from "./env.ts";
 
 // Klucz to docelowa zmienna Code CLI; lista to alternatywne nazwy zgodności uzupełniające ją
 // (pierwsza obecna wygrywa).
-/** Odwzorowanie zmiennych `DANACO_*` na zmienne starszych nazw uznawane jako źródło zastępcze. */
+/** Stała dotyczy: odwzorowanie zmiennych `DANACO_*` na zmienne starszych nazw uznawane jako źródło zastępcze. */
 const COMPAT: Record<string, readonly string[]> = {
   DANACO_ENGINE_TMPDIR: ["CLAUDE_CODE_TMPDIR"],
-  // Nadpisania podagenta spod nazw zgodności: model i limit równoległych podagentów.
+  // Pole dotyczy: nadpisania podagenta spod nazw zgodności: model i limit równoległych podagentów.
   DANACO_AGENT_DEFAULT_MODEL: ["CLAUDE_CODE_SUBAGENT_MODEL"],
   DANACO_AGENTS_MAX_RUNNING: ["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"],
 };

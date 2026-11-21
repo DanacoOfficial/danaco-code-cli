@@ -46,7 +46,7 @@ interface ErrorReply {
 
 type StubReply = StreamReply | ErrorReply;
 
-/** Zarejestrowane żądanie: nagłówki małymi literami i treść JSON. */
+/** Typ dotyczy: zarejestrowane żądanie: nagłówki małymi literami i treść JSON. */
 interface RecordedRequest {
   index: number;
   path: string;
@@ -143,7 +143,7 @@ function blocksOf(content: unknown): Row[] {
   return Array.isArray(content) ? (content as Row[]) : [];
 }
 
-/** Wszystkie znaczniki `cache_control` żądania w kolejności: żądanie, narzędzia, system, wiadomości. */
+/** Funkcja dotyczy: wszystkie znaczniki `cache_control` żądania w kolejności: żądanie, narzędzia, system, wiadomości. */
 function cacheMarkers(body: Row): CacheMarker[] {
   const markers: CacheMarker[] = [];
   if (body["cache_control"] !== undefined) markers.push({ where: "request", index: 0, block: 0, control: body["cache_control"] as Row });

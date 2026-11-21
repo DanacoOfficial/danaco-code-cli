@@ -13,7 +13,7 @@ import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
 /**
- * Definicja grupy zmiennych środowiskowych ENGINE wraz z wartością domyślną każdej zmiennej.
+ * Stała dotyczy: definicja grupy zmiennych środowiskowych ENGINE wraz z wartością domyślną każdej zmiennej.
  * Grupa obejmuje wybór modelu po stronie klienta, limity tokenów i tur, prompt bazowy, lokalizację
  * sesji, parametry wznawiania przerwanej tury oraz parametry dziennika żądań, doręczeń i kompakcji.
  */
@@ -41,7 +41,7 @@ const ENGINE = defineGroup("ENGINE", {
   // Wartość ujemna albo nieliczbowa daje limit godzinny, dlatego zmienna jest czytana jako tekst.
   RESUME_INTERRUPTED_TURN_MAX_AGE_MS: { kind: "string", fallback: "0" },
   REWIND_REQUEST_MAX_AGE_MS: { kind: "number", fallback: 1800000 },
-  // Dziennik żądań: zdarzenia tury (JSONL w katalogu sesji) do odtworzenia kosztu i przebiegu.
+  // Pole dotyczy: dziennik żądań: zdarzenia tury (JSONL w katalogu sesji) do odtworzenia kosztu i przebiegu.
   JOURNAL_FILE: { kind: "string", fallback: "events.jsonl" },
   JOURNAL_BACKEND: { kind: "string", fallback: "jsonl" },
   TOOL_RESULT_MAX_CHARS: { kind: "number", fallback: 100000 },
@@ -55,7 +55,7 @@ const ENGINE = defineGroup("ENGINE", {
 });
 
 /**
- * Znormalizowany zestaw ustawień pętli rozmowy odczytany z grupy ENGINE. Pola liczbowe są już
+ * Typ dotyczy: znormalizowany zestaw ustawień pętli rozmowy odczytany z grupy ENGINE. Pola liczbowe są już
  * ograniczone do wartości dopuszczalnych, a pola opcjonalne przyjmują wartość undefined w razie
  * braku odpowiedniej zmiennej środowiskowej.
  */

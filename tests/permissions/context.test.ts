@@ -31,7 +31,7 @@ function fileReader(path: string): string | undefined {
   return read.ok ? read.value : undefined;
 }
 
-/** Stan zbudowany jak w punkcie wejścia: środowisko pełne z plikami projektu oraz środowisko operatora bez nich. */
+/** Funkcja dotyczy: stan zbudowany jak w punkcie wejścia: środowisko pełne z plikami projektu oraz środowisko operatora bez nich. */
 function launched(local: Workspace, env: EnvSource, host: Partial<GateHost> = {}): PermissionRuntime {
   const full = withLegacyEnv(resolveSettings({ DANACO_CODE_CONFIG_DIR: join(local.home, ".danaco"), ...env }, fileReader, local.cwd, join(local.home, ".danaco")));
   const trustedEnv = withLegacyEnv(resolveOperatorSettings({ DANACO_CODE_CONFIG_DIR: join(local.home, ".danaco"), ...env }, fileReader, join(local.home, ".danaco")));

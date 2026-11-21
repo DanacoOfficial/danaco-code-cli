@@ -17,7 +17,7 @@ import type { EnvSource } from "./env.ts";
 /** Ta stała zawiera nazwę katalogu konfiguracji projektu przeszukiwanego w drzewie katalogów. */
 const SETTINGS_DIRECTORY = ".danaco";
 
-/** Nazwa pliku ustawień odczytywanego z katalogów konfiguracji. */
+/** Stała dotyczy: nazwa pliku ustawień odczytywanego z katalogów konfiguracji. */
 const SETTINGS_FILE = "danaco.settings.json";
 
 /** Czytnik jest wstrzykiwany, aby moduł dało się testować bez dostępu do dysku. */
@@ -116,7 +116,7 @@ function resolveSettings(
   return mergeSettings(layer, env);
 }
 
-/** Środowisko i plik katalogu domowego, bez plików projektu. */
+/** Funkcja dotyczy: środowisko i plik katalogu domowego, bez plików projektu. */
 function resolveOperatorSettings(env: EnvSource, read: FileReader, userDirectory?: string): EnvSource {
   const paths = userDirectory ? [userDirectory + "/" + SETTINGS_FILE] : [];
   return mergeSettings(loadSettingsLayer(paths, read), env);

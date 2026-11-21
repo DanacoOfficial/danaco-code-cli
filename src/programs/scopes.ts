@@ -21,24 +21,24 @@ import type { Result } from "../shared/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { readProgramsMcp } from "./mcp-keys.ts";
 
-/** Stan zatwierdzenia serwera projektu: zatwierdzony, odrzucony, oczekujący albo wyłączony. */
+/** Typ dotyczy: stan zatwierdzenia serwera projektu: zatwierdzony, odrzucony, oczekujący albo wyłączony. */
 type ApprovalState = "approved" | "rejected" | "pending" | "disabled";
 
-/** Ustawienia zakresów projektu: listy serwerów włączonych i wyłączonych oraz przełącznik zatwierdzenia całego projektu. */
+/** Typ dotyczy: ustawienia zakresów projektu: listy serwerów włączonych i wyłączonych oraz przełącznik zatwierdzenia całego projektu. */
 interface ScopeSettings {
   enabledJsonServers: string[];
   disabledJsonServers: string[];
   enableAllProject: boolean;
 }
 
-/** Migawka decyzji zatwierdzenia dla katalogu projektu: zbiór nazw zatwierdzonych oraz zbiór nazw odrzuconych. */
+/** Typ dotyczy: migawka decyzji zatwierdzenia dla katalogu projektu: zbiór nazw zatwierdzonych oraz zbiór nazw odrzuconych. */
 interface ApprovalSnapshot {
   approved: ReadonlySet<string>;
   rejected: ReadonlySet<string>;
 }
 
 /**
- * Magazyn decyzji zatwierdzenia serwerów projektu udostępniający odczyt migawki oraz operacje
+ * Typ dotyczy: magazyn decyzji zatwierdzenia serwerów projektu udostępniający odczyt migawki oraz operacje
  * zatwierdzenia, odrzucenia i wyzerowania decyzji dla wskazanego katalogu projektu.
  */
 interface ApprovalStore {
@@ -175,14 +175,13 @@ function expandHome(path: string, home: string): string {
 }
 
 /**
- * Wyznacza ścieżkę magazynu decyzji zatwierdzenia na podstawie konfiguracji, rozwijając przedrostek
+ * Funkcja wyznacza ścieżkę magazynu decyzji zatwierdzenia na podstawie konfiguracji, rozwijając przedrostek
  * katalogu domowego.
  *
  * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest ścieżka magazynu.
  * @param home Ścieżka katalogu domowego używana do rozwinięcia przedrostka; domyślnie katalog domowy konta.
  * @returns Bezwzględna ścieżka pliku magazynu decyzji zatwierdzenia.
- * @throws DanacoError o kodzie PROGRAMS_HOME_UNAVAILABLE, gdy ścieżka zaczyna się od tyldy, a katalog
- *   domowy jest niedostępny; komunikat wskazuje zmienną, w której podaje się ścieżkę bezwzględną.
+ * @throws DanacoError o kodzie PROGRAMS_HOME_UNAVAILABLE, gdy ścieżka zaczyna się od tyldy, a katalog domowy jest niedostępny; komunikat wskazuje zmienną, w której podaje się ścieżkę bezwzględną.
  */
 function approvalStorePath(env: EnvSource, home: string = homedir()): string {
   const configured = readProgramsMcp(env).APPROVALS_STORE;

@@ -23,7 +23,7 @@ import { PERMISSION } from "./keys.ts";
 import type { FileSystemPort, FsEntryKind, FsError, FsErrorCode, RuleSource } from "./types.ts";
 
 /**
- * Dane wejściowe do wyznaczenia położenia plików ustawień. Pole `env` dostarcza źródło zmiennych
+ * Typ dotyczy: dane wejściowe do wyznaczenia położenia plików ustawień. Pole `env` dostarcza źródło zmiennych
  * konfiguracji, pole `cwd` katalog roboczy, pole `home` katalog domowy, a pole `projectRoot`
  * opcjonalny korzeń projektu; jego brak oznacza katalog roboczy.
  */
@@ -35,7 +35,7 @@ interface SourceInput {
 }
 
 /**
- * Położenia plików warstw ustawień. Pola `user`, `project` i `local` wskazują pliki warstwy
+ * Typ dotyczy: położenia plików warstw ustawień. Pola `user`, `project` i `local` wskazują pliki warstwy
  * użytkownika, projektu i lokalnej, pole `flag` opcjonalny plik wskazany przez konfigurację, a pola
  * `managed` i `managedDropInDir` opcjonalną warstwę polityki; ich brak oznacza brak warstwy polityki.
  */
@@ -48,7 +48,7 @@ interface SettingsLocations {
   managedDropInDir?: string;
 }
 
-/** Nazwa zmiennej launchera wskazującej plik ustawień zarządzanych sesji. */
+/** Stała dotyczy: nazwa zmiennej launchera wskazującej plik ustawień zarządzanych sesji. */
 const MANAGED_SOURCE_VARIABLE = "DANACO_MANAGED_SOURCE";
 
 const NOT_FOUND_CODES: ReadonlySet<string> = new Set(["ENOENT", "ENOTDIR"]);
@@ -70,11 +70,10 @@ function managedPointer(env: EnvSource): string | undefined {
 }
 
 /**
- * Wyznacza położenia plików warstw ustawień na podstawie danych wejściowych. Względne wskazanie
+ * Funkcja wyznacza położenia plików warstw ustawień na podstawie danych wejściowych. Względne wskazanie
  * polityki nie daje położenia, ponieważ zależałoby od katalogu roboczego.
  *
- * @param input Dane wejściowe obejmujące zmienne konfiguracji, katalogi oraz opcjonalny korzeń
- *   projektu.
+ * @param input Dane wejściowe obejmujące zmienne konfiguracji, katalogi oraz opcjonalny korzeń projektu.
  * @returns Położenia plików warstw ustawień.
  */
 function settingsLocations(input: SourceInput): SettingsLocations {
@@ -166,7 +165,7 @@ function entryKindOf(path: string): FsEntryKind {
   return stats.isDirectory() ? "directory" : "other";
 }
 
-/** Jedyna implementacja portu systemu plików operująca na dysku z zapisem atomowym. */
+/** Stała dotyczy: jedyna implementacja portu systemu plików operująca na dysku z zapisem atomowym. */
 const nodeFileSystem: FileSystemPort = {
   readText: (path) => attempt(path, () => readRegularFile(path)),
   writeText: (path, text) => attempt(path, () => writeTextAtomic(path, text)),

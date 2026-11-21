@@ -128,7 +128,7 @@ function gitRootOf(start: string): string | undefined {
   }
 }
 
-/** Ścieżka z pierwszego wiersza `<klucz>: <ścieżka>` pliku, względem jego katalogu. */
+/** Funkcja dotyczy: ścieżka z pierwszego wiersza `<klucz>: <ścieżka>` pliku, względem jego katalogu. */
 function pointer(file: string, prefix: string): string {
   const text = readFileSync(file, "utf8").trim();
   return resolve(dirname(file), text.startsWith(prefix) ? text.slice(prefix.length).trim() : text);
