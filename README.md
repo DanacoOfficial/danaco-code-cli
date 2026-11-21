@@ -22,7 +22,7 @@ Danaco Code jest agentowym środowiskiem programistycznym przeznaczonym do pracy
 ## Zasady
 
 - Konfiguracja pozostaje wyłącznie w przestrzeni nazw `DANACO_*` i jest odczytywana w grupach (`DANACO_CODE_CLI_<GRUPA>`, `DANACO_<GRUPA>_<KLUCZ>`). Nagłówki `anthropic-*` występują wyłącznie w wywołaniu kierowanym do usługi nadrzędnej.
-- Przydział modeli następuje przez krótkie oznaczenia na bramie `127.0.0.1:18480`. Surowe nazwy modeli nie występują ani w kodzie, ani w interfejsie.
+- Żądania modeli, programy Danaco, przekazywanie plików i komponenty trafiają wyłącznie do jednego interfejsu danaco-code, którego adres jest wartością produktu (`DANACO_CODE_API_URL` nadpisuje ją dla administratora i testów); każde żądanie niesie token użytkownika Danaco. Surowe nazwy modeli nie występują ani w kodzie, ani w interfejsie.
 - Potok API oraz uwierzytelnianie auth-tokenem stanowią niezmiennik bajtowy. Jedynym rozszerzeniem potoku jest inteligentny podział prompt-cache na segmenty: stabilny, pośredni i zmienny.
 - Kod nie zawiera wartości zakodowanych na stałe; wszystkie wartości pochodzą z konfiguracji i podlegają edycji.
 
@@ -35,14 +35,14 @@ Rdzeń i potok:
 - `sdk/` — klient Danaco Agent SDK: transport z ponowieniami i limitem czasu, dekoder SSE, akumulator wiadomości strumienia, obsługa nagłówków oraz kanoniczna serializacja treści, która zachowuje niezmiennik bajtowy prefiksu pamięci podręcznej.
 - `core/` — rdzeń sesji: katalog modeli, wycena i księga kosztów, okno kontekstu wraz z kompaktacją, dziennik żądań, magazyn treściowo-adresowany, szyna zdarzeń oraz graf derywacji sesji.
 - `cache/` — inteligentny podział prompt-cache: rozmieszczanie znaczników, polityka czasu życia 5 minut oraz 1 godziny, księga oszczędności, segmenty stabilny, pośredni i zmienny oraz hak żądania.
-- `auth/` — poświadczenia i auth-token: OAuth PKCE, dostawca tokenu z odświeżaniem, magazyn z prawami `0600`, redakcja sekretów oraz poświadczenie sesji bramy.
+- `auth/` — logowanie użytkownika Danaco: logowanie urządzenia (`login`, `logout`, `status`), długotrwałe tokeny (`setup-token`), klucz dostępu (`access-key`), magazyn poświadczeń w magazynie kluczy systemu albo w zaszyfrowanym pliku oraz odnawianie tokenu przed wygaśnięciem.
 - `config/` — rejestr zmiennych środowiskowych w grupach `DANACO_*` wraz z walidacją i inspekcją.
 - `shared/` — elementy wspólne: `Result`, zegar, identyfikatory, zdarzenia, mechanizm backoff, zapis atomowy oraz blokada pliku.
 
 Sterowanie i bezpieczeństwo:
 
 - `permissions/` — bramka uprawnień: tryby (`default`, `plan`, `acceptEdits`, `dontAsk`, `auto`, `bypassPermissions` oraz wewnętrzny `bubble`, z aliasem `manual`), reguły ze specyfikatorem pochodzące z warstw ustawień, zakres katalogów, narzędzia MCP, klasyfikator bezpieczeństwa i tryb auto, a także aktualizacje oraz sugestie. Opis szczegółowy zawiera `docs/permissions.md`.
-- `hooks/` — framework hooków oraz katalog wbudowanych hooków Danaco (`dcc_*`) wraz z ich obsługą.
+- `hooks/` — ogólny system hooków: dyspozytor, rejestr oraz hooki użytkownika i projektu z plików ustawień (`danaco.settings.json`, klucz `hooks`).
 - `plan/` — tryb planu wymagający akceptacji operatora.
 - `memory/` — pamięć oraz instrukcje projektu w plikach `DANACO.md`.
 
@@ -55,8 +55,8 @@ Agenci i przepływ:
 Powłoka i integracje:
 
 - `engine/` — składanie sektorów w sesję: ustawienia, logowanie, klient API, narzędzia objęte kontrolą uprawnień, plan pamięci podręcznej, historia rozmowy oraz pętla tury.
-- `gateway/` — brama lokalna wbudowana w CLI: rejestr kont, pula z rotacją, limity, pomiar zużycia oraz dzienniki.
-- `launcher/` — rozruch: plik uruchomienia, profile, argumenty wiersza poleceń, katalog sesji, host poleceń rozpoczynających się od ukośnika oraz konfiguracja systemowa sesji.
+- `terminal/` — rozruch sesji terminala, host poleceń rozpoczynających się od ukośnika oraz odczyt wiersza z możliwością wybudzenia.
+- `api/` — adres interfejsu danaco-code, ścieżki usług z umowy oraz sesja Code CLI wobec interfejsu.
 - `service/` — tryb usługi: protokół NDJSON, żądania, wyniki, uprawnienia oraz sterowanie sesją.
 - `commands/` — rejestr oraz wbudowane polecenia rozpoczynające się od ukośnika.
 - `skills/` — wczytywanie umiejętności z katalogów zawierających plik `SKILL.md` oraz narzędzie `Skill`.
@@ -68,7 +68,7 @@ Punktem wejścia jest `src/cli.ts`.
 
 ## Stan
 
-Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: uruchamia bramę lokalną, tworzy instancję Code CLI, montuje narzędzia w rejestrze, wiąże hooki, podłącza widok oraz polecenia rozpoczynające się od ukośnika, a także ustanawia połączenie MCP z programami Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem i obsługuje `--version`, tryby, polecenia rozpoczynające się od ukośnika oraz wznowienie poleceniem `--resume <id>`. Potok API konfiguruje sankcjonowaną tożsamość w pierwszym bloku `system` na torze subskrypcyjnym, zachowując niezmiennik bajtowy, oraz egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony z jednym znanym wyjątkiem: scenariusz „session scenario” w `tests/hooks/work-mode/event-wiring.test.ts` zależy od środowiska uruchomienia i może zakończyć się niepowodzeniem.
+Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Punkt wejścia `src/cli.ts` startuje bezpośrednio: loguje użytkownika Danaco (`login`, `logout`, `status`, `setup-token`, `access-key`), tworzy sesję, montuje narzędzia w rejestrze, wiąże hooki użytkownika, podłącza widok oraz polecenia rozpoczynające się od ukośnika i ustanawia połączenie MCP z programami Danaco przez interfejs danaco-code. Obsługuje `--version`, tryb wydruku, tryb usługi oraz wznowienie poleceniem `--resume <id>`. Adres interfejsu danaco-code jest dziś pusty, więc Code CLI zgłasza komunikat „brak adresu interfejsu danaco-code (do dokończenia)” (opis w `docs/api-address.md`).
 
 ## Wymagania
 
@@ -95,7 +95,9 @@ Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Wszyst
 | Dokument | Zakres |
 |---|---|
 | `docs/installation.md` | instalacja, plik wykonywalny per system i komponenty |
-| `docs/access-key.md` | uwierzytelnianie kluczem dostępu konta Danaco, kody 401, 402 i 403 |
+| `docs/login.md` | logowanie użytkownika Danaco: login, logout, status, setup-token, access-key, magazyn poświadczeń |
+| `docs/api-address.md` | jeden adres interfejsu danaco-code, ścieżki usług z umowy i stan „do dokończenia” |
+| `docs/hooks.md` | hooki użytkownika i projektu z plików ustawień |
 | `docs/self-update.md` | samoaktualizacja i kanał wydań |
 | `docs/execution-targets.md` | cele wykonania: lokalny, SSH z kaskadą i chmura Danaco |
 | `docs/virtual-machines.md` | maszyny wirtualne lokalne i migawki |

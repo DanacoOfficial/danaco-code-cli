@@ -1,14 +1,14 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: host-literals (kontrola CI niezależności od hosta).
-// Odpowiedzialność: test przeszukuje wszystkie pliki tekstowe katalogu src (kod, pliki .json i .md,
-//   moduły generowane) i kończy się błędem, gdy znajdzie literał ścieżki serwera Danaco. Jedynym
-//   wyjątkiem są wartości domyślne slotów w pliku host-slots.ts, oznaczone jawnie znacznikiem
-//   `host-slot-default` w tym samym wierszu. Drugi zestaw testów sprawdza sam mechanizm kontroli na
+// Moduł: host-literals (kontrola CI niezależności od środowiska uruchomienia).
+// Odpowiedzialność: test przeszukuje wszystkie pliki tekstowe katalogów src (kod, pliki .json i .md,
+//   moduły generowane) i docs oraz katalog scripts i kończy się błędem, gdy znajdzie jakąkolwiek
+//   ścieżkę albo nazwę hosta środowiska, w którym Code CLI powstaje. Kontrola nie dopuszcza żadnych
+//   wyjątków ani znaczników wyłączających. Drugi zestaw testów sprawdza sam mechanizm kontroli na
 //   drzewie tymczasowym, żeby kontrola nie przestała wykrywać literałów po zmianie wzorca.
 // Zależności: moduły node:fs, node:os i node:path oraz bun:test.
 // Autor: Danaco Official — Danaco Agent.
-// Wersja: 1.1.0.
+// Wersja: 1.2.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
@@ -17,19 +17,40 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
-/** Stała dotyczy: wzorzec zabronionych literałów: korzenie danych obu serwerów Danaco. */
-const FORBIDDEN_LITERAL = /\/danaco-nexus|\/danaco-server/;
-/** Plik, w którym dopuszczone są wyłącznie oznaczone wartości domyślne slotów (ścieżka względna wobec src). */
-const SLOT_DEFAULTS_FILE = "hooks/danaco/host-slots.ts";
-/** Stała dotyczy: znacznik wiersza z jawnie dopuszczoną wartością domyślną slotu. */
-const SLOT_DEFAULT_MARKER = "host-slot-default";
-/** Katalog z kodem źródłowym Code CLI. */
-const SOURCES = join(import.meta.dir, "..", "..", "src");
+/**
+ * Stała zawiera wzorce zabronionych literałów: korzenie danych serwerów, katalog konfiguracji systemu,
+ * katalogi konfiguracji, programów, pamięci podręcznej i użytkowników serwera oraz nazwy hostów.
+ */
+const FORBIDDEN_LITERALS: readonly RegExp[] = [
+  /\/danaco-nexus/,
+  /\/danaco-server/,
+  /\/etc\/danaco/,
+  /danaco-config/,
+  /danaco-programs/,
+  /danaco-cache/,
+  /danaco-users/,
+  /danaco-nexus/,
+  /danaco-server/,
+  /danaco-kvm/,
+  /DANACO_NEXUS_HOST/,
+];
 
-/** Zwraca ścieżki wszystkich plików katalogu wraz z podkatalogami. */
+/** Stała zawiera katalogi repozytorium objęte kontrolą: kod, dokumentację i skrypty. */
+const CHECKED_DIRECTORIES = ["src", "docs", "scripts"];
+
+/** Ta stała zawiera ścieżkę katalogu głównego repozytorium. */
+const REPOSITORY = join(import.meta.dir, "..", "..");
+
+/** Funkcja zwraca ścieżki wszystkich plików katalogu wraz z podkatalogami. */
 function listFiles(directory: string): string[] {
   const files: string[] = [];
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+  let entries;
+  try {
+    entries = readdirSync(directory, { withFileTypes: true });
+  } catch {
+    return files;
+  }
+  for (const entry of entries) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) files.push(...listFiles(path));
     else if (entry.isFile()) files.push(path);
@@ -37,70 +58,79 @@ function listFiles(directory: string): string[] {
   return files.sort();
 }
 
-/** Czy zawartość jest tekstem: pliki binarne zawierają bajt zerowy i nie podlegają kontroli. */
+/** Funkcja sprawdza, czy zawartość jest tekstem: pliki binarne zawierają bajt zerowy i nie podlegają kontroli. */
 function isText(content: Buffer): boolean {
   return !content.includes(0);
 }
 
-/** Zwraca wiersze z zabronionym literałem w postaci `ścieżka:numer: treść`; wyjątkiem są oznaczone sloty. */
-function findViolations(root: string): string[] {
+/** Funkcja zwraca wiersze z zabronionym literałem w postaci `ścieżka:numer: treść`; kontrola nie ma wyjątków. */
+function findViolations(root: string, directories: readonly string[]): string[] {
   const violations: string[] = [];
-  for (const path of listFiles(root)) {
-    const content = readFileSync(path);
-    if (!isText(content)) continue;
-    const name = relative(root, path).split("\\").join("/");
-    const lines = content.toString("utf8").split("\n");
-    lines.forEach((line, index) => {
-      if (!FORBIDDEN_LITERAL.test(line)) return;
-      if (name === SLOT_DEFAULTS_FILE && line.includes(SLOT_DEFAULT_MARKER)) return;
-      violations.push(`${name}:${String(index + 1)}: ${line.trim().slice(0, 160)}`);
-    });
+  for (const directory of directories) {
+    for (const path of listFiles(join(root, directory))) {
+      const content = readFileSync(path);
+      if (!isText(content)) continue;
+      const name = relative(root, path).split("\\").join("/");
+      content
+        .toString("utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          if (FORBIDDEN_LITERALS.some((pattern) => pattern.test(line))) violations.push(`${name}:${index + 1}: ${line.trim().slice(0, 140)}`);
+        });
+    }
   }
   return violations;
 }
 
-let workspace: string;
+test("no file of src, docs and scripts names a path or a host of the environment the product is built in", () => {
+  expect(findViolations(REPOSITORY, CHECKED_DIRECTORIES)).toEqual([]);
+});
+
+let workDirectory = "";
 
 beforeEach(() => {
-  workspace = mkdtempSync(join(tmpdir(), "danaco-host-literals-"));
+  workDirectory = mkdtempSync(join(tmpdir(), "danaco-host-literals-"));
 });
 
 afterEach(() => {
-  rmSync(workspace, { recursive: true, force: true });
+  rmSync(workDirectory, { recursive: true, force: true });
 });
 
-function place(relativePath: string, content: string | Uint8Array): void {
-  const path = join(workspace, ...relativePath.split("/"));
+function write(relativePath: string, content: string): void {
+  const path = join(workDirectory, relativePath);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content);
 }
 
-test("the sources contain no server path literal outside the marked slot defaults", () => {
-  expect(findViolations(SOURCES)).toEqual([]);
+test("the check reports every forbidden literal with the file and the line", () => {
+  write("src/a.ts", "const root = '/danaco-nexus/dane';\nconst ok = 1;\n");
+  write("docs/b.md", "Konfiguracja leży w /etc/danaco/plik.\n");
+  write("scripts/c.ts", "const host = 'danaco-kvm-01';\n");
+  expect(findViolations(workDirectory, CHECKED_DIRECTORIES)).toEqual([
+    "src/a.ts:1: const root = '/danaco-nexus/dane';",
+    "docs/b.md:1: Konfiguracja leży w /etc/danaco/plik.",
+    "scripts/c.ts:1: const host = 'danaco-kvm-01';",
+  ]);
 });
 
-test("a literal is detected in code, JSON and Markdown files", () => {
-  place("a/code.ts", 'const path = "/danaco-nexus/data";\n');
-  place("b/config.json", '{ "root": "/danaco-server/projects" }\n');
-  place("c/guide.md", "Katalog `/danaco-nexus/danaco-programs` zawiera programy.\n");
-  place("d/clean.ts", 'const path = join(home, "data");\n');
-  const found = findViolations(workspace).map((line) => line.split(":").slice(0, 2).join(":"));
-  expect(found).toEqual(["a/code.ts:1", "b/config.json:1", "c/guide.md:1"]);
+test("every pattern of the list detects its literal", () => {
+  const samples = ["/danaco-nexus/x", "/danaco-server/x", "/etc/danaco/x", "danaco-config", "danaco-programs", "danaco-cache", "danaco-users", "danaco-nexus", "danaco-server", "danaco-kvm-2", "DANACO_NEXUS_HOST"];
+  expect(samples).toHaveLength(FORBIDDEN_LITERALS.length);
+  samples.forEach((sample, index) => {
+    write(`src/f${index}.txt`, `wartość ${sample}\n`);
+  });
+  expect(findViolations(workDirectory, ["src"])).toHaveLength(samples.length);
 });
 
-test("only a marked line in the slot defaults file is allowed", () => {
-  place(
-    SLOT_DEFAULTS_FILE,
-    ['const A = "/danaco-nexus"; // host-slot-default', 'const B = "/danaco-server";', "const C = 1;"].join("\n"),
-  );
-  place("other/slots.ts", 'const A = "/danaco-nexus"; // host-slot-default\n');
-  const found = findViolations(workspace).map((line) => line.split(":").slice(0, 2).join(":"));
-  expect(found).toEqual([`${SLOT_DEFAULTS_FILE}:2`, "other/slots.ts:1"]);
+test("no marker excuses a forbidden literal and the generated modules are checked as well", () => {
+  write("src/generated/modul.ts", "export const x = '/danaco-server/dane'; // host-slot-default\n");
+  expect(findViolations(workDirectory, ["src"])).toEqual(["src/generated/modul.ts:1: export const x = '/danaco-server/dane'; // host-slot-default"]);
 });
 
-test("binary files are skipped", () => {
-  place("a/data.bin", Buffer.from([0x2f, 0x64, 0x61, 0x6e, 0x61, 0x63, 0x6f, 0x2d, 0x6e, 0x65, 0x78, 0x75, 0x73, 0x00]));
-  expect(findViolations(workspace)).toEqual([]);
+test("files with a zero byte are skipped and files without literals pass", () => {
+  writeFileSync(join(workDirectory, "binary.bin"), Buffer.from([0, 47, 100, 97, 110, 97, 99, 111, 45, 110, 101, 120, 117, 115]));
+  write("src/clean.ts", "export const adres = 'https://example.test';\n");
+  expect(findViolations(workDirectory, ["src"])).toEqual([]);
 });
 
 // -----------------------------------------------------------------------------
