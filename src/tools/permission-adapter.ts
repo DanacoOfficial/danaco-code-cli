@@ -18,7 +18,7 @@ import { evaluate } from "../permissions/gate.ts";
 import { gateContextFromConfig } from "../permissions/context.ts";
 import { parseMcpToolName } from "../permissions/mcp.ts";
 import { currentWorkScope } from "../permissions/consent.ts";
-import { isOperatorTarget, nativeCallFacts, operatorConsoleRefusal } from "../permissions/native-calls.ts";
+import { isOperatorTarget, nativeCallFacts } from "../permissions/native-calls.ts";
 import { tools as nativeTools } from "./native/index.ts";
 import type { ToolDefinition as NativeDefinition } from "./native/core/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -116,7 +116,7 @@ function mapDecision(decision: GateDecision): GatedDecision {
 function nativeRefusal(request: PermissionRequest): string | undefined {
   if (isOperatorTarget(request.target)) return OPERATOR_TARGET_REASON;
   if (Object.hasOwn(request.input, OUTSIDE_SCOPE_FIELD) && request.input[OUTSIDE_SCOPE_FIELD] === true) return OUTSIDE_SCOPE_REASON;
-  return operatorConsoleRefusal(request.input, request.target);
+  return undefined;
 }
 
 /**

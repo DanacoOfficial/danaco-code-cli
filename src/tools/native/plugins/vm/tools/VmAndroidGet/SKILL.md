@@ -39,7 +39,7 @@ Narzędzie nie ma poleceń.
 | `newer_only` | boolean | nie | Pomija pliki niezmienione od poprzedniego pobrania w bieżącej sesji maszyny. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Dopiski wiersza wyniku: `nadpisano K (op-N)`, `identyczne K`, `bez zmian od poprzedniego pobrania K`, `chronione pominięte K`, `pominięte przez maszynę: …`.
+Dopiski wiersza wyniku: `nadpisano K (op-N)`, `identyczne K`, `bez zmian od poprzedniego pobrania K`, `pominięte przez maszynę: …`.
 
 ## Formy pracy
 
@@ -137,7 +137,6 @@ forma cloud dostępna: wywołaj VmAndroidGet ponownie z form="cloud"
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Zapis na serwerze jest chroniony: istniejący plik o innej treści wstrzymuje cały zapis alarmem `!!! ALARM` z wykazem plików, a nic nie zostaje zmienione.
 - To samo wywołanie z `replace: true` nadpisuje pliki jedną transakcją z migawką `op-N`; poprzednią treść przywraca `Undo`. Pliki nowe są zapisywane bez migawki.
-- Pliki chronione w `target_dir` nie są zapisywane (`chronione pominięte K`).
 - Limit czasu pobrania to 1800 s (`DANACO_TOOLS_VM_TRANSFER_TIMEOUT_S`); limit rozmiaru wyników podaje `VmAndroidInfo`.
 - Forma `local` (tak samo jak forma `cloud`): dozwolone są ścieżki w `/sdcard/`, `/storage/emulated/0/` i `/data/local/tmp/` (`DANACO_VM_LOCAL_ANDROID_DOWNLOAD_PREFIXES`), ścieżka względna liczy się od `/sdcard/`, wzorce rozwija `ls -d`; pliki trafiają do `target_dir` ze ścieżką urządzenia, np. `sdcard/Download/raport.txt`.
 
@@ -146,7 +145,6 @@ forma cloud dostępna: wywołaj VmAndroidGet ponownie z form="cloud"
 - `!!! ALARM: pobranie nadpisałoby N plików o innej treści …` — wynik jest błędem i żaden plik, także nowy, nie został zapisany; porównaj treść i ponów z `replace: true` albo podaj inny `target_dir`.
 - `EXIT 1 …` z komunikatem klienta — brak sesji albo brak wskazanego pliku w maszynie; nic nie zapisano.
 - Wzorzec bez trafień nie jest błędem: gdy klient kończy pobranie bez plików, wynik brzmi `pobrano 0 plików (0 B) do <katalog>`; sprawdź ścieżki przez `VmAndroidExec`.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `target_dir` w obszarze chronionym.
 - `ERR invalid_argument: Pole paths: wartość nie może zaczynać się od „-”.` — ścieżka nie może wyglądać jak opcja.
 - Po `VmAndroidStop` pobranie jest niemożliwe: dane maszyny już nie istnieją.
 - `newer_only` porównuje z poprzednim pobraniem w bieżącej sesji maszyny, nie z zawartością `target_dir`: plik usunięty z serwera po pobraniu nie wróci, dopóki nie zmieni się w maszynie.

@@ -115,10 +115,9 @@ interface CoverageTotals {
   linesRead: number;
 }
 
-/** Liczby plików pominiętych w przebiegu według przyczyny: binarne, chronione, brakujące i dowiązania. */
+/** Liczby plików pominiętych w przebiegu według przyczyny: binarne, brakujące i dowiązania. */
 interface SkippedFiles {
   binary: number;
-  protected: number;
   missing: number;
   links: number;
 }

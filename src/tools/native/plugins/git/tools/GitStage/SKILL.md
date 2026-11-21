@@ -157,7 +157,7 @@ usunięto wpis schowka: On work: eksperyment z wersją | kopia: refs/danaco/tras
 - Nic nie ginie: `restore` przed odrzuceniem zmian tworzy punkt kontrolny (`cp-N` w wyniku) i daje się cofnąć przez `Undo`; usunięty wpis schowka zostaje w koszu odwołań pod `refs/danaco/trash/stash-<skrót>` i stosuje go `stash_apply` ze skrótem.
 - `add` i `unstage` zmieniają wyłącznie indeks; odwraca je polecenie przeciwne.
 - Polecenia zmieniające są odrzucane na gałęzi chronionej (`main`, `master`, `release/*`); działają przy odłączonym HEAD i w trakcie scalania, bo `add` oznacza konflikt jako rozwiązany.
-- Pliki z poświadczeniami i ścieżki chronione nie trafiają do indeksu ani schowka: `add` ze wskazaniem takiego pliku kończy się błędem (`ERR protected_path` albo `ERR permission`), `stash_push` pomija je (`pominięte polityką N`), a `list` nie pokazuje ich fragmentów (`ukryte polityką N`).
+- Pliki z poświadczeniami nie trafiają do indeksu ani schowka: `add` ze wskazaniem takiego pliku kończy się błędem (`ERR permission`), `stash_push` pomija je (`pominięte polityką N`), a `list` nie pokazuje ich fragmentów (`ukryte polityką N`).
 
 ## Pułapki i typowe błędy
 
@@ -176,7 +176,7 @@ Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytoriu
 - `ERR no_match: Brak zmian we wskazanych ścieżkach.` / `Brak zmian do odłożenia.` / `Brak zmian roboczych do odrzucenia we wskazanym zakresie.` — nie ma czego przenieść.
 - `ERR not_found: Nie ma wpisu schowka stash@{0}. Wykaz: GitStage action=stash_list.` — schowek pusty; wykaz daje `stash_list`, usunięte wpisy `GitBranch` z `trash_list`.
 - `ERR not_found: Rewizja … nie jest wpisem schowka.` — `stash_drop` przyjmuje wyłącznie wpis obecny w schowku (kopię z kosza odwołań przyjmuje tylko `stash_apply`); `ERR plan_stale: Wpisu nie ma już w schowku; plan utracił ważność.` — wpis usunięto między podglądem a wykonaniem.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` albo `ERR permission: Polityka zabrania rewizji plików z poświadczeniami i ścieżek chronionych: …` — `add` wskazuje plik z poświadczeniami (np. `.env`).
+- `ERR permission: Polityka zabrania rewizji plików z poświadczeniami: …` — `add` wskazuje plik z poświadczeniami (np. `.env`).
 - `ERR no_match: Zakres wierszy nie obejmuje żadnego wiersza zmiany we fragmencie pliku …` — dopisek `@…` wskazuje wyłącznie wiersze kontekstu; `ERR invalid_argument: Wybór wierszy dotyczy plików zmienionych; plik nowy albo usuwany wskaż całym fragmentem: …` — wybór wierszy w pliku nowym albo usuwanym.
 
 ## Narzędzia powiązane

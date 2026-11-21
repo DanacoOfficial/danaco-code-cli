@@ -38,13 +38,6 @@ const PERMISSION = defineGroup("PERMISSION", {
   MANAGED_DROPIN_DIR_NAME: { kind: "string", fallback: "managed-settings.d" },
   SETTINGS_MAX_BYTES: { kind: "number", fallback: 1048576 },
   TRUSTED_PROJECT_ROOTS: { kind: "list", fallback: [] },
-  PROTECTED_PATHS: {
-    kind: "list",
-    fallback: [
-      ".git", ".danaco", ".vscode", ".idea", ".husky", ".cargo", ".devcontainer", ".yarn", ".mvn", ".gitconfig", ".gitmodules",
-      ".bashrc", ".bash_profile", ".zshrc", ".zprofile", ".profile",
-    ],
-  },
   EDIT_TOOLS: { kind: "list", fallback: ["Write", "Edit", "MultiEdit", "NotebookEdit"] },
   SHELL_TOOLS: { kind: "list", fallback: ["Bash"] },
   SHELL_CWD_FIELDS: { kind: "list", fallback: ["cwd"] },

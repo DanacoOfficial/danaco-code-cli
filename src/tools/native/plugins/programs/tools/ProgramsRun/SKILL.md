@@ -227,7 +227,7 @@ stan.json 21 B
 - `ERR results_exist: Katalog wyników … zawiera N poz.` — podaj `replace: true` albo inny `results_dir`.
 - `ERR not_found: Nie ma plików wejściowych: …` — ścieżka względna jest liczona od katalogu roboczego wywołania.
 - `ERR waiting_command: Polecenie czekające (…) jest odrzucane.` — usuń czekanie z polecenia.
-- `ERR outside_assignment`, `ERR protected_path`, `ERR permission_denied`, `ERR command_rejected` — program spoza przydziału profilu, plik chroniony, brak zgody, polecenie odrzucone przez strażnicę terminala.
+- `ERR outside_assignment`, `ERR permission_denied`, `ERR command_rejected` — program spoza przydziału profilu, brak zgody, polecenie odrzucone przez strażnicę terminala.
 - `BRAK oczekiwanych plików: …` przy `EXIT 0` to wynik z błędem.
 - Plik wejściowy to `$INPUT_DIR/nazwa`, nie `nazwa`: katalogiem bieżącym polecenia jest `$OUTPUT_DIR`.
 - Praca zdalna: `ERR nexus_unreachable`, `ERR stage_failed`; `UWAGA: pobranie wyników nie powiodło się` zostawia katalog roboczy.

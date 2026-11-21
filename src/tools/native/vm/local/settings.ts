@@ -18,7 +18,7 @@
 import { chmodSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { programsRoot } from "../../../../hooks/danaco/guards/host-slots.ts";
+import { programsRoot } from "../../../../hooks/danaco/host-slots.ts";
 import type { EnvSource } from "../../core/index.ts";
 import { LOCAL_PREFIX, readBranch } from "../branches.ts";
 import type { Branch } from "../branches.ts";

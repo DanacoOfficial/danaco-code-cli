@@ -49,7 +49,6 @@ interface TerminalRequest {
   mergeStderr: boolean;
   progress: RegExp | null;
   summary: RegExp[];
-  intended: string[];
   changedFiles: boolean;
   label: string;
   verbosity: "quiet" | "normal" | "verbose";
@@ -175,7 +174,6 @@ function parseRequest(input: Input, context: ToolContext, settings: TerminalSett
     cpuS: capped(count(input["max_cpu_s"]), settings.maxCpuS, "max_cpu_s", clamped),
     nice: Math.min(19, Math.max(count(input["nice"]), settings.nice)),
     clamped,
-    intended: listOf(input, "intended"),
     changedFiles: flagOf(input, "changed_files") ?? settings.changedFiles,
     label: labelOf(input),
     onError: input["on_error"] === "stop" ? "Stop" : "Continue",
@@ -223,13 +221,7 @@ function commonProperties(dialect: Dialect): Record<string, JsonSchemaProperty> 
       maxItems: 8,
       description: "Wyrażenia regularne, których ostatnie trafienia trafiają do wiersza stanu, przykład: [\"\\\\d+ pass\", \"\\\\d+ fail\"]. Domyślnie brak.",
     },
-    intended: {
-      type: "array",
-      items: { type: "string" },
-      maxItems: 50,
-      description: "Cele nadpisania albo porzucenia zmian wymienione w alarmie strażnicy, potwierdzone jako zamierzone; ich stan sprzed polecenia trafia do migawki cofanej przez Undo. Domyślnie brak.",
-    },
-    notify: { type: "string", enum: [...NOTIFY_MODES], description: "Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie, alarm strażnicy oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit)." },
+    notify: { type: "string", enum: [...NOTIFY_MODES], description: "Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit)." },
     timer_interval_s: { type: "integer", minimum: 1, maximum: 86_400, description: "Okres zdarzeń stanu tego polecenia w sekundach po przekroczeniu progu długiego zadania, w granicach ustawionych przez Operatora (domyślnie od 10 do 600). Domyślnie okres Operatora (60)." },
     changed_files: { type: "boolean", description: "Dodaje wykaz plików repozytorium git zmienionych przez polecenie. Domyślnie wartość DANACO_TOOLS_TERMINAL_CHANGED_FILES (false)." },
     verbosity: { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość wyniku: quiet (sam wiersz stanu przy powodzeniu), normal albo verbose (dodatkowo ścieżki plików wyjścia). Domyślnie normal." },

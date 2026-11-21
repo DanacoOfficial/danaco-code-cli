@@ -128,7 +128,7 @@ da5657e docs(readme): opisz mnożenie kalkulatora | pliki 1 +1 -1 | work
 - `ERR invalid_argument: Wymagane jest dokładnie jedno z pól: files (jawna lista plików) albo all=true.` — brak obu albo oba naraz.
 - `ERR invalid_argument: Nagłówek komunikatu nie spełnia Conventional Commits: "Poprawka".` — użyj `typ(zakres): temat`.
 - `ERR permission: Gałąź main jest chroniona polityką repozytorium.` — utwórz gałąź: `GitBranch` z `create` i `switch: true`.
-- `ERR permission: Polityka zabrania rewizji plików z poświadczeniami i ścieżek chronionych: .env.` — przy `all: true` dopisz plik do `.gitignore`; plik taki w `files` daje `ERR protected_path`.
+- `ERR permission: Polityka zabrania rewizji plików z poświadczeniami: .env.` — przy `all: true` dopisz plik do `.gitignore`; plik taki w `files` daje `ERR permission`.
 - `ERR no_match: Brak zmian do rewizji we wskazanym zakresie.` — pliki z `files` nie mają zmian; przy `all: true` błąd brzmi `Brak zmian do rewizji.`
 
 ## Pozostałe komunikaty błędów

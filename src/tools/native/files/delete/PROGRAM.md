@@ -34,7 +34,7 @@ MCP nie ma narzędzia usuwania; agent używa `rm` w `Bash`, które przenosi plik
 | alarm przed wykonaniem, gdy w innych plikach zostają odwołania do usuwanej pozycji | `pozostawione odwołania dają alarm i wstrzymują usunięcie do potwierdzenia` |
 | kontrola odwołań do plików modułów z wnętrza usuwanego katalogu, w podglądzie i w wyniku | `katalog: odwołanie do pliku z wnętrza usuwanego katalogu…` (`tests/sidecontent.test.ts`) |
 | kosz w katalogu sesji, przywracanie całości albo wybranych pozycji, wykaz kosza | `podgląd niczego nie usuwa…`, `przywrócenie wybranych pozycji, konflikt i wymuszenie` |
-| odmowa dla ścieżek chronionych, także wewnątrz usuwanego katalogu, oraz dla katalogu roboczego, katalogu sesji, danych git i punktów montowania | `ścieżki chronione i niedozwolone są odrzucane` |
+| odmowa dla katalogu roboczego, katalogu sesji i punktów montowania | `ścieżki niedozwolone są odrzucane` |
 | wzorce nazw i usuwanie dowiązania bez naruszenia celu | `wzorce nazw…`, `dowiązanie jest usuwane bez naruszenia celu` |
 | sterowanie Operatora: limity liczby plików i rozmiaru, katalogi dozwolone, wyłączenie kontroli odwołań | `limity Operatora…`, `kontrolę odwołań wyłącza parametr oraz ustawienie Operatora` |
 

@@ -154,13 +154,11 @@ test("permission-adapter: a question is deferred only in the step in which the r
   expect((await asking(request)).behavior).toBe("ask");
 });
 
-test("permission-adapter: operator targets, writes outside the write roots and the operator console are refused at every stage", async () => {
+test("permission-adapter: operator targets and writes outside the write roots are refused at every stage", async () => {
   const allowing = permissionFromGate(context, async () => ({ behavior: "allow", reason: { type: "mode", detail: "bypassPermissions" } }));
   expect(await allowing({ tool: "Work", sideEffects: "exec", input: { action: "pause" }, target: "operator:pause all" })).toMatchObject({ behavior: "deny", reasonType: "safetyCheck" });
   expect((await allowing({ tool: "Write", sideEffects: "write", input: { paths: ["/x"], outside_scope: true }, target: "/x" })).behavior).toBe("deny");
   expect((await allowing({ tool: "Write", sideEffects: "write", input: { paths: ["/x"], outside_scope: false }, target: "/x" })).behavior).toBe("allow");
-  expect((await allowing({ tool: "Bash", sideEffects: "exec", input: { command: "bun native/prompt-query/cli.ts add x" } })).behavior).toBe("deny");
-  expect((await allowing({ tool: "CronCreate", sideEffects: "exec", input: {}, target: "bun native/sub-assist/cli.ts status" })).behavior).toBe("deny");
   expect(nativeRefusal({ tool: "Bash", sideEffects: "exec", input: { command: "ls" } })).toBeUndefined();
 });
 
@@ -173,6 +171,5 @@ test("permission-adapter: the preview answers from the gate with the side effect
   });
   expect((await preview({ tool: "Bash", sideEffects: "exec", input: { command: "make" } })).behavior).toBe("ask");
   expect((await preview({ tool: "Work", sideEffects: "exec", input: { action: "list" } })).behavior).toBe("ask");
-  expect((await preview({ tool: "Bash", sideEffects: "exec", input: { command: "bun sub-assist/cli.ts x" } })).behavior).toBe("deny");
   expect(seen).toEqual([{ effects: "exec", hook: false }, { effects: "read", hook: false }]);
 });

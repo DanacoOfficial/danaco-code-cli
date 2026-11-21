@@ -144,7 +144,6 @@ function refusal(path: string, context: ToolContext, limits: DeleteLimits): stri
   if (home !== undefined && home !== "" && contains(path, realOrSelf(home))) return "katalog domowy albo jego katalog nadrzędny";
   if (contains(path, realOrSelf(context.cwd))) return "katalog roboczy albo jego katalog nadrzędny";
   if (contains(path, session) || contains(session, path)) return "katalog sesji";
-  if (basename(path) === ".git") return "dane repozytorium git";
   if (isMountPoint(path)) return "punkt montowania";
   if (limits.roots.length > 0 && !limits.roots.some((root) => contains(realOrSelf(root), path) && path !== realOrSelf(root))) return "ścieżka poza katalogami dozwolonymi przez Operatora";
   return null;
@@ -156,20 +155,18 @@ function kindOf(stat: Stats): TargetKind {
   return stat.isFile() ? "file" : "other";
 }
 
-/** Mierzy pozycję: liczba plików i bajtów w drzewie; ścieżka chroniona wewnątrz katalogu albo przekroczenie limitu przerywa podgląd. */
-function measure(path: string, context: ToolContext, limits: DeleteLimits): Target {
+/** Mierzy pozycję: liczba plików i bajtów w drzewie; przekroczenie limitu przerywa podgląd. */
+function measure(path: string, limits: DeleteLimits): Target {
   const stat = entry(path) as Stats;
   const target: Target = { path, kind: kindOf(stat), files: stat.isDirectory() ? 0 : 1, bytes: stat.isDirectory() ? 0 : stat.size };
   if (target.kind !== "directory") return target;
   const pending = [path];
-  let protectedCount = 0;
   while (pending.length > 0) {
     const directory = pending.pop() as string;
     for (const name of readdirSync(directory)) {
       const child = join(directory, name);
       const childStat = entry(child);
       if (childStat === null) continue;
-      if (context.guard.isProtected(child)) protectedCount += 1;
       if (childStat.isDirectory()) pending.push(child);
       else {
         target.files += 1;
@@ -178,7 +175,6 @@ function measure(path: string, context: ToolContext, limits: DeleteLimits): Targ
     }
     if (target.files > limits.maxEntries) throw new ToolError("too_large", "Katalog " + path + " zawiera ponad " + String(limits.maxEntries) + " plików.", "Usuń mniejsze części albo zwróć się do Operatora o zmianę limitu DANACO_TOOLS_FILES_DELETE_MAX_ENTRIES.");
   }
-  if (protectedCount > 0) throw new ToolError("protected_path", "Katalog " + path + " zawiera ścieżki chronione (" + String(protectedCount) + "); usunięcie całego katalogu jest niedozwolone.", "Wskaż pozycje katalogu pojedynczo, z pominięciem chronionych.");
   return target;
 }
 
@@ -215,7 +211,7 @@ function resolveInputs(inputs: readonly string[], context: ToolContext, limits: 
 function selectTargets(inputs: readonly string[], context: ToolContext, options: SelectionOptions): Selection {
   const { paths, missing } = resolveInputs(inputs, context, options.limits);
   if (missing.length > 0 && !options.skipMissing) throw new ToolError("not_found", "Brak ścieżek: " + missing.join(", ") + ".", "Popraw ścieżki albo użyj on_missing=skip.");
-  const targets = withoutNested(paths).map((path) => measure(path, context, options.limits));
+  const targets = withoutNested(paths).map((path) => measure(path, options.limits));
   const full = targets.filter((target) => target.kind === "directory" && !isEmptyDirectory(target));
   if (full.length > 0 && !options.recursive) throw new ToolError("recursive_required", "Katalog niepusty wymaga recursive=true: " + full.map((target) => target.path + " (plików " + String(target.files) + ")").join(", ") + ".");
   const files = targets.reduce((sum, target) => sum + target.files, 0);

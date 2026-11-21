@@ -2,12 +2,11 @@
 // -----------------------------------------------------------------------------
 // Moduł: waiting (sektor narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł rozpoznaje i odrzuca polecenia nieodpowiednie do uruchomienia na pierwszym
-//   planie: polecenia oczekujące na zdarzenie zewnętrzne, polecenia o nieustalonej statycznie nazwie
-//   programu oraz polecenia konsolowe zastrzeżone dla Operatora. Udostępnia także kontrolę polecenia
-//   realizowaną przez strażnicę programu terminal, gdy integrator ją podłączył.
+//   planie: polecenia oczekujące na zdarzenie zewnętrzne oraz polecenia o nieustalonej statycznie nazwie
+//   programu. Udostępnia także kontrolę polecenia realizowaną
+//   przez strażnicę programu terminal, gdy integrator ją podłączył.
 // Zależności: dialekt składni polecenia z modułu rozbioru wiersza polecenia, klasa błędu narzędzia i
-//   kontekst narzędzia z modułu kontraktu, funkcja składania kodu z modułu analizy kodu osadzonego
-//   oraz reguły poleceń oczekujących z modułu reguł oczekiwania.
+//   kontekst narzędzia z modułu kontraktu oraz reguły poleceń oczekujących z modułu reguł oczekiwania.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
@@ -16,7 +15,6 @@
 import type { CommandDialect } from "./cmdline.ts";
 import { ToolError } from "./contract.ts";
 import type { ToolContext } from "./contract.ts";
-import { foldCode } from "./embedded.ts";
 import { denyWaiting, inspectWaiting } from "./waitrules.ts";
 import type { WaitingOptions } from "./waitrules.ts";
 
@@ -47,31 +45,16 @@ function rejectWaitingCommand(command: string, dialect: CommandDialect = "bash",
   denyWaiting(command, dialect, options);
 }
 
-const OPERATOR_PROGRAM = /prompt[-_]?(?:query|q[\w-]*[*?\]}]|[*?[{])|sub[-_]?(?:assist|a[\w-]*[*?\]}]|[*?[{])/i;
-const CONSOLE_FILE = /\bcli(?:\.ts)?\b|\bcl[*?[][\w*?[\]{}.]*|\bc[*?[{][\w*?[\]{}]*\.ts\b|(?:^|[\s/])[*?[][\w*?[\]{}]*\.ts\b/;
-
-/**
- * Odmawia uruchomienia poleceń konsolowych Operatora (`prompt-query/cli.ts`, `sub-assist/cli.ts`): kolejką
- * i asystentami bocznymi steruje wyłącznie Operator. Ocena obejmuje nazwę złożoną z części, wzorzec nazw w miejscu
- * nazwy katalogu albo pliku oraz wejście w katalog programu przed uruchomieniem pliku.
- */
-function rejectOperatorConsole(command: string): void {
-  const plain = foldCode(plainCommand(command));
-  if (!OPERATOR_PROGRAM.test(plain) || !CONSOLE_FILE.test(plain)) return;
-  throw new ToolError("operator_required", "Polecenie konsolowe Operatora (prompt-query, sub-assist) jest odrzucane.", "Kolejką i asystentami bocznymi steruje wyłącznie Operator; agent odczytuje liczbę pozycji narzędziem PromptQuery.");
-}
-
 /** Strażnica programu terminal udostępniana innym programom interfejsem `terminal`. */
 interface TerminalReview {
   review(command: string, cwd?: string): string | null;
 }
 
 /**
- * Kontrola polecenia uruchamianego przez program inny niż terminal (zadanie terminowe, test, dowód): konsola
- * Operatora zawsze, a polecenia interaktywne i ścieżki chronione strażnicą programu terminal, gdy integrator ją podłączył.
+ * Kontrola polecenia uruchamianego przez program inny niż terminal (zadanie terminowe, test, dowód):
+ * polecenia interaktywne i czekające ocenia strażnica programu terminal, gdy integrator ją podłączył.
  */
 function reviewByTerminal(context: ToolContext, command: string, cwd?: string): void {
-  rejectOperatorConsole(command);
   let terminal: TerminalReview;
   try {
     terminal = context.service<TerminalReview>("terminal");
@@ -83,7 +66,7 @@ function reviewByTerminal(context: ToolContext, command: string, cwd?: string): 
   if (reason !== null && reason !== "") throw new ToolError("command_rejected", reason);
 }
 
-export { findWaitingCommand, plainCommand, rejectWaitingCommand, rejectOperatorConsole, reviewByTerminal };
+export { findWaitingCommand, plainCommand, rejectWaitingCommand, reviewByTerminal };
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

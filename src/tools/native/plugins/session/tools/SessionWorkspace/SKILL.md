@@ -26,7 +26,7 @@ metadata:
 | pełny stan, różnice treści i historia jednego repozytorium | `GitStatus`, `GitDiff` |
 | wyszukiwanie w jednym drzewie z pełnymi opcjami | `SearchContent`, `SearchFile` |
 | punkt i przywrócenie plików sesji | `SessionCheckpoint` |
-| ocena planowanego wywołania wobec listy chronionej i hooków | `SessionPolicy` |
+| ocena planowanego wywołania wobec zakresu zapisu i hooków | `SessionPolicy` |
 
 ## Polecenia i parametry
 
@@ -211,7 +211,7 @@ Adres: backend:ścieżka; zmienna terminala DANACO_WORKSPACE_BACKEND. Korzeni: 1
 - `ERR invalid_argument: Polecenie search wymaga parametru pattern albo name.`; `Polecenie set wymaga parametru mode, primary albo write_scope.`
 - `ERR exists` — alias zajęty albo katalog jest już korzeniem; `ERR primary_root` — odłączenie korzenia głównego przy innych korzeniach; `ERR too_many` — limit 16 korzeni; `ERR not_directory` — ścieżka nie jest katalogiem.
 - `checkpoint` repozytorium tylko do odczytu kończy się błędem tego korzenia (`BŁĄD Korzeń … jest w trybie tylko do odczytu`); korzeń z zakresem zapisu dostaje punkt, bo punkt zapisuje tylko w `.git`. Katalog bez repozytorium dostaje punkt sesji `cp-N` także w trybie tylko do odczytu.
-- Trafienia `search` w ścieżkach chronionych są pomijane; `limit` liczy się osobno dla każdego korzenia.
+- `limit` liczy się osobno dla każdego korzenia.
 
 ## Narzędzia powiązane
 
@@ -221,5 +221,5 @@ Adres: backend:ścieżka; zmienna terminala DANACO_WORKSPACE_BACKEND. Korzeni: 1
 - `SearchFile` — wykaz plików według nazwy w jednym drzewie.
 - `SessionCheckpoint` — punkty plików sesji; obejmuje korzenie w trybie zapisu.
 - `GitCheckpoint` — punkt kontrolny repozytorium tworzony dla korzeni będących repozytoriami.
-- `SessionPolicy` — ocena planowanego wywołania wobec listy chronionej, zakresu zapisu i (warstwa `przestrzeń robocza`) trybu oraz zakresu zapisu korzeni.
+- `SessionPolicy` — ocena planowanego wywołania wobec zakresu zapisu i (warstwa `przestrzeń robocza`) trybu oraz zakresu zapisu korzeni.
 - `SessionAttach` — kopia załącznika pod adres `alias:ścieżka`.

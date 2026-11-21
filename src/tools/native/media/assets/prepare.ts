@@ -5,7 +5,7 @@
 
 import { copyFileSync, appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { programsRoot } from "../../../../hooks/danaco/guards/host-slots.ts";
+import { programsRoot } from "../../../../hooks/danaco/host-slots.ts";
 import { MANIFEST_PATH, fileDigest, loadManifest } from "../assets.ts";
 import type { AssetEntry, AssetManifest } from "../assets.ts";
 import { readMediaSettings } from "../settings.ts";

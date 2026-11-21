@@ -68,7 +68,7 @@ Polecenie domyślne: `preview`.
 | weryfikacja po zapisie (`AgentMerge`) | kontrola składni każdego zapisanego pliku przed i po; nowy błąd wycofuje wszystkie pliki z podaniem pliku, wiersza i komunikatu |
 | kontrola kompletności (`AgentMerge`) | wykaz pozostawionych odwołań do plików usuwanych przez scalenie w podglądzie i w wyniku |
 | wszystko albo nic, migawki, Undo (`AgentMerge`) | transakcja `native/safety`; operację cofa `Undo`; usunięcia trafiają do kosza sesji |
-| strażnica ścieżek i zgoda | ścieżki przez `context.guard`; pliki chronione nie trafiają do materiału przeglądu ani do scalenia; `apply` pobiera zgodę `context.permission` przed zapisem |
+| strażnica ścieżek i zgoda | ścieżki przez `context.guard`; `apply` pobiera zgodę `context.permission` przed zapisem |
 
 ## Ulepszenia względem MCP
 

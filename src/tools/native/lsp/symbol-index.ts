@@ -84,19 +84,18 @@ function walk(root: string, limit: number): string[] {
   return found;
 }
 
-/** Lista plików kodu pod korzeniem: `rg --files` z wykluczeniami strażnicy, a bez programu przejście po katalogach. */
+/** Lista plików kodu pod korzeniem: `rg --files` z wykluczeniami katalogów pomijanych, a bez programu przejście po katalogach. */
 async function sourceFiles(context: ToolContext, root: string, settings: LspSettings): Promise<{ paths: string[]; truncated: boolean }> {
   let listed: string[] | null = null;
   try {
-    const globs = [...[...SKIPPED_DIRECTORIES].map((name) => "!**/" + name + "/**"), ...context.guard.exclusionGlobs(root)].flatMap((glob) => ["--glob", glob]);
+    const globs = [...SKIPPED_DIRECTORIES].map((name) => "!**/" + name + "/**").flatMap((glob) => ["--glob", glob]);
     const outcome = await context.spawn({ argv: ["rg", "--files", "--hidden", "--no-messages", ...globs], cwd: root, captureChars: 8_000_000, timeoutMs: 30_000 });
     if (outcome.exitCode === 0 || outcome.exitCode === 1) listed = outcome.stdout.split("\n").filter((line) => line !== "").map((line) => join(root, line));
   } catch {
     listed = null;
   }
   const candidates = (listed ?? walk(root, settings.indexMaxFiles * 4)).filter((path) => canIndex(path) && languageFor(path) !== null).sort();
-  const [allowed] = context.guard.partition(candidates);
-  return { paths: allowed.slice(0, settings.indexMaxFiles), truncated: allowed.length > settings.indexMaxFiles };
+  return { paths: candidates.slice(0, settings.indexMaxFiles), truncated: candidates.length > settings.indexMaxFiles };
 }
 
 function toRow(symbol: CodeSymbol): SymbolRow {

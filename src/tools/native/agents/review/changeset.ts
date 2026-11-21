@@ -55,7 +55,6 @@ interface ChangeSet {
   worktreeHead: string;
   entries: FileEntry[];
   identical: number;
-  hidden: number;
   uncommitted: number;
   digest: string;
 }
@@ -183,7 +182,7 @@ async function computeChangeSet(context: ToolContext, request: MergeRequest): Pr
   if (found.exitCode !== 0) throw new ToolError("unrelated", "Worktree i drzewo główne nie mają wspólnej rewizji.", "Scalanie wymaga worktree tego samego repozytorium.");
   const base = found.stdout.trim();
   const named = await changedNames(context, request, base);
-  const paths = named.filter((path) => !context.guard.isProtected(join(request.main, path)) && !context.guard.isProtected(join(request.worktree, path)));
+  const paths = named;
   const limit = Math.max(1, agentsSetting(context, "MERGE_MAX_FILES", FILES_MAX_DEFAULT));
   if (paths.length > limit) throw new ToolError("too_many_files", "Zmiana obejmuje " + String(paths.length) + " plików, limit Operatora " + String(limit) + ".", "Przenieś zmiany częściami parametrem files.");
   const baseBlobs = await treeBlobs(context, request.main, base);
@@ -196,7 +195,7 @@ async function computeChangeSet(context: ToolContext, request: MergeRequest): Pr
     if (entry !== null) entries.push(entry);
   }
   const dirty = request.committedOnly ? [] : splitZero((await git(context, request.worktree, ["status", "--porcelain", "-z"])).stdout);
-  return { base, worktreeHead, entries, identical: paths.length - entries.length, hidden: named.length - paths.length, uncommitted: dirty.length, digest: digestOf(base, worktreeHead, entries) };
+  return { base, worktreeHead, entries, identical: paths.length - entries.length, uncommitted: dirty.length, digest: digestOf(base, worktreeHead, entries) };
 }
 
 export { computeChangeSet, underPrefix };

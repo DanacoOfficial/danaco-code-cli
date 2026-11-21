@@ -57,21 +57,21 @@ const UNREAD_SHOWN = 8;
 const PROGRESS_EVERY = 25;
 const CHANGE_FIELDS = Object.keys(CHANGE_PROPERTIES);
 
-function globFiles(context: ToolContext, pattern: string, root: string, settings: WriteSettings): string[] {
+function globFiles(pattern: string, root: string, settings: WriteSettings): string[] {
   const found: string[] = [];
   for (const path of new Bun.Glob(pattern).scanSync({ cwd: root, onlyFiles: true, absolute: true, followSymlinks: false })) {
     if (path.split(sep).some((part) => SKIPPED_DIRECTORIES.includes(part))) continue;
     found.push(path);
     if (found.length > settings.massMaxFiles) throw new ToolError("too_many_files", "Wzorzec obejmuje ponad " + String(settings.massMaxFiles) + " plików.", "Zawęź glob albo path.");
   }
-  return context.guard.partition(found.sort(), context.cwd)[0];
+  return found.sort();
 }
 
 /** Pliki zakresu planu: wymienione wprost, wskazane wzorcem i plik podstawowy wywołania. */
 function scopeFiles(input: Record<string, unknown>, context: ToolContext, settings: WriteSettings): string[] {
   const listed = [...(typeof input["file_path"] === "string" ? [input["file_path"]] : []), ...(stringList(input["files"]) ?? [])].map((path) => context.guard.check("write", path, context.cwd));
   const root = context.guard.check("read", typeof input["path"] === "string" ? input["path"] : context.cwd, context.cwd);
-  const matched = typeof input["glob"] === "string" ? globFiles(context, input["glob"], root, settings) : [];
+  const matched = typeof input["glob"] === "string" ? globFiles(input["glob"], root, settings) : [];
   const files = [...new Set([...listed, ...matched])];
   if (files.length > settings.massMaxFiles) throw new ToolError("too_many_files", "Zakres obejmuje " + String(files.length) + " plików, limit to " + String(settings.massMaxFiles) + ".");
   return files;

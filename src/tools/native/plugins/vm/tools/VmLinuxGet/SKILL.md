@@ -39,7 +39,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `newer_only` | boolean | nie | Pomija pliki niezmienione od poprzedniego pobrania w bieżącej sesji maszyny. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Uwagi w wierszu podsumowania: `nadpisano N (op-N)`, `identyczne N`, `bez zmian od poprzedniego pobrania N`, `chronione pominięte N`, `pominięte przez maszynę: …`. Skrót to 12 pierwszych znaków sha256 treści.
+Uwagi w wierszu podsumowania: `nadpisano N (op-N)`, `identyczne N`, `bez zmian od poprzedniego pobrania N`, `pominięte przez maszynę: …`. Skrót to 12 pierwszych znaków sha256 treści.
 
 ## Formy pracy
 
@@ -137,7 +137,6 @@ forma cloud dostępna: wywołaj VmLinuxGet ponownie z form="cloud"
 - Alarm przed zapisem: gdy choć jeden pobrany plik różni się treścią od istniejącego w `target_dir`, wynik zaczyna się od `!!! ALARM`, jest błędem i żaden plik nie zostaje zapisany, także nowy.
 - Nadpisanie wymaga ponowienia z `replace: true`; poprzednia treść trafia do migawki sesji jako operacja `op-N`, którą cofa `Undo`.
 - Pliki nowe są zapisywane bez migawki; plików identycznych narzędzie nie zapisuje.
-- Ścieżki chronione nie są zapisywane: plik docelowy objęty ochroną jest pomijany i liczony w `chronione pominięte N`.
 - Wymagana jest działająca sesja; po `VmLinuxStop` dane maszyny nie istnieją.
 - Forma `local`: wyniki przechodzą jako tar.gz przez SSH (dowiązania rozwinięte; archiwum z dowiązaniem, plikiem specjalnym albo ścieżką poza katalog jest odrzucane w całości); limit `DANACO_VM_LOCAL_RESULTS_MAX_MB`, najwyżej `DANACO_VM_LOCAL_DOWNLOAD_MAX_PATHS` ścieżek.
 
@@ -145,7 +144,6 @@ forma cloud dostępna: wywołaj VmLinuxGet ponownie z form="cloud"
 
 - `ERR invalid_argument: target_dir: wymagane` albo `paths: wymagane` — oba pola są obowiązkowe.
 - `ERR invalid_argument: Pole paths: wartość nie może zaczynać się od „-”.` — ścieżki podaje się względem katalogu pracy, bez opcji.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `target_dir` leży w obszarze chronionym; wybierz inny katalog.
 - `EXIT 1 …` z komunikatem klienta maszyn — pobranie nieudane (np. brak sesji albo brak ścieżki w maszynie); nic nie zapisano.
 - `!!! ALARM` nie jest awarią: sprawdź wykaz plików i ponów z `replace: true` albo wskaż pusty `target_dir`.
 - `pobrano 0 plików …; identyczne N` oznacza, że pliki już są na serwerze w tej samej treści.

@@ -37,8 +37,6 @@ interface ReferenceRequest {
   roots: readonly string[];
   /** Pliki pomijane (na przykład już zmienione przez operację). */
   exclude?: readonly string[];
-  /** Strażnica ścieżek; pliki chronione są pomijane. */
-  guard?: { isProtected(path: string): boolean };
   /** Najwyższa liczba odwołań w wyniku; licznik obejmuje wszystkie. Domyślnie 200. */
   limit?: number;
   /** Lista plików wyznaczona wcześniej (na przykład programem `rg`); zastępuje przejście po katalogach. */
@@ -76,7 +74,7 @@ function fileCategory(path: string): ReferenceCategory | null {
   return null;
 }
 
-/** Pliki zwykłe pod podanymi korzeniami z pominięciem katalogów pochodnych, dowiązań i plików chronionych. */
+/** Pliki zwykłe pod podanymi korzeniami z pominięciem katalogów pochodnych i dowiązań. */
 function walkFiles(roots: readonly string[], skip: (path: string) => boolean): string[] {
   const files: string[] = [];
   const pending = [...roots].reverse();
@@ -119,7 +117,7 @@ function fileReferences(path: string, request: ReferenceRequest): Reference[] {
 /** Wyszukuje pozostawione odwołania do nazwy w kodzie, importach, konfiguracji, dokumentacji, testach i nazwach plików. */
 function findReferences(request: ReferenceRequest): ReferenceReport {
   const excluded = new Set(request.exclude ?? []);
-  const skip = (path: string): boolean => excluded.has(path) || request.guard?.isProtected(path) === true;
+  const skip = (path: string): boolean => excluded.has(path);
   const files = request.candidates === undefined ? walkFiles(request.roots, skip) : request.candidates.filter((path) => !skip(path));
   const limit = request.limit ?? 200;
   const report: ReferenceReport = { name: request.name, references: [], counts: { code: 0, import: 0, config: 0, docs: 0, test: 0, filename: 0 }, total: 0, truncated: false, filesScanned: files.length };

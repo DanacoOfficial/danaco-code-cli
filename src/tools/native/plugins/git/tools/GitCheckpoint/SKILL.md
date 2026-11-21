@@ -145,7 +145,7 @@ wykonanie: GitCheckpoint action=delete plan_id=plan-3
 - Dwa kroki: `restore` i `delete` najpierw zwracają podgląd z `plan-N` (dla `restore` z różnicą), a wykonują po wywołaniu z `plan_id`. Plan jest jednorazowy, ważny 900 s i traci ważność po zmianie plików.
 - Samoczynna kopia: `restore` przed zmianą plików zapisuje bieżący stan jako kolejny punkt (`stan sprzed: cp-N`), a pliki nieobecne w punkcie przenosi do kosza sesji `$DANACO_SESSION/native/git/trash/work-N/`. Przywrócenie cofa `Undo` z identyfikatorem `op-N` z wyniku albo `restore` punktu „stan sprzed”.
 - Kontrola kompletności: po przywróceniu stan jest porównywany z punktem; rozbieżność daje wynik `WERYFIKACJA NIEUDANA: …` z wykazem plików.
-- Pliki z poświadczeniami i ścieżki chronione nie trafiają do punktu ani nie są przywracane (`pominięte polityką N`).
+- Pliki z poświadczeniami nie trafiają do punktu ani nie są przywracane (`pominięte polityką N`).
 - `create` działa także na gałęzi chronionej i przy odłączonym HEAD; punkt nie należy do żadnej gałęzi.
 - Usunięcia punktów (`delete`) nie da się cofnąć narzędziem.
 

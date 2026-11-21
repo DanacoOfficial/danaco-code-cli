@@ -138,7 +138,7 @@ review-2 request_changes 91/100 ustaleń 1 — pliki: 1
 - Każde polecenie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Zadanie polecenia `start` trwa do końca pracy panelu. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana przez `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a materiał i raport z pełnymi raportami recenzentów w `$DANACO_SESSION/native/agents/review/review-N/` (`material.diff`, `report.json`).
 - Recenzenci są agentami tylko do odczytu: mają numery `#N`, stoją w `AgentList` i kosztują; liczba recenzentów to liczba punktów listy razy `panel_size`, najwyżej 10 (limit Operatora).
-- Pliki chronione nie trafiają do materiału, a wartości wyglądające na sekrety są w nim maskowane.
+- Wartości wyglądające na sekrety są w materiale maskowane.
 - Awaria jednego recenzenta nie przerywa panelu; brak jego oceny jest wierszem `BRAK OCENY punkt recenzent: przyczyna` i daje decyzję `INCOMPLETE`, o ile nie ma ustaleń blokujących.
 - Zmiana plików przedmiotu w trakcie pracy panelu jest zgłaszana w drugim wierszu wyniku ostrzeżeniem `UWAGA: pliki przedmiotu przeglądu zmieniły się w trakcie pracy panelu`.
 
@@ -147,7 +147,7 @@ review-2 request_changes 91/100 ustaleń 1 — pliki: 1
 - `ERR invalid_argument: Parametry revision, staged wykluczają się.` — podaj jeden cel przeglądu.
 - `ERR nothing_to_review: Brak zmian do przeglądu: zmiany drzewa roboczego względem HEAD.` — drzewo jest czyste; wskaż `revision`, `files` albo `number`.
 - `ERR no_worktree: Agent #2 nie ma własnego worktree.` — użyj przeglądu drzewa roboczego bez `number`.
-- `ERR nothing_to_review: Brak zmian do przeglądu: rewizja HEAD.` — rewizja nie zmienia plików poza chronionymi. Pierwsza rewizja repozytorium (bez rodzica) jest przeglądana względem pustego drzewa, więc jej pliki są materiałem przeglądu. `ERR not_found: Brak pliku: …` — plik z `files` nie istnieje.
+- `ERR nothing_to_review: Brak zmian do przeglądu: rewizja HEAD.` — rewizja nie zmienia żadnych plików. Pierwsza rewizja repozytorium (bez rodzica) jest przeglądana względem pustego drzewa, więc jej pliki są materiałem przeglądu. `ERR not_found: Brak pliku: …` — plik z `files` nie istnieje.
 - `ERR panel_too_large: Panel liczy 15 recenzentów, limit Operatora 10.` — zmniejsz `panel_size` albo `checklist`.
 - `ERR too_large` — materiał ponad limit; zawęź przegląd przez `files` albo `revision`.
 - Ustalenia dwóch punktów listy w tym samym wierszu pliku są łączone w jedno, także gdy opisują różne problemy; pełne raporty recenzentów są w `report.json`.

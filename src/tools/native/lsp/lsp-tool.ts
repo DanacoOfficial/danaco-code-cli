@@ -120,7 +120,7 @@ function serversReport(bench: Workbench): Report {
 
 async function diagnosticsOperation(bench: Workbench, input: Input, limit: number): Promise<Report> {
   const listed = [optionalString(input, "file"), ...(Array.isArray(input["files"]) ? (input["files"] as string[]) : [])].filter((item): item is string => item !== undefined).map((item) => bench.resolvePath(item));
-  const changed = input["changed"] === true ? changedFiles(bench.context).filter((path) => !bench.context.guard.isProtected(path)) : [];
+  const changed = input["changed"] === true ? changedFiles(bench.context) : [];
   const paths = [...new Set([...listed, ...changed])];
   if (paths.length === 0 && input["changed"] === true) return { summary: "diagnostyka: brak plików zmienionych w sesji", body: [], brief: [], data: { count: 0, items: [] } };
   if (paths.length === 0) throw new ToolError("invalid_argument", "Operacja diagnostics wymaga file, files albo changed=true.");

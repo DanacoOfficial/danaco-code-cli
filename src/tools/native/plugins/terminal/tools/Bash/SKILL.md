@@ -1,6 +1,6 @@
 ---
 name: bash
-description: "Wykonuje polecenie bash na hoście sesji jako zadanie w tle, z trwałą sesją terminala (katalog, zmienne, funkcje) i strażnicą poleceń czekających, interaktywnych oraz zmieniających pliki. Używaj, gdy pada „uruchom testy”, „zbuduj projekt”, „zainstaluj zależności”, „sprawdź wersję programu”, „uruchom skrypt”, „wykonaj polecenie w terminalu”, a zadanie nie ma własnego narzędzia."
+description: "Wykonuje polecenie bash na hoście sesji jako zadanie w tle, z trwałą sesją terminala (katalog, zmienne, funkcje) i strażnicą poleceń czekających i interaktywnych. Używaj, gdy pada „uruchom testy”, „zbuduj projekt”, „zainstaluj zależności”, „sprawdź wersję programu”, „uruchom skrypt”, „wykonaj polecenie w terminalu”, a zadanie nie ma własnego narzędzia."
 license: "Plik LICENSE pluginu terminal"
 metadata:
   tool: Bash
@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`Bash` wykonuje polecenie bash na hoście sesji jako zadanie w tle i zwraca wiersz stanu (`OK`, `EXIT n`, `SIG nazwa`, `TIMEOUT` albo `STOP`) z czasem i licznikami oraz dobrany fragment wyjścia. Sesja terminala zachowuje między wywołaniami katalog, zmienne, funkcje, aliasy i opcje. Przed uruchomieniem strażnica ocenia tekst polecenia: polecenia czekające, interaktywne oraz masową edycję i usuwanie odrzuca, a nadpisanie istniejącego pliku wstrzymuje alarmem.
+`Bash` wykonuje polecenie bash na hoście sesji jako zadanie w tle i zwraca wiersz stanu (`OK`, `EXIT n`, `SIG nazwa`, `TIMEOUT` albo `STOP`) z czasem i licznikami oraz dobrany fragment wyjścia. Sesja terminala zachowuje między wywołaniami katalog, zmienne, funkcje, aliasy i opcje. Przed uruchomieniem strażnica ocenia tekst polecenia: polecenia czekające i interaktywne odrzuca, a stan plików zmienianych poleceniem zapisuje w migawce cofanej przez `Undo`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -59,8 +59,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry. Wymagany jest wyłąc
 | `nice` | integer | nie | Obniżenie priorytetu polecenia (nice), nie mniejsze od wartości Operatora. Domyślnie 0. |
 | `progress_regex` | string | nie | Wyrażenie regularne z grupą 1 liczbową, przykład: (\d+)%; ostatnie trafienie daje procent postępu w zdarzeniach stanu długiego zadania. Domyślnie wartość DANACO_TOOLS_TERMINAL_PROGRESS_REGEX (pusta: postępem jest ostatni wiersz wyjścia). |
 | `summary_regex` | string albo array | nie | Wyrażenia regularne, których ostatnie trafienia trafiają do wiersza stanu, przykład: ["\\d+ pass", "\\d+ fail"]. Domyślnie brak. |
-| `intended` | array<string> | nie | Cele nadpisania albo porzucenia zmian wymienione w alarmie strażnicy, potwierdzone jako zamierzone; ich stan sprzed polecenia trafia do migawki cofanej przez Undo. Domyślnie brak. |
-| `notify` | `exit`, `error`, `none` | nie | Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie, alarm strażnicy oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit). |
+| `notify` | `exit`, `error`, `none` | nie | Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit). |
 | `timer_interval_s` | integer | nie | Okres zdarzeń stanu tego polecenia w sekundach po przekroczeniu progu długiego zadania, w granicach ustawionych przez Operatora (domyślnie od 10 do 600). Domyślnie okres Operatora (60). |
 | `changed_files` | boolean | nie | Dodaje wykaz plików repozytorium git zmienionych przez polecenie. Domyślnie wartość DANACO_TOOLS_TERMINAL_CHANGED_FILES (false). |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | Szczegółowość wyniku: quiet (sam wiersz stanu przy powodzeniu), normal albo verbose (dodatkowo ścieżki plików wyjścia). Domyślnie normal. |
@@ -75,7 +74,6 @@ Znaczenie wartości i zależności:
 - `output_filter` z `filter_context` zawęża treść do wierszy pasujących; wiersz stanu podaje `trafienia=n`. Grupy trafień rozdziela wiersz `--`.
 - `quiet_on_success` jest domyślnie włączone dla poleceń zaczynających się od `make`, `npm install`, `npm ci`, `bun install`, `cargo build`, `pip install` i podobnych: przy kodzie 0 wraca sam wiersz stanu.
 - `summary_regex`: ostatnie trafienie każdego wyrażenia trafia do wiersza stanu po znaku `|`, np. `| 12 pass, 1 fail`.
-- `intended`: lista kluczy z wiersza „Kontynuacja wymaga powtórzenia wywołania z intended: […]” alarmu strażnicy (ścieżki celów albo identyfikator wzorca, np. `git-discard`, `overwrite-many`).
 - `notify`: `error` i `none` wyciszają zdarzenie końcowe; wynik oddaje wtedy `Work` z `action: "result"`.
 - `format: "json"` zwraca dane strukturalne; pola wybiera `fields`: `state`, `exit_code`, `signal`, `timed_out`, `duration_ms`, `lines`, `stderr_lines`, `error_lines`, `errors`, `matches`, `progress`, `summary`, `session_name`, `cwd`, `state_saved`, `overtook`, `operation`, `changed_files`, `stdout_path`, `stderr_path`, `output`, `omitted`.
 
@@ -96,19 +94,11 @@ Strażnica ocenia tekst polecenia przed uruchomieniem; polecenie odrzucone nie w
 | interaktywne: interpretery (`python3`, `node`, `irb`, `php`, `bc`, `redis-cli`) i klienty baz (`psql`, `mysql`, `sqlite3`) | brak skryptu, kodu w opcji i parametru `stdin` | `ERR interactive_command` | skrypt, `-c`/`-e`, treść w `stdin`; `psql -c`, `mysql -e`, `sqlite3 baza 'zapytanie'` |
 | interaktywne: `docker`, `podman`, `kubectl` z `-it`, `-t` | `run`, `exec`, `attach` | `ERR interactive_command` | to samo polecenie bez opcji terminala |
 | interaktywne: `gdb`, `su`, `crontab -e`, `screen`, `tmux`, `passwd`, `visudo` | wywołanie wymagające terminala | `ERR interactive_command` | `gdb -batch -ex`, `sudo -n polecenie`, `CronCreate`; `passwd` i `visudo` nie mają wariantu |
-| masowa edycja | `sed -i`, `perl -pi` | `ERR destructive_command` | `Edit` (zamiana masowa z podglądem i cofaniem) |
-| usuwanie | `rm`, `rm -r`, `unlink`, `shred`, `rmdir`, `find -delete`, `find -exec rm`, `xargs rm`, `rsync --delete` | `ERR destructive_command` | `Delete` (kosz sesji, cofnięcie przez `Undo`) |
-| nadpisanie pliku | `>` na istniejący plik, `tee`, `truncate`, `dd of=`, `cp` na istniejący plik | `!!! ALARM`, polecenie nieuruchomione | `Write` albo `Edit`; świadome nadpisanie: ponowienie z `intended` |
-| porzucenie zmian | `git reset --hard`, `git checkout -- plik`, `git checkout <rewizja> <ścieżka>`, `git apply -R` | `!!! ALARM` | `Undo`, narzędzia rodziny `Git`; świadomie: `intended: ["git-discard"]` |
-| ścieżka chroniona | `.env`, `~/.ssh/id_rsa`, `/etc/shadow`, wnętrze `.git`, obszary chronione katalogu sesji | `ERR protected_path` | brak; dostęp jest zamknięty polityką |
 | nazwa programu ze zmiennej | `$PROG arg` ze zmienną nieprzypisaną wcześniej w tym samym poleceniu i nieobecną w środowisku sesji (`PROG=ls; $PROG /` przechodzi), podstawienie polecenia `$(…)` w miejscu nazwy | `ERR unresolved_program` | nazwa programu podana jawnie |
 
 Reguły uzupełniające:
 
 - Przekierowanie tworzące nowy plik oraz dopisanie (`>>`) są dozwolone. Cele w katalogach roboczych (`$TMPDIR`, `/tmp`, `/var/tmp`) nie podlegają strażnicy plików; zwolnienie nie obejmuje katalogu sesji ani katalogu bieżącego.
-- Nadpisanie istniejącego pliku poleceniem `cp`, `mv`, `install`, `ln -sf`, `sort -o` albo `patch` daje ten sam alarm co przekierowanie. Dopisanie do istniejącego pliku (`>>`) i przeniesienie pliku pod nową nazwę wykonują się od razu, a stan plików sprzed polecenia trafia do migawki (`migawka op-N` w wierszu stanu). Ponad próg liczby nadpisywanych plików ustawiony przez Operatora polecenie wymaga `intended: ["overwrite-many"]`.
-- Polecenie potwierdzone przez `intended` zapisuje stan plików sprzed uruchomienia; cofa je `Undo`.
-- Odrzucenie masowej edycji i usuwania jest polityką domyślną (`DANACO_TOOLS_TERMINAL_DESTRUCTIVE=reject`); przy wartości `alarm` ustawionej przez Operatora te polecenia dają alarm z potwierdzeniem w `intended`.
 - Nazwa programu jest rozpoznawana także z katalogiem (`/bin/rm`), w cudzysłowie i z ukośnikiem wstecznym.
 
 ## Przykłady
@@ -190,52 +180,10 @@ Polecenie interaktywne:
 ERR interactive_command: Polecenie interaktywne (vim) jest odrzucane: zadanie w tle nie ma terminala. Treść pliku zmienia Edit, a zapisuje Write.
 ```
 
-Masowa edycja i usuwanie:
-
-```json
-{ "command": "sed -i 's/a/b/' config.ini" }
-```
-
-```text
-ERR destructive_command: Polecenie odrzucone: edycja plików w miejscu (sed -i) — sed -i 's/a/b/' config.ini. Zmianę treści wielu plików wykonuje Edit (zamiana masowa z podglądem).
-```
-
-```json
-{ "command": "rm -rf build" }
-```
-
-```text
-ERR destructive_command: Polecenie odrzucone: usuwanie drzewa katalogów (rm -r) — rm -rf build. Pliki i katalogi usuwa Delete (kosz sesji, cofnięcie przez Undo).
-```
-
-Nadpisanie istniejącego pliku: alarm, potem świadome ponowienie:
-
-```json
-{ "command": "echo 'a = 2' > config.ini" }
-```
-
-```text
-!!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA NARZĘDZIAMI EDYCJI !!!
-  - przekierowanie nadpisujące plik (>): echo 'a = 2' > config.ini
-Cele: config.ini
-!!!
-Polecenie nie zostało uruchomione. Plik zapisuje Write, a zmienia Edit.
-Kontynuacja wymaga powtórzenia wywołania z intended: ["config.ini"].
-```
-
-```json
-{ "command": "echo 'a = 2' > config.ini", "intended": ["config.ini"] }
-```
-
-```text
-OK 0.0s migawka op-1 (cofnięcie: Undo)
-```
-
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Nie ma parametru oczekiwania; po 60 s przychodzi zdarzenie `timer`, potem co 60 s `status` (okres zmienia `timer_interval_s`).
 - Do kontekstu trafia najwyżej 1000 znaków (`max_chars` albo `max_output_chars`), cięte na granicach wierszy. Wiersz `[pominięto N zn.; pełny wynik: …]` wskazuje pliki pełnego wyjścia w `$DANACO_SESSION/native/work/`; wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
-- Nadpisanie istniejącego pliku i porzucenie zmian gita dają `!!! ALARM` bez uruchomienia. Ponowienie z `intended` zapisuje migawkę `op-N`, którą cofa `Undo`.
 - Polecenia jednej sesji wykonują się po kolei. Polecenie z `cwd` albo `env`, zatrzymane, przerwane limitem czasu albo kończące powłokę nie zmienia stanu sesji.
 - Katalogi `$TMPDIR`, `/tmp` i `/var/tmp` są zwolnione ze strażnicy plików.
 
@@ -243,8 +191,6 @@ OK 0.0s migawka op-1 (cofnięcie: Undo)
 
 - `ERR waiting_command` — `sleep`, `wait`, `watch`, `tail -f`, `read -t`, pętla odpytująca. Usuń oczekiwanie: wynik przychodzi sam; wyjście śledzi `Monitor`, stan podaje `Work`, termin ustawia `CronCreate`.
 - `ERR interactive_command` — edytor, `less`, `top`, `ssh` bez polecenia, `python3` bez skryptu, `git rebase -i`, `docker exec -it`. Zastosuj wariant z podpowiedzi; plik czyta `Read`, zmienia `Edit`.
-- `ERR destructive_command` — `sed -i`, `perl -pi`, `rm`, `find -delete`, `xargs rm`, `rsync --delete`. Treść zmienia `Edit`, pliki usuwa `Delete`; parametr `intended` tego odrzucenia nie znosi.
-- `ERR protected_path` — polecenie wymienia ścieżkę chronioną (`.env`, `~/.ssh`, wnętrze `.git`).
 - `ERR unresolved_program: Polecenie odrzucone: nazwa programu nieustalona statycznie (rozwinięcie zmiennej $PROG) — $PROG /.` — nazwa programu ze zmiennej o nieznanej wartości albo z `$(…)`; podaj ją jawnie.
 - `EXIT 125 … (nie ustawiono katalogu albo limitu zasobów)` — katalog z `cwd` nie istnieje.
 - `ERR invalid_argument: env: zmienna HOME nie jest na liście dozwolonych` — ustaw zmienną w poleceniu: `HOME=/x polecenie`.
@@ -260,7 +206,7 @@ OK 0.0s migawka op-1 (cofnięcie: Undo)
 - `Edit` — zmiana treści plików z podglądem i cofaniem; zastępuje `sed -i` i `perl -pi`.
 - `Write` — zapis całego pliku; zastępuje przekierowanie `>` na istniejący plik.
 - `Delete` — usuwanie do kosza sesji; zastępuje `rm` i `find -delete`.
-- `Undo` — cofa migawkę `op-N` polecenia potwierdzonego przez `intended`.
+- `Undo` — cofa migawkę `op-N` polecenia.
 - `CronCreate` — czynność o wyznaczonej porze albo cykliczna; zastępuje `sleep`, pętle i `crontab -e`.
 - `SearchContent` — wyszukiwanie treści w plikach; zastępuje `grep -r`.
 - `VmLinuxExec` — polecenie w odizolowanej maszynie Linux zamiast na hoście sesji.

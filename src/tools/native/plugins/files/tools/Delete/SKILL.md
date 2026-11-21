@@ -73,7 +73,7 @@ Każde polecenie przyjmuje `max_chars` (limit znaków wyniku w kontekście, domy
 2. **Kontrola kompletności.** Podgląd wyszukuje w `root` odwołania do każdej usuwanej pozycji: nazwę pliku, nazwę modułu bez rozszerzenia w wierszach importu i w zapisie ścieżki oraz nazwę katalogu w zapisie ścieżki. Wynik dzieli je na kod, importy, konfigurację, dokumentację, testy i nazwy plików. Słowo o tej samej nazwie użyte poza importem i ścieżką nie jest odwołaniem.
 3. **Alarm ingerencji.** Gdy odwołania istnieją, podgląd i wynik `apply` zaczyna blok `!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!` z wierszami `- odwołanie w src/app.ts (w. 1): miejsce użycia`, a usunięcie jest wstrzymane.
 4. **Potwierdzanie elementów.** Kontynuacja wymaga `apply` z `intended` wymieniającym pliki z alarmu. Plan po alarmie pozostaje ważny. Potwierdzaj wyłącznie wtedy, gdy odwołania zostaną poprawione albo są zamierzone; w innym razie najpierw usuń odwołania narzędziem `Edit` i wykonaj podgląd ponownie.
-5. **Odmowy bezwarunkowe.** Narzędzie nie usuwa: korzenia systemu plików, katalogu domowego, katalogu roboczego i jego katalogów nadrzędnych, katalogu sesji ani niczego wewnątrz niego (także projektu leżącego w katalogu sesji: `Odmowa usunięcia …: katalog sesji.`), punktu montowania, ścieżek poza katalogami dozwolonymi przez Operatora (`ERR refused_path`) ani ścieżek chronionych, łącznie z katalogiem `.git`, oraz katalogu zawierającego ścieżki chronione (`ERR protected_path`).
+5. **Odmowy bezwarunkowe.** Narzędzie nie usuwa: korzenia systemu plików, katalogu domowego, katalogu roboczego i jego katalogów nadrzędnych, katalogu sesji ani niczego wewnątrz niego (także projektu leżącego w katalogu sesji: `Odmowa usunięcia …: katalog sesji.`), punktu montowania, ścieżek poza katalogami dozwolonymi przez Operatora (`ERR refused_path`).
 6. **Limity.** Plan obejmuje najwyżej 5000 plików i 1 GiB (`ERR too_large`); katalog niepusty wymaga `recursive: true`.
 7. **Kosz sesji i cofanie.** Usunięcie jest przeniesieniem do kosza sesji i operacją dziennika. `restore` przywraca wszystkie albo wskazane pozycje; przywrócenie jest nową operacją i samo daje się cofnąć. To samo robi `Undo` z `operation_id`.
 
@@ -186,7 +186,7 @@ op-4 przywrócono z kosza sesji: pozycji 1 (op-1)
 
 - `ERR recursive_required: Katalog niepusty wymaga recursive=true: /srv/app/old (plików 2).`
 - `ERR not_found: Brak ścieżek: brak.txt. Popraw ścieżki albo użyj on_missing=skip.` Z `on_missing: "skip"` i bez żadnej istniejącej ścieżki wynik to `Bez zmian: żadna ze wskazanych ścieżek nie istnieje.`
-- `ERR refused_path: Odmowa usunięcia /srv/app: katalog roboczy albo jego katalog nadrzędny.`; `ERR protected_path` dla `.git` i ścieżek chronionych.
+- `ERR refused_path: Odmowa usunięcia /srv/app: katalog roboczy albo jego katalog nadrzędny.`
 - `apply` bez `intended` po alarmie powtarza alarm z wierszem `Plan plan-2 pozostaje ważny: powtórz action=apply z plan_id i intended.`
 - `ERR plan_not_found`, `ERR plan_used`, `ERR plan_expired`, `ERR plan_stale`, `ERR plan_mismatch` (plan innego narzędzia) — wykonaj podgląd ponownie.
 - `ERR not_in_trash: Operacja op-3 nie ma w koszu pozycji: /srv/app/old/a.txt. Dostępne: /srv/app/old.` — przywraca się pozycję planu (cały katalog), nie plik z jej wnętrza.

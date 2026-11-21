@@ -38,7 +38,7 @@ interface Checkpoint {
 /** Migawka drzewa roboczego: identyfikator obiektu drzewa git oraz wykaz plików pominiętych polityką. */
 interface Snapshot {
   tree: string;
-  /** Zmienione pliki z poświadczeniami i ścieżki chronione, których treść nie trafia do punktu kontrolnego. */
+  /** Zmienione pliki z poświadczeniami, których treść nie trafia do punktu kontrolnego. */
   skipped: string[];
 }
 

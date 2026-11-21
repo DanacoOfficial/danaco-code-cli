@@ -12,7 +12,6 @@
 // modułów pakietu obsługujących katalog, wykonywanie poleceń, formy, dokumentację, bezczynność,
 // nazewnictwo, formatowanie wyniku, stan maszyn, operacje na plikach oraz przesył.
 
-import { statSync } from "node:fs";
 import { join } from "node:path";
 import { cleanOutput, errorText, formatDuration, ToolError } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
@@ -31,7 +30,6 @@ import { ANDROID_PROFILES, POOL_SKILLS, STUDIO_PROFILES, toolName } from "./name
 import { operationOutcome, failure, isRecord, parseJson, shortHash, sizeText } from "./output.ts";
 import type { Json } from "./output.ts";
 import { findMachine, forgetMachine, loadState, machineKey, newMachine, updateState } from "./state.ts";
-import { walkFiles } from "./files.ts";
 import { fetchPaths, uploadDirectory, uploadSource } from "./transfer.ts";
 
 /** Wiersz wyniku polecenia skrótów: 64 znaki szesnastkowe, odstęp, ścieżka. */
@@ -145,22 +143,6 @@ async function toolStatus(call: Call): Promise<ToolResult> {
   return { text: view.text + (warnings === "" ? "" : "\n" + warnings), data: { etag: view.etag, pool: call.pool, vm_session: call.vmSession, form: call.form, response: json } };
 }
 
-/**
- * Sandbox studia widzi cały katalog projektu (montowanie albo archiwum dla chmury), więc projekt z plikami chronionymi
- * strażnicy jest odrzucany przed startem: polecenie w sandboxie nie może odczytać tego, czego nie przepuszcza Read.
- */
-function refuseProtectedProject(call: Call, project: string): void {
-  const found: string[] = [];
-  walkFiles(project, call.settings.numbers.UPLOAD_MAX_FILES, (path) => {
-    if (call.context.guard.isProtected(join(project, path))) found.push(path);
-    return false;
-  });
-  if (found.length === 0) return;
-  const sample = call.settings.numbers.PLAN_SAMPLE;
-  const listed = found.sort().slice(0, sample).join(", ") + (found.length > sample ? ", …" : "");
-  throw new ToolError("protected_path", "Projekt " + project + " zawiera pliki chronione (" + listed + "), które sandbox widziałby w katalogu projektu.", "Przenieś pliki chronione poza katalog projektu albo wskaż katalog bez nich.");
-}
-
 /** Pola startu: urządzenie android albo projekt sandboxa studia (profil i projekt wymagane); w pozostałych pulach puste. */
 function startFields(call: Call): { device: string; project: string } {
   const profile = textOf(call.input, "profile");
@@ -172,7 +154,6 @@ function startFields(call: Call): { device: string; project: string } {
   const project = textOf(call.input, "project");
   if (profile === "" || project === "") throw invalid("Start sandboxa studia wymaga pól profile i project.");
   const path = call.context.guard.check("read", requestValue(project, "project"), call.context.cwd);
-  if (statSync(path, { throwIfNoEntry: false })?.isDirectory() === true) refuseProtectedProject(call, path);
   return { device: "", project: path };
 }
 

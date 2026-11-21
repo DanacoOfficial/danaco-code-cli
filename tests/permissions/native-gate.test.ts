@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Testy bramki uprawnień dla narzędzi natywnych: ocena przed przyjęciem przez wykonawcę, pytanie w zadaniu w tle,
-// rola Operatora, ścieżki chronione, konsola programów Operatora, zakres zapisu, dziennik audytu i podgląd decyzji.
+// rola Operatora, zakres zapisu, dziennik audytu i podgląd decyzji.
 
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -224,38 +224,6 @@ test("native-gate: the operator role cannot be obtained from the tool input and 
   const accepted = operator.call(attestation, "SessionRewind", { action: "list" });
   expect(accepted.accepted).toBe(true);
   expect(native.isOperatorWork(accepted.id ?? "")).toBe(true);
-});
-
-test("native-gate: a write to a protected path is refused by every write tool and by the terminal", async () => {
-  open();
-  const secret = workspace.write(join(workspace.cwd, ".env"), "TOKEN=1\n");
-  const key = workspace.write(join(workspace.cwd, "server.pem"), "pem\n");
-  const calls: Array<[string, Record<string, unknown>]> = [
-    ["Write", { file_path: secret, content: "TOKEN=2\n" }],
-    ["Edit", { file_path: secret, old_string: "TOKEN=1", new_string: "TOKEN=2" }],
-    ["NotebookEdit", { action: "insert", file_path: join(workspace.cwd, ".ssh", "notes.ipynb"), source: "x" }],
-    ["Delete", { action: "plan", paths: [secret] }],
-    ["Write", { file_path: join(workspace.cwd, ".git", "config"), content: "x\n" }],
-    ["Write", { file_path: key, content: "changed\n" }],
-    ["Bash", { command: `echo TOKEN=3 > ${secret}` }],
-    ["PowerShell", { command: `Set-Content -Path ${secret} -Value x` }],
-  ];
-  for (const [name, input] of calls) {
-    const outcome = await finished(name, input);
-    expect(`${name}: ${outcome.isError}`).toBe(`${name}: true`);
-    expect(`${name}: ${outcome.text}`).toContain("protected_path");
-  }
-  expect(readFileSync(secret, "utf8")).toBe("TOKEN=1\n");
-  expect(readFileSync(key, "utf8")).toBe("pem\n");
-});
-
-test("native-gate: the console of the operator programs is refused before the executor accepts the call", async () => {
-  host = gatedHost({ mode: "bypassPermissions" });
-  open();
-  const refused = await call("Bash", { command: "bun src/tools/native/prompt-query/cli.ts list" });
-  expect(refused.ok).toBe(false);
-  expect(refused.text).toContain("Polecenie konsolowe Operatora");
-  expect(works()).toBe(0);
 });
 
 test("native-gate: a write outside the write roots of the operator is refused whatever the host answers", async () => {

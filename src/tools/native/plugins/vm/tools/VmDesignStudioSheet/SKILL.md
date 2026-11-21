@@ -153,7 +153,6 @@ forma cloud dostępna: wywołaj VmDesignStudioSheet ponownie z form="cloud"
 - `EXIT 1 …` z komunikatem klienta — brak sandboxa albo arkusz jeszcze nie istnieje; sprawdź `VmDesignStudioStatus` i zapisz pracę w `/praca`.
 - Gdy klient odpowie tekstem zamiast danych (na przykład `arkusz w budowie`), wynik zawiera ten tekst; arkusz może opisywać stan sprzed ostatniego zapisu, więc ponów wywołanie po kolejnym kroku pracy.
 - `plik: klient nie zapisał pliku …` — klient nie utworzył obrazu pod wskazaną ścieżką; wynik jest błędem.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `target` w obszarze chronionym.
 - Arkusz to zestawienie podglądu z oceną maszynową, nie zrzut ekranu i nie wynik końcowy: okna programów pokazuje `VmDesignStudioScreenshot`, a pełną jakość daje `VmDesignStudioRender`.
 
 ## Narzędzia powiązane

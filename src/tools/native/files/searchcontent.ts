@@ -65,14 +65,11 @@ function searchPaths(input: Input, context: ToolContext): string[] {
   return [...new Set(paths)];
 }
 
-function exclusionGlobs(context: ToolContext, paths: readonly string[], input: Input): string[] {
-  const globs = (textOf(input, "glob") ?? "").split(/\s+/).filter((item) => item !== "");
-  const guarded = new Set<string>();
-  for (const path of paths) for (const glob of context.guard.exclusionGlobs(path)) guarded.add(glob);
-  return [...globs, ...guarded];
+function globsOf(input: Input): string[] {
+  return (textOf(input, "glob") ?? "").split(/\s+/).filter((item) => item !== "");
 }
 
-function requestOf(input: Input, context: ToolContext, settings: FilesSettings, patterns: string[], paths: string[], mode: RgRequest["mode"]): RgRequest {
+function requestOf(input: Input, settings: FilesSettings, patterns: string[], paths: string[], mode: RgRequest["mode"]): RgRequest {
   const around = integerOf(input, "-C", 0);
   return {
     patterns,
@@ -84,7 +81,7 @@ function requestOf(input: Input, context: ToolContext, settings: FilesSettings, 
     before: integerOf(input, "-B", around),
     after: integerOf(input, "-A", around),
     maxPerFile: Math.max(0, integerOf(input, "max_count_per_file", 0)),
-    globs: exclusionGlobs(context, paths, input),
+    globs: globsOf(input),
     type: textOf(input, "type"),
     hidden: flagOf(input, "include_hidden", false),
     sortPath: input["sort"] === "path",
@@ -256,8 +253,8 @@ interface Rendered {
   next: number | null;
 }
 
-function tail(outcome: RgOutcome, hidden: number): string {
-  return (hidden > 0 ? " · pominięte chronione: " + String(hidden) : "") + (outcome.timedOut ? " · przerwano po limicie czasu (wynik częściowy)" : "") + (outcome.truncated ? " · treść ponad limit pamięci pominięta" : "") + (outcome.cutShort ? " · przerwano po limicie wierszy treści (liczniki częściowe)" : "");
+function tail(outcome: RgOutcome): string {
+  return (outcome.timedOut ? " · przerwano po limicie czasu (wynik częściowy)" : "") + (outcome.truncated ? " · treść ponad limit pamięci pominięta" : "") + (outcome.cutShort ? " · przerwano po limicie wierszy treści (liczniki częściowe)" : "");
 }
 
 function pagingText(offset: number, shown: number, total: number, next: number | null, noun: string): string {
@@ -319,7 +316,7 @@ function rgMode(input: Input, shaping: Shaping, patterns: readonly string[]): Rg
 
 /**
  * Realizuje wywołanie narzędzia przeszukiwania treści: składa żądanie, uruchamia wyszukiwanie,
- * odfiltrowuje ścieżki chronione, przetwarza i porządkuje trafienia oraz składa wynik w trybie
+ * przetwarza i porządkuje trafienia oraz składa wynik w trybie
  * wybranym przez wywołanie.
  *
  * @param input Wartości wejściowe wywołania narzędzia (wzorce, ścieżki, tryb wyniku, parametry wspólne).
@@ -334,15 +331,13 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   const paths = searchPaths(input, context);
   const shaping = shapingOf(input, textOf(input, "output_mode") ?? "files_with_matches");
   const mode = rgMode(input, shaping, patterns);
-  const outcome = await runRipgrep(context, requestOf(input, context, settings, patterns, paths, mode));
-  const [allowed, hidden] = context.guard.partition(outcome.files.map((file) => file.path), context.cwd);
-  const visible = new Set(allowed);
-  let files = outcome.files.filter((file) => visible.has(file.path));
+  const outcome = await runRipgrep(context, requestOf(input, settings, patterns, paths, mode));
+  let files = outcome.files;
   if (mode === "json" && (shaping.scope !== undefined || shaping.enclosing)) files = (await Promise.all(files.map((file) => refineFile(context, file, shaping, settings)))).filter((file) => file.count > 0);
   files = await sortFiles(context, files, shaping.sort);
   const matches = files.reduce((sum, file) => sum + file.count, 0);
-  const data: Record<string, unknown> = { total_matches: matches, files: files.map((file) => ({ path: file.path, count: file.count })), hidden_by_policy: hidden, timed_out: outcome.timedOut, truncated: outcome.truncated, cut_short: outcome.cutShort };
-  const notes = tail(outcome, hidden);
+  const data: Record<string, unknown> = { total_matches: matches, files: files.map((file) => ({ path: file.path, count: file.count })), timed_out: outcome.timedOut, truncated: outcome.truncated, cut_short: outcome.cutShort };
+  const notes = tail(outcome);
   if (files.length === 0) return finishResult(input, (mode === "without" ? "brak plików bez trafień" : "brak trafień") + notes, data);
   const prefix = commonDirectory(files.map((file) => file.path));
   const lead = prefix === "" ? "" : prefix + " · ";
@@ -369,7 +364,7 @@ const searchContent: ToolDefinition = defineTool<Input>({
     "- Przy wielu trafieniach wynik content zaczyna się licznikami plików i katalogów oraz pierwszymi trafieniami; pełna treść jest w pliku wyniku.\n" +
     "- scope ogranicza trafienia do kodu, komentarzy albo napisów; enclosing dopisuje obejmującą funkcję albo klasę; sort=rank stawia definicje i pliki źródłowe przed testami, dokumentacją i plikami generowanymi.\n" +
     "- patterns przyjmuje kilka wzorców jednym wywołaniem z licznikami na wzorzec; paths dodaje kolejne pliki i katalogi do path.\n" +
-    "- Pliki ignorowane przez git i ukryte są pomijane (include_hidden=true dołącza ukryte); ścieżki chronione są pomijane, a ich liczba podana. Listę plików po nazwie zwraca SearchFile.",
+    "- Pliki ignorowane przez git i ukryte są pomijane (include_hidden=true dołącza ukryte). Listę plików po nazwie zwraca SearchFile.",
   sideEffects: "read",
   annotations: { readOnlyHint: true, idempotentHint: true },
   inputSchema: {

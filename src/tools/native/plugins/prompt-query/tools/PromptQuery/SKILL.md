@@ -212,7 +212,6 @@ Reguły wydawania: jedna pozycja na turę zakończoną raportem końcowym, nieza
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Rola Operatora: wszystkie polecenia poza `count` wymagają roli, którą nadaje wyłącznie Code CLI poleceniu wpisanemu przez Operatora. Wejście narzędzia roli nie niesie, więc agent nie zmienia kolejki ani nie czyta jej treści przed wydaniem.
 - Agent widzi wyłącznie: wynik `count` oraz pozycję wydaną po swojej turze, doręczoną jako wiadomość Operatora z wierszem `[Wiadomość Operatora z kolejki, pozycja prompt-N]` (pozycja dodana przez koordynatora: `[Wiadomość koordynatora <nazwa> z kolejki, …]`). Taką wiadomość wykonuje jak każde polecenie Operatora.
-- Stan (`$DANACO_SESSION/native/prompt-query/`) jest ścieżką chronioną: narzędzia plików i polecenia terminala kończą się na niej `ERR protected_path`.
 - Zmiana jest transakcją z zapisem atomowym; nie ma podglądu ani `Undo`. Pozycję usuniętą albo pominiętą przywraca `requeue`; historii wyczyszczonej przez `clear` nie da się odtworzyć.
 
 ## Pułapki i typowe błędy

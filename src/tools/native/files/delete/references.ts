@@ -185,7 +185,7 @@ async function leftoverReferences(context: ToolContext, targets: readonly Target
     let last: ReferenceReport | null = null;
     for (const lookup of lookups(target)) {
       const candidates = await candidateFiles(lookup.name, [root], runner);
-      const request = { name: lookup.name, roots: [root], guard: context.guard };
+      const request = { name: lookup.name, roots: [root] };
       const report = findReferences(candidates === null ? request : { ...request, candidates });
       last = report;
       for (const reference of report.references) {

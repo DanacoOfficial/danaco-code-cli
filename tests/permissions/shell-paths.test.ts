@@ -4,10 +4,10 @@
 // Version: 1.1.0
 //
 // Testy ścieżek polecenia powłoki: argumenty jako możliwe ścieżki, wzorce nazw, rozwinięcia powłoki,
-// katalog polecenia z pola żądania i rozpoznanie ścieżek chronionych.
+// katalog polecenia z pola żądania.
 
 import { describe, expect, test } from "bun:test";
-import { anchorPath, isProtectedPath, shellBase, shellOperands } from "../../src/permissions/shell-paths.ts";
+import { anchorPath, shellBase, shellOperands } from "../../src/permissions/shell-paths.ts";
 import { createCommandAnalyzer, shellLimitsFromConfig } from "../../src/permissions/shell-parser.ts";
 
 const analyzer = createCommandAnalyzer(shellLimitsFromConfig({}));
@@ -70,22 +70,5 @@ describe("shellBase and anchorPath", () => {
     expect(anchorPath("/a", "/srv")).toBe("/a");
     expect(anchorPath("~/a", "/srv")).toBe("~/a");
     expect(anchorPath("a", undefined)).toBe("a");
-  });
-});
-
-describe("isProtectedPath", () => {
-  const names = new Set([".git", ".danaco", ".bashrc"]);
-
-  test("a path with a segment from the list is protected wherever the segment stands", () => {
-    for (const path of ["/work/.git/hooks/pre-commit", "/work/.danaco/settings.json", "/home/operator/.bashrc", "/work/sub/.git"]) {
-      expect(isProtectedPath(path, names)).toBe(true);
-    }
-  });
-
-  test("a similar name, an empty list and a plain path are not protected", () => {
-    for (const path of ["/work/.github/workflows/ci.yml", "/work/git/config", "/work/src/a.ts", "/work/.gitignore"]) {
-      expect(isProtectedPath(path, names)).toBe(false);
-    }
-    expect(isProtectedPath("/work/.git/config", new Set())).toBe(false);
   });
 });

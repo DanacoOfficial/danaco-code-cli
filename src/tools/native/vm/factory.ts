@@ -203,7 +203,7 @@ const SPECS: Record<Operation, OperationSpec> = {
   upload: {
     sideEffects: "write",
     required: ["source_dir"],
-    describe: (pool) => "Wysyła katalog z serwera do katalogu pracy maszyny " + pool + ". Kolejne wysłania w tej sesji maszyny obejmują tylko pliki o zmienionej treści; pliki chronione są pomijane. Wynik: liczba plików, rozmiar, czas i ścieżka wykazu. NIE należy używać do pobierania wyników; służy do tego " + toolName(pool, "get") + ".",
+    describe: (pool) => "Wysyła katalog z serwera do katalogu pracy maszyny " + pool + ". Kolejne wysłania w tej sesji maszyny obejmują tylko pliki o zmienionej treści. Wynik: liczba plików, rozmiar, czas i ścieżka wykazu. NIE należy używać do pobierania wyników; służy do tego " + toolName(pool, "get") + ".",
     properties: () => ({
       source_dir: { type: "string", minLength: 1, maxLength: 4096, description: "Katalog na serwerze do wysłania. Domyślnie brak (wymagany)." },
       replace: { type: "boolean", description: "Kopia lustrzana: zastępuje zawartość katalogu pracy i wysyła wszystkie wybrane pliki. Domyślnie false." },

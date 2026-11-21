@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`Stat` zwraca metadane od 1 do 200 ścieżek albo wzorców glob w jednym wywołaniu, bez przekazywania treści plików do kontekstu. Dla jednej ścieżki wynik to jeden wiersz `ścieżka<TAB>wartości`; dla wielu pierwszy wiersz podaje wspólny katalog, liczbę ścieżek, sumę rozmiarów, liczbę brakujących i chronionych oraz nazwy kolumn, a kolejne wiersze mają ścieżki względne. Ścieżka nieistniejąca ma wartość `missing` (z kolumną `exists`: `no`), chroniona `protected`; żadna z nich nie kończy wywołania błędem.
+`Stat` zwraca metadane od 1 do 200 ścieżek albo wzorców glob w jednym wywołaniu, bez przekazywania treści plików do kontekstu. Dla jednej ścieżki wynik to jeden wiersz `ścieżka<TAB>wartości`; dla wielu pierwszy wiersz podaje wspólny katalog, liczbę ścieżek, sumę rozmiarów, liczbę brakujących oraz nazwy kolumn, a kolejne wiersze mają ścieżki względne. Ścieżka nieistniejąca ma wartość `missing` (z kolumną `exists`: `no`) i nie kończy wywołania błędem.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -89,7 +89,6 @@ hosts.deny	711
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result` o tym samym identyfikatorze. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik zawsze leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Narzędzie wyłącznie czyta: nie zmienia plików, więc nie ma podglądu zmiany ani cofania.
-- Ścieżka chroniona (np. w `/etc/danaco/secrets`) dostaje wartość `protected` bez metadanych.
 - Kolumna `git` uruchamia jedno polecenie `git status` na repozytorium; kolumny domyślne korzystają wyłącznie z metadanych systemu plików.
 
 ## Pułapki i typowe błędy

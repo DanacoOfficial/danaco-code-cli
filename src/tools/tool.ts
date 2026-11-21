@@ -106,7 +106,7 @@ interface ToolDefinition<I extends Record<string, unknown> = Record<string, unkn
   run(input: I, context: ToolContext): Promise<ToolResult>;
 }
 
-/** Błąd narzędzia: kod maszynowy (not_found, invalid_argument, protected_path), komunikat, podpowiedź. */
+/** Błąd narzędzia: kod maszynowy (not_found, invalid_argument), komunikat, podpowiedź. */
 class ToolError extends Error {
   readonly code: string;
   readonly hint: string;

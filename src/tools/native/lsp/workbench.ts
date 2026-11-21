@@ -168,12 +168,12 @@ class Workbench {
     return this.context.guard.check("read", isAbsolute(path) ? path : resolve(this.context.cwd, path));
   }
 
-  /** Treść pliku albo `null`, gdy plik jest chroniony, nieczytelny, binarny lub większy od limitu Operatora. */
+  /** Treść pliku albo `null`, gdy plik jest nieczytelny, binarny lub większy od limitu Operatora. */
   text(path: string): string | null {
     if (this.#texts.has(path)) return this.#texts.get(path) ?? null;
     let text: string | null = null;
     try {
-      if (!this.context.guard.isProtected(path) && statSync(path).size <= this.settings.fileBytesMax) text = readFileSync(path, "utf8");
+      if (statSync(path).size <= this.settings.fileBytesMax) text = readFileSync(path, "utf8");
       if (text !== null && text.includes("\u0000")) text = null;
     } catch {
       text = null;
@@ -234,7 +234,7 @@ class Workbench {
   /** Wystąpienia nazwy pod korzeniem z podziałem na kod, importy, konfigurację, dokumentację i testy; bez katalogów zależności. */
   async scan(name: string, root: string, limit: number): Promise<ReferenceReport> {
     const listed = await candidateFiles(name, [root], contextRunner(this.context));
-    const report = findReferences({ name, roots: [root], guard: this.context.guard, limit: listed === null ? limit * 4 : limit, ...(listed === null ? {} : { candidates: listed.filter((path) => !SKIPPED_PATH.test(path)) }) });
+    const report = findReferences({ name, roots: [root], limit: listed === null ? limit * 4 : limit, ...(listed === null ? {} : { candidates: listed.filter((path) => !SKIPPED_PATH.test(path)) }) });
     if (listed !== null) return report;
     const references = report.references.filter((reference) => !SKIPPED_PATH.test(reference.path));
     return { ...report, references, total: references.length };
@@ -384,14 +384,13 @@ class Workbench {
     client.sync(path, languageId(path, languageFor(path) ?? ""), text ?? this.requireText(path), text === undefined ? fileStamp(path) : "");
   }
 
-  /** Miejsce z odpowiedzi serwera (`Location` albo `LocationLink`); `null` dla pliku chronionego albo spoza systemu plików. */
+  /** Miejsce z odpowiedzi serwera (`Location` albo `LocationLink`); `null` dla pliku spoza systemu plików. */
   position(raw: unknown): Position | null {
     const item = raw as { uri?: string; range?: RawRange; targetUri?: string; targetSelectionRange?: RawRange; targetRange?: RawRange };
     const uri = item.uri ?? item.targetUri;
     const start = (item.range ?? item.targetSelectionRange ?? item.targetRange)?.start;
     if (typeof uri !== "string" || !uri.startsWith("file:") || start === undefined) return null;
     const path = fileURLToPath(uri);
-    if (this.context.guard.isProtected(path)) return null;
     return { path, line: start.line + 1, column: start.character + 1, text: this.lineText(path, start.line + 1).trim() };
   }
 
@@ -399,7 +398,7 @@ class Workbench {
    * Sprowadza odpowiedź serwera do listy miejsc w kodzie bez powtórzeń.
    *
    * @param raw Odpowiedź serwera: pojedyncze miejsce, lista miejsc albo wartość pusta.
-   * @returns Lista miejsc bez powtórzeń, z pominięciem pozycji chronionych i spoza systemu plików.
+   * @returns Lista miejsc bez powtórzeń, z pominięciem pozycji spoza systemu plików.
    */
   positions(raw: unknown): Position[] {
     const items = raw === null || raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
