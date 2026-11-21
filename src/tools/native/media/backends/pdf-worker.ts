@@ -2,7 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 
+import { readFile } from "node:fs/promises";
 import { parentPort } from "node:worker_threads";
+import { libraryFile } from "../../../../components/paths.ts";
 
 type Pdfium = typeof import("@hyzyla/pdfium");
 type PdfiumLibrary = Awaited<ReturnType<Pdfium["PDFiumLibrary"]["init"]>>;
@@ -41,7 +43,7 @@ function documentOf(call: PdfCall): PdfiumDocument {
 }
 
 async function open(call: PdfCall): Promise<PdfReply> {
-  library ??= import("@hyzyla/pdfium").then((module) => module.PDFiumLibrary.init());
+  library ??= import("@hyzyla/pdfium").then(async (module) => module.PDFiumLibrary.init({ wasmBinary: await readFile(libraryFile("@hyzyla/pdfium/dist/pdfium.wasm")) }));
   const document = await (await library).loadDocument(call.bytes ?? new Uint8Array(0));
   counter += 1;
   documents.set(counter, document);

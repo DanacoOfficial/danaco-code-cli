@@ -2,6 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 
+import { importLibraryModule } from "../../../../components/paths.ts";
 import { ToolError } from "../../core/index.ts";
 import type { Bitmap, DecodeBackend, Keyframe, KeyframeRequest, MediaProbe, Pcm, StreamInfo, TimeRange } from "./types.ts";
 
@@ -27,7 +28,7 @@ let loaded: Promise<Av> | null = null;
 
 /** Ładuje moduł natywny Node-API z bibliotekami FFmpeg do procesu przy pierwszym użyciu. */
 function load(): Promise<Av> {
-  loaded ??= Promise.all([import("node-av-lgpl/lib"), import("node-av-lgpl/constants")]).then(([lib, c]) => {
+  loaded ??= Promise.all([importLibraryModule<Lib>("node-av-lgpl/dist/lib/index.js"), importLibraryModule<Constants>("node-av-lgpl/dist/constants/index.js")]).then(([lib, c]) => {
     lib.Log.setLevel(c.AV_LOG_QUIET);
     return { lib, c };
   });

@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { createRequire } from "node:module";
+import { importLibraryModule, requireLibrary } from "../../../../components/paths.ts";
 import { errorText } from "../../core/index.ts";
 import { AssetStore, unavailable } from "../assets.ts";
 import type { MediaSettings } from "../settings.ts";
@@ -33,10 +33,10 @@ function requiredAssets(store: AssetStore, feature: string, languages: readonly 
 
 /** Ładuje bibliotekę funkcji do procesu; błąd ładowania wyłącza funkcję. */
 async function loadLibrary(feature: string): Promise<void> {
-  if (feature === "ocr") await import("tesseract.js");
+  if (feature === "ocr") await importLibraryModule("tesseract.js/src/index.js");
   else if (feature === "pdf") await import("@hyzyla/pdfium");
-  else if (feature === "decode") await import("node-av-lgpl/lib");
-  else createRequire(import.meta.url)("sherpa-onnx-node");
+  else if (feature === "decode") await importLibraryModule("node-av-lgpl/dist/lib/index.js");
+  else requireLibrary("sherpa-onnx-node");
 }
 
 /** Klasa udostępnia moduły przetwarzania działające w procesie, a biblioteki ładuje przy pierwszym użyciu funkcji. */

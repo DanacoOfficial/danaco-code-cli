@@ -87,7 +87,9 @@ test("przełącznik --all planuje wszystkie pięć celów z jednego kodu", () =>
   for (const target of ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64", "windows-x64"]) {
     expect(plan.some((line) => line.includes(`--target=bun-${target}`) && line.includes(`danaco-code-${target}`))).toBe(true);
   }
-  expect(plan.every((line) => line.includes("src/cli.ts"))).toBe(true);
+  for (const target of ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64", "windows-x64"]) {
+    expect(plan.some((line) => line.includes(`--target=bun-${target}`) && line.includes(`build/entries/${target}/entry.ts`))).toBe(true);
+  }
 });
 
 // -----------------------------------------------------------------------------

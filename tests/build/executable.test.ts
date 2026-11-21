@@ -3,43 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy pliku wykonywalnego: plik odpowiada na `--version` oraz `--help` poza katalogiem repozytorium,
-// a polecenie budowy osadza wątek roboczy odczytu PDF, który uruchamia się ze źródeł.
+// Testy polecenia budowy: wątek roboczy odczytu PDF uruchamia się ze źródeł, a polecenie budowy osadza
+// go w pliku wykonywalnym jako dodatkowy punkt wejścia oraz używa punktu wejścia osadzającego komponenty.
 
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 
 const REPOSITORY = resolve(import.meta.dir, "..", "..");
-
-test.skipIf(process.platform !== "linux" || process.arch !== "x64")(
-  "plik wykonywalny odpowiada na --version i --help poza katalogiem repozytorium",
-  () => {
-    const output = mkdtempSync(join(tmpdir(), "danaco-build-"));
-    const outside = mkdtempSync(join(tmpdir(), "danaco-run-"));
-    try {
-      const build = spawnSync("bun", ["scripts/build-exe.ts"], {
-        cwd: REPOSITORY,
-        encoding: "utf8",
-        env: { ...process.env, DANACO_BUILD_TARGETS: "bun-linux-x64", DANACO_BUILD_OUTPUT_DIR: output },
-      });
-      expect(build.status).toBe(0);
-      const executable = join(output, "danaco-code-linux-x64");
-      const version = spawnSync(executable, ["--version"], { cwd: outside, encoding: "utf8" });
-      expect(version.status).toBe(0);
-      expect(version.stdout).toContain("Danaco Code");
-      const help = spawnSync(executable, ["--help"], { cwd: outside, encoding: "utf8" });
-      expect(help.status).toBe(0);
-      expect(help.stdout).toContain("--version");
-    } finally {
-      rmSync(output, { recursive: true, force: true });
-      rmSync(outside, { recursive: true, force: true });
-    }
-  },
-  120_000,
-);
 
 const PDF_PROBE = "tests/build/fixtures/pdf-probe.ts";
 
@@ -68,6 +39,9 @@ test("polecenie budowy osadza wątek roboczy PDF jako dodatkowy punkt wejścia",
   expect(run.status).toBe(0);
   expect(run.stdout).toContain("src/tools/native/media/backends/pdf-worker.ts");
   expect(run.stdout).toContain("--root .");
+  expect(run.stdout).toContain("build/entries/linux-x64/entry.ts");
+  expect(run.stdout).toContain("--compile-autoload-package-json");
+  expect(run.stdout).not.toContain("--external");
 });
 
 // -----------------------------------------------------------------------------

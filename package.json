@@ -21,6 +21,8 @@
     "test": "bun test",
     "embed:resources": "bun scripts/embed-resources.ts > src/generated/embedded-resources.ts",
     "embed:check": "bun scripts/embed-resources.ts --check",
+    "build:components": "bun scripts/build-components.ts",
+    "test:smoke": "bun test tests/build/components-smoke.test.ts",
     "build:exe": "bun scripts/build-exe.ts",
     "build:exe:all": "bun scripts/build-exe.ts --all",
     "format": "biome format --write ."

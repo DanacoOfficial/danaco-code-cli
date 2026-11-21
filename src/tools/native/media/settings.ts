@@ -11,14 +11,15 @@
 // -----------------------------------------------------------------------------
 
 import { join } from "node:path";
+import { mediaDataDirectory } from "../../../components/paths.ts";
 import type { EnvSource } from "../core/index.ts";
 
 /** Nazwa obszaru roboczego sesji, w którym narzędzia mediów przechowują pliki i wyniki. */
 const AREA = "media";
-/** Wspólny przedrostek nazw zmiennych środowiskowych konfigurujących narzędzia mediów. */
+/** Stała określa wspólny przedrostek nazw zmiennych środowiskowych konfigurujących narzędzia mediów. */
 const PREFIX = "DANACO_TOOLS_MEDIA_";
 
-/** Nazwy interfejsów podłączanych przez integratora (`context.service`). */
+/** Stała zawiera nazwy interfejsów podłączanych przez integratora (`context.service`). */
 const SERVICES = {
   backends: "media_backends",
   model: "media_model",
@@ -27,7 +28,7 @@ const SERVICES = {
 } as const;
 
 /**
- * Znormalizowana konfiguracja narzędzi mediów. Poszczególne pola określają katalog i sposób
+ * Interfejs opisuje znormalizowaną konfigurację narzędzi mediów. Poszczególne pola określają katalog i sposób
  * weryfikacji zasobów, liczbę wątków, parametry rozpoznawania tekstu, limity rozmiaru i czasu
  * przetwarzania plików, parametry przetwarzania dźwięku i obrazu wideo oraz parametry syntezy
  * i interakcji głosowej.
@@ -41,7 +42,7 @@ interface MediaSettings {
   ocrMaxPages: number;
   /** Największa liczba pikseli obrazu przekazywanego do rozpoznawania; większy obraz jest pomniejszany. */
   ocrMaxPixels: number;
-  /** Limit czasu rozpoznawania jednej strony albo obrazu w milisekundach. */
+  /** Pole określa limit czasu rozpoznawania jednej strony albo obrazu w milisekundach. */
   ocrPageTimeoutMs: number;
   pdfDpi: number;
   maxFileBytes: number;
@@ -98,7 +99,7 @@ function words(env: EnvSource, name: string, fallback: string[]): string[] {
 function readMediaSettings(env: EnvSource): MediaSettings {
   const assets = (env[PREFIX + "ASSETS_DIR"] ?? "").trim();
   return {
-    assetsDir: assets !== "" ? assets : join(import.meta.dir, "assets", "store"),
+    assetsDir: assets !== "" ? assets : mediaDataDirectory(join(import.meta.dir, "assets", "store")),
     assetsVerify: (env[PREFIX + "ASSETS_VERIFY"] ?? "").trim() === "size" ? "size" : "full",
     threads: integer(env, "THREADS", 4, 1, 64),
     ocrLanguages: words(env, "OCR_LANGUAGES", ["pol", "eng"]),
