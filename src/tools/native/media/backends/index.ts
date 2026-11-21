@@ -3,13 +3,12 @@
 // Version: 1.1.0
 
 import { createRequire } from "node:module";
-import { errorText, ToolError } from "../../core/index.ts";
+import { errorText } from "../../core/index.ts";
 import { AssetStore, unavailable } from "../assets.ts";
 import type { MediaSettings } from "../settings.ts";
 import { LibavDecode } from "./decode.ts";
 import { TesseractOcr } from "./ocr.ts";
 import { PdfiumPdf } from "./pdf.ts";
-import { loadNativeModule, requireNativeModule } from "./native-module.ts";
 import { SherpaSpeech, SherpaVoice } from "./speech.ts";
 import type { DecodeBackend, MediaBackends, OcrBackend, PdfBackend, SpeechBackend, VoiceBackend } from "./types.ts";
 
@@ -21,7 +20,7 @@ interface FeatureState {
 }
 
 const LIBRARIES: ReadonlyArray<readonly [string, string]> = [["ocr", "tesseract.js"], ["pdf", "@hyzyla/pdfium"], ["decode", "node-av-lgpl"], ["speech", "sherpa-onnx-node"], ["voice", "sherpa-onnx-node"]];
-/** Nazwa funkcji w komunikacie błędu polecenia. */
+/** Słownik przypisuje każdej funkcji nazwę używaną w komunikacie błędu polecenia. */
 const LABELS: Record<string, string> = { ocr: "rozpoznawania tekstu", pdf: "odczytu PDF", decode: "dekodowania", speech: "rozpoznawania mowy", voice: "syntezy mowy" };
 
 /** Zasoby wymagane przez funkcję; pusta lista oznacza funkcję bez plików modeli. */
@@ -34,14 +33,13 @@ function requiredAssets(store: AssetStore, feature: string, languages: readonly 
 
 /** Ładuje bibliotekę funkcji do procesu; błąd ładowania wyłącza funkcję. */
 async function loadLibrary(feature: string): Promise<void> {
-  const label = LABELS[feature] ?? feature;
-  if (feature === "ocr") await loadNativeModule("tesseract.js", label, () => import("tesseract.js"));
-  else if (feature === "pdf") await loadNativeModule("@hyzyla/pdfium", label, () => import("@hyzyla/pdfium"));
-  else if (feature === "decode") await loadNativeModule("node-av-lgpl", label, () => import("node-av-lgpl/lib"));
-  else requireNativeModule("sherpa-onnx-node", label, () => createRequire(import.meta.url)("sherpa-onnx-node"));
+  if (feature === "ocr") await import("tesseract.js");
+  else if (feature === "pdf") await import("@hyzyla/pdfium");
+  else if (feature === "decode") await import("node-av-lgpl/lib");
+  else createRequire(import.meta.url)("sherpa-onnx-node");
 }
 
-/** Moduły przetwarzania działające w procesie: biblioteki ładowane przy pierwszym użyciu funkcji. */
+/** Klasa udostępnia moduły przetwarzania działające w procesie, a biblioteki ładuje przy pierwszym użyciu funkcji. */
 class InProcessBackends implements MediaBackends {
   readonly store: AssetStore;
   private readonly settings: MediaSettings;
@@ -76,7 +74,7 @@ class InProcessBackends implements MediaBackends {
     return (this.voiceBackend ??= new SherpaVoice(this.store, this.settings.threads));
   }
 
-  /** Stan każdej funkcji po kontroli plików zasobów i załadowaniu biblioteki. */
+  /** Metoda zwraca stan każdej funkcji po kontroli plików zasobów i załadowaniu biblioteki. */
   async describe(): Promise<FeatureState[]> {
     const states: FeatureState[] = [];
     for (const [feature, library] of LIBRARIES) {
@@ -98,7 +96,6 @@ class InProcessBackends implements MediaBackends {
   private async check(feature: string, label: string): Promise<void> {
     await this.store.require(label, requiredAssets(this.store, feature, this.settings.ocrLanguages));
     await loadLibrary(feature).catch((error: unknown) => {
-      if (error instanceof ToolError) throw error;
       throw unavailable(label, "biblioteka nie ładuje się (" + (error instanceof Error ? error.message : String(error)) + ")");
     });
   }

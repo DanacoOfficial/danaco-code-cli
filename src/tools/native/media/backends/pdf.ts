@@ -8,7 +8,7 @@ import { ToolError } from "../../core/index.ts";
 import type { PdfCall, PdfReply } from "./pdf-worker.ts";
 import type { Bitmap, PdfBackend, PdfDocument } from "./types.ts";
 
-/** Położenie pliku wątku roboczego względem korzenia pakietu wykonywalnego, ustalonego przez polecenie budowy. */
+/** Stała wskazuje położenie pliku wątku roboczego względem korzenia pakietu wykonywalnego, ustalonego przez polecenie budowy. */
 const COMPILED_WORKER = "src/tools/native/media/backends/pdf-worker.js";
 
 /**
@@ -28,7 +28,7 @@ interface Pending {
   reject: (error: Error) => void;
 }
 
-/** Komunikaty biblioteki przy otwieraniu dokumentu i ich opis dla Operatora. */
+/** Lista przypisuje komunikatom biblioteki zgłaszanym przy otwieraniu dokumentu ich opis dla Operatora. */
 const OPEN_ERRORS: ReadonlyArray<readonly [string, string]> = [
   ["Password", "dokument jest chroniony hasłem"],
   ["security", "dokument używa nieobsługiwanego zabezpieczenia"],
@@ -41,7 +41,7 @@ function openFailure(source: string, message: string): ToolError {
   return new ToolError("decode_failed", "Nie udało się otworzyć dokumentu PDF" + (source !== "" ? " " + source : "") + ": " + (known?.[1] ?? "plik uszkodzony (" + message + ")") + ".", "Stan pliku podaje polecenie info.");
 }
 
-/** Odczyt i rasteryzacja PDF biblioteką PDFium (WebAssembly) w wątku roboczym procesu. */
+/** Klasa odczytuje i rasteryzuje dokumenty PDF biblioteką PDFium (WebAssembly) w wątku roboczym procesu. */
 class PdfiumPdf implements PdfBackend {
   readonly name = "@hyzyla/pdfium";
   private thread: Worker | null = null;
@@ -51,7 +51,6 @@ class PdfiumPdf implements PdfBackend {
   async open(bytes: Uint8Array, source = ""): Promise<PdfDocument> {
     const whole = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength && bytes.buffer instanceof ArrayBuffer;
     const opened = await this.call({ action: "open", bytes }, whole ? [bytes.buffer as ArrayBuffer] : []).catch((error: unknown) => {
-      if (error instanceof ToolError) throw error;
       throw openFailure(source, error instanceof Error ? error.message : String(error));
     });
     const document = opened.document ?? 0;
@@ -98,7 +97,7 @@ class PdfiumPdf implements PdfBackend {
   private settle(reply: PdfReply): void {
     const pending = this.pending.get(reply.id);
     this.pending.delete(reply.id);
-    if (reply.error !== undefined) pending?.reject(reply.code !== undefined ? new ToolError(reply.code, reply.error, reply.hint ?? "") : new Error(reply.error));
+    if (reply.error !== undefined) pending?.reject(new Error(reply.error));
     else pending?.resolve(reply);
   }
 

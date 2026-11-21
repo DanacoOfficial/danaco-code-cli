@@ -6,7 +6,6 @@ import { createRequire } from "node:module";
 import { ToolError } from "../../core/index.ts";
 import type { AssetStore, VoiceEntry } from "../assets.ts";
 import { unavailable } from "../assets.ts";
-import { requireNativeModule } from "./native-module.ts";
 import type { Pcm, SpeechBackend, SpeechResult, SpeechToken, VoiceBackend, VoiceInfo, VoiceRequest } from "./types.ts";
 
 interface RecognizerOutput {
@@ -31,14 +30,14 @@ interface SherpaTts {
   generateAsync(request: { text: string; sid: number; speed: number; generationConfig: Record<string, unknown> }): Promise<{ samples: Float32Array; sampleRate: number }>;
 }
 
-/** Zakres biblioteki sherpa-onnx-node używany przez program. */
+/** Interfejs opisuje zakres biblioteki sherpa-onnx-node używany przez program. */
 interface SherpaModule {
   OfflineRecognizer: { createAsync(config: Record<string, unknown>): Promise<SherpaRecognizer> };
   OfflineTts: { createAsync(config: Record<string, unknown>): Promise<SherpaTts> };
 }
 
 const SPEECH_RATE = 16_000;
-/** Najkrótszy dźwięk przekazywany modelowi: 0,1 s. */
+/** Stała określa najkrótszy dźwięk przekazywany modelowi, który trwa 0,1 s. */
 const MIN_SAMPLES = SPEECH_RATE / 10;
 const SPEECH_ASSETS = ["speech-encoder", "speech-decoder", "speech-joiner", "speech-tokens"] as const;
 
@@ -46,7 +45,7 @@ let loaded: SherpaModule | null = null;
 
 /** Ładuje moduł natywny Node-API do procesu przy pierwszym użyciu. */
 function sherpa(): SherpaModule {
-  loaded ??= requireNativeModule("sherpa-onnx-node", "rozpoznawania i syntezy mowy", () => createRequire(import.meta.url)("sherpa-onnx-node") as SherpaModule);
+  loaded ??= createRequire(import.meta.url)("sherpa-onnx-node") as SherpaModule;
   return loaded;
 }
 
@@ -59,7 +58,7 @@ function speechTokens(output: RecognizerOutput): SpeechToken[] {
   });
 }
 
-/** Rozpoznawanie mowy modelem Parakeet TDT w ONNX Runtime; obliczenia w wątku puli procesu. */
+/** Klasa rozpoznaje mowę modelem Parakeet TDT w ONNX Runtime, a obliczenia wykonuje w wątku puli procesu. */
 class SherpaSpeech implements SpeechBackend {
   readonly name = "sherpa-onnx-node";
   readonly rate = SPEECH_RATE;
