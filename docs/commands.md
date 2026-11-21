@@ -36,6 +36,19 @@ Struktura `CommandEffect` obejmuje między innymi: `clear`, `compact`, `quit`, `
 
 `/host [raport | plan]` przedstawia zdolności hosta ustalone przez jeden wykrywacz `src/core/host-capabilities.ts`: klienta i generator kluczy OpenSSH (z kontrolą tożsamości implementacji), GnuPG, magazyn sekretów, QEMU, środowiska kontenerowe, menedżer pakietów oraz komponenty natywne. Raport zawiera wersje programów i liczbę braków, a argument `plan` przedstawia plan provisioningu: komponenty dociągane przez `src/provisioning` (`applyProvisioningPlan`), pakiety systemowe do instalacji przez operatora oraz czynności ręczne. Polecenie wyłącznie odczytuje stan hosta i niczego nie instaluje.
 
+## Polecenia Danaco Environments i sterowania zdalnego
+
+Moduły `src/commands/builtin/cloud.ts` i `src/commands/builtin/remote-control.ts` udostępniają trzy polecenia, które
+obsługują tryby opisane w dokumencie o celach wykonania. Każde wywołanie sięga do bramy danaco-code przez klienta z
+katalogu `src/cloud`. Gdy brakuje adresu interfejsu albo punktu bramy, polecenie zwraca komunikat
+`usługa niedostępna (do dokończenia): <nazwa elementu>`.
+
+| Polecenie | Działanie |
+|---|---|
+| `/remote-env [środowisko]` | bez argumentu wypisuje środowiska konta z oznaczeniem środowiska domyślnego, a z argumentem (identyfikator, nazwa albo numer z listy) ustawia środowisko domyślne dla agentów w chmurze Danaco |
+| `/remote-control [nazwa, status albo off]` | włącza, opisuje albo wyłącza sterowanie tym urządzeniem z telefonu; alias `/rc` |
+| `/teleport [identyfikator sesji]` | bez argumentu wypisuje sesje konta w chmurze, a z argumentem przenosi sesję na to urządzenie i zwraca efekt `resume`, który otwiera ją lokalnie |
+
 ## Wpięcie w hoście
 
 1. Zbuduj rejestr jednokrotnie na sesję.

@@ -53,10 +53,10 @@ async function runCli(args: string[], extraEnv: Record<string, string> = {}, inp
   return { code, out, err };
 }
 
-test("the usage description lists the cloud flags and the runner subcommand", async () => {
+test("the usage description lists the cloud and remote control flags and subcommands", async () => {
   const run = await runCli(["--help"]);
   expect(run.code).toBe(0);
-  for (const fragment of ["--cloud", "--environment", "--teleport", "runner"]) {
+  for (const fragment of ["--cloud", "--environment", "--teleport", "--remote-control", "--remote-control-session-name-prefix", "runner", "remote-control"]) {
     expect(run.out).toContain(fragment);
   }
 }, 30000);
@@ -68,7 +68,7 @@ test("the version is printed without touching the cloud modes", async () => {
 }, 30000);
 
 test("every cloud mode of the process without the interface address prints the pending message and exits with 69", async () => {
-  for (const args of [["--cloud", "zadanie", "-p"], ["--environment", "env-linux", "-p", "x"], ["--teleport", "ses-1"], ["runner"]]) {
+  for (const args of [["--cloud", "zadanie", "-p"], ["--environment", "env-linux", "-p", "x"], ["--teleport", "ses-1"], ["runner"], ["remote-control", "telefon"]]) {
     const run = await runCli(args, { DANACO_ACCESS_KEY: "klucz" });
     expect(run.code).toBe(69);
     expect(run.err).toContain("usługa niedostępna (do dokończenia): adres interfejsu danaco-code (DANACO_CODE_API_URL)");

@@ -64,7 +64,7 @@ test("arguments without cloud flags continue without any side effect", async () 
 });
 
 test("every cloud mode without the interface address ends with the pending message naming the address", async () => {
-  const invocations = [["--cloud", "zadanie", "-p"], ["--environment", "env-linux", "-p", "x"], ["--teleport", "ses-1"], ["runner"]];
+  const invocations = [["--cloud", "zadanie", "-p"], ["--environment", "env-linux", "-p", "x"], ["--teleport", "ses-1"], ["runner"], ["remote-control", "telefon"]];
   for (const argv of invocations) {
     const { io, out, err } = captureIo();
     const entry = await enter(argv, { DANACO_ACCESS_KEY: "klucz" }, io);

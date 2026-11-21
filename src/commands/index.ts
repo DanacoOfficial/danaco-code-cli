@@ -23,6 +23,7 @@ import { cacheCommands } from "./builtin/cache.ts";
 import { updateCommands } from "./builtin/update.ts";
 import { hostCommands } from "./builtin/host.ts";
 import { cloudCommands } from "./builtin/cloud.ts";
+import { remoteControlCommands } from "./builtin/remote-control.ts";
 
 /**
  * Buduje tekst pomocy wypisujący polecenia uporządkowane po nazwie, z podpowiedzią argumentów i
@@ -56,7 +57,7 @@ function createBuiltinCommands(): Command[] {
     kind: "local",
     run: () => ({ text: formatHelp(commands) }),
   };
-  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands(), ...operatorCommands(), ...cacheCommands(), ...updateCommands(), ...hostCommands(), ...cloudCommands());
+  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands(), ...operatorCommands(), ...cacheCommands(), ...updateCommands(), ...hostCommands(), ...cloudCommands(), ...remoteControlCommands());
   return commands;
 }
 
