@@ -4,9 +4,11 @@
 // Version: 1.1.0
 //
 // Moduł: components/manifest.
-// Odpowiedzialność: opisuje manifest komponentów Code CLI, czyli wykaz bibliotek natywnych i plików danych
-//   wymaganych do pełnego działania produktu, wraz z rozmiarem i sumą SHA-256 każdego pliku dla każdego celu.
-//   Moduł waliduje strukturę manifestu i wybiera pliki przypisane do jednego celu.
+// Odpowiedzialność: opisuje manifest komponentów Code CLI, czyli wykaz bibliotek natywnych, narzędzi i plików
+//   danych wymaganych do pełnego działania produktu, wraz z rozmiarem i sumą SHA-256 każdego pliku. Komponent jest
+//   dostarczany w jeden z dwóch sposobów: osadzony w pliku wykonywalnym albo pobierany w paczkach z punktu
+//   dystrybucji. Moduł waliduje strukturę manifestu, wybiera pliki przypisane do jednego celu i wyznacza jednostki
+//   paczek, czyli zbiory plików, które punkt dystrybucji udostępnia jako jedno archiwum.
 // Zależności: components/target.
 // Autor: Danaco Official — Danaco Agent.
 // Licencja: licencja własnościowa Danaco.
@@ -28,19 +30,32 @@ interface ComponentPackage {
   readonly version: string;
 }
 
-/** Interfejs opisuje komponent: nazwę, wersję, rodzaj, pakiety źródłowe i pliki przypisane do każdego celu. */
+/** Typ opisuje sposób dostarczenia komponentu: osadzony w pliku wykonywalnym albo pobierany z punktu dystrybucji. */
+type ComponentDelivery = "embedded" | "download";
+
+/** Typ opisuje zakres paczki: pliki wspólne dla wszystkich celów albo pliki jednego celu. */
+type ArchiveScope = "shared" | ComponentTarget;
+
+/**
+ * Interfejs opisuje komponent: identyfikator, nazwę, wersję, rodzaj, sposób dostarczenia, przeznaczenie, pakiety
+ * źródłowe oraz pliki. Pliki wspólne dla wszystkich celów leżą w polu `shared`, a pliki zależne od systemu
+ * i architektury w polu `targets`.
+ */
 interface ComponentEntry {
   readonly id: string;
   readonly name: string;
   readonly version: string;
   readonly kind: "package" | "data";
+  readonly delivery: ComponentDelivery;
+  readonly purpose: string;
   readonly packages: readonly ComponentPackage[];
+  readonly shared: readonly ComponentFile[];
   readonly targets: Readonly<Partial<Record<ComponentTarget, readonly ComponentFile[]>>>;
 }
 
 /** Interfejs opisuje cały manifest komponentów. */
 interface ComponentManifest {
-  readonly format: 1;
+  readonly format: 2;
   readonly components: readonly ComponentEntry[];
 }
 
@@ -48,6 +63,17 @@ interface ComponentManifest {
 interface TargetFile {
   readonly component: ComponentEntry;
   readonly file: ComponentFile;
+}
+
+/**
+ * Interfejs opisuje jednostkę paczki: komponent, zakres i pliki, które paczka zawiera. Nazwa archiwum jest
+ * jednoznaczna i taka sama w wykazie punktu dystrybucji oraz w katalogu, który przygotowuje skrypt wydania.
+ */
+interface ArchiveUnit {
+  readonly component: ComponentEntry;
+  readonly scope: ArchiveScope;
+  readonly files: readonly ComponentFile[];
+  readonly archive: string;
 }
 
 /** Klasa zgłasza błąd budowy manifestu komponentów. */
@@ -98,6 +124,12 @@ function parseFile(value: unknown, context: string): ComponentFile {
   return { path, size, sha256 };
 }
 
+function parseFiles(value: unknown, context: string): ComponentFile[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new ComponentManifestError(`pole ${context} musi być tablicą`);
+  return value.map((file, position) => parseFile(file, `${context}[${position}]`));
+}
+
 function parsePackage(value: unknown, context: string): ComponentPackage {
   const source = record(value, context);
   return { name: text(source, "name", context), version: text(source, "version", context) };
@@ -108,20 +140,28 @@ function parseEntry(value: unknown, index: number): ComponentEntry {
   const source = record(value, context);
   const kind = text(source, "kind", context);
   if (kind !== "package" && kind !== "data") throw new ComponentManifestError(`pole kind w ${context} musi mieć wartość package albo data`);
+  const delivery = text(source, "delivery", context);
+  if (delivery !== "embedded" && delivery !== "download") throw new ComponentManifestError(`pole delivery w ${context} musi mieć wartość embedded albo download`);
   const packages = source["packages"];
   if (!Array.isArray(packages)) throw new ComponentManifestError(`pole packages w ${context} musi być tablicą`);
   const targets: Partial<Record<ComponentTarget, readonly ComponentFile[]>> = {};
   for (const [target, files] of Object.entries(record(source["targets"], `${context}.targets`))) {
     if (!isComponentTarget(target)) throw new ComponentManifestError(`cel ${target} w ${context} nie jest obsługiwany`);
-    if (!Array.isArray(files) || files.length === 0) throw new ComponentManifestError(`lista plików celu ${target} w ${context} musi być niepustą tablicą`);
-    targets[target] = files.map((file, position) => parseFile(file, `${context}.targets.${target}[${position}]`));
+    const parsed = parseFiles(files, `${context}.targets.${target}`);
+    if (parsed.length === 0) throw new ComponentManifestError(`lista plików celu ${target} w ${context} musi być niepustą tablicą`);
+    targets[target] = parsed;
   }
+  const shared = parseFiles(source["shared"], `${context}.shared`);
+  if (shared.length === 0 && Object.keys(targets).length === 0) throw new ComponentManifestError(`komponent w ${context} nie zawiera żadnych plików`);
   return {
     id: text(source, "id", context),
     name: text(source, "name", context),
     version: text(source, "version", context),
     kind,
+    delivery,
+    purpose: text(source, "purpose", context),
     packages: packages.map((item, position) => parsePackage(item, `${context}.packages[${position}]`)),
+    shared,
     targets,
   };
 }
@@ -135,7 +175,7 @@ function parseEntry(value: unknown, index: number): ComponentEntry {
  */
 function parseComponentManifest(value: unknown): ComponentManifest {
   const source = record(value, "manifest");
-  if (source["format"] !== 1) throw new ComponentManifestError("pole format manifestu musi mieć wartość 1");
+  if (source["format"] !== 2) throw new ComponentManifestError("pole format manifestu musi mieć wartość 2");
   const entries = source["components"];
   if (!Array.isArray(entries) || entries.length === 0) throw new ComponentManifestError("manifest musi zawierać niepustą listę components");
   const components = entries.map((entry, index) => parseEntry(entry, index));
@@ -144,11 +184,11 @@ function parseComponentManifest(value: unknown): ComponentManifest {
     if (seen.has(component.id)) throw new ComponentManifestError(`identyfikator komponentu ${component.id} się powtarza`);
     seen.add(component.id);
   }
-  return { format: 1, components };
+  return { format: 2, components };
 }
 
 /**
- * Wybiera z manifestu pliki przypisane do celu.
+ * Wybiera z manifestu pliki przypisane do celu: pliki wspólne oraz pliki właściwe dla celu.
  *
  * @param manifest Manifest komponentów.
  * @param target Cel komponentów.
@@ -157,13 +197,51 @@ function parseComponentManifest(value: unknown): ComponentManifest {
 function filesForTarget(manifest: ComponentManifest, target: ComponentTarget): TargetFile[] {
   const result: TargetFile[] = [];
   for (const component of manifest.components) {
+    for (const file of component.shared) result.push({ component, file });
     for (const file of component.targets[target] ?? []) result.push({ component, file });
   }
   return result;
 }
 
-export { ComponentManifestError, filesForTarget, isSafeComponentPath, parseComponentManifest };
-export type { ComponentEntry, ComponentFile, ComponentManifest, ComponentPackage, TargetFile };
+/**
+ * Wyznacza nazwę archiwum paczki.
+ *
+ * @param component Komponent, do którego należy paczka.
+ * @param scope Zakres paczki: pliki wspólne albo pliki jednego celu.
+ * @returns Nazwa pliku archiwum w postaci `identyfikator-zakres-wersja.tar.gz`.
+ */
+function archiveName(component: ComponentEntry, scope: ArchiveScope): string {
+  return `${component.id}-${scope}-${component.version}.tar.gz`;
+}
+
+/**
+ * Wyznacza jednostki paczek komponentu dla celu: paczkę plików wspólnych oraz paczkę plików właściwych dla celu.
+ *
+ * @param component Komponent z manifestu.
+ * @param target Cel komponentów.
+ * @returns Lista jednostek paczek; pusta, gdy komponent nie ma plików dla celu.
+ */
+function unitsOfComponent(component: ComponentEntry, target: ComponentTarget): ArchiveUnit[] {
+  const units: ArchiveUnit[] = [];
+  if (component.shared.length > 0) units.push({ component, scope: "shared", files: component.shared, archive: archiveName(component, "shared") });
+  const own = component.targets[target] ?? [];
+  if (own.length > 0) units.push({ component, scope: target, files: own, archive: archiveName(component, target) });
+  return units;
+}
+
+/**
+ * Wyznacza jednostki paczek wszystkich komponentów pobieranych dla celu.
+ *
+ * @param manifest Manifest komponentów.
+ * @param target Cel komponentów.
+ * @returns Lista jednostek paczek komponentów pobieranych z punktu dystrybucji.
+ */
+function downloadUnits(manifest: ComponentManifest, target: ComponentTarget): ArchiveUnit[] {
+  return manifest.components.filter((component) => component.delivery === "download").flatMap((component) => unitsOfComponent(component, target));
+}
+
+export { ComponentManifestError, archiveName, downloadUnits, filesForTarget, isSafeComponentPath, parseComponentManifest, unitsOfComponent };
+export type { ArchiveScope, ArchiveUnit, ComponentDelivery, ComponentEntry, ComponentFile, ComponentManifest, ComponentPackage, TargetFile };
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

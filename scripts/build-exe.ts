@@ -2,10 +2,11 @@
 // (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0
 // Buduje kompletny artefakt Code CLI per platforma (bun --compile) — cała logika i narzędzia w środku.
 // Przed kompilacją generuje moduł kopii wbudowanych zasobów (prompty, skille, przewodniki, wykazy) oraz
-// manifest komponentów. Każdy plik wykonywalny zawiera wszystkie komponenty swojego celu, czyli biblioteki
-// natywne i pliki danych narzędzi mediów, osadzone w pliku. Przy każdym uruchomieniu Code CLI sprawdza
-// komponenty w katalogu komponentów produktu i przywraca brakujące albo uszkodzone z zawartości pliku
-// wykonywalnego, bez dostępu do sieci.
+// manifest komponentów. Każdy plik wykonywalny zawiera wyłącznie małe komponenty wspólne dla wszystkich
+// systemów, czyli odczyt PDF i dane Tesseract.js. Biblioteki natywne, program ripgrep i modele są dociągane
+// w paczkach z punktu dystrybucji przy pierwszym uruchomieniu pliku; paczki przygotowuje skrypt
+// build-distribution.ts. Przy każdym uruchomieniu Code CLI sprawdza komponenty w katalogu komponentów
+// produktu i przywraca brakujące albo uszkodzone.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +15,8 @@ import { componentTargetOfBun } from "../src/components/target.ts";
 import type { ComponentTarget } from "../src/components/target.ts";
 import { describeArtifact, writeChecksums } from "./build-artifacts.ts";
 import type { ArtifactReport } from "./build-artifacts.ts";
-import { stageComponents, writeEmbeddingEntry, writeManifest } from "./build-components.ts";
+import { embeddedSources, stageComponents, writeEmbeddingEntry, writeManifest } from "./build-components.ts";
+import type { StagedComponents } from "./build-components.ts";
 import { OUTPUT_RELATIVE_PATH, generateModule } from "./embed-resources.ts";
 
 interface BuildTarget {
@@ -33,6 +35,8 @@ const REPOSITORY = resolve(import.meta.dir, "..");
 const ENTRY_VARIABLE = "DANACO_BUILD_ENTRY";
 const OUTPUT_DIR_VARIABLE = "DANACO_BUILD_OUTPUT_DIR";
 const TARGETS_VARIABLE = "DANACO_BUILD_TARGETS";
+/** Stała zawiera nazwę zmiennej budowy z kluczem publicznym Danaco, który budowa wpisuje do pliku wykonywalnego. */
+const PUBLIC_KEY_VARIABLE = "DANACO_BUILD_COMPONENTS_KEY";
 const DEFAULT_ENTRY = "src/cli.ts";
 const DEFAULT_OUTPUT_DIRECTORY = "dist";
 const OUTPUT_PREFIX = "danaco-code";
@@ -143,10 +147,16 @@ function componentTargetOf(target: BuildTarget): ComponentTarget {
   return found;
 }
 
-async function runPlan(plan: BuildPlan): Promise<void> {
+/** Interfejs opisuje wynik budowy: zebrane komponenty oraz raporty zbudowanych plików wykonywalnych. */
+interface BuildResult {
+  readonly staged: StagedComponents | undefined;
+  readonly reports: readonly ArtifactReport[];
+}
+
+async function runPlan(plan: BuildPlan): Promise<BuildResult> {
   if (plan.dryRun) {
     for (const target of plan.targets) process.stdout.write(`bun ${commandFor(plan, target, embeddingEntryPath(componentTargetOf(target))).join(" ")}\n`);
-    return;
+    return { staged: undefined, reports: [] };
   }
   embedResources();
   const componentTargets = plan.targets.map(componentTargetOf);
@@ -156,8 +166,8 @@ async function runPlan(plan: BuildPlan): Promise<void> {
   const reports: ArtifactReport[] = [];
   for (const target of plan.targets) {
     const componentTarget = componentTargetOf(target);
-    const sources = staged.sources.get(componentTarget) ?? new Map<string, string>();
-    const entry = relative(REPOSITORY, writeEmbeddingEntry(componentTarget, sources, plan.entry));
+    const sources = embeddedSources(staged, componentTarget);
+    const entry = relative(REPOSITORY, writeEmbeddingEntry(componentTarget, sources, plan.entry, env(PUBLIC_KEY_VARIABLE)));
     const args = commandFor(plan, target, entry);
     process.stdout.write(`bun ${args.join(" ")}\n`);
     execFileSync("bun", args, { cwd: REPOSITORY, stdio: "inherit" });
@@ -169,6 +179,10 @@ async function runPlan(plan: BuildPlan): Promise<void> {
     reports.push(report);
   }
   if (reports.length > 0) writeChecksums(resolve(REPOSITORY, plan.outputDirectory), reports);
+  return { staged, reports };
 }
 
-await runPlan(buildPlan(process.argv.slice(2)));
+if (import.meta.main) await runPlan(buildPlan(process.argv.slice(2)));
+
+export { buildPlan, runPlan };
+export type { BuildPlan, BuildResult };
