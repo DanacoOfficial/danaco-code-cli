@@ -16,7 +16,7 @@ import { SELECTION_SERVICE, sessionTarget } from "./target-tool.ts";
 const tools: readonly ToolDefinition[] = [sessionTarget];
 
 export { tools, sessionTarget, SELECTION_SERVICE };
-export { CLOUD_NAME, ENV_NAME, LOCAL_NAME, TargetSelection, hostOf } from "./selection.ts";
+export { ENV_NAME, LOCAL_NAME, TargetSelection, hostOf } from "./selection.ts";
 export type { RegisteredTarget, SelectionOptions, TargetInfo, TargetSpec } from "./selection.ts";
 
 // -----------------------------------------------------------------------------

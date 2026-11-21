@@ -72,7 +72,7 @@ test("wybór celu: rejestracja, przełączenie, wykaz i usunięcie", () => {
 
 test("wybór celu: nieprawidłowe nazwy, porty i nieznane cele są odrzucane", () => {
   const { selection: chosen } = selection();
-  expect(() => chosen.register("local", { host: "x" })).toThrow("zastrzeżone");
+  expect(() => chosen.register("local", { host: "x" })).toThrow("zastrzeżona");
   expect(() => chosen.register("bad name", { host: "x" })).toThrow("Nazwa celu");
   expect(() => chosen.register("a", { host: "x", port: 70000 })).toThrow("Port SSH");
   expect(() => chosen.register("b", { host: "  " })).toThrow("pola host");

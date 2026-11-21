@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // Moduł: access-key-inherit (sektor auth Danaco Code).
 // Odpowiedzialność: moduł przekazuje klucz dostępu konta Danaco instancjom zdalnym uruchamianym przez
-//   Code CLI (SSH, chmura, agenci zdalni). Klucz jest przekazywany wyłącznie w środowisku procesu
+//   Code CLI przez SSH, także agentom zdalnym. Klucz jest przekazywany wyłącznie w środowisku procesu
 //   zdalnego, bez względu na to, czy lokalnie pochodzi ze zmiennej, z pliku czy z magazynu kluczy; nie
 //   trafia do wiersza poleceń ani do dzienników. Moduł wskazuje także zmienne, których wartości są
 //   sekretem i wymagają przekazania poza wierszem poleceń.

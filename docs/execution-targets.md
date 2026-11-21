@@ -90,10 +90,9 @@ nowym celu. Polecenie domyślne to `list`.
 | `remove` | usuwa zapis celu | `name` (wymagane) |
 
 Nazwa celu zaczyna się od litery, może zawierać litery, cyfry, myślnik i podkreślenie i ma do 32
-znaków. Nazwy `local` i `cloud` są zastrzeżone. Cel zdefiniowany zmiennymi SSH jest dostępny pod
-nazwą `env`, a cel chmury pod nazwą `cloud`. Rejestr celów SSH i cel bieżący są utrwalane w pliku
-JSON z prawami `0600`, o ile wskazano plik rejestru; zapis nie obejmuje celu `env`, a cel `cloud`
-jest przy zapisie zastępowany celem `local`.
+znaków. Nazwa `local` jest zastrzeżona. Cel zdefiniowany zmiennymi SSH jest dostępny pod nazwą `env`.
+Rejestr celów SSH i cel bieżący są utrwalane w pliku JSON z prawami `0600`, o ile wskazano plik
+rejestru; zapis nie obejmuje celu `env`.
 
 Usunięcie celu jest odrzucane, gdy jest on celem bieżącym albo hostem pośrednim innego celu.
 

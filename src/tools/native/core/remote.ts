@@ -96,12 +96,11 @@ function isRemoteTransport(transport: ExecutionTransport): boolean {
  * Buduje czytelny opis celu wykonania do komunikatów i dziennika audytu.
  *
  * @param transport Transport wykonania.
- * @returns Opis w postaci `local`, `ssh konto@host:port` albo `cloud środowisko`.
+ * @returns Opis w postaci `local` albo `ssh konto@host:port`.
  */
 function describeTransport(transport: ExecutionTransport): string {
   const target = transport.descriptor;
   if (target.kind === "ssh") return "ssh " + (target.user === undefined ? "" : target.user + "@") + (target.host.includes(":") ? "[" + target.host + "]" : target.host) + ":" + String(target.port);
-  if (target.kind === "cloud") return "cloud " + target.environment;
   return "local";
 }
 

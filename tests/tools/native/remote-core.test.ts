@@ -219,11 +219,10 @@ test("kaskada jako cel sesji: narzędzie widzi cel końcowy, a proces idzie prze
   for (const request of seen) expect(request.argv[0]).toBe("ssh");
 });
 
-test("opis celu: lokalny, SSH z kontem i portem oraz chmura ze środowiskiem", () => {
+test("opis celu: lokalny oraz SSH z kontem i portem", () => {
   const remote = new FakeTransport();
   expect(describeTransport(remote)).toBe("ssh agent@host.example:22");
   const as = (kind: ExecutionTransport["kind"], descriptor: ExecutionTransport["descriptor"]): ExecutionTransport => ({ kind, descriptor, fs: remote.fs, spawn: (request) => remote.spawn(request), close: () => remote.close() });
-  expect(describeTransport(as("cloud", { kind: "cloud", address: "10.0.0.7", port: 0, environment: "linux" }))).toBe("cloud linux");
   expect(describeTransport(as("local", { kind: "local" }))).toBe("local");
 });
 
