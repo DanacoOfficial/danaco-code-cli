@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: launcher/terminal-prompt (znak zachęty sesji terminala).
+// Moduł: terminal/terminal-prompt (znak zachęty sesji terminala).
 // Odpowiedzialność: moduł obsługuje oczekiwanie na wiersz wprowadzony przez Operatora w sesji
 //   terminala oraz przerywa to oczekiwanie, gdy zdarzenia zadań w tle wymagają rozpoczęcia tury,
 //   zachowując tekst wpisany do chwili przerwania do ponownego odtworzenia przy kolejnym pytaniu.

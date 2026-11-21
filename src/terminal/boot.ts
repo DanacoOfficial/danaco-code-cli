@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: launcher/boot (rozruch i zamknięcie sesji Code CLI).
+// Moduł: terminal/boot (rozruch i zamknięcie sesji Code CLI).
 // Odpowiedzialność: moduł tworzy Code CLI za pomocą funkcji createEngine oraz zwraca uchwyt sesji
 //   z idempotentnym zamknięciem bramy, procesów programów i narzędzi sesji, obejmującym również
 //   zamknięcie wywołane sygnałem zakończenia procesu.

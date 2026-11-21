@@ -17,13 +17,13 @@ import { resolveModeAlias } from "../permissions/modes.ts";
 import { PERMISSION_MODES } from "./protocol.ts";
 import type { PermissionMode } from "./protocol.ts";
 
-/** Format wejścia trybu wydruku. */
+/** Ten typ opisuje format wejścia trybu wydruku. */
 type InputFormat = "text" | "stream-json";
 
-/** Format wyjścia trybu wydruku. */
+/** Ten typ opisuje format wyjścia trybu wydruku. */
 type OutputFormat = "text" | "json" | "stream-json";
 
-/** Argumenty wiersza poleceń po odczycie. */
+/** Ten opis zawiera argumenty wiersza poleceń po odczycie. */
 interface CliOptions {
   version: boolean;
   print: boolean;
@@ -71,7 +71,7 @@ const LIST_FLAGS: Record<string, ListKey> = {
   "--disallowed-tools": "disallowedTools",
 };
 
-/** Flagi z wartością w osobnym argumencie albo po znaku równości. */
+/** Ta mapa zawiera flagi z wartością w osobnym argumencie albo po znaku równości. */
 const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--model": "model",
   "--input-format": "inputFormat",
@@ -90,7 +90,7 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--socket": "socket",
 };
 
-/** Flagi z wartością przyjmowane i pomijane; ich wartości wyznacza profil poprzez launcher. */
+/** Flagi z wartością przyjmowane i pomijane; ich wartości wyznacza wywołanie polecenia. */
 const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--fallback-model",
   "--effort",
@@ -104,7 +104,7 @@ const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--debug-file",
 ]);
 
-/** Flagi bez wartości przyjmowane i pomijane bez wpływu na tryb pracy. */
+/** Ten zbiór zawiera flagi bez wartości, które parser przyjmuje i pomija bez wpływu na tryb pracy. */
 const ACCEPTED_BOOLEAN_FLAGS: ReadonlySet<string> = new Set([
   "--include-hook-events",
   "--await-initialize",
@@ -113,7 +113,7 @@ const ACCEPTED_BOOLEAN_FLAGS: ReadonlySet<string> = new Set([
   "--sdk",
 ]);
 
-/** Flagi logiczne bez wartości. */
+/** Ta mapa zawiera flagi logiczne bez wartości. */
 const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
   "--version": "version",
   "-v": "version",
@@ -130,7 +130,7 @@ const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
 
 const RESUME_FLAGS: ReadonlySet<string> = new Set(["--resume", "-r"]);
 
-/** Flagi sesji pomijane przez parser trybu terminala. */
+/** Ten zbiór zawiera flagi sesji, które parser trybu terminala pomija. */
 const SESSION_FLAGS: ReadonlySet<string> = new Set([
   ...RESUME_FLAGS,
   "--session-id",
@@ -292,7 +292,7 @@ function sessionFlagEnd(argv: readonly string[], index: number): number | undefi
   return readArgument(emptyOptions(), [], argv, index);
 }
 
-/** Argumenty trybu strumieniowego po sprawdzeniu. */
+/** Ten opis zawiera argumenty trybu strumieniowego po sprawdzeniu. */
 interface StreamSettings {
   inputFormat: InputFormat;
   outputFormat: OutputFormat;
@@ -302,7 +302,7 @@ interface StreamSettings {
   maxTurns: number | undefined;
 }
 
-/** Wynik sprawdzenia: ustawienia albo komunikat błędu z kodem wyjścia 1. */
+/** Ten typ opisuje wynik sprawdzenia: ustawienia albo komunikat błędu z kodem wyjścia 1. */
 type CheckResult = { ok: true; settings: StreamSettings } | { ok: false; error: string };
 
 /**
