@@ -14,39 +14,37 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { hostname, userInfo } from "node:os";
-import { readGroup } from "../config/index.ts";
+import { isGroupEnabled, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
+import { readFileSync } from "node:fs";
+import { resolvePlatformPaths } from "../config/platform.ts";
 import { systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import type { ContentBlockParam } from "../sdk/types.ts";
 import { PERMISSION } from "../permissions/keys.ts";
 import { formatWireUpdate, parseWireUpdates } from "../permissions/updates.ts";
 import type { PermissionHookPort } from "../permissions/types.ts";
-import { enabled } from "./danaco/control-base.ts";
-import { registerDanacoHooks } from "./danaco/adapter.ts";
-import type { DanacoHookRuntime, DanacoPort } from "./danaco/adapter.ts";
-import { danacoMessages } from "./danaco/messages-source.ts";
-import { HookState, hooksStateDirectory } from "./danaco/state.ts";
 import { dispatch } from "./dispatcher.ts";
 import { HOOK } from "./keys.ts";
 import { HookRegistry } from "./registry.ts";
+import { loadUserHooks, registerUserHooks } from "./user-hooks.ts";
+import type { CommandRunner } from "./user-hooks.ts";
 import type { DispatchResult, HookTarget } from "./types.ts";
 
-/** Wywołanie narzędzia w pętli: identyfikator, nazwa i wejście. */
+/** Ten opis zawiera wywołanie narzędzia w pętli: identyfikator, nazwę i wejście. */
 interface HookedCall {
   id: string;
   name: string;
   input: Record<string, unknown>;
 }
 
-/** Wynik narzędzia w postaci odsyłanej modelowi. */
+/** Ten opis zawiera wynik narzędzia w postaci odsyłanej modelowi. */
 interface HookedOutcome {
   content: string;
   isError: boolean;
 }
 
-/** Wynik zadania w tle narzędzia natywnego doręczony po potwierdzeniu przyjęcia. */
+/** Ten opis zawiera wynik zadania w tle narzędzia natywnego doręczony po potwierdzeniu przyjęcia. */
 interface HookedDelivery {
   workId: string;
   tool: string;
@@ -55,10 +53,10 @@ interface HookedDelivery {
   input?: Record<string, unknown>;
 }
 
-/** Funkcja wykonująca narzędzie w pętli. */
+/** Ten typ opisuje funkcję, która wykonuje narzędzie w pętli. */
 type ExecuteFn = (call: HookedCall, signal: AbortSignal) => Promise<HookedOutcome>;
 
-/** Prośba o zgodę na narzędzie: nazwa, wejście i sugestie uprawnień w postaci protokołu. */
+/** Ten opis zawiera prośbę o zgodę na narzędzie: nazwę, wejście i sugestie uprawnień w postaci protokołu. */
 interface HookedPermissionRequest {
   tool: string;
   input: Record<string, unknown>;
@@ -84,33 +82,30 @@ interface HookCallbacks {
 }
 
 /**
- * Wynik wiadomości operatora: treść do historii albo powód zablokowania wiadomości przez hook.
+ * Ten typ opisuje wynik wiadomości operatora: treść do historii albo powód zablokowania wiadomości przez hook.
  */
 type PromptOutcome = { blocked: false; content: string | ContentBlockParam[] } | { blocked: true; reason: string };
 
 /**
- * Ustawienia hooków Code CLI: środowisko i katalog roboczy oraz opcjonalnie zegar, konto procesu,
- * nazwa hosta, profil sesji, katalog konfiguracji konta (miejsce stanu hooków, domyślnie katalog
- * sesji) i porty programów z innych sektorów.
+ * Ten opis zawiera ustawienia hooków Code CLI: środowisko i katalog roboczy oraz opcjonalnie zegar,
+ * katalog konfiguracji użytkownika (miejsce pliku ustawień z kluczem `hooks`), czytnik plików
+ * ustawień i wykonawcę poleceń hooków, które podstawiają testy.
  */
 interface EngineHookOptions {
   env: EnvSource;
   cwd: string;
   clock?: Clock;
-  account?: string;
-  hostName?: string;
-  profile?: string;
   configurationDirectory?: string;
-  extraPorts?: ReadonlyMap<string, DanacoPort>;
-  session?: DanacoHookRuntime["session"];
+  readSettings?: (path: string) => string | undefined;
+  runCommand?: CommandRunner;
   transcriptPath?: () => string | undefined;
 }
 
 /**
- * Hooki Code CLI. `bind` przypina sesję i rejestruje hooki Danaco; przed nim wszystkie metody
+ * Hooki Code CLI. `bind` przypina sesję i rejestruje hooki użytkownika z plików ustawień; przed nim wszystkie metody
  * działają tak, jakby hooków nie było.
  */
-/** Źródło zdarzenia `SessionStart`: nowa sesja, wznowienie albo nowa sesja po `/clear`. */
+/** Ten typ opisuje źródło zdarzenia `SessionStart`: nową sesję, wznowienie albo nową sesję po `/clear`. */
 type SessionStartSource = "startup" | "resume" | "clear";
 
 interface EngineHooks {
@@ -136,29 +131,21 @@ function reminder(text: string): string {
   return "<system-reminder>\n" + text + "\n</system-reminder>";
 }
 
-// Dane sesji dla hooka pochodzą ze zmiennych środowiska Code CLI; numery procesów są własne, bo Code CLI
-// jest procesem klienta.
-function sessionDefaults(env: EnvSource): DanacoHookRuntime["session"] {
-  return {
-    clientPid: process.pid,
-    parentPid: process.ppid,
-    forkFlagParent: "",
-    subagent: env["DANACO_SUBAGENT"] === "1",
-    skip: env["DANACO_SESSION_SKIP"] === "1",
-    ...(env["HOME"] ? { home: env["HOME"] } : {}),
-    ...(env["DANACO_PARENT_SESSION"] ? { parentSession: env["DANACO_PARENT_SESSION"] } : {}),
-    ...(env["DANACO_PROJECT_HOME"] ? { projectHome: env["DANACO_PROJECT_HOME"] } : {}),
-    ...(env["DANACO_SESSION_ROLE"] ? { role: env["DANACO_SESSION_ROLE"] } : {}),
-    ...(env["DANACO_SESSION_TITLE"] ? { startupTitle: env["DANACO_SESSION_TITLE"] } : {}),
-  };
+/** Funkcja odczytuje plik tekstowy i zwraca wartość pustą, gdy pliku nie ma albo nie da się go odczytać. */
+function readTextFile(path: string): string | undefined {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return undefined;
+  }
 }
 
-/** Wynik łańcucha bez hooków: brak sprzeciwu, wejście bez zmian i brak tekstów. */
+/** Ta funkcja zwraca wynik łańcucha bez hooków: brak sprzeciwu, wejście bez zmian i brak tekstów. */
 function emptyResult(payload: unknown): DispatchResult {
   return { action: "allow", input: payload, views: [], contexts: [], notices: [], explicit: false };
 }
 
-/** Zgoda hooka ze zmienionym wejściem i aktualizacjami uprawnień odczytanymi z końcowego ładunku łańcucha. */
+/** Ta funkcja zwraca zgodę hooka ze zmienionym wejściem i aktualizacjami uprawnień odczytanymi z końcowego ładunku łańcucha. */
 function grantedBy(result: DispatchResult, request: HookedPermissionRequest): HookedPermissionDecision {
   const carried = isRecord(result.input) ? result.input : {};
   const input = carried["tool_input"];
@@ -197,7 +184,8 @@ function permissionHookPort(hooks: Pick<EngineHooks, "permissionRequest">, env: 
 function createEngineHooks(options: EngineHookOptions): EngineHooks {
   const registry = new HookRegistry();
   const clock = options.clock ?? systemClock;
-  const active = enabled(HOOK, options.env);
+  const active = isGroupEnabled(HOOK, options.env);
+  let problems: string[] = [];
   const hardKill = readGroup(HOOK, options.env).HARD_KILL_ON_BUDGET;
   let session: { id: string; dir: string } | undefined;
   let started = false;
@@ -236,27 +224,20 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
       session = bound;
       startSource = source;
       if (!active) return;
-      const stateDirectory = hooksStateDirectory(options.env, options.configurationDirectory ?? bound.dir);
-      const runtime: DanacoHookRuntime = {
-        messages: danacoMessages(),
-        env: options.env,
-        clock,
-        account: options.account ?? userInfo().username,
-        hostName: options.hostName ?? hostname(),
-        workingDirectory: options.cwd,
-        profile: options.profile ?? "",
-        sessionDirectory: bound.dir,
-        stateDirectory,
-        state: new HookState(stateDirectory),
-        session: { ...sessionDefaults(options.env), ...(options.configurationDirectory ? { configurationDirectory: options.configurationDirectory } : {}), ...options.session },
-      };
-      registerDanacoHooks(registry, runtime, options.extraPorts);
+      const loaded = loadUserHooks({
+        configDirectory: options.configurationDirectory ?? resolvePlatformPaths({ env: options.env }).configHome,
+        cwd: options.cwd,
+        read: options.readSettings ?? readTextFile,
+      });
+      problems = loaded.problems;
+      registerUserHooks(registry, loaded.specs, { cwd: options.cwd, env: { ...process.env, ...options.env }, ...(options.runCommand !== undefined ? { run: options.runCommand } : {}) });
     },
     run,
     async prompt(text, signal, callbacks) {
       const contexts: string[] = [];
       if (!started) {
         started = true;
+        for (const problem of problems) callbacks?.notify?.(problem);
         const start = await run("SessionStart", { source: startSource }, signal);
         tell(start, callbacks);
         contexts.push(...start.contexts);

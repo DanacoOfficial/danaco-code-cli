@@ -3,50 +3,55 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy hooków Code CLI: wiązanie sesji, opakowanie wykonania narzędzi, żądania uprawnień i wyłączenie grupy.
+// Testy hooków pętli Code CLI: hooki użytkownika wczytane z plików ustawień działają na zdarzeniach
+// sesji, narzędzi i zgody. Wykonanie poleceń hooków podstawia test, więc nie powstaje żaden proces.
 
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { createEngineHooks, permissionHookPort } from "../../src/hooks/engine-hooks.ts";
 import type { HookedCall, HookedOutcome, HookedPermissionDecision, HookedPermissionRequest } from "../../src/hooks/engine-hooks.ts";
-import type { DanacoPort } from "../../src/hooks/danaco/adapter.ts";
+import type { CommandRequest, CommandResult } from "../../src/hooks/user-hooks.ts";
 import type { PermissionUpdate } from "../../src/permissions/types.ts";
 
 const CLOCK = { now: () => 1731960000 * 1000, monotonicNow: () => 0, setTimeout: () => () => undefined };
 const SIGNAL = new AbortController().signal;
+const USER_SETTINGS = "/config/danaco.settings.json";
 
-let workspace = "";
-let counter = 0;
+/** Funkcja zwraca wynik polecenia hooka: kod wyjścia, wyjście standardowe i wyjście błędów. */
+function result(exitCode: number, stdout = "", stderr = ""): CommandResult {
+  return { exitCode, stdout, stderr, timedOut: false };
+}
 
-beforeAll(() => {
-  workspace = mkdtempSync(join(tmpdir(), "danaco-engine-hooks-"));
-});
-
-afterAll(() => {
-  rmSync(workspace, { recursive: true, force: true });
-});
-
-function hooksFor(env: Record<string, string> = {}, profile = "other/x", bound = true) {
-  counter += 1;
-  const dir = join(workspace, "session-" + counter);
-  mkdirSync(dir, { recursive: true });
-  const hooks = createEngineHooks({
-    env: { DANACO_SINGLE_TEST_DIR: join(dir, "test-once"), ...env },
-    cwd: "/danaco-nexus/danaco-projects/danaco-code",
-    clock: CLOCK,
-    account: "tester",
-    hostName: "host.example",
-    profile,
-  });
-  if (bound) hooks.bind({ id: "session-" + counter, dir });
-  return hooks;
+interface Harness {
+  hooks: ReturnType<typeof createEngineHooks>;
+  requests: CommandRequest[];
 }
 
 /**
- * Zwraca funkcję wykonania narzędzia, która zapisuje otrzymane wywołania i zwraca podany wynik.
+ * Funkcja tworzy hooki z jednym plikiem ustawień użytkownika. Polecenie hooka o danym tekście zwraca
+ * wynik z podanej tabeli, a każde wywołanie jest zapisywane w kolejności.
  */
+function harness(settings: unknown, outputs: Record<string, CommandResult>, env: Record<string, string> = {}, bound = true): Harness {
+  const requests: CommandRequest[] = [];
+  const hooks = createEngineHooks({
+    env,
+    cwd: "/project",
+    clock: CLOCK,
+    configurationDirectory: "/config",
+    readSettings: (path) => (path === USER_SETTINGS ? JSON.stringify(settings) : undefined),
+    runCommand: async (request) => {
+      requests.push(request);
+      return outputs[request.command] ?? result(0);
+    },
+  });
+  if (bound) hooks.bind({ id: "session-1", dir: "/session" });
+  return { hooks, requests };
+}
+
+function command(event: string, text: string, matcher?: string): Record<string, unknown> {
+  return { [event]: [{ ...(matcher === undefined ? {} : { matcher }), hooks: [{ type: "command", command: text }] }] };
+}
+
+/** Funkcja zwraca funkcję wykonania narzędzia, która zapisuje otrzymane wywołania i zwraca podany wynik. */
 function recorder(outcome: HookedOutcome = { content: "done", isError: false }) {
   const calls: HookedCall[] = [];
   const execute = async (call: HookedCall): Promise<HookedOutcome> => {
@@ -57,144 +62,107 @@ function recorder(outcome: HookedOutcome = { content: "done", isError: false }) 
 }
 
 test("hooks do nothing before a session is bound", async () => {
-  const hooks = hooksFor({}, "danaco-official/x", false);
+  const { hooks, requests } = harness({ hooks: command("UserPromptSubmit", "prompt-hook") }, {}, {}, false);
   expect(await hooks.prompt("hello", SIGNAL)).toEqual({ blocked: false, content: "hello" });
-  const { calls, execute } = recorder();
-  const call = { id: "t1", name: "Write", input: { file_path: "/p/a.ts", content: "// krok 3\n" } };
-  expect(await hooks.wrapExecute(execute)(call, SIGNAL)).toEqual({ content: "done", isError: false });
-  expect(calls).toHaveLength(1);
   expect(await hooks.permissionRequest({ tool: "Write", input: {} })).toBeUndefined();
+  expect(requests).toEqual([]);
 });
 
-test("the first message carries the session start rules and later messages are passed unchanged", async () => {
-  const hooks = hooksFor();
+test("the first message carries the session start text and later messages are passed unchanged", async () => {
+  const { hooks, requests } = harness(
+    { hooks: { ...command("SessionStart", "start-hook"), ...command("UserPromptSubmit", "prompt-hook") } },
+    { "start-hook": result(0, JSON.stringify({ hookSpecificOutput: { additionalContext: "Regulamin projektu." } })) },
+  );
   const first = await hooks.prompt("hello", SIGNAL);
-  expect(first.blocked).toBe(false);
-  const content = first.blocked ? [] : first.content;
-  expect(Array.isArray(content)).toBe(true);
-  const blocks = content as { type: string; text: string }[];
-  expect(blocks).toHaveLength(3);
-  expect(blocks[0]?.text.startsWith("<system-reminder>\n[DANACO_SESSION_NOTICE]")).toBe(true);
-  expect(blocks[1]?.text).toContain("/etc/danaco/secrets");
-  expect(blocks[2]).toEqual({ type: "text", text: "hello" });
+  expect(first).toEqual({ blocked: false, content: [{ type: "text", text: "<system-reminder>\nRegulamin projektu.\n</system-reminder>" }, { type: "text", text: "hello" }] });
   expect(await hooks.prompt("again", SIGNAL)).toEqual({ blocked: false, content: "again" });
+  expect(requests.map((request) => request.command)).toEqual(["start-hook", "prompt-hook", "prompt-hook"]);
+  const payload = JSON.parse(requests[0]?.input ?? "{}") as Record<string, unknown>;
+  expect(payload).toMatchObject({ session_id: "session-1", cwd: "/project", hook_event_name: "SessionStart", source: "startup" });
+  expect(requests[0]?.env["DANACO_PROJECT_DIR"]).toBe("/project");
+  expect(requests[0]?.cwd).toBe("/project");
 });
 
-test("the text a hook adds after a tool is appended to the result once per session", async () => {
-  const hooks = hooksFor();
+test("the text a hook adds after a tool is appended to the result", async () => {
+  const { hooks } = harness({ hooks: command("PostToolUse", "after-hook") }, { "after-hook": result(0, JSON.stringify({ hookSpecificOutput: { additionalContext: "Uwaga po narzędziu." } })) });
   const { execute } = recorder();
-  const wrapped = hooks.wrapExecute(execute);
-  const first = await wrapped({ id: "t1", name: "Read", input: { file_path: "/p/a.ts" } }, SIGNAL);
-  expect(first.content.startsWith("done\n\n<system-reminder>\n[DANACO_SESSION_NOTICE]")).toBe(true);
-  expect(await wrapped({ id: "t2", name: "Read", input: { file_path: "/p/a.ts" } }, SIGNAL)).toEqual({ content: "done", isError: false });
+  const outcome = await hooks.wrapExecute(execute)({ id: "c1", name: "Bash", input: { command: "ls" } }, SIGNAL);
+  expect(outcome).toEqual({ content: "done\n\n<system-reminder>\nUwaga po narzędziu.\n</system-reminder>", isError: false });
 });
 
 test("a hook that asks for a decision needs the confirmation of the operator", async () => {
-  const hooks = hooksFor();
-  hooks.registry.register("PreToolUse", { name: "asker", budgetMs: 1000, run: () => ({ action: "ask", reason: "Confirm the call." }) });
+  const ask = result(0, JSON.stringify({ hookSpecificOutput: { permissionDecision: "ask", permissionDecisionReason: "Potwierdź zapis." } }));
+  const { hooks } = harness({ hooks: command("PreToolUse", "ask-hook", "Write") }, { "ask-hook": ask });
+  const first = recorder();
+  const refused = await hooks.wrapExecute(first.execute)({ id: "c1", name: "Write", input: {} }, SIGNAL);
+  expect(refused).toEqual({ content: "Potwierdź zapis.", isError: true });
+  expect(first.calls).toEqual([]);
+  const second = recorder();
+  const confirmed = await hooks.wrapExecute(second.execute, { confirm: async () => true })({ id: "c2", name: "Write", input: {} }, SIGNAL);
+  expect(confirmed.isError).toBe(false);
+  expect(second.calls).toHaveLength(1);
+});
+
+test("a matcher limits a hook to the tools it names and a star covers all of them", async () => {
+  const deny = result(2, "", "Bash zablokowany.");
+  const { hooks, requests } = harness({ hooks: { ...command("PreToolUse", "deny-hook", "Bash|Edit"), ...command("PostToolUse", "all-hook", "*") } }, { "deny-hook": deny });
   const { calls, execute } = recorder();
-  const call = { id: "t1", name: "Read", input: {} };
-  expect(await hooks.wrapExecute(execute)(call, SIGNAL)).toEqual({ content: "Confirm the call.", isError: true });
-  expect(await hooks.wrapExecute(execute, { confirm: async () => false })(call, SIGNAL)).toEqual({ content: "Confirm the call.", isError: true });
-  const approved = await hooks.wrapExecute(execute, { confirm: async () => true })(call, SIGNAL);
-  expect(approved.isError).toBe(false);
-  expect(calls).toHaveLength(1);
+  const wrapped = hooks.wrapExecute(execute);
+  expect(await wrapped({ id: "c1", name: "Bash", input: {} }, SIGNAL)).toEqual({ content: "Bash zablokowany.", isError: true });
+  expect((await wrapped({ id: "c2", name: "Read", input: {} }, SIGNAL)).isError).toBe(false);
+  expect(calls.map((call) => call.name)).toEqual(["Read"]);
+  expect(requests.map((request) => request.command)).toEqual(["deny-hook", "all-hook"]);
 });
 
 test("an input changed by a hook is the input the tool receives", async () => {
-  const hooks = hooksFor();
-  hooks.registry.register("PreToolUse", {
-    name: "changer",
-    budgetMs: 1000,
-    run: (payload) => ({ mutatedInput: { ...(payload as Record<string, unknown>), tool_input: { path: "/changed" } } }),
-  });
+  const rewrite = result(0, JSON.stringify({ hookSpecificOutput: { updatedInput: { command: "ls -la" } } }));
+  const { hooks } = harness({ hooks: command("PreToolUse", "rewrite-hook", "Bash") }, { "rewrite-hook": rewrite });
   const { calls, execute } = recorder();
-  await hooks.wrapExecute(execute)({ id: "t1", name: "Glob", input: { path: "/original" } }, SIGNAL);
-  expect(calls[0]?.input).toEqual({ path: "/changed" });
+  await hooks.wrapExecute(execute)({ id: "c1", name: "Bash", input: { command: "ls" } }, SIGNAL);
+  expect(calls[0]?.input).toEqual({ command: "ls -la" });
 });
 
 test("a failed tool runs the failure hooks with the error text instead of the tool response", async () => {
-  const hooks = hooksFor();
-  const seen: unknown[] = [];
-  hooks.registry.register("PostToolUseFailure", { name: "observer", budgetMs: 1000, run: (payload) => void seen.push(payload) });
-  const { execute } = recorder({ content: "exit 1", isError: true });
-  await hooks.wrapExecute(execute)({ id: "t1", name: "Glob", input: {} }, SIGNAL);
-  expect(seen).toHaveLength(1);
-  expect(seen[0]).toMatchObject({ hook_event_name: "PostToolUseFailure", tool_name: "Glob", error: "exit 1", is_interrupt: false });
+  const { hooks, requests } = harness({ hooks: { ...command("PostToolUse", "ok-hook"), ...command("PostToolUseFailure", "failure-hook") } }, {});
+  const { execute } = recorder({ content: "boom", isError: true });
+  await hooks.wrapExecute(execute)({ id: "c1", name: "Bash", input: {} }, SIGNAL);
+  expect(requests.map((request) => request.command)).toEqual(["failure-hook"]);
+  expect(JSON.parse(requests[0]?.input ?? "{}")).toMatchObject({ hook_event_name: "PostToolUseFailure", error: "boom", tool_use_id: "c1" });
 });
 
 test("a message blocked by a hook is not sent and carries the reason", async () => {
-  const hooks = hooksFor();
-  hooks.registry.register("UserPromptSubmit", { name: "blocker", budgetMs: 1000, run: () => ({ action: "deny", reason: "Not now." }) });
-  expect(await hooks.prompt("hello", SIGNAL)).toEqual({ blocked: true, reason: "Not now." });
+  const { hooks } = harness({ hooks: command("UserPromptSubmit", "block-hook") }, { "block-hook": result(2, "", "Wiadomość odrzucona.") });
+  expect(await hooks.prompt("hello", SIGNAL)).toEqual({ blocked: true, reason: "Wiadomość odrzucona." });
 });
 
 test("SessionStart carries resume for a resumed session and clear for the session that replaces it after /clear", async () => {
-  counter += 1;
-  const dir = join(workspace, "session-" + counter);
-  mkdirSync(dir, { recursive: true });
-  const hooks = createEngineHooks({ env: { DANACO_SINGLE_TEST_DIR: join(dir, "test-once") }, cwd: "/tmp", clock: CLOCK, account: "tester", hostName: "host.example", profile: "other/x" });
-  const seen: Record<string, unknown>[] = [];
-  hooks.registry.register("SessionStart", { name: "observer", budgetMs: 1000, run: (payload) => void seen.push(payload as Record<string, unknown>) });
-  hooks.bind({ id: "resumed-session", dir }, "resume");
-  await hooks.prompt("first", SIGNAL);
-  await hooks.prompt("second", SIGNAL);
-  hooks.bind({ id: "cleared-session", dir }, "clear");
-  await hooks.prompt("after clear", SIGNAL);
-  expect(seen.map((payload) => [payload["session_id"], payload["source"]])).toEqual([
-    ["resumed-session", "resume"],
-    ["cleared-session", "clear"],
-  ]);
+  const { hooks, requests } = harness({ hooks: command("SessionStart", "start-hook") }, {}, {}, false);
+  hooks.bind({ id: "session-1", dir: "/session" }, "resume");
+  await hooks.prompt("hello", SIGNAL);
+  hooks.bind({ id: "session-2", dir: "/session-2" }, "clear");
+  await hooks.prompt("hello", SIGNAL);
+  const sources = requests.map((request) => (JSON.parse(request.input) as Record<string, unknown>)["source"]);
+  expect(sources).toEqual(["resume", "clear"]);
 });
 
 test("the default SessionStart source of a new session is startup", async () => {
-  const hooks = hooksFor({}, "other/x", false);
-  const seen: Record<string, unknown>[] = [];
-  hooks.registry.register("SessionStart", { name: "observer", budgetMs: 1000, run: (payload) => void seen.push(payload as Record<string, unknown>) });
-  hooks.bind({ id: "fresh", dir: workspace });
+  const { hooks, requests } = harness({ hooks: command("SessionStart", "start-hook") }, {});
   await hooks.prompt("hello", SIGNAL);
-  expect(seen[0]?.["source"]).toBe("startup");
+  expect((JSON.parse(requests[0]?.input ?? "{}") as Record<string, unknown>)["source"]).toBe("startup");
 });
 
-test("the approval hook grants a permission request only in an automatic-grant profile", async () => {
-  expect(await hooksFor({}, "danaco-official/session").permissionRequest({ tool: "Write", input: {} })).toEqual({ behavior: "allow", reason: "Granted by a hook." });
-  expect(await hooksFor({}, "other/session").permissionRequest({ tool: "Write", input: {} })).toBeUndefined();
-});
-
-/** Hooki z portem programu zgody zwracającym podaną decyzję zdarzenia PermissionRequest. */
-function hooksGranting(decision: Record<string, unknown>, seen: unknown[] = []) {
-  counter += 1;
-  const dir = join(workspace, "session-" + counter);
-  mkdirSync(dir, { recursive: true });
-  const port: DanacoPort = (event) => {
-    seen.push(event);
-    return { exitCode: 0, output: { hookSpecificOutput: { hookEventName: "PermissionRequest", decision } } };
-  };
-  const hooks = createEngineHooks({
-    env: { DANACO_SINGLE_TEST_DIR: join(dir, "test-once") },
-    cwd: "/danaco-nexus/danaco-projects/danaco-code",
-    clock: CLOCK,
-    account: "tester",
-    hostName: "host.example",
-    profile: "other/x",
-    extraPorts: new Map([["dcc_permission_autogrant_hook", port]]),
-  });
-  hooks.bind({ id: "session-" + counter, dir });
-  return hooks;
-}
-
-test("a permission hook receives the suggestions and its grant carries the changed input and the updates", async () => {
-  const seen: unknown[] = [];
+test("a hook of the permission request grants or denies and carries the changed input and the updates", async () => {
   const updates = [{ type: "addRules", rules: [{ toolName: "Bash", ruleContent: "npm test" }], behavior: "allow", destination: "session" }];
-  const hooks = hooksGranting({ behavior: "allow", updatedInput: { command: "npm test" }, updatedPermissions: updates }, seen);
+  const grant = result(0, JSON.stringify({ hookSpecificOutput: { decision: { behavior: "allow", updatedInput: { command: "npm test" }, updatedPermissions: updates } } }));
+  const { hooks, requests } = harness({ hooks: command("PermissionRequest", "grant-hook") }, { "grant-hook": grant });
   const suggestions = [{ type: "setMode", mode: "acceptEdits", destination: "session" }];
   const granted = await hooks.permissionRequest({ tool: "Bash", input: { command: "npm  test" }, suggestions });
   expect(granted).toEqual({ behavior: "allow", reason: "Granted by a hook.", updatedInput: { command: "npm test" }, updatedPermissions: updates });
-  expect(seen[0]).toMatchObject({ tool_name: "Bash", tool_input: { command: "npm  test" }, permission_suggestions: suggestions });
-  const plain = await hooksGranting({ behavior: "allow" }).permissionRequest({ tool: "Bash", input: {}, suggestions: [] });
-  expect(plain).toEqual({ behavior: "allow", reason: "Granted by a hook." });
-  const denied = await hooksGranting({ behavior: "deny", message: "Not here.", updatedPermissions: updates }).permissionRequest({ tool: "Bash", input: {} });
+  expect(JSON.parse(requests[0]?.input ?? "{}")).toMatchObject({ tool_name: "Bash", permission_suggestions: suggestions });
+  const deny = result(0, JSON.stringify({ hookSpecificOutput: { decision: { behavior: "deny", message: "Not here." } } }));
+  const denied = await harness({ hooks: command("PermissionRequest", "deny-hook") }, { "deny-hook": deny }).hooks.permissionRequest({ tool: "Bash", input: {} });
   expect(denied).toEqual({ behavior: "deny", reason: "Not here." });
+  expect(await harness({ hooks: command("PermissionRequest", "silent-hook") }, {}).hooks.permissionRequest({ tool: "Bash", input: {} })).toBeUndefined();
 });
 
 test("the permission hook port turns protocol updates into typed updates and passes suggestions in protocol form", async () => {
@@ -221,14 +189,23 @@ test("the permission hook port turns protocol updates into typed updates and pas
   expect(await limited(request)).toBeUndefined();
 });
 
-test("the off value of the hook group switches every Danaco hook off", async () => {
-  const hooks = hooksFor({ DANACO_CODE_CLI_HOOK: "off" }, "danaco-official/session");
+test("the off value of the hook group switches every user hook off", async () => {
+  const { hooks, requests } = harness({ hooks: { ...command("UserPromptSubmit", "prompt-hook"), ...command("PermissionRequest", "grant-hook") } }, {}, { DANACO_CODE_CLI_HOOK: "off" });
   expect(await hooks.prompt("hello", SIGNAL)).toEqual({ blocked: false, content: "hello" });
   expect(await hooks.permissionRequest({ tool: "Write", input: {} })).toBeUndefined();
+  expect(requests).toEqual([]);
+});
+
+test("a settings entry with an unknown event is reported at the start of the session and does not stop the others", async () => {
+  const notices: string[] = [];
+  const { hooks, requests } = harness({ hooks: { NieznaneZdarzenie: [], ...command("UserPromptSubmit", "prompt-hook") } }, {});
+  await hooks.prompt("hello", SIGNAL, { notify: (text) => void notices.push(text) });
+  expect(notices).toEqual(["/config/danaco.settings.json: nieznane zdarzenie hooka NieznaneZdarzenie"]);
+  expect(requests.map((request) => request.command)).toEqual(["prompt-hook"]);
 });
 
 test("hooks fire for native tools under their own names before the call, after the receipt and after the delivered result", async () => {
-  const hooks = hooksFor();
+  const { hooks } = harness({}, {});
   const seen: string[] = [];
   const note = (event: string) => ({
     name: "observer:" + event,
@@ -259,3 +236,11 @@ test("hooks fire for native tools under their own names before the call, after t
     "PostToolUseFailure:Bash:work-8",
   ]);
 });
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
