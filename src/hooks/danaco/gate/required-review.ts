@@ -395,7 +395,7 @@ function fulfilled(state: ReviewState, groups: string[], configuration: Record<s
   return best[0] ? [false, ...best] : [true, "", 0, 0];
 }
 
-/** Polecenie → kategoria rejestru dla kategorii podlegających przeglądowi wzorców. */
+/** Kategoria rejestru przypisana do polecenia, dla kategorii podlegających przeglądowi wzorców. */
 function programCategories(catalogDirectory: string): Map<string, string> {
   const categories = new Set(Object.keys(reviewConfiguration()["registry_categories"] as Record<string, unknown>));
   const result = new Map<string, string>();

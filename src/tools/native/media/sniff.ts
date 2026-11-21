@@ -24,7 +24,7 @@ type FileKind = "image" | "pdf" | "audio" | "video" | "text" | "unknown";
  */
 interface FileType {
   kind: FileKind;
-  /** Nazwa formatu, np. `png`, `jpeg`, `pdf`, `wav`, `mp4`. */
+  /** Nazwa formatu, na przykład `png`, `jpeg`, `pdf`, `wav`, `mp4`. */
   format: string;
   mime: string;
 }

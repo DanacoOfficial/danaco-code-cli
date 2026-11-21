@@ -195,7 +195,7 @@ function pluginOf(tool: string, program: string): string {
   return group === "" ? program : group.toLowerCase();
 }
 
-/** Nazwa skilla narzędzia: nazwa narzędzia w zapisie z łącznikami (`SearchContent` → `search-content`). */
+/** Nazwa skilla narzędzia: nazwa narzędzia w zapisie z łącznikami (nazwa `SearchContent` daje `search-content`). */
 function skillName(tool: string): string {
   return tool.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 }

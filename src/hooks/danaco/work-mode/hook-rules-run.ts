@@ -596,7 +596,7 @@ function evaluateRules(deps: HookRulesDeps, event: PyDict, options: EvaluateOpti
   try {
     state.notify({ rule: null, event: "engine-error", level: "warning", account: accountName(deps), text: route(deps, "work_mode.hook_rules.notification", { error: result.error ?? "" }) });
   } catch {
-    // błąd powiadomienia nie może zmienić wyniku oceny
+    // Błąd powiadomienia nie może zmienić wyniku oceny.
   }
   return result;
 }

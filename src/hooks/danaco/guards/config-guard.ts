@@ -81,7 +81,7 @@ const PROTECTED: readonly string[] = [
 const PASSWORD_HELPER = pyRe(
   String.raw`(^|[\s/'"])danaco-password(\s|$|['"])|(?:/danaco-[\w-]+)?/danaco-services/danaco-code-cli/straze/haslo\.py`,
 );
-/** Argument programu Code CLI, który jest poleceniem hasła (np. `claude -p "/auth-delete"`). */
+/** Argument programu Code CLI, który jest poleceniem hasła (na przykład `claude -p "/auth-delete"`). */
 const PASSWORD_COMMAND = pyRe(
   String.raw`^\s*/(?:[\w.-]+:)?(?:auth(?:-set|-new|-delete)?|password(?:-set|-remove)?|haslo(?:-nowe|-usun)?)(?:\s|$)`,
 );

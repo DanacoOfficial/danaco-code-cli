@@ -118,7 +118,7 @@ Wartości MCP z `native/docs/benchmark.md` (mediana, scenariusze `programs-*`); 
 - Narzędzia kategorii są eksportowane statycznie z `data/categories.json`, aby `LICENSE`, ten plik i kontrola nazw były stałe. Kategoria rejestru spoza tabeli nie ma własnego narzędzia, ale jest w pełni dostępna przez `ProgramsCatalog` i `SearchPrograms` z `category` (test w `tests/data.test.ts`); narzędzie dla niej powstaje po dopisaniu wiersza tabeli albo przez `categoryTools(tabela)`.
 - `max_cpu_s` ogranicza czas CPU każdego procesu polecenia osobno (`ulimit -t`), a `max_mem_mb` pamięć wirtualną procesu (`ulimit -v`); nie są to limity sumy procesów.
 - Po zatrzymaniu zadania w trybie zdalnym polecenie na serwerze jest kończone, ale wyniki częściowe i katalog roboczy zostają na serwerze (rdzeń nie uruchamia procesów zatrzymanego zadania); wynik podaje ścieżkę katalogu.
-- Strażnica poleceń czekających i niszczących działa na wzorcach tekstu (ustalenia O1 i O2 przeglądu); pełna ochrona należy do rdzenia i programu `safety`.
+- Strażnica poleceń czekających i niszczących działa na wzorcach tekstu; pełna ochrona należy do rdzenia i programu `safety`.
 
 ## Testy
 

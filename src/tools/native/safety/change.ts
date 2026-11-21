@@ -28,7 +28,7 @@ interface FileEdit {
   content: string | null;
   /** Elementy wskazane przez agenta jako cel zmiany w tym pliku. */
   target?: readonly string[] | null;
-  /** Prawa nowego pliku (np. `0o755`); plik istniejący zachowuje własne prawa. */
+  /** Prawa nowego pliku (na przykład `0o755`); plik istniejący zachowuje własne prawa. */
   mode?: number;
   /** Czy zmiana zastępuje całą treść pliku (zapis pełny): analiza wpływu ocenia wtedy utratę treści elementów pozostających z nazwy. */
   whole?: boolean;

@@ -36,18 +36,18 @@ function bootSector(marker: string = BOOT_MARKER): Uint8Array {
   const text = Buffer.from(marker, "ascii");
   const address = LOAD_ADDRESS + CODE_BYTES;
   const code = [
-    0xfa, // cli
-    0x31, 0xc0, // xor ax, ax
-    0x8e, 0xd8, // mov ds, ax
-    0xbe, address & 0xff, address >> 8, // mov si, adres znacznika
-    0xac, // następny: lodsb
-    0x84, 0xc0, // test al, al
-    0x74, 0x06, // jz zatrzymanie
-    0xba, 0xf8, 0x03, // mov dx, 0x03F8
-    0xee, // out dx, al
-    0xeb, 0xf5, // jmp następny
-    0xf4, // zatrzymanie: hlt
-    0xeb, 0xfd, // jmp zatrzymanie
+    0xfa, // Instrukcja `cli` wyłącza przerwania.
+    0x31, 0xc0, // Instrukcja `xor ax, ax` zeruje rejestr `ax`.
+    0x8e, 0xd8, // Instrukcja `mov ds, ax` zeruje rejestr segmentu danych.
+    0xbe, address & 0xff, address >> 8, // Instrukcja `mov si` ładuje adres znacznika do rejestru `si`.
+    0xac, // Instrukcja `lodsb` rozpoczyna pętlę i wczytuje kolejny bajt znacznika do rejestru `al`.
+    0x84, 0xc0, // Instrukcja `test al, al` sprawdza, czy bajt jest zerem kończącym znacznik.
+    0x74, 0x06, // Instrukcja `jz` przechodzi do zatrzymania po bajcie zerowym.
+    0xba, 0xf8, 0x03, // Instrukcja `mov dx, 0x03F8` ładuje numer portu szeregowego.
+    0xee, // Instrukcja `out dx, al` wysyła bajt na port szeregowy.
+    0xeb, 0xf5, // Instrukcja `jmp` wraca do instrukcji `lodsb` na początku pętli.
+    0xf4, // Instrukcja `hlt` zatrzymuje procesor.
+    0xeb, 0xfd, // Instrukcja `jmp` wraca do instrukcji `hlt`.
   ];
   const sector = new Uint8Array(SECTOR_BYTES);
   sector.set(code, 0);

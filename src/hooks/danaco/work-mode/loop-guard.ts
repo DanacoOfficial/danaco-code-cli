@@ -214,8 +214,8 @@ function planActive(state: PyDict): boolean {
 }
 
 /**
- * Największa liczba kolejnych powtórzeń wzorca o podanej długości na końcu historii; wzorce
- * jednorodne pomija sygnał S1.
+ * Największa liczba kolejnych powtórzeń wzorca o podanej długości na końcu historii. Funkcja pomija wzorce
+ * jednorodne, ponieważ powtórzenia jednego wywołania zgłasza sygnał `s1_repeat`.
  */
 function cycle(history: readonly string[], lengths: readonly PyValue[]): number {
   let longestRun = 0;
@@ -380,8 +380,8 @@ function stopLoop(deps: LoopDeps, state: PyDict, result: LoopResult, sessionId: 
 }
 
 /**
- * Sygnały S3, S4 i S6 oraz wyzerowanie liczników po zaliczonym punkcie; wspólne dla narzędzia i
- * hooka Stop.
+ * Sygnały `s3_usd_without_result`, `s4_minutes_since_point` i `s6_context_tokens` oraz wyzerowanie liczników po
+ * zaliczonym punkcie; funkcja jest wspólna dla narzędzia i hooka Stop.
  */
 function common(deps: LoopDeps, state: PyDict, transcript: string, result: LoopResult, sessionId: string, config: PyDict, now: number): void {
   const loop = loopState(state);
@@ -492,7 +492,7 @@ function atTool(deps: LoopDeps, state: PyDict, rawName: string, input: PyValue, 
   return result;
 }
 
-/** Zdarzenie Stop agenta głównego w pracy ciągłej: sygnał S5 i sygnały wspólne. */
+/** Zdarzenie Stop agenta głównego w pracy ciągłej: sygnał `s5_stop_blocks` i sygnały wspólne. */
 function atStage(deps: LoopDeps, state: PyDict, transcript: string, sessionId: string, now?: number): LoopResult {
   const result = emptyResult();
   if (!pyTruthy(dictOf(state["praca"])["wlaczona"]) || pyTruthy(loopState(state)["stopped"])) return result;

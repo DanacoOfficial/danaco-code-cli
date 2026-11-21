@@ -3,10 +3,10 @@
 // Moduł: gateway/local/index (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł jest jedynym punktem wejścia lokalnej obsługi tokenów modelu: puli kont
 //   dostawcy, rotacji, rejestru kont, logowania OAuth kont, wbudowanej bramy sesji oraz towarzyszących
-//   jej limitów, dzienników i licznika zużycia. Docelowo ta obsługa należy do zdalnej bramy, a nie do
-//   Code CLI, więc cały jej kod leży w katalogu gateway/local, a odwołania spoza katalogu przechodzą
-//   wyłącznie przez ten plik. Usunięcie lokalnej obsługi sprowadza się do usunięcia katalogu i
-//   odwołań do tego pliku; test architektury pilnuje, by nikt inny nie importował modułów katalogu.
+//   jej limitów, dzienników i licznika zużycia. Cały kod tej obsługi leży w katalogu gateway/local,
+//   a odwołania spoza katalogu przechodzą wyłącznie przez ten plik, dlatego usunięcie lokalnej obsługi
+//   sprowadza się do usunięcia katalogu i odwołań do tego pliku. Test architektury pilnuje, by moduły
+//   katalogu nie były importowane z pominięciem tego pliku.
 // Zależności: moduły składowe katalogu gateway/local wymienione w instrukcjach reeksportu poniżej.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.

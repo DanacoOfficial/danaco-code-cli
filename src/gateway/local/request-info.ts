@@ -148,7 +148,7 @@ function skipSpace(text: string, from: number): number {
 
 /**
  * Zwraca treść żądania, w której zmieniono wyłącznie wartość pola `model` na najwyższym poziomie
- * (przedrostek klienta → przedrostek dostawcy); wszystkie pozostałe bajty, ich kolejność i
+ * (przedrostek klienta zamieniony na przedrostek dostawcy); wszystkie pozostałe bajty, ich kolejność i
  * odstępy pozostają bez zmian (niezmiennik bajtowy). Treść bez takiego pola wraca bez zmian.
  */
 function rewriteModelInPlace(body: Uint8Array, clientPrefix: string, upstreamPrefix: string): Uint8Array {

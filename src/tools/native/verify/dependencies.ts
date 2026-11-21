@@ -80,7 +80,7 @@ function detectAudits(dir: string): AuditCommand[] {
   return found;
 }
 
-/** Format `bun audit --json`: pakiet → wykaz ostrzeżeń. */
+/** Format `bun audit --json`: wykaz ostrzeżeń przypisany do pakietu. */
 function parseBunAudit(text: string): Vulnerability[] {
   const found: Vulnerability[] = [];
   for (const [name, advisories] of Object.entries(asRecord(JSON.parse(text)))) {

@@ -169,7 +169,7 @@ function extendedGroup(source: string, index: number): [string, number] | undefi
   return undefined;
 }
 
-/** Flagi na początku wzorca, np. `(?is)`. */
+/** Flagi na początku wzorca, na przykład `(?is)`. */
 const INLINE_FLAGS = /^\(\?([a-zA-Z]+)\)/;
 
 /** Flagi wzorca z uwzględnieniem wpisanych na jego początku oraz pozycja początku treści. */

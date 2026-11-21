@@ -66,7 +66,7 @@ function triggersOf(profile: AssistantProfile): readonly GuardTrigger[] {
   return [guardOf(profile).driver, PERIODIC];
 }
 
-/** Nazwy zmiennych sposobu uruchamiania, np. `DANACO_TOOLS_SUB_ASSIST_SUBCOR_TRIGGER`. */
+/** Nazwy zmiennych sposobu uruchamiania, na przykład `DANACO_TOOLS_SUB_ASSIST_SUBCOR_TRIGGER`. */
 function triggerVariables(profile: AssistantProfile): { trigger: string; every_min: string } {
   const stem = PREFIX + profile.id.toUpperCase() + "_";
   return { trigger: stem + "TRIGGER", every_min: stem + "EVERY_MIN" };
@@ -95,7 +95,7 @@ function triggerText(trigger: EffectiveTrigger): string {
   return "oceny: " + TRIGGER_LABELS[trigger.trigger] + (trigger.trigger === PERIODIC ? " co " + trigger.every_min + " min" : "");
 }
 
-/** Nazwy zmiennych trybu asystenta, np. `DANACO_TOOLS_SUB_ASSIST_SUBCOR_MODE`. */
+/** Nazwy zmiennych trybu asystenta, na przykład `DANACO_TOOLS_SUB_ASSIST_SUBCOR_MODE`. */
 function modeVariables(profile: AssistantProfile): { mode: string; autonomy: string } {
   const stem = PREFIX + profile.id.toUpperCase() + "_";
   return { mode: stem + "MODE", autonomy: stem + "AUTONOMY" };

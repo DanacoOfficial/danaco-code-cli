@@ -30,9 +30,9 @@ interface LspSettings {
   timeoutMaxS: number;
   indexMaxFiles: number;
   fileBytesMax: number;
-  /** Polecenia serwerów narzucone przez Operatora: język → polecenie z argumentami. */
+  /** Polecenia serwerów narzucone przez Operatora: polecenie z argumentami przypisane do języka. */
   commands: Readonly<Record<string, readonly string[]>>;
-  /** Opcje inicjalizacji serwera (`initializationOptions`) narzucone przez Operatora: język → obiekt JSON. */
+  /** Opcje inicjalizacji serwera (`initializationOptions`) narzucone przez Operatora: obiekt JSON przypisany do języka. */
   initOptions: Readonly<Record<string, unknown>>;
   /** Czas, przez który serwer z nieudanym uruchomieniem nie jest uruchamiany ponownie. */
   retryMs: number;

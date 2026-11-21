@@ -1,0 +1,7 @@
+{
+  "_danaco": {"model": "danaco-agent-5-0", "agent": "Danaco Agent", "environment": "Danaco Code CLI", "publisher": "Danaco Official"},
+  "data_files": {
+    "patterns": ["src/hooks/danaco/quality/code-defects/polish-morphology.txt"],
+    "justification": "Słownik Hunspell pl_PL używany przez kontrolę pisowni hooka jakości kodu; plik zawiera wykaz słów, a nie prozę produktu."
+  }
+}

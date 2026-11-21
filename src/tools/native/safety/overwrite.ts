@@ -45,7 +45,7 @@ interface OverwritePlan {
   replaced: string[];
   /** Polecenia nadpisujące, których ścieżki zawierają rozwinięcie o nieznanej wartości (`cp a "$f"`). */
   unknown: string[];
-  /** Uwagi o skutkach poza plikami roboczymi (np. usunięcie gałęzi). */
+  /** Uwagi o skutkach poza plikami roboczymi (na przykład usunięcie gałęzi). */
   notes: string[];
 }
 

@@ -90,7 +90,7 @@ const CLEANUP_MARKER = ".sprzatanie";
 const NO_COMMIT = "brak-commitu";
 
 /**
- * Przedrostki polecenia pomijane przed rozpoznaniem: przypisania zmiennych, `sudo`, `timeout`…
+ * Przedrostki polecenia pomijane przed rozpoznaniem: przypisania zmiennych, `sudo`, `timeout` i podobne.
  */
 const PREFIXES = pythonRegex(
   String.raw`^(?:(?:[A-Za-z_][A-Za-z0-9_]*=\S*|sudo(?:\s+-\S+)*|env|command|exec|time|nice(?:\s+-n\s*-?\d+)?|ionice(?:\s+-\S+)*` +

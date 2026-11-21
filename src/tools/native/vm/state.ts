@@ -44,13 +44,13 @@ interface MachineRecord {
   launchedAt: number | null;
   /** Czas urządzenia z chwili uruchomienia aplikacji. */
   launchStamp?: string | null;
-  /** Operacje w toku: wywołanie → czas startu. */
+  /** Operacje w toku: czas startu przypisany do wywołania. */
   busy?: Record<string, number>;
 }
 
 /** Pełny stan pakietu: odczyty skilli maszyn, wpisy maszyn, skróty stanów pul oraz licznik numeracji. */
 interface VmState {
-  /** Odczyty skilli maszyn: pula → czas odczytu. */
+  /** Odczyty skilli maszyn: czas odczytu przypisany do puli. */
   skills: Record<string, number>;
   machines: Record<string, MachineRecord>;
   /** Skróty ostatnich stanów pul do `unchanged_since`. */

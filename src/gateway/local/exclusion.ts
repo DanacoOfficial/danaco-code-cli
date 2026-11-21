@@ -193,9 +193,9 @@ function errorDetail(errorType: string, errorMessage: string): string {
 
 /**
  * Wyznacza blokadę konta z kodu odpowiedzi, nagłówków limitu i błędu dostawcy.
- * `replaceCodes`: `permission_error` z organizacją → „denied” (konto),
- * z modelem → model na okres domyślny, inaczej → „replace”. Pozostałe:
- * termin odnowienia od dostawcy; okno 5h/7d → konto, węższe lub brak → model.
+ * Dla kodów z `replaceCodes` błąd `permission_error` z organizacją blokuje konto stanem „denied”, błąd z modelem
+ * blokuje model na okres domyślny, a pozostałe błędy dają stan „replace”. Dla pozostałych kodów termin odnowienia
+ * pochodzi od dostawcy: okno 5h albo 7d blokuje konto, a okno węższe albo jego brak blokuje model.
  */
 function exclusionFor(
   status: number,

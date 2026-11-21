@@ -139,7 +139,7 @@ function realLoopSystem(clock: Clock): LoopSystem {
 /**
  * Proces odłączony od hooka: klient czeka na zakończenie hooka, więc obserwator i procesy nadzoru nie
  * mogą być jego potomkami. Zdarzenie i identyfikator klienta trafiają do nowego procesu na wejściu standardowym.
- * Błąd uruchomienia (np. brak programu) odrzuca zwróconą obietnicę, a nie kończy hooka zdarzeniem `error`.
+ * Błąd uruchomienia (na przykład brak programu) odrzuca zwróconą obietnicę, a nie kończy hooka zdarzeniem `error`.
  */
 function spawnDetachedLauncher(command: (kind: DetachedKind) => readonly string[]): DetachedLauncher {
   return {

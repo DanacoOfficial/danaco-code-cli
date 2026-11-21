@@ -59,7 +59,7 @@ function contentTypeOf(response: HttpResponsePort): string {
 /**
  * Transport HTTP/streamable-http. `send` wykonuje POST i dostarcza wiadomości z odpowiedzi
  * (JSON albo SSE). Po inicjalizacji otwiera jednorazowy strumień GET na wiadomości serwera; jego
- * brak (np. HTTP 405) nie jest błędem połączenia, bo kanał żądań dalej działa.
+ * brak (na przykład HTTP 405) nie jest błędem połączenia, bo kanał żądań dalej działa.
  */
 class HttpTransport implements McpTransport {
   readonly kind: TransportKind;

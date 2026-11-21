@@ -10,7 +10,7 @@
 
 import type { MessageCreateParams } from "./types.ts";
 
-// Kolejność najwyższego poziomu: prefiks cache tools → system → messages.
+// Kolejność najwyższego poziomu wyznacza prefiks pamięci podręcznej: najpierw `tools`, potem `system`, na końcu `messages`.
 /** Kanoniczna kolejność kluczy treści żądania w postaci serializowanej. */
 const BODY_ORDER = [
   "model",

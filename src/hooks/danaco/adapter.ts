@@ -240,7 +240,7 @@ function handlerFor(entry: DanacoHookEntry, port: DanacoPort, runtime: DanacoHoo
 /**
  * Zwraca rejestracje handlerów dla wpisów katalogu z przeniesionym programem i dla hooków
  * wbudowanych w Code CLI, po rozwinięciu aliasów, usunięciu powtórzeń i pominięciu programów
- * wskazanych przez operatora. Porty dodatkowe (np. guardy i tryby pracy z innych sektorów)
+ * wskazanych przez operatora. Porty dodatkowe (na przykład guardy i tryby pracy z innych sektorów)
  * uzupełniają porty tego modułu.
  */
 function danacoHookRegistrations(

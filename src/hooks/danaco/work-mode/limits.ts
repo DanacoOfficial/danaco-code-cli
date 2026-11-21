@@ -357,7 +357,7 @@ function writeReport(deps: LimitsDeps, path: string, content: string): boolean {
     try {
       unlinkSync(temporary);
     } catch {
-      // brak pliku tymczasowego nie jest błędem
+      // Brak pliku tymczasowego nie jest błędem.
     }
     return false;
   }

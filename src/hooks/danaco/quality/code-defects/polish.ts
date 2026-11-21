@@ -90,7 +90,7 @@ function isFiniteVerb(word: string, verbWords: ReadonlySet<string>): boolean {
   return analyze(word).some((item) => FINITE_FLAGS.has(item.flag) && /[ćc]$/.test(item.stem));
 }
 
-// Słowa spoza słownika, np. angielskie hybrydy, są porównywane z krótką polską końcówką.
+// Słowa spoza słownika, na przykład angielskie hybrydy, są porównywane z krótką polską końcówką.
 function formOf(word: string, base: string): boolean {
   const lower = word.toLowerCase();
   if (lower === base) return true;

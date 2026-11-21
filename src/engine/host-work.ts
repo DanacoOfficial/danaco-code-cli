@@ -37,7 +37,7 @@ interface HostWorksOptions {
 
 /** Wykonawca prac w tle: przyjmowanie prac, liczba prac w toku oraz zamknięcie wykonawcy. */
 interface HostWorks {
-  /** Przyjmuje pracę i wraca natychmiast z jej identyfikatorem; `id` nadaje się wyłącznie pracom śledzącym (np. `sub-N`). */
+  /** Przyjmuje pracę i wraca natychmiast z jej identyfikatorem; `id` nadaje się wyłącznie pracom śledzącym (na przykład `sub-N`). */
   submit(tool: string, run: HostRun, id?: string): string;
   active(): number;
   close(): void;

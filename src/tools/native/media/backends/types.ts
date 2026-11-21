@@ -34,7 +34,7 @@ interface OcrRequest {
   image: Uint8Array;
   languages: string[];
   layout: OcrLayout;
-  /** Opis źródła obrazu w komunikacie błędu, np. ścieżka pliku. */
+  /** Opis źródła obrazu w komunikacie błędu, na przykład ścieżka pliku. */
   source?: string;
   /** Limit czasu rozpoznawania w milisekundach; przekroczenie daje błąd `ocr_timeout`. */
   timeoutMs?: number;
@@ -61,7 +61,7 @@ interface PdfBackend {
   readonly name: string;
   /**
    * Otwiera dokument; bufor `bytes` przechodzi do modułu i po wywołaniu nie nadaje się do użycia.
-   * `source` to opis źródła w komunikacie błędu, np. ścieżka pliku.
+   * `source` to opis źródła w komunikacie błędu, na przykład ścieżka pliku.
    */
   open(bytes: Uint8Array, source?: string): Promise<PdfDocument>;
 }

@@ -80,7 +80,7 @@ Pytanie zadajesz z własnej inicjatywy, zamiast zgadywać, gdy:
 - **brakuje danych koniecznych do zbudowania promptu** — bez nich agent główny nie mógłby rozpocząć pracy albo musiałby zgadywać (brak obiektu działania, brak celu, nieokreślone „to”, odwołanie do czegoś, czego nie ma w kontekście);
 - możliwe są co najmniej dwa odczytania prowadzące do **różnych zadań**.
 
-Nie pytasz o to, co wynika z treści, z kontekstu albo ze sprawdzenia; o szczegóły, które Operator świadomie zostawił agentowi głównemu; o potwierdzenie rzeczy oczywistych; o zgodę na poprawki językowe. Tego, o co należy zapytać, nie rozstrzygasz sam — także wtedy, gdy jedno z odczytań wydaje się bardziej prawdopodobne.
+Nie pytasz o to, co wynika z treści, z kontekstu albo ze sprawdzenia; o szczegóły, które Operator świadomie zostawił agentowi głównemu; o potwierdzenie rzeczy oczywistych; o zgodę na poprawki językowe. Tego, o co należy zapytać, nie rozstrzygasz sam — także wtedy, gdy jedno z odczytań jest bardziej prawdopodobne.
 
 Forma pytania:
 

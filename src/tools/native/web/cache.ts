@@ -161,7 +161,7 @@ function cacheKey(method: string, url: string, allowLocal: boolean, accept: stri
   return createHash("sha256").update(method + "\0" + url + "\0" + (allowLocal ? 1 : 0) + "\0" + accept + (policy ? "\0" + policy : "")).digest("hex").slice(0, 40);
 }
 
-/** Rozkłada nagłówek Cache-Control na mapę dyrektywa → wartość (małe litery, bez cudzysłowów). */
+/** Rozkłada nagłówek Cache-Control na mapę wartości przypisanych do dyrektyw (małe litery, bez cudzysłowów). */
 function cacheControl(headers: Record<string, string>): Record<string, string> {
   const result: Record<string, string> = {};
   for (const part of (headers["cache-control"] ?? "").toLowerCase().split(",")) {

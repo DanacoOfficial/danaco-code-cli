@@ -447,7 +447,7 @@ interface ToolDefinition<I extends Record<string, unknown> = Record<string, unkn
   sideEffects: SideEffects;
   annotations?: ToolAnnotations;
   commands?: CommandsInfo;
-  /** Dodatkowa nazwa parametru limitu znaków zgodna z MCP (np. `max_output_chars`). */
+  /** Dodatkowa nazwa parametru limitu znaków zgodna z MCP (na przykład `max_output_chars`). */
   limitParameter?: string;
   keep?: KeepMode;
   masking?: boolean;

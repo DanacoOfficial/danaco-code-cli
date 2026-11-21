@@ -61,7 +61,7 @@ function darwinBases(home: string): PlatformPaths {
   return { configHome: support, dataHome: support, cacheHome: caches, stateHome: support };
 }
 
-// Linux: zmienne XDG z fallbackiem na katalogi domowe wg Base Directory Specification.
+// W systemie Linux katalogi wynikają ze zmiennych XDG, a w razie ich braku z katalogów domowych według specyfikacji XDG Base Directory.
 function xdgBases(env: EnvSource, home: string): PlatformPaths {
   return {
     configHome: envOptional(env, "XDG_CONFIG_HOME") ?? join(home, ".config"),
