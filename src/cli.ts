@@ -13,7 +13,7 @@
 //   terminal/boot, terminal/slash, session/resume, session/rewind,
 //   session/switch, terminal/terminal-prompt, engine/interaction, operator/host, auth/login-command,
 //   commands/index, programs/index, programs/serve-runtime, auth/access-key-command, cloud/args,
-//   cloud/io, cloud/launch; biblioteka standardowa
+//   cloud/io, cloud/launch, cloud/remote-control; biblioteka standardowa
 //   (node:crypto, node:fs, node:os, node:readline/promises, node:url).
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -66,6 +66,7 @@ import { runSshMode } from "./ssh-session/mode.ts";
 import { extractCloudArgs } from "./cloud/args.ts";
 import { processLaunchIo } from "./cloud/io.ts";
 import { cloudEntryMode } from "./cloud/launch.ts";
+import { disableRemoteControl, extractRemoteControlFlags, startRemoteControlFromFlags } from "./cloud/remote-control.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -87,6 +88,7 @@ const USAGE = [
   "  danaco-code status                   użytkownik, plan i źródło poświadczenia",
   "  danaco-code setup-token [--list] [--revoke <id>]  długotrwały token do pracy bez człowieka",
   "  danaco-code access-key <podkomenda>  klucz dostępu konta Danaco (set, status, clear), bez pytań",
+  "  danaco-code remote-control [nazwa]   tryb pracy w tle: sterowanie tym urządzeniem z telefonu",
   "  danaco-code runner [opcje]           program wykonawczy na maszynie Danaco (uruchamia go Danaco, nie użytkownik)",
   "",
   "Opcje:",
@@ -102,6 +104,8 @@ const USAGE = [
   "  --cloud [opis|identyfikator sesji]   sesja w chmurze Danaco (Danaco Environments): nowa z opisem albo istniejąca",
   "  --environment <identyfikator>        środowisko Danaco Environments nowej sesji w chmurze",
   "  --teleport [identyfikator sesji]     przenosi sesję z chmury Danaco na to urządzenie",
+  "  --remote-control [nazwa]             sesja interaktywna ze sterowaniem zdalnym z telefonu (alias --rc)",
+  "  --remote-control-session-name-prefix <przedrostek>  przedrostek nazwy urządzenia (domyślnie nazwa komputera)",
   "",
 ].join("\n");
 
@@ -595,7 +599,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   if (mcp !== undefined) return mcp;
   const ssh = await sshMode(pluginArgv, env);
   if (ssh !== undefined) return ssh;
-  const { argv: cloudFreeArgv, cloud } = extractCloudArgs(pluginArgv);
+  const { argv: remoteFreeArgv, flags: remoteFlags } = extractRemoteControlFlags(pluginArgv);
+  const { argv: cloudFreeArgv, cloud } = extractCloudArgs(remoteFreeArgv);
   const entry = await cloudEntryMode(cloudFreeArgv, cloud, () => withLegacyEnv(resolveSettings(env, readSettingsFile, process.cwd(), homedir())), VERSION, processLaunchIo());
   if (entry.kind === "exit") return entry.code;
   const argv = entry.argv;
@@ -617,6 +622,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const ask = reader ? (question: string) => reader.question(question) : undefined;
   let booted: Awaited<ReturnType<typeof bootSession>> | undefined;
   try {
+    if (interactive) await startRemoteControlFromFlags(remoteFlags, processLaunchIo());
     const launch = await resolveLaunch(argv, effectiveEnv, cwd, ask);
     if (typeof launch === "number") return launch;
     const hooks = createEngineHooks({ env: effectiveEnv, cwd });
@@ -688,6 +694,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     return 1;
   } finally {
     reader?.close();
+    await disableRemoteControl();
     await booted?.shutdown("session closed");
   }
 }

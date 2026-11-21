@@ -1,11 +1,11 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
 // Moduł: cloud/launch (sektor cloud Danaco Code).
-// Odpowiedzialność: moduł łączy punkt wejścia Code CLI z trybem Danaco Environments. Moduł uruchamia
-//   podpolecenie `runner`, prowadzi sesję w chmurze Danaco po fladze `--cloud` albo `--environment` (w
-//   terminalu, w trybie wydruku i w trybie usługi dla aplikacji desktopowej) oraz przenosi sesję z chmury
-//   na urządzenie po fladze `--teleport`. Każdy brakujący element usługi kończy się komunikatem „usługa
-//   niedostępna (do dokończenia)” z jego nazwą.
+// Odpowiedzialność: moduł łączy punkt wejścia Code CLI z trybami Danaco Environments i sterowania
+//   zdalnego. Moduł uruchamia podpolecenia `runner` i `remote-control`, prowadzi sesję w chmurze Danaco po
+//   fladze `--cloud` albo `--environment` (w terminalu, w trybie wydruku i w trybie usługi dla aplikacji
+//   desktopowej) oraz przenosi sesję z chmury na urządzenie po fladze `--teleport`. Każdy brakujący
+//   element usługi kończy się komunikatem „usługa niedostępna (do dokończenia)” z jego nazwą.
 // Zależności: pozostałe moduły sektora cloud, parser argumentów trybu usługi, konfiguracja platformy oraz
 //   moduły node:readline, node:crypto i node:path.
 // Autor: Danaco Official — Danaco Agent.
@@ -28,6 +28,7 @@ import type { ChoiceIo } from "./environments.ts";
 import { failure, processAbort, readAll } from "./io.ts";
 import type { LaunchIo } from "./io.ts";
 import { runCloudRelay } from "./relay.ts";
+import { runRemoteControlSubcommand } from "./remote-control.ts";
 import { cloudRuntime, configureCloud, defaultRuntime } from "./runtime.ts";
 import type { CloudRuntime } from "./runtime.ts";
 import { runRunner } from "./runner.ts";
@@ -163,7 +164,7 @@ async function applyTeleport(cloud: CloudArgs, argv: readonly string[], runtime:
 type CloudEntry = { readonly kind: "exit"; readonly code: number } | { readonly kind: "continue"; readonly argv: string[] };
 
 /**
- * Funkcja rozstrzyga, czy wywołanie dotyczy Danaco Environments, i je uruchamia. Bez flag i podpoleceń
+ * Funkcja rozstrzyga, czy wywołanie dotyczy Danaco Environments albo sterowania zdalnego, i je uruchamia. Bez flag i podpoleceń
  * chmurowych funkcja zwraca dalsze uruchomienie z niezmienionymi argumentami, a po fladze `--teleport`
  * dalsze uruchomienie z argumentami rozszerzonymi o wznowienie sesji lokalnej.
  */
@@ -174,11 +175,11 @@ async function cloudEntryMode(
   version: string,
   io: LaunchIo,
 ): Promise<CloudEntry> {
-  const requested = argv[0] === "runner" || cloud.cloud !== undefined || cloud.environment !== undefined || cloud.teleport !== undefined;
+  const requested = argv[0] === "runner" || argv[0] === "remote-control" || cloud.cloud !== undefined || cloud.environment !== undefined || cloud.teleport !== undefined;
   if (!requested) return { kind: "continue", argv: [...argv] };
   configureCloud(defaultRuntime(resolveEnv(), process.cwd(), version));
   const runtime = cloudRuntime();
-  const direct = (await runCloudSubcommand(argv, runtime, io)) ?? (await runCloudSession(cloud, argv, runtime, io));
+  const direct = (await runCloudSubcommand(argv, runtime, io)) ?? (await runRemoteControlSubcommand(argv, runtime, io)) ?? (await runCloudSession(cloud, argv, runtime, io));
   if (direct !== undefined) return { kind: "exit", code: direct };
   const teleported = await applyTeleport(cloud, argv, runtime, io);
   return typeof teleported === "number" ? { kind: "exit", code: teleported } : { kind: "continue", argv: teleported };
