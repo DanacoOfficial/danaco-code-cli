@@ -16,6 +16,7 @@ import { tools as gitTools } from "./git/index.ts";
 import { tools as codeTools } from "./lsp/code/index.ts";
 import { api as lspApi, tools as lspTools } from "./lsp/index.ts";
 import { tools as mediaTools } from "./media/index.ts";
+import { programsAvailable } from "./programs/availability.ts";
 import { tools as programsTools } from "./programs/index.ts";
 import { tools as remoteTools } from "./remote/index.ts";
 import { ASSISTANT_MESSAGE, PromptQueue, createPromptRelease, tools as promptQueryTools } from "./prompt-query/index.ts";
@@ -124,7 +125,12 @@ interface Native {
 function createRegistry(env: EnvSource = {}): ToolRegistry {
   const registry = new ToolRegistry();
   const searchEnabled = readWebSettings(env).SEARCH_ENABLED;
-  for (const [program, list] of Object.entries(programs)) registry.registerAll(program, searchEnabled ? list : list.filter((tool) => tool.name !== "SearchWeb"));
+  // Narzędzia grupy programów katalogu są rejestrowane tylko wtedy, gdy katalog leży na maszynie użytkownika albo działa tryb ssh i rsync.
+  const withheld = programsAvailable(env) ? [] : ["programs"];
+  for (const [program, list] of Object.entries(programs)) {
+    if (withheld.includes(program)) continue;
+    registry.registerAll(program, searchEnabled ? list : list.filter((tool) => tool.name !== "SearchWeb"));
+  }
   return registry;
 }
 

@@ -7,7 +7,7 @@
 // narzędzia Code CLI, brak powtórzeń nazw oraz wykonanie przez kontekst z bramką uprawnień.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NativeSessions } from "../../src/tools/bridge/session.ts";
@@ -36,7 +36,7 @@ const REMAINING = [
 /** Narzędzia natywne dodane w Code CLI, których nie ma w zapisie przeniesienia z repozytorium narzędzi. */
 const OWN_NATIVE = ["SessionTarget"];
 const SHORT_LIMIT = 500;
-/** Narzędzia sterowane wyłącznie przez Operatora: znacznik `operator` wykazu przeniesienia oraz okna Operatora. */
+/** Te narzędzia steruje wyłącznie Operator; ich oznaczenie pochodzi ze znacznika `operator` wykazu przeniesienia oraz z okien Operatora. */
 const OPERATOR_ONLY = ["SessionRewind", "SubcorAssist", "SubpromAssist", "SubverAssist"];
 
 let dir = "";
@@ -44,7 +44,7 @@ let sessions = new NativeSessions();
 let registry: ToolRegistry;
 
 function env(): Record<string, string> {
-  return { PATH: "/usr/bin:/bin", HOME: dir };
+  return { PATH: "/usr/bin:/bin", HOME: dir, DANACO_PROGRAMS_ROOT: join(dir, "programs") };
 }
 
 function importRecord(): { tools: { name: string; operator: boolean }[] } {
@@ -72,6 +72,7 @@ function contextWith(behavior: "allow" | "ask" | "deny", asked: string[] = [], r
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "danaco-registry-"));
+  mkdirSync(join(dir, "programs", "catalog", "registry"), { recursive: true });
   sessions = new NativeSessions();
   const built = createBuiltinRegistry(env(), sessions);
   if (!built.ok) throw built.error;
