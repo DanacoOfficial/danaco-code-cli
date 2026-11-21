@@ -20,7 +20,7 @@ import { ToolError } from "./contract.ts";
 import type { PathGuard } from "./contract.ts";
 import type { CoreSettings, EnvSource } from "./settings.ts";
 
-/** Opcje strażnicy: środowisko, katalog bieżący, ustawienia, narzędzie, zapis audytu i przestrzeń robocza. */
+/** Typ dotyczy: opcje strażnicy: środowisko, katalog bieżący, ustawienia, narzędzie, zapis audytu i przestrzeń robocza. */
 interface GuardOptions {
   env: EnvSource;
   cwd: string;
@@ -36,7 +36,7 @@ interface GuardOptions {
   remote?: { home: string } | null;
 }
 
-/** Zasady rozwiązywania ścieżek: katalog domowy dla `~` oraz wybór składni ścieżek (celu zdalnego albo hosta). */
+/** Typ dotyczy: zasady rozwiązywania ścieżek: katalog domowy dla `~` oraz wybór składni ścieżek (celu zdalnego albo hosta). */
 interface PathRules {
   home: string | null;
 }

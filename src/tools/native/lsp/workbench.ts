@@ -37,7 +37,7 @@ import type { LoadedIndex } from "./symbol-index.ts";
 import { fileSymbols } from "./symbols.ts";
 import type { CodeSymbol } from "./symbols.ts";
 
-/** Zależności wymienialne w testach: uruchamianie serwera języka i wyszukiwanie programów. */
+/** Typ dotyczy: zależności wymienialne w testach: uruchamianie serwera języka i wyszukiwanie programów. */
 interface LspOptions {
   launcher?: Launcher;
   which?: Which;
@@ -52,7 +52,7 @@ interface Position {
   role?: string;
 }
 
-/** Wynik operacji przed złożeniem tekstu: wiersz podsumowania, treść pełna i skrócona oraz dane strukturalne. */
+/** Typ dotyczy: wynik operacji przed złożeniem tekstu: wiersz podsumowania, treść pełna i skrócona oraz dane strukturalne. */
 interface Report {
   summary: string;
   body: string[];
@@ -67,7 +67,7 @@ const WARM_WAIT_MS = 5000;
 const PREOPEN_MAX = 60;
 const SKIPPED_PATH = /(?:^|\/)(?:\.git|node_modules|__pycache__|venv|\.venv)\//;
 
-/** Stan programu wspólny dla wywołań: pule serwerów języka według katalogu sesji i indeks symboli. */
+/** Klasa dotyczy: stan programu wspólny dla wywołań: pule serwerów języka według katalogu sesji i indeks symboli. */
 class LspRuntime {
   readonly index = new SymbolIndex();
   readonly #options: LspOptions;
@@ -126,7 +126,7 @@ function isLspFailure(error: unknown): error is ToolError {
   return error instanceof ToolError && error.code.startsWith("lsp_");
 }
 
-/** Kontekst roboczy jednego wywołania: odczyt plików przez strażnicę, budżet czasu, dostęp do serwera języka i indeksu. */
+/** Klasa dotyczy: kontekst roboczy jednego wywołania: odczyt plików przez strażnicę, budżet czasu, dostęp do serwera języka i indeksu. */
 class Workbench {
   readonly context: ToolContext;
   readonly runtime: LspRuntime;
@@ -334,7 +334,7 @@ class Workbench {
     }
   }
 
-  /** Zapis korzenia w podsumowaniu: pusty dla katalogu roboczego, względny wewnątrz niego, w pozostałych przypadkach bezwzględny. */
+  /** Metoda dotyczy: zapis korzenia w podsumowaniu: pusty dla katalogu roboczego, względny wewnątrz niego, w pozostałych przypadkach bezwzględny. */
   place(root: string): string {
     if (!isAbsolute(root)) return root;
     if (root === this.context.cwd) return "";
@@ -342,7 +342,7 @@ class Workbench {
     return inside.startsWith("..") || isAbsolute(inside) ? root : inside.split(sep).join("/");
   }
 
-  /** Człon podsumowania z korzeniem (` w <korzeń>`) albo pusty napis dla katalogu roboczego. */
+  /** Metoda dotyczy: człon podsumowania z korzeniem (` w <korzeń>`) albo pusty napis dla katalogu roboczego. */
   inPlace(root: string): string {
     const place = this.place(root);
     return place === "" ? "" : " w " + place;
@@ -384,7 +384,7 @@ class Workbench {
     client.sync(path, languageId(path, languageFor(path) ?? ""), text ?? this.requireText(path), text === undefined ? fileStamp(path) : "");
   }
 
-  /** Miejsce z odpowiedzi serwera (`Location` albo `LocationLink`); `null` dla pliku spoza systemu plików. */
+  /** Metoda dotyczy: miejsce z odpowiedzi serwera (`Location` albo `LocationLink`); `null` dla pliku spoza systemu plików. */
   position(raw: unknown): Position | null {
     const item = raw as { uri?: string; range?: RawRange; targetUri?: string; targetSelectionRange?: RawRange; targetRange?: RawRange };
     const uri = item.uri ?? item.targetUri;
@@ -431,20 +431,20 @@ function isEmptyAnswer(value: unknown): boolean {
   return typeof value === "object" && Object.keys(value).length === 0;
 }
 
-/** Uwaga do podsumowania o przejściu na analizę lokalną. */
+/** Funkcja dotyczy: uwaga do podsumowania o przejściu na analizę lokalną. */
 function failureNote(server: string, error: ToolError): string {
   if (error.code === "lsp_timeout") return "serwer " + server + " przekroczył limit czasu, wynik z analizy lokalnej";
   if (error.code === "lsp_stopped") return "zadanie zatrzymane, wynik z analizy lokalnej";
   return "serwer " + server + ": " + clip(error.message.replace(/\s+/g, " "), 120);
 }
 
-/** Zakres w dokumencie w układzie protokołu serwera języka: pozycja początkowa i końcowa liczone od zera. */
+/** Typ dotyczy: zakres w dokumencie w układzie protokołu serwera języka: pozycja początkowa i końcowa liczone od zera. */
 interface RawRange {
   start: { line: number; character: number };
   end: { line: number; character: number };
 }
 
-/** Cel operacji pozycyjnej: plik, język, korzeń projektu, pozycja i identyfikator pod pozycją. */
+/** Typ dotyczy: cel operacji pozycyjnej: plik, język, korzeń projektu, pozycja i identyfikator pod pozycją. */
 interface Target {
   path: string;
   language: string;
@@ -454,7 +454,7 @@ interface Target {
   word: string;
 }
 
-/** Dane wejściowe wskazania celu operacji: plik z pozycją albo nazwa symbolu, z opcjonalnym językiem i korzeniem projektu. */
+/** Typ dotyczy: dane wejściowe wskazania celu operacji: plik z pozycją albo nazwa symbolu, z opcjonalnym językiem i korzeniem projektu. */
 interface TargetInput {
   file?: string | undefined;
   line?: number | undefined;

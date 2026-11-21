@@ -89,7 +89,7 @@ async function serverPositions(bench: Workbench, target: Target, method: string,
   });
 }
 
-/** Definicje nazwy z analizy lokalnej: najpierw z pliku celu, potem z indeksu korzenia projektu. */
+/** Funkcja dotyczy: definicje nazwy z analizy lokalnej: najpierw z pliku celu, potem z indeksu korzenia projektu. */
 async function localDefinitions(bench: Workbench, target: Target): Promise<CodeSymbol[]> {
   if (target.word === "") return [];
   const own = bench.symbols(target.path).filter((symbol) => symbol.name === target.word);
@@ -161,7 +161,7 @@ function wordColumn(lineText: string, word: string): number {
   return match === null ? 1 : match.index + 1;
 }
 
-/** Wystąpienia identyfikatora w kodzie plików źródłowych korzenia (analiza lokalna, bez komentarzy i napisów). */
+/** Funkcja dotyczy: wystąpienia identyfikatora w kodzie plików źródłowych korzenia (analiza lokalna, bez komentarzy i napisów). */
 async function textReferences(bench: Workbench, target: Target): Promise<Position[]> {
   if (target.word === "") return [];
   const report = await bench.scan(target.word, target.root, REFERENCE_SCAN_MAX);
@@ -185,7 +185,7 @@ function groupByFile(positions: readonly Position[]): Map<string, Position[]> {
   return groups;
 }
 
-/** Odwołania z rolą (definicja, import, użycie, test), posortowane według pliku i wiersza. */
+/** Funkcja dotyczy: odwołania z rolą (definicja, import, użycie, test), posortowane według pliku i wiersza. */
 async function collectReferences(bench: Workbench, target: Target, includeDeclaration: boolean): Promise<{ positions: Position[]; analysis: string }> {
   const served = await serverPositions(bench, target, "textDocument/references", { context: { includeDeclaration } });
   const positions = served === null ? await textReferences(bench, target) : served.positions;
@@ -271,7 +271,7 @@ function shortenHover(text: string): { signature: string; doc: string } {
 
 const COMMENT_PREFIX = /^\s*(?:\/\/+|\/\*+|\*+\/?|#+|"""|''')\s?/;
 
-/** Dokumentacja symbolu z kodu: komentarz bezpośrednio nad deklaracją albo docstring pod nią. */
+/** Funkcja dotyczy: dokumentacja symbolu z kodu: komentarz bezpośrednio nad deklaracją albo docstring pod nią. */
 function localDoc(bench: Workbench, symbol: CodeSymbol): string {
   const lines = (bench.text(symbol.path) ?? "").split(/\r\n|\r|\n/);
   const below = (lines[symbol.line] ?? "").trim();
@@ -320,7 +320,7 @@ interface RawSymbol {
   children?: RawSymbol[];
 }
 
-/** Symbol narzędzia z pozycji odpowiedzi serwera; `null` dla pozycji niepełnej. */
+/** Funkcja dotyczy: symbol narzędzia z pozycji odpowiedzi serwera; `null` dla pozycji niepełnej. */
 function toSymbol(bench: Workbench, item: RawSymbol, fallbackPath: string, container: string): CodeSymbol | null {
   const range = item.selectionRange ?? item.location?.range ?? item.range;
   const uri = item.location?.uri;

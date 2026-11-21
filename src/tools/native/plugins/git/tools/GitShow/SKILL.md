@@ -47,7 +47,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów pokazuje rewizję HEAD.
 | `fields` | array<string> | nie | Nazwy pól danych do zwrócenia, najwyżej 30; podanie pól samo wybiera wynik `json`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
-Pola danych rewizji: `root`, `hash`, `short`, `author`, `email`, `date`, `subject`, `body`, `refs`, `files` (pozycje z polami `path`, `from`, `status`, `binary`, `added`, `removed`, `hunks`), `hidden_by_policy`, `diff_path`. Z `revs` dane mają postać `{"root": …, "revisions": [...]}`. Z `file`: `root`, `rev`, `path`, `lines`, `offset`, `shown`, `next_offset` (numer wiersza kolejnej porcji albo `null`).
+Pola danych rewizji: `root`, `hash`, `short`, `author`, `email`, `date`, `subject`, `body`, `refs`, `files` (pozycje z polami `path`, `from`, `status`, `binary`, `added`, `removed`, `hunks`), `diff_path`. Z `revs` dane mają postać `{"root": …, "revisions": [...]}`. Z `file`: `root`, `rev`, `path`, `lines`, `offset`, `shown`, `next_offset` (numer wiersza kolejnej porcji albo `null`).
 
 ## Przykłady
 
@@ -120,8 +120,7 @@ M src/calc.ts +4 -0
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pełna różnica rewizji w `$DANACO_SESSION/native/git/diffs/work-N.diff` (pole `diff_path`; przy `revs` pliki `work-N-1.diff`, `work-N-2.diff`). Dużą rewizję zaczynaj od `stat: true`, potem zawężaj przez `paths`.
 - Narzędzie wyłącznie czyta: nie zmienia plików, indeksu ani gałęzi i nie przełącza rewizji, więc nie ma podglądu zmiany ani cofania.
 - Odczyt nie wykonuje kodu z repozytorium; polecenie git ma limit czasu 30 s.
-- Pliki z poświadczeniami są pomijane w różnicy (dopisek `ukryte polityką N` w wierszu sumy), a ich treści nie zwraca także parametr `file`.
-- Pliki generowane, blokady zależności i pliki binarne zajmują jeden wiersz, np. `A bun.lock +2 -0 (zwinięty: blokada zależności)`.
+- Pliki generowane, blokady zależności i pliki binarne zajmują jeden wiersz, na przykład `A bun.lock +2 -0 (zwinięty: blokada zależności)`.
 
 ## Pułapki i typowe błędy
 

@@ -45,7 +45,7 @@ interface RunResult {
   readonly stderr: string;
 }
 
-/** Moduł agentów w tle (background_agents.py), ładowany dopiero przy użyciu. */
+/** Typ dotyczy: moduł agentów w tle (background_agents.py), ładowany dopiero przy użyciu. */
 interface BackgroundAgents {
   listText(session: string): string;
   sessionAgents(session: string): PyDict[];
@@ -60,7 +60,7 @@ interface BackgroundAgents {
   isAgentError(failure: unknown): boolean;
 }
 
-/** Kontekst wywołania polecenia przygotowany przez obsługę zdarzeń. */
+/** Typ dotyczy: kontekst wywołania polecenia przygotowany przez obsługę zdarzeń. */
 interface ExecContext {
   command: string;
   state: PyDict;

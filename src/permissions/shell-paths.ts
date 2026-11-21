@@ -14,7 +14,7 @@ import { optionValues, patternBase } from "./shell-safety.ts";
 import type { CommandAnalysis } from "./types.ts";
 
 /**
- * Operand polecenia powłoki rozpoznany jako potencjalna ścieżka. Pole `raw` zawiera postać surową,
+ * Typ dotyczy: operand polecenia powłoki rozpoznany jako potencjalna ścieżka. Pole `raw` zawiera postać surową,
  * pole `path` postać odniesioną do katalogu polecenia, pole `hidden` znacznik niemożności ustalenia
  * celu przed uruchomieniem, pole `pattern` znacznik wzorca nazw, a pole `pathLike` znacznik postaci
  * przypominającej ścieżkę.

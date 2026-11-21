@@ -26,7 +26,7 @@ const DESCRIPTION = [
 ].join("\n");
 
 /**
- * Definicja narzędzia PowerShell programu Danaco Terminal. Narzędzie wykonuje polecenie powłoki
+ * Stała dotyczy: definicja narzędzia PowerShell programu Danaco Terminal. Narzędzie wykonuje polecenie powłoki
  * PowerShell w tle na hoście sesji, zachowuje stan sesji między wywołaniami i doręcza wynik po
  * zakończeniu polecenia.
  */

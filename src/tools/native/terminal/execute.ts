@@ -32,7 +32,7 @@ import { readCarried } from "./carried.ts";
 import { readTerminalSettings } from "./settings.ts";
 import type { TerminalSettings } from "./settings.ts";
 
-/** Środowisko wyłączające stronicowanie, pytania i kolory w programach uruchamianych bez terminala. */
+/** Stała dotyczy: środowisko wyłączające stronicowanie, pytania i kolory w programach uruchamianych bez terminala. */
 const QUIET_ENVIRONMENT: Record<string, string> = { PAGER: "cat", GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0", DEBIAN_FRONTEND: "noninteractive", NO_COLOR: "1", TERM: "dumb" };
 
 /** Kod wyjścia kodu prowadzącego, gdy katalog albo limit zasobów nie dał się ustawić. */
@@ -44,18 +44,18 @@ interface Launch {
   dialect: Dialect;
   request: TerminalRequest;
   settings: TerminalSettings;
-  /** Ścieżka bezwzględna katalogu stanu sesji terminala. */
+  /** Pole dotyczy: ścieżka bezwzględna katalogu stanu sesji terminala. */
   stateDir: string;
-  /** Klucz stanu sesji: nazwa sesji, a dla celu zdalnego także opis celu. */
+  /** Pole dotyczy: klucz stanu sesji: nazwa sesji, a dla celu zdalnego także opis celu. */
   key: string;
-  /** Katalog roboczy sesji przed poleceniem. */
+  /** Pole dotyczy: katalog roboczy sesji przed poleceniem. */
   baseCwd: string;
-  /** Katalog zapisany w migawce sesji albo pusty napis. */
+  /** Pole dotyczy: katalog zapisany w migawce sesji albo pusty napis. */
   savedCwd: string;
   /** Zmienne korzeni przestrzeni roboczej (`DANACO_WORKSPACE_<ALIAS>`); puste bez przestrzeni. */
   workspaceEnv: Record<string, string>;
   workspace: TerminalWorkspace | null;
-  /** Katalog jednorazowy z parametru `cwd` albo pusty napis. */
+  /** Pole dotyczy: katalog jednorazowy z parametru `cwd` albo pusty napis. */
   onceCwd: string;
   /** Czy stan sesji ma zostać zapisany po poleceniu. */
   keep: boolean;
@@ -65,7 +65,7 @@ interface Launch {
   remote: boolean;
 }
 
-/** Polecenie bash na celu zdalnym: kod prowadzący bez migawki stanu, limity zasobów ustawiane po stronie celu. */
+/** Funkcja dotyczy: polecenie bash na celu zdalnym: kod prowadzący bez migawki stanu, limity zasobów ustawiane po stronie celu. */
 function buildRemoteSpawn(launch: Launch): SpawnRequest {
   const { request } = launch;
   const cwd = launch.onceCwd !== "" ? launch.onceCwd : launch.baseCwd;
@@ -135,7 +135,7 @@ function stateWord(done: Finished): string {
   return (meta?.errors ?? 0) > 0 ? "ERRORS " + String(meta?.errors) : "OK";
 }
 
-/** Tryb treści wyniku: jawny, cichy przy powodzeniu albo wybrany według wyniku polecenia. */
+/** Funkcja dotyczy: tryb treści wyniku: jawny, cichy przy powodzeniu albo wybrany według wyniku polecenia. */
 function resolveMode(launch: Launch, done: Finished, budget: number): Exclude<OutputMode, "auto"> {
   const { request, settings } = launch;
   const quiet = request.quiet ?? (request.verbosity === "quiet" || (request.mode === "auto" && isQuietCommand(request.command, settings)));
@@ -164,7 +164,7 @@ function sessionNote(done: Finished, extras: Extras): string[] {
   return notes;
 }
 
-/** Liczniki wyjścia w wierszu stanu: wiersze, stderr, trafienia filtra, wiersze błędów, postęp. */
+/** Funkcja dotyczy: liczniki wyjścia w wierszu stanu: wiersze, stderr, trafienia filtra, wiersze błędów, postęp. */
 function counterParts(done: Finished, request: TerminalRequest): string[] {
   const { collector } = done;
   const parts: string[] = [];
@@ -176,7 +176,7 @@ function counterParts(done: Finished, request: TerminalRequest): string[] {
   return parts;
 }
 
-/** Uwagi wiersza stanu: sesja, limity Operatora, migawka plików. */
+/** Funkcja dotyczy: uwagi wiersza stanu: sesja, limity Operatora, migawka plików. */
 function noteParts(done: Finished, extras: Extras): string[] {
   const { request } = extras.launch;
   const parts = sessionNote(done, extras);
@@ -238,7 +238,7 @@ function resultData(done: Finished, extras: Extras, body: Body): Record<string, 
   };
 }
 
-/** Wynik jako dane strukturalne: obiekt JSON albo wiersze `pole=wartość` dla pól wskazanych przez agenta. */
+/** Funkcja dotyczy: wynik jako dane strukturalne: obiekt JSON albo wiersze `pole=wartość` dla pól wskazanych przez agenta. */
 function structuredText(data: Record<string, unknown>, request: TerminalRequest): string {
   const picked = pickFields(data, request.fields);
   if (request.format === "json") return JSON.stringify(picked);
@@ -329,7 +329,7 @@ async function runProcess(launch: Launch, context: ToolContext): Promise<Finishe
 const EXIT_WORD = /\bexit\b/i;
 
 /**
- * Polecenie PowerShell w trwałym procesie sesji. Osobny proces z migawki stanu obsługuje polecenia ze standardowym
+ * Funkcja dotyczy: polecenie PowerShell w trwałym procesie sesji. Osobny proces z migawki stanu obsługuje polecenia ze standardowym
  * wejściem, limitem zasobów albo priorytetem oraz polecenie jednorazowe ze słowem `exit` (kod wyjścia z procesu).
  */
 function persistentRun(launch: Launch, context: ToolContext, onLine: PersistentCommand["onLine"]): ReturnType<typeof runPersistent> {
@@ -498,7 +498,7 @@ async function finishWatch(watch: Watch, launch: Launch, context: ToolContext): 
   return { operation: record?.id ?? null, unobserved: watch.observation?.incomplete.length ?? 0, changed };
 }
 
-/** Wspólny przebieg narzędzi Bash i PowerShell: strażnica, zgoda, kolejka sesji, proces, wynik. */
+/** Funkcja dotyczy: wspólny przebieg narzędzi Bash i PowerShell: strażnica, zgoda, kolejka sesji, proces, wynik. */
 async function executeCommand(dialect: Dialect, input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = readTerminalSettings(context.env);
   const request = parseRequest(input, context, settings);

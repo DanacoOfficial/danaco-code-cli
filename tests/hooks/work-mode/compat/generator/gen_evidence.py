@@ -205,7 +205,7 @@ conf_fast = '{"czas_dowodu_s": 2, "node": "{SB}/node.sh", "node_path": "/np", "p
 base_files = {"conf.json": conf_fast, "b.js": "", "node.sh": '#!/bin/sh\ncat "$2" >/dev/null\nprintf \'%s\\n\' \'{"ok": true}\'\n'}
 for cmd, expected in [("echo ok", "ok"), ("echo ok", "brak"), ("exit 3", ""), ("echo err >&2; echo out", ""), ("echo err >&2; exit 0", ""), ("sleep 5", ""), ("rm -rf x", ""),
                       ("printf 'a\\r\\nb\\rc'", ""), ("yes x | head -c 6000", ""), ("echo zażółć", "zażółć"), ("kill -9 $$", ""), ("echo ok", "")]:
-    add("run_evidence", [point(1, polecenie=cmd, oczekiwane=expected), run_dir, "{SB}/cwd"], env=run_env, files=base_files, dirs=["cwd", "out"], guard=True, id="run-" + cmd)
+    add("run_evidence", [point(1, polecenie=cmd, oczekiwane=expected), run_dir, "{SB}/cwd"], env=run_env, files=base_files, dirs=["cwd", "out"], id="run-" + cmd)
 add("run_evidence", [point(1, polecenie="pwd"), run_dir, "{SB}/missing-cwd"], env=run_env, files=base_files, dirs=["out"], id="run-missing-cwd")
 add("run_evidence", [point(1, polecenie="echo hi"), run_dir, ""], env=run_env, files=base_files, dirs=["out"], id="run-empty-cwd")
 add("run_evidence", [point(1, polecenie="printf '\\377'"), run_dir, "{SB}/cwd"], env=run_env, files=base_files, dirs=["cwd", "out"], id="run-invalid-utf8")
@@ -275,7 +275,7 @@ cp_files = dict(base_files)
 cp_files["conf.json"] = json.dumps({"czas_dowodu_s": 2, "czas_weryfikatora_s": 2, "miejsca": {"danaco-official": "danaco-official/prof"}, "node": "{SB}/node.sh", "przegladarka_skrypt": "{SB}/b.js"})
 cp_files["stub.json"] = json.dumps({"returncode": 0, "stdout": '{"punkty": [{"nr": 1, "werdykt": "zaliczony"}]}', "stderr": ""})
 add("check_points", ["{SB}/store", "sess1", evidence(uwagi="u"), [point(1), point(2, "przeglądarka", adres="https://x/", widoczne="#a", polecenie="", oczekiwane="")], "{SB}/cwd"],
-    env={"DANACO_EVIDENCE_CONFIG": "{SB}/conf.json", "STUB_GATEWAY": "{SB}/stub.json"}, files=cp_files, dirs=["cwd", "store"], executable=["node.sh"], guard=True, id="check-points")
+    env={"DANACO_EVIDENCE_CONFIG": "{SB}/conf.json", "STUB_GATEWAY": "{SB}/stub.json"}, files=cp_files, dirs=["cwd", "store"], executable=["node.sh"], id="check-points")
 add("results_directory", ["{SB}/store", "sess1"], dirs=["store"])
 add("results_directory", ["{SB}/nostore/deeper", "sess/1"])
 add("results_directory", ["{SB}/file", "s"], files={"file": "x"}, id="results-dir-on-file")

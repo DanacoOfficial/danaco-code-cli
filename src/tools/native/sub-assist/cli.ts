@@ -5,7 +5,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Executor, ToolRegistry, contextual, errorText, launchedByTool } from "../core/index.ts";
+import { Executor, ToolRegistry, contextual, errorText } from "../core/index.ts";
 import type { DeliveryChannel, DeliveryEvent, EnvSource, ResultEvent, ToolContext } from "../core/index.ts";
 import { tools as queueTools } from "../prompt-query/index.ts";
 import { tools } from "./index.ts";
@@ -61,7 +61,7 @@ const USAGE = [
 /** Program i narzędzie kolejki promptów sesji; bez --queue-command zatwierdzona propozycja trafia do niej z rolą Operatora. */
 const QUEUE_PROGRAM = "prompt-query";
 const QUEUE_TOOL = "PromptQuery";
-/** Limit znaków wyjścia polecenia kolejki czytanego po identyfikator pozycji. */
+/** Stała dotyczy: limit znaków wyjścia polecenia kolejki czytanego po identyfikator pozycji. */
 const QUEUE_OUTPUT_CHARS = 4000;
 
 const COMMON: readonly string[] = ["status", "open", "close", "events"];
@@ -69,7 +69,7 @@ const PROMPT_COMMANDS: readonly string[] = [...COMMON, "compose", "revise", "edi
 const GUARD_COMMANDS: readonly string[] = [...COMMON, "mode", "trigger", "assess", "tell", "approve", "dismiss", "interventions", "ledger", "ledger_add", "ledger_edit", "ledger_confirm", "ledger_revoke"];
 /** Polecenia z argumentem tekstowym i nazwa parametru narzędzia, do którego trafia. */
 const PROMPT_TEXT: Record<string, string> = { compose: "content", revise: "remarks", edit: "content", approve: "target", reject: "reason", answer: "answer", list: "scope" };
-/** Polecenia własne asystentów nadzorujących, poza poleceniami wspólnymi. */
+/** Stała dotyczy: polecenia własne asystentów nadzorujących, poza poleceniami wspólnymi. */
 const ROLE_COMMANDS: Record<string, readonly string[]> = { subcor: ["process", "review"], subver: ["verdicts", "evidence", "recheck"] };
 const GUARD_TEXT: Record<string, string> = { verdicts: "outcome", assess: "question", tell: "content", approve: "intervention_id", dismiss: "intervention_id", ledger: "scope", ledger_add: "content", ledger_edit: "content", ledger_confirm: "agreement_id", ledger_revoke: "agreement_id" };
 const VALUE_OPTIONS: Record<string, string> = {
@@ -95,7 +95,7 @@ const MODE_WORDS: Record<string, [string, string]> = { watch: ["mode", "watch"],
 const TRIGGER_WORDS: readonly string[] = ["parallel", "turn_end", "periodic"];
 const CLI_LIMIT = 200_000;
 
-/** Wejście i wyjście polecenia; w testach podstawiane w pamięci. */
+/** Typ dotyczy: wejście i wyjście polecenia; w testach podstawiane w pamięci. */
 interface CliIo {
   env: EnvSource;
   interactive: boolean;
@@ -104,7 +104,7 @@ interface CliIo {
   /** Wypisuje fragment odpowiedzi asystenta bez końca wiersza. */
   write(text: string): void;
   input(): Promise<string>;
-  /** Interfejsy podstawiane w miejsce domyślnych (klient modelu, narzędzia asystentów, kolejka, sterowanie). */
+  /** Pole dotyczy: interfejsy podstawiane w miejsce domyślnych (klient modelu, narzędzia asystentów, kolejka, sterowanie). */
   services?: Record<string, unknown>;
   run?(argv: string[], stdin: string): Promise<{ code: number; stdout: string }>;
 }
@@ -132,7 +132,7 @@ function assistantsOf(parsed: Parsed): AssistantId[] {
   return [found];
 }
 
-/** Słowo wiersza poleceń niebędące opcją z wartością: flaga, pomoc, polecenie albo argument. */
+/** Funkcja dotyczy: słowo wiersza poleceń niebędące opcją z wartością: flaga, pomoc, polecenie albo argument. */
 function takeWord(parsed: Parsed, word: string): void {
   const flag = FLAG_OPTIONS[word];
   if (word === "--help" || word === "-h") parsed.help = true;
@@ -178,7 +178,7 @@ function optionValue(name: string, value: string): unknown {
   }
 }
 
-/** Polecenie mode: słowa watch, on_demand, auto, consent jako wartości przełączników. */
+/** Funkcja dotyczy: polecenie mode: słowa watch, on_demand, auto, consent jako wartości przełączników. */
 function modeInput(parsed: Parsed, input: Record<string, unknown>): Record<string, unknown> {
   for (const word of parsed.args) {
     const pair = MODE_WORDS[word];
@@ -188,7 +188,7 @@ function modeInput(parsed: Parsed, input: Record<string, unknown>): Record<strin
   return input;
 }
 
-/** Polecenie trigger: słowo sposobu uruchamiania oraz liczba minut odstępu oceny okresowej. */
+/** Funkcja dotyczy: polecenie trigger: słowo sposobu uruchamiania oraz liczba minut odstępu oceny okresowej. */
 function triggerInput(parsed: Parsed, input: Record<string, unknown>): Record<string, unknown> {
   for (const word of parsed.args) {
     if (/^\d+$/.test(word)) input["every_min"] = Number(word);
@@ -198,7 +198,7 @@ function triggerInput(parsed: Parsed, input: Record<string, unknown>): Record<st
   return input;
 }
 
-/** Wejście narzędzia z argumentów wiersza poleceń. */
+/** Funkcja dotyczy: wejście narzędzia z argumentów wiersza poleceń. */
 async function toolInput(parsed: Parsed, io: CliIo, assistant: AssistantId): Promise<Record<string, unknown>> {
   const input: Record<string, unknown> = { action: parsed.command, max_chars: CLI_LIMIT };
   for (const [name, value] of Object.entries(parsed.options)) if (!LOCAL_OPTIONS.includes(name)) input[name] = optionValue(name, value);
@@ -216,14 +216,14 @@ function words(command: string): string[] {
   return command.split(/\s+/).filter((word) => word !== "");
 }
 
-/** Proces polecenia kolejki drogą rdzenia (`context.spawn`): proces zadania z limitem wyjścia i zatrzymaniem razem z zadaniem. */
+/** Funkcja dotyczy: proces polecenia kolejki drogą rdzenia (`context.spawn`): proces zadania z limitem wyjścia i zatrzymaniem razem z zadaniem. */
 async function runProcess(context: ToolContext, argv: string[], stdin: string, io: CliIo): Promise<{ code: number; stdout: string }> {
   const done = await context.spawn({ argv, stdin, captureChars: QUEUE_OUTPUT_CHARS });
   if (done.stderr.trim() !== "") io.err(done.stderr.trim());
   return { code: done.exitCode ?? 1, stdout: done.stdout };
 }
 
-/** Kolejka przez polecenie zewnętrzne: `POLECENIE [--position N] add -` z treścią na wejściu. */
+/** Funkcja dotyczy: kolejka przez polecenie zewnętrzne: `POLECENIE [--position N] add -` z treścią na wejściu. */
 function commandQueue(command: string, io: CliIo, context: ToolContext): PromptQueuePort {
   return {
     async add(content, position): Promise<QueuedPrompt> {
@@ -272,7 +272,7 @@ function eventLine(event: WindowEvent): string | null {
   return line === undefined ? null : "{" + event.window + "} " + line;
 }
 
-/** Okno boczne w terminalu: odpowiedź strumieniowana fragmentami i wiersze zdarzeń z identyfikatorem okna. */
+/** Funkcja dotyczy: okno boczne w terminalu: odpowiedź strumieniowana fragmentami i wiersze zdarzeń z identyfikatorem okna. */
 function terminalWindow(io: CliIo): WindowSink {
   let streaming = false;
   return {
@@ -361,7 +361,7 @@ async function main(argv: readonly string[], io: CliIo): Promise<number> {
 function processIo(): CliIo {
   return {
     env: process.env,
-    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true) && !launchedByTool(),
+    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true),
     out: (text) => void process.stdout.write(text + "\n"),
     err: (text) => void process.stderr.write(text + "\n"),
     write: (text) => void process.stdout.write(text),

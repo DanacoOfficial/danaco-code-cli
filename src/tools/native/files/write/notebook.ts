@@ -4,8 +4,8 @@
 // Odpowiedzialność: moduł definiuje narzędzie odczytu i edycji notebooków Jupyter w formacie
 //   nbformat 4. Obsługuje odczyt zarysu i pełnej treści komórek, zmianę źródła, zamianę tekstu
 //   w źródłach, wstawianie, usuwanie, przenoszenie, kopiowanie, czyszczenie wyjść, porządkowanie
-//   oraz eksport, z kontrolą składni komórek kodu, alarmem rozbieżności wskazań i trybem
-//   dwuetapowym dla zmian zbiorczych.
+//   oraz eksport, z kontrolą składni komórek kodu i trybem dwuetapowym dla zmian
+//   zbiorczych.
 // Zależności: moduł `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia
 //   narzędzi, funkcje bezpieczeństwa i analizy zmian z programu bezpieczeństwa oraz moduły
 //   `common`, `notebook-model` i `pycheck` tego podkatalogu.
@@ -17,23 +17,22 @@
 import { basename } from "node:path";
 import { ToolError, defineCommandTool } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
-import { OUTSIDE_ELEMENTS, analyzeImpact, buildAlarm, checkSyntax, openSafety, sha256, splitLines } from "../../safety/index.ts";
-import { DRY_RUN, EXPECT_SHA, INTENDED, PLAN_ID, VALIDATE, VERBOSITY, checkFresh, commit, loadFile, okLine, optionalService, outcomeResult, readWriteSettings, requireWrite, stringList, validateMode, contentFor } from "./common.ts";
+import { OUTSIDE_ELEMENTS, analyzeImpact, checkSyntax, openSafety, sha256, splitLines } from "../../safety/index.ts";
+import { DRY_RUN, EXPECT_SHA, PLAN_ID, VALIDATE, VERBOSITY, checkFresh, commit, loadFile, okLine, optionalService, outcomeResult, readWriteSettings, requireWrite, stringList, validateMode, contentFor } from "./common.ts";
 import type { LoadedFile, ReadLedger, ValidateMode } from "./common.ts";
 import { applyOp, danglingNames, describeCell, dumpNotebook, exportNotebook, faultyIds, locateCell, outputSummary, outputText, parseNotebook, sourceText, withoutImages } from "./notebook-model.ts";
 import type { Cell, CellOp, Notebook, OpEffect } from "./notebook-model.ts";
 import { syntaxRunner } from "./pycheck.ts";
 
-/** Treść planu zmiany notebooka zapisana w sesji. */
+/** Typ dotyczy: treść planu zmiany notebooka zapisana w sesji. */
 interface NotebookPlan {
   path: string;
   ops: CellOp[];
-  intended: string[];
   validate: ValidateMode;
   expected: string;
 }
 
-/** Wynik przygotowania zmiany notebooka: plik, model, nowa treść, skutki operacji oraz cel ochrony przed zmianą poza zakresem. */
+/** Typ dotyczy: wynik przygotowania zmiany notebooka: plik, model, nowa treść, skutki operacji oraz cel zmiany. */
 interface Mutation {
   file: LoadedFile;
   notebook: Notebook;
@@ -70,7 +69,7 @@ const OP_ITEM: Record<string, JsonSchemaProperty> = {
   reset_outputs: RESET_OUTPUTS,
   whole_identifier: WHOLE_IDENTIFIER,
 };
-const CHANGE_COMMON: Record<string, JsonSchemaProperty> = { expect_sha256: EXPECT_SHA, intended: INTENDED, validate: VALIDATE, dry_run: DRY_RUN };
+const CHANGE_COMMON: Record<string, JsonSchemaProperty> = { expect_sha256: EXPECT_SHA, validate: VALIDATE, dry_run: DRY_RUN };
 
 function openNotebook(input: Record<string, unknown>, context: ToolContext, access: "read" | "write"): { file: LoadedFile; notebook: Notebook } {
   const settings = readWriteSettings(context.env);
@@ -81,25 +80,12 @@ function openNotebook(input: Record<string, unknown>, context: ToolContext, acce
   return { file, notebook: parseNotebook(file.path, file.text) };
 }
 
-/** Rozbieżność wskazań komórki: alarm z numerem komórki o podanym identyfikatorze, bez zapisu. */
-function conflictAlarm(file: LoadedFile, notebook: Notebook, ops: readonly CellOp[], intended: readonly string[]): string | null {
-  for (const op of ops) {
-    if (op.cell_id === undefined || op.index === undefined || op.action === "insert") continue;
-    const { position, conflict } = locateCell(notebook, op);
-    const path = "cells[" + String(position) + "]";
-    if (conflict === null || intended.includes(path)) continue;
-    const target = "komórka cell_id=" + op.cell_id + " ma numer " + String(position) + ", a index=" + String(conflict) + " wskazuje inną komórkę; zmiana obejmie komórkę o podanym cell_id";
-    return buildAlarm({ target, groups: [{ file: file.path, items: [{ path, kind: "item", line: 0, endLine: 0, effect: "changed", weight: 0 }] }] });
-  }
-  return null;
-}
-
 function sanitizeCell(source: string): string | null {
   if (source.trimStart().startsWith("%%")) return null;
   return source.split("\n").map((line) => (/^\s*[%!?]|\?\s*$/.test(line) ? line.replace(/\S.*$/, "pass") : line)).join("\n");
 }
 
-/** Błędy składni Pythona w komórkach kodu zmienionych albo dodanych przez operację. */
+/** Funkcja dotyczy: błędy składni Pythona w komórkach kodu zmienionych albo dodanych przez operację. */
 async function cellProblems(context: ToolContext, before: Notebook, after: Notebook): Promise<string[]> {
   const known = new Set(before.data.cells.map((cell) => sourceText(cell)));
   const rows: string[] = [];
@@ -112,7 +98,7 @@ async function cellProblems(context: ToolContext, before: Notebook, after: Noteb
   return rows;
 }
 
-/** Cel dla analizy wpływu: przy operacjach bez przesunięć wyłącznie wskazane komórki, przy przesunięciach wszystkie pozycje zmienione numeracją. */
+/** Funkcja dotyczy: cel dla analizy wpływu: przy operacjach bez przesunięć wyłącznie wskazane komórki, przy przesunięciach wszystkie pozycje zmienione numeracją. */
 function mutationTarget(file: LoadedFile, after: string, ops: readonly CellOp[], effects: readonly OpEffect[]): string[] {
   if (ops.some((op) => SHIFTING.includes(op.action))) return [OUTSIDE_ELEMENTS, ...analyzeImpact({ path: file.path, before: file.text, after }).touched.map((item) => item.path)];
   const target: string[] = [];
@@ -165,9 +151,9 @@ function cellCount(effects: readonly OpEffect[]): number {
   return effects.reduce((sum, effect) => sum + effect.cells.length, 0);
 }
 
-async function writeMutation(context: ToolContext, mutation: Mutation, intended: readonly string[], validate: ValidateMode, preview: boolean, summary: string): Promise<ToolResult> {
+async function writeMutation(context: ToolContext, mutation: Mutation, validate: ValidateMode, preview: boolean, summary: string): Promise<ToolResult> {
   const { file } = mutation;
-  const result = await commit(context, { summary, edits: [{ path: file.path, content: contentFor(file, mutation.after), target: mutation.target }], before: new Map([[file.path, file.text]]), intended, validate, preview });
+  const result = await commit(context, { summary, edits: [{ path: file.path, content: contentFor(file, mutation.after), target: mutation.target }], before: new Map([[file.path, file.text]]), validate, preview });
   const operation = result.outcome.operation;
   const record = operation?.files[0];
   if (result.outcome.status !== "applied" || operation === null || record === undefined) return outcomeResult(result, file.path);
@@ -175,14 +161,11 @@ async function writeMutation(context: ToolContext, mutation: Mutation, intended:
   return { text: lines.join("\n"), data: { status: "applied", operation: operation.id, path: file.path, sha256: record.afterHash, cells: cellCount(mutation.effects) } };
 }
 
-/** Wspólny przebieg zmiany notebooka: kontrola świeżości, alarm rozbieżności, kontrola składni komórek, plan albo zapis. */
+/** Funkcja dotyczy: wspólny przebieg zmiany notebooka: kontrola świeżości, kontrola składni komórek, plan albo zapis. */
 async function change(input: Record<string, unknown>, context: ToolContext, ops: CellOp[], twoStep: boolean): Promise<ToolResult> {
   const settings = readWriteSettings(context.env);
   const { file, notebook } = openNotebook(input, context, "write");
   checkFresh(context, file, input["expect_sha256"], settings);
-  const intended = stringList(input["intended"]) ?? [];
-  const alarm = conflictAlarm(file, notebook, ops, intended);
-  if (alarm !== null) return { text: alarm, isError: true, data: { status: "blocked" } };
   const mutation = mutate(file, ops);
   if (mutation.after === file.text) return { text: "OK " + file.path + " bez zmian", data: { status: "unchanged" } };
   const validate = validateMode(input, settings);
@@ -191,11 +174,11 @@ async function change(input: Record<string, unknown>, context: ToolContext, ops:
   const summary = ops.map((op) => op.action).join(", ");
   if (!twoStep) {
     if (input["dry_run"] !== true) await requireWrite(context, [file.path], settings);
-    const result = await writeMutation(context, mutation, intended, validate, input["dry_run"] === true, summary);
+    const result = await writeMutation(context, mutation, validate, input["dry_run"] === true, summary);
     return problems.length > 0 ? { ...result, text: result.text + "\nUWAGA składnia: " + problems.join("; ") } : result;
   }
   const lines = mutation.effects.reduce((sum, effect) => sum + effect.sourceLines, 0);
-  const plan = openSafety(context).plans.create<NotebookPlan>({ tool: TOOL, kind: "notebook", summary, files: [file.path], payload: { path: file.path, ops, intended, validate, expected: sha256(mutation.after) } });
+  const plan = openSafety(context).plans.create<NotebookPlan>({ tool: TOOL, kind: "notebook", summary, files: [file.path], payload: { path: file.path, ops, validate, expected: sha256(mutation.after) } });
   const head = plan.id + ": komórek " + String(cellCount(mutation.effects)) + (lines > 0 ? ", usuwane wiersze źródła " + String(lines) : "") + "; nic nie zapisano — wykonanie: action=apply plan_id=" + plan.id;
   return { text: [head, ...extraRows(mutation), ...effectRows(mutation.effects)].join("\n"), data: { status: "planned", plan_id: plan.id, cells: cellCount(mutation.effects) } };
 }
@@ -215,7 +198,7 @@ async function applyPlan(input: Record<string, unknown>, context: ToolContext): 
   const mutation = mutate(file, plan.payload.ops);
   if (sha256(mutation.after) !== plan.payload.expected) throw new ToolError("plan_stale", "Wynik planu " + plan.id + " różni się od podglądu.", "Wykonaj podgląd ponownie.");
   await requireWrite(context, [file.path], settings);
-  return writeMutation(context, mutation, plan.payload.intended, plan.payload.validate, false, "wykonanie " + plan.id + ": " + plan.summary);
+  return writeMutation(context, mutation, plan.payload.validate, false, "wykonanie " + plan.id + ": " + plan.summary);
 }
 
 function cellOp(action: CellOp["action"], input: Record<string, unknown>): CellOp {
@@ -324,7 +307,7 @@ async function exportCells(input: Record<string, unknown>, context: ToolContext)
 
 const TARGET_CELL = { cell_id: CELL_ID, index: INDEX };
 
-/** Definicja narzędzia `NotebookEdit` udostępniającego odczyt i edycję notebooków Jupyter w formacie nbformat 4. */
+/** Stała dotyczy: definicja narzędzia `NotebookEdit` udostępniającego odczyt i edycję notebooków Jupyter w formacie nbformat 4. */
 const notebookEdit = defineCommandTool({
   name: TOOL,
   description:
@@ -368,7 +351,7 @@ const notebookEdit = defineCommandTool({
     },
     delete: {
       description: "usunięcie komórek, zwraca plan_id",
-      properties: { ...TARGET_CELL, cell_ids: CELL_IDS, index_range: INDEX_RANGE, expect_sha256: EXPECT_SHA, intended: INTENDED },
+      properties: { ...TARGET_CELL, cell_ids: CELL_IDS, index_range: INDEX_RANGE, expect_sha256: EXPECT_SHA },
       required: ["file_path"],
       run: (input, context) => change(input, context, deleteOps(input, context), true),
     },
@@ -408,7 +391,6 @@ const notebookEdit = defineCommandTool({
       properties: {
         ops: { type: "array", minItems: 1, maxItems: 200, items: { type: "object", properties: OP_ITEM, required: ["action"], additionalProperties: false }, description: "Operacje wykonywane kolejno w jednym zapisie, gdy action=ops. Domyślnie brak (wymagany)." },
         expect_sha256: EXPECT_SHA,
-        intended: INTENDED,
         validate: VALIDATE,
       },
       required: ["file_path", "ops"],

@@ -27,7 +27,7 @@ import type { FileHits, HitRow, RgOutcome, RgRequest } from "./rg.ts";
 import { readFilesSettings } from "./settings.ts";
 import type { FilesSettings } from "./settings.ts";
 
-/** Parametry przetwarzania wyniku po zakończeniu ripgrep. */
+/** Typ dotyczy: parametry przetwarzania wyniku po zakończeniu ripgrep. */
 interface Shaping {
   mode: string;
   scope: string | undefined;
@@ -138,7 +138,7 @@ function isDefinition(row: HitRow): boolean {
   return new RegExp("\\b(?:" + DEFINITION_WORDS + ")\\s+[\\w.<>*&]*" + escaped).test(row.text) || new RegExp(escaped + "\\w*\\s*[:=]\\s*(?:async\\s+)?(?:function\\b|\\([^)]*\\)\\s*(?::[^=]+)?=>)").test(row.text);
 }
 
-/** Ocena pliku w rankingu: definicje przed użyciami, źródła przed testami i dokumentacją, pliki generowane na końcu. */
+/** Funkcja dotyczy: ocena pliku w rankingu: definicje przed użyciami, źródła przed testami i dokumentacją, pliki generowane na końcu. */
 function rankScore(file: FileHits): number {
   const kind = GENERATED_PATH.test(file.path) ? -200 : DOCUMENT_PATH.test(file.path) ? 10 : TEST_PATH.test(file.path) ? 20 : 30;
   return (file.rows.some((row) => row.match && isDefinition(row)) ? 100 : 0) + kind;
@@ -199,7 +199,7 @@ function topRows(rows: readonly string[], top: number, noun: string): string[] {
   return rows.length <= top ? [...rows] : [...rows.slice(0, top), "…+" + String(rows.length - top) + " " + noun];
 }
 
-/** Skrót wyniku z dużą liczbą trafień: liczniki katalogów i plików oraz pierwsze trafienia. */
+/** Funkcja dotyczy: skrót wyniku z dużą liczbą trafień: liczniki katalogów i plików oraz pierwsze trafienia. */
 function summaryRows(files: readonly FileHits[], prefix: string, shaping: Shaping): string[] {
   const rows = ["# pliki (trafienia)", ...topRows(countRows(files, prefix, "file"), SUMMARY_FILES, "plików")];
   const directories = countRows(files, prefix, "dir");
@@ -247,7 +247,7 @@ function dedupeRows(files: readonly FileHits[], shaping: Shaping): string[] {
   return [...counts].sort((a, b) => b[1] - a[1]).map(([text, count]) => (count > 1 ? String(count) + "× " : "") + text);
 }
 
-/** Złożony wynik przedstawienia trafień: tekst wyniku oraz przesunięcie kolejnej strony albo jego brak. */
+/** Typ dotyczy: złożony wynik przedstawienia trafień: tekst wyniku oraz przesunięcie kolejnej strony albo jego brak. */
 interface Rendered {
   text: string;
   next: number | null;
@@ -261,7 +261,7 @@ function pagingText(offset: number, shown: number, total: number, next: number |
   return shown < total ? " · " + noun + " " + String(offset + 1) + "–" + String(offset + shown) + (next === null ? "" : " · cursor=" + String(next)) : "";
 }
 
-/** Tryb treści: trafienia pogrupowane według pliku, stronicowane po wierszach wyniku. */
+/** Funkcja dotyczy: tryb treści: trafienia pogrupowane według pliku, stronicowane po wierszach wyniku. */
 function renderContent(input: Input, files: readonly FileHits[], shaping: Shaping, head: string, prefix: string, limit: number, threshold: number): Rendered {
   const matches = files.reduce((sum, file) => sum + file.count, 0);
   if (flagOf(input, "dedupe_lines", false)) {
@@ -321,7 +321,7 @@ function rgMode(input: Input, shaping: Shaping, patterns: readonly string[]): Rg
  *
  * @param input Wartości wejściowe wywołania narzędzia (wzorce, ścieżki, tryb wyniku, parametry wspólne).
  * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, katalog roboczy,
- *   zmienne środowiskowe oraz uruchamianie procesu wyszukiwania.
+ *   Funkcja dotyczy: zmienne środowiskowe oraz uruchamianie procesu wyszukiwania.
  * @returns Obietnica rozwiązywana wynikiem narzędzia z trafieniami w wybranym trybie.
  */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
@@ -354,7 +354,7 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   return finishResult(input, rendered.text, { ...data, next_cursor: rendered.next === null ? null : String(rendered.next) });
 }
 
-/** Definicja narzędzia `SearchContent` udostępniającego przeszukiwanie treści plików wyrażeniem regularnym. */
+/** Stała dotyczy: definicja narzędzia `SearchContent` udostępniającego przeszukiwanie treści plików wyrażeniem regularnym. */
 const searchContent: ToolDefinition = defineTool<Input>({
   name: "SearchContent",
   title: "Wyszukiwanie treści",

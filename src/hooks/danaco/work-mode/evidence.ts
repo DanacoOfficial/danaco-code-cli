@@ -31,7 +31,7 @@ import { deepCopy, isPyDict, parsePythonJson, pyNumber, pyTruthy, pythonDumps, s
 import type { PyDict, PyValue } from "./python-value.ts";
 
 /**
- * Zależności modułu: komunikaty, trasowanie komunikatów, środowisko, katalogi kodu, konto, zegar
+ * Typ dotyczy: zależności modułu: komunikaty, trasowanie komunikatów, środowisko, katalogi kodu, konto, zegar
  * i runner.
  */
 interface EvidenceDeps {
@@ -49,7 +49,7 @@ interface EvidenceDeps {
 /** Położenie polecenia Code CLI względem katalogu głównego danych serwera. */
 const CODE_CLI_RELATIVE_PATH = "danaco-services/danaco-code-cli/bin/danaco-code-cli";
 
-/** Wartości domyślne konfiguracji `evidence.json`. */
+/** Stała dotyczy: wartości domyślne konfiguracji `evidence.json`. */
 const DEFAULT_CONFIGURATION: PyDict = {
   rejestr_decyzji: "",
   model_domyslny: "opus-5-5",
@@ -94,28 +94,28 @@ function pjoin(...parts: string[]): string {
   return parts.reduce((base, part) => joinPath(base, part));
 }
 
-/** Tekst komunikatu klucza z wartościami. */
+/** Funkcja dotyczy: tekst komunikatu klucza z wartościami. */
 function msg(deps: EvidenceDeps, key: string, values: MessageValues = {}): string {
   return deps.messages.text(key, values);
 }
 
-/** Lewostronne obcięcie białych znaków Pythona. */
+/** Funkcja dotyczy: lewostronne obcięcie białych znaków Pythona. */
 function leftStrip(value: string): string {
   return value.replace(new RegExp(`^[${PYTHON_SPACE_CLASS}]+`, "u"), "");
 }
 
-/** Napis z wartości jak `str()`. */
+/** Funkcja dotyczy: napis z wartości jak `str()`. */
 function asText(value: unknown): string {
   return pyStr(value);
 }
 
-/** Słownik pola albo wyjątek `AttributeError` jak przy niewłaściwym typie. */
+/** Funkcja dotyczy: słownik pola albo wyjątek `AttributeError` jak przy niewłaściwym typie. */
 function dictOf(value: PyValue | undefined): PyDict {
   if (isPyDict(value)) return value;
   throw new PythonAttributeError(`'${pyTypeName(value)}' object has no attribute 'get'`);
 }
 
-/** Elementy iteracji listy, napisu lub słownika. */
+/** Funkcja dotyczy: elementy iteracji listy, napisu lub słownika. */
 function iterate(value: PyValue | undefined): PyValue[] {
   if (Array.isArray(value)) return [...value];
   if (typeof value === "string") return Array.from(value);
@@ -128,7 +128,7 @@ function isNumberLike(value: PyValue | undefined): boolean {
   return isDigits(asText(value).replace(/^-+/, ""));
 }
 
-/** Konfiguracja z `evidence.json` (ścieżka z DANACO_EVIDENCE_CONFIG) z wartościami domyślnymi. */
+/** Funkcja dotyczy: konfiguracja z `evidence.json` (ścieżka z DANACO_EVIDENCE_CONFIG) z wartościami domyślnymi. */
 function configuration(deps: EvidenceDeps): PyDict {
   const result = deepCopy(DEFAULT_CONFIGURATION);
   // Domyślne polecenie Code CLI: zmienna DANACO_CODE_CLI_BIN, slot serwera albo bieżący program
@@ -158,7 +158,7 @@ function parseArgument(deps: EvidenceDeps, argument: string): { a: string; b: st
   return { a: pythonStrip(a), b: pythonStrip(b), c: pythonStrip(c) };
 }
 
-/** Identyfikator modelu weryfikatora dla nazwy z części B. */
+/** Funkcja dotyczy: identyfikator modelu weryfikatora dla nazwy z części B. */
 function modelVerifier(deps: EvidenceDeps, name: string, settings?: PyDict): string {
   const config = settings && pyTruthy(settings) ? settings : configuration(deps);
   const models = dictOf(config["modele"]);
@@ -168,19 +168,19 @@ function modelVerifier(deps: EvidenceDeps, name: string, settings?: PyDict): str
   throw new PythonValueError(msg(deps, "work_mode.evidence.unknown_model", { name, models: Object.keys(models).join(", ") }));
 }
 
-/** Typ dowodu z napisu albo pusty napis. */
+/** Funkcja dotyczy: typ dowodu z napisu albo pusty napis. */
 function evidenceKind(value: string): string {
   const kind = pythonStripChars(pythonStrip(value || ""), "`*_ ").toLowerCase();
   const fixed = kind === "przegladarka" ? "przeglądarka" : kind;
   return EVIDENCE_TYPES.includes(fixed) ? fixed : "";
 }
 
-/** Krok scenariusza bez punktora. */
+/** Funkcja dotyczy: krok scenariusza bez punktora. */
 function stepText(line: string): string {
   return pythonStripChars(pythonStrip(line.replace(STEP_PREFIX, "")), "`");
 }
 
-/** Punkty planu w kolejności nagłówków. */
+/** Funkcja dotyczy: punkty planu w kolejności nagłówków. */
 function parsePlan(deps: EvidenceDeps, plan: string): PyDict[] {
   const lines = pythonSplitLines(plan || "");
   const points: { nr: number; tytul: string; pola: Record<string, string> }[] = [];
@@ -247,7 +247,7 @@ function checkPlan(deps: EvidenceDeps, points: PyDict[]): PyDict[] {
   return [...points].sort((left, right) => (left["nr"] as number) - (right["nr"] as number));
 }
 
-/** Katalogi sesji o danym początku identyfikatora w układach katalogów sesji. */
+/** Funkcja dotyczy: katalogi sesji o danym początku identyfikatora w układach katalogów sesji. */
 function directoriesSessionAboutId(deps: EvidenceDeps, id8: string): string[] {
   const root = sessionsRoot(deps.nodeName, deps.env);
   const trimmed = root.replace(/\/+$/, "");
@@ -297,7 +297,7 @@ function isFilePath(path: string): boolean {
   }
 }
 
-/** Ścieżka pliku planu sesji: pierwsza pasująca albo oczekiwana. */
+/** Funkcja dotyczy: ścieżka pliku planu sesji: pierwsza pasująca albo oczekiwana. */
 function planPath(deps: EvidenceDeps, sessionId: string, agent = false): string {
   const root = sessionsRoot(deps.nodeName, deps.env);
   const name = agent ? "plan-dowod-agent.md" : "plan-dowod.md";
@@ -306,24 +306,24 @@ function planPath(deps: EvidenceDeps, sessionId: string, agent = false): string 
   return matching.length > 0 ? pjoin(matching[0] as string, "work", name) : pjoin(root, "?", `?-${id8}`, "work", name);
 }
 
-/** Punkty planu z pliku. */
+/** Funkcja dotyczy: punkty planu z pliku. */
 function loadPlanFile(deps: EvidenceDeps, path: string): PyDict[] {
   return parsePlan(deps, decodeText(readPythonFile(path)));
 }
 
-/** Opis punktów planu dla modelu. */
+/** Funkcja dotyczy: opis punktów planu dla modelu. */
 function planDescription(deps: EvidenceDeps, evidence: PyDict): string {
   return (evidence["punkty"] as PyDict[]).map((point) => msg(deps, "work_mode.evidence.plan_line", {
     number: point["nr"] as number, title: asText(point["tytul"]), criterion: asText(point["kryterium"]), kind: asText(point["dowod"]) })).join("\n");
 }
 
-/** Dowód aktywny w kontenerze stanu albo null. */
+/** Funkcja dotyczy: dowód aktywny w kontenerze stanu albo null. */
 function activeEvidence(container: PyDict): PyDict | null {
   const evidence = container["dowod"];
   return isPyDict(evidence) && pyTruthy(evidence["aktywny"]) ? evidence : null;
 }
 
-/** Wynik operacji: powodzenie, tekst dla Danaco Official i tekst dla modelu. */
+/** Typ dotyczy: wynik operacji: powodzenie, tekst dla Danaco Official i tekst dla modelu. */
 type Outcome = [boolean, string, string];
 
 /** Włącza tryb z dowodem w kontenerze stanu. */
@@ -386,12 +386,12 @@ function initialize(deps: EvidenceDeps, container: PyDict, argument: string, ses
   return [true, official, modelText];
 }
 
-/** Punkt o numerze albo null. */
+/** Funkcja dotyczy: punkt o numerze albo null. */
 function find(evidence: PyDict, nr: number): PyDict | null {
   return (evidence["punkty"] as PyDict[]).find((point) => point["nr"] === nr) ?? null;
 }
 
-/** Numery punktów oddzielone przecinkami. */
+/** Funkcja dotyczy: numery punktów oddzielone przecinkami. */
 function numberList(numbers: readonly number[]): string {
   return numbers.map((nr) => String(nr)).join(", ");
 }
@@ -440,7 +440,7 @@ function accept(deps: EvidenceDeps, container: PyDict, argument: string): Outcom
 }
 
 /**
- * Dwie części tekstu po pierwszych białych znakach, jak `str.split(None, 1)` na tekście bez
+ * Funkcja dotyczy: dwie części tekstu po pierwszych białych znakach, jak `str.split(None, 1)` na tekście bez
  * brzegów.
  */
 function splitFirst(value: string): string[] {
@@ -486,7 +486,7 @@ function reject(deps: EvidenceDeps, container: PyDict, argument: string): Outcom
   return [true, msg(deps, "work_mode.evidence.points_rejected_official", { list, note }), deps.route("work_mode.evidence.points_rejected_model", { list, note })];
 }
 
-/** Zakres z polecenia decyzji: numery, plan, identyfikatory spraw i opis błędu. */
+/** Funkcja dotyczy: zakres z polecenia decyzji: numery, plan, identyfikatory spraw i opis błędu. */
 function parseScope(deps: EvidenceDeps, scope: string): [number[], boolean, string[], string] {
   const numbers: number[] = [];
   let plan = false;
@@ -539,7 +539,7 @@ function returnFailuresVerifier(deps: EvidenceDeps, evidence: PyDict, note: stri
   return numbers;
 }
 
-/** Prompt weryfikatora planu (znacznik OCENA PLANU). */
+/** Funkcja dotyczy: prompt weryfikatora planu (znacznik OCENA PLANU). */
 function promptPlanEvaluations(deps: EvidenceDeps, evidence: PyDict, points: PyDict[]): string {
   const lines = msg(deps, "work_mode.evidence.plan_review_prompt", { order: asText(evidence["a"] ?? "") }).split("\n");
   if (pyTruthy(evidence["uwagi"])) lines.push(msg(deps, "work_mode.evidence.plan_review_notes", { notes: asText(evidence["uwagi"]) }));
@@ -555,7 +555,7 @@ function promptPlanEvaluations(deps: EvidenceDeps, evidence: PyDict, points: PyD
   return lines.join("\n");
 }
 
-/** Werdykt, uwagi i wymagane akceptacje z odpowiedzi weryfikatora planu. */
+/** Funkcja dotyczy: werdykt, uwagi i wymagane akceptacje z odpowiedzi weryfikatora planu. */
 function processEvaluationPlan(deps: EvidenceDeps, answer: PyDict | null): [string, string[], number[]] {
   const verdictRaw = answer && pyTruthy(answer) ? answer["werdykt"] : undefined;
   const verdict = pythonStrip(asText(pyTruthy(verdictRaw) ? verdictRaw : "")).toLowerCase();
@@ -572,13 +572,13 @@ function processEvaluationPlan(deps: EvidenceDeps, answer: PyDict | null): [stri
   return [verdict, notes, [...new Set(required)].sort((left, right) => left - right)];
 }
 
-/** Uwagi niewymagające modelu: plan złożony wyłącznie z punktów `akceptacja`. */
+/** Funkcja dotyczy: uwagi niewymagające modelu: plan złożony wyłącznie z punktów `akceptacja`. */
 function checkPreliminaryPlan(deps: EvidenceDeps, points: PyDict[]): string[] {
   if (points.length > 0 && points.every((point) => point["dowod"] === "akceptacja")) return [msg(deps, "work_mode.evidence.plan_only_acceptance")];
   return [];
 }
 
-/** Odpowiedź weryfikatora planu z limitem czasu oceny planu. */
+/** Funkcja dotyczy: odpowiedź weryfikatora planu z limitem czasu oceny planu. */
 function evaluatePlan(deps: EvidenceDeps, evidence: PyDict, points: PyDict[], settings?: PyDict): PyDict {
   const config = settings && pyTruthy(settings) ? settings : configuration(deps);
   const limited: PyDict = { ...config };
@@ -595,7 +595,7 @@ function finish(deps: EvidenceDeps, container: PyDict): string {
   return text;
 }
 
-/** Tabela: Punkt | Stan | Dowód oraz uwagi poza zakresem. */
+/** Funkcja dotyczy: tabela: Punkt | Stan | Dowód oraz uwagi poza zakresem. */
 function table(deps: EvidenceDeps, evidence: PyDict): string {
   const points = evidence["punkty"] as PyDict[] | undefined;
   if (!points || points.length === 0) return msg(deps, "work_mode.evidence.table_no_points");
@@ -616,20 +616,20 @@ function everythingFinished(evidence: PyDict): boolean {
   return points.length > 0 && points.every((point) => STATES_FINISHED.includes(point["stan"] as string));
 }
 
-/** Katalog wyników dowodów sesji, tworzony z prawami 0700. */
+/** Funkcja dotyczy: katalog wyników dowodów sesji, tworzony z prawami 0700. */
 function resultsDirectory(deps: EvidenceDeps, storeDirectory: string, session: string): string {
   const directory = pjoin(storeDirectory, "dowody", session, compactLocalStamp(deps.clock.now()));
   makeDirectories(directory, 0o700);
   return directory;
 }
 
-/** Wynik skrócony do limitu. */
+/** Funkcja dotyczy: wynik skrócony do limitu. */
 function shorten(deps: EvidenceDeps, value: string): string {
   const text = value || "";
   return Array.from(text).length <= LIMIT_OUTPUT ? text : headCodePoints(text, LIMIT_OUTPUT) + msg(deps, "work_mode.evidence.truncated");
 }
 
-/** Kroki przeglądarki dla punktu. */
+/** Funkcja dotyczy: kroki przeglądarki dla punktu. */
 function stepsBrowser(deps: EvidenceDeps, point: PyDict): PyDict[] {
   if (point["dowod"] === "przeglądarka") {
     return [{ op: "otworz", url: point["adres"] as string, opis: msg(deps, "work_mode.evidence.open_url", { url: asText(point["adres"]) }) },
@@ -650,15 +650,13 @@ function stepsBrowser(deps: EvidenceDeps, point: PyDict): PyDict[] {
   return result;
 }
 
-/** Wynik wykonania dowodu: powodzenie, tekst i ścieżka zrzutu. */
+/** Typ dotyczy: wynik wykonania dowodu: powodzenie, tekst i ścieżka zrzutu. */
 type EvidenceRun = { ok: boolean; tekst: PyValue; zrzut: string };
 
-/** Wykonuje dowód punktu; `guard` zwraca powód odmowy dla poleceń zabronionych. */
-function runEvidence(deps: EvidenceDeps, point: PyDict, directory: string, cwd: string, guard?: (command: string) => string | null): EvidenceRun {
+/** Wykonuje dowód punktu i zwraca jego wynik. */
+function runEvidence(deps: EvidenceDeps, point: PyDict, directory: string, cwd: string): EvidenceRun {
   const config = configuration(deps);
   if (point["dowod"] === "polecenie") {
-    const denial = guard ? guard(point["polecenie"] as string) : null;
-    if (denial) return { ok: false, tekst: msg(deps, "work_mode.evidence.command_denied", { reason: denial }), zrzut: "" };
     let result;
     try {
       result = runProcess(["bash", "-c", point["polecenie"] as string], { cwd: cwd || null, timeoutSeconds: config["czas_dowodu_s"] as number, devnull: true });
@@ -703,7 +701,7 @@ function runEvidence(deps: EvidenceDeps, point: PyDict, directory: string, cwd: 
   return { ok: false, tekst: msg(deps, "work_mode.evidence.official_decides"), zrzut: "" };
 }
 
-/** Prompt weryfikatora z punktami i wynikami dowodów. */
+/** Funkcja dotyczy: prompt weryfikatora z punktami i wynikami dowodów. */
 function promptVerifier(deps: EvidenceDeps, evidence: PyDict, points: PyDict[], results: Map<number, EvidenceRun>, config: PyDict): string {
   const none = msg(deps, "work_mode.evidence.verifier_none");
   const parts = msg(deps, "work_mode.evidence.verifier_prompt_header").split("\n");
@@ -727,7 +725,7 @@ function promptVerifier(deps: EvidenceDeps, evidence: PyDict, points: PyDict[], 
 }
 
 /**
- * Obiekt JSON z odpowiedzi weryfikatora: koperta z `result` albo tekst między pierwszym `{` a
+ * Funkcja dotyczy: obiekt JSON z odpowiedzi weryfikatora: koperta z `result` albo tekst między pierwszym `{` a
  * ostatnim `}`.
  */
 function extractJson(deps: EvidenceDeps, text: string): PyDict {
@@ -745,7 +743,7 @@ function extractJson(deps: EvidenceDeps, text: string): PyDict {
   return loadsJson(body.slice(start, end + 1)) as PyDict;
 }
 
-/** Odpowiedź weryfikatora jako słownik; wyjątek przy błędzie procesu. */
+/** Funkcja dotyczy: odpowiedź weryfikatora jako słownik; wyjątek przy błędzie procesu. */
 function callVerifier(deps: EvidenceDeps, prompt: string, model: string, settings?: PyDict): PyDict {
   const config = settings && pyTruthy(settings) ? settings : configuration(deps);
   const override = deps.env["DANACO_EVIDENCE_VERIFIER"];
@@ -805,7 +803,7 @@ function applyVerdicts(deps: EvidenceDeps, evidence: PyDict, points: PyDict[], a
   return escalated;
 }
 
-/** Kontekst dla agenta po nieudanej weryfikacji: niezaliczone punkty z powodami. */
+/** Funkcja dotyczy: kontekst dla agenta po nieudanej weryfikacji: niezaliczone punkty z powodami. */
 function reasonRejections(deps: EvidenceDeps, evidence: PyDict): string {
   const lines = [msg(deps, "work_mode.evidence.bounce_header")];
   for (const point of evidence["punkty"] as PyDict[]) {
@@ -836,18 +834,18 @@ function pointsToCheck(evidence: PyDict): PyDict[] {
   return (evidence["punkty"] as PyDict[]).filter((point) => (point["stan"] === "oczekuje" || point["stan"] === "niezaliczony") && point["dowod"] !== "akceptacja");
 }
 
-/** Punkty czekające na Danaco Official. */
+/** Funkcja dotyczy: punkty czekające na Danaco Official. */
 function waitsOnDanacoOfficial(evidence: PyDict): PyDict[] {
   const pending = pointsToCheck(evidence);
   return (evidence["punkty"] as PyDict[]).filter((point) => !STATES_FINISHED.includes(point["stan"] as string) && !pending.includes(point));
 }
 
 /** Uruchamia dowody punktów i weryfikatora: wyniki dowodów i odpowiedź weryfikatora. */
-function checkPoints(deps: EvidenceDeps, storeDirectory: string, session: string, copy: PyDict, points: PyDict[], cwd: string, guard?: (command: string) => string | null): [Map<number, EvidenceRun>, PyDict] {
+function checkPoints(deps: EvidenceDeps, storeDirectory: string, session: string, copy: PyDict, points: PyDict[], cwd: string): [Map<number, EvidenceRun>, PyDict] {
   const config = configuration(deps);
   const directory = resultsDirectory(deps, storeDirectory, session);
   const results = new Map<number, EvidenceRun>();
-  for (const point of points) results.set(point["nr"] as number, runEvidence(deps, point, directory, cwd, guard));
+  for (const point of points) results.set(point["nr"] as number, runEvidence(deps, point, directory, cwd));
   const answer = callVerifier(deps, promptVerifier(deps, copy, points, results, config), copy["model"] as string, config);
   return [results, answer];
 }

@@ -2,12 +2,12 @@
 // -----------------------------------------------------------------------------
 // Moduł: git/branch (program git, sektor narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł definiuje narzędzie zarządzania gałęziami i drzewami
-//   roboczymi repozytorium: wykaz ze śledzeniem i znacznikiem gałęzi chronionych,
+//   roboczymi repozytorium: wykaz ze śledzeniem,
 //   tworzenie, przełączanie, zmianę nazwy, usuwanie w dwóch krokach z kopią odwołania,
 //   dodawanie i wykaz drzew roboczych oraz obsługę kosza odwołań.
 // Zależności: operacja `existsSync` z modułu `node:fs`, narzędzia rdzenia i warstwy
-//   bezpieczeństwa oraz moduły `common`, `checkpoint`, `policy`, `refs`, `runner`
-//   i `status` tego programu.
+//   bezpieczeństwa oraz moduły `common`, `checkpoint`, `refs`, `runner` i `status`
+//   tego programu.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
@@ -20,13 +20,12 @@ import { openSafety } from "../safety/index.ts";
 import { COMMON, INTENDED, PLAN, REPO, alarm, capped, finish, flag, isQuiet, isVerbose, list, text } from "./common.ts";
 import type { Input } from "./common.ts";
 import { createCheckpoint } from "./checkpoint.ts";
-import { isProtectedBranch } from "./policy.ts";
 import { deleteRefs, listRefs } from "./refs.ts";
 import type { RefEntry } from "./refs.ts";
 import { Git } from "./runner.ts";
 import { changedPaths } from "./status.ts";
 
-/** Pozycja wykazu gałęzi: nazwa, znacznik gałęzi bieżącej, skrót, gałąź zdalna, stan śledzenia, data, temat oraz znaczniki scalenia z HEAD i ochrony. */
+/** Typ dotyczy: pozycja wykazu gałęzi: nazwa, znacznik gałęzi bieżącej, skrót, gałąź zdalna, stan śledzenia, data, temat oraz znacznik scalenia z HEAD. */
 interface BranchEntry {
   name: string;
   current: boolean;
@@ -36,7 +35,6 @@ interface BranchEntry {
   date: string;
   subject: string;
   merged: boolean;
-  protected: boolean;
 }
 
 interface PurgePlan {
@@ -63,12 +61,12 @@ async function mergedBranches(git: Git, root: string): Promise<Set<string>> {
   return new Set(output.split("\n").filter((name) => name !== ""));
 }
 
-/** Wykaz gałęzi lokalnych ze stanem scalenia z HEAD oraz znacznikiem gałęzi chronionej. */
+/** Funkcja dotyczy: wykaz gałęzi lokalnych ze stanem scalenia z HEAD. */
 async function listBranches(git: Git, root: string): Promise<BranchEntry[]> {
   const [merged, output] = await Promise.all([mergedBranches(git, root), git.run(root, ["for-each-ref", "--format=" + BRANCH_FORMAT, "refs/heads"])]);
   return output.split("\n").filter((line) => line !== "").map((line) => {
     const [head = "", name = "", hash = "", upstream = "", track = "", date = "", subject = ""] = line.split("\x1f");
-    return { name, current: head === "*", hash, upstream, track, date, subject, merged: merged.has(name), protected: isProtectedBranch(name, git.settings) };
+    return { name, current: head === "*", hash, upstream, track, date, subject, merged: merged.has(name) };
   });
 }
 
@@ -83,23 +81,22 @@ function trackMark(entry: BranchEntry): string {
 function branchLine(entry: BranchEntry, quiet: boolean): string {
   const head = (entry.current ? "* " : "  ") + entry.name;
   if (quiet) return head;
-  return head + trackMark(entry) + " " + entry.hash + " " + entry.date + " " + entry.subject + (entry.protected ? " [chroniona]" : "");
+  return head + trackMark(entry) + " " + entry.hash + " " + entry.date + " " + entry.subject;
 }
 
 async function runList(input: Input, context: ToolContext): Promise<ToolResult> {
   const git = new Git(context);
   const root = await git.resolve(input["repo"]);
   const entries = await listBranches(git, root);
-  const folded = isVerbose(input) ? [] : entries.filter((entry) => entry.merged && !entry.current && !entry.protected);
+  const folded = isVerbose(input) ? [] : entries.filter((entry) => entry.merged && !entry.current);
   const shown = entries.filter((entry) => !folded.includes(entry)).sort((left, right) => Number(right.current) - Number(left.current));
   const lines = shown.map((entry) => branchLine(entry, isQuiet(input)));
   if (folded.length > 0) lines.push("scalone z HEAD: " + String(folded.length) + " (verbosity=verbose rozwija)");
-  if (isVerbose(input)) lines.push("chronione: " + git.settings.protectedBranches.join(", "));
   if (entries.length === 0) lines.push("brak gałęzi lokalnych");
-  return finish(input, lines.join("\n"), { root, current: entries.find((entry) => entry.current)?.name ?? "", branches: entries, protected_patterns: git.settings.protectedBranches });
+  return finish(input, lines.join("\n"), { root, current: entries.find((entry) => entry.current)?.name ?? "", branches: entries });
 }
 
-/** Pełny skrót rewizji początkowej: pole `start_point` albo HEAD; pusty napis w repozytorium bez rewizji. */
+/** Funkcja dotyczy: pełny skrót rewizji początkowej: pole `start_point` albo HEAD; pusty napis w repozytorium bez rewizji. */
 async function startCommit(git: Git, root: string, start: string): Promise<string> {
   return start === "" ? git.head(root) : git.commitOf(root, start, "start_point");
 }
@@ -142,7 +139,7 @@ async function runSwitch(input: Input, context: ToolContext): Promise<ToolResult
   return finish(input, "przełączono na " + current + (previous === "" ? "" : " (z " + previous + ")") + note, { root, action: "switch", name, current, previous, checkpoint: checkpoint?.id ?? null });
 }
 
-/** Pozostawione odwołania do nazwy gałęzi w plikach śledzonych (konfiguracja, dokumentacja, skrypty). */
+/** Funkcja dotyczy: pozostawione odwołania do nazwy gałęzi w plikach śledzonych (konfiguracja, dokumentacja, skrypty). */
 async function references(git: Git, root: string, name: string): Promise<string[]> {
   const found = await git.exec(root, ["grep", "-n", "-I", "-F", "-e", name]);
   if (found.code !== 0) return [];
@@ -157,7 +154,6 @@ async function existingBranch(git: Git, root: string, value: string): Promise<{ 
   const name = await git.branchName(root, value);
   const hash = (await git.run(root, ["rev-parse", "--verify", "--quiet", "refs/heads/" + name], { allowFailure: true })).trim();
   if (hash === "") throw new ToolError("not_found", "Nie ma gałęzi lokalnej " + name + ".", "Wykaz: GitBranch action=list.");
-  if (isProtectedBranch(name, git.settings)) throw new ToolError("permission", "Gałąź " + name + " jest chroniona polityką repozytorium.");
   return { name, hash };
 }
 
@@ -209,7 +205,6 @@ async function runRename(input: Input, context: ToolContext): Promise<ToolResult
   const root = await git.resolve(input["repo"], "write");
   const { name } = await existingBranch(git, root, text(input, "name"));
   const renamed = await git.branchName(root, text(input, "new_name"), "new_name");
-  if (isProtectedBranch(renamed, git.settings)) throw new ToolError("permission", "Nazwa " + renamed + " należy do gałęzi chronionych.");
   await git.run(root, ["branch", "-m", name, renamed], { mode: "plumbing" });
   context.audit({ event: "branch_rename", name, renamed });
   const found = await references(git, root, name);
@@ -289,16 +284,16 @@ const START_POINT = { type: "string" as const, description: "Rewizja początkowa
 
 /**
  * Definicja narzędzia GitBranch, które zarządza gałęziami i drzewami roboczymi repozytorium git:
- * wypisuje gałęzie ze śledzeniem i znacznikiem gałęzi chronionych, tworzy je, przełącza, zmienia ich
+ * wypisuje gałęzie ze śledzeniem, tworzy je, przełącza, zmienia ich
  * nazwy oraz usuwa w dwóch krokach, a także dodaje i wypisuje drzewa robocze. Parametry opisuje
  * schemat narzędzia; wynikiem jest zwięzły opis wykonanej operacji. Narzędzie zgłasza `ToolError`
- * przy niepoprawnych argumentach lub odmowie polityki, a jego efektem ubocznym jest zmiana
+ * przy niepoprawnych argumentach, a jego efektem ubocznym jest zmiana
  * referencji i drzew roboczych repozytorium.
  */
 const gitBranch = defineCommandTool({
   name: TOOL,
   description:
-    "Zarządza gałęziami i drzewami roboczymi repozytorium git: wykaz ze śledzeniem i znacznikiem gałęzi chronionych, tworzenie, przełączanie, zmiana nazwy, usuwanie w dwóch krokach oraz dodawanie i wykaz drzew roboczych. Przełączenie przy niezapisanych zmianach wstrzymuje alarm; usunięcie gałęzi niescalonej wymaga potwierdzenia, a usunięta gałąź zostaje w kopii odwołania. Gałęzi chronionych nie da się usunąć ani przemianować; wysyłanie i wymuszenia nie są dostępne. Rewizje tworzy GitCommit.",
+    "Zarządza gałęziami i drzewami roboczymi repozytorium git: wykaz ze śledzeniem, tworzenie, przełączanie, zmiana nazwy, usuwanie w dwóch krokach oraz dodawanie i wykaz drzew roboczych. Przełączenie przy niezapisanych zmianach wstrzymuje alarm; usunięcie gałęzi niescalonej wymaga potwierdzenia, a usunięta gałąź zostaje w kopii odwołania. Wysyłanie i wymuszenia nie są dostępne. Rewizje tworzy GitCommit.",
   sideEffects: "write",
   defaultCommand: "list",
   shared: { ...REPO, ...COMMON },

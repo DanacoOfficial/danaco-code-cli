@@ -23,7 +23,7 @@ metadata:
 | pobranie wyników i zatrzymanie jednym wywołaniem | `VmAndroidStop` z `plan_id`, `get_paths` i `target_dir` |
 | pobranie wyników bez zatrzymania | `VmAndroidGet` |
 | sprawdzenie, czy sesja jeszcze działa | `VmAndroidStatus` |
-| cofnięcie nadpisania pliku przez pobranie z `replace` | `Undo` |
+| cofnięcie nadpisania pliku przez pobranie | `Undo` |
 
 ## Polecenia i parametry
 
@@ -36,7 +36,6 @@ Narzędzie nie ma poleceń; krok wyznacza obecność `plan_id`.
 | `plan_id` | string | nie | Identyfikator planu z podglądu w zapisie `plan-N`; jego podanie wykonuje zatrzymanie. Plan jest jednorazowy i dotyczy sesji, dla której powstał. Domyślnie brak: podgląd. |
 | `get_paths` | array<string> | nie | Ścieżki w maszynie pobierane przed zatrzymaniem, do 100 pozycji, każda do 300 znaków, gwiazdka dozwolona; wymaga `plan_id` i `target_dir`. Domyślnie brak. |
 | `target_dir` | string | nie | Katalog docelowy na serwerze dla `get_paths`. Domyślnie brak. |
-| `replace` | boolean | nie | Pozwala nadpisać w `target_dir` pliki o innej treści; poprzednia treść trafia do migawki sesji. Domyślnie `false`. |
 | `idle_stop` | boolean | nie | Zatrzymanie po bezczynności zlecane przez zegar sesji uruchomionej z `ttl_min`: zatrzymuje wyłącznie po upływie limitu, wcześniej podaje pozostały czas; wyklucza `plan_id` i `get_paths`. Agent nie używa go do zwykłego zatrzymania. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
@@ -123,7 +122,7 @@ forma cloud dostępna: wywołaj VmAndroidStop ponownie z form="cloud"
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Dwa kroki: podgląd bez `plan_id` niczego nie zmienia, wykonanie wymaga `plan_id` z podglądu. Zatrzymania nie da się cofnąć: `Undo` i kosz sesji nie obejmują danych maszyny.
 - Pula `android` nie udostępnia wykazu plików: plan nie wymienia niepobranych plików i nie wykrywa zmian po podglądzie. Wyniki pobierz przed wykonaniem.
-- Pliki z `get_paths` trafiają do `target_dir` tak jak w `VmAndroidGet`: plik o innej treści wstrzymuje zapis alarmem `!!! ALARM`, a `replace: true` nadpisuje z migawką, którą cofa `Undo`.
+- Pliki z `get_paths` trafiają do `target_dir` tak jak w `VmAndroidGet`: plik o innej treści jest nadpisywany z migawką, którą cofa `Undo`.
 - Błąd pobrania wstrzymuje zatrzymanie: wynik kończy wiersz `maszyna NIE została zatrzymana`.
 - Forma `local`: zatrzymanie usuwa kontener emulatora i katalog gniazda w katalogu stanu stosu android (warstwy sesji, przesłane i pobierane pliki); obraz i wzorzec AVD zostają na hoście Code CLI dla kolejnych startów.
 
@@ -144,4 +143,4 @@ forma cloud dostępna: wywołaj VmAndroidStop ponownie z form="cloud"
 - `VmAndroidGet` — pobiera wyniki bez zatrzymania; `get_paths` robi to samo tuż przed zatrzymaniem.
 - `VmAndroidStatus` — pokazuje, czy sesja działa i ile zostało do samoczynnego zatrzymania.
 - `VmAndroidStart` — uruchamia nową sesję z czystego wzorca; `ttl_min` ustawia zatrzymanie po bezczynności.
-- `Undo` — cofa nadpisanie plików w `target_dir` wykonane z `replace: true`.
+- `Undo` — cofa nadpisanie plików w `target_dir` wykonane przy pobraniu `get_paths`.

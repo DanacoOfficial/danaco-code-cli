@@ -28,13 +28,13 @@ import { readFilesSettings } from "./settings.ts";
 import type { FilesSettings } from "./settings.ts";
 import { readState, recordRead } from "./state.ts";
 
-/** Cel odczytu: plik i parametry wyboru zakresu. */
+/** Typ dotyczy: cel odczytu: plik i parametry wyboru zakresu. */
 interface Target {
   file_path: string;
   args: Input;
 }
 
-/** Parametry przebiegu odczytu: budżet znaków wyniku, znacznik pojedynczego celu oraz oczekiwany skrót niezmienności. */
+/** Typ dotyczy: parametry przebiegu odczytu: budżet znaków wyniku, znacznik pojedynczego celu oraz oczekiwany skrót niezmienności. */
 interface ReadOptions {
   limit: number;
   single: boolean;
@@ -75,7 +75,7 @@ function uniqueFiles(input: Input): string[] {
   return [...new Set(files)];
 }
 
-/** Cele wywołania: pole `targets` albo `file_path` z `paths` i selektorem wspólnym. */
+/** Funkcja dotyczy: cele wywołania: pole `targets` albo `file_path` z `paths` i selektorem wspólnym. */
 function targetsOf(input: Input): Target[] {
   const listed = Array.isArray(input["targets"]) ? (input["targets"] as Input[]) : [];
   const fallback = textOf(input, "file_path");
@@ -204,7 +204,7 @@ function firstLine(block: Block): number {
   return spans?.[0]?.[0] ?? 1;
 }
 
-/** Liczba początkowych wierszy mieszczących się w budżecie znaków. */
+/** Funkcja dotyczy: liczba początkowych wierszy mieszczących się w budżecie znaków. */
 function rowsWithin(block: Block, budget: number): number {
   let used = 0;
   let count = 0;
@@ -223,7 +223,7 @@ function lastVisibleLine(block: Block, count: number): number {
 }
 
 /**
- * Wynik jednego celu: nagłówek, zarys i treść. Gdy treść przekracza limit znaków, nagłówek podaje ostatni
+ * Funkcja dotyczy: wynik jednego celu: nagłówek, zarys i treść. Gdy treść przekracza limit znaków, nagłówek podaje ostatni
  * wiersz widoczny w kontekście i `next_offset`; pełny wynik zapisuje rdzeń w pliku wyniku.
  */
 function composeSingle(block: Block, limit: number, quiet: boolean): string {
@@ -320,7 +320,7 @@ function expectedFor(input: Input, target: Target, single: boolean): string | un
  *
  * @param input Wartości wejściowe wywołania narzędzia (cele, selektory, parametry wspólne).
  * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, stan sesji,
- *   zmienne środowiskowe, zegar oraz sygnał zatrzymania.
+ *   Funkcja dotyczy: zmienne środowiskowe, zegar oraz sygnał zatrzymania.
  * @returns Obietnica rozwiązywana wynikiem narzędzia z treścią odczytanych celów.
  * @throws Błąd narzędzia, gdy odczyt pojedynczego celu zakończy się niepowodzeniem.
  */
@@ -352,7 +352,7 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   return result;
 }
 
-/** Definicja narzędzia `Read` udostępniającego odczyt plików tekstowych, obrazów, dokumentów PDF i notebooków. */
+/** Stała dotyczy: definicja narzędzia `Read` udostępniającego odczyt plików tekstowych, obrazów, dokumentów PDF i notebooków. */
 const read: ToolDefinition = defineTool<Input>({
   name: "Read",
   title: "Odczyt pliku",

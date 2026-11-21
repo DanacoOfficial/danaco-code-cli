@@ -21,7 +21,7 @@ import { languageFor } from "./languages.ts";
 import { describeSymbol, displayPath, lspPosition } from "./workbench.ts";
 import type { RawRange, Report, Target, Workbench } from "./workbench.ts";
 
-/** Zamiana fragmentu tekstu; wiersze i kolumny liczone od 1, koniec wyłączny. */
+/** Typ dotyczy: zamiana fragmentu tekstu; wiersze i kolumny liczone od 1, koniec wyłączny. */
 interface TextEdit {
   line: number;
   column: number;
@@ -30,7 +30,7 @@ interface TextEdit {
   new_text: string;
 }
 
-/** Zbiór zmian tekstu w jednym pliku: ścieżka pliku oraz lista zamian fragmentów. */
+/** Typ dotyczy: zbiór zmian tekstu w jednym pliku: ścieżka pliku oraz lista zamian fragmentów. */
 interface FileEdits {
   path: string;
   edits: TextEdit[];
@@ -46,7 +46,7 @@ interface RenamePlan {
   total: number;
   /** Definicje o nowej nazwie istniejące przed zmianą. */
   conflicts: string[];
-  /** Odwołania do starej nazwy poza zmianami: komentarze, napisy, dokumentacja, konfiguracja, nazwy plików. */
+  /** Pole dotyczy: odwołania do starej nazwy poza zmianami: komentarze, napisy, dokumentacja, konfiguracja, nazwy plików. */
   leftovers: ReferenceReport;
 }
 
@@ -88,7 +88,7 @@ function fromWorkspaceEdit(bench: Workbench, raw: RawWorkspaceEdit | null): File
   return sortEdits(files);
 }
 
-/** Zmiany z analizy lokalnej: całe identyfikatory w kodzie plików źródłowych, bez komentarzy i napisów. */
+/** Funkcja dotyczy: zmiany z analizy lokalnej: całe identyfikatory w kodzie plików źródłowych, bez komentarzy i napisów. */
 function localEdits(bench: Workbench, scan: ReferenceReport, name: string, newName: string): FileEdits[] {
   const files = new Map<string, TextEdit[]>();
   for (const path of new Set(scan.references.filter((reference) => reference.line > 0 && languageFor(reference.path) !== null).map((reference) => reference.path))) {

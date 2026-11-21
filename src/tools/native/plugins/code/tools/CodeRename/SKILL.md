@@ -1,6 +1,6 @@
 ---
 name: code-rename
-description: "Zmienia nazwę symbolu (funkcji, klasy, metody, zmiennej) wraz ze wszystkimi odwołaniami w projekcie w dwóch krokach: podgląd z identyfikatorem planu, alarmem i kontrolą kompletności, potem zapis wszystkich plików jedną operacją z samoczynnym wycofaniem przy nowym błędzie. Używaj, gdy pada „zmień nazwę funkcji”, „przemianuj klasę”, „zmień nazwę we wszystkich plikach”, „rename symbolu”, oraz zamiast ręcznej zamiany tekstu w wielu plikach."
+description: "Zmienia nazwę symbolu (funkcji, klasy, metody, zmiennej) wraz ze wszystkimi odwołaniami w projekcie w dwóch krokach: podgląd z identyfikatorem planu i kontrolą kompletności, potem zapis wszystkich plików jedną operacją z samoczynnym wycofaniem przy nowym błędzie. Używaj, gdy pada „zmień nazwę funkcji”, „przemianuj klasę”, „zmień nazwę we wszystkich plikach”, „rename symbolu”, oraz zamiast ręcznej zamiany tekstu w wielu plikach."
 license: "Plik LICENSE pluginu code"
 metadata:
   tool: CodeRename
@@ -41,7 +41,6 @@ Podgląd zmiany nazwy z identyfikatorem planu; niczego nie zapisuje. Wymagane s�
 | `line` | integer ≥ 1 | nie | Wiersz symbolu od 1, gdy nie podano `symbol`. Domyślnie brak. |
 | `column` | integer ≥ 1 | nie | Kolumna symbolu od 1, gdy nie podano `symbol`. Domyślnie 1. |
 | `root` | string | nie | Korzeń projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie najbliższy katalog z `.git` nad plikiem, a bez niego najbliższy z manifestem projektu. |
-| `scope` | array<string>, do 100 | nie | Katalogi i pliki zakresu; zmiana pliku spoza zakresu wymaga potwierdzenia w `intended`. Domyślnie korzeń projektu. |
 | `analysis` | `auto`, `semantic`, `text` | nie | `semantic`: wyłącznie serwer języka; `text`: zamiana całego identyfikatora w kodzie plików tej samej rodziny języka (bez komentarzy i napisów; `total` nie trafia w `totalCount`; dostępy do pól i klucze literałów o tej nazwie nie są zamieniane, o ile symbol nie jest składową); `auto`: serwer języka, a gdy nie obsługuje pliku albo upłynął limit, `text`, o ile Operator nie wyłączył rezerwy (`DANACO_TOOLS_LSP_RENAME_TEXT=0`). Domyślnie `auto`. |
 | `include_comments` | boolean | nie | Zamienia nazwę także w komentarzach plików tej samej rodziny języka. Domyślnie `false`. |
 | `include_strings` | boolean | nie | Zamienia nazwę także w napisach plików tej samej rodziny języka. Domyślnie `false`. |
@@ -55,23 +54,8 @@ Wykonuje plan jedną operacją z kontrolą po zapisie.
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `plan_id` | string `plan-N` | tak | Identyfikator planu z podglądu. |
-| `intended` | array<string>, do 500 | nie | Elementy z alarmu potwierdzone jako zamierzone; gotową wartość podaje alarm. Domyślnie brak. |
 
 Parametr `max_chars` (integer ≥ 0, domyślnie 1000) zmienia limit znaków wyniku w kontekście w obu poleceniach.
-
-Elementy alarmu i ich nazwy w `intended`:
-
-| Element | Nazwa w `intended` |
-|---|---|
-| plik spoza `scope` | ścieżka pliku |
-| kolizja: nowa nazwa już występuje w kodzie zmienianego pliku | nowa nazwa (`plik::nazwa` przy wielu plikach) |
-| inna definicja o tej samej nazwie (analiza tekstowa) | ścieżka elementu (`plik::element`) |
-| zmiana serwera języka inna niż zamiana nazwy | `L<wiersz>` (`plik::L<wiersz>`) |
-| lokalna deklaracja tej samej nazwy (analiza tekstowa) | `L<wiersz>` (`plik::L<wiersz>`) |
-| plik używa nazwy bez importu symbolu (analiza tekstowa, pliki JavaScript, TypeScript i Python) | `(plik bez importu symbolu)` (`plik::(plik bez importu symbolu)`) |
-| pole albo klucz o tej samej nazwie, pominięte w zamianie (analiza tekstowa) | `L<wiersz> pole` (`plik::L<wiersz> pole`) |
-
-Dokładną wartość `intended` podaje końcowy wiersz alarmu.
 
 ## Przykłady
 
@@ -115,20 +99,13 @@ Kontrola kompletności: pozostałe odwołania do „total”: 2 (dokumentacja 1,
 Cofnięcie: Undo action=operation operation_id=op-1
 ```
 
-Podgląd z alarmem kolizji nazw (analiza tekstowa, bez próbki różnic):
+Podgląd zmiany nazwy analizą tekstową (bez próbki różnic):
 
 ```json
 { "file": "src/math.ts", "symbol": "total", "new_name": "report", "analysis": "text", "diff_lines": 0, "max_chars": 3000 }
 ```
 
 ```text
-!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!
-Cel: symbol total i jego odwołania w zakresie
-Elementy poza celem: 1
-/srv/app/src/app.ts
-  - kolizja z istniejącą nazwą report (w. 3): miejsce użycia
-Żaden plik nie został zmieniony. Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["report"]
-!!!
 PODGLĄD plan-2: total → report, plików 3, zmian 5 (analiza tekstowa bez serwera języka: cały identyfikator w kodzie plików tej samej rodziny języka)
   src/math.ts 1
   tests/math.test.ts 2
@@ -137,13 +114,13 @@ PODGLĄD plan-2: total → report, plików 3, zmian 5 (analiza tekstowa bez serw
 Kontrola kompletności: pozostałe odwołania do „total”: 2 (dokumentacja 1, testy 1)
   dokumentacja: /srv/app/README.md:3 Funkcja `total` sumuje wartości.
   testy: /srv/app/tests/math.test.ts:4 [napis] test("total sumuje", () => {
-Wykonanie: CodeRename action=apply plan_id=plan-2 z parametrem intended z alarmu (plan traci ważność po zmianie plików).
+Wykonanie: CodeRename action=apply plan_id=plan-2 (plan traci ważność po zmianie plików).
 ```
 
-Wykonanie po potwierdzeniu alarmu, zakończone samoczynnym wycofaniem, bo zapis wprowadził błąd:
+Wykonanie planu, zakończone samoczynnym wycofaniem, bo zapis wprowadził błąd:
 
 ```json
-{ "action": "apply", "plan_id": "plan-2", "intended": ["report"] }
+{ "action": "apply", "plan_id": "plan-2" }
 ```
 
 ```text
@@ -160,7 +137,6 @@ W przykładach katalog próby zapisano jako `/srv/app`.
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); podgląd zachowuje początek i koniec, więc wiersz `Wykonanie:` jest widoczny po ucięciu. Pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Dwa kroki: `plan` niczego nie zapisuje; `apply` wymaga `plan_id`. Plan jest jednorazowy, ważny 900 s i traci ważność po zmianie któregokolwiek pliku planu.
-- Alarm przed zapisem: podgląd i `apply` zaczynają się blokiem `!!! ALARM`, a zapis jest wstrzymany, dopóki elementy poza celem nie zostaną potwierdzone w `intended`. Plan po alarmie pozostaje ważny.
 - Samoczynne wycofanie: po zapisie narzędzie porównuje składnię każdego pliku i diagnostykę serwera języka sprzed zmiany i po zmianie; nowy błąd wycofuje wszystkie pliki (`WYCOFANO op-N`).
 - Kontrola kompletności wymienia odwołania do starej nazwy pozostające po zmianie (kod, konfiguracja, dokumentacja, testy, nazwy plików).
 - Wykonaną operację cofa `Undo` (`action: "operation"`, `operation_id: "op-N"`). Przed zapisem narzędzie pyta o zgodę; odmowa daje `ERR permission_denied`.
@@ -172,9 +148,9 @@ W przykładach katalog próby zapisano jako `/srv/app`.
 - `ERR plan_used`, `ERR plan_expired`, `ERR plan_not_found` — plan wykonany, przeterminowany albo nieistniejący; wykonaj podgląd ponownie.
 - `ERR element_not_found: Brak elementu X. Dostępne: …` albo `ERR no_symbol: Brak identyfikatora w wierszu N, kolumnie K.` — `symbol` nie występuje w `file` albo pozycja nie wskazuje identyfikatora; wybierz nazwę z wykazu albo popraw `line` i `column`.
 - `ERR language_server_unavailable` — `analysis: "semantic"` bez serwera dla pliku albo `auto` przy wyłączonej rezerwie tekstowej; użyj `auto` albo `text`.
-- Analiza tekstowa (także jako rezerwa w `auto`) zamienia każdy identyfikator o tej nazwie, również w niepowiązanych zakresach; czytaj źródło analizy w podglądzie i alarm.
+- Analiza tekstowa (także jako rezerwa w `auto`) zamienia każdy identyfikator o tej nazwie, również w niepowiązanych zakresach; czytaj źródło analizy w podglądzie.
 - Dokumentacja, napisy i nazwy plików nie są zmieniane: kontrola kompletności je wymienia, a poprawia się je osobno.
-- Potwierdzenie kolizji w `intended` nie chroni przed błędem kompilacji: zapis zostanie wycofany samoczynnie.
+- Kolizja nowej nazwy z istniejącą nazwą powoduje błąd kompilacji: zapis zostanie wycofany samoczynnie.
 
 ## Dalsze komunikaty i uwagi
 

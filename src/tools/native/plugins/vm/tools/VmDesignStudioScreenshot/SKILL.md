@@ -119,7 +119,7 @@ forma cloud dostępna: wywołaj VmDesignStudioScreenshot ponownie z form="cloud"
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
-- Narzędzie zapisuje jeden plik PNG; domyślna ścieżka w katalogu sesji ma kolejny numer i niczego nie nadpisuje. Wskazany `path` jest zapisywany bez podglądu, alarmu i migawki, więc nie wskazuj pliku, którego treść ma zostać.
+- Narzędzie zapisuje jeden plik PNG; domyślna ścieżka w katalogu sesji ma kolejny numer i niczego nie nadpisuje. Wskazany `path` jest zapisywany bez podglądu i migawki, więc nie wskazuj pliku, którego treść ma zostać.
 - Ostatni zrzut sesji maszyny jest zapamiętywany (także zrzut z `VmDesignStudioInput` z `screenshot_after`): ostatni pełny zrzut służy jako odniesienie `diff_since: "last"`, a rozdzielczość pełnego ekranu ostatniego zrzutu jest granicą współrzędnych w `VmDesignStudioInput`. Plik zapisany pod wskazanym `path` nie zmienia numeracji plików w katalogu sesji.
 - Forma `local`: obraz pobiera klient VNC Code CLI z portu x11vnc sandboxa opublikowanego na `DANACO_VM_LOCAL_BIND_ADDRESS` (domyślnie 127.0.0.1), z hasłem sesji.
 

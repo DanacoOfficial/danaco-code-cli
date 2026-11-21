@@ -24,10 +24,10 @@ import { findHotspots, findInstructions, findModules, findUncommitted, headOf, l
 import type { LanguageShare, ProfileHotspots, ProfileInstruction, ProfileModule } from "./profile-scan.ts";
 import { projectRoot } from "./rename-edits.ts";
 
-/** Sekcja profilu projektu: udziały języków, moduły, punkty wejścia, polecenia, instrukcje albo ogniska zmian. */
+/** Typ dotyczy: sekcja profilu projektu: udziały języków, moduły, punkty wejścia, polecenia, instrukcje albo ogniska zmian. */
 type Section = "languages" | "modules" | "entry_points" | "commands" | "instructions" | "hotspots";
 
-/** Profil projektu zapisywany w pamięci podręcznej sesji. */
+/** Typ dotyczy: profil projektu zapisywany w pamięci podręcznej sesji. */
 interface Profile {
   version: number;
   root: string;
@@ -45,7 +45,7 @@ interface Profile {
   watched: Record<string, number>;
 }
 
-/** Ustawienia narzędzia profilu: czas ważności pamięci podręcznej, limit liczby plików oraz okres historii zmian w dniach. */
+/** Typ dotyczy: ustawienia narzędzia profilu: czas ważności pamięci podręcznej, limit liczby plików oraz okres historii zmian w dniach. */
 interface ProfileSettings {
   ttlMs: number;
   maxFiles: number;
@@ -219,7 +219,7 @@ async function runProfile(input: Record<string, unknown>, context: ToolContext):
   return { text: render(profile, sectionsOf(input), limit, origin, cachePath), data: { cached: fresh, cachePath, profile } };
 }
 
-/** Narzędzie `CodeProfile`: profil projektu z pochodzeniem każdej pozycji, przechowywany w pamięci podręcznej sesji. */
+/** Stała dotyczy: narzędzie `CodeProfile`: profil projektu z pochodzeniem każdej pozycji, przechowywany w pamięci podręcznej sesji. */
 const codeProfile: ToolDefinition = defineCommandTool({
   name: TOOL,
   description:

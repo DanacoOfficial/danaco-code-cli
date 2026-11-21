@@ -10,18 +10,12 @@ import types
 MODULE = "evidence"
 
 
-def guard_for(case):
-    if not case.get("guard"):
-        return None
-    return lambda command: "zakazane" if "rm" in command else None
-
-
 def store(path):
     return types.SimpleNamespace(katalog=path)
 
 
 def check_points(E, a, case, sb):
-    wyniki, answer = E.check_points(store(a[0]), a[1], a[2], a[3], a[4], guard_for(case))
+    wyniki, answer = E.check_points(store(a[0]), a[1], a[2], a[3], a[4])
     return {"wyniki": {str(k): v for k, v in wyniki.items()}, "answer": answer}
 
 
@@ -51,7 +45,7 @@ ADAPTERS = {
     "active": lambda E, a, c, sb: E.aktywny(*a),
     "find": lambda E, a, c, sb: E.find(*a),
     "steps_browser": lambda E, a, c, sb: E.steps_browser(*a),
-    "run_evidence": lambda E, a, c, sb: E.run_evidence(a[0], a[1], a[2], guard_for(c)),
+    "run_evidence": lambda E, a, c, sb: E.run_evidence(a[0], a[1], a[2]),
     "prompt_verifier": lambda E, a, c, sb: E.prompt_verifier(a[0], a[1], {int(k): v for k, v in a[2].items()}, a[3]),
     "extract_json": lambda E, a, c, sb: E._wyciagnij_json(*a),
     "call_verifier": lambda E, a, c, sb: E.call_verifier(*a),

@@ -33,7 +33,7 @@ interface LoadedText {
   mtimeMs: number;
 }
 
-/** Wynik wczytania pliku: treść tekstowa albo informacja o braku pliku, treści binarnej lub dowiązaniu. */
+/** Typ dotyczy: wynik wczytania pliku: treść tekstowa albo informacja o braku pliku, treści binarnej lub dowiązaniu. */
 type Loaded = { kind: "text"; file: LoadedText } | { kind: "missing" | "binary" | "link" };
 
 /**
@@ -54,10 +54,10 @@ function loadFile(path: string, followLinks: boolean): Loaded {
   return { kind: "text", file: { text, lines: splitLines(text), hash: sha256(data), size: stat.size, mtimeMs: stat.mtimeMs } };
 }
 
-/** Zakres przebiegu: granica zakresu, wszystkie pliki śledzone repozytorium oraz pozostałe dane zakresu. */
+/** Typ dotyczy: zakres przebiegu: granica zakresu, wszystkie pliki śledzone repozytorium oraz pozostałe dane zakresu. */
 interface Scope {
   boundary: Boundary;
-  /** Wszystkie pliki śledzone repozytorium (ścieżki względne), także spoza zakresu odczytu. */
+  /** Pole dotyczy: wszystkie pliki śledzone repozytorium (ścieżki względne), także spoza zakresu odczytu. */
   tracked: string[];
   ledger: Ledger;
   skipped: SkippedFiles;

@@ -14,7 +14,7 @@
 import { defineGroup } from "../config/index.ts";
 
 /**
- * Definicja grupy zmiennych konfiguracji PERMISSION wraz z wartością domyślną każdej zmiennej. Lista
+ * Stała dotyczy: definicja grupy zmiennych konfiguracji PERMISSION wraz z wartością domyślną każdej zmiennej. Lista
  * REMOTE_TOOLS wskazuje narzędzia, których wykonanie podąża za celem sesji; przy celu zdalnym ich działania
  * są klasyfikowane jako sieciowe (REMOTE_AS_NETWORK) z hostem celu. Lista NETWORK_COMMANDS wskazuje programy
  * powłoki łączące się z hostem zdalnym, a CLASSIFIER_TARGET_CONTEXT włącza opis celu w zapytaniu klasyfikatora. Wpis

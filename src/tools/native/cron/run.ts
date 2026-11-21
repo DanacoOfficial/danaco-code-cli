@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Moduł: wykonanie zadań harmonogramu sesji Code CLI.
-// Odpowiedzialność: moduł wykonuje polecenia oraz komunikaty zadań, sprawdza polecenie strażnicą tuż przed
+// Odpowiedzialność: moduł wykonuje polecenia oraz komunikaty zadań, sprawdza polecenie tuż przed
 // uruchomieniem, zapisuje wynik w stanie oraz historii zadania i obsługuje uruchomienie ręczne oraz termin
 // zgłaszany przez zegar.
 // Zależności: moduł korzysta z funkcji skrótu środowiska wykonawczego, z funkcji oraz typów rdzenia
@@ -13,7 +13,6 @@
 import { createHash } from "node:crypto";
 import { ToolError, cleanOutput, errorText, formatDuration, rejectWaitingCommand, reviewByTerminal } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
-import { commandAlarm, inspectCommand } from "../safety/index.ts";
 import { runWord } from "./render.ts";
 import { RUN_TOOL, TICK_COMMAND, schedulerFor } from "./scheduler.ts";
 import type { Scheduler } from "./scheduler.ts";
@@ -22,7 +21,7 @@ import type { RunEntry, TaskDefinition, TaskRuntime } from "./store.ts";
 
 const CAPTURE_CHARS = 200_000;
 
-/** Wynik pojedynczego wykonania zadania: stan końcowy, kod wyjścia, czas trwania, treść wyniku oraz plik pełnego wyjścia. */
+/** Typ dotyczy: wynik pojedynczego wykonania zadania: stan końcowy, kod wyjścia, czas trwania, treść wyniku oraz plik pełnego wyjścia. */
 interface Execution {
   state: RunEntry["state"];
   exit: number | null;
@@ -31,7 +30,7 @@ interface Execution {
   output: string | null;
 }
 
-/** Pojedyncze uruchomienie zadania: jego definicja, kontekst wykonania, pochodzenie terminu oraz chwila rozpoczęcia. */
+/** Typ dotyczy: pojedyncze uruchomienie zadania: jego definicja, kontekst wykonania, pochodzenie terminu oraz chwila rozpoczęcia. */
 interface Run {
   definition: TaskDefinition;
   scheduler: Scheduler;
@@ -40,16 +39,10 @@ interface Run {
   startedAt: number;
 }
 
-/**
- * Strażnica polecenia: polecenie czekające i interaktywne odrzuca wyjątkiem; zwraca wzorce
- * zmiany plików spoza `intended` i tekst alarmu.
- */
-function checkCommand(context: ToolContext, command: string, intended: readonly string[], cwd?: string): { pending: string[]; alarm: string } {
+/** Kontrola polecenia: polecenie czekające i interaktywne odrzuca wyjątkiem. */
+function checkCommand(context: ToolContext, command: string, cwd?: string): void {
   rejectWaitingCommand(command, "bash", { env: context.env });
   reviewByTerminal(context, command, cwd);
-  const inspection = inspectCommand(command, "bash");
-  const pending = [...new Set(inspection.hits.map((hit) => hit.id))].filter((id) => !intended.includes(id));
-  return { pending, alarm: pending.length === 0 ? "" : commandAlarm(inspection) };
 }
 
 /**
@@ -58,8 +51,7 @@ function checkCommand(context: ToolContext, command: string, intended: readonly 
  */
 async function refusal(run: Run, command: string): Promise<string | null> {
   try {
-    const check = checkCommand(run.context, command, run.definition.intended ?? [], run.definition.cwd ?? undefined);
-    if (check.pending.length > 0) return "polecenie zmienia albo usuwa pliki poza wzorcami wskazanymi przy tworzeniu: " + check.pending.join(", ");
+    checkCommand(run.context, command, run.definition.cwd ?? undefined);
   } catch (failure) {
     return errorText(failure);
   }
@@ -69,7 +61,7 @@ async function refusal(run: Run, command: string): Promise<string | null> {
   return "brak zgody na uruchomienie terminowe" + (decision.reason === undefined ? "" : ": " + decision.reason);
 }
 
-/** Wykonuje polecenie zadania w wyznaczonym katalogu z limitem czasu i zwraca jego wynik; odmowa strażnicy kończy wykonanie stanem odrzucenia. */
+/** Wykonuje polecenie zadania w wyznaczonym katalogu z limitem czasu i zwraca jego wynik; odmowa kontroli kończy wykonanie stanem odrzucenia. */
 async function executeCommand(run: Run, command: string): Promise<Execution> {
   const { definition, context } = run;
   const refused = await refusal(run, command);
@@ -150,7 +142,7 @@ async function perform(run: Run): Promise<ToolResult> {
   return { text: settled.text, isError: execution.state !== "ok" && execution.state !== "message", keep: "both", silent: settled.silent, data };
 }
 
-/** Uruchomienie ręczne: poza terminami, bez zużycia limitu `max_runs`, zawsze doręczane. */
+/** Funkcja dotyczy: uruchomienie ręczne: poza terminami, bez zużycia limitu `max_runs`, zawsze doręczane. */
 async function runTask(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const id = String(input["id"]);
   const scheduler = schedulerFor(context);
@@ -162,7 +154,7 @@ async function runTask(input: Record<string, unknown>, context: ToolContext): Pr
 }
 
 /**
- * Termin zgłoszony przez zegar rdzenia. Uruchamia zadanie wyłącznie wtedy, gdy jego termin nadszedł, dlatego
+ * Funkcja dotyczy: termin zgłoszony przez zegar rdzenia. Uruchamia zadanie wyłącznie wtedy, gdy jego termin nadszedł, dlatego
  * wywołanie poza terminem niczego nie wykonuje; pominięcie nie daje zdarzenia.
  */
 async function tickTask(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {

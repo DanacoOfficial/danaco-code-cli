@@ -163,14 +163,14 @@ test("the catalog gives seventeen handlers for the six ported programs", () => {
 
 test("the programs with and without a port together cover the whole catalog", () => {
   expect(portedPrograms()).toHaveLength(6);
-  expect(unportedPrograms()).toHaveLength(9);
+  expect(unportedPrograms()).toHaveLength(8);
   expect([...portedPrograms(), ...unportedPrograms()].sort()).toEqual(hookPrograms().sort());
 });
 
 test("extra ports register handlers for programs that have no port of their own", () => {
-  const port: DanacoPort = () => ({ exitCode: 0, output: { systemMessage: "guard" } });
-  const registrations = danacoHookRegistrations(runtimeFor(), new Map([["dcc_guard_hook", port]]));
-  expect(registrations.some((item) => item.handler.name === "dcc_guard_hook:tool")).toBe(true);
+  const port: DanacoPort = () => ({ exitCode: 0, output: { systemMessage: "work" } });
+  const registrations = danacoHookRegistrations(runtimeFor(), new Map([["dcc_work_hook", port]]));
+  expect(registrations.some((item) => item.handler.name === "dcc_work_hook:tool")).toBe(true);
 });
 
 test("a session start adds the language and the secrets rules to the model context", async () => {

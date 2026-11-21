@@ -25,7 +25,7 @@ import type { Branch } from "../branches.ts";
 import type { LocalContext } from "./stack.ts";
 
 /**
- * Ustawienia dostępu do katalogu programów puli lokalnej odczytywane z gałęzi `DANACO_VM_LOCAL_<NAZWA>`.
+ * Stała dotyczy: ustawienia dostępu do katalogu programów puli lokalnej odczytywane z gałęzi `DANACO_VM_LOCAL_<NAZWA>`.
  * Każde pole deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
  */
 const CATALOG = {
@@ -83,9 +83,9 @@ const LOCAL = {
   DOWNLOAD_MAX_PATHS: 50,
 } as const;
 
-/** Komplet ustawień dostępu do katalogu programów po odczytaniu wartości z gałęzi konfiguracji. */
+/** Typ dotyczy: komplet ustawień dostępu do katalogu programów po odczytaniu wartości z gałęzi konfiguracji. */
 type CatalogSettings = Branch<typeof CATALOG>;
-/** Komplet ustawień rdzenia puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
+/** Typ dotyczy: komplet ustawień rdzenia puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
 type LocalSettings = Branch<typeof LOCAL>;
 
 const MEGABYTE = 1024 * 1024;
@@ -94,10 +94,8 @@ const STATE_MODE = 0o700;
 /**
  * Odczytuje komplet ustawień dostępu do katalogu programów ze wskazanego źródła środowiska.
  *
- * @param env źródło zmiennych środowiskowych.
- * @returns Komplet ustawień dostępu do katalogu programów. Katalog domyślny to podkatalog `catalog`
- *   korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`), a host katalogu pochodzi z `DANACO_CATALOG_HOST`
- *   albo `DANACO_NEXUS_HOST`; bez hosta kopia zdalna nie jest odświeżana.
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Komplet ustawień dostępu do katalogu programów. Katalog domyślny to podkatalog `catalog` korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`), a host katalogu pochodzi z `DANACO_CATALOG_HOST` albo `DANACO_NEXUS_HOST`; bez hosta kopia zdalna nie jest odświeżana.
  */
 function readCatalogSettings(env: EnvSource): CatalogSettings {
   const settings = readBranch(env, LOCAL_PREFIX, CATALOG);
@@ -108,7 +106,7 @@ function readCatalogSettings(env: EnvSource): CatalogSettings {
 /**
  * Odczytuje komplet ustawień rdzenia puli lokalnej ze wskazanego źródła środowiska.
  *
- * @param env źródło zmiennych środowiskowych.
+ * @param env Źródło zmiennych środowiskowych.
  * @returns Komplet ustawień rdzenia puli lokalnej.
  */
 function readLocalSettings(env: EnvSource): LocalSettings {
@@ -141,7 +139,7 @@ function signalOf(local: Pick<LocalContext, "call" | "signal">): AbortSignal {
  * Wyznacza katalog stanu puli lokalnej: wartość ustawienia katalogu stanu, a przy jej braku katalog danych
  * użytkownika rozwiązywany w czasie uruchomienia na podstawie zmiennych środowiskowych.
  *
- * @param env źródło zmiennych środowiskowych.
+ * @param env Źródło zmiennych środowiskowych.
  * @param settings Ustawienia rdzenia puli lokalnej wskazujące katalog stanu.
  * @returns Ścieżka katalogu stanu puli lokalnej.
  */

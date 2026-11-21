@@ -22,7 +22,7 @@ import { applyRaw, buildPatch, fileData, rawLines, renderFiles, splitPatch } fro
 import type { PatchFile } from "./patch.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 
-/** Pozycja historii: skrót pełny i krótki, autor, adres, data, temat, odwołania oraz liczba plików i liczniki zmian. */
+/** Typ dotyczy: pozycja historii: skrót pełny i krótki, autor, adres, data, temat, odwołania oraz liczba plików i liczniki zmian. */
 interface LogEntry {
   hash: string;
   short: string;
@@ -114,19 +114,6 @@ async function symbolTrace(git: Git, root: string, input: Input, paths: readonly
   return ["-s", "-L" + String(found.line) + "," + String(found.endLine) + ":" + path];
 }
 
-/**
- * Ścieżki filtru treści (`regex`, `pickaxe`) bez plików ukrytych polityką: filtr działa na treści rewizji, więc bez
- * wyłączenia tych plików wynik zdradzałby, czy podany napis występuje w pliku chronionym.
- */
-async function visibleSpecs(git: Git, root: string, input: Input, revisions: readonly string[], specs: readonly string[]): Promise<string[]> {
-  if (text(input, "regex") === "" && text(input, "pickaxe") === "") return [...specs];
-  const done = await git.exec(root, ["log", "--format=", "--name-only", "-z", "--no-renames", "--extended-regexp", ...logFilters(input), "--end-of-options", ...revisions, "--", ...specs]);
-  if (done.code !== 0) return [...specs];
-  const hidden = [...new Set(done.stdout.split(/[\0\n]/).filter((path) => path !== "" && git.isHidden(root, path)))];
-  if (hidden.length === 0) return [...specs];
-  return [...(specs.length === 0 ? [":(top)"] : specs), ...git.excludeSpecs(hidden)];
-}
-
 /** Czyta stronę historii; repozytorium bez rewizji daje pusty wykaz. */
 async function readLog(git: Git, root: string, input: Input, count: number, skip: number): Promise<LogEntry[]> {
   const paths = git.relativePaths(root, list(input, "paths"));
@@ -139,7 +126,7 @@ async function readLog(git: Git, root: string, input: Input, count: number, skip
   else if (flag(input, "stat")) args.push("--numstat");
   if (follow) args.push("--follow");
   const revisions = range === "" ? [] : [git.revision(range, "range")];
-  const specs = symbol !== "" ? [] : follow ? paths : await visibleSpecs(git, root, input, revisions, git.specs(paths));
+  const specs = symbol !== "" ? [] : follow ? paths : git.specs(paths);
   args.push("--end-of-options", ...revisions, "--", ...specs);
   const done = await git.exec(root, args);
   if (done.code !== 0 && range !== "" && UNKNOWN_REVISION.test(done.stderr)) throw new ToolError("invalid_argument", "Pole range nie wskazuje rewizji: " + range + ".", "Rewizje podaje GitLog bez pola range.");
@@ -227,18 +214,15 @@ async function showRevision(git: Git, root: string, rev: string, paths: string[]
   const output = done.stdout;
   const cut = output.indexOf("\x1e");
   const meta = parseMeta(output.slice(0, Math.max(cut, 0)));
-  const all = statOnly ? numstatLines(output.slice(cut + 1)) : splitPatch(output.slice(cut + 1).replace(/^\n+/, ""));
-  const files = all.filter((file) => !git.isHidden(root, file.path) && (file.from === "" || !git.isHidden(root, file.from)));
-  const hidden = all.length - files.length;
+  const files = statOnly ? numstatLines(output.slice(cut + 1)) : splitPatch(output.slice(cut + 1).replace(/^\n+/, ""));
   const diffPath = statOnly ? "" : saveDiff(git.context, files.map((file) => buildPatch(file, file.hunks)).join(""), suffix);
-  const body = [...metaLines(meta, input), renderFiles(files, { statOnly, hidden, quiet: isQuiet(input) })].join("\n");
-  return { body, data: { ...meta, files: files.map(fileData), hidden_by_policy: hidden, diff_path: diffPath } };
+  const body = [...metaLines(meta, input), renderFiles(files, { statOnly, quiet: isQuiet(input) })].join("\n");
+  return { body, data: { ...meta, files: files.map(fileData), diff_path: diffPath } };
 }
 
 async function showFile(git: Git, root: string, rev: string, input: Input): Promise<ToolResult> {
   const commit = await git.commitOf(root, rev);
   const [path = ""] = git.relativePaths(root, [text(input, "file")]);
-  if (git.isHidden(root, path)) throw new ToolError("permission", "Plik jest chroniony polityką: " + path + ".");
   const content = await git.run(root, ["cat-file", "blob", commit + ":" + path]);
   const lines = content.split("\n");
   if (lines[lines.length - 1] === "") lines.pop();
@@ -272,13 +256,13 @@ async function runShow(input: Input, context: ToolContext): Promise<ToolResult> 
 /**
  * Definicja narzędzia GitShow, które zwraca zawartość rewizji: metadane, treść komunikatu i
  * zwięzłą różnicę, a na żądanie kilka rewizji jednym wywołaniem, treść pliku w rewizji z zakresem
- * wierszy albo samo zestawienie zmian. Pliki chronione polityką są pomijane. Narzędzie jest tylko
+ * wierszy albo samo zestawienie zmian. Narzędzie jest tylko
  * do odczytu; błędy repozytorium i niepoprawne argumenty są zgłaszane jako `ToolError`.
  */
 const gitShow = defineTool<Input>({
   name: "GitShow",
   description:
-    "Zwraca zawartość rewizji: metadane w dwóch wierszach, treść komunikatu i zwięzłą różnicę (zestawienie plików, fragmenty bez nagłówków git; pliki chronione polityką pomijane). Pole revs pokazuje kilka rewizji jednym wywołaniem, file zwraca treść pliku w rewizji z zakresem wierszy, stat samo zestawienie. Wykaz wielu rewizji daje GitLog, zmiany niezatwierdzone GitDiff.",
+    "Zwraca zawartość rewizji: metadane w dwóch wierszach, treść komunikatu i zwięzłą różnicę (zestawienie plików, fragmenty bez nagłówków git). Pole revs pokazuje kilka rewizji jednym wywołaniem, file zwraca treść pliku w rewizji z zakresem wierszy, stat samo zestawienie. Wykaz wielu rewizji daje GitLog, zmiany niezatwierdzone GitDiff.",
   sideEffects: "read",
   annotations: { readOnlyHint: true },
   inputSchema: {

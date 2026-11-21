@@ -73,7 +73,7 @@ Znaczenie wartości i zależności:
 - `output`: `auto` (koniec wyjścia, a przy kodzie różnym od 0 wiersze błędów z otoczeniem 2 wierszy; wyjście do 20 wierszy mieszczące się w limicie jest pokazywane w całości), `head_tail` (początek i koniec), `head`, `tail`, `stderr`, `errors` (stderr i wiersze błędów stdout), `summary` (sam wiersz stanu z licznikami), `none`.
 - `output_filter` z `filter_context` zawęża treść do wierszy pasujących; wiersz stanu podaje `trafienia=n`. Grupy trafień rozdziela wiersz `--`.
 - `quiet_on_success` jest domyślnie włączone dla poleceń zaczynających się od `make`, `npm install`, `npm ci`, `bun install`, `cargo build`, `pip install` i podobnych: przy kodzie 0 wraca sam wiersz stanu.
-- `summary_regex`: ostatnie trafienie każdego wyrażenia trafia do wiersza stanu po znaku `|`, np. `| 12 pass, 1 fail`.
+- `summary_regex`: ostatnie trafienie każdego wyrażenia trafia do wiersza stanu po znaku `|`, na przykład `| 12 pass, 1 fail`.
 - `notify`: `error` i `none` wyciszają zdarzenie końcowe; wynik oddaje wtedy `Work` z `action: "result"`.
 - `format: "json"` zwraca dane strukturalne; pola wybiera `fields`: `state`, `exit_code`, `signal`, `timed_out`, `duration_ms`, `lines`, `stderr_lines`, `error_lines`, `errors`, `matches`, `progress`, `summary`, `session_name`, `cwd`, `state_saved`, `overtook`, `operation`, `changed_files`, `stdout_path`, `stderr_path`, `output`, `omitted`.
 

@@ -35,7 +35,7 @@ import { expandUser, expandVariables, joinPath, normalizePath } from "../python-
 import { pythonRegex } from "../python-regex.ts";
 
 /**
- * Grupa zmiennych SINGLE_TEST. `DIR` wskazuje katalog stanu wprost; bez niej stan leży w
+ * Stała dotyczy: grupa zmiennych SINGLE_TEST. `DIR` wskazuje katalog stanu wprost; bez niej stan leży w
  * podkatalogu `STATE_NAME` pierwszego istniejącego katalogu z `DATA_DIRECTORIES`.
  */
 const SINGLE_TEST = defineGroup("SINGLE_TEST", {
@@ -52,7 +52,7 @@ const SINGLE_TEST = defineGroup("SINGLE_TEST", {
   TOOLS: { kind: "list", fallback: ["Bash", "mcp__Danaco__Bash"] },
 });
 
-/** Uruchomienie polecenia git w katalogu: wyjście przy kodzie 0, w innym przypadku brak. */
+/** Typ dotyczy: uruchomienie polecenia git w katalogu: wyjście przy kodzie 0, w innym przypadku brak. */
 type GitRunner = (directory: string, args: readonly string[]) => Uint8Array | null;
 
 /**
@@ -73,7 +73,7 @@ interface SingleTestDeps {
 
 const RESULTS_DIRECTORY = "wyniki";
 
-/** Położenie pliku reguł pracy względem katalogu konfiguracji (serwera albo produktu). */
+/** Stała dotyczy: położenie pliku reguł pracy względem katalogu konfiguracji (serwera albo produktu). */
 const RULES_RELATIVE_PATH = "rules/danaco-work-rules.pl.md";
 
 /** Zmienna DANACO_WORK_RULES_FILE wskazuje plik reguł pracy; ma pierwszeństwo przed DANACO_SINGLE_TEST_RULES_FILE. */
@@ -86,18 +86,18 @@ const PENDING_DIRECTORY = "oczekujace";
 
 const CLEANUP_MARKER = ".sprzatanie";
 
-/** Wartość wchodząca do odcisku zamiast HEAD w repozytorium bez żadnej rewizji. */
+/** Stała dotyczy: wartość wchodząca do odcisku zamiast HEAD w repozytorium bez żadnej rewizji. */
 const NO_COMMIT = "brak-commitu";
 
 /**
- * Przedrostki polecenia pomijane przed rozpoznaniem: przypisania zmiennych, `sudo`, `timeout` i podobne.
+ * Stała dotyczy: przedrostki polecenia pomijane przed rozpoznaniem: przypisania zmiennych, `sudo`, `timeout` i podobne.
  */
 const PREFIXES = pythonRegex(
   String.raw`^(?:(?:[A-Za-z_][A-Za-z0-9_]*=\S*|sudo(?:\s+-\S+)*|env|command|exec|time|nice(?:\s+-n\s*-?\d+)?|ionice(?:\s+-\S+)*` +
     String.raw`|timeout(?:\s+-\S+)*\s+\d+[smhd]?|stdbuf(?:\s+-\S+)*|nohup|setsid)\s+)+`,
 );
 
-/** Polecenia uruchamiające test: pytest, unittest, go, cargo, menedżery Node, testy Danaco. */
+/** Stała dotyczy: polecenia uruchamiające test: pytest, unittest, go, cargo, menedżery Node, testy Danaco. */
 const TEST_PATTERNS = [
   String.raw`^(?:\S*/)?python[0-9.]*(?:\s+-[A-Za-z]+)*\s+-m\s+(?:pytest|unittest|testy(?:\.\S+)?)(?:\s|$)`,
   String.raw`^(?:\S*/)?(?:pytest|py\.test)(?:\s|$)`,
@@ -117,7 +117,7 @@ const TEST_PATTERNS = [
  */
 const WITHOUT_LAUNCH = pythonRegex(String.raw`(?:^|\s)(?:--help|-h|--version|--collect-only|--co|--list|--listTests)(?:\s|$)`);
 
-/** Znacznik dokumentu wbudowanego w wierszu polecenia (`<<EOF`, `<<-'EOF'`). */
+/** Stała dotyczy: znacznik dokumentu wbudowanego w wierszu polecenia (`<<EOF`, `<<-'EOF'`). */
 const HEREDOC_MARKER = pythonRegex(String.raw`<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?`, { global: true });
 
 const QUOTED = pythonRegex(String.raw`'[^']*'|\"(?:[^\"\\]|\\.)*\"`, { global: true });
@@ -127,12 +127,12 @@ const OPERATORS = pythonRegex(String.raw`\|\||&&|[|;&\n]`);
 const DIRECTORY_CHANGE = pythonRegex(String.raw`^(?:cd|pushd)\s+(\S+)$`);
 
 /**
- * Wynik narzędzia powłoki uruchomionego w tle (`JOB job-N`) albo przeniesionego w tło po limicie
+ * Stała dotyczy: wynik narzędzia powłoki uruchomionego w tle (`JOB job-N`) albo przeniesionego w tło po limicie
  * czasu (`BG … job-N`).
  */
 const BACKGROUND_RESULT = pythonRegex(String.raw`(?m)^(?:JOB|BG)\b.*\bjob-\d+`);
 
-/** Zamiana operatorów powłoki na znaki zastępcze na czas podziału polecenia. */
+/** Stała dotyczy: zamiana operatorów powłoki na znaki zastępcze na czas podziału polecenia. */
 const HIDE: Readonly<Record<string, string>> = { "|": "\x01", ";": "\x02", "&": "\x03", "\n": "\x04" };
 
 const REVEAL: Readonly<Record<string, string>> = { "\x01": "|", "\x02": ";", "\x03": "&", "\x04": "\n" };
@@ -540,7 +540,7 @@ function afterFailure(event: Record<string, unknown>, deps: SingleTestDeps): Hoo
   return saveRun(event, textOrEmpty(event["error"]), truthy(event["is_interrupt"]), deps);
 }
 
-/** Tryby hooka według argumentu rejestracji, razem z polskimi nazwami trybów. */
+/** Stała dotyczy: tryby hooka według argumentu rejestracji, razem z polskimi nazwami trybów. */
 const MODES: Readonly<Record<string, (event: Record<string, unknown>, deps: SingleTestDeps) => HookRun>> = {
   before,
   after,

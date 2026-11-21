@@ -66,15 +66,6 @@
         "type": "boolean",
         "description": "Jawna zgoda na polecenie wykonywane cyklicznie bez ponownego pytania o zgodę (wymagana z command). Domyślnie false."
       },
-      "intended": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "minLength": 1
-        },
-        "maxItems": 30,
-        "description": "Identyfikatory wzorców zmiany albo usuwania plików wymienione w alarmie, uznane za zamierzone. Domyślnie brak."
-      },
       "timeout_s": {
         "type": "integer",
         "minimum": 1,
@@ -161,7 +152,6 @@
           "command",
           "message",
           "confirm_command",
-          "intended",
           "timeout_s",
           "cwd",
           "max_runs",

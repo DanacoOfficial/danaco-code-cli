@@ -12,7 +12,7 @@
   "tools": [
     {
       "name": "GitBranch",
-      "short": "Zarządza gałęziami lokalnymi i drzewami roboczymi: wykaz, tworzenie, przełączanie, zmiana nazwy, usuwanie w dwóch krokach z kopią w koszu odwołań oraz dodawanie drzewa roboczego. Użyj, aby rozpocząć pracę na gałęzi roboczej, gdy bieżąca jest chroniona, albo uporządkować gałęzie. Nie scala gałęzi i niczego nie wysyła do repozytorium zdalnego.",
+      "short": "Zarządza gałęziami lokalnymi i drzewami roboczymi: wykaz, tworzenie, przełączanie, zmiana nazwy, usuwanie w dwóch krokach z kopią w koszu odwołań oraz dodawanie drzewa roboczego. Użyj, aby rozpocząć pracę na gałęzi roboczej albo uporządkować gałęzie. Nie scala gałęzi i niczego nie wysyła do repozytorium zdalnego.",
       "program": "git",
       "path": "tools/GitBranch",
       "side_effects": "write",
@@ -73,7 +73,7 @@
     },
     {
       "name": "GitReview",
-      "short": "Sprawdza zmiany przed rewizją i zwraca werdykt BLOKADA, UWAGI albo CZYSTO ze znaleziskami: sekrety i pliki z poświadczeniami, pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu. Użyj przed GitCommit; niczego nie zmienia, a treść zmian pokazuje GitDiff.",
+      "short": "Sprawdza zmiany przed rewizją i zwraca werdykt BLOKADA, UWAGI albo CZYSTO ze znaleziskami: pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu. Użyj przed GitCommit; niczego nie zmienia, a treść zmian pokazuje GitDiff.",
       "program": "git",
       "path": "tools/GitReview",
       "side_effects": "read",
@@ -109,7 +109,7 @@
     },
     {
       "name": "GitStatus",
-      "short": "Zwraca stan repozytorium git: gałąź, śledzenie zdalne, operację w toku, znacznik gałęzi chronionej oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie według katalogu, także dla kilku repozytoriów i drzew roboczych. Użyj na początku pracy i przed rewizją, aby ustalić, co zmieniono; treść zmian pokazuje GitDiff, a historię GitLog.",
+      "short": "Zwraca stan repozytorium git: gałąź, śledzenie zdalne, operację w toku oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie według katalogu, także dla kilku repozytoriów i drzew roboczych. Użyj na początku pracy i przed rewizją, aby ustalić, co zmieniono; treść zmian pokazuje GitDiff, a historię GitLog.",
       "program": "git",
       "path": "tools/GitStatus",
       "side_effects": "read",
@@ -122,7 +122,7 @@
       "name": "git-branch",
       "tool": "GitBranch",
       "path": "tools/GitBranch/SKILL.md",
-      "description": "Gałęzie lokalne i drzewa robocze repozytorium git: wykaz, tworzenie, przełączanie z ochroną niezapisanych zmian, zmiana nazwy, usuwanie w dwóch krokach z kopią w koszu odwołań, dodawanie drzewa roboczego oraz przegląd i opróżnianie kosza odwołań. Używaj, gdy pada „utwórz gałąź”, „przełącz na gałąź”, „jakie są gałęzie”, „usuń gałąź”, „zmień nazwę gałęzi”, „dodaj worktree”, „przywróć usuniętą gałąź”, oraz gdy bieżąca gałąź jest chroniona i trzeba założyć gałąź roboczą."
+      "description": "Gałęzie lokalne i drzewa robocze repozytorium git: wykaz, tworzenie, przełączanie z ochroną niezapisanych zmian, zmiana nazwy, usuwanie w dwóch krokach z kopią w koszu odwołań, dodawanie drzewa roboczego oraz przegląd i opróżnianie kosza odwołań. Używaj, gdy pada „utwórz gałąź”, „przełącz na gałąź”, „jakie są gałęzie”, „usuń gałąź”, „zmień nazwę gałęzi”, „dodaj worktree”, „przywróć usuniętą gałąź”."
     },
     {
       "name": "git-checkpoint",
@@ -134,7 +134,7 @@
       "name": "git-commit",
       "tool": "GitCommit",
       "path": "tools/GitCommit/SKILL.md",
-      "description": "Rewizja w repozytorium git z jawnej listy plików albo, w dwóch krokach, ze wszystkich zmian: komunikat Conventional Commits, podpis Signed-off-by, stopka autorstwa, samokontrola przed zapisem (sekret, plik poza zakresem zapisu, znacznik konfliktu wstrzymują rewizję alarmem) i poprawienie ostatniej rewizji sesji. Używaj, gdy pada „zrób commit”, „zatwierdź zmiany”, „zapisz rewizję”, „popraw komunikat ostatniej rewizji”, „zatwierdź wszystko”."
+      "description": "Rewizja w repozytorium git z jawnej listy plików albo, w dwóch krokach, ze wszystkich zmian: komunikat Conventional Commits, podpis Signed-off-by, stopka autorstwa, samokontrola przed zapisem (plik poza zakresem zapisu, znacznik konfliktu wstrzymują rewizję alarmem) i poprawienie ostatniej rewizji sesji. Używaj, gdy pada „zrób commit”, „zatwierdź zmiany”, „zapisz rewizję”, „popraw komunikat ostatniej rewizji”, „zatwierdź wszystko”."
     },
     {
       "name": "git-diff",
@@ -152,7 +152,7 @@
       "name": "git-review",
       "tool": "GitReview",
       "path": "tools/GitReview/SKILL.md",
-      "description": "Samokontrola zmian przed rewizją: werdykt BLOKADA, UWAGI albo CZYSTO oraz znaleziska z plikiem i wierszem — sekrety, pliki z poświadczeniami, pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu rewizji. Używaj, gdy pada „sprawdź zmiany przed commitem”, „czy mogę to zatwierdzić”, „czy nie ma sekretów”, „sprawdź komunikat rewizji”, oraz po zakończeniu pracy, przed wywołaniem GitCommit."
+      "description": "Samokontrola zmian przed rewizją: werdykt BLOKADA, UWAGI albo CZYSTO oraz znaleziska z plikiem i wierszem — pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu rewizji. Używaj, gdy pada „sprawdź zmiany przed commitem”, „czy mogę to zatwierdzić”, „sprawdź komunikat rewizji”, oraz po zakończeniu pracy, przed wywołaniem GitCommit."
     },
     {
       "name": "git-show",
@@ -170,7 +170,7 @@
       "name": "git-status",
       "tool": "GitStatus",
       "path": "tools/GitStatus/SKILL.md",
-      "description": "Stan repozytorium git: gałąź, śledzenie zdalne, operacja w toku, znacznik gałęzi chronionej oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, także dla kilku repozytoriów i drzew roboczych naraz. Używaj, gdy pada „co jest zmienione”, „jaki jest stan repozytorium”, „na jakiej gałęzi jestem”, „czy są konflikty”, „czy coś jest nieśledzone”, oraz na początku pracy w repozytorium i przed każdą rewizją."
+      "description": "Stan repozytorium git: gałąź, śledzenie zdalne, operacja w toku oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, także dla kilku repozytoriów i drzew roboczych naraz. Używaj, gdy pada „co jest zmienione”, „jaki jest stan repozytorium”, „na jakiej gałęzi jestem”, „czy są konflikty”, „czy coś jest nieśledzone”, oraz na początku pracy w repozytorium i przed każdą rewizją."
     }
   ],
   "variables": [
@@ -202,18 +202,6 @@
       "name": "DANACO_TOOLS_GIT_LOG_MAX_COUNT_MAX",
       "default": "500",
       "description": "domyślna i największa liczba rewizji w `GitLog`",
-      "source": "git/PROGRAM.md"
-    },
-    {
-      "name": "DANACO_TOOLS_GIT_PROTECTED_BRANCHES",
-      "default": "main,master,release/*",
-      "description": "wzorce gałęzi chronionych rozdzielone przecinkami",
-      "source": "git/PROGRAM.md"
-    },
-    {
-      "name": "DANACO_TOOLS_GIT_REVIEW_STRICT",
-      "default": "0",
-      "description": "`1`: znalezisk sekretów nie można potwierdzić parametrem `intended`",
       "source": "git/PROGRAM.md"
     },
     {

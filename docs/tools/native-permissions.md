@@ -16,7 +16,7 @@ Dokument opisuje połączenie narzędzi natywnych (`src/tools/native`) z sektore
 
 | Etap | Miejsce | Żądanie | Skutek decyzji |
 |---|---|---|---|
-| Przed przyjęciem przez wykonawcę | `src/tools/registry.ts`, `runBuiltinTool` → `needsGateBeforeRun` (`src/tools/permission-adapter.ts`) → `context.permission` | nazwa narzędzia, wejście modelu, skutek uboczny **polecenia** z definicji natywnej (`nativeCallFacts`) | `deny`: błąd `permission` od razu, zadanie `work-N` nie powstaje; `allow`: `Executor.submit`; `ask`: patrz niżej |
+| Przed przyjęciem przez wykonawcę | `src/tools/registry.ts`, `runBuiltinTool` na `needsGateBeforeRun` (`src/tools/permission-adapter.ts`) na `context.permission` | nazwa narzędzia, wejście modelu, skutek uboczny **polecenia** z definicji natywnej (`nativeCallFacts`) | `deny`: błąd `permission` od razu, zadanie `work-N` nie powstaje; `allow`: `Executor.submit`; `ask`: patrz niżej |
 | Prośba zadania w tle | opcja `permission` funkcji `createNative` z `src/tools/bindings/permissions.ts` (`workPermission`) | prośba samego narzędzia (`context.permission` rdzenia) z celem `target` | `deny` albo brak zgody: zdarzenie `result` z błędem; `ask`: pytanie do Operatora, pętla agenta nie czeka |
 | Poza etapami | każde inne wywołanie funkcji zgody z nazwą narzędzia natywnego (potwierdzenie żądane przez hook, narzędzie Code CLI o tej samej nazwie) | bez zmian | ocena bramki bez odkładania pytania |
 
@@ -35,7 +35,6 @@ Funkcja `nativeRefusal` działa na każdym etapie, także gdy host odpowiada `al
 
 | Warunek | Powód |
 |---|---|
-| cel prośby zaczyna się od `operator:` | `operator control requires the operator role granted by Code CLI` |
 | wejście prośby ma `outside_scope: true` (zapis poza `DANACO_TOOLS_FILES_WRITE_SCOPE`) | `the write lies outside the write roots of the operator` |
 | zmienna `DANACO_WRITE_SCOPE` (lista JSON albo ścieżki rozdzielone dwukropkiem) i prośba zapisu z polem `paths` poza zakresem i poza katalogiem sesji | `the write lies outside the write scope of the agent` |
 

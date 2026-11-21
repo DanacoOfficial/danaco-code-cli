@@ -25,7 +25,7 @@ const BYTE_ORDER_MARK = "\uFEFF";
 const REPLACEMENT = "\uFFFD";
 const PREFIX = "zdalna-";
 
-/** Stan wpisu na celu zdalnym odczytany przed przygotowaniem zmiany: istnienie, rodzaj, rozmiar, prawa i treść. */
+/** Typ dotyczy: stan wpisu na celu zdalnym odczytany przed przygotowaniem zmiany: istnienie, rodzaj, rozmiar, prawa i treść. */
 interface RemoteEntry {
   exists: boolean;
   isDirectory: boolean;
@@ -147,10 +147,10 @@ function operationOf(context: ToolContext, request: CommitRequest, files: FileCh
 }
 
 function outcomeOf(status: ChangeOutcome["status"], text: string, extra: Partial<ChangeOutcome> = {}): ChangeOutcome {
-  return { status, operation: null, alarm: null, impact: [], problems: [], diff: "", text, ...extra };
+  return { status, operation: null, impact: [], problems: [], diff: "", text, ...extra };
 }
 
-/** Zmiana jednego pliku do zapisu: ścieżka, treść przed i po, prawa nowego pliku. */
+/** Typ dotyczy: zmiana jednego pliku do zapisu: ścieżka, treść przed i po, prawa nowego pliku. */
 interface Pending {
   path: string;
   before: string | null;

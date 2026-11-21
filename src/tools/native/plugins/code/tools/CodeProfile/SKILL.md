@@ -127,7 +127,7 @@ Pełny profil: $DANACO_SESSION/native/lsp/profile/<skrót-1>.json
 
 W przykładach katalog próby zapisano jako `/srv/app`.
 
-Inne postaci wierszy: nagłówek poza repozytorium ma `bez repozytorium git` zamiast rewizji, a wykaz ograniczony limitem Operatora — `plików N+ (wykaz ucięty limitem Operatora)`; pusta sekcja to `<Sekcja>: brak`; punkt wejścia spoza drzewa plików ma znacznik `[brak w drzewie]`, polecenie podprojektu — `[w <katalog>]`; zmiany niezatwierdzone dopisuje wiersz `niezatwierdzone: N (plik, …)` z pięcioma pierwszymi plikami, np. `  niezatwierdzone: 1 (README.md)`.
+Inne postaci wierszy: nagłówek poza repozytorium ma `bez repozytorium git` zamiast rewizji, a wykaz ograniczony limitem Operatora — `plików N+ (wykaz ucięty limitem Operatora)`; pusta sekcja to `<Sekcja>: brak`; punkt wejścia spoza drzewa plików ma znacznik `[brak w drzewie]`, polecenie podprojektu — `[w <katalog>]`; zmiany niezatwierdzone dopisuje wiersz `niezatwierdzone: N (plik, …)` z pięcioma pierwszymi plikami, na przykład `  niezatwierdzone: 1 (README.md)`.
 
 ## Zasady działania
 
@@ -144,7 +144,7 @@ Inne postaci wierszy: nagłówek poza repozytorium ma `bez repozytorium git` zam
 - `ERR invalid_argument` — `sections` z nazwą spoza listy albo pustą tablicą, `limit` poza zakresem 1–100, `days` poza zakresem 1–3650.
 - Pełny profil przy sześciu pozycjach w sekcji zwykle przekracza 1000 znaków; zawęź `sections` albo zmniejsz `limit`, zamiast podnosić `max_chars`.
 - Polecenia w profilu są odczytane, a nie sprawdzone: narzędzie ich nie uruchamia. Menedżer pakietów wynika z pliku blokady; bez pliku blokady polecenia mają postać `npm run …`.
-- Po zmianie manifestu albo nowej rewizji `show` sam odczyta projekt; `refresh` jest potrzebny, gdy zmieniły się pliki bez manifestu i bez rewizji (np. nowy katalog kodu).
+- Po zmianie manifestu albo nowej rewizji `show` sam odczyta projekt; `refresh` jest potrzebny, gdy zmieniły się pliki bez manifestu i bez rewizji (na przykład nowy katalog kodu).
 - Bez `root` profil dotyczy najbliższego katalogu ze znacznikiem projektu nad katalogiem roboczym; w repozytorium z wieloma projektami podaj `root` podprojektu.
 - Poza repozytorium git ogniska zmian pochodzą z czasu modyfikacji plików, a nie z historii.
 

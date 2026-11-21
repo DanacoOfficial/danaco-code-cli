@@ -41,7 +41,7 @@ function prepare(): void {
 }
 
 /**
- * Znacznik zakresu sesji z nagrania: konto sesji ważne przez cały test. Stan
+ * Stała dotyczy: znacznik zakresu sesji z nagrania: konto sesji ważne przez cały test. Stan
  * roli pochodzi z tego znacznika, a nie z rzeczywistego stanu hosta.
  */
 const RECORDED_MARKERS: SessionMarkers = {

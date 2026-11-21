@@ -187,15 +187,6 @@
         "type": "boolean",
         "description": "Zwraca różnicę, wynik kontroli składni i rozmiar bez zapisu. Domyślnie false."
       },
-      "intended": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "minLength": 1
-        },
-        "maxItems": 200,
-        "description": "Elementy spoza celu wymienione w alarmie, potwierdzone jako zamierzone (ścieżka elementu albo plik::ścieżka). Domyślnie brak."
-      },
       "verbosity": {
         "type": "string",
         "enum": [

@@ -65,19 +65,19 @@ import { join } from "node:path";
 import type { MailboxStore } from "./supervisor-mailbox.ts";
 import * as team from "./team.ts";
 
-/** Opcje złożenia obsługi zdarzeń. */
+/** Typ dotyczy: opcje złożenia obsługi zdarzeń. */
 interface EventHandlerOptions extends WiringOptions, LoopOptions {
-  /** Początek wiadomości innej sesji rozpoznawany po treści; bez niego tylko znacznik w treści. */
+  /** Pole dotyczy: początek wiadomości innej sesji rozpoznawany po treści; bez niego tylko znacznik w treści. */
   readonly peerPrefix?: string;
-  /** Moduł czuwania nad agentami w tle. */
+  /** Pole dotyczy: moduł czuwania nad agentami w tle. */
   readonly watchAgents?: () => WatchAgents | null;
-  /** Wejście i wyjście procesu hooka. */
+  /** Pole dotyczy: wejście i wyjście procesu hooka. */
   readonly io?: WatchIo;
-  /** Znacznik zakresu sesji dla roli; bez niego odczyt znacznika bieżącego procesu z hosta. */
+  /** Pole dotyczy: znacznik zakresu sesji dla roli; bez niego odczyt znacznika bieżącego procesu z hosta. */
   readonly sessionMarkers?: SessionMarkers;
 }
 
-/** Wynik złożenia: wejście hooka i zależności do sprawdzenia w testach. */
+/** Typ dotyczy: wynik złożenia: wejście hooka i zależności do sprawdzenia w testach. */
 interface EventHandler {
   run(argv: readonly string[]): Promise<number>;
   readonly context: MainContext;
@@ -87,7 +87,7 @@ interface EventHandler {
 /** Ścieżka słownika nazw plików względem katalogu trybów: katalog reguł leży dwa poziomy wyżej. */
 const NAMING_DICTIONARY = ["..", "..", "rules", "file-name-members.tsv"] as const;
 
-/** Wejście i wyjście procesu: standardowe strumienie. */
+/** Funkcja dotyczy: wejście i wyjście procesu: standardowe strumienie. */
 function processIo(): WatchIo {
   return {
     stdout: (text) => void process.stdout.write(text),
@@ -168,7 +168,7 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
     namingCheck: (tool, input) => naming.check(tool, input),
   };
 
-  /** Ścieżka odmowy w zakresie zespołu: zapis poza zakresem i katalogiem tymczasowym. */
+  /** Stała dotyczy: ścieżka odmowy w zakresie zespołu: zapis poza zakresem i katalogiem tymczasowym. */
   const refusalScopeAgent = (event: PyDict): string | null => {
     const scope = team.writeScopeFromEnv(modules.team);
     if (scope.length === 0) return null;
@@ -203,7 +203,7 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
   const subagentIsolated = (): boolean => rt.env["DANACO_SUBAGENT"] === "1";
   const armObserver = (event: PyDict, session: string, store: unknown): void => remember(armObserverSafely(loops, event, session, store as Store));
 
-  /** Zależności obsługi narzędzia związane z kontekstem bieżącego zdarzenia. */
+  /** Stała dotyczy: zależności obsługi narzędzia związane z kontekstem bieżącego zdarzenia. */
   const createHandleDeps = (ctx: EventContext): HandleDeps => {
     const handle: HandlePorts = {
       isSubagent: subagentIsolated,

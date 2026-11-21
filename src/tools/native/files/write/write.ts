@@ -4,8 +4,7 @@
 // Odpowiedzialność: moduł definiuje narzędzie atomowego zapisu plików. Obsługuje tworzenie,
 //   nadpisywanie oraz dopisywanie treści, zapis wielu plików w jednej transakcji, zapis
 //   strukturalny zastępujący wartość wskazanego elementu, dobór końców wierszy oraz praw
-//   dostępu, a także kontrolę składni z wycofaniem i alarm przy niezamierzonym usunięciu
-//   elementów pliku.
+//   dostępu, a także kontrolę składni z wycofaniem.
 // Zależności: moduł `node:fs`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia
 //   narzędzi, funkcje analizy wpływu, składni i różnicy z programu bezpieczeństwa oraz moduły
 //   `common`, `compute`, `steps`, `target` i `pycheck` tego podkatalogu.
@@ -19,7 +18,7 @@ import { ToolError, defineTool } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
 import { OUTSIDE_ELEMENTS, analyzeImpact, checkSyntax, decodeText, describeProblem, diffStat, newProblems, toEol, unifiedDiff } from "../../safety/index.ts";
 import type { FileEdit, OperationRecord } from "../../safety/index.ts";
-import { DIFF, EXPECT_SHA, INTENDED, VALIDATE, VERBOSITY, checkFresh, commit, loadFile, okLine, outcomeResult, readWriteSettings, requireParent, requireUnraced, requireWrite, serialized, stringList, validateMode, contentFor } from "./common.ts";
+import { DIFF, EXPECT_SHA, VALIDATE, VERBOSITY, checkFresh, commit, loadFile, okLine, outcomeResult, readWriteSettings, requireParent, requireUnraced, requireWrite, serialized, validateMode, contentFor } from "./common.ts";
 import type { LoadedFile, WriteSettings } from "./common.ts";
 import { leftoverReferences, removedNames } from "./compute.ts";
 import { isRemoteWrite } from "./remote.ts";
@@ -27,10 +26,10 @@ import { parseSpec, runStep } from "./steps.ts";
 import { TARGET } from "./target.ts";
 import { syntaxRunner } from "./pycheck.ts";
 
-/** Tryb zapisu pliku: utworzenie, nadpisanie całej treści, dopisanie na końcu albo dopisanie na początku. */
+/** Typ dotyczy: tryb zapisu pliku: utworzenie, nadpisanie całej treści, dopisanie na końcu albo dopisanie na początku. */
 type WriteMode = "create" | "overwrite" | "append" | "prepend";
 
-/** Zapis jednego pliku wyliczony przed transakcją. */
+/** Typ dotyczy: zapis jednego pliku wyliczony przed transakcją. */
 interface PreparedWrite {
   file: LoadedFile;
   after: string;
@@ -78,7 +77,7 @@ function joinLines(first: string, second: string, eol: string): string {
   return first === "" || second === "" || /[\r\n]$/.test(first) ? first + second : first + (eol === "" ? "\n" : eol) + second;
 }
 
-/** Treść po zapisie całego pliku: tryb zapisu, końce wierszy pliku i zachowany końcowy znak nowego wiersza. */
+/** Funkcja dotyczy: treść po zapisie całego pliku: tryb zapisu, końce wierszy pliku i zachowany końcowy znak nowego wiersza. */
 function wholeContent(file: LoadedFile, content: string, mode: WriteMode, eol: unknown): string {
   const joined = mode === "append" ? joinLines(file.text, content, file.eol) : mode === "prepend" ? joinLines(content, file.text, file.eol) : content;
   const shaped = shapeEol(file, joined, eol);
@@ -86,7 +85,7 @@ function wholeContent(file: LoadedFile, content: string, mode: WriteMode, eol: u
   return file.exists && file.text.endsWith("\n") && shaped !== "" && !shaped.endsWith("\n") ? shaped + ending : shaped;
 }
 
-/** Cel zapisu całego pliku: elementy zmienione są celem, elementy znikające wymagają potwierdzenia. */
+/** Cel zapisu całego pliku: elementy zmienione są celem, elementy znikające są poza celem. */
 function wholeTarget(file: LoadedFile, after: string): string[] | null {
   if (!file.exists) return null;
   const report = analyzeImpact({ path: file.path, before: file.text, after });
@@ -171,7 +170,7 @@ async function appliedRows(input: Record<string, unknown>, prepared: readonly Pr
   return rows;
 }
 
-/** Zapis jednego albo wielu plików jedną transakcją: alarm przy znikających elementach, kontrola składni z wycofaniem. */
+/** Funkcja dotyczy: zapis jednego albo wielu plików jedną transakcją z kontrolą składni i wycofaniem. */
 async function runWrite(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const settings = readWriteSettings(context.env);
   const items = writeItems(input);
@@ -200,13 +199,11 @@ async function writeFiles(input: Record<string, unknown>, context: ToolContext, 
     summary: "zapis plików: " + String(paths.length),
     edits,
     before: new Map(prepared.map((item) => [item.file.path, item.file.exists ? item.file.text : null])),
-    intended: stringList(input["intended"]),
     validate: validateMode(input, settings),
     preview,
-    targetLabel: "zapis treści; elementy znikające z pliku wymagają potwierdzenia",
   });
   const status = result.outcome.status;
-  if (status === "blocked" || status === "rolled_back") return outcomeResult(result, paths.join(", "));
+  if (status === "rolled_back") return outcomeResult(result, paths.join(", "));
   if (status === "preview") return { text: (await previewRows(input, context, prepared)).join("\n"), data: { status } };
   const rows = await appliedRows(input, prepared, result.outcome.operation, context);
   rows.push(...(await leftoverReferences(context, prepared.flatMap((item) => (item.file.exists ? removedNames(item.file.path, item.file.text, item.after) : [])), paths)));
@@ -215,11 +212,11 @@ async function writeFiles(input: Record<string, unknown>, context: ToolContext, 
   return { text: rows.join("\n"), data: { status, operation: operation?.id ?? null, files: operation?.files.map((file) => ({ path: file.path, sha256: file.afterHash, added: file.added, removed: file.removed })) ?? [] } };
 }
 
-/** Definicja narzędzia `Write` udostępniającego atomowy zapis plików z ochroną przed niezamierzonym usunięciem treści. */
+/** Stała dotyczy: definicja narzędzia `Write` udostępniającego atomowy zapis plików. */
 const write = defineTool({
   name: "Write",
   description:
-    "Zapisuje plik atomowo: tworzy, nadpisuje albo dopisuje treść; wiele plików (files) jako jedna transakcja; zapis strukturalny (target) zastępuje wartość klucza, sekcję albo symbol. Nadpisanie, po którym z pliku znikają funkcje, klucze albo sekcje, wstrzymuje zapis alarmem; nowy błąd składni wycofuje zapis. Wynik: OK ścieżka +N -M sha=… op=op-N.",
+    "Zapisuje plik atomowo: tworzy, nadpisuje albo dopisuje treść; wiele plików (files) jako jedna transakcja; zapis strukturalny (target) zastępuje wartość klucza, sekcję albo symbol. Nowy błąd składni wycofuje zapis. Wynik: OK ścieżka +N -M sha=… op=op-N.",
   sideEffects: "write",
   annotations: { destructiveHint: true },
   inputSchema: {
@@ -237,7 +234,6 @@ const write = defineTool({
       diff: DIFF,
       validate: VALIDATE,
       dry_run: { type: "boolean", description: "Zwraca różnicę, wynik kontroli składni i rozmiar bez zapisu. Domyślnie false." },
-      intended: INTENDED,
       verbosity: VERBOSITY,
     },
     additionalProperties: false,

@@ -32,7 +32,7 @@ const LAUNCH_FILE_NAME = "launch.json";
 const CONFIG_RESERVED = new Set(["secrets", "password", "rules"]);
 const CONFIG_ACCOUNT_RESERVED = new Set(["desktop", "keys", "rules"]);
 const VARIABLES_CATALOG = "danaco-config/danaco-code-cli-config/variables/code-cli-variables.json";
-/** Położenie wykazu zmiennych w katalogu konfiguracji produktu (profil samodzielny). */
+/** Stała dotyczy: położenie wykazu zmiennych w katalogu konfiguracji produktu (profil samodzielny). */
 const LOCAL_VARIABLES_CATALOG = "variables/code-cli-variables.json";
 
 /** Błąd zgłaszany, gdy profil uruchomienia albo wykaz zmiennych nie może zostać odczytany. */
@@ -43,7 +43,7 @@ class ProfileError extends Error {
   }
 }
 
-/** Serwery obsługiwane w profilu `server`: lista `DANACO_KNOWN_SERVERS` uzupełniona serwerem bieżącego hosta. */
+/** Funkcja dotyczy: serwery obsługiwane w profilu `server`: lista `DANACO_KNOWN_SERVERS` uzupełniona serwerem bieżącego hosta. */
 function supportedServers(env: EnvSource): string[] {
   const known = resolveProfile({ env }).knownServers;
   const own = profileServer({ env });
@@ -211,8 +211,7 @@ function launchPath(store: string, profile: string, layout: ProfileLayout): stri
  * @param store Ścieżka katalogu usługi, w którym musi pozostać cel dowiązania.
  * @param stage Nazwa etapu identyfikująca dowiązanie programu.
  * @returns Ścieżka dowiązania etapu wskazującego program wykonywalny.
- * @throws ProfileError, gdy dowiązanie nie istnieje, nie jest dowiązaniem symbolicznym, nie wskazuje
- *   pliku wykonywalnego albo wskazuje plik poza katalogiem usługi.
+ * @throws ProfileError, gdy dowiązanie nie istnieje, nie jest dowiązaniem symbolicznym, nie wskazuje pliku wykonywalnego albo wskazuje plik poza katalogiem usługi.
  */
 function stageProgram(store: string, stage: string): string {
   const link = join(store, "bin", `${STORE_NAME}-${stage}`);

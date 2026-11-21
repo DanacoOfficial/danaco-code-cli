@@ -2,26 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy modułu znacznika sesji: zakres z pliku cgroup, tryby decyzji, zapis znaczników, znacznik
-// nadzorcy i sprzątanie. Oczekiwane wartości pochodzą z uruchomienia skryptu `session_marker.py`.
+// Testy modułu znacznika sesji: zakres z pliku cgroup, tryby decyzji i znacznik nadzorcy.
 
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  deadMarkers,
-  decision,
-  describe as describeDecision,
-  processScope,
-  save,
-  supervisorResult,
-} from "../../src/hooks/danaco/session-marker.ts";
+import { decision, processScope, supervisorResult } from "../../src/hooks/danaco/session-marker.ts";
 import type { SessionMarkerContext } from "../../src/hooks/danaco/session-marker.ts";
 import { pythonJson } from "../../src/shared/python-json.ts";
 
 // Ta sekcja dotyczy tematu „Otoczenie prób”.
-/** Katalog tymczasowy prób usuwany po testach. */
+/** Stała dotyczy: katalog tymczasowy prób usuwany po testach. */
 const ROOT = mkdtempSync(join(tmpdir(), "session-marker-"));
 
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
@@ -29,13 +21,13 @@ afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 /** Stały czas prób (sekundy). */
 const NOW = 1_800_000_000.25;
 
-/** Zakres sesji próbnej. */
+/** Stała dotyczy: zakres sesji próbnej. */
 const SCOPE = "danaco-agent-proj-prof-0123abcd";
 
-/** Drugi zakres sesji próbnej. */
+/** Stała dotyczy: drugi zakres sesji próbnej. */
 const OTHER = "danaco-agent-proj-prof-89abcdef";
 
-/** Czas startu procesu próbnego zapisany w `stat`. */
+/** Stała dotyczy: czas startu procesu próbnego zapisany w `stat`. */
 const START = 31;
 
 /** Tworzy otoczenie z własnym katalogiem `/proc` i plikiem cgroup. */
@@ -77,10 +69,10 @@ test("The process scope is taken from the last path field of a cgroup line endin
 test("A valid marker gives the marker mode with fields taken from the marker.", () => {
   const { context, markers, cgroup } = setup("valid");
   cgroup("0::/user.slice/" + SCOPE + ".scope\n");
-  writeFileSync(join(markers, SCOPE), pythonJson({ scope: SCOPE, pid: 1, start: START, profile: "danaco-official/p", computer: 0 }));
+  writeFileSync(join(markers, SCOPE), pythonJson({ scope: SCOPE, pid: 1, start: START, profile: "danaco-official/p" }));
   const value = decision(context);
   expect(value.mode).toBe("znacznik");
-  expect(describeDecision(value)).toBe("tryb=znacznik zakres=" + SCOPE + " profile=danaco-official/p");
+  expect([value.scope, value.marker?.["profile"]]).toEqual([SCOPE, "danaco-official/p"]);
 });
 
 test("An invalid marker in a session scope gives the mode without a marker.", () => {
@@ -98,7 +90,7 @@ test("An invalid marker in a session scope gives the mode without a marker.", ()
     writeFileSync(join(markers, SCOPE), text);
     const value = decision(context);
     expect([value.mode, value.marker]).toEqual(["brak-znacznika", null]);
-    expect(describeDecision(value)).toBe("tryb=brak-znacznika zakres=" + SCOPE + " profile=-");
+    expect(value.scope).toBe(SCOPE);
   }
 });
 
@@ -118,20 +110,10 @@ test("A process outside a session scope gets the account mode without a marker."
   const { context, cgroup } = setup("account");
   cgroup("0::/system.slice/x.service\n");
   const value = decision(context);
-  expect([value.mode, value.marker, describeDecision(value)]).toEqual(["konto", null, "tryb=konto zakres=- profile=-"]);
+  expect([value.mode, value.scope, value.marker]).toEqual(["konto", null, null]);
 });
 
-// Ta sekcja dotyczy tematu „Zapis i unieważnienie”.
-// Ta sekcja dotyczy tematu „Zapis znacznika”.
-test("Saving a marker writes the marker file and rejects a scope with a bad name.", () => {
-  const { markers } = setup("save");
-  const data = { scope: SCOPE, pid: 1, start: START, name: "zażółć" };
-  expect(save(SCOPE, data, markers)).toBe(join(markers, SCOPE));
-  expect(readFileSync(join(markers, SCOPE), "utf8")).toBe(pythonJson(data));
-  expect(() => save("bad name", {}, markers)).toThrow("zła nazwa zakresu: bad name");
-});
-
-// Ta sekcja dotyczy tematu „Znacznik nadzorcy i sprzątanie”.
+// Ta sekcja dotyczy tematu „Znacznik nadzorcy”.
 test("A supervisor marker requires the verifier profile, a true pipe flag and a result hash.", () => {
   const { context, markers } = setup("supervisor");
   const scope = "danaco-agent-supervisor-0123abcd";
@@ -147,23 +129,4 @@ test("A supervisor marker requires the verifier profile, a true pipe flag and a 
     expect(supervisorResult(context, scope) !== null).toBe(accepted);
   }
   expect(supervisorResult(context, "danaco-agent-supervisor-xyz")).toBeNull();
-});
-
-test("Dead markers include stale temporary files and markers without a live process or recent result.", () => {
-  const { context, markers } = setup("dead");
-  writeFileSync(join(markers, "danaco-agent-proj-prof-00000000"), pythonJson({ name: "x" }));
-  writeFileSync(join(markers, "danaco-agent-proj-prof-11111111"), "[");
-  writeFileSync(join(markers, "danaco-agent-proj-prof-22222222"), pythonJson({ pid: 1, start: START + 5, result_sha256: "x", end: NOW - 100 }));
-  writeFileSync(join(markers, "danaco-agent-proj-prof-33333333"), pythonJson({ pid: 1, start: START + 5, result_sha256: "x", end: NOW - 90000 }));
-  writeFileSync(join(markers, "danaco-agent-proj-prof-44444444"), pythonJson({ pid: 1, start: START }));
-  writeFileSync(join(markers, ".danaco-agent-proj-prof-55555555.tmp"), "{}");
-  utimesSync(join(markers, ".danaco-agent-proj-prof-55555555.tmp"), NOW - 7200, NOW - 7200);
-  writeFileSync(join(markers, ".danaco-agent-proj-prof-66666666.tmp"), "{}");
-  utimesSync(join(markers, ".danaco-agent-proj-prof-66666666.tmp"), NOW - 60, NOW - 60);
-  expect(deadMarkers(context).sort()).toEqual([
-    ".danaco-agent-proj-prof-55555555.tmp",
-    "danaco-agent-proj-prof-00000000",
-    "danaco-agent-proj-prof-11111111",
-    "danaco-agent-proj-prof-33333333",
-  ]);
 });

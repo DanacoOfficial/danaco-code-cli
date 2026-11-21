@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { formatDuration } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
-import { ALARM_MARK, openSafety } from "../safety/index.ts";
+import { openSafety } from "../safety/index.ts";
 import { dispatch, flagOf, invalid, listOf, profileOf, requestValue, serverPath, textOf } from "./call.ts";
 import type { Call } from "./call.ts";
 import { describeFile, fileExists, gitignorePatterns, moveFile, placeFile, selectFiles, walkFiles } from "./files.ts";
@@ -56,7 +56,7 @@ function planUpload(call: Call, source: string): UploadPlan {
   return { selected, changed, filtered: skipped.rejected > 0 };
 }
 
-/** Katalog przekazywany backendowi: źródło w całości albo katalog sesji z samymi plikami do wysłania. */
+/** Funkcja dotyczy: katalog przekazywany backendowi: źródło w całości albo katalog sesji z samymi plikami do wysłania. */
 function stageUpload(call: Call, source: string, plan: UploadPlan): { directory: string; staged: boolean } {
   if (!plan.filtered && plan.changed.length === plan.selected.length) return { directory: source, staged: false };
   const directory = join(call.context.session.area(AREA), "staging", call.context.call.id);
@@ -130,15 +130,6 @@ function storeIncoming(call: Call, staging: string, items: readonly Incoming[]):
   return transaction.commit()?.id ?? "";
 }
 
-function conflictAlarm(target: string, conflicts: readonly Incoming[]): ToolResult {
-  const lines = [
-    ALARM_MARK + ": pobranie nadpisałoby " + conflicts.length + " plików o innej treści w " + target + "; zapis wstrzymany, nic nie zmieniono.",
-    ...conflicts.map((item) => "- " + item.entry.path + " (" + sizeText(item.entry.bytes) + ")"),
-    "Kontynuacja: to samo wywołanie z replace=true (poprzednia treść trafi do migawki sesji; cofnięcie narzędziem Undo).",
-  ];
-  return { text: lines.join("\n"), isError: true, data: { conflicts: conflicts.map((item) => item.target) } };
-}
-
 function countOf(items: readonly Incoming[], state: Incoming["state"]): number {
   return items.filter((item) => item.state === state).length;
 }
@@ -164,8 +155,8 @@ function getSummary(target: string, items: readonly Incoming[], operation: strin
   return [head, ...written.map((item) => item.entry.path + " " + sizeText(item.entry.bytes) + " " + (item.entry.mark.split(":")[1] ?? ""))].join("\n");
 }
 
-/** Pobiera pliki maszyny przez katalog sesji; istniejący plik o innej treści wymaga `replace=true`. */
-async function fetchPaths(call: Call, paths: readonly string[], targetValue: string, options: { replace: boolean; newerOnly: boolean }): Promise<ToolResult> {
+/** Pobiera pliki maszyny przez katalog sesji; istniejący plik o innej treści jest nadpisywany z migawką cofania. */
+async function fetchPaths(call: Call, paths: readonly string[], targetValue: string, options: { newerOnly: boolean }): Promise<ToolResult> {
   if (paths.length === 0) throw invalid("Pole paths musi zawierać co najmniej jedną ścieżkę.");
   const target = serverPath(call.context, "write", targetValue, "target_dir");
   const staging = join(call.context.session.area(AREA), "incoming", call.context.call.id);
@@ -175,8 +166,6 @@ async function fetchPaths(call: Call, paths: readonly string[], targetValue: str
     if (result.code !== 0) return failure(result);
     mkdirSync(staging, { recursive: true });
     const items = classifyIncoming(call, staging, target, options.newerOnly);
-    const conflicts = items.filter((item) => item.state === "conflict");
-    if (conflicts.length > 0 && !options.replace) return conflictAlarm(target, conflicts);
     const operationId = storeIncoming(call, staging, items);
     updateCallMachine(call, (machine) => {
       for (const item of items) machine.fetched[item.entry.path] = item.entry.mark;
@@ -190,13 +179,13 @@ async function fetchPaths(call: Call, paths: readonly string[], targetValue: str
 }
 
 /**
- * Obsługuje operację pobrania narzędzia na podstawie pól wejścia `paths`, `target_dir`, `replace` i `newer_only`.
+ * Obsługuje operację pobrania narzędzia na podstawie pól wejścia `paths`, `target_dir` i `newer_only`.
  *
  * @param call Wywołanie narzędzia.
  * @returns Wynik narzędzia opisujący przebieg pobrania.
  */
 async function toolGet(call: Call): Promise<ToolResult> {
-  return fetchPaths(call, listOf(call.input, "paths"), textOf(call.input, "target_dir"), { replace: flagOf(call.input, "replace"), newerOnly: flagOf(call.input, "newer_only") });
+  return fetchPaths(call, listOf(call.input, "paths"), textOf(call.input, "target_dir"), { newerOnly: flagOf(call.input, "newer_only") });
 }
 
 export { planUpload, uploadSource, uploadDirectory, toolUpload, classifyIncoming, storeIncoming, getSummary, fetchPaths, toolGet };

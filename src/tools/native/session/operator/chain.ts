@@ -13,7 +13,7 @@ import { isRecord, numberOf, textOf } from "./common.ts";
 
 /** Skrót początkowy łańcucha; reguła skrótu pochodzi z rdzenia (`auditDigest`), bez własnej kopii. */
 const GENESIS = AUDIT_GENESIS;
-/** Dopuszczalne cofnięcie czasu między kolejnymi wpisami (zapis z kilku procesów). */
+/** Stała dotyczy: dopuszczalne cofnięcie czasu między kolejnymi wpisami (zapis z kilku procesów). */
 const CLOCK_TOLERANCE_MS = 2000;
 
 /** Wpis dziennika audytu po rozbiorze; `record` jest pusty, gdy wiersz jest nieczytelny. */
@@ -29,17 +29,17 @@ interface AuditEntry {
   record: Record<string, unknown>;
 }
 
-/** Przyczyna przerwania łańcucha: wiersz nieczytelny, niezgodny skrót poprzednika albo zmieniona treść wpisu. */
+/** Typ dotyczy: przyczyna przerwania łańcucha: wiersz nieczytelny, niezgodny skrót poprzednika albo zmieniona treść wpisu. */
 type BreakReason = "unreadable" | "previous" | "content";
 
-/** Przerwanie łańcucha skrótów: wiersz, numer wpisu i przyczyna. */
+/** Typ dotyczy: przerwanie łańcucha skrótów: wiersz, numer wpisu i przyczyna. */
 interface ChainBreak {
   line: number;
   seq: number;
   reason: BreakReason;
 }
 
-/** Rodzaj anomalii dziennika audytu, na przykład przerwanie łańcucha albo niezgodność kotwicy. */
+/** Typ dotyczy: rodzaj anomalii dziennika audytu, na przykład przerwanie łańcucha albo niezgodność kotwicy. */
 type AnomalyKind =
   | "chain_break"
   | "anchor_mismatch"
@@ -54,7 +54,7 @@ type AnomalyKind =
   | "repeated_rejection"
   | "limits_changed";
 
-/** Anomalia dziennika audytu: rodzaj, waga i opis. */
+/** Typ dotyczy: anomalia dziennika audytu: rodzaj, waga i opis. */
 interface Anomaly {
   kind: AnomalyKind;
   severity: "high" | "medium" | "low";
@@ -62,14 +62,14 @@ interface Anomaly {
   detail: string;
 }
 
-/** Odmowa zapisana w dzienniku audytu: numer wpisu, czas i pozostałe dane odmowy. */
+/** Typ dotyczy: odmowa zapisana w dzienniku audytu: numer wpisu, czas i pozostałe dane odmowy. */
 interface Denial {
   seq: number;
   ts: string;
   at: number;
   tool: string;
   work: string;
-  /** Rodzaj odmowy: `reject` (rdzeń), `path` (strażnica ścieżek), `decision` (bramka albo hook), `alarm`. */
+  /** Pole dotyczy: rodzaj odmowy: `reject` (rdzeń), `path` (strażnica ścieżek), `decision` (bramka albo hook), `alarm`. */
   kind: "reject" | "path" | "decision" | "alarm";
   code: string;
   input: string;
@@ -83,14 +83,14 @@ interface Anchor {
   at: string;
 }
 
-/** Wynik kontroli łańcucha skrótów: znacznik poprawności, wpisy i wykryte przerwania. */
+/** Typ dotyczy: wynik kontroli łańcucha skrótów: znacznik poprawności, wpisy i wykryte przerwania. */
 interface ChainReport {
   ok: boolean;
   entries: AuditEntry[];
   breaks: ChainBreak[];
 }
 
-/** Opcje wykrywania anomalii: identyfikator sesji, zadania wciąż aktywne i pozostałe parametry. */
+/** Typ dotyczy: opcje wykrywania anomalii: identyfikator sesji, zadania wciąż aktywne i pozostałe parametry. */
 interface AnomalyOptions {
   sessionId: string;
   /** Zadania nadal działające albo oczekujące; brak ich wpisu końcowego nie jest anomalią. */
@@ -101,7 +101,7 @@ interface AnomalyOptions {
   repeatCount: number;
 }
 
-/** Etykiety przyczyn przerwania łańcucha skrótów. */
+/** Stała dotyczy: etykiety przyczyn przerwania łańcucha skrótów. */
 const BREAK_LABEL: Record<BreakReason, string> = {
   unreadable: "wiersz nieczytelny",
   previous: "skrót poprzednika niezgodny (wpis usunięty, wstawiony albo przestawiony)",

@@ -7,7 +7,7 @@
 
 import { expect, test } from "bun:test";
 import { ConsentLedger } from "../../src/permissions/consent.ts";
-import { ASKS_IN_WORK, isOperatorTarget, nativeCallFacts } from "../../src/permissions/native-calls.ts";
+import { ASKS_IN_WORK, nativeCallFacts } from "../../src/permissions/native-calls.ts";
 import { formerToolNames, isNativeToolName, nativeProgramName, nativeToolName, renameInput } from "../../src/permissions/native-names.ts";
 import { tools } from "../../src/tools/native/index.ts";
 
@@ -59,12 +59,6 @@ test("native-calls: every listed self-asking call names a native tool and one of
     const tool = definition(name);
     for (const command of commands) expect(command === "*" || Object.hasOwn(tool.commands?.entries ?? {}, command)).toBe(true);
   }
-});
-
-test("native-calls: operator targets are recognised", () => {
-  expect(isOperatorTarget("operator:pause all")).toBe(true);
-  expect(isOperatorTarget("pause all")).toBe(false);
-  expect(isOperatorTarget(undefined)).toBe(false);
 });
 
 test("consent: a request is visible while it waits for the operator and leaves the ledger when settled", () => {

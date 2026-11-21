@@ -13,7 +13,7 @@ import { originByPromptId } from "../../src/hooks/danaco/transcript.ts";
 import { pythonJson } from "../../src/shared/python-json.ts";
 
 // Ta sekcja dotyczy tematu „Katalog prób”.
-/** Katalog tymczasowy prób usuwany po testach. */
+/** Stała dotyczy: katalog tymczasowy prób usuwany po testach. */
 const ROOT = mkdtempSync(join(tmpdir(), "transcript-"));
 
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));

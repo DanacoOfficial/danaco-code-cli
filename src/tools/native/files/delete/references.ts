@@ -4,7 +4,7 @@
 // Odpowiedzialność: moduł prowadzi kontrolę kompletności usunięcia: wyszukuje odwołania do
 //   usuwanych plików i katalogów pozostające w plikach nieobjętych usunięciem, rozpoznaje
 //   wiersze importu wskazujące usuwany moduł lub katalog, obejmuje kontrolą pliki modułów
-//   wewnątrz usuwanych katalogów oraz składa grupy alarmu i zwięzły wykaz pozostawionych odwołań.
+//   wewnątrz usuwanych katalogów oraz składa zwięzły wykaz pozostawionych odwołań.
 // Zależności: moduły `node:fs` i `node:path`, typ kontekstu oraz funkcje i typy analizy odwołań
 //   z sektora rdzenia narzędzi i programu bezpieczeństwa oraz moduł `targets` tego podkatalogu.
 // Autor: Danaco Official — Danaco Agent.
@@ -16,21 +16,21 @@ import { existsSync, readdirSync } from "node:fs";
 import type { Dirent } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import type { ToolContext } from "../../core/index.ts";
-import { candidateFiles, contextRunner, findReferences, formatReferences, unconfirmedItems } from "../../safety/index.ts";
-import type { AlarmGroup, ImpactItem, Reference, ReferenceCategory, ReferenceReport } from "../../safety/index.ts";
+import { candidateFiles, contextRunner, findReferences, formatReferences } from "../../safety/index.ts";
+import type { Reference, ReferenceCategory, ReferenceReport } from "../../safety/index.ts";
 import { contains } from "./targets.ts";
 import type { Target } from "./targets.ts";
 
-/** Pozostawione odwołania do jednej usuwanej pozycji. */
+/** Typ dotyczy: pozostawione odwołania do jednej usuwanej pozycji. */
 interface Leftover {
   target: string;
   report: ReferenceReport;
 }
 
-/** Podsumowanie kontroli kompletności: pozostawione odwołania oraz liczba pozycji pominiętych po przekroczeniu limitu. */
+/** Typ dotyczy: podsumowanie kontroli kompletności: pozostawione odwołania oraz liczba pozycji pominiętych po przekroczeniu limitu. */
 interface LeftoverSummary {
   leftovers: Leftover[];
-  /** Liczba pozycji pominiętych w kontroli po przekroczeniu limitu Operatora. */
+  /** Pole dotyczy: liczba pozycji pominiętych w kontroli po przekroczeniu limitu Operatora. */
   unchecked: number;
 }
 
@@ -52,7 +52,7 @@ interface Lookup {
 }
 
 /**
- * Nazwy wyszukiwane dla pozycji: nazwa modułu bez rozszerzenia dla plików kodu, w pozostałych przypadkach pełna nazwa.
+ * Funkcja dotyczy: nazwy wyszukiwane dla pozycji: nazwa modułu bez rozszerzenia dla plików kodu, w pozostałych przypadkach pełna nazwa.
  * Moduł o nazwie pospolitej albo krótszej niż trzy znaki jest dodatkowo wyszukiwany nazwą modułu w trybie ścisłym,
  * a plik wejściowy katalogu (`index`, `__init__`, `mod`) także nazwą katalogu, bo import zwykle nie zawiera rozszerzenia.
  */
@@ -66,7 +66,7 @@ function lookups(target: Target): Lookup[] {
   return [{ name, strict: false }, { name: stem, strict: true }, ...(INDEX_STEMS.has(stem.toLowerCase()) && parent !== "" ? [{ name: parent, strict: true }] : [])];
 }
 
-/** Pierwsza nazwa wyszukiwana dla pozycji. */
+/** Funkcja dotyczy: pierwsza nazwa wyszukiwana dla pozycji. */
 function searchName(target: Target): string {
   return lookups(target)[0]?.name ?? basename(target.path);
 }
@@ -88,7 +88,7 @@ function specifierHits(specifier: string, from: string, target: Target, stem: st
   return plain.endsWith(parent + "/" + stem) || (entry && (plain === parent || plain.endsWith("/" + parent)));
 }
 
-/** Import zapisany nazwami członów bez cudzysłowów (`from pkg import io`, `import pkg.io`, `from . import io`, `mod io;`). */
+/** Funkcja dotyczy: import zapisany nazwami członów bez cudzysłowów (`from pkg import io`, `import pkg.io`, `from . import io`, `mod io;`). */
 function dottedHits(text: string, from: string, target: Target, stem: string): boolean {
   const directory = dirname(target.path);
   const parent = escaped(basename(directory));
@@ -130,7 +130,7 @@ function filtered(report: ReferenceReport, references: Reference[], label: strin
   return { name: label, references, counts, total: references.length, truncated: report.truncated, filesScanned: report.filesScanned };
 }
 
-/** Najbliższy katalog nadrzędny z repozytorium git; bez repozytorium katalog roboczy. */
+/** Funkcja dotyczy: najbliższy katalog nadrzędny z repozytorium git; bez repozytorium katalog roboczy. */
 function projectRoot(start: string, fallback: string): string {
   let current = start;
   for (let level = 0; level < ROOT_LEVELS_MAX; level += 1) {
@@ -150,7 +150,7 @@ function entriesOf(directory: string): Dirent[] {
   }
 }
 
-/** Pliki modułów wewnątrz usuwanego katalogu (bez katalogów zależności i danych repozytorium), najwyżej `INNER_SCAN_MAX` wpisów. */
+/** Funkcja dotyczy: pliki modułów wewnątrz usuwanego katalogu (bez katalogów zależności i danych repozytorium), najwyżej `INNER_SCAN_MAX` wpisów. */
 function innerModules(directory: string): Target[] {
   const found: Target[] = [];
   const pending = [directory];
@@ -167,7 +167,7 @@ function innerModules(directory: string): Target[] {
   return found.sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
-/** Pozycje objęte kontrolą: pozycje planu, a po nich pliki modułów z usuwanych katalogów; razem najwyżej limit Operatora. */
+/** Funkcja dotyczy: pozycje objęte kontrolą: pozycje planu, a po nich pliki modułów z usuwanych katalogów; razem najwyżej limit Operatora. */
 function checkedTargets(targets: readonly Target[], limit: number): { checked: Target[]; unchecked: number } {
   const inner = targets.filter((target) => target.kind === "directory").flatMap((target) => innerModules(target.path));
   const all = [...targets, ...inner.filter((item) => !targets.some((target) => target.path === item.path))];
@@ -198,24 +198,7 @@ async function leftoverReferences(context: ToolContext, targets: readonly Target
   return { leftovers, unchecked };
 }
 
-/** Grupy alarmu: dla każdej usuwanej pozycji pliki, w których zostają odwołania; nazwą potwierdzenia jest ścieżka pliku względem korzenia. */
-function referenceGroups(leftovers: readonly Leftover[], root: string, intended: readonly string[]): AlarmGroup[] {
-  const groups: AlarmGroup[] = [];
-  for (const leftover of leftovers) {
-    const byFile = new Map<string, ImpactItem>();
-    for (const reference of leftover.report.references) {
-      const path = relative(root, reference.path) || reference.path;
-      const item = byFile.get(path);
-      if (item === undefined) byFile.set(path, { path, kind: "odwołanie w", line: reference.line, endLine: reference.line, effect: "reference", weight: 1 });
-      else item.weight += 1;
-    }
-    const items = unconfirmedItems(leftover.target, [...byFile.values()], intended);
-    if (items.length > 0) groups.push({ file: leftover.target, items });
-  }
-  return groups;
-}
-
-/** Zwięzły wykaz pozostawionych odwołań do wyniku i podglądu. */
+/** Funkcja dotyczy: zwięzły wykaz pozostawionych odwołań do wyniku i podglądu. */
 function describeLeftovers(summary: LeftoverSummary, checked: boolean, perTarget: number): string[] {
   if (!checked) return ["Kontrola kompletności: wyłączona."];
   const lines = summary.leftovers.length === 0 ? ["Kontrola kompletności: brak pozostałych odwołań do usuwanych pozycji."] : summary.leftovers.map((leftover) => formatReferences(leftover.report, perTarget));
@@ -223,7 +206,7 @@ function describeLeftovers(summary: LeftoverSummary, checked: boolean, perTarget
   return lines;
 }
 
-export { leftoverReferences, referenceGroups, describeLeftovers, projectRoot, searchName };
+export { leftoverReferences, describeLeftovers, projectRoot, searchName };
 export type { Leftover, LeftoverSummary };
 
 // -----------------------------------------------------------------------------

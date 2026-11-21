@@ -14,14 +14,14 @@
 // -----------------------------------------------------------------------------
 
 import { resolve } from "node:path";
-import { Executor, ToolRegistry, errorText, launchedByTool } from "../core/index.ts";
+import { Executor, ToolRegistry, errorText } from "../core/index.ts";
 import type { DeliveryChannel, DeliveryEvent, EnvSource, ResultEvent } from "../core/index.ts";
 import { mediaRead } from "./read.ts";
 import type { VoiceAgentPort } from "./ports.ts";
 import { AREA, SERVICES } from "./settings.ts";
 import { mediaVoice } from "./voice.ts";
 
-/** Tekst pomocy użycia wypisywany po żądaniu pomocy albo po błędnym użyciu polecenia. */
+/** Stała dotyczy: tekst pomocy użycia wypisywany po żądaniu pomocy albo po błędnym użyciu polecenia. */
 const USAGE = [
   "Użycie: bun native/media/cli.ts [opcje] <polecenie> [argument]",
   "",
@@ -36,11 +36,11 @@ const USAGE = [
   "Sesję wskazuje --session albo zmienna DANACO_SESSION. Polecenia listen, talk i stop wymagają terminala Operatora.",
 ].join("\n");
 
-/** Polecenia odczytu plików kierowane do narzędzia odczytu mediów. */
+/** Stała dotyczy: polecenia odczytu plików kierowane do narzędzia odczytu mediów. */
 const READ_COMMANDS: readonly string[] = ["info", "ocr", "image", "audio", "video"];
-/** Polecenia interakcji głosowej kierowane do narzędzia głosowego. */
+/** Stała dotyczy: polecenia interakcji głosowej kierowane do narzędzia głosowego. */
 const VOICE_COMMANDS: readonly string[] = ["listen", "speak", "talk", "voices", "status", "stop"];
-/** Polecenia wymagające terminala Operatora. */
+/** Stała dotyczy: polecenia wymagające terminala Operatora. */
 const OPERATOR_COMMANDS: readonly string[] = ["listen", "talk", "stop"];
 /** Opcja wiersza poleceń i parametr narzędzia, do którego trafia jej wartość. */
 const VALUE_OPTIONS: Record<string, string> = {
@@ -49,11 +49,11 @@ const VALUE_OPTIONS: Record<string, string> = {
 };
 /** Nazwy parametrów narzędzia, których wartości są interpretowane jako liczby. */
 const NUMERIC: readonly string[] = ["rate", "dpi", "interval_s", "max_frames", "start_s", "end_s", "max_chars"];
-/** Limit liczby znaków wyniku zwracanego przez interfejs wiersza poleceń. */
+/** Stała dotyczy: limit liczby znaków wyniku zwracanego przez interfejs wiersza poleceń. */
 const CLI_LIMIT = 200_000;
 
 /**
- * Kanały wejścia i wyjścia interfejsu wiersza poleceń. Pola udostępniają zmienne środowiskowe,
+ * Typ dotyczy: kanały wejścia i wyjścia interfejsu wiersza poleceń. Pola udostępniają zmienne środowiskowe,
  * znacznik trybu interaktywnego, zapis na wyjście standardowe i diagnostyczne, odczyt wejścia
  * standardowego oraz opcjonalny zestaw interfejsów podstawianych w miejsce domyślnych.
  */
@@ -63,12 +63,12 @@ interface CliIo {
   out(text: string): void;
   err(text: string): void;
   input(): Promise<string>;
-  /** Interfejsy podstawiane w miejsce domyślnych. */
+  /** Pole dotyczy: interfejsy podstawiane w miejsce domyślnych. */
   services?: Record<string, unknown>;
 }
 
 /**
- * Wynik przetworzenia argumentów wiersza poleceń. Pola zawierają nazwę polecenia, argumenty
+ * Typ dotyczy: wynik przetworzenia argumentów wiersza poleceń. Pola zawierają nazwę polecenia, argumenty
  * pozycyjne, wartości opcji, znacznik użycia pamięci podręcznej oraz znacznik żądania pomocy.
  */
 interface Parsed {
@@ -79,7 +79,7 @@ interface Parsed {
   help: boolean;
 }
 
-/** Błąd błędnego użycia interfejsu wiersza poleceń, skutkujący kodem zakończenia użycia. */
+/** Klasa dotyczy: błąd błędnego użycia interfejsu wiersza poleceń, skutkujący kodem zakończenia użycia. */
 class UsageError extends Error {}
 
 /**
@@ -229,7 +229,7 @@ async function main(argv: readonly string[], io: CliIo): Promise<number> {
 function processIo(): CliIo {
   return {
     env: process.env,
-    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true) && !launchedByTool(),
+    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true),
     out: (text) => void process.stdout.write(text + "\n"),
     err: (text) => void process.stderr.write(text + "\n"),
     input: () => Bun.stdin.text(),

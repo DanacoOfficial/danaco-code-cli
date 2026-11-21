@@ -30,38 +30,38 @@ import { AttributeFailure } from "./state.ts";
 import { PythonFloat, isPyDict, pyNumber, pyStr, pyTruthy, pythonDumps, pythonDumpsIndented, setKey } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
-/** Wersja formatu eksportu. */
+/** Stała dotyczy: wersja formatu eksportu. */
 const VERSION = 1;
 
 /** Położenie domyślnego katalogu eksportu względem katalogu podręcznego; `off` w zmiennej wyłącza eksport. */
 const SYSTEM_RELATIVE_DIRECTORY = "system/work-decisions";
 
-/** Grupa DECISIONS: katalog eksportu. */
+/** Stała dotyczy: grupa DECISIONS: katalog eksportu. */
 const DECISIONS = defineGroup("DECISIONS", { DIR: { kind: "optional" } });
 
-/** Liczba rozstrzygniętych spraw w eksporcie. */
+/** Stała dotyczy: liczba rozstrzygniętych spraw w eksporcie. */
 const RESOLVED_LIMIT = 20;
 
-/** Prawa plików eksportu. */
+/** Stała dotyczy: prawa plików eksportu. */
 const PERMISSIONS_FILE = 0o640;
 
-/** Rodzaje spraw. */
+/** Stała dotyczy: rodzaje spraw. */
 const KINDS: readonly string[] = ["plan", "point-acceptance", "point-escalated", "verifier-unavailable", "supervisor-question",
   "supervisor-escalation", "limit", "loop", "resume"];
 
-/** Stany punktów uznane za zakończone (moduł `evidence`). */
+/** Stała dotyczy: stany punktów uznane za zakończone (moduł `evidence`). */
 const STATES_FINISHED: readonly string[] = ["zaliczony", "zaakceptowany"];
 
-/** Słowa wskazujące zmianę nieodwracalną. */
+/** Stała dotyczy: słowa wskazujące zmianę nieodwracalną. */
 const IRREVERSIBLE = pythonRegex("wdro[żz]|usun|usuń|push|migrac|klucz|płatno|platno|produkcj", { ignoreCase: true });
 
-/** Źródło sprawy z innego modułu trybów. */
+/** Typ dotyczy: źródło sprawy z innego modułu trybów. */
 interface IssueSource<T> {
   readonly ID_ISSUES: string;
   issue(argument: T): PyDict | null;
 }
 
-/** Zależności listy spraw: komunikaty, środowisko, proces, zegar i źródła spraw. */
+/** Typ dotyczy: zależności listy spraw: komunikaty, środowisko, proces, zegar i źródła spraw. */
 interface DecisionDeps {
   readonly messages: HookMessages;
   readonly env: EnvSource;
@@ -72,7 +72,7 @@ interface DecisionDeps {
   readonly resume: IssueSource<string>;
 }
 
-/** Błąd odpowiadający KeyError Pythona. */
+/** Klasa dotyczy: błąd odpowiadający KeyError Pythona. */
 class PythonKeyError extends Error {
   override name = "KeyError";
 }
@@ -84,7 +84,7 @@ function need(target: PyValue | undefined, key: string): PyValue {
   return target[key] as PyValue;
 }
 
-/** Wartość klucza słownika albo undefined. */
+/** Funkcja dotyczy: wartość klucza słownika albo undefined. */
 function pick(target: PyValue | undefined, key: string): PyValue | undefined {
   if (!isPyDict(target)) throw new AttributeFailure("object has no attribute 'get'");
   return Object.hasOwn(target, key) ? target[key] : undefined;
@@ -105,25 +105,25 @@ function say(deps: DecisionDeps, key: string, values: Record<string, PyValue | u
   return deps.messages.text(key, converted);
 }
 
-/** Aktywny dowód w pojemniku `praca` albo `agenci`. */
+/** Funkcja dotyczy: aktywny dowód w pojemniku `praca` albo `agenci`. */
 function activeEvidence(container: PyValue | undefined): PyDict | null {
   const evidence = pick(container, "dowod");
   return isPyDict(evidence) && pyTruthy(evidence["aktywny"]) ? evidence : null;
 }
 
-/** Aktywny dowód stanu sesji: najpierw tryb pracy, potem agenci. */
+/** Funkcja dotyczy: aktywny dowód stanu sesji: najpierw tryb pracy, potem agenci. */
 function stateEvidence(state: PyDict): PyDict | null {
   const containers = [need(state, "praca"), need(state, "agenci")];
   return activeEvidence(containers[0]) ?? activeEvidence(containers[1]);
 }
 
-/** Sprawa w postaci słownika eksportu. */
+/** Funkcja dotyczy: sprawa w postaci słownika eksportu. */
 function makeIssue(id: string, kind: string, number: number | null, title: string, summary: string, command: string,
   irreversible = false, options: readonly string[] = ["accept", "reject"]): PyDict {
   return { id, kind, point_nr: number, title: headCodePoints(title, 200), summary: headCodePoints(summary, 400), irreversible, options: [...options], command };
 }
 
-/** Sprawy z faz eskalacji nadzorcy, wykrywacza pętli i wznowienia bez postępu. */
+/** Funkcja dotyczy: sprawy z faz eskalacji nadzorcy, wykrywacza pętli i wznowienia bez postępu. */
 function issuesLater(deps: DecisionDeps, state: PyDict): PyDict[] {
   const result: PyDict[] = [];
   const escalation = deps.supervisor.issue(state);
@@ -147,7 +147,7 @@ function issuesLater(deps: DecisionDeps, state: PyDict): PyDict[] {
   return result;
 }
 
-/** Sprawy czekające na Danaco Official wynikające ze stanu sesji. */
+/** Funkcja dotyczy: sprawy czekające na Danaco Official wynikające ze stanu sesji. */
 function collectIssues(deps: DecisionDeps, state: PyDict, unreadAnswers = 0): PyDict[] {
   const issues: PyDict[] = [];
   const evidence = stateEvidence(state);
@@ -212,7 +212,7 @@ function issuesState(state: PyDict): PyDict {
   return result;
 }
 
-/** Czas UTC w formacie ISO 8601 z sufiksem Z. */
+/** Funkcja dotyczy: czas UTC w formacie ISO 8601 z sufiksem Z. */
 function nowIso(clock: Clock): string {
   return new Date(Math.floor(clock.now() / 1000) * 1000).toISOString().slice(0, 19) + "Z";
 }
@@ -247,7 +247,7 @@ function syncIssues(deps: DecisionDeps, state: PyDict, issues: PyDict[], now?: s
   return issues;
 }
 
-/** Odpowiedź na `/supervision-decisions`: tabela spraw z poleceniami. */
+/** Funkcja dotyczy: odpowiedź na `/supervision-decisions`: tabela spraw z poleceniami. */
 function textView(deps: DecisionDeps, issues: readonly PyDict[]): string {
   if (issues.length === 0) return say(deps, "work_mode.decisions.view_empty");
   const rows = [say(deps, "work_mode.decisions.view_header", { count: issues.length }), say(deps, "work_mode.decisions.view_columns")];
@@ -260,7 +260,7 @@ function textView(deps: DecisionDeps, issues: readonly PyDict[]): string {
   return rows.join("\n");
 }
 
-/** Dokument eksportu w formacie v1. */
+/** Funkcja dotyczy: dokument eksportu w formacie v1. */
 function exportDocument(state: PyDict, session: string, issues: readonly PyDict[], account: string, profile: string, title: string, time: string): PyDict {
   const work = pyTruthy(need(state["praca"], "wlaczona")) || pyTruthy(pick(need(state, "agenci"), "praca"));
   const status = issues.length > 0 ? "waiting-for-operator" : work ? "working" : "idle";
@@ -274,13 +274,13 @@ function exportDocument(state: PyDict, session: string, issues: readonly PyDict[
   };
 }
 
-/** Skrót treści dokumentu bez `updated_at`. */
+/** Funkcja dotyczy: skrót treści dokumentu bez `updated_at`. */
 function fingerprint(document: PyDict): string {
   const withoutTime = Object.fromEntries(Object.entries(document).filter(([key]) => key !== "updated_at")) as PyDict;
   return createHash("sha256").update(Buffer.from(pythonDumps(withoutTime, true, false), "utf8")).digest("hex").slice(0, 16);
 }
 
-/** Zapis atomowy dokumentu z jawnymi prawami pliku. */
+/** Funkcja dotyczy: zapis atomowy dokumentu z jawnymi prawami pliku. */
 function writeAtomically(deps: Pick<DecisionDeps, "pid">, path: string, document: PyDict, permissions = PERMISSIONS_FILE): void {
   const temporary = join(dirname(path), `.${basename(path)}.${deps.pid}.tmp`);
   const descriptor = openSync(temporary, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC, permissions);
@@ -302,13 +302,13 @@ function writeAtomically(deps: Pick<DecisionDeps, "pid">, path: string, document
   }
 }
 
-/** Katalog eksportu spraw. */
+/** Funkcja dotyczy: katalog eksportu spraw. */
 function directorySystem(env: EnvSource): string {
   const slot = hostPath("server", `danaco-cache/${SYSTEM_RELATIVE_DIRECTORY}`, env);
   return readGroup(DECISIONS, env).DIR ?? (slot !== "" ? slot : join(dataHome({ env }), "work-decisions"));
 }
 
-/** Nazwa pliku eksportu konta i sesji. */
+/** Funkcja dotyczy: nazwa pliku eksportu konta i sesji. */
 function exportFileName(account: string, session: string): string {
   return `${account}-${headCodePoints(session.replace(/[^A-Za-z0-9]/g, ""), 8) || "sesja"}.json`;
 }
@@ -345,7 +345,7 @@ function exportIssues(deps: DecisionDeps, state: PyDict, session: string, issues
   return written;
 }
 
-/** Odpowiednik repr() Pythona dla wartości JSON. */
+/** Funkcja dotyczy: odpowiednik repr() Pythona dla wartości JSON. */
 function pyRepr(value: PyValue | undefined): string {
   if (typeof value === "string") {
     const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
@@ -358,7 +358,7 @@ function pyRepr(value: PyValue | undefined): string {
   return pyStr(value);
 }
 
-/** Równość wartości jak `==` Pythona (1 == 1.0 == True). */
+/** Funkcja dotyczy: równość wartości jak `==` Pythona (1 == 1.0 == True). */
 function pyEquals(left: PyValue | undefined, right: PyValue | undefined): boolean {
   const numeric = (value: PyValue | undefined): boolean => typeof value === "number" || typeof value === "boolean" || value instanceof PythonFloat;
   if (numeric(left) && numeric(right)) return pyNumber(left) === pyNumber(right);

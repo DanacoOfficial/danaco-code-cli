@@ -1,6 +1,6 @@
 ---
 name: git-commit
-description: "Rewizja w repozytorium git z jawnej listy plików albo, w dwóch krokach, ze wszystkich zmian: komunikat Conventional Commits, podpis Signed-off-by, stopka autorstwa, samokontrola przed zapisem (sekret, plik poza zakresem zapisu, znacznik konfliktu wstrzymują rewizję alarmem) i poprawienie ostatniej rewizji sesji. Używaj, gdy pada „zrób commit”, „zatwierdź zmiany”, „zapisz rewizję”, „popraw komunikat ostatniej rewizji”, „zatwierdź wszystko”."
+description: "Rewizja w repozytorium git z jawnej listy plików albo, w dwóch krokach, ze wszystkich zmian: komunikat Conventional Commits, podpis Signed-off-by, stopka autorstwa, samokontrola przed zapisem (plik poza zakresem zapisu, znacznik konfliktu wstrzymują rewizję alarmem) i poprawienie ostatniej rewizji sesji. Używaj, gdy pada „zrób commit”, „zatwierdź zmiany”, „zapisz rewizję”, „popraw komunikat ostatniej rewizji”, „zatwierdź wszystko”."
 license: "Plik LICENSE pluginu git"
 metadata:
   tool: GitCommit
@@ -25,7 +25,6 @@ metadata:
 | wykaz i treść zmian przed rewizją | `GitStatus`, `GitDiff` |
 | zapis stanu do przywrócenia (rollback) bez rewizji w historii | `GitCheckpoint` z poleceniem `create` |
 | odłożenie zmian do późniejszego użycia | `GitStage` z poleceniem `stash_push` |
-| gałąź robocza, gdy bieżąca jest chroniona | `GitBranch` z poleceniem `create` i `switch: true` |
 | potwierdzenie utworzonej rewizji | `GitLog`, `GitShow` |
 
 ## Polecenia i parametry
@@ -91,14 +90,14 @@ ed97dec feat(calc): zaokrąglij iloczyn | pliki 4 +6 -2 | work | uwagi 2 (GitRev
 Alarm samokontroli; nic nie zostało zapisane:
 
 ```json
-{ "repo": "/repo/projekt", "message": "feat(calc): dodaj konfigurację", "files": ["src/config.ts"] }
+{ "repo": "/repo/projekt", "message": "docs(notes): dodaj notatkę", "files": ["docs/notes.md"] }
 ```
 
 ```text
 !!! ALARM: SAMOKONTROLA BLOKUJE REWIZJĘ — NIC NIE ZAPISANO !!!
 Znaleziska blokujące: 1
-B src/config.ts:1 sekret: token dostawcy
-Jeżeli te elementy są zamierzone, powtórz wywołanie z intended=["src/config.ts:1"]
+B docs/notes.md zakres: poza zakresem zapisu: src
+Jeżeli te elementy są zamierzone, powtórz wywołanie z intended=["docs/notes.md"]
 !!!
 ```
 
@@ -116,9 +115,9 @@ da5657e docs(readme): opisz mnożenie kalkulatora | pliki 1 +1 -1 | work
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Do kontekstu trafia najwyżej 1000 znaków (zmiana przez `max_chars`); pełny wynik: `$DANACO_SESSION/native/results/work-N.txt`, różnica rewizji: `$DANACO_SESSION/native/git/diffs/work-N.diff`.
 - Dwa kroki: `all: true` zwraca tylko podgląd i `plan-N`; rewizję tworzy wywołanie z `plan_id`. Plan jest jednorazowy, ważny 900 s i traci ważność po każdej zmianie zbioru zmienionych plików albo HEAD.
-- Alarm przed zapisem: sekret, plik poza zakresem zapisu albo znacznik konfliktu wstrzymują rewizję blokiem `!!! ALARM`. Najpierw usuń przyczynę; parametr `intended` z kluczami z alarmu służy wyłącznie zmianom rzeczywiście zamierzonym. Przy ustawieniu `DANACO_TOOLS_GIT_REVIEW_STRICT=1` sekretu nie da się potwierdzić. Plik z poświadczeniami nie daje alarmu, lecz błąd. Uwagi nie wstrzymują: wynik dostaje dopisek `uwagi N (GitReview)`.
+- Alarm przed zapisem: plik poza zakresem zapisu albo znacznik konfliktu wstrzymują rewizję blokiem `!!! ALARM`. Najpierw usuń przyczynę; parametr `intended` z kluczami z alarmu służy wyłącznie zmianom rzeczywiście zamierzonym. Uwagi nie wstrzymują: wynik dostaje dopisek `uwagi N (GitReview)`.
 - Samoczynne wycofanie: błąd w trakcie zapisu (także odmowa haka repozytorium) przywraca indeks sprzed wywołania.
-- Odmowa `ERR permission`: gałąź chroniona (`main`, `master`, `release/*`), odłączony HEAD, operacja git w toku, niescalone konflikty, plik z poświadczeniami.
+- Odmowa `ERR permission`: odłączony HEAD, operacja git w toku, niescalone konflikty.
 - Haki repozytorium są wykonywane; limit czasu rewizji 120 s.
 - Narzędzie nie ma własnego cofania: błędną rewizję sesji poprawia `amend: true`.
 
@@ -127,8 +126,6 @@ da5657e docs(readme): opisz mnożenie kalkulatora | pliki 1 +1 -1 | work
 - `files` zapisuje pełną treść roboczą pliku: wybór fragmentów zrobiony w indeksie przez `GitStage` nie zawęża rewizji.
 - `ERR invalid_argument: Wymagane jest dokładnie jedno z pól: files (jawna lista plików) albo all=true.` — brak obu albo oba naraz.
 - `ERR invalid_argument: Nagłówek komunikatu nie spełnia Conventional Commits: "Poprawka".` — użyj `typ(zakres): temat`.
-- `ERR permission: Gałąź main jest chroniona polityką repozytorium.` — utwórz gałąź: `GitBranch` z `create` i `switch: true`.
-- `ERR permission: Polityka zabrania rewizji plików z poświadczeniami: .env.` — przy `all: true` dopisz plik do `.gitignore`; plik taki w `files` daje `ERR permission`.
 - `ERR no_match: Brak zmian do rewizji we wskazanym zakresie.` — pliki z `files` nie mają zmian; przy `all: true` błąd brzmi `Brak zmian do rewizji.`
 
 ## Pozostałe komunikaty błędów
@@ -146,5 +143,5 @@ Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytoriu
 - `GitDiff` — treść zmian, które trafią do rewizji.
 - `GitReview` — te same kontrole bez zapisu, także dla samego komunikatu; warto wywołać przed `GitCommit`, aby uniknąć alarmu.
 - `GitStage` — schowek i odrzucanie zmian, które nie mają trafić do rewizji; indeks selektywny nie zawęża rewizji z `files`.
-- `GitBranch` — gałąź robocza, gdy bieżąca jest chroniona albo HEAD jest odłączony.
+- `GitBranch` — gałąź robocza, gdy HEAD jest odłączony.
 - `GitLog` — potwierdzenie utworzonej rewizji i wzór komunikatów repozytorium.

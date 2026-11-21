@@ -7,7 +7,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { memberName } from "../../../src/config/index.ts";
 import { danacoMessages } from "../../../src/hooks/danaco/messages-source.ts";
 import { SessionRole } from "../../../src/hooks/danaco/work-mode/session-role.ts";
 import type { PyDict } from "../../../src/hooks/danaco/work-mode/python-value.ts";
@@ -34,7 +33,6 @@ const fixture = JSON.parse(gunzipSync(readFileSync(join(import.meta.dir, "fixtur
   role_envs: Record<string, string>[];
   config: Record<string, Outcome>;
   env: Record<string, [boolean, string[], string, boolean]>;
-  fork_parent: Record<string, Outcome>;
   origin: Record<string, Outcome>;
   role_marker: Record<string, [string, Outcome]>;
 };
@@ -43,8 +41,7 @@ const root = mkdtempSync(join(tmpdir(), "wm-role-"));
 mkdirSync(join(root, "f"));
 for (const [name, hex] of Object.entries(fixture.files)) writeFileSync(join(root, "f", name), Buffer.from(hex, "hex"));
 const file = (name: string): string => join(root, "f", name);
-const forkVariable = memberName("ROLE_MARKER", "FORK_AUTH_INHERIT");
-const roleEnvs = fixture.role_envs.map((env) => Object.fromEntries(Object.entries(env).map(([key, value]) => [key === "@FORK@" ? forkVariable : key, value])));
+const roleEnvs = fixture.role_envs;
 const notice = { messages: danacoMessages(), modernize: (text: string) => text };
 
 const plain: Combo = { account: "", decision: null, flags: [], parent: false, unlocked_marker: false, origin: null, boom_password: false, boom_marker: false, boom_transcript: false, modules: "all" };
@@ -102,13 +99,6 @@ test("the rules switch, origin kinds and unknown-origin choice follow the accoun
     const subject = role(plain, {}, file("sr_ok.json"));
     expect({ index, values: [subject.rulesEnabled(env), [...subject.originKinds(env)], subject.originUnknown(env)] }).toEqual({ index, values: fixture.env[String(index)] as never });
   });
-});
-
-test("the parent session of a forked transcript is found within the first four hundred rows", () => {
-  for (const [key, expected] of Object.entries(fixture.fork_parent)) {
-    const [name, id] = key.split("|") as [string, string];
-    expect({ key, received: outcome(() => role(plain, {}, file("sr_ok.json")).forkParent(file(name), id)) }).toEqual({ key, received: expected });
-  }
 });
 
 test("the origin of a message is taken from the event, the transcript or the content", () => {

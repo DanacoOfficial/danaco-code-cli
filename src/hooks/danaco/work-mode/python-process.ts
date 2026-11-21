@@ -22,14 +22,14 @@ import { pyRepr, pyStr } from "../gate/python.ts";
 import { PythonFloat, pyNumber } from "./python-value.ts";
 import { PythonDecodeError, decodeUtf8, translateNewlines, universalLines } from "./python-io.ts";
 
-/** Wynik zakończonego procesu obejmujący kod zakończenia oraz strumienie wyjścia jako bajty. */
+/** Typ dotyczy: wynik zakończonego procesu obejmujący kod zakończenia oraz strumienie wyjścia jako bajty. */
 interface ProcessResult {
   readonly returncode: number;
   readonly stdoutBytes: Buffer;
   readonly stderrBytes: Buffer;
 }
 
-/** Wyjątek odwzorowujący `subprocess.TimeoutExpired`, zgłaszany po przekroczeniu czasu procesu. */
+/** Klasa dotyczy: wyjątek odwzorowujący `subprocess.TimeoutExpired`, zgłaszany po przekroczeniu czasu procesu. */
 class ProcessTimeout extends Error {
   override name = "TimeoutExpired";
   readonly command: readonly string[];
@@ -52,7 +52,7 @@ class ProcessTimeout extends Error {
   }
 }
 
-/** Opcje uruchomienia procesu: dane wejściowe, katalog roboczy, środowisko oraz limit czasu. */
+/** Typ dotyczy: opcje uruchomienia procesu: dane wejściowe, katalog roboczy, środowisko oraz limit czasu. */
 interface ProcessOptions {
   readonly input?: Uint8Array | string;
   readonly devnull?: boolean;
@@ -78,8 +78,7 @@ function signalNumber(name: string | null): number {
  *
  * @param path Ścieżka katalogu roboczego.
  * @returns Brak wartości.
- * @throws Błąd systemu operacyjnego ze ścieżką katalogu, gdy katalog nie istnieje albo ścieżka nie
- *   wskazuje katalogu.
+ * @throws Błąd systemu operacyjnego ze ścieżką katalogu, gdy katalog nie istnieje albo ścieżka nie wskazuje katalogu.
  */
 function checkDirectory(path: string): void {
   let info;
@@ -116,8 +115,7 @@ function readPythonFile(path: string): Buffer {
  * @param command Polecenie złożone z programu oraz argumentów.
  * @param options Opcje uruchomienia procesu.
  * @returns Wynik procesu obejmujący kod zakończenia oraz strumienie wyjścia.
- * @throws ProcessTimeout po przekroczeniu limitu czasu oraz błąd systemu operacyjnego przy innym
- *   niepowodzeniu uruchomienia.
+ * @throws ProcessTimeout po przekroczeniu limitu czasu oraz błąd systemu operacyjnego przy innym niepowodzeniu uruchomienia.
  */
 function runProcess(command: readonly string[], options: ProcessOptions = {}): ProcessResult {
   const timeout = options.timeoutSeconds === undefined || options.timeoutSeconds === null ? undefined : pyNumber(options.timeoutSeconds) * 1000;
@@ -273,7 +271,7 @@ function compactLocalStamp(milliseconds: number): string {
     + `${twoDigits(moment.getHours())}${twoDigits(moment.getMinutes())}${twoDigits(moment.getSeconds())}`;
 }
 
-/** Znak uznawany przez `str.isdigit()`. */
+/** Stała dotyczy: znak uznawany przez `str.isdigit()`. */
 const DIGIT_CHARACTER = /^[\p{Nd}²³¹⁰⁴-⁹₀-₉①-⑨⑴-⑼⒈-⒐⓪⓵-⓽❶-❾➀-➈➊-➒]$/u;
 
 /**
@@ -301,7 +299,7 @@ function decimalValue(character: string): number {
   return (code - start) % 10;
 }
 
-/** Brzegi z białych znaków Pythona. */
+/** Stała dotyczy: brzegi z białych znaków Pythona. */
 const EDGE_SPACE = new RegExp(`^[${PYTHON_SPACE_CLASS}]+|[${PYTHON_SPACE_CLASS}]+$`, "gu");
 
 /**

@@ -18,7 +18,7 @@ import { pyRepr, pyTypeName } from "../gate/python.ts";
 import { PythonFloat, pyNumber } from "./python-value.ts";
 import { decimalValue, pythonInt } from "./python-process.ts";
 
-/** Wyjątek odwzorowujący `OverflowError`, zgłaszany przy konwersji wartości nieskończonej na liczbę całkowitą. */
+/** Klasa dotyczy: wyjątek odwzorowujący `OverflowError`, zgłaszany przy konwersji wartości nieskończonej na liczbę całkowitą. */
 class PythonOverflowError extends Error {
   override name = "OverflowError";
 }
@@ -37,7 +37,7 @@ function decompose(value: number): { mantissa: bigint; exponent: number } {
   return { mantissa: fraction | (1n << 52n), exponent: exponentBits - 1075 };
 }
 
-/** Iloraz `numerator / denominator` zaokrąglony do parzystej przy dokładnym remisie. */
+/** Funkcja dotyczy: iloraz `numerator / denominator` zaokrąglony do parzystej przy dokładnym remisie. */
 function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
   const quotient = numerator / denominator;
   const doubled = (numerator % denominator) * 2n;
@@ -113,7 +113,7 @@ function parseFloatText(text: string): number {
  * @param value Wartość logiczna, liczba, liczba zmiennoprzecinkowa Python albo tekst.
  * @returns Liczba całkowita będąca wynikiem konwersji.
  * @throws PythonValueError dla wartości nieliczbowej, PythonOverflowError dla wartości nieskończonej
- *   oraz PythonTypeError dla typu nieobsługiwanego.
+ *   Funkcja dotyczy: oraz PythonTypeError dla typu nieobsługiwanego.
  */
 function toInteger(value: unknown): number {
   if (typeof value === "boolean") return value ? 1 : 0;

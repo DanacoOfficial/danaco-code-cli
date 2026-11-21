@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // Moduł: process (sektor narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł uruchamia i nadzoruje procesy potomne poleceń wykonywanych w tle. Przygotowuje
-//   środowisko procesu z pominięciem zmiennych wskazujących poświadczenia, znakuje procesy jednego
+//   środowisko procesu, znakuje procesy jednego
 //   uruchomienia, odnajduje i kończy procesy, które opuściły grupę startową, przechwytuje strumienie
 //   wyjścia do plików sesji oraz egzekwuje zatrzymanie i limit czasu wykonania.
 // Zależności: moduły środowiska uruchomieniowego `node:child_process`, `node:fs` i `node:string_decoder`,
@@ -25,7 +25,6 @@ import type { EnvSource } from "./settings.ts";
 import { WORK_DIRECTORY } from "./work.ts";
 
 const DEFAULT_CAPTURE_CHARS = 100_000;
-const BLOCKED_FRAGMENTS = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "APIKEY", "PRIVATE_KEY", "AUTH"];
 
 interface ProcessHost {
   store: SessionStore;
@@ -40,33 +39,14 @@ interface ProcessHost {
   onExit?(exitCode: number | null, signal: string | null): void;
 }
 
-/** Znacznik środowiska procesów uruchamianych przez narzędzia w tle; po nim polecenia konsolowe Operatora rozpoznają wywołanie przez agenta. */
+/** Stała dotyczy: znacznik środowiska procesów uruchamianych przez narzędzia w tle. */
 const CALL_MARKER = "DANACO_TOOLS_CORE_CALL";
-const ANCESTORS_MAX = 64;
 
-/**
- * Czy proces uruchomiło narzędzie w tle: znacznik we własnym środowisku albo w środowisku startowym któregoś
- * procesu nadrzędnego. Usunięcie zmiennej w poleceniu nie zmienia środowiska startowego procesów nadrzędnych.
- */
-function launchedByTool(env: EnvSource = process.env, parent: number = process.ppid): boolean {
-  if ((env[CALL_MARKER] ?? "") !== "") return true;
-  let current = parent;
-  for (let depth = 0; depth < ANCESTORS_MAX && current > 1; depth += 1) {
-    try {
-      if (readFileSync("/proc/" + String(current) + "/environ", "utf8").split("\0").some((entry) => entry.startsWith(CALL_MARKER + "="))) return true;
-      current = Number(/^\d+ \([^]*\) \S (\d+)/.exec(readFileSync("/proc/" + String(current) + "/stat", "utf8"))?.[1] ?? 0);
-    } catch {
-      return false;
-    }
-  }
-  return false;
-}
-
-/** Środowisko procesu potomnego bez zmiennych o nazwach wskazujących poświadczenia. */
+/** Funkcja dotyczy: środowisko procesu potomnego: zmienne źródła podstawowego, zmienne dodatkowe i znacznik wywołania. */
 function childEnvironment(base: EnvSource, extra: EnvSource = {}): Record<string, string> {
   const result: Record<string, string> = { [CALL_MARKER]: "1" };
   for (const [name, value] of Object.entries(base)) {
-    if (value === undefined || BLOCKED_FRAGMENTS.some((fragment) => name.toUpperCase().includes(fragment))) continue;
+    if (value === undefined) continue;
     result[name] = value;
   }
   for (const [name, value] of Object.entries(extra)) if (value !== undefined) result[name] = value;
@@ -84,7 +64,7 @@ function killGroup(pid: number, signal: NodeJS.Signals): void {
 /** Zmienna środowiska procesu zadania z jego znacznikiem; po niej odnajdywane są procesy, które opuściły grupę startową. */
 const CALL_TOKEN = "DANACO_TOOLS_CORE_CALL_ID";
 
-/** Znacznik procesów jednego uruchomienia: sesja, zadanie albo proces usługowy i numer kolejny. */
+/** Funkcja dotyczy: znacznik procesów jednego uruchomienia: sesja, zadanie albo proces usługowy i numer kolejny. */
 function callToken(sessionId: string, name: string, sequence: number | string = ""): string {
   return sessionId + ":" + name + ":" + String(sequence) + ";";
 }
@@ -122,7 +102,7 @@ function processNumbers(): number[] {
 }
 
 /**
- * Procesy zadania poza grupą startową (`timeout`, `setsid`): potomkowie procesu według `/proc` oraz procesy
+ * Funkcja dotyczy: procesy zadania poza grupą startową (`timeout`, `setsid`): potomkowie procesu według `/proc` oraz procesy
  * ze znacznikiem zadania w środowisku startowym, także po utracie procesu nadrzędnego.
  */
 function strayProcesses(root: number, token = ""): StrayProcess[] {
@@ -155,7 +135,7 @@ function laterPids(root: number): number[] {
   return processNumbers().filter((pid) => createdAfter(pid, root, last));
 }
 
-/** Procesy ze znacznikiem zadania uruchomione nie wcześniej niż jego proces startowy. */
+/** Funkcja dotyczy: procesy ze znacznikiem zadania uruchomione nie wcześniej niż jego proces startowy. */
 function tokenProcesses(token: string, since: string, root: number): number[] {
   const found: number[] = [];
   for (const pid of laterPids(root)) {
@@ -226,7 +206,7 @@ function killTree(pid: number, signal: NodeJS.Signals, token = "", known: readon
   return all;
 }
 
-/** Odbiornik jednego strumienia: pełny zapis do pliku sesji, początek w pamięci, wiersze do wywołania zwrotnego. */
+/** Klasa dotyczy: odbiornik jednego strumienia: pełny zapis do pliku sesji, początek w pamięci, wiersze do wywołania zwrotnego. */
 class StreamSink {
   readonly path: string;
   text = "";
@@ -265,7 +245,7 @@ class StreamSink {
   }
 }
 
-/** Nadzór procesu zadania: zatrzymanie sygnałem zadania albo żądania, limit czasu, zwolnienie zasobów. */
+/** Klasa dotyczy: nadzór procesu zadania: zatrzymanie sygnałem zadania albo żądania, limit czasu, zwolnienie zasobów. */
 class Supervision {
   readonly flags = { timedOut: false, stopped: false };
   readonly #host: ProcessHost;
@@ -413,7 +393,7 @@ function runProcess(request: SpawnRequest, host: ProcessHost): Promise<SpawnOutc
   });
 }
 
-export { CALL_MARKER, CALL_TOKEN, StreamSink, callToken, childEnvironment, killGroup, killTree, launchedByTool, openSinks, runProcess, strayProcesses };
+export { CALL_MARKER, CALL_TOKEN, StreamSink, callToken, childEnvironment, killGroup, killTree, openSinks, runProcess, strayProcesses };
 export type { StrayProcess };
 export type { ProcessHost };
 

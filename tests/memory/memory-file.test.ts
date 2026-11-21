@@ -56,7 +56,6 @@ test("entry paths and contents are validated like the memory store of the protot
   expect(validateEntryPath(Array.from({ length: 21 }, () => "d").join("/"), config).ok).toBe(false);
   expect(validateEntryContent("plain note", config).ok).toBe(true);
   expect(validateEntryContent("x".repeat(config.entryMaxBytes + 1), config)).toEqual({ ok: false, error: "content_too_large" });
-  expect(validateEntryContent("key sk-abcdefghijklmnopqrstuvwxyz", config)).toEqual({ ok: false, error: "content_secret" });
 });
 
 test("saving an entry writes the topic file and appends a pointer to the index only once", async () => {

@@ -275,7 +275,7 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 | `DANACO_VM_LOCAL_STUDIO_TOOL_3D` | tekst | `blender` | tekst | narzędzie główne profilu 3d |
 | `DANACO_VM_LOCAL_STUDIO_TOOL_ANIMATION` | tekst | `hyperframes-studio --no-sandbox --no-first-run --no-default-browser-check --user-data-dir=/home/studio/.chromium` | tekst | narzędzie główne profilu animation (przeglądarka z HyperFrames Studio) |
 | `DANACO_VM_LOCAL_STUDIO_TOOL_VIDEO` | tekst | `kdenlive` | tekst | narzędzie główne profilu video |
-| `DANACO_VM_LOCAL_STUDIO_WORK_EXTENSIONS` | tekst | `blender=.blend;kdenlive=.kdenlive` | tekst | narzędzie → rozszerzenie pliku projektu wczytywanego do katalogu pracy przy starcie narzędzia |
+| `DANACO_VM_LOCAL_STUDIO_WORK_EXTENSIONS` | tekst | `blender=.blend;kdenlive=.kdenlive` | tekst | narzędzie na rozszerzenie pliku projektu wczytywanego do katalogu pracy przy starcie narzędzia |
 | `DANACO_VM_LOCAL_STUDIO_COMPOSITION_TOOL` | tekst | `hyperframes-studio` | tekst | narzędzie, dla którego kompozycja HyperFrames projektu jest kopiowana do katalogu pracy |
 | `DANACO_VM_LOCAL_STUDIO_COMPOSITION_PORT` | liczba | `3002` | liczba całkowita ≥ 0 | port podglądu `hyperframes preview` w kontenerze |
 | `DANACO_VM_LOCAL_STUDIO_COMPOSITION_COPY_MAX_MB` | liczba | `1024` | liczba całkowita ≥ 0 | największa kompozycja kopiowana z projektu w MB |
@@ -494,7 +494,7 @@ Format rejestru sesji `sessions.json`: obiekt JSON; klucz `<pula>/<vm_session>/<
 {"design-studio/abcd1234/graphics":{"form":"local","pool":"design-studio","vmSession":"abcd1234","profile":"graphics","startedAt":1795132800000}}
 ```
 
-Format `session.json` sesji formy lokalnej: obiekt JSON z polami nazwy kontenera, gniazda, portów hosta (`ports`: port kontenera → port hosta) i czasów startu (ms); w sesji linux i windows także `session` (`vm_session`), `ready` (start zakończony) i `lost` (powód zwolnienia gniazda sesji utraconej, brak pola w sesji działającej). Format `WZORZEC.json`: obiekt JSON opisu wzorca (data budowy, system, wersje, ustawienia, odcisk klucza SSH hosta dla `linux` i `windows`).
+Format `session.json` sesji formy lokalnej: obiekt JSON z polami nazwy kontenera, gniazda, portów hosta (`ports`: port kontenera na port hosta) i czasów startu (ms); w sesji linux i windows także `session` (`vm_session`), `ready` (start zakończony) i `lost` (powód zwolnienia gniazda sesji utraconej, brak pola w sesji działającej). Format `WZORZEC.json`: obiekt JSON opisu wzorca (data budowy, system, wersje, ustawienia, odcisk klucza SSH hosta dla `linux` i `windows`).
 
 ## 5. Polecenia
 

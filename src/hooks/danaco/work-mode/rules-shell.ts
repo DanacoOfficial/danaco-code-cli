@@ -35,7 +35,7 @@ import { AttributeFailure } from "./state.ts";
 
 const re = pythonRegex;
 
-/** Grupa WORKFLOW: lista narzędzi orkiestratora. */
+/** Stała dotyczy: grupa WORKFLOW: lista narzędzi orkiestratora. */
 const WORKFLOW = defineGroup("WORKFLOW", { ORCHESTRATOR_TOOLS: { kind: "string", fallback: "" } });
 
 /** Grupa CODE_CLI: plik rejestru zmiennych klienta. */
@@ -86,10 +86,10 @@ const TOOLS_WAITING: ReadonlySet<string> = new Set(["ScheduleWakeup", "Monitor",
 const RECEIPT_RESULT: ReadonlySet<string> = new Set(["TaskOutput", "BashOutput", "AgentOutputTool", "BashOutputTool"]);
 const TOOLS_WAITING_STRICT_ONLY: ReadonlySet<string> = new Set(["Monitor", "CronCreate"]);
 
-/** Domyślny czas czekania narzędzia MCP z `wait_for` albo `until` bez `wait_s`. */
+/** Stała dotyczy: domyślny czas czekania narzędzia MCP z `wait_for` albo `until` bez `wait_s`. */
 const MCP_WAIT_DEFAULT_S = 120;
 
-/** Domyślny próg krótkiego czekania na pierwszym planie (sekundy). */
+/** Stała dotyczy: domyślny próg krótkiego czekania na pierwszym planie (sekundy). */
 const INLINE_THRESHOLD_DEFAULT = 5;
 
 /**
@@ -204,7 +204,7 @@ const PROGRAMS_TEXT: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Tekst polecenia narzędzia wykonującego powłokę (`Bash`, `PowerShell`, `Monitor`, narzędzia MCP)
+ * Funkcja dotyczy: tekst polecenia narzędzia wykonującego powłokę (`Bash`, `PowerShell`, `Monitor`, narzędzia MCP)
  * albo null.
  */
 function commandShell(tool: string, input: PyDict): string | null {
@@ -218,7 +218,7 @@ function commandShell(tool: string, input: PyDict): string | null {
   return null;
 }
 
-/** Blokada podnoszenia uprawnień (`sudo`, `su`). */
+/** Funkcja dotyczy: blokada podnoszenia uprawnień (`sudo`, `su`). */
 function lockSudo(deps: RulesDeps, text: string): string | null {
   for (const [rest, prefixes] of commands(text)) {
     const program = name(rest);
@@ -228,7 +228,7 @@ function lockSudo(deps: RulesDeps, text: string): string | null {
   return null;
 }
 
-/** Pierwszy wiersz pliku (do 200 znaków) albo null przy błędzie odczytu. */
+/** Funkcja dotyczy: pierwszy wiersz pliku (do 200 znaków) albo null przy błędzie odczytu. */
 function firstLine(path: string): string | null {
   try {
     const text = readTextReplacing(path);
@@ -240,7 +240,7 @@ function firstLine(path: string): string | null {
   }
 }
 
-/** Blokada Pythona (`/danaco-python-off`). */
+/** Funkcja dotyczy: blokada Pythona (`/danaco-python-off`). */
 function lockPython(deps: RulesDeps, text: string, cwd: string): string | null {
   const python = (detail: string): string => route(deps, "work_mode.lock.python", { detail });
   for (const [rest, , segment] of commands(text)) {
@@ -269,7 +269,7 @@ function lockPython(deps: RulesDeps, text: string, cwd: string): string | null {
   return null;
 }
 
-/** Tworzenie plików Pythona narzędziami plikowymi. */
+/** Funkcja dotyczy: tworzenie plików Pythona narzędziami plikowymi. */
 function lockPythonFile(deps: RulesDeps, tool: string, input: PyDict): string | null {
   const python = (detail: string): string => route(deps, "work_mode.lock.python_file", { detail });
   if (tool === "NotebookEdit") return python(msg(deps, "work_mode.detail.jupyter_notebook"));
@@ -283,7 +283,7 @@ function lockPythonFile(deps: RulesDeps, tool: string, input: PyDict): string | 
   return null;
 }
 
-/** Pętla w tle zapisująca do dziennika (`>>`) — monitoring, nie czekanie modelu. */
+/** Funkcja dotyczy: pętla w tle zapisująca do dziennika (`>>`) — monitoring, nie czekanie modelu. */
 function monitoring(text: string, input: PyDict): boolean {
   if (!inBackground(text, input)) return false;
   return loops(text).some(([, , body]) => body.includes(">>") || DONE_APPEND.test(text));
@@ -304,7 +304,7 @@ function sleepSeconds(args: readonly string[]): number {
 }
 
 /**
- * Próg krótkiego czekania dopuszczanego na pierwszym planie: `sleep_s` z `wait-limits.json`,
+ * Funkcja dotyczy: próg krótkiego czekania dopuszczanego na pierwszym planie: `sleep_s` z `wait-limits.json`,
  * domyślnie 5.
  */
 function inlineThresholdSeconds(deps: RulesDeps): number {
@@ -321,7 +321,7 @@ function inlineThresholdSeconds(deps: RulesDeps): number {
   return INLINE_THRESHOLD_DEFAULT;
 }
 
-/** Wartość `read -t N` w sekundach (nieskończoność, gdy nieczytelna albo brak limitu). */
+/** Funkcja dotyczy: wartość `read -t N` w sekundach (nieskończoność, gdy nieczytelna albo brak limitu). */
 function readTimeout(words: readonly string[]): number {
   for (let index = 1; index < words.length; index++) {
     const word = words[index] as string;
@@ -345,7 +345,7 @@ function waitsRead(words: readonly string[]): boolean {
   return false;
 }
 
-/** `sleep`, `wait`, pętle oczekiwania i odpytywanie. */
+/** Funkcja wykrywa polecenia `sleep`, `wait`, pętle oczekiwania i odpytywanie. */
 function waitingLock(deps: RulesDeps, text: string, input: PyDict, strict = true, movesToBackground = false): string | null {
   const background = inBackground(text, input);
   if ((background || movesToBackground) && !strict) return null;
@@ -402,7 +402,7 @@ function mcpWaitSeconds(input: PyDict): [number, string] {
   return [waited, pyStr(raw)];
 }
 
-/** Narzędzia odkładające pracę. */
+/** Funkcja dotyczy: narzędzia odkładające pracę. */
 function waitingLockTool(deps: RulesDeps, tool: string, input: PyDict, strict = true): string | null {
   if (TOOLS_WAITING_STRICT_ONLY.has(tool) && !strict) return null;
   const wait = (detail: string): string => route(deps, "work_mode.lock.wait_tool", { detail });
@@ -482,7 +482,7 @@ function bulkFormatter(deps: RulesDeps, words: readonly string[], cwd: string, l
   return manyFiles(targets, limit, cwd, new Set(), null, remote, deps.env) ? program : null;
 }
 
-/** Praca masowa (`/danaco-bulk-off`). */
+/** Funkcja dotyczy: praca masowa (`/danaco-bulk-off`). */
 function lockBulk(deps: RulesDeps, text: string, cwd: string, limit: number, depth = 0, remote = false): string | null {
   const dynamic = loopVariables(text);
   const variables = assignments(text);
@@ -577,7 +577,7 @@ function writeProgramText(words: readonly string[]): string | null {
   return null;
 }
 
-/** Ręczne pisanie treści (`/danaco-manual-off`). */
+/** Funkcja dotyczy: ręczne pisanie treści (`/danaco-manual-off`). */
 function lockManual(deps: RulesDeps, text: string, cwd: string, depth = 0): string | null {
   const manual = (detailKey: string, values: Record<string, string> = {}): string => route(deps, "work_mode.lock.manual", { detail: msg(deps, detailKey, values) });
   for (const [rest, , segment] of commands(text)) {
@@ -615,7 +615,7 @@ function isCodeCliCommand(words: readonly string[]): boolean {
   return words.length > 0 && (CODE_CLI_PROGRAM_NAMES.has(name(words)) || CODE_CLI_PATH_PATTERN.test(words[0] as string));
 }
 
-/** Odmowa narzędzi uruchamiających albo wznawiających podagentów. */
+/** Funkcja dotyczy: odmowa narzędzi uruchamiających albo wznawiających podagentów. */
 function denySubagentTool(deps: RulesDeps, tool: string, input: PyDict | null = null): string | null {
   const subagents = (detail: string): string => route(deps, "work_mode.lock.subagents", { detail });
   if (TOOLS_SUBAGENTS.has(tool) || tool === "RemoteTrigger") return subagents(msg(deps, "work_mode.detail.tool", { tool }));
@@ -636,7 +636,7 @@ function subagentsLockShell(deps: RulesDeps, text: string): string | null {
   return null;
 }
 
-/** Odmowa drugiego poziomu z opisem. */
+/** Funkcja dotyczy: odmowa drugiego poziomu z opisem. */
 function secondLevelDenial(deps: RulesDeps, detail: string): string {
   return route(deps, "work_mode.lock.second_level", { detail });
 }
@@ -649,7 +649,7 @@ function gatewayRegistryFile(deps: RulesDeps): string {
   return root === "" ? join(configHome({ env: deps.env }), GATEWAY_REGISTRY_PATH) : `${root}/danaco-config/${GATEWAY_REGISTRY_PATH}`;
 }
 
-/** Wartość zmiennej z rejestru: `value`, a gdy brak, `default`. */
+/** Funkcja dotyczy: wartość zmiennej z rejestru: `value`, a gdy brak, `default`. */
 function registryValue(entries: PyDict, variable: string): PyValue | null {
   const entry = field(entries, variable);
   if (entry === undefined || !isDict(entry)) return null;
@@ -657,7 +657,7 @@ function registryValue(entries: PyDict, variable: string): PyValue | null {
   return value === null || value === undefined ? ((entry as PyDict)["default"] ?? null) : value;
 }
 
-/** Wzorzec wywołania bramy API: adres i port wyłącznie z rejestru zmiennych. */
+/** Funkcja dotyczy: wzorzec wywołania bramy API: adres i port wyłącznie z rejestru zmiennych. */
 function gatewayPattern(deps: RulesDeps): RegExp {
   let entries: PyValue = {};
   try {
@@ -706,7 +706,7 @@ function segmentsOnlyRead(text: string): boolean {
   return true;
 }
 
-/** Zapis pliku: wbudowane `Write`/`Edit` albo odpowiedniki MCP. */
+/** Funkcja dotyczy: zapis pliku: wbudowane `Write`/`Edit` albo odpowiedniki MCP. */
 function fileWriteTool(tool: string): boolean {
   return FILE_WRITE_TOOLS.has(tool) || (tool.startsWith("mcp__") && MCP_FILE_WRITE_TOOLS.has(tool.split("__").at(-1) as string));
 }
@@ -748,7 +748,7 @@ function banAgentAbsolute(deps: RulesDeps, tool: string, input: PyDict | null, s
   return null;
 }
 
-/** Narzędzia orkiestratora z `DANACO_WORKFLOW_ORCHESTRATOR_TOOLS` albo domyślne. */
+/** Funkcja dotyczy: narzędzia orkiestratora z `DANACO_WORKFLOW_ORCHESTRATOR_TOOLS` albo domyślne. */
 function toolsOrchestrator(deps: RulesDeps): Set<string> {
   const list = readGroup(WORKFLOW, deps.env)
     .ORCHESTRATOR_TOOLS.split(",")
@@ -783,7 +783,7 @@ function startsAgent(text: string): boolean {
   return commands(text).some(([rest]) => isCodeCliCommand(rest) || name(rest) === "codex");
 }
 
-/** Wznowienie sesji klienta z wnętrza sesji. */
+/** Funkcja dotyczy: wznowienie sesji klienta z wnętrza sesji. */
 function resumeSession(deps: RulesDeps, text: string): string | null {
   const flags = new Set(["-r", "--resume", "-c", "--continue", "--session-id", "--fork-session", "--from-pr"]);
   for (const [rest] of commands(text)) {
@@ -805,7 +805,7 @@ function onlyLocalHttpClient(words: readonly string[]): boolean {
   );
 }
 
-/** Blokada sieci (`/danaco-web-off`). */
+/** Funkcja dotyczy: blokada sieci (`/danaco-web-off`). */
 function networkLock(deps: RulesDeps, text: string, cwd = "", depth = 0): string | null {
   const network = (detailKey: string, values: Record<string, string> = {}): string => msg(deps, "work_mode.lock.network", { detail: msg(deps, detailKey, values) });
   if (SLOT_SHELL.test(text)) return network("work_mode.detail.dev_tcp");

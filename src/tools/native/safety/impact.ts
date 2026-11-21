@@ -4,20 +4,18 @@
 // Version: 1.1.0
 //
 // Moduł: analiza wpływu zmiany na elementy pliku.
-// Odpowiedzialność: moduł ustala, które elementy pliku zmiana modyfikuje, usuwa, narusza poza
-// zadeklarowanym celem albo poza zakresem, wyznacza pozycje wymagające potwierdzenia oraz naruszenia
-// zakresu plików, a także buduje treść alarmu przedstawianego agentowi przed zapisem.
-// Zależności: moduł korzysta z operacji ścieżki modułu node:path oraz z konspektu elementów modułu
-// structure.
+// Odpowiedzialność: moduł ustala, które elementy pliku zmiana modyfikuje, usuwa albo narusza poza
+// zadeklarowanym celem, wyznacza cel domyślny zmiany oraz buduje treść alarmu o plikach spoza zakresu
+// zapisu agenta przedstawianego przy scalaniu zmian agenta.
+// Zależności: moduł korzysta z konspektu elementów modułu structure.
 
-import { sep } from "node:path";
 import { outline, structureFormat } from "./structure.ts";
 import type { Element, StructureFormat } from "./structure.ts";
 
-/** Rodzaj skutku zmiany dla elementu: modyfikacja treści, usunięcie, naruszenie zakresu albo pozostawione odniesienie. */
-type ImpactEffect = "changed" | "removed" | "out_of_scope" | "reference";
+/** Typ dotyczy: rodzaj skutku zmiany dla elementu: modyfikacja treści, usunięcie albo naruszenie zakresu zapisu. */
+type ImpactEffect = "changed" | "removed" | "out_of_scope";
 
-/** Element naruszony przez zmianę. */
+/** Typ dotyczy: element naruszony przez zmianę. */
 interface ImpactItem {
   path: string;
   kind: string;
@@ -28,46 +26,42 @@ interface ImpactItem {
   weight: number;
 }
 
-/** Żądanie analizy wpływu: ścieżka pliku, treść przed i po zmianie oraz deklaracje celu, potwierdzeń i trybu zapisu. */
+/** Typ dotyczy: żądanie analizy wpływu: ścieżka pliku, treść przed i po zmianie oraz deklaracje celu i trybu zapisu. */
 interface ImpactRequest {
   path: string;
   before: string;
   after: string;
   /** Elementy wskazane przez agenta jako cel (ścieżka kwalifikowana albo nazwa); brak oznacza cel domyślny. */
   target?: readonly string[] | null;
-  /** Elementy spoza celu potwierdzone przez agenta jako zamierzone. */
-  intended?: readonly string[];
   /** Czy zmiana zastępuje całą treść pliku: oceniana jest wtedy także utrata treści elementów pozostających z nazwy. */
   whole?: boolean;
-  /** Czy element znikający z wnętrza celu wymaga potwierdzenia: cel zastąpiony treścią bez części swoich elementów zagnieżdżonych. */
+  /** Czy element znikający z wnętrza celu jest poza celem: cel zastąpiony treścią bez części swoich elementów zagnieżdżonych. */
   nested?: boolean;
 }
 
-/** Raport wpływu: elementy naruszone, poza celem i wymagające potwierdzenia, elementy dodane, cel domyślny oraz znacznik blokady. */
+/** Typ dotyczy: raport wpływu: elementy naruszone i poza celem, elementy dodane oraz cel domyślny. */
 interface ImpactReport {
   /** Czy plik ma format, w którym narzędzie wyznacza elementy. */
   structured: boolean;
   touched: ImpactItem[];
   outside: ImpactItem[];
-  unconfirmed: ImpactItem[];
-  /** Ścieżki elementów dodanych przez zmianę. */
+  /** Pole dotyczy: ścieżki elementów dodanych przez zmianę. */
   added: string[];
   /** Cel przyjęty domyślnie, gdy agent nie wskazał celu. */
   primary: string | null;
-  blocked: boolean;
 }
 
-/** Grupa alarmu dla jednego pliku: ścieżka oraz elementy wymagające uwagi agenta przed zapisem. */
+/** Typ dotyczy: grupa alarmu dla jednego pliku: ścieżka oraz elementy wymagające uwagi agenta przed zapisem. */
 interface AlarmGroup {
   file: string;
   items: readonly ImpactItem[];
 }
 
-/** Dane wejściowe budowy alarmu: opis celu zmiany oraz grupy elementów wymagających potwierdzenia. */
+/** Typ dotyczy: dane wejściowe budowy alarmu: opis celu zmiany oraz grupy elementów wymagających potwierdzenia. */
 interface AlarmInput {
   target: string;
   groups: readonly AlarmGroup[];
-  /** Nazwa parametru potwierdzenia w narzędziu wywołującym. Domyślnie `intended`. */
+  /** Pole dotyczy: nazwa parametru potwierdzenia w narzędziu wywołującym. Domyślnie `intended`. */
   parameter?: string;
 }
 
@@ -78,14 +72,14 @@ interface Shape {
   gap: string;
 }
 
-/** Nazwa pseudoelementu obejmującego treść pliku poza elementami (importy, kod luźny). */
+/** Stała dotyczy: nazwa pseudoelementu obejmującego treść pliku poza elementami (importy, kod luźny). */
 const OUTSIDE_ELEMENTS = "(poza elementami)";
 /** Nazwa pseudoelementu zgłaszanego, gdy plik po zmianie traci rozpoznawalną strukturę. */
 const WHOLE_STRUCTURE = "(struktura pliku)";
-/** Znacznik rozpoczynający pierwszy wiersz alarmu o zmianie wykraczającej poza wskazany cel. */
+/** Stała dotyczy: znacznik rozpoczynający pierwszy wiersz ostrzeżenia o skutkach operacji. */
 const ALARM_MARK = "!!! ALARM";
 const ALARM_ITEMS_MAX = 20;
-const EFFECT_LABELS: Readonly<Record<ImpactEffect, string>> = { changed: "zmieniony", removed: "usunięty", out_of_scope: "poza zakresem", reference: "miejsce użycia" };
+const EFFECT_LABELS: Readonly<Record<ImpactEffect, string>> = { changed: "zmieniony", removed: "usunięty", out_of_scope: "poza zakresem" };
 
 function cutRanges(text: string, from: number, to: number, ranges: readonly Element[]): string {
   const parts: string[] = [];
@@ -98,7 +92,7 @@ function cutRanges(text: string, from: number, to: number, ranges: readonly Elem
   return parts.join("");
 }
 
-/** Treść własna kontenera bez różnic nieistotnych: pustych wierszy, a w JSON także odstępów i przecinków. */
+/** Funkcja dotyczy: treść własna kontenera bez różnic nieistotnych: pustych wierszy, a w JSON także odstępów i przecinków. */
 function normalizeOwn(text: string, format: StructureFormat): string {
   if (format === "json") return text.replace(/[\s,]/g, "");
   return text.split("\n").map((line) => line.trimEnd()).filter((line) => line !== "").join("\n");
@@ -179,7 +173,7 @@ function inTarget(shape: Shape, item: ImpactItem, target: ReadonlySet<string>): 
   return false;
 }
 
-/** Cel domyślny: element o największej zmianie; pozostałe naruszone elementy wymagają potwierdzenia. */
+/** Cel domyślny: element o największej zmianie; pozostałe naruszone elementy są poza celem. */
 function primaryOf(touched: readonly ImpactItem[]): string | null {
   let best: ImpactItem | null = null;
   for (const item of touched) if (best === null || item.weight > best.weight) best = item;
@@ -191,7 +185,7 @@ function unconfirmedItems(file: string, items: readonly ImpactItem[], intended: 
   return items.filter((item) => !intended.includes(item.path) && !intended.includes(file + "::" + item.path));
 }
 
-/** Pozycja alarmu dla utraty treści w pliku bez elementów struktury. */
+/** Stała dotyczy: pozycja raportu dla utraty treści w pliku bez elementów struktury. */
 const CONTENT_LOSS = "(utrata treści)";
 const LOSS_LINES_MIN = 2;
 const LOSS_SHARE_PERCENT = 50;
@@ -202,22 +196,21 @@ function filledLines(text: string): number {
 }
 
 /**
- * Plik bez elementów struktury (tekst, format spoza tabeli): zmiana, która usuwa znaczną część wierszy, wymaga
- * potwierdzenia, bo nadpisanie pliku uciętą treścią nie różni się tu od zamierzonego skrócenia.
+ * Plik bez elementów struktury (tekst, format spoza tabeli): zmiana, która usuwa znaczną część wierszy, jest
+ * zgłaszana jako utrata treści, bo nadpisanie pliku uciętą treścią nie różni się tu od zamierzonego skrócenia.
  */
 function plainImpact(request: ImpactRequest, structured: boolean): ImpactReport {
-  const empty: ImpactReport = { structured, touched: [], outside: [], unconfirmed: [], added: [], primary: null, blocked: false };
+  const empty: ImpactReport = { structured, touched: [], outside: [], added: [], primary: null };
   const before = filledLines(request.before);
   const lost = before - filledLines(request.after);
   const large = lost >= LOSS_LINES_ALWAYS || (lost >= LOSS_LINES_MIN && lost * 100 >= before * LOSS_SHARE_PERCENT);
   if (!large) return empty;
   const item: ImpactItem = { ...pseudoItem(CONTENT_LOSS, "removed", request.before.length - request.after.length), kind: "treść: wierszy " + String(lost) + " z " + String(before) };
   const outside = request.target?.includes(CONTENT_LOSS) === true ? [] : [item];
-  const unconfirmed = unconfirmedItems(request.path, outside, request.intended);
-  return { ...empty, touched: [item], outside, unconfirmed, blocked: unconfirmed.length > 0 };
+  return { ...empty, touched: [item], outside };
 }
 
-/** Wiersz zastępujący pominiętą treść (`// ... istniejący kod bez zmian ...`), typowy skutek nadpisania pliku wersją skróconą. */
+/** Stała dotyczy: wiersz zastępujący pominiętą treść (`// ... istniejący kod bez zmian ...`), typowy skutek nadpisania pliku wersją skróconą. */
 const PLACEHOLDER = /^[ \t]*(?:\/\/|#|\/\*|<!--|--|;|%)?[ \t]*(?:\.{3}|…)[^\n]{0,80}(?:bez zmian|unchanged|existing|istniej|pozosta|reszta|rest of|remaining|omitted|pomini|same as|jak wcze|jak dot)[^\n]{0,80}$/im;
 
 /**
@@ -234,7 +227,6 @@ function survivingLoss(request: ImpactRequest, touched: readonly ImpactItem[]): 
   return { ...pseudoItem(CONTENT_LOSS, "removed", Math.max(1, request.before.length - request.after.length)), kind: placeholder ? "treść: wiersz zastępnika w miejscu treści, wierszy mniej o " + String(Math.max(0, lost)) : "treść: wierszy " + String(lost) + " z " + String(before) + " w elementach pozostających z nazwy" };
 }
 
-/** Analiza wpływu zmiany treści pliku: elementy naruszone, elementy poza celem i elementy wymagające potwierdzenia. */
 /**
  * Elementy znikające z wnętrza celu, które same celem nie są: zastąpienie klasy, sekcji albo klucza treścią bez części
  * elementów zagnieżdżonych. Zmiana, która dodaje co najmniej tyle elementów, ile usuwa (zmiana nazwy), nie jest utratą.
@@ -252,12 +244,12 @@ function droppedInside(shape: Shape, touched: readonly ImpactItem[], target: Rea
  * Analizuje wpływ zmiany treści pliku na elementy jego struktury i porównuje go ze wskazanym celem.
  *
  * @param request Żądanie zawierające ścieżkę pliku, treść przed i po zmianie oraz cel zmiany.
- * @returns Raport z elementami zmienionymi, leżącymi poza celem, niepotwierdzonymi i dodanymi oraz
- * znacznikiem blokady. Dla identycznej treści raport nie zawiera żadnych elementów.
+ * @returns Raport z elementami zmienionymi, leżącymi poza celem i dodanymi. Dla identycznej treści
+ * Raport nie zawiera żadnych elementów.
  */
 function analyzeImpact(request: ImpactRequest): ImpactReport {
   const format = structureFormat(request.path);
-  if (request.before === request.after) return { structured: format !== null, touched: [], outside: [], unconfirmed: [], added: [], primary: null, blocked: false };
+  if (request.before === request.after) return { structured: format !== null, touched: [], outside: [], added: [], primary: null };
   if (format === null) return plainImpact(request, false);
   const before = shapeOf(request.path, request.before, format);
   if (before.elements.length === 0) return plainImpact(request, false);
@@ -272,14 +264,7 @@ function analyzeImpact(request: ImpactRequest): ImpactReport {
   const added = lost ? [] : addedPaths(before, after);
   const dropped = request.nested === true ? droppedInside(before, touched, target, added.length) : new Set<ImpactItem>();
   const outside = touched.filter((item) => item === loss || dropped.has(item) || !inTarget(before, item, target));
-  const unconfirmed = unconfirmedItems(request.path, outside, request.intended);
-  return { structured: true, touched, outside, unconfirmed, added, primary, blocked: unconfirmed.length > 0 };
-}
-
-/** Pliki leżące poza zadeklarowanymi katalogami albo plikami zakresu. */
-function scopeViolations(files: readonly string[], roots: readonly string[]): ImpactItem[] {
-  const inside = (file: string): boolean => roots.some((root) => file === root || file.startsWith(root.endsWith(sep) ? root : root + sep));
-  return files.filter((file) => !inside(file)).map((file) => ({ path: file, kind: "plik", line: 0, endLine: 0, effect: "out_of_scope", weight: 0 }));
+  return { structured: true, touched, outside, added, primary };
 }
 
 /**
@@ -293,7 +278,7 @@ function describeItem(item: ImpactItem): string {
   return item.kind + " " + item.path + lines + ": " + EFFECT_LABELS[item.effect];
 }
 
-/** Buduje wyróżniony blok alarmu z wykazem elementów poza celem i wzorem potwierdzenia. */
+/** Buduje wyróżniony blok alarmu z wykazem plików poza zakresem zapisu agenta i wzorem potwierdzenia. */
 function buildAlarm(input: AlarmInput): string {
   const groups = input.groups.filter((group) => group.items.length > 0);
   const total = groups.reduce((sum, group) => sum + group.items.length, 0);
@@ -313,7 +298,7 @@ function buildAlarm(input: AlarmInput): string {
   return lines.join("\n");
 }
 
-export { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, CONTENT_LOSS, ALARM_MARK, analyzeImpact, unconfirmedItems, scopeViolations, buildAlarm, describeItem };
+export { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, CONTENT_LOSS, ALARM_MARK, analyzeImpact, unconfirmedItems, buildAlarm, describeItem };
 export type { ImpactEffect, ImpactItem, ImpactRequest, ImpactReport, AlarmGroup, AlarmInput };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

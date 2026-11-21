@@ -212,9 +212,6 @@ test("native-gate: the operator role cannot be obtained from the tool input and 
   }
   expect(native.submit("SessionRewind", { action: "list" }).error?.code).toBe("operator_required");
   expect(native.submit("SessionRewind", { action: "list", role: "operator" }).accepted).toBe(false);
-  const paused = await finished("Work", { action: "pause", all: true });
-  expect(paused.isError).toBe(true);
-  expect(paused.text).toContain("operator control requires the operator role");
   const operator = new OperatorSession({ dir: context().session.dir });
   operator.connect({ native: () => native });
   const attestation = attestOperatorChannel("terminal");

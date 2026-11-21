@@ -34,7 +34,7 @@ const PATTERN_CHARS = 500;
 const LINE_PREFIX_CHARS = 8;
 const NOTE_BINARY_EDIT = "treść binarna po edycji agenta";
 
-/** Stan roboczy jednego przebiegu debugowania, wspólny dla narzędzi agenta: kontekst, granica, rejestr pokrycia, pliki śledzone, ustawienia i edycje. */
+/** Typ dotyczy: stan roboczy jednego przebiegu debugowania, wspólny dla narzędzi agenta: kontekst, granica, rejestr pokrycia, pliki śledzone, ustawienia i edycje. */
 interface Workspace {
   context: ToolContext;
   run: string;
@@ -47,7 +47,7 @@ interface Workspace {
 
 type Input = Record<string, unknown>;
 
-/** Specyfikacje narzędzi udostępnianych agentowi debugowania. */
+/** Stała dotyczy: specyfikacje narzędzi udostępnianych agentowi debugowania. */
 const TOOL_SPECS: readonly ToolSpec[] = [
   {
     name: "SearchFile",
@@ -102,7 +102,6 @@ const TOOL_SPECS: readonly ToolSpec[] = [
         old_string: { type: "string", minLength: 1, description: "Fragment do zastąpienia, dosłownie. Domyślnie brak (wymagany)." },
         new_string: { type: "string", description: "Tekst zastępczy; pusty napis usuwa fragment. Domyślnie brak (wymagany)." },
         replace_all: { type: "boolean", description: "Zastępuje wszystkie wystąpienia. Domyślnie false." },
-        intended: { type: "array", items: { type: "string" }, maxItems: 50, description: "Elementy spoza celu potwierdzone po alarmie. Domyślnie brak." },
       },
       required: ["file_path", "old_string", "new_string"],
       additionalProperties: false,
@@ -288,8 +287,7 @@ async function editTool(ws: Workspace, input: Input): Promise<string> {
   const span = requireRead(ws, path, file.text, hits, before.length);
   const content = file.text.split(before).join(after);
   if (after.includes("\0") || decodeText(new TextEncoder().encode(content)) === null) throw new ToolError("binary_content", "Edycja wprowadza do pliku " + path + " znak zerowy albo treść binarną.", "Edit zapisuje wyłącznie tekst; usuń znak zerowy z new_string.");
-  const intended = Array.isArray(input["intended"]) ? { intended: input["intended"] as string[] } : {};
-  const outcome = await applyChanges(openSafety(ws.context).changes, { summary: "AgentDebug " + ws.run + ": " + path, tool: "AgentDebug", edits: [{ path: absolute, content }], ...intended });
+  const outcome = await applyChanges(openSafety(ws.context).changes, { summary: "AgentDebug " + ws.run + ": " + path, tool: "AgentDebug", edits: [{ path: absolute, content }] });
   if (outcome.status === "applied" && outcome.operation !== null) return recordEdit(ws, path, absolute, outcome.operation, span);
   throw new ToolError("edit_" + outcome.status, outcome.text);
 }

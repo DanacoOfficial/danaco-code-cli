@@ -24,7 +24,7 @@ import { SESSIONS } from "./keys.ts";
 import type { SessionSystem } from "./system.ts";
 
 /**
- * Zależności hooka sesji. Pola o podagencie, rodzicu, roli, katalogu projektu konta i tytule
+ * Typ dotyczy: zależności hooka sesji. Pola o podagencie, rodzicu, roli, katalogu projektu konta i tytule
  * startowym odpowiadają zmiennym środowiska, które w oryginale ustawiał launcher; Code CLI podaje
  * je ze swoich danych. `clientPid` i `forkFlagParent` zastępują odczyt drzewa procesów klienta.
  */

@@ -194,7 +194,7 @@ Model asystenta i limit jego odpowiedzi są stałe: nie zmienia ich żaden param
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Ocena tury jest osobnym zadaniem po końcu tury; nic na nią nie czeka, a kolejka wiadomości Operatora wydaje następną pozycję niezależnie od werdyktu.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, karta tury w `turns/turn-N.json`.
-- Każde polecenie wymaga roli Operatora. Agent główny nie steruje asystentem, nie zmienia jego trybu i nie czyta jego stanu, kart ani rejestru; katalog `$DANACO_SESSION/native/sub-assist` jest ścieżką chronioną.
+- Każde polecenie wymaga roli Operatora. Agent główny nie steruje asystentem, nie zmienia jego trybu i nie czyta jego stanu, kart ani rejestru; katalog `$DANACO_SESSION/native/sub-assist` przechowuje stan asystenta.
 - Agent główny widzi wyłącznie skutki: wiadomość `[KOREKTA · SubverAssist w imieniu Operatora · …]` z nakazem, zatrzymanie tury albo cofnięcie zmiany. Interwencja trafia do niego natychmiast, także do trwającej już następnej tury; nakaz wykonuje jak polecenie Operatora.
 - Weryfikator czyta rejestr ustaleń i nie proponuje jego pozycji; pozycje dodaje Operator poleceniami `ledger_add` i `ledger_edit`, wykonywanymi od razu, bez podglądu.
 - Asystent nie edytuje plików i nie uruchamia podagentów; w ocenie może sam uruchomić testy i kontrole, a cofnięcie wykonuje wyłącznie przez `Undo` i `GitCheckpoint`.
@@ -210,7 +210,7 @@ Model asystenta i limit jego odpowiedzi są stałe: nie zmienia ich żaden param
 
 ## Dalsze komunikaty i uwagi
 
-- Wiersz `ostatnia ocena` polecenia `status` i wykazy podają wynik słowem („zgodne”, „naruszenie”, „niejasne”), np. `ostatnia ocena: assessment-1 [zgodne] brak naruszeń ustaleń`; kodów `ok`, `violation`, `unclear`, `failed` używa parametr `outcome` polecenia `verdicts`.
+- Wiersz `ostatnia ocena` polecenia `status` i wykazy podają wynik słowem („zgodne”, „naruszenie”, „niejasne”), na przykład `ostatnia ocena: assessment-1 [zgodne] brak naruszeń ustaleń`; kodów `ok`, `violation`, `unclear`, `failed` używa parametr `outcome` polecenia `verdicts`.
 - `ERR not_found: Tura … nie ma karty dowodowej.` — tura bez oceny zakończonej werdyktem.
 
 ## Narzędzia powiązane

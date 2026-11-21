@@ -23,7 +23,7 @@ metadata:
 | pobranie wyników i zatrzymanie jednym wywołaniem | `VmDesignStudioStop` z `plan_id`, `get_paths` i `target_dir` |
 | pobranie wyników bez zatrzymania | `VmDesignStudioGet` |
 | sprawdzenie, czy sesja jeszcze działa | `VmDesignStudioStatus` |
-| cofnięcie nadpisania pliku przez pobranie z `replace` | `Undo` |
+| cofnięcie nadpisania pliku przez pobranie | `Undo` |
 
 ## Polecenia i parametry
 
@@ -37,7 +37,6 @@ Narzędzie nie ma poleceń; krok wyznacza obecność `plan_id`.
 | `plan_id` | string | nie | Identyfikator planu z podglądu w zapisie `plan-N`; jego podanie wykonuje zatrzymanie. Plan jest jednorazowy i dotyczy sesji, dla której powstał. Domyślnie brak: podgląd. |
 | `get_paths` | array<string> | nie | Ścieżki w maszynie pobierane przed zatrzymaniem, do 100 pozycji, każda do 300 znaków, gwiazdka dozwolona; wymaga `plan_id` i `target_dir`. Domyślnie brak. |
 | `target_dir` | string | nie | Katalog docelowy na serwerze dla `get_paths`. Domyślnie brak. |
-| `replace` | boolean | nie | Pozwala nadpisać w `target_dir` pliki o innej treści; poprzednia treść trafia do migawki sesji. Domyślnie `false`. |
 | `idle_stop` | boolean | nie | Zatrzymanie po bezczynności zlecane przez zegar sesji uruchomionej z `ttl_min`: zatrzymuje wyłącznie po upływie limitu, wcześniej podaje pozostały czas; wyklucza `plan_id` i `get_paths`. Agent nie używa go do zwykłego zatrzymania. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
@@ -125,7 +124,7 @@ forma cloud dostępna: wywołaj VmDesignStudioStop ponownie z form="cloud"
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Dwa kroki: podgląd bez `plan_id` niczego nie zmienia, wykonanie wymaga `plan_id` z podglądu. Zatrzymania nie da się cofnąć: `Undo` i kosz sesji nie obejmują danych maszyny.
 - Plan wymienia do 12 niepobranych plików `/praca` (wykaz obejmuje do 5000 plików); przed wykonaniem wykaz jest porównywany z podglądem i zmiana unieważnia plan.
-- Pliki z `get_paths` trafiają do `target_dir` tak jak w `VmDesignStudioGet`: plik o innej treści wstrzymuje zapis alarmem `!!! ALARM`, a `replace: true` nadpisuje z migawką, którą cofa `Undo`.
+- Pliki z `get_paths` trafiają do `target_dir` tak jak w `VmDesignStudioGet`: plik o innej treści jest nadpisywany z migawką, którą cofa `Undo`.
 - Błąd pobrania wstrzymuje zatrzymanie: wynik kończy wiersz `maszyna NIE została zatrzymana`.
 
 ## Pułapki i typowe błędy
@@ -146,4 +145,4 @@ forma cloud dostępna: wywołaj VmDesignStudioStop ponownie z form="cloud"
 - `VmDesignStudioGet` — pobiera wyniki bez zatrzymania; `get_paths` robi to samo tuż przed zatrzymaniem.
 - `VmDesignStudioStatus` — pokazuje, czy sesja działa i ile zostało do samoczynnego zatrzymania.
 - `VmDesignStudioStart` — uruchamia nową sesję z czystego wzorca; `ttl_min` ustawia zatrzymanie po bezczynności.
-- `Undo` — cofa nadpisanie plików w `target_dir` wykonane z `replace: true`.
+- `Undo` — cofa nadpisanie plików w `target_dir` wykonane przy pobraniu `get_paths`.

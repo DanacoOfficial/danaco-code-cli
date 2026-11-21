@@ -50,7 +50,7 @@ interface AnalysisRecord {
   notes: string[];
 }
 
-/** Żądanie analizy kodu: katalog projektu, zestaw kontroli, zakres ścieżek, ograniczenie do zmian, uwzględnienie testów, próg złożoności i poziom wagi powodujący niepowodzenie. */
+/** Typ dotyczy: żądanie analizy kodu: katalog projektu, zestaw kontroli, zakres ścieżek, ograniczenie do zmian, uwzględnienie testów, próg złożoności i poziom wagi powodujący niepowodzenie. */
 interface AnalysisRequest {
   dir: string;
   checks: Set<CheckKind>;
@@ -61,10 +61,10 @@ interface AnalysisRequest {
   failOn: "error" | "warning";
 }
 
-/** Zakres analizy: odcisk stanu projektu, analizowane pliki, znacznik ograniczenia zakresu oraz uwagi o sposobie jego ustalenia. */
+/** Typ dotyczy: zakres analizy: odcisk stanu projektu, analizowane pliki, znacznik ograniczenia zakresu oraz uwagi o sposobie jego ustalenia. */
 interface Scope {
   fingerprint: Fingerprint;
-  /** Pliki objęte analizą, względem katalogu projektu. */
+  /** Pole dotyczy: pliki objęte analizą, względem katalogu projektu. */
   files: string[];
   scoped: boolean;
   notes: string[];
@@ -211,7 +211,7 @@ async function analyze(context: ToolContext, request: AnalysisRequest): Promise<
   return { dir: request.dir, verdict: failed ? "FAIL" : "PASS", counts, findings: ordered.slice(0, FINDINGS_STORED_MAX), summary, files: scope.files.length, scoped: scope.scoped, failOn: request.failOn, fingerprint: scope.fingerprint, notes };
 }
 
-/** Filtr ustaleń analizy: najniższa waga, rodzaj kontroli, plik oraz przesunięcie i limit stronicowania. */
+/** Typ dotyczy: filtr ustaleń analizy: najniższa waga, rodzaj kontroli, plik oraz przesunięcie i limit stronicowania. */
 interface FindingFilter {
   severity: Severity;
   check: CheckKind | null;
@@ -226,7 +226,7 @@ function selectFindings(record: AnalysisRecord, filter: FindingFilter): Finding[
   return record.findings.filter((item) => ["error", "warning", "info"].indexOf(item.severity) <= rank && (filter.check === null || item.check === filter.check) && (filter.file === null || item.file.includes(filter.file)));
 }
 
-/** Zwięzły opis analizy: wiersz zbiorczy z werdyktem, ustalenia według wagi i wskazanie dalszych. */
+/** Funkcja dotyczy: zwięzły opis analizy: wiersz zbiorczy z werdyktem, ustalenia według wagi i wskazanie dalszych. */
 function renderAnalysis(record: AnalysisRecord, filter: FindingFilter): string {
   const counts = record.counts;
   const head = record.verdict + " " + record.id + ": błędy " + String(counts.error) + ", ostrzeżenia " + String(counts.warning) + ", informacje " + String(counts.info) + " | pliki " + String(record.files) + (record.scoped ? " (zakres częściowy)" : "");
@@ -239,7 +239,7 @@ function renderAnalysis(record: AnalysisRecord, filter: FindingFilter): string {
   return lines.join("\n");
 }
 
-/** Dane strukturalne analizy dołączane do wyniku narzędzia dla odbiorcy maszynowego. */
+/** Funkcja dotyczy: dane strukturalne analizy dołączane do wyniku narzędzia dla odbiorcy maszynowego. */
 function analysisData(record: AnalysisRecord): Record<string, unknown> {
   return { analysis_id: record.id, verdict: record.verdict, counts: record.counts, files: record.files, scoped: record.scoped, fingerprint: record.fingerprint.id, duration_ms: record.durationMs };
 }

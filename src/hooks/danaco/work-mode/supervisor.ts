@@ -104,7 +104,7 @@ function countBy<T>(items: readonly T[], key: (item: T) => string | null): Map<s
 }
 
 /**
- * Sprawy wykryte bez modelu z zapamiętanych zdarzeń, liczone od ostatniej zmiany plików projektu.
+ * Funkcja dotyczy: sprawy wykryte bez modelu z zapamiętanych zdarzeń, liczone od ostatniej zmiany plików projektu.
  */
 function indicators(deps: SupervisorDeps, data: PyDict, settings: PyDict, now?: number): PyDict[] {
   const moment = now ? now : deps.clock.now() / 1000;
@@ -174,7 +174,7 @@ function repeatAfter(data: PyDict, remark: PyDict): boolean {
   return false;
 }
 
-/** Treść, uwaga i polecenie ze wzoru dla rodzaju sprawy. */
+/** Funkcja dotyczy: treść, uwaga i polecenie ze wzoru dla rodzaju sprawy. */
 function templateRemarks(deps: SupervisorDeps, issue: PyDict): [string, string, string] {
   const key = TEMPLATE_KEYS[issue["rodzaj"] as string] ?? "other";
   const [english, polish] = deps.messages.parts(`work_mode.supervisor.template.${key}`);
@@ -378,7 +378,7 @@ function applyEvaluation(deps: SupervisorDeps, data: PyDict, sessionId: string, 
 }
 
 /**
- * Blokada eskalacji pasująca do wywołania narzędzia; ważna do następnej zmiany plików projektu.
+ * Funkcja dotyczy: blokada eskalacji pasująca do wywołania narzędzia; ważna do następnej zmiany plików projektu.
  */
 function isLocked(data: PyDict, features: PyDict): PyDict | null {
   for (const entry of list(data, "blokady")) {
@@ -438,7 +438,7 @@ function rowsForDanacoOfficial(data: PyDict): string {
 }
 
 /**
- * Wynik obsługi hooka: kontekst dla agenta, komunikat dla Danaco Official i ewentualna odmowa.
+ * Typ dotyczy: wynik obsługi hooka: kontekst dla agenta, komunikat dla Danaco Official i ewentualna odmowa.
  */
 type HookResult = { kontekst: string; komunikat: string; odmowa: string };
 
@@ -485,7 +485,7 @@ function atTool(deps: SupervisorDeps, event: PyDict, session: string, store: Mai
 }
 
 /**
- * Hook UserPromptSubmit zwykłej wiadomości: uwagi czekające i wiersze dla Danaco Official, bez
+ * Funkcja dotyczy: hook UserPromptSubmit zwykłej wiadomości: uwagi czekające i wiersze dla Danaco Official, bez
  * czekania na model.
  */
 function atPrompt(deps: SupervisorDeps, event: PyDict, session: string, store: MailboxStore): { kontekst: string; komunikat: string } {
@@ -549,7 +549,7 @@ function waitOnAnswer(deps: SupervisorDeps, store: MailboxStore, session: string
   }
 }
 
-/** `/supervision-question` bez pytania: oczekujące odpowiedzi i stan nadzoru. */
+/** Funkcja składa odpowiedź na polecenie `/supervision-question` bez pytania: oczekujące odpowiedzi i stan nadzoru. */
 function summary(deps: SupervisorDeps, store: MailboxStore, session: string, settings: PyDict): string {
   return change(deps, store, session, (data) => {
     const parts: string[] = [];
@@ -615,7 +615,7 @@ function callModel(deps: SupervisorDeps, prompt: string, model: string, settings
 }
 
 /**
- * Ścieżka transkryptu czytelna dla konta nadzorcy: kopia w katalogu sesji, a bez niej oryginał.
+ * Funkcja dotyczy: ścieżka transkryptu czytelna dla konta nadzorcy: kopia w katalogu sesji, a bez niej oryginał.
  */
 function transcriptPathForModel(deps: SupervisorDeps, transcript: string, sessionId: string): string {
   for (const directory of directoriesSessionAboutId(deps.evidence, headCodePoints(sessionId, 8))) {
@@ -645,7 +645,7 @@ function directoryExists(path: string): boolean {
   }
 }
 
-/** Prompt przeglądu dla procesu nadzorcy. */
+/** Funkcja dotyczy: prompt przeglądu dla procesu nadzorcy. */
 function promptReview(deps: SupervisorDeps, data: PyDict, state: PyDict, issues: PyDict[], summaryLines: string[], sessionId: string, supervision: PyDict): string {
   const evidence = evidenceConfiguration(deps.evidence);
   const plan = planPath(deps.evidence, sessionId);
@@ -697,7 +697,7 @@ interface StateStore extends MailboxStore {
 }
 
 /**
- * Jeden obrót pętli: odpowiedź na pytanie albo przegląd. Wynik: pytanie, przeglad, czeka, blad
+ * Funkcja dotyczy: jeden obrót pętli: odpowiedź na pytanie albo przegląd. Wynik: pytanie, przeglad, czeka, blad
  * albo koniec.
  */
 function oneRotation(deps: SupervisorDeps, event: PyDict, session: string, store: StateStore, settings: PyDict, nowValue?: number): string {

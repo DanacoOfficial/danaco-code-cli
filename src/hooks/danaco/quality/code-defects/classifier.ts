@@ -25,7 +25,7 @@ import { defectSettings } from "./settings.ts";
 import type { Defect, DefectSettings } from "./types.ts";
 
 /**
- * Odrzucenie wywołania narzędzia: nazwa narzędzia, cel w komunikacie, trafienia i powód dla
+ * Typ dotyczy: odrzucenie wywołania narzędzia: nazwa narzędzia, cel w komunikacie, trafienia i powód dla
  * modelu.
  */
 interface Rejection {

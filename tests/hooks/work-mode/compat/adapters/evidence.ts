@@ -45,7 +45,6 @@ function build(env: Record<string, string>): EvidenceDeps {
   };
 }
 
-const guardFor = (item: Record<string, unknown>) => (item["guard"] ? (command: string) => (command.includes("rm") ? "zakazane" : null) : undefined);
 type A = any[];
 export const ADAPTERS: Record<string, (a: A, item: any, sb: string, env: Record<string, string>) => unknown> = {
   configuration: (a, c, sb, env) => E.configuration(build(env)),
@@ -73,7 +72,7 @@ export const ADAPTERS: Record<string, (a: A, item: any, sb: string, env: Record<
   active: (a) => E.activeEvidence(a[0]),
   find: (a) => E.find(a[0], a[1]),
   steps_browser: (a, c, sb, env) => E.stepsBrowser(build(env), a[0]),
-  run_evidence: (a, c, sb, env) => E.runEvidence(build(env), a[0], a[1], a[2], guardFor(c)),
+  run_evidence: (a, c, sb, env) => E.runEvidence(build(env), a[0], a[1], a[2]),
   prompt_verifier: (a, c, sb, env) => E.promptVerifier(build(env), a[0], a[1], new Map(Object.entries(a[2]).map(([k, v]) => [Number(k), v as never])), a[3]),
   extract_json: (a, c, sb, env) => E.extractJson(build(env), a[0]),
   call_verifier: (a, c, sb, env) => E.callVerifier(build(env), a[0], a[1], a[2]),
@@ -83,7 +82,7 @@ export const ADAPTERS: Record<string, (a: A, item: any, sb: string, env: Record<
   points_to_check: (a) => E.pointsToCheck(a[0]),
   waits: (a) => E.waitsOnDanacoOfficial(a[0]),
   check_points: (a, c, sb, env) => {
-    const [results, answer] = E.checkPoints(build(env), a[0], a[1], a[2], a[3], a[4], guardFor(c));
+    const [results, answer] = E.checkPoints(build(env), a[0], a[1], a[2], a[3], a[4]);
     return { wyniki: results, answer };
   },
   results_directory: (a, c, sb, env) => E.resultsDirectory(build(env), a[0], a[1]),

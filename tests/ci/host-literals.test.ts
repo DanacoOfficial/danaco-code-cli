@@ -17,11 +17,11 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
-/** Wzorzec zabronionych literałów: korzenie danych obu serwerów Danaco. */
+/** Stała dotyczy: wzorzec zabronionych literałów: korzenie danych obu serwerów Danaco. */
 const FORBIDDEN_LITERAL = /\/danaco-nexus|\/danaco-server/;
 /** Plik, w którym dopuszczone są wyłącznie oznaczone wartości domyślne slotów (ścieżka względna wobec src). */
 const SLOT_DEFAULTS_FILE = "hooks/danaco/host-slots.ts";
-/** Znacznik wiersza z jawnie dopuszczoną wartością domyślną slotu. */
+/** Stała dotyczy: znacznik wiersza z jawnie dopuszczoną wartością domyślną slotu. */
 const SLOT_DEFAULT_MARKER = "host-slot-default";
 /** Katalog z kodem źródłowym Code CLI. */
 const SOURCES = join(import.meta.dir, "..", "..", "src");

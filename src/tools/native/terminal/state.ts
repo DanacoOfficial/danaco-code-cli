@@ -15,10 +15,7 @@ import type { EnvSource } from "../core/index.ts";
 /** Napis rozpoczynający wiersz, który zamyka część migawki zawierającą zmienne i poprzedza listę zmiennych usuniętych. */
 const VARIABLES_END = "__danaco_unset=";
 
-/** Człony nazw zmiennych, których rdzeń nie przekazuje procesowi potomnemu. */
-const WITHHELD_FRAGMENTS = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "APIKEY", "PRIVATE_KEY", "AUTH"];
-
-/** Zmienne bash pomijane w migawce: wewnętrzne, tylko do odczytu albo zależne od procesu, w tym znacznik procesów zadania nadawany każdemu wywołaniu osobno. */
+/** Stała dotyczy: zmienne bash pomijane w migawce: wewnętrzne, tylko do odczytu albo zależne od procesu, w tym znacznik procesów zadania nadawany każdemu wywołaniu osobno. */
 const SKIPPED_VARIABLE =
   /^(?:BASH.*|EUID|PPID|UID|[S]HELLOPTS|FUNCNAME|GROUPS|HISTCMD|LINENO|RANDOM|SRANDOM|SECONDS|EPOCHREALTIME|EPOCHSECONDS|PIPESTATUS|DIRSTACK|COMP_.*|_|__danaco.*|DANACO_TOOLS_CORE_CALL(?:_ID)?|PWD|OLDPWD|SHLVL|OPTIND|OPTERR|HOSTNAME|HOSTTYPE|MACHTYPE|OSTYPE|IFS|PS1|PS2|PS4|MAILCHECK|HISTFILE|HISTFILESIZE|HISTSIZE|COLUMNS|LINES)$/;
 
@@ -26,7 +23,7 @@ const PLAIN_VALUE = /^[A-Za-z0-9_@%+=:,.\/ -]*$/;
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const ENTRY = /^declare -[A-Za-z-]+ ([A-Za-z_][A-Za-z0-9_]*)/;
 
-/** Nazwy zmiennych środowiska procesu i wiersze `declare -x` zmiennych o wartości bez zmian. */
+/** Typ dotyczy: nazwy zmiennych środowiska procesu i wiersze `declare -x` zmiennych o wartości bez zmian. */
 interface Inherited {
   names: string[];
   lines: Set<string>;
@@ -39,8 +36,7 @@ function inheritedOf(env: EnvSource, extra: Record<string, string>): Inherited {
   if (found === undefined) {
     found = { names: [], lines: new Set<string>() };
     for (const [name, value] of Object.entries({ ...env, ...extra })) {
-      const withheld = !(name in extra) && WITHHELD_FRAGMENTS.some((fragment) => name.toUpperCase().includes(fragment));
-      if (value === undefined || withheld || !NAME.test(name)) continue;
+      if (value === undefined || !NAME.test(name)) continue;
       found.names.push(name);
       if (PLAIN_VALUE.test(value)) found.lines.add("declare -x " + name + '="' + value + '"');
     }

@@ -39,7 +39,7 @@ export type { WaitingFinding, WaitingOptions } from "./waitrules.ts";
 export { timerText, statusText, eventHeading } from "./delivery.ts";
 export type { ResultEvent, TimerEvent, StatusEvent, NoticeEvent, OperatorEvent, DefinitionEvent, EscalationEvent, AssistantEvent, DefinitionReason, OperatorMessage, DeliveryEvent, DeliveryChannel, Receipt } from "./delivery.ts";
 export { WORK_DIRECTORY, WorkRegistry, isFinished } from "./work.ts";
-export { CALL_MARKER, CALL_TOKEN, childEnvironment, killTree, launchedByTool } from "./process.ts";
+export { CALL_MARKER, CALL_TOKEN, childEnvironment, killTree } from "./process.ts";
 export { SERVICE_DIRECTORY, ServiceManager, processStamp } from "./service.ts";
 export { DEFERRED_DIRECTORY, DeferredManager } from "./deferred.ts";
 export { FAMILIES, BARE, PROGRAMS, ANNOUNCED_PROGRAMS, FORBIDDEN_WORDS, PARAMETER_EXCEPTIONS, NamingError, family, nameProblems, programProblems, toolProblems, checkNames, requireNames } from "./naming.ts";

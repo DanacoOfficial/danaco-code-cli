@@ -41,7 +41,7 @@ const ASSIGNMENT_FILE_PATTERN = "assignment-{server}.json";
 const CODE_CLI_DIRECTORY = "code-cli";
 const REPOSITORY_DIRECTORY = "danaco-config";
 
-/** Komplet danych kontekstu sesji sterujący budową środowiska i plików katalogu sesji. */
+/** Typ dotyczy: komplet danych kontekstu sesji sterujący budową środowiska i plików katalogu sesji. */
 interface SessionContext {
   sessionId: string;
   sessionDir: string;
@@ -294,7 +294,7 @@ class LauncherError extends Error {
 }
 
 /**
- * Domyślny katalog konfiguracji systemowej: w profilu `server` repozytorium konfiguracji w
+ * Funkcja dotyczy: domyślny katalog konfiguracji systemowej: w profilu `server` repozytorium konfiguracji w
  * przestrzeni danych serwera, a w profilu samodzielnym podkatalog katalogu konfiguracji produktu.
  */
 function defaultConfigRoot(server: string): string {

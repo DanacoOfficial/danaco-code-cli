@@ -140,7 +140,7 @@ BRAK polecenie „bun test” → kod 0: brak aktualnego dowodu
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wynik jest błędem wywołania, gdy werdykt kryteriów jest inny niż `SPEŁNIONE`, a bez kryteriów, gdy którykolwiek wybrany dowód nie jest `AKTUALNY` albo filtr nie wybrał żadnego dowodu. `refresh` jest błędem, gdy nowy dowód jest niepotwierdzony albo dowód pominięto.
-- `check` z kryterium `{command}` bez aktualnego dowodu uruchamia to polecenie (o ile `execute` nie jest `false`) i zapisuje dowód; polecenie nie może zmieniać ani usuwać plików, ani czekać na proces.
+- `check` z kryterium `{command}` bez aktualnego dowodu uruchamia to polecenie (o ile `execute` nie jest `false`) i zapisuje dowód; polecenie nie może czekać na proces.
 - Narzędzie nie zmienia plików projektu ani istniejących dowodów: odświeżenie tworzy nowy rekord, stary pozostaje.
 - Aktualność wynika z porównania odcisku (16 znaków skrótu stanu plików w zakresie dowodu) zapisanego w dowodzie z odciskiem bieżącym.
 - Przed uruchomieniem polecenia narzędzie pyta o zgodę; odmowa daje `ERR permission_denied`.
@@ -149,7 +149,7 @@ BRAK polecenie „bun test” → kod 0: brak aktualnego dowodu
 
 - `ERR not_found: Brak zadania 7.` — `taskId` nie istnieje na liście zadań sesji; kryteria można podać wprost w `done_when`.
 - `ERR not_found: Brak dowodu ev-N.` — `evidence_id` spoza sesji.
-- `ERR destructive_command` albo `ERR waiting_command` — polecenie kryterium `done_when` zmienia pliki albo czeka; kryterium musi być kontrolą.
+- `ERR waiting_command` — polecenie kryterium `done_when` czeka; kryterium musi być kontrolą.
 - Bez `taskId` i bez `done_when` narzędzie ocenia wyłącznie aktualność dowodów; werdyktu kryteriów nie ma.
 - Uwaga `zadanie nie ma done_when` oznacza zadanie bez kryteriów: werdykt nie powstaje.
 - `{ "command": "bun test" }` nie jest spełnione przez dowód polecenia `bun test src`: brzmienie musi być identyczne.

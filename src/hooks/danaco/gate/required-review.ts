@@ -63,22 +63,22 @@ import { normalizePath } from "../python-path.ts";
 import { shlexSplit } from "./shlex.ts";
 import { studioConfiguration, studioInvocations } from "./studio-sessions.ts";
 
-/** Położenie galerii wzorców względem korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`). */
+/** Stała dotyczy: położenie galerii wzorców względem korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`). */
 const PATTERNS_RELATIVE_PATH = "assets/wzorce";
 
-/** Podkatalog stanu przejrzanych wzorców w katalogu stanu hooków. */
+/** Stała dotyczy: podkatalog stanu przejrzanych wzorców w katalogu stanu hooków. */
 const REVIEW_STATE_NAME = "przejrzane-wzorce";
 
-/** Katalog arkuszy miniatur galerii. */
+/** Stała dotyczy: katalog arkuszy miniatur galerii. */
 const SHEETS_DIRECTORY = "wzorce-arkusze";
 
-/** Narzędzie wejścia do sandboxu design-studio. */
+/** Stała dotyczy: narzędzie wejścia do sandboxu design-studio. */
 const STUDIO_START_TOOL = /^(mcp__danaco-vm-design-studio__start|mcp__Danaco__VmDesignStudioStart)(?=\n?$)/;
 
-/** Narzędzia poleceń powłoki i uruchamiania programów. */
+/** Stała dotyczy: narzędzia poleceń powłoki i uruchamiania programów. */
 const REVIEW_COMMAND_TOOLS = /^(Bash|Monitor|mcp__.*danaco_programs_run|mcp__Danaco__(Bash|PowerShell|ProgramsRun))(?=\n?$)/;
 
-/** Grupy wzorców i ich kategorie galerii. */
+/** Stała dotyczy: grupy wzorców i ich kategorie galerii. */
 const PATTERN_GROUPS: Readonly<Record<string, readonly string[]>> = {
   web: ["strony-cale", "strony-sekcje", "interfejsy-aplikacji", "komponenty", "emaile"],
   znak: ["logotypy", "ikony-aplikacji", "ksiegi-znaku"],
@@ -86,57 +86,57 @@ const PATTERN_GROUPS: Readonly<Record<string, readonly string[]>> = {
   obraz: ["ilustracje", "obrazy"],
 };
 
-/** Przekierowanie wyjścia do pliku (`>`, `>>`, `tee`) ze ścieżką w grupie drugiej. */
+/** Stała dotyczy: przekierowanie wyjścia do pliku (`>`, `>>`, `tee`) ze ścieżką w grupie drugiej. */
 const REDIRECT = new RegExp(
   `(?:^|[${PYTHON_SPACE_CLASS};&|])(?:>>?|tee${SPACE}+(?:-a${SPACE}+)?)${SPACE}*(['"]?)([^${PYTHON_SPACE_CLASS}'"<>|;&]+)\\1`,
   "gu",
 );
 
-/** Znacznik SVG. */
+/** Stała dotyczy: znacznik SVG. */
 const SVG = new RegExp(`<svg[${PYTHON_SPACE_CLASS}>]`, "iu");
 
-/** Dokument HTML. */
+/** Stała dotyczy: dokument HTML. */
 const HTML_DOCUMENT = new RegExp(`<!doctype${SPACE}+html|<html[${PYTHON_SPACE_CLASS}>]|<body[${PYTHON_SPACE_CLASS}>]`, "iu");
 
-/** Znacznik HTML. */
+/** Stała dotyczy: znacznik HTML. */
 const HTML_TAG = new RegExp(
   "<(?:div|section|header|footer|nav|main|article|aside|button|span|ul|li|a|p|h[1-6]|form|input|img|table)"
     + `[${PYTHON_SPACE_CLASS}>/]`,
   "giu",
 );
 
-/** Reguła CSS. */
+/** Stała dotyczy: reguła CSS. */
 const CSS_RULE = new RegExp(
   `[${PYTHON_WORD_CLASS}.#:\\[\\]="'*>+~,()${PYTHON_SPACE_CLASS}-]{1,200}\\{${SPACE}*-{0,2}[a-z][a-z-]*${SPACE}*:`
     + `${SPACE}*[^;{}]+;`,
   "gu",
 );
 
-/** Polecenia przenoszenia i kopiowania plików. */
+/** Stała dotyczy: polecenia przenoszenia i kopiowania plików. */
 const MOVE = new Set(["mv", "cp", "install", "ln", "rsync"]);
 
-/** Czas polecenia opakowania jak re.fullmatch. */
+/** Stała dotyczy: czas polecenia opakowania jak re.fullmatch. */
 const FULL_DURATION = /^[\p{Nd}.]+[smhd]?$/u;
 
-/** Plik konfiguracji przeglądu w katalogu modułu. */
+/** Stała dotyczy: plik konfiguracji przeglądu w katalogu modułu. */
 const REVIEW_CONFIGURATION_RESOURCE = "hooks/danaco/gate/required-review.json";
 
-/** Zależności hooka przeglądu: zależności bram i katalog galerii wzorców. */
+/** Typ dotyczy: zależności hooka przeglądu: zależności bram i katalog galerii wzorców. */
 interface ReviewDeps extends GateDeps {
   patternsDirectory: string;
 }
 
-/** Katalog galerii: wartość `DANACO_PATTERNS` (także pusta) albo katalog domyślny. */
+/** Funkcja dotyczy: katalog galerii: wartość `DANACO_PATTERNS` (także pusta) albo katalog domyślny. */
 function patternsDirectory(explicit: string | undefined, env: EnvSource = process.env): string {
   return explicit ?? programsPath(PATTERNS_RELATIVE_PATH, env);
 }
 
-/** Konfiguracja przeglądu z pliku `required-review.json` modułu. */
+/** Funkcja dotyczy: konfiguracja przeglądu z pliku `required-review.json` modułu. */
 function reviewConfiguration(): Record<string, unknown> {
   return loadJsonResource(REVIEW_CONFIGURATION_RESOURCE) as Record<string, unknown>;
 }
 
-/** Słownik Pythona z kluczami dowolnego typu haszowalnego, w kolejności wstawiania. */
+/** Klasa dotyczy: słownik Pythona z kluczami dowolnego typu haszowalnego, w kolejności wstawiania. */
 class OrderedEntries {
   readonly #entries = new Map<string, [unknown, unknown]>();
 
@@ -147,12 +147,12 @@ class OrderedEntries {
     this.#entries.set(hash, [existing === undefined ? key : existing[0], value]);
   }
 
-  /** Wartości słownika. */
+  /** Metoda dotyczy: wartości słownika. */
   values(): unknown[] {
     return [...this.#entries.values()].map(([, value]) => value);
   }
 
-  /** Postać JSON: klucze zamienione na napisy jak json.dump. */
+  /** Metoda dotyczy: postać JSON: klucze zamienione na napisy jak json.dump. */
   toJson(): Record<string, unknown> {
     const result: Record<string, unknown> = {};
     for (const [key, value] of this.#entries.values()) {
@@ -164,7 +164,7 @@ class OrderedEntries {
   }
 }
 
-/** Słownik z wartości jak dict(wartość): słownik albo ciąg par. */
+/** Funkcja dotyczy: słownik z wartości jak dict(wartość): słownik albo ciąg par. */
 function dictFrom(value: unknown): OrderedEntries {
   const result = new OrderedEntries();
   if (isDict(value)) {
@@ -186,18 +186,18 @@ function dictFrom(value: unknown): OrderedEntries {
   return result;
 }
 
-/** Stan przeglądu: obejrzane wzorce z kategoriami i lista arkuszy. */
+/** Typ dotyczy: stan przeglądu: obejrzane wzorce z kategoriami i lista arkuszy. */
 interface ReviewState {
   wzorce: OrderedEntries;
   arkusze: unknown[];
 }
 
-/** Katalog stanu przejrzanych wzorców. */
+/** Funkcja dotyczy: katalog stanu przejrzanych wzorców. */
 function reviewStateDirectory(deps: GateDeps): string {
   return joinPaths(dirName(programsStateDirectory(deps)), REVIEW_STATE_NAME);
 }
 
-/** Plik stanu przeglądu sesji i agenta. */
+/** Funkcja dotyczy: plik stanu przeglądu sesji i agenta. */
 function reviewStateFile(deps: GateDeps, event: Record<string, unknown>): string {
   const agent = pyGet(event, "agent_id", "");
   const key = pyStr(pyGet(event, "session_id", "")) + "-" + pyStr(pyTruthy(agent) ? agent : "glowny");
@@ -215,7 +215,7 @@ function loadReviewState(deps: GateDeps, event: Record<string, unknown>): Review
   }
 }
 
-/** Zapis stanu przeglądu przez plik tymczasowy `.zapis-*` i zamianę nazwy. */
+/** Funkcja dotyczy: zapis stanu przeglądu przez plik tymczasowy `.zapis-*` i zamianę nazwy. */
 function saveReviewState(deps: GateDeps, event: Record<string, unknown>, state: ReviewState): void {
   const target = reviewStateFile(deps, event);
   makeDirectories(dirName(target), 0o700);
@@ -286,7 +286,7 @@ function pathException(path: string, configuration: Record<string, unknown>): bo
 }
 
 /**
- * Zmiana istniejącego pliku nieprzekraczająca limitu zmienionych wierszy (poprawka, nie projekt).
+ * Funkcja dotyczy: zmiana istniejącego pliku nieprzekraczająca limitu zmienionych wierszy (poprawka, nie projekt).
  */
 function minorFix(tool: string, input: unknown, path: string, configuration: Record<string, unknown>): boolean {
   if (!isFile(path)) return false;
@@ -327,7 +327,7 @@ function minorFix(tool: string, input: unknown, path: string, configuration: Rec
 }
 
 /**
- * Grupy dla treści wizualnej pod rozszerzeniem neutralnym; pusty napis dla treści niewizualnej.
+ * Funkcja dotyczy: grupy dla treści wizualnej pod rozszerzeniem neutralnym; pusty napis dla treści niewizualnej.
  */
 function groupsFromContent(text: string): string {
   if (SVG.test(text)) return "znak,obraz";
@@ -344,7 +344,7 @@ function neutralPath(path: string, configuration: Record<string, unknown>): bool
     && !pathException(path, configuration);
 }
 
-/** Źródła i ścieżka docelowa poleceń mv, cp, install, ln i rsync. */
+/** Funkcja dotyczy: źródła i ścieżka docelowa poleceń mv, cp, install, ln i rsync. */
 function transfers(text: string): [string[], string][] {
   const result: [string[], string][] = [];
   for (const segment of segments(withoutHeredocs(text))) {
@@ -368,12 +368,12 @@ function transfers(text: string): [string[], string][] {
   return result;
 }
 
-/** Ścieżki docelowe poleceń mv, cp, install, ln i rsync. */
+/** Funkcja dotyczy: ścieżki docelowe poleceń mv, cp, install, ln i rsync. */
 function moveTargets(text: string): string[] {
   return transfers(text).map(([, target]) => target);
 }
 
-/** Wynik oceny przeglądu: zaliczenie, grupa najbliższa wymogu, obejrzane i wymagane. */
+/** Typ dotyczy: wynik oceny przeglądu: zaliczenie, grupa najbliższa wymogu, obejrzane i wymagane. */
 type Fulfilment = [boolean, string, number, number];
 
 /** Przegląd zaliczony, gdy obejrzano wymaganą liczbę wzorców z kategorii którejś z grup. */
@@ -395,7 +395,7 @@ function fulfilled(state: ReviewState, groups: string[], configuration: Record<s
   return best[0] ? [false, ...best] : [true, "", 0, 0];
 }
 
-/** Kategoria rejestru przypisana do polecenia, dla kategorii podlegających przeglądowi wzorców. */
+/** Funkcja dotyczy: kategoria rejestru przypisana do polecenia, dla kategorii podlegających przeglądowi wzorców. */
 function programCategories(catalogDirectory: string): Map<string, string> {
   const categories = new Set(Object.keys(reviewConfiguration()["registry_categories"] as Record<string, unknown>));
   const result = new Map<string, string>();
@@ -410,7 +410,7 @@ function programCategories(catalogDirectory: string): Map<string, string> {
   return result;
 }
 
-/** Wyzwalacz przeglądu: opis i grupy wzorców albo null. */
+/** Funkcja dotyczy: wyzwalacz przeglądu: opis i grupy wzorców albo null. */
 function trigger(deps: GateDeps, tool: string, input: unknown, configuration: Record<string, unknown>):
   [string, string[]] | null {
   const all = Object.keys(PATTERN_GROUPS);
@@ -442,14 +442,14 @@ function trigger(deps: GateDeps, tool: string, input: unknown, configuration: Re
   return null;
 }
 
-/** Odmowa PreToolUse z banerami zapamiętanych par komunikatów. */
+/** Funkcja dotyczy: odmowa PreToolUse z banerami zapamiętanych par komunikatów. */
 function reviewRefusal(messages: HookMessages, reason: string): HookRun {
   return answered(messages.attachOfficial({
     hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason },
   }));
 }
 
-/** Tryb before: ochrona stanu i odmowa przed przeglądem wzorców. */
+/** Funkcja dotyczy: tryb before: ochrona stanu i odmowa przed przeglądem wzorców. */
 function reviewModeBefore(deps: ReviewDeps, event: Record<string, unknown>): HookRun {
   const tool = pyStr(pyGet(event, "tool_name", ""));
   const inputValue = pyGet(event, "tool_input");

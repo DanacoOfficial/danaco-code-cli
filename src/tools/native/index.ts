@@ -2,12 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { resolve } from "node:path";
 import { tools as debugTools } from "./agents/debug/index.ts";
 import { tools as agentsTools } from "./agents/index.ts";
 import { disarmSession, tools as orchestrationTools } from "./agents/orchestration/index.ts";
 import { tools as reviewTools } from "./agents/review/index.ts";
-import { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_AREA, ToolRegistry, systemClock } from "./core/index.ts";
+import { Executor, ToolRegistry, systemClock } from "./core/index.ts";
 import type { Clock, DeliveryChannel, DeliveryEvent, EnvSource, ExecutorOptions, PermissionDecision, PermissionRequest, Receipt, ToolDefinition } from "./core/index.ts";
 import { tools as cronTools } from "./cron/index.ts";
 import { tools as deleteTools } from "./files/delete/index.ts";
@@ -19,9 +18,9 @@ import { api as lspApi, tools as lspTools } from "./lsp/index.ts";
 import { tools as mediaTools } from "./media/index.ts";
 import { tools as programsTools } from "./programs/index.ts";
 import { tools as remoteTools } from "./remote/index.ts";
-import { AREA as QUEUE_AREA, ASSISTANT_MESSAGE, PromptQueue, createPromptRelease, tools as promptQueryTools } from "./prompt-query/index.ts";
+import { ASSISTANT_MESSAGE, PromptQueue, createPromptRelease, tools as promptQueryTools } from "./prompt-query/index.ts";
 import type { PromptRelease } from "./prompt-query/index.ts";
-import { SAFETY_AREA, onRestored, tools as safetyTools } from "./safety/index.ts";
+import { onRestored, tools as safetyTools } from "./safety/index.ts";
 import { RelayChannel, contextualServices, permissionsPreview, toolsCatalog } from "./services.ts";
 import { tools as attachTools } from "./session/attach/index.ts";
 import { connectTurnSignal, tools as checkpointTools } from "./session/checkpoint/index.ts";
@@ -30,7 +29,7 @@ import { tools as sessionTools } from "./session/index.ts";
 import { tools as operatorTools } from "./session/operator/index.ts";
 import { tools as rewindTools } from "./session/rewind/index.ts";
 import { createWorkspaceAccess, tools as workspaceTools } from "./session/workspace/index.ts";
-import { AREA as ASSIST_AREA, GUARD_RULES, SERVICES as ASSIST_SERVICES, createWiring, tools as subAssistTools } from "./sub-assist/index.ts";
+import { GUARD_RULES, SERVICES as ASSIST_SERVICES, createWiring, tools as subAssistTools } from "./sub-assist/index.ts";
 import type { AssistantModel, GuardSchedule, MainContextProvider, MainControl, MainSessionStream, OperatorGate, WindowSink } from "./sub-assist/index.ts";
 import { tools as dispatchTools } from "./tasks/dispatch/index.ts";
 import { tools as tasksTools } from "./tasks/index.ts";
@@ -64,19 +63,12 @@ const programs: Readonly<Record<string, readonly ToolDefinition[]>> = {
   remote: remoteTools,
 };
 
-/** Wszystkie narzędzia natywne w kolejności programów. */
+/** Stała dotyczy: wszystkie narzędzia natywne w kolejności programów. */
 const tools: readonly ToolDefinition[] = Object.values(programs).flat();
 
 /** Interfejsy między programami niezależne od wykonawcy; `createNative` dokłada `executor`, `work`, `tools` i połączenia programów prompt. */
 const services: Readonly<Record<string, unknown>> = contextualServices();
 
-/** Stan przestrzeni roboczej, magazyn punktów kontrolnych i rejestr prób ponownego wykonania tury w obszarze programu `session`. */
-const SESSION_AREAS: readonly string[] = ["session/workspace", "session/checkpoint", "session/rewind"];
-/**
- * Obszary katalogu sesji ze stanem Operatora (kolejka, asystenci boczni, wyniki wywołań z rolą Operatora, przestrzeń robocza, punkty kontrolne) oraz magazyn migawek,
- * dziennik i kosz warstwy safety; izolacja wykonawcy ukrywa te obszary przed poleceniami terminala.
- */
-const OPERATOR_AREAS: readonly string[] = [QUEUE_AREA, ASSIST_AREA, OPERATOR_RESULTS_DIRECTORY, SEAL_AREA, SAFETY_AREA, ...SESSION_AREAS];
 /** Obszar stanu programu i narzędzie odczytu, które po przywróceniu pliku przez Undo odświeża terminy albo tablicę zadań. */
 const RESTORE_REFRESH: ReadonlyArray<[string, string]> = [
   ["cron", "CronList"],
@@ -91,7 +83,7 @@ interface NativeOptions {
   clock?: Clock;
   channel?: DeliveryChannel;
   permission?: (request: PermissionRequest) => Promise<PermissionDecision>;
-  /** Podgląd decyzji bramki uprawnień bez pytania Operatora (interfejs `permissions` narzędzia SessionPolicy). */
+  /** Pole dotyczy: podgląd decyzji bramki uprawnień bez pytania Operatora (interfejs `permissions` narzędzia SessionPolicy). */
   permissionPreview?: (request: PermissionRequest) => PermissionDecision | Promise<PermissionDecision>;
   /** Stały identyfikator rozmowy Code CLI; bez niego zadania utracone są zgłaszane jako obce. */
   origin?: string;
@@ -105,7 +97,7 @@ interface NativeOptions {
   target?: ExecutorOptions["target"];
 }
 
-/** Złożone narzędzia natywne jednej sesji: rejestr, wykonawca w tle i interfejsy między programami. */
+/** Typ dotyczy: złożone narzędzia natywne jednej sesji: rejestr, wykonawca w tle i interfejsy między programami. */
 interface Native {
   registry: ToolRegistry;
   executor: Executor;
@@ -134,12 +126,6 @@ function createRegistry(env: EnvSource = {}): ToolRegistry {
   const searchEnabled = readWebSettings(env).SEARCH_ENABLED;
   for (const [program, list] of Object.entries(programs)) registry.registerAll(program, searchEnabled ? list : list.filter((tool) => tool.name !== "SearchWeb"));
   return registry;
-}
-
-/** Ścieżki bezwzględne obszarów stanu Operatora w katalogu sesji. */
-function operatorPaths(env: EnvSource): string[] {
-  const session = (env["DANACO_SESSION"] ?? "").trim();
-  return session === "" ? [] : OPERATOR_AREAS.map((area) => resolve(session, "native", area));
 }
 
 /** Kanał wiadomości kolejki: treść Operatora (PromptQuery, SubpromAssist) trafia do agenta zdarzeniem `operator`, pozycja dodana przez koordynatora zdarzeniem `assistant`. */
@@ -189,7 +175,7 @@ function guardSchedule(executor: Executor): GuardSchedule {
   };
 }
 
-/** Ostrzeżenia pulpitu `Status` o ochronie stanu Operatora: izolacja poleceń terminala i odrzucone zmiany plików pod pieczęcią. */
+/** Funkcja dotyczy: ostrzeżenia pulpitu `Status` o ochronie stanu Operatora: izolacja poleceń terminala i odrzucone zmiany plików pod pieczęcią. */
 function protectionWarnings(executor: Executor, env: EnvSource): string[] {
   const found: string[] = [];
   const status = executor.isolation.current();
@@ -207,7 +193,7 @@ function provided<T>(options: NativeOptions, name: string): T | undefined {
 }
 
 /**
- * Połączenia trzech asystentów bocznych: narzędzia sprawdzające z rejestru, kolejka, kanał agenta głównego i harmonogram.
+ * Funkcja dotyczy: połączenia trzech asystentów bocznych: narzędzia sprawdzające z rejestru, kolejka, kanał agenta głównego i harmonogram.
  * `internal` zbiera zadania zgłoszone przez samych asystentów (narzędzia sprawdzające, oceny własne): ich zdarzenia nie opuszczają rejestru.
  */
 function assistantWiring(options: NativeOptions, executor: Executor, registry: ToolRegistry, parts: { env: EnvSource; clock: Clock; queue: PromptQueue; mainAgent: DeliveryChannel; internal: Set<string> }) {
@@ -258,7 +244,6 @@ function createNative(options: NativeOptions): Native {
     workspace: (host) => createWorkspaceAccess(host),
     definitions: options.definitions ?? true,
     ...(options.plugins === undefined ? {} : { plugins: options.plugins }),
-    hidden: operatorPaths(env),
     claimSeal: true,
   });
   void executor.isolation.ready();

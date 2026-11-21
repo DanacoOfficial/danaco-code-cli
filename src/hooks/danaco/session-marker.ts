@@ -11,63 +11,45 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import {
-  chmodSync,
-  closeSync,
-  constants,
-  fstatSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { closeSync, constants, fstatSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { pythonSplit, pythonStrip } from "./python-format.ts";
 import { pythonRegex } from "./python-regex.ts";
-import { isPyDict, pythonDumps, pyStr, pyTruthy } from "./work-mode/python-value.ts";
+import { isPyDict, pyStr, pyTruthy } from "./work-mode/python-value.ts";
 import type { PyDict } from "./work-mode/python-value.ts";
-import { PythonValueError, isPyInt, isPyIntOrFloat, loadsJson, pyNumeric } from "./python-os.ts";
+import { isPyInt, loadsJson, pyNumeric } from "./python-os.ts";
 
-/** Grupa zmiennych SESSION_MARKER: katalog znaczników i katalog `/proc`. */
+/** Stała dotyczy: grupa zmiennych SESSION_MARKER: katalog znaczników i katalog `/proc`. */
 const SESSION_MARKER = defineGroup("SESSION_MARKER", {
   DIRECTORY: { kind: "string", fallback: "/run/danaco-sessions" },
   PROC_ROOT: { kind: "string", fallback: "/proc" },
 });
 
-/** Nazwa zakresu sesji `danaco-agent-<projekt>-<profil>-<id>`. */
+/** Stała dotyczy: nazwa zakresu sesji `danaco-agent-<projekt>-<profil>-<id>`. */
 const SCOPE_NAME = pythonRegex("^danaco-agent-[a-z0-9][a-z0-9-]*-[0-9a-f]{8}$");
 
-/** Nazwa zakresu procesu nadzorcy. */
+/** Stała dotyczy: nazwa zakresu procesu nadzorcy. */
 const SUPERVISOR_SCOPE = pythonRegex("^danaco-agent-supervisor-[0-9a-f]{8}$");
 
-/** Profil procesu nadzorcy (podprofil weryfikatora). */
+/** Stała dotyczy: profil procesu nadzorcy (podprofil weryfikatora). */
 const SUPERVISOR_PROFILE = pythonRegex("^danaco-official/subagent-verifier-[a-z0-9][a-z0-9-]*$");
 
-/** Skrót SHA-256 wyniku w zapisie szesnastkowym. */
+/** Stała dotyczy: skrót SHA-256 wyniku w zapisie szesnastkowym. */
 const HASH = pythonRegex("^[0-9a-f]{64}$");
 
-/** Czas (sekundy) zachowania znacznika zakończonego nadzorcy przy sprzątaniu. */
-const RESULT_RETENTION_S = 24 * 3600;
-
-/** Zakres `danaco-agent-*` w wierszu pliku cgroup. */
+/** Stała dotyczy: zakres `danaco-agent-*` w wierszu pliku cgroup. */
 const SCOPE_IN_CGROUP = pythonRegex(String.raw`/(danaco-agent-[A-Za-z0-9_.:-]+)\.scope$`);
 
-/** Tryb decyzji: zakres z ważnym znacznikiem. */
+/** Stała dotyczy: tryb decyzji: zakres z ważnym znacznikiem. */
 const MODE_MARKER = "znacznik";
 
-/** Tryb decyzji: zakres `danaco-agent-*` bez ważnego znacznika. */
+/** Stała dotyczy: tryb decyzji: zakres `danaco-agent-*` bez ważnego znacznika. */
 const MODE_NONE = "brak-znacznika";
 
 /** Stała oznacza tryb decyzji dla procesu poza zakresem sesji. */
 const MODE_ACCOUNT = "konto";
-
-/** Początek treści błędu złej nazwy zakresu; brak klucza w `messages.json`. */
-const BAD_SCOPE_PREFIX = "zła nazwa zakresu: ";
 
 interface SessionMarkerContext {
   directory: string;
@@ -77,7 +59,7 @@ interface SessionMarkerContext {
   now: () => number;
 }
 
-/** Rozstrzygnięcie trybu: tryb, nazwa zakresu i odczytany znacznik. */
+/** Typ dotyczy: rozstrzygnięcie trybu: tryb, nazwa zakresu i odczytany znacznik. */
 interface MarkerDecision {
   mode: string;
   scope: string | null;
@@ -205,84 +187,20 @@ function decision(context: SessionMarkerContext, pid: number | string = "self", 
   return { mode: marker ? MODE_MARKER : MODE_NONE, scope, marker };
 }
 
-function describe(value: MarkerDecision): string {
-  const marker = value.marker ?? {};
-  const profile = Object.hasOwn(marker, "profile") ? pyStr(marker["profile"]) : "-";
-  return "tryb=" + value.mode + " zakres=" + (value.scope || "-") + " profile=" + profile;
-}
-
-function save(scope: string, data: PyDict, directory: string): string {
-  if (!SCOPE_NAME.test(scope)) throw new PythonValueError(BAD_SCOPE_PREFIX + scope);
-  mkdirSync(directory, { recursive: true, mode: 0o755 });
-  chmodSync(directory, 0o755);
-  const temporary = join(directory, "." + scope + ".tmp");
-  writeFileSync(temporary, pythonDumps(data, false, false), "utf8");
-  chmodSync(temporary, 0o644);
-  const target = markerPath(scope, directory);
-  renameSync(temporary, target);
-  return target;
-}
-
-function readJsonFile(path: string): unknown {
-  try {
-    return loadsJson(new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)));
-  } catch {
-    return undefined;
-  }
-}
-
-function deadMarkers(context: SessionMarkerContext, directory = context.directory, temporaryAge = 3600): string[] {
-  const result: string[] = [];
-  let names: string[];
-  try {
-    names = readdirSync(directory);
-  } catch {
-    return result;
-  }
-  for (const name of names) {
-    if (name.startsWith(".") && name.endsWith(".tmp")) {
-      try {
-        if (context.now() - statSync(join(directory, name)).mtimeMs / 1000 > temporaryAge) result.push(name);
-      } catch {
-        continue;
-      }
-      continue;
-    }
-    if (!SCOPE_NAME.test(name)) continue;
-    const data = readJsonFile(join(directory, name));
-    if (!isPyDict(data)) {
-      result.push(name);
-      continue;
-    }
-    const pid = data["pid"];
-    const start = data["start"];
-    if (!isPyInt(pid) || !isPyInt(start) || processStart(context, pid) !== pyNumeric(start)) {
-      const end = data["end"];
-      if (pyTruthy(data["result_sha256"]) && isPyIntOrFloat(end) && context.now() - pyNumeric(end) < RESULT_RETENTION_S) continue;
-      result.push(name);
-    }
-  }
-  return result;
-}
-
 export {
   HASH,
   MODE_ACCOUNT,
   MODE_MARKER,
   MODE_NONE,
-  RESULT_RETENTION_S,
   SCOPE_NAME,
   SESSION_MARKER,
   SUPERVISOR_PROFILE,
   SUPERVISOR_SCOPE,
-  deadMarkers,
   decision,
-  describe,
   load,
   markerPath,
   processScope,
   processStart,
-  save,
   sessionMarkerContext,
   supervisorResult,
 };

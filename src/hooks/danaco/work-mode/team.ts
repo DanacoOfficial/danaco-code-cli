@@ -163,7 +163,7 @@ function rolesConfig(deps: TeamDeps): PyDict {
   return { roles, team };
 }
 
-/** Zlecenie, budżet i uwagi z `[zlecenie]+[budżet USD]+[uwagi]` albo z samego zlecenia. */
+/** Funkcja dotyczy: zlecenie, budżet i uwagi z `[zlecenie]+[budżet USD]+[uwagi]` albo z samego zlecenia. */
 function parse(deps: TeamDeps, argument: string, defaultBudgetValue: number = BUDGET_DEFAULT): PyDict {
   let text = pythonStrip(argument || "");
   if (!text) throw new TeamError(msg(deps, "work_mode.team.no_order"));
@@ -204,7 +204,7 @@ function sessionDirectory(deps: TeamDeps, session: string): string {
 }
 
 /**
- * Plik stanu zespołu: w katalogu sesji, a bez niego w katalogu stanu hooka, poza zasięgiem
+ * Funkcja dotyczy: plik stanu zespołu: w katalogu sesji, a bez niego w katalogu stanu hooka, poza zasięgiem
  * modelu.
  */
 function teamFile(deps: TeamDeps, session: string): string {
@@ -242,7 +242,7 @@ function roleText(id: string, role: PyDict): string {
   return parts.join(" ") + ")";
 }
 
-/** Instrukcja koordynatora (sesja główna) dla modelu. */
+/** Funkcja dotyczy: instrukcja koordynatora (sesja główna) dla modelu. */
 function instruction(deps: TeamDeps, doc: PyDict, config: PyDict): string {
   const roles = dictOf(config["roles"]);
   const configured = dictOf(config["team"])["default_roles"];
@@ -393,7 +393,7 @@ function exportOrders(deps: TeamDeps, session: string, doc: PyDict, profile = ""
   return path;
 }
 
-/** Błędy dokumentu eksportu względem schematu `work-orders.schema.json` z podkatalogu `contracts`. */
+/** Funkcja dotyczy: błędy dokumentu eksportu względem schematu `work-orders.schema.json` z podkatalogu `contracts`. */
 function validate(deps: TeamDeps, document: PyDict): string[] {
   const schema = parsePythonJson(decodeText(readPythonFile(joinPath(joinPath(deps.workModeDirectory, "contracts"), "work-orders.schema.json"))));
   return validateDecisions(deps.decisions, document, dictOf(schema));
@@ -491,7 +491,7 @@ function debuggerAfterStage(deps: TeamDeps, session: string, doc: PyDict, agents
   return messages;
 }
 
-/** Koszt per rola w tekście dla Danaco Official. */
+/** Funkcja dotyczy: koszt per rola w tekście dla Danaco Official. */
 function costsByRole(deps: TeamDeps, doc: PyDict): string {
   const sums = new Map<string, [number, number]>();
   for (const order of (pyTruthy(doc["orders"]) ? (doc["orders"] as PyDict[]) : [])) {
@@ -538,7 +538,7 @@ function stop(deps: TeamDeps, state: PyDict, session: string): string {
   return msg(deps, "work_mode.team.stopped", { id: doc["id"] as string, agents: agentsText, costs: costsByRole(deps, doc) });
 }
 
-/** Widok `/team-list`: nagłówek zespołu i wiersz na agenta. */
+/** Funkcja dotyczy: widok `/team-list`: nagłówek zespołu i wiersz na agenta. */
 function listText(deps: TeamDeps, session: string): string {
   refresh(deps, session, true);
   const doc = load(deps, session);
@@ -610,7 +610,7 @@ function writeText(deps: TeamDeps, session: string, argument: string): string {
   return msg(deps, "work_mode.team.message_result", { results: results.join("; ") });
 }
 
-/** Widoki `/team-list`, `/team-preview` i `/team-write`; wynik tylko dla Danaco Official. */
+/** Funkcja dotyczy: widoki `/team-list`, `/team-preview` i `/team-write`; wynik tylko dla Danaco Official. */
 function view(deps: TeamDeps, session: string, action: string, argument: string): string {
   try {
     if (action === "zespol-lista") return listText(deps, session);
@@ -623,7 +623,7 @@ function view(deps: TeamDeps, session: string, action: string, argument: string)
 }
 
 /**
- * Zakres zapisu agenta z `DANACO_WRITE_SCOPE`: lista JSON albo ścieżki rozdzielone dwukropkiem.
+ * Funkcja dotyczy: zakres zapisu agenta z `DANACO_WRITE_SCOPE`: lista JSON albo ścieżki rozdzielone dwukropkiem.
  */
 function writeScopeFromEnv(deps: TeamDeps): string[] {
   const raw = pythonStrip(deps.env["DANACO_WRITE_SCOPE"] ?? "");

@@ -319,7 +319,7 @@ Nagłówki żądań narzędzi `VmWindows*` (pola `strefa` i `zadanie` w każdym 
 
 Kolejkę, przydział gniazd, limity ról i czas sesji prowadzi chmura; Code CLI przekazuje jej żądania, a komunikaty kolejki i rozruchu z ramek `postep` trafiają do zdarzeń stanu zadania. Sesja startuje z czystego wzorca maszyny Danaco i znika po zatrzymaniu; limit bezczynności i najdłuższy czas sesji ustala rola konta w chmurze (wiersz `role` opisu puli).
 
-Akcje `VmWindowsInput`: `move` → `ruch [x, y]`, `click` z `button` 1 → `klik [x, y]`, z `button` 3 → `prawy [x, y]`, `type` → `pisz`, `paste` → `wklej`, `key` i `key_combo` → `klawisz` (kombinacja w zapisie `ctrl-s`), `pause` → `czekaj`. `VmWindowsExec` z `desktop=true` wysyła `pulpit: true`, a do wyjścia dopisuje JSON wyniku chmury.
+Akcje `VmWindowsInput`: `move` na `ruch [x, y]`, `click` z `button` 1 na `klik [x, y]`, z `button` 3 na `prawy [x, y]`, `type` na `pisz`, `paste` na `wklej`, `key` i `key_combo` na `klawisz` (kombinacja w zapisie `ctrl-s`), `pause` na `czekaj`. `VmWindowsExec` z `desktop=true` wysyła `pulpit: true`, a do wyjścia dopisuje JSON wyniku chmury.
 
 ### 3.5 Limity czasu operacji
 

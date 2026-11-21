@@ -47,7 +47,7 @@ import {
 } from "./python.ts";
 import { shlexSplit } from "./shlex.ts";
 
-/** Położenie katalogu programów względem korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`). */
+/** Stała dotyczy: położenie katalogu programów względem korzenia katalogu programów (`DANACO_PROGRAMS_ROOT`). */
 const NEXUS_RELATIVE_DIRECTORY = "catalog";
 
 /** Katalog programów lokalny dla hosta; jego brak powoduje użycie kopii w pamięci podręcznej konta. */
@@ -55,16 +55,16 @@ function nexusDirectory(env: EnvSource = process.env): string {
   return programsPath(NEXUS_RELATIVE_DIRECTORY, env);
 }
 
-/** Podkatalog stanu przeczytanych opisów w katalogu stanu hooków. */
+/** Stała dotyczy: podkatalog stanu przeczytanych opisów w katalogu stanu hooków. */
 const PROGRAMS_STATE_NAME = "przeczytane-opisy";
 
-/** Narzędzia zapisu plików sesji. */
+/** Stała dotyczy: narzędzia zapisu plików sesji. */
 const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 
-/** Narzędzia zapisu serwerów MCP (ostatni człon nazwy narzędzia). */
+/** Stała dotyczy: narzędzia zapisu serwerów MCP (ostatni człon nazwy narzędzia). */
 const MCP_WRITE_TOOLS = new Set(["Write", "Edit", "NotebookEdit", "danaco_write", "danaco_edit", "danaco_notebook_edit"]);
 
-/** Przedrostki narzędzi MCP Danaco. */
+/** Stała dotyczy: przedrostki narzędzi MCP Danaco. */
 const MCP_PREFIX = ["mcp__danaco-", "mcp__Danaco__"];
 
 /** Narzędzia MCP, które same czytają opisy i skille (bez przypomnienia o skillu). */
@@ -74,7 +74,7 @@ const MCP_WITHOUT_REMINDER = new RegExp(
   "u",
 );
 
-/** Nazwy powłok rozbieranych rekurencyjnie z opcją `-c`. */
+/** Stała dotyczy: nazwy powłok rozbieranych rekurencyjnie z opcją `-c`. */
 const SHELL_NAMES = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 
 /** Polecenia, które tylko wypisują ścieżkę albo rodzaj polecenia. */
@@ -97,46 +97,46 @@ const WRAPPER_OPTIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["nohup", new Set<string>()],
 ]);
 
-/** Nazwy opakowań. */
+/** Stała dotyczy: nazwy opakowań. */
 const WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_OPTIONS.keys());
 
 /** Słowa kluczowe powłoki pomijane przed nazwą programu. */
 const SHELL_WORDS = new Set(["if", "then", "else", "elif", "fi", "do", "done", "while", "until", "for", "in", "case",
   "esac", "!", "{", "}", "[[", "]]", "function", "select"]);
 
-/** Przypisanie zmiennej przed poleceniem. */
+/** Stała dotyczy: przypisanie zmiennej przed poleceniem. */
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 
-/** Czas polecenia `timeout`. */
+/** Stała dotyczy: czas polecenia `timeout`. */
 const DURATION = /^[\p{Nd}.]+[smhd]?(?=\n?$)/u;
 
-/** Znaki kończące segment polecenia poza cudzysłowem. */
+/** Stała dotyczy: znaki kończące segment polecenia poza cudzysłowem. */
 const SEPARATORS = new Set(["|", ";", "&", "\n", "(", ")"]);
 
-/** Początek heredoca ze znacznikiem w grupie drugiej. */
+/** Stała dotyczy: początek heredoca ze znacznikiem w grupie drugiej. */
 const HEREDOC = new RegExp(`<<-?${SPACE}*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\\1`, "gu");
 
 /** Operacje polecenia stref, które nie wchodzą na maszynę. */
 const OPERATIONS_WITHOUT_INPUT = new Set(["", "status", "queue", "pools", "zones", "stan", "kolejka", "strefy", "-h",
   "--help", "help", "pomoc"]);
 
-/** Opcje polecenia stref z wartością. */
+/** Stała dotyczy: opcje polecenia stref z wartością. */
 const OPTIONS_WITH_VALUE = new Set(["--job", "--zadanie"]);
 
-/** Polecenia wejścia na maszyny wirtualne. */
+/** Stała dotyczy: polecenia wejścia na maszyny wirtualne. */
 const MACHINE_COMMANDS = ["danaco-vm"];
 
-/** Największa głębokość rozbioru `bash -c`. */
+/** Stała dotyczy: największa głębokość rozbioru `bash -c`. */
 const MAX_SHELL_DEPTH = 3;
 
-/** Ścieżka zapisanego wyniku narzędzia dłuższego niż limit wyniku MCP. */
+/** Stała dotyczy: ścieżka zapisanego wyniku narzędzia dłuższego niż limit wyniku MCP. */
 const SAVED_OUTPUT = new RegExp(`Output has been saved to (/${NON_SPACE}+?\\.txt)`, "u");
 
-/** Końcówki nazw narzędzi katalogu maszyn. */
+/** Stała dotyczy: końcówki nazw narzędzi katalogu maszyn. */
 const MACHINE_CATALOG_SUFFIXES = ["__danaco_vm_catalog", "__vm", "__VmCatalog"];
 
 /**
- * Zależności hooka bram: komunikaty, środowisko, katalogi i generator nazw plików tymczasowych.
+ * Typ dotyczy: zależności hooka bram: komunikaty, środowisko, katalogi i generator nazw plików tymczasowych.
  */
 interface GateDeps {
   messages: HookMessages;
@@ -147,7 +147,7 @@ interface GateDeps {
 }
 
 /**
- * Katalog programów: jawna wartość `DANACO_CATALOG`, istniejący katalog serwera ze slotu
+ * Funkcja dotyczy: katalog programów: jawna wartość `DANACO_CATALOG`, istniejący katalog serwera ze slotu
  * `DANACO_HOST_NEXUS_ROOT`, w pozostałych przypadkach kopia w pamięci podręcznej konta
  * (`$XDG_CACHE_HOME/danaco-programs/katalog`).
  */
@@ -163,7 +163,7 @@ function equivalents(name: unknown): unknown[] {
   return [name];
 }
 
-/** Losowa nazwa pliku tymczasowego jak tempfile.mkstemp. */
+/** Funkcja dotyczy: losowa nazwa pliku tymczasowego jak tempfile.mkstemp. */
 function randomTemporaryName(): string {
   const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789_";
   return Array.from(randomBytes(8), (byte) => alphabet[byte % alphabet.length]).join("");
@@ -176,17 +176,17 @@ interface ProgramsState {
   reminded: PySet;
 }
 
-/** Katalog stanu przeczytanych opisów. */
+/** Funkcja dotyczy: katalog stanu przeczytanych opisów. */
 function programsStateDirectory(deps: GateDeps): string {
   return joinPaths(hooksStateDirectory(deps.env, deps.configurationDirectory), PROGRAMS_STATE_NAME);
 }
 
-/** Nazwa pliku stanu z identyfikatora jak safe_name Pythona (str() wartości). */
+/** Funkcja dotyczy: nazwa pliku stanu z identyfikatora jak safe_name Pythona (str() wartości). */
 function stateFileName(value: unknown, limit = 120): string {
   return safeName(pyTruthy(value) ? pyStr(value) : "", limit);
 }
 
-/** Plik stanu sesji. */
+/** Funkcja dotyczy: plik stanu sesji. */
 function sessionFile(deps: GateDeps, session: unknown): string {
   return joinPaths(programsStateDirectory(deps), stateFileName(session) + ".json");
 }
@@ -226,7 +226,7 @@ function loadState(deps: GateDeps, session: unknown): ProgramsState {
   };
 }
 
-/** Zapis stanu sesji przez plik tymczasowy `.zapis-*` i zamianę nazwy. */
+/** Funkcja dotyczy: zapis stanu sesji przez plik tymczasowy `.zapis-*` i zamianę nazwy. */
 function storeState(deps: GateDeps, session: unknown, state: ProgramsState): void {
   const target = sessionFile(deps, session);
   makeDirectories(dirName(target), 0o700);
@@ -246,14 +246,14 @@ function storeState(deps: GateDeps, session: unknown, state: ProgramsState): voi
   renameSync(temporary, target);
 }
 
-/** Rejestr katalogu: skill przypisany do polecenia oraz polecenia ze skillem opcjonalnym i wymaganym. */
+/** Typ dotyczy: rejestr katalogu: skill przypisany do polecenia oraz polecenia ze skillem opcjonalnym i wymaganym. */
 interface ProgramsRegistry {
   skille: Map<string, { command: unknown; skill: unknown }>;
   opcjonalne: PySet;
   wymagane: PySet;
 }
 
-/** Odczyt rejestru z plików JSON podkatalogu `registry` katalogu programów. */
+/** Funkcja dotyczy: odczyt rejestru z plików JSON podkatalogu `registry` katalogu programów. */
 function directoryRegistry(catalogDirectory: string): ProgramsRegistry {
   const registry: ProgramsRegistry = { skille: new Map(), opcjonalne: new PySet(), wymagane: new PySet() };
   for (const file of globDirectory(joinPaths(catalogDirectory, "registry"), "*.json")) {
@@ -307,7 +307,7 @@ function withoutHeredocs(text: string): string {
 }
 
 /**
- * Segmenty polecenia powłoki: części potoku i listy oraz treść podstawień `$( … )` i grawisów.
+ * Funkcja dotyczy: segmenty polecenia powłoki: części potoku i listy oraz treść podstawień `$( … )` i grawisów.
  */
 function segments(text: string): string[] {
   const done: string[] = [];
@@ -405,7 +405,7 @@ function skipWrapperOptions(name: string, words: string[], start: number): numbe
   return index;
 }
 
-/** Treść skryptu z opcji `-c` powłoki (także w opcjach łączonych); null, gdy jej brak. */
+/** Funkcja dotyczy: treść skryptu z opcji `-c` powłoki (także w opcjach łączonych); null, gdy jej brak. */
 function shellScript(words: string[]): string | null {
   for (const [index, word] of words.entries()) {
     if (word.startsWith("-") && !word.startsWith("--") && word.slice(1).includes("c")) {
@@ -415,10 +415,10 @@ function shellScript(words: string[]): string | null {
   return null;
 }
 
-/** Wywołanie programu w poleceniu powłoki: nazwa i argumenty. */
+/** Typ dotyczy: wywołanie programu w poleceniu powłoki: nazwa i argumenty. */
 type Invocation = [string, string[]];
 
-/** Wywołania w poleceniu powłoki: pierwsze słowo każdego segmentu, opakowania i skrypty `-c`. */
+/** Funkcja dotyczy: wywołania w poleceniu powłoki: pierwsze słowo każdego segmentu, opakowania i skrypty `-c`. */
 function invocations(text: string, depth = 0): Invocation[] {
   const result: Invocation[] = [];
   for (const segment of segments(withoutHeredocs(text))) {
@@ -455,7 +455,7 @@ function invocations(text: string, depth = 0): Invocation[] {
   return result;
 }
 
-/** Programy wywołane w poleceniu powłoki. */
+/** Funkcja dotyczy: programy wywołane w poleceniu powłoki. */
 function commandPrograms(text: string): PySet {
   return new PySet(invocations(text).map(([name]) => name));
 }
@@ -502,7 +502,7 @@ function machineEntries(text: string, data: Record<string, unknown>): [PySet, bo
   return [zones, notLiteral];
 }
 
-/** Polecenie z rzeczywistą ścieżką katalogu stanu hooków albo zapis pliku w katalogu stanu. */
+/** Funkcja dotyczy: polecenie z rzeczywistą ścieżką katalogu stanu hooków albo zapis pliku w katalogu stanu. */
 function reachesProgramsState(deps: GateDeps, tool: string, input: unknown, text: string): boolean {
   const directory = hooksStateDirectory(deps.env, deps.configurationDirectory);
   const last = tool.includes("__") ? tool.slice(tool.lastIndexOf("__") + 2) : tool;
@@ -515,24 +515,24 @@ function reachesProgramsState(deps: GateDeps, tool: string, input: unknown, text
   return text.includes(directory) || text.includes(STATE_ROOT_NAME + "/");
 }
 
-/** Wynik hooka z banerami zapamiętanych par komunikatów. */
+/** Funkcja dotyczy: wynik hooka z banerami zapamiętanych par komunikatów. */
 function emit(messages: HookMessages, output: HookOutput): HookRun {
   return answered(messages.attachOfficial(output));
 }
 
-/** Odmowa PreToolUse z gotowym tekstem. */
+/** Funkcja dotyczy: odmowa PreToolUse z gotowym tekstem. */
 function refusal(messages: HookMessages, reason: string): HookRun {
   return emit(messages, {
     hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason },
   });
 }
 
-/** Cichy kontekst dla modelu w PreToolUse (bez banera). */
+/** Funkcja dotyczy: cichy kontekst dla modelu w PreToolUse (bez banera). */
 function contextBefore(messages: HookMessages, reason: string): HookRun {
   return emit(messages, { hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: reason } });
 }
 
-/** Lista programów w odwrotnych apostrofach, rozdzielona przecinkami. */
+/** Funkcja dotyczy: lista programów w odwrotnych apostrofach, rozdzielona przecinkami. */
 function quotedList(names: unknown[]): string {
   return names.map((name) => "`" + pyStr(name) + "`").join(", ");
 }
@@ -624,7 +624,7 @@ function modeAfter(deps: GateDeps, event: Record<string, unknown>): HookRun {
   });
 }
 
-/** Pierwsze użycie narzędzia MCP Danaco w sesji: cichy kontekst z zaleceniem odczytu skilla. */
+/** Funkcja dotyczy: pierwsze użycie narzędzia MCP Danaco w sesji: cichy kontekst z zaleceniem odczytu skilla. */
 function mcpReminder(deps: GateDeps, tool: string, session: string): HookRun {
   if (MCP_WITHOUT_REMINDER.test(tool)) return passed();
   const short = tool.split("__").pop() as string;
@@ -640,7 +640,7 @@ function mcpReminder(deps: GateDeps, tool: string, session: string): HookRun {
 }
 
 /**
- * Pierwsze użycie programów ze skillem opcjonalnym: cichy kontekst z zaleceniem odczytu skilla.
+ * Funkcja dotyczy: pierwsze użycie programów ze skillem opcjonalnym: cichy kontekst z zaleceniem odczytu skilla.
  */
 function basicReminder(deps: GateDeps, names: unknown[], session: string): HookRun {
   const fresh = withStateLock(deps, session, () => {
@@ -685,7 +685,7 @@ function machineSkillRequirement(deps: GateDeps, text: string, readSkills: PySet
   return null;
 }
 
-/** Tryb before: ochrona stanu, przypomnienia i odmowy uruchomienia bez skilla. */
+/** Funkcja dotyczy: tryb before: ochrona stanu, przypomnienia i odmowy uruchomienia bez skilla. */
 function modeBefore(deps: GateDeps, event: Record<string, unknown>): HookRun {
   const tool = pyStr(pyGet(event, "tool_name", ""));
   const inputValue = pyGet(event, "tool_input");

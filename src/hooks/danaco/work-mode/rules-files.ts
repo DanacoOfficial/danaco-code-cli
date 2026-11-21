@@ -36,10 +36,10 @@ import { lastSegment } from "./rules-text.ts";
 
 const re = pythonRegex;
 
-/** Grupa PRODUCTION: plik zbioru poleceń wdrożeniowych. */
+/** Stała dotyczy: grupa PRODUCTION: plik zbioru poleceń wdrożeniowych. */
 const PRODUCTION = defineGroup("PRODUCTION", { SET: { kind: "optional" } });
 
-/** Podpolecenia gita zmieniające repozytorium albo drzewo robocze. */
+/** Stała dotyczy: podpolecenia gita zmieniające repozytorium albo drzewo robocze. */
 const GIT_CHANGE: ReadonlySet<string> = new Set([
   "commit", "add", "rm", "mv", "reset", "restore", "checkout", "switch", "merge", "rebase", "cherry-pick", "revert", "stash", "apply", "am", "clean", "init",
   "gc", "tag", "pull", "clone", "fetch", "branch", "worktree",
@@ -93,7 +93,7 @@ const DEFAULT_PRODUCTION: readonly PyDict[] = [
   { name: "poweroff", allow_args: [] },
   { name: "halt", allow_args: [] },
 ];
-/** Wzorce ścieżek wdrożeniowych względem katalogu projektów serwera. */
+/** Stała dotyczy: wzorce ścieżek wdrożeniowych względem katalogu projektów serwera. */
 const PRODUCTION_PROJECT_PATTERNS: readonly string[] = [
   "danaco-projects/*/releases/",
   "danaco-projects/*/environments/production/",
@@ -102,13 +102,13 @@ const PRODUCTION_PROJECT_PATTERNS: readonly string[] = [
 ];
 const SYSTEM_PRODUCTION_PATHS: readonly string[] = ["/etc/systemd/system/", "/etc/caddy/", "/usr/local/sbin/", "/usr/local/bin/"];
 
-/** Zmienna DANACO_PRODUCTION_PATHS: lista wzorców ścieżek wdrożeniowych rozdzielonych przecinkami. */
+/** Stała dotyczy: zmienna DANACO_PRODUCTION_PATHS: lista wzorców ścieżek wdrożeniowych rozdzielonych przecinkami. */
 const PRODUCTION_PATHS_GROUP = defineGroup("PRODUCTION", {
   PATHS: { kind: "list", fallback: [] },
 });
 
 /**
- * Domyślne ścieżki wdrożeniowe: jawna lista z `DANACO_PRODUCTION_PATHS`; bez niej w profilu `server`
+ * Funkcja dotyczy: domyślne ścieżki wdrożeniowe: jawna lista z `DANACO_PRODUCTION_PATHS`; bez niej w profilu `server`
  * wzorce pod slotami obu serwerów (puste sloty pomijane) i ścieżki systemowe, a poza nim lista pusta.
  */
 function defaultProductionPaths(env: EnvSource): string[] {
@@ -146,10 +146,10 @@ const WORDS_FEATURE: ReadonlySet<string> = new Set(["backup", "kopia", "copy", "
 /** Najmniejsze podobieństwo treści, od którego nowy plik jest uznawany za kopię oryginału. */
 const BACKUP_SIMILARITY_THRESHOLD = 0.8;
 
-/** Największy rozmiar pliku porównywanego z zapisywaną treścią. */
+/** Stała dotyczy: największy rozmiar pliku porównywanego z zapisywaną treścią. */
 const COMPARE_BYTE_LIMIT = 512 * 1024;
 
-/** Największa długość zapisywanej treści porównywanej z oryginałem. */
+/** Stała dotyczy: największa długość zapisywanej treści porównywanej z oryginałem. */
 const COMPARE_CONTENT_LIMIT = 256 * 1024;
 
 const BACKUP_PROGRAMS: ReadonlySet<string> = new Set([
@@ -179,7 +179,7 @@ function gitChanges(git: readonly string[]): boolean {
   return !args.some((word) => lists.has(word.split("=", 1)[0] as string));
 }
 
-/** Wartość opcji programu: `-o plik`, `-sSo plik`, `-oplik`, `--output plik`, `--output=plik`. */
+/** Funkcja dotyczy: wartość opcji programu: `-o plik`, `-sSo plik`, `-oplik`, `--output plik`, `--output=plik`. */
 function optionValue(words: readonly string[], short: string, long: readonly string[]): string | null {
   const shortPattern = re(`^-[a-zA-Z]*${short}(.*)$`);
   for (let index = 1; index < words.length; index++) {
@@ -192,7 +192,7 @@ function optionValue(words: readonly string[], short: string, long: readonly str
   return null;
 }
 
-/** Opis celu pobrania w komunikacie. */
+/** Funkcja dotyczy: opis celu pobrania w komunikacie. */
 function downloadedText(deps: RulesDeps, downloaded: string): string {
   if (downloaded === "plik z adresu") return msg(deps, "work_mode.detail.url_file");
   if (downloaded === "rozpakowane pliki") return msg(deps, "work_mode.detail.extracted_files");
@@ -231,7 +231,7 @@ function writeDownload(words: readonly string[]): string | null {
   return null;
 }
 
-/** Blokada zapisu (`/danaco-write-off`). */
+/** Funkcja dotyczy: blokada zapisu (`/danaco-write-off`). */
 function writeLock(deps: RulesDeps, text: string, cwd = "", depth = 0): string | null {
   const locked = (detailKey: string, values: Record<string, string> = {}): string => route(deps, "work_mode.lock.write", { detail: msg(deps, detailKey, values) });
   for (const [rest, , segment] of commands(text)) {
@@ -274,7 +274,7 @@ function writeLock(deps: RulesDeps, text: string, cwd = "", depth = 0): string |
   return null;
 }
 
-/** Blokada zmieniających poleceń gita (`/danaco-git-off`). */
+/** Funkcja dotyczy: blokada zmieniających poleceń gita (`/danaco-git-off`). */
 function lockGit(deps: RulesDeps, text: string, depth = 0): string | null {
   const locked = (detailKey: string, values: Record<string, string> = {}): string => route(deps, "work_mode.lock.git", { detail: msg(deps, detailKey, values) });
   for (const [rest] of commands(text)) {
@@ -292,7 +292,7 @@ function lockGit(deps: RulesDeps, text: string, depth = 0): string | null {
   return null;
 }
 
-/** Zawartość pliku `production.json` jako słownik albo pusty słownik. */
+/** Funkcja dotyczy: zawartość pliku `production.json` jako słownik albo pusty słownik. */
 function productionFile(deps: RulesDeps): PyDict {
   const file = readGroup(PRODUCTION, deps.env).SET || joinPath(deps.codeDirectory, "production.json");
   try {
@@ -319,7 +319,7 @@ function productionPaths(deps: RulesDeps): string[] {
   return defaultProductionPaths(deps.env);
 }
 
-/** Odmowa zapisu w ścieżkach wdrożeniowych przy `/danaco-production-off`. */
+/** Funkcja dotyczy: odmowa zapisu w ścieżkach wdrożeniowych przy `/danaco-production-off`. */
 function writeLockProduction(deps: RulesDeps, targets: readonly string[], cwd = "", patterns: readonly string[] | null = null): string | null {
   const list = patterns !== null ? patterns : productionPaths(deps);
   for (const original of targets) {
@@ -334,13 +334,13 @@ function writeLockProduction(deps: RulesDeps, targets: readonly string[], cwd = 
   return null;
 }
 
-/** Wynik `entry.get("allow_args", ())` użyty w operatorze `in`. */
+/** Funkcja dotyczy: wynik `entry.get("allow_args", ())` użyty w operatorze `in`. */
 function allowedArgument(entry: PyDict, word: string): boolean {
   const container = Object.hasOwn(entry, "allow_args") ? entry["allow_args"] : [];
   return pyIn(word.split("=", 1)[0], container) || pyIn(word, container);
 }
 
-/** Wdrożenia i restarty ze zbioru `production.json` (`/danaco-production-off`). */
+/** Funkcja dotyczy: wdrożenia i restarty ze zbioru `production.json` (`/danaco-production-off`). */
 function lockProduction(deps: RulesDeps, text: string, set: readonly PyDict[] | null = null, depth = 0): string | null {
   const collection = set !== null ? set : productionSet(deps);
   const locked = (label: string): string => route(deps, "work_mode.lock.production", { detail: msg(deps, "work_mode.detail.program", { name: label }) });
@@ -481,7 +481,7 @@ function looksLikeBackup(path: string): boolean {
   return trimmed !== "" && BACKUP_NAME.test(trimmed);
 }
 
-/** Pełna ścieżka z rozwiniętym `~` i katalogiem roboczym. */
+/** Funkcja dotyczy: pełna ścieżka z rozwiniętym `~` i katalogiem roboczym. */
 function fullPath(deps: RulesDeps, path: string, cwd: string): string {
   const expanded = expandUser(pythonStripChars(path, "'\""), deps.env["HOME"]);
   return expanded.startsWith("/") || !cwd ? expanded : joinPath(cwd, expanded);
@@ -527,7 +527,7 @@ function backupLockFile(deps: RulesDeps, tool: string, input: PyDict, cwd = ""):
   return null;
 }
 
-/** Nazwy nowej gałęzi, znacznika albo drzewa roboczego tworzonych poleceniem gita. */
+/** Funkcja dotyczy: nazwy nowej gałęzi, znacznika albo drzewa roboczego tworzonych poleceniem gita. */
 function newGitNames(git: readonly string[]): string[] {
   if (git.length === 0 || !["branch", "tag", "checkout", "switch", "worktree"].includes(git[0] as string)) return [];
   let rest = git.slice(1);
@@ -597,7 +597,7 @@ function backupLock(deps: RulesDeps, text: string, cwd: string, depth = 0): stri
   return null;
 }
 
-/** Usuwanie plików i katalogów w poleceniu powłoki, także do kosza (`/danaco-remove-off`). */
+/** Funkcja dotyczy: usuwanie plików i katalogów w poleceniu powłoki, także do kosza (`/danaco-remove-off`). */
 function removalLock(deps: RulesDeps, text: string, cwd: string, depth = 0): string | null {
   const removal = (detailKey: string, values: Record<string, string> = {}): string => route(deps, "work_mode.lock.remove", { detail: msg(deps, detailKey, values) });
   for (const [rest] of commands(text)) {

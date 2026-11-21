@@ -14,13 +14,13 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSyn
 import { join } from "node:path";
 import { ToolError } from "../core/index.ts";
 
-/** Tryb doręczania wyników uruchomień terminowych do kontekstu sesji. */
+/** Typ dotyczy: tryb doręczania wyników uruchomień terminowych do kontekstu sesji. */
 type DeliverMode = "always" | "error" | "change" | "none";
-/** Zachowanie wobec terminu przypadającego w czasie trwania poprzedniego uruchomienia. */
+/** Typ dotyczy: zachowanie wobec terminu przypadającego w czasie trwania poprzedniego uruchomienia. */
 type OverlapMode = "skip" | "queue";
-/** Stan zadania wyliczany z jego definicji oraz stanu wykonania. */
+/** Typ dotyczy: stan zadania wyliczany z jego definicji oraz stanu wykonania. */
 type TaskStatus = "active" | "paused" | "completed" | "expired";
-/** Źródło uruchomienia zadania: termin harmonogramu albo polecenie ręczne. */
+/** Typ dotyczy: źródło uruchomienia zadania: termin harmonogramu albo polecenie ręczne. */
 type RunTrigger = "schedule" | "manual";
 
 /** Definicja zadania: treść ustalona przez agenta; zmienia ją wyłącznie wstrzymanie i wznowienie. */
@@ -39,13 +39,11 @@ interface TaskDefinition {
   overlap: OverlapMode;
   paused: boolean;
   created_at: number;
-  /** Wzorce zmiany i usuwania plików uznane przy tworzeniu za zamierzone; strażnica sprawdza je ponownie przed każdym uruchomieniem. */
-  intended?: string[];
   /** Limit znaków wyniku uruchomienia terminowego w kontekście; `null` oznacza limit wspólny. */
   run_max_chars?: number | null;
 }
 
-/** Zapis pojedynczego uruchomienia zadania w historii: chwila, wyzwalacz, wynik, kod wyjścia oraz pliki. */
+/** Typ dotyczy: zapis pojedynczego uruchomienia zadania w historii: chwila, wyzwalacz, wynik, kod wyjścia oraz pliki. */
 interface RunEntry {
   at: number;
   trigger: RunTrigger;
@@ -70,7 +68,7 @@ interface TaskRuntime {
   history: RunEntry[];
 }
 
-/** Wzorzec poprawnego identyfikatora zadania harmonogramu, stosowany również w schematach narzędzi. */
+/** Stała dotyczy: wzorzec poprawnego identyfikatora zadania harmonogramu, stosowany również w schematach narzędzi. */
 const ID_PATTERN = "^cron-[0-9]+$";
 const ID_FORMAT = new RegExp(ID_PATTERN);
 const DEFINITION_FILE = /^(cron-[0-9]+)\.json$/;
@@ -98,7 +96,7 @@ function idNumber(id: string): number {
   return Number(id.slice(5));
 }
 
-/** Magazyn zadań w obszarze `cron` katalogu sesji: definicje, stan wykonania, licznik identyfikatorów, skrzynka komunikatów. */
+/** Klasa dotyczy: magazyn zadań w obszarze `cron` katalogu sesji: definicje, stan wykonania, licznik identyfikatorów, skrzynka komunikatów. */
 class CronStore {
   readonly root: string;
   readonly #tasks: string;
@@ -133,7 +131,7 @@ class CronStore {
     return "cron-" + (highest + 1);
   }
 
-  /** Identyfikatory zapisanych definicji odczytane z nazw plików, bez czytania treści. */
+  /** Metoda dotyczy: identyfikatory zapisanych definicji odczytane z nazw plików, bez czytania treści. */
   ids(): string[] {
     try {
       return readdirSync(this.#tasks).flatMap((name) => DEFINITION_FILE.exec(name)?.[1] ?? []);

@@ -23,7 +23,7 @@ import { locateCell, parseNotebook, dumpNotebook, setSource, sourceText } from "
 import { runStep, runSteps } from "./steps.ts";
 import type { ChangeSpec, StepOptions, StepOutcome } from "./steps.ts";
 
-/** Wynik wyliczenia zmiany jednego pliku: nowa treść, zbiorczy skutek kroków i cel dla analizy wpływu. */
+/** Typ dotyczy: wynik wyliczenia zmiany jednego pliku: nowa treść, zbiorczy skutek kroków i cel dla analizy wpływu. */
 interface FileComputation {
   file: LoadedFile;
   after: string;
@@ -80,7 +80,7 @@ function computeChange(file: LoadedFile, specs: readonly ChangeSpec[], options: 
   return { file, after: step.text, step, target: targets.length > 0 ? targets : null };
 }
 
-/** Katalog projektu pliku: najbliższy przodek ze znacznikiem repozytorium albo projektu; bez znacznika katalog pliku. */
+/** Funkcja dotyczy: katalog projektu pliku: najbliższy przodek ze znacznikiem repozytorium albo projektu; bez znacznika katalog pliku. */
 function projectRoot(path: string): string {
   let directory = dirname(path);
   for (let depth = 0; depth < ROOT_DEPTH_MAX; depth += 1) {
@@ -92,7 +92,7 @@ function projectRoot(path: string): string {
   return dirname(path);
 }
 
-/** Kontrola kompletności: pozostawione odwołania do nazw zmienionych albo usuniętych, poza plikami objętymi operacją. */
+/** Funkcja dotyczy: kontrola kompletności: pozostawione odwołania do nazw zmienionych albo usuniętych, poza plikami objętymi operacją. */
 async function leftoverReferences(context: ToolContext, names: readonly string[], changed: readonly string[]): Promise<string[]> {
   // Analiza odwołań czyta drzewo projektu z dysku hosta lokalnego, więc na celu zdalnym jej nie ma.
   if (context.transport.kind !== "local") return [];
@@ -106,7 +106,7 @@ async function leftoverReferences(context: ToolContext, names: readonly string[]
   return rows;
 }
 
-/** Noty o trybie dopasowania i wystąpieniach pominiętych przez filtr składni. */
+/** Funkcja dotyczy: noty o trybie dopasowania i wystąpieniach pominiętych przez filtr składni. */
 function stepNotes(step: StepOutcome): string[] {
   const notes: string[] = [];
   const tolerant = TOLERANT_NOTES[step.mode];

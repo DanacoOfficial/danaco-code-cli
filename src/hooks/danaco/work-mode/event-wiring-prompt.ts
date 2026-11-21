@@ -54,29 +54,29 @@ import type { MailboxStore } from "./supervisor-mailbox.ts";
 import { pythonStrip } from "../python-format.ts";
 import { programsPath } from "../host-slots.ts";
 
-/** Katalogi zewnętrzne wykonawców poleceń i program przejęcia sesji. */
+/** Stała dotyczy: katalogi zewnętrzne wykonawców poleceń i program przejęcia sesji. */
 const EXTERNAL = defineGroup("WIRING_EXTERNAL", {
   REGISTRY_DIRECTORY: { kind: "optional" },
   TAKEOVER_COMMAND: { kind: "string", fallback: "danaco-session-takeover" },
 });
 
-/** Limit odpowiedzi programu przejęcia sesji. */
+/** Stała dotyczy: limit odpowiedzi programu przejęcia sesji. */
 const TAKEOVER_LIMIT = 14000;
 
-/** Czas oczekiwania na program przejęcia sesji, w sekundach. */
+/** Stała dotyczy: czas oczekiwania na program przejęcia sesji, w sekundach. */
 const TAKEOVER_TIMEOUT_S = 25;
 
 /** Zapas czasu w sekundach odejmowany od limitu hooka, aby widok weryfikacji doraźnej zdążył oddać wynik. */
 const ADHOC_MARGIN_S = 4;
 
-/** Wspólna pamięć obsługi jednego zdarzenia: aktualny kontekst wyjścia i zadania do dokończenia przed końcem procesu. */
+/** Typ dotyczy: wspólna pamięć obsługi jednego zdarzenia: aktualny kontekst wyjścia i zadania do dokończenia przed końcem procesu. */
 interface WiringHolder {
   current: EventContext | null;
   readonly pending: Promise<unknown>[];
   costReportWritten: boolean;
 }
 
-/** Opcje uruchamiania procesów odłączonych i rozpoznawania wiadomości innych sesji. */
+/** Typ dotyczy: opcje uruchamiania procesów odłączonych i rozpoznawania wiadomości innych sesji. */
 interface LoopOptions {
   /** Polecenie, które uruchamia obsługę zdarzeń w trybie odpowiadającym rodzajowi procesu w tle. */
   readonly launcherCommand?: (kind: DetachedKind) => readonly string[];
@@ -103,7 +103,7 @@ function runProgram(argv: readonly string[], timeoutSeconds: number): RunResult 
   return { returncode: result.returncode, stdout: decodeLossy(result.stdoutBytes), stderr: decodeLossy(result.stderrBytes) };
 }
 
-/** Zależności wykonawców poleceń widoków. */
+/** Funkcja dotyczy: zależności wykonawców poleceń widoków. */
 function createExecDeps(rt: WiringRuntime): ExecDeps {
   return {
     official: rt.official,
@@ -120,7 +120,7 @@ function createExecDeps(rt: WiringRuntime): ExecDeps {
   };
 }
 
-/** Zależności procesów w tle: obserwator, nadzorca, debuger i weryfikacja doraźna. */
+/** Funkcja dotyczy: zależności procesów w tle: obserwator, nadzorca, debuger i weryfikacja doraźna. */
 function createLoopDeps(rt: WiringRuntime, modules: ModuleDeps, options: LoopOptions): LoopDeps {
   const processDeps = { env: rt.env, pid: rt.pid, clock: rt.clock };
   return {
@@ -167,7 +167,7 @@ function takeover(rt: WiringRuntime, args: readonly string[]): string {
   return Array.from(text).slice(0, TAKEOVER_LIMIT).join("") || rt.route("work_mode.event.takeover_empty");
 }
 
-/** Dodatkowe wiersze widoku stanu: autopilot, cel, wznowienie, wykrywacz pętli i ostatnia weryfikacja doraźna. */
+/** Funkcja dotyczy: dodatkowe wiersze widoku stanu: autopilot, cel, wznowienie, wykrywacz pętli i ostatnia weryfikacja doraźna. */
 function stateRows(rt: WiringRuntime, state: PyDict, session: string): string {
   const autopilotDeps = { messages: rt.messages, env: rt.env, codeDirectory: rt.codeDirectory, clock: rt.clock };
   const rows: string[] = [autopilot.stateRow(autopilotDeps, state)];
@@ -207,7 +207,7 @@ function decisionsView(modules: ModuleDeps, state: PyDict, unread: number): stri
   return decisions.textView(modules.decisions, issues);
 }
 
-/** Port widoków i skutków ubocznych obsługi UserPromptSubmit. */
+/** Funkcja dotyczy: port widoków i skutków ubocznych obsługi UserPromptSubmit. */
 function createPromptPort(
   rt: WiringRuntime,
   modules: ModuleDeps,
@@ -285,7 +285,7 @@ function createPromptPort(
   };
 }
 
-/** Wspólne zależności obsługi zdarzeń złożone z modułów i portu widoków. */
+/** Funkcja dotyczy: wspólne zależności obsługi zdarzeń złożone z modułów i portu widoków. */
 function createEventDeps(rt: WiringRuntime, modules: ModuleDeps, prompt: PromptPort): EventDeps {
   const modulePorts: Omit<EventPorts, "prompt"> = createModulePorts(rt, modules);
   return {

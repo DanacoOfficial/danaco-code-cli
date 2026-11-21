@@ -161,7 +161,7 @@ się regułą szerszą: jest pomijany z diagnostyką.
 | `denyInsteadOfPrompting` | `user`, `flag`, `managed` | pytanie staje się odmową |
 | `blockReadsOutsideWorkingDirectories`, `blockWritesOutsideWorkingDirectories` | wszystkie | wartość `true` z dowolnej warstwy wygrywa |
 | `blockReadsExemptPaths`, `workingDirectoriesAsGiven` | tylko `flag` | listy ścieżek bezwzględnych |
-| `mcpPermissionModeOverrides` | wszystkie | nazwa serwera → tryb; tylko zawęża |
+| `mcpPermissionModeOverrides` | wszystkie | nazwa serwera na tryb; tylko zawęża |
 
 Klucze poziomu głównego: `allowManagedPermissionRulesOnly`, `allowManagedMcpServersOnly` (tylko
 `managed`), `allowedMcpServers`, `deniedMcpServers` (wpisy `{ "serverName": "..." }`),

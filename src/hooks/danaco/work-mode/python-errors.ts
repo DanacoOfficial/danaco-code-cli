@@ -13,22 +13,22 @@
 
 import { PythonValueError } from "../python-os.ts";
 
-/** Wyjątek odwzorowujący `RuntimeError`, zgłaszany przy błędzie wykonania bez dedykowanej klasy. */
+/** Klasa dotyczy: wyjątek odwzorowujący `RuntimeError`, zgłaszany przy błędzie wykonania bez dedykowanej klasy. */
 class PythonRuntimeError extends Error {
   override name = "RuntimeError";
 }
 
-/** Wyjątek odwzorowujący `IndexError`, zgłaszany przy odwołaniu do indeksu spoza zakresu sekwencji. */
+/** Klasa dotyczy: wyjątek odwzorowujący `IndexError`, zgłaszany przy odwołaniu do indeksu spoza zakresu sekwencji. */
 class PythonIndexError extends Error {
   override name = "IndexError";
 }
 
-/** Wyjątek odwzorowujący `KeyError`, zgłaszany przy odwołaniu do nieobecnego klucza słownika. */
+/** Klasa dotyczy: wyjątek odwzorowujący `KeyError`, zgłaszany przy odwołaniu do nieobecnego klucza słownika. */
 class PythonKeyError extends Error {
   override name = "KeyError";
 }
 
-/** Wyjątek odwzorowujący `AttributeError`, zgłaszany przy odwołaniu do nieobecnego atrybutu obiektu. */
+/** Klasa dotyczy: wyjątek odwzorowujący `AttributeError`, zgłaszany przy odwołaniu do nieobecnego atrybutu obiektu. */
 class PythonAttributeError extends Error {
   override name = "AttributeError";
 }
@@ -40,7 +40,7 @@ const VALUE_ERROR_NAMES: ReadonlySet<string> = new Set(["ValueError", "JSONDecod
  *
  * @param failure Dowolna wartość przechwycona w bloku obsługi wyjątku.
  * @returns Wartość prawda, gdy wyjątek jest instancją PythonValueError albo błędem o nazwie
- *   należącej do zbioru nazw rodziny ValueError; w przeciwnym razie wartość fałsz.
+ *   Funkcja dotyczy: należącej do zbioru nazw rodziny ValueError; w przeciwnym razie wartość fałsz.
  */
 function isValueErrorKind(failure: unknown): boolean {
   return failure instanceof PythonValueError || (failure instanceof Error && VALUE_ERROR_NAMES.has(failure.name));
@@ -51,7 +51,7 @@ function isValueErrorKind(failure: unknown): boolean {
  *
  * @param failure Dowolna wartość przechwycona w bloku obsługi wyjątku.
  * @returns Wartość prawda, gdy wartość jest obiektem posiadającym tekstowy kod błędu systemowego
- *   w formacie wielkich liter; w przeciwnym razie wartość fałsz.
+ *   Funkcja dotyczy: W formacie wielkich liter; w przeciwnym razie wartość fałsz.
  */
 function isOsErrorKind(failure: unknown): boolean {
   if (typeof failure !== "object" || failure === null) return false;

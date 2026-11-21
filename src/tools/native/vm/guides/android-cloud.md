@@ -328,7 +328,7 @@ Nagłówki żądań narzędzi `VmAndroid*` (pola `strefa` i `zadanie` w każdym 
 
 Kolejkę, przydział gniazd, limity ról i czas sesji prowadzi chmura; Code CLI przekazuje jej żądania, a komunikaty kolejki i rozruchu z ramek `postep` trafiają do zdarzeń stanu zadania. Sesja startuje z czystego wzorca maszyny Danaco i znika po zatrzymaniu; limit bezczynności i najdłuższy czas sesji ustala rola konta w chmurze (wiersz `role` opisu puli).
 
-Profil urządzenia: `phone` → `telefon`, `tablet` → `tablet` (pole `profil` nagłówka `start`). Gest `drag` i `scroll` narzędzia `VmAndroidInput` jest wysyłany jako `przesun` (przewinięcie o `amount` pikseli, domyślnie 400, w kierunku `direction`), czas gestu `DANACO_VM_CLOUD_SWIPE_MS` (300 ms). `VmAndroidLogcat` bez `lines` wysyła `linie` = `DANACO_VM_CLOUD_LOGCAT_LINES` (500).
+Profil urządzenia: `phone` na `telefon`, `tablet` na `tablet` (pole `profil` nagłówka `start`). Gest `drag` i `scroll` narzędzia `VmAndroidInput` jest wysyłany jako `przesun` (przewinięcie o `amount` pikseli, domyślnie 400, w kierunku `direction`), czas gestu `DANACO_VM_CLOUD_SWIPE_MS` (300 ms). `VmAndroidLogcat` bez `lines` wysyła `linie` = `DANACO_VM_CLOUD_LOGCAT_LINES` (500).
 
 ### 3.5 Limity czasu operacji
 

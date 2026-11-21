@@ -24,7 +24,7 @@ import type { PyDict } from "./python-value.ts";
 import { safeSession } from "./state.ts";
 
 
-/** Rodzaj procesu odłączonego uruchamianego w tle. */
+/** Typ dotyczy: rodzaj procesu odłączonego uruchamianego w tle. */
 type DetachedKind = "observer" | "nadzor" | "debug" | "dorazna" | "weryfikator";
 
 /** Plik blokady procesu: trzymanie blokady trwa do `close`. */
@@ -35,7 +35,7 @@ interface LockFile {
   close(): void;
 }
 
-/** Port operacji systemowych pętli procesów w tle: czas, pliki, blokady, sygnały i katalog stanu. */
+/** Typ dotyczy: port operacji systemowych pętli procesów w tle: czas, pliki, blokady, sygnały i katalog stanu. */
 interface LoopSystem {
   monotonic(): number;
   sleep(seconds: number): Promise<void>;
@@ -49,7 +49,7 @@ interface LoopSystem {
   prepareStateDirectory(directory: string): void;
 }
 
-/** Port operacji na procesie klienta: wyznaczanie identyfikatora oraz przerywanie i wznawianie tury. */
+/** Typ dotyczy: port operacji na procesie klienta: wyznaczanie identyfikatora oraz przerywanie i wznawianie tury. */
 interface ObserverProcesses {
   pidClient(): number | null;
   interruptTurn(client: number | null): boolean;
@@ -57,7 +57,7 @@ interface ObserverProcesses {
   rowCommands(pid: number): string;
 }
 
-/** Port odczytu transkryptu: wiadomości kolejki, stan oczekiwania na narzędzie i przerwanie tury. */
+/** Typ dotyczy: port odczytu transkryptu: wiadomości kolejki, stan oczekiwania na narzędzie i przerwanie tury. */
 interface TranscriptView {
   messages(path: string): QueueEntry[];
   lastsTool(path: string): boolean;
@@ -69,7 +69,7 @@ interface DetachedLauncher {
   launch(kind: DetachedKind, event: PyDict, client: number | null): void | Promise<void>;
 }
 
-/** Port magazynu stanu pętli: katalog stanu oraz odczyt stanu sesji. */
+/** Typ dotyczy: port magazynu stanu pętli: katalog stanu oraz odczyt stanu sesji. */
 interface LoopStore {
   readonly katalog: string;
   load(session: string): PyDict;
@@ -78,7 +78,7 @@ interface LoopStore {
 /** Pętla procesu w tle wykonywana na zdarzeniu, kliencie oraz stanie sesji. */
 type ProcessLoop = (event: PyDict, client: number | null, store: LoopStore, session: string, diagnostics: (text: string) => void) => number | Promise<number>;
 
-/** Zbiorcze zależności pętli procesów w tle łączące porty systemu, procesów, transkryptu i launchera. */
+/** Typ dotyczy: zbiorcze zależności pętli procesów w tle łączące porty systemu, procesów, transkryptu i launchera. */
 interface LoopDeps {
   readonly pid: number;
   readonly settings: LoopSettings;

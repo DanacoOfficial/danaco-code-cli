@@ -18,7 +18,7 @@
 | Polecenie | Skutek | Parametry |
 |---|---|---|
 | `plan` (domyślne) | podgląd z identyfikatorem planu; niczego nie usuwa | `paths`*, `recursive`, `on_missing`, `root`, `check_references` |
-| `apply` | przenosi pozycje planu do kosza sesji jedną operacją | `plan_id`*, `intended` |
+| `apply` | przenosi pozycje planu do kosza sesji jedną operacją | `plan_id`* |
 | `restore` | przywraca pozycje operacji usunięcia | `operation_id`*, `paths`, `force` |
 | `list` | wykaz kosza sesji | `limit`, `restored` |
 
@@ -31,7 +31,6 @@ MCP nie ma narzędzia usuwania; agent używa `rm` w `Bash`, które przenosi plik
 | Ulepszenie | Test |
 |---|---|
 | dwa kroki z planem jednorazowym, który traci ważność po zmianie plików | `plan traci ważność po zmianie pliku i jest jednorazowy` |
-| alarm przed wykonaniem, gdy w innych plikach zostają odwołania do usuwanej pozycji | `pozostawione odwołania dają alarm i wstrzymują usunięcie do potwierdzenia` |
 | kontrola odwołań do plików modułów z wnętrza usuwanego katalogu, w podglądzie i w wyniku | `katalog: odwołanie do pliku z wnętrza usuwanego katalogu…` (`tests/sidecontent.test.ts`) |
 | kosz w katalogu sesji, przywracanie całości albo wybranych pozycji, wykaz kosza | `podgląd niczego nie usuwa…`, `przywrócenie wybranych pozycji, konflikt i wymuszenie` |
 | odmowa dla katalogu roboczego, katalogu sesji i punktów montowania | `ścieżki niedozwolone są odrzucane` |

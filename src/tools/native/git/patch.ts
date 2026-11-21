@@ -15,7 +15,7 @@
 import { sha256 } from "../safety/index.ts";
 import { signed } from "./common.ts";
 
-/** Fragment różnicy pliku: nagłówek, zakresy wierszy starej i nowej wersji, wiersze oraz liczniki zmian. */
+/** Typ dotyczy: fragment różnicy pliku: nagłówek, zakresy wierszy starej i nowej wersji, wiersze oraz liczniki zmian. */
 interface Hunk {
   header: string;
   oldStart: number;
@@ -30,7 +30,7 @@ interface Hunk {
 /** Stan pliku w różnicy: dodany, usunięty, zmieniony albo o zmienionej nazwie. */
 type FileStatus = "A" | "D" | "M" | "R";
 
-/** Zmiana jednego pliku: nagłówek różnicy, fragmenty i liczniki wierszy. */
+/** Typ dotyczy: zmiana jednego pliku: nagłówek różnicy, fragmenty i liczniki wierszy. */
 interface PatchFile {
   path: string;
   from: string;
@@ -42,16 +42,15 @@ interface PatchFile {
   removed: number;
 }
 
-/** Wiersz dodany fragmentu wraz z numerem w nowej wersji pliku. */
+/** Typ dotyczy: wiersz dodany fragmentu wraz z numerem w nowej wersji pliku. */
 interface AddedLine {
   line: number;
   text: string;
 }
 
-/** Opcje złożenia zwięzłej postaci różnicy: samo zestawienie, liczba plików ukrytych, oznaczanie bloków przeniesionych, postać skrócona i jednostka liczników. */
+/** Typ dotyczy: opcje złożenia zwięzłej postaci różnicy: samo zestawienie, oznaczanie bloków przeniesionych, postać skrócona i jednostka liczników. */
 interface RenderOptions {
   statOnly?: boolean;
-  hidden?: number;
   moved?: boolean;
   quiet?: boolean;
   /** Jednostka liczników wiersza sumy z odstępem na końcu (na przykład `słowa `); bez niej liczone są wiersze. */
@@ -122,7 +121,7 @@ function splitPatch(patch: string): PatchFile[] {
   return files;
 }
 
-/** Wiersze dodane fragmentu z numerami w nowej wersji pliku. */
+/** Funkcja dotyczy: wiersze dodane fragmentu z numerami w nowej wersji pliku. */
 function addedLines(hunk: Hunk): AddedLine[] {
   const result: AddedLine[] = [];
   let line = hunk.newStart;
@@ -133,7 +132,7 @@ function addedLines(hunk: Hunk): AddedLine[] {
   return result;
 }
 
-/** Rodzaj pliku zwijanego do jednego wiersza albo pusty napis. */
+/** Funkcja dotyczy: rodzaj pliku zwijanego do jednego wiersza albo pusty napis. */
 function noiseKind(file: PatchFile): string {
   if (file.binary) return "binarny";
   const name = file.path.split("/").pop() ?? "";
@@ -148,12 +147,12 @@ function fileLabel(file: PatchFile): string {
   return file.status + " " + name + (file.binary ? "" : " " + signed(file.added, file.removed)) + (noise === "" ? "" : " (zwinięty: " + noise + ")");
 }
 
-/** Odcisk fragmentu: sześć znaków skrótu treści, odporny na przesunięcie numerów wierszy. */
+/** Funkcja dotyczy: odcisk fragmentu: sześć znaków skrótu treści, odporny na przesunięcie numerów wierszy. */
 function hunkHash(hunk: Hunk): string {
   return sha256(hunk.lines.join("\n")).slice(0, 6);
 }
 
-/** Identyfikator fragmentu: ścieżka pliku, numer fragmentu oraz odcisk jego treści. */
+/** Funkcja dotyczy: identyfikator fragmentu: ścieżka pliku, numer fragmentu oraz odcisk jego treści. */
 function hunkId(file: PatchFile, index: number): string {
   const hunk = file.hunks[index];
   return file.path + "#" + String(index + 1) + (hunk === undefined ? "" : ":" + hunkHash(hunk));
@@ -170,9 +169,9 @@ function countSign(lines: readonly string[], sign: string): number {
 
 interface Row {
   line: string;
-  /** Pozycja wiersza w treści fragmentu, od 1. */
+  /** Pole dotyczy: pozycja wiersza w treści fragmentu, od 1. */
   position: number;
-  /** Wiersz „\ No newline at end of file” należący do tego wiersza albo pusty napis. */
+  /** Pole dotyczy: wiersz „\ No newline at end of file” należący do tego wiersza albo pusty napis. */
   trailer: string;
 }
 
@@ -206,7 +205,7 @@ function pairedRows(lines: readonly string[]): Row[] {
 }
 
 /**
- * Fragment zawężony do wybranych wierszy zmian (pozycje od 1 w treści fragmentu). Wiersz zmiany spoza wyboru znika albo staje się kontekstem,
+ * Funkcja dotyczy: fragment zawężony do wybranych wierszy zmian (pozycje od 1 w treści fragmentu). Wiersz zmiany spoza wyboru znika albo staje się kontekstem,
  * zależnie od wersji pliku, na którą łatka będzie nakładana: przy `reverse` jest nią nowa wersja (zdjęcie z indeksu, odrzucenie zmian).
  */
 function partialHunk(hunk: Hunk, rows: ReadonlySet<number>, reverse: boolean): Hunk {
@@ -240,7 +239,7 @@ function signOf(line: string | undefined): string {
   return (line ?? "")[0] ?? " ";
 }
 
-/** Koniec ciągu wierszy o tym samym znaku zaczynającego się na pozycji `index`. */
+/** Funkcja dotyczy: koniec ciągu wierszy o tym samym znaku zaczynającego się na pozycji `index`. */
 function runEnd(lines: readonly string[], index: number): number {
   const sign = signOf(lines[index]);
   let end = index;
@@ -248,7 +247,7 @@ function runEnd(lines: readonly string[], index: number): number {
   return end;
 }
 
-/** Klucz porównania bloku: treść wierszy bez znaku i białych znaków brzegowych; pusty dla bloku samych białych znaków. */
+/** Funkcja dotyczy: klucz porównania bloku: treść wierszy bez znaku i białych znaków brzegowych; pusty dla bloku samych białych znaków. */
 function runKey(lines: readonly string[]): string {
   const key = lines.map((line) => line.slice(1).trim()).join("\n");
   return key.replace(/\s/g, "").length > 0 ? key : "";
@@ -299,22 +298,21 @@ function hunksInRange(file: PatchFile, firstLine: number, lastLine: number): Hun
   return file.hunks.filter((hunk) => hunk.newStart <= lastLine && hunk.newStart + Math.max(hunk.newCount, 1) - 1 >= firstLine);
 }
 
-/** Suma liczby dodanych i usuniętych wierszy wszystkich plików. */
+/** Funkcja dotyczy: suma liczby dodanych i usuniętych wierszy wszystkich plików. */
 function totals(files: readonly PatchFile[]): { added: number; removed: number } {
   return files.reduce((sum, file) => ({ added: sum.added + file.added, removed: sum.removed + file.removed }), { added: 0, removed: 0 });
 }
 
-function summaryLine(files: readonly PatchFile[], hidden: number, moved: number, unit = ""): string {
+function summaryLine(files: readonly PatchFile[], moved: number, unit = ""): string {
   const sum = totals(files);
-  return "pliki " + String(files.length) + " | " + unit + signed(sum.added, sum.removed) + (moved > 0 ? " | przeniesione bloki " + String(moved) : "") + (hidden > 0 ? " | ukryte polityką " + String(hidden) : "");
+  return "pliki " + String(files.length) + " | " + unit + signed(sum.added, sum.removed) + (moved > 0 ? " | przeniesione bloki " + String(moved) : "");
 }
 
-/** Zwięzła postać różnicy: wiersz sumy, zestawienie plików, potem fragmenty bez nagłówków git; pliki generowane, blokad i binarne w jednym wierszu. */
+/** Funkcja dotyczy: zwięzła postać różnicy: wiersz sumy, zestawienie plików, potem fragmenty bez nagłówków git; pliki generowane, blokad i binarne w jednym wierszu. */
 function renderFiles(files: PatchFile[], options: RenderOptions = {}): string {
-  const hidden = options.hidden ?? 0;
-  if (files.length === 0) return hidden > 0 ? "brak zmian | ukryte polityką " + String(hidden) : "brak zmian";
+  if (files.length === 0) return "brak zmian";
   const moved = options.moved === true ? markMoved(files) : 0;
-  const lines = [summaryLine(files, hidden, moved, options.unit)];
+  const lines = [summaryLine(files, moved, options.unit)];
   if (options.quiet === true) return lines.join("\n");
   const single = files.length === 1;
   if (!single || options.statOnly === true) lines.push(...files.map(fileLabel));
@@ -330,7 +328,7 @@ function renderFiles(files: PatchFile[], options: RenderOptions = {}): string {
   return lines.join("\n");
 }
 
-/** Stan pliku z wiersza `--raw`: litera stanu i ścieżki. */
+/** Typ dotyczy: stan pliku z wiersza `--raw`: litera stanu i ścieżki. */
 interface RawEntry {
   status: FileStatus;
   from: string;
@@ -359,7 +357,7 @@ function applyRaw(files: PatchFile[], raw: readonly RawEntry[]): PatchFile[] {
   return files;
 }
 
-/** Wiersze `--raw` wyniku bez `-z`: metadane, tabulator i ścieżka albo dwie ścieżki przy zmianie nazwy. */
+/** Funkcja dotyczy: wiersze `--raw` wyniku bez `-z`: metadane, tabulator i ścieżka albo dwie ścieżki przy zmianie nazwy. */
 function rawLines(body: string): RawEntry[] {
   const entries: RawEntry[] = [];
   for (const line of body.split("\n")) {
@@ -371,7 +369,7 @@ function rawLines(body: string): RawEntry[] {
   return entries;
 }
 
-/** Wiersz `--raw` wyniku `-z`: metadane, a w kolejnych rekordach ścieżka albo dwie ścieżki przy zmianie nazwy i kopii. */
+/** Funkcja dotyczy: wiersz `--raw` wyniku `-z`: metadane, a w kolejnych rekordach ścieżka albo dwie ścieżki przy zmianie nazwy i kopii. */
 function rawRecord(records: readonly string[], index: number): { entry: RawEntry; used: number } {
   const code = (records[index] ?? "").split(" ").at(-1) ?? "";
   const status = rawStatus(code);
@@ -406,7 +404,7 @@ function parseNumstat(output: string): PatchFile[] {
   return applyRaw(files, raw);
 }
 
-/** Strukturalny opis pliku różnicy do danych wyniku: ścieżka, nazwa źródłowa, stan, znacznik binarny, liczniki zmian i liczba fragmentów. */
+/** Funkcja dotyczy: strukturalny opis pliku różnicy do danych wyniku: ścieżka, nazwa źródłowa, stan, znacznik binarny, liczniki zmian i liczba fragmentów. */
 function fileData(file: PatchFile): Record<string, unknown> {
   return { path: file.path, from: file.from, status: file.status, binary: file.binary, added: file.added, removed: file.removed, hunks: file.hunks.length };
 }

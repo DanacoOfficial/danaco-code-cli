@@ -192,7 +192,7 @@ Sam nagłówek kilku plików (wystarcza jako odczyt przed zmianą):
 - `ERR is_directory` — listę plików zwraca `SearchFile`.
 - `ERR element_not_found: Brak elementu nieznany. Dostępne: total, average, Report, Report.title, Report.render.` — podaj nazwę z wykazu (metoda: `Klasa.metoda`); `ERR element_ambiguous` wymaga ścieżki kwalifikowanej.
 - `ERR out_of_range: Plik ma 19 wierszy, a offset wynosi 100.`
-- `ERR unsupported_structure` — `symbol`, `section` albo `key` w formacie bez struktury (np. `.txt`); użyj `around` albo `ranges`. `section` w JSON daje `ERR element_not_found: … Plik nie ma rozpoznanych elementów.`
+- `ERR unsupported_structure` — `symbol`, `section` albo `key` w formacie bez struktury (na przykład `.txt`); użyj `around` albo `ranges`. `section` w JSON daje `ERR element_not_found: … Plik nie ma rozpoznanych elementów.`
 - `ERR binary_file` — plik nie jest tekstem UTF-8. `ERR too_large` — ponad 10 MB bez selektora: podaj selektor; ponad 200 MB: fragment wskaże `SearchContent`.
 - `ERR invalid_json`, `ERR invalid_notebook`, `ERR pdf_unreadable` — niepoprawny JSON przy `json_path`, uszkodzony `.ipynb`, PDF uszkodzony albo brak `pdftotext`, `pdftoppm`.
 - `ERR no_previous_read` — `diff_since` wymaga wcześniejszego odczytu w bieżącej sesji.

@@ -7163,18 +7163,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_TOOLS_GIT_PROTECTED_BRANCHES",
-    kind: "list",
-    fallback: ["main", "master", "release/*"],
-    tab: "Code CLI / Narzędzia git",
-    program: "danaco-code-cli",
-    description:
-      "Lista wzorców nazw gałęzi chronionych, na których narzędzie git odmawia tworzenia rewizji. Wzorzec może zawierać znaki „*” i „?”, a wielkość liter ma znaczenie. Lista pusta oznacza brak gałęzi chronionych.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Pozycje listy rozdziela się przecinkami, a puste pozycje są pomijane.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_TOOLS_GIT_RESULT_MAX_CHARS",
     kind: "number",
     fallback: 10000,

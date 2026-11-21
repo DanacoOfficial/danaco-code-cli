@@ -54,7 +54,7 @@ function idleLeftMs(call: Call, machine: MachineRecord): number {
   return activeCalls(call, machine) > 0 ? limit : limit - (call.context.clock.now() - machine.usedAt);
 }
 
-/** Wejście wywołania zatrzymującego: sesja, znacznik zatrzymania po bezczynności i profil sandboxa. */
+/** Funkcja dotyczy: wejście wywołania zatrzymującego: sesja, znacznik zatrzymania po bezczynności i profil sandboxa. */
 function idleInput(machine: MachineRecord): Record<string, unknown> {
   const profile = machine.pool === "design-studio" && machine.profile !== "" ? { profile: machine.profile } : {};
   return { vm_session: machine.vmSession, idle_stop: true, ...profile };
@@ -115,7 +115,7 @@ async function stopExpired(call: Call, machine: MachineRecord): Promise<IdleOutc
   const other: Call = { ...call, pool, form, vmSession: machine.vmSession, input: { profile: machine.profile } };
   let fetched = "";
   if (machine.getOnStop.length > 0) {
-    const outcome = await fetchPaths(other, machine.getOnStop, machine.getTarget, { replace: false, newerOnly: false });
+    const outcome = await fetchPaths(other, machine.getOnStop, machine.getTarget, { newerOnly: false });
     if (outcome.isError === true) return { text: "sesja " + labelOf(machine) + " po limicie bezczynności: pobranie nieudane, maszyna działa nadal", stopped: false };
     fetched = "; " + (outcome.text.split("\n")[0] ?? "");
   }

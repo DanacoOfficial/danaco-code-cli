@@ -34,7 +34,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `vm_session` | string | nie | Identyfikator sesji maszyny: 1–100 znaków spośród liter, cyfr, `.`, `_`, `@`, `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI, więc wywołania bez tego pola trafiają do tej samej maszyny. |
 | `source_dir` | string | tak | Katalog na serwerze do wysłania (do 4096 znaków); ścieżka względna jest liczona od katalogu roboczego wywołania. |
 | `replace` | boolean | nie | Kopia lustrzana: zastępuje zawartość katalogu pracy maszyny i wysyła wszystkie wybrane pliki, także niezmienione. Domyślnie `false`. |
-| `include` | array<string> | nie | Do 100 wzorców glob plików do wysłania, względem `source_dir` (np. `src/**`). Domyślnie wszystkie pliki. |
+| `include` | array<string> | nie | Do 100 wzorców glob plików do wysłania, względem `source_dir` (na przykład `src/**`). Domyślnie wszystkie pliki. |
 | `exclude` | array<string> | nie | Do 100 wzorców glob plików pomijanych. Domyślnie brak. |
 | `gitignore` | boolean | nie | Pomija pliki wskazane w `.gitignore` katalogu `source_dir` (bez negacji `!`) oraz katalog `.git`; katalog `.git` pomija także bez pliku `.gitignore`. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
@@ -137,7 +137,7 @@ forma cloud dostępna: wywołaj VmWindowsUpload ponownie z form="cloud"
 
 - `ERR invalid_argument: source_dir: wymagane` — brak pola `source_dir`.
 - `ERR invalid_argument: Katalog do wysłania nie istnieje albo nie jest katalogiem: …` — podano plik albo błędną ścieżkę; pojedynczy plik wyślij wzorcem `include`.
-- `EXIT 1 …` z komunikatem klienta maszyn — wysyłka nieudana (np. brak sesji); znaczniki wysłanych plików nie zostały zapisane, więc ponowienie wyśle te same pliki.
+- `EXIT 1 …` z komunikatem klienta maszyn — wysyłka nieudana (na przykład brak sesji); znaczniki wysłanych plików nie zostały zapisane, więc ponowienie wyśle te same pliki.
 - `bez zmian: 0 z N plików do wysłania` nie jest błędem. Jeżeli pliki w maszynie zostały usunięte albo zmienione poleceniem, wymuś pełną wysyłkę przez `replace: true`.
 - Zwykła wysyłka przekazuje wyłącznie pliki nowe i zmienione: plik usunięty na serwerze zostaje w maszynie do wysyłki z `replace: true`.
 - Bez `gitignore: true` wysyłane są także katalogi zależności i wyników budowania oraz `.git`; rozmiar wysyłki ogranicza limit puli podawany przez `VmWindowsInfo`.

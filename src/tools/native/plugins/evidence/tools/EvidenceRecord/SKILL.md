@@ -37,7 +37,7 @@ Wykonuje polecenie dowodowe albo wskazuje rekord i zapisuje dowód `ev-N`. Wymag
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `claim` | string, 3–300 znaków | tak | Twierdzenie, które dowód potwierdza. |
-| `command` | string, do 4000 znaków | tak, gdy brak `reference` | Wiersz poleceń bash wykonywany jako dowód w katalogu `path`. Nie może zmieniać ani usuwać plików, ani czekać na proces. |
+| `command` | string, do 4000 znaków | tak, gdy brak `reference` | Wiersz poleceń bash wykonywany jako dowód w katalogu `path`. Nie może czekać na proces. |
 | `reference` | string `run-N`, `gate-N`, `an-N` | tak, gdy brak `command` | Zapisany rekord jako dowód: przebieg `TestRun`, bramka `TestGate`, analiza `CodeAnalyze`. Dowód jest potwierdzony, gdy rekord ma wynik `PASS`. |
 | `expect_exit` | integer 0–255 | nie | Oczekiwany kod wyjścia polecenia. Domyślnie 0. |
 | `expect_output` | string, do 500 znaków | nie | Wyrażenie regularne JavaScript, które musi wystąpić w połączonym wyjściu standardowym i błędów polecenia; `^` i `$` dotyczą pojedynczych wierszy. Domyślnie brak. |
@@ -139,7 +139,7 @@ ev-2 [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result` po zakończeniu polecenia dowodowego. Narzędzie nie ma parametru oczekiwania.
-- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, rekord dowodu w `$DANACO_SESSION/native/verify/evidence/ev-N.json`, odwołanie w `…/verify/revocations/ev-N.json`. Numer dowodu równa się numerowi zadania w tle (`work-12` → `ev-12`).
+- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, rekord dowodu w `$DANACO_SESSION/native/verify/evidence/ev-N.json`, odwołanie w `…/verify/revocations/ev-N.json`. Numer dowodu równa się numerowi zadania w tle (`work-12` na `ev-12`).
 - Polecenie dowodowe wykonuje narzędzie, więc kod wyjścia i skrót wyjścia nie pochodzą od agenta. Dowód niepotwierdzony jest zapisywany i doręczany jako błąd z końcem wyjścia i ścieżką pliku wyjścia.
 - Narzędzie nie zmienia plików projektu; polecenie dowodowe zmieniające albo usuwające pliki jest odrzucane przed uruchomieniem.
 - Odcisk to 16 znaków skrótu stanu plików w zakresie `paths`; późniejsza zmiana tych plików czyni dowód nieaktualnym.
@@ -149,7 +149,6 @@ ev-2 [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Podaj dokładnie jedno z: command albo reference.` — brak obu parametrów albo oba naraz.
-- `ERR destructive_command: !!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA NARZĘDZIAMI EDYCJI !!!` — polecenie dowodowe ma wyłącznie sprawdzać (np. `rm -rf dist` jest odrzucane); zmianę wykonaj innym narzędziem, a dowodem niech będzie kontrola wyniku.
 - `ERR not_found: Brak rekordu gate-77 …` — `reference` wskazuje rekord spoza sesji; `Brak dowodu ev-N.` przy `revoke`.
 - `ERR invalid_argument: expect_output: niepoprawne wyrażenie regularne.` — wyrażenie jest sprawdzane przed uruchomieniem polecenia.
 - Polecenie, które ma zakończyć się kodem różnym od 0 (`grep` bez trafień daje 1), wymaga `expect_exit`; bez niego dowód jest `NIEPOTWIERDZONY`.

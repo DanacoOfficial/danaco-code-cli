@@ -9,11 +9,11 @@
 // i zwraca kod zakończenia, a wejście i wyjście polecenia pozostają wymienne.
 // Zależności: moduł korzysta z rdzenia narzędzi oraz z modułu attach programu załączników.
 
-import { Executor, ToolRegistry, launchedByTool } from "../../core/index.ts";
+import { Executor, ToolRegistry } from "../../core/index.ts";
 import type { DeliveryChannel, DeliveryEvent, EnvSource, ResultEvent } from "../../core/index.ts";
 import { sessionAttach } from "./attach.ts";
 
-/** Treść pomocy polecenia: składnia oraz opis poleceń i opcji. */
+/** Stała dotyczy: treść pomocy polecenia: składnia oraz opis poleceń i opcji. */
 const USAGE = [
   "Użycie: bun native/session/attach/cli.ts [--session KATALOG] <polecenie> [argumenty]",
   "",
@@ -26,7 +26,7 @@ const USAGE = [
   "Sesję wskazuje --session albo zmienna DANACO_SESSION. Polecenia add i remove wymagają terminala Operatora.",
 ].join("\n");
 
-/** Wejście i wyjście polecenia; w testach podstawiane w pamięci. */
+/** Typ dotyczy: wejście i wyjście polecenia; w testach podstawiane w pamięci. */
 interface CliIo {
   env: EnvSource;
   /** Czy proces działa w terminalu Operatora, poza wywołaniem narzędzia. */
@@ -107,7 +107,7 @@ async function call(input: Record<string, unknown>, env: EnvSource, operator: bo
   }
 }
 
-/** Kod 0 po sukcesie, 1 po błędzie polecenia, 2 po błędnym użyciu. */
+/** Funkcja dotyczy: kod 0 po sukcesie, 1 po błędzie polecenia, 2 po błędnym użyciu. */
 async function main(argv: readonly string[], io: CliIo): Promise<number> {
   try {
     const parsed = parse(argv);
@@ -134,7 +134,7 @@ async function main(argv: readonly string[], io: CliIo): Promise<number> {
 function processIo(): CliIo {
   return {
     env: process.env,
-    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true) && !launchedByTool(),
+    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true),
     out: (text) => void process.stdout.write(text + "\n"),
     err: (text) => void process.stderr.write(text + "\n"),
   };

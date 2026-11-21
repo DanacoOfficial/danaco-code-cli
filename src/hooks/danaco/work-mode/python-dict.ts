@@ -22,8 +22,7 @@ import type { PyDict, PyValue } from "./python-value.ts";
  * środowiska wykonawczego Python.
  *
  * @param value Wartość poddawana iteracji: łańcuch znaków, tablica albo słownik.
- * @returns Tablica elementów — znaków łańcucha, elementów tablicy albo kluczy słownika — albo
- *   wartość null, gdy wartość nie jest iterowalna.
+ * @returns Tablica elementów — znaków łańcucha, elementów tablicy albo kluczy słownika — albo wartość null, gdy wartość nie jest iterowalna.
  */
 function elementsOf(value: PyValue): PyValue[] | null {
   if (typeof value === "string") return Array.from(value);
@@ -41,8 +40,7 @@ function elementsOf(value: PyValue): PyValue[] | null {
  * @param target Słownik modyfikowany w miejscu, do którego dopisywane są pary klucz–wartość.
  * @param source Słownik albo iterowalna sekwencja par klucz–wartość będąca źródłem danych.
  * @returns Brak wartości; aktualizacja następuje jako efekt uboczny na słowniku docelowym.
- * @throws PythonTypeError, gdy źródło lub element sekwencji nie jest iterowalny albo klucz nie jest
- *   łańcuchem znaków; PythonValueError, gdy element sekwencji nie ma dokładnie dwóch składników.
+ * @throws PythonTypeError, gdy źródło lub element sekwencji nie jest iterowalny albo klucz nie jest łańcuchem znaków; PythonValueError, gdy element sekwencji nie ma dokładnie dwóch składników.
  */
 function dictUpdate(target: PyDict, source: PyValue): void {
   if (isPyDict(source)) {

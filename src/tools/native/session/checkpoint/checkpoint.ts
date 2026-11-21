@@ -22,14 +22,14 @@ import type { CaptureOutcome, Point } from "./store.ts";
 
 type Input = Record<string, unknown>;
 
-/** Dane przywrócenia przekazywane do wykonania: punkt oraz ścieżki ograniczające zakres. */
+/** Typ dotyczy: dane przywrócenia przekazywane do wykonania: punkt oraz ścieżki ograniczające zakres. */
 interface RestorePayload {
   point: string;
   paths: string[];
   external: number;
 }
 
-/** Nazwa narzędzia punktów kontrolnych. */
+/** Stała dotyczy: nazwa narzędzia punktów kontrolnych. */
 const TOOL = "SessionCheckpoint";
 const LIST_DEFAULT = 20;
 
@@ -48,7 +48,7 @@ function strings(input: Input, name: string): string[] {
   return Array.isArray(value) ? value.map(String) : [];
 }
 
-/** Punkt wskazany parametrem; bez parametru najnowszy, a w sesji bez punktów stan początkowy. */
+/** Funkcja dotyczy: punkt wskazany parametrem; bez parametru najnowszy, a w sesji bez punktów stan początkowy. */
 function chosen(store: CheckpointStore, input: Input): Point {
   const id = text(input, "checkpoint_id");
   return id === "" ? (store.latest() ?? store.base()) : store.get(id);
@@ -60,9 +60,9 @@ function stored(store: CheckpointStore, input: Input): Point {
   return point;
 }
 
-/** Liczniki stanu poza punktem: ścieżki chronione, pliki ponad limit i nazwy z wykazu wykluczeń. */
+/** Funkcja dotyczy: liczniki stanu poza punktem: wpisy nieczytelne, pliki ponad limit i nazwy z wykazu wykluczeń. */
 function skippedText(point: Point): string {
-  return "pominięte: chronione " + String(point.skipped.protected) + ", ponad limit rozmiaru " + String(point.skipped.large) + ", wykluczone nazwy " + String(point.skipped.excluded ?? 0);
+  return "pominięte: nieczytelne " + String(point.skipped.protected) + ", ponad limit rozmiaru " + String(point.skipped.large) + ", wykluczone nazwy " + String(point.skipped.excluded ?? 0);
 }
 
 function captureLines(outcome: CaptureOutcome, store: CheckpointStore): string[] {
@@ -312,7 +312,7 @@ interface TurnSignal {
   onTurnEnd(listener: (turn: { number: number }) => void): () => void;
 }
 
-/** Wąski interfejs zgłaszania wywołań narzędzia, potrzebny do zapisu punktu po zakończeniu tury rozmowy. */
+/** Typ dotyczy: wąski interfejs zgłaszania wywołań narzędzia, potrzebny do zapisu punktu po zakończeniu tury rozmowy. */
 interface TurnSubmit {
   submit(name: string, input: unknown, options?: { role?: CallRole; delivery?: DeliveryMode }): unknown;
 }

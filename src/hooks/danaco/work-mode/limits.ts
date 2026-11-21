@@ -57,7 +57,7 @@ const REPORT_ORDER_LIMIT = 600;
 
 const ISSUE_PREFIX = pythonRegex(`^\\s*${ID_ISSUES}\\b`, { ignoreCase: true });
 
-/** Błąd odpowiadający ValueError z opisem dla Danaco Official. */
+/** Klasa dotyczy: błąd odpowiadający ValueError z opisem dla Danaco Official. */
 class LimitError extends Error {
   override name = "ValueError";
 }
@@ -72,7 +72,7 @@ interface LimitsDeps {
   readonly pid: number;
 }
 
-/** Odpowiedzi modułu reguł potrzebne po wyczerpaniu budżetu. */
+/** Typ dotyczy: odpowiedzi modułu reguł potrzebne po wyczerpaniu budżetu. */
 interface LimitRules {
   denySubagentTool(tool: string, input: PyDict | null): string | null;
   writeLock(shell: string): string | null;
@@ -167,7 +167,7 @@ function parseArgument(deps: LimitsDeps, argument: string, config?: PyDict): PyD
   return result;
 }
 
-/** Liczba z przecinkiem dziesiętnym i bez zbędnych zer (15,02; 300). */
+/** Funkcja dotyczy: liczba z przecinkiem dziesiętnym i bez zbędnych zer (15,02; 300). */
 function formatNumber(value: number, places = 2): string {
   const fixed = formatFixed(value, places).replace(/0+$/, "").replace(/\.$/, "");
   return (fixed || "0").replace(".", ",");
@@ -178,7 +178,7 @@ function limitDescription(deps: LimitsDeps, limit: PyDict): string {
   return items.length > 0 ? items.join(", ") : text(deps, "work_mode.limit.no_limit");
 }
 
-/** Katalog sesji `<root>/<konto>/<data>-<id8>`; pusty napis, gdy go brak. */
+/** Funkcja dotyczy: katalog sesji `<root>/<konto>/<data>-<id8>`; pusty napis, gdy go brak. */
 function sessionDirectory(deps: LimitsDeps, sessionId: string): string {
   const root = readGroup(SESSIONS, deps.env).ROOT || sessionsRoot(deps.hostname, deps.env);
   const pattern = joinPath(joinPath(root, "*"), `*-${Array.from(String(sessionId)).slice(0, 8).join("")}`);
@@ -186,7 +186,7 @@ function sessionDirectory(deps: LimitsDeps, sessionId: string): string {
   return matches[0] ?? "";
 }
 
-/** Raport w katalogu sesji; bez niego w katalogu stanu hooka. */
+/** Funkcja dotyczy: raport w katalogu sesji; bez niego w katalogu stanu hooka. */
 function reportFile(deps: LimitsDeps, sessionId: string, stateDirectory: string): string {
   const directory = sessionDirectory(deps, sessionId);
   return joinPath(directory || joinPath(joinPath(stateDirectory, "limit"), safeSession(sessionId)), REPORT_NAME);
@@ -282,7 +282,7 @@ function disableLimit(deps: LimitsDeps, state: PyDict): string {
   return text(deps, "work_mode.limit.limit_off");
 }
 
-/** Zużycie od włączenia limitu. */
+/** Funkcja dotyczy: zużycie od włączenia limitu. */
 function consumption(state: PyDict, now: number): Consumption {
   const limit = dictOf(state["limit"]);
   const cost = dictOf(state["cost"]);
@@ -296,7 +296,7 @@ function consumption(state: PyDict, now: number): Consumption {
   };
 }
 
-/** Największy ułamek wykorzystania, jego wymiar i zużycie. */
+/** Funkcja dotyczy: największy ułamek wykorzystania, jego wymiar i zużycie. */
 function degree(state: PyDict, now: number): [number, string, Consumption] {
   const limit = dictOf(state["limit"]);
   const used = consumption(state, now);
@@ -363,7 +363,7 @@ function writeReport(deps: LimitsDeps, path: string, content: string): boolean {
   }
 }
 
-/** Jedyny skutek 100 %: zatrzymanie pracy, raport i sprawa `l1`. */
+/** Funkcja dotyczy: jedyny skutek 100 %: zatrzymanie pracy, raport i sprawa `l1`. */
 function reach(deps: LimitsDeps, state: PyDict, sessionId: string, stateDirectory: string, used: Consumption, dimension: Dimension, now?: number): { komunikat: string; kontekst: string } {
   const limit = dictOf(state["limit"]);
   const work = dictOf(state["praca"]);
@@ -505,7 +505,7 @@ function resolve(deps: LimitsDeps, state: PyDict, accept: boolean, argument: str
 }
 
 /**
- * Reguły modułu `rules` związane z kontekstem wywołania, w postaci używanej po wyczerpaniu
+ * Funkcja dotyczy: reguły modułu `rules` związane z kontekstem wywołania, w postaci używanej po wyczerpaniu
  * budżetu.
  */
 function limitRulesFor(rules: RulesDeps): LimitRules {

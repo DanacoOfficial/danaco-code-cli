@@ -21,8 +21,6 @@ import { SessionKernel } from "../../src/core/session-kernel.ts";
 import { historyStore, sessionIdentityStore } from "../../src/core/history.ts";
 import type { HistoryState, SessionIdentityState } from "../../src/core/history.ts";
 import { eventLines, eventText } from "../../src/hooks/danaco/control-base.ts";
-import { danacoMessages } from "../../src/hooks/danaco/messages-source.ts";
-import { SessionRole } from "../../src/hooks/danaco/work-mode/session-role.ts";
 import { IMAGE_EVENT, IMAGES_DIRECTORY, SessionImages } from "../../src/session/images.ts";
 import { LOCK_FILE } from "../../src/session/lock.ts";
 import { loadEntries, readTranscriptFile } from "../../src/session/transcript-reader.ts";
@@ -84,7 +82,7 @@ describe("session runner", () => {
   }, 60_000);
 });
 
-/** Rodzaj wpisu rozmowy: typ, a dla wpisów `system` typ i podtyp. */
+/** Funkcja dotyczy: rodzaj wpisu rozmowy: typ, a dla wpisów `system` typ i podtyp. */
 function kindOf(row: Row): string {
   return row["type"] === "system" ? "system:" + String(row["subtype"]) : String(row["type"]);
 }
@@ -409,7 +407,7 @@ describe("inSession", () => {
     writeFileSync(join(dir, "transcript.jsonl"), lines.map((line) => JSON.stringify(line) + "\n").join(""), { mode: 0o600 });
   }
 
-  /** Pierwsza tura przerwana po wywołaniu narzędzia: wpis `assistant` z `tool_use` bez wyniku i bez `turn_duration`. */
+  /** Funkcja dotyczy: pierwsza tura przerwana po wywołaniu narzędzia: wpis `assistant` z `tool_use` bez wyniku i bez `turn_duration`. */
   function interruptedSession(id: string, tool: Row, extra: readonly Row[], timestamp: string): void {
     const start = { type: "system", subtype: "session_start", isMeta: true, transition: "new", entrypoint: "print", sessionKind: "interactive", model: "danaco-haiku-4-5" };
     const prompt = { type: "user", turn: 1, origin: { kind: "human" }, message: { role: "user", content: "run the tool" } };
@@ -613,7 +611,7 @@ describe("inSession", () => {
 describe("agents-identity", () => {
   const config = resolveCoreConfig({});
 
-  /** Jądro sesji odtworzone z dziennika `events.jsonl`, a przy `fromImage` z najnowszego obrazu i zdarzeń po nim. */
+  /** Funkcja dotyczy: jądro sesji odtworzone z dziennika `events.jsonl`, a przy `fromImage` z najnowszego obrazu i zdarzeń po nim. */
   async function rebuilt(id: string, fromImage: boolean): Promise<{ kernel: SessionKernel; imageSeq: number | undefined }> {
     const journal = openJournal("jsonl", join(sessionDir(sandbox, id), "events.jsonl"));
     await journal.load();
@@ -664,15 +662,12 @@ describe("agents-identity", () => {
     const afterFork = await rebuilt(child, true);
     const resumed = await runCli(sandbox, ["--resume", child, "-p", "after the fork"]);
     const afterResume = await rebuilt(child, true);
-    const role = new SessionRole({ notice: { messages: danacoMessages(), modernize: (text: string) => text }, env: {}, configFile: "", peerPrefix: "", markers: null, transcript: null, uidAccount: () => "" });
 
     expect([forked.code, resumed.code]).toEqual([0, 0]);
     expect(first).toMatchObject({ type: IMAGE_EVENT, sessionId: child, payload: { parentSessionId: parent } });
     expect(identityOf(afterFork.kernel)).toMatchObject({ id: child, kind: "fork", parentId: parent });
     expect(identityOf(afterResume.kernel)).toMatchObject({ id: child, kind: "fork", parentId: parent });
     expect(readJsonl(transcriptFile(sandbox, child))[0]).toMatchObject({ subtype: "session_start", transition: "fork", parentSessionId: parent });
-    expect(role.forkParent(transcriptFile(sandbox, child), child)).toBe(parent);
-    expect(role.forkParent(transcriptFile(sandbox, parent), parent)).toBe("");
   }, 120_000);
 
   test("an agent worker started with --session-id and resumed with --resume keeps one session identifier", async () => {

@@ -1,7 +1,7 @@
 {
   "name": "files",
   "version": "1.1.0",
-  "description": "Praca na plikach projektu: Read czyta treść i jej fragmenty, Stat podaje metadane, Write zapisuje całą treść, Edit zmienia fragment, NotebookEdit komórki notatnika, a Delete usuwa do kosza sesji. Każda zmiana ma alarm przed naruszeniem treści poza celem, samoczynne wycofanie po nowym błędzie składni i cofanie narzędziem Undo.",
+  "description": "Praca na plikach projektu: Read czyta treść i jej fragmenty, Stat podaje metadane, Write zapisuje całą treść, Edit zmienia fragment, NotebookEdit komórki notatnika, a Delete usuwa do kosza sesji. Każda zmiana ma samoczynne wycofanie po nowym błędzie składni i cofanie narzędziem Undo.",
   "displayName": "Pliki",
   "author": {
     "name": "Danaco Official"

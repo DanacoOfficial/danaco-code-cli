@@ -17,7 +17,7 @@ Danaco Code jest agentowym środowiskiem programistycznym przeznaczonym do pracy
 - Komponenty: Danaco Agent SDK (klient potoku) oraz Danaco Code CLI (powłoka)
 - Wydania: Linux oraz Windows x64
 - Wersja: 1.1.0
-- Licencja: własnościowa (zob. `LICENSE`)
+- Licencja: własnościowa (zobacz `LICENSE`)
 
 ## Zasady
 
@@ -62,7 +62,7 @@ Powłoka i integracje:
 - `skills/` — wczytywanie umiejętności z katalogów zawierających plik `SKILL.md` oraz narzędzie `Skill`.
 - `programs/` — połączenia z programami Danaco: konfiguracja, klient stdio oraz konektory.
 
-Narzędzia wbudowane znajdują się w katalogu `src/tools/` i obejmują: `files`, `git`, `shell`, `web`, `vm`, `lsp`, `cron`, `tasks`, `session`, `agents` oraz `core`, który stanowi wspólną warstwę narzędzi (polityka ścieżek chronionych, maskowanie sekretów, obsługa nadwyżki wyniku oraz środowisko wykonania).
+Narzędzia wbudowane znajdują się w katalogu `src/tools/` i obejmują: `files`, `git`, `shell`, `web`, `vm`, `lsp`, `cron`, `tasks`, `session`, `agents` oraz `core`, który stanowi wspólną warstwę narzędzi (maskowanie sekretów, obsługa nadwyżki wyniku oraz środowisko wykonania).
 
 Punktem wejścia jest `src/cli.ts`.
 

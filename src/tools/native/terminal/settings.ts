@@ -14,7 +14,7 @@ import type { EnvSource } from "../core/index.ts";
 
 const PREFIX = "DANACO_TOOLS_TERMINAL_";
 
-/** Ustawienia Operatora programu Danaco Terminal ze zmiennych `DANACO_TOOLS_TERMINAL_<NAZWA>`. */
+/** Typ dotyczy: ustawienia Operatora programu Danaco Terminal ze zmiennych `DANACO_TOOLS_TERMINAL_<NAZWA>`. */
 interface TerminalSettings {
   maxMemMb: number;
   maxCpuS: number;
@@ -34,7 +34,7 @@ interface TerminalSettings {
   powershellPersistent: boolean;
   /** Sekundy bezczynności, po których trwały proces pwsh jest kończony; stan zostaje w migawce. Zero wyłącza. */
   powershellIdleS: number;
-  /** Domyślne doręczanie zdarzenia końcowego polecenia. */
+  /** Pole dotyczy: domyślne doręczanie zdarzenia końcowego polecenia. */
   notify: NotifyMode;
   /** Najmniejszy okres zdarzeń stanu, jaki polecenie może ustawić parametrem `timer_interval_s`. */
   timerIntervalMinS: number;
@@ -44,13 +44,13 @@ interface TerminalSettings {
   isolation: IsolationPolicy;
 }
 
-/** Polityka izolacji poleceń od katalogów stanu Operatora: automatyczna, wymagana albo wyłączona. */
+/** Typ dotyczy: polityka izolacji poleceń od katalogów stanu Operatora: automatyczna, wymagana albo wyłączona. */
 type IsolationPolicy = "auto" | "on" | "off";
 const ISOLATION_POLICIES: readonly IsolationPolicy[] = ["auto", "on", "off"];
 
-/** Domyślne doręczanie zdarzenia końcowego polecenia: zawsze, wyłącznie przy błędzie albo bez zdarzenia. */
+/** Typ dotyczy: domyślne doręczanie zdarzenia końcowego polecenia: zawsze, wyłącznie przy błędzie albo bez zdarzenia. */
 type NotifyMode = "exit" | "error" | "none";
-/** Dopuszczalne tryby powiadamiania o zakończeniu zadania: po zakończeniu, tylko po błędzie albo bez powiadomień. */
+/** Stała dotyczy: dopuszczalne tryby powiadamiania o zakończeniu zadania: po zakończeniu, tylko po błędzie albo bez powiadomień. */
 const NOTIFY_MODES: readonly NotifyMode[] = ["exit", "error", "none"];
 
 /**

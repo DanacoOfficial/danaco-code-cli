@@ -26,7 +26,7 @@ interface TargetSpec {
   cell?: string | number;
 }
 
-/** Grupa celów strukturalnych wyznaczająca zbiór rozpatrywanych rodzajów elementów: symbol, klucz albo sekcja. */
+/** Typ dotyczy: grupa celów strukturalnych wyznaczająca zbiór rozpatrywanych rodzajów elementów: symbol, klucz albo sekcja. */
 type TargetGroup = "symbol" | "key" | "section";
 
 const GROUPS: Readonly<Record<TargetGroup, readonly ElementKind[]>> = {
@@ -37,7 +37,7 @@ const GROUPS: Readonly<Record<TargetGroup, readonly ElementKind[]>> = {
 const CACHE_MAX = 64;
 const outlines = new Map<string, Element[]>();
 
-/** Definicja parametru celu strukturalnego zmiany zgodna z protokołem, z opisami dozwolonych pól. */
+/** Stała dotyczy: definicja parametru celu strukturalnego zmiany zgodna z protokołem, z opisami dozwolonych pól. */
 const TARGET: JsonSchemaProperty = {
   type: "object",
   properties: {
@@ -47,7 +47,7 @@ const TARGET: JsonSchemaProperty = {
     cell: { type: ["string", "integer"], description: "Komórka notebooka: numer od 0 albo identyfikator; zmiana dotyczy źródła komórki. Domyślnie brak." },
   },
   additionalProperties: false,
-  description: "Cel strukturalny zmiany: {symbol}, {key}, {section} albo {cell}; granice wyznacza narzędzie, a zmiana poza nimi wstrzymuje zapis alarmem. Domyślnie brak.",
+  description: "Cel strukturalny zmiany: {symbol}, {key}, {section} albo {cell}; granice wyznacza narzędzie. Domyślnie brak.",
 };
 
 /** Wykaz elementów pliku z pamięci podręcznej procesu, kluczem jest skrót treści i rozszerzenie. */
@@ -93,7 +93,7 @@ function resolveTarget(path: string, text: string, spec: TargetSpec): Element {
   return findElement(pool, selector);
 }
 
-/** Najgłębszy element zawierający w całości zakres znaków. */
+/** Funkcja dotyczy: najgłębszy element zawierający w całości zakres znaków. */
 function deepestContaining(elements: readonly Element[], start: number, end: number): Element | undefined {
   let best: Element | undefined;
   for (const element of elements) {
@@ -123,7 +123,7 @@ function valueLength(value: string, format: string): number {
   return value.length;
 }
 
-/** Zakres wartości klucza (bez nazwy klucza, komentarza kończącego wiersz i końca wiersza); dla pozostałych elementów zakres całego elementu. */
+/** Funkcja dotyczy: zakres wartości klucza (bez nazwy klucza, komentarza kończącego wiersz i końca wiersza); dla pozostałych elementów zakres całego elementu. */
 function valueRange(path: string, text: string, element: Element): [number, number] {
   const format = structureFormat(path) ?? "";
   const head = element.kind === "key" ? VALUE_HEADS[format]?.exec(text.slice(element.start, element.end)) : null;
@@ -134,7 +134,7 @@ function valueRange(path: string, text: string, element: Element): [number, numb
   return [start, start + valueLength(text.slice(start, end), format)];
 }
 
-/** Zakres do usunięcia elementu: w JSON z sąsiednim przecinkiem i wierszem, w pozostałych formatach z jednym pustym wierszem poniżej. */
+/** Funkcja dotyczy: zakres do usunięcia elementu: w JSON z sąsiednim przecinkiem i wierszem, w pozostałych formatach z jednym pustym wierszem poniżej. */
 function removalRange(path: string, text: string, element: Element): [number, number] {
   if (structureFormat(path) !== "json") {
     const blank = /^[ \t]*\r?\n/.exec(text.slice(element.end));

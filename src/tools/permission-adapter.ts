@@ -18,7 +18,7 @@ import { evaluate } from "../permissions/gate.ts";
 import { gateContextFromConfig } from "../permissions/context.ts";
 import { parseMcpToolName } from "../permissions/mcp.ts";
 import { currentWorkScope } from "../permissions/consent.ts";
-import { isOperatorTarget, nativeCallFacts } from "../permissions/native-calls.ts";
+import { nativeCallFacts } from "../permissions/native-calls.ts";
 import { tools as nativeTools } from "./native/index.ts";
 import type { ToolDefinition as NativeDefinition } from "./native/core/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -54,7 +54,6 @@ interface GatedDecision extends PermissionDecision {
  * Uzasadnienie decyzji odroczonej, gdy o zgodzie rozstrzyga prośba zadania w tle.
  */
 const DEFERRED_REASON = "consent is settled by the request of the work in the background";
-const OPERATOR_TARGET_REASON = "operator control requires the operator role granted by Code CLI";
 const OUTSIDE_SCOPE_REASON = "the write lies outside the write roots of the operator";
 const OUTSIDE_SCOPE_FIELD = "outside_scope";
 
@@ -112,9 +111,8 @@ function mapDecision(decision: GateDecision): GatedDecision {
   return mapped;
 }
 
-/** Odmowy niezależne od trybu i reguł. */
+/** Funkcja dotyczy: odmowy niezależne od trybu i reguł. */
 function nativeRefusal(request: PermissionRequest): string | undefined {
-  if (isOperatorTarget(request.target)) return OPERATOR_TARGET_REASON;
   if (Object.hasOwn(request.input, OUTSIDE_SCOPE_FIELD) && request.input[OUTSIDE_SCOPE_FIELD] === true) return OUTSIDE_SCOPE_REASON;
   return undefined;
 }
@@ -158,7 +156,7 @@ function permissionFromGate(context: GateContext, evaluateFn: Evaluate = evaluat
   };
 }
 
-/** Podgląd decyzji bez pytania Operatora, bez hooka zgody i bez odkładania pytania. */
+/** Funkcja dotyczy: podgląd decyzji bez pytania Operatora, bez hooka zgody i bez odkładania pytania. */
 function previewFromGate(context: GateContext, evaluateFn: Evaluate = evaluate): PermissionFunction {
   return async (request) => {
     const definition = nativeDefinition(request.tool);

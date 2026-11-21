@@ -24,7 +24,7 @@ import type { FilesSettings } from "./settings.ts";
 import { EXCLUDE_PRESETS, GLOB_CHARS, blockedNames, describe, describeRemote, excludeTest, fuzzyScore, gitRoot, hasHiddenSegment, listGit, listTree, listTreeRemote, splitPattern } from "./walk.ts";
 import type { Candidate, Entry, EntryType, ListOptions, Listing } from "./walk.ts";
 
-/** Ustalone parametry jednego wyszukiwania. */
+/** Typ dotyczy: ustalone parametry jednego wyszukiwania. */
 interface Query {
   base: string;
   type: EntryType;
@@ -38,7 +38,7 @@ interface Query {
   descending: boolean;
 }
 
-/** Wynik jednego wzorca. */
+/** Typ dotyczy: wynik jednego wzorca. */
 interface Found {
   pattern: string;
   root: string;
@@ -183,14 +183,14 @@ function groupKey(rel: string, by: string, depth: number): string {
   return parts.length === 0 ? "./" : parts.slice(0, Math.max(1, depth)).join("/") + "/";
 }
 
-/** Liczniki wpisów według katalogu albo rozszerzenia, od najliczniejszych. */
+/** Funkcja dotyczy: liczniki wpisów według katalogu albo rozszerzenia, od najliczniejszych. */
 function groupRows(relatives: readonly string[], by: string, depth: number): string[] {
   const counts = new Map<string, number>();
   for (const rel of relatives) counts.set(groupKey(rel, by, depth), (counts.get(groupKey(rel, by, depth)) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([key, count]) => String(count) + "\t" + key);
 }
 
-/** Drzewo katalogów z liczbą dopasowanych wpisów w każdym katalogu. */
+/** Funkcja dotyczy: drzewo katalogów z liczbą dopasowanych wpisów w każdym katalogu. */
 function treeRows(relatives: readonly string[]): string[] {
   const sorted = [...relatives].sort();
   const counts = new Map<string, number>();
@@ -213,7 +213,7 @@ function treeRows(relatives: readonly string[]): string[] {
   return rows;
 }
 
-/** Katalogi do głębokości `depth` z sumą rozmiarów i liczbą plików, od największych. */
+/** Funkcja dotyczy: katalogi do głębokości `depth` z sumą rozmiarów i liczbą plików, od największych. */
 function sizeRows(entries: readonly Entry[], depth: number): string[] {
   const sums = new Map<string, { size: number; files: number }>();
   for (const entry of entries) {
@@ -238,7 +238,7 @@ function emptyHint(pattern: string): string {
   return pattern.includes("/") || !GLOB_CHARS.test(pattern) ? "" : " (wzorzec bez ** obejmuje tylko katalog startowy; podkatalogi: **/" + pattern + ")";
 }
 
-/** Skrót listy przekraczającej limit znaków: liczniki katalogów w części budżetu przed pełną listą. */
+/** Funkcja dotyczy: skrót listy przekraczającej limit znaków: liczniki katalogów w części budżetu przed pełną listą. */
 function overflowSummary(relatives: readonly string[], limit: number): string[] {
   const rows = groupRows(relatives, "dir", 2);
   const kept: string[] = [];
@@ -252,7 +252,7 @@ function overflowSummary(relatives: readonly string[], limit: number): string[] 
   return ["# katalogi (liczba wpisów)", ...kept, "# lista"];
 }
 
-/** Parametry przedstawienia listy wpisów: styl ścieżek, kolumny dodatkowe, znacznik jawnego wyboru oraz budżet znaków. */
+/** Typ dotyczy: parametry przedstawienia listy wpisów: styl ścieżek, kolumny dodatkowe, znacznik jawnego wyboru oraz budżet znaków. */
 interface Shape {
   style: string;
   columns: string[];
@@ -309,7 +309,7 @@ function entryData(entry: Entry): Record<string, unknown> {
   return { path: entry.path, type: entry.type, size: entry.size, mtime: formatTime(entry.mtimeMs) };
 }
 
-/** Wynik wielu wzorców: wspólny katalog w pierwszym wierszu i sekcja `# wzorzec (liczba)` dla każdego wzorca. */
+/** Funkcja dotyczy: wynik wielu wzorców: wspólny katalog w pierwszym wierszu i sekcja `# wzorzec (liczba)` dla każdego wzorca. */
 function renderPatterns(input: Input, found: readonly Found[], settings: FilesSettings): string {
   const limit = integerOf(input, "limit", 1000);
   const pages = found.map((item) => item.entries.slice(0, limit <= 0 ? undefined : limit));
@@ -330,7 +330,7 @@ function renderPatterns(input: Input, found: readonly Found[], settings: FilesSe
  *
  * @param input Wartości wejściowe wywołania narzędzia (wzorce, filtry, widok, parametry wspólne).
  * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, katalog roboczy,
- *   zmienne środowiskowe oraz uruchamianie procesów pomocniczych.
+ *   Funkcja dotyczy: zmienne środowiskowe oraz uruchamianie procesów pomocniczych.
  * @returns Obietnica rozwiązywana wynikiem narzędzia z wykazem znalezionych wpisów.
  * @throws Błąd argumentu, gdy połączenie widoku i typu wpisu jest niedozwolone.
  */
@@ -362,7 +362,7 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   return finishResult(input, rendered.text, { ...data, entries: rendered.shown.map(entryData), next_cursor: rendered.next === null ? null : String(rendered.next) });
 }
 
-/** Definicja narzędzia `SearchFile` udostępniającego wyszukiwanie plików i katalogów według wzorców glob. */
+/** Stała dotyczy: definicja narzędzia `SearchFile` udostępniającego wyszukiwanie plików i katalogów według wzorców glob. */
 const searchFile: ToolDefinition = defineTool<Input>({
   name: "SearchFile",
   title: "Wyszukiwanie plików",

@@ -32,7 +32,7 @@ import type { Json } from "./output.ts";
 import { findMachine, forgetMachine, loadState, machineKey, newMachine, updateState } from "./state.ts";
 import { fetchPaths, uploadDirectory, uploadSource } from "./transfer.ts";
 
-/** Wiersz wyniku polecenia skrótów: 64 znaki szesnastkowe, odstęp, ścieżka. */
+/** Stała dotyczy: wiersz wyniku polecenia skrótów: 64 znaki szesnastkowe, odstęp, ścieżka. */
 const HASH_LINE = /^\\?([0-9a-f]{64})[ \t]+\*?(.+)$/i;
 
 /** Błędy odczytu skilla, po których `section` szuka rozdziału w dokumentacji środowiska. */
@@ -62,7 +62,7 @@ function infoSection(call: Call, guide: GuideRecord, section: string): ToolResul
   }
 }
 
-/** Opis puli z katalogu wzorców, dokumentacja środowiska dla formy z pola `form` (bez pola obu form) i stan obu form. */
+/** Funkcja dotyczy: opis puli z katalogu wzorców, dokumentacja środowiska dla formy z pola `form` (bez pola obu form) i stan obu form. */
 async function toolInfo(call: Call): Promise<ToolResult> {
   await syncCatalog(call.context, call.settings);
   const section = textOf(call.input, "section");
@@ -111,7 +111,7 @@ function sessionLine(call: Call, own: Record<string, Json> | undefined, others: 
   return "sesja " + call.vmSession + ": " + ready + ", gniazdo " + String(own["gniazdo"] ?? "?") + ", trwa " + formatDuration(Number(own["trwa_s"] ?? 0) * 1000) + idleText + ttlText(call);
 }
 
-/** Stan puli w trzech wierszach i znacznik stanu bez pól zmiennych w czasie. */
+/** Funkcja dotyczy: stan puli w trzech wierszach i znacznik stanu bez pól zmiennych w czasie. */
 function statusView(call: Call, state: Record<string, Json>): { text: string; etag: string } {
   const sessions = Array.isArray(state["sesje"]) ? state["sesje"] : [];
   const queue = Array.isArray(state["kolejka"]) ? state["kolejka"].filter(isRecord) : [];
@@ -143,7 +143,7 @@ async function toolStatus(call: Call): Promise<ToolResult> {
   return { text: view.text + (warnings === "" ? "" : "\n" + warnings), data: { etag: view.etag, pool: call.pool, vm_session: call.vmSession, form: call.form, response: json } };
 }
 
-/** Pola startu: urządzenie android albo projekt sandboxa studia (profil i projekt wymagane); w pozostałych pulach puste. */
+/** Funkcja dotyczy: pola startu: urządzenie android albo projekt sandboxa studia (profil i projekt wymagane); w pozostałych pulach puste. */
 function startFields(call: Call): { device: string; project: string } {
   const profile = textOf(call.input, "profile");
   if (call.pool === "android") {
@@ -174,7 +174,7 @@ interface StartReport {
   slot: Json | null;
 }
 
-/** Wiersze wyniku startu: z odpowiedzi JSON gniazdo i katalog pracy, a z tekstu koniec dziennika. */
+/** Funkcja dotyczy: wiersze wyniku startu: z odpowiedzi JSON gniazdo i katalog pracy, a z tekstu koniec dziennika. */
 function startReport(result: VmResult, logLines: number): StartReport {
   const tail = (text: string): string[] => text.split("\n").filter((line) => line.trim() !== "").slice(-logLines);
   const json = parseJson(result.stdout);
@@ -255,7 +255,7 @@ async function toolStart(call: Call): Promise<ToolResult> {
   return { text: [...lines, sent.text].join("\n"), data: { ...data, upload: sent.data }, ...(sent.isError === true ? { isError: true } : {}) };
 }
 
-/** Polecenie wykazu plików katalogu pracy maszyny: ścieżka względna, rozmiar i czas modyfikacji rozdzielone tabulatorami. */
+/** Funkcja dotyczy: polecenie wykazu plików katalogu pracy maszyny: ścieżka względna, rozmiar i czas modyfikacji rozdzielone tabulatorami. */
 function listingCommand(call: Call): string | undefined {
   const limit = call.settings.numbers.LISTING_MAX_FILES;
   if (call.pool === "android") return undefined;
@@ -270,7 +270,7 @@ interface RemoteFile {
   stamp: string;
 }
 
-/** Ścieżka wykazu w zapisie wspólnym: bez przedrostka katalogu bieżącego i z ukośnikami zwykłymi. */
+/** Funkcja dotyczy: ścieżka wykazu w zapisie wspólnym: bez przedrostka katalogu bieżącego i z ukośnikami zwykłymi. */
 function listedPath(path: string): string {
   return path.replace(/^\.[\\/]/, "").replaceAll("\\", "/");
 }
@@ -293,7 +293,7 @@ function listingHash(files: RemoteFile[] | undefined): string {
   return files === undefined ? "brak" : shortHash(files.map((file) => file.path + ":" + file.bytes + ":" + file.stamp).join("\n"));
 }
 
-/** Polecenie skrótów SHA-256 plików katalogu pracy: skrót, odstęp, ścieżka względna. */
+/** Funkcja dotyczy: polecenie skrótów SHA-256 plików katalogu pracy: skrót, odstęp, ścieżka względna. */
 function hashCommand(call: Call, paths: readonly string[]): string {
   if (call.pool === "windows") return "Get-FileHash -Algorithm SHA256 -LiteralPath " + paths.map(powershellQuote).join(",") + " | ForEach-Object { $_.Hash.ToLower() + \"`t\" + (Resolve-Path -Relative -LiteralPath $_.Path) }";
   return "sha256sum -- " + paths.map((path) => unixQuote("./" + path)).join(" ");
@@ -314,7 +314,7 @@ async function remoteHashes(call: Call, paths: readonly string[]): Promise<Map<s
 }
 
 /**
- * Pliki maszyny bez pobranej kopii o tej samej treści. Rozmiar wybiera kandydatów, a o zgodności rozstrzyga skrót
+ * Funkcja dotyczy: pliki maszyny bez pobranej kopii o tej samej treści. Rozmiar wybiera kandydatów, a o zgodności rozstrzyga skrót
  * treści policzony w maszynie: plik zmieniony po pobraniu bez zmiany rozmiaru jest niepobrany.
  */
 async function unfetched(call: Call, files: readonly RemoteFile[]): Promise<RemoteFile[]> {
@@ -339,7 +339,7 @@ interface StopPayload {
   listing: string;
 }
 
-/** Podgląd zatrzymania: pliki maszyny niepobrane od ostatniego Get i identyfikator planu do wykonania. */
+/** Funkcja dotyczy: podgląd zatrzymania: pliki maszyny niepobrane od ostatniego Get i identyfikator planu do wykonania. */
 async function planStop(call: Call): Promise<ToolResult> {
   const files = await listRemote(call);
   const pending = files === undefined ? [] : await unfetched(call, files);
@@ -365,7 +365,7 @@ function consumePlan(safety: ReturnType<typeof openSafety>, planId: string): voi
   }
 }
 
-/** Wykonanie planu: kontrola planu, pól pobrania i wykazu przed pobraniem plików, zatrzymanie, a po nim wykorzystanie planu i usunięcie stanu sesji. */
+/** Funkcja dotyczy: wykonanie planu: kontrola planu, pól pobrania i wykazu przed pobraniem plików, zatrzymanie, a po nim wykorzystanie planu i usunięcie stanu sesji. */
 async function applyStop(call: Call, planId: string): Promise<ToolResult> {
   const safety = openSafety(call.context);
   const plan = safety.plans.inspect<StopPayload>(planId, call.tool);
@@ -377,7 +377,7 @@ async function applyStop(call: Call, planId: string): Promise<ToolResult> {
   if (listingHash(await listRemote(call)) !== plan.payload.listing) throw new ToolError("plan_stale", "Plan " + planId + " jest nieaktualny: pliki maszyny zmieniły się po podglądzie.", "Wykonaj podgląd ponownie.");
   const lines: string[] = [];
   if (paths.length > 0) {
-    const fetched = await fetchPaths(call, paths, target, { replace: flagOf(call.input, "replace"), newerOnly: false });
+    const fetched = await fetchPaths(call, paths, target, { newerOnly: false });
     if (fetched.isError === true) return { ...fetched, text: fetched.text + "\nmaszyna NIE została zatrzymana; plan " + planId + " pozostaje ważny" };
     lines.push(fetched.text.split("\n")[0] ?? "");
   }

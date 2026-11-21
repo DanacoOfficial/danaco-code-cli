@@ -25,7 +25,7 @@ const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", ".venv", "venv", "_
 const WALK_MAX_FILES = 50_000;
 const GIT_TIMEOUT_MS = 60_000;
 
-/** Odcisk stanu kodu: skrót wykazu `ścieżka → skrót treści` niezależny od rewizji i indeksu git. */
+/** Typ dotyczy: odcisk stanu kodu: skrót wykazu `ścieżka → skrót treści` niezależny od rewizji i indeksu git. */
 interface Fingerprint {
   id: string;
   mode: "git" | "files";
@@ -38,7 +38,7 @@ interface Fingerprint {
   manifest: string | null;
 }
 
-/** Spis plików zakresu: katalog główny, ścieżki zakresu oraz skróty treści plików. */
+/** Typ dotyczy: spis plików zakresu: katalog główny, ścieżki zakresu oraz skróty treści plików. */
 interface Manifest {
   root: string;
   scope: string[];
@@ -81,7 +81,7 @@ function parseIndex(text: string): Map<string, string> {
   return files;
 }
 
-/** Ścieżki wskazane przez `git status --porcelain -z`, razem ze ścieżkami źródłowymi przeniesień. */
+/** Funkcja dotyczy: ścieżki wskazane przez `git status --porcelain -z`, razem ze ścieżkami źródłowymi przeniesień. */
 function parseStatus(text: string): string[] {
   const paths: string[] = [];
   const entries = text.split("\0");

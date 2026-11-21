@@ -23,10 +23,10 @@ import type { CodeSymbol } from "./symbols.ts";
 import { clip, displayPath, lspPosition } from "./workbench.ts";
 import type { RawRange, Report, Target, Workbench } from "./workbench.ts";
 
-/** Kierunek hierarchii wywołań: funkcje wołające cel (`incoming`), wołane przez cel (`outgoing`) albo oba kierunki (`both`). */
+/** Typ dotyczy: kierunek hierarchii wywołań: funkcje wołające cel (`incoming`), wołane przez cel (`outgoing`) albo oba kierunki (`both`). */
 type Direction = "incoming" | "outgoing" | "both";
 
-/** Pozycja hierarchii wywołań: funkcja wołająca cel (`incoming`) albo wołana przez cel (`outgoing`). */
+/** Typ dotyczy: pozycja hierarchii wywołań: funkcja wołająca cel (`incoming`) albo wołana przez cel (`outgoing`). */
 interface CallItem {
   direction: "incoming" | "outgoing";
   name: string;
@@ -93,7 +93,7 @@ function addCall(calls: Map<string, CallItem>, direction: "incoming" | "outgoing
   else calls.set(key, { direction, name: symbol.name, kind: symbol.kind, path: symbol.path, line: symbol.line, container: symbol.container, count: 1 });
 }
 
-/** Wołający z analizy lokalnej: elementy kodu zawierające odwołania do nazwy celu. */
+/** Funkcja dotyczy: wołający z analizy lokalnej: elementy kodu zawierające odwołania do nazwy celu. */
 async function localIncoming(bench: Workbench, target: Target, calls: Map<string, CallItem>): Promise<void> {
   const found = await collectReferences(bench, target, false);
   for (const position of found.positions) {

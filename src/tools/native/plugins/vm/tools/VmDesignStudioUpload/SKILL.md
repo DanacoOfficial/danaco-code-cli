@@ -128,7 +128,7 @@ forma cloud dostępna: wywołaj VmDesignStudioUpload ponownie z form="cloud"
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
-- Narzędzie zapisuje wyłącznie w maszynie: nie zmienia plików serwera, więc nie ma podglądu, alarmu ani cofania; `Undo` go nie obejmuje.
+- Narzędzie zapisuje wyłącznie w maszynie: nie zmienia plików serwera, więc nie ma podglądu ani cofania; `Undo` go nie obejmuje.
 - Bez `replace` pliki w maszynie o tych samych nazwach są zastępowane, pozostałe zostają. `replace: true` zastępuje całą zawartość katalogu pracy: pliki wytworzone w maszynie, których nie ma w `source_dir`, przestają istnieć.
 - Wykaz wysłanych plików (`ścieżka<TAB>rozmiar`) leży w `$DANACO_SESSION/native/vm/uploads/work-N.txt`.
 - Limit wysyłki to 20000 plików w `source_dir` (`DANACO_TOOLS_VM_UPLOAD_MAX_FILES`) i 1800 s (`DANACO_TOOLS_VM_TRANSFER_TIMEOUT_S`); limit rozmiaru podaje `VmDesignStudioInfo`.

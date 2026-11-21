@@ -102,7 +102,7 @@ function attempt(deps: HookRulesDeps, data: PyDict): PyDict {
   };
 }
 
-/** Wzorce plików transkryptów z `DANACO_HOOK_RULES_TRANSCRIPTS` albo domyślne dla serwera. */
+/** Funkcja dotyczy: wzorce plików transkryptów z `DANACO_HOOK_RULES_TRANSCRIPTS` albo domyślne dla serwera. */
 function transcriptPatterns(deps: HookRulesDeps): string[] {
   const explicit = readGroup(HOOK_RULES, deps.rules.env).TRANSCRIPTS;
   if (explicit) return explicit.split(":").filter((item) => item);
@@ -131,7 +131,7 @@ function lineReader(path: string): Generator<string> {
 }
 
 /**
- * Wiersze pliku z zachowaniem znaków końca wiersza i zastąpieniem błędnych bajtów; odczyt
+ * Funkcja dotyczy: wiersze pliku z zachowaniem znaków końca wiersza i zastąpieniem błędnych bajtów; odczyt
  * porcjami.
  */
 function* readLines(descriptor: number): Generator<string> {
@@ -182,7 +182,7 @@ function eventsWithRecord(record: PyDict, name: PyValue): PyDict[] {
 }
 
 /**
- * Próba reguły na wywołaniach narzędzi i promptach z transkryptów ostatnich `hours` godzin, z
+ * Funkcja dotyczy: próba reguły na wywołaniach narzędzi i promptach z transkryptów ostatnich `hours` godzin, z
  * limitami.
  */
 function replay(deps: HookRulesDeps, data: PyDict): PyDict {
@@ -282,13 +282,13 @@ function replay(deps: HookRulesDeps, data: PyDict): PyDict {
   return result as unknown as PyDict;
 }
 
-/** Wynik polecenia wiersza poleceń złożony ze standardowego wyjścia oraz kodu zakończenia. */
+/** Typ dotyczy: wynik polecenia wiersza poleceń złożony ze standardowego wyjścia oraz kodu zakończenia. */
 interface CommandLineResult {
   stdout: string;
   exitCode: number;
 }
 
-/** Dane z `--input <plik>` i ścieżka pozycyjna. */
+/** Funkcja dotyczy: dane z `--input <plik>` i ścieżka pozycyjna. */
 function readInput(deps: HookRulesDeps, args: readonly string[]): [PyDict | null, string | null] {
   const index = args.indexOf("--input");
   if (index >= 0) {

@@ -3,8 +3,7 @@
 // Moduł: files/delete/delete (program files, sektor narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł definiuje narzędzie usuwania plików i katalogów do kosza sesji w dwóch
 //   krokach: podgląd planu z kontrolą pozostawionych odwołań oraz wykonanie planu jedną operacją
-//   dziennika. Udostępnia także przywracanie usuniętych pozycji oraz wykaz kosza, z alarmem
-//   wstrzymującym usunięcie, gdy w innych plikach pozostają odwołania do usuwanych pozycji.
+//   dziennika. Udostępnia także przywracanie usuniętych pozycji oraz wykaz kosza.
 // Zależności: moduł `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia
 //   narzędzi, funkcje warstwy bezpieczeństwa oraz moduły `references` i `targets` tego podkatalogu.
 // Autor: Danaco Official — Danaco Agent.
@@ -15,14 +14,14 @@
 import { dirname } from "node:path";
 import { ToolError, defineCommandTool } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../../core/index.ts";
-import { buildAlarm, openSafety } from "../../safety/index.ts";
+import { openSafety } from "../../safety/index.ts";
 import type { FileChange, OperationRecord } from "../../safety/index.ts";
-import { describeLeftovers, leftoverReferences, projectRoot, referenceGroups } from "./references.ts";
+import { describeLeftovers, leftoverReferences, projectRoot } from "./references.ts";
 import type { LeftoverSummary } from "./references.ts";
 import { anchor, formatBytes, readLimits, selectTargets } from "./targets.ts";
 import type { Target } from "./targets.ts";
 
-/** Treść planu usunięcia zapisana między podglądem a wykonaniem. */
+/** Typ dotyczy: treść planu usunięcia zapisana między podglądem a wykonaniem. */
 interface DeletePayload {
   targets: Target[];
   root: string;
@@ -37,7 +36,6 @@ const KIND_LABELS: Readonly<Record<Target["kind"], string>> = { file: "plik", di
 
 const PLAN_ID: JsonSchemaProperty = { type: "string", pattern: "^plan-[0-9]+$", description: "Identyfikator planu z podglądu. Domyślnie brak (wymagany)." };
 const OPERATION_ID: JsonSchemaProperty = { type: "string", pattern: "^op-[0-9]+$", description: "Identyfikator operacji usunięcia z wyniku albo z wykazu kosza (op-N). Domyślnie brak (wymagany)." };
-const INTENDED: JsonSchemaProperty = { type: "array", items: { type: "string", minLength: 1 }, maxItems: 500, description: "Pliki z pozostawionymi odwołaniami potwierdzone jako zamierzone; nazwy podaje alarm. Domyślnie brak." };
 const PATHS: JsonSchemaProperty = { type: "array", items: { type: "string", minLength: 1 }, minItems: 1, maxItems: 200, description: "Ścieżki plików i katalogów; w poleceniu plan także wzorce nazw (*, **, ?, {a,b}) względem katalogu roboczego, w poleceniu restore pozycje do przywrócenia. Domyślnie brak (plan: wymagany; restore: wszystkie pozycje operacji)." };
 const FORCE: JsonSchemaProperty = { type: "boolean", description: "Przywraca mimo konfliktu z pozycją utworzoną później pod tą samą ścieżką; pozycja bieżąca trafia do migawki. Domyślnie false." };
 
@@ -47,7 +45,7 @@ const FORCE: JsonSchemaProperty = { type: "boolean", description: "Przywraca mim
  */
 function requireLocal(context: ToolContext): void {
   if (context.transport.kind === "local") return;
-  throw new ToolError("unsupported_remote", "Delete nie usuwa na celu zdalnym: kosz sesji obejmuje wyłącznie host lokalny, więc usunięcie byłoby nieodwracalne.", "Na celu zdalnym usuwa polecenie terminala (rm), które przechodzi kontrolę poleceń niszczących.");
+  throw new ToolError("unsupported_remote", "Delete nie usuwa na celu zdalnym: kosz sesji obejmuje wyłącznie host lokalny, więc usunięcie byłoby nieodwracalne.", "Na celu zdalnym usuwa polecenie terminala (rm).");
 }
 
 function strings(value: unknown): string[] {
@@ -78,11 +76,6 @@ async function collectLeftovers(context: ToolContext, payload: DeletePayload, li
   return leftoverReferences(context, payload.targets, payload.root, limit);
 }
 
-function alarmOf(summary: LeftoverSummary, payload: DeletePayload, intended: readonly string[]): string | null {
-  const groups = referenceGroups(summary.leftovers, payload.root, intended);
-  return groups.length === 0 ? null : buildAlarm({ target: "usunięcie " + payload.targets.map((target) => target.path).join(", "), groups });
-}
-
 /**
  * Składa podgląd usunięcia: wyznacza pozycje, przeprowadza kontrolę pozostawionych odwołań i tworzy
  * plan z identyfikatorem, niczego nie usuwając.
@@ -98,21 +91,19 @@ async function runPlan(input: Record<string, unknown>, context: ToolContext): Pr
   if (selection.targets.length === 0) return { text: "Bez zmian: żadna ze wskazanych ścieżek nie istnieje.", data: { plan: null, targets: [], missing: selection.missing } };
   const payload: DeletePayload = { targets: selection.targets, root: referenceRoot(input, context, selection.targets), references: limits.references && input["check_references"] !== false };
   const summary = await collectLeftovers(context, payload, limits.referenceTargets);
-  const alarm = alarmOf(summary, payload, []);
   const plan = openSafety(context).plans.create<DeletePayload>({ tool: TOOL, kind: "delete", summary: "usunięcie: " + totals(payload.targets), files: payload.targets.map((target) => target.path), payload });
-  const lines = alarm === null ? [] : [alarm];
-  lines.push("PODGLĄD " + plan.id + ": usunięcie do kosza sesji — " + totals(payload.targets), ...targetLines(payload.targets));
+  const lines = ["PODGLĄD " + plan.id + ": usunięcie do kosza sesji — " + totals(payload.targets), ...targetLines(payload.targets)];
   if (selection.missing.length > 0) lines.push("  pominięto nieistniejące: " + selection.missing.join(", "));
   lines.push(...describeLeftovers(summary, payload.references, REFERENCE_LINES));
-  lines.push("Wykonanie: Delete action=apply plan_id=" + plan.id + (alarm === null ? "" : " z parametrem intended z alarmu") + " (plan traci ważność po zmianie plików).");
-  return { text: lines.join("\n"), keep: "both", data: { plan: plan.id, targets: payload.targets, missing: selection.missing, references: summary.leftovers, blocked: alarm !== null } };
+  lines.push("Wykonanie: Delete action=apply plan_id=" + plan.id + " (plan traci ważność po zmianie plików).");
+  return { text: lines.join("\n"), keep: "both", data: { plan: plan.id, targets: payload.targets, missing: selection.missing, references: summary.leftovers } };
 }
 
 /**
  * Wykonuje wcześniej przygotowany plan usunięcia: ponawia kontrolę odwołań, uzyskuje zgodę i przenosi
  * pozycje do kosza sesji jedną operacją dziennika.
  *
- * @param input Wartości wejściowe wywołania narzędzia (identyfikator planu, potwierdzone odwołania).
+ * @param input Wartości wejściowe wywołania narzędzia (identyfikator planu).
  * @param context Kontekst wywołania narzędzia.
  * @returns Obietnica rozwiązywana wynikiem narzędzia opisującym rezultat usunięcia.
  * @throws Błąd narzędzia, gdy brak zgody na usunięcie.
@@ -125,8 +116,6 @@ async function runApply(input: Record<string, unknown>, context: ToolContext): P
   if (pending.tool !== TOOL || safety.plans.changed(pending).length > 0) safety.plans.redeem<DeletePayload>(planId, TOOL);
   const payload = pending.payload;
   const summary = await collectLeftovers(context, payload, readLimits(context).referenceTargets);
-  const alarm = alarmOf(summary, payload, strings(input["intended"]));
-  if (alarm !== null) return { text: alarm + "\nPlan " + planId + " pozostaje ważny: powtórz action=apply z plan_id i intended.", isError: true, data: { plan: planId, blocked: true, references: summary.leftovers } };
   for (const target of payload.targets) context.guard.check("delete", target.path, context.cwd);
   const decision = await context.permission({ tool: TOOL, sideEffects: "write", input, target: payload.targets.map((target) => target.path).join(", ") });
   if (decision.behavior !== "allow") throw new ToolError("permission_denied", "Brak zgody na usunięcie" + (decision.reason === undefined ? "." : ": " + decision.reason + "."));
@@ -209,11 +198,11 @@ async function runList(input: Record<string, unknown>, context: ToolContext): Pr
   return { text: lines.join("\n"), data: { entries: rows.slice(0, limit).map(({ operation, path, restored }) => ({ operation, path, restored })), total: rows.length } };
 }
 
-/** Narzędzie `Delete`: usuwanie plików i katalogów do kosza sesji w dwóch krokach, z przywracaniem i wykazem kosza. */
+/** Stała dotyczy: narzędzie `Delete`: usuwanie plików i katalogów do kosza sesji w dwóch krokach, z przywracaniem i wykazem kosza. */
 const deleteTool: ToolDefinition = defineCommandTool({
   name: TOOL,
   description:
-    "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: plan (podgląd z identyfikatorem planu, rozmiarem i wykazem odwołań pozostających w innych plikach) oraz apply (wykonanie planu). Pozostawione odwołania wstrzymują wykonanie alarmem do czasu potwierdzenia parametrem intended. Każde usunięcie jest jedną operacją dziennika: wszystko albo nic, przywracaną poleceniem restore albo narzędziem Undo. Katalog roboczy, katalog sesji i punkty montowania są odrzucane. Zastępuje polecenia usuwające w Bash i PowerShell.",
+    "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: plan (podgląd z identyfikatorem planu, rozmiarem i wykazem odwołań pozostających w innych plikach) oraz apply (wykonanie planu). Każde usunięcie jest jedną operacją dziennika: wszystko albo nic, przywracaną poleceniem restore albo narzędziem Undo. Zastępuje polecenia usuwające w Bash i PowerShell.",
   sideEffects: "write",
   annotations: { destructiveHint: true, idempotentHint: false },
   defaultCommand: "plan",
@@ -231,7 +220,7 @@ const deleteTool: ToolDefinition = defineCommandTool({
       required: ["paths"],
       run: runPlan,
     },
-    apply: { description: "wykonuje plan: przenosi pozycje do kosza sesji jedną operacją", properties: { plan_id: PLAN_ID, intended: INTENDED }, required: ["plan_id"], run: runApply },
+    apply: { description: "wykonuje plan: przenosi pozycje do kosza sesji jedną operacją", properties: { plan_id: PLAN_ID }, required: ["plan_id"], run: runApply },
     restore: {
       description: "przywraca z kosza sesji pozycje operacji usunięcia, wszystkie albo wskazane",
       properties: { operation_id: OPERATION_ID, paths: PATHS, force: FORCE },

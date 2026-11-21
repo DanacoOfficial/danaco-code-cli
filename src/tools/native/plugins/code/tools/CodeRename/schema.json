@@ -85,15 +85,6 @@
         "pattern": "^plan-[0-9]+$",
         "description": "Identyfikator planu z podglądu. Domyślnie brak (wymagany)."
       },
-      "intended": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "minLength": 1
-        },
-        "maxItems": 500,
-        "description": "Elementy z alarmu potwierdzone jako zamierzone (pliki poza zakresem, kolizje nazw, inne definicje, zmiany inne niż nazwa). Domyślnie brak."
-      },
       "max_chars": {
         "type": "integer",
         "minimum": 0,
@@ -134,8 +125,7 @@
           "plan_id"
         ],
         "parameters": [
-          "plan_id",
-          "intended"
+          "plan_id"
         ]
       }
     }

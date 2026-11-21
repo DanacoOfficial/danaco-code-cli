@@ -25,28 +25,28 @@ import { pythonRegex } from "../python-regex.ts";
 import { realPath } from "../state.ts";
 import { globPaths, lastSegment, leftStripChars } from "./rules-text.ts";
 
-/** Wynik rozbioru: rdzeń polecenia, przedrostki i surowe słowa odcinka. */
+/** Typ dotyczy: wynik rozbioru: rdzeń polecenia, przedrostki i surowe słowa odcinka. */
 type ParsedCommand = readonly [core: string[], prefixes: string[], words: string[]];
 
-/** Środowisko i zaufane skróty treści używane przy odczycie plików skryptów. */
+/** Typ dotyczy: środowisko i zaufane skróty treści używane przy odczycie plików skryptów. */
 interface ParseDeps {
   readonly env: EnvSource;
   readonly trustedContent?: Readonly<Record<string, string>>;
 }
 
-/** Grupa WORK: próg długości polecenia poddawanego analizie. */
+/** Stała dotyczy: grupa WORK: próg długości polecenia poddawanego analizie. */
 const WORK_ANALYSIS = defineGroup("WORK", { ANALYSIS_LIMIT: { kind: "optional" } });
 
-/** Grupa RULES: pary `ścieżka=skrót SHA-256` narzędzi zaufanych po treści. */
+/** Stała dotyczy: grupa RULES: pary `ścieżka=skrót SHA-256` narzędzi zaufanych po treści. */
 const RULES = defineGroup("RULES", { TRUSTED_CONTENT: { kind: "list", fallback: [] } });
 
-/** Domyślny próg długości polecenia (bajty). */
+/** Stała dotyczy: domyślny próg długości polecenia (bajty). */
 const ANALYSIS_LIMIT_DEFAULT = 256 * 1024;
 
-/** Najmniejszy dopuszczalny próg długości polecenia. */
+/** Stała dotyczy: najmniejszy dopuszczalny próg długości polecenia. */
 const ANALYSIS_LIMIT_MINIMUM = 4096;
 
-/** Największy rozmiar pliku skryptu czytanego przy rozbiorze. */
+/** Stała dotyczy: największy rozmiar pliku skryptu czytanego przy rozbiorze. */
 const SCRIPT_BYTE_LIMIT = 512 * 1024;
 
 const KEYWORDS: ReadonlySet<string> = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "{", "}", "time", "coproc"]);
@@ -56,7 +56,7 @@ const PREFIXES: ReadonlySet<string> = new Set([
   "taskset", "unbuffer", "builtin", "busybox", "sudo-rs", "sudo.ws", "sudoedit-rs",
 ]);
 
-/** Polecenia podnoszące uprawnienia. */
+/** Stała dotyczy: polecenia podnoszące uprawnienia. */
 const SUDO: ReadonlySet<string> = new Set(["sudo", "doas", "pkexec", "run0", "sudoedit", "sudo-rs", "sudo.ws", "sudoedit-rs"]);
 
 const OPTIONS_SUDO: ReadonlySet<string> = new Set(["-u", "-g", "-h", "-p", "-C", "-D", "-r", "-t", "-U", "--user", "--group", "--chdir"]);
@@ -101,21 +101,21 @@ const VALUE_UNSAFE = pythonRegex(String.raw`[\s*?\[{$` + "`" + "]");
 const SUBSTITUTION_IN_TARGET = pythonRegex(String.raw`\$\(.*?\)|` + "`[^`]*`", { global: true });
 const MISSING_SLOT = pythonRegex(String.raw`\x00/[^/\x00]`);
 
-/** Zmienna powłoki w tekście: `${nazwa}` albo `$nazwa`. */
+/** Stała dotyczy: zmienna powłoki w tekście: `${nazwa}` albo `$nazwa`. */
 const VARIABLE_SHELL = pythonRegex(String.raw`\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))`, { global: true });
 
 /** Znak oznaczający cel zapisu, którego nie da się ustalić statycznie. */
 const MISSING_TARGET = "\x00";
 
-/** Opcje globalne gita z wartością, stojące przed podpoleceniem. */
+/** Stała dotyczy: opcje globalne gita z wartością, stojące przed podpoleceniem. */
 const GIT_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix"]);
 
-/** Zmienna DANACO_TRUSTED_BIN_DIRS: katalogi programów zaufanych, rozdzielone przecinkami. */
+/** Stała dotyczy: zmienna DANACO_TRUSTED_BIN_DIRS: katalogi programów zaufanych, rozdzielone przecinkami. */
 const TRUSTED_BIN = defineGroup("TRUSTED", {
   BIN_DIRS: { kind: "list", fallback: ["/usr/local/sbin", "/usr/local/bin"] },
 });
 
-/** Korzenie narzędzi Danaco Official: katalogi z `DANACO_TRUSTED_BIN_DIRS` oraz katalogi ze slotów serwera (puste sloty pomijane). */
+/** Funkcja dotyczy: korzenie narzędzi Danaco Official: katalogi z `DANACO_TRUSTED_BIN_DIRS` oraz katalogi ze slotów serwera (puste sloty pomijane). */
 function trustedRoots(env: EnvSource): readonly string[] {
   const slots = [
     hostPath("nexus", "danaco-services/danaco-code-cli/bin", env),
@@ -126,7 +126,7 @@ function trustedRoots(env: EnvSource): readonly string[] {
 }
 
 /**
- * Pary ścieżki i skrótu treści z konfiguracji (`DANACO_RULES_TRUSTED_CONTENT`: `ścieżka=skrót`,
+ * Funkcja dotyczy: pary ścieżki i skrótu treści z konfiguracji (`DANACO_RULES_TRUSTED_CONTENT`: `ścieżka=skrót`,
  * rozdzielone przecinkami).
  */
 function trustedContentFromEnv(env: EnvSource): Record<string, string> {
@@ -139,7 +139,7 @@ function trustedContentFromEnv(env: EnvSource): Record<string, string> {
 }
 
 /**
- * Próg długości polecenia: `DANACO_WORK_ANALYSIS_LIMIT` (domyślnie 256 kB), nie mniej niż 4096.
+ * Funkcja dotyczy: próg długości polecenia: `DANACO_WORK_ANALYSIS_LIMIT` (domyślnie 256 kB), nie mniej niż 4096.
  */
 function analysisLimit(env: EnvSource): number {
   const raw = readGroup(WORK_ANALYSIS, env).ANALYSIS_LIMIT;
@@ -191,7 +191,7 @@ function normalize(text: string): string {
   return text.replace(DESCRIPTOR_DUPLICATE, " ").replace(REDIRECT_BOTH_APPEND, " >>").replace(REDIRECT_BOTH, " >");
 }
 
-/** Polecenia uruchamiane przez `find -exec`, `xargs` i `parallel`. */
+/** Funkcja dotyczy: polecenia uruchamiane przez `find -exec`, `xargs` i `parallel`. */
 function subcommands(words: readonly string[]): string[][] {
   const program = name(words);
   const result: string[][] = [];
@@ -219,7 +219,7 @@ function subcommands(words: readonly string[]): string[][] {
 }
 
 /**
- * Rdzeń, przedrostki i surowe słowa każdego polecenia, także z `bash -c`, `ssh`, `$(…)`,
+ * Funkcja dotyczy: rdzeń, przedrostki i surowe słowa każdego polecenia, także z `bash -c`, `ssh`, `$(…)`,
  * `find -exec` oraz `xargs`.
  */
 function commands(text: string): ParsedCommand[] {
@@ -240,7 +240,7 @@ function commands(text: string): ParsedCommand[] {
   return result;
 }
 
-/** Słowa gita od podpolecenia, z pominięciem opcji globalnych. */
+/** Funkcja dotyczy: słowa gita od podpolecenia, z pominięciem opcji globalnych. */
 function gitSubcommand(words: readonly string[]): string[] {
   if (name(words) !== "git") return [];
   let index = 1;
@@ -253,7 +253,7 @@ function gitSubcommand(words: readonly string[]): string[] {
   return [];
 }
 
-/** Operator i cel przekierowań wyjścia z pominięciem duplikacji deskryptorów. */
+/** Funkcja dotyczy: operator i cel przekierowań wyjścia z pominięciem duplikacji deskryptorów. */
 function redirectsWithOperator(words: readonly string[]): [string, string][] {
   const result: [string, string][] = [];
   words.forEach((word, index) => {
@@ -265,12 +265,12 @@ function redirectsWithOperator(words: readonly string[]): [string, string][] {
   return result;
 }
 
-/** Cele przekierowań wyjścia. */
+/** Funkcja dotyczy: cele przekierowań wyjścia. */
 function redirects(words: readonly string[]): string[] {
   return redirectsWithOperator(words).map(([, target]) => target);
 }
 
-/** Argumenty pozycyjne z pominięciem opcji i ich wartości. */
+/** Funkcja dotyczy: argumenty pozycyjne z pominięciem opcji i ich wartości. */
 function positionalArguments(words: readonly string[], withValue: ReadonlySet<string> = new Set()): string[] {
   const result: string[] = [];
   let index = 0;
@@ -301,7 +301,7 @@ function tooLargeToAnalyse(text: string, env: EnvSource): boolean {
   return Array.from(text).length > analysisLimit(env);
 }
 
-/** Rodzaj, warunek i ciało pętli powłoki w tekście polecenia (także z wnętrza `bash -c`). */
+/** Funkcja dotyczy: rodzaj, warunek i ciało pętli powłoki w tekście polecenia (także z wnętrza `bash -c`). */
 function loops(text: string): [string, string, string][] {
   const result: [string, string, string][] = [];
   const starts = new Set(["for", "while", "until", "select"]);
@@ -336,7 +336,7 @@ function loops(text: string): [string, string, string][] {
   return result;
 }
 
-/** Wiersz z `<<` i treść każdego dokumentu „here”. */
+/** Funkcja dotyczy: wiersz z `<<` i treść każdego dokumentu „here”. */
 function heredocuments(text: string): [string, string][] {
   const result: [string, string][] = [];
   const lines = text.split("\n");
@@ -359,7 +359,7 @@ function heredocuments(text: string): [string, string][] {
   return result;
 }
 
-/** Kod podany interpreterowi wprost oraz kod powłoki z dokumentu „here” do powłoki. */
+/** Funkcja dotyczy: kod podany interpreterowi wprost oraz kod powłoki z dokumentu „here” do powłoki. */
 function builtinCode(text: string): [string[], string[]] {
   const codes: string[] = [];
   const shells: string[] = [];
@@ -383,7 +383,7 @@ function builtinCode(text: string): [string[], string[]] {
   return [codes, shells];
 }
 
-/** Skrót SHA-256 treści pliku albo null (brak pliku, za duży albo błąd odczytu). */
+/** Funkcja dotyczy: skrót SHA-256 treści pliku albo null (brak pliku, za duży albo błąd odczytu). */
 function contentDigest(path: string): string | null {
   try {
     if (!isFile(path) || statSync(path).size > SCRIPT_BYTE_LIMIT) return null;
@@ -413,7 +413,7 @@ function trustedTool(path: string, deps: ParseDeps): boolean {
   return true;
 }
 
-/** Ścieżka, treść i znacznik powłoki pliku uruchamianego jako program (do 512 kB). */
+/** Funkcja dotyczy: ścieżka, treść i znacznik powłoki pliku uruchamianego jako program (do 512 kB). */
 function scriptFiles(text: string, cwd: string, deps: ParseDeps, skipTrusted = false): [string, string, boolean][] {
   const result: [string, string, boolean][] = [];
   for (const [rest] of commands(text)) {
@@ -455,7 +455,7 @@ function isSystemError(failure: unknown): boolean {
   return failure instanceof Error && typeof (failure as NodeJS.ErrnoException).code === "string";
 }
 
-/** Zmienne przypisywane w pętlach (zmienna pętli, `read`, przypisania w nagłówku i ciele). */
+/** Funkcja dotyczy: zmienne przypisywane w pętlach (zmienna pętli, `read`, przypisania w nagłówku i ciele). */
 function loopVariables(text: string): Set<string> {
   const names = new Set<string>();
   for (const [kind, condition, body] of loops(text)) {
@@ -540,7 +540,7 @@ function manyFiles(
   return false;
 }
 
-/** Przypisania zmiennych napisane w poleceniu (`X=wartość`, `export X=…`). */
+/** Funkcja dotyczy: przypisania zmiennych napisane w poleceniu (`X=wartość`, `export X=…`). */
 function assignments(text: string): Map<string, string> {
   const result = new Map<string, string>();
   for (const fragment of fragments(normalize(withoutHeredoc(text)))) {
@@ -555,7 +555,7 @@ function assignments(text: string): Map<string, string> {
 }
 
 /**
- * Cel zapisu po rozwinięciu `~` i zmiennych (z przypisań polecenia, potem ze środowiska hooka).
+ * Funkcja dotyczy: cel zapisu po rozwinięciu `~` i zmiennych (z przypisań polecenia, potem ze środowiska hooka).
  */
 function expandTarget(target: string, variables: ReadonlyMap<string, string> | null, env: EnvSource): string {
   const home = env["HOME"];

@@ -4,7 +4,7 @@
 // Odpowiedzialność: moduł gromadzi wspólne definicje i funkcje narzędzi zapisu programu files:
 //   odczyt ustawień zapisu, wczytanie pliku z poszanowaniem kontroli dostępu, kontrolę
 //   świeżości i praw zapisu, uzyskanie zgody na skutek uboczny, zapis przez warstwę
-//   bezpieczeństwa z alarmem i wycofaniem, szeregowanie zmian tych samych plików oraz
+//   bezpieczeństwa z wycofaniem, szeregowanie zmian tych samych plików oraz
 //   składanie wyników i różnic. Definiuje też parametry schematu wspólne narzędziom zapisu.
 // Zależności: moduły `node:fs` i `node:path`, klasa błędu, kontrola roli oraz typy z sektora
 //   rdzenia narzędzi, funkcje bezpieczeństwa i analizy zmian z programu bezpieczeństwa oraz
@@ -19,33 +19,31 @@ import { dirname, posix, resolve, sep } from "node:path";
 import { ToolError, hasOperatorRole } from "../../core/index.ts";
 import type { EnvSource, JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
 import { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, analyzeImpact, applyChanges, checkSyntax, decodeText, describeProblem, detectEol, lineChanges, newProblems, openSafety, sha256, splitLines } from "../../safety/index.ts";
-import type { AlarmGroup, ChangeOutcome, ChangeRequest, Eol, FileChange, FileEdit, OperationRecord, SyntaxProblem } from "../../safety/index.ts";
+import type { ChangeOutcome, ChangeRequest, Eol, FileChange, FileEdit, OperationRecord, SyntaxProblem } from "../../safety/index.ts";
 import { syntaxRunner } from "./pycheck.ts";
 import { isRemoteWrite, loadRemoteFile, parentExistsRemote, prefetchRemote, readOnlyRemote, remoteCommit } from "./remote.ts";
 
-/** Poziom kontroli składni po zapisie: wyłączony, ostrzegawczy albo odrzucający zmianę z nowym błędem. */
+/** Typ dotyczy: poziom kontroli składni po zapisie: wyłączony, ostrzegawczy albo odrzucający zmianę z nowym błędem. */
 type ValidateMode = "off" | "warn" | "reject";
-/** Postać różnicy w wyniku: brak, podsumowanie liczbowe albo pełna różnica. */
+/** Typ dotyczy: postać różnicy w wyniku: brak, podsumowanie liczbowe albo pełna różnica. */
 type DiffMode = "none" | "stat" | "unified";
-/** Poziom szczegółowości wyniku narzędzia zapisu. */
+/** Typ dotyczy: poziom szczegółowości wyniku narzędzia zapisu. */
 type Verbosity = "quiet" | "normal" | "verbose";
 
-/** Ustawienia Operatora narzędzi zapisu (`DANACO_TOOLS_FILES_WRITE_<NAZWA>`). */
+/** Typ dotyczy: ustawienia Operatora narzędzi zapisu (`DANACO_TOOLS_FILES_WRITE_<NAZWA>`). */
 interface WriteSettings {
   scope: string[];
-  /** Zapis poza korzeniami odrzucany bez pytania o zgodę (`SCOPE_MODE=deny`). */
+  /** Pole dotyczy: zapis poza korzeniami odrzucany bez pytania o zgodę (`SCOPE_MODE=deny`). */
   scopeStrict: boolean;
   validateFloor: ValidateMode;
   requireRead: boolean;
   maxBytes: number;
   maxEdits: number;
   massMaxFiles: number;
-  /** Liczba elementów, powyżej której `replace_all` jednym krokiem bez celu wymaga potwierdzenia elementów. */
-  massElements: number;
   diffLines: number;
 }
 
-/** Plik wczytany jednym odczytem: treść bez znacznika BOM oraz cechy stylu potrzebne do zachowania przy zapisie. */
+/** Typ dotyczy: plik wczytany jednym odczytem: treść bez znacznika BOM oraz cechy stylu potrzebne do zachowania przy zapisie. */
 interface LoadedFile {
   path: string;
   exists: boolean;
@@ -56,31 +54,28 @@ interface LoadedFile {
   mode: number | null;
 }
 
-/** Rejestr odczytów sesji udostępniany przez narzędzie Read (usługa `reads`). */
+/** Typ dotyczy: rejestr odczytów sesji udostępniany przez narzędzie Read (usługa `reads`). */
 interface ReadLedger {
   seen(path: string): string | null;
   note(path: string, sha256: string): void;
 }
 
-/** Diagnostyka pliku z serwera języka (usługa `lsp`). */
+/** Typ dotyczy: diagnostyka pliku z serwera języka (usługa `lsp`). */
 interface DiagnosticsProvider {
   diagnostics(path: string): Promise<SyntaxProblem[]>;
 }
 
-/** Żądanie zapisu przez warstwę bezpieczeństwa: opis, zmiany plików, stan sprzed zmiany oraz parametry kontroli. */
+/** Typ dotyczy: żądanie zapisu przez warstwę bezpieczeństwa: opis, zmiany plików, stan sprzed zmiany oraz parametry kontroli. */
 interface CommitRequest {
   summary: string;
   edits: FileEdit[];
   /** Treść sprzed zmiany według ścieżki; `null` oznacza brak pliku. */
   before: ReadonlyMap<string, string | null>;
-  intended?: readonly string[] | undefined;
   validate: ValidateMode;
   preview: boolean;
-  extra?: readonly AlarmGroup[];
-  targetLabel?: string;
 }
 
-/** Wynik zapisu przez warstwę bezpieczeństwa: rezultat operacji oraz ostrzeżenia kontroli składni. */
+/** Typ dotyczy: wynik zapisu przez warstwę bezpieczeństwa: rezultat operacji oraz ostrzeżenia kontroli składni. */
 interface CommitResult {
   outcome: ChangeOutcome;
   warnings: string[];
@@ -89,31 +84,24 @@ interface CommitResult {
 const PREFIX = "DANACO_TOOLS_FILES_WRITE_";
 const VALIDATE_ORDER: readonly ValidateMode[] = ["off", "warn", "reject"];
 const BYTE_ORDER_MARK = "\uFEFF";
-/** Liczba początkowych znaków skrótu sha256 prezentowanych w wynikach narzędzi zapisu. */
+/** Stała dotyczy: liczba początkowych znaków skrótu sha256 prezentowanych w wynikach narzędzi zapisu. */
 const SHA_SHOWN = 12;
 
-/** Parametr schematu wymieniający elementy spoza celu potwierdzone jako zamierzone. */
-const INTENDED: JsonSchemaProperty = {
-  type: "array",
-  items: { type: "string", minLength: 1 },
-  maxItems: 200,
-  description: "Elementy spoza celu wymienione w alarmie, potwierdzone jako zamierzone (ścieżka elementu albo plik::ścieżka). Domyślnie brak.",
-};
-/** Parametr schematu podający oczekiwany skrót sha256 pliku warunkujący przyjęcie zmiany. */
+/** Stała dotyczy: parametr schematu podający oczekiwany skrót sha256 pliku warunkujący przyjęcie zmiany. */
 const EXPECT_SHA: JsonSchemaProperty = { type: "string", pattern: "^[0-9a-fA-F]{8,64}$", description: "Oczekiwany sha256 pliku (8–64 znaki szesnastkowe); niezgodny odrzuca zmianę. Domyślnie brak." };
-/** Parametr schematu wybierający poziom kontroli składni po zapisie. */
+/** Stała dotyczy: parametr schematu wybierający poziom kontroli składni po zapisie. */
 const VALIDATE: JsonSchemaProperty = {
   type: "string",
   enum: ["off", "warn", "reject"],
   description: "Kontrola składni po zapisie (JSON, YAML, TOML, XML, kod): off, warn albo reject (nowy błąd wycofuje zapis). Domyślnie reject.",
 };
-/** Parametr schematu wybierający postać różnicy w wyniku. */
+/** Stała dotyczy: parametr schematu wybierający postać różnicy w wyniku. */
 const DIFF: JsonSchemaProperty = { type: "string", enum: ["none", "stat", "unified"], description: "Różnica w wyniku: none, stat albo unified. Domyślnie stat (unified przy dry_run=true)." };
-/** Parametr schematu wybierający poziom szczegółowości wyniku. */
+/** Stała dotyczy: parametr schematu wybierający poziom szczegółowości wyniku. */
 const VERBOSITY: JsonSchemaProperty = { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal." };
-/** Parametr schematu włączający zwrot różnicy bez zapisu pliku. */
+/** Stała dotyczy: parametr schematu włączający zwrot różnicy bez zapisu pliku. */
 const DRY_RUN: JsonSchemaProperty = { type: "boolean", description: "Zwraca różnicę bez zapisu. Domyślnie false." };
-/** Parametr schematu podający identyfikator planu zmiany uzyskany z podglądu. */
+/** Stała dotyczy: parametr schematu podający identyfikator planu zmiany uzyskany z podglądu. */
 const PLAN_ID: JsonSchemaProperty = { type: "string", pattern: "^plan-[0-9]+$", description: "Identyfikator planu z podglądu (plan-N). Domyślnie brak (wymagany)." };
 
 function positive(env: EnvSource, name: string, fallback: number): number {
@@ -138,12 +126,11 @@ function readWriteSettings(env: EnvSource): WriteSettings {
     maxBytes: positive(env, "MAX_BYTES", 8 * 1024 * 1024),
     maxEdits: positive(env, "MAX_EDITS", 200),
     massMaxFiles: positive(env, "MASS_MAX_FILES", 500),
-    massElements: positive(env, "MASS_ELEMENTS", 3),
     diffLines: positive(env, "DIFF_LINES", 6),
   };
 }
 
-/** Poziom kontroli po zapisie: wartość agenta podniesiona do minimum ustawionego przez Operatora. */
+/** Funkcja dotyczy: poziom kontroli po zapisie: wartość agenta podniesiona do minimum ustawionego przez Operatora. */
 function validateMode(input: Record<string, unknown>, settings: WriteSettings): ValidateMode {
   const asked = input["validate"] === "off" || input["validate"] === "warn" ? input["validate"] : "reject";
   return VALIDATE_ORDER.indexOf(asked) >= VALIDATE_ORDER.indexOf(settings.validateFloor) ? asked : settings.validateFloor;
@@ -185,7 +172,7 @@ function contentFor(file: LoadedFile, text: string): string {
   return file.marked && text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
 }
 
-/** Kontrola świeżości: zgodny `expect_sha256` albo odczyt pliku w sesji zgodny z bieżącą treścią. */
+/** Funkcja dotyczy: kontrola świeżości: zgodny `expect_sha256` albo odczyt pliku w sesji zgodny z bieżącą treścią. */
 function checkFresh(context: ToolContext, file: LoadedFile, expect: unknown, settings: WriteSettings): void {
   if (!file.exists || file.sha256 === null) {
     if (typeof expect === "string") throw new ToolError("stale", "Plik nie istnieje, a podano expect_sha256: " + file.path + ".");
@@ -255,7 +242,7 @@ function stripMark(edit: FileEdit): FileEdit {
   return edit.content !== null && edit.content.startsWith(BYTE_ORDER_MARK) ? { ...edit, content: edit.content.slice(1) } : edit;
 }
 
-/** Zapis nowej treści zaczynającej się znacznikiem BOM w pliku bez znacznika: analiza wpływu i kontrola składni na treści bez znacznika, zapis ze znacznikiem. */
+/** Funkcja dotyczy: zapis nowej treści zaczynającej się znacznikiem BOM w pliku bez znacznika: analiza wpływu i kontrola składni na treści bez znacznika, zapis ze znacznikiem. */
 async function applyMarked(context: ToolContext, base: ChangeRequest, request: CommitRequest): Promise<ChangeOutcome> {
   const changes = openSafety(context).changes;
   const plain = base.edits.map(stripMark);
@@ -272,7 +259,7 @@ async function applyMarked(context: ToolContext, base: ChangeRequest, request: C
 }
 
 const FILE_QUEUES = new Map<string, Promise<void>>();
-/** Chwila rozpoczęcia wywołania oraz ostatni zapis pliku przez narzędzia tej sesji (chwila i wywołanie). */
+/** Stała dotyczy: chwila rozpoczęcia wywołania oraz ostatni zapis pliku przez narzędzia tej sesji (chwila i wywołanie). */
 const ENTERED = new WeakMap<ToolContext, number>();
 const WRITTEN = new Map<string, { at: number; wall: number; call: string }>();
 
@@ -316,7 +303,7 @@ function serialized<T>(context: ToolContext, rawPaths: readonly unknown[], run: 
   return paths.reduceRight<() => Promise<T>>((inner, path) => () => queued(path, inner), prepared)();
 }
 
-/** Zapis przez warstwę bezpieczeństwa: alarm przed zapisem, transakcja, kontrola po zapisie z wycofaniem, aktualizacja rejestru odczytów. */
+/** Funkcja dotyczy: zapis przez warstwę bezpieczeństwa: transakcja, kontrola po zapisie z wycofaniem, aktualizacja rejestru odczytów. */
 async function commit(context: ToolContext, request: CommitRequest): Promise<CommitResult> {
   const lsp = optionalService<DiagnosticsProvider>(context, "lsp");
   const base: ChangeRequest = {
@@ -326,9 +313,6 @@ async function commit(context: ToolContext, request: CommitRequest): Promise<Com
     preview: request.preview,
     verify: request.validate === "reject",
     runner: syntaxRunner(context),
-    ...(request.intended === undefined ? {} : { intended: request.intended }),
-    ...(request.extra === undefined ? {} : { extra: request.extra }),
-    ...(request.targetLabel === undefined ? {} : { targetLabel: request.targetLabel }),
     ...(lsp === null ? {} : { diagnose: (path: string) => lsp.diagnostics(path) }),
     expected: request.before,
   };
@@ -344,7 +328,7 @@ async function commit(context: ToolContext, request: CommitRequest): Promise<Com
   return { outcome, warnings: request.validate === "warn" ? await syntaxWarnings(context, request) : [] };
 }
 
-/** Zapis na celu zdalnym: wynik transportu uzupełniony o wpisy rejestru odczytów, jak po zapisie lokalnym. */
+/** Funkcja dotyczy: zapis na celu zdalnym: wynik transportu uzupełniony o wpisy rejestru odczytów, jak po zapisie lokalnym. */
 async function remoteCommitted(context: ToolContext, request: CommitRequest): Promise<CommitResult> {
   const result = await remoteCommit(context, request);
   if (result.outcome.status !== "applied") return result;
@@ -356,7 +340,7 @@ async function remoteCommitted(context: ToolContext, request: CommitRequest): Pr
   return result;
 }
 
-/** Zakres zmienionych wierszy nowej treści w postaci `:od-do`; pusty napis, gdy brak różnic. */
+/** Funkcja dotyczy: zakres zmienionych wierszy nowej treści w postaci `:od-do`; pusty napis, gdy brak różnic. */
 function changedRange(before: string, after: string): string {
   const changes = lineChanges(splitLines(before), splitLines(after));
   const first = changes[0];
@@ -367,7 +351,7 @@ function changedRange(before: string, after: string): string {
   return from === to ? ":" + String(from) : ":" + String(from) + "-" + String(to);
 }
 
-/** Wiersz rozstrzygający wyniku: `OK ścieżka:od-do +N -M sha=… op=op-N`. */
+/** Funkcja dotyczy: wiersz rozstrzygający wyniku: `OK ścieżka:od-do +N -M sha=… op=op-N`. */
 function okLine(file: FileChange, operation: OperationRecord, range = ""): string {
   const hash = file.afterHash === null ? "" : " sha=" + file.afterHash.slice(0, SHA_SHOWN);
   return "OK " + file.path + range + " +" + String(file.added) + " -" + String(file.removed) + hash + " op=" + operation.id;
@@ -386,7 +370,7 @@ function diffSample(before: string, after: string, max: number, diffPath: string
   return [...all.slice(0, max), "… jeszcze " + String(all.length - max) + " wierszy różnicy" + (diffPath === null ? "" : ": " + diffPath)];
 }
 
-/** Wynik operacji niezakończonej zapisem: alarm, wycofanie, podgląd albo brak zmian. */
+/** Funkcja dotyczy: wynik operacji niezakończonej zapisem: wycofanie, podgląd albo brak zmian. */
 function outcomeResult(result: CommitResult, label: string): ToolResult {
   const { outcome } = result;
   if (outcome.status === "preview") return { text: "PODGLĄD " + label + "\n" + outcome.diff, data: { status: outcome.status } };
@@ -395,7 +379,7 @@ function outcomeResult(result: CommitResult, label: string): ToolResult {
   return { text: outcome.text, isError: true, data };
 }
 
-/** Wspólny przedrostek katalogów ścieżek zakończony separatorem; pusty napis, gdy brak wspólnego katalogu. */
+/** Funkcja dotyczy: wspólny przedrostek katalogów ścieżek zakończony separatorem; pusty napis, gdy brak wspólnego katalogu. */
 function commonRoot(paths: readonly string[]): string {
   const first = paths[0];
   if (first === undefined) return "";
@@ -414,7 +398,7 @@ function stringList(value: unknown): string[] | undefined {
   return Array.isArray(value) ? value.map(String) : undefined;
 }
 
-export { BYTE_ORDER_MARK, DIFF, DRY_RUN, EXPECT_SHA, INTENDED, PLAN_ID, VALIDATE, VERBOSITY };
+export { BYTE_ORDER_MARK, DIFF, DRY_RUN, EXPECT_SHA, PLAN_ID, VALIDATE, VERBOSITY };
 export { changedRange, checkFresh, commit, commonRoot, diffSample, loadFile, okLine, optionalService, outcomeResult, readWriteSettings, requireParent, requireUnraced, requireWrite, serialized, stringList, validateMode, contentFor };
 export type { CommitRequest, CommitResult, DiagnosticsProvider, DiffMode, LoadedFile, ReadLedger, ValidateMode, Verbosity, WriteSettings };
 

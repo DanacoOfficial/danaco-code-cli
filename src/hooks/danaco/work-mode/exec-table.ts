@@ -22,10 +22,10 @@ interface ExecSpec {
   [key: string]: unknown;
 }
 
-/** Tabela wykonawców po identyfikatorze polecenia z katalogu. */
+/** Stała dotyczy: tabela wykonawców po identyfikatorze polecenia z katalogu. */
 const EXEC: Record<string, ExecSpec> = {};
 
-/** Dane szczegółowe wpisu. */
+/** Typ dotyczy: dane szczegółowe wpisu. */
 type ExecData = Record<string, unknown>;
 
 /**
@@ -214,14 +214,13 @@ internal("agent-result", "SESSION", "agent_result", "background_agents.py");
 add("agent-priority", "removed", "SESSION", "");
 add("agent-cleanup", "removed", "SESSION", "");
 
-/** Klucze `state["flagi"]` ustawiane przez polecenia rodzaju `flag`. */
+/** Stała dotyczy: klucze `state["flagi"]` ustawiane przez polecenia rodzaju `flag`. */
 const FLAG_KEYS: readonly string[] = [...new Set(Object.values(EXEC).filter((spec) => spec.rodzaj === "flag")
   .flatMap((spec) => (Array.isArray(spec.key) ? (spec.key as string[]) : [spec.key as string])))].sort();
 
-/** Huby poleceń grup. */
+/** Stała dotyczy: huby poleceń grup. */
 const HUBS: Readonly<Record<string, string>> = {
   "hub-mode": "MODE",
-  "hub-access": "ACCESS",
   "hub-guard": "GUARD",
   "hub-sup": "SUPERVISION",
   "hub-ses": "SESSION",

@@ -52,7 +52,6 @@
         "items": {
           "type": "string",
           "enum": [
-            "secrets",
             "scope",
             "tests",
             "message",

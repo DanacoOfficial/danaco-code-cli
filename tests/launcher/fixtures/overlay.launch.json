@@ -37,7 +37,6 @@
     "hidden": [],
     "read_only": [],
     "network": [],
-    "computer": true,
     "start_directory": "caller"
   },
   "sudo": "full",
@@ -218,7 +217,7 @@
       "environment": "caf3250b0d3453847c66d0baaaa53db8ab89d6d49f678043b48c391b9cc63abe",
       "unset_environment": "7e182456c75876decb3c631138b65b46d1b8d0b55a1bcdaa2c977513537e7be1",
       "isolation": "bfe0754bdf4348363aea670acdd40ea6841b3cff56f007e8943222009f58e8f5",
-      "scope": "208af7223c2e6f328cca5d4077d95fc432aa09f323b297321f5dadb08f69b7b9",
+      "scope": "9d16bf2a796749c2efcdca520fa95e82fec27ad30ae8828873c3e0c0c8472be4",
       "sudo": "1e5941238a72b1f89a5d4cfad9164d5d37f08fab209161841ebf39bf057083d4",
       "application": "c54aa4b8755494b57cc7e988722f29811f9fe4562c47b73207bfc16fc620f60d",
       "settings": "67d84757fba330966a31597788ccdf7809bec143ebdfffba409785f30d9eaa38",

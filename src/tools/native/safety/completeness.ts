@@ -18,10 +18,10 @@ import type { RegionKind } from "./syntax.ts";
 import { decodeText, splitLines } from "./text.ts";
 import type { CommandRunner } from "./verify.ts";
 
-/** Kategoria odniesienia do nazwy: kod, import, konfiguracja, dokumentacja, test albo nazwa pliku. */
+/** Typ dotyczy: kategoria odniesienia do nazwy: kod, import, konfiguracja, dokumentacja, test albo nazwa pliku. */
 type ReferenceCategory = "code" | "import" | "config" | "docs" | "test" | "filename";
 
-/** Pozostawione odwołanie do nazwy. */
+/** Typ dotyczy: pozostawione odwołanie do nazwy. */
 interface Reference {
   path: string;
   line: number;
@@ -30,22 +30,22 @@ interface Reference {
   region: RegionKind;
 }
 
-/** Żądanie wyszukania odniesień: nazwa symbolu, zakres przeszukania, wyłączenia, strażnica ścieżek oraz ograniczenia dopasowania. */
+/** Typ dotyczy: żądanie wyszukania odniesień: nazwa symbolu, zakres przeszukania, wyłączenia, strażnica ścieżek oraz ograniczenia dopasowania. */
 interface ReferenceRequest {
   name: string;
-  /** Katalogi i pliki do przeszukania. */
+  /** Pole dotyczy: katalogi i pliki do przeszukania. */
   roots: readonly string[];
-  /** Pliki pomijane (na przykład już zmienione przez operację). */
+  /** Pole dotyczy: pliki pomijane (na przykład już zmienione przez operację). */
   exclude?: readonly string[];
   /** Najwyższa liczba odwołań w wyniku; licznik obejmuje wszystkie. Domyślnie 200. */
   limit?: number;
   /** Lista plików wyznaczona wcześniej (na przykład programem `rg`); zastępuje przejście po katalogach. */
   candidates?: readonly string[];
-  /** Dopasowanie wyłącznie całego identyfikatora. Domyślnie `true`. */
+  /** Pole dotyczy: dopasowanie wyłącznie całego identyfikatora. Domyślnie `true`. */
   wholeIdentifier?: boolean;
 }
 
-/** Raport odniesień: nazwa symbolu, znalezione odwołania, liczności według kategorii, suma, znacznik obcięcia oraz liczba przeszukanych plików. */
+/** Typ dotyczy: raport odniesień: nazwa symbolu, znalezione odwołania, liczności według kategorii, suma, znacznik obcięcia oraz liczba przeszukanych plików. */
 interface ReferenceReport {
   name: string;
   references: Reference[];
@@ -74,7 +74,7 @@ function fileCategory(path: string): ReferenceCategory | null {
   return null;
 }
 
-/** Pliki zwykłe pod podanymi korzeniami z pominięciem katalogów pochodnych i dowiązań. */
+/** Funkcja dotyczy: pliki zwykłe pod podanymi korzeniami z pominięciem katalogów pochodnych i dowiązań. */
 function walkFiles(roots: readonly string[], skip: (path: string) => boolean): string[] {
   const files: string[] = [];
   const pending = [...roots].reverse();

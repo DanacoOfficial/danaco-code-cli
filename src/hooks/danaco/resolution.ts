@@ -8,7 +8,7 @@
 import { DANACO_HOOKS } from "./catalog.ts";
 import type { DanacoHookEntry, HookEventName } from "./catalog.ts";
 
-/** Nazwy wdrożeniowe `dcc_*` na obowiązujące `danaco-*`. */
+/** Stała dotyczy: nazwy wdrożeniowe `dcc_*` na obowiązujące `danaco-*`. */
 const HOOK_PROGRAM_ALIASES: Readonly<Record<string, string>> = {
   dcc_secrets_policy_hook: "danaco-secrets-hook",
   dcc_permission_autogrant_hook: "danaco-approval-hook",
@@ -36,7 +36,7 @@ const HOOK_ARGUMENT_ALIASES: Readonly<Record<string, string>> = {
 /** Zdarzenia, w których program pozostaje mimo pominięcia. */
 const SKIPPED_KEEP_EVENTS: readonly HookEventName[] = ["SessionStart", "SubagentStart"];
 
-/** Sufiks wpisu pominięcia dotyczącego tylko tekstu zasady, a nie rejestracji. */
+/** Stała dotyczy: sufiks wpisu pominięcia dotyczącego tylko tekstu zasady, a nie rejestracji. */
 const RULE_SUFFIX = ":rule";
 
 function canonicalProgram(name: string): string {
@@ -48,7 +48,7 @@ function argumentAlias(argument: string): string {
   return HOOK_ARGUMENT_ALIASES[argument] ?? argument;
 }
 
-/** Klucz rejestracji: zdarzenie, wzorzec (`null`, pusty i `*` równoważne), program, argument. */
+/** Funkcja dotyczy: klucz rejestracji: zdarzenie, wzorzec (`null`, pusty i `*` równoważne), program, argument. */
 function hookKey(entry: DanacoHookEntry): string {
   const matcher = entry.matcher === null || entry.matcher === "*" ? "" : entry.matcher;
   const argument = entry.argument === undefined ? "" : argumentAlias(entry.argument);
@@ -76,7 +76,7 @@ function removeSkipped(entries: readonly DanacoHookEntry[], skipped: readonly st
   );
 }
 
-/** Finalna lista hooków: bez powtórzeń i bez programów pominiętych przez operatora. */
+/** Funkcja dotyczy: finalna lista hooków: bez powtórzeń i bez programów pominiętych przez operatora. */
 function resolveDanacoHooks(skipped: readonly string[] = []): DanacoHookEntry[] {
   return removeSkipped(deduplicate(DANACO_HOOKS), skipped);
 }

@@ -30,7 +30,7 @@ const RUNTIME_MODE = 0o700;
 const LOCAL_PROJECT = "local";
 /** Przyrostek nazwy projektu sesji serwera, który jeszcze go nie zawiera. */
 const SERVER_PROJECT_SUFFIX = "-server";
-/** Zmienna z katalogiem głównym sesji profilu samodzielnego. */
+/** Stała dotyczy: zmienna z katalogiem głównym sesji profilu samodzielnego. */
 const SESSIONS_ROOT_VARIABLE = "DANACO_SESSIONS_ROOT";
 
 /** Błąd zgłaszany, gdy katalog sesji nie może zostać wyznaczony ani utworzony. */
@@ -81,7 +81,7 @@ function sessionProject(server: string, env: EnvSource = process.env): string {
 }
 
 /**
- * Katalog główny sesji: w profilu `server` podkatalog `sessions` katalogu konta, a w profilu
+ * Funkcja dotyczy: katalog główny sesji: w profilu `server` podkatalog `sessions` katalogu konta, a w profilu
  * samodzielnym `DANACO_SESSIONS_ROOT` albo podkatalog sesji katalogu danych produktu.
  */
 function sessionsRoot(accountDir: string, env: EnvSource = process.env): string {
@@ -139,7 +139,7 @@ function findSessionDirectory(accountDir: string, number: string, env: EnvSource
   return found.sort((left, right) => byName(left).localeCompare(byName(right)))[0];
 }
 
-/** Parametry wyznaczenia katalogu wykonawczego sesji przekazywane funkcji runtimeDirectory. */
+/** Typ dotyczy: parametry wyznaczenia katalogu wykonawczego sesji przekazywane funkcji runtimeDirectory. */
 interface RuntimeRequest {
   accountDir: string;
   number: string;

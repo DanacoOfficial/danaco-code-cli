@@ -13,7 +13,7 @@
 
 import { basename, dirname, posix } from "node:path";
 
-/** Rodzaj polecenia projektu: budowanie, test, kontrola stylu, kontrola typów, kontrola zbiorcza, formatowanie albo uruchomienie. */
+/** Typ dotyczy: rodzaj polecenia projektu: budowanie, test, kontrola stylu, kontrola typów, kontrola zbiorcza, formatowanie albo uruchomienie. */
 type CommandKind = "build" | "test" | "lint" | "typecheck" | "check" | "format" | "run";
 
 /** Polecenie projektu z pochodzeniem: plik i klucz albo wiersz, z którego je odczytano. */
@@ -31,7 +31,7 @@ interface ProfileEntry {
   source: string;
 }
 
-/** Zbiór informacji wyprowadzonych z manifestu: polecenia projektu oraz punkty wejścia. */
+/** Typ dotyczy: zbiór informacji wyprowadzonych z manifestu: polecenia projektu oraz punkty wejścia. */
 interface ManifestFacts {
   commands: ProfileCommand[];
   entryPoints: ProfileEntry[];
@@ -45,7 +45,7 @@ interface ProjectReader {
 
 type Dictionary = Record<string, unknown>;
 
-/** Kolejność prezentacji rodzajów poleceń projektu w profilu. */
+/** Stała dotyczy: kolejność prezentacji rodzajów poleceń projektu w profilu. */
 const KIND_ORDER: readonly CommandKind[] = ["build", "test", "typecheck", "lint", "check", "format", "run"];
 const KIND_PATTERNS: readonly (readonly [CommandKind, RegExp])[] = [
   ["test", /^(?:test|tests|unit|e2e|spec|coverage)(?:[:_.-]|$)/],
@@ -98,7 +98,7 @@ function inDirectory(directory: string, name: string): string {
   return directory === "." ? name : posix.join(directory, name);
 }
 
-/** Menedżer pakietów wyznaczony z pliku blokady w katalogu manifestu albo w katalogach nadrzędnych. */
+/** Funkcja dotyczy: menedżer pakietów wyznaczony z pliku blokady w katalogu manifestu albo w katalogach nadrzędnych. */
 function packageManager(reader: ProjectReader, directory: string): string {
   let current = directory;
   for (;;) {
@@ -167,7 +167,7 @@ function fixedFacts(path: string, commands: readonly (readonly [CommandKind, str
   return { commands: commands.map(([kind, command]) => ({ kind, command, cwd: dirname(path), source: path })), entryPoints: [] };
 }
 
-/** Cele plików `Makefile` i `justfile` o nazwach odpowiadających budowaniu, testom i kontroli. */
+/** Funkcja dotyczy: cele plików `Makefile` i `justfile` o nazwach odpowiadających budowaniu, testom i kontroli. */
 function targetFacts(reader: ProjectReader, path: string, program: string): ManifestFacts {
   const commands: ProfileCommand[] = [];
   const lines = (reader.read(path) ?? "").split("\n");
@@ -179,7 +179,7 @@ function targetFacts(reader: ProjectReader, path: string, program: string): Mani
   return { commands, entryPoints: [] };
 }
 
-/** Polecenia z kroków `run:` i wpisów skryptów plików CI; najwyżej jedno polecenie każdego rodzaju na plik. */
+/** Funkcja dotyczy: polecenia z kroków `run:` i wpisów skryptów plików CI; najwyżej jedno polecenie każdego rodzaju na plik. */
 function ciFacts(reader: ProjectReader, path: string): ManifestFacts {
   const commands: ProfileCommand[] = [];
   const lines = (reader.read(path) ?? "").split("\n");

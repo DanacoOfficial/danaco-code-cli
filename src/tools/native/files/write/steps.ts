@@ -20,9 +20,9 @@ import type { Element, MatchMode, RegionKind, TextMatch } from "../../safety/ind
 import { TARGET, cachedOutline, deepestContaining, parseTarget, removalRange, resolveTarget, valueRange } from "./target.ts";
 import type { TargetSpec } from "./target.ts";
 
-/** Tolerancja różnic białych znaków przy dopasowaniu fragmentu: dokładna, końcowe spacje, wcięcia albo pełna normalizacja. */
+/** Typ dotyczy: tolerancja różnic białych znaków przy dopasowaniu fragmentu: dokładna, końcowe spacje, wcięcia albo pełna normalizacja. */
 type Whitespace = "exact" | "trailing" | "indent" | "normalize";
-/** Strefa składni objęta zamianą: kod, komentarze, napisy albo wszystkie strefy. */
+/** Typ dotyczy: strefa składni objęta zamianą: kod, komentarze, napisy albo wszystkie strefy. */
 type Scope = "code" | "comments" | "strings" | "all";
 
 /** Jedna zmiana treści pliku w zapisie parametrów narzędzia Edit. */
@@ -45,7 +45,7 @@ interface ChangeSpec {
   whole_identifier?: boolean;
 }
 
-/** Wynik jednej zmiany treści pliku: nowa treść, liczba zamian, cele oraz informacje o pominiętych wystąpieniach i usuniętych elementach. */
+/** Typ dotyczy: wynik jednej zmiany treści pliku: nowa treść, liczba zamian, cele oraz informacje o pominiętych wystąpieniach i usuniętych elementach. */
 interface StepOutcome {
   text: string;
   replaced: number;
@@ -53,9 +53,9 @@ interface StepOutcome {
   targets: string[];
   skippedRegions: number;
   skippedPartial: number;
-  /** Zmiana identyfikatora we wszystkich wystąpieniach: podstawa kontroli kompletności. */
+  /** Pole dotyczy: zmiana identyfikatora we wszystkich wystąpieniach: podstawa kontroli kompletności. */
   rename: { from: string; to: string } | null;
-  /** Nazwy elementów usuniętych w całości. */
+  /** Pole dotyczy: nazwy elementów usuniętych w całości. */
   removed: string[];
   mode: MatchMode | "regex" | "lines" | "insert" | "element" | "skip";
 }
@@ -69,11 +69,6 @@ interface Region {
 interface StepOptions {
   /** Usunięcie całego elementu (cel bez old_string i pusty new_string) jest dozwolone wyłącznie w planie dwukrokowym. */
   allowRemoval: boolean;
-  /**
-   * Największa liczba elementów obejmowanych przez `replace_all` jednym krokiem bez wskazanego celu; ponad nią cel
-   * domyślny nie powstaje i pozostałe elementy wymagają potwierdzenia. Brak wartości wyłącza kontrolę (plan dwukrokowy).
-   */
-  massElements?: number;
 }
 
 /** Funkcja wykonująca pojedynczą zmianę treści pliku; umożliwia podstawienie wariantu dla komórek notebooka. */
@@ -90,7 +85,7 @@ const CONTEXT_CHARS = 60;
 
 const LINE_PAIR: JsonSchemaProperty = { type: "array", items: { type: "integer", minimum: 1 }, minItems: 2, maxItems: 2 };
 
-/** Pola pojedynczej zmiany wspólne dla wywołania i dla pozycji listy `edits`. */
+/** Stała dotyczy: pola pojedynczej zmiany wspólne dla wywołania i dla pozycji listy `edits`. */
 const CHANGE_PROPERTIES: Record<string, JsonSchemaProperty> = {
   old_string: { type: "string", description: "Fragment do zastąpienia; pusty napis w nieistniejącym pliku tworzy plik. Dopasowanie pomija różnice wcięć, białych znaków i końców wierszy. Domyślnie brak." },
   new_string: { type: "string", description: "Tekst zastępczy; pusty napis usuwa fragment. Domyślnie brak." },
@@ -183,7 +178,7 @@ function regexCandidates(text: string, pattern: string, region: Region, starts: 
   return found;
 }
 
-/** Dopasowania fragmentu w granicach celu, w najściślejszym trybie dopuszczonym przez `whitespace`. */
+/** Funkcja dotyczy: dopasowania fragmentu w granicach celu, w najściślejszym trybie dopuszczonym przez `whitespace`. */
 function candidates(text: string, spec: ChangeSpec, region: Region): TextMatch[] {
   const starts = lineStarts(text);
   const needle = spec.old_string ?? "";
@@ -224,7 +219,7 @@ function filterAware(path: string, text: string, spec: ChangeSpec, matches: Text
   return { kept, regions, partial };
 }
 
-/** Najbliższy wiersz pliku do pierwszego wiersza szukanego fragmentu, według liczby wspólnych wyrazów. */
+/** Funkcja dotyczy: najbliższy wiersz pliku do pierwszego wiersza szukanego fragmentu, według liczby wspólnych wyrazów. */
 function nearestFragment(text: string, needle: string): string {
   const wanted = new Set((needle.split("\n").find((line) => line.trim() !== "") ?? "").split(/\W+/u).filter((word) => word.length > 1));
   if (wanted.size === 0) return "";
@@ -334,11 +329,10 @@ function replaceStep(path: string, text: string, spec: ChangeSpec, options: Step
   parts.push(text.slice(cursor));
   const rename = isIdentifierRename(spec) && IDENTIFIER.test(spec.new_string) ? { from: spec.old_string ?? "", to: spec.new_string } : null;
   const located = targetsOf(path, text, region, chosen.map((match) => [match.start, match.end] as const));
-  const targets = options.massElements !== undefined && spec.replace_all && region.element === null && located.length > options.massElements ? [] : located;
-  return { text: parts.join(""), replaced: chosen.length, targets, skippedRegions: filtered.regions, skippedPartial: filtered.partial, rename, removed: [], mode: spec.regex ? "regex" : (chosen[0] as TextMatch).mode };
+  return { text: parts.join(""), replaced: chosen.length, targets: located, skippedRegions: filtered.regions, skippedPartial: filtered.partial, rename, removed: [], mode: spec.regex ? "regex" : (chosen[0] as TextMatch).mode };
 }
 
-/** Tekst wstawiany jako pełne wiersze w stylu końców wierszy pliku. */
+/** Funkcja dotyczy: tekst wstawiany jako pełne wiersze w stylu końców wierszy pliku. */
 function asLines(text: string, insert: string): string {
   if (insert === "") return "";
   const eol = text.includes("\n") ? detectEol(text) : "\n";
@@ -442,7 +436,7 @@ function symbolText(text: string, start: number, end: number, insert: string): s
   return shaped.startsWith(before) ? shaped.slice(before.length) : shaped;
 }
 
-/** Pozycja pierwszego znaku za odstępami i komentarzami w zakresie tekstu. */
+/** Funkcja dotyczy: pozycja pierwszego znaku za odstępami i komentarzami w zakresie tekstu. */
 function skipComments(text: string, from: number, to: number, language: string): number {
   const zones = scanRegions(text, language);
   let at = from;
@@ -466,7 +460,7 @@ function symbolStart(path: string, text: string, element: Element, insert: strin
   return text.slice(lineStart, code).trim() === "" ? lineStart : code;
 }
 
-/** Zamiennik całego elementu: wcięcie symbolu z pliku oraz końcowe puste wiersze elementu zastępowanego. */
+/** Funkcja dotyczy: zamiennik całego elementu: wcięcie symbolu z pliku oraz końcowe puste wiersze elementu zastępowanego. */
 function wholeText(text: string, start: number, end: number, insert: string, symbol: boolean, eol: "\n" | "\r\n"): string {
   const body = symbol ? symbolText(text, start, end, insert) : insert;
   return toEol(body.trimEnd(), eol) + (/\s*$/.exec(text.slice(start, end))?.[0] ?? "");

@@ -22,24 +22,24 @@ import type { LspSettings } from "./settings.ts";
 import { canIndex, fileSymbols } from "./symbols.ts";
 import type { CodeSymbol } from "./symbols.ts";
 
-/** Wiersz symbolu w pliku pamięci podręcznej: nazwa, rodzaj, wiersz, kolumna, wiersz końcowy, kontener, sygnatura, widoczność. */
+/** Typ dotyczy: wiersz symbolu w pliku pamięci podręcznej: nazwa, rodzaj, wiersz, kolumna, wiersz końcowy, kontener, sygnatura, widoczność. */
 type SymbolRow = [string, string, number, number, number, string, string, number];
 
-/** Zapis pliku w indeksie: czas zmiany (`m`), rozmiar (`s`) oraz wiersze symboli (`y`) służące do wykrycia dezaktualizacji. */
+/** Typ dotyczy: zapis pliku w indeksie: czas zmiany (`m`), rozmiar (`s`) oraz wiersze symboli (`y`) służące do wykrycia dezaktualizacji. */
 interface FileRecord {
   m: number;
   s: number;
   y: SymbolRow[];
 }
 
-/** Zawartość indeksu zapisywana w pamięci podręcznej: wersja formatu, korzeń projektu oraz zapisy plików według ścieżki względnej. */
+/** Typ dotyczy: zawartość indeksu zapisywana w pamięci podręcznej: wersja formatu, korzeń projektu oraz zapisy plików według ścieżki względnej. */
 interface IndexData {
   version: number;
   root: string;
   files: Record<string, FileRecord>;
 }
 
-/** Statystyka wczytania indeksu: liczba plików, liczba plików przetworzonych ponownie, liczba usuniętych oraz pochodzenie i ścieżka pamięci podręcznej. */
+/** Typ dotyczy: statystyka wczytania indeksu: liczba plików, liczba plików przetworzonych ponownie, liczba usuniętych oraz pochodzenie i ścieżka pamięci podręcznej. */
 interface IndexStats {
   files: number;
   reparsed: number;
@@ -51,7 +51,7 @@ interface IndexStats {
   path: string;
 }
 
-/** Wczytany indeks symboli: korzeń projektu, pełna lista symboli oraz statystyka wczytania. */
+/** Typ dotyczy: wczytany indeks symboli: korzeń projektu, pełna lista symboli oraz statystyka wczytania. */
 interface LoadedIndex {
   root: string;
   symbols: CodeSymbol[];
@@ -84,7 +84,7 @@ function walk(root: string, limit: number): string[] {
   return found;
 }
 
-/** Lista plików kodu pod korzeniem: `rg --files` z wykluczeniami katalogów pomijanych, a bez programu przejście po katalogach. */
+/** Funkcja dotyczy: lista plików kodu pod korzeniem: `rg --files` z wykluczeniami katalogów pomijanych, a bez programu przejście po katalogach. */
 async function sourceFiles(context: ToolContext, root: string, settings: LspSettings): Promise<{ paths: string[]; truncated: boolean }> {
   let listed: string[] | null = null;
   try {
@@ -116,7 +116,7 @@ function parseFile(path: string, size: number, settings: LspSettings): SymbolRow
   }
 }
 
-/** Indeks symboli korzenia projektu w pamięci podręcznej sesji, odświeżany przyrostowo po `mtime` i rozmiarze plików. */
+/** Klasa dotyczy: indeks symboli korzenia projektu w pamięci podręcznej sesji, odświeżany przyrostowo po `mtime` i rozmiarze plików. */
 class SymbolIndex {
   readonly #memory = new Map<string, IndexData>();
   readonly #loading = new Map<string, Promise<LoadedIndex>>();

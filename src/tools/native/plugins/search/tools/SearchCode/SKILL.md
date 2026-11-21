@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`SearchCode` wyszukuje definicje symboli w plikach źródłowych katalogu albo jednego pliku. Pierwszy wiersz wyniku to `symbole: N (index; pliki P, odświeżone R) w <wspólny katalog>`, kolejne mają postać `rodzaj nazwa plik:wiersz [kontener]`, np. `function total app.ts:4` albo `method render app.ts:12 [Report]`. Narzędzie korzysta z indeksu symboli sesji, odświeżanego dla plików o zmienionym czasie albo rozmiarze; z parametrem `language` i dostępnym serwerem języka zapytanie trafia najpierw do serwera.
+`SearchCode` wyszukuje definicje symboli w plikach źródłowych katalogu albo jednego pliku. Pierwszy wiersz wyniku to `symbole: N (index; pliki P, odświeżone R) w <wspólny katalog>`, kolejne mają postać `rodzaj nazwa plik:wiersz [kontener]`, na przykład `function total app.ts:4` albo `method render app.ts:12 [Report]`. Narzędzie korzysta z indeksu symboli sesji, odświeżanego dla plików o zmienionym czasie albo rozmiarze; z parametrem `language` i dostępnym serwerem języka zapytanie trafia najpierw do serwera.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -39,7 +39,7 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 | `path` | string | nie | Katalog albo plik do przeszukania. Domyślnie katalog roboczy. |
 | `kind` | string | nie | Rodzaj symbolu: `class`, `function`, `method`, `variable`, `constant`, `interface`, `type`, `enum`, `module`, `struct`, `field`. Domyślnie wszystkie. |
 | `match` | `substring`, `prefix`, `exact`, `regex`, `fuzzy` | nie | Sposób dopasowania nazwy: podciąg, przedrostek, cała nazwa, wyrażenie regularne albo dopasowanie rozmyte, które rozbija camelCase i snake_case na słowa (`fmt tot` trafia w `formatTotal`). Domyślnie `substring`. |
-| `glob` | string | nie | Wzorzec plików, np. `*.py` albo `**/*.ts`. Domyślnie wszystkie pliki źródłowe. |
+| `glob` | string | nie | Wzorzec plików, na przykład `*.py` albo `**/*.ts`. Domyślnie wszystkie pliki źródłowe. |
 | `language` | string | nie | Język: `python`, `typescript`, `javascript`, `go`, `rust`, `c`, `cpp`, `java`, `csharp`, `php`, `kotlin`, `swift`. Zawęża pliki i kieruje zapytanie najpierw do serwera języka, gdy jest dostępny. Domyślnie wszystkie. |
 | `limit` | integer | nie | Najwyższa liczba symboli w wyniku, od 1 do 5000. Domyślnie 50. |
 | `with_signature` | boolean | nie | Dopisuje pod symbolem wiersz z sygnaturą definicji. Domyślnie `false`. |
@@ -48,7 +48,7 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 | `exclude_tests` | boolean | nie | Pomija pliki testów. Domyślnie `false`. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: sama nazwa i miejsce, bez rodzaju; `normal` i `verbose`: rodzaj, nazwa, miejsce i kontener. Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | Postać wyniku; `json` zwraca obiekt z polami `analysis`, `root`, `count`, `total`, `items`. Domyślnie `text`. |
-| `fields` | array<string> | nie | Do 20 pól symbolu w postaci `json`, np. `name`, `path`, `line`; pozostałe są pomijane. Domyślnie wszystkie. |
+| `fields` | array<string> | nie | Do 20 pól symbolu w postaci `json`, na przykład `name`, `path`, `line`; pozostałe są pomijane. Domyślnie wszystkie. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
 ## Przykłady

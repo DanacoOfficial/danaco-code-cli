@@ -20,11 +20,11 @@ import { sha256, splitLines } from "../../safety/index.ts";
 import { checkedRevision, git, revision, splitZero, topLevel, treeFingerprint } from "./gitops.ts";
 import { agentsService, agentsSetting } from "./services.ts";
 
-/** Materiał przeglądu: rodzaj celu, przedmiot, katalog roboczy, wykaz plików, treść oraz liczniki plików pominiętych i zamaskowanych sekretów. */
+/** Typ dotyczy: materiał przeglądu: rodzaj celu, przedmiot, katalog roboczy, wykaz plików, treść oraz liczniki plików pominiętych i zamaskowanych sekretów. */
 interface Material {
   kind: "worktree" | "revision" | "staged" | "files" | "agent";
   subject: string;
-  /** Katalog roboczy recenzentów: korzeń repozytorium albo katalog wywołania. */
+  /** Pole dotyczy: katalog roboczy recenzentów: korzeń repozytorium albo katalog wywołania. */
   directory: string;
   files: string[];
   text: string;
@@ -70,7 +70,7 @@ function filesMaterial(context: ToolContext, listed: readonly string[]): Materia
   return { kind: "files", subject: "pliki: " + String(paths.length), directory: context.cwd, files: paths, text, maskedSecrets: 0, repository: false };
 }
 
-/** Zakres różnicy rewizji: zakres podany wprost, zmiany względem rodzica, a dla rewizji bez rodzica względem pustego drzewa. */
+/** Funkcja dotyczy: zakres różnicy rewizji: zakres podany wprost, zmiany względem rodzica, a dla rewizji bez rodzica względem pustego drzewa. */
 async function revisionRange(context: ToolContext, root: string, name: string): Promise<string[]> {
   if (name.includes("..")) return [name];
   const commit = await revision(context, root, name);

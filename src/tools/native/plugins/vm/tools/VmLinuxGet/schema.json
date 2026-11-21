@@ -35,10 +35,6 @@
         "maxLength": 4096,
         "description": "Katalog docelowy na serwerze. Domyślnie brak (wymagany)."
       },
-      "replace": {
-        "type": "boolean",
-        "description": "Pozwala nadpisać pliki o innej treści; poprzednia treść trafia do migawki sesji. Domyślnie false."
-      },
       "newer_only": {
         "type": "boolean",
         "description": "Pomija pliki niezmienione od poprzedniego pobrania w tej sesji maszyny. Domyślnie false."

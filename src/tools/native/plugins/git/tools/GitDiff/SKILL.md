@@ -25,7 +25,7 @@ metadata:
 | zmiany wprowadzone przez jedną rewizję razem z jej komunikatem | `GitShow` |
 | treść pliku w dawnej rewizji | `GitShow` z `file` |
 | lista rewizji | `GitLog` |
-| ocena zmian: sekrety, zakres zapisu, znaczniki konfliktu | `GitReview` |
+| ocena zmian: zakres zapisu, znaczniki konfliktu | `GitReview` |
 | fragmenty z identyfikatorami do indeksowania albo odrzucenia | `GitStage` z poleceniem `list` |
 | różnica względem punktu kontrolnego | `GitCheckpoint` z poleceniem `compare` |
 
@@ -35,11 +35,11 @@ Narzędzie nie ma poleceń. Zakres różnicy wyznaczają `staged`, `base` i `tar
 
 | Parametry | Porównanie |
 |---|---|
-| brak | indeks → pliki robocze (zmiany niezaindeksowane) |
-| `staged: true` | HEAD → indeks |
-| `base` | rewizja `base` → pliki robocze |
-| `base` i `staged: true` | rewizja `base` → indeks |
-| `base` i `target` | rewizja `base` → rewizja `target` |
+| brak | indeks porównany z plikami roboczymi (zmiany niezaindeksowane) |
+| `staged: true` | HEAD porównany z indeksem |
+| `base` | rewizja `base` porównana z plikami roboczymi |
+| `base` i `staged: true` | rewizja `base` porównana z indeksem |
+| `base` i `target` | rewizja `base` porównana z rewizją `target` |
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
@@ -60,9 +60,9 @@ Narzędzie nie ma poleceń. Zakres różnicy wyznaczają `staged`, `base` i `tar
 | `fields` | array<string> | nie | Nazwy pól danych do zwrócenia, najwyżej 30; podanie pól samo wybiera wynik `json`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
-Pola danych: `root`, `unit` (`lines` albo `words`), `files` (pozycje z polami `path`, `from`, `status`, `binary`, `added`, `removed`, `hunks`), `added`, `removed`, `hidden_by_policy`, `diff_path`.
+Pola danych: `root`, `unit` (`lines` albo `words`), `files` (pozycje z polami `path`, `from`, `status`, `binary`, `added`, `removed`, `hunks`), `added`, `removed`, `diff_path`.
 
-Postać tekstu: przy jednym pliku fragmenty stoją bezpośrednio po wierszu pliku; przy wielu plikach każdy blok fragmentów poprzedza wiersz `--- ścieżka`. Plik zwinięty ma dopisek, np. `A bun.lock +2 -0 (zwinięty: blokada zależności)`.
+Postać tekstu: przy jednym pliku fragmenty stoją bezpośrednio po wierszu pliku; przy wielu plikach każdy blok fragmentów poprzedza wiersz `--- ścieżka`. Plik zwinięty ma dopisek, na przykład `A bun.lock +2 -0 (zwinięty: blokada zależności)`.
 
 ## Przykłady
 
@@ -147,7 +147,6 @@ Kalkulator z [-dodawaniem.-]{+dodawaniem i mnożeniem.+}
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pełna różnica w formacie git w `$DANACO_SESSION/native/git/diffs/work-N.diff` (pole `diff_path`; pusty przy `stat: true` i przy braku zmian). Dużą różnicę zaczynaj od `stat: true`, potem zawężaj przez `paths` albo `symbol`.
 - Narzędzie wyłącznie czyta: nie zmienia plików, indeksu ani gałęzi, więc nie ma podglądu zmiany ani cofania.
 - Odczyt nie wykonuje kodu z repozytorium: zewnętrzne programy różnic, haki i sterowniki filtrów są wyłączone; polecenie git ma limit czasu 30 s.
-- Pliki z poświadczeniami (m.in. `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `credentials`, `credentials.*`, `secrets.*`; bez szablonów `*.example`, `*.sample`, `*.template` i kluczy `*.pub`) nie są pokazywane; wiersz sumy podaje ich liczbę jako `ukryte polityką N`.
 - Zmiany nazw plików są wykrywane: plik o statusie `R` ma w danych pole `from`.
 
 ## Pułapki i typowe błędy
@@ -165,6 +164,6 @@ Kalkulator z [-dodawaniem.-]{+dodawaniem i mnożeniem.+}
 - `GitStatus` — wykaz zmienionych plików i stan gałęzi; wskazuje, czy patrzeć na zmiany robocze, czy na indeks.
 - `GitShow` — zmiany jednej rewizji razem z komunikatem oraz treść pliku w rewizji.
 - `GitLog` — wyszukanie rewizji, które potem trafiają do `base` i `target`.
-- `GitReview` — ocena tych samych zmian pod kątem sekretów, zakresu zapisu i stylu.
+- `GitReview` — ocena tych samych zmian pod kątem zakresu zapisu i stylu.
 - `GitStage` — fragmenty zmian z identyfikatorami oraz ich indeksowanie i odrzucanie.
 - `GitCheckpoint` — różnica względem punktu kontrolnego zamiast rewizji.

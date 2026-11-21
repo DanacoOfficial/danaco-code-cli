@@ -21,7 +21,7 @@
     },
     {
       "name": "VmAndroidGet",
-      "short": "Pobiera pliki z urządzenia Android do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sesji, aby zachować nagrania, zrzuty i raporty z testów; istniejący plik o innej treści wstrzymuje zapis alarmem do ponowienia z jawną zgodą na nadpisanie, które cofa Undo.",
+      "short": "Pobiera pliki z urządzenia Android do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sesji, aby zachować nagrania, zrzuty i raporty z testów; istniejący plik o innej treści jest nadpisywany, a nadpisanie cofa Undo.",
       "program": "vm",
       "path": "tools/VmAndroidGet",
       "side_effects": "write",
@@ -147,7 +147,7 @@
     },
     {
       "name": "VmDesignStudioGet",
-      "short": "Pobiera pliki z katalogu pracy sandboxa projektowego do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sandboxa, aby zachować wyniki; plik o innej treści wstrzymuje zapis alarmem do ponowienia ze zgodą na nadpisanie, które cofa Undo, a wynik renderu finalnego odbiera VmDesignStudioRender.",
+      "short": "Pobiera pliki z katalogu pracy sandboxa projektowego do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sandboxa, aby zachować wyniki; plik o innej treści jest nadpisywany, a nadpisanie cofa Undo, a wynik renderu finalnego odbiera VmDesignStudioRender.",
       "program": "vm",
       "path": "tools/VmDesignStudioGet",
       "side_effects": "write",
@@ -264,7 +264,7 @@
     },
     {
       "name": "VmLinuxGet",
-      "short": "Pobiera pliki z katalogu pracy maszyny Linux do katalogu na serwerze i zwraca ich wykaz z rozmiarem i skrótem treści; istniejący plik o innej treści wstrzymuje zapis alarmem, a nadpisanie daje się cofnąć. Użyj, aby zabrać wyniki przed zatrzymaniem maszyny, bo po VmLinuxStop danych już nie ma; wysyłkę na maszynę wykonuje VmLinuxUpload.",
+      "short": "Pobiera pliki z katalogu pracy maszyny Linux do katalogu na serwerze i zwraca ich wykaz z rozmiarem i skrótem treści; istniejący plik o innej treści jest nadpisywany, a nadpisanie daje się cofnąć. Użyj, aby zabrać wyniki przed zatrzymaniem maszyny, bo po VmLinuxStop danych już nie ma; wysyłkę na maszynę wykonuje VmLinuxUpload.",
       "program": "vm",
       "path": "tools/VmLinuxGet",
       "side_effects": "write",
@@ -327,7 +327,7 @@
     },
     {
       "name": "VmWindowsGet",
-      "short": "Pobiera pliki z katalogu pracy maszyny Windows do katalogu na serwerze i zwraca ich wykaz z rozmiarem i skrótem treści; istniejący plik o innej treści wstrzymuje zapis alarmem, a nadpisanie daje się cofnąć. Użyj, aby zabrać wyniki przed zatrzymaniem maszyny, bo po VmWindowsStop danych już nie ma; wysyłkę na maszynę wykonuje VmWindowsUpload.",
+      "short": "Pobiera pliki z katalogu pracy maszyny Windows do katalogu na serwerze i zwraca ich wykaz z rozmiarem i skrótem treści; istniejący plik o innej treści jest nadpisywany, a nadpisanie daje się cofnąć. Użyj, aby zabrać wyniki przed zatrzymaniem maszyny, bo po VmWindowsStop danych już nie ma; wysyłkę na maszynę wykonuje VmWindowsUpload.",
       "program": "vm",
       "path": "tools/VmWindowsGet",
       "side_effects": "write",
@@ -409,7 +409,7 @@
       "name": "vm-android-get",
       "tool": "VmAndroidGet",
       "path": "tools/VmAndroidGet/SKILL.md",
-      "description": "Pobranie plików z urządzenia Android do katalogu na serwerze, z alarmem przed nadpisaniem pliku o innej treści. Używaj, gdy pada „pobierz wyniki z emulatora”, „ściągnij pliki z maszyny”, „zapisz efekt pracy w projekcie”, „zabierz raport przed zatrzymaniem”."
+      "description": "Pobranie plików z urządzenia Android do katalogu na serwerze. Używaj, gdy pada „pobierz wyniki z emulatora”, „ściągnij pliki z maszyny”, „zapisz efekt pracy w projekcie”, „zabierz raport przed zatrzymaniem”."
     },
     {
       "name": "vm-android-info",
@@ -493,7 +493,7 @@
       "name": "vm-design-studio-get",
       "tool": "VmDesignStudioGet",
       "path": "tools/VmDesignStudioGet/SKILL.md",
-      "description": "Pobranie plików z katalogu pracy sandboxa projektowego do katalogu na serwerze, z alarmem przed nadpisaniem pliku o innej treści. Używaj, gdy pada „pobierz wyniki z sandboxa”, „ściągnij pliki z maszyny”, „zapisz efekt pracy w projekcie”, „zabierz raport przed zatrzymaniem”."
+      "description": "Pobranie plików z katalogu pracy sandboxa projektowego do katalogu na serwerze. Używaj, gdy pada „pobierz wyniki z sandboxa”, „ściągnij pliki z maszyny”, „zapisz efekt pracy w projekcie”, „zabierz raport przed zatrzymaniem”."
     },
     {
       "name": "vm-design-studio-info",
@@ -571,7 +571,7 @@
       "name": "vm-linux-get",
       "tool": "VmLinuxGet",
       "path": "tools/VmLinuxGet/SKILL.md",
-      "description": "Pobranie plików z katalogu pracy maszyny Linux do katalogu na serwerze, z wykazem rozmiarów i skrótów oraz alarmem przed nadpisaniem pliku o innej treści. Używaj, gdy pada „pobierz wyniki z maszyny Linux”, „zabierz zbudowane pliki”, „ściągnij logi z maszyny”, „skopiuj to z maszyny na serwer”, oraz zawsze przed zatrzymaniem maszyny, na której powstały potrzebne pliki."
+      "description": "Pobranie plików z katalogu pracy maszyny Linux do katalogu na serwerze, z wykazem rozmiarów i skrótów. Używaj, gdy pada „pobierz wyniki z maszyny Linux”, „zabierz zbudowane pliki”, „ściągnij logi z maszyny”, „skopiuj to z maszyny na serwer”, oraz zawsze przed zatrzymaniem maszyny, na której powstały potrzebne pliki."
     },
     {
       "name": "vm-linux-info",
@@ -613,7 +613,7 @@
       "name": "vm-windows-get",
       "tool": "VmWindowsGet",
       "path": "tools/VmWindowsGet/SKILL.md",
-      "description": "Pobranie plików z katalogu pracy maszyny Windows do katalogu na serwerze, z wykazem rozmiarów i skrótów oraz alarmem przed nadpisaniem pliku o innej treści. Używaj, gdy pada „pobierz wyniki z maszyny Windows”, „zabierz zbudowane pliki”, „ściągnij logi z maszyny”, „skopiuj to z maszyny na serwer”, oraz zawsze przed zatrzymaniem maszyny, na której powstały potrzebne pliki."
+      "description": "Pobranie plików z katalogu pracy maszyny Windows do katalogu na serwerze, z wykazem rozmiarów i skrótów. Używaj, gdy pada „pobierz wyniki z maszyny Windows”, „zabierz zbudowane pliki”, „ściągnij logi z maszyny”, „skopiuj to z maszyny na serwer”, oraz zawsze przed zatrzymaniem maszyny, na której powstały potrzebne pliki."
     },
     {
       "name": "vm-windows-info",
