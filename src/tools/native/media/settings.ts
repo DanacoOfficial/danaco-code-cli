@@ -102,7 +102,7 @@ function readMediaSettings(env: EnvSource): MediaSettings {
     assetsDir: assets !== "" ? assets : mediaDataDirectory(join(import.meta.dir, "assets", "store")),
     assetsVerify: (env[PREFIX + "ASSETS_VERIFY"] ?? "").trim() === "size" ? "size" : "full",
     threads: integer(env, "THREADS", 4, 1, 64),
-    ocrLanguages: words(env, "OCR_LANGUAGES", ["pol", "eng"]),
+    ocrLanguages: words(env, "OCR_LANGUAGES", ["pol", "eng", "deu", "fra", "ukr", "rus"]),
     ocrMaxPages: integer(env, "OCR_MAX_PAGES", 50, 1, 5000),
     ocrMaxPixels: integer(env, "OCR_MAX_MEGAPIXELS", 12, 1, 100) * 1_000_000,
     ocrPageTimeoutMs: integer(env, "OCR_PAGE_TIMEOUT_S", 120, 1, 3600) * 1000,

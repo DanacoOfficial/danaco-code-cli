@@ -19,7 +19,7 @@ import { detectLanguage } from "./language.ts";
 import type { LanguageGuess } from "./language.ts";
 
 /**
- * Pojedyncze słowo transkrypcji. Pola określają treść słowa, czas początku i końca w sekundach
+ * Interfejs opisuje pojedyncze słowo transkrypcji. Pola określają treść słowa, czas początku i końca w sekundach
  * oraz poziom pewności rozpoznania.
  */
 interface Word {
@@ -30,7 +30,7 @@ interface Word {
 }
 
 /**
- * Odcinek transkrypcji. Pola określają czas początku i końca w sekundach oraz połączoną treść
+ * Interfejs opisuje odcinek transkrypcji. Pola określają czas początku i końca w sekundach oraz połączoną treść
  * tekstową odcinka.
  */
 interface Segment {
@@ -40,7 +40,7 @@ interface Segment {
 }
 
 /**
- * Kompletny wynik transkrypcji. Pola zawierają pełny tekst, czas trwania nagrania, listę słów
+ * Interfejs opisuje kompletny wynik transkrypcji. Pola zawierają pełny tekst, czas trwania nagrania, listę słów
  * i odcinków, rozpoznany język, poziom pewności oraz znacznik niekompletności wyniku.
  */
 interface Transcript {
@@ -69,11 +69,16 @@ const SEGMENT_MAX_CHARS = 200;
  */
 function tokensToWords(tokens: SpeechToken[], offsetS: number): Word[] {
   const words: Word[] = [];
+  let boundary = false;
   for (const token of tokens) {
     const last = words[words.length - 1];
     const text = token.text.trim();
-    if (text === "") continue;
-    if (last === undefined || token.text.startsWith(" ") || token.text.startsWith("▁")) {
+    if (text === "") {
+      boundary = true;
+      continue;
+    }
+    if (last === undefined || boundary || token.text.startsWith(" ") || token.text.startsWith("▁")) {
+      boundary = false;
       words.push({ text: text.replace(/^▁/, ""), startS: offsetS + token.startS, endS: offsetS + token.endS, confidence: token.confidence });
     } else {
       last.text += text;

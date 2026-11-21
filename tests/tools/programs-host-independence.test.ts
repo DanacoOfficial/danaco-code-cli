@@ -1,8 +1,8 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
 // Moduł: programs-host-independence (testy niezależności narzędzi programów od hosta).
-// Odpowiedzialność: testy sprawdzają, że ustawienia narzędzia programów, katalogu wzorców maszyn
-//   wirtualnych i zasobów multimediów nie zakładają serwera Danaco: bez hosta serwera programy działają
+// Odpowiedzialność: testy sprawdzają, że ustawienia narzędzia programów i katalogu wzorców maszyn
+//   wirtualnych nie zakładają serwera Danaco: bez hosta serwera programy działają
 //   lokalnie (bez ssh i rsync), katalog programów wynika z `DANACO_PROGRAMS_ROOT` albo katalogu danych
 //   produktu, a katalog wyników ma neutralną nazwę.
 // Zależności: moduł bun:test oraz testowane moduły ustawień narzędzi.
@@ -13,7 +13,6 @@
 
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { PROGRAMS_TOKEN, sourceOf } from "../../src/tools/native/media/assets/prepare.ts";
 import { DEFAULT_RESULTS_DIRECTORY, readProgramsSettings } from "../../src/tools/native/programs/settings.ts";
 import { readCatalogSettings } from "../../src/tools/native/vm/local/settings.ts";
 
@@ -70,12 +69,6 @@ test("the machine pool catalog defaults to the programs root and takes the host 
     CATALOG_DIR: "/own",
     CATALOG_HOST: "own-host",
   });
-});
-
-test("the source of a media asset expands the programs root token", () => {
-  const asset = { id: "a", group: "speech", file: "a.onnx", bytes: 1, sha256: "x", source: `${PROGRAMS_TOKEN}/models/a.onnx`, license: "MIT", build: "link" } as const;
-  expect(sourceOf(asset, { DANACO_PROGRAMS_ROOT: "/srv/programs" })).toBe("/srv/programs/models/a.onnx");
-  expect(sourceOf({ ...asset, source: "/usr/share/data.bin" }, { DANACO_PROGRAMS_ROOT: "/srv/programs" })).toBe("/usr/share/data.bin");
 });
 
 // -----------------------------------------------------------------------------

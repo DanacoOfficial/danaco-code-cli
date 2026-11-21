@@ -16,15 +16,16 @@ import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
 import type { MediaBackends, MediaProbe, StreamInfo, TimeRange } from "./backends/types.ts";
 import type { CachedResult } from "./cache.ts";
-import { decimal, formatSeconds, writeArea, writeAreaText } from "./common.ts";
+import { decimal, formatSeconds, optionalService, writeArea, writeAreaText } from "./common.ts";
 import type { InputFile } from "./common.ts";
-import { AREA } from "./settings.ts";
+import type { SessionModelPort } from "./ports.ts";
+import { AREA, SERVICES } from "./settings.ts";
 import type { MediaSettings } from "./settings.ts";
 import { segmentLines, toSrt, transcribe } from "./transcript.ts";
 import type { Transcript } from "./transcript.ts";
 
 /**
- * Opcje polecenia przetwarzania obrazu wideo. Pola określają zakres czasu, odstęp między
+ * Interfejs opisuje opcje polecenia przetwarzania obrazu wideo. Pola określają zakres czasu, odstęp między
  * klatkami kluczowymi, maksymalną liczbę klatek, włączenie rozpoznawania tekstu i transkrypcji
  * oraz języki rozpoznawania.
  */
@@ -33,11 +34,13 @@ interface VideoOptions extends TimeRange {
   maxFrames: number;
   ocr: boolean;
   transcribe: boolean;
+  /** Pole włącza przekazanie klatek kluczowych modelowi sesji w celu opisu ich treści. */
+  describe: boolean;
   languages: string[];
 }
 
 /**
- * Opis zapisanej klatki kluczowej. Pola określają czas klatki w sekundach, ścieżkę pliku,
+ * Interfejs opisuje zapisaną klatkę kluczową. Pola określają czas klatki w sekundach, ścieżkę pliku,
  * rozpoznany tekst oraz poziom pewności rozpoznania.
  */
 interface FrameNote {
@@ -47,7 +50,7 @@ interface FrameNote {
   confidence: number;
 }
 
-/** Częstotliwość próbkowania w hercach stosowana przy dekodowaniu dźwięku do transkrypcji. */
+/** Stała określa częstotliwość próbkowania w hercach stosowaną przy dekodowaniu dźwięku do transkrypcji. */
 const SPEECH_RATE = 16_000;
 /** Najniższa pewność tekstu klatki, przy której trafia on do wyniku. */
 const FRAME_TEXT_MIN = 60;
@@ -171,8 +174,37 @@ function videoOptions(input: Record<string, unknown>, settings: MediaSettings): 
     maxFrames: Math.min(wanted, settings.videoMaxFrames),
     ocr: input["ocr"] !== false,
     transcribe: input["transcribe"] !== false,
+    describe: input["describe"] !== false,
     languages: settings.ocrLanguages,
   };
+}
+
+/** Stała zawiera polecenie opisu klatki filmu kierowane do modelu sesji. */
+const FRAME_QUESTION = "Opisz zwięźle, co widać na tej klatce filmu: osoby, przedmioty, miejsce, czynność i widoczny tekst.";
+
+/**
+ * Przekazuje klatki kluczowe modelowi sesji kanałem Code CLI i zwraca opis każdej klatki. Opis klatki, której model
+ * nie opisał, pozostaje pusty, a błąd modelu nie przerywa pozostałych klatek.
+ *
+ * @param context Kontekst narzędzia udostępniający port modelu sesji, sygnał przerwania oraz zgłaszanie postępu.
+ * @param frames Lista zapisanych klatek kluczowych.
+ * @returns Opisy klatek w kolejności klatek albo wartość `null`, gdy kanał modelu sesji nie jest podłączony.
+ */
+async function describeFrames(context: ToolContext, frames: readonly FrameNote[]): Promise<string[] | null> {
+  const model = optionalService<SessionModelPort>(context, SERVICES.model);
+  if (model === null) return null;
+  const descriptions: string[] = [];
+  for (const frame of frames) {
+    if (context.signal.aborted) break;
+    context.emit("Opis klatki: " + formatSeconds(frame.timeS));
+    try {
+      const reply = await model.describe({ kind: "image", path: frame.path, mime: "image/jpeg", question: FRAME_QUESTION }, context.signal);
+      descriptions.push(reply.text.trim());
+    } catch {
+      descriptions.push("");
+    }
+  }
+  return descriptions;
 }
 
 /**
@@ -274,8 +306,7 @@ async function videoParts(context: ToolContext, backends: MediaBackends, file: I
  * @param key Klucz pamięci podręcznej wyznaczający nazwy plików pochodnych.
  * @param options Opcje polecenia przetwarzania obrazu wideo.
  * @param settings Konfiguracja narzędzi mediów.
- * @returns Wynik polecenia wraz z tekstem, danymi strukturalnymi, plikami pochodnymi oraz
- *   znacznikiem kompletności.
+ * @returns Wynik polecenia wraz z tekstem, danymi strukturalnymi, plikami pochodnymi i znacznikiem kompletności.
  */
 async function videoResult(context: ToolContext, backends: MediaBackends, file: InputFile, key: string, options: VideoOptions, settings: MediaSettings): Promise<CachedResult> {
   const probe = await (await backends.decode()).probe(file.path);
@@ -284,14 +315,22 @@ async function videoResult(context: ToolContext, backends: MediaBackends, file: 
   // Dostępność modułów jest sprawdzana przed zapisem pierwszej klatki w katalogu sesji.
   await backends.require?.([...(options.ocr ? ["ocr"] : []), ...(options.transcribe && hasAudio ? ["speech"] : [])]);
   const { frames, transcript } = await videoParts(context, backends, file, key, options, settings, hasAudio);
-  const details = writeAreaText(context, "video/" + key + "/video.json", JSON.stringify({ probe, frames, transcript }));
+  const descriptions = options.describe ? await describeFrames(context, frames) : [];
+  const details = writeAreaText(context, "video/" + key + "/video.json", JSON.stringify({ probe, frames, descriptions, transcript }));
   const lines = [probeText(probe), "Klatki kluczowe: " + frames.length + (frames.length > 0 ? " w " + context.session.path("media", "video", key) : "") + ", szczegóły: " + details];
   const texts = frameLines(frames);
   if (texts.length > 0) lines.push("Tekst na klatkach:", ...texts);
+  if (descriptions === null) lines.push("Opis klatek: kanał modelu sesji nie jest podłączony; klatki leżą w katalogu powyżej i opisuje je polecenie image");
+  else if (descriptions.some((item) => item !== "")) lines.push("Opis klatek od modelu sesji:", ...frames.flatMap((frame, index) => (descriptions[index] === undefined || descriptions[index] === "" ? [] : ["[" + formatSeconds(frame.timeS) + "] " + descriptions[index]])));
   if (transcript !== null) lines.push("Transkrypcja (" + transcriptSummary(transcript) + "):", segmentLines(transcript.segments));
   const artifacts = [details, ...frames.map((frame) => frame.path)];
-  const complete = !context.signal.aborted && transcript?.partial !== true;
-  return { text: lines.join("\n"), data: { duration_s: probe.durationS, frames: frames.map((frame) => ({ time_s: frame.timeS, path: frame.path })), words: transcript?.words.length ?? 0, details }, artifacts, complete };
+  const complete = !context.signal.aborted && transcript?.partial !== true && descriptions !== null;
+  return {
+    text: lines.join("\n"),
+    data: { duration_s: probe.durationS, frames: frames.map((frame) => ({ time_s: frame.timeS, path: frame.path })), words: transcript?.words.length ?? 0, language: transcript?.language.language ?? "", described: descriptions !== null && descriptions.some((item) => item !== ""), details },
+    artifacts,
+    complete,
+  };
 }
 
 export { SPEECH_RATE, audioResult, frameLines, probeText, timeRange, transcribeFile, transcriptSummary, videoOptions, videoResult };

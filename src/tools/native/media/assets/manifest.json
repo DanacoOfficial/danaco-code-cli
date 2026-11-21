@@ -7,7 +7,7 @@
       "file": "ocr/pol.traineddata",
       "bytes": 4765518,
       "sha256": "c4476cdbc0e33d898d32345122b7be1cbf85ace15f920f06c7714756e1ef79b2",
-      "source": "/usr/share/tesseract-ocr/5/tessdata/pol.traineddata",
+      "source": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/pol.traineddata",
       "license": "Apache-2.0",
       "build": "link"
     },
@@ -17,7 +17,7 @@
       "file": "ocr/eng.traineddata",
       "bytes": 4113088,
       "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
-      "source": "/usr/share/tesseract-ocr/5/tessdata/eng.traineddata",
+      "source": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata",
       "license": "Apache-2.0",
       "build": "link"
     },
@@ -27,7 +27,7 @@
       "file": "ocr/osd.traineddata",
       "bytes": 10562727,
       "sha256": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff",
-      "source": "/usr/share/tesseract-ocr/5/tessdata/osd.traineddata",
+      "source": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/osd.traineddata",
       "license": "Apache-2.0",
       "build": "link"
     },
@@ -35,9 +35,9 @@
       "id": "speech-encoder",
       "group": "speech",
       "file": "speech/encoder.int8.onnx",
-      "bytes": 652184281,
-      "sha256": "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247",
-      "source": "{programs}/models/mowa/parakeet-tdt-0.6b-v3-int8/encoder.int8.onnx",
+      "bytes": 652282294,
+      "sha256": "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479",
+      "source": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/encoder.int8.onnx",
       "license": "CC-BY-4.0",
       "build": "link"
     },
@@ -45,9 +45,9 @@
       "id": "speech-decoder",
       "group": "speech",
       "file": "speech/decoder.int8.onnx",
-      "bytes": 11845275,
-      "sha256": "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e",
-      "source": "{programs}/models/mowa/parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
+      "bytes": 11845274,
+      "sha256": "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5",
+      "source": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/decoder.int8.onnx",
       "license": "CC-BY-4.0",
       "build": "link"
     },
@@ -56,8 +56,8 @@
       "group": "speech",
       "file": "speech/joiner.int8.onnx",
       "bytes": 6355277,
-      "sha256": "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3",
-      "source": "{programs}/models/mowa/parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
+      "sha256": "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98",
+      "source": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/joiner.int8.onnx",
       "license": "CC-BY-4.0",
       "build": "link"
     },
@@ -67,7 +67,7 @@
       "file": "speech/tokens.txt",
       "bytes": 93939,
       "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
-      "source": "{programs}/models/mowa/parakeet-tdt-0.6b-v3-int8/tokens.txt",
+      "source": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/tokens.txt",
       "license": "CC-BY-4.0",
       "build": "link"
     },
@@ -77,9 +77,11 @@
       "file": "voice/gosia.onnx",
       "bytes": 63201421,
       "sha256": "6e02e04a26ff2a96fe5780dad58df0d5249177ba96a6bbe1fe2ba5a6714d17e4",
-      "source": "{programs}/models/piper/pl_PL-gosia-medium.onnx",
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx",
       "license": "licencja głosu Piper (rhasspy/piper-voices)",
-      "build": "voice_model"
+      "build": "voice_model",
+      "sourceSha256": "38f66464240ed74f186e6b7dc13c6e3b22e023426299f25c2b3cc9dfa9373fbc",
+      "configSha256": "1aefb31a9d53ffe44a8163ff73ec833acb7a6253848f6bb0403d8a66f9c7510d"
     },
     {
       "id": "voice-gosia-tokens",
@@ -87,9 +89,10 @@
       "file": "voice/gosia.tokens.txt",
       "bytes": 907,
       "sha256": "16e03145b20bb927ff14f996c753dda5e17479d002332e2ffacfdaf5d8e6e655",
-      "source": "{programs}/models/piper/pl_PL-gosia-medium.onnx.json",
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx.json",
       "license": "licencja głosu Piper (rhasspy/piper-voices)",
-      "build": "voice_tokens"
+      "build": "voice_tokens",
+      "sourceSha256": "1aefb31a9d53ffe44a8163ff73ec833acb7a6253848f6bb0403d8a66f9c7510d"
     },
     {
       "id": "voice-darkman-model",
@@ -97,9 +100,11 @@
       "file": "voice/darkman.onnx",
       "bytes": 63201421,
       "sha256": "fe8df9888ce02d985472355b3cad5fa2267c8bffa7c09438029bb16d07060adc",
-      "source": "{programs}/models/piper/pl_PL-darkman-medium.onnx",
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pl/pl_PL/darkman/medium/pl_PL-darkman-medium.onnx",
       "license": "licencja głosu Piper (rhasspy/piper-voices)",
-      "build": "voice_model"
+      "build": "voice_model",
+      "sourceSha256": "db505438a5364e8e2e0242c4324130a873ed660dfbe8d9689cef428ffb1b645f",
+      "configSha256": "70f999f11fa8ad13d3ef779041ee93c9f38be5abdbacdfad42449712fe91c81b"
     },
     {
       "id": "voice-darkman-tokens",
@@ -107,9 +112,10 @@
       "file": "voice/darkman.tokens.txt",
       "bytes": 907,
       "sha256": "16e03145b20bb927ff14f996c753dda5e17479d002332e2ffacfdaf5d8e6e655",
-      "source": "{programs}/models/piper/pl_PL-darkman-medium.onnx.json",
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pl/pl_PL/darkman/medium/pl_PL-darkman-medium.onnx.json",
       "license": "licencja głosu Piper (rhasspy/piper-voices)",
-      "build": "voice_tokens"
+      "build": "voice_tokens",
+      "sourceSha256": "70f999f11fa8ad13d3ef779041ee93c9f38be5abdbacdfad42449712fe91c81b"
     },
     {
       "id": "voice-mc_speech-model",
@@ -117,9 +123,11 @@
       "file": "voice/mc_speech.onnx",
       "bytes": 63201421,
       "sha256": "64beff4c49496734822f4429c4fd8be90e752a08196de6fc4cda6af8ce851cbd",
-      "source": "{programs}/models/piper/pl_PL-mc_speech-medium.onnx",
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pl/pl_PL/mc_speech/medium/pl_PL-mc_speech-medium.onnx",
       "license": "licencja głosu Piper (rhasspy/piper-voices)",
-      "build": "voice_model"
+      "build": "voice_model",
+      "sourceSha256": "a6b043358bc81e6c111a5140606a21959ce7f34969b8b7207f62869787cc3907",
+      "configSha256": "b8bb11228e15c505219846a88fdc129e93f57e774ed7f9bac263156d1aa3d324"
     },
     {
       "id": "voice-mc_speech-tokens",
@@ -127,9 +135,90 @@
       "file": "voice/mc_speech.tokens.txt",
       "bytes": 940,
       "sha256": "fbd092a77764d1f3c9523dd59741b6a71863ee3408505d4bc188f3b169d8e9cb",
-      "source": "{programs}/models/piper/pl_PL-mc_speech-medium.onnx.json",
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pl/pl_PL/mc_speech/medium/pl_PL-mc_speech-medium.onnx.json",
       "license": "licencja głosu Piper (rhasspy/piper-voices)",
-      "build": "voice_tokens"
+      "build": "voice_tokens",
+      "sourceSha256": "b8bb11228e15c505219846a88fdc129e93f57e774ed7f9bac263156d1aa3d324"
+    },
+    {
+      "id": "ocr-deu",
+      "group": "ocr",
+      "file": "ocr/deu.traineddata",
+      "bytes": 1525436,
+      "sha256": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+      "source": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/deu.traineddata",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "ocr-fra",
+      "group": "ocr",
+      "file": "ocr/fra.traineddata",
+      "bytes": 1130365,
+      "sha256": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca",
+      "source": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/fra.traineddata",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "ocr-rus",
+      "group": "ocr",
+      "file": "ocr/rus.traineddata",
+      "bytes": 3861738,
+      "sha256": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225",
+      "source": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/rus.traineddata",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "ocr-ukr",
+      "group": "ocr",
+      "file": "ocr/ukr.traineddata",
+      "bytes": 3825102,
+      "sha256": "d59e53e2bded32f4445f124b4b00240fcac7e8044c003ab822ccb94f0b3db59b",
+      "source": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/ukr.traineddata",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "ppocr-det",
+      "group": "ppocr",
+      "file": "ppocr/det.onnx",
+      "bytes": 62119454,
+      "sha256": "92078b7355007ccfffcd4c8cd441a3afd4538904d06881b29a155e1e679907c2",
+      "source": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/onnx/PP-OCRv6/det/PP-OCRv6_det_medium.onnx",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "ppocr-rec-latin",
+      "group": "ppocr",
+      "file": "ppocr/rec-latin.onnx",
+      "bytes": 76629984,
+      "sha256": "eef444829dbbe18d7fea59a3f6eb75647518d2b3a9568d27c92e42940204894b",
+      "source": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/onnx/PP-OCRv6/rec/PP-OCRv6_rec_medium.onnx",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "ppocr-rec-cyrillic",
+      "group": "ppocr",
+      "file": "ppocr/rec-cyrillic.onnx",
+      "bytes": 8074092,
+      "sha256": "90f761b4bfcce0c8c561c0cb5c887b0971d3ec01c32164bdf7374a35b0982711",
+      "source": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/onnx/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.onnx",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "image-esrgan",
+      "group": "image",
+      "file": "image/realesr-general-x4v3.onnx",
+      "bytes": 4866420,
+      "sha256": "9959a1405f244df4587e16d2bfab29a898c5fd49571defcc122667a2e5ee939e",
+      "source": "{here}/models/realesr-general-x4v3.onnx",
+      "license": "BSD-3-Clause",
+      "build": "link"
     }
   ],
   "voices": [

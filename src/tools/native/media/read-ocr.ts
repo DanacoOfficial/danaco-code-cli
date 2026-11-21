@@ -13,7 +13,7 @@
 
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
-import type { MediaBackends, OcrLayout, OcrLine, OcrPage, PdfDocument } from "./backends/types.ts";
+import type { MediaBackends, OcrLayout, OcrLine, OcrPage, OcrRequest, PdfDocument } from "./backends/types.ts";
 import type { CachedResult } from "./cache.ts";
 import { writeAreaText } from "./common.ts";
 import type { InputFile } from "./common.ts";
@@ -22,7 +22,7 @@ import { encodePng } from "./png.ts";
 import { imageHeader } from "./sniff.ts";
 
 /**
- * Opcje rozpoznawania tekstu. Pola określają języki rozpoznawania, układ treści, wybór stron,
+ * Interfejs opisuje opcje rozpoznawania tekstu. Pola określają języki rozpoznawania, układ treści, wybór stron,
  * rozdzielczość rasteryzacji, próg pewności wiersza oraz zgodę na użycie warstwy tekstowej.
  */
 interface OcrOptions {
@@ -36,7 +36,7 @@ interface OcrOptions {
 }
 
 /**
- * Tekst pojedynczej strony. Pola określają numer strony, źródło tekstu, poziom pewności, treść
+ * Interfejs opisuje tekst pojedynczej strony. Pola określają numer strony, źródło tekstu, poziom pewności, treść
  * tekstową oraz wiersze wraz z ich położeniem.
  */
 interface PageText {
@@ -45,10 +45,14 @@ interface PageText {
   confidence: number;
   text: string;
   lines: OcrLine[];
+  /** Pole zawiera nazwę odczytu, który dał tekst strony: `ppocr` albo `tesseract`. */
+  engine?: string;
+  /** Pole zawiera kroki przygotowania obrazu wykonane przed odczytem strony. */
+  preparation?: string[];
 }
 
 /**
- * Wynik rozpoznawania tekstu. Pole `pages` zawiera strony odczytane, pole `skipped` numery stron
+ * Interfejs opisuje wynik rozpoznawania tekstu. Pole `pages` zawiera strony odczytane, pole `skipped` numery stron
  * pominiętych po limicie czasu, a pole `stopped` znacznik zatrzymania przed końcem.
  */
 interface OcrOutcome {
@@ -58,20 +62,16 @@ interface OcrOutcome {
 }
 
 /**
- * Formaty obrazu przyjmowane przez bibliotekę rozpoznawania bez wcześniejszego dekodowania.
- * BMP jest dekodowany: biblioteka przepisuje go bajt po bajcie i przy dużym obrazie nie kończy pracy.
- */
-/**
- * Formaty obrazu przyjmowane przez bibliotekę rozpoznawania bez wcześniejszego dekodowania; format
+ * Stała zawiera formaty obrazu przyjmowane przez bibliotekę rozpoznawania bez wcześniejszego dekodowania; format
  * BMP jest dekodowany, ponieważ biblioteka przepisuje go bajt po bajcie i przy dużym obrazie nie
  * kończy pracy.
  */
 const DIRECT_FORMATS: readonly string[] = ["png", "jpeg", "webp"];
 /** Najmniejsza liczba znaków warstwy tekstowej strony PDF, przy której rozpoznawanie jest zbędne. */
 const TEXT_LAYER_MIN = 20;
-/** Liczba początkowych bajtów pliku odczytywanych w celu ustalenia liczby pikseli obrazu. */
+/** Stała określa liczbę początkowych bajtów pliku odczytywanych w celu ustalenia liczby pikseli obrazu. */
 const HEADER_BYTES = 256 * 1024;
-/** Największa liczba pikseli obrazu przyjmowanego do dekodowania. */
+/** Stała określa największą liczbę pikseli obrazu przyjmowanego do dekodowania. */
 const IMAGE_MAX_PIXELS = 500_000_000;
 
 /**
@@ -123,7 +123,7 @@ function filtered(page: OcrPage, minConfidence: number): OcrPage {
   if (minConfidence <= 0) return page;
   const lines = page.lines.filter((line) => line.confidence >= minConfidence);
   const confidence = lines.length === 0 ? 0 : Math.round(lines.reduce((sum, line) => sum + line.confidence, 0) / lines.length);
-  return { text: lines.map((line) => line.text).join("\n"), confidence, lines };
+  return { ...page, text: lines.map((line) => line.text).join("\n"), confidence, lines };
 }
 
 /**
@@ -137,9 +137,9 @@ function filtered(page: OcrPage, minConfidence: number): OcrPage {
  * @param settings Konfiguracja narzędzi mediów, w tym limit czasu rozpoznawania.
  * @returns Strona rozpoznania z tekstem i wierszami po odfiltrowaniu.
  */
-async function recognizeImage(context: ToolContext, backends: MediaBackends, image: Uint8Array, source: string, options: OcrOptions, settings: MediaSettings): Promise<OcrPage> {
+async function recognizeImage(context: ToolContext, backends: MediaBackends, image: Uint8Array, source: string, options: OcrOptions, settings: MediaSettings, extra: Pick<OcrRequest, "bitmap" | "path"> = {}): Promise<OcrPage> {
   const ocr = await backends.ocr();
-  const page = await ocr.recognize({ image, languages: options.languages, layout: options.layout, source, timeoutMs: settings.ocrPageTimeoutMs, signal: context.signal });
+  const page = await ocr.recognize({ image, ...extra, languages: options.languages, layout: options.layout, source, timeoutMs: settings.ocrPageTimeoutMs, signal: context.signal });
   return filtered(page, options.minConfidence);
 }
 
@@ -180,7 +180,7 @@ async function pdfPage(context: ToolContext, backends: MediaBackends, document: 
   if (layer.length >= TEXT_LAYER_MIN) return { page, source: "text_layer", confidence: 100, text: layer, lines: [] };
   const bitmap = await document.render(page - 1, options.dpi / 72, settings.ocrMaxPixels);
   const image = await encodePng(bitmap);
-  return { page, source: "ocr", ...(await recognizeImage(context, backends, image, "strony " + page + " pliku " + file.path, options, settings)) };
+  return { page, source: "ocr", ...(await recognizeImage(context, backends, image, "strony " + page + " pliku " + file.path, options, settings, { bitmap })) };
 }
 
 /**
@@ -288,7 +288,7 @@ async function ocrFile(context: ToolContext, backends: MediaBackends, file: Inpu
   if (file.type.kind === "pdf") return pdfPages(context, backends, file, options, settings);
   if (file.type.kind !== "image") throw new ToolError("unsupported_type", "Plik " + file.path + " nie jest obrazem ani dokumentem PDF.", "Typ pliku podaje polecenie info.");
   const image = await ocrInput(backends, file, settings);
-  return { pages: [{ page: 1, source: "ocr", ...(await recognizeImage(context, backends, image, "pliku " + file.path, options, settings)) }], skipped: [], stopped: false };
+  return { pages: [{ page: 1, source: "ocr", ...(await recognizeImage(context, backends, image, "pliku " + file.path, options, settings, { path: file.path })) }], skipped: [], stopped: false };
 }
 
 /**
@@ -343,8 +343,11 @@ function ocrResult(context: ToolContext, key: string, outcome: OcrOutcome, optio
   const complete = !outcome.stopped && outcome.skipped.length === 0;
   const details = writeAreaText(context, "ocr/" + key + ".json", JSON.stringify({ languages: options.languages, layout: options.layout, complete, skipped: outcome.skipped, pages }));
   const layers = pages.filter((page) => page.source === "text_layer").length;
-  const summary = "Strony: " + pages.length + (layers > 0 ? " (warstwa tekstowa: " + layers + ")" : "") + incompleteText(outcome) + ", znaki: " + text.length + ", pewność: " + averageConfidence(pages) + "%, języki: " + options.languages.join("+") + ", układ wierszy: " + details;
-  const data = { pages: pages.length, chars: text.length, confidence: averageConfidence(pages), languages: options.languages, details, partial: !complete, skipped: outcome.skipped };
+  const engines = [...new Set(pages.flatMap((page) => (page.engine === undefined ? [] : [page.engine === "tesseract" ? "Tesseract" : "PP-OCR"])))];
+  const steps = [...new Set(pages.flatMap((page) => page.preparation ?? []))];
+  const reading = engines.length > 0 ? ", odczyt: " + engines.join("+") + (steps.length > 0 ? " (przygotowanie obrazu: " + steps.join("; ") + ")" : "") : "";
+  const summary = "Strony: " + pages.length + (layers > 0 ? " (warstwa tekstowa: " + layers + ")" : "") + incompleteText(outcome) + ", znaki: " + text.length + ", pewność: " + averageConfidence(pages) + "%, języki: " + options.languages.join("+") + reading + ", układ wierszy: " + details;
+  const data = { pages: pages.length, chars: text.length, confidence: averageConfidence(pages), languages: options.languages, engines, details, partial: !complete, skipped: outcome.skipped };
   return { text: summary + "\n" + text, data, artifacts: [details], complete };
 }
 

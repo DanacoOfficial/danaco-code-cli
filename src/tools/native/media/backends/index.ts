@@ -7,7 +7,9 @@ import { errorText } from "../../core/index.ts";
 import { AssetStore, unavailable } from "../assets.ts";
 import type { MediaSettings } from "../settings.ts";
 import { LibavDecode } from "./decode.ts";
+import { Esrgan } from "./esrgan.ts";
 import { TesseractOcr } from "./ocr.ts";
+import { PipelineOcr } from "./ocr-pipeline.ts";
 import { PdfiumPdf } from "./pdf.ts";
 import { SherpaSpeech, SherpaVoice } from "./speech.ts";
 import type { DecodeBackend, MediaBackends, OcrBackend, PdfBackend, SpeechBackend, VoiceBackend } from "./types.ts";
@@ -19,13 +21,14 @@ interface FeatureState {
   reason: string;
 }
 
-const LIBRARIES: ReadonlyArray<readonly [string, string]> = [["ocr", "tesseract.js"], ["pdf", "@hyzyla/pdfium"], ["decode", "node-av-lgpl"], ["speech", "sherpa-onnx-node"], ["voice", "sherpa-onnx-node"]];
+const LIBRARIES: ReadonlyArray<readonly [string, string]> = [["ocr", "tesseract.js"], ["image", "onnxruntime-node"], ["pdf", "@hyzyla/pdfium"], ["decode", "node-av-lgpl"], ["speech", "sherpa-onnx-node"], ["voice", "sherpa-onnx-node"]];
 /** Słownik przypisuje każdej funkcji nazwę używaną w komunikacie błędu polecenia. */
-const LABELS: Record<string, string> = { ocr: "rozpoznawania tekstu", pdf: "odczytu PDF", decode: "dekodowania", speech: "rozpoznawania mowy", voice: "syntezy mowy" };
+const LABELS: Record<string, string> = { ocr: "rozpoznawania tekstu", image: "poprawy obrazu", pdf: "odczytu PDF", decode: "dekodowania", speech: "rozpoznawania mowy", voice: "syntezy mowy" };
 
 /** Zasoby wymagane przez funkcję; pusta lista oznacza funkcję bez plików modeli. */
 function requiredAssets(store: AssetStore, feature: string, languages: readonly string[]): string[] {
-  if (feature === "ocr") return languages.map((language) => "ocr-" + language);
+  if (feature === "ocr") return [...languages.map((language) => "ocr-" + language), "ppocr-det", "ppocr-rec-latin", "ppocr-rec-cyrillic", "image-esrgan"];
+  if (feature === "image") return ["image-esrgan"];
   if (feature === "speech") return store.group("speech").map((asset) => asset.id);
   if (feature === "voice") return store.group("voice").map((asset) => asset.id);
   return [];
@@ -33,7 +36,10 @@ function requiredAssets(store: AssetStore, feature: string, languages: readonly 
 
 /** Ładuje bibliotekę funkcji do procesu; błąd ładowania wyłącza funkcję. */
 async function loadLibrary(feature: string): Promise<void> {
-  if (feature === "ocr") await importLibraryModule("tesseract.js/src/index.js");
+  if (feature === "ocr") {
+    await importLibraryModule("tesseract.js/src/index.js");
+    requireLibrary("onnxruntime-node");
+  } else if (feature === "image") requireLibrary("onnxruntime-node");
   else if (feature === "pdf") await import("@hyzyla/pdfium");
   else if (feature === "decode") await importLibraryModule("node-av-lgpl/dist/lib/index.js");
   else requireLibrary("sherpa-onnx-node");
@@ -43,7 +49,8 @@ async function loadLibrary(feature: string): Promise<void> {
 class InProcessBackends implements MediaBackends {
   readonly store: AssetStore;
   private readonly settings: MediaSettings;
-  private ocrBackend: TesseractOcr | null = null;
+  private ocrBackend: PipelineOcr | null = null;
+  private esrganBackend: Esrgan | null = null;
   private pdfBackend: PdfiumPdf | null = null;
   private decodeBackend: LibavDecode | null = null;
   private speechBackend: SherpaSpeech | null = null;
@@ -55,7 +62,12 @@ class InProcessBackends implements MediaBackends {
   }
 
   async ocr(): Promise<OcrBackend> {
-    return (this.ocrBackend ??= new TesseractOcr(this.store));
+    return (this.ocrBackend ??= new PipelineOcr({ store: this.store, tesseract: new TesseractOcr(this.store), decode: () => this.decode(), threads: this.settings.threads, maxPixels: this.settings.ocrMaxPixels }));
+  }
+
+  async upscaler(): Promise<Esrgan> {
+    await this.store.require("poprawy obrazu", ["image-esrgan"]);
+    return (this.esrganBackend ??= new Esrgan(this.store.path("image-esrgan"), this.settings.threads));
   }
 
   async pdf(): Promise<PdfBackend> {
@@ -90,6 +102,7 @@ class InProcessBackends implements MediaBackends {
 
   async close(): Promise<void> {
     await this.ocrBackend?.close();
+    await this.esrganBackend?.close();
     await this.pdfBackend?.close();
   }
 
