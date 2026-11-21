@@ -32,7 +32,6 @@ interface CoreSettings {
   maskMinValue: number;
   maskMinResultValue: number;
   pathHashLength: number;
-  protectedPaths: string;
   /** Limit równoległości puli bez własnego wpisu w `pools`. */
   poolLimit: number;
   pools: Record<string, number>;
@@ -71,7 +70,6 @@ const DEFAULTS: CoreSettings = {
   maskMinValue: 8,
   maskMinResultValue: 16,
   pathHashLength: 12,
-  protectedPaths: "",
   poolLimit: 16,
   pools: {},
   toolPools: {},
@@ -147,7 +145,6 @@ function readSettings(env: EnvSource): CoreSettings {
     maskMinValue: integer(env, "MASK_MIN_VALUE", DEFAULTS.maskMinValue),
     maskMinResultValue: integer(env, "MASK_MIN_RESULT_VALUE", DEFAULTS.maskMinResultValue),
     pathHashLength: integer(env, "PATH_HASH_LEN", DEFAULTS.pathHashLength, 4),
-    protectedPaths: env["DANACO_TOOLS_FILES_PATHS_PROTECTED"] ?? "",
     poolLimit: integer(env, "WORK_POOL_LIMIT", DEFAULTS.poolLimit, 1),
     pools: perTool(env, "WORK_POOL_LIMIT", 1),
     toolPools: poolAssignments(env),

@@ -176,7 +176,6 @@ class CheckpointStore {
       avoid: [this.#host.session.dir],
       fileMaxBytes: this.settings.fileMaxBytes,
       maxFiles: this.settings.maxFiles,
-      isProtected: (path) => this.#host.guard.isProtected(path),
       cache: this.#statCache(),
     };
     if (keep) options.sink = this.#sink();

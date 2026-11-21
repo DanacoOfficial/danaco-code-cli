@@ -3749,21 +3749,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_PERMISSION_PROTECTED_PATHS",
-    kind: "list",
-    fallback: [
-      ".git", ".danaco", ".vscode", ".idea", ".husky", ".cargo", ".devcontainer", ".yarn", ".mvn", ".gitconfig", ".gitmodules",
-      ".bashrc", ".bash_profile", ".zshrc", ".zprofile", ".profile",
-    ],
-    tab: "Code CLI / Uprawnienia",
-    program: "danaco-code-cli",
-    description:
-      "Nazwy katalogów i plików chronionych. Zapis narzędziem albo przekierowaniem powłoki do ścieżki, której dowolny człon ma nazwę z listy, dostaje pytanie operatora, którego nie znosi reguła zezwolenia, tryb acceptEdits ani skrót trybu auto. Tryb bypassPermissions i wpis always-allow działają bez zmian. Pusta lista wyłącza ochronę.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_PERMISSION_REMOTE_AS_NETWORK",
     kind: "boolean",
     fallback: true,
@@ -6417,18 +6402,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_TOOLS_CRON_PROTECTED_ROOTS",
-    kind: "list",
-    fallback: ["/etc/danaco/secrets"],
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Lista katalogów chronionych, w których zadania okresowe nie mogą wskazywać katalogu roboczego. Katalog leżący w którymkolwiek z nich oraz katalog nieistniejący albo niebędący katalogiem są odrzucane. Porównanie uwzględnia rzeczywiste ścieżki.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Katalog w obrębie chronionego jest odrzucany z błędem ścieżki chronionej.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_TOOLS_CRON_TAIL_LINES",
     kind: "number",
     fallback: 5,
@@ -6812,18 +6785,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     program: "danaco-code-cli",
     description:
       "Przełącznik domyślnej kontroli składni komórek kodu przy edycji notatnika, wykonywanej programem python3. Wywołanie może zmienić to ustawienie polem syntax_check.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TOOLS_FILES_PATHS_PROTECTED",
-    kind: "string",
-    fallback: "",
-    tab: "Code CLI / Miejsca dla ścieżek",
-    program: "danaco-code-cli",
-    description:
-      "Lista ścieżek chronionych, oddzielonych dwukropkami. Narzędzia plików odrzucają odwołania do wskazanej ścieżki, do jej podkatalogów oraz do ścieżek, które po rozwiązaniu dowiązań symbolicznych trafiają w chroniony obszar. Ścieżki względne są liczone od katalogu roboczego, a początkowy znak ~ oznacza katalog domowy konta. Niezależnie od tej zmiennej chronione pozostają pliki środowiska .env (poza szablonami), katalog /root oraz pliki /etc/shadow i /etc/gshadow. Pusta wartość oznacza brak dodatkowych ścieżek chronionych.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
@@ -7247,18 +7208,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     program: "danaco-code-cli",
     description:
       "Lista wzorców nazw gałęzi chronionych, na których narzędzie git odmawia tworzenia rewizji. Wzorzec może zawierać znaki „*” i „?”, a wielkość liter ma znaczenie. Lista pusta oznacza brak gałęzi chronionych.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Pozycje listy rozdziela się przecinkami, a puste pozycje są pomijane.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TOOLS_GIT_PROTECTED_PATHS",
-    kind: "list",
-    fallback: [],
-    tab: "Code CLI / Narzędzia git",
-    program: "danaco-code-cli",
-    description:
-      "Lista dodatkowych ścieżek, które narzędzie git traktuje jako chronione. Ścieżki względne są rozwiązywane względem katalogu roboczego, a znak tyldy na początku oznacza katalog domowy. Lista jest łączona ze ścieżkami ze zmiennej DANACO_TOOLS_FILES_PATHS_PROTECTED.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia. Pozycje listy rozdziela się przecinkami, a puste pozycje są pomijane.",
     execution: "brak",
@@ -8008,30 +7957,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Domyślne wyrażenie regularne, z którego grupy numer 1 odczytywany jest postęp zadania w procentach z końca plików wyjścia. Jest stosowane, gdy wywołanie nie podaje pola progress_regex. Pusta wartość oznacza brak wskazania postępu w procentach.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia. Wyrażenie niepoprawne albo dłuższe niż dopuszczalna długość jest ignorowane, a postęp nie jest wskazywany.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TOOLS_SHELL_PROTECTED_PATHS",
-    kind: "list",
-    fallback: ["/etc/danaco/secrets"],
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Lista katalogów chronionych. Narzędzia Bash i PowerShell odrzucają użycie ścieżki leżącej w którymkolwiek z tych katalogów albo będącej nim jako katalog roboczy cwd oraz jako plik stdin_file. Ścieżki są sprawdzane po rozwinięciu katalogu domowego i rozwiązaniu dowiązań symbolicznych.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Użycie ścieżki chronionej kończy się błędem protected_path.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TOOLS_SHELL_PROTECTED_SEGMENTS",
-    kind: "list",
-    fallback: [".sekrety", ".ssh", ".gnupg"],
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw segmentów ścieżki chronionych. Narzędzia Bash i PowerShell odrzucają użycie ścieżki zawierającej którykolwiek z tych segmentów jako katalog roboczy cwd oraz jako plik stdin_file, niezależnie od położenia ścieżki w systemie plików.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Użycie ścieżki chronionej kończy się błędem protected_path.",
     execution: "brak",
   },
   {

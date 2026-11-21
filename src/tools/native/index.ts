@@ -8,7 +8,7 @@ import { tools as agentsTools } from "./agents/index.ts";
 import { disarmSession, tools as orchestrationTools } from "./agents/orchestration/index.ts";
 import { tools as reviewTools } from "./agents/review/index.ts";
 import { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_AREA, ToolRegistry, systemClock } from "./core/index.ts";
-import type { Clock, DeliveryChannel, DeliveryEvent, EnvSource, ExecutorOptions, PermissionDecision, PermissionRequest, Receipt, SecretsGuard, ToolDefinition } from "./core/index.ts";
+import type { Clock, DeliveryChannel, DeliveryEvent, EnvSource, ExecutorOptions, PermissionDecision, PermissionRequest, Receipt, ToolDefinition } from "./core/index.ts";
 import { tools as cronTools } from "./cron/index.ts";
 import { tools as deleteTools } from "./files/delete/index.ts";
 import { tools as filesTools } from "./files/index.ts";
@@ -74,10 +74,9 @@ const services: Readonly<Record<string, unknown>> = contextualServices();
 const SESSION_AREAS: readonly string[] = ["session/workspace", "session/checkpoint", "session/rewind"];
 /**
  * Obszary katalogu sesji ze stanem Operatora (kolejka, asystenci boczni, wyniki wywołań z rolą Operatora, przestrzeń robocza, punkty kontrolne) oraz magazyn migawek,
- * dziennik i kosz warstwy safety: agent nie czyta ich ani nie zapisuje narzędziami plików i terminalem.
+ * dziennik i kosz warstwy safety; izolacja wykonawcy ukrywa te obszary przed poleceniami terminala.
  */
 const OPERATOR_AREAS: readonly string[] = [QUEUE_AREA, ASSIST_AREA, OPERATOR_RESULTS_DIRECTORY, SEAL_AREA, SAFETY_AREA, ...SESSION_AREAS];
-const PROTECTED_VARIABLE = "DANACO_TOOLS_FILES_PATHS_PROTECTED";
 /** Obszar stanu programu i narzędzie odczytu, które po przywróceniu pliku przez Undo odświeża terminy albo tablicę zadań. */
 const RESTORE_REFRESH: ReadonlyArray<[string, string]> = [
   ["cron", "CronList"],
@@ -94,7 +93,6 @@ interface NativeOptions {
   permission?: (request: PermissionRequest) => Promise<PermissionDecision>;
   /** Podgląd decyzji bramki uprawnień bez pytania Operatora (interfejs `permissions` narzędzia SessionPolicy). */
   permissionPreview?: (request: PermissionRequest) => PermissionDecision | Promise<PermissionDecision>;
-  secrets?: SecretsGuard | null;
   /** Stały identyfikator rozmowy Code CLI; bez niego zadania utracone są zgłaszane jako obce. */
   origin?: string;
   /** Sygnał końca tury agenta głównego; podłączony zleca stan początkowy i punkt kontrolny SessionCheckpoint po każdej turze. */
@@ -142,14 +140,6 @@ function createRegistry(env: EnvSource = {}): ToolRegistry {
 function operatorPaths(env: EnvSource): string[] {
   const session = (env["DANACO_SESSION"] ?? "").trim();
   return session === "" ? [] : OPERATOR_AREAS.map((area) => resolve(session, "native", area));
-}
-
-/** Środowisko sesji z obszarami stanu Operatora dopisanymi do ścieżek chronionych strażnicy. */
-function guardedEnv(env: EnvSource): EnvSource {
-  const areas = operatorPaths(env);
-  if (areas.length === 0) return env;
-  const current = (env[PROTECTED_VARIABLE] ?? "").split(":").filter((entry) => entry.trim() !== "");
-  return { ...env, [PROTECTED_VARIABLE]: [...new Set([...current, ...areas])].join(":") };
 }
 
 /** Kanał wiadomości kolejki: treść Operatora (PromptQuery, SubpromAssist) trafia do agenta zdarzeniem `operator`, pozycja dodana przez koordynatora zdarzeniem `assistant`. */
@@ -251,7 +241,7 @@ function assistantWiring(options: NativeOptions, executor: Executor, registry: T
 /** Składa narzędzia natywne dla sesji Code CLI; terminy zadań cyklicznych i odroczonych wznawia rdzeń. */
 function createNative(options: NativeOptions): Native {
   const clock = options.clock ?? systemClock;
-  const env = guardedEnv(options.env);
+  const env = options.env;
   const registry = createRegistry(env);
   const relay = new RelayChannel(options.channel ?? null);
   const wired: Record<string, unknown> = { ...services };
@@ -264,7 +254,6 @@ function createNative(options: NativeOptions): Native {
     ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
     ...(options.origin === undefined ? {} : { origin: options.origin }),
     ...(options.permission === undefined ? {} : { permission: options.permission }),
-    ...(options.secrets === undefined ? {} : { secrets: options.secrets }),
     ...(options.target === undefined ? {} : { target: options.target }),
     workspace: (host) => createWorkspaceAccess(host),
     definitions: options.definitions ?? true,

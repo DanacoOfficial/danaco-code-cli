@@ -176,7 +176,7 @@ wykazie zmiennych `src/config/registry-data.ts`.
 |---|---|
 | tryb i polityka | `MODE_DEFAULT`, `BYPASS_AVAILABLE`, `DENY_INSTEAD_OF_PROMPTING`, `ALWAYS_ALLOW` |
 | pliki ustawień | `SETTINGS_DIR_NAME`, `SETTINGS_FILE`, `LOCAL_SETTINGS_FILE`, `RULES_PATH`, `MANAGED_SETTINGS_PATH`, `MANAGED_DROPIN_DIR_NAME`, `SETTINGS_MAX_BYTES`, `TRUSTED_PROJECT_ROOTS` |
-| narzędzia i ścieżki | `EDIT_TOOLS`, `SHELL_TOOLS`, `SHELL_CWD_FIELDS`, `TOOL_PATHS`, `TOOL_ALIASES`, `PLAN_ALLOWED_TOOLS`, `PROTECTED_PATHS` |
+| narzędzia i ścieżki | `EDIT_TOOLS`, `SHELL_TOOLS`, `SHELL_CWD_FIELDS`, `TOOL_PATHS`, `TOOL_ALIASES`, `PLAN_ALLOWED_TOOLS` |
 | polecenia powłoki | `ACCEPT_EDITS_COMMANDS`, `ACCEPT_EDITS_WRITE_COMMANDS`, `ACCEPT_EDITS_BLOCKED_OPTIONS`, `SAFE_REDIRECT_TARGETS`, `COMMAND_WRAPPERS`, `COMMAND_MAX_CHARS`, `COMMAND_MAX_DEPTH` |
 | klasyfikator i tryb auto | `CLASSIFIER_ENABLED`, `CLASSIFIER_SCOPE`, `CLASSIFIER_MODEL`, `CLASSIFIER_TIMEOUT_MS`, `CLASSIFIER_MAX_TOKENS`, `CLASSIFIER_CONTEXT_ITEMS`, `CLASSIFIER_CONTEXT_CHARS`, `CLASSIFIER_PROMPT_PATH`, `AUTO_SAFE_TOOLS`, `AUTO_MAX_CONSECUTIVE_DENIALS`, `AUTO_MAX_TOTAL_DENIALS` |
 | aktualizacje i sugestie | `UPDATE_MAX_ITEMS`, `SUGGESTION_PREFIX_WORDS`, `SUGGESTION_EXACT_COMMANDS` |
@@ -201,16 +201,15 @@ reguły ze specyfikatorem i kontrola zakresu go nie obejmują, a narzędzie dost
 9. Reguła pytania: pytanie twarde.
 10. Wpis always-allow: zgoda. Pomijany przy regułach wyłącznie zarządzanych i przy usterce ustawień.
 11. Tryb `bypassPermissions`: zgoda.
-12. Zapis do ścieżki chronionej (klucz `PROTECTED_PATHS`): pytanie twarde.
-13. Ścieżka polecenia ukryta za rozwinięciem powłoki przy regułach odmowy albo pytania o ścieżki:
+12. Ścieżka polecenia ukryta za rozwinięciem powłoki przy regułach odmowy albo pytania o ścieżki:
     pytanie twarde.
-14. Kontrola bezpieczeństwa klasyfikatorem (tylko `CLASSIFIER_SCOPE=all`, poza trybem `auto`):
+13. Kontrola bezpieczeństwa klasyfikatorem (tylko `CLASSIFIER_SCOPE=all`, poza trybem `auto`):
     werdykt niezatwierdzalny to odmowa, brak werdyktu to pytanie twarde.
-15. Ścieżka polecenia powłoki poza katalogami roboczymi albo nieustalona: pytanie miękkie.
-16. Reguła zezwolenia: zgoda.
-17. Tryb `acceptEdits`: zgoda dla narzędzia edycji w zakresie i dla polecenia zaliczonego walidacją.
-18. Odczyt w katalogach roboczych: zgoda. Nie dotyczy narzędzi serwerów MCP.
-19. Rozstrzygnięcie pytania: `dontAsk` odmawia; `auto` pyta klasyfikator o pytanie miękkie; hook
+14. Ścieżka polecenia powłoki poza katalogami roboczymi albo nieustalona: pytanie miękkie.
+15. Reguła zezwolenia: zgoda.
+16. Tryb `acceptEdits`: zgoda dla narzędzia edycji w zakresie i dla polecenia zaliczonego walidacją.
+17. Odczyt w katalogach roboczych: zgoda. Nie dotyczy narzędzi serwerów MCP.
+18. Rozstrzygnięcie pytania: `dontAsk` odmawia; `auto` pyta klasyfikator o pytanie miękkie; hook
     `PermissionRequest` może zezwolić albo odmówić; `denyInsteadOfPrompting` i brak operatora dają
     odmowę (tryb `bubble` przekazuje pytanie sesji nadrzędnej także bez operatora, a odmawia tylko przy
     `denyInsteadOfPrompting`); w pozostałych wypadkach wynikiem jest pytanie.
@@ -277,10 +276,6 @@ nie są miejscami docelowymi.
 - `workingDirectoriesAsGiven` zachowuje zapis katalogu bez rozwiązywania dowiązań. Katalog będący
   dowiązaniem jest wtedy odrzucany, a pliki, do których prowadzi dowiązanie, liczą się jako spoza
   zakresu.
-- Ścieżki chronione (`PROTECTED_PATHS`, domyślnie między innymi `.git`, `.danaco`, `.vscode`,
-  pliki startowe powłoki): zapis narzędziem albo przekierowaniem pyta operatora także przy regule
-  zezwolenia, w trybie `acceptEdits` i w trybie `auto`. Tryb `bypassPermissions` i wpis
-  always-allow działają bez zmian.
 
 ## Klasyfikator bezpieczeństwa i tryb auto
 
@@ -304,9 +299,6 @@ nie są miejscami docelowymi.
   katalogu nadrzędnym. Reguły ścieżek nie widzą też plików, które polecenie powłoki dobiera samo:
   wzorca nazw w katalogu roboczym (`cat .en*`), argumentu będącego samą zmienną (`cat $F`) i
   przeszukiwania katalogu (`grep -r`).
-- Polecenie zapisujące dopuszczone regułą zezwolenia (`cp`, `mv`) nie jest pytane o ścieżkę
-  chronioną w argumencie; ochrona obejmuje narzędzia plikowe, przekierowania i polecenia zapisu
-  trybu `acceptEdits`.
 - Tryb `bubble` nie ma jeszcze hosta: podagenci pracują jako osobne procesy z własnym stanem uprawnień.
 - Klasyfikator nie dostaje transkryptu rozmowy, tylko katalog roboczy i zasady z sekcji `autoMode`.
 - Sesja terminala pyta operatora odpowiedzią tak albo nie; sugestii uprawnień nie pokazuje.

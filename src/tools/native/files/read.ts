@@ -362,7 +362,7 @@ const read: ToolDefinition = defineTool<Input>({
     "- Plik dłuższy niż limit znaków bez selektora zwraca zarys (wiersze i nazwy elementów) oraz początek treści; cel do edycji odczytuje następnie symbol, section, key albo ranges.\n" +
     "- targets czyta wiele zakresów i plików naraz z podziałem limitu znaków między cele; paths czyta dodatkowe pliki z tym samym selektorem.\n" +
     "- unchanged_since (sha256) i known zwracają potwierdzenie bez treści, gdy plik się nie zmienił; diff_since zwraca różnicę względem wcześniejszego odczytu.\n" +
-    "- Ścieżki chronione są odrzucane bez ujawnienia zawartości. Listę plików zwraca SearchFile, treść wielu plików przeszukuje SearchContent.",
+    "- Listę plików zwraca SearchFile, treść wielu plików przeszukuje SearchContent.",
   sideEffects: "read",
   annotations: { readOnlyHint: true, idempotentHint: true },
   inputSchema: {

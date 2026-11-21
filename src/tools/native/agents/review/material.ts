@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // Moduł: material (składowa przeglądu programu agents narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł zbiera materiał przeglądu dla wybranego celu — rewizji, zmian
-//   przygotowanych, wskazanych plików, zmian agenta albo drzewa roboczego — pomija pliki chronione,
+//   przygotowanych, wskazanych plików, zmian agenta albo drzewa roboczego —
 //   maskuje wartości wyglądające na sekrety i wyznacza odcisk stanu przedmiotu przeglądu.
 // Zależności: funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu, funkcja
 //   maskowania i typ kontekstu rdzenia narzędzi natywnych, funkcje modułu bezpieczeństwa oraz
@@ -28,7 +28,6 @@ interface Material {
   directory: string;
   files: string[];
   text: string;
-  hidden: number;
   maskedSecrets: number;
   repository: boolean;
 }
@@ -36,25 +35,18 @@ interface Material {
 const DIFF_CHARS_DEFAULT = 2_000_000;
 const TARGET_PARAMETERS: readonly string[] = ["revision", "staged", "files", "number"];
 
-function allowedPaths(context: ToolContext, root: string, relative: readonly string[]): { allowed: string[]; hidden: number } {
-  const allowed = relative.filter((path) => !context.guard.isProtected(join(root, path)));
-  return { allowed, hidden: relative.length - allowed.length };
-}
-
 async function untracked(context: ToolContext, root: string): Promise<string[]> {
   return splitZero((await git(context, root, ["ls-files", "-z", "--others", "--exclude-standard"])).stdout);
 }
 
-/** Różnica z pominięciem plików chronionych; pliki nieśledzone są dopisywane wykazem, bo recenzent czyta je bezpośrednio. */
-async function diffMaterial(context: ToolContext, root: string, range: readonly string[], withUntracked: boolean): Promise<Pick<Material, "files" | "text" | "hidden">> {
+/** Różnica zmian; pliki nieśledzone są dopisywane wykazem, bo recenzent czyta je bezpośrednio. */
+async function diffMaterial(context: ToolContext, root: string, range: readonly string[], withUntracked: boolean): Promise<Pick<Material, "files" | "text">> {
   const named = splitZero((await git(context, root, ["diff", "--name-only", "-z", "--no-renames", ...range])).stdout);
-  const tracked = allowedPaths(context, root, named);
-  const fresh = withUntracked ? allowedPaths(context, root, await untracked(context, root)) : { allowed: [], hidden: 0 };
-  const pathspec = tracked.hidden === 0 ? [] : ["--", ...tracked.allowed];
-  const outcome = tracked.allowed.length === 0 ? null : await git(context, root, ["diff", "--no-color", "--no-renames", ...range, ...pathspec]);
+  const fresh = withUntracked ? await untracked(context, root) : [];
+  const outcome = named.length === 0 ? null : await git(context, root, ["diff", "--no-color", "--no-renames", ...range]);
   if (outcome !== null && outcome.stdoutChars > outcome.stdout.length) throw new ToolError("too_large", "Różnica przekracza limit odczytu.", "Zawęź przegląd parametrem files albo revision.");
-  const listing = fresh.allowed.length === 0 ? "" : "\nPliki nowe (nieśledzone, do odczytu w całości):\n" + fresh.allowed.map((path) => "- " + join(root, path)).join("\n") + "\n";
-  return { files: [...tracked.allowed, ...fresh.allowed], text: (outcome?.stdout ?? "") + listing, hidden: tracked.hidden + fresh.hidden };
+  const listing = fresh.length === 0 ? "" : "\nPliki nowe (nieśledzone, do odczytu w całości):\n" + fresh.map((path) => "- " + join(root, path)).join("\n") + "\n";
+  return { files: [...named, ...fresh], text: (outcome?.stdout ?? "") + listing };
 }
 
 async function agentMaterial(context: ToolContext, number: number): Promise<Material> {
@@ -75,7 +67,7 @@ function filesMaterial(context: ToolContext, listed: readonly string[]): Materia
     return "- " + path + " (" + String(splitLines(readFileSync(path, "utf8")).length) + " wierszy)";
   });
   const text = "Pliki do przeglądu w całości:\n" + lines.join("\n") + "\n";
-  return { kind: "files", subject: "pliki: " + String(paths.length), directory: context.cwd, files: paths, text, hidden: 0, maskedSecrets: 0, repository: false };
+  return { kind: "files", subject: "pliki: " + String(paths.length), directory: context.cwd, files: paths, text, maskedSecrets: 0, repository: false };
 }
 
 /** Zakres różnicy rewizji: zakres podany wprost, zmiany względem rodzica, a dla rewizji bez rodzica względem pustego drzewa. */
@@ -117,7 +109,7 @@ async function collectMaterial(input: Record<string, unknown>, context: ToolCont
   if (typeof input["number"] === "number") material = await agentMaterial(context, input["number"]);
   else if (Array.isArray(input["files"])) material = filesMaterial(context, input["files"] as string[]);
   else material = await repositoryMaterial(input, context);
-  if (material.files.length === 0) throw new ToolError("nothing_to_review", "Brak zmian do przeglądu: " + material.subject + ".", material.hidden > 0 ? "Pominięto pliki chronione: " + String(material.hidden) + "." : "");
+  if (material.files.length === 0) throw new ToolError("nothing_to_review", "Brak zmian do przeglądu: " + material.subject + ".", "");
   const limit = agentsSetting(context, "REVIEW_MAX_DIFF_CHARS", DIFF_CHARS_DEFAULT);
   if (material.text.length > limit) throw new ToolError("too_large", "Materiał ma " + String(material.text.length) + " zn., limit " + String(limit) + ".", "Zawęź przegląd parametrem files albo revision.");
   const [text, kinds] = maskResult(material.text, context.settings);

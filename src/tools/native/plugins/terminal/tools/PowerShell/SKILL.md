@@ -1,6 +1,6 @@
 ---
 name: power-shell
-description: "Wykonuje polecenie PowerShell (`pwsh`) na hoście sesji jako zadanie w tle, w trwałym procesie sesji terminala (zmienne, funkcje, środowisko, katalog i obiekty żywe między wywołaniami), ze strażnicą poleceń czekających, interaktywnych oraz zmieniających pliki. Używaj, gdy pada „uruchom skrypt ps1”, „wykonaj cmdlet”, „sprawdź to w pwsh”, „przetwórz obiekty potokiem”, „uruchom moduł PowerShell”."
+description: "Wykonuje polecenie PowerShell (`pwsh`) na hoście sesji jako zadanie w tle, w trwałym procesie sesji terminala (zmienne, funkcje, środowisko, katalog i obiekty żywe między wywołaniami), ze strażnicą poleceń czekających i interaktywnych. Używaj, gdy pada „uruchom skrypt ps1”, „wykonaj cmdlet”, „sprawdź to w pwsh”, „przetwórz obiekty potokiem”, „uruchom moduł PowerShell”."
 license: "Plik LICENSE pluginu terminal"
 metadata:
   tool: PowerShell
@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`PowerShell` wykonuje polecenie `pwsh` na hoście sesji jako zadanie w tle i zwraca wiersz stanu (`OK`, `ERRORS n`, `EXIT n`, `SIG nazwa`, `TIMEOUT` albo `STOP`) z czasem i licznikami oraz dobrany fragment wyjścia. Polecenia sesji wykonuje jeden trwały proces, więc zmienne, funkcje, środowisko, katalog i obiekty żywe pozostają między wywołaniami. Przed uruchomieniem strażnica ocenia tekst polecenia: polecenia czekające, interaktywne oraz masową edycję i usuwanie odrzuca, a nadpisanie istniejącego pliku wstrzymuje alarmem.
+`PowerShell` wykonuje polecenie `pwsh` na hoście sesji jako zadanie w tle i zwraca wiersz stanu (`OK`, `ERRORS n`, `EXIT n`, `SIG nazwa`, `TIMEOUT` albo `STOP`) z czasem i licznikami oraz dobrany fragment wyjścia. Polecenia sesji wykonuje jeden trwały proces, więc zmienne, funkcje, środowisko, katalog i obiekty żywe pozostają między wywołaniami. Przed uruchomieniem strażnica ocenia tekst polecenia: polecenia czekające i interaktywne odrzuca, a stan plików zmienianych poleceniem zapisuje w migawce cofanej przez `Undo`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -58,8 +58,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry. Wymagany jest wyłąc
 | `nice` | integer | nie | Obniżenie priorytetu polecenia (nice), nie mniejsze od wartości Operatora. Domyślnie 0. |
 | `progress_regex` | string | nie | Wyrażenie regularne z grupą 1 liczbową, przykład: (\d+)%; ostatnie trafienie daje procent postępu w zdarzeniach stanu długiego zadania. Domyślnie wartość DANACO_TOOLS_TERMINAL_PROGRESS_REGEX (pusta: postępem jest ostatni wiersz wyjścia). |
 | `summary_regex` | string albo array | nie | Wyrażenia regularne, których ostatnie trafienia trafiają do wiersza stanu, przykład: ["\\d+ pass", "\\d+ fail"]. Domyślnie brak. |
-| `intended` | array<string> | nie | Cele nadpisania albo porzucenia zmian wymienione w alarmie strażnicy, potwierdzone jako zamierzone; ich stan sprzed polecenia trafia do migawki cofanej przez Undo. Domyślnie brak. |
-| `notify` | `exit`, `error`, `none` | nie | Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie, alarm strażnicy oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit). |
+| `notify` | `exit`, `error`, `none` | nie | Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit). |
 | `timer_interval_s` | integer | nie | Okres zdarzeń stanu tego polecenia w sekundach po przekroczeniu progu długiego zadania, w granicach ustawionych przez Operatora (domyślnie od 10 do 600). Domyślnie okres Operatora (60). |
 | `changed_files` | boolean | nie | Dodaje wykaz plików repozytorium git zmienionych przez polecenie. Domyślnie wartość DANACO_TOOLS_TERMINAL_CHANGED_FILES (false). |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | Szczegółowość wyniku: quiet (sam wiersz stanu przy powodzeniu), normal albo verbose (dodatkowo ścieżki plików wyjścia). Domyślnie normal. |
@@ -74,7 +73,7 @@ Znaczenie wartości i zależności:
 - `session_name`, `restart`: sesja `main` jest wspólna dla wywołań bez `session_name`; sesja bez własnego katalogu zaczyna w katalogu sesji `Bash` o tej samej nazwie. `restart: true` kończy proces sesji i czyści jej stan.
 - `cwd`, `env`: polecenie jednorazowe w osobnej przestrzeni wykonania; dostaje kopię zmiennych i funkcji sesji, a jego przypisania, funkcje, katalog i środowisko nie wracają do sesji. Zmiana wnętrza obiektu sesji (dodanie elementu do listy) jest jednak widoczna w sesji. Parametr `env` przyjmuje wyłącznie nazwy z listy Operatora (domyślnie `DANACO_SESSION`, `TMPDIR`); inną zmienną ustawia się w poleceniu: `$env:NAZWA = 'wartość'`.
 - `stdin`: treść trafia na standardowe wejście programów zewnętrznych (`cat`, `python3`); zmienna `$input` jej nie zawiera. Polecenie ze `stdin`, `max_mem_mb`, `max_cpu_s` albo `nice` wykonuje osobny proces ze stanem sesji odtworzonym z migawki (start około 0,3 s zamiast kilku milisekund).
-- `output`, `output_filter`, `filter_context`, `summary_regex`, `quiet_on_success`, `notify`, `intended`, `format` i `fields` działają jak w narzędziu `Bash`: tryb `auto` pokazuje przy powodzeniu koniec wyjścia, a przy błędzie wiersze błędów z otoczeniem; `intended` przyjmuje klucze z wiersza „Kontynuacja wymaga powtórzenia wywołania z intended: […]”.
+- `output`, `output_filter`, `filter_context`, `summary_regex`, `quiet_on_success`, `notify`, `format` i `fields` działają jak w narzędziu `Bash`: tryb `auto` pokazuje przy powodzeniu koniec wyjścia, a przy błędzie wiersze błędów z otoczeniem.
 - Proces sesji bez polecenia przez 900 s jest kończony; stan zostaje w migawce i wraca przy następnym poleceniu.
 
 ## Polecenia odrzucane przez strażnicę
@@ -89,17 +88,11 @@ Strażnica ocenia tekst polecenia przed uruchomieniem; polecenie odrzucone nie w
 | interaktywne: pytanie o wartość | `Read-Host`, `Get-Credential`, `Out-GridView`, `Enter-PSSession`, `Show-Command`, `pause`, `$Host.UI.ReadLine()`, `$Host.UI.PromptForChoice()` | `ERR interactive_command` | wartość w poleceniu (zmienna albo argument) |
 | interaktywne: potwierdzenie | opcja `-Confirm` | `ERR interactive_command` | pominięcie `-Confirm` albo `-Confirm:$false` |
 | interaktywne: programy terminalowe | `vim`, `less`, `top`, `ssh` bez polecenia i pozostałe z listy narzędzia `Bash` | `ERR interactive_command` | `Edit`, `Read`, wariant nieinteraktywny z podpowiedzi |
-| masowa edycja | potok `-replace` z `Set-Content` na ten sam plik; programy zewnętrzne `sed -i`, `perl -pi`, `ruby -i`, `awk -i inplace`, `ex -sc` | `ERR destructive_command` | `Edit` (zamiana masowa z podglądem i cofaniem) |
-| usuwanie | `Remove-Item` (także aliasy `rm`, `del`, `erase`, `ri`, `rd`, `rmdir` oraz `-Recurse`), także na końcu potoku; programy zewnętrzne `find -delete`, `find -exec rm`, `xargs rm`, `unlink`, `shred`, `git rm`, `rsync --delete` | `ERR destructive_command` | `Delete` (kosz sesji, cofnięcie przez `Undo`) |
-| nadpisanie pliku | `Set-Content`, `Out-File`, `Tee-Object` bez `-Append`, `>` na istniejący plik, `Copy-Item` na istniejący plik, `Move-Item -Force`, programy zewnętrzne `truncate`, `dd of=` | `!!! ALARM`, polecenie nieuruchomione | `Write` albo `Edit`; świadome nadpisanie: ponowienie z `intended` |
-| porzucenie zmian | `git reset --hard`, `git checkout -- plik` | `!!! ALARM` | `Undo`, narzędzia rodziny `Git`; świadomie: `intended: ["git-discard"]` |
-| ścieżka chroniona | `$env:HOME/.ssh/id_rsa`, `.env`, wnętrze `.git`, obszary chronione katalogu sesji | `ERR protected_path` | brak; dostęp jest zamknięty polityką |
 
 Reguły uzupełniające:
 
 - Utworzenie nowego pliku (`Out-File`, `>`) i dopisanie (`Add-Content`, `>>`) są dozwolone; dopisanie do istniejącego pliku zapisuje migawkę (`migawka op-N` w wierszu stanu).
 - Cele w katalogach roboczych (`$TMPDIR`, `/tmp`, `/var/tmp`) nie podlegają strażnicy plików.
-- Polecenie potwierdzone przez `intended` zapisuje stan plików sprzed uruchomienia; cofa je `Undo`.
 - Pętla skończona, której treść jest samym napisem (`foreach ($i in 1..3) { "wiersz $i" }`), wykonuje się i wypisuje napisy. Odrzucana jako `pętla zajęta bez polecenia w treści` jest pętla o treści pustej (`foreach ($i in 1..3) { }`); pętla bez końca i pętla odpytująca są odrzucane także z napisem w treści.
 - Błąd składni polecenia ma postać `Syntax error: At line:1 char:N` z fragmentem polecenia i opisem, a `Write-Error` na poziomie polecenia postać `Write-Error: treść`; treść błędu nie zawiera wierszy kodu prowadzącego polecenie.
 
@@ -178,52 +171,10 @@ Polecenie interaktywne:
 ERR interactive_command: Polecenie interaktywne jest odrzucane. Wartość przekaż w poleceniu (zmienna albo argument); parametr stdin trafia wyłącznie do programów zewnętrznych.
 ```
 
-Masowa edycja i usuwanie:
-
-```json
-{ "command": "(Get-Content cfg.ini) -replace 'a','b' | Set-Content cfg.ini" }
-```
-
-```text
-ERR destructive_command: Polecenie odrzucone: edycja pliku potokiem -replace | Set-Content — (Get-Content cfg.ini) -replace 'a','b' | Set-Content cfg.ini. Zmianę treści wielu plików wykonuje Edit (zamiana masowa z podglądem).
-```
-
-```json
-{ "command": "Remove-Item -Recurse -Force logs" }
-```
-
-```text
-ERR destructive_command: Polecenie odrzucone: usuwanie drzewa katalogów (Remove-Item -Recurse) — Remove-Item -Recurse -Force logs. Pliki i katalogi usuwa Delete (kosz sesji, cofnięcie przez Undo).
-```
-
-Nadpisanie istniejącego pliku: alarm, potem świadome ponowienie:
-
-```json
-{ "command": "Set-Content -Path cfg.ini -Value 'a = 2'" }
-```
-
-```text
-!!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA NARZĘDZIAMI EDYCJI !!!
-  - nadpisanie treści pliku (Set-Content, Out-File): Set-Content -Path cfg.ini -Value 'a = 2'
-Cele: cfg.ini
-!!!
-Polecenie nie zostało uruchomione. Plik zapisuje Write, a zmienia Edit.
-Kontynuacja wymaga powtórzenia wywołania z intended: ["cfg.ini"].
-```
-
-```json
-{ "command": "Set-Content -Path cfg.ini -Value 'a = 2'", "intended": ["cfg.ini"] }
-```
-
-```text
-OK 0.0s migawka op-1 (cofnięcie: Undo)
-```
-
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Nie ma parametru oczekiwania; po 60 s przychodzi zdarzenie `timer`, potem co 60 s `status` (okres zmienia `timer_interval_s`).
 - Do kontekstu trafia najwyżej 1000 znaków (`max_chars` albo `max_output_chars`), cięte na granicach wierszy. Pełne wyjście leży w `$DANACO_SESSION/native/work/`, a wynik w `$DANACO_SESSION/native/results/work-N.txt`.
-- Nadpisanie istniejącego pliku i porzucenie zmian gita dają `!!! ALARM` bez uruchomienia. Ponowienie z `intended` zapisuje migawkę `op-N`, którą cofa `Undo`.
 - Polecenia jednej sesji wykonują się po kolei. Polecenie z `cwd` albo `env` nie zmienia stanu sesji; `exit`, limit czasu i zatrzymanie kończą proces sesji, a następne polecenie dostaje stan z ostatniej migawki.
 - Katalogi `$TMPDIR`, `/tmp` i `/var/tmp` są zwolnione ze strażnicy plików.
 
@@ -231,8 +182,6 @@ OK 0.0s migawka op-1 (cofnięcie: Undo)
 
 - `ERR waiting_command` — `Start-Sleep`, `Wait-Process`, `Start-Process -Wait`, `Get-Content -Wait`, pętla `while ($true)` albo odpytująca. Usuń oczekiwanie: wynik przychodzi sam; wyjście śledzi `Monitor`, stan podaje `Work`, termin ustawia `CronCreate`.
 - `ERR interactive_command` — `Read-Host`, `Get-Credential`, `-Confirm`, `pause`. Wartość podaj w poleceniu (zmienna albo argument); użyj `-Confirm:$false`.
-- `ERR destructive_command` — `Remove-Item` (także `rm`), potok `-replace` z `Set-Content` oraz programy zewnętrzne edycji w miejscu i usuwania (`sed -i`, `perl -pi`, `find -delete`, `unlink`, `git rm`). Pliki usuwa `Delete`, treść zmienia `Edit`; parametr `intended` tego odrzucenia nie znosi.
-- `ERR protected_path` — polecenie wymienia ścieżkę chronioną (`.env`, `~/.ssh`).
 - `ERR unavailable: Brak programu pwsh na hoście sesji.` — polecenia PowerShell w maszynie Windows wykonuje `VmWindowsExec`.
 - `ERR invalid_argument: env: zmienna PATH nie jest na liście dozwolonych` — ustaw ją w poleceniu: `$env:PATH = '…'`.
 - Stan `ERRORS n` ma kod wyjścia 0: polecenie doszło do końca mimo błędów. Gdy pierwszy błąd ma przerwać pracę, ustaw `on_error: "stop"`.
@@ -247,6 +196,6 @@ OK 0.0s migawka op-1 (cofnięcie: Undo)
 - `Edit` — zmiana treści plików z podglądem i cofaniem; zastępuje potok `-replace` z `Set-Content`.
 - `Write` — zapis całego pliku; zastępuje `Set-Content` i `Out-File` na istniejący plik.
 - `Delete` — usuwanie do kosza sesji; zastępuje `Remove-Item`.
-- `Undo` — cofa migawkę `op-N` polecenia potwierdzonego przez `intended`.
+- `Undo` — cofa migawkę `op-N` polecenia.
 - `CronCreate` — czynność o wyznaczonej porze albo cykliczna; zastępuje `Start-Sleep` i pętle.
 - `VmWindowsExec` — PowerShell w maszynie Windows, gdy zadanie wymaga systemu Windows albo host nie ma `pwsh`.

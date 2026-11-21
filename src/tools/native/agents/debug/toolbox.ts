@@ -296,7 +296,7 @@ async function editTool(ws: Workspace, input: Input): Promise<string> {
 
 function visibleFiles(ws: Workspace, pattern: unknown): string[] {
   const glob = pattern === undefined ? null : new Bun.Glob(ws.boundary.pattern(pattern));
-  return ws.tracked.filter((path) => (glob === null || glob.match(path)) && !ws.context.guard.isProtected(ws.boundary.absolute(path)));
+  return ws.tracked.filter((path) => (glob === null || glob.match(path)));
 }
 
 function searchFileTool(ws: Workspace, input: Input): string {

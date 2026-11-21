@@ -78,14 +78,6 @@ test("Read: obraz na celu zdalnym jest odrzucony z jasnym komunikatem", async ()
   expect((await call(harness(remote), "Read", { file_path: "x.png" })).text).toContain("unsupported_remote");
 });
 
-test("Read: strażnica chroni klucze celu zdalnego", async () => {
-  const remote = new FakeTransport();
-  remote.files.set(HOME + "/.ssh/id_rsa", "klucz");
-  const result = await call(harness(remote), "Read", { file_path: "~/.ssh/id_rsa" });
-  expect(result.isError).toBe(true);
-  expect(result.text).toContain("protected_path");
-});
-
 test("Stat: metadane z celu zdalnego pochodzą z programu stat na celu", async () => {
   const remote = new FakeTransport((request) => (program(request) === "stat" ? { stdout: "regular file|12|1700000000|644|agent:agent\n" } : undefined));
   const result = await call(harness(remote), "Stat", { paths: ["a.txt"], columns: ["type", "size", "mode", "account"] });

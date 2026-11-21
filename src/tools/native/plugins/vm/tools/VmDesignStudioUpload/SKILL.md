@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmDesignStudioUpload` wysyła zawartość katalogu serwera `source_dir` do katalogu `/praca` maszyny puli `design-studio`. Narzędzie pamięta skróty treści plików wysłanych w bieżącej sesji maszyny i przy kolejnym wywołaniu wysyła tylko pliki zmienione; pliki chronione nie są wysyłane. Wynik to jeden wiersz: `wysłano N plików (rozmiar) w <czas>`, dopiski o plikach bez zmian i pominiętych oraz ścieżka wykazu wysłanych plików w katalogu sesji.
+`VmDesignStudioUpload` wysyła zawartość katalogu serwera `source_dir` do katalogu `/praca` maszyny puli `design-studio`. Narzędzie pamięta skróty treści plików wysłanych w bieżącej sesji maszyny i przy kolejnym wywołaniu wysyła tylko pliki zmienione. Wynik to jeden wiersz: `wysłano N plików (rozmiar) w <czas>`, dopiski o plikach bez zmian i pominiętych oraz ścieżka wykazu wysłanych plików w katalogu sesji.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -60,14 +60,14 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 ## Przykłady
 
-Pierwsza wysyłka katalogu; plik chroniony `.env` zostaje na serwerze (odpowiedź klienta z testów programu):
+Pierwsza wysyłka katalogu (odpowiedź klienta z testów programu):
 
 ```json
 {"source_dir": "/srv/projekt/strona", "profile": "web"}
 ```
 
 ```text
-wysłano 2 plików (14 B) w 1.2 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-66.txt
+wysłano 2 plików (14 B) w 1.2 s; wykaz: $DANACO_SESSION/native/vm/uploads/work-66.txt
 ```
 
 Powtórzenie bez zmian w plikach niczego nie wysyła:
@@ -87,7 +87,7 @@ Po zmianie jednego pliku, z pominięciem plików HTML:
 ```
 
 ```text
-wysłano 1 plików (13 B) w 1.2 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-68.txt
+wysłano 1 plików (13 B) w 1.2 s; wykaz: $DANACO_SESSION/native/vm/uploads/work-68.txt
 ```
 
 Kopia lustrzana wysyła wszystkie wybrane pliki:
@@ -97,7 +97,7 @@ Kopia lustrzana wysyła wszystkie wybrane pliki:
 ```
 
 ```text
-wysłano 2 plików (23 B) w 1.2 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-69.txt
+wysłano 2 plików (23 B) w 1.2 s; wykaz: $DANACO_SESSION/native/vm/uploads/work-69.txt
 ```
 
 Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
@@ -107,7 +107,7 @@ Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co
 ```
 
 ```text
-wysłano 2 plików (14 B) w 1.2 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-66.txt
+wysłano 2 plików (14 B) w 1.2 s; wykaz: $DANACO_SESSION/native/vm/uploads/work-66.txt
 ```
 
 Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
@@ -137,10 +137,8 @@ forma cloud dostępna: wywołaj VmDesignStudioUpload ponownie z form="cloud"
 
 - `ERR invalid_argument: Katalog do wysłania nie istnieje albo nie jest katalogiem: ….` — `source_dir` musi być katalogiem; pojedynczy plik wskaż przez katalog nadrzędny i `include`.
 - `ERR too_many_files: Katalog … ma ponad 20000 plików.` — limit liczy pliki wybrane po `include`, `exclude` i `gitignore`; zawęź wybór tymi polami albo wskaż węższy `source_dir`.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `source_dir` leży w obszarze chronionym.
 - `bez zmian: 0 z N plików do wysłania` — nic nie wysłano, bo treść jest ta sama co przy poprzedniej wysyłce w bieżącej sesji maszyny; gdy plik w maszynie został usunięty albo zmieniony, wymuś wysyłkę przez `replace: true`.
 - `EXIT 1 …` z komunikatem klienta — wysyłka odrzucona (brak sesji, przekroczony limit rozmiaru); znaczniki wysłanych plików nie są zapisywane.
-- Dopisek `chronione pominięte N` oznacza niewysłane pliki chronione (na przykład `.env`).
 - Wybór i porównanie obejmują pliki zwykłe; gdy wysyłane są wszystkie, klient dostaje `source_dir` w całości, inaczej kopię wybranych plików.
 - Znacznik wysyłki zależy od ścieżki względnej w `/praca`, `vm_session` i profilu sandboxa, nie od `source_dir`.
 - Katalog `project` startu jest udostępniany osobno; to narzędzie kopiuje pliki do `/praca`.

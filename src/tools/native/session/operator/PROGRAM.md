@@ -54,7 +54,7 @@ Polecenie domyślne: `check`. Parametry wspólne: `write_scope`, `cwd`, `format`
 | `check` | werdykt `allow`, `ask` albo `deny` dla jednego planowanego wywołania z przyczyną każdej warstwy | `tool` (wymagany), `input`, `verbose` |
 | `batch` | werdykt dla wielu wywołań, jeden wiersz na wywołanie | `calls` (wymagany) |
 | `paths` | ocena samych ścieżek dla odczytu albo zapisu | `paths` (wymagany), `op` |
-| `rules` | obowiązujące reguły (lista chroniona z `context.guard.rules()`), zakres zapisu, podłączone usługi podglądu | — |
+| `rules` | obowiązujące reguły: zakres zapisu, podłączone usługi podglądu | — |
 
 ## Zastosowanie wymagań wspólnych
 
@@ -79,4 +79,4 @@ Funkcja `sessionBudget(context)` z `index.ts` zwraca stan budżetu sesji dla sek
 
 ## Zależność od rdzenia
 
-Skrót łańcucha audytu liczy funkcja rdzenia `auditDigest` od `AUDIT_GENESIS`, a opis listy chronionej pochodzi z `context.guard.rules()`; program nie powtarza reguł rdzenia.
+Skrót łańcucha audytu liczy funkcja rdzenia `auditDigest` od `AUDIT_GENESIS`; program nie powtarza reguł rdzenia.

@@ -100,7 +100,7 @@ async function leftoverReferences(context: ToolContext, names: readonly string[]
   const rows: string[] = [];
   for (const name of new Set(names)) {
     const candidates = await candidateFiles(name, roots, contextRunner(context));
-    const report = findReferences({ name, roots, exclude: changed, guard: context.guard, ...(candidates === null ? {} : { candidates }) });
+    const report = findReferences({ name, roots, exclude: changed, ...(candidates === null ? {} : { candidates }) });
     if (report.total > 0) rows.push(roots.reduce((text, root) => text.replaceAll(root + sep, ""), formatReferences(report, REFERENCES_SHOWN)) + "\n  (ścieżki względem " + roots.join(", ") + ")");
   }
   return rows;

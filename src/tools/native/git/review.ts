@@ -46,7 +46,7 @@ interface Finding {
 /** Zestaw zmian poddawanych samokontroli: pliki z fragmentami zmian oraz ścieżki ukryte polityką. */
 interface Changes {
   files: PatchFile[];
-  /** Zmienione pliki ukryte polityką (poświadczenia, ścieżki chronione); treść nie jest czytana. */
+  /** Zmienione pliki ukryte polityką (poświadczenia); treść nie jest czytana. */
   hidden: string[];
 }
 
@@ -133,7 +133,7 @@ async function gatherChanges(git: Git, root: string, scope: ReviewScope, revisio
 }
 
 function secretFindings(changes: Changes, context: ToolContext): Finding[] {
-  const findings: Finding[] = changes.hidden.map((file) => ({ severity: "block", type: "poświadczenia", file, line: 0, detail: "plik z poświadczeniami albo ścieżka chroniona" }));
+  const findings: Finding[] = changes.hidden.map((file) => ({ severity: "block", type: "poświadczenia", file, line: 0, detail: "plik z poświadczeniami" }));
   for (const file of changes.files) {
     for (const added of file.hunks.flatMap(addedLines)) {
       if (added.text.length < 8) continue;

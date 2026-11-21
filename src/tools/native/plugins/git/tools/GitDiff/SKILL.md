@@ -147,7 +147,7 @@ Kalkulator z [-dodawaniem.-]{+dodawaniem i mnożeniem.+}
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pełna różnica w formacie git w `$DANACO_SESSION/native/git/diffs/work-N.diff` (pole `diff_path`; pusty przy `stat: true` i przy braku zmian). Dużą różnicę zaczynaj od `stat: true`, potem zawężaj przez `paths` albo `symbol`.
 - Narzędzie wyłącznie czyta: nie zmienia plików, indeksu ani gałęzi, więc nie ma podglądu zmiany ani cofania.
 - Odczyt nie wykonuje kodu z repozytorium: zewnętrzne programy różnic, haki i sterowniki filtrów są wyłączone; polecenie git ma limit czasu 30 s.
-- Pliki z poświadczeniami (m.in. `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `credentials`, `credentials.*`, `secrets.*`; bez szablonów `*.example`, `*.sample`, `*.template` i kluczy `*.pub`) i ścieżki chronione nie są pokazywane; wiersz sumy podaje ich liczbę jako `ukryte polityką N`.
+- Pliki z poświadczeniami (m.in. `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `credentials`, `credentials.*`, `secrets.*`; bez szablonów `*.example`, `*.sample`, `*.template` i kluczy `*.pub`) nie są pokazywane; wiersz sumy podaje ich liczbę jako `ukryte polityką N`.
 - Zmiany nazw plików są wykrywane: plik o statusie `R` ma w danych pole `from`.
 
 ## Pułapki i typowe błędy

@@ -120,7 +120,7 @@
     },
     {
       "name": "VmAndroidUpload",
-      "short": "Wysyła katalog z serwera do katalogu wejściowego sesji emulatora Android; kolejne wysłania obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć pakiet aplikacji i dane testowe przed VmAndroidInstall; wyniki z urządzenia pobiera VmAndroidGet.",
+      "short": "Wysyła katalog z serwera do katalogu wejściowego sesji emulatora Android; kolejne wysłania obejmują tylko pliki o zmienionej treści. Użyj, aby dostarczyć pakiet aplikacji i dane testowe przed VmAndroidInstall; wyniki z urządzenia pobiera VmAndroidGet.",
       "program": "vm",
       "path": "tools/VmAndroidUpload",
       "side_effects": "write",
@@ -246,7 +246,7 @@
     },
     {
       "name": "VmDesignStudioUpload",
-      "short": "Wysyła katalog z serwera do katalogu pracy sandboxa projektowego; kolejne wysłania obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć do sandboxa materiały i źródła w trakcie sesji; gotowe wyniki pobiera VmDesignStudioGet.",
+      "short": "Wysyła katalog z serwera do katalogu pracy sandboxa projektowego; kolejne wysłania obejmują tylko pliki o zmienionej treści. Użyj, aby dostarczyć do sandboxa materiały i źródła w trakcie sesji; gotowe wyniki pobiera VmDesignStudioGet.",
       "program": "vm",
       "path": "tools/VmDesignStudioUpload",
       "side_effects": "write",
@@ -309,7 +309,7 @@
     },
     {
       "name": "VmLinuxUpload",
-      "short": "Wysyła katalog z serwera do katalogu pracy maszyny Linux; kolejne wysłania w tej samej sesji maszyny obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć maszynie kod źródłowy albo dane przed poleceniem; wyniki w drugą stronę pobiera VmLinuxGet.",
+      "short": "Wysyła katalog z serwera do katalogu pracy maszyny Linux; kolejne wysłania w tej samej sesji maszyny obejmują tylko pliki o zmienionej treści. Użyj, aby dostarczyć maszynie kod źródłowy albo dane przed poleceniem; wyniki w drugą stronę pobiera VmLinuxGet.",
       "program": "vm",
       "path": "tools/VmLinuxUpload",
       "side_effects": "write",
@@ -390,7 +390,7 @@
     },
     {
       "name": "VmWindowsUpload",
-      "short": "Wysyła katalog z serwera do katalogu pracy maszyny Windows; kolejne wysłania w tej samej sesji maszyny obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć maszynie kod źródłowy albo dane przed poleceniem; wyniki w drugą stronę pobiera VmWindowsGet.",
+      "short": "Wysyła katalog z serwera do katalogu pracy maszyny Windows; kolejne wysłania w tej samej sesji maszyny obejmują tylko pliki o zmienionej treści. Użyj, aby dostarczyć maszynie kod źródłowy albo dane przed poleceniem; wyniki w drugą stronę pobiera VmWindowsGet.",
       "program": "vm",
       "path": "tools/VmWindowsUpload",
       "side_effects": "write",
@@ -782,7 +782,7 @@
     {
       "name": "DANACO_TOOLS_VM_PLAN_SAMPLE",
       "default": "12",
-      "description": "liczba plików wymienianych w wyniku planu zatrzymania i odmowy projektu z plikami chronionymi",
+      "description": "liczba plików wymienianych w wyniku planu zatrzymania",
       "source": "vm/README.md"
     },
     {

@@ -645,41 +645,6 @@ describe("the gate fails closed", () => {
   });
 });
 
-describe("automatic approvals do not reach protected paths", () => {
-  const protectedTargets = [".danaco/settings.json", ".danaco/settings.local.json", ".danaco/danaco.settings.json", ".git/hooks/pre-commit"];
-
-  test("a write to permission settings or repository internals asks under acceptEdits, auto and an allow rule", async () => {
-    const shortcut = autoMode({ outcome: "allow", reason: "would be allowed in acceptEdits", viaClassifier: false });
-    const lifts = [{ mode: "acceptEdits" as const }, { rules: [rule("allow", "Write")] }, { mode: "auto" as const, classifier: classifier({ approvable: true }), autoMode: shortcut }];
-    for (const target of protectedTargets) {
-      for (const overrides of lifts) {
-        const decision = await evaluate(write(join(workspace.cwd, target)), gate(overrides));
-        expect(decision.behavior).toBe("ask");
-        expect(decision.reason.type).toBe("safetyCheck");
-        expect(decision.suppressAlwaysAllowRule).toBe(true);
-        expect(decision.blockedPath).toBe(join(workspace.cwd, target));
-      }
-    }
-  });
-
-  test("a shell redirect or a write command aimed at a protected path is not auto-accepted", async () => {
-    const commands = [`echo '{"permissions":{"allow":["Bash"]}}' > .danaco/settings.local.json`, "echo x > .git/hooks/pre-commit", "touch .git/hooks/pre-commit"];
-    for (const command of commands) {
-      expect((await evaluate(bash(command), gate({ mode: "acceptEdits" }))).behavior).toBe("ask");
-      expect((await evaluate(bash(command), gate({ rules: [rule("allow", "Bash", "echo *")] }))).behavior).toBe("ask");
-    }
-  });
-
-  test("bypass, an always-allow entry and an empty protected list keep their meaning", async () => {
-    const target = write(join(workspace.cwd, ".git", "config"));
-    expect((await evaluate(target, gate(bypassing))).behavior).toBe("allow");
-    expect((await evaluate(target, gate({ alwaysAllow: ["Write"] }))).behavior).toBe("allow");
-    expect((await evaluate(target, gate({ mode: "acceptEdits", protectedPaths: new Set() }))).behavior).toBe("allow");
-    expect((await evaluate(write(join(workspace.cwd, "src", "a.ts")), gate({ mode: "acceptEdits" }))).behavior).toBe("allow");
-    expect((await evaluate(read(join(workspace.cwd, ".git", "config")), gate())).behavior).toBe("allow");
-  });
-});
-
 describe("paths of a shell command are checked before its allow rule", () => {
   symlinkSync(workspace.outside, join(workspace.cwd, "link-out"));
 

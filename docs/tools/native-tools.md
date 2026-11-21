@@ -156,7 +156,6 @@ Polecenie `/tasks` (`src/commands/builtin/extra.ts`) bez argumentów zwraca efek
 | `DANACO_TOOLS_CORE_MASK_RESULTS` | `true` | maskowanie sekretów w wynikach |
 | `DANACO_TOOLS_CORE_MASK_MIN_VALUE`, `DANACO_TOOLS_CORE_MASK_MIN_RESULT_VALUE` | 8, 16 | najmniejsza długość wartości maskowanej |
 | `DANACO_TOOLS_CORE_PATH_HASH_LEN` | 12 | długość skrótu ścieżki w nazwach plików sesji |
-| `DANACO_TOOLS_FILES_PATHS_PROTECTED` | pusta | ścieżki chronione przed odczytem i zapisem |
 | `DANACO_TOOLS_CORE_SERVICE_MAX` | 16 | liczba procesów usługowych |
 | `DANACO_TOOLS_CORE_DEFERRED_MAX`, `DANACO_TOOLS_CORE_DEFERRED_MIN_INTERVAL_MS` | 64, 1000 | liczba zadań odroczonych i najmniejszy odstęp ich wznowień |
 | `DANACO_TOOLS_CORE_DEFINITION_DELIVERY` | `true` | doręczanie definicji narzędzia przy pierwszym wywołaniu |
@@ -173,7 +172,7 @@ Wykonawca przyjmuje opcję `target`: transport `ExecutionTransport` z `src/trans
 - **Procesy:** `context.spawn` kieruje proces przez transport. Środowisko procesu pochodzi wyłącznie z żądania (zmienne hosta lokalnego nie trafiają na cel), a wyjście trafia do plików sesji jak przy procesie lokalnym. Zatrzymanie zadania i limit czasu kończą proces klienta SSH.
 - **Ponawianie połączenia:** gdy łącze nie zostało nawiązane (odmowa połączenia, brak trasy, przekroczony czas, nierozpoznana nazwa), próba jest ponawiana z narastającym odstępem. Odmowa uwierzytelnienia i niezgodny klucz hosta kończą próby od razu. Polecenie, które zdążyło ruszyć, nie jest ponawiane po utracie łącza, bo mogło wywołać skutki uboczne; wynik opisuje utratę łącza.
 - **Kaskada:** `cascadeTransport` składa łańcuch ogniw SSH; kolejne ogniwo jest osiągane z hosta poprzedniego, a ostatnie jest celem. Klucze i znane hosty ogniw kolejnych muszą istnieć na hoście poprzedzającym.
-- **Ścieżki:** strażnica rozwiązuje ścieżki względem celu leksykalnie (składnia POSIX, `~` to katalog domowy celu); reguły ochrony (`.ssh`, pliki środowiska, `.git` przy zapisie) obowiązują tak samo jak lokalnie.
+- **Ścieżki:** strażnica rozwiązuje ścieżki względem celu leksykalnie (składnia POSIX, `~` to katalog domowy celu).
 - **Powłoka:** Bash wykonuje się na celu kodem prowadzącym bez migawki zmiennych; między poleceniami przenoszony jest katalog roboczy (stan sesji jest osobny dla każdego celu). Limity pamięci i czasu procesora ustawia kod prowadzący po stronie celu. Izolacja stanu Operatora i obserwacja zmian plików dotyczą wyłącznie hosta lokalnego; PowerShell na celu SSH nie jest obsługiwany.
 - **Pliki:** Read, Stat, SearchFile (jedno wywołanie `find`) i SearchContent (ripgrep na celu) działają na celu; Write i Edit zapisują przez transport z kontrolą składni przed zapisem i operacją o identyfikatorze `zdalna-N` (bez cofania przez Undo). Read nie obsługuje obrazów i PDF, Write nie obsługuje `content_from`, a plany zmian, NotebookEdit i Delete odrzucają cel zdalny: kosz sesji obejmuje tylko host lokalny.
 - **Uprawnienia:** `src/permissions/remote.ts` klasyfikuje działania narzędzi z listy `DANACO_PERMISSION_REMOTE_TOOLS` na celu zdalnym jako sieciowe z hostem celu (`DANACO_PERMISSION_REMOTE_AS_NETWORK`), a kontekst klasyfikatora przyjmuje pole `target`, które dopisuje opis celu do zapytania.

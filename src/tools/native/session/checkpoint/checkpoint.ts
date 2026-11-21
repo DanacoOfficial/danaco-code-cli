@@ -236,7 +236,7 @@ async function settings(input: Input, context: ToolContext): Promise<ToolResult>
 const sessionCheckpoint = defineCommandTool({
   name: TOOL,
   description:
-    "Punkty kontrolne sesji: stan plików zmienionych w sesji we wszystkich korzeniach przestrzeni roboczej (także nieśledzonych, utworzonych i usuniętych) oraz pustych katalogów, bez git. Punkt nie obejmuje katalogów i plików o nazwach z wykazu wykluczeń (domyślnie node_modules, .venv, venv, __pycache__, .cache, dist, build, target, .next) ani ścieżek chronionych; wynik podaje ich liczbę jako stan nieodtwarzany. Punkt powstaje samoczynnie po każdej turze albo na żądanie z etykietą. Przywrócenie przebiega w dwóch krokach: podgląd z identyfikatorem planu, potem wykonanie; przed zmianą powstaje punkt bezpieczeństwa, więc przywrócenie da się cofnąć. Wynik jest doręczany samoczynnie.",
+    "Punkty kontrolne sesji: stan plików zmienionych w sesji we wszystkich korzeniach przestrzeni roboczej (także nieśledzonych, utworzonych i usuniętych) oraz pustych katalogów, bez git. Punkt nie obejmuje katalogów i plików o nazwach z wykazu wykluczeń (domyślnie node_modules, .venv, venv, __pycache__, .cache, dist, build, target, .next) ani wpisów nieczytelnych; wynik podaje ich liczbę jako stan nieodtwarzany. Punkt powstaje samoczynnie po każdej turze albo na żądanie z etykietą. Przywrócenie przebiega w dwóch krokach: podgląd z identyfikatorem planu, potem wykonanie; przed zmianą powstaje punkt bezpieczeństwa, więc przywrócenie da się cofnąć. Wynik jest doręczany samoczynnie.",
   sideEffects: "write",
   parameter: "action",
   defaultCommand: "list",

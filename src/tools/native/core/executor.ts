@@ -46,7 +46,7 @@ import { DefinitionLoader } from "./definitions.ts";
 import { statusText, timerText } from "./delivery.ts";
 import type { DefinitionEvent, DeliveryChannel, DeliveryEvent, NoticeEvent, OperatorMessage, Receipt, ResultEvent } from "./delivery.ts";
 import { Guard } from "./guard.ts";
-import type { SecretsGuard, WorkspaceGate } from "./guard.ts";
+import type { WorkspaceGate } from "./guard.ts";
 import { mask, maskResult, maskValue } from "./mask.ts";
 import { MetricsLog } from "./metrics.ts";
 import type { MetricsSummary } from "./metrics.ts";
@@ -76,7 +76,6 @@ interface ExecutorOptions {
   permission?: (request: PermissionRequest) => Promise<PermissionDecision>;
   /** Wąskie interfejsy innych programów udostępniane narzędziom przez `context.service`. */
   services?: Record<string, unknown>;
-  secrets?: SecretsGuard | null;
   /** Znacznik zlecającego (instancji Code CLI); rozstrzyga, czyje zadania utracone są własne. */
   origin?: string;
   /** Ścieżki bezwzględne stanu Operatora przesłaniane procesom izolowanym; obszary `seal` i wyników Operatora są dołączane zawsze. */
@@ -735,7 +734,7 @@ class Executor {
       settings: this.settings,
       session: this.session,
       call: { id: record.id, tool: tool.name, command: record.command, role: record.role, actor: record.actor },
-      guard: new Guard({ env: this.#options.env, cwd, settings: this.settings, tool: tool.name, audit, workspace: binding.remote ? null : (this.#options.workspace?.({ session: this.session, env: this.#options.env, cwd }) ?? null), secrets: this.#options.secrets ?? null, remote: binding.remote ? { home: binding.home } : null }),
+      guard: new Guard({ env: this.#options.env, cwd, settings: this.settings, tool: tool.name, audit, workspace: binding.remote ? null : (this.#options.workspace?.({ session: this.session, env: this.#options.env, cwd }) ?? null), remote: binding.remote ? { home: binding.home } : null }),
       work: this.#control(),
       processes: this.#services.view(by),
       deferred: this.#deferred.view(by),

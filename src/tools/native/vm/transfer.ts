@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Moduł: przesył plików między hostem Code CLI a maszynami wirtualnymi.
-// Odpowiedzialność: moduł planuje i przeprowadza wysyłkę katalogu z pominięciem plików chronionych,
+// Odpowiedzialność: moduł planuje i przeprowadza wysyłkę katalogu z pominięciem plików
 // niepasujących do wzorców oraz niezmienionych, klasyfikuje pliki pobrane względem katalogu docelowego
 // i poprzedniego pobrania, zapisuje je z zabezpieczeniem konfliktów migawką oraz składa podsumowania.
 // Zależności: moduł korzysta z funkcji systemu plików środowiska wykonawczego, z funkcji formatDuration
@@ -36,18 +36,16 @@ function totalBytes(entries: readonly FileEntry[]): number {
 interface UploadPlan {
   selected: FileEntry[];
   changed: FileEntry[];
-  hidden: number;
   filtered: boolean;
 }
 
-/** Wybiera pliki do wysłania: bez chronionych, po wzorcach i `.gitignore`, a przyrostowo tylko o zmienionym znaczniku. */
+/** Wybiera pliki do wysłania: po wzorcach i `.gitignore`, a przyrostowo tylko o zmienionym znaczniku. */
 function planUpload(call: Call, source: string): UploadPlan {
   const exclude = [...listOf(call.input, "exclude"), ...(flagOf(call.input, "gitignore") ? gitignorePatterns(source) : [])];
   const selection = { include: listOf(call.input, "include"), exclude };
-  const skipped = { hidden: 0, rejected: 0 };
+  const skipped = { rejected: 0 };
   const accept = (path: string): boolean => {
-    if (call.context.guard.isProtected(join(source, path))) skipped.hidden += 1;
-    else if (selectFiles([path], selection).length === 0) skipped.rejected += 1;
+    if (selectFiles([path], selection).length === 0) skipped.rejected += 1;
     else return true;
     return false;
   };
@@ -55,7 +53,7 @@ function planUpload(call: Call, source: string): UploadPlan {
   const selected = chosen.map((path) => describeFile(source, path));
   const sent = flagOf(call.input, "replace") ? {} : (findMachine(call.context, call.pool, call.vmSession, profileOf(call))?.uploaded ?? {});
   const changed = selected.filter((entry) => sent[entry.path] !== entry.mark);
-  return { selected, changed, hidden: skipped.hidden, filtered: skipped.hidden + skipped.rejected > 0 };
+  return { selected, changed, filtered: skipped.rejected > 0 };
 }
 
 /** Katalog przekazywany backendowi: źródło w całości albo katalog sesji z samymi plikami do wysłania. */
@@ -66,7 +64,7 @@ function stageUpload(call: Call, source: string, plan: UploadPlan): { directory:
   return { directory, staged: true };
 }
 
-/** Katalog serwera do wysłania; brak katalogu albo ścieżka chroniona są błędem. */
+/** Katalog serwera do wysłania; brak katalogu jest błędem. */
 function uploadSource(call: Call, sourceValue: string, field = "source_dir"): string {
   const source = serverPath(call.context, "read", sourceValue, field);
   if (!statSync(source, { throwIfNoEntry: false })?.isDirectory()) throw invalid("Katalog do wysłania nie istnieje albo nie jest katalogiem: " + source + ".");
@@ -88,7 +86,7 @@ async function uploadDirectory(call: Call, sourceValue: string): Promise<ToolRes
     for (const entry of plan.changed) machine.uploaded[entry.path] = entry.mark;
   });
   const listing = call.context.session.write(AREA + "/uploads/" + call.context.call.id + ".txt", plan.changed.map((entry) => entry.path + "\t" + entry.bytes).join("\n") + "\n");
-  const notes = [skipped > 0 ? "bez zmian " + skipped : "", plan.hidden > 0 ? "chronione pominięte " + plan.hidden : ""].filter((note) => note !== "");
+  const notes = [skipped > 0 ? "bez zmian " + skipped : ""].filter((note) => note !== "");
   const text = "wysłano " + plan.changed.length + " plików (" + sizeText(totalBytes(plan.changed)) + ") w " + formatDuration(result.durationMs) + (notes.length > 0 ? "; " + notes.join(", ") : "") + "; wykaz: " + listing;
   return { text, data: { files: plan.changed.length, bytes: totalBytes(plan.changed), unchanged: skipped, listing } };
 }
@@ -106,7 +104,7 @@ async function toolUpload(call: Call): Promise<ToolResult> {
 interface Incoming {
   entry: FileEntry;
   target: string;
-  state: "new" | "same" | "conflict" | "protected" | "old";
+  state: "new" | "same" | "conflict" | "old";
 }
 
 /** Klasyfikuje pobrane pliki względem katalogu docelowego i poprzedniego pobrania. */
@@ -115,7 +113,6 @@ function classifyIncoming(call: Call, staging: string, target: string, newerOnly
   return walkFiles(staging, call.settings.numbers.UPLOAD_MAX_FILES).map((path) => {
     const entry = describeFile(staging, path);
     const destination = join(target, path);
-    if (call.context.guard.isProtected(destination)) return { entry, target: destination, state: "protected" };
     if (newerOnly && fetched[path] === entry.mark) return { entry, target: destination, state: "old" };
     if (!fileExists(destination)) return { entry, target: destination, state: "new" };
     const same = shortHash(readFileSync(destination)) === entry.mark.split(":")[1];
@@ -161,7 +158,6 @@ function getSummary(target: string, items: readonly Incoming[], operation: strin
     countOf(items, "conflict") > 0 ? "nadpisano " + countOf(items, "conflict") + " (" + operation + ")" : "",
     countOf(items, "same") > 0 ? "identyczne " + countOf(items, "same") : "",
     countOf(items, "old") > 0 ? "bez zmian od poprzedniego pobrania " + countOf(items, "old") : "",
-    countOf(items, "protected") > 0 ? "chronione pominięte " + countOf(items, "protected") : "",
     skippedByMachine === "" ? "" : "pominięte przez maszynę: " + skippedByMachine,
   ].filter((note) => note !== "");
   const head = "pobrano " + written.length + " plików (" + sizeText(totalBytes(written.map((item) => item.entry))) + ") do " + target + (notes.length > 0 ? "; " + notes.join(", ") : "");
@@ -183,11 +179,11 @@ async function fetchPaths(call: Call, paths: readonly string[], targetValue: str
     if (conflicts.length > 0 && !options.replace) return conflictAlarm(target, conflicts);
     const operationId = storeIncoming(call, staging, items);
     updateCallMachine(call, (machine) => {
-      for (const item of items) if (item.state !== "protected") machine.fetched[item.entry.path] = item.entry.mark;
+      for (const item of items) machine.fetched[item.entry.path] = item.entry.mark;
     });
     const response = parseJson(result.stdout);
     const skipped = isRecord(response) && Array.isArray(response["pominiete"]) ? response["pominiete"].map(String).join(", ") : "";
-    return { text: getSummary(target, items, operationId, skipped), data: { target, files: items.filter((item) => item.state !== "protected").map((item) => item.entry.path), operation: operationId } };
+    return { text: getSummary(target, items, operationId, skipped), data: { target, files: items.map((item) => item.entry.path), operation: operationId } };
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

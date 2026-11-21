@@ -214,24 +214,9 @@ interface WorkControl {
   stop(id: string, reason?: string): StopOutcome;
 }
 
-/** Opis reguł strażnicy do pokazania Operatorowi; bez wartości sekretów. */
-interface GuardRules {
-  roots: string[];
-  segments: string[];
-  names: string[];
-  trees: string[];
-  prefixes: string[];
-  repositorySegments: string[];
-  external: boolean;
-}
-
-/** Strażnica ścieżek udostępniana narzędziom: reguły ochrony, sprawdzenie operacji, rozstrzygnięcie ochrony oraz podział i wykluczenia ścieżek. */
+/** Strażnica ścieżek udostępniana narzędziom: sprawdzenie operacji ze ścieżką. */
 interface PathGuard {
-  rules(): GuardRules;
   check(op: string, path: unknown, cwd?: string): string;
-  isProtected(path: unknown, cwd?: string): boolean;
-  partition(paths: Iterable<string>, cwd?: string): [string[], number];
-  exclusionGlobs(root: string): string[];
 }
 
 /** Dostęp do katalogu sesji: katalog, identyfikator oraz operacje tworzenia obszaru, rozwiązywania ścieżki i zapisu. */
@@ -752,7 +737,6 @@ export type {
   CallRole,
   ToolResult,
   SpawnHandle,
-  GuardRules,
   ServiceCapture,
   ServiceProcessRequest,
   ServiceProcessState,

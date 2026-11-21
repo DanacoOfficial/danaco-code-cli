@@ -186,7 +186,6 @@ function findInstructions(context: ToolContext, root: string, files: readonly st
   const found: ProfileInstruction[] = [];
   for (const path of wanted.sort((left, right) => instructionRank(left) - instructionRank(right) || left.split("/").length - right.split("/").length || left.localeCompare(right))) {
     const absolute = join(root, path);
-    if (context.guard.isProtected(absolute)) continue;
     try {
       const data = readFileSync(absolute);
       found.push({ path, bytes: data.length, title: headingOf(data.subarray(0, TITLE_BYTES).toString("utf8")) });
@@ -215,13 +214,12 @@ function recentByMtime(root: string, files: readonly string[], since: number): {
 /** Pliki blokad zależności i pliki wytwarzane: zmieniają się często, ale nie są miejscem pracy nad kodem. */
 const CHURN_NOISE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|go\.sum|poetry\.lock|uv\.lock|Pipfile\.lock|composer\.lock|Gemfile\.lock|flake\.lock)$|\.(?:min\.js|min\.css|map|snap)$/;
 
-/** Zmiany niezatwierdzone repozytorium pod korzeniem, bez ścieżek chronionych; `null` poza repozytorium git. */
+/** Zmiany niezatwierdzone repozytorium pod korzeniem; `null` poza repozytorium git. */
 async function findUncommitted(context: ToolContext, root: string): Promise<string[] | null> {
   const status = await git(context, root, ["status", "--porcelain", "--", "."]);
   if (status === null) return null;
   const prefix = ((await git(context, root, ["rev-parse", "--show-prefix"])) ?? "").trim();
-  const paths = status.split("\n").filter((line) => line.length > 3).map((line) => line.slice(3).replace(/^.* -> /, "")).map((path) => (path.startsWith(prefix) ? path.slice(prefix.length) : path));
-  return paths.filter((path) => !context.guard.isProtected(join(root, path)));
+  return status.split("\n").filter((line) => line.length > 3).map((line) => line.slice(3).replace(/^.* -> /, "")).map((path) => (path.startsWith(prefix) ? path.slice(prefix.length) : path));
 }
 
 /** Ogniska zmian: pliki najczęściej zmieniane w historii git z ostatnich dni (bez plików blokad i wytwarzanych) oraz zmiany niezatwierdzone; bez repozytorium pliki ostatnio modyfikowane. */

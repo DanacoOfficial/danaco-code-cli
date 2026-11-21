@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 |---|---|---|---|
 | `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: 1–100 znaków spośród liter, cyfr, `.`, `_`, `@`, `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI, więc wywołania bez tego pola trafiają do tej samej maszyny. |
-| `upload_dir` | string | nie | Katalog na serwerze (do 4096 znaków) wysyłany do katalogu pracy maszyny od razu po starcie; wysyłka pomija pliki chronione. Domyślnie brak. |
+| `upload_dir` | string | nie | Katalog na serwerze (do 4096 znaków) wysyłany do katalogu pracy maszyny od razu po starcie. Domyślnie brak. |
 | `ttl_min` | integer | nie | Minuty bezczynności, po których sesja jest zatrzymywana samoczynnie; schemat przyjmuje 1–1440, limit Operatora wynosi domyślnie 240. Bezczynność przerywa każda operacja na maszynie poza odczytem opisu i stanu. Domyślnie brak: bez samoczynnego zatrzymania. |
 | `get_on_stop` | array<string> | nie | Do 100 ścieżek względem katalogu pracy maszyny pobieranych do `target_dir` przed samoczynnym zatrzymaniem; wymaga `ttl_min` i `target_dir`. Domyślnie brak. |
 | `target_dir` | string | nie | Katalog docelowy na serwerze dla `get_on_stop`. Domyślnie brak. |
@@ -85,7 +85,7 @@ Wywołanie dla sesji już działającej, z wysyłką katalogu:
 ```text
 gotowa: linux/abcd1234 po 800 ms, samoczynne zatrzymanie po 30 min bezczynności
 gniazdo 2, katalog pracy /home/danaco/praca, sesja już działała — bez ponownego startu z wzorca
-wysłano 3 plików (37 B) w 2.3 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-19.txt
+wysłano 3 plików (37 B) w 2.3 s; wykaz: $DANACO_SESSION/native/vm/uploads/work-19.txt
 ```
 
 Pobranie przed samoczynnym zatrzymaniem bez wymaganych pól:

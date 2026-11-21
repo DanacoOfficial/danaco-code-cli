@@ -131,7 +131,6 @@ forma cloud dostępna: wywołaj VmDesignStudioScreenshot ponownie z form="cloud"
 - `…; obraz odniesienia nieczytelny` — ścieżka z `diff_since` nie istnieje; `…; porównanie niedostępne dla tego wariantu PNG` — obraz nie jest 8-bitowym PNG bez przeplotu.
 - `ERR unsupported_image: Pola region i scale wymagają obrazu PNG 8-bitowego bez przeplotu.` — plik został zapisany bez zmian; pomiń `region` i `scale`.
 - `…; obraz ponad limit załącznika` — `attach` pominięty, bo plik przekracza 3 000 000 bajtów; zmniejsz obraz przez `scale` albo `region`.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `path` w obszarze chronionym.
 - `zrzut: klient nie zapisał pliku …` albo `EXIT 1 …` — brak sesji albo ekranu; sprawdź `VmDesignStudioStatus`.
 - Sam wiersz wyniku nie pokazuje treści ekranu: obraz obejrzyj przez `Read`; wynik pracy oceniaj arkuszem `VmDesignStudioSheet`.
 

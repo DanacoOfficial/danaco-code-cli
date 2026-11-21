@@ -227,7 +227,7 @@ test("opis celu: lokalny oraz SSH z kontem i portem", () => {
 });
 
 function guard(remote: boolean): Guard {
-  return new Guard({ env: { HOME: "/home/lokalne" }, cwd: remote ? "/srv/praca" : "/tmp", settings: { protectedPaths: "", pathHashLength: 8 }, remote: remote ? { home: HOME } : null });
+  return new Guard({ env: { HOME: "/home/lokalne" }, cwd: remote ? "/srv/praca" : "/tmp", settings: { pathHashLength: 8 }, remote: remote ? { home: HOME } : null });
 }
 
 test("strażnica celu zdalnego: tylda rozwija się do katalogu domowego celu, a ścieżki względne do katalogu celu", () => {
@@ -235,17 +235,4 @@ test("strażnica celu zdalnego: tylda rozwija się do katalogu domowego celu, a 
   expect(remote.check("read", "~/notatki.txt", "/srv/praca")).toBe(HOME + "/notatki.txt");
   expect(remote.check("read", "src/a.ts", "/srv/praca")).toBe("/srv/praca/src/a.ts");
   expect(remote.check("read", "../inne/b.ts", "/srv/praca")).toBe("/srv/inne/b.ts");
-});
-
-test("strażnica celu zdalnego: klucze SSH i pliki środowiska celu są chronione tak jak lokalnie", () => {
-  const remote = guard(true);
-  expect(() => remote.check("read", "~/.ssh/id_ed25519", "/srv/praca")).toThrow();
-  expect(() => remote.check("read", "/srv/praca/.env", "/srv/praca")).toThrow();
-  expect(() => remote.check("write", "/srv/praca/.git/config", "/srv/praca")).toThrow();
-  expect(remote.isProtected("~/.aws/credentials")).toBe(true);
-  expect(remote.isProtected("/srv/praca/src/a.ts")).toBe(false);
-});
-
-test("strażnica celu zdalnego: wzorce wykluczeń dla ripgrep obejmują człony chronione", () => {
-  expect(guard(true).exclusionGlobs("/srv/praca")).toContain("!**/.ssh/**");
 });

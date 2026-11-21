@@ -43,7 +43,7 @@ interface RestoreResult {
 
 const OUTSIDE_SHOWN = 5;
 
-/** Wiersz o stanie poza punktem: nazwy wykluczone i ścieżki chronione nie są zapisywane ani odtwarzane. */
+/** Wiersz o stanie poza punktem: nazwy wykluczone i wpisy nieczytelne nie są zapisywane ani odtwarzane. */
 function outsideText(outside: Outside): string {
   if (outside.excluded.length + outside.protected === 0) return "";
   const rest = outside.excluded.length > OUTSIDE_SHOWN ? ", …" : "";

@@ -123,7 +123,7 @@ fix 1
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`), co odpowiada kilkunastu wierszom rewizji; wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik zawsze leży w `$DANACO_SESSION/native/results/work-N.txt`. Zamiast podnosić limit, zawężaj historię filtrami albo użyj `verbosity: "quiet"`.
 - Narzędzie wyłącznie czyta: nie zmienia plików, indeksu ani gałęzi, więc nie ma podglądu zmiany ani cofania.
 - Odczyt nie wykonuje kodu z repozytorium; polecenie git ma limit czasu 30 s.
-- Filtry treści `pickaxe` i `regex` pomijają pliki z poświadczeniami i ścieżki chronione, aby wynik nie zdradzał ich zawartości.
+- Filtry treści `pickaxe` i `regex` pomijają pliki z poświadczeniami, aby wynik nie zdradzał ich zawartości.
 - Repozytorium bez rewizji oraz filtr bez trafień dają wynik `brak rewizji`, nie błąd.
 
 ## Pułapki i typowe błędy

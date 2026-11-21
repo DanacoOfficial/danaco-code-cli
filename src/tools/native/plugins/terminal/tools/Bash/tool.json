@@ -1,7 +1,7 @@
 {
   "name": "Bash",
   "plugin": "terminal",
-  "short": "Wykonuje polecenie bash na hoście sesji w tle i zwraca kod wyjścia oraz skrócone wyjście; katalog, zmienne i funkcje trwają między wywołaniami. Użyj do budowania, testów, instalacji i programów bez własnego narzędzia. Odrzuca polecenia czekające, interaktywne oraz masową edycję i usuwanie plików (do tego Edit i Delete); wyjście śledzi Monitor.",
+  "short": "Wykonuje polecenie bash na hoście sesji w tle i zwraca kod wyjścia oraz skrócone wyjście; katalog, zmienne i funkcje trwają między wywołaniami. Użyj do budowania, testów, instalacji i programów bez własnego narzędzia. Odrzuca polecenia czekające i interaktywne; wyjście śledzi Monitor.",
   "program": {
     "key": "terminal",
     "directory": "terminal"

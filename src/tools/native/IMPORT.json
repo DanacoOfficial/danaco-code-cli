@@ -5299,11 +5299,6 @@
       "bytes": 10679
     },
     {
-      "path": "terminal/reach.ts",
-      "sha256": "9eb6fd3386a35e8378f133d67ccc0b14e6e6d6016c639eb2e90821eefb77f37b",
-      "bytes": 3685
-    },
-    {
       "path": "terminal/readonly.ts",
       "sha256": "ea11621ee2645302c5f560b880a8f37224cbff7e6a627ebae3d97db492d4e8ca",
       "bytes": 8555

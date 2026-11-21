@@ -37,7 +37,7 @@ interface ManifestFacts {
   entryPoints: ProfileEntry[];
 }
 
-/** Dostęp do plików projektu przez ścieżki względne; `read` zwraca `null` dla pliku niedostępnego albo chronionego. */
+/** Dostęp do plików projektu przez ścieżki względne; `read` zwraca `null` dla pliku niedostępnego. */
 interface ProjectReader {
   has(relative: string): boolean;
   read(relative: string): string | null;

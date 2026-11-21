@@ -118,8 +118,8 @@ async function semanticPlans(context: ToolContext, service: LanguageService, fil
 /** Pliki zawierające nazwę: wykaz z programu `rg`, a bez niego z przejścia po katalogach. */
 async function candidatePaths(context: ToolContext, name: string, root: string, file: string): Promise<string[]> {
   const listed = await candidateFiles(name, [root], contextRunner(context));
-  const paths = listed ?? findReferences({ name, roots: [root], guard: context.guard, limit: 5000 }).references.map((reference) => reference.path);
-  return [...new Set([file, ...context.guard.partition(paths, context.cwd)[0]])];
+  const paths = listed ?? findReferences({ name, roots: [root], limit: 5000 }).references.map((reference) => reference.path);
+  return [...new Set([file, ...paths])];
 }
 
 function regionPlans(paths: readonly string[], file: string, oldName: string, newName: string, regions: ReadonlySet<RegionKind>, member = true): FilePlan[] {
@@ -272,7 +272,7 @@ function replacedLines(prepared: readonly Prepared[], oldName: string): Map<stri
 /** Kontrola kompletności: odwołania do starej nazwy pozostające po zmianie (kod, importy, konfiguracja, dokumentacja, testy, nazwy plików). */
 async function leftoverReport(context: ToolContext, payload: Pick<RenamePayload, "oldName" | "root">, replaced: Map<string, Set<number>> | null): Promise<ReferenceReport> {
   const candidates = await candidateFiles(payload.oldName, [payload.root], contextRunner(context));
-  const request = { name: payload.oldName, roots: [payload.root], guard: context.guard };
+  const request = { name: payload.oldName, roots: [payload.root] };
   const report = findReferences(candidates === null ? request : { ...request, candidates });
   if (replaced === null) return report;
   const references = report.references.filter((reference) => replaced.get(reference.path)?.has(reference.line) !== true);
