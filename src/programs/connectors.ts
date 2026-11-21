@@ -17,7 +17,7 @@
 import { readFileSync } from "node:fs";
 import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
-import type { JsonSchemaObject, ToolDefinition, ToolRegistry } from "../tools/tool.ts";
+import type { JsonSchemaObject, ToolDefinition, ToolRegistry, ToolResult } from "../tools/tool.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import { err, systemClock } from "../shared/index.ts";
 import type { Clock, Result } from "../shared/index.ts";
@@ -39,6 +39,9 @@ import { createConnectorAuth, withConnectorAuth } from "./oauth-connector.ts";
 import type { ConnectorAuth, ConnectorOAuthOptions } from "./oauth-connector.ts";
 import { readOAuthConfig } from "./oauth.ts";
 import type { OAuthError, OAuthToken } from "./oauth.ts";
+import { environmentCredential, withUserCredential } from "./danaco-credential.ts";
+import { DANACO_SERVER_NAME, decorateDanacoTool, describeDanacoFailure, planDanacoServer } from "./danaco-server.ts";
+import type { DanacoServerOptions } from "./danaco-server.ts";
 import { resourceTools } from "./resources.ts";
 import type { McpClientProvider } from "./resources.ts";
 import { listAllPrompts, promptCommands } from "./prompts.ts";
@@ -58,7 +61,7 @@ import type {
   TransportSpec,
 } from "./transport-types.ts";
 
-/** Opis narzędzia serwera wejścia i wyjścia standardowego: nazwa oraz opcjonalny opis, schemat wejścia i adnotacje. */
+/** Ten opis zawiera nazwę narzędzia serwera wejścia i wyjścia standardowego oraz opcjonalny opis, schemat wejścia i adnotacje. */
 interface McpTool {
   name: string;
   description?: string;
@@ -66,7 +69,7 @@ interface McpTool {
   annotations?: { readOnlyHint?: boolean; title?: string };
 }
 
-/** Blok treści wyniku narzędzia: rodzaj oraz opcjonalny tekst, identyfikator URI i nazwa. */
+/** Ten blok treści wyniku narzędzia zawiera rodzaj oraz opcjonalny tekst, identyfikator URI i nazwę. */
 interface McpContent {
   type: string;
   text?: string;
@@ -74,7 +77,7 @@ interface McpContent {
   name?: string;
 }
 
-/** Stan jednego serwera dla widoku `/mcp`: nazwa, rodzaj transportu i tekstowy stan połączenia. */
+/** Ten stan jednego serwera trafia do widoku `/mcp` i zawiera nazwę, rodzaj transportu oraz tekstowy stan połączenia. */
 interface ProgramServerStatus {
   name: string;
   kind: string;
@@ -83,12 +86,13 @@ interface ProgramServerStatus {
 }
 
 /**
- * Wynik połączenia: zarejestrowane narzędzia, błędy serwerów według nazwy, stan serwerów, polecenia
- * z promptów serwera, dostawca klientów dla narzędzi zasobów, oczekiwanie na odświeżenia, ponowne
- * pobranie wykazu narzędzi i zamknięcie połączeń.
+ * Ten wynik połączenia zawiera zarejestrowane narzędzia, komunikaty startowe dla użytkownika, błędy
+ * serwerów według nazwy, stan serwerów, polecenia z promptów serwera, dostawcę klientów dla narzędzi
+ * zasobów, oczekiwanie na odświeżenia, ponowne pobranie wykazu narzędzi i zamknięcie połączeń.
  */
 interface ProgramConnectors {
   tools: string[];
+  notices: string[];
   failures: Record<string, string>;
   servers: ProgramServerStatus[];
   promptCommands: PromptCommand[];
@@ -102,9 +106,10 @@ interface ProgramConnectors {
 }
 
 /**
- * Opcje połączenia: katalog roboczy, serwery pluginów, zgoda operatora na żądania serwera, dostawca
- * katalogów roboczych, porty próbkowania i elicitacji, port sieciowy, zegar oraz rejestr serwerów
- * działających w tym samym procesie. Zależności transportu są przekazywane przez integratora.
+ * Te opcje połączenia obejmują katalog roboczy, serwery pluginów, zgodę operatora na żądania serwera,
+ * dostawcę katalogów roboczych, porty próbkowania i elicytacji, port sieciowy, zegar, rejestr serwerów
+ * działających w tym samym procesie oraz opcje wbudowanego serwera programów Danaco. Zależności
+ * transportu przekazuje integrator.
  */
 interface ConnectOptions {
   cwd?: string;
@@ -117,6 +122,17 @@ interface ConnectOptions {
   clock?: Clock;
   inProcess?: InProcessRegistry;
   oauth?: ConnectorOAuthOptions;
+  danaco?: DanacoServerOptions;
+}
+
+/**
+ * To powiązanie dodaje serwerowi sieciowemu dodatkową obsługę: port sieciowy z uwierzytelnieniem,
+ * podmianę narzędzia po zbudowaniu oraz opis błędu połączenia.
+ */
+interface NetworkWiring {
+  network: NetworkPort;
+  decorate(tool: ToolDefinition, call: (name: string, input: Record<string, unknown>, signal: AbortSignal) => Promise<ToolResult>): ToolDefinition;
+  describeFailure(error: TransportError): string;
 }
 
 const OAUTH_KINDS: readonly string[] = ["http", "streamable-http", "sse", "ws"];
@@ -204,8 +220,19 @@ function programTool(server: string, tool: McpTool, connection: StdioMcpConnecti
   };
 }
 
-// Narzędzie serwera sieciowego woła klienta korelującego i zwraca wynik jako Result: błąd protokołu
-// albo zbyt duży wynik wraca jako wynik z oznaczeniem błędu, a nie jako wyjątek.
+// Wywołanie narzędzia serwera sieciowego woła klienta korelującego i zwraca wynik jako ToolResult: błąd
+// protokołu albo zbyt duży wynik wraca jako wynik z oznaczeniem błędu, a nie jako wyjątek.
+async function callNetworkTool(server: string, client: McpClient, tool: string, input: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
+  const result = await client.request("tools/call", { name: tool, arguments: input }, signal === undefined ? undefined : { signal });
+  if (!result.ok) {
+    const text = `MCP server ${server} call failed: ${result.error.message}`;
+    return { view: viewModel(markdown(text)), text, isError: true };
+  }
+  const record = isRecord(result.value) ? result.value : {};
+  const text = contentText(record["content"]);
+  return { view: viewModel(markdown(text)), text, isError: record["isError"] === true, ...(record["structuredContent"] !== undefined ? { data: record["structuredContent"] } : {}) };
+}
+
 function networkTool(server: string, spec: McpToolSpec, client: McpClient): ToolDefinition {
   const schema = { type: "object", properties: {}, ...spec.inputSchema } as unknown as JsonSchemaObject;
   return {
@@ -214,16 +241,7 @@ function networkTool(server: string, spec: McpToolSpec, client: McpClient): Tool
     description: spec.description ?? "",
     inputSchema: schema,
     sideEffects: spec.annotations?.readOnlyHint === true ? "read" : "exec",
-    async run(input) {
-      const result = await client.request("tools/call", { name: spec.name, arguments: input });
-      if (!result.ok) {
-        const text = `MCP server ${server} call failed: ${result.error.message}`;
-        return { view: viewModel(markdown(text)), text, isError: true };
-      }
-      const record = isRecord(result.value) ? result.value : {};
-      const text = contentText(record["content"]);
-      return { view: viewModel(markdown(text)), text, isError: record["isError"] === true, ...(record["structuredContent"] !== undefined ? { data: record["structuredContent"] } : {}) };
-    },
+    run: (input) => callNetworkTool(server, client, spec.name, input),
   };
 }
 
@@ -366,6 +384,8 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
   let refreshing: Promise<void> = Promise.resolve();
   const collected = collectSpecs(env, values.CONFIG, options);
   const failures: Record<string, string> = { ...collected.failures };
+  const notices: string[] = [];
+  const danacoPlan = collected.specs.has(DANACO_SERVER_NAME) ? undefined : await planDanacoServer(env, options.danaco?.credential ?? environmentCredential(env));
 
   const addTool = (definition: ToolDefinition): void => {
     if (registry.get(definition.name) === undefined && registry.register(definition).ok && !tools.includes(definition.name)) tools.push(definition.name);
@@ -395,9 +415,9 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
     }
   };
 
-  const connectNetwork = async (name: string, spec: TransportSpec): Promise<void> => {
-    let serverDeps = deps;
-    if (options.oauth !== undefined && "url" in spec && OAUTH_KINDS.includes(spec.kind)) {
+  const connectNetwork = async (name: string, spec: TransportSpec, wiring?: NetworkWiring): Promise<void> => {
+    let serverDeps = wiring === undefined ? deps : { ...deps, network: wiring.network };
+    if (wiring === undefined && options.oauth !== undefined && "url" in spec && OAUTH_KINDS.includes(spec.kind)) {
       const auth = createConnectorAuth(name, spec.url, { network: deps.network, clock: deps.clock, options: { ...options.oauth, config: options.oauth.config ?? readOAuthConfig(env) } });
       oauthByServer.set(name, auth);
       serverDeps = { ...deps, network: withConnectorAuth(deps.network, auth) };
@@ -415,19 +435,24 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
     networkClients.set(name, client);
     const initialized = await client.initialize();
     if (!initialized.ok) {
-      failures[name] = initialized.error.message;
+      const message = wiring === undefined ? initialized.error.message : wiring.describeFailure(initialized.error);
+      failures[name] = message;
       client.close();
       networkClients.delete(name);
-      servers.push({ name, kind: spec.kind, status: "failed", detail: initialized.error.message });
+      servers.push({ name, kind: spec.kind, status: "failed", detail: message });
       return;
     }
+    const toolOf = (tool: McpToolSpec): ToolDefinition => {
+      const definition = networkTool(name, tool, client);
+      return wiring === undefined ? definition : wiring.decorate(definition, (toolName, input, signal) => callNetworkTool(name, client, toolName, input, signal));
+    };
     const register = async (): Promise<void> => {
       let cursor: string | undefined;
       do {
         const listed = await client.request("tools/list", cursor !== undefined ? { cursor } : undefined);
         if (!listed.ok || !isRecord(listed.value)) break;
         const result = listed.value as unknown as ListToolsResult;
-        for (const tool of Array.isArray(result.tools) ? result.tools : []) if (isRecord(tool) && typeof tool["name"] === "string") addTool(networkTool(name, tool, client));
+        for (const tool of Array.isArray(result.tools) ? result.tools : []) if (isRecord(tool) && typeof tool["name"] === "string") addTool(toolOf(tool));
         cursor = typeof result.nextCursor === "string" ? result.nextCursor : undefined;
       } while (cursor !== undefined);
     };
@@ -453,17 +478,33 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
     servers.push({ name, kind, status: "failed", detail: message });
   };
 
-  await Promise.all(
-    [...collected.specs].map(([name, spec]) =>
-      spec.kind === "stdio" ? connectStdio(name, spec) : connectNetwork(name, spec).catch((error: unknown) => failNetwork(name, spec.kind, error)),
-    ),
+  const connections = [...collected.specs].map(([name, spec]) =>
+    spec.kind === "stdio" ? connectStdio(name, spec) : connectNetwork(name, spec).catch((error: unknown) => failNetwork(name, spec.kind, error)),
   );
+  if (danacoPlan?.status === "unavailable") {
+    notices.push(danacoPlan.message);
+    if (!danacoPlan.missingUrl) {
+      failures[DANACO_SERVER_NAME] = danacoPlan.message;
+      servers.push({ name: DANACO_SERVER_NAME, kind: "streamable-http", status: "failed", detail: danacoPlan.message });
+    }
+  }
+  if (danacoPlan?.status === "ready") {
+    const danacoOptions = options.danaco ?? {};
+    const wiring: NetworkWiring = {
+      network: withUserCredential(deps.network, danacoPlan.credential),
+      decorate: (tool, call) => decorateDanacoTool(tool, danacoPlan, call, danacoOptions),
+      describeFailure: describeDanacoFailure,
+    };
+    connections.push(connectNetwork(DANACO_SERVER_NAME, danacoPlan.spec, wiring).catch((error: unknown) => failNetwork(DANACO_SERVER_NAME, danacoPlan.spec.kind, error)));
+  }
+  await Promise.all(connections);
 
   const provider: McpClientProvider = { serverNames: () => [...networkClients.keys()], getClient: (name) => networkClients.get(name) };
   if (networkClients.size > 0) for (const tool of resourceTools(provider)) if (registry.get(tool.name) === undefined) registry.register(tool);
   tools.sort();
   return {
     tools,
+    notices,
     failures,
     servers,
     promptCommands: promptList,

@@ -4145,6 +4145,30 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_PROGRAMS_DANACO_MCP_TRANSPORT",
+    kind: "string",
+    fallback: "streamable-http",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Rodzaj transportu wbudowanego serwera programów Danaco: streamable-http albo sse. Wartość streamable-http obowiązuje, gdy serwer udostępnia punkt dostępu zgodny z protokołem MCP w wariancie strumieniowym HTTP, a wartość sse wybiera starszy wariant ze strumieniem zdarzeń serwera. Inna wartość jest zgłaszana jako błąd konfiguracji wbudowanego serwera.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ połączenie z wbudowanym serwerem jest nawiązywane przy starcie sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_DANACO_MCP_URL",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Adres punktu dostępu serwera MCP Danaco, przez który model w każdej instalacji Code CLI korzysta z programów specjalistycznych Danaco. Połączenie jest wbudowane i nie wymaga wpisu w pliku .mcp.json; uwierzytelnia się poświadczeniem użytkownika Danaco, którego Code CLI używa wobec bramy (klucz dostępu albo poświadczenie sesji). Pliki wejściowe i wyniki uruchomień są przekazywane pod adresem files względem tego adresu. Pusta wartość oznacza brak punktu dostępu: sesja startuje bez programów Danaco i zgłasza brakujący parametr.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ połączenie z wbudowanym serwerem jest nawiązywane przy starcie sesji. Pusta wartość nie blokuje uruchomienia sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PROGRAMS_DENIED_SERVERS",
     kind: "list",
     fallback: [],

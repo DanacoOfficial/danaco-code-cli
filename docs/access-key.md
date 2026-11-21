@@ -20,6 +20,8 @@ interaktywnego ani odświeżania i jest odrębny od kluczy i tokenów dostawcy m
 - Klucz nie jest zapisywany w wierszu poleceń, w dziennikach ani w rejestrze kont.
 - Odpowiedź bramy 401 nie powoduje odświeżenia ani ponowienia żądania.
 - Zmiana klucza obowiązuje od następnej sesji.
+- Ten sam klucz uwierzytelnia wbudowane połączenie z programami Danaco przez serwer MCP (opis w
+  dokumencie `docs/mcp.md`), więc użytkownik nie loguje się osobno do tych programów.
 - Poprawny klucz jest jednym napisem z 1 do 512 drukowalnych znaków ASCII, bez spacji i bez
   podziałów wiersza.
 

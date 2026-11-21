@@ -17,6 +17,7 @@ import type { EnvSource } from "../config/index.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import { resolveAuth } from "../auth/sources.ts";
 import { createClient } from "../sdk/client.ts";
+import { resolveUserCredential } from "../auth/user-credential.ts";
 import { asEngineGateway, createGateway, isRemoteGateway } from "../gateway/remote-gateway.ts";
 import type { AccountRegistry, EngineGateway } from "../gateway/local/index.ts";
 import { AgentRegistry } from "../agents/registry.ts";
@@ -514,7 +515,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     pluginServers: registryMcp(pluginHost.registry(), options.cwd).servers,
     consent: denyConsent,
     roots: () => scopedRoots([options.cwd]),
+    // Wbudowany serwer programów Danaco używa poświadczenia użytkownika, którego Code CLI używa wobec bramy.
+    danaco: { credential: async () => (isRemoteGateway(gatewayHandle) ? gatewayHandle.credential : resolveUserCredential(sectorKeys, { home: () => home, env: options.env })) },
   });
+  for (const text of programs.notices) options.emit?.(viewModel(markdown(text), { source: "programs" }));
 
   // Narzędzia rejestru i łączników MCP działają na danych połączeń.
   const programsRuntime: McpToolsRuntime = {
