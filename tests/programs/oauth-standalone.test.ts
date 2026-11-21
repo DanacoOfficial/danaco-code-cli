@@ -31,7 +31,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const clock: Clock = { now: () => 1000, monotonicNow: () => 0, setTimeout: () => () => undefined };
 
-/** Zależności, z których żadna nie powinna zostać użyta przy niekompletnej konfiguracji serwera. */
+/** Funkcja zwraca zależności, z których żadna nie powinna zostać użyta przy niekompletnej konfiguracji serwera. */
 function untouchedDeps(calls: string[]): AuthorizeDeps {
   const network: NetworkPort = {
     fetch: async () => {
