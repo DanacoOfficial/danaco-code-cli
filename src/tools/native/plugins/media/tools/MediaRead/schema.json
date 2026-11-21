@@ -10,9 +10,10 @@
           "image",
           "audio",
           "video",
+          "enhance",
           "info"
         ],
-        "description": "Polecenie: ocr (tekst z obrazu, skanu albo stron PDF z pewnością i położeniem wierszy); image (opis obrazu: format, wymiary, metadane, tekst oraz opis od modelu sesji); audio (transkrypcja nagrania z sygnaturami czasu i rozpoznaniem języka); video (metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek i transkrypcja ścieżki dźwiękowej); info (typ pliku rozpoznany po treści i jego parametry). Domyślnie brak (wymagany)."
+        "description": "Polecenie: ocr (tekst z obrazu, skanu albo stron PDF z pewnością i położeniem wierszy); image (opis obrazu: format, wymiary, metadane, tekst oraz opis od modelu sesji); audio (transkrypcja nagrania z sygnaturami czasu i rozpoznaniem języka); video (metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek, opis klatek od modelu sesji i transkrypcja ścieżki dźwiękowej); enhance (naprawa i poprawa obrazu: prostowanie, odszumianie, wyrównanie tła, kontrast, wyostrzanie i powiększanie siecią Real-ESRGAN); info (typ pliku rozpoznany po treści i jego parametry). Domyślnie brak (wymagany)."
       },
       "file_path": {
         "type": "string",
@@ -26,12 +27,12 @@
       "languages": {
         "type": "array",
         "minItems": 1,
-        "maxItems": 4,
+        "maxItems": 6,
         "items": {
           "type": "string",
           "pattern": "^[a-z_]{2,12}$"
         },
-        "description": "Języki rozpoznawania w kodach trzyliterowych, np. pol, eng. Domyślnie pol i eng."
+        "description": "Języki rozpoznawania w kodach trzyliterowych: pol, eng, deu, fra, ukr, rus. Domyślnie wszystkie sześć; zawężenie do jednego pisma przyspiesza odczyt."
       },
       "layout": {
         "type": "string",
@@ -76,7 +77,7 @@
       },
       "describe": {
         "type": "boolean",
-        "description": "Przekazuje obraz modelowi sesji i dołącza jego opis. Domyślnie true."
+        "description": "Przekazuje obraz (polecenie image) albo klatki kluczowe (polecenie video) modelowi sesji i dołącza opis. Domyślnie true."
       },
       "question": {
         "type": "string",
@@ -117,6 +118,28 @@
       "transcribe": {
         "type": "boolean",
         "description": "Transkrybuje ścieżkę dźwiękową. Domyślnie true."
+      },
+      "operations": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": {
+          "type": "string",
+          "enum": [
+            "deskew",
+            "denoise",
+            "flatten",
+            "contrast",
+            "sharpen"
+          ]
+        },
+        "description": "Operacje do wykonania: deskew (prostowanie pochylenia), denoise (odszumianie), flatten (wyrównanie tła dokumentu), contrast (rozciągnięcie kontrastu), sharpen (wyostrzanie). Domyślnie deskew, denoise, contrast i sharpen."
+      },
+      "scale": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "description": "Współczynnik powiększenia; wartość większa od 1 włącza powiększanie siecią Real-ESRGAN. Domyślnie 1."
       },
       "max_chars": {
         "type": "integer",
@@ -176,7 +199,7 @@
         ]
       },
       "video": {
-        "description": "metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek i transkrypcja ścieżki dźwiękowej",
+        "description": "metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek, opis klatek od modelu sesji i transkrypcja ścieżki dźwiękowej",
         "required": [
           "file_path"
         ],
@@ -188,7 +211,20 @@
           "ocr",
           "interval_s",
           "max_frames",
-          "transcribe"
+          "transcribe",
+          "describe"
+        ]
+      },
+      "enhance": {
+        "description": "naprawa i poprawa obrazu: prostowanie, odszumianie, wyrównanie tła, kontrast, wyostrzanie i powiększanie siecią Real-ESRGAN",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "cache",
+          "operations",
+          "scale"
         ]
       },
       "info": {

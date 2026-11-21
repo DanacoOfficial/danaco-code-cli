@@ -35,6 +35,10 @@ interface AssetEntry {
   source: string;
   license: string;
   build: AssetBuild;
+  /** Pole zawiera skrót SHA-256 pliku pobieranego ze źródła, gdy zasób powstaje z niego przez budowę. */
+  sourceSha256?: string;
+  /** Pole zawiera skrót SHA-256 pliku konfiguracji głosu pobieranego obok modelu głosu. */
+  configSha256?: string;
 }
 
 /**

@@ -3,9 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { copyFileSync, appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { programsRoot } from "../../../../hooks/danaco/host-slots.ts";
+import { copyFileSync, appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { MANIFEST_PATH, fileDigest, loadManifest } from "../assets.ts";
 import type { AssetEntry, AssetManifest } from "../assets.ts";
 import { readMediaSettings } from "../settings.ts";
@@ -29,12 +28,58 @@ interface PrepareOptions {
   out(text: string): void;
 }
 
-/** Stała dotyczy: znacznik korzenia katalogu programów w ścieżce źródła zasobu w wykazie. */
-const PROGRAMS_TOKEN = "{programs}";
+/** Stała dotyczy: znacznik katalogu wykazu zasobów w ścieżce źródła zasobu w wykazie. */
+const HERE_TOKEN = "{here}";
 
-/** Ścieżka źródła zasobu: znacznik korzenia katalogu programów zastępuje `DANACO_PROGRAMS_ROOT` albo katalog domyślny. */
-function sourceOf(asset: AssetEntry, env: Record<string, string | undefined> = process.env): string {
-  return asset.source.split(PROGRAMS_TOKEN).join(programsRoot(env));
+/** Stała zawiera nazwę podkatalogu katalogu zasobów, w którym leżą pobrane pliki źródłowe. */
+const SOURCES_DIRECTORY = ".sources";
+
+/**
+ * Ścieżka źródła zasobu: znacznik katalogu wykazu zastępuje katalog pliku wykazu. Źródłem jest plik w repozytorium
+ * albo adres https oficjalnego źródła, z którego zasób jest pobierany i sprawdzany sumą SHA-256 z wykazu.
+ */
+function sourceOf(asset: AssetEntry, here: string = dirname(MANIFEST_PATH)): string {
+  return asset.source.split(HERE_TOKEN).join(here);
+}
+
+/** Sprawdza, czy źródło zasobu jest adresem https, z którego zasób należy pobrać. */
+function isRemote(source: string): boolean {
+  return source.startsWith("https://");
+}
+
+/** Pobiera plik ze źródła zdalnego, sprawdza jego skrót SHA-256 i zapisuje go jedną operacją zmiany nazwy; poprawny plik z poprzedniego przebiegu jest ponownie używany. */
+async function fetchVerified(url: string, destination: string, sha256: string): Promise<void> {
+  if (existsSync(destination) && (await fileDigest(destination)) === sha256) return;
+  mkdirSync(dirname(destination), { recursive: true });
+  const partial = destination + ".part";
+  const response = await fetch(url, { redirect: "follow" });
+  if (!response.ok) throw new Error("źródło " + url + " odpowiedziało kodem " + response.status);
+  await Bun.write(partial, response);
+  if ((await fileDigest(partial)) !== sha256) {
+    rmSync(partial, { force: true });
+    throw new Error("plik pobrany z " + url + " ma inny skrót SHA-256 niż wykaz zasobów");
+  }
+  renameSync(partial, destination);
+}
+
+/**
+ * Zwraca lokalną ścieżkę pliku źródłowego zasobu: plik z repozytorium albo plik pobrany z oficjalnego źródła do
+ * podkatalogu katalogu zasobów. Skrót pobieranego pliku pochodzi z pola `sha256` dla zasobu dołączanego bez zmian
+ * oraz z pola `sourceSha256` dla zasobu budowanego z pliku źródłowego; dla modelu głosu pobierany jest także plik
+ * konfiguracji o skrócie z pola `configSha256`.
+ */
+async function localSource(asset: AssetEntry, directory: string, here: string): Promise<string> {
+  const source = sourceOf(asset, here);
+  if (!isRemote(source)) return source;
+  const expected = asset.build === "link" ? asset.sha256 : asset.sourceSha256;
+  if (expected === undefined || expected === "") throw new Error("wykaz zasobów nie zawiera skrótu źródła zasobu " + asset.id);
+  const local = join(directory, SOURCES_DIRECTORY, asset.id + "-" + basename(new URL(source).pathname));
+  await fetchVerified(source, local, expected);
+  if (asset.build === "voice_model") {
+    if (asset.configSha256 === undefined) throw new Error("wykaz zasobów nie zawiera skrótu konfiguracji głosu " + asset.id);
+    await fetchVerified(source + ".json", local + ".json", asset.configSha256);
+  }
+  return local;
 }
 
 function voiceConfig(source: string): VoiceConfig {
@@ -42,10 +87,11 @@ function voiceConfig(source: string): VoiceConfig {
 }
 
 /** Tworzy plik zasobu obok celu i podmienia cel jedną operacją. */
-function build(asset: AssetEntry, target: string): void {
+async function build(asset: AssetEntry, target: string, directory: string, here: string): Promise<void> {
   const staged = target + ".part";
-  const source = sourceOf(asset);
+  const source = await localSource(asset, directory, here);
   mkdirSync(dirname(target), { recursive: true });
+  rmSync(staged, { force: true });
   if (asset.build === "link") {
     symlinkSync(source, staged);
   } else if (asset.build === "voice_model") {
@@ -61,8 +107,14 @@ async function prepareAsset(asset: AssetEntry, options: PrepareOptions): Promise
   const target = join(options.dir, asset.file);
   if (!existsSync(target)) {
     if (options.check) return "brak";
-    if (!existsSync(sourceOf(asset))) return "brak źródła " + sourceOf(asset);
-    build(asset, target);
+    const here = dirname(options.manifestPath);
+    const source = sourceOf(asset, here);
+    if (!isRemote(source) && !existsSync(source)) return "brak źródła " + source;
+    try {
+      await build(asset, target, options.dir, here);
+    } catch (error) {
+      return "błąd przygotowania: " + (error instanceof Error ? error.message : String(error));
+    }
   }
   const bytes = statSync(target).size;
   const digest = await fileDigest(target);
@@ -72,7 +124,7 @@ async function prepareAsset(asset: AssetEntry, options: PrepareOptions): Promise
     return "zapisano w wykazie";
   }
   if (bytes !== asset.bytes) return "zły rozmiar " + bytes + " zamiast " + asset.bytes;
-  return digest === asset.sha256 ? "zgodny" : "zły skrót SHA-256";
+  return digest === asset.sha256 ? "zgodny" : "zły skrót SHA-256 " + digest;
 }
 
 /** Przygotowuje i sprawdza katalog zasobów; zwraca liczbę zasobów niezgodnych. */
@@ -106,5 +158,5 @@ async function main(argv: readonly string[], out: (text: string) => void): Promi
 
 if (import.meta.main) process.exit(await main(process.argv.slice(2), (text) => void process.stdout.write(text + "\n")));
 
-export { USAGE, PROGRAMS_TOKEN, main, prepare, sourceOf };
+export { USAGE, HERE_TOKEN, SOURCES_DIRECTORY, main, prepare, sourceOf };
 export type { PrepareOptions };

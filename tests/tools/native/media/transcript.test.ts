@@ -1,0 +1,62 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Testy składania słów z jednostek modelu mowy oraz rozpoznawania języka transkrypcji w sześciu językach.
+
+import { describe, expect, test } from "bun:test";
+import { detectLanguage } from "../../../../src/tools/native/media/language.ts";
+import { tokensToWords } from "../../../../src/tools/native/media/transcript.ts";
+
+function tokens(parts: string[]): Array<{ text: string; startS: number; endS: number; confidence: number }> {
+  return parts.map((text, index) => ({ text, startS: index * 0.1, endS: index * 0.1 + 0.1, confidence: 0.9 }));
+}
+
+describe("składanie słów z jednostek modelu mowy", () => {
+  test("jednostka złożona z samego odstępu rozdziela słowo od następujących po niej cyfr", () => {
+    const words = tokensToWords(tokens([" od", " ", "1", "2", " do", " ", "1", "5", " mar", "ca"]), 0);
+    expect(words.map((word) => word.text)).toEqual(["od", "12", "do", "15", "marca"]);
+  });
+
+  test("jednostki bez odstępu są dołączane do bieżącego słowa, a pewność słowa jest najniższa z jednostek", () => {
+    const words = tokensToWords([{ text: " Bar", startS: 0, endS: 0.1, confidence: 0.9 }, { text: "dzo", startS: 0.1, endS: 0.2, confidence: 0.6 }], 5);
+    expect(words).toEqual([{ text: "Bardzo", startS: 5, endS: 5.2, confidence: 0.6 }]);
+  });
+
+  test("znak odstępu z modelu sentencepiece otwiera nowe słowo, a jednostki puste są pomijane", () => {
+    const words = tokensToWords(tokens(["▁Dzień", "▁dobry", "", "▁"]), 0);
+    expect(words.map((word) => word.text)).toEqual(["Dzień", "dobry"]);
+  });
+});
+
+describe("rozpoznawanie języka transkrypcji", () => {
+  const samples: Record<string, string> = {
+    pl: "Dzień dobry, tu Anna z biura podróży. Dzwonię w sprawie pana rezerwacji hotelu i to jest bardzo ważne.",
+    en: "Good morning, this is Anna from the travel agency and I am calling about the reservation for you.",
+    de: "Guten Morgen, hier spricht Anna vom Reisebüro und ich rufe wegen der Hotelreservierung an, die nicht fehlt.",
+    fr: "Bonjour, ici Anna de l'agence de voyage et je vous appelle pour la réservation qui est dans le dossier.",
+    ru: "Добрый день, это Анна из туристического агентства, и я звоню по поводу вашего бронирования гостиницы в Москве.",
+    uk: "Добрий день, це Анна з туристичного агентства, і я телефоную щодо вашого бронювання готелю в Києві.",
+  };
+
+  test.each(Object.entries(samples))("rozpoznaje język %s", (language, text) => {
+    expect(detectLanguage(text).language).toBe(language);
+  });
+
+  test("odróżnia ukraiński od rosyjskiego po literach, gdy słowa funkcyjne są wspólne", () => {
+    expect(detectLanguage("Це вже не те, що було, і я не знаю, як це було б").language).toBe("uk");
+    expect(detectLanguage("Это ещё не то, что было, и я не знаю, как это было бы").language).toBe("ru");
+  });
+
+  test("zbyt krótki tekst albo tekst bez słów funkcyjnych daje język nierozpoznany", () => {
+    expect(detectLanguage("tak").language).toBe("und");
+    expect(detectLanguage("zxcv qwer asdf uiop hjkl").language).toBe("und");
+  });
+});
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Licencja własnościowa Danaco; użycie wyłącznie na warunkach licencji produktu Danaco Code.
+// Wsparcie: support@danaco-group.pl
+// Koniec pliku.

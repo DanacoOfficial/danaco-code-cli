@@ -1,6 +1,6 @@
 ---
 name: media-read
-description: "Odczyt treści plików multimedialnych w procesie Code CLI: tekst z obrazu, skanu i PDF, opis obrazu, transkrypcja nagrania z sygnaturami czasu, klatki kluczowe i transkrypcja wideo, typ pliku rozpoznany po treści. Używaj, gdy pada „przeczytaj ten skan”, „co jest na zrzucie ekranu”, „zrób transkrypcję nagrania”, „co mówią w tym filmie”, „wyciągnij tekst z PDF”, „jaki to format pliku”, oraz gdy Operator dołączył obraz, nagranie albo wideo."
+description: "Odczyt treści plików multimedialnych w procesie Code CLI: tekst z obrazu, skanu i PDF w sześciu językach (polski, angielski, niemiecki, francuski, ukraiński, rosyjski), także ze skanów niewyraźnych i uszkodzonych, naprawa i poprawa obrazu, opis obrazu, transkrypcja nagrania z sygnaturami czasu, klatki kluczowe i transkrypcja wideo, typ pliku rozpoznany po treści. Używaj, gdy pada „przeczytaj ten skan”, „popraw ten obraz”, „co jest na zrzucie ekranu”, „zrób transkrypcję nagrania”, „co mówią w tym filmie”, „wyciągnij tekst z PDF”, „jaki to format pliku”, oraz gdy Operator dołączył obraz, nagranie albo wideo."
 license: "Plik LICENSE pluginu media"
 metadata:
   tool: MediaRead
@@ -12,7 +12,9 @@ metadata:
 
 ## Do czego służy
 
-`MediaRead` zamienia plik multimedialny na tekst: rozpoznaje tekst na obrazie, skanie i stronach PDF, opisuje obraz, transkrybuje nagranie, wybiera klatki kluczowe wideo oraz podaje typ i parametry pliku. Typ pliku wynika z pierwszych bajtów treści, nie z rozszerzenia. Wynik to wiersz podsumowania (liczby, pewność w procentach, ścieżki plików pochodnych) i pod nim treść. Pliki pochodne (położenie wierszy, słowa z czasem, napisy SRT, klatki JPEG) trafiają do `$DANACO_SESSION/native/media/`.
+`MediaRead` zamienia plik multimedialny na tekst: rozpoznaje tekst na obrazie, skanie i stronach PDF w sześciu językach (polski, angielski, niemiecki, francuski, ukraiński, rosyjski), opisuje obraz, naprawia i poprawia obraz, transkrybuje nagranie, wybiera klatki kluczowe wideo wraz z transkrypcją jego ścieżki dźwiękowej oraz podaje typ i parametry pliku. Typ pliku wynika z pierwszych bajtów treści, nie z rozszerzenia. Wynik to wiersz podsumowania (liczby, pewność w procentach, ścieżki plików pochodnych) i pod nim treść. Pliki pochodne (położenie wierszy, słowa z czasem, napisy SRT, klatki JPEG, obrazy po poprawie) trafiają do `$DANACO_SESSION/native/media/`.
+
+Rozpoznawanie tekstu działa na modelach PP-OCR (wersja 6 dla pisma łacińskiego, model cyrylicki dla ukraińskiego i rosyjskiego) uruchamianych w ONNX Runtime, z Tesseractem jako uzupełnieniem, gdy wynik jest pusty albo mało pewny. Przed odczytem obraz jest prostowany, odszumiany, wyrównywany co do tła i kontrastu, a obraz o drobnym tekście jest powiększany siecią Real-ESRGAN. Modele i biblioteki natywne należą do komponentów, które Code CLI instaluje przy pierwszym uruchomieniu skompilowanego pliku.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -21,7 +23,8 @@ metadata:
 | tekst ze skanu, zdjęcia dokumentu, zrzutu ekranu albo PDF bez warstwy tekstowej | `MediaRead` `ocr` |
 | co przedstawia obraz, odpowiedź na pytanie o obraz | `MediaRead` `image` |
 | transkrypcja nagrania dźwiękowego, napisy SRT | `MediaRead` `audio` |
-| przebieg filmu: klatki kluczowe, tekst z klatek, transkrypcja ścieżki dźwiękowej | `MediaRead` `video` |
+| przebieg filmu: klatki kluczowe, opis klatek, tekst z klatek, transkrypcja ścieżki dźwiękowej | `MediaRead` `video` |
+| rozmyty, zaszumiony, pochylony albo za mały obraz | `MediaRead` `enhance` |
 | nieznany plik: rodzaj, format, wymiary, czas trwania, liczba stron | `MediaRead` `info` |
 | plik tekstowy, kod, notatnik, zakres wierszy | `Read` |
 | rozmiar, czas zmiany i skrót pliku bez czytania treści | `Stat` |
@@ -32,24 +35,24 @@ Dobór polecenia przy nieznanym pliku: najpierw `info`, potem polecenie zgodne z
 
 ## Polecenia i parametry
 
-Polecenie wybiera parametr `action` (wymagany, bez wartości domyślnej): `ocr`, `image`, `audio`, `video`, `info`.
+Polecenie wybiera parametr `action` (wymagany, bez wartości domyślnej): `ocr`, `image`, `audio`, `video`, `enhance`, `info`.
 
 Parametry wspólne wszystkich poleceń:
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `action` | `ocr`, `image`, `audio`, `video`, `info` | tak | Polecenie. |
+| `action` | `ocr`, `image`, `audio`, `video`, `enhance`, `info` | tak | Polecenie. |
 | `file_path` | string | tak | Ścieżka pliku; sprawdzana przez strażnicę ścieżek jak odczyt. Ścieżka względna jest liczona od katalogu roboczego wywołania. |
 | `cache` | boolean | nie | Zwraca wynik zapisany wcześniej dla tej samej treści pliku, polecenia i parametrów. Domyślnie `true`; `false` wymusza ponowne przetworzenie w jednym wywołaniu. |
 | `max_chars` | integer ≥ 0 | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
 ### `ocr`
 
-Tekst z obrazu, skanu albo stron PDF. Wynik: `Strony: N (warstwa tekstowa: K), znaki: M, pewność: P%, języki: …, układ wierszy: <plik.json>`, po nim tekst; przy wielu stronach każda zaczyna się znacznikiem `[strona N]`.
+Tekst z obrazu, skanu albo stron PDF. Wynik: `Strony: N (warstwa tekstowa: K), znaki: M, pewność: P%, języki: …, odczyt: PP-OCR (przygotowanie obrazu: …), układ wierszy: <plik.json>`, po nim tekst; przy wielu stronach każda zaczyna się znacznikiem `[strona N]`. Pole `odczyt` wymienia, który odczyt dał tekst (`PP-OCR`, `Tesseract`), a po nim kroki przygotowania obrazu, na przykład prostowanie o zmierzony kąt, odszumianie i powiększenie.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `languages` | array<string>, 1–4 pozycje | nie | Języki rozpoznawania w kodach trzyliterowych (`pol`, `eng`). Domyślnie języki Operatora (`DANACO_TOOLS_MEDIA_OCR_LANGUAGES`, domyślnie `pol` i `eng`); język bez danych w zasobach jest odrzucany. |
+| `languages` | array<string>, 1–6 pozycji | nie | Języki rozpoznawania w kodach trzyliterowych: `pol`, `eng`, `deu`, `fra` (pismo łacińskie) oraz `ukr`, `rus` (cyrylica). Domyślnie języki Operatora (`DANACO_TOOLS_MEDIA_OCR_LANGUAGES`, domyślnie wszystkie sześć); gdy lista zawiera oba pisma, dla każdego wiersza wybierany jest wynik o wyższej pewności. Język bez danych w zasobach jest odrzucany. |
 | `layout` | `auto`, `block`, `column`, `line`, `word`, `sparse` | nie | Układ treści: strona z podziałem samoczynnym, jeden blok, jedna kolumna, jeden wiersz, jedno słowo, tekst rozproszony. Domyślnie `auto`. |
 | `pages` | string | nie | Strony PDF numerowane od 1, na przykład `1-3,5`. Domyślnie wszystkie strony do limitu Operatora (50 stron w jednym wywołaniu). |
 | `dpi` | integer 72–600 | nie | Rozdzielczość rasteryzacji stron PDF. Domyślnie wartość Operatora (`DANACO_TOOLS_MEDIA_PDF_DPI`, 200). |
@@ -78,7 +81,7 @@ Transkrypcja nagrania. Wynik: `Transkrypcja: czas, słowa: N, język, pewność:
 
 ### `video`
 
-Odczyt wideo. Wynik: wiersz metadanych (kontener, czas, kodek i wymiary obrazu, kodek dźwięku), wiersz `Klatki kluczowe: N w <katalog>, szczegóły: <video.json>`, sekcja `Tekst na klatkach:` i sekcja `Transkrypcja (…):`.
+Odczyt wideo. Wynik: wiersz metadanych (kontener, czas, kodek i wymiary obrazu, kodek dźwięku), wiersz `Klatki kluczowe: N w <katalog>, szczegóły: <video.json>`, sekcja `Tekst na klatkach:`, sekcja `Opis klatek od modelu sesji:` (gdy kanał modelu sesji jest podłączony) i sekcja `Transkrypcja (…):` z czasem i językiem wypowiedzi. Razem daje to modelowi treść filmu (obraz) i wypowiedzi (dźwięk).
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
@@ -87,6 +90,16 @@ Odczyt wideo. Wynik: wiersz metadanych (kontener, czas, kodek i wymiary obrazu, 
 | `max_frames` | integer 0–2000 | nie | Najwyższa liczba zapisanych klatek; wartość ponad limit Operatora (60) jest obniżana do limitu. Domyślnie 12. |
 | `ocr` | boolean | nie | Rozpoznaje tekst na klatkach; do wyniku trafia tekst o pewności co najmniej 60%, bez powtórzeń na kolejnych klatkach. Domyślnie `true`. |
 | `transcribe` | boolean | nie | Transkrybuje ścieżkę dźwiękową. Domyślnie `true`. |
+| `describe` | boolean | nie | Przekazuje każdą zapisaną klatkę modelowi sesji i dołącza jego opis. Bez podłączonego kanału modelu wynik zawiera wiersz `Opis klatek: kanał modelu sesji nie jest podłączony` i nie jest zapamiętywany, a klatki opisuje polecenie `image`. Domyślnie `true`. |
+
+### `enhance`
+
+Naprawa i poprawa obrazu. Wynik: `Obraz poprawiony: W×H → W2×H2, kroki: …, plik: <obraz.png>`. Obraz źródłowy nie zmienia się; wynik leży w katalogu sesji jako PNG.
+
+| Parametr | Typ | Wymagany | Opis i wartość domyślna |
+|---|---|---|---|
+| `operations` | array<string> | nie | Operacje: `deskew` (prostowanie pochylenia do 8°), `denoise` (odszumianie dobrane do zmierzonego szumu), `flatten` (wyrównanie tła dokumentu), `contrast` (rozciągnięcie kontrastu), `sharpen` (wyostrzanie). Domyślnie `deskew`, `denoise`, `contrast`, `sharpen`. |
+| `scale` | integer 1–4 | nie | Współczynnik powiększenia; wartość większa od 1 włącza powiększanie siecią Real-ESRGAN (model realesr-general-x4v3). Domyślnie 1. |
 
 ### `info`
 
@@ -185,10 +198,10 @@ Opis: kanał modelu sesji nie jest podłączony
 - `ERR no_audio` i `ERR no_video` — plik bez ścieżki dźwiękowej albo bez obrazu; nagranie dźwiękowe czyta `audio`, nie `video`.
 - `ERR too_long: Zakres ma … s; limit to 14400 s.` — zawęź zakres parametrami `start_s` i `end_s`; `ERR invalid_argument: Koniec zakresu (1 s) musi być większy od początku (2 s).`
 - `ERR too_large`, `ERR not_found` — plik ponad limit, brak pliku.
-- `ERR invalid_argument: Rozpoznawanie tekstu: brak danych języka deu; dostępne: pol, eng.` — język spoza danych. Kod `backend_unavailable` oznacza brak zasobów modeli, które przygotowuje Operator.
+- `ERR invalid_argument: Rozpoznawanie tekstu: brak danych języka ces; dostępne: pol, eng, deu, fra, rus, ukr.` — język spoza danych. Kod `backend_unavailable` oznacza brak zasobów modeli, które przygotowuje Operator.
 - `Opis: kanał modelu sesji nie jest podłączony` nie jest błędem: wynik zawiera wtedy wymiary i tekst, bez opisu.
 - Niska pewność w wierszu podsumowania oznacza tekst niepewny: nie cytuj liczb i nazw bez zastrzeżenia.
-- Język transkrypcji jest rozpoznawany po słowach (`pl`, `en`, `de`, `fr`, `es`, `it`, `cs`); krótkie nagranie daje „język nierozpoznany”.
+- Transkrypcję tworzy model Parakeet TDT 0.6B v3, który rozpoznaje 25 języków europejskich, w tym polski, angielski, niemiecki, francuski, ukraiński i rosyjski. Język transkrypcji jest rozpoznawany po słowach i literach tekstu (`pl`, `en`, `de`, `fr`, `uk`, `ru`, a także `es`, `it`, `cs`); krótkie nagranie daje „język nierozpoznany”.
 
 ## Narzędzia powiązane
 

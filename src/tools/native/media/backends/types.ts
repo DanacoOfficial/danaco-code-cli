@@ -9,7 +9,7 @@ interface Bitmap {
   rgba: Uint8Array;
 }
 
-/** Dźwięk jednokanałowy w próbkach zmiennoprzecinkowych z zakresu od -1 do 1. */
+/** Interfejs opisuje dźwięk jednokanałowy w próbkach zmiennoprzecinkowych z zakresu od -1 do 1. */
 interface Pcm {
   samples: Float32Array;
   rate: number;
@@ -20,7 +20,7 @@ type OcrLayout = "auto" | "block" | "column" | "line" | "word" | "sparse";
 interface OcrLine {
   text: string;
   confidence: number;
-  /** Prostokąt wiersza w pikselach obrazu: lewa, góra, prawa, dół. */
+  /** Pole zawiera prostokąt wiersza w pikselach obrazu: lewa, góra, prawa, dół. */
   box: [number, number, number, number];
 }
 
@@ -28,13 +28,21 @@ interface OcrPage {
   text: string;
   confidence: number;
   lines: OcrLine[];
+  /** Nazwa odczytu, który dał wynik: `ppocr` albo `tesseract`. */
+  engine?: string;
+  /** Pole zawiera kroki przygotowania obrazu wykonane przed odczytem. */
+  preparation?: string[];
 }
 
 interface OcrRequest {
   image: Uint8Array;
+  /** Obraz już zdekodowany; pozwala pominąć ponowne dekodowanie danych z pola `image`. */
+  bitmap?: Bitmap;
+  /** Ścieżka pliku obrazu; pozwala zdekodować obraz bez zapisu danych z pola `image`. */
+  path?: string;
   languages: string[];
   layout: OcrLayout;
-  /** Opis źródła obrazu w komunikacie błędu, na przykład ścieżka pliku. */
+  /** Pole zawiera opis źródła obrazu w komunikacie błędu, na przykład ścieżkę pliku. */
   source?: string;
   /** Limit czasu rozpoznawania w milisekundach; przekroczenie daje błąd `ocr_timeout`. */
   timeoutMs?: number;
@@ -154,6 +162,12 @@ interface VoiceBackend {
   synthesize(request: VoiceRequest): Promise<Pcm>;
 }
 
+/** Interfejs opisuje sieć neuronową, która powiększa obraz czterokrotnie. */
+interface ImageUpscaler {
+  upscale(bitmap: Bitmap, signal?: AbortSignal): Promise<Bitmap>;
+  close(): Promise<void>;
+}
+
 /** Komplet modułów przetwarzania; każdy powstaje przy pierwszym użyciu. */
 interface MediaBackends {
   ocr(): Promise<OcrBackend>;
@@ -161,6 +175,7 @@ interface MediaBackends {
   decode(): Promise<DecodeBackend>;
   speech(): Promise<SpeechBackend>;
   voice(): Promise<VoiceBackend>;
+  upscaler?(): Promise<ImageUpscaler>;
   describe(): Promise<Array<{ feature: string; library: string; available: boolean; reason: string }>>;
   /** Sprawdza zasoby i biblioteki wskazanych funkcji; brak daje błąd `backend_unavailable`. */
   require?(features: readonly string[]): Promise<void>;
@@ -170,6 +185,7 @@ interface MediaBackends {
 export type {
   Bitmap,
   DecodeBackend,
+  ImageUpscaler,
   Keyframe,
   KeyframeRequest,
   MediaBackends,

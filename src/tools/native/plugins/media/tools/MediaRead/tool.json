@@ -1,7 +1,7 @@
 {
   "name": "MediaRead",
   "plugin": "media",
-  "short": "Odczytuje treść plików multimedialnych: tekst z obrazu, skanu i PDF z pewnością rozpoznania, opis obrazu, transkrypcję nagrania z sygnaturami czasu, klatki kluczowe wideo oraz typ pliku rozpoznany po treści. Użyj dla pliku, którego nie da się przeczytać jako tekst; plik tekstowy czyta Read, a mowę na żywo i odczyt głosem obsługuje MediaVoice.",
+  "short": "Odczytuje treść plików multimedialnych: tekst z obrazu, skanu i PDF w sześciu językach (polski, angielski, niemiecki, francuski, ukraiński, rosyjski) z pewnością rozpoznania, opis obrazu, naprawę i poprawę obrazu, transkrypcję nagrania z sygnaturami czasu, klatki kluczowe wideo z transkrypcją ścieżki dźwiękowej oraz typ pliku rozpoznany po treści. Użyj dla pliku, którego nie da się przeczytać jako tekst; plik tekstowy czyta Read, a mowę na żywo i odczyt głosem obsługuje MediaVoice.",
   "program": {
     "key": "media",
     "directory": "media"
@@ -29,7 +29,13 @@
     },
     {
       "name": "video",
-      "description": "metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek i transkrypcja ścieżki dźwiękowej",
+      "description": "metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek, opis klatek od modelu sesji i transkrypcja ścieżki dźwiękowej",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "enhance",
+      "description": "naprawa i poprawa obrazu: prostowanie, odszumianie, wyrównanie tła, kontrast, wyostrzanie i powiększanie siecią Real-ESRGAN",
       "side_effects": "read",
       "operator": false
     },

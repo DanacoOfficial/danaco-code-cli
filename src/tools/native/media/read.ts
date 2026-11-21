@@ -20,20 +20,24 @@ import { backendsOf, inputFile, settingsOf } from "./common.ts";
 import type { InputFile } from "./common.ts";
 import type { MediaBackends } from "./backends/types.ts";
 import { imageResult, infoResult } from "./read-image.ts";
+import { OPERATIONS, enhanceOptions, enhanceResult } from "./read-enhance.ts";
 import { audioResult, timeRange, transcribeFile, videoOptions, videoResult } from "./read-media.ts";
 import { ocrFile, ocrOptions, ocrResult } from "./read-ocr.ts";
 import type { MediaSettings } from "./settings.ts";
 import { fileDamage } from "./validate.ts";
 
-/** Wspólna definicja parametru początku zakresu czasu w sekundach. */
+/** Stała zawiera wspólną definicję parametru początku zakresu czasu w sekundach. */
 const START: JsonSchemaProperty = { type: "number", minimum: 0, description: "Początek zakresu w sekundach. Domyślnie 0." };
-/** Wspólna definicja parametru końca zakresu czasu w sekundach. */
+/** Stała zawiera wspólną definicję parametru końca zakresu czasu w sekundach. */
 const END: JsonSchemaProperty = { type: "number", minimum: 0, description: "Koniec zakresu w sekundach; 0 oznacza koniec pliku. Domyślnie 0." };
-/** Wspólna definicja parametru włączającego rozpoznawanie tekstu na obrazie albo klatkach. */
+/** Stała zawiera wspólną definicję parametru włączającego rozpoznawanie tekstu na obrazie albo klatkach. */
 const OCR_FLAG: JsonSchemaProperty = { type: "boolean", description: "Rozpoznaje tekst widoczny na obrazie albo na klatkach. Domyślnie true." };
 
+/** Stała zawiera wspólną definicję parametru włączającego opis obrazu albo klatek wideo przez model sesji. */
+const DESCRIBE_FLAG: JsonSchemaProperty = { type: "boolean", description: "Przekazuje obraz (polecenie image) albo klatki kluczowe (polecenie video) modelowi sesji i dołącza opis. Domyślnie true." };
+
 /**
- * Funkcja obliczająca wynik polecenia na podstawie kontekstu, backendów, opisu pliku, klucza
+ * Typ opisuje funkcję, która oblicza wynik polecenia na podstawie kontekstu, backendów, opisu pliku, klucza
  * pamięci podręcznej oraz konfiguracji.
  */
 type Compute = (context: ToolContext, backends: MediaBackends, file: InputFile, key: string, settings: MediaSettings) => Promise<CachedResult>;
@@ -90,7 +94,7 @@ const mediaRead = defineCommandTool({
     ocr: {
       description: "tekst z obrazu, skanu albo stron PDF z pewnością i położeniem wierszy",
       properties: {
-        languages: { type: "array", minItems: 1, maxItems: 4, items: { type: "string", pattern: "^[a-z_]{2,12}$" }, description: "Języki rozpoznawania w kodach trzyliterowych, np. pol, eng. Domyślnie pol i eng." },
+        languages: { type: "array", minItems: 1, maxItems: 6, items: { type: "string", pattern: "^[a-z_]{2,12}$" }, description: "Języki rozpoznawania w kodach trzyliterowych: pol, eng, deu, fra, ukr, rus. Domyślnie wszystkie sześć; zawężenie do jednego pisma przyspiesza odczyt." },
         layout: { type: "string", enum: ["auto", "block", "column", "line", "word", "sparse"], description: "Układ treści: strona z podziałem samoczynnym, jeden blok, jedna kolumna, jeden wiersz, jedno słowo albo tekst rozproszony. Domyślnie auto." },
         pages: { type: "string", pattern: "^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$", description: "Strony PDF numerowane od 1, np. 1-3,5. Domyślnie wszystkie strony do limitu Operatora." },
         dpi: { type: "integer", minimum: 72, maximum: 600, description: "Rozdzielczość rasteryzacji stron PDF. Domyślnie 200." },
@@ -107,7 +111,7 @@ const mediaRead = defineCommandTool({
       description: "opis obrazu: format, wymiary, metadane, tekst oraz opis od modelu sesji",
       properties: {
         ocr: OCR_FLAG,
-        describe: { type: "boolean", description: "Przekazuje obraz modelowi sesji i dołącza jego opis. Domyślnie true." },
+        describe: DESCRIBE_FLAG,
         question: { type: "string", minLength: 1, maxLength: 2000, description: "Pytanie do modelu sesji o zawartość obrazu. Domyślnie prośba o zwięzły opis." },
       },
       required: ["file_path"],
@@ -137,11 +141,24 @@ const mediaRead = defineCommandTool({
         interval_s: { type: "number", minimum: 0, maximum: 3600, description: "Najmniejszy odstęp między klatkami kluczowymi w sekundach. Domyślnie 10." },
         max_frames: { type: "integer", minimum: 0, maximum: 2000, description: "Najwyższa liczba zapisanych klatek, w granicach limitu Operatora. Domyślnie 12." },
         transcribe: { type: "boolean", description: "Transkrybuje ścieżkę dźwiękową. Domyślnie true." },
+        describe: DESCRIBE_FLAG,
       },
       required: ["file_path"],
       run: (input, context) => {
         const options = videoOptions(input, settingsOf(context));
         return run(input, context, { ...options }, (inner, backends, file, key, settings) => videoResult(inner, backends, file, key, options, settings));
+      },
+    },
+    enhance: {
+      description: "naprawa i poprawa obrazu: prostowanie, odszumianie, wyrównanie tła, kontrast, wyostrzanie i powiększanie siecią Real-ESRGAN",
+      properties: {
+        operations: { type: "array", minItems: 1, maxItems: OPERATIONS.length, items: { type: "string", enum: [...OPERATIONS] }, description: "Operacje do wykonania: deskew (prostowanie pochylenia), denoise (odszumianie), flatten (wyrównanie tła dokumentu), contrast (rozciągnięcie kontrastu), sharpen (wyostrzanie). Domyślnie deskew, denoise, contrast i sharpen." },
+        scale: { type: "integer", minimum: 1, maximum: 4, description: "Współczynnik powiększenia; wartość większa od 1 włącza powiększanie siecią Real-ESRGAN. Domyślnie 1." },
+      },
+      required: ["file_path"],
+      run: (input, context) => {
+        const options = enhanceOptions(input);
+        return run(input, context, { ...options }, (inner, backends, file, key, settings) => enhanceResult(inner, backends, file, key, options, settings));
       },
     },
     info: {

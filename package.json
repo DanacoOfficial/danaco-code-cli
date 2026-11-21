@@ -30,6 +30,7 @@
   "dependencies": {
     "@hyzyla/pdfium": "3.0.0",
     "node-av-lgpl": "7.1.0",
+    "onnxruntime-node": "1.23.2",
     "sherpa-onnx-node": "2.0.2",
     "tesseract.js": "7.0.0"
   },
