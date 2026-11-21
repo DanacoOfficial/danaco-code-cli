@@ -50,7 +50,7 @@ Kontrole i ich znaleziska:
 | Kontrola | Rodzaj znaleziska | Waga | Co wykrywa |
 |---|---|---|---|
 | `secrets` | `sekret` | blokujące | wzorzec sekretu w dodanym wierszu (np. `token dostawcy`), z numerem wiersza |
-| `secrets` | `poświadczenia` | blokujące | zmieniony plik z poświadczeniami albo ścieżka chroniona (m.in. `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `credentials`, `credentials.*`, `secrets.*`; bez `*.example`, `*.sample`, `*.template`, `*.pub`); treść nie jest czytana |
+| `secrets` | `poświadczenia` | blokujące | zmieniony plik z poświadczeniami (m.in. `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `credentials`, `credentials.*`, `secrets.*`; bez `*.example`, `*.sample`, `*.template`, `*.pub`); treść nie jest czytana |
 | `scope` | `zakres` | blokujące | plik poza zakresem zapisu |
 | `style` | `konflikt` | blokujące | znacznik konfliktu scalania (`<<<<<<<`, `>>>>>>>`) w dodanym wierszu |
 | `style` | `białe-znaki` | uwaga | końcowe białe znaki w dodanych wierszach (poza plikami `.md`) |
@@ -83,7 +83,7 @@ Zmiany z sekretem i plikiem poświadczeń:
 
 ```text
 BLOKADA: blokujące 2, uwagi 2 | pliki 4 +5 -2
-B .env poświadczenia: plik z poświadczeniami albo ścieżka chroniona
+B .env poświadczenia: plik z poświadczeniami
 B src/config.ts:1 sekret: token dostawcy
 U src/calc.ts testy: testy niezmienione: src/calc.test.ts
 U src/config.ts testy: brak testów do zmienionego kodu

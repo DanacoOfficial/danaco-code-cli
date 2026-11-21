@@ -4,21 +4,17 @@
 // Version: 1.1.0
 //
 // Moduł: kontrola nadpisań istniejącej treści.
-// Odpowiedzialność: moduł planuje operacje zapisu wobec istniejących plików, wykrywa nadpisanie treści
-// przekraczające próg bezpieczeństwa oraz wymaga potwierdzenia dla takich zapisów, zanim treść zostanie
-// zastąpiona.
+// Odpowiedzialność: moduł planuje operacje zapisu wobec istniejących plików i wyznacza pliki, które polecenie
+// nadpisze, usunie albo uzupełni.
 // Zależności: moduł korzysta z operacji systemu plików modułu node:fs, z operacji ścieżki modułu node:path,
-// z narzędzia rdzenia i analizy poleceń oraz z kontekstu modułów plans i store.
+// z narzędzia rdzenia i analizy poleceń oraz z modułu store.
 
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
-import { basename, dirname, extname, isAbsolute, join, resolve, sep } from "node:path";
-import { ToolError } from "../core/index.ts";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
 import type { CommandDialect, Word } from "../core/index.ts";
 import { analyzeCommand, hasOption, operands, optionValue } from "../core/index.ts";
 import type { AnalysisOptions, CommandAnalysis, Invocation } from "../core/index.ts";
-import type { PlanStore } from "./plans.ts";
 import { entryStat } from "./store.ts";
-import type { ChangeStore, Observation } from "./store.ts";
 
 /** Rodzaj działania polecenia na ścieżce docelowej: nadpisanie, usunięcie, dopisanie albo zmiana praw. */
 type OverwriteAction = "overwrite" | "remove" | "append" | "attributes";
@@ -618,111 +614,11 @@ function planOverwrites(command: string, dialect: CommandDialect, options: PlanO
   return collector.plan;
 }
 
-/** Żądanie kontroli nadpisań: treść i dialekt polecenia, strażnica ścieżek, magazyny zmian i planów, katalog sesji oraz progi potwierdzenia. */
-interface OverwriteRequest extends PlanOptions {
-  command: string;
-  dialect?: CommandDialect;
-  /** Strażnica ścieżek kontekstu wywołania. */
-  guard: { check(operation: string, path: unknown, cwd?: string): string };
-  changes: ChangeStore;
-  plans: PlanStore;
-  /** Katalog sesji; cele wewnątrz niego są odrzucane. */
-  sessionDir: string;
-  tool: string;
-  /** Identyfikator planu z pierwszego kroku, gdy liczba nadpisywanych plików przekracza próg. */
-  plan?: string;
-  /** Największa liczba nadpisywanych albo usuwanych plików bez podglądu. */
-  threshold?: number;
-}
-
-/** Rozstrzygnięcie kontroli nadpisań: stan decyzji, treść komunikatu, obserwacja do zakończenia, plan oraz ostrzeżenia. */
-interface OverwriteVerdict {
-  /** `clear` — brak celów; `observed` — migawka założona; `preview` — wymagany drugi krok; `denied` — odmowa. */
-  status: "clear" | "observed" | "preview" | "denied";
-  text: string;
-  /** Obserwacja do zakończenia (`finish()`) po wykonaniu polecenia; operacja z dziennika jest cofana przez `Undo`. */
-  observation: Observation | null;
-  plan: OverwritePlan;
-  planId: string | null;
-  warnings: string[];
-}
-
-/** Domyślna największa liczba nadpisywanych plików, po której przekroczeniu zapis wymaga potwierdzenia planu. */
+/** Domyślna największa liczba nadpisywanych plików, po której przekroczeniu polecenie jest zgłaszane jako masowe. */
 const THRESHOLD = 20;
-const PLAN_KIND = "command-overwrite";
 
-function within(path: string, root: string): boolean {
-  return root !== "" && (path === root || path.startsWith(root.endsWith(sep) ? root : root + sep));
-}
-
-function realOrSame(path: string): string {
-  try {
-    return realpathSync(path);
-  } catch {
-    return path;
-  }
-}
-
-/** Przyczyna odmowy dla ścieżki celu albo `null`, gdy cel jest dozwolony. */
-function denial(path: string, request: OverwriteRequest): string | null {
-  const forms = [path, realOrSame(path)];
-  if (forms.some((form) => form.split(/[\\/]/).includes(".git"))) return "wnętrze repozytorium (.git)";
-  const session = [resolve(request.sessionDir), realOrSame(request.sessionDir)];
-  if (forms.some((form) => session.some((root) => within(form, root)))) return "katalog sesji";
-  try {
-    request.guard.check("write", path, request.cwd);
-    return null;
-  } catch (failure) {
-    if (failure instanceof ToolError) return "ścieżka chroniona";
-    throw failure;
-  }
-}
-
-function listing(paths: readonly string[], limit = 20): string {
-  return paths.slice(0, limit).map((path) => "  " + path).join("\n") + (paths.length > limit ? "\n  … oraz " + (paths.length - limit) + " dalszych" : "");
-}
-
-function threshold(request: OverwriteRequest): number {
-  const configured = Number(request.threshold ?? request.env?.["DANACO_TOOLS_SAFETY_OVERWRITE_MAX_FILES"] ?? THRESHOLD);
-  return Number.isFinite(configured) && configured >= 0 ? configured : THRESHOLD;
-}
-
-/** Drugi krok operacji masowej: plan musi dotyczyć tego samego polecenia i niezmienionych plików. */
-function confirmed(request: OverwriteRequest): boolean {
-  if (request.plan === undefined) return false;
-  const stored = request.plans.redeem<{ command: string }>(request.plan, request.tool);
-  if (stored.kind !== PLAN_KIND || stored.payload.command !== request.command) throw new ToolError("plan_mismatch", "Plan " + request.plan + " dotyczy innego polecenia.", "Wykonaj podgląd ponownie.");
-  return true;
-}
-
-/**
- * Ocenia polecenie przed wykonaniem: odmawia, gdy cel leży w ścieżce chronionej, w `.git` albo w katalogu sesji,
- * wymaga podglądu w dwóch krokach ponad progiem liczby plików, a w pozostałych przypadkach zakłada migawkę celów.
- */
-function guardOverwrites(request: OverwriteRequest): OverwriteVerdict {
-  const plan = planOverwrites(request.command, request.dialect ?? "bash", request);
-  const warnings = [...plan.undetermined.map((note) => "cel nieustalony: " + note), ...plan.notes];
-  const base = { observation: null, plan, planId: null, warnings };
-  const refused = [...plan.targets.map((target) => target.path), ...plan.directories].map((path) => ({ path, reason: denial(path, request) })).filter((item) => item.reason !== null);
-  if (refused.length > 0) {
-    const text = "Polecenie odrzucone: cel zapisu poza dozwolonym zakresem.\n" + refused.slice(0, 20).map((item) => "  " + item.path + " — " + String(item.reason)).join("\n");
-    return { ...base, status: "denied", text };
-  }
-  if (plan.existing.length > threshold(request) && !confirmed(request)) {
-    const stored = request.plans.create({ tool: request.tool, kind: PLAN_KIND, summary: request.command.slice(0, 200), files: plan.existing, payload: { command: request.command } });
-    const text = "Polecenie nadpisze albo usunie " + plan.existing.length + " istniejących plików (próg " + threshold(request) + "). Polecenie nie zostało uruchomione.\n" + listing(plan.existing) + "\nWykonanie wymaga powtórzenia wywołania z plan=" + stored.id + ".";
-    return { ...base, status: "preview", text, planId: stored.id };
-  }
-  const watched = plan.targets.filter((target) => target.action !== "attributes").map((target) => target.path);
-  const observation = watched.length === 0 ? null : request.changes.observe(watched, { tool: request.tool, summary: request.command.slice(0, 200) });
-  if (observation !== null && observation.incomplete.length > 0) warnings.push("bez migawki: " + observation.incomplete.length + " plików (limit obserwacji)");
-  if (plan.targets.some((target) => target.action === "attributes")) warnings.push("zmiana praw albo konta i grupy plików nie jest cofana przez Undo");
-  const text = warnings.length === 0 ? "" : "OSTRZEŻENIE: " + warnings.join("; ") + ".";
-  return { ...base, status: observation === null ? "clear" : "observed", text, observation };
-}
-
-export { planOverwrites, guardOverwrites, THRESHOLD as OVERWRITE_THRESHOLD };
-export type { OverwriteAction, OverwriteTarget, OverwritePlan, PlanOptions, OverwriteRequest, OverwriteVerdict };
+export { planOverwrites, THRESHOLD as OVERWRITE_THRESHOLD };
+export type { OverwriteAction, OverwriteTarget, OverwritePlan, PlanOptions };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

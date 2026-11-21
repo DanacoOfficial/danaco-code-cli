@@ -21,8 +21,8 @@ import type { WorkspaceAccess } from "../workspace/access.ts";
 
 /** Rozstrzygnięcie kontroli uprawnień: zezwolenie, pytanie albo odmowa. */
 type Verdict = "allow" | "ask" | "deny";
-/** Nazwa warstwy kontroli uprawnień: rejestr, oczekiwanie, strażnik, zakres, przestrzeń robocza, polecenie, haki albo uprawnienia. */
-type LayerName = "registry" | "waiting" | "guard" | "scope" | "workspace" | "command" | "hooks" | "permission";
+/** Nazwa warstwy kontroli uprawnień: rejestr, oczekiwanie, zakres, przestrzeń robocza, polecenie, haki albo uprawnienia. */
+type LayerName = "registry" | "waiting" | "scope" | "workspace" | "command" | "hooks" | "permission";
 
 /** Ocena jednej warstwy; `unknown` oznacza brak danych do przewidzenia decyzji. */
 interface LayerResult {
@@ -75,7 +75,6 @@ interface Prediction {
 const LAYER_LABEL: Record<LayerName, string> = {
   registry: "rejestr narzędzi",
   waiting: "polecenie czekające",
-  guard: "strażnica ścieżek",
   scope: "zakres zapisu",
   workspace: "przestrzeń robocza",
   command: "polecenie zmieniające pliki",
@@ -125,12 +124,6 @@ function waitingLayer(call: PlannedCall): LayerResult | null {
   const name = findWaitingCommand(String(call.input["command"]), commandDialect(call.tool, call.input) ?? "bash", { platform: process.platform === "win32" ? "windows" : "unix" });
   if (name === null) return { layer: "waiting", verdict: "allow", detail: "brak polecenia czekającego" };
   return { layer: "waiting", verdict: "deny", detail: "polecenie " + name + " jest odrzucane; wynik zadania w tle jest doręczany samoczynnie" };
-}
-
-function guardLayer(paths: readonly PlannedPath[], call: PlannedCall, context: ToolContext): LayerResult {
-  const denied = paths.filter((item) => context.guard.isProtected(item.resolved, call.cwd));
-  if (denied.length > 0) return { layer: "guard", verdict: "deny", detail: "ścieżka chroniona: " + listed(denied.map((item) => item.parameter + "=" + item.path)) };
-  return { layer: "guard", verdict: "allow", detail: paths.length === 0 ? "wywołanie nie wskazuje ścieżek" : "ścieżek sprawdzonych: " + paths.length };
 }
 
 function scopeLayer(profile: ToolProfile, paths: readonly PlannedPath[], scope: readonly string[], context: ToolContext): LayerResult {
@@ -229,7 +222,6 @@ async function predict(call: PlannedCall, scope: readonly string[], context: Too
   const layers = [
     layer,
     waitingLayer(call),
-    guardLayer(paths, call, context),
     scopeLayer(profile, paths, scope, context),
     workspaceLayer(profile, paths, access),
     commandLayer(call),
@@ -302,7 +294,6 @@ async function paths(input: Record<string, unknown>, context: ToolContext): Prom
   const locate = addressLocator(access);
   const rows = stringsOf(input["paths"]).map((path) => {
     const resolved = locate(path) ?? resolvePath(path, cwd, context.env);
-    if (context.guard.isProtected(resolved, cwd)) return { path, verdict: "deny" as const, reason: "ścieżka chroniona" };
     const outside = op === "write" && scope.length > 0 && !isWithin(resolved, context.session.dir) && !scope.some((root) => isWithin(resolved, root));
     if (outside) return { path, verdict: "deny" as const, reason: "poza zakresem zapisu" };
     const code = access.active() ? workspaceDenial(access, { path, resolved, op }) : null;
@@ -310,20 +301,6 @@ async function paths(input: Record<string, unknown>, context: ToolContext): Prom
   });
   context.audit({ event: "policy_preview", target: "paths:" + op, verdict: rows.some((row) => row.verdict === "deny") ? "deny" : "allow", complete: true });
   return render(input, rows.map((row) => row.verdict + " " + row.path + (row.reason === "" ? "" : ": " + row.reason)), { op, rows });
-}
-
-/** Wiersz listy chronionej z reguł strażnicy rdzenia (`context.guard.rules()`), bez tekstu stałego. */
-function guardLine(context: ToolContext): string {
-  const guard = context.guard.rules();
-  const groups: [string, readonly string[]][] = [
-    ["katalogi Operatora", guard.roots],
-    ["człony", guard.segments],
-    ["nazwy", guard.names],
-    ["drzewa", [...guard.trees, ...guard.prefixes]],
-    ["wnętrze repozytorium (zapis)", guard.repositorySegments],
-  ];
-  const parts = groups.filter(([, items]) => items.length > 0).map(([label, items]) => label + " " + listed(items));
-  return "strażnica ścieżek: " + parts.join("; ") + (guard.external ? "; sekrety rozstrzyga usługa Code CLI" : "");
 }
 
 /** Wiersz korzeni przestrzeni roboczej: alias, tryb i zakres zapisu. */
@@ -344,13 +321,12 @@ async function rules(input: Record<string, unknown>, context: ToolContext): Prom
   const state = (present: boolean): string => (present ? "podłączona" : "niepodłączona");
   const lines = [
     "zakres zapisu: " + (scope.length === 0 ? "bez ograniczenia" : scope.join(", ")) + "; katalog sesji zawsze dozwolony",
-    guardLine(context),
     "polecenia czekające: odrzucane (sleep, wait, watch, tail -f, read -t, pętle odpytujące)",
     "polecenia zmieniające pliki: " + DESTRUCTIVE_COMMAND_PATTERNS.length + " wzorców dających alarm przed wykonaniem",
     "usługi podglądu: rejestr " + state(services.tools) + ", hooki " + state(services.hooks) + ", uprawnienia " + state(services.permissions),
     workspaceLine(roots),
   ];
-  return render(input, lines, { writeScope: scope, sessionDir: context.session.dir, guard: context.guard.rules(), workspace: roots, services, commandPatterns: DESTRUCTIVE_COMMAND_PATTERNS.length });
+  return render(input, lines, { writeScope: scope, sessionDir: context.session.dir, workspace: roots, services, commandPatterns: DESTRUCTIVE_COMMAND_PATTERNS.length });
 }
 
 /**

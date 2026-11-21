@@ -184,7 +184,6 @@ src/app.ts
 
 - `ERR invalid_pattern: ripgrep odrzucił wywołanie: rg: regex parse error: … Tekst dosłowny przyjmuje fixed_strings=true.` — znaki `(`, `[`, `{`, `.`, `*`, `+`, `?` są operatorami; dla tekstu dosłownego podaj `fixed_strings: true` albo poprzedź je `\`.
 - `ERR invalid_argument` — brak `pattern` i `patterns` albo wartość spoza zakresu.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.`
 - `ERR not_found: Ścieżka wyszukiwania nie istnieje: …` — `path` albo pozycja `paths` wskazuje nieistniejącą ścieżkę; ścieżkę wskaże `SearchFile`. Inny błąd ripgrep bez komunikatu o wzorcu daje `ERR search_failed`, a `ERR program_missing` oznacza brak programu `rg`.
 - Brak trafień nie jest błędem: wynik to `brak trafień`.
 - `-A`, `-B`, `-C`, `-n` i `only_matching` działają wyłącznie z `output_mode: "content"`.

@@ -38,7 +38,6 @@ import type { CliPermissionInput } from "./settings-loader.ts";
 import { MANAGED_SOURCE_VARIABLE, layerRoot, nodeFileSystem, settingsLocations } from "./settings-sources.ts";
 import type { SourceInput } from "./settings-sources.ts";
 import { createCommandAnalyzer, shellLimitsFromConfig } from "./shell-parser.ts";
-import { isProtectedPath } from "./shell-paths.ts";
 import { suggestionSettingsFromConfig } from "./suggestions.ts";
 import { createToolPathResolver } from "./tool-paths.ts";
 import { applyUpdates, parseWireUpdates } from "./updates.ts";
@@ -246,17 +245,6 @@ function toolAliases(entries: readonly string[], notes: string[]): Map<string, s
   return aliases;
 }
 
-/** Zapis do ścieżki chronionej nie przechodzi kontroli zakresu poleceń, więc nie dostaje zgody automatycznej. */
-function commandScope(scope: DirectoryScope, resolver: PathResolver, names: ReadonlySet<string>): PathScopeCheck {
-  const check = toPathScopeCheck(scope, "shell");
-  return (path, access) => {
-    const outcome = check(path, access);
-    if (outcome !== "inside" || access !== "write") return outcome;
-    const canonical = resolver.canonicalize(path);
-    return canonical.ok && !isProtectedPath(canonical.value, names) ? "inside" : "ask";
-  };
-}
-
 function modeError(code: ModeChangeCode, message: string): Result<never, ModeChangeError> {
   return err({ code, message });
 }
@@ -334,7 +322,6 @@ function createPermissionRuntime(full: EnvSource, host: GateHost = defaultGateHo
   const paths = createToolPathResolver(values.TOOL_PATHS, resolver);
   for (const entry of paths.invalid) notes.push(`invalid tool path entry ${JSON.stringify(entry)}; paths of this tool stay unresolved`);
   const analyzer = createCommandAnalyzer(shellLimitsFromConfig(env));
-  const protectedPaths = new Set(values.PROTECTED_PATHS);
   const aliases = toolAliases(values.TOOL_ALIASES, notes);
   const locations = settingsLocations(source);
   const roots = { session: cwd, local: layerRoot("local", source, locations), project: layerRoot("project", source, locations), user: layerRoot("user", source, locations) };
@@ -376,10 +363,9 @@ function createPermissionRuntime(full: EnvSource, host: GateHost = defaultGateHo
     shellTools: new Set(values.SHELL_TOOLS),
     shellCwdFields: values.SHELL_CWD_FIELDS,
     commandWrappers: new Set(values.COMMAND_WRAPPERS),
-    protectedPaths,
     toolAliases: aliases,
     planAllowedTools: new Set(values.PLAN_ALLOWED_TOOLS),
-    acceptEdits: { ...acceptEditsOptionsFromConfig(env, commandScope(scope, resolver, protectedPaths)), analyzer },
+    acceptEdits: { ...acceptEditsOptionsFromConfig(env, toPathScopeCheck(scope, "shell")), analyzer },
     suggestions: suggestionSettingsFromConfig(env, policy.managedRulesOnly, fixed),
     promptAvailable: host.promptAvailable ?? true,
     classifierContext: host.classifierContext ?? (() => ({ cwd, rules: settings.autoMode })),

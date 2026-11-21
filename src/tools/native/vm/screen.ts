@@ -44,7 +44,7 @@ function sessionImagePath(call: Call, label: string): string {
   return path;
 }
 
-/** Obraz odniesienia `diff_since` po kontroli strażnicy; wywołujący liczy go przed backendem, by ścieżka chroniona nie uruchamiała operacji maszyny. */
+/** Obraz odniesienia `diff_since` po kontroli strażnicy; wywołujący liczy go przed backendem. */
 function referencePath(call: Call): string {
   const since = textOf(call.input, "diff_since");
   if (since === "") return "";

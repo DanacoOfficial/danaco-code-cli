@@ -84,7 +84,7 @@ forma cloud dostępna: wywołaj VmWindowsStatus ponownie z form="cloud"
 
 Gdy druga forma też jest niedostępna, ostatni wiersz brzmi `forma cloud również niedostępna:`, a po nim stoją jej powody. Dane wyniku: `exit_code`, `form`, `environment`, `available`, `reasons`, `details` i `other` (te same pola drugiej formy). `VmWindowsInfo` i `VmCatalog` nie odmawiają: podają stan obu form w wierszu `formy pracy` (`VmWindowsInfo`) albo `formy windows` (`VmCatalog`).
 
-Pola wejścia i ścieżki hosta (strażnica ścieżek chronionych, `diff_since`, `target_dir`) są sprawdzane przed przekazaniem żądania formie; błędne wywołanie nie wykonuje żadnej operacji maszyny.
+Pola wejścia i ścieżki hosta (`diff_since`, `target_dir`) są sprawdzane przed przekazaniem żądania formie; błędne wywołanie nie wykonuje żadnej operacji maszyny.
 
 ### 1.3 Rejestr sesji i nakładanie się form
 
@@ -159,7 +159,7 @@ Zmienne konfiguracji czyta Code CLI ze środowiska procesu przy każdym wywołan
 | `DANACO_TOOLS_VM_LISTING_TIMEOUT_S` | liczba | `60` | liczba całkowita ≥ 0 | limit czasu polecenia wykazu plików maszyny w planie zatrzymania (s) |
 | `DANACO_TOOLS_VM_HASH_BATCH` | liczba | `100` | liczba całkowita ≥ 0 | liczba plików w jednym poleceniu skrótów SHA-256 planu zatrzymania |
 | `DANACO_TOOLS_VM_HASH_TIMEOUT_S` | liczba | `120` | liczba całkowita ≥ 0 | limit czasu jednego polecenia skrótów SHA-256 planu zatrzymania (s) |
-| `DANACO_TOOLS_VM_PLAN_SAMPLE` | liczba | `12` | liczba całkowita ≥ 0 | liczba plików wymienianych w wyniku planu zatrzymania i odmowy projektu z plikami chronionymi |
+| `DANACO_TOOLS_VM_PLAN_SAMPLE` | liczba | `12` | liczba całkowita ≥ 0 | liczba plików wymienianych w wyniku planu zatrzymania |
 | `DANACO_TOOLS_VM_START_LOG_LINES` | liczba | `3` | liczba całkowita ≥ 0 | liczba końcowych wierszy dziennika startu w wyniku |
 | `DANACO_TOOLS_VM_IDLE_SHOWN_S` | liczba | `60` | liczba całkowita ≥ 0 | próg bezczynności sesji (s), od którego wiersz stanu ją podaje |
 | `DANACO_TOOLS_VM_DESCRIPTION_CHARS` | liczba | `160` | liczba całkowita ≥ 0 | najwyższa liczba znaków opisu puli w skrócie Info i VmCatalog |

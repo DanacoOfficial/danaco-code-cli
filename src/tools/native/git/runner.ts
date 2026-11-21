@@ -234,7 +234,7 @@ class Git {
     return done.stdout;
   }
 
-  /** Katalog główny repozytorium zawierającego wskazaną ścieżkę; ścieżki chronione odrzuca strażnica. */
+  /** Katalog główny repozytorium zawierającego wskazaną ścieżkę. */
   async resolve(repo: unknown, op = "read"): Promise<string> {
     const cwd = this.context.cwd;
     const real = this.context.guard.check(op, typeof repo === "string" && repo !== "" ? repo : cwd, cwd);
@@ -279,9 +279,9 @@ class Git {
     return paths.map((path) => ":(exclude,top,literal)" + path);
   }
 
-  /** Czy plik jest ukryty polityką: ścieżka chroniona strażnicą albo plik z poświadczeniami. */
-  isHidden(root: string, path: string): boolean {
-    return isSensitive(path) || this.context.guard.isProtected(join(root, path), root);
+  /** Czy plik jest ukryty polityką: plik z poświadczeniami. */
+  isHidden(_root: string, path: string): boolean {
+    return isSensitive(path);
   }
 
   /** Sprawdza składnię nazwy rewizji i zwraca ją przyciętą; nazwa pusta, zaczynająca się od myślnika albo o niedozwolonych znakach jest odrzucana. */

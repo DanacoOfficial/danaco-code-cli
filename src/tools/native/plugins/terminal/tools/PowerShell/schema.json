@@ -132,14 +132,6 @@
         "maxItems": 8,
         "description": "Wyrażenia regularne, których ostatnie trafienia trafiają do wiersza stanu, przykład: [\"\\\\d+ pass\", \"\\\\d+ fail\"]. Domyślnie brak."
       },
-      "intended": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        },
-        "maxItems": 50,
-        "description": "Cele nadpisania albo porzucenia zmian wymienione w alarmie strażnicy, potwierdzone jako zamierzone; ich stan sprzed polecenia trafia do migawki cofanej przez Undo. Domyślnie brak."
-      },
       "notify": {
         "type": "string",
         "enum": [
@@ -147,7 +139,7 @@
           "error",
           "none"
         ],
-        "description": "Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie, alarm strażnicy oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit)."
+        "description": "Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit)."
       },
       "timer_interval_s": {
         "type": "integer",

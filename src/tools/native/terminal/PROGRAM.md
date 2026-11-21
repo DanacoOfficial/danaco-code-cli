@@ -9,7 +9,7 @@
 | **Program MCP** | `shell` (`shell/danaco_shell/tools.py`, `session.py`) |
 | **Rola** | wykonanie poleceń bash i PowerShell w tle z trwałą sesją terminala, strażnicą poleceń i ścieżek oraz wynikiem ograniczonym do istotnych wierszy |
 | **Obszar sesji** | `$DANACO_SESSION/native/terminal/sessions/<dialekt>-<nazwa>/` (migawka stanu, katalog roboczy, identyfikator zadania uprawnionego do zapisu); wyjście poleceń trwałej sesji PowerShell w `$DANACO_SESSION/native/work/work-N.0.stdout` i `.stderr` |
-| **Zależności** | `native/core` (wykonanie w tle, proces zadania, proces usługowy sesji, doręczenie i jego wyciszenie, timer zadania), `native/safety` (analizator poleceń, obserwacja plików, alarm) |
+| **Zależności** | `native/core` (wykonanie w tle, proces zadania, proces usługowy sesji, doręczenie i jego wyciszenie, timer zadania), `native/safety` (analizator poleceń, obserwacja plików) |
 | **Podkatalogi programu** | `native/terminal/work` — narzędzia `Work` i `Monitor` z manifestem szczegółowym i plikiem licencji |
 
 ## Narzędzia
@@ -29,7 +29,7 @@ Tabela obejmuje cały program. Polecenia i parametry narzędzi `Work` i `Monitor
 
 | Interfejs | Kierunek | Zakres |
 |---|---|---|
-| `terminal` | udostępniany (`sessionsService`, `reviewCommand`) | wykaz sesji terminala z PID trwałego procesu dla `Work sessions`; strażnica poleceń czekających i interaktywnych dla `ProgramsRun`, z zakresem `{ cwd, env, paths }` także ścieżek chronionych |
+| `terminal` | udostępniany (`sessionsService`, `reviewCommand`) | wykaz sesji terminala z PID trwałego procesu dla `Work sessions`; strażnica poleceń czekających i interaktywnych dla `ProgramsRun` |
 | `work` | udostępniany (`createWorkHost` z `work/index.ts`) | zapis wejść wywołań dla `Work rerun`, sterowanie kolejką i limitami, centrala subskrypcji `Monitor` |
 
 Oba narzędzia mają jedną operację, więc nie mają parametru `action`.
@@ -57,7 +57,6 @@ Pozostałe parametry MCP (`command`, `cwd`, `timeout_s`, `timeout`, `restart`, `
 |---|---|---|
 | `session_name` | `Bash`, `PowerShell` | niezależna sesja terminala; w MCP `PowerShell` nie miał sesji |
 | `summary_regex` | oba | ostatnie trafienia wyrażeń trafiają do wiersza stanu |
-| `intended` | oba | potwierdzenie celów wymienionych w alarmie strażnicy |
 | `changed_files` | oba | wykaz plików repozytorium git zmienionych przez polecenie |
 | `on_error` | `PowerShell` | wartość `$ErrorActionPreference` (`continue`, `stop`) |
 | `timer_interval_s` | oba | okres zdarzeń stanu jednego polecenia (`context.timer`), w granicach od `TIMER_INTERVAL_MIN_S` do `TIMER_INTERVAL_MAX_S` |
@@ -72,8 +71,7 @@ Pozostałe parametry MCP (`command`, `cwd`, `timeout_s`, `timeout`, `restart`, `
 | Timer | postęp przez `context.emit`: procent z `progress_regex` albo ostatni wiersz wyjścia; okres jednego polecenia przez `timer_interval_s` |
 | Katalog sesji | pliki wyjścia i stanu wyłącznie w `$DANACO_SESSION/native/`; kod wyjścia i sygnał w rekordzie zadania |
 | Tani wynik | wiersz stanu, całe wiersze w granicach limitu, wiersz `[pominięto N zn.; pełny wynik: /ścieżka]` wskazujący plik wyjścia w katalogu sesji |
-| Zmiana i usuwanie treści | masowa edycja i usuwanie: `ERR destructive_command` ze wskazaniem `Edit` albo `Delete`; nadpisanie istniejącego pliku i porzucenie zmian git: alarm, kontynuacja przez `intended`, migawka przez `changes.observe`, cofnięcie przez `Undo` |
-| Ścieżki chronione | parametr `cwd`, katalog sesji pochodzący z jej stanu i każda ścieżka wymieniona w poleceniu przechodzą `context.guard` (`ERR protected_path`) |
+| Zmiana i usuwanie treści | pliki zmieniane poleceniem: migawka przez `changes.observe`, cofnięcie przez `Undo` |
 | Nagłówek, licencja | kontrola `bun core/scripts/check.ts all` |
 
 ## Pozycje mapy zgodności niewykonane
@@ -83,7 +81,6 @@ Pozostałe parametry MCP (`command`, `cwd`, `timeout_s`, `timeout`, `restart`, `
 | trwały proces `bash` na sesję | sesję bash realizuje migawka stanu odtwarzana na początku polecenia: czas doręczenia wyniku `echo bench` to 2,07 ms wobec 5,40 ms w MCP (sekcja „Pomiar”). Trwały proces bash kończyłby się przy `exit`, `exec` i błędzie pod `set -e`, a start bash nie jest kosztem porównywalnym ze startem `pwsh`. Trwały proces `pwsh` jest wykonany (sekcja „Trwały proces sesji PowerShell” w `README.md`) |
 | limity zasobów, `stdin` i `nice` w trwałym procesie `pwsh` | limit pamięci i czasu CPU dotyczyłby całej sesji, a standardowe wejście procesu sesji jest zamknięte; takie polecenie wykonuje osobny proces ze stanem z migawki, który po zapisie stanu zastępuje proces trwały |
 | zatrzymanie i wstrzymanie procesu trwałej sesji sygnałem z `Work` (`signal`, `pause` z `work_id`) | rekord zadania nie ma PID procesu usługowego (prowadzi go rdzeń poza `WorkRecord.pids`); `Work stop` zatrzymuje polecenie przez anulowanie zadania, co kończy proces sesji (stan z ostatniej migawki) |
-| kontrola ścieżek składanych w trakcie wykonania polecenia | strażnica ścieżek ocenia tekst polecenia przed uruchomieniem; ścieżka złożona ze sklejonych napisów, z wyniku innego polecenia albo po zmianie katalogu wewnątrz polecenia wymaga rozbioru składni i ograniczeń procesu po stronie Operatora |
 
 ## Pomiar
 
@@ -109,4 +106,4 @@ Pomiar z 19.11.2026 poleceniem `bun bench/run.ts --only bash-echo,bash-output,ba
 
 ## Testy
 
-`cd native && bun test terminal` — `tests/bash.test.ts`, `tests/powershell.test.ts`, `tests/persistent.test.ts` (trwały proces sesji), `tests/delivery.test.ts` (`notify`, kod wyjścia, okres timera), `tests/paths.test.ts` (ścieżki chronione, wpięcie analizatora), `tests/guard.test.ts`, `tests/boundary.test.ts`, `tests/units.test.ts` oraz testy `work/tests`. Testy `powershell.test.ts` i `persistent.test.ts` wymagają programu `pwsh`.
+`cd native && bun test terminal` — `tests/bash.test.ts`, `tests/powershell.test.ts`, `tests/persistent.test.ts` (trwały proces sesji), `tests/delivery.test.ts` (`notify`, kod wyjścia, okres timera), `tests/guard.test.ts`, `tests/boundary.test.ts`, `tests/units.test.ts` oraz testy `work/tests`. Testy `powershell.test.ts` i `persistent.test.ts` wymagają programu `pwsh`.

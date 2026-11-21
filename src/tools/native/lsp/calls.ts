@@ -60,7 +60,6 @@ function callItem(bench: Workbench, direction: "incoming" | "outgoing", call: Ra
   const start = (raw?.selectionRange ?? raw?.range)?.start;
   if (raw === undefined || typeof raw.name !== "string" || typeof raw.uri !== "string" || !raw.uri.startsWith("file:") || start === undefined) return null;
   const path = fileURLToPath(raw.uri);
-  if (bench.context.guard.isProtected(path)) return null;
   return { direction, name: raw.name, kind: LSP_KINDS[raw.kind ?? 0] ?? "function", path, line: start.line + 1, container: raw.detail ?? "", count: Math.max(1, call.fromRanges?.length ?? 1) };
 }
 

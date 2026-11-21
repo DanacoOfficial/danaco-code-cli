@@ -141,13 +141,13 @@ async function runTool(context: ToolContext, dir: string, tool: AnalyzerTool, pa
   }
 }
 
-function readSources(context: ToolContext, dir: string, files: readonly string[]): SourceFile[] {
+function readSources(dir: string, files: readonly string[]): SourceFile[] {
   const sources: SourceFile[] = [];
   for (const file of files) {
     if (!isSource(file)) continue;
     const path = join(dir, file);
     try {
-      if (context.guard.isProtected(path) || statSync(path).size > SOURCE_MAX_BYTES) continue;
+      if (statSync(path).size > SOURCE_MAX_BYTES) continue;
       sources.push({ file, text: readFileSync(path, "utf8") });
     } catch {
       continue;
@@ -201,7 +201,7 @@ async function analyze(context: ToolContext, request: AnalysisRequest): Promise<
   const summary = toolSummary(outcomes);
   notes.push(...outcomes.map((outcome) => outcome.note).filter((note) => note !== ""));
   for (const check of ["lint", "types", "format"] as const) if (request.checks.has(check) && !outcomes.some((outcome) => outcome.tool.check === check)) notes.push(check + ": projekt nie ma skonfigurowanego narzędzia");
-  builtinChecks(request, policy, readSources(context, request.dir, scope.files), findings, summary);
+  builtinChecks(request, policy, readSources(request.dir, scope.files), findings, summary);
   const inScope = new Set(scope.files);
   const ordered = orderFindings(scope.scoped ? findings.filter((item) => item.file === "" || inScope.has(item.file)) : findings);
   const counts: Record<Severity, number> = { error: 0, warning: 0, info: 0 };

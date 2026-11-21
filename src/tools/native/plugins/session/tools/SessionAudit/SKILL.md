@@ -108,7 +108,7 @@ Odmowy sesji:
 
 ```text
 odmów 1 w 1 grupach
-1× Read path protected_path:read (ostatnia seq 12, 2026-11-20T01:20:24Z)
+1× Read path denied:read (ostatnia seq 12, 2026-11-20T01:20:24Z)
 ```
 
 Wyciąg decyzji strażnicy ścieżek od najstarszej:

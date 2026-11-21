@@ -157,7 +157,6 @@ forma cloud dostępna: wywołaj VmDesignStudioRender ponownie z form="cloud"
 - Wynik `OK` oznacza tylko przyjęcie polecenia bez danych zwrotnych; czy render się skończył, pokazuje `list`.
 - Odbierz wynik do pustego albo nowego katalogu: odbiór nie ostrzega przed zastąpieniem istniejących plików.
 - Identyfikator renderu pochodzi z odpowiedzi na zlecenie (`render: …`) albo z wykazu; identyfikator arkusza z `VmDesignStudioSheet` nim nie jest.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `target_dir` w obszarze chronionym.
 
 ## Narzędzia powiązane
 

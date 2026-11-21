@@ -14,7 +14,7 @@
 
 import { hostname } from "node:os";
 import { join } from "node:path";
-import { programsRoot, systemStatePath } from "../../../hooks/danaco/guards/host-slots.ts";
+import { programsRoot, systemStatePath } from "../../../hooks/danaco/host-slots.ts";
 import type { EnvSource } from "../core/index.ts";
 
 /** Podkatalog katalogu programów z indeksem programów i kartami. */

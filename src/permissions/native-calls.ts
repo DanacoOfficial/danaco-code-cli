@@ -3,16 +3,15 @@
 // Moduł: native-calls (sektor uprawnień Danaco Code).
 // Odpowiedzialność: moduł ustala fakty wywołania narzędzia natywnego istotne dla bramki uprawnień,
 //   obejmujące wybrane polecenie, rodzaj skutku ubocznego, znacznik operacji Operatora oraz
-//   informację o samodzielnej prośbie narzędzia o zgodę, a także rozpoznaje cele operacji Operatora
-//   i ustala powód odmowy poleceń konsolowych.
-// Zależności: moduł korzysta z funkcji rejectOperatorConsole i selectedCommand oraz z typu definicji
+//   informację o samodzielnej prośbie narzędzia o zgodę, a także rozpoznaje cele operacji Operatora.
+// Zależności: moduł korzysta z funkcji selectedCommand oraz z typu definicji
 //   narzędzia natywnego rdzenia narzędzi, a także z typu rodzaju skutku ubocznego modułu types.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { rejectOperatorConsole, selectedCommand } from "../tools/native/core/index.ts";
+import { selectedCommand } from "../tools/native/core/index.ts";
 import type { ToolDefinition as NativeDefinition } from "../tools/native/core/index.ts";
 import type { SideEffectKind } from "./types.ts";
 
@@ -98,29 +97,7 @@ function isOperatorTarget(target: string | undefined): boolean {
   return target !== undefined && target.startsWith(OPERATOR_TARGET_PREFIX);
 }
 
-/**
- * Ustala powód odmowy dla polecenia konsolowego programów Operatora, sprawdzając treść polecenia
- * oraz cel operacji.
- *
- * @param input Wejście wywołania narzędzia.
- * @param target Opcjonalny cel operacji.
- * @returns Komunikat powodu odmowy albo wartość undefined, gdy odmowa nie zachodzi.
- */
-function operatorConsoleRefusal(input: unknown, target?: string): string | undefined {
-  const record = inputRecord(input);
-  const command = Object.hasOwn(record, COMMAND_FIELD) ? record[COMMAND_FIELD] : undefined;
-  for (const text of [command, target]) {
-    if (typeof text !== "string") continue;
-    try {
-      rejectOperatorConsole(text);
-    } catch (failure) {
-      return failure instanceof Error ? failure.message : String(failure);
-    }
-  }
-  return undefined;
-}
-
-export { ASKS_IN_WORK, OPERATOR_TARGET_PREFIX, isOperatorTarget, nativeCallFacts, operatorConsoleRefusal };
+export { ASKS_IN_WORK, OPERATOR_TARGET_PREFIX, isOperatorTarget, nativeCallFacts };
 export type { NativeCallFacts };
 
 // -----------------------------------------------------------------------------

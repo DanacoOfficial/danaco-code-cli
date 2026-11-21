@@ -80,11 +80,11 @@ async function checkState(git: Git, root: string): Promise<RepoState> {
   return { branch, head };
 }
 
-/** Odrzuca rewizję, gdy wykaz obejmuje pliki z poświadczeniami albo ścieżki chronione polityką. */
+/** Odrzuca rewizję, gdy wykaz obejmuje pliki z poświadczeniami. */
 function checkFiles(git: Git, root: string, paths: readonly string[]): void {
   const blocked = paths.filter((path) => git.isHidden(root, path));
   if (blocked.length > 0)
-    throw new ToolError("permission", "Polityka zabrania rewizji plików z poświadczeniami i ścieżek chronionych: " + capped(blocked, 5).join(", ") + ".", "Usuń plik z listy albo dodaj go do .gitignore.");
+    throw new ToolError("permission", "Polityka zabrania rewizji plików z poświadczeniami: " + capped(blocked, 5).join(", ") + ".", "Usuń plik z listy albo dodaj go do .gitignore.");
 }
 
 /** Wykaz rewizji utworzonych w bieżącej sesji odczytany z zapisu w katalogu sesji. */

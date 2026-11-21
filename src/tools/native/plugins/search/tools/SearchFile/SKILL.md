@@ -168,7 +168,7 @@ src/util/format.ts
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (`max_chars`); pełna lista leży w `$DANACO_SESSION/native/results/work-N.txt`. Gdy lista przekracza limit, przed nią stoją liczniki katalogów, które pozwalają zawęzić następne wywołanie.
 - Domyślnie pomijane są: wpisy ukryte, katalogi systemów kontroli wersji oraz pliki ignorowane przez git. Zmieniają to `include_hidden`, `exclude_preset` i `respect_gitignore`.
-- Pierwszy wiersz podaje liczbę wszystkich wpisów; przy stronicowaniu także zakres i `cursor=N`, a po pominięciu ścieżek chronionych ich liczbę.
+- Pierwszy wiersz podaje liczbę wszystkich wpisów; przy stronicowaniu także zakres i `cursor=N`.
 - Narzędzie wyłącznie czyta nazwy i metadane: nie zmienia plików, nie ma podglądu zmiany ani cofania.
 
 ## Pułapki i typowe błędy

@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmWindowsUpload` wysyła zawartość katalogu z serwera do katalogu pracy maszyny `windows` (`C:\praca`). Pierwsze wysłanie obejmuje wszystkie wybrane pliki, kolejne w tej samej sesji maszyny tylko pliki o zmienionej treści. Wynik to jeden wiersz: liczba wysłanych plików, rozmiar, czas, liczba plików bez zmian i pominiętych plików chronionych oraz ścieżka wykazu wysłanych plików w katalogu sesji.
+`VmWindowsUpload` wysyła zawartość katalogu z serwera do katalogu pracy maszyny `windows` (`C:\praca`). Pierwsze wysłanie obejmuje wszystkie wybrane pliki, kolejne w tej samej sesji maszyny tylko pliki o zmienionej treści. Wynik to jeden wiersz: liczba wysłanych plików, rozmiar, czas, liczba plików bez zmian oraz ścieżka wykazu wysłanych plików w katalogu sesji.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -59,14 +59,14 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 ## Przykłady
 
-Pierwsze wysłanie katalogu; plik `.env` jest chroniony:
+Pierwsze wysłanie katalogu:
 
 ```json
 { "source_dir": "/projekty/app" }
 ```
 
 ```text
-wysłano 3 plików (37 B) w 2.3 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-19.txt
+wysłano 3 plików (37 B) w 2.3 s; wykaz: $DANACO_SESSION/native/vm/uploads/work-19.txt
 ```
 
 Ponowne wysłanie po zmianie jednego pliku:
@@ -76,7 +76,7 @@ Ponowne wysłanie po zmianie jednego pliku:
 ```
 
 ```text
-wysłano 1 plików (16 B) w 2.3 s; bez zmian 2, chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-36.txt
+wysłano 1 plików (16 B) w 2.3 s; bez zmian 2; wykaz: $DANACO_SESSION/native/vm/uploads/work-36.txt
 ```
 
 Ponowne wysłanie bez zmian na serwerze; nic nie jest przesyłane:
@@ -96,7 +96,7 @@ Kopia lustrzana samego katalogu `src`; katalog pracy maszyny zawiera potem wył�
 ```
 
 ```text
-wysłano 1 plików (16 B) w 2.3 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-37.txt
+wysłano 1 plików (16 B) w 2.3 s; wykaz: $DANACO_SESSION/native/vm/uploads/work-37.txt
 ```
 
 Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
@@ -106,7 +106,7 @@ Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co
 ```
 
 ```text
-wysłano 3 plików (37 B) w 2.3 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-19.txt
+wysłano 3 plików (37 B) w 2.3 s; wykaz: $DANACO_SESSION/native/vm/uploads/work-19.txt
 ```
 
 Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
@@ -129,7 +129,6 @@ forma cloud dostępna: wywołaj VmWindowsUpload ponownie z form="cloud"
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Narzędzie zmienia wyłącznie katalog pracy maszyny; plików na serwerze nie dotyka. Nie ma podglądu ani cofania przez `Undo`: maszyna jest odizolowana i znika po `VmWindowsStop`.
 - Wysyłka jest przyrostowa w obrębie sesji maszyny: pamiętane są znaczniki treści wysłanych plików, a wysyłane są pliki nowe i zmienione.
-- Pliki chronione (np. `.env`) nie są wysyłane; wynik podaje ich liczbę.
 - `replace: true` zastępuje zawartość katalogu pracy maszyny: pliki wytworzone tam wcześniej i niepobrane przepadają.
 - Wymagana jest działająca sesja (`VmWindowsStart`).
 - Forma `local`: pliki przechodzą przez katalog wymiany hosta (`\\host.lan\Data`) i `robocopy` do `C:\praca` (limity `DANACO_VM_LOCAL_UPLOAD_MAX_MB` i `DANACO_VM_LOCAL_ARCHIVE_MAX_FILES`).
@@ -142,7 +141,7 @@ forma cloud dostępna: wywołaj VmWindowsUpload ponownie z form="cloud"
 - `bez zmian: 0 z N plików do wysłania` nie jest błędem. Jeżeli pliki w maszynie zostały usunięte albo zmienione poleceniem, wymuś pełną wysyłkę przez `replace: true`.
 - Zwykła wysyłka przekazuje wyłącznie pliki nowe i zmienione: plik usunięty na serwerze zostaje w maszynie do wysyłki z `replace: true`.
 - Bez `gitignore: true` wysyłane są także katalogi zależności i wyników budowania oraz `.git`; rozmiar wysyłki ogranicza limit puli podawany przez `VmWindowsInfo`.
-- `ERR too_many_files: Katalog … ma ponad 20000 plików.` — limit liczy pliki wybrane po `include`, `exclude` i `gitignore`, bez plików chronionych; zawęź wybór tymi polami albo wskaż węższy katalog.
+- `ERR too_many_files: Katalog … ma ponad 20000 plików.` — limit liczy pliki wybrane po `include`, `exclude` i `gitignore`; zawęź wybór tymi polami albo wskaż węższy katalog.
 - `include` i `exclude` są liczone względem `source_dir`, nie od katalogu roboczego.
 
 ## Narzędzia powiązane

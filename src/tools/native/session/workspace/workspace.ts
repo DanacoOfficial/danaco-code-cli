@@ -175,17 +175,16 @@ function clip(text: string): string {
   return flat.length > TEXT_WIDTH ? flat.slice(0, TEXT_WIDTH) + "…" : flat;
 }
 
-/** Wyszukuje w jednym korzeniu i zwraca wiersze względne wobec korzenia; pozycje chronione są pomijane. */
-async function searchRoot(context: ToolContext, search: WorkspaceSearch, root: WorkspaceRoot, input: Record<string, unknown>, limit: number): Promise<string[]> {
+/** Wyszukuje w jednym korzeniu i zwraca wiersze względne wobec korzenia. */
+async function searchRoot(search: WorkspaceSearch, root: WorkspaceRoot, input: Record<string, unknown>, limit: number): Promise<string[]> {
   const relative = (path: string): string => (isUnder(path, root.path) && path !== root.path ? path.slice(root.path.length + 1) : path);
-  const visible = (path: string): boolean => !context.guard.isProtected(path, root.path);
   if (typeof input["pattern"] !== "string") {
     const files = await search.files({ root: root.path, pattern: String(input["name"]), limit });
-    return files.filter(visible).map(relative);
+    return files.map(relative);
   }
   const request = typeof input["name"] === "string" ? { root: root.path, pattern: input["pattern"], glob: input["name"], limit } : { root: root.path, pattern: input["pattern"], limit };
   const hits = await search.content(request);
-  return hits.filter((hit) => visible(hit.path)).map((hit) => relative(hit.path) + ":" + String(hit.line) + " " + clip(hit.text));
+  return hits.map((hit) => relative(hit.path) + ":" + String(hit.line) + " " + clip(hit.text));
 }
 
 async function runSearch(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
@@ -193,7 +192,7 @@ async function runSearch(input: Record<string, unknown>, context: ToolContext): 
   const roots = selected(loadState(context.session), input);
   const search = context.service<WorkspaceSearch>("workspace_search");
   const limit = typeof input["limit"] === "number" ? input["limit"] : 5;
-  const groups = await Promise.all(roots.map(async (root) => ({ alias: root.alias, hits: await searchRoot(context, search, root, input, limit + 1) })));
+  const groups = await Promise.all(roots.map(async (root) => ({ alias: root.alias, hits: await searchRoot(search, root, input, limit + 1) })));
   const lines = groups.flatMap((group) => {
     const shown = group.hits.slice(0, limit);
     const more = group.hits.length > limit ? " (pokazano " + String(limit) + ", jest więcej)" : "";

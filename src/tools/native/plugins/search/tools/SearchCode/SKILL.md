@@ -117,7 +117,7 @@ Postać strukturalna z wybranymi polami:
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Indeks symboli leży w `$DANACO_SESSION/native/lsp/index/`; pierwsze wywołanie w katalogu analizuje wszystkie pliki (`odświeżone 4`), kolejne tylko zmienione (`odświeżone 0`).
-- Pomijane są katalogi `.git`, `node_modules`, `__pycache__`, `venv`, `.venv`, ścieżki chronione oraz pliki większe niż limit analizy.
+- Pomijane są katalogi `.git`, `node_modules`, `__pycache__`, `venv`, `.venv` oraz pliki większe niż limit analizy.
 - Wynik podaje definicje, nie wystąpienia: jeden wiersz na symbol. Ścieżki są względne wobec wspólnego katalogu z pierwszego wiersza.
 - Narzędzie wyłącznie czyta: nie zmienia plików, nie ma podglądu zmiany ani cofania.
 

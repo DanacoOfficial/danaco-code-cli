@@ -56,10 +56,9 @@ function blobHash(data: Uint8Array): string {
   return createHash("sha1").update("blob " + String(data.length) + "\0").update(data).digest("hex");
 }
 
-function fileHash(context: ToolContext, path: string): string | null {
+function fileHash(path: string): string | null {
   try {
     if (!statSync(path).isFile()) return null;
-    if (context.guard.isProtected(path)) return "protected";
     return blobHash(readFileSync(path));
   } catch {
     return null;
@@ -116,7 +115,7 @@ async function gitFiles(context: ToolContext, dir: string, scope: readonly strin
   const root = top.stdout.trim();
   const files = parseIndex(fullOutput(index));
   for (const path of parseStatus(fullOutput(status))) {
-    const hash = fileHash(context, join(root, path));
+    const hash = fileHash(join(root, path));
     if (hash === null) files.delete(path);
     else files.set(path, hash);
   }
@@ -138,7 +137,7 @@ function walk(context: ToolContext, root: string, start: string, files: Map<stri
     if (stat.isDirectory()) {
       for (const name of readdirSync(current).sort().reverse()) if (!SKIPPED_DIRECTORIES.has(name)) pending.push(join(current, name));
     } else {
-      const hash = fileHash(context, current);
+      const hash = fileHash(current);
       if (hash !== null) files.set(relative(root, current).split(sep).join("/"), hash);
     }
   }

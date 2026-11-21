@@ -37,7 +37,6 @@ Funkcja `nativeRefusal` działa na każdym etapie, także gdy host odpowiada `al
 |---|---|
 | cel prośby zaczyna się od `operator:` | `operator control requires the operator role granted by Code CLI` |
 | wejście prośby ma `outside_scope: true` (zapis poza `DANACO_TOOLS_FILES_WRITE_SCOPE`) | `the write lies outside the write roots of the operator` |
-| pole `command` wejścia albo cel prośby uruchamia `prompt-query/cli.ts` lub `sub-assist/cli.ts` (`rejectOperatorConsole` rdzenia) | komunikat rdzenia „Polecenie konsolowe Operatora …” |
 | zmienna `DANACO_WRITE_SCOPE` (lista JSON albo ścieżki rozdzielone dwukropkiem) i prośba zapisu z polem `paths` poza zakresem i poza katalogiem sesji | `the write lies outside the write scope of the agent` |
 
 ## 3. Stan oczekiwania na zgodę
@@ -57,22 +56,18 @@ Jeden mechanizm atestacji w `src/operator/signals.ts`, używany przez host Opera
 
 Wywołanie modelu przechodzi przez `native.submit` bez opcji, więc pola wejścia (`role`, `operator`) nie nadają roli: narzędzie Operatora kończy się `ERR operator_required`.
 
-## 5. Ścieżki chronione
-
-`createProtectedPaths({ env, cwd })` (`src/permissions/protected-paths.ts`) składa jedną listę: reguły wbudowane strażnicy rdzenia (`.ssh`, `.gnupg`, `.sekrety`, `.aws`, `.env`, `.env.*` poza szablonami, `*.env`, `.netrc`, `.pgpass`, klucze `id_*`, `/root`, `/etc/danaco/secrets`, `/etc/shadow*`, `/etc/gshadow*`). Lista trafia do rdzenia opcją `secrets` funkcji `createNative`, więc obowiązuje każde narzędzie plików i terminal. Obszary stanu w katalogu sesji (kolejka promptów, stan asystentów i rejestr ustaleń, wyniki wywołań Operatora, magazyn warstwy safety, przestrzeń robocza, punkty kontrolne) dopisuje `createNative` do `DANACO_TOOLS_FILES_PATHS_PROTECTED`; zapis i usuwanie we wnętrzu `.git` odrzuca strażnica rdzenia. Werdykt ścieżki jest zapamiętywany do 4096 wpisów na sesję.
-
-## 6. Podgląd decyzji i dziennik
+## 5. Podgląd decyzji i dziennik
 
 - Opcja `permissionPreview` (interfejs `permissions` narzędzia `SessionPolicy`): `previewFromGate` ocenia żądanie bramką bez pytania Operatora, bez hooka zgody i ze skutkiem polecenia. Kontekstem jest kontekst bramki z ostatniej prośby zadania w tle, a przed pierwszą prośbą kontekst zbudowany z konfiguracji (`gateContextFromConfig`).
 - Rozstrzygnięcie każdej prośby zadania w tle trafia do dziennika audytu narzędzi natywnych `$DANACO_SESSION/native/audit.jsonl` jako zdarzenie `permission` z polami `tool`, `effects`, `decision`, `reason`, `target` (do 200 znaków, po maskowaniu). Code CLI nie prowadzi drugiego dziennika decyzji.
 
-## 7. Hooki
+## 6. Hooki
 
 - `PreToolUse`, `PostToolUse` i `PostToolUseFailure` z `wrapExecute` (`src/hooks/engine-hooks.ts`) dostają nazwę natywną narzędzia w polu `tool_name`; `PostToolUse` widzi potwierdzenie `work-N`.
 - `delivered({ workId, tool, text, isError, input? }, signal)` uruchamia `PostToolUse` albo `PostToolUseFailure` dla wyniku zadania w tle (`tool_use_id` i `work_id` równe `work-N`) i zwraca teksty do dołączenia do kontekstu.
 - Wzorce narzędzi katalogu hooków Danaco (`src/hooks/danaco/catalog.ts`) pozostają przepisane z konfiguracji serwera; `matcherCovers` (`src/hooks/danaco/adapter.ts`) stosuje wzorzec także do nazwy, pod którą narzędzie natywne występuje na serwerze MCP Danaco.
 
-## 8. Tabela zmian nazw
+## 7. Tabela zmian nazw
 
 `src/permissions/native-names.ts`; `nativeToolName(nazwa)`, `formerToolNames(nazwaNatywna)`, `nativeProgramName(nazwa)`, `renameInput(narzędzie, wejście)`.
 
@@ -91,19 +86,19 @@ Wywołanie modelu przechodzi przez `native.submit` bez opcji, więc pola wejści
 
 Reguła uprawnień zapisana pod nazwą `Jobs` obowiązuje narzędzie `Work` (wpis `Jobs=Work` w `DANACO_PERMISSION_TOOL_ALIASES`). Mapa pól ścieżek `DANACO_PERMISSION_TOOL_PATHS` obejmuje dodatkowo pole `paths` narzędzi `Write`, `Edit`, `NotebookEdit` (postać prośby zadania w tle) oraz narzędzia `Delete`, `PowerShell`, `MediaRead`, `GitStage`, `GitCheckpoint`, `GitReview`.
 
-## 9. Ograniczenia
+## 8. Ograniczenia
 
 - Pytanie o wywołanie spoza wykazu `ASKS_IN_WORK` wstrzymuje wywołanie do odpowiedzi Operatora; narzędzie, które potem samo prosi o zgodę, pyta drugi raz.
 - Decyzje etapu przed przyjęciem nie trafiają do dziennika audytu: żądanie nie niesie katalogu sesji.
 - Interfejs `hooks` narzędzia `SessionPolicy` nie jest podłączony: handlery hooków nie mają trybu podglądu bez skutków.
 - Programy hooków Danaco przeniesione z serwera rozpoznają wewnątrz nazwy `mcp__Danaco__…` i parametry MCP; ich zachowanie dla nazw natywnych poza dopasowaniem wzorca nie zostało sprawdzone.
 
-## 10. Testy
+## 9. Testy
 
 | Plik | Zakres |
 |---|---|
-| `tests/permissions/native-gate.test.ts` | decyzje dla skutków `read`, `write`, `exec`, `network`; pytanie w tle i stan oczekiwania; rola Operatora; ścieżki chronione dla `Write`, `Edit`, `NotebookEdit`, `Delete`, `Bash`, `PowerShell`; konsola Operatora; zakres zapisu; dziennik audytu; podgląd `SessionPolicy` |
-| `tests/permissions/native-names.test.ts` | tabela zmian nazw, fakty wywołania, rejestr próśb, lista ścieżek chronionych |
+| `tests/permissions/native-gate.test.ts` | decyzje dla skutków `read`, `write`, `exec`, `network`; pytanie w tle i stan oczekiwania; rola Operatora; zakres zapisu; dziennik audytu; podgląd `SessionPolicy` |
+| `tests/permissions/native-names.test.ts` | tabela zmian nazw, fakty wywołania, rejestr próśb |
 | `tests/tools/permission-adapter.test.ts` | etapy oceny, odkładanie pytania, odmowy stałe, podgląd |
 | `tests/hooks/adapter.test.ts`, `tests/hooks/engine-hooks.test.ts` | wzorce hooków dla nazw natywnych, zdarzenia hooków dla narzędzi natywnych i wyniku z tła |
 

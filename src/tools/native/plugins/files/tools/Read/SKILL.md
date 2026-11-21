@@ -195,7 +195,7 @@ Sam nagłówek kilku plików (wystarcza jako odczyt przed zmianą):
 - `ERR unsupported_structure` — `symbol`, `section` albo `key` w formacie bez struktury (np. `.txt`); użyj `around` albo `ranges`. `section` w JSON daje `ERR element_not_found: … Plik nie ma rozpoznanych elementów.`
 - `ERR binary_file` — plik nie jest tekstem UTF-8. `ERR too_large` — ponad 10 MB bez selektora: podaj selektor; ponad 200 MB: fragment wskaże `SearchContent`.
 - `ERR invalid_json`, `ERR invalid_notebook`, `ERR pdf_unreadable` — niepoprawny JSON przy `json_path`, uszkodzony `.ipynb`, PDF uszkodzony albo brak `pdftotext`, `pdftoppm`.
-- `ERR no_previous_read` — `diff_since` wymaga wcześniejszego odczytu w bieżącej sesji. `ERR protected_path` — ścieżka chroniona.
+- `ERR no_previous_read` — `diff_since` wymaga wcześniejszego odczytu w bieżącej sesji.
 - `key` zwraca wiersze pliku z kluczem, a `json_path` samą wartość; do zmiany wartości służy `key`.
 - Niezgodny `unchanged_since` albo `known` daje pełną treść, nie błąd.
 

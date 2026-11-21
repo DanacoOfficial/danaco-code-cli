@@ -163,7 +163,7 @@ function denialOf(entry: AuditEntry): Denial | null {
   const base = { seq: entry.seq, ts: entry.ts, at: entry.at, tool: entry.tool, work: entry.work, input: textOf(record["input"]) || textOf(record["path_hash"]) };
   if (entry.event === "reject") return { ...base, kind: "reject", code: textOf(record["code"], "rejected") };
   const decision = textOf(record["decision"]) || textOf(record["behavior"]);
-  if (entry.event === "path") return decision === "deny" ? { ...base, kind: "path", code: textOf(record["reason"], "protected_path") + ":" + textOf(record["op"], "?") } : null;
+  if (entry.event === "path") return decision === "deny" ? { ...base, kind: "path", code: textOf(record["reason"], "denied") + ":" + textOf(record["op"], "?") } : null;
   if (decision === "deny") return { ...base, kind: "decision", code: entry.event };
   if (entry.event.includes("alarm")) return { ...base, kind: "alarm", code: entry.event };
   return null;

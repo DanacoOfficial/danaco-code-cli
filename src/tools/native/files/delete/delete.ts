@@ -213,7 +213,7 @@ async function runList(input: Record<string, unknown>, context: ToolContext): Pr
 const deleteTool: ToolDefinition = defineCommandTool({
   name: TOOL,
   description:
-    "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: plan (podgląd z identyfikatorem planu, rozmiarem i wykazem odwołań pozostających w innych plikach) oraz apply (wykonanie planu). Pozostawione odwołania wstrzymują wykonanie alarmem do czasu potwierdzenia parametrem intended. Każde usunięcie jest jedną operacją dziennika: wszystko albo nic, przywracaną poleceniem restore albo narzędziem Undo. Ścieżki chronione, katalog roboczy, katalog sesji, dane repozytorium git i punkty montowania są odrzucane. Zastępuje polecenia usuwające w Bash i PowerShell.",
+    "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: plan (podgląd z identyfikatorem planu, rozmiarem i wykazem odwołań pozostających w innych plikach) oraz apply (wykonanie planu). Pozostawione odwołania wstrzymują wykonanie alarmem do czasu potwierdzenia parametrem intended. Każde usunięcie jest jedną operacją dziennika: wszystko albo nic, przywracaną poleceniem restore albo narzędziem Undo. Katalog roboczy, katalog sesji i punkty montowania są odrzucane. Zastępuje polecenia usuwające w Bash i PowerShell.",
   sideEffects: "write",
   annotations: { destructiveHint: true, idempotentHint: false },
   defaultCommand: "plan",

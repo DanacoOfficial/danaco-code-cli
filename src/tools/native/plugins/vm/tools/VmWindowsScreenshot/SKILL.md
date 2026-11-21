@@ -129,7 +129,6 @@ forma cloud dostępna: wywołaj VmWindowsScreenshot ponownie z form="cloud"
 - `EXIT 1 …` z komunikatem klienta maszyn — zrzut nieudany, np. sesja nie działa; sprawdź `VmWindowsStatus`.
 - `zrzut: klient nie zapisał pliku <ścieżka>` — maszyna nie zwróciła obrazu; wynik jest błędem, ponów po chwili.
 - `ERR unsupported_image: Pola region i scale wymagają obrazu PNG 8-bitowego bez przeplotu.` — zrzut został zapisany bez zmian pod podaną ścieżką; pomiń `region` i `scale`.
-- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `path` wskazuje obszar chroniony.
 - Dopisek `brak poprzedniego zrzutu do porównania` przy `diff_since: "last"` oznacza pierwszy zrzut tej sesji maszyny; dopisek `obraz odniesienia nieczytelny` oznacza błędną ścieżkę pliku odniesienia, a `porównanie niedostępne dla tego wariantu PNG` obraz spoza PNG 8-bitowego bez przeplotu. Obrazy o różnych wymiarach dają `zmiana 100%` na całym obrazie.
 - Zrzut z `region` albo `scale` zapisuje plik zmniejszony, ale granicą współrzędnych `VmWindowsInput` pozostaje rozdzielczość pełnego ekranu, a `diff_since: "last"` porównuje z ostatnim zrzutem pełnym (bez `region` i `scale`).
 - Współrzędne akcji w `VmWindowsInput` odnoszą się do pełnego ekranu, a nie do wycinka `region`.

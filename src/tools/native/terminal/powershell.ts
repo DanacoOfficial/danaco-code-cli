@@ -20,7 +20,7 @@ const DESCRIPTION = [
   "Wykonuje polecenie PowerShell (pwsh) w tle na hoście sesji; wynik (wiersz stanu, istotna część wyjścia) zostaje doręczony samoczynnie po zakończeniu.",
   "Sesję terminala prowadzi trwały proces pwsh: katalog roboczy, zmienne, funkcje i zmienne środowiska przechodzą do kolejnych poleceń; session_name daje niezależną sesję, restart czyści stan, a cwd albo env wykonuje polecenie jednorazowo bez zmiany stanu sesji. Katalog początkowy to katalog sesji bash o tej samej nazwie.",
   "Wiersz stanu: OK, ERRORS n (błędy niekończące, na przykład Write-Error), EXIT n, SIG, TIMEOUT albo STOP, czas, liczba wierszy i liczniki. Komunikaty postępu i sekwencje terminala są usuwane.",
-  "Odrzucane są polecenia czekające (Start-Sleep, Wait-Process, Wait-Event, pętle odpytujące), interaktywne (Read-Host, Get-Credential) oraz masowa edycja i usuwanie (Remove-Item, potok -replace z Set-Content, zapis w pętli); służą do tego Edit, Write i Delete. Nadpisanie istniejącego pliku wstrzymuje alarm do potwierdzenia w intended. Polecenie wymieniające ścieżkę chronioną (sekrety, klucze, pliki .env) kończy się błędem protected_path.",
+  "Odrzucane są polecenia czekające (Start-Sleep, Wait-Process, Wait-Event, pętle odpytujące), interaktywne (Read-Host, Get-Credential). Stan plików zmienianych poleceniem przed jego uruchomieniem trafia do migawki cofanej przez Undo.",
   "notify=error albo none wycisza zdarzenie końcowe; wynik zostaje w pliku sesji i w wykazie Work.",
   "Polecenia w maszynie Windows wykonuje VmWindowsExec, a polecenia bash narzędzie Bash.",
 ].join("\n");
