@@ -12,7 +12,8 @@
 //   service/cli-args, service/start, session/launch, session/types, session/locate,
 //   terminal/boot, terminal/slash, session/resume, session/rewind,
 //   session/switch, terminal/terminal-prompt, engine/interaction, operator/host, auth/login-command,
-//   commands/index, programs/index, programs/serve-runtime, auth/access-key-command; biblioteka standardowa
+//   commands/index, programs/index, programs/serve-runtime, auth/access-key-command, cloud/args,
+//   cloud/io, cloud/launch; biblioteka standardowa
 //   (node:crypto, node:fs, node:os, node:readline/promises, node:url).
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -62,6 +63,9 @@ import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "./programs
 import { createServeRuntime } from "./programs/serve-runtime.ts";
 import { runAccessKeyCommand } from "./auth/access-key-command.ts";
 import { runSshMode } from "./ssh-session/mode.ts";
+import { extractCloudArgs } from "./cloud/args.ts";
+import { processLaunchIo } from "./cloud/io.ts";
+import { cloudEntryMode } from "./cloud/launch.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -83,6 +87,7 @@ const USAGE = [
   "  danaco-code status                   użytkownik, plan i źródło poświadczenia",
   "  danaco-code setup-token [--list] [--revoke <id>]  długotrwały token do pracy bez człowieka",
   "  danaco-code access-key <podkomenda>  klucz dostępu konta Danaco (set, status, clear), bez pytań",
+  "  danaco-code runner [opcje]           program wykonawczy na maszynie Danaco (uruchamia go Danaco, nie użytkownik)",
   "",
   "Opcje:",
   "  -h, --help                           wypisuje ten opis i kończy działanie",
@@ -94,6 +99,9 @@ const USAGE = [
   "  --plugin-dir <ścieżka>               dodatkowy katalog wtyczek (powtarzalna)",
   "  --output-format <format>             format wyjścia trybu wydruku",
   "  --input-format <format>              format wejścia trybu wydruku",
+  "  --cloud [opis|identyfikator sesji]   sesja w chmurze Danaco (Danaco Environments): nowa z opisem albo istniejąca",
+  "  --environment <identyfikator>        środowisko Danaco Environments nowej sesji w chmurze",
+  "  --teleport [identyfikator sesji]     przenosi sesję z chmury Danaco na to urządzenie",
   "",
 ].join("\n");
 
@@ -576,17 +584,21 @@ async function sshMode(argv: string[], env: EnvSource): Promise<number | undefin
 
 /** Uruchamia CLI: wersja, tryb wydruku, tryb MCP albo sesja interaktywna; zwraca kod wyjścia. */
 async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
-  const { argv, pluginDirs } = extractPluginDirs(rawArgv);
+  const { argv: pluginArgv, pluginDirs } = extractPluginDirs(rawArgv);
   const env = withPluginDirs(baseEnv, pluginDirs);
-  if (!argv.some((value) => ["--version", "-v", "--help", "-h"].includes(value))) ensureProductDirectories({ env });
-  const authCommand = await authMode(argv, env);
+  if (!pluginArgv.some((value) => ["--version", "-v", "--help", "-h"].includes(value))) ensureProductDirectories({ env });
+  const authCommand = await authMode(pluginArgv, env);
   if (authCommand !== undefined) return authCommand;
-  const accessKey = await accessKeyMode(argv, env);
+  const accessKey = await accessKeyMode(pluginArgv, env);
   if (accessKey !== undefined) return accessKey;
-  const mcp = await mcpMode(argv, env);
+  const mcp = await mcpMode(pluginArgv, env);
   if (mcp !== undefined) return mcp;
-  const ssh = await sshMode(argv, env);
+  const ssh = await sshMode(pluginArgv, env);
   if (ssh !== undefined) return ssh;
+  const { argv: cloudFreeArgv, cloud } = extractCloudArgs(pluginArgv);
+  const entry = await cloudEntryMode(cloudFreeArgv, cloud, () => withLegacyEnv(resolveSettings(env, readSettingsFile, process.cwd(), homedir())), VERSION, processLaunchIo());
+  if (entry.kind === "exit") return entry.code;
+  const argv = entry.argv;
   const service = await serviceMode(argv, env);
   if (service !== undefined) return service;
   const args = parseArguments(argv);

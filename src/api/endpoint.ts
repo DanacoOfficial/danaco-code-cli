@@ -47,7 +47,7 @@ const API_PATHS = {
   componentsPackages: "/v1/code/components/packages",
 } as const;
 
-/** Ścieżki zarezerwowane na kolejne etapy produktu; Code CLI nie wykonuje pod nimi żadnych żądań. */
+/** Te ścieżki są zarezerwowane dla trybów Danaco Environments i sterowania zdalnego, a żądania pod nimi wysyła wyłącznie sektor cloud według umowy bramy; pod ścieżką marketplace Code CLI nie wykonuje żadnych żądań. */
 const RESERVED_API_PATHS = {
   environments: "/v1/code/environments",
   sessions: "/v1/code/sessions",
