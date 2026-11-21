@@ -50,7 +50,7 @@ function outputFileFor(bunTarget: string): string {
   return `${OUTPUT_PREFIX}-${bunTarget.replace(/^bun-/, "")}${suffix}`;
 }
 
-/** Cel kompilacji odpowiadający systemowi i architekturze hosta budowy. */
+/** Funkcja zwraca cel kompilacji odpowiadający systemowi i architekturze hosta budowy. */
 function hostTarget(): string {
   const system = process.platform === "win32" ? "windows" : process.platform;
   return `bun-${system}-${process.arch}`;
@@ -83,20 +83,7 @@ function buildPlan(argv: string[]): BuildPlan {
 }
 
 /**
- * Biblioteki natywne wyłączone z pakietu. Pliki `.node` zależą od systemu i architektury, więc nie
- * są osadzane w pliku wykonywalnym; moduły mediów ładują je leniwie, a brak biblioteki kończy się
- * kontrolowanym błędem wskazującym sektor provisioningu komponentów.
- */
-const EXTERNAL_MODULES: readonly string[] = [
-  "@hyzyla/pdfium",
-  "node-av-lgpl",
-  "node-av-lgpl/*",
-  "sherpa-onnx-node",
-  "tesseract.js",
-];
-
-/**
- * Dodatkowe punkty wejścia kompilacji: pliki wątków roboczych. Bun osadza je w pliku wykonywalnym
+ * Lista zawiera dodatkowe punkty wejścia kompilacji, którymi są pliki wątków roboczych. Bun osadza je w pliku wykonywalnym
  * pod ścieżką względną do korzenia repozytorium (opcja `--root`), z rozszerzeniem `.js`. Moduł
  * odczytu PDF wyznacza tę ścieżkę w czasie działania, więc wątek roboczy działa zarówno ze źródeł,
  * jak i ze skompilowanego pliku.
@@ -110,7 +97,6 @@ function commandFor(plan: BuildPlan, target: BuildTarget): string[] {
     `--target=${target.bunTarget}`,
     "--root",
     ".",
-    ...EXTERNAL_MODULES.flatMap((module) => ["--external", module]),
     plan.entry,
     ...WORKER_ENTRIES,
     "--outfile",

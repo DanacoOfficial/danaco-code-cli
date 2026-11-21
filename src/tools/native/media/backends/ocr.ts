@@ -5,18 +5,17 @@
 import { dirname } from "node:path";
 import { ToolError } from "../../core/index.ts";
 import type { AssetStore } from "../assets.ts";
-import { loadNativeModule } from "./native-module.ts";
 import type { OcrBackend, OcrLayout, OcrLine, OcrPage, OcrRequest } from "./types.ts";
 
 type Tesseract = typeof import("tesseract.js");
 type TesseractWorker = Awaited<ReturnType<Tesseract["createWorker"]>>;
 type TesseractPage = Awaited<ReturnType<TesseractWorker["recognize"]>>["data"];
 
-/** Tryb podziału strony biblioteki dla każdego układu. */
+/** Tabela przypisuje każdemu układowi tryb podziału strony biblioteki. */
 const LAYOUT_MODE: Record<OcrLayout, string> = { auto: "3", column: "4", block: "6", line: "7", word: "8", sparse: "11" };
 const WORKER_LIMIT = 2;
 
-/** Wątek roboczy biblioteki z obietnicą odrzucaną przy jego awarii. */
+/** Interfejs opisuje wątek roboczy biblioteki z obietnicą odrzucaną przy jego awarii. */
 interface Slot {
   worker: TesseractWorker;
   failure: Promise<never>;
@@ -76,7 +75,7 @@ function interruption(request: OcrRequest): { promise: Promise<never>; clear: ()
   return { promise, clear };
 }
 
-/** Rozpoznawanie tekstu biblioteką tesseract.js: kod WebAssembly w wątku roboczym procesu. */
+/** Klasa rozpoznaje tekst biblioteką tesseract.js, której kod WebAssembly działa w wątku roboczym procesu. */
 class TesseractOcr implements OcrBackend {
   readonly name = "tesseract.js";
   private readonly assets: AssetStore;
@@ -149,7 +148,7 @@ class TesseractOcr implements OcrBackend {
   private async start(languages: string[]): Promise<Slot> {
     const ids = languages.map((language) => "ocr-" + language);
     await this.assets.require("rozpoznawania tekstu", ids);
-    const library: Tesseract = await loadNativeModule("tesseract.js", "rozpoznawania tekstu", () => import("tesseract.js"));
+    const library: Tesseract = await import("tesseract.js");
     // Bez `errorHandler` biblioteka rzuca wyjątek w obsłudze komunikatu wątku, poza obietnicą zadania.
     const worker = await library.createWorker(languages, 1, { langPath: dirname(this.assets.path(ids[0] ?? "ocr-pol")), gzip: false, cacheMethod: "none", errorHandler: () => undefined });
     const thread = (worker as unknown as { worker?: Thread }).worker;

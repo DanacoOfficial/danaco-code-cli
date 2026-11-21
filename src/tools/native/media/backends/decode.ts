@@ -3,7 +3,6 @@
 // Version: 1.1.0
 
 import { ToolError } from "../../core/index.ts";
-import { loadNativeModule } from "./native-module.ts";
 import type { Bitmap, DecodeBackend, Keyframe, KeyframeRequest, MediaProbe, Pcm, StreamInfo, TimeRange } from "./types.ts";
 
 type Lib = typeof import("node-av-lgpl/lib");
@@ -28,7 +27,7 @@ let loaded: Promise<Av> | null = null;
 
 /** Ładuje moduł natywny Node-API z bibliotekami FFmpeg do procesu przy pierwszym użyciu. */
 function load(): Promise<Av> {
-  loaded ??= loadNativeModule("node-av-lgpl", "dekodowania", () => Promise.all([import("node-av-lgpl/lib"), import("node-av-lgpl/constants")])).then(([lib, c]) => {
+  loaded ??= Promise.all([import("node-av-lgpl/lib"), import("node-av-lgpl/constants")]).then(([lib, c]) => {
     lib.Log.setLevel(c.AV_LOG_QUIET);
     return { lib, c };
   });
@@ -244,7 +243,7 @@ async function decodeAlone(input: VideoInput): Promise<boolean> {
   return decoded;
 }
 
-/** Dekodowanie i demultipleksacja bibliotekami FFmpeg w procesie (moduł Node-API node-av-lgpl). */
+/** Klasa dekoduje i demultipleksuje media bibliotekami FFmpeg w procesie (moduł Node-API node-av-lgpl). */
 class LibavDecode implements DecodeBackend {
   readonly name = "node-av-lgpl";
 
