@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Moduł: config/registry-data.
-// Odpowiedzialność: Wykaz zmiennych Danaco Code CLI przeniesiony z rejestru konfiguracji serwera. Plik zawiera
+// Odpowiedzialność: Wykaz zmiennych konfiguracji Danaco Code CLI. Plik zawiera
 //   wyłącznie dane; odczyt i walidację realizuje registry.ts.
 // Zależności: moduły platform, registry; biblioteka standardowa (node:path).
 // Autor: Danaco Official — Danaco Agent.
@@ -28,9 +28,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Klucz dostępu konta Danaco, którym Code CLI uwierzytelnia się wobec zdalnej bramy API. Klucz identyfikuje konto, nie ma daty ważności, nie wymaga logowania interaktywnego ani odświeżania i jest wysyłany do bramy wyłącznie w nagłówku Authorization w postaci Bearer. Kolejność źródeł klucza: ta zmienna (z aliasem DANACO_USER_TOKEN), plik z DANACO_ACCESS_KEY_FILE, magazyn kluczy wypełniany poleceniem danaco-code access-key set. Klucz jest odrębnym poświadczeniem względem kluczy i tokenów dostawcy modelu i nie trafia do rejestru kont.",
+      "Klucz dostępu konta Danaco (długotrwały token wydawany poleceniem danaco-code setup-token), którym Code CLI uwierzytelnia się wobec interfejsu danaco-code na maszynach bez człowieka. Klucz nie ma daty ważności, nie wymaga logowania interaktywnego ani odświeżania i jest wysyłany do interfejsu wyłącznie w nagłówku Authorization w postaci Bearer. Kolejność źródeł poświadczenia: ta zmienna, plik z DANACO_ACCESS_KEY_FILE, klucz zapisany w magazynie poleceniem danaco-code access-key set, logowanie zapisane poleceniem danaco-code login. Ten sam token służy do żądań modeli, programów Danaco, przekazywania plików i pobierania komponentów.",
     effect:
-      "Zmiana obowiązuje od następnej sesji. Odpowiedź bramy 401 oznacza klucz nieznany albo unieważniony; wymaga wydania nowego klucza dla konta.",
+      "Zmiana obowiązuje od następnej sesji. Odpowiedź interfejsu 401 oznacza klucz nieznany albo unieważniony; wymaga wydania nowego tokenu poleceniem danaco-code setup-token.",
     execution: "brak",
   },
   {
@@ -44,19 +44,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
-  },
-  {
-    name: "DANACO_ACCOUNT_CONFIG_DIR",
-    kind: "string",
-    fallback: "memory",
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli-launcher, danaco-accounts",
-    description:
-      "Nazwa katalogu konfiguracji Code CLI w katalogu konta tożsamości, w postaci <katalog konta>/<nazwa>. Katalog jest katalogiem konfiguracji sesji poza projektem i celem ścieżki ~/.danaco. Nazwą docelową jest `config`. Zmianę wartości należy wykonać dopiero po przeniesieniu katalogu z dowiązaniem zgodności, ponieważ konto z katalogiem pod inną nazwą nadal z niego korzysta.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji i następnego wywołania danaco-accounts create, które zapisuje wiersz DANACO_ACCOUNT_CONFIG_DIR w plikach powłoki konta.",
-    execution: "brak",
-    allowed: ["memory", "config"],
   },
   {
     name: "DANACO_AGENT_BUILTINS_DISABLE",
@@ -246,743 +233,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_API_GATEWAY_ADDRESS",
-    kind: "string",
-    fallback: "127.0.0.1",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Adres nasłuchu bramy API po stronie serwera. Dopuszczalny jest wyłącznie adres pętli zwrotnej 127.0.0.1 albo ::1. Dla klientów lokalnych zmienna wraz z PORT jest źródłem adresu bramy: launcher, program uruchamiający agentów w tle i przełącznik obejścia wyznaczają na jej podstawie wartość DANACO_AUTH_API_URL w postaci http://<adres>:<port>. Adres bramy zdalnej po stronie klienta wskazuje odrębna zmienna DANACO_API_GATEWAY_URL, która ma pierwszeństwo przed parą ADDRESS i PORT.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Brak wartości uniemożliwia start bramy.",
-    execution: "restart:danaco-api-gateway.service",
-    allowed: ["127.0.0.1", "::1"],
-  },
-  {
-    name: "DANACO_API_GATEWAY_ALLOWED_GROUP",
-    kind: "string",
-    fallback: "danaco-auth-users-access",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Grupa dostępu do bramy API o GID 1105. Brama przyjmuje wyłącznie procesy kont należących do tej grupy, a UID połączenia odczytuje z tablicy gniazd jądra. Konto spoza grupy otrzymuje odpowiedź 403. Członków grupy określa plik danaco-users-config/accounts.tsv.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Zmiany członkostwa grupy brama wykrywa samodzielnie w ciągu 30 sekund.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_BALANCE_INFLIGHT_WEIGHT",
-    kind: "number",
-    fallback: 0.01,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Waga jednego trwającego żądania w wyniku konta. Wartość 0,01 odpowiada jednemu punktowi procentowemu wykorzystania.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [0, 1],
-  },
-  {
-    name: "DANACO_API_GATEWAY_BALANCE_POLICY",
-    kind: "string",
-    fallback: "even-utilization",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Zasada wyboru konta modelu. Przy wartości even-utilization wynik konta jest równy największemu wykorzystaniu przedziałów limitu, to jest 5 godzin, 7 dni i innych odczytanych przedziałów przed odnowieniem, powiększonemu o iloczyn BALANCE_INFLIGHT_WEIGHT i liczby trwających żądań. Brama wybiera konto o najmniejszym wyniku.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    allowed: ["even-utilization"],
-  },
-  {
-    name: "DANACO_API_GATEWAY_BODY_LIMIT_MB",
-    kind: "number",
-    fallback: 64,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Największy rozmiar treści żądania przyjmowanej przez bramę API w megabajtach.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Większa treść powoduje odpowiedź 413.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 1024],
-  },
-  {
-    name: "DANACO_API_GATEWAY_CLIENT_CONCURRENT_REQUESTS",
-    kind: "number",
-    fallback: 1000,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Limit równoległych żądań klienta bramy API dla jednego UID i zakresu albo jednego poświadczenia. Żądania ponad limit oczekują w kolejce określonej zmiennymi CLIENT_QUEUE_MAX i CLIENT_QUEUE_TIMEOUT_SECONDS.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Pełna kolejka albo przekroczenie czasu oczekiwania powoduje odpowiedź 429 bramy.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 1000],
-  },
-  {
-    name: "DANACO_API_GATEWAY_CLIENT_QUEUE_MAX",
-    kind: "number",
-    fallback: 1000,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Największa liczba żądań oczekujących w kolejce bramy API na zwolnienie limitu żądań równoległych.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [0, 100000],
-  },
-  {
-    name: "DANACO_API_GATEWAY_CLIENT_QUEUE_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 30.0,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Najdłuższy czas oczekiwania żądania w kolejce bramy API w sekundach. Wartość 0 wyłącza kolejkę.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [0, 600],
-  },
-  {
-    name: "DANACO_API_GATEWAY_CLIENT_REQUESTS_PER_MINUTE",
-    kind: "number",
-    fallback: 60,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Limit liczby żądań klienta bramy API na minutę dla jednego UID i zakresu albo jednego poświadczenia. Limit chroni przed zapętloną sesją i nie służy do obsługi limitów dostawcy.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Po przekroczeniu limitu brama odpowiada kodem 429 z nagłówkiem Retry-After.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 100000],
-  },
-  {
-    name: "DANACO_API_GATEWAY_CONFIG_DIR",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Katalog konfiguracji bramy API. Brak wartości oznacza katalog /<serwer>/danaco-services/danaco-api-gateway/config wyznaczony z nazwy serwera. Katalog zawiera plik assignments.json z zatwierdzonymi wyjątkami przypisania profilu do konta. Katalog ma konto i grupę root:danaco-api-gateway oraz prawa 0750, a pliki prawa 0640.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Zmiana wymaga także aktualizacji wierszy w pliku deploy/manifest.tsv.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_EGRESS_PROXY_URL",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Brama API",
-    program: "danaco-code-cli",
-    description:
-      "Adres pośrednika HTTP CONNECT, przez który Code CLI wysyła żądania do dostawcy modeli. Brak wartości oznacza połączenie bezpośrednie z uwzględnieniem zmiennych HTTPS_PROXY i NO_PROXY środowiska.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_API_GATEWAY_EXCLUDING_STATUS_CODES",
-    kind: "list",
-    fallback: [401, 403, 429],
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Kody odpowiedzi dostawcy, po których brama API wyklucza konto modelu do odczytanego terminu odnowienia limitu i przechodzi do następnego konta.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_EXCLUSION_MAX_SECONDS",
-    kind: "number",
-    fallback: 3024000,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Górna granica czasu wykluczenia konta w sekundach według odczytanego terminu odnowienia. Granica chroni przed błędną datą odnowienia.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [60, 5356800],
-  },
-  {
-    name: "DANACO_API_GATEWAY_GATEWAY_CONCURRENT_REQUESTS",
-    kind: "number",
-    fallback: 4000,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Łączny limit równoległych żądań bramy API dla wszystkich kont systemowych. Żądania ponad limit oczekują w kolejce.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Wartość musi być zgodna z ustawieniami LimitNOFILE i MemoryMax jednostki.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 20000],
-  },
-  {
-    name: "DANACO_API_GATEWAY_ISSUE_SELF_ENABLED",
-    kind: "boolean",
-    fallback: false,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Włącza gniazdo issue-self z prawami 0660 i grupą określoną zmienną ALLOWED_GROUP, które ustala UID procesu przez SO_PEERCRED. Gniazdo wydaje każdemu procesowi roli background osobne poświadczenie, którego ważność jest przedłużana przy użyciu. Włączenie wymaga potwierdzenia Danaco Official.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_ISSUE_SELF_TTL_SECONDS",
-    kind: "number",
-    fallback: 3600,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Okres ważności poświadczenia issue-self w sekundach. Użycie poświadczenia w drugiej połowie okresu ważności przedłuża go o tę samą wartość, najdłużej do czasu określonego zmienną SESSION_CREDENTIAL_TTL_HOURS od chwili wydania.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [60, 604800],
-  },
-  {
-    name: "DANACO_API_GATEWAY_LOG_DIR",
-    kind: "string",
-    fallback: "/var/log/danaco-api-gateway",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Katalog dzienników bramy API z prawami 0640. Plik requests.log rejestruje żądania z przypisaniem do sesji i zużyciem, a plik limits.log wykluczenia i powroty kont. Dzienniki nie zawierają tokenów ani treści żądań.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Inny katalog wymaga zmiany ustawienia LogsDirectory= jednostki i pliku logrotate.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_MAIN_SESSION_IDLE_SECONDS",
-    kind: "number",
-    fallback: 3600,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Liczba sekund bez żądania, po której sesja główna traci przydzielone konto.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [60, 86400],
-  },
-  {
-    name: "DANACO_API_GATEWAY_MAIN_SESSION_RESERVE_MAX_SHARE",
-    kind: "number",
-    fallback: 0.5,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Największy udział kont, które brama może przydzielić sesjom głównym, obliczany jako część całkowita iloczynu liczby kont i udziału. Pozostałe konta zawsze obsługują pracę w tle.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [0, 1],
-  },
-  {
-    name: "DANACO_API_GATEWAY_MAIN_SESSION_RESERVE_THRESHOLD",
-    kind: "number",
-    fallback: 0.8,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Próg wyniku kont nieprzydzielonych sesjom głównym, w zakresie od 0 do 1. Konto przydzielone sesji głównej obsługuje żądania background wyłącznie wtedy, gdy każde inne konto jest wykluczone albo ma wynik co najmniej równy progowi.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [0, 1],
-  },
-  {
-    name: "DANACO_API_GATEWAY_MODEL_ALIAS_CLIENT_PREFIX",
-    kind: "string",
-    fallback: "danaco-",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Przedrostek identyfikatorów modeli po stronie klienta używany przez aliasy.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_MODEL_ALIAS_ENABLED",
-    kind: "boolean",
-    fallback: false,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Włącza aliasy identyfikatorów modeli. Model klienta z przedrostkiem MODEL_ALIAS_CLIENT_PREFIX trafia do dostawcy z przedrostkiem MODEL_ALIAS_UPSTREAM_PREFIX, a pola model i id odpowiedzi wracają do klienta z przedrostkiem klienta. Funkcja jest domyślnie wyłączona, a jej włączenie wymaga zaliczonego testu system/init.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_MODEL_ALIAS_UPSTREAM_PREFIX",
-    kind: "string",
-    fallback: "claude-",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Przedrostek identyfikatorów modeli po stronie dostawcy używany przez aliasy.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_PORT",
-    kind: "number",
-    fallback: 18480,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Port nasłuchu bramy API po stronie serwera zarejestrowany w pliku services/ports.tsv. Zmienna jest jedynym miejscem wartości portu bramy w konfiguracji, a klienci lokalni wyznaczają adres na podstawie zmiennych ADDRESS i PORT. Klienci zdalni nie korzystają z tej pary: ich adres bramy podaje DANACO_API_GATEWAY_URL, a nasłuch serwera dla klientów zdalnych wyznaczają zmienne REMOTE_ADDRESS i REMOTE_PORT.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Brak wartości uniemożliwia start bramy.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1024, 65535],
-  },
-  {
-    name: "DANACO_API_GATEWAY_PUBLISHED_FILES_GROUP",
-    kind: "string",
-    fallback: "danaco-agents-users-access",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Grupa plików publikowanych przez bramę API: timeout-accounts.json i sessions.json z prawami 0640. Pliki odczytują serwer danaco-agents-mcp i panel za pośrednictwem grupy danaco-agents-users-access o GID 1111. Tożsamość modelu nie należy do tej grupy.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Grupa musi występować w ustawieniu SupplementaryGroups= jednostki.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_REMOTE_ADDRESS",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Adres nasłuchu bramy API dla klientów zdalnych (instancje i serwery floty) z obowiązkowym certyfikatem klienta (mTLS). Dopuszczalny jest wyłącznie konkretny adres prywatny (adres kontenera, vRack albo tunelu danaco-vrack), nigdy 0.0.0.0, :: ani adres publiczny. Brak wartości wyłącza nasłuch zdalny: brama przyjmuje wtedy wyłącznie klientów lokalnych na adresie ADDRESS.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_REMOTE_CLIENT_CA_FILE",
-    kind: "string",
-    fallback: "",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Ścieżka bezwzględna urzędu certyfikacji (PEM), którym brama weryfikuje certyfikaty klientów zdalnych. Do czasu uruchomienia FreeIPA jest to tymczasowy urząd bramy, docelowo łańcuch CA FreeIPA (/etc/ipa/ca.crt). Brama dopuszcza wyłącznie klientów wpisanych do pliku remote-clients.json w katalogu konfiguracji.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_REMOTE_CRL_FILE",
-    kind: "string",
-    fallback: "",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Ścieżka bezwzględna listy unieważnień certyfikatów (CRL, PEM) wystawcy z CLIENT_CA_FILE albo pusta. Przy ustawionej liście brama odrzuca połączenia z unieważnionym certyfikatem, a także wszystkie połączenia, gdy lista wygasła, więc listę odnawia się przed terminem nextUpdate. Natychmiastowe odcięcie klienta bez restartu zapewnia wpis enabled równy false w remote-clients.json.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_REMOTE_PORT",
-    kind: "number",
-    fallback: null,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Port nasłuchu zdalnego bramy API (mTLS). Wymagany, gdy ustawiono REMOTE_ADDRESS; musi różnić się od PORT.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1024, 65535],
-  },
-  {
-    name: "DANACO_API_GATEWAY_REMOTE_TLS_CERT_FILE",
-    kind: "string",
-    fallback: "",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Ścieżka bezwzględna certyfikatu serwera bramy (PEM, łańcuch) dla nasłuchu zdalnego. Certyfikat zawiera adresy, pod którymi klienci łączą się z bramą (SAN typu IP).",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_REMOTE_TLS_KEY_FILE",
-    kind: "string",
-    fallback: "",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Ścieżka bezwzględna klucza prywatnego serwera bramy (PEM) dla nasłuchu zdalnego. Plik czyta konto procesu bramy; prawa 0640, grupa konta bramy.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_REPLACE_STATUS_CODES",
-    kind: "list",
-    fallback: [401, 403],
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Kody odpowiedzi dostawcy, po których brama przenosi konto w stan replace. Stan nie ma terminu zakończenia, a konto wraca do użycia po udanym zapytaniu kontrolnym.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_REQUEST_HEADERS_REMOVED",
-    kind: "list",
-    fallback: ["x-service-name"],
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Nagłówki żądania usuwane przed przekazaniem do dostawcy w ramach normalizacji nagłówków.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_REQUEST_LOG_RETENTION_DAYS",
-    kind: "number",
-    fallback: 30,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Liczba dni przechowywania plików dziennika żądań requests.log po rotacji. Rotację dzienną określa plik /etc/logrotate.d/danaco-api-gateway.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Brama usuwa starsze pliki najwyżej raz na godzinę.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 3650],
-  },
-  {
-    name: "DANACO_API_GATEWAY_REQUEST_USER_AGENT",
-    kind: "string",
-    fallback: "",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Stała wartość nagłówka User-Agent w żądaniach do dostawcy. Pusta wartość pozostawia nagłówek User-Agent klienta bez zmian. Wartość oczekuje na decyzję Danaco Official.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_RESPONSE_HEADERS_ALLOWED",
-    kind: "list",
-    fallback: ["content-type", "content-encoding", "cache-control", "date", "retry-after", "request-id", "x-request-id", "x-should-retry", "anthropic-ratelimit-unified-*"],
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Lista dozwolonych nagłówków odpowiedzi dostawcy przekazywanych klientowi. Wpis zakończony znakiem * oznacza przedrostek. Brama zawsze usuwa nagłówki organizacji dostawcy i nagłówki połączenia.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_ROTATION_ENABLED",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Brama API",
-    program: "danaco-code-cli",
-    description:
-      "Włącza przechodzenie Code CLI na inne konto po odrzuceniu żądania z powodu konta (kody z DANACO_API_GATEWAY_EXCLUDING_STATUS_CODES). Po wyłączeniu żądanie idzie zawsze na aktywne konto grupy sesji, a odpowiedź odmowna trafia do klienta bez zmiany konta.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_API_GATEWAY_ROTATION_MAX_SECONDS",
-    kind: "number",
-    fallback: 120,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Najdłuższy czas wyboru konta dla jednego żądania w sekundach. Gdy wszystkie konta są wykluczone, brama oczekuje na najbliższy powrót konta wyłącznie przez ten czas. Po jego upływie odpowiada kodem 429 z nagłówkiem Retry-After wskazującym najbliższe odnowienie i nie wysyła zapytań do kont wykluczonych.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 3600],
-  },
-  {
-    name: "DANACO_API_GATEWAY_RUNTIME_DIR",
-    kind: "string",
-    fallback: "/run/danaco-api-gateway",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Katalog uruchomieniowy bramy API. Zawiera gniazdo control z prawami 0600, gniazdo issue-self z prawami 0660, katalog clients/<jednostka> oraz pliki timeout-accounts.json i sessions.json z prawami 0640 i grupą określoną zmienną PUBLISHED_FILES_GROUP.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Inny katalog wymaga zmiany ustawienia RuntimeDirectory= jednostki.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_SCHEME",
-    kind: "string",
-    fallback: "https",
-    tab: "Code CLI / Brama API",
-    program: "danaco-code-cli",
-    description:
-      "Schemat dopisywany do adresu z DANACO_API_GATEWAY_URL, gdy adres nie zawiera schematu. Wartość nie zmienia adresów podanych ze schematem i nie dotyczy nasłuchu serwera bramy.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_API_GATEWAY_SESSION_CREDENTIAL_PREFIX",
-    kind: "string",
-    fallback: "",
-    sensitive: true,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Przedrostek poświadczeń sesji wydawanych przez bramę API. Przedrostek zapewnia postać tokenu OAuth wymaganą przez Code CLI w wersji 2.1.301.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Brama przestaje przyjmować poświadczenia z innym przedrostkiem, dlatego wymagane jest wydanie nowych poświadczeń.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_SESSION_CREDENTIAL_TTL_HOURS",
-    kind: "number",
-    fallback: 168,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Najdłuższy okres ważności poświadczenia sesji w godzinach. Opcja --ttl-hours polecenia issue może ten okres wyłącznie skrócić.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API dla poświadczeń wydanych po tej chwili.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 8760],
-  },
-  {
-    name: "DANACO_API_GATEWAY_SESSION_VIEW_RETENTION_HOURS",
-    kind: "number",
-    fallback: 24,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Liczba godzin bezczynności, po której sesja znika z pliku sessions.json służącego do podglądu pracy agentów.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 720],
-  },
-  {
-    name: "DANACO_API_GATEWAY_STATE_DIR",
-    kind: "string",
-    fallback: "/var/lib/danaco-api-gateway",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Katalog stanu bramy API. Zawiera plik credentials.json z prawami 0600, w którym brama przechowuje skróty poświadczeń sesji, a nigdy ich wartości.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Inny katalog wymaga zmiany ustawienia StateDirectory= jednostki.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_STATIC_PLACEHOLDER_ACCEPTED",
-    kind: "boolean",
-    fallback: false,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Określa, czy brama API przyjmuje token zastępczy z przedrostkiem określonym zmienną DANACO_API_GATEWAY_STATIC_PLACEHOLDER_PREFIX zamiast poświadczenia sesji. Żądanie z takim tokenem otrzymuje profil <konto>/static-placeholder i korzysta ze wspólnego zbioru kont bramy. Wyłączenie jest przewidziane po wdrożeniu poświadczeń wydawanych każdemu procesowi, określonych zmienną DANACO_API_GATEWAY_ISSUE_SELF_ENABLED.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Przy wyłączonym przyjmowaniu żądanie bez poświadczenia sesji otrzymuje odpowiedź 401.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_STATIC_PLACEHOLDER_PREFIX",
-    kind: "string",
-    fallback: "",
-    sensitive: true,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Przedrostek tokenu zastępczego, po którym brama API rozpoznaje żądania sesji bez poświadczenia sesji. Token sesji głównej wskazanej przez launcher ma postać `<przedrostek>main-<sesja>`, a token procesu w tle postać `<przedrostek>background-<sesja nadrzędna>`. Token o innej postaci otrzymuje rolę background.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Wartość musi być zgodna ze zmienną DANACO_SESSION_API_GATEWAY_PLACEHOLDER_TOKEN.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_STORE_ACCOUNTS_DIR",
-    kind: "string",
-    fallback: "/etc/danaco/secrets/api-gateway/accounts",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Katalog plików kont modelu account-N odczytywanych przez bramę API. Dostęp do katalogu ma wyłącznie konto bramy z prawami 0700, bez wpisów ACL i bez dostępu grupy.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Polecenie danaco-api-gateway check rozpoznaje stan przejściowy i stan docelowy.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_STORE_UPSTREAM_URL_FILE",
-    kind: "string",
-    fallback: "/etc/danaco/secrets/api-gateway/upstream-url",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Plik z adresem API dostawcy w postaci host[:port] albo http(s)://host[:port]. Dostęp do pliku ma wyłącznie konto bramy z prawami 0600.",
-    effect:
-      "Brama odczytuje plik przy każdym żądaniu. Zmiana ścieżki obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_STRIP_REQUEST_HEADER_PREFIXES",
-    kind: "list",
-    fallback: ["x-danaco-"],
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Przedrostki wewnętrznych nagłówków żądania. Brama odczytuje te nagłówki i usuwa je przed przekazaniem żądania do dostawcy. Lista musi zawierać przedrostek x-danaco-.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_TIMEOUT_ACCOUNTS_ENABLED",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Określa, czy brama API zbiera stan limitów kont na podstawie ruchu i wysyła zapytania kontrolne do kont bez aktualnej obserwacji. Przy wyłączonym zbieraniu brama nie tworzy pliku stanu kont.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_TIMEOUT_ACCOUNTS_MAX_AGE_SECONDS",
-    kind: "number",
-    fallback: 900,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Liczba sekund, po której obserwacja konta z ruchu albo z zapytania kontrolnego traci aktualność, a brama wysyła do konta nowe zapytanie kontrolne.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [60, 86400],
-  },
-  {
-    name: "DANACO_API_GATEWAY_TIMEOUT_ACCOUNTS_PROBE_INTERVAL_SECONDS",
-    kind: "number",
-    fallback: 300,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Odstęp w sekundach, z jakim brama API sprawdza, które konta wymagają zapytania kontrolnego. Pętla bramy wznawia działanie co najmniej co 60 sekund.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [30, 86400],
-  },
-  {
-    name: "DANACO_API_GATEWAY_TIMEOUT_ACCOUNTS_PROBE_MODEL",
-    kind: "string",
-    fallback: "claude-haiku-4-5",
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Model używany w minimalnym zapytaniu kontrolnym z parametrem max_tokens 1, które odczytuje limity konta.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-  },
-  {
-    name: "DANACO_API_GATEWAY_TIMEOUT_ACCOUNTS_PROBE_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 30,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Limit czasu jednego zapytania kontrolnego konta u dostawcy w sekundach.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [5, 300],
-  },
-  {
-    name: "DANACO_API_GATEWAY_TIMEOUT_ACCOUNTS_REPLACE_PROBE_SECONDS",
-    kind: "number",
-    fallback: 3600,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Odstęp w sekundach między zapytaniami kontrolnymi do konta w stanie replace po odpowiedzi 401 albo 403. Konto wraca do użycia po udanym zapytaniu kontrolnym, także bezpośrednio po zmianie pliku konta.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [60, 604800],
-  },
-  {
-    name: "DANACO_API_GATEWAY_UNKNOWN_RESET_INITIAL_SECONDS",
-    kind: "number",
-    fallback: 60,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Czas pierwszego wykluczenia konta w sekundach po odmowie bez odczytywalnego terminu odnowienia. Każde kolejne wykluczenie z rzędu trwa dwa razy dłużej, najwyżej do wartości UNKNOWN_RESET_MAX_SECONDS. Przyjęcie żądania przez konto zeruje licznik.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 86400],
-  },
-  {
-    name: "DANACO_API_GATEWAY_UNKNOWN_RESET_MAX_SECONDS",
-    kind: "number",
-    fallback: 3600,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Najdłuższy czas wykluczenia konta w sekundach po odmowie bez odczytywalnego terminu odnowienia.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [1, 604800],
-  },
-  {
-    name: "DANACO_API_GATEWAY_UPSTREAM_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 600,
-    tab: "Code CLI / Brama API",
-    program: "danaco-api-gateway",
-    description:
-      "Limit czasu oczekiwania bramy API na dane od dostawcy w sekundach, liczony dla każdego odczytu strumienia.",
-    effect:
-      "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Przekroczenie limitu przed odpowiedzią powoduje odpowiedź 504.",
-    execution: "restart:danaco-api-gateway.service",
-    range: [10, 7200],
-  },
-  {
-    name: "DANACO_API_GATEWAY_URL",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Brama API",
-    program: "danaco-code-cli",
-    description:
-      "Pełny adres bramy API po stronie klienta w postaci schemat://host[:port][/ścieżka]. Zmienna jest adresem, pod którym Code CLI łączy się z bramą, i nie ma związku z nasłuchem serwera bramy, który wyznaczają ADDRESS, PORT oraz zmienne REMOTE_*. Ustawiony adres razem z poświadczeniem użytkownika Danaco (DANACO_USER_TOKEN albo magazyn poświadczeń) włącza tryb zdalny: Code CLI nie tworzy wtedy lokalnej puli kont dostawcy, a do bramy wysyła wyłącznie nagłówek Authorization w postaci Bearer. Adres bez schematu dostaje schemat z DANACO_API_GATEWAY_SCHEME. Brak wartości oznacza adres złożony z ADDRESS i PORT.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Wartość pusta albo niepoprawna kończy odczyt konfiguracji błędem GATEWAY_URL_EMPTY albo GATEWAY_URL_INVALID.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_APP_COPY_PASSES",
     kind: "number",
     fallback: 5,
@@ -1009,18 +259,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [1, 600],
   },
   {
-    name: "DANACO_APP_COPY_TAKEOVER_ENABLED",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Wersje",
-    program: "danaco-code-cli-admin apply-variables (danaco-code-cli-takeover@<konto>.path)",
-    description:
-      "Włącza przejmowanie egzemplarzy Code CLI zapisywanych przez aplikację desktop w katalogu ~/.danaco/remote/ccd-cli kont. Przejęcie obejmuje kontrolę sumy, przeniesienie pliku do katalogu wersji i zastąpienie go dowiązaniem do launchera sesji.",
-    effect:
-      "Zmiana obowiązuje bezpośrednio po zapisie. Polecenie apply-variables włącza albo wyłącza instancje danaco-code-cli-takeover@<konto>.path kont tego serwera poleceniem enable albo disable z opcją --now. Przy wyłączonym przejmowaniu pliki zapisane przez aplikację pozostają w katalogu ccd-cli bez zmian.",
-    execution: "apply",
-  },
-  {
     name: "DANACO_APP_COPY_WAIT_SECONDS",
     kind: "number",
     fallback: 600,
@@ -1032,55 +270,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Zmiana obowiązuje od następnego przejęcia kopii aplikacji.",
     execution: "brak",
     range: [10, 7200],
-  },
-  {
-    name: "DANACO_AUTH_ACCOUNTS_DIR",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Katalog rejestru wielu kont użytkownika. Zawiera plik stanu accounts.json z opisami kont i aktywnym kontem każdej grupy sesji, poświadczenia każdego konta w podkatalogu <nazwa>/credentials.json, licznik zużycia usage-ledger.json oraz dzienniki w podkatalogu logs. Brak wartości oznacza katalog .danaco/accounts w katalogu domowym.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Konta zapisane w poprzednim katalogu nie są przenoszone.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_AUTH_API_KEY",
-    kind: "string",
-    fallback: "",
-    sensitive: true,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Klucz API wysyłany w nagłówku x-api-key. Klucz ma pierwszeństwo przed wszystkimi innymi źródłami uwierzytelnienia ze środowiska, z wyjątkiem polecenia apiKeyHelper z ustawień. Wartość nie jest zapisywana w repozytorium ani w dziennikach.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_AUTH_API_URL",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Adres bazowy API, do którego Code CLI wysyła żądania z kluczem albo tokenem. Brak wartości oznacza adres bramy z konfiguracji Code CLI (DANACO_API_GATEWAY_URL albo para ADDRESS i PORT). Adres jest jednym z dwóch dopuszczalnych sposobów połączenia: klucz API albo adres z tokenem.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_AUTH_CREDENTIALS_PATH",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Ścieżka pliku magazynu poświadczeń OAuth. Brak wartości oznacza plik credentials.json w katalogu wskazanym przez DANACO_ACCOUNT_CONFIG_DIR, a gdy i jego brak, w katalogu .danaco w katalogu domowym. Plik ma prawa 0600 i jest zapisywany przez podmianę pliku tymczasowego.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
   },
   {
     name: "DANACO_AUTH_REDACT_LOGS",
@@ -1105,68 +294,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
-  },
-  {
-    name: "DANACO_AUTH_TOKEN",
-    kind: "string",
-    fallback: "",
-    sensitive: true,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Token wysyłany w nagłówku Authorization w postaci Bearer. Token ze środowiska nie jest odświeżany, dlatego po jego wygaśnięciu sesja wymaga nowej wartości. Zmienna jest sprawdzana po kluczu API, a przed tokenem z deskryptora pliku i magazynem OAuth.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_AUTH_TOKEN_FD",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Numer deskryptora pliku, z którego Code CLI odczytuje token przy starcie. Deskryptor pozwala przekazać token bez umieszczania go w środowisku procesu. Wartość musi być nieujemną liczbą całkowitą.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Wartość, która nie jest nieujemną liczbą całkowitą, kończy start błędem AUTH_TOKEN_FD_INVALID.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_AUTO_RENDER",
-    kind: "boolean",
-    fallback: false,
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli-admin render --auto (jednostka danaco-code-cli-render.service)",
-    description:
-      "Włącza render po zmianie konfiguracji. Po każdej zmianie w repozytorium danaco-config polecenie `render --auto` renderuje te profile serwera, których plik uruchomienia różni się od źródeł, oraz odnawia kopie launchera w katalogu bin/ katalogu wersji, gdy zmieniły się ich źródła.",
-    effect:
-      "Zmiana obowiązuje od następnej zmiany gałęzi danaco-config wykrytej przez jednostkę danaco-code-cli-render.path. Profil, którego render się nie powiedzie, zachowuje poprzedni plik uruchomienia.",
-    execution: "apply",
-  },
-  {
-    name: "DANACO_AUTO_UPDATE_ENABLED",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Wersje",
-    program: "danaco-code-cli-admin apply-variables (danaco-code-cli-auto-update.timer)",
-    description:
-      "Włącza automatyczną aktualizację Code CLI: codzienne pobranie najnowszej wersji, test na etapie staging i przypisanie do etapu production po zaliczonym teście.",
-    effect:
-      "Zmiana obowiązuje bezpośrednio po zapisie. Polecenie apply-variables na każdym serwerze włącza albo wyłącza timer danaco-code-cli-auto-update.timer poleceniem enable albo disable z opcją --now. Wyłączona automatyczna aktualizacja niczego nie pobiera ani nie testuje, a polecenia download, pin i rollback działają bez zmian.",
-    execution: "apply",
-  },
-  {
-    name: "DANACO_AUTO_UPDATE_SCHEDULE",
-    kind: "string",
-    fallback: "*-*-* 03:30:00 UTC",
-    tab: "Code CLI / Wersje",
-    program: "danaco-code-cli-admin apply-variables (danaco-code-cli-auto-update.timer)",
-    description:
-      "Harmonogram automatycznej aktualizacji w postaci wyrażenia kalendarza systemd, na przykład *-*-* 03:30:00 UTC. Timer dodaje losowe opóźnienie do 20 minut.",
-    effect:
-      "Zmiana obowiązuje bezpośrednio po zapisie. Polecenie apply-variables zapisuje plik uzupełniający timera z ustawieniem OnCalendar= albo usuwa go przy wartości domyślnej, a następnie przeładowuje systemd. Wartość sprawdza polecenie systemd-analyze calendar: panel przed zapisem, a apply-variables przed użyciem.",
-    execution: "apply",
-    validation: "systemd-analyze calendar",
   },
   {
     name: "DANACO_CACHE_AGENT_TTL",
@@ -1405,40 +532,27 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     allowed: ["5m", "1h"],
   },
   {
-    name: "DANACO_CANDIDATE_REPORT_INTERVAL_SECONDS",
-    kind: "number",
-    fallback: 1800,
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Najmniejszy odstęp czasu między zgłoszeniami tej samej wersji kandydującej żądanej przez aplikację desktop.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-    range: [60, 86400],
-  },
-  {
     name: "DANACO_CATALOG_HOST",
     kind: "string",
     fallback: "",
     tab: "Code CLI / Maszyny wirtualne",
     program: "danaco-code-cli",
     description:
-      "Nazwa hosta, z którego pula lokalna maszyn wirtualnych odświeża kopię katalogu wzorców. Bez wartości używana jest zmienna DANACO_NEXUS_HOST, a gdy i jej brak, kopia nie jest odświeżana, bo katalog jest czytany lokalnie.",
+      "Nazwa hosta, z którego pula lokalna maszyn wirtualnych odświeża kopię katalogu wzorców. Bez wartości kopia nie jest odświeżana, bo katalog jest czytany lokalnie.",
     effect:
       "Zmiana obowiązuje od następnego odczytu katalogu wzorców.",
     execution: "brak",
   },
   {
-    name: "DANACO_CODE_CLI_BIN",
+    name: "DANACO_CODE_API_URL",
     kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca dla ścieżek",
+    fallback: "",
+    tab: "Code CLI / Interfejs danaco-code",
     program: "danaco-code-cli",
     description:
-      "Ścieżka programu Code CLI uruchamianego przez weryfikację dowodów trybu pracy. Bez wartości używana jest ścieżka slotu serwera w profilu server albo bieżący program wykonywalny.",
+      "Adres bazowy interfejsu danaco-code, jedyny adres zewnętrzny produktu. Z niego Code CLI wyprowadza wszystkie ścieżki usług: logowanie użytkownika Danaco (/v1/auth/*), żądania modeli (/v1/messages, /v1/models), programy Danaco przez MCP (/v1/code/mcp), przekazywanie plików (/v1/code/files), komponenty (/v1/code/components/*). Wartość produktu jest zapisana w kodzie (stała PRODUCT_API_URL w pliku src/api/endpoint.ts); ta zmienna nadpisuje ją wyłącznie dla administratora i testów. Każde żądanie niesie nagłówek Authorization typu Bearer z tokenem użytkownika Danaco.",
     effect:
-      "Zmiana obowiązuje od następnego odczytu konfiguracji dowodów.",
+      "Zmiana obowiązuje od następnej sesji. Gdy ani wartość produktu, ani zmienna nie zawiera adresu, Code CLI zgłasza komunikat „brak adresu interfejsu danaco-code (do dokończenia)”.",
     execution: "brak",
   },
   {
@@ -1453,329 +567,16 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_CODE_DEFECTS_ALLOW_LABELS",
-    kind: "list",
-    fallback: ["T0", "T1", "T2", "BM25", "S256", "UTF-8", "UTF-16", "UTF-32", "SHA-1", "SHA-224", "SHA-256", "SHA-384", "SHA-512", "AES-128", "AES-192", "AES-256"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista oznaczeń, które kontrola uznaje za dozwolone w tekście, mimo że ich postać wygląda na wymyśloną etykietę. Domyślnie są to nazwy standardów technicznych oraz warstwy pamięci podręcznej. Porównanie nie rozróżnia wielkości liter.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Oznaczenie spoza listy jest zgłaszane jako wada zgodnie z pozostałymi regułami.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_CLI_OUTPUT_FILES",
-    kind: "list",
-    fallback: ["cli.ts"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw plików, którym wolno zapisywać na standardowe wyjście terminala. Dla pozostałych plików kontrola zgłasza wywołania służące do wypisywania komunikatów diagnostycznych. Porównywana jest sama nazwa pliku, bez katalogu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Plik spoza listy podlega kontroli wywołań diagnostycznych.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_COMMENT_LIMIT",
-    kind: "number",
-    fallback: 350,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Największa liczba znaków komentarza blokowego oraz pojedynczego wiersza komentarza liniowego. Komentarz dłuższy jest zgłaszany jako wada. Dokumentacja języka Python (docstring) nie podlega temu limitowi.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_COMMENT_SHARE_EXISTING",
+    name: "DANACO_CODE_CONFIG_DIR",
     kind: "string",
-    fallback: "strict",
-    tab: "Code CLI / Jakość kodu",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
     program: "danaco-code-cli",
     description:
-      "Sposób oceny udziału komentarzy przy edycji istniejącego pliku. Wartość `no-increase` przepuszcza edycję, która nie zwiększa udziału komentarzy względem treści sprzed zmiany. Każda inna wartość, w tym domyślna `strict`, stosuje limit z DANACO_CODE_DEFECTS_COMMENT_SHARE_MAX także do plików istniejących.",
+      "Katalog konfiguracji i stanu Code CLI użytkownika. Katalog zawiera ustawienia użytkownika (danaco.settings.json, w tym hooki), zaszyfrowany plik poświadczeń, gdy magazyn kluczy systemu jest niedostępny, oraz podkatalogi data, cache i state. Bez tej zmiennej Code CLI używa katalogów właściwych dla systemu operacyjnego: XDG na Linuksie, Library/Application Support na macOS i AppData na Windows.",
     effect:
-      "Zmiana obowiązuje od następnej sesji.",
+      "Zmiana obowiązuje od następnej sesji. Jawne korzenie DANACO_CONFIG_ROOT, DANACO_DATA_ROOT, DANACO_CACHE_ROOT i DANACO_STATE_ROOT mają pierwszeństwo przed tą zmienną.",
     execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_COMMENT_SHARE_MAX",
-    kind: "number",
-    fallback: 0.2,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Największy dopuszczalny udział komentarzy w liczbie znaków pliku, wyrażony ułamkiem od 0 do 1. Wartość domyślna 0,2 odpowiada dwudziestu procentom. Plik o większym udziale komentarzy jest zgłaszany jako wada, o ile spełnia warunek długości z DANACO_CODE_DEFECTS_COMMENT_SHARE_MIN_CHARS.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_COMMENT_SHARE_MIN_CHARS",
-    kind: "number",
-    fallback: 600,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Najmniejsza długość pliku w znakach, od której kontrola liczy udział komentarzy. Krótsze pliki nie podlegają regule udziału komentarzy, określonej przez DANACO_CODE_DEFECTS_COMMENT_SHARE_MAX.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_COMMIT_TOOLS",
-    kind: "list",
-    fallback: ["mcp__Danaco__GitCommit"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw narzędzi tworzących commit, w których pole `message` podlega kontroli wad. Wywołanie narzędzia spoza listy nie ma sprawdzanego komunikatu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_DISABLED_RULES",
-    kind: "list",
-    fallback: [],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw reguł wyłączonych z kontroli. Trafienia reguł z tej listy są pomijane, a pozostałe reguły działają bez zmian. Pusta lista oznacza, że wszystkie reguły są włączone.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Nazwa, której żadna reguła nie nosi, nie ma żadnego skutku.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_EXEMPT_PATHS",
-    kind: "list",
-    fallback: [],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista przedrostków bezwzględnych ścieżek plików wyłączonych z kontroli treści. Plik, którego ścieżka zaczyna się od któregokolwiek niepustego przedrostka, nie jest sprawdzany. Pusta lista oznacza, że kontrola obejmuje wszystkie pliki rozpoznawanych rodzajów.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Pusty element listy jest pomijany.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_GENERIC_NAMES",
-    kind: "list",
-    fallback: ["foo", "bar", "baz", "stuff", "things", "doStuff", "myFunc", "handleIt"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw ogólnych, których kontrola nie dopuszcza w deklaracjach. Dopasowanie jest dokładne, z uwzględnieniem wielkości liter. Zgłoszenie takiej nazwy powoduje odrzucenie zapisu w trybie `enforce`.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Nazwa spoza listy nie jest zgłaszana przez tę regułę.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_IDENTIFIER_NOUNS",
-    kind: "list",
-    fallback: ["step", "phase", "stage", "part", "task", "item", "variant", "krok", "etap", "faza", "zadanie", "wariant"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista rzeczowników, po których liczba w nazwie identyfikatora albo pliku jest wadą, na przykład `step2` albo `phase3`. Reguła obejmuje liczby jedno-, dwu- i trzycyfrowe. Rzeczownik jest porównywany w formie zapisanej na liście.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Rzeczownik spoza listy nie powoduje zgłoszenia.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_IMAGE_WORDS",
-    kind: "list",
-    fallback: ["odbicie", "most", "koperta", "lustro", "przepływ pionowy", "zabicie", "nasłuch", "worker", "teammate", "uchwyt kolegi", "start powłoki"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista słów i wyrażeń obrazowych oraz hybryd językowych, których kontrola nie dopuszcza w komentarzach. Wyrażenia podaje się w formie podstawowej. Wystąpienie którejkolwiek odmiany wyrażenia jest zgłaszane jako wada.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_LABEL_NOUNS",
-    kind: "list",
-    fallback: ["decyzja", "decyzji", "decyzję", "krok", "kroku", "kroków", "etap", "etapu", "etapie", "faza", "fazy", "fazie", "punkt", "punktu", "pkt", "zadanie", "zadania", "wymaganie", "wymagania", "ustalenie", "ustalenia", "wątek", "wątku", "sprawa", "sprawy", "uwaga", "uwagi", "reguła", "reguły", "zasada", "zasady", "step", "phase", "stage", "part", "task", "item", "decision", "rule", "point", "issue", "finding", "requirement"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista rzeczowników, po których numer albo oznaczenie tworzy wymyśloną etykietę, na przykład „krok 3” albo „phase B”. Kontrola zgłasza takie zestawienia w komentarzach i tekstach. Lista zawiera formy polskie i angielskie.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Rzeczownik spoza listy nie powoduje zgłoszenia.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_LINE_LIMIT",
-    kind: "number",
-    fallback: 100,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Największa długość wiersza komentarza w znakach. Limit obowiązuje wyłącznie w plikach z repozytoriów wymienionych w DANACO_CODE_DEFECTS_STANDARD_REPOS. Wiersz dłuższy jest zgłaszany jako wada.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_MAX_REPORTED",
-    kind: "number",
-    fallback: 10,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Największa liczba wykrytych wad wymienianych w komunikacie odmowy. Pozostałe wady są w komunikacie jedynie zliczane. Zmienna nie wpływa na to, czy zapis zostanie odrzucony.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_MODE",
-    kind: "string",
-    fallback: "enforce",
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Tryb pracy kontroli wad w treści zapisywanych plików i komunikatów commitu. Wartość `off` wyłącza kontrolę. Wartość `observe` wykrywa wady, ale nie odrzuca zapisu. Każda inna wartość, w tym domyślna `enforce`, powoduje odrzucenie zapisu, w którym wykryto wadę o wadze odmowy.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Wartość spoza trzech wymienionych jest traktowana jak `enforce`.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_NUMBERED_LIST_MIN",
-    kind: "number",
-    fallback: 2,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Najmniejsza liczba kolejnych pozycji, od której lista numerowana w komentarzu jest zgłaszana jako wada. Domyślna wartość 2 oznacza, że wada występuje już przy dwóch kolejnych pozycjach.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_OBSERVATIONS_FILE",
-    kind: "string",
-    fallback: "code-defects-observations.jsonl",
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Nazwa pliku dziennika obserwacji w katalogu stanu hooków. W bieżącym kodzie żaden moduł nie odczytuje tej wartości, więc zmiana nie wpływa na działanie kontroli.",
-    effect:
-      "Zmiana nie ma obecnie skutku w działaniu kodu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_SHELL_TOOLS",
-    kind: "list",
-    fallback: ["Bash", "mcp__Danaco__Bash"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw narzędzi powłoki, w których kontroli podlegają polecenia `git commit` oraz zapisy plików dokumentem wbudowanym (heredoc). Wywołanie narzędzia spoza listy nie jest sprawdzane.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_STANDARD_REPOS",
-    kind: "list",
-    fallback: [`${join(dataHome(), "projects", "danaco-code")}${sep}`],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista przedrostków ścieżek repozytoriów objętych standardem Danaco Code. W plikach z takich ścieżek kontrola zgłasza dodatkowo komentarz umieszczony w logice kodu oraz wiersz komentarza dłuższy niż wartość DANACO_CODE_DEFECTS_LINE_LIMIT.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Plik spoza wymienionych przedrostków nie podlega tym dwóm regułom.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_TELEGRAPHIC_DENY_WORDS",
-    kind: "number",
-    fallback: 2,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Największa liczba słów komentarza dokumentującego deklarację, przy której zapis jest odrzucany jako komentarz telegraficzny. Liczone są ciągi liter. Komentarz o liczbie słów nie większej niż ta wartość otrzymuje wagę odmowy.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Wartość powinna być nie większa niż DANACO_CODE_DEFECTS_TELEGRAPHIC_WARN_WORDS, ponieważ próg odmowy jest sprawdzany przed progiem ostrzeżenia.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_TELEGRAPHIC_WARN_WORDS",
-    kind: "number",
-    fallback: 4,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Największa liczba słów komentarza dokumentującego deklarację, przy której kontrola wydaje ostrzeżenie o komentarzu telegraficznym. Komentarz o liczbie słów większej niż DANACO_CODE_DEFECTS_TELEGRAPHIC_DENY_WORDS i nie większej niż ta wartość otrzymuje wagę ostrzeżenia, która nie powoduje odrzucenia zapisu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_VERBLESS_MIN_WORDS",
-    kind: "number",
-    fallback: 3,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Najmniejsza liczba słów zdania w komentarzu, od której brak orzeczenia jest wadą. Zdania krótsze ocenia reguła komentarza telegraficznego, określona przez DANACO_CODE_DEFECTS_TELEGRAPHIC_DENY_WORDS i DANACO_CODE_DEFECTS_TELEGRAPHIC_WARN_WORDS.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_VERB_WORDS",
-    kind: "list",
-    fallback: ["jest", "są", "był", "była", "było", "byli", "były", "będzie", "będą", "ma", "mają", "może", "mogą", "trzeba", "należy", "można", "wolno", "warto", "to"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista form osobowych czasowników zapisanych w słowniku bez odmiany oraz łącznika „to”. Słowa z listy są liczone jako orzeczenie zdania przy ocenie, czy komentarz zawiera zdanie z orzeczeniem. Porównanie nie rozróżnia wielkości liter.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Słowo spoza listy jest oceniane na podstawie słownika morfologicznego.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_DEFECTS_WRITE_TOOLS",
-    kind: "list",
-    fallback: ["Write", "Edit", "MultiEdit", "mcp__Danaco__Write", "mcp__Danaco__Edit", "mcp__danaco-files-mcp__danaco_write", "mcp__danaco-files-mcp__danaco_edit"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw narzędzi zapisu plików, których treść podlega kontroli wad. Wywołanie narzędzia spoza listy nie jest sprawdzane pod kątem treści zapisywanego pliku.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_SESSIONS_CONFIG_ACCOUNTS",
-    kind: "string",
-    fallback: "danaco-diagnostic-agent",
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Lista kont rozdzielonych przecinkami, których sesje mają dostęp do zapisu w repozytorium danaco-config. Sesje pozostałych kont mają dostęp wyłącznie do odczytu, a konfigurację kont, konfigurację systemową i historię git chronią prawa katalogów.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Konto wymaga także wpisu ACL dla katalogu /<serwer>/danaco-config w pliku tmpfiles.d/danaco-config.conf.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_CODE_SESSIONS_ENV_FILE_MAX_BYTES",
-    kind: "number",
-    fallback: 1048576,
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Największy dopuszczalny rozmiar pliku środowiska sesji w bajtach.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-    range: [4096, 67108864],
   },
   {
     name: "DANACO_CONFIG_ROOT",
@@ -2607,18 +1408,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [10, 10000],
   },
   {
-    name: "DANACO_HOOKS_STATE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Katalog stanu hooków. Brak wartości oznacza podkatalog danaco-hook-state w katalogu konfiguracji konta. Ścieżka jest sprowadzana do postaci kanonicznej.",
-    effect:
-      "Zmiana obowiązuje od następnego odczytu stanu hooków.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_HOOK_HARD_KILL_ON_BUDGET",
     kind: "boolean",
     fallback: false,
@@ -2628,66 +1417,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Określa skutek przekroczenia limitu czasu przez handler hooka. Przy wartości prawdziwej przekroczenie limitu kończy łańcuch handlerów odmową z komunikatem o przekroczonym limicie. Przy wartości fałszywej handler, który przekroczył limit, jest pomijany, a łańcuch przechodzi do następnego handlera.",
     effect:
       "Zmiana obowiązuje od następnego zdarzenia hooka.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_HOST_NEXUS_NAME",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca dla ścieżek",
-    program: "danaco-code-cli",
-    description:
-      "Nazwa pierwszego serwera. Bez wartości w profilu server obowiązuje nazwa historyczna serwera, a w profilu standalone nazwa jest pusta, więc kod nie zakłada serwera.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia hooka.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_HOST_NEXUS_ROOT",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca dla ścieżek",
-    program: "danaco-code-cli",
-    description:
-      "Katalog główny danych pierwszego serwera: pod nim leżą konfiguracja, katalog programów, usługi i dane podręczne. Bez wartości w profilu server obowiązuje wartość historyczna, a w profilu standalone slot jest pusty i kod nie zakłada infrastruktury serwera.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia hooka.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_HOST_SERVER_ROOT",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca dla ścieżek",
-    program: "danaco-code-cli",
-    description:
-      "Katalog główny danych drugiego serwera. Bez wartości w profilu server obowiązuje wartość historyczna, a w profilu standalone slot jest pusty.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia hooka.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_INFRA_MARKER",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Ścieżka pliku lub katalogu, którego istnienie potwierdza infrastrukturę Danaco przy automatycznym wyborze profilu. Bez wartości infrastruktura nie jest wykrywana i profil automatyczny to standalone.",
-    effect:
-      "Zmiana obowiązuje od następnego rozstrzygnięcia profilu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_KNOWN_SERVERS",
-    kind: "list",
-    fallback: [],
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw serwerów Danaco rozdzielona przecinkami. Profil server wybierany automatycznie wymaga, aby nazwa hosta należała do listy i istniała infrastruktura wskazana przez DANACO_INFRA_MARKER. Lista określa też serwery obsługiwane przez launcher.",
-    effect:
-      "Zmiana obowiązuje od następnego rozstrzygnięcia profilu.",
     execution: "brak",
   },
   {
@@ -2781,7 +1510,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Katalog pamięci automatycznej z plikiem indeksu MEMORY.md i plikami wpisów. Wartość pusta oznacza katalog domyślny <katalog domowy>/.danaco/projects/<klucz projektu>/memory, w którym klucz projektu to bezwzględna ścieżka kanonicznego korzenia repozytorium git katalogu, w którym sesja startuje (dla dodatkowego drzewa roboczego git — korzenia repozytorium głównego, poza repozytorium — samego katalogu), ze znakami spoza liter i cyfr zastąpionymi znakiem minus. Pliki z tego katalogu nie wracają do rozmowy jako ostatnio czytane pliki po kompakcji.",
+      "Katalog pamięci automatycznej z plikiem indeksu MEMORY.md i plikami wpisów. Wartość pusta oznacza katalog domyślny <katalog danych użytkownika>/projects/<klucz projektu>/memory, w którym klucz projektu to bezwzględna ścieżka kanonicznego korzenia repozytorium git katalogu, w którym sesja startuje (dla dodatkowego drzewa roboczego git — korzenia repozytorium głównego, poza repozytorium — samego katalogu), ze znakami spoza liter i cyfr zastąpionymi znakiem minus. Pliki z tego katalogu nie wracają do rozmowy jako ostatnio czytane pliki po kompakcji.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -3178,150 +1907,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [1000, 100000000],
   },
   {
-    name: "DANACO_NEXUS_DOCTOR_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 1800,
-    tab: null,
-    program: "danaco-code-cli",
-    description:
-      "Limit czasu kontroli stanu Nexusa poleceniem nexus.cli doctor podczas testu wersji.",
-    effect:
-      "Zmiana obowiązuje od następnego testu wersji na serwerze testowym.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_NEXUS_HOST",
-    kind: "string",
-    fallback: "",
-    tab: "Code CLI / Programy",
-    program: "danaco-code-cli",
-    description:
-      "Nazwa hosta serwera programów. Tryb zdalny narzędzi programów (ssh i rsync) wymaga ustawionego hosta; bez wartości programy działają lokalnie, a katalog programów jest opcjonalny.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia programów.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_ALLOWED_HOSTS",
-    kind: "list",
-    fallback: [],
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Lista adresów bazowych serwera logowania dopuszczonych w DANACO_OAUTH_BASE_URL, rozdzielonych przecinkami. Pusta lista oznacza brak ograniczenia. Lista chroni przed skierowaniem logowania na nieznany serwer przez zmianę zmiennej środowiska.",
-    effect:
-      "Zmiana obowiązuje od następnego logowania i odświeżenia tokenu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_AUTHORIZE_URL",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Adres strony autoryzacji OAuth otwieranej w przeglądarce. Wartość zastępuje adres wyprowadzony z DANACO_OAUTH_BASE_URL; pusta wartość oznacza adres wyprowadzony.",
-    effect:
-      "Zmiana obowiązuje od następnego logowania.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_BASE_URL",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Adres bazowy serwera logowania OAuth, z którego Code CLI wyprowadza adresy autoryzacji, wymiany tokenów, unieważnienia i przekierowania ręcznego. Brak wartości oznacza adres bramy z konfiguracji Code CLI (DANACO_API_GATEWAY_URL albo para ADDRESS i PORT). Gdy DANACO_OAUTH_ALLOWED_HOSTS nie jest pusta, adres musi się na niej znajdować.",
-    effect:
-      "Zmiana obowiązuje od następnego logowania i odświeżenia tokenu. Adres spoza listy dozwolonej kończy odczyt błędem OAUTH_BASE_URL_NOT_APPROVED.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_CLIENT_ID",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Identyfikator klienta OAuth. Bez identyfikatora Code CLI nie korzysta z magazynu OAuth, a logowanie kolejnych kont w kliencie zwraca błąd ACCOUNT_LOGIN_UNAVAILABLE. Jawny identyfikator wyłącza zakresy domyślne, więc zakresy trzeba wtedy podać w DANACO_OAUTH_SCOPES.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_REDIRECT_URL",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Adres przekierowania ręcznego, na którym serwer logowania pokazuje kod w postaci kod#stan do wklejenia w kliencie. Wartość zastępuje adres wyprowadzony z DANACO_OAUTH_BASE_URL.",
-    effect:
-      "Zmiana obowiązuje od następnego logowania.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_REVOKE_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 5,
-    tab: "Code CLI / Limity czasu",
-    program: "danaco-code-cli",
-    description:
-      "Limit czasu w sekundach żądania unieważnienia tokenu przy wylogowaniu.",
-    effect:
-      "Zmiana obowiązuje od następnego wylogowania.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_REVOKE_URL",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Adres unieważnienia tokenu przy wylogowaniu. Wartość zastępuje adres wyprowadzony z adresu wymiany tokenów albo z DANACO_OAUTH_BASE_URL.",
-    effect:
-      "Zmiana obowiązuje od następnego wylogowania.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_SCOPES",
-    kind: "list",
-    fallback: [],
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Zakresy uprawnień OAuth żądane przy logowaniu i odświeżaniu, rozdzielone przecinkami; w żądaniu są łączone spacją.",
-    effect:
-      "Zmiana obowiązuje od następnego logowania i odświeżenia tokenu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 30,
-    tab: "Code CLI / Limity czasu",
-    program: "danaco-code-cli",
-    description:
-      "Limit czasu w sekundach żądania wymiany kodu autoryzacji i odświeżenia tokenu OAuth.",
-    effect:
-      "Zmiana obowiązuje od następnego logowania i odświeżenia tokenu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_OAUTH_TOKEN_URL",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Adres wymiany kodu autoryzacji i odświeżania tokenów. Wartość zastępuje adres wyprowadzony z DANACO_OAUTH_BASE_URL, a adres unieważnienia jest wtedy wyprowadzany z niej przez dopisanie /revoke.",
-    effect:
-      "Zmiana obowiązuje od następnego logowania i odświeżenia tokenu.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_OUTPUT_STYLE_DIRECTORY",
     kind: "string",
     fallback: "output-styles",
@@ -3668,7 +2253,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uprawnienia",
     program: "danaco-code-cli",
     description:
-      "Bezwzględna ścieżka pliku ustawień zarządzanych (warstwa polityki). Bez tej wartości używana jest zmienna DANACO_MANAGED_SOURCE ustawiana przez launcher, a bez obu warstwy polityki nie ma. Ścieżka względna oraz plik nieistniejący, nieczytelny albo błędny są błędem warstwy polityki i wyłączają zgody automatyczne. Wartość z pliku ustawień projektu nie obowiązuje.",
+      "Bezwzględna ścieżka pliku ustawień zarządzanych (warstwa polityki). Bez tej wartości używana jest zmienna DANACO_MANAGED_SOURCE, a bez obu warstwy polityki nie ma. Ścieżka względna oraz plik nieistniejący, nieczytelny albo błędny są błędem warstwy polityki i wyłączają zgody automatyczne. Wartość z pliku ustawień projektu nie obowiązuje.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -3931,11 +2516,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_PLUGINS_CACHE_DIR",
     kind: "string",
-    fallback: "~/.danaco/plugins",
+    fallback: "",
     tab: "Code CLI / Pluginy",
     program: "danaco-code-cli",
     description:
-      "Katalog instalacji pluginów. Każdy jego podkatalog z manifestem jest rozpoznawany przy odkrywaniu jako plugin z kontenera i wymaga wpisu na liście DANACO_PLUGINS_ENABLED. Tylda na początku oznacza katalog domowy konta.",
+      "Katalog instalacji pluginów. Każdy jego podkatalog z manifestem jest rozpoznawany przy odkrywaniu jako plugin z kontenera i wymaga wpisu na liście DANACO_PLUGINS_ENABLED. Bez wartości jest to podkatalog plugins katalogu danych użytkownika.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ katalog jest odczytywany jednorazowo przy odkrywaniu pluginów.",
     execution: "brak",
@@ -3977,42 +2562,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_PROCESS_NAME",
-    kind: "string",
-    fallback: "danaco-code-cli",
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Nazwa procesu Code CLI widoczna w poleceniu `ps` jako argv[0].",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_PRODUCTION_PATHS",
-    kind: "list",
-    fallback: [],
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Lista wzorców ścieżek wdrożeniowych rozdzielona przecinkami, chronionych przy wyłączonej blokadzie produkcji. Bez wartości w profilu server obowiązują wzorce katalogów projektów serwerów i ścieżki systemowe, a w profilu standalone lista jest pusta.",
-    effect:
-      "Zmiana obowiązuje od następnej oceny reguł trybu pracy.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_PRODUCT_CONTACT",
-    kind: "string",
-    fallback: "support@danaco-group.pl",
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Adres kontaktowy wyświetlany przez opcję `--version` w terminalu.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_PRODUCT_DIRECTORY",
     kind: "string",
     fallback: "danaco-code",
@@ -4022,30 +2571,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Nazwa podkatalogu produktu dodawanego do katalogów użytkownika (danych, konfiguracji, podręcznego i stanu), o ile nie użyto jawnych korzeni DANACO_DATA_ROOT, DANACO_CONFIG_ROOT, DANACO_CACHE_ROOT i DANACO_STATE_ROOT.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Dane zapisane pod poprzednią nazwą nie są przenoszone.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_PRODUCT_NAME",
-    kind: "string",
-    fallback: "Danaco Code CLI",
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Nazwa produktu wyświetlana przez opcję `--version` w terminalu.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_PROFILE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Profil uruchomienia: server zakłada infrastrukturę serwera Danaco, standalone działa bez niej. Bez wartości profil wybierany jest automatycznie: server tylko wtedy, gdy nazwa hosta należy do DANACO_KNOWN_SERVERS i istnieje infrastruktura wskazana przez DANACO_INFRA_MARKER. Inna wartość jest ignorowana i oznacza nazwę profilu sesji.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia Code CLI i hooków.",
     execution: "brak",
   },
   {
@@ -4063,11 +2588,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_PROGRAMS_APPROVALS_STORE",
     kind: "string",
-    fallback: "~/.danaco/mcp-approvals.json",
+    fallback: "",
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Ścieżka pliku JSON ze stanem zatwierdzeń serwerów z projektowego pliku .mcp.json, utrwalanym osobno dla każdego katalogu projektu. Serwer projektu bez zatwierdzenia i bez włączenia wszystkich serwerów projektu nie jest ładowany. Polecenie mcp reset-project-choices zeruje wybór. Tylda oznacza katalog domowy konta.",
+      "Ścieżka pliku JSON ze stanem zatwierdzeń serwerów z projektowego pliku .mcp.json, utrwalanym osobno dla każdego katalogu projektu. Serwer projektu bez zatwierdzenia i bez włączenia wszystkich serwerów projektu nie jest ładowany. Polecenie mcp reset-project-choices zeruje wybór. Bez wartości jest to plik mcp-approvals.json w katalogu konfiguracji użytkownika.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ magazyn zatwierdzeń jest otwierany jednorazowo przy łączeniu z serwerami.",
     execution: "brak",
@@ -4142,30 +2667,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Najdłuższy czas oczekiwania w milisekundach na odpowiedź serwera programu na żądanie inicjalizacji podczas nawiązywania połączenia. Wartość 0 lub mniejsza wyłącza ograniczenie czasu, a Code CLI czeka na odpowiedź bez limitu.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Po przekroczeniu czasu połączenie z danym serwerem zostaje zamknięte, a przyczyna jest zapisywana jako niepowodzenie tego serwera; pozostałe serwery są podłączane niezależnie. Wartość niebędąca liczbą skończoną zostaje zastąpiona wartością domyślną.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_PROGRAMS_DANACO_MCP_TRANSPORT",
-    kind: "string",
-    fallback: "streamable-http",
-    tab: "Code CLI / Programy",
-    program: "danaco-code-cli",
-    description:
-      "Rodzaj transportu wbudowanego serwera programów Danaco: streamable-http albo sse. Wartość streamable-http obowiązuje, gdy serwer udostępnia punkt dostępu zgodny z protokołem MCP w wariancie strumieniowym HTTP, a wartość sse wybiera starszy wariant ze strumieniem zdarzeń serwera. Inna wartość jest zgłaszana jako błąd konfiguracji wbudowanego serwera.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ połączenie z wbudowanym serwerem jest nawiązywane przy starcie sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_PROGRAMS_DANACO_MCP_URL",
-    kind: "string",
-    fallback: "",
-    tab: "Code CLI / Programy",
-    program: "danaco-code-cli",
-    description:
-      "Adres punktu dostępu serwera MCP Danaco, przez który model w każdej instalacji Code CLI korzysta z programów specjalistycznych Danaco. Połączenie jest wbudowane i nie wymaga wpisu w pliku .mcp.json; uwierzytelnia się poświadczeniem użytkownika Danaco, którego Code CLI używa wobec bramy (klucz dostępu albo poświadczenie sesji). Pliki wejściowe i wyniki uruchomień są przekazywane pod adresem files względem tego adresu. Pusta wartość oznacza brak punktu dostępu: sesja startuje bez programów Danaco i zgłasza brakujący parametr.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji, ponieważ połączenie z wbudowanym serwerem jest nawiązywane przy starcie sesji. Pusta wartość nie blokuje uruchomienia sesji.",
     execution: "brak",
   },
   {
@@ -4269,11 +2770,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_PROGRAMS_OAUTH_TOKEN_STORE",
     kind: "string",
-    fallback: "~/.danaco/mcp-tokens.json",
+    fallback: "",
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Ścieżka pliku magazynu tokenów OAuth serwerów MCP, zapisywanego z prawami 0600. Token przechowywany jest tutaj i odświeżany po wygaśnięciu. Tylda na początku oznacza katalog domowy konta.",
+      "Ścieżka pliku magazynu tokenów OAuth serwerów MCP, zapisywanego z prawami 0600. Token przechowywany jest tutaj i odświeżany po wygaśnięciu. Bez wartości jest to plik mcp-tokens.json w katalogu danych użytkownika.",
     effect:
       "Zmiana obowiązuje przy następnym odczycie albo zapisie tokenów OAuth serwera MCP.",
     execution: "brak",
@@ -4333,61 +2834,10 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Programy",
     program: "danaco-code-cli",
     description:
-      "Korzeń katalogu programów: podkatalog catalog z indeksem i kartami, bin z programami, assets z zasobami oraz agents z serwerami MCP. Bez wartości w profilu server korzeniem jest katalog programów serwera ze slotu, a w profilu standalone podkatalog programs katalogu danych produktu. Brak katalogu jest stanem dopuszczalnym: katalog programów jest opcjonalny.",
+      "Korzeń katalogu programów: podkatalog catalog z indeksem i kartami, bin z programami, assets z zasobami oraz agents z serwerami MCP. Bez wartości katalog programów nie jest wskazany, a narzędzia natywne grupy programów katalogu nie są pokazywane modelowi. Brak katalogu jest stanem dopuszczalnym: katalog programów jest opcjonalny.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia i hooka.",
     execution: "brak",
-  },
-  {
-    name: "DANACO_PROJECT_RELEASES_GITHUB_ORGANIZATION",
-    kind: "string",
-    fallback: "DanacoGroup",
-    tab: "Code CLI / Wydania projektów",
-    program: "danaco-project-release (danaco-managed-deploy --project)",
-    description:
-      "Organizacja GitHub, z której wydania projektów pobierają kod z adresu git@github.com:<organizacja>/<katalog projektu>.git przy użyciu klucza wdrożeniowego wskazanego w indeksie kluczy. Kopie repozytoriów projektów znajdują się wyłącznie w serwisie GitHub.",
-    effect:
-      "Zmiana obowiązuje od następnego wydania na etap staging.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_PROJECT_RELEASES_RETENTION_COUNT",
-    kind: "number",
-    fallback: 90,
-    tab: "Code CLI / Wydania projektów",
-    program: "danaco-project-release (danaco-managed-deploy --project, danaco-releases-retention.timer)",
-    description:
-      "Liczba najnowszych wydań production projektu przechowywanych jako rollback. Dalsze wydania trafiają do kosza. Bieżące wydanie, wydanie docelowe cofnięcia oraz najnowsze wydania w liczbie określonej zmienną DANACO_PROJECT_RELEASES_RETENTION_PROTECTED pozostają zawsze. Wydanie trafia do kosza po przekroczeniu dowolnego z limitów: liczby dni z DANACO_PROJECT_RELEASES_RETENTION_DAYS albo liczby wydań z tej zmiennej.",
-    effect:
-      "Zmiana obowiązuje od następnego wydania albo następnego przebiegu retencji.",
-    execution: "brak",
-    range: [2, 10000],
-  },
-  {
-    name: "DANACO_PROJECT_RELEASES_RETENTION_DAYS",
-    kind: "number",
-    fallback: 90,
-    tab: "Code CLI / Wydania projektów",
-    program: "danaco-project-release (danaco-managed-deploy --project, danaco-releases-retention.timer)",
-    description:
-      "Liczba dni przechowywania wydań production projektów w katalogu environments/production/releases, które służą jako rollback. Starsze wydania trafiają do kosza przy każdym wydaniu oraz codziennie za sprawą timera danaco-releases-retention.timer. Obowiązuje limit liczby dni z tej zmiennej albo liczby wydań z DANACO_PROJECT_RELEASES_RETENTION_COUNT.",
-    effect:
-      "Zmiana obowiązuje od następnego wydania albo następnego przebiegu retencji.",
-    execution: "brak",
-    range: [1, 3650],
-  },
-  {
-    name: "DANACO_PROJECT_RELEASES_RETENTION_PROTECTED",
-    kind: "number",
-    fallback: 2,
-    tab: "Code CLI / Wydania projektów",
-    program: "danaco-project-release (danaco-managed-deploy --project, danaco-releases-retention.timer)",
-    description:
-      "Liczba najnowszych wydań production projektu chronionych niezależnie od wieku i liczby wydań, obejmująca wydanie bieżące i rollback. Ochrona zapobiega usunięciu wydań rollback przez serię wydań w ciągu jednego dnia. Zawsze pozostają także wydania wskazywane przez dowiązania current, app i rollback/ oraz wydanie docelowe cofnięcia z rejestru wydań. Obowiązująca wartość obejmuje wydanie current i 2 najnowsze wydania.",
-    effect:
-      "Zmiana obowiązuje od następnego wydania albo następnego przebiegu retencji.",
-    execution: "brak",
-    range: [1, 100],
   },
   {
     name: "DANACO_RELEASES_TEXT_TIMEOUT_SECONDS",
@@ -4529,30 +2979,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_SERVICE_HIDDEN_ROOT_DIRECTORIES",
-    kind: "list",
-    fallback: ["danaco-users", "danaco-projects", "danaco-cloud", "danaco-trash", "danaco-cache"],
-    tab: "Code CLI / Usługi",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Katalogi w katalogu głównym serwera niedostępne dla usług uruchamianych z profili.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia usługi.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SERVICE_HIDDEN_SYSTEM_PATHS",
-    kind: "list",
-    fallback: ["/etc/danaco/secrets", "/run/danaco-password", "/root", "/home"],
-    tab: "Code CLI / Usługi",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Ścieżki systemowe niedostępne dla usług uruchamianych z profili.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia usługi.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_SERVICE_HOOK_CALLBACK_TIMEOUT_MS",
     kind: "number",
     fallback: 60000,
@@ -4625,30 +3051,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_SESSIONS_CACHE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli",
-    description:
-      "Katalog podręczny kont, w którym hooki trybu pracy szukają katalogów sesji. Bez wartości, gdy nie ustawiono DANACO_SESSIONS_ROOT, w profilu server jest to katalog kont w przestrzeni danych podręcznych serwera, a w profilu standalone podkatalog accounts katalogu podręcznego produktu.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia hooka.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SESSIONS_ROOT",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli",
-    description:
-      "Katalog główny sesji. Bez wartości w profilu server jest to katalog sesji kont serwera, a w profilu standalone podkatalog sessions katalogu danych produktu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji i następnego uruchomienia hooka.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_SESSION_ACCOUNT",
     kind: "string",
     fallback: null,
@@ -4658,31 +3060,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Nazwa konta sesji, według której hooki kończące turę rozpoznają konto operatora. Brak wartości albo wartość złożona z samych białych znaków powoduje użycie konta wskazanego zmienną konta sesji, a w jej braku konta procesu.",
     effect:
       "Zmiana obowiązuje od następnego zdarzenia hooka.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SESSION_API_GATEWAY_CONNECT_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 1.0,
-    tab: "Code CLI / Limity czasu",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Liczba sekund, przez które launcher oczekuje na odpowiedź bramy API przy starcie sesji.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-    range: [0.1, 30],
-  },
-  {
-    name: "DANACO_SESSION_API_GATEWAY_STATUS_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 3.0,
-    tab: null,
-    program: "danaco-code-cli",
-    description:
-      "Limit czasu sprawdzenia odpowiedzi usługi danaco-api-gateway przez polecenie danaco-api-gateway-check.",
-    effect:
-      "Zmiana obowiązuje od następnego sprawdzenia.",
     execution: "brak",
   },
   {
@@ -4719,150 +3096,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Przełącznik pomijania czynności początkowych sesji. Wartość 1 powoduje, że nie jest dołączany tekst celu sesji przy starcie po kompaktowaniu i wznowieniu, a hook sesji nie wykonuje swojej czynności. Każda inna wartość oraz brak wartości pozostawiają te czynności włączone.",
     effect:
       "Zmiana obowiązuje od następnego startu sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SETTINGS_VALIDATION_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 300,
-    tab: null,
-    program: "danaco-code-cli",
-    description:
-      "Limit czasu walidacji ustawień profilu wykonywanej przy renderze i teście wersji.",
-    effect:
-      "Zmiana obowiązuje od następnego renderu albo testu wersji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_CLEANUP_AGE_SECONDS",
-    kind: "number",
-    fallback: 2592000,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Wiek pliku w sekundach, po przekroczeniu którego sprzątanie usuwa go z katalogu konta w katalogu stanu hooka pojedynczego uruchomienia testu. Wartość domyślna odpowiada 30 dniom. Usuwane są wyłącznie zwykłe pliki starsze od podanej wartości.",
-    effect:
-      "Zmiana obowiązuje od następnego sprzątania, wykonywanego nie częściej niż co DANACO_SINGLE_TEST_CLEANUP_INTERVAL_SECONDS.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_CLEANUP_INTERVAL_SECONDS",
-    kind: "number",
-    fallback: 86400,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Najkrótszy odstęp w sekundach między kolejnymi sprzątaniami katalogu konta w katalogu stanu hooka pojedynczego uruchomienia testu. Wartość domyślna odpowiada jednej dobie. Czas ostatniego sprzątania zapisuje plik znacznika, a sprzątanie jest pomijane, jeśli od jego zmiany upłynęło mniej sekund niż wynosi ta wartość.",
-    effect:
-      "Zmiana obowiązuje od następnej próby sprzątania, czyli od następnego zakończonego przebiegu testu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_DATA_DIRECTORIES",
-    kind: "list",
-    fallback: [cacheHome()],
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Lista katalogów danych, spośród których hook pojedynczego uruchomienia testu wybiera miejsce zapisu stanu. Używany jest pierwszy katalog z listy, który istnieje, a stan jest zapisywany w jego podkatalogu o nazwie z DANACO_SINGLE_TEST_STATE_NAME. Zmienna jest pomijana, gdy ustawiono DANACO_SINGLE_TEST_DIR.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Gdy żaden katalog z listy nie istnieje, a DANACO_SINGLE_TEST_DIR jest pusta, hook nie ma stanu i przepuszcza polecenia bez sprawdzania powtórzeń.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_DIR",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Bezwzględna ścieżka katalogu stanu hooka pojedynczego uruchomienia testu, w którym zapisywane są wyniki zakończonych przebiegów testów i przebiegi oczekujące. Gdy zmienna jest pusta lub nieustawiona, katalog stanu wyznaczają zmienne DANACO_SINGLE_TEST_DATA_DIRECTORIES i DANACO_SINGLE_TEST_STATE_NAME.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia, ponieważ hook odczytuje ustawienia przy każdym zdarzeniu. Gdy nie da się wyznaczyć żadnego katalogu stanu, hook przepuszcza polecenie bez sprawdzania powtórzeń.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_GIT_TIMEOUT_MS",
-    kind: "number",
-    fallback: 8000,
-    tab: "Code CLI / Limity czasu",
-    program: "danaco-code-cli",
-    description:
-      "Limit czasu w milisekundach dla pojedynczego polecenia git uruchamianego przez hook pojedynczego uruchomienia testu przy wyznaczaniu odcisku stanu kodu. Po przekroczeniu limitu polecenie jest przerywane i traktowane jak zakończone niepowodzeniem.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Gdy odcisk stanu kodu nie może zostać wyznaczony, hook przepuszcza polecenie bez sprawdzania powtórzeń.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_MAX_OUTPUT",
-    kind: "number",
-    fallback: 40000,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Największa liczba znaków wyjścia testu zachowywana w zapisanym wyniku przebiegu. Gdy wyjście jest dłuższe, zachowywana jest jego końcówka o tej długości. Wartość 0 oznacza zachowanie całego wyjścia bez skracania.",
-    effect:
-      "Zmiana obowiązuje od następnego zakończonego przebiegu testu. Wyniki już zapisane nie są zmieniane.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_MAX_UNTRACKED",
-    kind: "number",
-    fallback: 20000,
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Największa liczba plików nieśledzonych przez git, których rozmiar i czas zmiany są uwzględniane w odcisku stanu kodu. Odcisk decyduje o tym, czy test uruchomiony ponownie dotyczy tego samego stanu kodu. Pliki nieśledzone ponad tę liczbę są pomijane, więc ich zmiana nie wpływa na odcisk, a wartość 0 wyłącza uwzględnianie takich plików.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Po zmianie odciski wyliczone wcześniej mogą przestać pasować do bieżących, więc test może zostać uruchomiony ponownie.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_RULES_BASIS",
-    kind: "string",
-    fallback: "§16.1",
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Oznaczenie podstawy w regulaminie pracy, które komunikat odmowy powtórzenia testu podaje jako uzasadnienie odmowy. Wartość jest wstawiana do komunikatu bez zmian.",
-    effect:
-      "Zmiana obowiązuje od następnej odmowy powtórzenia testu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_RULES_FILE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Ścieżka pliku regulaminu pracy, którą komunikat odmowy powtórzenia testu podaje jako miejsce podstawy odmowy. Gdy zmienna jest pusta lub nieustawiona, komunikat wskazuje plik danaco-work-rules.pl.md w katalogu reguł konfiguracji serwera.",
-    effect:
-      "Zmiana obowiązuje od następnej odmowy powtórzenia testu. Zmienna wpływa wyłącznie na treść komunikatu i nie jest sprawdzana pod względem istnienia pliku.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_STATE_NAME",
-    kind: "string",
-    fallback: "test-once",
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Nazwa podkatalogu stanu hooka pojedynczego uruchomienia testu, tworzonego w wybranym katalogu danych z DANACO_SINGLE_TEST_DATA_DIRECTORIES. Nazwa musi być zgodna z nazwą używaną przez hooki działające na serwerze, ponieważ obie strony czytają ten sam katalog stanu. Zmienna jest pomijana, gdy ustawiono DANACO_SINGLE_TEST_DIR.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Po zmianie nazwy dotychczas zapisane wyniki przestają być widoczne dla hooka, więc test może zostać uruchomiony ponownie.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SINGLE_TEST_TOOLS",
-    kind: "list",
-    fallback: ["Bash", "mcp__Danaco__Bash"],
-    tab: "Code CLI / Jakość kodu",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw narzędzi, których wywołania hook pojedynczego uruchomienia testu sprawdza pod kątem powtórzenia testu. Wywołania narzędzi spoza listy są przepuszczane bez sprawdzania.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Pusta lista wyłącza działanie hooka.",
     execution: "brak",
   },
   {
@@ -4916,11 +3149,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_SKILLS_USER_DIR",
     kind: "string",
-    fallback: "~/.danaco/skills",
+    fallback: "",
     tab: "Code CLI / Umiejętności",
     program: "danaco-code-cli",
     description:
-      "Katalog umiejętności użytkownika, odczytywany jako drugie źródło odkrywania, po katalogu projektu. Tylda na początku oznacza katalog domowy konta. Katalog nieistniejący jest pomijany.",
+      "Katalog umiejętności użytkownika, odczytywany jako drugie źródło odkrywania, po katalogu projektu. Bez wartości jest to podkatalog skills katalogu konfiguracji użytkownika. Katalog nieistniejący jest pomijany.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ katalogi umiejętności są odkrywane jednorazowo przy uruchamianiu sesji.",
     execution: "brak",
@@ -4974,18 +3207,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [1, 240],
   },
   {
-    name: "DANACO_STORE_NAME",
-    kind: "string",
-    fallback: "danaco-code-cli",
-    tab: "Code CLI / Magazyn",
-    program: "danaco-code-cli, danaco-code-cli-launcher",
-    description:
-      "Nazwa katalogu wersji Code CLI w ścieżce /<serwer>/danaco-services/<nazwa>. Katalog zawiera wersje, przypisania do etapów, launchery i wyrenderowane profile. Program danaco-code-cli-session-start ma ścieżkę zapisaną bezpośrednio, ponieważ wczytuje launcher z katalogu wersji przed odczytem rejestru.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji i następnego polecenia skryptu danaco-code-cli-admin. Przeniesienie katalogu na dysku wymaga osobnej operacji z dowiązaniem zgodności.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_SUBAGENT_LIMIT",
     kind: "number",
     fallback: 1000,
@@ -4997,174 +3218,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Zmiana obowiązuje od następnego pobrania wersji.",
     execution: "brak",
     range: [16, 10000],
-  },
-  {
-    name: "DANACO_SYSTEMCTL_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 60,
-    tab: null,
-    program: "danaco-code-cli",
-    description:
-      "Limit czasu poleceń systemctl wykonywanych przez skrypt danaco-code-cli-admin dla jednostek profili i timera automatycznej aktualizacji.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_BLOCK_1_LOAD",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Ładowanie bloku 1 konfiguracji systemowej: true ładuje blok, false pomija blok bez odczytu katalogu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji; render --auto odświeża plik kontrolny wyniku.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_BLOCK_2_LOAD",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Ładowanie bloku 2 konfiguracji systemowej: true ładuje blok, false pomija blok bez odczytu katalogu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji; render --auto odświeża plik kontrolny wyniku.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_BLOCK_3_LOAD",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Ładowanie bloku 3 konfiguracji systemowej: true ładuje blok, false pomija blok bez odczytu katalogu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji; render --auto odświeża plik kontrolny wyniku.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_BLOCK_4_LOAD",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Ładowanie bloku 4 konfiguracji systemowej: true ładuje blok, false pomija blok bez odczytu katalogu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji; render --auto odświeża plik kontrolny wyniku.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_BLOCK_5_LOAD",
-    kind: "boolean",
-    fallback: true,
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Ładowanie bloku 5 konfiguracji systemowej: true ładuje blok, false pomija blok bez odczytu katalogu.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji; render --auto odświeża plik kontrolny wyniku.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_DIR_1",
-    kind: "string",
-    fallback: "01-directive",
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Katalog bloku 1 (dyrektywa systemowa) w warstwie. Plik aktywny ma końcówkę -0 przed rozszerzeniem, plik pomijany końcówkę -1.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Brak katalogu albo dwa pliki -0 przerywają start sesji profili z warstwą.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_DIR_2",
-    kind: "string",
-    fallback: "02-policy",
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Katalog bloku 2 (polityka) w warstwie. Plik aktywny ma końcówkę -0 przed rozszerzeniem, plik pomijany końcówkę -1.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Brak katalogu albo dwa pliki -0 przerywają start sesji profili z warstwą.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_DIR_3",
-    kind: "string",
-    fallback: "03-regulations-<server>",
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Katalog bloku 3 (informacja o regulaminie serwera) w warstwie; znacznik <server> generator zastępuje nazwą serwera.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Brak katalogu albo dwa pliki -0 przerywają start sesji profili z warstwą.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_DIR_4",
-    kind: "string",
-    fallback: "04-agent-report",
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Katalog bloku 4 (raport agenta) w warstwie. Plik aktywny ma końcówkę -0 przed rozszerzeniem, plik pomijany końcówkę -1.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Brak katalogu albo dwa pliki -0 przerywają start sesji profili z warstwą.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_DIR_5",
-    kind: "string",
-    fallback: "05-reserved",
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Katalog bloku 5 (blok zarezerwowany) w warstwie. Plik aktywny ma końcówkę -0 przed rozszerzeniem, plik pomijany końcówkę -1.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Brak katalogu albo dwa pliki -0 przerywają start sesji profili z warstwą.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_MANDATORY_SOURCES",
-    kind: "list",
-    fallback: ["docs/DNC-SYS-DIR-2026-10-20-001.EN.hpp", "docs/DNC-SYS-PROMPT-POLICY-2026-10-25-003.md"],
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli-admin render --auto (jednostka danaco-code-cli-render.service)",
-    description:
-      "Wykaz plików warstwy obowiązkowej konfiguracji systemowej w kolejności składania: ścieżki względem katalogu danaco-code-cli-config. Render dołącza te pliki przed blokami każdego profilu; brak zmiennej, pusta lista albo brak pliku z wykazu przerywa render wszystkich profili.",
-    effect:
-      "Zmiana obowiązuje od następnego renderu profili. Po zmianie nazwy dokumentu w katalogu docs wartość trzeba ustawić na nowe ścieżki w tej samej zmianie repozytorium.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_OUTPUT",
-    kind: "string",
-    fallback: "system-prompt/<profile>/system-prompt.conf",
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli-admin render, render --auto (system_prompt_builder.py)",
-    description:
-      "Plik kontrolny złożonej konfiguracji systemowej profilu z warstwą, względem katalogu wersji Code CLI; znacznik <profile> to identyfikator profilu. Plik ma prawa 0600 i zapis atomowy.",
-    effect:
-      "Zmiana obowiązuje od następnego renderu; render --check wykazuje różnicę, gdy plik kontrolny nie odpowiada bieżącym blokom.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_SYSTEM_PROMPT_ROOT",
-    kind: "string",
-    fallback: "danaco-system-prompt-config",
-    tab: "Code CLI / Miejsca",
-    program: "system_prompt_builder.py (launcher przy starcie sesji, render profili)",
-    description:
-      "Katalog warstw konfiguracji systemowej względem katalogu danaco-config. Warstwa profilu z kluczem layer to podkatalog <konto> albo <konto>/subagent z pięcioma katalogami bloków.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji; render po zmianie wykazuje różnice sum bloków. Ścieżka bezwzględna albo z `..` przerywa start sesji profili z warstwą.",
-    execution: "brak",
   },
   {
     name: "DANACO_TEAM_BROADCAST_MAX",
@@ -5437,43 +3490,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Włącza sygnał śladów telemetrii: spany sesji, tur, wywołań narzędzi, agentów i żądań do modelu powiązane wspólnym identyfikatorem śladu. Działa tylko przy włączonej telemetrii.",
     effect: "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
-  },
-  {
-    name: "DANACO_TEST_ACCOUNT",
-    kind: "string",
-    fallback: "nobody",
-    tab: null,
-    program: "danaco-code-cli",
-    description:
-      "Konto bez uprawnień i bez tokenu, na którym test wersji uruchamia próbę Code CLI.",
-    effect:
-      "Zmiana obowiązuje od następnego testu wersji. Wskazane konto musi istnieć.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TEST_TIMEOUT_SECONDS",
-    kind: "number",
-    fallback: 90,
-    tab: null,
-    program: "danaco-code-cli",
-    description:
-      "Limit czasu próbnego uruchomienia Code CLI w teście wersji, które oczekuje na zdarzenie system/init bez tokenu.",
-    effect:
-      "Zmiana obowiązuje od następnego testu wersji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TEST_VALIDITY_HOURS",
-    kind: "number",
-    fallback: 20,
-    tab: "Code CLI / Wersje",
-    program: "danaco-code-cli",
-    description:
-      "Liczba godzin ważności zaliczonego testu etapu staging. W tym czasie automatyczna aktualizacja nie powtarza testu.",
-    effect:
-      "Zmiana obowiązuje od następnego przebiegu automatycznej aktualizacji.",
-    execution: "brak",
-    range: [1, 168],
   },
   {
     name: "DANACO_TOOLS_AGENTS_BASE_DIR_TEMPLATE",
@@ -8277,21 +6293,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Miejsca dla ścieżek",
     program: "danaco-code-cli",
     description:
-      "Katalog z wykazem maszyn (plik vms.json) i skillami maszyn. Gdy zmienna jest ustawiona i niepusta, ma pierwszeństwo przed katalogiem wyznaczanym na podstawie trybu katalogu; gdy jest pusta albo nieustawiona, program używa katalogu serwera nexus (tryb lokalny) albo kopii w katalogu pamięci podręcznej konta.",
+      "Katalog z wykazem maszyn (plik vms.json) i skillami maszyn. Gdy zmienna jest ustawiona i niepusta, ma pierwszeństwo; gdy jest pusta albo nieustawiona, program używa katalogu `catalog` korzenia katalogu programów wskazanego zmienną DANACO_PROGRAMS_ROOT, a bez niego kopii w katalogu pamięci podręcznej użytkownika.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny. Gdy w wybranym katalogu nie da się odczytać pliku vms.json, wykaz maszyn jest pusty.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TOOLS_VM_CATALOG_MODE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Maszyny wirtualne",
-    program: "danaco-code-cli",
-    description:
-      "Tryb odczytu katalogu maszyn. Wartość „local” (wielkość liter nie ma znaczenia) oznacza odczyt katalogu bezpośrednio z serwera nexus. Każda inna niepusta wartość oznacza tryb zdalny, w którym program korzysta z kopii w pamięci podręcznej konta. Gdy zmienna jest pusta albo nieustawiona, tryb wynika z porównania nazwy hosta z wartością zmiennej DANACO_TOOLS_VM_NEXUS_HOST.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny.",
     execution: "brak",
   },
   {
@@ -8400,30 +6404,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Największa liczba wierszy dziennika logcat, którą można zażądać w jednym wywołaniu operacji odczytu dziennika (pole lines). Wartość pola większa od limitu zostaje odrzucona.",
     effect:
       "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TOOLS_VM_NEXUS_CATALOG",
-    kind: "string",
-    fallback: join(dataHome(), "programs", "catalog"),
-    tab: "Code CLI / Miejsca dla ścieżek",
-    program: "danaco-code-cli",
-    description:
-      "Ścieżka katalogu programów na serwerze nexus, zawierającego plik vms.json i skille maszyn. Jest odczytywana bezpośrednio w trybie lokalnym i stanowi źródło synchronizacji kopii w trybie zdalnym.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_TOOLS_VM_NEXUS_HOST",
-    kind: "string",
-    fallback: "danaco-nexus",
-    tab: "Code CLI / Maszyny wirtualne",
-    program: "danaco-code-cli",
-    description:
-      "Nazwa hosta serwera nexus. Porównanie z nazwą bieżącego hosta rozstrzyga o trybie lokalnym katalogu maszyn, gdy tryb nie jest podany wprost. Ta sama nazwa jest adresem źródła przy synchronizacji kopii katalogu programem rsync.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny.",
     execution: "brak",
   },
   {
@@ -9041,18 +7021,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_TOO_SERVICE_ENABLED",
-    kind: "boolean",
-    fallback: false,
-    tab: "Code CLI / Usługi",
-    program: "danaco-config-deploy (wykaz enabled.tsv w katalogu systemd serwera nexus)",
-    description:
-      "Włącza usługę danaco-too.service (Danaco Too to projekt w budowie, nie świadczona usługa) przy wdrożeniu konfiguracji na danaco-server.",
-    effect:
-      "Przy wartości false danaco-config-deploy nie tworzy dowiązania danaco-too.service w katalogu multi-user.target.wants, a istniejące dowiązanie usuwa i zatrzymuje jednostkę przy następnym wdrożeniu. Wartość true przywraca dowiązanie. Pozostałe jednostki projektu nie zależą od tej zmiennej.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_TRUSTED_BIN_DIRS",
     kind: "list",
     fallback: ["/usr/local/sbin", "/usr/local/bin"],
@@ -9062,19 +7030,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Lista katalogów programów zaufanych, rozdzielona przecinkami. Programy z tych katalogów oraz z katalogów ze slotów serwera nie są traktowane jako skrypty napisane przez model.",
     effect:
       "Zmiana obowiązuje od następnej oceny reguł trybu pracy.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_USER_TOKEN",
-    kind: "string",
-    fallback: "",
-    sensitive: true,
-    tab: "Code CLI / Uwierzytelnianie",
-    program: "danaco-code-cli",
-    description:
-      "Dawna nazwa zmiennej DANACO_ACCESS_KEY, przyjmowana jako jej alias: klucz dostępu konta Danaco wysyłany do zdalnej bramy API wyłącznie w nagłówku Authorization w postaci Bearer. Gdy ustawiono obie zmienne, pierwszeństwo ma DANACO_ACCESS_KEY. Tryb zdalny bramy wymaga także DANACO_API_GATEWAY_URL.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Klucz nie jest odświeżany.",
     execution: "brak",
   },
   {
@@ -9199,186 +7154,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Najwyższa liczba ponowień agenta workflow po wykryciu zastoju lub utraconej odpowiedzi.",
     effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_ANALYSIS_LIMIT",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Próg długości analizowanego polecenia powłoki w trybie pracy, wyrażony liczbą całkowitą. Brak wartości lub wartość pusta oznacza 262144, czyli 256 kB. Wartość mniejsza niż 4096 jest podnoszona do 4096.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą całkowitą powoduje błąd analizy polecenia.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_CONTINUOUS",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Przełącznik trybu pracy ciągłej, który hook kończący turę uwzględnia przy ocenie ukończenia pracy. Tryb jest włączony dla wartości 1, on, true lub tak, bez względu na wielkość liter i białe znaki. Każda inna wartość oraz brak wartości pozostawiają tryb wyłączony, o ile zdarzenie samo go nie wskazuje.",
-    effect:
-      "Zmiana obowiązuje od następnego zdarzenia zakończenia tury.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_DEBUG",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Plik dziennika diagnostycznego trybu pracy. Wiersze są dopisywane do pliku wyłącznie wtedy, gdy wartość jest ścieżką bezwzględną, to znaczy zaczyna się od znaku ukośnika. Brak wartości lub ścieżka względna wyłączają zapis.",
-    effect:
-      "Zmiana obowiązuje od następnego zdarzenia trybu pracy. Błąd zapisu do pliku jest pomijany.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_DECISIONS_DIR",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Katalog rejestru decyzji trybu pracy. Bez wartości w profilu server jest to katalog w danych podręcznych drugiego serwera, a w profilu standalone podkatalog work-decisions katalogu danych produktu.",
-    effect:
-      "Zmiana obowiązuje od następnego zapisu decyzji. Decyzje z poprzedniego katalogu nie są przenoszone.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_DEFAULT_LOCKS",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Lista nazw blokad włączanych na starcie nowej sesji, rozdzielonych przecinkami. Brak wartości oznacza blokady z ustawień konta, a gdy ich nie ma, standardowy zestaw blokad startowych. Nazwy niebędące znanymi blokadami są pomijane.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_DELAY",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Limity czasu",
-    program: "danaco-code-cli",
-    description:
-      "Czas w sekundach, jaki obserwator odczekuje od pojawienia się wiadomości w kolejce do przerwania pracy klienta. Brak wartości oznacza 1 sekundę. Wartość 0 oznacza przerwanie bez zwłoki. Wartość ujemna jest podnoszona do 0.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą jest zastępowana wartością domyślną.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_IDLE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Limity czasu",
-    program: "danaco-code-cli",
-    description:
-      "Czas w sekundach bez zmian w transkrypcie, po którym obserwator kończy pracę. Brak wartości lub wartość pusta oznacza 43200 sekund, czyli 12 godzin. Wartość mniejsza niż 1 jest podnoszona do 1.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą całkowitą powoduje błąd odczytu ustawień.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_INTERRUPT",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Przełącznik przerywania pracy klienta przez obserwatora transkryptu po pojawieniu się nowej wiadomości w kolejce. Wartość 0 wyłącza przerywanie, każda inna wartość oraz brak wartości pozostawiają je włączone.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia obserwatora.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_OBSERVER",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Przełącznik obserwatora transkryptu sesji. Wartość 0 wyłącza obserwatora, a każda inna wartość oraz brak wartości pozostawiają go włączonego.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia obserwatora.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_ORDERS_DIR",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Katalog eksportu zleceń zespołu trybu pracy. Bez wartości w profilu server jest to katalog w danych podręcznych drugiego serwera, a w profilu standalone podkatalog work-orders katalogu danych produktu.",
-    effect:
-      "Zmiana obowiązuje od następnego eksportu zlecenia. Wyeksportowane zlecenia nie są przenoszone.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_RESUME",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Limity czasu",
-    program: "danaco-code-cli",
-    description:
-      "Czas w sekundach bez zmian w transkrypcie po przerwaniu pracy, po którym obserwator wznawia pracę klienta. Brak wartości oznacza 5 sekund. Wartość 0 wyłącza wznawianie.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą jest zastępowana wartością domyślną.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_RULES_FILE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Plik reguł pracy podawany w komunikacie odmowy powtórki testu. Bez wartości plik wynika z katalogu konfiguracji serwera w profilu server albo z katalogu konfiguracji produktu w profilu standalone.",
-    effect:
-      "Zmiana obowiązuje od następnej odmowy powtórki testu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_STATE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Katalog stanu trybu pracy. Brak wartości oznacza podkatalog określony zmiennymi DANACO_PLUGIN_DATA i DANACO_WORK_STATE_SUBDIRECTORY, a gdy i ten nie jest ustawiony, katalog zapasowy przekazany przez wywołującego. Ścieżka jest sprowadzana do postaci kanonicznej.",
-    effect:
-      "Zmiana obowiązuje od następnego odczytu stanu trybu pracy. Stan zapisany w poprzednim katalogu nie jest przenoszony.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_STATE_SUBDIRECTORY",
-    kind: "string",
-    fallback: "stan",
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Nazwa podkatalogu katalogu danych pluginu, w którym przechowywany jest stan trybu pracy. Zmienna jest używana tylko wtedy, gdy nie ustawiono zmiennej DANACO_WORK_STATE, a ustawiono katalog danych pluginu.",
-    effect:
-      "Zmiana obowiązuje od następnego odczytu stanu trybu pracy. Stan zapisany w poprzednim podkatalogu nie jest przenoszony.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_TRANSCRIPT_WAIT",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Limity czasu",
-    program: "danaco-code-cli",
-    description:
-      "Czas w sekundach, przez jaki obserwator oczekuje na powstanie pliku transkryptu sesji. Brak wartości oznacza 30 sekund. Po upływie tego czasu bez pliku obserwator kończy pracę.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą jest zastępowana wartością domyślną.",
     execution: "brak",
   },
 ];

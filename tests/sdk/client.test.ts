@@ -8,12 +8,17 @@ import { Transport } from "../../src/sdk/transport.ts";
 import type { AuthSource } from "../../src/sdk/transport.ts";
 import { authSourceFor, createClient, needsRecreate, authIdentity } from "../../src/sdk/client.ts";
 import { mergeBetas, parseCustomHeaders, splitAuthorization, withBetaFlag } from "../../src/sdk/gateway.ts";
-import { StaticTokenProvider } from "../../src/auth/token-provider.ts";
-import type { ResolvedAuth } from "../../src/auth/sources.ts";
+import type { TokenProvider } from "../../src/sdk/client.ts";
+import type { ResolvedAuth } from "../../src/sdk/client.ts";
 import { StreamIdleTimeoutError, detectSuspend, streamIdleTimeoutMs, watchStream } from "../../src/sdk/watchdog.ts";
 import type { Clock } from "../../src/shared/index.ts";
 
 const keys = readSectorKeys({});
+
+/** Funkcja tworzy dostawcę tokenu o stałej wartości dla testów klienta. */
+function staticProvider(token: string, source: string): TokenProvider {
+  return { source, getToken: async () => token, invalidate() {} };
+}
 const auth: AuthSource = { usesTokenCache: false, path: async () => ({ kind: "token", token: "T" }), invalidate() {} };
 
 function fetchRecorder(responder: (url: string, init: RequestInit) => Response) {
@@ -42,10 +47,10 @@ test("Messages.create posts the canonical body with betas in the header and maps
         { headers: { "content-type": "application/json" } },
       ),
   );
-  const messages = new Messages(new Transport({ keys, auth, fetch: fetchFunction }), keys);
+  const messages = new Messages(new Transport({ baseUrl: "https://api.danaco.test", keys, auth, fetch: fetchFunction }), keys);
   const message = await messages.create({ model: "danaco-haiku-4-5", max_tokens: 16, messages: [{ role: "user", content: "hi" }], betas: ["effort"] });
   expect(message.model_upstream).toBe("claude-haiku-4-5");
-  expect(calls[0]?.url).toBe("http://127.0.0.1:18480/v1/messages");
+  expect(calls[0]?.url).toBe("https://api.danaco.test/v1/messages");
   expect(calls[0]?.body).toBe('{"model":"danaco-haiku-4-5","max_tokens":16,"messages":[{"role":"user","content":"hi"}],"stream":false}');
   expect((calls[0]?.init.headers as Record<string, string>)["anthropic-beta"]).toBe("oauth-2025-04-20,effort");
 });
@@ -58,7 +63,7 @@ test("calculateNonstreamingTimeoutMs returns the default timeout and throws the 
 
 test("Messages.stream yields enveloped events with one request id, skips ping, and rebuilds the final message", async () => {
   const { calls, fetchFunction } = fetchRecorder(() => new Response(SSE, { headers: { "content-type": "text/event-stream" } }));
-  const messages = new Messages(new Transport({ keys, auth, fetch: fetchFunction }), keys);
+  const messages = new Messages(new Transport({ baseUrl: "https://api.danaco.test", keys, auth, fetch: fetchFunction }), keys);
   const stream = messages.stream({ model: "danaco-haiku-4-5", max_tokens: 8, messages: [{ role: "user", content: "hi" }] }, { requestId: "req-1" });
   const types: string[] = [];
   const ids = new Set<string>();
@@ -86,17 +91,17 @@ test("Messages.stream yields enveloped events with one request id, skips ping, a
 test("createClient wires custom operator headers without authorization and detects when auth identity changes", async () => {
   const customKeys = readSectorKeys({ DANACO_SDK_CUSTOM_HEADERS: "X-Team: blue\nAuthorization: Bearer leak\nno-colon-line\n  X-Env : prod " });
   const { calls, fetchFunction } = fetchRecorder(() => new Response("{}", { headers: { "content-type": "application/json" } }));
-  const resolved: ResolvedAuth = { kind: "token", provider: new StaticTokenProvider("TOKEN-A", "env"), url: "http://127.0.0.1:18480" };
+  const resolved: ResolvedAuth = { kind: "token", provider: staticProvider("TOKEN-A", "env"), url: "https://api.danaco.test" };
   const client = await createClient({ keys: customKeys, auth: resolved, fetch: fetchFunction });
   await client.messages.countTokens({ model: "danaco-haiku-4-5", messages: [{ role: "user", content: "hi" }] });
   const headers = calls[0]?.init.headers as Record<string, string>;
   expect(headers["x-team"]).toBe("blue");
   expect(headers["x-env"]).toBe("prod");
   expect(headers.authorization).toBe("Bearer TOKEN-A");
-  expect(calls[0]?.url).toBe("http://127.0.0.1:18480/v1/messages/count_tokens");
+  expect(calls[0]?.url).toBe("https://api.danaco.test/v1/messages/count_tokens");
   const same = await authIdentity(resolved);
   expect(needsRecreate(client.identity, same)).toBe(false);
-  const rotated = await authIdentity({ kind: "token", provider: new StaticTokenProvider("TOKEN-B", "env"), url: resolved.url });
+  const rotated = await authIdentity({ kind: "token", provider: staticProvider("TOKEN-B", "env"), url: resolved.url });
   expect(needsRecreate(client.identity, rotated)).toBe(true);
   expect(JSON.stringify(client.identity).includes("TOKEN-A")).toBe(false);
   const keyed = authSourceFor({ kind: "apiKey", apiKey: "K", url: "u" });

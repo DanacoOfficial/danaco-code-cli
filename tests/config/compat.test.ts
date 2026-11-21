@@ -7,21 +7,19 @@
 import { expect, test } from "bun:test";
 import { withLegacyEnv } from "../../src/config/compat.ts";
 
-test("legacy shell variables fill the matching engine variables", () => {
-  const env = withLegacyEnv({ ANTHROPIC_BASE_URL: "http://127.0.0.1:18480", ANTHROPIC_AUTH_TOKEN: "t-1", CLAUDE_CONFIG_DIR: "/home/op/.danaco/config" });
-  expect(env.DANACO_AUTH_API_URL).toBe("http://127.0.0.1:18480");
-  expect(env.DANACO_AUTH_TOKEN).toBe("t-1");
-  expect(env.DANACO_ACCOUNT_CONFIG_DIR).toBe("/home/op/.danaco/config");
+test("legacy shell variables fill the matching product variables", () => {
+  const env = withLegacyEnv({ CLAUDE_CODE_TMPDIR: "/tmp/sesje" });
+  expect(env.DANACO_ENGINE_TMPDIR).toBe("/tmp/sesje");
 });
 
-test("an explicit engine variable wins over the legacy name", () => {
-  const env = withLegacyEnv({ DANACO_AUTH_TOKEN: "danaco", ANTHROPIC_AUTH_TOKEN: "legacy" });
-  expect(env.DANACO_AUTH_TOKEN).toBe("danaco");
+test("an explicit product variable wins over the legacy name", () => {
+  const env = withLegacyEnv({ DANACO_ENGINE_TMPDIR: "/tmp/danaco", CLAUDE_CODE_TMPDIR: "/tmp/stary" });
+  expect(env.DANACO_ENGINE_TMPDIR).toBe("/tmp/danaco");
 });
 
-test("token sources are tried in order of precedence", () => {
-  const env = withLegacyEnv({ CLAUDE_CODE_OAUTH_TOKEN: "oauth", CLAUDE_CODE_SESSIONS_OAUTH_TOKEN: "sessions" });
-  expect(env.DANACO_AUTH_TOKEN).toBe("oauth");
+test("no legacy variable of a model provider fills the credential of the user", () => {
+  const env = withLegacyEnv({ ANTHROPIC_API_KEY: "k", ANTHROPIC_AUTH_TOKEN: "t", CLAUDE_CODE_OAUTH_TOKEN: "o", ANTHROPIC_BASE_URL: "https://dostawca.example.test" });
+  expect(Object.keys(env).filter((name) => name.startsWith("DANACO_"))).toEqual([]);
 });
 
 test("legacy subagent variables fill the native agent variables", () => {

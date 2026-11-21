@@ -13,6 +13,7 @@
 
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { resolvePlatformPaths } from "../config/platform.ts";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { EnvSource } from "../config/index.ts";
@@ -190,8 +191,8 @@ class SessionInstructions implements InstructionsView {
     this.#sources = {
       cwd,
       homeDir: this.#home,
-      userConfigDir: join(this.#home, this.#config.configDirName),
-      autoMemoryDir: autoMemoryDirectory(this.#config, this.#home, cwd),
+      userConfigDir: resolvePlatformPaths({ env: options.env, homeDir: this.#home }).configHome,
+      autoMemoryDir: autoMemoryDirectory(this.#config, resolvePlatformPaths({ env: options.env, homeDir: this.#home }).dataHome, cwd),
     };
   }
 

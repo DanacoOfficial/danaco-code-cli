@@ -16,7 +16,6 @@
 import { homedir } from "node:os";
 import type { EnvSource } from "../config/index.ts";
 import { resolveUserCredential } from "../auth/user-credential.ts";
-import { readSectorKeys } from "../sdk/keys.ts";
 import type { NetworkPort } from "./transport-types.ts";
 
 /**
@@ -32,11 +31,11 @@ interface DanacoCredential {
 /** Ta funkcja zwraca poświadczenie użytkownika Danaco albo wartość null, gdy żadne źródło go nie zawiera. */
 type CredentialResolver = () => Promise<DanacoCredential | null>;
 
-/** To polecenie zapisuje klucz dostępu konta Danaco w magazynie Code CLI. */
-const LOGIN_COMMAND = "danaco-code access-key set";
+/** Ta stała zawiera polecenie logowania użytkownika Danaco w Code CLI. */
+const LOGIN_COMMAND = "danaco-code login";
 
 /** Ten komunikat informuje o braku poświadczenia użytkownika Danaco i wskazuje sposoby logowania. */
-const MISSING_CREDENTIAL_MESSAGE = `brak poświadczenia użytkownika Danaco: zaloguj się poleceniem \`${LOGIN_COMMAND}\` (klucz podawany na standardowym wejściu) albo ustaw zmienną DANACO_ACCESS_KEY`;
+const MISSING_CREDENTIAL_MESSAGE = `brak poświadczenia użytkownika Danaco: zaloguj się poleceniem \`${LOGIN_COMMAND}\` albo zapisz klucz dostępu poleceniem \`danaco-code access-key set\` (można też ustawić zmienną DANACO_ACCESS_KEY)`;
 
 /**
  * Tworzy domyślne źródło poświadczenia: ten sam wybór klucza dostępu, którego Code CLI używa wobec
@@ -46,7 +45,7 @@ const MISSING_CREDENTIAL_MESSAGE = `brak poświadczenia użytkownika Danaco: zal
  * @returns Funkcja zwracająca poświadczenie albo wartość null.
  */
 function environmentCredential(env: EnvSource): CredentialResolver {
-  return () => resolveUserCredential(readSectorKeys(env), { home: () => env["HOME"] ?? homedir(), env });
+  return () => resolveUserCredential(env, { home: env["HOME"] ?? homedir() });
 }
 
 /**

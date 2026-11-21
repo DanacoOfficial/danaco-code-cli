@@ -40,8 +40,8 @@ import type { ConnectorAuth, ConnectorOAuthOptions } from "./oauth-connector.ts"
 import { readOAuthConfig } from "./oauth.ts";
 import type { OAuthError, OAuthToken } from "./oauth.ts";
 import { environmentCredential, withUserCredential } from "./danaco-credential.ts";
-import { DANACO_SERVER_NAME, decorateDanacoTool, describeDanacoFailure, planDanacoServer } from "./danaco-server.ts";
-import type { DanacoServerOptions } from "./danaco-server.ts";
+import { DANACO_SERVER_NAME, decorateDanacoTool, describeDanacoFailure, planDanacoServer } from "./danaco-mcp.ts";
+import type { DanacoServerOptions } from "./danaco-mcp.ts";
 import { resourceTools } from "./resources.ts";
 import type { McpClientProvider } from "./resources.ts";
 import { listAllPrompts, promptCommands } from "./prompts.ts";

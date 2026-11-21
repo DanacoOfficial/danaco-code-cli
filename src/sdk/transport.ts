@@ -274,9 +274,9 @@ class Transport {
   constructor(options: TransportOptions) {
     this.#keys = options.keys;
     this.#auth = options.auth;
-    const base = options.baseUrl ?? options.keys.apiUrl ?? options.keys.gatewayUrl;
+    const base = options.baseUrl;
     // Brak adresu bazowego jest błędem konfiguracji z instrukcją; transport nie wywodzi adresu z niczego innego.
-    if (!base) throw new DanacoError("MISSING_BASE_URL", "No API base URL is configured: set DANACO_AUTH_API_URL or DANACO_API_GATEWAY_URL.");
+    if (!base) throw new DanacoError("MISSING_BASE_URL", "No API base URL is configured: the address of the danaco-code interface is missing.");
     this.#baseUrl = base;
     this.#viaGateway = options.viaGateway ?? true;
     this.#fetch = options.fetch ?? ((url, init) => fetch(url, init));
@@ -380,8 +380,9 @@ class Transport {
     const outcome = response.ok ? "succeeded" : "failed";
     const prefix = `[${requestLogId_}${retryOfSuffix(retryOf)}${correlationSuffix(response.headers)}] ${method} ${response.url || url} ${outcome} with status ${response.status} in ${durationMs}ms`;
     if (!response.ok) {
-      // Odmowa dostępu konta przez bramę (401, 402, 403) nie jest ponawiana: ten sam klucz daje ten sam wynik.
-      const accessDenied = accessKey !== undefined && isGatewayAccessStatus(response.status);
+      // Odmowa dostępu konta przez interfejs (401, 402, 403) nie jest ponawiana: ten sam klucz daje ten sam wynik; wyjątkiem jest pierwszy 401 przy odnawialnym tokenie logowania.
+      const refreshable = response.status === 401 && flags.usedTokenCache && !flags.didRefreshFor401;
+      const accessDenied = accessKey !== undefined && isGatewayAccessStatus(response.status) && !refreshable;
       const decision = accessDenied ? { retry: false, invalidateToken: false } : shouldRetry(response.status, response.headers, flags);
       if (decision.invalidateToken) this.#auth.invalidate();
       if (retriesRemaining && decision.retry) {

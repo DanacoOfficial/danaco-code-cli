@@ -72,3 +72,29 @@ test("home comes from env when not injected", () => {
   const paths = resolvePlatformPaths({ platform: "linux", env: { HOME: "/envhome" } });
   expect(paths.configHome).toBe("/envhome/.config/danaco-code");
 });
+
+test("the configuration directory override moves the whole product tree under one directory", () => {
+  const env = { DANACO_CODE_CONFIG_DIR: "/dane/uzytkownika/danaco" };
+  const paths = resolvePlatformPaths({ platform: "linux", env, homeDir: "/home/jan" });
+  expect(paths).toEqual({
+    configHome: "/dane/uzytkownika/danaco",
+    dataHome: join("/dane/uzytkownika/danaco", "data"),
+    cacheHome: join("/dane/uzytkownika/danaco", "cache"),
+    stateHome: join("/dane/uzytkownika/danaco", "state"),
+  });
+  expect(resolvePlatformPaths({ platform: "win32", env, homeDir: "C:\\Users\\jan" }).configHome).toBe("/dane/uzytkownika/danaco");
+});
+
+test("an explicit root takes precedence over the configuration directory override", () => {
+  const env = { DANACO_CODE_CONFIG_DIR: "/dane/danaco", DANACO_CONFIG_ROOT: "/jawny/konfig", DANACO_CACHE_ROOT: "/jawny/cache" };
+  const paths = resolvePlatformPaths({ platform: "linux", env, homeDir: "/home/jan" });
+  expect(paths.configHome).toBe("/jawny/konfig");
+  expect(paths.cacheHome).toBe("/jawny/cache");
+  expect(paths.dataHome).toBe(join("/dane/danaco", "data"));
+});
+
+test("without any variable the directories stay inside the user directories of the platform", () => {
+  const paths = resolvePlatformPaths({ platform: "linux", env: {}, homeDir: "/home/jan" });
+  expect(paths.configHome).toBe(join("/home/jan", ".config", "danaco-code"));
+  expect(Object.values(paths).every((path) => path.startsWith("/home/jan/"))).toBe(true);
+});

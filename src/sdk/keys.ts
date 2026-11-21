@@ -4,9 +4,11 @@
 // Version: 1.1.0
 //
 // Moduł: keys (sektor SDK Danaco Code).
-// Odpowiedzialność: moduł definiuje grupy zmiennych konfiguracji sektora SDK oraz uwierzytelnienia
-//   (SDK, REQUEST, API_GATEWAY, AUTH, ACCOUNT, OAUTH), udostępnia jeden typowany odczyt wszystkich
-//   ustawień potoku API oraz tłumaczy alias modelu klienta na nazwę modelu dostawcy.
+// Odpowiedzialność: moduł definiuje grupy zmiennych konfiguracji sektora SDK (SDK, REQUEST, ACCESS),
+//   udostępnia jeden typowany odczyt wszystkich ustawień potoku API oraz tłumaczy alias modelu klienta
+//   na nazwę modelu po stronie interfejsu danaco-code. Adres interfejsu i poświadczenia użytkownika
+//   Danaco nie należą do tego modułu: adres wyznacza moduł api/endpoint, a poświadczenia moduł
+//   auth/user-credential.
 // Zależności: procedury i typy modułu konfiguracji oraz stałe tożsamości z kontraktu
 //   uwierzytelnienia.
 
@@ -14,10 +16,10 @@ import { defineGroup, readGroup, resolveConfig } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { IDENTITY_AGENT_SDK, IDENTITY_CLI, IDENTITY_CLI_IN_SDK } from "./auth-contract.ts";
 
-/** Rozszerzenie grupy SDK: flagi beta, limity czasu, nagłówki własne, monitor strumienia. */
+/** Ta grupa rozszerza grupę SDK o flagi beta, limity czasu, nagłówki własne i monitor strumienia. */
 const SDK_WIRE = defineGroup("SDK", {
   API_BETAS: { kind: "list", fallback: [] },
-  // Flagi beta toru subskrypcyjnego (OAuth) oraz przełącznik bramki tożsamości; wybór toru poza tym plikiem.
+  // Ta lista zawiera flagi beta toru subskrypcyjnego, a przełącznik poniżej steruje bramką tożsamości; wybór toru leży poza tym plikiem.
   SUBSCRIPTION_BETAS: { kind: "list", fallback: ["oauth-2025-04-20"] },
   IDENTITY_GATE_ENABLED: { kind: "boolean", fallback: true },
   IDENTITY_LITERAL: { kind: "string", fallback: "agent-sdk" },
@@ -37,74 +39,30 @@ const SDK_WIRE = defineGroup("SDK", {
   STALL_WARNING_STEPS_SECONDS: { kind: "list", fallback: ["15", "30", "60", "120"] },
 });
 
-/** Grupa REQUEST: agent żądań wysyłany w nagłówku user-agent. */
+/** Ta grupa zawiera agenta żądań wysyłanego w nagłówku user-agent. */
 const REQUEST = defineGroup("REQUEST", {
   AGENT: { kind: "string", fallback: "Danaco Code/1.1.0" },
 });
 
-/** Rozszerzenie grupy API_GATEWAY po stronie klienta: alias modeli i poświadczenie sesji. */
-const GATEWAY_CLIENT = defineGroup("API_GATEWAY", {
-  MODEL_ALIAS_CLIENT_PREFIX: { kind: "string", fallback: "danaco-" },
-  MODEL_ALIAS_UPSTREAM_PREFIX: { kind: "string", fallback: "claude-" },
-  UPSTREAM_TIMEOUT_SECONDS: { kind: "number", fallback: 600 },
-  SESSION_CREDENTIAL: { kind: "optional" },
-  SESSION_CREDENTIAL_PREFIX: { kind: "optional" },
-  SESSION_CREDENTIAL_TTL_HOURS: { kind: "number", fallback: 24 },
-  SESSION_REFRESH_TOKEN: { kind: "optional" },
-  SESSION_TOKEN_ENDPOINT: { kind: "optional" },
-  SESSION_REFRESH_TIMEOUT_SECONDS: { kind: "number", fallback: 10 },
-  SESSION_REFRESH_MARGIN_SECONDS: { kind: "number", fallback: 300 },
-});
-
-/** Rozszerzenie grupy AUTH: dwie ścieżki logowania, deskryptor tokenu i magazyn poświadczeń. */
-const AUTH_PATHS = defineGroup("AUTH", {
-  API_KEY: { kind: "optional" },
-  API_URL: { kind: "optional" },
-  TOKEN: { kind: "optional" },
-  TOKEN_FD: { kind: "optional" },
-  CREDENTIALS_PATH: { kind: "optional" },
-  REFRESH_MARGIN_SECONDS: { kind: "number", fallback: 300 },
-});
-
 /**
- * Grupa USER: dawna nazwa klucza dostępu konta Danaco (DANACO_USER_TOKEN), zachowana jako alias
- * zmiennej DANACO_ACCESS_KEY. Poświadczenie jest odrębne od poświadczeń dostawcy (grupa AUTH).
- */
-const USER_AUTH = defineGroup("USER", {
-  TOKEN: { kind: "optional" },
-});
-
-/**
- * Grupa ACCESS: klucz dostępu konta Danaco, którym Code CLI uwierzytelnia się wobec bramy zdalnej.
- * Zmienna DANACO_ACCESS_KEY przenosi klucz, a zmienna DANACO_ACCESS_KEY_FILE wskazuje plik z kluczem.
+ * Grupa ACCESS: klucz dostępu konta Danaco, którym Code CLI uwierzytelnia się wobec interfejsu
+ * danaco-code. Zmienna DANACO_ACCESS_KEY przenosi klucz, a zmienna DANACO_ACCESS_KEY_FILE wskazuje
+ * plik z kluczem.
  */
 const ACCESS_KEY = defineGroup("ACCESS", {
   KEY: { kind: "optional" },
   KEY_FILE: { kind: "optional" },
 });
 
-/** Grupa ACCOUNT: katalog konfiguracji konta, baza ścieżki magazynu poświadczeń. */
-const ACCOUNT = defineGroup("ACCOUNT", {
-  CONFIG_DIR: { kind: "optional" },
-});
+/** Stała zawiera przedrostek nazwy modelu po stronie klienta, który interfejs danaco-code zamienia na nazwę własną. */
+const MODEL_ALIAS_CLIENT_PREFIX = "danaco-";
 
-/** Grupa OAUTH: adresy, identyfikator klienta, zakresy i limity czasu. */
-const OAUTH = defineGroup("OAUTH", {
-  BASE_URL: { kind: "optional" },
-  AUTHORIZE_URL: { kind: "optional" },
-  TOKEN_URL: { kind: "optional" },
-  REVOKE_URL: { kind: "optional" },
-  REDIRECT_URL: { kind: "optional" },
-  ALLOWED_HOSTS: { kind: "list", fallback: [] },
-  CLIENT_ID: { kind: "optional" },
-  SCOPES: { kind: "list", fallback: [] },
-  TIMEOUT_SECONDS: { kind: "number", fallback: 30 },
-  REVOKE_TIMEOUT_SECONDS: { kind: "number", fallback: 5 },
-});
+/** Stała zawiera przedrostek nazwy modelu po stronie dostawcy, na który zamienia się przedrostek klienta przy połączeniu wprost. */
+const MODEL_ALIAS_UPSTREAM_PREFIX = "claude-";
 
 /**
- * Wszystkie ustawienia sektora po odczycie: potok API, ponowienia, limity czasu, monitor,
- * alias modeli, ścieżki logowania i OAuth. Wartości opcjonalne są `undefined`, gdy nieustawione.
+ * Ten opis zawiera wszystkie ustawienia sektora po odczycie: potok API, ponowienia, limity czasu, monitor i alias
+ * modeli. Wartości opcjonalne są `undefined`, gdy nieustawione.
  */
 interface SectorKeys {
   apiVersion: string;
@@ -113,9 +71,7 @@ interface SectorKeys {
   identityGateEnabled: boolean;
   identityLiteral: string;
   packageVersion: string;
-  gatewayUrl: string;
   requestTimeoutSeconds: number;
-  upstreamTimeoutSeconds: number;
   timeoutMinSeconds: number;
   headerOrderLocked: boolean;
   customHeaders: string | undefined;
@@ -137,37 +93,7 @@ interface SectorKeys {
   jitterMax: number;
   modelAliasClientPrefix: string;
   modelAliasUpstreamPrefix: string;
-  sessionCredential: string | undefined;
-  sessionCredentialPrefix: string | undefined;
-  sessionCredentialTtlHours: number;
-  sessionRefreshToken: string | undefined;
-  sessionTokenEndpoint: string | undefined;
-  sessionRefreshTimeoutSeconds: number;
-  sessionRefreshMarginSeconds: number;
-  apiKey: string | undefined;
-  apiUrl: string | undefined;
-  token: string | undefined;
-  tokenFd: string | undefined;
-  /** Klucz dostępu konta Danaco z DANACO_ACCESS_KEY; poświadczenie odrębne od poświadczeń dostawcy. */
-  accessKey: string | undefined;
-  /** Ścieżka pliku z kluczem dostępu konta Danaco (DANACO_ACCESS_KEY_FILE). */
-  accessKeyFile: string | undefined;
-  /** Dawna nazwa klucza dostępu (DANACO_USER_TOKEN), przyjmowana jako alias DANACO_ACCESS_KEY. */
-  userToken: string | undefined;
-  credentialsPath: string | undefined;
-  accountConfigDir: string | undefined;
-  refreshMarginSeconds: number;
   redactLogs: boolean;
-  oauthBaseUrl: string | undefined;
-  oauthAuthorizeUrl: string | undefined;
-  oauthTokenUrl: string | undefined;
-  oauthRevokeUrl: string | undefined;
-  oauthRedirectUrl: string | undefined;
-  oauthAllowedHosts: string[];
-  oauthClientId: string | undefined;
-  oauthScopes: string[];
-  oauthTimeoutSeconds: number;
-  oauthRevokeTimeoutSeconds: number;
 }
 
 /** Literał dla nazwy z konfiguracji; nieznana nazwa daje literał domyślny. */
@@ -188,12 +114,6 @@ function readSectorKeys(env: EnvSource): SectorKeys {
   const config = resolveConfig(env);
   const wire = readGroup(SDK_WIRE, env);
   const request = readGroup(REQUEST, env);
-  const gateway = readGroup(GATEWAY_CLIENT, env);
-  const auth = readGroup(AUTH_PATHS, env);
-  const account = readGroup(ACCOUNT, env);
-  const user = readGroup(USER_AUTH, env);
-  const access = readGroup(ACCESS_KEY, env);
-  const oauth = readGroup(OAUTH, env);
   return {
     apiVersion: config.apiVersion,
     apiBetas: wire.API_BETAS,
@@ -201,9 +121,7 @@ function readSectorKeys(env: EnvSource): SectorKeys {
     identityGateEnabled: wire.IDENTITY_GATE_ENABLED,
     identityLiteral: identityLiteralFor(wire.IDENTITY_LITERAL),
     packageVersion: wire.PACKAGE_VERSION,
-    gatewayUrl: config.gateway.url,
     requestTimeoutSeconds: wire.REQUEST_TIMEOUT_SECONDS,
-    upstreamTimeoutSeconds: gateway.UPSTREAM_TIMEOUT_SECONDS,
     timeoutMinSeconds: wire.TIMEOUT_MIN_SECONDS,
     headerOrderLocked: wire.WIRE_HEADER_ORDER_LOCKED,
     customHeaders: wire.CUSTOM_HEADERS,
@@ -223,36 +141,9 @@ function readSectorKeys(env: EnvSource): SectorKeys {
     backoffCapSeconds: config.retry.backoffCapSeconds,
     jitterMin: config.retry.jitterMin,
     jitterMax: config.retry.jitterMax,
-    modelAliasClientPrefix: gateway.MODEL_ALIAS_CLIENT_PREFIX,
-    modelAliasUpstreamPrefix: gateway.MODEL_ALIAS_UPSTREAM_PREFIX,
-    sessionCredential: gateway.SESSION_CREDENTIAL,
-    sessionCredentialPrefix: gateway.SESSION_CREDENTIAL_PREFIX,
-    sessionCredentialTtlHours: gateway.SESSION_CREDENTIAL_TTL_HOURS,
-    sessionRefreshToken: gateway.SESSION_REFRESH_TOKEN,
-    sessionTokenEndpoint: gateway.SESSION_TOKEN_ENDPOINT,
-    sessionRefreshTimeoutSeconds: gateway.SESSION_REFRESH_TIMEOUT_SECONDS,
-    sessionRefreshMarginSeconds: gateway.SESSION_REFRESH_MARGIN_SECONDS,
-    apiKey: auth.API_KEY,
-    apiUrl: auth.API_URL,
-    token: auth.TOKEN,
-    tokenFd: auth.TOKEN_FD,
-    accessKey: access.KEY?.trim() || undefined,
-    accessKeyFile: access.KEY_FILE?.trim() || undefined,
-    userToken: user.TOKEN?.trim() || undefined,
-    credentialsPath: auth.CREDENTIALS_PATH,
-    accountConfigDir: account.CONFIG_DIR,
-    refreshMarginSeconds: auth.REFRESH_MARGIN_SECONDS,
+    modelAliasClientPrefix: MODEL_ALIAS_CLIENT_PREFIX,
+    modelAliasUpstreamPrefix: MODEL_ALIAS_UPSTREAM_PREFIX,
     redactLogs: config.redactLogs,
-    oauthBaseUrl: oauth.BASE_URL,
-    oauthAuthorizeUrl: oauth.AUTHORIZE_URL,
-    oauthTokenUrl: oauth.TOKEN_URL,
-    oauthRevokeUrl: oauth.REVOKE_URL,
-    oauthRedirectUrl: oauth.REDIRECT_URL,
-    oauthAllowedHosts: oauth.ALLOWED_HOSTS,
-    oauthClientId: oauth.CLIENT_ID,
-    oauthScopes: oauth.SCOPES,
-    oauthTimeoutSeconds: oauth.TIMEOUT_SECONDS,
-    oauthRevokeTimeoutSeconds: oauth.REVOKE_TIMEOUT_SECONDS,
   };
 }
 
@@ -267,7 +158,7 @@ function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPr
 }
 
 export type { SectorKeys };
-export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, USER_AUTH, ACCESS_KEY, ACCOUNT, OAUTH, readSectorKeys, identityLiteralFor, upstreamModel };
+export { SDK_WIRE, REQUEST, ACCESS_KEY, MODEL_ALIAS_CLIENT_PREFIX, MODEL_ALIAS_UPSTREAM_PREFIX, readSectorKeys, identityLiteralFor, upstreamModel };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

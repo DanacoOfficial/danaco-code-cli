@@ -21,9 +21,7 @@ import type { EnvSource, Values } from "../config/index.ts";
  * Ta definicja opisuje grupę zmiennych środowiskowych PROGRAMS z ustawieniami odkrywania i polityki
  * serwerów programowych wraz z wartością domyślną każdej zmiennej. Zmienna SERVE_ALLOW
  * (DANACO_PROGRAMS_SERVE_ALLOW) wylicza oddzielone przecinkami skutki uboczne (read, write, exec, network),
- * które polecenie `mcp serve` dopuszcza bez pytania, a wartość `none` wyłącza wszystkie skutki. Zmienna
- * DANACO_MCP_URL (DANACO_PROGRAMS_DANACO_MCP_URL) wskazuje punkt dostępu wbudowanego serwera programów
- * Danaco, a zmienna DANACO_MCP_TRANSPORT określa rodzaj jego transportu (streamable-http albo sse).
+ * które polecenie `mcp serve` dopuszcza bez pytania, a wartość `none` wyłącza wszystkie skutki.
  */
 const PROGRAMS_MCP = defineGroup("PROGRAMS", {
   MAX_OUTPUT_TOKENS: { kind: "number", fallback: 0 },
@@ -33,11 +31,9 @@ const PROGRAMS_MCP = defineGroup("PROGRAMS", {
   DISABLED_JSON_SERVERS: { kind: "list", fallback: [] },
   ALLOWED_SERVERS: { kind: "list", fallback: [] },
   DENIED_SERVERS: { kind: "list", fallback: [] },
-  APPROVALS_STORE: { kind: "string", fallback: "~/.danaco/mcp-approvals.json" },
+  APPROVALS_STORE: { kind: "string", fallback: "" },
   BUILTIN_SERVERS: { kind: "list", fallback: [] },
   PROXY_URL: { kind: "optional" },
-  DANACO_MCP_URL: { kind: "optional" },
-  DANACO_MCP_TRANSPORT: { kind: "string", fallback: "streamable-http" },
   SERVE_ALLOW: { kind: "list", fallback: ["read"] },
 });
 
@@ -49,7 +45,7 @@ const PROGRAMS_OAUTH = defineGroup("PROGRAMS_OAUTH", {
   CALLBACK_PORT: { kind: "number", fallback: 0 },
   CLIENT_METADATA_URL: { kind: "optional" },
   CLIENT_SECRET: { kind: "optional" },
-  TOKEN_STORE: { kind: "string", fallback: "~/.danaco/mcp-tokens.json" },
+  TOKEN_STORE: { kind: "string", fallback: "" },
 });
 
 /** Ten typ opisuje znormalizowaną strukturę ustawień odczytanych z grupy PROGRAMS. */

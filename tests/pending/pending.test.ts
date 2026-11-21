@@ -10,8 +10,8 @@
 // znika z wykazu, gdy wartość zostanie wpisana.
 
 import { expect, test } from "bun:test";
-import { findEntry } from "../../src/config/index.ts";
 import { resolveDistribution } from "../../src/components/distribution.ts";
+import { API_URL_MISSING_MESSAGE, API_URL_VARIABLE, PRODUCT_API_URL } from "../../src/api/endpoint.ts";
 
 /** Ten opis zawiera jedną pozycję „do dokończenia”: treść, nazwę parametru, miejsce wpisu oraz warunek obowiązywania. */
 interface PendingItem {
@@ -21,13 +21,12 @@ interface PendingItem {
   pending: boolean;
 }
 
-function mcpAccessPoint(): PendingItem {
-  const entry = findEntry("DANACO_PROGRAMS_DANACO_MCP_URL");
+function apiAddress(): PendingItem {
   return {
-    title: "brak punktu dostępu do programów Danaco przez MCP",
-    parameter: "DANACO_PROGRAMS_DANACO_MCP_URL",
-    place: "src/config/registry-data.ts: pole fallback wpisu DANACO_PROGRAMS_DANACO_MCP_URL",
-    pending: entry?.fallback === "" || entry?.fallback === null || entry?.fallback === undefined,
+    title: API_URL_MISSING_MESSAGE.replace(/ \(do dokończenia\)$/, ""),
+    parameter: API_URL_VARIABLE,
+    place: "src/api/endpoint.ts: stała PRODUCT_API_URL (adres bazowy interfejsu danaco-code)",
+    pending: PRODUCT_API_URL.trim() === "",
   };
 }
 
@@ -36,7 +35,7 @@ function sshEngineDistribution(): PendingItem {
   return {
     title: "brak punktu dystrybucji pliku Code CLI dla hostów SSH o innym celu niż to urządzenie",
     parameter: missing.join(" oraz "),
-    place: "src/components/distribution.ts: stałe PRODUCT_API_URL i COMPONENTS_PUBLIC_KEY",
+    place: "src/api/endpoint.ts: stała PRODUCT_API_URL oraz src/components/distribution.ts: stała COMPONENTS_PUBLIC_KEY",
     pending: missing.length > 0,
   };
 }
@@ -50,7 +49,7 @@ function sshDesktopSelection(): PendingItem {
   };
 }
 
-const items: PendingItem[] = [mcpAccessPoint(), sshEngineDistribution(), sshDesktopSelection()].filter((item) => item.pending);
+const items: PendingItem[] = [apiAddress(), sshEngineDistribution(), sshDesktopSelection()].filter((item) => item.pending);
 
 function line(item: PendingItem): string {
   return `${item.title} (do dokończenia); brakujący parametr: ${item.parameter}; miejsce wpisu: ${item.place}`;
@@ -61,6 +60,10 @@ for (const item of items) test.todo(line(item));
 test("pending items are listed in every run without blocking other tests", () => {
   for (const item of items) process.stderr.write(`[${line(item)}]\n`);
   expect(items.every((item) => item.parameter !== "" && item.place !== "")).toBe(true);
+});
+
+test("the pending message names the interface address and the place where the value is entered", () => {
+  expect(items.map(line)[0]).toBe(PRODUCT_API_URL === "" ? "brak adresu interfejsu danaco-code (do dokończenia); brakujący parametr: DANACO_CODE_API_URL; miejsce wpisu: src/api/endpoint.ts: stała PRODUCT_API_URL (adres bazowy interfejsu danaco-code)" : undefined);
 });
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

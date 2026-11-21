@@ -274,18 +274,18 @@ test("a missing source address is reported explicitly", async () => {
   expect((failedRun as UpdateError).code).toBe("ERR_UPDATE_NO_SOURCE");
 });
 
-test("the source address is taken from the explicit variable or derived from the gateway address", () => {
+test("the source address is taken from the explicit variable or derived from the interface address", () => {
   expect(resolveUpdateConfig({ DANACO_UPDATE_URL: MANIFEST_URL }).manifestUrl).toBe(MANIFEST_URL);
-  expect(resolveUpdateConfig({ DANACO_API_GATEWAY_URL: GATEWAY_HOST }).manifestUrl).toBe(
+  expect(resolveUpdateConfig({ DANACO_CODE_API_URL: GATEWAY_HOST }).manifestUrl).toBe(
     `${GATEWAY_HOST}/v1/updates/stable/manifest.json`,
   );
-  expect(resolveUpdateConfig({ DANACO_API_GATEWAY_URL: "gateway.example.test:8443", DANACO_UPDATE_CHANNEL: "beta" }).manifestUrl).toBe(
+  expect(resolveUpdateConfig({ DANACO_CODE_API_URL: `${GATEWAY_HOST}:8443`, DANACO_UPDATE_CHANNEL: "beta" }).manifestUrl).toBe(
     `${GATEWAY_HOST}:8443/v1/updates/beta/manifest.json`,
   );
-  expect(resolveUpdateConfig({ DANACO_API_GATEWAY_URL: GATEWAY_HOST, DANACO_UPDATE_URL: MANIFEST_URL }).manifestUrl).toBe(MANIFEST_URL);
+  expect(resolveUpdateConfig({ DANACO_CODE_API_URL: GATEWAY_HOST, DANACO_UPDATE_URL: MANIFEST_URL }).manifestUrl).toBe(MANIFEST_URL);
 });
 
-test("the manifest is fetched from the address derived from the gateway", async () => {
+test("the manifest is fetched from the address derived from the interface address", async () => {
   const manifest = signedManifest();
   const derived = `${GATEWAY_HOST}/v1/updates/stable/manifest.json`;
   const { manifestUrl: _omitted, ...options } = baseOptions(manifest);
@@ -294,7 +294,7 @@ test("the manifest is fetched from the address derived from the gateway", async 
     fetched.push(input);
     return routedFetch({ [derived]: JSON.stringify(manifest), [ARTIFACT_URL]: NEW_CONTENT })(input, init);
   };
-  const check = await checkForUpdate({ ...options, fetch: recording, env: { DANACO_API_GATEWAY_URL: GATEWAY_HOST } });
+  const check = await checkForUpdate({ ...options, fetch: recording, env: { DANACO_CODE_API_URL: GATEWAY_HOST } });
   expect(check.available).toBe(true);
   expect(fetched).toEqual([derived]);
 });

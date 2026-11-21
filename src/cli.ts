@@ -9,9 +9,9 @@
 //   interaktywną, a z flagami formatu wejścia i wyjścia tryb usługi z protokołem wierszy JSON.
 // Zależności: moduły engine/index, tools/tool, tools/permission-adapter, permissions/context,
 //   engine/classifier-port, config/first-run, config/index, hooks/engine-hooks, view/index, engine/keys,
-//   service/cli-args, service/start, session/launch, session/types, session/locate, launcher/start,
-//   launcher/profiles, launcher/keys, launcher/boot, launcher/slash, session/resume, session/rewind,
-//   session/switch, launcher/terminal-prompt, engine/interaction, operator/host, launcher/login,
+//   service/cli-args, service/start, session/launch, session/types, session/locate,
+//   terminal/boot, terminal/slash, session/resume, session/rewind,
+//   session/switch, terminal/terminal-prompt, engine/interaction, operator/host, auth/login-command,
 //   commands/index, programs/index, programs/serve-runtime, auth/access-key-command; biblioteka standardowa
 //   (node:crypto, node:fs, node:os, node:readline/promises, node:url).
 // Autor: Danaco Official — Danaco Agent.
@@ -27,6 +27,7 @@ import { createPermissionRuntime } from "./permissions/context.ts";
 import type { PermissionRuntime } from "./permissions/context.ts";
 import { lateClassifierPort } from "./engine/classifier-port.ts";
 import { ensureProductDirectories } from "./config/first-run.ts";
+import { resolvePlatformPaths } from "./config/platform.ts";
 import { resolveOperatorSettings, resolveSettings, withLegacyEnv } from "./config/index.ts";
 import type { EnvSource } from "./config/index.ts";
 import { readFileSync } from "node:fs";
@@ -41,23 +42,21 @@ import { NOTHING_TO_RESUME, sessionLaunchFrom } from "./session/launch.ts";
 import type { LaunchPlan } from "./session/launch.ts";
 import type { SessionLaunch } from "./session/types.ts";
 import { sessionPlace } from "./session/locate.ts";
-import { prepareProfileLaunch } from "./launcher/start.ts";
-import { localServer } from "./launcher/profiles.ts";
-import { readLauncherConfig } from "./launcher/keys.ts";
-import { bootSession } from "./launcher/boot.ts";
-import { runSlash } from "./launcher/slash.ts";
-import type { SlashOutcome } from "./launcher/slash.ts";
+import { bootSession } from "./terminal/boot.ts";
+import { runSlash } from "./terminal/slash.ts";
+import type { SlashOutcome } from "./terminal/slash.ts";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { permissionEntry } from "./session/resume.ts";
 import type { PermissionEntry } from "./session/resume.ts";
 import { hostApproved } from "./session/rewind.ts";
 import { createSessionSwitcher, resumedText } from "./session/switch.ts";
-import { promptOrWake } from "./launcher/terminal-prompt.ts";
+import { promptOrWake } from "./terminal/terminal-prompt.ts";
 import { planController, terminalAsk } from "./engine/interaction.ts";
 import { operatorHost } from "./operator/host.ts";
-import type { SlashHost } from "./launcher/slash.ts";
-import { runLogin } from "./launcher/login.ts";
+import type { SlashHost } from "./terminal/slash.ts";
+import { runLogin, runLogout, runStatus } from "./auth/login-command.ts";
+import { runSetupToken } from "./auth/setup-token-command.ts";
 import { createBuiltinRegistry } from "./commands/index.ts";
 import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "./programs/index.ts";
 import { createServeRuntime } from "./programs/serve-runtime.ts";
@@ -67,6 +66,11 @@ import { runSshMode } from "./ssh-session/mode.ts";
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
 
+/** Funkcja zwraca katalog konfiguracji użytkownika, w którym leży plik ustawień z hookami i ustawieniami sesji. */
+function userConfigDirectory(env: EnvSource): string {
+  return resolvePlatformPaths({ env }).configHome;
+}
+
 /** Opis użycia wypisywany przez `--help`; nie wymaga uwierzytelnienia ani dostępu do katalogu repozytorium. */
 const USAGE = [
   `${PRODUCT} ${VERSION}`,
@@ -74,6 +78,10 @@ const USAGE = [
   "Użycie:",
   "  danaco-code [opcje] [wiadomość]      sesja interaktywna albo tryb wydruku",
   "  danaco-code mcp <podkomenda>         zarządzanie serwerami MCP",
+  "  danaco-code login [--no-browser]     logowanie użytkownika Danaco (logowanie urządzenia w przeglądarce)",
+  "  danaco-code logout                   wylogowanie i usunięcie zapisanych poświadczeń",
+  "  danaco-code status                   użytkownik, plan i źródło poświadczenia",
+  "  danaco-code setup-token [--list] [--revoke <id>]  długotrwały token do pracy bez człowieka",
   "  danaco-code access-key <podkomenda>  klucz dostępu konta Danaco (set, status, clear), bez pytań",
   "",
   "Opcje:",
@@ -81,8 +89,6 @@ const USAGE = [
   "  -v, --version                        wypisuje wersję i kończy działanie",
   "  -p, --print [wiadomość]              tryb wydruku bez sesji interaktywnej",
   "  --model <model>                      wybór modelu",
-  "  --login [nazwa]                      logowanie i zapis poświadczeń",
-  "  --profile <nazwa>                    wybór profilu uruchomienia",
   "  --ssh [host]                         cała sesja na hoście użytkownika przez SSH; bez wartości wybór z ~/.ssh/config",
   "  --ssh-dir <katalog>                  katalog roboczy sesji na hoście SSH",
   "  --plugin-dir <ścieżka>               dodatkowy katalog wtyczek (powtarzalna)",
@@ -153,7 +159,7 @@ async function mcpServe(argv: string[], effectiveEnv: EnvSource, cwd: string): P
 async function mcpMode(argv: string[], env: EnvSource): Promise<number | undefined> {
   if (argv[0] !== "mcp") return undefined;
   const cwd = process.cwd();
-  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)));
   if (argv[1] === "serve") return mcpServe(argv.slice(1), effectiveEnv, cwd);
   const result = runMcpCommand(argv.slice(1), defaultMcpCliDeps(effectiveEnv, cwd));
   for (const line of result.lines) process.stdout.write(line + "\n");
@@ -175,14 +181,27 @@ async function accessKeyMode(argv: string[], env: EnvSource): Promise<number | u
   });
 }
 
+/**
+ * Obsługuje polecenia `login`, `logout`, `status` i `setup-token` (logowanie użytkownika Danaco); zwraca kod
+ * wyjścia albo `undefined`, gdy pierwszy argument nie jest żadnym z nich.
+ */
+async function authMode(argv: string[], env: EnvSource): Promise<number | undefined> {
+  const command = argv[0];
+  if (command !== "login" && command !== "logout" && command !== "status" && command !== "setup-token") return undefined;
+  const deps = { env, out: (line: string) => process.stdout.write(line + "\n"), err: (line: string) => process.stderr.write(line + "\n") };
+  const rest = argv.slice(1);
+  if (command === "login") return runLogin(rest, deps);
+  if (command === "logout") return runLogout(rest, deps);
+  if (command === "status") return runStatus(rest, deps);
+  return runSetupToken(rest, deps);
+}
+
 /** Interfejs opisuje odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
 interface CliArguments {
   version: boolean;
   help: boolean;
   print: string | undefined;
   model: string | undefined;
-  login: boolean;
-  loginName: string | undefined;
 }
 
 /**
@@ -190,7 +209,7 @@ interface CliArguments {
  * a flagi sesji odczytuje parser wspólny z trybem usługi.
  */
 function parseArguments(argv: string[]): CliArguments {
-  const result: CliArguments = { version: false, help: false, print: undefined, model: undefined, login: false, loginName: undefined };
+  const result: CliArguments = { version: false, help: false, print: undefined, model: undefined };
   const rest: string[] = [];
   for (let index = 0; index < argv.length; index++) {
     const value = argv[index] ?? "";
@@ -200,10 +219,7 @@ function parseArguments(argv: string[]): CliArguments {
     else if (value === "--version" || value === "-v") result.version = true;
     else if (value === "--help" || value === "-h") result.help = true;
     else if (value === "--model") result.model = argv[++index];
-    else if (value === "--login") {
-      result.login = true;
-      if (next !== undefined && !next.startsWith("-")) result.loginName = argv[++index];
-    } else if (value === "-p" || value === "--print") {
+    else if (value === "-p" || value === "--print") {
       result.print = "";
       if (next !== undefined && !next.startsWith("-")) rest.push(argv[++index] ?? "");
     } else rest.push(value);
@@ -344,13 +360,13 @@ function sessionLine(engine: Engine): void {
  * tura wznowionej sesji biegnie po banerze tylko na żądanie (`--reply-on-resume`,
  * `DANACO_ENGINE_RESUME_INTERRUPTED_TURN`); `/resume`, `/branch` i `/clear` wymieniają sesję.
  */
-async function interactiveMode(start: Engine, reader: Interface, host: SlashHost, login: (name: string) => Promise<string>, open: SessionOpener): Promise<number> {
+async function interactiveMode(start: Engine, reader: Interface, host: SlashHost, login: () => Promise<string>, open: SessionOpener): Promise<number> {
   const color = palette(true);
   let engine = start;
   process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · ${engine.toolNames.length} tools\n`);
   sessionLine(engine);
   if (engine.restored !== undefined) process.stdout.write(`${color.dim}${resumedText(engine.session.id, engine.restored.title)}${color.reset}\n`);
-  process.stdout.write(`${color.dim}Type a message, /login <name> to add an account, /exit to quit.${color.reset}\n`);
+  process.stdout.write(`${color.dim}Type a message, /login to sign in to Danaco, /exit to quit.${color.reset}\n`);
   const events = terminalEvents((chunk) => process.stdout.write(chunk), true);
   /** Jedna tura z przerwaniem klawiszem; zwraca `false`, gdy tura nie powstała albo skończyła się błędem. */
   const turn = async (run: (signal: AbortSignal) => Promise<LoopResult | undefined>): Promise<boolean> => {
@@ -414,11 +430,11 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
 type TerminalLine = { kind: "quit" } | { kind: "skip" } | { kind: "message"; text: string } | Extract<SlashOutcome, { kind: "switch" | "clear" | "prefill" | "compact" }>;
 
 /** Funkcja rozstrzyga wiersz Operatora: polecenie terminala, polecenie ukośnikowe z wynikiem na ekranie albo wiadomość dla modelu. */
-async function terminalLine(text: string, host: SlashHost, login: (name: string) => Promise<string>): Promise<TerminalLine> {
+async function terminalLine(text: string, host: SlashHost, login: () => Promise<string>): Promise<TerminalLine> {
   if (text === "") return { kind: "skip" };
   if (text === "/exit" || text === "/quit") return { kind: "quit" };
-  if (text === "/login" || text.startsWith("/login ")) {
-    const note = await login(text.slice("/login".length).trim()).catch((failure: unknown) => (failure instanceof Error ? failure.message : String(failure)));
+  if (text === "/login") {
+    const note = await login().catch((failure: unknown) => (failure instanceof Error ? failure.message : String(failure)));
     process.stdout.write(`${note}\n`);
     return { kind: "skip" };
   }
@@ -463,19 +479,18 @@ async function serviceMode(
     return 1;
   }
   const cwd = process.cwd();
-  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)));
   const plan = planLaunch(options, effectiveEnv, cwd, false, options.print);
   if (plan.kind !== "open") {
     const message = plan.kind === "refuse" ? plan.message : NOTHING_TO_RESUME;
     return refuseServiceLaunch(message, checked.settings, (text) => process.stdout.write(text), (text) => process.stderr.write(text));
   }
-  const profile = effectiveEnv["DANACO_PROFILE"] ?? "";
-  const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile });
+  const hooks = createEngineHooks({ env: effectiveEnv, cwd });
   const classifier = lateClassifierPort();
   const permissions = createPermissionRuntime(effectiveEnv, {
     cwd,
     home: homedir(),
-    trustedEnv: withLegacyEnv(resolveOperatorSettings(env, readSettingsFile, homedir())),
+    trustedEnv: withLegacyEnv(resolveOperatorSettings(env, readSettingsFile, userConfigDirectory(env))),
     ...permissionFlags(options),
     promptAvailable: checked.settings.inputFormat === "stream-json",
     hook: permissionHookPort(hooks, effectiveEnv),
@@ -559,48 +574,19 @@ async function sshMode(argv: string[], env: EnvSource): Promise<number | undefin
   });
 }
 
-/** Opcje launchera stoją przed argumentami Code CLI, więc profil rozpoznaje się po pierwszym tokenie. */
-const PROFILE_OPTIONS = ["--profile", "--check", "--role", "--background-env"];
-
-/**
- * Start z profilem zastępuje osobny launcher: profil daje środowisko, argumenty i katalog startowy
- * Code CLI, a jego lista serwerów aplikacji trafia do filtra trybu usługi.
- */
-async function profileMode(argv: string[], env: EnvSource): Promise<number | undefined> {
-  if (!PROFILE_OPTIONS.includes(argv[0] ?? "")) return undefined;
-  try {
-    const prepared = prepareProfileLaunch(["danaco-code", ...argv], {
-      account: userInfo().username,
-      home: homedir(),
-      server: localServer(),
-      cwd: process.cwd(),
-      configRoot: readLauncherConfig(env).CONFIG_ROOT ?? "/etc/danaco",
-    });
-    for (const note of prepared.notes) process.stderr.write(`${note}\n`);
-    process.chdir(prepared.cwd);
-    const launched = extractPluginDirs(prepared.arguments);
-    const profileEnv = withPluginDirs({ ...env, ...prepared.environment }, launched.pluginDirs);
-    const service = await serviceMode(launched.argv, profileEnv, prepared.applicationServers);
-    return service ?? (await main(launched.argv, profileEnv));
-  } catch (failure) {
-    process.stderr.write(`launcher: ${failure instanceof Error ? failure.message : String(failure)}\n`);
-    return 1;
-  }
-}
-
 /** Uruchamia CLI: wersja, tryb wydruku, tryb MCP albo sesja interaktywna; zwraca kod wyjścia. */
 async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const { argv, pluginDirs } = extractPluginDirs(rawArgv);
   const env = withPluginDirs(baseEnv, pluginDirs);
   if (!argv.some((value) => ["--version", "-v", "--help", "-h"].includes(value))) ensureProductDirectories({ env });
+  const authCommand = await authMode(argv, env);
+  if (authCommand !== undefined) return authCommand;
   const accessKey = await accessKeyMode(argv, env);
   if (accessKey !== undefined) return accessKey;
   const mcp = await mcpMode(argv, env);
   if (mcp !== undefined) return mcp;
   const ssh = await sshMode(argv, env);
   if (ssh !== undefined) return ssh;
-  const profiled = await profileMode(argv, env);
-  if (profiled !== undefined) return profiled;
   const service = await serviceMode(argv, env);
   if (service !== undefined) return service;
   const args = parseArguments(argv);
@@ -613,21 +599,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     return 0;
   }
   const cwd = process.cwd();
-  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
-  if (args.login) {
-    const loginReader = createInterface({ input: process.stdin, output: process.stdout });
-    try {
-      const outcome = await runLogin({
-        env: effectiveEnv,
-        name: args.loginName ?? "default",
-        io: { write: (text) => process.stdout.write(text), prompt: (question) => loginReader.question(question) },
-      });
-      process.stdout.write(`${outcome.message}\n`);
-      return outcome.ok ? 0 : 1;
-    } finally {
-      loginReader.close();
-    }
-  }
+  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)));
   const interactive = args.print === undefined && process.stdin.isTTY === true;
   const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
   const ask = reader ? (question: string) => reader.question(question) : undefined;
@@ -635,12 +607,12 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   try {
     const launch = await resolveLaunch(argv, effectiveEnv, cwd, ask);
     if (typeof launch === "number") return launch;
-    const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile: effectiveEnv["DANACO_PROFILE"] ?? "" });
+    const hooks = createEngineHooks({ env: effectiveEnv, cwd });
     const classifier = lateClassifierPort();
     const runtime = createPermissionRuntime(effectiveEnv, {
       cwd,
       home: homedir(),
-      trustedEnv: withLegacyEnv(resolveOperatorSettings(env, readSettingsFile, homedir())),
+      trustedEnv: withLegacyEnv(resolveOperatorSettings(env, readSettingsFile, userConfigDirectory(env))),
       ...permissionFlags(parseCliArguments(argv)),
       promptAvailable: ask !== undefined,
       hook: permissionHookPort(hooks, effectiveEnv),
@@ -686,12 +658,11 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
         slashHost.operator = terminalOperator(booted.engine.session);
         return booted.engine;
       };
-      const login = (name: string): Promise<string> =>
-        runLogin({
-          env: effectiveEnv,
-          name: name === "" ? "default" : name,
-          io: { write: (text) => process.stdout.write(text), prompt: (question) => reader.question(question) },
-        }).then((outcome) => outcome.message);
+      const login = async (): Promise<string> => {
+        const errors: string[] = [];
+        const code = await runLogin([], { env: effectiveEnv, out: (line) => process.stdout.write(line + "\n"), err: (line) => errors.push(line) });
+        return code === 0 ? "" : errors.join("\n");
+      };
       return await interactiveMode(engine, reader, slashHost, login, open);
     }
     const text = args.print || (await readPipedInput());

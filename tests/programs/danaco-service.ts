@@ -85,7 +85,7 @@ async function runProgram(root: string, args: Record<string, unknown>, counter: 
  * Uruchamia tymczasową usługę programów Danaco na wolnym porcie pętli zwrotnej.
  *
  * @param options Klucz użytkownika akceptowany przez usługę oraz informacja, czy usługa obsługuje przekazywanie plików.
- * @returns Uchwyt usługi z adresem punktu dostępu MCP, rejestrem wywołań i metodą zatrzymania.
+ * @returns Uchwyt usługi z adresem bazowym interfejsu, rejestrem wywołań i metodą zatrzymania.
  */
 function startDanacoService(options: DanacoServiceOptions): DanacoService {
   const root = mkdtempSync(join(tmpdir(), "danaco-service-"));
@@ -163,13 +163,14 @@ function startDanacoService(options: DanacoServiceOptions): DanacoService {
       authorizations.push(authorization);
       if (authorization !== `Bearer ${options.token}`) return unauthorized();
       const path = new URL(request.url).pathname.split("/").filter((part) => part !== "");
-      if (path[0] !== "mcp") return new Response("not found", { status: 404 });
-      if (path[1] === "files") return files(request, path.slice(2));
+      if (path[0] !== "v1" || path[1] !== "code") return new Response("not found", { status: 404 });
+      if (path[2] === "files") return files(request, path.slice(3));
+      if (path[2] !== "mcp") return new Response("not found", { status: 404 });
       return mcp(request);
     },
   });
   return {
-    url: `http://127.0.0.1:${server.port}/mcp`,
+    url: `http://127.0.0.1:${server.port}`,
     root,
     calls,
     authorizations,

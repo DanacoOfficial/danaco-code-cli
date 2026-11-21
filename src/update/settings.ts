@@ -12,7 +12,7 @@
 // Licencja: licencja własnościowa Danaco.
 
 import { defineGroup, readGroup } from "../config/group.ts";
-import { API_GATEWAY, normalizeGatewayUrl } from "../config/config.ts";
+import { findApiBase } from "../api/endpoint.ts";
 import type { EnvSource } from "../config/env.ts";
 import { UpdateError } from "./errors.ts";
 
@@ -29,7 +29,7 @@ const UPDATE = defineGroup("UPDATE", {
 
 /**
  * Rozwiązana konfiguracja sektora aktualizacji. Pole `manifestUrl` jest nieokreślone, gdy nie
- * skonfigurowano ani adresu jawnego, ani adresu bramy; decyzję o błędzie podejmuje {@link requireManifestUrl}.
+ * skonfigurowano ani adresu jawnego, ani adresu interfejsu; decyzję o błędzie podejmuje {@link requireManifestUrl}.
  */
 interface UpdateConfig {
   readonly manifestUrl: string | undefined;
@@ -46,26 +46,25 @@ function positiveInteger(value: number, fallback: number): number {
   return truncated >= 1 ? truncated : fallback;
 }
 
-function deriveFromGateway(env: EnvSource, channel: string, path: string): string | undefined {
-  const gateway = readGroup(API_GATEWAY, env);
-  if (gateway.URL === undefined) return undefined;
-  const base = normalizeGatewayUrl(gateway.URL, gateway.SCHEME);
+function deriveFromApi(env: EnvSource, channel: string, path: string): string | undefined {
+  const base = findApiBase(env)?.url;
+  if (base === undefined) return undefined;
   const relative = path.replaceAll("{channel}", encodeURIComponent(channel));
   return base + (relative.startsWith("/") ? relative : `/${relative}`);
 }
 
 /**
  * Rozwiązuje konfigurację samoaktualizacji na podstawie zmiennych DANACO_UPDATE_*. Gdy zmienna
- * DANACO_UPDATE_URL nie jest ustawiona, adres manifestu jest wyprowadzany z adresu bramy
- * wskazanego zmienną DANACO_API_GATEWAY_URL, szablonem ścieżki DANACO_UPDATE_PATH i kanałem.
+ * DANACO_UPDATE_URL nie jest ustawiona, adres manifestu jest wyprowadzany z adresu interfejsu danaco-code
+ * (DANACO_CODE_API_URL), szablonem ścieżki DANACO_UPDATE_PATH i kanałem.
  *
  * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
  * @returns Konfiguracja z ograniczonymi do zakresów bezpiecznych wartościami liczbowymi.
- * @throws DanacoError, gdy zmienna adresu bramy jest ustawiona, lecz nieprawidłowa.
+ * @throws DanacoError, gdy zmienna adresu interfejsu jest ustawiona, lecz nieprawidłowa.
  */
 function resolveUpdateConfig(env: EnvSource = process.env): UpdateConfig {
   const raw = readGroup(UPDATE, env);
-  const manifestUrl = raw.URL ?? deriveFromGateway(env, raw.CHANNEL, raw.PATH);
+  const manifestUrl = raw.URL ?? deriveFromApi(env, raw.CHANNEL, raw.PATH);
   return {
     manifestUrl,
     channel: raw.CHANNEL,
@@ -82,14 +81,14 @@ function resolveUpdateConfig(env: EnvSource = process.env): UpdateConfig {
  * @param config Rozwiązana konfiguracja sektora aktualizacji.
  * @param override Adres przekazany bezpośrednio przez wywołującego, o pierwszeństwie nad konfiguracją.
  * @returns Adres manifestu wydania.
- * @throws {@link UpdateError} Gdy brak adresu jawnego, adresu bramy i adresu przekazanego.
+ * @throws {@link UpdateError} Gdy brak adresu jawnego, adresu interfejsu i adresu przekazanego.
  */
 function requireManifestUrl(config: UpdateConfig, override?: string): string {
   const url = override ?? config.manifestUrl;
   if (url === undefined) {
     throw new UpdateError(
       "ERR_UPDATE_NO_SOURCE",
-      "brak adresu manifestu aktualizacji: ustaw DANACO_UPDATE_URL albo DANACO_API_GATEWAY_URL",
+      "brak adresu manifestu aktualizacji: brak adresu interfejsu danaco-code (do dokończenia) albo ustaw DANACO_UPDATE_URL",
     );
   }
   return url;

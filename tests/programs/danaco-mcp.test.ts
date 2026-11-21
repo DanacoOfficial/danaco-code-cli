@@ -45,14 +45,14 @@ afterAll(() => {
 async function connect(url: string, key: string | null, extra: Record<string, string> = {}, transferFetch?: typeof fetch) {
   const registry = new ToolRegistry();
   const credential = key === null ? async () => null : async () => credentialFromKey(key, "access-key-env");
-  const connectors = await connectPrograms(registry, { DANACO_PROGRAMS_DANACO_MCP_URL: url, ...extra }, { danaco: { credential, ...(transferFetch !== undefined ? { transferFetch } : {}) } });
+  const connectors = await connectPrograms(registry, { DANACO_CODE_API_URL: url, ...extra }, { danaco: { credential, ...(transferFetch !== undefined ? { transferFetch } : {}) } });
   opened.push(connectors);
   return { registry, connectors };
 }
 
 test("the built-in Danaco server connects with the user credential and lists the program tools", async () => {
   const { registry, connectors } = await connect(service.url, KEY);
-  expect(connectors.servers).toEqual([{ name: "Danaco", kind: "streamable-http", status: "connected", detail: service.url }]);
+  expect(connectors.servers).toEqual([{ name: "Danaco", kind: "streamable-http", status: "connected", detail: `${service.url}/v1/code/mcp` }]);
   expect(connectors.tools).toEqual(
     ["mcp__Danaco__ProgramsCatalog", "mcp__Danaco__ProgramsCode", "mcp__Danaco__ProgramsDescribe", "mcp__Danaco__ProgramsRun", "mcp__Danaco__SearchPrograms"].sort(),
   );
@@ -122,8 +122,8 @@ test("a missing credential yields a clear message with the login command and doe
 
 test("an empty access point is reported as a missing parameter and does not block the session", async () => {
   const registry = new ToolRegistry();
-  const connectors = await connectPrograms(registry, { DANACO_PROGRAMS_DANACO_MCP_URL: "" }, { danaco: { credential: async () => credentialFromKey(KEY, "access-key-env") } });
-  expect(connectors.notices).toEqual(["brak punktu dostępu do programów Danaco przez MCP (do dokończenia): brakujący parametr DANACO_PROGRAMS_DANACO_MCP_URL"]);
+  const connectors = await connectPrograms(registry, { DANACO_CODE_API_URL: "" }, { danaco: { credential: async () => credentialFromKey(KEY, "access-key-env") } });
+  expect(connectors.notices).toEqual(["brak adresu interfejsu danaco-code (do dokończenia)"]);
   expect(connectors.servers).toEqual([]);
   expect(connectors.tools).toEqual([]);
 });
@@ -137,15 +137,15 @@ test("a credential renewed after a 401 response is used for the retried request"
     },
   };
   const registry = new ToolRegistry();
-  const connectors = await connectPrograms(registry, { DANACO_PROGRAMS_DANACO_MCP_URL: service.url }, { danaco: { credential: async () => credential } });
+  const connectors = await connectPrograms(registry, { DANACO_CODE_API_URL: service.url }, { danaco: { credential: async () => credential } });
   opened.push(connectors);
   expect(connectors.servers[0]?.status).toBe("connected");
   expect(connectors.tools).toContain("mcp__Danaco__ProgramsRun");
 });
 
-test("an unsupported transport kind is reported as a configuration problem", async () => {
-  const { connectors } = await connect(service.url, KEY, { DANACO_PROGRAMS_DANACO_MCP_TRANSPORT: "ftp" });
-  expect(connectors.servers[0]?.detail).toContain("nieobsługiwany rodzaj transportu");
+test("an invalid API address is reported as a configuration problem", async () => {
+  const { connectors } = await connect("ftp://adres", KEY);
+  expect(connectors.servers[0]?.detail).toContain("http albo https");
 });
 
 test("a server without the file transfer point refuses runs with input files and marks the server side as pending", async () => {
@@ -170,7 +170,7 @@ test("the deny list of servers removes the built-in Danaco server", async () => 
 
 test("a server entry named Danaco from the configuration takes precedence over the built-in server", async () => {
   const registry = new ToolRegistry();
-  const connectors = await connectPrograms(registry, { DANACO_PROGRAMS_DANACO_MCP_URL: service.url }, { pluginServers: { Danaco: { type: "http", url: service.url, headers: { Authorization: `Bearer ${KEY}` } } }, danaco: { credential: async () => null } });
+  const connectors = await connectPrograms(registry, { DANACO_CODE_API_URL: service.url }, { pluginServers: { Danaco: { type: "http", url: `${service.url}/v1/code/mcp`, headers: { Authorization: `Bearer ${KEY}` } } }, danaco: { credential: async () => null } });
   opened.push(connectors);
   expect(connectors.servers.map((server) => server.name)).toEqual(["Danaco"]);
   expect(connectors.notices).toEqual([]);

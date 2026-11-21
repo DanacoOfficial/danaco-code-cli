@@ -13,7 +13,8 @@
 // z typu EnvSource modułu config oraz z odczytu konfiguracji połączeń z programami.
 
 import { mkdirSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
+import { resolvePlatformPaths } from "../config/platform.ts";
 import { homedir } from "node:os";
 import { DanacoError, err, ok, writeFileAtomicSync } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -185,6 +186,7 @@ function expandHome(path: string, home: string): string {
  */
 function approvalStorePath(env: EnvSource, home: string = homedir()): string {
   const configured = readProgramsMcp(env).APPROVALS_STORE;
+  if (configured === "") return join(resolvePlatformPaths({ env, homeDir: home }).configHome, "mcp-approvals.json");
   if ((configured === "~" || configured.startsWith("~/")) && home === "")
     throw new DanacoError(
       "PROGRAMS_HOME_UNAVAILABLE",

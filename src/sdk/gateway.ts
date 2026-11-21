@@ -10,16 +10,9 @@
 // Zależności: typ SectorKeys oraz procedura upstreamModel z modułu keys, a także typ błędu
 //   DanacoError z sektora współdzielonego.
 
-import { DanacoError } from "../shared/index.ts";
 import type { SectorKeys } from "./keys.ts";
 import { upstreamModel } from "./keys.ts";
 
-/** Brak adresu bramy i adresu API kończy się czytelnym błędem, nie cichym undefined. */
-function baseUrlFor(keys: SectorKeys): string {
-  const base = keys.apiUrl ?? keys.gatewayUrl;
-  if (!base) throw new DanacoError("GATEWAY_URL_NOT_CONFIGURED", "No gateway base URL: set DANACO_API_GATEWAY_URL or DANACO_AUTH_API_URL.");
-  return base;
-}
 
 /** Nazwa modelu na drucie przy połączeniu przez bramę: alias klienta bez zmian, mapowanie wykonuje brama. */
 function wireModel(model: string): string {
@@ -96,7 +89,7 @@ function mergeBetas(fromParams: readonly string[] | undefined, fromKeys: readonl
   return result;
 }
 
-export { baseUrlFor, wireModel, resolveWireModel, upstreamModelFor, parseCustomHeaders, splitAuthorization, withBetaFlag, mergeBetas };
+export { wireModel, resolveWireModel, upstreamModelFor, parseCustomHeaders, splitAuthorization, withBetaFlag, mergeBetas };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

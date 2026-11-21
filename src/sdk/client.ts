@@ -11,7 +11,15 @@
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
-import type { ResolvedAuth } from "../auth/sources.ts";
+/** Ten opis zawiera dostawcę tokenu: nazwę źródła, odczyt aktualnej wartości i unieważnienie wartości odrzuconej przez serwer. */
+interface TokenProvider {
+  readonly source: string;
+  getToken(): Promise<string>;
+  invalidate(): void;
+}
+
+/** Ten typ opisuje bezpośrednie uwierzytelnienie klienta: kluczem albo tokenem z dostawcą, każde z adresem usługi. */
+type ResolvedAuth = { kind: "apiKey"; apiKey: string; url: string } | { kind: "token"; provider: TokenProvider; url: string };
 import type { SectorKeys } from "./keys.ts";
 import { Transport } from "./transport.ts";
 import type { AuthSource } from "./transport.ts";
@@ -22,7 +30,7 @@ import { Messages } from "./messages.ts";
 import type { FetchFunction, Middleware } from "./middleware.ts";
 import { DEFAULT_LOG_LEVEL, leveledLogger, noopLogger, resolveLogLevel } from "./log.ts";
 import type { Logger } from "./log.ts";
-import { baseUrlFor, parseCustomHeaders, splitAuthorization } from "./gateway.ts";
+import { parseCustomHeaders, splitAuthorization } from "./gateway.ts";
 import { appHeaders } from "./app-headers.ts";
 import type { AppHeaderContext } from "./app-headers.ts";
 
@@ -42,18 +50,6 @@ const CACHED_TOKEN_SOURCES: ReadonlySet<string> = new Set(["credentials-store"])
 /** Zamienia uwierzytelnienie na źródło transportu; regułę odświeżenia po 401 włącza tylko token z magazynu. */
 function authSourceFor(auth: ClientAuth): AuthSource {
   if (auth.kind === "accounts") return auth.source;
-  if (auth.kind === "apiKeyHelper") {
-    const helper = auth.helper;
-    return {
-      usesTokenCache: false,
-      path: async () => {
-        const apiKey = await helper.getKey();
-        if (!apiKey) throw new DanacoError("AUTH_API_KEY_HELPER_FAILED", "apiKeyHelper did not return a usable API key");
-        return { kind: "apiKey", apiKey };
-      },
-      invalidate: () => helper.invalidate(),
-    };
-  }
   if (auth.kind === "apiKey") {
     const path: AuthPath = { kind: "apiKey", apiKey: auth.apiKey };
     return { usesTokenCache: false, path: async () => path, invalidate() {} };
@@ -86,7 +82,6 @@ function fingerprint(secret: string): string {
  */
 async function authIdentity(auth: ClientAuth): Promise<AuthIdentity> {
   if (auth.kind === "accounts") return { kind: "accounts", source: "account-registry", fingerprint: "", url: auth.url };
-  if (auth.kind === "apiKeyHelper") return { kind: "apiKeyHelper", source: "api-key-helper", fingerprint: "", url: auth.url };
   if (auth.kind === "apiKey") return { kind: "apiKey", source: "api-key", fingerprint: fingerprint(auth.apiKey), url: auth.url };
   return { kind: "token", source: auth.provider.source, fingerprint: fingerprint(await auth.provider.getToken()), url: auth.url };
 }
@@ -150,7 +145,7 @@ async function createClient(options: ClientOptions): Promise<Client> {
   const rawLogger = options.logger ?? noopLogger;
   const level = resolveLogLevel(options.keys.logLevel, "DANACO_SDK_LOG_LEVEL", rawLogger) ?? DEFAULT_LOG_LEVEL;
   const logger = options.logger ? leveledLogger(options.logger, level) : noopLogger;
-  const baseUrl = options.auth.url || baseUrlFor(options.keys);
+  const baseUrl = options.auth.url;
   const transport = new Transport({
     keys: options.keys,
     auth: authSourceFor(options.auth),
@@ -167,7 +162,7 @@ async function createClient(options: ClientOptions): Promise<Client> {
   return { transport, messages, logger, identity: await authIdentity(options.auth), pathKind, baseUrl };
 }
 
-export type { AccountsAuth, AuthIdentity, ClientAuth, ClientOptions, Client };
+export type { AccountsAuth, AuthIdentity, ClientAuth, ClientOptions, Client, ResolvedAuth, TokenProvider };
 export { authSourceFor, authIdentity, authPathKind, needsRecreate, fingerprint, defaultHeadersFor, createClient, CACHED_TOKEN_SOURCES };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

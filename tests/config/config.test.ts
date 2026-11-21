@@ -7,7 +7,6 @@
 
 import { expect, test } from "bun:test";
 import {
-  API_GATEWAY,
   CACHE,
   defineGroup,
   envOptional,
@@ -21,7 +20,6 @@ import {
 test("resolveConfig returns defaults for an empty environment", () => {
   const config = resolveConfig({});
   expect(config.apiVersion).toBe("2023-06-01");
-  expect(config.gateway.url).toBe("http://127.0.0.1:18480");
   expect(config.retry.maxRetries).toBe(2);
   expect(config.retry.streamRetries).toBe(0);
   expect(config.retry.backoffCapSeconds).toBe(8);
@@ -32,42 +30,19 @@ test("resolveConfig returns defaults for an empty environment", () => {
 
 test("resolveConfig applies short group variables", () => {
   const config = resolveConfig({
-    DANACO_API_GATEWAY_PORT: "19000",
     DANACO_SDK_MAX_RETRIES: "5",
     DANACO_CACHE_SEGMENTS: "T0, T1",
     DANACO_AUTH_REDACT_LOGS: "off",
   });
-  expect(config.gateway.port).toBe(19000);
-  expect(config.gateway.url).toBe("http://127.0.0.1:19000");
   expect(config.retry.maxRetries).toBe(5);
   expect(config.cache.segments).toEqual(["T0", "T1"]);
   expect(config.redactLogs).toBe(false);
 });
 
-test("a configured gateway URL is the remote base and overrides the local address and port", () => {
-  const explicit = resolveConfig({ DANACO_API_GATEWAY_URL: "https://gw.danaco.test:8443/base", DANACO_API_GATEWAY_PORT: "19000" });
-  expect(explicit.gateway.url).toBe("https://gw.danaco.test:8443/base");
-  const bareHost = resolveConfig({ DANACO_API_GATEWAY_URL: "gw.danaco.test" });
-  expect(bareHost.gateway.url).toBe("https://gw.danaco.test");
-  const httpScheme = resolveConfig({ DANACO_API_GATEWAY_URL: "gw.danaco.test", DANACO_API_GATEWAY_SCHEME: "http" });
-  expect(httpScheme.gateway.url).toBe("http://gw.danaco.test");
-});
-
-test("an empty or malformed gateway URL fails with a clear configuration error, not a silent undefined", () => {
-  expect(() => resolveConfig({ DANACO_API_GATEWAY_URL: "   " })).toThrow("DANACO_API_GATEWAY_URL is set but has no value.");
-  expect(() => resolveConfig({ DANACO_API_GATEWAY_URL: "http://" })).toThrow("DANACO_API_GATEWAY_URL is not a valid gateway URL.");
-});
-
 test("group: head variable has the full name, members have short names", () => {
-  expect(API_GATEWAY.head).toBe("DANACO_CODE_CLI_API_GATEWAY");
-  expect(groupNames(API_GATEWAY)).toEqual([
-    "DANACO_CODE_CLI_API_GATEWAY",
-    "DANACO_API_GATEWAY_ADDRESS",
-    "DANACO_API_GATEWAY_PORT",
-    "DANACO_API_GATEWAY_URL",
-    "DANACO_API_GATEWAY_SCHEME",
-  ]);
-  expect(groupNames(CACHE)[0]).toBe("DANACO_CODE_CLI_CACHE");
+  const demo = defineGroup("DEMO", { ALPHA: { kind: "optional" }, BETA: { kind: "number", fallback: 1 } });
+  expect(demo.head).toBe("DANACO_CODE_CLI_DEMO");
+  expect(groupNames(demo)).toEqual(["DANACO_CODE_CLI_DEMO", "DANACO_DEMO_ALPHA", "DANACO_DEMO_BETA"]);
 });
 
 test("group: every member kind and invalid values", () => {
@@ -90,7 +65,6 @@ test("group: a numeric value made of whitespace only is treated as missing and g
   expect(readGroup(group, { DANACO_TEST_COUNT: "\t \n" }).COUNT).toBe(3);
   expect(readGroup(group, { DANACO_TEST_COUNT: "0" }).COUNT).toBe(0);
   expect(readGroup(group, { DANACO_TEST_COUNT: " 7 " }).COUNT).toBe(7);
-  expect(resolveConfig({ DANACO_API_GATEWAY_PORT: " " }).gateway.port).toBe(18480);
 });
 
 test("the head variable of a group is readable and switches the whole group on or off", () => {
