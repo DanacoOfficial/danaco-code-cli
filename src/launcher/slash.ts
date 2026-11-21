@@ -25,7 +25,7 @@ import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
 import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
 import { memoryActionOf } from "../memory/auto-memory.ts";
 
-/** Rejestr poleceń ukośnikowych: wykaz poleceń oraz rozpoznanie polecenia z wiersza wejścia. */
+/** Interfejs opisuje rejestr poleceń ukośnikowych, który udostępnia wykaz poleceń oraz rozpoznanie polecenia z wiersza wejścia. */
 interface SlashRegistry {
   list(): Command[];
   parse(input: string): { command: Command; args: string } | undefined;
@@ -60,7 +60,7 @@ interface SlashEngine
       | "instructions"
       | "memory"
     >,
-    Partial<Pick<Engine, "cache">> {
+    Partial<Pick<Engine, "cache" | "outputStyles">> {
   rewind?: Pick<Rewinder, "list" | "preview" | "turn">;
   record?(entry: SessionRecord): void;
 }
@@ -88,12 +88,11 @@ const NO_SESSIONS = "Session commands are not available in this session.";
  * Buduje migawkę stanu sesji przekazywaną poleceniu ukośnikowemu jako kontekst wykonania.
  *
  * @param host Host sesji terminala, z którego odczytywany jest stan Code CLI oraz rejestr poleceń.
- * @returns Kontekst polecenia obejmujący między innymi model, tryb uprawnień, narzędzia, serwery MCP
- *   oraz miary kontekstu rozmowy.
+ * @returns Kontekst polecenia obejmujący między innymi model, tryb uprawnień, narzędzia, serwery MCP, wykaz stylów odpowiedzi oraz miary kontekstu rozmowy.
  */
 function snapshot(host: SlashHost): CommandContext {
   const tools = host.engine.toolNames;
-  // Serwery MCP skonfigurowane: stan i liczba narzędzi wyliczona z prefiksu mcp__<serwer>__.
+  // Dla serwerów MCP skonfigurowanych stan i liczbę narzędzi wylicza się z prefiksu mcp__<serwer>__.
   const mcpServersConfigured = host.engine.programs.servers.map((server) => {
     const toolCount = tools.filter((tool) => tool.startsWith("mcp__" + server.name + "__")).length;
     return { name: server.name, status: server.status, ...(toolCount > 0 ? { toolCount } : {}) };
@@ -121,10 +120,11 @@ function snapshot(host: SlashHost): CommandContext {
     contextLimit: report.contextWindow,
     context: contextSnapshot(report),
     cache: host.engine.cache?.(),
+    outputStyles: host.engine.outputStyles?.(),
   };
 }
 
-/** Efekty sektora uprawnień: zmiana trybu z kontrolą dostępności, wyjście z planu i katalog roboczy. */
+/** Funkcja realizuje efekty sektora uprawnień: zmianę trybu z kontrolą dostępności, wyjście z planu i katalog roboczy. */
 function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOutcome | undefined {
   const permissions = host.permissions;
   if (permissions === undefined) return undefined;
@@ -148,7 +148,7 @@ function switchOutcome(outcome: SwitchOutcome): SlashOutcome {
   return { kind: "switch", sessionId: outcome.open.sessionId, text: outcome.text, ...(outcome.open.title === undefined ? {} : { title: outcome.open.title }) };
 }
 
-/** Przewinięcie w terminalu: podgląd plików, pytanie tak/nie i wypełnienie wiersza treścią odciętej tury. */
+/** Funkcja realizuje przewinięcie w terminalu: podgląd plików, pytanie tak/nie i wypełnienie wiersza treścią odciętej tury. */
 async function rewindOutcome(host: SlashHost, effect: Extract<CommandEffect, { kind: "rewind" }>): Promise<SlashOutcome> {
   const rewind = host.engine.rewind;
   if (rewind === undefined) return { kind: "text", text: NO_SESSIONS };
@@ -227,8 +227,7 @@ async function applyMemoryEffect(host: SlashHost, effect: CommandEffect | undefi
  *
  * @param host Host sesji terminala realizujący efekty polecenia.
  * @param line Wiersz wejścia wprowadzony przez Operatora.
- * @returns Wynik wykonania polecenia albo wartość undefined, gdy wiersz nie jest znanym poleceniem i
- *   trafia do modelu jako zwykła wiadomość.
+ * @returns Wynik wykonania polecenia albo wartość undefined, gdy wiersz nie jest znanym poleceniem i trafia do modelu jako zwykła wiadomość.
  */
 async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | undefined> {
   if (!line.trimStart().startsWith("/")) return undefined;

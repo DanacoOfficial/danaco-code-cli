@@ -4,16 +4,19 @@
 // Version: 1.1.0
 
 import { expect, test } from "bun:test";
+import { DEFAULT_STYLE_DESCRIPTION } from "../../src/output-styles/styles.ts";
 import type { OutputStyle } from "../../src/output-styles/styles.ts";
 import {
   buildOutputStyleRegistry,
   forcedPluginStyles,
+  listOutputStyles,
   outputStyleFacts,
   outputStylePrompt,
   outputStyleTurnReminder,
   resolveOutputStyle,
   selectOutputStyle,
   shouldKeepCodingInstructions,
+  suggestStyleNames,
 } from "../../src/output-styles/select.ts";
 
 function style(partial: Partial<OutputStyle> & { name: string }): OutputStyle {
@@ -28,7 +31,7 @@ function style(partial: Partial<OutputStyle> & { name: string }): OutputStyle {
 
 test("an empty set of layers yields exactly the built-in registry", () => {
   const registry = buildOutputStyleRegistry();
-  expect([...registry.keys()]).toEqual(["default", "Proactive", "Concise", "Explanatory", "Learning"]);
+  expect([...registry.keys()]).toEqual(["default", "Proactive", "Concise", "Formal", "Explanatory", "Learning"]);
 });
 
 test("later layers override earlier ones and built-ins by name", () => {
@@ -78,7 +81,7 @@ test("the prompt, turn reminder and facts helpers reflect the active style", () 
 
 test("style names are matched regardless of letter case for every built-in style", () => {
   const registry = buildOutputStyleRegistry();
-  for (const name of ["Proactive", "Concise", "Explanatory", "Learning"]) {
+  for (const name of ["Proactive", "Concise", "Formal", "Explanatory", "Learning"]) {
     expect(selectOutputStyle(registry, name.toLowerCase())?.name).toBe(name);
     expect(selectOutputStyle(registry, name.toUpperCase())?.name).toBe(name);
   }
@@ -93,7 +96,7 @@ test("an unknown name yields a readable message listing the available styles", (
   if (resolved.kind === "unknown") {
     expect(resolved.requested).toBe("nonexistent");
     expect(resolved.message).toBe(
-      'Unknown output style "nonexistent". Available styles: default, Proactive, Concise, Explanatory, Learning.',
+      "Nieznany styl odpowiedzi „nonexistent”. Dostępne style: default, Proactive, Concise, Formal, Explanatory, Learning.",
     );
   }
 });
@@ -105,6 +108,25 @@ test("an exact match wins and an ambiguous case-insensitive match is reported as
   expect(selectOutputStyle(registry, "TERSE")?.prompt).toBe("upper");
   expect(selectOutputStyle(registry, "Terse")?.prompt).toBe("prompt-Terse");
   expect(resolveOutputStyle(registry, "terse").kind).toBe("unknown");
+});
+
+test("a mistyped name is accompanied by a suggestion of the similar style", () => {
+  const registry = buildOutputStyleRegistry();
+  const resolved = resolveOutputStyle(registry, "Concize");
+  expect(resolved.kind === "unknown" ? resolved.message : "").toContain("Czy chodziło o: Concise?");
+  expect(suggestStyleNames(registry, "expl")).toEqual(["Explanatory"]);
+  expect(suggestStyleNames(registry, "formall")).toEqual(["Formal"]);
+  expect(suggestStyleNames(registry, "zzzzzzzz")).toEqual([]);
+  expect(suggestStyleNames(registry, "  ")).toEqual([]);
+});
+
+test("the listing marks the active style and describes every registry entry in registry order", () => {
+  const registry = buildOutputStyleRegistry({ user: [style({ name: "Mine", description: "Mój styl" })] });
+  const entries = listOutputStyles(registry, "Concise");
+  expect(entries.map((entry) => entry.name)).toEqual(["default", "Proactive", "Concise", "Formal", "Explanatory", "Learning", "Mine"]);
+  expect(entries.filter((entry) => entry.active).map((entry) => entry.name)).toEqual(["Concise"]);
+  expect(entries[0]).toMatchObject({ name: "default", description: DEFAULT_STYLE_DESCRIPTION, source: "built-in", active: false });
+  expect(entries.at(-1)).toMatchObject({ name: "Mine", description: "Mój styl", source: "user" });
 });
 
 test("a forced plugin style is reported as resolved even for an unknown name", () => {

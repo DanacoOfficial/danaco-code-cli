@@ -118,14 +118,15 @@ import { composeSystemPrompt } from "../cache/system-blocks.ts";
 import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from "../core/prompt-assembly.ts";
 import {
   DEFAULT_STYLE_NAME,
+  StyleReminders,
   buildOutputStyleRegistry,
+  composeStyledSystem,
+  listOutputStyles,
   loadOutputStyleDirectory,
-  outputStylePrompt,
   resolveOutputStyle,
   resolveOutputStyleConfig,
-  shouldKeepCodingInstructions,
 } from "../output-styles/index.ts";
-import type { OutputStyle } from "../output-styles/index.ts";
+import type { OutputStyle, OutputStyleEntry } from "../output-styles/index.ts";
 import { danacoProgramPorts } from "../hooks/danaco/program-ports.ts";
 import { diskPorts, openSessionStore } from "../session/store.ts";
 import type { SessionEntrypoint, SessionLaunch } from "../session/types.ts";
@@ -139,7 +140,7 @@ import type { ClassifierModelPort } from "../permissions/types.ts";
 import { openAutoMemory } from "../memory/auto-memory.ts";
 import type { AutoMemory } from "../memory/auto-memory.ts";
 
-/** Funkcja rozstrzygająca wywołania narzędzi wymagające zgody Operatora. */
+/** Typ opisuje funkcję rozstrzygającą wywołania narzędzi wymagające zgody Operatora. */
 type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
 
 const AGENT_TOOL = "Agent";
@@ -162,7 +163,7 @@ interface EngineOptions {
   // starcie.
   allowNoAuth?: boolean;
   agents?: AgentRegistry;
-  // Sposób otwarcia sesji; domyślnie nowa sesja z zapisem na dysk.
+  // Pole określa sposób otwarcia sesji; domyślnie otwierana jest nowa sesja z zapisem na dysk.
   launch?: SessionLaunch;
   entrypoint?: SessionEntrypoint;
   group?: string;
@@ -199,9 +200,9 @@ interface Engine {
   agents: AgentRegistry;
   programs: ProgramConnectors;
   skills: string[];
-  // Załadowane pluginy w kształcie wiersza init protokołu usługi.
+  // Pole zawiera załadowane pluginy w kształcie wiersza init protokołu usługi.
   plugins: InitPluginView[];
-  /** Instrukcje projektu sesji: pliki, segmenty warstw instrukcji i przeładowanie. */
+  /** Pole udostępnia instrukcje projektu sesji, czyli pliki, segmenty warstw instrukcji i przeładowanie. */
   instructions: InstructionsView;
   /**
    * Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, o ile `follow` nie ma wartości `false`.
@@ -212,36 +213,38 @@ interface Engine {
   resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   wake: WakePort;
-  /** Zdarzenia doręczenia kontekstu agenta w chwili nadejścia, dla warstwy prezentacji. */
+  /** Metoda przekazuje warstwie prezentacji zdarzenia doręczenia kontekstu agenta w chwili ich nadejścia. */
   /** `inContext` ma wartość `false` dla zdarzeń wyłącznie dla Operatora. */
   onDelivery(listener: (delivered: Delivered, inContext: boolean) => void): () => void;
   signals: LoopSignals;
   turns(): readonly TurnRecord[];
-  /** Pamięć automatyczna sesji: tryb, wpisy, polecenie `/memory` i wyciąg po turze. */
+  /** Pole udostępnia pamięć automatyczną sesji, czyli tryb, wpisy, polecenie `/memory` i wyciąg po turze. */
   memory: AutoMemory;
   /** Zamyka narzędzia sesji: zadania w tle, procesy usługowe i zadania odroczone. */
   close(reason?: string): Promise<void>;
   setModel(model: string): void;
-  /** Kompakcja na żądanie w kolejce tur: pełna z instrukcjami albo częściowa od tury `turn` w kierunku `direction`. */
+  /** Metoda wykonuje kompakcję na żądanie w kolejce tur: pełną z instrukcjami albo częściową od tury `turn` w kierunku `direction`. */
   compact(request: CompactRequest, events: LoopEvents, signal: AbortSignal): Promise<CompactionOutcome>;
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
-  // Zmiana stylu odpowiedzi (polecenie /output-style); zwraca komunikat dla operatora.
+  /** Zmienia styl odpowiedzi poleceniem `/output-style`; nieznana nazwa pozostawia styl bieżący. Zwraca komunikat dla Operatora. */
   setOutputStyle(style: string): string;
-  /** Cache promptu sesji dla Operatora: stan z dziennika i panel liczony na żądanie. */
+  /** Metoda zwraca wykaz dostępnych stylów odpowiedzi z opisem, pochodzeniem i oznaczeniem stylu bieżącego. */
+  outputStyles(): OutputStyleEntry[];
+  /** Metoda zwraca cache promptu sesji dla Operatora, czyli stan z dziennika i panel liczony na żądanie. */
   cache(): CacheInspection;
-  /** Zajętość kontekstu wobec okna modelu i progu autokompakcji. */
+  /** Metoda zwraca zajętość kontekstu wobec okna modelu i progu autokompakcji. */
   context(): SessionContext;
   /** Ustawia okno autokompakcji sesji; zwraca komunikat dla Operatora. */
   setAutoCompact(tokens: number): string;
-  /** Stan wznowienia sesji; `undefined` dla sesji nowej. */
+  /** Pole zawiera stan wznowienia sesji i ma wartość `undefined` dla sesji nowej. */
   readonly restored: RestoredSession | undefined;
-  /** Tura kontynuacji tury przerwanej końcem poprzedniego procesu bez wiadomości Operatora; bez kontynuacji `undefined`. */
+  /** Metoda uruchamia turę kontynuacji tury przerwanej końcem poprzedniego procesu bez wiadomości Operatora i zwraca `undefined`, gdy kontynuacji brak. */
   continueInterrupted(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   rewind: Rewinder;
   record(entry: SessionRecord): void;
-  /** Sposób otwarcia nowej sesji poleceniem `/clear` z tą sesją jako rodzicem. */
+  /** Metoda zwraca sposób otwarcia nowej sesji poleceniem `/clear` z tą sesją jako rodzicem. */
   clearLaunch(): SessionLaunch;
 }
 
@@ -251,7 +254,7 @@ interface SessionContext extends ContextReport {
   compactEnabled: boolean;
 }
 
-/** Narzędzia natywne wywołane w wiadomościach, w kolejności pierwszego wywołania. */
+/** Funkcja zwraca narzędzia natywne wywołane w wiadomościach, w kolejności pierwszego wywołania. */
 function nativeToolsIn(messages: readonly MessageParam[], registry: ToolRegistry): string[] {
   const names = new Set<string>();
   for (const message of messages) {
@@ -372,44 +375,44 @@ function systemPrompt(keys: EngineKeys, cwd: string, instructions: string | read
 }
 
 /**
- * Część stała treści systemowej z uwzględnieniem stylu odpowiedzi: styl spoza domyślnego może zdjąć
- * instrukcje kodu (shouldKeepCodingInstructions) i dodać własny prompt (outputStylePrompt); styl
- * domyślny (null) zostawia prompt bazowy bez zmian.
+ * Część stała treści systemowej z uwzględnieniem stylu odpowiedzi: styl jawny dodaje wydzieloną sekcję
+ * z zasadą pierwszeństwa i może zdjąć instrukcje kodu, a styl domyślny (null) zostawia prompt bazowy
+ * bez zmian. Składanie sekcji wykonuje moduł stylów odpowiedzi.
  */
 function styledSystemBase(keys: EngineKeys, style: OutputStyle | null): string {
-  const coding = shouldKeepCodingInstructions(style) ? keys.systemPrompt : "";
-  const stylePrompt = outputStylePrompt(style) ?? "";
-  return [coding, stylePrompt].filter((part) => part.trim() !== "").join("\n\n");
+  return composeStyledSystem(keys.systemPrompt, style);
 }
 
-/** Aktywny styl odpowiedzi wraz z komunikatem o nieznanej nazwie, gdy wybór wrócił do stylu domyślnego. */
+/** Aktywny styl odpowiedzi wraz z jego nazwą kanoniczną i komunikatem o nieznanej nazwie przy starcie sesji. */
 interface ChosenOutputStyle {
+  name: string;
   style: OutputStyle | null;
   notice: string | undefined;
 }
 
 /**
- * Rozstrzyga nazwę stylu odpowiedzi w rejestrze. Nazwa spoza rejestru nie jest ignorowana po cichu: wynik
- * zawiera styl domyślny oraz komunikat z żądaną nazwą, listą dostępnych stylów i informacją o powrocie do
- * stylu domyślnego.
+ * Rozstrzyga nazwę stylu odpowiedzi przy starcie sesji. Nazwa spoza rejestru nie jest ignorowana po cichu:
+ * wynik zawiera styl domyślny oraz komunikat z żądaną nazwą, podpowiedzią, listą dostępnych stylów i
+ * informacją o obowiązywaniu stylu domyślnego.
  */
 function chooseOutputStyle(registry: ReturnType<typeof buildOutputStyleRegistry>, requested: string): ChosenOutputStyle {
   const resolution = resolveOutputStyle(registry, requested);
-  if (resolution.kind === "resolved") return { style: resolution.style, notice: undefined };
-  return { style: null, notice: `${resolution.message} Falling back to the ${DEFAULT_STYLE_NAME} style.` };
+  if (resolution.kind === "resolved") return { name: resolution.name, style: resolution.style, notice: undefined };
+  return { name: DEFAULT_STYLE_NAME, style: null, notice: `${resolution.message} Obowiązuje styl domyślny (${DEFAULT_STYLE_NAME}).` };
 }
 
-/** Buduje rejestr stylów odpowiedzi z warstw konta i projektu i wybiera styl ze zmiennej wyboru. */
-function resolveSessionOutputStyle(env: EnvSource, cwd: string, accountConfigDir: string): {
+/**
+ * Buduje rejestr stylów odpowiedzi z warstw konta i projektu oraz zbiera ostrzeżenia z odczytu plików
+ * stylów, w tym o plikach pominiętych z powodu rozmiaru, braku treści albo zastrzeżonej nazwy.
+ */
+function buildSessionOutputStyleRegistry(config: ReturnType<typeof resolveOutputStyleConfig>, cwd: string, accountConfigDir: string): {
   registry: ReturnType<typeof buildOutputStyleRegistry>;
-  chosen: ChosenOutputStyle;
+  warnings: string[];
 } {
-  const config = resolveOutputStyleConfig(env);
-  const registry = buildOutputStyleRegistry({
-    user: loadOutputStyleDirectory(join(accountConfigDir, config.directory), "user").styles,
-    project: loadOutputStyleDirectory(join(cwd, config.directory), "project").styles,
-  });
-  return { registry, chosen: chooseOutputStyle(registry, config.selected) };
+  const user = loadOutputStyleDirectory(join(accountConfigDir, config.directory), "user", config.maxFileBytes);
+  const project = loadOutputStyleDirectory(join(cwd, config.directory), "project", config.maxFileBytes);
+  const registry = buildOutputStyleRegistry({ user: user.styles, project: project.styles });
+  return { registry, warnings: [...user.warnings, ...project.warnings] };
 }
 
 /**
@@ -460,13 +463,21 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const registered = createBuiltinRegistry(options.env);
   if (!registered.ok) throw registered.error;
   const registry = registered.value;
-  // Katalog konfiguracji konta: miejsce stanu hooków, portów programów i warstwy stylów odpowiedzi konta.
+  // Katalog konfiguracji konta przechowuje stan hooków, porty programów i warstwę stylów odpowiedzi konta.
   const accountConfigDir = join(home, ".danaco");
   // Styl odpowiedzi: rejestr z warstw konta i projektu oraz wybór ze zmiennej; polecenie /output-style go zmienia.
-  const outputStyleResolved = resolveSessionOutputStyle(options.env, options.cwd, accountConfigDir);
-  const outputStyleRegistry = outputStyleResolved.registry;
-  let outputStyle = outputStyleResolved.chosen.style;
-  if (outputStyleResolved.chosen.notice !== undefined) options.emit?.(viewModel(markdown(outputStyleResolved.chosen.notice), { source: "output-style" }));
+  const outputStyleConfig = resolveOutputStyleConfig(options.env);
+  const outputStyleBuilt = buildSessionOutputStyleRegistry(outputStyleConfig, options.cwd, accountConfigDir);
+  const outputStyleRegistry = outputStyleBuilt.registry;
+  const outputStyleChosen = chooseOutputStyle(outputStyleRegistry, outputStyleConfig.selected);
+  let outputStyle = outputStyleChosen.style;
+  let outputStyleName = outputStyleChosen.name;
+  // Przypomnienia o stylu trafiają do rozmowy na początku tury, po kompakcji i po zmianie stylu.
+  const styleReminders = new StyleReminders(outputStyleName);
+  const styleNotices = [...outputStyleBuilt.warnings, ...(outputStyleChosen.notice === undefined ? [] : [outputStyleChosen.notice])];
+  for (const text of styleNotices) options.emit?.(viewModel(markdown(text), { source: "output-style" }));
+  // Zmienne środowiska narzędzi i agentów w tle niosą styl obowiązujący w sesji, także po zmianie poleceniem.
+  const sessionVariables = (): Record<string, string> => ({ ...hooks.variables(), [memberName("OUTPUT_STYLE", "SELECTED")]: outputStyleName });
   // Pluginy: odkrycie katalogów i kontenerów, rejestr i komponenty; wyłącznik grupy wyłącza odkrywanie.
   const pluginFs = nodePluginFs();
   const pluginValues = readGroup(PLUGINS, options.env);
@@ -491,7 +502,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   let skills = buildSkillTools();
 
-  // Narzędzia modelu podsystemu pluginów: wykaz, wyszukiwanie, propozycja, instalacja i publikacja.
+  // Narzędzia modelu podsystemu pluginów obsługują wykaz, wyszukiwanie, propozycję, instalację i publikację.
   const marketplaces = loadMarketplaces(pluginValues.MARKETPLACES, pluginFs).registry;
   for (const tool of pluginModelTools({ registry: () => pluginHost.registry(), marketplaces })) registry.register(tool);
 
@@ -505,7 +516,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     roots: () => scopedRoots([options.cwd]),
   });
 
-  // Narzędzia rejestru i łączników MCP nad danymi połączeń.
+  // Narzędzia rejestru i łączników MCP działają na danych połączeń.
   const programsRuntime: McpToolsRuntime = {
     connectors: () =>
       programs.servers.map((server) => ({
@@ -520,7 +531,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
   };
   for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
-  // Zasoby MCP z realnym providerem połączeń, ToolSearch z wykazem startowym sesji i stanem serwerów MCP
+  // Sesja udostępnia zasoby MCP z realnym providerem połączeń, ToolSearch z wykazem startowym sesji i stanem serwerów MCP
   // oraz narzędzia interakcji wyłącznie z portem hosta.
   let deferred: DeferredTool[] | undefined;
   const sessionTools = [
@@ -606,7 +617,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   // Dziennik zdarzeń jądra sesji jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
   const journal = store.journal;
   const persist = (): void => store.sync(history, turnRecords);
-  // Wznowienie: wyniki zastępcze, wycofanie zgód zakończonego procesu i treść tury kontynuacji.
+  // Wznowienie przygotowuje wyniki zastępcze, wycofanie zgód zakończonego procesu i treść tury kontynuacji.
   const forked = options.launch?.kind === "resume" && options.launch.fork;
   const autoResume = keys.resumeInterruptedTurn || (options.launch?.kind === "resume" && options.launch.replyOnResume === true);
   const resumeOptions = { now: Date.now(), maxAgeMs: keys.resumeInterruptedTurnMaxAgeMs, prompt: keys.resumePrompt, autoResume };
@@ -636,8 +647,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     recordUsage(sent.message, sent.requestId);
     cacheSession.settle(sent);
   };
-  // Porty programów hooków (bramy zasobów i agenci Stop) z zasobami zbudowanymi przez integratora;
-  // katalogi pochodne wylicza środowisko. Zestaw minimalny: katalog konfiguracji, plik ról, konto
+  // Porty programów hooków, czyli bramy zasobów i agenci Stop, korzystają z zasobów zbudowanych przez integratora;
+  // katalogi pochodne wylicza środowisko. Zestaw minimalny obejmuje katalog konfiguracji, plik ról, konto
   // procesu i katalog zapasowy stanu. Porty rejestrują się tylko dla programów obecnych w katalogu hooków.
   const extraPorts = danacoProgramPorts({
     gate: { configurationDirectory: accountConfigDir },
@@ -713,7 +724,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     now: () => Date.now(),
   });
   // Wynik narzędzia na ścieżce pod katalogiem roboczym niesie instrukcje zagnieżdżone, wczytane raz do kompakcji.
-  const executeTool = toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables(), (sample) => telemetry.tool(sample));
+  const executeTool = toolExecutor(registry, options, session, keys, hostWorks, sessionVariables, (sample) => telemetry.tool(sample));
   // Zapis pliku pamięci narzędziem Write albo Edit przechodzi lint pamięci przed wykonaniem, jak w pierwowzorze.
   const linted = async (call: ToolCall, signal: AbortSignal): Promise<ToolOutcome> => {
     const refused = memory.lintToolWrite(call.name, call.input);
@@ -750,7 +761,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       return notes.map((note) => "<system-reminder>\n" + note + "\n</system-reminder>");
     },
     context: () => ({
-      env: { ...options.env, ...hooks.variables() },
+      env: { ...options.env, ...sessionVariables() },
       cwd: options.cwd,
       session,
       permission: options.permission,
@@ -769,7 +780,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     lastReplyAt: lastTurnEnd(turnRecords),
   });
   if (models.error !== undefined) notify(models.error.message);
-  // Okno autokompakcji ustawione poleceniem `/autocompact` (źródło `settings`) do końca sesji.
+  // Okno autokompakcji ustawione poleceniem `/autocompact` (źródło `settings`) obowiązuje do końca sesji.
   let autoCompactSetting: WindowSetting = undefined;
   const compactor = await openCompactor({
     env: options.env,
@@ -803,6 +814,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     const dropped = native.compacted(redeliver).filter((name) => !redeliver.includes(name));
     if (dropped.length > 0) record("context.tools_dropped_at_compaction", { dropped: dropped.length, tools: dropped });
     instructions.compacted();
+    styleReminders.markDue();
     if (outcome !== undefined) {
       store.compacted(outcome);
       cacheSession.compacted(outcome.request ?? { mode: "replaced_by_hook" });
@@ -841,12 +853,14 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
       events: recorded(events),
-      deliveries: () => driver.step(),
+      // Zdarzenia doręczenia poprzedzają przypomnienie o stylu, które trafia do rozmowy wraz z nimi.
+      deliveries: () => [...driver.step(), ...styleReminders.take(outputStyle, outputStyleConfig.reminder, native.background() > 0)],
     };
   };
   // Instrukcje są porównywane z dyskiem przed każdą turą, więc prompt systemowy tury ma ich bieżącą treść.
   const loop = async (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     await instructions.refresh();
+    styleReminders.markDue();
     return runLoop(loopOptions(events, signal));
   };
   // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.
@@ -962,11 +976,15 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       return `Reloaded ${skills.length} skill(s).`;
     },
     setOutputStyle(style) {
-      const chosen = chooseOutputStyle(outputStyleRegistry, style);
-      outputStyle = chosen.style;
-      const applied = `Output style set to ${outputStyle?.name ?? DEFAULT_STYLE_NAME}.`;
-      return chosen.notice === undefined ? applied : `${chosen.notice} ${applied}`;
+      const resolution = resolveOutputStyle(outputStyleRegistry, style);
+      if (resolution.kind === "unknown") return `${resolution.message} Styl odpowiedzi pozostaje bez zmian: ${outputStyleName}.`;
+      if (resolution.name === outputStyleName) return `Styl odpowiedzi „${outputStyleName}” już obowiązuje.`;
+      outputStyle = resolution.style;
+      outputStyleName = resolution.name;
+      styleReminders.markDue();
+      return `Ustawiono styl odpowiedzi: ${outputStyleName}. Obowiązuje od następnej wiadomości w tej sesji.`;
     },
+    outputStyles: () => listOutputStyles(outputStyleRegistry, outputStyleName),
     context: sessionContext,
     setAutoCompact(tokens) {
       const config = resolveCoreConfig(options.env);

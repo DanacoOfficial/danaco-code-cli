@@ -5,7 +5,7 @@
 
 import { expect, test } from "bun:test";
 import { groupNames } from "../../src/config/index.ts";
-import { OUTPUT_STYLE, resolveOutputStyleConfig } from "../../src/output-styles/keys.ts";
+import { OUTPUT_STYLE, outputStyleVariableNames, resolveOutputStyleConfig } from "../../src/output-styles/keys.ts";
 
 test("the OUTPUT_STYLE group exposes the head variable and short member names only", () => {
   const names = groupNames(OUTPUT_STYLE);
@@ -14,6 +14,17 @@ test("the OUTPUT_STYLE group exposes the head variable and short member names on
   expect(names).toContain("DANACO_OUTPUT_STYLE_SELECTED");
   expect(names).toContain("DANACO_OUTPUT_STYLE_DIRECTORY");
   expect(names).toContain("DANACO_OUTPUT_STYLE_MAX_FILE_BYTES");
+  expect(names).toContain("DANACO_OUTPUT_STYLE_REMINDER");
+});
+
+test("the variable name list equals the group names and covers the selection for background agents", () => {
+  expect(outputStyleVariableNames()).toEqual(groupNames(OUTPUT_STYLE));
+  expect(outputStyleVariableNames()).toContain("DANACO_OUTPUT_STYLE_SELECTED");
+});
+
+test("the reminder is on by default and a false value switches it off", () => {
+  expect(resolveOutputStyleConfig({}).reminder).toBe(true);
+  expect(resolveOutputStyleConfig({ DANACO_OUTPUT_STYLE_REMINDER: "false" }).reminder).toBe(false);
 });
 
 test("an empty environment resolves to the documented defaults", () => {

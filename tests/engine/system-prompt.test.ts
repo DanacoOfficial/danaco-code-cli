@@ -58,8 +58,13 @@ test("the boundary marker stands on its own line between the stable and the dyna
 
 test("the default style keeps the coding instructions, a style may drop them and adds its own prompt", () => {
   expect(styledSystemBase(keys, null)).toBe(keys.systemPrompt);
-  expect(styledSystemBase(keys, style({ name: "Drop" }))).toBe("prompt-Drop");
-  expect(styledSystemBase(keys, style({ name: "Keep", keepCodingInstructions: true }))).toBe(keys.systemPrompt + "\n\nprompt-Keep");
+  const dropped = styledSystemBase(keys, style({ name: "Drop" }));
+  expect(dropped.startsWith("# Styl odpowiedzi: Drop\n\n")).toBe(true);
+  expect(dropped.endsWith("\n\nprompt-Drop")).toBe(true);
+  expect(dropped).not.toContain(keys.systemPrompt);
+  const kept = styledSystemBase(keys, style({ name: "Keep", keepCodingInstructions: true }));
+  expect(kept.startsWith(keys.systemPrompt + "\n\n# Styl odpowiedzi: Keep\n\n")).toBe(true);
+  expect(kept.endsWith("\n\nprompt-Keep")).toBe(true);
 });
 
 test("the styled base becomes the stable part ahead of the boundary marker", () => {

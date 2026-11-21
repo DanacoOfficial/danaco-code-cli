@@ -24,6 +24,7 @@ import { sleep, systemClock } from "../../shared/index.ts";
 import type { Clock } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { inheritedCacheVariables } from "../../cache/keys.ts";
+import { outputStyleVariableNames } from "../../output-styles/keys.ts";
 import { RESUME_SESSION_LIVE_ELSEWHERE, SESSION_LIVE_ELSEWHERE_DETAIL, formatDaemonError } from "../../agents/daemon-protocol.ts";
 import { lockRefusal } from "../../session/lock.ts";
 import { agentsVariableNames, readAgentsSettings } from "./config.ts";
@@ -37,16 +38,16 @@ import type { RemoteDeps, RemoteSession } from "./remote.ts";
 import { promoteQueued } from "./remote-queue.ts";
 import type { RemoteStage, RemoteState } from "./store.ts";
 
-/** Zmienne hosta przekazywane procesowi w tle (lista dozwolona). */
+/** Stała zawiera zmienne hosta przekazywane procesowi w tle, czyli listę dozwoloną. */
 const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "SSH_AUTH_SOCK"];
 
-/** Ścieżka modułu startowego procesu w tle (ten moduł uruchomiony jako program). */
+/** Stała zawiera ścieżkę modułu startowego procesu w tle, którym jest ten moduł uruchomiony jako program. */
 const RUNNER_MAIN = fileURLToPath(import.meta.url);
 
 /** Rodzaj sesji Code CLI agenta w zmiennej DANACO_SESSION_KIND: sesja w tle. */
 const AGENT_SESSION_KIND = "bg";
 
-/** Kod wyjścia klienta SSH oznaczający niepowodzenie połączenia z hostem docelowym. */
+/** Stała zawiera kod wyjścia klienta SSH, który oznacza niepowodzenie połączenia z hostem docelowym. */
 const SSH_CONNECTION_FAILURE = 255;
 
 /** Nazwa pliku ze strumieniem błędów procesu Code CLI. */
@@ -63,7 +64,7 @@ const CLI_STDERR = "stderr.log";
  * @returns Mapa zmiennych środowiskowych procesu agenta w tle.
  */
 function runnerEnvironment(env: EnvSource, remote = false): Record<string, string> {
-  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables(), ...(remote ? targetVariableNames() : [])]);
+  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...outputStyleVariableNames(), ...inheritedCacheVariables(),...(remote ? targetVariableNames() : [])]);
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) if (value !== undefined && allowed.has(key)) out[key] = value;
   out["USER"] = systemAccount(env);
