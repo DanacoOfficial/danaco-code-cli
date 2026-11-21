@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { argumentRanges, cleanFile, cleanInBackground, originByPromptId, transcriptMain } from "../../../src/hooks/danaco/guards/transcript.ts";
 import { pythonJson } from "../../../src/shared/python-json.ts";
 
-// --- Katalog prób ---
+// Ta sekcja dotyczy tematu „Katalog prób”.
 /** Katalog tymczasowy prób usuwany po testach. */
 const ROOT = mkdtempSync(join(tmpdir(), "guards-transcript-"));
 
@@ -49,7 +49,7 @@ function covertLines(): string[] {
   return lines;
 }
 
-// --- Zasłonięcie argumentów ---
+// Ta sekcja dotyczy tematu „Zasłonięcie argumentów”.
 test("Cleaning a transcript covers every password argument and keeps the file size and other lines.", () => {
   const path = join(ROOT, "t.jsonl");
   const lines = covertLines();
@@ -81,7 +81,7 @@ test("Argument ranges are byte ranges and a run of asterisks alone is not counte
   expect(argumentRanges('{"type":"x","content":"Original prompt: /haslo-usun   cos"} queue-operation "content": "/auth a"')).toEqual([[94, 95], [54, 57]]);
 });
 
-// --- Źródło wiadomości ---
+// Ta sekcja dotyczy tematu „Źródło wiadomości”.
 test("The origin lookup returns the kind of the last matching user entry or the source field.", () => {
   const path = join(ROOT, "origin.jsonl");
   const rows = [
@@ -110,7 +110,7 @@ test("The origin lookup reads at most four thousand lines.", () => {
   expect(originByPromptId(path, "late")).toBeNull();
 });
 
-// --- Program i uruchomienie w tle ---
+// Ta sekcja dotyczy tematu „Program i uruchomienie w tle”.
 test("The delayed program prints usage and exits with code two for unknown arguments.", () => {
   expect(transcriptMain(["transcript.py", "--bad"], () => {})).toEqual({ exitCode: 2, stderr: "Użycie: transcript.py --delayed <plik> albo --test\n" });
 });

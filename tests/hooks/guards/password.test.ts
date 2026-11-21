@@ -44,7 +44,7 @@ import type { PasswordContext } from "../../../src/hooks/danaco/guards/password.
 import { danacoMessages } from "../../../src/hooks/danaco/messages-source.ts";
 import { pythonJson } from "../../../src/shared/python-json.ts";
 
-// --- Otoczenie prób ---
+// Ta sekcja dotyczy tematu „Otoczenie prób”.
 /** Katalog tymczasowy prób usuwany po testach. */
 const ROOT = mkdtempSync(join(tmpdir(), "guards-password-"));
 
@@ -115,7 +115,7 @@ function fixture(name: string): Fixture {
   return { context, logs, calls, errors, reply, base };
 }
 
-// --- Przebieg poleceń ---
+// Ta sekcja dotyczy tematu „Przebieg poleceń”.
 test("The password commands return the codes of the original program in a full set, unlock, change and delete cycle.", () => {
   const { context, logs } = fixture("cycle");
   expect(execute(context, "unlock", A, "haslo-testowe-1")).toBe(NO_PASSWORD_CODE);
@@ -157,7 +157,7 @@ test("A session identifier with a trailing newline still matches, as with the do
   expect(unlockedFlag(context, A + "\n")).toBe(true);
 });
 
-// --- Stan z drugiego serwera ---
+// Ta sekcja dotyczy tematu „Stan z drugiego serwera”.
 test("A received password state is accepted only when it is valid and newer than the local state.", () => {
   const { context, logs } = fixture("receive");
   const hashState = (changed: string, n: unknown = 1024) => pythonJson({ algorytm: "scrypt", n, r: 8, p: 1, sol: "0".repeat(32), skrot: "1".repeat(64), zmieniono: changed });
@@ -179,7 +179,7 @@ test("A received password state is accepted only when it is valid and newer than
   expect(logs).toContain("odrzucono niepoprawny stan hasła z drugiego serwera (konto root)");
 });
 
-// --- Wysyłka ---
+// Ta sekcja dotyczy tematu „Wysyłka”.
 test("Broadcasting skips the local server and logs a rejection, a timeout and a missing program like the original.", () => {
   const { context, logs, reply } = fixture("broadcast");
   expect(execute(context, "set", A, "haslo-testowe-1")).toBe(0);
@@ -195,7 +195,7 @@ test("Broadcasting skips the local server and logs a rejection, a timeout and a 
   );
 });
 
-// --- Licznik nieudanych prób ---
+// Ta sekcja dotyczy tematu „Licznik nieudanych prób”.
 test("Failed attempts suspend password acceptance after the policy limit within the window.", () => {
   const { context, logs } = fixture("attempts");
   context.policy = { lockEnabled: true, limit: 3, windowS: 900, lockS: 900 };
@@ -209,7 +209,7 @@ test("Failed attempts suspend password acceptance after the policy limit within 
   expect(failedAttempts(context)).toEqual([NOW - 1, NOW - 2.5, 1e20]);
 });
 
-// --- Dostęp doraźny i odblokowanie podagenta ---
+// Ta sekcja dotyczy tematu „Dostęp doraźny i odblokowanie podagenta”.
 test("Computer access entries are written per account and removed for every other session.", () => {
   const { context, base } = fixture("access");
   expect(() => writeComputerAccess(context, "x", "konto-a")).toThrow("nieprawidłowa sesja albo konto");
@@ -231,7 +231,7 @@ test("A subagent inherits the unlock of its parent session and an always unlocke
   expect(unlockedForGuard(context, "sesja-inna-9999", "alwaysuser")).toBe(true);
 });
 
-// --- Program i wiersze wyniku ---
+// Ta sekcja dotyczy tematu „Program i wiersze wyniku”.
 test("The program prints result rows, refuses non-root callers and reports an internal error with code eight.", () => {
   const { context, errors, reply } = fixture("main");
   expect(passwordMain(context, ["p", "status"], 1000, () => "")).toEqual({ exitCode: 2, stdout: "", stderr: "danaco-password działa wyłącznie jako root (sudo -n).\n" });

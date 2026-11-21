@@ -409,7 +409,7 @@ describe("inSession", () => {
     writeFileSync(join(dir, "transcript.jsonl"), lines.map((line) => JSON.stringify(line) + "\n").join(""), { mode: 0o600 });
   }
 
-  /** Tura 1 przerwana po wywołaniu narzędzia: wpis `assistant` z `tool_use` bez wyniku i bez `turn_duration`. */
+  /** Pierwsza tura przerwana po wywołaniu narzędzia: wpis `assistant` z `tool_use` bez wyniku i bez `turn_duration`. */
   function interruptedSession(id: string, tool: Row, extra: readonly Row[], timestamp: string): void {
     const start = { type: "system", subtype: "session_start", isMeta: true, transition: "new", entrypoint: "print", sessionKind: "interactive", model: "danaco-haiku-4-5" };
     const prompt = { type: "user", turn: 1, origin: { kind: "human" }, message: { role: "user", content: "run the tool" } };

@@ -17,7 +17,7 @@ import type { PasswordContext } from "../../../src/hooks/danaco/guards/password.
 import { danacoMessages } from "../../../src/hooks/danaco/messages-source.ts";
 import { flockFileLock } from "../../../src/shared/file-lock.ts";
 
-// --- Otoczenie prób ---
+// Ta sekcja dotyczy tematu „Otoczenie prób”.
 /** Katalog tymczasowy prób usuwany po testach. */
 const ROOT = mkdtempSync(join(tmpdir(), "guards-socket-"));
 
@@ -92,7 +92,7 @@ function connection(raw: Buffer, credentials: () => PeerCredentials): { connecti
   };
 }
 
-// --- Konto rozmówcy i kształt żądania ---
+// Ta sekcja dotyczy tematu „Konto rozmówcy i kształt żądania”.
 test("Only root and members of an identity group, by supplementary or primary group, may use the socket.", () => {
   const { service: value } = service("accounts");
   expect([0, 1000, 1001, 1002, 4242].map((uid) => accountAllowed(value, uid))).toEqual(["root", "member", "primary", null, null]);
@@ -107,7 +107,7 @@ test("A request must have a known command and a session separated by one space b
   expect(parseTask(Buffer.from([0xff, 0xfe]))).toBeNull();
 });
 
-// --- Odmowy i wykonanie żądań ---
+// Ta sekcja dotyczy tematu „Odmowy i wykonanie żądań”.
 test("Refused requests return the usage code and are logged with the account of the caller.", () => {
   const { service: value, logs } = service("refusals");
   expect(executeTask(value, Buffer.from("unlock"), 1002)).toEqual([2, []]);
@@ -146,7 +146,7 @@ test("Handling a connection always answers with result rows, also after an inter
   expect(logs).toContain("błąd wewnętrzny gniazda: RuntimeError('peer') (konto member)");
 });
 
-// --- Klient ---
+// Ta sekcja dotyczy tematu „Klient”.
 test("The client returns null without a socket, parses rows from a root server and rejects a non-root server.", async () => {
   const path = join(ROOT, "srv.sock");
   let credentials: PeerCredentials = [1, 0, 0];

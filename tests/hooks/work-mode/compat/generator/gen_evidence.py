@@ -67,7 +67,7 @@ PLANS = {
 for name, text in PLANS.items():
     add("parse_plan", [text], id="plan-" + name)
 
-# --- argument i modele ---
+# Ta sekcja dotyczy tematu „Argument i modele”.
 for arg in ["[A]", "[A]+[B]", "[A]+[B]+[C]", "[A]+[]+[C]", "[]", "  [ zadanie ] + [opus-4-8] ", "[A]+[B]+[C]+[D]", "A", "", "[a\nb]+[c]",
             "[A]\n", "[A] [B]", "[A]+[B]x", "[a]+[sonnet-5-5]+[uwagi\ndwa wiersze]"]:
     add("with_evidence", [arg], id="withev")
@@ -78,7 +78,7 @@ add("model_verifier", ["x", {"model_domyslny": "m1", "modele": {"m1": "id1"}}])
 add("model_verifier", ["", {"model_domyslny": "m1", "modele": {"m1": "id1"}}])
 add("model_verifier", ["id1", {"model_domyslny": "m1", "modele": {"m1": "id1"}}])
 
-# --- konfiguracja ---
+# Ta sekcja dotyczy tematu „Konfiguracja”.
 add("configuration")
 conf_cases = {
     "ok": '{"limit_odbic": 5, "czas_dowodu_s": 2.0, "modele": {"x": "y"}, "nowy": 1}',
@@ -98,7 +98,7 @@ add("configuration", env={"DANACO_EVIDENCE_CONFIG": "{SB}/missing.json"}, id="co
 add("configuration", env={"DANACO_EVIDENCE_CONFIG": "{SB}/dir"}, dirs=["dir"], id="conf-dir")
 add("configuration", env={"DANACO_EVIDENCE_CONFIG": "{SB}/bin.json"}, files={"bin.json": {"bytes_hex": "ff7b7d"}}, id="conf-binary")
 
-# --- sesje i ścieżki ---
+# Ta sekcja dotyczy tematu „Sesje i ścieżki”.
 sess_env = {"DANACO_SESSIONS_ROOT": "{SB}/sess"}
 sess_dirs = ["sess/2026-11-18-abcd1234", "sess/2026-11-18-abcd1234/work", "sess/acc/2026-11-17-abcd1234", "sess/xx-abcd1234", "sess/2026-11-18-ffff0000/subagents/2026-11-18-abcd1234",
              "sess/.hidden/2026-11-18-abcd1234"]
@@ -116,7 +116,7 @@ add("load_plan_file", ["{SB}/plan.md"], files={"plan.md": PLAN_STD})
 add("load_plan_file", ["{SB}/nope.md"])
 add("load_plan_file", ["{SB}/bin.md"], files={"bin.md": {"bytes_hex": "23232031ff"}})
 
-# --- inicjowanie ---
+# Ta sekcja dotyczy tematu „Inicjowanie”.
 for arg in ["[Napisz skrypt]", "[{SB}/plan.md]", "[{SB}/plan.md]+[opus-4-8]+[uwaga dla weryfikatora]", "[{SB}/brak.md]", "[~/p.md]", "[]", "źle", "[x]+[nieznany]",
             "[rel/plan.md]", "[plan.md]"]:
     for auto in (False, True):
@@ -127,7 +127,7 @@ add("initialize", [{}, "[{SB}/e.md]", "abcd1234ef", ""], env=sess_env, files={"e
 add("initialize", [{}, "[{SB}/e.md]", "abcd1234ef", ""], env=sess_env, files={"e.md": "## 1. A\nKryterium: a\nDowód: polecenie\n"}, id="init-bad-plan")
 add("initialize", [{"x": 1}, "[Zadanie]", "abcd1234ef", ""], env=sess_env, id="init-existing")
 
-# --- stan dowodu ---
+# Ta sekcja dotyczy tematu „Stan dowodu”.
 def evidence(stage="wykonanie", points=None, **extra):
     base = {"aktywny": True, "agent": False, "a": "zadanie", "model": "claude-opus-5-5", "uwagi": "", "punkty": points if points is not None else [], "poza_zakresem": [],
             "przypomnienia": 0, "plan_plik": "{SB}/plan.md", "etap": stage}
@@ -182,7 +182,7 @@ add("active", [{"dowod": 3}])
 add("find", [three(), 2])
 add("find", [three(), 7])
 
-# --- ocena planu ---
+# Ta sekcja dotyczy tematu „Ocena planu”.
 add("prompt_plan", [evidence("plan", [], a="Zrób rzecz", uwagi="uwaga X", plan_uwagi=["u1", "u2", "u3", "u4"]), [point(1), point(2, "akceptacja", polecenie="", oczekiwane="")], {}])
 add("prompt_plan", [evidence("plan", []), [], {}])
 for answer in [{"werdykt": "zatwierdzony"}, {"werdykt": " ZWROCONY ", "uwagi": ["a", " ", "b" * 600, 5, None, {"x": 1}], "wymagane_akceptacje": [3, "4", -2, "5", 1.0, True, "x", "--7"]},
@@ -193,12 +193,12 @@ add("prelim", [[point(1, "akceptacja"), point(2, "akceptacja")]])
 add("prelim", [[point(1, "akceptacja"), point(2)]])
 add("prelim", [[]])
 
-# --- przeglądarka: kroki ---
+# Ta sekcja dotyczy tematu „Przeglądarka: kroki”.
 add("steps_browser", [point(1, "przeglądarka", adres="https://x/", widoczne="#a")])
 add("steps_browser", [point(1, "scenariusz", kroki=["Otwórz https://a/", "kliknij  Dalej ", "wpisz #p = tekst z = znakiem", "wpisz w ramce f[name=a] :: input = 42", "widoczne Gotowe", "czekaj 15 ms", "OTWÓRZ https://b/",
                                                        "otworz http://c/", "czekaj dużo", "dopisz coś", "wpisz bez równości"])])
 
-# --- wykonanie dowodów ---
+# Ta sekcja dotyczy tematu „Wykonanie dowodów”.
 run_dir = "{SB}/out"
 run_env = {"DANACO_EVIDENCE_CONFIG": "{SB}/conf.json"}
 conf_fast = '{"czas_dowodu_s": 2, "node": "{SB}/node.sh", "node_path": "/np", "przegladarki": "/br", "przegladarka_skrypt": "{SB}/b.js"}'
@@ -224,7 +224,7 @@ add("run_evidence", [point(1, "scenariusz", kroki=["otwórz http://x/"]), "{SB}/
 add("run_evidence", [point(1, "scenariusz", kroki=["otwórz http://x/"]), run_dir, ""], env={"DANACO_EVIDENCE_CONFIG": "{SB}/conf.json"},
     files={"conf.json": '{"node": "{SB}/node.sh", "przegladarka_skrypt": "rel.js"}', "node.sh": "#!/bin/sh\necho '{\"ok\": true}'\n"}, executable=["node.sh"], dirs=["out"], id="browser-rel-script")
 
-# --- prompt weryfikatora i wywołanie ---
+# Ta sekcja dotyczy tematu „Prompt weryfikatora i wywołanie”.
 res = {"1": {"ok": True, "tekst": "wynik", "zrzut": ""}, "2": {"ok": False, "tekst": ["lista"], "zrzut": "/s.png"}}
 pts = [point(1, wyjasnienie="kontekst", uwaga_danaco_official="uwaga"), point(2), point(3)]
 add("prompt_verifier", [evidence(uwagi="uwagi dla weryfikatora"), pts, res, {"rejestr_decyzji": "{SB}/rej.md"}], files={"rej.md": "x"})
@@ -252,7 +252,7 @@ add("call_verifier", ["p", "mm", None], env=verifier_env, files={"conf.json": '{
 add("evaluate_plan", [evidence("plan", [], a="zadanie"), [point(1)], None], env=verifier_env, files={"conf.json": '{"czas_weryfikatora_s": 1, "czas_oceny_planu_s": 3}',
     "ver.sh": "#!/bin/sh\ncat >/dev/null; sleep 2; echo '{\"werdykt\": \"zatwierdzony\"}'\n"}, executable=["ver.sh"], id="evaluate-plan-timeout-override")
 
-# --- werdykty ---
+# Ta sekcja dotyczy tematu „Werdykty”.
 conf3 = {"limit_odbic": 2}
 ans = {"punkty": [{"nr": 1, "werdykt": "zaliczony", "powod": "dobrze"}, {"nr": "2", "werdykt": "niezaliczony", "powod": "źle"}, {"nr": 3}, "x", {"nr": "x"}, {"nr": 4, "werdykt": "zaliczony"}],
        "uwagi_poza_zakresem": ["jedna", "", None, "druga"]}

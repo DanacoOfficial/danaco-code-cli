@@ -17,7 +17,7 @@ import type { HookRun } from "../../../src/hooks/danaco/hook-run.ts";
 import { danacoMessages } from "../../../src/hooks/danaco/messages-source.ts";
 import { HookState, toolFingerprint } from "../../../src/hooks/danaco/state.ts";
 
-// --- Otoczenie prób ---
+// Ta sekcja dotyczy tematu „Otoczenie prób”.
 /** Katalog tymczasowy prób usuwany po testach. */
 const ROOT = mkdtempSync(join(tmpdir(), "guards-hook-"));
 
@@ -124,7 +124,7 @@ function output(run: HookRun): Record<string, unknown> {
   return (run.output ?? {}) as Record<string, unknown>;
 }
 
-// --- Rozpoznanie poleceń ---
+// Ta sekcja dotyczy tematu „Rozpoznanie poleceń”.
 test("Password commands and their aliases are recognized with the argument after any whitespace.", () => {
   const cases: [string, [string, string] | null][] = [
     ["/auth abc def", ["auth", "abc def"]],
@@ -177,7 +177,7 @@ test("Result message keys follow the table of the original for every command and
   expect(messageKey(context, "auth", -1)).toEqual(["helper_failed", {}]);
 });
 
-// --- UserPromptSubmit ---
+// Ta sekcja dotyczy tematu „UserPromptSubmit”.
 test("A password command is blocked before the model with the result in the banner and the transcript cleaned.", async () => {
   const { context, calls, spawned, base } = setup("prompt");
   mkdirSync(base, { recursive: true });
@@ -240,7 +240,7 @@ test("The relay mode reports whether the line was a password command and whether
   expect(String(wrong["komunikat"])).toContain("Not executed. Incorrect password. Session remains locked");
 });
 
-// --- PreToolUse ---
+// Ta sekcja dotyczy tematu „PreToolUse”.
 test("Tool decisions of the guards are printed in order with the authentication hint where the original adds it.", async () => {
   const { context } = setup("tools");
   const decide = async (tool: string, input: unknown) => output(await guardHook("tool", { session_id: LOCKED, tool_name: tool, tool_input: input, cwd: "/w" }, context));

@@ -26,7 +26,7 @@ import type { ScheduleRequest } from "../../../src/agents/shared-types.ts";
 
 /** Chwila odniesienia testów w milisekundach epoki. */
 const NOW = 1_700_000_000_000;
-/** Źródło losowości zwracające same zera; daje identyfikator wake-0000000000000000. */
+/** Źródło losowości zwracające same zera; daje identyfikator `wake-` z szesnastoma zerami. */
 const ZERO_RANDOM = (length: number): Uint8Array => new Uint8Array(length);
 
 /** Buduje kontekst narzędzia; `env` steruje konfiguracją, `decision` bramką, `sessionId` sesją. */
