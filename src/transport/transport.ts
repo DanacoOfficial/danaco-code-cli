@@ -187,56 +187,6 @@ interface ExecutionTransport {
 }
 
 /**
- * Zdolność transportu, którego cel dostarcza Code CLI we własnym zakresie, na przykład środowisko
- * chmurowe z wbudowanym programem. Prowisjonowanie korzysta z niej, aby pominąć dostarczanie programu.
- */
-interface BundledCodeCliSource {
-  /**
-   * Zwraca ścieżkę programu Code CLI wbudowanego w cel wykonania.
-   *
-   * @returns Ścieżka programu na celu albo wartość `undefined`, gdy cel nie dostarcza programu.
-   * @throws TransportError, gdy ustalenie nie powiedzie się z powodu błędu połączenia z celem.
-   */
-  bundledCodeCliPath(): Promise<string | undefined>;
-}
-
-/**
- * Rozpoznaje, czy transport potrafi wskazać wbudowany w cel program Code CLI.
- *
- * @param transport Transport wykonania do sprawdzenia.
- * @returns Wartość prawdziwa, gdy transport udostępnia ustalenie ścieżki wbudowanego programu.
- */
-function providesBundledCodeCli(transport: ExecutionTransport): transport is ExecutionTransport & BundledCodeCliSource {
-  return typeof (transport as Partial<BundledCodeCliSource>).bundledCodeCliPath === "function";
-}
-
-/**
- * Zdolność transportu, którego cel wykonuje zdalny proces Code CLI uwierzytelniany kluczem dostępu konta
- * Danaco. Transport wskazuje zmienne środowiskowe, które przenoszą poświadczenie do zdalnego procesu.
- */
-interface RemoteCredentialSource {
-  /**
-   * Zwraca zmienne środowiskowe, którymi zdalny proces Code CLI otrzymuje klucz dostępu konta Danaco i
-   * adres bramy. Wartości przeznaczone są wyłącznie do pola środowiska procesu w żądaniu uruchomienia;
-   * nie wolno ich umieszczać w argumentach procesu ani w dziennikach.
-   *
-   * @returns Mapa zmiennych środowiskowych zdalnego procesu.
-   * @throws TransportError, gdy poświadczenie albo adres bramy nie są skonfigurowane.
-   */
-  remoteCredentialEnv(): Promise<Record<string, string>>;
-}
-
-/**
- * Rozpoznaje, czy transport potrafi dostarczyć poświadczenie dla zdalnego procesu Code CLI.
- *
- * @param transport Transport wykonania do sprawdzenia.
- * @returns Wartość prawdziwa, gdy transport udostępnia zmienne środowiskowe poświadczenia.
- */
-function providesRemoteCredentialEnv(transport: ExecutionTransport): transport is ExecutionTransport & RemoteCredentialSource {
-  return typeof (transport as Partial<RemoteCredentialSource>).remoteCredentialEnv === "function";
-}
-
-/**
  * Błąd warstwy wykonania pracy. Pole `code` zawiera stabilny identyfikator przyczyny błędu.
  */
 class TransportError extends Error {
@@ -271,7 +221,7 @@ function isTransportError(value: unknown): value is TransportError {
   return value instanceof TransportError;
 }
 
-export { TransportError, TargetUnavailableError, isTransportError, providesBundledCodeCli, providesRemoteCredentialEnv };
+export { TransportError, TargetUnavailableError, isTransportError };
 export type {
   TransportKind,
   OutputStream,
@@ -282,8 +232,6 @@ export type {
   MkdirOptions,
   TransportFs,
   ExecutionTransport,
-  BundledCodeCliSource,
-  RemoteCredentialSource,
 };
 
 // -----------------------------------------------------------------------------

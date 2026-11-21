@@ -11,7 +11,8 @@ Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
 # Cele wykonania: lokalny, SSH z kaskadą i chmura Danaco
 
 Dokument opisuje wybór miejsca, w którym wykonują się narzędzia sesji: host lokalny, host osiągany
-przez SSH (także za hostami pośrednimi) oraz środowisko chmury Danaco osiągane przez bramę Danaco.
+przez SSH (także za hostami pośrednimi) oraz cel chmury Danaco, który ma deskryptor konfiguracji, ale nie ma
+transportu wykonania.
 
 ## 1. Rodzaje celów
 
@@ -19,7 +20,7 @@ przez SSH (także za hostami pośrednimi) oraz środowisko chmury Danaco osiąga
 |---|---|
 | `local` | host, na którym działa Code CLI; cel domyślny |
 | `ssh` | host osiągany przez klienta SSH jako proces systemowy; wymaga wskazania hosta |
-| `cloud` | środowisko chmury Danaco; praca przechodzi przez bramę Danaco, więc deskryptor celu nie zawiera adresu maszyny |
+| `cloud` | maszyna puli chmury Danaco wskazana adresem; warstwa wykonania nie ma dla niej transportu, więc wybór tego celu kończy się błędem `ERR_TRANSPORT_TARGET_UNAVAILABLE` |
 
 Po wyborze celu narzędzia `Bash`, `Read`, `Write`, `Edit`, `SearchFile`, `SearchContent` i `Stat`
 działają na wybranym celu, a ścieżki odnoszą się do niego. Operacje na celu zdalnym podlegają kontroli
@@ -29,7 +30,7 @@ uprawnień jako działania sieciowe z hostem celu.
 
 Zmienne są odczytywane w grupie `DANACO_REMOTE_*`. Cel wskazuje `DANACO_REMOTE_TARGET`; wartość
 `auto` wybiera `ssh`, gdy ustawiono `DANACO_REMOTE_SSH_HOST`, `cloud`, gdy ustawiono
-`DANACO_REMOTE_CLOUD_ENVIRONMENT_ID`, a w przeciwnym razie `local`. Wartość nierozpoznana daje cel
+`DANACO_REMOTE_CLOUD_ADDRESS`, a w przeciwnym razie `local`. Wartość nierozpoznana daje cel
 lokalny.
 
 ### 2.1. Cel SSH
@@ -57,29 +58,20 @@ wyłącza weryfikację.
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_REMOTE_CLOUD_ENVIRONMENT` | `linux` | rodzaj środowiska, np. `linux`, `windows`, `android`, `studio` |
-| `DANACO_REMOTE_CLOUD_ENVIRONMENT_ID` | brak | identyfikator środowiska; bez wartości brama przydziela środowisko samodzielnie |
-| `DANACO_REMOTE_CLOUD_PROFILE` | brak | nazwa profilu środowiska; bez wartości obowiązuje profil domyślny |
+| `DANACO_REMOTE_CLOUD_ADDRESS` | brak | adres sieciowy maszyny puli chmury; bez wartości cel chmury daje błąd `ERR_TARGET_CONFIG` |
+| `DANACO_REMOTE_CLOUD_PORT` | `0` | numer portu usługi zdalnej; wartość `0` oznacza port nieskonfigurowany |
+| `DANACO_REMOTE_CLOUD_ENVIRONMENT` | `linux` | rodzaj środowiska, na przykład `linux`, `windows`, `android`, `studio` |
 
-Transport chmury łączy się z bramą pod adresem z `DANACO_API_GATEWAY_URL` (albo
-`DANACO_AUTH_API_URL`) i uwierzytelnia się wyłącznie kluczem dostępu konta Danaco w nagłówku
-`Authorization: Bearer` (zob. `access-key.md`). Adres nie ma wartości domyślnej. Wymiana odbywa się
-żądaniami `POST` na ścieżkę `/v1/cloud/exchange`; odpowiedzią jest strumień ramek JSON
-(`application/x-ndjson`). Operacje transportu: otwarcie sesji środowiska, uruchomienie procesu ze
-strumieniowaniem wyjścia i kodem wyjścia, przesłanie pliku w obu kierunkach oraz zamknięcie sesji.
+Warstwa wykonania nie ma transportu dla celu chmury: narzędzia sesji kończą pracę na tym celu błędem
+`ERR_TRANSPORT_TARGET_UNAVAILABLE`, a izolacja zdalna agentów odrzuca ten cel.
 
-Przykłady:
+Przykład:
 
 ```
 export DANACO_REMOTE_TARGET=ssh
 export DANACO_REMOTE_SSH_HOST=serwer.example.com
 export DANACO_REMOTE_SSH_USER=deploy
 export DANACO_REMOTE_SSH_KEY_FILE=~/.ssh/id_ed25519
-danaco-code
-
-export DANACO_REMOTE_TARGET=cloud
-export DANACO_REMOTE_CLOUD_ENVIRONMENT=linux
-export DANACO_API_GATEWAY_URL=https://brama.example.com
 danaco-code
 ```
 
@@ -125,9 +117,8 @@ transporty celów, które prowadzą przez niego kaskadą.
 ## 5. Przygotowanie celu zdalnego (provisioning)
 
 Polecenie `provision` zapewnia obecność Code CLI na celu. Wynik ma jeden ze stanów: `present` (program
-jest obecny i odpowiada na odczyt wersji), `provisioned` (program dostarczono i zweryfikowano) albo
-`bundled` (cel dostarcza program we własnym zakresie). Raport obejmuje też listę brakujących
-programów zdalnych.
+jest obecny i odpowiada na odczyt wersji) albo `provisioned` (program dostarczono i zweryfikowano).
+Raport obejmuje też listę brakujących programów zdalnych.
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
@@ -138,35 +129,19 @@ programów zdalnych.
 | `DANACO_REMOTE_PROVISION_SOURCE_PATH` | brak | lokalny plik programu do dostarczenia |
 | `DANACO_REMOTE_PROVISION_PROGRAMS` | pusta lista | nazwy programów zdalnych, których obecność jest sprawdzana |
 
-Klucz dostępu konta jest przekazywany zdalnemu procesowi Code CLI wyłącznie w środowisku procesu.
-
 ## 6. Kody błędów
 
 | Kod | Przyczyna |
 |---|---|
-| `ERR_TARGET_CONFIG` | cel SSH bez hosta w `DANACO_REMOTE_SSH_HOST` |
+| `ERR_TARGET_CONFIG` | cel SSH bez hosta w `DANACO_REMOTE_SSH_HOST` albo cel chmury bez adresu w `DANACO_REMOTE_CLOUD_ADDRESS` |
 | `ERR_TRANSPORT_TARGET_UNAVAILABLE` | cel wykonania jest niedostępny |
 | `ERR_TRANSPORT_EMPTY_ARGV` | polecenie do uruchomienia jest puste |
 | `ERR_TRANSPORT_FS_READ`, `_WRITE`, `_STAT`, `_LIST`, `_REMOVE`, `_MKDIR`, `_REALPATH` | operacja plikowa na celu zdalnym nie powiodła się |
-| `GATEWAY_URL_NOT_CONFIGURED` | cel chmury bez adresu bramy |
-| `ERR_TRANSPORT_CLOUD_AUTH_MISSING` | brak klucza dostępu konta Danaco |
-| `ERR_TRANSPORT_CLOUD_CONNECT` | połączenie z bramą zawiodło albo strumień odpowiedzi został przerwany |
-| `ERR_TRANSPORT_CLOUD_HTTP` | brama odpowiedziała statusem błędu innym niż 401, 402 i 403 |
-| `ERR_TRANSPORT_CLOUD_PROTOCOL` | odpowiedź bramy jest niezgodna z protokołem |
-| `ERR_TRANSPORT_CLOUD_REFUSED` | brama odrzuciła operację w ramce końcowej |
-| `ERR_TRANSPORT_CLOUD_CLOSED` | transport został już zamknięty |
-| `ERR_TRANSPORT_CLOUD_ABORTED` | wymianę przerwano sygnałem albo limitem czasu klienta |
-| `ERR_TRANSPORT_CLOUD_SECRET_IN_ARGV` | klucz dostępu znalazłby się w argumentach polecenia |
 | `ERR_PROVISION_DISABLED` | Code CLI nie jest obecny na celu, a `DANACO_REMOTE_PROVISION_ENABLE` ma wartość `false` |
 | `ERR_PROVISION_NO_SOURCE` | brak `DANACO_REMOTE_PROVISION_SOURCE_PATH` |
 | `ERR_PROVISION_TRANSFER` | przesłanie programu nie powiodło się |
 | `ERR_PROVISION_CHMOD` | nadanie praw wykonywania nie powiodło się |
 | `ERR_PROVISION_VERIFY` | dostarczony program nie przeszedł weryfikacji wersji |
-| `ERR_PROVISION_BUNDLED_UNAVAILABLE` | cel deklaruje wbudowany Code CLI, który nie odpowiada na odczyt wersji |
-
-Odmowy konta 401, 402 i 403 zwracane przez bramę dla celu chmury są zamieniane na kody
-`GATEWAY_ACCESS_KEY_REJECTED`, `GATEWAY_QUOTA_EXHAUSTED` i `GATEWAY_ACCOUNT_BLOCKED` opisane w
-dokumencie `access-key.md`; nie są ponawiane.
 
 <!--
 (c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.

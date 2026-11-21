@@ -56,31 +56,18 @@ test("targets: cel SSH bez hosta zgłasza błąd konfiguracji", () => {
   expect(() => resolveTarget({ DANACO_REMOTE_TARGET: "ssh" })).toThrow(TargetConfigError);
 });
 
-test("targets: cel chmury odczytuje rodzaj środowiska, identyfikator i profil", () => {
+test("targets: cel chmury odczytuje adres, port i środowisko", () => {
   const descriptor = resolveTarget({
     DANACO_REMOTE_TARGET: "cloud",
-    DANACO_REMOTE_CLOUD_ENVIRONMENT: "Windows",
-    DANACO_REMOTE_CLOUD_ENVIRONMENT_ID: "env-17",
-    DANACO_REMOTE_CLOUD_PROFILE: "build",
+    DANACO_REMOTE_CLOUD_ADDRESS: "cloud.example",
+    DANACO_REMOTE_CLOUD_PORT: "8443",
+    DANACO_REMOTE_CLOUD_ENVIRONMENT: "windows",
   });
   expect(descriptor.kind).toBe("cloud");
   if (descriptor.kind !== "cloud") throw new Error("oczekiwano celu cloud");
+  expect(descriptor.address).toBe("cloud.example");
+  expect(descriptor.port).toBe(8443);
   expect(descriptor.environment).toBe("windows");
-  expect(descriptor.environmentId).toBe("env-17");
-  expect(descriptor.profile).toBe("build");
-});
-
-test("targets: cel chmury bez parametrów używa środowiska linux bez identyfikatora i profilu", () => {
-  const descriptor = resolveTarget({ DANACO_REMOTE_TARGET: "cloud" });
-  if (descriptor.kind !== "cloud") throw new Error("oczekiwano celu cloud");
-  expect(descriptor.environment).toBe("linux");
-  expect(descriptor.environmentId).toBeUndefined();
-  expect(descriptor.profile).toBeUndefined();
-});
-
-test("targets: tryb auto wybiera chmurę po obecności identyfikatora środowiska", () => {
-  const descriptor = resolveTarget({ DANACO_REMOTE_TARGET: "auto", DANACO_REMOTE_CLOUD_ENVIRONMENT_ID: "env-17" });
-  expect(descriptor.kind).toBe("cloud");
 });
 
 test("targets: nieznana metoda uwierzytelnienia i polityka klucza wracają do wartości domyślnych", () => {

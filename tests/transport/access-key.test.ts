@@ -1,36 +1,30 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
 // Moduł: access-key.test (testy dziedziczenia klucza dostępu przez instancje zdalne).
-// Odpowiedzialność: testy sprawdzają, że instancje zdalne uruchamiane przez SSH i chmurę dziedziczą klucz
-//   dostępu konta Danaco przez środowisko procesu, niezależnie od lokalnego źródła klucza, oraz że klucz
-//   nigdy nie trafia do wiersza poleceń ani do komunikatów błędów; sprawdzają też czytelne odmowy bramy
-//   (401, 402, 403) w transporcie chmury.
-// Zależności: transport SSH i chmury, zapis klucza do magazynu oraz mock bramy chmury.
+// Odpowiedzialność: testy sprawdzają, że instancje zdalne uruchamiane przez SSH dziedziczą klucz dostępu
+//   konta Danaco przez środowisko procesu, niezależnie od lokalnego źródła klucza, oraz że klucz nigdy nie
+//   trafia do wiersza poleceń.
+// Zależności: transport SSH oraz zapis klucza do magazynu.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inheritAccessKey } from "../../src/auth/access-key-inherit.ts";
 import { storeAccessKey } from "../../src/auth/user-credential.ts";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
-import { CloudTransport } from "../../src/transport/cloud.ts";
 import { SshTransport } from "../../src/transport/ssh.ts";
-import { isGatewayAccessError } from "../../src/sdk/gateway-access.ts";
-import type { GatewayAccessError } from "../../src/sdk/gateway-access.ts";
 import type { ExecutionTransport, SpawnOutcome, SpawnRequest, TransportFs } from "../../src/transport/transport.ts";
-import type { CloudTargetDescriptor, SshTargetDescriptor } from "../../src/config/targets.ts";
-import { GATEWAY_TOKEN, startGateway } from "./cloud-gateway.ts";
-import type { GatewayHandle } from "./cloud-gateway.ts";
+import type { SshTargetDescriptor } from "../../src/config/targets.ts";
 
 const root = mkdtempSync(join(tmpdir(), "danaco-transport-access-key-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const KEY = GATEWAY_TOKEN;
+const KEY = "token-testowy-0123456789";
 let counter = 0;
 
 function configDir(): string {
@@ -122,58 +116,6 @@ describe("ssh instances", () => {
     const plain = host.requests[1] as SpawnRequest;
     expect(plain.stdin).toBeUndefined();
     expect(plain.argv.at(-1)).not.toContain("read -r");
-  });
-});
-
-describe("cloud instances", () => {
-  let gateway: GatewayHandle;
-  const transports: CloudTransport[] = [];
-  beforeAll(async () => {
-    gateway = await startGateway();
-  });
-  afterEach(async () => {
-    for (const transport of transports.splice(0)) await transport.close();
-  });
-  afterAll(async () => {
-    await gateway.stop();
-  });
-
-  const TARGET: CloudTargetDescriptor = { kind: "cloud", environment: "linux", environmentId: "env-1", profile: "build" };
-
-  test("the gateway is addressed with the access key as bearer and the instance gets the key in its environment", async () => {
-    const env = { DANACO_API_GATEWAY_URL: gateway.url, DANACO_ACCESS_KEY: KEY };
-    const transport = new CloudTransport({ target: TARGET, env });
-    transports.push(transport);
-    const outcome = await transport.spawn({ argv: ["sh", "-c", 'printf "%s" "$DANACO_ACCESS_KEY"'], env: productEnv });
-    expect(outcome.exitCode).toBe(0);
-    const exec = gateway.requests.filter((entry) => entry.body["op"] === "exec").at(-1);
-    expect(exec?.headers.get("authorization")).toBe(`Bearer ${KEY}`);
-    expect((exec?.body["argv"] as string[]).join(" ")).not.toContain(KEY);
-    expect((exec?.body["env"] as Record<string, string>)["DANACO_ACCESS_KEY"]).toBe(KEY);
-  });
-
-  function deniedFetch(status: number, body: unknown): typeof fetch {
-    return (async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })) as unknown as typeof fetch;
-  }
-
-  test("401, 402 and 403 become readable transport errors with the reason and without the key", async () => {
-    const cases: Array<[number, unknown, string, string]> = [
-      [401, { message: "unknown key " + KEY }, "GATEWAY_ACCESS_KEY_REJECTED", "unknown or has been revoked"],
-      [402, { error: { message: "Limit used up" } }, "GATEWAY_QUOTA_EXHAUSTED", "exhausted: Limit used up."],
-      [403, { reason: "Blocked" }, "GATEWAY_ACCOUNT_BLOCKED", "account is blocked: Blocked."],
-    ];
-    for (const [status, body, code, text] of cases) {
-      const transport = new CloudTransport({ target: TARGET, env: { DANACO_API_GATEWAY_URL: "https://gw.example.test", DANACO_ACCESS_KEY: KEY }, fetch: deniedFetch(status, body) });
-      transports.push(transport);
-      const error = await transport.spawn({ argv: ["true"] }).then(
-        () => undefined,
-        (failure: unknown) => failure,
-      );
-      expect(isGatewayAccessError(error)).toBe(true);
-      expect((error as GatewayAccessError).code).toBe(code);
-      expect((error as GatewayAccessError).message).toContain(text);
-      expect((error as GatewayAccessError).message).not.toContain(KEY);
-    }
   });
 });
 

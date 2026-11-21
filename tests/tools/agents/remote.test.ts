@@ -123,22 +123,11 @@ test("resolveRemoteExecution reports an incomplete ssh target", () => {
   expect(() => resolveRemoteExecution({ DANACO_REMOTE_TARGET: "ssh" }, true)).toThrow("DANACO_REMOTE_SSH_HOST");
 });
 
-test("resolveRemoteExecution accepts a cloud target and labels targets without credentials", () => {
-  const cloud = resolveRemoteExecution({ DANACO_REMOTE_TARGET: "cloud", DANACO_REMOTE_CLOUD_ENVIRONMENT: "linux", DANACO_REMOTE_CLOUD_ENVIRONMENT_ID: "env-7" }, true);
-  expect(cloud.target.kind).toBe("cloud");
-  expect(describeRemoteTarget({ DANACO_REMOTE_TARGET: "cloud", DANACO_REMOTE_CLOUD_ENVIRONMENT: "linux", DANACO_REMOTE_CLOUD_ENVIRONMENT_ID: "env-7" })).toBe("cloud:linux/env-7");
+test("resolveRemoteExecution rejects a cloud target and labels targets without credentials", () => {
+  expect(() => resolveRemoteExecution({ DANACO_REMOTE_TARGET: "cloud", DANACO_REMOTE_CLOUD_ADDRESS: "10.0.0.7" }, true)).toThrow("does not support agent execution");
   expect(describeRemoteTarget({ ...REMOTE_TARGET, DANACO_REMOTE_SSH_KEY_FILE: "/secret/key" })).toBe("ci@build.example:22");
   expect(describeRemoteTarget({ DANACO_REMOTE_TARGET: "ssh" })).toBe("");
-  expect(openRemoteSession({ DANACO_REMOTE_TARGET: "cloud" }).label).toBe("cloud:linux");
-  expect(() => openRemoteSession({ DANACO_REMOTE_TARGET: "local" })).toThrow("SSH albo chmury");
-});
-
-test("the runner environment of a remote agent carries the gateway address required by the cloud transport", () => {
-  const source = { PATH: "/bin", DANACO_API_GATEWAY_URL: "https://gateway.example", DANACO_AUTH_API_URL: "https://auth.example", DANACO_OTHER: "x" };
-  expect(runnerEnvironment(source, true)["DANACO_API_GATEWAY_URL"]).toBe("https://gateway.example");
-  expect(runnerEnvironment(source, true)["DANACO_AUTH_API_URL"]).toBe("https://auth.example");
-  expect(runnerEnvironment(source, true)["DANACO_OTHER"]).toBeUndefined();
-  expect(runnerEnvironment(source)["DANACO_API_GATEWAY_URL"]).toBeUndefined();
+  expect(() => openRemoteSession({ DANACO_REMOTE_TARGET: "local" })).toThrow("wymaga celu SSH");
 });
 
 test("resolveRemoteExecution returns the ssh descriptor and the provisioning settings of the configured target", () => {

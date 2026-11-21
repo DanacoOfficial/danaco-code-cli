@@ -124,7 +124,7 @@ ponawiane. Powód odmowy jest odczytywany z treści odpowiedzi (pola `error.mess
 
 ## 8. Instancje zdalne
 
-Instancje Code CLI uruchamiane zdalnie (SSH, chmura, agenci zdalni) otrzymują klucz dostępu
+Instancje Code CLI uruchamiane zdalnie przez SSH, także przez agentów zdalnych, otrzymują klucz dostępu
 wyłącznie w środowisku procesu zdalnego, niezależnie od tego, czy lokalnie pochodzi ze zmiennej, z
 pliku czy z magazynu. Klucz nie trafia do wiersza poleceń ani do dzienników. Zmienne
 `DANACO_ACCESS_KEY` i `DANACO_USER_TOKEN` są traktowane jako sekret.
