@@ -43,17 +43,6 @@ function ports(): ToolPorts {
       containsToken: (text) => text.includes("TOKEN"),
       forSubagents: (text) => text.replaceAll("/danaco-", "/danaco-subagent-"),
     },
-    guards: {
-      secrets: {
-        evaluate: (command) => (command.includes("secretcmd") ? ["deny", "S1"] : command.includes("softcmd") ? ["ask", "S2"] : null),
-        secretPath: (path) => path.endsWith(".secret"),
-        codeReadsSecret: (code) => (code.includes("readsecret") ? "/etc/secret" : null),
-      },
-      disk: {
-        evaluate: (command) => (command.includes("diskcmd") ? ["deny", "D1"] : command.includes("diskask") ? ["ask", "D2"] : null),
-        evaluateFileWrite: (path) => (path.startsWith("/boot") ? ["deny", "D3"] : null),
-      },
-    },
     questionAllowed: (state, tool) => tool === "AskUserQuestion" && Boolean((state["praca"] as PyDict)["czat"]),
     limitRefusal: (state, tool, _input, shell) => {
       const limit = state["limit"] as PyDict;
@@ -65,7 +54,6 @@ function ports(): ToolPorts {
     filesLimit: () => 10,
     waitCheck: (tool) => (tool === "WaitX" ? ["deny", "WAIT:" + tool] : null),
     namingCheck: (tool) => (tool === "NameX" ? ["deny", "NAME:" + tool] : null),
-    unlockedPassword: (event) => String(event["session_id"] ?? "").startsWith("unlocked"),
   };
 }
 
@@ -125,12 +113,12 @@ test("the mechanism protection matches the original for every tool input and dir
   expect(actual).toEqual(original["chroni"]);
 });
 
-for (const [group, flags] of [["evaluate", [false, false]], ["evaluate_moves", [true, false]], ["evaluate_agent", [false, true]]] as const) {
+for (const [group, flags] of [["evaluate", [false]], ["evaluate_moves", [true]], ["evaluate_agent", [false]]] as const) {
   test(`the tool decisions of the ${group} group match the original for every state and event`, () => {
     const states: Record<string, PyDict> = cases.states;
     const events: PyDict[] = cases.events;
     for (const name of Object.keys(original[group])) {
-      const actual = events.map((event) => run(() => evaluateTool(toolDeps, event, JSON.parse(JSON.stringify(states[name])), join(base, "directory-state"), flags[0], flags[1])));
+      const actual = events.map((event) => run(() => evaluateTool(toolDeps, event, JSON.parse(JSON.stringify(states[name])), join(base, "directory-state"), flags[0])));
       expect(actual).toEqual(original[group][name]);
     }
   });

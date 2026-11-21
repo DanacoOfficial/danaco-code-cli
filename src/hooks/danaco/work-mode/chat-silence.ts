@@ -15,7 +15,7 @@ import { readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { EnvSource } from "../../../config/index.ts";
 import type { Clock } from "../../../shared/clock.ts";
-import { PythonValueError, pythonErrorText } from "../guards/python-os.ts";
+import { PythonValueError, pythonErrorText } from "../python-os.ts";
 import { pythonSplit, pythonSplitLines, pythonStrip } from "../python-format.ts";
 import { chatSilenceTuning } from "./account-variables.ts";
 import { SYSTEM_CONTENT, isFile, splitLines, tailBytes, textEntry } from "./command-queue.ts";

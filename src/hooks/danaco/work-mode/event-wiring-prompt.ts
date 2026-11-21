@@ -52,7 +52,7 @@ import type { Store } from "./state.ts";
 import * as adhoc from "./adhoc-verify.ts";
 import type { MailboxStore } from "./supervisor-mailbox.ts";
 import { pythonStrip } from "../python-format.ts";
-import { programsPath } from "../guards/host-slots.ts";
+import { programsPath } from "../host-slots.ts";
 
 /** Katalogi zewnętrzne wykonawców poleceń i program przejęcia sesji. */
 const EXTERNAL = defineGroup("WIRING_EXTERNAL", {
@@ -213,7 +213,7 @@ function createPromptPort(
   modules: ModuleDeps,
   loops: LoopDeps,
   holder: WiringHolder,
-  handlers: { handleSubagentPrompt(event: PyDict): number; markerRole(sessionId: string, event: PyDict): string; isPasswordMessage(prompt: string): boolean; passwordNotification(event: PyDict, store: unknown, session: string): void },
+  handlers: { handleSubagentPrompt(event: PyDict): number; markerRole(sessionId: string, event: PyDict): string },
 ): PromptPort {
   const billing = bindBilling({ messages: rt.messages, env: rt.env, clock: rt.clock, pid: rt.pid, cost: rt.cost, goal: rt.goal, accountsSnapshot: rt.reports.accountsSnapshot, currentAccount: rt.account });
   const execDeps = createExecDeps(rt);
@@ -279,8 +279,6 @@ function createPromptPort(
     agentsDirectory: (session) => agentsDirectoryBackground(current(), session),
     handleSubagentPrompt: (event) => handlers.handleSubagentPrompt(event),
     markerRole: (sessionId, event) => handlers.markerRole(sessionId, event),
-    isPasswordMessage: (prompt) => handlers.isPasswordMessage(prompt),
-    passwordNotification: (event, store, session) => handlers.passwordNotification(event, store, session),
     armSupervisor: arm((event, session, store) => armSupervisorSafely(loops, event, session, store)),
     armDebugger: arm((event, session, store) => armDebuggerSafely(loops, event, session, store)),
     addNotice: (store, session, text) => addNotice(store as Store, session, text),

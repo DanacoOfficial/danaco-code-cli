@@ -15,7 +15,7 @@ import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { join } from "node:path";
 import { configHome } from "../../../config/platform.ts";
-import { serverRootOf } from "../guards/host-slots.ts";
+import { serverRootOf } from "../host-slots.ts";
 import { isDict, isDirectory, pyStr, pyTruthy, readTextReplacing } from "../gate/python.ts";
 import { pythonStrip, pythonStripChars } from "../python-format.ts";
 import { expandUser, joinPath } from "../python-path.ts";

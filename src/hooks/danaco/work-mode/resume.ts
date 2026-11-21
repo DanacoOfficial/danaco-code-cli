@@ -6,7 +6,7 @@
 // a pola procesu wznawiającego, takie jak liczba prób, status oraz sprawa, pozostają nienaruszone.
 //
 // Zależności: biblioteki standardowe node:fs i node:path, typy EnvSource, Clock, FileLock i
-// HookMessages, moduły python-format i guards/python-os oraz moduły pomocnicze work-mode.
+// HookMessages, moduły python-format i python-os oraz moduły pomocnicze work-mode.
 //
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -20,7 +20,7 @@ import { flockFileLock } from "../../../shared/file-lock.ts";
 import type { FileLock } from "../../../shared/file-lock.ts";
 import type { HookMessages } from "../messages.ts";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS } from "../python-format.ts";
-import { PythonTypeError } from "../guards/python-os.ts";
+import { PythonTypeError } from "../python-os.ts";
 import { decodeUtf8, isOsError } from "./python-io.ts";
 import { dictOrEmpty, dictStrict, isValueError, pyEquals, pythonDirname, subscript } from "./python-string-ops.ts";
 import { isPyDict, parsePythonJson, pyTruthy, pythonDumpsIndented } from "./python-value.ts";

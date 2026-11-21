@@ -46,18 +46,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_ACCOUNTS_FILE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca dla ścieżek",
-    program: "danaco-code-cli",
-    description:
-      "Plik z listami kont guardów (konta zawsze odblokowane, dostęp do komputera, grupy tożsamości, konto wymiany hasła). Bez wartości plik leży w katalogu konfiguracji guardów: w profilu server pod katalogiem konfiguracji serwera, w profilu standalone w podkatalogu guards katalogu konfiguracji produktu. Brak pliku oznacza puste listy.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia guarda. Brak pliku nie powoduje błędu: listy są puste.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_ACCOUNT_CONFIG_DIR",
     kind: "string",
     fallback: "memory",
@@ -1790,31 +1778,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [4096, 67108864],
   },
   {
-    name: "DANACO_CODE_SESSIONS_UNLOCK_VALIDITY_DAYS",
-    kind: "number",
-    fallback: 7,
-    tab: "Code CLI / Sesje",
-    program: "danaco-code-cli-launcher",
-    description:
-      "Liczba dni ważności odblokowania poleceniem /haslo, które przechodzi do wznowionej sesji.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji.",
-    execution: "brak",
-    range: [1, 90],
-  },
-  {
-    name: "DANACO_COMPUTER_NODES_FILE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca dla ścieżek",
-    program: "danaco-code-cli",
-    description:
-      "Plik rejestru urządzeń Danaco Official poszerzający wartości wbudowane guarda dostępu do komputera. Bez wartości plik wynika ze slotu serwera w profilu server albo leży w katalogu konfiguracji produktu. Brak pliku oznacza użycie wyłącznie wartości wbudowanych.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia guarda. Brak pliku nie powoduje błędu.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_CONFIG_ROOT",
     kind: "string",
     fallback: null,
@@ -2631,19 +2594,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_GUARDS_MODE",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Tryb guardów zakładających infrastrukturę serwera: enforce odrzuca wywołanie, warn zamienia odmowę na ostrzeżenie. Bez wartości w profilu server obowiązuje enforce, a w profilu standalone warn.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia guarda.",
-    execution: "brak",
-    allowed: ["enforce", "warn"],
-  },
-  {
     name: "DANACO_HISTORY_LIMIT",
     kind: "number",
     fallback: 200,
@@ -2687,9 +2637,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Miejsca dla ścieżek",
     program: "danaco-code-cli",
     description:
-      "Nazwa pierwszego serwera we wspólnym haśle guarda hasła. Bez wartości w profilu server obowiązuje nazwa historyczna serwera, a w profilu standalone nazwa jest pusta, więc guard nie zakłada serwera.",
+      "Nazwa pierwszego serwera. Bez wartości w profilu server obowiązuje nazwa historyczna serwera, a w profilu standalone nazwa jest pusta, więc kod nie zakłada serwera.",
     effect:
-      "Zmiana obowiązuje od następnego uruchomienia guarda hasła.",
+      "Zmiana obowiązuje od następnego uruchomienia hooka.",
     execution: "brak",
   },
   {
@@ -2699,7 +2649,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Miejsca dla ścieżek",
     program: "danaco-code-cli",
     description:
-      "Katalog główny danych pierwszego serwera: pod nim leżą konfiguracja, katalog programów, usługi i dane podręczne. Bez wartości w profilu server obowiązuje wartość historyczna, a w profilu standalone slot jest pusty i guardy nie zakładają infrastruktury serwera.",
+      "Katalog główny danych pierwszego serwera: pod nim leżą konfiguracja, katalog programów, usługi i dane podręczne. Bez wartości w profilu server obowiązuje wartość historyczna, a w profilu standalone slot jest pusty i kod nie zakłada infrastruktury serwera.",
     effect:
       "Zmiana obowiązuje od następnego uruchomienia hooka.",
     execution: "brak",
@@ -4108,7 +4058,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Tryb pracy",
     program: "danaco-code-cli",
     description:
-      "Profil uruchomienia: server zakłada infrastrukturę serwera Danaco (guardy wymuszają odmowy), standalone działa bez niej (guardy ostrzegają). Bez wartości profil wybierany jest automatycznie: server tylko wtedy, gdy nazwa hosta należy do DANACO_KNOWN_SERVERS i istnieje infrastruktura wskazana przez DANACO_INFRA_MARKER. Inna wartość jest ignorowana i oznacza nazwę profilu sesji.",
+      "Profil uruchomienia: server zakłada infrastrukturę serwera Danaco, standalone działa bez niej. Bez wartości profil wybierany jest automatycznie: server tylko wtedy, gdy nazwa hosta należy do DANACO_KNOWN_SERVERS i istnieje infrastruktura wskazana przez DANACO_INFRA_MARKER. Inna wartość jest ignorowana i oznacza nazwę profilu sesji.",
     effect:
       "Zmiana obowiązuje od następnego uruchomienia Code CLI i hooków.",
     execution: "brak",
@@ -9166,18 +9116,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_TRASH_RM_PATHS",
-    kind: "list",
-    fallback: [],
-    tab: "Code CLI / Tryb pracy",
-    program: "danaco-code-cli",
-    description:
-      "Lista pełnych ścieżek opakowań usuwających pliki do kosza, rozdzielona przecinkami. Guard usuwania uznaje wywołanie takiego opakowania za bezpieczne także pod sudo. Do listy dołączane są ścieżki ze slotów serwera, o ile są ustawione; w profilu standalone lista jest domyślnie pusta.",
-    effect:
-      "Zmiana obowiązuje od następnego uruchomienia guarda usuwania.",
-    execution: "brak",
-  },
-  {
     name: "DANACO_TRUSTED_BIN_DIRS",
     kind: "list",
     fallback: ["/usr/local/sbin", "/usr/local/bin"],
@@ -9420,18 +9358,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Przełącznik przerywania pracy klienta przez obserwatora transkryptu po pojawieniu się nowej wiadomości w kolejce. Wartość 0 wyłącza przerywanie, każda inna wartość oraz brak wartości pozostawiają je włączone.",
     effect:
       "Zmiana obowiązuje od następnego uruchomienia obserwatora.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_WORK_MOUNTINFO",
-    kind: "string",
-    fallback: null,
-    tab: "Code CLI / Miejsca",
-    program: "danaco-code-cli",
-    description:
-      "Plik tablicy montowań, z którego kontrola dysku odczytuje punkty montowania. Brak wartości oznacza plik /proc/self/mountinfo.",
-    effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
   {

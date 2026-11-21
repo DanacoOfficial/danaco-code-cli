@@ -6,7 +6,7 @@
 // deskryptora innego procesu, zmodyfikować transkrypt albo wyłączyć mechanizmy ochronne.
 //
 // Zależności: biblioteka standardowa node:fs, moduł config (grupy zmiennych), moduły python-regex,
-// python-path, guards/secrets-guard oraz moduły pomocnicze work-mode.
+// python-path, shell-fragments oraz moduły pomocnicze work-mode.
 //
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -22,11 +22,11 @@ import { globPaths } from "./rules-text.ts";
 import { route } from "./rules-deps.ts";
 import type { RulesDeps } from "./rules-deps.ts";
 import * as R from "./rules.ts";
-import { withoutHeredoc } from "../guards/secrets-guard.ts";
+import { withoutHeredoc } from "../shell-fragments.ts";
 import { pythonIntOrNull } from "./python-digits.ts";
 import { pyStrOf, pythonBasename, pythonDirname } from "./python-string-ops.ts";
 import { pyTruthy } from "./python-value.ts";
-import { programsPath } from "../guards/host-slots.ts";
+import { programsPath } from "../host-slots.ts";
 import type { PyDict } from "./python-value.ts";
 
 /** Katalog programów zaufanych, katalog główny pluginu i katalog ustawień klienta bywają przeniesione, więc pochodzą ze zmiennych. */

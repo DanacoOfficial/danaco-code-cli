@@ -10,7 +10,6 @@ import type { DanacoHookEntry, HookEventName } from "./catalog.ts";
 
 /** Nazwy wdrożeniowe `dcc_*` na obowiązujące `danaco-*`. */
 const HOOK_PROGRAM_ALIASES: Readonly<Record<string, string>> = {
-  dcc_guard_hook: "danaco-guard-hook",
   dcc_secrets_policy_hook: "danaco-secrets-hook",
   dcc_permission_autogrant_hook: "danaco-approval-hook",
   dcc_work_hook: "danaco-work-hook",

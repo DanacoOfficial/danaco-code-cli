@@ -59,8 +59,7 @@ function role(combo: Combo, env: Record<string, string>, configFile: string): Se
     env,
     configFile,
     peerPrefix: fixture.peer_prefix,
-    markers: none || combo.modules === "no_session_marker" ? null : { MODE_MARKER: "marker", decision: () => (boom(combo.boom_marker), combo.decision), unlockedByMarker: () => combo.unlocked_marker },
-    password: none ? null : { unlockedFlag: (id) => (boom(combo.boom_password), combo.flags.includes(id)), unlockedByParent: () => (boom(combo.boom_password), combo.parent) },
+    markers: none || combo.modules === "no_session_marker" ? null : { MODE_MARKER: "marker", decision: () => (boom(combo.boom_marker), combo.decision) },
     transcript: none || combo.modules === "no_transcript" ? null : { originByPromptId: () => (boom(combo.boom_transcript), combo.origin) },
     uidAccount: () => combo.account,
   });
@@ -85,7 +84,7 @@ function classify(text: string): string {
   if (text === "") return "none";
   const account = /session account `([^`]*)`/.exec(text)?.[1] ?? "";
   if (text.includes("role `user`")) return `user:${account}`;
-  return (text.includes("Highest-level authentication") ? "developer+password:" : "developer:") + account;
+  return "developer:" + account;
 }
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -98,10 +97,10 @@ test("developer accounts come from the configuration file and fall back to the b
   }
 });
 
-test("the rules switch, origin kinds, unknown-origin choice and fork inheritance follow the account variables", () => {
+test("the rules switch, origin kinds and unknown-origin choice follow the account variables", () => {
   roleEnvs.forEach((env, index) => {
     const subject = role(plain, {}, file("sr_ok.json"));
-    expect({ index, values: [subject.rulesEnabled(env), [...subject.originKinds(env)], subject.originUnknown(env), subject.forkAuthInherit(env)] }).toEqual({ index, values: fixture.env[String(index)] as never });
+    expect({ index, values: [subject.rulesEnabled(env), [...subject.originKinds(env)], subject.originUnknown(env)] }).toEqual({ index, values: fixture.env[String(index)] as never });
   });
 });
 
@@ -148,7 +147,7 @@ test("the role marker states the account role and the password authentication fo
         const subject = role(combo, roleEnvs[envIndex] as Record<string, string>, file("sr_ok.json"));
         const key = `${comboIndex}|${envIndex}|${eventIndex === null ? "None" : eventIndex}`;
         const marker = outcome(() => subject.roleMarker("cur-session-1", event));
-        const received = [marker.err ? `err:${marker.err}` : classify(marker.ok as string), outcome(() => subject.passwordAuthenticated("cur-session-1", event))];
+        const received = [marker.err ? `err:${marker.err}` : classify(marker.ok as string)];
         expect({ key, received }).toEqual({ key, received: fixture.role_marker[key] as never });
       }
     }

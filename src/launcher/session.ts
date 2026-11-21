@@ -15,7 +15,7 @@
 
 import { dirname, join } from "node:path";
 import { configHome } from "../config/platform.ts";
-import { serverRootOf } from "../hooks/danaco/guards/host-slots.ts";
+import { serverRootOf } from "../hooks/danaco/host-slots.ts";
 import { LaunchError, isObject } from "./json.ts";
 import type { Json } from "./json.ts";
 import {

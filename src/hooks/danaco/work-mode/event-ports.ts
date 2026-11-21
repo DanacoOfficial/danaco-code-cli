@@ -172,8 +172,6 @@ interface PromptPort {
   agentsDirectory(session: string): string;
   handleSubagentPrompt(event: PyDict): number;
   markerRole(sessionId: string, event: PyDict): string;
-  isPasswordMessage(prompt: string): boolean;
-  passwordNotification(event: PyDict, store: unknown, session: string): void;
   armSupervisor(event: PyDict, session: string, store: unknown): void;
   armDebugger(event: PyDict, session: string, store: unknown): void;
   addNotice(store: unknown, session: string, text: string): void;

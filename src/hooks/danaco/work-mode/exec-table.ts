@@ -185,7 +185,7 @@ program("vm-logs", "RESOURCES", "journalctl", ["--no-pager", "-q", "-n", "{n}", 
 add("vm-snapshot", "removed", "RESOURCES", "");
 add("vm-restore", "removed", "RESOURCES", "");
 
-for (const [id, source] of [["log-session", "sesja"], ["log-hook", "hook"], ["log-guard", "guard"], ["log-system", "system"],
+for (const [id, source] of [["log-session", "sesja"], ["log-hook", "hook"], ["log-system", "system"],
   ["log-audit", "audit"], ["log-tail", "sesja"]] as const) internal(id, "TRACKER", "log_show", "dziennik.jsonl", false, { zrodlo: source });
 internal("log-search", "TRACKER", "log_search", "dziennik.jsonl");
 internal("log-filter", "TRACKER", "log_search", "dziennik.jsonl");

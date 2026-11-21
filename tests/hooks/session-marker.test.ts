@@ -2,34 +2,27 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy modułu znacznika sesji: zakres z pliku cgroup, tryby decyzji, odblokowanie w znaczniku,
-// listy kont w trybie `konto`, zapis i unieważnienie znaczników, znacznik nadzorcy i sprzątanie.
-// Oczekiwane wartości pochodzą z uruchomienia skryptu `session_marker.py`.
+// Testy modułu znacznika sesji: zakres z pliku cgroup, tryby decyzji, zapis znaczników, znacznik
+// nadzorcy i sprzątanie. Oczekiwane wartości pochodzą z uruchomienia skryptu `session_marker.py`.
 
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  alwaysUnlocked,
-  computerAccess,
   deadMarkers,
   decision,
   describe as describeDecision,
-  invalidateUnlocks,
-  logDecision,
   processScope,
-  recordUnlock,
   save,
   supervisorResult,
-  unlockedByMarker,
-} from "../../../src/hooks/danaco/guards/session-marker.ts";
-import type { SessionMarkerContext } from "../../../src/hooks/danaco/guards/session-marker.ts";
-import { pythonJson } from "../../../src/shared/python-json.ts";
+} from "../../src/hooks/danaco/session-marker.ts";
+import type { SessionMarkerContext } from "../../src/hooks/danaco/session-marker.ts";
+import { pythonJson } from "../../src/shared/python-json.ts";
 
 // Ta sekcja dotyczy tematu „Otoczenie prób”.
 /** Katalog tymczasowy prób usuwany po testach. */
-const ROOT = mkdtempSync(join(tmpdir(), "guards-marker-"));
+const ROOT = mkdtempSync(join(tmpdir(), "session-marker-"));
 
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
@@ -45,8 +38,8 @@ const OTHER = "danaco-agent-proj-prof-89abcdef";
 /** Czas startu procesu próbnego zapisany w `stat`. */
 const START = 31;
 
-/** Tworzy otoczenie z własnym katalogiem `/proc`, plikiem cgroup i dziennikiem w pamięci. */
-function setup(name: string): { context: SessionMarkerContext; markers: string; cgroup: (text: string) => void; logs: string[] } {
+/** Tworzy otoczenie z własnym katalogiem `/proc` i plikiem cgroup. */
+function setup(name: string): { context: SessionMarkerContext; markers: string; cgroup: (text: string) => void } {
   const base = join(ROOT, name);
   const markers = join(base, "markers");
   mkdirSync(join(base, "proc", "1"), { recursive: true });
@@ -54,22 +47,14 @@ function setup(name: string): { context: SessionMarkerContext; markers: string; 
   const fields = Array.from({ length: 30 }, (_, index) => String(index === 19 ? START : 0)).join(" ");
   writeFileSync(join(base, "proc", "1", "stat"), "1 (init (x)) " + fields + "\n");
   const cgroupFile = join(base, "cgroup");
-  const logs: string[] = [];
   const context: SessionMarkerContext = {
     directory: markers,
     procRoot: join(base, "proc"),
     cgroupFile,
     requireRoot: false,
     now: () => NOW,
-    syslog: (_ident, _facility, _priority, text) => logs.push(text),
-    accounts: {
-      alwaysUnlocked: (account) => account === "alwaysuser",
-      computerAccess: () => ["tester"],
-      sshPasswordAccount: () => "sshacct",
-      identityGroups: () => ["idgroup"],
-    },
   };
-  return { context, markers, cgroup: (text) => writeFileSync(cgroupFile, text), logs };
+  return { context, markers, cgroup: (text) => writeFileSync(cgroupFile, text) };
 }
 
 // Ta sekcja dotyczy tematu „Zakres procesu”.
@@ -90,18 +75,12 @@ test("The process scope is taken from the last path field of a cgroup line endin
 
 // Ta sekcja dotyczy tematu „Tryby decyzji”.
 test("A valid marker gives the marker mode with fields taken from the marker.", () => {
-  const { context, markers, cgroup, logs } = setup("valid");
+  const { context, markers, cgroup } = setup("valid");
   cgroup("0::/user.slice/" + SCOPE + ".scope\n");
-  writeFileSync(join(markers, SCOPE), pythonJson({ scope: SCOPE, pid: 1, start: START, profile: "danaco-official/p", always_unlocked: true, computer: 0, unlocked_until: NOW + 10 }));
+  writeFileSync(join(markers, SCOPE), pythonJson({ scope: SCOPE, pid: 1, start: START, profile: "danaco-official/p", computer: 0 }));
   const value = decision(context);
   expect(value.mode).toBe("znacznik");
-  expect(unlockedByMarker(context, value)).toBe(true);
-  expect(unlockedByMarker(context, value, NOW + 11)).toBe(false);
-  expect(alwaysUnlocked(context, "tester", value)).toBe(true);
-  expect(computerAccess(context, "tester", value)).toBe(false);
   expect(describeDecision(value)).toBe("tryb=znacznik zakres=" + SCOPE + " profile=danaco-official/p");
-  logDecision(context, value, "tester", "odblokowana=nie");
-  expect(logs).toEqual(["tryb=znacznik zakres=" + SCOPE + " profile=danaco-official/p konto=tester odblokowana=nie"]);
 });
 
 test("An invalid marker in a session scope gives the mode without a marker.", () => {
@@ -119,8 +98,6 @@ test("An invalid marker in a session scope gives the mode without a marker.", ()
     writeFileSync(join(markers, SCOPE), text);
     const value = decision(context);
     expect([value.mode, value.marker]).toEqual(["brak-znacznika", null]);
-    expect(alwaysUnlocked(context, "alwaysuser", value)).toBe(false);
-    expect(computerAccess(context, "tester", value)).toBe(false);
     expect(describeDecision(value)).toBe("tryb=brak-znacznika zakres=" + SCOPE + " profile=-");
   }
 });
@@ -137,46 +114,21 @@ test("A marker reached through a symbolic link or not owned by root is rejected.
   expect(decision(context, "self", markers, null, true).mode).toBe("brak-znacznika");
 });
 
-test("A process outside a session scope uses the account lists of the guards.", () => {
+test("A process outside a session scope gets the account mode without a marker.", () => {
   const { context, cgroup } = setup("account");
   cgroup("0::/system.slice/x.service\n");
   const value = decision(context);
-  expect([value.mode, alwaysUnlocked(context, "alwaysuser", value), computerAccess(context, "tester", value), describeDecision(value)])
-    .toEqual(["konto", true, true, "tryb=konto zakres=- profile=-"]);
-  expect(computerAccess(context, "nobody", value)).toBe(false);
-});
-
-test("An unlock time stored as a boolean is not a valid unlock and a null profile is described as None.", () => {
-  const { context, markers, cgroup } = setup("until");
-  cgroup("0::/user.slice/" + SCOPE + ".scope\n");
-  writeFileSync(join(markers, SCOPE), pythonJson({ scope: SCOPE, pid: 1, start: START, unlocked_until: true }));
-  expect(unlockedByMarker(context, decision(context))).toBe(false);
-  writeFileSync(join(markers, SCOPE), pythonJson({ scope: SCOPE, pid: 1, start: START, unlocked_until: NOW + 0.5, profile: null }));
-  const value = decision(context);
-  expect(unlockedByMarker(context, value)).toBe(true);
-  expect(describeDecision(value)).toBe("tryb=znacznik zakres=" + SCOPE + " profile=None");
+  expect([value.mode, value.marker, describeDecision(value)]).toEqual(["konto", null, "tryb=konto zakres=- profile=-"]);
 });
 
 // Ta sekcja dotyczy tematu „Zapis i unieważnienie”.
-test("Recording an unlock stores the truncated expiry time in the marker of the client scope.", () => {
-  const { context, markers, cgroup } = setup("record");
-  cgroup("0::/user.slice/" + SCOPE + ".scope\n");
-  writeFileSync(join(markers, SCOPE), pythonJson({ scope: SCOPE, pid: 1, start: START, name: "zażółć" }));
-  expect(recordUnlock(context, 4242, 3600.7)).toBe(true);
-  expect(readFileSync(join(markers, SCOPE), "utf8")).toBe(pythonJson({ scope: SCOPE, pid: 1, start: START, name: "zażółć", unlocked_until: Math.trunc(NOW + 3600.7) }));
+// Ta sekcja dotyczy tematu „Zapis znacznika”.
+test("Saving a marker writes the marker file and rejects a scope with a bad name.", () => {
+  const { markers } = setup("save");
+  const data = { scope: SCOPE, pid: 1, start: START, name: "zażółć" };
+  expect(save(SCOPE, data, markers)).toBe(join(markers, SCOPE));
+  expect(readFileSync(join(markers, SCOPE), "utf8")).toBe(pythonJson(data));
   expect(() => save("bad name", {}, markers)).toThrow("zła nazwa zakresu: bad name");
-});
-
-test("Invalidating unlocks clears the expiry time in every other marker that has one.", () => {
-  const { context, markers } = setup("invalidate");
-  writeFileSync(join(markers, SCOPE), pythonJson({ scope: SCOPE, unlocked_until: 9 }));
-  writeFileSync(join(markers, OTHER), pythonJson({ scope: OTHER, unlocked_until: 5, name: "zażółć" }));
-  writeFileSync(join(markers, "danaco-agent-proj-prof-00000000"), pythonJson({ unlocked_until: null }));
-  writeFileSync(join(markers, "danaco-agent-proj-prof-11111111"), "[");
-  writeFileSync(join(markers, "not-a-scope"), pythonJson({ unlocked_until: 9 }));
-  expect(invalidateUnlocks(context, SCOPE)).toBe(1);
-  expect(readFileSync(join(markers, OTHER), "utf8")).toBe('{"scope": "' + OTHER + '", "unlocked_until": null, "name": "zażółć"}');
-  expect(readFileSync(join(markers, SCOPE), "utf8")).toContain('"unlocked_until": 9');
 });
 
 // Ta sekcja dotyczy tematu „Znacznik nadzorcy i sprzątanie”.
@@ -199,7 +151,7 @@ test("A supervisor marker requires the verifier profile, a true pipe flag and a 
 
 test("Dead markers include stale temporary files and markers without a live process or recent result.", () => {
   const { context, markers } = setup("dead");
-  writeFileSync(join(markers, "danaco-agent-proj-prof-00000000"), pythonJson({ unlocked_until: null }));
+  writeFileSync(join(markers, "danaco-agent-proj-prof-00000000"), pythonJson({ name: "x" }));
   writeFileSync(join(markers, "danaco-agent-proj-prof-11111111"), "[");
   writeFileSync(join(markers, "danaco-agent-proj-prof-22222222"), pythonJson({ pid: 1, start: START + 5, result_sha256: "x", end: NOW - 100 }));
   writeFileSync(join(markers, "danaco-agent-proj-prof-33333333"), pythonJson({ pid: 1, start: START + 5, result_sha256: "x", end: NOW - 90000 }));

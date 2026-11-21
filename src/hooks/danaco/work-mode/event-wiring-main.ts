@@ -4,7 +4,7 @@
 // Odpowiedzialność: moduł składa całość obsługi zdarzeń trybu pracy — z jednego zestawu opcji buduje
 // zależności wszystkich etapów obsługi, a wejście uruchamia wybrany tryb obsługi zdarzenia.
 //
-// Zależności: biblioteka standardowa node:fs, moduły guards oraz moduły work-mode składające
+// Zależności: biblioteka standardowa node:fs, moduły session-marker i transcript oraz moduły work-mode składające
 // środowisko uruchomieniowe i porty obsługi zdarzeń.
 //
 // Autor: Danaco Official — Danaco Agent.
@@ -12,12 +12,8 @@
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { readFileSync, realpathSync, statSync } from "node:fs";
-import { bindAccounts } from "../guards/accounts-guard.ts";
-import { passwordContext, unlockPath, unlockedByParent, unlockedFlag, unlockedForGuard } from "../guards/password.ts";
-import { MODE_MARKER, decision as markerDecision, loggerSyslog, unlockedByMarker } from "../guards/session-marker.ts";
-import { bindDiskGuard } from "../guards/disk-guard.ts";
-import { bindSecretsGuard, codeReadsSecret, nodeGuardSystem } from "../guards/secrets-guard.ts";
-import { originByPromptId } from "../guards/transcript.ts";
+import { MODE_MARKER, decision as markerDecision } from "../session-marker.ts";
+import { originByPromptId } from "../transcript.ts";
 import { ControlBase } from "../control-base.ts";
 import * as account from "./account-variables.ts";
 import { questionAllowed, onStop, onTool, sessionStart } from "./chat-silence.ts";
@@ -32,8 +28,8 @@ import type { EventContext } from "./event-ports.ts";
 import { commandsWithQueue, receiveQueue } from "./event-queue.ts";
 import type { RulesHookPort } from "./event-session.ts";
 import type { StopPorts } from "./event-stop-ports.ts";
-import { hardRules, toolsWriteTargets } from "./event-tool-evaluate.ts";
-import { handleSubagentPrompt, handleTool, isPasswordMessage, limitMeasurement, passwordNoticeSafely } from "./event-tool-handle.ts";
+import { toolsWriteTargets } from "./event-tool-evaluate.ts";
+import { handleSubagentPrompt, handleTool, limitMeasurement } from "./event-tool-handle.ts";
 import type { HandleDeps, HandlePorts } from "./event-tool-handle.ts";
 import type { ToolPorts } from "./event-tool-ports.ts";
 import { createLoopDeps, createPromptPort, createEventDeps } from "./event-wiring-prompt.ts";
@@ -49,7 +45,6 @@ import { afterHook, lookupUserName } from "./hook-rules-run.ts";
 import { withNotices } from "./instant-commands.ts";
 import * as interruption from "./interruption.ts";
 import * as limits from "./limits.ts";
-import type { Verdict } from "./event-tool-ports.ts";
 import { checkWait } from "./wait-limits.ts";
 import type { WaitDeps } from "./wait-limits.ts";
 import { WorkflowNaming } from "./workflow-naming.ts";
@@ -114,15 +109,12 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
   };
   const remember = (promise: Promise<unknown>): void => void holder.pending.push(promise);
 
-  const guardAccounts = bindAccounts({ env: rt.env, system: { readText: (path) => readFileSync(path, "utf8") }, stderr: (line) => rt.diagnostics(line) });
-  const passwords = passwordContext({ env: rt.env, marker: rt.markerContext, accounts: guardAccounts, messages: rt.messages, syslog: loggerSyslog, writeError: (text) => rt.diagnostics(text) });
   const role = new SessionRole({
     notice: rt.notice,
     env: rt.env,
     configFile: join(rt.codeDirectory, "session-role.json"),
     peerPrefix: options.peerPrefix ?? "",
-    markers: options.sessionMarkers ?? { MODE_MARKER, decision: () => markerDecision(rt.markerContext), unlockedByMarker: (value) => unlockedByMarker(rt.markerContext, value as never) },
-    password: { unlockedFlag: (session) => unlockedFlag(passwords, session), unlockedByParent: () => unlockedByParent(passwords) },
+    markers: options.sessionMarkers ?? { MODE_MARKER, decision: () => markerDecision(rt.markerContext) },
     transcript: { originByPromptId: (path, promptId) => originByPromptId(path, promptId) },
     uidAccount: rt.account,
   });
@@ -131,9 +123,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
 
   const rulesDeps = { env: rt.env, trustedContent: trustedContentFromEnv(rt.env), notice: rt.notice, codeDirectory: rt.codeDirectory, hostname: rt.nodeName };
   const processDeps = { env: rt.env, pid: rt.pid, clock: rt.clock };
-  const secrets = bindSecretsGuard({ messages: rt.messages, env: rt.env });
-  const disk = bindDiskGuard({ messages: rt.messages, env: rt.env });
-  const verdictOf = (value: readonly [string, string] | null): Verdict => value;
   const filesLimit = (): number => {
     const explicit = rt.env["DANACO_WORK_FILE_LIMIT"];
     return explicit ? Math.trunc(Number(explicit)) : account.filesLimitBulk(10, rt.env);
@@ -169,17 +158,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
       containsToken: (text) => rt.catalog.containsToken(text),
       forSubagents: (text) => rt.catalog.forSubagents(text),
     },
-    guards: {
-      secrets: {
-        evaluate: (command, cwd) => verdictOf(secrets.evaluate(command, cwd)),
-        secretPath: (path, cwd) => secrets.secretPath(path, cwd),
-        codeReadsSecret: (code, cwd) => codeReadsSecret(code, { messages: rt.messages, env: rt.env, system: nodeGuardSystem(), cwd }),
-      },
-      disk: {
-        evaluate: (command, cwd) => verdictOf(disk.evaluate(command, cwd)),
-        evaluateFileWrite: (path, cwd) => verdictOf(disk.evaluateFileWrite(path, cwd)),
-      },
-    },
     questionAllowed: (state, tool) => questionAllowed(state, tool),
     limitRefusal: (state, tool, input, shell) => limits.refusalAfterExhaustion(rt.limits, state, tool, input, shell, [], limitRules),
     scopeDirectories: (sessionId) => limits.additionalScopeDirectories(rt.limits, sessionId),
@@ -188,7 +166,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
     filesLimit,
     waitCheck: (tool, input) => checkWait(waitDeps, tool, input),
     namingCheck: (tool, input) => naming.check(tool, input),
-    unlockedPassword: (event) => unlockedForGuard(passwords, pyTruthy(event["session_id"]) ? pyStr(event["session_id"]) : "", rt.account()),
   };
 
   /** Ścieżka odmowy w zakresie zespołu: zapis poza zakresem i katalogiem tymczasowym. */
@@ -250,15 +227,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
       teamAtEvent: (session, state) => teamAtEvent(ctx, session, state),
       refusalScopeAgent,
       emit: (data) => emit(ctx, data),
-      isDeveloperSession: () => role.roleOf(role.sessionAccount()) === DEVELOPER,
-      unlockedFlag: (sessionId) => unlockedFlag(passwords, sessionId),
-      unlockModified: (sessionId) => {
-        try {
-          return statSync(unlockPath(passwords, sessionId)).mtimeMs / 1000;
-        } catch {
-          return null;
-        }
-      },
       subagentNumber: () => rt.env["DANACO_SUBAGENT_NUMBER"] ?? "",
       hierarchyText: () => subagentChannel.hierarchyText(channelDeps, role.sessionAccount()),
       judgeChannel: (prompt, first) => subagentChannel.judge(rt.env, prompt, first) as [string, PyDict | null],
@@ -279,8 +247,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
         return "";
       }
     },
-    isPasswordMessage: (text) => isPasswordMessage(text),
-    passwordNotification: (event, store, session) => void passwordNoticeSafely(handleDepsNow(), event, store as Store, session),
   });
   const deps = createEventDeps(rt, modules, prompt);
 
@@ -294,7 +260,7 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
       pointsToCheck: (proof) => evidence.pointsToCheck(proof),
       loadPlanFile: (path) => evidence.loadPlanFile(rt.evidence, path),
       refreshExplanations: (proof) => evidence.refreshExplanations(rt.evidence, proof),
-      checkPoints: (store, session, snapshot, points, cwd, guard) => evidence.checkPoints(rt.evidence, store.katalog, session, snapshot, points, cwd, guard),
+      checkPoints: (store, session, snapshot, points, cwd) => evidence.checkPoints(rt.evidence, store.katalog, session, snapshot, points, cwd),
       applyVerdicts: (proof, points, answer, config) => evidence.applyVerdicts(rt.evidence, proof, points, answer, config),
       everythingFinished: (proof) => evidence.everythingFinished(proof),
       table: (proof) => evidence.table(rt.evidence, proof),
@@ -345,7 +311,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
       exportIssues: (state, session, issues, accountName, profile, project, sessionDirectory) =>
         void decisions.exportIssues(modules.decisions, state, session, issues, accountName, profile, project, sessionDirectory),
     },
-    hardRules: (tool, input, cwd, shell) => hardRules({ ...createHandleDeps(current()) }, tool, input, cwd, shell) as [string, string] | null,
     isSubagent: subagentIsolated,
     processSupervisor: () => supervisorConfig.processSupervisor(modules.supervisor),
     sessionStateRequesting: parentState,
@@ -363,7 +328,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
     extraText: (key, session) => control.extraText(key, session),
     headerQueue: () => rt.route("work_mode.event.queue_header"),
     withNotices: (store, session, pair) => withNotices(store, session, pair),
-    notificationAboutPassword: (event, store, session) => passwordNoticeSafely(handleDepsNow(), event, store, session),
     forSubagents: (text) => rt.catalog.forSubagents(text),
     hierarchySafely: () => {
       try {
@@ -397,7 +361,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
     rulesFile: () => rulesFile(hookRulesDeps),
     maxSizeBytes: () => MAX_SIZE_B,
     afterHook: (event, output, hookOptions) => afterHook(hookRulesDeps, event, output, hookOptions),
-    unlockedPassword: (event) => unlockedForGuard(passwords, pyTruthy(event["session_id"]) ? pyStr(event["session_id"]) : "", rt.account()),
   };
 
   const io = options.io ?? processIo();

@@ -5,7 +5,7 @@
 // środowiska wykonawczego Python, w tym scalanie słowników oraz przyjmowanie sekwencji par
 // klucz–wartość, z komunikatami o błędach zgodnymi z tym środowiskiem.
 //
-// Zależności: moduł gate/python (nazwy typów), moduł guards/python-os (klasy wyjątków) oraz
+// Zależności: moduł gate/python (nazwy typów), moduł python-os (klasy wyjątków) oraz
 // moduł work-mode/python-value (operacje na słowniku i typy wartości).
 //
 // Autor: Danaco Official — Danaco Agent.
@@ -13,7 +13,7 @@
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { pyTypeName } from "../gate/python.ts";
-import { PythonTypeError, PythonValueError } from "../guards/python-os.ts";
+import { PythonTypeError, PythonValueError } from "../python-os.ts";
 import { isPyDict, setKey } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 

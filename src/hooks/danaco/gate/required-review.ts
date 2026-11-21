@@ -9,7 +9,7 @@
 
 import { closeSync, openSync, renameSync, writeSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
-import { programsPath } from "../guards/host-slots.ts";
+import { programsPath } from "../host-slots.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import type { HookMessages } from "../messages.ts";

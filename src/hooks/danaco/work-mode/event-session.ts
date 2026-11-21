@@ -26,8 +26,7 @@ import { active, agentState, safeSession } from "./state.ts";
 interface RulesHookPort {
   rulesFile(): string;
   maxSizeBytes(): number;
-  afterHook(event: PyDict, output: string, options: { unlocked: () => boolean; modes: Record<string, boolean> | null }): string;
-  unlockedPassword(event: PyDict): boolean;
+  afterHook(event: PyDict, output: string, options: { modes: Record<string, boolean> | null }): string;
 }
 
 /** Kontekst obsługi sesji i reguł. */
@@ -144,7 +143,7 @@ function rulesAfterHook(ctx: SessionContext, event: PyDict, output: string): str
       needed = false;
     }
     const modes = needed ? modesForRules(ctx, event) : null;
-    return rules.afterHook(event, output, { unlocked: () => rules.unlockedPassword(event), modes });
+    return rules.afterHook(event, output, { modes });
   } catch (failure) {
     const error = failure as Error;
     ctx.deps.diagnostics("reguly hookow: wyjatek\n" + (error.stack ?? error.message));

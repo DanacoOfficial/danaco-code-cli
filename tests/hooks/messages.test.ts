@@ -81,10 +81,8 @@ const CAPITALIZED_CASES: [string, string][] = [["",""],["a","A"],["żółw","Ż�
 const CATALOG_CASES: Record<string, { key: string; values: MessageValues; pair: [string, string] }> = {
   banner: { key: "brevity_agent.withheld", values: {"findings_en":"EN-findings_en\u001ePL-findings_en","extra_en":7,"findings_pl":"<findings_pl>","extra_pl":"<extra_pl>","fingerprint":"EN-fingerprint\u001ePL-fingerprint"}, pair: ["[DANACO_SUPERVISION_NOTICE] Danaco Agent 5.0: Response withheld by brevity control (enabled by Danaco Official). Reason: EN-findings_en. 7\nOdpowiedź wstrzymana przez kontrolę zwięzłości (włączona przez Danaco Official). Przyczyna: <findings_pl>. <extra_pl>","[DANACO_SUPERVISION_NOTICE] Danaco Agent 5.0: Model response withheld by brevity control (vectors: {vectors}; fingerprint `EN-fingerprint`).\nOdpowiedź modelu wstrzymana przez kontrolę zwięzłości (wektory: {vectors}; odcisk `PL-fingerprint`)."] },
   grouped: { key: "directory_change.banner", values: {"path":"<path>","path_pl":"tylko-pl"}, pair: ["[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Session working directory changed to `<path>`.\nKatalog roboczy sesji zmieniony na `tylko-pl`.","[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Session working directory changed to `<path>`.\nKatalog roboczy sesji zmieniony na `tylko-pl`."] },
-  fragment: { key: "guard.computer.account_denied", values: {"account":7,"accounts":"EN-accounts\u001ePL-accounts","account_pl":"tylko-pl"}, pair: ["Access to the Danaco Official computer not permitted for the account `7` and is granted only to the accounts EN-accounts in a session authenticated by Danaco Official.\u001eDostęp do komputera Danaco Official jest niedozwolony dla konta `tylko-pl` i przysługuje wyłącznie kontom PL-accounts w sesji uwierzytelnionej przez Danaco Official.","Access to the Danaco Official computer not permitted for the account `7` and is granted only to the accounts EN-accounts in a session authenticated by Danaco Official.\u001eDostęp do komputera Danaco Official jest niedozwolony dla konta `tylko-pl` i przysługuje wyłącznie kontom PL-accounts w sesji uwierzytelnionej przez Danaco Official."] },
   plain: { key: "session_hook.state_active", values: {}, pair: ["aktywna","aktywna"] },
   ungrouped: { key: "brevity_agent.extra.filler.1", values: {}, pair: ["A response contains concrete facts only, without narration of the reasoning.\n\nOdpowiedź zawiera wyłącznie konkretne fakty, bez opisu rozumowania.","A response contains concrete facts only, without narration of the reasoning.\n\nOdpowiedź zawiera wyłącznie konkretne fakty, bez opisu rozumowania."] },
-  broken: { key: "guard.secrets.echo", values: {"program":"EN-program\u001ePL-program","variable":"<variable>"}, pair: ["[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Call of `{program}` with variable `{variable}` rejected by secrets guard. Command would print secret value. Length or presence check: `echo ${#{variable}}`.\nWywołanie `{program}` ze zmienną `{variable}` odrzucone przez guard sekretów. Polecenie wypisałoby wartość sekretu. Sprawdzenie długości lub obecności: `echo ${#{variable}}`.","[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Call of `{program}` with variable `{variable}` rejected by secrets guard. Command would print secret value. Length or presence check: `echo ${#{variable}}`.\nWywołanie `{program}` ze zmienną `{variable}` odrzucone przez guard sekretów. Polecenie wypisałoby wartość sekretu. Sprawdzenie długości lub obecności: `echo ${#{variable}}`."] },
   aligned: { key: "work_mode.state.lock_on", values: {"name":"<name>"}, pair: ["  <name>           zablokowane","  <name>           zablokowane"] },
 };
 
@@ -123,12 +121,6 @@ test("hasMarker recognizes only the eight groups of the notice standard", () => 
 test("the embedded catalog returns the same model text and banner as the server for each kind of entry", () => {
   const catalog = danacoMessages();
   for (const entry of Object.values(CATALOG_CASES)) expect(catalog.pair(entry.key, entry.values)).toEqual(entry.pair);
-});
-
-test("an entry with a brace inside a field name is returned without any substitution", () => {
-  const entry = CATALOG_CASES.broken!;
-  expect(entry.pair[0]).toContain("{program}");
-  expect(danacoMessages().pair(entry.key, entry.values)).toEqual(entry.pair);
 });
 
 test("a missing key yields the key in square brackets for both the model text and the banner", () => {

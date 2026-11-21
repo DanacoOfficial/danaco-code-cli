@@ -1,19 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: session-marker (sektor guardów hooków Danaco Code).
-// Odpowiedzialność: moduł odczytuje i zapisuje znaczniki zakresu sesji wiążące zakres procesu
-//   z rozstrzygnięciem o odblokowaniu, ustala tryb oceny (zakres ze znacznikiem, zakres bez
-//   albo proces oceniany według listy kont), rozpoznaje zakres procesu z hierarchii cgroup oraz
-//   rejestruje zdarzenia w dzienniku systemowym.
+// Moduł: session-marker (warstwa hooków Danaco Code).
+// Odpowiedzialność: moduł odczytuje znaczniki zakresu sesji, ustala tryb oceny (zakres ze znacznikiem,
+//   zakres bez znacznika albo proces poza zakresem sesji), rozpoznaje zakres procesu z hierarchii
+//   cgroup oraz udostępnia znacznik zakończonego procesu nadzorcy.
 // Zależności: moduł konfiguracji zmiennych środowiskowych, operacje systemu plików środowiska
-//   uruchomieniowego, moduły formatowania i wartości zgodnych z Pythonem oraz interfejs list
-//   kont guardów.
+//   uruchomieniowego oraz moduły formatowania i wartości zgodnych z Pythonem.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { spawnSync } from "bun";
 import {
   chmodSync,
   closeSync,
@@ -28,12 +25,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { defineGroup, readGroup } from "../../../config/index.ts";
-import type { EnvSource } from "../../../config/index.ts";
-import { pythonSplit, pythonStrip } from "../python-format.ts";
-import { pythonRegex } from "../python-regex.ts";
-import { isPyDict, pythonDumps, pyStr, pyTruthy } from "../work-mode/python-value.ts";
-import type { PyDict } from "../work-mode/python-value.ts";
+import { defineGroup, readGroup } from "../../config/index.ts";
+import type { EnvSource } from "../../config/index.ts";
+import { pythonSplit, pythonStrip } from "./python-format.ts";
+import { pythonRegex } from "./python-regex.ts";
+import { isPyDict, pythonDumps, pyStr, pyTruthy } from "./work-mode/python-value.ts";
+import type { PyDict } from "./work-mode/python-value.ts";
 import { PythonValueError, isPyInt, isPyIntOrFloat, loadsJson, pyNumeric } from "./python-os.ts";
 
 /** Grupa zmiennych SESSION_MARKER: katalog znaczników i katalog `/proc`. */
@@ -66,22 +63,11 @@ const MODE_MARKER = "znacznik";
 /** Tryb decyzji: zakres `danaco-agent-*` bez ważnego znacznika. */
 const MODE_NONE = "brak-znacznika";
 
-/** Tryb decyzji: proces poza zakresem sesji (listy kont guardów). */
+/** Stała oznacza tryb decyzji dla procesu poza zakresem sesji. */
 const MODE_ACCOUNT = "konto";
 
 /** Początek treści błędu złej nazwy zakresu; brak klucza w `messages.json`. */
 const BAD_SCOPE_PREFIX = "zła nazwa zakresu: ";
-
-/** Listy kont guardów (`accounts.conf`) potrzebne guardom hasła; dostarcza je guard kont. */
-interface GuardAccounts {
-  alwaysUnlocked(account: string): boolean;
-  computerAccess(): readonly string[];
-  sshPasswordAccount(): string;
-  identityGroups(): readonly string[];
-}
-
-/** Wpis dziennika systemowego: identyfikator, kanał, poziom i treść. */
-type SyslogSink = (ident: string, facility: string, priority: string, text: string) => void;
 
 interface SessionMarkerContext {
   directory: string;
@@ -89,8 +75,6 @@ interface SessionMarkerContext {
   cgroupFile: string | null;
   requireRoot: boolean;
   now: () => number;
-  syslog: SyslogSink | null;
-  accounts: GuardAccounts;
 }
 
 /** Rozstrzygnięcie trybu: tryb, nazwa zakresu i odczytany znacznik. */
@@ -100,15 +84,7 @@ interface MarkerDecision {
   marker: PyDict | null;
 }
 
-function loggerSyslog(ident: string, facility: string, priority: string, text: string): void {
-  try {
-    spawnSync(["logger", "-t", ident, "-p", facility + "." + priority, "--", text], { stdout: "ignore", stderr: "ignore" });
-  } catch {
-    return;
-  }
-}
-
-function sessionMarkerContext(env: EnvSource, accounts: GuardAccounts, syslog: SyslogSink | null = loggerSyslog): SessionMarkerContext {
+function sessionMarkerContext(env: EnvSource): SessionMarkerContext {
   const values = readGroup(SESSION_MARKER, env);
   return {
     directory: values.DIRECTORY,
@@ -116,8 +92,6 @@ function sessionMarkerContext(env: EnvSource, accounts: GuardAccounts, syslog: S
     cgroupFile: null,
     requireRoot: true,
     now: () => Date.now() / 1000,
-    syslog,
-    accounts,
   };
 }
 
@@ -231,39 +205,10 @@ function decision(context: SessionMarkerContext, pid: number | string = "self", 
   return { mode: marker ? MODE_MARKER : MODE_NONE, scope, marker };
 }
 
-/** Czy odblokowanie zapisane w znaczniku (`unlocked_until`, czas uniksowy) jest jeszcze ważne. */
-function unlockedByMarker(context: SessionMarkerContext, value: MarkerDecision, now: number | null = null): boolean {
-  if (value.mode !== MODE_MARKER) return false;
-  const until = (value.marker ?? {})["unlocked_until"];
-  return isPyIntOrFloat(until) && (now ?? context.now()) < pyNumeric(until);
-}
-
-/** Czy sesja jest zawsze odblokowana: pole znacznika albo lista kont w trybie `konto`. */
-function alwaysUnlocked(context: SessionMarkerContext, account: string, value: MarkerDecision = decision(context)): boolean {
-  if (value.mode === MODE_MARKER) return pyTruthy(value.marker?.["always_unlocked"]);
-  if (value.mode === MODE_NONE) return false;
-  return context.accounts.alwaysUnlocked(account);
-}
-
-/**
- * Czy sesja ma dostęp do komputera Danaco Official: pole znacznika albo lista kont w trybie
- * `konto`.
- */
-function computerAccess(context: SessionMarkerContext, account: string, value: MarkerDecision = decision(context)): boolean {
-  if (value.mode === MODE_MARKER) return pyTruthy(value.marker?.["computer"]);
-  if (value.mode === MODE_NONE) return false;
-  return context.accounts.computerAccess().includes(account);
-}
-
 function describe(value: MarkerDecision): string {
   const marker = value.marker ?? {};
   const profile = Object.hasOwn(marker, "profile") ? pyStr(marker["profile"]) : "-";
   return "tryb=" + value.mode + " zakres=" + (value.scope || "-") + " profile=" + profile;
-}
-
-function logDecision(context: SessionMarkerContext, value: MarkerDecision, account: string, result: string): void {
-  if (context.syslog === null) return;
-  context.syslog("danaco-guard", "auth", "info", describe(value) + " konto=" + account + " " + result);
 }
 
 function save(scope: string, data: PyDict, directory: string): string {
@@ -278,45 +223,12 @@ function save(scope: string, data: PyDict, directory: string): string {
   return target;
 }
 
-/**
- * Dopisuje `unlocked_until` do znacznika zakresu procesu klienta; `false` bez ważnego znacznika.
- */
-function recordUnlock(context: SessionMarkerContext, pid: number, validity: number, directory = context.directory, requireRoot = context.requireRoot): boolean {
-  const scope = processScope(context, pid);
-  if (scope === null) return false;
-  const data = load(context, scope, directory, requireRoot);
-  if (data === null) return false;
-  data["unlocked_until"] = Math.trunc(context.now() + validity);
-  save(scope, data, directory);
-  return true;
-}
-
 function readJsonFile(path: string): unknown {
   try {
     return loadsJson(new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)));
   } catch {
     return undefined;
   }
-}
-
-function invalidateUnlocks(context: SessionMarkerContext, exceptScope: string | null = null, directory = context.directory): number {
-  let changed = 0;
-  let names: string[];
-  try {
-    names = readdirSync(directory);
-  } catch {
-    return 0;
-  }
-  for (const name of names) {
-    if (name === exceptScope || !SCOPE_NAME.test(name)) continue;
-    const data = readJsonFile(join(directory, name));
-    if (isPyDict(data) && data["unlocked_until"] !== undefined && data["unlocked_until"] !== null) {
-      data["unlocked_until"] = null;
-      save(name, data, directory);
-      changed++;
-    }
-  }
-  return changed;
 }
 
 function deadMarkers(context: SessionMarkerContext, directory = context.directory, temporaryAge = 3600): string[] {
@@ -363,25 +275,18 @@ export {
   SESSION_MARKER,
   SUPERVISOR_PROFILE,
   SUPERVISOR_SCOPE,
-  alwaysUnlocked,
-  computerAccess,
   deadMarkers,
   decision,
   describe,
-  invalidateUnlocks,
   load,
-  logDecision,
-  loggerSyslog,
   markerPath,
   processScope,
   processStart,
-  recordUnlock,
   save,
   sessionMarkerContext,
   supervisorResult,
-  unlockedByMarker,
 };
-export type { GuardAccounts, MarkerDecision, SessionMarkerContext, SyslogSink };
+export type { MarkerDecision, SessionMarkerContext };
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

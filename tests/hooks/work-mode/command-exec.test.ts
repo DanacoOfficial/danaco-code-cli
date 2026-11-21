@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { PythonValueError } from "../../../src/hooks/danaco/guards/python-os.ts";
+import { PythonValueError } from "../../../src/hooks/danaco/python-os.ts";
 import { applyFlag, run } from "../../../src/hooks/danaco/work-mode/command-exec.ts";
 import type { BackgroundAgents, ExecContext, ExecDeps } from "../../../src/hooks/danaco/work-mode/command-exec.ts";
 import { ProcessTimeout } from "../../../src/hooks/danaco/work-mode/python-process.ts";

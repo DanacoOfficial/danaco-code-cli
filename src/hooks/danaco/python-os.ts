@@ -1,7 +1,7 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: python-os (sektor guardów hooków Danaco Code).
-// Odpowiedzialność: moduł zapewnia zgodność z semantyką Pythona wymaganą przez guardy hasła.
+// Moduł: python-os (warstwa hooków Danaco Code).
+// Odpowiedzialność: moduł zapewnia zgodność z semantyką Pythona wymaganą przez moduły hooków.
 //   Udostępnia opis błędów systemu plików w brzmieniu `str()` oraz `repr()` wyjątków `OSError`,
 //   odpowiednik wyjątku `ValueError` oraz sprawdzenie typów liczbowych odczytanych z JSON, w
 //   którym wywołanie `isinstance(x, int)` obejmuje również wartości logiczne.
@@ -11,9 +11,9 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { errorRepr, pythonRepr } from "../hook-run.ts";
-import { PythonFloat, parsePythonJson } from "../work-mode/python-value.ts";
-import type { PyValue } from "../work-mode/python-value.ts";
+import { errorRepr, pythonRepr } from "./hook-run.ts";
+import { PythonFloat, parsePythonJson } from "./work-mode/python-value.ts";
+import type { PyValue } from "./work-mode/python-value.ts";
 
 const ERRNO_TABLE: Readonly<Record<string, [number, string]>> = {
   EPERM: [1, "Operation not permitted"],

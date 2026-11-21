@@ -27,7 +27,6 @@ const recorded = JSON.parse(gunzipSync(readFileSync(join(import.meta.dir, "fixtu
 const root = mkdtempSync(join(tmpdir(), "wm-wiring-"));
 const codeDirectory = join(root, "server", "hooks", "work-mode");
 const stateDirectory = join(root, "state");
-const unlocksDirectory = join(root, "unlocks");
 /** Konto sesji z nagrania; test nie czyta konta rzeczywistego procesu. */
 const RECORDED_ACCOUNT = "danaco-official";
 
@@ -42,13 +41,12 @@ function prepare(): void {
 }
 
 /**
- * Znacznik zakresu sesji z nagrania: konto sesji i odblokowanie ważne przez cały test. Stan
- * odblokowania i roli pochodzi z tego znacznika, a nie z rzeczywistego stanu hosta.
+ * Znacznik zakresu sesji z nagrania: konto sesji ważne przez cały test. Stan
+ * roli pochodzi z tego znacznika, a nie z rzeczywistego stanu hosta.
  */
 const RECORDED_MARKERS: SessionMarkers = {
   MODE_MARKER: "znacznik",
-  decision: () => ({ mode: "znacznik", marker: { account: RECORDED_ACCOUNT, unlocked_until: Number.MAX_SAFE_INTEGER } }),
-  unlockedByMarker: () => true,
+  decision: () => ({ mode: "znacznik", marker: { account: RECORDED_ACCOUNT } }),
 };
 
 function snapshot(directory: string): Record<string, string> {
@@ -78,11 +76,8 @@ async function runStep(mode: string, event: Record<string, unknown>): Promise<{ 
       DANACO_WORK_OBSERVER: "0",
       DANACO_SUPERVISOR_PROCESS: "0",
       DANACO_MCP_DIRECTORY: join(root, "mcp"),
-      DANACO_PASSWORD_DIRECTORY: join(root, "password"),
-      DANACO_PASSWORD_UNLOCKS_DIRECTORY: unlocksDirectory,
       DANACO_SESSION_MARKER_DIRECTORY: join(root, "markers"),
       DANACO_SESSION_MARKER_PROC_ROOT: join(root, "proc"),
-      DANACO_ACCOUNTS_FILE: join(root, "accounts.conf"),
     },
     account: () => RECORDED_ACCOUNT,
     sessionMarkers: RECORDED_MARKERS,

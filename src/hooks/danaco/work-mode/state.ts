@@ -29,7 +29,7 @@ import {
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
-import { programsPath } from "../guards/host-slots.ts";
+import { programsPath } from "../host-slots.ts";
 import type { Clock } from "../../../shared/clock.ts";
 import { flockFileLock } from "../../../shared/file-lock.ts";
 import type { FileLock } from "../../../shared/file-lock.ts";

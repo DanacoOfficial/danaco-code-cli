@@ -332,7 +332,7 @@ function loadDocument(deps: HookRulesDeps, path?: string): PyDict {
 }
 
 /** Rozstrzyga, czy reguła jest zwolniona w ramach bieżącego stanu, wraz z opisem i listą niepewności. */
-function released(deps: HookRulesDeps, rule: PyDict, facts: Facts, sessionState: PyDict, unlocked: (() => boolean) | null): [boolean, string, string[]] {
+function released(deps: HookRulesDeps, rule: PyDict, facts: Facts, sessionState: PyDict): [boolean, string, string[]] {
   const uncertain: string[] = [];
   for (const item of pyTruthy(rule["release"]) ? listOf(rule["release"]) : []) {
     if (!isDict(item)) continue;
@@ -341,18 +341,6 @@ function released(deps: HookRulesDeps, rule: PyDict, facts: Facts, sessionState:
     if (type === "command") {
       const commands = pyTruthy(sessionState["commands"]) ? dictOf(sessionState["commands"]) : {};
       if (isStr(release["command"]) && Object.hasOwn(commands, release["command"] as string)) return [true, `zwolniona poleceniem ${release["command"] as string} w tej sesji`, uncertain];
-    } else if (type === "password") {
-      if (unlocked === null) {
-        uncertain.push(route(deps, "work_mode.hook_rules.password_unknown"));
-      } else {
-        let result = false;
-        try {
-          result = Boolean(unlocked());
-        } catch {
-          result = false;
-        }
-        if (result) return [true, route(deps, "work_mode.hook_rules.password_unlocked"), uncertain];
-      }
     } else if (type === "time") {
       const end = fromIso(getKey(release, "until"));
       if (end !== null && nowSeconds(deps) < end) return [true, `zwolniona do ${pyStr(release["until"])}`, uncertain];
@@ -414,7 +402,6 @@ function inputChanges(action: PyDict, facts: Facts): PyDict {
 
 interface EvaluateOptions {
   agent?: boolean | null;
-  unlocked?: (() => boolean) | null;
   modes?: Record<string, boolean> | null;
   document?: PyDict | null;
   state?: RuleState | null;
@@ -461,7 +448,7 @@ function evaluateRules(deps: HookRulesDeps, event: PyDict, options: EvaluateOpti
       try {
         const [hits] = matchRule(deps, rule, facts);
         if (!hits) continue;
-        const [isReleased, description] = released(deps, rule, facts, sessionState, options.unlocked ?? null);
+        const [isReleased, description] = released(deps, rule, facts, sessionState);
         matched.push([rule, isReleased ? description : ""]);
         const action = isDict(rule["action"]) ? (rule["action"] as PyDict) : {};
         if (action["type"] === "set_input") {
@@ -689,7 +676,7 @@ function combine(event: PyDict, data: PyDict, result: RuleResult): PyDict {
  * Tekst wyjścia hooka po regułach; każdy błąd zwraca niezmienione wyjście, więc odmowa stałych
  * zasad nie ginie.
  */
-function afterHook(deps: HookRulesDeps, event: PyDict, output: string, options: { unlocked?: (() => boolean) | null; modes?: Record<string, boolean> | null; runner?: ProcessRunner } = {}): string {
+function afterHook(deps: HookRulesDeps, event: PyDict, output: string, options: { modes?: Record<string, boolean> | null; runner?: ProcessRunner } = {}): string {
   try {
     const name = pyTruthy(event["hook_event_name"]) ? pyStr(event["hook_event_name"]) : "";
     if (name === "UserPromptSubmit") rememberCommands(deps, event);
@@ -700,7 +687,7 @@ function afterHook(deps: HookRulesDeps, event: PyDict, output: string, options: 
       if (!isDict(parsed)) return output;
       data = parsed as PyDict;
     }
-    const result = evaluateRules(deps, event, { unlocked: options.unlocked ?? null, modes: options.modes ?? null, alreadyBlocked: data["decision"] === "block", ...(options.runner !== undefined && { runner: options.runner }) });
+    const result = evaluateRules(deps, event, { modes: options.modes ?? null, alreadyBlocked: data["decision"] === "block", ...(options.runner !== undefined && { runner: options.runner }) });
     if (result.isEmpty()) return output;
     return pythonDumps(combine(event, data, result), false, false);
   } catch {

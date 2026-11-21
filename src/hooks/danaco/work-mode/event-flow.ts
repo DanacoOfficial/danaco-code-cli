@@ -259,7 +259,7 @@ async function handleCommands(ctx: EventContext, event: PyDict): Promise<number>
   if (pairs.length > 0 && !rest && pairs.every(([name]) => kindOf(name)[0] === "nadzor-pytanie")) return handleSupervisorQuestion(ctx, event, session, store, state, pairs.map(([, argument]) => argument));
   if (pairs.length > 0 && !rest && pairs.every(([name]) => kindOf(name)[0] === "debug-pytanie")) return handleDebuggerQuestion(ctx, event, session, store, state, pairs.map(([, argument]) => argument));
   const quiet = sameRemovals(ctx, pairs, rest, MODEL_FREE_REMOVALS);
-  if (!quiet && !ports.prompt.isPasswordMessage(prompt)) ctx.addition.kontekst = ports.prompt.markerRole(text(event, "session_id"), event);
+  if (!quiet) ctx.addition.kontekst = ports.prompt.markerRole(text(event, "session_id"), event);
   const beforeStart = dictStrict(subscript(state, "nadzor"))["od"];
   const beforeDebugStart = dictStrict(subscript(state, "debug"))["od"];
   if (pairs.length === 0) {
@@ -284,7 +284,6 @@ async function handleCommands(ctx: EventContext, event: PyDict): Promise<number>
     if (!isOsError(failure)) throw failure;
   }
   if (fromRelay) ctx.addition.kontekst = [fromRelay, ctx.addition.kontekst].filter(Boolean).join("\n\n");
-  if (!quiet) ports.prompt.passwordNotification(event, store, session);
   const code = await handleCommandsModes(ctx, event, session, store);
   const kinds = ["nadzor", "nadzor-pytanie", "debug", "debug-pytanie"];
   if (pairs.some(([name]) => kinds.includes(kindOf(name)[0] as string))) {

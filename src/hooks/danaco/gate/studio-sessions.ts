@@ -5,7 +5,7 @@
 import { statSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
-import { hostRoots } from "../guards/host-slots.ts";
+import { hostRoots } from "../host-slots.ts";
 import { parsePythonJson } from "../work-mode/python-value.ts";
 import { invocations } from "./programs-hook.ts";
 import {

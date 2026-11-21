@@ -6,7 +6,7 @@
 // semantyką środowiska wykonawczego Python, w tym odwzorowanie odpowiednich wyjątków.
 //
 // Zależności: biblioteki standardowe node:child_process, node:os, node:fs i node:path, moduły
-// python-format, guards/python-os i gate/python oraz moduły work-mode python-value i python-io.
+// python-format, python-os i gate/python oraz moduły work-mode python-value i python-io.
 //
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -17,7 +17,7 @@ import { constants as osConstants } from "node:os";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { PYTHON_SPACE_CLASS } from "../python-format.ts";
-import { PythonValueError } from "../guards/python-os.ts";
+import { PythonValueError } from "../python-os.ts";
 import { pyRepr, pyStr } from "../gate/python.ts";
 import { PythonFloat, pyNumber } from "./python-value.ts";
 import { PythonDecodeError, decodeUtf8, translateNewlines, universalLines } from "./python-io.ts";

@@ -5,13 +5,13 @@
 // wykonawczego Python oraz predykaty rozpoznające rodzinę wyjątków ValueError i OSError, dzięki
 // czemu komunikaty o błędach konfiguracji zachowują jednolite nazewnictwo w obrębie Code CLI.
 //
-// Zależności: moduł guards/python-os dostarczający klasę PythonValueError.
+// Zależności: moduł python-os dostarczający klasę PythonValueError.
 //
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
-import { PythonValueError } from "../guards/python-os.ts";
+import { PythonValueError } from "../python-os.ts";
 
 /** Wyjątek odwzorowujący `RuntimeError`, zgłaszany przy błędzie wykonania bez dedykowanej klasy. */
 class PythonRuntimeError extends Error {

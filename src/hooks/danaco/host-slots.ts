@@ -1,23 +1,21 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: host-slots (sektor guardów hooków Danaco Code).
+// Moduł: host-slots (warstwa hooków Danaco Code).
 // Odpowiedzialność: moduł udostępnia konfigurowalne sloty położenia infrastruktury serwera Danaco
-//   (katalogi główne danych, nazwa serwera) oraz politykę degradacji guardów zakładających tę
-//   infrastrukturę. Slot ustawiony jawnie zmienną środowiskową ma pierwszeństwo; bez zmiennej
-//   w profilu `server` obowiązują wartości historyczne serwera, a w profilu `standalone` slot jest
-//   pusty, więc guard nie zakłada istnienia plików serwera. Poza profilem `server` guard
-//   degraduje odmowę do ostrzeżenia, o ile zmienne profilu nie wymuszają inaczej.
+//   (katalogi główne danych, nazwa serwera). Slot ustawiony jawnie zmienną środowiskową ma
+//   pierwszeństwo; bez zmiennej w profilu `server` obowiązują wartości historyczne serwera, a w
+//   profilu `standalone` slot jest pusty, więc kod nie zakłada istnienia plików serwera.
 // Zależności: moduł konfiguracji zmiennych środowiskowych oraz moduł profilu uruchomienia.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { defineGroup, readGroup } from "../../../config/index.ts";
-import type { EnvSource } from "../../../config/index.ts";
+import { defineGroup, readGroup } from "../../config/index.ts";
+import type { EnvSource } from "../../config/index.ts";
 import { join } from "node:path";
-import { cacheHome, configHome, dataHome, stateHome } from "../../../config/platform.ts";
-import { guardsEnforced, isServerProfile } from "../../../config/profile.ts";
+import { cacheHome, configHome, dataHome, stateHome } from "../../config/platform.ts";
+import { isServerProfile } from "../../config/profile.ts";
 
 /**
  * Grupa zmiennych HOST: `DANACO_HOST_NEXUS_ROOT` i `DANACO_HOST_SERVER_ROOT` wskazują katalogi
@@ -52,9 +50,6 @@ const SERVER_PROFILE_DEFAULTS = {
 
 /** Katalog konfiguracji serwera względem korzenia danych pierwszego serwera (profil `server`). */
 const SERVER_CONFIG_RELATIVE = "danaco-config/danaco-server-config"; // host-slot-default
-
-/** Prefiks ostrzeżenia guardu, który zastępuje odmowę poza profilem `server`. */
-const WARNING_PREFIX = "[danaco-guard] ostrzeżenie (guard w trybie warn): ";
 
 function resolved(value: string | undefined, fallback: string, env: EnvSource): string {
   if (value !== undefined && value !== "") return value;
@@ -124,7 +119,7 @@ function serverCachePath(relative: string, env: EnvSource = process.env): string
 }
 
 /**
- * Ścieżka pliku konfiguracji guardów i trybu pracy: w profilu `server` pod katalogiem konfiguracji
+ * Ścieżka pliku konfiguracji trybu pracy: w profilu `server` pod katalogiem konfiguracji
  * serwera (slot `DANACO_HOST_NEXUS_ROOT`), a w pozostałych profilach pod katalogiem konfiguracji
  * produktu (`configHome`). Wynik nigdy nie jest pusty.
  */
@@ -148,7 +143,7 @@ function programsPath(relative: string, env: EnvSource = process.env): string {
 }
 
 /**
- * Ścieżka stanu systemowego guardów i trybu pracy: w profilu `server` `danaco-cache/system` pod
+ * Ścieżka stanu systemowego trybu pracy: w profilu `server` `danaco-cache/system` pod
  * korzeniem pierwszego serwera, a poza nim `stateHome/system`.
  */
 function systemStatePath(relative: string, env: EnvSource = process.env): string {
@@ -201,22 +196,11 @@ function serverStatePathOf(name: string, relative: string, env: EnvSource = proc
   return root === "" ? join(stateHome({ env }), clean) : `${root}/danaco-cache/system/${clean}`;
 }
 
-/** Czy guardy zakładające infrastrukturę serwera wymuszają odmowy (inaczej ostrzegają). */
-function infraEnforced(env: EnvSource = process.env): boolean {
-  return guardsEnforced({ env });
-}
-
-/** Zamienia odmowę na ostrzeżenie, gdy guardy nie wymuszają odmów; pozostałe decyzje bez zmian. */
-function degradedDecision(decision: string, env: EnvSource = process.env): string {
-  return decision === "deny" && !infraEnforced(env) ? "warn" : decision;
-}
-
 export {
   HOST,
   PROGRAMS_ROOT_GROUP,
   SERVER_PROFILE_DEFAULTS,
   SERVER_CONFIG_RELATIVE,
-  WARNING_PREFIX,
   nexusRoot,
   serverRoot,
   nexusName,
@@ -233,8 +217,6 @@ export {
   sessionsCache,
   serverConfigPathOf,
   serverStatePathOf,
-  infraEnforced,
-  degradedDecision,
 };
 
 // -----------------------------------------------------------------------------

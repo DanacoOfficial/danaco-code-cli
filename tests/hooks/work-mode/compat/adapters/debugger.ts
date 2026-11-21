@@ -13,7 +13,7 @@ import { danacoMessages } from "../../../../../src/hooks/danaco/messages-source.
 import { routeNotice } from "../../../../../src/hooks/danaco/work-mode/notice.ts";
 import { PythonRuntimeError } from "../../../../../src/hooks/danaco/work-mode/python-errors.ts";
 import { isOsError, osErrorName } from "../../../../../src/hooks/danaco/work-mode/python-io.ts";
-import { pythonErrorText } from "../../../../../src/hooks/danaco/guards/python-os.ts";
+import { pythonErrorText } from "../../../../../src/hooks/danaco/python-os.ts";
 import { pythonDumps } from "../../../../../src/hooks/danaco/work-mode/python-value.ts";
 import { flockFileLock } from "../../../../../src/shared/file-lock.ts";
 

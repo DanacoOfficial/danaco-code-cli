@@ -59,7 +59,6 @@
     "read_only": [],
     "network": [],
     "computer": false,
-    "always_unlocked": false,
     "start_directory": "caller"
   },
   "sudo": "none",

@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { readGroup } from "../../../../config/index.ts";
 import type { EnvSource } from "../../../../config/index.ts";
 import { isServerProfile } from "../../../../config/profile.ts";
-import { serverRootOf, sessionsRoot } from "../../guards/host-slots.ts";
+import { serverRootOf, sessionsRoot } from "../../host-slots.ts";
 import { writeFileAtomicSync } from "../../../../shared/atomic-write.ts";
 import type { Clock } from "../../../../shared/index.ts";
 import { compareCodePoints } from "../../../../shared/python-json.ts";
