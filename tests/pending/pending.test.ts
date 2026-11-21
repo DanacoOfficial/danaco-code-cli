@@ -11,6 +11,7 @@
 
 import { expect, test } from "bun:test";
 import { findEntry } from "../../src/config/index.ts";
+import { resolveDistribution } from "../../src/components/distribution.ts";
 
 /** Ten opis zawiera jedną pozycję „do dokończenia”: treść, nazwę parametru, miejsce wpisu oraz warunek obowiązywania. */
 interface PendingItem {
@@ -30,7 +31,26 @@ function mcpAccessPoint(): PendingItem {
   };
 }
 
-const items: PendingItem[] = [mcpAccessPoint()].filter((item) => item.pending);
+function sshEngineDistribution(): PendingItem {
+  const missing = resolveDistribution({}).missing;
+  return {
+    title: "brak punktu dystrybucji pliku Code CLI dla hostów SSH o innym celu niż to urządzenie",
+    parameter: missing.join(" oraz "),
+    place: "src/components/distribution.ts: stałe PRODUCT_API_URL i COMPONENTS_PUBLIC_KEY",
+    pending: missing.length > 0,
+  };
+}
+
+function sshDesktopSelection(): PendingItem {
+  return {
+    title: "aplikacja okienkowa nie wysyła jeszcze wyboru trybu i hosta SSH w protokole usługi",
+    parameter: "pole execution żądania initialize i żądanie list_ssh_hosts",
+    place: "aplikacja okienkowa Danaco Code: ekran wyboru środowiska; kontrakt opisuje src/ssh-session/selector.ts",
+    pending: true,
+  };
+}
+
+const items: PendingItem[] = [mcpAccessPoint(), sshEngineDistribution(), sshDesktopSelection()].filter((item) => item.pending);
 
 function line(item: PendingItem): string {
   return `${item.title} (do dokończenia); brakujący parametr: ${item.parameter}; miejsce wpisu: ${item.place}`;

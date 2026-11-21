@@ -43,9 +43,12 @@ import type { AccountsPort } from "./accounts.ts";
 import { operatorHost } from "../operator/host.ts";
 import type { OperatorHost } from "../operator/host.ts";
 import { createSessionSwitcher } from "../session/switch.ts";
+import { homedir } from "node:os";
+import { createExecutionSelector } from "../ssh-session/selector.ts";
+import { runSshHandover } from "../ssh-session/mode.ts";
 
 /**
- * Zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz kontrola ustawień.
+ * Interfejs opisuje zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz kontrolę ustawień.
  */
 interface StartOptions {
   env: EnvSource;
@@ -60,6 +63,8 @@ interface StartOptions {
   stdin: InputSource;
   forkCommand?: readonly string[];
   forkArguments?: readonly string[];
+  /** Pole zawiera argumenty wiersza poleceń usługi, z którymi Code CLI startuje na hoście, gdy aplikacja wybierze pracę przez SSH. */
+  argv?: readonly string[];
   serveSocket?: string;
   stdout(text: string): void;
   stderr(text: string): void;
@@ -289,9 +294,16 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   });
   const runOnce = (loopInput: ServiceOptions["input"], loopWrite: (text: string) => void) =>
     runService(build(loopInput, loopWrite));
+  // Aplikacja okienkowa wybiera tryb pracy polem `execution` żądania `initialize`; wybór hosta kończy lokalną pętlę.
+  const selector = settings.inputFormat === "stream-json" && !options.serveSocket ? createExecutionSelector(options.stdin, { write: options.stdout, home: homedir() }) : undefined;
   const code = options.serveSocket
     ? await serveOverSocket(options.serveSocket, (conn) => runOnce(conn.input, conn.write))
-    : await runOnce(stdinInput, options.stdout);
+    : await runOnce(selector?.input ?? stdinInput, options.stdout);
+  const handover = selector?.handover();
+  if (handover !== undefined) {
+    const deps = { env: options.env, home: homedir(), version: options.version, stdin: options.stdin, interactive: false, stdout: options.stdout, stderr: options.stderr };
+    return runSshHandover(handover, options.argv ?? [], deps);
+  }
   if (stream) return code;
   const result = capture.last();
   if (!result) return code === 0 ? 1 : code;

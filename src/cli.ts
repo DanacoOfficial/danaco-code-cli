@@ -62,6 +62,7 @@ import { createBuiltinRegistry } from "./commands/index.ts";
 import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "./programs/index.ts";
 import { createServeRuntime } from "./programs/serve-runtime.ts";
 import { runAccessKeyCommand } from "./auth/access-key-command.ts";
+import { runSshMode } from "./ssh-session/mode.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -82,6 +83,8 @@ const USAGE = [
   "  --model <model>                      wybór modelu",
   "  --login [nazwa]                      logowanie i zapis poświadczeń",
   "  --profile <nazwa>                    wybór profilu uruchomienia",
+  "  --ssh [host]                         cała sesja na hoście użytkownika przez SSH; bez wartości wybór z ~/.ssh/config",
+  "  --ssh-dir <katalog>                  katalog roboczy sesji na hoście SSH",
   "  --plugin-dir <ścieżka>               dodatkowy katalog wtyczek (powtarzalna)",
   "  --output-format <format>             format wyjścia trybu wydruku",
   "  --input-format <format>              format wejścia trybu wydruku",
@@ -172,7 +175,7 @@ async function accessKeyMode(argv: string[], env: EnvSource): Promise<number | u
   });
 }
 
-/** Odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
+/** Interfejs opisuje odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
 interface CliArguments {
   version: boolean;
   help: boolean;
@@ -214,7 +217,7 @@ function palette(tty: boolean): { dim: string; red: string; reset: string } {
   return tty ? { dim: "\x1b[2m", red: "\x1b[31m", reset: "\x1b[0m" } : { dim: "", red: "", reset: "" };
 }
 
-/** Krótki opis wejścia narzędzia w jednym wierszu: pierwsze pole tekstowe albo JSON. */
+/** Funkcja zwraca krótki opis wejścia narzędzia w jednym wierszu: pierwsze pole tekstowe albo JSON. */
 function describeInput(input: Record<string, unknown>): string {
   const first = Object.values(input).find((value) => typeof value === "string");
   const text = typeof first === "string" ? first : JSON.stringify(input);
@@ -222,13 +225,13 @@ function describeInput(input: Record<string, unknown>): string {
   return line.length > 100 ? line.slice(0, 100) + "…" : line;
 }
 
-/** Pierwszy wiersz wyniku narzędzia, przycięty do szerokości wiersza. */
+/** Funkcja zwraca pierwszy wiersz wyniku narzędzia, przycięty do szerokości wiersza. */
 function describeOutcome(outcome: ToolOutcome): string {
   const line = outcome.content.split("\n").find((part) => part.trim() !== "") ?? "";
   return line.length > 100 ? line.slice(0, 100) + "…" : line;
 }
 
-/** Zdarzenia pętli wypisywane w terminalu: tekst modelu i wywołania narzędzi. */
+/** Funkcja buduje zdarzenia pętli wypisywane w terminalu: tekst modelu i wywołania narzędzi. */
 function terminalEvents(write: (text: string) => void, tty: boolean): LoopEvents {
   const color = palette(tty);
   return {
@@ -241,7 +244,7 @@ function terminalEvents(write: (text: string) => void, tty: boolean): LoopEvents
   };
 }
 
-/** Podsumowanie przebiegu wypisywane po odpowiedzi: powód zakończenia, tury i tokeny. */
+/** Funkcja buduje podsumowanie przebiegu wypisywane po odpowiedzi: powód zakończenia, tury i tokeny. */
 function summary(result: LoopResult): string {
   const usage = result.last?.usage;
   const tokens = usage ? `, tokens in ${usage.input_tokens} out ${usage.output_tokens}, cache read ${usage.cache_read_input_tokens ?? 0}` : "";
@@ -263,7 +266,7 @@ function hookNotices(tty: boolean): (view: ViewModel) => void {
   };
 }
 
-/** Zapis pytań o zgodę w transkrypcie sesji i identyfikator wywołania narzędzia w toku. */
+/** Interfejs opisuje zapis pytań o zgodę w transkrypcie sesji i identyfikator wywołania narzędzia w toku. */
 interface PermissionLog {
   record(entry: PermissionEntry): void;
   toolUseId(): string;
@@ -410,7 +413,7 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
 
 type TerminalLine = { kind: "quit" } | { kind: "skip" } | { kind: "message"; text: string } | Extract<SlashOutcome, { kind: "switch" | "clear" | "prefill" | "compact" }>;
 
-/** Wiersz Operatora: polecenie terminala, polecenie ukośnikowe z wynikiem na ekranie albo wiadomość dla modelu. */
+/** Funkcja rozstrzyga wiersz Operatora: polecenie terminala, polecenie ukośnikowe z wynikiem na ekranie albo wiadomość dla modelu. */
 async function terminalLine(text: string, host: SlashHost, login: (name: string) => Promise<string>): Promise<TerminalLine> {
   if (text === "") return { kind: "skip" };
   if (text === "/exit" || text === "/quit") return { kind: "quit" };
@@ -495,6 +498,7 @@ async function serviceMode(
     onClassifierPort: classifier.bind,
     hooks,
     applicationServers,
+    argv,
     ...sideQuestionFork(argv, options),
     ...(options.attachServe && options.socket ? { serveSocket: options.socket } : {}),
   });
@@ -536,6 +540,25 @@ async function resolveLaunch(argv: string[], env: EnvSource, cwd: string, ask: (
   return 1;
 }
 
+/**
+ * Obsługuje flagę `--ssh`: cała sesja (rozmowa z modelem, narzędzia, pliki i programy) działa na hoście użytkownika,
+ * a to urządzenie tylko ją prowadzi; zwraca kod wyjścia albo `undefined`, gdy wywołanie nie zawiera flagi.
+ */
+async function sshMode(argv: string[], env: EnvSource): Promise<number | undefined> {
+  if (!argv.some((value) => value === "--ssh" || value.startsWith("--ssh="))) return undefined;
+  const cwd = process.cwd();
+  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  return runSshMode(argv, {
+    env: effectiveEnv,
+    home: homedir(),
+    version: VERSION,
+    stdin: process.stdin,
+    interactive: process.stdin.isTTY === true,
+    stdout: (text) => void process.stdout.write(text),
+    stderr: (text) => void process.stderr.write(text),
+  });
+}
+
 /** Opcje launchera stoją przed argumentami Code CLI, więc profil rozpoznaje się po pierwszym tokenie. */
 const PROFILE_OPTIONS = ["--profile", "--check", "--role", "--background-env"];
 
@@ -574,6 +597,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   if (accessKey !== undefined) return accessKey;
   const mcp = await mcpMode(argv, env);
   if (mcp !== undefined) return mcp;
+  const ssh = await sshMode(argv, env);
+  if (ssh !== undefined) return ssh;
   const profiled = await profileMode(argv, env);
   if (profiled !== undefined) return profiled;
   const service = await serviceMode(argv, env);
