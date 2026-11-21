@@ -27,7 +27,6 @@ const RESOURCE_PATTERNS: readonly string[] = [
   `${NATIVE_TOOLS}/programs/data/*.json`,
   `${NATIVE_TOOLS}/sub-assist/**/prompts/*.md`,
   `${NATIVE_TOOLS}/sub-assist/**/skills/**/SKILL.md`,
-  "hooks/danaco/gate/required-*.json",
 ];
 
 /** Rozszerzenia plików zapisywanych w module jako tekst; pozostałe są zapisywane jako base64. */
