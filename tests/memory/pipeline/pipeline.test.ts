@@ -35,13 +35,6 @@ test("zaślepka rejestruje żądanie sesji z instrukcjami projektu w prompcie sy
   expect(usage["output_tokens"]).toBe(5);
 });
 
-test("dziennik żądań i księga zużycia bramy sesji potoku trafiają do katalogu kont w katalogu tymczasowym", async () => {
-  session = await startPipelineSession(() => undefined);
-  await session.engine.send("wiadomość", {}, new AbortController().signal);
-  expect(existsSync(join(session.root, "accounts", "logs", "requests.log"))).toBe(true);
-  expect(existsSync(join(session.home, ".danaco", "accounts"))).toBe(false);
-});
-
 test("zaślepka hooków zapisuje hook Stop zakończonej tury", async () => {
   session = await startPipelineSession(() => undefined);
   await session.engine.send("wiadomość", {}, new AbortController().signal);

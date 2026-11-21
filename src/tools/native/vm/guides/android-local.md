@@ -34,7 +34,7 @@
 
 ## 1. Przeznaczenie
 
-Element: maszyny wirtualne środowiska `android` (Android 15) w formie `local`, obsługiwane narzędziami `VmAndroid*` programu `vm` Code CLI (`native/vm`, kopia w Code CLI `src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie na hoście, na którym działa Code CLI (serwer danaco-nexus, laptop, serwer klienta), z zasobów tego hosta: środowiska kontenerów `docker` albo `podman`, KVM, procesora, pamięci i dysku. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
+Element: maszyny wirtualne środowiska `android` (Android 15) w formie `local`, obsługiwane narzędziami `VmAndroid*` programu `vm` Code CLI (`native/vm`, kopia w Code CLI `src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie na maszynie użytkownika, na której działa Code CLI, z zasobów tej maszyny: środowiska kontenerów `docker` albo `podman`, KVM, procesora, pamięci i dysku. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
 
 Zakres: wybór formy, rejestr sesji, zdolność hosta, stos lokalny środowiska (obrazy, wzorzec, porty, katalog stanu, wymagania hosta, zasoby), limity, kody wyjścia, zmienne konfiguracji z wartościami domyślnymi. Wyłączenia: forma chmury tego środowiska, pozostałe środowiska, treść skilli maszyn z katalogu wzorców.
 
@@ -186,7 +186,7 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 | `DANACO_VM_LOCAL_CATALOG_HOST` | tekst | pusty | tekst | host, z którego rsync przez SSH kopiuje katalog leżący poza hostem Code CLI; pusty wyłącza ten transport |
 | `DANACO_VM_LOCAL_CATALOG_URL` | tekst | pusty | adres https | adres https katalogu wzorców (`vms.json` oraz `skills/<skill>/SKILL.md`); transport działa bez SSH, wymaga zgody na dostęp do sieci i ma pierwszeństwo przed rsync; pusty go wyłącza |
 | `DANACO_VM_LOCAL_ACCEL` | tekst | `auto` | `auto`, `kvm`, `hvf`, `whpx`, `tcg` | mechanizm akceleracji maszyn: `auto` wybiera kvm (Linux), hvf (macOS) albo whpx (Windows); brak akceleracji sprzętowej daje ostrzeżenie i emulację programową tcg, nie blokadę; w kontenerze działa wyłącznie kvm albo tcg |
-| `DANACO_VM_LOCAL_CATALOG_CACHE_DIR` | tekst | pusty | ścieżka | katalog kopii; puste oznacza `$XDG_CACHE_HOME/danaco-programs/catalog` (bez `XDG_CACHE_HOME`: `$HOME/.cache/danaco-programs/catalog`) |
+| `DANACO_VM_LOCAL_CATALOG_CACHE_DIR` | tekst | pusty | ścieżka | katalog kopii; puste oznacza podkatalog `vm-catalog` katalogu pamięci podręcznej użytkownika Code CLI |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_PROGRAM` | tekst | `rsync` | tekst | program kopii uruchamiany przez `context.spawn` |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_SHELL` | tekst | `ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30` | tekst | powłoka zdalna programu kopii (opcja `-e`) |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_INTERVAL_S` | liczba | `600` | liczba całkowita ≥ 0 | najkrótszy odstęp między kopiami w sekundach |
@@ -270,7 +270,7 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 | `DANACO_VM_LOCAL_ANDROID_GPU_MODE` | tekst | `swiftshader_indirect` | tekst | tryb grafiki emulatora |
 | `DANACO_VM_LOCAL_ANDROID_PHONE_SCREEN` | tekst | `1080x2400@420` | tekst | ekran profilu `phone`: szerokość, wysokość, dpi |
 | `DANACO_VM_LOCAL_ANDROID_TABLET_SCREEN` | tekst | `1600x2560@320` | tekst | ekran profilu `tablet` |
-| `DANACO_VM_LOCAL_ANDROID_DEVICE_TOOLS_DIR` | tekst | (pusta) | ścieżka | katalog hosta z podkatalogiem `bin` narzędzi urządzenia (na danaco-nexus `<korzeń programów>/code/android-emulator/urzadzenie`); pusta wartość albo brak podkatalogu pomija krok |
+| `DANACO_VM_LOCAL_ANDROID_DEVICE_TOOLS_DIR` | tekst | (pusta) | ścieżka | katalog hosta z podkatalogiem `bin` narzędzi urządzenia; pusta wartość albo brak podkatalogu pomija krok |
 | `DANACO_VM_LOCAL_ANDROID_DEVICE_BIN_DIR` | tekst | `/data/local/tmp/bin` | ścieżka | katalog narzędzi w urządzeniu, dopisywany do `PATH` poleceń |
 | `DANACO_VM_LOCAL_ANDROID_LOCALE` | tekst | `pl-PL` | tekst | język urządzenia we wzorcu i w specyfikacji AAB |
 | `DANACO_VM_LOCAL_ANDROID_TIMEZONE` | tekst | `Europe/Warsaw` | tekst | strefa czasu urządzenia we wzorcu |

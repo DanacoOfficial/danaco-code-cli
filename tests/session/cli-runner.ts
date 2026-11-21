@@ -145,11 +145,12 @@ function openSandbox(script: Script = numbered): SessionSandbox {
   const env: Record<string, string> = {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
     HOME: home,
+    DANACO_CODE_CONFIG_DIR: join(home, ".danaco"),
+    DANACO_PROGRAMS_DENIED_SERVERS: "Danaco",
     TMPDIR: root,
     DANACO_CODE_CLI_HOOK: "off",
-    DANACO_AUTH_API_KEY: "test-key",
-    DANACO_AUTH_API_URL: gateway.url,
-    DANACO_AUTH_ACCOUNTS_DIR: join(root, "accounts"),
+    DANACO_ACCESS_KEY: "test-key",
+    DANACO_CODE_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: sessionsRoot,
     DANACO_MEMORY_EXTRACT_ENABLED: "false",
   };

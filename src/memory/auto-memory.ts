@@ -17,6 +17,7 @@
  * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
  */
 
+import { resolvePlatformPaths } from "../config/platform.ts";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { defineGroup, readGroup } from "../config/index.ts";
@@ -135,8 +136,8 @@ function resolveAutoMemoryConfig(env: EnvSource): AutoMemoryConfig {
  * @param home Bezwzględna ścieżka katalogu domowego użytkownika.
  * @returns Bezwzględna ścieżka katalogu pamięci użytkownika.
  */
-function userMemoryDirectory(config: MemoryConfig, home: string): string {
-  return join(home, config.configDirName, "memory");
+function userMemoryDirectory(_config: MemoryConfig, configDirectory: string): string {
+  return join(configDirectory, "memory");
 }
 
 function slugOf(text: string): string {
@@ -262,8 +263,9 @@ class AutoMemorySession implements AutoMemory {
     this.#sessionId = options.sessionId;
     this.#journal = options.journal;
     this.#reload = options.reload;
-    this.directory = autoMemoryDirectory(config.memory, options.home, options.cwd);
-    this.userDirectory = userMemoryDirectory(config.memory, options.home);
+    const platform = resolvePlatformPaths({ env: options.env, homeDir: options.home });
+    this.directory = autoMemoryDirectory(config.memory, platform.dataHome, options.cwd);
+    this.userDirectory = userMemoryDirectory(config.memory, platform.configHome);
     const host = {
       active: () => this.mode() === "on",
       directories: () => [this.directory, this.userDirectory],

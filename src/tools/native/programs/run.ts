@@ -203,7 +203,7 @@ async function perform(plan: RunPlan, context: ToolContext): Promise<ToolResult>
   const started = context.clock.monotonicNow();
   const stage = await prepareStage(context, settings, plan.name, plan.files, plan.resultsDir, plan.timeoutS * 1000);
   context.delivery(plan.input.notify ?? "all");
-  context.emit(stage.remote ? "wykonanie na " + settings.nexus : "wykonanie");
+  context.emit("wykonanie");
   const outcome = await execute(context, settings, stage, plan.input.command, plan.timeoutS, plan.limits, (_stream, line) => {
     const note = progressNote(plan.progress, line);
     if (note !== "") context.emit(note);
@@ -212,7 +212,7 @@ async function perform(plan: RunPlan, context: ToolContext): Promise<ToolResult>
   const fetchError = await fetchResults(context, settings, stage, plan.input.keep_work === true, plan.timeoutS * 1000);
   if (plan.input.keep_work !== true && fetchError === "") await removeWork(context, settings, stage);
   const changed = plan.observation?.finish()?.id ?? "";
-  context.audit({ event: "programs_run", exit: outcome.exitCode, remote: stage.remote });
+  context.audit({ event: "programs_run", exit: outcome.exitCode });
   return report(plan, { outcome, stage, fetchError, trashed, changed, durationMs: context.clock.monotonicNow() - started });
 }
 

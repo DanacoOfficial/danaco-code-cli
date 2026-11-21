@@ -181,8 +181,8 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 | Zmienna | Typ | Wartość domyślna | Zakres lub format | Skutek zmiany |
 |---|---|---|---|---|
 | `DANACO_VM_LOCAL_CATALOG_DIR` | tekst | `<korzeń programów>/catalog` | ścieżka | katalog wzorców na hoście katalogu (i na hoście Code CLI, gdy tam leży) |
-| `DANACO_VM_LOCAL_CATALOG_HOST` | tekst | `danaco-nexus` | tekst | host, z którego kopiowany jest katalog leżący poza hostem Code CLI |
-| `DANACO_VM_LOCAL_CATALOG_CACHE_DIR` | tekst | pusty | ścieżka | katalog kopii; puste oznacza `$XDG_CACHE_HOME/danaco-programs/catalog` (bez `XDG_CACHE_HOME`: `$HOME/.cache/danaco-programs/catalog`) |
+| `DANACO_VM_LOCAL_CATALOG_HOST` | tekst | pusty | tekst | host, z którego kopiowany jest katalog leżący poza maszyną użytkownika; pusta wartość oznacza brak kopii zdalnej |
+| `DANACO_VM_LOCAL_CATALOG_CACHE_DIR` | tekst | pusty | ścieżka | katalog kopii; puste oznacza podkatalog `vm-catalog` katalogu pamięci podręcznej użytkownika Code CLI |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_PROGRAM` | tekst | `rsync` | tekst | program kopii uruchamiany przez `context.spawn` |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_SHELL` | tekst | `ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30` | tekst | powłoka zdalna programu kopii (opcja `-e`) |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_INTERVAL_S` | liczba | `600` | liczba całkowita ≥ 0 | najkrótszy odstęp między kopiami w sekundach |

@@ -66,8 +66,10 @@ async function openSession(setup: SessionSetup = {}): Promise<Session> {
   const env = {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
     HOME: root,
-    DANACO_AUTH_API_KEY: "test-key",
-    DANACO_AUTH_API_URL: gateway.url,
+    DANACO_CODE_CONFIG_DIR: join(root, ".danaco"),
+    DANACO_PROGRAMS_DENIED_SERVERS: "Danaco",
+    DANACO_ACCESS_KEY: "test-key",
+    DANACO_CODE_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: sessions,
     DANACO_MEMORY_EXTRACT_ENABLED: "false",
     ...setup.env,

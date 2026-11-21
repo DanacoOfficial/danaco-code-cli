@@ -19,8 +19,8 @@ const MANAGED = "/session/managed-settings.json";
 const DROPIN = "/session/managed-settings.d";
 const MANAGED_ENV = { DANACO_MANAGED_SOURCE: MANAGED };
 const FLAG_ENV = { DANACO_PERMISSION_RULES_PATH: FLAG };
-const TRUSTED_ENV = { DANACO_PERMISSION_TRUSTED_PROJECT_ROOTS: "/work" };
-const UNTRUSTED_ENV = { DANACO_PERMISSION_TRUSTED_PROJECT_ROOTS: "/elsewhere, relative/root" };
+const TRUSTED_ENV = { DANACO_PERMISSION_TRUSTED_PROJECT_ROOTS: "/work", DANACO_CODE_CONFIG_DIR: "/home/operator/.danaco" };
+const UNTRUSTED_ENV = { DANACO_PERMISSION_TRUSTED_PROJECT_ROOTS: "/elsewhere, relative/root", DANACO_CODE_CONFIG_DIR: "/home/operator/.danaco" };
 
 interface Scenario {
   files?: Record<string, unknown>;
@@ -254,7 +254,7 @@ test("trust follows the real location of the project root and of the trusted dir
   const files = { "/real/repo/.danaco/settings.json": mode({ allow: ["Bash"] }) };
   const linked = (trustedRoot: string, realOf: Record<string, string>) =>
     loadPermissionSettings({
-      env: { DANACO_PERMISSION_TRUSTED_PROJECT_ROOTS: trustedRoot },
+      env: { DANACO_PERMISSION_TRUSTED_PROJECT_ROOTS: trustedRoot, DANACO_CODE_CONFIG_DIR: "/home/operator/.danaco" },
       cwd: "/real/repo",
       home: HOME,
       fs: { ...fileSystem(files), realPath: (path) => (realOf[path] === undefined ? err({ code: "not-found", path, message: "missing" }) : ok(realOf[path] ?? path)) },

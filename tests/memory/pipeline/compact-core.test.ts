@@ -317,7 +317,7 @@ test("C8 prompt is too long w żądaniu tury daje jedną kompakcję i ponowienie
 
 test("C9 streszczenie wstępne biegnie w tle bez wstrzymania send i zastępuje żądanie streszczenia po przekroczeniu progu", async () => {
   proxy = holdingProxy((body) => JSON.stringify(body["messages"] ?? "").includes("CRITICAL: Respond with TEXT ONLY"));
-  const current = await start(scripted([replyWithUsage("r1", 150000), replyWithUsage("r2", 170000)]), { env: { ...WINDOW_FROM_ENV, DANACO_AUTH_API_URL: proxy.url } });
+  const current = await start(scripted([replyWithUsage("r1", 150000), replyWithUsage("r2", 170000)]), { env: { ...WINDOW_FROM_ENV, DANACO_CODE_API_URL: proxy.url } });
   proxy.target = current.gateway.url;
   await send(current, "pierwsza");
   expect(proxy.held()).toBe(1);

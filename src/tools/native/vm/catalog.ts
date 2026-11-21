@@ -12,7 +12,7 @@
 // obsługujących backendy, wywołania, formy, nazewnictwo, formatowanie wyniku, ustawienia oraz stan.
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { cacheHome } from "../../../config/platform.ts";
 import { join } from "node:path";
 import { defineTool, ToolError } from "../core/index.ts";
 import type { EnvSource, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
@@ -34,7 +34,7 @@ import { AREA, loadState, updateState } from "./state.ts";
 
 type Machine = Record<string, unknown>;
 
-/** Wykaz maszyn po ograniczeniu do przydziału profilu. */
+/** Typ dotyczy: wykaz maszyn po ograniczeniu do przydziału profilu. */
 interface VmsData {
   vms: Record<string, Machine>;
   groups: Record<string, string[]>;
@@ -42,7 +42,7 @@ interface VmsData {
   commonSkill: string;
 }
 
-/** Zajętość puli z odpowiedzi stanu pul: gniazda, sesje i długość kolejki. */
+/** Typ dotyczy: zajętość puli z odpowiedzi stanu pul: gniazda, sesje i długość kolejki. */
 interface Occupancy {
   slots: number;
   used: number;
@@ -58,12 +58,12 @@ const SKILLS_DIR = "skills";
 const STAMP_FILE = ".synced-vm";
 /** Wzorzec dopuszczalnej nazwy skilla pobieranego przez https; wyklucza separatory ścieżek i składowe względne. */
 const SKILL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-/** Nazwa zmiennej środowiskowej wskazującej plik przydziału profilu. */
+/** Stała dotyczy: nazwa zmiennej środowiskowej wskazującej plik przydziału profilu. */
 const ASSIGNMENT_VARIABLE = "DANACO_ASSIGNMENT";
-/** Klucz wykazu pul w sekcji `vms` pliku przydziału (format pliku przydziału profilu). */
+/** Stała dotyczy: klucz wykazu pul w sekcji `vms` pliku przydziału (format pliku przydziału profilu). */
 const ASSIGNMENT_LIST = "zones";
 
-/** Funkcja pobierania adresów https; podmieniana w testach. */
+/** Typ dotyczy: funkcja pobierania adresów https; podmieniana w testach. */
 type Fetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
 /** Katalog wzorców leży na hoście Code CLI, gdy któryś z katalogów kandydujących zawiera wykaz maszyn; jest wtedy czytany wprost. */
@@ -73,10 +73,10 @@ function isLocal(settings: VmSettings, env: EnvSource = process.env, executable:
 
 function cacheDir(settings: VmSettings, env: EnvSource): string {
   if (settings.catalog.CATALOG_CACHE_DIR !== "") return settings.catalog.CATALOG_CACHE_DIR;
-  return join(env["XDG_CACHE_HOME"] || join(env["HOME"] || homedir(), ".cache"), "danaco-programs", "catalog");
+  return join(cacheHome({ env }), "vm-catalog");
 }
 
-/** Katalog wzorców: czytany wprost na hoście albo kopia w pamięci podręcznej konta. */
+/** Funkcja dotyczy: katalog wzorców: czytany wprost na hoście albo kopia w pamięci podręcznej konta. */
 function catalogDir(settings: VmSettings, env: EnvSource, executable: string = process.execPath): string {
   return localCatalogDir(settings, env, executable) ?? cacheDir(settings, env);
 }
@@ -93,7 +93,7 @@ function skillPath(settings: VmSettings, env: EnvSource, skill: string): string 
   return join(catalogDir(settings, env), SKILLS_DIR, skill, "SKILL.md");
 }
 
-/** Sekcja `vms` pliku przydziału: wszystkie pule, żadna albo zbiór nazw. */
+/** Funkcja dotyczy: sekcja `vms` pliku przydziału: wszystkie pule, żadna albo zbiór nazw. */
 function readAssignment(env: EnvSource): "all" | "none" | Set<string> {
   const path = env[ASSIGNMENT_VARIABLE];
   if (path === undefined || path === "") return "all";
@@ -131,7 +131,7 @@ function isAssigned(env: EnvSource, pool: string): boolean {
 }
 
 /**
- * Odczytuje wykaz maszyn z katalogu wzorców i ogranicza go do pul objętych przydziałem profilu.
+ * Funkcja dotyczy: odczytuje wykaz maszyn z katalogu wzorców i ogranicza go do pul objętych przydziałem profilu.
  *
  * @param settings Ustawienia pakietu.
  * @param env Źródło zmiennych środowiskowych.
@@ -326,7 +326,7 @@ function slotsText(machine: Machine, live: readonly LiveOccupancy[] | undefined)
   return "gniazda " + live.map((item) => "wolne " + Math.max(item.slots - item.used, 0) + "/" + item.slots + ", kolejka " + item.queued + " (" + item.form + ")").join("; ");
 }
 
-/** Wykaz pul: wiersz zasad wspólnych i jeden wiersz na pulę. */
+/** Funkcja dotyczy: wykaz pul: wiersz zasad wspólnych i jeden wiersz na pulę. */
 function overview(data: VmsData, live: Record<string, LiveOccupancy[]>, readSkills: Record<string, number>): string {
   const groupOf = new Map<string, string>();
   for (const [group, pools] of Object.entries(data.groups)) for (const pool of pools) groupOf.set(pool, group);
@@ -340,13 +340,13 @@ function overview(data: VmsData, live: Record<string, LiveOccupancy[]>, readSkil
   return lines.join("\n");
 }
 
-/** Środowiska pul z wykazu w kolejności narzędzi. */
+/** Funkcja dotyczy: środowiska pul z wykazu w kolejności narzędzi. */
 function environmentsOf(pools: readonly string[]): Pool[] {
   const found = new Set(pools.map(environmentOf));
   return POOLS.filter((pool) => found.has(pool));
 }
 
-/** Stan obu form w każdym środowisku: wiersz na środowisko. */
+/** Funkcja dotyczy: stan obu form w każdym środowisku: wiersz na środowisko. */
 async function formsOverview(context: ToolContext, settings: VmSettings, backends: VmBackends, pools: readonly string[]): Promise<FormCapability[]> {
   const environments = environmentsOf(pools);
   return (await Promise.all(environments.map((environment) => environmentForms(backends, environment, context, settings)))).flat();
@@ -366,7 +366,7 @@ function rolesText(machine: Machine): string {
   return parts.join("; ");
 }
 
-/** Skrócony opis puli: system, gniazda, zasoby, limity, role i katalog pracy. */
+/** Funkcja dotyczy: skrócony opis puli: system, gniazda, zasoby, limity, role i katalog pracy. */
 function summaryLines(pool: string, machine: Machine, descriptionChars: number): string[] {
   const limits = isRecord(machine["limits"]) ? machine["limits"] : {};
   const resources = isRecord(machine["resources"]) ? machine["resources"] : {};
@@ -381,7 +381,7 @@ function summaryLines(pool: string, machine: Machine, descriptionChars: number):
   ];
 }
 
-/** Pełny opis puli do pliku sesji: opis, uprawnienia i programy we wzorcu wraz z brakami. */
+/** Funkcja dotyczy: pełny opis puli do pliku sesji: opis, uprawnienia i programy we wzorcu wraz z brakami. */
 function fullDescription(pool: string, machine: Machine, descriptionChars: number): string {
   const template = isRecord(machine["template"]) ? machine["template"] : {};
   const lines = ["# Pula " + pool, "", field(machine, "description"), "", ...summaryLines(pool, machine, descriptionChars).slice(1), "uprawnienia: " + field(machine, "permissions", "?")];
@@ -389,7 +389,7 @@ function fullDescription(pool: string, machine: Machine, descriptionChars: numbe
   return lines.join("\n");
 }
 
-/** Nagłówki sekcji drugiego poziomu skilla. */
+/** Funkcja dotyczy: nagłówki sekcji drugiego poziomu skilla. */
 function sectionNames(skill: string): string[] {
   return skill
     .split("\n")
@@ -481,7 +481,7 @@ interface CatalogInput extends Input {
   occupancy?: boolean;
 }
 
-/** Wykaz pul albo opis wskazanych pul z wierszami stanu obu form dla ich środowisk. */
+/** Funkcja dotyczy: wykaz pul albo opis wskazanych pul z wierszami stanu obu form dla ich środowisk. */
 async function catalogResult(input: CatalogInput, context: ToolContext, settings: VmSettings, names: string[]): Promise<ToolResult> {
   const backends = resolveBackends(context);
   if (names.length > 0) {
@@ -498,7 +498,7 @@ async function catalogResult(input: CatalogInput, context: ToolContext, settings
   return { text: overview(data, live, loadState(context).skills) + "\n" + formsLines(forms), data: { pools: Object.keys(data.vms), forms: forms.map(capabilityData) } };
 }
 
-/** Definicja narzędzia wykazu pul maszyn wirtualnych wraz z opisem oraz schematem pól wejścia. */
+/** Stała dotyczy: definicja narzędzia wykazu pul maszyn wirtualnych wraz z opisem oraz schematem pól wejścia. */
 const vmCatalog: ToolDefinition = defineTool<CatalogInput>({
   name: "VmCatalog",
   title: "Wykaz maszyn wirtualnych",

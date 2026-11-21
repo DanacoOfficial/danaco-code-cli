@@ -35,7 +35,7 @@
 
 ## 1. Przeznaczenie
 
-Element: maszyny wirtualne środowiska `design-studio` (sandbox projektowy (Debian 13 z ekranem X11)) w formie `local`, obsługiwane narzędziami `VmDesignStudio*` programu `vm` Code CLI (`native/vm`, kopia w Code CLI `src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie na hoście, na którym działa Code CLI (serwer danaco-nexus, laptop, serwer klienta), z zasobów tego hosta: środowiska kontenerów `docker` albo `podman`, procesora, pamięci i dysku. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
+Element: maszyny wirtualne środowiska `design-studio` (sandbox projektowy (Debian 13 z ekranem X11)) w formie `local`, obsługiwane narzędziami `VmDesignStudio*` programu `vm` Code CLI (`native/vm`, kopia w Code CLI `src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie na maszynie użytkownika, na której działa Code CLI, z zasobów tej maszyny: środowiska kontenerów `docker` albo `podman`, procesora, pamięci i dysku. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
 
 Zakres: wybór formy, rejestr sesji, zdolność hosta, stos lokalny środowiska (obrazy, wzorzec, porty, katalog stanu, wymagania hosta, zasoby), limity, kody wyjścia, zmienne konfiguracji z wartościami domyślnymi. Wyłączenia: forma chmury tego środowiska, pozostałe środowiska, treść skilli maszyn z katalogu wzorców.
 
@@ -192,7 +192,7 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 | `DANACO_VM_LOCAL_CATALOG_HOST` | tekst | pusty | tekst | host, z którego rsync przez SSH kopiuje katalog leżący poza hostem Code CLI; pusty wyłącza ten transport |
 | `DANACO_VM_LOCAL_CATALOG_URL` | tekst | pusty | adres https | adres https katalogu wzorców (`vms.json` oraz `skills/<skill>/SKILL.md`); transport działa bez SSH, wymaga zgody na dostęp do sieci i ma pierwszeństwo przed rsync; pusty go wyłącza |
 | `DANACO_VM_LOCAL_ACCEL` | tekst | `auto` | `auto`, `kvm`, `hvf`, `whpx`, `tcg` | mechanizm akceleracji maszyn: `auto` wybiera kvm (Linux), hvf (macOS) albo whpx (Windows); brak akceleracji sprzętowej daje ostrzeżenie i emulację programową tcg, nie blokadę; w kontenerze działa wyłącznie kvm albo tcg |
-| `DANACO_VM_LOCAL_CATALOG_CACHE_DIR` | tekst | pusty | ścieżka | katalog kopii; puste oznacza `$XDG_CACHE_HOME/danaco-programs/catalog` (bez `XDG_CACHE_HOME`: `$HOME/.cache/danaco-programs/catalog`) |
+| `DANACO_VM_LOCAL_CATALOG_CACHE_DIR` | tekst | pusty | ścieżka | katalog kopii; puste oznacza podkatalog `vm-catalog` katalogu pamięci podręcznej użytkownika Code CLI |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_PROGRAM` | tekst | `rsync` | tekst | program kopii uruchamiany przez `context.spawn` |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_SHELL` | tekst | `ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30` | tekst | powłoka zdalna programu kopii (opcja `-e`) |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_INTERVAL_S` | liczba | `600` | liczba całkowita ≥ 0 | najkrótszy odstęp między kopiami w sekundach |

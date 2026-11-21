@@ -15,7 +15,7 @@ import { createBuiltinRegistry } from "../../../src/commands/index.ts";
 import { createEngine } from "../../../src/engine/index.ts";
 import type { EngineHooks } from "../../../src/hooks/engine-hooks.ts";
 import type { DispatchResult, HookTarget } from "../../../src/hooks/types.ts";
-import type { SlashHost } from "../../../src/launcher/slash.ts";
+import type { SlashHost } from "../../../src/terminal/slash.ts";
 import type { MessageParam } from "../../../src/sdk/types.ts";
 import { readServiceConfig } from "../../../src/service/keys.ts";
 import { runService } from "../../../src/service/runner.ts";
@@ -289,7 +289,7 @@ function writeRestored(sessionsRoot: string, cwd: string, model: string, restore
 
 /**
  * Sesja Code CLI złożona przez `createEngine` z kontem API wskazującym zaślepkę bramy. Zmienne
- * `HOME`, `DANACO_AUTH_ACCOUNTS_DIR`, `DANACO_ENGINE_SESSIONS_ROOT` i `DANACO_MEMORY_DIR` wskazują
+ * `HOME`, `DANACO_CODE_CONFIG_DIR`, `DANACO_ENGINE_SESSIONS_ROOT` i `DANACO_MEMORY_DIR` wskazują
  * katalogi tymczasowe, więc dziennik żądań i licznik zużycia bramy nie trafiają do katalogu domowego.
  */
 async function startPipelineSession(script: Script, options: PipelineOptions = {}): Promise<PipelineSession> {
@@ -304,9 +304,10 @@ async function startPipelineSession(script: Script, options: PipelineOptions = {
   const env: Record<string, string> = {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
     HOME: home,
-    DANACO_AUTH_API_KEY: "test-key",
-    DANACO_AUTH_API_URL: gateway.url,
-    DANACO_AUTH_ACCOUNTS_DIR: join(root, "accounts"),
+    DANACO_CODE_CONFIG_DIR: join(home, ".danaco"),
+    DANACO_PROGRAMS_DENIED_SERVERS: "Danaco",
+    DANACO_ACCESS_KEY: "test-key",
+    DANACO_CODE_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"),
     DANACO_MEMORY_DIR: memoryDir,
     // Wyciąg pamięci po turze dokłada żądania w tle; włączają go jawnie testy pamięci automatycznej.

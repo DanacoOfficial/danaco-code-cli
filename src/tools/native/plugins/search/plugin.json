@@ -111,12 +111,6 @@
       "source": "programs/README.md"
     },
     {
-      "name": "DANACO_NEXUS_HOST",
-      "default": "host katalogu programów z konfiguracji profilu",
-      "description": "serwer programów",
-      "source": "programs/README.md"
-    },
-    {
       "name": "DANACO_PROGRAMS_MODE",
       "default": "według nazwy hosta",
       "description": "`local` albo `remote`",

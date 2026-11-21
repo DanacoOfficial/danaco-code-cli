@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEngine } from "../../../src/engine/index.ts";
-import { runSlash } from "../../../src/launcher/slash.ts";
+import { runSlash } from "../../../src/terminal/slash.ts";
 import type { MessageParam } from "../../../src/sdk/types.ts";
 import { loadCostMeter } from "../../../src/service/pricing.ts";
 import type { CompactionOutcome } from "../../../src/engine/compactor.ts";
@@ -294,7 +294,7 @@ async function startResumed(script: Script, env: Record<string, string>): Promis
   writeFileSync(join(dir, "history.json"), JSON.stringify(saved) + "\n", { mode: 0o600 });
   const gateway = startGatewayStub(script);
   const hookCalls: HookCall[] = [];
-  const engineEnv = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: join(root, "home"), DANACO_AUTH_API_KEY: "test-key", DANACO_AUTH_API_URL: gateway.url, DANACO_AUTH_ACCOUNTS_DIR: join(root, "accounts"), DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"), ...env };
+  const engineEnv = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: join(root, "home"), DANACO_CODE_CONFIG_DIR: join(root, "home", ".danaco"), DANACO_PROGRAMS_DENIED_SERVERS: "Danaco", DANACO_ACCESS_KEY: "test-key", DANACO_CODE_API_URL: gateway.url, DANACO_AUTH_ACCOUNTS_DIR: join(root, "accounts"), DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"), ...env };
   const engine = await createEngine({ env: engineEnv, cwd, launch: { kind: "resume", target: { sessionId: id }, fork: false, persist: true }, permission: async () => ({ behavior: "allow" }), hooks: recordingHooks(hookCalls) });
   const journal = (): Row[] =>
     readFileSync(join(engine.session.dir, "events.jsonl"), "utf8")

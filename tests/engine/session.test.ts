@@ -98,8 +98,10 @@ test("a session runs a built-in tool in the background, is woken by its result a
   const env = {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
     HOME: dir,
-    DANACO_AUTH_API_KEY: "test-key",
-    DANACO_AUTH_API_URL: "http://127.0.0.1:" + String(server?.port),
+    DANACO_CODE_CONFIG_DIR: join(dir, ".danaco"),
+    DANACO_PROGRAMS_DENIED_SERVERS: "Danaco",
+    DANACO_ACCESS_KEY: "test-key",
+    DANACO_CODE_API_URL: "http://127.0.0.1:" + String(server?.port),
     DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
     DANACO_MEMORY_EXTRACT_ENABLED: "false",
   };

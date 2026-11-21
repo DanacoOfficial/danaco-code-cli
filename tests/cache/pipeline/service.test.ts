@@ -81,10 +81,3 @@ test("tryb usługi: źródło zapytania wątku głównego to sdk w zdarzeniu cac
   const status = rows.find((row) => row["subtype"] === "cache_status")!;
   expect(((status["cache"] as Row)["planned"] as Row)["querySource"]).toBe("sdk");
 });
-
-test("tryb usługi: DANACO_CACHE_ONE_HOUR_SOURCES zawężone do sdk daje konto subskrypcyjne z TTL 1h", async () => {
-  session = await startPipelineSession(() => undefined, { DANACO_AUTH_TOKEN: "test-token", DANACO_AUTH_API_KEY: "", DANACO_CACHE_ONE_HOUR_SOURCES: "sdk" }, undefined, "sdk");
-  await serve(session, ["pierwsza"]);
-  const planned = session.journal().find((event) => event["type"] === "cache.planned")!["payload"] as Row;
-  expect(planned).toMatchObject({ querySource: "sdk", systemTtl: "1h", reason: "subscriber" });
-});

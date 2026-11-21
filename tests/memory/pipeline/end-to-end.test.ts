@@ -14,8 +14,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CompactionOutcome } from "../../../src/engine/compactor.ts";
-import { runSlash } from "../../../src/launcher/slash.ts";
-import type { SlashHost } from "../../../src/launcher/slash.ts";
+import { runSlash } from "../../../src/terminal/slash.ts";
+import type { SlashHost } from "../../../src/terminal/slash.ts";
 import type { MessageParam } from "../../../src/sdk/types.ts";
 import {
   betasOf,

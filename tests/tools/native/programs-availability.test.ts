@@ -50,14 +50,14 @@ test("the program catalog tools work as before when the catalog lies on the user
   expect(names).toContain("SearchPrograms");
 });
 
-test("the ssh and rsync mode keeps the tools when a program server host is configured", () => {
+test("a program server host does not bring the tools back: the catalog must lie in the directory the user points to", () => {
   const env = { DANACO_PROGRAMS_ROOT: empty, DANACO_NEXUS_HOST: "serwer-programow.example", DANACO_PROGRAMS_MODE: "remote" };
-  expect(programsAvailable(env)).toBe(true);
+  expect(programsAvailable(env)).toBe(false);
   expect(
     createRegistry(env)
       .list()
       .map((tool) => tool.name),
-  ).toContain("ProgramsRun");
+  ).not.toContain("ProgramsRun");
 });
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

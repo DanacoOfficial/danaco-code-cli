@@ -12,7 +12,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createBuiltinRegistry } from "../../../src/commands/index.ts";
 import type { Engine } from "../../../src/engine/index.ts";
-import { runSlash } from "../../../src/launcher/slash.ts";
+import { runSlash } from "../../../src/terminal/slash.ts";
 import { runService } from "../../../src/service/runner.ts";
 import { readServiceConfig } from "../../../src/service/keys.ts";
 import { systemClock } from "../../../src/shared/index.ts";

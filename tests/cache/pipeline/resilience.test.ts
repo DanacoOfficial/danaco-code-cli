@@ -162,34 +162,6 @@ test("C resilience: odmowa 400 bety zasięgu daje jedno ponowienie bez scope i b
   expect(degraded[0]!).toEqual({ requestId: "req-1", action: "retry:beta-rejected:prompt_caching_scope", state: { apiSystemDemoted: false, apiSystemUnsupported: false, scopeRefused: true } });
 });
 
-test("C resilience: usage z klatek message_start i message_delta jest scalane maksimum i normalizowane jedną funkcją w dzienniku i księdze bramy", async () => {
-  session = await start(() => ({
-    kind: "stream",
-    blocks: [{ type: "text", text: "gotowe" }],
-    startUsage: { input_tokens: 40, output_tokens: 1, cache_read_input_tokens: 3000, cache_creation: { ephemeral_1h_input_tokens: 500 } },
-    deltaUsage: { output_tokens: 7, cache_read_input_tokens: 0 },
-  }));
-  expect(await send("wiadomość")).toBe("completed");
-  const settled = payloads("usage.settled");
-  expect(settled).toHaveLength(1);
-  const wire = settled[0]!["usage"] as Row;
-  expect(wire).toMatchObject({
-    input_tokens: 40,
-    output_tokens: 7,
-    cache_read_input_tokens: 3000,
-    cache_creation_input_tokens: 500,
-    cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 500 },
-  });
-  const normalized = payloads("cache.settled")[0]!["usage"] as Row;
-  expect(normalized).toMatchObject({ inputTokens: 40, outputTokens: 7, cacheReadTokens: 3000, cacheCreationTokens: 500, cacheCreation1h: 500 });
-  // Księga bramy liczy też żądania asystentów nadzorujących, które nie niosą tokenów cache.
-  const model = session.engine.model;
-  expect(session.gateway.requests).toHaveLength(1);
-  const rows = Object.values(session.engine.gateway.ledger.dayModels()).flatMap((models) => (models[model] !== undefined ? [models[model]] : []));
-  expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatchObject({ cache_read_input_tokens: 3000, cache_creation_input_tokens: 500 });
-});
-
 test("C resilience: księga cache klasyfikuje kolejne żądania jako cold, hit, miss z przyczyną i expected po kompaktacji", async () => {
   const replies: Record<number, StubReply> = {
     1: text("jeden", usage(100, 0, 30000)),

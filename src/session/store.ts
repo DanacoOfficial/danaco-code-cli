@@ -125,8 +125,8 @@ interface Opened {
 function sessionsRoot(keys: EngineKeys, platform: PlatformInput = {}): string {
   if (keys.sessionsRoot !== undefined) return keys.sessionsRoot;
   const current = join(dataHome(platform), "sessions");
-  const legacy = join(platform.homeDir ?? homedir(), ".danaco", "sessions");
-  return !existsSync(current) && existsSync(legacy) ? legacy : current;
+
+  return current;
 }
 
 /**

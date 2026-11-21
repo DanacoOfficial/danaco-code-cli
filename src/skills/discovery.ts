@@ -16,6 +16,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { readGroup } from "../config/index.ts";
+import { resolvePlatformPaths } from "../config/platform.ts";
 import type { EnvSource } from "../config/index.ts";
 import { SKILLS } from "./keys.ts";
 
@@ -103,7 +104,7 @@ function skillDirectoriesFromEnv(cwd: string, env: EnvSource, pluginSource?: Plu
   return discoverSkillDirectories({
     cwd,
     projectDirName: values.PROJECT_DIR_NAME,
-    userDir: values.USER_DIR,
+    userDir: values.USER_DIR !== "" ? values.USER_DIR : join(resolvePlatformPaths({ env }).configHome, "skills"),
     extraDirs: values.DIRS,
     ...(pluginSource !== undefined ? { pluginSource } : {}),
   });

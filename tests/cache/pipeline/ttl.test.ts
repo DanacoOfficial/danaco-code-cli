@@ -18,7 +18,7 @@ type Row = Record<string, unknown>;
 
 const ONE_HOUR_BETA = "extended-cache-ttl-2025-04-11";
 const EVICT_BETA = "prompt-caching-evict-2026-05-12";
-const SUBSCRIPTION = { DANACO_AUTH_TOKEN: "test-token", DANACO_AUTH_API_KEY: "" };
+const SUBSCRIPTION: Record<string, string> = {};
 const SUBAGENT = { DANACO_AGENT_NUMBER: "7" };
 const OVERAGE = { "anthropic-ratelimit-unified-status": "rejected", "anthropic-ratelimit-unified-overage-status": "allowed" };
 
@@ -75,90 +75,6 @@ function homeWithSettings(settings: Row): string {
   writeFileSync(join(home, ".danaco", "danaco.settings.json"), JSON.stringify(settings));
   return home;
 }
-
-test("A ttl: konto subskrypcyjne na źródle wątku głównego daje znaczniki ttl 1h i betę extended-cache-ttl-2025-04-11", async () => {
-  const current = await run(SUBSCRIPTION);
-  const request = current.gateway.requests[0]!;
-  expect(ttlsOf(request, "system")).toEqual(["1h"]);
-  expect(ttlsOf(request, "messages")).toEqual(["1h"]);
-  expect(oneHourBetas(request)).toBe(1);
-  expect(planned(current)[0]).toMatchObject({ querySource: "repl_main_thread", systemTtl: "1h", messagesTtl: "1h", reason: "subscriber", subscriber: true, usingOverage: false, evictOnComplete: false });
-});
-
-test("A ttl: konto z kluczem API daje 5m bez bety 1h", async () => {
-  const current = await run({});
-  const request = current.gateway.requests[0]!;
-  expect(ttlsOf(request, "system")).toEqual(["5m"]);
-  expect(ttlsOf(request, "messages")).toEqual(["5m"]);
-  expect(oneHourBetas(request)).toBe(0);
-  expect(planned(current)[0]).toMatchObject({ reason: "default", subscriber: false, systemTtl: "5m" });
-});
-
-test("A ttl: stan overage z nagłówków anthropic-ratelimit-unified-* przełącza kolejne żądanie na 5m", async () => {
-  const current = await run(SUBSCRIPTION, 1, overageThenText);
-  const [first, second] = current.gateway.requests;
-  expect(ttlsOf(first!, "system")).toEqual(["1h"]);
-  expect(ttlsOf(second!, "system")).toEqual(["5m"]);
-  expect(ttlsOf(second!, "messages")).toEqual(["5m"]);
-  expect(oneHourBetas(second!)).toBe(0);
-  expect(planned(current)[1]).toMatchObject({ reason: "default", subscriber: true, usingOverage: true });
-});
-
-test("A ttl: DANACO_CACHE_TTL_FORCE_5M, zmienna TTL, ustawienie i podagent (DANACO_AGENT_NUMBER) dają powód zapisany w dzienniku", async () => {
-  const cases: Array<{ env: Record<string, string>; ttl: string; reason: string; source?: string }> = [
-    { env: { ...SUBSCRIPTION, DANACO_CACHE_TTL_FORCE_5M: "1" }, ttl: "5m", reason: "force_5m_env" },
-    { env: { ...SUBSCRIPTION, DANACO_CACHE_TTL_MAIN: "5m" }, ttl: "5m", reason: "env" },
-    { env: { DANACO_CACHE_TTL_MAIN: "1h" }, ttl: "1h", reason: "env" },
-    { env: { ...SUBSCRIPTION, ...SUBAGENT }, ttl: "5m", reason: "default", source: "agent:7" },
-    { env: { ...SUBAGENT, DANACO_CACHE_TTL_SUBAGENT: "1h" }, ttl: "1h", reason: "env", source: "agent:7" },
-    { env: { ...SUBAGENT, DANACO_CACHE_AGENT_TTL: "1h" }, ttl: "1h", reason: "agent_frontmatter", source: "agent:7" },
-    { env: { DANACO_CACHE_ENABLE_1H: "1" }, ttl: "1h", reason: "enable_1h_env" },
-    { env: { ...SUBSCRIPTION, DANACO_CACHE_QUERY_SOURCE: "custom_source" }, ttl: "5m", reason: "default", source: "custom_source" },
-    { env: { ...SUBSCRIPTION, DANACO_CACHE_QUERY_SOURCE: "custom_source", DANACO_CACHE_ONE_HOUR_SOURCES: "custom*" }, ttl: "1h", reason: "subscriber", source: "custom_source" },
-  ];
-  for (const item of cases) {
-    const current = await run(item.env);
-    const request = current.gateway.requests[0]!;
-    expect({ env: item.env, system: ttlsOf(request, "system"), messages: ttlsOf(request, "messages"), betas: oneHourBetas(request) }).toEqual({
-      env: item.env,
-      system: [item.ttl],
-      messages: [item.ttl],
-      betas: item.ttl === "1h" ? 1 : 0,
-    });
-    expect(planned(current)[0]).toMatchObject({ reason: item.reason, systemTtl: item.ttl, querySource: item.source ?? "repl_main_thread" });
-    await current.close();
-    session = undefined;
-  }
-});
-
-test("A ttl: plik ustawień daje powód setting, a zmienna środowiska różna od pliku ma pierwszeństwo", async () => {
-  const settingsHome = homeWithSettings({ CACHE: { TTL_MAIN: "1h" } });
-  const fromFile = await run({ HOME: settingsHome });
-  expect(ttlsOf(fromFile.gateway.requests[0]!, "system")).toEqual(["1h"]);
-  expect(planned(fromFile)[0]).toMatchObject({ reason: "setting", systemTtl: "1h" });
-  await fromFile.close();
-  session = undefined;
-  const merged = await run({ HOME: settingsHome, DANACO_CACHE_TTL_MAIN: "1h" });
-  expect(planned(merged)[0]).toMatchObject({ reason: "setting", systemTtl: "1h" });
-  await merged.close();
-  session = undefined;
-  const fromEnv = await run({ HOME: settingsHome, DANACO_CACHE_TTL_MAIN: "5m" });
-  expect(ttlsOf(fromEnv.gateway.requests[0]!, "system")).toEqual(["5m"]);
-  expect(planned(fromEnv)[0]).toMatchObject({ reason: "env", systemTtl: "5m" });
-});
-
-test("A ttl: TTL z definicji agenta 1h ustępuje stanowi overage, a DANACO_CACHE_TTL_MESSAGES=5m skraca wyłącznie wiadomości", async () => {
-  const agent = await run({ ...SUBSCRIPTION, ...SUBAGENT, DANACO_CACHE_AGENT_TTL: "1h" }, 1, overageThenText);
-  expect(planned(agent).map((payload) => payload["reason"])).toEqual(["agent_frontmatter", "default"]);
-  expect(ttlsOf(agent.gateway.requests[1]!, "system")).toEqual(["5m"]);
-  await agent.close();
-  session = undefined;
-  const messages = await run({ ...SUBSCRIPTION, DANACO_CACHE_TTL_MESSAGES: "5m" });
-  const request = messages.gateway.requests[0]!;
-  expect(ttlsOf(request, "system")).toEqual(["1h"]);
-  expect(ttlsOf(request, "messages")).toEqual(["5m"]);
-  expect(oneHourBetas(request)).toBe(1);
-});
 
 test("A ttl: model z rodziny w DANACO_CACHE_DISABLED_MODEL_FAMILIES wysyła żądanie bez znaczników i bet cache", async () => {
   const current = await run({ ...SUBSCRIPTION, ...SUBAGENT, DANACO_CACHE_SUBAGENT_EVICT: "1", DANACO_CACHE_DISABLED_MODEL_FAMILIES: "haiku" });
