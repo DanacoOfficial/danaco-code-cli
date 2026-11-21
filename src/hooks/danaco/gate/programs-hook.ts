@@ -246,7 +246,7 @@ function storeState(deps: GateDeps, session: unknown, state: ProgramsState): voi
   renameSync(temporary, target);
 }
 
-/** Rejestr katalogu: polecenie → skill oraz polecenia ze skillem opcjonalnym i wymaganym. */
+/** Rejestr katalogu: skill przypisany do polecenia oraz polecenia ze skillem opcjonalnym i wymaganym. */
 interface ProgramsRegistry {
   skille: Map<string, { command: unknown; skill: unknown }>;
   opcjonalne: PySet;

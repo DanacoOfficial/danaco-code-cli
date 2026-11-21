@@ -168,7 +168,7 @@ interface ContextManagement {
   edits: ContextEdit[];
 }
 
-/** Ustawienia odpowiedzi; `format` opisuje wymuszony format odpowiedzi (np. schemat JSON). */
+/** Ustawienia odpowiedzi; `format` opisuje wymuszony format odpowiedzi (na przykład schemat JSON). */
 interface OutputConfig {
   format?: Record<string, unknown>;
   [key: string]: unknown;

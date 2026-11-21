@@ -21,7 +21,7 @@ import { foldCode, inspectCode } from "./embedded.ts";
 /** Polecenie czekające albo polecenie, którego nazwy programu nie da się ustalić statycznie. */
 interface WaitingFinding {
   kind: "waiting" | "unresolved";
-  /** Krótka nazwa przyczyny, np. `sleep`, `pętla odpytująca`. */
+  /** Krótka nazwa przyczyny, na przykład `sleep`, `pętla odpytująca`. */
   name: string;
   fragment: string;
 }

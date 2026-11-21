@@ -252,7 +252,7 @@ function summary(result: LoopResult): string {
  * Zwraca odbiorcę widoków sesji, który wypisuje przyciemniony tekst komunikatów hooków (banery
  * dla Danaco Official), pamięci (zapisane wpisy, instrukcje ponad limitem) i wyboru stylu odpowiedzi
  * (nieznana nazwa stylu z powrotem do stylu domyślnego) na wyjście błędów, bo
- * standardowe wyjście niesie odpowiedź modelu; pozostałe widoki, np. postęp narzędzi, są pomijane.
+ * standardowe wyjście niesie odpowiedź modelu; pozostałe widoki, na przykład postęp narzędzi, są pomijane.
  */
 function hookNotices(tty: boolean): (view: ViewModel) => void {
   const color = palette(tty);

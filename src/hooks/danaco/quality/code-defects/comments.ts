@@ -42,7 +42,7 @@ interface ScanResult {
   code: string;
 }
 
-// --- Stałe rozpoznania ---
+// Ta sekcja zawiera stałe rozpoznania komentarzy.
 /** Znaki, po których ukośnik zaczyna wyrażenie regularne, a nie dzielenie. */
 const REGEX_PRECEDERS = /(?:^|[(,=:[!&|?{};])$/;
 
@@ -55,7 +55,7 @@ const TAIL_LENGTH = 24;
 /** Wiersz sygnatury funkcji albo klasy Pythona kończący się dwukropkiem. */
 const PYTHON_BLOCK_START = /:\s*(?:#.*)?$/;
 
-// --- Pomocnicze ---
+// Ta sekcja zawiera funkcje pomocnicze.
 function blank(segment: string): string {
   return segment.replace(/[^\n]/g, " ");
 }
@@ -107,7 +107,7 @@ function regexEnd(text: string, start: number): number {
   return -1;
 }
 
-// --- Skaner stylu slash ---
+// Ta sekcja zawiera skaner komentarzy zapisanych ukośnikami.
 /** Wiersz komentarza liniowego zebrany w trakcie skanu, przed scaleniem w bloki. */
 interface RawLineComment {
   line: number;
@@ -216,7 +216,7 @@ function scanSlash(text: string): ScanResult {
   return { comments, masked: masked.join(""), code: code.join("") };
 }
 
-// --- Skaner stylu hash ---
+// Ta sekcja zawiera skaner komentarzy zapisanych znakiem `#`.
 /** Zwraca początek ciągu potrójnego cudzysłowu na pozycji albo pusty napis. */
 function tripleAt(text: string, index: number): string {
   const three = text.slice(index, index + 3);
@@ -295,7 +295,7 @@ function scanHash(text: string): ScanResult {
   return { comments, masked: masked.join(""), code: code.join("") };
 }
 
-// --- Punkt wejścia ---
+// Ta sekcja zawiera punkt wejścia modułu.
 /** Skanuje źródło w podanym stylu komentarzy. */
 function scanSource(text: string, style: SourceStyle): ScanResult {
   return style === "slash" ? scanSlash(text) : scanHash(text);

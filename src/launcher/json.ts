@@ -113,7 +113,7 @@ function pyEqual(left: unknown, right: unknown): boolean {
   return scalar(left) === scalar(right);
 }
 
-// --- Odczyt JSON z odrzuceniem powtórzonych kluczy ---
+// Ta sekcja zawiera odczyt JSON z odrzuceniem powtórzonych kluczy.
 class StrictParser {
   private index = 0;
 
@@ -234,7 +234,7 @@ function parseJson(text: string | Uint8Array, label: string): Json {
   }
 }
 
-// --- Podzbiór JSON Schema draft 2020-12 ---
+// Ta sekcja zawiera obsługę podzbioru JSON Schema w wersji draft 2020-12.
 /** Węzeł schematu w obsługiwanym podzbiorze standardu JSON Schema. */
 type Schema = Record<string, unknown>;
 

@@ -54,7 +54,7 @@ interface RenderOptions {
   hidden?: number;
   moved?: boolean;
   quiet?: boolean;
-  /** Jednostka liczników wiersza sumy z odstępem na końcu (np. `słowa `); bez niej liczone są wiersze. */
+  /** Jednostka liczników wiersza sumy z odstępem na końcu (na przykład `słowa `); bez niej liczone są wiersze. */
   unit?: string;
 }
 

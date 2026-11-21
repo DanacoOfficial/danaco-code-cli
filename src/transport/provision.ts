@@ -114,14 +114,12 @@ async function missingPrograms(transport: ExecutionTransport, programs: string[]
  * Zapewnia obecność Code CLI na celu wykonania.
  *
  * Gdy cel dostarcza Code CLI we własnym zakresie (na przykład środowisko chmurowe z wbudowanym
- * programem), procedura pomija dostarczanie, weryfikuje odczyt wersji pod ścieżką wskazaną przez cel i
- * zwraca stan `bundled`. W przeciwnym razie procedura sprawdza, czy program odpowiada na odczyt wersji
- * pod docelową ścieżką; obecny program kończy pracę bez zmian. Gdy programu brakuje, gdy prowisjonowanie jest włączone i wskazano
- * lokalne źródło programu, procedura tworzy katalog instalacji, przenosi program zakodowany w Base64,
- * nadaje prawo wykonania i weryfikuje działanie przez ponowny odczyt wersji. Gdy transport dostarcza
- * poświadczenie dla zdalnego procesu (środowisko chmurowe), odczyty wersji programu otrzymują je
- * wyłącznie w środowisku procesu; poświadczenie nie występuje w argumentach, w strumieniu przenoszonego
- * programu ani w wyniku prowisjonowania.
+ * programem), procedura weryfikuje odczyt wersji pod ścieżką wskazaną przez cel i zwraca stan `bundled`.
+ * W przeciwnym razie procedura sprawdza odczyt wersji pod docelową ścieżką; obecny program kończy pracę
+ * bez zmian. Gdy programu brakuje, prowisjonowanie jest włączone i wskazano lokalne źródło programu,
+ * procedura tworzy katalog instalacji, przenosi program zakodowany w Base64, nadaje prawo wykonania
+ * i ponownie odczytuje wersję. Poświadczenie zdalnego procesu (środowisko chmurowe) trafia wyłącznie do
+ * środowiska procesu odczytu wersji, a nie do argumentów, strumienia przenoszonego programu ani wyniku.
  *
  * @param transport Abstrakcja wykonania kierująca pracę na cel.
  * @param settings Konfiguracja prowisjonowania wyznaczająca katalog instalacji, nazwę programu,

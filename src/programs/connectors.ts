@@ -443,7 +443,7 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
     servers.push({ name, kind: spec.kind, status: "connected", ...(spec.kind === "proxy" || spec.kind === "http" || spec.kind === "streamable-http" ? { detail: spec.url } : {}) });
   };
 
-  // Wyjątek z jednego serwera sieciowego (np. uszkodzona odpowiedź `initialize`) trafia do wykazu
+  // Wyjątek z jednego serwera sieciowego (na przykład uszkodzona odpowiedź `initialize`) trafia do wykazu
   // błędów, a jego klient jest zamykany; pozostałe serwery łączą się dalej.
   const failNetwork = (name: string, kind: string, error: unknown): void => {
     const message = error instanceof Error ? error.message : String(error);

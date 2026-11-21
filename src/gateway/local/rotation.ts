@@ -28,7 +28,7 @@ import { isoTime, systemEvent } from "./log.ts";
 import type { AccountPool, RequestRole } from "./pool.ts";
 import { aliasResponseStream, providerError, requestModel, requestShape, rewriteModelInPlace } from "./request-info.ts";
 
-/** Przedrostki aliasu modelu: klient → dostawca (tłumaczenie tylko na wyjściu do upstreamu). */
+/** Przedrostki aliasu modelu: przedrostek klienta i odpowiadający mu przedrostek dostawcy, zamieniany wyłącznie w żądaniu do dostawcy. */
 interface ModelAlias {
   clientPrefix: string;
   upstreamPrefix: string;

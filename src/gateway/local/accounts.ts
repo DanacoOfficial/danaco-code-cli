@@ -308,7 +308,7 @@ class AccountRegistry {
   }
 
   /**
-   * Dołącza konto tymczasowe (np. token albo klucz ze środowiska), które nie trafia do pliku
+   * Dołącza konto tymczasowe (na przykład token albo klucz ze środowiska), które nie trafia do pliku
    * stanu. Konto tymczasowe jest kontem domyślnym grup bez jawnie ustawionego konta.
    */
   attachTransient(descriptor: AccountDescriptor, credential: AccountCredential): void {

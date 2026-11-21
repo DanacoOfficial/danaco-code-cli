@@ -126,7 +126,7 @@ function trustedRoots(env: EnvSource): readonly string[] {
 }
 
 /**
- * Pary `ścieżka` → skrót treści z konfiguracji (`DANACO_RULES_TRUSTED_CONTENT`: `ścieżka=skrót`,
+ * Pary ścieżki i skrótu treści z konfiguracji (`DANACO_RULES_TRUSTED_CONTENT`: `ścieżka=skrót`,
  * rozdzielone przecinkami).
  */
 function trustedContentFromEnv(env: EnvSource): Record<string, string> {

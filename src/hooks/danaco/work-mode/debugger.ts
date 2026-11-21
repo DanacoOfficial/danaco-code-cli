@@ -708,7 +708,7 @@ function threadQuestions(deps: DebuggerDeps, store: DebugStateStore, session: st
         continue;
       }
     } catch {
-      // wątek pytań nie zatrzymuje debugowania
+      // Wątek pytań nie zatrzymuje debugowania.
     }
     wait(pyNumber(config["odpytywanie_s"]));
   }

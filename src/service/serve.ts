@@ -59,7 +59,7 @@ async function serveOverSocket(
   try {
     rmSync(path, { force: true });
   } catch {
-    // brak pliku gniazda jest stanem oczekiwanym
+    // Brak pliku gniazda jest stanem oczekiwanym.
   }
   const server = createServer();
   await new Promise<void>((resolve, reject) => {
@@ -80,7 +80,7 @@ async function serveOverSocket(
     try {
       rmSync(path, { force: true });
     } catch {
-      // gniazdo mogło już zniknąć
+      // Gniazdo mogło już zniknąć.
     }
   }
 }

@@ -281,7 +281,7 @@ const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   ".gradle", ".sbt",
 ]);
 
-/** Brak rozszerzenia (np. LICENSE) jest traktowany jak plik tekstowy. */
+/** Brak rozszerzenia (na przykład LICENSE) jest traktowany jak plik tekstowy. */
 function isTextLike(path: string): boolean {
   const ext = extname(path).toLowerCase();
   return ext === "" || TEXT_EXTENSIONS.has(ext);

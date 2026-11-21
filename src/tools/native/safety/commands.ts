@@ -62,7 +62,7 @@ type Detect = (invocation: Invocation, options: InspectOptions) => string[] | De
 
 /** Dane do oceny skutków spoza treści polecenia. */
 interface InspectOptions extends AnalysisOptions {
-  /** Aliasy git z konfiguracji repozytorium i konta (`nazwa` → treść); bez nich polecenie podrzędne spoza listy wbudowanych jest oceniane jako nieznane. */
+  /** Aliasy git z konfiguracji repozytorium i konta (treść aliasu przypisana do jego nazwy); bez nich polecenie podrzędne spoza listy wbudowanych jest oceniane jako nieznane. */
   gitAliases?: Readonly<Record<string, string>>;
 }
 

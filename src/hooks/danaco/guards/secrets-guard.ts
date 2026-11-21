@@ -201,7 +201,7 @@ const PREVIEWS: ReadonlySet<string> = new Set([
   "xxd", "hexdump", "od", "base64", "zcat", "zless", "column", "jq", "yq",
   "sort", "uniq", "paste", "diff", "rev", "fold", "pr", "expand", "iconv", "awk", "gawk", "mawk",
 ]);
-/** Program awk wypisujący tylko nazwy (pierwsze pole), np. `awk -F= '{print $1}' plik.env`. */
+/** Program awk wypisujący tylko nazwy (pierwsze pole), na przykład `awk -F= '{print $1}' plik.env`. */
 const AWK_NAMES_ONLY = pyRe(String.raw`^\s*(/[^/]*/\s*)?\{\s*print\s+\$1\s*;?\s*\}\s*$`);
 /** Wyszukiwarki: wypisują pasujące wiersze, więc sekret wycieka, gdy wzorzec go dotyczy. */
 const SEARCHERS: ReadonlySet<string> = new Set(["grep", "egrep", "fgrep", "rg", "ag"]);
@@ -450,8 +450,8 @@ interface ParsedSearch {
 }
 
 /**
- * grep/rg: wzorce (pierwszy argument albo `-e`), pliki (reszta) i flagi (`-c`, `-v`, `--count`
- * …).
+ * Rozbiór polecenia grep albo rg: wzorce (pierwszy argument albo `-e`), pliki (pozostałe argumenty) i flagi
+ * (`-c`, `-v`, `--count` i podobne).
  */
 function parseSearch(args: string[]): ParsedSearch {
   const patterns: string[] = [];

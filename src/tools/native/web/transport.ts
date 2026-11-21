@@ -115,8 +115,8 @@ function chainHeaders(cfg: FetchConfig, custom: Record<string, string>, conditio
 }
 
 /**
- * Dekoder strumieniowy dla Content-Encoding; `undefined` dla treści bez kompresji; nieznane →
- * binary.
+ * Dekoder strumieniowy dla Content-Encoding; `undefined` dla treści bez kompresji, a dla kodowania nieznanego
+ * błąd `binary`.
  */
 function decoder(encoding: string): zlib.Gunzip | zlib.Inflate | undefined {
   const name = encoding.trim().toLowerCase();

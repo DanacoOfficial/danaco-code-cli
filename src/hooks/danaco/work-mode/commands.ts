@@ -27,8 +27,8 @@ const SPACE = PYTHON_SPACE_CLASS;
 const WORD = PYTHON_WORD_CLASS;
 
 /**
- * Nazwa polecenia agenta głównego -> nazwa polecenia podagentów i agentów w tle
- * (`danaco-subagent-*`).
+ * Nazwa polecenia podagentów i agentów w tle (`danaco-subagent-*`) odpowiadająca nazwie polecenia
+ * agenta głównego.
  */
 function agentCommandName(name: string): string {
   const cut = name.lastIndexOf("-");
@@ -45,7 +45,7 @@ const AGENT_KINDS: Readonly<Record<string, string>> = {
   praca: "agent-praca", start: "agent-start", czytanie: "agent-czytanie", blok: "agent-blok", wszystko: "agent-wszystko",
 };
 
-/** Zbiory akcji poleceń stałych (identyfikator -> akcja). */
+/** Zbiory akcji poleceń stałych: akcja przypisana do identyfikatora. */
 const VIEWS: Readonly<Record<string, Action>> = {
   status: ["widok", "tryb"], "session-journal": ["widok", "dziennik"], "session-info": ["widok", "sesja-id"], "session-all": ["widok", "sesje"],
   report: ["widok", "raport"], "report-cost": ["widok", "koszt"], "report-accounts": ["widok", "konta"], "session-active": ["widok", "sesje-aktywne"],
