@@ -39,7 +39,6 @@ interface DanacoHookEntry {
 
 /** Programy hooków chronione niezależnie od zdarzenia; panel nie pozwala ich zmienić. */
 const PROTECTED_PROGRAMS: ReadonlySet<string> = new Set([
-  "dcc_guard_hook",
   "dcc_lang_policy_hook",
   "dcc_session_postwrite_hook",
   "dcc_programs_hook",
@@ -73,7 +72,6 @@ const READ_TOOLS =
 
 /** Katalog rejestracji hooków Danaco, wygenerowany z konfiguracji zarządzanej serwera. */
 const DANACO_HOOKS: readonly DanacoHookEntry[] = [
-  { event: "PreToolUse", program: "dcc_guard_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Guards deletion, writes to configuration, secrets, the system disk and the CronCreate gate." },
   { event: "PreToolUse", program: "dcc_work_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Enforces the work modes and locks set by Danaco Official." },
   { event: "PreToolUse", program: "dcc_session_postwrite_hook", argument: "before", matcher: "*", timeoutMs: 10000, protected: true, purpose: "Naming repair mode: until the file is fixed only read tools and writing the named file are allowed." },
   { event: "PreToolUse", program: "dcc_programs_hook", argument: "before", matcher: PROGRAM_USE_TOOLS, timeoutMs: 10000, protected: true, purpose: "Requires reading the description of a Danaco program before it is used." },
@@ -88,7 +86,6 @@ const DANACO_HOOKS: readonly DanacoHookEntry[] = [
   { event: "SubagentStart", program: "dcc_lang_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "Polish language requirement for subagents." },
   { event: "SubagentStart", program: "dcc_session_hook", argument: "SubagentStart", matcher: "", timeoutMs: 30000, protected: true, purpose: "Session directories and session takeover when a subagent starts." },
   { event: "SubagentStart", program: "dcc_secrets_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "List of available keys without values for subagents." },
-  { event: "UserPromptSubmit", program: "dcc_guard_hook", argument: "prompt", matcher: null, timeoutMs: 40000, protected: true, purpose: "Danaco Official password commands and the authenticated session context." },
   { event: "UserPromptSubmit", program: "dcc_session_hook", argument: "UserPromptSubmit", matcher: null, timeoutMs: 30000, protected: true },
   { event: "UserPromptSubmit", program: "dcc_work_hook", argument: "prompt", matcher: null, timeoutMs: 45000, protected: true, purpose: "Work mode and lock commands of Danaco Official." },
   { event: "Stop", program: "dcc_request_agent", matcher: null, timeoutMs: 10000, protected: false },

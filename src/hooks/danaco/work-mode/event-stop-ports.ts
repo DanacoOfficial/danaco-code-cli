@@ -29,7 +29,7 @@ interface EvidenceStopPort {
   pointsToCheck(evidence: PyDict): PyDict[];
   loadPlanFile(path: string): PyDict[];
   refreshExplanations(evidence: PyDict): void;
-  checkPoints(store: Store, session: string, snapshot: PyDict, points: PyDict[], cwd: string, guard: (command: string) => string | null): [Map<number, EvidenceResult>, PyDict];
+  checkPoints(store: Store, session: string, snapshot: PyDict, points: PyDict[], cwd: string): [Map<number, EvidenceResult>, PyDict];
   applyVerdicts(evidence: PyDict, points: PyDict[], answer: PyDict, config: PyDict): string[];
   everythingFinished(evidence: PyDict): boolean;
   table(evidence: PyDict): string;
@@ -82,7 +82,6 @@ interface StopPorts {
   readonly verifier: VerifierStopPort;
   readonly process: ProcessStopPort;
   readonly decisions: DecisionsStopPort;
-  hardRules(tool: string, input: PyDict, cwd: string, shell: string | null): [string, string] | null;
   isSubagent(): boolean;
   processSupervisor(): boolean;
   sessionStateRequesting(): [Store, string] | null;
@@ -96,7 +95,6 @@ interface StopPorts {
   extraText(key: string, session: string): string;
   headerQueue(): string;
   withNotices(store: Store, session: string, pair: [string, string]): [string, string];
-  notificationAboutPassword(event: PyDict, store: Store, session: string): string;
   forSubagents(text: string): string;
   hierarchySafely(): string;
   markerRoleSafely(session: string, event: PyDict): string;

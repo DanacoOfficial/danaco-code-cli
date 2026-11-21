@@ -17,7 +17,7 @@ import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { readGroup } from "../../../config/index.ts";
 import { dataHome } from "../../../config/platform.ts";
-import { serverRootOf } from "../guards/host-slots.ts";
+import { serverRootOf } from "../host-slots.ts";
 import { isDict, pyStr, pyTruthy } from "../gate/python.ts";
 import { PythonRegexError } from "../python-regex.ts";
 import { globPaths } from "./rules-text.ts";
@@ -69,7 +69,7 @@ function attempt(deps: HookRulesDeps, data: PyDict): PyDict {
   const reasonList: PyDict[] = reasons.map(reasonDict);
   let isReleased = false;
   if (hits) {
-    const [releasedNow, description, more] = released(deps, rule, facts, {}, null);
+    const [releasedNow, description, more] = released(deps, rule, facts, {});
     isReleased = releasedNow;
     for (const item of pyTruthy(rule["release"]) ? listOf(rule["release"]) : []) {
       if (isDict(item) && (item as PyDict)["type"] === "command") more.push(route(deps, "work_mode.hook_rules.command_release", { command: pyStr((item as PyDict)["command"]) }));

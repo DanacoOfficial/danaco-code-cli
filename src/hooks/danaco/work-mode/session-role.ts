@@ -1,8 +1,8 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // Danaco Code — moduł work-mode/session-role.
 //
-// Odpowiedzialność: moduł ustala rolę rozmówcy na podstawie konta sesji, obsługuje uwierzytelnienie
-// oraz warunki dołączania znacznika roli, rozpoznając pochodzenie tury. Błędy odczytu plików i danych
+// Odpowiedzialność: moduł ustala rolę rozmówcy na podstawie konta sesji oraz obsługuje
+// warunki dołączania znacznika roli, rozpoznając pochodzenie tury. Błędy odczytu plików i danych
 // JSON są obsługiwane wewnątrz poszczególnych operacji.
 //
 // Zależności: biblioteka standardowa node:fs, moduł config (grupy zmiennych), moduły python-format,
@@ -30,7 +30,6 @@ const MARKER_RULES = defineGroup("ROLE_MARKER_RULES_ENABLED", {});
 const ROLE_MARKER = defineGroup("ROLE_MARKER", {
   ORIGIN_KINDS: { kind: "optional" },
   ORIGIN_UNKNOWN: { kind: "optional" },
-  FORK_AUTH_INHERIT: { kind: "optional" },
 });
 
 /** Konta sesji deweloperskich z kodu. */
@@ -74,13 +73,6 @@ interface MarkerDecision {
 interface SessionMarkers {
   readonly MODE_MARKER: string;
   decision(): MarkerDecision | null;
-  unlockedByMarker(decision: MarkerDecision): boolean;
-}
-
-/** Odblokowanie hasłem (moduł `password`). */
-interface PasswordChecks {
-  unlockedFlag(sessionId: string): boolean;
-  unlockedByParent(): boolean;
 }
 
 /** Pochodzenie tury z transkryptu (moduł `transcript`). */
@@ -95,7 +87,6 @@ interface SessionRoleDeps {
   readonly configFile: string;
   readonly peerPrefix: string;
   readonly markers: SessionMarkers | null;
-  readonly password: PasswordChecks | null;
   readonly transcript: TranscriptOrigin | null;
   readonly uidAccount: () => string;
 }
@@ -106,7 +97,7 @@ function switchValue(value: string | undefined, fallback: boolean): boolean {
   return text === "1" ? true : text === "0" ? false : fallback;
 }
 
-/** Rola, konto sesji i uwierzytelnienie rozmówcy. */
+/** Klasa ustala rolę i konto sesji oraz znacznik roli rozmówcy. */
 class SessionRole {
   readonly #deps: SessionRoleDeps;
   readonly #peer: RegExp;
@@ -189,11 +180,6 @@ class SessionRole {
     return ORIGIN_UNKNOWN_CHOICES.includes(text) && text !== "" ? text : "human";
   }
 
-  /** Czy fork sesji uwierzytelnionej dziedziczy uwierzytelnienie. */
-  forkAuthInherit(env: EnvSource = this.#deps.env): boolean {
-    return this.rulesEnabled(env) && switchValue(readGroup(ROLE_MARKER, env).FORK_AUTH_INHERIT, true);
-  }
-
   /** Pochodzenie tury z transkryptu po `prompt_id`; null bez modułu albo przy błędzie. */
   transcriptOrigin(event: PyDict): string | null {
     try {
@@ -260,27 +246,6 @@ class SessionRole {
     return "";
   }
 
-  /**
-   * Uwierzytelnienie `/auth`: plik odblokowania, sesja nadrzędna, rodzic forka albo znacznik
-   * zakresu.
-   */
-  passwordAuthenticated(sessionId: string, event?: PyDict | null): boolean {
-    const { markers, password } = this.#deps;
-    if (markers === null) return false;
-    try {
-      if (password === null) return false;
-      if (password.unlockedFlag(sessionId) || password.unlockedByParent()) return true;
-      if (event && pyTruthy(event) && this.forkAuthInherit()) {
-        const parent = this.forkParent(pyStr(pyTruthy(event["transcript_path"]) ? event["transcript_path"] : ""), sessionId);
-        if (parent && password.unlockedFlag(parent)) return true;
-      }
-      const decision = this.markersDecision();
-      return decision !== null && markers.unlockedByMarker(decision);
-    } catch {
-      return false;
-    }
-  }
-
   /** Znacznik roli z konta sesji; pusty napis dla tury spoza dozwolonego pochodzenia. */
   roleMarker(sessionId: string, event?: PyDict | null): string {
     const name = event && Object.hasOwn(event, "hook_event_name") ? event["hook_event_name"] : "UserPromptSubmit";
@@ -290,13 +255,12 @@ class SessionRole {
       return routeNotice(this.#deps.notice, "work_mode.role.user", { account: account || "nieznane" });
     }
     const lines = [routeNotice(this.#deps.notice, "work_mode.role.developer", { account })];
-    if (this.passwordAuthenticated(sessionId, event)) lines.push(routeNotice(this.#deps.notice, "work_mode.role.password_full"));
     return lines.join("\n");
   }
 }
 
 export { MARKER_RULES, ROLE_MARKER, DEVELOPER_ACCOUNTS, DEVELOPER, USER, ORIGIN_KINDS, ORIGIN_UNKNOWN, PEER, SessionRole };
-export type { MarkerDecision, SessionMarkers, PasswordChecks, TranscriptOrigin, SessionRoleDeps };
+export type { MarkerDecision, SessionMarkers, TranscriptOrigin, SessionRoleDeps };
 
 // Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe; wykorzystanie i redystrybucja wyłącznie na podstawie odrębnej licencji.

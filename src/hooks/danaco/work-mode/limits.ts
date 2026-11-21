@@ -14,7 +14,7 @@
 import { mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
-import { sessionsRoot } from "../guards/host-slots.ts";
+import { sessionsRoot } from "../host-slots.ts";
 import type { Clock } from "../../../shared/clock.ts";
 import { compareCodePoints } from "../../../shared/python-json.ts";
 import { isDict, pyStr, pyTruthy, readTextReplacing } from "../gate/python.ts";

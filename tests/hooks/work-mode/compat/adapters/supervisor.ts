@@ -16,7 +16,7 @@ import { danacoMessages } from "../../../../../src/hooks/danaco/messages-source.
 import { routeNotice } from "../../../../../src/hooks/danaco/work-mode/notice.ts";
 import { PythonRuntimeError } from "../../../../../src/hooks/danaco/work-mode/python-errors.ts";
 import { isOsError, osErrorName } from "../../../../../src/hooks/danaco/work-mode/python-io.ts";
-import { pythonErrorText } from "../../../../../src/hooks/danaco/guards/python-os.ts";
+import { pythonErrorText } from "../../../../../src/hooks/danaco/python-os.ts";
 import { flockFileLock } from "../../../../../src/shared/file-lock.ts";
 import { testsInCommand } from "../../../../../src/hooks/danaco/quality/single-test.ts";
 

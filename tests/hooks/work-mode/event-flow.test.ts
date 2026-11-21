@@ -102,7 +102,6 @@ async function execute(scenario: Scenario): Promise<string> {
     const state = deepCopy(scenario.state);
     const store = new FakeStore(state);
     const official = (key: string, group: string, values: Record<string, string | number>): string => `OFF:${key}|${group}|${params(values)}`;
-    const password = /^\s*(?:\/|<command-name>\s*\/)(?:[\p{L}\p{N}_.-]+:)?(?:has[łl]o|auth(?![\p{L}\p{N}_]))/iu;
     const prompt: PromptPort = {
       report: (_state, sessionId, argument, transcript, cwd, _store, unread, agentsDirectory) => `RAP:${sessionId}:${argument}:${transcript}:${cwd}:${1 + (unread > 0 ? 1 : 0) + unread}:${agentsDirectory}`,
       costText: (transcript, agentsDirectory) => `COST:${transcript}:${agentsDirectory}`,
@@ -123,8 +122,6 @@ async function execute(scenario: Scenario): Promise<string> {
       writeCostReport: () => (scenario.costpath ? "/rep.md" : ""),
       handleSubagentPrompt: () => (fcalls.push(["subagent"]), 7),
       markerRole: (sessionId) => "ROLE:" + sessionId,
-      isPasswordMessage: (text) => password.test(text.replace(/[\u200b-\u200f\u2060\ufeff]/gu, "")),
-      passwordNotification: (_event, _store, session) => void fcalls.push(["pw", session]),
       armSupervisor: (_event, session) => void calls.push(["armN", session]),
       armDebugger: (_event, session) => void calls.push(["armD", session]),
       initQueue: (_event, session) => void calls.push(["queue", session]),

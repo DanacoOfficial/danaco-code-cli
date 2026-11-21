@@ -14,7 +14,7 @@ import { danacoMessages } from "../../../../../src/hooks/danaco/messages-source.
 import { routeNotice } from "../../../../../src/hooks/danaco/work-mode/notice.ts";
 import { pythonDumps } from "../../../../../src/hooks/danaco/work-mode/python-value.ts";
 import { isOsError, osErrorName } from "../../../../../src/hooks/danaco/work-mode/python-io.ts";
-import { pythonErrorText } from "../../../../../src/hooks/danaco/guards/python-os.ts";
+import { pythonErrorText } from "../../../../../src/hooks/danaco/python-os.ts";
 
 export const errorName = (error: Error) => (isOsError(error) ? osErrorName(error) : error.name);
 export const errorText = (error: Error) => pythonErrorText(error);

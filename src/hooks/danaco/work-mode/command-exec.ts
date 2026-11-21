@@ -18,7 +18,7 @@ import { join } from "node:path";
 import type { EnvSource } from "../../../config/index.ts";
 import type { Clock } from "../../../shared/clock.ts";
 import { compareCodePoints } from "../../../shared/python-json.ts";
-import { PythonTypeError, pythonErrorText } from "../guards/python-os.ts";
+import { PythonTypeError, pythonErrorText } from "../python-os.ts";
 import { PYTHON_WORD_CLASS, pythonSplit, pythonStrip } from "../python-format.ts";
 import { EXEC, HUBS } from "./exec-table.ts";
 import type { ExecSpec } from "./exec-table.ts";
@@ -30,13 +30,13 @@ import { dictStrict, isValueError, pyStrOf, subscript } from "./python-string-op
 import { PythonFloat, isPyDict, parsePythonJson, pyNumber, pyStr, pyTruthy, pythonDumps } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 import { teraz } from "./state.ts";
-import { programsPath } from "../guards/host-slots.ts";
+import { programsPath } from "../host-slots.ts";
 
 const CONFIRM: readonly string[] = ["--tak", "potwierdzam"];
 const OUTPUT_LIMIT = 6000;
 const MACHINES: readonly string[] = ["windows", "android", "linux", "design-studio"];
 const AGENT_TASK_MIN = 20;
-const SOURCES: readonly string[] = ["sesja", "hook", "guard", "system", "audit"];
+const SOURCES: readonly string[] = ["sesja", "hook", "system", "audit"];
 
 /** Wynik uruchomionego programu; `stdout` i `stderr` są już tekstem. */
 interface RunResult {
@@ -372,7 +372,6 @@ const viewLogShow: View = (spec, _id, args, ctx, deps) => {
     const rows = sessionLog(ctx, deps).filter((row) => row.includes("polecenie") || row.includes("odmow"));
     text = rows.slice(-count).join("\n") || "(brak wpisów audytowych)";
   } else if (source === "hook") text = journal(deps, ["danaco-work-hook", "danaco-session-hook", "dcc_work_hook"], count);
-  else if (source === "guard") text = journal(deps, ["danaco-guard-hook", "dcc_guard_hook"], count);
   else {
     const [code, out] = runProgram(deps, ["journalctl", "--no-pager", "-q", "-p", "warning", "-n", String(count)], 15);
     text = code === 0 && out ? out : "(brak wpisów albo brak uprawnień do dziennika systemowego)";

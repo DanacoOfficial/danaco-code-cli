@@ -5,7 +5,7 @@
 // zgodne z semantyką środowiska wykonawczego Python — przycinanie białych znaków, podział tekstu,
 // kodowanie i dekodowanie, porównywanie wartości oraz ich reprezentacje tekstowe.
 //
-// Zależności: moduł python-format, moduł guards/python-os (wyjątek typu) oraz moduły work-mode
+// Zależności: moduł python-format, moduł python-os (wyjątek typu) oraz moduły work-mode
 // python-io, python-errors i python-value.
 //
 // Autor: Danaco Official — Danaco Agent.
@@ -15,7 +15,7 @@
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS } from "../python-format.ts";
 import { PythonDecodeError } from "./python-io.ts";
 import { PythonAttributeError, PythonKeyError, isValueErrorKind } from "./python-errors.ts";
-import { PythonTypeError } from "../guards/python-os.ts";
+import { PythonTypeError } from "../python-os.ts";
 import { PythonJsonError, isPyDict, isPyNumber, parsePythonJson, pyNumber, pyStr, pyTruthy } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 

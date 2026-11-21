@@ -5,7 +5,7 @@
 import { isPyDict, pyFloat, pythonDumps } from "../../../src/hooks/danaco/work-mode/python-value.ts";
 import type { PyDict, PyValue } from "../../../src/hooks/danaco/work-mode/python-value.ts";
 import type { EventPorts, PromptPort } from "../../../src/hooks/danaco/work-mode/event-ports.ts";
-import { PythonValueError } from "../../../src/hooks/danaco/guards/python-os.ts";
+import { PythonValueError } from "../../../src/hooks/danaco/python-os.ts";
 
 class TeamError extends Error {
   override name = "TeamError";

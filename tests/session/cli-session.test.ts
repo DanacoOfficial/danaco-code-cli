@@ -664,7 +664,7 @@ describe("agents-identity", () => {
     const afterFork = await rebuilt(child, true);
     const resumed = await runCli(sandbox, ["--resume", child, "-p", "after the fork"]);
     const afterResume = await rebuilt(child, true);
-    const role = new SessionRole({ notice: { messages: danacoMessages(), modernize: (text: string) => text }, env: {}, configFile: "", peerPrefix: "", markers: null, password: null, transcript: null, uidAccount: () => "" });
+    const role = new SessionRole({ notice: { messages: danacoMessages(), modernize: (text: string) => text }, env: {}, configFile: "", peerPrefix: "", markers: null, transcript: null, uidAccount: () => "" });
 
     expect([forked.code, resumed.code]).toEqual([0, 0]);
     expect(first).toMatchObject({ type: IMAGE_EVENT, sessionId: child, payload: { parentSessionId: parent } });

@@ -23,7 +23,7 @@ import type { Clock } from "../../../shared/clock.ts";
 import type { HookMessages } from "../messages.ts";
 import type { MessageValues } from "../python-format.ts";
 import { pythonRegex } from "../python-regex.ts";
-import { hostPath } from "../guards/host-slots.ts";
+import { hostPath } from "../host-slots.ts";
 import { dataHome } from "../../../config/platform.ts";
 import { headCodePoints, isOsError } from "./python-io.ts";
 import { AttributeFailure } from "./state.ts";

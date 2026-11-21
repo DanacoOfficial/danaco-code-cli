@@ -3,19 +3,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy wykrywania profilu: jawna zmienna, auto-detekcja server/standalone, marker infrastruktury i
-// polityka degradacji guardów.
+// Testy wykrywania profilu: jawna zmienna, auto-detekcja server/standalone oraz marker infrastruktury.
 
 import { expect, test } from "bun:test";
-import { resolveProfile, profileMode, isStandalone, hasDanacoInfra, guardsEnforced } from "../../src/config/profile.ts";
+import { resolveProfile, profileMode, isStandalone, hasDanacoInfra } from "../../src/config/profile.ts";
 
 const never = () => false;
 const always = () => true;
 
-test("default profile is standalone with warn guards", () => {
+test("default profile is standalone", () => {
   const profile = resolveProfile({ env: {}, hostname: "laptop", exists: never });
   expect(profile.mode).toBe("standalone");
-  expect(profile.guardsMode).toBe("warn");
   expect(profile.hasDanacoInfra).toBe(false);
 });
 
@@ -31,16 +29,8 @@ test("auto server requires known host and infrastructure marker", () => {
   expect(profileMode({ env, hostname: "laptop", exists: always })).toBe("standalone");
 });
 
-test("guards mode follows profile but honours explicit override", () => {
-  const serverEnv = { DANACO_KNOWN_SERVERS: "nexus", DANACO_INFRA_MARKER: "/infra" };
-  expect(resolveProfile({ env: serverEnv, hostname: "nexus", exists: always }).guardsMode).toBe("enforce");
-  expect(resolveProfile({ env: { DANACO_GUARDS_MODE: "warn" }, hostname: "nexus", exists: always }).guardsMode).toBe("warn");
+test("standalone is detected for a host without the infrastructure marker", () => {
   expect(isStandalone({ env: {}, hostname: "laptop", exists: never })).toBe(true);
-});
-
-test("guardsEnforced reflects default and strict override", () => {
-  expect(guardsEnforced({ env: {}, hostname: "laptop", exists: never })).toBe(false);
-  expect(guardsEnforced({ env: { DANACO_CODE_CLI_GUARDS_STRICT: "true" }, hostname: "laptop", exists: never })).toBe(true);
 });
 
 test("hasDanacoInfra needs marker variable and present path", () => {

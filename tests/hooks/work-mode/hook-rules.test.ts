@@ -97,8 +97,6 @@ beforeAll(() => {
   const variants: Record<string, E.EvaluateOptions> = {
     main: {},
     agent: { agent: true },
-    unlocked: { unlocked: () => true },
-    locked: { unlocked: () => false },
     modes: { modes: { bash: true } },
   };
   for (const [name, options] of Object.entries(variants)) {
@@ -231,7 +229,7 @@ test("trial results for every sample rule and event match the original", () => {
   expect(actual.attempt_missing).toEqual(original.attempt_missing);
 });
 
-for (const name of ["main", "agent", "unlocked", "locked", "modes"]) {
+for (const name of ["main", "agent", "modes"]) {
   test(`evaluating all sample events in the ${name} variant gives the same decisions, journal and counters as the original`, () => {
     expect(comparable(actual.sequences[name])).toEqual(comparable(original.sequences[name]));
   });

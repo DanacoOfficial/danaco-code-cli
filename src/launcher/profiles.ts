@@ -20,7 +20,7 @@ import { join, sep } from "node:path";
 import type { EnvSource } from "../config/env.ts";
 import { dataHome, configHome } from "../config/platform.ts";
 import { isServerProfile, profileServer, resolveProfile } from "../config/profile.ts";
-import { serverRootOf } from "../hooks/danaco/guards/host-slots.ts";
+import { serverRootOf } from "../hooks/danaco/host-slots.ts";
 
 // Nazwy katalogów są częścią układu zapisywanego przez render, a nie progami.
 const STORE_NAME = "danaco-code-cli";

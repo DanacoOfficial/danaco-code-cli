@@ -18,7 +18,7 @@ import type { EnvSource } from "../../../config/index.ts";
 import { joinPath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
 import { baseName, compareText, fnmatch, pyRepr, pyStr, pyTypeName, splitExtension } from "../gate/python.ts";
-import { PythonValueError, pythonErrorText } from "../guards/python-os.ts";
+import { PythonValueError, pythonErrorText } from "../python-os.ts";
 import { configuration as evidenceConfiguration, extractJson } from "./evidence.ts";
 import { dictUpdate } from "./python-dict.ts";
 import { PythonAttributeError, PythonIndexError, PythonKeyError, PythonRuntimeError, isOsErrorKind, isValueErrorKind } from "./python-errors.ts";

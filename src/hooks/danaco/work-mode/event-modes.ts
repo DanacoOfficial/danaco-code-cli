@@ -5,7 +5,7 @@
 // wiadomości — obejmuje tryb odczytu, tryby agentów, rozstrzygnięcia dotyczące dowodów i spraw,
 // nadzór, debuger, zakres i limit oraz flagi agentów kontroli.
 //
-// Zależności: biblioteki standardowe node:fs i node:path, moduły guards/python-os i python-format
+// Zależności: biblioteki standardowe node:fs i node:path, moduły python-os i python-format
 // oraz moduły pomocnicze work-mode.
 //
 // Autor: Danaco Official — Danaco Agent.
@@ -14,7 +14,7 @@
 
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { PythonTypeError, pythonErrorText } from "../guards/python-os.ts";
+import { PythonTypeError, pythonErrorText } from "../python-os.ts";
 import { pythonSplit, pythonStrip } from "../python-format.ts";
 import { command as chatCommand, workStarted as chatWorkStarted, workStopped as chatWorkStopped } from "./chat-silence.ts";
 import type { EventContext } from "./event-ports.ts";

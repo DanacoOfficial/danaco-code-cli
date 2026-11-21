@@ -20,7 +20,7 @@ import { pythonRegex } from "../python-regex.ts";
 import { compareText, dirName, pyStr } from "../gate/python.ts";
 import { markerResult } from "./gateway-runner.ts";
 import { PythonRuntimeError, isValueErrorKind } from "./python-errors.ts";
-import { pythonErrorText } from "../guards/python-os.ts";
+import { pythonErrorText } from "../python-os.ts";
 import { decodeText, runProcess } from "./python-process.ts";
 import { formatFixed } from "./python-number.ts";
 import { headCodePoints } from "./python-io.ts";

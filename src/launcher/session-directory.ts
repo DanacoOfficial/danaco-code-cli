@@ -20,7 +20,7 @@ import type { EnvSource } from "../config/env.ts";
 import { envOptional } from "../config/env.ts";
 import { dataHome } from "../config/platform.ts";
 import { isServerProfile } from "../config/profile.ts";
-import { serverRootOf } from "../hooks/danaco/guards/host-slots.ts";
+import { serverRootOf } from "../hooks/danaco/host-slots.ts";
 
 const RUNTIME_DIRECTORY = "runtime";
 // Katalog sesji należy do grupy konta (bit setgid), a katalog `runtime` tylko do konta.

@@ -11,7 +11,7 @@ import { closeSync, mkdirSync, openSync, renameSync, writeSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import type { EnvSource } from "../../../config/index.ts";
 import { flockFileLock } from "../../../shared/file-lock.ts";
-import { programsPath } from "../guards/host-slots.ts";
+import { programsPath } from "../host-slots.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import type { HookMessages, HookOutput } from "../messages.ts";

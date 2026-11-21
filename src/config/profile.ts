@@ -5,8 +5,7 @@
 //
 // Moduł: config/profile.
 // Odpowiedzialność: Wykrywanie profilu uruchomienia: `standalone` (domyślny) kontra `server`. Rozstrzyga jawna zmienna
-//   DANACO_PROFILE, a bez niej auto-detekcja. Moduł dostarcza politykę degradacji guardów jako
-//   prymityw dla późniejszych fal i nie modyfikuje żadnego istniejącego guarda.
+//   DANACO_PROFILE, a bez niej auto-detekcja.
 // Zależności: moduły env; biblioteka standardowa (node:fs, node:os).
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -14,13 +13,11 @@
 
 import { existsSync } from "node:fs";
 import { hostname as osHostname } from "node:os";
-import { envBoolean, envList, envOptional } from "./env.ts";
+import { envList, envOptional } from "./env.ts";
 import type { EnvSource } from "./env.ts";
 
 /** Tryb profilu uruchomienia: `server` dla hosta z infrastrukturą serwerową albo `standalone`. */
 type ProfileMode = "server" | "standalone";
-/** Sposób obsługi guardów: `enforce` wymusza odmowę, a `warn` zastępuje ją ostrzeżeniem. */
-type GuardsMode = "enforce" | "warn";
 
 /**
  * Dane wejściowe wyznaczania profilu: środowisko, nazwa hosta oraz funkcja sprawdzająca
@@ -33,12 +30,11 @@ interface ProfileInput {
 }
 
 /**
- * Wynik wyznaczenia profilu: tryb, tryb guardów, lista znanych serwerów oraz informacja o
+ * Wynik wyznaczenia profilu: tryb, lista znanych serwerów oraz informacja o
  * obecności infrastruktury.
  */
 interface Profile {
   mode: ProfileMode;
-  guardsMode: GuardsMode;
   knownServers: string[];
   hasDanacoInfra: boolean;
 }
@@ -46,8 +42,6 @@ interface Profile {
 const PROFILE_VARIABLE = "DANACO_PROFILE";
 const KNOWN_SERVERS_VARIABLE = "DANACO_KNOWN_SERVERS";
 const INFRA_MARKER_VARIABLE = "DANACO_INFRA_MARKER";
-const GUARDS_MODE_VARIABLE = "DANACO_GUARDS_MODE";
-const GUARDS_STRICT_VARIABLE = "DANACO_CODE_CLI_GUARDS_STRICT";
 
 function resolveHostname(input: ProfileInput, env: EnvSource): string {
   return input.hostname ?? envOptional(env, "HOSTNAME") ?? osHostname();
@@ -73,13 +67,6 @@ function detectMode(input: ProfileInput, env: EnvSource, knownServers: string[],
   return infra && knownServers.includes(host) ? "server" : "standalone";
 }
 
-// Domyślnie `server` wymusza guardy, `standalone` degraduje je do ostrzeżenia.
-function detectGuardsMode(env: EnvSource, mode: ProfileMode): GuardsMode {
-  const declared = envOptional(env, GUARDS_MODE_VARIABLE)?.toLowerCase().trim();
-  if (declared === "enforce" || declared === "warn") return declared;
-  return mode === "server" ? "enforce" : "warn";
-}
-
 /**
  * Wyznacza profil uruchomienia na podstawie zmiennych środowiska, nazwy hosta i obecności
  * infrastruktury.
@@ -89,7 +76,7 @@ function resolveProfile(input: ProfileInput = {}): Profile {
   const knownServers = envList(env, KNOWN_SERVERS_VARIABLE, []);
   const infra = hasDanacoInfra(input);
   const mode = detectMode(input, env, knownServers, infra);
-  return { mode, guardsMode: detectGuardsMode(env, mode), knownServers, hasDanacoInfra: infra };
+  return { mode, knownServers, hasDanacoInfra: infra };
 }
 
 /** Zwraca sam tryb profilu uruchomienia wyznaczony przez `resolveProfile`. */
@@ -120,18 +107,8 @@ function profileServer(input: ProfileInput = {}): string | undefined {
   return known.includes(host) ? host : known[0];
 }
 
-/**
- * Rozstrzyga, czy guardy wymuszają odmowę: zmienna `DANACO_CODE_CLI_GUARDS_STRICT` ma
- * pierwszeństwo przed trybem guardów profilu.
- */
-function guardsEnforced(input: ProfileInput = {}): boolean {
-  const env = input.env ?? process.env;
-  const profile = resolveProfile(input);
-  return envBoolean(env, GUARDS_STRICT_VARIABLE, profile.guardsMode === "enforce");
-}
-
-export { resolveProfile, profileMode, isServerProfile, isStandalone, hasDanacoInfra, guardsEnforced, profileServer };
-export type { Profile, ProfileInput, ProfileMode, GuardsMode };
+export { resolveProfile, profileMode, isServerProfile, isStandalone, hasDanacoInfra, profileServer };
+export type { Profile, ProfileInput, ProfileMode };
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

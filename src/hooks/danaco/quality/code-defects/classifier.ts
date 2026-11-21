@@ -14,7 +14,7 @@ import type { EnvSource } from "../../../../config/index.ts";
 import { parsePartialJson } from "../../../../sdk/partial-json.ts";
 import type { StreamEvent } from "../../../../sdk/stream-events.ts";
 import type { HookMessages } from "../../messages.ts";
-import { hostPath } from "../../guards/host-slots.ts";
+import { hostPath } from "../../host-slots.ts";
 import { addedLines } from "./added.ts";
 import { detectCommitMessage, detectDefects } from "./detect.ts";
 import { commitMessagesFromCommand, proposedChange, sourceStyle } from "./extract.ts";

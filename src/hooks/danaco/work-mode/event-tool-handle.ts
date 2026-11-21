@@ -2,8 +2,7 @@
 // Danaco Code — moduł work-mode/event-tool-handle.
 //
 // Odpowiedzialność: moduł obsługuje zdarzenie poprzedzające użycie narzędzia dla agenta głównego i
-// agentów podrzędnych — przenosi wywołania w tło, podpowiada o dużym wyniku oraz powiadamia o
-// odblokowaniu hasłem.
+// agentów podrzędnych — przenosi wywołania w tło oraz podpowiada o dużym wyniku.
 //
 // Zależności: biblioteka standardowa node:fs, moduł config, moduły messages, python-format i
 // python-path oraz moduły pomocnicze work-mode.
@@ -23,26 +22,24 @@ import type { ToolDeps, Verdict } from "./event-tool-ports.ts";
 import { relatedFromState } from "./event-tool-protection.ts";
 import { reading } from "./event-modes.ts";
 import { HOOK_LABEL } from "./event-prompt.ts";
-import { floatOf, route } from "./rules-deps.ts";
+import { route } from "./rules-deps.ts";
 import * as R from "./rules.ts";
 import { ORCHESTRATOR_MODE_VARIABLE } from "./account-variables.ts";
 import { isOsError } from "./python-io.ts";
 import { pyStrOf } from "./python-string-ops.ts";
-import { isPyDict, pyFloat, pyTruthy, pythonDumps } from "./python-value.ts";
+import { isPyDict, pyTruthy, pythonDumps } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 import { active, agentState, safeSession } from "./state.ts";
 import type { Store } from "./state.ts";
 
-/** Progi podpowiedzi i odmowy dla `cat` dużego pliku (bajty) oraz limit zapisu w dzienniku. */
+/** Grupa ustawia progi podpowiedzi i odmowy dla `cat` dużego pliku (bajty) oraz limit zapisu w dzienniku. */
 const OUTPUT = defineGroup("OUTPUT", {
   HINT_THRESHOLD: { kind: "number", fallback: 200_000 },
   REFUSAL_THRESHOLD: { kind: "number", fallback: 1_000_000 },
   REASON_LIMIT: { kind: "number", fallback: 300 },
 });
 
-const UNLOCK_KEY = "haslo_zgloszone";
 const FIRST_PROMPT_KEY = "podagent_pierwsza_wiadomosc";
-const MESSAGE_PASSWORDS = pythonRegex(String.raw`^\s*(?:/|<command-name>\s*/)(?:[\w.-]+:)?(?:has[łl]o|auth(?!\w))`, { ignoreCase: true });
 const RESULT_LIMIT = pythonRegex(String.raw`\|\s*(head|tail|wc|grep|rg|awk|sed|cut|jq|less)\b|>\s*\S|\bhead\b|\btail\b`);
 const CAT_FILES = pythonRegex("^cat\\s+[^|;&<>`$()]+$");
 const FIND_ROOT = pythonRegex(String.raw`(^|[;&|]\s*)find\s+/(\s|$)`);
@@ -51,20 +48,7 @@ const GIT_LOG_LIMIT = pythonRegex(String.raw`\s(-n\s*\d+|-\d+|--max-count|-n\b)`
 const JOURNAL = pythonRegex(String.raw`(^|[;&|]\s*)(sudo\s+)?journalctl\b`);
 const JOURNAL_LIMIT = pythonRegex(String.raw`\s(-n\s*\d+|-n\b|--lines)`);
 
-/** Znaki niewidoczne usuwane przed rozpoznaniem polecenia hasła, bo model mógłby nimi ukryć polecenie przed hookiem. */
-function removeFormatting(text: string): string {
-  return Array.from(text).filter((char) => {
-    const code = char.codePointAt(0) as number;
-    return !((code >= 0x200b && code < 0x2010) || code === 0x2060 || code === 0xfeff);
-  }).join("");
-}
-
-/** Czy wiadomość jest poleceniem hasła, którego treść nie trafia do modelu. */
-function isPasswordMessage(prompt: string): boolean {
-  return MESSAGE_PASSWORDS.test(removeFormatting(prompt));
-}
-
-/** Ograniczenie powodu do liczby znaków zapisywanej w dzienniku. */
+/** Funkcja ogranicza powód do liczby znaków zapisywanej w dzienniku. */
 function clip(text: string, limit: number): string {
   return Array.from(text).slice(0, limit).join("");
 }
@@ -75,7 +59,7 @@ interface Additions {
   odmowa?: string;
 }
 
-/** Porty obsługi PreToolUse zależne od pozostałych etapów obsługi zdarzeń. */
+/** Interfejs zawiera porty obsługi PreToolUse zależne od pozostałych etapów obsługi zdarzeń. */
 interface HandlePorts {
   isSubagent(): boolean;
   openStore(): Store;
@@ -94,9 +78,6 @@ interface HandlePorts {
   teamAtEvent(session: string, state: PyDict): string;
   refusalScopeAgent(event: PyDict): string | null;
   emit(data: PyDict): void;
-  isDeveloperSession(): boolean;
-  unlockedFlag(sessionId: string): boolean;
-  unlockModified(sessionId: string): number | null;
   subagentNumber(): string;
   hierarchyText(): string;
   judgeChannel(prompt: string, first: boolean): [string, PyDict | null];
@@ -108,7 +89,7 @@ interface HandleDeps extends ToolDeps {
   readonly handle: HandlePorts;
 }
 
-/** Podpowiedź i odmowa dla polecenia o przewidywalnie dużym wyniku (`cat` dużego pliku, `find /`, `git log`, `journalctl`). */
+/** Funkcja zwraca podpowiedź i odmowę dla polecenia o przewidywalnie dużym wyniku (`cat` dużego pliku, `find /`, `git log`, `journalctl`). */
 function largeResult(deps: HandleDeps, command: string, cwd = ""): [string, boolean] {
   const text = pythonStrip(command);
   const settings = readGroup(OUTPUT, deps.env);
@@ -173,42 +154,7 @@ function limitMeasurement(deps: HandleDeps, event: PyDict, session: string, stor
   }
 }
 
-/** Tekst o odblokowaniu sesji hasłem, raz na każde odblokowanie; pusty, gdy nie ma nic nowego. */
-function passwordNotice(deps: HandleDeps, event: PyDict, store: Store, session: string): string {
-  const handle = deps.handle;
-  if (pyTruthy(event["agent_id"]) || handle.isSubagent() || pyTruthy(event["danaco_relay"])) return "";
-  if (!handle.isDeveloperSession()) return "";
-  if (MESSAGE_PASSWORDS.test(removeFormatting(pyTruthy(event["prompt"]) ? pyStrOf(event["prompt"]) : ""))) return "";
-  const id = pyTruthy(event["session_id"]) ? pyStrOf(event["session_id"]) : "";
-  if (!handle.unlockedFlag(id)) return "";
-  const moment = handle.unlockModified(id);
-  if (moment === null) return "";
-  const reported = (state: PyDict): number => {
-    const value = (state["praca"] as PyDict)[UNLOCK_KEY];
-    return pyTruthy(value) ? floatOf(value) : 0;
-  };
-  if (reported(store.load(session)) >= moment) return "";
-  let changed = false;
-  store.lock(() => {
-    const state = store.load(session);
-    if (reported(state) >= moment) return;
-    (state["praca"] as PyDict)[UNLOCK_KEY] = pyFloat(moment);
-    store.save(state, null);
-    changed = true;
-  });
-  return changed ? route(deps.rules, "work_mode.role.password_full") : "";
-}
-
-function passwordNoticeSafely(deps: HandleDeps, event: PyDict, store: Store, session: string): string {
-  try {
-    return passwordNotice(deps, event, store, session);
-  } catch (failure) {
-    deps.handle.diagnostics(`powiadomienie o hasle niedostepne: ${String(failure)}`);
-    return "";
-  }
-}
-
-/** Znacznik pierwszej wiadomości procesu agenta w tle: prawda tylko za pierwszym razem. */
+/** Funkcja zwraca znacznik pierwszej wiadomości procesu agenta w tle, który jest prawdziwy tylko za pierwszym razem. */
 function takeFirstPrompt(deps: HandleDeps, session: string): boolean {
   const store = deps.handle.openStore();
   let first = false;
@@ -262,7 +208,7 @@ function handleSubagentPrompt(deps: HandleDeps, event: PyDict): number {
   return 0;
 }
 
-/** Narzędzie podagenta albo agenta w tle: zakaz agentów drugiego poziomu i jego własne tryby (`/danaco-subagent-*`). */
+/** Funkcja obsługuje narzędzie podagenta albo agenta w tle: zabrania agentów drugiego poziomu i stosuje jego własne tryby (`/danaco-subagent-*`). */
 function handleToolAgent(deps: HandleDeps, event: PyDict): number {
   const handle = deps.handle;
   const rules = deps.rules;
@@ -278,7 +224,7 @@ function handleToolAgent(deps: HandleDeps, event: PyDict): number {
   const full = store.load(session);
   const state = agentState(full);
   if (result === null) {
-    result = evaluateTool(deps, event, deps.ports.forcedLocks(state, event), store.katalog, false, true);
+    result = evaluateTool(deps, event, deps.ports.forcedLocks(state, event), store.katalog, false);
     if (result === null && requesting && relatedFromState(pythonDumps((pyTruthy(event["tool_input"]) ? event["tool_input"] : {}) as PyValue, false, false), deps.stateDirectory, deps.env)) {
       result = ["deny", route(rules, "work_mode.event.state_protected")];
     }
@@ -336,7 +282,7 @@ function joinNonEmpty(separator: string, parts: string[]): string {
   return parts.filter((part) => part).join(separator);
 }
 
-/** Narzędzie agenta głównego: polecenia z kolejki, pomiary, uwagi nadzorcy i debugera, ocena reguł oraz przepisanie na tło. */
+/** Funkcja obsługuje narzędzie agenta głównego: polecenia z kolejki, pomiary, uwagi nadzorcy i debugera, ocenę reguł oraz przepisanie na tło. */
 function handleTool(deps: HandleDeps, event: PyDict): number {
   const handle = deps.handle;
   const rules = deps.rules;
@@ -410,8 +356,6 @@ function handleTool(deps: HandleDeps, event: PyDict): number {
   const output: PyDict = { hookEventName: "PreToolUse" };
   const context: string[] = notes.length > 0 ? [route(rules, "work_mode.event.queue_header"), ...notes] : [];
   if (commandContext) context.unshift(commandContext);
-  const fromPassword = passwordNoticeSafely(deps, event, store, session);
-  if (fromPassword) context.unshift(fromPassword);
   if (fromSupervisor.kontekst) context.push(fromSupervisor.kontekst);
   if (fromDebugger.kontekst) context.push(fromDebugger.kontekst);
   if (fromChat.context) context.push(fromChat.context);
@@ -464,7 +408,7 @@ function handleTool(deps: HandleDeps, event: PyDict): number {
   return 0;
 }
 
-export { OUTPUT, isPasswordMessage, largeResult, forceBackground, forAgent, limitMeasurement, passwordNotice, passwordNoticeSafely, takeFirstPrompt, handleSubagentPrompt, handleToolAgent, handleTool };
+export { OUTPUT, largeResult, forceBackground, forAgent, limitMeasurement, takeFirstPrompt, handleSubagentPrompt, handleToolAgent, handleTool };
 export type { HandlePorts, HandleDeps, Additions };
 
 // Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.

@@ -102,7 +102,6 @@
         "read_only",
         "network",
         "computer",
-        "always_unlocked",
         "start_directory"
       ],
       "properties": {
@@ -132,9 +131,6 @@
           }
         },
         "computer": {
-          "type": "boolean"
-        },
-        "always_unlocked": {
           "type": "boolean"
         },
         "start_directory": {

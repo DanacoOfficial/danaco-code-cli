@@ -2,23 +2,23 @@
 // Danaco Code — moduł work-mode/event-tool-evaluate.
 //
 // Odpowiedzialność: moduł rozstrzyga ocenę trybu pracy dla wywołania narzędzia — egzekwuje ochronę
-// stanu, blokady sesji oraz zasady stałe, zwracając odmowę albo prośbę o potwierdzenie wraz z
+// stanu, blokady sesji oraz zakres zapisu, zwracając odmowę albo prośbę o potwierdzenie wraz z
 // uzasadnieniem.
 //
-// Zależności: moduły guards/python-os, python-regex i guards/secrets-guard oraz moduły work-mode
+// Zależności: moduły python-os, python-regex i shell-fragments oraz moduły work-mode
 // event-tool-protection, event-tool-ports, rules-deps, rules, state, python-string-ops i python-value.
 //
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
-import { PythonTypeError } from "../guards/python-os.ts";
+import { PythonTypeError } from "../python-os.ts";
 import { pythonRegex } from "../python-regex.ts";
 import { PATHS_FILE, killingClient, protectsMechanism, relatedFromState, withSource, writeToClient } from "./event-tool-protection.ts";
 import type { ToolDeps, Verdict } from "./event-tool-ports.ts";
 import { route } from "./rules-deps.ts";
 import * as R from "./rules.ts";
-import { withoutHeredoc } from "../guards/secrets-guard.ts";
+import { withoutHeredoc } from "../shell-fragments.ts";
 import { active } from "./state.ts";
 import { pyStrOf } from "./python-string-ops.ts";
 import { isPyDict, pyTruthy, pythonDumps } from "./python-value.ts";
@@ -39,10 +39,8 @@ const MCP_RETIRED_NAMES: Readonly<Record<string, Readonly<Record<string, string>
 };
 const TOOLS_SESSION = new Set(["stop_session", "detach_session", "archive_session", "delete_session", "clear_session", "move_to_cloud", "set_session_permission_mode"]);
 const TOOLS_QUESTIONS = new Set(["AskUserQuestion", "ExitPlanMode", "EnterPlanMode"]);
-const TOOLS_READ = new Set(["Read", "NotebookRead"]);
 const MCP_ADDRESS_FIELDS = ["url", "uri", "href", "link", "address", "adres", "target_url"];
 const MCP_FIELDS_PATHS = ["path", "file_path", "filepath", "file", "filename", "paths", "files", "source", "destination", "target", "sciezka", "plik", "katalog", "directory", "dir"];
-const MCP_FIELDS_FILES = ["files", "paths", "input_files"];
 const MCP_RESULTS_LOCAL = new Set(["danaco_programs_run", "run", "ProgramsRun"]);
 const MCP_TEXT_FOR_AGENT = new Set(["danaco_agent_start", "danaco_agent_send", "agent_run", "agent_message", "AgentStart", "AgentSend"]);
 
@@ -60,7 +58,6 @@ const MCP_CHANGE_FILE = pythonRegex(
 );
 const MCP_REMOVAL_FILE = pythonRegex(String.raw`(^|_)(delete|remove|unlink|trash|rm|rmdir)(_|$)`, { ignoreCase: true });
 const TEXT_SENDING_TOOL = pythonRegex(String.raw`send|message|notif|terminal|prompt|slash|push`, { ignoreCase: true });
-const PASSWORDS_COMMAND = pythonRegex(String.raw`^\s*/(?:danaco-praca:)?(?:haslo|auth|password)(?:-[\wąćęłńóśźż]+)?(?=\s|$)`, { multiline: true });
 
 /**
  * Wyznacza ostatni człon nazwy narzędzia po podziale względem podwójnego podkreślenia.
@@ -83,7 +80,7 @@ function textOf(value: PyValue | undefined): string {
   return pyTruthy(value) ? pyStrOf(value) : "";
 }
 
-/** Wszystkie łańcuchy w strukturze wejścia narzędzia, do wykrycia podrzuconego polecenia. */
+/** Funkcja zwraca wszystkie łańcuchy w strukturze wejścia narzędzia, aby wykryć podrzucone polecenie. */
 function valuesText(value: unknown): string[] {
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap(valuesText);
@@ -91,7 +88,7 @@ function valuesText(value: unknown): string[] {
   return [];
 }
 
-/** Wartości pól ścieżek narzędzia MCP: napisy i listy napisów. */
+/** Funkcja zwraca wartości pól ścieżek narzędzia MCP, czyli napisy i listy napisów. */
 function mcpPaths(input: PyDict): string[] {
   const result: string[] = [];
   for (const field of MCP_FIELDS_PATHS) {
@@ -102,7 +99,7 @@ function mcpPaths(input: PyDict): string[] {
   return result;
 }
 
-/** Zdalny adres w polu adresu narzędzia MCP, na przykład przeglądarki. */
+/** Funkcja zwraca zdalny adres z pola adresu narzędzia MCP, na przykład przeglądarki. */
 function addressNetworkMcp(tool: string, input: PyDict): string | null {
   if (!tool.startsWith("mcp__")) return null;
   for (const field of MCP_ADDRESS_FIELDS) {
@@ -136,52 +133,7 @@ function toolsWriteTargets(tool: string, input: PyDict): string[] {
   return targets;
 }
 
-/** Elementy pola jak przy iteracji w Pythonie: lista, napis po znakach i słownik po kluczach. */
-function iterate(value: PyValue | undefined): string[] {
-  if (!pyTruthy(value)) return [];
-  if (Array.isArray(value)) return value as string[];
-  if (typeof value === "string") return Array.from(value);
-  if (isPyDict(value)) return Object.keys(value);
-  throw new PythonTypeError(`'${typeof value === "number" ? "int" : "bool"}' object is not iterable`);
-}
-
-/** Zasady serwera egzekwowane dla każdego narzędzia: sekrety i dysk systemowy. */
-function hardRules(deps: ToolDeps, tool: string, input: PyDict, cwd: string, shell: string | null): Verdict {
-  const { secrets, disk } = deps.ports.guards;
-  const rules = deps.rules;
-  if (shell !== null) {
-    const result = secrets.evaluate(shell, cwd);
-    if (result && result[0] === "deny") return ["deny", route(rules, "guard.secrets.prefix", { reason: result[1] })];
-    for (const code of R.builtinCode(shell)[0]) {
-      const path = secrets.codeReadsSecret(code, cwd);
-      if (path) return ["deny", route(rules, "guard.secrets.inline_code_read", { path })];
-    }
-  }
-  if (TOOLS_READ.has(tool) || (tool === "Grep" && input["output_mode"] === "content")) {
-    for (const field of [...PATHS_FILE, "glob"]) {
-      const path = textOf(input[field]);
-      if (path && secrets.secretPath(path, cwd)) return ["deny", route(rules, "guard.secrets.read_tool", { path, tool })];
-    }
-  }
-  if (tool.startsWith("mcp__")) {
-    for (const field of MCP_FIELDS_FILES) {
-      for (const path of iterate(input[field])) {
-        if (typeof path === "string" && path && secrets.secretPath(path, cwd)) return ["deny", route(rules, "guard.secrets.mcp_file", { tool, path })];
-      }
-    }
-  }
-  if (shell !== null) {
-    const result = disk.evaluate(shell, cwd);
-    if (result) return [result[0], route(rules, "guard.disk.prefix", { reason: result[1] })];
-  }
-  for (const path of toolsWriteTargets(tool, input)) {
-    const result = disk.evaluateFileWrite(path, cwd);
-    if (result) return [result[0], route(rules, "guard.disk.prefix", { reason: result[1] })];
-  }
-  return null;
-}
-
-/** `/danaco-work-scope-on`: zapis tylko w podanych katalogach, także dla wyników programów MCP i poleceń powłoki. */
+/** Funkcja egzekwuje zakres zapisu `/danaco-work-scope-on`, który obejmuje także wyniki programów MCP i polecenia powłoki. */
 function refusalScope(deps: ToolDeps, state: PyDict, tool: string, input: PyDict, shell: string | null, cwd: string, sessionId: string): string | null {
   const scope = pyTruthy(state["scope"]) ? (state["scope"] as PyDict) : {};
   if (!pyTruthy(scope["enabled"])) return null;
@@ -207,10 +159,9 @@ function refusalScope(deps: ToolDeps, state: PyDict, tool: string, input: PyDict
  * @param state Stan sesji z blokadami i zakresem pracy.
  * @param directory Katalog stanu trybu pracy.
  * @param movesToBackground Znacznik przeniesienia polecenia w tło.
- * @param agent Znacznik oceny w kontekście agenta podrzędnego.
  * @returns Werdykt oceny: odmowa albo prośba o potwierdzenie z uzasadnieniem, albo wartość null.
  */
-function evaluateTool(deps: ToolDeps, event: PyDict, state: PyDict, directory: string, movesToBackground = false, agent = false): Verdict {
+function evaluateTool(deps: ToolDeps, event: PyDict, state: PyDict, directory: string, movesToBackground = false): Verdict {
   const rules = deps.rules;
   const env = deps.env;
   const tool = textOf(event["tool_name"]);
@@ -236,7 +187,7 @@ function evaluateTool(deps: ToolDeps, event: PyDict, state: PyDict, directory: s
     const cleaned = withoutHeredoc(shell);
     injected = deps.ports.commands.recognizes(cleaned) || (R.startsAgent(cleaned) && deps.ports.commands.containsToken(cleaned));
   } else if (TEXT_SENDING_TOOL.test(tool) || MCP_TEXT_FOR_AGENT.has(lastSegment(tool))) {
-    injected = valuesText(input).some((text) => deps.ports.commands.recognizes(text) || PASSWORDS_COMMAND.test(text));
+    injected = valuesText(input).some((text) => deps.ports.commands.recognizes(text));
   }
   if (injected) return deny(route(rules, "work_mode.event.command_injection"));
   if (shell !== null && R.tooLargeToAnalyse(shell, env)) return deny(route(rules, "work_mode.event.command_too_large"));
@@ -337,13 +288,12 @@ function evaluateTool(deps: ToolDeps, event: PyDict, state: PyDict, directory: s
       if (result) return deny(result);
     }
   }
-  if (agent || deps.ports.unlockedPassword(event)) return null;
-  return hardRules(deps, tool, input, cwd, shell);
+  return null;
 }
 
 export {
-  MCP_STARTING, TOOLS_SESSION, TOOLS_QUESTIONS, MCP_QUESTIONS, MCP_NETWORK, MCP_CHANGE_FILE, MCP_REMOVAL_FILE, PASSWORDS_COMMAND,
-  valuesText, mcpPaths, addressNetworkMcp, retiredMcpName, toolsWriteTargets, hardRules, refusalScope, evaluateTool,
+  MCP_STARTING, TOOLS_SESSION, TOOLS_QUESTIONS, MCP_QUESTIONS, MCP_NETWORK, MCP_CHANGE_FILE, MCP_REMOVAL_FILE,
+  valuesText, mcpPaths, addressNetworkMcp, retiredMcpName, toolsWriteTargets, refusalScope, evaluateTool,
 };
 
 // Copyright (c) 2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone.

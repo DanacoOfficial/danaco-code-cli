@@ -18,7 +18,7 @@ import { SequenceMatcher } from "../gate/difflib.ts";
 import { PyAttributeError, fnmatch, isDict, isFile, pyGet, pyIn, pyIter, pyTruthy, readTextReplacing } from "../gate/python.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { isServerProfile } from "../../../config/profile.ts";
-import { hostPath } from "../guards/host-slots.ts";
+import { hostPath } from "../host-slots.ts";
 import { pythonSplit, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { expandUser, joinPath, normalizePath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";

@@ -13,7 +13,7 @@
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { join } from "node:path";
-import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonSplit } from "../python-format.ts";
+import { pythonSplit } from "../python-format.ts";
 import type { CommandCatalog } from "./commands.ts";
 import type { QueueEntry } from "./command-queue.ts";
 import type { LoopSettings } from "./event-loops-settings.ts";
@@ -23,7 +23,6 @@ import { pyStr, pyTruthy } from "./python-value.ts";
 import type { PyDict } from "./python-value.ts";
 import { safeSession } from "./state.ts";
 
-const PASSWORD_COMMAND = new RegExp(`(?:^[${PYTHON_SPACE_CLASS}]*|<command-name>[${PYTHON_SPACE_CLASS}]*)/(?:[${PYTHON_WORD_CLASS}.-]+:)?(?:auth|password|has[lł]o)(?![${PYTHON_WORD_CLASS}])`, "iu");
 
 /** Rodzaj procesu odłączonego uruchamianego w tle. */
 type DetachedKind = "observer" | "nadzor" | "debug" | "dorazna" | "weryfikator";
@@ -245,7 +244,7 @@ async function handleObserver(deps: LoopDeps, event: PyDict, clientArgument: num
           let appeared = entries.filter((entry) => entry.oczekuje && !seen.has(entry.klucz));
           for (const entry of entries) seen.add(entry.klucz);
           if (appeared.length > 0) {
-            appeared = appeared.filter((entry) => deps.catalog.recognize(entry.tresc).pairs.length === 0 && !PASSWORD_COMMAND.test(entry.tresc));
+            appeared = appeared.filter((entry) => deps.catalog.recognize(entry.tresc).pairs.length === 0);
           }
           if (settings.interrupt) for (const entry of appeared) toInterrupt.set(entry.klucz, now);
         }
@@ -401,7 +400,7 @@ async function armWhenSupervisionEnabled(deps: LoopDeps, event: PyDict): Promise
 
 export {
   lockFree, handleObserver, handleProcess, handleSupervisor, handleDebugger, armProcess, armObserver, armObserverSafely, armSupervisor, armSupervisorSafely, armDebuggerSafely,
-  armWhenSupervisionEnabled, reprOsError, PASSWORD_COMMAND,
+  armWhenSupervisionEnabled, reprOsError,
 };
 export type { DetachedKind, LockFile, LoopSystem, ObserverProcesses, TranscriptView, DetachedLauncher, LoopStore, ProcessLoop, LoopDeps };
 

@@ -5,7 +5,7 @@
 // Python — zaokrąglanie do liczby parzystej przy remisie, formatowanie z ustaloną liczbą miejsc
 // po przecinku oraz konwersje odpowiadające funkcjom `float()` i `int()`.
 //
-// Zależności: moduł python-format, moduł guards/python-os (wyjątki), moduł gate/python oraz
+// Zależności: moduł python-format, moduł python-os (wyjątki), moduł gate/python oraz
 // moduły work-mode python-value i python-process.
 //
 // Autor: Danaco Official — Danaco Agent.
@@ -13,7 +13,7 @@
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
 import { PYTHON_SPACE_CLASS } from "../python-format.ts";
-import { PythonTypeError, PythonValueError } from "../guards/python-os.ts";
+import { PythonTypeError, PythonValueError } from "../python-os.ts";
 import { pyRepr, pyTypeName } from "../gate/python.ts";
 import { PythonFloat, pyNumber } from "./python-value.ts";
 import { decimalValue, pythonInt } from "./python-process.ts";

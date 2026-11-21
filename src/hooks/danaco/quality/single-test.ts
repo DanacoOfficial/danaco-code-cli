@@ -30,7 +30,7 @@ import type { HookMessages } from "../messages.ts";
 import { pythonSplit, pythonStr, pythonStrip, pythonStripChars, utcStamp } from "../python-format.ts";
 import type { MessageValue } from "../python-format.ts";
 import { cacheHome } from "../../../config/platform.ts";
-import { hostPath, serverConfigPathOf } from "../guards/host-slots.ts";
+import { hostPath, serverConfigPathOf } from "../host-slots.ts";
 import { expandUser, expandVariables, joinPath, normalizePath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
 

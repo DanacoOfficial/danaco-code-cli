@@ -5,6 +5,5 @@
 // Publiczny interfejs wbudowanych handlerów hooków Danaco przeniesionych z kontraktu serwera.
 export * from "./outcome.ts";
 export * from "./programs.ts";
-export * from "./guard.ts";
 export * from "./work.ts";
 export * from "./session.ts";

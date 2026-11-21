@@ -5,14 +5,14 @@
 // funkcji `isdigit()`, `int()` i `float()` środowiska wykonawczego Python, z obsługą cyfr Unicode
 // należących do różnych bloków cyfr dziesiętnych.
 //
-// Zależności: moduł guards/python-os (wyjątek wartości) oraz moduł python-format (przycinanie
+// Zależności: moduł python-os (wyjątek wartości) oraz moduł python-format (przycinanie
 // białych znaków).
 //
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Holding Group Sp. z o.o.
 
-import { PythonValueError } from "../guards/python-os.ts";
+import { PythonValueError } from "../python-os.ts";
 import { pythonStrip } from "../python-format.ts";
 
 /** Zera bloków cyfr dziesiętnych Unicode (dziesięć kolejnych cyfr w bloku). */

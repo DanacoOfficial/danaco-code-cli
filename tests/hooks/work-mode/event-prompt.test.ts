@@ -92,8 +92,6 @@ async function execute(scenario: Scenario): Promise<string> {
       writeCostReport: () => (scenario.costpath ? "/rep.md" : ""),
       handleSubagentPrompt: () => 0,
       markerRole: () => "",
-      isPasswordMessage: () => false,
-      passwordNotification: () => {},
       armSupervisor: () => {},
       armDebugger: () => {},
       initQueue: (_event, session) => void calls.push(["queue", session]),

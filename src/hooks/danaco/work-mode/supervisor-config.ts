@@ -6,7 +6,7 @@
 // model oraz wytyczne.
 //
 // Zależności: biblioteka standardowa node:fs, typy EnvSource, FileLock, Clock i HookMessages, moduły
-// python-format, python-path, python-regex, gate/python i guards/python-os oraz moduły pomocnicze
+// python-format, python-path, python-regex, gate/python i python-os oraz moduły pomocnicze
 // work-mode.
 //
 // Autor: Danaco Official — Danaco Agent.
@@ -23,7 +23,7 @@ import type { MessageValues } from "../python-format.ts";
 import { joinPath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
 import { pyStr, pyTypeName } from "../gate/python.ts";
-import { PythonTypeError, PythonValueError } from "../guards/python-os.ts";
+import { PythonTypeError, PythonValueError } from "../python-os.ts";
 import { configuration as evidenceConfiguration } from "./evidence.ts";
 import type { EvidenceDeps } from "./evidence.ts";
 import type { GatewayRun, MarkerPort } from "./gateway-runner.ts";

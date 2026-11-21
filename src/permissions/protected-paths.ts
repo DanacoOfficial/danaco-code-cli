@@ -2,31 +2,26 @@
 // -----------------------------------------------------------------------------
 // Moduł: protected-paths (sektor uprawnień Danaco Code).
 // Odpowiedzialność: moduł buduje jedną listę ścieżek chronionych, łącząc reguły kontroli rdzenia
-//   narzędzi natywnych z regułami sekretów kontroli hooków Code CLI, i udostępnia ocenę, czy ścieżka
-//   jest chroniona dla operacji odczytu albo zapisu, z pamięcią podręczną wyników oceny sekretów.
-// Zależności: moduł korzysta z kontroli sekretów hooków, z klasy Guard i funkcji readSettings rdzenia
-//   narzędzi natywnych, ze źródła komunikatów Danaco oraz z typu EnvSource modułu config.
+//   narzędzi natywnych, i udostępnia ocenę, czy ścieżka jest chroniona dla operacji odczytu albo
+//   zapisu, z pamięcią podręczną wyników oceny sekretów.
+// Zależności: moduł korzysta z klasy Guard i funkcji readSettings rdzenia
+//   narzędzi natywnych oraz z typu EnvSource modułu config.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
 import type { EnvSource } from "../config/index.ts";
-import { secretPath as hookSecretPath, nodeGuardSystem } from "../hooks/danaco/guards/secrets-guard.ts";
-import type { GuardContext, GuardSystem } from "../hooks/danaco/guards/secrets-guard.ts";
-import { danacoMessages } from "../hooks/danaco/messages-source.ts";
 import { Guard, readSettings } from "../tools/native/core/index.ts";
 import type { SecretsGuard } from "../tools/native/core/index.ts";
 
 /**
  * Opcje tworzenia zestawu ścieżek chronionych. Pole `env` dostarcza źródło zmiennych konfiguracji,
- * pole `cwd` katalog roboczy odniesienia, a pole `system` opcjonalną implementację systemu kontroli
- * wykorzystywaną przy ocenie sekretów.
+ * a pole `cwd` katalog roboczy odniesienia.
  */
 interface ProtectedPathsOptions {
   env: EnvSource;
   cwd: string;
-  system?: GuardSystem;
 }
 
 /**
@@ -61,28 +56,21 @@ function builtinGuard(env: Record<string, string>, cwd: string): Guard {
 }
 
 /**
- * Tworzy zestaw ścieżek chronionych na podstawie podanych opcji, łącząc reguły wbudowane kontroli
- * rdzenia z regułami sekretów kontroli hooków oraz utrzymując pamięć podręczną wyników oceny.
+ * Tworzy zestaw ścieżek chronionych na podstawie podanych opcji, stosując reguły wbudowane kontroli
+ * rdzenia oraz utrzymując pamięć podręczną wyników oceny.
  *
- * @param options Opcje obejmujące źródło zmiennych konfiguracji, katalog roboczy oraz opcjonalny
- *   system kontroli.
+ * @param options Opcje obejmujące źródło zmiennych konfiguracji oraz katalog roboczy.
  * @returns Zestaw ścieżek chronionych udostępniający źródło sekretów oraz ocenę ochrony ścieżki.
  */
 function createProtectedPaths(options: ProtectedPathsOptions): ProtectedPaths {
   const env = textEnv(options.env);
   const builtin = builtinGuard(env, options.cwd);
-  const system = options.system ?? nodeGuardSystem();
   const seen = new Map<string, boolean>();
-  let context: GuardContext | undefined;
-  const hookVerdict = (path: string, cwd: string): boolean => {
-    context ??= { messages: danacoMessages(), env: options.env, system, cwd };
-    return hookSecretPath(path, { ...context, cwd });
-  };
   const secret = (path: string, cwd: string): boolean => {
     const key = cwd + "\u0000" + path;
     const known = seen.get(key);
     if (known !== undefined) return known;
-    const verdict = builtin.isProtected(path, cwd) || hookVerdict(path, cwd);
+    const verdict = builtin.isProtected(path, cwd);
     if (seen.size >= CACHE_LIMIT) seen.clear();
     seen.set(key, verdict);
     return verdict;

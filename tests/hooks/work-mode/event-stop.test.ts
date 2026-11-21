@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { danacoMessages } from "../../../src/hooks/danaco/messages-source.ts";
-import { PythonValueError } from "../../../src/hooks/danaco/guards/python-os.ts";
+import { PythonValueError } from "../../../src/hooks/danaco/python-os.ts";
 import { CommandCatalog } from "../../../src/hooks/danaco/work-mode/commands.ts";
 import type { EventDeps } from "../../../src/hooks/danaco/work-mode/event-ports.ts";
 import type { SessionContext } from "../../../src/hooks/danaco/work-mode/event-session.ts";
@@ -126,8 +126,8 @@ function buildPorts(w: PyDict, tmp: string, log: PyValue[], diag: string[], stor
         return deepCopy(spec as PyDict[]);
       },
       refreshExplanations: (evidence) => void log.push(["refresh", nrs(evidence["punkty"] as PyDict[])]),
-      checkPoints: (_store, session, _snapshot, points, cwd, guard) => {
-        log.push(["check_points", session, nrs(points), cwd, guard((w["guard_probe"] as string | undefined) ?? "ls")]);
+      checkPoints: (_store, session, _snapshot, points, cwd) => {
+        log.push(["check_points", session, nrs(points), cwd]);
         if (checkSpec["raise"]) throw runtimeError("cp-boom");
         const results = new Map<number, PyDict>(Object.entries((checkSpec["results"] ?? {}) as PyDict).map(([key, value]) => [Number(key), deepCopy(value as PyDict)]));
         return [results, deepCopy((checkSpec["answer"] ?? {}) as PyDict)];
@@ -211,10 +211,6 @@ function buildPorts(w: PyDict, tmp: string, log: PyValue[], diag: string[], stor
       },
       exportIssues: (_state, session, issues, account, profile, project, directory) => void log.push(["dec_export", [session, issues, account, profile, project, directory]]),
     },
-    hardRules: (tool, input, cwd, shell) => {
-      log.push(["hard_rules", tool, input, cwd, shell]);
-      return Array.isArray(w["hard"]) ? [String((w["hard"] as string[])[0]), String((w["hard"] as string[])[1])] : null;
-    },
     isSubagent: () => Boolean(w["subagent"]),
     processSupervisor: () => Boolean(w["supervisor_proc"]),
     sessionStateRequesting: () => (w["requesting"] ? [other as unknown as Store, "s2"] : null),
@@ -253,7 +249,6 @@ function buildPorts(w: PyDict, tmp: string, log: PyValue[], diag: string[], stor
       log.push(["with_notices", session, [...pair]]);
       return [pair[0] + ((w["notice_c"] as string | undefined) ?? ""), pair[1] + ((w["notice_m"] as string | undefined) ?? "")];
     },
-    notificationAboutPassword: () => (w["password"] as string | undefined) ?? "",
     forSubagents: (text) => `SUB(${text})`,
     hierarchySafely: () => (w["hierarchy"] as string | undefined) ?? "",
     markerRoleSafely: () => (w["marker"] as string | undefined) ?? "",
@@ -332,11 +327,10 @@ async function execute(scenario: Scenario): Promise<string> {
     const rules = {
       rulesFile: () => join(tmp, "rules.json"),
       maxSizeBytes: () => 40,
-      afterHook: (_event: PyDict, output: string, options: { unlocked: () => boolean; modes: Record<string, boolean> | null }): string => {
+      afterHook: (_event: PyDict, output: string, options: { modes: Record<string, boolean> | null }): string => {
         if (w["rules_error"]) throw runtimeError("rules-boom");
-        return `AH:${output}|${pythonDumps(options.modes as PyValue, true)}|${options.unlocked() ? "True" : "False"}`;
+        return `AH:${output}|${pythonDumps(options.modes as PyValue, true)}`;
       },
-      unlockedPassword: () => Boolean(w["unlocked"]),
     };
     const handlerFor = (name: string) => (target: SessionContext, _event: PyDict): number => {
       log.push(["handler", name]);

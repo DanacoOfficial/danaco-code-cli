@@ -5,7 +5,7 @@
 // zestawu ustawień i zmiennych konfiguracyjnych zależności wspólne dla wszystkich modułów trybu pracy.
 //
 // Zależności: biblioteki standardowe node:crypto, node:fs, node:os i node:path, moduł config,
-// moduły shared/clock i shared/file-lock, moduły guards oraz moduły pomocnicze work-mode.
+// moduły shared/clock i shared/file-lock, moduły session-marker oraz moduły pomocnicze work-mode.
 //
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -21,10 +21,8 @@ import { systemClock } from "../../../shared/clock.ts";
 import type { Clock } from "../../../shared/clock.ts";
 import { flockFileLock } from "../../../shared/file-lock.ts";
 import type { FileLock } from "../../../shared/file-lock.ts";
-import { fileUserDirectory } from "../guards/password-socket.ts";
-import { bindAccounts } from "../guards/accounts-guard.ts";
-import { sessionMarkerContext, supervisorResult } from "../guards/session-marker.ts";
-import type { SessionMarkerContext } from "../guards/session-marker.ts";
+import { sessionMarkerContext, supervisorResult } from "../session-marker.ts";
+import type { SessionMarkerContext } from "../session-marker.ts";
 import type { HookMessages } from "../messages.ts";
 import { danacoMessages } from "../messages-source.ts";
 import { lockKeys, locksStartupAccounts } from "./account-variables.ts";
@@ -137,10 +135,15 @@ interface WiringRuntime {
   readonly sleep: (seconds: number) => void;
 }
 
-/** Konto procesu z pliku haseł według efektywnego identyfikatora użytkownika. */
+/** Funkcja zwraca nazwę konta procesu z pliku haseł według efektywnego identyfikatora użytkownika. */
 function processAccount(): string {
   const uid = typeof process.geteuid === "function" ? process.geteuid() : -1;
-  return fileUserDirectory().userById(uid)?.name ?? "";
+  try {
+    const row = readFileSync("/etc/passwd", "utf8").split("\n").filter((line) => line !== "" && !line.startsWith("#")).map((line) => line.split(":")).find((fields) => Number(fields[2]) === uid && fields[2] !== "");
+    return row?.[0] ?? "";
+  } catch {
+    return "";
+  }
 }
 
 /** Wymagana ścieżka: wartość z opcji albo ze zmiennej, a gdy żadnej nie ma, wyjątek z nazwą zmiennej. */
@@ -188,8 +191,7 @@ function createRuntime(options: WiringOptions): WiringRuntime {
   const limits: LimitsDeps = { notice, clock, env, codeDirectory, cost, hostname: nodeName, pid };
   const sessionDir = (sessionId: string): string => sessionDirectory(limits, sessionId);
   const goal: GoalDeps = { notice, sessionDir, clock, env, pid };
-  const accounts = bindAccounts({ env, system: { readText: (path) => readFileSync(path, "utf8") }, stderr: (line) => diagnostics(line) });
-  const markerContext = sessionMarkerContext(env, accounts);
+  const markerContext = sessionMarkerContext(env);
   const marker: MarkerPort = {
     directory: markerContext.directory,
     supervisorResult: (scope, directory, requireRoot) => supervisorResult(markerContext, scope, directory, requireRoot),

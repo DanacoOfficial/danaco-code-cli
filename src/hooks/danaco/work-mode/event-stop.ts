@@ -5,7 +5,7 @@
 // planu w trybie autonomicznym, weryfikator działający w procesie odłączonym oraz rozstrzygnięcie,
 // czy tura może zakończyć się.
 //
-// Zależności: biblioteki standardowe node:crypto i node:fs, moduły guards/python-os, messages i
+// Zależności: biblioteki standardowe node:crypto i node:fs, moduły python-os, messages i
 // python-format oraz moduły pomocnicze work-mode.
 //
 // Autor: Danaco Official — Danaco Agent.
@@ -14,7 +14,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { PythonTypeError, PythonValueError } from "../guards/python-os.ts";
+import { PythonTypeError, PythonValueError } from "../python-os.ts";
 import { tagged } from "../messages.ts";
 import { pythonStrip, render } from "../python-format.ts";
 import { disableWorksAfterEvidence, reading, route, unreadAnswersSupervisor } from "./event-modes.ts";
@@ -105,14 +105,6 @@ function outputStop(ctx: StopContext, block: boolean, reason: string, message: s
   if (message) result["systemMessage"] = message;
   if (Object.keys(result).length > 0) emit(ctx, result);
   return 0;
-}
-
-/** Walidator poleceń z planu: polecenie dowodu wykonuje hook, ale reguły twarde go nie omijają. */
-function guardCommands(ctx: StopContext, cwd: string): (command: string) => string | null {
-  return (command) => {
-    const result = ctx.stop.hardRules("Bash", { command }, cwd, command);
-    return result ? result[1] : null;
-  };
 }
 
 function planHash(path: string): string {
@@ -535,7 +527,7 @@ function closeEvidence(ctx: StopContext, event: PyDict, store: Store, session: s
   let verifierError = "";
   if (toEvaluate.length > 0) {
     try {
-      [results, answer] = evidencePort.checkPoints(store, session, snapshot, deepCopy(toEvaluate), cwd, guardCommands(ctx, cwd));
+      [results, answer] = evidencePort.checkPoints(store, session, snapshot, deepCopy(toEvaluate), cwd);
     } catch (failure) {
       verifierError = failureText(failure);
     }
@@ -580,7 +572,7 @@ function loopVerifier(ctx: StopContext, event: PyDict, client: number | null, st
     if (verification["kind"] === "plan") {
       payload["answer"] = evidencePort.evaluatePlan(snapshot, evidencePort.loadPlanFile(pyStr(snapshot["plan_plik"])), evidencePort.configuration());
     } else {
-      const [results, answer] = evidencePort.checkPoints(store, session, snapshot, points, cwd, guardCommands(ctx, cwd));
+      const [results, answer] = evidencePort.checkPoints(store, session, snapshot, points, cwd);
       payload["results"] = Object.fromEntries([...results.entries()].map(([number, result]) => [String(number), result]));
       payload["answer"] = answer;
     }
@@ -695,8 +687,6 @@ function handleStop(ctx: StopContext, event: PyDict): number {
   if (notes.length > 0) reason = [stop.headerQueue(), ...notes, reason].join("\n\n");
   [commandContext, commandMessage] = stop.withNotices(store, session, [commandContext, commandMessage]);
   if (commandContext) reason = commandContext + "\n\n" + reason;
-  const fromPassword = stop.notificationAboutPassword(event, store, session);
-  if (fromPassword) reason = fromPassword + "\n\n" + reason;
   const banner = returns === 1 || returns % 10 === 0 ? deps.official("work_mode.notice.work_continue_banner", "GUARD", { attempt: returns }) : "";
   const result: PyDict = { decision: "block", reason };
   const message = joinParts([commandMessage, banner], "\n\n");
@@ -706,7 +696,7 @@ function handleStop(ctx: StopContext, event: PyDict): number {
 }
 
 export {
-  RESULT_LIMIT_IN_STATE, outputStop, guardCommands, planHash, verificationScope, failureVerifier, applyEvaluationPlan, applyPendingVerdict, resultAfterVerdicts, planToEvaluations,
+  RESULT_LIMIT_IN_STATE, outputStop, planHash, verificationScope, failureVerifier, applyEvaluationPlan, applyPendingVerdict, resultAfterVerdicts, planToEvaluations,
   deliverEvaluationPlan, planEvaluation, exportDecisions, applyVerdictsAtEvent, verificationDetached, closeEvidence, loopVerifier, handleVerifier, handleStop,
 };
 

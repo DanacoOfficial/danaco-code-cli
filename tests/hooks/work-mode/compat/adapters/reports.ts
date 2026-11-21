@@ -14,7 +14,7 @@ import { danacoMessages } from "../../../../../src/hooks/danaco/messages-source.
 import { systemClock } from "../../../../../src/shared/clock.ts";
 import { isOsError, osErrorName } from "../../../../../src/hooks/danaco/work-mode/python-io.ts";
 import { PythonFloat } from "../../../../../src/hooks/danaco/work-mode/python-value.ts";
-import { pythonErrorText } from "../../../../../src/hooks/danaco/guards/python-os.ts";
+import { pythonErrorText } from "../../../../../src/hooks/danaco/python-os.ts";
 
 export const errorName = (error: Error) => (isOsError(error) ? osErrorName(error) : error.name);
 export const errorText = (error: Error) => pythonErrorText(error);
