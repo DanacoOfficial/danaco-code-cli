@@ -3,144 +3,204 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy instalacji komponentów: pierwszy start przywraca wszystkie pliki, kolejny nie zmienia niczego,
-// brakujący albo zmieniony plik jest przywracany, a błąd zapisu zgłasza nazwę komponentu i przyczynę.
+// Testy instalacji komponentów: odtwarzanie komponentów osadzonych, dociąganie pobieranych z lokalnego punktu
+// dystrybucji, drugi start bez zmian, naprawa uszkodzonego pliku, odmowa przy braku adresu, klucza publicznego lub klucza dostępu, niedostępnym punkcie,
+// paczce o złej zawartości i wykazie o złym podpisie.
 
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ComponentInstallError, ensureComponents, inspectComponents } from "../../src/components/install.ts";
-import type { EmbeddedSources } from "../../src/components/install.ts";
-import { parseComponentManifest } from "../../src/components/manifest.ts";
-import type { ComponentManifest } from "../../src/components/manifest.ts";
+import { API_URL_VARIABLE, PUBLIC_KEY_PARAMETER } from "../../src/components/distribution.ts";
+import { ComponentInstallError, ComponentsUnavailableError, DOWNLOAD_DIRECTORY, STAGING_DIRECTORY, VERIFIED_FILE, ensureComponents, inspectComponents } from "../../src/components/install.ts";
+import { filesForTarget } from "../../src/components/manifest.ts";
+import { generateEd25519KeyPair } from "../../src/crypto/ed25519.ts";
+import { TEST_TOKEN, buildDistribution, serve } from "./helpers.ts";
+import type { ServerBehavior, TestDistribution } from "./helpers.ts";
 
-const CONTENTS: Readonly<Record<string, string>> = {
-  "node_modules/alpha/index.js": "module.exports = 1;\n",
-  "node_modules/alpha/native.node": "binarne dane biblioteki natywnej",
-  "media/model.onnx": "dane modelu".repeat(1000),
-};
-
-let work = "";
+const TARGET = "linux-x64";
+let distribution: TestDistribution;
+let behavior: ServerBehavior = { requests: [], token: TEST_TOKEN };
+let server: { url: string; stop: () => void };
 let directory = "";
-let sources: EmbeddedSources = {};
-let manifest: ComponentManifest = { format: 1, components: [] };
+let logs: string[] = [];
 
-function digest(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
-}
+beforeAll(async () => {
+  distribution = await buildDistribution(TARGET, "dane modelu ".repeat(40_000));
+  server = serve(distribution.root, new Proxy({} as ServerBehavior, { get: (_target, key) => behavior[key as keyof ServerBehavior] }));
+});
+
+afterAll(() => {
+  server.stop();
+  rmSync(distribution.root, { recursive: true, force: true });
+});
 
 beforeEach(() => {
-  work = mkdtempSync(join(tmpdir(), "danaco-components-"));
-  directory = join(work, "components");
-  const embedded: Record<string, string> = {};
-  for (const [path, text] of Object.entries(CONTENTS)) {
-    const source = join(work, "embedded", path.replaceAll("/", "_"));
-    mkdirSync(join(work, "embedded"), { recursive: true });
-    writeFileSync(source, text);
-    embedded[path] = source;
-  }
-  sources = embedded;
-  const file = (path: string) => ({ path, size: Buffer.byteLength(CONTENTS[path] ?? ""), sha256: digest(CONTENTS[path] ?? "") });
-  manifest = parseComponentManifest({
-    format: 1,
-    components: [
-      { id: "alpha", name: "alpha", version: "1.0.0", kind: "package", packages: [{ name: "alpha", version: "1.0.0" }], targets: { "linux-x64": [file("node_modules/alpha/index.js"), file("node_modules/alpha/native.node")] } },
-      { id: "model", name: "model-testowy", version: "1", kind: "data", packages: [], targets: { "linux-x64": [file("media/model.onnx")] } },
-    ],
+  directory = mkdtempSync(join(tmpdir(), "danaco-components-"));
+  behavior = { requests: [], token: TEST_TOKEN };
+  logs = [];
+});
+
+function options(env: Record<string, string> | undefined = { [API_URL_VARIABLE]: server.url }, extra: Record<string, unknown> = {}): Parameters<typeof ensureComponents>[0] {
+  return { manifest: distribution.manifest, target: TARGET, directory, sources: distribution.sources, env: env ?? {}, publicKey: distribution.publicKey, token: TEST_TOKEN, retries: 1, retryDelayMs: 1, sleep: async () => undefined, log: (line: string) => void logs.push(line), ...extra } as Parameters<typeof ensureComponents>[0];
+}
+
+function mtimes(): Map<string, number> {
+  return new Map(filesForTarget(distribution.manifest, TARGET).map((item) => [item.file.path, statSync(join(directory, item.file.path)).mtimeMs]));
+}
+
+describe("instalacja komponentów z punktu dystrybucji", () => {
+  test("pierwsza instalacja odtwarza komponent osadzony i pobiera komplet paczek tylko dla bieżącego celu", async () => {
+    const report = await ensureComponents(options());
+    expect(report.restored).toBe(1);
+    expect(report.downloadedArchives).toBe(2);
+    expect(await inspectComponents(distribution.manifest, TARGET, directory)).toEqual([]);
+    expect(readFileSync(join(directory, "bin/rg"), "utf8")).toContain("ripgrep");
+    const requested = behavior.requests.map((item) => item.path).filter((path) => path.includes("/packages/"));
+    expect(requested.length).toBe(2);
+    expect(requested.every((path) => path.includes("-shared-") || path.includes(`-${TARGET}-`))).toBe(true);
+    expect(logs.some((line) => line.startsWith("pobieranie models"))).toBe(true);
+    expect(statSync(join(directory, "bin/rg")).mode & 0o111).not.toBe(0);
+  });
+
+  test("po instalacji nie zostają pliki częściowe, katalog tymczasowy ani pobrane archiwa", async () => {
+    await ensureComponents(options());
+    const names = readdirSync(directory, { recursive: true }).map(String);
+    expect(names.some((name) => name.endsWith(".part"))).toBe(false);
+    expect(existsSync(join(directory, STAGING_DIRECTORY))).toBe(false);
+    expect(readdirSync(join(directory, DOWNLOAD_DIRECTORY))).toEqual([]);
+  });
+
+  test("drugi start niczego nie zmienia i nie łączy się z siecią", async () => {
+    await ensureComponents(options());
+    const before = mtimes();
+    behavior.requests.length = 0;
+    const second = await ensureComponents(options({}));
+    expect(second.restored + second.downloadedArchives).toBe(0);
+    expect(mtimes()).toEqual(before);
+    expect(behavior.requests).toEqual([]);
+    expect(existsSync(join(directory, VERIFIED_FILE))).toBe(true);
+  });
+
+  test("uszkodzony plik zostaje naprawiony przez pobranie jego paczki", async () => {
+    await ensureComponents(options());
+    const target = join(directory, "media/models/small.txt");
+    const original = readFileSync(target);
+    writeFileSync(target, "uszkodzone");
+    behavior.requests.length = 0;
+    const report = await ensureComponents(options());
+    expect(report.downloadedArchives).toBe(1);
+    expect(readFileSync(target)).toEqual(original);
+    expect(behavior.requests.filter((item) => item.path.includes("/packages/")).length).toBe(1);
+  });
+
+  test("zmieniony bez zmiany rozmiaru plik jest wykrywany po sumie, a usunięty plik jest przywracany", async () => {
+    await ensureComponents(options());
+    const library = join(directory, `node_modules/native-${TARGET}/native.node`);
+    const bytes = readFileSync(library);
+    bytes[0] = (bytes[0] ?? 0) ^ 0xff;
+    writeFileSync(library, bytes);
+    rmSync(join(directory, "node_modules/embedded/index.js"));
+    const issues = await inspectComponents(distribution.manifest, TARGET, directory);
+    expect(issues.map((item) => `${item.item.file.path}:${item.reason}`).sort()).toEqual([`node_modules/embedded/index.js:missing`, `node_modules/native-${TARGET}/native.node:digest`]);
+    const report = await ensureComponents(options());
+    expect(report.restored).toBe(1);
+    expect(report.downloadedArchives).toBe(1);
+    expect(await inspectComponents(distribution.manifest, TARGET, directory)).toEqual([]);
+  });
+
+  test("przerwane pobieranie jest wznawiane i instalacja kończy się kompletem", async () => {
+    behavior.interruptFirstAfter = 1000;
+    await ensureComponents(options());
+    expect(await inspectComponents(distribution.manifest, TARGET, directory)).toEqual([]);
+    expect(behavior.requests.some((item) => item.range !== null)).toBe(true);
   });
 });
 
-afterEach(() => {
-  rmSync(work, { recursive: true, force: true });
-});
+describe("odmowa instalacji", () => {
+  test("brak adresu produktu i klucza publicznego daje odmowę z listą brakujących komponentów i nazwami parametrów", async () => {
+    const failure = await ensureComponents(options({}, { publicKey: undefined })).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ComponentsUnavailableError);
+    const text = (failure as Error).message;
+    expect(text).toContain("brak punktu dystrybucji komponentów (do dokończenia)");
+    expect(text).toContain(API_URL_VARIABLE);
+    expect(text).toContain(PUBLIC_KEY_PARAMETER);
+    expect(text).toContain("brakujące komponenty: models, natives");
+    expect(existsSync(join(directory, "media/models/small.txt"))).toBe(false);
+    expect(behavior.requests).toEqual([]);
+  });
 
-function install() {
-  return ensureComponents({ manifest, target: "linux-x64", directory, sources });
-}
+  test("brak klucza dostępu konta daje odmowę bez żądania do punktu dystrybucji", async () => {
+    const home = mkdtempSync(join(tmpdir(), "danaco-home-"));
+    const previous = process.env["HOME"];
+    process.env["HOME"] = home;
+    try {
+      const failure = await ensureComponents(options({ [API_URL_VARIABLE]: server.url }, { token: undefined })).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(ComponentsUnavailableError);
+      expect((failure as Error).message).toContain("brak klucza dostępu konta Danaco");
+      expect(behavior.requests).toEqual([]);
+    } finally {
+      if (previous === undefined) delete process.env["HOME"];
+      else process.env["HOME"] = previous;
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
 
-function allFiles(): string[] {
-  return existsSync(directory) ? readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name)) : [];
-}
+  test("klucz dostępu odrzucony przez punkt dystrybucji daje odmowę i nie pobiera paczek", async () => {
+    const failure = await ensureComponents(options(undefined, { token: "obcy-klucz" })).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ComponentsUnavailableError);
+    expect((failure as Error).message).toContain("odrzucił klucz dostępu");
+    expect(behavior.requests.some((item) => item.path.includes("/packages/"))).toBe(false);
+  });
 
-test("pierwszy start przywraca wszystkie pliki komponentów", async () => {
-  const report = await install();
-  expect(report).toEqual({ checked: 3, restored: 3, restoredBytes: Object.values(CONTENTS).reduce((sum, text) => sum + Buffer.byteLength(text), 0) });
-  for (const [path, text] of Object.entries(CONTENTS)) expect(readFileSync(join(directory, path), "utf8")).toBe(text);
-  expect(await inspectComponents(manifest, "linux-x64", directory)).toEqual([]);
-});
+  test("żądania niosą klucz dostępu, cel i wersję produktu", async () => {
+    await ensureComponents(options());
+    const manifest = behavior.requests.find((item) => item.path === "v1/code/components/manifest");
+    expect(manifest?.query).toMatch(new RegExp(`^\\?target=${TARGET}&version=\\S+$`));
+    expect(behavior.requests.every((item) => item.authorization === `Bearer ${TEST_TOKEN}`)).toBe(true);
+  });
 
-test("drugi start niczego nie instaluje i nie zmienia plików", async () => {
-  await install();
-  const before = new Map(allFiles().map((path) => [path, statSync(path).mtimeMs]));
-  const lines: string[] = [];
-  const report = await ensureComponents({ manifest, target: "linux-x64", directory, sources, log: (line) => void lines.push(line) });
-  expect(report.restored).toBe(0);
-  expect(lines).toEqual([]);
-  expect(new Map(allFiles().map((path) => [path, statSync(path).mtimeMs]))).toEqual(before);
-});
+  test("niedostępny punkt dystrybucji daje odmowę i nie zostawia plików komponentów pobieranych", async () => {
+    const dead = serve(distribution.root, { requests: [] });
+    dead.stop();
+    const failure = await ensureComponents(options({ [API_URL_VARIABLE]: dead.url })).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ComponentsUnavailableError);
+    expect((failure as Error).message).toContain("niedostępny");
+    expect(existsSync(join(directory, "media"))).toBe(false);
+  });
 
-test("usunięty plik komponentu jest przywracany", async () => {
-  await install();
-  rmSync(join(directory, "node_modules/alpha/native.node"));
-  const report = await install();
-  expect(report.restored).toBe(1);
-  expect(readFileSync(join(directory, "node_modules/alpha/native.node"), "utf8")).toBe(CONTENTS["node_modules/alpha/native.node"]!);
-});
+  test("wykaz podpisany obcym kluczem zostaje odrzucony przed pobraniem jakiejkolwiek paczki", async () => {
+    const failure = await ensureComponents(options(undefined, { publicKey: generateEd25519KeyPair().publicKeyPem })).catch((error: unknown) => error);
+    expect((failure as Error).message).toContain("podpis wykazu");
+    expect(behavior.requests.some((item) => item.path.includes("/packages/"))).toBe(false);
+  });
 
-test("plik o zmienionej treści i tym samym rozmiarze jest przywracany", async () => {
-  await install();
-  const path = join(directory, "node_modules/alpha/index.js");
-  const original = readFileSync(path);
-  const changed = Buffer.from(original);
-  changed[0] = (changed[0] ?? 0) ^ 0xff;
-  writeFileSync(path, changed);
-  const issues = await inspectComponents(manifest, "linux-x64", directory);
-  expect(issues.map((issue) => issue.reason)).toEqual(["digest"]);
-  expect((await install()).restored).toBe(1);
-  expect(readFileSync(path)).toEqual(original);
-});
+  test("paczka, której zawartość nie zgadza się z manifestem, nie instaluje żadnego pliku", async () => {
+    const wrong = await buildDistribution(TARGET, "inna zawartość modelu");
+    const local = serve(wrong.root, { requests: [], token: TEST_TOKEN });
+    try {
+      const failure = await ensureComponents({ ...options({ [API_URL_VARIABLE]: local.url }, { publicKey: wrong.publicKey }), manifest: distribution.manifest }).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(ComponentsUnavailableError);
+      expect((failure as Error).message).toMatch(/instalacja paczki|różni się/);
+      expect(existsSync(join(directory, "media/models/large.bin"))).toBe(false);
+      expect(existsSync(join(directory, "media/models/small.txt"))).toBe(false);
+    } finally {
+      local.stop();
+      rmSync(wrong.root, { recursive: true, force: true });
+    }
+  });
 
-test("plik o zmienionym rozmiarze jest przywracany", async () => {
-  await install();
-  writeFileSync(join(directory, "media/model.onnx"), "ucięty");
-  const issues = await inspectComponents(manifest, "linux-x64", directory);
-  expect(issues.map((issue) => issue.reason)).toEqual(["size"]);
-  expect((await install()).restored).toBe(1);
-});
+  test("komponent osadzony bez zawartości w pliku wykonywalnym kończy się błędem z nazwą komponentu", async () => {
+    const failure = await ensureComponents(options(undefined, { sources: {} })).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ComponentInstallError);
+    expect((failure as ComponentInstallError).component).toBe("embedded");
+  });
 
-test("po instalacji nie zostają pliki tymczasowe", async () => {
-  await install();
-  expect(allFiles().filter((path) => path.endsWith(".part"))).toEqual([]);
-});
-
-test("brak osadzonej zawartości zgłasza błąd z nazwą komponentu", async () => {
-  const incomplete: Record<string, string> = { ...sources };
-  delete incomplete["media/model.onnx"];
-  const failure = await ensureComponents({ manifest, target: "linux-x64", directory, sources: incomplete }).catch((error: unknown) => error);
-  expect(failure).toBeInstanceOf(ComponentInstallError);
-  expect((failure as ComponentInstallError).component).toBe("model-testowy");
-  expect((failure as ComponentInstallError).message).toContain("model-testowy");
-});
-
-test("zawartość niezgodna z sumą z manifestu nie trafia do katalogu komponentów", async () => {
-  writeFileSync(sources["media/model.onnx"] ?? "", "x".repeat(Buffer.byteLength(CONTENTS["media/model.onnx"] ?? "")));
-  const failure = await install().catch((error: unknown) => error);
-  expect(failure).toBeInstanceOf(ComponentInstallError);
-  expect((failure as ComponentInstallError).reason).toContain("SHA-256");
-  expect(existsSync(join(directory, "media/model.onnx"))).toBe(false);
-  expect(allFiles().filter((path) => path.endsWith(".part"))).toEqual([]);
-});
-
-test("błąd zapisu zgłasza nazwę komponentu i przyczynę", async () => {
-  mkdirSync(join(directory, "node_modules/alpha/native.node"), { recursive: true });
-  writeFileSync(join(directory, "node_modules/alpha/native.node/zajete"), "x");
-  const failure = await install().catch((error: unknown) => error);
-  expect(failure).toBeInstanceOf(ComponentInstallError);
-  expect((failure as ComponentInstallError).component).toBe("alpha");
-  expect((failure as ComponentInstallError).path).toBe("node_modules/alpha/native.node");
-  expect((failure as ComponentInstallError).reason).toContain("zapis nie powiódł się");
+  test("utrzymuje katalog komponentów bez plików częściowych po odmowie", async () => {
+    await ensureComponents(options({})).catch(() => undefined);
+    mkdirSync(directory, { recursive: true });
+    expect(readdirSync(directory, { recursive: true }).map(String).filter((name) => name.endsWith(".part"))).toEqual([]);
+  });
 });
 
 // -----------------------------------------------------------------------------

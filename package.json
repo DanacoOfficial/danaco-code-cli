@@ -22,9 +22,10 @@
     "embed:resources": "bun scripts/embed-resources.ts > src/generated/embedded-resources.ts",
     "embed:check": "bun scripts/embed-resources.ts --check",
     "build:components": "bun scripts/build-components.ts",
-    "test:smoke": "bun test tests/build/components-smoke.test.ts",
+    "test:clean-machine": "bun test tests/build/clean-machine.test.ts",
     "build:exe": "bun scripts/build-exe.ts",
     "build:exe:all": "bun scripts/build-exe.ts --all",
+    "build:distribution": "bun scripts/build-distribution.ts",
     "format": "biome format --write ."
   },
   "dependencies": {

@@ -7,13 +7,18 @@
 // pustego katalogu z czystym katalogiem domowym i zmiennymi XDG, a następnie uruchamiany bez dostępu
 // do repozytorium. Test sprawdza `--version`, `--help`, wymianę `initialize` i `tools/list` serwera MCP,
 // odczyt zasobów wbudowanych (prompt systemowy, styl wyjścia, cennik, przewodnik), utworzenie katalogów
-// produktu przy pierwszym uruchomieniu oraz brak odczytów z dysku poza katalogami hosta.
+// produktu przy pierwszym uruchomieniu oraz brak odczytów z dysku poza katalogami hosta. Plik wykonywalny
+// wymaga kompletu komponentów przed startem, więc host z plikiem wykonywalnym ma w katalogu komponentów komplet
+// plików celu, który normalnie dociąga instalacja z punktu dystrybucji (jej przebieg sprawdza test czystej maszyny).
 
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { stageComponents } from "../../scripts/build-components.ts";
+import { componentsDirectory } from "../../src/components/paths.ts";
+import { componentTargetOfBun } from "../../src/components/target.ts";
 import { resolvePlatformPaths } from "../../src/config/platform.ts";
 
 const REPOSITORY = resolve(import.meta.dir, "..", "..");
@@ -41,8 +46,9 @@ interface FreshHost {
 let workspace = "";
 let builtExecutable = "";
 let probeExecutable = "";
+let installedComponents = "";
 
-beforeAll(() => {
+beforeAll(async () => {
   if (TARGET === undefined) return;
   workspace = mkdtempSync(join(tmpdir(), "danaco-fresh-"));
   const output = join(workspace, "build");
@@ -54,6 +60,7 @@ beforeAll(() => {
   });
   if (build.status !== 0) throw new Error(`Budowa pliku wykonywalnego nie powiodła się: ${build.stderr}`);
   builtExecutable = join(output, `danaco-code-${TARGET.replace(/^bun-/, "")}${SUFFIX}`);
+  installedComponents = await collectComponents(TARGET, join(workspace, "components"));
   probeExecutable = join(output, `resource-probe${SUFFIX}`);
   const probe = spawnSync("bun", ["build", "--compile", `--target=${TARGET}`, "--root", ".", PROBE_SOURCE, "--outfile", probeExecutable], {
     cwd: REPOSITORY,
@@ -61,6 +68,38 @@ beforeAll(() => {
   });
   if (probe.status !== 0) throw new Error(`Budowa sondy zasobów nie powiodła się: ${probe.stderr}`);
 }, BUILD_TIMEOUT);
+
+/** Zbiera komplet plików komponentów celu w katalogu wzorcowym, w układzie katalogu komponentów produktu. */
+async function collectComponents(bunTarget: string, destination: string): Promise<string> {
+  const target = componentTargetOfBun(bunTarget);
+  if (target === undefined) throw new Error(`cel ${bunTarget} nie ma zestawu komponentów`);
+  const staged = await stageComponents([target]);
+  for (const component of staged.components) {
+    for (const file of [...component.shared, ...(component.byTarget.get(target) ?? [])]) {
+      const path = join(destination, file.path);
+      mkdirSync(dirname(path), { recursive: true });
+      copyFileSync(file.source, path);
+    }
+  }
+  return destination;
+}
+
+/** Odtwarza drzewo katalogów dowiązaniami twardymi plików, a przy innym systemie plików kopiami. */
+function mirrorTree(source: string, destination: string): void {
+  mkdirSync(destination, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    const from = join(source, entry.name);
+    const to = join(destination, entry.name);
+    if (entry.isDirectory()) mirrorTree(from, to);
+    else {
+      try {
+        linkSync(from, to);
+      } catch {
+        copyFileSync(from, to);
+      }
+    }
+  }
+}
 
 afterAll(() => {
   if (workspace !== "") rmSync(workspace, { recursive: true, force: true });
@@ -93,6 +132,13 @@ function freshHost(source: string, name: string): FreshHost {
   return { root, home, cwd, executable, env };
 }
 
+/** Tworzy host z plikiem wykonywalnym i kompletem komponentów w katalogu komponentów produktu. */
+function installedHost(source: string, name: string): FreshHost {
+  const host = freshHost(source, name);
+  mirrorTree(installedComponents, componentsDirectory({ platform: process.platform, env: host.env, homeDir: host.home }));
+  return host;
+}
+
 const MCP_REQUESTS = [
   { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "fresh-host-test", version: "1" } } },
   { jsonrpc: "2.0", method: "notifications/initialized" },
@@ -120,7 +166,7 @@ function runMcp(host: FreshHost, prefix: readonly string[] = []): { status: numb
 test.skipIf(TARGET === undefined)(
   "plik wykonywalny uruchomiony samodzielnie odpowiada na --version i --help",
   () => {
-    const host = freshHost(builtExecutable, "danaco-code");
+    const host = installedHost(builtExecutable, "danaco-code");
     const version = spawnSync(host.executable, ["--version"], { cwd: host.cwd, env: host.env, encoding: "utf8" });
     expect(version.status).toBe(0);
     expect(version.stdout).toContain("Danaco Code");
@@ -134,7 +180,7 @@ test.skipIf(TARGET === undefined)(
 test.skipIf(TARGET === undefined)(
   "serwer MCP na świeżym hoście odpowiada na initialize i tools/list",
   () => {
-    const host = freshHost(builtExecutable, "danaco-code");
+    const host = installedHost(builtExecutable, "danaco-code");
     const { status, responses } = runMcp(host);
     expect(status).toBe(0);
     const initialize = responses.find((response) => response["id"] === 1);
@@ -169,10 +215,10 @@ test.skipIf(TARGET === undefined)(
 test.skipIf(TARGET === undefined)(
   "pierwsze uruchomienie tworzy katalogi konfiguracji, danych, pamięci podręcznej i stanu bez błędów",
   () => {
-    const host = freshHost(builtExecutable, "danaco-code");
+    const host = installedHost(builtExecutable, "danaco-code");
     const expected = resolvePlatformPaths({ platform: process.platform, env: host.env, homeDir: host.home });
     const directories = [expected.configHome, expected.dataHome, expected.cacheHome, expected.stateHome];
-    for (const directory of directories) expect(existsSync(directory)).toBe(false);
+    for (const directory of directories.filter((item) => item !== expected.dataHome)) expect(existsSync(directory)).toBe(false);
     const first = runMcp(host);
     expect(first.status).toBe(0);
     for (const directory of directories) expect(existsSync(directory)).toBe(true);
@@ -226,7 +272,7 @@ function forbiddenAccesses(trace: string, host: FreshHost): string[] {
 test.skipIf(TARGET === undefined || !TRACING)(
   "serwer MCP na świeżym hoście nie czyta zasobów z dysku poza katalogami hosta",
   () => {
-    const host = freshHost(builtExecutable, "danaco-code");
+    const host = installedHost(builtExecutable, "danaco-code");
     const trace = join(host.root, "trace.txt");
     const { status } = runMcp(host, ["strace", "-f", "-qq", "-o", trace]);
     expect(status).toBe(0);
