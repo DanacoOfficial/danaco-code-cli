@@ -6,13 +6,12 @@
 // Moduł: publiczny indeks podsystemu pluginów produktu Danaco Code.
 // Odpowiedzialność: moduł ponownie eksportuje publiczne symbole składowych modułów podsystemu
 // pluginów i udostępnia jednolity punkt importu dla warstwy integracyjnej Code CLI.
-// Zależności: moduł agreguje eksporty modułów keys, manifest, marketplace, marketplace-source, enable, discovery,
+// Zależności: moduł agreguje eksporty modułów keys, manifest, marketplace, enable, discovery,
 // plugin-mcp, plugin-hooks, loader, validate oraz model-tools.
 
 export * from "./keys.ts";
 export * from "./manifest.ts";
 export * from "./marketplace.ts";
-export * from "./marketplace-source.ts";
 export * from "./enable.ts";
 export * from "./discovery.ts";
 export * from "./plugin-mcp.ts";
