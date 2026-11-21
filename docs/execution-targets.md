@@ -1,18 +1,19 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
-Dokument:         Cele wykonania: lokalny, SSH z kaskadą i chmura Danaco
-Odpowiedzialność: Dokument opisuje wybór celu wykonania narzędzi sesji, konfigurację celów SSH i chmury, narzędzie SessionTarget, kaskadę SSH, przygotowanie celu zdalnego, kody błędów oraz tryby pracy sesji, w tym pracę przez SSH na hoście użytkownika.
-Zależności:       Moduły src/config/targets.ts, src/transport, src/tools/native/remote oraz src/ssh-session.
+Dokument:         Tryby pracy i połączenia: lokalnie, SSH, Danaco Environments i sterowanie zdalne
+Odpowiedzialność: Dokument opisuje wybór celu wykonania narzędzi sesji, konfigurację celów SSH i chmury, narzędzie SessionTarget, kaskadę SSH, przygotowanie celu zdalnego, kody błędów, tryby pracy sesji, w tym pracę przez SSH na hoście użytkownika, sesję na maszynie Danaco (Danaco Environments), sesję sterowaną zdalnie z telefonu, program wykonawczy na maszynach Danaco oraz elementy do dokończenia.
+Zależności:       Moduły src/config/targets.ts, src/transport, src/tools/native/remote, src/ssh-session oraz src/cloud.
 Autor:            Danaco Official — Danaco Agent
 Wersja:           1.1.0
 Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
 -->
 
-# Cele wykonania: lokalny, SSH z kaskadą i chmura Danaco
+# Tryby pracy i połączenia: lokalnie, SSH, Danaco Environments i sterowanie zdalne
 
 Dokument opisuje wybór miejsca, w którym wykonują się narzędzia sesji: host lokalny, host osiągany
-przez SSH (także za hostami pośrednimi) oraz cel chmury Danaco, który ma deskryptor konfiguracji, ale nie ma
-transportu wykonania.
+przez SSH (także za hostami pośrednimi) oraz deskryptor celu chmury Danaco, który nie ma transportu wykonania.
+Opisuje także cztery tryby pracy sesji (sekcja 7) oraz tryby prowadzone przez bramę danaco-code: Danaco Environments
+(sekcja 9), sterowanie zdalne z telefonu (sekcja 10) i program wykonawczy maszyn Danaco (sekcja 11).
 
 ## 1. Rodzaje celów
 
@@ -20,7 +21,7 @@ transportu wykonania.
 |---|---|
 | `local` | host, na którym działa Code CLI; cel domyślny |
 | `ssh` | host osiągany przez klienta SSH jako proces systemowy; wymaga wskazania hosta |
-| `cloud` | maszyna puli chmury Danaco wskazana adresem; warstwa wykonania nie ma dla niej transportu, więc wybór tego celu kończy się błędem `ERR_TRANSPORT_TARGET_UNAVAILABLE` |
+| `cloud` | deskryptor maszyny puli chmury Danaco wskazanej adresem; warstwa wykonania nie ma dla niego transportu, więc wybór tego celu kończy się błędem `ERR_TRANSPORT_TARGET_UNAVAILABLE`; sesje na maszynach Danaco prowadzi tryb Danaco Environments z sekcji 9, w którym użytkownik nie wpisuje adresów |
 
 Po wyborze celu narzędzia `Bash`, `Read`, `Write`, `Edit`, `SearchFile`, `SearchContent` i `Stat`
 działają na wybranym celu, a ścieżki odnoszą się do niego. Operacje na celu zdalnym podlegają kontroli
@@ -132,6 +133,12 @@ Raport obejmuje też listę brakujących programów zdalnych.
 
 | Kod | Przyczyna |
 |---|---|
+| `ERR_CLOUD_UNAVAILABLE` | element usługi nie istnieje: pusty adres interfejsu, brak odpowiedzi bramy na ścieżkę umowy albo brak połączenia; komunikat ma postać `usługa niedostępna (do dokończenia): <nazwa elementu>`, a proces kończy się kodem `69` |
+| `ERR_CLOUD_AUTH` | brak klucza dostępu konta Danaco albo odpowiedź `401` bramy |
+| `ERR_CLOUD_API` | brama odpowiedziała błędem w kopercie `error` z polami `type` i `message` |
+| `ERR_CLOUD_PROTOCOL` | odpowiedź bramy nie zgadza się z umową |
+| `ERR_API_URL_MISSING` | adres interfejsu danaco-code nie jest uzupełniony albo nie jest adresem `http` ani `https` |
+| `ERR_CLOUD_ENVIRONMENT` | nieznane środowisko, brak środowisk w koncie albo brak sposobu wyboru bez terminala |
 | `ERR_TARGET_CONFIG` | cel SSH bez hosta w `DANACO_REMOTE_SSH_HOST` albo cel chmury bez adresu w `DANACO_REMOTE_CLOUD_ADDRESS` |
 | `ERR_TRANSPORT_TARGET_UNAVAILABLE` | cel wykonania jest niedostępny |
 | `ERR_TRANSPORT_EMPTY_ARGV` | polecenie do uruchomienia jest puste |
@@ -151,11 +158,12 @@ narzędzia, pliki i programy, a gdzie działa wyłącznie klient, który ją pro
 |---|---|---|
 | lokalny | to urządzenie | domyślny sposób pracy; terminal albo aplikacja i sesja działają na jednym urządzeniu |
 | przez SSH | host użytkownika | sekcja 8; terminal albo aplikacja tylko prowadzi sesję, która działa na hoście z konfiguracji SSH użytkownika |
-| Danaco Environments | maszyna Danaco | wynika z flagi `--environment`; opis zawiera dokumentacja tego trybu |
-| sesja sterowana zdalnie | to urządzenie | sesja na urządzeniu użytkownika uruchamiana i sterowana zdalnie, na przykład z telefonu; wynika z flagi `--remote-control` |
+| Danaco Environments | maszyna Danaco | sekcja 9; wynika z flagi `--cloud` albo `--environment` |
+| sesja sterowana zdalnie | to urządzenie | sekcja 10; sesja na urządzeniu użytkownika uruchamiana i sterowana zdalnie, na przykład z telefonu; wynika z podpolecenia `remote-control` albo flagi `--remote-control` |
 
-Tryby Danaco Environments i sesji sterowanej zdalnie opiera się na bramie Danaco i opisują go osobne dokumenty. Ten
-dokument opisuje tryby lokalny i przez SSH oraz wybór celu wykonania narzędzi (sekcje 1–6).
+Tryby Danaco Environments i sesji sterowanej zdalnie opierają się na bramie danaco-code. Opisują je sekcje 9 i 10, a
+kształt ścieżek bramy opisuje dokument umowy bramy (`danaco-code-gateway-contract.md`). Sekcje 1–6 opisują wybór celu
+wykonania narzędzi, a sekcja 8 pracę przez SSH.
 
 ## 8. Praca przez SSH na hoście użytkownika
 
@@ -302,6 +310,140 @@ była zapisywana na hoście, czyli aby nie użyto flagi `--no-session-persistenc
 - Polecenia ukośnikowe wpisane w terminalu trafiają do Code CLI na hoście jako wiadomości użytkownika.
 - Host z systemem Windows jest nieobsługiwany.
 - Code CLI nie usuwa starszych wersji z katalogu `~/.danaco-code/ssh` na hoście.
+
+## 9. Danaco Environments: sesja na maszynie Danaco
+
+Danaco Environments to chmura producenta. Sesja działa wtedy na jednej z maszyn Danaco, a Code CLI na urządzeniu
+użytkownika jest wyłącznie klientem, który tworzy sesję, odbiera jej zdarzenia, wysyła wiadomości i zatwierdza
+działania. Maszyny Danaco mają cztery rodzaje: Linux, Windows, Android i Design Studio. Maszyna po zakończeniu
+sesji wraca do stanu początkowego, więc kolejna sesja nie widzi plików ani procesów poprzedniej.
+
+Użytkownik nigdy nie wpisuje adresów. Code CLI zna jeden adres, czyli adres interfejsu danaco-code
+(`DANACO_CODE_API_URL`, wartość produktu), i wszystko inne pobiera spod niego: listę środowisk konta, sesje,
+kanały urządzeń i programy wykonawcze maszyn. Klient nie zna adresu żadnej maszyny. Każde żądanie niesie token
+użytkownika w nagłówku `Authorization: Bearer`; tokenem jest klucz dostępu konta Danaco zapisany poleceniem
+`danaco-code access-key set` albo token dostępu z logowania urządzenia, który Code CLI odnawia przed wygaśnięciem.
+
+### 9.1. Jak użytkownik wybiera Danaco Environments i prowadzi sesję
+
+1. Użytkownik loguje się na konto Danaco albo zapisuje klucz dostępu konta poleceniem `danaco-code access-key set`.
+2. Użytkownik wybiera środowisko domyślne konta poleceniem `/remote-env` w sesji interaktywnej. Samo polecenie
+   wypisuje środowiska konta z rodzajem maszyny, stanem i oznaczeniem środowiska domyślnego. Polecenie
+   `/remote-env <identyfikator|nazwa|numer>` ustawia środowisko domyślne w koncie.
+3. Użytkownik uruchamia `danaco-code --cloud "opis zadania"`. Flaga `--cloud` z opisem tworzy nową sesję, a flaga
+   `--cloud <identyfikator sesji>` dołącza do sesji istniejącej.
+4. Code CLI wybiera środowisko w tej kolejności: flaga `--environment <identyfikator|nazwa|numer>`, środowisko
+   domyślne konta, a gdy go brak i wywołanie ma terminal, pytanie o numer z listy środowisk. Bez terminala i bez
+   środowiska domyślnego Code CLI kończy pracę z podpowiedzią, jak wskazać środowisko.
+5. Code CLI tworzy sesję w wybranym środowisku i wypisuje jej identyfikator. Odpowiedzi maszyny pojawiają się w
+   terminalu, a prośba o zgodę na działanie (na przykład uruchomienie polecenia) wyświetla pytanie `[y/N]`.
+   Polecenie `/interrupt` przerywa trwającą turę, a `/exit` kończy klienta.
+6. Wyjście z klienta nie kończy sesji w chmurze. Użytkownik wraca do niej poleceniem
+   `danaco-code --cloud <identyfikator sesji>`.
+7. W trybie wydruku (`-p`) Code CLI wysyła jedną wiadomość z argumentu albo ze standardowego wejścia, czeka na
+   wynik tury i kończy pracę kodem zero po powodzeniu.
+8. Przeniesienie sesji z chmury na urządzenie: `danaco-code --teleport <identyfikator sesji>` albo polecenie
+   `/teleport <identyfikator sesji>`. Code CLI pobiera z bramy migawkę sesji, zapisuje ją jako sesję lokalną i otwiera
+   mechanizmem wznowienia. Polecenie `/teleport` bez argumentu wypisuje sesje konta w chmurze.
+
+Środowisko można wskazać także bez pytań: `danaco-code --environment <identyfikator> --cloud "opis zadania" -p`.
+Sama flaga `--environment` tworzy nową sesję w podanym środowisku.
+
+### 9.2. Aplikacja desktopowa (protokół usługi)
+
+Aplikacja desktopowa uruchamia `danaco-code --cloud --input-format stream-json --output-format stream-json`
+(albo z flagą `--environment <identyfikator>`). Proces czyta wiersze JSON ze standardowego wejścia i zapisuje je na
+standardowym wyjściu w formacie protokołu usługi. Wiersze wyjścia sesji z chmury przechodzą do aplikacji bez zmian.
+
+| Wiersz wejścia | Działanie |
+|---|---|
+| żądanie sterujące `list_environments` | odpowiedź z listą środowisk i polem `default_environment_id` |
+| żądanie sterujące `set_default_environment` z polem `environment_id` | ustawia środowisko domyślne konta |
+| żądanie sterujące `initialize` z polem `environment` | wybiera środowisko (identyfikator, nazwa albo numer), tworzy sesję i odpowiada polami `session_id` oraz `environment_id` |
+| wiersz `user` | wysyła wiadomość do sesji; bez wcześniejszego `initialize` sesja powstaje w środowisku domyślnym |
+| wiersz `control_response` na żądanie `can_use_tool` | przekazuje decyzję o zatwierdzeniu działania |
+| żądanie sterujące `interrupt` i `end_session` | przerywa turę albo archiwizuje sesję |
+
+Po końcu wejścia proces czeka na wynik trwającej tury, a sesja zostaje w chmurze.
+
+### 9.3. Rodzaje środowisk
+
+| Rodzaj (`kind`) | Maszyna (`machine`) | Opis |
+|---|---|---|
+| `danaco_cloud` | `linux`, `windows`, `android`, `design_studio` | maszyna chmury Danaco uruchamiana przez producenta |
+| `device` | brak | urządzenie użytkownika zarejestrowane trybem sterowania zdalnego (sekcja 10) |
+
+## 10. Sesja sterowana zdalnie z telefonu
+
+Urządzenie użytkownika może przyjmować sesje uruchamiane i sterowane zdalnie, na przykład z telefonu. Sesja działa na
+urządzeniu, a telefon wysyła wiadomości, zatwierdza działania i zgłasza obecność przez bramę danaco-code.
+
+### 10.1. Jak użytkownik włącza sterowanie zdalne i steruje sesją z telefonu
+
+1. Na urządzeniu użytkownik włącza sterowanie zdalne jednym z trzech sposobów: poleceniem `danaco-code remote-control [nazwa]`
+   (tryb pracy w tle bez sesji interaktywnej), flagą `--remote-control [nazwa]` (alias `--rc`) przy uruchomieniu sesji
+   interaktywnej albo poleceniem `/remote-control [nazwa]` w trwającej sesji. Polecenie `/remote-control status`
+   opisuje stan, a `/remote-control off` wyłącza sterowanie. Nazwa domyślna to nazwa komputera, a przedrostek nazwy
+   ustawia flaga `--remote-control-session-name-prefix <przedrostek>`.
+2. Code CLI rejestruje urządzenie pod kontem użytkownika w kanałach bramy (`/v1/code/channels`) i publikuje listę
+   sesji lokalnych, które można przejąć. Urządzenie pojawia się na liście środowisk konta jako środowisko rodzaju
+   `device`.
+3. Na telefonie użytkownik wybiera urządzenie i uruchamia na nim nową sesję (z opcjonalnym katalogiem roboczym,
+   modelem i trybem uprawnień) albo przejmuje trwającą sesję lokalną z publikowanej listy.
+4. Urządzenie odbiera polecenie z bramy, uruchamia proces sesji w trybie usługi i przekazuje jego zdarzenia do bramy.
+   Wiadomości, zatwierdzenia działań i przerwania z telefonu trafiają do procesu sesji. Obecność telefonu przy
+   sesji jest zgłaszana osobnym żądaniem.
+5. Przejęcie sesji lokalnej wznawia ją w procesie potomnym. Jeśli ta sama sesja lokalna jest już prowadzona dla innego
+   klienta, poprzednie powiązanie jest zwalniane, a sesję prowadzi nowy klient. Sesja otwarta w terminalu tego samego
+   urządzenia nie jest odwzorowywana na telefonie, więc przed jej przejęciem użytkownik zamyka ją w terminalu.
+6. Zatrzymanie: polecenie `/remote-control off`, zamknięcie sesji interaktywnej albo sygnał przerwania trybu w tle
+   kończą sesje zdalne i wyrejestrowują urządzenie.
+
+### 10.2. Zachowanie urządzenia
+
+Urządzenie prowadzi równolegle do czterech sesji zdalnych. Polecenie ponad pojemność jest odrzucane z powodem
+`refused`, polecenie ze wskazaniem nieistniejącego katalogu roboczego kończy się statusem `failed`, a przyjęcie
+polecenia kończy się statusem `accepted`.
+
+## 11. Program wykonawczy na maszynach Danaco
+
+Polecenie `danaco-code runner` uruchamia na maszynie Danaco program wykonawczy. Uruchamia go Danaco na maszynach, a nie
+użytkownik. Program rejestruje się sam w bramie (`/v1/code/runners`), odpytuje ją o przydzielone sesje i dla każdej z
+nich pobiera konfigurację, tworzy osobny katalog roboczy, uruchamia proces sesji w trybie usługi i przekazuje jego
+zdarzenia do bramy. Po zakończeniu sesji program zgłasza zwolnienie (wynik `completed`, `stopped` albo `failed`), a przy
+błędzie uruchomienia lub awarii procesu zgłasza błąd z rodzajem `setup`, `crash` albo `timeout`. Gdy odpowiedź na
+zwolnienie nakazuje powrót maszyny do stanu początkowego (`reset`), program wyrejestrowuje się i kończy pracę kodem zero, a
+maszyna wraca do stanu początkowego poza Code CLI.
+
+| Opcja | Znaczenie |
+|---|---|
+| `--environment <identyfikator>` | środowisko, dla którego program pobiera sesje; bez opcji brama wybiera środowisko maszyny |
+| `--name <nazwa>` | nazwa programu w bramie; domyślnie nazwa komputera |
+| `--max-sessions <liczba>` | liczba sesji prowadzonych równolegle; domyślnie jedna |
+| `--work-dir <katalog>` | katalog robocznych katalogów sesji; domyślnie `DANACO_RUNNER_WORKDIR`, a bez niej podkatalog `runner` katalogu danych produktu |
+
+Kody wyjścia: `0` po zakończeniu pracy, `1` po błędzie uwierzytelnienia albo błędzie bramy, `69`, gdy usługa jest
+niedostępna („do dokończenia”).
+
+## 12. Elementy do dokończenia
+
+Gdy adres interfejsu jest pusty albo brama nie odpowiada na ścieżki umowy, wybór Danaco Environments, polecenia
+`/remote-env`, `/remote-control` i `/teleport`, flagi `--cloud`, `--environment`, `--teleport` i `--remote-control` oraz
+podpolecenia `runner` i `remote-control` kończą się komunikatem `usługa niedostępna (do dokończenia): <nazwa elementu>`
+i kodem wyjścia `69`. Sesja lokalna uruchomiona z flagą `--remote-control` działa dalej bez sterowania zdalnego. Test
+`tests/pending/pending.test.ts` wypisuje te pozycje w każdym przebiegu:
+
+| Pozycja | Gdzie wpisuje się wartość |
+|---|---|
+| adres interfejsu danaco-code | stała `PRODUCT_API_URL` w `src/api/endpoint.ts` |
+| punkt bramy `/v1/code/environments` | brama danaco-code (adres interfejsu) |
+| punkt bramy `/v1/code/sessions` | brama danaco-code (adres interfejsu) |
+| punkt bramy `/v1/code/runners` | brama danaco-code (adres interfejsu) |
+| punkt bramy `/v1/code/channels` | brama danaco-code (adres interfejsu) |
+| program wykonawczy na maszynach Danaco | stała `MACHINE_RUNNER_DEPLOYED` w `src/cloud/endpoint.ts` |
+| klient na telefon | stała `PHONE_CLIENT_AVAILABLE` w `src/cloud/endpoint.ts` |
+
+Kształt żądań i odpowiedzi bramy opisuje dokument umowy bramy danaco-code (`danaco-code-gateway-contract.md`).
 
 <!--
 (c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.

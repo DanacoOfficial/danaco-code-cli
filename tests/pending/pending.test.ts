@@ -10,6 +10,7 @@
 // znika z wykazu, gdy wartość zostanie wpisana.
 
 import { expect, test } from "bun:test";
+import { MACHINE_RUNNER_DEPLOYED, PENDING_ELEMENTS, PHONE_CLIENT_AVAILABLE } from "../../src/cloud/endpoint.ts";
 import { resolveDistribution } from "../../src/components/distribution.ts";
 import { API_URL_MISSING_MESSAGE, API_URL_VARIABLE, PRODUCT_API_URL } from "../../src/api/endpoint.ts";
 
@@ -49,7 +50,31 @@ function sshDesktopSelection(): PendingItem {
   };
 }
 
-const items: PendingItem[] = [apiAddress(), sshEngineDistribution(), sshDesktopSelection()].filter((item) => item.pending);
+/** Ta funkcja opisuje pozycje Danaco Environments i sterowania zdalnego, które zależą od adresu interfejsu danaco-code albo od elementów poza Code CLI. */
+function cloudItems(): PendingItem[] {
+  const gatewayPlace = "src/api/endpoint.ts: stała PRODUCT_API_URL; ścieżka po stronie bramy danaco-code";
+  const noAddress = PRODUCT_API_URL.trim() === "";
+  return [
+    { title: `brak elementu: ${PENDING_ELEMENTS.environments}`, parameter: API_URL_VARIABLE, place: gatewayPlace, pending: noAddress },
+    { title: `brak elementu: ${PENDING_ELEMENTS.sessions}`, parameter: API_URL_VARIABLE, place: gatewayPlace, pending: noAddress },
+    { title: `brak elementu: ${PENDING_ELEMENTS.runners}`, parameter: API_URL_VARIABLE, place: gatewayPlace, pending: noAddress },
+    { title: `brak elementu: ${PENDING_ELEMENTS.channels}`, parameter: API_URL_VARIABLE, place: gatewayPlace, pending: noAddress },
+    {
+      title: `brak elementu: ${PENDING_ELEMENTS.machineRunner}`,
+      parameter: "MACHINE_RUNNER_DEPLOYED",
+      place: "src/cloud/endpoint.ts: stała MACHINE_RUNNER_DEPLOYED",
+      pending: !MACHINE_RUNNER_DEPLOYED,
+    },
+    {
+      title: `brak elementu: ${PENDING_ELEMENTS.phoneClient}`,
+      parameter: "PHONE_CLIENT_AVAILABLE",
+      place: "src/cloud/endpoint.ts: stała PHONE_CLIENT_AVAILABLE",
+      pending: !PHONE_CLIENT_AVAILABLE,
+    },
+  ];
+}
+
+const items: PendingItem[] = [apiAddress(), sshEngineDistribution(), sshDesktopSelection(), ...cloudItems()].filter((item) => item.pending);
 
 function line(item: PendingItem): string {
   return `${item.title} (do dokończenia); brakujący parametr: ${item.parameter}; miejsce wpisu: ${item.place}`;
