@@ -138,15 +138,6 @@
         "pattern": "^[0-9a-fA-F]{8,64}$",
         "description": "Oczekiwany sha256 pliku (8–64 znaki szesnastkowe); niezgodny odrzuca zmianę. Domyślnie brak."
       },
-      "intended": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "minLength": 1
-        },
-        "maxItems": 200,
-        "description": "Elementy spoza celu wymienione w alarmie, potwierdzone jako zamierzone (ścieżka elementu albo plik::ścieżka). Domyślnie brak."
-      },
       "validate": {
         "type": "string",
         "enum": [
@@ -291,7 +282,6 @@
           "reset_outputs",
           "whole_identifier",
           "expect_sha256",
-          "intended",
           "validate",
           "dry_run"
         ]
@@ -309,7 +299,6 @@
           "cell_type",
           "source",
           "expect_sha256",
-          "intended",
           "validate",
           "dry_run"
         ]
@@ -326,8 +315,7 @@
           "index",
           "cell_ids",
           "index_range",
-          "expect_sha256",
-          "intended"
+          "expect_sha256"
         ]
       },
       "move": {
@@ -343,7 +331,6 @@
           "index",
           "new_index",
           "expect_sha256",
-          "intended",
           "validate",
           "dry_run"
         ]
@@ -360,7 +347,6 @@
           "index",
           "new_index",
           "expect_sha256",
-          "intended",
           "validate",
           "dry_run"
         ]
@@ -376,7 +362,6 @@
           "cell_id",
           "index",
           "expect_sha256",
-          "intended",
           "validate",
           "dry_run"
         ]
@@ -390,7 +375,6 @@
           "file_path",
           "verbosity",
           "expect_sha256",
-          "intended",
           "validate",
           "dry_run"
         ]
@@ -417,7 +401,6 @@
           "verbosity",
           "ops",
           "expect_sha256",
-          "intended",
           "validate"
         ]
       },

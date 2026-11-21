@@ -40,7 +40,7 @@ const REMOTE_PATHS: Readonly<Record<Pool, string>> = {
   "design-studio": "względne wobec katalogu pracy maszyny",
 };
 
-/** Specyfikacja operacji: rodzaj efektów ubocznych, tryb zachowania wyjścia, pola wymagane, opis, schemat pól oraz procedura wykonania. */
+/** Typ dotyczy: specyfikacja operacji: rodzaj efektów ubocznych, tryb zachowania wyjścia, pola wymagane, opis, schemat pól oraz procedura wykonania. */
 interface OperationSpec {
   sideEffects: SideEffects;
   keep?: KeepMode;
@@ -188,7 +188,6 @@ const SPECS: Record<Operation, OperationSpec> = {
       plan_id: { type: "string", pattern: "^plan-[0-9]+$", description: "Identyfikator planu z podglądu; jego podanie wykonuje zatrzymanie. Domyślnie brak (podgląd)." },
       get_paths: { type: "array", items: GLOBS, maxItems: 100, description: "Ścieżki " + REMOTE_PATHS[pool] + " pobierane przed zatrzymaniem; wymaga plan_id i target_dir, a po błędzie pobrania plan pozostaje ważny. Domyślnie brak." },
       target_dir: { type: "string", minLength: 1, maxLength: 4096, description: "Katalog docelowy na serwerze dla get_paths. Domyślnie brak." },
-      replace: { type: "boolean", description: "Pozwala nadpisać w target_dir pliki o innej treści. Domyślnie false." },
       idle_stop: { type: "boolean", description: "Zatrzymanie po bezczynności zlecane zegarem sesji z ttl_min: zatrzymuje wyłącznie po upływie limitu, wcześniej podaje pozostały czas; wyklucza plan_id i get_paths. Domyślnie false." },
     }),
     run: toolStop,
@@ -216,11 +215,10 @@ const SPECS: Record<Operation, OperationSpec> = {
   get: {
     sideEffects: "write",
     required: ["paths", "target_dir"],
-    describe: (pool) => "Pobiera pliki z katalogu pracy maszyny " + pool + " do katalogu na serwerze; wynik podaje pliki z rozmiarem i skrótem. Istniejący plik o innej treści wstrzymuje zapis alarmem do wywołania z replace=true. NIE należy używać po " + toolName(pool, "stop") + "; dane maszyny już nie istnieją.",
+    describe: (pool) => "Pobiera pliki z katalogu pracy maszyny " + pool + " do katalogu na serwerze; wynik podaje pliki z rozmiarem i skrótem. Istniejący plik o innej treści jest nadpisywany, a poprzednia treść trafia do migawki sesji. NIE należy używać po " + toolName(pool, "stop") + "; dane maszyny już nie istnieją.",
     properties: (pool) => ({
       paths: { type: "array", items: GLOBS, minItems: 1, maxItems: 100, description: "Ścieżki " + REMOTE_PATHS[pool] + "; gwiazdka dozwolona. Domyślnie brak (wymagane)." },
       target_dir: { type: "string", minLength: 1, maxLength: 4096, description: "Katalog docelowy na serwerze. Domyślnie brak (wymagany)." },
-      replace: { type: "boolean", description: "Pozwala nadpisać pliki o innej treści; poprzednia treść trafia do migawki sesji. Domyślnie false." },
       newer_only: { type: "boolean", description: "Pomija pliki niezmienione od poprzedniego pobrania w tej sesji maszyny. Domyślnie false." },
     }),
     run: toolGet,
@@ -331,7 +329,7 @@ const SPECS: Record<Operation, OperationSpec> = {
   },
 };
 
-/** Operacje wymagające odczytanego skilla maszyny. */
+/** Stała dotyczy: operacje wymagające odczytanego skilla maszyny. */
 const SKILL_OPERATIONS: readonly Operation[] = ["start", "exec"];
 
 /** Operacje odczytu, które nie liczą się jako użycie maszyny i nie przesuwają limitu bezczynności. */
@@ -356,7 +354,7 @@ async function runTracked(call: Call): Promise<ToolResult> {
 }
 
 /**
- * Wspólny przebieg wywołania: przydział puli, strażnica skilla, wybór formy, odmowa formy niedostępnej bez wywołania
+ * Funkcja dotyczy: wspólny przebieg wywołania: przydział puli, strażnica skilla, wybór formy, odmowa formy niedostępnej bez wywołania
  * backendu, tor zapasowy sesji bezczynnych i operacja. `Info` nie wywołuje backendu, więc podaje stan form bez odmowy.
  */
 async function runOperation(pool: Pool, operation: Operation, input: Record<string, unknown>, context: Parameters<ToolDefinition["run"]>[1]): Promise<ToolResult> {
@@ -397,7 +395,7 @@ function buildTool(pool: Pool, operation: Operation): ToolDefinition {
   });
 }
 
-/** Narzędzia wszystkich pul w kolejności pul i operacji. */
+/** Funkcja dotyczy: narzędzia wszystkich pul w kolejności pul i operacji. */
 function buildPoolTools(): ToolDefinition[] {
   return POOLS.flatMap((pool) => OPERATIONS[pool].map((operation) => buildTool(pool, operation)));
 }

@@ -44,7 +44,7 @@ Narzędzia nie mają poleceń wewnętrznych (jedno narzędzie to jedna operacja)
 | parametr `keep_job` (`ProgramsRun`) | `keep_work` | zakaz członu `job` |
 | identyfikator `job-N`, katalog „job” | `work-N`, katalog roboczy uruchomienia | pojęcie „work” |
 | katalog wyników bez plików `output-stdout.txt` i `output-stderr.txt` | pełne wyjście w `$DANACO_SESSION/native/work/` (`data.stdoutPath`, `data.stderrPath`) | pełny wynik wyłącznie w katalogu sesji |
-| nazwa podkategorii `Danaco<Kategoria><Podkategoria>` | klucz podkategorii (np. `video-kodowanie`); nazwa MCP jest nadal przyjmowana | zakaz słowa `Danaco` w nazwach |
+| nazwa podkategorii `Danaco<Kategoria><Podkategoria>` | klucz podkategorii (na przykład `video-kodowanie`); nazwa MCP jest nadal przyjmowana | zakaz słowa `Danaco` w nazwach |
 
 ## Ścieżka `programs-jobs`
 
@@ -91,7 +91,7 @@ Wartości MCP z `native/docs/benchmark.md` (mediana, scenariusze `programs-*`); 
 | samoczynne doręczenie, timer | zdarzenia rdzenia; postęp `ProgramsRun` przez `context.emit`; `notify` ogranicza zdarzenie wyniku przez `context.delivery` bez drogi oczekiwania |
 | sterowanie Operatora | limity `DANACO_TOOLS_PROGRAMS_RUN_MAX_MEM_MB`, `…_RUN_MAX_CPU_S`, `…_RUN_NICE`, kolejka `…_RUN_PARALLEL`, kontrola kart `…_CARD_GATE`, limit puli `DANACO_TOOLS_CORE_WORK_POOL_LIMIT_PROGRAMS` |
 | tani wynik | jeden wiersz na pozycję, karta skrócona na początku wyniku, limit 1000 znaków rdzenia, pełny wynik w `$DANACO_SESSION/native/results/` |
-| zmiana i usuwanie treści | `ProgramsRun`: alarm przed uruchomieniem dla celów poza `$OUTPUT_DIR` z potwierdzeniem `intended`, migawka potwierdzonych celów (Undo), poprzednia zawartość `results_dir` do kosza sesji |
+| zmiana i usuwanie treści | `ProgramsRun`: migawka celów poza `$OUTPUT_DIR` (Undo), poprzednia zawartość `results_dir` do kosza sesji |
 | nagłówek i licencja | każdy plik `.ts` z nagłówkiem; `LICENSE` wymienia wszystkie narzędzia |
 
 ## Moduły
@@ -105,12 +105,12 @@ Wartości MCP z `native/docs/benchmark.md` (mediana, scenariusze `programs-*`); 
 | `cards.ts` | karta skrócona, sekcje skilla, stan odczytu kart w sesji |
 | `listing.ts` | wiersze wykazów kategorii, podkategorii i programów |
 | `search.ts`, `browse.ts`, `describe.ts`, `run.ts` | definicje narzędzi |
-| `precheck.ts` | kontrole przed uruchomieniem: przydział, pliki, karty, alarm |
+| `precheck.ts` | kontrole przed uruchomieniem: przydział, pliki, karty, cele poza katalogiem wyników |
 | `limits.ts` | limity zasobów uruchomienia i limity Operatora |
 | `stage.ts` | katalog roboczy, wykonanie, przeniesienie wyników |
 | `queue.ts` | kolejka zadań ciężkich |
 | `api.ts` | usługa `programs` dla innych programów |
-| `data/categories.json` | tabela nazw narzędzi kategorii (`danaco` → `ProgramsOwn`) |
+| `data/categories.json` | tabela nazw narzędzi kategorii (`danaco` na `ProgramsOwn`) |
 | `data/subcategories.json` | podkategorie katalogu; kopia pliku programu MCP, zgodność pilnuje `tests/data.test.ts` |
 
 ## Ograniczenia

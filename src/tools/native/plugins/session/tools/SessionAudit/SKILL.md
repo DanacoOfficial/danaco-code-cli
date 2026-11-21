@@ -50,7 +50,7 @@ Polecenie wybiera parametr `action` (domyślnie `verify`). Żaden parametr nie j
 | `work_id` | string | nie | Zawęża wpisy do jednego zadania w tle (`work-N`). Domyślnie wszystkie. |
 | `format` | `text`, `json` | nie | `json` zwraca dane strukturalne. Domyślnie `text`. |
 | `anchor_hash` | string | nie | Dla `verify`: skrót końca dziennika przechowany poza sesją, 16–64 znaków szesnastkowych (z wyniku `anchor`). Brak wpisu o tym skrócie daje `ALARM`. Domyślnie brak. |
-| `event` | array<string> | nie | Nazwy zdarzeń do wyciągu, 1–20 pozycji, np. `accept`, `finish`, `reject`, `path`, `stop`, `timer`. Domyślnie wszystkie. |
+| `event` | array<string> | nie | Nazwy zdarzeń do wyciągu, 1–20 pozycji, na przykład `accept`, `finish`, `reject`, `path`, `stop`, `timer`. Domyślnie wszystkie. |
 | `seq_from` | integer | nie | Najmniejszy numer wpisu, od 1. Domyślnie pierwszy wpis. |
 | `seq_to` | integer | nie | Największy numer wpisu, od 1. Domyślnie ostatni wpis. |
 | `order` | `newest`, `oldest` | nie | Kolejność wpisów w `extract`. Domyślnie `newest`. |
@@ -190,7 +190,7 @@ Trzy najnowsze wpisy:
 - Nagłówek `ALARM dziennik niezgodny ze skrótem zewnętrznym` oznacza, że dziennik nie zawiera wpisu o skrócie z `anchor_hash`, choć kotwica w sesji może być zgodna; `ALARM dziennik niezgodny z kotwicą` dotyczy kotwicy zapisanej w sesji.
 - Filtr bez trafień nie jest błędem: `brak wpisów spełniających filtr`, `brak anomalii`. Zakres z `seq_from` większym niż `seq_to` też daje pusty wynik.
 - Każde wywołanie narzędzia dopisuje własne wpisy, więc liczba wpisów rośnie między kolejnymi kontrolami; kotwica obejmuje stan z chwili zapisu. Wpis `audit_alarm` po wyniku `ALARM` liczy się w kolejnych wynikach jako odmowa rodzaju `alarm`.
-- `ERR invalid_argument: limit: nieznane pole` — parametr spoza polecenia jest odrzucany w potwierdzeniu, np. `limit` w `export` albo `severity` w `extract`; plik `export` zawiera wszystkie wpisy spełniające filtr.
+- `ERR invalid_argument: limit: nieznane pole` — parametr spoza polecenia jest odrzucany w potwierdzeniu, na przykład `limit` w `export` albo `severity` w `extract`; plik `export` zawiera wszystkie wpisy spełniające filtr.
 
 ## Narzędzia powiązane
 

@@ -82,7 +82,7 @@ function streamHash(path: string): Promise<string> {
   });
 }
 
-/** Wartości kolumn wymagających treści pliku: skrót, liczba wierszy, kodowanie, EOL i liczba symboli. */
+/** Funkcja dotyczy: wartości kolumn wymagających treści pliku: skrót, liczba wierszy, kodowanie, EOL i liczba symboli. */
 async function contentValues(info: PathInfo, stats: Stats, columns: readonly string[], settings: FilesSettings): Promise<void> {
   const needsText = columns.some((column) => CONTENT_COLUMNS.includes(column));
   if (!stats.isFile() || (!needsText && !columns.includes("sha256"))) return;
@@ -104,14 +104,14 @@ function textColumns(info: PathInfo, text: string | null, columns: readonly stri
   if (columns.includes("symbols")) info.values["symbols"] = String(outline(info.path, text).filter((element) => SYMBOL_KINDS.includes(element.kind)).length);
 }
 
-/** Nazwa typu wpisu według opisu programu `stat` na celu zdalnym. */
+/** Funkcja dotyczy: nazwa typu wpisu według opisu programu `stat` na celu zdalnym. */
 function remoteTypeName(kind: string): string {
   if (kind === "symbolic link") return "link";
   if (kind === "directory") return "dir";
   return kind.startsWith("regular") ? "file" : "other";
 }
 
-/** Wartości kolumn wymagających treści pliku na celu zdalnym: skrót programem `sha256sum`, reszta z treści odczytanej transportem. */
+/** Funkcja dotyczy: wartości kolumn wymagających treści pliku na celu zdalnym: skrót programem `sha256sum`, reszta z treści odczytanej transportem. */
 async function contentValuesRemote(context: ToolContext, info: PathInfo, size: number, columns: readonly string[], settings: FilesSettings): Promise<void> {
   const needsText = columns.some((column) => CONTENT_COLUMNS.includes(column));
   if (!needsText && !columns.includes("sha256")) return;
@@ -127,7 +127,7 @@ async function contentValuesRemote(context: ToolContext, info: PathInfo, size: n
   textColumns(info, raw.includes("\uFFFD") ? null : raw, columns);
 }
 
-/** Metadane jednej ścieżki celu zdalnego: jedno wywołanie `stat` na celu, treść przez transport. */
+/** Funkcja dotyczy: metadane jednej ścieżki celu zdalnego: jedno wywołanie `stat` na celu, treść przez transport. */
 async function describeRemotePath(context: ToolContext, raw: string, columns: readonly string[], settings: FilesSettings, known: Input): Promise<PathInfo> {
   const path = posix.resolve(context.cwd, raw);
   const info: PathInfo = { path, state: "ok", size: 0, values: {} };
@@ -173,7 +173,7 @@ function statusOf(code: string): string {
   return code === "!!" ? "ignored" : "modified";
 }
 
-/** Korzeń repozytorium git obejmującego ścieżkę: lokalnie przez wykaz katalogów, na celu zdalnym poleceniem git; `null`, gdy brak repozytorium. */
+/** Funkcja dotyczy: korzeń repozytorium git obejmującego ścieżkę: lokalnie przez wykaz katalogów, na celu zdalnym poleceniem git; `null`, gdy brak repozytorium. */
 async function repositoryRoot(context: ToolContext, path: string, timeoutMs: number): Promise<string | null> {
   if (!isRemote(context)) return gitRoot(dirname(path));
   const outcome = await context.spawn({ argv: ["git", "-C", posix.dirname(path), "rev-parse", "--show-toplevel"], env: { LC_ALL: "C" }, timeoutMs });
@@ -181,7 +181,7 @@ async function repositoryRoot(context: ToolContext, path: string, timeoutMs: num
   return outcome.exitCode === 0 && root !== "" ? root : null;
 }
 
-/** Stan plików w repozytorium git z jednego wywołania `git status` na repozytorium. */
+/** Funkcja dotyczy: stan plików w repozytorium git z jednego wywołania `git status` na repozytorium. */
 async function gitStates(context: ToolContext, infos: readonly PathInfo[], timeoutMs: number): Promise<void> {
   const byRoot = new Map<string, PathInfo[]>();
   for (const info of infos) {
@@ -245,7 +245,7 @@ function columnsOf(input: Input): string[] {
  *
  * @param input Wartości wejściowe wywołania narzędzia (ścieżki, kolumny, znane skróty, parametry wspólne).
  * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, katalog roboczy,
- *   zmienne środowiskowe oraz uruchamianie procesów pomocniczych.
+ *   Funkcja dotyczy: zmienne środowiskowe oraz uruchamianie procesów pomocniczych.
  * @returns Obietnica rozwiązywana wynikiem narzędzia z tekstem i danymi strukturalnymi metadanych.
  */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
@@ -267,7 +267,7 @@ async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   return finishResult(input, [head, ...infos.map((info) => rowOf(info, info.path.slice(prefix.length), columns))].join("\n"), data);
 }
 
-/** Definicja narzędzia `Stat` udostępniającego metadane wielu ścieżek bez wczytywania ich treści. */
+/** Stała dotyczy: definicja narzędzia `Stat` udostępniającego metadane wielu ścieżek bez wczytywania ich treści. */
 const stat: ToolDefinition = defineTool<Input>({
   name: "Stat",
   title: "Metadane ścieżek",

@@ -126,7 +126,7 @@ forma cloud dostępna: wywołaj VmWindowsScreenshot ponownie z form="cloud"
 
 ## Pułapki i typowe błędy
 
-- `EXIT 1 …` z komunikatem klienta maszyn — zrzut nieudany, np. sesja nie działa; sprawdź `VmWindowsStatus`.
+- `EXIT 1 …` z komunikatem klienta maszyn — zrzut nieudany, na przykład sesja nie działa; sprawdź `VmWindowsStatus`.
 - `zrzut: klient nie zapisał pliku <ścieżka>` — maszyna nie zwróciła obrazu; wynik jest błędem, ponów po chwili.
 - `ERR unsupported_image: Pola region i scale wymagają obrazu PNG 8-bitowego bez przeplotu.` — zrzut został zapisany bez zmian pod podaną ścieżką; pomiń `region` i `scale`.
 - Dopisek `brak poprzedniego zrzutu do porównania` przy `diff_since: "last"` oznacza pierwszy zrzut tej sesji maszyny; dopisek `obraz odniesienia nieczytelny` oznacza błędną ścieżkę pliku odniesienia, a `porównanie niedostępne dla tego wariantu PNG` obraz spoza PNG 8-bitowego bez przeplotu. Obrazy o różnych wymiarach dają `zmiana 100%` na całym obrazie.

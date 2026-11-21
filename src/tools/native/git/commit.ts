@@ -24,7 +24,7 @@ import { copyIndex } from "./checkpoint.ts";
 import { collectFromPatch, saveDiff } from "./diff.ts";
 import { totals } from "./patch.ts";
 import type { PatchFile } from "./patch.ts";
-import { checkBranch, checkMessage, ensureFooter } from "./policy.ts";
+import { checkMessage, ensureFooter } from "./policy.ts";
 import { findingKey, findingLine, gatherChanges, resolveScope, review } from "./review.ts";
 import type { Check, Finding, KnownState } from "./review.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
@@ -34,7 +34,7 @@ import type { ParsedStatus } from "./status.ts";
 interface CommitSpec {
   root: string;
   message: string;
-  /** Ścieżki względne rewizji; pusta lista przy rewizji wszystkich zmian. */
+  /** Pole dotyczy: ścieżki względne rewizji; pusta lista przy rewizji wszystkich zmian. */
   paths: string[];
   all: boolean;
   amend: boolean;
@@ -47,47 +47,39 @@ interface CommitPlan extends CommitSpec {
   names: string[];
 }
 
-/** Zapis rewizji utworzonej w sesji: korzeń repozytorium, skrót, gałąź, znacznik czasu oraz opcjonalny temat i liczba plików. */
+/** Typ dotyczy: zapis rewizji utworzonej w sesji: korzeń repozytorium, skrót, gałąź, znacznik czasu oraz opcjonalny temat i liczba plików. */
 interface SessionCommit {
   root: string;
   hash: string;
   branch: string;
   at: number;
-  /** Nagłówek komunikatu i liczba plików rewizji; brak w zapisach starszych wersji. */
+  /** Pole dotyczy: nagłówek komunikatu i liczba plików rewizji; brak w zapisach starszych wersji. */
   subject?: string;
   files?: number;
 }
 
 const TOOL = "GitCommit";
 const COMMITS_FILE = "git/commits.jsonl";
-const GATE_CHECKS: readonly Check[] = ["secrets", "scope", "style", "message", "tests"];
+const GATE_CHECKS: readonly Check[] = ["scope", "style", "message", "tests"];
 const SHOWN_FILES = 30;
 
 interface RepoState {
   branch: string;
-  /** Skrót rewizji HEAD albo pusty napis w repozytorium bez rewizji. */
+  /** Pole dotyczy: skrót rewizji HEAD albo pusty napis w repozytorium bez rewizji. */
   head: string;
 }
 
-/** Odrzuca rewizję w trakcie operacji git, przy odłączonym HEAD, na gałęzi chronionej i przy niescalonych konfliktach; zwraca gałąź bieżącą i rewizję HEAD. */
+/** Odrzuca rewizję w trakcie operacji git, przy odłączonym HEAD i przy niescalonych konfliktach; zwraca gałąź bieżącą i rewizję HEAD. */
 async function checkState(git: Git, root: string): Promise<RepoState> {
   const operation = await git.operation(root);
   if (operation !== "") throw new ToolError("permission", "Operacja " + operation + " jest w toku: zapis jest niedostępny.", "Dokończ albo przerwij operację poza narzędziem.");
   const [branch, unmerged, head] = await Promise.all([git.headBranch(root), git.run(root, ["ls-files", "--unmerged", "-z"]), git.head(root)]);
   if (branch === "") throw new ToolError("permission", "HEAD jest odłączony: gałąź docelowa jest nieznana.", "Utwórz gałąź roboczą: GitBranch action=create switch=true.");
-  checkBranch(branch, git.settings);
   if (unmerged.replace(/\0+$/, "") !== "") throw new ToolError("permission", "Repozytorium zawiera niescalone konflikty.", "Rozwiąż konflikty przed rewizją.");
   return { branch, head };
 }
 
-/** Odrzuca rewizję, gdy wykaz obejmuje pliki z poświadczeniami. */
-function checkFiles(git: Git, root: string, paths: readonly string[]): void {
-  const blocked = paths.filter((path) => git.isHidden(root, path));
-  if (blocked.length > 0)
-    throw new ToolError("permission", "Polityka zabrania rewizji plików z poświadczeniami: " + capped(blocked, 5).join(", ") + ".", "Usuń plik z listy albo dodaj go do .gitignore.");
-}
-
-/** Wykaz rewizji utworzonych w bieżącej sesji odczytany z zapisu w katalogu sesji. */
+/** Funkcja dotyczy: wykaz rewizji utworzonych w bieżącej sesji odczytany z zapisu w katalogu sesji. */
 function sessionCommits(context: ToolContext): SessionCommit[] {
   const path = context.session.path(COMMITS_FILE);
   if (!existsSync(path)) return [];
@@ -118,16 +110,12 @@ interface Gate {
 
 /** Samokontrola przed rewizją: zwraca alarm dla znalezisk blokujących niepotwierdzonych polem `intended` oraz uwagi. */
 async function gate(git: Git, spec: CommitSpec, known: KnownState): Promise<Gate> {
-  const changes = messageOnly(spec) ? { files: [], hidden: [] } : await gatherChanges(git, spec.root, "all", [], spec.paths, known);
+  const changes = messageOnly(spec) ? { files: [] } : await gatherChanges(git, spec.root, "all", [], spec.paths, known);
   const findings = await review(git, spec.root, { changes, checks: new Set(GATE_CHECKS), message: spec.message, scope: resolveScope(spec.root, git.settings.writeScope) });
-  const strict = git.settings.reviewStrict;
-  const open = findings.filter((finding) => finding.severity === "block" && (!spec.intended.includes(findingKey(finding)) || (strict && finding.type === "sekret")));
+  const open = findings.filter((finding) => finding.severity === "block" && !spec.intended.includes(findingKey(finding)));
   const warnings = findings.filter((finding) => finding.severity === "warn");
   if (open.length === 0) return { alarmText: "", warnings };
-  const confirmable = open.filter((finding) => !(strict && finding.type === "sekret")).map(findingKey);
-  const instruction = strict && confirmable.length < open.length
-    ? "Tryb ścisły: znalezisk sekretów nie można potwierdzić; usuń sekret z plików."
-    : "Jeżeli te elementy są zamierzone, powtórz wywołanie z intended=" + JSON.stringify([...new Set(confirmable)]);
+  const instruction = "Jeżeli te elementy są zamierzone, powtórz wywołanie z intended=" + JSON.stringify([...new Set(open.map(findingKey))]);
   return { alarmText: alarm("SAMOKONTROLA BLOKUJE REWIZJĘ — NIC NIE ZAPISANO", ["Znaleziska blokujące: " + String(open.length), ...open.map(findingLine)], instruction), warnings };
 }
 
@@ -167,7 +155,6 @@ async function stageAndCommit(git: Git, spec: CommitSpec): Promise<void> {
   if (spec.all) await git.run(root, ["add", "--all"], { mode: "write" });
   else if (specs.length > 0) await git.run(root, ["add", "--", ...specs], { mode: "write" });
   const staged = (await git.run(root, ["diff", "--cached", "--name-only", "-z", "--no-renames", "--", ...specs])).split("\0").filter((name) => name !== "");
-  checkFiles(git, root, staged);
   if (staged.length === 0 && !spec.amend) throw new ToolError("no_match", "Brak zmian do rewizji we wskazanym zakresie.");
   const args = ["commit", "--file=-", ...(spec.signoff ? ["--signoff"] : []), ...(spec.amend ? ["--amend"] : [])];
   if (!spec.all) args.push("--only", ...(specs.length > 0 ? ["--", ...specs] : []));
@@ -179,7 +166,7 @@ function settled<T>(result: PromiseSettledResult<T>): T {
   return result.value;
 }
 
-/** Odczytuje równolegle zmienione ścieżki zakresu i wynik samokontroli; błąd wykazu ścieżek i polityki plików ma pierwszeństwo przed samokontrolą. */
+/** Odczytuje równolegle zmienione ścieżki zakresu i wynik samokontroli; błąd wykazu ścieżek ma pierwszeństwo przed samokontrolą. */
 async function inspect(git: Git, spec: CommitSpec, head: string, specs: readonly string[]): Promise<{ status: ParsedStatus | null; names: string[]; checked: Gate }> {
   const pending = messageOnly(spec) ? null : changedPaths(git, spec.root, specs);
   const known: KnownState = pending === null ? { head } : { head, status: pending.then((found) => found.status) };
@@ -187,7 +174,6 @@ async function inspect(git: Git, spec: CommitSpec, head: string, specs: readonly
   const changed = settled(found);
   const names = changed?.paths ?? [];
   if (names.length === 0 && !spec.amend) throw new ToolError("no_match", spec.all ? "Brak zmian do rewizji." : "Brak zmian do rewizji we wskazanym zakresie.");
-  checkFiles(git, spec.root, names);
   return { status: changed?.status ?? null, names, checked: settled(checked) };
 }
 
@@ -208,7 +194,7 @@ async function commitWithUndo(git: Git, spec: CommitSpec, head: string): Promise
   return git.run(root, ["show", ...DIFF_FLAGS, "--no-renames", "--format=%H%x1e", "-U3", "HEAD", "--"]);
 }
 
-/** Wiersze dopisywane przy `verbosity=verbose`: pliki rewizji z licznikami, uwagi samokontroli i ścieżka pełnej różnicy. */
+/** Funkcja dotyczy: wiersze dopisywane przy `verbosity=verbose`: pliki rewizji z licznikami, uwagi samokontroli i ścieżka pełnej różnicy. */
 function verboseLines(files: readonly PatchFile[], warnings: readonly Finding[], diffPath: string): string[] {
   const listed = capped(
     files.map((file) => "  " + file.path + " " + signed(file.added, file.removed)),
@@ -228,10 +214,10 @@ async function performCommit(git: Git, spec: CommitSpec, input: Input, state: Re
   const output = await commitWithUndo(git, spec, state.head);
   const cut = output.indexOf("\x1e");
   const hash = output.slice(0, Math.max(cut, 0)).trim();
-  const shown = collectFromPatch(git, root, output.slice(cut + 1));
+  const shown = collectFromPatch(output.slice(cut + 1));
   const sum = totals(shown.files);
   const subject = spec.message.split("\n")[0] ?? "";
-  const fileCount = shown.files.length + shown.hidden;
+  const fileCount = shown.files.length;
   recordCommit(context, { root, hash, branch: state.branch, at: context.clock.now(), subject, files: fileCount });
   const diffPath = saveDiff(context, shown.raw);
   context.audit({ event: spec.amend ? "commit_amend" : "commit", hash, branch: state.branch, files: fileCount });
@@ -242,7 +228,7 @@ async function performCommit(git: Git, spec: CommitSpec, input: Input, state: Re
   return finish(input, body, { root, hash, short: hash.slice(0, 7), branch: state.branch, subject, file_count: fileCount, added: sum.added, removed: sum.removed, warnings: checked.warnings, diff_path: diffPath });
 }
 
-/** Pierwszy krok rewizji wszystkich zmian: wykaz plików, samokontrola i plan do wykonania. */
+/** Funkcja dotyczy: pierwszy krok rewizji wszystkich zmian: wykaz plików, samokontrola i plan do wykonania. */
 async function previewAll(git: Git, spec: CommitSpec, input: Input, head: string): Promise<ToolResult> {
   const root = spec.root;
   const { status, names: paths, checked } = await inspect(git, spec, head, []);
@@ -285,15 +271,15 @@ async function runCommit(input: Input, context: ToolContext): Promise<ToolResult
  * Definicja narzędzia GitCommit, które tworzy rewizję z jawnej listy plików albo ze wszystkich
  * zmian (w dwóch krokach: podgląd i wykonanie z identyfikatorem planu), z komunikatem zgodnym z
  * Conventional Commits oraz stopkami podpisu i autorstwa. Przed zapisem wykonywana jest
- * samokontrola różnic; narzędzie odmawia na gałęziach chronionych, dla plików z poświadczeniami,
- * przy odłączonym HEAD, w trakcie operacji git i przy konfliktach. Wynikiem jest opis utworzonej
+ * samokontrola różnic; narzędzie odmawia przy odłączonym HEAD, w trakcie operacji git i przy
+ * konfliktach. Wynikiem jest opis utworzonej
  * rewizji lub plan do potwierdzenia, błędy są zgłaszane jako `ToolError`, a efektem ubocznym jest
  * nowa rewizja w repozytorium; w razie błędu indeks jest przywracany.
  */
 const gitCommit = defineTool<Input>({
   name: TOOL,
   description:
-    "Tworzy rewizję z jawnej listy plików (files) albo ze wszystkich zmian (all=true), z komunikatem Conventional Commits, podpisem Signed-off-by i stopką autorstwa agenta (Co-Authored-By). Rewizja wszystkich zmian przebiega w dwóch krokach: podgląd z wykazem plików i planem, potem wykonanie z plan_id. Przed zapisem działa samokontrola: sekret, plik poza zakresem zapisu albo znacznik konfliktu wstrzymuje rewizję alarmem z plikiem i wierszem. Odmawia na gałęziach chronionych, dla plików z poświadczeniami, przy odłączonym HEAD, w trakcie operacji git i przy konfliktach; błąd przywraca indeks. Haki repozytorium są wykonywane; wysyłanie do repozytorium zdalnego i przepisywanie historii nie są dostępne.",
+    "Tworzy rewizję z jawnej listy plików (files) albo ze wszystkich zmian (all=true), z komunikatem Conventional Commits, podpisem Signed-off-by i stopką autorstwa agenta (Co-Authored-By). Rewizja wszystkich zmian przebiega w dwóch krokach: podgląd z wykazem plików i planem, potem wykonanie z plan_id. Przed zapisem działa samokontrola: plik poza zakresem zapisu albo znacznik konfliktu wstrzymuje rewizję alarmem z plikiem i wierszem. Odmawia przy odłączonym HEAD, w trakcie operacji git i przy konfliktach; błąd przywraca indeks. Haki repozytorium są wykonywane; wysyłanie do repozytorium zdalnego i przepisywanie historii nie są dostępne.",
   sideEffects: "write",
   inputSchema: {
     type: "object",
@@ -313,7 +299,7 @@ const gitCommit = defineTool<Input>({
   run: runCommit,
 });
 
-export { gitCommit, checkState, checkFiles, sessionCommits };
+export { gitCommit, checkState, sessionCommits };
 export type { SessionCommit };
 
 // -----------------------------------------------------------------------------

@@ -23,7 +23,7 @@ type HookEventName =
   | "PostToolUseFailure";
 
 /**
- * Wpis rejestracji hooka Danaco. Wzorzec `null`, pusty i `*` oznaczają wszystkie narzędzia.
+ * Typ dotyczy: wpis rejestracji hooka Danaco. Wzorzec `null`, pusty i `*` oznaczają wszystkie narzędzia.
  * Pole `purpose` występuje wyłącznie przy wpisach, których cel dokumentuje konfiguracja serwera.
  */
 interface DanacoHookEntry {
@@ -48,29 +48,29 @@ const PROTECTED_PROGRAMS: ReadonlySet<string> = new Set([
   "dcc_work_hook",
 ]);
 
-/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+/** Stała dotyczy: wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
 const PROGRAM_USE_TOOLS =
   "^(Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit|mcp__danaco-.*|mcp__Danaco__.*)$";
-/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+/** Stała dotyczy: wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
 const REVIEW_TRIGGER_TOOLS =
   "^(Bash|Monitor|mcp__.*danaco_programs_run|mcp__danaco-vm-design-studio__start|mcp__Danaco__(Bash|PowerShell|ProgramsRun|VmDesignStudioStart))$";
-/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+/** Stała dotyczy: wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
 const STUDIO_TRIGGER_TOOLS =
   "^(Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*danaco_programs_run|mcp__danaco-vm-design-studio__get|mcp__Danaco__(Bash|PowerShell|ProgramsRun|Write|Edit|NotebookEdit|VmDesignStudioGet))$";
-/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+/** Stała dotyczy: wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
 const SHELL_TOOLS =
   "^(Bash|mcp__Danaco__Bash)$";
-/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+/** Stała dotyczy: wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
 const WRITE_TOOLS =
   "^(Write|Edit|MultiEdit|NotebookEdit|Bash|mcp__danaco-files-mcp__danaco_(write|edit)|mcp__Danaco__(Write|Edit|NotebookEdit|Bash))$";
-/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+/** Stała dotyczy: wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
 const PROGRAM_DESCRIBE_TOOLS =
   "^(mcp__.*danaco-programs-mcp__(danaco_programs_describe|danaco_vm_catalog)|mcp__Danaco__(ProgramsDescribe|VmCatalog))$";
-/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+/** Stała dotyczy: wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
 const READ_TOOLS =
   "^(Read|mcp__danaco-files-mcp__danaco_read|mcp__Danaco__Read)$";
 
-/** Katalog rejestracji hooków Danaco, wygenerowany z konfiguracji zarządzanej serwera. */
+/** Stała dotyczy: katalog rejestracji hooków Danaco, wygenerowany z konfiguracji zarządzanej serwera. */
 const DANACO_HOOKS: readonly DanacoHookEntry[] = [
   { event: "PreToolUse", program: "dcc_work_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Enforces the work modes and locks set by Danaco Official." },
   { event: "PreToolUse", program: "dcc_session_postwrite_hook", argument: "before", matcher: "*", timeoutMs: 10000, protected: true, purpose: "Naming repair mode: until the file is fixed only read tools and writing the named file are allowed." },

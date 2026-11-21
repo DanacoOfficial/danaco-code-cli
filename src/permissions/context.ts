@@ -66,7 +66,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Dane hosta bramki uprawnień obejmujące katalogi, opcje wiersza polecenia oraz porty. Opcje
+ * Typ dotyczy: dane hosta bramki uprawnień obejmujące katalogi, opcje wiersza polecenia oraz porty. Opcje
  * ustawień niosą ścieżkę pliku albo tekst JSON. Pole `trustedEnv` dostarcza środowisko bez wartości z
  * plików projektu; po jego podaniu grupa PERMISSION jest odczytywana wyłącznie z niego.
  */
@@ -87,11 +87,11 @@ interface GateHost {
   classifierContext?: () => ClassifierContext;
 }
 
-/** Kod błędu zmiany trybu uprawnień: wartość niepoprawna, tryb wewnętrzny albo tryb niedostępny. */
+/** Typ dotyczy: kod błędu zmiany trybu uprawnień: wartość niepoprawna, tryb wewnętrzny albo tryb niedostępny. */
 type ModeChangeCode = "invalid" | "internal" | "unavailable";
 
 /**
- * Błąd zmiany trybu uprawnień. Pole `code` wskazuje rodzaj błędu, a pole `message` niesie jego opis.
+ * Typ dotyczy: błąd zmiany trybu uprawnień. Pole `code` wskazuje rodzaj błędu, a pole `message` niesie jego opis.
  */
 interface ModeChangeError {
   code: ModeChangeCode;
@@ -99,7 +99,7 @@ interface ModeChangeError {
 }
 
 /**
- * Stan uprawnień jednej sesji. Pole `context` udostępnia żywe pola `mode` i `rules`, a pozostałe pola
+ * Typ dotyczy: stan uprawnień jednej sesji. Pole `context` udostępnia żywe pola `mode` i `rules`, a pozostałe pola
  * i metody udostępniają ustawienia, magazyn reguł, katalogi robocze, zmianę trybu, aktualizacje
  * uprawnień oraz ocenę żądania.
  */
@@ -135,7 +135,7 @@ interface LoadedSettings {
   notes: string[];
 }
 
-/** Tryb sesji i tryb sprzed wejścia w plan. */
+/** Typ dotyczy: tryb sesji i tryb sprzed wejścia w plan. */
 interface ModeState {
   current: PermissionMode;
   beforePlan: PermissionMode | undefined;
@@ -160,7 +160,7 @@ function defaultGateHost(env: EnvSource, cwd: string = process.cwd()): GateHost 
   return { cwd, home: env["HOME"] ?? homedir() };
 }
 
-/** Flaga --settings jako tekst warstwy flag, a --managed-settings jako tekst albo wskazanie pliku warstwy polityki. */
+/** Funkcja dotyczy: flaga --settings jako tekst warstwy flag, a --managed-settings jako tekst albo wskazanie pliku warstwy polityki. */
 function flagSources(env: EnvSource, host: GateHost, fs: FileSystemPort, resolver: PathResolver): FlagSources {
   const sources: FlagSources = { env, text: undefined, managedText: undefined, fault: false, notes: [] };
   const managed = host.managedSettingsFlag?.trim();
@@ -186,7 +186,7 @@ function explicitFault(diagnostics: readonly SettingsDiagnostic[]): boolean {
   });
 }
 
-/** Komunikaty dla operatora: błędy ustawień, wpisy pominięte w projekcie spoza katalogów zaufanych i zamknięcie zgód automatycznych. */
+/** Funkcja dotyczy: komunikaty dla operatora: błędy ustawień, wpisy pominięte w projekcie spoza katalogów zaufanych i zamknięcie zgód automatycznych. */
 function settingsNotes(settings: EffectiveSettings, policy: PermissionPolicy): string[] {
   const errors = settings.diagnostics.filter((entry) => entry.severity === "error" || entry.message === UNTRUSTED_PROJECT_NOTE);
   const notes = errors.map((entry) => `${entry.path}${entry.key === "" ? "" : ` ${entry.key}`}: ${entry.message}`);

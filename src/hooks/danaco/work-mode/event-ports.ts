@@ -23,7 +23,7 @@ import type { NoticeDeps } from "./notice.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 import type { StateDeps, Store } from "./state.ts";
 
-/** Moduł agentów w tle w zakresie wymaganym przez obsługę zdarzeń. */
+/** Typ dotyczy: moduł agentów w tle w zakresie wymaganym przez obsługę zdarzeń. */
 interface BackgroundAgentsFull extends BackgroundAgents {
   readonly finalStates: readonly string[];
   message(session: string, number: number, text: string, from: string): PyDict;
@@ -32,7 +32,7 @@ interface BackgroundAgentsFull extends BackgroundAgents {
   sessionDir(session: string): string;
 }
 
-/** Dowody trybu z planem (moduł evidence). */
+/** Typ dotyczy: dowody trybu z planem (moduł evidence). */
 interface EvidencePort extends ChatEvidence {
   parseScope(scope: string): [number[], boolean, string[], string];
   retryVerification(evidence: PyDict): number[];
@@ -45,7 +45,7 @@ interface EvidencePort extends ChatEvidence {
   withEvidence(argument: string | null): boolean;
 }
 
-/** Limity i zakres pracy (moduł limits). */
+/** Typ dotyczy: limity i zakres pracy (moduł limits). */
 interface LimitsPort {
   isLimitIssue(state: PyDict, argument: string): boolean;
   resolve(state: PyDict, accept: boolean, argument: string): string;
@@ -55,7 +55,7 @@ interface LimitsPort {
   disableLimit(state: PyDict): string;
 }
 
-/** Wykrywacz pętli (moduł loop_guard). */
+/** Typ dotyczy: wykrywacz pętli (moduł loop_guard). */
 interface LoopGuardPort {
   readonly ID_ISSUES: string;
   isIssue(state: PyDict, argument: string): boolean;
@@ -66,12 +66,12 @@ interface LoopGuardPort {
   atTool(state: PyDict, tool: string, input: PyValue | undefined, transcript: string, sessionId: string): PyDict;
 }
 
-/** Notatki o decyzjach (moduł decisions). */
+/** Typ dotyczy: notatki o decyzjach (moduł decisions). */
 interface DecisionsPort {
   noteAction(state: PyDict, ids: string[], action: string): void;
 }
 
-/** Nadzorca (moduł supervisor). */
+/** Typ dotyczy: nadzorca (moduł supervisor). */
 interface SupervisorPort {
   readonly NAME: string;
   parseArgument(argument: string): PyDict;
@@ -90,7 +90,7 @@ interface SupervisorPort {
   change<T>(store: unknown, session: string, mutate: (data: PyDict) => T): T;
 }
 
-/** Debuger (moduł debugger). */
+/** Typ dotyczy: debuger (moduł debugger). */
 interface DebuggerPort {
   readonly NAME: string;
   parseArgument(argument: string): PyDict;
@@ -103,7 +103,7 @@ interface DebuggerPort {
   settingsDescription(settings: PyDict): string;
 }
 
-/** Zespół ról (moduł team). */
+/** Typ dotyczy: zespół ról (moduł team). */
 interface TeamPort {
   start(state: PyDict, session: string, argument: string, cwd: string): [string, string];
   stop(state: PyDict, session: string): string;
@@ -112,14 +112,14 @@ interface TeamPort {
   isTeamError(failure: unknown): boolean;
 }
 
-/** Cel sesji (moduł goal). */
+/** Typ dotyczy: cel sesji (moduł goal). */
 interface GoalPort {
   setWithWork(session: string, text: string): void;
   command(session: string, argument: string): [boolean, string, string];
   sessionDir(sessionId: string): string;
 }
 
-/** Autopilot (moduł autopilot). */
+/** Typ dotyczy: autopilot (moduł autopilot). */
 interface AutopilotPort {
   expand(argument: string, cwd: string): [[string, string][], string[]];
   setState(state: PyDict): void;
@@ -127,13 +127,13 @@ interface AutopilotPort {
   writeReportPeriodic(directory: string, report: string): void;
 }
 
-/** Weryfikacja doraźna (moduł adhoc_verify). */
+/** Typ dotyczy: weryfikacja doraźna (moduł adhoc_verify). */
 interface AdhocVerifyPort {
   prepare(state: PyDict, session: string, argument: string, cwd: string): PyDict;
   receive(state: PyDict, store: unknown, session: string): string;
 }
 
-/** Wznowienie pracy (moduł resume) z wywołaniem ujętym w sesję i katalog. */
+/** Typ dotyczy: wznowienie pracy (moduł resume) z wywołaniem ujętym w sesję i katalog. */
 interface ResumePort {
   readonly ID_ISSUES: string;
   isIssue(session: string, argument: string): boolean;
@@ -142,7 +142,7 @@ interface ResumePort {
   disable(state: PyDict, session: string, cwd: string): string;
 }
 
-/** Nadzór domyślny (moduł supervisor_default). */
+/** Typ dotyczy: nadzór domyślny (moduł supervisor_default). */
 interface SupervisorDefaultPort {
   readonly ID_ISSUES: string;
   shouldEnable(state: PyDict): string | null;
@@ -151,7 +151,7 @@ interface SupervisorDefaultPort {
   takeOver(store: unknown, session: string, state: PyDict): string;
 }
 
-/** Widoki i skutki uboczne obsługi UserPromptSubmit zależne od modułów raportów, sesji i procesów. */
+/** Typ dotyczy: widoki i skutki uboczne obsługi UserPromptSubmit zależne od modułów raportów, sesji i procesów. */
 interface PromptPort {
   report(state: PyDict, sessionId: string, argument: string, transcript: string, cwd: string, store: unknown, unread: number, agentsDirectory: string): string | Promise<string>;
   costText(transcript: string, agentsDirectory: string): string | Promise<string>;
@@ -177,7 +177,7 @@ interface PromptPort {
   addNotice(store: unknown, session: string, text: string): void;
 }
 
-/** Moduły zewnętrzne wobec obsługi zdarzeń. */
+/** Typ dotyczy: moduły zewnętrzne wobec obsługi zdarzeń. */
 interface EventPorts {
   readonly evidence: EvidencePort;
   readonly limits: LimitsPort;
@@ -195,7 +195,7 @@ interface EventPorts {
   readonly prompt: PromptPort;
 }
 
-/** Zależności obsługi zdarzeń trybów pracy. */
+/** Typ dotyczy: zależności obsługi zdarzeń trybów pracy. */
 interface EventDeps {
   readonly env: EnvSource;
   readonly clock: Clock;
@@ -213,7 +213,7 @@ interface EventDeps {
   readonly diagnostics: (description: string) => void;
 }
 
-/** Pamięć wspólna obsługi jednego zdarzenia: dodatki nadzorcy do wyjścia i wyjście hooka. */
+/** Typ dotyczy: pamięć wspólna obsługi jednego zdarzenia: dodatki nadzorcy do wyjścia i wyjście hooka. */
 interface EventContext {
   readonly deps: EventDeps;
   readonly addition: { kontekst: string; komunikat: string };

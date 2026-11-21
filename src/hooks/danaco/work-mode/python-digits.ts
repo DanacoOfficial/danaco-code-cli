@@ -15,7 +15,7 @@
 import { PythonValueError } from "../python-os.ts";
 import { pythonStrip } from "../python-format.ts";
 
-/** Zera bloków cyfr dziesiętnych Unicode (dziesięć kolejnych cyfr w bloku). */
+/** Stała dotyczy: zera bloków cyfr dziesiętnych Unicode (dziesięć kolejnych cyfr w bloku). */
 const DECIMAL_ZEROS: readonly number[] = [
   0x30, 0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x1090,
   0x17e0, 0x1810, 0x1946, 0x19d0, 0x1a80, 0x1a90, 0x1b50, 0x1bb0, 0x1c40, 0x1c50, 0xa620, 0xa8d0, 0xa900, 0xa9d0, 0xa9f0, 0xaa50, 0xabf0,
@@ -24,7 +24,7 @@ const DECIMAL_ZEROS: readonly number[] = [
   0x1d7d8, 0x1d7e2, 0x1d7ec, 0x1d7f6, 0x1e140, 0x1e2f0, 0x1e4f0, 0x1e5f1, 0x1e950, 0x1fbf0,
 ];
 
-/** Cyfry `isdigit()` bez wartości dziesiętnej (indeksy, cyfry w kółkach). */
+/** Stała dotyczy: cyfry `isdigit()` bez wartości dziesiętnej (indeksy, cyfry w kółkach). */
 const DIGIT_RANGES: readonly (readonly [number, number])[] = [
   [178, 179], [185, 185], [4969, 4977], [6618, 6618], [8304, 8304], [8308, 8313], [8320, 8329], [9312, 9320], [9332, 9340],
   [9352, 9360], [9450, 9450], [9461, 9469], [9471, 9471], [10102, 10110], [10112, 10120], [10122, 10130], [68160, 68163],
@@ -35,8 +35,7 @@ const DIGIT_RANGES: readonly (readonly [number, number])[] = [
  * Wyznacza wartość dziesiętną pojedynczego punktu kodowego należącego do bloku cyfr dziesiętnych.
  *
  * @param codePoint Punkt kodowy Unicode badanego znaku.
- * @returns Wartość dziesiętna od zera do dziewięciu albo wartość minus jeden, gdy znak nie jest cyfrą
- *   dziesiętną.
+ * @returns Wartość dziesiętna od zera do dziewięciu albo wartość minus jeden, gdy znak nie jest cyfrą dziesiętną.
  */
 function decimalValue(codePoint: number): number {
   if (!/^\p{Nd}$/u.test(String.fromCodePoint(codePoint))) return -1;

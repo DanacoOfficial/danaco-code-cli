@@ -16,7 +16,7 @@ import { ChangeStore } from "./store.ts";
 import type { SafetyHost } from "./store.ts";
 import { undo } from "./undo.ts";
 
-/** Warstwa bezpieczeństwa jednej sesji: magazyn operacji i magazyn planów dwukrokowych. */
+/** Typ dotyczy: warstwa bezpieczeństwa jednej sesji: magazyn operacji i magazyn planów dwukrokowych. */
 interface Safety {
   changes: ChangeStore;
   plans: PlanStore;
@@ -27,7 +27,7 @@ function openSafety(host: SafetyHost): Safety {
   return { changes: new ChangeStore(host), plans: new PlanStore(host) };
 }
 
-/** Narzędzia programu `safety` dla rejestru zbiorczego. */
+/** Stała dotyczy: narzędzia programu `safety` dla rejestru zbiorczego. */
 const tools: readonly ToolDefinition[] = [undo];
 
 export { tools, undo, openSafety };
@@ -38,7 +38,7 @@ export { languageOf, scanRegions, regionAt, maskNonCode, findOccurrences, replac
 export type { RegionKind, Region, AwareOptions, AwareHit, AwareResult } from "./syntax.ts";
 export { JsonSyntaxError, structureFormat, outline, findElement, enclosingElement, elementsInRange, describeElement } from "./structure.ts";
 export type { Element, ElementKind, StructureFormat } from "./structure.ts";
-export { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, CONTENT_LOSS, ALARM_MARK, analyzeImpact, unconfirmedItems, scopeViolations, buildAlarm, describeItem } from "./impact.ts";
+export { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, CONTENT_LOSS, ALARM_MARK, analyzeImpact, unconfirmedItems, buildAlarm, describeItem } from "./impact.ts";
 export type { ImpactEffect, ImpactItem, ImpactRequest, ImpactReport, AlarmGroup, AlarmInput } from "./impact.ts";
 export { locate, adaptReplacement, adaptBlock, replaceTolerant } from "./match.ts";
 export type { MatchMode, TextMatch, ReplaceOptions, ReplaceOutcome } from "./match.ts";
@@ -52,7 +52,7 @@ export { applyChanges } from "./change.ts";
 export type { FileEdit, ChangeRequest, ChangeOutcome, FileProblem } from "./change.ts";
 export { findReferences, candidateFiles, formatReferences } from "./completeness.ts";
 export type { Reference, ReferenceCategory, ReferenceRequest, ReferenceReport } from "./completeness.ts";
-export { DESTRUCTIVE_COMMAND_PATTERNS, inspectCommand, commandAlarm } from "./commands.ts";
+export { DESTRUCTIVE_COMMAND_PATTERNS, inspectCommand } from "./commands.ts";
 export type { CommandDialect, CommandEffect, CommandPattern, CommandHit, CommandInspection, InspectOptions } from "./commands.ts";
 export { parseCommandLine } from "../core/index.ts";
 export type { CommandLine, CommandUnit, LoopBlock, Word, WordPart, Redirect, Assignment } from "../core/index.ts";

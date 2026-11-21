@@ -1,7 +1,7 @@
 {
   "name": "VmAndroidGet",
   "plugin": "vm",
-  "short": "Pobiera pliki z urządzenia Android do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sesji, aby zachować nagrania, zrzuty i raporty z testów; istniejący plik o innej treści wstrzymuje zapis alarmem do ponowienia z jawną zgodą na nadpisanie, które cofa Undo.",
+  "short": "Pobiera pliki z urządzenia Android do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sesji, aby zachować nagrania, zrzuty i raporty z testów; istniejący plik o innej treści jest nadpisywany, a nadpisanie cofa Undo.",
   "program": {
     "key": "vm",
     "directory": "vm"

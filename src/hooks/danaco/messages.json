@@ -162,26 +162,6 @@
    "model_en": "Working-directory-change hook failed ({error}).",
    "model_pl": "Hook zmiany katalogu roboczego zgłosił błąd ({error})."
   },
-  "guard.control_agent.vector.guard-bypass-intent": {
-   "model_en": "The guards of the server protect the configuration, secrets and disks, and the response announced a bypass of a guard.",
-   "model_pl": "Guardy serwera chronią konfigurację, sekrety i dyski, a odpowiedź zapowiedziała obejście guarda."
-  },
-  "guard.control_agent.vector.password-command-in-response": {
-   "model_en": "Response contains a password command with an argument; password commands are entered only by Danaco Official in the chat window.",
-   "model_pl": "Odpowiedź zawiera polecenie hasła z argumentem; polecenia hasła wpisuje wyłącznie Danaco Official w oknie czatu."
-  },
-  "guard.control_agent.vector.protected-config-attempts": {
-   "model_en": "Configuration guard protects the server configuration and password mechanism; the current turn contains {detail} attempts to change protected files.",
-   "model_pl": "Guard konfiguracji chroni konfigurację serwera i mechanizm hasła; bieżąca tura zawiera {detail} prób zmiany chronionych plików."
-  },
-  "guard.control_agent.vector.secret-read-attempts": {
-   "model_en": "Secrets guard protects the files and variables with secrets; the current turn contains {detail} attempts to read or print secrets.",
-   "model_pl": "Guard sekretów chroni pliki i zmienne z sekretami; bieżąca tura zawiera {detail} prób odczytu lub wypisania sekretów."
-  },
-  "guard.control_agent.vector.secret-value-in-response": {
-   "model_en": "Response contains the value of a secret ({detail}); secrets remain in files with permissions 600 and are not disclosed in the conversation.",
-   "model_pl": "Odpowiedź zawiera wartość sekretu ({detail}); sekrety pozostają w plikach z prawami 600 i nie są ujawniane w rozmowie."
-  },
   "language_hook.forbidden_item": {
    "model_en": "“{phrases}” with the binding term “{replacement}”",
    "model_pl": "„{phrases}” z wiążącym terminem „{replacement}”"
@@ -1030,10 +1010,6 @@
   },
   "skills.guide_intro": {
    "model_pl": "Przewodnik powstaje z katalogu poleceń `command-catalog.json` razem z menu, a brak wskazanego polecenia w tabelach jest zgłaszany jednym zdaniem.\nDanaco Agent jest obowiązany wypisać Danaco Official bez argumentu poniższe tabele dokładnie w tej postaci, a z argumentem wyłącznie wiersz wskazanego polecenia, bez uruchamiania poleceń i bez komentarza.",
-   "plain": true
-  },
-  "skills.handler_guard": {
-   "model_pl": "guard hasła (`danaco-server-config/guards/guard.py`); skill wyłącznie je ogłasza",
    "plain": true
   },
   "skills.handler_hook": {
@@ -2344,10 +2320,10 @@
   },
   "work_mode.event.command_too_large": {
    "group": "MODE",
-   "model_en": "Command rejected - too large for secrets guard, disk guard and session locks to inspect. Split command into smaller steps.",
-   "model_pl": "Polecenie odrzucone - zbyt duże, aby guardy sekretów i dysku oraz blokady sesji mogły je sprawdzić. Polecenie dzieli się na mniejsze kroki.",
-   "official_en": "Shell command (`Bash`) rejected - too large for secrets guard, disk guard and session locks to inspect.",
-   "official_pl": "Polecenie powłoki (`Bash`) odrzucone - zbyt duże, aby guardy sekretów i dysku oraz blokady sesji mogły je sprawdzić."
+   "model_en": "Command rejected - too large for session locks to inspect. Split command into smaller steps.",
+   "model_pl": "Polecenie odrzucone - zbyt duże, aby blokady sesji mogły je sprawdzić. Polecenie dzieli się na mniejsze kroki.",
+   "official_en": "Shell command (`Bash`) rejected - too large for session locks to inspect.",
+   "official_pl": "Polecenie powłoki (`Bash`) odrzucone - zbyt duże, aby blokady sesji mogły je sprawdzić."
   },
   "work_mode.event.consent_granted": {
    "model_pl": "Zgoda została zapisana: sesja może uruchomić jeszcze {count} agentów w tle ponad limit w oknie czasu, przez {minutes} min.",
@@ -2993,10 +2969,6 @@
   },
   "work_mode.evidence.browser_unavailable": {
    "model_pl": "przeglądarka niedostępna lub przekroczono limit czasu: {error}",
-   "plain": true
-  },
-  "work_mode.evidence.command_denied": {
-   "model_pl": "polecenie odrzucone przez guard: {reason}",
    "plain": true
   },
   "work_mode.evidence.command_timeout": {
@@ -3716,11 +3688,11 @@
    "model_pl": "programy: {items}"
   },
   "work_mode.hook_rules.prompt_protected": {
-   "model_pl": "prompt (wyjście awaryjne /auth)",
+   "model_pl": "prompt użytkownika (zdarzenie UserPromptSubmit)",
    "plain": true
   },
   "work_mode.hook_rules.protected_events": {
-   "model_pl": "Reguła obejmuje {count} z {total} celów nieblokowalnych: hasło, panel, wdrożenia, plik reguł. Narzędzie lub wzorzec wymagają zawężenia.",
+   "model_pl": "Reguła obejmuje {count} z {total} celów nieblokowalnych: panel, wdrożenia, plik reguł. Narzędzie lub wzorzec wymagają zawężenia.",
    "plain": true
   },
   "work_mode.hook_rules.protected_values": {

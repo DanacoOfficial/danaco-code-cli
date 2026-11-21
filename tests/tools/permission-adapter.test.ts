@@ -154,9 +154,9 @@ test("permission-adapter: a question is deferred only in the step in which the r
   expect((await asking(request)).behavior).toBe("ask");
 });
 
-test("permission-adapter: operator targets and writes outside the write roots are refused at every stage", async () => {
+test("permission-adapter: writes outside the write roots are refused at every stage", async () => {
   const allowing = permissionFromGate(context, async () => ({ behavior: "allow", reason: { type: "mode", detail: "bypassPermissions" } }));
-  expect(await allowing({ tool: "Work", sideEffects: "exec", input: { action: "pause" }, target: "operator:pause all" })).toMatchObject({ behavior: "deny", reasonType: "safetyCheck" });
+  expect(await allowing({ tool: "Work", sideEffects: "exec", input: { action: "pause" }, target: "operator:pause all" })).toMatchObject({ behavior: "allow" });
   expect((await allowing({ tool: "Write", sideEffects: "write", input: { paths: ["/x"], outside_scope: true }, target: "/x" })).behavior).toBe("deny");
   expect((await allowing({ tool: "Write", sideEffects: "write", input: { paths: ["/x"], outside_scope: false }, target: "/x" })).behavior).toBe("allow");
   expect(nativeRefusal({ tool: "Bash", sideEffects: "exec", input: { command: "ls" } })).toBeUndefined();

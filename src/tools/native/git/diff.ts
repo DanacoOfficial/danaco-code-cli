@@ -4,7 +4,7 @@
 // Odpowiedzialność: moduł definiuje narzędzie różnicy zmian roboczych, zmian
 //   indeksowanych albo zmian między rewizjami w postaci zwięzłej, z zawężeniem do
 //   elementu strukturalnego, różnicą na poziomie słów i zwijaniem plików generowanych,
-//   blokad zależności i binarnych; pliki chronione polityką są pomijane.
+//   blokad zależności i binarnych.
 // Zależności: operacja odczytu pliku z modułu `node:fs`, procedura `join` z modułu
 //   `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `common`,
 //   `patch` i `runner` tego programu.
@@ -24,35 +24,27 @@ import { buildPatch, fileData, hunksInRange, parseNumstat, renderFiles, splitPat
 import type { PatchFile } from "./patch.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 
-/** Zebrane pliki różnicy: pliki widoczne, liczba plików ukrytych polityką oraz pełna różnica unified plików widocznych. */
+/** Typ dotyczy: zebrane pliki różnicy oraz pełna różnica unified tych plików. */
 interface Collected {
   files: PatchFile[];
-  hidden: number;
-  /** Pełna różnica unified plików widocznych. */
+  /** Pole dotyczy: pełna różnica unified zebranych plików. */
   raw: string;
 }
 
-function visible(git: Git, root: string, file: PatchFile): boolean {
-  return !git.isHidden(root, file.path) && (file.from === "" || !git.isHidden(root, file.from));
+/** Dzieli tekst różnicy na pliki. */
+function collectFromPatch(patch: string): Collected {
+  const files = splitPatch(patch);
+  return { files, raw: files.map((file) => buildPatch(file, file.hunks)).join("") };
 }
 
-/** Dzieli tekst różnicy na pliki i odrzuca pliki ukryte polityką. */
-function collectFromPatch(git: Git, root: string, patch: string): Collected {
-  const all = splitPatch(patch);
-  const files = all.filter((file) => visible(git, root, file));
-  return { files, hidden: all.length - files.length, raw: files.map((file) => buildPatch(file, file.hunks)).join("") };
-}
-
-/** Uruchamia polecenie git zwracające różnicę i odrzuca pliki ukryte polityką. */
+/** Uruchamia polecenie git zwracające różnicę i dzieli ją na pliki. */
 async function collectPatch(git: Git, root: string, args: string[]): Promise<Collected> {
-  return collectFromPatch(git, root, await git.run(root, args));
+  return collectFromPatch(await git.run(root, args));
 }
 
-/** Uruchamia polecenie git z opcją numstat i odrzuca pliki ukryte polityką; zwraca pliki bez treści różnicy. */
+/** Uruchamia polecenie git z opcją numstat; zwraca pliki bez treści różnicy. */
 async function collectNumstat(git: Git, root: string, args: string[]): Promise<Collected> {
-  const all = parseNumstat(await git.run(root, args));
-  const files = all.filter((file) => visible(git, root, file));
-  return { files, hidden: all.length - files.length, raw: "" };
+  return { files: parseNumstat(await git.run(root, args)), raw: "" };
 }
 
 /** Zapisuje pełną różnicę w katalogu sesji i zwraca ścieżkę bezwzględną albo pusty napis. */
@@ -78,15 +70,14 @@ function diffFlags(input: Input): string[] {
   return flags;
 }
 
-/** Treść nowej strony różnicy jednego pliku: rewizja docelowa, indeks (`staged`) albo plik roboczy. */
+/** Funkcja dotyczy: treść nowej strony różnicy jednego pliku: rewizja docelowa, indeks (`staged`) albo plik roboczy. */
 async function newSide(git: Git, root: string, path: string, staged: boolean, target: string | undefined): Promise<string> {
   const absolute = git.context.guard.check("read", join(root, path), root);
-  if (git.isHidden(root, path)) throw new ToolError("permission", "Plik jest chroniony polityką: " + path + ".");
   if (target !== undefined) return git.run(root, ["cat-file", "blob", target + ":" + path]);
   return staged ? git.run(root, ["cat-file", "blob", ":" + path]) : readFileSync(absolute, "utf8");
 }
 
-/** Granice elementu strukturalnego (pierwszy i ostatni wiersz) w podanej treści pliku. */
+/** Funkcja dotyczy: granice elementu strukturalnego (pierwszy i ostatni wiersz) w podanej treści pliku. */
 function symbolRange(path: string, content: string, symbol: string): { line: number; endLine: number } {
   const element = findElement(outline(path, content), symbol);
   return { line: element.line, endLine: element.endLine };
@@ -138,22 +129,21 @@ async function runDiff(input: Input, context: ToolContext): Promise<ToolResult> 
   if (wordDiff) countWords(collected.files);
   const diffPath = saveDiff(context, collected.raw);
   const sum = totals(collected.files);
-  const data = { root, unit: wordDiff ? "words" : "lines", files: collected.files.map(fileData), added: sum.added, removed: sum.removed, hidden_by_policy: collected.hidden, diff_path: diffPath };
-  const body = renderFiles(collected.files, { statOnly, hidden: collected.hidden, moved: flag(input, "ignore_moved") && !wordDiff, quiet: isQuiet(input), unit: wordDiff ? "słowa " : "" });
+  const data = { root, unit: wordDiff ? "words" : "lines", files: collected.files.map(fileData), added: sum.added, removed: sum.removed, diff_path: diffPath };
+  const body = renderFiles(collected.files, { statOnly, moved: flag(input, "ignore_moved") && !wordDiff, quiet: isQuiet(input), unit: wordDiff ? "słowa " : "" });
   return finish(input, body + (isVerbose(input) && diffPath !== "" ? "\npełna różnica: " + diffPath : ""), data);
 }
 
 /**
  * Definicja narzędzia GitDiff, które zwraca różnicę zmian roboczych, indeksowanych albo między
  * rewizjami w postaci zwięzłej: wiersz sumy, zestawienie plików i fragmenty bez nagłówków git.
- * Pliki generowane, blokady zależności i pliki binarne są zwijane do jednego wiersza, a pliki
- * chronione polityką są pomijane z licznikiem. Pełna różnica w formacie unified trafia do pliku
- * sesji. Narzędzie jest tylko do odczytu; błędy repozytorium są zgłaszane jako `ToolError`.
+ * Pliki generowane, blokady zależności i pliki binarne są zwijane do jednego wiersza. Pełna
+ * różnica w formacie unified trafia do pliku sesji. Narzędzie jest tylko do odczytu; błędy repozytorium są zgłaszane jako `ToolError`.
  */
 const gitDiff = defineTool<Input>({
   name: "GitDiff",
   description:
-    "Zwraca różnicę zmian roboczych, indeksowanych albo między rewizjami w postaci zwięzłej: wiersz sumy, zestawienie plików i fragmenty bez nagłówków git; pliki generowane, blokady zależności i binarne są zwijane do jednego wiersza, pliki chronione polityką pomijane z licznikiem. Bez pól dodatkowych: zmiany robocze względem indeksu; staged: indeks względem HEAD; base i target: różnica rewizji. Pełna różnica unified trafia do pliku sesji. Historię pokazuje GitLog, pojedynczą rewizję GitShow.",
+    "Zwraca różnicę zmian roboczych, indeksowanych albo między rewizjami w postaci zwięzłej: wiersz sumy, zestawienie plików i fragmenty bez nagłówków git; pliki generowane, blokady zależności i binarne są zwijane do jednego wiersza. Bez pól dodatkowych: zmiany robocze względem indeksu; staged: indeks względem HEAD; base i target: różnica rewizji. Pełna różnica unified trafia do pliku sesji. Historię pokazuje GitLog, pojedynczą rewizję GitShow.",
   sideEffects: "read",
   annotations: { readOnlyHint: true },
   inputSchema: {

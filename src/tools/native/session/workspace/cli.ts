@@ -9,11 +9,11 @@
 // je i zwraca kod zakończenia.
 // Zależności: moduł korzysta z rdzenia narzędzi oraz z modułu workspace programu przestrzeni roboczej.
 
-import { Executor, ToolRegistry, launchedByTool } from "../../core/index.ts";
+import { Executor, ToolRegistry } from "../../core/index.ts";
 import type { DeliveryChannel, DeliveryEvent, EnvSource, ResultEvent } from "../../core/index.ts";
 import { sessionWorkspace } from "./workspace.ts";
 
-/** Treść pomocy polecenia: składnia oraz opis poleceń i opcji. */
+/** Stała dotyczy: treść pomocy polecenia: składnia oraz opis poleceń i opcji. */
 const USAGE = [
   "Użycie: bun native/session/workspace/cli.ts [--session KATALOG] <polecenie> [argumenty]",
   "",
@@ -26,7 +26,7 @@ const USAGE = [
   "Sesję wskazuje --session albo zmienna DANACO_SESSION. Polecenia add, remove i set wymagają terminala Operatora.",
 ].join("\n");
 
-/** Wejście i wyjście polecenia; w testach podstawiane w pamięci. */
+/** Typ dotyczy: wejście i wyjście polecenia; w testach podstawiane w pamięci. */
 interface CliIo {
   env: EnvSource;
   /** Czy proces działa w terminalu Operatora, poza wywołaniem narzędzia. */
@@ -71,7 +71,7 @@ function parse(argv: readonly string[]): Parsed {
   return { command: rest[0] ?? "", args: rest.slice(1), options };
 }
 
-/** Opcje wspólne poleceń add i set w postaci parametrów narzędzia. */
+/** Funkcja dotyczy: opcje wspólne poleceń add i set w postaci parametrów narzędzia. */
 function rootOptions(parsed: Parsed): Record<string, unknown> {
   const input: Record<string, unknown> = {};
   const mode = parsed.options.get("--mode");
@@ -116,7 +116,7 @@ async function call(input: Record<string, unknown>, env: EnvSource, io: CliIo): 
   }
 }
 
-/** Kod 0 po sukcesie, 1 po błędzie polecenia, 2 po błędnym użyciu. */
+/** Funkcja dotyczy: kod 0 po sukcesie, 1 po błędzie polecenia, 2 po błędnym użyciu. */
 async function main(argv: readonly string[], io: CliIo): Promise<number> {
   try {
     const parsed = parse(argv);
@@ -143,7 +143,7 @@ async function main(argv: readonly string[], io: CliIo): Promise<number> {
 function processIo(): CliIo {
   return {
     env: process.env,
-    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true) && !launchedByTool(),
+    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true),
     cwd: process.cwd(),
     out: (text) => void process.stdout.write(text + "\n"),
     err: (text) => void process.stderr.write(text + "\n"),

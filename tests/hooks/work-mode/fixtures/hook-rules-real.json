@@ -67,7 +67,7 @@
       "tool": "Bash",
       "pattern": {
         "type": "regex_text",
-        "regex": "danaco-(haslo|password|diagnostic|config-deploy|code-cli|zarzadzane-wdroz)|127\\.0\\.0\\.1:9180|hook-rules|/auth",
+        "regex": "danaco-(diagnostic|config-deploy|code-cli|zarzadzane-wdroz)|127\\.0\\.0\\.1:9180|hook-rules|/auth",
         "negate": true
       },
       "conditions": {

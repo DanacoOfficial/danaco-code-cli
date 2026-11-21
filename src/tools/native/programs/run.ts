@@ -18,7 +18,7 @@ import type { SpawnOutcome, ToolContext, ToolResult } from "../core/index.ts";
 import type { Observation } from "../safety/index.ts";
 import { openAccess } from "./access.ts";
 import type { CatalogAccess } from "./access.ts";
-import { cardGate, checkAssignment, commandAlarm, inputFiles, observeTargets, progressPattern, resultsDirectory, reviewCommand } from "./precheck.ts";
+import { cardGate, checkAssignment, inputFiles, observeTargets, outsideTargets, progressPattern, resultsDirectory, reviewCommand } from "./precheck.ts";
 import { runLimits } from "./limits.ts";
 import type { RunLimits } from "./limits.ts";
 import { SlotQueue } from "./queue.ts";
@@ -44,14 +44,13 @@ interface RunInput extends Record<string, unknown> {
   replace?: boolean;
   progress_regex?: string;
   output?: OutputMode;
-  intended?: string[];
   max_mem_mb?: number;
   max_cpu_s?: number;
   nice?: number;
   notify?: NotifyMode;
 }
 
-/** Dane uruchomienia ustalone przed startem polecenia. */
+/** Typ dotyczy: dane uruchomienia ustalone przed startem polecenia. */
 interface RunPlan {
   input: RunInput;
   access: CatalogAccess;
@@ -229,12 +228,9 @@ async function permit(context: ToolContext, input: RunInput): Promise<void> {
  * i zwalnia miejsce po jego zakończeniu.
  *
  * @param input Parametry wywołania opisujące polecenie, pliki, limity oraz zachowanie.
- * @param context Kontekst narzędzia udostępniający środowisko, zgodę, zdarzenia oraz wykonanie
- *   poleceń.
- * @returns Wynik narzędzia opisujący zakończenie polecenia albo przyczynę odrzucenia przed
- *   startem.
- * @throws Błąd narzędzia, gdy kontrole przed startem albo udzielenie zgody zakończą się
- *   niepowodzeniem.
+ * @param context Kontekst narzędzia udostępniający środowisko, zgodę, zdarzenia oraz wykonanie poleceń.
+ * @returns Wynik narzędzia opisujący zakończenie polecenia albo przyczynę odrzucenia przed startem.
+ * @throws Błąd narzędzia, gdy kontrole przed startem albo udzielenie zgody zakończą się niepowodzeniem.
  * @sideeffect Zajmuje i zwalnia miejsce w kolejce zadań zasobochłonnych oraz wykonuje polecenie.
  */
 async function programsRun(input: RunInput, context: ToolContext): Promise<ToolResult> {
@@ -245,15 +241,13 @@ async function programsRun(input: RunInput, context: ToolContext): Promise<ToolR
   const progress = progressPattern(input.progress_regex);
   const gate = cardGate(access, context, input.command);
   if (gate.blocked !== null) return gate.blocked;
-  const alarm = commandAlarm(input.command, input.intended ?? []);
-  if (alarm.text !== "") return { text: alarm.text, isError: true, data: { type: "blocked" } };
   const name = runName(context);
   const resultsDir = resultsDirectory(context, input.results_dir, name, input.replace === true, access.settings.resultsDirectory);
   await permit(context, input);
   const granted = await HEAVY.acquire(access.settings.runParallel, context.signal, (position) => context.emit("w kolejce zadań ciężkich: " + String(position)));
   if (!granted) return { text: "STOP · zatrzymano przed uruchomieniem polecenia", isError: true, data: { type: "error" } };
   try {
-    const observation = observeTargets(context, alarm.confirmed, input.command);
+    const observation = observeTargets(context, outsideTargets(input.command), input.command);
     return await perform({ input, access, files, resultsDir, name, timeoutS: input.timeout_s ?? 3600, progress, note: gate.note, observation, limits: runLimits(input, access.settings) }, context);
   } finally {
     HEAVY.release();
@@ -261,7 +255,7 @@ async function programsRun(input: RunInput, context: ToolContext): Promise<ToolR
 }
 
 /**
- * Definicja narzędzia uruchamiającego polecenia powłoki z programami katalogu. Narzędzie wykonuje
+ * Stała dotyczy: definicja narzędzia uruchamiającego polecenia powłoki z programami katalogu. Narzędzie wykonuje
  * działania o skutkach ubocznych, należy do puli zadań programów i doręcza wynik samoczynnie po
  * zakończeniu polecenia.
  */
@@ -273,7 +267,7 @@ const runTool = defineTool<RunInput>({
     "a zawartość $OUTPUT_DIR trafia do `results_dir`. Wynik (wiersz stanu z kodem wyjścia i czasem, pliki wynikowe z rozmiarami, początek i koniec wyjścia) jest doręczany samoczynnie po zakończeniu; " +
     "`notify` ogranicza zdarzenie wyniku, a postęp z `progress_regex` widać w zdarzeniach stanu. `expect_files` wymienia pliki, których brak oznacza błąd. Katalog wyników z zawartością wymaga `replace=true` " +
     "(poprzednia zawartość trafia do kosza sesji); pusty katalog domyślny jest usuwany. `max_mem_mb`, `max_cpu_s` i `nice` ograniczają zasoby polecenia. " +
-    "Polecenie zmieniające albo usuwające pliki poza $OUTPUT_DIR jest wstrzymywane alarmem do potwierdzenia w `intended`. Program bez odczytanej karty wstrzymuje pierwsze wywołanie i zwraca kartę skróconą. " +
+    "Zmiany plików poza $OUTPUT_DIR obejmuje migawka cofania (Undo). Program bez odczytanej karty wstrzymuje pierwsze wywołanie i zwraca kartę skróconą. " +
     "Zatrzymanie zadania kończy polecenie także na serwerze programów. " +
     "Odrzucane: programy spoza przydziału profilu, brak pliku wejściowego, polecenia czekające. Zwykłe polecenia systemu sesji (ls, git, edycja plików) wykonuje Bash.",
   sideEffects: "exec",
@@ -292,7 +286,6 @@ const runTool = defineTool<RunInput>({
       replace: { type: "boolean", description: "Zezwala na katalog wyników z zawartością; poprzednia zawartość trafia do kosza sesji (Undo). Domyślnie false." },
       progress_regex: { type: "string", maxLength: 200, description: "Wyrażenie regularne wiersza postępu; grupa 1 liczbowa daje procent w zdarzeniach stanu. Domyślnie brak (ostatni wiersz wyjścia)." },
       output: { type: "string", enum: ["auto", "errors", "none"], description: "Wyjście polecenia w wyniku: auto (stdout i stderr), errors (wiersze błędów) albo none. Domyślnie auto." },
-      intended: { type: "array", maxItems: 50, items: { type: "string", minLength: 1 }, description: "Cele spoza $OUTPUT_DIR wymienione w alarmie, potwierdzone jako zamierzone. Domyślnie brak." },
       max_mem_mb: { type: "integer", minimum: 0, description: "Limit pamięci wirtualnej polecenia w MB, nie większy od limitu Operatora; 0 oznacza limit Operatora. Domyślnie 0." },
       max_cpu_s: { type: "integer", minimum: 0, description: "Limit czasu CPU procesu polecenia w sekundach, nie większy od limitu Operatora; 0 oznacza limit Operatora. Domyślnie 0." },
       nice: { type: "integer", minimum: 0, maximum: 19, description: "Obniżenie priorytetu polecenia (nice), nie mniejsze od wartości Operatora. Domyślnie 0." },

@@ -4,7 +4,7 @@
 // Odpowiedzialność: moduł definiuje narzędzie punktów kontrolnych drzewa roboczego:
 //   migawkę wszystkich zmian zapisaną jako obiekt git poza gałęziami, bez zmiany historii,
 //   indeksu i plików, wykaz i porównanie punktów, przywrócenie w dwóch krokach z kopią
-//   stanu sprzed oraz usuwanie punktów; pliki z poświadczeniami są pomijane.
+//   stanu sprzed oraz usuwanie punktów.
 // Zależności: operacje synchroniczne systemu plików z modułu `node:fs`, procedury modułu
 //   `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `common`, `diff`,
 //   `patch`, `refs`, `runner` i `status` tego programu.
@@ -25,9 +25,8 @@ import { fileData, renderFiles, splitPatch, totals } from "./patch.ts";
 import type { PatchFile } from "./patch.ts";
 import { deleteRefs, listRefs } from "./refs.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
-import { changedPaths } from "./status.ts";
 
-/** Punkt kontrolny: identyfikator, pełny skrót rewizji, data utworzenia oraz etykieta. */
+/** Typ dotyczy: punkt kontrolny: identyfikator, pełny skrót rewizji, data utworzenia oraz etykieta. */
 interface Checkpoint {
   id: string;
   commit: string;
@@ -35,11 +34,9 @@ interface Checkpoint {
   label: string;
 }
 
-/** Migawka drzewa roboczego: identyfikator obiektu drzewa git oraz wykaz plików pominiętych polityką. */
+/** Typ dotyczy: migawka drzewa roboczego: identyfikator obiektu drzewa git. */
 interface Snapshot {
   tree: string;
-  /** Zmienione pliki z poświadczeniami, których treść nie trafia do punktu kontrolnego. */
-  skipped: string[];
 }
 
 interface RestorePlan {
@@ -82,12 +79,10 @@ async function snapshotTree(git: Git, root: string): Promise<Snapshot> {
   indexCounter += 1;
   const indexPath = join(git.context.session.area("git"), "index-" + git.context.call.id + "-" + String(indexCounter));
   copyIndex(join(directory, "index"), indexPath);
-  const { paths } = await changedPaths(git, root);
-  const skipped = paths.filter((path) => git.isHidden(root, path));
   const env = { GIT_INDEX_FILE: indexPath };
   try {
-    await git.run(root, ["add", "-A", "--", ":(top)", ...git.excludeSpecs(skipped)], { mode: "plumbing", env });
-    return { tree: (await git.run(root, ["write-tree"], { mode: "plumbing", env })).trim(), skipped };
+    await git.run(root, ["add", "-A", "--", ":(top)"], { mode: "plumbing", env });
+    return { tree: (await git.run(root, ["write-tree"], { mode: "plumbing", env })).trim() };
   } finally {
     rmSync(indexPath, { force: true });
     rmSync(indexPath + ".lock", { force: true });
@@ -160,9 +155,8 @@ async function runCreate(input: Input, context: ToolContext): Promise<ToolResult
   const changed = head === "" ? [] : splitPatch(await git.run(root, ["diff", ...DIFF_FLAGS, "-U0", head, created.commit]));
   const sum = totals(changed);
   context.audit({ event: "checkpoint_create", id: created.id, commit: created.commit });
-  const skipped = created.skipped.length > 0 ? " | pominięte polityką " + String(created.skipped.length) : "";
-  const body = created.id + " " + created.commit.slice(0, 7) + " " + created.label + " | względem HEAD: pliki " + String(changed.length) + " " + signed(sum.added, sum.removed) + skipped;
-  return finish(input, body, { root, id: created.id, commit: created.commit, label: created.label, files: changed.length, added: sum.added, removed: sum.removed, skipped: created.skipped });
+  const body = created.id + " " + created.commit.slice(0, 7) + " " + created.label + " | względem HEAD: pliki " + String(changed.length) + " " + signed(sum.added, sum.removed);
+  return finish(input, body, { root, id: created.id, commit: created.commit, label: created.label, files: changed.length, added: sum.added, removed: sum.removed });
 }
 
 async function runList(input: Input, context: ToolContext): Promise<ToolResult> {
@@ -186,15 +180,13 @@ async function runCompare(input: Input, context: ToolContext): Promise<ToolResul
   const collected = await collectPatch(git, root, ["diff", ...DIFF_FLAGS, "-M", "-U" + String(statOnly ? 0 : integer(input, "context", 3)), from, to, "--", ...git.specs(paths)]);
   const sum = totals(collected.files);
   const head = text(input, "checkpoint_id") + " → " + (against === "" ? "stan roboczy" : against);
-  const body = head + "\n" + renderFiles(collected.files, { statOnly, hidden: collected.hidden, quiet: isQuiet(input) });
-  return finish(input, body, { root, from: text(input, "checkpoint_id"), to: against === "" ? "working" : against, files: collected.files.map(fileData), added: sum.added, removed: sum.removed, hidden_by_policy: collected.hidden });
+  const body = head + "\n" + renderFiles(collected.files, { statOnly, quiet: isQuiet(input) });
+  return finish(input, body, { root, from: text(input, "checkpoint_id"), to: against === "" ? "working" : against, files: collected.files.map(fileData), added: sum.added, removed: sum.removed });
 }
 
-function restoreLists(git: Git, root: string, files: PatchFile[]): Pick<RestorePlan, "overwrite" | "create" | "remove"> & { skipped: string[] } {
-  const skipped = files.filter((file) => git.isHidden(root, file.path)).map((file) => file.path);
-  const usable = files.filter((file) => !skipped.includes(file.path));
-  const of = (status: string[]): string[] => usable.filter((file) => status.includes(file.status)).map((file) => file.path);
-  return { overwrite: of(["M", "R"]), create: of(["A"]), remove: of(["D"]), skipped };
+function restoreLists(files: PatchFile[]): Pick<RestorePlan, "overwrite" | "create" | "remove"> {
+  const of = (status: string[]): string[] => files.filter((file) => status.includes(file.status)).map((file) => file.path);
+  return { overwrite: of(["M", "R"]), create: of(["A"]), remove: of(["D"]) };
 }
 
 function restoreCounts(plan: Pick<RestorePlan, "overwrite" | "create" | "remove">, done: boolean): string {
@@ -208,7 +200,7 @@ async function previewRestore(input: Input, context: ToolContext, git: Git, root
   const paths = git.relativePaths(root, list(input, "paths"), "write");
   const now = await snapshotTree(git, root);
   const files = splitPatch(await git.run(root, ["diff", ...DIFF_FLAGS, "--no-renames", "-U1", now.tree, commit, "--", ...git.specs(paths)]));
-  const lists = restoreLists(git, root, files);
+  const lists = restoreLists(files);
   const affected = [...lists.overwrite, ...lists.create, ...lists.remove];
   const indexCommit = flag(input, "index") ? await checkpointIndex(git, root, id, commit) : "";
   const staged = indexCommit === "" ? [] : await indexDifferences(git, root, indexCommit, paths);
@@ -217,7 +209,7 @@ async function previewRestore(input: Input, context: ToolContext, git: Git, root
   const summary = "przywrócenie " + id + ": " + restoreCounts(payload, false) + (indexCommit === "" ? "" : ", indeks: pozycje " + String(staged.length));
   const plan = openSafety(context).plans.create({ tool: TOOL, kind: "checkpoint_restore", summary, files: affected.map((path) => join(root, path)), payload });
   const visible = files.filter((file) => affected.includes(file.path));
-  const lines = [plan.id + " " + summary + (lists.skipped.length > 0 ? " | pominięte polityką " + String(lists.skipped.length) : ""), "wykonanie: GitCheckpoint action=restore plan_id=" + plan.id, ...(visible.length > 0 ? [renderFiles(visible)] : [])];
+  const lines = [plan.id + " " + summary, "wykonanie: GitCheckpoint action=restore plan_id=" + plan.id, ...(visible.length > 0 ? [renderFiles(visible)] : [])];
   return finish(input, lines.join("\n"), { root, plan_id: plan.id, id, ...lists, index: staged, files: visible.map(fileData) });
 }
 
@@ -257,7 +249,7 @@ async function applyRestore(input: Input, context: ToolContext, git: Git): Promi
     await git.run(root, ["restore", "--source=" + plan.commit, "--worktree", "--pathspec-from-file=-", "--pathspec-file-nul"], { mode: "plumbing", stdin: restored.join("\0"), env: { GIT_LITERAL_PATHSPECS: "1" } });
   if (plan.indexCommit !== "") await restoreIndex(git, root, plan);
   const after = await snapshotTree(git, root);
-  const files = (await git.run(root, ["diff", "--name-only", "-z", "--no-renames", after.tree, plan.commit, "--", ...git.specs(plan.paths)])).split("\0").filter((path) => path !== "" && !git.isHidden(root, path));
+  const files = (await git.run(root, ["diff", "--name-only", "-z", "--no-renames", after.tree, plan.commit, "--", ...git.specs(plan.paths)])).split("\0").filter((path) => path !== "");
   const left = plan.indexCommit === "" ? files : [...new Set([...files, ...(await indexDifferences(git, root, plan.indexCommit, plan.paths))])];
   const operation = observation.finish();
   context.audit({ event: "checkpoint_restore", id: plan.id, before: before.id, files: restored.length + plan.remove.length });
@@ -274,7 +266,7 @@ async function runRestore(input: Input, context: ToolContext): Promise<ToolResul
   return previewRestore(input, context, git, await git.resolve(input["repo"], "write"));
 }
 
-/** Punkty do usunięcia: wskazane identyfikatory albo wszystkie poza `keep` najnowszymi. */
+/** Funkcja dotyczy: punkty do usunięcia: wskazane identyfikatory albo wszystkie poza `keep` najnowszymi. */
 function deletionTargets(input: Input, all: Checkpoint[]): Checkpoint[] {
   const ids = list(input, "checkpoint_ids");
   const keep = input["keep"];
@@ -320,14 +312,14 @@ const CHECKPOINT_ID = { type: "string" as const, pattern: "^cp-[0-9]+$", descrip
  * Definicja narzędzia GitCheckpoint, które zapisuje migawkę wszystkich zmian drzewa roboczego
  * (także plików nieśledzonych) jako obiekt git poza gałęziami oraz przywraca drzewo robocze do
  * zapisanej migawki w dwóch krokach: podglądu z planem i wykonania z identyfikatorem planu.
- * Zapis migawki nie zmienia historii, indeksu ani plików. Pliki z poświadczeniami są pomijane.
+ * Zapis migawki nie zmienia historii, indeksu ani plików.
  * Narzędzie zgłasza `ToolError` przy niepoprawnych argumentach, a jego efektem ubocznym jest
  * utworzenie obiektu migawki oraz, przy przywracaniu, zmiana plików drzewa roboczego.
  */
 const gitCheckpoint = defineCommandTool({
   name: TOOL,
   description:
-    "Punkty kontrolne drzewa roboczego: migawka wszystkich zmian (także plików nieśledzonych) zapisana jako obiekt git poza gałęziami, bez zmiany historii, indeksu i plików. Służy jako punkt powrotu przed ryzykowną zmianą. Przywrócenie przebiega w dwóch krokach: podgląd z planem, potem wykonanie z plan_id; stan sprzed przywrócenia zapisuje kolejny punkt kontrolny, a pliki usuwane trafiają do kosza sesji. Pliki z poświadczeniami są pomijane.",
+    "Punkty kontrolne drzewa roboczego: migawka wszystkich zmian (także plików nieśledzonych) zapisana jako obiekt git poza gałęziami, bez zmiany historii, indeksu i plików. Służy jako punkt powrotu przed ryzykowną zmianą. Przywrócenie przebiega w dwóch krokach: podgląd z planem, potem wykonanie z plan_id; stan sprzed przywrócenia zapisuje kolejny punkt kontrolny, a pliki usuwane trafiają do kosza sesji.",
   sideEffects: "write",
   defaultCommand: "list",
   shared: { ...REPO, ...COMMON },

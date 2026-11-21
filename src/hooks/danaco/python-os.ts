@@ -36,7 +36,7 @@ const ERRNO_TABLE: Readonly<Record<string, [number, string]>> = {
   ECONNREFUSED: [111, "Connection refused"],
 };
 
-/** Podklasa `OSError` Pythona przypisana do kodu błędu (nazwa w `repr()`). */
+/** Stała dotyczy: podklasa `OSError` Pythona przypisana do kodu błędu (nazwa w `repr()`). */
 const ERROR_CLASSES: Readonly<Record<string, string>> = {
   ENOENT: "FileNotFoundError",
   EEXIST: "FileExistsError",
@@ -97,7 +97,7 @@ class PythonValueError extends Error {
   }
 }
 
-/** Błąd porównania wartości różnych typów, jak `TypeError` Pythona przy operatorach porządku. */
+/** Klasa dotyczy: błąd porównania wartości różnych typów, jak `TypeError` Pythona przy operatorach porządku. */
 class PythonTypeError extends Error {
   constructor(message: string) {
     super(message);

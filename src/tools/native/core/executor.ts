@@ -66,7 +66,7 @@ import type { CoreSettings, EnvSource } from "./settings.ts";
 import { WorkRegistry, isFinished } from "./work.ts";
 import type { StoredWork } from "./work.ts";
 
-/** Opcje składania wykonawcy: rejestr narzędzi, środowisko, katalog bieżący, zegar, kanał doręczeń, uprawnienia, interfejsy usług oraz ustawienia izolacji i pul. */
+/** Typ dotyczy: opcje składania wykonawcy: rejestr narzędzi, środowisko, katalog bieżący, zegar, kanał doręczeń, uprawnienia, interfejsy usług oraz ustawienia izolacji i pul. */
 interface ExecutorOptions {
   registry: ToolRegistry;
   env: EnvSource;
@@ -74,7 +74,7 @@ interface ExecutorOptions {
   clock?: Clock;
   channel?: DeliveryChannel;
   permission?: (request: PermissionRequest) => Promise<PermissionDecision>;
-  /** Wąskie interfejsy innych programów udostępniane narzędziom przez `context.service`. */
+  /** Pole dotyczy: wąskie interfejsy innych programów udostępniane narzędziom przez `context.service`. */
   services?: Record<string, unknown>;
   /** Znacznik zlecającego (instancji Code CLI); rozstrzyga, czyje zadania utracone są własne. */
   origin?: string;
@@ -84,11 +84,11 @@ interface ExecutorOptions {
   claimSeal?: boolean;
   /** Przydział do pul równoległości: klucz `Narzędzie` albo `Narzędzie.polecenie`, wartość to nazwa puli. */
   pools?: Record<string, string>;
-  /** Wywołania sterujące wskazane przez integratora: `Narzędzie` albo `Narzędzie.polecenie`. */
+  /** Pole dotyczy: wywołania sterujące wskazane przez integratora: `Narzędzie` albo `Narzędzie.polecenie`. */
   control?: readonly string[];
   /** Przestrzeń robocza sesji dla strażnicy ścieżek: adresy `alias:ścieżka` i tryb zapisu korzeni. */
   workspace?: (host: { session: SessionStore; env: EnvSource; cwd: string }) => WorkspaceGate;
-  /** Katalog pluginów ze schematami i skillami; domyślnie `plugins` obok rdzenia. */
+  /** Pole dotyczy: katalog pluginów ze schematami i skillami; domyślnie `plugins` obok rdzenia. */
   plugins?: string;
   /** `true` włącza doręczanie definicji narzędzia przy pierwszym wywołaniu w sesji. */
   definitions?: boolean;
@@ -106,11 +106,11 @@ interface SubmitOptions {
   /** Narzędzie asystenta przy roli `assistant`; podaje je wyłącznie kod połączeń asystentów. */
   actor?: string;
   delivery?: DeliveryMode;
-  /** `false`: wywołanie spoza kontekstu agenta, bez doręczania definicji narzędzia. */
+  /** Wartość `false` oznacza wywołanie spoza kontekstu agenta, bez doręczania definicji narzędzia. */
   definition?: boolean;
 }
 
-/** Limity i progi zmieniane przez Operatora w trakcie sesji. */
+/** Fragment dotyczy: limity i progi zmieniane przez Operatora w trakcie sesji. */
 /** Podzbiór ustawień rdzenia, które Operator może zmienić w czasie działania wykonawcy. */
 type OperatorLimits = Partial<
   Pick<CoreSettings, "parallel" | "parallelPerTool" | "priorities" | "queueMax" | "timerThresholdMs" | "timerIntervalMs" | "resultLimit" | "resultLimitMax" | "poolLimit" | "pools" | "toolPools" | "serviceMax" | "deferredMax">
@@ -150,11 +150,11 @@ function inputDigest(input: unknown): string {
   return createHash("sha256").update(JSON.stringify(input) ?? "", "utf8").digest("hex").slice(0, 16);
 }
 
-/** Najdłuższa nazwa narzędzia powtarzana w potwierdzeniu odrzucenia. */
+/** Stała dotyczy: najdłuższa nazwa narzędzia powtarzana w potwierdzeniu odrzucenia. */
 const NAME_LIMIT = 80;
 /** Obszar sesji z wynikami wywołań z rolą Operatora; agent nie odczytuje go narzędziami. */
 const OPERATOR_RESULTS_DIRECTORY = "operator-results";
-/** Nadawca zdarzeń eskalacji pieczęci stanu Operatora. */
+/** Stała dotyczy: nadawca zdarzeń eskalacji pieczęci stanu Operatora. */
 const SEAL_SENDER = "Seal";
 const REJECTIONS_FILE = RESULTS_DIRECTORY + "/rejected";
 
@@ -179,7 +179,7 @@ function requireMode(mode: DeliveryMode): DeliveryMode {
   return mode;
 }
 
-/** Klucze wyszukiwania ustawień wywołania: najpierw polecenie, potem całe narzędzie. */
+/** Funkcja dotyczy: klucze wyszukiwania ustawień wywołania: najpierw polecenie, potem całe narzędzie. */
 function callKeys(tool: string, command: string | null, separator: string): string[] {
   return command === null ? [tool] : [tool + separator + command, tool];
 }
@@ -192,7 +192,7 @@ function lostText(record: StoredWork, own: boolean): string {
 }
 
 /**
- * Wykonawca w tle: jedyna droga wywołania narzędzia. `submit` zwraca potwierdzenie natychmiast,
+ * Klasa dotyczy: wykonawca w tle: jedyna droga wywołania narzędzia. `submit` zwraca potwierdzenie natychmiast,
  * praca biegnie w tle, a wynik trafia do agenta zdarzeniem kanału doręczeń. Interfejs nie zawiera
  * oczekiwania na zadanie.
  */
@@ -200,9 +200,9 @@ class Executor {
   readonly settings: CoreSettings;
   readonly session: SessionStore;
   readonly origin: string;
-  /** Pieczęć integralności stanu Operatora sesji. */
+  /** Pole dotyczy: pieczęć integralności stanu Operatora sesji. */
   readonly seal: SealAuthority;
-  /** Izolacja procesów potomnych od katalogów stanu Operatora. */
+  /** Pole dotyczy: izolacja procesów potomnych od katalogów stanu Operatora. */
   readonly isolation: Isolation;
   readonly #options: ExecutorOptions;
   readonly #clock: Clock;
@@ -300,7 +300,7 @@ class Executor {
     return enabled && options.definition !== false && options.role !== "operator" && this.#options.registry.get(name) !== undefined;
   }
 
-  /** Pierwsze wywołanie narzędzia w sesji: definicja doręczana przed wynikiem. */
+  /** Metoda dotyczy: pierwsze wywołanie narzędzia w sesji: definicja doręczana przed wynikiem. */
   #firstCall(entry: Entry, options: SubmitOptions): { definitionPath?: string } {
     const { tool, id, command } = entry.record;
     if (!this.#known(tool, options) || this.#definitions.isLoaded(tool)) return {};
@@ -319,12 +319,12 @@ class Executor {
     return { accepted: true, id: event.id, tool: name, command: null, state: "running", text: event.id + " (definicja narzędzia " + name + ", bez wykonania)", definitionPath: event.definitionPath };
   }
 
-  /** Wykaz startowy sesji: nazwy i opisy krótkie narzędzi według pluginu, bez parametrów. */
+  /** Metoda dotyczy: wykaz startowy sesji: nazwy i opisy krótkie narzędzi według pluginu, bez parametrów. */
   catalog(): StartCatalog {
     return this.#catalog.catalog();
   }
 
-  /** Pełny schemat i skill narzędzia z plików pluginu, bez doręczania. */
+  /** Metoda dotyczy: pełny schemat i skill narzędzia z plików pluginu, bez doręczania. */
   load(name: string): LoadedDefinition {
     return this.#catalog.load(name);
   }
@@ -412,7 +412,7 @@ class Executor {
     this.#pump();
   }
 
-  /** Zmiana priorytetu zadania oczekującego przez Operatora. */
+  /** Metoda dotyczy: zmiana priorytetu zadania oczekującego przez Operatora. */
   prioritize(id: string, priority: number): boolean {
     const entry = this.#queue.find((item) => item.record.id === id);
     if (entry === undefined) return false;
@@ -421,7 +421,7 @@ class Executor {
     return true;
   }
 
-  /** Wiadomość asystenta bocznego dla agenta jako zdarzenie `assistant`; nigdy jako wiadomość Operatora. */
+  /** Metoda dotyczy: wiadomość asystenta bocznego dla agenta jako zdarzenie `assistant`; nigdy jako wiadomość Operatora. */
   assistantMessage(message: OperatorMessage & { actor: string }): void {
     this.#audit.append({ event: "assistant_message", id: message.id, actor: message.actor, chars: message.text.length });
     const event: DeliveryEvent = { type: "assistant", actor: message.actor, id: message.id, tool: message.tool ?? message.actor, command: message.command ?? null, at: this.#clock.now(), text: message.text, chars: message.text.length, messagePath: message.messagePath ?? "" };
@@ -429,7 +429,7 @@ class Executor {
     this.#deliver(event);
   }
 
-  /** Zdarzenie pieczęci: wpis dziennika audytu, a naruszenie także jako eskalacja roli Operatora w kanale doręczeń. */
+  /** Metoda dotyczy: zdarzenie pieczęci: wpis dziennika audytu, a naruszenie także jako eskalacja roli Operatora w kanale doręczeń. */
   #sealEvent(violation: SealViolation): void {
     this.#audit.append({ event: violation.escalate ? "seal_violation" : "seal_adopted", file: violation.file, reason: violation.reason, restored: violation.restored, rejected: violation.rejectedPath });
     if (!violation.escalate) return;
@@ -438,7 +438,7 @@ class Executor {
     this.#deliver({ type: "escalation", role: "operator", id: "escalation-" + this.#escalations, tool: SEAL_SENDER, command: null, at: violation.at, topic: "seal_violation", text: violation.text, chars: violation.text.length, data });
   }
 
-  /** Wiadomość Operatora dla agenta jako zdarzenie `operator`; treść bez limitu znaków i bez maskowania. */
+  /** Metoda dotyczy: wiadomość Operatora dla agenta jako zdarzenie `operator`; treść bez limitu znaków i bez maskowania. */
   operatorMessage(message: OperatorMessage): void {
     this.#audit.append({ event: "operator_message", id: message.id, chars: message.text.length });
     const event: DeliveryEvent = {
@@ -470,7 +470,7 @@ class Executor {
     return this.#works.forget(id);
   }
 
-  /** Procesy usługowe sesji. */
+  /** Metoda dotyczy: procesy usługowe sesji. */
   services(): ServiceProcessRecord[] {
     return this.#services.list();
   }
@@ -480,7 +480,7 @@ class Executor {
     return this.#services.stop(name, reason);
   }
 
-  /** Zadania odroczone i okresowe sesji. */
+  /** Metoda dotyczy: zadania odroczone i okresowe sesji. */
   deferred(): DeferredRecord[] {
     return this.#deferred.list();
   }
@@ -559,7 +559,7 @@ class Executor {
     };
   }
 
-  /** Pula wywołania: ustawienie Operatora, przydział integratora, znacznik polecenia, znacznik narzędzia. */
+  /** Metoda dotyczy: pula wywołania: ustawienie Operatora, przydział integratora, znacznik polecenia, znacznik narzędzia. */
   #poolOf(tool: ToolDefinition, command: string | null, commandPool: string | undefined): string {
     for (const key of callKeys(tool.name, command, "_")) {
       const assigned = this.settings.toolPools[key.toUpperCase()];
@@ -758,7 +758,7 @@ class Executor {
   }
 
   /**
-   * Kontrola uprawnień integratora. Bez niej zwykłe skutki uboczne przechodzą, a cel zastrzeżony dla Operatora
+   * Metoda dotyczy: kontrola uprawnień integratora. Bez niej zwykłe skutki uboczne przechodzą, a cel zastrzeżony dla Operatora
    * (`operator:…`) jest odrzucany: wywołanie bez roli Operatora nie może samo przyznać sobie sterowania Operatora.
    */
   #permission(request: PermissionRequest): Promise<PermissionDecision> {
@@ -881,7 +881,7 @@ class Executor {
     }
   }
 
-  /** Zadanie innego procesu gospodarza: sygnał TERM do zapisanych grup procesów. */
+  /** Metoda dotyczy: zadanie innego procesu gospodarza: sygnał TERM do zapisanych grup procesów. */
   #stopForeign(id: string): StopOutcome {
     const record = this.#works.get(id);
     if (record === undefined) return { id, found: false, stopping: false, state: null };

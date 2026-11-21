@@ -15,8 +15,8 @@ function canonical(value: unknown): string {
 }
 
 test("the executor table has the same entries as the original, checked by canonical digest", () => {
-  expect(Object.keys(EXEC).length).toBe(129);
-  expect(createHash("sha256").update(canonical(EXEC)).digest("hex")).toBe("468568ffea2c85700558b1f3e5ffb94bb6d5e720d770d4e3921822b3f59febc5");
+  expect(Object.keys(EXEC).length).toBe(127);
+  expect(createHash("sha256").update(canonical(EXEC)).digest("hex")).toBe("dcfec7a759f4364ffd0e2cd4ac3b030d072cadfe535340f21cca698e8f11e35e");
 });
 
 test("the executor table keeps the original insertion order of identifiers", () => {
@@ -37,5 +37,5 @@ test("the flag keys are the sorted unique keys of all flag entries", () => {
 });
 
 test("the hub table maps every group hub to its notice group", () => {
-  expect(HUBS).toEqual({"hub-mode": "MODE", "hub-access": "ACCESS", "hub-guard": "GUARD", "hub-sup": "SUPERVISION", "hub-ses": "SESSION", "hub-track": "TRACKER", "hub-gate": "GATE", "hub-res": "RESOURCES"});
+  expect(HUBS).toEqual({"hub-mode": "MODE", "hub-guard": "GUARD", "hub-sup": "SUPERVISION", "hub-ses": "SESSION", "hub-track": "TRACKER", "hub-gate": "GATE", "hub-res": "RESOURCES"});
 });

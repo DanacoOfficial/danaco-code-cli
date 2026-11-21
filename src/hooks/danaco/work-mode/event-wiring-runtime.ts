@@ -56,13 +56,13 @@ const WIRING = defineGroup("WIRING", {
   PROFILE: { kind: "optional" },
 });
 
-/** Nazwa pliku katalogu poleceń w katalogu konfiguracji trybów pracy. */
+/** Stała dotyczy: nazwa pliku katalogu poleceń w katalogu konfiguracji trybów pracy. */
 const COMMAND_CATALOG_FILE = "command-catalog.json";
 
 /** Nazwa pliku konfiguracji ciszy czatu w katalogu konfiguracji trybów pracy. */
 const CHAT_SILENCE_FILE = "chat-silence.json";
 
-/** Nazwa podkatalogu skryptów w katalogu konfiguracji trybów pracy. */
+/** Stała dotyczy: nazwa podkatalogu skryptów w katalogu konfiguracji trybów pracy. */
 const SCRIPTS_SUBDIRECTORY = "scripts";
 
 /** Opcje budowy środowiska; każda pominięta wartość ma domyślne źródło opisane przy polu. */
@@ -70,34 +70,34 @@ interface WiringOptions {
   readonly env: EnvSource;
   /** Zegar systemowy, gdy nie podano innego. */
   readonly clock?: Clock;
-  /** Numer procesu hooka. */
+  /** Pole dotyczy: numer procesu hooka. */
   readonly pid?: number;
   /** Katalog komunikatów wbudowany w pakiet, gdy nie podano innego. */
   readonly messages?: HookMessages;
-  /** Katalog konfiguracji trybów pracy; bez niego zmienna `DANACO_WIRING_CODE_DIRECTORY`. */
+  /** Pole dotyczy: katalog konfiguracji trybów pracy; bez niego zmienna `DANACO_WIRING_CODE_DIRECTORY`. */
   readonly codeDirectory?: string;
-  /** Katalog skryptów; bez niego podkatalog `scripts` katalogu konfiguracji. */
+  /** Pole dotyczy: katalog skryptów; bez niego podkatalog `scripts` katalogu konfiguracji. */
   readonly scriptsDirectory?: string;
-  /** Nazwa hosta; bez niej zmienna `DANACO_WIRING_NODE_NAME`, a potem nazwa systemowa. */
+  /** Pole dotyczy: nazwa hosta; bez niej zmienna `DANACO_WIRING_NODE_NAME`, a potem nazwa systemowa. */
   readonly nodeName?: string;
   /** Katalog stanu, gdy ani `DANACO_WORK_STATE`, ani katalog danych pluginu nie wskazują innego. */
   readonly stateFallback?: string;
-  /** Konto procesu; bez niego konto o efektywnym identyfikatorze użytkownika z pliku haseł. */
+  /** Pole dotyczy: konto procesu; bez niego konto o efektywnym identyfikatorze użytkownika z pliku haseł. */
   readonly account?: () => string;
   readonly randomBytes?: RandomBytes;
-  /** Moduł agentów w tle; bez niego brak modułu, jak przy nieudanym imporcie w serwerze. */
+  /** Pole dotyczy: moduł agentów w tle; bez niego brak modułu, jak przy nieudanym imporcie w serwerze. */
   readonly backgroundAgents?: () => BackgroundAgentsFull | null;
   /** Moduł agentów w widoku zespołu ról; bez niego zespół nie widzi agentów w tle. */
   readonly agents?: () => AgentsPort | null;
-  /** Wpis diagnostyczny obsługi zdarzeń. */
+  /** Pole dotyczy: wpis diagnostyczny obsługi zdarzeń. */
   readonly diagnostics?: (description: string) => void;
-  /** Blokada plikowa między procesami. */
+  /** Pole dotyczy: blokada plikowa między procesami. */
   readonly lock?: FileLock;
-  /** Źródło liczb losowych do wyboru wariantów komunikatów; domyślnie losowość systemowa. */
+  /** Pole dotyczy: źródło liczb losowych do wyboru wariantów komunikatów; domyślnie losowość systemowa. */
   readonly random?: () => number;
 }
 
-/** Zależności wspólne dla modułów trybów pracy, zbudowane z opcji. */
+/** Typ dotyczy: zależności wspólne dla modułów trybów pracy, zbudowane z opcji. */
 interface WiringRuntime {
   readonly env: EnvSource;
   readonly clock: Clock;

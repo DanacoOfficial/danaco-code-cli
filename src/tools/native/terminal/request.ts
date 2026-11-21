@@ -20,13 +20,13 @@ import type { Dialect } from "./session.ts";
 import { NOTIFY_MODES, notifyMode } from "./settings.ts";
 import type { NotifyMode, TerminalSettings } from "./settings.ts";
 
-/** Surowe parametry wywołania narzędzia przed sprawdzeniem i zastosowaniem ustawień Operatora. */
+/** Typ dotyczy: surowe parametry wywołania narzędzia przed sprawdzeniem i zastosowaniem ustawień Operatora. */
 type Input = Record<string, unknown>;
 
 const COMMAND_BYTES_MAX = 120_000;
 const STDIN_CHARS_MAX = 1_000_000;
 
-/** Wywołanie po sprawdzeniu parametrów i zastosowaniu ustawień Operatora. */
+/** Typ dotyczy: wywołanie po sprawdzeniu parametrów i zastosowaniu ustawień Operatora. */
 interface TerminalRequest {
   command: string;
   cwd: string | null;
@@ -38,7 +38,7 @@ interface TerminalRequest {
   memMb: number;
   cpuS: number;
   nice: number;
-  /** Ograniczenia zmienione przez limity Operatora, do wiersza stanu. */
+  /** Pole dotyczy: ograniczenia zmienione przez limity Operatora, do wiersza stanu. */
   clamped: string[];
   limit: number;
   mode: OutputMode;
@@ -185,7 +185,7 @@ function parseRequest(input: Input, context: ToolContext, settings: TerminalSett
 
 const TOOL_NAMES: Record<Dialect, string> = { bash: "bash", powershell: "PowerShell" };
 
-/** Parametry wspólne narzędzi Bash i PowerShell; nazwy i znaczenie zgodne z MCP, bez trybu pierwszoplanowego. */
+/** Funkcja dotyczy: parametry wspólne narzędzi Bash i PowerShell; nazwy i znaczenie zgodne z MCP, bez trybu pierwszoplanowego. */
 function commonProperties(dialect: Dialect): Record<string, JsonSchemaProperty> {
   const name = TOOL_NAMES[dialect];
   return {

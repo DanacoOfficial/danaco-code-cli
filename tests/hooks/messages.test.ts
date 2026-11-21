@@ -81,6 +81,7 @@ const CAPITALIZED_CASES: [string, string][] = [["",""],["a","A"],["żółw","Ż�
 const CATALOG_CASES: Record<string, { key: string; values: MessageValues; pair: [string, string] }> = {
   banner: { key: "brevity_agent.withheld", values: {"findings_en":"EN-findings_en\u001ePL-findings_en","extra_en":7,"findings_pl":"<findings_pl>","extra_pl":"<extra_pl>","fingerprint":"EN-fingerprint\u001ePL-fingerprint"}, pair: ["[DANACO_SUPERVISION_NOTICE] Danaco Agent 5.0: Response withheld by brevity control (enabled by Danaco Official). Reason: EN-findings_en. 7\nOdpowiedź wstrzymana przez kontrolę zwięzłości (włączona przez Danaco Official). Przyczyna: <findings_pl>. <extra_pl>","[DANACO_SUPERVISION_NOTICE] Danaco Agent 5.0: Model response withheld by brevity control (vectors: {vectors}; fingerprint `EN-fingerprint`).\nOdpowiedź modelu wstrzymana przez kontrolę zwięzłości (wektory: {vectors}; odcisk `PL-fingerprint`)."] },
   grouped: { key: "directory_change.banner", values: {"path":"<path>","path_pl":"tylko-pl"}, pair: ["[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Session working directory changed to `<path>`.\nKatalog roboczy sesji zmieniony na `tylko-pl`.","[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Session working directory changed to `<path>`.\nKatalog roboczy sesji zmieniony na `tylko-pl`."] },
+  fragment: { key: "language_hook.forbidden_item", values: {"phrases":"EN-phrases\u001ePL-phrases","replacement":7,"replacement_pl":"tylko-pl"}, pair: ["“EN-phrases” with the binding term “7”\n\n„PL-phrases” z wiążącym terminem „tylko-pl”","“EN-phrases” with the binding term “7”\n\n„PL-phrases” z wiążącym terminem „tylko-pl”"] },
   plain: { key: "session_hook.state_active", values: {}, pair: ["aktywna","aktywna"] },
   ungrouped: { key: "brevity_agent.extra.filler.1", values: {}, pair: ["A response contains concrete facts only, without narration of the reasoning.\n\nOdpowiedź zawiera wyłącznie konkretne fakty, bez opisu rozumowania.","A response contains concrete facts only, without narration of the reasoning.\n\nOdpowiedź zawiera wyłącznie konkretne fakty, bez opisu rozumowania."] },
   aligned: { key: "work_mode.state.lock_on", values: {"name":"<name>"}, pair: ["  <name>           zablokowane","  <name>           zablokowane"] },
@@ -121,6 +122,12 @@ test("hasMarker recognizes only the eight groups of the notice standard", () => 
 test("the embedded catalog returns the same model text and banner as the server for each kind of entry", () => {
   const catalog = danacoMessages();
   for (const entry of Object.values(CATALOG_CASES)) expect(catalog.pair(entry.key, entry.values)).toEqual(entry.pair);
+});
+
+test("an entry with a brace inside a field name is returned without any substitution", () => {
+  const text = "Check `{program}` with `echo ${#{variable}}`.";
+  const catalog = new HookMessages({ messages: { "a.broken": { model_en: text, model_pl: text } } });
+  expect(catalog.pair("a.broken", { program: "x", variable: "v" })).toEqual([text + "\n\n" + text, text + "\n\n" + text]);
 });
 
 test("a missing key yields the key in square brackets for both the model text and the banner", () => {

@@ -32,10 +32,10 @@ interface CoreSettings {
   maskMinValue: number;
   maskMinResultValue: number;
   pathHashLength: number;
-  /** Limit równoległości puli bez własnego wpisu w `pools`. */
+  /** Pole dotyczy: limit równoległości puli bez własnego wpisu w `pools`. */
   poolLimit: number;
   pools: Record<string, number>;
-  /** Przydział narzędzia albo polecenia (`NARZĘDZIE` lub `NARZĘDZIE_POLECENIE`) do puli. */
+  /** Pole dotyczy: przydział narzędzia albo polecenia (`NARZĘDZIE` lub `NARZĘDZIE_POLECENIE`) do puli. */
   toolPools: Record<string, string>;
   /** Zadania utracone obcego pochodzenia: `mark` doręcza zdarzenie oznaczone, `skip` go nie doręcza. */
   lostForeign: "mark" | "skip";
@@ -44,18 +44,18 @@ interface CoreSettings {
   deferredMinIntervalMs: number;
   /** Doręczanie schematu i skilla narzędzia przy pierwszym wywołaniu; działa, gdy integrator włączył katalog. */
   definitionDelivery: boolean;
-  /** Limit znaków zdarzenia `definition` i części zasadniczej skilla w tym zdarzeniu. */
+  /** Pole dotyczy: limit znaków zdarzenia `definition` i części zasadniczej skilla w tym zdarzeniu. */
   definitionLimit: number;
   definitionSkillLimit: number;
   /** Liczba ponownych prób nawiązania połączenia z celem zdalnym po zerwaniu łącza; 0 wyłącza ponawianie. */
   remoteReconnectAttempts: number;
   /** Czas oczekiwania przed pierwszą ponowną próbą połączenia; kolejne próby podwajają odstęp. */
   remoteReconnectDelayMs: number;
-  /** Górna granica odstępu między ponownymi próbami połączenia. */
+  /** Pole dotyczy: górna granica odstępu między ponownymi próbami połączenia. */
   remoteReconnectMaxDelayMs: number;
 }
 
-/** Wartości domyślne ustawień rdzenia, stosowane dla każdej zmiennej nieobecnej lub niepoprawnej w środowisku. */
+/** Stała dotyczy: wartości domyślne ustawień rdzenia, stosowane dla każdej zmiennej nieobecnej lub niepoprawnej w środowisku. */
 const DEFAULTS: CoreSettings = {
   resultLimit: 1000,
   resultLimitMax: 200_000,
@@ -91,14 +91,14 @@ function integer(env: EnvSource, name: string, fallback: number, minimum = 0): n
   return Math.max(minimum, Number.parseInt(raw, 10));
 }
 
-/** Przełącznik wyłączany wyłącznie wartością `0`, `false`, `no` albo `off`. */
+/** Funkcja dotyczy: przełącznik wyłączany wyłącznie wartością `0`, `false`, `no` albo `off`. */
 function flag(env: EnvSource, name: string, fallback: boolean): boolean {
   const raw = (env[PREFIX + name] ?? "").trim().toLowerCase();
   if (raw === "") return fallback;
   return !["0", "false", "no", "off"].includes(raw);
 }
 
-/** Wartości na narzędzie ze zmiennych `<NAZWA>_<NARZĘDZIE>`; klucz wielkimi literami. */
+/** Funkcja dotyczy: wartości na narzędzie ze zmiennych `<NAZWA>_<NARZĘDZIE>`; klucz wielkimi literami. */
 function perTool(env: EnvSource, name: string, minimum: number): Record<string, number> {
   const head = PREFIX + name + "_";
   const found: Record<string, number> = {};
@@ -109,7 +109,7 @@ function perTool(env: EnvSource, name: string, minimum: number): Record<string, 
   return found;
 }
 
-/** Wzorzec dopuszczalnej nazwy puli zadań: mała litera na początku, dalej małe litery, cyfry i podkreślenia. */
+/** Stała dotyczy: wzorzec dopuszczalnej nazwy puli zadań: mała litera na początku, dalej małe litery, cyfry i podkreślenia. */
 const POOL_NAME = /^[a-z][a-z0-9_]*$/;
 
 /** Przydziały do pul ze zmiennych `WORK_POOL_TOOL_<NARZĘDZIE>`; wartość jest nazwą puli. */

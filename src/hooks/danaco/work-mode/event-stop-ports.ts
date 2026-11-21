@@ -16,10 +16,10 @@ import type { EventContext } from "./event-ports.ts";
 import type { PyDict } from "./python-value.ts";
 import type { Store } from "./state.ts";
 
-/** Wynik jednego dowodu: zrzut ekranu i tekst odczytany przez weryfikatora. */
+/** Typ dotyczy: wynik jednego dowodu: zrzut ekranu i tekst odczytany przez weryfikatora. */
 type EvidenceResult = PyDict;
 
-/** Funkcje modułu dowodów używane przy zamknięciu pracy z dowodem (Stop). */
+/** Typ dotyczy: funkcje modułu dowodów używane przy zamknięciu pracy z dowodem (Stop). */
 interface EvidenceStopPort {
   readonly EXECUTION_GUIDANCE: string;
   readonly PLAN_GUIDANCE: string;
@@ -43,7 +43,7 @@ interface EvidenceStopPort {
   accountCurrent(): string;
 }
 
-/** Funkcje modułu weryfikatora: werdykty zapisywane w katalogu stanu i pomiar czasu. */
+/** Typ dotyczy: funkcje modułu weryfikatora: werdykty zapisywane w katalogu stanu i pomiar czasu. */
 interface VerifierStopPort {
   readonly PROCESS_VARIABLE: string;
   processVerifier(): boolean;
@@ -60,7 +60,7 @@ interface VerifierStopPort {
   setProcessFlag(): void;
 }
 
-/** Procesy w tle (weryfikator, obserwator) i ich blokady. */
+/** Typ dotyczy: procesy w tle (weryfikator, obserwator) i ich blokady. */
 interface ProcessStopPort {
   verifierAlive(store: Store, session: string): boolean;
   arm(event: PyDict, session: string, store: Store, name: string, blocked: boolean): void;
@@ -69,7 +69,7 @@ interface ProcessStopPort {
   pidClient(): number | null;
 }
 
-/** Sprawy czekające na Danaco Official (moduł decisions) i jego eksport do panelu. */
+/** Typ dotyczy: sprawy czekające na Danaco Official (moduł decisions) i jego eksport do panelu. */
 interface DecisionsStopPort {
   collect(state: PyDict, unread: number): PyDict[];
   sync(state: PyDict, issues: PyDict[]): PyDict[];
@@ -100,7 +100,7 @@ interface StopPorts {
   markerRoleSafely(session: string, event: PyDict): string;
 }
 
-/** Kontekst obsługi Stop i sesji: wspólna pamięć zdarzenia i porty zewnętrzne. */
+/** Typ dotyczy: kontekst obsługi Stop i sesji: wspólna pamięć zdarzenia i porty zewnętrzne. */
 interface StopContext extends EventContext {
   readonly stop: StopPorts;
 }

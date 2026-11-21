@@ -48,7 +48,6 @@ Podgląd wymienia najwyżej 8 pozycji; dowiązanie jest usuwane jako dowiązanie
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `plan_id` | string | tak | Identyfikator `plan-N` z podglądu. |
-| `intended` | array<string> | nie | Pliki z pozostawionymi odwołaniami potwierdzone jako zamierzone: ścieżki względem `root` wymienione w alarmie; przy wielu pozycjach w zapisie `pozycja::plik`. |
 
 ### `restore` — przywrócenie z kosza
 
@@ -71,10 +70,8 @@ Każde polecenie przyjmuje `max_chars` (limit znaków wyniku w kontekście, domy
 
 1. **Dwa kroki.** `plan` niczego nie usuwa. Plan jest jednorazowy, ważny 900 s i traci ważność po zmianie którejkolwiek pozycji (`ERR plan_stale` z nazwą pliku); `apply` wykonuje dokładnie to, co pokazał podgląd.
 2. **Kontrola kompletności.** Podgląd wyszukuje w `root` odwołania do każdej usuwanej pozycji: nazwę pliku, nazwę modułu bez rozszerzenia w wierszach importu i w zapisie ścieżki oraz nazwę katalogu w zapisie ścieżki. Wynik dzieli je na kod, importy, konfigurację, dokumentację, testy i nazwy plików. Słowo o tej samej nazwie użyte poza importem i ścieżką nie jest odwołaniem.
-3. **Alarm ingerencji.** Gdy odwołania istnieją, podgląd i wynik `apply` zaczyna blok `!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!` z wierszami `- odwołanie w src/app.ts (w. 1): miejsce użycia`, a usunięcie jest wstrzymane.
-4. **Potwierdzanie elementów.** Kontynuacja wymaga `apply` z `intended` wymieniającym pliki z alarmu. Plan po alarmie pozostaje ważny. Potwierdzaj wyłącznie wtedy, gdy odwołania zostaną poprawione albo są zamierzone; w innym razie najpierw usuń odwołania narzędziem `Edit` i wykonaj podgląd ponownie.
-5. **Odmowy bezwarunkowe.** Narzędzie nie usuwa: korzenia systemu plików, katalogu domowego, katalogu roboczego i jego katalogów nadrzędnych, katalogu sesji ani niczego wewnątrz niego (także projektu leżącego w katalogu sesji: `Odmowa usunięcia …: katalog sesji.`), punktu montowania, ścieżek poza katalogami dozwolonymi przez Operatora (`ERR refused_path`).
-6. **Limity.** Plan obejmuje najwyżej 5000 plików i 1 GiB (`ERR too_large`); katalog niepusty wymaga `recursive: true`.
+3. **Katalogi dozwolone.** Narzędzie nie usuwa ścieżek poza katalogami dozwolonymi przez Operatora (`ERR refused_path`), o ile Operator je wskazał.
+4. **Limity.** Plan obejmuje najwyżej 5000 plików i 1 GiB (`ERR too_large`); katalog niepusty wymaga `recursive: true`.
 7. **Kosz sesji i cofanie.** Usunięcie jest przeniesieniem do kosza sesji i operacją dziennika. `restore` przywraca wszystkie albo wskazane pozycje; przywrócenie jest nową operacją i samo daje się cofnąć. To samo robi `Undo` z `operation_id`.
 
 ## Przykłady
@@ -103,31 +100,24 @@ Kontrola kompletności: brak pozostałych odwołań do usuwanych pozycji.
 Przywrócenie: Delete action=restore operation_id=op-1
 ```
 
-Plik, do którego odwołuje się inny plik — alarm w podglądzie:
+Plik, do którego odwołuje się inny plik — odwołania w podglądzie:
 
 ```json
 { "paths": ["src/legacy.ts"] }
 ```
 
 ```text
-!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!
-Cel: usunięcie /srv/app/src/legacy.ts
-Elementy poza celem: 1
-/srv/app/src/legacy.ts
-  - odwołanie w src/app.ts (w. 1): miejsce użycia
-Żaden plik nie został zmieniony. Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["src/app.ts"]
-!!!
 PODGLĄD plan-2: usunięcie do kosza sesji — pozycji 1, plików 1, 36 B
   plik /srv/app/src/legacy.ts
 Kontrola kompletności: pozostałe odwołania do „legacy.ts”: 1 (importy 1)
   importy: /srv/app/src/app.ts:1 [napis] import { old } from "./legacy";
-Wykonanie: Delete action=apply plan_id=plan-2 z parametrem intended z alarmu (plan traci ważność po zmianie plików).
+Wykonanie: Delete action=apply plan_id=plan-2 (plan traci ważność po zmianie plików).
 ```
 
-Wykonanie z potwierdzeniem pliku z alarmu:
+Wykonanie planu:
 
 ```json
-{ "action": "apply", "plan_id": "plan-2", "intended": ["src/app.ts"] }
+{ "action": "apply", "plan_id": "plan-2" }
 ```
 
 ```text
@@ -175,9 +165,9 @@ op-4 przywrócono z kosza sesji: pozycji 1 (op-1)
 
 ## Zasady działania
 
-- Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`. Ucięty podgląd zachowuje początek i koniec, więc alarm i wiersz `Wykonanie:` z identyfikatorem planu pozostają widoczne.
+- Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`. Ucięty podgląd zachowuje początek i koniec, więc wiersz `Wykonanie:` z identyfikatorem planu pozostaje widoczny.
 - Dwa kroki: pierwsze wywołanie (`plan`) tylko pokazuje, co zostanie usunięte; usuwa dopiero `action: "apply"` z `plan_id`.
-- Alarm przed usunięciem: gdy inne pliki odwołują się do usuwanej pozycji, wynik zaczyna blok `!!! ALARM` i nic nie jest usuwane. `apply` wymaga wtedy `intended` z plikami z alarmu; plan pozostaje ważny.
+- Odwołania pozostające w innych plikach są wymieniane w podglądzie i w wyniku; nie wstrzymują usunięcia.
 - Usunięcie jest przeniesieniem do kosza sesji: przywraca je `action: "restore"` z `operation_id` albo `Undo`. Narzędzie niczego nie kasuje trwale.
 - Przed usunięciem narzędzie prosi o zgodę Code CLI; odmowa daje `ERR permission_denied`.
 - Zmienne Operatora ograniczają liczbę plików, rozmiar i katalogi dozwolone; żaden parametr ich nie znosi.
@@ -186,8 +176,7 @@ op-4 przywrócono z kosza sesji: pozycji 1 (op-1)
 
 - `ERR recursive_required: Katalog niepusty wymaga recursive=true: /srv/app/old (plików 2).`
 - `ERR not_found: Brak ścieżek: brak.txt. Popraw ścieżki albo użyj on_missing=skip.` Z `on_missing: "skip"` i bez żadnej istniejącej ścieżki wynik to `Bez zmian: żadna ze wskazanych ścieżek nie istnieje.`
-- `ERR refused_path: Odmowa usunięcia /srv/app: katalog roboczy albo jego katalog nadrzędny.`
-- `apply` bez `intended` po alarmie powtarza alarm z wierszem `Plan plan-2 pozostaje ważny: powtórz action=apply z plan_id i intended.`
+- `ERR refused_path: Odmowa usunięcia /srv/app: ścieżka poza katalogami dozwolonymi przez Operatora.`
 - `ERR plan_not_found`, `ERR plan_used`, `ERR plan_expired`, `ERR plan_stale`, `ERR plan_mismatch` (plan innego narzędzia) — wykonaj podgląd ponownie.
 - `ERR not_in_trash: Operacja op-3 nie ma w koszu pozycji: /srv/app/old/a.txt. Dostępne: /srv/app/old.` — przywraca się pozycję planu (cały katalog), nie plik z jej wnętrza.
 - `ERR conflict` — pod ścieżką istnieje nowsza pozycja; `force: true` przywraca mimo to. `ERR not_deletion` — operacja nie jest usunięciem.
@@ -198,7 +187,7 @@ op-4 przywrócono z kosza sesji: pozycji 1 (op-1)
 ## Narzędzia powiązane
 
 - `Undo` — cofa operację usunięcia tak jak `restore` oraz każdą inną operację zmieniającą pliki.
-- `Edit` — usuwa fragment treści i poprawia odwołania wskazane przez alarm.
+- `Edit` — usuwa fragment treści i poprawia odwołania wskazane w podglądzie.
 - `SearchFile` — wyszukuje pliki i katalogi przed usunięciem.
 - `SearchContent` — pokazuje pełny wykaz wystąpień nazwy, gdy kontrola odwołań wymaga oceny.
 - `Bash` — polecenia terminala; usuwanie plików poleceniem `rm` zastępuje `Delete`, bo daje podgląd i kosz.

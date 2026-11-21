@@ -28,7 +28,7 @@ metadata:
 | dołączenie pliku Operatora do rozmowy | `SessionAttach` (dla multimediów wskazuje właściwe polecenie `MediaRead`) |
 | dyktowanie z mikrofonu, odczyt tekstu głosem, rozmowa głosowa | `MediaVoice` |
 
-Dobór polecenia przy nieznanym pliku: najpierw `info`, potem polecenie zgodne z rodzajem (`obraz` → `ocr` albo `image`, `dokument PDF` → `ocr`, `dźwięk` → `audio`, `wideo` → `video`).
+Dobór polecenia przy nieznanym pliku: najpierw `info`, potem polecenie zgodne z rodzajem (`obraz` na `ocr` albo `image`, `dokument PDF` na `ocr`, `dźwięk` na `audio`, `wideo` na `video`).
 
 ## Polecenia i parametry
 
@@ -51,7 +51,7 @@ Tekst z obrazu, skanu albo stron PDF. Wynik: `Strony: N (warstwa tekstowa: K), z
 |---|---|---|---|
 | `languages` | array<string>, 1–4 pozycje | nie | Języki rozpoznawania w kodach trzyliterowych (`pol`, `eng`). Domyślnie języki Operatora (`DANACO_TOOLS_MEDIA_OCR_LANGUAGES`, domyślnie `pol` i `eng`); język bez danych w zasobach jest odrzucany. |
 | `layout` | `auto`, `block`, `column`, `line`, `word`, `sparse` | nie | Układ treści: strona z podziałem samoczynnym, jeden blok, jedna kolumna, jeden wiersz, jedno słowo, tekst rozproszony. Domyślnie `auto`. |
-| `pages` | string | nie | Strony PDF numerowane od 1, np. `1-3,5`. Domyślnie wszystkie strony do limitu Operatora (50 stron w jednym wywołaniu). |
+| `pages` | string | nie | Strony PDF numerowane od 1, na przykład `1-3,5`. Domyślnie wszystkie strony do limitu Operatora (50 stron w jednym wywołaniu). |
 | `dpi` | integer 72–600 | nie | Rozdzielczość rasteryzacji stron PDF. Domyślnie wartość Operatora (`DANACO_TOOLS_MEDIA_PDF_DPI`, 200). |
 | `min_confidence` | number 0–100 | nie | Wiersze o pewności poniżej progu są pomijane. Domyślnie 0. |
 | `text_layer` | `auto`, `never` | nie | `auto`: strona PDF z warstwą tekstową (co najmniej 20 znaków) jest czytana z warstwy, bez rozpoznawania; `never` wymusza rozpoznawanie z obrazu. Domyślnie `auto`. |

@@ -19,9 +19,9 @@ import type { PlannedPath, ToolProfile } from "./profile.ts";
 import { createWorkspaceAccess } from "../workspace/access.ts";
 import type { WorkspaceAccess } from "../workspace/access.ts";
 
-/** Rozstrzygnięcie kontroli uprawnień: zezwolenie, pytanie albo odmowa. */
+/** Typ dotyczy: rozstrzygnięcie kontroli uprawnień: zezwolenie, pytanie albo odmowa. */
 type Verdict = "allow" | "ask" | "deny";
-/** Nazwa warstwy kontroli uprawnień: rejestr, oczekiwanie, zakres, przestrzeń robocza, polecenie, haki albo uprawnienia. */
+/** Typ dotyczy: nazwa warstwy kontroli uprawnień: rejestr, oczekiwanie, zakres, przestrzeń robocza, polecenie, haki albo uprawnienia. */
 type LayerName = "registry" | "waiting" | "scope" | "workspace" | "command" | "hooks" | "permission";
 
 /** Ocena jednej warstwy; `unknown` oznacza brak danych do przewidzenia decyzji. */
@@ -31,19 +31,19 @@ interface LayerResult {
   detail: string;
 }
 
-/** Planowane wywołanie narzędzia: nazwa narzędzia, dane wejściowe i pozostałe dane. */
+/** Typ dotyczy: planowane wywołanie narzędzia: nazwa narzędzia, dane wejściowe i pozostałe dane. */
 interface PlannedCall {
   tool: string;
   input: Record<string, unknown>;
   cwd: string;
 }
 
-/** Usługa `tools`: opis narzędzia z rejestru i naruszenia schematu wejścia; `null` dla nazwy nieznanej. */
+/** Typ dotyczy: usługa `tools`: opis narzędzia z rejestru i naruszenia schematu wejścia; `null` dla nazwy nieznanej. */
 interface ToolCatalog {
   describe(name: string, input: Record<string, unknown>): { sideEffects: SideEffects; problems?: readonly string[] } | null;
 }
 
-/** Ustalenie reguły haka dla planowanego wywołania: reguła, rozstrzygnięcie i pozostałe dane. */
+/** Typ dotyczy: ustalenie reguły haka dla planowanego wywołania: reguła, rozstrzygnięcie i pozostałe dane. */
 interface HookFinding {
   rule: string;
   decision: "allow" | "ask" | "deny" | "context" | "warn";
@@ -52,17 +52,17 @@ interface HookFinding {
   observe?: boolean;
 }
 
-/** Usługa `hooks`: ocena reguł hooków dla planowanego wywołania bez jego wykonania. */
+/** Typ dotyczy: usługa `hooks`: ocena reguł hooków dla planowanego wywołania bez jego wykonania. */
 interface HookPreview {
   preview(call: PlannedCall): readonly HookFinding[] | Promise<readonly HookFinding[]>;
 }
 
-/** Usługa `permissions`: rozstrzygnięcie kontroli uprawnień bez pytania Operatora i bez zapisu zgody. */
+/** Typ dotyczy: usługa `permissions`: rozstrzygnięcie kontroli uprawnień bez pytania Operatora i bez zapisu zgody. */
 interface PermissionPreview {
   preview(request: PermissionRequest): PermissionDecision | Promise<PermissionDecision>;
 }
 
-/** Przewidywanie rozstrzygnięć dla planowanego wywołania: narzędzie, skutki uboczne, wyniki warstw i rozstrzygnięcie końcowe. */
+/** Typ dotyczy: przewidywanie rozstrzygnięć dla planowanego wywołania: narzędzie, skutki uboczne, wyniki warstw i rozstrzygnięcie końcowe. */
 interface Prediction {
   tool: string;
   effects: SideEffects;
@@ -141,7 +141,7 @@ function isAddress(access: WorkspaceAccess, path: string): boolean {
   return access.roots().some((root) => path.startsWith(root.alias + ":"));
 }
 
-/** Ścieżka adresu `alias:ścieżka`; `null` dla zwykłej ścieżki i dla adresu wychodzącego poza korzeń. */
+/** Funkcja dotyczy: ścieżka adresu `alias:ścieżka`; `null` dla zwykłej ścieżki i dla adresu wychodzącego poza korzeń. */
 function addressLocator(access: WorkspaceAccess): (path: string) => string | null {
   return (path) => {
     if (!isAddress(access, path)) return null;
@@ -153,7 +153,7 @@ function addressLocator(access: WorkspaceAccess): (path: string) => string | nul
   };
 }
 
-/** Kod odmowy przestrzeni roboczej (`workspace_read_only`, `workspace_scope`, `workspace_outside`) albo `null`. */
+/** Funkcja dotyczy: kod odmowy przestrzeni roboczej (`workspace_read_only`, `workspace_scope`, `workspace_outside`) albo `null`. */
 function workspaceDenial(access: WorkspaceAccess, item: Pick<PlannedPath, "path" | "resolved" | "op">): string | null {
   try {
     access.check(item.op, isAddress(access, item.path) ? item.path : item.resolved);

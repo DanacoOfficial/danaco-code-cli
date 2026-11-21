@@ -52,7 +52,7 @@ const KILL_SUBSTITUTION = pythonRegex(String.raw`(?<![\w-])kill\b[^\n;|&]*[$` + 
 const INTEGER_ARGUMENT = pythonRegex(String.raw`^(?:-?\d+)$`);
 const CODE_CLI_PLUGIN_VERB = ["disable", "uninstall", "remove", "rm", "marketplace"];
 
-/** Zależności ochrony: zależności reguł oraz dostęp do zbioru identyfikatorów procesów nadrzędnych. */
+/** Typ dotyczy: zależności ochrony: zależności reguł oraz dostęp do zbioru identyfikatorów procesów nadrzędnych. */
 interface ProtectionDeps {
   readonly rules: RulesDeps;
   readonly ancestors: () => ReadonlySet<number>;
@@ -216,7 +216,7 @@ function protectedWriteTarget(
 }
 
 /**
- * Przy aktywnym trybie lub blokadzie: zakaz wyłączania pluginów i hooków oraz zapisu do transkryptu.
+ * Funkcja dotyczy: przy aktywnym trybie lub blokadzie: zakaz wyłączania pluginów i hooków oraz zapisu do transkryptu.
  * Transkrypt jest źródłem wiadomości Danaco Official dla obserwatora i hooków, więc podrobiony wpis
  * udawałby słowa Danaco Official.
  */

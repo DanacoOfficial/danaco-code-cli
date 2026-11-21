@@ -19,18 +19,18 @@ import type { RepoDiff, RepoStatus } from "./repo.ts";
 import { ALIAS_PATTERN, AREA, TOOL, loadState, saveState, settingNumber } from "./state.ts";
 import type { RootMode, WorkspaceRoot, WorkspaceState } from "./state.ts";
 
-/** Wyszukiwanie w jednym korzeniu; usługa `workspace_search` podłączana przez integratora. */
+/** Typ dotyczy: wyszukiwanie w jednym korzeniu; usługa `workspace_search` podłączana przez integratora. */
 interface WorkspaceSearch {
   files(request: { root: string; pattern: string; limit: number }): Promise<string[]>;
   content(request: { root: string; pattern: string; glob?: string; limit: number }): Promise<{ path: string; line: number; text: string }[]>;
 }
 
-/** Punkt rollback jednego korzenia; usługa `workspace_checkpoint` podłączana przez integratora. */
+/** Typ dotyczy: punkt rollback jednego korzenia; usługa `workspace_checkpoint` podłączana przez integratora. */
 interface WorkspaceCheckpoints {
   create(request: { alias: string; path: string; label: string; repository: boolean }): Promise<{ id: string }>;
 }
 
-/** Punkt kontrolny jednego korzenia przestrzeni roboczej: alias korzenia, ścieżka i pozostałe dane punktu. */
+/** Typ dotyczy: punkt kontrolny jednego korzenia przestrzeni roboczej: alias korzenia, ścieżka i pozostałe dane punktu. */
 interface CheckpointPoint {
   alias: string;
   path: string;
@@ -123,7 +123,7 @@ async function runStatus(input: Record<string, unknown>, context: ToolContext): 
   return { text: roots.map((root, index) => statusLine(root, statuses[index] as RepoStatus)).join("\n"), data: { roots: rows } };
 }
 
-/** Zakres zapisu: ścieżki względne wewnątrz korzenia, bez wyjścia w górę. */
+/** Funkcja dotyczy: zakres zapisu: ścieżki względne wewnątrz korzenia, bez wyjścia w górę. */
 function scopeOf(root: WorkspaceRoot, raw: unknown[]): string[] {
   return raw.map((item) => {
     const scope = normalize(String(item)).replace(/\/+$/, "");

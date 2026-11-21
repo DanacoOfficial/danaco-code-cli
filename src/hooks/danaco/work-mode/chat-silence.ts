@@ -28,7 +28,7 @@ import { deepCopy, isPyDict, isPyNumber, parsePythonJson, pyFloat, pyNumber, pyS
 import type { PyDict, PyValue } from "./python-value.ts";
 import { teraz } from "./state.ts";
 
-/** Etykieta trybu w komunikatach. */
+/** Stała dotyczy: etykieta trybu w komunikatach. */
 const LABEL = "danaco-work";
 const MODE_ON = "on";
 const MODE_OFF = "off";
@@ -37,15 +37,15 @@ const DEFAULT_REPLY_WINDOW_S = 30.0;
 /** Ile bajtów końca transkryptu przegląda hook przy Stop i przy PreToolUse. */
 const WINDOW_STOP = 8 * 1024 * 1024;
 const WINDOW_TOOL = 512 * 1024;
-/** Domyślna liczba wierszy widoku /report. */
+/** Stała dotyczy: domyślna liczba wierszy widoku /report. */
 const REPORT_VIEW_LINES = 40;
 /** Wpisy transkryptu, które nie są wiadomością Danaco Official. */
 const NOT_OPERATOR_PREFIXES: readonly string[] = ["stop hook feedback", "[request interrupted", "caveat:", "<local-command", "<command-"];
 const GATE_NAME = "chat-gate.json";
-/** Górna granica okna odpowiedzi dla relay (doba). */
+/** Stała dotyczy: górna granica okna odpowiedzi dla relay (doba). */
 const REPLY_WINDOW_MAX_S = 86400.0;
 
-/** Magazyn stanu sesji używany przez moduł (podzbiór `Store`). */
+/** Typ dotyczy: magazyn stanu sesji używany przez moduł (podzbiór `Store`). */
 interface ChatStore {
   load(session: string): PyDict;
   lock<T>(action: () => T): T;
@@ -53,7 +53,7 @@ interface ChatStore {
   appendEntry(entry: PyDict): void;
 }
 
-/** Dowody trybu pracy (moduł `evidence`). */
+/** Typ dotyczy: dowody trybu pracy (moduł `evidence`). */
 interface ChatEvidence {
   active(container: PyDict): PyDict | null;
   everythingFinished(evidence: PyDict): boolean;
@@ -61,7 +61,7 @@ interface ChatEvidence {
 }
 
 /**
- * Zależności modułu: komunikaty, środowisko, zegar, plik konfiguracji, dowody i identyfikator
+ * Typ dotyczy: zależności modułu: komunikaty, środowisko, zegar, plik konfiguracji, dowody i identyfikator
  * procesu.
  */
 interface ChatDeps {
@@ -80,7 +80,7 @@ interface ChatConfig {
   auto_on_work: boolean;
 }
 
-/** Odcinek rozmowy: tekst asystenta, tekst końcowy i ostatnie znaczniki. */
+/** Typ dotyczy: odcinek rozmowy: tekst asystenta, tekst końcowy i ostatnie znaczniki. */
 interface ChatSegment {
   text: string;
   final: string;
@@ -115,7 +115,7 @@ function config(deps: Pick<ChatDeps, "env" | "configFile">): ChatConfig {
   return result;
 }
 
-/** Komunikat włączenia trybu dla modelu. */
+/** Funkcja dotyczy: komunikat włączenia trybu dla modelu. */
 function ruleText(deps: Pick<ChatDeps, "notice">): string {
   return routeNotice(deps.notice, "work_mode.chat.rule", { label: LABEL });
 }
@@ -125,7 +125,7 @@ function notDelivered(deps: Pick<ChatDeps, "notice">): string {
   return routeNotice(deps.notice, "work_mode.chat.not_delivered", {}, "v1");
 }
 
-/** Pusty stan trybu czatu. */
+/** Funkcja dotyczy: pusty stan trybu czatu. */
 function empty(): PyDict {
   return {
     mode: MODE_ON, since: null, source: "", transition_key: null, work_seen: false, violations: 0, mark: null, tool_mark: null,
@@ -189,7 +189,7 @@ function sessionStart(store: ChatStore, session: string, source: unknown, deps: 
   return sessionContext(state, deps);
 }
 
-/** Wiersz tabeli /status. */
+/** Funkcja dotyczy: wiersz tabeli /status. */
 function statusLine(state: PyDict, deps: Pick<ChatDeps, "notice">): string {
   const route = (key: string, params: Record<string, string | number> = {}): string => routeNotice(deps.notice, key, params);
   const current = isPyDict(state["chat"]) ? state["chat"] : empty();
@@ -254,7 +254,7 @@ function gateData(state: PyDict, deps: Pick<ChatDeps, "env" | "configFile">): Py
   return { silent: enforced(copy), reply_until: pyFloat(until) };
 }
 
-/** Katalog `chat-gate.json` czytany przez relay launchera. */
+/** Funkcja dotyczy: katalog `chat-gate.json` czytany przez relay launchera. */
 function gateDir(state: PyDict, deps: Pick<ChatDeps, "env" | "evidence">): string {
   const source = pythonStrip(deps.env["DANACO_MANAGED_SOURCE"] || "").replace(/\/+$/, "");
   if (source) {
@@ -281,7 +281,7 @@ function publishGate(state: PyDict, deps: ChatDeps): void {
   renameSync(temporary, path);
 }
 
-/** Ścieżka raportu bieżącego. */
+/** Funkcja dotyczy: ścieżka raportu bieżącego. */
 function reportPath(state: PyDict, sessionId: unknown, deps: Pick<ChatDeps, "env" | "evidence">): string {
   const current = chat(state);
   if (pyTruthy(current["report"])) return current["report"] as string;
@@ -289,12 +289,12 @@ function reportPath(state: PyDict, sessionId: unknown, deps: Pick<ChatDeps, "env
   return directory ? join(directory, REPORT_NAME) : "";
 }
 
-/** Etykieta raportu w komunikacie. */
+/** Funkcja dotyczy: etykieta raportu w komunikacie. */
 function reportLabel(path: string): string {
   return path || `$DANACO_SESSION/${REPORT_NAME}`;
 }
 
-/** Widok /report [N]: ostatnie N wierszy pliku raportu bieżącego. */
+/** Funkcja dotyczy: widok /report [N]: ostatnie N wierszy pliku raportu bieżącego. */
 function reportView(state: PyDict, sessionId: unknown, argument: string, deps: Pick<ChatDeps, "env" | "evidence" | "notice">): string {
   const route = (key: string, params: Record<string, string | number> = {}): string => routeNotice(deps.notice, key, params);
   let count = REPORT_VIEW_LINES;
@@ -319,7 +319,7 @@ function reportView(state: PyDict, sessionId: unknown, argument: string, deps: P
   return route("work_mode.chat.report_view", { file: path, count: tail.length, total: rows.length }) + "\n" + tail.join("\n");
 }
 
-/** Ustawia tryb; przejście w czat-off zapamiętuje miejsce transkryptu. Prawda przy zmianie. */
+/** Ustawia tryb; przejście w czat-off zapamiętuje miejsce transkryptu. Funkcja dotyczy: prawda przy zmianie. */
 function setMode(state: PyDict, mode: string, source: string, transcript: string, deps: Pick<ChatDeps, "clock">): boolean {
   const current = chat(state);
   if (current["mode"] === mode) return false;
@@ -338,7 +338,7 @@ function setMode(state: PyDict, mode: string, source: string, transcript: string
   return true;
 }
 
-/** `/danaco-chat-off` i `/danaco-chat-on` z wiadomości Danaco Official. */
+/** Funkcja obsługuje polecenia `/danaco-chat-off` i `/danaco-chat-on` z wiadomości Danaco Official. */
 function command(state: PyDict, mode: string, deps: Pick<ChatDeps, "clock">): void {
   setMode(state, mode, "command", "", deps);
 }
@@ -351,7 +351,7 @@ function workStarted(state: PyDict): void {
   current["stop_free_once"] = false;
 }
 
-/** Praca wyłączona poleceniem Danaco Official. */
+/** Funkcja dotyczy: praca wyłączona poleceniem Danaco Official. */
 function workStopped(state: PyDict, deps: Pick<ChatDeps, "clock">): void {
   const current = chat(state);
   current["work_seen"] = false;
@@ -360,7 +360,7 @@ function workStopped(state: PyDict, deps: Pick<ChatDeps, "clock">): void {
   if (current["mode"] === MODE_OFF && current["source"] !== "command") setMode(state, MODE_ON, "praca-off", "", deps);
 }
 
-/** Jedyne miejsce automatycznego przejścia w czat-off. */
+/** Funkcja dotyczy: jedyne miejsce automatycznego przejścia w czat-off. */
 function syncWithWork(state: PyDict, transcript: string, deps: Pick<ChatDeps, "clock" | "env" | "configFile" | "evidence">): boolean {
   const current = chat(state);
   const work = dictOrEmpty(state["praca"]);
@@ -423,7 +423,7 @@ function popContext(state: PyDict, _sessionId: string, transcript: string, deps:
   return ruleText(deps);
 }
 
-/** Wpisy rozmowy z końca transkryptu (bez podagentów) w oknie `window` bajtów. */
+/** Funkcja dotyczy: wpisy rozmowy z końca transkryptu (bez podagentów) w oknie `window` bajtów. */
 function entries(transcript: string, window: number): PyDict[] {
   if (!transcript || !isFile(transcript)) return [];
   let rows: Buffer[];
@@ -457,7 +457,7 @@ function isBlank(raw: Buffer): boolean {
   return raw.every((byte) => byte === 0x20 || (byte >= 0x09 && byte <= 0x0d));
 }
 
-/** Identyfikator ostatniego wpisu z `uuid`. */
+/** Funkcja dotyczy: identyfikator ostatniego wpisu z `uuid`. */
 function lastUuid(transcript: string): string | null {
   const list = entries(transcript, 256 * 1024);
   for (let index = list.length - 1; index >= 0; index--) {
@@ -467,7 +467,7 @@ function lastUuid(transcript: string): string | null {
   return null;
 }
 
-/** Wiadomość Danaco Official w transkrypcie (wpis użytkownika z tekstem albo wpis kolejki). */
+/** Funkcja dotyczy: wiadomość Danaco Official w transkrypcie (wpis użytkownika z tekstem albo wpis kolejki). */
 function operatorMessage(entry: PyDict): boolean {
   if (entry["type"] === "queue-operation") {
     const content = entry["content"];
@@ -486,7 +486,7 @@ function toolResult(entry: PyDict): boolean {
   return Array.isArray(content) && content.some((block) => isPyDict(block) && block["type"] === "tool_result");
 }
 
-/** Teksty asystenta we wpisie. */
+/** Funkcja dotyczy: teksty asystenta we wpisie. */
 function texts(entry: PyDict): string[] {
   if (entry["type"] !== "assistant") return [];
   const content = dictOrEmpty(entry["message"])["content"];
@@ -498,7 +498,7 @@ function texts(entry: PyDict): string[] {
 }
 
 /**
- * Tekst asystenta od ostatniej wiadomości Danaco Official, znacznika albo (`boundaryTool`) wyniku
+ * Funkcja dotyczy: tekst asystenta od ostatniej wiadomości Danaco Official, znacznika albo (`boundaryTool`) wyniku
  * narzędzia.
  */
 function segment(list: PyDict[], mark: string | null, boundaryTool = false): ChatSegment {
@@ -582,7 +582,7 @@ function saveIfChanged(store: ChatStore, state: PyDict, before: string, modeBefo
 }
 
 /**
- * UserPromptSubmit po zastosowaniu poleceń: przejście z `/danaco-work-on` i kontekst z zasadą
+ * Funkcja dotyczy: UserPromptSubmit po zastosowaniu poleceń: przejście z `/danaco-work-on` i kontekst z zasadą
  * (raz).
  */
 function afterCommands(store: ChatStore, session: string, transcript: string, deps: ChatDeps): string {

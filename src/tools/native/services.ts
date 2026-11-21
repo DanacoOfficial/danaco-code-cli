@@ -30,17 +30,17 @@ import { verifyService } from "./verify/index.ts";
 
 /** Ile sekund kontrola po zapisie pliku czeka na diagnostykę serwera języka. */
 const WRITE_DIAGNOSTICS_TIMEOUT_S = 5;
-/** Granice wyszukiwania SessionWorkspace: liczba plików korzenia, rozmiar pliku, długość wiersza i wzorca. */
+/** Stała dotyczy: granice wyszukiwania SessionWorkspace: liczba plików korzenia, rozmiar pliku, długość wiersza i wzorca. */
 const SEARCH_FILES_MAX = 20_000;
 const SEARCH_FILE_BYTES = 1_048_576;
 const SEARCH_LINE_CHARS = 2000;
 const SEARCH_PATTERN_CHARS = 500;
-/** Polecenie MediaRead według kategorii załącznika. */
+/** Stała dotyczy: polecenie MediaRead według kategorii załącznika. */
 const MEDIA_COMMANDS: Readonly<Record<string, string | undefined>> = { image: "image", audio: "audio", video: "video" };
 const PORT_STATES: Readonly<Record<string, AgentState>> = { working: "running", finished: "done", failed: "error", stopped: "stopped" };
 const SEVERITIES: Readonly<Record<string, NonNullable<LanguageProblem["severity"]>>> = { error: "error", warning: "warning", info: "information", hint: "hint" };
 
-/** Stan agenta w postaci wspólnej dla programów `agents`, `tasks` i `session`. */
+/** Typ dotyczy: stan agenta w postaci wspólnej dla programów `agents`, `tasks` i `session`. */
 interface AgentCard extends AgentSnapshot {
   type: string;
   model: string;
@@ -159,7 +159,7 @@ function assigneeInfo(context: ToolContext, assignee: string): AgentInfo | null 
   return view.error === "" ? { id: "agent-" + String(view.number), state: view.state } : { id: "agent-" + String(view.number), state: view.state, note: view.error };
 }
 
-/** Interfejs `agents`: uruchamianie i stan agentów dla AgentWorkflow, AgentWait, TaskDispatch, AgentReview, AgentMerge, TaskGet i Status. */
+/** Funkcja dotyczy: interfejs `agents`: uruchamianie i stan agentów dla AgentWorkflow, AgentWait, TaskDispatch, AgentReview, AgentMerge, TaskGet i Status. */
 function agentsFacade() {
   return contextual((context) => {
     const cards = (): AgentCard[] => agentsService.list(context).map(agentCard);
@@ -192,7 +192,7 @@ function agentsFacade() {
   });
 }
 
-/** Zadanie w postaci wspólnej dla programów `agents`, `verify`, `session` i narzędzia TaskDispatch. */
+/** Typ dotyczy: zadanie w postaci wspólnej dla programów `agents`, `verify`, `session` i narzędzia TaskDispatch. */
 interface TaskView extends TaskCard {
   blockedBy: string[];
   assignee?: string;
@@ -231,7 +231,7 @@ function taskView(view: Record<string, unknown>, overdue: ReadonlySet<string>): 
   return card;
 }
 
-/** Interfejs `tasks`: odczyt i zmiana listy zadań sesji dla AgentStart, TaskDispatch, EvidenceVerify, Status i Report. */
+/** Funkcja dotyczy: interfejs `tasks`: odczyt i zmiana listy zadań sesji dla AgentStart, TaskDispatch, EvidenceVerify, Status i Report. */
 function tasksFacade() {
   return contextual((context) => {
     const service = createTasksService({ session: context.session, clock: context.clock, env: context.env });
@@ -266,7 +266,7 @@ function tasksFacade() {
   });
 }
 
-/** Interfejs `verify`: dowody zadania dla TaskGet i TaskUpdate oraz dowody i werdykty sesji dla Status i Report. */
+/** Funkcja dotyczy: interfejs `verify`: dowody zadania dla TaskGet i TaskUpdate oraz dowody i werdykty sesji dla Status i Report. */
 function verifyFacade() {
   return contextual((context) => ({
     async evidence(taskId: string): Promise<EvidenceItem[]> {
@@ -307,7 +307,7 @@ async function describeRevision(context: ToolContext, root: string, hash: string
   }
 }
 
-/** Interfejs `git`: punkt kontrolny dla AgentStop oraz rewizje sesji dla Report. */
+/** Funkcja dotyczy: interfejs `git`: punkt kontrolny dla AgentStop oraz rewizje sesji dla Report. */
 function gitFacade() {
   return contextual((context) => ({
     async checkpoint(request: { directory: string; label: string }): Promise<{ id: string }> {
@@ -322,7 +322,7 @@ function gitFacade() {
   }));
 }
 
-/** Interfejs `cost`: stan budżetu sesji z narzędzia SessionCost dla sekcji budżetu narzędzia Status. */
+/** Funkcja dotyczy: interfejs `cost`: stan budżetu sesji z narzędzia SessionCost dla sekcji budżetu narzędzia Status. */
 function costFacade() {
   return contextual((context) => ({
     async budget(): Promise<{ spent: number; limit: number | null; unit: string }> {
@@ -366,7 +366,7 @@ async function languageRename(context: ToolContext, request: LanguageRenameReque
   }
 }
 
-/** Interfejs `lsp`: diagnostyka po zapisie dla Write, Edit i NotebookEdit oraz zmiana nazwy i diagnostyka dla CodeRename. */
+/** Funkcja dotyczy: interfejs `lsp`: diagnostyka po zapisie dla Write, Edit i NotebookEdit oraz zmiana nazwy i diagnostyka dla CodeRename. */
 function lspFacade() {
   return contextual((context) => {
     function diagnostics(path: string): Promise<SyntaxProblem[]>;
@@ -383,7 +383,7 @@ function lspFacade() {
   });
 }
 
-/** Interfejs `terminal`: wykaz sesji terminala dla Work oraz strażnica poleceń czekających i interaktywnych dla ProgramsRun. */
+/** Funkcja dotyczy: interfejs `terminal`: wykaz sesji terminala dla Work oraz strażnica poleceń czekających i interaktywnych dla ProgramsRun. */
 function terminalFacade() {
   return contextual((context) => ({
     sessions: () => sessionsService(context.session).sessions(),
@@ -420,7 +420,7 @@ function workspaceFacade() {
   });
 }
 
-/** Dopasowanie nazwy pliku: wzorzec glob względem korzenia albo samej nazwy, napis bez znaków wzorca jako fragment nazwy. */
+/** Funkcja dotyczy: dopasowanie nazwy pliku: wzorzec glob względem korzenia albo samej nazwy, napis bez znaków wzorca jako fragment nazwy. */
 function nameMatcher(pattern: string): (path: string) => boolean {
   if (!/[*?[{]/.test(pattern)) return (path) => basename(path).includes(pattern);
   const glob = new Bun.Glob(pattern);
@@ -447,7 +447,7 @@ function searchExpression(pattern: string): RegExp {
   }
 }
 
-/** Interfejs `workspace_search`: wyszukiwanie SessionWorkspace na wykazie plików programu `files`. */
+/** Funkcja dotyczy: interfejs `workspace_search`: wyszukiwanie SessionWorkspace na wykazie plików programu `files`. */
 function workspaceSearch() {
   return contextual((context): WorkspaceSearch => {
     const listed = async (root: string): Promise<string[]> => (await filesApi.list(context, { root, limit: SEARCH_FILES_MAX })).map((path) => join(root, path));
@@ -479,7 +479,7 @@ function scopedWriteRoot(context: ToolContext, path: string): boolean {
   return root !== undefined && root.mode === "write" && root.scope.length > 0;
 }
 
-/** Interfejs `workspace_checkpoint`: punkt rollback korzenia; repozytorium przez punkt kontrolny git, katalog bez repozytorium przez punkt sesji. */
+/** Funkcja dotyczy: interfejs `workspace_checkpoint`: punkt rollback korzenia; repozytorium przez punkt kontrolny git, katalog bez repozytorium przez punkt sesji. */
 function workspaceCheckpoints() {
   return contextual(
     (context): WorkspaceCheckpoints => ({
@@ -492,7 +492,7 @@ function workspaceCheckpoints() {
   );
 }
 
-/** Interfejs `media`: wskazanie polecenia MediaRead w opisie załącznika multimedialnego. */
+/** Funkcja dotyczy: interfejs `media`: wskazanie polecenia MediaRead w opisie załącznika multimedialnego. */
 function mediaAdvisor(): MediaAdvisor {
   return {
     hint(file) {
@@ -502,7 +502,7 @@ function mediaAdvisor(): MediaAdvisor {
   };
 }
 
-/** Interfejs `tools`: skutek uboczny i naruszenia schematu wywołania z rejestru narzędzi dla SessionPolicy. */
+/** Funkcja dotyczy: interfejs `tools`: skutek uboczny i naruszenia schematu wywołania z rejestru narzędzi dla SessionPolicy. */
 function toolsCatalog(registry: ToolRegistry, limit: () => number) {
   return {
     describe(name: string, input: Record<string, unknown>): { sideEffects: SideEffects; problems?: readonly string[] } | null {

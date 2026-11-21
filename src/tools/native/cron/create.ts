@@ -36,13 +36,6 @@ function exactlyOne(input: Record<string, unknown>, first: string, second: strin
     throw new ToolError("invalid_argument", "Wymagane jest dokładnie jedno z pól " + first + " i " + second + ".");
 }
 
-/** Strażnica polecenia: odrzuca oczekiwanie, a zmianę i usuwanie plików wstrzymuje do jawnego wskazania wzorców w `intended`. */
-function commandAlarmText(context: ToolContext, command: string, intended: readonly string[]): string {
-  const { pending, alarm } = checkCommand(context, command, intended);
-  if (pending.length === 0) return "";
-  return alarm + "\nZadanie NIE zostało utworzone: polecenie wykonywane cyklicznie zmienia albo usuwa pliki. Kontynuacja wymaga intended=" + JSON.stringify(pending) + ".";
-}
-
 /** Rozwiązuje i sprawdza katalog roboczy polecenia wobec strażnicy ścieżek; brak katalogu albo niepoprawny katalog jest błędem. */
 function resolveDirectory(input: Record<string, unknown>, context: ToolContext): string | null {
   const requested = text(input, "cwd");
@@ -78,7 +71,7 @@ function register(scheduler: Scheduler, definition: TaskDefinition, runtime: Tas
 }
 
 /** Buduje definicję zadania z parametrów wywołania, rozbierając harmonogram, chwile czasu oraz tryby doręczania i nakładania uruchomień. */
-function buildDefinition(input: Record<string, unknown>, context: ToolContext, scheduler: Scheduler, now: number): Omit<TaskDefinition, "id" | "intended"> {
+function buildDefinition(input: Record<string, unknown>, context: ToolContext, scheduler: Scheduler, now: number): Omit<TaskDefinition, "id"> {
   const schedule = text(input, "schedule");
   const at = text(input, "at");
   const expires = text(input, "expires");
@@ -126,15 +119,13 @@ async function createTask(input: Record<string, unknown>, context: ToolContext):
   const scheduler = schedulerFor(context);
   const now = context.clock.now();
   const command = text(input, "command");
-  const intended = Array.isArray(input["intended"]) ? (input["intended"] as string[]) : [];
-  const alarm = command === null ? "" : commandAlarmText(context, command, intended);
-  if (alarm !== "") return { text: alarm, isError: true, data: { created: false, alarm: true } };
+  if (command !== null) checkCommand(context, command);
   const draft = buildDefinition(input, context, scheduler, now);
-  const preview: TaskDefinition = { id: "cron-0", ...draft, intended };
+  const preview: TaskDefinition = { id: "cron-0", ...draft };
   checkFields(input, [taskData(preview, { ...emptyRuntime(), next_run: scheduler.first(preview, now) }, now)]);
   requireCapacity(scheduler);
   if (command !== null) await requireConsent(input, command, context);
-  const definition: TaskDefinition = { id: scheduler.store.nextId(), ...draft, intended };
+  const definition: TaskDefinition = { id: scheduler.store.nextId(), ...draft };
   const runtime = { ...emptyRuntime(), next_run: scheduler.first(definition, now) };
   register(scheduler, definition, runtime, now);
   context.audit({ event: "cron_create", cron: definition.id, schedule: definition.schedule, at: definition.at, action: command === null ? "message" : "command" });
@@ -158,7 +149,7 @@ const cronCreate = defineCommandTool({
   description:
     "Tworzy zadanie harmonogramu sesji: powtarzalne (wyrażenie cron z pięcioma polami w czasie lokalnym albo interwał: every 10m, 30s, 2h, 1d) lub jednorazowe (at). " +
     "Akcją jest dokładnie jedno: command (polecenie bash) albo message (przypomnienie). Wynik każdego uruchomienia trafia do kontekstu samoczynnie (zakres ustala deliver); niczego nie trzeba odpytywać, a pełny wynik jest w pliku sesji. " +
-    "Polecenie wymaga confirm_command=true; polecenia czekające są odrzucane, a zmieniające albo usuwające pliki wstrzymuje alarm do wskazania wzorców w intended; strażnica sprawdza polecenie ponownie przed każdym uruchomieniem. " +
+    "Polecenie wymaga confirm_command=true; polecenia czekające są odrzucane, a kontrola sprawdza polecenie ponownie przed każdym uruchomieniem. " +
     "Zadanie nie uruchamia agentów AI. Terminy spóźnione o ponad 2 minuty nie są nadrabiane. NIE należy używać do jednorazowego polecenia wykonywanego od razu; służy do tego Bash. " +
     "Wykaz zwraca CronList, usuwa i wstrzymuje CronDelete.",
   sideEffects: "exec",
@@ -174,7 +165,6 @@ const cronCreate = defineCommandTool({
         command: { type: "string", minLength: 1, maxLength: 20000, description: "Polecenie bash uruchamiane w terminie; wyklucza message. Domyślnie brak." },
         message: { type: "string", minLength: 1, maxLength: 4000, description: "Przypomnienie doręczane do kontekstu w terminie i dopisywane do inbox.jsonl sesji; wyklucza command. Domyślnie brak." },
         confirm_command: { type: "boolean", description: "Jawna zgoda na polecenie wykonywane cyklicznie bez ponownego pytania o zgodę (wymagana z command). Domyślnie false." },
-        intended: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 30, description: "Identyfikatory wzorców zmiany albo usuwania plików wymienione w alarmie, uznane za zamierzone. Domyślnie brak." },
         timeout_s: { type: "integer", minimum: 1, maximum: 604800, description: "Limit czasu jednego uruchomienia polecenia w sekundach. Domyślnie 900." },
         cwd: { type: "string", minLength: 1, description: "Katalog roboczy polecenia. Domyślnie katalog roboczy sesji." },
         max_runs: { type: "integer", minimum: 1, description: "Liczba uruchomień terminowych, po której zadanie się kończy. Domyślnie bez limitu." },

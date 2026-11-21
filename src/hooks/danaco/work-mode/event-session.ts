@@ -22,14 +22,14 @@ import { pyTruthy } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 import { active, agentState, safeSession } from "./state.ts";
 
-/** Port reguł własnych: ścieżka pliku reguł oraz ocena wyjścia po zakończeniu obsługi zdarzenia. */
+/** Typ dotyczy: port reguł własnych: ścieżka pliku reguł oraz ocena wyjścia po zakończeniu obsługi zdarzenia. */
 interface RulesHookPort {
   rulesFile(): string;
   maxSizeBytes(): number;
   afterHook(event: PyDict, output: string, options: { modes: Record<string, boolean> | null }): string;
 }
 
-/** Kontekst obsługi sesji i reguł. */
+/** Typ dotyczy: kontekst obsługi sesji i reguł. */
 interface SessionContext extends StopContext {
   readonly rules: RulesHookPort;
 }

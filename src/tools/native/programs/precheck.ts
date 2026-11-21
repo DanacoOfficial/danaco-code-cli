@@ -3,8 +3,8 @@
 // Moduł: precheck (grupa programów katalogu Danaco Code).
 // Odpowiedzialność: moduł gromadzi kontrole wykonywane przed uruchomieniem polecenia programu:
 //   odrzucenie poleceń oczekujących, kontrolę przydziału profilu, przygotowanie plików
-//   wejściowych i katalogu wyników, kompilację wzorca postępu, kontrolę kart programów, alarm
-//   wobec celów poza katalogiem wyników oraz migawkę celów potwierdzonych na potrzeby cofnięcia.
+//   wejściowych i katalogu wyników, kompilację wzorca postępu, kontrolę kart programów,
+//   wyznaczanie celów poza katalogiem wyników oraz migawkę tych celów na potrzeby cofnięcia.
 // Zależności: typy i błędy narzędzia z sektora współdzielonego, kontrola bezpieczeństwa poleceń,
 //   przydział programów oraz operacje na kartach, a także standardowe funkcje systemu plików.
 // Autor: Danaco Official — Danaco Agent.
@@ -16,7 +16,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { ToolError, rejectWaitingCommand } from "../core/index.ts";
 import type { ToolContext, ToolResult } from "../core/index.ts";
-import { ALARM_MARK, inspectCommand, openSafety } from "../safety/index.ts";
+import { inspectCommand, openSafety } from "../safety/index.ts";
 import type { Observation } from "../safety/index.ts";
 import type { CatalogAccess } from "./access.ts";
 import { outsideAssignment } from "./assignment.ts";
@@ -26,7 +26,7 @@ const DIRECTORY_CHANGE = /(?:^|[;&|(\n])\s*(?:cd|pushd)\s+(?!["']?\$\{?OUTPUT_DI
 const INSIDE_OUTPUT = /^["']?\$\{?OUTPUT_DIR\}?(?:\/|["']?$)/;
 
 /**
- * Wąski interfejs usługowy strażnicy wiersza poleceń udostępnianej przez grupę terminala.
+ * Typ dotyczy: wąski interfejs usługowy strażnicy wiersza poleceń udostępnianej przez grupę terminala.
  * Pozwala sprawdzić polecenie przed uruchomieniem i uzyskać powód odrzucenia.
  */
 interface CommandReview {
@@ -186,61 +186,32 @@ function isOutside(target: string): boolean {
 
 /**
  * Wyznacza cele poleceń zmieniających albo usuwających pliki, które leżą poza katalogiem wyników
- * zadania, wraz z opisami odpowiednich fragmentów polecenia. Zmiana katalogu roboczego poszerza
- * zakres celów uznawanych za leżące poza katalogiem wyników.
+ * zadania. Zmiana katalogu roboczego poszerza zakres celów uznawanych za leżące poza katalogiem
+ * wyników.
  *
  * @param command Treść polecenia powłoki poddawana analizie.
- * @returns Obiekt z wykazem celów poza katalogiem wyników oraz wierszami opisu fragmentów.
+ * @returns Wykaz celów poza katalogiem wyników.
  */
-function outsideTargets(command: string): { targets: string[]; lines: string[] } {
+function outsideTargets(command: string): string[] {
   const inspection = inspectCommand(command, "bash");
   const moved = DIRECTORY_CHANGE.test(command);
   const targets = new Set<string>();
-  const lines: string[] = [];
   for (const hit of inspection.hits) {
     const outside = moved ? (hit.targets.length > 0 ? hit.targets : [hit.fragment.trim()]) : hit.targets.filter(isOutside);
-    if (outside.length === 0) continue;
     for (const target of outside) targets.add(target);
-    lines.push("  - " + hit.description + (hit.mass ? " [masowe]" : "") + ": " + hit.fragment.trim().slice(0, 160));
   }
-  return { targets: [...targets], lines };
+  return [...targets];
 }
 
 /**
- * Buduje alarm przed uruchomieniem, gdy polecenie ingeruje w pliki poza katalogiem wyników, a cele
- * te nie zostały wcześniej potwierdzone jako zamierzone. Gdy wszystkie cele są potwierdzone, alarm
- * jest pusty.
- *
- * @param command Treść polecenia powłoki poddawana analizie.
- * @param intended Cele potwierdzone jako zamierzone.
- * @returns Obiekt z tekstem alarmu (pustym, gdy alarm nie występuje) oraz wykazem potwierdzonych
- *   celów.
- */
-function commandAlarm(command: string, intended: readonly string[]): { text: string; confirmed: string[] } {
-  const { targets, lines } = outsideTargets(command);
-  const unconfirmed = targets.filter((target) => !intended.includes(target));
-  if (unconfirmed.length === 0) return { text: "", confirmed: targets };
-  const text = [
-    ALARM_MARK + ": POLECENIE ZMIENIA ALBO USUWA PLIKI POZA KATALOGIEM WYNIKÓW — NIE URUCHOMIONO !!!",
-    ...lines,
-    "Cele poza $OUTPUT_DIR: " + unconfirmed.join(", "),
-    "Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=" + JSON.stringify(targets),
-    "!!!",
-  ].join("\n");
-  return { text, confirmed: [] };
-}
-
-/**
- * Tworzy migawkę potwierdzonych celów spoza katalogu wyników, aby zmianę dokonaną przez polecenie
- * dało się następnie cofnąć. Uwzględniane są wyłącznie ścieżki bezwzględne istniejących plików bez
+ * Tworzy migawkę celów spoza katalogu wyników, aby zmianę dokonaną przez polecenie dało się
+ * następnie cofnąć. Uwzględniane są wyłącznie ścieżki bezwzględne istniejących plików bez
  * znaków wieloznacznych, dopuszczone przez strażnicę.
  *
- * @param context Kontekst narzędzia udostępniający katalog roboczy, strażnicę oraz kontrolę
- *   bezpieczeństwa.
- * @param targets Cele potwierdzone jako zamierzone.
+ * @param context Kontekst narzędzia udostępniający katalog roboczy, strażnicę oraz kontrolę bezpieczeństwa.
+ * @param targets Cele spoza katalogu wyników.
  * @param command Treść polecenia opisująca pochodzenie zmiany.
- * @returns Obserwacja umożliwiająca cofnięcie zmiany albo wartość pusta, gdy brak celów do
- *   objęcia migawką.
+ * @returns Obserwacja umożliwiająca cofnięcie zmiany albo wartość pusta, gdy brak celów do objęcia migawką.
  * @sideeffect Zakłada migawkę wskazanych plików w rejestrze zmian odwracalnych.
  */
 function observeTargets(context: ToolContext, targets: readonly string[], command: string): Observation | null {
@@ -251,7 +222,7 @@ function observeTargets(context: ToolContext, targets: readonly string[], comman
   return paths.length === 0 ? null : openSafety(context).changes.observe(paths, { tool: context.call.tool, summary: command.slice(0, 160) });
 }
 
-export { reviewCommand, checkAssignment, inputFiles, progressPattern, resultsDirectory, cardGate, commandAlarm, observeTargets };
+export { reviewCommand, checkAssignment, inputFiles, progressPattern, resultsDirectory, cardGate, outsideTargets, observeTargets };
 export type { CommandReview };
 
 // -----------------------------------------------------------------------------

@@ -5,7 +5,7 @@
 | **Klucz programu** | `git` |
 | **Katalog** | `native/git` (eksport `tools` z `index.ts`) |
 | **Licencja** | `native/git/LICENSE` |
-| **Rola** | odczyt stanu, różnic i historii repozytorium git, zapis pod polityką (gałęzie chronione, pliki z poświadczeniami), punkty kontrolne drzewa roboczego i indeksu, indeks selektywny do poziomu wiersza i samokontrola różnic przed rewizją |
+| **Rola** | odczyt stanu, różnic i historii repozytorium git, zapis rewizji i indeksu, punkty kontrolne drzewa roboczego i indeksu, indeks selektywny do poziomu wiersza i samokontrola różnic przed rewizją |
 | **Obszar sesji** | `$DANACO_SESSION/native/git/` (pełne różnice `diffs/`, kosz plików `trash/`, wykaz rewizji sesji `commits.jsonl`, indeksy tymczasowe usuwane po wywołaniu) |
 | **Zależności** | `native/core`, `native/safety` (plany dwukrokowe, elementy strukturalne, znacznik alarmu) |
 | **Usługa dla innych programów** | eksport `service` (`GitService`: `checkpoint`, `changeStat`, `commits`) podłączony w `native/services.ts` pod nazwą `git`; wpis `commits` niesie `root`, `hash`, `branch`, `at`, `subject`, `files` |
@@ -89,12 +89,11 @@ Narzędzia `GitCheckpoint`, `GitStage` i `GitReview` nie mają odpowiednika MCP.
 | `GitLog symbol` | historia wierszy elementu przez `git log -L`; granice z pliku w rewizji końcowej zakresu; wyklucza `follow` i `stat` (git nie łączy `-L` z zestawieniem liczbowym) |
 | `GitDiff ignore_moved` | własne wykrywanie bloków (co najmniej 3 wiersze identyczne po obcięciu białych znaków), ponieważ `git diff --color-moved` oznacza przeniesienia wyłącznie kolorem, a wynik narzędzia jest bez kolorów |
 | `GitDiff word_diff` | wiersz sumy ma jednostkę `słowa` (liczba zmienionych segmentów słów), a dane pole `unit` (`words` albo `lines`) |
-| `GitStage` przy odłączonym HEAD i w trakcie operacji git | polecenia indeksu nie są odrzucane, bo dodanie do indeksu służy rozwiązywaniu konfliktów; odrzucane są gałęzie chronione, a rewizję w tych stanach odrzuca `GitCommit` |
+| `GitStage` przy odłączonym HEAD i w trakcie operacji git | polecenia indeksu nie są odrzucane, bo dodanie do indeksu służy rozwiązywaniu konfliktów, a rewizję w tych stanach odrzuca `GitCommit` |
 | wybór wierszy w `GitStage` | dotyczy plików zmienionych; plik nowy albo usuwany wskazuje się całym fragmentem; w bloku zmian wiersze usunięte i dodane są łączone w pary według kolejności |
-| filtry repozytorium (np. LFS) | odczyt, punkty kontrolne i operacje indeksu działają z wyłączonymi sterownikami filtrów; filtry wykonuje wyłącznie zapis w trybie pełnym (`GitCommit`, `GitBranch switch`, `stash`, `worktree_add`). Punkt kontrolny przechowuje więc treść pliku roboczego, a przywrócenie zapisuje treść obiektu bez filtra `smudge` |
+| filtry repozytorium (na przykład LFS) | odczyt, punkty kontrolne i operacje indeksu działają z wyłączonymi sterownikami filtrów; filtry wykonuje wyłącznie zapis w trybie pełnym (`GitCommit`, `GitBranch switch`, `stash`, `worktree_add`). Punkt kontrolny przechowuje więc treść pliku roboczego, a przywrócenie zapisuje treść obiektu bez filtra `smudge` |
 | punkt kontrolny bez indeksu | punkt utworzony przy konfliktach w indeksie albo przed wprowadzeniem zapisu indeksu nie niesie stanu indeksu; `restore index=true` zgłasza wtedy `ERR invalid_argument` |
 | usuwanie punktów kontrolnych i pozycji kosza | po usunięciu odwołania rewizja pozostaje w repozytorium do odśmiecania git; narzędzie jej nie przywraca |
-| potwierdzanie znalezisk sekretów | domyślnie znalezisko blokujące potwierdza parametr `intended`; blokadę bez możliwości potwierdzenia włącza Operator ustawieniem `DANACO_TOOLS_GIT_REVIEW_STRICT=1` (wartość domyślna wymaga decyzji Operatora) |
 
 ## Szybkość
 
@@ -118,10 +117,8 @@ Kolumna „MCP” i wartości „po” pochodzą z jednego przebiegu po zmianach
 
 | Zmienna | Znaczenie | Domyślnie |
 |---|---|---|
-| `DANACO_TOOLS_GIT_PROTECTED_BRANCHES` | wzorce gałęzi chronionych rozdzielone przecinkami | `main,master,release/*` |
 | `DANACO_TOOLS_GIT_CONVENTIONAL_COMMITS` | `0` wyłącza wymóg nagłówka Conventional Commits | `1` |
 | `DANACO_TOOLS_GIT_WRITE_SCOPE` | katalogi zakresu zapisu rozdzielone dwukropkami; plik spoza zakresu blokuje rewizję | brak kontroli |
-| `DANACO_TOOLS_GIT_REVIEW_STRICT` | `1`: znalezisk sekretów nie można potwierdzić parametrem `intended` | `0` |
 | `DANACO_TOOLS_GIT_TIMEOUT_S` | limit czasu polecenia git w sekundach | `30` |
 | `DANACO_TOOLS_GIT_COMMIT_TIMEOUT_S` | limit czasu rewizji z hakami w sekundach | `120` |
 | `DANACO_TOOLS_GIT_SUBJECT_MAX` | największa długość nagłówka komunikatu w samokontroli | `72` |

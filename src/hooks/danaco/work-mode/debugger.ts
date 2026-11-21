@@ -102,7 +102,7 @@ interface DebuggerDeps extends SupervisorDeps {
   readonly startThread: (body: (stopped: () => boolean, wait: (seconds: number) => void) => void) => QuestionThread;
 }
 
-/** Stan sesji (`state.Store`) potrzebny procesowi debugera. */
+/** Typ dotyczy: stan sesji (`state.Store`) potrzebny procesowi debugera. */
 interface DebugStateStore extends MailboxStore {
   load(session: string): PyDict;
   lock<T>(action: () => T): T;
@@ -290,7 +290,7 @@ function inScope(relativePath: string, scope: readonly string[]): boolean {
 }
 
 /**
- * Pliki kodu projektu w kolejności powstania: według commita wprowadzającego plik, potem
+ * Funkcja dotyczy: pliki kodu projektu w kolejności powstania: według commita wprowadzającego plik, potem
  * nieśledzone według daty.
  */
 function filesList(env: EnvSource, root: string, config: PyDict, scope: readonly string[]): string[] {
@@ -329,7 +329,7 @@ function fileHash(path: string): string | null {
 }
 
 /**
- * Katalog debugowania jednego repozytorium: stan, historia i drzewo robocze gałęzi debugowania.
+ * Klasa dotyczy: katalog debugowania jednego repozytorium: stan, historia i drzewo robocze gałęzi debugowania.
  */
 class Project {
   readonly root: string;
@@ -410,7 +410,7 @@ class Project {
     return null;
   }
 
-  /** Pliki jeszcze nieprzeczytane i pliki zmienione po przeczytaniu, w kolejności powstania. */
+  /** Metoda dotyczy: pliki jeszcze nieprzeczytane i pliki zmienione po przeczytaniu, w kolejności powstania. */
   queue(scope: readonly string[]): [string[], string[]] {
     const data = this.load();
     const fresh: string[] = [];
@@ -436,7 +436,7 @@ function promptFile(deps: DebuggerDeps, path: string, lines: number, notes: stri
 }
 
 /**
- * Argumenty protokołu przebiegu: `stream-json` do sprawdzenia pokrycia pliku albo, dla pytania,
+ * Funkcja dotyczy: argumenty protokołu przebiegu: `stream-json` do sprawdzenia pokrycia pliku albo, dla pytania,
  * `json` z narzędziami tylko do odczytu.
  */
 function debuggerArguments(readOnly = false): string[] {
@@ -500,7 +500,7 @@ function missingRanges(covered: Set<number>, lines: number): [number, number][] 
 }
 
 /**
- * Obiekt JSON z końcowej odpowiedzi modelu: `usterki` i `podsumowanie`; pusty słownik, gdy go
+ * Funkcja dotyczy: obiekt JSON z końcowej odpowiedzi modelu: `usterki` i `podsumowanie`; pusty słownik, gdy go
  * brak.
  */
 function agentAnswer(deps: DebuggerDeps, events: PyDict[]): PyDict {
@@ -567,7 +567,7 @@ function mailboxKey(session: string): string {
   return "debug-" + session;
 }
 
-/** Wiersz dla Danaco Official i opcjonalnie zgłoszenie commitu dla agenta sesji głównej. */
+/** Funkcja dotyczy: wiersz dla Danaco Official i opcjonalnie zgłoszenie commitu dla agenta sesji głównej. */
 function mailboxAppend(deps: DebuggerDeps, store: MailboxStore, session: string, text: string, report: string | null = null): void {
   change(deps, store, mailboxKey(session), (data) => {
     const entries = data["wpisy"] as PyValue[];
@@ -590,7 +590,7 @@ function textReports(deps: DebuggerDeps, project: Project, commit: PyDict): stri
 }
 
 /**
- * Hook PreToolUse i UserPromptSubmit agenta głównego: zgłoszenia commitów dla agenta i wiersze
+ * Funkcja dotyczy: hook PreToolUse i UserPromptSubmit agenta głównego: zgłoszenia commitów dla agenta i wiersze
  * dla Danaco Official, bez czekania.
  */
 function atTool(deps: DebuggerDeps, session: string, store: MailboxStore): { kontekst: string; komunikat: string } {
@@ -643,7 +643,7 @@ function stateSummary(deps: DebuggerDeps, project: Project | null, mailbox: PyDi
   return lines.join("\n");
 }
 
-/** `/debugger-question` bez pytania: oczekujące odpowiedzi i stan debugera. */
+/** Funkcja składa odpowiedź na polecenie `/debugger-question` bez pytania: oczekujące odpowiedzi i stan debugera. */
 function summary(deps: DebuggerDeps, store: MailboxStore, session: string, settings: PyDict): string {
   const project = pyTruthy(settings["repo"]) ? new Project(deps, settings["repo"] as string, configuration(deps)) : null;
   return change(deps, store, mailboxKey(session), (data) => {
@@ -779,7 +779,7 @@ function finish(deps: DebuggerDeps, store: DebugStateStore, session: string, rea
 }
 
 /**
- * Proces debugera w tle: kolejka plików, przebieg modelu, kontrola pokrycia, commit, zgłoszenie i
+ * Funkcja dotyczy: proces debugera w tle: kolejka plików, przebieg modelu, kontrola pokrycia, commit, zgłoszenie i
  * stan. Kończy po ostatnim pliku albo po pliku, przy którym wyłączono debuger.
  */
 function loop(deps: DebuggerDeps, event: PyDict, client: number | null, store: DebugStateStore, session: string, diagnostics: (text: string) => void = () => undefined): number {

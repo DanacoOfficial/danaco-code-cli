@@ -45,7 +45,7 @@ Polecenie wybiera wymagany parametr `action`; polecenia domyślnego nie ma. Kom�
 | `ops` | `file_path`, `ops` | — | lista operacji w jednym zapisie; zawsze zwraca `plan_id` |
 | `apply` | `plan_id` | — | wykonuje plan z podglądu |
 
-Polecenia zapisu (`replace`, `insert`, `move`, `copy`, `clear_outputs`, `normalize`) przyjmują także `expect_sha256`, `intended`, `validate` i `dry_run`; `ops` przyjmuje `expect_sha256`, `intended` i `validate`, a `delete` `expect_sha256` i `intended`. Każde polecenie przyjmuje `verbosity` i `max_chars`.
+Polecenia zapisu (`replace`, `insert`, `move`, `copy`, `clear_outputs`, `normalize`) przyjmują także `expect_sha256`, `validate` i `dry_run`; `ops` przyjmuje `expect_sha256` i `validate`, a `delete` `expect_sha256`. Każde polecenie przyjmuje `verbosity` i `max_chars`.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
@@ -71,7 +71,6 @@ Polecenia zapisu (`replace`, `insert`, `move`, `copy`, `clear_outputs`, `normali
 | `ops` | array<object> | w `ops` | Operacje wykonywane kolejno, najwyżej 200; pozycja ma `action` (`replace`, `insert`, `delete`, `move`, `copy`, `clear_outputs`) i pola komórki o znaczeniu parametrów narzędzia. |
 | `plan_id` | string | w `apply` | Identyfikator `plan-N` z podglądu. |
 | `expect_sha256` | string | nie | Oczekiwany skrót pliku, 8–64 znaki szesnastkowe; niezgodny odrzuca zmianę. |
-| `intended` | array<string> | nie | Elementy z alarmu potwierdzone jako zamierzone, np. `cells[2]`. |
 | `validate` | `off`, `warn`, `reject` | nie | Kontrola składni; `reject` odrzuca błąd składni Pythona przed zapisem. Domyślnie `reject`. |
 | `dry_run` | boolean | nie | Różnica bez zapisu. Domyślnie `false`. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | Szczegółowość wyniku. Domyślnie `normal`. |
@@ -80,10 +79,9 @@ Polecenia zapisu (`replace`, `insert`, `move`, `copy`, `clear_outputs`, `normali
 
 1. **Adresowanie strukturalne.** Zmiana dotyczy komórek wskazanych identyfikatorem albo numerem; narzędzie nie przyjmuje fragmentów JSON. Komórki nietknięte zachowują wcięcia, kolejność kluczy i zapis liczb; w komórce zmienianej zachowują je pola nieobjęte zmianą.
 2. **Dwa kroki.** `delete`, `ops`, `clear_outputs` bez wskazania komórki oraz `replace` z `find` w wielu komórkach zwracają podgląd `plan-N: komórek N; nic nie zapisano` z wierszem na operację. Zapis wykonuje `action: "apply"` z `plan_id`. Plan jest jednorazowy, ważny 900 s i traci ważność po zmianie pliku (`ERR plan_stale`).
-3. **Alarm ingerencji.** Rozbieżność `cell_id` i `index` (identyfikator wskazuje inną komórkę niż numer) wstrzymuje zapis blokiem `!!! ALARM`; po potwierdzeniu `intended=["cells[N]"]` zmieniana jest komórka o podanym `cell_id`. Alarm powstaje też, gdy zapis zmienia pole komórki spoza celu operacji.
-4. **Kontrola przed zapisem.** Błąd składni Pythona w zmienionej albo nowej komórce kodu odrzuca zmianę: `ODRZUCONO przed zapisem: błąd składni Pythona w komórce kodu, plik bez zmian.` Wiersze magii `%`, `!`, `?` i komórki `%%` są pomijane.
-5. **Kontrola kompletności.** Podgląd i wynik usunięcia oraz zamiany źródła wymieniają nazwy zdefiniowane w usuwanej treści, których używają pozostałe komórki: `POZOSTAŁE UŻYCIA nazw usuniętych definicji: data — komórki 3`.
-6. **Samoczynne wycofanie i cofanie.** Zapis jest operacją `op-N` z migawką; nowy błąd składni pliku po zapisie przywraca treść (`WYCOFANO op-N`). Każdą operację cofa `Undo`.
+3. **Kontrola przed zapisem.** Błąd składni Pythona w zmienionej albo nowej komórce kodu odrzuca zmianę: `ODRZUCONO przed zapisem: błąd składni Pythona w komórce kodu, plik bez zmian.` Wiersze magii `%`, `!`, `?` i komórki `%%` są pomijane.
+4. **Kontrola kompletności.** Podgląd i wynik usunięcia oraz zamiany źródła wymieniają nazwy zdefiniowane w usuwanej treści, których używają pozostałe komórki: `POZOSTAŁE UŻYCIA nazw usuniętych definicji: data — komórki 3`.
+5. **Samoczynne wycofanie i cofanie.** Zapis jest operacją `op-N` z migawką; nowy błąd składni pliku po zapisie przywraca treść (`WYCOFANO op-N`). Każdą operację cofa `Undo`.
 
 ## Przykłady
 
@@ -134,22 +132,6 @@ Błąd składni w komórce kodu — odrzucenie przed zapisem:
 ```text
 ODRZUCONO przed zapisem: błąd składni Pythona w komórce kodu, plik bez zmian.
   komórka 2 wiersz 1: '(' was never closed
-```
-
-Rozbieżność identyfikatora i numeru komórki:
-
-```json
-{ "action": "replace", "file_path": "nb.ipynb", "cell_id": "calc", "index": 1, "source": "x = 1" }
-```
-
-```text
-!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!
-Cel: komórka cell_id=calc ma numer 2, a index=1 wskazuje inną komórkę; zmiana obejmie komórkę o podanym cell_id
-Elementy poza celem: 1
-/srv/app/nb.ipynb
-  - item cells[2]: zmieniony
-Żaden plik nie został zmieniony. Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["cells[2]"]
-!!!
 ```
 
 Usunięcie komórki w dwóch krokach:
@@ -203,7 +185,7 @@ plan-2: komórek 2; nic nie zapisano — wykonanie: action=apply plan_id=plan-2
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Najpierw `action: "read"`: zarys podaje numery i identyfikatory komórek. Odczyt tym narzędziem albo narzędziem `Read` spełnia wymóg odczytu przed zmianą; zastępuje go zgodny `expect_sha256`.
 - Dwa kroki: `delete`, `ops`, `clear_outputs` wszystkich komórek i `replace` z `find` w wielu komórkach zwracają `plan-N` i niczego nie zapisują; zapis wykonuje `action: "apply"` z `plan_id`.
-- Alarm przed zapisem: blok `!!! ALARM` oznacza plik nietknięty; zapis następuje po powtórzeniu wywołania z `intended` z ostatniego wiersza alarmu, o ile wymienione komórki mają zostać zmienione.
+- Przy podanych razem `cell_id` i `index`, które wskazują różne komórki, zmiana obejmuje komórkę o podanym `cell_id`.
 - Błąd składni Pythona w komórce kodu daje `ODRZUCONO przed zapisem`; popraw `source`.
 - Zmiana źródła nie usuwa wyjść komórki; czyści je `reset_outputs: true` albo `clear_outputs`.
 - Każdą operację `op-N` cofa `Undo`.
@@ -217,7 +199,7 @@ plan-2: komórek 2; nic nie zapisano — wykonanie: action=apply plan_id=plan-2
 - `ERR not_read`, `ERR stale`, `ERR invalid_notebook`, `ERR not_found` — brak odczytu, plik zmieniony po odczycie, plik niezgodny z formatem notatnika, brak pliku.
 - Numery komórek przesuwają się po `insert`, `delete`, `move` i `copy`; w kolejnych wywołaniach wskazuj komórki przez `cell_id`.
 - Zmiana typu komórki (`cell_type`) i `normalize` zapisują całą komórkę na nowo; pozostałe polecenia zmieniają w tekście komórki wyłącznie pola objęte zmianą, także gdy komórka jest zapisana w jednym wierszu JSON. Nowa komórka (`insert`) w pliku, w którym każda komórka zajmuje jeden wiersz, też zajmuje jeden wiersz z separatorami pliku, a kopia (`copy`) powtarza zapis oryginału ze zmienionym identyfikatorem.
-- Wynik `OK … bez zmian` oznacza, że operacja niczego nie zmieniła (np. `clear_outputs` komórki bez wyjść).
+- Wynik `OK … bez zmian` oznacza, że operacja niczego nie zmieniła (na przykład `clear_outputs` komórki bez wyjść).
 
 ## Narzędzia powiązane
 

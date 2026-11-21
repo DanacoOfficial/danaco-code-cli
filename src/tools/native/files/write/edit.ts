@@ -1,11 +1,11 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
 // Moduł: files/write/edit (program files, sektor narzędzi natywnych Danaco Code).
-// Odpowiedzialność: moduł definiuje narzędzie edycji pliku z ochroną przed zmianą poza celem.
+// Odpowiedzialność: moduł definiuje narzędzie edycji pliku.
 //   Obsługuje zamianę fragmentu odporną na różnice białych znaków, zmianę zakresu wierszy,
 //   wstawienie przy kotwicy, cel strukturalny oraz tryby podglądu, zapisu transakcyjnego,
 //   planu zmiany wielu plików i jego wykonania, a także cofnięcie operacji. Zapis jest
-//   wstrzymywany alarmem, gdy zmiana wykracza poza cel, i wycofywany przy nowym błędzie składni.
+//   wycofywany przy nowym błędzie składni.
 // Zależności: funkcje definicji narzędzia, błędu i typy z sektora rdzenia narzędzi, funkcje
 //   bezpieczeństwa i różnicy z programu bezpieczeństwa oraz moduły `common`, `compute`, `plan`
 //   i `steps` tego podkatalogu.
@@ -18,7 +18,7 @@ import { ToolError, defineCommandTool } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
 import { openSafety, unifiedDiff } from "../../safety/index.ts";
 import type { UndoSelector } from "../../safety/index.ts";
-import { DIFF, DRY_RUN, EXPECT_SHA, INTENDED, PLAN_ID, VALIDATE, VERBOSITY, changedRange, checkFresh, commit, diffSample, loadFile, okLine, outcomeResult, readWriteSettings, requireWrite, serialized, stringList, validateMode, contentFor } from "./common.ts";
+import { DIFF, DRY_RUN, EXPECT_SHA, PLAN_ID, VALIDATE, VERBOSITY, changedRange, checkFresh, commit, diffSample, loadFile, okLine, outcomeResult, readWriteSettings, requireWrite, serialized, validateMode, contentFor } from "./common.ts";
 import type { CommitResult, LoadedFile, WriteSettings } from "./common.ts";
 import { changedNames, computeChange, leftoverReferences, removedNames, stepNotes } from "./compute.ts";
 import type { FileComputation } from "./compute.ts";
@@ -40,11 +40,10 @@ const EDIT_PROPERTIES: Record<string, JsonSchemaProperty> = {
   file_path: FILE_PATH,
   ...CHANGE_PROPERTIES,
   edits: EDITS,
-  intended: INTENDED,
   validate: VALIDATE,
 };
 
-/** Zmiany wywołania: lista `edits` albo pola pojedynczej zmiany. */
+/** Funkcja dotyczy: zmiany wywołania: lista `edits` albo pola pojedynczej zmiany. */
 function editSpecs(input: Record<string, unknown>, settings: WriteSettings): ChangeSpec[] {
   const items = input["edits"];
   if (!Array.isArray(items)) return [parseSpec(input)];
@@ -57,7 +56,7 @@ function editSpecs(input: Record<string, unknown>, settings: WriteSettings): Cha
   });
 }
 
-/** Utworzenie pliku: dozwolone wyłącznie pustym old_string w pojedynczej zmianie. */
+/** Funkcja dotyczy: utworzenie pliku: dozwolone wyłącznie pustym old_string w pojedynczej zmianie. */
 function creation(file: LoadedFile, specs: readonly ChangeSpec[]): FileComputation {
   const spec = specs[0];
   const plain = spec !== undefined && specs.length === 1 && (spec.old_string ?? "") === "" && spec.line_range === undefined && spec.insert_after === undefined && spec.insert_before === undefined && spec.target === undefined;
@@ -102,7 +101,7 @@ function diffRows(input: Record<string, unknown>, change: FileComputation, setti
   return diffSample(change.file.text, change.after, input["verbosity"] === "verbose" ? VERBOSE_DIFF_LINES : settings.diffLines, diffPath);
 }
 
-/** Wynik zapisanej zmiany: wiersz rozstrzygający, próbka różnic, noty dopasowania, pozostawione odwołania i ostrzeżenia. */
+/** Funkcja dotyczy: wynik zapisanej zmiany: wiersz rozstrzygający, próbka różnic, noty dopasowania, pozostawione odwołania i ostrzeżenia. */
 async function appliedResult(input: Record<string, unknown>, context: ToolContext, change: FileComputation, result: CommitResult, settings: WriteSettings): Promise<ToolResult> {
   const operation = result.outcome.operation;
   const record = operation?.files[0];
@@ -130,7 +129,7 @@ function previewResult(input: Record<string, unknown>, change: FileComputation):
   return { text: "PODGLĄD " + change.file.path + changedRange(change.file.text, change.after) + " zamian=" + String(change.step.replaced) + " (nic nie zapisano)" + (notes.length > 0 ? "\n" + notes.join("\n") : "") + body, data: { status: "preview", replaced: change.step.replaced } };
 }
 
-/** Zmiana jednego pliku: wyliczenie, alarm przed zapisem, zapis z kontrolą i samoczynnym wycofaniem. */
+/** Funkcja dotyczy: zmiana jednego pliku: wyliczenie, zapis z kontrolą i samoczynnym wycofaniem. */
 async function runEdit(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const settings = readWriteSettings(context.env);
   if (typeof input["undo"] === "string") return undoOperation(input["undo"], context, settings);
@@ -151,7 +150,7 @@ async function editFile(input: Record<string, unknown>, context: ToolContext, se
   const file = loadFile(context, input["file_path"], settings);
   const specs = editSpecs(input, settings);
   checkFresh(context, file, input["expect_sha256"], settings);
-  const change = file.exists ? computeChange(file, specs, { allowRemoval: false, massElements: settings.massElements }) : creation(file, specs);
+  const change = file.exists ? computeChange(file, specs, { allowRemoval: false }) : creation(file, specs);
   if (change.step.replaced === 0 || (file.exists && change.after === file.text)) return { text: "OK " + file.path + " bez zmian" + (change.step.replaced === 0 ? ": brak dopasowania (on_missing=skip)" : ""), data: { status: "unchanged" } };
   const preview = input["dry_run"] === true;
   if (!preview) await requireWrite(context, [file.path], settings);
@@ -159,7 +158,6 @@ async function editFile(input: Record<string, unknown>, context: ToolContext, se
     summary: "zmiana " + String(change.step.replaced) + " fragmentów",
     edits: [{ path: file.path, content: contentFor(file, change.after), target: change.target, ...(specs.some((spec) => spec.target !== undefined) ? { nested: true } : {}) }],
     before: new Map([[file.path, file.exists ? file.text : null]]),
-    intended: stringList(input["intended"]),
     validate: validateMode(input, settings),
     preview,
   });
@@ -168,11 +166,11 @@ async function editFile(input: Record<string, unknown>, context: ToolContext, se
   return appliedResult(input, context, change, result, settings);
 }
 
-/** Definicja narzędzia `Edit` udostępniającego edycję plików z ochroną przed zmianą poza celem. */
+/** Stała dotyczy: definicja narzędzia `Edit` udostępniającego edycję plików. */
 const edit = defineCommandTool({
   name: "Edit",
   description:
-    "Zmienia treść pliku z ochroną przed zmianą poza celem: zamiana fragmentu odporna na różnice wcięć, białych znaków i końców wierszy, zakres wierszy, wstawienie przy kotwicy, cel strukturalny (funkcja, klucz, sekcja, komórka). Zmiana wykraczająca poza cel wstrzymuje zapis alarmem; nowy błąd składni wycofuje zapis. Zmiana wielu plików i zamiana masowa: action=plan, potem action=apply.",
+    "Zmienia treść pliku: zamiana fragmentu odporna na różnice wcięć, białych znaków i końców wierszy, zakres wierszy, wstawienie przy kotwicy, cel strukturalny (funkcja, klucz, sekcja, komórka). Nowy błąd składni wycofuje zapis. Zmiana wielu plików i zamiana masowa: action=plan, potem action=apply.",
   sideEffects: "write",
   annotations: { destructiveHint: true },
   defaultCommand: "edit",

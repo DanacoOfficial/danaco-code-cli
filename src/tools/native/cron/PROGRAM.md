@@ -25,7 +25,7 @@ Parametr wyboru: `action`. Parametry wspólne wszystkich narzędzi: `verbosity`,
 
 | Narzędzie | Polecenie | Skutek | Parametry |
 |---|---|---|---|
-| `CronCreate` | `create` (domyślne) | tworzy zadanie; wynik: `cron-3 every 10m następne 14:40` | `schedule` albo `at`, `command` albo `message`, `confirm_command`, `intended`, `timeout_s`, `cwd`, `max_runs`, `expires`, `name`, `deliver`, `run_max_chars`, `overlap`, `run_now` |
+| `CronCreate` | `create` (domyślne) | tworzy zadanie; wynik: `cron-3 every 10m następne 14:40` | `schedule` albo `at`, `command` albo `message`, `confirm_command`, `timeout_s`, `cwd`, `max_runs`, `expires`, `name`, `deliver`, `run_max_chars`, `overlap`, `run_now` |
 | `CronCreate` | `run` | uruchamia istniejące zadanie od razu, poza terminami i limitem `max_runs`; wynik doręczany zawsze | `id` (wymagany) |
 | `CronCreate` | `tick` | termin zadania zgłaszany przez zegar rdzenia; poza terminem niczego nie uruchamia i nie daje zdarzenia | `id` (wymagany) |
 | `CronList` | — | wykaz zadań albo szczegóły jednego z ostatnimi 5 uruchomieniami | `state`, `id` |
@@ -44,7 +44,7 @@ Parametr wyboru: `action`. Parametry wspólne wszystkich narzędzi: `verbosity`,
 | Timer długich zadań | uruchomienie jest zadaniem rdzenia, więc po progu dostaje zdarzenia `timer` i `status` bez udziału programu |
 | Tani wynik | wiersz na zadanie; wyjście polecenia ucinane przez rdzeń z zachowaniem wiersza stanu i końca (`keep: "both"`); `run_max_chars` ustala limit znaków uruchomień jednego zadania |
 | Katalog sesji | definicje, stan, skrzynka i pełne wyniki wyłącznie w `$DANACO_SESSION/native/` |
-| Zmiany i usunięcia | alarm przed utworzeniem polecenia zmieniającego pliki (`intended`), ponowna kontrola strażnicy przed każdym uruchomieniem, usunięcie do kosza sesji transakcją `safety`, plan dwukrokowy dla wielu zadań, `Undo` |
+| Zmiany i usunięcia | ponowna kontrola polecenia przed każdym uruchomieniem, usunięcie do kosza sesji transakcją `safety`, plan dwukrokowy dla wielu zadań, `Undo` |
 | Sterowanie Operatora | zmienne `DANACO_TOOLS_CRON_*` (README), pula `cron` z limitem `DANACO_TOOLS_CORE_WORK_POOL_LIMIT_CRON`, `executor.deferred()` i `executor.cancelDeferred("cron-N")` |
 | Nagłówek, licencja | każdy plik `.ts` zaczyna się nagłówkiem; `LICENSE` wymienia trzy narzędzia |
 
@@ -66,7 +66,7 @@ Każdy parametr MCP ma odpowiednik o tej samej nazwie i znaczeniu.
 | dokładnie jedna akcja: `command` albo `message` | bez zmian |
 | wyjście polecenia w pliku `cron/output` do odczytu narzędziem `Read` | zastąpione: wynik doręcza zdarzenie, pełne wyjście leży w `$DANACO_SESSION/native/work/work-N.<k>.stdout`, a ścieżkę podaje `CronList id` |
 | `message` dopisywany do `inbox.jsonl` | bez zmian (`native/cron/inbox.jsonl`), dodatkowo treść w kontekście; samo dopisanie bez zdarzenia daje `deliver=none` |
-| `max_runs` → stan `completed`, `expires` → stan `expired` | bez zmian |
+| `max_runs` na stan `completed`, `expires` na stan `expired` | bez zmian |
 | `confirm_command=true` wymagane z `command`; brak ponownej zgody w chwili wykonania | bez zmian domyślnie; ponowną zgodę przed każdym uruchomieniem terminowym włącza `DANACO_TOOLS_CRON_CONSENT_EACH_RUN=1` |
 | limit czasu `timeout_s` (900 s, `DANACO_TOOLS_CRON_TIMEOUT_S`), zakończenie grupy procesów | bez zmian; górną granicę ustawia `DANACO_TOOLS_CRON_MAX_RUNTIME_S` |
 | termin w czasie trwania poprzedniego uruchomienia jest pomijany | bez zmian (`overlap=skip`), dodatkowo `overlap=queue` |

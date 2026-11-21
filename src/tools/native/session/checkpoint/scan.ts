@@ -13,24 +13,24 @@ import type { Stats } from "node:fs";
 import { join, sep } from "node:path";
 import { sha256 } from "../../safety/index.ts";
 
-/** Stan jednego pliku albo dowiązania: skrót treści, prawa i rozmiar. */
+/** Typ dotyczy: stan jednego pliku albo dowiązania: skrót treści, prawa i rozmiar. */
 interface Entry {
   kind: "file" | "link";
   hash: string;
   mode: number;
   size: number;
-  /** `false`: plik ponad limit rozmiaru, treść poza magazynem (znany tylko odcisk rozmiaru i czasu). */
+  /** Wartość `false` oznacza plik ponad limit rozmiaru, treść poza magazynem (znany tylko odcisk rozmiaru i czasu). */
   stored: boolean;
-  /** Cel dowiązania symbolicznego. */
+  /** Pole dotyczy: cel dowiązania symbolicznego. */
   target?: string;
 }
 
-/** Liczniki wpisów pominiętych przy skanowaniu: chronionych, ponad limit rozmiaru i pozostałych. */
+/** Liczniki wpisów pominiętych przy skanowaniu: nieczytelnych (pole zachowuje nazwę `protected` dla zgodności zapisu punktów), ponad limit rozmiaru i pozostałych. */
 interface Skipped {
   protected: number;
   large: number;
   overflow: boolean;
-  /** Liczba wpisów pominiętych przez wykaz wykluczeń; brak w punktach starszego zapisu. */
+  /** Pole dotyczy: liczba wpisów pominiętych przez wykaz wykluczeń; brak w punktach starszego zapisu. */
   excluded?: number;
 }
 
@@ -58,10 +58,10 @@ interface BlobSink {
   put(hash: string, data: Uint8Array): void;
 }
 
-/** Opcje skanowania: wykluczone nazwy, katalogi pomijane w całości i pozostałe parametry. */
+/** Typ dotyczy: opcje skanowania: wykluczone nazwy, katalogi pomijane w całości i pozostałe parametry. */
 interface ScanOptions {
   exclude: ReadonlySet<string>;
-  /** Katalogi pomijane w całości (katalog sesji leżący w korzeniu). */
+  /** Pole dotyczy: katalogi pomijane w całości (katalog sesji leżący w korzeniu). */
   avoid: readonly string[];
   fileMaxBytes: number;
   maxFiles: number;

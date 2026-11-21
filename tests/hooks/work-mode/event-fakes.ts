@@ -11,7 +11,7 @@ class TeamError extends Error {
   override name = "TeamError";
 }
 
-/** Zastępniki modułów zewnętrznych o zachowaniu zgodnym z zastępnikami użytymi przy generowaniu oczekiwań. */
+/** Funkcja dotyczy: zastępniki modułów zewnętrznych o zachowaniu zgodnym z zastępnikami użytymi przy generowaniu oczekiwań. */
 function makePorts(goalCalls: PyValue[], prompt?: PromptPort, calls: PyValue[] = []): EventPorts {
   const evidenceActive = (container: PyDict): PyDict | null => {
     const proof = container["dowod"];

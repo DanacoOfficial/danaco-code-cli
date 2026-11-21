@@ -57,7 +57,7 @@ interface SupervisorDeps {
   readonly pid: number;
 }
 
-/** Domyślna konfiguracja nadzorcy stosowana przy braku pliku konfiguracji albo braku pola. */
+/** Stała dotyczy: domyślna konfiguracja nadzorcy stosowana przy braku pliku konfiguracji albo braku pola. */
 const DEFAULT_CONFIGURATION: PyDict = {
   model_domyslny: "opus-5-5",
   miejsca: { "danaco-official": "danaco-official/subagent-verifier-danaco-official" },
@@ -138,7 +138,7 @@ function configuration(deps: SupervisorDeps): PyDict {
 }
 
 /**
- * Limit czasu hooka `prompt` tej sesji: z ustawień miejsca (`DANACO_PROFILE`), a bez nich z
+ * Funkcja dotyczy: limit czasu hooka `prompt` tej sesji: z ustawień miejsca (`DANACO_PROFILE`), a bez nich z
  * ustawień zarządzanych serwera.
  */
 function hookLimitPromptSeconds(deps: SupervisorDeps, paths: readonly string[] = []): number {
@@ -186,7 +186,7 @@ function requireList(value: PyValue | undefined): PyValue[] {
 }
 
 /**
- * Limity czasu hooków `prompt` z dokumentu ustawień (`hooks.UserPromptSubmit[].hooks[].timeout`).
+ * Funkcja dotyczy: limity czasu hooków `prompt` z dokumentu ustawień (`hooks.UserPromptSubmit[].hooks[].timeout`).
  */
 function promptHookTimeouts(document: PyValue): number[] {
   const hooks = requireDict(document)["hooks"];

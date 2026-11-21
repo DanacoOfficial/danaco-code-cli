@@ -54,7 +54,7 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 ### Forma lokalna (`local`)
 
-- Pierwszy start buduje obraz `DANACO_VM_LOCAL_STUDIO_IMAGE` ze znacznikiem skrótu pliku budowy (Xvfb, x11vnc, noVNC, Inkscape, Chromium, Blender, Kdenlive, HyperFrames; do 7200 s). `project` jest montowany tylko do odczytu w `/projekt`, praca leży w `/praca`; profil wybiera rodzaj sandboxa (`graphics` i `web` → `graphics`, `3d` i `animation` → `3d`, `video` → `video`), 2 gniazda na rodzaj; gotowość `studio-sesja gotowosc` do 90 s.
+- Pierwszy start buduje obraz `DANACO_VM_LOCAL_STUDIO_IMAGE` ze znacznikiem skrótu pliku budowy (Xvfb, x11vnc, noVNC, Inkscape, Chromium, Blender, Kdenlive, HyperFrames; do 7200 s). `project` jest montowany tylko do odczytu w `/projekt`, praca leży w `/praca`; profil wybiera rodzaj sandboxa (`graphics` i `web` na `graphics`, `3d` i `animation` na `3d`, `video` na `video`), 2 gniazda na rodzaj; gotowość `studio-sesja gotowosc` do 90 s.
 - Brak wolnego gniazda rodzaju daje od razu błąd `brak wolnego gniazda rodzaju <rodzaj>: zajęte N/2 (sesje: …) — zatrzymaj sesję albo zmień DANACO_VM_LOCAL_STUDIO_SLOTS`; forma lokalna studia nie ma kolejki. Ponowny start działającego sandboxa zwraca `juz_trwala` bez ponownego startu.
 - Nieudany albo przerwany start usuwa kontener i pliki sesji; wpis rejestru sesji powstaje wyłącznie po udanym starcie. Wymagania hosta Code CLI: `docker` albo `podman` (bez KVM), co najmniej 2 wątki procesora, 4096 MB pamięci i 20 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
 

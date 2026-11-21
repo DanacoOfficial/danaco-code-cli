@@ -89,9 +89,9 @@ test("each resource group wires its own ports and both groups wire all six", () 
   expect(danacoProgramPorts({}).size).toBe(0);
 });
 
-test("with the module ports the catalog leaves only the guard, work and post-write programs", () => {
+test("with the module ports the catalog leaves only the work and post-write programs", () => {
   expect(remainingUnportedPrograms().sort()).toEqual(
-    ["dcc_guard_hook", "dcc_session_postwrite_hook", "dcc_work_hook"],
+    ["dcc_session_postwrite_hook", "dcc_work_hook"],
   );
   const covered = new Set([...portedPrograms(), ...PROGRAM_PORT_PROGRAMS, ...remainingUnportedPrograms()]);
   expect([...covered].sort()).toEqual(hookPrograms().sort());

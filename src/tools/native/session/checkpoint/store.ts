@@ -28,7 +28,7 @@ interface Baseline {
   empty?: string[];
 }
 
-/** Stan korzeni poza punktem: wpisy wykluczone, chronione i ponad limit oraz bieżące puste katalogi. */
+/** Stan korzeni poza punktem: wpisy wykluczone, nieczytelne i ponad limit oraz bieżące puste katalogi. */
 interface Outside {
   excluded: string[];
   protected: number;
@@ -36,10 +36,10 @@ interface Outside {
   empty: string[];
 }
 
-/** Rodzaj punktu kontrolnego: początkowy, automatyczny, ręczny, bezpieczeństwa albo próby. */
+/** Typ dotyczy: rodzaj punktu kontrolnego: początkowy, automatyczny, ręczny, bezpieczeństwa albo próby. */
 type PointKind = "base" | "auto" | "manual" | "safety" | "attempt";
 
-/** Liczniki zmian punktu: pliki zmienione, utworzone, usunięte i pozostałe. */
+/** Typ dotyczy: liczniki zmian punktu: pliki zmienione, utworzone, usunięte i pozostałe. */
 interface Counts {
   modified: number;
   created: number;
@@ -58,20 +58,20 @@ interface Point {
   roots: string[];
   changes: Record<string, Entry | null>;
   counts: Counts;
-  /** Rozmiar treści plików zmienionych w sesji. */
+  /** Pole dotyczy: rozmiar treści plików zmienionych w sesji. */
   bytes: number;
-  /** Bajty dopisane do magazynu przy tworzeniu punktu. */
+  /** Pole dotyczy: bajty dopisane do magazynu przy tworzeniu punktu. */
   added: number;
-  /** Liczba plików zmienionych od poprzedniego punktu. */
+  /** Pole dotyczy: liczba plików zmienionych od poprzedniego punktu. */
   delta: number;
-  /** Pliki zmienione od poprzedniego punktu poza narzędziami sesji. */
+  /** Pole dotyczy: pliki zmienione od poprzedniego punktu poza narzędziami sesji. */
   external: string[];
   skipped: Skipped;
   /** Puste katalogi korzeni w chwili punktu; brak w punktach starszego zapisu (katalogi nie są wtedy odtwarzane). */
   empty?: string[];
 }
 
-/** Metadane zapisu punktu: rodzaj i etykieta. */
+/** Typ dotyczy: metadane zapisu punktu: rodzaj i etykieta. */
 interface CaptureMeta {
   kind: Exclude<PointKind, "base">;
   label: string;
@@ -80,11 +80,11 @@ interface CaptureMeta {
   roots: readonly string[];
   /** Wskazuje pliki zmienione poza narzędziami sesji wśród zmienionych od chwili `since`. */
   external?: (paths: readonly string[], since: number) => string[];
-  /** Punkty wyłączone z usuwania ponad limit przy tym zapisie. */
+  /** Pole dotyczy: punkty wyłączone z usuwania ponad limit przy tym zapisie. */
   protect?: readonly string[];
 }
 
-/** Wynik zapisu punktu: zapisany punkt oraz identyfikatory punktów usuniętych. */
+/** Typ dotyczy: wynik zapisu punktu: zapisany punkt oraz identyfikatory punktów usuniętych. */
 interface CaptureOutcome {
   point: Point;
   pruned: string[];
@@ -116,7 +116,7 @@ function readJson<T>(path: string): T | null {
   }
 }
 
-/** Magazyn punktów kontrolnych w katalogu sesji: treść plików adresowana skrótem, punkty jako różnice. */
+/** Klasa dotyczy: magazyn punktów kontrolnych w katalogu sesji: treść plików adresowana skrótem, punkty jako różnice. */
 class CheckpointStore {
   readonly directory: string;
   readonly settings: CheckpointSettings;
@@ -151,7 +151,7 @@ class CheckpointStore {
     };
   }
 
-  /** Treść pliku z magazynu po kontroli skrótu. */
+  /** Metoda dotyczy: treść pliku z magazynu po kontroli skrótu. */
   blob(hash: string): Uint8Array {
     const path = this.#blobPath(hash);
     const data = existsSync(path) ? readFileSync(path) : null;
@@ -230,7 +230,7 @@ class CheckpointStore {
     return join(this.directory, "points", id + ".json");
   }
 
-  /** Punkty od najstarszego. */
+  /** Metoda dotyczy: punkty od najstarszego. */
   points(): Point[] {
     return readdirSync(join(this.directory, "points"))
       .filter((name) => /^cp-\d+\.json$/.test(name))
@@ -346,7 +346,7 @@ class CheckpointStore {
     );
   }
 
-  /** Rozmiar treści w magazynie w bajtach. */
+  /** Metoda dotyczy: rozmiar treści w magazynie w bajtach. */
   usage(): number {
     return this.#blobs().reduce((sum, blob) => sum + blob.size, 0);
   }

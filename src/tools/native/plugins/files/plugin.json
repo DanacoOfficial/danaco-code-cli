@@ -7,7 +7,7 @@
   "programs": [
     "files"
   ],
-  "description": "Praca na plikach projektu: Read czyta treść i jej fragmenty, Stat podaje metadane, Write zapisuje całą treść, Edit zmienia fragment, NotebookEdit komórki notatnika, a Delete usuwa do kosza sesji. Każda zmiana ma alarm przed naruszeniem treści poza celem, samoczynne wycofanie po nowym błędzie składni i cofanie narzędziem Undo.",
+  "description": "Praca na plikach projektu: Read czyta treść i jej fragmenty, Stat podaje metadane, Write zapisuje całą treść, Edit zmienia fragment, NotebookEdit komórki notatnika, a Delete usuwa do kosza sesji. Każda zmiana ma samoczynne wycofanie po nowym błędzie składni i cofanie narzędziem Undo.",
   "license": "LICENSE",
   "tools": [
     {
@@ -78,7 +78,7 @@
     },
     {
       "name": "Write",
-      "short": "Zapisuje całą treść pliku: tworzy nowy, nadpisuje istniejący, dopisuje na początku albo końcu, zastępuje wartość klucza, sekcję albo symbol, a kilka plików zapisuje jedną transakcją. Użyj do nowych plików i wymiany całej treści; fragment zmienia Edit, a notatnik NotebookEdit. Zapis usuwający elementy pliku wstrzymuje alarm, a operacje cofa Undo.",
+      "short": "Zapisuje całą treść pliku: tworzy nowy, nadpisuje istniejący, dopisuje na początku albo końcu, zastępuje wartość klucza, sekcję albo symbol, a kilka plików zapisuje jedną transakcją. Użyj do nowych plików i wymiany całej treści; fragment zmienia Edit, a notatnik NotebookEdit. Operacje cofa Undo.",
       "program": "files",
       "path": "tools/Write",
       "side_effects": "write",
@@ -97,7 +97,7 @@
       "name": "edit",
       "tool": "Edit",
       "path": "tools/Edit/SKILL.md",
-      "description": "Zmiana fragmentu istniejącego pliku: zamiana tekstu dopasowanego odpornie na różnice wcięć i białych znaków, zamiana zakresu wierszy, wstawienie przy kotwicy, zmiana wskazanej funkcji, klucza albo sekcji, zamiana identyfikatora świadoma składni oraz zmiana wielu plików w dwóch krokach z podglądem, z alarmem przed naruszeniem treści poza celem, samoczynnym wycofaniem i cofaniem. Używaj, gdy pada „popraw ten wiersz”, „zamień X na Y”, „zmień funkcję”, „wstaw import”, „zmień we wszystkich plikach”, „usuń tę metodę”."
+      "description": "Zmiana fragmentu istniejącego pliku: zamiana tekstu dopasowanego odpornie na różnice wcięć i białych znaków, zamiana zakresu wierszy, wstawienie przy kotwicy, zmiana wskazanej funkcji, klucza albo sekcji, zamiana identyfikatora świadoma składni oraz zmiana wielu plików w dwóch krokach z podglądem, z samoczynnym wycofaniem i cofaniem. Używaj, gdy pada „popraw ten wiersz”, „zamień X na Y”, „zmień funkcję”, „wstaw import”, „zmień we wszystkich plikach”, „usuń tę metodę”."
     },
     {
       "name": "notebook-edit",
@@ -121,7 +121,7 @@
       "name": "write",
       "tool": "Write",
       "path": "tools/Write/SKILL.md",
-      "description": "Zapis całej treści pliku: utworzenie, nadpisanie, dopisanie na początku albo na końcu, zapis strukturalny wartości klucza, sekcji albo symbolu oraz wsad kilku plików jedną transakcją, z alarmem przed utratą elementów, samoczynnym wycofaniem po błędzie składni i cofaniem przez `Undo`. Używaj, gdy pada „utwórz plik”, „zapisz plik”, „nadpisz treść”, „dopisz na końcu pliku”, „wygeneruj kilka plików”."
+      "description": "Zapis całej treści pliku: utworzenie, nadpisanie, dopisanie na początku albo na końcu, zapis strukturalny wartości klucza, sekcji albo symbolu oraz wsad kilku plików jedną transakcją, z samoczynnym wycofaniem po błędzie składni i cofaniem przez `Undo`. Używaj, gdy pada „utwórz plik”, „zapisz plik”, „nadpisz treść”, „dopisz na końcu pliku”, „wygeneruj kilka plików”."
     }
   ],
   "variables": [
@@ -255,12 +255,6 @@
       "name": "DANACO_TOOLS_FILES_WRITE_DIFF_LINES",
       "default": "6",
       "description": "liczba wierszy różnicy w wyniku",
-      "source": "files/write/README.md"
-    },
-    {
-      "name": "DANACO_TOOLS_FILES_WRITE_MASS_ELEMENTS",
-      "default": "3",
-      "description": "liczba elementów, powyżej której `replace_all` jednym krokiem bez celu wymaga potwierdzenia elementów w `intended` albo planu",
       "source": "files/write/README.md"
     },
     {

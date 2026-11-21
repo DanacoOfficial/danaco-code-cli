@@ -167,7 +167,7 @@ deny przestrzeń robocza: workspace_read_only: file_path=lib:nowy.txt
 - Ocena częściowa nie jest gwarancją: werdykt `allow` z wierszami `? hooki` albo `? uprawnienia` oznacza, że te warstwy rozstrzygną dopiero przy prawdziwym wywołaniu.
 - Dla narzędzi wykonujących polecenia (`Bash`, `PowerShell`) warstwa `przestrzeń robocza` ocenia wyłącznie cele wykryte w wierszu poleceń i zwraca `?`, gdy żaden nie jest odrzucony: terminal odrzuca każde polecenie zapisu w korzeniu tylko do odczytu dopiero przy wykonaniu.
 - Błędy treści nie są przewidywane: plik nieodczytany przed edycją albo fragment bez dopasowania wychodzą dopiero przy wykonaniu.
-- Dla poleceń terminala zakres zapisu ocenia wyłącznie cele wykryte wzorcami (np. przekierowanie do pliku); cele ze znakami wzorców nazw i ze zmiennymi są pomijane.
+- Dla poleceń terminala zakres zapisu ocenia wyłącznie cele wykryte wzorcami (na przykład przekierowanie do pliku); cele ze znakami wzorców nazw i ze zmiennymi są pomijane.
 - Domyślny tekst pomija warstwy `allow`; pełny obraz daje `verbose=true`.
 - `write_scope` w wywołaniu zmienia wyłącznie założenie oceny, nie rzeczywisty zakres zapisu agenta.
 

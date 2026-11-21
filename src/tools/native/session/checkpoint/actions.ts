@@ -18,23 +18,23 @@ import { workspaceRoots } from "./settings.ts";
 import { CheckpointStore } from "./store.ts";
 import type { CaptureOutcome, Outside, Point, PointKind } from "./store.ts";
 
-/** Podgląd przywrócenia: kroki, pliki nieodtwarzalne i pliki zmienione poza narzędziami sesji. */
+/** Typ dotyczy: podgląd przywrócenia: kroki, pliki nieodtwarzalne i pliki zmienione poza narzędziami sesji. */
 interface RestorePreview {
   point: Point;
   plan: RestorePlan;
   external: string[];
-  /** Puste katalogi do utworzenia i do usunięcia. */
+  /** Pole dotyczy: puste katalogi do utworzenia i do usunięcia. */
   directories: DirectoryPlan;
   /** Stan korzeni, którego punkt nie obejmuje i przywrócenie nie odtwarza. */
   outside: Outside;
 }
 
-/** Wynik przywrócenia: wynik wykonania, punkt stanu sprzed przywrócenia oraz liczby plików nieodtwarzalnych i zmienionych poza narzędziami. */
+/** Typ dotyczy: wynik przywrócenia: wynik wykonania, punkt stanu sprzed przywrócenia oraz liczby plików nieodtwarzalnych i zmienionych poza narzędziami. */
 interface RestoreResult {
   outcome: RestoreOutcome;
   /** Punkt stanu sprzed przywrócenia; przywrócenie do niego cofa operację. */
   guard: Point;
-  /** Liczba plików niezgodnych z punktem po wykonaniu. */
+  /** Pole dotyczy: liczba plików niezgodnych z punktem po wykonaniu. */
   remaining: number;
   blocked: number;
   directories: DirectoryPlan;
@@ -48,7 +48,7 @@ function outsideText(outside: Outside): string {
   if (outside.excluded.length + outside.protected === 0) return "";
   const rest = outside.excluded.length > OUTSIDE_SHOWN ? ", …" : "";
   const excluded = outside.excluded.length === 0 ? [] : ["wykluczone nazwy " + String(outside.excluded.length) + " (" + outside.excluded.slice(0, OUTSIDE_SHOWN).join(", ") + rest + ")"];
-  const guarded = outside.protected === 0 ? [] : ["chronione " + String(outside.protected)];
+  const guarded = outside.protected === 0 ? [] : ["nieczytelne " + String(outside.protected)];
   return "poza punktem (stan nieodtwarzany): " + [...excluded, ...guarded].join(", ");
 }
 
@@ -56,7 +56,7 @@ function directoriesText(plan: DirectoryPlan): string {
   return plan.create.length + plan.remove.length === 0 ? "" : ", puste katalogi: utworzone " + String(plan.create.length) + ", usunięte " + String(plan.remove.length);
 }
 
-/** Polskie etykiety rodzajów punktów kontrolnych. */
+/** Stała dotyczy: polskie etykiety rodzajów punktów kontrolnych. */
 const KIND_LABELS: Record<PointKind, string> = { base: "początkowy", auto: "auto", manual: "ręczny", safety: "bezpieczeństwa", attempt: "próba" };
 
 /**
@@ -93,7 +93,7 @@ function pointLine(point: Point): string {
   return head + " plików " + String(files) + " " + formatSize(point.bytes) + " „" + point.label + "”" + (point.pinned ? " [przypięty]" : "");
 }
 
-/** Numer tury w toku: następny po ostatnim punkcie automatycznym. */
+/** Funkcja dotyczy: numer tury w toku: następny po ostatnim punkcie automatycznym. */
 function currentTurn(store: CheckpointStore): number {
   return store.points().reduce((highest, point) => (point.kind === "auto" ? Math.max(highest, point.turn) : highest), 0) + 1;
 }

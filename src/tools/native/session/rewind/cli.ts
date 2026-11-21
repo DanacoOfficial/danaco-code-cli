@@ -9,12 +9,12 @@
 // i zwraca kod zakończenia: 0 po powodzeniu, 1 po błędzie polecenia, 2 po błędnym użyciu.
 // Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów checkpoint i rewind programu sesji.
 
-import { Executor, ToolError, ToolRegistry, errorText, launchedByTool } from "../../core/index.ts";
+import { Executor, ToolError, ToolRegistry, errorText } from "../../core/index.ts";
 import type { Clock, DeliveryChannel, EnvSource, ResultEvent } from "../../core/index.ts";
 import { tools as checkpointTools } from "../checkpoint/index.ts";
 import { tools as rewindTools } from "./index.ts";
 
-/** Treść pomocy polecenia: składnia oraz opis poleceń i parametrów. */
+/** Stała dotyczy: treść pomocy polecenia: składnia oraz opis poleceń i parametrów. */
 const USAGE = [
   "Użycie: bun native/session/rewind/cli.ts [--session KATALOG] checkpoint|rewind POLECENIE [parametr=wartość ...]",
   "",
@@ -33,7 +33,7 @@ const USAGE = [
 
 const NAMES: Record<string, string> = { checkpoint: "SessionCheckpoint", rewind: "SessionRewind" };
 
-/** Wejście i wyjście polecenia; w testach podstawiane w pamięci. */
+/** Typ dotyczy: wejście i wyjście polecenia; w testach podstawiane w pamięci. */
 interface CliIo {
   env: EnvSource;
   cwd: string;
@@ -142,7 +142,7 @@ function processIo(): CliIo {
   return {
     env: process.env,
     cwd: process.cwd(),
-    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true) && !launchedByTool(),
+    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true),
     out: (text) => void process.stdout.write(text + "\n"),
     err: (text) => void process.stderr.write(text + "\n"),
   };

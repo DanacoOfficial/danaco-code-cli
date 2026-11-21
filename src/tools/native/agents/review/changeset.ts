@@ -20,10 +20,10 @@ import { decodeText, diffStat, sha256 } from "../../safety/index.ts";
 import { git, hashPaths, isRegularFile, outputBytes, revision, splitZero, treeBlobs } from "./gitops.ts";
 import { agentsSetting } from "./services.ts";
 
-/** Polityka rozstrzygania konfliktów scalania: zatrzymanie, pominięcie pliku albo przyjęcie wersji worktree. */
+/** Typ dotyczy: polityka rozstrzygania konfliktów scalania: zatrzymanie, pominięcie pliku albo przyjęcie wersji worktree. */
 type ConflictPolicy = "stop" | "skip" | "theirs";
 
-/** Żądanie wyznaczenia zbioru zmian: katalogi worktree i drzewa głównego, zakres zapisu, filtr plików i polityka konfliktów. */
+/** Typ dotyczy: żądanie wyznaczenia zbioru zmian: katalogi worktree i drzewa głównego, zakres zapisu, filtr plików i polityka konfliktów. */
 interface MergeRequest {
   worktree: string;
   main: string;
@@ -34,7 +34,7 @@ interface MergeRequest {
   onConflict: ConflictPolicy;
 }
 
-/** Pozycja zbioru zmian opisująca jeden plik: ścieżkę, rodzaj zmiany, sposób rozstrzygnięcia, treść docelową i liczby zmienionych wierszy. */
+/** Typ dotyczy: pozycja zbioru zmian opisująca jeden plik: ścieżkę, rodzaj zmiany, sposób rozstrzygnięcia, treść docelową i liczby zmienionych wierszy. */
 interface FileEntry {
   path: string;
   action: "add" | "modify" | "delete";
@@ -49,7 +49,7 @@ interface FileEntry {
   removed: number;
 }
 
-/** Zbiór zmian worktree względem drzewa głównego: rewizja wspólna, rewizja worktree, pozycje plików oraz liczniki stanu. */
+/** Typ dotyczy: zbiór zmian worktree względem drzewa głównego: rewizja wspólna, rewizja worktree, pozycje plików oraz liczniki stanu. */
 interface ChangeSet {
   base: string;
   worktreeHead: string;

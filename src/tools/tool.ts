@@ -21,7 +21,7 @@ import type { ViewModel } from "../view/index.ts";
 /** Typ wartości dopuszczany w schemacie wejścia; tablica typów oznacza alternatywę. */
 type JsonSchemaType = "string" | "number" | "integer" | "boolean" | "array" | "object" | "null";
 
-/** Pole schematu wejścia: typ, zakres, długość, wzorzec, elementy tablicy, właściwości obiektu. */
+/** Typ dotyczy: pole schematu wejścia: typ, zakres, długość, wzorzec, elementy tablicy, właściwości obiektu. */
 interface JsonSchemaProperty {
   type?: JsonSchemaType | JsonSchemaType[];
   description?: string;
@@ -39,7 +39,7 @@ interface JsonSchemaProperty {
   examples?: unknown[];
 }
 
-/** Schemat obiektu wejścia narzędzia: właściwości, pola wymagane i zgoda na pola nieznane. */
+/** Typ dotyczy: schemat obiektu wejścia narzędzia: właściwości, pola wymagane i zgoda na pola nieznane. */
 interface JsonSchemaObject {
   type: "object";
   properties: Record<string, JsonSchemaProperty>;
@@ -50,7 +50,7 @@ interface JsonSchemaObject {
 /** Rodzaj skutków ubocznych narzędzia; steruje bramką uprawnień i oznaczeniem w widoku. */
 type SideEffects = "read" | "write" | "exec" | "network";
 
-/** Wskazówki MCP o zachowaniu narzędzia przekazywane dalej bez interpretacji. */
+/** Typ dotyczy: wskazówki MCP o zachowaniu narzędzia przekazywane dalej bez interpretacji. */
 interface ToolAnnotations {
   readOnlyHint?: boolean;
   destructiveHint?: boolean;
@@ -58,7 +58,7 @@ interface ToolAnnotations {
   openWorldHint?: boolean;
 }
 
-/** Wynik narzędzia: obowiązkowy widok dla operatora, dane dla modułów, tekst zapasowy, `isError`. */
+/** Typ dotyczy: wynik narzędzia: obowiązkowy widok dla operatora, dane dla modułów, tekst zapasowy, `isError`. */
 interface ToolResult {
   view: ViewModel;
   data?: unknown;
@@ -66,24 +66,24 @@ interface ToolResult {
   isError?: boolean;
 }
 
-/** Prośba o zgodę na działanie narzędzia kierowana do bramki uprawnień. */
+/** Typ dotyczy: prośba o zgodę na działanie narzędzia kierowana do bramki uprawnień. */
 interface PermissionRequest {
   tool: string;
   sideEffects: SideEffects;
   input: Record<string, unknown>;
   target?: string;
-  /** Cel zdalny działania (rodzaj, host, katalog na hoście, pierwotny rodzaj skutku); ustawiany po klasyfikacji działania jako sieciowego. */
+  /** Pole dotyczy: cel zdalny działania (rodzaj, host, katalog na hoście, pierwotny rodzaj skutku); ustawiany po klasyfikacji działania jako sieciowego. */
   remote?: { kind: "ssh"; host: string; cwd: string; underlying: SideEffects };
 }
 
-/** Rozstrzygnięcie kontroli uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
+/** Typ dotyczy: rozstrzygnięcie kontroli uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
 interface PermissionDecision {
   behavior: "allow" | "ask" | "deny";
   reason?: string;
   updatedInput?: Record<string, unknown>;
 }
 
-/** Kontekst wywołania: konfiguracja, środowisko, zegar, sygnał, cwd, sesja, kanał widoków, funkcja zgody. */
+/** Typ dotyczy: kontekst wywołania: konfiguracja, środowisko, zegar, sygnał, cwd, sesja, kanał widoków, funkcja zgody. */
 interface ToolContext {
   config: Config;
   env: EnvSource;
@@ -95,7 +95,7 @@ interface ToolContext {
   permission(request: PermissionRequest): Promise<PermissionDecision>;
 }
 
-/** Definicja narzędzia: unikalna nazwa, schemat wejścia 1:1 do API, `run` na zwalidowanym wejściu. */
+/** Typ dotyczy: definicja narzędzia: unikalna nazwa, schemat wejścia 1:1 do API, `run` na zwalidowanym wejściu. */
 interface ToolDefinition<I extends Record<string, unknown> = Record<string, unknown>> {
   name: string;
   title?: string;
@@ -106,7 +106,7 @@ interface ToolDefinition<I extends Record<string, unknown> = Record<string, unkn
   run(input: I, context: ToolContext): Promise<ToolResult>;
 }
 
-/** Błąd narzędzia: kod maszynowy (not_found, invalid_argument), komunikat, podpowiedź. */
+/** Klasa dotyczy: błąd narzędzia: kod maszynowy (not_found, invalid_argument), komunikat, podpowiedź. */
 class ToolError extends Error {
   readonly code: string;
   readonly hint: string;
@@ -119,7 +119,7 @@ class ToolError extends Error {
   }
 }
 
-/** Jedno naruszenie schematu: ścieżka pola i komunikat po angielsku. */
+/** Typ dotyczy: jedno naruszenie schematu: ścieżka pola i komunikat po angielsku. */
 interface SchemaIssue {
   path: string;
   message: string;
@@ -181,7 +181,7 @@ function checkObject(input: Record<string, unknown>, schema: JsonSchemaObject, p
   }
 }
 
-/** Krótki opis typu wartości do komunikatu o błędzie. */
+/** Funkcja dotyczy: krótki opis typu wartości do komunikatu o błędzie. */
 function describe(value: unknown): string {
   if (value === null) return "null";
   if (Array.isArray(value)) return "array";
@@ -196,7 +196,7 @@ function validateInput(schema: JsonSchemaObject, input: unknown): Result<Record<
   return issues.length === 0 ? ok(input as Record<string, unknown>) : err(issues);
 }
 
-/** Definicja narzędzia w polu `tools` żądania API; schemat idzie bez zmian. */
+/** Typ dotyczy: definicja narzędzia w polu `tools` żądania API; schemat idzie bez zmian. */
 interface WireTool {
   name: string;
   description: string;

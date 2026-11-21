@@ -178,7 +178,7 @@ Pliki okna: `$DANACO_SESSION/native/sub-assist/subprom/` — `state.json`, `even
 - Każde polecenie wymaga roli Operatora, którą nadaje wyłącznie Code CLI czynności Operatora w oknie albo konsoli. Zdarzenia tych zadań należą do okna i nie trafiają do kontekstu agenta głównego.
 - Prompt dociera do agenta głównego wyłącznie poleceniem `approve`: jako pozycja kolejki wydawana po turze albo natychmiast jako wiadomość Operatora. Agent główny widzi tylko tę zatwierdzoną treść, dosłownie.
 - Asystent ma narzędzia wyłącznie do odczytu i wyszukiwania; nie edytuje plików, nie uruchamia poleceń ani podagentów.
-- Katalog stanu `$DANACO_SESSION/native/sub-assist` jest ścieżką chronioną. Narzędzie nie zmienia plików projektu, więc nie ma podglądu ani `Undo`; wersje propozycji są zachowywane.
+- Katalog stanu `$DANACO_SESSION/native/sub-assist` przechowuje stan asystenta. Narzędzie nie zmienia plików projektu, więc nie ma podglądu ani `Undo`; wersje propozycji są zachowywane.
 
 ## Pułapki i typowe błędy
 

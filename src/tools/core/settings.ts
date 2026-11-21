@@ -6,7 +6,7 @@
  * wraz z ich wartościami domyślnymi oraz udostępnia funkcje pochodne, które wyprowadzają
  * z tych zmiennych wartości wtórne i przełączniki wykorzystywane przez narzędzia rdzenia
  * (limit długości wyniku, podpowiedź narzędzia odczytu, maskowanie, kanał podglądu, nadpis
- * zapisu oraz listę chronioną polityki ścieżek).
+ * zapisu).
  *
  * Zależności: moduł korzysta z rejestru konfiguracji (`defineGroup`, `readGroup`) oraz z typów
  * `EnvSource` i `Values` udostępnianych przez moduł konfiguracji produktu.
@@ -20,7 +20,7 @@ import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
 /**
- * Definicja grupy konfiguracyjnej `DANACO_TOOLS_CORE_<NAZWA>`. Każdy element deklaruje rodzaj
+ * Stała dotyczy: definicja grupy konfiguracyjnej `DANACO_TOOLS_CORE_<NAZWA>`. Każdy element deklaruje rodzaj
  * wartości oraz wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej,
  * dzięki czemu logika modułu nie zawiera stałych liczbowych zapisanych bezpośrednio w kodzie.
  *
@@ -76,7 +76,7 @@ const TOOLS_CORE = defineGroup("TOOLS_CORE", {
 });
 
 /**
- * Typ reprezentujący komplet wartości grupy `TOOLS_CORE` po ich odczytaniu ze źródła
+ * Typ dotyczy: typ reprezentujący komplet wartości grupy `TOOLS_CORE` po ich odczytaniu ze źródła
  * środowiska. Każde pole odpowiada jednemu elementowi grupy, a jego typ wynika z rodzaju
  * zadeklarowanego w definicji.
  */
@@ -93,7 +93,7 @@ function coreSettings(env: EnvSource): CoreSettings {
   return readGroup(TOOLS_CORE, env);
 }
 
-/** Wzorzec dopasowujący zapis liczby całkowitej z opcjonalnym znakiem. */
+/** Stała dotyczy: wzorzec dopasowujący zapis liczby całkowitej z opcjonalnym znakiem. */
 const INTEGER_PATTERN = /^[+-]?\d+$/;
 
 /**
@@ -171,7 +171,7 @@ function saveOverwriteEnabled(env: EnvSource): boolean {
 }
 
 /**
- * Publiczny interfejs modułu: definicje grup konfiguracyjnych, funkcja odczytu wartości grupy
+ * Fragment dotyczy: publiczny interfejs modułu: definicje grup konfiguracyjnych, funkcja odczytu wartości grupy
  * oraz funkcje pochodne wyprowadzające limity i przełączniki używane przez narzędzia rdzenia.
  */
 export {

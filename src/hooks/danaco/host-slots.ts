@@ -30,7 +30,7 @@ const HOST = defineGroup("HOST", {
   RULES_PATH: { kind: "optional" },
 });
 
-/** Grupa zmiennej DANACO_PROGRAMS_ROOT: korzeń katalogu programów (poza profilem `server` opcjonalny). */
+/** Stała dotyczy: grupa zmiennej DANACO_PROGRAMS_ROOT: korzeń katalogu programów (poza profilem `server` opcjonalny). */
 const PROGRAMS_ROOT_GROUP = defineGroup("PROGRAMS", {
   ROOT: { kind: "optional" },
 });
@@ -48,7 +48,7 @@ const SERVER_PROFILE_DEFAULTS = {
   rulesRelative: "danaco-config/danaco-server-config/rules/session-rules/danaco-nexus-source.md", // host-slot-default
 } as const;
 
-/** Katalog konfiguracji serwera względem korzenia danych pierwszego serwera (profil `server`). */
+/** Stała dotyczy: katalog konfiguracji serwera względem korzenia danych pierwszego serwera (profil `server`). */
 const SERVER_CONFIG_RELATIVE = "danaco-config/danaco-server-config"; // host-slot-default
 
 function resolved(value: string | undefined, fallback: string, env: EnvSource): string {
@@ -110,7 +110,7 @@ function hostPath(which: "nexus" | "server", relative: string, env: EnvSource = 
 }
 
 /**
- * Katalog danych podręcznych: `danaco-cache/<ścieżka>` pod katalogiem głównym drugiego serwera,
+ * Funkcja dotyczy: katalog danych podręcznych: `danaco-cache/<ścieżka>` pod katalogiem głównym drugiego serwera,
  * a bez tego slotu odpowiednik w katalogu podręcznym produktu (`cacheHome`).
  */
 function serverCachePath(relative: string, env: EnvSource = process.env): string {
@@ -119,7 +119,7 @@ function serverCachePath(relative: string, env: EnvSource = process.env): string
 }
 
 /**
- * Ścieżka pliku konfiguracji trybu pracy: w profilu `server` pod katalogiem konfiguracji
+ * Funkcja dotyczy: ścieżka pliku konfiguracji trybu pracy: w profilu `server` pod katalogiem konfiguracji
  * serwera (slot `DANACO_HOST_NEXUS_ROOT`), a w pozostałych profilach pod katalogiem konfiguracji
  * produktu (`configHome`). Wynik nigdy nie jest pusty.
  */
@@ -129,7 +129,7 @@ function configPath(relative: string, env: EnvSource = process.env): string {
   return root === "" ? join(configHome({ env }), clean) : `${root}/${SERVER_CONFIG_RELATIVE}/${clean}`;
 }
 
-/** Korzeń katalogu programów: `DANACO_PROGRAMS_ROOT`, w profilu `server` slot serwera, inaczej `dataHome/programs`. */
+/** Funkcja dotyczy: korzeń katalogu programów: `DANACO_PROGRAMS_ROOT`, w profilu `server` slot serwera, inaczej `dataHome/programs`. */
 function programsRoot(env: EnvSource = process.env): string {
   const explicit = readGroup(PROGRAMS_ROOT_GROUP, env).ROOT;
   if (explicit !== undefined && explicit !== "") return explicit;
@@ -137,13 +137,13 @@ function programsRoot(env: EnvSource = process.env): string {
   return slot !== "" ? slot : join(dataHome({ env }), "programs");
 }
 
-/** Ścieżka pod korzeniem katalogu programów (`programsRoot`). */
+/** Funkcja dotyczy: ścieżka pod korzeniem katalogu programów (`programsRoot`). */
 function programsPath(relative: string, env: EnvSource = process.env): string {
   return join(programsRoot(env), relative.replace(/^\/+/, ""));
 }
 
 /**
- * Ścieżka stanu systemowego trybu pracy: w profilu `server` `danaco-cache/system` pod
+ * Funkcja dotyczy: ścieżka stanu systemowego trybu pracy: w profilu `server` `danaco-cache/system` pod
  * korzeniem pierwszego serwera, a poza nim `stateHome/system`.
  */
 function systemStatePath(relative: string, env: EnvSource = process.env): string {

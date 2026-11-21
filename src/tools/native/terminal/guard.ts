@@ -58,7 +58,7 @@ function splitSegments(command: string): Segment[] {
   return segments;
 }
 
-/** Nazwa programu członu (bez katalogu) i jego argumenty po pominięciu słów poprzedzających i przypisań. */
+/** Funkcja dotyczy: nazwa programu członu (bez katalogu) i jego argumenty po pominięciu słów poprzedzających i przypisań. */
 function programOf(segment: Segment): { name: string; args: string[] } {
   let index = 0;
   let wrapped = false;
@@ -147,7 +147,7 @@ function waitingError(name: string): ToolError {
   return new ToolError("waiting_command", "Polecenie czekające (" + name + ") jest odrzucane.", "Wynik każdego zadania w tle jest doręczany samoczynnie; uruchom właściwe polecenie bez oczekiwania.");
 }
 
-/** Dane dla analizatora poleceń warstwy safety: znane zmienne środowiska i informacja o wejściu standardowym. */
+/** Typ dotyczy: dane dla analizatora poleceń warstwy safety: znane zmienne środowiska i informacja o wejściu standardowym. */
 interface AnalyzerOptions {
   env?: EnvSource;
   stdin?: string | boolean;
@@ -165,7 +165,7 @@ function powershellWaiting(command: string, dialect: CommandDialect): void {
 }
 
 /**
- * Kontrole poleceń czekających w kolejności wykonania: analizator składniowy rdzenia (wspólny dla wszystkich
+ * Stała dotyczy: kontrole poleceń czekających w kolejności wykonania: analizator składniowy rdzenia (wspólny dla wszystkich
  * programów uruchamiających polecenia) i wzorce PowerShell.
  */
 const WAITING_CHECKS: WaitingCheck[] = [(command, dialect, options) => rejectWaitingCommand(command, dialect, { ...options, platform: process.platform === "win32" ? "windows" : "unix" }), powershellWaiting];
@@ -193,7 +193,7 @@ function rejectInteractive(command: string, dialect: CommandDialect, hasStdin: b
   }
 }
 
-/** Żądanie kontroli polecenia: treść polecenia, dialekt powłoki i pozostałe dane kontekstu kontroli. */
+/** Typ dotyczy: żądanie kontroli polecenia: treść polecenia, dialekt powłoki i pozostałe dane kontekstu kontroli. */
 interface GuardRequest {
   command: string;
   dialect: CommandDialect;
@@ -209,13 +209,13 @@ interface GuardRequest {
   paths: PathGuard;
   /** Przestrzeń robocza sesji: cele nadpisania poza korzeniami do zapisu są odrzucane przed uruchomieniem. */
   workspace?: { check(op: "write", address: string, base?: string): string; roots?(): { alias: string; path: string; mode: string }[] } | null;
-  /** Zmienne, aliasy i funkcje zapisane w trwałej sesji przez wcześniejsze wywołania. */
+  /** Pole dotyczy: zmienne, aliasy i funkcje zapisane w trwałej sesji przez wcześniejsze wywołania. */
   carried?: Carried;
 }
 
 /** Rozstrzygnięcie kontroli polecenia: pliki, których stan sprzed polecenia trafia do migawki. */
 interface GuardVerdict {
-  /** Rozwiązane ścieżki plików obserwowanych w celu cofnięcia zmian. */
+  /** Pole dotyczy: rozwiązane ścieżki plików obserwowanych w celu cofnięcia zmian. */
   observe: string[];
 }
 
@@ -358,7 +358,7 @@ function occupied(directory: string): boolean {
   }
 }
 
-/** Identyfikatory trafień: nadpisanie istniejących plików oraz polecenie nadpisujące o celu nieustalonym statycznie. */
+/** Stała dotyczy: identyfikatory trafień: nadpisanie istniejących plików oraz polecenie nadpisujące o celu nieustalonym statycznie. */
 const OVERWRITE_EXISTING = "overwrite-existing";
 const OVERWRITE_UNDETERMINED = "overwrite-undetermined";
 
@@ -396,7 +396,7 @@ function literalFiles(request: GuardRequest, directories: Directories): string[]
   return [...found];
 }
 
-/** Aliasy git z konfiguracji repozytoriów katalogów bieżących; odczyt tylko dla polecenia używającego programu git. */
+/** Funkcja dotyczy: aliasy git z konfiguracji repozytoriów katalogów bieżących; odczyt tylko dla polecenia używającego programu git. */
 function gitAliases(command: string, directories: Directories): Record<string, string> {
   const aliases: Record<string, string> = {};
   if (!/\bgit\b/.test(command)) return aliases;
@@ -409,7 +409,7 @@ function gitAliases(command: string, directories: Directories): Record<string, s
   return aliases;
 }
 
-/** Wynik wykazu plików porzucanych. */
+/** Typ dotyczy: wynik wykazu plików porzucanych. */
 interface Discarded {
   files: string[];
 }
@@ -499,7 +499,7 @@ const VARIABLE_TEXT = /\$(?:env:)?\{?([A-Za-z_][A-Za-z0-9_]*)\}?/gi;
 
 const STATIC_VALUE = /^[^$`*?()<>|&;]*$/;
 
-/** Środowisko uzupełnione o zmienne przypisane w poleceniu wartością znaną dosłownie (`x=prompt; cat …/$x-query/…`). */
+/** Funkcja dotyczy: środowisko uzupełnione o zmienne przypisane w poleceniu wartością znaną dosłownie (`x=prompt; cat …/$x-query/…`). */
 function withAssigned(command: string, env: EnvSource): EnvSource {
   const known: Record<string, string | undefined> = { ...env };
   for (const segment of splitSegments(command)) {
@@ -514,7 +514,7 @@ function withAssigned(command: string, env: EnvSource): EnvSource {
 }
 
 /**
- * Polecenie czekające, a potem interaktywne. Odrzucenie z powodu braku limitu czasu ustępuje odrzuceniu polecenia
+ * Funkcja dotyczy: polecenie czekające, a potem interaktywne. Odrzucenie z powodu braku limitu czasu ustępuje odrzuceniu polecenia
  * interaktywnego (`ssh serwer`, `telnet host`), bo to ono podaje wariant nieinteraktywny.
  */
 function rejectWaitingOrInteractive(command: string, dialect: CommandDialect, options: AnalyzerOptions, hasStdin: boolean): void {
@@ -530,7 +530,7 @@ function rejectWaitingOrInteractive(command: string, dialect: CommandDialect, op
 /** Funkcja zdefiniowana w tym samym poleceniu (`nazwa(){ treść; }`); jej wywołanie jest oceniane po podstawieniu argumentów. */
 const INLINE_FUNCTION = /(?:^|[;&|\n]|\bfunction\s)\s*([A-Za-z_][\w-]*)\s*(?:\(\s*\))?\s*\{\s([^{}]{1,4000})\}/g;
 
-/** Polecenie uzupełnione o treść aliasów i funkcji sesji oraz środowisko uzupełnione o jej zmienne. */
+/** Funkcja dotyczy: polecenie uzupełnione o treść aliasów i funkcji sesji oraz środowisko uzupełnione o jej zmienne. */
 function withCarried(request: GuardRequest): GuardRequest {
   const carried = request.carried ?? { variables: {}, aliases: {}, functions: {} };
   if (request.dialect !== "bash") return request;
@@ -541,7 +541,7 @@ function withCarried(request: GuardRequest): GuardRequest {
   return { ...request, command: [request.command, ...extra].join("\n"), env: { ...request.env, ...carried.variables } };
 }
 
-/** Strażnica terminala: polecenia czekające i interaktywne, korzenie tylko do odczytu oraz pliki do migawki. */
+/** Funkcja dotyczy: strażnica terminala: polecenia czekające i interaktywne, korzenie tylko do odczytu oraz pliki do migawki. */
 function guardCommand(given: GuardRequest): GuardVerdict {
   const request = withCarried(given);
   rejectWaitingOrInteractive(request.command, request.dialect, { env: request.env, stdin: request.stdin ?? request.hasStdin }, request.hasStdin);

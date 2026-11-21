@@ -47,7 +47,7 @@ const HOOK_RULES = defineGroup("HOOK_RULES", {
 });
 
 /**
- * Zależności oceny reguł: komunikaty i środowisko reguł powłoki, zegar, proces, blokada pliku i
+ * Typ dotyczy: zależności oceny reguł: komunikaty i środowisko reguł powłoki, zegar, proces, blokada pliku i
  * konta systemu.
  */
 interface HookRulesDeps {
@@ -146,7 +146,7 @@ class ErrorDocument extends Error {
   override name = "ErrorDocument";
 }
 
-/** Błąd wartości odpowiadający ValueError. */
+/** Klasa dotyczy: błąd wartości odpowiadający ValueError. */
 class RuleValueError extends Error {
   override name = "ValueError";
 }
@@ -231,7 +231,7 @@ function fromIso(text: V): number | null {
 }
 
 /**
- * Nazwa serwera reguł: jawna z `DANACO_HOOK_RULES_SERVER`; w profilu `server` nazwa hosta znana z
+ * Funkcja dotyczy: nazwa serwera reguł: jawna z `DANACO_HOOK_RULES_SERVER`; w profilu `server` nazwa hosta znana z
  * `DANACO_KNOWN_SERVERS`, serwer z katalogu skryptów albo serwer drugi; poza profilem `server` pusty
  * ciąg, czyli brak serwera.
  */
@@ -338,7 +338,7 @@ interface SchemaError {
   message: string;
 }
 
-/** Błędy wartości względem schematu (podzbiór draft 2020-12 użyty w pliku schematu). */
+/** Funkcja dotyczy: błędy wartości względem schematu (podzbiór draft 2020-12 użyty w pliku schematu). */
 function validateSchema(deps: HookRulesDeps, value: V, definition: PyDict, root: PyDict, path = ""): SchemaError[] {
   if (Object.hasOwn(definition, "$ref")) {
     let node: PyValue = root;
@@ -413,7 +413,7 @@ function validateSchema(deps: HookRulesDeps, value: V, definition: PyDict, root:
   return errors;
 }
 
-/** Komunikat błędu wyrażenia regularnego albo null. */
+/** Funkcja dotyczy: komunikat błędu wyrażenia regularnego albo null. */
 function regexProblem(deps: HookRulesDeps, text: V): string | null {
   try {
     pythonRegex(pyStr(text));
@@ -442,7 +442,7 @@ function programsManifest(deps: HookRulesDeps): Set<string> {
 }
 
 /**
- * Zdarzenia z hookiem `danaco-work-hook` w polityce zarządzanej serwera i ich najkrótszy limit;
+ * Funkcja dotyczy: zdarzenia z hookiem `danaco-work-hook` w polityce zarządzanej serwera i ich najkrótszy limit;
  * null, gdy pliku brak.
  */
 function registrations(deps: HookRulesDeps): Record<string, number> | null {
@@ -549,7 +549,7 @@ interface ValidationResult {
   protected: { events: number; blocked: number };
 }
 
-/** Pełna walidacja dokumentu reguł: schemat, reguły spoza schematu i test zdarzeń chronionych. */
+/** Funkcja dotyczy: pełna walidacja dokumentu reguł: schemat, reguły spoza schematu i test zdarzeń chronionych. */
 function validate(deps: HookRulesDeps, document: V): ValidationResult {
   const errors: PyDict[] = [];
   const warnings: string[] = [];
@@ -622,7 +622,7 @@ function validate(deps: HookRulesDeps, document: V): ValidationResult {
   return { ok: errors.length === 0, errors, warnings, protected: { events: EVENTS_PROTECTED.length, blocked } };
 }
 
-/** Dane zdarzenia potrzebne regułom, liczone raz na zdarzenie. */
+/** Klasa dotyczy: dane zdarzenia potrzebne regułom, liczone raz na zdarzenie. */
 class Facts {
   readonly deps: HookRulesDeps;
   readonly event: PyDict;
@@ -907,7 +907,7 @@ function evaluateScope(deps: HookRulesDeps, scope: PyDict, facts: Facts): [boole
 }
 
 /**
- * Dopasowanie reguły do zdarzenia: zdarzenie, narzędzie, zakres, wzorzec i warunki (bez zwolnień
+ * Funkcja dotyczy: dopasowanie reguły do zdarzenia: zdarzenie, narzędzie, zakres, wzorzec i warunki (bez zwolnień
  * i trybu).
  */
 function matchRule(deps: HookRulesDeps, rule: PyDict, facts: Facts, options: { explain?: boolean; skipNarrowing?: boolean } = {}): [boolean, Reason[], string[]] {

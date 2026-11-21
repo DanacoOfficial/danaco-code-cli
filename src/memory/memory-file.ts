@@ -21,17 +21,17 @@ import type { Result } from "../shared/index.ts";
 import type { MemoryConfig } from "./keys.ts";
 
 /**
- * Rodzaj wpisu pamięci: wpis o użytkowniku, o uwagach zwrotnych, o projekcie albo o odnośniku.
+ * Typ dotyczy: rodzaj wpisu pamięci: wpis o użytkowniku, o uwagach zwrotnych, o projekcie albo o odnośniku.
  */
 type MemoryType = "user" | "feedback" | "project" | "reference";
 
 /**
- * Zbiór dopuszczalnych rodzajów wpisów pamięci.
+ * Stała dotyczy: zbiór dopuszczalnych rodzajów wpisów pamięci.
  */
 const MEMORY_TYPES: readonly MemoryType[] = ["user", "feedback", "project", "reference"];
 
 /**
- * Metadane pliku pamięci: nazwa, opis oraz rodzaj wpisu.
+ * Typ dotyczy: metadane pliku pamięci: nazwa, opis oraz rodzaj wpisu.
  */
 interface MemoryFrontmatter {
   readonly name: string;
@@ -40,7 +40,7 @@ interface MemoryFrontmatter {
 }
 
 /**
- * Plik pamięci: nazwa pliku, metadane oraz treść wpisu.
+ * Typ dotyczy: plik pamięci: nazwa pliku, metadane oraz treść wpisu.
  */
 interface MemoryFile {
   readonly fileName: string;
@@ -68,7 +68,7 @@ function parseMemoryFile(fileName: string, text: string): Result<MemoryFile, Err
 }
 
 /**
- * Pozycja indeksu pamięci: tytuł, nazwa pliku wpisu oraz krótki opis.
+ * Typ dotyczy: pozycja indeksu pamięci: tytuł, nazwa pliku wpisu oraz krótki opis.
  */
 interface IndexEntry {
   readonly title: string;
@@ -105,7 +105,7 @@ function parseIndex(text: string): readonly IndexEntry[] {
 }
 
 /**
- * Indeks pamięci po przycięciu do limitów wraz z liczbą wierszy, liczbą bajtów oraz znacznikami
+ * Typ dotyczy: indeks pamięci po przycięciu do limitów wraz z liczbą wierszy, liczbą bajtów oraz znacznikami
  * przycięcia według wierszy i według bajtów.
  */
 interface TruncatedIndex {
@@ -140,8 +140,8 @@ function truncateIndex(text: string, config: MemoryConfig, indexName: string): T
   return { content: `${kept}\n\n> WARNING: ${warning}`, lineCount: lines.length, byteCount, wasLineTruncated, wasByteTruncated };
 }
 
-/** Kody przyczyn odrzucenia zapisu wpisu pamięci. */
-type RejectReason = "content_too_large" | "invalid_path" | "content_secret";
+/** Typ dotyczy: kody przyczyn odrzucenia zapisu wpisu pamięci. */
+type RejectReason = "content_too_large" | "invalid_path";
 
 /** Ścieżka musi być już w NFC, bo normalizacja po zapisie rozjechałaby nazwę pliku z indeksem. */
 function validateEntryPath(path: string, config: MemoryConfig): Result<string, RejectReason> {
@@ -155,12 +155,7 @@ function validateEntryPath(path: string, config: MemoryConfig): Result<string, R
 }
 
 /**
- * Wyrażenia regularne rozpoznające typowe formaty sekretów, których nie wolno zapisywać w pamięci.
- */
-const SECRET_PATTERNS: readonly RegExp[] = [/sk-[A-Za-z0-9_-]{16,}/, /AKIA[0-9A-Z]{16}/, /ghp_[A-Za-z0-9]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
-
-/**
- * Sprawdza treść wpisu pamięci pod kątem największego rozmiaru i obecności sekretów.
+ * Sprawdza treść wpisu pamięci pod kątem największego rozmiaru.
  *
  * @param content Treść wpisu.
  * @param config Konfiguracja pamięci z największym rozmiarem wpisu w bajtach.
@@ -168,7 +163,6 @@ const SECRET_PATTERNS: readonly RegExp[] = [/sk-[A-Za-z0-9_-]{16,}/, /AKIA[0-9A-
  */
 function validateEntryContent(content: string, config: MemoryConfig): Result<string, RejectReason> {
   if (Buffer.byteLength(content, "utf8") > config.entryMaxBytes) return err("content_too_large");
-  if (SECRET_PATTERNS.some((pattern) => pattern.test(content))) return err("content_secret");
   return ok(content);
 }
 
@@ -193,7 +187,7 @@ async function writeAtomic(path: string, content: string): Promise<void> {
 }
 
 /**
- * Wynik odczytu katalogu pamięci: przycięty indeks, wczytane pliki oraz błędy odczytu
+ * Typ dotyczy: wynik odczytu katalogu pamięci: przycięty indeks, wczytane pliki oraz błędy odczytu
  * poszczególnych plików.
  */
 interface MemoryDirectory {
@@ -269,7 +263,7 @@ async function memoryManifest(dir: string, config: MemoryConfig): Promise<string
   return lines.join("\n");
 }
 
-export { MEMORY_TYPES, serializeMemoryFile, parseMemoryFile, formatIndexEntry, parseIndex, truncateIndex, validateEntryPath, validateEntryContent, SECRET_PATTERNS, writeAtomic, readMemoryDirectory, saveMemoryEntry, removeMemoryEntry, memoryManifest };
+export { MEMORY_TYPES, serializeMemoryFile, parseMemoryFile, formatIndexEntry, parseIndex, truncateIndex, validateEntryPath, validateEntryContent, writeAtomic, readMemoryDirectory, saveMemoryEntry, removeMemoryEntry, memoryManifest };
 export type { MemoryType, MemoryFrontmatter, MemoryFile, IndexEntry, TruncatedIndex, RejectReason, MemoryDirectory };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

@@ -75,7 +75,7 @@ async function fetchRender(call: Call, render: RenderRequest & { mode: "fetch" }
   }
 }
 
-/** Render finalny poza gniazdem: dokładnie jeden tryb — zlecenie, wykaz, anulowanie albo odbiór. */
+/** Funkcja dotyczy: render finalny poza gniazdem: dokładnie jeden tryb — zlecenie, wykaz, anulowanie albo odbiór. */
 async function toolRender(call: Call): Promise<ToolResult> {
   const path = textOf(call.input, "path");
   const cancel = textOf(call.input, "cancel_id");
@@ -104,7 +104,7 @@ function sheetImage(call: Call): string {
   return target === "" ? sessionImagePath(call, "arkusz") : serverPath(call.context, "write", target, "target");
 }
 
-/** Bieżący arkusz podglądu: domyślnie sam stan; obraz PNG przy `target`, `attach=true` albo `diff_since`. */
+/** Funkcja dotyczy: bieżący arkusz podglądu: domyślnie sam stan; obraz PNG przy `target`, `attach=true` albo `diff_since`. */
 async function toolSheet(call: Call): Promise<ToolResult> {
   const image = sheetImage(call);
   const reference = image === "" ? "" : referencePath(call);
@@ -119,7 +119,7 @@ async function toolSheet(call: Call): Promise<ToolResult> {
   return { text: head + "\n" + described.text, data: { response, ...(isRecord(described.data) ? described.data : {}) }, ...(described.isError === true ? { isError: true } : {}) };
 }
 
-/** Tunel i adres podglądu sandboxa w dwóch wierszach. */
+/** Funkcja dotyczy: tunel i adres podglądu sandboxa w dwóch wierszach. */
 async function toolPreview(call: Call): Promise<ToolResult> {
   const result = await dispatch(call, { op: "preview" }, call.settings.numbers.SHORT_TIMEOUT_S);
   const response = result.code === 0 ? parseJson(result.stdout) : undefined;

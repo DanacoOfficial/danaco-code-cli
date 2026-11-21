@@ -52,7 +52,7 @@ import {
 } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
-/** Grupa WORK: katalog stanu, dziennik diagnostyczny, blokady startowe i podkatalog stanu. */
+/** Stała dotyczy: grupa WORK: katalog stanu, dziennik diagnostyczny, blokady startowe i podkatalog stanu. */
 const WORK = defineGroup("WORK", {
   STATE: { kind: "optional" },
   DEBUG: { kind: "optional" },
@@ -65,7 +65,7 @@ const PLUGIN = defineGroup("PLUGIN", {
   DATA: { kind: "optional" },
 });
 
-/** Grupa MCP: katalog serwerów MCP; bez wartości ścieżka liczona z nazwy hosta. */
+/** Stała dotyczy: grupa MCP: katalog serwerów MCP; bez wartości ścieżka liczona z nazwy hosta. */
 const MCP = defineGroup("MCP", {
   DIRECTORY: { kind: "optional" },
 });
@@ -75,24 +75,24 @@ const STOP_HOOK = defineGroup("STOP_HOOK", {
   BLOCK_CAP: { kind: "optional" },
 });
 
-/** Źródło losowych bajtów (klucz HMAC i nazwy plików tymczasowych). */
+/** Typ dotyczy: źródło losowych bajtów (klucz HMAC i nazwy plików tymczasowych). */
 type RandomBytes = (length: number) => Uint8Array;
 
 /**
- * Ustawienia konta (opcjonalny `account_variables`): blokady startowe i nazwy blokad na klucze.
+ * Typ dotyczy: ustawienia konta (opcjonalny `account_variables`): blokady startowe i nazwy blokad na klucze.
  */
 interface AccountVariables {
   locksStartupAccounts(): readonly string[] | null;
   lockKeys(names: readonly string[]): readonly string[];
 }
 
-/** Tryb czatu (`chat_silence`): sygnał po zapisie stanu i wiersz trybu czatu w tabeli stanu. */
+/** Typ dotyczy: tryb czatu (`chat_silence`): sygnał po zapisie stanu i wiersz trybu czatu w tabeli stanu. */
 interface ChatSilence {
   publishGate(state: PyDict): void;
   statusLine(state: PyDict): string;
 }
 
-/** Zależności modułu stanu: komunikaty, zegar, losowość, środowisko i moduły opcjonalne. */
+/** Typ dotyczy: zależności modułu stanu: komunikaty, zegar, losowość, środowisko i moduły opcjonalne. */
 interface StateDeps {
   readonly messages: HookMessages;
   readonly clock: Clock;
@@ -104,7 +104,7 @@ interface StateDeps {
   readonly lock?: FileLock;
 }
 
-/** Blokady przełączane parami poleceń: klucz stanu i opis techniczny. */
+/** Stała dotyczy: blokady przełączane parami poleceń: klucz stanu i opis techniczny. */
 const LOCKS: Readonly<Record<string, string>> = {
   bash: "Bash",
   python: "Python",
@@ -122,10 +122,10 @@ const LOCKS: Readonly<Record<string, string>> = {
   produkcja: "produkcja",
 };
 
-/** Klucze blokad w kolejności definicji. */
+/** Stała dotyczy: klucze blokad w kolejności definicji. */
 const LOCK_KEYS: readonly string[] = Object.keys(LOCKS);
 
-/** Temat blokady i odpowiadający mu klucz stanu. */
+/** Stała dotyczy: temat blokady i odpowiadający mu klucz stanu. */
 const TEMATY: Readonly<Record<string, string>> = {
   bash: "bash",
   python: "python",
@@ -161,7 +161,7 @@ const NAMES_COMMANDS: Readonly<Record<string, string>> = {
   produkcja: "danaco-production",
 };
 
-/** Przedrostek rdzenia poleceń podagentów. */
+/** Stała dotyczy: przedrostek rdzenia poleceń podagentów. */
 const PREFIX_SUBAGENTS = "danaco-subagent-";
 
 /** Rdzeń agenta głównego na rdzeń podagentów; `danaco-subagent` daje `danaco-subagent-nested`. */
@@ -174,10 +174,10 @@ function agentCore(core: string): string {
 /** Rozmiar dziennika, po którego przekroczeniu bieżący plik przechodzi do `.1`. */
 const LOG_LIMIT = 5 * 1024 * 1024;
 
-/** Domyślny limit kolejnych blokad hooka Stop stosowany przez klienta. */
+/** Stała dotyczy: domyślny limit kolejnych blokad hooka Stop stosowany przez klienta. */
 const CLIENT_LOCKS_LIMIT = 8;
 
-/** Domyślny czas ważności zgody na starty agentów w tle ponad limit, w minutach. */
+/** Stała dotyczy: domyślny czas ważności zgody na starty agentów w tle ponad limit, w minutach. */
 const APPROVAL_DEFAULT_MINUTES = 15;
 
 /** Standard blokad startowych serwera, gdy ustawienia nie podają własnego. */
@@ -186,23 +186,23 @@ const STANDARD_STARTUP: readonly string[] = ["sleep", "kopie", "masowe", "sudo"]
 /** Blokady wymuszone per konto (obecnie żadne konto nie ma wymuszeń). */
 const ALWAYS_LOCKED_PER_ACCOUNT: Readonly<Record<string, readonly string[]>> = {};
 
-/** Blokady wymuszone dla konta spoza listy (obecnie żadne). */
+/** Stała dotyczy: blokady wymuszone dla konta spoza listy (obecnie żadne). */
 const ALWAYS_LOCKED: readonly string[] = [];
 
-/** Nazwa stanu sesji bez identyfikatora. */
+/** Stała dotyczy: nazwa stanu sesji bez identyfikatora. */
 const NO_SESSION = "bez-sesji";
 
-/** Pierwsze `count` punktów kodowych tekstu, jak wycinek tekst[:n] Pythona. */
+/** Funkcja dotyczy: pierwsze `count` punktów kodowych tekstu, jak wycinek tekst[:n] Pythona. */
 function headCodePoints(text: string, count: number): string {
   return Array.from(text).slice(0, count).join("");
 }
 
-/** Liczba dwucyfrowa z zerem wiodącym. */
+/** Funkcja dotyczy: liczba dwucyfrowa z zerem wiodącym. */
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-/** Czas lokalny ISO co do sekundy z przesunięciem strefy (jak isoformat timespec="seconds"). */
+/** Funkcja dotyczy: czas lokalny ISO co do sekundy z przesunięciem strefy (jak isoformat timespec="seconds"). */
 function teraz(clock: Clock): string {
   const date = new Date(Math.floor(clock.now() / 1000) * 1000);
   const offset = -date.getTimezoneOffset();
@@ -212,12 +212,12 @@ function teraz(clock: Clock): string {
   return `${day}T${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}${zone}`;
 }
 
-/** Wzorzec zapisu ISO przyjmowanego przez datetime.fromisoformat. */
+/** Stała dotyczy: wzorzec zapisu ISO przyjmowanego przez datetime.fromisoformat. */
 const ISO_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})(?:[\s\S](\d{2})(?::(\d{2})(?::(\d{2})(?:[.,](\d{1,6}))?)?)?(Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)?)?$/;
 
 /**
- * Sekundy epoki z ISO (jak fromisoformat().timestamp()); bez strefy lokalnie; null, gdy nie data.
+ * Funkcja dotyczy: sekundy epoki z ISO (jak fromisoformat().timestamp()); bez strefy lokalnie; null, gdy nie data.
  */
 function timeIso(value: unknown): number | null {
   const match = ISO_PATTERN.exec(pyStr(value));
@@ -244,7 +244,7 @@ function timeIso(value: unknown): number | null {
 }
 
 /**
- * Katalog serwerów MCP: zmienna DANACO_MCP_DIRECTORY albo podkatalog agentów korzenia katalogu
+ * Funkcja dotyczy: katalog serwerów MCP: zmienna DANACO_MCP_DIRECTORY albo podkatalog agentów korzenia katalogu
  * programów (`DANACO_PROGRAMS_ROOT`). Nazwa hosta nie bierze udziału w wyznaczeniu ścieżki.
  */
 function agentsDirectory(env: EnvSource, _hostname = ""): string {
@@ -263,7 +263,7 @@ function diagnostic(description: string, env: EnvSource, clock: Clock, pid: numb
 }
 
 /**
- * Liczba całkowita jak int() dla napisu (znak, podkreślenia między cyframi); null przy błędzie.
+ * Funkcja dotyczy: liczba całkowita jak int() dla napisu (znak, podkreślenia między cyframi); null przy błędzie.
  */
 function pythonInt(text: string): number | null {
   const stripped = pythonStrip(text);
@@ -280,7 +280,7 @@ function clientLocksLimit(env: EnvSource): number | null {
 }
 
 /**
- * Katalog stanu: DANACO_WORK_STATE, podkatalog danych pluginu albo katalog zapasowy; realpath.
+ * Funkcja dotyczy: katalog stanu: DANACO_WORK_STATE, podkatalog danych pluginu albo katalog zapasowy; realpath.
  */
 function stateDir(env: EnvSource, fallbackDirectory: string): string {
   const work = readGroup(WORK, env);
@@ -291,7 +291,7 @@ function stateDir(env: EnvSource, fallbackDirectory: string): string {
 }
 
 /**
- * Bezpieczna nazwa sesji: znaki spoza [A-Za-z0-9_.-] na `_`, do 120 znaków, bez kropek skrajnych.
+ * Funkcja dotyczy: bezpieczna nazwa sesji: znaki spoza [A-Za-z0-9_.-] na `_`, do 120 znaków, bez kropek skrajnych.
  */
 function safeSession(session: unknown): string {
   const text = session === null || session === undefined || session === false || session === "" ? "" : pyStr(session);
@@ -335,7 +335,7 @@ function emptyTeam(): PyDict {
   return { active: false, id: null, since: null, budget_usd: null, stopped_at: null, refreshed_at: new PythonFloat(0) };
 }
 
-/** Licznik kosztu z transkryptu: sumy, przesunięcia odczytu i identyfikatory odpowiedzi. */
+/** Funkcja dotyczy: licznik kosztu z transkryptu: sumy, przesunięcia odczytu i identyfikatory odpowiedzi. */
 function emptyCost(): PyDict {
   return { usd: new PythonFloat(0), tokens: 0, turns: 0, offsets: {}, ids: {}, by_model: {} };
 }
@@ -394,7 +394,7 @@ function uzupelnijRekurencyjnie(state: PyDict, wzor: PyDict): void {
   }
 }
 
-/** Błąd odpowiadający AttributeError Pythona (wywołanie metody słownika na innym typie). */
+/** Klasa dotyczy: błąd odpowiadający AttributeError Pythona (wywołanie metody słownika na innym typie). */
 class AttributeFailure extends Error {
   constructor(message: string) {
     super(message);
@@ -415,7 +415,7 @@ function setDefault(target: unknown, key: string, value: PyValue): PyValue {
   return dict[key] as PyValue;
 }
 
-/** Blokady wymuszone dla konta sesji (pusty zestaw dla kont spoza listy). */
+/** Funkcja dotyczy: blokady wymuszone dla konta sesji (pusty zestaw dla kont spoza listy). */
 function alwaysLockedForAccount(account: string | undefined): readonly string[] {
   return ALWAYS_LOCKED_PER_ACCOUNT[account ?? ""] ?? ALWAYS_LOCKED;
 }
@@ -433,7 +433,7 @@ function locksStartupAccounts(deps: Pick<StateDeps, "env" | "accounts">): readon
   }
 }
 
-/** Klucze stanu z nazw blokad; bez modułu ustawień konta tylko nazwy będące kluczami stanu. */
+/** Funkcja dotyczy: klucze stanu z nazw blokad; bez modułu ustawień konta tylko nazwy będące kluczami stanu. */
 function lockKeys(names: readonly string[], deps: Pick<StateDeps, "accounts">): readonly string[] {
   const fallback = (): readonly string[] =>
     names.map((name) => pythonStrip(name)).filter((name) => Object.hasOwn(LOCKS, name));
@@ -457,7 +457,7 @@ function startupLocks(deps: Pick<StateDeps, "env" | "accounts" | "account">): st
   return [...keys, ...alwaysLockedForAccount(deps.account).filter((key) => !keys.includes(key))];
 }
 
-/** Stan nowej sesji: blokady ze standardu serwera i blokady wymuszone dla konta sesji. */
+/** Funkcja dotyczy: stan nowej sesji: blokady ze standardu serwera i blokady wymuszone dla konta sesji. */
 function newState(session: string, deps: Pick<StateDeps, "env" | "accounts" | "account">): PyDict {
   const state = empty(session);
   const accounts = locksStartupAccounts(deps);
@@ -480,13 +480,13 @@ function bezpieczny(session: string, clock: Clock): PyDict {
   return state;
 }
 
-/** Wynik przeglądu dziennika: ostatnia zweryfikowana i ostatnia odczytywalna migawka sesji. */
+/** Typ dotyczy: wynik przeglądu dziennika: ostatnia zweryfikowana i ostatnia odczytywalna migawka sesji. */
 interface LogScan {
   readonly verified: PyDict | null;
   readonly any: PyDict | null;
 }
 
-/** Stan jednej instalacji: plik klucza, katalog sesji, dziennik i plik blokady. */
+/** Klasa dotyczy: stan jednej instalacji: plik klucza, katalog sesji, dziennik i plik blokady. */
 class Store {
   readonly katalog: string;
   readonly sesje: string;
@@ -510,7 +510,7 @@ class Store {
     }
   }
 
-  /** Losowy napis szesnastkowy o podanej liczbie bajtów (jak secrets.token_hex). */
+  /** Metoda dotyczy: losowy napis szesnastkowy o podanej liczbie bajtów (jak secrets.token_hex). */
   #tokenHex(length: number): string {
     return Buffer.from(this.#deps.randomBytes(length)).toString("hex");
   }
@@ -527,7 +527,7 @@ class Store {
     return key.length >= 32 ? key : null;
   }
 
-  /** Klucz HMAC: przy pierwszym użyciu zakładany atomowo dowiązaniem, obcięty podmieniany. */
+  /** Metoda dotyczy: klucz HMAC: przy pierwszym użyciu zakładany atomowo dowiązaniem, obcięty podmieniany. */
   key(): Buffer {
     const path = join(this.katalog, "klucz");
     const existing = Store.readKey(path);
@@ -555,7 +555,7 @@ class Store {
     return key;
   }
 
-  /** Podpis HMAC-SHA256 wartości zapisanej jak json.dumps(sort_keys=True, ensure_ascii=False). */
+  /** Metoda dotyczy: podpis HMAC-SHA256 wartości zapisanej jak json.dumps(sort_keys=True, ensure_ascii=False). */
   signature(data: PyValue | undefined): string {
     const content = Buffer.from(pythonDumps(data, true, false), "utf8");
     return createHmac("sha256", this.key()).update(content).digest("hex");
@@ -579,13 +579,13 @@ class Store {
     return (this.#deps.lock ?? flockFileLock).exclusive(join(this.katalog, "blokada"), action);
   }
 
-  /** Ścieżka pliku stanu sesji. */
+  /** Metoda dotyczy: ścieżka pliku stanu sesji. */
   file(session: string): string {
     return join(this.sesje, safeSession(session) + ".json");
   }
 
   /**
-   * Odczyt stanu: podpisany plik, inaczej migawka dziennika, inaczej stan bezpieczny lub nowy.
+   * Metoda dotyczy: odczyt stanu: podpisany plik, inaczej migawka dziennika, inaczej stan bezpieczny lub nowy.
    */
   load(session: string): PyDict {
     const name = safeSession(session);
@@ -628,7 +628,7 @@ class Store {
   }
 
   /**
-   * Ostatnia zweryfikowana i ostatnia odczytywalna migawka stanu sesji z dziennika (`.1`,
+   * Metoda dotyczy: ostatnia zweryfikowana i ostatnia odczytywalna migawka stanu sesji z dziennika (`.1`,
    * bieżący).
    */
   scanLog(session: string): LogScan {
@@ -688,7 +688,7 @@ class Store {
     return state;
   }
 
-  /** Zapis atomowy pliku stanu sesji z podpisem (plik tymczasowy 0600 i podmiana). */
+  /** Metoda dotyczy: zapis atomowy pliku stanu sesji z podpisem (plik tymczasowy 0600 i podmiana). */
   writeFile(state: PyDict): void {
     this.#prepare();
     const path = this.file(String(state["sesja"]));
@@ -710,7 +710,7 @@ class Store {
   }
 
   /**
-   * Zapis stanu z czasem zmiany; sygnał trybu czatu; z wpisem także dziennik z podpisaną migawką.
+   * Metoda dotyczy: zapis stanu z czasem zmiany; sygnał trybu czatu; z wpisem także dziennik z podpisaną migawką.
    */
   save(state: PyDict, entry?: PyDict | null): void {
     state["zmieniono"] = teraz(this.#deps.clock);
@@ -756,7 +756,7 @@ function removeQuietly(path: string): void {
   }
 }
 
-/** Dekodowanie UTF-8 w trybie ścisłym (błąd jak UnicodeDecodeError Pythona). */
+/** Funkcja dotyczy: dekodowanie UTF-8 w trybie ścisłym (błąd jak UnicodeDecodeError Pythona). */
 function decodeUtf8(bytes: Uint8Array): string {
   return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
 }
@@ -808,7 +808,7 @@ function orDict(value: PyValue | undefined, fallback: PyDict): PyDict {
 }
 
 /**
- * Stan trybów podagenta: blokady z wyjątków albo sesji głównej, praca z ustawień, budżet wspólny.
+ * Funkcja dotyczy: stan trybów podagenta: blokady z wyjątków albo sesji głównej, praca z ustawień, budżet wspólny.
  */
 function agentState(state: PyDict): PyDict {
   const agenci = orDict(state["agenci"], emptyAgents());
@@ -831,7 +831,7 @@ function agentState(state: PyDict): PyDict {
 }
 
 /**
- * Zgoda na `count` startów ponad limit, ważna `minutes` minut od `nowSeconds`; termin jako float.
+ * Funkcja dotyczy: zgoda na `count` startów ponad limit, ważna `minutes` minut od `nowSeconds`; termin jako float.
  */
 function grantApproval(state: PyDict, count: number, nowSeconds: number, minutes: number = APPROVAL_DEFAULT_MINUTES): PyDict {
   const approval: PyDict = { pozostalo: Math.trunc(count), do: pyFloat(nowSeconds + minutes * 60) };
@@ -878,7 +878,7 @@ function consumeApproval(state: PyDict, nowSeconds: number): number | null {
 }
 
 /**
- * Ustawienia podagentów do zmiany przez Danaco Official; przy pierwszej zmianie kopia bieżących.
+ * Funkcja dotyczy: ustawienia podagentów do zmiany przez Danaco Official; przy pierwszej zmianie kopia bieżących.
  */
 function setAgents(state: PyDict): PyDict {
   const agenci = state["agenci"] as PyDict;
@@ -891,7 +891,7 @@ function setAgents(state: PyDict): PyDict {
   return agenci;
 }
 
-/** Wyjątek `/danaco-subagent-*` dla jednego trybu (klucz blokady albo `czytanie`). */
+/** Funkcja dotyczy: wyjątek `/danaco-subagent-*` dla jednego trybu (klucz blokady albo `czytanie`). */
 function overrideAgents(state: PyDict, key: string, value: boolean): void {
   const agenci = setAgents(state);
   setKey(agenci["nadpisane"] as PyDict, key, Boolean(value));
@@ -909,14 +909,14 @@ function removeOverridesAgents(state: PyDict, keys: readonly string[]): void {
   setKey(dict, "nadpisane", overrides);
 }
 
-/** Nazwy aktywnych ograniczeń: tryb pracy i włączone blokady. */
+/** Funkcja dotyczy: nazwy aktywnych ograniczeń: tryb pracy i włączone blokady. */
 function active(state: PyDict): string[] {
   const result = pyTruthy((state["praca"] as PyDict)["wlaczona"]) ? ["praca"] : [];
   const locks = Object.entries(state["blokady"] as PyDict).filter(([, value]) => pyTruthy(value));
   return [...result, ...locks.map(([key]) => key)];
 }
 
-/** Tekst komunikatu z wartościami w postaci str() Pythona. */
+/** Funkcja dotyczy: tekst komunikatu z wartościami w postaci str() Pythona. */
 function message(messages: HookMessages, key: string, values: Readonly<Record<string, unknown>> = {}): string {
   const converted: MessageValues = {};
   for (const [name, value] of Object.entries(values)) {
@@ -925,7 +925,7 @@ function message(messages: HookMessages, key: string, values: Readonly<Record<st
   return messages.text(key, converted);
 }
 
-/** Wiersze tabeli blokad agenta głównego albo podagentów z poleceniami włączenia i wyłączenia. */
+/** Funkcja dotyczy: wiersze tabeli blokad agenta głównego albo podagentów z poleceniami włączenia i wyłączenia. */
 function locksRows(messages: HookMessages, locks: PyDict, workEnabled: boolean, agent: boolean): string[] {
   const rows: string[] = [];
   const topicOfKey: Record<string, string> = {};
@@ -945,7 +945,7 @@ function locksRows(messages: HookMessages, locks: PyDict, workEnabled: boolean, 
   return rows;
 }
 
-/** Wiersze zakresu zapisu i budżetu pracy dla tabeli stanu. */
+/** Funkcja dotyczy: wiersze zakresu zapisu i budżetu pracy dla tabeli stanu. */
 function rowsBoundaries(messages: HookMessages, state: PyDict): string[] {
   const scope = orDict(state["scope"], emptyScope());
   const limit = orDict(state["limit"], emptyLimit());
@@ -964,10 +964,10 @@ function rowsBoundaries(messages: HookMessages, state: PyDict): string[] {
   return rows;
 }
 
-/** Zależności tabel stanu: komunikaty, środowisko i moduł trybu czatu. */
+/** Typ dotyczy: zależności tabel stanu: komunikaty, środowisko i moduł trybu czatu. */
 type DescriptionDeps = Pick<StateDeps, "messages" | "env" | "chatSilence">;
 
-/** Tabela stanu agenta głównego dla Danaco Official i dla modelu po kompakcji. */
+/** Funkcja dotyczy: tabela stanu agenta głównego dla Danaco Official i dla modelu po kompakcji. */
 function stateDescription(state: PyDict, deps: DescriptionDeps): string {
   const messages = deps.messages;
   const work = state["praca"] as PyDict;
@@ -990,7 +990,7 @@ function stateDescription(state: PyDict, deps: DescriptionDeps): string {
   return [...rows, ...rowsBoundaries(messages, state)].join("\n");
 }
 
-/** Tabela trybów podagentów i agentów w tle. */
+/** Funkcja dotyczy: tabela trybów podagentów i agentów w tle. */
 function agentsDescription(state: PyDict, messages: HookMessages): string {
   const agenci = orDict(state["agenci"], emptyAgents());
   const effective = agentState(state);
@@ -1003,7 +1003,7 @@ function agentsDescription(state: PyDict, messages: HookMessages): string {
   return [...rows, ...locksRows(messages, effective["blokady"] as PyDict, pyTruthy(work["wlaczona"]), true)].join("\n");
 }
 
-/** Oba zestawy trybów (agent główny i podagenci) oraz wiersze nadzorcy i debugera. */
+/** Funkcja dotyczy: oba zestawy trybów (agent główny i podagenci) oraz wiersze nadzorcy i debugera. */
 function descriptionWhole(state: PyDict, deps: DescriptionDeps): string {
   const messages = deps.messages;
   const supervision = orDict(state["nadzor"], {});
@@ -1023,7 +1023,7 @@ function descriptionWhole(state: PyDict, deps: DescriptionDeps): string {
   return stateDescription(state, deps) + "\n\n" + agentsDescription(state, messages) + "\n\n" + row + "\n" + debuggerRow;
 }
 
-/** Pole tekstowe sformatowane jak `{wartość:18}` Pythona (napisy do lewej, liczby do prawej). */
+/** Funkcja dotyczy: pole tekstowe sformatowane jak `{wartość:18}` Pythona (napisy do lewej, liczby do prawej). */
 function formatWidth(value: unknown, width: number): string {
   if (typeof value === "string") return value + " ".repeat(Math.max(0, width - Array.from(value).length));
   if (typeof value === "number" || value instanceof PythonFloat || typeof value === "boolean") {

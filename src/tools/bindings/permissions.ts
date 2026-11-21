@@ -36,7 +36,7 @@ const PATHS_FIELD = "paths";
 
 type AuditWriter = (event: Record<string, unknown>) => void;
 
-/** Stan uprawnień sesji narzędzi: prośby czekające na Operatora i kontekst bramki z ostatniej prośby zadania. */
+/** Typ dotyczy: stan uprawnień sesji narzędzi: prośby czekające na Operatora i kontekst bramki z ostatniej prośby zadania. */
 interface PermissionSession {
   ledger: ConsentLedger;
   gate: GateContext | undefined;
@@ -44,7 +44,7 @@ interface PermissionSession {
 
 const sessions = new Map<string, PermissionSession>();
 
-/** Prośby zadań w tle sesji czekające na decyzję Operatora. */
+/** Funkcja dotyczy: prośby zadań w tle sesji czekające na decyzję Operatora. */
 function pendingConsents(sessionDir: string): ConsentEntry[] {
   return sessions.get(sessionDir)?.ledger.pending() ?? [];
 }

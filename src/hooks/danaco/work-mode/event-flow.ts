@@ -70,7 +70,7 @@ async function writeCostReport(ctx: EventContext, event: PyDict, session: string
   }
 }
 
-/** `/team-agents-list`, `/team-agents-preview <nr>` i `/team-agents-write <nr> <treść>`: tekst dla Danaco Official bez kończenia tury. */
+/** Funkcja obsługuje polecenia `/team-agents-list`, `/team-agents-preview <nr>` i `/team-agents-write <nr> <treść>` i zwraca tekst dla Danaco Official bez kończenia tury. */
 async function backgroundAgentsView(ctx: EventContext, session: string, action: string, argument: string): Promise<string> {
   const agents = ctx.deps.ports.backgroundAgents();
   if (agents === null) return route(ctx, "work_mode.event.agents_unavailable");
@@ -135,7 +135,7 @@ function stopContext(ctx: EventContext, event: PyDict): number | null {
   return 0;
 }
 
-/** Kontekst wykonawców poleceń widoków grup SESSION, TRACKER, GATE i RESOURCES. */
+/** Funkcja dotyczy: kontekst wykonawców poleceń widoków grup SESSION, TRACKER, GATE i RESOURCES. */
 function execContext(ctx: EventContext, event: PyDict, session: string, store: PromptStore, state: PyDict, command: string): ExecContext {
   const ports = ctx.deps.ports;
   const sessionId = text(event, "session_id") || session;
@@ -155,7 +155,7 @@ function execContext(ctx: EventContext, event: PyDict, session: string, store: P
   };
 }
 
-/** Wspólny krok agenta głównego przed zdarzeniem: eskalacja nadzorcy, wynik weryfikacji doraźnej i raport okresowy autopilota. */
+/** Funkcja dotyczy: wspólny krok agenta głównego przed zdarzeniem: eskalacja nadzorcy, wynik weryfikacji doraźnej i raport okresowy autopilota. */
 async function beforeEvent(ctx: EventContext, event: PyDict, mode: string): Promise<{ komunikat: string; praca_przed: boolean | null }> {
   const ports = ctx.deps.ports;
   const result: { komunikat: string; praca_przed: boolean | null } = { komunikat: "", praca_przed: null };
@@ -193,7 +193,7 @@ async function beforeEvent(ctx: EventContext, event: PyDict, mode: string): Prom
   return result;
 }
 
-/** Pomiar wykrywacza pętli bez zapisu raportu kosztu: stan po pomiarze i wynik z kontekstem, komunikatem, odmową i stopem. */
+/** Funkcja dotyczy: pomiar wykrywacza pętli bez zapisu raportu kosztu: stan po pomiarze i wynik z kontekstem, komunikatem, odmową i stopem. */
 function measureLoop(ctx: EventContext, event: PyDict, session: string, store: PromptStore, stateIn: PyDict, stop = false): [PyDict, PyDict] {
   const ports = ctx.deps.ports;
   const none: PyDict = { kontekst: "", komunikat: "", odmowa: "", stop: "" };
@@ -218,13 +218,13 @@ function measureLoop(ctx: EventContext, event: PyDict, session: string, store: P
   return [state, result];
 }
 
-/** Powód raportu kosztu przy zatrzymaniu pętli i dopisek ze ścieżką raportu do komunikatu. */
+/** Funkcja dotyczy: powód raportu kosztu przy zatrzymaniu pętli i dopisek ze ścieżką raportu do komunikatu. */
 async function loopCostReport(ctx: EventContext, event: PyDict, session: string, result: PyDict): Promise<void> {
   const path = await writeCostReport(ctx, event, session, route(ctx, "work_mode.event.cost_reason_loop", { signal: pyStr(result["stop"]).toUpperCase() }));
   if (path) result["komunikat"] = pyStr(result["komunikat"]) + route(ctx, "work_mode.event.cost_report_suffix", { path });
 }
 
-/** Wykrywacz pętli na narzędziu albo Stop agenta głównego: stan po pomiarze i wynik z kontekstem, komunikatem, odmową i stopem. */
+/** Funkcja dotyczy: wykrywacz pętli na narzędziu albo Stop agenta głównego: stan po pomiarze i wynik z kontekstem, komunikatem, odmową i stopem. */
 async function loopAtEvent(ctx: EventContext, event: PyDict, session: string, store: PromptStore, stateIn: PyDict, stop = false): Promise<[PyDict, PyDict]> {
   const [state, result] = measureLoop(ctx, event, session, store, stateIn, stop);
   if (pyTruthy(result["stop"])) await loopCostReport(ctx, event, session, result);

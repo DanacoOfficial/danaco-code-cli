@@ -145,7 +145,7 @@ forma cloud dostępna: wywołaj VmDesignStudioRender ponownie z form="cloud"
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Render trwa poza gniazdem: po zleceniu sandbox można dalej używać albo zatrzymać. Stan sprawdza się trybem `list`, a wynik odbiera trybem `fetch_id`; narzędzie nie czeka na koniec renderu.
-- Zlecenia i anulowania nie da się cofnąć; odbiór zapisuje pliki w `target_dir` po stronie klienta, bez alarmu przed nadpisaniem i bez migawki, więc `Undo` go nie obejmuje.
+- Zlecenia i anulowania nie da się cofnąć; odbiór zapisuje pliki w `target_dir` po stronie klienta, bez migawki, więc `Undo` go nie obejmuje.
 - Limit czasu jednego wywołania to 600 s (`DANACO_TOOLS_VM_RENDER_TIMEOUT_S`).
 
 ## Pułapki i typowe błędy

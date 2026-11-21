@@ -24,7 +24,7 @@ import type { Region } from "./png.ts";
 import type { PointerAction, TouchAction } from "./requests.ts";
 import { AREA, findMachine, updateCallMachine, updateState } from "./state.ts";
 
-/** Wartość `diff_since` oznaczająca poprzedni zrzut sesji maszyny. */
+/** Stała dotyczy: wartość `diff_since` oznaczająca poprzedni zrzut sesji maszyny. */
 const LAST = "last";
 
 function regionOf(input: Input): Region | null {
@@ -33,7 +33,7 @@ function regionOf(input: Input): Region | null {
   return { x: Number(region["x"] ?? 0), y: Number(region["y"] ?? 0), width: Number(region["width"] ?? 0), height: Number(region["height"] ?? 0) };
 }
 
-/** Nowa ścieżka obrazu w obszarze programu katalogu sesji. */
+/** Funkcja dotyczy: nowa ścieżka obrazu w obszarze programu katalogu sesji. */
 function sessionImagePath(call: Call, label: string): string {
   const number = updateState(call.context, (state) => {
     state.counter += 1;
@@ -107,7 +107,7 @@ function describeImage(call: Call, path: string, label: string, reference: strin
   return { text: label + ": " + path + " " + (size === null ? "?" : size.width + "x" + size.height) + " " + shortHash(final) + difference + note, data };
 }
 
-/** Zrzut ekranu maszyny do pliku w katalogu sesji albo pod wskazaną ścieżką. */
+/** Funkcja dotyczy: zrzut ekranu maszyny do pliku w katalogu sesji albo pod wskazaną ścieżką. */
 async function captureScreen(call: Call, reference = referencePath(call)): Promise<ToolResult> {
   const given = textOf(call.input, "path");
   const path = given === "" ? sessionImagePath(call, "ekran") : serverPath(call.context, "write", given, "path");
@@ -265,7 +265,7 @@ async function runVnc(call: Call, items: Input[]): Promise<ToolResult> {
   return { ...failed, text: "0/" + items.length + " akcji potwierdzonych\n" + failed.text };
 }
 
-/** Wejście na ekran: seria akcji i opcjonalny zrzut po niej w tym samym wywołaniu. */
+/** Funkcja dotyczy: wejście na ekran: seria akcji i opcjonalny zrzut po niej w tym samym wywołaniu. */
 async function toolInput(call: Call): Promise<ToolResult> {
   const raw = call.input["actions"];
   const actions = Array.isArray(raw) ? raw.map(actionOf) : [];

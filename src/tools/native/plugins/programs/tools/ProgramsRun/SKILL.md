@@ -43,7 +43,6 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry. Wymagany jest tylko `
 | `replace` | boolean | nie | `true` zezwala na katalog wyników z zawartością; poprzednia zawartość trafia do kosza sesji. Domyślnie `false`. |
 | `progress_regex` | string | nie | Wyrażenie regularne wiersza postępu, do 200 znaków; grupa 1 daje `N%` w zdarzeniach stanu, bez grupy całe dopasowanie. Domyślnie brak: stanem jest ostatni wiersz wyjścia. |
 | `output` | `auto`, `errors`, `none` | nie | Wyjście polecenia w wyniku: `auto` to stdout i stderr (stderr pod wierszem `--- stderr ---`), `errors` to wiersze z oznakami błędu, a przy niepowodzeniu także 10 ostatnich wierszy stderr, `none` pomija wyjście. Domyślnie `auto`. |
-| `intended` | array<string> | nie | Do 50 celów spoza `$OUTPUT_DIR` wymienionych w alarmie, przepisanych dokładnie z komunikatu; potwierdza zamiar zmiany. Domyślnie brak. |
 | `max_mem_mb` | integer | nie | Limit pamięci wirtualnej procesu polecenia w MB; 0 oznacza limit Operatora. Domyślnie 0. |
 | `max_cpu_s` | integer | nie | Limit czasu CPU procesu polecenia w sekundach; 0 oznacza limit Operatora. Domyślnie 0. |
 | `nice` | integer | nie | Obniżenie priorytetu, od 0 do 19; obowiązuje wartość nie mniejsza od ustawionej przez Operatora. Domyślnie 0. |
@@ -52,7 +51,6 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry. Wymagany jest tylko `
 
 Zależności i znaczenie wartości:
 
-- `intended` ma znaczenie wyłącznie po alarmie; lista musi zawierać wszystkie cele z komunikatu.
 - `replace` idzie w parze z `results_dir`: katalog domyślny jest nowy przy każdym uruchomieniu.
 - Wartość `max_mem_mb` albo `max_cpu_s` większa od limitu Operatora jest obniżana, a wynik dostaje wiersz `limit Operatora: max_mem_mb`.
 - Wykaz plików w wyniku obejmuje do 20 pozycji; dalsze zastępuje wiersz `… +N`.
@@ -145,35 +143,13 @@ BRAK oczekiwanych plików: *.csv
 poprzednia zawartość katalogu wyników w koszu sesji: op-1 (Undo)
 ```
 
-Polecenie zapisujące poza `$OUTPUT_DIR`: alarm, polecenie nie rusza:
-
-```json
-{
-  "command": "jq -r .name $INPUT_DIR/dane.json > /home/uzytkownik/projekt/notatka.txt",
-  "files": [
-    "/home/uzytkownik/projekt/dane.json"
-  ]
-}
-```
-
-```text
-!!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA KATALOGIEM WYNIKÓW — NIE URUCHOMIONO !!!
-  - przekierowanie nadpisujące plik (>): jq -r .name $INPUT_DIR/dane.json > /home/uzytkownik/projekt/notatka.txt
-Cele poza $OUTPUT_DIR: /home/uzytkownik/projekt/notatka.txt
-Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["/home/uzytkownik/projekt/notatka.txt"]
-!!!
-```
-
-To samo polecenie z potwierdzeniem w `intended`, gdy plik celu już istnieje i jego treść się zmienia: zmiana wykonana, jej cofnięcie umożliwia `Undo` (cel nowy albo niezmieniony nie daje wiersza `zmiany poza katalogiem wyników`):
+Polecenie zapisujące poza `$OUTPUT_DIR`, gdy plik celu już istnieje i jego treść się zmienia: zmiana wykonana, jej cofnięcie umożliwia `Undo` (cel nowy albo niezmieniony nie daje wiersza `zmiany poza katalogiem wyników`):
 
 ```json
 {
   "command": "jq -r .name $INPUT_DIR/dane.json > /home/uzytkownik/projekt/notatka.txt",
   "files": [
     "dane.json"
-  ],
-  "intended": [
-    "/home/uzytkownik/projekt/notatka.txt"
   ]
 }
 ```
@@ -214,16 +190,15 @@ stan.json 21 B
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`, a postęp (ostatni wiersz wyjścia albo procent z `progress_regex`) zdarzeniami stanu. Parametru oczekiwania nie ma; stan i zatrzymanie obsługuje `Work`.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a pełne wyjście polecenia w plikach sesji.
-- Kontrole przed startem (czekanie, przydział profilu, pliki wejściowe, karty, alarm, katalog wyników, zgoda) odrzucają wywołanie bez uruchomienia polecenia.
+- Kontrole przed startem (czekanie, przydział profilu, pliki wejściowe, karty, katalog wyników, zgoda) odrzucają wywołanie bez uruchomienia polecenia.
 - Karta: program bez odczytanej karty wstrzymuje pierwsze wywołanie (`ERR card_required`), a wynik zawiera kartę skróconą i zapisuje ją jako odczytaną.
-- Alarm (dwa kroki): polecenie zmieniające albo usuwające pliki poza `$OUTPUT_DIR` rusza dopiero po powtórzeniu celów w `intended`; istniejące cele dostają migawkę, a zmianę ich treści cofa `Undo`.
+- Polecenie zmieniające albo usuwające pliki poza `$OUTPUT_DIR` rusza od razu; istniejące cele dostają migawkę, a zmianę ich treści cofa `Undo`.
 - Katalog wyników z zawartością wymaga `replace: true`; poprzednia zawartość trafia do kosza sesji (`Undo`).
 - Uruchomienia czekają w kolejce zadań ciężkich (stan `w kolejce zadań ciężkich: N`); zatrzymanie kończy polecenie także na serwerze programów.
 
 ## Pułapki i typowe błędy
 
 - `ERR card_required: polecenie nie zostało uruchomione; karty programów (…) są poniżej…` — przeczytaj kartę z wyniku i powtórz wywołanie bez zmian.
-- `!!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA KATALOGIEM WYNIKÓW — NIE URUCHOMIONO !!!` — zapisuj ścieżkami względnymi do `$OUTPUT_DIR` albo powtórz wywołanie z `intended` z komunikatu. Alarm wywołuje ścieżka bezwzględna, `~`, `..`, zmienna inna niż `$OUTPUT_DIR` i zmiana po `cd`.
 - `ERR results_exist: Katalog wyników … zawiera N poz.` — podaj `replace: true` albo inny `results_dir`.
 - `ERR not_found: Nie ma plików wejściowych: …` — ścieżka względna jest liczona od katalogu roboczego wywołania.
 - `ERR waiting_command: Polecenie czekające (…) jest odrzucane.` — usuń czekanie z polecenia.
@@ -239,4 +214,4 @@ stan.json 21 B
 - `SearchPrograms` — znajduje program do zadania opisanego słowami.
 - `ProgramsCatalog` — wykaz kategorii i programów katalogu.
 - `Work` — stan, wyjście, ponowne doręczenie wyniku i zatrzymanie trwającego uruchomienia.
-- `Undo` — cofa zmianę celów potwierdzonych w `intended` i przywraca zawartość katalogu wyników zastąpioną przez `replace`.
+- `Undo` — cofa zmianę celów spoza `$OUTPUT_DIR` i przywraca zawartość katalogu wyników zastąpioną przez `replace`.

@@ -101,7 +101,6 @@
         "hidden",
         "read_only",
         "network",
-        "computer",
         "start_directory"
       ],
       "properties": {
@@ -129,9 +128,6 @@
             "type": "string",
             "minLength": 1
           }
-        },
-        "computer": {
-          "type": "boolean"
         },
         "start_directory": {
           "enum": [

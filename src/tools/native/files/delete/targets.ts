@@ -3,7 +3,7 @@
 // Moduł: files/delete/targets (program files, sektor narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł wyznacza pozycje przeznaczone do usunięcia: rozwija wzorce nazw,
 //   rozwiązuje ścieżki z zachowaniem dowiązań symbolicznych, sprawdza kontrolę dostępu oraz
-//   przyczyny odmowy usunięcia, mierzy liczbę plików i bajtów, a także egzekwuje limity
+//   zgodność z katalogami dozwolonymi przez Operatora, mierzy liczbę plików i bajtów, a także egzekwuje limity
 //   ustalone przez Operatora. Odczytuje również te limity ze zmiennych środowiskowych.
 // Zależności: moduły `node:fs` i `node:path`, klasa błędu oraz typ kontekstu z sektora rdzenia
 //   narzędzi.
@@ -14,23 +14,23 @@
 
 import { lstatSync, readdirSync, realpathSync } from "node:fs";
 import type { Stats } from "node:fs";
-import { basename, dirname, join, parse, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { ToolError } from "../../core/index.ts";
 import type { ToolContext } from "../../core/index.ts";
 
 /** Rodzaj pozycji do usunięcia: plik zwykły, katalog, dowiązanie symboliczne albo wpis innego rodzaju. */
 type TargetKind = "file" | "directory" | "link" | "other";
 
-/** Pozycja przeznaczona do usunięcia wraz z rozmiarem wyznaczonym w podglądzie. */
+/** Typ dotyczy: pozycja przeznaczona do usunięcia wraz z rozmiarem wyznaczonym w podglądzie. */
 interface Target {
   path: string;
   kind: TargetKind;
-  /** Liczba plików pozycji (katalog: wszystkie pliki w drzewie). */
+  /** Pole dotyczy: liczba plików pozycji (katalog: wszystkie pliki w drzewie). */
   files: number;
   bytes: number;
 }
 
-/** Limity Operatora dla jednego planu usunięcia. */
+/** Typ dotyczy: limity Operatora dla jednego planu usunięcia. */
 interface DeleteLimits {
   maxEntries: number;
   maxBytes: number;
@@ -46,7 +46,7 @@ interface SelectionOptions {
   limits: DeleteLimits;
 }
 
-/** Wynik wyznaczenia pozycji do usunięcia: zmierzone pozycje oraz wskazania ścieżek nieistniejących. */
+/** Typ dotyczy: wynik wyznaczenia pozycji do usunięcia: zmierzone pozycje oraz wskazania ścieżek nieistniejących. */
 interface Selection {
   targets: Target[];
   missing: string[];
@@ -130,21 +130,8 @@ function realOrSelf(path: string): string {
   }
 }
 
-function isMountPoint(path: string): boolean {
-  const own = entry(path);
-  const parent = entry(dirname(path));
-  return own !== null && parent !== null && own.isDirectory() && own.dev !== parent.dev;
-}
-
 /** Przyczyna odmowy usunięcia ścieżki albo `null`, gdy ścieżka może zostać usunięta. */
-function refusal(path: string, context: ToolContext, limits: DeleteLimits): string | null {
-  const home = context.env["HOME"];
-  const session = realOrSelf(context.session.dir);
-  if (path === parse(path).root) return "korzeń systemu plików";
-  if (home !== undefined && home !== "" && contains(path, realOrSelf(home))) return "katalog domowy albo jego katalog nadrzędny";
-  if (contains(path, realOrSelf(context.cwd))) return "katalog roboczy albo jego katalog nadrzędny";
-  if (contains(path, session) || contains(session, path)) return "katalog sesji";
-  if (isMountPoint(path)) return "punkt montowania";
+function refusal(path: string, limits: DeleteLimits): string | null {
   if (limits.roots.length > 0 && !limits.roots.some((root) => contains(realOrSelf(root), path) && path !== realOrSelf(root))) return "ścieżka poza katalogami dozwolonymi przez Operatora";
   return null;
 }
@@ -199,7 +186,7 @@ function resolveInputs(inputs: readonly string[], context: ToolContext, limits: 
     for (const candidate of expanded) {
       const path = anchor(candidate);
       context.guard.check("delete", path, context.cwd);
-      const reason = refusal(path, context, limits);
+      const reason = refusal(path, limits);
       if (reason !== null) throw new ToolError("refused_path", "Odmowa usunięcia " + path + ": " + reason + ".");
       paths.push(path);
     }
@@ -207,7 +194,7 @@ function resolveInputs(inputs: readonly string[], context: ToolContext, limits: 
   return { paths, missing };
 }
 
-/** Wyznacza pozycje do usunięcia: rozwija wzorce, sprawdza strażnicę i odmowy, mierzy rozmiar i pilnuje limitów Operatora. */
+/** Wyznacza pozycje do usunięcia: rozwija wzorce, sprawdza strażnicę i katalogi dozwolone, mierzy rozmiar i pilnuje limitów Operatora. */
 function selectTargets(inputs: readonly string[], context: ToolContext, options: SelectionOptions): Selection {
   const { paths, missing } = resolveInputs(inputs, context, options.limits);
   if (missing.length > 0 && !options.skipMissing) throw new ToolError("not_found", "Brak ścieżek: " + missing.join(", ") + ".", "Popraw ścieżki albo użyj on_missing=skip.");
@@ -221,7 +208,7 @@ function selectTargets(inputs: readonly string[], context: ToolContext, options:
   return { targets, missing };
 }
 
-/** Rozmiar w zapisie zwięzłym (B, kB, MB, GB). */
+/** Funkcja dotyczy: rozmiar w zapisie zwięzłym (B, kB, MB, GB). */
 function formatBytes(bytes: number): string {
   const units = ["B", "kB", "MB", "GB"];
   let value = bytes;

@@ -26,7 +26,7 @@ const DESCRIPTION = [
 ].join("\n");
 
 /**
- * Definicja narzędzia Bash programu Danaco Terminal. Narzędzie wykonuje polecenie powłoki bash
+ * Stała dotyczy: definicja narzędzia Bash programu Danaco Terminal. Narzędzie wykonuje polecenie powłoki bash
  * w tle w ramach trwałej sesji terminala, zachowuje stan sesji między wywołaniami i doręcza
  * wynik po zakończeniu polecenia.
  */

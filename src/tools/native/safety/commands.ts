@@ -11,14 +11,13 @@
 // modułu impact.
 
 import type { CommandDialect, CommandLine, CommandUnit, Word } from "../core/index.ts";
-import { ALARM_MARK } from "./impact.ts";
 import { analyzeCommand, hasOption, operands, optionValue } from "../core/index.ts";
 import type { AnalysisOptions, CommandAnalysis, Invocation } from "../core/index.ts";
 
-/** Rodzaj skutku polecenia na plikach: edycja, usunięcie, nadpisanie albo odrzucenie treści. */
+/** Typ dotyczy: rodzaj skutku polecenia na plikach: edycja, usunięcie, nadpisanie albo odrzucenie treści. */
 type CommandEffect = "edit" | "delete" | "overwrite" | "discard";
 
-/** Reguła polecenia o skutku edycji albo usuwania plików poza narzędziami edycji. */
+/** Typ dotyczy: reguła polecenia o skutku edycji albo usuwania plików poza narzędziami edycji. */
 interface CommandPattern {
   id: string;
   dialect: CommandDialect | "any";
@@ -30,7 +29,7 @@ interface CommandPattern {
   programs: readonly string[];
 }
 
-/** Trafienie reguły w poleceniu: identyfikator i skutek reguły, znacznik masowości, opis, fragment polecenia oraz wyznaczone cele. */
+/** Typ dotyczy: trafienie reguły w poleceniu: identyfikator i skutek reguły, znacznik masowości, opis, fragment polecenia oraz wyznaczone cele. */
 interface CommandHit {
   id: string;
   effect: CommandEffect;
@@ -38,20 +37,20 @@ interface CommandHit {
   description: string;
   /** Polecenie proste, w którym wykryto regułę. */
   fragment: string;
-  /** Cele wyznaczone z argumentów, bez rozwijania wzorców nazw i zmiennych. */
+  /** Pole dotyczy: cele wyznaczone z argumentów, bez rozwijania wzorców nazw i zmiennych. */
   targets: string[];
-  /** Katalogi repozytoriów wskazane opcją `git -C`, względem katalogu bieżącego. */
+  /** Pole dotyczy: katalogi repozytoriów wskazane opcją `git -C`, względem katalogu bieżącego. */
   roots?: string[];
 }
 
-/** Wynik inspekcji polecenia: trafienia reguł, znacznik skutku masowego oraz zbiorczy wykaz celów. */
+/** Typ dotyczy: wynik inspekcji polecenia: trafienia reguł, znacznik skutku masowego oraz zbiorczy wykaz celów. */
 interface CommandInspection {
   hits: CommandHit[];
   mass: boolean;
   targets: string[];
 }
 
-/** Cele polecenia ze źródłami kopiowania albo katalogami repozytoriów. */
+/** Typ dotyczy: cele polecenia ze źródłami kopiowania albo katalogami repozytoriów. */
 interface Detected {
   targets: string[];
   roots?: string[];
@@ -60,7 +59,7 @@ interface Detected {
 /** Zwraca cele polecenia, gdy wywołanie spełnia regułę; `null`, gdy jej nie spełnia. */
 type Detect = (invocation: Invocation, options: InspectOptions) => string[] | Detected | null;
 
-/** Dane do oceny skutków spoza treści polecenia. */
+/** Typ dotyczy: dane do oceny skutków spoza treści polecenia. */
 interface InspectOptions extends AnalysisOptions {
   /** Aliasy git z konfiguracji repozytorium i konta (treść aliasu przypisana do jego nazwy); bez nich polecenie podrzędne spoza listy wbudowanych jest oceniane jako nieznane. */
   gitAliases?: Readonly<Record<string, string>>;
@@ -113,7 +112,7 @@ interface GitCall {
 
 const plainWord = (text: string): Word => ({ parts: [{ kind: "literal", value: text }], text, raw: text, quoted: false, start: 0, end: 0 });
 
-/** Aliasy nadane opcją `-c alias.nazwa=treść` tego samego wywołania. */
+/** Funkcja dotyczy: aliasy nadane opcją `-c alias.nazwa=treść` tego samego wywołania. */
 function inlineAliases(args: readonly Word[]): Record<string, string> {
   const found: Record<string, string> = {};
   args.forEach((word, index) => {
@@ -123,7 +122,7 @@ function inlineAliases(args: readonly Word[]): Record<string, string> {
   return found;
 }
 
-/** Polecenie podrzędne programu git i jego argumenty po opcjach ogólnych, po rozwinięciu aliasów. */
+/** Funkcja dotyczy: polecenie podrzędne programu git i jego argumenty po opcjach ogólnych, po rozwinięciu aliasów. */
 function gitCommand(invocation: Invocation, options: InspectOptions = {}): GitCall {
   const args = invocation.args;
   let index = 0;
@@ -178,7 +177,7 @@ const DISCARDING: Readonly<Record<string, (rest: Word[]) => boolean>> = {
 /** Polecenia git porzucające zmiany plików, których nazwy dostarcza program nadrzędny (`git ls-files -m | xargs git checkout`). */
 const SUPPLIED_DISCARDS = /^(?:checkout|restore|checkout-index|clean|rm)$/;
 
-/** Jedyny argument `git checkout` wyglądający jak ścieżka pliku (ukośnik albo rozszerzenie), a nie nazwa gałęzi. */
+/** Stała dotyczy: jedyny argument `git checkout` wyglądający jak ścieżka pliku (ukośnik albo rozszerzenie), a nie nazwa gałęzi. */
 const PATH_LIKE = /\/|\.[A-Za-z0-9]+$/;
 
 const gitDiscard: Detect = (invocation, options) => {
@@ -231,7 +230,7 @@ function suppliedTarget(invocation: Invocation): boolean {
 const rule = (id: string, dialect: CommandPattern["dialect"], effect: CommandEffect, mass: boolean, programs: readonly string[], description: string, detect: Detect): ProgramRule => ({ id, dialect, effect, mass, programs, description, detect });
 const never: Detect = () => null;
 
-/** Reguły poleceń o skutku masowej edycji, nadpisania albo usunięcia; stosowane do wywołań ustalonych rozbiorem składni. */
+/** Stała dotyczy: reguły poleceń o skutku masowej edycji, nadpisania albo usunięcia; stosowane do wywołań ustalonych rozbiorem składni. */
 const RULES: readonly ProgramRule[] = [
   rule("sed-in-place", "bash", "edit", true, ["sed", "gsed"], "edycja plików w miejscu (sed -i)", (invocation) => when(hasOption(invocation.args, SED_IN_PLACE), () => afterScript(invocation, SED_SCRIPT))),
   rule("perl-in-place", "bash", "edit", true, ["perl"], "edycja plików w miejscu (perl -pi)", (invocation) => when(clusterHas(invocation.args, "i", "IMmeEFxCDV"), () => afterScript(invocation, PERL_SCRIPT))),
@@ -264,7 +263,7 @@ const RULES: readonly ProgramRule[] = [
 const DESTRUCTIVE_COMMAND_PATTERNS: readonly CommandPattern[] = RULES;
 const RULE_BY_ID = new Map(RULES.map((item) => [item.id, item]));
 
-/** Wyrażenia PowerShell poza pozycją nazwy programu; sprawdzane na tekście bez treści napisów. */
+/** Stała dotyczy: wyrażenia PowerShell poza pozycją nazwy programu; sprawdzane na tekście bez treści napisów. */
 const POWER_EXPRESSIONS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
   { id: "replace-pipeline", pattern: /-replace\b[^|]*\|[^;]*(?:Set-Content|Out-File)/i },
   { id: "foreach-write", pattern: /(?:ForEach-Object|foreach|%)\s*[({][^}]*(?:Set-Content|Out-File|Remove-Item)/i },
@@ -272,7 +271,7 @@ const POWER_EXPRESSIONS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
 ];
 
 const CODE_DELETE = /\b(?:shutil\.rmtree|os\.(?:remove|unlink|rmdir|removedirs)|rmSync|unlinkSync|rmdirSync|fs\.(?:rm|unlink|rmdir)|FileUtils\.rm\w*|File\.(?:delete|unlink)|Deno\.remove\w*)\b|\.unlink\s*\(|\bunlink\s*[(\s]/;
-/** Zapis, kopiowanie, zmiana nazwy i strumienie zapisu w kodzie wbudowanym interpreterów (Python, Node.js, Bun, Deno, Perl, Ruby, PHP). */
+/** Stała dotyczy: zapis, kopiowanie, zmiana nazwy i strumienie zapisu w kodzie wbudowanym interpreterów (Python, Node.js, Bun, Deno, Perl, Ruby, PHP). */
 const CODE_WRITE = new RegExp(
   [
     "\\bopen\\s*\\([^)]{0,300},\\s*[\"'][wax+]",
@@ -309,7 +308,7 @@ function applies(item: ProgramRule, dialect: CommandDialect): boolean {
   return item.dialect === "any" || item.dialect === dialect || (item.dialect === "bash" && dialect === "powershell");
 }
 
-/** Nazwa programu do wyboru reguły: w PowerShell bez rozszerzenia pliku wykonywalnego (`sed.exe`). */
+/** Funkcja dotyczy: nazwa programu do wyboru reguły: w PowerShell bez rozszerzenia pliku wykonywalnego (`sed.exe`). */
 function ruleProgram(invocation: Invocation): string {
   return invocation.dialect === "powershell" ? invocation.program.replace(/\.exe$/i, "") : invocation.program;
 }
@@ -331,7 +330,7 @@ function invocationHits(given: Invocation, options: InspectOptions): CommandHit[
   return parent === null || found.length === 0 ? found : [named(parent, invocation.fragment)];
 }
 
-/** Przekierowania nadpisujące plik w jednym poleceniu prostym. */
+/** Funkcja dotyczy: przekierowania nadpisujące plik w jednym poleceniu prostym. */
 function redirectHits(unit: CommandUnit): CommandHit[] {
   const hits: CommandHit[] = [];
   for (const redirect of unit.redirects) {
@@ -343,7 +342,7 @@ function redirectHits(unit: CommandUnit): CommandHit[] {
   return hits;
 }
 
-/** Wyrażenia PowerShell wykrywane na całym poziomie polecenia. */
+/** Funkcja dotyczy: wyrażenia PowerShell wykrywane na całym poziomie polecenia. */
 function expressionHits(line: CommandLine): CommandHit[] {
   if (line.dialect !== "powershell") return [];
   return POWER_EXPRESSIONS.filter((expression) => expression.pattern.test(line.masked)).map((expression) => named(expression.id, line.source.trim()));
@@ -359,7 +358,7 @@ function unique(hits: CommandHit[]): CommandHit[] {
   });
 }
 
-/** Trafienia reguł na gotowym rozbiorze polecenia. */
+/** Funkcja dotyczy: trafienia reguł na gotowym rozbiorze polecenia. */
 function inspectAnalysis(analysis: CommandAnalysis, options: InspectOptions = {}): CommandInspection {
   const found: CommandHit[] = analysis.lines.flatMap(expressionHits);
   const seen = new Set<CommandUnit>();
@@ -385,18 +384,7 @@ function inspectCommand(command: string, dialect: CommandDialect = "bash", optio
   return inspectAnalysis(analyzeCommand(command, dialect, options), options);
 }
 
-/** Wyróżniony blok alarmu dla polecenia o skutku edycji albo usuwania; pusty napis, gdy polecenie nie pasuje do żadnej reguły. */
-function commandAlarm(inspection: CommandInspection): string {
-  if (inspection.hits.length === 0) return "";
-  const unknown = inspection.hits.every((hit) => hit.id === UNRESOLVED_PROGRAM);
-  const lines = [ALARM_MARK + (unknown ? ": SKUTKÓW POLECENIA NIE DA SIĘ OCENIĆ PRZED URUCHOMIENIEM !!!" : ": POLECENIE ZMIENIA ALBO USUWA PLIKI POZA NARZĘDZIAMI EDYCJI !!!")];
-  for (const hit of inspection.hits) lines.push("  - " + hit.description + (hit.mass ? " [masowe]" : "") + ": " + hit.fragment.slice(0, 160));
-  if (inspection.targets.length > 0) lines.push("Cele: " + inspection.targets.slice(0, 20).join(", "));
-  lines.push("!!!");
-  return lines.join("\n");
-}
-
-export { DESTRUCTIVE_COMMAND_PATTERNS, UNRESOLVED_PROGRAM, inspectCommand, inspectAnalysis, commandAlarm };
+export { DESTRUCTIVE_COMMAND_PATTERNS, UNRESOLVED_PROGRAM, inspectCommand, inspectAnalysis };
 export type { CommandDialect, CommandEffect, CommandPattern, CommandHit, CommandInspection, InspectOptions };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

@@ -16,11 +16,11 @@ import { hostname as osHostname } from "node:os";
 import { envList, envOptional } from "./env.ts";
 import type { EnvSource } from "./env.ts";
 
-/** Tryb profilu uruchomienia: `server` dla hosta z infrastrukturą serwerową albo `standalone`. */
+/** Typ dotyczy: tryb profilu uruchomienia: `server` dla hosta z infrastrukturą serwerową albo `standalone`. */
 type ProfileMode = "server" | "standalone";
 
 /**
- * Dane wejściowe wyznaczania profilu: środowisko, nazwa hosta oraz funkcja sprawdzająca
+ * Typ dotyczy: dane wejściowe wyznaczania profilu: środowisko, nazwa hosta oraz funkcja sprawdzająca
  * istnienie ścieżki.
  */
 interface ProfileInput {
@@ -30,7 +30,7 @@ interface ProfileInput {
 }
 
 /**
- * Wynik wyznaczenia profilu: tryb, lista znanych serwerów oraz informacja o
+ * Typ dotyczy: wynik wyznaczenia profilu: tryb, lista znanych serwerów oraz informacja o
  * obecności infrastruktury.
  */
 interface Profile {

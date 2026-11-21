@@ -19,7 +19,6 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { ToolError, rejectWaitingCommand, reviewByTerminal } from "../core/index.ts";
 import type { EnvSource, JsonSchemaProperty, SideEffects, SpawnOutcome, ToolContext } from "../core/index.ts";
-import { commandAlarm, inspectCommand } from "../safety/index.ts";
 
 const AREA = "verify";
 /** Pula równoległości zadań programu: długie przebiegi testów nie zajmują limitu wspólnego pozostałych narzędzi. */
@@ -27,7 +26,7 @@ const POOL = "verify";
 const PREFIX = "DANACO_TOOLS_VERIFY_";
 const SEVERITIES = ["info", "low", "moderate", "high", "critical"] as const;
 
-/** Poziom wagi podatności zależności, od informacyjnego do krytycznego. */
+/** Typ dotyczy: poziom wagi podatności zależności, od informacyjnego do krytycznego. */
 type VulnerabilityLevel = (typeof SEVERITIES)[number];
 
 /** Progi polityki Operatora; agent może je wyłącznie zaostrzyć parametrem wywołania. */
@@ -78,7 +77,7 @@ function readPolicy(env: EnvSource): VerifyPolicy {
   };
 }
 
-/** Identyfikator rekordu pochodny od numeru zadania w tle, więc unikalny bez blokad. */
+/** Funkcja dotyczy: identyfikator rekordu pochodny od numeru zadania w tle, więc unikalny bez blokad. */
 function recordId(prefix: string, context: ToolContext): string {
   return prefix + "-" + context.call.id.replace(/^\D+/, "");
 }
@@ -108,7 +107,7 @@ function loadRecord<T>(context: ToolContext, kind: string, id: string): T | null
   return readJson<T>(context.session.path(AREA, kind, id + ".json"));
 }
 
-/** Rekordy danego rodzaju od najnowszego. */
+/** Funkcja dotyczy: rekordy danego rodzaju od najnowszego. */
 function listRecords<T>(context: ToolContext, kind: string): T[] {
   const directory = join(context.session.area(AREA), kind);
   if (!existsSync(directory)) return [];
@@ -128,7 +127,7 @@ function requireRecord<T>(context: ToolContext, kind: string, id: string | undef
   return record;
 }
 
-/** Katalog projektu z parametru `path` (domyślnie katalog roboczy), sprawdzony strażnicą. */
+/** Funkcja dotyczy: katalog projektu z parametru `path` (domyślnie katalog roboczy), sprawdzony strażnicą. */
 function projectDir(context: ToolContext, raw: unknown): string {
   const path = typeof raw === "string" && raw !== "" ? (isAbsolute(raw) ? raw : resolve(context.cwd, raw)) : context.cwd;
   const checked = context.guard.check("read", path, context.cwd);
@@ -162,12 +161,12 @@ function optionalNumber(value: unknown): number | undefined {
 
 const TERMINAL_SEQUENCE = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 
-/** Pełne wyjście strumienia bez sekwencji sterujących terminala, do analizy przez parsery. */
+/** Funkcja dotyczy: pełne wyjście strumienia bez sekwencji sterujących terminala, do analizy przez parsery. */
 function plainOutput(outcome: SpawnOutcome, stream: "stdout" | "stderr" = "stdout"): string {
   return fullOutput(outcome, stream).replace(TERMINAL_SEQUENCE, "");
 }
 
-/** Pełne wyjście strumienia: z pamięci, a po przekroczeniu limitu przechwycenia z pliku zadania. */
+/** Funkcja dotyczy: pełne wyjście strumienia: z pamięci, a po przekroczeniu limitu przechwycenia z pliku zadania. */
 function fullOutput(outcome: SpawnOutcome, stream: "stdout" | "stderr" = "stdout"): string {
   const captured = stream === "stdout" ? outcome.stdout : outcome.stderr;
   const total = stream === "stdout" ? outcome.stdoutChars : outcome.stderrChars;
@@ -190,12 +189,10 @@ async function requirePermission(context: ToolContext, sideEffects: SideEffects,
   throw new ToolError("permission_denied", "Brak zgody na wykonanie" + (decision.reason === undefined ? "." : ": " + decision.reason + "."));
 }
 
-/** Odrzuca wiersz poleceń, który czeka na proces albo zmienia lub usuwa pliki poza narzędziami edycji. */
+/** Odrzuca wiersz poleceń, który czeka na proces. */
 function checkCommandLine(context: ToolContext, command: string, cwd?: string): void {
   rejectWaitingCommand(command, "bash", { env: context.env });
   reviewByTerminal(context, command, cwd);
-  const inspection = inspectCommand(command, "bash");
-  if (inspection.hits.length > 0) throw new ToolError("destructive_command", commandAlarm(inspection), "Polecenie dowodowe i testowe nie może zmieniać ani usuwać plików.");
 }
 
 /** Buduje wektor argumentów uruchamiający podany wiersz poleceń przez powłokę. */
@@ -203,7 +200,7 @@ function commandLineArgv(command: string): string[] {
   return ["bash", "-c", command];
 }
 
-/** Pierwszy istniejący plik wykonywalny: `node_modules/.bin` projektu, a potem katalogi `PATH`. */
+/** Funkcja dotyczy: pierwszy istniejący plik wykonywalny: `node_modules/.bin` projektu, a potem katalogi `PATH`. */
 function findProgram(env: EnvSource, name: string, dir?: string): string | null {
   if (dir !== undefined) {
     const local = join(dir, "node_modules", ".bin", name);

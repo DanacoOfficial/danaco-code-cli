@@ -37,7 +37,7 @@ const POINT_REASON_LIMIT = 400;
 const DEFAULT_PLAN_LIMIT = 3;
 const WORK_KEYS: readonly string[] = ["praca", "agenci"];
 
-/** Pierwsze `limit` znaków (punktów kodowych) tekstu. */
+/** Funkcja dotyczy: pierwsze `limit` znaków (punktów kodowych) tekstu. */
 function cut(text: string, limit: number): string {
   return Array.from(text).slice(0, limit).join("");
 }
@@ -63,7 +63,7 @@ function floatOf(value: unknown): number {
   throw new PythonTypeError("float() argument must be a string or a real number");
 }
 
-/** Opis wyjątku w postaci `Nazwa: komunikat`, skrócony do limitu stanu. */
+/** Funkcja dotyczy: opis wyjątku w postaci `Nazwa: komunikat`, skrócony do limitu stanu. */
 function failureText(failure: unknown): string {
   const error = failure as Error;
   return cut(`${error.name}: ${error.message}`, FAILURE_LIMIT);
@@ -77,7 +77,7 @@ function pop(container: PyDict, key: string): PyValue | undefined {
   return value;
 }
 
-/** Odpowiednik `repr(wyjątek)` dla błędów systemu plików: nazwa klasy i komunikat w cudzysłowie. */
+/** Funkcja dotyczy: odpowiednik `repr(wyjątek)` dla błędów systemu plików: nazwa klasy i komunikat w cudzysłowie. */
 function exceptionRepr(failure: unknown): string {
   return `${osErrorName(failure)}(${pyRepr((failure as Error).message)})`;
 }
@@ -238,7 +238,7 @@ function applyPendingVerdict(ctx: StopContext, store: Store, session: string, st
   return [true, evaluated.length > 0 ? evidencePort.applyVerdicts(evidence, evaluated, pyTruthy(verdict["answer"]) ? dictStrict(verdict["answer"]) : {}, config) : []];
 }
 
-/** Koniec zamknięcia pracy pod blokadą magazynu, po zapisaniu werdyktów w punktach. */
+/** Funkcja dotyczy: koniec zamknięcia pracy pod blokadą magazynu, po zapisaniu werdyktów w punktach. */
 function resultAfterVerdicts(ctx: StopContext, store: Store, session: string, state: PyDict, key: string, evidence: PyDict, passed: string[], commandContext: string, commandMessage: string, cwd: string): number {
   const evidencePort = ctx.stop.evidence;
   const points = evidence["punkty"] as PyDict[];
@@ -278,7 +278,7 @@ function planToEvaluations(ctx: StopContext, store: Store, session: string, key:
   }
 }
 
-/** Wynik oceny planu w odpowiedzi na Stop: odbicie z uwagami albo z planem, albo sam komunikat. */
+/** Funkcja dotyczy: wynik oceny planu w odpowiedzi na Stop: odbicie z uwagami albo z planem, albo sam komunikat. */
 function deliverEvaluationPlan(ctx: StopContext, store: Store, session: string, state: PyDict, evidence: PyDict, commandContext: string, commandMessage: string): number {
   const popped = pop(evidence, "plan_reply");
   const answer = pyTruthy(popped as PyValue) ? dictStrict(popped) : { block: false, reason: "" };
@@ -308,7 +308,7 @@ function armVerifier(ctx: StopContext, event: PyDict, session: string, store: St
   }
 }
 
-/** Stop w trybie autonomicznym przy gotowym planie: weryfikator planu w procesie odłączonym albo synchronicznie. */
+/** Funkcja dotyczy: stop w trybie autonomicznym przy gotowym planie: weryfikator planu w procesie odłączonym albo synchronicznie. */
 function planEvaluation(ctx: StopContext, event: PyDict, store: Store, session: string, key: string, config: PyDict, commandContext: string, commandMessage: string): number {
   const { evidence: evidencePort, verifier } = ctx.stop;
   let arm = false;
@@ -471,7 +471,7 @@ function verificationDetached(ctx: StopContext, event: PyDict, store: Store, ses
   return outputStop(ctx, true, joinParts([commandContext, route(ctx, "work_mode.event.verification_in_background_model")], "\n\n"), joinParts([commandMessage, route(ctx, "work_mode.event.verification_in_background_official", { points })], "\n"));
 }
 
-/** Zamknięcie pracy z dowodem przy próbie zakończenia tury: dowody, weryfikator, werdykty i tabela końcowa. */
+/** Funkcja dotyczy: zamknięcie pracy z dowodem przy próbie zakończenia tury: dowody, weryfikator, werdykty i tabela końcowa. */
 function closeEvidence(ctx: StopContext, event: PyDict, store: Store, session: string, agent: boolean, commandContext = "", commandMessage = ""): number {
   const { evidence: evidencePort, verifier } = ctx.stop;
   const config = evidencePort.configuration();
@@ -552,7 +552,7 @@ function closeEvidence(ctx: StopContext, event: PyDict, store: Store, session: s
   });
 }
 
-/** Treść procesu weryfikatora: dowody i weryfikator dla punktów z `dowod["verification"]`, werdykt do pliku i wznowienie tury. */
+/** Funkcja dotyczy: treść procesu weryfikatora: dowody i weryfikator dla punktów z `dowod["verification"]`, werdykt do pliku i wznowienie tury. */
 function loopVerifier(ctx: StopContext, event: PyDict, client: number | null, store: Store, session: string, diagnostics: (text: string) => void): number {
   const { evidence: evidencePort, verifier, process } = ctx.stop;
   const prepared = store.lock((): [string, PyDict, PyDict, PyDict[]] | null => {

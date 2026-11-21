@@ -17,19 +17,19 @@ import { join } from "node:path";
 import { programsRoot, systemStatePath } from "../../../hooks/danaco/host-slots.ts";
 import type { EnvSource } from "../core/index.ts";
 
-/** Podkatalog katalogu programów z indeksem programów i kartami. */
+/** Stała dotyczy: podkatalog katalogu programów z indeksem programów i kartami. */
 const CATALOG_SUBDIRECTORY = "catalog";
 /** Podkatalog wymiany zadań we wspólnym katalogu stanu (`DANACO_EXCHANGE_DIR`); nie jest nazwą narzędzia ani parametru. */
 const EXCHANGE_SUBDIRECTORY = "programs-jobs";
-/** Neutralna nazwa katalogu wyników uruchomień względem katalogu roboczego (`DANACO_PROGRAMS_RESULTS_DIR`). */
+/** Stała dotyczy: neutralna nazwa katalogu wyników uruchomień względem katalogu roboczego (`DANACO_PROGRAMS_RESULTS_DIR`). */
 const DEFAULT_RESULTS_DIRECTORY = "program-results";
-/** Ścieżka logiczna katalogu danych katalogu programów, odczytywanych loaderem zasobów. */
+/** Stała dotyczy: ścieżka logiczna katalogu danych katalogu programów, odczytywanych loaderem zasobów. */
 const DATA_RESOURCES = "tools/native/programs/data";
 
 type CardGate = "block" | "warn" | "off";
 
 /**
- * Ustawienia grupy programów katalogu odczytane ze środowiska wywołania oraz obszaru sesji.
+ * Typ dotyczy: ustawienia grupy programów katalogu odczytane ze środowiska wywołania oraz obszaru sesji.
  * Obejmują adres serwera programów, tryb pracy (lokalny albo zdalny), położenie indeksu katalogu
  * i plików pomocniczych, parametry prezentacji wyników, kontrolę kart programów, limity Operatora
  * dla uruchomień oraz progi synchronizacji kopii katalogu.
@@ -41,7 +41,7 @@ interface ProgramsSettings {
   catalog: string;
   nexusCatalog: string;
   exchange: string;
-  /** Katalog wyników uruchomień: ścieżka bezwzględna albo względna wobec katalogu roboczego. */
+  /** Pole dotyczy: katalog wyników uruchomień: ścieżka bezwzględna albo względna wobec katalogu roboczego. */
   resultsDirectory: string;
   assignmentFile: string;
   /** Plik podkategorii wskazany przez operatora; pusta wartość oznacza zasób dołączony do programu. */
@@ -77,7 +77,7 @@ function cardGate(env: EnvSource): CardGate {
  *
  * @param env Źródło zmiennych środowiskowych wywołania.
  * @param area Ścieżka obszaru grupy programów w katalogu sesji; w trybie zdalnym mieści kopię
- *   indeksu katalogu.
+ *   Funkcja dotyczy: indeksu katalogu.
  * @returns Komplet ustawień grupy programów obowiązujących dla danego wywołania.
  */
 function readProgramsSettings(env: EnvSource, area: string): ProgramsSettings {

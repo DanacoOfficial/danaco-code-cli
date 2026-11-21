@@ -33,7 +33,7 @@ import type { HookRulesDeps } from "./hook-rules-core.ts";
 import { readGroup } from "../../../config/index.ts";
 
 /**
- * Wynik uruchomienia programu: kod wyjścia, wyjście standardowe i znacznik przekroczenia czasu
+ * Typ dotyczy: wynik uruchomienia programu: kod wyjścia, wyjście standardowe i znacznik przekroczenia czasu
  * albo błędu systemu.
  */
 interface RunOutcome {
@@ -85,7 +85,7 @@ class RuleResult {
   }
 }
 
-/** Nazwa konta o podanym identyfikatorze z bazy kont systemu albo null. */
+/** Funkcja dotyczy: nazwa konta o podanym identyfikatorze z bazy kont systemu albo null. */
 function lookupUserName(uid: number): string | null {
   const result = spawnSync("getent", ["passwd", String(uid)], { encoding: "utf8" });
   if (result.error !== undefined || result.status !== 0) return null;
@@ -127,7 +127,7 @@ function isValueError(failure: unknown): boolean {
 }
 
 /**
- * Stan wykonania reguł: dziennik trafień, liczniki, autowyłączenia, powiadomienia i zwolnienia
+ * Klasa dotyczy: stan wykonania reguł: dziennik trafień, liczniki, autowyłączenia, powiadomienia i zwolnienia
  * sesji.
  */
 class RuleState {

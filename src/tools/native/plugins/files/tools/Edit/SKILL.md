@@ -1,6 +1,6 @@
 ---
 name: edit
-description: "Zmiana fragmentu istniejącego pliku: zamiana tekstu dopasowanego odpornie na różnice wcięć i białych znaków, zamiana zakresu wierszy, wstawienie przy kotwicy, zmiana wskazanej funkcji, klucza albo sekcji, zamiana identyfikatora świadoma składni oraz zmiana wielu plików w dwóch krokach z podglądem, z alarmem przed naruszeniem treści poza celem, samoczynnym wycofaniem i cofaniem. Używaj, gdy pada „popraw ten wiersz”, „zamień X na Y”, „zmień funkcję”, „wstaw import”, „zmień we wszystkich plikach”, „usuń tę metodę”."
+description: "Zmiana fragmentu istniejącego pliku: zamiana tekstu dopasowanego odpornie na różnice wcięć i białych znaków, zamiana zakresu wierszy, wstawienie przy kotwicy, zmiana wskazanej funkcji, klucza albo sekcji, zamiana identyfikatora świadoma składni oraz zmiana wielu plików w dwóch krokach z podglądem, z samoczynnym wycofaniem i cofaniem. Używaj, gdy pada „popraw ten wiersz”, „zamień X na Y”, „zmień funkcję”, „wstaw import”, „zmień we wszystkich plikach”, „usuń tę metodę”."
 license: "Plik LICENSE pluginu files"
 metadata:
   tool: Edit
@@ -55,7 +55,6 @@ Wywołanie podaje `file_path` oraz jeden sposób zmiany: `old_string` z `new_str
 | `whole_identifier` | boolean | nie | Dopasowuje wyłącznie cały identyfikator (`user` nie trafia w `userName`). Domyślnie `true` przy `replace_all` identyfikatora. |
 | `on_missing` | `error`, `skip` | nie | Zachowanie przy braku dopasowania. Domyślnie `error`. |
 | `edits` | array<object> | nie | Seria zmian jednego pliku, najwyżej 200, wszystko albo nic; pozycja ma pola pojedynczej zmiany. Wyklucza pola pojedynczej zmiany w wywołaniu. |
-| `intended` | array<string> | nie | Elementy z alarmu potwierdzone jako zamierzone: ścieżka elementu albo `plik::ścieżka`. |
 | `validate` | `off`, `warn`, `reject` | nie | Kontrola składni po zapisie; `reject` wycofuje zapis z nowym błędem. Domyślnie `reject`. |
 | `dry_run` | boolean | nie | Podgląd `PODGLĄD … (nic nie zapisano)` z różnicą unified. Domyślnie `false`. |
 | `expect_sha256` | string | nie | Oczekiwany skrót pliku, 8–64 znaki szesnastkowe; zgodny zastępuje odczyt, niezgodny odrzuca zmianę. |
@@ -88,14 +87,12 @@ Przyjmuje parametry zmiany polecenia `edit` (bez `dry_run`, `diff`, `context_lin
 ## Zabezpieczenia zmiany
 
 1. **Odczyt przed zmianą.** Każdy zmieniany plik wymaga odczytu `Read` w bieżącej sesji albo zgodnego skrótu (`expect_sha256`, w planie także `known`). Brak odczytu daje `ERR not_read`, plik zmieniony po odczycie `ERR stale`.
-2. **Adresowanie strukturalne.** `target` wskazuje element po nazwie zamiast po tekście. Granice elementu wyznacza narzędzie: element kodu obejmuje przylegające powyżej komentarze i dekoratory, klucz JSON, YAML albo TOML samą wartość, sekcja Markdown nagłówek z treścią sekcji. Zmiana z `target` nie może dotknąć niczego poza elementem bez alarmu.
+2. **Adresowanie strukturalne.** `target` wskazuje element po nazwie zamiast po tekście. Granice elementu wyznacza narzędzie: element kodu obejmuje przylegające powyżej komentarze i dekoratory, klucz JSON, YAML albo TOML samą wartość, sekcja Markdown nagłówek z treścią sekcji. Zmiana z `target` dotyczy wyłącznie wskazanego elementu.
 3. **Dopasowanie odporne.** `old_string` nie musi zgadzać się co do wcięć, spacji końcowych, białych znaków wewnątrz wiersza ani końców wierszy. Narzędzie stosuje najściślejszy tryb, który daje trafienie, i dopisuje notę `dopasowanie: pominięto różnice białych znaków`. Tekst zastępczy dostaje wcięcie i końce wierszy pliku, także przy `target` bez `old_string` (symbol i wielowierszowa wartość klucza JSON); plik bez końcowego znaku nowego wiersza pozostaje bez niego. Odmowa następuje wyłącznie przy braku trafienia (`ERR no_match` z najbliższym fragmentem) albo niejednoznaczności (`ERR ambiguous_match` z wierszami i nazwami obejmujących elementów).
-4. **Zamiana świadoma składni.** `replace_all` nazwy w pliku kodu zmienia wyłącznie całe identyfikatory w kodzie; wystąpienia w komentarzach i napisach są pomijane i policzone w wyniku (`pominięto wystąpienia: 2 w komentarzach i napisach`). Zamiana jednym krokiem bez `target`, która obejmuje więcej niż 3 elementy, wymaga potwierdzenia elementów w `intended` albo planu.
-5. **Alarm ingerencji.** Celem zmiany jest element z `target`, a bez niego element obejmujący dopasowanie (`Cel: nie wskazano (przyjęto: median)`). Zmiana naruszająca inny element albo treść poza elementami (`(poza elementami)`: importy, kod luźny) wstrzymuje zapis blokiem `!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!`. Plik pozostaje nietknięty, także przy `dry_run`.
-6. **Potwierdzanie elementów.** Alarm kończy wiersz `powtórz wywołanie z intended=["average"]`. Powtórz wywołanie z tą wartością tylko wtedy, gdy każdy wymieniony element ma zostać zmieniony albo usunięty; w innym razie zawęź zmianę (`target`, krótszy `old_string`, dokładniejszy `line_range`).
-7. **Dwa kroki.** Usunięcie całego elementu (`target` z pustym `new_string`) oraz zmiana wielu plików wymagają `plan` i `apply`. Alarm i błąd składni są zgłaszane już w podglądzie; plan wtedy nie powstaje (`PLAN ODRZUCONY: …`). `apply` sprawdza skróty plików z chwili podglądu.
-8. **Samoczynne wycofanie.** Po zapisie działa kontrola składni i diagnostyka serwera języka; nowy błąd przywraca treść sprzed zmiany: `WYCOFANO op-N: zapis wprowadził nowy błąd…` z wierszami `plik:wiersz:kolumna komunikat [kontroler]`. Błędy istniejące przed zmianą nie wycofują zapisu.
-9. **Kontrola kompletności.** Po zamianie nazwy wynik i podgląd wymieniają odwołania pozostawione w innych plikach, z podziałem na kod, importy, konfigurację, dokumentację i testy: `Kontrola kompletności: pozostałe odwołania do „total”: 1 (dokumentacja 1)`.
+4. **Zamiana świadoma składni.** `replace_all` nazwy w pliku kodu zmienia wyłącznie całe identyfikatory w kodzie; wystąpienia w komentarzach i napisach są pomijane i policzone w wyniku (`pominięto wystąpienia: 2 w komentarzach i napisach`).
+5. **Dwa kroki.** Usunięcie całego elementu (`target` z pustym `new_string`) oraz zmiana wielu plików wymagają `plan` i `apply`. Błąd składni jest zgłaszany już w podglądzie; plan wtedy nie powstaje (`PLAN ODRZUCONY: …`). `apply` sprawdza skróty plików z chwili podglądu.
+6. **Samoczynne wycofanie.** Po zapisie działa kontrola składni i diagnostyka serwera języka; nowy błąd przywraca treść sprzed zmiany: `WYCOFANO op-N: zapis wprowadził nowy błąd…` z wierszami `plik:wiersz:kolumna komunikat [kontroler]`. Błędy istniejące przed zmianą nie wycofują zapisu.
+7. **Kontrola kompletności.** Po zamianie nazwy wynik i podgląd wymieniają odwołania pozostawione w innych plikach, z podziałem na kod, importy, konfigurację, dokumentację i testy: `Kontrola kompletności: pozostałe odwołania do „total”: 1 (dokumentacja 1)`.
 10. **Cofanie.** Każda zmiana, także wieloplikowa, jest jedną operacją `op-N` z migawką. Cofa ją `Undo` albo `Edit` z `undo`. Pełna różnica: `$DANACO_SESSION/native/safety/operations/op-N/change.diff`.
 
 ## Przykłady
@@ -120,22 +117,6 @@ ERR ambiguous_match: Fragment występuje 2 razy:
 OK /srv/app/app.ts:16 +1 -1 sha=4a15c31900d8 op=op-1
 -16   if (items.length === 0) return 0;
 +16   if (items.length === 0) return NaN;
-```
-
-Zmiana wykraczająca poza przyjęty cel:
-
-```json
-{ "file_path": "app.ts", "old_string": "  return 1;\n}\n\nexport function median(items: number[]): number {", "new_string": "  return 2;\n}\n\nexport function med(items: number[]): number {" }
-```
-
-```text
-!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!
-Cel: nie wskazano (przyjęto: median)
-Elementy poza celem: 1
-/srv/app/app.ts
-  - function average (w. 10–13): zmieniony
-Żaden plik nie został zmieniony. Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["average"]
-!!!
 ```
 
 Zamiana identyfikatora w całym pliku z kontrolą kompletności:
@@ -241,7 +222,6 @@ plan-2: plików 1, zmian 1 (+0 -5); nic nie zapisano — wykonanie: action=apply
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Zmieniany plik wymaga odczytu `Read` w bieżącej sesji albo zgodnego `expect_sha256`.
 - Dopasowanie `old_string` pomija różnice wcięć i białych znaków; styl pliku zostaje zachowany.
-- Alarm przed zapisem: zmiana naruszająca element inny niż cel daje blok `!!! ALARM` i nie zmienia pliku. Zapis następuje po powtórzeniu wywołania z `intended` z ostatniego wiersza alarmu; potwierdzaj wyłącznie elementy, które mają być zmienione, w innym razie zawęź zmianę przez `target`.
 - Dwa kroki: zmiana wielu plików i usunięcie elementu wymagają `action: "plan"`, a potem `action: "apply"` z `plan_id`.
 - Samoczynne wycofanie: nowy błąd składni albo diagnostyki daje `WYCOFANO op-N` i przywraca treść; popraw zmianę i ponów.
 - Wiersz `Kontrola kompletności: …` wymienia odwołania pozostawione w innych plikach; trzeba je poprawić osobno.
@@ -256,7 +236,6 @@ plan-2: plików 1, zmian 1 (+0 -5); nic nie zapisano — wykonanie: action=apply
 - `ERR plan_used`, `ERR plan_stale`, `ERR plan_expired`, `ERR plan_not_found` — wykonaj podgląd ponownie.
 - `ERR invalid_argument: replace_all i occurrence wykluczają się.`; `pole new_string jest wymagane.`; `Plan wymaga zakresu: file_path, files albo glob.`; `ERR no_match: Wzorzec glob … nie obejmuje żadnego pliku.`.
 - `ERR count_mismatch: Dopasowań jest 8, oczekiwano 9.` z wykazem wierszy; `ERR element_not_found`; `ERR unsupported_target` (plik bez elementów strukturalnych: użyj `old_string` albo `line_range`).
-- Wiersz wstawiony tuż przed funkcją albo jej komentarzem jest zmianą tej funkcji (bez alarmu).
 - `target: {symbol}` bez `old_string` zostawia komentarz nad elementem, gdy `new_string` nie zaczyna się komentarzem.
 - `replace_all` nazwy nie zmienia komentarzy i napisów; pełną zamianę daje `scope: "all"`.
 

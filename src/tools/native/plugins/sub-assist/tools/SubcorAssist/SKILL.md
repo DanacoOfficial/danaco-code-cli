@@ -228,7 +228,7 @@ Model asystenta i limit jego odpowiedzi są stałe: nie zmienia ich żaden param
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Oceny zlecane przez sterownik są osobnymi zadaniami; nic nie czeka na ocenę i żadne wywołanie agenta głównego nie jest wstrzymywane.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
-- Każde polecenie wymaga roli Operatora. Agent główny nie steruje asystentem, nie zmienia jego trybu i nie czyta jego stanu ani rejestru; katalog `$DANACO_SESSION/native/sub-assist` jest ścieżką chronioną, a próba dostępu sama jest naruszeniem z interwencją.
+- Każde polecenie wymaga roli Operatora. Agent główny nie steruje asystentem, nie zmienia jego trybu i nie czyta jego stanu ani rejestru; katalog `$DANACO_SESSION/native/sub-assist` przechowuje stan asystenta.
 - Agent główny widzi wyłącznie skutki: wiadomość `[KOREKTA · SubcorAssist w imieniu Operatora · naruszone ustalenie agreement-N]` z nakazem, zatrzymanie tury i zadań w tle albo cofnięcie zmiany. Nakaz wykonuje jak polecenie Operatora.
 - Reguły rejestru działają na każdym zdarzeniu natychmiast, bez modelu, gdy czuwa którykolwiek z dwóch asystentów nadzorujących.
 - Asystent nie edytuje plików i nie uruchamia poleceń ani podagentów; cofnięcie wykonuje wyłącznie przez `Undo` i `GitCheckpoint`, z podglądem i planem tych narzędzi. Zmiana rejestru jest wykonywana od razu, bez podglądu: pozycję poprawia `ledger_edit`, uchyla `ledger_revoke`.

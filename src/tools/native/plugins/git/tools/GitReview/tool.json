@@ -1,7 +1,7 @@
 {
   "name": "GitReview",
   "plugin": "git",
-  "short": "Sprawdza zmiany przed rewizją i zwraca werdykt BLOKADA, UWAGI albo CZYSTO ze znaleziskami: sekrety i pliki z poświadczeniami, pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu. Użyj przed GitCommit; niczego nie zmienia, a treść zmian pokazuje GitDiff.",
+  "short": "Sprawdza zmiany przed rewizją i zwraca werdykt BLOKADA, UWAGI albo CZYSTO ze znaleziskami: pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu. Użyj przed GitCommit; niczego nie zmienia, a treść zmian pokazuje GitDiff.",
   "program": {
     "key": "git",
     "directory": "git"

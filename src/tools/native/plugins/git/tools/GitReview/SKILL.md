@@ -1,6 +1,6 @@
 ---
 name: git-review
-description: "Samokontrola zmian przed rewizją: werdykt BLOKADA, UWAGI albo CZYSTO oraz znaleziska z plikiem i wierszem — sekrety, pliki z poświadczeniami, pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu rewizji. Używaj, gdy pada „sprawdź zmiany przed commitem”, „czy mogę to zatwierdzić”, „czy nie ma sekretów”, „sprawdź komunikat rewizji”, oraz po zakończeniu pracy, przed wywołaniem GitCommit."
+description: "Samokontrola zmian przed rewizją: werdykt BLOKADA, UWAGI albo CZYSTO oraz znaleziska z plikiem i wierszem — pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu rewizji. Używaj, gdy pada „sprawdź zmiany przed commitem”, „czy mogę to zatwierdzić”, „sprawdź komunikat rewizji”, oraz po zakończeniu pracy, przed wywołaniem GitCommit."
 license: "Plik LICENSE pluginu git"
 metadata:
   tool: GitReview
@@ -18,7 +18,7 @@ metadata:
 
 | Zadanie | Narzędzie |
 |---|---|
-| ocena zmian przed rewizją: sekrety, zakres zapisu, konflikty, styl, testy | `GitReview` |
+| ocena zmian przed rewizją: zakres zapisu, konflikty, styl, testy | `GitReview` |
 | sprawdzenie komunikatu planowanej rewizji | `GitReview` z `message` |
 | ocena zmian całej gałęzi względem gałęzi głównej | `GitReview` z `base` |
 | przeczytanie treści zmian | `GitDiff` |
@@ -39,7 +39,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów wykonuje wszystkie kontro
 | `target` | string | nie | Rewizja docelowa; wymaga `base`. Kontrola różnicy między dwiema rewizjami. Domyślnie brak. |
 | `message` | string | nie | Komunikat planowanej rewizji do sprawdzenia formatu. Bez tego parametru kontrola `message` nie daje znalezisk. Domyślnie brak. |
 | `write_scope` | array<string> | nie | Katalogi i pliki dozwolonego zakresu zapisu, najwyżej 50, względem korzenia repozytorium albo bezwzględne; każdy zmieniony plik spoza zakresu jest znaleziskiem blokującym. Domyślnie zakres z ustawień Operatora (`DANACO_TOOLS_GIT_WRITE_SCOPE`), a bez ustawienia brak kontroli zakresu. |
-| `checks` | array | nie | Wykonywane kontrole, wartości `secrets`, `scope`, `tests`, `message`, `style`. Domyślnie wszystkie. |
+| `checks` | array | nie | Wykonywane kontrole, wartości `scope`, `tests`, `message`, `style`. Domyślnie wszystkie. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet` zwraca sam wiersz werdyktu. Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | `json` zwraca dane strukturalne. Domyślnie `text`. |
 | `fields` | array<string> | nie | Nazwy pól danych do zwrócenia, najwyżej 30; podanie pól samo wybiera wynik `json`. Domyślnie brak. |
@@ -49,8 +49,6 @@ Kontrole i ich znaleziska:
 
 | Kontrola | Rodzaj znaleziska | Waga | Co wykrywa |
 |---|---|---|---|
-| `secrets` | `sekret` | blokujące | wzorzec sekretu w dodanym wierszu (np. `token dostawcy`), z numerem wiersza |
-| `secrets` | `poświadczenia` | blokujące | zmieniony plik z poświadczeniami (m.in. `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `credentials`, `credentials.*`, `secrets.*`; bez `*.example`, `*.sample`, `*.template`, `*.pub`); treść nie jest czytana |
 | `scope` | `zakres` | blokujące | plik poza zakresem zapisu |
 | `style` | `konflikt` | blokujące | znacznik konfliktu scalania (`<<<<<<<`, `>>>>>>>`) w dodanym wierszu |
 | `style` | `białe-znaki` | uwaga | końcowe białe znaki w dodanych wierszach (poza plikami `.md`) |
@@ -75,16 +73,15 @@ UWAGI: blokujące 0, uwagi 1 | pliki 3 +5 -3
 U src/calc.ts testy: testy niezmienione: src/calc.test.ts
 ```
 
-Zmiany z sekretem i plikiem poświadczeń:
+Zmiany ze znacznikiem konfliktu scalania:
 
 ```json
 { "repo": "/repo/projekt" }
 ```
 
 ```text
-BLOKADA: blokujące 2, uwagi 2 | pliki 4 +5 -2
-B .env poświadczenia: plik z poświadczeniami
-B src/config.ts:1 sekret: token dostawcy
+BLOKADA: blokujące 1, uwagi 2 | pliki 4 +5 -2
+B src/config.ts:1 konflikt: znacznik konfliktu scalania
 U src/calc.ts testy: testy niezmienione: src/calc.test.ts
 U src/config.ts testy: brak testów do zmienionego kodu
 ```
@@ -141,9 +138,9 @@ CZYSTO: blokujące 0, uwagi 0 | pliki 1 +1 -1
 - `ERR invalid_argument: Pole base nie wskazuje rewizji: …` — nazwa nie jest rewizją.
 - Bez parametru `message` komunikat nie jest sprawdzany, mimo że kontrola `message` należy do domyślnych; podaj tekst planowanej rewizji.
 - Kontrola zakresu działa wyłącznie z `write_scope` albo z ustawieniem Operatora; bez nich żaden plik nie jest „poza zakresem”.
-- Uwaga `testy` wynika z porównania nazw (plik `calc.ts` ↔ test z `calc` w nazwie) i nie mówi nic o wyniku testów; plik o nazwie ogólnej (`index`, `main`, `utils`, `common`) jest kojarzony po nazwie katalogu.
-- Z `scope: "staged"` pliki nieśledzone i zmiany niezaindeksowane nie są sprawdzane; sekret poza indeksem pozostanie niezauważony do czasu jego dodania.
-- Klucz znaleziska do potwierdzenia w `GitCommit` to `plik:wiersz` (np. `src/config.ts:1`), a dla znaleziska całego pliku sama ścieżka.
+- Uwaga `testy` wynika z porównania nazw (plik `calc.ts` oraz test z `calc` w nazwie) i nie mówi nic o wyniku testów; plik o nazwie ogólnej (`index`, `main`, `utils`, `common`) jest kojarzony po nazwie katalogu.
+- Z `scope: "staged"` pliki nieśledzone i zmiany niezaindeksowane nie są sprawdzane; błąd poza indeksem pozostanie niezauważony do czasu jego dodania.
+- Klucz znaleziska do potwierdzenia w `GitCommit` to `plik:wiersz` (na przykład `src/config.ts:1`), a dla znaleziska całego pliku sama ścieżka.
 - Wynik `CZYSTO` nie zastępuje przeczytania zmian: narzędzie nie ocenia poprawności kodu.
 
 ## Narzędzia powiązane

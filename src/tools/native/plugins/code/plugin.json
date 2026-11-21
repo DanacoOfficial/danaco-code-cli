@@ -67,7 +67,7 @@
       "name": "code-rename",
       "tool": "CodeRename",
       "path": "tools/CodeRename/SKILL.md",
-      "description": "Zmienia nazwę symbolu (funkcji, klasy, metody, zmiennej) wraz ze wszystkimi odwołaniami w projekcie w dwóch krokach: podgląd z identyfikatorem planu, alarmem i kontrolą kompletności, potem zapis wszystkich plików jedną operacją z samoczynnym wycofaniem przy nowym błędzie. Używaj, gdy pada „zmień nazwę funkcji”, „przemianuj klasę”, „zmień nazwę we wszystkich plikach”, „rename symbolu”, oraz zamiast ręcznej zamiany tekstu w wielu plikach."
+      "description": "Zmienia nazwę symbolu (funkcji, klasy, metody, zmiennej) wraz ze wszystkimi odwołaniami w projekcie w dwóch krokach: podgląd z identyfikatorem planu i kontrolą kompletności, potem zapis wszystkich plików jedną operacją z samoczynnym wycofaniem przy nowym błędzie. Używaj, gdy pada „zmień nazwę funkcji”, „przemianuj klasę”, „zmień nazwę we wszystkich plikach”, „rename symbolu”, oraz zamiast ręcznej zamiany tekstu w wielu plikach."
     }
   ],
   "variables": [

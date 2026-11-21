@@ -62,7 +62,6 @@ Rozstrzygnięcie pliku:
 | zmiany po obu stronach w różnych miejscach pliku tekstowego | scalenie trójstronne | `M … [scalenie trójstronne]` |
 | zmiany po obu stronach w tym samym miejscu, usunięcie kontra zmiana, dodanie po obu stronach, plik binarny | konflikt | `K` |
 | plik w konflikcie przy `on_conflict: "skip"`, dowiązanie albo inny plik niezwykły | pominięcie z przyczyną | `S` |
-| plik chroniony | nieprzenoszony, licznik „chronione” | — |
 
 ## Przykłady
 

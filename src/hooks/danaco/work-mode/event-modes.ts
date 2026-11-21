@@ -37,7 +37,7 @@ const REQUEST_AGENT_DIR = "dcc-request-agent";
 const COMPLIANCE_AGENT_DIR = "dcc-compliance-agent";
 const BREVITY_AGENT_DIR = "dcc-brevity-agent";
 
-/** Teksty dla Danaco Official i modelu zebrane podczas stosowania poleceń. */
+/** Typ dotyczy: teksty dla Danaco Official i modelu zebrane podczas stosowania poleceń. */
 interface Additions {
   danaco_official: string[];
   model: string[];
@@ -327,7 +327,7 @@ function applyEvidenceDecisions(ctx: EventContext, state: PyDict, kind: Action, 
 }
 
 /**
- * `/danaco-team-consent-on <liczba> [minuty]` i `-off`: jednorazowa zgoda na start agentów w tle
+ * Funkcja obsługuje polecenia `/danaco-team-consent-on <liczba> [minuty]` i `-off`, które dają jednorazową zgodę na start agentów w tle
  * ponad limit w oknie.
  */
 function applyApprovalAgents(ctx: EventContext, state: PyDict, enable: boolean, argument: string, additions: Additions): boolean {

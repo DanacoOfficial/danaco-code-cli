@@ -53,7 +53,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Kontekst bramki uprawnień. Pola `mode` i `rules` mogą być polami żywymi, odczytywanymi przy każdym
+ * Typ dotyczy: kontekst bramki uprawnień. Pola `mode` i `rules` mogą być polami żywymi, odczytywanymi przy każdym
  * żądaniu, a pozostałe pola dostarczają politykę, listy, zbiory narzędzi, funkcje rozwiązywania oraz
  * cele aktualizacji wykorzystywane w ocenie żądania.
  */
@@ -104,7 +104,7 @@ interface ScopeFindings {
   unresolved: boolean;
 }
 
-/** Fakty żądania ustalone raz na początku oceny. */
+/** Typ dotyczy: fakty żądania ustalone raz na początku oceny. */
 interface Facts {
   request: PermissionRequest;
   context: GateContext;
@@ -135,7 +135,7 @@ type Outcome = PermissionDecision | Pending;
 /** Tryby, które same wydają zgodę; błąd warstwy polityki sprowadza je do trybu default. */
 const GRANTING_MODES: ReadonlySet<PermissionMode> = new Set<PermissionMode>(["acceptEdits", "auto", "bypassPermissions"]);
 
-/** Rodziny reguł ścieżek i przedrostek specyfikatora domeny; stałe protokołu. */
+/** Stała dotyczy: rodziny reguł ścieżek i przedrostek specyfikatora domeny; stałe protokołu. */
 const PATH_RULE_FAMILIES: ReadonlySet<string> = new Set(["Edit", "Read"]);
 const DOMAIN_PREFIX = "domain:";
 
@@ -157,7 +157,7 @@ function constraintsOf(context: GateContext): ModeConstraints {
   };
 }
 
-/** Zawężenie trybu dla serwera MCP, potem kontrola dostępności. */
+/** Funkcja dotyczy: zawężenie trybu dla serwera MCP, potem kontrola dostępności. */
 function gateMode(context: GateContext, server: string | undefined): PermissionMode {
   const narrowed = mcpEffectiveMode(context.mode, server, context.mcp.modeOverrides);
   const mode = effectiveMode(narrowed, constraintsOf(context));
@@ -248,7 +248,7 @@ function operandVerdicts(context: GateContext, shell: ShellFacts): ScopeVerdict[
   return checked.map((operand) => context.scope.check(operand.path, "read", "shell"));
 }
 
-/** Ścieżki narzędzia, cele przekierowań i argumenty polecenia powłoki. */
+/** Funkcja dotyczy: ścieżki narzędzia, cele przekierowań i argumenty polecenia powłoki. */
 function scopeFindings(context: GateContext, paths: ToolPathFacts | undefined, shell: ShellFacts | undefined): ScopeFindings {
   const verdicts = (paths?.paths ?? []).map((entry) => context.scope.check(entry.path, entry.access, "tool"));
   const safeTargets = context.acceptEdits.safeRedirectTargets;
@@ -264,7 +264,7 @@ function scopeFindings(context: GateContext, paths: ToolPathFacts | undefined, s
   };
 }
 
-/** Tryb, fakty żądania i werdykt reguł. */
+/** Funkcja dotyczy: tryb, fakty żądania i werdykt reguł. */
 function gatherFacts(request: PermissionRequest, context: GateContext, server: string | undefined): Facts {
   const rules = canonicalRules(context);
   const shell = shellFacts(request, context);
@@ -305,13 +305,13 @@ function refuseServer(request: PermissionRequest, context: GateContext): Permiss
   return access.allowed ? undefined : deny(reason("mcp", access.reason));
 }
 
-/** Odmowa z reguły, także z reguły ścieżek wobec polecenia powłoki. */
+/** Funkcja dotyczy: odmowa z reguły, także z reguły ścieżek wobec polecenia powłoki. */
 function denyByRule(facts: Facts): PermissionDecision | undefined {
   const hit = [facts.verdict, facts.pathVerdict].find((verdict) => verdict?.effect === "deny");
   return hit === undefined ? undefined : deny(ruleReason(hit.rule, "denied by a permission rule"));
 }
 
-/** Odmowa z blokady zakresu katalogów. */
+/** Funkcja dotyczy: odmowa z blokady zakresu katalogów. */
 function scopeDenial(facts: Facts): PermissionDecision | undefined {
   const denied = facts.scope.denied;
   return denied === undefined ? undefined : deny(reason("scope", denied.reason ?? "path is blocked"), { blockedPath: denied.path });
@@ -386,13 +386,13 @@ function alwaysAllowed(facts: Facts): PermissionDecision | undefined {
   return matched ? allow(reason("rule", "matched an always-allow entry")) : undefined;
 }
 
-/** Reguła pytania, także z reguły ścieżek wobec polecenia powłoki. */
+/** Funkcja dotyczy: reguła pytania, także z reguły ścieżek wobec polecenia powłoki. */
 function askByRule(facts: Facts): Pending | undefined {
   const hit = [facts.verdict, facts.pathVerdict].find((verdict) => verdict?.effect === "ask");
   return hit === undefined ? undefined : hard(ruleReason(hit.rule, "a permission rule requires confirmation"));
 }
 
-/** Tryb bypass. */
+/** Funkcja dotyczy: tryb bypass. */
 function bypass(facts: Facts): PermissionDecision | undefined {
   const { context, mode } = facts;
   if (facts.fault || !bypassActive(mode, context.isBypassAvailable, context.forRemoteExecution)) return undefined;
@@ -419,14 +419,14 @@ async function safetyCheck(facts: Facts): Promise<Outcome | undefined> {
   return verdict.suggestions !== undefined ? deny(why, { suggestions: verdict.suggestions }) : deny(why);
 }
 
-/** Reguła zezwolenia. */
+/** Funkcja dotyczy: reguła zezwolenia. */
 function allowByRule(facts: Facts): PermissionDecision | undefined {
   const verdict = facts.verdict;
   if (facts.fault || verdict?.effect !== "allow") return undefined;
   return allow(ruleReason(verdict.rule, "allowed by a permission rule"));
 }
 
-/** Warunek trybu acceptEdits: narzędzie edycji ze ścieżką zapisu w zakresie albo bezpieczne polecenie powłoki. */
+/** Funkcja dotyczy: warunek trybu acceptEdits: narzędzie edycji ze ścieżką zapisu w zakresie albo bezpieczne polecenie powłoki. */
 function acceptEditsWouldAllow(facts: Facts): boolean {
   const { context, paths, scope } = facts;
   if (listed(context.editTools, facts)) {
@@ -437,7 +437,7 @@ function acceptEditsWouldAllow(facts: Facts): boolean {
   return command !== undefined && validateForAcceptEdits(command, context.acceptEdits) === "allow";
 }
 
-/** Tryb acceptEdits. */
+/** Funkcja dotyczy: tryb acceptEdits. */
 function acceptEdits(facts: Facts): PermissionDecision | undefined {
   if (facts.fault || facts.mode !== "acceptEdits" || !acceptEditsWouldAllow(facts)) return undefined;
   const detail = facts.parsedShell ? "acceptEdits auto-accepts a safe command" : "acceptEdits auto-accepts edit tools";
@@ -481,7 +481,7 @@ function askOptions(facts: Facts, pending: Pending, forward: boolean): AskOption
   return options;
 }
 
-/** Przebieg trybu auto dla pytania miękkiego albo domyślnego. */
+/** Funkcja dotyczy: przebieg trybu auto dla pytania miękkiego albo domyślnego. */
 async function autoOutcome(facts: Facts, pending: Pending): Promise<Outcome> {
   const { context, request } = facts;
   const shortcut = { acceptEditsWouldAllow: acceptEditsWouldAllow(facts) };
@@ -536,7 +536,7 @@ function refusal(context: GateContext, pending: Pending): PermissionDecision {
   return pending.blockedPath === undefined ? deny(reason("policy", detail)) : deny(reason("policy", detail), { blockedPath: pending.blockedPath });
 }
 
-/** Rozstrzygnięcie pytania według trybu, hooka i polityki. */
+/** Funkcja dotyczy: rozstrzygnięcie pytania według trybu, hooka i polityki. */
 async function resolveAsk(facts: Facts, asked: Pending): Promise<PermissionDecision> {
   const { context, mode } = facts;
   if (mode === "dontAsk") return deny(modeReason("dontAsk", "this call needs approval and dontAsk mode does not prompt"));
@@ -558,7 +558,7 @@ function earlyOutcome(facts: Facts): Outcome | undefined {
   return settled ?? veiledPathQuestion(facts);
 }
 
-/** Pytanie o ścieżkę polecenia powłoki, potem zgody z reguły, trybu acceptEdits i odczytu w zakresie. */
+/** Funkcja dotyczy: pytanie o ścieżkę polecenia powłoki, potem zgody z reguły, trybu acceptEdits i odczytu w zakresie. */
 function lateOutcome(facts: Facts): Outcome {
   return shellScopeQuestion(facts) ?? allowByRule(facts) ?? acceptEdits(facts) ?? readInScope(facts) ?? softAsk(facts);
 }

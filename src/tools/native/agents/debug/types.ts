@@ -13,33 +13,33 @@
 /** Lista dozwolonych narzędzi agenta debugowania ustalona w kodzie, niepodlegająca konfiguracji. */
 const ALLOWED_TOOLS = ["SearchFile", "SearchContent", "Read", "Edit"] as const;
 
-/** Nazwa narzędzia dozwolonego dla agenta debugowania. */
+/** Typ dotyczy: nazwa narzędzia dozwolonego dla agenta debugowania. */
 type AllowedTool = (typeof ALLOWED_TOOLS)[number];
 
 /** Nazwa usługi modelu, przez którą agent debugowania wysyła zapytania do modelu. */
 const MODEL_SERVICE = "agent_debug_model";
 
-/** Wywołanie narzędzia zgłoszone przez model: identyfikator, nazwa i wejście. */
+/** Typ dotyczy: wywołanie narzędzia zgłoszone przez model: identyfikator, nazwa i wejście. */
 interface ModelCall {
   id: string;
   name: string;
   input: unknown;
 }
 
-/** Komunikat rozmowy agenta debugowania: zlecającego, modelu z wywołaniami albo wynik narzędzia. */
+/** Typ dotyczy: komunikat rozmowy agenta debugowania: zlecającego, modelu z wywołaniami albo wynik narzędzia. */
 type DebugMessage =
   | { role: "user"; text: string }
   | { role: "assistant"; text: string; calls: ModelCall[] }
   | { role: "tool"; callId: string; name: string; text: string; isError: boolean };
 
-/** Specyfikacja narzędzia udostępnianego modelowi: nazwa, opis i schemat wejścia. */
+/** Typ dotyczy: specyfikacja narzędzia udostępnianego modelowi: nazwa, opis i schemat wejścia. */
 interface ToolSpec {
   name: AllowedTool;
   description: string;
   inputSchema: Record<string, unknown>;
 }
 
-/** Żądanie kroku modelu: identyfikator przebiegu, model, komunikaty, dozwolone narzędzia i sygnał zatrzymania. */
+/** Typ dotyczy: żądanie kroku modelu: identyfikator przebiegu, model, komunikaty, dozwolone narzędzia i sygnał zatrzymania. */
 interface ModelRequest {
   run: string;
   model: string | null;
@@ -61,26 +61,26 @@ interface DebugModel {
   step(request: ModelRequest): Promise<ModelReply>;
 }
 
-/** Wynik wywołania narzędzia przez agenta: treść i znacznik błędu. */
+/** Typ dotyczy: wynik wywołania narzędzia przez agenta: treść i znacznik błędu. */
 interface CallResult {
   text: string;
   isError: boolean;
 }
 
-/** Rozstrzygnięcie próby zakończenia tury: zgoda na zakończenie oraz treść uzasadnienia. */
+/** Typ dotyczy: rozstrzygnięcie próby zakończenia tury: zgoda na zakończenie oraz treść uzasadnienia. */
 interface TurnVerdict {
   allowed: boolean;
   text: string;
 }
 
-/** Blokada końca tury: jedyna droga agenta do narzędzi i do zakończenia pracy. */
+/** Typ dotyczy: blokada końca tury: jedyna droga agenta do narzędzi i do zakończenia pracy. */
 interface TurnEndLock {
   tools(): ToolSpec[];
   call(name: string, input: unknown): Promise<CallResult>;
   endTurn(text: string): TurnVerdict;
 }
 
-/** Ustalenie agenta: miejsce (`ścieżka:wiersz`), opis, dowód, identyfikator edycji albo `null`. */
+/** Typ dotyczy: ustalenie agenta: miejsce (`ścieżka:wiersz`), opis, dowód, identyfikator edycji albo `null`. */
 interface Finding {
   place: string;
   description: string;
@@ -88,7 +88,7 @@ interface Finding {
   edit: string | null;
 }
 
-/** Wpis edycji wykonanej przez agenta: operacja, plik, zakres wierszy oraz liczby wierszy dodanych i usuniętych. */
+/** Typ dotyczy: wpis edycji wykonanej przez agenta: operacja, plik, zakres wierszy oraz liczby wierszy dodanych i usuniętych. */
 interface EditEntry {
   operation: string;
   path: string;
@@ -98,7 +98,7 @@ interface EditEntry {
   removed: number;
 }
 
-/** Stan przebiegu debugowania: praca, ukończenie, niedokończenie, zatrzymanie albo błąd. */
+/** Typ dotyczy: stan przebiegu debugowania: praca, ukończenie, niedokończenie, zatrzymanie albo błąd. */
 type RunState = "working" | "complete" | "unfinished" | "stopped" | "failed";
 
 /** Limit przebiegu wyrażony czasem i liczbą tokenów; wartość zero oznacza brak odpowiedniego limitu. */
@@ -107,7 +107,7 @@ interface RunLimit {
   tokens: number;
 }
 
-/** Miary pokrycia przebiegu: liczby plików i wierszy oraz liczby już odczytane. */
+/** Typ dotyczy: miary pokrycia przebiegu: liczby plików i wierszy oraz liczby już odczytane. */
 interface CoverageTotals {
   files: number;
   filesRead: number;
@@ -115,14 +115,14 @@ interface CoverageTotals {
   linesRead: number;
 }
 
-/** Liczby plików pominiętych w przebiegu według przyczyny: binarne, brakujące i dowiązania. */
+/** Typ dotyczy: liczby plików pominiętych w przebiegu według przyczyny: binarne, brakujące i dowiązania. */
 interface SkippedFiles {
   binary: number;
   missing: number;
   links: number;
 }
 
-/** Rekord przebiegu debugowania: identyfikator, stan, repozytorium, zakres, cel, miary pokrycia, edycje i ustalenia. */
+/** Typ dotyczy: rekord przebiegu debugowania: identyfikator, stan, repozytorium, zakres, cel, miary pokrycia, edycje i ustalenia. */
 interface RunRecord {
   id: string;
   state: RunState;

@@ -8,15 +8,14 @@ import { expect, test } from "bun:test";
 import { DANACO_HOOKS, hookPrograms, hooksForEvent, isProtectedProgram } from "../../src/hooks/danaco/catalog.ts";
 
 test("the catalog holds every server registration across all thirteen events", () => {
-  expect(DANACO_HOOKS.length).toBe(37);
+  expect(DANACO_HOOKS.length).toBe(35);
   expect(new Set(DANACO_HOOKS.map((entry) => entry.event)).size).toBe(13);
-  expect(hookPrograms().length).toBe(15);
+  expect(hookPrograms().length).toBe(14);
 });
 
 test("the catalog registers the full set of distinct Danaco hook programs", () => {
   const programs = hookPrograms();
   for (const expected of [
-    "dcc_guard_hook",
     "dcc_work_hook",
     "dcc_session_postwrite_hook",
     "dcc_programs_hook",
@@ -40,12 +39,12 @@ test("an entry is flagged protected exactly when its program is on the protected
   for (const entry of DANACO_HOOKS) expect(entry.protected).toBe(isProtectedProgram(entry.program));
 });
 
-test("the PreToolUse event runs the guard and work hooks first under the wildcard matcher", () => {
+test("the PreToolUse event runs the work hook first under the wildcard matcher", () => {
   const pre = hooksForEvent("PreToolUse");
-  expect(pre.length).toBe(7);
-  expect(pre[0]?.program).toBe("dcc_guard_hook");
+  expect(pre.length).toBe(6);
+  expect(pre[0]?.program).toBe("dcc_work_hook");
   expect(pre[0]?.matcher).toBe("*");
-  expect(pre[1]?.program).toBe("dcc_work_hook");
+  expect(pre[1]?.program).toBe("dcc_session_postwrite_hook");
 });
 
 test("the mandatory review hook has a five second limit before a tool and ten seconds after", () => {
@@ -92,7 +91,7 @@ test("the programs hook runs after a program description is read, not after ever
 
 test("a purpose is present only for registrations documented by the server configuration", () => {
   const documented = DANACO_HOOKS.filter((entry) => entry.purpose !== undefined);
-  expect(documented.length).toBe(19);
+  expect(documented.length).toBe(17);
   expect(documented.every((entry) => entry.protected)).toBe(true);
   expect(DANACO_HOOKS.find((entry) => entry.program === "dcc_request_agent")?.purpose).toBeUndefined();
 });

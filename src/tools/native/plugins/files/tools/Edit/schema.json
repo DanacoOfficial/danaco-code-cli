@@ -132,7 +132,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Cel strukturalny zmiany: {symbol}, {key}, {section} albo {cell}; granice wyznacza narzędzie, a zmiana poza nimi wstrzymuje zapis alarmem. Domyślnie brak."
+        "description": "Cel strukturalny zmiany: {symbol}, {key}, {section} albo {cell}; granice wyznacza narzędzie. Domyślnie brak."
       },
       "scope": {
         "type": "string",
@@ -273,15 +273,6 @@
         },
         "description": "Zmiany wykonywane transakcyjnie (wszystkie albo żadna); wyklucza pola pojedynczej zmiany. W poleceniu plan pozycja może wskazać własny file_path. Domyślnie brak. Pola pozycji o nazwach parametrów narzędzia mają to samo znaczenie."
       },
-      "intended": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "minLength": 1
-        },
-        "maxItems": 200,
-        "description": "Elementy spoza celu wymienione w alarmie, potwierdzone jako zamierzone (ścieżka elementu albo plik::ścieżka). Domyślnie brak."
-      },
       "validate": {
         "type": "string",
         "enum": [
@@ -384,7 +375,6 @@
           "scope",
           "whole_identifier",
           "edits",
-          "intended",
           "validate",
           "dry_run",
           "expect_sha256",
@@ -416,7 +406,6 @@
           "scope",
           "whole_identifier",
           "edits",
-          "intended",
           "validate",
           "files",
           "glob",

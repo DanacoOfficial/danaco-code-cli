@@ -34,7 +34,7 @@ Tabela obejmuje cały program. Polecenia i parametry narzędzi `Work` i `Monitor
 
 Oba narzędzia mają jedną operację, więc nie mają parametru `action`.
 
-## Nazwa MCP → nazwa natywna
+## Nazwa MCP i nazwa natywna
 
 | Element MCP | Element natywny | Powód |
 |---|---|---|

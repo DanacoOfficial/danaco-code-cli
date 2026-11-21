@@ -83,7 +83,7 @@ Strażnica ocenia tekst polecenia przed uruchomieniem; polecenie odrzucone nie w
 | Grupa | Rozpoznawane | Odpowiedź | Co zamiast |
 |---|---|---|---|
 | czekające: wstrzymanie | `Start-Sleep`, `[Threading.Thread]::Sleep`, `[Threading.Tasks.Task]::Delay`, `timeout /t` | `ERR waiting_command` | nic: wynik zadania przychodzi sam zdarzeniem `result`; czynność o wyznaczonej porze zleca `CronCreate` |
-| czekające: oczekiwanie na proces albo plik | cmdlety `Wait-…` (np. `Wait-Process`), `Start-Process -Wait`, `.WaitForExit()`, `Get-Content -Wait`, `ReadKey()`, `[Console]::In.ReadToEnd()` | `ERR waiting_command` | program uruchomiony wprost w poleceniu (zadanie trwa do jego końca); wyjście śledzi `Monitor`, stan podaje `Work` |
+| czekające: oczekiwanie na proces albo plik | cmdlety `Wait-…` (na przykład `Wait-Process`), `Start-Process -Wait`, `.WaitForExit()`, `Get-Content -Wait`, `ReadKey()`, `[Console]::In.ReadToEnd()` | `ERR waiting_command` | program uruchomiony wprost w poleceniu (zadanie trwa do jego końca); wyjście śledzi `Monitor`, stan podaje `Work` |
 | czekające: pętle | `while ($true)`, `for (;;)`, pętle `while` i `until` z `Test-Path`, `Get-Process`, `Test-Connection`, `Invoke-WebRequest` w warunku | `ERR waiting_command` | jedno sprawdzenie stanu; powtarzanie zleca `CronCreate` z `schedule` |
 | interaktywne: pytanie o wartość | `Read-Host`, `Get-Credential`, `Out-GridView`, `Enter-PSSession`, `Show-Command`, `pause`, `$Host.UI.ReadLine()`, `$Host.UI.PromptForChoice()` | `ERR interactive_command` | wartość w poleceniu (zmienna albo argument) |
 | interaktywne: potwierdzenie | opcja `-Confirm` | `ERR interactive_command` | pominięcie `-Confirm` albo `-Confirm:$false` |

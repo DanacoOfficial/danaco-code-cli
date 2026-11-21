@@ -1,6 +1,6 @@
 ---
 name: git-branch
-description: "Gałęzie lokalne i drzewa robocze repozytorium git: wykaz, tworzenie, przełączanie z ochroną niezapisanych zmian, zmiana nazwy, usuwanie w dwóch krokach z kopią w koszu odwołań, dodawanie drzewa roboczego oraz przegląd i opróżnianie kosza odwołań. Używaj, gdy pada „utwórz gałąź”, „przełącz na gałąź”, „jakie są gałęzie”, „usuń gałąź”, „zmień nazwę gałęzi”, „dodaj worktree”, „przywróć usuniętą gałąź”, oraz gdy bieżąca gałąź jest chroniona i trzeba założyć gałąź roboczą."
+description: "Gałęzie lokalne i drzewa robocze repozytorium git: wykaz, tworzenie, przełączanie z ochroną niezapisanych zmian, zmiana nazwy, usuwanie w dwóch krokach z kopią w koszu odwołań, dodawanie drzewa roboczego oraz przegląd i opróżnianie kosza odwołań. Używaj, gdy pada „utwórz gałąź”, „przełącz na gałąź”, „jakie są gałęzie”, „usuń gałąź”, „zmień nazwę gałęzi”, „dodaj worktree”, „przywróć usuniętą gałąź”."
 license: "Plik LICENSE pluginu git"
 metadata:
   tool: GitBranch
@@ -12,13 +12,13 @@ metadata:
 
 ## Do czego służy
 
-`GitBranch` zarządza gałęziami lokalnymi repozytorium git i jego drzewami roboczymi. Polecenie wybiera parametr `action`: wykaz gałęzi (`list`, domyślne), tworzenie (`create`), przełączanie (`switch`), usuwanie w dwóch krokach (`delete`), zmiana nazwy (`rename`), drzewa robocze (`worktree_add`, `worktree_list`) oraz kosz odwołań z kopiami usuniętych gałęzi i wpisów schowka (`trash_list`, `trash_purge`). Wynik to wykaz albo jeden wiersz potwierdzenia, np. `utworzono feature/x z ed97dec | bieżąca: feature/x`. Narzędzie nie scala gałęzi, nie zmienia gałęzi zdalnych i niczego nie wysyła.
+`GitBranch` zarządza gałęziami lokalnymi repozytorium git i jego drzewami roboczymi. Polecenie wybiera parametr `action`: wykaz gałęzi (`list`, domyślne), tworzenie (`create`), przełączanie (`switch`), usuwanie w dwóch krokach (`delete`), zmiana nazwy (`rename`), drzewa robocze (`worktree_add`, `worktree_list`) oraz kosz odwołań z kopiami usuniętych gałęzi i wpisów schowka (`trash_list`, `trash_purge`). Wynik to wykaz albo jeden wiersz potwierdzenia, na przykład `utworzono feature/x z ed97dec | bieżąca: feature/x`. Narzędzie nie scala gałęzi, nie zmienia gałęzi zdalnych i niczego nie wysyła.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
 | Zadanie | Narzędzie |
 |---|---|
-| wykaz gałęzi lokalnych, gałąź bieżąca, gałęzie chronione | `GitBranch` (`list`) |
+| wykaz gałęzi lokalnych, gałąź bieżąca | `GitBranch` (`list`) |
 | nowa gałąź robocza, przełączenie gałęzi | `GitBranch` (`create`, `switch`) |
 | usunięcie albo zmiana nazwy gałęzi | `GitBranch` (`delete`, `rename`) |
 | osobny katalog roboczy dla gałęzi | `GitBranch` (`worktree_add`) |
@@ -57,12 +57,12 @@ Polecenie wybiera parametr `action`; wartość domyślna to `list`.
 | `new_name` | string | `rename` | Nowa nazwa gałęzi, do 200 znaków. Wymagany. |
 | `path` | string | `worktree_add` | Katalog nowego drzewa roboczego; nie może istnieć. Wymagany. |
 | `names` | array<string> | `trash_purge` | Nazwy pozycji kosza do usunięcia, najwyżej 200. Domyślnie wszystkie. |
-| `verbosity` | `quiet`, `normal`, `verbose` | wszystkie | W `list`: `quiet` zwraca same nazwy, `verbose` rozwija gałęzie scalone i dopisuje wiersz `chronione: …`. Domyślnie `normal`. |
+| `verbosity` | `quiet`, `normal`, `verbose` | wszystkie | W `list`: `quiet` zwraca same nazwy, `verbose` rozwija gałęzie scalone. Domyślnie `normal`. |
 | `format` | `text`, `json` | wszystkie | `json` zwraca dane strukturalne. Domyślnie `text`. |
 | `fields` | array<string> | wszystkie | Nazwy pól danych do zwrócenia, najwyżej 30; podanie pól samo wybiera wynik `json`. Domyślnie brak. |
 | `max_chars` | integer | wszystkie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
-Wiersz wykazu `list`: `* nazwa [↑N ↓M] skrót data temat [chroniona]`; strzałki pojawiają się przy gałęzi z gałęzią zdalną, a dopisek `[zdalna usunięta]`, gdy gałąź zdalna już nie istnieje. Pola danych `list`: `root`, `current`, `branches` (pozycje z polami `name`, `current`, `hash`, `upstream`, `track`, `date`, `subject`, `merged`, `protected`), `protected_patterns`.
+Wiersz wykazu `list`: `* nazwa [↑N ↓M] skrót data temat`; strzałki pojawiają się przy gałęzi z gałęzią zdalną, a dopisek `[zdalna usunięta]`, gdy gałąź zdalna już nie istnieje. Pola danych `list`: `root`, `current`, `branches` (pozycje z polami `name`, `current`, `hash`, `upstream`, `track`, `date`, `subject`, `merged`).
 
 ## Przykłady
 
@@ -111,7 +111,6 @@ Wykaz pełny:
 * work ed97dec RRRR-MM-DD feat(calc): zaokrąglij iloczyn
   feature/pierwiastek ed97dec RRRR-MM-DD feat(calc): zaokrąglij iloczyn
   stara da5657e RRRR-MM-DD docs(readme): opisz mnożenie kalkulatora
-chronione: main, master, release/*
 ```
 
 Usunięcie gałęzi niescalonej: podgląd, potem wykonanie z potwierdzeniem:
@@ -152,11 +151,9 @@ drzewo robocze /repo/projekt-wt | gałąź eksperyment (nowa)
 - Alarm przed wykonaniem (`!!! ALARM`): `switch` przy niezapisanych zmianach oraz `delete` gałęzi niescalonej z HEAD niczego nie zmieniają, dopóki wywołanie nie zostanie powtórzone z `checkpoint: true` albo z `intended` o wartościach podanych w alarmie.
 - Usunięta gałąź zostaje w koszu odwołań pod `refs/danaco/trash/<nazwa>`; odzyskuje ją `create` ze `start_point` równym skrótowi z wyniku albo z `trash_list`. Opróżnienia kosza (`trash_purge`) nie da się cofnąć.
 - Kontrola kompletności: `delete` i `rename` wykazują pozostawione odwołania do starej nazwy w plikach śledzonych (`plik:wiersz`).
-- Gałęzi chronionych (`main`, `master`, `release/*`) nie można usunąć ani przemianować; przełączenie na nie jest dozwolone.
 
 ## Pułapki i typowe błędy
 
-- `ERR permission: Nazwa main należy do gałęzi chronionych.` — `rename` nie przyjmuje nazwy chronionej; `ERR permission: Gałąź main jest chroniona polityką repozytorium.` — `delete` i `rename` gałęzi chronionej.
 - `ERR plan_used: Plan plan-6 został już wykonany. Wykonaj podgląd ponownie.` — plan jest jednorazowy; alarm nie zużywa planu.
 - `switch` z `checkpoint: true` albo z `intended` nie odkłada zmian: gdy zmieniony plik różni się między gałęziami, git odmawia (`ERR git_failed: error: Your local changes to the following files would be overwritten by checkout: …`), a punkt kontrolny utworzony przed próbą pozostaje. Zmiany trzeba wtedy zapisać rewizją albo odłożyć do schowka (`GitStage` `stash_push`).
 - `switch` przy niezapisanych zmianach zgłasza alarm także wtedy, gdy gałąź docelowa nie istnieje; nazwę sprawdź wcześniej przez `list`.

@@ -23,8 +23,8 @@ Parametr wyboru: `action`; polecenie domyślne: `edit` (wywołanie bez `action` 
 
 | Polecenie | Skutek | Parametry |
 |---|---|---|
-| `edit` | zmiana jednego pliku: zamiana fragmentu, zakres wierszy, wstawienie, cel strukturalny, seria `edits` | `file_path` (wymagany), `old_string`, `new_string`, `replace_all`, `occurrence`, `regex`, `expected_count`, `line_range`, `insert_after`, `insert_before`, `at_line`, `in_lines`, `whitespace`, `on_missing`, `target`, `scope`, `whole_identifier`, `edits`, `intended`, `validate`, `dry_run`, `expect_sha256`, `diff`, `context_lines`, `undo`, `verbosity` |
-| `plan` | podgląd zamiany masowej albo zmiany wielu plików; zwraca `plan-N`, wykaz plików, liczbę zmian, próbkę różnic i pozostawione odwołania; niczego nie zapisuje; każdy zmieniany plik wymaga odczytu narzędziem `Read` w sesji albo zgodnej sumy (`known`, `expect_sha256`) | `file_path`, `files`, `glob`, `path`, pola zmiany jak w `edit`, `edits` (pozycja może mieć `file_path`), `expected_count` (suma zmian), `known`, `expect_sha256`, `intended`, `validate`, `verbosity` |
+| `edit` | zmiana jednego pliku: zamiana fragmentu, zakres wierszy, wstawienie, cel strukturalny, seria `edits` | `file_path` (wymagany), `old_string`, `new_string`, `replace_all`, `occurrence`, `regex`, `expected_count`, `line_range`, `insert_after`, `insert_before`, `at_line`, `in_lines`, `whitespace`, `on_missing`, `target`, `scope`, `whole_identifier`, `edits`, `validate`, `dry_run`, `expect_sha256`, `diff`, `context_lines`, `undo`, `verbosity` |
+| `plan` | podgląd zamiany masowej albo zmiany wielu plików; zwraca `plan-N`, wykaz plików, liczbę zmian, próbkę różnic i pozostawione odwołania; niczego nie zapisuje; każdy zmieniany plik wymaga odczytu narzędziem `Read` w sesji albo zgodnej sumy (`known`, `expect_sha256`) | `file_path`, `files`, `glob`, `path`, pola zmiany jak w `edit`, `edits` (pozycja może mieć `file_path`), `expected_count` (suma zmian), `known`, `expect_sha256`, `validate`, `verbosity` |
 | `apply` | wykonanie planu jedną transakcją; przed zapisem porównuje sumy plików z sumami zapisanymi w planie | `plan_id` (wymagany), `verbosity` |
 
 ## Polecenia narzędzia `NotebookEdit`
@@ -65,7 +65,7 @@ Parametr wyboru: `action` (wymagany, jak w MCP).
 ## Zastosowanie wymagań wspólnych
 
 - Każde wywołanie przechodzi przez `Executor.submit` i działa w tle; narzędzia nie mają parametru oczekiwania.
-- Wynik zaczyna się wierszem rozstrzygającym (`OK …`, `plan-N: …`, `!!! ALARM …`, `WYCOFANO …`, `ERR …`); ucinanie i plik pełnego wyniku należą do rdzenia.
+- Wynik zaczyna się wierszem rozstrzygającym (`OK …`, `plan-N: …`, `WYCOFANO …`, `ERR …`); ucinanie i plik pełnego wyniku należą do rdzenia.
 - Usługi wstrzykiwane przez integratora: `reads` (rejestr odczytów narzędzia `Read`) i `lsp` (diagnostyka pliku); brak usługi nie zatrzymuje narzędzia.
 - Proces usługowy rdzenia `files-python-check` (`context.processes`): trwała kontrola składni Pythona; wyłącza go `DANACO_TOOLS_FILES_WRITE_PYTHON_SERVICE=0`.
 - Sterowanie Operatora dodane po przeglądzie: `SCOPE_MODE=deny` (twarda odmowa zapisu poza korzeniami), `PYTHON_SERVICE`, `PYTHON_IDLE_S`; opis w `README.md`, sekcje 6 i 9.

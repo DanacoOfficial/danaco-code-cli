@@ -49,15 +49,6 @@
         "pattern": "^plan-[0-9]+$",
         "description": "Identyfikator planu z podglądu. Domyślnie brak (wymagany)."
       },
-      "intended": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "minLength": 1
-        },
-        "maxItems": 500,
-        "description": "Pliki z pozostawionymi odwołaniami potwierdzone jako zamierzone; nazwy podaje alarm. Domyślnie brak."
-      },
       "operation_id": {
         "type": "string",
         "pattern": "^op-[0-9]+$",
@@ -109,8 +100,7 @@
           "plan_id"
         ],
         "parameters": [
-          "plan_id",
-          "intended"
+          "plan_id"
         ]
       },
       "restore": {

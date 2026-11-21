@@ -16,7 +16,7 @@ import type { ToolDefinition as NativeDefinition } from "../tools/native/core/in
 import type { SideEffectKind } from "./types.ts";
 
 /**
- * Fakty wywołania narzędzia natywnego istotne dla bramki uprawnień. Pole `tool` zawiera nazwę
+ * Typ dotyczy: fakty wywołania narzędzia natywnego istotne dla bramki uprawnień. Pole `tool` zawiera nazwę
  * narzędzia, pole `command` wybrane polecenie albo wartość null, pole `sideEffects` rodzaj skutku
  * ubocznego, pole `operator` znacznik operacji Operatora, a pole `asksInWork` informację, czy
  * narzędzie samodzielnie prosi o zgodę przed skutkiem polecenia już jako zadanie w tle.
@@ -51,8 +51,7 @@ const ASKS_IN_WORK: Readonly<Record<string, readonly string[]>> = {
   Delete: ["apply", "restore"],
 };
 
-/** Przedrostek celu wskazujący operację kierowaną do Operatora. */
-const OPERATOR_TARGET_PREFIX = "operator:";
+/** Nazwa pola wejścia, które niesie polecenie wywołania. */
 const COMMAND_FIELD = "command";
 
 function asksInWork(tool: string, command: string | null): boolean {
@@ -87,17 +86,7 @@ function nativeCallFacts(definition: NativeDefinition, input: unknown): NativeCa
   };
 }
 
-/**
- * Sprawdza, czy podany cel odwołuje się do operacji kierowanej do Operatora.
- *
- * @param target Cel operacji albo wartość undefined.
- * @returns Wartość logiczna „prawda”, gdy cel wskazuje operację Operatora.
- */
-function isOperatorTarget(target: string | undefined): boolean {
-  return target !== undefined && target.startsWith(OPERATOR_TARGET_PREFIX);
-}
-
-export { ASKS_IN_WORK, OPERATOR_TARGET_PREFIX, isOperatorTarget, nativeCallFacts };
+export { ASKS_IN_WORK, nativeCallFacts };
 export type { NativeCallFacts };
 
 // -----------------------------------------------------------------------------

@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`GitStage` pracuje na indeksie i plikach roboczych repozytorium git. Polecenie wybiera parametr `action`: `list` (domyślne) wypisuje zmiany z identyfikatorami fragmentów `plik#numer:odcisk`; `add` i `unstage` przenoszą do indeksu i z indeksu całe ścieżki, fragmenty albo wybrane wiersze; `stash_push`, `stash_list`, `stash_apply` i `stash_drop` obsługują schowek; `restore` odrzuca zmiany robocze w dwóch krokach. Polecenia zmieniające zwracają jeden wiersz potwierdzenia, np. `dodano do indeksu: ścieżki 0, fragmenty 1 | indeks: pliki 1 +2 -1`.
+`GitStage` pracuje na indeksie i plikach roboczych repozytorium git. Polecenie wybiera parametr `action`: `list` (domyślne) wypisuje zmiany z identyfikatorami fragmentów `plik#numer:odcisk`; `add` i `unstage` przenoszą do indeksu i z indeksu całe ścieżki, fragmenty albo wybrane wiersze; `stash_push`, `stash_list`, `stash_apply` i `stash_drop` obsługują schowek; `restore` odrzuca zmiany robocze w dwóch krokach. Polecenia zmieniające zwracają jeden wiersz potwierdzenia, na przykład `dodano do indeksu: ścieżki 0, fragmenty 1 | indeks: pliki 1 +2 -1`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -156,15 +156,13 @@ usunięto wpis schowka: On work: eksperyment z wersją | kopia: refs/danaco/tras
 - Dwa kroki: `restore` i `stash_drop` najpierw zwracają podgląd z `plan-N`, a wykonują po wywołaniu z `plan_id`. Plan jest jednorazowy i ważny 900 s.
 - Nic nie ginie: `restore` przed odrzuceniem zmian tworzy punkt kontrolny (`cp-N` w wyniku) i daje się cofnąć przez `Undo`; usunięty wpis schowka zostaje w koszu odwołań pod `refs/danaco/trash/stash-<skrót>` i stosuje go `stash_apply` ze skrótem.
 - `add` i `unstage` zmieniają wyłącznie indeks; odwraca je polecenie przeciwne.
-- Polecenia zmieniające są odrzucane na gałęzi chronionej (`main`, `master`, `release/*`); działają przy odłączonym HEAD i w trakcie scalania, bo `add` oznacza konflikt jako rozwiązany.
-- Pliki z poświadczeniami nie trafiają do indeksu ani schowka: `add` ze wskazaniem takiego pliku kończy się błędem (`ERR permission`), `stash_push` pomija je (`pominięte polityką N`), a `list` nie pokazuje ich fragmentów (`ukryte polityką N`).
+- Polecenia zmieniające działają na każdej gałęzi, także przy odłączonym HEAD i w trakcie scalania, bo `add` oznacza konflikt jako rozwiązany.
 
 ## Pułapki i typowe błędy
 
 - `GitCommit` z `files` zapisuje pełną treść roboczą pliku: fragmenty wybrane w indeksie nie zawężają rewizji. Indeks selektywny służy przeglądowi (`GitDiff` ze `staged`, `GitReview`) i rozwiązywaniu konfliktów.
 - `ERR invalid_argument: Wymagane jest pole paths albo hunks.` — `add`, `unstage` i `restore` nie działają na całym repozytorium bez wskazania.
 - `ERR not_found: Nie ma fragmentu src/calc.ts#9.` oraz `ERR stale_hunk: Fragment … zmienił się od wykazu.` — odśwież wykaz poleceniem `list`; numery zmieniają się po każdej zmianie pliku albo indeksu.
-- `ERR permission: Gałąź main jest chroniona polityką repozytorium.` — utwórz gałąź roboczą przez `GitBranch`.
 - `stash_apply` przywraca zmiany do plików roboczych; podziału na indeks i zmiany robocze sprzed odłożenia nie odtwarza.
 - `restore` nie obejmuje plików nieśledzonych; usuwa je `Delete`.
 
@@ -176,7 +174,6 @@ Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytoriu
 - `ERR no_match: Brak zmian we wskazanych ścieżkach.` / `Brak zmian do odłożenia.` / `Brak zmian roboczych do odrzucenia we wskazanym zakresie.` — nie ma czego przenieść.
 - `ERR not_found: Nie ma wpisu schowka stash@{0}. Wykaz: GitStage action=stash_list.` — schowek pusty; wykaz daje `stash_list`, usunięte wpisy `GitBranch` z `trash_list`.
 - `ERR not_found: Rewizja … nie jest wpisem schowka.` — `stash_drop` przyjmuje wyłącznie wpis obecny w schowku (kopię z kosza odwołań przyjmuje tylko `stash_apply`); `ERR plan_stale: Wpisu nie ma już w schowku; plan utracił ważność.` — wpis usunięto między podglądem a wykonaniem.
-- `ERR permission: Polityka zabrania rewizji plików z poświadczeniami: …` — `add` wskazuje plik z poświadczeniami (np. `.env`).
 - `ERR no_match: Zakres wierszy nie obejmuje żadnego wiersza zmiany we fragmencie pliku …` — dopisek `@…` wskazuje wyłącznie wiersze kontekstu; `ERR invalid_argument: Wybór wierszy dotyczy plików zmienionych; plik nowy albo usuwany wskaż całym fragmentem: …` — wybór wierszy w pliku nowym albo usuwanym.
 
 ## Narzędzia powiązane

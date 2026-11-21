@@ -16,7 +16,7 @@ import { analyzeCommand, hasOption, operands, optionValue } from "../core/index.
 import type { AnalysisOptions, CommandAnalysis, Invocation } from "../core/index.ts";
 import { entryStat } from "./store.ts";
 
-/** Rodzaj działania polecenia na ścieżce docelowej: nadpisanie, usunięcie, dopisanie albo zmiana praw. */
+/** Typ dotyczy: rodzaj działania polecenia na ścieżce docelowej: nadpisanie, usunięcie, dopisanie albo zmiana praw. */
 type OverwriteAction = "overwrite" | "remove" | "append" | "attributes";
 
 /** Ścieżka, którą polecenie nadpisze, usunie, uzupełni albo której zmieni prawa. */
@@ -28,12 +28,12 @@ interface OverwriteTarget {
   exists: boolean;
 }
 
-/** Plan nadpisań polecenia: cele, pliki istniejące i katalogi, miejsca nierozstrzygnięte oraz pliki wymagające potwierdzenia wraz z uwagami. */
+/** Typ dotyczy: plan nadpisań polecenia: cele, pliki istniejące i katalogi, miejsca nierozstrzygnięte oraz pliki wymagające potwierdzenia wraz z uwagami. */
 interface OverwritePlan {
   targets: OverwriteTarget[];
   /** Istniejące pliki, których treść polecenie nadpisze albo usunie (katalogi rozwinięte do plików). */
   existing: string[];
-  /** Katalogi docelowe o zawartości nieznanej przed uruchomieniem (rozpakowanie archiwum, synchronizacja). */
+  /** Pole dotyczy: katalogi docelowe o zawartości nieznanej przed uruchomieniem (rozpakowanie archiwum, synchronizacja). */
   directories: string[];
   /** Miejsca, w których celu nie da się wyznaczyć statycznie. */
   undetermined: string[];
@@ -41,7 +41,7 @@ interface OverwritePlan {
   replaced: string[];
   /** Polecenia nadpisujące, których ścieżki zawierają rozwinięcie o nieznanej wartości (`cp a "$f"`). */
   unknown: string[];
-  /** Uwagi o skutkach poza plikami roboczymi (na przykład usunięcie gałęzi). */
+  /** Pole dotyczy: uwagi o skutkach poza plikami roboczymi (na przykład usunięcie gałęzi). */
   notes: string[];
 }
 
@@ -113,7 +113,7 @@ class Collector {
     return [...new Set(texts.flatMap((text) => (pattern ? this.#glob(text.replace(/^~(?=\/|$)/, home)) : [this.absolute(text.replace(/^~(?=\/|$)/, home))])))];
   }
 
-  /** Nazwy pasujące do wzorca względem katalogu roboczego, w zapisie użytym we wzorcu. */
+  /** Metoda dotyczy: nazwy pasujące do wzorca względem katalogu roboczego, w zapisie użytym we wzorcu. */
   #matches(pattern: string): string[] {
     const found: string[] = [];
     for (const match of new Bun.Glob(isAbsolute(pattern) ? pattern.slice(1) : pattern).scanSync({ cwd: isAbsolute(pattern) ? "/" : this.cwd, onlyFiles: false, dot: false })) {
@@ -180,7 +180,7 @@ function treeFiles(directory: string, files: string[]): void {
 
 const isDirectory = (path: string): boolean => entryStat(path)?.isDirectory() === true;
 
-/** Cele kopiowania drzewa: pliki źródła odwzorowane w katalogu docelowym. */
+/** Funkcja dotyczy: cele kopiowania drzewa: pliki źródła odwzorowane w katalogu docelowym. */
 function mirrored(source: string, destination: string, collector: Collector, program: string): void {
   if (!isDirectory(source)) return collector.add(destination, "overwrite", program);
   const inside: string[] = [];
@@ -192,13 +192,13 @@ interface TransferSpec {
   valued: RegExp;
   /** Opcja, przy której istniejący cel nie jest nadpisywany. */
   keep: RegExp;
-  /** Opcja wskazująca katalog docelowy. */
+  /** Pole dotyczy: opcja wskazująca katalog docelowy. */
   into: RegExp;
   /** Czy źródła znikają po wykonaniu (przeniesienie). */
   moves: boolean;
 }
 
-/** Kopiowanie i przenoszenie: `źródło… cel` albo `-t katalog źródło…`. */
+/** Funkcja dotyczy: kopiowanie i przenoszenie: `źródło… cel` albo `-t katalog źródło…`. */
 function transfer(invocation: Invocation, args: readonly Word[], spec: TransferSpec, collector: Collector): void {
   const program = invocation.program;
   const into = optionValue(args, spec.into);
@@ -456,7 +456,7 @@ const outputOperand = (index: number, valued?: RegExp, when?: RegExp, least = 1)
   };
 };
 
-/** Nazwy plików zapisywanych z wnętrza programu, wybierane wzorcem z tekstu skryptu (`print > "plik"`, `w plik`, `.output plik`). */
+/** Stała dotyczy: nazwy plików zapisywanych z wnętrza programu, wybierane wzorcem z tekstu skryptu (`print > "plik"`, `w plik`, `.output plik`). */
 const scriptedOutput = (pattern: RegExp, action: OverwriteAction = "overwrite"): Handler => {
   return (invocation, collector) => {
     const body = invocation.unit.redirects.find((redirect) => redirect.body !== null)?.body ?? "";

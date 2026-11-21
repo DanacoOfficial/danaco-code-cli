@@ -45,7 +45,7 @@ function rejectWaitingCommand(command: string, dialect: CommandDialect = "bash",
   denyWaiting(command, dialect, options);
 }
 
-/** Strażnica programu terminal udostępniana innym programom interfejsem `terminal`. */
+/** Typ dotyczy: strażnica programu terminal udostępniana innym programom interfejsem `terminal`. */
 interface TerminalReview {
   review(command: string, cwd?: string): string | null;
 }

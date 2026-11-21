@@ -50,10 +50,6 @@
         "maxLength": 4096,
         "description": "Katalog docelowy na serwerze dla get_paths. Domyślnie brak."
       },
-      "replace": {
-        "type": "boolean",
-        "description": "Pozwala nadpisać w target_dir pliki o innej treści. Domyślnie false."
-      },
       "idle_stop": {
         "type": "boolean",
         "description": "Zatrzymanie po bezczynności zlecane zegarem sesji z ttl_min: zatrzymuje wyłącznie po upływie limitu, wcześniej podaje pozostały czas; wyklucza plan_id i get_paths. Domyślnie false."

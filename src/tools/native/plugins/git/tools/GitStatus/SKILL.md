@@ -1,6 +1,6 @@
 ---
 name: git-status
-description: "Stan repozytorium git: gałąź, śledzenie zdalne, operacja w toku, znacznik gałęzi chronionej oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, także dla kilku repozytoriów i drzew roboczych naraz. Używaj, gdy pada „co jest zmienione”, „jaki jest stan repozytorium”, „na jakiej gałęzi jestem”, „czy są konflikty”, „czy coś jest nieśledzone”, oraz na początku pracy w repozytorium i przed każdą rewizją."
+description: "Stan repozytorium git: gałąź, śledzenie zdalne, operacja w toku oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, także dla kilku repozytoriów i drzew roboczych naraz. Używaj, gdy pada „co jest zmienione”, „jaki jest stan repozytorium”, „na jakiej gałęzi jestem”, „czy są konflikty”, „czy coś jest nieśledzone”, oraz na początku pracy w repozytorium i przed każdą rewizją."
 license: "Plik LICENSE pluginu git"
 metadata:
   tool: GitStatus
@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`GitStatus` odczytuje stan repozytorium git wskazanego katalogiem (także podkatalogiem). Pierwszy wiersz wyniku to nagłówek `gałąź [↑N ↓M] [chroniona] [operacja w toku] | indeks N | robocze N | nieśledzone N | konflikty N`; po nim następują sekcje `konflikty`, `indeks`, `robocze` i `nieśledzone` z plikami pogrupowanymi według katalogu (`  src/: M calc.ts`). Sekcja bez plików jest pomijana, więc czyste repozytorium to jeden wiersz. Narzędzie niczego nie zmienia.
+`GitStatus` odczytuje stan repozytorium git wskazanego katalogiem (także podkatalogiem). Pierwszy wiersz wyniku to nagłówek `gałąź [↑N ↓M] [operacja w toku] | indeks N | robocze N | nieśledzone N | konflikty N`; po nim następują sekcje `konflikty`, `indeks`, `robocze` i `nieśledzone` z plikami pogrupowanymi według katalogu (`  src/: M calc.ts`). Sekcja bez plików jest pomijana, więc czyste repozytorium to jeden wiersz. Narzędzie niczego nie zmienia.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -45,7 +45,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów opisuje repozytorium kata
 
 Pola danych jednego repozytorium: `root`, `branch` (pusty napis przy odłączonym HEAD), `oid`, `upstream`, `ahead`, `behind`, `operation`, `protected`, `staged`, `unstaged`, `untracked`, `conflicts`. Pozycje `staged`, `unstaged` i `conflicts` mają pola `path`, `from` (nazwa sprzed zmiany nazwy), `index` i `worktree` (litery stanu git, `.` oznacza brak zmiany). Z parametrem `repos` dane mają postać `{"repos": [...]}`.
 
-Litery stanu przed nazwą pliku: `M` zmieniony, `A` dodany, `D` usunięty, `R` ze zmienioną nazwą (zapis `stara→nowa`), `T` zmiana typu; w sekcji `konflikty` stoją dwie litery (stan obu stron, np. `UU`).
+Litery stanu przed nazwą pliku: `M` zmieniony, `A` dodany, `D` usunięty, `R` ze zmienioną nazwą (zapis `stara→nowa`), `T` zmiana typu; w sekcji `konflikty` stoją dwie litery (stan obu stron, na przykład `UU`).
 
 ## Przykłady
 
@@ -105,25 +105,12 @@ Wybrane pola danych:
 {"branch":"work","untracked":["notes/"]}
 ```
 
-Gałąź chroniona:
-
-```json
-{ "repo": "/repo/projekt" }
-```
-
-```text
-main [chroniona] | indeks 0 | robocze 1 | nieśledzone 0 | konflikty 0
-robocze
-  ./: M README.md
-```
-
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result` o tym samym identyfikatorze. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); wynik ucięty kończy się wierszem `[pominięto N zn.; pełny wynik: …]`, a pełny wynik zawsze leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Narzędzie wyłącznie czyta: nie zmienia plików, indeksu ani gałęzi, więc nie ma podglądu zmiany ani cofania.
 - Odczyt nie wykonuje kodu z repozytorium: haki, monitor plików i sterowniki filtrów z konfiguracji repozytorium są wyłączone; polecenie git ma limit czasu 30 s.
-- Znacznik `[chroniona]` oznacza gałąź z wykazu gałęzi chronionych (domyślnie `main`, `master`, `release/*`): `GitCommit` i `GitStage` odmówią na niej zapisu.
 - Znacznik `[… w toku]` podaje rozpoczętą operację git (merge, rebase, cherry-pick, revert, bisect); `GitCommit` odmawia do jej zakończenia.
 
 ## Pułapki i typowe błędy
@@ -142,6 +129,6 @@ robocze
 - `GitDiff` — treść zmian wykazanych przez `GitStatus`; z `staged: true` dla sekcji `indeks`.
 - `GitLog` — historia rewizji; `GitStatus` opisuje wyłącznie stan niezapisany.
 - `GitStage` — zmiana zawartości indeksu, schowek i odrzucanie zmian roboczych wykazanych w sekcjach `indeks` i `robocze`.
-- `GitBranch` — wykaz, tworzenie i przełączanie gałęzi; po znaczniku `[chroniona]` tworzy gałąź roboczą.
+- `GitBranch` — wykaz, tworzenie i przełączanie gałęzi.
 - `GitCommit` — rewizja zmian; przed nią `GitStatus` potwierdza zakres plików.
 - `Stat` — metadane wskazanych ścieżek z kolumną `git`, gdy stan całego repozytorium nie jest potrzebny.

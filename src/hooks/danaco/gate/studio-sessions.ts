@@ -24,39 +24,39 @@ import {
   pyTruthy,
 } from "./python.ts";
 
-/** Grupa zmiennych VM: ścieżka klienta maszyn wirtualnych (`DANACO_VM_CLIENT`). */
+/** Stała dotyczy: grupa zmiennych VM: ścieżka klienta maszyn wirtualnych (`DANACO_VM_CLIENT`). */
 const VM = defineGroup("VM", {
   CLIENT: { kind: "string", fallback: "/usr/local/bin/danaco-vm" },
 });
 
-/** Grupa zmiennych STUDIO: budżet czasu klienta w sekundach i dodatkowe korzenie projektów. */
+/** Stała dotyczy: grupa zmiennych STUDIO: budżet czasu klienta w sekundach i dodatkowe korzenie projektów. */
 const STUDIO = defineGroup("STUDIO", {
   BUDGET_S: { kind: "optional" },
   ROOTS: { kind: "optional" },
 });
 
-/** Najdłuższy czas jednego wywołania klienta w sekundach. */
+/** Stała dotyczy: najdłuższy czas jednego wywołania klienta w sekundach. */
 const CLIENT_COMMAND_TIME_S = 8;
 
-/** Domyślny budżet czasu wszystkich wywołań klienta w sekundach. */
+/** Stała dotyczy: domyślny budżet czasu wszystkich wywołań klienta w sekundach. */
 const DEFAULT_BUDGET_S = 15.0;
 
-/** Nazwy programu klienta maszyn. */
+/** Stała dotyczy: nazwy programu klienta maszyn. */
 const CLIENT_NAMES = ["danaco-vm"];
 
-/** Nazwa programu klienta maszyn. */
+/** Stała dotyczy: nazwa programu klienta maszyn. */
 const CLIENT_NAME = "danaco-vm";
 
-/** Strefa studia projektowego. */
+/** Stała dotyczy: strefa studia projektowego. */
 const STUDIO_VM_POOL = "design-studio";
 
-/** Operacja stanu strefy. */
+/** Stała dotyczy: operacja stanu strefy. */
 const STATE_OPERATION = "status";
 
-/** Polskie nazwy operacji klienta sprowadzane do nazw używanych w poleceniach klienta. */
+/** Stała dotyczy: polskie nazwy operacji klienta sprowadzane do nazw używanych w poleceniach klienta. */
 const LEGACY_OPERATIONS: Readonly<Record<string, string>> = { stan: "status", pobierz: "download" };
 
-/** Plik konfiguracji studia w katalogu modułu. */
+/** Stała dotyczy: plik konfiguracji studia w katalogu modułu. */
 const STUDIO_CONFIGURATION_RESOURCE = "hooks/danaco/gate/required-studio.json";
 
 interface ClientResult {
@@ -66,7 +66,7 @@ interface ClientResult {
 }
 
 /**
- * Wywołanie programu z limitem czasu w sekundach; null przy błędzie systemu albo przekroczeniu
+ * Typ dotyczy: wywołanie programu z limitem czasu w sekundach; null przy błędzie systemu albo przekroczeniu
  * czasu.
  */
 type ClientRunner = (command: string[], timeoutS: number) => ClientResult | null;
@@ -81,7 +81,7 @@ interface StudioDeps {
   runner: ClientRunner;
 }
 
-/** Zegar budżetu czasu wywołań klienta w jednym uruchomieniu hooka. */
+/** Klasa dotyczy: zegar budżetu czasu wywołań klienta w jednym uruchomieniu hooka. */
 class StudioBudget {
   #start: number;
   readonly #deps: StudioDeps;
@@ -117,7 +117,7 @@ function budgetSeconds(value: string | undefined): number {
   return Number(text);
 }
 
-/** Domyślne wywołanie klienta przez Bun.spawnSync z limitem czasu. */
+/** Funkcja dotyczy: domyślne wywołanie klienta przez Bun.spawnSync z limitem czasu. */
 function spawnClient(command: string[], timeoutS: number): ClientResult | null {
   try {
     const result = Bun.spawnSync(command, { stdout: "pipe", stderr: "pipe", timeout: Math.ceil(timeoutS * 1000) });
@@ -132,7 +132,7 @@ function spawnClient(command: string[], timeoutS: number): ClientResult | null {
   }
 }
 
-/** Konfiguracja studia z pliku `required-studio.json` modułu. */
+/** Funkcja dotyczy: konfiguracja studia z pliku `required-studio.json` modułu. */
 function studioConfiguration(): Record<string, unknown> {
   return loadJsonResource(STUDIO_CONFIGURATION_RESOURCE) as Record<string, unknown>;
 }
@@ -213,7 +213,7 @@ function optionValue(args: string[], name: string): string {
   return args.slice(0, -1).includes(name) ? (args[args.indexOf(name) + 1] as string) : "";
 }
 
-/** Wywołanie strefy studia w poleceniu powłoki. */
+/** Typ dotyczy: wywołanie strefy studia w poleceniu powłoki. */
 interface StudioInvocation {
   program: string;
   strefa: string;
@@ -253,7 +253,7 @@ function studioInvocations(text: string, configuration: Record<string, unknown>)
   return result;
 }
 
-/** Napis bez końcowych ukośników jak str.rstrip("/"). */
+/** Funkcja dotyczy: napis bez końcowych ukośników jak str.rstrip("/"). */
 function withoutTrailingSlashes(path: string): string {
   return path.replace(/\/+$/, "");
 }

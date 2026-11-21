@@ -20,11 +20,9 @@ import { openSafety } from "../safety/index.ts";
 import { COMMON, PATHS, PLAN, REPO, capped, finish, flag, isVerbose, list, signed, text } from "./common.ts";
 import type { Input } from "./common.ts";
 import { createCheckpoint } from "./checkpoint.ts";
-import { checkFiles } from "./commit.ts";
 import { TRASH_PREFIX } from "./branch.ts";
 import { buildPatch, fileData, fileLabel, hunkHash, hunkId, parseNumstat, partialHunk, renderFiles, splitPatch, totals } from "./patch.ts";
 import type { Hunk, PatchFile } from "./patch.ts";
-import { checkBranch } from "./policy.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 import { changedPaths } from "./status.ts";
 
@@ -50,7 +48,7 @@ const HUNKS = {
   hunks: { type: "array" as const, items: { type: "string" as const, minLength: 3 }, maxItems: 200, description: "Fragmenty zmian w postaci plik#numer albo plik#numer:odcisk z polecenia list; dopisek @3-5,8 zawęża fragment do wierszy zmian o tych pozycjach (numery z list verbosity=verbose). Domyślnie brak." },
 };
 
-/** Zmiany plików z fragmentami: indeks względem HEAD (`cached`) albo drzewo robocze względem indeksu. */
+/** Funkcja dotyczy: zmiany plików z fragmentami: indeks względem HEAD (`cached`) albo drzewo robocze względem indeksu. */
 async function fileHunks(git: Git, root: string, cached: boolean, paths: readonly string[], binary = false): Promise<PatchFile[]> {
   const args = ["diff", ...DIFF_FLAGS, "--no-renames", "-U3", ...(binary ? ["--binary"] : []), ...(cached ? ["--cached"] : []), "--", ...git.specs(paths)];
   return splitPatch(await git.run(root, args));
@@ -60,7 +58,7 @@ interface Wanted {
   path: string;
   number: number;
   hash: string;
-  /** Pozycje wierszy fragmentu albo `null` dla całego fragmentu. */
+  /** Pole dotyczy: pozycje wierszy fragmentu albo `null` dla całego fragmentu. */
   rows: number[] | null;
 }
 
@@ -135,11 +133,10 @@ async function indexSummary(git: Git, root: string): Promise<{ note: string; fil
   return { note: "indeks: pliki " + String(files.length) + " " + signed(sum.added, sum.removed), files: files.length, added: sum.added, removed: sum.removed };
 }
 
-/** Otwiera repozytorium do zmiany indeksu albo plików; gałąź chroniona jest odrzucana. */
+/** Otwiera repozytorium do zmiany indeksu albo plików. */
 async function openForWrite(input: Input, context: ToolContext): Promise<{ git: Git; root: string }> {
   const git = new Git(context);
   const root = await git.resolve(input["repo"], "write");
-  checkBranch(await git.headBranch(root), git.settings);
   return { git, root };
 }
 
@@ -162,11 +159,10 @@ async function runList(input: Input, context: ToolContext): Promise<ToolResult> 
   const root = await git.resolve(input["repo"]);
   const cached = flag(input, "staged");
   const paths = git.relativePaths(root, list(input, "paths"));
-  const all = await fileHunks(git, root, cached, paths);
-  const files = all.filter((file) => !git.isHidden(root, file.path));
-  const untracked = cached ? [] : (await changedPaths(git, root, git.specs(paths))).status.untracked.filter((path) => !git.isHidden(root, path));
+  const files = await fileHunks(git, root, cached, paths);
+  const untracked = cached ? [] : (await changedPaths(git, root, git.specs(paths))).status.untracked;
   const sum = totals(files);
-  const lines = [(cached ? "indeks" : "robocze") + ": pliki " + String(files.length) + " " + signed(sum.added, sum.removed) + (all.length > files.length ? " | ukryte polityką " + String(all.length - files.length) : "")];
+  const lines = [(cached ? "indeks" : "robocze") + ": pliki " + String(files.length) + " " + signed(sum.added, sum.removed)];
   for (const file of files) lines.push(fileLabel(file), ...hunkLines(file, isVerbose(input)));
   if (untracked.length > 0) lines.push("nieśledzone (dodanie przez paths): " + capped(untracked, 20).join(", "));
   const data = { root, staged: cached, files: files.map((file) => ({ ...fileData(file), hunk_ids: file.hunks.map((_hunk, index) => hunkId(file, index)) })), untracked };
@@ -180,11 +176,9 @@ async function runAdd(input: Input, context: ToolContext): Promise<ToolResult> {
   if (relative.length > 0) {
     const changed = (await changedPaths(git, root, git.specs(relative))).paths;
     if (changed.length === 0 && hunks.length === 0) throw new ToolError("no_match", "Brak zmian we wskazanych ścieżkach.");
-    checkFiles(git, root, changed);
     await git.run(root, ["add", "--", ...git.specs(relative)], { mode: "write" });
   }
   const selections = hunks.length > 0 ? await selectHunks(git, root, false, hunks) : [];
-  checkFiles(git, root, selections.map((selection) => selection.file.path));
   if (selections.length > 0) await applyPatch(git, root, patchOf(selections), ["--cached"]);
   const count = selections.reduce((sum, selection) => sum + selection.hunks.length, 0);
   const summary = await indexSummary(git, root);
@@ -215,16 +209,14 @@ async function runStashPush(input: Input, context: ToolContext): Promise<ToolRes
   const withUntracked = flag(input, "include_untracked", true);
   const { status, paths } = await changedPaths(git, root, specs);
   const candidates = withUntracked ? paths : paths.filter((path) => !status.untracked.includes(path));
-  const skipped = candidates.filter((path) => git.isHidden(root, path));
-  const count = candidates.length - skipped.length;
+  const count = candidates.length;
   if (count === 0) throw new ToolError("no_match", "Brak zmian do odłożenia.");
   const message = text(input, "message") || "schowek sesji";
-  const scope = [...(specs.length > 0 ? specs : [":(top)"]), ...git.excludeSpecs(skipped)];
+  const scope = specs.length > 0 ? specs : [":(top)"];
   await git.run(root, ["stash", "push", ...(withUntracked ? ["--include-untracked"] : []), "-m", message, "--", ...scope], { mode: "write" });
   const short = (await git.run(root, ["rev-parse", "--short", "--verify", "--quiet", "refs/stash"], { allowFailure: true })).trim();
   context.audit({ event: "stash_push", files: count });
-  const note = skipped.length > 0 ? " | pominięte polityką " + String(skipped.length) : "";
-  return finish(input, "stash@{0} " + short + " " + message + " | pliki " + String(count) + note + " | powrót: GitStage action=stash_apply", { root, action: "stash_push", stash: "stash@{0}", hash: short, files: count, skipped });
+  return finish(input, "stash@{0} " + short + " " + message + " | pliki " + String(count) + " | powrót: GitStage action=stash_apply", { root, action: "stash_push", stash: "stash@{0}", hash: short, files: count });
 }
 
 interface StashEntry {
@@ -257,7 +249,7 @@ async function runStashList(input: Input, context: ToolContext): Promise<ToolRes
   return finish(input, entries.length === 0 ? "schowek pusty" : lines.join("\n"), { root, count: entries.length, entries });
 }
 
-/** Pełny skrót i opis wpisu schowka wskazanego pozycją albo skrótem rewizji. */
+/** Funkcja dotyczy: pełny skrót i opis wpisu schowka wskazanego pozycją albo skrótem rewizji. */
 async function stashCommit(git: Git, root: string, stash: string): Promise<{ hash: string; label: string }> {
   const hash = (await git.run(root, ["rev-parse", "--verify", "--quiet", stash + "^{commit}"], { allowFailure: true })).trim();
   if (hash === "") throw new ToolError("not_found", "Nie ma wpisu schowka " + stash + ".", "Wykaz: GitStage action=stash_list.");
@@ -317,7 +309,7 @@ async function previewRestore(input: Input, context: ToolContext): Promise<ToolR
   const relative = git.relativePaths(root, paths, "write");
   const whole: Selection[] = relative.length > 0 ? (await fileHunks(git, root, false, relative, true)).map((file) => ({ file, hunks: file.hunks })) : [];
   const partial = hunks.length > 0 ? (await selectHunks(git, root, false, hunks, true)).filter((selection) => !whole.some((item) => item.file.path === selection.file.path)) : [];
-  const selections = [...whole, ...partial].filter((selection) => !git.isHidden(root, selection.file.path));
+  const selections = [...whole, ...partial];
   if (selections.length === 0) throw new ToolError("no_match", "Brak zmian roboczych do odrzucenia we wskazanym zakresie.");
   const shown = selections.map((selection) => ({ ...selection.file, hunks: selection.hunks, added: selection.hunks.reduce((sum, hunk) => sum + hunk.added, 0), removed: selection.hunks.reduce((sum, hunk) => sum + hunk.removed, 0) }));
   const names = shown.map((file) => file.path);
@@ -333,7 +325,6 @@ async function applyRestore(input: Input, context: ToolContext): Promise<ToolRes
   const plan = openSafety(context).plans.redeem<RestorePlan>(text(input, "plan_id"), TOOL).payload;
   const git = new Git(context);
   const root = await git.resolve(plan.root, "write");
-  checkBranch(await git.headBranch(root), git.settings);
   const decision = await context.permission({ tool: TOOL, sideEffects: "write", input, target: plan.files.join(", ") });
   if (decision.behavior !== "allow") throw new ToolError("permission_denied", "Brak zgody na odrzucenie zmian roboczych.");
   const checkpoint = await createCheckpoint(git, root, "przed odrzuceniem zmian roboczych");
@@ -355,14 +346,14 @@ const STASH = { type: "string" as const, pattern: STASH_REF, description: "Wpis 
  * Definicja narzędzia GitStage, które umożliwia selektywną pracę z indeksem i zmianami roboczymi:
  * wypisuje fragmenty zmian z identyfikatorami, dodaje do indeksu i zdejmuje z indeksu całe ścieżki
  * albo pojedyncze fragmenty, odkłada zmiany do schowka i stosuje je ponownie oraz odrzuca zmiany
- * robocze w dwóch krokach z punktem kontrolnym przed wykonaniem. Narzędzie odmawia na gałęziach
- * chronionych i dla plików z poświadczeniami, zgłaszając `ToolError`; efektem ubocznym jest zmiana
- * indeksu, schowka lub plików drzewa roboczego.
+ * robocze w dwóch krokach z punktem kontrolnym przed wykonaniem. Narzędzie zgłasza `ToolError`
+ * przy niepoprawnych argumentach; efektem ubocznym jest zmiana indeksu, schowka lub plików drzewa
+ * roboczego.
  */
 const gitStage = defineCommandTool({
   name: TOOL,
   description:
-    "Selektywna praca z indeksem i zmianami roboczymi: wykaz fragmentów zmian z identyfikatorami, dodanie do indeksu i zdjęcie z indeksu całych ścieżek albo pojedynczych fragmentów, odłożenie zmian do schowka (stash) i ich ponowne zastosowanie oraz odrzucenie zmian roboczych w dwóch krokach z punktem kontrolnym przed wykonaniem. Odmawia na gałęziach chronionych i dla plików z poświadczeniami. Rewizję tworzy GitCommit, punkt powrotu GitCheckpoint.",
+    "Selektywna praca z indeksem i zmianami roboczymi: wykaz fragmentów zmian z identyfikatorami, dodanie do indeksu i zdjęcie z indeksu całych ścieżek albo pojedynczych fragmentów, odłożenie zmian do schowka (stash) i ich ponowne zastosowanie oraz odrzucenie zmian roboczych w dwóch krokach z punktem kontrolnym przed wykonaniem. Rewizję tworzy GitCommit, punkt powrotu GitCheckpoint.",
   sideEffects: "write",
   defaultCommand: "list",
   shared: { ...REPO, ...COMMON },

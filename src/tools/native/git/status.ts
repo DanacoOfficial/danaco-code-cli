@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // Moduł: git/status (program git, sektor narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł definiuje narzędzie odczytu stanu repozytorium: gałąź,
-//   śledzenie zdalne, operację w toku, znacznik gałęzi chronionej oraz zmiany w indeksie,
+//   śledzenie zdalne, operację w toku oraz zmiany w indeksie,
 //   zmiany robocze, pliki nieśledzone i konflikty pogrupowane według katalogu, dla jednego
 //   albo wielu repozytoriów jednym wywołaniem.
 // Zależności: funkcja `defineTool` i typy kontekstu z sektora rdzenia narzędzi oraz
@@ -17,20 +17,19 @@ import type { ToolContext, ToolResult } from "../core/index.ts";
 import { COMMON, REPO, finish, flag, integer, isQuiet, list, signed, text } from "./common.ts";
 import type { Input } from "./common.ts";
 import { parseNumstat } from "./patch.ts";
-import { isProtectedBranch } from "./policy.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 
-/** Pozycja stanu pliku: ścieżka, nazwa sprzed zmiany nazwy oraz znaki stanu w indeksie i w drzewie roboczym. */
+/** Typ dotyczy: pozycja stanu pliku: ścieżka, nazwa sprzed zmiany nazwy oraz znaki stanu w indeksie i w drzewie roboczym. */
 interface StatusEntry {
   path: string;
   from: string;
-  /** Znak stanu w indeksie (`.` bez zmiany). */
+  /** Pole dotyczy: znak stanu w indeksie (`.` bez zmiany). */
   index: string;
-  /** Znak stanu w drzewie roboczym (`.` bez zmiany). */
+  /** Pole dotyczy: znak stanu w drzewie roboczym (`.` bez zmiany). */
   worktree: string;
 }
 
-/** Rozpoznany stan repozytorium: gałąź, identyfikator rewizji, śledzenie zdalne oraz wykazy zmian indeksu, zmian roboczych, plików nieśledzonych i konfliktów. */
+/** Typ dotyczy: rozpoznany stan repozytorium: gałąź, identyfikator rewizji, śledzenie zdalne oraz wykazy zmian indeksu, zmian roboczych, plików nieśledzonych i konfliktów. */
 interface ParsedStatus {
   branch: string;
   oid: string;
@@ -43,11 +42,10 @@ interface ParsedStatus {
   conflicts: StatusEntry[];
 }
 
-/** Stan repozytorium rozszerzony o korzeń, nazwę operacji w toku oraz znacznik gałęzi chronionej. */
+/** Stan repozytorium rozszerzony o korzeń oraz nazwę operacji w toku. */
 interface RepoStatus extends ParsedStatus {
   root: string;
   operation: string;
-  protected: boolean;
 }
 
 type Stats = Map<string, string>;
@@ -94,7 +92,7 @@ function parseStatus(output: string): ParsedStatus {
   return status;
 }
 
-/** Wszystkie zmienione ścieżki repozytorium (także nieśledzone i nazwy sprzed zmiany nazwy). */
+/** Funkcja dotyczy: wszystkie zmienione ścieżki repozytorium (także nieśledzone i nazwy sprzed zmiany nazwy). */
 async function changedPaths(git: Git, root: string, specs: readonly string[] = []): Promise<{ status: ParsedStatus; paths: string[] }> {
   const output = await git.run(root, ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--", ...specs]);
   const status = parseStatus(output);
@@ -127,7 +125,6 @@ function entryItem(entry: StatusEntry, sign: string, stats: Stats): { path: stri
 function headline(status: RepoStatus): string {
   const marks = [status.branch === "" ? "(HEAD odłączony " + status.oid.slice(0, 7) + ")" : status.branch];
   if (status.upstream !== "") marks.push("↑" + String(status.ahead) + " ↓" + String(status.behind));
-  if (status.protected) marks.push("[chroniona]");
   if (status.operation !== "") marks.push("[" + status.operation + " w toku]");
   const counts = "indeks " + String(status.staged.length) + " | robocze " + String(status.unstaged.length) + " | nieśledzone " + String(status.untracked.length) + " | konflikty " + String(status.conflicts.length);
   return marks.join(" ") + " | " + counts;
@@ -166,7 +163,7 @@ async function repoStatus(git: Git, repo: unknown, untracked: string, withStat: 
     withStat ? numstat(git, root, false) : new Map<string, string>(),
   ]);
   const parsed = parseStatus(output);
-  return { status: { ...parsed, root, operation: await git.operation(root), protected: isProtectedBranch(parsed.branch, git.settings) }, staged, unstaged };
+  return { status: { ...parsed, root, operation: await git.operation(root) }, staged, unstaged };
 }
 
 async function runStatus(input: Input, context: ToolContext): Promise<ToolResult> {
@@ -188,14 +185,14 @@ async function runStatus(input: Input, context: ToolContext): Promise<ToolResult
 
 /**
  * Definicja narzędzia GitStatus, które zwraca stan repozytorium git: gałąź, śledzenie zdalne,
- * operację w toku, znacznik gałęzi chronionej oraz zmiany w indeksie, zmiany robocze, pliki
+ * operację w toku oraz zmiany w indeksie, zmiany robocze, pliki
  * nieśledzone i konflikty pogrupowane według katalogu; na żądanie obejmuje kilka repozytoriów
  * i drzew roboczych. Narzędzie jest tylko do odczytu; błędy repozytorium są zgłaszane jako `ToolError`.
  */
 const gitStatus = defineTool<Input>({
   name: "GitStatus",
   description:
-    "Zwraca stan repozytorium git: gałąź, śledzenie zdalne, operację w toku, znacznik gałęzi chronionej oraz zmiany w indeksie, zmiany robocze, pliki nieśledzone i konflikty pogrupowane według katalogu. Pole repos podaje stan kilku repozytoriów i drzew roboczych jednym wywołaniem, stat dodaje liczby wierszy. Treść zmian pokazuje GitDiff, historię GitLog.",
+    "Zwraca stan repozytorium git: gałąź, śledzenie zdalne, operację w toku oraz zmiany w indeksie, zmiany robocze, pliki nieśledzone i konflikty pogrupowane według katalogu. Pole repos podaje stan kilku repozytoriów i drzew roboczych jednym wywołaniem, stat dodaje liczby wierszy. Treść zmian pokazuje GitDiff, historię GitLog.",
   sideEffects: "read",
   annotations: { readOnlyHint: true },
   inputSchema: {

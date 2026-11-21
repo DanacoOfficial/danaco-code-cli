@@ -18,19 +18,19 @@ import type { ToolContext } from "../../core/index.ts";
 import { PROJECT_FILES_SERVICE, optionalService } from "./services.ts";
 import type { ProjectFilesService } from "./services.ts";
 
-/** Wykaz plików projektu: ścieżki względem korzenia, pochodzenie wykazu oraz oznaczenie ucięcia limitem. */
+/** Typ dotyczy: wykaz plików projektu: ścieżki względem korzenia, pochodzenie wykazu oraz oznaczenie ucięcia limitem. */
 interface FileListing {
-  /** Ścieżki względem korzenia, z ukośnikami. */
+  /** Pole dotyczy: ścieżki względem korzenia, z ukośnikami. */
   files: string[];
   origin: "files" | "git" | "walk";
   truncated: boolean;
 }
 
-/** Udział języka w projekcie: nazwa języka, liczba plików, udział procentowy oraz oznaczenie języka programowania. */
+/** Typ dotyczy: udział języka w projekcie: nazwa języka, liczba plików, udział procentowy oraz oznaczenie języka programowania. */
 interface LanguageShare {
   name: string;
   files: number;
-  /** Udział w plikach kodu w procentach; dla formatów danych 0. */
+  /** Pole dotyczy: udział w plikach kodu w procentach; dla formatów danych 0. */
   share: number;
   code: boolean;
 }
@@ -50,7 +50,7 @@ interface ProfileInstruction {
   title: string;
 }
 
-/** Ogniska zmian projektu: pochodzenie danych, okres w dniach, najczęściej zmieniane pliki oraz zmiany niezatwierdzone. */
+/** Typ dotyczy: ogniska zmian projektu: pochodzenie danych, okres w dniach, najczęściej zmieniane pliki oraz zmiany niezatwierdzone. */
 interface ProfileHotspots {
   origin: "git" | "mtime";
   days: number;
@@ -112,7 +112,7 @@ function walkFiles(root: string, limit: number): { files: string[]; truncated: b
   return { files: files.sort(), truncated: false };
 }
 
-/** Wykaz plików projektu: z interfejsu programu `files`, z repozytorium git (bez plików ignorowanych), a w ostateczności z przejścia po katalogach. */
+/** Funkcja dotyczy: wykaz plików projektu: z interfejsu programu `files`, z repozytorium git (bez plików ignorowanych), a w ostateczności z przejścia po katalogach. */
 async function listFiles(context: ToolContext, root: string, limit: number): Promise<FileListing> {
   const service = optionalService<ProjectFilesService>(context, PROJECT_FILES_SERVICE);
   const provided = service === null ? null : await service.list({ root, limit });
@@ -149,7 +149,7 @@ function dominantLanguage(files: readonly string[]): string {
   return languageShares(files).find((share) => share.code)?.name ?? "—";
 }
 
-/** Moduły: katalogi z manifestem, a bez manifestów katalogi najwyższego poziomu zawierające kod. */
+/** Funkcja dotyczy: moduły: katalogi z manifestem, a bez manifestów katalogi najwyższego poziomu zawierające kod. */
 function findModules(files: readonly string[]): ProfileModule[] {
   const manifests = new Map<string, string>();
   for (const path of files) {
@@ -177,7 +177,7 @@ function instructionRank(path: string): number {
   return PROJECT_INSTRUCTIONS.includes(basename(path)) ? 1 : 2;
 }
 
-/** Instrukcje projektu: pliki dla agentów, pliki projektu i dokumenty katalogu `docs` najwyższego poziomu. */
+/** Funkcja dotyczy: instrukcje projektu: pliki dla agentów, pliki projektu i dokumenty katalogu `docs` najwyższego poziomu. */
 function findInstructions(context: ToolContext, root: string, files: readonly string[]): ProfileInstruction[] {
   const wanted = files.filter((path) => {
     if (path.split("/").length > INSTRUCTION_DEPTH_MAX) return false;
@@ -214,7 +214,7 @@ function recentByMtime(root: string, files: readonly string[], since: number): {
 /** Pliki blokad zależności i pliki wytwarzane: zmieniają się często, ale nie są miejscem pracy nad kodem. */
 const CHURN_NOISE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|go\.sum|poetry\.lock|uv\.lock|Pipfile\.lock|composer\.lock|Gemfile\.lock|flake\.lock)$|\.(?:min\.js|min\.css|map|snap)$/;
 
-/** Zmiany niezatwierdzone repozytorium pod korzeniem; `null` poza repozytorium git. */
+/** Funkcja dotyczy: zmiany niezatwierdzone repozytorium pod korzeniem; `null` poza repozytorium git. */
 async function findUncommitted(context: ToolContext, root: string): Promise<string[] | null> {
   const status = await git(context, root, ["status", "--porcelain", "--", "."]);
   if (status === null) return null;
@@ -222,7 +222,7 @@ async function findUncommitted(context: ToolContext, root: string): Promise<stri
   return status.split("\n").filter((line) => line.length > 3).map((line) => line.slice(3).replace(/^.* -> /, "")).map((path) => (path.startsWith(prefix) ? path.slice(prefix.length) : path));
 }
 
-/** Ogniska zmian: pliki najczęściej zmieniane w historii git z ostatnich dni (bez plików blokad i wytwarzanych) oraz zmiany niezatwierdzone; bez repozytorium pliki ostatnio modyfikowane. */
+/** Funkcja dotyczy: ogniska zmian: pliki najczęściej zmieniane w historii git z ostatnich dni (bez plików blokad i wytwarzanych) oraz zmiany niezatwierdzone; bez repozytorium pliki ostatnio modyfikowane. */
 async function findHotspots(context: ToolContext, root: string, files: readonly string[], days: number, keep: number): Promise<ProfileHotspots> {
   const log = await git(context, root, ["log", "--since=" + String(days) + ".days", "--no-merges", "--name-only", "--format=", "-n", "3000", "--", "."]);
   if (log === null) return { origin: "mtime", days, items: recentByMtime(root, files, context.clock.now() - days * DAY_MS).slice(0, keep), uncommitted: [] };
@@ -232,7 +232,7 @@ async function findHotspots(context: ToolContext, root: string, files: readonly 
   return { origin: "git", days, items, uncommitted: (await findUncommitted(context, root)) ?? [] };
 }
 
-/** Skrócony identyfikator bieżącej rewizji albo `null` poza repozytorium git. */
+/** Funkcja dotyczy: skrócony identyfikator bieżącej rewizji albo `null` poza repozytorium git. */
 async function headOf(context: ToolContext, root: string): Promise<string | null> {
   const head = await git(context, root, ["rev-parse", "--short", "HEAD"]);
   return head === null ? null : head.trim();

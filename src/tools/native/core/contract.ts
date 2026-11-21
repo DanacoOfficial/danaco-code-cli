@@ -17,10 +17,10 @@ import type { IsolationStatus } from "./isolation.ts";
 import type { Clock } from "./clock.ts";
 import type { CoreSettings, EnvSource } from "./settings.ts";
 
-/** Dopuszczalny typ wartości w schemacie wejścia narzędzia. */
+/** Typ dotyczy: dopuszczalny typ wartości w schemacie wejścia narzędzia. */
 type JsonSchemaType = "string" | "number" | "integer" | "boolean" | "array" | "object" | "null";
 
-/** Opis pojedynczej właściwości schematu wejścia: typ, ograniczenia zakresu i długości, wyliczenie oraz struktura zagnieżdżona. */
+/** Typ dotyczy: opis pojedynczej właściwości schematu wejścia: typ, ograniczenia zakresu i długości, wyliczenie oraz struktura zagnieżdżona. */
 interface JsonSchemaProperty {
   type?: JsonSchemaType | JsonSchemaType[];
   description?: string;
@@ -41,7 +41,7 @@ interface JsonSchemaProperty {
   examples?: unknown[];
 }
 
-/** Schemat obiektu wejścia narzędzia: zbiór właściwości, pola wymagane oraz dopuszczalność pól dodatkowych. */
+/** Typ dotyczy: schemat obiektu wejścia narzędzia: zbiór właściwości, pola wymagane oraz dopuszczalność pól dodatkowych. */
 interface JsonSchemaObject {
   type: "object";
   properties: Record<string, JsonSchemaProperty>;
@@ -49,10 +49,10 @@ interface JsonSchemaObject {
   additionalProperties?: boolean;
 }
 
-/** Rodzaj efektu ubocznego narzędzia: odczyt, zapis, wykonanie polecenia albo dostęp sieciowy. */
+/** Typ dotyczy: rodzaj efektu ubocznego narzędzia: odczyt, zapis, wykonanie polecenia albo dostęp sieciowy. */
 type SideEffects = "read" | "write" | "exec" | "network";
 
-/** Adnotacje narzędzia opisujące jego charakter: brak zmian, działanie niszczące, idempotentność oraz otwartość świata. */
+/** Typ dotyczy: adnotacje narzędzia opisujące jego charakter: brak zmian, działanie niszczące, idempotentność oraz otwartość świata. */
 interface ToolAnnotations {
   readOnlyHint?: boolean;
   destructiveHint?: boolean;
@@ -70,7 +70,7 @@ type DeliveryMode = "all" | "error" | "none";
 /** `operator` nadaje wyłącznie kod Code CLI dla poleceń Operatora; `assistant` to wąskie upoważnienie wywołań asystenta bocznego. */
 type CallRole = "operator" | "assistant";
 
-/** Wynik wykonania narzędzia: tekst dla kontekstu, dane dodatkowe, oznaczenie błędu, model podglądu oraz kod zakończenia. */
+/** Typ dotyczy: wynik wykonania narzędzia: tekst dla kontekstu, dane dodatkowe, oznaczenie błędu, model podglądu oraz kod zakończenia. */
 interface ToolResult {
   text: string;
   data?: unknown;
@@ -79,12 +79,12 @@ interface ToolResult {
   keep?: KeepMode;
   /** `true` pomija zdarzenie `result` tego wywołania; wynik pozostaje w pliku sesji i w rekordzie zadania. */
   silent?: boolean;
-  /** Kod wyjścia i sygnał do rekordu zadania; domyślnie z ostatniego procesu zadania. */
+  /** Pole dotyczy: kod wyjścia i sygnał do rekordu zadania; domyślnie z ostatniego procesu zadania. */
   exitCode?: number | null;
   signal?: string | null;
 }
 
-/** Żądanie decyzji o uprawnieniu do operacji narzędzia: narzędzie, efekt uboczny, wejście oraz cel operacji. */
+/** Typ dotyczy: żądanie decyzji o uprawnieniu do operacji narzędzia: narzędzie, efekt uboczny, wejście oraz cel operacji. */
 interface PermissionRequest {
   tool: string;
   sideEffects: SideEffects;
@@ -98,7 +98,7 @@ interface PermissionRequest {
   remote?: RemoteFacts;
 }
 
-/** Cel zdalny działania w żądaniu uprawnienia: rodzaj celu, host, katalog roboczy na celu i pierwotny rodzaj skutku. */
+/** Typ dotyczy: cel zdalny działania w żądaniu uprawnienia: rodzaj celu, host, katalog roboczy na celu i pierwotny rodzaj skutku. */
 interface RemoteFacts {
   kind: "ssh";
   host: string;
@@ -106,14 +106,14 @@ interface RemoteFacts {
   underlying: SideEffects;
 }
 
-/** Rozstrzygnięcie o uprawnieniu: zezwolenie, zapytanie albo odmowa, z opcjonalnym uzasadnieniem i zmienionym wejściem. */
+/** Typ dotyczy: rozstrzygnięcie o uprawnieniu: zezwolenie, zapytanie albo odmowa, z opcjonalnym uzasadnieniem i zmienionym wejściem. */
 interface PermissionDecision {
   behavior: "allow" | "ask" | "deny";
   reason?: string;
   updatedInput?: Record<string, unknown>;
 }
 
-/** Żądanie uruchomienia procesu zadania: wiersz polecenia, środowisko, wejście, limit czasu oraz tryby nadzoru i izolacji. */
+/** Typ dotyczy: żądanie uruchomienia procesu zadania: wiersz polecenia, środowisko, wejście, limit czasu oraz tryby nadzoru i izolacji. */
 interface SpawnRequest {
   argv: string[];
   cwd?: string;
@@ -136,14 +136,14 @@ interface SpawnRequest {
   isolate?: boolean;
 }
 
-/** Uchwyt działającego procesu zadania: zapis na wejście bez oczekiwania. */
+/** Typ dotyczy: uchwyt działającego procesu zadania: zapis na wejście bez oczekiwania. */
 interface SpawnHandle {
   pid: number;
   write(text: string): boolean;
   end(): void;
 }
 
-/** Wynik wykonania procesu zadania: identyfikator procesu, kod i sygnał zakończenia, przechwycone strumienie oraz czas trwania. */
+/** Typ dotyczy: wynik wykonania procesu zadania: identyfikator procesu, kod i sygnał zakończenia, przechwycone strumienie oraz czas trwania. */
 interface SpawnOutcome {
   pid: number;
   exitCode: number | null;
@@ -163,10 +163,10 @@ interface SpawnOutcome {
   isolated?: boolean;
 }
 
-/** Stan zadania w tle: w kolejce, w trakcie, zakończone, błędne, zatrzymane albo utracone. */
+/** Typ dotyczy: stan zadania w tle: w kolejce, w trakcie, zakończone, błędne, zatrzymane albo utracone. */
 type WorkState = "queued" | "running" | "done" | "error" | "stopped" | "lost";
 
-/** Rekord zadania w tle utrwalany w katalogu sesji wraz z jego stanem i metadanymi wywołania. */
+/** Typ dotyczy: rekord zadania w tle utrwalany w katalogu sesji wraz z jego stanem i metadanymi wywołania. */
 interface WorkRecord {
   id: string;
   tool: string;
@@ -199,7 +199,7 @@ interface WorkRecord {
   delivered?: boolean | null;
 }
 
-/** Wynik żądania zatrzymania zadania: identyfikator, odnalezienie zadania, rozpoczęcie zatrzymywania oraz stan. */
+/** Typ dotyczy: wynik żądania zatrzymania zadania: identyfikator, odnalezienie zadania, rozpoczęcie zatrzymywania oraz stan. */
 interface StopOutcome {
   id: string;
   found: boolean;
@@ -214,43 +214,43 @@ interface WorkControl {
   stop(id: string, reason?: string): StopOutcome;
 }
 
-/** Strażnica ścieżek udostępniana narzędziom: sprawdzenie operacji ze ścieżką. */
+/** Typ dotyczy: strażnica ścieżek udostępniana narzędziom: sprawdzenie operacji ze ścieżką. */
 interface PathGuard {
   check(op: string, path: unknown, cwd?: string): string;
 }
 
-/** Dostęp do katalogu sesji: katalog, identyfikator oraz operacje tworzenia obszaru, rozwiązywania ścieżki i zapisu. */
+/** Typ dotyczy: dostęp do katalogu sesji: katalog, identyfikator oraz operacje tworzenia obszaru, rozwiązywania ścieżki i zapisu. */
 interface SessionAccess {
   dir: string;
   id: string;
-  /** Katalog obszaru programu w katalogu sesji; tworzony przy pierwszym użyciu. */
+  /** Metoda dotyczy: katalog obszaru programu w katalogu sesji; tworzony przy pierwszym użyciu. */
   area(program: string): string;
   /** Ścieżka bezwzględna w katalogu sesji; wyjście poza katalog, także dowiązaniem, jest błędem. */
   path(...segments: string[]): string;
   write(relative: string, text: string): string;
 }
 
-/** Zakres przechwytywania strumieni procesu usługowego do plików sesji. */
+/** Typ dotyczy: zakres przechwytywania strumieni procesu usługowego do plików sesji. */
 type ServiceCapture = "all" | "stderr" | "none";
 
-/** Żądanie uruchomienia procesu usługowego: nazwa, wiersz polecenia, środowisko, przechwytywanie, izolacja i limit bezczynności. */
+/** Typ dotyczy: żądanie uruchomienia procesu usługowego: nazwa, wiersz polecenia, środowisko, przechwytywanie, izolacja i limit bezczynności. */
 interface ServiceProcessRequest {
   name: string;
   argv: string[];
   cwd?: string;
   env?: EnvSource;
-  /** Strumienie zapisywane do plików sesji; domyślnie `stderr`. */
+  /** Pole dotyczy: strumienie zapisywane do plików sesji; domyślnie `stderr`. */
   capture?: ServiceCapture;
   /** Uruchomienie w izolacji od katalogów stanu Operatora, gdy samosprawdzenie ją potwierdziło. */
   isolate?: boolean;
-  /** Zatrzymanie po tylu ms bez wejścia i wyjścia; domyślnie bez limitu. */
+  /** Pole dotyczy: zatrzymanie po tylu ms bez wejścia i wyjścia; domyślnie bez limitu. */
   idleMs?: number;
 }
 
-/** Stan procesu usługowego: działający, zakończony, zatrzymany, nieudany albo utracony. */
+/** Typ dotyczy: stan procesu usługowego: działający, zakończony, zatrzymany, nieudany albo utracony. */
 type ServiceProcessState = "running" | "exited" | "stopped" | "failed" | "lost";
 
-/** Rekord stanu procesu usługowego utrwalany w katalogu sesji. */
+/** Typ dotyczy: rekord stanu procesu usługowego utrwalany w katalogu sesji. */
 interface ServiceProcessRecord {
   name: string;
   program: string;
@@ -270,7 +270,7 @@ interface ServiceProcessRecord {
   stamp: string;
 }
 
-/** Odbiorca zdarzeń procesu usługowego: dane strumienia, wiersz wyjścia oraz zakończenie. */
+/** Typ dotyczy: odbiorca zdarzeń procesu usługowego: dane strumienia, wiersz wyjścia oraz zakończenie. */
 interface ServiceListener {
   data?(stream: "stdout" | "stderr", chunk: Uint8Array): void;
   line?(stream: "stdout" | "stderr", line: string): void;
@@ -297,7 +297,7 @@ interface ServiceProcesses {
   stop(name: string, reason?: string): boolean;
 }
 
-/** Żądanie ustawienia zadania odroczonego: nazwa, opóźnienie, okres powtórzeń, liczba uruchomień, narzędzie docelowe i wejście. */
+/** Typ dotyczy: żądanie ustawienia zadania odroczonego: nazwa, opóźnienie, okres powtórzeń, liczba uruchomień, narzędzie docelowe i wejście. */
 interface DeferredRequest {
   name: string;
   delayMs: number;
@@ -309,7 +309,7 @@ interface DeferredRequest {
   delivery?: DeliveryMode;
 }
 
-/** Rekord zadania odroczonego utrwalany w katalogu sesji wraz z historią uruchomień. */
+/** Typ dotyczy: rekord zadania odroczonego utrwalany w katalogu sesji wraz z historią uruchomień. */
 interface DeferredRecord {
   name: string;
   tool: string;
@@ -343,14 +343,14 @@ interface DeferredControl {
   list(): DeferredRecord[];
 }
 
-/** Żądanie powiadomienia powiązanego z wywołaniem: treść, temat oraz dane dodatkowe. */
+/** Typ dotyczy: żądanie powiadomienia powiązanego z wywołaniem: treść, temat oraz dane dodatkowe. */
 interface NoticeRequest {
   text: string;
   topic?: string;
   data?: unknown;
 }
 
-/** Kontekst wykonania narzędzia udostępniający środowisko, zegar, magazyn sesji, strażnicę ścieżek oraz interfejsy zadań, procesów i uprawnień. */
+/** Typ dotyczy: kontekst wykonania narzędzia udostępniający środowisko, zegar, magazyn sesji, strażnicę ścieżek oraz interfejsy zadań, procesów i uprawnień. */
 interface ToolContext {
   env: EnvSource;
   clock: Clock;
@@ -373,12 +373,12 @@ interface ToolContext {
   audit(event: Record<string, unknown>): void;
   spawn(request: SpawnRequest): Promise<SpawnOutcome>;
   /**
-   * Transport wykonania celu bieżącej sesji. Dla celu lokalnego narzędzia korzystają ze ścieżek lokalnych bez
+   * Pole dotyczy: transport wykonania celu bieżącej sesji. Dla celu lokalnego narzędzia korzystają ze ścieżek lokalnych bez
    * zmian; dla celu zdalnego `spawn` i operacje plikowe kierują się przez ten transport, a `cwd` wskazuje
    * katalog roboczy na celu.
    */
   transport: ExecutionTransport;
-  /** Wynik samosprawdzenia izolacji procesów potomnych. */
+  /** Metoda dotyczy: wynik samosprawdzenia izolacji procesów potomnych. */
   isolation(): Promise<IsolationStatus>;
   service<T>(name: string): T;
 }
@@ -405,7 +405,7 @@ function contextual<T>(bind: (context: ToolContext) => T): ContextualService<T> 
   return new ContextualService(bind);
 }
 
-/** Opis pojedynczego polecenia narzędzia: opis, schemat wejścia, efekty uboczne oraz znaczniki sterowania. */
+/** Typ dotyczy: opis pojedynczego polecenia narzędzia: opis, schemat wejścia, efekty uboczne oraz znaczniki sterowania. */
 interface CommandInfo {
   description: string;
   schema: JsonSchemaObject;
@@ -416,14 +416,14 @@ interface CommandInfo {
   operator?: boolean;
 }
 
-/** Zbiór poleceń narzędzia: nazwa parametru wyboru, polecenie domyślne oraz opisy poszczególnych poleceń. */
+/** Typ dotyczy: zbiór poleceń narzędzia: nazwa parametru wyboru, polecenie domyślne oraz opisy poszczególnych poleceń. */
 interface CommandsInfo {
   parameter: string;
   fallback: string | null;
   entries: Record<string, CommandInfo>;
 }
 
-/** Definicja narzędzia: nazwa, opis, schemat wejścia, efekty uboczne, polecenia oraz funkcja wykonawcza. */
+/** Typ dotyczy: definicja narzędzia: nazwa, opis, schemat wejścia, efekty uboczne, polecenia oraz funkcja wykonawcza. */
 interface ToolDefinition<I extends Record<string, unknown> = Record<string, unknown>> {
   name: string;
   title?: string;
@@ -432,7 +432,7 @@ interface ToolDefinition<I extends Record<string, unknown> = Record<string, unkn
   sideEffects: SideEffects;
   annotations?: ToolAnnotations;
   commands?: CommandsInfo;
-  /** Dodatkowa nazwa parametru limitu znaków zgodna z MCP (na przykład `max_output_chars`). */
+  /** Pole dotyczy: dodatkowa nazwa parametru limitu znaków zgodna z MCP (na przykład `max_output_chars`). */
   limitParameter?: string;
   keep?: KeepMode;
   masking?: boolean;
@@ -475,7 +475,7 @@ function errorText(error: unknown): string {
   return "ERR internal: " + (error instanceof Error ? error.message : String(error));
 }
 
-/** Pojedyncze naruszenie schematu wejścia: ścieżka pola oraz komunikat opisujący naruszenie. */
+/** Typ dotyczy: pojedyncze naruszenie schematu wejścia: ścieżka pola oraz komunikat opisujący naruszenie. */
 interface SchemaIssue {
   path: string;
   message: string;
@@ -565,7 +565,7 @@ function validateInput(schema: JsonSchemaObject, input: unknown): SchemaIssue[] 
   return issues;
 }
 
-/** Najdłuższa nazwa pola z wejścia powtarzana w komunikacie walidacji. */
+/** Stała dotyczy: najdłuższa nazwa pola z wejścia powtarzana w komunikacie walidacji. */
 const ISSUE_PATH_LIMIT = 80;
 /** Najwięcej naruszeń wymienianych w jednym komunikacie; pozostałe podaje licznik. */
 const ISSUES_LISTED = 12;
@@ -583,7 +583,7 @@ function issuesText(issues: SchemaIssue[]): string {
   return listed.join("; ");
 }
 
-/** Specyfikacja polecenia przy składaniu narzędzia wielopoleceniowego: opis, właściwości, pola wymagane oraz funkcja wykonawcza. */
+/** Typ dotyczy: specyfikacja polecenia przy składaniu narzędzia wielopoleceniowego: opis, właściwości, pola wymagane oraz funkcja wykonawcza. */
 interface CommandSpec {
   description: string;
   properties?: Record<string, JsonSchemaProperty>;
@@ -595,14 +595,14 @@ interface CommandSpec {
   run(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult>;
 }
 
-/** Specyfikacja narzędzia wielopoleceniowego: nazwa, opis, parametr wyboru, polecenie domyślne oraz zbiór poleceń. */
+/** Typ dotyczy: specyfikacja narzędzia wielopoleceniowego: nazwa, opis, parametr wyboru, polecenie domyślne oraz zbiór poleceń. */
 interface CommandToolSpec {
   name: string;
   title?: string;
   description: string;
   sideEffects: SideEffects;
   annotations?: ToolAnnotations;
-  /** Nazwa parametru wyboru polecenia; domyślnie `action`, jak w MCP. */
+  /** Pole dotyczy: nazwa parametru wyboru polecenia; domyślnie `action`, jak w MCP. */
   parameter?: string;
   defaultCommand?: string;
   shared?: Record<string, JsonSchemaProperty>;
@@ -718,7 +718,7 @@ function operatorRequired(tool: string, command: string | null, hint = ""): Tool
   return new ToolError("operator_required", subject + " wymaga roli Operatora.", hint);
 }
 
-/** Nazwa polecenia wybranego w wejściu albo `null` dla narzędzia bez poleceń. */
+/** Funkcja dotyczy: nazwa polecenia wybranego w wejściu albo `null` dla narzędzia bez poleceń. */
 function selectedCommand(tool: ToolDefinition, input: Record<string, unknown>): string | null {
   if (tool.commands === undefined) return null;
   const chosen = input[tool.commands.parameter];

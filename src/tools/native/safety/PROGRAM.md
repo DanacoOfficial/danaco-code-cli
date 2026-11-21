@@ -72,11 +72,11 @@ Biblioteka udostępnia programom przyjmującym wiersz poleceń (`terminal`, `cro
 | `store.ts` | magazyn operacji: transakcja wieloplikowa, migawki, dziennik, kosz sesji, obserwacja poleceń zewnętrznych, cofanie |
 | `plans.ts` | magazyn planów dwukrokowych |
 | `structure.ts` | granice elementów strukturalnych (kod, JSON, YAML, TOML, Markdown) |
-| `impact.ts` | analiza wpływu, alarm, potwierdzenie elementów |
+| `impact.ts` | analiza wpływu, alarm zakresu zapisu agenta |
 | `match.ts` | dopasowanie odporne i zachowanie stylu pliku |
 | `syntax.ts` | strefy kodu, komentarzy i napisów; zamiana świadoma składni |
 | `verify.ts` | kontrola składni i porównanie diagnostyki |
-| `change.ts` | pełny przebieg zmiany: analiza, alarm, transakcja, kontrola, wycofanie |
+| `change.ts` | pełny przebieg zmiany: analiza, transakcja, kontrola, wycofanie |
 | `completeness.ts` | wykaz pozostawionych odwołań |
 | `../core/cmdline.ts` | (plik rdzenia, eksport bez zmian przez `safety/index.ts`) rozbiór składni wiersza poleceń bash i PowerShell: słowa, cytowanie, operatory, przekierowania, dokumenty wbudowane, pętle |
 | `../core/invocation.ts` | (plik rdzenia) ustalenie nazw programów: przypisania, słowa poprzedzające, interpretery, polecenia zagnieżdżone, kod wbudowany |

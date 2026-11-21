@@ -174,10 +174,10 @@ Inne poprawne wywołania:
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result` po zakończeniu procesu testów. Narzędzie nie ma parametru oczekiwania; `timeout_s` ogranicza czas procesu, nie czas oczekiwania.
-- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, rekord przebiegu w `$DANACO_SESSION/native/verify/runs/run-N.json`. Numer rekordu równa się numerowi zadania (`work-12` → `run-12`).
+- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, rekord przebiegu w `$DANACO_SESSION/native/verify/runs/run-N.json`. Numer rekordu równa się numerowi zadania (`work-12` na `run-12`).
 - Status `FAIL` i `ERROR` jest doręczany jako błąd wywołania.
 - Odcisk to 16 znaków skrótu stanu plików projektu; ten sam odcisk oznacza ten sam kod. `TestGate` z `coverage_file` (albo bez kontroli pokrycia) przyjmuje ostatni przebieg katalogu tylko przy bieżącym odcisku.
-- Narzędzie nie zmienia plików projektu. Własny wiersz `command` nie może zmieniać ani usuwać plików, ani czekać na proces.
+- Narzędzie nie zmienia plików projektu. Własny wiersz `command` nie może czekać na proces.
 - Przed uruchomieniem procesu narzędzie pyta o zgodę; odmowa daje `ERR permission_denied`.
 - Polecenia `show` i `list` startują od razu, także gdy pula przebiegów jest zajęta. Limit czasu Operatora ustawia `DANACO_TOOLS_VERIFY_TEST_TIMEOUT_S` (domyślnie 1800).
 
@@ -186,7 +186,6 @@ Inne poprawne wywołania:
 - `ERR framework_not_found: Nie wykryto frameworka testów w <katalog>.` — `path` nie wskazuje katalogu projektu; podaj właściwy `path`, `framework` albo `command`.
 - `ERR invalid_argument: targets: wartość „-x” zaczyna się od myślnika…` — opcji programu nie przekazuje się w `targets`; wzorzec nazwy podaje `filter`.
 - `ERR waiting_command` — `command` zawiera oczekiwanie (`sleep`, `wait`); usuń je, wynik przyjdzie sam.
-- `ERR destructive_command` — `command` zmienia albo usuwa pliki; sprzątanie wykonaj osobno.
 - `ERR not_found: Brak rekordu przebiegu: run-99.` albo `Brak przebiegu z awariami dla <katalog>.` — identyfikator spoza sesji albo `failed` bez wcześniejszej awarii dla wskazanego katalogu.
 - `failed` bez `run_id` pomija przebieg, którego ponowienie już przeszło; gdy wszystkie awarie naprawiono ponowieniem, wynik to `ERR not_found: Brak przebiegu z awariami …`.
 - `ERROR` zamiast `FAIL` oznacza, że proces nie dał rozpoznanych przypadków (błąd składni, brak zależności, limit czasu); przyczynę pokazuje koniec wyjścia w wyniku.

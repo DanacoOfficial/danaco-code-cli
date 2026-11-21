@@ -67,7 +67,7 @@ Rodzaje punktów: `auto` (koniec tury), `ręczny` (`create`), `bezpieczeństwa` 
 
 Znaki w wykazie plików: `M` zmieniany, `A` tworzony, `D` usuwany, `P` same prawa dostępu, `?` nieodtwarzalny (plik ponad 16 MB śledzony bez treści); `!` przed wierszem oznacza plik zmieniony poza narzędziami sesji (terminal, proces, edytor Operatora).
 
-Punkt obejmuje także puste katalogi i pomija: wnętrze `.git`, nazwy `node_modules`, `.venv`, `venv`, `__pycache__`, `.cache`, `dist`, `build`, `target`, `.next` na dowolnej głębokości, ścieżki chronione oraz katalog sesji. Korzenie to korzenie przestrzeni roboczej w trybie zapisu, a w przestrzeni bez korzeni katalogi ze zmiennej `DANACO_TOOLS_SESSION_CHECKPOINT_ROOTS` (rozdzielone dwukropkiem) albo katalog roboczy; przestrzeń z samymi korzeniami tylko do odczytu daje `ERR workspace_missing`.
+Punkt obejmuje także puste katalogi i pomija: wnętrze `.git`, nazwy `node_modules`, `.venv`, `venv`, `__pycache__`, `.cache`, `dist`, `build`, `target`, `.next` na dowolnej głębokości oraz katalog sesji. Korzenie to korzenie przestrzeni roboczej w trybie zapisu, a w przestrzeni bez korzeni katalogi ze zmiennej `DANACO_TOOLS_SESSION_CHECKPOINT_ROOTS` (rozdzielone dwukropkiem) albo katalog roboczy; przestrzeń z samymi korzeniami tylko do odczytu daje `ERR workspace_missing`.
 
 Ustawienia Operatora: przełącznik `settings` ma pierwszeństwo przed zmiennymi `DANACO_TOOLS_SESSION_CHECKPOINT_MODE` (domyślnie `turn`), `_MAX_POINTS` (100), `_MAX_SIZE_MB` (2048), `_FILE_MAX_MB` (16; większy plik jest śledzony bez treści), `_MAX_FILES` (50000) i `_EXCLUDE` (wykaz nazw pomijanych rozdzielony przecinkami).
 
@@ -107,7 +107,7 @@ Opis punktu utworzonego po tych zmianach:
 ```text
 cp-2 tura 1 ręczny RRRR-MM-DD 01:24 plików 2 38 B „po zmianach”
 korzenie: /srv/proba/project
-od poprzedniego punktu 2 | pominięte: chronione 0, ponad limit rozmiaru 0, wykluczone nazwy 0
+od poprzedniego punktu 2 | pominięte: nieczytelne 0, ponad limit rozmiaru 0, wykluczone nazwy 0
 zmienione poza narzędziami sesji 1:
 ! /srv/proba/project/README.md
 M /srv/proba/project/README.md
@@ -193,7 +193,7 @@ usunięto cp-2 | magazyn 68 B
 - `ERR checkpoint_disabled` — tryb `off`; `ERR too_many_files` — korzenie mają ponad 50000 plików i punkt nie powstał; `ERR content_missing` — treść w magazynie niedostępna albo uszkodzona.
 - Stan zgodny z punktem nie tworzy planu: `bez zmian: stan bieżący jest zgodny z cp-1`.
 - Usunięcia punktu nie da się cofnąć narzędziem.
-- Pliki o nazwach pomijanych i ścieżki chronione nie są zapisywane ani przywracane; wynik podaje je w wierszu `poza punktem`.
+- Pliki o nazwach pomijanych i wpisy nieczytelne nie są zapisywane ani przywracane; wynik podaje je w wierszu `poza punktem`.
 
 ## Narzędzia powiązane
 

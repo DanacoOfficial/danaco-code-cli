@@ -141,7 +141,7 @@ forma cloud dostępna: wywołaj VmDesignStudioSheet ponownie z form="cloud"
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
-- Bez `target`, `attach` i `diff_since` narzędzie niczego nie zapisuje. Plik w katalogu sesji dostaje kolejny numer; wskazany `target` jest zapisywany bez podglądu, alarmu i migawki, więc nie wskazuj pliku, którego treść ma zostać.
+- Bez `target`, `attach` i `diff_since` narzędzie niczego nie zapisuje. Plik w katalogu sesji dostaje kolejny numer; wskazany `target` jest zapisywany bez podglądu i migawki, więc nie wskazuj pliku, którego treść ma zostać.
 - Obraz trafia do danych wyniku tylko z `attach` i tylko do 3 000 000 bajtów; inaczej wynik podaje ścieżkę, wymiary i skrót.
 - Limit czasu odpowiedzi klienta to 210 s (`DANACO_TOOLS_VM_SHEET_TIMEOUT_S`).
 

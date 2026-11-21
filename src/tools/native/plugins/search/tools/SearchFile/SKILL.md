@@ -177,7 +177,7 @@ src/util/format.ts
 - `ERR invalid_argument: Wymagane jest pattern, patterns albo query.`
 - `ERR not_found: Katalog startowy nie istnieje: /srv/app/brak.`; `ERR not_directory` — `path` wskazuje plik; metadane pliku zwraca `Stat`.
 - `ERR invalid_argument: Pole newer_than nie jest datą ISO, czasem względnym ani istniejącym plikiem: wczoraj. Przykłady: RRRR-MM-DD, 2h, 7d.`
-- Plik w katalogu ignorowanym przez git (np. `build/`) nie pojawia się w wyniku; `respect_gitignore: false` go pokazuje. Katalogi (`type: "d"`) nie podlegają temu filtrowi.
+- Plik w katalogu ignorowanym przez git (na przykład `build/`) nie pojawia się w wyniku; `respect_gitignore: false` go pokazuje. Katalogi (`type: "d"`) nie podlegają temu filtrowi.
 - Pliki o nazwie z kropką (`.gitignore`, `.env`) wymagają `include_hidden: true`.
 - Domyślna kolejność to czas zmiany od najnowszych, nie alfabet; kolejność alfabetyczną daje `sort: "name"`.
 - `query` dopasowuje nazwę, nie treść; tekst w plikach znajduje `SearchContent`.

@@ -12,14 +12,14 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { ToolError, errorText, launchedByTool } from "../core/index.ts";
+import { ToolError, errorText } from "../core/index.ts";
 import type { Clock, EnvSource } from "../core/index.ts";
 import type { Scope } from "./model.ts";
 import { PromptQueue } from "./queue.ts";
 import { changeText, countText, itemText, listText } from "./render.ts";
 
 /**
- * Tekst pomocy interfejsu wiersza poleceń.
+ * Stała dotyczy: tekst pomocy interfejsu wiersza poleceń.
  */
 const USAGE = [
   "Użycie: bun native/prompt-query/cli.ts [--session KATALOG] [--position N] [--json] <polecenie> [argumenty]",
@@ -46,7 +46,7 @@ const USAGE = [
 const SCOPES: readonly string[] = ["queue", "history", "all"];
 
 /**
- * Wejście i wyjście polecenia; w testach podstawiane w pamięci.
+ * Typ dotyczy: wejście i wyjście polecenia; w testach podstawiane w pamięci.
  */
 interface CliIo {
   env: EnvSource;
@@ -211,7 +211,7 @@ async function main(argv: readonly string[], io: CliIo): Promise<number> {
 function processIo(): CliIo {
   return {
     env: process.env,
-    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true) && !launchedByTool(),
+    interactive: (process.stdin.isTTY === true || process.stdout.isTTY === true || process.stderr.isTTY === true),
     out: (text) => void process.stdout.write(text + "\n"),
     err: (text) => void process.stderr.write(text + "\n"),
     input: () => Bun.stdin.text(),

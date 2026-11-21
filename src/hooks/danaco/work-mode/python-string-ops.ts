@@ -19,7 +19,7 @@ import { PythonTypeError } from "../python-os.ts";
 import { PythonJsonError, isPyDict, isPyNumber, parsePythonJson, pyNumber, pyStr, pyTruthy } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
-/** Wzorzec białych znaków na początku napisu. */
+/** Stała dotyczy: wzorzec białych znaków na początku napisu. */
 const LEADING_SPACE = new RegExp(`^[${PYTHON_SPACE_CLASS}]+`, "u");
 
 /**
@@ -52,7 +52,7 @@ function pythonLeftStripChars(text: string, characters: string): string {
  *
  * @param text Tekst wejściowy.
  * @returns Tablica pusta dla tekstu złożonego z białych znaków, tablica jednoelementowa, gdy brak
- *   drugiego członu, albo tablica dwuelementowa z pierwszym członem i resztą.
+ *   Funkcja dotyczy: drugiego członu, albo tablica dwuelementowa z pierwszym członem i resztą.
  */
 function pythonSplitFirst(text: string): string[] {
   const stripped = pythonLeftStrip(text);
@@ -169,8 +169,7 @@ function parseJsonBytes(bytes: Uint8Array): PyValue {
  * Rozstrzyga, czy wyjątek należy do rodziny `ValueError` zgłaszanej podczas parsowania JSON.
  *
  * @param failure Dowolna wartość przechwycona w bloku obsługi wyjątku.
- * @returns Wartość prawda, gdy wyjątek jest błędem JSON, błędem dekodowania albo innym wyjątkiem
- *   rodziny `ValueError`.
+ * @returns Wartość prawda, gdy wyjątek jest błędem JSON, błędem dekodowania albo innym wyjątkiem rodziny `ValueError`.
  */
 function isValueError(failure: unknown): boolean {
   return failure instanceof PythonJsonError || failure instanceof PythonDecodeError || isValueErrorKind(failure);

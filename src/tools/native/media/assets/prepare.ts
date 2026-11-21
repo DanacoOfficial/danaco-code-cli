@@ -29,7 +29,7 @@ interface PrepareOptions {
   out(text: string): void;
 }
 
-/** Znacznik korzenia katalogu programów w ścieżce źródła zasobu w wykazie. */
+/** Stała dotyczy: znacznik korzenia katalogu programów w ścieżce źródła zasobu w wykazie. */
 const PROGRAMS_TOKEN = "{programs}";
 
 /** Ścieżka źródła zasobu: znacznik korzenia katalogu programów zastępuje `DANACO_PROGRAMS_ROOT` albo katalog domyślny. */

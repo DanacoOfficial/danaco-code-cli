@@ -17,14 +17,13 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from "node:path";
 import { ToolError } from "../core/index.ts";
 import type { EnvSource, SpawnRequest, ToolContext } from "../core/index.ts";
-import { isSensitive } from "./policy.ts";
 import { readGitSettings } from "./settings.ts";
 import type { GitSettings } from "./settings.ts";
 
-/** Tryb wywołania: odczyt (bez haków, filtrów i blokad), zapis (pełna konfiguracja repozytorium), operacja wewnętrzna (zapis bez haków i filtrów). */
+/** Typ dotyczy: tryb wywołania: odczyt (bez haków, filtrów i blokad), zapis (pełna konfiguracja repozytorium), operacja wewnętrzna (zapis bez haków i filtrów). */
 type Mode = "read" | "write" | "plumbing";
 
-/** Opcje pojedynczego wywołania git: tryb, dopuszczenie kodu błędu, wejście standardowe, zmienne środowiska i limit czasu. */
+/** Typ dotyczy: opcje pojedynczego wywołania git: tryb, dopuszczenie kodu błędu, wejście standardowe, zmienne środowiska i limit czasu. */
 interface RunOptions {
   mode?: Mode;
   allowFailure?: boolean;
@@ -33,20 +32,20 @@ interface RunOptions {
   timeoutMs?: number;
 }
 
-/** Wynik zakończonego polecenia git: kod wyjścia oraz treść standardowego wyjścia i wyjścia błędów. */
+/** Typ dotyczy: wynik zakończonego polecenia git: kod wyjścia oraz treść standardowego wyjścia i wyjścia błędów. */
 interface Completed {
   code: number;
   stdout: string;
   stderr: string;
 }
 
-/** Wzorzec dopuszczalnej nazwy rewizji przekazywanej do programu git. */
+/** Stała dotyczy: wzorzec dopuszczalnej nazwy rewizji przekazywanej do programu git. */
 const REVISION = /^[A-Za-z0-9_./~^@{}+,-]+$/;
 const BASE_CONFIG = ["core.quotepath=off", "color.ui=never", "core.fsmonitor=false"];
 const SAFE_CONFIG = ["core.hooksPath=/dev/null", "core.untrackedCache=false"];
 const BASE_ENV: EnvSource = { LC_ALL: "C.UTF-8", GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", GIT_PAGER: "cat" };
 const READ_ENV: EnvSource = { GIT_OPTIONAL_LOCKS: "0", GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1" };
-/** Opcje polecenia git zapewniające różnicę bez kolorów, zewnętrznych programów różnicujących i konwersji tekstowych. */
+/** Stała dotyczy: opcje polecenia git zapewniające różnicę bez kolorów, zewnętrznych programów różnicujących i konwersji tekstowych. */
 const DIFF_FLAGS = ["--no-color", "--no-ext-diff", "--no-textconv"];
 const ERROR_MAX_CHARS = 400;
 const OPERATIONS: ReadonlyArray<readonly [string, string]> = [
@@ -66,7 +65,7 @@ const FACTS_LISTING = ["config", "-z", "--get-regexp", "^(filter\\..*|include\\.
 const LOCATION_VARIABLES = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES"];
 const FACTS_MAX = 64;
 
-/** Ustalenia z konfiguracji git potrzebne przed odczytem: ustawienia zerujące filtry i cechy wyłączające drogę bez procesu. */
+/** Typ dotyczy: ustalenia z konfiguracji git potrzebne przed odczytem: ustawienia zerujące filtry i cechy wyłączające drogę bez procesu. */
 interface ConfigFacts {
   filters: string[];
   /** Konfiguracja dołącza inne pliki, więc znacznik plików nie wykrywa każdej zmiany. */
@@ -154,7 +153,7 @@ function rememberFacts(gitDirectory: string, stamp: string, facts: ConfigFacts):
   knownFacts.set(gitDirectory, { stamp, facts });
 }
 
-/** Warstwa wywołań git przez `context.spawn`: bez powłoki, z limitem czasu i konfiguracją wyłączającą wykonywanie kodu z repozytorium przy odczycie. */
+/** Klasa dotyczy: warstwa wywołań git przez `context.spawn`: bez powłoki, z limitem czasu i konfiguracją wyłączającą wykonywanie kodu z repozytorium przy odczycie. */
 class Git {
   readonly context: ToolContext;
   readonly settings: GitSettings;
@@ -204,7 +203,7 @@ class Git {
     return root;
   }
 
-  /** Droga bez procesu ustalającego położenie: katalog `.git` z dysku, filtry z pamięci albo z jednego odczytu konfiguracji. */
+  /** Metoda dotyczy: droga bez procesu ustalającego położenie: katalog `.git` z dysku, filtry z pamięci albo z jednego odczytu konfiguracji. */
   async #resolveLocal(op: string, directory: string): Promise<string | null> {
     const located = locateRepository(directory, this.context.env);
     if (located === null) return null;
@@ -234,7 +233,7 @@ class Git {
     return done.stdout;
   }
 
-  /** Katalog główny repozytorium zawierającego wskazaną ścieżkę. */
+  /** Metoda dotyczy: katalog główny repozytorium zawierającego wskazaną ścieżkę. */
   async resolve(repo: unknown, op = "read"): Promise<string> {
     const cwd = this.context.cwd;
     const real = this.context.guard.check(op, typeof repo === "string" && repo !== "" ? repo : cwd, cwd);
@@ -270,18 +269,9 @@ class Git {
     });
   }
 
-  /** Wzorce pathspec traktowane dosłownie względem korzenia repozytorium. */
+  /** Metoda dotyczy: wzorce pathspec traktowane dosłownie względem korzenia repozytorium. */
   specs(paths: readonly string[]): string[] {
     return paths.map((path) => (path === "." ? ":(top)" : ":(top,literal)" + path));
-  }
-
-  excludeSpecs(paths: readonly string[]): string[] {
-    return paths.map((path) => ":(exclude,top,literal)" + path);
-  }
-
-  /** Czy plik jest ukryty polityką: plik z poświadczeniami. */
-  isHidden(_root: string, path: string): boolean {
-    return isSensitive(path);
   }
 
   /** Sprawdza składnię nazwy rewizji i zwraca ją przyciętą; nazwa pusta, zaczynająca się od myślnika albo o niedozwolonych znakach jest odrzucana. */
@@ -308,17 +298,17 @@ class Git {
     return name;
   }
 
-  /** Nazwa gałęzi bieżącej albo pusty napis przy odłączonym HEAD. */
+  /** Metoda dotyczy: nazwa gałęzi bieżącej albo pusty napis przy odłączonym HEAD. */
   async headBranch(root: string): Promise<string> {
     return (await this.run(root, ["symbolic-ref", "--quiet", "--short", "HEAD"], { allowFailure: true })).trim();
   }
 
-  /** Skrót rewizji HEAD albo pusty napis w repozytorium bez rewizji. */
+  /** Metoda dotyczy: skrót rewizji HEAD albo pusty napis w repozytorium bez rewizji. */
   async head(root: string): Promise<string> {
     return (await this.run(root, ["rev-parse", "--verify", "--quiet", "HEAD"], { allowFailure: true })).trim();
   }
 
-  /** Nazwa operacji w toku (rebase, merge, cherry-pick, revert, bisect) albo pusty napis. */
+  /** Metoda dotyczy: nazwa operacji w toku (rebase, merge, cherry-pick, revert, bisect) albo pusty napis. */
   async operation(root: string): Promise<string> {
     const directory = await this.gitDirectory(root);
     return OPERATIONS.find(([marker]) => existsSync(join(directory, marker)))?.[1] ?? "";
