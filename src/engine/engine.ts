@@ -105,7 +105,7 @@ import {
   toInitPlugin,
   nodePluginFs,
   pluginModelTools,
-  connectMarketplace,
+  loadMarketplaces,
   registerPluginHooks,
 } from "../plugins/index.ts";
 import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts";
@@ -470,11 +470,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   // Pluginy: odkrycie katalogów i kontenerów, rejestr i komponenty; wyłącznik grupy wyłącza odkrywanie.
   const pluginFs = nodePluginFs();
   const pluginValues = readGroup(PLUGINS, options.env);
-  const pluginsEnabled = isGroupEnabled(PLUGINS, options.env);
-  // Źródła marketplace (katalogi lokalne i indeksy zdalne) wyznaczają katalogi odkrywania pluginów oraz zasilają narzędzia modelu.
-  const marketplace = await connectMarketplace(options.env, pluginsEnabled, { fs: pluginFs });
-  const pluginSources = pluginsEnabled
-    ? buildSources({ configDirs: pluginValues.DIRS, ...marketplace.discovery })
+  const pluginSources = isGroupEnabled(PLUGINS, options.env)
+    ? buildSources({ configDirs: pluginValues.DIRS, cacheDir: pluginValues.CACHE_DIR, marketplaceDirs: pluginValues.MARKETPLACES })
     : { pluginDirs: [], containerDirs: [] };
   const pluginHost = createPluginHost({ sources: pluginSources, enabled: pluginValues.ENABLED, projectDir: options.cwd, fs: pluginFs });
   const pluginSkillSource = { skillDirectories: () => pluginHost.registry().plugins.flatMap((plugin) => plugin.components.skillDirs) };
@@ -495,8 +492,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   let skills = buildSkillTools();
 
   // Narzędzia modelu podsystemu pluginów: wykaz, wyszukiwanie, propozycja, instalacja i publikacja.
-  const pluginTools = pluginModelTools({ registry: () => pluginHost.registry(), marketplaces: marketplace.registry, status: marketplace.status, install: marketplace.install });
-  for (const tool of pluginTools) registry.register(tool);
+  const marketplaces = loadMarketplaces(pluginValues.MARKETPLACES, pluginFs).registry;
+  for (const tool of pluginModelTools({ registry: () => pluginHost.registry(), marketplaces })) registry.register(tool);
 
   // Serwery MCP: pojedynczy plik konfiguracji, odkrywanie projektu i serwery z pluginów; żądania
   // serwerów są domyślnie odrzucane.
