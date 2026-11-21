@@ -20,11 +20,11 @@ import type { SideEffectKind } from "./types.ts";
 /**
  * Cel wykonania sesji w postaci istotnej dla uprawnień.
  *
- * Pole `kind` zawiera rodzaj celu. Pole `host` zawiera adres hosta celu w postaci `konto@host:port` albo
- * adres maszyny chmury; dla celu lokalnego jest puste. Pole `cwd` zawiera katalog roboczy na celu.
+ * Pole `kind` zawiera rodzaj celu. Pole `host` zawiera adres hosta celu w postaci `konto@host:port`; dla celu
+ * lokalnego jest puste. Pole `cwd` zawiera katalog roboczy na celu.
  */
 interface TargetFacts {
-  kind: "local" | "ssh" | "cloud";
+  kind: "local" | "ssh";
   host: string;
   cwd: string;
 }

@@ -54,7 +54,7 @@ interface RegisteredTarget {
 /** Opis celu bieżącego dla uprawnień i wykazów: rodzaj, host i katalog roboczy celu, o ile jest znany. */
 interface TargetInfo {
   name: string;
-  kind: "local" | "ssh" | "cloud";
+  kind: "local" | "ssh";
   host: string;
   /** Katalog roboczy narzędzi na celu z konfiguracji albo `~` (katalog domowy); pusty dla celu lokalnego. */
   cwd: string;
@@ -75,10 +75,9 @@ interface Stored {
   targets: Array<{ name: string; descriptor: SshTargetDescriptor; via: string[] }>;
 }
 
-/** Adres hosta celu w postaci `konto@host:port` albo opis środowiska chmury; pusty dla celu lokalnego. */
+/** Adres hosta celu SSH w postaci `konto@host:port`; pusty dla pozostałych celów. */
 function hostOf(descriptor: TargetDescriptor): string {
   if (descriptor.kind === "ssh") return (descriptor.user === undefined ? "" : descriptor.user + "@") + descriptor.host + ":" + String(descriptor.port);
-  if (descriptor.kind === "cloud") return descriptor.environment;
   return "";
 }
 
@@ -119,11 +118,8 @@ class TargetSelection {
     this.#sshProgram = settings.sshProgram;
     this.#load();
     if (settings.descriptor.kind === "ssh" && !this.#targets.has(ENV_NAME)) this.#targets.set(ENV_NAME, { name: ENV_NAME, descriptor: settings.descriptor, via: [] });
-    if (settings.descriptor.kind === "cloud") this.#cloud = settings.descriptor;
-    if (settings.descriptor.kind !== "local" && this.#active === LOCAL_NAME) this.#active = settings.descriptor.kind === "ssh" ? ENV_NAME : CLOUD_NAME;
+    if (settings.descriptor.kind === "ssh" && this.#active === LOCAL_NAME) this.#active = ENV_NAME;
   }
-
-  #cloud: TargetDescriptor | undefined;
 
   /** Transport celu bieżącego; budowany przy pierwszym użyciu i zwalniany przy zmianie rejestracji celu. */
   current(): ExecutionTransport {
@@ -137,7 +133,7 @@ class TargetSelection {
 
   /** Nazwy i opisy wszystkich dostępnych celów; cel lokalny jest zawsze pierwszy. */
   list(): Array<TargetInfo & { active: boolean }> {
-    const names = [LOCAL_NAME, ...(this.#cloud === undefined ? [] : [CLOUD_NAME]), ...[...this.#targets.keys()].sort()];
+    const names = [LOCAL_NAME, ...[...this.#targets.keys()].sort()];
     return names.map((name) => ({ ...this.#info(name), active: name === this.#active }));
   }
 
@@ -166,7 +162,7 @@ class TargetSelection {
 
   /** Wybiera cel bieżący po nazwie; `local` wraca do hosta lokalnego. */
   select(name: string): TargetInfo {
-    if (name !== LOCAL_NAME && !(name === CLOUD_NAME && this.#cloud !== undefined) && !this.#targets.has(name)) throw new ToolError("not_found", "Cel " + name + " nie jest zarejestrowany.", "Wykaz celów zwraca polecenie list.");
+    if (name !== LOCAL_NAME && !this.#targets.has(name)) throw new ToolError("not_found", "Cel " + name + " nie jest zarejestrowany.", "Wykaz celów zwraca polecenie list.");
     this.#active = name;
     this.#save();
     this.#notify();
@@ -175,7 +171,7 @@ class TargetSelection {
 
   /** Transport wskazanego celu (bez zmiany celu bieżącego), na przykład do próby połączenia. */
   transportOf(name: string): ExecutionTransport {
-    if (name !== LOCAL_NAME && !(name === CLOUD_NAME && this.#cloud !== undefined) && !this.#targets.has(name)) throw new ToolError("not_found", "Cel " + name + " nie jest zarejestrowany.");
+    if (name !== LOCAL_NAME && !this.#targets.has(name)) throw new ToolError("not_found", "Cel " + name + " nie jest zarejestrowany.");
     return this.#transport(name);
   }
 
@@ -193,12 +189,11 @@ class TargetSelection {
   }
 
   #requireName(name: string): void {
-    if (!NAME_PATTERN.test(name) || name === LOCAL_NAME || name === CLOUD_NAME) throw new ToolError("invalid_argument", "Nazwa celu: litera, potem litery, cyfry, myślnik lub podkreślenie (do 32 znaków); nazwy local i cloud są zastrzeżone.");
+    if (!NAME_PATTERN.test(name) || name === LOCAL_NAME) throw new ToolError("invalid_argument", "Nazwa celu: litera, potem litery, cyfry, myślnik lub podkreślenie (do 32 znaków); nazwa local jest zastrzeżona.");
   }
 
   #info(name: string): TargetInfo {
     if (name === LOCAL_NAME) return { name, kind: "local", host: "", cwd: "", via: [] };
-    if (name === CLOUD_NAME && this.#cloud !== undefined) return { name, kind: "cloud", host: hostOf(this.#cloud), cwd: "~", via: [] };
     const target = this.#targets.get(name);
     if (target === undefined) return { name: LOCAL_NAME, kind: "local", host: "", cwd: "", via: [] };
     return { name, kind: "ssh", host: hostOf(target.descriptor), cwd: target.descriptor.remoteCwd ?? "~", via: target.via };
@@ -208,7 +203,6 @@ class TargetSelection {
     const make = this.#options.transport ?? transportFor;
     const deps: TransportDeps = { ...this.#options.deps, sshProgram: this.#sshProgram };
     if (name === LOCAL_NAME) return make({ kind: "local" }, deps);
-    if (name === CLOUD_NAME && this.#cloud !== undefined) return make(this.#cloud, deps);
     const target = this.#targets.get(name) as RegisteredTarget;
     if (target.via.length === 0) return make(target.descriptor, deps);
     const hops = [...target.via.map((hop) => (this.#targets.get(hop) as RegisteredTarget).descriptor), target.descriptor];
@@ -254,7 +248,7 @@ class TargetSelection {
   #save(): void {
     const file = this.#options.file;
     if (file === undefined) return;
-    const stored: Stored = { active: this.#active === CLOUD_NAME ? LOCAL_NAME : this.#active, targets: [...this.#targets.values()].filter((target) => target.name !== ENV_NAME) };
+    const stored: Stored = { active: this.#active, targets: [...this.#targets.values()].filter((target) => target.name !== ENV_NAME) };
     try {
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(stored, null, 2) + "\n", { mode: 0o600 });
@@ -264,9 +258,7 @@ class TargetSelection {
   }
 }
 
-const CLOUD_NAME = "cloud";
-
-export { CLOUD_NAME, ENV_NAME, LOCAL_NAME, TargetSelection, describeTransport, hostOf };
+export { ENV_NAME, LOCAL_NAME, TargetSelection, describeTransport, hostOf };
 export type { RegisteredTarget, SelectionOptions, TargetInfo, TargetSpec };
 
 // -----------------------------------------------------------------------------

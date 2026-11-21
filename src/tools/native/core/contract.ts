@@ -100,7 +100,7 @@ interface PermissionRequest {
 
 /** Cel zdalny działania w żądaniu uprawnienia: rodzaj celu, host, katalog roboczy na celu i pierwotny rodzaj skutku. */
 interface RemoteFacts {
-  kind: "ssh" | "cloud";
+  kind: "ssh";
   host: string;
   cwd: string;
   underlying: SideEffects;

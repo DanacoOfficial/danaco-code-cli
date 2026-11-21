@@ -73,7 +73,7 @@ interface PermissionRequest {
   input: Record<string, unknown>;
   target?: string;
   /** Cel zdalny działania (rodzaj, host, katalog na hoście, pierwotny rodzaj skutku); ustawiany po klasyfikacji działania jako sieciowego. */
-  remote?: { kind: "ssh" | "cloud"; host: string; cwd: string; underlying: SideEffects };
+  remote?: { kind: "ssh"; host: string; cwd: string; underlying: SideEffects };
 }
 
 /** Rozstrzygnięcie kontroli uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
