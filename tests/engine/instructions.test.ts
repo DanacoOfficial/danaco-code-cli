@@ -32,7 +32,7 @@ interface Recorded {
 function ports(env: Record<string, string> = {}, cwd = project): { options: InstructionsOptions; recorded: Recorded } {
   const recorded: Recorded = { hooks: [], events: [], notices: [] };
   const options: InstructionsOptions = {
-    env: { HOME: home, DANACO_MEMORY_DIR: join(root, "memory"), ...env },
+    env: { HOME: home, DANACO_CODE_CONFIG_DIR: join(home, ".danaco"), DANACO_MEMORY_DIR: join(root, "memory"), ...env },
     cwd,
     model: () => "danaco-haiku-4-5",
     window: () => 200000,

@@ -16,10 +16,10 @@
 import { readFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 
-/** Korzeń narzędzi natywnych względem katalogu źródeł. */
+/** Stała dotyczy: korzeń narzędzi natywnych względem katalogu źródeł. */
 const NATIVE_TOOLS = "tools/native";
 
-/** Wzorce zasobów dołączanych do kopii wbudowanej, względem katalogu źródeł. */
+/** Stała dotyczy: wzorce zasobów dołączanych do kopii wbudowanej, względem katalogu źródeł. */
 const RESOURCE_PATTERNS: readonly string[] = [
   `${NATIVE_TOOLS}/IMPORT.json`,
   `${NATIVE_TOOLS}/plugins/**/*.{json,md}`,
@@ -32,17 +32,17 @@ const RESOURCE_PATTERNS: readonly string[] = [
 /** Rozszerzenia plików zapisywanych w module jako tekst; pozostałe są zapisywane jako base64. */
 const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([".json", ".md", ".txt", ".yaml", ".yml"]);
 
-/** Ścieżka modułu wyjściowego względem katalogu repozytorium. */
+/** Stała dotyczy: ścieżka modułu wyjściowego względem katalogu repozytorium. */
 const OUTPUT_RELATIVE_PATH = join("src", "generated", "embedded-resources.ts");
 
-/** Kopia jednego zasobu: ścieżka logiczna, rodzaj zapisu i treść. */
+/** Typ dotyczy: kopia jednego zasobu: ścieżka logiczna, rodzaj zapisu i treść. */
 interface ResourceEntry {
   readonly logicalPath: string;
   readonly kind: "text" | "binary";
   readonly content: string;
 }
 
-/** Wynik generowania: wyrenderowany moduł oraz liczby zasobów według rodzaju. */
+/** Typ dotyczy: wynik generowania: wyrenderowany moduł oraz liczby zasobów według rodzaju. */
 interface GeneratedModule {
   readonly source: string;
   readonly textCount: number;

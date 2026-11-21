@@ -24,16 +24,16 @@ import type { EnvSource } from "../config/index.ts";
 import type { NetworkPort } from "./transport-types.ts";
 import { readProgramsOauth } from "./mcp-keys.ts";
 
-/** Kod błędu OAuth klasyfikujący przyczynę niepowodzenia logowania albo operacji na magazynie tokenów. */
+/** Typ dotyczy: kod błędu OAuth klasyfikujący przyczynę niepowodzenia logowania albo operacji na magazynie tokenów. */
 type OAuthErrorCode = "network" | "unauthorized" | "protocol" | "config" | "state_mismatch" | "store";
 
-/** Błąd OAuth: kod oraz komunikat. */
+/** Typ dotyczy: błąd OAuth: kod oraz komunikat. */
 interface OAuthError {
   code: OAuthErrorCode;
   message: string;
 }
 
-/** Token OAuth: token dostępu oraz opcjonalny typ, token odświeżenia, czas wygaśnięcia i zakres. */
+/** Typ dotyczy: token OAuth: token dostępu oraz opcjonalny typ, token odświeżenia, czas wygaśnięcia i zakres. */
 interface OAuthToken {
   accessToken: string;
   tokenType?: string;
@@ -42,7 +42,7 @@ interface OAuthToken {
   scope?: string;
 }
 
-/** Konfiguracja serwera OAuth: adresy autoryzacji i tokenu, identyfikator klienta oraz opcjonalne zakresy, sekret klienta, adres metadanych i wskazanie zasobu. */
+/** Typ dotyczy: konfiguracja serwera OAuth: adresy autoryzacji i tokenu, identyfikator klienta oraz opcjonalne zakresy, sekret klienta, adres metadanych i wskazanie zasobu. */
 interface OAuthServer {
   authorizationEndpoint: string;
   tokenEndpoint: string;
@@ -53,7 +53,7 @@ interface OAuthServer {
   resource?: string;
 }
 
-/** Magazyn tokenów OAuth: odczyt, zapis oraz usunięcie tokenu po kluczu serwera. */
+/** Typ dotyczy: magazyn tokenów OAuth: odczyt, zapis oraz usunięcie tokenu po kluczu serwera. */
 interface TokenStore {
   get(key: string): OAuthToken | undefined;
   set(key: string, token: OAuthToken): Result<void, string>;
@@ -67,19 +67,19 @@ interface Pkce {
   method: "S256";
 }
 
-/** Sesja wywołania zwrotnego: adres przekierowania, oczekiwanie na kod autoryzacji oraz zamknięcie sesji. */
+/** Typ dotyczy: sesja wywołania zwrotnego: adres przekierowania, oczekiwanie na kod autoryzacji oraz zamknięcie sesji. */
 interface CallbackSession {
   readonly redirectUri: string;
   waitForCode(expectedState: string, signal?: AbortSignal): Promise<Result<string, OAuthError>>;
   close(): void;
 }
 
-/** Port wywołania zwrotnego nasłuchujący na wskazanym porcie i zwracający sesję wywołania zwrotnego. */
+/** Typ dotyczy: port wywołania zwrotnego nasłuchujący na wskazanym porcie i zwracający sesję wywołania zwrotnego. */
 interface CallbackPort {
   listen(port: number): Promise<Result<CallbackSession, OAuthError>>;
 }
 
-/** Zależności logowania: dostęp sieciowy, zegar, magazyn tokenów, port wywołania zwrotnego, generator losowy oraz opcjonalne otwarcie adresu. */
+/** Typ dotyczy: zależności logowania: dostęp sieciowy, zegar, magazyn tokenów, port wywołania zwrotnego, generator losowy oraz opcjonalne otwarcie adresu. */
 interface AuthorizeDeps {
   network: NetworkPort;
   clock: Clock;
@@ -89,7 +89,7 @@ interface AuthorizeDeps {
   openUrl?: (url: string) => void;
 }
 
-/** Opcje logowania: nazwa serwera, konfiguracja serwera OAuth, port wywołania zwrotnego oraz opcjonalny sygnał przerwania. */
+/** Typ dotyczy: opcje logowania: nazwa serwera, konfiguracja serwera OAuth, port wywołania zwrotnego oraz opcjonalny sygnał przerwania. */
 interface AuthorizeOptions {
   serverName: string;
   server: OAuthServer;
@@ -97,7 +97,7 @@ interface AuthorizeOptions {
   signal?: AbortSignal;
 }
 
-/** Konfiguracja klienta OAuth: port wywołania zwrotnego, opcjonalny adres metadanych i sekret klienta oraz ścieżka magazynu tokenów. */
+/** Typ dotyczy: konfiguracja klienta OAuth: port wywołania zwrotnego, opcjonalny adres metadanych i sekret klienta oraz ścieżka magazynu tokenów. */
 interface OAuthClientConfig {
   callbackPort: number;
   clientMetadataUrl?: string;
@@ -416,14 +416,13 @@ function expandHome(path: string, home: string): string {
 }
 
 /**
- * Odczytuje konfigurację klienta OAuth z konfiguracji połączeń z programami; port wywołania zwrotnego
+ * Funkcja odczytuje konfigurację klienta OAuth z konfiguracji połączeń z programami; port wywołania zwrotnego
  * spoza dozwolonego zakresu jest sprowadzany do portu efemerycznego.
  *
  * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest konfiguracja.
  * @param home Ścieżka katalogu domowego używana do rozwinięcia ścieżki magazynu tokenów.
  * @returns Konfiguracja klienta OAuth.
- * @throws DanacoError o kodzie PROGRAMS_HOME_UNAVAILABLE, gdy ścieżka magazynu zaczyna się od tyldy,
- *   a katalog domowy jest niedostępny; komunikat wskazuje zmienną, w której podaje się ścieżkę bezwzględną.
+ * @throws DanacoError o kodzie PROGRAMS_HOME_UNAVAILABLE, gdy ścieżka magazynu zaczyna się od tyldy, a katalog domowy jest niedostępny; komunikat wskazuje zmienną, w której podaje się ścieżkę bezwzględną.
  */
 function readOAuthConfig(env: EnvSource, home: string = homedir()): OAuthClientConfig {
   const values = readProgramsOauth(env);

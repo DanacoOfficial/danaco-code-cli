@@ -23,7 +23,7 @@ const CACHE_REJECTION = "messages.0.content.0.cache_control: Extra inputs are no
 const SCOPE_REJECTION = "Unexpected value(s) `" + SCOPE_BETA + "` for the `anthropic-beta` header. Please consult our documentation.";
 const COMPACT_PROMPT = "Streść dotychczasową rozmowę.";
 /**
- * Próg autokompakcji 40 000 tokenów: 50% okna efektywnego 80 000 (okno 100 000 ze zmiennej minus rezerwa
+ * Stała dotyczy: próg autokompakcji 40 000 tokenów: 50% okna efektywnego 80 000 (okno 100 000 ze zmiennej minus rezerwa
  * wyjścia). Kompakcja biegnie przed żądaniem tury i zachowuje ostatnią grupę rund.
  */
 const COMPACT_ENV = { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100000", DANACO_CONTEXT_AUTO_COMPACT_PCT: "50", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
@@ -62,7 +62,7 @@ function messageMarkers(request: RecordedRequest): number[] {
     .map((marker) => marker.index);
 }
 
-/** Treść bez znaczników cache: porównanie prefiksu bajt w bajt, jak przy kluczu cache dostawcy. */
+/** Funkcja dotyczy: treść bez znaczników cache: porównanie prefiksu bajt w bajt, jak przy kluczu cache dostawcy. */
 function stripped(value: unknown): string {
   return canonicalJson(JSON.parse(JSON.stringify(value), (key, item: unknown) => (key === "cache_control" ? undefined : item)));
 }

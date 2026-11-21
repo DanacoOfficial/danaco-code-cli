@@ -131,12 +131,11 @@ function isAssigned(env: EnvSource, pool: string): boolean {
 }
 
 /**
- * Funkcja dotyczy: odczytuje wykaz maszyn z katalogu wzorców i ogranicza go do pul objętych przydziałem profilu.
+ * Funkcja odczytuje wykaz maszyn z katalogu wzorców i ogranicza go do pul objętych przydziałem profilu.
  *
  * @param settings Ustawienia pakietu.
  * @param env Źródło zmiennych środowiskowych.
- * @returns Wykaz maszyn, grup, kolejki oraz nazwy skilla wspólnego albo wartość `undefined`,
- *   gdy pliku nie da się odczytać lub nie ma on wymaganej struktury.
+ * @returns Wykaz maszyn, grup, kolejki oraz nazwy skilla wspólnego albo wartość `undefined`, gdy pliku nie da się odczytać lub nie ma on wymaganej struktury.
  */
 function loadVms(settings: VmSettings, env: EnvSource): VmsData | undefined {
   let data: unknown;

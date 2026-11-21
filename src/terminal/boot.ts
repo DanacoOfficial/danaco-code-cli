@@ -19,14 +19,14 @@ interface BootedSession {
   engine: Engine;
   /** Inicjuje idempotentne zwolnienie zasobów sesji bez oczekiwania na jego zakończenie. */
   close(): void;
-  /** Zamknięcie z oczekiwaniem na rozliczenie zadań w tle i procesów usługowych narzędzi. */
+  /** Metoda dotyczy: zamknięcie z oczekiwaniem na rozliczenie zadań w tle i procesów usługowych narzędzi. */
   shutdown(reason?: string): Promise<void>;
 }
 
 /** Zbiór sygnałów systemowych, których odebranie powoduje zamknięcie sesji. */
 type StopSignal = "SIGTERM" | "SIGHUP";
 
-/** Źródło sygnałów zakończenia z możliwością rejestracji i wyrejestrowania pojedynczej obsługi. */
+/** Typ dotyczy: źródło sygnałów zakończenia z możliwością rejestracji i wyrejestrowania pojedynczej obsługi. */
 interface SignalHost {
   once(signal: StopSignal, handler: () => void): unknown;
   off(signal: StopSignal, handler: () => void): unknown;
@@ -48,7 +48,7 @@ const SIGNALS: StopSignal[] = ["SIGTERM", "SIGHUP"];
  * @param engine Instancja Code CLI, której zasoby mają zostać zwolnione.
  * @param reason Opis przyczyny zamknięcia przekazywany do procedury zamykania Code CLI.
  * @returns Obietnica rozwiązywana po zakończeniu zamykania narzędzi sesji.
- * @remarks Funkcja zamyka narzędzia sesji, procesy programów oraz bramę; błędy są przechwytywane.
+ * Funkcja zamyka narzędzia sesji, procesy programów oraz bramę; błędy są przechwytywane.
  */
 function releaseEngine(engine: Engine, reason = "session closed"): Promise<void> {
   let tools: Promise<void> = Promise.resolve();
@@ -66,14 +66,13 @@ function releaseEngine(engine: Engine, reason = "session closed"): Promise<void>
 }
 
 /**
- * Uruchamia sesję: tworzy Code CLI z podanych opcji, rejestruje obsługę sygnałów zakończenia oraz
+ * Funkcja uruchamia sesję: tworzy Code CLI z podanych opcji, rejestruje obsługę sygnałów zakończenia oraz
  * zwraca uchwyt sesji z idempotentnym zamknięciem jej zasobów.
  *
- * @param options Opcje Code CLI rozszerzone o wstrzykiwany konstruktor, źródło sygnałów oraz
- *   funkcję wywoływaną po odebraniu sygnału zakończenia.
+ * @param options Opcje Code CLI rozszerzone o wstrzykiwany konstruktor, źródło sygnałów oraz funkcję wywoływaną po odebraniu sygnału zakończenia.
  * @returns Uchwyt uruchomionej sesji udostępniający Code CLI oraz procedury jej zamknięcia.
  * @throws Błąd zgłoszony przez konstruktor Code CLI, gdy utworzenie Code CLI nie powiedzie się.
- * @remarks Rejestracja obsługi sygnałów zakończenia stanowi efekt uboczny usuwany przy zamknięciu.
+ * Rejestracja obsługi sygnałów zakończenia stanowi efekt uboczny usuwany przy zamknięciu.
  */
 async function bootSession(options: BootOptions): Promise<BootedSession> {
   const { create = createEngine, signals = process, onSignal, ...engineOptions } = options;

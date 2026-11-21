@@ -46,7 +46,7 @@ const SUMMARY = "<analysis>przegląd sesji</analysis>\n<summary>1. Primary Reque
 const PRECOMPACT_CONTEXT = "Zachowaj ustalenia o testach integracyjnych.";
 const TRUNCATED = "[earlier conversation truncated for compaction retry]";
 const RESULT_CHARS = 30000;
-/** Zużycie odpowiedzi streszczenia rozpoznawane w zdarzeniach `usage.settled` dziennika kosztów. */
+/** Stała dotyczy: zużycie odpowiedzi streszczenia rozpoznawane w zdarzeniach `usage.settled` dziennika kosztów. */
 const SUMMARY_INPUT_TOKENS = 4321;
 const MISSING = join(tmpdir(), "danaco-end-to-end-missing");
 const COMPACT_HOOKS: readonly string[] = ["session.compact", "PreCompact", "SessionStart", "PostCompact"];
@@ -102,7 +102,7 @@ function toolCall(id: string, name: string, input: Row, tokens: number): StubRep
   return { kind: "stream", blocks: [{ type: "tool_use", id, name, input }], stop: "tool_use", startUsage: { input_tokens: tokens - 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } };
 }
 
-/** Zapis sesji sprzed przerwy: osiem odczytów plików z wynikami po 30000 znaków (7500 tokenów szacunku). */
+/** Funkcja dotyczy: zapis sesji sprzed przerwy: osiem odczytów plików z wynikami po 30000 znaków (7500 tokenów szacunku). */
 function restoredHistory(): MessageParam[] {
   const history: MessageParam[] = [{ role: "user", content: "przeczytaj stare pliki" }];
   for (let index = 1; index <= 8; index++) {
@@ -121,7 +121,7 @@ interface FlowState {
 }
 
 /**
- * Odpowiedzi według rodzaju żądania: tury z kolejki, pierwsze dwa żądania streszczenia (wspólne
+ * Funkcja dotyczy: odpowiedzi według rodzaju żądania: tury z kolejki, pierwsze dwa żądania streszczenia (wspólne
  * i samodzielne) z `prompt is too long`, pierwszy wyciąg wstrzymany do zwolnienia z zapisem wpisu.
  */
 function flowScript(state: FlowState): Script {
@@ -176,7 +176,7 @@ async function idleReturn(current: PipelineSession, release: () => void): Promis
   expect(current.engine.context().level).toEqual({ level: "ok" });
 }
 
-/** Tury druga i trzecia: nowa treść DANACO.md, zmiana katalogu, odczyt pliku i poziomy warn oraz compact. */
+/** Funkcja dotyczy: tury druga i trzecia: nowa treść DANACO.md, zmiana katalogu, odczyt pliku i poziomy warn oraz compact. */
 async function growContext(current: PipelineSession, host: SlashHost): Promise<void> {
   writeFileSync(join(current.cwd, "DANACO.md"), "Zasada projektu: wersja druga, rozszerzona.");
   await current.engine.send("druga", {}, signal(), { follow: false });
@@ -200,7 +200,7 @@ async function growContext(current: PipelineSession, host: SlashHost): Promise<v
   expect([report.usedTokens, report.level.level, report.indicator]).toEqual([170000, "compact", "0% until auto-compact"]);
 }
 
-/** Tura czwarta: autokompakcja przed żądaniem z ponowieniem po `prompt is too long`, zachowaną rundą i plikami z dysku. */
+/** Funkcja dotyczy: tura czwarta: autokompakcja przed żądaniem z ponowieniem po `prompt is too long`, zachowaną rundą i plikami z dysku. */
 async function autoCompact(current: PipelineSession): Promise<void> {
   writeFileSync(join(current.cwd, "notes.txt"), "Notatki: wersja 2 po zmianie na dysku.");
   const outcomes: CompactionOutcome[] = [];

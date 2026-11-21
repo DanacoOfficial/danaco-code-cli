@@ -410,13 +410,13 @@ function buildSessionOutputStyleRegistry(config: ReturnType<typeof resolveOutput
 }
 
 /**
- * Tworzy i uruchamia sesję Code CLI na podstawie opcji środowiska. Przy starcie wykonuje obowiązkowe
+ * Funkcja tworzy i uruchamia sesję Code CLI na podstawie opcji środowiska. Przy starcie wykonuje obowiązkowe
  * dociągnięcie komponentów, gdy skonfigurowano DANACO_PROVISIONING_*, i uruchamia dostawcę telemetrii
  * zgodnie z DANACO_TELEMETRY_*, zamykanego razem z sesją. Rozwiązuje adres interfejsu danaco-code i
  * logowanie użytkownika Danaco, katalog modeli, rejestr narzędzi z kontrolą uprawnień, instrukcje
- * projektu oraz potok kompakcji, a następnie zwraca fasadę sesji. Żądania modeli idą wyłącznie na adres
- * `/v1/messages` interfejsu z tokenem użytkownika. Brak adresu kończy się błędem `ERR_API_URL_MISSING`,
- * a brak logowania błędem `ERR_ENGINE_NO_AUTH`.
+ * projektu oraz potok kompakcji, a następnie zwraca fasadę sesji. Żądania modeli trafiają wyłącznie na adres
+ * `/v1/messages` interfejsu z tokenem użytkownika. Brak adresu kończy się błędem `ERR_API_URL_MISSING`.
+ * Brak logowania kończy się błędem `ERR_ENGINE_NO_AUTH`.
  *
  * @param options Opcje sesji obejmujące środowisko, katalog roboczy, funkcję uprawnień oraz hooki.
  * @returns Fasada działającej sesji Code CLI.
@@ -955,7 +955,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       return `Auto-compact window set to ${report.autoCompactWindow} tokens; compaction starts at ${report.thresholds.compactAt} tokens.`;
     },
     async send(text, events, signal, sendOptions) {
-      if ((await api.credential()) === null) throw noAuth();
+      if (!api.resolved() && (await api.credential()) === null) throw noAuth();
       const release = sendOptions?.uuid === undefined ? undefined : ports.rowTurn(sendOptions.uuid);
       const startedAt = Date.now();
       try {

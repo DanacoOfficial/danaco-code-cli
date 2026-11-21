@@ -50,16 +50,16 @@ import type {
 import { settingsLocations } from "../permissions/settings-sources.ts";
 import type { MessageParam } from "../sdk/types.ts";
 
-/** Nazwa hooka instrukcji wyzwalanego przy wczytaniu, zmianie katalogu roboczego albo dodaniu katalogu. */
+/** Typ dotyczy: nazwa hooka instrukcji wyzwalanego przy wczytaniu, zmianie katalogu roboczego albo dodaniu katalogu. */
 type InstructionsHook = "InstructionsLoaded" | "CwdChanged" | "DirectoryAdded";
 
-/** Wywołanie narzędzia w kształcie potrzebnym do wykrycia instrukcji zagnieżdżonych. */
+/** Typ dotyczy: wywołanie narzędzia w kształcie potrzebnym do wykrycia instrukcji zagnieżdżonych. */
 interface ToolInvocation {
   name: string;
   input: Record<string, unknown>;
 }
 
-/** Wynik narzędzia w kształcie potrzebnym do dołączenia przypomnień o instrukcjach zagnieżdżonych. */
+/** Typ dotyczy: wynik narzędzia w kształcie potrzebnym do dołączenia przypomnień o instrukcjach zagnieżdżonych. */
 interface ToolResult {
   content: string;
   isError: boolean;
@@ -70,7 +70,7 @@ interface InstructionsOptions {
   env: EnvSource;
   cwd: string;
   model(): string;
-  /** Okno kontekstu modelu z katalogu modeli sesji (limit treści plików instrukcji). */
+  /** Metoda dotyczy: okno kontekstu modelu z katalogu modeli sesji (limit treści plików instrukcji). */
   window(model: string): number;
   sessionId(): string;
   hook(target: InstructionsHook, payload: Record<string, unknown>): Promise<void>;
@@ -162,7 +162,7 @@ function limitNotice(report: ContentLimitReport, files: readonly InstructionFile
 }
 
 /**
- * Implementacja widoku instrukcji sesji. Wczytuje i przeładowuje pliki instrukcji, utrzymuje źródła
+ * Klasa dotyczy: implementacja widoku instrukcji sesji. Wczytuje i przeładowuje pliki instrukcji, utrzymuje źródła
  * oraz warstwę polityki, emituje zdarzenia i hooki wczytania, zgłasza przekroczenia limitów treści oraz
  * dołącza przypomnienia o instrukcjach zagnieżdżonych; operacje zmieniające stan biegną po kolei.
  */
@@ -282,7 +282,7 @@ class SessionInstructions implements InstructionsView {
     return run;
   }
 
-  /** Warstwa polityki: katalog pliku ustawień zarządzanych i jego pole `danacoMd`. */
+  /** Metoda dotyczy: warstwa polityki: katalog pliku ustawień zarządzanych i jego pole `danacoMd`. */
   async #readPolicy(): Promise<void> {
     const managed = settingsLocations({ env: this.#options.env, cwd: this.#sources.cwd, home: this.#home }).managed;
     this.#policyFile = managed;

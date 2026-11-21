@@ -21,7 +21,7 @@ import type { EnvSource } from "../config/index.ts";
 import { SKILLS } from "./keys.ts";
 
 /**
- * Źródło katalogów umiejętności dostarczanych przez pluginy. Metoda
+ * Typ dotyczy: źródło katalogów umiejętności dostarczanych przez pluginy. Metoda
  * `skillDirectories` zwraca bezwzględne ścieżki katalogów umiejętności
  * udostępnianych przez zainstalowane pluginy.
  */
@@ -30,7 +30,7 @@ interface PluginSkillSource {
 }
 
 /**
- * Parametry odkrywania katalogów umiejętności. Pole `cwd` wskazuje katalog
+ * Typ dotyczy: parametry odkrywania katalogów umiejętności. Pole `cwd` wskazuje katalog
  * roboczy projektu, `projectDirName` nazwę katalogu umiejętności w projekcie,
  * `userDir` katalog umiejętności użytkownika, `extraDirs` dodatkowe katalogi z
  * konfiguracji, `home` opcjonalny katalog domowy używany przy rozwijaniu
@@ -89,13 +89,12 @@ function discoverSkillDirectories(options: DiscoveryOptions): string[] {
 }
 
 /**
- * Buduje parametry odkrywania z grupy konfiguracji umiejętności i wyznacza
+ * Funkcja buduje parametry odkrywania z grupy konfiguracji umiejętności i wyznacza
  * katalogi. Źródło katalogów z pluginów jest opcjonalne i zostaje uwzględnione
  * tylko wtedy, gdy zostało przekazane.
  *
  * @param cwd Katalog roboczy projektu.
- * @param env Źródło zmiennych konfiguracji, z którego odczytywana jest grupa
- *   ustawień umiejętności.
+ * @param env Źródło zmiennych konfiguracji, z którego odczytywana jest grupa ustawień umiejętności.
  * @param pluginSource Opcjonalne źródło katalogów umiejętności z pluginów.
  * @returns Lista bezwzględnych ścieżek katalogów w kolejności pierwszeństwa.
  */

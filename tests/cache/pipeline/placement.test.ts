@@ -107,7 +107,7 @@ function markersAt(request: RecordedRequest, where: string): number[] {
     .map((marker) => marker.index);
 }
 
-/** Treść bez znaczników `cache_control`, do porównania prefiksów między żądaniami. */
+/** Funkcja dotyczy: treść bez znaczników `cache_control`, do porównania prefiksów między żądaniami. */
 function withoutControls(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutControls);
   if (typeof value !== "object" || value === null) return value;
@@ -131,7 +131,7 @@ function expectMarkerShapes(request: RecordedRequest): void {
   }
 }
 
-/** Dziedziczona rozmowa: asystent z blokiem thinking na końcu, pusta wiadomość i odpowiedź z białym znakiem. */
+/** Stała dotyczy: dziedziczona rozmowa: asystent z blokiem thinking na końcu, pusta wiadomość i odpowiedź z białym znakiem. */
 const THINKING_HISTORY: MessageParam[] = [
   { role: "user", content: "pierwsze zadanie" },
   { role: "assistant", content: [{ type: "thinking", thinking: "plan", signature: "sig-1" }, { type: "text", text: "zrobione" }] },
@@ -269,7 +269,7 @@ test("B placement: żądanie kompaktacji przechodzi przez plan cache bez markera
     request.index === 1
       ? { kind: "stream", blocks: [{ type: "text", text: "odpowiedź" }], startUsage: { input_tokens: 5000, output_tokens: 1 } }
       : { kind: "stream", blocks: [{ type: "text", text: request.index === 2 ? "<summary>streszczenie</summary>" : "dalej" }] };
-  // Okno ze zmiennej i próg 80 tokenów: kompakcja przed drugim żądaniem tury.
+  // Stała dotyczy: okno ze zmiennej i próg 80 tokenów: kompakcja przed drugim żądaniem tury.
   const session = await openSession({ script, env: { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100000", DANACO_CONTEXT_AUTO_COMPACT_PCT: "0.1" } });
   await session.send("wiadomość");
   await session.send("druga");
@@ -282,7 +282,7 @@ test("B placement: żądanie kompaktacji przechodzi przez plan cache bez markera
   }
 });
 
-/** Parametry jak z pętli: napis systemu z markerem granicy i narzędzie z odroczonym ładowaniem na końcu. */
+/** Funkcja dotyczy: parametry jak z pętli: napis systemu z markerem granicy i narzędzie z odroczonym ładowaniem na końcu. */
 function loopParams(): MessageCreateParams {
   const history: MessageParam[] = [...THINKING_HISTORY.slice(0, 3), { role: "assistant", content: "odpowiedź" }, { role: "user", content: "dalej" }];
   const tools = [

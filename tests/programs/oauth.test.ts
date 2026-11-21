@@ -271,7 +271,7 @@ describe("token validity and redaction", () => {
 
 describe("configuration and token store", () => {
   test("readOAuthConfig clamps the port and expands the token store path", () => {
-    expect(readOAuthConfig({}, "/home/u").tokenStorePath).toBe("/home/u/.danaco/mcp-tokens.json");
+    expect(readOAuthConfig({}, "/home/u").tokenStorePath).toBe("/home/u/.local/share/danaco-code/mcp-tokens.json");
     expect(readOAuthConfig({ DANACO_PROGRAMS_OAUTH_CALLBACK_PORT: "8080" }, "/home/u").callbackPort).toBe(8080);
     expect(readOAuthConfig({ DANACO_PROGRAMS_OAUTH_CALLBACK_PORT: "99999" }, "/home/u").callbackPort).toBe(0);
     const withSecret = readOAuthConfig({ DANACO_PROGRAMS_OAUTH_CLIENT_SECRET: "s3cr3t", DANACO_PROGRAMS_OAUTH_TOKEN_STORE: "/x/t.json" }, "/home/u");

@@ -53,6 +53,8 @@ interface ApiSession {
   accounts: UserAccountSource;
   /** Metoda zwraca poświadczenie użytkownika Danaco albo null, gdy użytkownik nie jest zalogowany. */
   credential(): Promise<DanacoUserCredential | null>;
+  /** Metoda zwraca prawdę, gdy poświadczenie jest już ustalone, więc jego odczyt nie wymaga oczekiwania. */
+  resolved(): boolean;
 }
 
 /** Ten opis zawiera opcje tworzenia sesji: środowisko, katalog domowy, sieć i zgodę na pracę bez logowania. */
@@ -88,6 +90,7 @@ async function createApiSession(options: ApiSessionOptions): Promise<ApiSession>
   return {
     url: base?.url ?? PENDING_BASE_URL,
     credential,
+    resolved: () => current !== null,
     authSource: {
       get usesTokenCache() {
         return current?.usesTokenCache ?? false;

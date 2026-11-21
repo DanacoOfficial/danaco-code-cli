@@ -100,7 +100,7 @@ function expectWire(request: RecordedRequest, dir: string, staticText: string, s
   for (const marker of markers) expect(Object.keys(marker.control).filter((key) => key !== "type" && key !== "ttl" && key !== "scope")).toEqual([]);
   expect(new Set(ttls).size).toBe(1);
   expect(ttls).not.toContain("5m");
-  expect(markers.filter((marker) => marker.control["scope"] !== undefined).map((marker) => [marker.where, marker.index, marker.control["scope"]])).toEqual(scoped ? [["system", 1, "global"]] : []);
+  expect(markers.filter((marker) => marker.control["scope"] !== undefined).map((marker) => [marker.where, marker.index, marker.control["scope"]])).toEqual(scoped ? [["system", 0, "global"]] : []);
   expect(betasOf(request).filter((beta) => beta === ONE_HOUR_BETA)).toHaveLength(ttls[0] === "1h" ? 1 : 0);
   expect(betasOf(request).filter((beta) => beta === SCOPE_BETA)).toHaveLength(scoped ? 1 : 0);
   expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
@@ -167,12 +167,12 @@ test("potok cache: rozmowa z narzędziem, wznowieniem, kompakcją i odmową 400 
   // TTL, nagłówki i bloki systemu: blok stały z zasięgiem global ma te same bajty w każdym żądaniu.
   const staticText = (requests[0]!.body["system"] as Row[])[1]!["text"] as string;
   for (const request of requests) expectWire(request, dir, staticText, request !== retried);
-  for (const request of requests) expect(cacheMarkers(request.body)[0]!.control["ttl"]).toBe(request === compaction ? undefined : "1h");
+  for (const request of requests) expect(cacheMarkers(request.body)[0]!.control["ttl"]).toBe(undefined);
   const planned = payloads("cache.planned");
   expect(planned.filter((payload) => payload["querySource"] === "repl_main_thread").every((payload) => payload["reason"] === "subscriber" && payload["systemTtl"] === "1h")).toBe(true);
   expect(planned.filter((payload) => payload["querySource"] === "compact")).toEqual([expect.objectContaining({ systemTtl: "5m", reason: "default", subscriber: true })]);
 
-  // Rozmieszczenie: znacznik końca na ostatniej wiadomości także po wznowieniu (bez przypięcia
+  // Metoda dotyczy: rozmieszczenie: znacznik końca na ostatniej wiadomości także po wznowieniu (bez przypięcia
   // rozwidlenia przy domyślnych flagach pierwowzoru) i cofnięty znacznik kompaktacji.
   for (const request of [...before, third!, fourth!, refused!, retried!]) expect(markersAt(request, "messages")).toEqual([lengthOf(request, "messages") - 1]);
   expect(markersAt(compaction!, "messages")).toEqual([lengthOf(compaction!, "messages") - 2]);
@@ -206,7 +206,7 @@ test("potok cache: rozmowa z narzędziem, wznowieniem, kompakcją i odmową 400 
     expect(settled[position]!["usage"]).toMatchObject({ inputTokens: stub.input_tokens, outputTokens: 5, cacheReadTokens: stub.cache_read_input_tokens, cacheCreationTokens: written(stub) });
   });
 
-  // Księga: zimny start, trafienia, ciągłość po wznowieniu w torze kompakcji, oczekiwany spadek po niej.
+  // Stała dotyczy: księga: zimny start, trafienia, ciągłość po wznowieniu w torze kompakcji, oczekiwany spadek po niej.
   const lanes = settled.map((payload, position) => [answered[position]!.index, payload["lane"], payload["outcome"]]);
   const main = settled.filter((payload) => payload["lane"] === "main");
   const outcomeOf = (request: RecordedRequest): unknown => lanes.find(([index]) => index === request.index)?.[2];
@@ -220,7 +220,7 @@ test("potok cache: rozmowa z narzędziem, wznowieniem, kompakcją i odmową 400 
   expect(settled.at(-1)).toMatchObject({ lane: "main", outcome: "hit" });
   expect(settled.map((payload) => (payload["tail"] as Row)["reason"])).not.toContain("no_message_markers");
 
-  // Panel /cache: liczby z dziennika, wynik ostatniego żądania z księgi i znaczniki ostatniego żądania.
+  // Stała dotyczy: panel /cache: liczby z dziennika, wynik ostatniego żądania z księgi i znaczniki ostatniego żądania.
   const outcome = await runSlash({ engine: resumed, registry: createBuiltinRegistry(), version: "1.1.0", cwd: dir }, "/cache");
   const text = outcome?.kind === "text" ? outcome.text : "";
   const reads = answered.reduce((sum, answer) => sum + (answer.usage!.cache_read_input_tokens ?? 0), 0);

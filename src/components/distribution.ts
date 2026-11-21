@@ -18,19 +18,18 @@
 
 import { createPublicKey } from "node:crypto";
 import type { KeyObject } from "node:crypto";
+import { API_URL_VARIABLE, PRODUCT_API_URL, findApiBase } from "../api/endpoint.ts";
 import type { EnvSource } from "../config/env.ts";
 import { verifyEd25519 } from "../crypto/ed25519.ts";
 import packageData from "../../package.json" with { type: "json" };
 import type { ArchiveScope } from "./manifest.ts";
 
 /** Stała zawiera adres zewnętrzny produktu, pod którym działa interfejs komponentów; wartość pusta oznacza, że adres nie został jeszcze wpisany (do dokończenia). */
-const PRODUCT_API_URL = "";
 
 /** Stała zawiera klucz publiczny Ed25519 Danaco w zapisie szesnastkowym, base64 albo PEM; wartość pusta oznacza, że klucz nie został jeszcze wpisany (do dokończenia). */
 const COMPONENTS_PUBLIC_KEY = "";
 
 /** Stała zawiera nazwę zmiennej środowiska, która zastępuje adres produktu na potrzeby administratora i testów. */
-const API_URL_VARIABLE = "DANACO_CODE_API_URL";
 
 /** Stała zawiera opis brakującego klucza publicznego podawany w komunikacie o pozycji do dokończenia. */
 const PUBLIC_KEY_PARAMETER = "klucz publiczny podpisu komponentów (stała COMPONENTS_PUBLIC_KEY w src/components/distribution.ts)";
@@ -98,8 +97,7 @@ class DistributionError extends Error {
  * @returns Parametry punktu dystrybucji wraz z nazwami parametrów, które nie mają wartości.
  */
 function resolveDistribution(env: EnvSource = process.env, publicKey?: string): DistributionConfig {
-  const override = (env[API_URL_VARIABLE] ?? "").trim();
-  const url = override !== "" ? override : PRODUCT_API_URL !== "" ? PRODUCT_API_URL : undefined;
+  const url = findApiBase(env)?.url;
   const key = publicKey !== undefined && publicKey.trim() !== "" ? publicKey.trim() : COMPONENTS_PUBLIC_KEY !== "" ? COMPONENTS_PUBLIC_KEY : undefined;
   const missing = [...(url === undefined ? [API_URL_VARIABLE] : []), ...(key === undefined ? [PUBLIC_KEY_PARAMETER] : [])];
   return { url, publicKey: key, missing };

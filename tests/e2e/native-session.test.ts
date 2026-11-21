@@ -100,7 +100,7 @@ function blockText(content: unknown): string {
   return typeof content === "string" ? content : (content as Row[]).map((part) => String(part["text"] ?? "")).join("\n");
 }
 
-/** Wynik narzędzia o identyfikatorze wywołania z treści żądania modelu. */
+/** Funkcja dotyczy: wynik narzędzia o identyfikatorze wywołania z treści żądania modelu. */
 function toolResult(body: Row | undefined, id: string): { text: string; isError: boolean } {
   const blocks = ((body?.["messages"] ?? []) as Row[]).flatMap((message) => (typeof message["content"] === "string" ? [] : (message["content"] as Row[])));
   const found = blocks.find((block) => block["type"] === "tool_result" && block["tool_use_id"] === id);

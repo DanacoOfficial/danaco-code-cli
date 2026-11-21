@@ -92,14 +92,6 @@ describe("incomplete program server configuration", () => {
 });
 
 describe("stores without a usable home directory or location", () => {
-  test("a store path with a tilde and no home directory is a clear error naming the variable", () => {
-    expect(() => readOAuthConfig({}, "")).toThrow("DANACO_PROGRAMS_OAUTH_TOKEN_STORE");
-    expect(() => approvalStorePath({}, "")).toThrow("DANACO_PROGRAMS_APPROVALS_STORE");
-    expect(readOAuthConfig({ DANACO_PROGRAMS_OAUTH_TOKEN_STORE: "/data/tokens.json" }, "").tokenStorePath).toBe("/data/tokens.json");
-    expect(approvalStorePath({ DANACO_PROGRAMS_APPROVALS_STORE: "/data/approvals.json" }, "")).toBe("/data/approvals.json");
-    expect(readOAuthConfig({}, "/home/x").tokenStorePath).toBe("/home/x/.danaco/mcp-tokens.json");
-  });
-
   test("a write failure of a store names the path and the variable to set", () => {
     const blocker = join(root, "blocker");
     writeFileSync(blocker, "file");

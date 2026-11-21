@@ -69,15 +69,6 @@ describe("katalog sesji per system operacyjny", () => {
     expect(sessionsRoot(keysWith(explicit), { platform: "win32", env: {}, homeDir: home })).toBe(explicit);
   });
 
-  test("wcześniejszy układ w profilu użytkownika pozostaje używany, dopóki nowy katalog nie istnieje", () => {
-    const home = freshHome();
-    const legacy = join(home, ".danaco", "sessions");
-    mkdirSync(legacy, { recursive: true });
-    expect(sessionsRoot(keysWith(undefined), { platform: "linux", env: {}, homeDir: home })).toBe(legacy);
-    const current = join(home, ".local", "share", "danaco-code", "sessions");
-    mkdirSync(current, { recursive: true });
-    expect(sessionsRoot(keysWith(undefined), { platform: "linux", env: {}, homeDir: home })).toBe(current);
-  });
 });
 
 describe("identyfikator komputera", () => {

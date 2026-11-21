@@ -39,7 +39,7 @@ import { autoMemorySection, indexBlock } from "./auto-prompt.ts";
 import { MemoryExtractor } from "./extract.ts";
 import type { ExtractionPort, ExtractionSettings, SavedEntry, WriteOutcome } from "./extract.ts";
 
-/** Grupa konfiguracyjna pamięci automatycznej: włączenie wyciągu, rytm co N tur, limit tur na przebieg, czas oczekiwania przy zamknięciu oraz lint zapisu. */
+/** Stała dotyczy: grupa konfiguracyjna pamięci automatycznej: włączenie wyciągu, rytm co N tur, limit tur na przebieg, czas oczekiwania przy zamknięciu oraz lint zapisu. */
 const MEMORY_AUTO = defineGroup("MEMORY", {
   EXTRACT_ENABLED: { kind: "boolean", fallback: true },
   EXTRACT_EVERY_TURNS: { kind: "number", fallback: 1 },
@@ -53,7 +53,7 @@ const MARKDOWN_FILE = /\.md[. ]*$/iu;
 
 type Fields = Record<string, unknown>;
 
-/** Cel zapisu pliku i wpisywany tekst. */
+/** Typ dotyczy: cel zapisu pliku i wpisywany tekst. */
 interface WriteTarget {
   path: string;
   text: string;
@@ -67,7 +67,7 @@ function stringsOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
-/** Tekst wpisywany narzędziem Edit: `new_string` albo `new_string` każdej zmiany z listy `edits`. */
+/** Funkcja dotyczy: tekst wpisywany narzędziem Edit: `new_string` albo `new_string` każdej zmiany z listy `edits`. */
 function editedText(input: Fields): string {
   const edits = Array.isArray(input["edits"]) ? recordsOf(input["edits"]) : [input];
   return edits.map((edit) => edit["new_string"]).filter((text): text is string => typeof text === "string").join("\n");
@@ -85,7 +85,7 @@ function writtenText(item: Fields, cwd: string): string {
   }
 }
 
-/** Wszystkie cele zapisu wywołania narzędzia natywnego: pojedynczy plik, lista `files` i pozycje `edits` z własnym `file_path`. */
+/** Funkcja dotyczy: wszystkie cele zapisu wywołania narzędzia natywnego: pojedynczy plik, lista `files` i pozycje `edits` z własnym `file_path`. */
 function writeTargets(tool: string, input: Fields, cwd: string): WriteTarget[] {
   if (tool === "Write") {
     const items = Array.isArray(input["files"]) ? recordsOf(input["files"]) : [input];
@@ -98,7 +98,7 @@ function writeTargets(tool: string, input: Fields, cwd: string): WriteTarget[] {
 }
 
 /**
- * Konfiguracja pamięci automatycznej, złożona z konfiguracji pamięci, ustawień wyciągu
+ * Typ dotyczy: konfiguracja pamięci automatycznej, złożona z konfiguracji pamięci, ustawień wyciągu
  * wpisów oraz przełącznika kontroli treści zapisu.
  */
 interface AutoMemoryConfig {
@@ -178,7 +178,7 @@ function transition(current: MemoryMode, target: ModeTarget): { mode: MemoryMode
 }
 
 /**
- * Opcje tworzenia modułu pamięci automatycznej: źródło zmiennych środowiskowych, katalogi
+ * Typ dotyczy: opcje tworzenia modułu pamięci automatycznej: źródło zmiennych środowiskowych, katalogi
  * robocze, identyfikator sesji, dziennik zdarzeń, port modelu wyciągu oraz funkcje powiadamiania
  * i przeładowania instrukcji.
  */
@@ -190,12 +190,12 @@ interface AutoMemoryOptions {
   journal: AppendOnlyJournal;
   model: ExtractionPort;
   notify(text: string): void;
-  /** Przeładowanie instrukcji po zmianie trybu pamięci z podaną przyczyną. */
+  /** Metoda dotyczy: przeładowanie instrukcji po zmianie trybu pamięci z podaną przyczyną. */
   reload(reason: MemoryModeReason): Promise<void>;
 }
 
 /**
- * Moduł pamięci automatycznej udostępniający katalogi pamięci, tryb pracy, widok stanu,
+ * Typ dotyczy: moduł pamięci automatycznej udostępniający katalogi pamięci, tryb pracy, widok stanu,
  * sekcję promptu systemowego, wykonywanie akcji pamięci oraz wyciąg wpisów po zakończonej turze.
  */
 interface AutoMemory {
@@ -203,7 +203,7 @@ interface AutoMemory {
   readonly userDirectory: string;
   mode(): MemoryMode;
   view(): MemoryView;
-  /** Sekcja `# auto memory` z indeksem pamięci użytkownika w trybie `on`; poza nim napis pusty. */
+  /** Metoda dotyczy: sekcja `# auto memory` z indeksem pamięci użytkownika w trybie `on`; poza nim napis pusty. */
   section(): string;
   run(action: MemoryAction): Promise<string>;
   afterTurn(history: readonly MessageParam[]): void;
@@ -334,7 +334,7 @@ class AutoMemorySession implements AutoMemory {
     return this.#extractor.running;
   }
 
-  /** Koniec przebiegów wyciągu i zapis ich zdarzeń w dzienniku. */
+  /** Metoda dotyczy: koniec przebiegów wyciągu i zapis ich zdarzeń w dzienniku. */
   async idle(): Promise<void> {
     await this.#extractor.idle();
     await this.#journal.flush();
@@ -381,7 +381,7 @@ class AutoMemorySession implements AutoMemory {
     return undefined;
   }
 
-  /** Jedyna ścieżka zapisu plików pamięci: lint, potem indeks albo plik tematyczny ze wskaźnikiem. */
+  /** Metoda dotyczy: jedyna ścieżka zapisu plików pamięci: lint, potem indeks albo plik tematyczny ze wskaźnikiem. */
   async #writeFile(path: string, content: string, caller: LintCaller): Promise<WriteOutcome> {
     const target = this.#locate(path);
     if (target === undefined) return { ok: false, message: `The path ${path} is outside the memory directories.` };

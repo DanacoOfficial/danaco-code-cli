@@ -15,7 +15,7 @@ type Row = Record<string, unknown>;
 
 type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Row };
 
-/** Odpowiedź modelu: bloki treści i powód zakończenia. */
+/** Typ dotyczy: odpowiedź modelu: bloki treści i powód zakończenia. */
 interface Reply {
   blocks: Block[];
   stop: "end_turn" | "tool_use";
@@ -26,7 +26,7 @@ type Script = (body: Row, index: number) => Reply | Promise<Reply>;
 
 interface Gateway {
   url: string;
-  /** Treści żądań agenta głównego w kolejności nadejścia, bez żądań asystentów nadzorujących. */
+  /** Pole dotyczy: treści żądań agenta głównego w kolejności nadejścia, bez żądań asystentów nadzorujących. */
   bodies: Row[];
   stop(): void;
 }
@@ -48,7 +48,7 @@ interface CliRun {
 }
 
 interface ServiceRun extends CliRun {
-  /** Wiersze wyjścia protokołu bez zdarzeń strumienia i zdarzeń Operatora. */
+  /** Pole dotyczy: wiersze wyjścia protokołu bez zdarzeń strumienia i zdarzeń Operatora. */
   rows: Row[];
 }
 
@@ -61,7 +61,7 @@ interface RunOptions {
 
 const CLI = join(import.meta.dir, "..", "..", "src", "cli.ts");
 const DEFAULT_TIMEOUT_MS = 60_000;
-/** Znak zachęty sesji interaktywnej po przejściu przez pseudoterminal. */
+/** Stała dotyczy: znak zachęty sesji interaktywnej po przejściu przez pseudoterminal. */
 const TERMINAL_PROMPT = "\n> ";
 const SERVICE_FLAGS = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "-p"];
 const NOISE_ROWS: ReadonlySet<string> = new Set(["stream_event", "operator_event"]);
@@ -201,7 +201,7 @@ async function runService(sandbox: SessionSandbox, args: readonly string[], inpu
   return { ...run, rows: parsedRows(run.stdout) };
 }
 
-/** Wiersz wejścia usługi z wiadomością Operatora. */
+/** Funkcja dotyczy: wiersz wejścia usługi z wiadomością Operatora. */
 function userRow(text: string, uuid?: string): Row {
   return { type: "user", ...(uuid === undefined ? {} : { uuid }), message: { role: "user", content: text }, parent_tool_use_id: null };
 }
@@ -251,12 +251,12 @@ async function runTerminal(sandbox: SessionSandbox, args: readonly string[], lin
   }
 }
 
-/** Tekst ekranu terminala bez sekwencji sterujących i znaków powrotu karetki. */
+/** Funkcja dotyczy: tekst ekranu terminala bez sekwencji sterujących i znaków powrotu karetki. */
 function screen(text: string): string {
   return text.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "").replaceAll("\r", "");
 }
 
-/** Identyfikatory sesji: nazwy podkatalogów katalogu sesji, także dowiązań do katalogów. */
+/** Funkcja dotyczy: identyfikatory sesji: nazwy podkatalogów katalogu sesji, także dowiązań do katalogów. */
 function sessionIds(sandbox: SessionSandbox): string[] {
   if (!existsSync(sandbox.sessionsRoot)) return [];
   return readdirSync(sandbox.sessionsRoot)
@@ -281,17 +281,17 @@ function readJsonl(path: string): Row[] {
     .map((line) => JSON.parse(line) as Row);
 }
 
-/** Rodzaj pochodzenia wpisu `user` transkryptu (`human`, `task-notification`, `auto-continuation`). */
+/** Funkcja dotyczy: rodzaj pochodzenia wpisu `user` transkryptu (`human`, `task-notification`, `auto-continuation`). */
 function originKind(row: Row): unknown {
   return (row["origin"] as Row | undefined)?.["kind"];
 }
 
-/** Prawa dostępu pliku bez bitów typu, na przykład `0o600`. */
+/** Funkcja dotyczy: prawa dostępu pliku bez bitów typu, na przykład `0o600`. */
 function fileMode(path: string): number {
   return statSync(path).mode & 0o777;
 }
 
-/** Teksty kolejnych wiadomości żądania modelu; bloki narzędzi jako `tool_use:<nazwa>` i typ pozostałych bloków. */
+/** Funkcja dotyczy: teksty kolejnych wiadomości żądania modelu; bloki narzędzi jako `tool_use:<nazwa>` i typ pozostałych bloków. */
 function messageTexts(body: Row): string[] {
   const messages = (body["messages"] ?? []) as Array<{ role: string; content: string | Row[] }>;
   return messages.map((message) => {

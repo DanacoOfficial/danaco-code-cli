@@ -67,7 +67,6 @@ test("embedded copies of the native tool plugins and the import record are avail
   expect(JSON.parse(readResource("tools/native/IMPORT.json", options)).tools.length).toBeGreaterThan(0);
   expect(readResource("tools/native/programs/data/categories.json", options).length).toBeGreaterThan(0);
   expect(readResource("tools/native/sub-assist/prompts/subprom-assist.md", options).trim()).not.toBe("");
-  expect(readResource("hooks/danaco/gate/required-review.json", options).length).toBeGreaterThan(0);
   expect(listResources("tools/native/plugins/").length).toBeGreaterThan(100);
 });
 

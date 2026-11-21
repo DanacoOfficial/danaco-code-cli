@@ -260,7 +260,7 @@ async function installUnit(unit: ArchiveUnit, archive: string, directory: string
 async function accessToken(options: InstallOptions): Promise<string | undefined> {
   if (options.token !== undefined) return options.token;
   const env = options.env ?? process.env;
-  const credential = await resolveUserCredential(readSectorKeys(env), { env }).catch(() => null);
+  const credential = await resolveUserCredential(env).catch(() => null);
   return credential === null ? undefined : credential.getToken();
 }
 

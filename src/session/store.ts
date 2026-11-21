@@ -60,16 +60,16 @@ import type {
 const DIRECTORY_MODE = 0o700;
 const SAFE_SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
-/** Opcje otwarcia magazynu sesji: środowisko, katalog roboczy, model, punkt wejścia oraz porty sesji. */
+/** Typ dotyczy: opcje otwarcia magazynu sesji: środowisko, katalog roboczy, model, punkt wejścia oraz porty sesji. */
 interface SessionStoreOptions {
   env: EnvSource;
   cwd: string;
-  /** Model zapisany we wpisie `session_start`. */
+  /** Pole dotyczy: model zapisany we wpisie `session_start`. */
   model: string;
   entrypoint?: SessionEntrypoint;
-  /** Przejście we wpisie `session_start` sesji rozwidlonej; domyślnie `fork`. */
+  /** Pole dotyczy: przejście we wpisie `session_start` sesji rozwidlonej; domyślnie `fork`. */
   transition?: Extract<SessionTransition, "fork" | "branch">;
-  /** Obrazy jądra sesji; używane wyłącznie przez sesję z zapisem na dysk. */
+  /** Pole dotyczy: obrazy jądra sesji; używane wyłącznie przez sesję z zapisem na dysk. */
   images?: ImagePort;
   lock?: LockPort;
 }
@@ -77,7 +77,7 @@ interface SessionStoreOptions {
 type ResumeLaunch = Extract<SessionLaunch, { kind: "resume" }>;
 type NewLaunch = Extract<SessionLaunch, { kind: "new" }>;
 
-/** Jądro i pola wpisu `session_start` nowej sesji: zwykłej albo po `/clear`. */
+/** Typ dotyczy: jądro i pola wpisu `session_start` nowej sesji: zwykłej albo po `/clear`. */
 interface Fresh {
   kernel(journal: AppendOnlyJournal): SessionKernel;
   fields: Partial<SessionStartFields>;
@@ -196,7 +196,7 @@ function freshOf(id: string, launch: NewLaunch, options: SessionStoreOptions, im
   return { kernel: (journal) => clearedKernel(parent, id, journal, options.env, images), fields: { transition: "clear", parentSessionId: parent.sessionId } };
 }
 
-/** Obszar narzędzi sesji bez zapisu: katalog tymczasowy usuwany przy zamknięciu. */
+/** Funkcja dotyczy: obszar narzędzi sesji bez zapisu: katalog tymczasowy usuwany przy zamknięciu. */
 function volatileSession(id: string, options: SessionStoreOptions, start: LoadedTranscript | Fresh): Opened {
   const dir = mkdtempSync(join(tmpdir(), "danaco-code-session-"));
   const journal = new AppendOnlyJournal();
@@ -327,7 +327,7 @@ async function openResumed(keys: EngineKeys, launch: ResumeLaunch, options: Sess
   return { id: source.id, dir: source.dir, transcriptPath: source.path, persist: true, restored: source.restored, journal, kernel, chain };
 }
 
-/** Przestawienie liścia na gałąź zapisaną w pliku transkryptu razem z historią tur jądra sesji. */
+/** Funkcja dotyczy: przestawienie liścia na gałąź zapisaną w pliku transkryptu razem z historią tur jądra sesji. */
 function restoreLeaf(opened: Opened, recorder: TranscriptRecorder, leafUuid: string, messages: readonly MessageParam[]): void {
   if (!opened.persist) return;
   const restored = loadEntries(readTranscriptFile(opened.transcriptPath), opened.transcriptPath, leafUuid);
@@ -401,7 +401,7 @@ function storeOf(opened: Opened, options: SessionStoreOptions): SessionStore {
 }
 
 /**
- * Otwiera magazyn sesji i jest jedynym miejscem tworzenia tożsamości sesji wraz z jej katalogiem,
+ * Funkcja otwiera magazyn sesji i jest jedynym miejscem tworzenia tożsamości sesji wraz z jej katalogiem,
  * plikiem transkryptu oraz jądrem. Brak wznawianej sesji kończy się błędem zgłaszanym przed
  * utworzeniem jakiegokolwiek katalogu.
  *
@@ -409,8 +409,7 @@ function storeOf(opened: Opened, options: SessionStoreOptions): SessionStore {
  * @param launch Sposób otwarcia sesji: nowa sesja albo wznowienie.
  * @param options Opcje otwarcia magazynu sesji.
  * @returns Obietnica rozwiązywana otwartym magazynem sesji.
- * @throws Błąd dziedziny wznowienia, gdy wznawianej sesji nie da się odnaleźć, oraz błąd dziedziny
- *   sesji, gdy wskazany identyfikator sesji jest już zajęty.
+ * @throws Błąd dziedziny wznowienia, gdy wznawianej sesji nie da się odnaleźć, oraz błąd dziedziny sesji, gdy wskazany identyfikator sesji jest już zajęty.
  */
 async function openSessionStore(keys: EngineKeys, launch: SessionLaunch, options: SessionStoreOptions): Promise<SessionStore> {
   const opened = launch.kind === "new" ? await openNew(keys, launch, options) : await openResumed(keys, launch, options);

@@ -337,7 +337,7 @@ test("A9 load: MEMORY.md z DANACO_MEMORY_DIR jako AutoMem T2 obcięty do 200 wie
   session = undefined;
   const fallback = await open({ env: { DANACO_MEMORY_DIR: "" } });
   const key = fallback.cwd.replace(/[^A-Za-z0-9]/g, "-");
-  writeFiles(join(fallback.home, ".danaco", "projects", key, "memory"), { "MEMORY.md": "- [Domyślny](d.md) — katalog domyślny" });
+  writeFiles(join(fallback.home, ".danaco", "data", "projects", key, "memory"), { "MEMORY.md": "- [Domyślny](d.md) — katalog domyślny" });
   await send(fallback, "wiadomość");
   expect(system(fallback, 0)).toContain("katalog domyślny");
 });

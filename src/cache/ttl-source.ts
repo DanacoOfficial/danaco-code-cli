@@ -24,20 +24,20 @@ import type { TtlContext } from "./ttl-policy.ts";
 /** Rodzaje kont subskrypcyjnych; konto uwierzytelniane kluczem interfejsu nie kwalifikuje się do długiego czasu życia. */
 const SUBSCRIPTION_KINDS: readonly string[] = ["oauth", "token"];
 
-/** Identyfikator źródła wątku głównego. */
+/** Stała dotyczy: identyfikator źródła wątku głównego. */
 const MAIN_THREAD_SOURCE = "repl_main_thread";
 
-/** Nazwa zmiennej środowiskowej z numerem agenta w tle. */
+/** Stała dotyczy: nazwa zmiennej środowiskowej z numerem agenta w tle. */
 const AGENT_NUMBER = "DANACO_AGENT_NUMBER";
 
-/** Nazwa zmiennej środowiskowej z czasem życia dla wątku głównego. */
+/** Stała dotyczy: nazwa zmiennej środowiskowej z czasem życia dla wątku głównego. */
 const TTL_MAIN = "DANACO_CACHE_TTL_MAIN";
 
-/** Nazwa zmiennej środowiskowej z czasem życia dla podagenta. */
+/** Stała dotyczy: nazwa zmiennej środowiskowej z czasem życia dla podagenta. */
 const TTL_SUBAGENT = "DANACO_CACHE_TTL_SUBAGENT";
 
 /**
- * Źródło informacji o kontach. Pole `registry` udostępnia aktywne konto grupy oraz listę kont
+ * Typ dotyczy: źródło informacji o kontach. Pole `registry` udostępnia aktywne konto grupy oraz listę kont
  * z ich rodzajem, a pole `limits` informację o korzystaniu z przekroczenia limitu dla konta.
  */
 interface AccountSource {
@@ -46,7 +46,7 @@ interface AccountSource {
 }
 
 /**
- * Parametry utworzenia źródła czasu życia. Pola obejmują źródło zmiennych, katalog roboczy,
+ * Typ dotyczy: parametry utworzenia źródła czasu życia. Pola obejmują źródło zmiennych, katalog roboczy,
  * konfigurację sektora, źródło kont oraz grupę konta. Opcjonalne `mainSource` określa źródło
  * wątku głównego, którym w trybie usługi jest `sdk`, a opcjonalne `read` czytnik plików.
  */
@@ -61,7 +61,7 @@ interface TtlSourceOptions {
 }
 
 /**
- * Źródło czasu życia. Pole `querySource` zawiera rozpoznane źródło zapytania, `keys` konfigurację
+ * Typ dotyczy: źródło czasu życia. Pole `querySource` zawiera rozpoznane źródło zapytania, `keys` konfigurację
  * sektora z czasem życia pochodzącym ze zmiennych środowiskowych, a metoda `context` buduje kontekst
  * decyzji o czasie życia dla wskazanego modelu.
  */

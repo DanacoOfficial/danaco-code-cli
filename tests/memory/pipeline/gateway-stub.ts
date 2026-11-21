@@ -51,7 +51,7 @@ interface ErrorReply {
 
 type StubReply = StreamReply | ErrorReply;
 
-/** Zarejestrowane żądanie: numer od 1, ścieżka, nagłówki małymi literami i treść JSON. */
+/** Typ dotyczy: zarejestrowane żądanie: numer od 1, ścieżka, nagłówki małymi literami i treść JSON. */
 interface RecordedRequest {
   index: number;
   path: string;
@@ -68,7 +68,7 @@ interface GatewayStub {
   stop(): void;
 }
 
-/** Wywołanie `hooks.run` zarejestrowane przez zaślepkę hooków. */
+/** Typ dotyczy: wywołanie `hooks.run` zarejestrowane przez zaślepkę hooków. */
 interface HookCall {
   target: HookTarget;
   payload: Record<string, unknown>;
@@ -77,7 +77,7 @@ interface HookCall {
 /** Scenariusz hooków: częściowy wynik łańcucha dla celu albo brak, gdy hook nie reaguje. */
 type HookScript = (target: HookTarget, payload: Record<string, unknown>) => Partial<DispatchResult> | undefined;
 
-/** Zapis sesji do wznowienia: historia rozmowy i koniec jedynej tury (zegar w milisekundach). */
+/** Typ dotyczy: zapis sesji do wznowienia: historia rozmowy i koniec jedynej tury (zegar w milisekundach). */
 interface RestoredSession {
   messages: MessageParam[];
   endedAt: number;
@@ -183,17 +183,17 @@ function replyWithUsage(text: string, tokens: number, cacheRead = 0): StreamRepl
   };
 }
 
-/** Błąd 400 o treści rozpoznawanej przez wyrażenie pierwowzoru `prompt is too long … N tokens > M`. */
+/** Funkcja dotyczy: błąd 400 o treści rozpoznawanej przez wyrażenie pierwowzoru `prompt is too long … N tokens > M`. */
 function promptTooLong(actual: number, limit: number): ErrorReply {
   return { kind: "error", status: 400, message: `prompt is too long: ${actual} tokens > ${limit} maximum` };
 }
 
-/** Odrzucenie strategii czyszczenia wyników narzędzi przez model (pierwowzór: YSn). */
+/** Funkcja dotyczy: odrzucenie strategii czyszczenia wyników narzędzi przez model (pierwowzór: YSn). */
 function clearingRefused(model: string): ErrorReply {
   return { kind: "error", status: 400, message: `${model} does not support the clear_tool_uses_20250919 context management strategy` };
 }
 
-/** Odrzucenie pola `context_management` bez bety (pierwowzór: mapa Pat, beta context-management-2025-06-27). */
+/** Funkcja dotyczy: odrzucenie pola `context_management` bez bety (pierwowzór: mapa Pat, beta context-management-2025-06-27). */
 function contextManagementRejected(): ErrorReply {
   return { kind: "error", status: 400, message: "context_management: Extra inputs are not permitted" };
 }
@@ -209,7 +209,7 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
-/** Tekst promptu systemowego żądania niezależnie od postaci (napis albo bloki). */
+/** Funkcja dotyczy: tekst promptu systemowego żądania niezależnie od postaci (napis albo bloki). */
 function systemText(body: Row): string {
   return textOf(body["system"]);
 }
@@ -218,7 +218,7 @@ function messagesOf(body: Row): Row[] {
   return blocksOf(body["messages"]);
 }
 
-/** Tekst ostatniej wiadomości użytkownika żądania. */
+/** Funkcja dotyczy: tekst ostatniej wiadomości użytkownika żądania. */
 function lastUserText(body: Row): string {
   const last = messagesOf(body).findLast((message) => message["role"] === "user");
   return last === undefined ? "" : textOf(last["content"]);
@@ -275,7 +275,7 @@ function readJournal(dir: string): Row[] {
 
 const RESTORED_SESSION_ID = "restored-session";
 
-/** Zapis wznawianej sesji w postaci pliku `history.json` (wersja 1) w katalogu sesji. */
+/** Funkcja dotyczy: zapis wznawianej sesji w postaci pliku `history.json` (wersja 1) w katalogu sesji. */
 function writeRestored(sessionsRoot: string, cwd: string, model: string, restored: RestoredSession): string {
   const dir = join(sessionsRoot, RESTORED_SESSION_ID);
   mkdirSync(dir, { recursive: true });

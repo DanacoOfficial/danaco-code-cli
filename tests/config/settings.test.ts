@@ -30,7 +30,7 @@ test("a full DANACO_ key is taken verbatim and a list becomes a comma-joined tex
 });
 
 test("discovered paths run from the home file down to the working directory", () => {
-  const paths = discoverSettingsFiles("/home/op/project", "/home/op");
+  const paths = discoverSettingsFiles("/home/op/project", "/home/op/.danaco");
   expect(paths[0]).toBe("/home/op/.danaco/danaco.settings.json");
   expect(paths.at(-1)).toBe("/home/op/project/.danaco/danaco.settings.json");
 });
@@ -68,11 +68,11 @@ test("resolveOperatorSettings reads the environment and the home file and never 
     "/home/.danaco/danaco.settings.json": JSON.stringify({ DANACO_PERMISSION_MODE_DEFAULT: "bypassPermissions" }),
   };
   const read = (path: string): string | undefined => files[path];
-  const operator = resolveOperatorSettings({ DANACO_ENGINE_MODEL: "env-model" }, read, "/home/u");
+  const operator = resolveOperatorSettings({ DANACO_ENGINE_MODEL: "env-model" }, read, "/home/u/.danaco");
   expect(operator.DANACO_PERMISSION_ALWAYS_ALLOW).toBe("Read");
   expect(operator.DANACO_PERMISSION_BYPASS_AVAILABLE).toBeUndefined();
   expect(operator.DANACO_PERMISSION_MODE_DEFAULT).toBeUndefined();
   expect(operator.DANACO_ENGINE_MODEL).toBe("env-model");
-  expect(resolveSettings({}, read, "/home/u/proj", "/home/u").DANACO_PERMISSION_ALWAYS_ALLOW).toBe("*");
-  expect(resolveOperatorSettings({ DANACO_PROFILE: "work" }, read)).toEqual({ DANACO_PROFILE: "work" });
+  expect(resolveSettings({}, read, "/home/u/proj", "/home/u/.danaco").DANACO_PERMISSION_ALWAYS_ALLOW).toBe("*");
+  expect(resolveOperatorSettings({ DANACO_ENGINE_MODEL: "work" }, read)).toEqual({ DANACO_ENGINE_MODEL: "work" });
 });

@@ -12,7 +12,7 @@
 import { defineGroup } from "../config/index.ts";
 
 /**
- * Definicja grupy zmiennych środowiskowych PLUGINS sterujących odkrywaniem i włączaniem pluginów.
+ * Stała dotyczy: definicja grupy zmiennych środowiskowych PLUGINS sterujących odkrywaniem i włączaniem pluginów.
  * Grupa obejmuje listę katalogów pluginów wskazanych wprost, listę włączeń, listę źródeł marketplace
  * oraz katalog pamięci podręcznej instalacji.
  */
@@ -33,11 +33,11 @@ const TOKEN_PLUGIN_ROOT = "DANACO_PLUGIN_ROOT";
  */
 const TOKEN_PROJECT_DIR = "DANACO_PROJECT_DIR";
 /**
- * Komplet nazw tokenów podstawień ścieżek rozpoznawanych przy konfiguracji serwerów MCP pluginów.
+ * Stała dotyczy: komplet nazw tokenów podstawień ścieżek rozpoznawanych przy konfiguracji serwerów MCP pluginów.
  */
 const PLUGIN_SUBSTITUTION_TOKENS = [TOKEN_PLUGIN_ROOT, TOKEN_PROJECT_DIR] as const;
 /**
- * Nazwy zmiennych należących do grupy PLUGINS, wyznaczone na podstawie definicji tej grupy.
+ * Stała dotyczy: nazwy zmiennych należących do grupy PLUGINS, wyznaczone na podstawie definicji tej grupy.
  */
 const PLUGIN_MEMBER_KEYS = Object.keys(PLUGINS.members);
 export { PLUGINS, TOKEN_PLUGIN_ROOT, TOKEN_PROJECT_DIR, PLUGIN_SUBSTITUTION_TOKENS, PLUGIN_MEMBER_KEYS };

@@ -87,10 +87,10 @@ function startDanacoCodeApi(options: ApiOptions = {}): DanacoCodeApi {
     return { access_token: access, refresh_token: refresh, expires_in: options.expiresIn ?? 3600, user };
   };
 
-  const server = Bun.serve({
+  const server: ReturnType<typeof Bun.serve> = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
-    async fetch(request) {
+    async fetch(request): Promise<Response> {
       const url = new URL(request.url);
       const text = request.method === "GET" || request.method === "DELETE" ? "" : await request.text();
       const body = text === "" ? {} : (JSON.parse(text) as Record<string, unknown>);
