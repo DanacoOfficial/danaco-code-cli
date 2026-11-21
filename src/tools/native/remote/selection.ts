@@ -78,7 +78,7 @@ interface Stored {
 /** Adres hosta celu w postaci `konto@host:port` albo opis środowiska chmury; pusty dla celu lokalnego. */
 function hostOf(descriptor: TargetDescriptor): string {
   if (descriptor.kind === "ssh") return (descriptor.user === undefined ? "" : descriptor.user + "@") + descriptor.host + ":" + String(descriptor.port);
-  if (descriptor.kind === "cloud") return descriptor.environment + (descriptor.environmentId === undefined ? "" : ":" + descriptor.environmentId);
+  if (descriptor.kind === "cloud") return descriptor.environment;
   return "";
 }
 
@@ -206,7 +206,7 @@ class TargetSelection {
 
   #build(name: string): ExecutionTransport {
     const make = this.#options.transport ?? transportFor;
-    const deps: TransportDeps = { ...this.#options.deps, env: this.#options.env, sshProgram: this.#sshProgram };
+    const deps: TransportDeps = { ...this.#options.deps, sshProgram: this.#sshProgram };
     if (name === LOCAL_NAME) return make({ kind: "local" }, deps);
     if (name === CLOUD_NAME && this.#cloud !== undefined) return make(this.#cloud, deps);
     const target = this.#targets.get(name) as RegisteredTarget;

@@ -223,8 +223,7 @@ test("opis celu: lokalny, SSH z kontem i portem oraz chmura ze środowiskiem", (
   const remote = new FakeTransport();
   expect(describeTransport(remote)).toBe("ssh agent@host.example:22");
   const as = (kind: ExecutionTransport["kind"], descriptor: ExecutionTransport["descriptor"]): ExecutionTransport => ({ kind, descriptor, fs: remote.fs, spawn: (request) => remote.spawn(request), close: () => remote.close() });
-  expect(describeTransport(as("cloud", { kind: "cloud", environment: "linux", environmentId: "e-7", profile: undefined }))).toBe("cloud linux:e-7");
-  expect(describeTransport(as("cloud", { kind: "cloud", environment: "studio", environmentId: undefined, profile: undefined }))).toBe("cloud studio");
+  expect(describeTransport(as("cloud", { kind: "cloud", address: "10.0.0.7", port: 0, environment: "linux" }))).toBe("cloud linux");
   expect(describeTransport(as("local", { kind: "local" }))).toBe("local");
 });
 

@@ -5,7 +5,7 @@
 //
 // Moduł: izolacja zdalna agentów w tle.
 // Odpowiedzialność: moduł wiąże izolację "remote" narzędzia Agent z warstwą wykonania. Rozstrzyga,
-// czy skonfigurowany jest cel zdalny dostępny przez protokół SSH albo przez chmurę Danaco, buduje
+// czy skonfigurowany jest cel zdalny dostępny przez protokół SSH, buduje
 // jedyny transport wykonania (ExecutionTransport) dla tego celu, zapewnia obecność Code CLI na hoście
 // docelowym przez prowisjonowanie oraz przygotowuje środowisko procesu agenta uruchamianego zdalnie.
 // Moduł nie degraduje izolacji: brak celu, wyłączenie funkcji albo cel nieobsługiwany kończą się
@@ -18,7 +18,7 @@ import { TargetConfigError, resolveRemoteSettings, targetVariableNames } from ".
 import type { CloudTargetDescriptor, RemoteSettings, SshTargetDescriptor, TargetDescriptor } from "../../config/targets.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { TargetUnavailableError, ensureEngine, transportFor } from "../../transport/index.ts";
-import type { CloudFetch, ExecutionTransport, ProvisionDeps, SpawnOutcome, SpawnRequest } from "../../transport/index.ts";
+import type { ExecutionTransport, ProvisionDeps, SpawnOutcome, SpawnRequest } from "../../transport/index.ts";
 import { ToolError } from "../tool.ts";
 import { agentsVariableNames } from "./config.ts";
 
@@ -26,8 +26,7 @@ import { agentsVariableNames } from "./config.ts";
 const PRODUCT_PREFIX = "DANACO_";
 
 /**
- * Cel zdalny rozstrzygnięty dla izolacji "remote": pełna konfiguracja celu oraz deskryptor celu SSH
- * albo chmury Danaco.
+ * Cel zdalny rozstrzygnięty dla izolacji "remote": pełna konfiguracja celu oraz deskryptor celu.
  *
  * Pole `settings` zawiera konfigurację celu wraz z programem klienta SSH i konfiguracją
  * prowisjonowania. Pole `target` zawiera deskryptor celu SSH albo celu w chmurze Danaco.
@@ -42,12 +41,12 @@ interface RemoteExecution {
  * klucza ani innych danych uwierzytelniających.
  *
  * @param descriptor Deskryptor celu wykonania.
- * @returns Etykieta w postaci `użytkownik@host:port` dla celu SSH, `cloud:środowisko[/identyfikator]`
+ * @returns Etykieta w postaci `użytkownik@host:port` dla celu SSH, `cloud:środowisko`
  *   dla celu w chmurze Danaco albo napis `local`.
  */
 function targetLabel(descriptor: TargetDescriptor): string {
   if (descriptor.kind === "ssh") return (descriptor.user !== undefined ? descriptor.user + "@" : "") + descriptor.host + ":" + String(descriptor.port);
-  if (descriptor.kind === "cloud") return "cloud:" + descriptor.environment + (descriptor.environmentId !== undefined ? "/" + descriptor.environmentId : "");
+  if (descriptor.kind === "cloud") return "cloud:" + descriptor.environment;
   return "local";
 }
 
@@ -70,13 +69,11 @@ function describeRemoteTarget(env: EnvSource): string {
  * Zależności sesji zdalnej umożliwiające podmianę operacji w testach.
  *
  * Pole `host` wskazuje transport uruchamiający klienta SSH; pominięcie powoduje użycie transportu
- * hosta lokalnego. Pole `provision` zawiera zależności procedury prowisjonowania. Pole `cloudFetch`
- * dostarcza funkcję żądań HTTP transportu chmury Danaco; pominięcie powoduje użycie funkcji globalnej.
+ * hosta lokalnego. Pole `provision` zawiera zależności procedury prowisjonowania.
  */
 interface RemoteDeps {
   host?: ExecutionTransport;
   provision?: ProvisionDeps;
-  cloudFetch?: CloudFetch;
 }
 
 /**
@@ -85,9 +82,9 @@ interface RemoteDeps {
  *
  * @param env Źródło zmiennych środowiskowych sesji.
  * @param enabled Wartość zmiennej DANACO_AGENT_REMOTE_ENABLE.
- * @returns Konfiguracja celu wraz z deskryptorem celu SSH albo chmury Danaco.
+ * @returns Konfiguracja celu wraz z deskryptorem celu SSH.
  * @throws ToolError z kodem `unavailable`, gdy izolacja zdalna jest wyłączona, gdy cel zdalny nie jest
- *   zdefiniowany albo gdy konfiguracja celu jest niekompletna.
+ *   zdefiniowany, gdy konfiguracja celu jest niekompletna albo gdy celem jest chmura Danaco.
  */
 function resolveRemoteExecution(env: EnvSource, enabled: boolean): RemoteExecution {
   if (!enabled)
@@ -101,7 +98,9 @@ function resolveRemoteExecution(env: EnvSource, enabled: boolean): RemoteExecuti
     throw failure;
   }
   const descriptor = settings.descriptor;
-  if (descriptor.kind === "ssh" || descriptor.kind === "cloud") return { settings, target: descriptor };
+  if (descriptor.kind === "cloud")
+    throw new ToolError("unavailable", "Remote isolation is unavailable: the configured cloud target does not support agent execution.", "Set DANACO_REMOTE_TARGET=ssh together with DANACO_REMOTE_SSH_HOST.");
+  if (descriptor.kind === "ssh") return { settings, target: descriptor };
   throw new ToolError("unavailable", "Remote isolation is unavailable: no remote execution target is defined (DANACO_REMOTE_TARGET is local).", "Set DANACO_REMOTE_TARGET=ssh together with DANACO_REMOTE_SSH_HOST, or DANACO_REMOTE_TARGET=cloud, or use isolation stdio or worktree.");
 }
 
@@ -121,7 +120,7 @@ function remoteEnvironment(env: Record<string, string>): Record<string, string> 
 }
 
 /**
- * Sesja zdalna agenta: transport wykonania dla celu SSH albo chmury Danaco oraz jednokrotne
+ * Sesja zdalna agenta: transport wykonania dla celu zdalnego oraz jednokrotne
  * zapewnienie obecności Code CLI na hoście docelowym.
  */
 class RemoteSession {
@@ -136,17 +135,13 @@ class RemoteSession {
    * @param execution Cel zdalny rozstrzygnięty przez funkcję resolveRemoteExecution.
    * @param deps Zależności sesji; pominięcie powoduje użycie transportu hosta lokalnego i operacji
    *   prowisjonowania domyślnych.
-   * @param env Źródło zmiennych środowiskowych, z którego transport chmury odczytuje adres bramy i
-   *   uwierzytelnienie; pominięcie powoduje użycie środowiska procesu.
    */
-  constructor(execution: RemoteExecution, deps: RemoteDeps = {}, env?: EnvSource) {
+  constructor(execution: RemoteExecution, deps: RemoteDeps = {}) {
     this.#settings = execution.settings;
     this.#provision = deps.provision ?? {};
     this.#transport = transportFor(execution.target, {
       sshProgram: execution.settings.sshProgram,
       ...(deps.host !== undefined ? { host: deps.host } : {}),
-      ...(env !== undefined ? { env } : {}),
-      ...(deps.cloudFetch !== undefined ? { cloudFetch: deps.cloudFetch } : {}),
     });
   }
 
@@ -198,16 +193,17 @@ class RemoteSession {
  *
  * @param env Źródło zmiennych środowiskowych zawierające konfigurację celu DANACO_REMOTE_*.
  * @param deps Zależności sesji.
- * @returns Sesja zdalna związana z celem SSH albo chmury Danaco.
+ * @returns Sesja zdalna związana z celem SSH.
  * @throws TargetConfigError, gdy konfiguracja celu jest niekompletna.
- * @throws TargetUnavailableError, gdy rozstrzygnięty cel jest celem lokalnym.
+ * @throws TargetUnavailableError, gdy rozstrzygnięty cel jest celem lokalnym albo celem w chmurze Danaco, dla którego
+ *   warstwa wykonania nie ma transportu.
  */
 function openRemoteSession(env: EnvSource, deps: RemoteDeps = {}): RemoteSession {
   const settings = resolveRemoteSettings(env);
   const descriptor = settings.descriptor;
   if (descriptor.kind === "local")
-    throw new TargetUnavailableError(descriptor.kind, "izolacja zdalna agenta wymaga celu SSH albo chmury (DANACO_REMOTE_TARGET=ssh albo cloud)");
-  return new RemoteSession({ settings, target: descriptor }, deps, env);
+    throw new TargetUnavailableError(descriptor.kind, "izolacja zdalna agenta wymaga celu SSH (DANACO_REMOTE_TARGET=ssh)");
+  return new RemoteSession({ settings, target: descriptor }, deps);
 }
 
 export { RemoteSession, describeRemoteTarget, openRemoteSession, remoteEnvironment, resolveRemoteExecution, targetLabel };

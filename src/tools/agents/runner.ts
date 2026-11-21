@@ -40,9 +40,6 @@ import type { RemoteStage, RemoteState } from "./store.ts";
 /** Zmienne hosta przekazywane procesowi w tle (lista dozwolona). */
 const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "SSH_AUTH_SOCK"];
 
-/** Zmienne z adresem bramy Danaco, których transport chmury agenta zdalnego wymaga do nawiązania sesji środowiska. */
-const CLOUD_GATEWAY_VARIABLES = ["DANACO_API_GATEWAY_URL", "DANACO_AUTH_API_URL"];
-
 /** Ścieżka modułu startowego procesu w tle (ten moduł uruchomiony jako program). */
 const RUNNER_MAIN = fileURLToPath(import.meta.url);
 
@@ -58,8 +55,7 @@ const CLI_STDERR = "stderr.log";
 /**
  * Buduje środowisko procesu agenta w tle: ogranicza zmienne do listy dozwolonej uzupełnionej o
  * zmienne grup agentów i pamięci podręcznej, ustawia konto systemowe oraz znacznik procesu
- * podagenta. Dla agenta uruchamianego zdalnie lista dozwolona obejmuje także zmienne z adresem bramy
- * Danaco, wymagane przez transport chmury, oraz zmienne konfiguracji celu
+ * podagenta. Dla agenta uruchamianego zdalnie lista dozwolona obejmuje także zmienne konfiguracji celu
  * wykonania DANACO_REMOTE_*.
  *
  * @param env Źródło zmiennych środowiskowych.
@@ -67,7 +63,7 @@ const CLI_STDERR = "stderr.log";
  * @returns Mapa zmiennych środowiskowych procesu agenta w tle.
  */
 function runnerEnvironment(env: EnvSource, remote = false): Record<string, string> {
-  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables(), ...(remote ? [...targetVariableNames(), ...CLOUD_GATEWAY_VARIABLES] : [])]);
+  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables(), ...(remote ? targetVariableNames() : [])]);
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) if (value !== undefined && allowed.has(key)) out[key] = value;
   out["USER"] = systemAccount(env);
