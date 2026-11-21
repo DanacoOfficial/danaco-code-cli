@@ -27,8 +27,9 @@ function host(calls: string[]): SlashHost {
       },
       setOutputStyle: (style: string) => {
         calls.push(style);
-        return `Output style set to ${style}.`;
+        return `Ustawiono styl odpowiedzi: ${style}.`;
       },
+      outputStyles: () => STYLES,
       context: () => REPORT,
       instructions: { files: () => [] },
     } as unknown as SlashHost["engine"],
@@ -38,11 +39,44 @@ function host(calls: string[]): SlashHost {
   };
 }
 
-test("the output-style command routes to the session and reports the change", async () => {
+const STYLES = [
+  { name: "default", description: "Domyślne zachowanie Code CLI bez dodatkowych wytycznych stylu.", source: "built-in" as const, active: false },
+  { name: "Concise", description: "Odpowiada krótko.", source: "built-in" as const, active: true },
+  { name: "Mine", description: "Styl konta.", source: "user" as const, active: false },
+];
+
+function textOf(outcome: Awaited<ReturnType<typeof runSlash>>): string {
+  return outcome?.kind === "text" ? outcome.text : "";
+}
+
+test("the output-style command with a name routes to the session and shows only its message", async () => {
   const calls: string[] = [];
   const outcome = await runSlash(host(calls), "/output-style explanatory");
   expect(calls).toEqual(["explanatory"]);
-  expect(outcome?.kind === "text" ? outcome.text : "").toContain("Output style set to explanatory.");
+  expect(textOf(outcome)).toBe("Ustawiono styl odpowiedzi: explanatory.");
+});
+
+test("the output-style command trims the name and keeps spaces inside it", async () => {
+  const calls: string[] = [];
+  await runSlash(host(calls), "/output-style   my style  ");
+  expect(calls).toEqual(["my style"]);
+});
+
+test("the output-style command without a name lists the styles, marks the current one and changes nothing", async () => {
+  const calls: string[] = [];
+  const text = textOf(await runSlash(host(calls), "/output-style"));
+  expect(calls).toEqual([]);
+  expect(text.split("\n")[0]).toBe("Style odpowiedzi (bieżący: Concise):");
+  expect(text).toContain("  default  Domyślne zachowanie Code CLI bez dodatkowych wytycznych stylu. [wbudowany]");
+  expect(text).toContain("* Concise  Odpowiada krótko. [wbudowany]");
+  expect(text).toContain("  Mine     Styl konta. [konto]");
+  expect(text).toContain("Użycie: /output-style <nazwa stylu>.");
+});
+
+test("the output-style command without a name reports that the choice is unavailable when the host has no styles", async () => {
+  const bare = host([]);
+  (bare.engine as unknown as { outputStyles?: unknown }).outputStyles = undefined;
+  expect(textOf(await runSlash(bare, "/output-style"))).toBe("Wybór stylu odpowiedzi nie jest dostępny w tej sesji.");
 });
 
 test("the snapshot feeds configured MCP servers with tool counts and managed skills", () => {

@@ -16,7 +16,7 @@ import { cacheHome, dataHome } from "./platform.ts";
 import type { RegistryEntry } from "./registry.ts";
 
 /**
- * Wykaz zmiennych konfiguracji produktu wraz z rodzajem, wartością domyślną, opisem i skutkiem
+ * Stała zawiera wykaz zmiennych konfiguracji produktu wraz z rodzajem, wartością domyślną, opisem i skutkiem
  * zmiany.
  */
 const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
@@ -3378,7 +3378,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Styl odpowiedzi",
     program: "danaco-code-cli",
     description:
-      "Nazwa podkatalogu warstw ustawień (konto i projekt), z którego wczytywane są pliki stylów odpowiedzi w formacie .md. Pliki stylów przesłaniają style wbudowane według precedencji: wbudowane, plugin, konto, projekt, polityka.",
+      "Nazwa podkatalogu warstw ustawień (konto i projekt), z którego wczytywane są pliki stylów odpowiedzi w formacie .md. Pliki stylów przesłaniają style wbudowane według precedencji: wbudowane, plugin, konto, projekt, polityka. Plik bez treści instrukcji albo o nazwie default jest pomijany z ostrzeżeniem.",
     effect:
       "Zmiana obowiązuje od następnego zbudowania rejestru stylów przy starcie sesji.",
     execution: "brak",
@@ -3390,9 +3390,21 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Styl odpowiedzi",
     program: "danaco-code-cli",
     description:
-      "Największy rozmiar w bajtach pojedynczego pliku stylu odpowiedzi wczytywanego z warstw ustawień. Plik większy niż ten limit jest pomijany podczas budowy rejestru stylów.",
+      "Największy rozmiar w bajtach pojedynczego pliku stylu odpowiedzi wczytywanego z warstw ustawień. Plik większy niż ten limit jest pomijany z ostrzeżeniem podczas budowy rejestru stylów.",
     effect:
       "Zmiana obowiązuje od następnego zbudowania rejestru stylów przy starcie sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_OUTPUT_STYLE_REMINDER",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Styl odpowiedzi",
+    program: "danaco-code-cli",
+    description:
+      "Włącza dołączanie do rozmowy krótkiego przypomnienia o obowiązującym stylu odpowiedzi: na początku każdej tury, po kompakcji kontekstu i po zmianie stylu. Po zmianie stylu przypomnienie odwołuje wytyczne stylu poprzedniego. Wartość false pozostawia styl wyłącznie w konfiguracji systemowej.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
   },
   {
@@ -3402,9 +3414,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Styl odpowiedzi",
     program: "danaco-code-cli",
     description:
-      "Nazwa wybranego stylu odpowiedzi. Wartość default oznacza styl domyślny, czyli pełne instrukcje kodu bez dodatkowego promptu stylu. Nazwa spoza rejestru stylów sprowadza się do stylu domyślnego. Wymuszony styl pluginu ma pierwszeństwo przed tą wartością.",
+      "Nazwa wybranego stylu odpowiedzi na start sesji, bez rozróżniania wielkości liter. Wartość default oznacza styl domyślny, czyli pełne instrukcje kodu bez dodatkowego promptu stylu. Nazwa spoza rejestru stylów sprowadza się do stylu domyślnego z ostrzeżeniem. Wymuszony styl pluginu ma pierwszeństwo przed tą wartością. Polecenie /output-style zmienia styl w trakcie sesji, a agenci w tle dziedziczą styl obowiązujący w chwili ich uruchomienia.",
     effect:
-      "Zmiana obowiązuje od następnej kompozycji konfiguracji systemowej, czyli od następnej wiadomości w sesji.",
+      "Zmiana obowiązuje od następnej sesji Code CLI; w trakcie sesji styl zmienia polecenie /output-style od następnej wiadomości.",
     execution: "brak",
   },
   {

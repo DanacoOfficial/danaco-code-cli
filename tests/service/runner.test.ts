@@ -28,7 +28,7 @@ type Row = Record<string, unknown>;
 const workspace = createWorkspace();
 afterAll(() => workspace.cleanup());
 
-/** Strumień wejścia sterowany z testu: wiersze dopisywane w trakcie i zamknięcie. */
+/** Klasa buduje strumień wejścia sterowany z testu, do którego wiersze są dopisywane w trakcie, a na końcu następuje zamknięcie. */
 class Input implements AsyncIterable<string> {
   private lines: string[] = [];
   private waiting: ((value: IteratorResult<string>) => void) | undefined;
@@ -756,6 +756,38 @@ test("a local slash command answers without a model turn and applies its effect"
   expect(output.content).toBe("model set to s2");
   expect(models).toEqual(["s2"]);
   expect(turns).toEqual(["Review src", "/unknown thing"]);
+});
+
+test("the output-style command lists the styles of the session and reports the result of a change as a control row", async () => {
+  const chosen: string[] = [];
+  const entries = [
+    { name: "default", description: "Opis domyślny.", source: "built-in" as const, active: true },
+    { name: "Concise", description: "Opis krótki.", source: "built-in" as const, active: false },
+  ];
+  const { input, rows, done } = harness(replyOk, {
+    commands: createBuiltinRegistry(),
+    createEngine: async () => ({
+      model: "s1",
+      session: { id: "session-1", dir: "/tmp" },
+      toolNames: [],
+      send: (text, events, signal) => replyOk(text, events, signal, {} as EngineHooks),
+      outputStyles: () => entries,
+      setOutputStyle: (style) => {
+        chosen.push(style);
+        return `Ustawiono styl odpowiedzi: ${style}.`;
+      },
+    }),
+  });
+  input.push(user("/output-style"));
+  input.push(user("/output-style Concise"));
+  input.close();
+  await done;
+  const listing = rows.find((row) => row.subtype === "local_command_output") as Row;
+  expect(String(listing.content)).toContain("Style odpowiedzi (bieżący: default):");
+  expect(String(listing.content)).toContain("Concise  Opis krótki. [wbudowany]");
+  expect(chosen).toEqual(["Concise"]);
+  const control = rows.find((row) => row.subtype === "session_control") as Row;
+  expect(control.content).toBe("Ustawiono styl odpowiedzi: Concise.");
 });
 
 test("a /STOP message interrupts the running turn and passes its text to the model", async () => {

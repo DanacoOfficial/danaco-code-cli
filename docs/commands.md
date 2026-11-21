@@ -28,6 +28,10 @@ Polecenie ma postać `Command { name, aliases, description, argumentHint, kind, 
 
 Struktura `CommandEffect` obejmuje między innymi: `clear`, `compact`, `quit`, `setModel`, `setPermissionMode`, `resume`, `openConfig`, `setEffort`, `setAutoCompact`, `rename`, `init`, `addDir`, `setCwd`, `export`, `copy`, `setTheme`, `setOutputStyle`, `openView`, `toggle`, `reload`, `setGoal`, `restart`, `rewind`, `branch`, `fork`, `subtask`, `review`, `setColor`, `setRenderer`, `importFile`, `manageMcp`, `editMemory`, `memory` (działania polecenia `/memory`: `show`, `add`, `forget`, `mode`) oraz `operatorTool`. Host odwzorowuje każdy efekt na metodę sesji Code CLI właściwą dla swojego trybu uruchomienia.
 
+## Polecenie /output-style
+
+`/output-style` bez argumentu przedstawia dostępne style odpowiedzi z opisem, pochodzeniem i oznaczeniem stylu bieżącego; wykaz pochodzi z pola `outputStyles` migawki sesji. `/output-style <nazwa>` zleca hostowi efekt `setOutputStyle`, a komunikat o wyniku, także o nieznanej nazwie, zwraca sesja Code CLI. Style, ich egzekwowanie, style własne i zmienne opisuje dokument `docs/output-styles.md`.
+
 ## Polecenie diagnostyczne /host
 
 `/host [raport | plan]` przedstawia zdolności hosta ustalone przez jeden wykrywacz `src/core/host-capabilities.ts`: klienta i generator kluczy OpenSSH (z kontrolą tożsamości implementacji), GnuPG, magazyn sekretów, QEMU, środowiska kontenerowe, menedżer pakietów oraz komponenty natywne. Raport zawiera wersje programów i liczbę braków, a argument `plan` przedstawia plan provisioningu: komponenty dociągane przez `src/provisioning` (`applyProvisioningPlan`), pakiety systemowe do instalacji przez operatora oraz czynności ręczne. Polecenie wyłącznie odczytuje stan hosta i niczego nie instaluje.

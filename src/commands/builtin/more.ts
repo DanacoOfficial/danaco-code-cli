@@ -9,16 +9,18 @@
 // otwarcie kolejnych widoków i ustawień; polecenia odczytu budują tekst z migawki stanu, a polecenia
 // zmieniające stan zlecają czynność hostowi przez efekt.
 // Zależności: moduł korzysta z typów Command, CommandResult i RewindMode modułu typów poleceń oraz
-// z funkcji diagnostyki umiejętności modułu umiejętności.
+// z funkcji diagnostyki umiejętności modułu umiejętności oraz z typów wykazu stylów odpowiedzi modułu
+// stylów odpowiedzi.
 
 import type { Command, CommandResult, RewindMode } from "../types.ts";
 import { runSkillDoctor, skillDirectoriesFromEnv, skillDoctorReport } from "../../skills/index.ts";
+import type { OutputStyleEntry, OutputStyleSource } from "../../output-styles/index.ts";
 
-/** Dopuszczalne sposoby rysowania interfejsu terminala przyjmowane przez polecenie wyboru
+/** Stała zawiera dopuszczalne sposoby rysowania interfejsu terminala przyjmowane przez polecenie wyboru
  * renderera. */
 const RENDERERS = ["default", "fullscreen"];
 
-/** Polecenie przedstawiające koszt sesji, zużycie limitu oraz statystyki aktywności. */
+/** Stała definiuje polecenie przedstawiające koszt sesji, zużycie limitu oraz statystyki aktywności. */
 const usage: Command = {
   name: "usage",
   aliases: ["stats"],
@@ -30,7 +32,7 @@ const usage: Command = {
   }),
 };
 
-/** Polecenie przełączające tryb planu z akceptacją działań; wywołane w trybie planu przywraca tryb
+/** Stała definiuje polecenie przełączające tryb planu z akceptacją działań; wywołane w trybie planu przywraca tryb
  * poprzedni. */
 const plan: Command = {
   name: "plan",
@@ -44,7 +46,7 @@ const plan: Command = {
       : { text: "Włączono tryb planu.", effect: { kind: "setPermissionMode", mode: "plan" } },
 };
 
-/** Polecenie przełączające tryb szybkich odpowiedzi. */
+/** Stała definiuje polecenie przełączające tryb szybkich odpowiedzi. */
 const fast: Command = {
   name: "fast",
   aliases: [],
@@ -54,7 +56,7 @@ const fast: Command = {
   run: () => ({ text: "Przełączono tryb szybkich odpowiedzi.", effect: { kind: "toggle", feature: "fast" } }),
 };
 
-/** Polecenie przełączające tryb zwięzłych odpowiedzi. */
+/** Stała definiuje polecenie przełączające tryb zwięzłych odpowiedzi. */
 const brief: Command = {
   name: "brief",
   aliases: [],
@@ -64,7 +66,7 @@ const brief: Command = {
   run: () => ({ text: "Przełączono tryb zwięzłych odpowiedzi.", effect: { kind: "toggle", feature: "brief" } }),
 };
 
-/** Polecenie przełączające wstrzymanie korzystania z pamięci projektu. */
+/** Stała definiuje polecenie przełączające wstrzymanie korzystania z pamięci projektu. */
 const pauseMemory: Command = {
   name: "pause-memory",
   aliases: [],
@@ -74,7 +76,7 @@ const pauseMemory: Command = {
   run: () => ({ text: "Przełączono wstrzymanie korzystania z pamięci.", effect: { kind: "toggle", feature: "memory" } }),
 };
 
-/** Polecenie ustawiające cel sprawdzany przed zakończeniem tury; pusty argument kończy się prośbą
+/** Stała definiuje polecenie ustawiające cel sprawdzany przed zakończeniem tury; pusty argument kończy się prośbą
  * o podanie treści celu. */
 const goal: Command = {
   name: "goal",
@@ -88,21 +90,56 @@ const goal: Command = {
   },
 };
 
-/** Polecenie wybierające styl odpowiedzi modelu; pusty argument kończy się prośbą o podanie nazwy
- * stylu. */
+/** Stała mapuje pochodzenie definicji stylu na etykietę prezentowaną na liście stylów odpowiedzi. */
+const STYLE_SOURCE_LABELS: Record<OutputStyleSource, string> = {
+  "built-in": "wbudowany",
+  user: "konto",
+  project: "projekt",
+  policy: "polityka",
+  plugin: "plugin",
+};
+
+/**
+ * Składa tekst wykazu stylów odpowiedzi: nagłówek z nazwą stylu bieżącego, po jednym wierszu na styl
+ * z oznaczeniem gwiazdką stylu obowiązującego, opisem i pochodzeniem oraz wiersz ze składnią polecenia.
+ *
+ * @param styles Wykaz stylów z migawki sesji albo undefined, gdy host nie obsługuje wyboru stylów.
+ * @returns Tekst wykazu albo komunikat o niedostępności wyboru stylów.
+ */
+function outputStyleList(styles: readonly OutputStyleEntry[] | undefined): string {
+  if (styles === undefined || styles.length === 0) return "Wybór stylu odpowiedzi nie jest dostępny w tej sesji.";
+  const width = Math.max(...styles.map((style) => style.name.length));
+  const current = styles.find((style) => style.active)?.name ?? "default";
+  const rows = styles.map(
+    (style) => `${style.active ? "*" : " "} ${style.name.padEnd(width)}  ${style.description} [${STYLE_SOURCE_LABELS[style.source]}]`,
+  );
+  return [
+    `Style odpowiedzi (bieżący: ${current}):`,
+    ...rows,
+    "",
+    "Użycie: /output-style <nazwa stylu>. Wielkość liter w nazwie nie ma znaczenia, a zmiana obowiązuje od następnej wiadomości.",
+  ].join("\n");
+}
+
+/**
+ * Stała definiuje polecenie wyboru stylu odpowiedzi modelu. Bez argumentu polecenie przedstawia dostępne
+ * style z opisem i oznaczeniem stylu bieżącego, a z nazwą zleca hostowi zmianę stylu; komunikat o wyniku
+ * zmiany, także o nieznanej nazwie, zwraca host.
+ */
 const outputStyle: Command = {
   name: "output-style",
   aliases: [],
-  description: "Wybiera styl odpowiedzi modelu.",
-  argumentHint: "<nazwa stylu>",
+  description: "Pokazuje dostępne style odpowiedzi albo ustawia wybrany styl.",
+  argumentHint: "[nazwa stylu]",
   kind: "local",
-  run: (args) => {
-    if (args === "") return { text: "Podaj nazwę stylu odpowiedzi." };
-    return { text: "Ustawiono styl odpowiedzi: " + args + ".", effect: { kind: "setOutputStyle", style: args } };
+  run: (args, ctx) => {
+    const requested = args.trim();
+    if (requested === "") return { text: outputStyleList(ctx.outputStyles) };
+    return { text: "", effect: { kind: "setOutputStyle", style: requested } };
   },
 };
 
-/** Polecenie uruchamiające sesję od nowa. */
+/** Stała definiuje polecenie uruchamiające sesję od nowa. */
 const restart: Command = {
   name: "restart",
   aliases: [],
@@ -112,7 +149,7 @@ const restart: Command = {
   run: () => ({ text: "Ponowne uruchamianie sesji.", effect: { kind: "restart" } }),
 };
 
-/** Dopuszczalne zakresy cofnięcia stanu przyjmowane przez polecenie przewijania. */
+/** Stała zawiera dopuszczalne zakresy cofnięcia stanu przyjmowane przez polecenie przewijania. */
 const REWIND_MODES: readonly RewindMode[] = ["both", "conversation", "code"];
 
 /**
@@ -132,7 +169,7 @@ function rewindEffect(args: string): CommandResult {
   return { text: "", effect: { kind: "rewind", turn, mode } };
 }
 
-/** Polecenie cofające rozmowę i pliki do stanu sprzed wskazanej tury; bez argumentu przedstawia
+/** Stała definiuje polecenie cofające rozmowę i pliki do stanu sprzed wskazanej tury; bez argumentu przedstawia
  * wykaz tur. */
 const rewind: Command = {
   name: "rewind",
@@ -143,7 +180,7 @@ const rewind: Command = {
   run: rewindEffect,
 };
 
-/** Polecenie kopiujące rozmowę do nowej sesji i przechodzące do niej; opcjonalny argument ustala
+/** Stała definiuje polecenie kopiujące rozmowę do nowej sesji i przechodzące do niej; opcjonalny argument ustala
  * tytuł nowej sesji. */
 const branch: Command = {
   name: "branch",
@@ -154,7 +191,7 @@ const branch: Command = {
   run: (args) => ({ text: "", effect: args === "" ? { kind: "branch" } : { kind: "branch", title: args } }),
 };
 
-/** Polecenie kopiujące rozmowę do nowej sesji bez przejścia do niej; z poleceniem uruchamia w niej
+/** Stała definiuje polecenie kopiujące rozmowę do nowej sesji bez przejścia do niej; z poleceniem uruchamia w niej
  * turę w tle. */
 const fork: Command = {
   name: "fork",
@@ -165,7 +202,7 @@ const fork: Command = {
   run: (args) => ({ text: "", effect: args === "" ? { kind: "fork" } : { kind: "fork", prompt: args } }),
 };
 
-/** Polecenie uruchamiające podagenta z pełnym kontekstem i podanym poleceniem; pusty argument
+/** Stała definiuje polecenie uruchamiające podagenta z pełnym kontekstem i podanym poleceniem; pusty argument
  * kończy się prośbą o podanie polecenia. */
 const subtask: Command = {
   name: "subtask",
@@ -179,7 +216,7 @@ const subtask: Command = {
   },
 };
 
-/** Polecenie uruchamiające przegląd zmian przez wielu agentów. */
+/** Stała definiuje polecenie uruchamiające przegląd zmian przez wielu agentów. */
 const ultrareview: Command = {
   name: "ultrareview",
   aliases: [],
@@ -189,7 +226,7 @@ const ultrareview: Command = {
   run: () => ({ text: "Uruchamianie przeglądu wieloagentowego.", effect: { kind: "review" } }),
 };
 
-/** Polecenie ustawiające kolor paska wpisywania w sesji; pusty argument kończy się prośbą o podanie
+/** Stała definiuje polecenie ustawiające kolor paska wpisywania w sesji; pusty argument kończy się prośbą o podanie
  * koloru. */
 const color: Command = {
   name: "color",
@@ -203,7 +240,7 @@ const color: Command = {
   },
 };
 
-/** Polecenie wybierające sposób rysowania interfejsu terminala; nieznany sposób kończy się
+/** Stała definiuje polecenie wybierające sposób rysowania interfejsu terminala; nieznany sposób kończy się
  * komunikatem bez zmiany stanu. */
 const tui: Command = {
   name: "tui",
@@ -217,7 +254,7 @@ const tui: Command = {
   },
 };
 
-/** Polecenie przeładowujące umiejętności. */
+/** Stała definiuje polecenie przeładowujące umiejętności. */
 const reloadSkills: Command = {
   name: "reload-skills",
   aliases: [],
@@ -227,7 +264,7 @@ const reloadSkills: Command = {
   run: () => ({ text: "Przeładowywanie umiejętności.", effect: { kind: "reload", target: "skills" } }),
 };
 
-/** Polecenie przeładowujące pluginy produktu. */
+/** Stała definiuje polecenie przeładowujące pluginy produktu. */
 const reloadPlugins: Command = {
   name: "reload-plugins",
   aliases: [],
@@ -237,7 +274,7 @@ const reloadPlugins: Command = {
   run: () => ({ text: "Przeładowywanie wtyczek.", effect: { kind: "reload", target: "plugins" } }),
 };
 
-/** Polecenie sprawdzające nagłówki frontmatter umiejętności i wypisujące pliki z uszkodzonym
+/** Stała definiuje polecenie sprawdzające nagłówki frontmatter umiejętności i wypisujące pliki z uszkodzonym
  * nagłówkiem. */
 const skillDoctor: Command = {
   name: "skill-doctor",
@@ -248,7 +285,7 @@ const skillDoctor: Command = {
   run: (_args, ctx) => ({ text: skillDoctorReport(runSkillDoctor(skillDirectoriesFromEnv(ctx.cwd, process.env))) }),
 };
 
-/** Polecenie otwierające widok skrótów klawiszowych. */
+/** Stała definiuje polecenie otwierające widok skrótów klawiszowych. */
 const keybindings: Command = {
   name: "keybindings",
   aliases: [],
@@ -258,7 +295,7 @@ const keybindings: Command = {
   run: () => ({ text: "Otwieranie skrótów klawiszowych.", effect: { kind: "openView", view: "keybindings" } }),
 };
 
-/** Polecenie otwierające ustawienia paska stanu. */
+/** Stała definiuje polecenie otwierające ustawienia paska stanu. */
 const statusline: Command = {
   name: "statusline",
   aliases: [],
@@ -268,7 +305,7 @@ const statusline: Command = {
   run: () => ({ text: "Otwieranie ustawień paska stanu.", effect: { kind: "openView", view: "statusline" } }),
 };
 
-/** Polecenie otwierające widok pętli pracy. */
+/** Stała definiuje polecenie otwierające widok pętli pracy. */
 const loops: Command = {
   name: "loops",
   aliases: [],
@@ -278,7 +315,7 @@ const loops: Command = {
   run: () => ({ text: "Otwieranie widoku pętli pracy.", effect: { kind: "openView", view: "loops" } }),
 };
 
-/** Polecenie otwierające widok zmian roboczych w repozytorium. */
+/** Stała definiuje polecenie otwierające widok zmian roboczych w repozytorium. */
 const diff: Command = {
   name: "diff",
   aliases: [],
@@ -288,7 +325,7 @@ const diff: Command = {
   run: () => ({ text: "Otwieranie widoku zmian.", effect: { kind: "openView", view: "diff" } }),
 };
 
-/** Polecenie wczytujące treść pliku do bieżącej rozmowy; pusty argument kończy się prośbą o podanie
+/** Stała definiuje polecenie wczytujące treść pliku do bieżącej rozmowy; pusty argument kończy się prośbą o podanie
  * ścieżki. */
 const importFile: Command = {
   name: "import",
@@ -305,8 +342,7 @@ const importFile: Command = {
 /**
  * Zwraca zestaw pozostałych wbudowanych poleceń grupy podstawowej.
  *
- * @returns Lista definicji poleceń obejmujących tryby odpowiedzi, cele, przewijanie i rozgałęzianie
- *   sesji, przegląd wieloagentowy oraz otwarcie kolejnych widoków i ustawień.
+ * @returns Lista definicji poleceń obejmujących tryby odpowiedzi, cele, przewijanie i rozgałęzianie sesji, przegląd wieloagentowy oraz otwarcie kolejnych widoków i ustawień.
  */
 function moreCommands(): Command[] {
   return [

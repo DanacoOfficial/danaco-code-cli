@@ -76,6 +76,7 @@ import type { AutoMemory } from "../memory/auto-memory.ts";
 import type { SessionState } from "./state.ts";
 import { cacheStatusRow } from "../view/cache-panel.ts";
 import type { CacheInspection } from "../cache/inspection.ts";
+import type { OutputStyleEntry } from "../output-styles/select.ts";
 import { normalizeUsage } from "../cache/usage.ts";
 import type { RestoredSession, SessionRecord } from "../session/resume.ts";
 import type { Rewinder } from "../session/rewind.ts";
@@ -83,7 +84,7 @@ import { branchSwitch, forkSwitch, resumeSwitch } from "../session/switch.ts";
 import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
 
 /**
- * Zdarzenia tury: zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych.
+ * Typ opisuje zdarzenia tury, czyli zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych.
  */
 type ServiceTurnEvents = LoopEvents & { streamEvent?(event: StreamEvent): void };
 
@@ -107,17 +108,19 @@ interface ServiceEngine {
   plugins?: InitPlugin[];
   reloadPlugins?(): string;
   reloadSkills?(): string;
-  // Zmiana stylu odpowiedzi (polecenie /output-style); zwraca komunikat dla klienta.
+  // Metoda zmienia styl odpowiedzi na polecenie /output-style i zwraca komunikat dla klienta.
   setOutputStyle?(style: string): string;
+  // Metoda zwraca wykaz dostępnych stylów odpowiedzi dla polecenia /output-style bez argumentu.
+  outputStyles?(): OutputStyleEntry[];
   cache?(): CacheInspection;
-  /** Stan wznowienia: zgody do wycofania po wierszu init i tura kontynuacji przed nowym wejściem. */
+  /** Pole zawiera stan wznowienia: zgody do wycofania po wierszu init i turę kontynuacji przed nowym wejściem. */
   readonly restored?: RestoredSession | undefined;
   continueInterrupted?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   rewind?: Rewinder;
   record?(entry: SessionRecord): void;
-  /** Sposób otwarcia nowej sesji poleceniem `/clear` z tą sesją jako rodzicem. */
+  /** Metoda zwraca sposób otwarcia nowej sesji poleceniem `/clear` z tą sesją jako rodzicem. */
   clearLaunch?(): SessionLaunch;
-  /** Instrukcje projektu: pliki dla `/memory` i przeładowanie po zmianie katalogu. */
+  /** Pole udostępnia instrukcje projektu, czyli pliki dla `/memory` i przeładowanie po zmianie katalogu. */
   instructions?: Pick<InstructionsView, "files" | "setCwd" | "addDirectory">;
   context?(): SessionContext;
   setAutoCompact?(tokens: number): string;
@@ -125,16 +128,16 @@ interface ServiceEngine {
   compact?(request: CompactRequest, events: ServiceTurnEvents, signal: AbortSignal): Promise<CompactionOutcome>;
 }
 
-/** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: rozstrzyganie uprawnień i kanał widoków. */
+/** Interfejs opisuje zaczepy podawane przez tryb usługi przy tworzeniu sesji: rozstrzyganie uprawnień i kanał widoków. */
 interface EngineHooks {
   permission(request: PermissionRequest): Promise<PermissionDecision>;
   emit(view: ViewModel): void;
-  /** Pytania użytkownika oraz zatwierdzenie planu kierowane do klienta żądaniem `can_use_tool`. */
+  /** Pytania użytkownika oraz zatwierdzenie planu są kierowane do klienta żądaniem `can_use_tool`. */
   ask?: AskHandler;
   plan?: PlanController;
 }
 
-/** Wywołanie narzędzia na żądanie klienta: nazwa, wejście, sygnał, rozstrzyganie uprawnień i kanał widoków. */
+/** Interfejs opisuje wywołanie narzędzia na żądanie klienta: nazwę, wejście, sygnał, rozstrzyganie uprawnień i kanał widoków. */
 interface ToolRunRequest {
   name: string;
   input: Record<string, unknown>;
@@ -144,16 +147,16 @@ interface ToolRunRequest {
   session: { id: string; dir: string };
 }
 
-/** Wynik wywołania narzędzia na żądanie klienta: wynik narzędzia albo błąd rejestru. */
+/** Typ opisuje wynik wywołania narzędzia na żądanie klienta, czyli wynik narzędzia albo błąd rejestru. */
 type ToolRunOutcome = { ok: true; result: RunToolResult } | { ok: false; error: string };
 
-/** Źródło zmiennych środowiska dopuszczonych do aktualizacji przez klienta. */
+/** Interfejs opisuje źródło zmiennych środowiska dopuszczonych do aktualizacji przez klienta. */
 interface ServiceEnvironment {
   accepts(name: string): boolean;
   apply(name: string, value: string): void;
 }
 
-/** Ustawienia uruchomienia pętli trybu usługi. */
+/** Interfejs opisuje ustawienia uruchomienia pętli trybu usługi. */
 interface ServiceOptions {
   input: InputSource;
   write(text: string): void;
@@ -178,7 +181,7 @@ interface ServiceOptions {
   runTool?(request: ToolRunRequest): Promise<ToolRunOutcome>;
   announceAtStart?: boolean;
   agents?: AgentsPort;
-  /** Wejście Operatora sesji; dostępne po utworzeniu sesji przez `createEngine`. */
+  /** Pole zawiera wejście Operatora sesji, które jest dostępne po utworzeniu sesji przez `createEngine`. */
   operator?(): OperatorHost | undefined;
   applicationServers?: readonly string[] | null;
   commands?: CommandRegistry;
@@ -192,17 +195,17 @@ interface ServiceOptions {
 /** Komunikat odmowy `run_tool` z błędną nazwą albo wejściem. */
 const RUN_TOOL_INVALID = "run_tool: name must be a string and input an object";
 
-/** Tura czekająca w kolejce: wiadomość użytkownika albo zdarzenia doręczenia narzędzi w tle (`delivery`). */
+/** Interfejs opisuje turę czekającą w kolejce, czyli wiadomość użytkownika albo zdarzenia doręczenia narzędzi w tle (`delivery`). */
 interface QueuedTurn {
   uuid: string;
   text: string;
   row: UserInputRow;
   delivery?: boolean;
-  /** Kontynuacja tury przerwanej końcem poprzedniego procesu. */
+  /** Pole oznacza kontynuację tury przerwanej końcem poprzedniego procesu. */
   continuation?: boolean;
 }
 
-/** Tura w toku: sygnał przerwania i identyfikator wykonywanego narzędzia. */
+/** Interfejs opisuje turę w toku, czyli sygnał przerwania i identyfikator wykonywanego narzędzia. */
 interface CurrentTurn {
   controller: AbortController;
   toolUseId: string;
@@ -229,12 +232,12 @@ function userText(row: UserInputRow): string {
 
 const NOTHING_RAN: LoopResult = { end: "completed", turns: 0, last: undefined };
 
-/** Wiersz wejścia bez treści dla tur bez wiadomości klienta: wybudzenie i kontynuacja. */
+/** Funkcja buduje wiersz wejścia bez treści dla tur bez wiadomości klienta, czyli wybudzenia i kontynuacji. */
 function syntheticRow(): UserInputRow {
   return { type: "user", message: { role: "user", content: "" }, parent_tool_use_id: null, isSynthetic: true };
 }
 
-/** Wiersz `compact_boundary` protokołu usługi z metadanych granicy kompakcji. */
+/** Funkcja buduje wiersz `compact_boundary` protokołu usługi z metadanych granicy kompakcji. */
 function boundaryRow(outcome: CompactionOutcome, uuid: string, sessionId: string): Record<string, unknown> {
   const metadata = outcome.boundary.compactMetadata;
   return {
@@ -360,7 +363,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   const queue: QueuedTurn[] = [];
   const pendingTools = new Set<Promise<void>>();
   let drain: Promise<void> = Promise.resolve();
-  /** Pytania o zgodę zakończonego procesu, wycofywane wierszem `control_cancel_request` po wierszu init. */
+  /** Pytania o zgodę zakończonego procesu są wycofywane wierszem `control_cancel_request` po wierszu init. */
   let withdrawn: string[] = [];
 
   const writeInit = (): void => {
@@ -398,7 +401,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     mcpServers: state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
     memoryFiles: engine.instructions?.files().map((file) => file.path) ?? [],
     hooks: Object.keys(state.hooks),
-    // Serwery MCP skonfigurowane: liczba narzędzi wyliczona z prefiksu mcp__<serwer>__.
+    // Dla serwerów MCP skonfigurowanych liczbę narzędzi wylicza się z prefiksu mcp__<serwer>__.
     mcpServersConfigured: state.sdkMcpServers.map((name) => {
       const toolCount = engine.toolNames.filter((tool) => tool.startsWith("mcp__" + name + "__")).length;
       return { name, status: "connected", ...(toolCount > 0 ? { toolCount } : {}) };
@@ -408,6 +411,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     costUsd: sessionUsage.costUsd,
     turns: 0,
     cache: engine.cache?.(),
+    outputStyles: engine.outputStyles?.(),
   });
 
   /** Zajętość kontekstu z raportu sesji; sesja bez raportu podaje zużycie ostatniej odpowiedzi. */
@@ -417,7 +421,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     return { contextTokens: report.usedTokens, contextLimit: report.contextWindow, context: contextSnapshot(report) };
   };
 
-  /** Efekty katalogów: katalog dodany do uprawnień i przeładowanie instrukcji projektu. */
+  /** Funkcja realizuje efekty katalogów, czyli dodanie katalogu do uprawnień i przeładowanie instrukcji projektu. */
   const applyDirectoryEffect = (effect: CommandEffect): boolean => {
     if (effect.kind === "addDir") {
       const added = permissions.addDirectory(effect.path);
@@ -475,7 +479,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     return operator.command(effect).text;
   };
 
-  /** Kompakcja na żądanie w kolejce usługi: wiersz granicy przed wynikiem polecenia, błąd jako tekst wyniku. */
+  /** Funkcja wykonuje kompakcję na żądanie w kolejce usługi: wiersz granicy poprzedza wynik polecenia, a błąd trafia do tekstu wyniku. */
   const runCompaction = async (instructions: string): Promise<string> => {
     if (engine.compact === undefined) return "Compaction is not available in this session.";
     const controller = new AbortController();
@@ -528,7 +532,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     return effect.kind === "fork" ? forkSwitch(sessions, sessionId, effect.prompt) : branchSwitch(sessions, sessionId, effect.title);
   };
 
-  /** Przejście do innej sesji: nowy obiekt sesji, zamknięcie poprzedniego i wiersz init z nowym identyfikatorem. */
+  /** Funkcja przechodzi do innej sesji: tworzy nowy obiekt sesji, zamyka poprzedni i zapisuje wiersz init z nowym identyfikatorem. */
   const openSession = async (target: { launch: SessionLaunch; title?: string }): Promise<string | undefined> => {
     let next: ServiceEngine;
     try {
@@ -608,7 +612,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     return true;
   };
 
-  /** Tura z wiadomości klienta, ze zdarzeń doręczenia albo kontynuacja tury przerwanej. */
+  /** Funkcja wykonuje turę z wiadomości klienta, ze zdarzeń doręczenia albo kontynuację tury przerwanej. */
   const engineTurn = async (turn: QueuedTurn, events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult> => {
     if (turn.continuation === true) return (await engine.continueInterrupted?.(events, signal)) ?? NOTHING_RAN;
     if (turn.delivery === true) return (await engine.resume?.(events, signal)) ?? NOTHING_RAN;
@@ -765,7 +769,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     stopDeliveries?.();
     stopOperatorEvents?.();
   }
-  /** Wznowiona sesja: pytania o zgodę do wycofania po najbliższym wierszu init; tura kontynuacji przed nowym wejściem tylko na żądanie. */
+  /** Wznowiona sesja wycofuje pytania o zgodę po najbliższym wierszu init, a turę kontynuacji uruchamia przed nowym wejściem tylko na żądanie. */
   function restoreSession(): void {
     const restored = engine.restored;
     if (restored?.planMode === true && options.permissionMode === "default") permissions.setMode("plan");

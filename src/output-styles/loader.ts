@@ -8,21 +8,25 @@
 // z ich frontmatteru pola name, description, keep-coding-instructions i force-for-plugin, buduje na
 // ich podstawie definicje stylów oraz wczytuje wszystkie pliki stylów z zadanego katalogu. Pole
 // force-for-plugin jest honorowane wyłącznie w stylach pochodzących z pluginów; w stylach warstw
-// ustawień jest ignorowane z ostrzeżeniem.
+// ustawień jest ignorowane z ostrzeżeniem. Plik większy niż dozwolony rozmiar, plik bez treści
+// instrukcji oraz plik o nazwie zastrzeżonej dla stylu domyślnego nie są rejestrowane i zgłaszają
+// ostrzeżenie.
 // Zależności: moduł korzysta z funkcji systemu plików modułu node:fs, z funkcji ścieżek modułu
-// node:path oraz z parsera frontmatteru i jego typu z pakietu skills, a także z typu OutputStyle.
+// node:path oraz z parsera frontmatteru i jego typu z pakietu skills, a także z nazwy stylu domyślnego i
+// typu OutputStyle modułu styles.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseSkillFrontmatter } from "../skills/frontmatter.ts";
 import type { FrontmatterValue } from "../skills/frontmatter.ts";
+import { DEFAULT_STYLE_NAME } from "./styles.ts";
 import type { OutputStyle } from "./styles.ts";
 
 /** Warstwa ustawień, z której pochodzi plik stylu. */
 type OutputStyleLayerSource = "user" | "project" | "policy";
 
 /**
- * Wynik odczytu stylu wyjścia: styl oraz lista ostrzeżeń zgłoszonych podczas odczytu.
+ * Interfejs opisuje wynik odczytu stylu wyjścia, czyli styl oraz listę ostrzeżeń zgłoszonych podczas odczytu.
  */
 interface ParsedOutputStyle {
   readonly style: OutputStyle;
@@ -47,7 +51,7 @@ function frontmatterDescription(value: FrontmatterValue | undefined): string | u
   return trimmed === "" ? undefined : trimmed;
 }
 
-/** Opis zastępczy z treści: pierwszy niepusty wiersz (albo jego nagłówek), przycięty do limitu. */
+/** Funkcja wyprowadza opis zastępczy z treści jako pierwszy niepusty wiersz albo jego nagłówek, przycięty do limitu. */
 function descriptionFromBody(body: string, fallback: string): string {
   for (const line of body.split("\n")) {
     const trimmed = line.trim();
@@ -92,12 +96,12 @@ function parseOutputStyleFile(
   const fallbackName = styleName(fileName);
   const name = frontmatterName(fields.name, fallbackName);
   const description =
-    frontmatterDescription(fields.description) ?? descriptionFromBody(parsed.body, `Custom ${fallbackName} output style`);
+    frontmatterDescription(fields.description) ?? descriptionFromBody(parsed.body, `Własny styl odpowiedzi ${fallbackName}`);
   const keepCodingInstructions = coerceBoolean(fields["keep-coding-instructions"]) ?? false;
   const warnings: string[] = [];
   if (fields["force-for-plugin"] !== undefined) {
     warnings.push(
-      `Output style "${name}" has force-for-plugin set, but this option only applies to plugin output styles. Ignoring.`,
+      `Styl odpowiedzi „${name}” ma ustawione pole force-for-plugin, które dotyczy wyłącznie stylów pochodzących z pluginów, więc zostało zignorowane.`,
     );
   }
   const style: OutputStyle = {
@@ -128,7 +132,7 @@ function parsePluginOutputStyleFile(fileName: string, text: string, pluginName: 
   const localName = frontmatterName(fields.name, styleName(fileName));
   const name = `${pluginName}:${localName}`;
   const description =
-    frontmatterDescription(fields.description) ?? descriptionFromBody(parsed.body, `Output style from ${pluginName} plugin`);
+    frontmatterDescription(fields.description) ?? descriptionFromBody(parsed.body, `Styl odpowiedzi z pluginu ${pluginName}`);
   const keepCodingInstructions = coerceBoolean(fields["keep-coding-instructions"]) ?? false;
   const forceForPlugin = coerceBoolean(fields["force-for-plugin"]);
   return {
@@ -142,18 +146,40 @@ function parsePluginOutputStyleFile(fileName: string, text: string, pluginName: 
 }
 
 /**
+ * Ustala przyczynę, dla której zdefiniowany w pliku styl nie może zostać zarejestrowany. Styl o nazwie
+ * zastrzeżonej dla stylu domyślnego zastąpiłby go w rejestrze, a styl bez treści instrukcji usunąłby
+ * instrukcje kodu, nie dodając żadnych wytycznych w ich miejsce.
+ *
+ * @param style Definicja stylu odczytana z pliku.
+ * @param fileName Nazwa pliku stylu, wskazywana w komunikacie.
+ * @returns Komunikat o przyczynie odrzucenia albo undefined, gdy styl jest poprawny.
+ */
+function styleProblem(style: OutputStyle, fileName: string): string | undefined {
+  if (style.name.toLowerCase() === DEFAULT_STYLE_NAME) {
+    return `Plik stylu „${fileName}” używa nazwy „${DEFAULT_STYLE_NAME}” zastrzeżonej dla stylu domyślnego, więc został pominięty.`;
+  }
+  if (style.prompt === "") {
+    return `Plik stylu „${fileName}” nie zawiera treści instrukcji po frontmatterze, więc został pominięty.`;
+  }
+  return undefined;
+}
+
+/**
  * Wczytuje wszystkie pliki Markdown z zadanego katalogu stylów wyjścia i buduje ich definicje.
  * Wpisy katalogu są odczytywane w porządku leksykograficznym; pliki bez rozszerzenia `.md` oraz
- * pliki, których odczyt nie powiódł się, są pomijane. Nieobecność katalogu nie jest traktowana jako
- * błąd i skutkuje pustym wynikiem.
+ * pliki, których odczyt nie powiódł się, są pomijane po cichu. Plik większy niż dozwolony rozmiar, plik
+ * bez treści instrukcji oraz plik o nazwie zastrzeżonej dla stylu domyślnego są pomijane z ostrzeżeniem.
+ * Nieobecność katalogu nie jest traktowana jako błąd i skutkuje pustym wynikiem.
  *
  * @param directory Ścieżka katalogu, z którego wczytywane są pliki stylów wyjścia.
  * @param source Warstwa ustawień przypisywana wszystkim wczytanym stylom.
- * @returns Obiekt z listą wczytanych stylów oraz zbiorczą listą ostrzeżeń parsowania.
+ * @param maxFileBytes Największy dozwolony rozmiar pliku stylu w bajtach; bez wartości rozmiar nie jest ograniczany.
+ * @returns Obiekt z listą wczytanych stylów oraz zbiorczą listą ostrzeżeń.
  */
 function loadOutputStyleDirectory(
   directory: string,
   source: OutputStyleLayerSource,
+  maxFileBytes?: number,
 ): { styles: OutputStyle[]; warnings: string[] } {
   let entries: string[];
   try {
@@ -165,13 +191,23 @@ function loadOutputStyleDirectory(
   const warnings: string[] = [];
   for (const entry of entries) {
     if (!entry.toLowerCase().endsWith(".md")) continue;
+    const path = join(directory, entry);
     let text: string;
     try {
-      text = readFileSync(join(directory, entry), "utf8");
+      if (maxFileBytes !== undefined && statSync(path).size > maxFileBytes) {
+        warnings.push(`Plik stylu „${entry}” przekracza dozwolony rozmiar ${maxFileBytes} bajtów, więc został pominięty.`);
+        continue;
+      }
+      text = readFileSync(path, "utf8");
     } catch {
       continue;
     }
     const parsed = parseOutputStyleFile(entry, text, source, directory);
+    const problem = styleProblem(parsed.style, entry);
+    if (problem !== undefined) {
+      warnings.push(problem);
+      continue;
+    }
     styles.push(parsed.style);
     warnings.push(...parsed.warnings);
   }
