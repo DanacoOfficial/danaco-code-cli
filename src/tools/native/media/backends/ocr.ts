@@ -3,6 +3,7 @@
 // Version: 1.1.0
 
 import { dirname } from "node:path";
+import { importLibraryModule, libraryFile } from "../../../../components/paths.ts";
 import { ToolError } from "../../core/index.ts";
 import type { AssetStore } from "../assets.ts";
 import type { OcrBackend, OcrLayout, OcrLine, OcrPage, OcrRequest } from "./types.ts";
@@ -148,9 +149,10 @@ class TesseractOcr implements OcrBackend {
   private async start(languages: string[]): Promise<Slot> {
     const ids = languages.map((language) => "ocr-" + language);
     await this.assets.require("rozpoznawania tekstu", ids);
-    const library: Tesseract = await import("tesseract.js");
+    const loaded = await importLibraryModule<Tesseract & { default?: Tesseract }>("tesseract.js/src/index.js");
+    const library: Tesseract = loaded.default ?? loaded;
     // Bez `errorHandler` biblioteka rzuca wyjątek w obsłudze komunikatu wątku, poza obietnicą zadania.
-    const worker = await library.createWorker(languages, 1, { langPath: dirname(this.assets.path(ids[0] ?? "ocr-pol")), gzip: false, cacheMethod: "none", errorHandler: () => undefined });
+    const worker = await library.createWorker(languages, 1, { workerPath: libraryFile("tesseract.js/src/worker-script/node/index.js"), langPath: dirname(this.assets.path(ids[0] ?? "ocr-pol")), gzip: false, cacheMethod: "none", errorHandler: () => undefined });
     const thread = (worker as unknown as { worker?: Thread }).worker;
     const failure = new Promise<never>((_resolve, reject) => {
       thread?.on("error", (detail) => reject(new ToolError("ocr_failed", "Wątek rozpoznawania tekstu zakończył pracę błędem: " + firstLine(detail) + ".")));

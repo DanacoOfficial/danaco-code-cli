@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { createRequire } from "node:module";
+import { requireLibrary } from "../../../../components/paths.ts";
 import { ToolError } from "../../core/index.ts";
 import type { AssetStore, VoiceEntry } from "../assets.ts";
 import { unavailable } from "../assets.ts";
@@ -45,7 +45,7 @@ let loaded: SherpaModule | null = null;
 
 /** Ładuje moduł natywny Node-API do procesu przy pierwszym użyciu. */
 function sherpa(): SherpaModule {
-  loaded ??= createRequire(import.meta.url)("sherpa-onnx-node") as SherpaModule;
+  loaded ??= requireLibrary<SherpaModule>("sherpa-onnx-node");
   return loaded;
 }
 

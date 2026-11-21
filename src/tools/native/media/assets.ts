@@ -15,12 +15,13 @@ import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ToolError } from "../core/index.ts";
+import bundledManifestData from "./assets/manifest.json" with { type: "json" };
 
-/** Sposób przygotowania pliku zasobu z pliku źródłowego. */
+/** Typ określa sposób przygotowania pliku zasobu z pliku źródłowego. */
 type AssetBuild = "link" | "voice_model" | "voice_tokens";
 
 /**
- * Opis pojedynczego zasobu w wykazie. Pola określają identyfikator, funkcję, nazwę pliku,
+ * Interfejs opisuje pojedynczy zasób w wykazie. Pola określają identyfikator, funkcję, nazwę pliku,
  * oczekiwany rozmiar w bajtach, oczekiwany skrót SHA-256, źródło, licencję oraz sposób
  * przygotowania pliku zasobu.
  */
@@ -37,7 +38,7 @@ interface AssetEntry {
 }
 
 /**
- * Opis głosu syntezy mowy. Pola określają identyfikator, etykietę, język, zasoby modelu i tokenów,
+ * Interfejs opisuje głos syntezy mowy. Pola określają identyfikator, etykietę, język, zasoby modelu i tokenów,
  * częstotliwość próbkowania oraz parametry sterujące barwą i tempem syntezowanej mowy.
  */
 interface VoiceEntry {
@@ -53,7 +54,7 @@ interface VoiceEntry {
 }
 
 /**
- * Wykaz zasobów modeli. Pole version określa wersję formatu wykazu, pole assets listę zasobów,
+ * Interfejs opisuje wykaz zasobów modeli. Pole version określa wersję formatu wykazu, pole assets listę zasobów,
  * a pole voices listę dostępnych głosów syntezy mowy.
  */
 interface AssetManifest {
@@ -63,7 +64,7 @@ interface AssetManifest {
 }
 
 /**
- * Stan pojedynczego zasobu na dysku. Pola określają identyfikator, funkcję, obecność pliku, jego
+ * Interfejs opisuje stan pojedynczego zasobu na dysku. Pola określają identyfikator, funkcję, obecność pliku, jego
  * rzeczywisty rozmiar oraz rozmiar oczekiwany według wykazu.
  */
 interface AssetStatus {
@@ -74,7 +75,7 @@ interface AssetStatus {
   expected: number;
 }
 
-/** Domyślna ścieżka pliku wykazu zasobów, rozwiązywana względem katalogu modułu. */
+/** Stała wskazuje domyślną ścieżkę pliku wykazu zasobów, rozwiązywaną względem katalogu modułu. */
 const MANIFEST_PATH = join(import.meta.dir, "assets", "manifest.json");
 
 /**
@@ -97,8 +98,27 @@ function unavailable(feature: string, reason: string): ToolError {
  * @throws Error, gdy plik nie istnieje albo nie zawiera poprawnej treści JSON.
  */
 function loadManifest(path: string = MANIFEST_PATH): AssetManifest {
-  const parsed = JSON.parse(readFileSync(path, "utf8")) as Partial<AssetManifest>;
+  return normalizeManifest(JSON.parse(readFileSync(path, "utf8")) as Partial<AssetManifest>);
+}
+
+/**
+ * Uzupełnia brakujące pola wykazu zasobów wartościami domyślnymi.
+ *
+ * @param parsed Wykaz zasobów w postaci odczytanej z formatu JSON.
+ * @returns Kompletny wykaz zasobów.
+ */
+function normalizeManifest(parsed: Partial<AssetManifest>): AssetManifest {
   return { version: parsed.version ?? 1, assets: parsed.assets ?? [], voices: parsed.voices ?? [] };
+}
+
+/**
+ * Zwraca wykaz zasobów zapisany w repozytorium. Wykaz jest importowany jako dane, więc znajduje się także
+ * w skompilowanym pliku wykonywalnym, w którym katalog źródeł nie istnieje.
+ *
+ * @returns Wykaz zasobów dołączony do kodu.
+ */
+function bundledManifest(): AssetManifest {
+  return normalizeManifest(bundledManifestData as unknown as Partial<AssetManifest>);
 }
 
 /**
@@ -114,7 +134,7 @@ async function fileDigest(path: string): Promise<string> {
 }
 
 /**
- * Katalog zasobów modeli udostępniający położenie plików zasobów oraz kontrolę ich rozmiaru
+ * Klasa udostępnia położenie plików zasobów modeli oraz kontrolę ich rozmiaru
  * i skrótu przed pierwszym użyciem danej funkcji.
  *
  * Weryfikacja każdego zasobu wykonywana jest co najwyżej raz na proces, a jej wynik zostaje
@@ -127,7 +147,7 @@ class AssetStore {
   private readonly mode: "full" | "size";
   private readonly checked = new Map<string, Promise<void>>();
 
-  constructor(dir: string, mode: "full" | "size" = "full", manifest: AssetManifest = loadManifest()) {
+  constructor(dir: string, mode: "full" | "size" = "full", manifest: AssetManifest = bundledManifest()) {
     this.dir = dir;
     this.mode = mode;
     this.manifest = manifest;
@@ -220,7 +240,7 @@ class AssetStore {
   }
 }
 
-export { MANIFEST_PATH, AssetStore, fileDigest, loadManifest, unavailable };
+export { MANIFEST_PATH, AssetStore, bundledManifest, fileDigest, loadManifest, unavailable };
 export type { AssetBuild, AssetEntry, AssetManifest, AssetStatus, VoiceEntry };
 
 // -----------------------------------------------------------------------------

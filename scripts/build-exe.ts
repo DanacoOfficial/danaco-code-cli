@@ -1,15 +1,20 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0
 // Buduje kompletny artefakt Code CLI per platforma (bun --compile) — cała logika i narzędzia w środku.
-// Przed kompilacją generuje moduł kopii wbudowanych zasobów (prompty, skille, przewodniki, wykazy).
-// Duże komponenty (modele głosu, STT, OCR, translacji) nie leżą w pliku instalacyjnym; instalacja
-// obligatoryjnie dociąga wszystkie niezbędne komponenty (provisioning), aż każde narzędzie działa.
+// Przed kompilacją generuje moduł kopii wbudowanych zasobów (prompty, skille, przewodniki, wykazy) oraz
+// manifest komponentów. Każdy plik wykonywalny zawiera wszystkie komponenty swojego celu, czyli biblioteki
+// natywne i pliki danych narzędzi mediów, osadzone w pliku. Przy każdym uruchomieniu Code CLI sprawdza
+// komponenty w katalogu komponentów produktu i przywraca brakujące albo uszkodzone z zawartości pliku
+// wykonywalnego, bez dostępu do sieci.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
+import { componentTargetOfBun } from "../src/components/target.ts";
+import type { ComponentTarget } from "../src/components/target.ts";
 import { describeArtifact, writeChecksums } from "./build-artifacts.ts";
 import type { ArtifactReport } from "./build-artifacts.ts";
+import { stageComponents, writeEmbeddingEntry, writeManifest } from "./build-components.ts";
 import { OUTPUT_RELATIVE_PATH, generateModule } from "./embed-resources.ts";
 
 interface BuildTarget {
@@ -83,21 +88,32 @@ function buildPlan(argv: string[]): BuildPlan {
 }
 
 /**
- * Lista zawiera dodatkowe punkty wejścia kompilacji, którymi są pliki wątków roboczych. Bun osadza je w pliku wykonywalnym
- * pod ścieżką względną do korzenia repozytorium (opcja `--root`), z rozszerzeniem `.js`. Moduł
- * odczytu PDF wyznacza tę ścieżkę w czasie działania, więc wątek roboczy działa zarówno ze źródeł,
- * jak i ze skompilowanego pliku.
+ * Lista zawiera dodatkowe punkty wejścia kompilacji, którymi są pliki wątków roboczych. Bun osadza je
+ * w pliku wykonywalnym pod ścieżką względną do korzenia repozytorium (opcja `--root`), z rozszerzeniem
+ * `.js`. Moduł odczytu PDF wyznacza tę ścieżkę w czasie działania, więc wątek roboczy działa zarówno ze
+ * źródeł, jak i ze skompilowanego pliku.
  */
 const WORKER_ENTRIES: readonly string[] = ["src/tools/native/media/backends/pdf-worker.ts"];
 
-function commandFor(plan: BuildPlan, target: BuildTarget): string[] {
+/** Funkcja zwraca ścieżkę punktu wejścia osadzającego komponenty, względem korzenia repozytorium. */
+function embeddingEntryPath(target: ComponentTarget): string {
+  return join("build", "entries", target, "entry.ts");
+}
+
+/**
+ * Funkcja zwraca polecenie kompilacji jednego celu. Opcja `--compile-autoload-package-json` jest
+ * konieczna, ponieważ bez niej skompilowany plik wykonywalny nie czyta plików package.json bibliotek
+ * z katalogu komponentów i nie rozwiązuje nazw pakietów, a to uniemożliwia ładowanie bibliotek i ich wątków roboczych.
+ */
+function commandFor(plan: BuildPlan, target: BuildTarget, entry: string): string[] {
   return [
     "build",
     "--compile",
+    "--compile-autoload-package-json",
     `--target=${target.bunTarget}`,
     "--root",
     ".",
-    plan.entry,
+    entry,
     ...WORKER_ENTRIES,
     "--outfile",
     join(plan.outputDirectory, target.outputFile),
@@ -121,13 +137,29 @@ function embedResources(): void {
   process.stdout.write(`embed-resources: ${generated.textCount + generated.binaryCount} zasobów wbudowanych\n`);
 }
 
-function runPlan(plan: BuildPlan): void {
-  if (!plan.dryRun) embedResources();
+function componentTargetOf(target: BuildTarget): ComponentTarget {
+  const found = componentTargetOfBun(target.bunTarget);
+  if (found === undefined) throw new Error(`cel kompilacji ${target.bunTarget} nie ma zestawu komponentów`);
+  return found;
+}
+
+async function runPlan(plan: BuildPlan): Promise<void> {
+  if (plan.dryRun) {
+    for (const target of plan.targets) process.stdout.write(`bun ${commandFor(plan, target, embeddingEntryPath(componentTargetOf(target))).join(" ")}\n`);
+    return;
+  }
+  embedResources();
+  const componentTargets = plan.targets.map(componentTargetOf);
+  const staged = await stageComponents(componentTargets);
+  writeManifest(staged.manifest);
+  process.stdout.write(`komponenty: manifest zapisano dla celów ${componentTargets.join(", ")}\n`);
   const reports: ArtifactReport[] = [];
   for (const target of plan.targets) {
-    const args = commandFor(plan, target);
+    const componentTarget = componentTargetOf(target);
+    const sources = staged.sources.get(componentTarget) ?? new Map<string, string>();
+    const entry = relative(REPOSITORY, writeEmbeddingEntry(componentTarget, sources, plan.entry));
+    const args = commandFor(plan, target, entry);
     process.stdout.write(`bun ${args.join(" ")}\n`);
-    if (plan.dryRun) continue;
     execFileSync("bun", args, { cwd: REPOSITORY, stdio: "inherit" });
     const report = describeArtifact(resolve(REPOSITORY, plan.outputDirectory, target.outputFile), target.bunTarget);
     process.stdout.write(`artefakt ${target.outputFile}: ${report.sizeBytes} B, format ${report.format}, SHA-256 ${report.sha256}\n`);
@@ -139,4 +171,4 @@ function runPlan(plan: BuildPlan): void {
   if (reports.length > 0) writeChecksums(resolve(REPOSITORY, plan.outputDirectory), reports);
 }
 
-runPlan(buildPlan(process.argv.slice(2)));
+await runPlan(buildPlan(process.argv.slice(2)));
