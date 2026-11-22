@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Sesja Code CLI (src/session) — transkrypt, wznowienie i polecenia sesji
 Odpowiedzialność: Dokument opisuje moduł sesji Code CLI: zapis transkryptu, wznowienie sesji, katalog sesji oraz polecenia sesji.

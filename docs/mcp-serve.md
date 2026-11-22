@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Serwer MCP: polecenie danaco-code mcp serve
 Odpowiedzialność: Dokument opisuje tryb serwera MCP Code CLI: uruchomienie, obsługiwane metody JSON-RPC, wersje protokołu, listę dozwolonych skutków ubocznych, środowisko serwera oraz kody błędów.

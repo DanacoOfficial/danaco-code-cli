@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Style odpowiedzi (src/output-styles)
 Odpowiedzialność: Dokument opisuje style odpowiedzi modelu w Code CLI: style wbudowane, wybór stylu poleceniem i zmienną, sposób egzekwowania stylu w sesji, style własne z plików oraz zmienne konfiguracji.

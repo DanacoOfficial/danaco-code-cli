@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Instalacja, plik wykonywalny i komponenty
 Odpowiedzialność: Dokument opisuje budowę pliku wykonywalnego per system, układ katalogów produktu, podział komponentów na osadzone w pliku i pobierane w paczkach z punktu dystrybucji, instalację komponentów przy starcie, parametry punktu dystrybucji, skrypt wydawcy oraz krok dociągania komponentów z sieci (provisioning) wraz ze zmiennymi, formatem manifestu i kodami błędów.

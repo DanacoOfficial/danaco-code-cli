@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Wykaz startowy narzędzi natywnych i definicje na żądanie w Danaco Code CLI
 Odpowiedzialność: Dokument opisuje wykaz startowy narzędzi natywnych, definicje wysyłane w żądaniu, doręczanie schematu i skilla przy pierwszym użyciu oraz widoczność pluginów i skilli narzędzi.

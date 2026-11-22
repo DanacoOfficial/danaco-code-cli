@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Narzędzia wbudowane Danaco Code CLI
 Odpowiedzialność: Dokument opisuje skład narzędzi wbudowanych, model pracy w tle, wykaz startowy, mechanizm przenoszenia kodu, widoki dla Operatora, panel zadań oraz zmienne konfiguracji.

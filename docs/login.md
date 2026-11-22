@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Logowanie użytkownika Danaco
 Odpowiedzialność: Dokument opisuje logowanie użytkownika Danaco w Code CLI: polecenia login, logout, status, setup-token i access-key, źródła poświadczenia, magazyn poświadczeń, odnawianie tokenu oraz kody błędów.

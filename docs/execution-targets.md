@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Tryby pracy i połączenia: lokalnie, SSH, Danaco Environments i sterowanie zdalne
 Odpowiedzialność: Dokument opisuje wybór celu wykonania narzędzi sesji, konfigurację celów SSH i chmury, narzędzie SessionTarget, kaskadę SSH, przygotowanie celu zdalnego, kody błędów, tryby pracy sesji, w tym pracę przez SSH na hoście użytkownika, sesję na maszynie Danaco (Danaco Environments), sesję sterowaną zdalnie z telefonu, program wykonawczy na maszynach Danaco oraz elementy do dokończenia.

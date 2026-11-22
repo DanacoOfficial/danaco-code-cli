@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Danaco Code — standard dokumentacji produkcyjnej
 Odpowiedzialność: Dokument określa obowiązujący rubryk jakości komentarzy, opisów i dokumentacji w produkcie Danaco Code, w tym układ nagłówka i stopki, rejestr formalny oraz kryteria egzekwowania.

@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // -----------------------------------------------------------------------------
 // Moduł: cli (sektor narzędzi natywnych mediów Danaco Code).
 // Odpowiedzialność: moduł udostępnia interfejs wiersza poleceń narzędzi mediów; przetwarza
