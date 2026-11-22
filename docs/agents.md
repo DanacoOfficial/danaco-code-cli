@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Agenci (src/agents, src/tools/agents)
 Odpowiedzialność: Dokument opisuje podsystem subagentów oraz agentów pracujących w tle, w tym narzędzia sterujące ich cyklem życia.

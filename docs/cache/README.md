@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Sektor cache (src/cache) — mapa modułów i użycie
 Odpowiedzialność: Dokument opisuje moduły sektora cache, przepływ planowania znaczników prompt-cache dla jednego żądania, interfejsy sektora, zmienne konfiguracji i testy.

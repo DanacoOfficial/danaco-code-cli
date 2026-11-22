@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Orkiestracja (src/tools/workflow, src/workflow)
 Odpowiedzialność: Dokument opisuje orkiestrację przebiegów: drzewo węzłów, pętle, warunki stopu, pule slotów i budżety.

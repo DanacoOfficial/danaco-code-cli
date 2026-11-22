@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Hooki użytkownika i projektu
 Odpowiedzialność: Dokument opisuje ogólny system hooków Code CLI: zdarzenia, format wpisów w plikach ustawień, protokół polecenia hooka, wzorce narzędzi i limity czasu.

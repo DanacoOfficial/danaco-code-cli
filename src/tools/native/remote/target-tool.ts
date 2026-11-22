@@ -1,4 +1,6 @@
-// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // -----------------------------------------------------------------------------
 // Moduł: remote/target-tool (program remote, sektor narzędzi natywnych Danaco Code).
 // Odpowiedzialność: moduł definiuje narzędzie SessionTarget, którym agent i Operator wskazują cel wykonania
