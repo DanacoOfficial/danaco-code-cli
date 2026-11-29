@@ -7,6 +7,8 @@
 </picture>
 </p>
 
+> **About.** Danaco Code: terminal application of the Danaco agent — sectors, architecture, build and product tests. Part of [Danaco Official](https://github.com/DanacoOfficial), owned by Danaco Holding Group sp. z o.o. The documentation below is written in Polish.
+
 Dokument:         README — przegląd produktu Danaco Code
 Odpowiedzialność: Dokument przedstawia przeznaczenie, zasady, architekturę sektorów, wymagania oraz sposób budowy i testowania produktu Danaco Code.
 Zależności:       Dokumentacja sektorów w katalogu docs.
