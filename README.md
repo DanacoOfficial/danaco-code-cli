@@ -1,5 +1,12 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
+  <img src=".github/assets/banner.png" alt="Danaco Code" width="100%">
+</picture>
+</p>
+
 Dokument:         README — przegląd produktu Danaco Code
 Odpowiedzialność: Dokument przedstawia przeznaczenie, zasady, architekturę sektorów, wymagania oraz sposób budowy i testowania produktu Danaco Code.
 Zależności:       Dokumentacja sektorów w katalogu docs.
