@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Uprawnienia, hooki i strażnice narzędzi natywnych w Danaco Code CLI
 Odpowiedzialność: Dokument opisuje połączenie narzędzi natywnych z sektorem uprawnień, hookami i strażnicą ścieżek oraz etapy oceny wywołania.

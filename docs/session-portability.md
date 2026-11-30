@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Przenośność sesji między hostami i systemami operacyjnymi
 Odpowiedzialność: Dokument opisuje wyznaczanie katalogu sesji per system, stabilny identyfikator komputera, zasady oceny blokady sesji oraz kod błędu otwarcia sesji zajętej.

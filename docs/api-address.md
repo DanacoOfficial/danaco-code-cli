@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Adres interfejsu danaco-code
 Odpowiedzialność: Dokument opisuje jedyny adres zewnętrzny produktu, ścieżki usług wyprowadzane z niego według umowy interfejsu, nadpisanie dla administratora i testów oraz stan „do dokończenia”.

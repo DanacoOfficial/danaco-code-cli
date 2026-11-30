@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Serwery MCP (src/programs)
 Odpowiedzialność: Dokument opisuje połączenie Danaco Code CLI z serwerami MCP, transporty, rejestrację narzędzi i udostępniane zdolności protokołu.

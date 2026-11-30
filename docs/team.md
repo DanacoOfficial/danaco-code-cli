@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Zespół i komunikacja (src/tools/agents, src/tools/tasks)
 Odpowiedzialność: Dokument opisuje zespoły agentów, rozgłaszanie wiadomości oraz zadania współdzielone.

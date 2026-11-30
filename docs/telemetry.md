@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Telemetria i jej wyłączenie
 Odpowiedzialność: Dokument opisuje opcjonalną telemetrię Code CLI: sygnały, kolejność włączania i wyłączania, zmienne konfiguracji z wartościami domyślnymi, eksportery oraz maskowanie danych wrażliwych.

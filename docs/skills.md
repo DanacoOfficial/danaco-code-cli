@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Umiejętności (src/skills)
 Odpowiedzialność: Dokument opisuje wczytywanie umiejętności z katalogów zawierających plik SKILL.md oraz narzędzie Skill.

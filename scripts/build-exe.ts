@@ -1,4 +1,6 @@
-// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0
 // Buduje kompletny artefakt Code CLI per platforma (bun --compile) — cała logika i narzędzia w środku.
 // Przed kompilacją generuje moduł kopii wbudowanych zasobów (prompty, skille, przewodniki, wykazy) oraz

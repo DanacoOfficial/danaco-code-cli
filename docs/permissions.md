@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Uprawnienia (src/permissions)
 Odpowiedzialność: Dokument opisuje bramkę uprawnień: tryby, reguły, ocenę żądań, klasyfikator bezpieczeństwa, tryb auto oraz interfejsy i testy sektora uprawnień.

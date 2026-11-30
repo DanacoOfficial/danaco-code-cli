@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Pluginy (src/plugins)
 Odpowiedzialność: Dokument opisuje wczytywanie, izolowanie i obsługę pluginów rozszerzających Danaco Code CLI.

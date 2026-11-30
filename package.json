@@ -1,5 +1,4 @@
 {
-  "_danaco": {"model": "danaco-agent-5-0", "agent": "Danaco Agent", "environment": "Danaco Code CLI", "publisher": "Danaco Official"},
   "name": "danaco-code",
   "version": "1.1.0",
   "private": true,

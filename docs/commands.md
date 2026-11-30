@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Polecenia rozpoczynające się od ukośnika (src/commands)
 Odpowiedzialność: Dokument opisuje rejestr poleceń rozpoczynających się od ukośnika, ich interfejs oraz wbudowaną grupę podstawową.
