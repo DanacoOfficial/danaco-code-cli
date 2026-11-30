@@ -1,4 +1,3 @@
-// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // Danaco Code — moduł agents/spawn.
 //
 // Odpowiedzialność: moduł rozstrzyga sposób uruchomienia subagenta na podstawie łańcucha

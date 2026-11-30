@@ -1,4 +1,3 @@
-// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // Danaco Code — moduł agents/builtins.
 //
 // Odpowiedzialność: moduł definiuje agentów wbudowanych Explore oraz Plan wraz z zasadami

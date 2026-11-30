@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Maszyny wirtualne lokalne i migawki
 Odpowiedzialność: Dokument opisuje maszyny wirtualne programu vm w formie lokalnej: wybór formy, wymagania hosta, akcelerację, konfigurację puli, katalog wzorców, migawki maszyn oraz kody wyjścia.

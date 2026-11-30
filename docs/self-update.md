@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Samoaktualizacja i kanał wydań
 Odpowiedzialność: Dokument opisuje polecenie /update, przebieg bezpiecznej podmiany pliku wykonywalnego, konfigurację kanału wydań, format manifestu, kody błędów oraz proces wydawniczy.

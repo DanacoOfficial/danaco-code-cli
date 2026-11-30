@@ -1,4 +1,3 @@
-// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // Danaco Code — moduł agents/versions.
 //
 // Odpowiedzialność: moduł porównuje wersje Code CLI stosowane przez nadzorcę oraz proces roboczy,

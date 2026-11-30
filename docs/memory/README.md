@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Pamięć, okno kontekstu i kompakcja Code CLI
 Odpowiedzialność: Dokument opisuje instrukcje projektu, pamięć automatyczną, okno kontekstu modelu, kompakcję rozmowy oraz czyszczenie starych wyników narzędzi w sesji Code CLI.

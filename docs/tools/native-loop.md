@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Pętla agenta i doręczanie zdarzeń narzędzi wbudowanych w Danaco Code CLI
 Odpowiedzialność: Dokument opisuje prowadzenie tur rozmowy przy narzędziach wykonywanych w tle: przyjęcie wywołania, wejście zdarzeń do rozmowy, sygnały pętli, zamknięcie i wznowienie sesji.

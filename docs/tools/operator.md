@@ -1,4 +1,3 @@
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Funkcje Operatora w Danaco Code CLI
 Odpowiedzialność: Dokument opisuje moduł Operatora, polecenia Operatora oraz kontrakt okien w protokole usługi.
