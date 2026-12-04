@@ -244,14 +244,20 @@ interface PageOutcome {
   detail: string;
 }
 
-/** Treść jednego adresu przycięta do udziału znaków; nadwyżka i treść zarysu trafiają do pliku sesji. */
+/**
+ * Treść jednego adresu przycięta do udziału znaków; nadwyżka i treść zarysu trafiają do pliku sesji.
+ * Dopisek ze ścieżką pliku mieści się w udziale, bo jego długość zależy od katalogu sesji, a nadwyżka wsadu ucięłaby ostatnie adresy;
+ * zajmuje jednak najwyżej połowę udziału, żeby przy bardzo długim katalogu sesji z treści adresu coś zostało.
+ */
 function sharedBody(output: Rendered, share: number, context: ToolContext, suffix: string): string {
   const content = output.outlined ? output.full : output.text;
   if (!output.outlined && output.text.length <= share) return output.text;
   const path = storePage(context, suffix, content);
-  const kept = cutText(output.text, share);
+  const tail = "pełna treść: " + path + "]";
+  const note = tail.length + ("\n[+" + output.text.length + " zn.; ").length;
+  const kept = cutText(output.text, Math.max(share - note, Math.ceil(share / 2)));
   const omitted = output.text.length - kept.length;
-  return kept + "\n[" + (omitted > 0 ? "+" + omitted + " zn.; " : "") + "pełna treść: " + path + "]";
+  return kept + "\n[" + (omitted > 0 ? "+" + omitted + " zn.; " : "") + tail;
 }
 
 /** Pobranie wielu adresów: równolegle, z podziałem limitu znaków i błędami zgłaszanymi przy adresie. */

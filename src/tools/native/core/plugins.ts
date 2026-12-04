@@ -38,6 +38,7 @@ const BANNED_WORD = /silnik/i;
 /** Wiersz dopisywany przez hook zapisu środowiska do plików `.md`. */
 const HOOK_NOTE = /^<!--[^\n]*Agent[^\n]*-->\s*$/m;
 const TOOL_KEYS: readonly string[] = ["name", "plugin", "short", "program", "side_effects", "operator", "commands", "related"];
+const SOURCE_KEYS: readonly string[] = ["title", "description", "version", "selection", "rules"];
 
 /** Pola opisowe pluginu pisane ręcznie w `plugin.source.json`. */
 interface PluginSource {
@@ -614,6 +615,8 @@ function contentProblems(builds: readonly BuiltPlugin[], names: ReadonlySet<stri
   const problems: string[] = [];
   for (const built of builds) {
     const source = built.plan.name + "/" + PLUGIN_SOURCE_FILE;
+    const stored = readJson(join(built.directory, PLUGIN_SOURCE_FILE)) as Record<string, unknown> | null;
+    for (const key of Object.keys(stored ?? {})) if (!SOURCE_KEYS.includes(key)) problems.push(source + ": pole " + key + " spoza standardu");
     if (built.source.title.trim() === "") problems.push(source + ": pusty tytuł pluginu");
     if (built.source.description.trim() === "") problems.push(source + ": pusty opis pluginu");
     else problems.push(...wordProblems(source, built.source.title + " " + built.source.description));
