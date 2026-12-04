@@ -2,7 +2,6 @@
 name: subcor-assist
 description: Procedura asystenta koordynatora Operatora — ocena partii zdarzeń trwającej tury agenta głównego względem rejestru ustaleń sesji, dobór interwencji (korekta, zatrzymanie, cofnięcie, eskalacja) i prowadzenie rejestru ustaleń z wiadomości Operatora.
 ---
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 
 # Ocena partii zdarzeń
 

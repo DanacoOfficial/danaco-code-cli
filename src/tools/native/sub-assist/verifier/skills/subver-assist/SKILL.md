@@ -2,7 +2,6 @@
 name: subver-assist
 description: Procedura asystenta weryfikatora Operatora — ocena wyniku zakończonej tury agenta głównego (dowody twierdzeń, rzeczywiste wyniki testów, treść poboczna, zgodność raportu końcowego ze stanem faktycznym, kryteria odbioru) i dobór interwencji: korekta, cofnięcie, zatrzymanie, eskalacja.
 ---
-<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 
 # Procedura oceny zakończonej tury
 
