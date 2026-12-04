@@ -259,7 +259,7 @@ Ponowny odczyt sekcji z etagiem poprzedniego wyniku:
 - Adresy prywatne, lokalne, pętli zwrotnej i metadanych chmury są blokowane, także po rozwiązaniu nazwy i po każdym przekierowaniu. Operator może ograniczyć hosty listą dozwolonych i zablokowanych.
 - Dostęp do sieci wymaga zgody; odmowa daje `ERR permission`.
 - Treść jest pobierana do limitu 2 MiB; ucięte pobranie zgłasza ostrzeżenie w drugim wierszu.
-- We wsadzie `urls` każdy adres ma blok `=== <adres>`; błąd jednego adresu to wiersz `ERR kod: komunikat` w jego bloku, a nie błąd całego wywołania.
+- We wsadzie `urls` każdy adres ma blok `=== <adres>`; błąd jednego adresu to wiersz `ERR kod: komunikat` w jego bloku, a nie błąd całego wywołania. Treść ponad udział adresu kończy wiersz `[+N zn.; pełna treść: <ścieżka>]` wliczany do tego udziału (najwyżej jego połowa), więc długa ścieżka katalogu sesji skraca treść adresu zamiast ucinać bloki dalszych adresów.
 
 ## Pułapki i typowe błędy
 

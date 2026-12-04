@@ -131,12 +131,29 @@ function serviceName(processes: ServiceProcesses, program: string, root: string)
   throw new ToolError("lsp_unavailable", "Zbyt wiele procesów serwera języka " + basename(program) + " dla korzenia " + root + ".");
 }
 
-function removeScratch(path: string): void {
+function removeScratch(path: string | undefined): void {
+  if (path === undefined) return;
   try {
     rmSync(path, { recursive: true, force: true });
   } catch {
     return;
   }
+}
+
+/**
+ * Zakłada katalog roboczy w `TMPDIR` sesji, a gdy ten nie istnieje albo nie przyjmuje zapisu, w katalogu tymczasowym systemu.
+ * Gdy żaden się nie nadaje, serwer startuje z odziedziczonym `TMPDIR`: brak sprzątania nie może odebrać agentowi serwera języka.
+ */
+function createScratch(env: Record<string, string>): string | undefined {
+  const roots = [env["TMPDIR"] ?? "", tmpdir()].filter((root, index, all) => root !== "" && all.indexOf(root) === index);
+  for (const root of roots) {
+    try {
+      return mkdtempSync(join(root, "danaco-lsp-"));
+    } catch {
+      continue;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -146,10 +163,10 @@ function removeScratch(path: string): void {
  */
 const processLauncher: Launcher = (argv, cwd, env, host) => {
   const name = serviceName(host.processes, argv[0] ?? "", cwd);
-  const scratch = mkdtempSync(join(env["TMPDIR"] || tmpdir(), "danaco-lsp-"));
+  const scratch = createScratch(env);
   let running: ServiceProcess;
   try {
-    running = host.processes.start({ name, argv: [...argv], cwd, env: { TMPDIR: scratch }, capture: "stderr", idleMs: host.idleMs });
+    running = host.processes.start({ name, argv: [...argv], cwd, env: scratch === undefined ? {} : { TMPDIR: scratch }, capture: "stderr", idleMs: host.idleMs });
   } catch (error) {
     removeScratch(scratch);
     throw error;

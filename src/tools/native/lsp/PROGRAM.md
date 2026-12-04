@@ -67,7 +67,7 @@ Parametr wyboru: `operation` (wyjątek zgodności z MCP; bez polecenia domyślne
 | `language` z 7 wartościami | 12 wartości: dodane `java`, `csharp`, `php`, `kotlin`, `swift` (analiza lokalna) |
 | diagnostyka bez serwera wyłącznie dla Pythona | kontrola składni warstwy `safety` dla wszystkich jej formatów |
 | wiersz nagłówka i korzeń w każdym wyniku | bez nagłówka; korzeń równy katalogowi roboczemu pominięty, wewnątrz niego względny |
-| serwer uruchamiany przez program | proces usługowy rdzenia z rejestrem sesji, limitem `SERVICE_MAX`, sprzątaniem w `Executor.shutdown()` i własnym `TMPDIR` usuwanym po zakończeniu procesu |
+| serwer uruchamiany przez program | proces usługowy rdzenia z rejestrem sesji, limitem `SERVICE_MAX`, sprzątaniem w `Executor.shutdown()` i własnym `TMPDIR` usuwanym po zakończeniu procesu (w `TMPDIR` sesji, a gdy ten nie istnieje, w katalogu tymczasowym systemu) |
 
 Pozostałe parametry i zachowania MCP narzędzi `Lsp` i `SearchCode` (`operation`, `file`, `line`, `query`, `language`, `root`, `include_declaration`, `limit`, `timeout_s`, `path`, `kind`, `match`, `glob`, `verbosity`, `fields`, `format`, pole `analysis`, pomijanie `.git`, `node_modules`, `__pycache__`, `venv`, podgląd wyszukiwań Operatora w `view`) mają odpowiednik o tej samej nazwie.
 
