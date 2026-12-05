@@ -159,7 +159,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test("a Code CLI session with native tools: start listing, definitions on demand, background results, alarms, Operator role, queue and checkpoints", async () => {
+test("a Code CLI session with native tools: start listing, definitions on demand, background results, Operator role, queue and checkpoints", async () => {
   const file = join(dir, "kod.ts");
   writeFileSync(file, SOURCE);
   writeFileSync(join(dir, "compute.py"), COMPUTE);
@@ -193,8 +193,8 @@ test("a Code CLI session with native tools: start listing, definitions on demand
   const queued = of("result", "PromptQuery")[0]?.item.event;
   expect(queued?.type === "result" && queued.isError).toBe(true);
   expect(queued?.text).toContain("operator_required");
-  expect(of("result", "Edit")[0]?.item.text).toContain("ALARM");
-  expect(readFileSync(file, "utf8")).toBe(SOURCE);
+  expect(of("result", "Edit")[0]?.item.text).not.toContain("ALARM");
+  expect(readFileSync(file, "utf8")).toBe(SOURCE.replace(SPANNING.old_string, SPANNING.new_string));
   expect(of("definition", "Bash").length).toBe(1);
   script = [[text("turn three")]];
   await resumeWhenWoken(engine);
