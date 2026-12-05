@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/plugins.md -->
+<!-- Responsibility:   Documents plugins.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Pluginy (src/plugins)
 Odpowiedzialność: Dokument opisuje wczytywanie, izolowanie i obsługę pluginów rozszerzających Danaco Code CLI.
@@ -29,7 +40,7 @@ Układ katalogu obejmuje podkatalogi `skills/`, `hooks/`, `commands/`, `agents/`
 
 Moduł `discovery.ts` buduje źródła, a moduł `loader.ts` wraz z funkcją `createPluginHost` prowadzą cykl życia:
 
-1. Odkrywanie korzysta ze zmiennej `DANACO_PLUGINS_DIRS`, flagi `--plugin-dir` (dołączanej do `DANACO_PLUGINS_DIRS`), marketplace oraz listy `DANACO_PLUGINS_ENABLED`. Wyłącznik grupy `DANACO_CODE_CLI_PLUGINS` wyłącza całe odkrywanie.
+1. Odkrywanie korzysta ze zmiennej `DANACO_CODE_CLI_PLUGINS_DIRS`, flagi `--plugin-dir` (dołączanej do `DANACO_CODE_CLI_PLUGINS_DIRS`), marketplace oraz listy `DANACO_CODE_CLI_PLUGINS_ENABLED`. Wyłącznik grupy `DANACO_CODE_CLI_PLUGINS` wyłącza całe odkrywanie.
 2. Odczyt i walidacja manifestu następują w modułach `manifest.ts` oraz `validate.ts`.
 3. Ładowanie komponentów odbywa się z izolacją wadliwego pluginu.
 4. Rejestracja obejmuje serwery MCP przez interfejs łączenia, hooki przez `HookRegistry`, umiejętności przez podsystem umiejętności oraz komendy przez rejestr komend.
@@ -37,11 +48,11 @@ Moduł `discovery.ts` buduje źródła, a moduł `loader.ts` wraz z funkcją `cr
 
 ## Włączanie
 
-Moduł `enable.ts` odczytuje zmienną `DANACO_PLUGINS_ENABLED` (odpowiednik `enabledPlugins`). Token katalogu pluginu to `${DANACO_PLUGIN_ROOT}`, a token katalogu projektu to `${DANACO_PROJECT_DIR}`; oba są podstawiane między innymi w serwerach MCP pluginu, z aliasami `CLAUDE_*` dla zachowania zgodności.
+Moduł `enable.ts` odczytuje zmienną `DANACO_CODE_CLI_PLUGINS_ENABLED` (odpowiednik `enabledPlugins`). Token katalogu pluginu to `${DANACO_PLUGIN_ROOT}`, a token katalogu projektu to `${DANACO_PROJECT_DIR}`; oba są podstawiane między innymi w serwerach MCP pluginu, z aliasami `CLAUDE_*` dla zachowania zgodności.
 
 ## Marketplace
 
-Moduł `marketplace.ts` wczytuje plik `.danaco-plugin/marketplace.json` o strukturze `{ name, owner?, metadata?, plugins: [{ name, source, version?, description? }] }`. Źródła pochodzą ze zmiennej `DANACO_PLUGINS_MARKETPLACES` (odpowiednik `known_marketplaces` oraz `extraKnownMarketplaces`), z uwzględnieniem blokad `blockedMarketplaces`. Pamięć podręczną wskazuje `DANACO_PLUGINS_CACHE_DIR`.
+Moduł `marketplace.ts` wczytuje plik `.danaco-plugin/marketplace.json` o strukturze `{ name, owner?, metadata?, plugins: [{ name, source, version?, description? }] }`. Źródła pochodzą ze zmiennej `DANACO_CODE_CLI_PLUGINS_MARKETPLACES` (odpowiednik `known_marketplaces` oraz `extraKnownMarketplaces`), z uwzględnieniem blokad `blockedMarketplaces`. Pamięć podręczną wskazuje `DANACO_CODE_CLI_PLUGINS_CACHE_DIR`.
 
 Status częściowy: obsługiwany jest marketplace lokalny, oparty na systemie plików. Pobieranie marketplace spod adresu sieciowego ma przebiegać wyłącznie przez `NetworkPort` dostarczony jako zależność i nie jest jeszcze wpięte.
 
@@ -88,3 +99,7 @@ Polecenie `/reload-plugins` jest aktywne: moduł `slash.ts` odwzorowuje efekt `r
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

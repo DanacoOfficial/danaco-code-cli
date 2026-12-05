@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/installation.md -->
+<!-- Responsibility:   Documents installation.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Instalacja, plik wykonywalny i komponenty
 Odpowiedzialność: Dokument opisuje budowę pliku wykonywalnego per system, układ katalogów produktu, podział komponentów na osadzone w pliku i pobierane w paczkach z punktu dystrybucji, instalację komponentów przy starcie, parametry punktu dystrybucji, skrypt wydawcy oraz krok dociągania komponentów z sieci (provisioning) wraz ze zmiennymi, formatem manifestu i kodami błędów.
@@ -23,7 +34,7 @@ Code CLI działa na dowolnej maszynie użytkownika w dowolnym kraju; nie wymaga 
 3. Użytkownik loguje się poleceniem `danaco-code login`: Code CLI wypisuje kod i adres, otwiera przeglądarkę, gdy jest dostępna, i zapisuje tokeny w magazynie kluczy systemu albo w zaszyfrowanym pliku w katalogu konfiguracji użytkownika. Opis zawiera dokument `docs/login.md`.
 4. Polecenie `danaco-code status` pokazuje adres interfejsu, użytkownika i źródło poświadczenia.
 
-Interfejs danaco-code jest jedynym adresem zewnętrznym produktu; opisuje go dokument `docs/api-address.md`. Dopóki adres produktu nie jest uzupełniony, Code CLI zgłasza komunikat „brak adresu interfejsu danaco-code (do dokończenia)”. Konfiguracja i stan leżą wyłącznie w katalogach użytkownika opisanych w sekcji „Katalogi produktu”; zmienna `DANACO_CODE_CONFIG_DIR` przenosi je do jednego wskazanego katalogu.
+Interfejs danaco-code jest jedynym adresem zewnętrznym produktu; opisuje go dokument `docs/api-address.md`. Dopóki adres produktu nie jest uzupełniony, Code CLI zgłasza komunikat „brak adresu interfejsu danaco-code (do dokończenia)”. Konfiguracja i stan leżą wyłącznie w katalogach użytkownika opisanych w sekcji „Katalogi produktu”; zmienna `DANACO_CODE_CLI_CODE_CONFIG_DIR` przenosi je do jednego wskazanego katalogu.
 
 ## 1. Plik wykonywalny per system
 
@@ -56,18 +67,18 @@ Przykłady:
 
 ```
 bun run build:exe
-DANACO_BUILD_TARGETS=bun-linux-x64,bun-windows-x64 bun scripts/build-exe.ts
-DANACO_BUILD_OUTPUT_DIR=out bun run build:exe:all
+DANACO_CODE_CLI_BUILD_TARGETS=bun-linux-x64,bun-windows-x64 bun scripts/build-exe.ts
+DANACO_CODE_CLI_BUILD_OUTPUT_DIR=out bun run build:exe:all
 ```
 
 ### 1.2. Zmienne budowy
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_BUILD_ENTRY` | `src/cli.ts` | punkt wejścia kompilacji |
-| `DANACO_BUILD_OUTPUT_DIR` | `dist` | katalog wyjściowy |
-| `DANACO_BUILD_TARGETS` | brak (cel hosta) | lista celów oddzielonych przecinkami; ma pierwszeństwo przed `--all` |
-| `DANACO_BUILD_COMPONENTS_KEY` | brak | klucz publiczny Ed25519 Danaco do sprawdzania podpisu wykazu, który budowa wpisuje do pliku wykonywalnego; bez niej obowiązuje stała `COMPONENTS_PUBLIC_KEY` z `src/components/distribution.ts` |
+| `DANACO_CODE_CLI_BUILD_ENTRY` | `src/cli.ts` | punkt wejścia kompilacji |
+| `DANACO_CODE_CLI_BUILD_OUTPUT_DIR` | `dist` | katalog wyjściowy |
+| `DANACO_CODE_CLI_BUILD_TARGETS` | brak (cel hosta) | lista celów oddzielonych przecinkami; ma pierwszeństwo przed `--all` |
+| `DANACO_CODE_CLI_BUILD_COMPONENTS_KEY` | brak | klucz publiczny Ed25519 Danaco do sprawdzania podpisu wykazu, który budowa wpisuje do pliku wykonywalnego; bez niej obowiązuje stała `COMPONENTS_PUBLIC_KEY` z `src/components/distribution.ts` |
 
 Przed kompilacją budowa generuje moduł wbudowanych zasobów (prompty, skille, przewodniki, wykazy) oraz
 manifest komponentów (sekcja 3.3) i dla każdego celu tworzy punkt wejścia, który osadza pliki komponentów
@@ -97,9 +108,9 @@ ma domyślną nazwę `danaco-code`.
 | stan | `$XDG_STATE_HOME` albo `~/.local/state` | `~/Library/Application Support` | `%LOCALAPPDATA%` |
 
 Do wartości z tabeli dołączany jest podkatalog produktu. Zmienne `DANACO_CONFIG_ROOT`,
-`DANACO_DATA_ROOT`, `DANACO_CACHE_ROOT` i `DANACO_STATE_ROOT` wskazują katalog dosłownie (bez
-dołączania podkatalogu), a `DANACO_PRODUCT_DIRECTORY` zmienia nazwę podkatalogu produktu. Zmienna
-`DANACO_CODE_CONFIG_DIR` wskazuje jeden katalog całego produktu: konfiguracja leży w nim bezpośrednio, a
+`DANACO_CODE_CLI_DATA_ROOT`, `DANACO_CODE_CLI_CACHE_ROOT` i `DANACO_CODE_CLI_STATE_ROOT` wskazują katalog dosłownie (bez
+dołączania podkatalogu), a `DANACO_CODE_CLI_PRODUCT_DIRECTORY` zmienia nazwę podkatalogu produktu. Zmienna
+`DANACO_CODE_CLI_CODE_CONFIG_DIR` wskazuje jeden katalog całego produktu: konfiguracja leży w nim bezpośrednio, a
 dane, pamięć podręczna i stan w podkatalogach `data`, `cache` i `state`; jawne korzenie mają pierwszeństwo
 przed tą zmienną.
 
@@ -184,7 +195,7 @@ Katalog komponentów leży w katalogu danych produktu (sekcja 2), w podkatalogu 
 | macOS | `~/Library/Application Support/danaco-code/components` |
 | Windows | `%APPDATA%\danaco-code\components` |
 
-Zmienna `DANACO_DATA_ROOT` przenosi katalog danych, a razem z nim katalog komponentów. W katalogu leży drzewo
+Zmienna `DANACO_CODE_CLI_DATA_ROOT` przenosi katalog danych, a razem z nim katalog komponentów. W katalogu leży drzewo
 `node_modules` z bibliotekami, podkatalog `media` z modelami i danymi narzędzi mediów oraz podkatalog `bin` z
 programem `rg`, który Code CLI dodaje na początek zmiennej `PATH` procesu. Pomocnicze podkatalogi `.downloads`
 (pobierane archiwa i pliki częściowe) oraz `.staging` (rozpakowywanie), a także plik `.verified.json` (zapis
@@ -228,11 +239,11 @@ Kroku nie wyłącza żadne ustawienie ani zmienna środowiskowa, a obejmuje on t
 
 Punkt dystrybucji komponentów jest częścią interfejsu produktu, więc Code CLI ma jeden adres zewnętrzny:
 stałą `PRODUCT_API_URL` w pliku `src/components/distribution.ts`, której wartość jest dziś pusta (do dokończenia).
-Zmienna środowiska `DANACO_CODE_API_URL` zastępuje ją wyłącznie na potrzeby administratora i testów; osobnej zmiennej
+Zmienna środowiska `DANACO_CODE_CLI_CODE_API_URL` zastępuje ją wyłącznie na potrzeby administratora i testów; osobnej zmiennej
 adresu punktu dystrybucji nie ma. Klucz publiczny Ed25519 Danaco do sprawdzania podpisu wykazu jest stałą
 `COMPONENTS_PUBLIC_KEY` w tym samym pliku, również pustą (do dokończenia); skrypt wydawcy wpisuje do pliku
 wykonywalnego klucz pary, którą podpisuje wykaz. Klucz dostępu konta Code CLI odczytuje z istniejących źródeł
-(zmienna `DANACO_ACCESS_KEY`, plik wskazany zmienną `DANACO_ACCESS_KEY_FILE`, magazyn klucza) i przesyła w nagłówku
+(zmienna `DANACO_CODE_CLI_ACCESS_KEY`, plik wskazany zmienną `DANACO_CODE_CLI_ACCESS_KEY_FILE`, magazyn klucza) i przesyła w nagłówku
 `Authorization: Bearer`. Adres z protokołem http jest przyjmowany wyłącznie dla hosta lokalnego.
 
 | Żądanie | Odpowiedź |
@@ -290,7 +301,7 @@ wysłania na punkt dystrybucji. Skrypt niczego nie wysyła.
 | `bun run build:distribution -- --all --signing-key <plik.pem>` | buduje wszystkie cele |
 | `bun run build:distribution -- linux-x64 windows-x64 --out <katalog> --signing-key <plik.pem>` | buduje wskazane cele do wskazanego katalogu |
 
-Klucz prywatny można podać także zmienną `DANACO_COMPONENTS_SIGNING_KEY_FILE`. Katalog wynikowy (domyślnie
+Klucz prywatny można podać także zmienną `DANACO_CODE_CLI_COMPONENTS_SIGNING_KEY_FILE`. Katalog wynikowy (domyślnie
 `dist/distribution`) ma układ: katalog `manifests` z wykazem każdego celu (`<cel>.json`) i jego podpisem
 (`<cel>.sig`), katalog `packages` z archiwami `<id>.tar.gz`, katalog `executables` z plikami wykonywalnymi, plik
 `SHA256SUMS` i plik `components-public-key.txt` z kluczem publicznym pary podpisu. Interfejs produktu odpowiada
@@ -300,8 +311,8 @@ na żądania z sekcji 3.6 zawartością tego katalogu: wykaz z pliku `manifests/
 ### 3.10. Test na czystej maszynie
 
 Polecenie `bun run test:clean-machine` buduje katalog dystrybucji dla linux-x64 (kluczem utworzonym na czas
-testu), udostępnia go lokalnym serwerem odtwarzającym interfejs produktu (adres w `DANACO_CODE_API_URL`, klucz
-dostępu w `DANACO_ACCESS_KEY`), kopiuje plik wykonywalny do pustego katalogu poza repozytorium i uruchamia
+testu), udostępnia go lokalnym serwerem odtwarzającym interfejs produktu (adres w `DANACO_CODE_CLI_CODE_API_URL`, klucz
+dostępu w `DANACO_CODE_CLI_ACCESS_KEY`), kopiuje plik wykonywalny do pustego katalogu poza repozytorium i uruchamia
 go z pustym katalogiem domowym. Test sprawdza, że pierwsza instalacja pobiera komplet paczek tylko dla bieżącego
 systemu, drugi start niczego nie pobiera i niczego nie zmienia, uszkodzony i usunięty plik zostają naprawione przez
 pobranie tylko ich paczek, niedostępny punkt dystrybucji, brak adresu, brak klucza dostępu, klucz dostępu odrzucony przez punkt i wykaz
@@ -314,7 +325,7 @@ transkrypcja rozmów w sześciu językach z rozpoznaniem języka i odczyt krótk
 
 Przy uruchomieniu poleceniem `bun src/cli.ts` nie ma osadzonej zawartości ani punktu dystrybucji, więc Code CLI nie
 instaluje komponentów. Biblioteki są wtedy czytane z katalogu `node_modules` repozytorium, a pliki danych mediów
-z katalogu wskazanego zmienną `DANACO_TOOLS_MEDIA_ASSETS_DIR` albo z katalogu
+z katalogu wskazanego zmienną `DANACO_CODE_CLI_TOOLS_MEDIA_ASSETS_DIR` albo z katalogu
 `src/tools/native/media/assets/store`, który przygotowuje polecenie
 `bun src/tools/native/media/assets/prepare.ts`.
 
@@ -332,8 +343,8 @@ dostępu do sieci.
 ### 4.1. Przebieg kroku
 
 1. Odczyt manifestu ze źródła o następującym pierwszeństwie: treść wbudowana
-   (`DANACO_PROVISIONING_MANIFEST_INLINE`), plik lokalny (`DANACO_PROVISIONING_MANIFEST_PATH`),
-   adres HTTPS (`DANACO_PROVISIONING_MANIFEST_URL`).
+   (`DANACO_CODE_CLI_PROVISIONING_MANIFEST_INLINE`), plik lokalny (`DANACO_CODE_CLI_PROVISIONING_MANIFEST_PATH`),
+   adres HTTPS (`DANACO_CODE_CLI_PROVISIONING_MANIFEST_URL`).
 2. Dla każdego komponentu sprawdzenie obecności w składzie: plik musi istnieć, mieć rozmiar zgodny z
    `sizeBytes` i sumę kontrolną zgodną z manifestem.
 3. Pobranie brakujących komponentów z adresu
@@ -349,19 +360,19 @@ dostarczono.
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_PROVISIONING_BASE_URL` | brak | korzeń źródła artefaktów; wymagany do pobierania |
-| `DANACO_PROVISIONING_MANIFEST_URL` | brak | adres manifestu |
-| `DANACO_PROVISIONING_MANIFEST_PATH` | brak | plik manifestu |
-| `DANACO_PROVISIONING_MANIFEST_INLINE` | brak | treść manifestu w postaci JSON |
-| `DANACO_PROVISIONING_STORE_DIR` | brak | jawny katalog składu; zastępuje wartość obliczoną |
-| `DANACO_PROVISIONING_STORE_SUBDIR` | `components` | podkatalog składu w katalogu danych |
-| `DANACO_PROVISIONING_CONCURRENCY` | `4` | liczba równoległych pobrań (minimum 1) |
-| `DANACO_PROVISIONING_MAX_RETRIES` | `3` | liczba ponowień pobrania (minimum 0) |
-| `DANACO_PROVISIONING_RETRY_BASE_MS` | `500` | opóźnienie przed pierwszym ponowieniem; każde kolejne jest dwukrotnie dłuższe |
-| `DANACO_PROVISIONING_TIMEOUT_MS` | `60000` | limit czasu jednego pobrania (minimum 1) |
-| `DANACO_PROVISIONING_DIGEST` | `sha256` | algorytm skrótu stosowany przy weryfikacji |
-| `DANACO_PROVISIONING_VERIFY_POLICY` | `off` | polityka podpisów: `off`, `warn`, `require` |
-| `DANACO_PROVISIONING_ALLOW_INSECURE` | `false` | dopuszcza adresy `http://` |
+| `DANACO_CODE_CLI_PROVISIONING_BASE_URL` | brak | korzeń źródła artefaktów; wymagany do pobierania |
+| `DANACO_CODE_CLI_PROVISIONING_MANIFEST_URL` | brak | adres manifestu |
+| `DANACO_CODE_CLI_PROVISIONING_MANIFEST_PATH` | brak | plik manifestu |
+| `DANACO_CODE_CLI_PROVISIONING_MANIFEST_INLINE` | brak | treść manifestu w postaci JSON |
+| `DANACO_CODE_CLI_PROVISIONING_STORE_DIR` | brak | jawny katalog składu; zastępuje wartość obliczoną |
+| `DANACO_CODE_CLI_PROVISIONING_STORE_SUBDIR` | `components` | podkatalog składu w katalogu danych |
+| `DANACO_CODE_CLI_PROVISIONING_CONCURRENCY` | `4` | liczba równoległych pobrań (minimum 1) |
+| `DANACO_CODE_CLI_PROVISIONING_MAX_RETRIES` | `3` | liczba ponowień pobrania (minimum 0) |
+| `DANACO_CODE_CLI_PROVISIONING_RETRY_BASE_MS` | `500` | opóźnienie przed pierwszym ponowieniem; każde kolejne jest dwukrotnie dłuższe |
+| `DANACO_CODE_CLI_PROVISIONING_TIMEOUT_MS` | `60000` | limit czasu jednego pobrania (minimum 1) |
+| `DANACO_CODE_CLI_PROVISIONING_DIGEST` | `sha256` | algorytm skrótu stosowany przy weryfikacji |
+| `DANACO_CODE_CLI_PROVISIONING_VERIFY_POLICY` | `off` | polityka podpisów: `off`, `warn`, `require` |
+| `DANACO_CODE_CLI_PROVISIONING_ALLOW_INSECURE` | `false` | dopuszcza adresy `http://` |
 
 Wartości liczbowe niespełniające minimum są zastępowane wartością domyślną. Skład domyślny leży w
 katalogu danych (sekcja 2), w podkatalogu `components`.
@@ -381,7 +392,7 @@ powtarzać.
 | `checksum.value` | napis szesnastkowy | tak | oczekiwana suma kontrolna |
 | `fileName` | napis | nie | nazwa pliku; domyślnie `<id>-<version>.bin` |
 | `signature` | napis | nie | podpis artefaktu |
-| `signatureAlgorithm` | `ed25519`, `openpgp`, `ssh` | nie | algorytm podpisu; domyślnie `DANACO_CRYPTO_SIGN_ALGORITHM` |
+| `signatureAlgorithm` | `ed25519`, `openpgp`, `ssh` | nie | algorytm podpisu; domyślnie `DANACO_CODE_CLI_CRYPTO_SIGN_ALGORITHM` |
 | `signatureKeyId` | napis | nie | identyfikator klucza zaufanego |
 
 Przykład:
@@ -403,25 +414,25 @@ Przykład:
 Uruchomienie z manifestem lokalnym i źródłem HTTPS:
 
 ```
-export DANACO_PROVISIONING_MANIFEST_PATH=/ścieżka/do/manifest.json
-export DANACO_PROVISIONING_BASE_URL=https://komponenty.example.com/danaco
+export DANACO_CODE_CLI_PROVISIONING_MANIFEST_PATH=/ścieżka/do/manifest.json
+export DANACO_CODE_CLI_PROVISIONING_BASE_URL=https://komponenty.example.com/danaco
 danaco-code
 ```
 
 ### 4.4. Podpisy komponentów
 
-Polityka `DANACO_PROVISIONING_VERIFY_POLICY` określa reakcję na wynik weryfikacji podpisu:
+Polityka `DANACO_CODE_CLI_PROVISIONING_VERIFY_POLICY` określa reakcję na wynik weryfikacji podpisu:
 `off` pomija weryfikację, `warn` akceptuje komponent z ostrzeżeniem, `require` odrzuca komponent bez
 ważnego podpisu zaufanego klucza. Zaufane klucze pochodzą z magazynu zaufania sektora kryptografii
-(`DANACO_CRYPTO_TRUSTED_KEYS`, `DANACO_CRYPTO_TRUSTED_KEYS_DIR`).
+(`DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS`, `DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS_DIR`).
 
 ### 4.5. Kody błędów
 
 | Kod | Przyczyna |
 |---|---|
-| `ERR_PROVISIONING_NO_SOURCE` | nie skonfigurowano `DANACO_PROVISIONING_BASE_URL` |
+| `ERR_PROVISIONING_NO_SOURCE` | nie skonfigurowano `DANACO_CODE_CLI_PROVISIONING_BASE_URL` |
 | `ERR_PROVISIONING_INVALID_URL` | adres źródłowy jest składniowo nieprawidłowy |
-| `ERR_PROVISIONING_INSECURE_SOURCE` | adres nie używa HTTPS, a `DANACO_PROVISIONING_ALLOW_INSECURE` ma wartość `false` |
+| `ERR_PROVISIONING_INSECURE_SOURCE` | adres nie używa HTTPS, a `DANACO_CODE_CLI_PROVISIONING_ALLOW_INSECURE` ma wartość `false` |
 | `ERR_PROVISIONING_MANIFEST` | manifest nie jest poprawnym JSON albo narusza regułę pola |
 | `ERR_PROVISIONING_DOWNLOAD` | źródło odpowiedziało kodem innym niż sukces albo połączenie zawiodło po wszystkich próbach |
 | `ERR_PROVISIONING_CHECKSUM` | suma kontrolna komponentu jest niezgodna z manifestem |
@@ -452,3 +463,7 @@ Plik wykonywalny dla Androida da się więc skompilować, ale biblioteki natywne
 mowy, dekodowanie multimediów) nie mają tam wariantu, a komponent `natives` byłby pusty. Dodanie celu wymaga
 wcześniej wyboru zamienników działających bez modułów natywnych (ONNX Runtime w WebAssembly) albo własnych
 pakietów binarnych dla Androida oraz sprawdzenia ich na urządzeniu; tego nie zweryfikowano.
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

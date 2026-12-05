@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/tools/native-loop.md -->
+<!-- Responsibility:   Documents native-loop.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Pętla agenta i doręczanie zdarzeń narzędzi wbudowanych w Danaco Code CLI
 Odpowiedzialność: Dokument opisuje prowadzenie tur rozmowy przy narzędziach wykonywanych w tle: przyjęcie wywołania, wejście zdarzeń do rozmowy, sygnały pętli, zamknięcie i wznowienie sesji.
@@ -34,7 +45,7 @@ Dokument opisuje, jak Danaco Code CLI (repozytorium produktu) prowadzi tury rozm
 2. Pętla nie ma kroku oczekiwania na zadanie. Tura kończy się odpowiedzią modelu bez wywołań narzędzi także wtedy, gdy zadania w tle działają. Sygnał `turn_end` niesie raport końcowy i liczbę zadań w tle (`background`).
 3. Narzędzie wbudowane nie daje modelowi drogi wstrzymania: polecenia czekające (`sleep`, pętle o dużej liczbie obrotów) rdzeń odrzuca błędem `ERR waiting_command`, a `Work` i `Monitor` zwracają stan bez oczekiwania.
 
-Narzędzia równoległej przebudowy Code CLI, które wykonują się w turze i wstrzymują model do końca pracy (zgłoszenie, bez zmian w kodzie): `Agent` z `run_in_background: false`, `Workflow` (także z `background: true`), `WaitForMcpServers`, `Skill` oraz narzędzia serwerów MCP `mcp__…`. Ich wynik wraca jako wynik narzędzia z limitem `DANACO_ENGINE_TOOL_RESULT_MAX_CHARS` (100 000 znaków), a nie 1000 znaków z plikiem pełnego wyniku.
+Narzędzia równoległej przebudowy Code CLI, które wykonują się w turze i wstrzymują model do końca pracy (zgłoszenie, bez zmian w kodzie): `Agent` z `run_in_background: false`, `Workflow` (także z `background: true`), `WaitForMcpServers`, `Skill` oraz narzędzia serwerów MCP `mcp__…`. Ich wynik wraca jako wynik narzędzia z limitem `DANACO_CODE_CLI_ENGINE_TOOL_RESULT_MAX_CHARS` (100 000 znaków), a nie 1000 znaków z plikiem pełnego wyniku.
 
 ## 3. Wejście zdarzeń do rozmowy
 
@@ -66,12 +77,12 @@ Limity (zmienne `DANACO_ENGINE_…`, odczyt w `src/engine/keys.ts`):
 
 | Zmienna | Domyślnie | Działanie |
 |---|---|---|
-| `DANACO_ENGINE_DELIVERY_BATCH_EVENTS` | 40 | największa liczba zdarzeń w jednej wiadomości; reszta czeka na następny krok |
-| `DANACO_ENGINE_DELIVERY_BATCH_CHARS` | 60000 | budżet znaków jednej wiadomości; pojedyncze zdarzenie ponad budżet jest ucinane z wierszem `[pominięto N zn.; pełna treść: <ścieżka>]`; wiadomość Operatora nie jest ucinana |
-| `DANACO_ENGINE_DELIVERY_QUEUE_EVENTS` | 400 | długość kolejki; przy przepełnieniu usuwane są najstarsze `status`, potem `timer`, potem pozostałe zdarzenia narzędzi, nigdy wiadomość Operatora; liczba usuniętych trafia do następnej wiadomości |
-| `DANACO_ENGINE_DELIVERY_WAKE_DELAY_MS` | 200 | zwłoka wybudzenia; zdarzenia bliskie w czasie dają jedną turę |
+| `DANACO_CODE_CLI_ENGINE_DELIVERY_BATCH_EVENTS` | 40 | największa liczba zdarzeń w jednej wiadomości; reszta czeka na następny krok |
+| `DANACO_CODE_CLI_ENGINE_DELIVERY_BATCH_CHARS` | 60000 | budżet znaków jednej wiadomości; pojedyncze zdarzenie ponad budżet jest ucinane z wierszem `[pominięto N zn.; pełna treść: <ścieżka>]`; wiadomość Operatora nie jest ucinana |
+| `DANACO_CODE_CLI_ENGINE_DELIVERY_QUEUE_EVENTS` | 400 | długość kolejki; przy przepełnieniu usuwane są najstarsze `status`, potem `timer`, potem pozostałe zdarzenia narzędzi, nigdy wiadomość Operatora; liczba usuniętych trafia do następnej wiadomości |
+| `DANACO_CODE_CLI_ENGINE_DELIVERY_WAKE_DELAY_MS` | 200 | zwłoka wybudzenia; zdarzenia bliskie w czasie dają jedną turę |
 
-Nowszy `status` tego samego zadania zastępuje starszy w kolejce. Limit 1000 znaków wyniku, wyciszenie doręczenia (`all`, `error`, `none`, `silent`) i plik pełnego wyniku w `<katalog sesji>/native/` realizuje rdzeń; Code CLI nie zmienia treści zdarzeń. Próg i okres timera długich zadań to `DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS` i `DANACO_TOOLS_CORE_WORK_TIMER_INTERVAL_MS` (60 000 ms).
+Nowszy `status` tego samego zadania zastępuje starszy w kolejce. Limit 1000 znaków wyniku, wyciszenie doręczenia (`all`, `error`, `none`, `silent`) i plik pełnego wyniku w `<katalog sesji>/native/` realizuje rdzeń; Code CLI nie zmienia treści zdarzeń. Próg i okres timera długich zadań to `DANACO_CODE_CLI_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS` i `DANACO_CODE_CLI_TOOLS_CORE_WORK_TIMER_INTERVAL_MS` (60 000 ms).
 
 ## 4. Kto prowadzi tury ze zdarzeń
 
@@ -164,3 +175,7 @@ Polecenie `/rewind` bez argumentu wypisuje tury z punktami kontrolnymi, a `/rewi
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

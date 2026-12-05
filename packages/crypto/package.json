@@ -1,0 +1,14 @@
+{
+  "name": "@danaco-code-cli/crypto",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kryptografia produktu: podpisy, skróty, magazyn zaufanych kluczy i pęk kluczy systemu.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "dependencies": {
+    "@danaco-code-cli/config": "workspace:*"
+  }
+}

@@ -4,20 +4,74 @@
   "workspaces": {
     "": {
       "name": "danaco-code",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "typescript": "7.0.2",
+      },
+    },
+    "apps/cli": {
+      "name": "@danaco-code-cli/cli",
+      "version": "1.1.0",
+      "bin": {
+        "danaco-code": "./src/cli.ts",
+      },
       "dependencies": {
+        "@danaco-code-cli/config": "workspace:*",
+        "@danaco-code-cli/engine": "workspace:*",
+      },
+    },
+    "packages/config": {
+      "name": "@danaco-code-cli/config",
+      "version": "1.1.0",
+    },
+    "packages/crypto": {
+      "name": "@danaco-code-cli/crypto",
+      "version": "1.1.0",
+      "dependencies": {
+        "@danaco-code-cli/config": "workspace:*",
+      },
+    },
+    "packages/engine": {
+      "name": "@danaco-code-cli/engine",
+      "version": "1.1.0",
+      "dependencies": {
+        "@danaco-code-cli/config": "workspace:*",
+        "@danaco-code-cli/crypto": "workspace:*",
+        "@danaco-code-cli/sdk": "workspace:*",
+        "@danaco-code-cli/shared": "workspace:*",
         "@hyzyla/pdfium": "3.0.0",
         "node-av-lgpl": "7.1.0",
         "onnxruntime-node": "1.23.2",
         "sherpa-onnx-node": "2.0.2",
         "tesseract.js": "7.0.0",
       },
-      "devDependencies": {
-        "@types/bun": "1.4.4",
-        "typescript": "7.0.2",
+    },
+    "packages/sdk": {
+      "name": "@danaco-code-cli/sdk",
+      "version": "1.1.0",
+      "dependencies": {
+        "@danaco-code-cli/config": "workspace:*",
+        "@danaco-code-cli/shared": "workspace:*",
       },
+    },
+    "packages/shared": {
+      "name": "@danaco-code-cli/shared",
+      "version": "1.1.0",
     },
   },
   "packages": {
+    "@danaco-code-cli/cli": ["@danaco-code-cli/cli@workspace:apps/cli"],
+
+    "@danaco-code-cli/config": ["@danaco-code-cli/config@workspace:packages/config"],
+
+    "@danaco-code-cli/crypto": ["@danaco-code-cli/crypto@workspace:packages/crypto"],
+
+    "@danaco-code-cli/engine": ["@danaco-code-cli/engine@workspace:packages/engine"],
+
+    "@danaco-code-cli/sdk": ["@danaco-code-cli/sdk@workspace:packages/sdk"],
+
+    "@danaco-code-cli/shared": ["@danaco-code-cli/shared@workspace:packages/shared"],
+
     "@hyzyla/pdfium": ["@hyzyla/pdfium@3.0.0", "", {}, "sha512-Hw7/Pc/y2f8ZYVNXxAvDiLAV0qJT4+e5HMwbMghra/s2RKXuuWYdR/8ohoD4YwQfTL5UzSNlTtP1LJHip7LiEQ=="],
 
     "@seydx/node-av-lgpl-darwin-arm64": ["@seydx/node-av-lgpl-darwin-arm64@7.1.0", "", { "os": "darwin", "cpu": "arm64" }, "sha512-0Yp4GICVkTTdLuMt7JuFpjvtEBh2ewYj8dHYLlsMHk14o5QxmgrmczJvdlYiE5cPibBJ7rp9wqy61Z+TDwfLKg=="],

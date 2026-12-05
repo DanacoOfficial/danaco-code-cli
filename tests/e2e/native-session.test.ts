@@ -1,23 +1,25 @@
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
 //
-// Próba całościowa sesji Code CLI z narzędziami natywnymi na zastępczym serwerze modelu.
+// Module:           tests/e2e/native-session.test.ts
+// Responsibility:   Próba całościowa sesji Code CLI z narzędziami natywnymi na zastępczym serwerze modelu.
+// Dependencies:     brak
+// Author:           Danaco Official
+// Version:          1.1.0, 2026-12-05
+// License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createEngine } from "../../src/engine/index.ts";
-import type { Engine } from "../../src/engine/index.ts";
-import type { EngineHooks } from "../../src/hooks/engine-hooks.ts";
-import { operatorHost } from "../../src/operator/host.ts";
-import type { Delivered } from "../../src/tools/bridge/contract.ts";
-import { nativeSessions } from "../../src/tools/bridge/session.ts";
-import { configureWorkflow, resetWorkflow } from "../../src/tools/workflow/workflow-tool.ts";
+import { createEngine } from "@danaco-code-cli/engine/engine/index.ts";
+import type { Engine } from "@danaco-code-cli/engine/engine/index.ts";
+import type { EngineHooks } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import { operatorHost } from "@danaco-code-cli/engine/operator/host.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
+import { nativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import { configureWorkflow, resetWorkflow } from "@danaco-code-cli/engine/tools/workflow/workflow-tool.ts";
 
 type Row = Record<string, unknown>;
 type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Row };
@@ -45,7 +47,7 @@ const LOST_WORK = [
   'process.stdout.write(JSON.stringify({ accepted: receipt.accepted }) + "\\n");',
   "setInterval(() => {}, 1000);",
 ].join("\n");
-const NATIVE_INDEX = join(import.meta.dir, "..", "..", "src", "tools", "native", "index.ts");
+const NATIVE_INDEX = join(import.meta.dir, "..", "..", "packages", "engine", "src", "tools", "native", "index.ts");
 
 let dir = "";
 let bodies: Row[] = [];
@@ -130,18 +132,18 @@ function environment(cli: string): Record<string, string> {
   return {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
     HOME: dir,
-    DANACO_CODE_CONFIG_DIR: join(dir, ".danaco"),
-    DANACO_PROGRAMS_DENIED_SERVERS: "Danaco",
+    DANACO_CODE_CLI_CODE_CONFIG_DIR: join(dir, ".danaco"),
+    DANACO_CODE_CLI_PROGRAMS_DENIED_SERVERS: "Danaco",
     USER: "tester",
-    DANACO_ACCESS_KEY: "test-key",
-    DANACO_CODE_API_URL: "http://127.0.0.1:" + String(server?.port),
-    DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
-    DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "150",
-    DANACO_TOOLS_CORE_WORK_TIMER_INTERVAL_MS: "150",
-    DANACO_TOOLS_AGENTS_BASE_DIR_TEMPLATE: join(dir, "agents", "{user}"),
-    DANACO_TOOLS_AGENTS_CLI_COMMAND: cli,
-    DANACO_TOOLS_AGENTS_CLI_ARGS: "[]",
-    DANACO_TOOLS_AGENTS_START_WAIT_S: "2",
+    DANACO_CODE_CLI_ACCESS_KEY: "test-key",
+    DANACO_CODE_CLI_CODE_API_URL: "http://127.0.0.1:" + String(server?.port),
+    DANACO_CODE_CLI_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
+    DANACO_CODE_CLI_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "150",
+    DANACO_CODE_CLI_TOOLS_CORE_WORK_TIMER_INTERVAL_MS: "150",
+    DANACO_CODE_CLI_TOOLS_AGENTS_BASE_DIR_TEMPLATE: join(dir, "agents", "{user}"),
+    DANACO_CODE_CLI_TOOLS_AGENTS_CLI_COMMAND: cli,
+    DANACO_CODE_CLI_TOOLS_AGENTS_CLI_ARGS: "[]",
+    DANACO_CODE_CLI_TOOLS_AGENTS_START_WAIT_S: "2",
   };
 }
 
@@ -212,7 +214,7 @@ test("a Code CLI session with native tools: start listing, definitions on demand
 
 test("the queue of the Operator releases one message after every turn ended with the report while a task still runs in the background", async () => {
   Bun.spawnSync(["mkfifo", join(dir, "gate")]);
-  const env = { ...environment("/bin/false"), DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "600000" };
+  const env = { ...environment("/bin/false"), DANACO_CODE_CLI_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "600000" };
   const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
   script = [[call("c1", "Bash", { command: "cat gate" })], [text("turn one")]];
   await engine.send("start", {}, new AbortController().signal, { follow: false });
@@ -268,7 +270,7 @@ test("the primitives of the parallel rebuild run in the background: receipt at o
 }, 30000);
 
 test("a slow workflow script returns its receipt at once and its result wakes the agent after the turn", async () => {
-  const engine = await createEngine({ env: { ...environment("/bin/false"), DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "60000" }, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  const engine = await createEngine({ env: { ...environment("/bin/false"), DANACO_CODE_CLI_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS: "60000" }, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
   configureWorkflow({ scripts: { slow: () => new Promise((resolve) => setTimeout(() => resolve("slow script done"), 1500)) } });
   script = [[call("w1", "Workflow", { script: "slow" })], [text("waiting for the event")], [text("got it")]];
   const begin = performance.now();
@@ -328,7 +330,7 @@ test("native tools follow the plugin mechanism of Code CLI: an entry disabling a
   const all = await offered({});
   expect(all.tools).toContain("Read");
   expect(all.system).toContain("[files]");
-  const withoutFiles = await offered({ DANACO_PLUGINS_ENABLED: "-files" });
+  const withoutFiles = await offered({ DANACO_CODE_CLI_PLUGINS_ENABLED: "-files" });
   expect(withoutFiles.tools).not.toContain("Read");
   expect(withoutFiles.names).not.toContain("Read");
   expect(withoutFiles.system).not.toContain("[files]");
@@ -338,3 +340,7 @@ test("native tools follow the plugin mechanism of Code CLI: an entry disabling a
   expect(switchedOff.tools).not.toContain("Skill");
   expect(switchedOff.system).not.toContain("Narzędzia wbudowane:");
 }, 30000);
+
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// Support: support@danaco-group.pl

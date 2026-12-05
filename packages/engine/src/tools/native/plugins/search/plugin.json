@@ -1,0 +1,474 @@
+{
+  "name": "search",
+  "title": "Wyszukiwanie",
+  "version": "1.1.0",
+  "kind": "family",
+  "family": "Search",
+  "programs": [
+    "files",
+    "lsp",
+    "programs",
+    "web"
+  ],
+  "description": "Wyszukiwanie dobierane według przedmiotu pytania: SearchFile znajduje pliki po nazwie, SearchContent tekst w treści plików, SearchCode definicje symboli kodu, SearchPrograms programy katalogu, a SearchWeb informacje w sieci. Narzędzia niczego nie zmieniają w plikach; SearchWeb wykonuje żądanie sieciowe.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "SearchCode",
+      "short": "Wyszukuje definicje symboli kodu po nazwie albo jej fragmencie (funkcje, klasy, metody, typy, zmienne, stałe) i zwraca rodzaj, nazwę oraz plik z wierszem, na żądanie z sygnaturą i liczbą odwołań. Użyj, gdy pytanie brzmi „gdzie jest zdefiniowane”; tekst znajduje SearchContent, pliki po nazwie SearchFile, a odwołania i typy z serwera języka Lsp.",
+      "program": "lsp",
+      "path": "tools/SearchCode",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "SearchContent",
+      "short": "Przeszukuje treść plików wyrażeniem regularnym albo tekstem dosłownym i zwraca pliki z trafieniami, wiersze z kontekstem albo liczniki; zawęża trafienia do kodu, komentarzy albo napisów i podaje obejmującą funkcję. Użyj do szukania tekstu w wielu plikach; pliki po nazwie znajduje SearchFile, a definicję symbolu SearchCode.",
+      "program": "files",
+      "path": "tools/SearchContent",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "SearchFile",
+      "short": "Wyszukuje pliki i katalogi po nazwie, wzorcem glob albo zapytaniem rozmytym, z filtrem czasu i typu, i zwraca ścieżki, drzewo, liczniki albo rozmiary katalogów. Użyj, gdy nie znasz ścieżki pliku albo chcesz poznać układ katalogu; treść plików przeszukuje SearchContent, definicje funkcji i klas SearchCode, a metadane znanych ścieżek podaje Stat.",
+      "program": "files",
+      "path": "tools/SearchFile",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "SearchPrograms",
+      "short": "Wyszukuje programy i skille katalogu programów według słów kluczowych zadania po polsku albo angielsku i zwraca nazwy z kategorią i jednowierszowym przeznaczeniem. Użyj, gdy zadanie wymaga programu spoza narzędzi sesji o nieznanej nazwie; wykaz kategorii zwraca ProgramsCatalog, kartę programu ProgramsDescribe, a uruchomienie wykonuje ProgramsRun.",
+      "program": "programs",
+      "path": "tools/SearchPrograms",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "SearchWeb",
+      "short": "Wyszukuje informacje w sieci i zwraca listę wyników: tytuł, adres i fragment, na żądanie z treścią pierwszych stron. Użyj, gdy potrzebne są aktualne informacje spoza repozytorium, a adres strony nie jest znany; stronę o znanym adresie pobiera Fetch, pliki projektu przeszukują SearchFile i SearchContent, a programy katalogu SearchPrograms.",
+      "program": "web",
+      "path": "tools/SearchWeb",
+      "side_effects": "network",
+      "operator": false,
+      "commands": []
+    }
+  ],
+  "skills": [
+    {
+      "name": "search-code",
+      "tool": "SearchCode",
+      "path": "tools/SearchCode/SKILL.md",
+      "description": "Wyszukiwanie definicji symboli kodu po nazwie albo jej fragmencie: funkcje, klasy, metody, interfejsy, typy, zmienne i stałe, z dopasowaniem podciągu, przedrostka, dokładnym, wyrażeniem regularnym albo rozmytym, opcjonalnie z sygnaturą i liczbą odwołań. Używaj, gdy pada „gdzie jest zdefiniowana funkcja”, „znajdź klasę”, „w którym pliku jest ten typ”, „jakie symbole pasują do nazwy”, „ile razy jest używana ta funkcja”."
+    },
+    {
+      "name": "search-content",
+      "tool": "SearchContent",
+      "path": "tools/SearchContent/SKILL.md",
+      "description": "Przeszukiwanie treści plików wyrażeniem regularnym albo tekstem dosłownym: pliki z trafieniami, wiersze z kontekstem, liczniki według pliku, katalogu i rozszerzenia, kilka wzorców naraz, zawężenie do kodu, komentarzy albo napisów, nazwa obejmującej funkcji. Używaj, gdy pada „gdzie jest używane”, „znajdź w kodzie”, „które pliki zawierają”, „ile razy występuje”, „pokaż wystąpienia z kontekstem”, „znajdź TODO”."
+    },
+    {
+      "name": "search-file",
+      "tool": "SearchFile",
+      "path": "tools/SearchFile/SKILL.md",
+      "description": "Wyszukiwanie plików i katalogów po nazwie: wzorzec glob, kilka wzorców naraz albo zapytanie rozmyte z rankingiem, filtr typu, czasu zmiany i głębokości, wykluczenia, widok listy, drzewa, liczników według katalogu i rozszerzenia oraz rozmiarów katalogów. Używaj, gdy pada „znajdź plik”, „gdzie leży plik”, „jakie pliki są w katalogu”, „pokaż strukturę projektu”, „co zmieniono w ostatniej godzinie”, „co zajmuje miejsce”."
+    },
+    {
+      "name": "search-programs",
+      "tool": "SearchPrograms",
+      "path": "tools/SearchPrograms/SKILL.md",
+      "description": "Wyszukiwanie programów i skilli katalogu programów według słów kluczowych zadania, tematu albo nazwy po polsku lub angielsku, z zawężeniem do kategorii i rodzaju pozycji oraz kilkoma zapytaniami naraz. Używaj, gdy pada „jakim programem to zrobić”, „czy mamy narzędzie do”, „znajdź program do konwersji”, „czym zrobić OCR”, „jaki program do transkrypcji”."
+    },
+    {
+      "name": "search-web",
+      "tool": "SearchWeb",
+      "path": "tools/SearchWeb/SKILL.md",
+      "description": "Wyszukiwanie informacji w sieci: lista wyników z tytułem, adresem i fragmentem, kilka zapytań scalanych w jedną listę, zawężenie do domeny, wykluczenie domen, ograniczenie wieku i języka wyników, opcjonalnie treść pierwszych stron dobrana do zapytania. Używaj, gdy pada „wyszukaj w internecie”, „sprawdź w sieci”, „znajdź dokumentację”, „jaka jest aktualna wersja”, „poszukaj informacji o”."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_CODE_CLI_ASSIGNMENT",
+      "default": "cały katalog",
+      "description": "plik przydziału programów profilu",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_CATALOG",
+      "default": "katalog `catalog` obszaru programów hosta katalogu; zdalnie `$DANACO_SESSION/native/programs/catalog`",
+      "description": "katalog programów",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_EXCHANGE_DIR",
+      "default": "katalog `programs-jobs` obszaru pamięci podręcznej hosta katalogu",
+      "description": "katalog wymiany zadań zdalnych (ścieżka serwera wspólna z MCP, uzasadnienie w `PROGRAM.md`)",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_PROGRAMS_MODE",
+      "default": "według nazwy hosta",
+      "description": "`local` albo `remote`",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CORE_WORK_POOL_LIMIT_PROGRAMS",
+      "default": "16 (WORK_POOL_LIMIT)",
+      "description": "limit rdzenia dla puli `programs` (uruchomienia działające i czekające w kolejce)",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_PROGRAM_TIMEOUT_S",
+      "default": "30",
+      "description": "limit czasu `pdfinfo`, `pdftotext`, `pdftoppm`, `git status`",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_FILES_READ_IMAGE_MAX_BYTES",
+      "default": "5000000",
+      "description": "największy obraz dołączany jako podgląd",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_READ_LINE_MAX",
+      "default": "2000",
+      "description": "największa długość wiersza w wyniku (minimum 20)",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_READ_MAX_BYTES",
+      "default": "10000000",
+      "description": "największy plik czytany bez selektora",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_FILES_READ_MAX_LINES",
+      "default": "2000",
+      "description": "domyślna wartość `limit`",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_READ_PDF_DPI",
+      "default": "100",
+      "description": "rozdzielczość obrazów stron",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_FILES_READ_PDF_IMAGE_PAGES",
+      "default": "3",
+      "description": "strony PDF jako obrazy na odczyt",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_FILES_READ_PDF_MAX_PAGES",
+      "default": "20",
+      "description": "strony PDF na odczyt",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_READ_SELECT_MAX_BYTES",
+      "default": "200000000",
+      "description": "największy plik czytany z selektorem zakresu; większy jest odrzucany (`ERR too_large`) przed wczytaniem",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_SEARCH_ADAPTIVE_THRESHOLD",
+      "default": "50",
+      "description": "liczba trafień, od której wynik `content` dostaje liczniki",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_SEARCH_MAX_ENTRIES",
+      "default": "200000",
+      "description": "limit przeglądanych wpisów drzewa",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_SEARCH_MAX_FILESIZE",
+      "default": "5M",
+      "description": "największy przeszukiwany plik (`rg --max-filesize`)",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_SEARCH_MAX_ROWS",
+      "default": "50000",
+      "description": "liczba wierszy treści, po której proces `rg` jest przerywany; pierwszy wiersz wyniku dostaje notę „przerwano po limicie wierszy treści (liczniki częściowe)”, a `data.cut_short` wartość `true`",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_SEARCH_STRUCTURE_MAX_BYTES",
+      "default": "1000000",
+      "description": "największy plik analizowany dla `scope` i `enclosing`",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_SEARCH_TIMEOUT_S",
+      "default": "30",
+      "description": "limit czasu `rg` i `git ls-files`",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_FILES_STAT_MAX_PATHS",
+      "default": "200",
+      "description": "największa liczba ścieżek po rozwinięciu wzorców",
+      "source": "files/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_FILE_BYTES_MAX",
+      "default": "1048576",
+      "description": "limit rozmiaru pliku",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_IDLE_S",
+      "default": "600",
+      "description": "wygaszenie serwera po bezczynności",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_INDEX_MAX_FILES",
+      "default": "20000",
+      "description": "limit plików indeksu",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_MAX_SERVERS",
+      "default": "4",
+      "description": "limit serwerów w puli",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_RETRY_S",
+      "default": "300",
+      "description": "czas bez ponownych prób po nieudanym uruchomieniu serwera",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_SERVERS",
+      "default": "all",
+      "description": "`off` albo lista dozwolonych serwerów lub języków",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_TIMEOUT_MAX_S",
+      "default": "120",
+      "description": "górna granica `timeout_s`",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_TIMEOUT_S",
+      "default": "20",
+      "description": "domyślny limit pracy serwera",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_PROGRAMS_CARD_GATE",
+      "default": "block",
+      "description": "kontrola kart: `block`, `warn`, `off`",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_PROGRAMS_LINE_CHARS",
+      "default": "90",
+      "description": "długość opisu w wierszu wykazu",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_PROGRAMS_NEXUS_CATALOG",
+      "default": "katalog `catalog` obszaru programów hosta katalogu",
+      "description": "katalog źródłowy kopii zdalnej",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_PROGRAMS_RUN_LOGIN",
+      "default": "1",
+      "description": "`0` wyłącza powłokę logowania (`bash -c`)",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_PROGRAMS_RUN_MAX_CPU_S",
+      "default": "0",
+      "description": "limit Operatora pamięci wirtualnej (MB) i czasu CPU procesu (s) jednego uruchomienia; 0 oznacza brak limitu",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_PROGRAMS_RUN_MAX_MEM_MB",
+      "default": "0",
+      "description": "limit Operatora pamięci wirtualnej (MB) i czasu CPU procesu (s) jednego uruchomienia; 0 oznacza brak limitu",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_PROGRAMS_RUN_NICE",
+      "default": "0",
+      "description": "najmniejsze obniżenie priorytetu uruchomień (0–19)",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_PROGRAMS_RUN_PARALLEL",
+      "default": "1",
+      "description": "liczba równoległych uruchomień",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_PROGRAMS_SUBCATEGORIES_FILE",
+      "default": "data/subcategories.json",
+      "description": "plik podkategorii",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_PROGRAMS_SYNC_INTERVAL_S",
+      "default": "600",
+      "description": "odstęp odświeżeń kopii i ponowienia po błędzie",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_PROGRAMS_SYNC_RETRY_S",
+      "default": "180",
+      "description": "odstęp odświeżeń kopii i ponowienia po błędzie",
+      "source": "programs/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_ALLOWED_HOSTS",
+      "default": "pusta",
+      "description": "lista hostów dozwolonych (z poddomenami); niepusta blokuje pozostałe",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_BLOCKED_HOSTS",
+      "default": "puste",
+      "description": "hosty i sieci (`adres/prefiks`) zablokowane",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_BATCH_MAX",
+      "default": "10",
+      "description": "adresy w wywołaniu i pobrania równoległe",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_FETCH_BATCH_WORKERS",
+      "default": "4",
+      "description": "adresy w wywołaniu i pobrania równoległe",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_FETCH_CACHE_MAX_BYTES",
+      "default": "67108864",
+      "description": "termin ważności i rozmiar pamięci podręcznej pobrań",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_CACHE_TTL_S",
+      "default": "900",
+      "description": "termin ważności i rozmiar pamięci podręcznej pobrań",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_MAX_BYTES",
+      "default": "2097152",
+      "description": "największa pobierana treść po dekompresji",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_FETCH_MAX_REDIRECTS",
+      "default": "5",
+      "description": "ponowienia i przekierowania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_RETRIES",
+      "default": "1",
+      "description": "ponowienia i przekierowania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_TIMEOUT_S",
+      "default": "30",
+      "description": "limit czasu pobrania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_USER_AGENT",
+      "default": "Danaco Code CLI",
+      "description": "nazwa klienta i dodatkowy certyfikat CA",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_HOSTS_DENIED",
+      "default": "puste",
+      "description": "hosty i sieci (`adres/prefiks`) zablokowane",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_LOCAL_ALLOWED",
+      "default": "wyłączona",
+      "description": "zgoda na adresy lokalne i prywatne",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_MAX_RESPONSE_BYTES",
+      "default": "2097152",
+      "description": "największa pobierana treść po dekompresji",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_QUERY_LIMIT",
+      "default": "5",
+      "description": "akapity wybierane przez `query`",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_SEARCH_CACHE_TTL_S",
+      "default": "900",
+      "description": "termin ważności wyników wyszukiwania w sesji",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_SEARCH_DEFAULT_LIMIT",
+      "default": "8",
+      "description": "liczba wyników i długość fragmentu",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_SEARCH_ENABLED",
+      "default": "włączone",
+      "description": "włączenie i adres dostawcy wyszukiwania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_SEARCH_MAX_LIMIT",
+      "default": "10",
+      "description": "liczba wyników i długość fragmentu",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_SEARCH_MAX_SNIPPET",
+      "default": "160",
+      "description": "liczba wyników i długość fragmentu",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_SEARCH_URL",
+      "default": "https://html.duckduckgo.com/html/",
+      "description": "włączenie i adres dostawcy wyszukiwania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_TIMEOUT_S",
+      "default": "30",
+      "description": "limit czasu pobrania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_WEB_TLS_CA_FILE",
+      "default": "brak",
+      "description": "nazwa klienta i dodatkowy certyfikat CA",
+      "source": "web/README.md"
+    }
+  ]
+}

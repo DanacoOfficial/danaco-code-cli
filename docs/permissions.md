@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/permissions.md -->
+<!-- Responsibility:   Documents permissions.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Uprawnienia (src/permissions)
 Odpowiedzialność: Dokument opisuje bramkę uprawnień: tryby, reguły, ocenę żądań, klasyfikator bezpieczeństwa, tryb auto oraz interfejsy i testy sektora uprawnień.
@@ -113,7 +124,7 @@ się regułą szerszą: jest pomijany z diagnostyką.
   kolejności `user` < `project` < `local` < `flag` < `managed`. Klucze zacieśniające
   (`disableBypassPermissionsMode`, `disableAutoMode`, blokady zakresu) działają z dowolnej warstwy.
 - Tryb domyślny, od najwyższego pierwszeństwa: flaga `--permission-mode`, `managed`, `flag`,
-  zmienna `DANACO_PERMISSION_MODE_DEFAULT`, `local`, `project`, `user`, wartość `default`.
+  zmienna `DANACO_CODE_CLI_PERMISSION_MODE_DEFAULT`, `local`, `project`, `user`, wartość `default`.
 - Projekt zaufany: pliki `project` i `local` przyznają uprawnienia (reguły `allow`,
   `additionalDirectories`, tryb `acceptEdits`, `allowedMcpServers`) tylko wtedy, gdy korzeń projektu
   leży w katalogu z klucza `TRUSTED_PROJECT_ROOTS`. W pozostałych projektach z obu plików działają
@@ -143,7 +154,7 @@ się regułą szerszą: jest pomijany z diagnostyką.
     "deny": ["Read(~/.ssh/**)", "Bash(curl *)"],
     "ask": ["Bash(git push *)"],
     "defaultMode": "acceptEdits",
-    "additionalDirectories": ["/srv/shared"],
+    "additionalDirectories": ["/work/shared"],
     "disableBypassPermissionsMode": "disable",
     "blockReadsOutsideWorkingDirectories": true
   },
@@ -307,3 +318,7 @@ nie są miejscami docelowymi.
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->
