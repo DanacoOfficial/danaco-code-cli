@@ -87,7 +87,7 @@ test("imports are parsed from plain text only, resolved against the file directo
     "Inline `@inline/ignored.md` and <!-- @hidden/visible.md --> plus @with\\ space.md#section",
   ].join("\n");
   const imports = parseImports(text, "/repo/DANACO.md", "/home/u");
-  expect(imports).toEqual(["/repo/docs/guide.md", "/repo/local.md", "/users/u/user.md", "/abs/file.md", "/repo/hidden/visible.md", "/repo/with space.md"]);
+  expect(imports).toEqual(["/repo/docs/guide.md", "/repo/local.md", "/home/u/user.md", "/abs/file.md", "/repo/hidden/visible.md", "/repo/with space.md"]);
 });
 
 test("frontmatter paths become conditional globs and a universal glob means no condition", () => {
@@ -108,8 +108,8 @@ test("frontmatter paths written as a string split on commas outside braces and e
 test("loading follows the hierarchy, honours imports with depth and cycle protection and reports withheld files", async () => {
   const fs = fakeFs({
     "/managed/DANACO.md": "managed rules",
-    "/users/u/.danaco/DANACO.md": "user rules @~/extra.md",
-    "/users/u/extra.md": "user extra",
+    "/home/u/.danaco/DANACO.md": "user rules @~/extra.md",
+    "/home/u/extra.md": "user extra",
     "/repo/DANACO.md": "root @docs/a.md",
     "/repo/docs/a.md": "a imports @b.md",
     "/repo/docs/b.md": "b imports @a.md",
@@ -121,12 +121,12 @@ test("loading follows the hierarchy, honours imports with depth and cycle protec
     "/repo/pkg/image.png": "binary",
     "/repo/pkg/AGENTS.md": "agents file",
   });
-  const result = await loadInstructions({ cwd: "/repo/pkg", projectRoot: "/repo", userConfigDir: "/users/u/.danaco", managedDir: "/managed", managedContent: "policy text", homeDir: "/home/u", now: () => 5 }, config, fs);
+  const result = await loadInstructions({ cwd: "/repo/pkg", projectRoot: "/repo", userConfigDir: "/home/u/.danaco", managedDir: "/managed", managedContent: "policy text", homeDir: "/home/u", now: () => 5 }, config, fs);
   expect(result.loaded.map((file) => file.path)).toEqual([
     "/managed/DANACO.md",
     "<managed-settings>",
-    "/users/u/.danaco/DANACO.md",
-    "/users/u/extra.md",
+    "/home/u/.danaco/DANACO.md",
+    "/home/u/extra.md",
     "/repo/DANACO.md",
     "/repo/docs/a.md",
     "/repo/docs/b.md",
@@ -283,7 +283,7 @@ test("a nested reminder is cut at the last line end before the limit, except for
 });
 
 test("the default auto memory directory is keyed by the project root under the configuration directory", () => {
-  expect(autoMemoryDirectory(config, "/home/u", "/work/my.repo")).toBe("/users/u/projects/-work-my-repo/memory");
+  expect(autoMemoryDirectory(config, "/home/u", "/work/my.repo")).toBe("/home/u/projects/-work-my-repo/memory");
   expect(autoMemoryDirectory(resolveMemoryConfig({ DANACO_CODE_CLI_MEMORY_DIR: "/data/mem" }), "/home/u", "/work")).toBe("/data/mem");
 });
 

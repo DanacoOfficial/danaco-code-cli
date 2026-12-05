@@ -127,7 +127,7 @@ test("registryMcp and toInitPlugin expose plugin servers and init rows", () => {
 
 test("substituteTokens replaces known tokens and keeps unknown ones", () => {
   const vars = { pluginRoot: "/root", projectDir: "/proj" };
-  expect(substituteTokens("${DANACO_PLUGIN_ROOT}/a", vars)).toBe("/admin/a");
+  expect(substituteTokens("${DANACO_PLUGIN_ROOT}/a", vars)).toBe("/root/a");
   expect(substituteTokens("${CLAUDE_PROJECT_DIR}/b", vars)).toBe("/proj/b");
   expect(substituteTokens("${UNKNOWN}", vars)).toBe("${UNKNOWN}");
   expect(substituteTokens("${constructor}/${toString}", vars)).toBe("${constructor}/${toString}");

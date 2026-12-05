@@ -59,7 +59,7 @@ describe("shellOperands", () => {
 
 describe("shellBase and anchorPath", () => {
   test("the command directory is the first non-empty text field from the list", () => {
-    expect(shellBase({ command: "ls", cwd: " /work/data " }, ["cwd"])).toBe("/work/data");
+    expect(shellBase({ command: "ls", cwd: " /srv/data " }, ["cwd"])).toBe("/srv/data");
     expect(shellBase({ cwd: "", workdir: "/b" }, ["cwd", "workdir"])).toBe("/b");
     expect(shellBase({ cwd: 5 }, ["cwd"])).toBeUndefined();
     expect(shellBase({ cwd: "/a" }, [])).toBeUndefined();
@@ -68,8 +68,8 @@ describe("shellBase and anchorPath", () => {
   });
 
   test("a relative path is joined to the base with one separator", () => {
-    expect(anchorPath("a/b", "/srv")).toBe("/work/a/b");
-    expect(anchorPath("a", "/work/")).toBe("/work/a");
+    expect(anchorPath("a/b", "/srv")).toBe("/srv/a/b");
+    expect(anchorPath("a", "/srv/")).toBe("/srv/a");
     expect(anchorPath("/a", "/srv")).toBe("/a");
     expect(anchorPath("~/a", "/srv")).toBe("~/a");
     expect(anchorPath("a", undefined)).toBe("a");

@@ -127,13 +127,13 @@ describe("fileApprovalStore with a non-object file", () => {
 
 describe("path helpers", () => {
   test("expandHome replaces a leading tilde only", () => {
-    expect(expandHome("~/x", "/home/u")).toBe("/users/u/x");
+    expect(expandHome("~/x", "/home/u")).toBe("/home/u/x");
     expect(expandHome("~", "/home/u")).toBe("/home/u");
     expect(expandHome("/abs/~", "/home/u")).toBe("/abs/~");
   });
 
   test("approvalStorePath expands the configured default", () => {
-    expect(approvalStorePath({}, "/home/u")).toBe("/users/u/.config/danaco-code/mcp-approvals.json");
+    expect(approvalStorePath({}, "/home/u")).toBe("/home/u/.config/danaco-code/mcp-approvals.json");
     expect(approvalStorePath({ DANACO_CODE_CLI_PROGRAMS_APPROVALS_STORE: "/x/a.json" }, "/home/u")).toBe("/x/a.json");
   });
 });

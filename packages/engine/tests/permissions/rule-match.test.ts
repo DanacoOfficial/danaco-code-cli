@@ -34,7 +34,7 @@ import type {
   SubjectPath,
 } from "@danaco-code-cli/engine/permissions/types.ts";
 
-const CWD = "/users/u/proj";
+const CWD = "/home/u/proj";
 const HOME = "/home/u";
 
 const environment: MatchEnvironment = {
@@ -238,7 +238,7 @@ test("a path specifier is anchored at the file system root, home, settings root 
   expect(matchPathSpecifier("docs/**", `${CWD}/docs/a.md`, "/repo", environment)).toBe(true);
   expect(matchPathSpecifier("./docs/**", `${CWD}/docs/a.md`, undefined, environment)).toBe(true);
   expect(matchPathSpecifier("*.env", `${CWD}/config/prod.env`, undefined, environment)).toBe(true);
-  expect(matchPathSpecifier("*.env", "/work/prod.env", undefined, environment)).toBe(false);
+  expect(matchPathSpecifier("*.env", "/srv/prod.env", undefined, environment)).toBe(false);
 });
 
 test("a path specifier does not reach a sibling directory or escape through parent segments", () => {
