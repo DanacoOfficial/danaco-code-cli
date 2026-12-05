@@ -26,7 +26,12 @@ while read -r _ local_sha remote_ref remote_sha; do
     continue
   fi
   if [ "$remote_sha" = "$zero" ]; then
-    range="$local_sha"
+    # Nowa gałąź: skan obejmuje wyłącznie jej własne rewizje względem origin/main, a nie całą historię.
+    if git rev-parse --verify --quiet origin/main >/dev/null; then
+      range="origin/main..$local_sha"
+    else
+      range="$local_sha"
+    fi
   else
     range="$remote_sha..$local_sha"
   fi
