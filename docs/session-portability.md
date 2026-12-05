@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/session-portability.md -->
+<!-- Responsibility:   Documents session-portability.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Przenośność sesji między hostami i systemami operacyjnymi
 Odpowiedzialność: Dokument opisuje wyznaczanie katalogu sesji per system, stabilny identyfikator komputera, zasady oceny blokady sesji oraz kod błędu otwarcia sesji zajętej.
@@ -26,26 +37,26 @@ jest podkatalogiem `sessions` katalogu danych produktu właściwego dla systemu 
 
 Reguły wyboru, od najwyższego pierwszeństwa:
 
-1. `DANACO_ENGINE_SESSIONS_ROOT` — jawny katalog sesji.
+1. `DANACO_CODE_CLI_ENGINE_SESSIONS_ROOT` — jawny katalog sesji.
 2. Katalog `$HOME/.danaco/sessions` z wcześniejszego układu, gdy istnieje, a katalog z tabeli nie
    istnieje; takie sesje pozostają używane.
 3. Katalog z tabeli.
 
-Zmienne `DANACO_DATA_ROOT` i `DANACO_PRODUCT_DIRECTORY` zmieniają katalog danych produktu (zob.
+Zmienne `DANACO_CODE_CLI_DATA_ROOT` i `DANACO_CODE_CLI_PRODUCT_DIRECTORY` zmieniają katalog danych produktu (zob.
 `installation.md`).
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_ENGINE_SESSIONS_ROOT` | `<katalog danych produktu>/sessions` | katalog sesji |
-| `DANACO_ENGINE_SESSION_DIR` | brak | katalog danych nowej sesji; `<katalog sesji>/<id>` jest wtedy dowiązaniem; pomijany przy wznowieniu, rozwidleniu i `/clear` |
-| `DANACO_ENGINE_TRANSCRIPT_FILE` | `transcript.jsonl` | nazwa pliku transkryptu |
+| `DANACO_CODE_CLI_ENGINE_SESSIONS_ROOT` | `<katalog danych produktu>/sessions` | katalog sesji |
+| `DANACO_CODE_CLI_ENGINE_SESSION_DIR` | brak | katalog danych nowej sesji; `<katalog sesji>/<id>` jest wtedy dowiązaniem; pomijany przy wznowieniu, rozwidleniu i `/clear` |
+| `DANACO_CODE_CLI_ENGINE_TRANSCRIPT_FILE` | `transcript.jsonl` | nazwa pliku transkryptu |
 
 ## 2. Identyfikator komputera
 
 Komputer jest rozpoznawany stabilnym identyfikatorem niezależnym od nazwy hosta. Identyfikator ma od 8
 do 128 znaków spośród liter, cyfr, kropki, podkreślenia i myślnika. Kolejność ustalania:
 
-1. zmienna `DANACO_MACHINE_ID`, jeżeli ma poprawny kształt;
+1. zmienna `DANACO_CODE_CLI_MACHINE_ID`, jeżeli ma poprawny kształt;
 2. plik `machine-id` w katalogu danych produktu; przy pierwszym użyciu jest tworzony z losowej wartości
    (prawa `0600`, katalog `0700`) i od tej chwili pozostaje niezmienny, także po zmianie nazwy hosta,
    w kontenerze i na świeżym komputerze; dwa procesy startujące równocześnie uzgadniają jedną wartość;
@@ -56,7 +67,7 @@ do 128 znaków spośród liter, cyfr, kropki, podkreślenia i myślnika. Kolejno
 Przykłady:
 
 ```
-export DANACO_MACHINE_ID=stanowisko-prace-01
+export DANACO_CODE_CLI_MACHINE_ID=stanowisko-prace-01
 cat "$XDG_DATA_HOME/danaco-code/machine-id"
 ```
 
@@ -105,3 +116,7 @@ Komunikaty i zachowanie przy braku sesji albo sesji z innego katalogu opisuje do
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

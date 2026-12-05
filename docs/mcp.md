@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/mcp.md -->
+<!-- Responsibility:   Documents mcp.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Serwery MCP (src/programs)
 Odpowiedzialność: Dokument opisuje połączenie Danaco Code CLI z serwerami MCP, transporty, rejestrację narzędzi i udostępniane zdolności protokołu.
@@ -23,7 +34,7 @@ Transport wybiera funkcja `buildTransport` na podstawie pola `kind` specyfikacji
 - **ws** — moduł `transport-ws.ts` oparty na protokole WebSocket.
 - **sse-ide oraz ws-ide** — moduł `transport-ide.ts`, warianty przeznaczone do integracji ze środowiskiem IDE.
 - **sdk** — moduł `transport-sdk.ts`, serwer działający w tym samym procesie przez `InProcessRegistry`, bez użycia sieci.
-- **proxy** — moduł `proxy.ts`, abstrakcja łącznika bez zakodowanych na stałe adresów dostawcy; adres pochodzi ze zmiennej `DANACO_PROGRAMS_PROXY_URL` i opakowuje wewnętrzny transport http.
+- **proxy** — moduł `proxy.ts`, abstrakcja łącznika bez zakodowanych na stałe adresów dostawcy; adres pochodzi ze zmiennej `DANACO_CODE_CLI_PROGRAMS_PROXY_URL` i opakowuje wewnętrzny transport http.
 
 Całe wejście i wyjście sieciowe przechodzi przez `NetworkPort` dostarczony jako zależność (`fetch` oraz `WebSocket`), dzięki czemu testy nie zależą od działającego serwera.
 
@@ -31,8 +42,8 @@ Całe wejście i wyjście sieciowe przechodzi przez `NetworkPort` dostarczony ja
 
 Dwa źródła specyfikacji scala funkcja `collectSpecs`:
 
-1. Pojedynczy plik wskazany zmienną `DANACO_PROGRAMS_CONFIG` (sekcja `mcpServers`, wpisy stdio). Odczyt jest odporny: uszkodzony JSON trafia do `failures` pod kluczem ścieżki i nie zatrzymuje pozostałych wpisów, a brak pliku jest pomijany bez błędu.
-2. Projektowy plik `.mcp.json` w katalogu roboczym (`config-discovery.ts`), o nazwie wskazanej zmienną `DANACO_PROGRAMS_PROJECT_CONFIG_NAME` (domyślnie `.mcp.json`). Uszkodzony plik zapisuje błąd i ładuje pozostałą część.
+1. Pojedynczy plik wskazany zmienną `DANACO_CODE_CLI_PROGRAMS_CONFIG` (sekcja `mcpServers`, wpisy stdio). Odczyt jest odporny: uszkodzony JSON trafia do `failures` pod kluczem ścieżki i nie zatrzymuje pozostałych wpisów, a brak pliku jest pomijany bez błędu.
+2. Projektowy plik `.mcp.json` w katalogu roboczym (`config-discovery.ts`), o nazwie wskazanej zmienną `DANACO_CODE_CLI_PROGRAMS_PROJECT_CONFIG_NAME` (domyślnie `.mcp.json`). Uszkodzony plik zapisuje błąd i ładuje pozostałą część.
 
 Serwery pochodzące z pluginów dołączają jako `pluginServers`, co łączy się z opisem w `docs/plugins.md`.
 
@@ -40,16 +51,16 @@ Serwery pochodzące z pluginów dołączają jako `pluginServers`, co łączy si
 
 Zakresy user, project oraz local (`scopes.ts`) rozstrzygają, które serwery są włączone:
 
-- `DANACO_PROGRAMS_ENABLED_JSON_SERVERS` oraz `DANACO_PROGRAMS_DISABLED_JSON_SERVERS` to listy włączeń i wyłączeń serwerów z plików projektu.
-- `DANACO_PROGRAMS_ENABLE_ALL_PROJECT` wyraża zgodę hurtową na serwery projektu.
-- Serwer projektu bez zatwierdzenia pozostaje w stanie `pending` i nie ładuje się bez zgody; magazyn zgód wskazuje zmienna `DANACO_PROGRAMS_APPROVALS_STORE`.
+- `DANACO_CODE_CLI_PROGRAMS_ENABLED_JSON_SERVERS` oraz `DANACO_CODE_CLI_PROGRAMS_DISABLED_JSON_SERVERS` to listy włączeń i wyłączeń serwerów z plików projektu.
+- `DANACO_CODE_CLI_PROGRAMS_ENABLE_ALL_PROJECT` wyraża zgodę hurtową na serwery projektu.
+- Serwer projektu bez zatwierdzenia pozostaje w stanie `pending` i nie ładuje się bez zgody; magazyn zgód wskazuje zmienna `DANACO_CODE_CLI_PROGRAMS_APPROVALS_STORE`.
 
 ## Polityka serwerów
 
 Moduł `policy.ts` rozstrzyga przy wątpliwości na niekorzyść serwera:
 
-- `DANACO_PROGRAMS_DENIED_SERVERS` to lista zabroniona, która ma pierwszeństwo przed każdą inną regułą.
-- `DANACO_PROGRAMS_ALLOWED_SERVERS`, gdy jest niepusta, powoduje zablokowanie serwera spoza listy.
+- `DANACO_CODE_CLI_PROGRAMS_DENIED_SERVERS` to lista zabroniona, która ma pierwszeństwo przed każdą inną regułą.
+- `DANACO_CODE_CLI_PROGRAMS_ALLOWED_SERVERS`, gdy jest niepusta, powoduje zablokowanie serwera spoza listy.
 - Serwer projektu bez zatwierdzenia pozostaje w stanie `pending`.
 
 ## Zdolności protokołu
@@ -68,9 +79,9 @@ Rejestracja zdolności `elicitation` oraz `sampling` następuje przed operacją 
 
 Moduł `limits.ts` buduje `TransportLimits`:
 
-- `DANACO_PROGRAMS_CONNECT_TIMEOUT_MS` — limit połączenia (domyślnie `30000`).
-- `DANACO_PROGRAMS_CALL_TIMEOUT_MS` — limit wywołania. Przy braku wartości dodatniej obowiązuje skończony domyślny limit `60000 ms` (odpowiednik `MCP_TOOL_TIMEOUT`), aby milczący serwer nie zawiesił wywołania ani łączenia bez końca.
-- `DANACO_PROGRAMS_MAX_OUTPUT_TOKENS` — górny rozmiar wyniku (odpowiednik `MAX_MCP_OUTPUT_TOKENS`); wynik przekraczający limit zwraca błąd `too_large`.
+- `DANACO_CODE_CLI_PROGRAMS_CONNECT_TIMEOUT_MS` — limit połączenia (domyślnie `30000`).
+- `DANACO_CODE_CLI_PROGRAMS_CALL_TIMEOUT_MS` — limit wywołania. Przy braku wartości dodatniej obowiązuje skończony domyślny limit `60000 ms` (odpowiednik `MCP_TOOL_TIMEOUT`), aby milczący serwer nie zawiesił wywołania ani łączenia bez końca.
+- `DANACO_CODE_CLI_PROGRAMS_MAX_OUTPUT_TOKENS` — górny rozmiar wyniku (odpowiednik `MAX_MCP_OUTPUT_TOKENS`); wynik przekraczający limit zwraca błąd `too_large`.
 
 ## Zarządzanie z poziomu CLI
 
@@ -80,7 +91,7 @@ Moduł `cli.ts` (`runMcpCommand`) obsługuje podkomendę `mcp <sub>`, wpiętą w
 - `mcp remove` usuwa serwer.
 - `mcp list` oraz `mcp get` wypisują serwery oraz szczegóły wybranego serwera.
 - `mcp reset-project-choices` kasuje zapamiętane zatwierdzenia serwerów projektu.
-- `mcp serve` uruchamia serwer MCP po standardowym wejściu i wyjściu nad rejestrem narzędzi wbudowanych Code CLI (`runMcpCommandAsync`, pętla `serveLines`, środowisko z modułu `serve-runtime.ts`). Standardowe wyjście niesie wyłącznie ramki protokołu rozdzielone znakiem nowego wiersza, a podsumowanie trafia na wyjście błędów. Narzędzia natywne odpowiadają dopiero po doręczeniu wyniku. Serwer sprawdza zgodę na skutek uboczny przed każdym wywołaniem: domyślnie dopuszczony jest wyłącznie odczyt (`read`), lista pochodzi ze zmiennej `DANACO_PROGRAMS_SERVE_ALLOW` (wartości `read`, `write`, `exec`, `network`, oddzielone przecinkami; `none` wyłącza wszystkie skutki), a flaga `--allow` ma pierwszeństwo przed zmienną. Wywołanie narzędzia ze skutkiem spoza listy kończy się wynikiem z `isError`, a pytanie do operatora nie jest możliwe.
+- `mcp serve` uruchamia serwer MCP po standardowym wejściu i wyjściu nad rejestrem narzędzi wbudowanych Code CLI (`runMcpCommandAsync`, pętla `serveLines`, środowisko z modułu `serve-runtime.ts`). Standardowe wyjście niesie wyłącznie ramki protokołu rozdzielone znakiem nowego wiersza, a podsumowanie trafia na wyjście błędów. Narzędzia natywne odpowiadają dopiero po doręczeniu wyniku. Serwer sprawdza zgodę na skutek uboczny przed każdym wywołaniem: domyślnie dopuszczony jest wyłącznie odczyt (`read`), lista pochodzi ze zmiennej `DANACO_CODE_CLI_PROGRAMS_SERVE_ALLOW` (wartości `read`, `write`, `exec`, `network`, oddzielone przecinkami; `none` wyłącza wszystkie skutki), a flaga `--allow` ma pierwszeństwo przed zmienną. Wywołanie narzędzia ze skutkiem spoza listy kończy się wynikiem z `isError`, a pytanie do operatora nie jest możliwe.
 
 ## Polecenie `/mcp`
 
@@ -88,7 +99,7 @@ Funkcja `describeMcpServer` (`resources.ts`) prezentuje każdy serwer, jego stan
 
 ## OAuth do serwerów MCP
 
-Moduł `oauth.ts` realizuje logowanie OAuth: kod autoryzacji z PKCE przez port zwrotny, wymianę oraz odświeżanie tokenu, magazyn w pliku z prawami `0600`, a także redakcję sekretów w logach i podglądzie. Odpowiednie klucze to `DANACO_PROGRAMS_OAUTH_CALLBACK_PORT`, `DANACO_PROGRAMS_OAUTH_CLIENT_METADATA_URL`, `DANACO_PROGRAMS_OAUTH_CLIENT_SECRET` oraz `DANACO_PROGRAMS_OAUTH_TOKEN_STORE`.
+Moduł `oauth.ts` realizuje logowanie OAuth: kod autoryzacji z PKCE przez port zwrotny, wymianę oraz odświeżanie tokenu, magazyn w pliku z prawami `0600`, a także redakcję sekretów w logach i podglądzie. Odpowiednie klucze to `DANACO_CODE_CLI_PROGRAMS_OAUTH_CALLBACK_PORT`, `DANACO_CODE_CLI_PROGRAMS_OAUTH_CLIENT_METADATA_URL`, `DANACO_CODE_CLI_PROGRAMS_OAUTH_CLIENT_SECRET` oraz `DANACO_CODE_CLI_PROGRAMS_OAUTH_TOKEN_STORE`.
 
 Status częściowy: moduł jest kompletny i objęty testami, lecz ścieżka łączenia nie dołącza jeszcze nagłówka `Authorization: Bearer`. Wpięcie wymaga metadanych OAuth dla serwera oraz wyzwolenia autoryzacji; brak wpięcia nie daje żadnemu serwerowi cichego dostępu.
 
@@ -103,7 +114,7 @@ Moduł `registry-tools.ts` operuje na danych połączeń:
 
 ## Serwery wbudowane
 
-Moduł `builtin-servers.ts` eksportuje deskryptory serwerów wbudowanych (`browser`, `chrome`) bez zakodowanej na stałe zależności od dostawcy; odpowiada za nie klucz `DANACO_PROGRAMS_BUILTIN_SERVERS`. Status częściowy: deskryptory są obecne i objęte testami, lecz ścieżka łączenia ich jeszcze nie rejestruje.
+Moduł `builtin-servers.ts` eksportuje deskryptory serwerów wbudowanych (`browser`, `chrome`) bez zakodowanej na stałe zależności od dostawcy; odpowiada za nie klucz `DANACO_CODE_CLI_PROGRAMS_BUILTIN_SERVERS`. Status częściowy: deskryptory są obecne i objęte testami, lecz ścieżka łączenia ich jeszcze nie rejestruje.
 
 ## Programy Danaco przez wbudowane połączenie MCP
 
@@ -117,11 +128,11 @@ Po połączeniu model widzi narzędzia serwera pod nazwami `mcp__Danaco__<narzę
 
 Punkt dostępu MCP nie ma własnej zmiennej: powstaje z adresu interfejsu danaco-code jako `<adres>/v1/code/mcp` (transport Streamable HTTP), a punkt przekazywania plików jako `<adres>/v1/code/files`. Adres opisuje dokument `docs/api-address.md`.
 
-Wbudowane połączenie podlega polityce serwerów: nazwa `Danaco` na liście `DANACO_PROGRAMS_DENIED_SERVERS` wyłącza je, a niepusta lista `DANACO_PROGRAMS_ALLOWED_SERVERS` bez tej nazwy również. Wpis serwera o nazwie `Danaco` w konfiguracji ma pierwszeństwo przed połączeniem wbudowanym.
+Wbudowane połączenie podlega polityce serwerów: nazwa `Danaco` na liście `DANACO_CODE_CLI_PROGRAMS_DENIED_SERVERS` wyłącza je, a niepusta lista `DANACO_CODE_CLI_PROGRAMS_ALLOWED_SERVERS` bez tej nazwy również. Wpis serwera o nazwie `Danaco` w konfiguracji ma pierwszeństwo przed połączeniem wbudowanym.
 
 ### Uwierzytelnienie
 
-Połączenie używa tego samego poświadczenia użytkownika Danaco co żądania modeli: tokenu logowania (`danaco-code login`), klucza dostępu ze zmiennej `DANACO_ACCESS_KEY`, z pliku `DANACO_ACCESS_KEY_FILE` albo z magazynu (`danaco-code access-key set`). Użytkownik nie loguje się osobno do programów Danaco. Poświadczenie jest odczytywane przy każdym żądaniu, dzięki czemu token logowania jest odnawiany przed wygaśnięciem. Odpowiedź o kodzie 401 unieważnia poświadczenie i powoduje jedno ponowienie żądania, jeśli poświadczenie zmieniło wartość. Opis logowania zawiera dokument `docs/login.md`.
+Połączenie używa tego samego poświadczenia użytkownika Danaco co żądania modeli: tokenu logowania (`danaco-code login`), klucza dostępu ze zmiennej `DANACO_CODE_CLI_ACCESS_KEY`, z pliku `DANACO_CODE_CLI_ACCESS_KEY_FILE` albo z magazynu (`danaco-code access-key set`). Użytkownik nie loguje się osobno do programów Danaco. Poświadczenie jest odczytywane przy każdym żądaniu, dzięki czemu token logowania jest odnawiany przed wygaśnięciem. Odpowiedź o kodzie 401 unieważnia poświadczenie i powoduje jedno ponowienie żądania, jeśli poświadczenie zmieniło wartość. Opis logowania zawiera dokument `docs/login.md`.
 
 Brak poświadczenia kończy się komunikatem z poleceniem logowania, a połączenie z serwerem Danaco jest wtedy oznaczone jako nieudane. Odrzucenie poświadczenia jest zgłaszane z poleceniem `danaco-code status`. Żaden z tych stanów nie blokuje uruchomienia sesji.
 
@@ -135,11 +146,11 @@ Serwer MCP Danaco przyjmuje w narzędziu `ProgramsRun` wyłącznie ścieżki na 
 4. odczyt wykazu wyników (`GET /v1/code/files/transfers/<id>/results`) i pobranie każdego pliku (`GET /v1/code/files/transfers/<id>/results/<ścieżka>`) do katalogu wyników na maszynie użytkownika; ścieżka wychodząca poza ten katalog jest odrzucana;
 5. zamknięcie transferu (`DELETE /v1/code/files/transfers/<id>`).
 
-W odpowiedzi ścieżki serwera są zamieniane na ścieżki lokalne. Bez wskazanego katalogu wyników pliki trafiają do `program-results/<data-godzina>` w katalogu roboczym (katalog bazowy zmienia `DANACO_PROGRAMS_RESULTS_DIR`). Każde żądanie przekazywania plików niesie to samo poświadczenie co połączenie MCP. Narzędzie ma skutki uboczne typu `exec`, więc przekazanie plików użytkownika podlega bramce uprawnień. Przekazywanie plików obejmuje wyłącznie `ProgramsRun`; pozostałe narzędzia serwera, w tym `Vm*`, przyjmują ścieżki bez zmian.
+W odpowiedzi ścieżki serwera są zamieniane na ścieżki lokalne. Bez wskazanego katalogu wyników pliki trafiają do `program-results/<data-godzina>` w katalogu roboczym (katalog bazowy zmienia `DANACO_CODE_CLI_PROGRAMS_RESULTS_DIR`). Każde żądanie przekazywania plików niesie to samo poświadczenie co połączenie MCP. Narzędzie ma skutki uboczne typu `exec`, więc przekazanie plików użytkownika podlega bramce uprawnień. Przekazywanie plików obejmuje wyłącznie `ProgramsRun`; pozostałe narzędzia serwera, w tym `Vm*`, przyjmują ścieżki bez zmian.
 
 ### Narzędzia natywne Programs*
 
-Narzędzia natywne grupy programów katalogu (`ProgramsRun`, `ProgramsCatalog`, `SearchPrograms` i pozostałe) obsługują wyłącznie katalog programów na maszynie użytkownika, który użytkownik wskazuje jawnie zmienną `DANACO_PROGRAMS_ROOT` (albo `DANACO_CATALOG`). Narzędzia są pokazywane modelowi tylko wtedy, gdy rejestr programów leży w tym katalogu; nie łączą się z żadnym zdalnym serwerem. W pozostałych przypadkach narzędzia natywne nie są rejestrowane, a model korzysta z programów Danaco przez połączenie MCP.
+Narzędzia natywne grupy programów katalogu (`ProgramsRun`, `ProgramsCatalog`, `SearchPrograms` i pozostałe) obsługują wyłącznie katalog programów na maszynie użytkownika, który użytkownik wskazuje jawnie zmienną `DANACO_CODE_CLI_PROGRAMS_ROOT` (albo `DANACO_CATALOG`). Narzędzia są pokazywane modelowi tylko wtedy, gdy rejestr programów leży w tym katalogu; nie łączą się z żadnym zdalnym serwerem. W pozostałych przypadkach narzędzia natywne nie są rejestrowane, a model korzysta z programów Danaco przez połączenie MCP.
 
 ### Stan „do dokończenia”
 
@@ -166,3 +177,7 @@ Serwer MCP po stronie API (`mcp_toolset`, Managed Agents) nie stanowi funkcji kl
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

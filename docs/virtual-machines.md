@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/virtual-machines.md -->
+<!-- Responsibility:   Documents virtual-machines.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Maszyny wirtualne lokalne i migawki
 Odpowiedzialność: Dokument opisuje maszyny wirtualne programu vm w formie lokalnej: wybór formy, wymagania hosta, akcelerację, konfigurację puli, katalog wzorców, migawki maszyn oraz kody wyjścia.
@@ -30,7 +41,7 @@ Każde środowisko działa w dwóch współistniejących formach, wybieranych dl
 
 Formę wybiera pole `form` wywołania (`local` albo `cloud`; inna wartość kończy się błędem
 `invalid_argument`). Bez pola obowiązuje forma zapisana w rejestrze sesji dla danej maszyny, a w jego
-braku zmienna `DANACO_TOOLS_VM_FORM_DEFAULT` (domyślnie `auto`: forma `local`, gdy host ma zdolność
+braku zmienna `DANACO_CODE_CLI_TOOLS_VM_FORM_DEFAULT` (domyślnie `auto`: forma `local`, gdy host ma zdolność
 do jej obsługi, w przeciwnym razie `cloud`). Ta sama maszyna nie może działać jednocześnie w obu
 formach; próba startu w drugiej formie kończy się odmową `ERR form_conflict`.
 
@@ -43,18 +54,18 @@ VmLinuxStop form="local" vm_session="build"
 ```
 
 Sesje maszyn są rejestrowane w pliku `$DANACO_SESSION/native/vm/sessions.json`. Łączna liczba sesji
-maszyn jednej sesji Code CLI nie przekracza `DANACO_TOOLS_VM_MAX_SESSIONS` (domyślnie `4`).
+maszyn jednej sesji Code CLI nie przekracza `DANACO_CODE_CLI_TOOLS_VM_MAX_SESSIONS` (domyślnie `4`).
 
 ## 2. Wymagania hosta formy lokalnej
 
 Forma lokalna wymaga środowiska kontenerów (`docker` albo `podman`), akceleracji sprzętowej
 (zalecanej, nie wymaganej) i katalogu wzorców. Gdy host nie spełnia wymagań, operacja kończy się
-kodem wyjścia `69` (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), a komunikat wymienia powody niedostępności.
+kodem wyjścia `69` (`DANACO_CODE_CLI_TOOLS_VM_UNAVAILABLE_CODE`), a komunikat wymienia powody niedostępności.
 Narzędzia `Vm<Pula>Info` oraz `VmCatalog` nie odmawiają: podają stan obu form.
 
 ### 2.1. Akceleracja
 
-| Wartość `DANACO_VM_LOCAL_ACCEL` | Znaczenie |
+| Wartość `DANACO_CODE_CLI_VM_LOCAL_ACCEL` | Znaczenie |
 |---|---|
 | `auto` (domyślna) | `kvm` w systemie Linux, `hvf` w systemie macOS, `whpx` w systemie Windows, w pozostałych `tcg` |
 | `kvm`, `hvf`, `whpx` | wymuszenie mechanizmu sprzętowego |
@@ -62,11 +73,11 @@ Narzędzia `Vm<Pula>Info` oraz `VmCatalog` nie odmawiają: podają stan obu form
 
 Brak akceleracji sprzętowej nie blokuje maszyny: Code CLI wypisuje ostrzeżenie i używa emulacji
 programowej `tcg`, która jest wolniejsza. Akceleracja inna niż `kvm` nie jest dostępna wewnątrz
-kontenera. Urządzenie `kvm` wskazuje `DANACO_VM_LOCAL_KVM_DEVICE` (domyślnie `/dev/kvm`).
+kontenera. Urządzenie `kvm` wskazuje `DANACO_CODE_CLI_VM_LOCAL_KVM_DEVICE` (domyślnie `/dev/kvm`).
 
 ## 3. Konfiguracja puli lokalnej
 
-Zmienne mają przedrostek `DANACO_VM_LOCAL_`. Wartość pusta albo nieczytelna daje wartość domyślną.
+Zmienne mają przedrostek `DANACO_CODE_CLI_VM_LOCAL_`. Wartość pusta albo nieczytelna daje wartość domyślną.
 Przełączniki przyjmują `1`, `true`, `on`, `yes`, `tak` albo `0`, `false`, `off`, `no`, `nie`.
 
 | Zmienna (po przedrostku) | Wartość domyślna | Znaczenie |
@@ -96,27 +107,27 @@ Przełączniki przyjmują `1`, `true`, `on`, `yes`, `tak` albo `0`, `false`, `of
 | `DOWNLOAD_MAX_PATHS` | `50` | limit liczby ścieżek jednego pobrania |
 | `ERROR_CODE` | `1` | kod wyjścia odmowy stosu |
 
-Zmienne wspólne obu form: `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`), `DANACO_TOOLS_VM_MAX_SESSIONS`
-(`4`), `DANACO_TOOLS_VM_START_QUEUE_S` (`21600`), `DANACO_TOOLS_VM_START_TIMEOUT_S` (`300`),
-`DANACO_TOOLS_VM_EXEC_TIMEOUT_DEFAULT_S` (`1800`), `DANACO_TOOLS_VM_EXEC_TIMEOUT_MAX_S` (`7200`),
-`DANACO_TOOLS_VM_UNAVAILABLE_CODE` (`69`), `DANACO_TOOLS_VM_TIMEOUT_CODE` (`124`).
+Zmienne wspólne obu form: `DANACO_CODE_CLI_TOOLS_VM_FORM_DEFAULT` (`auto`), `DANACO_CODE_CLI_TOOLS_VM_MAX_SESSIONS`
+(`4`), `DANACO_CODE_CLI_TOOLS_VM_START_QUEUE_S` (`21600`), `DANACO_CODE_CLI_TOOLS_VM_START_TIMEOUT_S` (`300`),
+`DANACO_CODE_CLI_TOOLS_VM_EXEC_TIMEOUT_DEFAULT_S` (`1800`), `DANACO_CODE_CLI_TOOLS_VM_EXEC_TIMEOUT_MAX_S` (`7200`),
+`DANACO_CODE_CLI_TOOLS_VM_UNAVAILABLE_CODE` (`69`), `DANACO_CODE_CLI_TOOLS_VM_TIMEOUT_CODE` (`124`).
 
 Przykład:
 
 ```
-export DANACO_VM_LOCAL_RUNTIME=podman
-export DANACO_VM_LOCAL_SLOTS=1
-export DANACO_VM_LOCAL_ACCEL=tcg
+export DANACO_CODE_CLI_VM_LOCAL_RUNTIME=podman
+export DANACO_CODE_CLI_VM_LOCAL_SLOTS=1
+export DANACO_CODE_CLI_VM_LOCAL_ACCEL=tcg
 ```
 
 ## 4. Katalog wzorców
 
 Katalog wzorców zawiera wykaz pul `vms.json` oraz skille maszyn. Code CLI szuka go w kolejności:
-`DANACO_VM_LOCAL_CATALOG_DIR`, katalog `catalog` obok programu, katalog danych użytkownika
+`DANACO_CODE_CLI_VM_LOCAL_CATALOG_DIR`, katalog `catalog` obok programu, katalog danych użytkownika
 (`$XDG_DATA_HOME/danaco-code/catalog`, a bez `XDG_DATA_HOME` `$HOME/.local/share/danaco-code/catalog`).
 Katalog można zasilić dwoma transportami, wymagającymi zgody na dostęp do sieci:
 
-| Zmienna (po przedrostku `DANACO_VM_LOCAL_`) | Wartość domyślna | Znaczenie |
+| Zmienna (po przedrostku `DANACO_CODE_CLI_VM_LOCAL_`) | Wartość domyślna | Znaczenie |
 |---|---|---|
 | `CATALOG_DIR` | pusta | jawny katalog wzorców |
 | `CATALOG_URL` | pusta | adres HTTPS katalogu; transport bez SSH, ma pierwszeństwo przed `rsync`; pusty go wyłącza |
@@ -163,7 +174,7 @@ Ograniczenia stanu bieżącego:
 | `lista migawek: …` | odczyt listy zakończył się błędem programu |
 | `zatrzymanie maszyny`, `ponowne uruchomienie maszyny` | błąd środowiska kontenerów w kroku operacji |
 
-Błędy stosu maszyn kończą się kodem wyjścia `1` (`DANACO_VM_LOCAL_ERROR_CODE`).
+Błędy stosu maszyn kończą się kodem wyjścia `1` (`DANACO_CODE_CLI_VM_LOCAL_ERROR_CODE`).
 
 ## 6. Kody wyjścia narzędzi
 
@@ -171,8 +182,8 @@ Błędy stosu maszyn kończą się kodem wyjścia `1` (`DANACO_VM_LOCAL_ERROR_CO
 |---|---|
 | `0` | operacja udana |
 | kod polecenia | `Exec`: polecenie zakończone kodem różnym od 0 (wiersz `EXIT <kod> <czas>`) |
-| `69` | forma niedostępna na hoście (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`) |
-| `124` | upłynął limit operacji albo polecenia (`DANACO_TOOLS_VM_TIMEOUT_CODE`) |
+| `69` | forma niedostępna na hoście (`DANACO_CODE_CLI_TOOLS_VM_UNAVAILABLE_CODE`) |
+| `124` | upłynął limit operacji albo polecenia (`DANACO_CODE_CLI_TOOLS_VM_TIMEOUT_CODE`) |
 | `1` | stos odrzucił operację albo środowisko kontenerów zakończyło się błędem |
 
 <!--
@@ -180,3 +191,7 @@ Błędy stosu maszyn kończą się kodem wyjścia `1` (`DANACO_VM_LOCAL_ERROR_CO
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

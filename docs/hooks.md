@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/hooks.md -->
+<!-- Responsibility:   Documents hooks.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Hooki użytkownika i projektu
 Odpowiedzialność: Dokument opisuje ogólny system hooków Code CLI: zdarzenia, format wpisów w plikach ustawień, protokół polecenia hooka, wzorce narzędzi i limity czasu.
@@ -15,7 +26,7 @@ Hook jest poleceniem powłoki, które Code CLI uruchamia przy zdarzeniu cyklu pr
 
 Hooki leżą w kluczu `hooks` plików `danaco.settings.json`:
 
-- w katalogu konfiguracji użytkownika (zmienna `DANACO_CODE_CONFIG_DIR` albo katalog właściwy dla systemu),
+- w katalogu konfiguracji użytkownika (zmienna `DANACO_CODE_CLI_CODE_CONFIG_DIR` albo katalog właściwy dla systemu),
 - w katalogach `.danaco` projektu: katalogu roboczego i jego katalogów nadrzędnych.
 
 Pliki są wczytywane od ogólnych do szczegółowych, a hooki z wszystkich plików działają razem. Plik z błędnym wpisem nie przerywa pracy: Code CLI pomija wpis i wypisuje opis problemu na początku sesji. Zmienna `DANACO_CODE_CLI_HOOK` ustawiona na `false` wyłącza cały system hooków.
@@ -64,3 +75,7 @@ Testy `tests/hooks/user-hooks.test.ts` i `tests/hooks/engine-hooks.test.ts` spra
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

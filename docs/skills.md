@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/skills.md -->
+<!-- Responsibility:   Documents skills.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Umiejętności (src/skills)
 Odpowiedzialność: Dokument opisuje wczytywanie umiejętności z katalogów zawierających plik SKILL.md oraz narzędzie Skill.
@@ -17,9 +28,9 @@ Katalog kodu: `src/skills`.
 
 Moduł `discovery.ts` (`discoverSkillDirectories`) zbiera katalogi w kolejności, w której pierwsze wystąpienie ma pierwszeństwo:
 
-1. Katalog projektu `<cwd>/.danaco/skills` (nazwa z `DANACO_SKILLS_PROJECT_DIR_NAME`).
-2. Katalog użytkownika `DANACO_SKILLS_USER_DIR` (domyślnie `~/.danaco/skills`).
-3. Lista katalogów `DANACO_SKILLS_DIRS`.
+1. Katalog projektu `<cwd>/.danaco/skills` (nazwa z `DANACO_CODE_CLI_SKILLS_PROJECT_DIR_NAME`).
+2. Katalog użytkownika `DANACO_CODE_CLI_SKILLS_USER_DIR` (domyślnie `~/.danaco/skills`).
+3. Lista katalogów `DANACO_CODE_CLI_SKILLS_DIRS`.
 4. Katalogi umiejętności z pluginów, udostępniane przez interfejs podsystemu pluginów.
 
 Przy powtórzonej nazwie zachowywane jest pierwsze wystąpienie (`loader.ts`), dlatego umiejętność projektu przesłania umiejętność użytkownika. Zasada ta jest celowa.
@@ -51,9 +62,9 @@ Status częściowy: dane grantów oraz pole `allowedTools` narzędzia `Skill` s�
 
 ## Nadpisania w ustawieniach
 
-Moduł `overrides.ts` obsługuje mapę `skillOverrides` (nazwa na wartość `on`, `name-only`, `user-invocable-only` albo `off`) oraz skrót `DANACO_SKILLS_DISABLED` odpowiadający wartości `off`. Wyłączona umiejętność zwraca czytelny komunikat.
+Moduł `overrides.ts` obsługuje mapę `skillOverrides` (nazwa na wartość `on`, `name-only`, `user-invocable-only` albo `off`) oraz skrót `DANACO_CODE_CLI_SKILLS_DISABLED` odpowiadający wartości `off`. Wyłączona umiejętność zwraca czytelny komunikat.
 
-Status częściowy: Code CLI korzysta obecnie ze skrótu `DANACO_SKILLS_DISABLED`, a pełna mapa nazwy na tryb z ustawień wymaga akcesora w module `settings` i jest odroczona do kolejnego etapu.
+Status częściowy: Code CLI korzysta obecnie ze skrótu `DANACO_CODE_CLI_SKILLS_DISABLED`, a pełna mapa nazwy na tryb z ustawień wymaga akcesora w module `settings` i jest odroczona do kolejnego etapu.
 
 ## Diagnostyka i przeładowanie
 
@@ -79,3 +90,7 @@ Moduł `catalog-tools.ts` udostępnia:
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

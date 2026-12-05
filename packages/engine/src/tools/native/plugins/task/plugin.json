@@ -1,0 +1,195 @@
+{
+  "name": "task",
+  "title": "Zadania sesji",
+  "version": "1.1.0",
+  "kind": "family",
+  "family": "Task",
+  "programs": [
+    "tasks"
+  ],
+  "description": "Lista zadań sesji jako plan pracy widoczny dla Operatora: zadania z priorytetem, zależnościami, kryterium ukończenia, zakresem zapisu i budżetem, w jednym pliku stanu katalogu sesji z tablicą i koszem. Zadania tworzy TaskCreate, przegląd i wybór następnego daje TaskList, kartę z historią TaskGet, zmianę, usunięcie w dwóch krokach i przywrócenie TaskUpdate, a przekazanie gotowych zadań agentom w tle TaskDispatch.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "TaskCreate",
+      "short": "Tworzy zadanie albo atomowy wsad zadań na liście sesji, z priorytetem, tagami, terminem, zależnościami, kryterium ukończenia, zakresem zapisu i budżetem wykonawcy; zwraca numery zadań. Użyj na początku pracy wieloetapowej, aby rozpisać plan widoczny dla Operatora; zadania zmienia TaskUpdate, a czynności o wyznaczonej porze zleca CronCreate.",
+      "program": "tasks",
+      "path": "tools/TaskCreate",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "TaskDispatch",
+      "short": "Przekazuje gotowe zadania listy sesji agentom w tle: sprawdza zakres zapisu i budżet każdego zadania, odracza kolidujące, uruchamia po jednym agencie na zadanie i po turach rozlicza statusy; najpierw pokazuje plan bez skutków. Użyj, gdy lista ma kilka niezależnych zadań do równoległego wykonania; jednego agenta uruchamia AgentStart.",
+      "program": "tasks",
+      "path": "tools/TaskDispatch",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": [
+        "plan",
+        "run",
+        "resume",
+        "status",
+        "list",
+        "stop"
+      ]
+    },
+    {
+      "name": "TaskGet",
+      "short": "Zwraca kartę jednego albo wielu zadań listy sesji: status, przypisanie, postęp, zależności, kryterium ukończenia, podsumowanie i historię zmian, a na żądanie także dowody i stan powiązanych zadań w tle. Użyj, gdy potrzebne są szczegóły wskazanego zadania albo jego rewizja przed zmianą. Do przeglądu wielu zadań i wyboru następnego służy TaskList.",
+      "program": "tasks",
+      "path": "tools/TaskGet",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "TaskList",
+      "short": "Zwraca przegląd listy zadań sesji: liczniki statusów, postęp i zadania gotowe do podjęcia, a w innych widokach wykaz z filtrami, tablicę, drzewo, oś terminów, kosz, zadanie do podjęcia teraz albo ścieżkę krytyczną. Użyj na początku tury i po zamknięciu etapu, aby ustalić dalszą pracę; kartę zadania podaje TaskGet, a procesy w tle pokazuje Work.",
+      "program": "tasks",
+      "path": "tools/TaskList",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "TaskUpdate",
+      "short": "Zmienia zadania listy sesji: status, pola, tagi, zależności, postęp i przypisanie, także wiele zmian w jednej transakcji; zwraca przejście statusu i zadania odblokowane. Usuwa zadania w dwóch krokach z alarmem o utracie zależności i koszem sesji oraz przywraca je z kosza. Użyj na początku i końcu etapu planu; nowe zadania tworzy TaskCreate.",
+      "program": "tasks",
+      "path": "tools/TaskUpdate",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "update",
+        "plan",
+        "apply",
+        "restore"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "task-create",
+      "tool": "TaskCreate",
+      "path": "tools/TaskCreate/SKILL.md",
+      "description": "Tworzy zadanie albo atomowy wsad zadań na liście zadań sesji: temat, opis, priorytet, tagi, termin, zależności, kryterium ukończenia, zakres zapisu i budżet wykonawcy; także z szablonu. Używaj, gdy pada „rozpisz plan pracy”, „dodaj zadanie”, „podziel to na kroki”, „zapisz, co zostało do zrobienia”, „utwórz zadania z zależnościami”, oraz na początku pracy złożonej z co najmniej trzech etapów."
+    },
+    {
+      "name": "task-dispatch",
+      "tool": "TaskDispatch",
+      "path": "tools/TaskDispatch/SKILL.md",
+      "description": "Przekazuje gotowe zadania listy sesji agentom w tle: każdemu zadaniu przydziela zakres zapisu i budżet, uruchamia agenta, ustawia przypisanie i status, a po końcu tur rozlicza zadania; najpierw pokazuje plan bez skutków. Używaj, gdy pada „rozdziel zadania między agentów”, „niech agenci zrobią to równolegle”, „przekaż gotowe zadania”, „co robią agenci z tym planem”, „zatrzymaj przekazanie”, a lista ma co najmniej dwa niezależne zadania z zakresem zapisu."
+    },
+    {
+      "name": "task-get",
+      "tool": "TaskGet",
+      "path": "tools/TaskGet/SKILL.md",
+      "description": "Zwraca kartę jednego albo wielu zadań listy sesji: status, priorytet, przypisanie, postęp, zależności, kryterium ukończenia, zakres zapisu, podsumowanie i historię zmian; na żądanie także dowody i stan powiązanych zadań w tle. Używaj, gdy pada „pokaż szczegóły zadania”, „na co czeka to zadanie”, „co się zmieniło w zadaniu”, „jakie jest kryterium ukończenia”, oraz przed zmianą zadania z kontrolą rewizji."
+    },
+    {
+      "name": "task-list",
+      "tool": "TaskList",
+      "path": "tools/TaskList/SKILL.md",
+      "description": "Zwraca przegląd listy zadań sesji: liczniki statusów z postępem i zadaniami gotowymi do podjęcia, a na żądanie wykaz z filtrami, tablicę, drzewo, oś terminów, kosz, jedno zadanie do podjęcia teraz albo ścieżkę krytyczną. Używaj, gdy pada „co zostało do zrobienia”, „co mam robić dalej”, „pokaż plan”, „które zadania są zablokowane”, „co jest po terminie”, oraz na początku tury pracy nad planem."
+    },
+    {
+      "name": "task-update",
+      "tool": "TaskUpdate",
+      "path": "tools/TaskUpdate/SKILL.md",
+      "description": "Zmienia zadania listy sesji: status, pola, tagi, zależności, postęp, przypisanie i komentarz, także wiele różnych zmian w jednej transakcji; usuwa zadania dwukrokowo (plan, wykonanie, kosz sesji) i przywraca je z kosza. Używaj, gdy pada „oznacz jako zrobione”, „zaczynam to zadanie”, „zablokuj zadanie”, „zmień priorytet”, „usuń zadanie”, „przywróć usunięte zadanie”, oraz przy każdym rozpoczęciu i zakończeniu etapu planu."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_TASKS_AUTO_UNBLOCK",
+      "default": "włączone",
+      "description": "wiersz „odblokowane” w potwierdzeniu",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_TASKS_BOARD_SYNC",
+      "default": "włączone",
+      "description": "zapis tablicy `tasks.md`",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_TASKS_DEDUPE",
+      "default": "wyłączone",
+      "description": "domyślna wartość `dedupe`",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_TASKS_DISPATCH_BUDGET_TOTAL_USD",
+      "default": "0 (brak)",
+      "description": "górna granica budżetu łącznego i budżet łączny domyślny",
+      "source": "tasks/dispatch/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_TASKS_DISPATCH_BUDGET_USD_MAX",
+      "default": "0 (brak)",
+      "description": "górna granica budżetu jednego zadania i budżet domyślny",
+      "source": "tasks/dispatch/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_TASKS_DISPATCH_MAX_AGENTS",
+      "default": "4",
+      "description": "górna granica `max_agents`; 0 oznacza brak limitu",
+      "source": "tasks/dispatch/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_TASKS_DISPATCH_MAX_WAVES",
+      "default": "5",
+      "description": "górna granica `waves`",
+      "source": "tasks/dispatch/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_TASKS_HISTORY_KEEP",
+      "default": "50",
+      "description": "liczba wpisów historii zadania",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_TASKS_LIST_DONE_DAYS",
+      "default": "7",
+      "description": "po ilu dniach zadania zamknięte znikają z widoków",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_TASKS_LOCK_WAIT_MS",
+      "default": "250",
+      "description": "najdłuższy czas prób przejęcia blokady pliku stanu przy zapisie, gdy trzyma ją inny żywy proces sesji; potem `ERR busy`",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_TASKS_MAX",
+      "default": "500",
+      "description": "najwyższa liczba zadań",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_TASKS_PROGRESS_BAR",
+      "default": "wyłączone",
+      "description": "pasek postępu zamiast liczby",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_TASKS_READY_LIMIT",
+      "default": "10",
+      "description": "liczba zadań gotowych w podsumowaniu",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_TASKS_REQUIRE_EVIDENCE",
+      "default": "włączone",
+      "description": "wymóg dowodu przy zamknięciu zadania ze sprawdzalnym `done_when`",
+      "source": "tasks/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_TASKS_TRASH_KEEP",
+      "default": "200",
+      "description": "liczba zadań w koszu",
+      "source": "tasks/README.md"
+    }
+  ]
+}

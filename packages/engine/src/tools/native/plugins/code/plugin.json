@@ -1,0 +1,237 @@
+{
+  "name": "code",
+  "title": "Analiza i przekształcenia kodu",
+  "version": "1.1.0",
+  "kind": "family",
+  "family": "Code",
+  "programs": [
+    "lsp",
+    "verify"
+  ],
+  "description": "Analiza i przekształcenia kodu całego projektu: analiza statyczna z werdyktem i formatowaniem, profil projektu oraz zmiana nazwy symbolu wraz z odwołaniami. CodeProfile opisuje nieznany projekt, CodeAnalyze ocenia jakość kodu, CodeRename zmienia nazwę w wielu plikach naraz.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "CodeAnalyze",
+      "short": "Analizuje projekt jego linterem, kontrolą typów i formatowaniem oraz wbudowanymi kontrolami złożoności i duplikacji; zwraca werdykt i ustalenia według wagi, a pliki formatuje z podglądem i cofaniem. Użyj do oceny jakości całego projektu; błędy jednego pliku szybciej pokaże Lsp, a testy uruchamia TestRun.",
+      "program": "verify",
+      "path": "tools/CodeAnalyze",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": [
+        "check",
+        "show",
+        "format",
+        "tools"
+      ]
+    },
+    {
+      "name": "CodeProfile",
+      "short": "Zwraca profil projektu: języki, moduły, punkty wejścia, polecenia budowania, testów i kontroli z plikiem pochodzenia, pliki instrukcji oraz pliki zmieniane najczęściej. Użyj na początku pracy w nieznanym repozytorium, zanim zaczniesz szukać plików i symboli; narzędzie niczego nie uruchamia i nie ocenia jakości kodu, co robi CodeAnalyze.",
+      "program": "lsp",
+      "path": "tools/CodeProfile",
+      "side_effects": "read",
+      "operator": false,
+      "commands": [
+        "show",
+        "refresh"
+      ]
+    },
+    {
+      "name": "CodeRename",
+      "short": "Zmienia nazwę funkcji, klasy, metody albo zmiennej wraz ze wszystkimi odwołaniami w projekcie: najpierw podgląd zmian z wykazem pozostałych wystąpień starej nazwy, potem zapis wszystkich plików naraz z samoczynnym wycofaniem przy nowym błędzie. Użyj zamiast ręcznej zamiany tekstu w wielu plikach; sam zasięg zmiany bez zapisu pokaże Lsp.",
+      "program": "lsp",
+      "path": "tools/CodeRename",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "plan",
+        "apply"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "code-analyze",
+      "tool": "CodeAnalyze",
+      "path": "tools/CodeAnalyze/SKILL.md",
+      "description": "Analiza statyczna projektu narzędziami projektu (biome, eslint, tsc, prettier, ruff, mypy, go vet, gofmt, clippy, rustfmt) oraz wbudowanymi kontrolami złożoności cyklomatycznej i duplikacji, z werdyktem PASS albo FAIL i ustaleniami posortowanymi według wagi; polecenie format formatuje pliki w dwóch krokach. Używaj, gdy pada „uruchom linter”, „sprawdź typy”, „czy kod jest sformatowany”, „sformatuj pliki”, „która funkcja jest zbyt złożona”, „czy są duplikaty kodu”, oraz przed bramką jakości."
+    },
+    {
+      "name": "code-profile",
+      "tool": "CodeProfile",
+      "path": "tools/CodeProfile/SKILL.md",
+      "description": "Profil projektu przed pierwszą zmianą w nieznanym repozytorium: języki z udziałem, moduły, punkty wejścia, polecenia budowania, testów i kontroli z pochodzeniem, pliki instrukcji projektu oraz ogniska zmian z historii git. Używaj, gdy pada „co to za projekt”, „jak to zbudować”, „jak uruchomić testy”, „gdzie jest punkt wejścia”, „które pliki zmieniają się najczęściej”, oraz na początku pracy w repozytorium, którego struktury jeszcze nie znasz."
+    },
+    {
+      "name": "code-rename",
+      "tool": "CodeRename",
+      "path": "tools/CodeRename/SKILL.md",
+      "description": "Zmienia nazwę symbolu (funkcji, klasy, metody, zmiennej) wraz ze wszystkimi odwołaniami w projekcie w dwóch krokach: podgląd z identyfikatorem planu i kontrolą kompletności, potem zapis wszystkich plików jedną operacją z samoczynnym wycofaniem przy nowym błędzie. Używaj, gdy pada „zmień nazwę funkcji”, „przemianuj klasę”, „zmień nazwę we wszystkich plikach”, „rename symbolu”, oraz zamiast ręcznej zamiany tekstu w wielu plikach."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_FILE_BYTES_MAX",
+      "default": "1048576",
+      "description": "limit rozmiaru pliku",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_IDLE_S",
+      "default": "600",
+      "description": "wygaszenie serwera po bezczynności",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_INDEX_MAX_FILES",
+      "default": "20000",
+      "description": "limit plików indeksu",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_MAX_SERVERS",
+      "default": "4",
+      "description": "limit serwerów w puli",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_PROFILE_HOTSPOT_DAYS",
+      "default": "90",
+      "description": "domyślny okres historii zmian",
+      "source": "lsp/code/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_PROFILE_MAX_FILES",
+      "default": "50000",
+      "description": "najwyższa liczba plików wykazu",
+      "source": "lsp/code/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_PROFILE_TTL_S",
+      "default": "600",
+      "description": "czas ważności pamięci podręcznej w sekundach",
+      "source": "lsp/code/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_RENAME_MAX_FILES",
+      "default": "500",
+      "description": "najwyższa liczba plików jednej zmiany",
+      "source": "lsp/code/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_RENAME_TEXT",
+      "default": "włączona",
+      "description": "`0` wyłącza analizę tekstową (pozostaje wyłącznie serwer języka)",
+      "source": "lsp/code/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_RENAME_TIMEOUT_S",
+      "default": "20",
+      "description": "domyślny limit pracy serwera języka",
+      "source": "lsp/code/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_RETRY_S",
+      "default": "300",
+      "description": "czas bez ponownych prób po nieudanym uruchomieniu serwera",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_SERVERS",
+      "default": "all",
+      "description": "`off` albo lista dozwolonych serwerów lub języków",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_TIMEOUT_MAX_S",
+      "default": "120",
+      "description": "górna granica `timeout_s`",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_LSP_TIMEOUT_S",
+      "default": "20",
+      "description": "domyślny limit pracy serwera",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_ANALYZE_FAIL_ON",
+      "default": "error",
+      "description": "najniższa waga ustalenia dająca werdykt negatywny analizy: `error` albo `warning`",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_COMMAND_TIMEOUT_S",
+      "default": "600",
+      "description": "limit czasu polecenia dowodowego i kontrolnego w sekundach (1–86400)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_COMPLEXITY_MAX",
+      "default": "15",
+      "description": "największa złożoność cyklomatyczna funkcji w `CodeAnalyze` (1–1000)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_COVERAGE_CRITICAL_MIN",
+      "default": "90",
+      "description": "najniższe łączne pokrycie plików ścieżek krytycznych w procentach (0–100)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_COVERAGE_MIN",
+      "default": "80",
+      "description": "najniższe pokrycie wierszy w procentach wymagane przez `TestGate` (0–100)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_COVERAGE_REGRESSION_MAX",
+      "default": "2",
+      "description": "największy dopuszczalny spadek pokrycia względem poprzedniej bramki w punktach procentowych",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_CRITICAL_PATHS",
+      "default": "brak",
+      "description": "wzorce ścieżek krytycznych rozdzielone dwukropkami",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_DUPLICATION_MAX_PERCENT",
+      "default": "5",
+      "description": "największy udział duplikatów w procentach (0–100)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_DUPLICATION_MIN_LINES",
+      "default": "8",
+      "description": "najkrótszy blok liczony jako duplikat, w wierszach (3–1000)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_GATE_STRICT",
+      "default": "1",
+      "description": "`0` sprawia, że werdykt `INCOMPLETE` nie jest błędem wywołania",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_MANIFEST_MAX_FILES",
+      "default": "20000",
+      "description": "największa liczba plików, dla której zapisywany jest wykaz odcisku (0–1000000)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_TEST_TIMEOUT_S",
+      "default": "1800",
+      "description": "limit czasu przebiegu testów w sekundach (1–86400)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_VERIFY_VULNERABILITY_LEVEL",
+      "default": "high",
+      "description": "najniższa waga podatności zależności, która daje przekroczenie w `TestGate`",
+      "source": "verify/README.md"
+    }
+  ]
+}

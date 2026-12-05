@@ -1,0 +1,511 @@
+{
+  "name": "agent",
+  "title": "Agenci w tle",
+  "version": "1.1.0",
+  "kind": "family",
+  "family": "Agent",
+  "programs": [
+    "agents"
+  ],
+  "description": "Agenci w tle jako osobne procesy Code CLI: uruchomienie, wiadomości, zatrzymanie, wykaz i odczyt wyników, drzewa agentów ze wspólnym budżetem, bariery na grupie agentów, zwrot wyniku w schemacie, przegląd zmian przez panel, scalanie pracy z worktree i agent debugowania z pełnym odczytem kodu. Jednego agenta prowadzą AgentStart, AgentSend, AgentStop, AgentResult i AgentList, wielu agentów AgentWorkflow i AgentWait, odbiór i kontrolę pracy AgentHandback, AgentReview i AgentMerge, a pełny odczyt kodu AgentDebug.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "AgentDebug",
+      "short": "Uruchamia agenta debugowania, który szuka przyczyny błędu, musi odczytać każdy wiersz plików zakresu jednego repozytorium, może poprawiać odczytany kod i zwraca ustalenia z dowodami oraz edycje do cofnięcia. Użyj przy błędzie o nieznanej przyczynie, gdy trzeba przejrzeć cały kod z mierzonym pokryciem; poprawkę w znanym miejscu zleca AgentStart.",
+      "program": "agents",
+      "path": "tools/AgentDebug",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "start",
+        "status",
+        "coverage",
+        "findings",
+        "stop",
+        "list"
+      ]
+    },
+    {
+      "name": "AgentHandback",
+      "short": "Przyjmuje od agenta w tle wynik jako obiekt JSON i sprawdza go względem schematu zarejestrowanego przez zlecającego, a przy niezgodności podaje wszystkie naruszenia naraz. Zlecający rejestruje nim schemat i odczytuje przyjęty wynik albo jedno jego pole. Użyj, gdy wynik agenta ma być przetwarzany jako dane, a nie czytany jako tekst z AgentResult.",
+      "program": "agents",
+      "path": "tools/AgentHandback",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "submit",
+        "expect",
+        "read",
+        "schema",
+        "list"
+      ]
+    },
+    {
+      "name": "AgentList",
+      "short": "Zwraca wykaz agentów w tle tej sesji: numer, stan, typ, czas, koszt, cel i zakres zapisu oraz sumę kosztu i pozostały budżet. Użyj po wznowieniu sesji, przed uruchomieniem kolejnego agenta albo gdy numer agenta jest nieznany. Wynik jednego agenta odczytuje AgentResult.",
+      "program": "agents",
+      "path": "tools/AgentList",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "AgentMerge",
+      "short": "Przenosi zmiany z worktree agenta do drzewa głównego w dwóch krokach: podgląd z kontrolą zakresu zapisu i konfliktów tworzy plan, a wykonanie zapisuje pliki jedną operacją cofaną przez Undo, bez rewizji scalającej. Użyj po zakończeniu agenta w osobnym worktree, najlepiej po AgentReview; agent bez worktree zapisuje od razu w drzewie głównym.",
+      "program": "agents",
+      "path": "tools/AgentMerge",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "preview",
+        "apply",
+        "diff"
+      ]
+    },
+    {
+      "name": "AgentResult",
+      "short": "Odczytuje ponownie stan i wynik jednego agenta w tle: raport zwięzły, wybraną część, pełny tekst, ostatnie kroki albo zestawienie zmian w jego katalogu. Użyj, gdy raport tury wymaga uzupełnienia albo trzeba sprawdzić, co robi pracujący agent. Wynik tury przychodzi sam, więc narzędzie nie służy do odpytywania; wykaz agentów daje AgentList.",
+      "program": "agents",
+      "path": "tools/AgentResult",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "AgentReview",
+      "short": "Zleca niezależny przegląd panelowi agentów tylko do odczytu, osobno dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji; zwraca werdykt z oceną 0–100 i ważonymi ustaleniami. Ocenia drzewo robocze, rewizję, indeks, pliki albo worktree agenta. Użyj przed rewizją lub AgentMerge; samokontrolę bez agentów daje GitReview.",
+      "program": "agents",
+      "path": "tools/AgentReview",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": [
+        "start",
+        "combine",
+        "show",
+        "list"
+      ]
+    },
+    {
+      "name": "AgentSend",
+      "short": "Przesyła wiadomość agentowi w tle i doręcza jego odpowiedź: wznawia agenta zakończonego albo zatrzymanego z zachowaniem kontekstu, a pracującemu przekazuje korektę po bieżącej turze lub od razu z przerwaniem kroku. Użyj do decyzji, o którą agent pyta, korekty zadania albo kolejnego etapu tej samej pracy; nową pracę uruchamia AgentStart.",
+      "program": "agents",
+      "path": "tools/AgentSend",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "AgentStart",
+      "short": "Uruchamia agenta w tle jako osobny proces Code CLI, który nie widzi rozmowy, i po jego turze doręcza raport: stan, podsumowanie, zmiany, testy, pytania i koszt. Użyj do samodzielnej, dłuższej albo równoległej pracy opisanej w całości w zadaniu. Zależnych od siebie agentów prowadzi AgentWorkflow, a krótki odczyt albo jedno polecenie wykonuj sam.",
+      "program": "agents",
+      "path": "tools/AgentStart",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "AgentStop",
+      "short": "Zatrzymuje jednego, kilku albo wszystkich pracujących agentów w tle i zwraca ich stan, pliki zmienione poza rewizją oraz punkt kontrolny tych zmian. Użyj, gdy praca agenta jest zbędna, wykracza poza zadanie albo przekracza budżet. Zatrzymanego agenta wznawia AgentSend, a całe drzewo agentów zatrzymuje AgentWorkflow.",
+      "program": "agents",
+      "path": "tools/AgentStop",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "AgentWait",
+      "short": "Rejestruje barierę na zbiorze agentów w tle i kończy się od razu; po spełnieniu warunku (wszyscy, dowolny albo N z M zakończonych) lub upływie terminu doręcza jedno zdarzenie ze stanem agentów. Użyj, gdy dalsza praca czeka na wyniki kilku agentów uruchomionych osobno; agentów jednego drzewa rozlicza AgentWorkflow, a stan bez bariery AgentList.",
+      "program": "agents",
+      "path": "tools/AgentWait",
+      "side_effects": "read",
+      "operator": false,
+      "commands": [
+        "register",
+        "status",
+        "list",
+        "cancel"
+      ]
+    },
+    {
+      "name": "AgentWorkflow",
+      "short": "Uruchamia drzewo agentów w tle jednym wywołaniem: wachlarz równoległy, potok z przekazaniem wyniku i panel sędziów z kworum, ze wspólnym budżetem, planem bez uruchamiania, wznowieniem i zatrzymaniem; na końcu zwraca rozliczenie wszystkich węzłów. Użyj zamiast serii AgentStart, gdy agenci zależą od siebie albo dzielą limit równoległości i budżet.",
+      "program": "agents",
+      "path": "tools/AgentWorkflow",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": [
+        "run",
+        "plan",
+        "resume",
+        "status",
+        "list",
+        "stop"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "agent-debug",
+      "tool": "AgentDebug",
+      "path": "tools/AgentDebug/SKILL.md",
+      "description": "Agent debugowania w pracy ciągłej: czyta wszystkie wiersze wszystkich plików zakresu jednego repozytorium, szuka przyczyny błędu, może poprawiać odczytany kod i nie zakończy pracy przed pełnym pokryciem; stan, pokrycie, ustalenia z dowodami, zatrzymanie i wykaz przebiegów. Używaj, gdy pada „znajdź przyczynę błędu w całym repozytorium”, „przeczytaj cały kod i znajdź błąd”, „debuguj do skutku”, „jakie jest pokrycie odczytu”, „co ustalił agent debugowania”."
+    },
+    {
+      "name": "agent-handback",
+      "tool": "AgentHandback",
+      "path": "tools/AgentHandback/SKILL.md",
+      "description": "Zwrot wyniku agenta w tle jako obiektu JSON w schemacie ustalonym przez zlecającego: rejestracja schematu, zwrot z kontrolą zgodności i wykazem wszystkich naruszeń, odczyt całego wyniku albo jednego pola, wykaz zwrotów sesji. Używaj, gdy pada „wynik agenta ma być w JSON”, „ustal schemat wyniku agenta”, „zwróć wynik w ustalonych polach”, „odczytaj pole z wyniku agenta”, „jakiego schematu wymaga zlecający”."
+    },
+    {
+      "name": "agent-list",
+      "tool": "AgentList",
+      "path": "tools/AgentList/SKILL.md",
+      "description": "Wykaz agentów w tle tej sesji: numer, stan, typ, czas, koszt, cel, zakres zapisu, ostatni krok pracującego oraz suma kosztu i pozostały budżet. Używaj, gdy pada „co robią agenci”, „którzy agenci jeszcze pracują”, „jaki numer ma agent”, „ile kosztowali agenci”, oraz po wznowieniu sesji i przed uruchomieniem kolejnego agenta z zakresem zapisu."
+    },
+    {
+      "name": "agent-merge",
+      "tool": "AgentMerge",
+      "path": "tools/AgentMerge/SKILL.md",
+      "description": "Przeniesienie zmian z worktree agenta do drzewa głównego w dwóch krokach: podgląd z kontrolą zakresu zapisu, konfliktów i odwołań do usuwanych plików tworzy plan, wykonanie planu zapisuje pliki jedną operacją możliwą do cofnięcia, bez rewizji scalającej. Używaj, gdy pada „scal pracę agenta”, „przenieś zmiany agenta do głównego drzewa”, „weź zmiany z worktree”, „pokaż, co agent zmienił, zanim to scalę”."
+    },
+    {
+      "name": "agent-result",
+      "tool": "AgentResult",
+      "path": "tools/AgentResult/SKILL.md",
+      "description": "Ponowny odczyt stanu i wyniku jednego agenta w tle: raport zwięzły, jedna część (podsumowanie, zmiany, testy, pytania, ostatnie kroki), pełny tekst albo zestawienie zmian w katalogu agenta. Używaj, gdy pada „pokaż wynik agenta”, „o co pytał agent”, „co teraz robi agent”, „jakie pliki zmienił agent”, „pokaż pełną odpowiedź agenta”."
+    },
+    {
+      "name": "agent-review",
+      "tool": "AgentReview",
+      "path": "tools/AgentReview/SKILL.md",
+      "description": "Niezależny przegląd zmiany przez panel agentów tylko do odczytu z jednym werdyktem: osobny recenzent dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji, łączenie i ważenie ustaleń, ocena 0–100, decyzja od APPROVE do REJECT. Używaj, gdy pada „przejrzyj tę zmianę”, „zrób przegląd przed rewizją”, „oceń pracę agenta”, „czy to można scalić”, „pokaż ustalenia przeglądu”."
+    },
+    {
+      "name": "agent-send",
+      "tool": "AgentSend",
+      "path": "tools/AgentSend/SKILL.md",
+      "description": "Wiadomość do agenta w tle z odpowiedzią doręczaną jako wynik: wznowienie agenta zakończonego, zatrzymanego albo po błędzie z zachowaniem kontekstu, korekta dla agenta pracującego po bieżącej turze albo natychmiast z przerwaniem kroku, ta sama wiadomość dla wielu agentów. Używaj, gdy pada „odpowiedz agentowi”, „powiedz agentowi, żeby…”, „popraw zadanie agenta”, „wznów agenta”, „niech agent dokończy”."
+    },
+    {
+      "name": "agent-start",
+      "tool": "AgentStart",
+      "path": "tools/AgentStart/SKILL.md",
+      "description": "Uruchomienie agenta w tle jako osobnego procesu Code CLI z własnym zadaniem, typem, rolą, zakresem zapisu, worktree, limitem tur i budżetem; raport tury przychodzi sam. Używaj, gdy pada „zleć to agentowi”, „puść w tle”, „sprawdź równolegle”, „niech osobny agent to zrobi”, „uruchom wykonawcę w osobnym worktree”, oraz gdy praca jest długa, samodzielna i da się ją opisać bez kontekstu rozmowy."
+    },
+    {
+      "name": "agent-stop",
+      "tool": "AgentStop",
+      "path": "tools/AgentStop/SKILL.md",
+      "description": "Zatrzymanie jednego, kilku albo wszystkich pracujących agentów w tle: koniec bieżącej tury, unieważnienie wiadomości w kolejce, wykaz plików zmienionych poza rewizją i punkt kontrolny tych zmian; agent pozostaje do wznowienia. Używaj, gdy pada „zatrzymaj agenta”, „przerwij agentów”, „agent robi nie to, co trzeba”, „zatrzymaj wszystko, co działa w tle”, oraz gdy praca agenta jest zbędna albo przekracza budżet."
+    },
+    {
+      "name": "agent-wait",
+      "tool": "AgentWait",
+      "path": "tools/AgentWait/SKILL.md",
+      "description": "Bariera na zbiorze agentów w tle: rejestracja kończy się od razu, a po spełnieniu warunku (wszyscy zakończyli, dowolny zakończył, zakończyło N z M, opcjonalnie tylko z powodzeniem) albo po upływie terminu przychodzi jedno zdarzenie ze stanem agentów. Używaj, gdy pada „daj znać, gdy wszyscy agenci skończą”, „kontynuuj po pierwszym wyniku”, „wystarczą dwa wyniki z trzech”, „poczekaj na agentów najwyżej kwadrans”."
+    },
+    {
+      "name": "agent-workflow",
+      "tool": "AgentWorkflow",
+      "path": "tools/AgentWorkflow/SKILL.md",
+      "description": "Drzewo agentów w tle uruchamiane jednym wywołaniem: wachlarz równoległy, potok kroków z przekazaniem wyniku, panel sędziów z kworum, wspólny budżet i limit równoległości, plan bez uruchamiania, stan, wznowienie od węzłów niezakończonych i zatrzymanie. Używaj, gdy pada „rozdziel to na kilku agentów”, „najpierw plan, potem wykonanie, potem ocena”, „niech trzech agentów oceni wynik”, „uruchom agentów równolegle z jednym budżetem”, „wznów przepływ agentów”."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_AGENTS_BUDGET_USD_TOTAL",
+      "default": "0",
+      "description": "budżet wszystkich agentów sesji; 0 wyłącza",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_CLI_ARGS",
+      "default": "-p --output-format stream-json --verbose",
+      "description": "argumenty stałe programu Code CLI (lista albo tablica JSON)",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_CLI_BUDGET_FLAG",
+      "default": "--max-budget-usd",
+      "description": "flaga budżetu pozostałego na to uruchomienie; pusta wartość pomija flagę",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_CLI_COMMAND",
+      "default": "danaco-code",
+      "description": "program Code CLI uruchamiany jako agent",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_CLI_EFFORT_FLAG",
+      "default": "--effort",
+      "description": "flaga wysiłku; pusta wartość pomija flagę",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_CLI_MODEL_FLAG",
+      "default": "--model",
+      "description": "flaga modelu; pusta wartość pomija flagę",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_CLI_TURNS_FLAG",
+      "default": "--max-turns",
+      "description": "flaga limitu tur; pusta wartość pomija flagę",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_DEBUG_CONTEXT_CHARS",
+      "default": "600000",
+      "description": "rozmiar rozmowy, po którego przekroczeniu najstarsze kroki są zastępowane streszczeniem stanu (najmniej 2000)",
+      "source": "agents/debug/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_DEBUG_MAX_PARALLEL",
+      "default": "4",
+      "description": "najwyższa liczba równocześnie pracujących przebiegów sesji",
+      "source": "agents/debug/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_DEBUG_PAGE_CHARS",
+      "default": "200000",
+      "description": "najwyższa liczba znaków strony odczytu (najmniej 200)",
+      "source": "agents/debug/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_DEBUG_PAGE_LINES",
+      "default": "2000",
+      "description": "najwyższa liczba wierszy strony odczytu",
+      "source": "agents/debug/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_DEBUG_STALL_NOTICE",
+      "default": "10",
+      "description": "liczba odrzuconych prób zakończenia bez postępu między zdarzeniami `stall`",
+      "source": "agents/debug/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_DEFAULT_MODEL",
+      "default": "brak",
+      "description": "model domyślny agenta",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_DEFAULT_TYPE",
+      "default": "ogolny",
+      "description": "typ domyślny agenta",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_GOAL_LIMIT",
+      "default": "120",
+      "description": "długość celu agenta w znakach",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_HANDBACK_MAX_ATTEMPTS",
+      "default": "5",
+      "description": "liczba prób zwrotu wyniku niezgodnego ze schematem",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_HANDBACK_MAX_CHARS",
+      "default": "200000",
+      "description": "najwyższy rozmiar wyniku w znakach JSON",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_HANDBACK_REQUIRE_SCHEMA",
+      "default": "0",
+      "description": "`1` odrzuca zwrot bez schematu",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_MAX_BUDGET_USD",
+      "default": "1000",
+      "description": "górna granica parametru `budget_usd`",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_MAX_PARALLEL",
+      "default": "5",
+      "description": "najwyższa liczba pracujących agentów sesji",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_MAX_TURNS",
+      "default": "1000",
+      "description": "górna granica parametru `max_turns`",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_MERGE_ALLOW_THEIRS",
+      "default": "1",
+      "description": "`0` wyłącza `on_conflict=theirs`",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_MERGE_MAX_FILES",
+      "default": "500",
+      "description": "najwyższa liczba plików jednego scalenia",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_MERGE_REQUIRE_SCOPE",
+      "default": "0",
+      "description": "`1` odrzuca scalenie bez zakresu zapisu",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_MESSAGE_MAX_CHARS",
+      "default": "50000",
+      "description": "największa długość wiadomości `text` narzędzia `AgentSend` w znakach",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_MODELS",
+      "default": "brak",
+      "description": "dozwolone modele agentów",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_NOTIFY",
+      "default": "finish",
+      "description": "wartość domyślna parametru `notify`: `finish`, `error` albo `none`",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_NUMBER",
+      "default": "brak",
+      "description": "numer bieżącego agenta w tle; ustawia `AgentStart` w procesie agenta",
+      "source": "agents/review/PROGRAM.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_PASS_ENV",
+      "default": "brak",
+      "description": "nazwy zmiennych przekazywanych procesowi agenta mimo filtra poświadczeń rdzenia",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_REVIEW_BUDGET_USD",
+      "default": "0 (bez limitu)",
+      "description": "budżet przeglądu dzielony równo między recenzentów; `budget_usd` nie przekroczy udziału",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_REVIEW_MAX_DIFF_CHARS",
+      "default": "2000000",
+      "description": "najwyższy rozmiar materiału przeglądu",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_REVIEW_MAX_PANEL",
+      "default": "10",
+      "description": "najwyższa liczba recenzentów jednego przeglądu",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_REVIEW_MODEL",
+      "default": "model konta",
+      "description": "model recenzentów, gdy wywołanie nie podaje `model`",
+      "source": "agents/review/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_ROLE_CONTROLLER",
+      "default": "wbudowane type i worktree roli",
+      "description": "wartości domyślne roli `controller` jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_ROLE_DEBUGGER",
+      "default": "wbudowane type i worktree roli",
+      "description": "wartości domyślne roli `debugger` jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_ROLE_EXECUTOR",
+      "default": "wbudowane type i worktree roli",
+      "description": "wartości domyślne roli `executor` jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_ROLE_RESEARCHER",
+      "default": "wbudowane type i worktree roli",
+      "description": "wartości domyślne roli `researcher` jako obiekt JSON z polami `type`, `worktree`, `model`, `effort`, `max_turns`, `budget_usd`, `write_scope`; pola błędnego typu i błędny JSON są pomijane",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_STEP_LIMIT",
+      "default": "160",
+      "description": "długość opisu kroku agenta w znakach",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_AGENTS_SUMMARY_CHARS",
+      "default": "600",
+      "description": "długość podsumowania wyniku agenta w znakach",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_TASK_MAX_CHARS",
+      "default": "100000",
+      "description": "największa długość zadania `task` w znakach",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_TASK_MIN_CHARS",
+      "default": "20",
+      "description": "najmniejsza długość zadania `task` w znakach",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_TOTAL_LIMIT",
+      "default": "1000",
+      "description": "najwyższa liczba agentów sesji",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_WAIT_DEADLINE_MAX_S",
+      "default": "0 (brak)",
+      "description": "górna granica terminu i termin domyślny",
+      "source": "agents/orchestration/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_WAIT_MAX_ACTIVE",
+      "default": "32",
+      "description": "najwyższa liczba czynnych barier",
+      "source": "agents/orchestration/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_WORK_TIME_S",
+      "default": "14400",
+      "description": "najdłuższy czas jednej tury",
+      "source": "agents/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_WORKFLOW_BUDGET_USD",
+      "default": "0 (brak)",
+      "description": "górna granica budżetu łącznego i budżet domyślny",
+      "source": "agents/orchestration/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_WORKFLOW_MAX_AGENTS",
+      "default": "32",
+      "description": "najwyższa liczba agentów w drzewie",
+      "source": "agents/orchestration/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_WORKFLOW_MAX_DEPTH",
+      "default": "8",
+      "description": "najwyższa głębokość drzewa",
+      "source": "agents/orchestration/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_AGENTS_WORKFLOW_MAX_PARALLEL",
+      "default": "4",
+      "description": "górna granica `max_parallel`",
+      "source": "agents/orchestration/README.md"
+    }
+  ]
+}

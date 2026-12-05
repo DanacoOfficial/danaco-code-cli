@@ -1,0 +1,10 @@
+{
+  "schema": "danaco.project-standard/1",
+  "profile": "wieloskladnikowy",
+  "mode": "block",
+  "host_independent": true,
+  "root_allow": [
+    "bunfig.toml", "validator-config.json"],
+  "case_exempt": [],
+  "header_exempt": ["vendor/**", "third_party/**", "**/node_modules/**", "**/testdata/**", "**/fixtures/**", "**/golden/**", "**/__snapshots__/**", "**/*.min.*", "**/*-lock.yaml", "**/*.lock"]
+}
