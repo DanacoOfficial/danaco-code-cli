@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa program analizy języka w jeden zestaw gotowy do rejestracji: tworzy stan wspólny z pulą serwerów języka, buduje narzędzia agenta oraz interfejs programowy dla innych programów, a także rejestruje zamknięcie puli przy zakończeniu procesu. Moduł jest publicznym punktem wejścia programu analizy języka.
 // Dependencies:     definicja narzędzia z sektora rdzenia, interfejs programowy i rejestr usługi z modułu api, konstruktory narzędzi z modułów lsp-tool i search-tool oraz stan wspólny z modułu workbench.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

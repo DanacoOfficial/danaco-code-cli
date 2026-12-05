@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia wspólne właściwości schematu, odczyt ustawień, dostęp do hosta zadań, kontrolę uprawnień i roli Operatora oraz budowę wierszy opisujących zadania, z których korzystają polecenia narzędzia Work i narzędzie Monitor.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów host, records i settings programu zadań w tle.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, hasOperatorRole, isFinished, operatorRequired } from "../../core/index.ts";

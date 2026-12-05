@@ -6,7 +6,7 @@
 // Responsibility:   moduł kontroluje budowę plików obrazów oraz kontenerów dźwięku i obrazu wideo przed przekazaniem ich do bibliotek dekodujących; wykrywa pliki ucięte, niespójne nagłówki, błędne sumy kontrolne oraz brak wymaganych struktur, dzieląc pracę na odcinki.
 // Dependencies:     typ `FileType` z modułu rozpoznawania typu pliku, funkcje skrótu ze środowiska wykonawczego oraz moduł `node:fs`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, openSync, readSync } from "node:fs";

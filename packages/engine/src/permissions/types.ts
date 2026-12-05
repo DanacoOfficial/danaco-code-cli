@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi typy wspólne sektora uprawnień, obejmujące reguły, żądanie, aktualizacje, ustawienia oraz interfejsy i porty łączące moduły sektora z bramką; moduł nie zawiera logiki wykonywalnej.
 // Dependencies:     moduł korzysta z typu Result sektora współdzielonego oraz z typów trybów modułu modes.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Result } from "@danaco-code-cli/shared/index.ts";

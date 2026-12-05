@@ -6,7 +6,7 @@
 // Responsibility:   moduł planuje i wykonuje przekazanie gotowych zadań sesji agentom działającym w tle, prowadzi kolejne fale przekazań, pilnuje limitu agentów i budżetu oraz udostępnia podgląd, uruchomienie, stan i zatrzymanie przekazania.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych oraz modułów dispatcher, plan, ports, render i store programu przekazywania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool, errorText } from "../../core/index.ts";

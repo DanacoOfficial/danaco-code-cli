@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi dziennik audytu sesji w formacie JSON Lines, wyłącznie dopisywany i zabezpieczony łańcuchem skrótów kryptograficznych, w którym każdy wiersz wskazuje skrót wiersza poprzedniego. Maskuje dane wrażliwe w zapisywanych zdarzeniach oraz udostępnia weryfikację nienaruszalności łańcucha skrótów.
 // Dependencies:     moduły środowiska uruchomieniowego `node:crypto` i `node:fs`, funkcja znacznika czasu i kontrakt zegara, maskowanie danych wrażliwych z modułu maskowania oraz magazyn plików sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza limity transportu na podstawie konfiguracji, obejmujące czas nawiązania połączenia, limit czasu pojedynczego wywołania oraz górny rozmiar wyniku w bajtach wyprowadzony z dopuszczalnej liczby tokenów wyniku i współczynnika liczby znaków na token.
 // Dependencies:     moduł korzysta z funkcji readGroup oraz typu EnvSource modułu config, z grupy PROGRAMS, z odczytu konfiguracji połączeń z programami, z ustawień rdzenia narzędzi oraz z typu TransportLimits.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readGroup } from "@danaco-code-cli/config/index.ts";

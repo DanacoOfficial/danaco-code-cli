@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenie sprawdzające dostępność nowszej wersji Code CLI oraz instalujące ją z weryfikacją sumy SHA-256 i podpisu manifestu wydania; polecenie deleguje pracę do sektora samoaktualizacji i przedstawia wynik lub przyczynę niepowodzenia w postaci tekstu.
 // Dependencies:     moduł korzysta z funkcji checkForUpdate i runUpdate oraz z klasy UpdateError sektora samoaktualizacji, a także z typów Command i CommandResult modułu typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { UpdateError, checkForUpdate, runUpdate } from "../../update/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy szyny zdarzeń: numeracja i znaczniki czasu, polityki kolejki oraz anulowanie subskrypcji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

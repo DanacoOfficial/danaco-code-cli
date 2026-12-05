@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje wąskie interfejsy usług agentów i zadań używane przy przekazywaniu, obserwację zakończenia tury agenta sterowaną sygnałem zatrzymania oraz funkcje pomocnicze porównania zakresów zapisu i formatowania kwot i wierszy wyniku.
 // Dependencies:     moduł korzysta z typu Clock warstwy narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock } from "../../core/index.ts";

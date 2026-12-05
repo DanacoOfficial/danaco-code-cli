@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje ustawienia Operatora programu agents ze zmiennych środowiskowych o ustalonym przedrostku, stosuje wartości domyślne i granice oraz składa wartości domyślne ról z wartości wbudowanych i nadpisań Operatora.
 // Dependencies:     typ `EnvSource` rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

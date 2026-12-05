@@ -6,7 +6,7 @@
 // Responsibility:   Moduł weryfikuje podpis rewizji systemu kontroli wersji. Odczytuje obiekt rewizji przez wstrzykiwanego wykonawcę poleceń, wydziela dane i podpis z nagłówka podpisu, rozpoznaje schemat podpisu i deleguje weryfikację do dyspozytora. Moduł nie modyfikuje repozytorium ani konfiguracji narzędzia kontroli wersji.
 // Dependencies:     domyślny wykonawca poleceń oraz dyspozytor weryfikacji, a także typy wykonawcy, konfiguracji, magazynu zaufania i wyniku weryfikacji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawnCommand } from "./command.ts";

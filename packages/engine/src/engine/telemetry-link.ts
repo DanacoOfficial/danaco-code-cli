@@ -6,7 +6,7 @@
 // Responsibility:   moduł wpina sektor telemetrii w cykl życia sesji Code CLI. Tworzy dostawcę telemetrii ze zmiennych DANACO_TELEMETRY_*, uruchamia go przy starcie sesji, zamyka go (wymuszony zrzut i zamknięcie eksporterów) przy końcu sesji oraz kieruje zdarzenia sesji, rozliczenia kosztów, pomiary narzędzi i błędy do odpowiednich warstw odczytu. Buduje ślad sesji złożony ze spanów tur, wywołań narzędzi i agentów oraz na czas sesji rejestruje obserwatora transportu żądań do modelu, dzięki czemu czasy żądań i zużycie tokenów trafiają do metryk i śladu. Przy wyłączonej telemetrii (domyślnie) wszystkie operacje kończą się natychmiast i nie wykonują żadnej pracy.
 // Dependencies:     sektor telemetrii (dostawca oraz warstwy odczytu), księga kosztów i typ koperty zdarzenia z warstwy core, rejestracja obserwatora transportu z warstwy SDK oraz typ źródła zmiennych środowiskowych z sektora config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";

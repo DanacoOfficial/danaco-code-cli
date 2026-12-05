@@ -6,7 +6,7 @@
 // Responsibility:   Testy poleceń Operatora, ich wykonania w terminalu i w trybie usługi oraz kontraktu okien w protokole usługi.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

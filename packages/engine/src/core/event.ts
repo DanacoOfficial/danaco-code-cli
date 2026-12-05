@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kopertę zdarzenia sesji oraz zestaw składalnych filtrów, które pozwalają selekcjonować zdarzenia według typu, identyfikatora sesji oraz identyfikatora żądania. Moduł nie wprowadza efektów ubocznych i udostępnia wyłącznie czyste funkcje oraz typy.
 // Dependencies:     brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

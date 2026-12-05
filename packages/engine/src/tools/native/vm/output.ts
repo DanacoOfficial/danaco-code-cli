@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca wynik wykonania maszyny w zwięzły zapis tekstowy, zapisuje wartości JSON w jednym wierszu lub w zapisie wielowierszowym, rozpoznaje dokument JSON w wyjściu, buduje wiersz stanu operacji oraz składa wynik narzędzia dla powodzenia i dla błędu.
 // Dependencies:     moduł korzysta z funkcji skrótu środowiska wykonawczego, z funkcji cleanOutput oraz formatDuration i typu ToolResult rdzenia narzędzi, a także z typu VmResult i funkcji scalania wyjścia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

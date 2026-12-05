@@ -6,7 +6,7 @@
 // Responsibility:   Moduł definiuje hierarchię typów błędów warstwy kryptografii. Każdy typ błędu niesie stabilny kod maszynowy, co pozwala warstwom wyższym rozpoznawać przyczynę niepowodzenia niezależnie od treści komunikatu.
 // Dependencies:     wbudowany typ Error środowiska uruchomieniowego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

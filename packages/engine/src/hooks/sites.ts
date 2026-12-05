@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typ nazwy punktu rozszerzenia hooków, listę rdzennych punktów rozszerzenia oraz predykat rozpoznający, czy nazwa należy do zestawu rdzennego.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Nazwa punktu rozszerzenia. */

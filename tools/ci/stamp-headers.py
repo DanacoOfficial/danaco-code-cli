@@ -4,10 +4,10 @@
 # https://github.com/DanacoOfficial | support@danaco-group.pl
 #
 # Module:           tools/ci/stamp-headers.py
-# Responsibility:   Uzupełnia nagłówki i stopki plików poleceniem tools/standard/add-headers.py, stemplując pole Version wersją z package.json i bieżącą datą (UTC).
+# Responsibility:   Uzupełnia nagłówki i stopki plików poleceniem tools/standard/add-headers.py, stemplując pole Version wersją z package.json.
 # Dependencies:     python3 (standard library only), tools/standard/add-headers.py, package.json
 # Author:           Danaco Official
-# Version:          1.1.0, 2026-12-05
+# Version:          1.1.0
 # License:          see the LICENSE file or https://www.danaco-group.pl
 """Stemplowanie nagłówków: wersja pochodzi z `package.json`, rok i data z zegara UTC; argumenty (pliki, `--write`) są przekazywane do narzędzia."""
 from __future__ import annotations
@@ -28,7 +28,7 @@ def main(argv: list[str]) -> int:
     moment = time.gmtime()
     command = [
         sys.executable, "-I", os.path.join(ROOT, "tools", "standard", "add-headers.py"),
-        "--root", ROOT, "--version", version, "--year", str(moment.tm_year), "--date", time.strftime("%Y-%m-%d", moment), *argv,
+        "--root", ROOT, "--version", version, "--year", str(moment.tm_year), *argv,
     ]
     return subprocess.run(command, check=False).returncode
 

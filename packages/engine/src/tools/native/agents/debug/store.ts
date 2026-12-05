@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrwala przebiegi debugowania w obszarze sesji: przydziela katalogi przebiegów, zapisuje i odczytuje stan oraz zapis przebiegu i prowadzi rejestr przebiegów pracujących w tym procesie.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu i typ kontekstu rdzenia narzędzi natywnych oraz typy modułów `session` i `types`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";

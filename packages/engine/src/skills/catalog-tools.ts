@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia narzędzia modelu dla umiejętności — wykaz, wyszukiwanie, dobór oraz propozycję. Wszystkie narzędzia działają tylko do odczytu i operują na umiejętnościach włączonych; narzędzie propozycji zwraca szkic bez tworzenia plików.
 // Dependencies:     typy definicji narzędzia i schematu, moduł widoku oraz moduły `loader` i `overrides` sektora umiejętności.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { JsonSchemaObject, ToolDefinition, ToolResult } from "../tools/tool.ts";

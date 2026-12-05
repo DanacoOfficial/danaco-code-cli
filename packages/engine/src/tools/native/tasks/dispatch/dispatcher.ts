@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekazuje wybrane zadania agentom, prowadzi każdego do końca tury, rozlicza koszt i wynik na podstawie deklaracji agenta, obsługuje kolejne fale przekazań oraz wznawia przekazanie przerwane zakończeniem procesu.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych oraz modułów plan i ports programu przekazywania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { errorText } from "../../core/index.ts";

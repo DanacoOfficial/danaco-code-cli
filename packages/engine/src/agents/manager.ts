@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia menedżera agentów, który łączy rejestr statusów, maszynę stanów oraz wykonawcę, tak aby stan agenta zawsze odpowiadał jego faktycznej pracy. Warstwa interfejsu steruje agentem wyłącznie za pośrednictwem menedżera.
 // Dependencies:     generator identyfikatorów i zegar systemowy z modułu shared; rejestr statusów, maszyna stanów i rozliczanie zużycia z modułów sektora agentów; port wykonawcy oraz typy agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { newId, systemClock } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga, które odkryte serwery programowe należy załadować, łącząc listę serwerów dozwolonych i listę serwerów zabronionych ze stanem zatwierdzenia serwera projektu. Kolejność kontroli jest następująca: serwer zabroniony, serwer spoza niepustej listy dozwolonych, a następnie stan zatwierdzenia serwera projektu (wyłączony, odrzucony albo oczekujący); w pozostałych przypadkach serwer zostaje zakwalifikowany do załadowania.
 // Dependencies:     moduł korzysta z typu EnvSource modułu config, z odczytu konfiguracji grupy PROGRAMS, z ustaleń zakresów i zatwierdzeń projektu oraz z typów odkrywania serwerów programowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";

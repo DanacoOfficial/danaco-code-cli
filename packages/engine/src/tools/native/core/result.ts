@@ -6,7 +6,7 @@
 // Responsibility:   moduł kształtuje wynik narzędzia przeznaczony do dostarczenia do kontekstu modelu. Ucina nadmiarową treść do dopuszczalnego limitu znaków z zachowaniem wskazanej części wyniku, rozstrzyga obowiązujący limit na podstawie parametrów wywołania i ustawień Operatora oraz oczyszcza surowe wyjście procesu z sekwencji sterujących terminala i powtórzonych wierszy.
 // Dependencies:     definicja narzędzia i tryb zachowania treści z modułu kontraktu oraz ustawienia rdzenia z modułu ustawień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { KeepMode, ToolDefinition } from "./contract.ts";

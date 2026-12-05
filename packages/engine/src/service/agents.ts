@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia interfejsowi Operatora wykaz agentów sesji oraz przebieg każdego z nich. Rejestr agentów przechowuje wyłącznie bieżący stan, dlatego przebieg jest budowany z kolejnych zmian stanu obserwowanych w rejestrze.
 // Dependencies:     typ `AgentRegistry` z rejestru agentów; typy `AgentState` i `AgentStatus` z typów agentów; typ `ControlResult` z modułu sterowania sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AgentRegistry } from "../agents/registry.ts";

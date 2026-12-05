@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy polecenia budowy: wątek roboczy odczytu PDF uruchamia się ze źródeł, a polecenie budowy osadza go w pliku wykonywalnym jako dodatkowy punkt wejścia oraz używa punktu wejścia osadzającego komponenty.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje przewijanie sesji do stanu sprzed wybranej tury. Przewijanie rozmowy odbywa się przez sterowanie rozmową, a przywrócenie stanu plików przez narzędzia natywne wykonywane w roli Operatora: narzędzie podglądu wyznacza punkt sprzed tury, a narzędzie planu i wykonania przywrócenia stosuje ten punkt. Moduł obsługuje także żądania przewinięcia rozmowy wraz z ich wygasaniem oraz udostępnia rejestr rozmowy odczytujący liść i gałęzie z pliku transkryptu.
 // Dependencies:     typy trybu przewijania i sterowania rozmową, moduły odczytu transkryptu i jądra sesji, typy sygnałów pętli, sterownika tur, sesji narzędzi natywnych oraz żądania zgody narzędzia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { RewindMode } from "../commands/types.ts";

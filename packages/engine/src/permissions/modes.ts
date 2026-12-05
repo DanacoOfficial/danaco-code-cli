@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje zbiór trybów uprawnień, ich aliasy zapisu, ranking zawężania względem trybu nadrzędnego, ocenę dostępności trybu wobec ograniczeń polityki oraz skutek żądania, które w danym trybie wymagałoby pytania Operatora.
 // Dependencies:     moduł nie korzysta z innych modułów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

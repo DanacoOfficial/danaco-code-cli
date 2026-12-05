@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentMerge, które przenosi zmiany z worktree agenta do drzewa głównego w dwóch krokach: podgląd wyznacza i kontroluje zbiór zmian oraz tworzy plan, a wykonanie zapisuje pliki jedną operacją z migawkami i wycofuje całość przy nowym błędzie składni.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu, funkcja definiująca narzędzie poleceń i typy rdzenia narzędzi natywnych, funkcje i typy modułu bezpieczeństwa oraz funkcje i typy modułów `changeset`, `gitops` i `services`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync } from "node:fs";

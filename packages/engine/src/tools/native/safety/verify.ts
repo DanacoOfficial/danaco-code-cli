@@ -6,7 +6,7 @@
 // Responsibility:   moduł sprawdza poprawność składniową treści pliku, uruchamiając kontrolery wbudowane oraz programy zewnętrzne właściwe dla języka, buforuje wynik kontroli w obrębie kontekstu wywołania, wyodrębnia problemy nowe względem stanu sprzed zmiany oraz opisuje problem tekstem dla agenta.
 // Dependencies:     moduł korzysta z operacji ścieżki modułu node:path oraz z prymitywów modułów structure, syntax i text.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename, extname } from "node:path";

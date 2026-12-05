@@ -6,7 +6,7 @@
 // Responsibility:   Testy rozwiązania konfiguracji źródła komponentów, wyznaczania katalogu składu per-OS, budowy adresu artefaktu oraz wymuszenia szyfrowanego transportu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

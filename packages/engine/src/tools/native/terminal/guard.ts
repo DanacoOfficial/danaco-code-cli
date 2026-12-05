@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi strażnicę poleceń terminala; odrzuca polecenia czekające i interaktywne, egzekwuje korzenie tylko do odczytu oraz wyznacza pliki, których stan sprzed polecenia trafia do migawki cofanej przez Undo.
 // Dependencies:     wyrażenia i funkcje strażnicy wspólnej (POWER_EXPRESSIONS, ToolError, rejectWaitingCommand) oraz typy EnvSource i PathGuard z modułu wspólnego narzędzi natywnych, moduł safety, moduły carried, readonly programu Danaco Terminal, a także moduły środowiska wykonawczego (node:child_process, node:fs, node:path).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawnSync } from "node:child_process";

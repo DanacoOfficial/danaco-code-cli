@@ -6,7 +6,7 @@
 // Responsibility:   moduł wydobywa tabele z drzewa HTML i zapisuje je w postaci markdown, obejmując tekst komórek, nagłówki oraz scalanie kolumn w granicach ustalonych limitów.
 // Dependencies:     moduły `html` i `renderer` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { BLOCK_TAGS, HEADINGS, IGNORED_TAGS } from "./html.ts";

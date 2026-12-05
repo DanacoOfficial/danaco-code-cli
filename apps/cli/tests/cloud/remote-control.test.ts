@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy sterowania zdalnego: flagi `--remote-control` (z aliasem `--rc`) i przedrostek nazwy, opcje podpolecenia `remote-control`, polecenie „/remote-control”, włączenie trybu flagą, komunikat „do dokończenia” przy pustym adresie interfejsu oraz proces w tle zatrzymywany sygnałem, który wyrejestrowuje urządzenie w bramie.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

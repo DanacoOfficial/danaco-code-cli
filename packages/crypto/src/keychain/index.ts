@@ -6,7 +6,7 @@
 // Responsibility:   Moduł jest publicznym punktem wejścia składu poświadczeń. Na podstawie konfiguracji i platformy dobiera właściwy backend i składa jego instancję, a także ponownie eksportuje typy oraz implementacje backendów składu.
 // Dependencies:     domyślny wykonawca poleceń, konfiguracja warstwy kryptografii, funkcja doboru backendu oraz implementacje backendów plikowego, macOS, libsecret i Windows.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawnCommand } from "../command.ts";

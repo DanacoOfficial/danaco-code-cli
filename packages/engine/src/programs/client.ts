@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia klienta połączenia z programem działającego nad dowolnym transportem z kontraktu. Klient koreluje identyfikatory żądań, pilnuje limitu czasu wywołania oraz górnego rozmiaru wyniku, rozsyła powiadomienia serwera i obsługuje żądania serwera przez zarejestrowane procedury obsługi. Treść serwera jest traktowana jako dane, dlatego wynik przekraczający limit zwraca błąd przekroczenia rozmiaru.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typów Clock i Result modułu shared, z typów modelu połączenia z programem oraz z typów wiadomości, klienta, transportu i konfiguracji transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

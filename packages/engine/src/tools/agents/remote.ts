@@ -6,7 +6,7 @@
 // Responsibility:   moduł wiąże izolację "remote" narzędzia Agent z warstwą wykonania. Rozstrzyga, czy skonfigurowany jest cel zdalny dostępny przez protokół SSH, buduje jedyny transport wykonania (ExecutionTransport) dla tego celu, zapewnia obecność Code CLI na hoście docelowym przez prowisjonowanie oraz przygotowuje środowisko procesu agenta uruchamianego zdalnie. Moduł nie degraduje izolacji: brak celu, wyłączenie funkcji albo cel nieobsługiwany kończą się jawnym błędem.
 // Dependencies:     moduł korzysta z typu błędu narzędzia, z konfiguracji celu wykonania (config/targets), z fabryki transportu i prowisjonowania warstwy wykonania (transport) oraz z nazw zmiennych grupy TOOLS_AGENTS modułu konfiguracji agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { TargetConfigError, resolveRemoteSettings, targetVariableNames } from "@danaco-code-cli/config/targets.ts";

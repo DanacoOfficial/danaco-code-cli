@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrwala operacje zmieniające pliki w katalogu sesji, wykonuje zapis atomowy, zachowuje migawki treści sprzed zmiany oraz kosz usuniętych wpisów, prowadzi dziennik operacji wraz z transakcją i obserwacją stanu plików, a także realizuje planowanie i wykonanie cofnięcia zmian.
 // Dependencies:     moduł korzysta z operacji systemu plików modułu node:fs, z operacji ścieżki modułu node:path, z typu błędu narzędzia i dostępu do sesji rdzenia oraz z prymitywów modułu text.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { appendFileSync, chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";

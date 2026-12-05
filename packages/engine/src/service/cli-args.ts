@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje i sprawdza argumenty wiersza poleceń trybu wydruku oraz trybu strumieniowego: flagi formatu wejścia i wyjścia, wiadomości częściowe, powtarzanie wiadomości użytkownika, tryb uprawnień, limit tur oraz flagi sesji. Flagi są sprawdzane w ustalonej kolejności, a niepoprawne argumenty skutkują komunikatem błędu z kodem wyjścia jeden.
 // Dependencies:     typ `GateHost` z kontekstu uprawnień; funkcja `resolveModeAlias` z modułu trybów uprawnień; stała `PERMISSION_MODES` i typ `PermissionMode` z modułu protokołu sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { GateHost } from "../permissions/context.ts";

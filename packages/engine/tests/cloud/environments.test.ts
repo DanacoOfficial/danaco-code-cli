@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy wyboru Danaco Environments: lista środowisk konta pobrana z bramy, wybór przy starcie flagą, środowiskiem domyślnym i pytaniem w terminalu, ustawienie środowiska domyślnego oraz polecenia „/remote-env” z komunikatem „do dokończenia” przy pustym adresie interfejsu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

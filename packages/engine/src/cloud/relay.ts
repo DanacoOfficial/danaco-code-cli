@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje tryb usługi dla sesji w środowisku Danaco Environments, czyli proces uruchamiany przez aplikację desktopową z flagą `--cloud` albo `--environment` i protokołem wierszy JSON na standardowym wejściu i wyjściu. Wiersze klienta (wiadomości, odpowiedzi na żądania uprawnień, przerwania) trafiają do sesji w bramie, a zdarzenia wyjścia sesji wracają do klienta bez zmian. Moduł rozumie żądania sterujące `list_environments`, `set_default_environment` i `initialize` z polem `environment`, które wybiera środowisko sesji.
 // Dependencies:     klient bramy, moduł cloud/environments oraz typy umowy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

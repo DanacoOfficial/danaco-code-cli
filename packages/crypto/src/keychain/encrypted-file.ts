@@ -6,7 +6,7 @@
 // Responsibility:   Moduł udostępnia backend składu poświadczeń przechowujący sekrety w pliku zaszyfrowanym szyfrem AES-256-GCM. Backend jest przeznaczony jako rozwiązanie zastępcze, gdy skład systemowy jest niedostępny. Klucz szyfrujący pochodzi z hasła (derywacja scrypt) albo z osobnego pliku klucza z prawami 0600. Plik klucza chroni zawartość pliku sekretów przed przypadkowym ujawnieniem, na przykład w kopii zapasowej, lecz nie chroni przed procesem działającym z uprawnieniami tego samego konta.
 // Dependencies:     operacje na systemie plików i prymitywy kryptograficzne środowiska uruchomieniowego, typ błędu warstwy kryptografii oraz kontrakt składu poświadczeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";

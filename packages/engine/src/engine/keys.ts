@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych środowiskowych ENGINE oraz odczytuje je do znormalizowanej struktury sterującej pętlą rozmowy, obejmującej wybór modelu, limity tokenów i tur, prompt bazowy, katalog sesji, parametry wznawiania tur oraz parametry doręczania i kompakcji.
 // Dependencies:     moduł korzysta z funkcji defineGroup i readGroup oraz z typu EnvSource modułu config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

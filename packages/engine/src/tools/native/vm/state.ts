@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje model stanu pojedynczych maszyn (czasy, przesyły, zrzuty oraz samoczynne zatrzymanie) i stanu całego pakietu, wyznacza klucze wpisów oraz odczytuje, zmienia i zapisuje stan jako jednostkę synchroniczną, w tym przeniesienie wpisu sandboxa studia.
 // Dependencies:     moduł korzysta z funkcji systemu plików środowiska wykonawczego, z typu ToolContext rdzenia narzędzi oraz z wyboru profilu i typu wywołania modułu call.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

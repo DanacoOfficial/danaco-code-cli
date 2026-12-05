@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi wybór celu wykonania narzędzi sesji. Przechowuje zarejestrowane cele SSH (także z hostami pośrednimi tworzącymi kaskadę), wskazuje cel bieżący, buduje i zwalnia ich transporty oraz utrwala rejestr w katalogu sesji. Cel początkowy wynika ze zmiennych konfiguracji DANACO_REMOTE_*.
 // Dependencies:     warstwa transportu wykonania (fabryka transportu), deskryptory celów z konfiguracji, składanie kaskady z rdzenia narzędzi oraz moduły `node:fs` i `node:path`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia warstwę wywołań programu git przez mechanizm uruchamiania procesów kontekstu narzędzia, bez powłoki, z limitem czasu i konfiguracją wyłączającą wykonywanie kodu z repozytorium przy odczycie. Ustala położenie repozytorium, rozwiązuje ścieżki i rewizje oraz raportuje stan bieżącej gałęzi i operacji w toku.
 // Dependencies:     operacje synchroniczne systemu plików z modułu `node:fs`, procedury modułu `node:path`, typ błędu `ToolError` oraz typy kontekstu z sektora rdzenia narzędzi, a także moduły `policy` i `settings` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, statSync } from "node:fs";

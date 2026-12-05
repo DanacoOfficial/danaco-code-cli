@@ -6,7 +6,7 @@
 // Responsibility:   Testy wbudowanych skryptów workflow: fan-out, pipeline i wzorzec trzech wariantów z krytyką, walidacja parametrów, ograniczanie liczby wariantów oraz osiągalność przez narzędzie Workflow end-to-end.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

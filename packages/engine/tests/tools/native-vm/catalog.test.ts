@@ -6,7 +6,7 @@
 // Responsibility:   Testy katalogu wzorców pul maszyn: neutralne położenie względem programu i katalogu danych użytkownika, wybór transportu synchronizacji według dostępności oraz synchronizacja przez https bez SSH. Testy nie korzystają z sieci ani z procesów synchronizacji: pobieranie adresów i uruchamianie procesów są mockami.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

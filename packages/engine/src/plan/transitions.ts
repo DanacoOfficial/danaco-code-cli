@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia bezstanowe reguły trybu planu obejmujące dozwolone przejścia maszyny trybu, walidację i tworzenie identyfikatora dokumentu, kontrolę spójności oraz kolejności kroków wraz z ich zależnościami, wyznaczanie postępu i bieżącego kroku, wiązanie odpowiedzi akceptacji z żądaniem oraz dobór rodzaju przypomnienia.
 // Dependencies:     moduł korzysta z konstruktorów wyniku err i ok oraz typu Result modułu shared, a także z funkcji parseExternalMode modułu permissions odpowiedzialnej za rozpoznawanie trybu uprawnień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

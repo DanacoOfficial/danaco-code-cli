@@ -6,7 +6,7 @@
 // Responsibility:   moduł zapisuje stan początkowy korzeni przestrzeni roboczej oraz punkty będące różnicami względem tego stanu, odczytuje je i wyznacza zmienione ścieżki.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów scan i settings programu punktów kontrolnych oraz z modułów node:crypto, node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje magazyn stanu trybu planu zgodny z kontraktem StateStore, obejmujący tryb planu i tryb uprawnień przywracany po wyjściu, dokument planu z krokami oraz obsługę akceptacji operatora. Magazyn przetwarza polecenia na zdarzenia, odtwarza stan ze zdarzeń, udostępnia model widoku, tworzy i odtwarza migawkę stanu oraz kontroluje niezmienniki i stan zdrowia. Załączniki przygotowywane dla następnej tury odpowiadają typom plan_mode, plan_mode_exit oraz plan_mode_reentry.
 // Dependencies:     moduł korzysta z konstruktorów wyniku err i ok oraz typu Result modułu shared, z typów i funkcji sektora rdzenia obejmujących kontrakt magazynu stanu, model widoku i raport zdrowia, a także z konfiguracji grupy PLAN i czystych reguł trybu planu modułu transitions.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje wspólne typy danych sektora agentów, w tym identyfikatory, tryby uruchomienia i izolacji, stany cyklu życia, budżet, rejestr zużycia oraz specyfikację i status agenta.
 // Dependencies:     brak zależności zewnętrznych; moduł udostępnia wyłącznie deklaracje typów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Unikatowy identyfikator agenta reprezentowany jako łańcuch znaków. */

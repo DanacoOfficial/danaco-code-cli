@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje pobranie zasobu protokołem HTTP z obsługą pamięci podręcznej, rewalidacji warunkowej, ręcznego podążania za przekierowaniami oraz powtórzeń po błędach przejściowych w granicach łącznego limitu czasu.
 // Dependencies:     moduł standardowy `node:fs`, zegar systemowy oraz typ `Clock` z sektora współdzielonego narzędzi natywnych, a także moduły `config`, `cache`, `transport` i `url` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

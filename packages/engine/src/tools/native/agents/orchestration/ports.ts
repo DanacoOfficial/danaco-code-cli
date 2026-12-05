@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje wąskie interfejsy agentów w tle i wykonawcy rdzenia używane przez orkiestrację, udostępnia oczekiwanie na zakończenie tury agenta z obsługą zatrzymania oraz funkcje pomocnicze kontroli nakładania zakresów zapisu i formatowania wartości.
 // Dependencies:     typ zegara rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock } from "../../core/index.ts";

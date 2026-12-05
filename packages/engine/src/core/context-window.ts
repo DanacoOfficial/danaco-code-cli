@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza parametry okna kontekstu sesji. Ustala okno oraz limit wyjścia modelu na podstawie katalogu modeli, wyprowadza progi ostrzeżenia, kompaktacji i blokady, wyznacza poziom zajętości okna oraz składa raport na potrzeby polecenia `/context`, wskaźnika oraz decyzji o automatycznej kompaktacji.
 // Dependencies:     typ `CoreConfig` z modułu konfiguracji rdzenia, procedury oraz typy z modułu automatycznej kompaktacji, a także procedura `familyLimits` i typ `ModelCatalog` z modułu katalogu modeli.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CoreConfig } from "./keys.ts";

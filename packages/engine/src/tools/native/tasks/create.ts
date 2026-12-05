@@ -6,7 +6,7 @@
 // Responsibility:   moduł tworzy pojedyncze zadanie albo atomowy wsad zadań z zależnościami, priorytetem, kryterium ukończenia, zakresem zapisu i budżetem, obsługuje szablony wsadu oraz składa jednowierszowe potwierdzenie utworzenia.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych, modułów input, model, mutations i runtime oraz z modułów systemu plików node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync } from "node:fs";

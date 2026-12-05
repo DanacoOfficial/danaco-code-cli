@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca złożony raport sesji w wybraną postać pliku (Markdown, HTML albo JSON), nadaje plikowi nazwę zależną od zakresu raportu, zapisuje raport w obszarze sesji oraz, gdy Operator wskazał katalog eksportu, utrwala jego kopię poza katalogiem sesji po uzyskaniu zgody bramki uprawnień. Dokument HTML jest samodzielny i nie odwołuje się do zasobów zewnętrznych.
 // Dependencies:     rdzeń sektora narzędzi natywnych (ToolError oraz typy kontekstu wykonania), warstwa składania raportu, magazyn raportu oraz typy ustawień Operatora i postaci eksportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";

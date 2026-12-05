@@ -6,7 +6,7 @@
 // Responsibility:   wymusza komplet komponentów przy każdym uruchomieniu skompilowanego pliku wykonywalnego, czyli przy pierwszym uruchomieniu i zawsze, gdy komponentu brakuje albo jest uszkodzony. Przed jakąkolwiek pracą sesji moduł sprawdza komponenty według manifestu, odtwarza osadzone z zawartości pliku, dociąga pobierane z punktu dystrybucji i dopiero wtedy uruchamia właściwy punkt wejścia. Gdy komplet nie powstanie, moduł zgłasza listę brakujących komponentów i przyczynę, a sesja nie startuje. Wymuszania nie wyłącza żadne ustawienie. Po zainstalowaniu komponentów moduł obsługuje programy systemowe: instaluje je menedżerem pakietów systemu albo podaje dokładne polecenie instalacji.
 // Dependencies:     components/bundled, components/install, components/manifest, components/paths, components/system, components/target oraz components/distribution.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/env.ts";

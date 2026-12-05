@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia uruchamianie kontroli składni dla narzędzi zapisu, kierując kontrolę składni języka Python do trwałego procesu usługowego sesji zamiast uruchamiać interpreter przy każdej zmianie. Brak odpowiedzi procesu albo jego niedostępność powoduje przejście do zwykłego, jednorazowego uruchomienia kontroli.
 // Dependencies:     typy procesu usługowego i kontekstu z sektora rdzenia narzędzi oraz funkcje uruchamiania poleceń z programu bezpieczeństwa.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";

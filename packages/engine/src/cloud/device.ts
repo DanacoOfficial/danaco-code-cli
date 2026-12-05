@@ -6,7 +6,7 @@
 // Responsibility:   moduł zawiera tryb pracy w tle na urządzeniu użytkownika, który umożliwia sterowanie Code CLI zdalnie, na przykład z telefonu. Moduł rejestruje urządzenie pod kontem użytkownika w kanałach bramy (/v1/code/channels), publikuje wznawialne sesje lokalne i odpytuje bramę o polecenia. Polecenie uruchomienia tworzy nową sesję albo przejmuje trwającą sesję lokalną, a polecenie zatrzymania kończy sesję. Wiadomości, zatwierdzenia działań i obecność klienta przepływają przez zdarzenia sesji w bramie obsługiwane przez pętlę sesji.
 // Dependencies:     klient bramy, pętla sesji, fabryka procesów sesji oraz moduły node:fs i node:os.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, statSync } from "node:fs";

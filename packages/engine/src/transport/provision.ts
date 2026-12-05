@@ -6,7 +6,7 @@
 // Responsibility:   moduł zapewnia obecność Code CLI na świeżym celu wykonania przy otwarciu sesji. Procedura wykrywa brak programu, dostarcza go przez strumień zakodowany w Base64, nadaje prawo wykonania i weryfikuje działanie przez odczyt wersji. Procedura jest idempotentna: wykrycie działającego programu kończy pracę bez dostarczania. Moduł nie przyjmuje twardych założeń o infrastrukturze celu i korzysta wyłącznie z abstrakcji warstwy wykonania.
 // Dependencies:     abstrakcja warstwy wykonania (transport/transport), procedura cytowania powłoki (transport/ssh), konfiguracja prowisjonowania (config/targets) oraz moduły `node:fs/promises` i `node:path` do odczytu lokalnego programu i składania ścieżek docelowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFile } from "node:fs/promises";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia jądro sesji koordynujące magazyny stanu. Rejestruje magazyny w kolejności zależności, wykonuje komendy i redukuje zdarzenia, weryfikuje niezmienniki oraz stan zdrowia, tworzy i przywraca obrazy sesji, a także rozgałęzia sesje.
 // Dependencies:     konstruktory wyniku `err` i `ok` oraz typ `Result` z sektora współdzielonego, typ `CoreConfig`, typy zdarzeń, szyna zdarzeń, typy magazynu, klasy błędów rdzenia, magazyn treściowo-adresowany, procedury obrazów sesji oraz procedury grafu derywacji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi narzędzia pomocnicze współdzielone przez narzędzia Status oraz Report: wspólne pola schematu wyniku, obliczanie skrótu stanu, odczyt plików wierszy JSON, rozbiór granicy czasu, formatowanie czasu, liczb i ścieżek oraz składanie wyniku narzędzia w postaci tekstowej albo obiektu danych. Operacje na plikach ograniczają się do odczytu metadanych i treści; moduł nie modyfikuje stanu systemu.
 // Dependencies:     moduły standardowe node:crypto oraz node:fs, a także typy JsonSchemaProperty, ToolResult i klasa ToolError z rdzenia sektora narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

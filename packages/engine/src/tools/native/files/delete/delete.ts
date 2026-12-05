@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie usuwania plików i katalogów do kosza sesji w dwóch krokach: podgląd planu z kontrolą pozostawionych odwołań oraz wykonanie planu jedną operacją dziennika. Udostępnia także przywracanie usuniętych pozycji oraz wykaz kosza.
 // Dependencies:     moduł `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia narzędzi, funkcje warstwy bezpieczeństwa oraz moduły `references` i `targets` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { dirname } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł pośredniczy w komunikacji z serwerami MCP hostowanymi przez klienta, które nie mają własnego procesu ani gniazda. Code CLI wysyła im wiadomości JSON-RPC w żądaniu `mcp_message`, a klient zwraca odpowiedź serwera w polu `mcp_response`. Moduł obsługuje także wymianę całego zestawu takich serwerów żądaniem `mcp_set_servers`.
 // Dependencies:     typ `ControlResult` z modułu sterowania, typ `ControlRequests` z modułu żądań sterujących oraz typ `SessionState` z modułu stanu sesji, wszystkie z sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ControlResult } from "./control.ts";

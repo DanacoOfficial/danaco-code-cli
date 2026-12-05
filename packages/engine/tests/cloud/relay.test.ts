@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy trybu usługi dla aplikacji desktopowej: żądania `list_environments` i `set_default_environment`, żądanie `initialize` z polem `environment`, przekazywanie wiadomości i odpowiedzi na żądania uprawnień do sesji w chmurze oraz zachowanie przy końcu wejścia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

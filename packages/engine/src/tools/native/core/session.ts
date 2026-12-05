@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia magazyn plików ograniczony do podkatalogu katalogu sesji przydzielonego narzędziom natywnym. Rozwiązuje ścieżki względne, odrzucając każdą próbę wyjścia poza katalog sesji, w tym poprzez dowiązania symboliczne, oraz realizuje atomowy zapis, bezpieczne dopisanie, utworzenie pliku bez nadpisania i odczyt treści.
 // Dependencies:     moduły środowiska uruchomieniowego `node:crypto`, `node:fs` i `node:path`, klasa błędu narzędzia z modułu kontraktu oraz źródło zmiennych środowiskowych z modułu ustawień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomBytes } from "node:crypto";

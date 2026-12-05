@@ -6,7 +6,7 @@
 // Responsibility:   moduł zamienia tekst polski na zdania w zapisie fonemów IPA stosowanym przez głosy syntezy mowy; rozwija zapisy liczbowe, dzieli tekst na zdania i frazy, przekształca litery i dwuznaki na głoski, rozstrzyga samogłoski nosowe, upodobnienia dźwięczności oraz akcent wyrazowy.
 // Dependencies:     funkcja rozwijania zapisów liczbowych z modułu `numbers`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expandNumbers } from "./numbers.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy klienta OAuth serwerów programowych bez zewnętrznej konfiguracji: niekompletna konfiguracja serwera kończy się jawnym błędem z instrukcją, niedostępny katalog domowy daje błąd zamiast ścieżki głównej, a błąd zapisu magazynów wskazuje zmienną do ustawienia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, describe, expect, test } from "bun:test";

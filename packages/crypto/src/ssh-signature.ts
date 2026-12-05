@@ -6,7 +6,7 @@
 // Responsibility:   Moduł weryfikuje podpisy SSH przy użyciu narzędzia ssh-keygen w trybie weryfikacji, posługując się listą dopuszczonych sygnatariuszy zbudowaną z materiału magazynu zaufania. Brak narzędzia jest zgłaszany jako niedostępność.
 // Dependencies:     moduł node:fs/promises (mkdtemp, rm, writeFile), node:os (tmpdir), node:path (join) oraz domyślny wykonawca poleceń z modułu command.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdtemp, rm, writeFile } from "node:fs/promises";

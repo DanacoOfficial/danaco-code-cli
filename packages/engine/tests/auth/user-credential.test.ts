@@ -6,7 +6,7 @@
 // Responsibility:   Testy wyboru poświadczenia użytkownika Danaco: kolejność źródeł, odnawianie tokenu logowania przed wygaśnięciem, jedno żądanie odnowienia przy równoległych odczytach, odnowienie po odrzuceniu tokenu, przejęcie tokenów odnowionych przez inny proces i usunięcie wygasłego logowania.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

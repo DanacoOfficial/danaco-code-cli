@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje zwalidowane drzewo workflow przez zejście od korzenia po węzłach, uruchamiając węzły agenta przez wstrzyknięty port wykonawcy, a węzły złożone sekwencyjnie, równolegle albo w pętli zależnie od ich rodzaju i strategii, i zwraca zebrane wyniki liści.
 // Dependencies:     moduł korzysta z funkcji runLoop modułu loops, typu LoopState modułu stop-conditions oraz typów AgentNode, NodeId, Workflow i WorkflowNode modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { runLoop } from "./loops.ts";

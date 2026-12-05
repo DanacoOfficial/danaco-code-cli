@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakty wymiany danych między narzędziami mediów a ich otoczeniem: port modelu sesji dla treści multimodalnej oraz porty klienta i agenta obsługujące przebieg interakcji głosowej wraz z typami stanów, ramek wejściowych i zdarzeń wyjściowych.
 // Dependencies:     typ `AbortSignal` ze środowiska wykonawczego; moduł nie importuje innych modułów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

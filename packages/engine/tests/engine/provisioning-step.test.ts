@@ -6,7 +6,7 @@
 // Responsibility:   Testy kroku provisioningu przy starcie sesji Code CLI: brak skonfigurowanego źródła nie wywołuje żadnej pracy, a skonfigurowany manifest uruchamia obowiązkowe dociągnięcie bez pobierania czegokolwiek.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

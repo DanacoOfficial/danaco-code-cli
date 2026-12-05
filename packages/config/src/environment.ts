@@ -6,7 +6,7 @@
 // Responsibility:   Jedyne miejsce w repozytorium, które czyta środowisko procesu; reszta kodu dostaje źródło zmiennych jako parametr.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Źródło zmiennych środowiska: odwzorowanie nazwy na wartość tekstową albo `undefined`. */

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia innym programom interfejs rozwiązywania adresów przestrzeni roboczej do ścieżek bezwzględnych oraz nazwy zmiennych opisujących korzenie przestrzeni.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu state programu przestrzeni roboczej oraz z modułu node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join, resolve } from "node:path";

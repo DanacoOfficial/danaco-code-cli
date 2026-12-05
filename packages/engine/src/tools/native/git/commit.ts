@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie tworzenia rewizji z jawnej listy plików albo ze wszystkich zmian, z komunikatem Conventional Commits, podpisem i stopką autorstwa. Przeprowadza samokontrolę przed zapisem, prowadzi rewizję wszystkich zmian w dwóch krokach, przywraca indeks po błędzie oraz zapamiętuje rewizje sesji.
 // Dependencies:     operacje synchroniczne systemu plików z modułu `node:fs`, procedura `join` z modułu `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `common`, `checkpoint`, `diff`, `patch`, `policy`, `review`, `runner` i `status`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, rmSync } from "node:fs";

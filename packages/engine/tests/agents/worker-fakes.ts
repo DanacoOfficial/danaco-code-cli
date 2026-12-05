@@ -6,7 +6,7 @@
 // Responsibility:   Wspólne pomoce testów uchwytu procesu roboczego: zegar sterowany ręcznie oraz udawane porty terminala, rendezvous, procesu, magazynu stanu i przygotowania uruchomienia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock } from "@danaco-code-cli/shared/index.ts";

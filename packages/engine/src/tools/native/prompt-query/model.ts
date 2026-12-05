@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje strukturę pozycji i stanu kolejki promptów oraz czyste operacje na stanie: wskazywanie pozycji, dodawanie, przenoszenie, zamianę, edycję, zdejmowanie, ponowne wstawianie, wydawanie pierwszej pozycji i walidację stanu odczytanego z pliku.
 // Dependencies:     moduł rdzenia narzędzi (błąd ToolError).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

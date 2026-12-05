@@ -6,7 +6,7 @@
 // Responsibility:   moduł łączy produkt z serwerami programowymi wybranymi przez odkrywanie konfiguracji oraz politykę i rejestruje ich narzędzia pod nazwą złożoną z przedrostka połączenia, nazwy serwera oraz nazwy narzędzia. Serwer wejścia i wyjścia standardowego działa na kliencie procesu potomnego, a serwery sieciowe, serwery działające w tym samym procesie oraz serwery pośredniczące działają przez transport z kontraktu i klienta korelującego identyfikatory. Niepowodzenie pojedynczego serwera jest zapisywane w wykazie błędów i nie zatrzymuje łączenia pozostałych serwerów.
 // Dependencies:     moduł korzysta z odczytu konfiguracji, odkrywania serwerów, polityki, limitów transportu, klienta połączenia, transportów, obsługi zasobów, promptów oraz żądań serwera, a także z funkcji systemu plików modułu node:fs i z funkcji pomocniczych modułów shared i view.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

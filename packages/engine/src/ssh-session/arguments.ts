@@ -6,7 +6,7 @@
 // Responsibility:   moduł wydziela z wiersza poleceń flagi wyboru hosta (`--ssh` i `--ssh-dir`), rozstrzyga rodzaj pracy przez SSH (wydruk jednorazowy, usługa dla aplikacji albo terminal interaktywny) i buduje argumenty, z którymi Code CLI startuje na hoście. Pozostałe flagi użytkownika trafiają na host bez zmian.
 // Dependencies:     moduł service/cli-args.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { parseCliArguments, usesServiceFlags } from "../service/cli-args.ts";

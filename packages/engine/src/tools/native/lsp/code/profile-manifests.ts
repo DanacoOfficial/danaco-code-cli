@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje manifesty projektu i wyprowadza z nich polecenia budowania, testów, kontroli i uruchomienia oraz punkty wejścia, zachowując pochodzenie każdej pozycji. Moduł obsługuje manifesty menedżerów pakietów i języków, pliki celów, pliki konfiguracji integracji ciągłej oraz konwencje nazw plików, a następnie scala wyniki, usuwa powtórzenia i porządkuje je według rodzaju.
 // Dependencies:     funkcje ścieżek środowiska wykonawczego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename, dirname, posix } from "node:path";

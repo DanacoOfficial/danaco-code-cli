@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje w poleceniach powłoki wzorce o skutku edycji, usunięcia, nadpisania albo odrzucenia treści poza narzędziami edycji, bada pojedyncze polecenie oraz wynik analizy wiersza poleceń, a następnie buduje treść alarmu przedstawianego przed wykonaniem.
 // Dependencies:     moduł korzysta z modelu wiersza poleceń i analizy poleceń rdzenia oraz z oznaczenia alarmu modułu impact.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CommandDialect, CommandLine, CommandUnit, Word } from "../core/index.ts";

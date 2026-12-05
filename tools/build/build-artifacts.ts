@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje format pliku wykonywalnego po nagłówku (ELF, Mach-O, PE), porównuje go z formatem oczekiwanym dla celu kompilacji, wylicza sumę SHA-256 artefaktu oraz zapisuje sumy kontrolne obok artefaktów i w zbiorczym pliku SHA256SUMS.
 // Dependencies:     moduły node:crypto i node:fs.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

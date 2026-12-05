@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechowuje stan odczytów plików w obrębie sesji wywołania: trwały wykaz odczytów wraz z ich skrótami i metadanymi oraz nietrwałą pamięć podręczną treści plików i migawek przechowywaną w pamięci procesu. Stan ten obsługuje wymóg odczytu pliku przed jego zmianą oraz weryfikację niezmienności treści przez skrót.
 // Dependencies:     moduł `node:fs`, typ `ToolContext` z sektora rdzenia narzędzi oraz typ `Element` z programu bezpieczeństwa.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync } from "node:fs";

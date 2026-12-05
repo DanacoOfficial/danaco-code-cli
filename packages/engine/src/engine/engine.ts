@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa gotowe sektory w działającą sesję Code CLI, obejmującą ustawienia, logowanie, klient API, narzędzia z kontrolą uprawnień, plan cache oraz historię rozmowy. Hooki działają przy starcie sesji, przy każdej wiadomości oraz przed i po każdym narzędziu.
 // Dependencies:     moduł korzysta z szerokiej warstwy produktu, w tym sektorów config, sdk, auth, api, agents, cache, core, tools, hooks, session, programs, skills, plugins, memory, output-styles i view oraz z pozostałych modułów warstwy pętli agenta.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

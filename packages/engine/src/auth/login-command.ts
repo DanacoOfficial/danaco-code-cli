@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje polecenia `danaco-code login`, `danaco-code logout` i `danaco-code status`. Polecenie login wykonuje logowanie urządzenia: wypisuje kod i adres, otwiera przeglądarkę, gdy jest dostępna, odpytuje interfejs o token i zapisuje tokeny w magazynie poświadczeń. Polecenie logout unieważnia logowanie w interfejsie i usuwa zapisane poświadczenia. Polecenie status wypisuje użytkownika, plan i źródło poświadczenia bez wypisywania tokenów.
 // Dependencies:     klient logowania urządzenia, wybór poświadczenia, magazyn poświadczeń, adres interfejsu oraz klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje agentów wbudowanych Explore oraz Plan wraz z zasadami dziedziczenia modelu ograniczonego pułapem rodziny oraz budową specyfikacji agenta wbudowanego.
 // Dependencies:     typy AgentSpec, IsolationMode oraz LaunchMode z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AgentSpec, IsolationMode, LaunchMode } from "./types.ts";

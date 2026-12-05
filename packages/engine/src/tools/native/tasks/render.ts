@@ -6,7 +6,7 @@
 // Responsibility:   moduł formatuje wiersze i karty zadań, widoki listy, tablicy, drzewa i osi czasu, pasek postępu, wpisy historii oraz tablicę Operatora, nie zmieniając stanu zadań.
 // Dependencies:     moduł korzysta z modułów graph i model.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { blocksMap, isReady, treeOrder, unresolved } from "./graph.ts";

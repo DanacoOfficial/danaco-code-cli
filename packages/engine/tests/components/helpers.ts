@@ -6,7 +6,7 @@
 // Responsibility:   Funkcje wspierające testy komponentów: budowa małego punktu dystrybucji w katalogu tymczasowym z podpisanym wykazem i paczkami oraz lokalny serwer HTTP, który odtwarza umowę interfejsu produktu (wykaz z podpisem w nagłówku, paczki po identyfikatorze, uwierzytelnienie kluczem dostępu), obsługuje zakresy bajtów i potrafi przerwać pierwszy transfer.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

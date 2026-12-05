@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzia historii rewizji oraz pokazania pojedynczej rewizji: wykaz rewizji z filtrami (zakres, ścieżki, autor, daty, fragment komunikatu, treść zmiany, śledzenie zmiany nazwy, historia elementu kodu), liczniki grupowane oraz zawartość rewizji z metadanymi, komunikatem i zwięzłą różnicą.
 // Dependencies:     procedura `join` z modułu `node:path`, narzędzia rdzenia oraz moduły `common`, `diff`, `patch` i `runner` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

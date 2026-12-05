@@ -6,7 +6,7 @@
 // Responsibility:   moduł dostarcza podstawowe operacje na treści plików tekstowych, w tym sumę kontrolną SHA-256, wykrywanie i normalizację znaków końca wiersza, podział na wiersze, rozpoznanie treści binarnej oraz dekodowanie UTF-8, ustalenie jednostki wcięcia, a także obliczenie bloków zmienionych wierszy, statystyki różnicy i różnicy zunifikowanej.
 // Dependencies:     moduł korzysta z funkcji skrótu modułu node:crypto.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

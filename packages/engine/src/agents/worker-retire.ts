@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga, czy nadzorca może łagodnie wycofać proces roboczy. Wycofanie wymaga, aby proces nie miał pracy w toku, a zadanie było rozliczone albo bezczynne. Moduł rozpoznaje także pustą sesję, zaparkowaną kopię sesji oraz porzuconą przestarzałą wersję i nazywa przyczynę wycofania.
 // Dependencies:     stałe stanu i ocena rozliczenia z modułu agents/job-state; rodzaje pracy w toku z modułu agents/worker-phase.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { AWAITING_PROMPT, SESSION_CRON, isSettled } from "./job-state.ts";

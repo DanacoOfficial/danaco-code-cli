@@ -6,7 +6,7 @@
 // Responsibility:   Testy polityki ładowania serwerów MCP: kolejność rozstrzygania (zabroniony, poza listą dozwolonych, niezatwierdzony projekt, wyłączony, ładowanie) oraz wybór serwerów do załadowania.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentWait, które rejestruje barierę na zbiorze agentów w tle, kończy wywołanie od razu i doręcza jedno zdarzenie po rozstrzygnięciu warunku, oraz udostępnia odczyt stanu bariery, jej wykaz i anulowanie.
 // Dependencies:     klasa błędu, funkcja definiująca narzędzie poleceń i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `barrier`, `ports` i `store`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../../core/index.ts";

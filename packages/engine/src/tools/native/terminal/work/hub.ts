@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr subskrypcji wyjścia zadań w tle oraz doręcza pasujące wiersze wyjścia jako zdarzenia, bez oczekiwania wywołującego.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułów output, records i settings programu zadań w tle oraz z modułu node:fs.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { appendFileSync } from "node:fs";

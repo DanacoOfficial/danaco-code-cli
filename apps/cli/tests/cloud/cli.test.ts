@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy procesu Code CLI z flagami Danaco Environments i sterowania zdalnego: opis użycia, komunikat „usługa niedostępna (do dokończenia)” bez adresu interfejsu i kod wyjścia 69, sesja w chmurze w trybie wydruku oraz w trybie usługi z protokołem wierszy JSON, obsługiwana przez usługę zgodną z umową.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

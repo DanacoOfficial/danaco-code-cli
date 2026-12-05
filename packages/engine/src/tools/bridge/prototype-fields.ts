@@ -6,7 +6,7 @@
 // Responsibility:   Pola wejścia Fetch i SearchWeb udostępniane modelowi (prompt, allowed_domains, blocked_domains): deklaracja w schemacie dla modelu, przekład na pola narzędzi natywnych przed przekazaniem wywołania oraz dostosowanie doręczonego wyniku (wyciąg treści strony modelem, filtr wyników po domenach).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync } from "node:fs";

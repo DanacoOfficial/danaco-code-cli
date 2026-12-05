@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy sesji sterowanej zdalnie: urządzenie rejestruje się w kanałach bramy konta, a podstawiony klient „telefonu” uruchamia nową sesję, przejmuje trwającą sesję lokalną, wysyła wiadomości, zatwierdza działania i zgłasza obecność. Testy sprawdzają także odmowy i brak punktu bramy.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

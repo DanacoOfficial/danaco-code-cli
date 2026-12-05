@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje po stronie Code CLI żądania logowania z umowy interfejsu danaco-code: rozpoczęcie logowania urządzenia, odpytywanie o token, odnowienie tokenu, wylogowanie i odczyt danych użytkownika. Moduł nie przechowuje żadnych poświadczeń; zapis należy do magazynu poświadczeń. Wszystkie adresy powstają z adresu bazowego interfejsu danaco-code.
 // Dependencies:     adresy i ścieżki z modułu api/endpoint, typy magazynu poświadczeń oraz klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { apiUrl } from "../api/endpoint.ts";

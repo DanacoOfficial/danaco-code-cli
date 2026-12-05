@@ -6,7 +6,7 @@
 // Responsibility:   Test runner sesji Code CLI: zaślepka bramy modelu na 127.0.0.1, tymczasowy katalog domowy, roboczy i katalog sesji oraz uruchamianie punktu wejścia `cli.ts` w osobnym procesie Bun z limitem czasu, w trybie wydruku, w trybie usługi z protokołem wierszy JSON i w terminalu przez pseudoterminal.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";

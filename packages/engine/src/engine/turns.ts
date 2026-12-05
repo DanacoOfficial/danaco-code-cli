@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi tury rozmowy w sterowniku TurnDriver. Turę rozpoczyna wiadomość Operatora albo zdarzenia doręczenia, a po turze zakończonej raportem kolejną turę rozpoczynają zdarzenia zadań w tle. Model nie ma drogi oczekiwania na zakończenie zadania.
 // Dependencies:     moduł korzysta z warstwy sdk oraz typów modułów compact-run, compactor, deliveries, loop i signals.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ContentBlockParam, MessageParam } from "@danaco-code-cli/sdk/types.ts";

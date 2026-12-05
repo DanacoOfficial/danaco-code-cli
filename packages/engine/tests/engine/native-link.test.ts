@@ -6,7 +6,7 @@
 // Responsibility:   Testy powiązania sesji narzędzi natywnych z sesją Code CLI: `attach` po zamknięciu kończy się błędem bez otwarcia nowej sesji narzędzi i bez odtworzenia usuniętego katalogu sesji, zamknięcie kończy sesje narzędzi wszystkich katalogów połączenia, a kolejka wiadomości Operatora wydaje najwyżej jedną pozycję na turę z raportem.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

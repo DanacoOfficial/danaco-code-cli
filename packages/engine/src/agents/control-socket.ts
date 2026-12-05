@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia gniazdo lokalne, przez które klienci sterują nadzorcą zadań pracujących w tle. Każde żądanie stanowi jeden wiersz w formacie JSON, a odpowiedź wyznacza serwer sterujący; strumienie dołączenia oraz subskrypcji moduł przekazuje nadzorcy.
 // Dependencies:     operacje gniazd i plików z bibliotek standardowych; uśpienie i zegar z modułu shared; funkcje oraz typy serwera sterującego i protokołu nadzorcy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { unlink } from "node:fs/promises";

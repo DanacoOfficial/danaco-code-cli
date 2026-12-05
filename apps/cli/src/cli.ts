@@ -6,7 +6,7 @@
 // Responsibility:   Punkt wejścia Danaco Code CLI: odczytuje argumenty i środowisko procesu, tworzy sesję i prowadzi rozmowę w terminalu. Obsługuje jedną wiadomość w trybie wydruku albo sesję interaktywną, a z flagami formatu wejścia i wyjścia tryb usługi z protokołem wierszy JSON.
 // Dependencies:     moduły engine/index, tools/tool, tools/permission-adapter, permissions/context, engine/classifier-port, config/first-run, config/index, hooks/engine-hooks, view/index, engine/keys, service/cli-args, service/start, session/launch, session/types, session/locate, terminal/boot, terminal/slash, session/resume, session/rewind, session/switch, terminal/terminal-prompt, engine/interaction, operator/host, auth/login-command, commands/index, programs/index, programs/serve-runtime, auth/access-key-command, cloud/args, cloud/io, cloud/launch, cloud/remote-control; biblioteka standardowa (node:crypto, node:fs, node:os, node:readline/promises, node:url).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł dostarcza kod prowadzący polecenia powłok bash i PowerShell, odczytuje dane sesji z wyjścia kodu prowadzącego, udostępnia wykaz sesji terminala oraz porządkuje polecenia jednej sesji w kolejce, nadając prawo zapisu stanu najnowszemu poleceniu.
 // Dependencies:     typy Clock i SessionAccess z modułu wspólnego narzędzi natywnych oraz moduły systemu plików i ścieżek środowiska wykonawczego (node:fs, node:path).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";

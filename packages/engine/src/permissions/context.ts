@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa stan uprawnień sesji oraz kontekst bramki z grupy PERMISSION, warstw ustawień i danych hosta, obejmując reguły, tryb wraz z aliasem i dostępnością, katalogi robocze, klasyfikator, tryb automatyczny oraz politykę serwerów MCP.
 // Dependencies:     moduł korzysta z funkcji modułu node:os, z funkcji memberName i readGroup modułu config, z funkcji err i ok oraz typu Result sektora współdzielonego, a także z funkcji i typów pozostałych modułów sektora uprawnień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { homedir } from "node:os";

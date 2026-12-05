@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera stan sesji z magazynów w pamięci oraz plików obszaru sesji i składa obiekt pulpitu: zadania, zadania w tle i ich timery, agentów, dziennik aktywności, zmiany plików, budżet, katalog wyników oraz pozycje wymagające uwagi i ostrzeżenia. Moduł oblicza też skrót stanu sesji służący do stwierdzenia braku zmian. Operacje ograniczają się do odczytu stanu; moduł nie modyfikuje magazynów ani plików.
 // Dependencies:     rdzeń sektora narzędzi natywnych (obszary i rekordy zadań w tle), moduł bezpieczeństwa operacji na plikach oraz moduły dziennika aktywności, funkcji wspólnych i interfejsów programów współpracujących.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readdirSync } from "node:fs";

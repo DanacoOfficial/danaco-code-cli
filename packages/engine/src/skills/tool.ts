@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia narzędzie wczytujące treść umiejętności do rozmowy na żądanie modelu; w konfiguracji systemowej pozostaje wyłącznie wykaz nazw i opisów. Tryb umiejętności oraz blokada wywołania przez model rozstrzygają, czy model może ją uruchomić.
 // Dependencies:     typ definicji narzędzia, moduł widoku oraz moduły `loader` i `overrides` sektora umiejętności.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../tools/tool.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa rejestr stylów wyjścia ze stylów wbudowanych uzupełnionych o warstwy pochodzące z pluginów oraz z plików ustawień, wyznacza styl aktywny z uwzględnieniem stylu wymuszonego przez plugin, buduje wykaz dostępnych stylów z oznaczeniem stylu bieżącego oraz podpowiedzi przy pomyłce w nazwie, a także udostępnia funkcje pochodne odczytujące z wybranego stylu prompt, przypomnienia tury oraz informację o zachowaniu instrukcji kodu.
 // Dependencies:     moduł korzysta z rejestru stylów wbudowanych oraz z typów OutputStyle i OutputStyleRegistry zdefiniowanych w module styles.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DEFAULT_STYLE_DESCRIPTION, builtinStyleRegistry } from "./styles.ts";

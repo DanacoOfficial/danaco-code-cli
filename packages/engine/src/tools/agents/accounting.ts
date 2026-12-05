@@ -6,7 +6,7 @@
 // Responsibility:   moduł agreguje zużycie tokenów w rozbiciu na wejście, wyjście, odczyt i zapis pamięci podręcznej oraz warstwę rozumowania, a także statystykę wywołań narzędzi, i składa je w strukturę rozliczenia zwracaną przez narzędzie Agent.
 // Dependencies:     moduł korzysta z pustego rozliczenia budżetu oraz z typów współdzielonych podsystemu agentów opisujących rozliczenie, statystykę narzędzi i rozbicie zużycia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { emptySpent } from "../../agents/budget.ts";

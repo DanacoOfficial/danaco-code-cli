@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku cache: sesja Code CLI wysyła żądania do zaślepki bramy, która rejestruje znaczniki `cache_control`, bety i `usage`. Testy `todo` są kryteriami odbioru agentów wdrożenia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

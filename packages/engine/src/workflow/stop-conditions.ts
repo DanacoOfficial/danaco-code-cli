@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje strukturę stanu iteracji pętli oraz funkcję oceniającą, czy zadany warunek zatrzymania jest spełniony dla bieżącego stanu, a także funkcję tworzącą stan początkowy pętli.
 // Dependencies:     moduł korzysta z typu StopCondition modułu types opisującego warunek zatrzymania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { StopCondition } from "./types.ts";

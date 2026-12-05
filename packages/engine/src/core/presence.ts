@@ -6,7 +6,7 @@
 // Responsibility:   moduł implementuje magazyn stanu obecności operatora. Śledzi czas ostatniej interakcji oraz zatwierdzenia, fokus terminala, aktywność przewijania oraz stan pętli głównej, udostępniając komendy, zdarzenia, model widoku oraz funkcje pomocnicze oceny aktywności.
 // Dependencies:     konstruktory wyniku `err` i `ok` z sektora współdzielonego, typ `CoreConfig`, typ `EnvelopedEvent`, typy magazynu z modułu `store` oraz wartości `HEALTH_OK` i `violations`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

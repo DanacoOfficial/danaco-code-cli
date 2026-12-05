@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrzymuje indeks symboli korzenia projektu w pamięci podręcznej sesji i odświeża go przyrostowo na podstawie czasu zmiany i rozmiaru plików. Moduł wymienia pliki kodu pod korzeniem z uwzględnieniem wykluczeń strażnicy dostępu, wczytuje i zapisuje pamięć podręczną oraz udostępnia wczytany indeks wraz ze statystyką ponownego przetworzenia.
 // Dependencies:     funkcje skrótu, systemu plików i ścieżek środowiska wykonawczego, typ kontekstu z sektora rdzenia, rozpoznawanie języka z modułu languages, typ ustawień z modułu settings oraz wyznaczanie symboli z modułu symbols.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

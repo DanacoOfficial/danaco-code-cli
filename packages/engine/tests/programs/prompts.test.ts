@@ -6,7 +6,7 @@
 // Responsibility:   Testy zdolności promptów MCP: paginacja wykazu, pobranie promptu z argumentami, normalizacja bloków treści, powiadomienie o zmianie oraz mapowanie promptów na polecenia „/” (PromptCommand).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, it } from "bun:test";

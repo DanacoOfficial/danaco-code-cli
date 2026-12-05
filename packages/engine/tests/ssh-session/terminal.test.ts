@@ -6,7 +6,7 @@
 // Responsibility:   Testy integracyjne terminala sesji na hoście przez SSH: wpisany wiersz trafia do Code CLI na hoście, odpowiedź i podsumowanie tury są wyświetlane, pytanie o zgodę na użycie narzędzia dostaje odpowiedź użytkownika, a polecenie `/exit` kończy sesję i zatrzymuje proces na hoście.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

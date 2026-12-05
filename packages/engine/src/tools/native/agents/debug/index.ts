@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera definicję narzędzia debugowania w kolekcję rejestrowalną oraz reeksportuje funkcje, klasy i typy składowej debugowania używane przez pozostałe moduły programu agents, stanowiąc jedyny publiczny punkt wejścia składowej debugowania.
 // Dependencies:     typ `ToolDefinition` rdzenia narzędzi natywnych oraz definicja narzędzia, funkcje, klasy i typy modułów `debug`, `types`, `session`, `loop`, `boundary`, `ledger` i `scope`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

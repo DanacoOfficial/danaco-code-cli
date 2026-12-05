@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie Monitor, które subskrybuje wyjście zadań w tle i doręcza pasujące wiersze zdarzeniami, bez oczekiwania wywołującego.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów common, host, hub, output, records i settings programu zadań w tle.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, cleanOutput, defineCommandTool, isFinished } from "../../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku cache, grupa C: odmowa 400 dotycząca cache_control w wątku głównym (bez degradacji, jak w pierwowzorze) i odmowa bety zasięgu, normalizacja usage w dzienniku, księdze bramy i wyniku trybu usługi, księga cache z diagnozą chybień także po wznowieniu, kompakcja ze wspólnym prefiksem i detektor pokrycia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

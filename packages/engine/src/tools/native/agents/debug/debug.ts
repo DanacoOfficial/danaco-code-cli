@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentDebug, które prowadzi agenta debugowania w pracy ciągłej do pełnego pokrycia odczytu zakresu repozytorium, utrwala stan przebiegu, zgłasza postęp oraz udostępnia stan, pokrycie, ustalenia, zatrzymanie i wykaz przebiegów.
 // Dependencies:     klasa błędu, funkcja definiująca narzędzie poleceń, kontrola roli i typy rdzenia narzędzi natywnych oraz funkcje, klasy i typy modułów składowej debugowania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool, hasOperatorRole } from "../../core/index.ts";

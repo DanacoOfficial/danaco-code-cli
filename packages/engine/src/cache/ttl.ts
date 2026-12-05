@@ -6,7 +6,7 @@
 // Responsibility:   moduł wybiera czas życia znacznika bufora przez porównanie wartości netto wariantu o krótkim i o długim czasie życia, obliczonej z oczekiwanej liczby odczytów oraz kosztu zapisu znacznika.
 // Dependencies:     typ `CostModel` z modułu modelu kosztu oraz typ `Ttl` z modułu konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CostModel } from "./cost-model.ts";

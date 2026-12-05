@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje narzędzie AgentResult, które zwraca stan i wynik wskazanego agenta sesji z opcjonalnym oczekiwaniem na koniec tury, emitując postęp, a następnie wynik skrócony albo pełny, dane strukturalne oraz odnośniki do pliku wyniku, stanu i katalogu agenta.
 // Dependencies:     moduł korzysta z funkcji uśpienia modułu współdzielonego, z opisu agenta, z funkcji pomocniczych i środowiska wykonania podsystemu, z magazynu stanu oraz z widoków i odnośników agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { sleep } from "@danaco-code-cli/shared/index.ts";

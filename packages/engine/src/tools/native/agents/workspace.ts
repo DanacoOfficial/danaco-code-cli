@@ -6,7 +6,7 @@
 // Responsibility:   moduł normalizuje i kontroluje zakresy zapisu agentów, wykrywa ich nakładanie się, przygotowuje miejsce pracy agenta wraz z opcjonalnym worktree oraz ustala stan zmian w katalogu agenta względem rewizji wyjściowej.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu `ToolError` i typ `ToolContext` rdzenia narzędzi natywnych oraz typy wpisu i magazynu z modułu `store`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { realpathSync } from "node:fs";

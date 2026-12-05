@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje pliki stanu zadań pracujących w tle oraz plik rejestru procesów roboczych. Pliki mogą być uszkodzone lub podmienione, dlatego przed odczytem sprawdzany jest ich typ i rozmiar, a wadliwy rejestr trafia do kwarantanny. Zapisy są atomowe, ograniczone prawami dostępu do konta i grupy pliku oraz wykonywane kolejno w obrębie procesu.
 // Dependencies:     operacje systemu plików i ścieżek z bibliotek standardowych; atomowy zapis, zegar i kolejka kluczowana z modułu shared; sprawdzanie rekordów, stan zadania oraz rejestr z modułów sektora agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { lstatSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";

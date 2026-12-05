@@ -6,7 +6,7 @@
 // Responsibility:   Testy runtime skryptu workflow: agent z journalem, wznowienie z pamięci, parallel i pipeline, przerwanie budżetem, zawężenie narzędzi oraz wzorce jakości dostępne w skrypcie.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych środowiskowych PLUGINS, obejmującą katalogi pluginów wskazane wprost, listę włączeń, źródła marketplace i katalog pamięci podręcznej, a także nazwy tokenów podstawień ścieżek wykorzystywane przy scalaniu serwerów MCP dostarczanych przez pluginy.
 // Dependencies:     moduł korzysta z funkcji defineGroup modułu config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup } from "@danaco-code-cli/config/index.ts";

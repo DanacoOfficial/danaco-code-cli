@@ -6,7 +6,7 @@
 // Responsibility:   Testy narzędzi modelu rejestru i łączników MCP: wyszukiwanie, wykaz, propozycje, odświeżanie i oczekiwanie; dane dostarcza mock runtime, a błędy I/O trafiają do wyniku jako isError.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia wspólny kształt poświadczenia użytkownika Danaco, którego Code CLI używa wobec bramy, oraz opakowanie portu sieciowego dołączające to poświadczenie do każdego żądania. Poświadczenie jest odczytywane przy każdym żądaniu, dzięki czemu poświadczenie sesji jest odnawiane przed wygaśnięciem przez swojego dostawcę, a odpowiedź o kodzie 401 powoduje jednokrotne ponowienie żądania, jeśli po unieważnieniu poświadczenie zmieniło wartość. Moduł wyznacza też komunikat o braku poświadczenia wraz z poleceniem logowania.
 // Dependencies:     moduł korzysta z typu portu sieciowego transportów oraz z funkcji wyboru poświadczenia użytkownika z sektora auth.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { homedir } from "node:os";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie odczytu stanu repozytorium: gałąź, śledzenie zdalne, operację w toku oraz zmiany w indeksie, zmiany robocze, pliki nieśledzone i konflikty pogrupowane według katalogu, dla jednego albo wielu repozytoriów jednym wywołaniem.
 // Dependencies:     funkcja `defineTool` i typy kontekstu z sektora rdzenia narzędzi oraz moduły `common`, `patch`, `policy` i `runner` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineTool } from "../core/index.ts";

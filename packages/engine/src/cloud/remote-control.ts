@@ -6,7 +6,7 @@
 // Responsibility:   moduł steruje trybem pracy w tle na urządzeniu użytkownika, który umożliwia zdalne uruchamianie i prowadzenie sesji, na przykład z telefonu. Moduł odczytuje flagi `--remote-control [nazwa]` (z aliasem `--rc`) i `--remote-control-session-name-prefix`, udostępnia włączenie, wyłączenie i stan trybu wspólne dla flagi i polecenia `/remote-control`, uruchamia podpolecenie `remote-control` oraz publikuje w bramie listę sesji lokalnych, które telefon może przejąć.
 // Dependencies:     moduły cloud/device, cloud/io, cloud/args i cloud/runtime, konfiguracja sesji Code CLI oraz moduł node:fs.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync } from "node:fs";

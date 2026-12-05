@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr definicji agentów — wczytanych z plików oraz wbudowanych — rozstrzyga typ agenta z normalizacją i wykryciem niejednoznaczności, buduje bramę uruchomienia wpinającą hooki oraz definiuje grupę ustawień sektora agentów.
 // Dependencies:     definicja i odczyt grupy konfiguracji z modułu config; rozstrzyganie uruchomienia z modułu agents/spawn; definicje wbudowane oraz loader definicji; typy sektora agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

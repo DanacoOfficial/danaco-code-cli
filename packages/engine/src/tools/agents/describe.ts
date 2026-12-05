@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje tekstowy opis agenta obejmujący cel, zadanie, wiadomość, dane subagenta, konto, proces, ostatni krok oraz wynik skrócony albo pełny, a także tekstowy wykaz agentów, etykiety stanów i formatowanie zegara postępu.
 // Dependencies:     moduł korzysta ze stanów, funkcji czasu i przycinania magazynu stanu, z typów wpisu agenta, stanu, magazynu i wiadomości skrzynki oraz z ustawień podsystemu agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { FINAL_STATES, WORKING_STATES, duration, truncate } from "./store.ts";

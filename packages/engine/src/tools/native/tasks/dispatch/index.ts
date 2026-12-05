@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia definicję narzędzia TaskDispatch oraz nazwy usług i typy portów agentów i zadań jako publiczny interfejs programu przekazywania zadań agentom.
 // Dependencies:     moduł korzysta z typu ToolDefinition warstwy narzędzi natywnych oraz z modułów dispatch i ports.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

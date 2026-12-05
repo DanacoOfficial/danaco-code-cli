@@ -6,7 +6,7 @@
 // Responsibility:   moduł zestawia definicję narzędzia SessionCheckpoint w tablicę oraz ponownie eksportuje magazyn punktów, ustawienia, akcje i sygnał tury wraz z ich typami.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów checkpoint, store, settings i actions programu punktów kontrolnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   udostępnia publiczny interfejs sektora obowiązkowego provisioningu komponentów, obejmujący taksonomię błędów, opis manifestu, konfigurację źródła, pobieranie, weryfikację podpisu, skład per-OS oraz orkiestrację kroku instalacji.
 // Dependencies:     provisioning/errors, provisioning/manifest, provisioning/source, provisioning/download, provisioning/verify, provisioning/store, provisioning/installer.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export {

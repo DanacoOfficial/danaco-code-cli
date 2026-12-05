@@ -6,7 +6,7 @@
 // Responsibility:   Kryteria odbioru pamięci automatycznej na poziomie potoku, oznaczone w nazwach testów: sesja `createEngine` wysyła żądania do zaślepki bramy, a wyciąg pamięci, polecenia `/memory` i `/init` działają w terminalu i w usłudze.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

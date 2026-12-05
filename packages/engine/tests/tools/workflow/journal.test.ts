@@ -6,7 +6,7 @@
 // Responsibility:   Testy journalu workflow: zapis na dysku i w pamięci, odczyt wpisów oraz stan wznowienia od pierwszego niezapisanego wywołania.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

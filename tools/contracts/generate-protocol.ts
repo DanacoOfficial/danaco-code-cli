@@ -6,7 +6,7 @@
 // Responsibility:   Generuje typy TypeScript i tablicę schematu pakietu protocol z kontraktu contracts/schemas/desktop-engine.schema.json oraz sprawdza świeżość pliku wygenerowanego.
 // Dependencies:     node:fs, node:path; kontrakt contracts/schemas/desktop-engine.schema.json.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, writeFileSync } from "node:fs";

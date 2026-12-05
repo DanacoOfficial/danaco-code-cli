@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia obszar magazynu sesji, właściwości schematu parametrów, odczyt i analizę plików sesji oraz funkcje formatujące liczby, kwoty i momenty.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułu node:fs.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   Przygotowanie środowiska każdego przebiegu testów: plik wczytywany przed testami wskazuje zmienną DANACO_CODE_CLI_CODE_CONFIG_DIR na świeży katalog tymczasowy, więc żaden test nie czyta ani nie zapisuje poświadczeń, ustawień i stanu w prawdziwym katalogu konfiguracji użytkownika. Katalog znika po zakończeniu przebiegu. Jawnie ustawiona zmienna ma pierwszeństwo.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje tekstowe przedstawienia stanu kolejki promptów: wykaz numerowany, historię, opis pojedynczej pozycji oraz wiersze skutku zmiany, wspólne dla narzędzia i interfejsu wiersza poleceń.
 // Dependencies:     moduł rdzenia narzędzi (znacznik czasu) oraz moduł modelu kolejki.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { isoStamp } from "../core/index.ts";

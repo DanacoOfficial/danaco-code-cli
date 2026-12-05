@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi ewidencję torów uruchomienia agentów — osobnej, zagnieżdżonej i sąsiedniej sesji oraz kopii sesji — umożliwiając otwieranie, zamykanie oraz wyszukiwanie torów.
 // Dependencies:     generator identyfikatorów z modułu shared; typy AgentId oraz LaunchMode z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { newId } from "@danaco-code-cli/shared/index.ts";

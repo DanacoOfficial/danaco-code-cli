@@ -6,7 +6,7 @@
 // Responsibility:   moduł zestawia definicje narzędzi SessionCost, SessionAudit i SessionPolicy w tablicę oraz ponownie eksportuje funkcje i typy kosztów, kontroli łańcucha audytu i przewidywania decyzji uprawnień.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów audit, chain, cost, ledger, policy i usage programu sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia operacje na dźwięku jednokanałowym: kodowanie i dekodowanie próbek 16-bitowych, zapis formatu WAV, zmianę częstotliwości próbkowania, pomiar głośności ramek, podział nagrania w ciszy oraz wykrywanie mowy i ciszy w strumieniu.
 // Dependencies:     typ `Pcm` z definicji backendów oraz klasa `Buffer` ze środowiska wykonawczego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Pcm } from "./backends/types.ts";

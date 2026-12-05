@@ -7,7 +7,7 @@
 // Responsibility:   moduł udostępnia interfejs wiersza poleceń narzędzi mediów; przetwarza argumenty, buduje wejście narzędzia odczytu albo interakcji głosowej, uruchamia je oraz zapisuje wynik na wyjście, zwracając kod zakończenia odpowiedni dla sukcesu, błędu polecenia albo błędnego użycia.
 // Dependencies:     komponenty wykonawcze i rejestr narzędzi z sektora rdzenia, definicje narzędzi `mediaRead` i `mediaVoice`, port agenta głosowego, ustawienia obszaru oraz moduł `node:path`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

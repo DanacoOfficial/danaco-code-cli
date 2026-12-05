@@ -6,7 +6,7 @@
 // Responsibility:   moduł zmniejsza rozmiar pliku transkryptu sesji, który przekroczył próg objętości, usuwając wpisy poprzedzające ostatnią granicę kompakcji rozmowy. Z obszaru sprzed granicy zachowywane są wiersze nieczytelne, wpis rozpoczęcia sesji, typy wpisów spoza znanych klas oraz wpisy będące rodzicami wpisów położonych za granicą, natomiast ostatnie wartości metadanych o semantyce „ostatni wpis wygrywa” są przenoszone tuż za granicę. Zapis odbywa się przez plik tymczasowy, a plik zmieniony po odczycie pozostaje nienaruszony.
 // Dependencies:     funkcje systemu plików oraz generator danych losowych ze standardowej biblioteki środowiska uruchomieniowego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, fstatSync, fsyncSync, openSync, readFileSync, renameSync, rmSync, statSync, writeSync } from "node:fs";

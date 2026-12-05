@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia zaczep, który przed wysłaniem nakłada znaczniki bufora na treść żądania: przygotowuje konfigurację systemową i wpisy transkryptu, wywołuje planistę żądania i dołącza wymagane bety, pozostawiając pozostałe pola żądania bez zmian.
 // Dependencies:     typy parametrów żądania, wiadomości i bloku tekstu oraz zestaw identyfikacji z sektora usługi modelu, konfiguracja sektora, typy i funkcje modułów rozmieszczania znaczników, polityki czasu życia, podziału konfiguracji systemowej oraz planisty żądania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { MessageCreateParams, MessageParam, TextBlockParam } from "@danaco-code-cli/sdk/types.ts";

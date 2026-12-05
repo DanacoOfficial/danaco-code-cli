@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza okno automatycznej kompaktacji oraz progi kompaktacji i wstępnego przygotowania na podstawie konfiguracji oraz danych modelu. Udostępnia również parsowanie rozmiarów okna z tekstu oraz komunikaty wyjaśniające wartości spoza zakresu. Poziom zajętości okna wyznacza moduł context-window.
 // Dependencies:     procedura `memberName` z modułu konfiguracji oraz typ `CoreConfig` z modułu konfiguracji rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { memberName } from "@danaco-code-cli/config/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje zasoby serwera, obejmując stronicowany wykaz zasobów oraz szablonów zasobów, odczyt treści pojedynczego zasobu oraz odbiór powiadomienia o zmianie wykazu. Moduł udostępnia także narzędzia modelu do wykazu zasobów, odczytu pojedynczego zasobu oraz odczytu kolekcji zasobów według przedrostka identyfikatora URI.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z typów protokołu połączenia, z typów zasobów modelu połączenia, z typów definicji i wyniku narzędzia oraz z funkcji markdown i viewModel modułu view.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

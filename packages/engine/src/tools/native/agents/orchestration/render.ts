@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa tekstową prezentację przebiegu orkiestracji: zestawienie przebiegu z licznikami i wynikiem korzenia, pojedynczego węzła, wiersza wykazu oraz planu wykonania bez uruchamiania agentów.
 // Dependencies:     funkcja formatowania czasu rdzenia narzędzi natywnych oraz funkcje i typy modułów `ports`, `runner` i `tree`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { formatDuration } from "../../core/index.ts";

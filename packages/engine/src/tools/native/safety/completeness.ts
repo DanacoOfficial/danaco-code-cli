@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza pliki kandydujące, wyszukuje w nich odniesienia do wskazanego symbolu z podziałem na kategorie oraz formatuje raport kompletności, który wskazuje miejsca wymagające uzgodnienia ze zmianą.
 // Dependencies:     moduł korzysta z operacji systemu plików modułu node:fs, z operacji ścieżki modułu node:path oraz z prymitywów modułów store, syntax, text i verify.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, readdirSync } from "node:fs";

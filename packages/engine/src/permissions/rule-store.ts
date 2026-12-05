@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrzymuje magazyn reguł uprawnień według źródła, udostępniając filtr reguł wyłącznie zarządzanych, dodanie, zastąpienie oraz usunięcie reguł, a także utrwalanie zmian w pliku warstwy docelowej; warstwa polityki pozostaje tylko do odczytu.
 // Dependencies:     moduł korzysta z funkcji modułu node:path, z funkcji err i ok oraz z typu Result sektora współdzielonego, z funkcji rozpoznania trybu modułu modes, z funkcji guarded modułu settings-sources oraz z typów reguł i utrwalania modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   Magazyn poświadczeń w pamięci dla testów: magazyn spełnia interfejs magazynu poświadczeń użytkownika i pozwala sprawdzić zapisaną zawartość bez dotykania systemowego magazynu kluczy ani plików.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { StoredCredentials, TokenStore } from "@danaco-code-cli/engine/auth/token-store.ts";

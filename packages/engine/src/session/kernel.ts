@@ -6,7 +6,7 @@
 // Responsibility:   moduł tworzy i odtwarza jądro sesji będące jedynym źródłem tożsamości sesji oraz historii tur. Moduł udostępnia utworzenie jądra nowej sesji, odtworzenie jądra przy wznowieniu z najnowszego obrazu i dalszych zdarzeń dziennika albo z całego dziennika, wyprowadzenie jądra sesji rozwidlonej oraz jądra sesji otwieranej po wyczyszczeniu rozmowy, a także rejestr zdarzeń historii tur uzgadniający stan po przerwanym procesie i przy przywracaniu gałęzi rozmowy.
 // Dependencies:     źródło zmiennych konfiguracji, zegar systemowy z sektora współdzielonego oraz dziennik zdarzeń, magistrala zdarzeń, zegar sesji, konfiguracja rdzenia, magazyn treści, jądro sesji i polecenia historii z sektora rdzenia, a także typy portu obrazów i przepisania magazynów z modułu typów sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";

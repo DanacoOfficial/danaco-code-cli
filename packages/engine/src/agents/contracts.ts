@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakty portu wykonawczego agentów, to jest interfejsy zdarzeń zwrotnych wykonawcy, portu sterującego cyklem życia agenta oraz modelu widoku prezentowanego warstwie interfejsu.
 // Dependencies:     typy AgentId, AgentSpec oraz Spent z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AgentId, AgentSpec, Spent } from "./types.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł rejestruje zdarzenia sesji w buforze pierścieniowym o ograniczonej pojemności i udostępnia wycinki zdarzeń według numeru sekwencji, znacznika czasu, typu oraz identyfikatora żądania, agregację na osi czasu w przedziałach, a także eksport w formacie JSONL. Po przekroczeniu pojemności najstarsze zdarzenia są usuwane, a ich liczba jest zliczana.
 // Dependencies:     typ `CoreConfig` z modułu konfiguracji rdzenia oraz typy `EnvelopedEvent` i `EventFilter` z modułu zdarzeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CoreConfig } from "./keys.ts";

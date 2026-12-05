@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje ustawienia Operatora programu analizy języka ze zmiennych konfiguracji o przedrostku DANACO_TOOLS_LSP_ i sprowadza je do znormalizowanej struktury; wartości niepoprawne zastępuje wartościami domyślnymi, a listy serwerów, polecenia serwerów i opcje inicjalizacji składa z odpowiednich grup zmiennych. Agent nie ma parametru zmieniającego te ustawienia.
 // Dependencies:     typ źródła zmiennych konfiguracji z sektora rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

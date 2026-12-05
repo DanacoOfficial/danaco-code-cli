@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi połączenie z hostem przez systemowy program ssh użytkownika, czyli z jego kluczami, agentem kluczy, konfiguracją i hostami pośrednimi. Utrzymuje połączenie główne (multipleksowanie), dzięki któremu kolejne polecenia nie wymagają ponownego uwierzytelnienia, uruchamia polecenia na hoście, przekazuje sekrety wyłącznie przez standardowe wejście procesu zdalnego i rozpoznaje przyczyny błędów.
 // Dependencies:     Bun.spawn, moduły node:fs, node:os, node:path oraz moduły ssh-session/errors i ssh-session/host-spec.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";

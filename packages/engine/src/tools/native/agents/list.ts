@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentList, które zwraca wykaz agentów sesji z ich stanem, typem, czasem, kosztem, celem i zakresem zapisu, zwija wpisy niezmienione od poprzedniego wykazu oraz podaje sumę kosztu i budżet pozostały.
 // Dependencies:     funkcja `defineTool` i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `common`, `report`, `settings`, `store` i `workspace`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineTool } from "../core/index.ts";

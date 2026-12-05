@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje ślad sesji Code CLI w postaci drzewa spanów powiązanych identyfikatorami. Korzeń stanowi span sesji, jego potomkami są spany tur, a potomkami tur spany wywołań narzędzi, uruchomień agentów oraz żądań do modelu. Wszystkie spany jednej sesji dzielą identyfikator śladu, a identyfikator korelacji zdarzeń sesji jest dołączany do spanów jako atrybut. Dzięki temu rekordy dziennika, metryki i spany dają się powiązać z jedną sesją i turą. Przy wyłączonym śledzeniu lub śladzie niewylosowanym do próbkowania wszystkie operacje są pomijane bez żadnej pracy.
 // Dependencies:     tracer telemetrii, typy spanów i atrybutów, typ koperty zdarzenia z warstwy core.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvelopedEvent } from "../core/event.ts";

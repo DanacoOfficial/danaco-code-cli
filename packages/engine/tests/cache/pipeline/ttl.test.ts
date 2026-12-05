@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku cache, grupa A „ttl”: każda gałąź łańcucha wyboru TTL daje właściwy TTL znaczników w żądaniu wysłanym do zaślepki bramy, właściwe nagłówki beta i powód w zdarzeniu `cache.planned`; wariant evict_on_complete dla podagenta i jego wyłączenie po odrzuceniu 400.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

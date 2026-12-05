@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentReview, które zleca niezależną weryfikację zmiany panelowi agentów tylko do odczytu, składa zadania recenzentów, zbiera ich wyniki w jeden werdykt, utrwala przeglądy sesji oraz udostępnia ich ponowny odczyt, scalanie i wykaz.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu, funkcja definiująca narzędzie poleceń i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `checklist`, `material`, `services` i `verdict`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";

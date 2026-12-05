@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza zakresy serwerów programowych projektu oraz utrwala decyzje zatwierdzenia dla każdego katalogu projektu. Obejmuje listy serwerów włączonych i wyłączonych, automatyczne zatwierdzenie całego projektu oraz magazyn decyzji w pamięci albo w pliku. Serwer projektu bez zatwierdzenia nie jest kwalifikowany do załadowania, a brak decyzji oznacza stan oczekujący.
 // Dependencies:     moduł korzysta z funkcji systemu plików modułu node:fs, z funkcji dirname modułu node:path, z funkcji homedir modułu node:os, z funkcji err, ok i writeFileAtomicSync oraz typu Result modułu shared, z typu EnvSource modułu config oraz z odczytu konfiguracji połączeń z programami.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, readFileSync } from "node:fs";

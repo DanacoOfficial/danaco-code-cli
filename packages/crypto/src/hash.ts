@@ -6,7 +6,7 @@
 // Responsibility:   Moduł udostępnia jednolity punkt obliczania skrótów kryptograficznych dla komponentów warstwy kryptografii. Algorytm skrótu jest wybierany spośród rodziny SHA-2, a wynik jest zwracany w zapisie szesnastkowym, co zapewnia spójny format sum kontrolnych w całym produkcie.
 // Dependencies:     moduł node:crypto (funkcja createHash) oraz node:fs/promises (funkcja readFile) biblioteki standardowej środowiska uruchomieniowego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

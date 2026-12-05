@@ -6,7 +6,7 @@
 // Responsibility:   moduł zestawia definicję narzędzia SessionRewind w tablicę oraz ponownie eksportuje interfejs sterowania rozmową i księgę prób cofnięcia wraz z typami.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów rewind i conversation programu cofania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

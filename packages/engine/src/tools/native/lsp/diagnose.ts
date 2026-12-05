@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza diagnostykę plików: dla jednego pliku odczytuje problemy z serwera języka, a przy jego braku z kontroli składni warstwy bezpieczeństwa, dla wielu plików łączy wyniki bez powtórzeń, sortuje je według wagi i składa raport z licznikami. Moduł wskazuje także pliki zmienione w sesji na podstawie dziennika operacji warstwy bezpieczeństwa.
 // Dependencies:     funkcja systemu plików, typ błędu narzędzia i typ kontekstu z sektora rdzenia, kontrola składni i dziennik operacji z sektora bezpieczeństwa oraz rozpoznawanie języka, formatowanie i typy robocze z modułów languages i workbench.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync } from "node:fs";

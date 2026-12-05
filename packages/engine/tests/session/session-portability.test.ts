@@ -6,7 +6,7 @@
 // Responsibility:   weryfikuje przenośność sesji między komputerami i systemami operacyjnymi: położenie katalogu sesji per system operacyjny z zachowaniem pierwszeństwa jawnej konfiguracji, stabilny identyfikator komputera niezależny od nazwy hosta, przejęcie martwej blokady na tym samym komputerze, ostrożną ocenę blokady innego komputera oraz odczyt rekordów blokady w starszym formacie.
 // Dependencies:     biblioteka testowa środowiska uruchomieniowego, moduły sesji i platformy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

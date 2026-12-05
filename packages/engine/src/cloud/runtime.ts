@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechowuje zależności trybów Danaco Environments i sterowania zdalnego dla bieżącego procesu Code CLI: źródło zmiennych środowiska, katalog roboczy, wersję produktu, fabrykę klienta bramy, fabrykę procesów sesji i odbiornik komunikatów. Polecenia ukośnikowe i tryby uruchomienia pobierają zależności z tego modułu, a testy je podmieniają.
 // Dependencies:     klient bramy oraz moduł cloud/process.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych środowiskowych OUTPUT_STYLE oraz odczytuje je do znormalizowanej struktury, obejmującej nazwę wybranego stylu, katalog plików stylów, górny limit rozmiaru pojedynczego pliku stylu oraz wyłącznik przypomnienia o stylu dołączanego do tury.
 // Dependencies:     moduł korzysta z funkcji defineGroup i readGroup oraz z typu EnvSource modułu config, a także z nazwy stylu domyślnego zdefiniowanej w module styles.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, groupNames, readGroup } from "@danaco-code-cli/config/index.ts";

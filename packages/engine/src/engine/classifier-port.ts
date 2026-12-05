@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia port modelu klasyfikatora działający nad klientem API sesji oraz wariant z opóźnionym podpięciem, który zwraca błąd niedostępności do czasu powiązania klienta.
 // Dependencies:     moduł korzysta z funkcji ok i err oraz typu Result modułu shared, typów portu modułu permissions oraz typów komunikatów modułu sdk.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

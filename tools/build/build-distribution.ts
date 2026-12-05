@@ -6,7 +6,7 @@
 // Responsibility:   skrypt kompiluje plik wykonywalny każdego wskazanego celu, pakuje komponenty pobierane w archiwa tar.gz (paczki właściwe dla każdego systemu i paczki wspólne), buduje wykaz paczek, podpisuje go kluczem prywatnym Ed25519 Danaco i układa wynik w gotowym katalogu do wysłania na punkt dystrybucji. Skrypt niczego nie wysyła. Wykaz powstaje dla każdego celu osobno (manifests/<cel>.json z podpisem manifests/<cel>.sig), a archiwa leżą w katalogu packages pod identyfikatorem paczki, zgodnie z umową interfejsu produktu. Pliki wykonywalne zbudowane tym skryptem zawierają klucz publiczny pary użytej do podpisu. Opcja --generate-key tworzy parę kluczy podpisu i wypisuje klucz publiczny, który należy wpisać jako stałą COMPONENTS_PUBLIC_KEY w pliku src/components/distribution.ts.
 // Dependencies:     skrypty build-components i build-exe oraz moduły components/archive, components/distribution, components/manifest, components/target i crypto/ed25519.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

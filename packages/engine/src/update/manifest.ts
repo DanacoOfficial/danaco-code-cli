@@ -6,7 +6,7 @@
 // Responsibility:   definiuje format manifestu wydania (wersja semantyczna, artefakty per cel, sumy SHA-256, podpis Ed25519 i odcisk klucza), waliduje jego kształt, wyznacza kanoniczną postać podpisywanych danych oraz weryfikuje podpis manifestu wobec magazynu zaufanych kluczy.
 // Dependencies:     crypto/index, update/errors, update/version.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { signEd25519, verifySignature } from "@danaco-code-cli/crypto/index.ts";

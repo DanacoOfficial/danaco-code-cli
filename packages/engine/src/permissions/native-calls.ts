@@ -6,7 +6,7 @@
 // Responsibility:   moduł ustala fakty wywołania narzędzia natywnego istotne dla bramki uprawnień, obejmujące wybrane polecenie, rodzaj skutku ubocznego, znacznik operacji Operatora oraz informację o samodzielnej prośbie narzędzia o zgodę, a także rozpoznaje cele operacji Operatora.
 // Dependencies:     moduł korzysta z funkcji selectedCommand oraz z typu definicji narzędzia natywnego rdzenia narzędzi, a także z typu rodzaju skutku ubocznego modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { selectedCommand } from "../tools/native/core/index.ts";

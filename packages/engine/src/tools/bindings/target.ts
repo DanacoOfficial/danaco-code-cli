@@ -6,7 +6,7 @@
 // Responsibility:   Połączenie obszaru „target”: wybór celu wykonania narzędzi sesji. Sesja dostaje wybór celu (cel początkowy z konfiguracji DANACO_REMOTE_*), a wykonawca odczytuje bieżący transport przy każdym wywołaniu, więc przełączenie celu w trakcie sesji obejmuje kolejne wywołania.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

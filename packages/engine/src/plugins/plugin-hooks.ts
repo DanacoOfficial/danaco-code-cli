@@ -6,7 +6,7 @@
 // Responsibility:   moduł parsuje deklaratywny opis hooków pluginu i rejestruje go w istniejącym rejestrze hooków rdzenia. Zdolności pluginu odwzorowują się na cele rdzenia: zdolność opisu narzędzia na site o tej nazwie, zdolność wywołania narzędzia na zdarzenie PreToolUse, a zdolność kontroli narzędzia na zdarzenie PermissionRequest. Handlery pluginu wykonują się przed rdzeniem, a samo działanie hooka realizuje wstrzykiwany runner.
 // Dependencies:     moduł korzysta z konstruktorów wyników modułu shared, z rejestru hooków oraz z typów kontekstu, rozstrzygnięcia hooka, handlera i celu modułu hooks.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

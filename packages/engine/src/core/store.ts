@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakt magazynu stanu sesji. Obejmuje typy zdarzeń i komend, model widoku, obraz treściowy, dane wejściowe derywacji, raport niezmienników oraz raport stanu zdrowia, a także interfejs `StateStore`, który każdy magazyn stanu implementuje.
 // Dependencies:     typ `Result` z sektora współdzielonego, typ `CoreConfig` z modułu konfiguracji rdzenia oraz typ `EnvelopedEvent` z modułu zdarzeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Result } from "@danaco-code-cli/shared/index.ts";

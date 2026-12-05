@@ -6,7 +6,7 @@
 // Responsibility:   Testy abstrakcji proxy łączników: maszyna stanu połączenia (uwierzytelnienie, przełączenie), transport proxy nad wstrzykniętym transportem wewnętrznym oraz ponowne połączenie z limitem prób.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

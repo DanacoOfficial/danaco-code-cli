@@ -6,7 +6,7 @@
 // Responsibility:   Testy skryptu wydawniczego: podnoszenie wersji, notatki z historii commitów, zbieranie artefaktów, zgodność podpisanego manifestu ze stroną weryfikującą w sektorze aktualizacji oraz powtarzalność manifestu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

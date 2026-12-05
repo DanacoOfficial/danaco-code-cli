@@ -6,7 +6,7 @@
 // Responsibility:   Skrypt strony okna: pobiera stan połączenia z silnikiem przez most preload i wyświetla go wraz z wersjami i modelem.
 // Dependencies:     most window.danacoDesktop z preload.ts; model stanu z status.ts (tylko typ).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EngineStatus } from "../status.ts";

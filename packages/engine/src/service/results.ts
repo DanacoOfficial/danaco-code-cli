@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje wiersze wyniku i inicjalizacji trybu usługi. Sumuje zużycie tokenów w turze, tworzy wiersz wyniku dla każdego sposobu zakończenia tury — powodzenia, osiągnięcia limitu tur, przerwania, błędu wykonania oraz błędu uruchomienia — a także wiersz `system/init` zapowiadający turę.
 // Dependencies:     typy `ContentBlock`, `Message` i `Usage` z sektora SDK; funkcja `normalizeUsage` z modułu pamięci podręcznej zużycia; typy wierszy protokołu z modułu protokołu sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ContentBlock, Message, Usage } from "@danaco-code-cli/sdk/types.ts";

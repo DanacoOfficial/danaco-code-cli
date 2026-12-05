@@ -6,7 +6,7 @@
 // Responsibility:   moduł ustala, czy i jak Code CLI łączy się z serwerem MCP Danaco, przez który model w każdej instalacji korzysta z programów specjalistycznych Danaco. Wynik ustalenia jest planem: serwer gotowy do połączenia wraz ze specyfikacją transportu i poświadczeniem, serwer pominięty z powodu polityki albo serwer niedostępny wraz z komunikatem o przyczynie. Pusty adres punktu dostępu jest stanem „do dokończenia” i nie blokuje uruchomienia sesji. Moduł udostępnia także podmianę narzędzia ProgramsRun na wariant przekazujący pliki między maszyną użytkownika a serwerem oraz opis błędów połączenia z uwzględnieniem odrzuconego poświadczenia.
 // Dependencies:     moduł korzysta z ustawień grupy PROGRAMS, z poświadczenia użytkownika Danaco, z klienta przekazywania plików i z wariantu ProgramsRun z plikami.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { API_PATHS, API_URL_MISSING_MESSAGE, findApiBase } from "../api/endpoint.ts";

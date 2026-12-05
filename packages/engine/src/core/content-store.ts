@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia magazyn treściowo-adresowany, w którym obrazy danych są serializowane do kanonicznej postaci JSON i adresowane skrótem swojej treści. Magazyn deduplikuje obrazy o identycznej treści oraz utrwala je opcjonalnie w pamięci albo w katalogu systemu plików (katalog z prawami 0700, pliki z prawami 0600), udostępniając odczyt asynchroniczny oraz synchroniczny.
 // Dependencies:     procedura `createHash` z modułu `node:crypto`, operacje systemu plików z modułów `node:fs` i `node:fs/promises`, procedura `join` z modułu `node:path`, procedura atomowego zapisu `writeFileAtomicSync` z sektora współdzielonego oraz typy `ContentHash` i `CoreConfig`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

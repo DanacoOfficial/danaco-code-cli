@@ -6,7 +6,7 @@
 // Responsibility:   Implements settings.
 // Dependencies:     none
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";
@@ -18,7 +18,7 @@ import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";
 // Responsibility:   moduł odczytuje ustawienia rdzenia narzędzi natywnych ze zmiennych środowiskowych o przedrostku `DANACO_TOOLS_CORE_`, stosując wartości domyślne tam, gdzie zmienna jest nieobecna lub niepoprawna. Obejmuje limity wyniku, równoległość, pule zadań, progi maskowania oraz parametry doręczania definicji narzędzi.
 // Dependencies:     brak zależności od innych modułów sektora; moduł korzysta wyłącznie z mapy zmiennych środowiskowych przekazanej przez wywołującego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Źródło zmiennych środowiska odwzorowane jako mapa nazw na wartości tekstowe albo brak wartości. */

@@ -6,7 +6,7 @@
 // Responsibility:   Porty interakcji sesji: pytania AskUserQuestion w terminalu i u klienta usługi, tryb planu w stanie uprawnień sesji oraz rejestracja narzędzi interakcji w sesji wyłącznie z portem hosta.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

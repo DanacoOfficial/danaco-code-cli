@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje w protokole usługi wybór trybu pracy i hosta przez aplikację okienkową. Pole `execution` żądania `initialize` wskazuje tryb (`local` albo `ssh`) oraz, dla `ssh`, host i katalog roboczy na hoście; żądanie `list_ssh_hosts` zwraca hosty z konfiguracji SSH użytkownika. Po wyborze trybu `ssh` moduł kończy lokalną pętlę usługi i przekazuje resztę wejścia kanałowi do hosta.
 // Dependencies:     moduły ssh-session/config-hosts i ssh-session/relay.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { listConfiguredHosts } from "./config-hosts.ts";

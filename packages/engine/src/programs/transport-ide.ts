@@ -6,7 +6,7 @@
 // Responsibility:   moduł tworzy transport dla wariantów integracji ze środowiskiem programistycznym (`sse-ide` oraz `ws-ide`), wykorzystując mechanikę transportów sieciowych i wymuszając host pętli zwrotnej, ponieważ łącznik środowiska programistycznego działa lokalnie.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z transportów sieciowych SseTransport i WsTransport oraz z typów protokołu i konfiguracji transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

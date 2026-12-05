@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie uruchamiające polecenie powłoki z programami katalogu na serwerze programów. Przeprowadza kontrole przed startem, oczekuje na miejsce w kolejce zadań zasobochłonnych, wykonuje polecenie, przenosi wyniki oraz składa wynik z wierszem stanu, wykazem plików, uwagami i wyjściem polecenia.
 // Dependencies:     typy i błędy narzędzia oraz obserwacja zmian odwracalnych z sektorów współdzielonych, przygotowanie dostępu do katalogu, kontrole przed startem, budowa limitów, kolejka miejsc wykonawczych, obsługa katalogu roboczego oraz funkcje przetwarzania tekstu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, cleanOutput, defineTool } from "../core/index.ts";

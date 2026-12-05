@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa dane strukturalne oraz wiersze tekstowe opisujące zadania i ich uruchomienia, weryfikuje wybór pól wyniku oraz udostępnia wspólne parametry schematu zgodne z protokołem obsługiwanym przez narzędzia.
 // Dependencies:     moduł korzysta z funkcji formatujących oraz typów rdzenia narzędzi, a także z modułów schedule i store programu harmonogramu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { formatDuration, ToolError } from "../core/index.ts";

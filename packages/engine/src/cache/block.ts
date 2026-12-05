@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy opisujące pojedynczy blok promptu poddawany buforowaniu oraz dane wejściowe, z których taki blok powstaje. Model bloku obejmuje jego rodzaj, przydział do segmentu trwałości, liczbę tokenów, skrót treści, znacznik przypięcia oraz wiek wyrażony w liczbie tur.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych ani wewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

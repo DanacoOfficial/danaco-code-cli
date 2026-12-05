@@ -6,7 +6,7 @@
 // Responsibility:   test przeszukuje wszystkie pliki tekstowe katalogów src (kod, pliki .json i .md, moduły generowane) i docs oraz katalog scripts i kończy się błędem, gdy znajdzie jakąkolwiek ścieżkę albo nazwę hosta środowiska, w którym Code CLI powstaje. Kontrola nie dopuszcza żadnych wyjątków ani znaczników wyłączających. Drugi zestaw testów sprawdza sam mechanizm kontroli na drzewie tymczasowym, żeby kontrola nie przestała wykrywać literałów po zmianie wzorca.
 // Dependencies:     moduły node:fs, node:os i node:path oraz bun:test.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakty odczytu danych z programów współpracujących (zadania, agenci, dowody weryfikacji, rewizje repozytorium, budżet kosztu) oraz procedury bezpiecznego odczytu tych interfejsów, dla których brak podłączenia programu albo błąd odczytu dają wartość zastępczą zamiast wyjątku. Moduł udostępnia też klasyfikację stanów zadań oraz zliczanie zadań według tych stanów. Operacje ograniczają się do odczytu.
 // Dependencies:     klasa ToolError oraz typ ToolContext z rdzenia sektora narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

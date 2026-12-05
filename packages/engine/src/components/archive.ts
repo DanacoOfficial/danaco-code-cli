@@ -6,7 +6,7 @@
 // Responsibility:   zapisuje i odczytuje archiwa paczek komponentów w formacie tar skompresowanym algorytmem gzip. Zapis służy skryptowi wydania, który buduje paczki. Odczyt jest strumieniowy: każdy plik trafia do katalogu tymczasowego, a jego rozmiar i suma SHA-256 są porównywane z manifestem jeszcze w trakcie zapisu, więc archiwum o zawartości innej niż w manifeście nie zostawia na dysku żadnego pliku poza katalogiem tymczasowym.
 // Dependencies:     components/manifest oraz moduły node:crypto, node:fs, node:fs/promises, node:path i node:zlib.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

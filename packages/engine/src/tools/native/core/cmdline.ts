@@ -6,7 +6,7 @@
 // Responsibility:   moduł przeprowadza statyczny rozbiór składni wiersza poleceń w dialektach bash oraz PowerShell. Dzieli wiersz na polecenia proste, przypisania, przekierowania i bloki pętli, rozpoznaje słowa wraz z ich częściami oraz rozwinięciami pozostawianymi w brzmieniu oryginalnym, a także wydobywa polecenia osadzone. Moduł nie wykonuje żadnego rozwinięcia ani polecenia.
 // Dependencies:     brak zależności od innych modułów sektora; moduł operuje wyłącznie na treści wiersza poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Dialekt składni wiersza poleceń obsługiwany przy rozbiorze: bash albo PowerShell. */

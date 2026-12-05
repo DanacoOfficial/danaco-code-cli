@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia eksporter sieciowy przekazujący dzienniki, spany i metryki do konfigurowalnego odbiornika zgodnego z protokołem OTLP przez HTTP w kodowaniu JSON. Adres odbiornika, nagłówki żądań oraz limit czasu pochodzą z konfiguracji telemetrii. Eksport jest wykonywany w tle, liczba żądań oczekujących jest ograniczona, a każdy błąd sieciowy lub kod odpowiedzi niebędący sukcesem jest pochłaniany, aby eksport nie zakłócał pracy procesu.
 // Dependencies:     kodowanie OTLP, typ konfiguracji telemetrii, typ zasobu oraz typy sygnałów telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Exporter } from "./exporter.ts";

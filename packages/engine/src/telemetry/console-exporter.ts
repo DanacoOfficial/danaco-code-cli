@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia eksporter kierujący telemetrię na strumień diagnostyczny. Dzienniki są zapisywane w formacie tekstowym albo w formacie JSON zgodnie z konfiguracją, a spany i metryki zawsze w formacie JSON. Odbiorca wierszy jest wstrzykiwalny i domyślnie zapisuje na standardowy strumień błędów.
 // Dependencies:     typ eksportera i odbiorcy wierszy, typ konfiguracji telemetrii, rekord dziennika oraz serializacja spanu z modułu prymitywów trace.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Exporter, Sink } from "./exporter.ts";

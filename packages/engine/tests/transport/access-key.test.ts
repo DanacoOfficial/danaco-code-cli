@@ -6,7 +6,7 @@
 // Responsibility:   testy sprawdzają, że instancje zdalne uruchamiane przez SSH dziedziczą klucz dostępu konta Danaco przez środowisko procesu, niezależnie od lokalnego źródła klucza, oraz że klucz nigdy nie trafia do wiersza poleceń.
 // Dependencies:     transport SSH oraz zapis klucza do magazynu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, describe, expect, test } from "bun:test";

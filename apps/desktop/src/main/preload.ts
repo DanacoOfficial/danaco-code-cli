@@ -6,7 +6,7 @@
 // Responsibility:   Skrypt preload okna: udostępnia stronie wyłącznie funkcję engineStatus zwracającą stan połączenia z silnikiem przez kanał IPC.
 // Dependencies:     electron.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { contextBridge, ipcRenderer } from "electron";

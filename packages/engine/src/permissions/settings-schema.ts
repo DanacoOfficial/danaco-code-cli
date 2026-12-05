@@ -6,7 +6,7 @@
 // Responsibility:   moduł waliduje schemat pliku ustawień uprawnień, sprawdzając blok permissions oraz klucze poziomu głównego i gromadząc diagnostykę; błąd o wadze error w warstwie zarządzanej jest zgłaszany jako usterka polityki.
 // Dependencies:     moduł korzysta z funkcji modułu node:path, z funkcji rozbioru trybu modułu modes oraz z typów diagnostyki, serwerów MCP i pliku ustawień modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { isAbsolute, parse, resolve } from "node:path";

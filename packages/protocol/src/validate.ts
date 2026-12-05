@@ -6,7 +6,7 @@
 // Responsibility:   Walidacja komunikatów kontraktu desktop–silnik względem schematu: sprawdza typ, stałą, wymagane pola, elementy tablic i minimalną długość, rozpoznaje rodzaj komunikatu i parsuje wiersz NDJSON.
 // Dependencies:     moduł generated/messages.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { MESSAGE_KINDS, SCHEMA_DEFINITIONS } from "./generated/messages.ts";

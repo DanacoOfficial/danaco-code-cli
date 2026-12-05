@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje plan dzielący cel na gałęzie wykonywane przez równoległych agentów oraz, dla szablonu three_subagents_with_critique, dodatkową gałąź krytyki, a następnie wykonuje ten plan, syntezując wyniki gałęzi w jeden plan wdrożenia. Uruchomienie agentów odbywa się za pośrednictwem portu WorkflowScriptApi sektora workflow, dzięki czemu moduł nie uruchamia agentów samodzielnie i pozostaje niezależny od środowiska wykonania.
 // Dependencies:     moduł korzysta z konstruktorów wyniku err i ok oraz typu Result modułu shared, a także z typów współdzielonych sektora agentów opisujących plan wieloagentowy, gałąź planu, opcje agenta oraz port WorkflowScriptApi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

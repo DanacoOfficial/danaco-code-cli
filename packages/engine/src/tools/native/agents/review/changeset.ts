@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza zbiór zmian worktree agenta względem drzewa głównego, rozstrzyga sposób przeniesienia każdego pliku z uwzględnieniem scalenia trójstronnego, polityki konfliktów i zakresu zapisu, oraz liczy różnice wierszy, nie zapisując niczego.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu i typ kontekstu rdzenia narzędzi natywnych, funkcje modułu bezpieczeństwa, operacje git z modułu `gitops` oraz odczyt ustawień z modułu `services`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, lstatSync, readFileSync, statSync } from "node:fs";

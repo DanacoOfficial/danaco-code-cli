@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga reakcję na zakończenie procesu roboczego. Na podstawie kodu wyjścia, sygnału oraz serii szybkich awarii wybierana jest reakcja: rozliczenie zadania, ponowny start po aktualizacji albo ponowne uruchomienie. Moduł tworzy także komunikaty i szczegóły stanu prezentowane użytkownikowi.
 // Dependencies:     ocena fazy oraz typ fazy procesu roboczego z modułu agents/worker-phase.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { isKillingPhase } from "./worker-phase.ts";

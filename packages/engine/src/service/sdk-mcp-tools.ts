@@ -6,7 +6,7 @@
 // Responsibility:   moduł rejestruje narzędzia serwerów MCP hostowanych przez klienta w rejestrze narzędzi Code CLI, tak aby model wywoływał je identycznie jak narzędzia wbudowane, pod nazwą w postaci `mcp__<serwer>__<narzędzie>`.
 // Dependencies:     typy `JsonSchemaObject`, `ToolDefinition` oraz `ToolRegistry` z modułu narzędzi; funkcje `markdown` i `viewModel` z modułu widoku; typ `SdkMcpClient` z modułu `service/sdk-mcp`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { JsonSchemaObject, ToolDefinition, ToolRegistry } from "../tools/tool.ts";

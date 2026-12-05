@@ -6,7 +6,7 @@
 // Responsibility:   moduł uruchamia tryb wydruku nad pętlą usługi. Składa zależności pętli — sesję Code CLI z kontrolą ustawień, hookami produktu i kontrolą klienta, wycenę, zegar oraz generatory identyfikatorów — i obsługuje trzy formaty wyjścia: strumień wierszy JSON, pojedynczy wynik JSON oraz sam tekst odpowiedzi.
 // Dependencies:     moduły sektorów Code CLI, bramy, poleceń, agentów, hooków, uprawnień, narzędzi, sesji oraz moduły składowe sektora service wymienione w instrukcjach importu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

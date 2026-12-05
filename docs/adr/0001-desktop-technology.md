@@ -6,7 +6,7 @@
 <!-- Responsibility:   Zapisuje decyzję o technologii aplikacji desktop (Electron) z uzasadnieniem, rozważonymi wariantami i konsekwencjami. -->
 <!-- Dependencies:     brak -->
 <!-- Author:           Danaco Official -->
-<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- Version:          1.1.0 -->
 <!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
 
 # ADR 0001 — technologia aplikacji desktop

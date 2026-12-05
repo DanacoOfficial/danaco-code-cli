@@ -6,7 +6,7 @@
 // Responsibility:   moduł dobiera rozmieszczenie najwyżej k znaczników bufora metodą programowania dynamicznego, maksymalizując oczekiwany zysk z buforowania; bloki o niższej stabilności obniżają zysk odcinka, a przypięcia operatora są dołączane do wyniku.
 // Dependencies:     typy `Block` oraz `Segment` z modułu opisu bloku, typ `CostModel` z modułu modelu kosztu oraz typ `Ttl` z modułu konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Block, Segment } from "./block.ts";

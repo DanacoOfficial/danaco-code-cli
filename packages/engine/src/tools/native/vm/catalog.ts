@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozwiązuje położenie katalogu wzorców i w razie potrzeby odświeża jego kopię, odczytuje wykaz maszyn z ograniczeniem do przydziału profilu, ustala zajętość pul z obu form, składa skrócony i pełny opis puli wraz ze skillem oraz udostępnia definicję narzędzia wykazu pul.
 // Dependencies:     moduł korzysta z funkcji systemu plików i katalogu domowego środowiska wykonawczego, z funkcji defineTool i typu ToolError oraz typów rdzenia, a także z pozostałych modułów pakietu obsługujących backendy, wywołania, formy, nazewnictwo, formatowanie wyniku, ustawienia oraz stan.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

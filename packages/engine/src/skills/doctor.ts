@@ -6,7 +6,7 @@
 // Responsibility:   moduł diagnozuje pliki SKILL.md i wykrywa nagłówki uszkodzone, które wczytują się z pominięciem wszystkich pól — nazwa zostaje przejęta z katalogu, opis z pierwszego wiersza treści, a lista dozwolonych narzędzi przestaje obowiązywać.
 // Dependencies:     moduł systemu plików i ścieżek środowiska wykonawczego oraz moduły `frontmatter` i `metadata` sektora umiejętności.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync, readFileSync, statSync } from "node:fs";

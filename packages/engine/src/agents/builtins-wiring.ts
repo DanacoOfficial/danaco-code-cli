@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia wbudowane typy agentów Explore i Plan narzędziu agenta jako definicje agentów: tłumaczy opis typu wbudowanego na kształt definicji agenta oraz rozwiązuje model dziedziczony z uwzględnieniem pułapu rodziny.
 // Dependencies:     zestaw agentów wbudowanych i rozwiązywanie modelu z modułu agents/builtins; typy definicji agenta z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { BUILTIN_AGENTS, resolveInheritedModel } from "./builtins.ts";

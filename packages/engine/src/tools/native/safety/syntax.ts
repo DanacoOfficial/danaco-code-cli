@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje język pliku oraz dzieli treść na strefy kodu, komentarza i łańcucha znakowego, maskuje treść niekodową, wyszukuje wystąpienia fragmentu z uwzględnieniem stref oraz wykonuje zamianę świadomą składni, ograniczoną do stref właściwych dla żądania.
 // Dependencies:     moduł korzysta z operacji ścieżki modułu node:path oraz z prymitywów modułu text.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename, extname } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje zakresy strumieni wyjścia zadań, zarządza kursorami strumieni, filtruje wiersze według wzorca, wyznacza ogon, wiersze błędów i postęp oraz składa wynik w wybranym trybie.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu records programu zadań w tle oraz z modułu node:fs.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, openSync, readSync } from "node:fs";

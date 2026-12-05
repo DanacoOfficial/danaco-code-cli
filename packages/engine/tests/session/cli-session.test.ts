@@ -6,7 +6,7 @@
 // Responsibility:   Testy całościowe sesji Code CLI uruchamianego jako proces na zaślepce bramy: zapis rozmowy w katalogu sesji, wznowienie, rozwidlenie, przewijanie i polecenia sesji w trybie wydruku, usługi i terminala. Pozycje `test.todo` to kryteria odbioru zakresów wdrożenia; zakres zamienia swoje pozycje w testy.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

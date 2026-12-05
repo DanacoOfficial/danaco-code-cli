@@ -6,7 +6,7 @@
 // Responsibility:   Testy migawek maszyn puli lokalnej: tworzenie, lista, przywrócenie i usunięcie dla backendu dysku qcow2 (qemu-img) oraz backendu kontenera (commit obrazu). Testy nie uruchamiają maszyn ani środowiska kontenerów: środowisko kontenerów i program qemu-img są mockami zapisującymi wywołania.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

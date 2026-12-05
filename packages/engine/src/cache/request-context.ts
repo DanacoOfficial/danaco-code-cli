@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje kontekst żądania buforowania sesji: nakłada plan bufora z czasem życia wyznaczonym z danych sesji, dołącza wariant usuwania wpisu bufora po zakończeniu oraz utrwala podjętą decyzję zdarzeniem dziennika.
 // Dependencies:     typ dziennika dopisującego z sektora rdzenia, typy strumienia wiadomości i parametrów żądania z sektora usługi modelu oraz funkcje i typy modułów usuwania wpisu bufora, zaczepu żądania, polityki czasu życia, podziału konfiguracji systemowej, źródła czasu życia i planisty.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AppendOnlyJournal } from "../core/journal.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł eksportuje narzędzie wyboru celu wykonania oraz usługę wyboru celu, którą sesja przekazuje wykonawcy jako cel narzędzi.
 // Dependencies:     definicja narzędzia z modułu target-tool i wybór celu z modułu selection.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

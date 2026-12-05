@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenia przedstawiające stan sesji bez jego zmiany, to jest koszt, zajętość okna kontekstu, wersję produktu i protokołu oraz zbiorczy status; każde polecenie buduje tekst wyłącznie z migawki stanu przekazanej w kontekście. Moduł udostępnia też funkcję tworzącą migawkę raportu zajętości wykorzystywaną przez te polecenia.
 // Dependencies:     moduł korzysta z typu ContextReport modułu rdzenia oraz z typów Command, CommandContext i ContextSnapshot modułu typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ContextReport } from "../../core/index.ts";

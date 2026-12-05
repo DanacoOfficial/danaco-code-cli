@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje wąski interfejs sterowania rozmową podłączany przez Code CLI oraz prowadzi księgę prób cofnięcia tur rozmowy.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułu node:fs.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync } from "node:fs";

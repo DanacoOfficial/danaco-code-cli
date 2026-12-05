@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kształty danych protokołu połączenia z programem w jednej wersji, obejmujące możliwości klienta i serwera, bloki treści, narzędzia, zasoby, prompty, próbkowanie, elicitację, katalogi robocze oraz żądania kierowane przez serwer do klienta. Typy te są współdzielone przez moduły transportu i obsługi możliwości połączenia.
 // Dependencies:     moduł nie korzysta z żadnego innego modułu i definiuje wyłącznie typy oraz stałą metod żądań serwera.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Dane klienta: nazwa oraz wersja zgłaszane serwerowi. */

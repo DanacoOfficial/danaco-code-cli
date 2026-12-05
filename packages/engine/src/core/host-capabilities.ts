@@ -6,7 +6,7 @@
 // Responsibility:   moduł jest jedynym wykrywaczem zdolności hosta. Ustala, które zewnętrzne programy wykonywalne (klient i generator kluczy OpenSSH, GnuPG, magazyn sekretów systemu, wirtualizacja QEMU, środowiska kontenerowe, menedżer pakietów) oraz które komponenty natywne są dostępne na hoście, sprawdza działanie programów przez odczyt wersji, wylicza braki i buduje plan provisioningu przekazywany do sektora provisioning. Wykrywanie jest wyłącznie odczytem stanu systemu; moduł niczego nie instaluje. Wszystkie operacje zewnętrzne (wyszukiwanie w PATH, uruchomienie programu, rozwiązanie modułu, odczyt składu komponentów) są wstrzykiwalne, co umożliwia wykrywanie zdolności hosta zdalnego oraz testy bez dostępu do systemu.
 // Dependencies:     globalny interfejs `Bun` (wyszukiwanie programu w PATH, rozwiązanie modułu i uruchomienie procesu) jako domyślne realizacje operacji zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

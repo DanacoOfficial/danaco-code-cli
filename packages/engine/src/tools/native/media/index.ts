@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi punkt zbiorczy sektora narzędzi mediów; agreguje definicje narzędzi odczytu plików multimodalnych oraz interakcji głosowej, a także ponownie udostępnia publiczne funkcje ustawień obszaru, magazynu zasobów oraz rejestru backendów przetwarzania.
 // Dependencies:     definicje narzędzi `mediaRead` i `mediaVoice`, moduł ustawień obszaru, magazyn zasobów, rejestr backendów przetwarzanych w procesie oraz typ `ToolDefinition` z sektora rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

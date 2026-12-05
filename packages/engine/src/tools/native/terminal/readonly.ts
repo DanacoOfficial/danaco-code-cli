@@ -6,7 +6,7 @@
 // Responsibility:   moduł egzekwuje tryb tylko do odczytu korzeni przestrzeni roboczej, odrzucając polecenie obejmujące taki korzeń, gdy którykolwiek jego program nie jest poleceniem odczytu.
 // Dependencies:     klasa ToolError oraz funkcje canonical i isUnder, a także typ EnvSource z modułu wspólnego narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, canonical, isUnder } from "../core/index.ts";

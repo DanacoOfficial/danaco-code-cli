@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi trwały proces sesji PowerShell, przekazuje mu kolejne polecenia, odbiera ich wyjście i dane sesji, zapisuje migawkę stanu oraz zarządza cyklem życia procesu, w tym jego zakończeniem po bezczynności albo po unieważnieniu stanu.
 // Dependencies:     stała WORK_DIRECTORY oraz typy ServiceProcess, ServiceProcessRecord, SpawnOutcome i ToolContext z modułu wspólnego narzędzi natywnych, moduł session programu Danaco Terminal oraz moduły systemu plików środowiska wykonawczego (node:fs).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, openSync, writeSync } from "node:fs";

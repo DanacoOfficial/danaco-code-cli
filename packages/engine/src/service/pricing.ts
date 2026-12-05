@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza koszt oraz granice modeli w trybie usługi, korzystając z cennika i katalogu modeli sektora core; wylicza koszt zużycia jednej odpowiedzi w dolarach amerykańskich oraz udostępnia okno kontekstu i maksymalną długość odpowiedzi prezentowane w wierszach wyniku i w odpowiedzi na zapytanie o kontekst.
 // Dependencies:     funkcje `loadModelCatalog` oraz `resolveCost` i typy `ModelCatalog`, `PricingResolver` z sektora core; typ `EnvSource` z modułu konfiguracji; typ `Usage` z sektora SDK; typ `ModelLimits` z modułu wyników sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { loadModelCatalog, resolveCost } from "../core/index.ts";

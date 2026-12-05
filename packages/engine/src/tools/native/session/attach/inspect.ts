@@ -6,7 +6,7 @@
 // Responsibility:   moduł opisuje zawartość załącznika zależnie od jego rodzaju: plik tekstowy (liczba wierszy, sekrety, zarys i początek), archiwum (wykaz wpisów) oraz media (wskazanie narzędzia odczytu); treść z sekretem nie jest cytowana.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa oraz z modułów archive, common i detect programu załączników.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { MASK_LABELS, maskResult } from "../../core/index.ts";

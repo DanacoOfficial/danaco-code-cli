@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr statusów agentów sesji i zgłasza każdą zmianę statusu jako zdarzenie, dzięki czemu interfejs oraz rdzeń obserwują stan wszystkich agentów bez cyklicznego odpytywania rejestru.
 // Dependencies:     konstruktor sygnału oraz typ Signal z modułu shared; typy AgentId oraz AgentStatus z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createSignal } from "@danaco-code-cli/shared/index.ts";

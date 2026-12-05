@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje zbiór pul maszyn wirtualnych, kolejność i dostępność ich operacji, nazwy systemów, dozwolone formaty i jakości renderowania, akcje wejściowe, mapowania publicznych nazw profili na nazwy wewnętrzne, katalogi skilli i katalogi pracy oraz funkcje pomocnicze wyznaczające pulę i budujące nazwy narzędzi.
 // Dependencies:     moduł nie korzysta z innych modułów pakietu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Zbiór pul maszyn wirtualnych rozpoznawanych przez pakiet. */

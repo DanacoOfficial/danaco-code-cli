@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje jednolitą abstrakcję wykonania pracy na celu — interfejs uruchamiania procesów oraz operacji plikowych niezależny od tego, czy celem jest host lokalny, host osiągany przez protokół SSH, czy maszyna chmury Danaco. Moduł zawiera wyłącznie definicje typów oraz klasy błędów; nie wykonuje żadnej operacji wejścia i wyjścia.
 // Dependencies:     typ deskryptora celu wykonania (config/targets) wykorzystywany do powiązania transportu z opisem celu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { TargetDescriptor, TargetKind } from "@danaco-code-cli/config/targets.ts";

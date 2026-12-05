@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza hierarchię wywołań symbolu — funkcje wołające cel oraz funkcje wołane przez cel — korzystając z serwera języka, a przy jego braku z analizy lokalnej opartej na odwołaniach i indeksie symboli. Moduł udostępnia też wykaz akcji kodu serwera języka dla zakresu wierszy; obie operacje składają wynik w raport i nie wykonują zmian w plikach.
 // Dependencies:     konwersja adresu pliku, typ błędu narzędzia z sektora rdzenia, maskowanie i rozpoznawanie regionów kodu z sektora bezpieczeństwa oraz moduły client, navigate, symbols i workbench programu analizy języka.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { fileURLToPath } from "node:url";

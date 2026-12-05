@@ -6,7 +6,7 @@
 // Responsibility:   moduł wybiera z tekstu agenta bloki ustaleń, sprawdza każde ustalenie względem stanu przebiegu, scala ustalenia bez powtórzeń oraz składa ich tekstową prezentację.
 // Dependencies:     typ ustalenia z modułu `types`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Finding } from "./types.ts";

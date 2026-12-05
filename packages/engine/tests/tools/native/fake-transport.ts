@@ -6,7 +6,7 @@
 // Responsibility:   Mock transportu wykonania celu zdalnego do testów narzędzi natywnych: zapisuje żądania uruchomienia procesów, odpowiada według przekazanej funkcji i udostępnia system plików w pamięci. Nie nawiązuje żadnego połączenia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { SshTargetDescriptor } from "@danaco-code-cli/config/targets.ts";

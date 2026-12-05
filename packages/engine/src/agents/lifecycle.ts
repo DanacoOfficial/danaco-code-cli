@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje maszynę stanów cyklu życia agenta, udostępniając tabelę dozwolonych przejść oraz operacje sprawdzenia i wykonania przejścia. Przejście spoza tabeli kończy się błędem i nie zmienia stanu wejściowego.
 // Dependencies:     typ Result oraz klasa błędu i konstruktory wyniku z modułu shared; typy AgentState oraz AgentStatus z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, ok, err } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Dane wzorcowe testów panelu cache: dziennik sesji ze zdarzeniami `usage.settled` i `cache.*` w kształcie kontraktu dziennika oraz żądanie z blokiem instrukcji projektu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { resolveCacheKeys } from "@danaco-code-cli/engine/cache/keys.ts";

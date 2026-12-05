@@ -6,7 +6,7 @@
 // Responsibility:   moduł ustala katalog główny repozytorium oraz zakres przebiegu debugowania: pliki tekstowe śledzone przez git, zawężone wzorcami, z pominięciem plików binarnych i dowiązań, a także wczytuje treść pojedynczego pliku.
 // Dependencies:     funkcje systemu plików środowiska wykonawczego, klasa błędu i typ kontekstu rdzenia narzędzi natywnych, funkcje modułu bezpieczeństwa oraz klasy i typy modułów `boundary`, `ledger` i `types`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";

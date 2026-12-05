@@ -6,7 +6,7 @@
 # Responsibility:   Attributes of the files: line endings and binary files.
 # Dependencies:     none
 # Author:           Danaco Official
-# Version:          1.1.0, 2026-12-05
+# Version:          1.1.0
 # License:          see the LICENSE file or https://www.danaco-group.pl
 
 # Pliki tekstowe są przechowywane i wypisywane z końcami wierszy LF na każdej platformie.

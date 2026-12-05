@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia funkcje tworzące węzły workflow każdego rodzaju, to jest agenta, orkiestratora, stopnia, grupy, zespołu, pętli oraz pipeline'u, nadając każdemu świeży identyfikator i ustalając jego pola zgodnie z modelem danych sektora.
 // Dependencies:     moduł korzysta z funkcji makeNodeId modułu tree, typu Budget modułu agents/types oraz typów węzłów i strategii orkiestracji modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { makeNodeId } from "./tree.ts";

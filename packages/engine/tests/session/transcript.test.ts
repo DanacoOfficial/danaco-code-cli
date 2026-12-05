@@ -6,7 +6,7 @@
 // Responsibility:   Testy potoku sesji na zaślepce bramy: jądro sesji jako tożsamość sesji, tytuł z hooka, ścieżka transkryptu dla hooków, sesja bez zapisu, rozwidlenie po kompakcji, przywrócenie gałęzi rozmowy, przerwanie procesu w turze i zamknięcie sesji bez odtworzenia jej katalogu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

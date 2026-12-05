@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje aktualizacje uprawnień pochodzące z rozstrzygnięcia Operatora, z hooka żądania uprawnień oraz z propozycji, wykonując rozbiór i zapis postaci protokołu, walidację względem polityki oraz zastosowanie na magazynie reguł i katalogach.
 // Dependencies:     moduł korzysta z funkcji modułu node:path, z funkcji err i ok oraz z typu Result sektora współdzielonego, z grupy PERMISSION, ze stałych MCP, z funkcji trybów modułu modes oraz z typów aktualizacji modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { posix } from "node:path";

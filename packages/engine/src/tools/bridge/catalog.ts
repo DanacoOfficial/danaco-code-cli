@@ -6,7 +6,7 @@
 // Responsibility:   Wykaz startowy narzędzi natywnych dla konfiguracji systemowej sesji, definicje narzędzi wysyłane modelowi bez opisów i schematów oraz pomiar rozmiaru wykazu wobec pełnych definicji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";

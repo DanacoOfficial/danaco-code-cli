@@ -6,7 +6,7 @@
 // Responsibility:   moduł cytuje wartości dla powłoki uniksowej i PowerShell, składa polecenie wraz z katalogiem roboczym, zmiennymi oraz danymi wejścia, uruchamia polecenie lub serię poleceń z limitem czasu i obserwacją postępu, kształtuje wyjście zgodnie z trybem i filtrem oraz składa wynik narzędzia.
 // Dependencies:     moduł korzysta z funkcji cleanOutput i rejectWaitingCommand oraz typu ToolResult rdzenia narzędzi, ze scalania wyjścia i typu wyniku, z odczytu pól wejścia i rozsyłania wywołań oraz z funkcji formatowania modułu output.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { cleanOutput, rejectWaitingCommand } from "../core/index.ts";

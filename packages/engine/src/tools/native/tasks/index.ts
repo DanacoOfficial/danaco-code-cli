@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi definicje narzędzi TaskCreate, TaskGet, TaskList i TaskUpdate oraz udostępnia je razem z usługą zadań dla innych programów i z typami modelu zadań jako publiczny interfejs programu.
 // Dependencies:     moduł korzysta z typu ToolDefinition warstwy narzędzi natywnych oraz z modułów create, get, list, update i api.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

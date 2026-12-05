@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje polecenie `/STOP` przerywające trwającą turę i wyznacza tekst towarzyszący przerwaniu. Gdy polecenie nie zawiera dalszej treści, zwracany jest standardowy komunikat o zatrzymaniu bieżącego działania.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Wyrażenie regularne dopasowujące polecenie `/STOP` wraz z opcjonalną treścią następującą po nim. */

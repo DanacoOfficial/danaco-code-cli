@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza limity współbieżności agentów uruchamianych na celu zdalnym, rozstrzyga przyjęcie nowego agenta zdalnego (natychmiastowy start, umieszczenie w kolejce albo odrzucenie) oraz wznawia agentów oczekujących w kolejce w kolejności zgłoszeń, gdy zwolni się miejsce. Kolejka jest utrwalona w stanie agentów sesji, więc przeżywa zakończenie procesu, który ją utworzył. Moduł nie uruchamia procesów samodzielnie: uruchomienie przekazuje funkcja dostarczona przez wywołującego.
 // Dependencies:     magazyn stanu agentów, ustawienia podsystemu agentów oraz typ błędu narzędzia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { writeFileSync } from "node:fs";

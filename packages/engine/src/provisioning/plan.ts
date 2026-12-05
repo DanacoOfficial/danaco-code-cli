@@ -6,7 +6,7 @@
 // Responsibility:   moduł przyjmuje plan provisioningu wyliczony przez wykrywacz zdolności hosta i wykonuje jego część należącą do sektora, czyli dociągnięcie komponentów obowiązkowych przez procedurę instalacji. Pakiety systemowe i czynności ręczne wymagają uprawnień albo decyzji operatora, więc moduł zwraca je w wyniku bez wykonywania. Moduł udostępnia także wywołanie zwrotne informujące wykrywacz zdolności, które komponenty znajdują się już w składzie.
 // Dependencies:     typy planu z sektora core (host-capabilities), procedura instalacji i skład komponentów sektora provisioning oraz odczyt manifestu ze źródła wskazanego konfiguracją.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

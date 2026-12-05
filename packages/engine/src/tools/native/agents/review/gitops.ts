@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia operacje git używane przy zbieraniu materiału przeglądu: uruchamia polecenia git w repozytorium, ustala korzeń i rewizje, kontroluje nazwy rewizji, wyznacza identyfikatory obiektów plików oraz odcisk stanu drzewa roboczego.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu i typy rdzenia narzędzi natywnych oraz funkcja skrótu z modułu bezpieczeństwa.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, lstatSync, readFileSync } from "node:fs";

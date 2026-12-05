@@ -6,7 +6,7 @@
 // Responsibility:   Testy limitów, kolejki i stanu agentów zdalnych: rozstrzyganie przyjęcia, wznawianie agentów z kolejki w kolejności zgłoszeń, zajęcie agenta przez jeden proces, zatrzymanie agenta oczekującego, utrwalenie stanu zdalnego oraz prezentacja kolejki w opisie agenta.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

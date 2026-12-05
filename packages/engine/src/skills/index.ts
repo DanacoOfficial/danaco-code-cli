@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi publiczny punkt wejścia sektora umiejętności i reeksportuje typy oraz funkcje odkrywania, wczytywania, diagnostyki, nadawania uprawnień i udostępniania umiejętności jako narzędzi modelu.
 // Dependencies:     moduły składowe sektora umiejętności (keys, loader, tool, frontmatter, metadata, overrides, discovery, granting, doctor oraz catalog-tools).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./keys.ts";

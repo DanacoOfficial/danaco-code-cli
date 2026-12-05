@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga opcje wiersza poleceń dotyczące sesji na plan otwarcia sesji. Plan obejmuje utworzenie nowej sesji, wznowienie po identyfikatorze, ścieżce albo tytule, kontynuację najnowszej sesji bieżącego katalogu roboczego, rozwidlenie, ucięcie rozmowy do wskazanego wpisu oraz pracę bez utrwalania na dysku. Moduł wyznacza także sytuacje odmowy z komunikatem oraz wyboru sesji z wykazu w terminalu, natomiast samo ucięcie i kontrolę odcinanej tury wykonuje otwarcie sesji w module magazynu sesji.
 // Dependencies:     funkcja systemu plików i operacje na ścieżkach ze standardowej biblioteki środowiska uruchomieniowego, typ opcji wiersza poleceń oraz moduł wyszukiwania sesji i typów sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga, czy narzędzia natywne grupy programów katalogu są pokazywane modelowi. Narzędzia są pokazywane wyłącznie wtedy, gdy rejestr programów leży w katalogu wskazanym jawnie przez użytkownika zmienną DANACO_CODE_CLI_PROGRAMS_ROOT albo DANACO_CATALOG. W pozostałych przypadkach model korzysta z programów Danaco przez wbudowane połączenie z serwerem MCP, a narzędzia natywne grupy nie są rejestrowane.
 // Dependencies:     ustawienia grupy programów katalogu, źródło zmiennych środowiskowych narzędzi natywnych oraz standardowe funkcje systemu plików.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync } from "node:fs";

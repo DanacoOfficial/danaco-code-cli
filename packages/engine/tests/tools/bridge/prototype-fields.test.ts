@@ -6,7 +6,7 @@
 // Responsibility:   Testy pól pierwowzoru narzędzi Fetch i SearchWeb: przekład na pola narzędzi natywnych, walidacja list domen, wywołanie przez sesję narzędzi natywnych z lokalnym dostawcą wyszukiwania oraz wynik dostosowany w połączeniu sesji (filtr domen, wyciąg treści strony) i schemat w zdarzeniu definicji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";

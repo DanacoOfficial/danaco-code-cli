@@ -6,7 +6,7 @@
 // Responsibility:   moduł sprawdza ciągłość łańcucha skrótów wpisów dziennika audytu, weryfikuje kotwicę łańcucha, wyodrębnia odmowy oraz wykrywa anomalie wpisów.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułu common programu sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { AUDIT_GENESIS, auditDigest } from "../../core/index.ts";

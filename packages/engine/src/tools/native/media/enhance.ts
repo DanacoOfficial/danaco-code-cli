@@ -6,7 +6,7 @@
 // Responsibility:   moduł naprawia i poprawia obraz. Wykonuje prostowanie pochylenia, odszumianie, wyrównanie tła dokumentu, rozciągnięcie kontrastu, wyostrzanie i powiększanie. Powiększanie korzysta z sieci Real-ESRGAN, gdy sieć jest dostępna, a w przeciwnym razie z interpolacji. Ten sam potok przygotowuje skan przed rozpoznawaniem tekstu i obsługuje polecenie poprawy obrazu.
 // Dependencies:     moduły `imaging` i `backends/esrgan` oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { SCALE } from "./backends/esrgan.ts";

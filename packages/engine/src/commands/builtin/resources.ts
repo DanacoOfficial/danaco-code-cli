@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenia przedstawiające zasoby sesji, to jest hooki zdarzeń narzędzi, serwery MCP, pliki instrukcji i wpisy pamięci oraz umiejętności; przy danych skonfigurowanych przez integratora polecenia przedstawiają pozycje zarządzane, a w ich braku listę wczytaną w bieżącej sesji, natomiast czynności na pamięci oraz przełączanie serwerów MCP zlecają hostowi przez efekt.
 // Dependencies:     moduł korzysta z typów Command, CommandContext, McpServerInfo i MemoryAction modułu typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Command, CommandContext, McpServerInfo, MemoryAction } from "../types.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera materiał przeglądu dla wybranego celu — rewizji, zmian przygotowanych, wskazanych plików, zmian agenta albo drzewa roboczego — maskuje wartości wyglądające na sekrety i wyznacza odcisk stanu przedmiotu przeglądu.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu, funkcja maskowania i typ kontekstu rdzenia narzędzi natywnych, funkcje modułu bezpieczeństwa oraz operacje git i dostęp do usługi programu agents z modułów `gitops` i `services`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync } from "node:fs";

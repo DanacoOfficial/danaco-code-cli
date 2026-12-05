@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje model stanu zadania pracującego w tle. Stan zapisany na dysku jest jedynym źródłem prawdy o zadaniu, dlatego moduł rozstrzyga na jego podstawie, czy zadanie jest rozliczone lub wznawialne, oraz opisuje zadanie, którego proces roboczy zakończył pracę albo zniknął.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Nazwa stanu zadania: w pracy, zablokowane, zakończone, nieudane albo zatrzymane. */

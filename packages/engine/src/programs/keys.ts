@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych środowiskowych PROGRAMS obejmującą ścieżkę opcjonalnego pliku konfiguracyjnego, limit czasu nawiązania połączenia, limit czasu pojedynczego wywołania, wersję protokołu uzgadnianą z serwerem oraz nazwę i wersję klienta zgłaszane podczas inicjalizacji połączenia.
 // Dependencies:     moduł korzysta z funkcji defineGroup modułu config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup } from "@danaco-code-cli/config/index.ts";

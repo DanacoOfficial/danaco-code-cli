@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje port launchera agentów: tryb w tle uruchamia proces agenta i zwraca jego numer, a tryb synchroniczny śledzi agenta do stanu końcowego i zwraca wynik według struktury ukończenia.
 // Dependencies:     moduł korzysta z konwersji błędu modułu współdzielonego, z typu kontekstu narzędzia, ze środowiska wykonania podsystemu, z uruchamiania i normalizacji zakresu zapisu, z odczytu wyniku, procedury zatrzymania, magazynu stanu oraz z typów specyfikacji i typów współdzielonych agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { toError } from "@danaco-code-cli/shared/index.ts";

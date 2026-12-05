@@ -6,7 +6,7 @@
 // Responsibility:   Testy gniazda sterującego na prawdziwym gnieździe lokalnym: ramka żądania, odpowiedzi, dzierżawa, subskrypcja, odrzucenie klienta i sprzątanie pliku gniazda.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

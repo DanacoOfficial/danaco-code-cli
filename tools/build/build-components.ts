@@ -6,7 +6,7 @@
 // Responsibility:   skrypt ustala wykaz komponentów potrzebnych do pełnego działania Code CLI i wylicza rozmiar oraz sumę SHA-256 każdego pliku dla każdego celu. Komponenty małe i wspólne dla wszystkich systemów, czyli odczyt PDF i dane Tesseract.js, są osadzane w pliku wykonywalnym. Komponenty duże albo zależne od systemu, czyli biblioteki natywne, program ripgrep i modele, trafiają do paczek pobieranych z punktu dystrybucji. Wynik skrypt zapisuje jako manifest komponentów w repozytorium. Dla celu kompilacji skrypt generuje także punkt wejścia, który osadza pliki komponentów osadzonych i uruchamia wymuszanie komponentów przed właściwym punktem wejścia. Pakiety binarne celów innych niż cel hosta skrypt pobiera z rejestru pakietów i sprawdza ich sumę kontrolną według pliku bun.lock.
 // Dependencies:     moduły node:crypto, node:fs, node:path i node:zlib, skrypt przygotowania zasobów mediów oraz moduły components/manifest i components/target.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

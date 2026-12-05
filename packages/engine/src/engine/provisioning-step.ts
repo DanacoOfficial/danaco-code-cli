@@ -6,7 +6,7 @@
 // Responsibility:   moduł wpina sektor provisioningu w start sesji Code CLI. Gdy skonfigurowano źródło manifestu komponentów zmiennymi DANACO_PROVISIONING_*, moduł odczytuje manifest i wywołuje obowiązkowe dociągnięcie wymaganych komponentów; gdy źródła nie skonfigurowano, start przebiega bez żadnego skutku ubocznego i bez blokady.
 // Dependencies:     sektor provisioningu (konfiguracja, manifest, pobieranie, instalator) oraz typ źródła zmiennych środowiskowych z sektora config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFile } from "node:fs/promises";

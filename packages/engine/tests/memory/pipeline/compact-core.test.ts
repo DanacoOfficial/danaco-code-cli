@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku kompakcji (kryteria odbioru oznaczone w nazwach testów): sesja Code CLI na zaślepce bramy z `usage` i błędami, próg z okna modelu, wyłączniki, streszczenie ze wspólnym prefiksem, zachowanie rund, pliki, częściowa kompakcja, `prompt is too long`, streszczenie w tle, hooki i granica kompakcji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

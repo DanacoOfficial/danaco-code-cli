@@ -6,7 +6,7 @@
 // Responsibility:   moduł zestawia definicje narzędzi Work i Monitor w jedną tablicę oraz ponownie eksportuje host zadań, centralę subskrypcji i ustawienia programu wraz z ich typami.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów monitor, work, host, hub i settings programu zadań w tle.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

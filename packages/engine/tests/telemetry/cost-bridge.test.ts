@@ -6,7 +6,7 @@
 // Responsibility:   Testy warstwy kosztów: zapis przyrostów kosztu i tokenów, brak podwójnego liczenia przy powtórnym widoku oraz brak metryk przy wyłączeniu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

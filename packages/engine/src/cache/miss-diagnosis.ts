@@ -6,7 +6,7 @@
 // Responsibility:   moduł diagnozuje chybienia bufora. Odcisk żądania, złożony ze skrótów konfiguracji systemowej, narzędzi, pola kontroli bufora i wiadomości, pozwala wskazać różnice między kolejnymi żądaniami oraz przypisać przyczynę chybienia.
 // Dependencies:     typy parametrów wiadomości i bloku tekstu z sektora usługi modelu, konfiguracja i typ czasu życia sektora, typ funkcji skrótu oraz typy przyczyny i przypisania chybienia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { MessageParam, TextBlockParam } from "@danaco-code-cli/sdk/types.ts";

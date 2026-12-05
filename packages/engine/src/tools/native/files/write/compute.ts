@@ -6,7 +6,7 @@
 // Responsibility:   moduł wylicza nową treść pliku na podstawie serii zmian bez jej zapisu, wyznacza cel domyślny ochrony przed niezamierzonym usunięciem elementu, ustala katalog projektu pliku, wykrywa pozostawione odwołania do zmienionych lub usuniętych nazw oraz przygotowuje noty o trybie dopasowania i pominiętych wystąpieniach.
 // Dependencies:     moduły `node:fs` i `node:path`, klasa błędu i typ kontekstu z sektora rdzenia narzędzi, funkcje analizy wpływu i odwołań z programu bezpieczeństwa oraz moduły `common`, `notebook-model` i `steps` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync } from "node:fs";

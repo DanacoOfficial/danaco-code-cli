@@ -6,7 +6,7 @@
 // Responsibility:   moduł czyta lokalny indeks marketplace, prowadzi rejestr znanych źródeł z obsługą blokad oraz wyszukuje wpisy po nazwie i opisie. Moduł nie pobiera niczego z sieci; pobieranie realizuje warstwa integracyjna przez wstrzykiwany port sieciowy. Identyfikator pluginu ma postać samej nazwy albo nazwy połączonej z identyfikatorem marketplace.
 // Dependencies:     moduł korzysta z konstruktorów wyników modułu shared, z typu PluginFs oraz nazw katalogów manifestu modułu manifest, a także z funkcji środowiska wykonawczego do pracy ze ścieżkami.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł planuje i przeprowadza wysyłkę katalogu z pominięciem plików niepasujących do wzorców oraz niezmienionych, klasyfikuje pliki pobrane względem katalogu docelowego i poprzedniego pobrania, zapisuje je z zabezpieczeniem konfliktów migawką oraz składa podsumowania.
 // Dependencies:     moduł korzysta z funkcji systemu plików środowiska wykonawczego, z funkcji formatDuration i typu ToolResult rdzenia narzędzi, z usługi bezpieczeństwa, z odczytu pól wejścia i rozsyłania wywołań, z operacji na plikach, z funkcji formatowania wyniku oraz z operacji na stanie maszyn.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, readFileSync, rmSync, statSync } from "node:fs";

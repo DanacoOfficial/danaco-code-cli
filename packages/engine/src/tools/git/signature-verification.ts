@@ -6,7 +6,7 @@
 // Responsibility:   Moduł łączy narzędzia git z weryfikacją podpisów warstwy kryptografii. Buduje weryfikator podpisów rewizji na podstawie zmiennych DANACO_CRYPTO_* i magazynu zaufanych kluczy, a wynik każdej weryfikacji sprowadza do jednego z pięciu stanów: zaufany, niezaufany, brak podpisu, pominięty albo nieodczytana rewizja. Brak konfiguracji nie jest błędem: weryfikacja jest wówczas pomijana z czytelnym powodem.
 // Dependencies:     konfiguracja, magazyn zaufania, weryfikacja rewizji i polityka z modułu crypto oraz typ wykonawcy poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

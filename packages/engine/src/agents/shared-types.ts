@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy i porty wspólne dla narzędzia agenta, zespołu oraz przepływu pracy. Moduły sektora agentów oraz warstwa integrująca wymieniają się wyłącznie tymi kształtami, aby współpracować bez kolizji.
 // Dependencies:     typy sektora agentów z modułu agents/types; typ adresu z modułu agents/addressing; typ rozstrzygnięcia uruchomienia z modułu agents/spawn.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AgentCacheTtl, AgentId, AgentSource, AgentSpec, Budget, Effort, Spent } from "./types.ts";

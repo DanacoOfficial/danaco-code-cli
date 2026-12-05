@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrzymuje rejestr odbiorców zmian wpisów agentów w obrębie pojedynczego procesu, umożliwia rejestrację i wyrejestrowanie odbiorcy oraz rozsyła powiadomienia o zmianie wpisu do odbiorców przypisanych do wskazanego obszaru sesji.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Odbiorca zmiany wpisu agenta, który otrzymuje zmieniony wpis jako argument wywołania. */

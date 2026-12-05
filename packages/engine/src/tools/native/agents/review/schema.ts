@@ -6,7 +6,7 @@
 // Responsibility:   moduł sprawdza poprawność definicji schematu wyniku ograniczonego do obsługiwanych słów kluczowych i głębokości zagnieżdżenia, kontroluje zgodność wartości ze schematem oraz odczytuje wartości pól wskazane ścieżką.
 // Dependencies:     funkcje walidacji i typ schematu rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { issuesText, validateInput } from "../../core/index.ts";

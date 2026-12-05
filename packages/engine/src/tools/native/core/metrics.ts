@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi pomiary pojedynczych wywołań narzędzi natywnych, utrwala je w dzienniku pomiarów sesji w formacie JSON Lines oraz prowadzi zagregowane sumy w pamięci na potrzeby raportu kosztów sesji i pomiaru wydajności. Dostarcza także parser odczytujący zapisane pomiary z treści dziennika.
 // Dependencies:     magazyn plików sesji `SessionStore` udostępniający operacje dopisania i odczytu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { SessionStore } from "./session.ts";

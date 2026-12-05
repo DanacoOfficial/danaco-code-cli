@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi publiczny punkt wejścia sektora buforowania i ponownie eksportuje symbole poszczególnych modułów sektora, udostępniając je pozostałym częściom produktu jako jedną spójną powierzchnię.
 // Dependencies:     moduły składowe sektora buforowania wymienione w instrukcjach ponownego eksportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./keys.ts";

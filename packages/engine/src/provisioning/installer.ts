@@ -6,7 +6,7 @@
 // Responsibility:   orkiestruje obowiązkowy krok instalacji komponentów — dla każdego wymaganego komponentu sprawdza obecność w składzie, a przy braku dociąga go równolegle z podpisanego źródła, weryfikuje podpis i umieszcza w katalogu danych; brak komponentu zawsze prowadzi do instalacji, nigdy do obniżenia funkcji, a wynik całości jest raportowany w stałym kształcie.
 // Dependencies:     config/env, provisioning/download, provisioning/errors, provisioning/manifest, provisioning/source, provisioning/store, provisioning/verify.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

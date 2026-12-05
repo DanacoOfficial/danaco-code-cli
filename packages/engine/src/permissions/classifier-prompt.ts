@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje treść polecenia klasyfikatora bezpieczeństwa, składa zapytanie modelu z opisu działania, kontekstu rozmowy oraz reguł Operatora, a także rozbiera werdykt klasyfikatora; werdykt nieczytelny nigdy nie jest traktowany jako zgoda.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, z typów klasyfikatora modułu classifier oraz z typów reguł, kontekstu, żądania i systemu plików modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

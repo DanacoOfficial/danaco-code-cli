@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrzymuje tabele zmiany nazw narzędzi, programów, poleceń i parametrów odwzorowujące nazwy serwera MCP Danaco na nazwy natywne oraz przekształca wejście narzędzia do postaci natywnej, pomijając parametry i polecenia wycofane.
 // Dependencies:     moduł korzysta z loadera zasobów `readResource` sektora core.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readResource } from "../core/resources.ts";

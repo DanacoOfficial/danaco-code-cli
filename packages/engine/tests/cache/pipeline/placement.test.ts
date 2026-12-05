@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku cache, grupa rozmieszczenia: sesja Code CLI wysyła żądania do zaślepki bramy, a test sprawdza bloki `system` z zasięgiem także przy narzędziach MCP, brak znacznika na definicjach narzędzi, kształt znacznika bez pola ttl przy 5m, znaczniki wiadomości w sesji wznowionej, limit czterech znaczników, przypięcie punktu rozwidlenia wyłącznie przy DANACO_CODE_CLI_CACHE_FORK_PIN i stabilność prefiksu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

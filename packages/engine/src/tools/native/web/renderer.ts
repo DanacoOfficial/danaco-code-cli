@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca drzewo HTML w ciąg bloków tekstowych z zachowaniem nagłówków, znaczników inline oraz bezpiecznych odnośników i udostępnia pomocnicze operacje na wierszach tabel.
 // Dependencies:     moduły `html` i `content` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { BLOCK_TAGS, HEADINGS, IGNORED_TAGS } from "./html.ts";

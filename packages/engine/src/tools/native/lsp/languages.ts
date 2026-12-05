@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi wiedzę o obsługiwanych językach programowania: mapuje rozszerzenia plików na języki, wskazuje identyfikatory języków protokołu serwera, rozpoznaje pliki testowe, wybiera pierwszy dozwolony i dostępny serwer języka, wyznacza domyślne opcje inicjalizacji serwera oraz wyznacza korzeń projektu na podstawie znaczników katalogu.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, typ źródła zmiennych konfiguracji z sektora rdzenia oraz typ ustawień Operatora z modułu settings.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, realpathSync, statSync } from "node:fs";

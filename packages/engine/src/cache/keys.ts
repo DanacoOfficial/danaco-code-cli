@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych konfiguracji sektora buforowania oraz rozwiązuje je, razem z bazową grupą konfiguracji, w jeden znormalizowany obiekt ustawień; udostępnia także nazwy zmiennych dziedziczonych przez proces agenta w tle.
 // Dependencies:     funkcje oraz typ źródła zmiennych z modułu konfiguracji Code CLI.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { CACHE, defineGroup, groupNames, memberName, readGroup } from "@danaco-code-cli/config/index.ts";

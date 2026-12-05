@@ -6,7 +6,7 @@
 // Responsibility:   moduł dekoduje strumień zdarzeń serwera (SSE), dzieląc strumień bajtów na wiersze z obsługą zakończeń LF, CR oraz CRLF, także na granicy fragmentów, i składa zdarzenia z pól event oraz data.
 // Dependencies:     brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Zdarzenie strumienia zdarzeń serwera: nazwa, dane oraz surowe wiersze. */

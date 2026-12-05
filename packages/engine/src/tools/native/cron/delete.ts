@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie usuwające, wstrzymujące oraz wznawiające zadania harmonogramu sesji, z podglądem oraz planem wykonania dla operacji obejmujących więcej niż jedno zadanie.
 // Dependencies:     moduł korzysta z funkcji definiującej narzędzie poleceń oraz typów rdzenia narzędzi, z modułu bezpieczeństwa, a także z modułów render, schedule, scheduler i store programu harmonogramu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy zakresu inSession na poziomie modułów: klasa ogona łańcucha przy wznowieniu, wyniki zastępcze i zgody wycofane, wygasanie i odmowy przewijania rozmowy, przywracanie plików przez narzędzia natywne oraz wybór sesji i tytuł gałęzi.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

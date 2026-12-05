@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa połączenie Code CLI z interfejsem danaco-code: adres bazowy, poświadczenie użytkownika Danaco, źródło uwierzytelnienia dla klienta modeli i funkcję sieciową. Żądania modeli trafiają wyłącznie na adres `/v1/messages` interfejsu i niosą token użytkownika Danaco w nagłówku Authorization. Moduł nie przechowuje tokenów dostawców modeli i nie prowadzi puli kont; te zadania należą do bramy po stronie interfejsu.
 // Dependencies:     adres interfejsu, wybór poświadczenia użytkownika, typ źródła uwierzytelnienia klienta modeli oraz klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ApiUrlError, findApiBase } from "./endpoint.ts";

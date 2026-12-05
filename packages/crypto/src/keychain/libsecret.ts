@@ -6,7 +6,7 @@
 // Responsibility:   Moduł realizuje backend składu poświadczeń dla systemu Linux w oparciu o narzędzie secret-tool współpracujące z usługą secret-service. Sekret jest przekazywany narzędziu przez wejście standardowe. Brak narzędzia jest zgłaszany błędem niedostępności, co pozwala warstwie doboru backendu zdegradować wybór do pliku.
 // Dependencies:     domyślny wykonawca poleceń, błąd niedostępności składu poświadczeń oraz kontrakt składu poświadczeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawnCommand } from "../command.ts";

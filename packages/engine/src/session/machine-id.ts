@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza stabilny identyfikator komputera, niezależny od nazwy hosta. Identyfikator pochodzi z jawnej zmiennej konfiguracji albo z pliku w katalogu danych produktu wskazanym przez moduł platformy; plik jest tworzony przy pierwszym użyciu z losowej wartości i od tej chwili pozostaje niezmienny, także po zmianie nazwy hosta, w kontenerze i na świeżym komputerze. Gdy katalogu danych nie da się zapisać, moduł zwraca identyfikator pochodny od nazwy hosta, który nie jest utrwalany.
 // Dependencies:     funkcje systemu plików, nazwa komputera i generator losowych identyfikatorów ze standardowej biblioteki środowiska uruchomieniowego oraz moduł neutralnych katalogów platformy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

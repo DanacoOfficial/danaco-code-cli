@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy akcji wejściowych (wskaźnika oraz ekranu dotykowego), opcje i warianty żądania renderowania, pełny zbiór operacji maszyny oraz strukturę żądania przekazywanego backendowi wybranej formy.
 // Dependencies:     moduł korzysta z typu Pool opisującego pulę maszyn wirtualnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Pool } from "./names.ts";

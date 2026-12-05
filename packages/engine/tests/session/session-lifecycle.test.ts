@@ -6,7 +6,7 @@
 // Responsibility:   Test całościowy cyklu życia sesji Code CLI na zaślepce bramy: rozmowa wieloturowa z narzędziem zmieniającym plik, przerwanie procesu w trakcie tury, kontynuacja, przewinięcie rozmowy i plików, rozwidlenia, wznowienia z ucięciem i bez zapisu oraz przejścia między sesjami w terminalu i w usłudze.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

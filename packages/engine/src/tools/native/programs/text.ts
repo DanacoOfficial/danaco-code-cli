@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia funkcje pomocnicze przetwarzania tekstu wspólne dla grupy programów katalogu: normalizację znaków, wyodrębnianie słów zapytania, skracanie oraz formatowanie tekstu, formatowanie rozmiaru i czasu trwania, cytowanie argumentów powłoki, translację wzorców nazw plików na wyrażenia regularne oraz dobór form liczby mnogiej.
 // Dependencies:     moduł korzysta wyłącznie ze standardowych mechanizmów środowiska wykonawczego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

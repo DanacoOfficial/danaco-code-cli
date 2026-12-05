@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi warstwę transportową żądań HTTP i HTTPS: wysyła pojedyncze żądanie do zatwierdzonych adresów IP, strumieniowo dekompresuje treść odpowiedzi, scala nagłówki oraz mapuje błędy połączenia na kody błędów sieci.
 // Dependencies:     moduły standardowe `node:http`, `node:https` i `node:zlib`, typ `Clock` z sektora współdzielonego narzędzi natywnych oraz moduły `config` i `url` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import http from "node:http";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia wspólne usługi wykonawcze narzędzi sieciowych: wyznaczanie katalogu pamięci podręcznej w obszarze sesji, limit znaków wyniku, obliczanie znacznika etag, normalizację adresów, mapowanie błędów na błędy narzędzia, uzyskiwanie zgody na dostęp do sieci oraz wspólne właściwości schematu wejścia.
 // Dependencies:     moduły standardowe `node:crypto` i `node:path`, typy oraz klasa błędu z sektora współdzielonego narzędzi natywnych, a także moduły `args`, `config`, `http`, `render` i `url` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

@@ -6,7 +6,7 @@
 // Responsibility:   Moduł realizuje backend składu poświadczeń dla systemu Windows. Sekret jest szyfrowany mechanizmem DPAPI w zakresie konta bieżącego użytkownika przy użyciu powłoki PowerShell, a powstały szyfrogram jest przechowywany w backendzie plikowym. Rozwiązanie zapewnia odczyt zapisanego sekretu w postaci jawnej.
 // Dependencies:     domyślny wykonawca poleceń oraz kontrakt składu poświadczeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

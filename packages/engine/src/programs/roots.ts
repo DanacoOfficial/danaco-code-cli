@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje żądanie serwera o katalogi robocze (metoda `roots/list`), udostępniając wyłącznie katalogi z zakresu dostępu klienta, poddając odpowiedź opcjonalnej zgodzie operatora oraz zgłaszając zmianę zbioru katalogów powiadomieniem wysyłanym do serwera.
 // Dependencies:     moduł korzysta z funkcji ok oraz typu Result modułu shared, z funkcji pathToFileURL modułu node:url oraz z typów protokołu połączenia i modelu połączenia z programem.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ok } from "@danaco-code-cli/shared/index.ts";

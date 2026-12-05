@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje protokół komunikacji z nadzorcą zadań pracujących w tle. Żądania i zlecenia pochodzą ze źródeł zewnętrznych, dlatego każdy odczyt sprawdza kształt danych i zwraca wartość undefined albo błąd zamiast przyjmować dane bez weryfikacji.
 // Dependencies:     klasa błędu, typ Result oraz konstruktory wyniku z modułu shared.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, err, ok } from "@danaco-code-cli/shared/index.ts";

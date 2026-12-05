@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje oczekiwanie na wiersz wprowadzony przez Operatora w sesji terminala oraz przerywa to oczekiwanie, gdy zdarzenia zadań w tle wymagają rozpoczęcia tury, zachowując tekst wpisany do chwili przerwania do ponownego odtworzenia przy kolejnym pytaniu.
 // Dependencies:     moduł korzysta z typu WakePort warstwy obsługi tur rozmowy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { WakePort } from "@danaco-code-cli/engine/engine/turns.ts";

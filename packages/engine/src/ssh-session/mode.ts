@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa tryb pracy przez SSH z flagi `--ssh`: wybiera host (z flagi albo z listy hostów konfiguracji SSH), przygotowuje go, uruchamia Code CLI na hoście i prowadzi sesję jednym z trzech sposobów: wydruk jednorazowy, usługa dla aplikacji albo terminal interaktywny. Moduł obsługuje też przekazanie sesji hostowi na żądanie aplikacji okienkowej. Cała sesja działa na hoście, a to urządzenie tylko ją prowadzi.
 // Dependencies:     moduły ssh-session/*, service/results oraz config/env.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createInterface } from "node:readline";

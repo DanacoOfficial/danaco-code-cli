@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi fragmenty schematu wejścia wspólne dla narzędzi programu oraz funkcje pomocnicze odczytu pól wejścia, składania wyniku tekstowego albo strukturalnego, budowy bloku alarmu wstrzymującego operację i formatowania liczników zmian.
 // Dependencies:     stała `ALARM_MARK` warstwy bezpieczeństwa oraz typy `JsonSchemaProperty` i `ToolResult` z sektora rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ALARM_MARK } from "../safety/index.ts";

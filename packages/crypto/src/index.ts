@@ -6,7 +6,7 @@
 // Responsibility:   Moduł stanowi publiczny punkt wejścia warstwy kryptografii. Agreguje i ponownie eksportuje symbole modułów składowych: typy błędów, wykonawcę poleceń, skróty, konfigurację, operacje Ed25519, magazyn zaufania, adaptery OpenPGP oraz SSH, dyspozytor weryfikacji, weryfikację rewizji, podpisywanie wydania i skład poświadczeń.
 // Dependencies:     moduły składowe katalogu crypto wymienione w instrukcjach eksportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./errors.ts";

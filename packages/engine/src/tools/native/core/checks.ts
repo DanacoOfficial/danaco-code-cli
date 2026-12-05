@@ -6,7 +6,7 @@
 // Responsibility:   moduł przeprowadza kontrole spójności katalogu narzędzi natywnych. Weryfikuje obecność wymaganego nagłówka w plikach kodu pluginów, zgodność plików licencji i manifestów z zestawem narzędzi oraz odnajduje narzędzia eksportowane przez pliki wejściowe programów, a także zapisuje pliki licencji katalogów narzędzi.
 // Dependencies:     moduły środowiska uruchomieniowego `node:fs` i `node:path`, typ definicji narzędzia z modułu kontraktu oraz kontrola nazw z modułu nazewnictwa.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";

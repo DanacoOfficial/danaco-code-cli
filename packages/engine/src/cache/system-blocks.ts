@@ -6,7 +6,7 @@
 // Responsibility:   moduł dzieli konfigurację systemową na bloki o określonym zasięgu bufora oraz przekształca je w parametry bloku tekstu. Część statyczna przed znacznikiem granicy otrzymuje zasięg globalny, a część dynamiczna po nim zasięg organizacji. Instrukcje projektu zamykają konfigurację blokiem bez znacznika, aby ich zmiana nie unieważniała prefiksu części stałej.
 // Dependencies:     typy kontroli bufora oraz bloku tekstu z sektora usługi modelu i typ czasu życia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CacheControl, TextBlockParam } from "@danaco-code-cli/sdk/types.ts";

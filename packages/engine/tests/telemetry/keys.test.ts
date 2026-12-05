@@ -6,7 +6,7 @@
 // Responsibility:   Testy konfiguracji telemetrii: domyślne wyłączenie, przełącznik głowy, walidacja enumów oraz parsowanie list eksporterów i atrybutów zasobu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

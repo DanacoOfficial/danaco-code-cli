@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca starszy zapis rozmowy w pliku historii, w obsługiwanych wersjach formatu, na wpisy transkryptu sesji w formacie JSONL. Przekształcenie odtwarza wpis rozpoczęcia sesji, wiadomości rozmowy, zdarzenia czasu trwania tur oraz granicę kompakcji wraz z metadanymi tytułu i modelu, nadając wpisom znaczniki czasu zgodne z czasem zapisu źródła.
 // Dependencies:     funkcja odczytu pliku ze standardowej biblioteki środowiska uruchomieniowego, typ błędu dziedziny z sektora współdzielonego, typy wiadomości i rekordu tury oraz narzędzia budowy łańcucha transkryptu i typy wpisów z modułów sektora session.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia rejestr handlerów przypisanych do celów hooków: dodawanie handlera z funkcją wycofującą, usuwanie handlera oraz pobieranie handlerów celu w kolejności wykonania, w której handlery warstwy rozszerzeń poprzedzają handlery rdzenia.
 // Dependencies:     typy handlera hooka oraz celu hooka.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { HookHandler, HookTarget } from "./types.ts";

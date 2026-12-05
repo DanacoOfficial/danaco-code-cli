@@ -6,7 +6,7 @@
 // Responsibility:   Testy poleceń `mcp`: add, add-json, remove, list, get, reset-project-choices, serve oraz parsowanie argumentów i rozwiązywanie ścieżek zakresów. System plików i zatwierdzenia to mocki.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, describe, expect, test } from "bun:test";

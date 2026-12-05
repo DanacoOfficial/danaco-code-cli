@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia marker rozdzielający część stałą od części dynamicznej konfiguracji systemowej. Prompt systemowy składa procedura `composeSystemPrompt` sektora pamięci podręcznej, a plan pamięci podręcznej usuwa marker przed wysłaniem żądania.
 // Dependencies:     brak zależności modułowych; moduł udostępnia pojedynczą stałą tekstową.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

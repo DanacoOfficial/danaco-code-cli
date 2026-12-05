@@ -6,7 +6,7 @@
 // Responsibility:   moduł przenosi trwającą sesję z chmury Danaco na urządzenie użytkownika. Moduł pobiera z bramy migawkę sesji (tytuł, model, wiadomości), zapisuje ją w katalogu sesji lokalnych jako rozmowę do wznowienia i zwraca identyfikator sesji lokalnej, którą Code CLI otwiera mechanizmem wznowienia. Sesja bez wskazania identyfikatora jest wybierana z listy sesji konta.
 // Dependencies:     klient bramy, moduł cloud/environments, konfiguracja sesji Code CLI oraz moduły node:fs, node:crypto i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

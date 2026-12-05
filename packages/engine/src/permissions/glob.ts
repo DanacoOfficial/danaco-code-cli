@@ -6,7 +6,7 @@
 // Responsibility:   moduł dopasowuje ścieżkę do wzorca w stylu gitignore względem katalogu podstawy, obsługując gwiazdkę, podwójną gwiazdkę, znak zapytania oraz klasy znaków; wzorzec nie jest zamieniany na wyrażenie regularne.
 // Dependencies:     moduł nie korzysta z innych modułów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 interface ClassRange {

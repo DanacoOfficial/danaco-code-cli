@@ -6,7 +6,7 @@
 <!-- Responsibility:   Opisuje składnik packages/crypto: rola, użycie i testy. -->
 <!-- Dependencies:     brak -->
 <!-- Author:           Danaco Official -->
-<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- Version:          1.1.0 -->
 <!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
 
 # Pakiet crypto

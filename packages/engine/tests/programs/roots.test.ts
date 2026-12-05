@@ -6,7 +6,7 @@
 // Responsibility:   Testy roots MCP: zwracanie katalogów z zakresu, odmowa zgody dająca pusty zbiór, mapowanie ścieżek na URI pliku z usuwaniem duplikatów oraz powiadomienie o zmianie zbioru katalogów.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, it } from "bun:test";

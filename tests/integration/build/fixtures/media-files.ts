@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Generatory plików multimedialnych dla testów pliku wykonywalnego: dokument PDF z tekstem oraz obraz PNG z napisem narysowanym czcionką bitmapową.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { encodePng } from "@danaco-code-cli/engine/tools/native/media/png.ts";

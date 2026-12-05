@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupy zmiennych konfiguracji sektora SDK (SDK, REQUEST, ACCESS), udostępnia jeden typowany odczyt wszystkich ustawień potoku API oraz tłumaczy alias modelu klienta na nazwę modelu po stronie interfejsu danaco-code. Adres interfejsu i poświadczenia użytkownika Danaco nie należą do tego modułu: adres wyznacza moduł api/endpoint, a poświadczenia moduł auth/user-credential.
 // Dependencies:     procedury i typy modułu konfiguracji oraz stałe tożsamości z kontraktu uwierzytelnienia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup, resolveConfig } from "@danaco-code-cli/config/index.ts";

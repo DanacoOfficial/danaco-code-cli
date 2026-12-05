@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera narzędzia warstwy operacji na kodzie — zmianę nazwy symbolu oraz przegląd profilu projektu — w jeden zestaw gotowy do rejestracji i udostępnia nazwy oraz typy usług językowej i plikowej wykorzystywanych przez te narzędzia.
 // Dependencies:     definicja narzędzia z sektora rdzenia oraz narzędzia i typy z modułów profile, rename i services warstwy operacji na kodzie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

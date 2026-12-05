@@ -6,7 +6,7 @@
 // Responsibility:   Testy zakresów serwerów MCP: ustawienia włączeń, stan zatwierdzenia serwera projektu oraz trwały magazyn zatwierdzeń w pamięci i w pliku z prawami 0600.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, describe, expect, test } from "bun:test";

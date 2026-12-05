@@ -6,7 +6,7 @@
 // Responsibility:   Moduł rozstrzyga, który backend składu poświadczeń ma zostać użyty. Wartość "auto" jest odwzorowywana na backend natywny właściwy dla platformy, a platforma nierozpoznana degraduje wybór do backendu plikowego.
 // Dependencies:     typ nazwy backendu z modułu konfiguracji warstwy kryptografii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { KeychainBackendName } from "../settings.ts";

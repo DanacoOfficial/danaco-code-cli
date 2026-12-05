@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje źródło strumieni, zdarzenia okna rozmowy i akcje załączników oraz rejestr plików przesłanych przez klienta okienkowego.
 // Dependencies:     moduł korzysta z modułu common programu załączników.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { TOOL } from "./common.ts";

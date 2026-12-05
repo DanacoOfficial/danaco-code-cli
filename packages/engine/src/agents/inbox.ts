@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia skrzynkę wiadomości oraz poller między agentami: wspólny bufor dostarczania wiadomości w obie strony, cykliczne pobieranie wiadomości oraz protokół zamknięcia zespołu i zatwierdzania planu przez lidera.
 // Dependencies:     zarezerwowane nazwy agentów oraz typy skrzynki i wiadomości z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { RESERVED_AGENT_NAMES } from "./shared-types.ts";

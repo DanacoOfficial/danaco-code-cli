@@ -6,7 +6,7 @@
 <!-- Responsibility:   Opisuje szkielet aplikacji desktop (Electron): układ, budowę, uruchomienie, konfigurację i testy połączenia z silnikiem. -->
 <!-- Dependencies:     brak -->
 <!-- Author:           Danaco Official -->
-<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- Version:          1.1.0 -->
 <!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
 
 # Danaco Code Desktop (szkielet)

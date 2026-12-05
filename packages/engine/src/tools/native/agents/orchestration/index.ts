@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera definicje narzędzi orkiestracji w jedną kolekcję rejestrowalną oraz reeksportuje funkcje i typy składowej orkiestracji używane przez pozostałe moduły programu agents, stanowiąc jedyny publiczny punkt wejścia składowej orkiestracji.
 // Dependencies:     typ `ToolDefinition` rdzenia narzędzi natywnych oraz definicje narzędzi, funkcje i typy modułów `wait`, `workflow`, `barrier` i `ports`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

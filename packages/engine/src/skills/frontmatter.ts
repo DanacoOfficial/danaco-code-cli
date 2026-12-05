@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozkłada nagłówek pliku SKILL.md na pola oraz treść, obsługując bloki zwijane i zachowujące wiersze, listy, wartości cytowane i mapy; wiersze niemożliwe do zinterpretowania gromadzi na liście problemów, na podstawie której diagnostyka rozpoznaje nagłówek uszkodzony.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Wartość pola nagłówka: łańcuch znaków, lista łańcuchów albo mapa łańcuchów. */

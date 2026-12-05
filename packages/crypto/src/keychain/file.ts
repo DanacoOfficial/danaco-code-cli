@@ -6,7 +6,7 @@
 // Responsibility:   Moduł realizuje plikowy backend składu poświadczeń. Sekrety są przechowywane w jednym pliku JSON o prawach 0600, w katalogu nadrzędnym o prawach 0700, a zapis przebiega atomowo przez plik tymczasowy i jego zmianę nazwy. Backend jest niezależny od systemu operacyjnego i służy jako degradacja backendów natywnych.
 // Dependencies:     moduł node:fs/promises (chmod, mkdir, readFile, rename, rm, writeFile), node:path (dirname) oraz kontrakt składu poświadczeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";

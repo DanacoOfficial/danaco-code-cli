@@ -6,7 +6,7 @@
 // Responsibility:   moduł implementuje dwa magazyny stanu. Magazyn tożsamości sesji śledzi identyfikator, rodzica, projekt oraz przejścia między sesjami, a magazyn historii tur śledzi otwieranie i zamykanie tur, przypisywanie żądań, kompaktację, rozgałęzienia oraz cofanie.
 // Dependencies:     konstruktory wyniku `err` i `ok`, generator identyfikatorów `newId` oraz typ `Result` z sektora współdzielonego, typ `CoreConfig`, typ `EnvelopedEvent`, typy magazynu z modułu `store`, wartości `HEALTH_OK` i `violations` oraz klasa błędu `CoreError`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, newId, ok } from "@danaco-code-cli/shared/index.ts";

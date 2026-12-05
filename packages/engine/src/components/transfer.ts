@@ -6,7 +6,7 @@
 // Responsibility:   pobiera archiwum paczki komponentów z punktu dystrybucji do pliku na dysku. Pobieranie jest strumieniowe, wznawia przerwany transfer od liczby bajtów zapisanych w pliku częściowym, ponawia nieudane próby z narastającym odstępem i zgłasza postęp. Po zakończeniu transferu moduł sprawdza rozmiar i sumę SHA-256 archiwum, a dopiero potem nadaje plikowi nazwę docelową.
 // Dependencies:     moduły node:crypto, node:fs i node:fs/promises.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

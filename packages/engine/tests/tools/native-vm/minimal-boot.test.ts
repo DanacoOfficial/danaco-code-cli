@@ -6,7 +6,7 @@
 // Responsibility:   Test integracyjny budowy i rozruchu minimalnego obrazu pod qemu z akceleracją kvm albo emulacją tcg. Test jest pomijany, gdy na hoście brak programów qemu-system-x86_64 i qemu-img. Część niezależna od qemu (sektor rozruchowy, argumenty) wykonuje się zawsze.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, expect, test } from "bun:test";

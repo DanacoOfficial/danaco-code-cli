@@ -6,7 +6,7 @@
 // Responsibility:   Testy rejestru serwerów wbudowanych: rozstrzyganie dostępności przez sondę zasobów (serwer gotowy albo niedostępny z powodem), odrzucanie duplikatów i nieznanych nazw oraz dobór wielu serwerów.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

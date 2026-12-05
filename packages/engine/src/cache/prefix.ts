@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza skrót pojedynczego bloku oraz łańcuch skrótów prefiksów, w którym skrót każdej pozycji zależy od skrotu poprzedniej, co odwzorowuje sposób dopasowywania prefiksów przez mechanizm buforowania modelu.
 // Dependencies:     typ `Block` z modułu opisu bloku, typ `HashName` z modułu konfiguracji sektora oraz wbudowany mechanizm skrótów środowiska wykonawczego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Block } from "./block.ts";

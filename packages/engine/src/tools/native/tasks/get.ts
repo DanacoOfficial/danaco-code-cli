@@ -6,7 +6,7 @@
 // Responsibility:   moduł zwraca kartę zadania z opisem, kryterium ukończenia, powiązaniami i historią, dołącza na żądanie dowody oraz stan pracy w tle, a także udostępnia funkcje widoku publicznego zadania współdzielone z narzędziem listy.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych oraz modułów graph, input, model, render, runtime i store.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineTool } from "../core/index.ts";

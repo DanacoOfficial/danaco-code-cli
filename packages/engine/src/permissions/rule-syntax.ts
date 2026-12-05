@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozbiera i zapisuje tekstową postać reguły uprawnień obejmującą samą nazwę narzędzia albo postać „Narzędzie(specyfikator)” ze znakami ucieczki; niepoprawny zapis daje wynik błędu, nigdy reguły domyślnej.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, a także z typów kodeka i reguły modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

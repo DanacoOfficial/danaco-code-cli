@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie odczytu plików tekstowych, obrazów, dokumentów PDF oraz notebooków. Obsługuje wybór zakresu wierszy za pomocą selektorów, zarys struktury pliku, różnicę względem wcześniejszego odczytu, potwierdzenie niezmienności treści przez skrót oraz odczyt wielu celów w jednym wywołaniu z podziałem budżetu znaków wyniku.
 // Dependencies:     moduł `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia narzędzi, funkcja różnicy z programu bezpieczeństwa oraz moduły `common`, `lines`, `loader`, `media`, `settings` i `state` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename } from "node:path";

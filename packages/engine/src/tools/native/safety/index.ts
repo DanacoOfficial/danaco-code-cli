@@ -6,7 +6,7 @@
 // Responsibility:   moduł otwiera warstwę bezpieczeństwa pojedynczej sesji, łączącą magazyn operacji na plikach z magazynem planów dwukrokowych, oraz ponownie udostępnia publiczne symbole podmodułów warstwy jako jeden spójny interfejs importu.
 // Dependencies:     moduł korzysta z definicji narzędzi rdzenia narzędzi natywnych oraz z podmodułów plans, store, undo, text, syntax, structure, impact, match, verify, change, completeness, overwrite i commands.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

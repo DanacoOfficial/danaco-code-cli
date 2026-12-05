@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje łańcuch warstw pośrednich wokół wywołania fetch wraz z kontekstem leniwie parsującym odpowiedź.
 // Dependencies:     procedura normalizacji błędów z modułu error-normalize.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { normalizeError } from "./error-normalize.ts";

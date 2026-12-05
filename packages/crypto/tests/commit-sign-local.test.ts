@@ -6,7 +6,7 @@
 // Responsibility:   Testy lokalnego podpisu rewizji: argumenty programów gpg i ssh-keygen, wstawienie podpisu do nagłówka, odmowa dla rewizji już podpisanej oraz błędy wykonania (brak programu, kod niezerowy, pusty podpis, wyjątek wykonawcy).
 // Dependencies:     bun:test, moduły commit-sign, commit-sign-local, command i errors pakietu crypto.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

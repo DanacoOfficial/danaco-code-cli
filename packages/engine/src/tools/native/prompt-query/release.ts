@@ -6,7 +6,7 @@
 // Responsibility:   moduł wydaje najwyżej jedną pozycję kolejki po każdej turze modelu zakończonej raportem końcowym, zapisuje pełną treść wydanej pozycji w katalogu sesji i doręcza zdarzenie wynikowe przez kanał doręczeń Code CLI.
 // Dependencies:     moduł rdzenia narzędzi (kanał doręczeń, błędy), moduł modelu oraz moduł kolejki.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera definicje narzędzi programu agents w jedną kolekcję przeznaczoną do rejestracji w Code CLI oraz reeksportuje usługę programową agentów i typy współdzielone programu, stanowiąc jedyny publiczny punkt wejścia programu.
 // Dependencies:     typ `ToolDefinition` rdzenia narzędzi natywnych oraz definicje narzędzi i typy pochodzące z modułów `list`, `result`, `send`, `start`, `stop`, `api` i `common`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

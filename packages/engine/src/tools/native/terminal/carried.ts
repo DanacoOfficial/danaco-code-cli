@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje stan trwałej sesji powłoki bash zapisany w migawce (zmienne, aliasy i funkcje) oraz rozwija aliasy i funkcje sesji na polecenia, które strażnica ocenia razem z poleceniem agenta.
 // Dependencies:     moduły systemu plików i ścieżek środowiska wykonawczego (node:fs, node:path).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, statSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi wspólne definicje i funkcje pomocnicze narzędzi odczytu oraz wyszukiwania programu files: zestaw parametrów zgodnych z protokołem, odczyt i walidację wartości wejściowych, formatowanie rozmiarów i znaczników czasu, wyznaczanie skrótu wyniku, stronicowanie oraz składanie wyniku końcowego narzędzia.
 // Dependencies:     moduł `node:fs`, moduł `node:path`, typy i klasa błędu z sektora rdzenia narzędzi oraz funkcja skrótu z programu bezpieczeństwa.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { statSync } from "node:fs";

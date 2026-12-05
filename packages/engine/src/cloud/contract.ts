@@ -6,7 +6,7 @@
 // Responsibility:   moduł opisuje kształt żądań i odpowiedzi ścieżek /v1/code/environments, /v1/code/sessions, /v1/code/runners i /v1/code/channels bramy danaco-code. Moduł zawiera typy używane przez Code CLI, budowniczych ścieżek oraz parsery odpowiedzi, które zamieniają ciała w formacie snake_case na typy w formacie camelCase i zgłaszają błąd protokołu przy niezgodności. Ten sam kształt opisuje dokument umowy bramy danaco-code w katalogu dokumentacji.
 // Dependencies:     klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";

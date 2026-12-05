@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia konstruktory węzłów modelu widoku oraz modelu nadrzędnego, a także pomocnicze funkcje przypisujące węzłowi identyfikator i akcje oraz budujące węzeł prezentujący błąd interfejsu programistycznego usługi. Każdy konstruktor zwraca węzeł zgodny z kontraktem modelu widoku w wersji pierwszej.
 // Dependencies:     typy węzłów oraz właściwości z modułu `view-model` tego samego sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type {

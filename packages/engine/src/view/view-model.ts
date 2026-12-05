@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakt modelu widoku zamrożony w wersji pierwszej. Obejmuje osiemnaście rodzajów węzłów prezentacji, model nadrzędny z metadanymi oraz poprawki strumienia widoku opisujące przyrostowe zmiany modelu. Kontrakt jest wspólny dla sektorów produktu i stanowi jedyne źródło prawdy dla struktur przekazywanych między warstwą budującą widok a warstwą prezentacji.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych; udostępnia wyłącznie typy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Wersja kontraktu widoku; zmiana numeru oznacza nowy kontrakt. */

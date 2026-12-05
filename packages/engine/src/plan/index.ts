@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi i ponownie udostępnia publiczne symbole składowych sektora planu, obejmujące konfigurację grupy zmiennych, czyste przejścia trybu planu, magazyn stanu planu oraz zapis i odczyt dokumentu planu, tworząc jedną stabilną powierzchnię importu dla pozostałych sektorów produktu.
 // Dependencies:     moduł ponownie eksportuje symbole modułów keys, transitions, plan-store oraz plan-file tego sektora i nie wprowadza własnej logiki.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./keys.ts";

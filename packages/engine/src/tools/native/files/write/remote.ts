@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje zapis plików na celu zdalnym przez transport wykonania. Przed zmianą odczytuje stan plików celu do migawki wywołania, dzięki czemu przygotowanie zmiany korzysta z tej samej logiki co zapis lokalny, a następnie zapisuje treść przez transport z kontrolą składni przed zapisem. Zapis zdalny nie prowadzi dziennika cofania hosta lokalnego: operacja ma identyfikator o przedrostku `zdalna-`, którego narzędzie cofania nie rozpoznaje.
 // Dependencies:     moduł `node:path`, rdzeń narzędzi natywnych, warstwa bezpieczeństwa (różnice, kontrola składni, skrót, rozpoznanie końców wierszy), typy zapisu z modułu wspólnego oraz uruchamianie kontroli składni.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { posix } from "node:path";

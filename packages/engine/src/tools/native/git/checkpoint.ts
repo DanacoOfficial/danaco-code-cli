@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie punktów kontrolnych drzewa roboczego: migawkę wszystkich zmian zapisaną jako obiekt git poza gałęziami, bez zmiany historii, indeksu i plików, wykaz i porównanie punktów, przywrócenie w dwóch krokach z kopią stanu sprzed oraz usuwanie punktów.
 // Dependencies:     operacje synchroniczne systemu plików z modułu `node:fs`, procedury modułu `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `common`, `diff`, `patch`, `refs`, `runner` i `status` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";

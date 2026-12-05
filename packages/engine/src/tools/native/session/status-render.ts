@@ -6,7 +6,7 @@
 // Responsibility:   moduł zamienia złożony obiekt pulpitu sesji na postać tekstową według wybranego poziomu szczegółowości: jednowierszowe podsumowanie, układ wierszy liczników na sekcję albo układ rozszerzony z wykazami pozycji. Moduł jedynie formatuje dane; nie czyta stanu systemu ani nie wywołuje efektów ubocznych.
 // Dependencies:     funkcje formatujące z modułu funkcji wspólnych, formatowanie wiersza zdarzenia z modułu dziennika aktywności oraz typy obiektu pulpitu z modułu budowy pulpitu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { activityLine } from "./activity.ts";

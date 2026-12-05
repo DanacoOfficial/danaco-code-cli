@@ -6,7 +6,7 @@
 // Responsibility:   moduł śledzi przebieg polecenia pracującego w tle, utrzymując ostatni niepusty wiersz wyjścia oraz okresowo zapisując stan zadania, tak aby użytkownik widział postęp bez przeglądania całości wyjścia.
 // Dependencies:     typ zegara z modułu shared; funkcje przycinania i usuwania sekwencji sterujących z modułu agents/worker-exit; typ magazynu zadań z modułu agents/worker-ports.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock } from "@danaco-code-cli/shared/index.ts";

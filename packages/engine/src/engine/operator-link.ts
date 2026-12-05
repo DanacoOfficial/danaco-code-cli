@@ -6,7 +6,7 @@
 // Responsibility:   moduł łączy pętlę agenta z sesją Operatora, przekazując sygnały tur oraz wiadomości Operatora, udostępniając model sesji i obsługując wydawanie pozycji kolejki wiadomości.
 // Dependencies:     moduł korzysta z typów sesji i sygnałów Operatora, typu MessageParam modułu sdk, typu Native narzędzi natywnych oraz typów modułów deliveries, signals i turns.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { OperatorSession } from "../operator/session.ts";

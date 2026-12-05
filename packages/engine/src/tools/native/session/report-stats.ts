@@ -6,7 +6,7 @@
 // Responsibility:   moduł agreguje pomiary rdzenia i liczniki zdarzeń w statystykę zakresu raportu, przedstawia ją w postaci tekstowej uporządkowanej według liczby wywołań narzędzi oraz składa wykaz zmiennych konfiguracji z wartościami zamaskowanymi jak wynik narzędzia. Operacje ograniczają się do przetwarzania danych w pamięci.
 // Dependencies:     procedura maskowania sekretów i typy pomiarów z rdzenia sektora narzędzi natywnych oraz moduły dziennika aktywności, funkcji wspólnych, magazynu wpisów, interfejsów programów współpracujących i ustawień Operatora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mask } from "../core/index.ts";

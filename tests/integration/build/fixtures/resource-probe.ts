@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Sonda zasobów wbudowanych: kompilowana do pliku wykonywalnego i uruchamiana na hoście bez repozytorium. Odczytuje prompt systemowy asystenta, przewodnik, styl wyjścia i cennik, a wynik wypisuje jako jeden wiersz JSON na standardowym wyjściu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ModelCatalog, catalogDefaults } from "@danaco-code-cli/engine/core/model-catalog.ts";

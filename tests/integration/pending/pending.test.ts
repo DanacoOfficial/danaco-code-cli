@@ -6,7 +6,7 @@
 // Responsibility:   Wykaz pozycji „do dokończenia”. Każda pozycja opisuje wartość produktu, która nie jest jeszcze uzupełniona, wraz z nazwą brakującego parametru i miejscem w kodzie, w którym wartość się wpisuje. Test wypisuje pozycje na wyjściu błędów w każdym przebiegu i rejestruje je jako testy typu todo, więc pozycje są widoczne w podsumowaniu przebiegu, a żadna z nich nie blokuje pozostałych testów. Pozycja znika z wykazu, gdy wartość zostanie wpisana.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

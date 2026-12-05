@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje ogólny magazyn rekordów JSON numerowanych kolejno w obszarze sesji, który przydziela identyfikatory, zapisuje, wczytuje i wylicza rekordy wybranego rodzaju.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego oraz typ dostępu do sesji rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";

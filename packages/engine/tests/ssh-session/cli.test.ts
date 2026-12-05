@@ -6,7 +6,7 @@
 // Responsibility:   Testy integracyjne trybu pracy przez SSH z poziomu wiersza poleceń: flaga `--ssh` w trybie usługi dla aplikacji, w trybie wydruku jednorazowego i przy braku hosta w konfiguracji oraz wybór hosta przez aplikację okienkową polem `execution` żądania `initialize` i wykaz hostów żądaniem `list_ssh_hosts`. Każdy przypadek uruchamia Code CLI jako osobny proces z katalogiem domowym testu, a serwer SSH działa tylko na czas testu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

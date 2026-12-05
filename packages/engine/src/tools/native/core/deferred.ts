@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi zadania odroczone i okresowe sesji oraz sygnały okresowe. Utrwala ich rekordy w katalogu sesji, uzbraja odliczania zegara, uruchamia zadania jako wywołania narzędzi w tle po upływie terminu, przejmuje zadania gospodarza, który już nie istnieje, oraz anuluje odliczania przy zamknięciu bez usuwania rekordów.
 // Dependencies:     moduł `node:fs`, kontrakt zegara, klasa błędu i typy zadań odroczonych z modułu kontraktu, potwierdzenie doręczenia, typ inicjatora z modułu usług oraz magazyn plików sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync, rmSync } from "node:fs";

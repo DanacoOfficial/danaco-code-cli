@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje polecenia narzędzia Work, które zatrzymują, ponawiają, wstrzymują i wznawiają zadania, wypisują sesje terminala oraz ustawiają limity, priorytety i liczniki czasu zadań.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów common, host i records programu zadań w tle.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, isFinished } from "../../core/index.ts";

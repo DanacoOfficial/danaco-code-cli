@@ -6,7 +6,7 @@
 // Responsibility:   moduł ustala nazwę bieżącej gałęzi repozytorium Git dla katalogu roboczego sesji na podstawie odczytu pliku referencyjnego `HEAD`, bez uruchamiania zewnętrznego procesu Git. Moduł obsługuje zarówno zwykły katalog `.git`, jak i plik `.git` zawierający wskazanie `gitdir` stosowane w drzewach roboczych i modułach podrzędnych.
 // Dependencies:     funkcje systemu plików oraz operacje na ścieżkach ze standardowej biblioteki środowiska uruchomieniowego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, statSync } from "node:fs";

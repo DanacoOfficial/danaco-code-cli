@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie edycji pliku. Obsługuje zamianę fragmentu odporną na różnice białych znaków, zmianę zakresu wierszy, wstawienie przy kotwicy, cel strukturalny oraz tryby podglądu, zapisu transakcyjnego, planu zmiany wielu plików i jego wykonania, a także cofnięcie operacji. Zapis jest wycofywany przy nowym błędzie składni.
 // Dependencies:     funkcje definicji narzędzia, błędu i typy z sektora rdzenia narzędzi, funkcje bezpieczeństwa i różnicy z programu bezpieczeństwa oraz moduły `common`, `compute`, `plan` i `steps` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../../core/index.ts";

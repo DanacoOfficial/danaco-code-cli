@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia transport po protokole HTTP w wariancie zwykłym oraz strumieniowym, wysyłając żądania metodą POST i dostarczając wiadomości z odpowiedzi w formacie JSON albo strumienia zdarzeń serwera w ramach jednej sesji. Po inicjalizacji transport dołącza nagłówek identyfikatora sesji, odbiera wiadomości serwera spoza żądania jednorazowym strumieniem metody GET, a kod odpowiedzi spoza zakresu powodzenia jest zwracany jako błąd transportu.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z funkcji pomocniczych transportu zdarzeń serwera oraz z typów odpowiedzi, wiadomości, transportu i konfiguracji transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

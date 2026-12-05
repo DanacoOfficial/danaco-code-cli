@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia transport oparty na strumieniu zdarzeń serwera z osobnym kanałem zdarzeń odbieranym metodą GET oraz kanałem żądań wysyłanym metodą POST, wraz z ponownym łączeniem z identyfikatorem ostatniego zdarzenia. Moduł udostępnia także wspólne funkcje sieciowe, obejmujące parser strumienia zdarzeń, uzbrajanie limitu czasu, łączenie sygnałów przerwania oraz mapowanie błędów odpowiedzi, wykorzystywane przez pozostałe transporty sieciowe.
 // Dependencies:     moduł korzysta z funkcji backoff, err i ok oraz typów Clock i Result modułu shared oraz z typów odpowiedzi, wiadomości, transportu i konfiguracji transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { backoff, err, ok } from "@danaco-code-cli/shared/index.ts";

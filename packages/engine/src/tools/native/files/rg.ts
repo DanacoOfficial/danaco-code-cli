@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa argumenty wywołania programu wyszukiwania tekstu, uruchamia go jednym procesem i czyta jego wynik strumieniowo, grupując trafienia według plików oraz obsługując tryby wyniku (zdarzenia strukturalne, liczniki, pliki bez trafień), limit wierszy, limit czasu i przerwanie po osiągnięciu zadanej liczby wierszy. Rozpoznaje także błędy wzorca oraz dobiera liczbę wątków do wielkości przeszukiwanego drzewa.
 // Dependencies:     moduły `node:fs` i `node:path`, klasa błędu oraz typy procesu i kontekstu z sektora rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readdirSync, statSync } from "node:fs";

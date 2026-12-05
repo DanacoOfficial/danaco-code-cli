@@ -6,7 +6,7 @@
 // Responsibility:   moduł renderuje odpowiedź sieciową do żądanej postaci wynikowej (markdown, tekst, treść surowa, nagłówki, odnośniki, śródtytuły, metadane oraz tabele), dekoduje bajty treści według wykrytego kodowania i klasyfikuje rodzaj treści.
 // Dependencies:     funkcja znacznika maskowania z sektora współdzielonego narzędzi natywnych oraz moduły `html`, `content`, `renderer`, `select`, `rank`, `tables`, `http` i `url` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { maskMarker } from "../core/index.ts";

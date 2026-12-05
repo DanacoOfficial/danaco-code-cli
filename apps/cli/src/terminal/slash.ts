@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje migawkę stanu dla poleceń rejestru sektora poleceń, uruchamia rozpoznane polecenie ukośnikowe oraz realizuje jego efekt w zakresie możliwym w sesji terminala, w tym polecenia sesji: wznowienie, rozwidlenie, gałąź, przewinięcie i zmianę tytułu, a także efekty uprawnień, kontekstu, pamięci i stylu odpowiedzi.
 // Dependencies:     moduł korzysta z sektorów poleceń, Code CLI, Operatora, uprawnień, sesji, pamięci oraz panelu pracy narzędzi, a także z funkcji rozwiązywania ścieżek biblioteki standardowej.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { resolve } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy hooków użytkownika z plików ustawień: wczytywanie z katalogu konfiguracji użytkownika i z katalogów projektu, walidacja wpisów, dopasowanie narzędzi, przekład wyniku polecenia na decyzję oraz uruchomienie prawdziwego polecenia powłoki z ładunkiem na standardowym wejściu, kodem 2, limitem czasu i zmienną katalogu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

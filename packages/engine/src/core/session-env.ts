@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje zmienne środowiskowe z grupy `DANACO_SESSION_*` i wyprowadza z nich kontekst sesji, obejmujący rodzaj sesji (interaktywna albo działająca w tle) oraz identyfikatory środowiska zdalnego. Moduł udostępnia również rozstrzygnięcie katalogu roboczego sesji zależne od tego rodzaju.
 // Dependencies:     procedury `defineGroup` oraz `readGroup` z sektora konfiguracji wraz z typem `EnvSource` opisującym źródło zmiennych środowiskowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

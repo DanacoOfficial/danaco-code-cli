@@ -6,7 +6,7 @@
 // Responsibility:   moduł serializuje treść żądania wiadomości do postaci przesyłanej w protokole, zachowując ustaloną, kanoniczną kolejność pól najwyższego poziomu.
 // Dependencies:     typ MessageCreateParams z modułu typów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { MessageCreateParams } from "./types.ts";

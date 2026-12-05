@@ -6,7 +6,7 @@
 // Responsibility:   moduł dopasowuje reguły uprawnień do faktów żądania, obejmujących nazwę narzędzia, polecenia składowe powłoki, ścieżki oraz host; rozstrzygnięcie zachowuje precedencję: odmowa, następnie pytanie, następnie zezwolenie.
 // Dependencies:     moduł korzysta z funkcji matchGlob modułu glob oraz z typów polecenia, reguły i dopasowania modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { matchGlob } from "./glob.ts";

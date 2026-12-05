@@ -6,7 +6,7 @@
 // Responsibility:   moduł numeruje kolejno rekordy JSON w obszarze sesji programu oraz zapewnia ich zapis, odczyt pojedynczego rekordu i wykaz wszystkich rekordów obszaru.
 // Dependencies:     moduł korzysta z typu SessionAccess warstwy narzędzi natywnych oraz z modułów systemu plików node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";

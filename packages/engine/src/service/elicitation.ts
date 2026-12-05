@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekazuje prośbę serwera MCP o dane użytkownika do klienta w postaci żądania `elicitation` oraz interpretuje odpowiedź klienta, sprowadzając ją do jednej z dopuszczalnych akcji: przyjęcia, odrzucenia albo anulowania.
 // Dependencies:     typy `ElicitationRequest` oraz `ElicitationResult` z modułu protokołu sektora service; typ `ControlRequests` z modułu żądań sterujących sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ElicitationRequest, ElicitationResult } from "./protocol.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku cache, grupa Operatora: polecenie /cache w sesji Code CLI, wiersz statusu cache w protokole usługi, diagnoza chybienia po wznowieniu ze zmianą DANACO.md oraz wybór planisty znaczników zmienną DANACO_CODE_CLI_CACHE_PLANNER.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

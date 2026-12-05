@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku okna kontekstu, czyszczenia wyników i kompakcji: sesja Code CLI na zaślepce bramy, zegar ustawiany przez `setSystemTime`, żądania odczytywane z zaślepki, zdarzenia z dziennika sesji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, setSystemTime, test } from "bun:test";

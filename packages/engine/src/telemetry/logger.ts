@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia logger strukturalny zgodny z interfejsem logera warstwy SDK. Logger odrzuca wpisy o wadze niższej niż skonfigurowany próg, buduje z pozostałych wpisów rekordy dziennika wzbogacone o powiązanie ze śladem i przekazuje je do wstrzykniętego odbiorcy. Gdy dzienniki są wyłączone, wykorzystywany jest logger pusty o zerowym koszcie.
 // Dependencies:     zbiór poziomów dziennika i logger pusty z warstwy SDK oraz procedura budowy rekordu dziennika z modułu rekordu dziennika telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { LOG_LEVELS, noopLogger } from "@danaco-code-cli/sdk/log.ts";

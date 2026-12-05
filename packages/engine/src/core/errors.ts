@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje hierarchię klas błędów rdzenia sesji opatrzonych kodami maszynowymi. Reprezentuje naruszenie niezmienników magazynu, niezgodność wykrytą przy przywracaniu obrazu, wycofanie transakcji typu saga oraz odwołanie do nieznanego magazynu.
 // Dependencies:     klasa bazowa `DanacoError` z sektora współdzielonego, która przechowuje kod błędu oraz opcjonalną przyczynę.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";

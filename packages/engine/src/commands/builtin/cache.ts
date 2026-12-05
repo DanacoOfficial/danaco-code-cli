@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenie przedstawiające panel cache promptu z dziennika sesji, obejmujący wiersz statusu, wyjaśnienie unieważnienia, symulację polityk oraz nazwę aktywnego planisty znaczników; polecenie buduje tekst oraz model widoku z danych inspekcji cache dostępnych w migawce stanu.
 // Dependencies:     moduł korzysta z funkcji budujących model i tekst panelu cache oraz typu CacheSection modułu widoku panelu cache, a także z typów Command, CommandContext i CommandResult modułu typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { cachePanelModel, cachePanelText } from "../../view/cache-panel.ts";

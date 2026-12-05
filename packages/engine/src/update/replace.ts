@@ -6,7 +6,7 @@
 // Responsibility:   podmienia plik wykonywalny Code CLI nową wersją w sposób atomowy (zmiana nazwy w obrębie jednego systemu plików), zachowuje kopię zapasową poprzedniej wersji i przywraca ją po niepowodzeniu podmiany lub kontroli działania nowej wersji. Na systemie Windows działający plik nie może zostać nadpisany, dlatego stara wersja jest przenoszona przez zmianę nazwy, a dopiero potem na jej miejsce trafia nowa.
 // Dependencies:     node:fs/promises, node:child_process, update/errors.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { execFile } from "node:child_process";

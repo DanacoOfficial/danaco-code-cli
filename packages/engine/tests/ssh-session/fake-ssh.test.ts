@@ -6,7 +6,7 @@
 // Responsibility:   Testy pracy przez SSH z podstawionym programem ssh, który wykonuje polecenie zdalne lokalnie w katalogu testu. Przebiegają zawsze, także tam, gdzie nie ma serwera OpenSSH: instalacja na czystym hoście, drugi start bez instalacji, niezgodna wersja, przekazywanie wierszy protokołu, zerwanie połączenia i zakończenie sesji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

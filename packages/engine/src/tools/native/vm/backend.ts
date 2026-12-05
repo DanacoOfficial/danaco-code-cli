@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje formy wykonania (lokalną i chmurową), interfejs backendu formy wraz z opisem jego dostępności oraz typem wyniku wykonania, a także rozwiązuje zestaw backendów z kontekstu narzędzia lub tworzy backendy wbudowane i scala wyjście wyniku.
 // Dependencies:     moduł korzysta z funkcji cleanOutput i typu ToolError oraz ToolContext rdzenia narzędzi, z wbudowanych backendów form lokalnej i chmurowej oraz z typów Pool, VmRequest i VmSettings.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { cleanOutput, ToolError } from "../core/index.ts";

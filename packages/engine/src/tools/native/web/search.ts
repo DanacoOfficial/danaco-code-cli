@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie wyszukiwania w sieci, które kieruje zapytania do dostawcy zwracającego wyniki w postaci HTML, scala i odpowtarza wyniki, opcjonalnie pobiera treść czołowych pozycji oraz zwraca wynik w ustalonym formacie.
 // Dependencies:     moduły standardowe `node:crypto` i `node:fs`, klasa błędu oraz typy z sektora współdzielonego narzędzi natywnych, a także moduły `args`, `config`, `fetch`, `html`, `http`, `render`, `runtime` i `single` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

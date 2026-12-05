@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr pokrycia odczytu plików zakresu: zapisuje dostarczone zakresy wierszy, aktualizuje pokrycie po edycji treści, wyznacza braki oraz liczy miary pokrycia i składa ich tekstową prezentację.
 // Dependencies:     typ miar pokrycia z modułu `types`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CoverageTotals } from "./types.ts";

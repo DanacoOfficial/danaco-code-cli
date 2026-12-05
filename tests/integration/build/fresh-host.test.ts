@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Test świeżego hosta: plik wykonywalny zbudowany poleceniem budowy jest kopiowany samodzielnie do pustego katalogu z czystym katalogiem domowym i zmiennymi XDG, a następnie uruchamiany bez dostępu do repozytorium. Test sprawdza `--version`, `--help`, wymianę `initialize` i `tools/list` serwera MCP, odczyt zasobów wbudowanych (prompt systemowy, styl wyjścia, cennik, przewodnik), utworzenie katalogów produktu przy pierwszym uruchomieniu oraz brak odczytów z dysku poza katalogami hosta. Plik wykonywalny wymaga kompletu komponentów przed startem, więc host z plikiem wykonywalnym ma w katalogu komponentów komplet plików celu, który normalnie dociąga instalacja z punktu dystrybucji (jej przebieg sprawdza test czystej maszyny).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, expect, test } from "bun:test";

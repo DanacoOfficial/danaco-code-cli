@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechowuje poświadczenia użytkownika Danaco na maszynie użytkownika: albo tokeny logowania urządzenia (token dostępu, token odświeżania, termin ważności i dane użytkownika), albo klucz dostępu do pracy bez przeglądarki. Zapis trafia do magazynu kluczy systemu; gdy magazyn systemowy jest niedostępny, moduł zapisuje poświadczenia w pliku zaszyfrowanym AES-256-GCM w katalogu konfiguracji użytkownika. Magazyn zawiera w danej chwili tylko jeden rodzaj poświadczenia, więc zapis jednego rodzaju zastępuje drugi.
 // Dependencies:     skład poświadczeń modułu crypto, ustawienia kryptografii, katalogi użytkownika z modułu config oraz klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

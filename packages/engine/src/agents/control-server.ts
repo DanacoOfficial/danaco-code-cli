@@ -6,7 +6,7 @@
 // Responsibility:   moduł zawiera logikę serwera sterującego nadzorcy zadań pracujących w tle. Każde żądanie przechodzi kolejno przez sprawdzenie gotowości, wersji protokołu oraz poprawności, a operacje wymagające uwierzytelnienia są dodatkowo weryfikowane kluczem sterującym. Obsługa gniazd oraz pseudoterminala należy do innych modułów.
 // Dependencies:     wersja protokołu oraz funkcje rozkładania z modułu agents/daemon-protocol; typ zegara z modułu shared.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { PROTOCOL_VERSION, parseDaemonOp, parseLeaseClient } from "./daemon-protocol.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechowuje aktywny kontekst telemetrii, w szczególności kontekst aktywnego spanu, i propaguje go wzdłuż łańcucha wywołań asynchronicznych za pomocą magazynu lokalnego wątku asynchronicznego. Dzięki temu rekordy dziennika oraz nowe spany mogą uzyskać identyfikatory nadrzędnego spanu bez jawnego przekazywania ich w sygnaturach funkcji.
 // Dependencies:     magazyn lokalny wątku asynchronicznego z biblioteki standardowej oraz typ kontekstu spanu z modułu prymitywów trace.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { AsyncLocalStorage } from "node:async_hooks";

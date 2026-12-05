@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia transport po protokole gniazda sieciowego, ramkujący po jednej wiadomości JSON-RPC, podtrzymujący łącze powiadomieniem podtrzymania oraz wznawiający połączenie po nieoczekiwanym zerwaniu z wykładniczym odstępem. Moduł obsługuje wariant sieciowy oraz wariant integracji ze środowiskiem programistycznym, przy czym wymóg hosta pętli zwrotnej egzekwuje funkcja tworząca transport integracji ze środowiskiem programistycznym.
 // Dependencies:     moduł korzysta z funkcji backoff, err i ok oraz typu Result modułu shared, z funkcji pomocniczych transportu zdarzeń serwera oraz z typów wiadomości, transportu i konfiguracji transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { backoff, err, ok } from "@danaco-code-cli/shared/index.ts";

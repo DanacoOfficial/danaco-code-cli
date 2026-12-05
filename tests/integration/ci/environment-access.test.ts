@@ -6,7 +6,7 @@
 // Responsibility:   Test pilnujący, że środowisko procesu czyta wyłącznie moduł konfiguracji packages/config/src/environment.ts; żaden inny plik źródłowy aplikacji, pakietów, usług i narzędzi nie sięga po process.env, Bun.env ani import.meta.env.
 // Dependencies:     bun:test, node:fs, node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

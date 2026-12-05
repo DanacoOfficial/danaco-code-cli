@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia uchwyt jednego procesu roboczego zadania pracującego w tle, prowadzonego przez nadzorcę. Uchwyt łączy uruchomienie procesu w pseudoterminalu, obsługę jego wyjścia i awarii, ponowne uruchamianie, wycofanie, przekazywanie odpowiedzi użytkownika oraz wpis procesu do rejestru. Rozstrzygnięcia przygotowują moduły uzupełniające sektora procesów roboczych, a uchwyt wykonuje je i pilnuje spójności stanu.
 // Dependencies:     konstruktory sygnałów i zegar z modułu shared oraz funkcje i typy modułów sektora procesów roboczych, protokołu nadzorcy, stanu zadania, wersji oraz portów otoczenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createSignal } from "@danaco-code-cli/shared/index.ts";

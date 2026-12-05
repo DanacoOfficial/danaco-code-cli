@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrzymuje dyskową pamięć podręczną odpowiedzi sieciowych, zapisując dla każdego klucza metadane oraz treść, egzekwując prywatne prawa katalogu i limit rozmiaru, a także wyprowadza klucz wpisu i czas jego ważności z nagłówków Cache-Control.
 // Dependencies:     moduły standardowe `node:crypto`, `node:fs` oraz `node:path`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash, randomBytes } from "node:crypto";

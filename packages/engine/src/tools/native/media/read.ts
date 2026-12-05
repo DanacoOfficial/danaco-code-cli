@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie odczytu treści plików multimedialnych wraz z jego poleceniami rozpoznawania tekstu, opisu obrazu, transkrypcji dźwięku, przetwarzania obrazu wideo oraz rozpoznania typu pliku; porządkuje wspólny przebieg walidacji, pamięci podręcznej i wyboru backendów przetwarzania.
 // Dependencies:     komponent definicji narzędzia i klasa błędu z sektora rdzenia, moduły `cache`, `common`, `read-image`, `read-media`, `read-ocr`, `validate`, `settings` oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../core/index.ts";

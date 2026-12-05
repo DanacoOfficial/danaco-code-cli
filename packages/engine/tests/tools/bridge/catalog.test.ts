@@ -6,7 +6,7 @@
 // Responsibility:   Testy wykazu startowego narzędzi natywnych: treść w konfiguracji systemowej objęta pamięcią podręczną, definicje dla modelu bez opisów i schematów, definicja na żądanie raz na sesję, stan załadowania w katalogu sesji, ponowne doręczenie po kompakcji oraz pluginy i skille w mechanizmie Code CLI.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

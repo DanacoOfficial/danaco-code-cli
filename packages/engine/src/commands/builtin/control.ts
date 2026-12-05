@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenia zmieniające stan sesji, to jest rozpoczęcie nowej sesji, kompakcję rozmowy, wybór modelu i trybu uprawnień, wznowienie sesji, otwarcie konfiguracji oraz zakończenie pracy; każde polecenie zleca czynność hostowi przez efekt i nie sięga do rdzenia Code CLI, ponieważ sposób wykonania zależy od trybu uruchomienia.
 // Dependencies:     moduł korzysta z listy trybów uprawnień i funkcji ich rozpoznawania modułu uprawnień oraz z typu Command modułu typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { EXTERNAL_PERMISSION_MODES, parseExternalMode } from "../../permissions/modes.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia bibliotekę ról agentów wraz z zestawem startowym ról podstawowych oraz operacjami dodawania, usuwania i odczytu definicji ról w trakcie pracy.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

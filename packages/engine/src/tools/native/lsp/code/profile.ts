@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje narzędzie profilu projektu. Narzędzie składa profil obejmujący udziały języków, moduły, punkty wejścia, polecenia, instrukcje oraz ogniska zmian z pochodzeniem każdej pozycji, przechowuje profil w pamięci podręcznej sesji i zwraca go, dopóki rewizja oraz manifesty pozostają niezmienione, a wynik składa w treść według wybranych sekcji i limitu.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, typ błędu narzędzia, konstruktor narzędzia poleceń i typy narzędzia z sektora rdzenia, funkcja skrótu z sektora bezpieczeństwa oraz moduły profile-manifests, profile-scan i rename-edits warstwy operacji na kodzie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, lstatSync, readFileSync } from "node:fs";

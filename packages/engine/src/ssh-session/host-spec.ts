@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje zapis hosta podany przez użytkownika: nazwę wpisu z konfiguracji SSH albo adres w postaci użytkownik@adres[:port]. Odrzuca zapisy, które program ssh mógłby uznać za opcję albo które zawierają znaki sterujące, i zwraca argumenty adresu dla programu ssh.
 // Dependencies:     moduł ssh-session/errors.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { SshSessionError } from "./errors.ts";

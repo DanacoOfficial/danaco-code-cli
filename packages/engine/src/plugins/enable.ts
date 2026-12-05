@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga, czy odkryty plugin zostaje załadowany; katalog wskazany wprost jest włączony zawsze, plugin wbudowany jest włączony domyślnie, a plugin pochodzący z kontenera tylko wtedy, gdy wymienia go lista włączeń. Przedrostek znaku minus albo wykrzyknika wyłącza wpis, przy wielu dopasowaniach rozstrzyga ostatnie, a przy braku dopasowania dla kontenera wynikiem jest odmowa.
 // Dependencies:     moduł korzysta z funkcji parsePluginRef modułu marketplace.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { parsePluginRef } from "./marketplace.ts";

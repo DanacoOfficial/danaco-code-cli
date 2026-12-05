@@ -6,7 +6,7 @@
 // Responsibility:   Testy transportu sdk: pełna wymiana wiadomości z serwerem in-process, rejestr serwerów oraz ścieżki błędne i wrogie (brak rejestru, nieznany serwer, wysyłka przed otwarciem i po zamknięciu).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

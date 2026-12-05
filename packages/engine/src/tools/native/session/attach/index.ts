@@ -6,7 +6,7 @@
 // Responsibility:   moduł zestawia definicję narzędzia SessionAttach w tablicę oraz ponownie eksportuje kontrakt z klientem okienkowym, magazyn załączników i rozpoznawanie typu plików wraz z ich typami.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów attach, contract, detect, inspect i store programu załączników.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

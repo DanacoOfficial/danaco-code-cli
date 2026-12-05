@@ -6,7 +6,7 @@
 // Responsibility:   Symulowana sesja dla testów funkcji Operatora: narzędzia natywne w katalogu tymczasowym, zaślepka pętli i modelu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdtempSync, rmSync } from "node:fs";

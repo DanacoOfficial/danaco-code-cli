@@ -7,7 +7,7 @@
 // Responsibility:   moduł udostępnia interfejs wiersza poleceń kolejki promptów Operatora: analizuje argumenty, wykonuje polecenia na kolejce wskazanej sesji i zwraca kod zakończenia. Polecenia inne niż count wymagają terminala Operatora.
 // Dependencies:     moduł rdzenia narzędzi (błędy, wykrywanie uruchomienia przez narzędzie), moduł kolejki oraz moduł prezentacji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi publiczny punkt agregacji sektora uprawnień i ponownie eksportuje symbole modułów składowych, obejmujące typy uprawnień, tryby, decyzje bramki, reguły i ich dopasowanie, schemat oraz ładowanie ustawień, analizę poleceń powłoki, rozwiązywanie ścieżek, zakres katalogów, klasyfikację, propozycje i aktualizacje uprawnień, integrację serwerów MCP, bramkę uprawnień oraz jej kontekst.
 // Dependencies:     moduł ponownie eksportuje zawartość pozostałych modułów sektora uprawnień i nie definiuje własnych symboli.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./types.ts";

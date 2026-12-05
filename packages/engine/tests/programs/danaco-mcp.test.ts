@@ -6,7 +6,7 @@
 // Responsibility:   Testy wbudowanego połączenia Code CLI z serwerem MCP programów Danaco. Testy korzystają z tymczasowej lokalnej usługi zgodnej z kontraktem serwera MCP Danaco, uruchamianej tylko na czas testu. Sprawdzają połączenie z poświadczeniem użytkownika, wykaz narzędzi, uruchomienie przykładowego programu z plikiem wejściowym wraz z odbiorem pliku wynikowego, odmowę przy złym poświadczeniu, komunikat przy braku poświadczenia i przy pustym adresie, odnawianie poświadczenia po odpowiedzi 401, stan „do dokończenia” przekazywania plików oraz politykę serwerów.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

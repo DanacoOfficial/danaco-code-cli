@@ -6,7 +6,7 @@
 // Responsibility:   Testy stanu zespołu: projekcja natywnego dokumentu, budowa i rozwiązanie zespołu, magazyn pliku oraz zdarzenia TeammateIdle i TaskCompleted z szyną i przekazaniem do hooków.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

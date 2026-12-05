@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia konstruktory poprawek modelu widoku odpowiadające operacjom dołożenia, zastąpienia, zmiany właściwości oraz usunięcia węzła, a także funkcję scalającą sąsiadujące poprawki właściwości tego samego celu. Poprawki opisują przyrostowe zmiany modelu widoku przesyłane kanałem strumienia widoku.
 // Dependencies:     typy `ViewNode` oraz `ViewPatch` z modułu `view-model` tego samego sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ViewNode, ViewPatch } from "./view-model.ts";

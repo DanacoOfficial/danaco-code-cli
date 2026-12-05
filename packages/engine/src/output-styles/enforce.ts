@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa część stałą konfiguracji systemowej ze stylem odpowiedzi, czyli dodaje do instrukcji bazowej wydzieloną sekcję stylu z zasadą pierwszeństwa, oraz buduje przypomnienia o stylu dołączane do rozmowy. Przypomnienie jest należne na początku każdej tury, po kompakcji kontekstu oraz po zmianie stylu; po zmianie model otrzymuje wiadomość odwołującą wytyczne poprzedniego stylu. Przypomnienie dla stylu domyślnego nie jest wysyłane, chyba że odwołuje styl poprzedni.
 // Dependencies:     moduł korzysta z funkcji shouldKeepCodingInstructions modułu select, z nazwy stylu domyślnego oraz z typu OutputStyle modułu styles.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { shouldKeepCodingInstructions } from "./select.ts";

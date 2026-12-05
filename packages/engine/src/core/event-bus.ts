@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia szynę zdarzeń sesji. Przy publikacji nadaje zdarzeniu numer sekwencji oraz znaczniki czasu, zapisuje je w dzienniku tylko do dopisywania i dostarcza subskrybentom przez kolejki z konfigurowalną polityką przeciwdziałania przeciążeniu.
 // Dependencies:     typy zdarzeń z modułu `event`, dziennik `AppendOnlyJournal`, zegar `VirtualClock` oraz typ polityki `Backpressure` z modułu konfiguracji rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvelopedEvent, EventInput, EventFilter } from "./event.ts";

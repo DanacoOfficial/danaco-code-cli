@@ -6,7 +6,7 @@
 // Responsibility:   Testy archiwów paczek: zapis i odczyt, długie ścieżki, bit wykonywalności oraz odrzucanie archiwów, których zawartość różni się od manifestu albo które są uszkodzone.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

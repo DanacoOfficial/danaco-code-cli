@@ -6,7 +6,7 @@
 // Responsibility:   moduł ponownie eksportuje publiczne symbole modułów warstwy połączeń z programami, obejmujące klucze konfiguracji, typy protokołu oraz transportu, klientów transportu, serwer pośredniczący, serwery wbudowane, zasoby, prompty, elicitację, próbkowanie, katalogi robocze, odkrywanie konfiguracji, zakresy, politykę ładowania, limity, narzędzia rejestru, interfejs wiersza poleceń, obsługę OAuth oraz konektory, aby udostępnić je jako jeden spójny punkt wejścia dla pozostałych części produktu.
 // Dependencies:     moduł agreguje eksporty modułów warstwy połączeń z programami.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./keys.ts";

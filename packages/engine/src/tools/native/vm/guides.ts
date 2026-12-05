@@ -6,7 +6,7 @@
 // Responsibility:   moduł odnajduje i odczytuje pliki dokumentacji właściwe dla puli i formy, zapisuje dokumentację w obszarze sesji, składa opis i dane wyniku oraz wyodrębnia nagłówki i rozdziały dokumentacji na potrzeby nawigacji.
 // Dependencies:     moduł korzysta z funkcji systemu plików środowiska wykonawczego, z loadera zasobów `readResource` sektora core Code CLI, z typu ToolError rdzenia narzędzi, ze zbioru form i typu formy, z odczytu pola wejścia i typu wywołania, z typu Pool, z typu ustawień oraz z nazwy obszaru sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

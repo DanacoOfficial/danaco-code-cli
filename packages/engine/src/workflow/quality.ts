@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia mechanizmy oceny wyniku przez zespół sędziów głosujących nad jego akceptacją, weryfikację przeciwstawną odrzucającą wynik obalony większością oraz krytyka kompletności wskazującego brakujące elementy wyniku.
 // Dependencies:     moduł nie korzysta z innych modułów produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Werdykt sędziego: znacznik akceptacji oraz uzasadnienie w postaci tekstu. */

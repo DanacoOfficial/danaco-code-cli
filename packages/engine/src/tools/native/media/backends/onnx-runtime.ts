@@ -6,7 +6,7 @@
 // Responsibility:   moduł ładuje bibliotekę ONNX Runtime z katalogu komponentów, tworzy sesje modeli na procesorze i odczytuje metadane zapisane w pliku modelu, na przykład słownik znaków modelu rozpoznawania tekstu. Wszystkie modele rozpoznawania tekstu i poprawy obrazu korzystają z tej samej biblioteki.
 // Dependencies:     moduł `components/paths` oraz moduł `node:fs/promises`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { open } from "node:fs/promises";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje atomowe tworzenie, zmianę i usunięcie zadań, utrzymuje zależności w obu kierunkach, prowadzi historię ograniczoną do zadanej długości oraz wyznacza skutki usunięcia dla zadań powiązanych.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych oraz modułów graph, model i store.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

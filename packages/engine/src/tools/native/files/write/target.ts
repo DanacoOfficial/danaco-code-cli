@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza i rozwiązuje cele strukturalne zmiany w narzędziach zapisu: odnajduje element pliku wskazany symbolem, kluczem, sekcją albo komórką, ustala zakres wartości klucza oraz zakres usunięcia elementu, a także utrzymuje pamięć podręczną wykazu elementów pliku. Udostępnia także definicję parametru celu zgodną z protokołem.
 // Dependencies:     moduł `node:path`, klasa błędu i typ schematu z sektora rdzenia narzędzi oraz funkcje analizy struktury i typy elementów z programu bezpieczeństwa.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { extname } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje połączenie z serwerem programowym uruchomionym jako proces potomny, wymieniając wiadomości JSON-RPC 2.0 przez standardowe wejście i wyjście, po jednej wiadomości w wierszu. Odpowiedzi mogą przychodzić w dowolnej kolejności, dlatego każde żądanie oczekuje na odpowiedź o swoim identyfikatorze; moduł udostępnia inicjalizację, wywołania, powiadomienia, stronicowany wykaz narzędzi oraz zamknięcie połączenia.
 // Dependencies:     moduł korzysta z typu procesu potomnego oraz mechanizmu uruchamiania procesów potomnych środowiska uruchomieniowego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Subprocess } from "bun";

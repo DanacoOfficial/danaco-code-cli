@@ -6,7 +6,7 @@
 // Responsibility:   Testy łączenia z serwerami MCP przez transport SDK: rejestracja narzędzi i zasobów, izolacja nieudanych połączeń, zgoda użytkownika na elicitation i sampling oraz odporność na uszkodzony plik konfiguracji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

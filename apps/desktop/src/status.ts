@@ -6,7 +6,7 @@
 // Responsibility:   Model stanu połączenia aplikacji desktop z silnikiem przekazywany oknu: stan, wersje i teksty interfejsu po polsku.
 // Dependencies:     moduł engine-client (typy), pakiet protocol (wersja kontraktu).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { CONTRACT_VERSION } from "@danaco-code-cli/protocol/index.ts";

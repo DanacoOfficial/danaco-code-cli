@@ -6,7 +6,7 @@
 // Responsibility:   Moduł stanowi publiczny punkt wejścia integracji narzędzi git z warstwą kryptografii. Udostępnia weryfikację podpisów rewizji wobec skonfigurowanego magazynu zaufania, weryfikację zbiorów rewizji i zakresów wraz z oceną polityki oraz podpisywanie rewizji sterowane konfiguracją DANACO_CRYPTO_*.
 // Dependencies:     moduły signature-verification, commit-signing i verify.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./signature-verification.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Serwer MCP do testów konektorów: odpowiada na inicjalizację, podaje wykaz narzędzi w dwóch stronach i wykonuje narzędzie zwracające tekst, odpowiedź z błędem albo zamknięcie procesu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 const decoder = new TextDecoder();

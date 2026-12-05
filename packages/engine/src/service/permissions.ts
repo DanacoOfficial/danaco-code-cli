@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi kontrolę uprawnień trybu usługi. Rozstrzygnięcie wydaje sektor uprawnień, a pytanie jest kierowane do klienta żądaniem sterującym `can_use_tool` wraz z sugestiami. Odpowiedź klienta powoduje zastosowanie aktualizacji uprawnień, a odmowy są zapisywane do wyniku tury.
 // Dependencies:     funkcja `randomUUID` z modułu `node:crypto`; typ `PermissionRuntime` z modułu kontekstu uprawnień; funkcja `permissionEntry` i typ `PermissionEntry` z modułu wznowienia sesji; funkcja `hostApproved` z modułu przewijania sesji; funkcja `formatWireUpdate` z modułu aktualizacji uprawnień; funkcja `permissionFromRuntime` i typ `GatedDecision` z adaptera uprawnień; typy `PermissionDecision` i `PermissionRequest` z modułu narzędzi; typ `PermissionResult` z modułu protokołu; typy `ControlRequests` i `SessionState` z sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

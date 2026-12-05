@@ -6,7 +6,7 @@
 // Responsibility:   Moduł realizuje generowanie par kluczy, tworzenie podpisów oraz weryfikację podpisów w schemacie Ed25519 w oparciu wyłącznie o bibliotekę standardową środowiska uruchomieniowego, bez zależności zewnętrznych. Moduł wyznacza także odcisk klucza publicznego służący jako jego stały identyfikator.
 // Dependencies:     moduł node:crypto (funkcje createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify oraz typ KeyObject).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";

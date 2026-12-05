@@ -6,7 +6,7 @@
 // Responsibility:   moduł odnajduje w historii rozmowy treści wyników narzędzi natywnych umieszczone w blokach `<task-notification>` pod nagłówkiem pracy oraz zastępuje je w miejscu, zachowując tożsamość obiektu wiadomości. Blok `tool_result` niesie przy tym potwierdzenie `work-N`.
 // Dependencies:     moduł korzysta z typów ContentBlockParam i MessageParam modułu sdk.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ContentBlockParam, MessageParam } from "@danaco-code-cli/sdk/types.ts";

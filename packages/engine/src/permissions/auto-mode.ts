@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje tryb automatyczny uprawnień, obejmujący skróty bez klasyfikatora, ocenę klasyfikatorem bezpieczeństwa oraz liczniki odmów, po których rozstrzygnięcie wraca do Operatora; kontroler nigdy nie zezwala bez skrótu albo werdyktu zgody.
 // Dependencies:     moduł korzysta z funkcji readGroup modułu config, z funkcji i typów klasyfikatora, z grupy PERMISSION, z funkcji i typów trybów modułu modes oraz z typów trybu automatycznego modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readGroup } from "@danaco-code-cli/config/index.ts";

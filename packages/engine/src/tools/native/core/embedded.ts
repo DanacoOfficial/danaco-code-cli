@@ -6,7 +6,7 @@
 // Responsibility:   moduł analizuje kod przekazywany interpreterom osadzonym w celu wykrycia treści nieodpowiedniej do uruchomienia na pierwszym planie: wstrzymań, pętli bez końca, zajętego oczekiwania, nasłuchu i połączeń sieciowych oraz treści o nazwie wyliczanej dynamicznie. Rozpoznaje także polecenia uruchamiane z kodu, w tym złożone z łączonych napisów i zapisane kodami znaków.
 // Dependencies:     brak zależności od innych modułów sektora; moduł operuje wyłącznie na treści kodu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Ustalenie w kodzie wbudowanym interpretera: wstrzymanie albo treść nieustalona statycznie. */

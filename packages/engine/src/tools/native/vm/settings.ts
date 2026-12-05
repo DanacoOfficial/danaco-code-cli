@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje domyślne wartości liczbowe (limity czasu, progi oraz pojemności) i wartości wspólne pul maszyn wirtualnych oraz składa z nich pełny zestaw ustawień na podstawie gałęzi konfiguracji odczytanej ze źródła zmiennych środowiskowych.
 // Dependencies:     moduł korzysta z typu EnvSource rdzenia narzędzi, z gałęzi konfiguracji modułu branches oraz z odczytu ustawień katalogu formy lokalnej.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

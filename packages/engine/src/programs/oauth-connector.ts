@@ -6,7 +6,7 @@
 // Responsibility:   moduł łączy prymitywy logowania OAuth z połączeniami sieciowymi connectorów MCP. Wykrywa adresy serwera autoryzacji z metadanych zasobu chronionego i serwera autoryzacji (metadane zasobu wskazane w nagłówku wyzwania albo pod adresem well-known), dołącza token dostępu do żądań connectora, odświeża wygasły token przez token odświeżenia, a po odpowiedzi 401 ponawia żądanie jeden raz po odświeżeniu albo po interaktywnym logowaniu. Adresy serwera autoryzacji, identyfikator klienta, sekret klienta i port wywołania zwrotnego pochodzą z konfiguracji (DANACO_PROGRAMS_OAUTH_*) albo z opcji wywołującego; moduł nie zawiera stałych adresów ani poświadczeń.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typów Clock i Result modułu shared, z typu EnvSource modułu config oraz z prymitywów logowania modułu oauth i typów portu sieciowego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

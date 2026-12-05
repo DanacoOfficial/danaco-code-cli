@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia porty interakcji sesji prowadzonej przez klienta: zadawanie pytań użytkownikowi oraz zatwierdzanie planu, realizowane przez żądanie uprawnienia `can_use_tool` kierowane do klienta; odpowiedzi na pytania są odczytywane z pola `updatedInput.answers`.
 // Dependencies:     funkcje `clientAsk` i `planController` z sektora Code CLI; typ `PermissionRuntime` z modułu uprawnień; typy `AskHandler` i `PlanController` z modułów narzędzi interakcji i planu; funkcja `parsePermissionResult` oraz typ `ControlRequests` z sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { clientAsk, planController } from "../engine/interaction.ts";

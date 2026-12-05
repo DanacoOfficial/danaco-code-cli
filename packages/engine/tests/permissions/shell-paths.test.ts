@@ -6,7 +6,7 @@
 // Responsibility:   Testy ścieżek polecenia powłoki: argumenty jako możliwe ścieżki, wzorce nazw, rozwinięcia powłoki, katalog polecenia z pola żądania.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

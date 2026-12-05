@@ -6,7 +6,7 @@
 // Responsibility:   skrypt zbiera zasoby tekstowe i binarne Code CLI odczytywane dotąd z dysku względem katalogu źródeł (prompty, skille, przewodniki, wykazy, dane katalogów) i generuje moduł TypeScript zawierający ich kopie wbudowane. Dane tekstowe są zapisywane dosłownie, dane binarne w postaci base64. Generowanie jest deterministyczne: te same zasoby dają bajtowo identyczny moduł. Skrypt nie zapisuje plików: wygenerowany moduł trafia na standardowe wyjście, a parametr `--check` porównuje istniejący moduł z wynikiem generowania.
 // Dependencies:     moduły `node:fs` i `node:path` oraz klasa `Glob` środowiska Bun.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

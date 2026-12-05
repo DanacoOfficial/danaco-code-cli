@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia programowy interfejs programu files przeznaczony dla innych sektorów produktu: wyznaczanie wykazu plików projektu z poszanowaniem reguł dostępu, odczyt skrótu ostatniego odczytu pliku w sesji oraz utrwalenie skrótu odczytu. Interfejs opiera się na kontroli dostępu kontekstu wywołania i na module stanu odczytów, dzięki czemu zachowuje spójność z regułami samych narzędzi programu.
 // Dependencies:     moduł `node:fs`, typ `ToolContext` z sektora rdzenia narzędzi oraz moduły `settings`, `state` i `walk` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { statSync } from "node:fs";

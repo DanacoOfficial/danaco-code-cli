@@ -6,7 +6,7 @@
 // Responsibility:   Testy bramki uprawnień: kolejność kroków, pierwszeństwo odmowy, podłoga trybu plan, tryby wyłączone polityką, reguły poleceń powłoki, zakres katalogów, serwery MCP, hook, klasyfikator i zamknięcie przy wątpliwości.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, describe, expect, test } from "bun:test";

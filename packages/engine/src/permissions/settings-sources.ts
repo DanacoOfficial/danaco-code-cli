@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza położenie plików warstw ustawień uprawnień oraz korzenie źródeł reguł, a także udostępnia implementację portu systemu plików operującą na dysku z zapisem atomowym.
 // Dependencies:     moduł korzysta z funkcji modułów node:fs i node:path, z funkcji readGroup modułu config, z funkcji err, ok i writeFileAtomicSync oraz typu Result sektora współdzielonego, z grupy PERMISSION oraz z typów systemu plików modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";

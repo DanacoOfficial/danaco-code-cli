@@ -6,7 +6,7 @@
 // Responsibility:   Testy poleceń login, logout, status i setup-token przeciw tymczasowej lokalnej usłudze zgodnej z umową interfejsu danaco-code: wypisanie kodu i adresu, otwarcie przeglądarki, zapis tokenów, odczyt stanu, wylogowanie oraz wydawanie, wykaz i unieważnianie długotrwałych tokenów.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

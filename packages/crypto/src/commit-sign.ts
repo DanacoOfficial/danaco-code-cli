@@ -6,7 +6,7 @@
 // Responsibility:   Moduł podpisuje obiekt rewizji systemu kontroli wersji w schemacie Ed25519. Definiuje opakowanie tekstowe podpisu Ed25519 przenoszone w nagłówku podpisu rewizji, wstawia podpis do surowej treści rewizji oraz odczytuje go z powrotem. Moduł operuje wyłącznie na tekście i nie wykonuje poleceń systemu kontroli wersji.
 // Dependencies:     operacje Ed25519 z modułu ed25519 oraz typy błędów warstwy kryptografii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { signEd25519 } from "./ed25519.ts";

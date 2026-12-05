@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr definicji narzędzi natywnych z kontrolą nazw i zakazem powtórzeń, waliduje wejście wywołania względem schematu narzędzia lub wybranego polecenia, dodaje do schematu wspólny parametr limitu znaków oraz składa definicje narzędzi w postać przekazywaną w żądaniu interfejsu programowego, usuwając z niej powtórzenia opisów pól.
 // Dependencies:     klasa błędu narzędzia oraz funkcje walidacji i wyboru polecenia z modułu kontraktu, kontrola nazw programów i narzędzi z modułu nazewnictwa oraz nazwa wspólnego parametru limitu z modułu wyniku.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, issuesText, selectedCommand, validateInput } from "./contract.ts";

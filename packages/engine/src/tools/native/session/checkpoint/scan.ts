@@ -6,7 +6,7 @@
 // Responsibility:   moduł przeszukuje korzenie przestrzeni roboczej i wyznacza stan plików: skróty treści, prawa i rozmiary, z pamięcią skrótów pozwalającą pominąć ponowny odczyt niezmienionych plików.
 // Dependencies:     moduł korzysta z modułu bezpieczeństwa oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { lstatSync, readFileSync, readdirSync, readlinkSync } from "node:fs";

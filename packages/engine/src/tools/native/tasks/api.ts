@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia usługę odczytu i zmiany zadań sesji, z której korzystają programy agentów, weryfikacji i sesji, prowadząc zmiany przez ten sam magazyn co narzędzia oraz chroniąc zamknięcie zadań ze sprawdzalnym kryterium przed pominięciem kontroli dowodu.
 // Dependencies:     moduł korzysta z modułów get, graph, model, mutations, render, runtime i store oraz z klasy błędu ToolError warstwy narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

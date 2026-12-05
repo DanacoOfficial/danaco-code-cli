@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrwala odcisk ostatniego żądania każdego toru w pliku katalogu sesji oraz odczytuje go z powrotem, stanowiąc punkt odniesienia diagnozy chybień bufora po wznowieniu sesji; wpisy o nieoczekiwanej strukturze są pomijane.
 // Dependencies:     funkcje odczytu i zapisu plików ze środowiska wykonawczego, typ `Ttl` z modułu konfiguracji sektora oraz typ `RequestFingerprint` z modułu diagnozy chybień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, writeFileSync } from "node:fs";

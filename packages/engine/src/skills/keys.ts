@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę konfiguracji umiejętności, która gromadzi parametry odkrywania i wczytywania: dodatkowe katalogi, limit długości opisu, katalog użytkownika, nazwę katalogu projektowego oraz listę umiejętności wyłączonych.
 // Dependencies:     funkcja `defineGroup` z modułu konfiguracji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup } from "@danaco-code-cli/config/index.ts";

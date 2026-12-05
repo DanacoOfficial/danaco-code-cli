@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje przedrostki gałęzi konfiguracji (wspólnej oraz właściwych dla formy lokalnej i formy chmury) oraz dostarcza odczyt wartości tych gałęzi ze źródła zmiennych środowiskowych z walidacją typów i wartościami domyślnymi.
 // Dependencies:     moduł korzysta z typu EnvSource rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

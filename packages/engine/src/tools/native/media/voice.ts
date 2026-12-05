@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie głosowe wraz z poleceniami dyktowania, odczytu tekstu, rozmowy głosowej z agentem oraz obsługi stanu sesji; łączy strumień klienta, model mowy i syntezy oraz kanał rozmowy z agentem, prowadząc sesję głosową do stanu końcowego.
 // Dependencies:     komponent definicji narzędzia i klasa błędu z sektora rdzenia, moduły `common`, `read-media`, `voice-flow`, `voice-store`, `settings`, porty głosowe oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool, errorText, hasOperatorRole } from "../core/index.ts";

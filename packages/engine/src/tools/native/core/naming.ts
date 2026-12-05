@@ -6,7 +6,7 @@
 // Responsibility:   moduł egzekwuje reguły nazewnictwa narzędzi, programów, parametrów i poleceń. Sprawdza zgodność nazwy ze wzorcem i słownikiem rodzin pojęciowych, obecność i czystość opisów, zapis parametrów w notacji snake_case oraz brak słów zakazanych, a także wykrywa kolizje nazw narzędzi między programami.
 // Dependencies:     typy właściwości schematu oraz definicji narzędzia z modułu kontraktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { JsonSchemaProperty, ToolDefinition } from "./contract.ts";

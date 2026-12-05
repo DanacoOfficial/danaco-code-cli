@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje jednolitą abstrakcję wykonania pracy na hoście lokalnym — uruchamia procesy za pomocą interfejsu `Bun.spawn` oraz wykonuje operacje plikowe na lokalnym systemie plików. Wyjście procesów jest strumieniowane wierszami do nasłuchu, a limit czasu oraz sygnał zewnętrzny przerywają proces bez naruszenia pozostałych operacji.
 // Dependencies:     globalny interfejs `Bun.spawn`, moduł `node:fs/promises` dla operacji plikowych oraz definicje typów i błędów warstwy wykonania (transport/transport).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { access, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";

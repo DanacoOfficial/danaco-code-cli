@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje i odrzuca polecenia nieodpowiednie do uruchomienia na pierwszym planie: polecenia oczekujące na zdarzenie zewnętrzne oraz polecenia o nieustalonej statycznie nazwie programu. Udostępnia także kontrolę polecenia realizowaną przez strażnicę programu terminal, gdy integrator ją podłączył.
 // Dependencies:     dialekt składni polecenia z modułu rozbioru wiersza polecenia, klasa błędu narzędzia i kontekst narzędzia z modułu kontraktu oraz reguły poleceń oczekujących z modułu reguł oczekiwania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CommandDialect } from "./cmdline.ts";

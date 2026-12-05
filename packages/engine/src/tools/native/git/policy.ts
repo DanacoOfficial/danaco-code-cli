@@ -6,7 +6,7 @@
 // Responsibility:   moduł sprawdza zgodność komunikatu rewizji ze standardem Conventional Commits oraz dopisuje stopkę autorstwa do komunikatu.
 // Dependencies:     typ błędu `ToolError` z sektora rdzenia narzędzi oraz typ ustawień `GitSettings` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

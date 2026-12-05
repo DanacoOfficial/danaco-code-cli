@@ -6,7 +6,7 @@
 // Responsibility:   moduł tworzy punkty kontrolne, przygotowuje podgląd przywrócenia, wykonuje przywrócenie oraz formatuje wiersze, czasy, rozmiary i alarmy opisujące punkty i ich stan.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa oraz z modułów compare, restore, settings i store programu punktów kontrolnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolContext } from "../../core/index.ts";

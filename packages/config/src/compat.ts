@@ -6,7 +6,7 @@
 // Responsibility:   Zgodność ze zmiennymi powłoki, w której Code CLI działa jako proces agenta. Pod alternatywnymi nazwami zgodności powłoka przekazuje adres API, poświadczenia i nadpisania podagenta; Code CLI odczytuje je jako własne zmienne DANACO_*. Zmienna DANACO_* ustawiona wprost ma pierwszeństwo przed nazwą zgodności.
 // Dependencies:     moduły env.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "./env.ts";

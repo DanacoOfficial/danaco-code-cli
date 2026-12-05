@@ -6,7 +6,7 @@
 // Responsibility:   moduł zawiera klienta bramy danaco-code. Klient wysyła każde żądanie z nagłówkiem Authorization typu Bearer niosącym token użytkownika, kieruje je pod adres bazowy interfejsu i zamienia odpowiedzi na typy sektora. Brak adresu interfejsu, brak odpowiedzi bramy na ścieżkę umowy oraz odpowiedź nieobsługiwana przez bramę dają błąd „usługa niedostępna (do dokończenia)” z nazwą brakującego elementu, a odpowiedź 401 daje błąd uwierzytelnienia.
 // Dependencies:     moduły cloud/endpoint i cloud/contract, typ źródła zmiennych środowiska, sektor auth (token użytkownika) oraz klucze konfiguracji SDK.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { homedir } from "node:os";

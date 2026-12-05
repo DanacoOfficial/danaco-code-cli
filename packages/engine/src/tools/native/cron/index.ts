@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi definicje narzędzi harmonogramu sesji (CronCreate, CronList oraz CronDelete) i udostępnia je zarówno jako wspólny, niemodyfikowalny wykaz, jak i jako pojedyncze pozycje.
 // Dependencies:     moduł korzysta z typu ToolDefinition rdzenia narzędzi oraz z definicji narzędzi modułów create, delete i list programu harmonogramu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

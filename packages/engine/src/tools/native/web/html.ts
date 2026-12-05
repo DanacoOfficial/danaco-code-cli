@@ -6,7 +6,7 @@
 // Responsibility:   moduł parsuje dokument HTML do drzewa węzłów, dekoduje encje znakowe, rozkłada atrybuty znaczników oraz udostępnia tokenizację tekstu na potrzeby dalszego przetwarzania treści strony.
 // Dependencies:     brak zależności zewnętrznych; moduł korzysta wyłącznie z wbudowanych mechanizmów języka wykonawczego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

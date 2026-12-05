@@ -6,7 +6,7 @@
 // Responsibility:   moduł kieruje wykonanie narzędzi natywnych na cel zdalny osiągany przez transport wykonania. Wiąże wywołanie narzędzia z celem (katalog roboczy i katalog domowy celu), przekłada żądanie uruchomienia procesu rdzenia na żądanie transportu z zachowaniem plików wyjścia sesji, ponawia próby nawiązania połączenia, gdy łącze nie zostało jeszcze nawiązane, oraz składa kaskadę hostów pośrednich.
 // Dependencies:     warstwa transportu wykonania (transport/transport, transport/local, transport/ssh), deskryptor celu SSH (config/targets), kontrakt zegara, typy uruchomienia procesu z kontraktu, odbiorniki strumieni z modułu procesów oraz magazyn plików sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { posix } from "node:path";

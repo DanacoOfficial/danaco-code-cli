@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza stan wczytanej rozmowy przy wznowieniu sesji. Moduł klasyfikuje zakończenie łańcucha jako przerwaną wiadomość albo przerwaną turę, wstawia wyniki zastępcze w miejsce wywołań narzędzi pozostawionych bez wyniku, wycofuje pytania o zgodę oczekujące w procesie, który został zakończony, ocenia nieaktualność rozmowy wobec limitu wieku oraz wyznacza treść tury kontynuacji. Moduł rozstrzyga także model sesji na podstawie opcji, zmiennych i zapisanych metadanych.
 // Dependencies:     źródło zmiennych konfiguracji, typy bloków i wiadomości z warstwy pośredniczącej modelu oraz typy stanu wznowienia i uprawnień z modułu typów sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";

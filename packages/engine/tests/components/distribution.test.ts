@@ -6,7 +6,7 @@
 // Responsibility:   Testy punktu dystrybucji: wyznaczanie adresu produktu i klucza publicznego, zapisy klucza, żądanie wykazu zgodne z umową interfejsu (cel, wersja, klucz dostępu), kontrola podpisu Ed25519 oraz odrzucanie wykazów niepodpisanych, zmienionych, dla innego celu i niedostępnych.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi żądania sterujące Code CLI kierowane do klienta. Wysyła żądanie z identyfikatorem, oczekuje na jedną odpowiedź, dopasowuje ją do żądania po identyfikatorze, wycofuje żądanie po przerwaniu oczekiwania oraz odrzuca wszystkie żądania oczekujące po zamknięciu wejścia.
 // Dependencies:     funkcja `newId` z sektora współdzielonego oraz typy wierszy protokołu `ControlCancelRow`, `ControlRequestRow`, `ControlResponseRow` i `OutboundRequestBody` z modułu protokołu sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { newId } from "@danaco-code-cli/shared/index.ts";

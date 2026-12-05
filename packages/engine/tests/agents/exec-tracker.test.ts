@@ -6,7 +6,7 @@
 // Responsibility:   Testy śledzenia polecenia w tle i plików przyczyny wyjścia: ostatni wiersz, okresowy zapis stanu oraz odbiór i zapis plików z przyczyną i szczegółem wyjścia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

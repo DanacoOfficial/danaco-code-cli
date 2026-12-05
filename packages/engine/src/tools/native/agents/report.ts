@@ -6,7 +6,7 @@
 // Responsibility:   moduł dzieli wynik agenta na części, kontroluje zgodność wyniku ze schematem JSON, formatuje wartości prezentacyjne oraz składa nagłówek, raport zwięzły i treść pierwszej tury agenta wraz z zasadami pracy.
 // Dependencies:     funkcje walidacji i typy rdzenia narzędzi natywnych oraz typ wpisu z modułu `store`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { issuesText, validateInput } from "../core/index.ts";

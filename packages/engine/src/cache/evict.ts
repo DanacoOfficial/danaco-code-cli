@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje wariant znacznika żądania usuwającego wpis bufora po zakończeniu, oznaczany nagłówkiem bety interfejsu modelu. Odrzucenie żądania o statusie 400 dotyczące tego wariantu trwale wyłącza go w bieżącej sesji, a żądanie jest jednokrotnie ponawiane bez znacznika oraz bez nagłówka bety.
 // Dependencies:     klasa `ApiError` oraz typy koperty zdarzeń, strumienia wiadomości i parametrów żądania z sektora usługi modelu, a także typ `Ttl` z modułu konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ApiError } from "@danaco-code-cli/sdk/errors.ts";

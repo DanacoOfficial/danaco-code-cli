@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje rodzaj sesji na podstawie kształtu identyfikatora oraz wartości konfiguracji sesji odczytanej z grupy zmiennych konfiguracyjnych DANACO_SESSION.
 // Dependencies:     odczyt konfiguracji sesji z modułu agents/keys; typ EnvSource z modułu config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readSessionConfig } from "./keys.ts";

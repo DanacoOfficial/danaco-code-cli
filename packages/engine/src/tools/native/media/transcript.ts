@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa transkrypcję dźwięku z jednostek zwracanych przez model mowy: łączy jednostki w słowa, słowa w odcinki, rozpoznaje język, wyznacza poziom pewności oraz zapisuje wynik w postaci tekstu, wierszy z czasem albo napisów w formacie SRT.
 // Dependencies:     typy i funkcje modułów `audio`, `common` oraz `language`, definicje backendów oraz typ `ToolContext` z sektora rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolContext } from "../core/index.ts";

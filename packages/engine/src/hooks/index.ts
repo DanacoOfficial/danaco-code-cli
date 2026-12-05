@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera i udostępnia na zewnątrz publiczny interfejs sektora hooków, reeksportując zdarzenia, punkty rozszerzenia, kontrakty, rejestr, dyspozytor, klucze konfiguracji oraz wszystkie moduły warstwy Danaco.
 // Dependencies:     moduły sektora hooków i warstwy Danaco wskazane w reeksportach.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./events.ts";

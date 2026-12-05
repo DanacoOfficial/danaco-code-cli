@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia zasób wiadomości nad transportem, obejmujący utworzenie wiadomości, zliczenie tokenów żądania oraz strumień zdarzeń. Treść żądania jest składana w stałej, kanonicznej kolejności, flagi beta są umieszczane w nagłówku, a zdarzenia strumienia otrzymują kopertę z jednym identyfikatorem żądania. Limit czasu żądania niestrumieniowego jest wyliczany na podstawie zadeklarowanej liczby tokenów.
 // Dependencies:     moduł korzysta z sektora współdzielonego, typów oraz serializacji drutu, transportu, dziennika, parsera zdarzeń SSE, akumulatora wiadomości, koperty zdarzeń, hierarchii błędów, modułu gateway oraz kontraktu uwierzytelnienia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, newId } from "@danaco-code-cli/shared/index.ts";

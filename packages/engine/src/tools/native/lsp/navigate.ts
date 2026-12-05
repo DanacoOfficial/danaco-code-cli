@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje operacje nawigacji po kodzie: definicje, definicje typu, implementacje, odwołania z rolą, podgląd symbolu oraz wykaz symboli pliku i projektu. Każda operacja korzysta z serwera języka, a przy jego braku z analizy lokalnej opartej na indeksie i wyszukiwaniu wystąpień, a następnie składa wynik w raport prezentacyjny.
 // Dependencies:     konwersja adresu pliku, typ błędu narzędzia z sektora rdzenia oraz moduły client, languages, symbols i workbench programu analizy języka.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { fileURLToPath } from "node:url";

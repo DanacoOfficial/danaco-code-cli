@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia operacje na odwołaniach pomocniczych programu (punkty kontrolne oraz kosz odwołań): wykaz odwołań o wskazanym przedrostku wraz ze skrótem, datą i tematem oraz usuwanie odwołań jedną transakcją.
 // Dependencies:     warstwa wywołań `Git` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Git } from "./runner.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa opcje i warianty renderowania, zleca i odbiera wyniki renderu tym samym torem co pobranie, obsługuje arkusz podglądu wraz z obrazem, udostępnia adres podglądu sandboxa oraz zmienia profil sandboxa wraz z przeniesieniem stanu sesji i zegara bezczynności.
 // Dependencies:     moduł korzysta z funkcji systemu plików środowiska wykonawczego, z typu ToolResult rdzenia narzędzi, z odczytu pól wejścia i rozsyłania wywołań, z przeniesienia sesji, z mapowania profili studia, z funkcji formatowania wyniku, z nazewnictwa zadania bezczynności, z typów renderu, z pomocniczych funkcji obrazu ekranu oraz z operacji na stanie maszyn i pobierania plików.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, rmSync } from "node:fs";

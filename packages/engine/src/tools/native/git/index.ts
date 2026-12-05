@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi pojedynczy punkt wejścia programu git. Udostępnia publiczne definicje narzędzi operacji na repozytorium (stan, różnica, historia, pokazanie rewizji, gałęzie, rewizja, punkt kontrolny, indeks, samokontrola) w postaci rejestru zbiorczego oraz wąski interfejs programowy wykorzystywany przez pozostałe programy sektora narzędzi.
 // Dependencies:     typy `ToolContext` i `ToolDefinition` z sektora rdzenia narzędzi oraz moduły `branch`, `checkpoint`, `commit`, `diff`, `history`, `patch`, `review`, `runner`, `stage` i `status` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolContext, ToolDefinition } from "../core/index.ts";

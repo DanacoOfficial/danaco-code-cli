@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza katalogi umiejętności w kolejności pierwszeństwa — katalog projektu, katalog użytkownika, katalogi z listy DIRS oraz katalogi dostarczane przez pluginy — rozwijając przedrostek katalogu domowego i usuwając powtórzenia, przy czym katalog projektu ma pierwszeństwo.
 // Dependencies:     moduł katalogu domowego i ścieżek środowiska wykonawczego, moduł konfiguracji oraz grupa konfiguracji umiejętności.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { homedir } from "node:os";

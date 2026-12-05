@@ -6,7 +6,7 @@
 // Responsibility:   Moduł pomocniczy testów agentów: katalog tymczasowy stanu, jawne środowisko kontekstu narzędzia oraz zastępcze Code CLI w trybie stream-json.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

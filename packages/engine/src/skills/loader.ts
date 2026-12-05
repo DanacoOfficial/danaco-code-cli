@@ -6,7 +6,7 @@
 // Responsibility:   moduł wczytuje umiejętności z katalogów podanych w kolejności pierwszeństwa; przy powtórzonej nazwie zachowuje umiejętność z katalogu wskazanego wcześniej i udostępnia pomocniczy rozkład nagłówka.
 // Dependencies:     moduł systemu plików i ścieżek środowiska wykonawczego oraz moduły `frontmatter` i `metadata` sektora umiejętności.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync, readFileSync, statSync } from "node:fs";

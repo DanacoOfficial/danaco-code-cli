@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje polecenia transkrypcji dźwięku oraz przetwarzania obrazu wideo; odczytuje parametry strumieni, dekoduje i transkrybuje ścieżkę dźwiękową, zapisuje klatki kluczowe wraz z rozpoznanym tekstem oraz składa wyniki tekstowe i pliki pochodne.
 // Dependencies:     klasa błędu i typy z sektora rdzenia, moduły `common`, `transcript`, `settings`, definicje backendów oraz moduł `node:fs`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { rmSync } from "node:fs";

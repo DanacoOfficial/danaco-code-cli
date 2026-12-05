@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje rekord dziennika w konwencji OpenTelemetry, obejmujący znacznik czasu, wagę, treść, atrybuty oraz opcjonalne identyfikatory śladu i spanu, a także procedurę budowy rekordu i mechanizm maskowania. Maskowanie zastępuje wartości atrybutów o nazwach uznanych za sekretne oraz wartości wrażliwe rozpoznane w treści tekstowej, takie jak nagłówki okaziciela, klucze, tokeny i dane uwierzytelniające w adresach, co zapobiega ujawnieniu poświadczeń w wyeksportowanych dziennikach.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Dopuszczalny typ wartości atrybutu dziennika: napis, liczba albo wartość logiczna. */

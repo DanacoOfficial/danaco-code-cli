@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi kontrole wykonywane przed uruchomieniem polecenia programu: odrzucenie poleceń oczekujących, kontrolę przydziału profilu, przygotowanie plików wejściowych i katalogu wyników, kompilację wzorca postępu, kontrolę kart programów, wyznaczanie celów poza katalogiem wyników oraz migawkę tych celów na potrzeby cofnięcia.
 // Dependencies:     typy i błędy narzędzia z sektora współdzielonego, kontrola bezpieczeństwa poleceń, przydział programów oraz operacje na kartach, a także standardowe funkcje systemu plików.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readdirSync } from "node:fs";

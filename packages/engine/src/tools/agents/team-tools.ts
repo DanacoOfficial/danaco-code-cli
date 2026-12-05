@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzia TeamCreate, TeamTeardown i TeamStatus, które tworzą zespół ról, rozwiązują go z okresem parkowania oraz odczytują jego stan, działając na wspólnym pliku stanu zespołu w formacie zgodnym z komendą zespołu.
 // Dependencies:     moduł korzysta z generatora bajtów losowych, z typu błędu i typów narzędzia, z funkcji pomocniczych i kontroli uprawnień podsystemu, z operacji na stanie zespołu oraz z konstruktorów widoków i typów współdzielonych stanu zespołu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomBytes } from "node:crypto";

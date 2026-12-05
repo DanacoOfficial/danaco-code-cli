@@ -6,7 +6,7 @@
 // Responsibility:   moduł ustala format, typ MIME i kategorię pliku na podstawie sygnatur zawartości oraz dekoduje treść tekstową i rozpoznaje podtypy archiwów ZIP.
 // Dependencies:     moduł nie korzysta z innych modułów produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Kategoria pliku ustalona z zawartości. */

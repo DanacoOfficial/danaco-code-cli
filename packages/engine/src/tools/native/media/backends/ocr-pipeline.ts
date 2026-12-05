@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa potok rozpoznawania tekstu. Głównym odczytem są modele PP-OCR w ONNX Runtime, a uzupełnieniem jest Tesseract. Potok najpierw przygotowuje obraz (prostowanie, odszumianie, wyrównanie tła i kontrastu), wykrywa wiersze, w razie niskiej rozdzielczości powiększa obraz siecią Real-ESRGAN i powtarza wykrywanie, a następnie odczytuje wiersze modelem właściwym dla pisma. Gdy wynik jest pusty albo mało pewny, potok uruchamia Tesseract na tym samym przygotowanym obrazie i wybiera wynik o wyższej pewności. Obsługiwane języki to polski, angielski, niemiecki, francuski, ukraiński i rosyjski.
 // Dependencies:     moduły `assets`, `enhance`, `imaging`, `png`, `backends/esrgan`, `backends/ppocr` oraz klasa błędu z sektora rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakt torów uwierzytelnienia — subskrypcyjnego z nagłówkiem Bearer oraz platformowego z nagłówkiem x-api-key — wraz z rodzajami poświadczeń, obsługiwanymi wersjami API oraz regułami pól zakazanych.
 // Dependencies:     typ TextBlockParam z modułu typów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { TextBlockParam } from "./types.ts";

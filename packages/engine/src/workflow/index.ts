@@ -6,7 +6,7 @@
 // Responsibility:   moduł agreguje i ponownie eksportuje publiczne symbole modeli danych, drzewa węzłów, fabryk węzłów, warunków zatrzymania, pętli, kontroli jakości, wznawiania wyników oraz orkiestratora, udostępniając je jako jeden spójny punkt importu sektora workflow.
 // Dependencies:     moduł re-eksportuje symbole modułów types, tree, nodes, stop-conditions, loops, quality, resume oraz orchestrator tego samego sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./types.ts";

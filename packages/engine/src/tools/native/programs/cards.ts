@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje karty programów i powiązane skille: przechowuje stan odczytu kart w sesji, wyznacza znacznik aktualności karty, dzieli opisy i skille na sekcje, składa kartę skróconą i część rozszerzoną oraz rozpoznaje programy katalogu występujące w poleceniu i karty wymagane przed ich użyciem.
 // Dependencies:     typ kontekstu narzędzia, typy indeksu katalogu, funkcje przetwarzania tekstu oraz standardowe funkcje skrótu i systemu plików.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

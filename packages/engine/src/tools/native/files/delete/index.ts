@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi i udostępnia publiczną definicję narzędzia usuwania plików programu files na potrzeby rejestru zbiorczego oraz reeksportuje powiązane typy ładunku i ograniczeń usuwania.
 // Dependencies:     typ `ToolDefinition` z sektora rdzenia narzędzi oraz moduły `delete` i `targets` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

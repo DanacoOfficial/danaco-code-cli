@@ -6,7 +6,7 @@
 // Responsibility:   Konfiguracja aplikacji desktop: grupa zmiennych DANACO_CODE_CLI_DESKTOP_* (program silnika, argumenty, limity czasu, rozmiar okna) z wartościami domyślnymi i odczytem ze źródła środowiska.
 // Dependencies:     pakiet config (grupy zmiennych, moduł środowiska).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy instalacji komponentów: odtwarzanie komponentów osadzonych, dociąganie pobieranych z lokalnego punktu dystrybucji, drugi start bez zmian, naprawa uszkodzonego pliku, odmowa przy braku adresu, klucza publicznego lub klucza dostępu, niedostępnym punkcie, paczce o złej zawartości i wykazie o złym podpisie.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";

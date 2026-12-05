@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca surowe drzewo przebiegu w specyfikację węzłów agentów, wachlarzy, potoków i paneli, kontroluje pola i identyfikatory węzłów, wykrywa kolizje zakresów zapisu agentów równoległych oraz składa drzewo z listy zadań.
 // Dependencies:     funkcja kontroli nakładania zakresów zapisu i typ żądania agenta z modułu `ports`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { scopesOverlap } from "./ports.ts";

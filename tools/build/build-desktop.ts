@@ -6,7 +6,7 @@
 // Responsibility:   Budowa aplikacji desktop: pakuje proces główny (ESM), preload (CJS) i skrypt strony oraz kopiuje stronę i styl do katalogu wyjściowego (domyślnie apps/desktop/dist).
 // Dependencies:     Bun.build, node:fs, node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { copyFileSync, mkdirSync } from "node:fs";

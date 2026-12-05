@@ -6,7 +6,7 @@
 // Responsibility:   Testy eksportera sieciowego OTLP: ścieżki i nagłówki żądań, pochłanianie błędów, ograniczenie liczby żądań oczekujących, limit czasu, zamknięcie oraz maskowanie danych wrażliwych przed wysyłką.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

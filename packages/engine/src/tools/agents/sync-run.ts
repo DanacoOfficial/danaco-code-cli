@@ -6,7 +6,7 @@
 // Responsibility:   moduł uruchamia subagenta przez launcher i oczekuje na jego wynik w ramach jednego wywołania narzędzia, łącząc zewnętrzny sygnał anulowania z limitem czasu oraz sprowadzając anulowanie, przekroczenie limitu czasu i wyjątek launchera do odpowiedniego stanu wyniku agenta.
 // Dependencies:     moduł korzysta z funkcji konwersji błędu modułu współdzielonego, z pustego rozliczenia, z rozstrzygnięcia rodzaju dziecka oraz z typów współdzielonych podsystemu agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { toError } from "@danaco-code-cli/shared/index.ts";

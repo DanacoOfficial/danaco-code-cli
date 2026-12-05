@@ -6,7 +6,7 @@
 // Responsibility:   Testy polecenia /cache, panelu cache w widoku Code CLI i wiersza statusu protokołu usługi na danych wzorcowych dziennika i żądań.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, expect, test } from "bun:test";

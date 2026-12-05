@@ -6,7 +6,7 @@
 // Responsibility:   moduł koordynuje wykonanie wywołań narzędzi natywnych. Przyjmuje wywołania, kolejkuje je z uwzględnieniem priorytetów i limitów równoległości, uruchamia funkcje narzędzi w przygotowanym kontekście, kształtuje i maskuje wyniki, doręcza zdarzenia przez kanał doręczeń, prowadzi dziennik audytu i pomiary oraz obsługuje zadania odroczone, procesy usługowe i wiadomości Operatora.
 // Dependencies:     moduł `node:crypto` oraz moduły sektora: audyt, katalog, zegar, kontrakt, zadania odroczone, definicje, doręczenia, strażnica ścieżek, maskowanie, pomiary, izolacja, procesy, rejestr, wynik, pieczęć, usługi, ustawienia i zadania w tle.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

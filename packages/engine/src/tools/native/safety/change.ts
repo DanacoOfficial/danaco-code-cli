@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje żądanie zmiany wielu plików jako jedną operację, poprzedza zapis analizą wpływu, odrzuca zapis przy równoległej modyfikacji pliku, a po zapisie przeprowadza kontrolę składni z samoczynnym wycofaniem oraz przygotowuje podgląd i wynik tekstowy dla agenta.
 // Dependencies:     moduł korzysta z operacji systemu plików modułu node:fs, z typu błędu narzędzia rdzenia oraz z prymitywów modułów impact, store, text i verify.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, openSync, readFileSync, readSync } from "node:fs";

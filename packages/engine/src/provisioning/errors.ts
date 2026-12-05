@@ -6,7 +6,7 @@
 // Responsibility:   definiuje jednolitą taksonomię błędów obligatoryjnego kroku provisioningu komponentów, aby każda warstwa sektora zgłaszała awarię w stałym kształcie z kodem maszynowym.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

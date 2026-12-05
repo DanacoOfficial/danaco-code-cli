@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje jeden przebieg kompakcji według pierwowzoru, obejmujący hook PreCompact, żądanie streszczenia ze wspólnym prefiksem tury oraz powrotem do żądania samodzielnego, ponowienia po odpowiedzi `prompt is too long`, walidację bloku `<summary>`, przywrócenie ostatnio czytanych plików, hooki SessionStart i PostCompact oraz granicę `compact_boundary`. Punkt rozszerzenia `session.compact` może zastąpić wbudowaną kompakcję.
 // Dependencies:     moduł korzysta z node:crypto, node:fs i node:path, warstw core, hooks, shared i sdk oraz modułów compact-prompt i loop.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

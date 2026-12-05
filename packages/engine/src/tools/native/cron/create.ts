@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie tworzące zadania harmonogramu sesji oraz obsługujące ich uruchomienie ręczne i termin zgłaszany przez zegar, wraz z kontrolą polecenia, zgody oraz limitów.
 // Dependencies:     moduł korzysta z odczytu stanu plików, z funkcji definiującej narzędzie poleceń oraz typów rdzenia narzędzi, z modułu bezpieczeństwa, a także z modułów render, run, schedule, scheduler i store programu harmonogramu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { statSync } from "node:fs";

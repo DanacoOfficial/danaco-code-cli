@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje język fragmentu tekstu, na przykład wyniku transkrypcji, na podstawie udziału charakterystycznych słów funkcyjnych wśród wszystkich słów tekstu.
 // Dependencies:     moduł nie importuje innych modułów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Najczęstsze słowa funkcyjne języków rozpoznawanych w tekście transkrypcji. */

@@ -6,7 +6,7 @@
 // Responsibility:   Testy narzędzia Agent: parsowanie wejścia, budowa specyfikacji, bramka spawnu, schemat wyjścia, limity oraz wykonanie w trybie synchronicznym i w tle. Obejmują też księgowanie zużycia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

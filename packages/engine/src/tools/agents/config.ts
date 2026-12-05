@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych środowiskowych TOOLS_AGENTS wraz z wartościami domyślnymi oraz odczytuje je do znormalizowanej struktury ustawień obejmującej limity argumentów, czasy oczekiwania, granice wyniku, polecenie Code CLI i szablon katalogu stanu.
 // Dependencies:     moduł korzysta z funkcji definicji i odczytu grupy oraz z wyliczenia nazw zmiennych modułu konfiguracji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, groupNames, readGroup } from "@danaco-code-cli/config/index.ts";

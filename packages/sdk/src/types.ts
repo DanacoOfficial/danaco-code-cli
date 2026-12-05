@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy protokołu API wiadomości, obejmujące bloki treści, parametry tworzenia wiadomości, definicje narzędzi, sterowanie pamięcią podręczną, zużycie tokenów oraz finalną wiadomość.
 // Dependencies:     brak zależności modułowych; moduł zawiera wyłącznie deklaracje typów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Czas ważności wpisu pamięci podręcznej żądania: pięć minut albo godzina. */

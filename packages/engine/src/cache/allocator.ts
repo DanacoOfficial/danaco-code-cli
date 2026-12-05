@@ -6,7 +6,7 @@
 // Responsibility:   moduł łączy klasyfikację segmentów, łańcuch skrótów prefiksów, dobór znaczników oraz wybór czasu życia w jeden plan buforowania wraz z uzasadnieniem każdej decyzji; udostępnia także przygotowanie bloków z danych wejściowych oraz opis planu dla zadanego układu znaczników.
 // Dependencies:     typ `Result` oraz klasa `DanacoError` z sektora współdzielonego, moduły klasyfikacji segmentów, skrótów prefiksów, doboru znaczników, wyboru czasu życia oraz modelu kosztu, a także typy bloków, estymatora, prognozy i konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, err, ok } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Moduł obsługuje podpisywanie i weryfikację wydania. Podpisywanie buduje listę sum kontrolnych plików w formacie zgodnym z narzędziami systemowymi i podpisuje ją kluczem Ed25519 pobranym ze składu poświadczeń. Weryfikacja sprawdza poprawność podpisu listy oraz zgodność sum kontrolnych z zawartością plików.
 // Dependencies:     operacje Ed25519, typy błędów, funkcje skrótu, dyspozytor weryfikacji, kontrakt składu poświadczeń oraz node:path (basename, join).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename, join } from "node:path";

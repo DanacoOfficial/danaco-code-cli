@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje żądanie serwera o uzupełnienie od modelu (metoda `sampling/createMessage`), poddając żądanie zgodzie operatora oraz górnemu limitowi liczby tokenów, aby serwer nie sterował modelem bez ograniczeń; wynik uzupełnienia albo odmowa jest zwracana do serwera.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z typów protokołu połączenia, z typów próbkowania i zgody na żądania serwera oraz z normalizacji bloku treści.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

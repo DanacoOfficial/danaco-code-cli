@@ -6,7 +6,7 @@
 // Responsibility:   Testy sprawdzają, że hooki klienta trafiają do łańcucha hooków Code CLI, pytają klienta żądaniem `hook_callback` tylko dla pasujących zdarzeń i że jego odpowiedź staje się decyzją łańcucha.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje modele widoków agentów: kartę pojedynczego agenta, zbiór kart wykazu, oś czasu zdarzeń, węzeł postępu oczekiwania oraz odnośniki do zasobów i katalogów agentów zwracane w danych wyniku narzędzi.
 // Dependencies:     moduł korzysta z konwersji ścieżki na adres pliku, z konstruktorów widoków, z etykiet stanów i funkcji czasu modułu opisu oraz z magazynu stanu i ustawień agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { pathToFileURL } from "node:url";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje typ pliku na podstawie jego pierwszych bajtów, bez zaufania do rozszerzenia nazwy; odczytuje także wymiary i wybrane pola EXIF obrazów oraz koduje obraz rastrowy jako plik BMP stanowiący wejście rozpoznawania tekstu bez zewnętrznego kodeka.
 // Dependencies:     typ `Bitmap` z definicji backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Bitmap } from "./backends/types.ts";

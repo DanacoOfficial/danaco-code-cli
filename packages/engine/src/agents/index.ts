@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi publiczny interfejs sektora agentów i ponownie eksportuje symbole modułów składowych, aby pozostałe sektory produktu importowały je wyłącznie z tego miejsca.
 // Dependencies:     moduły składowe sektora agentów wymienione w instrukcjach re-eksportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./types.ts";

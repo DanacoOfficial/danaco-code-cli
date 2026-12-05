@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje wiersze strumienia trybu usługi w formacie jednego obiektu JSON na wiersz. Koduje wyjście, czyta wejście z limitem długości wiersza i oddawaniem sterowania przy długich seriach oraz rozbiera wiersz wejścia na wynik: wiersz pominięty, wiersz protokołu, aktualizację konfiguracji zmiennych środowiskowych, wiersz porzucony albo błąd krytyczny kończący proces.
 // Dependencies:     klasa `DanacoError` z sektora współdzielonego; typ `ServiceConfig` z modułu progów usługi; typy `InputRow`, `OutputRow` i `UserInputRow` z modułu protokołu sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";

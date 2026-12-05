@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrzymuje pulę serwerów języka między wywołaniami, z jednym procesem na parę złożoną z serwera i korzenia projektu. Pula uruchamia i inicjalizuje serwery na żądanie, dzieli jedno uruchomienie między równoległe wywołania, zamyka serwery bezczynne i przekraczające limit Operatora oraz zapamiętuje nieudane uruchomienia na czas przerwy przed ponowną próbą.
 // Dependencies:     funkcja ścieżek środowiska wykonawczego, typ błędu narzędzia oraz typy zegara i procesów usługowych z sektora rdzenia, klient serwera z modułu client oraz typy transportu z modułu protocol.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename } from "node:path";

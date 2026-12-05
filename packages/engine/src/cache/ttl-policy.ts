@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza czas życia znacznika bufora, krótki albo długi, według uporządkowanego łańcucha decyzji uwzględniającego wymuszenie środowiskowe, nadpisania ze zmiennych i plików ustawień, czas życia z definicji agenta, rodzaj konta oraz rodzinę modelu.
 // Dependencies:     typy `CacheKeys` oraz `Ttl` z modułu konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CacheKeys, Ttl } from "./keys.ts";

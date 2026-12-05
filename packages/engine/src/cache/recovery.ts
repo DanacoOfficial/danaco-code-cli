@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje degradację znaczników bufora po odrzuceniu żądania o statusie 400 dotyczącym znacznika na ogonie konfiguracji systemowej albo bety zasięgu, decyduje o ponowieniu żądania oraz utrwala każdą zmianę stanu zdarzeniem dziennika. Stan degradacji obowiązuje w obrębie sesji.
 // Dependencies:     klasa `ApiError` oraz typy parametrów żądania, wiadomości i danych rozliczeniowych z sektora usługi modelu, konfiguracja sektora, funkcja rozpoznawania braku pokrycia, nazwa bety zasięgu oraz klasa i funkcje modułu błędów odpowiedzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ApiError } from "@danaco-code-cli/sdk/errors.ts";

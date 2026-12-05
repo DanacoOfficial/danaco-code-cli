@@ -6,7 +6,7 @@
 // Responsibility:   Testy odmów dostępu konta Danaco przez bramę: 401 (klucz nieznany lub unieważniony), 402 (wyczerpany limit z powodem) i 403 (konto zablokowane) dają jawny kod błędu i czytelny komunikat, nie są ponawiane oraz nie ujawniają klucza w komunikatach i dziennikach.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

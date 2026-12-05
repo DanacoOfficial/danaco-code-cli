@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozbiera polecenie powłoki na polecenia proste wraz z przypisaniami i przekierowaniami oraz na znaczniki użytych konstrukcji; rozbiór niepełny albo konstrukcja nierozpoznana dają wynik nierozstrzygnięty.
 // Dependencies:     moduł korzysta z funkcji readGroup modułu config, z grupy PERMISSION, z funkcji i typów leksera modułu shell-lexer oraz z typów polecenia modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readGroup } from "@danaco-code-cli/config/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje drzewo przebiegu pod limitem równoległości i budżetu: uruchamia agentów węzłów, prowadzi wachlarze, potoki i panele sędziów, przydziela budżet, podstawia wartości w zadaniach oraz utrwala stan przebiegu i jego węzłów.
 // Dependencies:     funkcja opisu błędu i typ zegara rdzenia narzędzi natywnych oraz funkcje i typy modułów `ports` i `tree`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { errorText } from "../../core/index.ts";

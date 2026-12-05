@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje i waliduje konfigurację programu sesji przekazaną w zmiennych środowiskowych o przedrostku określonym stałą PREFIX; dla każdej pozycji konfiguracji ustala wartość obowiązującą, zastępując wartością domyślną każdy wpis niepoprawny, oraz buduje wykaz pozycji konfiguracji z oznaczeniem źródła. Odczyt jest bezstanowy i nie wywołuje efektów ubocznych.
 // Dependencies:     typ EnvSource z rdzenia sektora narzędzi natywnych, stanowiący źródło odczytu zmiennych środowiskowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

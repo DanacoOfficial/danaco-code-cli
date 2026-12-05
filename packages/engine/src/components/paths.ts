@@ -6,7 +6,7 @@
 // Responsibility:   wyznacza katalog komponentów produktu i udostępnia bibliotekom natywnym ścieżki plików komponentów. W skompilowanym pliku wykonywalnym komponenty leżą w katalogu danych produktu; przy uruchomieniu ze źródeł biblioteki są czytane z katalogu node_modules repozytorium.
 // Dependencies:     config/platform oraz moduły node:module, node:path i node:url.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createRequire } from "node:module";

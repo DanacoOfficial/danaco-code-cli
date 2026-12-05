@@ -6,7 +6,7 @@
 // Responsibility:   moduł koordynuje buforowanie w potoku żądań sesji, łącząc księgę buforowania, diagnozę chybień, wykrywanie braku pokrycia, audyt ogona oraz degradację znaczników; wyniki rozliczeń są utrwalane w dzienniku jako zdarzenia buforowania.
 // Dependencies:     typy parametrów żądania, wiadomości i danych rozliczeniowych z sektora usługi modelu, konfiguracja i typ czasu życia sektora oraz funkcje i typy modułów sektora buforowania wymienione w imporcie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { MessageCreateParams, MessageParam, Usage } from "@danaco-code-cli/sdk/types.ts";

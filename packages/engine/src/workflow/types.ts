@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy i struktury opisujące drzewo workflow, czyli węzły agenta, orkiestratora, stopnia, grupy, zespołu, pętli oraz pipeline'u, wraz z warunkami zatrzymania pętli i strategiami orkiestracji, które pozostałe moduły sektora budują, walidują i wykonują.
 // Dependencies:     moduł korzysta z typu Budget modułu agents/types opisującego limity zużycia agenta.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Budget } from "../agents/types.ts";

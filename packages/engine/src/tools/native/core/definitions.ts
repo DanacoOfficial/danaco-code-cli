@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi stan załadowania definicji narzędzi w sesji oraz składa zdarzenia doręczenia definicji. Utrwala pełną definicję narzędzia w katalogu sesji, przygotowuje skróconą treść do kontekstu w granicach limitu znaków, prowadzi osobny stan załadowania dla każdej rozmowy oraz ponownie doręcza wskazane definicje po zagęszczeniu kontekstu.
 // Dependencies:     moduł `node:crypto`, typy katalogu narzędzi, kontrakt zegara, typy zdarzeń doręczeń, funkcja kształtowania wyniku oraz magazyn plików sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

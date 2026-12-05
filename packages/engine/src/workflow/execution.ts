@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi wykonanie agentów workflow pod kontrolą budżetu całości przerywającego pracę po przekroczeniu limitu tokenów, kosztu albo liczby agentów, wykrywa zastój agenta i ponawia go do zadanego limitu, realizuje strategie wachlarza, pipeline'u i rotacji oraz udostępnia wykonawcę węzła agenta dla orkiestratora z zawężeniem narzędzi i wymuszeniem schematu wyjścia.
 // Dependencies:     moduł korzysta z funkcji toError modułu shared, funkcji enforceOutputSchema i validateOutputSchema oraz typu SchemaLimits modułu output-schema, funkcji clampTools i typu ToolPolicy modułu tool-clamp, typu ExecutorPort modułu orchestrator, typu AgentNode modułu types, typu Budget modułu agents/types oraz typów współdzielonych modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { toError } from "@danaco-code-cli/shared/index.ts";

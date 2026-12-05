@@ -6,7 +6,7 @@
 // Responsibility:   moduł odtwarza zdarzenia aktywności z dziennika audytu rdzenia, wiąże przyjęcie wywołania z jego zakończeniem, wyznacza katalogi i dolną granicę czasu zakresu, uzupełnia zdarzenia kodami wyjścia, filtruje je według stanu, zlicza oraz formatuje wiersze i kursory stronicowania. Operacje ograniczają się do odczytu plików dziennika i pomiarów.
 // Dependencies:     moduł standardowy node:fs i node:path, stałe oraz procedury rdzenia sektora narzędzi natywnych (obszary plików, znacznik czasu, rozbiór pomiarów) i funkcje wspólne.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";

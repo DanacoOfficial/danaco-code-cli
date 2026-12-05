@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie, które cofa operacje zmieniające pliki wykonane w sesji — ostatnią, wskazaną identyfikatorem albo wszystkie zmiany pliku od wskazanego momentu — oraz prowadzi cofnięcie wieloetapowe jako operację dwukrokową z podglądem i wykonaniem.
 // Dependencies:     moduł korzysta z definicji narzędzia rdzenia oraz z magazynów operacji i planów modułów store i plans.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../core/index.ts";

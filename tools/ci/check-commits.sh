@@ -7,7 +7,7 @@
 # Responsibility:   Checks Conventional Commits and DCO sign-off of a range of commits.
 # Dependencies:     git
 # Author:           Danaco Official
-# Version:          1.1.0, 2026-12-05
+# Version:          1.1.0
 # License:          see the LICENSE file or https://www.danaco-group.pl
 
 # Kontrola commitów zakresu: Conventional Commits 1.0.0 (typ, zakres, opis do 72 znaków) i podpis DCO.

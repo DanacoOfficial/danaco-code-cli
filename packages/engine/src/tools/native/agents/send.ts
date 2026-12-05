@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentSend, które doręcza wiadomość wskazanym agentom w tle, wznawia agentów niepracujących, kolejkuje wiadomości po bieżącej turze albo przerywa krok, a następnie zwraca odpowiedź agenta jako wynik wywołania.
 // Dependencies:     klasa błędu, funkcja `defineTool` i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `common`, `report`, `store`, `turn` i `workspace`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineTool, errorText } from "../core/index.ts";

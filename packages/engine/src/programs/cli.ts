@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje polecenia zarządzania serwerami programowymi wywoływane z wiersza poleceń: dodanie serwera, dodanie serwera z opisu JSON, usunięcie serwera, wykaz serwerów, odczyt pojedynczego serwera, wyzerowanie decyzji zatwierdzenia projektu oraz udostępnienie narzędzi produktu. Odczyt i zapis plików oraz magazyn decyzji zatwierdzenia są przekazywane jako zależności, dzięki czemu polecenia operują na dostarczonych wejściach.
 // Dependencies:     moduł korzysta z funkcji mkdirSync modułu node:fs, z funkcji dirname i join modułu node:path, z funkcji err, ok i writeFileAtomicSync oraz typu Result modułu shared, z typu EnvSource modułu config, z odkrywania i parsowania konfiguracji, z kontekstu i rozstrzygania polityki oraz z magazynu zatwierdzeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync } from "node:fs";

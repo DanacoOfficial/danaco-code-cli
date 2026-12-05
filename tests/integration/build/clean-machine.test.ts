@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Test na czystej maszynie dla pliku wykonywalnego linux-x64. Test buduje katalog dystrybucji skryptem wydawcy (kompilacja, paczki, podpisany wykaz) z parą kluczy utworzoną na czas testu, udostępnia go lokalnym serwerem odtwarzającym umowę interfejsu produktu (adres podany zmienną DANACO_CODE_CLI_CODE_API_URL, klucz dostępu w nagłówku Authorization), kopiuje plik wykonywalny do pustego katalogu i uruchamia go z pustym katalogiem domowym. Sprawdza, że pierwsza instalacja pobiera komplet paczek tylko dla bieżącego systemu, drugi start niczego nie zmienia, uszkodzony plik zostaje naprawiony, a niedostępny punkt dystrybucji, brak adresu, brak klucza dostępu, klucz dostępu odrzucony przez punkt i wykaz podpisany obcym kluczem dają odmowę bez sesji oraz że funkcje mediów działają z pliku wykonywalnego: odczyt skanów zdegradowanych w sześciu językach, poprawa obrazu, transkrypcja rozmów w sześciu językach i odczyt krótkiego filmu. Test uruchamia polecenie `bun run test:clean-machine`.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

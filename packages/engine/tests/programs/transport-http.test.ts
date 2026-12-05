@@ -6,7 +6,7 @@
 // Responsibility:   Testy transportu HTTP i streamable-http: nagłówki sesji i wersji protokołu, odpowiedzi JSON oraz text/event-stream, strumień wiadomości serwera po inicjalizacji, limity czasu i rozmiaru wyniku oraz przypadki błędne (kod HTTP mapowany na błąd, odpowiedź zbyt duża, limit czasu żądania).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

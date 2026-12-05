@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga automatyczne przejście polecenia pierwszego planu do pracy w tle po przekroczeniu progu czasu: wylicza efektywny limit czasu oraz ustala przeniesienie w tło na podstawie upływu czasu albo głosu klasyfikatora.
 // Dependencies:     typ konfiguracji pracy w tle z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AutoBackgroundConfig } from "./shared-types.ts";

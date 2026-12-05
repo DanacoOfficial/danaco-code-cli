@@ -6,7 +6,7 @@
 // Responsibility:   Testy rdzenia narzędzi natywnych na celu zdalnym: kierowanie procesów przez transport, katalog roboczy i domowy celu, środowisko procesu bez zmiennych hosta lokalnego, ponawianie połączenia, kaskada hostów oraz strażnica ścieżek celu. Wszystkie testy używają mocka transportu; żadne połączenie SSH nie jest nawiązywane.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";
