@@ -6,7 +6,7 @@
 // Responsibility:   Testy sprawdzają, że w ciszy czatu tekst modelu znika ze wszystkich wierszy, wywołania narzędzi przechodzą, a okno odpowiedzi na wiadomość Danaco Official ciszę znosi.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, expect, test } from "bun:test";

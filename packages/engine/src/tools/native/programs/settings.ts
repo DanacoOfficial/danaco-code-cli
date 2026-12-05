@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje konfigurację grupy programów katalogu ze zmiennych środowiskowych wywołania oraz obszaru sesji. Ustala tryb pracy lokalny albo zdalny, położenie indeksu katalogu i katalogu wymiany zadań, limity Operatora dla uruchomień oraz progi synchronizacji kopii katalogu.
 // Dependencies:     interfejs źródła zmiennych środowiskowych z sektora współdzielonego oraz standardowe funkcje systemu plików i informacji o maszynie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

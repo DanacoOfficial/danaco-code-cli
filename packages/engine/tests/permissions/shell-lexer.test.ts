@@ -6,7 +6,7 @@
 // Responsibility:   Testy leksera poleceń powłoki: cudzysłowy, znaki ucieczki, podstawienia, przekierowania, heredoc oraz wejścia, które mają ukryć polecenie przed bramką.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

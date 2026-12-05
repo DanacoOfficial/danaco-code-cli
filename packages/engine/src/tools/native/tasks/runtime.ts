@@ -6,7 +6,7 @@
 // Responsibility:   moduł otwiera magazyn zadań z synchronizacją tablicy Operatora, składa wynik tekstowy albo JSON wraz z ostrzeżeniami, dołącza do danych wyniku zdarzenie zmiany listy oraz definiuje wąskie interfejsy usług weryfikacji i agentów używane przez narzędzia.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych, modułów model, render i store oraz z modułu systemu plików node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

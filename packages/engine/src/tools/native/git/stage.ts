@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie selektywnej pracy z indeksem i zmianami roboczymi: wykaz fragmentów z identyfikatorami, dodawanie i zdejmowanie całych ścieżek oraz pojedynczych fragmentów, odkładanie zmian do schowka i ich ponowne zastosowanie oraz odrzucanie zmian roboczych w dwóch krokach z punktem kontrolnym przed wykonaniem.
 // Dependencies:     procedura `join` z modułu `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `branch`, `checkpoint`, `commit`, `common`, `patch`, `policy`, `runner` i `status` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł tworzy migawkę żądania wysłanego do usługi modelu, obejmującą bloki prefiksu ze skrótem i liczbą tokenów oraz znaczniki bufora, a także odczytuje i utrwala tę migawkę w katalogu sesji, aby wznowienie mogło porównać kolejne żądania.
 // Dependencies:     funkcje odczytu i zapisu plików ze środowiska wykonawczego, typy kontroli bufora, parametrów żądania i wiadomości z sektora usługi modelu, typy bloku oraz typ czasu życia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, writeFileSync } from "node:fs";

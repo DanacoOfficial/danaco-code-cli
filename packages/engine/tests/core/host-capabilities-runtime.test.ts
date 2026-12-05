@@ -6,7 +6,7 @@
 // Responsibility:   Testy jednego wykrywacza zdolności hosta: sprawdzenie działania programów przez odczyt wersji, tożsamość OpenSSH, komponenty natywne, raport braków oraz plan provisioningu przekazywany do sektora provisioning. Wszystkie operacje zewnętrzne są wstrzyknięte, więc testy nie zależą od hosta.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

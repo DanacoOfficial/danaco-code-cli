@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi wspólne definicje i funkcje narzędzi zapisu programu files: odczyt ustawień zapisu, wczytanie pliku z poszanowaniem kontroli dostępu, kontrolę świeżości i praw zapisu, uzyskanie zgody na skutek uboczny, zapis przez warstwę bezpieczeństwa z wycofaniem, szeregowanie zmian tych samych plików oraz składanie wyników i różnic. Definiuje też parametry schematu wspólne narzędziom zapisu.
 // Dependencies:     moduły `node:fs` i `node:path`, klasa błędu, kontrola roli oraz typy z sektora rdzenia narzędzi, funkcje bezpieczeństwa i analizy zmian z programu bezpieczeństwa oraz moduł `pycheck` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";

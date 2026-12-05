@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupy kluczy konfiguracji sektora agentów obejmujące grupy zmiennych DANACO_AGENT, DANACO_AGENTS, DANACO_WORKFLOW oraz DANACO_JOB i udostępnia funkcje odczytu ich wartości. Grupa DANACO_SESSION ma jedyną definicję w rdzeniu i stamtąd jest odczytywana.
 // Dependencies:     definicja i odczyt grupy konfiguracji z modułu config; grupa SESSION z modułu core.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

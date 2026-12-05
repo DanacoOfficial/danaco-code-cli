@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje kompaktację rozmowy. Tworzy granicę kompaktacji, wyznacza wyłącznik zapętlenia, czyści dawne wyniki narzędzi w ramach mikrokompaktacji, szacuje zajętość kontekstu, grupuje rundy wywołań interfejsu oraz odcina najstarsze rundy po komunikacie o zbyt długim proście.
 // Dependencies:     typ `CoreConfig` z modułu konfiguracji rdzenia oraz typ `EventInput` z modułu zdarzeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CoreConfig } from "./keys.ts";

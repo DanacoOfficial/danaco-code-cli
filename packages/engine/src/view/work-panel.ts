@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje panel zadań w tle przeznaczony dla Operatora. Prezentuje wykaz zadań `work-N` ze stanem, limity równoległości oraz priorytety, a także obsługuje polecenia sterujące obejmujące zatrzymanie zadania, zmianę limitu równoległości, zmianę priorytetu oraz zmianę limitu kolejki. Polecenia sterujące wywołuje wyłącznie Code CLI na polecenie Operatora; model nie ma do nich dostępu. Panel powstaje w postaci modelu widoku oraz w postaci tekstowej dla sesji terminalowej.
 // Dependencies:     konstruktory węzłów z modułu `builders`, źródło i funkcja formatująca czas z modułu `native-view`, typy modelu widoku z modułu `view-model` oraz typy limitów, wyniku zatrzymania i rekordu zadania z sektora narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { cards, keyValue, viewModel } from "./builders.ts";

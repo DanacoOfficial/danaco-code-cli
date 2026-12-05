@@ -6,7 +6,7 @@
 // Responsibility:   Testy narzędzia ToolSearch: formy zapytania (select, +wymagane, słowa kluczowe), limit wyników, blok <functions>, katalog pusty i stan serwerów MCP.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi pętlę wykonawczą agenta debugowania: wykonuje kolejne kroki modelu do pełnego pokrycia, limitu albo zatrzymania, utrzymuje rozmowę w granicach kontekstu, zlicza kroki i tokeny oraz sprowadza odpowiedzi usługi modelu do postaci sprawdzonej.
 // Dependencies:     typ zegara rdzenia narzędzi natywnych oraz typy modułów `session` i `types`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock } from "../../core/index.ts";

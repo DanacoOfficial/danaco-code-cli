@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi i udostępnia zestaw definicji narzędzi sieciowych programu web, obejmujący narzędzie pobierania zasobów oraz narzędzie wyszukiwania w sieci, i przekazuje do nich wspólne zależności wykonawcze przyjmowane jako argument.
 // Dependencies:     typ `ToolDefinition` z sektora współdzielonego narzędzi natywnych oraz moduły `fetch` i `search` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

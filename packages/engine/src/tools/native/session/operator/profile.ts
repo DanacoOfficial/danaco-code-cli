@@ -6,7 +6,7 @@
 // Responsibility:   moduł opisuje profile narzędzi potrzebne do przewidywania uprawnień, rozwiązuje ścieżki wskazane w planowanych wywołaniach, wyznacza zakres zapisu i dialekt poleceń oraz kontroluje planowane polecenia.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { realpathSync } from "node:fs";

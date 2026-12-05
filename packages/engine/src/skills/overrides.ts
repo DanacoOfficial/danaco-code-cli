@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyłącza i ogranicza umiejętności zgodnie z ustawieniami. Mapa trybów przypisuje nazwie umiejętności tryb pracy, a lista umiejętności wyłączonych wymusza tryb wyłączenia. Tryb wraz z polami nagłówka wyznacza, kto może uruchomić umiejętność.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Tryb umiejętności: w pełni dostępna, tylko wymieniona, tylko dla użytkownika albo wyłączona. */

@@ -6,7 +6,7 @@
 // Responsibility:   Moduł jest adapterem weryfikacji podpisów OpenPGP opartym o systemowe narzędzie gpg uruchamiane w izolowanym katalogu domowym. Brak narzędzia jest zgłaszany jako niedostępność, a decyzję o skutku tej niedostępności podejmuje warstwa polityki w module dyspozytora weryfikacji.
 // Dependencies:     moduł node:fs/promises (mkdtemp, rm, writeFile), node:os (tmpdir), node:path (join) oraz domyślny wykonawca poleceń z modułu command.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdtemp, rm, writeFile } from "node:fs/promises";

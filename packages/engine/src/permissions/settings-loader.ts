@@ -6,7 +6,7 @@
 // Responsibility:   moduł ładuje ustawienia uprawnień, odczytując pliki warstw przez port systemu plików, waliduje je, scala warstwy i ustala tryb domyślny; usterka polityki, całego pliku albo reguły odmowy lub pytania zamyka bramkę uprawnień.
 // Dependencies:     moduł korzysta z funkcji modułu node:path, z funkcji memberName i readGroup modułu config, z funkcji err i ok oraz typu Result sektora współdzielonego, z grupy PERMISSION, z funkcji trybów modułu modes, z walidacji schematu, z funkcji źródeł ustawień oraz z typów ustawień modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { isAbsolute, join, resolve, sep } from "node:path";

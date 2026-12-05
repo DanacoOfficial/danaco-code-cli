@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje odwzorowanie narzędzi na pola wejścia zawierające ścieżki oraz rodzaj dostępu na podstawie wpisów konfiguracji, a dla żądania wyznacza ścieżki kanoniczne albo oznacza je jako nieustalone.
 // Dependencies:     moduł korzysta z typów dostępu, żądania, rozwiązywania ścieżek oraz faktów ścieżek narzędzia modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { PathAccess, PathResolver, PermissionRequest, SubjectPath, ToolPathFacts, ToolPathResolver } from "./types.ts";

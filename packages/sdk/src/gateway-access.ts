@@ -6,7 +6,7 @@
 // Responsibility:   moduł tłumaczy odmowy dostępu zwracane przez bramę zdalną na jawne błędy Code CLI z czytelnym komunikatem dla użytkownika: 401 (klucz dostępu nieznany albo unieważniony), 402 (wyczerpany wykupiony limit, z powodem z treści odpowiedzi) oraz 403 (konto zablokowane). Odmowy te nie są ponawiane, bo ponowienie z tym samym kluczem daje ten sam wynik.
 // Dependencies:     klasa bazowa błędu API z modułu errors.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ApiError, AuthenticationError, PermissionDeniedError } from "./errors.ts";

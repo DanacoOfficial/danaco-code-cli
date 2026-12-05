@@ -6,7 +6,7 @@
 // Responsibility:   Testy pomiaru żądań do modelu: obserwator transportu otrzymuje czas trwania, kod odpowiedzi i zużycie tokenów; metryki i spany powstają z obserwacji; brak obserwatora nie zmienia zachowania.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy uwierzytelniania OAuth connectorów MCP: parsowanie wyzwania, wykrywanie serwera autoryzacji, nagłówek autoryzacji, odświeżanie wygasłego tokenu, odzyskiwanie po 401, logowanie interaktywne oraz wpięcie w connectPrograms.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

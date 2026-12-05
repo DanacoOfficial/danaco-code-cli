@@ -6,7 +6,7 @@
 // Responsibility:   moduł tworzy usługę hosta zadań podłączaną przez integratora, definiuje porty wykonawcy i sesji terminala oraz zapisuje wejścia wywołań umożliwiające ich ponowienie.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułów hub, records i settings programu zadań w tle oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync } from "node:fs";

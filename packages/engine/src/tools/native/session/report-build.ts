@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa raport sesji z dziennika aktywności, ręcznych wpisów, zadań, dowodów weryfikacji, operacji na plikach i rewizji repozytorium, porządkując treść w sekcje wykonanych prac, problemów, decyzji, następnych kroków, dowodów i zmian; dodatkowo prezentuje raport w postaci Markdown oraz składa zwięzłe streszczenie z ostatnimi pozycjami. Moduł przetwarza dane w pamięci i nie wywołuje efektów ubocznych.
 // Dependencies:     typ operacji z modułu bezpieczeństwa, funkcje wspólne oraz typy i procedury klasyfikacji zadań, magazynu wpisów i dziennika aktywności.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { OperationRecord } from "../safety/index.ts";

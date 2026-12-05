@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje narzędzie AgentStop, które zatrzymuje wskazanego agenta w tle przez zapis znacznika zatrzymania, krótko oczekuje na zakończenie procesu, a po upływie czasu łaski wysyła sygnał zakończenia; agent już w stanie końcowym z martwym procesem zwracany jest bez zmian.
 // Dependencies:     moduł korzysta z opisu agenta, funkcji pomocniczych i bramki uprawnień podsystemu, z procedury zatrzymania procesu oraz z magazynu stanu i widoków agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolContext, ToolResult } from "../tool.ts";

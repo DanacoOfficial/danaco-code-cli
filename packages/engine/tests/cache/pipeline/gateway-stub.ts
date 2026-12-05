@@ -6,7 +6,7 @@
 // Responsibility:   Zaślepka bramy dla testów potoku cache: lokalny serwer HTTP rejestruje każde żądanie sesji (nagłówki, `system`, `messages`, `tools`, znaczniki `cache_control`) i odpowiada według scenariusza strumieniem SSE z polem `usage` albo błędem HTTP, na przykład 400 dotyczącym `cache_control`. Emulator cache liczy `usage` z oznaczonych prefiksów żądań, jak API.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

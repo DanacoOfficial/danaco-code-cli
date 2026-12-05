@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje model widoku agentów pracujących w tle, prezentujący stan, koszt oraz możliwość ponowienia poszczególnych agentów. Udostępnia karty z akcją ponowienia dla agentów w stanie końcowym, przekształcenie opisu agenta na wiersz widoku oraz odczyt znacznika ponowienia z konfiguracji zmiennych środowiska. Tryb zwięzły ogranicza zestaw prezentowanych pól.
 // Dependencies:     konstruktory węzłów z modułu `builders`, typy modelu widoku z modułu `view-model` oraz typ wiersza widoku agentów z sektora narzędzi agentowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { cards, viewModel, withId } from "./builders.ts";

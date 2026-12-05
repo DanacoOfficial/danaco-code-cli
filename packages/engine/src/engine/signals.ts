@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy sygnałów emitowanych przez pętlę agenta oraz magistralę subskrypcji, która rozsyła te sygnały do innych modułów Code CLI w ramach jednej sesji.
 // Dependencies:     moduł korzysta z typów LoopEnd, ToolCall i ToolOutcome modułu loop.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { LoopEnd, ToolCall, ToolOutcome } from "./loop.ts";

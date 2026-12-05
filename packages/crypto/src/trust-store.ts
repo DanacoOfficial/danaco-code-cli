@@ -6,7 +6,7 @@
 // Responsibility:   Moduł gromadzi zaufane klucze publiczne pochodzące z konfiguracji. Źródłem są wpisy podane bezpośrednio w zmiennej DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS oraz pliki kluczy z katalogu wskazanego zmienną DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS_DIR. Moduł klasyfikuje materiał klucza według schematu podpisu i wyznacza jego identyfikator, a operacje plikowe są zależnościami wstrzykiwanymi, co ułatwia kontrolę w testach.
 // Dependencies:     moduł node:crypto (createHash), node:fs/promises (readFile, readdir), node:path (join) oraz wyznaczanie odcisku klucza z modułu ed25519.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

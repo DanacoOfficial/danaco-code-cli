@@ -6,7 +6,7 @@
 // Responsibility:   moduł przygotowuje środowisko wykonania polecenia programu i obsługuje jego cykl życia. Zakłada katalog roboczy z katalogami wejścia i wyjścia, wykonuje polecenie w osobnej grupie procesów z egzekwowaniem limitów, przenosi wyniki do katalogu docelowego, usuwa katalog roboczy, przenosi poprzednią zawartość do kosza sesji oraz udostępnia wykaz plików wynikowych i tekst strumieni wyjścia.
 // Dependencies:     typy i błędy narzędzia z sektora współdzielonego, kontrola zmian odwracalnych, budowa limitów oraz cytowanie argumentów, a także standardowe funkcje systemu plików i informacji o maszynie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, cpSync, lstatSync, mkdirSync, openSync, readSync, readdirSync, renameSync, rmSync, rmdirSync, symlinkSync } from "node:fs";

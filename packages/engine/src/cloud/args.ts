@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje argumenty wiersza poleceń dotyczące Danaco Environments: flagi `--cloud [opis|identyfikator]`, `--environment <identyfikator>` i `--teleport [sesja]` oraz opcje podpolecenia `runner`. Moduł usuwa flagi chmurowe z listy argumentów, aby pozostałe parsery Code CLI nie traktowały ich wartości jako treści wiadomości.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Interfejs opisuje flagi Danaco Environments odczytane z wiersza poleceń. */

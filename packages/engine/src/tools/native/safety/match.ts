@@ -6,7 +6,7 @@
 // Responsibility:   moduł odnajduje fragment w treści pliku w kolejnych trybach tolerancji, od dopasowania dokładnego po zgodność z pominięciem białych znaków, dostosowuje treść zastępującą oraz blok zastępujący do końców wierszy i wcięcia otoczenia, a następnie wykonuje zamianę tolerancyjną.
 // Dependencies:     moduł korzysta z typu błędu narzędzia rdzenia oraz z prymitywów modułu text.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

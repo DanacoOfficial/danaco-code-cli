@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje klasyfikator bezpieczeństwa narzędzia, obejmujący kontrakt klasyfikatora, wariant wyłączony, ustawienia odczytywane z grupy PERMISSION oraz wariant wywołujący model przez port z limitem czasu; błąd, przerwanie i brak werdyktu nie są traktowane jako zgoda.
 // Dependencies:     moduł korzysta z funkcji readGroup modułu config, z funkcji err i typu Result sektora współdzielonego, z funkcji budujących żądanie i interpretujących werdykt modułu classifier-prompt, z grupy PERMISSION oraz z typów klasyfikatora modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readGroup } from "@danaco-code-cli/config/index.ts";

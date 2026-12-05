@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi tury agentów w tle: kolejkuje tury jednego agenta, uruchamia proces Code CLI, śledzi kroki, koszt i budżet, zatrzymuje tury na żądanie oraz rozstrzyga ich stan końcowy i zapisuje wynik.
 // Dependencies:     klasa błędu i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `report`, `settings` i `store`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

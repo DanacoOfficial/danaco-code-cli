@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa migawkę wiadomości ze zdarzeń strumienia zgodnie z regułami protokołu, obejmującymi kolejność zdarzeń, stosowanie delt bloków oraz kopiowanie zużycia, a następnie udostępnia emiter zdarzeń pochodnych wraz z finalną wiadomością i tekstem.
 // Dependencies:     sektor współdzielony (sygnał), typy wiadomości, scalanie zużycia z sektora pamięci podręcznej, typy zdarzeń strumienia, parser częściowego JSON oraz hierarchia błędów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, createSignal } from "@danaco-code-cli/shared/index.ts";

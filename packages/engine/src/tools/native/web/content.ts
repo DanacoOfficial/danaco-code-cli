@@ -6,7 +6,7 @@
 // Responsibility:   moduł wybiera treść główną dokumentu z drzewa HTML, usuwa elementy szablonowe oraz ukryte i schodzi do bloku o największym udziale tekstu właściwego względem tekstu zawartego w odnośnikach.
 // Dependencies:     moduł `html` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { HEADINGS, INLINE_TAGS } from "./html.ts";

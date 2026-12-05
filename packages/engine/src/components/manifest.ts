@@ -6,7 +6,7 @@
 // Responsibility:   opisuje manifest komponentów Code CLI, czyli wykaz bibliotek natywnych, narzędzi i plików danych wymaganych do pełnego działania produktu, wraz z rozmiarem i sumą SHA-256 każdego pliku. Komponent jest dostarczany w jeden z dwóch sposobów: osadzony w pliku wykonywalnym albo pobierany w paczkach z punktu dystrybucji. Moduł waliduje strukturę manifestu, wybiera pliki przypisane do jednego celu i wyznacza jednostki paczek, czyli zbiory plików, które punkt dystrybucji udostępnia jako jedno archiwum.
 // Dependencies:     components/target.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { isAbsolute, normalize } from "node:path";

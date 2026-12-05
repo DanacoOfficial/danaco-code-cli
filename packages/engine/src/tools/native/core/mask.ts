@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykrywa i maskuje dane poufne w tekście oraz w strukturach danych, zastępując je znacznikiem opisującym rozpoznany rodzaj. Rozpoznaje klucze prywatne, nagłówki autoryzacji, tokeny dostawców, poświadczenia w adresach URL, hasła w poleceniach oraz pary nazwa-wartość i wiersze plików środowiska o nazwach wskazujących poświadczenie.
 // Dependencies:     ustawienia rdzenia z modułu ustawień, z których moduł korzysta wyłącznie z progów długości wartości maskowanej.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CoreSettings } from "./settings.ts";

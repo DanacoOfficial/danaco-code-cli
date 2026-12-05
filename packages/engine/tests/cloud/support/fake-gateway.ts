@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Tymczasowa lokalna usługa zgodna z zapisaną umową ścieżek bramy danaco-code. Usługa trzyma stan w pamięci i obsługuje środowiska, sesje, programy wykonawcze oraz kanały urządzeń, dzięki czemu testy sprawdzają Code CLI bez prawdziwej bramy. Każde żądanie wymaga nagłówka Authorization z tokenem testowym.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Ten interfejs opisuje środowisko przechowywane przez usługę. */

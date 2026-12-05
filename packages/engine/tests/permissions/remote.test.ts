@@ -6,7 +6,7 @@
 // Responsibility:   Testy klasyfikacji wykonania zdalnego: działania narzędzi na celu SSH są działaniami sieciowymi z hostem celu, a zapytanie klasyfikatora bezpieczeństwa opisuje cel zdalny i zasady oceny działań na nim.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

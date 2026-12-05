@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr sesji maszyn uruchomionych w ramach sesji Code CLI, wyznacza formę sesji, ustala formę wywołania na podstawie pola wejścia, rejestru i wartości domyślnej, bada dostępność form oraz składa wyniki dotyczące dostępności i odmowy wykonania.
 // Dependencies:     moduł korzysta z typów schematu i kontekstu oraz wyniku rdzenia narzędzi, ze zbioru form i funkcji rozpoznawania oraz zmiany formy, z odczytu pól wejścia, z typów wywołania, ze zbioru pul oraz typu puli, z typu ustawień oraz z nazwy obszaru sesji i klucza stanu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje odczyt plików nietekstowych oraz strukturalnych na potrzeby narzędzia odczytu: rozpoznaje rodzaj pliku z rozszerzenia, wyznacza wymiary obrazów, przygotowuje podgląd obrazu, czyta tekst i obrazy stron dokumentów PDF, przedstawia komórki notebooka oraz wartości JSON wskazane ścieżką. Dostarcza także wspólną strukturę wyniku pojedynczego celu odczytu.
 // Dependencies:     moduły `node:fs` i `node:path`, klasa błędu i typ kontekstu z sektora rdzenia narzędzi, funkcja skrótu z programu bezpieczeństwa oraz moduły `common`, `loader`, `lines` i `settings` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, openSync, readSync, closeSync, readFileSync } from "node:fs";

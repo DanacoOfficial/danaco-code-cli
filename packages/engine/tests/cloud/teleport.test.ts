@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy przeniesienia sesji z chmury Danaco na urządzenie: migawka sesji z bramy jest zapisywana jako sesja lokalna do wznowienia, sesję można wskazać identyfikatorem albo wybrać z listy, a polecenie „/teleport” zwraca efekt wznowienia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

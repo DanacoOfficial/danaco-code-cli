@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia narzędzia modelu obejmujące wyszukiwanie serwerów w rejestrze, wykaz konektorów, propozycje konektorów dopasowane do opisu zadania, wymuszone odświeżenie listy narzędzi oraz oczekiwanie na ustalenie się połączeń. Dane dostarcza środowisko uruchomieniowe przekazane jako zależność, dzięki czemu narzędzia nie zależą bezpośrednio od żadnego serwera.
 // Dependencies:     moduł korzysta z funkcji markdown i viewModel modułu view, z typu Result modułu shared oraz z typów schematu, definicji i wyniku narzędzia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { markdown, viewModel } from "../view/index.ts";

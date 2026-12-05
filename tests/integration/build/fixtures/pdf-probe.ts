@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Program sondujący odczyt PDF: otwiera minimalny dokument modułem odczytu PDF i wypisuje wynik albo kod błędu w formacie JSON. Służy testom budowy do sprawdzenia, że wątek roboczy PDF uruchamia się zarówno ze źródeł, jak i ze skompilowanego pliku wykonywalnego.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "@danaco-code-cli/engine/tools/native/core/index.ts";

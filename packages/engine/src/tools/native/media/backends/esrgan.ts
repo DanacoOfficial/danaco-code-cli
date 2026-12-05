@@ -6,7 +6,7 @@
 // Responsibility:   moduł powiększa obraz czterokrotnie siecią neuronową Real-ESRGAN (model realesr-general-x4v3) uruchamianą w ONNX Runtime. Obraz jest przetwarzany w kafelkach z zakładką, co ogranicza zużycie pamięci i usuwa szwy na granicach kafelków.
 // Dependencies:     moduł `backends/onnx-runtime` oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createOnnxSession, floatTensor } from "./onnx-runtime.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł koduje obraz rastrowy jako plik PNG w odcieniach szarości, który stanowi wejście rozpoznawania tekstu; przeliczanie wierszy i sumy kontrolnej w wątku głównym jest dzielone na odcinki, a kompresja przebiega poza wątkiem głównym.
 // Dependencies:     typ `Bitmap` z definicji backendów, klasa `Slice` z modułu walidacji, funkcja `deflate` z modułu `node:zlib` oraz funkcja skrótu `Bun.hash.crc32` ze środowiska wykonawczego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { deflate } from "node:zlib";

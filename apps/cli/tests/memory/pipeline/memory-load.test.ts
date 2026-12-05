@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku wczytania pamięci (kryteria odbioru oznaczone w nazwach testów): sesja Code CLI wysyła żądania do zaślepki bramy, a test sprawdza instrukcje w prompcie systemowym, przeładowanie po zmianie pliku i katalogu, pliki zagnieżdżone w wynikach narzędzi, limity treści, segmenty, indeks pamięci automatycznej, zdarzenia dziennika, hooki oraz polecenie /memory w terminalu i w usłudze.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

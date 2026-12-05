@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kształt decyzji bramki uprawnień wraz z zachowaniem (zezwolenie, pytanie, odmowa oraz przepuszczenie), powodem decyzji, propozycjami i aktualizacjami uprawnień, a także udostępnia konstruktory tworzące poszczególne rodzaje decyzji i powodów.
 // Dependencies:     moduł korzysta z typu trybu uprawnień modułu modes oraz z typów reguły, propozycji i aktualizacji uprawnień modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { PermissionMode } from "./modes.ts";

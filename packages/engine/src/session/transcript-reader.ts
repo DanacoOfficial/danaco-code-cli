@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje plik transkryptu sesji i odtwarza z niego stan rozmowy. Moduł wyznacza liść łańcucha, składa łańcuch wpisów po odniesieniach nadrzędnych z rodzicem zastępczym dla wpisów osieroconych, wyznacza linię wpisów sięgającą poprzez granice kompakcji, buduje wiadomości i rekordy tur oraz odczytuje metadane sesji. Moduł udostępnia także wyznaczenie liścia wznowienia uciętego do wskazanego wpisu wraz z kontrolą odcinanego zakresu jednej tury.
 // Dependencies:     funkcja odczytu pliku ze standardowej biblioteki środowiska uruchomieniowego, typ błędu dziedziny z sektora współdzielonego, konwersja wiadomości z pętli rozmowy, typy wiadomości i rekordu tury oraz narzędzia i typy wpisów z modułów sektora session.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

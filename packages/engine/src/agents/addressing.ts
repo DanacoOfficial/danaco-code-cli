@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje adresowanie wiadomości między agentami: zamienia adres podany jako nazwa, agent lub sesja na cel dostarczenia, ustala dostępność transkryptu i rozmowy oraz wyprowadza wynik wysłania wraz z powodem niepowodzenia.
 // Dependencies:     typ AgentId z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AgentId } from "./types.ts";

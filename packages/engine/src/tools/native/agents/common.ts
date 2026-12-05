@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi zależności i funkcje współdzielone narzędzi programu agents: składanie zależności wywołania, kontrolę zgody, rozpoznawanie wskazanych agentów, wspólne definicje schematu wejścia, rzutowanie wpisu na widok oraz budowę wyniku tury.
 // Dependencies:     klasa błędu i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `report`, `review/handback`, `settings`, `store` i `turn`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

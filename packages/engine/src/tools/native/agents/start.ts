@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentStart, które uruchamia agenta w tle: waliduje wejście z zastosowaniem wartości ról, sprawdza limity sesji i rozłączność zakresów zapisu, rezerwuje numer i miejsce pracy oraz ustawia pierwszą turę agenta.
 // Dependencies:     funkcje systemowe identyfikatora i ścieżek, klasa błędu, funkcja `defineTool` i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `common`, `report`, `review/handback`, `settings`, `store`, `turn` i `workspace`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

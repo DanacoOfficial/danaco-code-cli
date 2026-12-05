@@ -6,7 +6,7 @@
 // Responsibility:   moduł wybiera poświadczenie, którym Code CLI uwierzytelnia się wobec interfejsu danaco-code. Ten sam token służy do żądań modeli, programów Danaco, przekazywania plików i pobierania komponentów. Źródła w kolejności pierwszeństwa: zmienna DANACO_CODE_CLI_ACCESS_KEY, plik wskazany zmienną DANACO_CODE_CLI_ACCESS_KEY_FILE, klucz dostępu zapisany w magazynie poświadczeń oraz logowanie urządzenia zapisane w magazynie. Token logowania jest odnawiany przed wygaśnięciem, a odnowienie jest wykonywane przez jedno żądanie nawet przy wielu równoległych odczytach.
 // Dependencies:     magazyn poświadczeń, klient logowania urządzenia, katalogi użytkownika, zegar systemowy i klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

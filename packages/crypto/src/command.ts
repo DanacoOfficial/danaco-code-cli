@@ -6,7 +6,7 @@
 // Responsibility:   Moduł definiuje kontrakt wykonawcy poleceń zewnętrznych oraz jego domyślną implementację. Wprowadzenie wykonawcy jako zależności wstrzykiwanej pozwala modułom weryfikacji pozostać niezależnymi od sposobu uruchamiania procesów i umożliwia podstawienie implementacji kontrolowanej w testach.
 // Dependencies:     wykonawca procesów środowiska uruchomieniowego (Bun.spawn) oraz wbudowane klasy Response, TextEncoder i AbortSignal.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

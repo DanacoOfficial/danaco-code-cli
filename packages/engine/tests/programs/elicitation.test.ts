@@ -6,7 +6,7 @@
 // Responsibility:   Testy elicitation MCP: walidacja parametrów, przejście przez zgodę operatora, normalizacja odpowiedzi i odporność na awarię kanału oraz na przerwanie; serwer nie uzyskuje dostępu do użytkownika bez zgody.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, it } from "bun:test";

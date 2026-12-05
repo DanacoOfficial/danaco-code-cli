@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje modele widoku dla zdarzeń doręczenia narzędzi natywnych. Obejmuje potwierdzenie przyjęcia wywołania, zadanie w toku, wskazanie czasu pracy, wynik zadania, alarm przed zapisem, plan dwukrokowy, różnice treści, tablicę zadań oraz stan maszyn. Węzły powstają z pól zdarzenia doręczenia oraz z pola danych wyniku; identyfikator węzła korzenia odpowiada identyfikatorowi zadania `work-N`.
 // Dependencies:     konstruktory węzłów z modułu `builders`, typy modelu widoku z modułu `view-model` oraz typy zdarzeń doręczenia z sektora narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { diff, keyValue, progress, table, viewModel } from "./builders.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechowuje stan kolejki promptów w katalogu sesji: odczytuje ustawienia ze zmiennych środowiskowych, zapisuje stan atomowo pod pieczęcią Operatora, udostępnia blokadę między procesami oraz zapisuje pełną treść wydanych pozycji.
 // Dependencies:     moduł rdzenia narzędzi (sesja, zegar, plik zapieczętowany) oraz moduł modelu kolejki.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";

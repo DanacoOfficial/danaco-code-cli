@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje polecenia opisu obrazu oraz rozpoznania typu i parametrów pliku; odczytuje wymiary i metadane obrazu, przekazuje obraz modelowi sesji w celu opisu oraz składa wynik tekstowy wraz z danymi strukturalnymi i oznaczeniem uszkodzenia pliku.
 // Dependencies:     klasa błędu i typy z sektora rdzenia, moduły `common`, `read-ocr`, `read-media`, `sniff`, `validate`, `settings`, port modelu sesji oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

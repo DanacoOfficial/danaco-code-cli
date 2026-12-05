@@ -6,7 +6,7 @@
 // Responsibility:   moduł pełni funkcję punktu agregującego sektora auth i reeksportuje publiczne symbole modułów składowych: logowania urządzenia, magazynu poświadczeń, wyboru poświadczenia użytkownika Danaco oraz poleceń login, logout, status i access-key.
 // Dependencies:     moduły składowe sektora auth wymienione w instrukcjach reeksportu poniżej.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./access-key-command.ts";

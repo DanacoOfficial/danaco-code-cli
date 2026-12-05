@@ -6,7 +6,7 @@
 // Responsibility:   moduł pełni funkcję punktu wejścia programu Danaco Terminal i ponownie eksportuje definicje narzędzi Bash oraz PowerShell, a także publiczne funkcje przeglądu poleceń, obsługi sesji terminala i odczytu ustawień, aby pozostałe części produktu korzystały z jednego spójnego interfejsu.
 // Dependencies:     typ ToolDefinition z modułu wspólnego narzędzi natywnych oraz moduły bash, powershell, guard, session i settings programu Danaco Terminal.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł przetwarza wyjście polecenia wiersz po wierszu w stałej pamięci, czyszcząc sekwencje terminala, zwijając powtórzenia i utrzymując widoki początku, końca, błędów oraz trafień filtra, a następnie składa treść wyniku w wybranym trybie w granicach budżetu znaków.
 // Dependencies:     brak zależności zewnętrznych poza środowiskiem wykonawczym.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Nazwa strumienia wyjścia polecenia: standardowe wyjście albo standardowe wyjście błędów. */

@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozwiązuje ścieżkę pliku z poszanowaniem kontroli dostępu, wczytuje treść pliku tekstowego z pamięci podręcznej sesji albo z dysku z przestrzeganiem limitów rozmiaru oraz wyznacza elementy strukturalne pliku. Dekodowanie treści odrzuca dane niebędące tekstem w kodowaniu UTF-8.
 // Dependencies:     moduł `node:fs`, klasa błędu i typ kontekstu z sektora rdzenia narzędzi, funkcje przetwarzania tekstu z programu bezpieczeństwa oraz moduły `common`, `settings` i `state` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, statSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł łączy sesję Code CLI z narzędziami natywnymi, podpinając sesję narzędzi, przekazując zdarzenia doręczeń do skrzynki, dostosowując i oceniając wyniki prac w tle oraz wydając pozycje kolejki Operatora po turach zakończonych raportem.
 // Dependencies:     moduł korzysta z modułu shared, warstwy wiązań i kontraktu narzędzi, rdzenia narzędzi natywnych, narzędzia prompt-query oraz typów modułów deliveries i turns.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";

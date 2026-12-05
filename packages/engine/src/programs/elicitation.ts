@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje żądanie serwera o dane od użytkownika (metoda `elicitation/create`), wymagając zgody operatora przed udostępnieniem użytkownika; bez zgody serwer nie uzyskuje dostępu do użytkownika, a odpowiedź użytkownika albo odmowa jest zwracana do serwera w znormalizowanej postaci.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z typów protokołu połączenia oraz z typów elicitacji i zgody na żądania serwera modelu połączenia z programem.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

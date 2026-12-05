@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyjaśnia unieważnienie bufora przez porównanie poprzedniej i bieżącej sekwencji bloków: wskazuje pierwszy zmieniony blok, klasyfikuje rodzaj zmiany oraz wyznacza liczbę tokenów stabilnego prefiksu i tokenów utraconych.
 // Dependencies:     typ `Block` z modułu opisu bloku.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Block } from "./block.ts";

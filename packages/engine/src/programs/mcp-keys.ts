@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupy zmiennych środowiskowych PROGRAMS i PROGRAMS_OAUTH oraz udostępnia funkcje ich odczytu do znormalizowanych struktur ustawień. Grupa PROGRAMS obejmuje górny limit liczby tokenów wyniku, nazwę pliku konfiguracyjnego projektu, przełączniki i listy serwerów projektu, listy serwerów dozwolonych i zabronionych, ścieżkę magazynu zatwierdzeń, listę serwerów wbudowanych, opcjonalny adres serwera pośredniczącego, adres i rodzaj transportu wbudowanego serwera programów Danaco oraz listę skutków ubocznych dopuszczonych w trybie serwera MCP (domyślnie wyłącznie odczyt); grupa PROGRAMS_OAUTH obejmuje port wywołania zwrotnego, adres metadanych klienta, sekret klienta oraz ścieżkę magazynu tokenów.
 // Dependencies:     moduł korzysta z funkcji defineGroup i readGroup oraz z typów EnvSource i Values modułu config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

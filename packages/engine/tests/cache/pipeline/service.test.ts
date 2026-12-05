@@ -6,7 +6,7 @@
 // Responsibility:   Test potoku cache w trybie usługi: wiersz wyniku (`usage`, `modelUsage`, `total_cost_usd`) liczy zapis cache z tej samej normalizacji co dziennik, także gdy odpowiedź podaje go wyłącznie w koszykach TTL, a źródło zapytania wątku głównego w łańcuchu TTL to `sdk`.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

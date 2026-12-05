@@ -6,7 +6,7 @@
 // Responsibility:   moduł jest jedynym miejscem, w którym Code CLI poznaje adres zewnętrzny produktu. Adres bazowy interfejsu danaco-code jest wartością produktu zapisaną w stałej PRODUCT_API_URL; zmienna środowiska DANACO_CODE_CLI_CODE_API_URL nadpisuje tę wartość wyłącznie dla administratora i testów. Wszystkie ścieżki usług (logowanie, modele, programy Danaco, pliki, komponenty) powstają z adresu bazowego według umowy interfejsu. Gdy wartość produktu jest pusta, a zmienna nie jest ustawiona, moduł zgłasza stan „do dokończenia”.
 // Dependencies:     typ źródła zmiennych środowiska i klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/env.ts";

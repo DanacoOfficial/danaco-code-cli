@@ -6,7 +6,7 @@
 // Responsibility:   moduł zarządza katalogiem zasobów modeli wykorzystywanych przez narzędzia mediów; wczytuje wykaz zasobów, wyznacza ścieżki plików oraz weryfikuje ich obecność, rozmiar i skrót SHA-256 przed pierwszym użyciem danej funkcji.
 // Dependencies:     klasa błędu ToolError z sektora rdzenia oraz moduły standardowe node:crypto, node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

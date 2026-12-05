@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie zarządzania gałęziami i drzewami roboczymi repozytorium: wykaz ze śledzeniem, tworzenie, przełączanie, zmianę nazwy, usuwanie w dwóch krokach z kopią odwołania, dodawanie i wykaz drzew roboczych oraz obsługę kosza odwołań.
 // Dependencies:     operacja `existsSync` z modułu `node:fs`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `common`, `checkpoint`, `refs`, `runner` i `status` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync } from "node:fs";

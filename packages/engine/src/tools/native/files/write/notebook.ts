@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie odczytu i edycji notebooków Jupyter w formacie nbformat 4. Obsługuje odczyt zarysu i pełnej treści komórek, zmianę źródła, zamianę tekstu w źródłach, wstawianie, usuwanie, przenoszenie, kopiowanie, czyszczenie wyjść, porządkowanie oraz eksport, z kontrolą składni komórek kodu i trybem dwuetapowym dla zmian zbiorczych.
 // Dependencies:     moduł `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia narzędzi, funkcje bezpieczeństwa i analizy zmian z programu bezpieczeństwa oraz moduły `common`, `notebook-model` i `pycheck` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykrywa w wierszu poleceń polecenia oczekujące na zdarzenie zewnętrzne oraz polecenia o nazwie programu nieustalonej statycznie, a następnie odrzuca je z odpowiednim kodem błędu. Rozpoznaje wstrzymania, pętle odpytujące, odczyty blokujące, nasłuch i połączenia bez limitu czasu, w tym w kodzie osadzonym i w wyrażeniach dialektu PowerShell.
 // Dependencies:     klasa błędu narzędzia z modułu kontraktu, typy i analiza wiersza poleceń z modułów rozbioru składni i analizy wywołań oraz analiza kodu osadzonego z modułu analizy kodu osadzonego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "./contract.ts";

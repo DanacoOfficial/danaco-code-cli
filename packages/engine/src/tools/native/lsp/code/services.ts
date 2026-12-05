@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje nazwy i interfejsy usług, przez które narzędzia warstwy operacji na kodzie korzystają z analizy języka oraz z wykazu plików projektu, a także udostępnia pobranie usługi opcjonalnej, które zwraca wartość pustą zamiast błędu, gdy usługa nie jest zarejestrowana.
 // Dependencies:     typ błędu narzędzia oraz typ kontekstu z sektora rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../../core/index.ts";

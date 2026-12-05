@@ -6,7 +6,7 @@
 // Responsibility:   moduł dostarcza wyposażenie testowe narzędzi natywnych: kanał doręczeń działający w pamięci, deterministyczny zegar sterowany ręcznie oraz funkcję składającą wykonawcę z rejestrem podanych narzędzi i tymczasowym katalogiem sesji. Wyposażenie umożliwia obserwację doręczeń i kontrolowany upływ czasu bez odwołań do zasobów trwałych.
 // Dependencies:     moduły środowiska uruchomieniowego `node:fs`, `node:os` i `node:path`, kontrakt zegara, definicja i kanał doręczeń z modułów kontraktu i doręczeń, wykonawca, rejestr narzędzi oraz funkcja zwolnienia pieczęci.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł przeszukuje drzewo projektu na potrzeby profilu. Wyznacza wykaz plików z interfejsu plików projektu, z repozytorium git albo z przejścia po katalogach, wylicza udziały języków, wskazuje moduły i instrukcje projektu, ustala ogniska zmian z historii git albo z czasu modyfikacji oraz odczytuje bieżącą rewizję i zmiany niezatwierdzone.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, typ kontekstu z sektora rdzenia oraz nazwa i typ usługi plików projektu z modułu services warstwy operacji na kodzie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { lstatSync, readFileSync, readdirSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje operacje na kolejce promptów jednej sesji: odczyt, dodawanie, zmianę kolejności, edycję, usuwanie, pomijanie, ponowne wstawianie, czyszczenie oraz wstrzymywanie wydawania. Każda zmiana jest wykonywana jako transakcja pod blokadą.
 // Dependencies:     moduł rdzenia narzędzi (sesja, zegar), moduł modelu kolejki oraz moduł magazynu stanu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { SessionStore, systemClock } from "../core/index.ts";

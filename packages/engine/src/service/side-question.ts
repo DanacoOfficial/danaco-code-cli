@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje pytanie poboczne rozstrzygane w osobnym rozwidleniu sesji, aby nie naruszać głównej rozmowy. Przygotowuje argumenty wywołania rozwidlenia, wydobywa tekst odpowiedzi z jego wyniku oraz obsługuje żądanie sterujące `side_question`.
 // Dependencies:     typ `ControlResult` z modułu sterowania sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ControlResult } from "./control.ts";

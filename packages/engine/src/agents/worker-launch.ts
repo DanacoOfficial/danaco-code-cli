@@ -6,7 +6,7 @@
 // Responsibility:   moduł uruchamia i ponownie uruchamia proces roboczy. Buduje argumenty uruchomienia, przygotowuje zlecenie do zapisu w rejestrze, rozpoznaje błędy uruchomienia oraz rozstrzyga, czy po awarii proces ma wystartować ponownie. Komunikaty trafiają do strumienia pseudoterminala.
 // Dependencies:     stałe i oceny stanu z modułu agents/job-state; stałe konfliktu wznowienia z modułu agents/daemon-protocol; ocena pracy w toku z modułu agents/worker-phase.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { SESSION_CRON, isSettled, outcomeOf } from "./job-state.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi wspólne funkcje narzędzi mediów: rozwiązywanie interfejsów podłączanych przez integratora, wybór backendów przetwarzania, walidację i rozpoznanie pliku wejściowego, zapis i odczyt plików obszaru roboczego sesji oraz formatowanie czasu i liczb.
 // Dependencies:     typy i klasa błędu z sektora rdzenia, magazyn zasobów, rejestr backendów, moduł ustawień, rozpoznawanie typu pliku oraz moduły standardowe `node:fs` i `node:path`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, readFileSync, statSync, writeFileSync, existsSync, openSync, readSync, closeSync } from "node:fs";

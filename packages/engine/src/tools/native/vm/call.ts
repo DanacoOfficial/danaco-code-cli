@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje strukturę wywołania narzędzia puli, dostarcza odczyt pól wejścia z walidacją, wyznacza ścieżki hosta po kontroli strażnicy, ustala sesję maszyny i profil sandboxa, buduje żądanie niezależne od formy oraz przekazuje je backendowi wybranej formy.
 // Dependencies:     moduł korzysta z typu ToolError i ToolContext rdzenia narzędzi oraz z typów backendów, wyboru formy, nazw pul, żądań i ustawień tego pakietu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

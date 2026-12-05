@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje wykaz startowy narzędzi z opisami krótkimi oraz ładuje pełne definicje narzędzi z plików pluginów: schemat wejścia i dokument skilla. Rozbiera dokument skilla na nagłówek, tytuł i sekcje, wydziela część zasadniczą skilla, składa opis zastępczy z definicji w kodzie oraz porównuje rozmiar wykazu startowego z sumą pełnych definicji.
 // Dependencies:     moduły środowiska uruchomieniowego `node:fs` i `node:path`, klasa błędu i typy schematu z modułu kontraktu, przynależność do rodziny z modułu nazewnictwa, przekształcenia schematu z modułu rejestru oraz wartości domyślne ustawień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync } from "node:fs";

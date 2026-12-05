@@ -6,7 +6,7 @@
 <!-- Responsibility:   Dokumentuje wspólne repozytorium Danaco Code CLI: silnik SDK/CLI, aplikację CLI, aplikację desktop i kontrakt połączenia desktopu z silnikiem. -->
 <!-- Dependencies:     brak -->
 <!-- Author:           Danaco Official -->
-<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- Version:          1.1.0 -->
 <!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
 
 <p align="center">

@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje błędy odpowiedzi o statusie 400 oraz 413 związane ze znacznikami bufora i utrzymuje stan degradacji znaczników: trwałe zdjęcie znacznika z ogona konfiguracji systemowej oraz odmowę bety zasięgu. Stan jest utrwalany w dzienniku sesji i odtwarzany po wznowieniu.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych ani wewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

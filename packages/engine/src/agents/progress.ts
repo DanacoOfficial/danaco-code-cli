@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi podsumowania postępu agenta i historię tur: zapisuje krótkie podsumowania po turach, przycina historię do limitu oraz udostępnia migawkę dla warstwy widoku i wyniku odczytu postępu agenta.
 // Dependencies:     odczyt konfiguracji definicji agentów z modułu agents/definitions; typ EnvSource z modułu config; typ podsumowania postępu z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readAgentDefinitionsConfig } from "./definitions.ts";

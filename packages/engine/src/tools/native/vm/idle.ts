@@ -6,7 +6,7 @@
 // Responsibility:   moduł oblicza czas pozostały do zatrzymania, planuje i odwołuje zadanie odroczone zatrzymania, oznacza początek i koniec operacji na maszynie, zatrzymuje sesje po upływie limitu wraz z pobraniem wskazanych ścieżek oraz prowadzi tor zapasowy dla sesji bez zaplanowanego zadania.
 // Dependencies:     moduł korzysta z funkcji formatDuration i typu ToolError oraz ToolResult rdzenia narzędzi, z rozsyłania wywołań i odczytu pól wejścia, z wyboru i zwolnienia formy sesji, z nazewnictwa narzędzi, z funkcji skrótu, z operacji na stanie maszyn oraz z pobierania ścieżek modułu transfer.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { formatDuration, ToolError } from "../core/index.ts";

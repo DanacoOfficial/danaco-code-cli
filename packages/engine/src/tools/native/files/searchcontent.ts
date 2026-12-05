@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie przeszukiwania treści plików wyrażeniem regularnym. Przygotowuje żądanie wyszukiwania, przetwarza trafienia (ograniczenie do stref składni, dopisanie obejmującego elementu, porządkowanie według trafności), składa wynik w trybach wykazu plików, liczników i treści, a dla dużej liczby trafień tworzy skrót, z poszanowaniem kontroli dostępu i stronicowania.
 // Dependencies:     moduły `node:fs` i `node:path`, funkcje definicji narzędzia i typy z sektora rdzenia narzędzi, funkcje analizy struktury z programu bezpieczeństwa oraz moduły `common`, `lines`, `rg` i `settings` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, statSync } from "node:fs";

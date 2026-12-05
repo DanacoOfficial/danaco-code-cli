@@ -6,7 +6,7 @@
 // Responsibility:   Test przepływu od sesji z celem SSH do decyzji uprawnień: cel z konfiguracji DANACO_REMOTE_*, wykonanie narzędzi przez transport SSH (klient SSH to skrypt wykonujący polecenie lokalnie, bez sieci), prośby narzędzi klasyfikowane jako sieciowe z hostem celu, kontekst klasyfikatora z opisem celu oraz brak klasyfikacji dla sesji lokalnej.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

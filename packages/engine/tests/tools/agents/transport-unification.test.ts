@@ -6,7 +6,7 @@
 // Responsibility:   Test jednej warstwy transportu: podsystem agentów nie zawiera odrębnej warstwy transportu (AgentTransport) i uruchamia agentów zdalnych wyłącznie przez ExecutionTransport z sektora transport.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

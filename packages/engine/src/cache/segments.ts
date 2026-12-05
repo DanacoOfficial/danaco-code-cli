@@ -6,7 +6,7 @@
 // Responsibility:   moduł przypisuje bloki promptu do segmentów trwałości na podstawie ich rodzaju oraz wieku i weryfikuje, czy sekwencja bloków zachowuje nierosnący porządek segmentów wymagany przez mechanizm buforowania prefiksów.
 // Dependencies:     typy `Block`, `BlockKind` oraz `Segment` z modułu opisu bloku.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Block, BlockKind, Segment } from "./block.ts";

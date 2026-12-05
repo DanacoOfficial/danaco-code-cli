@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje agentów obserwatorów, to jest opcjonalny mechanizm, który co określoną liczbę tur uruchamia agenta tylko do odczytu oceniającego pracę rodzica. Mechanizm jest domyślnie wyłączony, a obserwator nie zmienia stanu.
 // Dependencies:     lista narzędzi zakazanych tylko do odczytu z modułu agents/builtins; odczyt konfiguracji definicji agentów z modułu agents/definitions; typ EnvSource z modułu config; typy agentów oraz typ konfiguracji obserwatora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { READ_ONLY_DISALLOWED } from "./builtins.ts";

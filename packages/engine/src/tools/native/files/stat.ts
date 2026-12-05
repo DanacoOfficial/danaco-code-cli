@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie odczytu metadanych wielu ścieżek bez wczytywania ich treści. Wyznacza istnienie, typ, rozmiar, znacznik modyfikacji, prawa dostępu, konto i grupę pliku, skrót sha256, stan w repozytorium kontroli wersji oraz parametry treści (liczba wierszy, kodowanie, znak końca wiersza, liczba symboli), z obsługą wzorców glob oraz porównaniem znanych skrótów.
 // Dependencies:     moduły `node:crypto`, `node:fs`, `node:fs/promises` i `node:path`, funkcje definicji narzędzia i typy z sektora rdzenia narzędzi, funkcje przetwarzania tekstu z programu bezpieczeństwa oraz moduły `common`, `settings` i `walk` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

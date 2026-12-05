@@ -6,7 +6,7 @@
 // Responsibility:   Moduł realizuje weryfikację podpisów rewizji na potrzeby narzędzia GitVerify oraz kontroli polityki przed operacjami git. Przyjmuje listę rewizji albo zakres, rozwija zakres poleceniem rev-list, weryfikuje każdą rewizję przez warstwę kryptografii i składa wynik: raporty rewizji, rozstrzygnięcie polityki (czy operację należy zablokować), wiersze tekstowe oraz dane strukturalne.
 // Dependencies:     weryfikator podpisów rewizji z modułu signature-verification oraz wykonawca poleceń z modułu crypto.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawnCommand } from "@danaco-code-cli/crypto/command.ts";

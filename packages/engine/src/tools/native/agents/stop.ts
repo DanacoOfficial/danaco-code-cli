@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentStop, które zatrzymuje wskazanych agentów: unieważnia wiadomości w kolejce, kończy bieżącą turę, zachowuje sesję agenta do wznowienia oraz podaje stan końcowy i zmiany niezapisane w rewizji wraz z punktem kontrolnym.
 // Dependencies:     funkcje `defineTool` i `killTree` oraz typy rdzenia narzędzi natywnych, a także funkcje i typy modułów `common`, `report`, `store`, `turn` i `workspace`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineTool, killTree } from "../core/index.ts";

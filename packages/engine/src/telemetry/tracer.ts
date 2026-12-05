@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia tracer otwierający i domykający spany z uwzględnieniem próbkowania według współczynnika oraz kolejkujący zakończone spany do eksportu z ograniczeniem długości kolejki. Gdy śledzenie jest wyłączone lub span nie został wylosowany do próbkowania, zwracany jest uchwyt obojętny o zerowym koszcie. Moduł pozwala ponadto zarejestrować gotowy span o znanym kontekście oraz rozstrzygnąć próbkowanie dla całego śladu.
 // Dependencies:     typy atrybutów z modułu rekordu dziennika oraz procedura tworzenia kontekstu spanu i powiązane typy z modułu prymitywów trace.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AttributeValue, Attributes } from "./log.ts";

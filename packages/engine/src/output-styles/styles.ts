@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typ stylu odpowiedzi i jego pochodzenie, dostarcza treści instrukcji stylów wbudowanych wraz z przypomnieniami dołączanymi do tury, komponuje definicje tych stylów oraz buduje rejestr wiążący nazwę stylu z jego definicją. Styl steruje formą i szczegółowością odpowiedzi modelu; styl domyślny jest reprezentowany w rejestrze wartością null i nie dodaje żadnych instrukcji. Instrukcje stylów wbudowanych są redagowane po polsku, w rejestrze formalnym, według wspólnego układu: zdanie określające cel stylu, ponumerowane zasady oraz, gdy styl tego wymaga, opis formatu wypowiedzi.
 // Dependencies:     moduł jest samowystarczalny i nie korzysta z innych modułów produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Pochodzenie definicji stylu: wbudowany, pliki ustawień (user/project/policy) albo plugin. */

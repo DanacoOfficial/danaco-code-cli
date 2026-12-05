@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje i filtruje dziennik urządzenia, skraca ślady stosu do ramek pakietu aplikacji, ogranicza wiersze do chwili ostatniego uruchomienia, uruchamia i instaluje aplikacje wraz z buforem awarii oraz wyodrębnia elementy interfejsu urządzenia.
 // Dependencies:     moduł korzysta z funkcji cleanOutput i typu ToolResult rdzenia narzędzi, ze scalania wyjścia, z odczytu pól wejścia i rozsyłania wywołań, z wykonywania poleceń, z funkcji formatowania wyniku oraz z operacji na stanie maszyn.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { cleanOutput } from "../core/index.ts";

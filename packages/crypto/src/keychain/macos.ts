@@ -6,7 +6,7 @@
 // Responsibility:   Moduł realizuje backend składu poświadczeń dla systemu macOS w oparciu o systemowe narzędzie security, które zarządza hasłami ogólnego przeznaczenia. Listę kont powiązanych z usługą moduł odczytuje ze zrzutu składu poświadczeń.
 // Dependencies:     domyślny wykonawca poleceń oraz kontrakt składu poświadczeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawnCommand } from "../command.ts";

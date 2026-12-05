@@ -6,7 +6,7 @@
 // Responsibility:   udostępnia manifest komponentów zapisany w repozytorium. Skrypt budowy generuje plik manifest.json, a ten moduł importuje go jako dane, dzięki czemu manifest znajduje się w pliku wykonywalnym i nie wymaga odczytu z dysku.
 // Dependencies:     components/manifest oraz plik manifest.json.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { parseComponentManifest } from "./manifest.ts";

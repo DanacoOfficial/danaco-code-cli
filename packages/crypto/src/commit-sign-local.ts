@@ -6,7 +6,7 @@
 // Responsibility:   Podpisuje surową treść rewizji lokalnie programami OpenPGP (gpg) i SSH (ssh-keygen) i wstawia podpis do nagłówka rewizji, aby rewizję utworzoną na celu zdalnym podpisać kluczem dostępnym wyłącznie na hoście lokalnym.
 // Dependencies:     moduły command, commit-sign i errors pakietu crypto.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawnCommand } from "./command.ts";

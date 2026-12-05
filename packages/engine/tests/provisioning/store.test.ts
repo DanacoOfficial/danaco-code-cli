@@ -6,7 +6,7 @@
 // Responsibility:   Testy składu artefaktów: wyznaczenie ścieżki, atomowy zapis przez plik tymczasowy oraz kontrola obecności i integralności składowanego artefaktu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

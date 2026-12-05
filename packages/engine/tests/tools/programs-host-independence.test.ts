@@ -6,7 +6,7 @@
 // Responsibility:   testy sprawdzają, że ustawienia narzędzia programów, katalogu wzorców maszyn wirtualnych i zasobów multimediów nie zakładają serwera Danaco: programy działają zawsze lokalnie (bez ssh i rsync), a katalog programów wynika wyłącznie z jawnej zmiennej `DANACO_CODE_CLI_PROGRAMS_ROOT`; katalog wyników ma neutralną nazwę.
 // Dependencies:     moduł bun:test oraz testowane moduły ustawień narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

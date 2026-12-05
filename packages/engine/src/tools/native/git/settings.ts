@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje ustawienia Operatora programu git ze zmiennych konfiguracji o przedrostku `DANACO_CODE_CLI_TOOLS_GIT_` i udostępnia je jako komplet wartości z wartościami domyślnymi (limity czasu, zakres zapisu oraz limity wykazu i przechwytywania wyniku).
 // Dependencies:     typ `EnvSource` z sektora rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

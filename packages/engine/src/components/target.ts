@@ -6,7 +6,7 @@
 // Responsibility:   wyznacza cel komponentów, czyli parę system i architektura, dla której plik wykonywalny zawiera komponenty. Moduł zna pięć obsługiwanych celów i przekłada na nie cele kompilacji środowiska Bun oraz parę systemu i architektury procesu.
 // Dependencies:     brak; moduł używa wyłącznie wartości przekazanych w argumentach i globalnego obiektu procesu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Lista obsługiwanych celów komponentów w postaci `system-architektura`. */

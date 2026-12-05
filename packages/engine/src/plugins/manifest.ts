@@ -6,7 +6,7 @@
 // Responsibility:   moduł lokalizuje, czyta i waliduje manifest pluginu oraz wyznacza bezwzględne ścieżki jego komponentów. Katalogiem kanonicznym jest katalog manifestu z plikiem plugin.json; moduł przyjmuje także zgodny katalog alternatywny oraz samodzielny plik plugin.json dla zgodności ze źródłami odniesienia. Dostęp do dysku przechodzi przez wstrzykiwany port, dzięki czemu moduł można sprawdzać bez rzeczywistych plików.
 // Dependencies:     moduł korzysta z konstruktorów wyników modułu shared oraz z funkcji środowiska wykonawczego do odczytu systemu plików i pracy ze ścieżkami.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, readdirSync, statSync } from "node:fs";

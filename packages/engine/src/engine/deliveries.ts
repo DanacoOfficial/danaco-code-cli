@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi zdarzenia doręczenia narzędzi działających w tle, utrzymuje ich kolejność, łączy je w jedną wiadomość w granicach limitów, usuwa nadmiar przy przepełnieniu kolejki oraz wybudza odbiorcę po ustalonym opóźnieniu.
 // Dependencies:     moduł korzysta z typu DeliveryEvent rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { DeliveryEvent } from "../tools/native/core/index.ts";

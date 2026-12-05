@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrwala obrazy stanu jądra sesji w podkatalogu obrazów właściwym dla każdej sesji i udostępnia najnowszy kompletny obraz do wznowienia. Obrazy powstają cyklicznie co ustaloną w konfiguracji liczbę tur oraz przy zamknięciu sesji, a przy włączonym trybie przyrostowym obraz bez zmian względem poprzedniego jest pomijany. Moduł wyprowadza także jądro potomne z obrazu rodzica poddanego przepisaniu magazynów. Każdy utrwalony obraz jest odnotowywany w dzienniku sesji.
 // Dependencies:     operacje na ścieżkach ze standardowej biblioteki środowiska uruchomieniowego oraz magazyn treści, konfiguracja rdzenia, magistrala zdarzeń, jądro sesji, operacje na obrazach i stan tożsamości sesji z sektora rdzenia, a także typ przepisania magazynów z modułu typów sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

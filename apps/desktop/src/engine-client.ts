@@ -6,7 +6,7 @@
 // Responsibility:   Klient silnika aplikacji desktop: uruchamia proces silnika, uzgadnia połączenie komunikatami z kontraktu (żądanie initialize, komunikat gotowości, odpowiedź), wysyła i odbiera komunikaty NDJSON oraz zamyka proces.
 // Dependencies:     node:child_process; pakiet protocol (kontrakt contracts/schemas/desktop-engine.schema.json).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawn } from "node:child_process";

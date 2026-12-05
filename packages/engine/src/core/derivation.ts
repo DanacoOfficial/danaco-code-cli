@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje graf derywacji magazynów stanu sesji, wyznacza kolejność topologiczną według zadeklarowanych zależności, wykrywa cykle zależności, przelicza magazyny pochodne po zmianie ich zależności oraz wyjaśnia łańcuchy zależności wskazanego magazynu.
 // Dependencies:     typ `EnvelopedEvent` z modułu zdarzeń, typy magazynu z modułu `store` oraz klasy błędów `CoreError` i `UnknownStore`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvelopedEvent } from "./event.ts";

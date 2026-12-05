@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje i normalizuje konfigurację narzędzi mediów ze zmiennych środowiskowych o wspólnym przedrostku, stosując wartości domyślne oraz granice zakresu; definiuje także nazwę obszaru roboczego oraz nazwy interfejsów podłączanych przez integratora.
 // Dependencies:     typ `EnvSource` z sektora rdzenia oraz funkcja `join` z modułu `node:path`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

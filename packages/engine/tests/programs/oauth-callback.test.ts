@@ -6,7 +6,7 @@
 // Responsibility:   Testy portu wywołania zwrotnego OAuth opartego na serwerze HTTP: kod autoryzacji, niezgodny stan, błąd serwera autoryzacji, brak kodu, limit czasu, przerwanie oraz zajęty port.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł dostarcza porty obsługi narzędzi AskUserQuestion, EnterPlanMode i ExitPlanMode, obejmujące pytania zadawane w terminalu, pytania kierowane do klienta usługi oraz przełączanie trybu planu w stanie uprawnień sesji.
 // Dependencies:     moduł korzysta z typów narzędzi interakcji i planu oraz z typu PermissionRuntime.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AskAnswer, AskHandler, AskQuestion, AskReply } from "../tools/interaction/index.ts";

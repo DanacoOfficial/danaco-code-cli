@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie PowerShell, które wykonuje polecenie powłoki PowerShell w tle na hoście sesji, zachowuje stan sesji między wywołaniami i doręcza wynik po zakończeniu polecenia.
 // Dependencies:     funkcja defineTool z modułu wspólnego narzędzi natywnych, funkcja executeCommand z modułu execute oraz definicja parametrów wspólnych z modułu request.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineTool } from "../core/index.ts";

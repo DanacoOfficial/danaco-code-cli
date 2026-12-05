@@ -6,7 +6,7 @@
 // Responsibility:   Testy zakresu agents-identity: tożsamość i historia tur jądra sesji odtwarzane z `events.jsonl` i z obrazów `$ROOT/<id>/images`, rozwidlenie z wierszem `session.image`, blokada `session.lock` oraz środowisko i odmowa wznowienia procesu Code CLI agenta w tle.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

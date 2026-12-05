@@ -6,7 +6,7 @@
 // Responsibility:   Testy rozbioru poleceń powłoki: polecenia proste, przypisania, przekierowania, grupy i podstawienia oraz wejścia wrogie, które mają ukryć polecenie albo udawać rozbiór pełny.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

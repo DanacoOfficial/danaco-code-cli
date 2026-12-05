@@ -6,7 +6,7 @@
 // Responsibility:   moduł wybiera fragmenty treści: sekcję wyznaczoną nagłówkiem, akapity dopasowane do wzorca oraz wartości wskazane ścieżką w dokumencie JSON, i zgłasza błąd braku dopasowania wraz z podpowiedzią dostępnych nagłówków.
 // Dependencies:     klasa błędu z modułu `url` oraz typ bloku z modułu `renderer` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { WebError } from "./url.ts";

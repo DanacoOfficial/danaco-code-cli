@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca listę flag wiersza poleceń procesu roboczego przy jego ponownym uruchomieniu, dodając, usuwając lub zastępując flagi; brak zmiany listy sygnalizowany jest wartością undefined.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 const NOT_STANDALONE = /^-|^[A-Za-z][A-Za-z0-9+.-]+:\/\//;

@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje polecenie `danaco-code setup-token`, które wydaje długotrwały token użytkownika Danaco do pracy na maszynach bez człowieka. Polecenie korzysta z zapisanego logowania albo wykonuje logowanie urządzenia w przeglądarce, a następnie prosi interfejs danaco-code o długotrwały token. Opcja `--list` wypisuje wydane tokeny, a opcja `--revoke <id>` unieważnia wskazany token. Token trafia na maszynę bez człowieka przez zmienną DANACO_CODE_CLI_ACCESS_KEY albo przez polecenie `danaco-code access-key set`; Code CLI używa go przy każdej sesji bez logowania.
 // Dependencies:     adresy interfejsu, klient logowania urządzenia, wybór poświadczenia użytkownika oraz klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { API_URL_MISSING_MESSAGE, apiUrl, findApiBase } from "../api/endpoint.ts";

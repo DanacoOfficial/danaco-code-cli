@@ -6,7 +6,7 @@
 // Responsibility:   Testy integracyjne kanału sesji na hoście przez SSH na tymczasowym serwerze OpenSSH: przekazywanie wierszy protokołu usługi w obie strony, przekazanie klucza dostępu tylko przez środowisko procesu, zerwanie połączenia z ponownym połączeniem i wznowieniem sesji, nieudane ponowne połączenie oraz zakończenie sesji, które zatrzymuje proces na hoście.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

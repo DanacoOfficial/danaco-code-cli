@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechodzi drzewo katalogów oraz czyta wykaz plików z indeksu repozytorium kontroli wersji, stosując zestawy wykluczanych katalogów, reguły wykluczeń w składni zbliżonej do gitignore, limit liczby wpisów oraz reakcję na sygnał zatrzymania. Udostępnia także rozdzielanie wzorców glob, odczyt metadanów wpisu i ocenę trafności ścieżki.
 // Dependencies:     moduły `node:fs` i `node:path` oraz typ kontekstu z sektora rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, lstatSync, readdirSync } from "node:fs";

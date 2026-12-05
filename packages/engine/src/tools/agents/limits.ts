@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych AGENT sterującą głębokością zagnieżdżenia, współbieżnością i liczbą agentów na sesję, sprawdza limity uruchomienia subagenta oraz rozstrzyga poziom wysiłku modelu, w tym wartości względne lower i higher względem agenta nadrzędnego.
 // Dependencies:     moduł korzysta z funkcji definicji i odczytu grupy zmiennych, z typu poziomu wysiłku oraz z typów współdzielonych opisujących ustawienia wysiłku, limity i zużycie uruchomień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

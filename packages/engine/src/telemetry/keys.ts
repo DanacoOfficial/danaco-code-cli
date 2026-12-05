@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga pełną konfigurację telemetrii na podstawie zmiennych środowiskowych z grupy o przedrostku DANACO_TELEMETRY_ oraz zmiennej nadrzędnej DANACO_CODE_CLI_TELEMETRY, w tym adres, nagłówki i limit czasu odbiornika eksportu sieciowego oraz jawne wyłączenie zmienną DANACO_CODE_CLI_TELEMETRY_DISABLED. Telemetria jest domyślnie wyłączona, a wartości enumeracyjne są walidowane; wartość niepoprawna jest zastępowana wartością domyślną, co zapewnia przewidywalny wynik niezależnie od środowiska uruchomienia.
 // Dependencies:     funkcje odczytu zmiennych środowiskowych z modułu konfiguracji oraz zbiór i typ poziomów dziennika z warstwy SDK.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

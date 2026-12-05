@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa tekstowe wykazy katalogu programów: wiersze pojedynczych programów i trafień wyszukiwania, wykaz kategorii oraz wykaz podkategorii i programów wybranej kategorii. Oznacza programy wymagające odczytu karty i zgłasza odwołania do nieznanych kategorii.
 // Dependencies:     typy indeksu katalogu, stan odczytu kart, funkcje przetwarzania tekstu oraz typ błędu narzędzia z sektora współdzielonego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza położenie symbolu i składa zmiany tekstu dla zmiany nazwy. Lokalizuje symbol z nazwy albo pozycji, przelicza zmiany serwera języka na pozycje znaków, rozpoznaje składowe i dostępy do pól wyłączane z zamiany tekstowej, składa zmiany całego identyfikatora w wybranych strefach składni, łączy zestawy zmian i stosuje je do treści pliku.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, typ błędu narzędzia z sektora rdzenia, operacje zarysu i wyszukiwania wystąpień z sektora bezpieczeństwa oraz typ zmiany tekstu z modułu services warstwy operacji na kodzie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync } from "node:fs";

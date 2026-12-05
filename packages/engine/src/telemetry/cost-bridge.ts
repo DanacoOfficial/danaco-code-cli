@@ -6,7 +6,7 @@
 // Responsibility:   moduł odwzorowuje skumulowany widok księgi kosztów na liczniki telemetrii. Warstwa odczytuje narastające sumy kosztu oraz zużycia tokenów i zapisuje ich przyrosty jako wartości liczników, dzięki czemu metryki odzwierciedlają zmiany między kolejnymi odczytami. Warstwa wyłącznie odczytuje widok księgi i nie modyfikuje jej stanu.
 // Dependencies:     typ widoku kosztów z sektora rdzenia oraz nazwy metryk i typy licznika i miernika z modułu mierników telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CostView } from "../core/cost-ledger.ts";

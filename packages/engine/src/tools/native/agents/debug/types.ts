@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje współdzielone typy składowej debugowania: dozwolone narzędzia, komunikaty i wywołania modelu, blokadę końca tury, ustalenia, edycje oraz rekord przebiegu wraz z jego stanem, limitem i miarami pokrycia.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Lista dozwolonych narzędzi agenta debugowania ustalona w kodzie, niepodlegająca konfiguracji. */

@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje format strukturalny pliku oraz buduje konspekt jego elementów (między innymi funkcji, klas, typów i kluczy), wyszukuje element po nazwie, wyznacza element obejmujący pozycję oraz zbiór elementów w zakresie wierszy, a także opisuje element tekstem oraz zgłasza błąd składni dokumentu JSON.
 // Dependencies:     moduł korzysta z operacji ścieżki modułu node:path, z typu błędu narzędzia rdzenia oraz z prymitywów modułów syntax i text.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename, extname } from "node:path";

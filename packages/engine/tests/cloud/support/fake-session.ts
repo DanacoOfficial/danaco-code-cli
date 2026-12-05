@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Proces sesji używany w testach zamiast Code CLI. Proces czyta wiersze JSON protokołu usługi ze standardowego wejścia i odpowiada wierszami JSON: powtarza wiadomość użytkownika, a wiadomość zaczynająca się od „narzędzie:” poprzedza żądaniem uprawnienia i czeka na odpowiedź klienta. Pierwszy wiersz zawiera katalog roboczy, zmienną środowiska i specyfikację sesji z pierwszego argumentu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createInterface } from "node:readline";

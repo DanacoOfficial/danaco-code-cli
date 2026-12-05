@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga cel wykonania pracy bieżącej sesji — host lokalny, host dostępny przez protokół SSH albo maszynę chmury Danaco — wyłącznie na podstawie zmiennych konfiguracji z grupy DANACO_REMOTE_*. Moduł nie nawiązuje żadnego połączenia ani nie uruchamia procesów; dostarcza opisowy deskryptor celu konsumowany przez warstwę wykonania.
 // Dependencies:     pomocnicze procedury grup konfiguracji (config/group) oraz typ źródła zmiennych środowiskowych (config/env). Wartości domyślne są neutralne i wskazują host lokalny.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "./environment.ts";

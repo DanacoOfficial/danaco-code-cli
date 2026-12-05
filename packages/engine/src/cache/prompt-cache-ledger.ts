@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi księgę buforowania promptu, która ocenia każde żądanie względem poprzedniego jako zimny start, trafienie, chybienie albo oczekiwaną przebudowę oraz utrzymuje liczniki osobno dla każdego toru i składa czytelny wiersz statusu.
 // Dependencies:     typy `CacheKeys` oraz `Ttl` z modułu konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CacheKeys, Ttl } from "./keys.ts";

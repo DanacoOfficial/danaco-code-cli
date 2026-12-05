@@ -6,7 +6,7 @@
 // Responsibility:   moduł ponownie eksportuje publiczne definicje typów, funkcje rejestru oraz procedury wczytywania i wyboru stylów wyjścia, udostępniając je jako pojedynczą, spójną powierzchnię importu dla pozostałych części produktu.
 // Dependencies:     moduł agreguje eksporty modułów styles, keys, loader, select oraz enforce tego pakietu i nie wprowadza własnej logiki.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./styles.ts";

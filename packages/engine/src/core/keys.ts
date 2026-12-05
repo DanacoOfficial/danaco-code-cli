@@ -6,7 +6,7 @@
 // Responsibility:   Grupy zmiennych środowiska `DANACO_*` rdzenia sesji oraz ich rozwiązanie do typowanej konfiguracji `CoreConfig` z wartościami domyślnymi.
 // Dependencies:     moduły config/index.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

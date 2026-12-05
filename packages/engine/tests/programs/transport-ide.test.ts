@@ -6,7 +6,7 @@
 // Responsibility:   Testy transportu integracji z IDE: budowa wariantów sse-ide i ws-ide, wymuszenie hosta pętli zwrotnej, odrzucenie złego schematu oraz nieobsługiwanego wariantu, a także działanie zbudowanego transportu (dostarczenie wiadomości po SSE i po WebSocket w trybie IDE).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

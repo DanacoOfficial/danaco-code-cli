@@ -6,7 +6,7 @@
 // Responsibility:   moduł ocenia bezpieczeństwo rozebranego polecenia powłoki dla trybu akceptacji edycji oraz dla trybu planowania, badając nazwy poleceń, opcje, ścieżki argumentów i cele przekierowań; każda wątpliwość wyłącza zgodę automatyczną.
 // Dependencies:     moduł korzysta z grupy PERMISSION oraz z typów polecenia, dostępu i zakresu modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { PERMISSION } from "./keys.ts";

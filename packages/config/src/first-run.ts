@@ -6,7 +6,7 @@
 // Responsibility:   moduł przygotowuje katalogi produktu przy pierwszym uruchomieniu na hoście: katalog konfiguracji, danych, pamięci podręcznej i stanu, wyznaczone dla bieżącego systemu operacyjnego przez moduł `platform`. Tworzenie katalogów jest idempotentne, nie zadaje pytań i nie zgłasza wyjątków: niepowodzenie dotyczące jednego katalogu jest raportowane w wyniku, a pozostałe katalogi są tworzone nadal.
 // Dependencies:     moduł `platform` sektora konfiguracji oraz moduł `node:fs`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, mkdirSync } from "node:fs";

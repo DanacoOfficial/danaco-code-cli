@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie, które dodaje, ustawia, wypisuje i usuwa korzenie przestrzeni roboczej sesji oraz przedstawia stan ich repozytoriów, wyszukiwanie i punkty kontrolne.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułów access, repo i state programu przestrzeni roboczej oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";

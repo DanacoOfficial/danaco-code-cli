@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentHandback, które pozwala agentowi w tle zwrócić wynik w ustalonym schemacie, rejestruje schemat wyniku wymagany od agenta, sprawdza zwrócony wynik względem schematu, maskuje sekrety oraz udostępnia odczyt, schemat i wykaz zwrotów.
 // Dependencies:     funkcje systemu plików środowiska wykonawczego, klasa błędu, funkcja definiująca narzędzie poleceń, funkcja maskowania i typy rdzenia narzędzi natywnych oraz funkcje modułów `schema` i `services`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";

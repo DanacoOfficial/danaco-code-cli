@@ -6,7 +6,7 @@
 // Responsibility:   Testy integracyjne przygotowania hosta do pracy przez SSH na tymczasowym serwerze OpenSSH: instalacja na czystym hoście, drugi start bez instalacji, zgodna i niezgodna wersja, instalacja z punktu dystrybucji dla innego celu oraz komunikaty błędów (brak hosta, odrzucony klucz, niezaufany klucz hosta, nieobsługiwany system, za stary ssh).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

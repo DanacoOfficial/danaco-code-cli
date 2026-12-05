@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi jedną sesję po stronie maszyny albo urządzenia. Wiersze wyjścia procesu sesji trafiają do zdarzeń sesji w bramie, a wiersze wejścia bramy (wiadomości, zatwierdzenia, przerwania) trafiają do procesu sesji. Moduł zgłasza stan pracy, podtrzymuje dzierżawę sesji i kończy się, gdy proces sesji zakończy działanie, brama zamknie sesję albo przyjdzie przerwanie.
 // Dependencies:     klient bramy, moduł cloud/process oraz typy umowy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { CloudApiError, CloudAuthError } from "./client.ts";

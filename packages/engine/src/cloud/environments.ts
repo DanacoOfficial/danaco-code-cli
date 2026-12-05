@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje wybór środowiska Danaco Environments. Moduł formatuje listę środowisk konta pobraną z bramy, wyszukuje środowisko po identyfikatorze, nazwie albo numerze na liście, wybiera środowisko przy starcie sesji (flaga `--environment`, środowisko domyślne albo pytanie w terminalu) i ustawia środowisko domyślne konta. Użytkownik nigdy nie wpisuje adresu maszyny, bo maszyny wskazuje wyłącznie brama.
 // Dependencies:     klient bramy, typy umowy oraz klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";

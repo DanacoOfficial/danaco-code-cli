@@ -6,7 +6,7 @@
 // Responsibility:   Testy klienta MCP: korelacja żądań z odpowiedziami po identyfikatorze, inicjalizacja, mapowanie błędów, limit rozmiaru wyniku, obsługa powiadomień i żądań serwera, limit czasu, przerwanie oraz zamknięcie połączenia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

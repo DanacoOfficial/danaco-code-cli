@@ -6,7 +6,7 @@
 // Responsibility:   obsługuje programy systemowe, które normalnie instaluje menedżer pakietów systemu, czyli klienta OpenSSH, git, GnuPG, rsync i archiwizator 7z. Moduł wykrywa braki wykrywaczem zdolności hosta, buduje plan instalacji i wykonuje go menedżerem pakietów systemu, gdy proces ma do tego uprawnienia. Gdy uprawnień brakuje, moduł zwraca dokładne polecenie, które użytkownik wykonuje samodzielnie. Moduł udostępnia także katalog narzędzi dociąganych w paczkach, który trafia na początek zmiennej PATH.
 // Dependencies:     core/host-capabilities oraz moduły node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

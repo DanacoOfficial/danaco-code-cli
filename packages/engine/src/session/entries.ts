@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje wpisy transkryptu sesji oraz utrzymuje w pamięci łańcuch bieżącej rozmowy. Każdemu nowemu wpisowi rozmowy nadawane jest odniesienie nadrzędne wskazujące dotychczasowy liść łańcucha, a dopisanie wpisu do łańcucha następuje dopiero po jego utrwaleniu w ujściu zapisu. Moduł udostępnia także konwersje treści wiadomości, rozpoznanie wpisów rozmowy oraz odtworzenie łańcucha z wczytanej rozmowy, w tym operacje przejścia na inną gałąź i cofnięcia liścia.
 // Dependencies:     generator identyfikatorów ze standardowej biblioteki środowiska uruchomieniowego, typy bloków i wiadomości z warstwy pośredniczącej modelu, typ ujścia zapisu transkryptu oraz typy wpisów transkryptu z modułów sektora session.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

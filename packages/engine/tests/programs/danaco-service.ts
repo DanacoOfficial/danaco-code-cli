@@ -6,7 +6,7 @@
 // Responsibility:   Tymczasowa lokalna usługa programów Danaco dla testów wbudowanego połączenia MCP. Usługa działa tylko przez czas testu i zachowuje się zgodnie z kontraktem serwera MCP Danaco: odpowiada na inicjalizację w wariancie strumieniowym HTTP, podaje wykaz narzędzi (wyszukiwanie, katalog, opis i uruchamianie programów oraz narzędzie kategorii), a narzędzie ProgramsRun wykonuje polecenie bash z katalogami wejściowym i wynikowym na dysku usługi. Dodatkowo usługa udostępnia punkt przekazywania plików, który Code CLI wykorzystuje do wysyłania plików wejściowych i pobierania wyników. Każde żądanie wymaga nagłówka Authorization z kluczem użytkownika; inny klucz kończy się odpowiedzią o kodzie 401.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync } from "node:fs";

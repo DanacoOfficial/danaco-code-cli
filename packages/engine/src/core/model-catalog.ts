@@ -6,7 +6,7 @@
 // Responsibility:   moduł implementuje katalog modeli. Waliduje i wczytuje rekordy modeli, rozstrzyga aliasy na nazwy kanoniczne, wyznacza okna kontekstu oraz limity wyjścia i podejmuje rozstrzygnięcia o pamięci podręcznej promptu. Dla modelu spoza katalogu stosowana jest wbudowana tabela rodzin modeli.
 // Dependencies:     procedura `readFile` z modułu `node:fs/promises`, konstruktory wyniku `err` i `ok` oraz typ `Result` z sektora współdzielonego, typ `EnvSource`, typ `ModelPricing`, procedura `resolveCoreConfig` oraz typ `CoreConfig`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFile } from "node:fs/promises";

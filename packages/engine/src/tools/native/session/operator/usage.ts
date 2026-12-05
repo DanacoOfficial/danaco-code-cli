@@ -6,7 +6,7 @@
 // Responsibility:   moduł wczytuje i normalizuje zapisy zużycia modeli, odczytuje ustawienia kosztów, wyznacza ceny modeli oraz koszt i oszczędność pamięci podręcznej.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułu common programu sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { METRICS_FILE, parseMetrics } from "../../core/index.ts";

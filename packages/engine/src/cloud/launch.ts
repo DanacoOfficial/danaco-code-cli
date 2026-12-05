@@ -6,7 +6,7 @@
 // Responsibility:   moduł łączy punkt wejścia Code CLI z trybami Danaco Environments i sterowania zdalnego. Moduł uruchamia podpolecenia `runner` i `remote-control`, prowadzi sesję w chmurze Danaco po fladze `--cloud` albo `--environment` (w terminalu, w trybie wydruku i w trybie usługi dla aplikacji desktopowej) oraz przenosi sesję z chmury na urządzenie po fladze `--teleport`. Każdy brakujący element usługi kończy się komunikatem „usługa niedostępna (do dokończenia)” z jego nazwą.
 // Dependencies:     pozostałe moduły sektora cloud, parser argumentów trybu usługi, konfiguracja platformy oraz moduły node:readline, node:crypto i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrzymuje zbiór katalogów roboczych sesji z oznaczeniem źródła oraz rozstrzyga zakres ścieżki osobno dla odczytu i zapisu, z blokadami poza katalogami roboczymi oraz wyjątkami odczytu.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, z funkcji isWithin modułu path-resolve oraz z typów katalogów, zakresu i systemu plików modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

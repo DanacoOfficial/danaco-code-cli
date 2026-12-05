@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca obserwacje transportu żądań do modelu w sygnały telemetrii. Czas trwania każdej próby żądania trafia do histogramu, liczba prób do licznika z etykietą wyniku, zużycie tokenów odpowiedzi do licznika z etykietą rodzaju, a opis próby do śladu sesji jako span kliencki. Moduł wyłącznie odbiera obserwacje i nie zmienia zachowania transportu.
 // Dependencies:     typy obserwacji transportu z warstwy SDK, miernik oraz ślad sesji telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { TransportObservation, TransportObserver, TransportUsage } from "@danaco-code-cli/sdk/transport.ts";

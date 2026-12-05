@@ -6,7 +6,7 @@
 // Responsibility:   moduł opisuje proces sesji, który program wykonawczy i urządzenie uruchamiają dla sesji prowadzonej przez bramę. Domyślny proces to ten sam Code CLI w trybie usługi z protokołem wierszy JSON na standardowym wejściu i wyjściu. Moduł buduje wiersz poleceń procesu, uruchamia go i udostępnia wiersze wyjścia, zapis wiersza wejścia, zatrzymanie oraz obietnicę zakończenia.
 // Dependencies:     moduły node:child_process, node:fs, node:readline i node:url, typ źródła zmiennych środowiska.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

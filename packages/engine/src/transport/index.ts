@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia publiczny interfejs warstwy wykonania pracy oraz fabrykę, która buduje transport właściwy dla deskryptora celu albo dla konfiguracji bieżącej sesji. Fabryka wybiera transport lokalny dla celu lokalnego, transport SSH dla celu zdalnego, a dla celu chmury zgłasza niedostępność do czasu ustalenia protokołu połączenia.
 // Dependencies:     definicje warstwy wykonania (transport/transport), implementacja lokalna (transport/local), implementacja SSH (transport/ssh), prowisjonowanie (transport/provision) oraz konfiguracja celu (config/targets).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

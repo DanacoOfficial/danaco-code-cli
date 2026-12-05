@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenie przedstawiające raport zdolności hosta (programy OpenSSH, GnuPG, magazyn sekretów, QEMU, środowiska kontenerowe, komponenty natywne), listę braków oraz plan provisioningu. Polecenie wyłącznie odczytuje stan hosta i niczego nie instaluje.
 // Dependencies:     moduł korzysta z wykrywacza zdolności hosta sektora core, z odczytu manifestu i składu komponentów sektora provisioning oraz z typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { missingCapabilities, planProvisioning, probeHostRuntime } from "../../core/host-capabilities.ts";

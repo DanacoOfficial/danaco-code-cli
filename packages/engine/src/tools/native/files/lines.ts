@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza przedziały wierszy pliku na podstawie selektorów odczytu (okno przesunięcia i liczby wierszy, zakresy, końcówka pliku, otoczenie dopasowania wzorca oraz element strukturalny) i składa z nich wiersze wyniku, w tym zarys struktury pliku dopasowany do budżetu znaków.
 // Dependencies:     klasa błędu i typ kontekstu z sektora rdzenia narzędzi, funkcje opisu elementów strukturalnych z programu bezpieczeństwa oraz moduły `common` i `loader` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

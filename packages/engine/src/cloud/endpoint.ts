@@ -6,7 +6,7 @@
 // Responsibility:   moduł pobiera adres bazowy interfejsu danaco-code, jedyny adres zewnętrzny, który Code CLI zna w trybach Danaco Environments i sterowania zdalnego, z modułu api/endpoint. Moduł przechowuje wartości produktu oznaczone jako „do dokończenia” (program wykonawczy na maszynach Danaco, klient na telefon), nazwy brakujących elementów oraz błąd „usługa niedostępna (do dokończenia)”, który zgłaszają pozostałe moduły sektora, gdy element nie istnieje.
 // Dependencies:     moduł api/endpoint, typ źródła zmiennych środowiska oraz klasa błędu produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { findApiBase } from "../api/endpoint.ts";

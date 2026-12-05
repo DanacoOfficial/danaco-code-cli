@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi całą sesję na hoście. Uruchamia Code CLI na hoście w trybie usługi i przenosi wiersze protokołu usługi (JSON w wierszach) przez kanał SSH w obie strony, a po zerwaniu połączenia łączy się ponownie i wznawia tę samą sesję na hoście. Zakończenie sesji zatrzymuje proces na hoście. Klientem kanału jest terminal albo aplikacja użytkownika, która nie wykonuje żadnej pracy sesji.
 // Dependencies:     moduły ssh-session/connection, ssh-session/errors, ssh-session/prepare oraz service/cli-args.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { sessionFlagEnd } from "../service/cli-args.ts";

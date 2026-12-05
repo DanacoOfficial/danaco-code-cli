@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenia roli Operatora obejmujące kolejkę promptów, okna asystentów, punkty kontrolne, ponowne wykonanie tury, przestrzeń roboczą, załączniki, głos oraz agenta debugowania; każde polecenie rozkłada argument na nazwę czynności narzędzia wraz z parametrami i zleca hostowi wywołanie odpowiedniego narzędzia z rolą Operatora. Definicje poleceń powstają na podstawie deklaratywnych specyfikacji.
 // Dependencies:     moduł korzysta z typów Command oraz CommandResult modułu typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Command, CommandResult } from "../types.ts";

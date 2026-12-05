@@ -6,7 +6,7 @@
 // Responsibility:   moduł waliduje polecenia powłoki dla trybu akceptacji edycji oraz rozpoznaje polecenia tylko do odczytu dla trybu planowania, wykonując rozbiór polecenia, odczyt list poleceń z konfiguracji oraz kontrolę argumentów i przekierowań.
 // Dependencies:     moduł korzysta z funkcji readGroup modułu config, z grupy PERMISSION, z funkcji budujących analizator poleceń modułu shell-parser, z funkcji oraz profilu bezpieczeństwa modułu shell-safety, a także z typów modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readGroup } from "@danaco-code-cli/config/index.ts";

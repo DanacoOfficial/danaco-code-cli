@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozbiera wyrażenia harmonogramu w postaci interwału oraz pięciopolowego wyrażenia cron, wyznacza najbliższy termin po wskazanej chwili, a także rozbiera oraz formatuje pojedyncze chwile czasu lokalnego serwera.
 // Dependencies:     moduł korzysta z typu błędu ToolError rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

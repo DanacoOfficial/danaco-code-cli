@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozmieszcza znaczniki bufora w transkrypcie: rozstrzyga, które wiadomości mogą nieść znacznik, wyznacza położenie ostatniego oraz drugiego znacznika i nakłada znacznik na treść wiadomości użytkownika oraz asystenta.
 // Dependencies:     typy kontroli bufora oraz bloku treści z sektora usługi modelu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CacheControl, ContentBlockParam } from "@danaco-code-cli/sdk/types.ts";

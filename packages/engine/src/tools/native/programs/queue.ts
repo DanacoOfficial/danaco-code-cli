@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kolejkę miejsc wykonawczych ograniczającą liczbę zadań zasobochłonnych wykonywanych równolegle w ramach jednego procesu. Zadania przekraczające dopuszczalną liczbę miejsc oczekują w kolejności zgłoszeń, a oczekiwanie można przerwać sygnałem zaniechania.
 // Dependencies:     moduł korzysta wyłącznie ze standardowych mechanizmów środowiska wykonawczego, w tym interfejsu `AbortSignal`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

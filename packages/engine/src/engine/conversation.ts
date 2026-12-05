@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia sterowanie rozmową sesji dla narzędzia SessionRewind, obejmujące listę tur, zatrzymanie tury oraz odcięcie i przywrócenie końca rozmowy. Odcięta część pozostaje w transkrypcie poza łańcuchem, a gałąź wskazuje identyfikator liścia łańcucha sprzed odcięcia.
 // Dependencies:     moduł korzysta z node:fs i node:path, typu MessageParam modułu sdk oraz typów ConversationCut, TurnDriver i TurnRecord modułu turns.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

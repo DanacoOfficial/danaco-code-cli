@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie Bash, które wykonuje polecenie powłoki bash w tle w ramach trwałej sesji terminala i doręcza wynik po zakończeniu polecenia.
 // Dependencies:     funkcja defineTool z modułu wspólnego narzędzi natywnych, funkcja executeCommand z modułu execute oraz definicja parametrów wspólnych z modułu request.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineTool } from "../core/index.ts";

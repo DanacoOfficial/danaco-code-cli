@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia transport dla serwera działającego w tym samym procesie, oparty na tym samym modelu wiadomości JSON-RPC co transporty sieciowe, lecz bez serializacji i procesu potomnego. Serwery działające w tym samym procesie są odnajdywane w rejestrze po nazwie, a transport przyjmuje jedno połączenie i nie dostarcza wiadomości po zamknięciu.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared oraz z typów rejestru, serwera, wiadomości, transportu i konfiguracji transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

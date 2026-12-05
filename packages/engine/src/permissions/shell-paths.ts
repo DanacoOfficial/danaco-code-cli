@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyodrębnia ścieżki z argumentów polecenia powłoki, odnosi ścieżki względne do katalogu polecenia.
 // Dependencies:     moduł korzysta z funkcji optionValues i patternBase modułu shell-safety oraz z typu analizy polecenia modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { optionValues, patternBase } from "./shell-safety.ts";

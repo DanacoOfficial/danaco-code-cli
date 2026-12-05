@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy klienta bramy danaco-code: odmowa bez tokenu i z tokenem błędnym, komunikaty „do dokończenia” przy pustym adresie interfejsu i przy braku odpowiedzi bramy na ścieżki umowy, odczyt adresu z zmiennej środowiska oraz domyślny dostawca tokenu z klucza dostępu konta.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

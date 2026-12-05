@@ -6,7 +6,7 @@
 // Responsibility:   Generuje plik .env.example z wykazu zmiennych środowiska produktu (rodzaj, wartość domyślna, ograniczenia, opis) oraz sprawdza jego zgodność z kodem.
 // Dependencies:     moduł config/registry, config/registry-data, config/vendor-variables; node:fs, node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -34,7 +34,7 @@ const HEADER: readonly string[] = [
   "# Responsibility:   Wzór zmiennych środowiska produktu bez wartości; plik powstaje z wykazu poleceniem `bun tools/config/env-example.ts --write`.",
   "# Dependencies:     brak",
   "# Author:           Danaco Official",
-  "# Version:          1.1.0, 2026-12-05",
+  "# Version:          1.1.0",
   "# License:          see the LICENSE file or https://www.danaco-group.pl",
   "",
   "# Wzór zmiennych środowiska produktu. Wartości sekretów leżą poza repozytorium (magazyn sekretów środowiska uruchomieniowego).",

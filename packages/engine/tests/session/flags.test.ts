@@ -6,7 +6,7 @@
 // Responsibility:   Testy flag sesji: wybór sesji do kontynuacji, wyszukanie sesji po identyfikatorze, ścieżce i tytule, kontrole flag z komunikatami pierwowzoru oraz flagi sesji procesu `cli.ts` na zaślepce bramy, także w pytaniu pobocznym, w trybie usługi i w połączeniach flag.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

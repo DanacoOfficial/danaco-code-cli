@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia fasadę telemetrii spinającą logger, tracer, mierniki, eksport oraz warstwy odczytu kosztów, diagnostyki, zdarzeń i metryk narzędzi w jeden spójny dostawca. Gdy telemetria jest wyłączona, zwracany jest wariant pusty o zerowym koszcie. Zrzut metryk oraz spanów odbywa się cyklicznie zgodnie ze skonfigurowanym okresem. Dostawca udostępnia ślad sesji łączący spany tur, narzędzi, agentów i żądań do modelu, obserwatora transportu oraz maskuje dane wrażliwe przed przekazaniem sygnałów eksporterom.
 // Dependencies:     moduły warstwy telemetrii składające się na dostawcę oraz typ źródła zmiennych środowiskowych i typ logera z warstwy SDK.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

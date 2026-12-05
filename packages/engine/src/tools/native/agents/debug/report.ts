@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa tekstową prezentację przebiegu debugowania: jednowierszowy stan, wynik końcowy z potwierdzeniem pokrycia albo wykazem braków, wykaz edycji oraz wiersz wykazu.
 // Dependencies:     funkcje i typy modułów `findings`, `ledger` i `types`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { findingsText } from "./findings.ts";

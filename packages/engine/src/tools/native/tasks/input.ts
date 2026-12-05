@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje właściwości schematu JSON parametrów narzędzi, wzorce numerów zadań, tagów i terminów oraz funkcje normalizujące dane wejściowe do pól tworzenia i zmiany zadania.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych oraz modułów model i mutations.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

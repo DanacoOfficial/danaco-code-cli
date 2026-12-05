@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie Status, które w jednym wywołaniu składa i zwraca pulpit sesji: pozycje wymagające uwagi, zadania, zadania w tle wraz z ich stanem, agentów, dziennik aktywności, zmiany plików możliwe do cofnięcia, budżet, katalog wyników oraz ostrzeżenia. Narzędzie działa w trybie odczytu, honoruje skrót stanu podany przez wywołującego oraz utrwala złożony obiekt pulpitu w pliku stanu w obszarze sesji.
 // Dependencies:     rdzeń sektora narzędzi natywnych (defineTool, ToolError, typy kontekstu i wyniku), ustawienia Operatora programu sesji oraz moduły składania i prezentacji pulpitu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineTool } from "../core/index.ts";

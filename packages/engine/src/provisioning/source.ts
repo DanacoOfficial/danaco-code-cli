@@ -6,7 +6,7 @@
 // Responsibility:   rozwiązuje konfigurowalne źródło HTTPS komponentów i parametry pobierania z grupy zmiennych DANACO_PROVISIONING_*, wyznacza katalog składu per-OS oraz buduje adresy artefaktów z wymuszeniem szyfrowanego transportu. Wszystkie wartości pochodzą z konfiguracji z neutralnymi domyślnymi, bez stałych środowiska.
 // Dependencies:     config/group, config/platform, crypto/index, provisioning/errors, provisioning/manifest.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

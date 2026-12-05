@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje polecenie narzędzia Work usuwające zakończone zadania w dwóch krokach: podglądu z identyfikatorem planu oraz wykonania planu, które przenosi pliki zadań do kosza sesji jedną operacją możliwą do cofnięcia.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów common, host i records programu zadań w tle oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync } from "node:fs";

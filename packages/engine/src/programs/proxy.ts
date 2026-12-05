@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia transport pośredniczący konektorów dostępnych przez bramę wraz z maszyną stanu połączenia emitującą zdarzenia uwierzytelnienia, ponownego połączenia oraz przełączenia adresu. Transport pośredniczący opakowuje dostarczony transport sieciowy wskazujący adres serwera pośredniczącego i prowadzi stan połączenia niezależnie od adresu docelowego.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared oraz z typów transportu, konfiguracji transportu i jego zdarzeń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

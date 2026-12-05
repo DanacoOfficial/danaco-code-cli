@@ -6,7 +6,7 @@
 // Responsibility:   Punkt wejścia pakietu protocol: typy komunikatów kontraktu desktop–silnik, walidacja, parsowanie wierszy NDJSON i wersjonowanie.
 // Dependencies:     moduły generated/messages, validate, version.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export { MESSAGE_KINDS } from "./generated/messages.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł planuje przywrócenie plików i katalogów do stanu wskazanego punktu, wykonuje plan krok po kroku oraz wykrywa pliki, których nie można odtworzyć, i pliki zmienione poza narzędziami sesji.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów scan i store programu punktów kontrolnych oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { chmodSync, mkdirSync, readdirSync, rmdirSync, symlinkSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł zapewnia wyłączność otwarcia pojedynczej sesji przez plik blokady o ograniczonych prawach dostępu, zakładany atomowo przez dowiązanie pliku tymczasowego. Rekord blokady wskazuje komputer stabilnym identyfikatorem niezależnym od nazwy hosta; nazwa hosta pozostaje polem informacyjnym. Blokada założona na tym samym komputerze przez proces nieistniejący jest rozpoznawana jako martwa i może zostać przejęta. Blokada innego komputera jest oceniana ostrożnie według wieku. Rekordy sprzed wprowadzenia identyfikatora komputera są nadal odczytywane. Moduł udostępnia także komunikat odmowy otwarcia oraz jego rozpoznanie w strumieniu błędów innego procesu.
 // Dependencies:     funkcje systemu plików, nazwa komputera i operacje na ścieżkach ze standardowej biblioteki środowiska uruchomieniowego, identyfikator komputera z modułu machine-id oraz typ błędu dziedziny z sektora współdzielonego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { linkSync, readFileSync, rmSync, writeFileSync } from "node:fs";

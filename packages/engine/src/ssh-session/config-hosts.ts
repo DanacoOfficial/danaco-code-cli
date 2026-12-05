@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje wykaz hostów z konfiguracji SSH użytkownika (~/.ssh/config wraz z dołączanymi plikami) i rozstrzyga, czy nazwa występuje w konfiguracji użytkownika albo systemu. Moduł nie łączy się z żadnym hostem i nie modyfikuje plików konfiguracji.
 // Dependencies:     moduły node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

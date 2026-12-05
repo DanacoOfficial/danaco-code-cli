@@ -6,7 +6,7 @@
 // Responsibility:   pobiera manifest wydania oraz artefakty z ograniczonym limitem czasu i rozmiaru, zapisuje artefakt strumieniowo do pliku tymczasowego oraz weryfikuje jego rozmiar i sumę SHA-256 przez sektor kryptografii.
 // Dependencies:     node:fs/promises, crypto/index, update/errors, update/version.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { open } from "node:fs/promises";

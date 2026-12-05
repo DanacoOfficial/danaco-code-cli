@@ -6,7 +6,7 @@
 // Responsibility:   moduł zawiera elementy wspólne trybów uruchamianych z wiersza poleceń: opis terminala procesu (wyjścia tekstowe, informacja o terminalu interaktywnym, wejście), zamianę błędu na komunikat dla użytkownika wraz z kodem wyjścia, sygnał przerwania powiązany z sygnałami procesu oraz odczyt całego strumienia wejścia.
 // Dependencies:     moduł cloud/endpoint.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { CloudUnavailableError, UNAVAILABLE_EXIT_CODE } from "./endpoint.ts";

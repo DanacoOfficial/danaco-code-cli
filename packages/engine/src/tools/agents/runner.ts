@@ -6,7 +6,7 @@
 // Responsibility:   moduł uruchamia i prowadzi proces agenta w tle: startuje go w nowej grupie procesu ze środowiskiem z kontekstu narzędzia, prowadzi pętlę pracy z Code CLI w trybie strumienia zdarzeń z przekazywaniem wiadomości skrzynki na wejście i zapisem zdarzeń do stanu, a także obsługuje znacznik zatrzymania, czas pracy i zamknięcie po bezczynności. Dla agenta z izolacją zdalną prowadzi Code CLI na celu SSH przez warstwę wykonania, po zapewnieniu jego obecności na hoście docelowym.
 // Dependencies:     moduł korzysta z uruchamiania procesu potomnego, z funkcji systemu plików i ścieżek, z konwersji adresu pliku, z uśpienia i zegara systemowego, z typu zegara i źródła środowiska, z kluczy pamięci podręcznej, z obsługi błędów protokołu i blokady sesji oraz z konfiguracji i magazynu stanu agentów, z konfiguracji celu wykonania, z błędów warstwy wykonania oraz z sesji zdalnej agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawn } from "node:child_process";

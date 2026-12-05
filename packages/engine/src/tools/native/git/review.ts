@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie samokontroli różnic przed rewizją oraz współdzielone procedury kontroli wykorzystywane przy tworzeniu rewizji. Wykrywa pliki poza zakresem zapisu, zmieniony kod bez zmienionych testów, znaczniki konfliktu, końcowe białe znaki i pozostawione polecenia diagnostyczne oraz sprawdza format komunikatu; narzędzie niczego nie zmienia.
 // Dependencies:     operacje synchroniczne systemu plików z modułu `node:fs`, procedury modułu `node:path`, narzędzia rdzenia oraz moduły `common`, `patch`, `policy`, `runner`, `settings` i `status` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, statSync } from "node:fs";

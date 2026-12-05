@@ -6,7 +6,7 @@
 // Responsibility:   moduł opakowuje wywołanie narzędzia ProgramsRun serwera programów Danaco tak, aby pliki i katalogi wejściowe wskazane na maszynie użytkownika trafiały do programu, a pliki wynikowe wracały do katalogu wyników na maszynie użytkownika. Serwer przyjmuje ścieżki wyłącznie na swoim dysku, więc moduł otwiera transfer, wysyła pliki wejściowe, wywołuje serwer z odpowiadającymi im ścieżkami serwera, pobiera zawartość katalogu wynikowego, zamienia w odpowiedzi ścieżki serwera na ścieżki lokalne i zamyka transfer. Brak obsługi przekazywania plików po stronie serwera kończy wywołanie z plikami komunikatem o stanie „do dokończenia”, a wywołanie bez plików wejściowych jest wykonywane bez przekazywania wyników.
 // Dependencies:     moduł korzysta z klienta przekazywania plików, z typów narzędzia i z funkcji widoku oraz ze standardowych funkcji systemu plików i ścieżek.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync } from "node:fs";

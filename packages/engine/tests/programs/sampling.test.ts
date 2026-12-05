@@ -6,7 +6,7 @@
 // Responsibility:   Testy sampling MCP: walidacja parametrów, limit `maxTokens`, przejście przez zgodę operatora, zachowanie pól żądania i propagacja błędu modelu; serwer nie steruje modelem bez ograniczeń.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, it } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje narzędzie nawigacji po kodzie udostępniane agentowi. Narzędzie łączy operacje definicji, odwołań, podglądu, symboli pliku i projektu, diagnostyki, podglądu zmiany nazwy, implementacji, definicji typu, hierarchii wywołań, akcji kodu oraz stanu puli serwerów w jeden zestaw poleceń wybieranych parametrem, definiuje ich schematy wejścia i składa wynik według szczegółowości, postaci oraz wybranych pól.
 // Dependencies:     typ błędu narzędzia, konstruktor narzędzia poleceń i typy narzędzia z sektora rdzenia oraz operacje i typy z modułów calls, diagnose, languages, navigate, rename i workbench programu analizy języka.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje stan zespołu: odczytuje i rzutuje dokument pliku `zespol.json` na kształt portu stanu zespołu oraz buduje zgodny dokument na potrzeby tworzenia i rozwiązywania zespołu.
 // Dependencies:     operacje systemu plików i ścieżek z bibliotek standardowych; definicja i odczyt grupy konfiguracji z modułu config; typy członka i stanu zespołu z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr procesów roboczych zadań pracujących w tle utrzymywany przez nadzorcę. Odczyt rejestru naprawia albo odrzuca wadliwe zapisy, ponieważ plik rejestru może być uszkodzony; moduł ocenia także żywotność procesu roboczego i przejmuje procesy nieposiadające jeszcze stanu zadania.
 // Dependencies:     stany i tempo zadania z modułu agents/job-state; wersja protokołu i narzędzia wysyłkowe z modułu agents/daemon-protocol.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { AWAITING_PROMPT, ROSTER_ONLY_STATES, isTerminalState } from "./job-state.ts";

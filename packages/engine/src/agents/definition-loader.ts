@@ -6,7 +6,7 @@
 // Responsibility:   moduł wczytuje definicje agentów z plików markdown z nagłówkiem YAML umieszczonych w katalogu .danaco/agents. Odczytuje wyłącznie pliki położone bezpośrednio w katalogu źródła i sprawdza poprawność pól definicji.
 // Dependencies:     operacje systemu plików i ścieżek z bibliotek standardowych; parser nagłówka z modułu skills; typy sektora agentów oraz typ wartości nagłówka.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync, readFileSync, statSync } from "node:fs";

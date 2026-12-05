@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie różnicy zmian roboczych, zmian indeksowanych albo zmian między rewizjami w postaci zwięzłej, z zawężeniem do elementu strukturalnego, różnicą na poziomie słów i zwijaniem plików generowanych, blokad zależności i binarnych.
 // Dependencies:     operacja odczytu pliku z modułu `node:fs`, procedura `join` z modułu `node:path`, narzędzia rdzenia i warstwy bezpieczeństwa oraz moduły `common`, `patch` i `runner` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

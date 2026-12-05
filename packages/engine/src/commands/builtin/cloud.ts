@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenia „/remote-env” (wybór środowiska domyślnego konta) oraz „/teleport” (przeniesienie sesji z chmury Danaco na to urządzenie). Gdy brakuje adresu interfejsu danaco-code albo któregoś punktu bramy, polecenia zwracają komunikat „usługa niedostępna (do dokończenia)”.
 // Dependencies:     moduł cloud sektora produktu oraz typy poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { formatEnvironmentList, setDefaultEnvironment } from "../../cloud/environments.ts";

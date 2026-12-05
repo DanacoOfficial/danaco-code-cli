@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia zegar sesji działający w trybie rzeczywistym, z możliwością wstrzymania i wznowienia, albo w trybie wirtualnym, w którym czas oraz zegary jednorazowe przesuwa wyłącznie wywołanie metody `advance`. Tryb wirtualny umożliwia deterministyczne testy zależne od upływu czasu.
 // Dependencies:     interfejs `Clock` z sektora współdzielonego oraz typ `ClockMode` z modułu konfiguracji rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock } from "@danaco-code-cli/shared/index.ts";

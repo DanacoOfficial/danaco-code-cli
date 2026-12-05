@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie SendMessage, które przekazuje wiadomość w dowolnym kierunku między sesją główną, agentami i liderem zespołu, z nazwami zarezerwowanymi, adresowaniem po numerze agenta, nazwie i identyfikatorze sesji oraz rozgłaszaniem do wielu adresatów.
 // Dependencies:     moduł korzysta z funkcji systemu plików i ścieżek, z typu błędu i typów narzędzia, z funkcji pomocniczych i środowiska wykonania podsystemu, z operacji na stanie zespołu, z rozwiązywania adresu sesji, z nazw zarezerwowanych i typów wiadomości oraz z konstruktorów widoków.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";

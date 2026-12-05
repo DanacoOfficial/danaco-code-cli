@@ -6,7 +6,7 @@
 // Responsibility:   Testy opisu tekstowego agenta: nagłówek, odsyłacz do pliku, skracanie wyniku, wykaz, etykiety stanów oraz karta i oś czasu widoku.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

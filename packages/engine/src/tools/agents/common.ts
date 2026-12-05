@@ -6,7 +6,7 @@
 // Responsibility:   moduł dostarcza wspólne elementy narzędzi agentów: budowę środowiska wykonania z kontekstu wywołania, walidowany odczyt argumentów wejścia różnych typów, kontrolę uprawnień oraz wspólny schemat pola numeru agenta.
 // Dependencies:     moduł korzysta z typu błędu i typów schematu narzędzia, z konfiguracji ustawień agentów, z typu źródła środowiska oraz z magazynu stanu i konta systemowego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../tool.ts";

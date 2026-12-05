@@ -6,7 +6,7 @@
 // Responsibility:   moduł klasyfikuje działania narzędzi, których wykonanie podąża za celem sesji, gdy cel jest zdalny. Działanie na hoście osiąganym przez SSH jest traktowane jako działanie sieciowe z hostem celu, dzięki czemu reguły domen i klasyfikator bezpieczeństwa oceniają je jak każde połączenie z zewnętrznym hostem. Moduł rozpoznaje także programy powłoki łączące się z hostem zdalnym.
 // Dependencies:     grupa zmiennych konfiguracji PERMISSION (permissions/keys), odczyt grupy z modułu config oraz typ rodzaju skutku ubocznego z typów uprawnień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readGroup } from "@danaco-code-cli/config/index.ts";

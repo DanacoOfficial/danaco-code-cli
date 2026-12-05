@@ -6,7 +6,7 @@
 // Responsibility:   moduł normalizuje i scala reguły zawężające uprawnienia narzędzi agenta, to jest listę narzędzi zakazanych oraz reguły dopuszczonych poleceń powłoki, i stosuje je do polityki bazowej. Zawężenie wyłącznie odejmuje uprawnienia i nigdy ich nie poszerza; wpis wadliwy albo bezczynny jest odrzucany błędem, a nie pomijany.
 // Dependencies:     moduł korzysta z klasy DanacoError oraz funkcji err i ok modułu shared, typu Result modułu shared, a także z typu ToolClamp modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, err, ok } from "@danaco-code-cli/shared/index.ts";

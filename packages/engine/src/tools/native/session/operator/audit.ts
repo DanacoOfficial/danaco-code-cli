@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie, które wczytuje dziennik audytu sesji i wykonuje kontrole łańcucha skrótów, kotwicy oraz anomalii, a wynik zestawia w raport.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów chain i common programu sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { AUDIT_FILE, ToolError, defineCommandTool, isoStamp, verifyAudit } from "../../core/index.ts";

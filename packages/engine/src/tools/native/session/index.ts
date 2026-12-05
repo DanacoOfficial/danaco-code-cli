@@ -6,7 +6,7 @@
 // Responsibility:   moduł pełni rolę publicznego punktu zbiorczego programu sesji; udostępnia definicje narzędzi Report oraz Status jako jednolitą, niezmienną listę gotową do rejestracji przez gospodarza narzędzi oraz reeksportuje typy opisujące wymianę danych z innymi programami. Moduł nie realizuje logiki dziedzinowej ani nie wywołuje efektów ubocznych.
 // Dependencies:     definicje narzędzi z modułów report oraz status, a także kontrakt ToolDefinition udostępniany przez rdzeń sektora narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

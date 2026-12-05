@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje zrzuty ekranu i opisuje zapisane obrazy wraz z porównaniem do obrazu odniesienia, wycina i skaluje obrazy, zapamiętuje rozdzielczość pełnego ekranu, składa i waliduje akcje wskaźnika oraz gesty ekranu dotykowego i wykonuje je, a także obsługuje wejście łączone ze zrzutem.
 // Dependencies:     moduł korzysta z funkcji systemu plików środowiska wykonawczego, z typu ToolError oraz ToolResult rdzenia narzędzi, z odczytu pól wejścia i rozsyłania wywołań, z wykazu akcji, z funkcji formatowania wyniku, z funkcji obsługi obrazów PNG, z typów obszaru i akcji oraz z operacji na stanie maszyn.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

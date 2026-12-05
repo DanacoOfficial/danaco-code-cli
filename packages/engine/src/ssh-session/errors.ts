@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje błąd pracy przez SSH wraz ze stabilnymi kodami przyczyn oraz rozpoznaje przyczynę niepowodzenia połączenia na podstawie wyjścia błędów programu ssh i zwraca komunikat dla użytkownika. Komunikaty wskazują czynność, która usuwa przyczynę.
 // Dependencies:     moduł nie ma zależności od innych modułów produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Kody przyczyn niepowodzenia pracy przez SSH. */

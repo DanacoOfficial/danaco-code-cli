@@ -6,7 +6,7 @@
 // Responsibility:   Testy transportu WebSocket: nawiązanie połączenia z limitem czasu, ramkowanie wiadomości, podtrzymanie łącza pingiem, wznowienie po zerwaniu oraz przypadki błędne (błąd portu, odrzucenie obietnicy połączenia, zbyt duża ramka, wyczerpanie prób ponowienia, wysyłka po zamknięciu).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł konfiguruje tryb koordynatora jako element Code CLI: dołącza narzędzia koordynatora z uwzględnieniem listy zakazanej, dziedziczy model rodzica, nadaje pamięć zagnieżdżoną oraz wiąże bibliotekę ról z portem rozwiązującym role.
 // Dependencies:     biblioteka ról z modułu agents/roles; typy konfiguracji i portów z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { RoleLibrary } from "./roles.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy zdarzeń strumienia, zbiór zdarzeń parsowanych jako JSON oraz procedury rozpoznawania znanych typów zdarzeń.
 // Dependencies:     typy ContentBlock, Message, StopReason oraz Usage z modułu typów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ContentBlock, Message, StopReason, Usage } from "./types.ts";

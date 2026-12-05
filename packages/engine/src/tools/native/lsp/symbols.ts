@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza definicje symboli pliku kodu z zarysu warstwy bezpieczeństwa: ustala rodzaj symbolu, kontener, wiersz deklaracji, sygnaturę oraz widoczność zależnie od języka. Moduł udostępnia też sprowadzanie rodzajów symboli protokołu serwera języka do rodzajów narzędzia oraz budowę oceny dopasowania nazwy symbolu do zapytania w kilku trybach dopasowania.
 // Dependencies:     zarys struktury kodu, rozpoznanie formatu struktury oraz typ elementu z sektora bezpieczeństwa.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { outline, structureFormat } from "../safety/index.ts";

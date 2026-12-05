@@ -6,7 +6,7 @@
 // Responsibility:   moduł steruje kompakcją rozmowy w potoku sesji, sprawdzając zajętość kontekstu przed każdym żądaniem tury względem progu wyznaczonego z okna modelu pomniejszonego o bufor, obsługując wyłącznik szybkiego ponownego zapełnienia oraz wyłącznik niepowodzeń, licząc streszczenie wstępnie w tle, uruchamiając kompakcję po odpowiedzi `prompt is too long` oraz wykonując kompakcję ręczną i częściową.
 // Dependencies:     moduł korzysta z node:os i node:path, warstw config, core, memory i sdk oraz z modułów compact-prompt, compact-run i loop.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { resolvePlatformPaths } from "@danaco-code-cli/config/platform.ts";

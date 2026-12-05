@@ -6,7 +6,7 @@
 // Responsibility:   Testy wznawiania agentów zdalnych: ponawianie po utracie połączenia z kontynuacją sesji Code CLI, ponowne przekazanie wiadomości bez odpowiedzi, wyczerpanie liczby wznowień, brak ponawiania błędów konfiguracji oraz przekazanie izolacji zdalnej przy ponownym uruchomieniu agenta poleceniem sterującym.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy przetwarzania wstępnego i końcowego modeli PP-OCR: wymiary wejścia wykrywania, prostokąty wierszy z mapy prawdopodobieństwa, kolejność czytania, dekodowanie CTC, tablica znaków i wybór wyniku dla pisma łacińskiego albo cyrylicy. Dodatkowo odczyt metadanych modelu ONNX.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

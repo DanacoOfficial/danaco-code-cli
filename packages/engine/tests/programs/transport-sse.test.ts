@@ -6,7 +6,7 @@
 // Responsibility:   Testy transportu SSE i wspólnych funkcji sieciowych: parser SSE, ustalanie kanału żądań, wysyłka POST, limity czasu i rozmiaru, ponowne łączenie z identyfikatorem ostatniego zdarzenia oraz przypadki wrogie (złe źródło kanału żądań, zbyt duże wiadomości, zerwania).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

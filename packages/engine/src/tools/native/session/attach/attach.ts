@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie, które przyjmuje załączniki do sesji z zewnętrznych źródeł, ustala ich typ, sprawdza treść i zapisuje je w katalogu sesji albo w przestrzeni roboczej.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów common, inspect, intake i store programu załączników oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, statSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje zdarzenia zespołu, to jest bezczynność współpracownika oraz zakończenie zadania, i udostępnia szynę rozsyłającą je do obserwatorów oraz opcjonalny mostek przekazujący zdarzenie zakończenia zadania do warstwy hooków.
 // Dependencies:     typy zdarzenia zespołu z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { TeamEvent, TeamEventKind } from "./shared-types.ts";

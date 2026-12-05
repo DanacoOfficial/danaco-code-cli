@@ -6,7 +6,7 @@
 // Responsibility:   Testy jednostkowe pracy przez SSH bez serwera: rozpoznawanie zapisu hosta, odczyt wykazu hostów z konfiguracji SSH (z dołączanymi plikami i symbolami wieloznacznymi), wybór hosta z listy, flagi wiersza poleceń, rozpoznawanie przyczyn błędów z wyjścia programu ssh, wersja programu ssh, polecenie zdalne z sekretami i selektor trybu w protokole usługi.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

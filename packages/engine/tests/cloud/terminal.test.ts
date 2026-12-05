@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy prowadzenia sesji Danaco Environments z terminala: sesja w środowisku chmury obsługiwana przez program wykonawczy uruchomiony w teście, tryb wydruku, tryb interaktywny z zatwierdzaniem działań, zgłaszanie obecności klienta oraz opis zdarzeń wyjścia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

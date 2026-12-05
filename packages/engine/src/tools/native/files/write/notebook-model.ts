@@ -6,7 +6,7 @@
 // Responsibility:   moduł dostarcza model notebooka oraz operacje na jego komórkach dla narzędzia edycji notebooka. Rozbiera plik z zachowaniem dosłownego zapisu komórek i stylu pliku, wykonuje operacje zamiany, wstawiania, usuwania, przenoszenia, kopiowania, czyszczenia wyjść, zamiany w źródłach i porządkowania, zapisuje model z powrotem do pliku oraz udostępnia eksport do skryptu albo dokumentu i kontrolę spójności identyfikatorów i nazw.
 // Dependencies:     moduł `node:crypto`, klasa błędu z sektora rdzenia narzędzi oraz funkcje analizy i zmiany tekstu z programu bezpieczeństwa.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomBytes } from "node:crypto";

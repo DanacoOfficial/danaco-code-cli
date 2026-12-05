@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia dalsze polecenia grupy podstawowej obejmujące tryby odpowiedzi, cele tury, przegląd i przewijanie historii, rozgałęzianie sesji, przegląd wieloagentowy oraz otwarcie kolejnych widoków i ustawień; polecenia odczytu budują tekst z migawki stanu, a polecenia zmieniające stan zlecają czynność hostowi przez efekt.
 // Dependencies:     moduł korzysta z typów Command, CommandResult i RewindMode modułu typów poleceń oraz z funkcji diagnostyki umiejętności modułu umiejętności oraz z typów wykazu stylów odpowiedzi modułu stylów odpowiedzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

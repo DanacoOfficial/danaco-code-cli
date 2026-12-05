@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje czasowniki nadzorcy i procesu roboczego pracującego w tle (logs, attach, stop, kill, respawn, rm) w ujęciu wsadowym, gdzie jedno wywołanie obejmuje wielu agentów. Moduł sprawdza poprawność żądania i zleca operacje portowi zaplecza wiązanemu z rejestrem procesów roboczych oraz magazynem agentów.
 // Dependencies:     konstruktory wyniku z modułu shared; zarezerwowane nazwy agentów oraz typy czasownika i żądania z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy trybu serwera MCP: uzgodnienie wersji, wykaz i wywołanie narzędzi, błędy protokołu, filtr wystawianych narzędzi, polityka skutków ubocznych, anulowanie żądania oraz pętla wierszy.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

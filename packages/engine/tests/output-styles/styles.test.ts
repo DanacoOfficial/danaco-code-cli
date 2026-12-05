@@ -6,7 +6,7 @@
 // Responsibility:   Test katalogu stylów odpowiedzi wbudowanych: zestaw i kolejność stylów, spójny układ instrukcji, obecność przypomnień tury oraz brak odwołań do obcych nazw produktów w opisach i instrukcjach.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

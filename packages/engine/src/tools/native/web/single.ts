@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje pobranie pojedynczego adresu wraz z renderowaniem odpowiedzi do żądanej postaci wynikowej oraz scala stan wspólny wywołania używany przez pobrania pojedyncze i wsadowe.
 // Dependencies:     typ kontekstu narzędzia z sektora współdzielonego narzędzi natywnych oraz moduły `config`, `http`, `render`, `runtime` i `url` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolContext } from "../core/index.ts";

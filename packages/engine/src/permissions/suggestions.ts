@@ -6,7 +6,7 @@
 // Responsibility:   moduł tworzy propozycje aktualizacji uprawnień dla żądania wymagającego pytania, obejmujące regułę przedrostka polecenia, regułę domeny, regułę ścieżki, dodanie katalogu oraz zmianę trybu; propozycja nie wykracza poza zakres żądania.
 // Dependencies:     moduł korzysta z funkcji modułu node:path, z funkcji readGroup modułu config, z grupy PERMISSION, z funkcji rozbioru nazwy narzędzia MCP, z funkcji i typu trybów modułu modes oraz z typów żądania i propozycji modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { dirname, isAbsolute, parse, resolve } from "node:path";

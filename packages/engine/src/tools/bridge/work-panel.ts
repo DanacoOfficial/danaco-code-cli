@@ -6,7 +6,7 @@
 // Responsibility:   Panel zadań w tle dla hosta: efekt polecenia `/tasks` wykonywany na wykonawcy narzędzi natywnych sesji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CommandEffect } from "../../commands/index.ts";

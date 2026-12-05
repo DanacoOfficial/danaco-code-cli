@@ -6,7 +6,7 @@
 // Responsibility:   moduł ogranicza liczbę agentów pracujących jednocześnie do zadanego limitu, rozsuwa w czasie momenty ich startu o stały odstęp, pozwala zaczekać na dokończenie wszystkich slotów łącznie z zadaniami dodanymi w trakcie oczekiwania oraz raportuje szczytową współbieżność.
 // Dependencies:     moduł korzysta z funkcji sleep i typu Clock modułu shared oraz z typów ConcurrencyConfig i ConcurrencyGate modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { sleep } from "@danaco-code-cli/shared/index.ts";

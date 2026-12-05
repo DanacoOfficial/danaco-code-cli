@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakt typów poleceń lokalnych i promptowych, obejmujący migawkę stanu sesji przekazywaną do polecenia, zbiór efektów zlecanych hostowi oraz strukturę wyniku wykonania; dzięki temu polecenie działa wyłącznie na danych wejściowych i nie sięga do rdzenia Code CLI.
 // Dependencies:     moduł korzysta z typu WorkPanelAction modułu widoku panelu zadań oraz z typu CacheInspection modułu inspekcji cache oraz z typu OutputStyleEntry modułu stylów odpowiedzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { WorkPanelAction } from "../view/work-panel.ts";

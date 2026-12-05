@@ -6,7 +6,7 @@
 // Responsibility:   moduł zamienia zapisy liczbowe oraz znaki walut i operatorów w tekście na polskie liczebniki i wyrażenia słowne, przygotowując tekst do syntezy mowy; obsługuje liczebniki główne z poprawną odmianą rzędów wielkości oraz odczyt cyfra po cyfrze.
 // Dependencies:     moduł nie importuje innych modułów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 const UNITS = ["zero", "jeden", "dwa", "trzy", "cztery", "pięć", "sześć", "siedem", "osiem", "dziewięć", "dziesięć", "jedenaście", "dwanaście", "trzynaście", "czternaście", "piętnaście", "szesnaście", "siedemnaście", "osiemnaście", "dziewiętnaście"];

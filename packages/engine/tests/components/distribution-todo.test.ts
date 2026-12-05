@@ -6,7 +6,7 @@
 // Responsibility:   Pozycja do dokończenia widoczna w każdym przebiegu testów: punkt dystrybucji komponentów jeszcze nie istnieje, więc adres interfejsu produktu i klucz publiczny Danaco do sprawdzania podpisu wykazu mają w kodzie puste wartości. Test nie blokuje pozostałych testów. Pozycja znika, gdy obie stałe dostaną wartości.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

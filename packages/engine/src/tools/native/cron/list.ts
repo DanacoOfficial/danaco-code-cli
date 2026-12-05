@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie zwracające wykaz zadań harmonogramu sesji oraz szczegóły pojedynczego zadania wraz z historią jego ostatnich uruchomień.
 // Dependencies:     moduł korzysta z funkcji definiującej narzędzie oraz typów rdzenia narzędzi, a także z modułów render, scheduler i store programu harmonogramu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineTool } from "../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Test całościowy potoku pamięci, kontekstu i kompakcji: jedna sesja Code CLI wznowiona po przerwie przechodzi na zaślepce bramy przez odrzucenie `context_management` z mikrokompakcją, odczyty plików, zmianę DANACO.md i katalogu, wyciąg pamięci w tle, poziomy okna w `/context`, autokompakcję z `prompt is too long`, hooki PreCompact i PostCompact oraz `/compact` w terminalu i usłudze. Drugi test sprawdza wyłączenie kompakcji (odpowiednik DISABLE_COMPACT pierwowzoru).
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

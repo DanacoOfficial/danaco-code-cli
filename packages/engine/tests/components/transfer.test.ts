@@ -6,7 +6,7 @@
 // Responsibility:   Testy pobierania paczek: wznawianie przerwanego transferu od zapisanych bajtów, ponawianie nieudanych prób, odrzucanie archiwum o złej sumie i zgłaszanie postępu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";

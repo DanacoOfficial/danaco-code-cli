@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa przygotowanie hosta do pracy przez SSH: rozpoznaje zapis hosta, sprawdza jego obecność w konfiguracji SSH i wersję programu ssh, nawiązuje połączenie, rozpoznaje system hosta i zapewnia Code CLI w tej samej wersji. Moduł wyznacza też środowisko procesu na hoście: klucz dostępu konta Danaco trafia tam wyłącznie jako zmienna środowiska procesu i nigdy nie jest zapisywany na dysku hosta.
 // Dependencies:     moduły ssh-session/*, auth/access-key-inherit oraz components/target.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ACCESS_KEY_VARIABLE, inheritAccessKey } from "../auth/access-key-inherit.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa model widoku panelu buforowania dla Operatora: łączy stan odtworzony z dziennika, znaczniki ostatniego żądania, udział segmentów, wyjaśnienie unieważnienia oraz symulację polityk i wyznacza ważność prezentowanego stanu.
 // Dependencies:     typy bloków, planu bufora, unieważnienia, migawki żądania, symulacji oraz stanu buforowania z odpowiednich modułów sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Block, Segment } from "./block.ts";

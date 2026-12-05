@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykrywa zamarcie strumienia odpowiedzi, odróżnia uśpienie systemu operacyjnego od zastoju przesyłu, wyznacza progi bezczynności oraz emituje ostrzeżenia o częściowym zastoju.
 // Dependencies:     sektor współdzielony (typ zegara oraz zegar systemowy), typ SectorKeys z modułu keys oraz typ dziennika z modułu log.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, systemClock } from "@danaco-code-cli/shared/index.ts";

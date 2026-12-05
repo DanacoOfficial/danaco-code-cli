@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje prompty serwera, obejmując stronicowany wykaz promptów, pobranie treści promptu z podstawionymi argumentami oraz odbiór powiadomienia o zmianie wykazu. Prompty serwera są udostępniane integratorowi jako polecenia poprzedzone ukośnikiem za pośrednictwem opisu PromptCommand.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared, z typów protokołu połączenia oraz z typów promptów i bloków treści modelu połączenia z programem.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

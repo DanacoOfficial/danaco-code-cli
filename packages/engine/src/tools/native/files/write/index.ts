@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi i udostępnia publiczne definicje narzędzi zapisu programu files (zapis pliku, edycja pliku oraz edycja notebooka) na potrzeby rejestru zbiorczego, a także reeksportuje typy interfejsu diagnostyki i rejestru odczytów.
 // Dependencies:     typ `ToolDefinition` z sektora rdzenia narzędzi oraz moduły `edit`, `notebook`, `write` i `common` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

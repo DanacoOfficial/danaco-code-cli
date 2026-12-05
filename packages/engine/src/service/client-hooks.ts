@@ -6,7 +6,7 @@
 // Responsibility:   moduł rejestruje hooki zgłoszone przez klienta w żądaniu `initialize` w tym samym łańcuchu, w którym działają hooki Code CLI. Każdy hook klienta jest rejestrowany jako handler, który kieruje do klienta żądanie `hook_callback` i przekształca jego odpowiedź na decyzję łańcucha.
 // Dependencies:     typ `HookRegistry` z rejestru hooków; typy `HookDecision`, `HookHandler` i `HookTarget` z typów hooków; typ `ControlRequests` z modułu żądań sterujących sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { HookRegistry } from "../hooks/registry.ts";

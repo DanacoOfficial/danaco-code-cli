@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje panel stanu pamięci podręcznej konfiguracji zapytania w dwóch postaciach wytwarzanych z jednego modelu panelu: tekstowej dla sesji terminalowej oraz modelu widoku dla klienta usługi. Prezentuje stan pamięci podręcznej, znaczniki ostatniego żądania, przyczynę unieważnienia oraz symulację polityk, a także składa wiersz protokołu usługi przekazywany po zakończeniu tury.
 // Dependencies:     konstruktory węzłów z modułu `builders`, typy modelu widoku z modułu `view-model` oraz typy inspekcji, stanu i modelu panelu z sektora pamięci podręcznej.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { keyValue, table, viewModel } from "./builders.ts";

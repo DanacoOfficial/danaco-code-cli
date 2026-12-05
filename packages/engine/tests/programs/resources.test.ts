@@ -6,7 +6,7 @@
 // Responsibility:   Testy zdolności zasobów MCP: paginacja wykazu, odczyt treści, szablony, powiadomienie o zmianie oraz narzędzia modelu ListMcpResources, ReadMcpResource i ReadMcpResourceDir z przypadkami błędnymi.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, it } from "bun:test";

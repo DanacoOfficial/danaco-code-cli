@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi z terminala sesję działającą w środowisku Danaco Environments. Moduł tworzy sesję w wybranym środowisku albo dołącza do istniejącej, odbiera strumień zdarzeń z bramy i wypisuje odpowiedzi, wysyła wiadomości użytkownika, przekazuje decyzje o zatwierdzeniu działań i zgłasza obecność klienta. Tryb wydruku wysyła jedną wiadomość i czeka na wynik tury. Wyjście z terminala nie kończy sesji w chmurze, bo sesję można wznowić identyfikatorem.
 // Dependencies:     klient bramy, moduł cloud/environments oraz typy umowy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

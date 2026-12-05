@@ -6,7 +6,7 @@
 // Responsibility:   moduł koduje dzienniki, metryki i spany do postaci OTLP/JSON, obejmującej struktury resourceLogs, resourceMetrics oraz resourceSpans z atrybutami w formacie klucz-wartość oraz znacznikami czasu wyrażonymi w nanosekundach. Kodowanie nie korzysta z zależności zewnętrznych.
 // Dependencies:     typy atrybutów i rekordu dziennika, punktu metryki, zasobu oraz spanu z odpowiednich modułów warstwy telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Attributes, AttributeValue, LogRecord } from "./log.ts";

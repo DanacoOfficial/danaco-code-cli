@@ -6,7 +6,7 @@
 // Responsibility:   Odczyt, walidacja i inspekcja zmiennych z wykazu serwera: pochodzenie wartości, zakres i skutek zmiany.
 // Dependencies:     moduły registry-data, env.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { REGISTRY_ENTRIES } from "./registry-data.ts";

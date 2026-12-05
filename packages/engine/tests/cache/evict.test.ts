@@ -6,7 +6,7 @@
 // Responsibility:   Testy wariantu evict_on_complete: znacznik żądania i beta, wyłączenie po odrzuceniu 400 oraz jedno ponowienie strumienia bez znacznika, także gdy wywołujący czyta wyłącznie `finalMessage()`.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

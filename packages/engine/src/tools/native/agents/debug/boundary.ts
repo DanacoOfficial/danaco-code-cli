@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza granicę widoczności agenta debugowania ograniczoną do jednego repozytorium, rozwiązuje i kontroluje ścieżki oraz wzorce względem tej granicy i odrzuca każde wyjście poza repozytorium oraz dostęp do katalogu danych repozytorium.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego oraz klasa błędu rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, realpathSync } from "node:fs";

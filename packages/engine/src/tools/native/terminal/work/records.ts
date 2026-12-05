@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje pliki zadań z katalogu sesji, wyznacza numery, kody stanu, wiek i czas ostatniego wyjścia zadań oraz wybiera zadania widoczne dla wywołującego.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";

@@ -7,7 +7,7 @@
 // Responsibility:   moduł zamienia argumenty wiersza poleceń na wejście narzędzia SessionAttach, uruchamia je i zwraca kod zakończenia, a wejście i wyjście polecenia pozostają wymienne.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułu attach programu załączników.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

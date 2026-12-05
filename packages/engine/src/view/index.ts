@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi i ponownie eksportuje publiczny interfejs sektora widoku, udostępniając w jednym punkcie kontrakt modelu widoku, konstruktory węzłów oraz operacje na poprawkach strumienia widoku. Dzięki temu konsumenci sektora korzystają ze stabilnej powierzchni importu niezależnej od wewnętrznego podziału na moduły składowe.
 // Dependencies:     moduły `view-model`, `builders` oraz `patch` tego samego sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./view-model.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Tymczasowa lokalna usługa zgodna z umową interfejsu danaco-code. Usługa działa tylko przez czas testu na wolnym porcie pętli zwrotnej i odpowiada na żądania logowania urządzenia (/v1/auth/device, /v1/auth/token, /v1/auth/refresh, /v1/auth/logout, /v1/auth/me), na zarządzanie długotrwałymi tokenami (/v1/auth/long-lived-tokens) oraz na żądania modeli (/v1/messages w wariancie zwykłym i strumieniowym, /v1/models). Usługa zapisuje wszystkie żądania wraz z nagłówkiem Authorization, a odpowiedzi o tokenach można konfigurować, aby testy sprawdzały oczekiwanie, spowolnienie, wygaśnięcie i odmowę.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Ten opis zawiera jedno zapisane żądanie: metodę, ścieżkę, nagłówek Authorization i treść JSON. */

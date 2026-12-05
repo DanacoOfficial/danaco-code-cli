@@ -6,7 +6,7 @@
 // Responsibility:   moduł łączy reguły sektora buforowania w jedno wejście dla sektora usługi modelu: rozstrzyga czas życia, dzieli konfigurację systemową na bloki, rozmieszcza znaczniki transkryptu w limicie znaczników żądania oraz wyznacza bety wymagane przez czas życia. Definicje narzędzi nie otrzymują znacznika.
 // Dependencies:     typy kontroli bufora, parametrów wiadomości i bloku tekstu z sektora usługi modelu, konfiguracja i typ czasu życia sektora oraz funkcje i typy polityki czasu życia, podziału konfiguracji systemowej i rozmieszczania znaczników.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CacheControl, MessageParam, TextBlockParam } from "@danaco-code-cli/sdk/types.ts";

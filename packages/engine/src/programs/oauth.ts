@@ -6,7 +6,7 @@
 // Responsibility:   moduł przeprowadza logowanie OAuth do serwerów programowych metodą kodu autoryzacji z mechanizmem PKCE przez port wywołania zwrotnego, wymienia kod autoryzacji na token dostępu oraz odświeża token przez dostarczony dostęp sieciowy, a tokeny utrwala w pliku z prawami dostępu 0600. Wartości poufne są maskowane w obrazie przeznaczonym do podglądu, aby żaden token nie został ujawniony w postaci jawnej.
 // Dependencies:     moduł korzysta z funkcji createHash modułu node:crypto, z funkcji systemu plików modułu node:fs, z funkcji dirname modułu node:path, z funkcji homedir modułu node:os, z funkcji err, ok i writeFileAtomicSync oraz typów Clock i Result modułu shared, z typu EnvSource modułu config, z typu portu sieciowego oraz z odczytu konfiguracji OAuth.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

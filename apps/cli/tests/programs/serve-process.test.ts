@@ -6,7 +6,7 @@
 // Responsibility:   Test integracyjny polecenia `mcp serve`: proces potomny Code CLI obsługuje po standardowym wejściu i wyjściu uzgodnienie `initialize`, wykaz narzędzi oraz wywołanie narzędzia tylko do odczytu, a narzędzie ze skutkiem zapisu jest domyślnie odrzucane.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

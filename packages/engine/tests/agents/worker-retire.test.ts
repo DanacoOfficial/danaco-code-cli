@@ -6,7 +6,7 @@
 // Responsibility:   Testy decyzji o wycofaniu procesu roboczego: kolejność odmów przed odczytem i po odczycie, pusta bezczynna sesja, zaparkowana kopia sesji i porzucona przestarzała wersja.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

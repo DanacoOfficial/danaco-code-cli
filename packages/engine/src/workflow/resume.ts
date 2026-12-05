@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakt pamięci wyników oraz funkcje budujące klucz wyniku i zwracające zapamiętany wynik węzła, a w razie jego braku wykonujące obliczenie i zapisujące je pod kluczem, co pozwala wznowić workflow bez powtarzania ukończonej pracy.
 // Dependencies:     moduł nie korzysta z innych modułów produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Kontrakt pamięci wyników: odczyt, zapis oraz sprawdzenie obecności wyniku pod kluczem. */

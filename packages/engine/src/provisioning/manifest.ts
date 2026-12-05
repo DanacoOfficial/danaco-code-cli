@@ -6,7 +6,7 @@
 // Responsibility:   opisuje i waliduje listę obowiązkowych komponentów (identyfikator, wersja, suma kontrolna, rozmiar, cel, opcjonalny podpis) oraz udostępnia odczyt manifestu z konfigurowalnego źródła: wartości wbudowanej, pliku lokalnego lub zasobu HTTPS.
 // Dependencies:     crypto/index (algorytmy skrótu i podpisu), provisioning/errors, provisioning/source.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { isDigestAlgorithm, SIGNATURE_ALGORITHMS } from "@danaco-code-cli/crypto/index.ts";

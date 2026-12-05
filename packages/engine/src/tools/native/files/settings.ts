@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje zbiór ustawień programu files oraz ich wartości domyślne i czyta je ze zmiennych środowiskowych o przedrostku `DANACO_TOOLS_FILES_`. Ustawienia obejmują granice rozmiaru i liczby wierszy odczytu, parametry przetwarzania dokumentów PDF oraz limity i progi wyszukiwania. Wartości spoza dozwolonego formatu są zastępowane wartościami domyślnymi.
 // Dependencies:     typ `EnvSource` z sektora rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";

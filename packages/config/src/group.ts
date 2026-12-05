@@ -6,7 +6,7 @@
 // Responsibility:   Grupy zmiennych w układzie ustalonym przez operatora: zmienna główna ma nazwę DANACO_CODE_CLI_<GRUPA>, a zmienne podrzędne DANACO_<GRUPA>_<NAZWA>.
 // Dependencies:     moduły env.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { envBoolean, envList, envNumber, envOptional, envString } from "./env.ts";

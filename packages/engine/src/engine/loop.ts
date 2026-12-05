@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi pętlę rozmowy dla jednej wiadomości Operatora, wysyłając żądania do modelu, wykonując wywołane narzędzia i powtarzając tury aż do odpowiedzi końcowej albo limitu tur. Przed każdym żądaniem krok kompakcji sprawdza zajętość kontekstu, a odpowiedź `prompt is too long` daje jedną kompakcję oraz ponowienie; odmowa 400 dotycząca znacznika cache daje jedno ponowienie z planem po degradacji.
 // Dependencies:     moduł korzysta z warstwy cache, warstwy sdk oraz typów modułów compact-prompt i compact-run.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { isPromptTooLong } from "../cache/wire-errors.ts";

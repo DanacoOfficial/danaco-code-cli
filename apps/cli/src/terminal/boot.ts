@@ -6,7 +6,7 @@
 // Responsibility:   moduł tworzy Code CLI za pomocą funkcji createEngine oraz zwraca uchwyt sesji z idempotentnym zamknięciem bramy, procesów programów i narzędzi sesji, obejmującym również zamknięcie wywołane sygnałem zakończenia procesu.
 // Dependencies:     moduł korzysta z funkcji createEngine oraz z typów Engine i EngineOptions warstwy Code CLI.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createEngine } from "@danaco-code-cli/engine/engine/index.ts";

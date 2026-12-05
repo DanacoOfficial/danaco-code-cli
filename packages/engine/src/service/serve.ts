@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia tryb dołączenia, w którym usługa nasłuchuje na gnieździe domeny uniksowej zamiast na standardowym wejściu i wyjściu, obsługuje pojedyncze połączenie i porządkuje plik gniazda po zakończeniu pracy.
 // Dependencies:     funkcja `createServer` i typ `Socket` z modułu `node:net` oraz funkcja `rmSync` z modułu `node:fs`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createServer, type Socket } from "node:net";

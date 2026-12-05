@@ -6,7 +6,7 @@
 // Responsibility:   pobiera artefakty komponentów z konfigurowalnego źródła HTTPS z ograniczonym limitem czasu i ponawianiem z narastającym odstępem, weryfikuje rozmiar i sumę kontrolną wobec manifestu oraz udostępnia pulę o ograniczonej równoległości dla pobierania wielu komponentów.
 // Dependencies:     crypto/index (skrót), provisioning/errors, provisioning/manifest, provisioning/source.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { hash } from "@danaco-code-cli/crypto/index.ts";

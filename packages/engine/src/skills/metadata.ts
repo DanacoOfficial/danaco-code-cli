@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typ umiejętności oraz buduje jej instancję z pól nagłówka. Nagłówek uszkodzony daje umiejętność zastępczą o nazwie przejętej z katalogu, opisie z pierwszego wiersza treści, pustym zbiorze uprawnień i pominiętych polach pozostałych.
 // Dependencies:     moduł `frontmatter` sektora umiejętności.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { isFrontmatterBroken } from "./frontmatter.ts";

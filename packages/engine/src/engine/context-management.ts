@@ -6,7 +6,7 @@
 // Responsibility:   moduł czyści stare wyniki narzędzi po powrocie z bezczynności, stosując edycję serwera `clear_tool_uses_20250919` w polu `context_management` z odpowiednią betą, wyłącza tę edycję po odrzuceniu przez API i ponawia żądanie oraz wykonuje mikrokompakcję historii, gdy edycja serwera jest niedostępna. Treści wyników narzędzi natywnych pochodzące z doręczeń czyści po stronie klienta, ponieważ edycja serwera obejmuje wyłącznie bloki `tool_result`.
 // Dependencies:     moduł korzysta z node:fs i node:path, warstw config, core i sdk oraz z modułu delivered-results.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, writeFileSync } from "node:fs";

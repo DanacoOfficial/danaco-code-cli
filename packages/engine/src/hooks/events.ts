@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje zamknięty zbiór nazw zdarzeń cyklu życia Code CLI, na które reagują hooki, listę tych zdarzeń w kolejności deklaracji oraz predykat rozpoznający poprawną nazwę zdarzenia.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Zamknięty zbiór nazw zdarzeń cyklu życia Code CLI, na które reagują hooki. */

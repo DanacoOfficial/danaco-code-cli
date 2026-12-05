@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje operacje na pikselach obrazu w odcieniach szarości, które poprawiają skan przed rozpoznawaniem tekstu i służą poleceniu poprawy obrazu: wyrównanie tła, rozciągnięcie kontrastu, odszumianie, wyostrzanie, wykrycie i korekta pochylenia oraz skalowanie. Wszystkie operacje działają w pamięci procesu, bez bibliotek natywnych, więc są takie same w każdym środowisku.
 // Dependencies:     typ `Bitmap` z definicji backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Bitmap } from "./backends/types.ts";

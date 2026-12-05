@@ -6,7 +6,7 @@
 // Responsibility:   moduł przedstawia zadania sesji w widokach podsumowania, listy, tablicy, drzewa, osi czasu i kosza z filtrami, grupowaniem i stronicowaniem oraz wskazuje zadanie do podjęcia i ścieżkę krytyczną zależności.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych oraz modułów get, graph, input, model, render, runtime i store.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineTool } from "../core/index.ts";

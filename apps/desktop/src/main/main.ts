@@ -6,7 +6,7 @@
 // Responsibility:   Proces główny aplikacji desktop (Electron): łączy się z silnikiem przez klienta kontraktu, udostępnia oknu stan połączenia przez kanał IPC engine:status i tworzy okno.
 // Dependencies:     electron; moduły config, engine-client, status; pakiet config (moduł środowiska).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia dziennik zdarzeń sesji tylko do dopisywania, z warstwą utrwalania w pamięci albo w pliku w formacie JSONL, oraz z możliwością ponownego wczytania zapisanych zdarzeń. Wiersz urwany przez przerwanie procesu w trakcie zapisu jest pomijany przy odczycie i domykany przy pierwszym zapisie kolejnego procesu.
 // Dependencies:     operacje systemu plików ze standardowego modułu `node:fs/promises`, procedura `dirname` z modułu `node:path`, typ `EnvelopedEvent` oraz typ `JournalBackend` konfiguracji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { appendFile, chmod, mkdir, open, readFile } from "node:fs/promises";

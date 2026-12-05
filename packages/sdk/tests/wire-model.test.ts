@@ -6,7 +6,7 @@
 // Responsibility:   Testy nazwy modelu na drucie oraz adresu bazowego transportu: alias klienta przez bramę, przedrostek dostawcy przy połączeniu wprost, wybór adresu bazowego, błąd braku adresu i odrębny tor poświadczenia użytkownika Danaco.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych konfiguracyjnych DANACO_SERVICE opisującą progi trybu usługi, w tym wersję protokołu, limity odczytu wierszy, interwały obsługi oraz granice komunikatów błędu, a następnie udostępnia odczyt tych wartości ze wskazanego źródła środowiska.
 // Dependencies:     funkcje `defineGroup` oraz `readGroup` z modułu konfiguracji oraz typ `EnvSource`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

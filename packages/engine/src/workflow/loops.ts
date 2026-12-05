@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje ciało węzła pętli iteracyjnie aż do osiągnięcia limitu iteracji albo spełnienia warunku zatrzymania, akumulując po każdej iteracji zgłoszone przez ciało różnice stanu, takie jak liczba rund zastoju, liczba świeżych wyników, osiągnięcie celu i zużyte tokeny.
 // Dependencies:     moduł korzysta z funkcji emptyLoopState i shouldStop oraz typu LoopState modułu stop-conditions, a także z typu LoopNode modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { emptyLoopState, shouldStop } from "./stop-conditions.ts";

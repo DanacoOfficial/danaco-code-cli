@@ -6,7 +6,7 @@
 // Responsibility:   moduł porównuje wersje Code CLI stosowane przez nadzorcę oraz proces roboczy, wyprowadzając kanał i czas budowania z numeru wersji oraz porównując wersje semantyczne.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Rozpoznawane kanały budowania wersji. */

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia eksporter plikowy zapisujący dzienniki, spany i metryki w formacie JSONL do odrębnych plików w katalogu eksportu. Pusty katalog eksportu oznacza brak zapisu i skutkuje zwróceniem eksportera obojętnego. Procedura dopisywania jest wstrzykiwalna, co umożliwia testy bez dostępu do systemu plików.
 // Dependencies:     operacje plikowe biblioteki standardowej, procedura łączenia ścieżek, typ eksportera, typ konfiguracji telemetrii oraz serializacja spanu z modułu prymitywów trace.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, constants, openSync, writeSync } from "node:fs";

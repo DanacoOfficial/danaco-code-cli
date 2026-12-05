@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje trwały magazyn agentów sesji oparty na obszarze programu w katalogu sesji; przechowuje wpisy agentów, wyniki, dziennik kroków i wiadomości, przydziela numery agentów oraz rozsyła powiadomienia o zmianach wpisów.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, klasa błędu `ToolError` i typy rdzenia narzędzi natywnych oraz funkcje powiadomień z modułu `changes`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";

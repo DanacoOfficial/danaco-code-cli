@@ -6,7 +6,7 @@
 // Responsibility:   wyznacza wersję bieżącego wydania Code CLI oraz porównuje wersje zapisane w notacji Semantic Versioning 2.0.0 wraz z identyfikatorami wersji wstępnej.
 // Dependencies:     manifest pakietu produktu (wersja wbudowana w plik wykonywalny w czasie budowy).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import manifest from "../../../../package.json";

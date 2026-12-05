@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje ciszę czatu sterowaną plikiem `chat-gate.json`. Gdy cisza jest włączona, tekst modelu nie jest przekazywany do klienta, natomiast wywołania narzędzi przechodzą bez zmian. Moduł udostępnia klasę odczytującą stan ciszy oraz filtr wierszy protokołu ukrywający tekst w czasie ciszy.
 // Dependencies:     funkcje `readFileSync` oraz `statSync` z modułu `node:fs`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, statSync } from "node:fs";

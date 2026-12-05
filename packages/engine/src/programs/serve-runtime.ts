@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa z rejestru narzędzi wbudowanych Code CLI, wejścia i wyjścia tekstowego oraz konfiguracji środowiska komplet danych wymagany przez pętlę serwera MCP: opcje serwera, fabrykę kontekstu narzędzia z własnym katalogiem sesji oraz parę wejścia i zapisu wiersza. Katalog sesji serwera jest tworzony jako katalog tymczasowy i usuwany przez funkcję zwolnienia zasobów. Zgodę na skutki uboczne rozstrzyga polecenie `mcp serve`, które podmienia funkcję zgody kontekstu; moduł nie dopuszcza żadnych skutków ubocznych samodzielnie.
 // Dependencies:     moduł korzysta z rejestru narzędzi wbudowanych i fabryki kontekstu modułu tools, z grupy zmiennych PROGRAMS modułu programs oraz z typów konfiguracji i środowiska uruchomieniowego polecenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

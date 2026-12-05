@@ -6,7 +6,7 @@
 // Responsibility:   Test budowy aplikacji desktop: wszystkie wejścia są pakowane do katalogu tymczasowego, proces główny jest modułem ESM, preload jest modułem CJS, a strona odwołuje się do zbudowanych plików.
 // Dependencies:     bun:test, node:fs, node:os, node:path; narzędzie tools/build/build-desktop.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

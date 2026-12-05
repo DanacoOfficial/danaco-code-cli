@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje narzędzie zmiany nazwy symbolu wraz z odwołaniami. Narzędzie działa w dwóch krokach: krok podglądu wyznacza zmiany semantycznie przez serwer języka, a przy jego braku przez zamianę całego identyfikatora w kodzie, składa kontrolę kompletności, zaś krok wykonania zapisuje zmiany jedną operacją dziennika z kontrolą składni i diagnostyki po zapisie oraz samoczynnym wycofaniem przy nowym błędzie.
 // Dependencies:     funkcje systemu plików i ścieżek środowiska wykonawczego, typ błędu narzędzia, konstruktor narzędzia poleceń i typy narzędzia z sektora rdzenia, operacje analizy wpływu, wyszukiwania i zapisu zmian z sektora bezpieczeństwa oraz moduły rename-edits i services warstwy operacji na kodzie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, statSync } from "node:fs";

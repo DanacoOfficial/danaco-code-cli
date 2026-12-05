@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechowuje definicje zadań, stan ich wykonania, licznik identyfikatorów oraz skrzynkę komunikatów w obszarze roboczym harmonogramu należącym do sesji, a także wyznacza stan zadania z jego definicji i stanu wykonania.
 // Dependencies:     moduł korzysta z synchronicznych operacji systemu plików środowiska wykonawczego oraz z typu błędu ToolError rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";

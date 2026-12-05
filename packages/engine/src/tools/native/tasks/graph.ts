@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza zadania blokujące i gotowe do podjęcia, wykrywa cykle zależności i podrzędności, wybiera następne zadanie do podjęcia oraz oblicza ścieżkę krytyczną i porządek drzewa zadań.
 // Dependencies:     moduł korzysta z modułu model.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { PRIORITY_RANK, isResolved, sortIds } from "./model.ts";

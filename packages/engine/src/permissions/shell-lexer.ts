@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi lekser poleceń powłoki wykorzystywany przez bramkę uprawnień; dzieli tekst polecenia na słowa, operatory i przekierowania, zdejmuje cudzysłowy oraz wydziela podstawienia; zapis niemożliwy do sprawdzenia statycznie daje wynik z błędem.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

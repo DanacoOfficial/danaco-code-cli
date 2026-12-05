@@ -6,7 +6,7 @@
 // Responsibility:   Testy wyboru celu wykonania i narzędzia SessionTarget: rejestracja celów SSH z kaskadą, utrwalenie rejestru, cel początkowy z konfiguracji, próba połączenia, przygotowanie celu i przełączanie celu w trakcie sesji. Transport jest mockiem.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł kontroluje presję procesów powłoki: wybiera procesy zombie oraz bezczynne do zbiórki, ogranicza całkowitą liczbę procesów do limitu i wykonuje plan zbiórki przez port procesów. Mechanizm można wyłączyć przełącznikiem konfiguracji.
 // Dependencies:     typ konfiguracji presji powłoki z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ShellPressureConfig } from "./shared-types.ts";

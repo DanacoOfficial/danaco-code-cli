@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie SubagentHandback, które przyjmuje od subagenta zwrot pracy w ustalonym schemacie obejmującym streszczenie, szczegóły, artefakty i dalsze kroki, a następnie udostępnia go agentowi nadrzędnemu; zwrot można wyłączyć zmienną środowiskową DANACO_CODE_CLI_AGENT_HANDBACK_ENABLE.
 // Dependencies:     moduł korzysta z konstruktorów widoków, z typu błędu i typów narzędzia, z funkcji pomocniczych i kontroli uprawnień podsystemu, z konfiguracji ustawień agentów i limitów oraz z typów współdzielonych opisujących raport i wynik zwrotu pracy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { keyValue, viewModel, withId } from "../../view/index.ts";

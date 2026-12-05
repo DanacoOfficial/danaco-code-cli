@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr zadań wykonywanych w tle. Przydziela kolejne identyfikatory zadań, utrwala ich stan w plikach katalogu sesji, uzupełnia rekordy wczytane z dysku o pola domyślne, usuwa z pamięci rekordy zadań zakończonych oraz oznacza jako utracone zadania, których proces gospodarza nie istnieje.
 // Dependencies:     moduł `node:fs` do przeglądu katalogu, kontrakt zegara, klasa błędu narzędzia i typ rekordu zadania z modułu kontraktu oraz magazyn plików sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync } from "node:fs";

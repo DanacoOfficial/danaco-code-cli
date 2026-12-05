@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi wspólny przebieg wykonania narzędzi Bash i PowerShell, obejmujący sprawdzenie polecenia przez strażnicę, uzyskanie zgody, uporządkowanie poleceń sesji w kolejce, uruchomienie procesu, przetworzenie jego wyjścia oraz złożenie wyniku z wierszem stanu.
 // Dependencies:     klasa ToolError oraz typy SpawnOutcome, SpawnRequest, ToolContext i ToolResult z modułu wspólnego narzędzi natywnych, moduł safety oraz moduły guard, output, persistent, request, session, state, carried i settings programu Danaco Terminal.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

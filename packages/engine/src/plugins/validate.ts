@@ -6,7 +6,7 @@
 // Responsibility:   moduł sprawdza statycznie spójność pluginu, obejmując manifest, katalogi skilli, pliki hooków oraz konfigurację serwerów MCP, i zwraca listę diagnostyk z przypisanymi wagami. Pełnej oceny behawioralnej pluginu moduł nie przeprowadza.
 // Dependencies:     moduł korzysta z funkcji componentLayout, isSemver oraz readManifest i typów modułu manifest, z funkcji parseHooksFile modułu plugin-hooks oraz z funkcji środowiska wykonawczego do pracy ze ścieżkami.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

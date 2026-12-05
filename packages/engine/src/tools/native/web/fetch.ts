@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie pobierania adresów, które sprowadza zasoby spod adresów http oraz https i renderuje ich treść w wielu postaciach wynikowych, w tym w trybie równoległego pobrania wielu adresów w jednym wyniku.
 // Dependencies:     klasa błędu oraz typy z sektora współdzielonego narzędzi natywnych, a także moduły `args`, `config`, `http`, `render`, `runtime`, `single` i `url` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, errorText } from "../core/index.ts";

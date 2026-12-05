@@ -6,7 +6,7 @@
 // Responsibility:   Katalog kodów modeli. Interfejs i dziennik posługują się krótkimi kodami o1, s1, h1, f1, a pełna nazwa dostawcy pojawia się wyłącznie w żądaniu do API. Mapowanie jest konfigurowalne, więc nowy model można dodać bez zmiany kodu.
 // Dependencies:     moduły group, env.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "./group.ts";

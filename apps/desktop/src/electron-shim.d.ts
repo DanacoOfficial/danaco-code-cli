@@ -6,7 +6,7 @@
 // Responsibility:   Minimalne deklaracje typów używanych części API Electrona (app, BrowserWindow, ipcMain, ipcRenderer, contextBridge), aby szkielet aplikacji desktop przechodził kontrolę typów bez instalowania pakietu electron.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 declare module "electron" {

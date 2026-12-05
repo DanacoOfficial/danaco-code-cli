@@ -6,7 +6,7 @@
 // Responsibility:   Testy nieinteraktywnego polecenia `danaco-code access-key`: zapis klucza ze standardowego wejścia i z pliku, brak klucza w argumentach i na wyjściu, odmowa zamiast pytania na terminalu, status i usunięcie, a także uruchomienie polecenia jako osobnego procesu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, describe, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie SessionTarget, którym agent i Operator wskazują cel wykonania narzędzi sesji: wykaz celów, rejestracja celu SSH (także za hostami pośrednimi), próba połączenia, przygotowanie celu (provisioning Code CLI i programów) oraz przełączenie celu sesji. Operacje sieciowe przechodzą przez kontrolę uprawnień jako działania sieciowe z hostem celu.
 // Dependencies:     rdzeń narzędzi natywnych, wybór celu z modułu selection oraz procedura przygotowania celu z warstwy transportu wykonania i odczyt konfiguracji celu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { resolveRemoteSettings } from "@danaco-code-cli/config/targets.ts";

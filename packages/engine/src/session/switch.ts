@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje polecenia sesji wydawane w trakcie rozmowy. Moduł składa wykaz sesji bieżącego katalogu roboczego i wybór sesji do wznowienia, nadaje tytuł gałęzi rozmowy, buduje komunikaty przejścia do innej sesji oraz uruchamia turę w tle w sesji rozwidlonej. Sesja rozwidlona powstaje przez otwarcie magazynu sesji z kopią łańcucha rozmowy i jego natychmiastowe zamknięcie.
 // Dependencies:     tworzenie procesu potomnego, funkcja systemu plików i konwersja adresu zasobu do ścieżki ze standardowej biblioteki środowiska uruchomieniowego, źródło zmiennych konfiguracji oraz moduły konfiguracji Code CLI, wyszukiwania sesji i magazynu sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawn } from "node:child_process";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie, które zapisuje, wypisuje, porównuje i przywraca punkty kontrolne plików przestrzeni roboczej, oraz łączy zapis punktów automatycznych z sygnałem tury rozmowy.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa oraz z modułów actions, compare, restore, settings i store programu punktów kontrolnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool, hasOperatorRole, requireOperator } from "../../core/index.ts";

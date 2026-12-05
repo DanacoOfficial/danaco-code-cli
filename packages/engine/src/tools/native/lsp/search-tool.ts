@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje narzędzie wyszukiwania definicji symboli po nazwie udostępniane agentowi. Narzędzie pobiera kandydatów z indeksu symboli sesji albo z serwera języka, filtruje je według rodzaju, wzorca plików, języka, widoczności i plików testowych, ocenia dopasowanie nazwy, opcjonalnie dolicza liczbę odwołań i składa z wyników raport prezentacyjny.
 // Dependencies:     funkcje ścieżek środowiska wykonawczego, typ błędu narzędzia i konstruktor narzędzia z sektora rdzenia oraz operacje i typy z modułów languages, lsp-tool, navigate, symbols i workbench programu analizy języka.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { basename, dirname, relative, sep } from "node:path";

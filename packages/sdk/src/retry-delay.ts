@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza opóźnienie ponowienia w milisekundach jako wzrost wykładniczy od wartości bazowej do wartości sufitu, z losowym rozrzutem.
 // Dependencies:     brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

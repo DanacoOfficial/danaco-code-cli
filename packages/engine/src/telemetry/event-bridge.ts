@@ -6,7 +6,7 @@
 // Responsibility:   moduł odwzorowuje koperty zdarzeń sesji na rekordy dziennika telemetrii. Warstwa wyłącznie konsumuje zdarzenia i przekazuje powstałe rekordy do wstrzykniętego odbiorcy; nie modyfikuje szyny zdarzeń ani źródłowych zdarzeń sesji.
 // Dependencies:     typ koperty zdarzenia z sektora rdzenia oraz procedura budowy rekordu dziennika wraz z powiązanymi typami z modułu rekordu dziennika telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvelopedEvent } from "../core/event.ts";

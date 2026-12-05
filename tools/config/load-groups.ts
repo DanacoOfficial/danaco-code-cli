@@ -6,7 +6,7 @@
 // Responsibility:   Ładuje wszystkie moduły deklarujące grupy zmiennych środowiska (defineGroup) i zwraca zebrany katalog grup; używa go generator .env.example i testy konfiguracji.
 // Dependencies:     moduł config/group; node:fs, node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy sterowania rozmową: tury, zatrzymanie tury w toku, odcięcie i przywrócenie końca rozmowy przez liście łańcucha transkryptu, gałęzie sesji zapisanych w `history.json`, kompakcja i kontynuacja tury.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia funkcje rozliczania zużycia zasobów przez agenta, obejmujące utworzenie pustego rejestru zużycia, sumowanie przyrostów zużycia oraz ustalenie miar przekraczających przydzielony budżet. Limity nie są wymuszane w tym module, ponieważ domyślny budżet pozostaje nieograniczony.
 // Dependencies:     typy Budget oraz Spent z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Budget, Spent } from "./types.ts";

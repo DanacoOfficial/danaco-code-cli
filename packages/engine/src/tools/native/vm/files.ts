@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechodzi drzewa katalogów, opisuje pliki ich rozmiarem i skrótem, dopasowuje ścieżki do wzorców glob, wyznacza wzorce wykluczeń na podstawie reguł kontroli wersji, wybiera pliki według reguł włączeń i wyłączeń oraz umieszcza i przenosi pliki między ścieżkami.
 // Dependencies:     moduł korzysta z funkcji systemu plików środowiska wykonawczego, z typu ToolError rdzenia narzędzi oraz z funkcji skrótu modułu output.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { copyFileSync, linkSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from "node:fs";

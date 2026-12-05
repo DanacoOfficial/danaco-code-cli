@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi kontrolę kompletności usunięcia: wyszukuje odwołania do usuwanych plików i katalogów pozostające w plikach nieobjętych usunięciem, rozpoznaje wiersze importu wskazujące usuwany moduł lub katalog, obejmuje kontrolą pliki modułów wewnątrz usuwanych katalogów oraz składa zwięzły wykaz pozostawionych odwołań.
 // Dependencies:     moduły `node:fs` i `node:path`, typ kontekstu oraz funkcje i typy analizy odwołań z sektora rdzenia narzędzi i programu bezpieczeństwa oraz moduł `targets` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readdirSync } from "node:fs";

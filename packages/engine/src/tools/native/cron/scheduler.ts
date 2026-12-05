@@ -6,7 +6,7 @@
 // Responsibility:   moduł uzgadnia rekordy zadań odroczonych ze stanem zadań, rozstrzyga terminy zgłaszane przez zegar, ustawia oraz odwołuje terminy uruchomień i wyznacza tryb doręczania wyników, opierając się na mechanizmie zadań odroczonych rdzenia zamiast prowadzić własne odliczanie.
 // Dependencies:     moduł korzysta z odczytu katalogu systemu plików, z typów oraz funkcji pomocniczych rdzenia narzędzi, a także z modułów schedule, settings i store programu harmonogramu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync } from "node:fs";

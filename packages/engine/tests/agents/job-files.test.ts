@@ -6,7 +6,7 @@
 // Responsibility:   Testy plików zadań w tle na prawdziwym katalogu: odczyt i zapis stanu zadania oraz odczyt, kwarantanna i zmiana rejestru procesów roboczych.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

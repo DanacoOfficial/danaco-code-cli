@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy wejścia w tryby Danaco Environments i sterowania zdalnego z poziomu wiersza poleceń: komunikat „usługa niedostępna (do dokończenia)” bez adresu interfejsu, sesja w chmurze w trybie wydruku i w trybie usługi, dołączenie do istniejącej sesji oraz przeniesienie sesji flagą `--teleport`.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

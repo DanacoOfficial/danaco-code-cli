@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie Work, które obsługuje zadania w tle wszystkich narzędzi zarejestrowanych w rdzeniu i wykonuje polecenia odczytu, sterowania oraz usuwania zadań; każde polecenie wraca od razu.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów common, control, inspect, output i purge programu zadań w tle.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineCommandTool } from "../../core/index.ts";

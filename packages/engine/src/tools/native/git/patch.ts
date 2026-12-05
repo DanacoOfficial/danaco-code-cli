@@ -6,7 +6,7 @@
 // Responsibility:   moduł przetwarza różnice git: rozdziela różnicę unified na pliki i fragmenty, czyta wynik numstat i raw, składa poprawną różnicę pojedynczego pliku, zawęża fragmenty do wybranych wierszy, rozpoznaje bloki przeniesione i pliki zwijane oraz składa zwięzłą postać różnicy przeznaczoną do wyniku narzędzia.
 // Dependencies:     funkcja `sha256` warstwy bezpieczeństwa oraz funkcja `signed` modułu `common` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { sha256 } from "../safety/index.ts";

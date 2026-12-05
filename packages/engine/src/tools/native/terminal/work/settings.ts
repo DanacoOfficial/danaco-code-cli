@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje wartości domyślne ustawień narzędzi Work i Monitor oraz odczytuje te ustawienia z konfiguracji produktu.
 // Dependencies:     moduł korzysta z rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../../core/index.ts";

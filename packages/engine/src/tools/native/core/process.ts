@@ -6,7 +6,7 @@
 // Responsibility:   moduł uruchamia i nadzoruje procesy potomne poleceń wykonywanych w tle. Przygotowuje środowisko procesu, znakuje procesy jednego uruchomienia, odnajduje i kończy procesy, które opuściły grupę startową, przechwytuje strumienie wyjścia do plików sesji oraz egzekwuje zatrzymanie i limit czasu wykonania.
 // Dependencies:     moduły środowiska uruchomieniowego `node:child_process`, `node:fs` i `node:string_decoder`, kontrakt zegara, klasa błędu i typy uruchomienia procesu z modułu kontraktu, magazyn plików sesji, źródło zmiennych środowiskowych oraz nazwa katalogu zadań.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawn } from "node:child_process";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentWorkflow, które uruchamia, wznawia, zatrzymuje i przedstawia drzewa przebiegu agentów w tle, waliduje drzewo, prowadzi je do końca pod limitem równoległości i budżetu oraz utrwala jego stan do wznowienia.
 // Dependencies:     klasa błędu, funkcja definiująca narzędzie poleceń i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `ports`, `render`, `runner`, `store` i `tree`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../../core/index.ts";

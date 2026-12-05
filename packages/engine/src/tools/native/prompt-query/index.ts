@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia jako jeden punkt wejścia narzędzie PromptQuery wraz z kontrolą dostępu, kolejką promptów, mechanizmem wydawania pozycji po zakończonej turze oraz typami stanu kolejki.
 // Dependencies:     moduły access, queue, release, store, model oraz tool tego samego narzędzia i moduł rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

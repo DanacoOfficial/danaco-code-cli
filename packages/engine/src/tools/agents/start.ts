@@ -6,7 +6,7 @@
 // Responsibility:   moduł waliduje parametry uruchomienia, limity sesji i serwera oraz rozłączność zakresów zapisu, tworzy wpis agenta z zadaniem umieszczonym w skrzynce i uruchamia proces agenta w tle; tryb śledzenia oczekuje w jednym wywołaniu na koniec tury.
 // Dependencies:     moduł korzysta z funkcji systemu plików i ścieżek, z generatora identyfikatorów i uśpienia, z typu źródła środowiska, z klucza czasu życia pamięci podręcznej, z typu błędu i typów narzędzia, z opisu agenta, funkcji pomocniczych i środowiska wykonania podsystemu, z uruchamiania procesu, magazynu stanu, widoków oraz z odczytu wyniku i procedury zatrzymania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { realpathSync } from "node:fs";

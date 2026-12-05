@@ -6,7 +6,7 @@
 // Responsibility:   Test egzekwowania stylu odpowiedzi: składanie sekcji stylu w konfiguracji systemowej oraz stan przypomnień dołączanych do rozmowy na początku tury, po kompakcji i po zmianie stylu.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

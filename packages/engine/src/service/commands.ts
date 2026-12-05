@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje i wykonuje polecenia lokalne rozpoczynające się znakiem ukośnika. Polecenie lokalne jest wykonywane bez uruchamiania tury modelu, natomiast tekst nierozpoznany jako polecenie jest przekazywany do modelu bez zmian.
 // Dependencies:     typy `Command`, `CommandContext` oraz `CommandEffect` z modułu poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";

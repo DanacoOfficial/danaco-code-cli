@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia usługę programową `agents`, przez którą inne programy odczytują wykaz agentów sesji, pojedyncze wpisy oraz koszt, a także uruchamiają, zatrzymują, odczytują wynik i obserwują agentów w zadaniu wywołującego narzędzia.
 // Dependencies:     typ `ToolContext` rdzenia narzędzi natywnych oraz funkcje i typy modułów `common`, `start` i `turn`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolContext } from "../core/index.ts";

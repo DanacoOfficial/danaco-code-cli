@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje tryby punktów kontrolnych, odczytuje ustawienia z konfiguracji produktu i z pliku trwałego, zapisuje ustawienia trwałe oraz wyznacza korzenie przestrzeni roboczej.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";

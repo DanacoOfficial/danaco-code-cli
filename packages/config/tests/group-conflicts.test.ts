@@ -6,7 +6,7 @@
 // Responsibility:   Test spójności definicji zmiennych w całym projekcie: każdy moduł definiujący grupę jest ładowany, a zmienna opisana w dwóch miejscach musi mieć ten sam rodzaj i tę samą wartość domyślną.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

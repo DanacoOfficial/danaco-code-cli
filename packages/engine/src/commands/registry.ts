@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje indeks poleceń po nazwach oraz aliasach, udostępnia wyszukiwanie polecenia, posortowane zestawienie poleceń oraz rozkład wiersza wejściowego na nazwę polecenia i jego argument.
 // Dependencies:     moduł korzysta z typu Command modułu typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Command } from "./types.ts";

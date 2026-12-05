@@ -6,7 +6,7 @@
 // Responsibility:   Testy dostępu do maszyn puli lokalnej przez transport SSH Code CLI: argumenty polecenia i kopiowania plików, postać polecenia zgodna z POSIX oraz bez zmian, a także brak zdublowanego modułu SSH w puli lokalnej. Testy nie uruchamiają procesów: mechanizm uruchamiania procesów kontekstu jest mockiem.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

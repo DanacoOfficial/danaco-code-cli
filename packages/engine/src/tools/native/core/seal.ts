@@ -6,7 +6,7 @@
 // Responsibility:   moduł chroni integralność plików stanu Operatora w obrębie sesji. Utrzymuje kopie wzorcowe uwierzytelnione kodem opartym na kluczu losowanym w pamięci procesu, wykrywa zmiany wprowadzone poza uprawnionym kodem, przywraca ostatnią wersję zapieczętowaną, prowadzi dziennik zdarzeń pieczęci oraz rozstrzyga, który proces pełni rolę posiadacza pieczęci sesji.
 // Dependencies:     moduł `node:crypto`, moduł `node:fs`, zegar systemowy i kontrakt zegara, klasa błędu i typ dostępu do sesji z modułu kontraktu oraz znacznik startu procesu z modułu usług.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";

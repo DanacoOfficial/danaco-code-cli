@@ -6,7 +6,7 @@
 // Responsibility:   moduł zawiera program wykonawczy uruchamiany przez Danaco na maszynach chmury (polecenie `danaco-code runner`). Program rejestruje się w bramie danaco-code, odpytuje ją o przydzielone sesje, dla każdej sesji pobiera konfigurację, uruchamia proces sesji w osobnym katalogu roboczym, prowadzi go do końca, zgłasza zwolnienie albo błąd uruchomienia i usuwa katalog roboczy. Gdy brama nakaże powrót maszyny do stanu początkowego, program wyrejestrowuje się i kończy pracę, a maszyna wraca do stanu początkowego poza Code CLI. Klient nigdy nie zna adresu maszyny.
 // Dependencies:     klient bramy, pętla sesji, fabryka procesów sesji oraz moduły node:fs, node:os i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, rmSync } from "node:fs";

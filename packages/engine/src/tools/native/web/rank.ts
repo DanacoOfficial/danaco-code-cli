@@ -6,7 +6,7 @@
 // Responsibility:   moduł porządkuje bloki treści według trafności dla zapytania, normalizuje wyrazy, rozpoznaje ich odmiany oraz wyznacza miary nasycenia terminami i długości tekstu wpływające na wynik rankingu.
 // Dependencies:     typ bloku z modułu `renderer` programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Block } from "./renderer.ts";

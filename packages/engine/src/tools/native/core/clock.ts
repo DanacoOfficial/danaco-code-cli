@@ -6,7 +6,7 @@
 // Responsibility:   moduł dostarcza abstrakcję zegara wykorzystywaną przez narzędzia natywne do odczytu czasu ściennego i monotonicznego oraz do planowania odroczonych wywołań, a także funkcje pomocnicze formatujące znacznik czasu w notacji ISO 8601 i czas trwania w postaci czytelnej dla człowieka. Abstrakcja zegara umożliwia podstawienie zegara deterministycznego w testach bez zmiany kodu zależnego.
 // Dependencies:     globalne funkcje środowiska uruchomieniowego `Date`, `performance`, `setTimeout`, `clearTimeout` oraz `setImmediate`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia mierniki w konwencji OpenTelemetry, obejmujące licznik, licznik dwukierunkowy, histogram oraz miernik chwilowy, z agregacją prowadzoną osobno dla każdego zbioru etykiet i zrzutem zagregowanych punktów. Nazwy metryk stosują konwencję kropkową odpowiadającą miarom sesji.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Niemodyfikowalny zbiór etykiet metryki odwzorowujący nazwę etykiety na jej wartość tekstową. */

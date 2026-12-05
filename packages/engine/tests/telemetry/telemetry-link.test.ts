@@ -6,7 +6,7 @@
 // Responsibility:   Testy powiązania sesji z telemetrią: ślad tur, narzędzi i agentów, pomiar żądań do modelu przez obserwatora transportu, korelacja rekordów dziennika, eksport do odbiornika, jawne wyłączenie oraz brak pracy przy wyłączonej telemetrii.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł zapisuje przebieg rozmowy pętli do transkryptu sesji, rozpoznając wiadomości historii po tożsamości obiektu oraz liczbie bloków, zapisując odpowiedzi modelu wraz z identyfikatorem żądania i wyniki narzędzi bezpośrednio po wykonaniu, a także końce tur oraz granice kompakcji.
 // Dependencies:     moduł korzysta z node:crypto, modułu shared, warstwy sdk, modułów loop, turns i signals oraz z warstwy session.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

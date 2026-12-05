@@ -6,7 +6,7 @@
 // Responsibility:   Publiczny interfejs sektora konfiguracji.
 // Dependencies:     moduły env, group, config, settings, models, compat, registry, registry-data.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./env.ts";

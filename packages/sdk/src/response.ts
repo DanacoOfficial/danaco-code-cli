@@ -6,7 +6,7 @@
 // Responsibility:   moduł zamienia odpowiedź HTTP na wartość wyniku: zwraca wartość pustą dla kodu stanu 204, surową odpowiedź dla trybu binarnego oraz strumienia, dokument JSON wraz z identyfikatorami żądania, a w pozostałych przypadkach treść tekstową.
 // Dependencies:     brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Opcje parsowania odpowiedzi: tryb strumienia oraz odpowiedź binarna. */

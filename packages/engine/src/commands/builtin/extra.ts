@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia dalsze polecenia lokalne obejmujące ustawienia sesji, katalogi robocze, zapis i kopiowanie rozmowy oraz otwarcie widoków zadań i agentów; polecenia zmieniające stan zlecają czynność hostowi przez efekt, a polecenia odczytu budują tekst z migawki stanu. Polecenie init jest poleceniem promptowym, którego treść trafia do modelu jako wiadomość tury.
 // Dependencies:     moduł korzysta z funkcji rozkładu czynności panelu zadań modułu widoku panelu zadań oraz z typów Command i CommandResult modułu typów poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { parseWorkPanelAction } from "../../view/work-panel.ts";

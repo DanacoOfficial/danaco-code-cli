@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca zdarzenie doręczenia narzędzia natywnego na wiersz protokołu `tool_delivery`, uzupełniając go o identyfikatory sesji oraz pola właściwe dla zdarzeń wyniku i stanu, tak aby interfejs Operatora mógł zbudować wykaz zadań i model widoku.
 // Dependencies:     typ `Delivered` z kontraktu proxy narzędzi oraz typ `ToolDeliveryRow` z modułu protokołu sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Delivered } from "../tools/bridge/contract.ts";

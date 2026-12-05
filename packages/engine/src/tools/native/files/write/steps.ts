@@ -6,7 +6,7 @@
 // Responsibility:   moduł sprawdza i normalizuje opisy pojedynczych zmian oraz wykonuje je na treści pliku: zamianę fragmentu z tolerancją białych znaków, zamianę wyrażeniem regularnym, zmianę zakresu wierszy, wstawienie przy kotwicy oraz zamianę elementu strukturalnego, z filtrem świadomym stref składni i granic identyfikatorów. Wyznacza cel ochrony przed zmianą poza zakresem oraz składa serie zmian kolejno na jednej treści.
 // Dependencies:     klasa błędu i typ schematu z sektora rdzenia narzędzi, funkcje analizy i zmiany tekstu z programu bezpieczeństwa oraz moduł `target` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../../core/index.ts";

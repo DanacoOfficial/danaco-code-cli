@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje nieinteraktywne polecenie `danaco-code access-key` zapisujące, sprawdzające i usuwające klucz dostępu konta Danaco w magazynie kluczy. Klucz jest czytany ze standardowego wejścia albo z pliku, nigdy z argumentów wiersza poleceń, bez pytań do użytkownika i bez przeglądarki. Wyjście nie zawiera klucza.
 // Dependencies:     zestaw kluczy konfiguracji sektora SDK, wybór źródła klucza i zapis do magazynu z modułu user-credential, typ błędu domeny oraz magazyn poświadczeń sektora auth.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

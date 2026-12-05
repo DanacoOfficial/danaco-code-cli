@@ -6,7 +6,7 @@
 // Responsibility:   moduł przygotowuje dostęp do indeksu katalogu programów dla pojedynczego wywołania narzędzia. Katalog programów leży na maszynie użytkownika i jest wskazany jawnie zmienną DANACO_CODE_CLI_PROGRAMS_ROOT albo DANACO_CATALOG; moduł nie łączy się z żadnym zdalnym serwerem.
 // Dependencies:     typ kontekstu narzędzia, otwarcie indeksu katalogu oraz odczyt ustawień grupy programów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolContext } from "../core/index.ts";

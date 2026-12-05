@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi sesję na hoście z terminala użytkownika. Czyta wiersze wpisane przez użytkownika, wysyła je kanałem SSH do Code CLI na hoście jako wiadomości użytkownika, wyświetla odpowiedź modelu, wywołania narzędzi i wyniki oraz pyta o zgodę na użycie narzędzi. Terminal nie wykonuje żadnej pracy sesji: rozmowa z modelem, narzędzia, pliki i programy działają na hoście.
 // Dependencies:     moduł ssh-session/channel.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { HostChannel } from "./channel.ts";

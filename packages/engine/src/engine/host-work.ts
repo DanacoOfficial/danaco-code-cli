@@ -6,7 +6,7 @@
 // Responsibility:   moduł uruchamia w tle narzędzia Code CLI spoza rdzenia natywnego, takie jak serwery MCP, skille, pluginy, subagenci, zespół i workflow. Wywołanie wraca natychmiast z identyfikatorem `host-N`, a wynik, timer i stan przychodzą tym samym kanałem doręczeń co wyniki narzędzi natywnych.
 // Dependencies:     moduł korzysta z node:fs i node:path oraz z funkcji i typów rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, writeFileSync } from "node:fs";

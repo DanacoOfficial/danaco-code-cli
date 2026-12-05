@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje polecenia oraz komunikaty zadań, sprawdza polecenie tuż przed uruchomieniem, zapisuje wynik w stanie oraz historii zadania i obsługuje uruchomienie ręczne oraz termin zgłaszany przez zegar.
 // Dependencies:     moduł korzysta z funkcji skrótu środowiska wykonawczego, z funkcji oraz typów rdzenia narzędzi, z modułu bezpieczeństwa, a także z modułów render, scheduler i store programu harmonogramu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

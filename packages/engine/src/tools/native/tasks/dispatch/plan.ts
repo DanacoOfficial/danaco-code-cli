@@ -6,7 +6,7 @@
 // Responsibility:   moduł wybiera zadania do przekazania według filtrów, priorytetu, rozłączności zakresów zapisu, budżetu łącznego i limitu agentów, uzasadnia każde pominięcie oraz wyznacza odcisk planu rozstrzygający jego aktualność.
 // Dependencies:     moduł korzysta z modułu ports oraz z modułu systemu operacyjnego node:crypto.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

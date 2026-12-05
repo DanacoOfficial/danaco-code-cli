@@ -6,7 +6,7 @@
 <!-- Responsibility:   Opisuje połączenie aplikacji desktop z silnikiem: protokół, komunikaty kontraktu, uzgodnienie, błędy i zasady wersjonowania kontraktu. -->
 <!-- Dependencies:     contracts/schemas/desktop-engine.schema.json -->
 <!-- Author:           Danaco Official -->
-<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- Version:          1.1.0 -->
 <!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
 
 # Połączenie aplikacji desktop z silnikiem

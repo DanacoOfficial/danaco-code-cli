@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje żądania sterujące klienta: inicjalizację sesji wraz z walidacją pól, przerwanie tury, zakończenie sesji, zmianę trybu uprawnień, modelu oraz budżetu myślenia, obsługę serwerów MCP i zasobów MCP, cofanie rozmowy i plików, a także zapytania o stan sesji.
 // Dependencies:     typ `Result` z sektora współdzielonego; typ `ModeChangeError` i funkcje walidacji trybu z modułów uprawnień; stała `PERMISSION_MODES` i typy protokołu z modułu protokołu; typy `HookMatcher` i `SessionState` z modułu stanu sesji; funkcja `setSdkServers` z modułu `service/sdk-mcp`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Result } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzia przeglądania katalogu programów: narzędzie wykazu kategorii i ich zawartości oraz zbiór narzędzi zbudowanych po jednym na kategorię katalogu. Narzędzia kategorii powstają na podstawie tabeli nazw kategorii.
 // Dependencies:     definicja narzędzia i typy z sektora współdzielonego, przygotowanie dostępu do katalogu, stan odczytu kart, składanie wykazów oraz położenie plików danych grupy.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje zestawienia zużycia modeli i narzędzi, ocenia limity kosztów oraz wyznacza prognozę wydatków sesji.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów common i usage programu sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CallMetric, ToolContext } from "../../core/index.ts";

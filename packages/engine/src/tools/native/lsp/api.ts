@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia wąski interfejs programowy programu analizy języka dla innych programów oraz łączy go z interfejsem usługi językowej narzędzia zmiany nazw. Interfejs obejmuje wyszukiwanie odwołań, planowanie zmiany nazwy, diagnostykę pliku i wskazywanie definicji; żadna metoda nie zapisuje plików projektu.
 // Dependencies:     fabryka usługi kontekstowej i typy kontekstu z sektora rdzenia, typy usługi językowej z modułu code/services oraz operacje programu analizy języka z modułów diagnose, navigate, rename, symbols i workbench.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { contextual } from "../core/index.ts";

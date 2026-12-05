@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza uprawnienia do poleceń kolejki promptów: rozstrzyga, czy wywołanie pochodzi od Operatora albo od asystenta z wąskim upoważnieniem, odrzuca wywołania nieuprawnione i zgłasza wywołania z rolą Operatora do wykonawcy rdzenia.
 // Dependencies:     moduł rdzenia narzędzi (błędy, rola Operatora, kontekst wywołania) oraz moduł modelu kolejki.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, hasOperatorRole } from "../core/index.ts";

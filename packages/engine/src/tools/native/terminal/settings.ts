@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje ustawienia Operatora programu Danaco Terminal ze zmiennych konfiguracji o przedrostku DANACO_TOOLS_TERMINAL_ i udostępnia je jako sprawdzony zestaw wartości z zastosowanymi wartościami domyślnymi i ograniczeniami zakresu.
 // Dependencies:     typ EnvSource z modułu wspólnego narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

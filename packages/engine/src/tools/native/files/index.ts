@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi pojedynczy punkt wejścia programu files i udostępnia publiczne definicje narzędzi odczytu pliku, wyszukiwania plików, wyszukiwania treści oraz odczytu metadanych, a także interfejs programowy programu i funkcje stanu odczytów wykorzystywane przez pozostałe sektory produktu.
 // Dependencies:     typ `ToolDefinition` z sektora rdzenia narzędzi oraz moduły `read`, `searchcontent`, `searchfile`, `stat`, `api` i `state` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia mutowalne drzewo workflow gromadzące węzły i korzeń, metodę wyznaczania identyfikatorów węzłów podrzędnych zależnie od rodzaju węzła oraz walidację sprawdzającą istnienie korzenia i obecność każdego wskazanego dziecka przed wydaniem zwalidowanego workflow.
 // Dependencies:     moduł korzysta z klasy DanacoError oraz funkcji err, newId i ok modułu shared, typu Result modułu shared, a także z typów NodeId, Workflow i WorkflowNode modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, err, newId, ok } from "@danaco-code-cli/shared/index.ts";

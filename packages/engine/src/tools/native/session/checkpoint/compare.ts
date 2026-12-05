@@ -6,7 +6,7 @@
 // Responsibility:   moduł porównuje stan plików dwóch punktów albo punktu i stanu bieżącego oraz składa zestawienie zmian z liczbą wierszy i, na żądanie, różnicami treści.
 // Dependencies:     moduł korzysta z modułu bezpieczeństwa, z modułów restore, scan i store programu punktów kontrolnych oraz z modułu node:fs.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

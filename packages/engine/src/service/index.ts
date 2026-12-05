@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi publiczny punkt wejścia sektora service i ponownie eksportuje symbole modułów składowych trybu usługi, aby pozostałe sektory produktu odwoływały się do jednego, stabilnego interfejsu.
 // Dependencies:     moduły składowe sektora service wymienione w instrukcjach ponownego eksportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./keys.ts";

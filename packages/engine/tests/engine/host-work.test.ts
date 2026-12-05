@@ -6,7 +6,7 @@
 // Responsibility:   Testy prac Code CLI w tle spoza rdzenia natywnego: potwierdzenie bez oczekiwania, limit wyniku z plikiem pełnego wyniku, timer i stan.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

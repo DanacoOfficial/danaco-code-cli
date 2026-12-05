@@ -6,7 +6,7 @@
 // Responsibility:   moduł scala konfigurację serwerów MCP z manifestu pluginu z plikiem konfiguracji serwerów oraz podstawia tokeny katalogu głównego pluginu i katalogu projektu wraz z aliasami zgodności. Wynik scalenia moduł przekazuje warstwie integracyjnej do podsystemu MCP, a kolizje nazw serwerów gromadzi w osobnym wykazie.
 // Dependencies:     moduł korzysta z nazw tokenów podstawień modułu keys oraz z typów modułu manifest.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { TOKEN_PLUGIN_ROOT, TOKEN_PROJECT_DIR } from "./keys.ts";

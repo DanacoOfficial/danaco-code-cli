@@ -6,7 +6,7 @@
 // Responsibility:   umieszcza artefakty komponentów w katalogu danych właściwym dla systemu operacyjnego, sprawdza obecność i integralność składowanych artefaktów oraz zapisuje nowe artefakty w sposób atomowy przez plik tymczasowy i zmianę nazwy.
 // Dependencies:     crypto/index (skrót), provisioning/manifest, provisioning/source.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";

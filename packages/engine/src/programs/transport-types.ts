@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje wspólny kontrakt typów transportu oraz klienta połączenia z programem, dzielony przez transport wejścia i wyjścia standardowego, transporty sieciowe, serwery działające w tym samym procesie oraz serwer pośredniczący konektorów. Obejmuje typy wiadomości JSON-RPC, rodzaje i błędy transportu, specyfikacje transportu, porty sieciowe oraz interfejsy transportu i klienta.
 // Dependencies:     moduł korzysta z typów Clock i Result modułu shared oraz z typów wyniku inicjalizacji i możliwości serwera modelu połączenia z programem.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock, Result } from "@danaco-code-cli/shared/index.ts";

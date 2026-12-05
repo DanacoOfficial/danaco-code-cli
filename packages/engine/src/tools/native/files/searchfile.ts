@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie wyszukiwania plików i katalogów według wzorców glob z obsługą dopasowania rozmytego, filtrów czasu modyfikacji, zestawów wykluczeń oraz indeksu repozytorium kontroli wersji. Składa wyniki w postaci listy, drzewa katalogów, podsumowania rozmiarów lub liczników grupujących, ze stronicowaniem i poszanowaniem kontroli dostępu.
 // Dependencies:     moduły `node:fs` i `node:path`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia narzędzi oraz moduły `common`, `settings` i `walk` tego programu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, statSync } from "node:fs";

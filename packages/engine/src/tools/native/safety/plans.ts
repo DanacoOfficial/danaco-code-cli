@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrwala w katalogu sesji podgląd operacji wymagającej potwierdzenia, odczytuje plan po jego identyfikatorze przy wykonaniu drugiego kroku oraz wyznacza odcisk treści planu, który wiąże potwierdzenie z niezmienionym stanem wejściowym.
 // Dependencies:     moduł korzysta z operacji systemu plików modułu node:fs, z operacji ścieżki modułu node:path, z typu błędu narzędzia rdzenia oraz z kontekstu i funkcji skrótu modułów store i text.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";

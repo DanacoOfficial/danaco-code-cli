@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi pojedynczy przebieg agenta debugowania: udostępnia dozwolone narzędzia, zbiera ustalenia, uzgadnia rejestr pokrycia z plikami na dysku oraz rozstrzyga próby zakończenia tury na podstawie pokrycia, a także składa wprowadzenie i streszczenie stanu.
 // Dependencies:     funkcje rdzenia narzędzi natywnych oraz funkcje i typy modułów `findings`, `ledger`, `toolbox` i `types`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { errorText, issuesText, validateInput } from "../../core/index.ts";

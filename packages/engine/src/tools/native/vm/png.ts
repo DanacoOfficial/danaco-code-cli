@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje format PNG i odczytuje wymiary obrazu, dekoduje obrazy ośmiobitowe bez przeplotu do postaci RGBA, koduje obrazy RGBA do PNG, wycina i skaluje fragmenty oraz wyznacza różnice między dwoma obrazami wraz z prostokątem obejmującym zmiany.
 // Dependencies:     moduł korzysta z funkcji kompresji i dekompresji środowiska wykonawczego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { deflateSync, inflateSync } from "node:zlib";

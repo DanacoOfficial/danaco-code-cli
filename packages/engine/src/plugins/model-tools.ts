@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje zestaw narzędzi modelu obsługujących pluginy: wykaz załadowanych pluginów, przeszukiwanie źródeł marketplace, sugerowanie pluginów do zadania, instalację oraz publikację. Instalacja i publikacja wymagają portów wstrzykiwanych przez warstwę integracyjną; bez nich narzędzie zwraca plan działania zamiast efektu.
 // Dependencies:     moduł korzysta z typu Result modułu shared, z typów narzędzia modułu tools, z funkcji widoku modułu view, z funkcji isSemver modułu manifest oraz z typów modułów loader i marketplace.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Result } from "@danaco-code-cli/shared/index.ts";

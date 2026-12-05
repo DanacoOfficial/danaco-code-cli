@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera pojedynczą wypowiedź ze strumienia ramek dźwięku: od wykrytego początku mowy do ciszy, końca strumienia albo osiągnięcia limitu, dołączając dźwięk sprzed początku mowy oraz zgłaszając częściowy wynik w stałych odstępach.
 // Dependencies:     funkcje i detektor ciszy modułu `audio`, typ `Pcm` z definicji backendów oraz typ ramki wejściowej z modułu portów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { SilenceDetector, concat, decodeChunk, resample } from "./audio.ts";

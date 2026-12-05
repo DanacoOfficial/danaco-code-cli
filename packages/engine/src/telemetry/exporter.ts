@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje interfejs eksportera telemetrii oraz jego złożenia: eksporter pusty o zerowym koszcie, eksporter zbiorczy rozgłaszający sygnały do wielu eksporterów oraz fabrykę budującą zestaw eksporterów na podstawie konfiguracji. Eksportery przyjmują dzienniki, spany i metryki oraz obsługują wymuszenie zrzutu i zamknięcie. Moduł udostępnia także opakowanie maskujące dane wrażliwe, które stosuje się przed przekazaniem sygnałów do dowolnego eksportera.
 // Dependencies:     typ konfiguracji telemetrii, rekord dziennika, punkt metryki oraz span z odpowiednich modułów warstwy telemetrii, procedury maskowania z modułu rekordu dziennika, a także eksportery strumienia diagnostycznego, plikowy JSONL i sieciowy OTLP.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { TelemetryConfig } from "./keys.ts";

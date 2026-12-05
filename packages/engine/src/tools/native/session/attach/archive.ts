@@ -6,7 +6,7 @@
 // Responsibility:   moduł czyta katalog centralny archiwum ZIP bez dekompresji oraz nagłówki archiwum TAR bez wypakowania treści i zwraca wykaz wpisów archiwum.
 // Dependencies:     moduł nie korzysta z innych modułów produktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Wpis archiwum: nazwa, rozmiar i pozostałe dane wpisu. */

@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi publiczną powierzchnię sektora narzędzi natywnych. Ponownie udostępnia wartości i typy modułów składowych sektora, aby pozostałe warstwy produktu odwoływały się do jednego punktu importu zamiast do pojedynczych plików implementacji.
 // Dependencies:     moduły składowe sektora narzędzi natywnych, których symbole są tu ponownie udostępniane.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export { systemClock, isoStamp, formatDuration } from "./clock.ts";

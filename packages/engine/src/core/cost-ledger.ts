@@ -6,7 +6,7 @@
 // Responsibility:   Księga kosztów sesji: rozliczenie zużycia per żądanie i model, wycena z cennika, budżet z progiem ostrzeżenia, czasy trwania, zmienione wiersze oraz przywracanie stanu z migawki.
 // Dependencies:     moduły shared/index, keys, event, pricing, store.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

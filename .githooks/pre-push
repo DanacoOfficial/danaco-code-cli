@@ -7,7 +7,7 @@
 # Responsibility:   Hak pre-push: zakaz bezpośredniego push do main, gitleaks na wypychanym zakresie oraz pełna kontrola standardu projektu (tools/standard, tryb --full).
 # Dependencies:     tools/standard/check-project-standard.py, gitleaks, git
 # Author:           Danaco Official
-# Version:          1.1.0, 2026-12-05
+# Version:          1.1.0
 # License:          see the LICENSE file or https://www.danaco-group.pl
 
 # Hak pre-push: zmiany trafiają do main przez pull request i kolejkę scalania; kontrola jest wyłącznie lokalna (bez GitHub Actions).

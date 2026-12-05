@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje zasób telemetrii w konwencji OpenTelemetry, opisujący usługę jej nazwą i wersją, identyfikatorem instancji oraz atrybutami dodatkowymi. Identyfikator instancji jest wyprowadzany ze wstrzykiwanego źródła losowości, co umożliwia deterministyczne testy.
 // Dependencies:     typ konfiguracji telemetrii z modułu konfiguracji oraz procedura generacji bajtów losowych i konwersji na postać szesnastkową z modułu prymitywów trace.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { TelemetryConfig } from "./keys.ts";

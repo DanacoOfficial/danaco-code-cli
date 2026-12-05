@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje jednolitą abstrakcję wykonania pracy na hoście osiąganym przez protokół SSH. Procesy uruchamia jako polecenia powłoki zdalnej przekazywane przez klienta SSH, a operacje plikowe wykonuje standardowymi programami powłoki na hoście docelowym. Transport jest niezależny od warstwy maszyn wirtualnych i korzysta z klienta SSH jako procesu systemowego.
 // Dependencies:     transport hosta lokalnego uruchamiający klienta SSH (transport/local), definicje typów i błędów warstwy wykonania (transport/transport) oraz deskryptor celu SSH (config/targets). Poświadczenia oraz polityka klucza hosta pochodzą z konfiguracji DANACO_REMOTE_* przekazanej w deskryptorze celu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy walidacji komunikatów kontraktu desktop–silnik na przykładach z contracts/fixtures: poprawne, niepoprawne, parsowanie wierszy NDJSON, serializacja i wersjonowanie kontraktu.
 // Dependencies:     bun:test, node:fs, node:path, pakiet protocol.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

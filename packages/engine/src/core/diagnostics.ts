@@ -6,7 +6,7 @@
 // Responsibility:   moduł implementuje magazyn stanu diagnostyki sesji. Prowadzi dziennik błędów o ograniczonej długości, rejestr wolnych operacji, alert paska deweloperskiego oraz sumy metryk sesji, udostępniając komendy, zdarzenia, model widoku i funkcje pomocnicze.
 // Dependencies:     konstruktory wyniku `err` i `ok` z sektora współdzielonego, typ `CoreConfig`, typ `EnvelopedEvent`, typy magazynu z modułu `store` oraz wartości `HEALTH_OK` i `violations`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

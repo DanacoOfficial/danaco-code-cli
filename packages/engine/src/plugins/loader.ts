@@ -6,7 +6,7 @@
 // Responsibility:   moduł odkrywa kandydatów na pluginy, czyta i waliduje ich manifesty, rozstrzyga włączenie oraz inwentaryzuje komponenty, czyli katalogi skilli, opisy hooków, pliki komend i agentów oraz serwery MCP. Plugin wadliwy jest bezpiecznie pomijany i trafia do wykazu błędów, więc awaria jednego pluginu nie przerywa ładowania pozostałych. Moduł udostępnia także operację przeładowania, której wpięcie w bieżącej sesji należy do warstwy integracyjnej.
 // Dependencies:     moduł korzysta z modułów manifest, discovery, enable, plugin-hooks oraz plugin-mcp, a także z funkcji środowiska wykonawczego do pracy ze ścieżkami.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

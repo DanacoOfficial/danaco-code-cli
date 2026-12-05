@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa publiczną powierzchnię grupy programów katalogu. Zestawia zbiór definicji narzędzi udostępnianych integratorowi oraz reeksportuje typy i usługi wykorzystywane przez pozostałe grupy narzędzi natywnych.
 // Dependencies:     definicje narzędzi przeglądania, opisu, uruchamiania i wyszukiwania programów oraz typ `ToolDefinition` z sektora współdzielonego narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

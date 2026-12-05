@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekazuje klucz dostępu konta Danaco instancjom zdalnym uruchamianym przez Code CLI przez SSH, także agentom zdalnym. Klucz jest przekazywany wyłącznie w środowisku procesu zdalnego, bez względu na to, czy lokalnie pochodzi ze zmiennej, z pliku czy z magazynu kluczy; nie trafia do wiersza poleceń ani do dzienników. Moduł wskazuje także zmienne, których wartości są sekretem i wymagają przekazania poza wierszem poleceń.
 // Dependencies:     źródło zmiennych środowiskowych sektora konfiguracji, zestaw kluczy konfiguracji sektora SDK oraz wybór klucza dostępu z modułu user-credential.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";

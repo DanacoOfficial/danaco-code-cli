@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia klienta jednego serwera języka ponad warstwą transportową protokołu JSON-RPC. Klient wysyła żądania z limitem czasu i anulowaniem, odpowiada na żądania serwera, synchronizuje dokumenty, zbiera diagnostykę publikowaną przez serwer, śledzi prace serwera w toku oraz przeprowadza inicjalizację i zamknięcie połączenia.
 // Dependencies:     konwersja ścieżki na adres pliku, typ błędu narzędzia oraz typ zegara z sektora rdzenia i warstwa kodowania oraz dekodowania komunikatów z modułu protocol.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { pathToFileURL } from "node:url";

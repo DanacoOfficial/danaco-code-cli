@@ -6,7 +6,7 @@
 // Responsibility:   Testy planu przygotowania hosta: wykrywanie braku środowiska kontenerów, akceleracji i katalogu wzorców, opis planu, wykonanie kroków wyłącznie za zgodą oraz wpięcie planu w ocenę zdolności puli lokalnej. Testy nie instalują oprogramowania: uruchamianie procesów i zgody są mockami.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

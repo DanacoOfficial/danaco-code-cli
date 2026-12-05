@@ -6,7 +6,7 @@
 // Responsibility:   Testy instrukcji projektu w treści systemowej: składanie promptu, wczytanie plików DANACO.md z katalogu domowego sesji, przeładowanie po zmianie pliku i katalogu oraz pliki zagnieżdżone.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, expect, test } from "bun:test";

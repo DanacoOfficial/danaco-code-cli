@@ -6,7 +6,7 @@
 // Responsibility:   moduł wczytuje i stosuje przydział programów profilu, który określa, które kategorie i programy katalogu są dostępne. Rozpoznaje także programy katalogu występujące w poleceniu, które leżą poza przydziałem.
 // Dependencies:     funkcja normalizacji tekstu oraz standardowy odczyt plików.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

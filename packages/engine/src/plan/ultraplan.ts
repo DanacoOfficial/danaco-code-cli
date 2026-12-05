@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozkłada cel na określoną liczbę równoległych kontekstów planujących, a następnie scala ich wyniki w jeden spójny plan. Uruchomienie kontekstów oraz scalenie odbywa się za pośrednictwem portu WorkflowScriptApi sektora workflow; tryb teleport oznacza plan przystosowany do przenoszenia między wykonaniem zdalnym a lokalnym.
 // Dependencies:     moduł korzysta z konstruktorów wyniku err i ok oraz typu Result modułu shared, z klasy błędu PlanError i typu BranchOutcome modułu multi-agent, a także z typów współdzielonych sektora agentów opisujących gałąź planu, żądanie ultraplanu oraz port WorkflowScriptApi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

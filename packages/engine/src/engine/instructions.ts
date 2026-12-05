@@ -6,7 +6,7 @@
 // Responsibility:   moduł wczytuje instrukcje projektu (pliki `DANACO.md`) na start sesji oraz przeładowuje je przed turą po zmianie pliku, zmianie katalogu roboczego i dodaniu katalogu, dołącza instrukcje zagnieżdżone przy dotknięciu ścieżki, emituje zdarzenia dziennika oraz hooki i kontroluje limity treści względem okna kontekstu modelu.
 // Dependencies:     moduł korzysta z node:crypto, node:fs, node:os i node:path oraz z warstw config, core, memory, permissions i sdk.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł normalizuje i kanonizuje ścieżki sektora uprawnień, rozwijając katalog domowy, ścieżki względne, człony z dwiema kropkami oraz dowiązania symboliczne rozwiązywane przez port systemu plików, a także ocenia zawieranie się ścieżki w katalogu.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, a także z typów systemu plików i ścieżek modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

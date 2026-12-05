@@ -6,7 +6,7 @@
 // Responsibility:   Testy narzędzi plików i powłoki na celu zdalnym: Read, Stat, SearchFile, SearchContent, Write, Edit, Delete i Bash kierują operacje przez transport celu, a ścieżki rozwiązują względem celu. Transport jest mockiem w pamięci.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

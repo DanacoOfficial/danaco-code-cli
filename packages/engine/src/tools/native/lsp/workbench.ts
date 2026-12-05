@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia stan wspólny programu analizy języka oraz kontekst roboczy pojedynczego wywołania. Stan wspólny utrzymuje pule serwerów języka według katalogu sesji oraz indeks symboli. Kontekst roboczy odczytuje pliki przez strażnicę dostępu, pilnuje budżetu czasu, kieruje żądania do serwera języka z ponawianiem w trakcie ładowania projektu, a przy braku serwera albo przekroczeniu limitu przechodzi na analizę lokalną. Moduł wyznacza też cel operacji pozycyjnej i składa pomocnicze zapisy ścieżek oraz pozycji z odpowiedzi serwera.
 // Dependencies:     funkcje systemu plików, ścieżek i adresów plików środowiska wykonawczego, typ błędu narzędzia, przygotowanie środowiska procesu potomnego oraz typy zegara i kontekstu z sektora rdzenia, wyszukiwanie plików i odwołań z sektora bezpieczeństwa oraz moduły client, languages, pool, protocol, settings, symbol-index i symbols programu analizy języka.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync, statSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje warstwę transportową protokołu JSON-RPC serwera języka: koduje komunikaty w ramki z nagłówkiem Content-Length, składa ramki z dowolnie pociętego strumienia bajtów oraz uruchamia serwer języka jako proces usługowy rdzenia z własnym kanałem wejścia i wyjścia i własnym katalogiem tymczasowym usuwanym po zakończeniu procesu.
 // Dependencies:     funkcje skrótu, systemu plików, katalogu tymczasowego i ścieżek środowiska wykonawczego oraz typ błędu narzędzia i typy procesów usługowych z sektora rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

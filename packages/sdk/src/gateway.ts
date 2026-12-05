@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza adres bazowy połączenia z bramą API, nazwę modelu w protokole oraz nazwę modelu dostawcy, a także scala nagłówki własne operatora i flagi beta pochodzące z konfiguracji i z parametrów wywołania.
 // Dependencies:     typ SectorKeys oraz procedura upstreamModel z modułu keys, a także typ błędu DanacoError z sektora współdzielonego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { SectorKeys } from "./keys.ts";

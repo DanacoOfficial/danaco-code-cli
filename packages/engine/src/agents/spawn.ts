@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozstrzyga sposób uruchomienia subagenta na podstawie łańcucha hooków, które mogą odmówić uruchomienia, zmienić pola specyfikacji lub przepuścić ją bez zmian.
 // Dependencies:     klasa błędu z modułu shared; typ AgentSpec z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";

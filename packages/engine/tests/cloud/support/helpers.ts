@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Wspólne pomocnicze elementy testów sektora cloud: uruchomienie usługi zgodnej z umową, klient bramy z tokenem testowym, fabryka procesów sesji uruchamiająca proces testowy oraz zbieranie wyjścia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdtempSync, rmSync } from "node:fs";

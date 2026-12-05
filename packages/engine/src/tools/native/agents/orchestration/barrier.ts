@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi bariery oczekiwania na grupy agentów: ocenia warunek bariery, uzbraja ją na zmiany stanu agentów i termin, zamyka z jednym zdarzeniem powiadomienia, odtwarza bariery po ponownym uruchomieniu procesu oraz składa tekstowy opis stanu bariery.
 // Dependencies:     funkcja formatowania czasu i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `ports` i `store`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { formatDuration } from "../../core/index.ts";

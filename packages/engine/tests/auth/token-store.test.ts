@@ -6,7 +6,7 @@
 // Responsibility:   Testy magazynu poświadczeń użytkownika Danaco: zapis w magazynie kluczy systemu, przejście na zaszyfrowany plik w katalogu konfiguracji użytkownika, gdy magazyn systemowy jest niedostępny, odporność na uszkodzony zapis oraz usuwanie poświadczeń ze wszystkich składów.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterAll, expect, test } from "bun:test";

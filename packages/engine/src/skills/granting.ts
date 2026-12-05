@@ -6,7 +6,7 @@
 // Responsibility:   moduł tłumaczy listę dozwolonych narzędzi umiejętności na zakresowe zezwolenia rozpatrywane przez bramkę uprawnień; nadane zezwolenie nie omija bramki ani kontroli hooków.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

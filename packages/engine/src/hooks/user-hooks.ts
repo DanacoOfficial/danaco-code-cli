@@ -6,7 +6,7 @@
 // Responsibility:   moduł wczytuje hooki zapisane w kluczu `hooks` plików ustawień użytkownika i projektu (`danaco.settings.json` w katalogu konfiguracji użytkownika oraz w katalogach `.danaco` projektu) i rejestruje je w rejestrze hooków. Hook jest poleceniem powłoki, które dostaje ładunek zdarzenia w formacie JSON na standardowym wejściu. Kod wyjścia 2 odmawia działania z tekstem błędów jako powodem; kod 0 z obiektem JSON na wyjściu może wydać decyzję, dołączyć kontekst dla modelu albo komunikat dla użytkownika. Zdarzenia hooków są takie same jak w poprzednich wersjach Code CLI: PreToolUse, PostToolUse, UserPromptSubmit, SessionStart, Stop i pozostałe z listy zdarzeń.
 // Dependencies:     lista zdarzeń hooków, rejestr i typy hooków oraz biblioteka standardowa (node:child_process).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

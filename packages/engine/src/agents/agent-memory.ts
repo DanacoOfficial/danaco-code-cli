@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje pamięć definicji agenta, to jest odczyt i zapis plików pamięci w wyznaczonym katalogu z kontrolą ścieżek, która odrzuca ścieżki bezwzględne, wyjścia poza katalog oraz znaki sterujące.
 // Dependencies:     operacje systemu plików i ścieżek z bibliotek standardowych; konstruktory wyniku i atomowy zapis pliku z modułu shared; typ odwołania do pamięci z modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdir, readFile } from "node:fs/promises";

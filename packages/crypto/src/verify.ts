@@ -6,7 +6,7 @@
 // Responsibility:   Moduł jest jednolitym dyspozytorem weryfikacji podpisów. Na podstawie wskazanego schematu podpisu kieruje żądanie do właściwego weryfikatora, sprawdza zaufanie do klucza wobec magazynu zaufania i zwraca wynik o stałym kształcie. Moduł wyznacza także skutek weryfikacji względem obowiązującej polityki. Weryfikatory OpenPGP oraz SSH korzystają z wstrzykiwanego wykonawcy poleceń.
 // Dependencies:     weryfikatory Ed25519, OpenPGP i SSH, typy wykonawcy poleceń, konfiguracji oraz magazynu zaufania z pozostałych modułów warstwy kryptografii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { verifyEd25519 } from "./ed25519.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje narzędzia serwerów MCP w bramce uprawnień, rozbierając nazwę narzędzia na nazwę serwera i nazwę narzędzia, wyznaczając listy serwerów dozwolonych i zabronionych z warstw ustawień oraz ustalając tryb uprawnień nadpisany dla serwera.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz z typu Result sektora współdzielonego, z funkcji i typów trybów modułu modes oraz z typów MCP modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

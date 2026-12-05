@@ -6,7 +6,7 @@
 // Responsibility:   moduł odwzorowuje pomiary wykonania narzędzi na metryki telemetrii. Czas oczekiwania w kolejce, czas wykonania oraz czas łączny są rejestrowane jako histogramy, a błędy narzędzi jako licznik. Wejście ma postać strukturalną i jest niezależne od konkretnej implementacji narzędzi.
 // Dependencies:     nazwy metryk oraz typy licznika, histogramu i miernika z modułu mierników telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { METRIC_NAMES } from "./metrics.ts";

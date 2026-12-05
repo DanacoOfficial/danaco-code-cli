@@ -6,7 +6,7 @@
 // Responsibility:   Odczyt plików ustawień `danaco.settings.json` z katalogu konfiguracji użytkownika i z katalogów `.danaco` projektu; zmienna środowiska ma pierwszeństwo przed wartością z pliku.
 // Dependencies:     moduły group, env.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { headName, memberName } from "./group.ts";

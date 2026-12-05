@@ -6,7 +6,7 @@
 // Responsibility:   Testy połączenia aplikacji desktop z silnikiem: uzgodnienie z prawdziwym silnikiem uruchomionym ze źródeł (komunikaty zgodne z kontraktem) oraz błędy wykonania na silnikach próbnych: brak programu, brak odpowiedzi, zakończenie procesu, komunikat niezgodny z kontraktem, nieobsługiwana wersja protokołu i odrzucenie żądania.
 // Dependencies:     bun:test, node:fs, node:os, node:path, node:url; moduł engine-client; pakiet protocol.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

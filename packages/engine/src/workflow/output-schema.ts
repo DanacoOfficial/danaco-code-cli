@@ -6,7 +6,7 @@
 // Responsibility:   moduł kontroluje rozmiar schematu wyjścia względem budżetu węzłów i znaków przed uruchomieniem agenta oraz wymusza strukturalną postać wyniku przez wyłuskanie obiektu JSON z odpowiedzi agenta i sprawdzenie go względem schematu, zwracając strukturę albo błąd z powodami.
 // Dependencies:     moduł korzysta z klasy DanacoError oraz funkcji err i ok modułu shared, typu Result modułu shared, a także z typu OutputSchema modułu agents/shared-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, err, ok } from "@danaco-code-cli/shared/index.ts";

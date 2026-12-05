@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje cztery narzędzia agenta debugowania i ich wykonanie: wyszukiwanie plików i treści, odczyt plików stronami z rejestrowaniem pokrycia oraz edycję odczytanych fragmentów, a także uzgadnia rejestr pokrycia z plikami na dysku.
 // Dependencies:     funkcje systemu plików środowiska wykonawczego, klasa błędu, funkcja maskowania i typy rdzenia narzędzi natywnych, funkcje i typy modułu bezpieczeństwa oraz typy i funkcje modułów `boundary`, `ledger`, `scope`, `settings` i `types`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, realpathSync, statSync } from "node:fs";

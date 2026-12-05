@@ -6,7 +6,7 @@
 // Responsibility:   moduł odkrywa i parsuje konfigurację serwerów programowych z projektowego pliku konfiguracyjnego oraz z pliku wskazanego zmienną konfiguracji. Wpisy z zakresów użytkownika, projektu i lokalnego są scalane, przy czym zakres węższy nadpisuje zakres szerszy według nazwy serwera, a serwery pochodzące z zakresu projektu są oznaczane jako wymagające zatwierdzenia.
 // Dependencies:     moduł korzysta z funkcji readFileSync modułu node:fs, z funkcji join modułu node:path, z funkcji err i ok oraz typu Result modułu shared, z typu EnvSource modułu config, z odczytu konfiguracji połączeń z programami oraz z typów konfiguracji transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

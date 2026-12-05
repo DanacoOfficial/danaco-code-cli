@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy protokołu trybu usługi, czyli wiersze JSON wymieniane z klientem po standardowym wejściu i wyjściu. Wejście obejmuje wiadomość użytkownika oraz żądania i odpowiedzi sterujące, a wyjście inicjalizację, zdarzenia strumienia, wiadomości oraz wynik tury; moduł definiuje także treść żądań sterujących.
 // Dependencies:     typy `Message` i `MessageParam` z sektora SDK; typ `StreamEvent` z modułu zdarzeń strumienia; typ `ViewModel` z modułu widoku.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Message, MessageParam } from "@danaco-code-cli/sdk/types.ts";

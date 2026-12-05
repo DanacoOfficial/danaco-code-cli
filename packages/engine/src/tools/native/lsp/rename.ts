@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje plan zmiany nazwy symbolu bez zapisu plików: korzysta z serwera języka przez żądanie zmiany nazwy, a przy jego braku zamienia identyfikator w kodzie na podstawie analizy lokalnej. Plan obejmuje zmiany według plików, kolizje z istniejącymi definicjami o nowej nazwie oraz odwołania pozostające poza zmianami, a moduł składa z planu raport do prezentacji.
 // Dependencies:     konwersja adresu pliku, typ błędu narzędzia z sektora rdzenia, wyszukiwanie wystąpień, formatowanie odwołań i typy raportu z sektora bezpieczeństwa oraz rozpoznawanie języka i typy robocze z modułów languages i workbench.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { fileURLToPath } from "node:url";

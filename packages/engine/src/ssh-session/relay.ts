@@ -6,7 +6,7 @@
 // Responsibility:   moduł łączy aplikację użytkownika, która mówi protokołem usługi po standardowym wejściu i wyjściu, z Code CLI działającym na hoście. Wiersze aplikacji trafiają kanałem SSH do hosta, a wiersze z hosta do aplikacji. Moduł nie wykonuje żadnej pracy sesji. Gdy aplikacja zamknie wejście, sesja na hoście się kończy.
 // Dependencies:     moduł ssh-session/channel.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { HostChannel } from "./channel.ts";

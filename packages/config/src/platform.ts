@@ -6,7 +6,7 @@
 // Responsibility:   Neutralne katalogi użytkownika per-OS. Czysta funkcja: wartości pochodzą z przekazanego środowiska i platformy, bez stałej ścieżki serwerowej. Operator nadpisuje korzeń zmienną DANACO_*.
 // Dependencies:     moduły env; biblioteka standardowa (node:os, node:path).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "./environment.ts";

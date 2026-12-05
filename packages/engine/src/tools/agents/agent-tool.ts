@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie Agent, które w jednym wywołaniu obsługuje subagenta synchronicznego i w tle, fork, izolację, budżet, limity zagnieżdżenia i współbieżności oraz opcjonalny schemat wyjścia; launcher, kontrola uruchomienia i rejestr definicji wchodzą jako zależności wymienne, dzięki czemu moduł nie powiela logiki uruchamiania.
 // Dependencies:     moduł korzysta z konstruktorów widoków, z typu błędu i typów narzędzia, z funkcji pomocniczych i środowiska wykonania podsystemu, z magazynu stanu, z rozliczenia, z budowy specyfikacji forka, z uruchomienia synchronicznego, z rozstrzygania celu izolacji zdalnej, z limitów, z konfiguracji agenta oraz z typów specyfikacji i typów współdzielonych agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { cards, keyValue, viewModel, withId } from "../../view/index.ts";

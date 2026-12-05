@@ -6,7 +6,7 @@
 // Responsibility:   moduł generuje i kontroluje strukturę pluginów narzędzi. Przydziela narzędzia do pluginów, składa manifesty, dokumenty README i szkielety plików pisanych ręcznie, zbiera zmienne konfiguracyjne z dokumentacji programów oraz zgłasza rozjazdy z kodem, przekroczenia długości opisów krótkich i braki treści pisanej ręcznie.
 // Dependencies:     moduły środowiska uruchomieniowego `node:fs` i `node:path` oraz moduły sektora: katalog, kontrole spójności, kontrakt, nazewnictwo, rejestr i ustawienia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";

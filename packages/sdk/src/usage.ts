@@ -6,7 +6,7 @@
 // Responsibility:   moduł normalizuje dane rozliczeniowe odpowiedzi usługi modelu: uzupełnia brakujące pola wartością zero, rozdziela zapis do bufora na koszyki krótkiego i długiego czasu życia oraz scala kolejne klatki strumienia zawierające sumy narastające. Z modułu korzystają dziennik, brama jakości, sektor usługi modelu, cennik oraz wynik trybu usługi.
 // Dependencies:     typ `Usage` z sektora usługi modelu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Usage } from "./types.ts";

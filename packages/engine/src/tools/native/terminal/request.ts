@@ -6,7 +6,7 @@
 // Responsibility:   moduł sprawdza parametry wywołania narzędzi Bash i PowerShell, nakłada na nie limity Operatora i składa sprawdzone wywołanie, a także dostarcza definicję parametrów wspólnych obu narzędzi w schemacie wejściowym.
 // Dependencies:     klasa ToolError oraz typy JsonSchemaProperty i ToolContext z modułu wspólnego narzędzi natywnych, a także moduły output, session i settings programu Danaco Terminal.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

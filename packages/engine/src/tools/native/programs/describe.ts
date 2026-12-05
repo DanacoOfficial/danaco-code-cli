@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie zwracające kartę programu katalogu oraz powiązany skill. Rozwiązuje nazwy programów, wrapperów i skilli, składa kartę skróconą i część rozszerzoną, obsługuje tryb pojedynczej sekcji i fragmentów pasujących do zadania oraz potwierdzenie braku zmian znacznikiem aktualności. Odczyt karty jest zapisywany w sesji.
 // Dependencies:     definicja narzędzia i typy z sektora współdzielonego, przygotowanie dostępu do katalogu, operacje na kartach i skillach oraz typy indeksu katalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineTool } from "../core/index.ts";

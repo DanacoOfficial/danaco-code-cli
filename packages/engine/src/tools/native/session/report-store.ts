@@ -6,7 +6,7 @@
 // Responsibility:   moduł utrwala i odczytuje ręczne wpisy raportu oraz jego tytuł i streszczenie w obszarze sesji; waliduje wpisy wobec limitów Operatora, spłaszcza białe znaki, maskuje sekrety i pomija wpisy powtarzające wcześniejsze o tym samym rodzaju i tekście. Zapis obejmuje pliki wpisów i metadanych w obszarze sesji.
 // Dependencies:     moduł standardowy node:fs i node:path, procedury rdzenia sektora narzędzi natywnych (znacznik czasu, maskowanie sekretów, ToolError), kontekst narzędzia, funkcja odczytu plików wierszy JSON oraz ustawienia Operatora programu sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

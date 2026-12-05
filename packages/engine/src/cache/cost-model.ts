@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza model kosztu buforowania, obejmujący koszt zapisu znacznika dla wybranego czasu życia oraz oszczędność wynikającą z pojedynczego trafienia w buforze, na podstawie mnożników rozliczeniowych odczytu i zapisu.
 // Dependencies:     typy `CacheKeys` oraz `Ttl` z modułu konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { CacheKeys, Ttl } from "./keys.ts";

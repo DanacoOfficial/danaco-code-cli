@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi długotrwałe procesy usługowe sesji. Uruchamia je z przechwyceniem strumieni wyjścia do plików sesji, nadzoruje bezczynność, udostępnia zapis na wejście procesu i subskrypcję jego wyjścia, zatrzymuje procesy własne oraz procesy innych gospodarzy tej samej sesji, przejmuje i kończy procesy gospodarza, który już nie istnieje, oraz utrwala ich stan.
 // Dependencies:     moduły środowiska uruchomieniowego `node:child_process`, `node:fs` i `node:string_decoder`, kontrakt zegara, klasa błędu i typy procesów usługowych z modułu kontraktu, znakowanie i kończenie procesów z modułu procesów, magazyn plików sesji oraz źródło zmiennych środowiskowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawn } from "node:child_process";

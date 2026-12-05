@@ -6,7 +6,7 @@
 // Responsibility:   moduł rozpoznaje tekst modelami PP-OCR uruchamianymi w ONNX Runtime. Model wykrywania (DB) wskazuje prostokąty wierszy tekstu na obrazie, a model rozpoznawania (CTC) odczytuje każdy wiersz. Moduł zawiera przetwarzanie wstępne wejścia modeli i przetwarzanie końcowe ich wyników, w tym dekodowanie CTC. Dostępne są dwa modele rozpoznawania: łaciński (polski, angielski, niemiecki, francuski) i cyrylicki (ukraiński, rosyjski); dla tekstu mieszanego moduł wybiera dla każdego wiersza wynik o wyższej pewności.
 // Dependencies:     moduły `imaging` i `backends/onnx-runtime` oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { crop, resizeArea, resizeBilinear } from "../imaging.ts";

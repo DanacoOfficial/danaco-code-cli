@@ -6,7 +6,7 @@
 // Responsibility:   moduł ponownie eksportuje publiczne symbole składowych modułów podsystemu pluginów i udostępnia jednolity punkt importu dla warstwy integracyjnej Code CLI.
 // Dependencies:     moduł agreguje eksporty modułów keys, manifest, marketplace, enable, discovery, plugin-mcp, plugin-hooks, loader, validate oraz model-tools.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./keys.ts";

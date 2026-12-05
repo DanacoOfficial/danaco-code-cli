@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr serwerów wbudowanych wraz z ich rejestracją i rozstrzyganiem dostępności. Dostępność serwera ustala dostarczona sonda zasobów; brak wymaganego zasobu oznacza serwer niedostępny wraz z podaniem przyczyny. Domyślny komplet obejmuje serwer automatyzacji przeglądarki oraz serwer pośredniczący do przeglądarki Chrome.
 // Dependencies:     moduł korzysta z funkcji err i ok oraz typu Result modułu shared oraz z typów błędu i specyfikacji transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł otwiera magazyn sesji Code CLI i jest jedynym miejscem tworzenia tożsamości sesji. Moduł obsługuje utworzenie nowej sesji, wznowienie, rozwidlenie oraz sesję działającą bez utrwalania na dysku, wiążąc w jedną całość katalog sesji, plik transkryptu, dziennik zdarzeń oraz jądro sesji. Magazyn udostępnia zapis metadanych, synchronizację historii, kompakcję transkryptu po granicy kompakcji, ucięcie i przywrócenie gałęzi rozmowy oraz uporządkowane zamknięcie sesji.
 // Dependencies:     funkcje systemu plików, katalog domowy i tymczasowy, operacje na ścieżkach oraz generator identyfikatorów ze standardowej biblioteki środowiska uruchomieniowego, a także moduły sektora rdzenia, warstwy pośredniczącej modelu, konfiguracji Code CLI, rejestru transkryptu oraz moduły sektora session odpowiadające za wpisy, odczyt, kompakcję, obrazy, blokadę, migrację i jądro sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";

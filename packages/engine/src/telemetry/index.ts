@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi zbiorczy punkt wejścia warstwy telemetrii i ponownie eksportuje publiczne symbole wszystkich modułów składowych tej warstwy, aby konsumenci korzystali z jednej, stabilnej ścieżki importu zamiast odwoływać się do poszczególnych plików. Zakres obejmuje konfigurację, rekordy i generację dzienników, prymitywy trace, mierniki, eksport, kodowanie OTLP/JSON, warstwy odczytu zdarzeń oraz fasadę providera.
 // Dependencies:     wszystkie moduły sektora telemetrii wymienione w instrukcjach ponownego eksportu poniżej.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export { resolveTelemetryConfig, KNOWN_EXPORTERS, HEAD_VARIABLE, PREFIX, DEFAULTS } from "./keys.ts";

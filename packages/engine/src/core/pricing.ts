@@ -6,7 +6,7 @@
 // Responsibility:   moduł wycenia zużycie tokenów. Przechowuje cenniki modeli oraz warstwę długiego promptu, dzieli koszt zapisu prefiksu pamięci podręcznej na okna pięciominutowe i godzinne, uwzględnia mnożniki organizacji oraz regionu, a także rozstrzyga cennik właściwy dla wskazanego modelu.
 // Dependencies:     procedury `creationSplit` oraz `creationTotal` z modułu pamięci podręcznej odpowiedzialne za normalizację danych zużycia prefiksu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { creationSplit, creationTotal } from "@danaco-code-cli/sdk/usage.ts";

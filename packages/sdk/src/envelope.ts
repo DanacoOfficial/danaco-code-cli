@@ -6,7 +6,7 @@
 // Responsibility:   moduł opakowuje zdarzenia strumienia wspólną kopertą zawierającą identyfikator żądania, nazwę modelu klienta i modelu dostawcy oraz numer próby.
 // Dependencies:     typ StreamEvent z modułu zdarzeń strumienia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { StreamEvent } from "./stream-events.ts";

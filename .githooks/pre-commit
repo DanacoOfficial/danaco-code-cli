@@ -7,7 +7,7 @@
 # Responsibility:   Hak pre-commit: kontrola standardu projektu na zmianach w indeksie (tools/standard, tryb --staged) oraz gitleaks na indeksie.
 # Dependencies:     tools/standard/check-project-standard.py, gitleaks, git
 # Author:           Danaco Official
-# Version:          1.1.0, 2026-12-05
+# Version:          1.1.0
 # License:          see the LICENSE file or https://www.danaco-group.pl
 
 # Hak pre-commit: szybki podzbiór reguł standardu (zmienione pliki) i skan sekretów w indeksie. Nie omija się go opcją --no-verify.

@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje i udostępnia indeks katalogu programów w pamięci procesu. Wczytuje rejestr programów, aliasy wrapperów, skille, opisy kategorii i podkategorie, stosuje przydział profilu, wyznacza widoczność skilli oraz udostępnia wyszukiwanie programów i skilli, rozwiązywanie nazw i propozycje nazw podobnych. Indeks jest buforowany i odczytywany ponownie po zmianie plików katalogu albo przydziału.
 // Dependencies:     przydział programów profilu, typ ustawień grupy, funkcje przetwarzania tekstu oraz standardowe funkcje systemu plików.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";

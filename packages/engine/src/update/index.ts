@@ -6,7 +6,7 @@
 // Responsibility:   stanowi publiczny punkt wejścia sektora samoaktualizacji pliku wykonywalnego Code CLI: udostępnia sprawdzanie dostępności nowszej wersji, instalację z weryfikacją sumy SHA-256 i podpisu manifestu, format manifestu wydania oraz taksonomię błędów.
 // Dependencies:     moduły składowe katalogu update wymienione w instrukcjach eksportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export { checkForUpdate, runUpdate } from "./updater.ts";

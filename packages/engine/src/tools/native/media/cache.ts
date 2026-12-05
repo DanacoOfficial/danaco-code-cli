@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia pamięć podręczną wyników narzędzi mediów w obszarze roboczym sesji; wyznacza klucz wpisu na podstawie treści pliku i parametrów wywołania, a następnie odczytuje, zapisuje oraz obsługuje ponowne użycie wyniku, pomijając wyniki niepełne.
 // Dependencies:     moduł `common` (skrót pliku oraz odczyt i zapis tekstu obszaru), typy `ToolContext` i `ToolResult` z sektora rdzenia oraz moduły standardowe `node:crypto` i `node:fs`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

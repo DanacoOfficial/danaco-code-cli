@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie atomowego zapisu plików. Obsługuje tworzenie, nadpisywanie oraz dopisywanie treści, zapis wielu plików w jednej transakcji, zapis strukturalny zastępujący wartość wskazanego elementu, dobór końców wierszy oraz praw dostępu, a także kontrolę składni z wycofaniem.
 // Dependencies:     moduł `node:fs`, funkcje definicji narzędzia, błędu i typy z sektora rdzenia narzędzi, funkcje analizy wpływu, składni i różnicy z programu bezpieczeństwa oraz moduły `common`, `compute`, `steps`, `target` i `pycheck` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { chmodSync, existsSync, readFileSync } from "node:fs";

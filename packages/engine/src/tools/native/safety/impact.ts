@@ -6,7 +6,7 @@
 // Responsibility:   moduł ustala, które elementy pliku zmiana modyfikuje, usuwa albo narusza poza zadeklarowanym celem, wyznacza cel domyślny zmiany oraz buduje treść alarmu o plikach spoza zakresu zapisu agenta przedstawianego przy scalaniu zmian agenta.
 // Dependencies:     moduł korzysta z konspektu elementów modułu structure.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { outline, structureFormat } from "./structure.ts";

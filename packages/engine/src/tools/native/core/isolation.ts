@@ -6,7 +6,7 @@
 // Responsibility:   moduł izoluje procesy potomne w osobnej przestrzeni nazw montowań, tak aby katalogi stanu Operatora pozostawały dla nich niedostępne. Dobiera dostępny mechanizm izolacji, składa polecenie uruchamiane w izolacji oraz przeprowadza jednorazowe samosprawdzenie potwierdzające, że przesłonięte ścieżki są niewidoczne dla procesu izolowanego.
 // Dependencies:     moduły środowiska uruchomieniowego `node:child_process`, `node:fs` i `node:path` oraz źródło zmiennych środowiskowych z modułu ustawień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { spawn } from "node:child_process";

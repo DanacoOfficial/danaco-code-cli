@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechowuje stan zadań jednej sesji w pliku JSON, zapewnia odczyt z kopią w pamięci procesu sprawdzaną znacznikiem pliku, zapis atomowy pod blokadą pliku oraz transakcyjną zmianę stanu z zapisem historii i zabezpieczeniem przed porzuconą blokadą.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych, modułu model oraz z modułów systemu plików node:fs i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, fsyncSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeSync } from "node:fs";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa publiczny zestaw narzędzi pul maszyn wirtualnych, obejmujący narzędzie katalogu oraz narzędzia generowane dla poszczególnych pul i operacji, a następnie reeksportuje typy i funkcje warstwy backendów oraz żądań na potrzeby integracji.
 // Dependencies:     moduł korzysta z typu ToolDefinition rdzenia narzędzi oraz z modułów catalog, factory, backend i requests tego pakietu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../core/index.ts";

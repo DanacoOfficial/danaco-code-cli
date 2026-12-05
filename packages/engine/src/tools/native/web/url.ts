@@ -6,7 +6,7 @@
 // Responsibility:   moduł kontroluje i normalizuje adresy, egzekwuje politykę sieci blokującą adresy prywatne, lokalne oraz usługi metadanych środowiska uruchomieniowego, rozwiązuje nazwy hostów i filtruje nagłówki żądania do zbioru dozwolonego.
 // Dependencies:     moduły standardowe `node:dns/promises` i `node:net`, typ `Clock` z sektora współdzielonego narzędzi natywnych oraz typ `FetchConfig` z modułu konfiguracji programu web.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { lookup } from "node:dns/promises";

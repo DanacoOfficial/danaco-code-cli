@@ -6,7 +6,7 @@
 // Responsibility:   moduł pokazuje użytkownikowi wykaz hostów odczytanych z jego konfiguracji SSH i przyjmuje wybór: numer pozycji, nazwę wpisu albo adres w postaci użytkownik@adres[:port]. Pusta odpowiedź oznacza rezygnację.
 // Dependencies:     moduł ssh-session/config-hosts.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ConfiguredHost } from "./config-hosts.ts";

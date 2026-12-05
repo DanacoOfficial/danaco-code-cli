@@ -6,7 +6,7 @@
 // Responsibility:   moduł odwzorowuje dane diagnostyczne na sygnały telemetrii. Wpisy błędów oraz alerty są zapisywane jako rekordy dziennika, a operacje przekraczające próg czasu jako próbki histogramu czasu trwania. Wejścia mają postać strukturalną, dzięki czemu warstwa nie zależy od konkretnej implementacji podsystemu diagnostyki.
 // Dependencies:     procedura budowy rekordu dziennika wraz z typem wagi z modułu rekordu dziennika oraz nazwy metryk i typy miernika i histogramu z modułu mierników telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { makeLogRecord } from "./log.ts";

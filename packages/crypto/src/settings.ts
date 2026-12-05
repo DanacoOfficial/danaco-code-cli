@@ -6,7 +6,7 @@
 // Responsibility:   Moduł definiuje grupę zmiennych konfiguracyjnych DANACO_CRYPTO_* oraz rozwiązuje je do znormalizowanej konfiguracji warstwy kryptografii. Wartości domyślne są neutralne: weryfikacja pozostaje wyłączona, polityki przyjmują stan "off", a backend składu poświadczeń jest dobierany automatycznie według platformy.
 // Dependencies:     moduł node:path (funkcja join), narzędzia konfiguracji (defineGroup, readGroup, dataHome, typ EnvSource) oraz normalizacja algorytmu skrótu z modułu hash.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

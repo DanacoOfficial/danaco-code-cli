@@ -6,7 +6,7 @@
 // Responsibility:   moduł opisuje schematy pól wejścia poszczególnych operacji, składa specyfikacje operacji wraz z opisem, schematem i procedurą wykonania, prowadzi wspólny przebieg wywołania (przydział puli, strażnica skilla, wybór i kontrola formy, tor zapasowy bezczynności) oraz generuje definicje narzędzi dla każdej pary puli i operacji.
 // Dependencies:     moduł korzysta z funkcji defineTool i typu ToolError oraz typów schematu i definicji narzędzi rdzenia, a także z pozostałych modułów pakietu realizujących operacje, formy, bezczynność, nazewnictwo, katalog, ekran, ustawienia, studio oraz przesył.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineTool, ToolError } from "../core/index.ts";

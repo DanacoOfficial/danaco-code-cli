@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia warstwę zgodności zachowującą wcześniejszy interfejs oceny reguł uprawnień, delegując właściwe dopasowanie do modułu rule-match i przyjmując stałe, neutralne środowisko dopasowania przeznaczone do porównań opartych wyłącznie na treści.
 // Dependencies:     moduł korzysta z funkcji matchRules modułu rule-match, z funkcji ok sektora współdzielonego oraz z typów uprawnień modułu types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ok } from "@danaco-code-cli/shared/index.ts";

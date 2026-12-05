@@ -6,7 +6,7 @@
 // Responsibility:   Testy konektorów programów Danaco: rejestracja narzędzi serwerów MCP, odświeżanie wykazu, wyniki wywołań, awarie serwerów i odczyt pliku połączeń.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

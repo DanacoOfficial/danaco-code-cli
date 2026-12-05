@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje polecenie naprawy i poprawy obrazu. Dekoduje obraz, wykonuje wskazane operacje (prostowanie, odszumianie, wyrównanie tła, rozciągnięcie kontrastu, wyostrzanie i powiększanie siecią Real-ESRGAN), zapisuje wynik jako plik PNG w obszarze roboczym sesji i składa wynik tekstowy z opisem kroków.
 // Dependencies:     klasa błędu i typy z sektora rdzenia, moduły `common`, `enhance`, `png` oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

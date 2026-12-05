@@ -6,7 +6,7 @@
 // Responsibility:   moduł wybiera planistę znaczników wiadomości na podstawie zmiennej konfiguracji: planistę bazowy w trybie prototype albo planistę oparty na koordynatorze planowania, który rozmieszcza znaczniki w tym samym budżecie.
 // Dependencies:     funkcje definicji i odczytu grupy konfiguracji oraz typ źródła zmiennych, konstruktory koordynatora planowania, estymatora i prognozy, funkcje i typy modułu rozmieszczania znaczników oraz typy bloku i konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";

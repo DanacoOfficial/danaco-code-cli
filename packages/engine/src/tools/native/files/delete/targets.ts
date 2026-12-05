@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza pozycje przeznaczone do usunięcia: rozwija wzorce nazw, rozwiązuje ścieżki z zachowaniem dowiązań symbolicznych, sprawdza kontrolę dostępu oraz zgodność z katalogami dozwolonymi przez Operatora, mierzy liczbę plików i bajtów, a także egzekwuje limity ustalone przez Operatora. Odczytuje również te limity ze zmiennych środowiskowych.
 // Dependencies:     moduły `node:fs` i `node:path`, klasa błędu oraz typ kontekstu z sektora rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { lstatSync, readdirSync, realpathSync } from "node:fs";

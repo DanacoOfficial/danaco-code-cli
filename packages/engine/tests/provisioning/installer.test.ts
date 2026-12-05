@@ -6,7 +6,7 @@
 // Responsibility:   Testy orkiestracji obowiązkowego kroku instalacji: dociąganie brakujących komponentów równolegle, pomijanie obecnych, raportowanie stanu oraz zgłaszanie błędu przy niekompletnej instalacji.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł nasłuchuje na wskazanym hoście i porcie, odbiera przekierowanie z serwera autoryzacji, sprawdza identyfikator stanu, zwraca kod autoryzacji albo błąd serwera autoryzacji i zamyka nasłuch. Host oraz limit czasu oczekiwania są wymaganymi parametrami wywołującego, a port 0 oznacza port efemeryczny wybrany przez system.
 // Dependencies:     moduł korzysta z funkcji createServer modułu node:http, z funkcji err i ok oraz typu Result modułu shared oraz z typów portu wywołania zwrotnego i błędu OAuth.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createServer } from "node:http";

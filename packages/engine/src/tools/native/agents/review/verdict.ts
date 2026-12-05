@@ -6,7 +6,7 @@
 // Responsibility:   moduł sprawdza wyniki recenzentów względem schematu ustaleń, scala powtarzające się ustalenia, waży je, wyznacza oceny punktów listy kontrolnej oraz rozstrzygnięcie panelu i składa zwięzłą treść werdyktu.
 // Dependencies:     funkcje walidacji rdzenia narzędzi natywnych oraz definicje listy kontrolnej i funkcja kontroli obiektu z modułów `checklist` i `schema`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { issuesText, validateInput } from "../../core/index.ts";

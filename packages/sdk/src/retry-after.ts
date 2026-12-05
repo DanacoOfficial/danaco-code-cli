@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje opóźnienie ponowienia z nagłówków odpowiedzi `retry-after-ms` oraz `retry-after`, zwracając wartość w milisekundach albo brak wartości, gdy nagłówki nie określają opóźnienia.
 // Dependencies:     brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Największe opóźnienie w milisekundach akceptowane przez zegar środowiska. */

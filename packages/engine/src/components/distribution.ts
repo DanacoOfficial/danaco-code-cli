@@ -6,7 +6,7 @@
 // Responsibility:   opisuje punkt dystrybucji komponentów Code CLI, którym jest interfejs produktu pod jedynym adresem zewnętrznym produktu (zmienna DANACO_CODE_CLI_CODE_API_URL). Moduł wyznacza adres i klucz publiczny Ed25519 Danaco, pobiera podpisany wykaz paczek dla celu i wersji produktu, sprawdza jego podpis i wyznacza adresy paczek. Umowa interfejsu: GET <adres>/v1/code/components/manifest?target=<system-architektura>&version=<wersja> zwraca wykaz z podpisem w nagłówku X-Danaco-Signature, a GET <adres>/v1/code/components/packages/<identyfikator> zwraca archiwum paczki; oba żądania niosą nagłówek Authorization: Bearer <klucz dostępu konta>. Adres produktu i klucz publiczny są wartościami produktu w kodzie, które jeszcze nie zostały wpisane, więc brak któregokolwiek jest zgłaszany jako pozycja do dokończenia.
 // Dependencies:     crypto/ed25519 oraz moduły node:crypto.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

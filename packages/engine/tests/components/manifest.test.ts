@@ -6,7 +6,7 @@
 // Responsibility:   Testy manifestu komponentów: walidacja struktury, wybór plików celu, jednostki paczek oraz zgodność manifestu zapisanego w repozytorium z podziałem na komponenty osadzone i pobierane.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

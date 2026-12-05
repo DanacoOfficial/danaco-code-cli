@@ -6,7 +6,7 @@
 // Responsibility:   Moduł umożliwia podpisywanie rewizji tworzonych przez narzędzia git. Na podstawie zmiennych DANACO_CRYPTO_* wyznacza plan podpisywania: dla schematów OpenPGP i SSH wskazuje ustawienia i argumenty natywnego podpisywania polecenia tworzącego rewizję, a dla schematu Ed25519 podpisuje świeżo utworzoną rewizję kluczem ze składu poświadczeń. Gdy klucz podpisu nie jest skonfigurowany, podpisywanie nie jest wymuszane, a wynik zawiera czytelną informację o jego niewykonaniu.
 // Dependencies:     konfiguracja, skład poświadczeń, podpisywanie obiektu rewizji i wykonawca poleceń z modułu crypto.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

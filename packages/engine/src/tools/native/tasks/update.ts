@@ -6,7 +6,7 @@
 // Responsibility:   moduł zmienia zadania pojedynczo i wsadowo, prowadzi dwuetapowe usunięcie z planem i kontrolą skutków dla zadań powiązanych, przywraca zadania z kosza sesji oraz egzekwuje wymóg aktualnego dowodu przy zamknięciu zadania ze sprawdzalnym kryterium ukończenia.
 // Dependencies:     moduł korzysta z warstwy narzędzi natywnych, warstwy bezpieczeństwa oraz modułów input, model, mutations, render, runtime i store.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../core/index.ts";

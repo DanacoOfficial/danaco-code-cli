@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia programową orkiestrację kontekstów agentów: tworzenie, zwalnianie oraz wyliczanie kontekstów nad portem uruchamiającym agentów, wraz z uchwytem dostarczającym stan, podgląd końca dziennika, wynik oraz kanał przekazywania wiadomości.
 // Dependencies:     typy orkiestracji kontekstów z modułu agents/shared-types; typy AgentId oraz AgentSpec z modułu agents/types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AgentCompletion, AgentLauncher, AgentToolInput, ContextApi, ContextHandle } from "./shared-types.ts";

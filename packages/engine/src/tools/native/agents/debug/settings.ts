@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje ustawienia Operatora składowej debugowania ze zmiennych środowiskowych o ustalonym przedrostku, stosując wartości domyślne i dolne granice.
 // Dependencies:     typ `EnvSource` rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../../core/index.ts";

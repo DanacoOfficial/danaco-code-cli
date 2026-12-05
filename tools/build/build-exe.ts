@@ -6,7 +6,7 @@
 // Responsibility:   Buduje kompletny artefakt Code CLI per platforma (bun --compile) — cała logika i narzędzia w środku. Przed kompilacją generuje moduł kopii wbudowanych zasobów (prompty, skille, przewodniki, wykazy) oraz manifest komponentów. Każdy plik wykonywalny zawiera wyłącznie małe komponenty wspólne dla wszystkich systemów, czyli odczyt PDF i dane Tesseract.js. Biblioteki natywne, program ripgrep i modele są dociągane w paczkach z punktu dystrybucji przy pierwszym uruchomieniu pliku; paczki przygotowuje skrypt build-distribution.ts. Przy każdym uruchomieniu Code CLI sprawdza komponenty w katalogu komponentów produktu i przywraca brakujące albo uszkodzone.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

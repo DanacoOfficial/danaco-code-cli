@@ -6,7 +6,7 @@
 // Responsibility:   Test stylu odpowiedzi w sesji: wybór nazwy bez względu na wielkość liter, czytelne komunikaty przy starcie i przy zmianie, wykaz stylów, ostrzeżenia z plików stylów oraz egzekwowanie stylu wobec modelu: sekcja w konfiguracji systemowej, przypomnienie w każdej turze, odwołanie stylu poprzedniego po zmianie oraz przekazanie stylu narzędziom i agentom w tle.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi bramkę uprawnień, która wyznacza jedno rozstrzygnięcie na podstawie polityki, listy serwerów MCP, reguł, zakresu katalogów, trybu, wpisów listy bezwarunkowego zezwolenia, klasyfikatora oraz hooka; wątpliwość kończy się pytaniem albo odmową.
 // Dependencies:     moduł korzysta z funkcji i typów pozostałych modułów sektora uprawnień, obejmujących walidację poleceń, klasyfikator, konstruktory rozstrzygnięć, obsługę MCP, tryby, dopasowanie reguł, ścieżki poleceń, propozycje, aktualizacje oraz typy wspólne.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { validateForAcceptEdits, isReadOnlyCommand } from "./command.ts";

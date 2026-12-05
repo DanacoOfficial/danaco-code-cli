@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentResult, które zwraca stan i wynik agenta w tle: nagłówek, raport zwięzły, wybraną część wyniku, pełny tekst wyniku oraz zestawienie zmian w katalogu agenta względem rewizji wyjściowej.
 // Dependencies:     funkcja `defineTool` i typy rdzenia narzędzi natywnych oraz funkcje i typy modułów `common`, `report`, `store`, `turn` i `workspace`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineTool } from "../core/index.ts";

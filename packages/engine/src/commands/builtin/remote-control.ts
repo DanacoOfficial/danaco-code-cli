@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia polecenie, które włącza, wyłącza i opisuje sterowanie tym urządzeniem z telefonu: uruchamianie nowych sesji, przejmowanie trwających, wiadomości, zatwierdzenia działań i obecność. Gdy brakuje adresu interfejsu danaco-code albo punktu bramy kanałów, polecenie zwraca komunikat „usługa niedostępna (do dokończenia)”.
 // Dependencies:     moduł cloud sektora produktu oraz typy poleceń.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { disableRemoteControl, enableRemoteControl, remoteControlStatus } from "../../cloud/remote-control.ts";

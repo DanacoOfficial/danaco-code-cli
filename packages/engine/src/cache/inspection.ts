@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi inspekcję buforowania sesji dla Operatora: utrwala migawki wysyłanych żądań, odtwarza stan z dziennika oraz składa panel z wyjaśnieniem unieważnienia i symulacją polityk wyznaczanymi na żądanie, a także kalibruje estymator tokenów.
 // Dependencies:     typ zdarzenia z sektora rdzenia, typy parametrów żądania i danych rozliczeniowych z sektora usługi modelu oraz funkcje i typy modułów sektora buforowania wymienione w imporcie.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvelopedEvent } from "../core/event.ts";

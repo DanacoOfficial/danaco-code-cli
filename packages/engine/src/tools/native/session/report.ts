@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie Report, które bez udziału modelu składa raport sesji z dziennika aktywności, zadań, operacji na plikach i ręcznych wpisów oraz udostępnia polecenia zapisu raportu do pliku, eksportu do wybranej postaci, dopisania wpisów, podglądu wpisów, statystyk, zdarzeń dziennika i wykazu konfiguracji. Pełna treść raportu jest utrwalana w pliku w obszarze sesji, a wynik polecenia zawiera streszczenie.
 // Dependencies:     rdzeń sektora narzędzi natywnych (defineCommandTool, ToolError, obszary, typy), moduł bezpieczeństwa operacji na plikach oraz moduły dziennika aktywności, funkcji wspólnych, budowy, eksportu, statystyk i magazynu raportu, interfejsów programów współpracujących i ustawień Operatora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync } from "node:fs";

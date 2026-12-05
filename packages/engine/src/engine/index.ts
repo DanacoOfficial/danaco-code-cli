@@ -6,7 +6,7 @@
 // Responsibility:   moduł ponownie eksportuje publiczne symbole modułów pętli agenta, aby udostępnić je jako jeden spójny punkt wejścia dla pozostałych części produktu.
 // Dependencies:     moduł agreguje eksporty modułów keys, loop, engine, transcript, instructions, signals, deliveries, turns, native-link, conversation oraz operator-link.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./keys.ts";

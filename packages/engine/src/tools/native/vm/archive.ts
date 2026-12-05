@@ -6,7 +6,7 @@
 // Responsibility:   moduł pakuje zwykłe pliki katalogu do archiwum tar lub tar.gz bez podążania za dowiązaniami, rozpakowuje archiwa strumieniowo w dwóch przebiegach z kontrolą nazw, typów i limitów, odczytuje nazwy wpisów archiwum oraz kopiuje pliki katalogu i pojedyncze pliki z ograniczeniem rozmiaru.
 // Dependencies:     moduł korzysta z funkcji losowego identyfikatora, systemu plików, strumieni oraz kompresji środowiska wykonawczego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { randomUUID } from "node:crypto";

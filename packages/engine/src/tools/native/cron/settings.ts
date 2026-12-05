@@ -6,7 +6,7 @@
 // Responsibility:   moduł odczytuje konfigurację programu harmonogramu ze zmiennych środowiskowych o przedrostku DANACO_TOOLS_CRON_, ogranicza wartości liczbowe do dopuszczalnych zakresów i udostępnia komplet ustawień w jednej strukturze.
 // Dependencies:     moduł korzysta z typu źródła zmiennych środowiskowych EnvSource rdzenia narzędzi.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

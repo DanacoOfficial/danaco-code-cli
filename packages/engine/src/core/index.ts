@@ -6,7 +6,7 @@
 // Responsibility:   moduł stanowi zbiorczy punkt wejścia rdzenia sesji i ponownie eksportuje publiczne symbole wszystkich modułów sektora core, aby konsumenci korzystali z jednej, stabilnej ścieżki importu zamiast odwoływać się do poszczególnych plików składowych.
 // Dependencies:     wszystkie moduły sektora core wymienione w instrukcjach ponownego eksportu poniżej.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 export * from "./keys.ts";

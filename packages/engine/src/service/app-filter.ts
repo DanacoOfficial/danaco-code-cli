@@ -6,7 +6,7 @@
 // Responsibility:   moduł filtruje żądania konfiguracji sesji pochodzące od aplikacji. Reguły uprawnień nie obejmują serwerów MCP aplikacji, dlatego z żądań usuwane są serwery spoza listy dozwolonej profilu, a także konfiguracja systemowa oraz hooki aplikacji, ponieważ konfigurację sesji wyznacza profil.
 // Dependencies:     brak zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Pola konfiguracji sesji pochodzące od aplikacji, usuwane z żądania inicjalizacji. */

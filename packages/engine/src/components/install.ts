@@ -6,7 +6,7 @@
 // Responsibility:   sprawdza obecność, rozmiar i sumę SHA-256 każdego pliku komponentu w katalogu komponentów i przywraca brakujące albo uszkodzone pliki. Komponenty osadzone w pliku wykonywalnym są odtwarzane z jego zawartości. Komponenty pobierane są dociągane w paczkach z punktu dystrybucji: moduł pobiera podpisany wykaz, pobiera wyłącznie paczki potrzebne dla bieżącego celu, rozpakowuje je do katalogu tymczasowego, sprawdza każdy plik z manifestem i dopiero wtedy zastępuje pliki docelowe, każdy jedną operacją zmiany nazwy. Plik niekompletny nigdy nie trafia do katalogu komponentów.
 // Dependencies:     components/archive, components/distribution, components/manifest, components/transfer oraz moduły node:crypto, node:fs, node:fs/promises i node:path.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

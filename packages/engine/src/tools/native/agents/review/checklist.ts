@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje punkty listy kontrolnej przeglądu, ich wagi i zakresy, wagi oceny, schemat wyniku wymagany od recenzenta oraz składa samowystarczalne zadanie recenzenta dla pojedynczego punktu listy kontrolnej.
 // Dependencies:     typ schematu rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { JsonSchemaObject } from "../../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   Test zgodności zmiennych środowiska z kodem: plik .env.example jest aktualny względem wykazu, wykaz obejmuje każdą zmienną grupy, a każda nazwa DANACO_* użyta w kodzie źródłowym należy do wykazu, do grup albo do nazw narzuconych przez dostawcę Code CLI.
 // Dependencies:     bun:test, node:fs, node:path, moduły config/registry-data, config/group, config/vendor-variables, tools/config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   Testy menedżera agentów: tworzenie w stanie created oraz uruchomienie z zużyciem i zakończeniem.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

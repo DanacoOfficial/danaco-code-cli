@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje prymitywy śledzenia w konwencji OpenTelemetry: kontekst spanu oparty na identyfikatorze śladu o długości szesnastu bajtów i identyfikatorze spanu o długości ośmiu bajtów, strukturę spanu wraz z nazwą, rodzajem, znacznikami czasu, atrybutami, zdarzeniami i statusem, procedury generacji identyfikatorów ze wstrzykiwanego źródła losowości oraz serializację spanu do postaci eksportowej.
 // Dependencies:     typ atrybutów z modułu rekordu dziennika telemetrii.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Attributes } from "./log.ts";

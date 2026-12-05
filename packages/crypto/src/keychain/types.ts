@@ -6,7 +6,7 @@
 // Responsibility:   Moduł definiuje wspólny kontrakt składu poświadczeń, który implementują wszystkie backendy. Kontrakt obejmuje odczyt, zapis, usunięcie i wyliczenie sekretów powiązanych z kontami.
 // Dependencies:     brak zależności zewnętrznych; moduł zawiera wyłącznie deklarację typu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

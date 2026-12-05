@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie wyszukiwania programów i skilli katalogu według zadania, tematu albo nazwy, w obrębie przydziału profilu. Obsługuje pojedyncze i złożone zapytania, zawężenie do kategorii oraz ograniczenie rodzaju i liczby wyników.
 // Dependencies:     definicja narzędzia i typy z sektora współdzielonego, przygotowanie dostępu do katalogu, stan odczytu kart oraz składanie wiersza trafienia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineTool } from "../core/index.ts";

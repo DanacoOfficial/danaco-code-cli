@@ -6,7 +6,7 @@
 // Responsibility:   moduł parsuje pliki stylów wyjścia z warstw ustawień oraz z pluginów, odczytując z ich frontmatteru pola name, description, keep-coding-instructions i force-for-plugin, buduje na ich podstawie definicje stylów oraz wczytuje wszystkie pliki stylów z zadanego katalogu. Pole force-for-plugin jest honorowane wyłącznie w stylach pochodzących z pluginów; w stylach warstw ustawień jest ignorowane z ostrzeżeniem. Plik większy niż dozwolony rozmiar, plik bez treści instrukcji oraz plik o nazwie zastrzeżonej dla stylu domyślnego nie są rejestrowane i zgłaszają ostrzeżenie.
 // Dependencies:     moduł korzysta z funkcji systemu plików modułu node:fs, z funkcji ścieżek modułu node:path oraz z parsera frontmatteru i jego typu z pakietu skills, a także z nazwy stylu domyślnego i typu OutputStyle modułu styles.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync, readFileSync, statSync } from "node:fs";

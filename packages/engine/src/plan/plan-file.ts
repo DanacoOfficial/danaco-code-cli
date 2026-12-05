@@ -6,7 +6,7 @@
 // Responsibility:   moduł serializuje dokument planu do formatu Markdown z listą kroków oznaczonych polami wyboru, odczytuje dokument z systemu plików oraz odtwarza strukturę dokumentu z treści Markdown, a ponadto wyznacza skrót dokumentu wiążący odpowiedź akceptacji z jego wersją.
 // Dependencies:     moduł korzysta z asynchronicznych operacji systemu plików modułu node:fs/promises, z funkcji skrótu modułu node:crypto, z funkcji dirname modułu node:path oraz z typów PlanDocument, PlanStep i StepStatus modułu transitions.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";

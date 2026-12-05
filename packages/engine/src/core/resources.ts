@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia jeden loader zasobów tekstowych i binarnych Code CLI, takich jak prompty, skille, przewodniki, wykazy i dane katalogów. Zasób jest identyfikowany ścieżką logiczną niezależną od położenia plików na dysku. Loader sprawdza najpierw zmianę operatora w katalogu konfiguracji właściwym dla systemu operacyjnego, a następnie kopię wbudowaną w plik wykonywalny, dzięki czemu Code CLI działa na hoście bez repozytorium źródłowego.
 // Dependencies:     moduł `platform` z sektora konfiguracji, moduł `node:fs` oraz wygenerowany moduł `embedded-resources` zawierający kopie wbudowane.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

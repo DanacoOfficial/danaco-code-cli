@@ -6,7 +6,7 @@
 // Responsibility:   moduł zwraca katalog programów, który użytkownik wskazuje jawnie zmienną DANACO_CODE_CLI_PROGRAMS_ROOT. Code CLI nie zakłada żadnego katalogu domyślnego, więc bez tej zmiennej wynikiem jest pusty napis, a narzędzia, które potrzebują katalogu programów, są wyłączone.
 // Dependencies:     typ źródła zmiennych środowiska.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "./environment.ts";

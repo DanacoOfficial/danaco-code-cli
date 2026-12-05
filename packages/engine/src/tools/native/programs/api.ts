@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia wąski interfejs usługowy grupy programów katalogu dla innych grup narzędzi natywnych. Pozwala ustalić, których programów polecenia nie opisano jeszcze w bieżącej sesji, oraz dostarczyć karty skrócone wskazanych programów, zapisując je jako odczytane.
 // Dependencies:     indeks katalogu programów, operacje na kartach i znacznikach odczytu kart, odczyt ustawień grupy oraz typ kontekstu narzędzia z sektora współdzielonego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolContext } from "../core/index.ts";

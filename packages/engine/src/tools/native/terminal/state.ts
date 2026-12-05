@@ -6,7 +6,7 @@
 // Responsibility:   moduł przekształca pełny zrzut stanu powłoki bash w zwartą migawkę sesji, usuwając zmienne wewnętrzne powłoki oraz zmienne środowiska odziedziczone bez zmian i wyznaczając listę zmiennych usuniętych ze środowiska przez polecenia sesji.
 // Dependencies:     typ EnvSource z modułu wspólnego narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "../core/index.ts";

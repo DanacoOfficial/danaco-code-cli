@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyszukuje zapisane sesje w katalogu sesji na potrzeby wznowienia. Moduł wyznacza najnowszą sesję bieżącego katalogu roboczego do kontynuacji, odnajduje sesję po identyfikatorze oraz po tytule, a także składa wykaz sesji do wyboru. Podsumowanie każdej sesji powstaje z odczytu transkryptu, a dla sesji zapisanej w starszym formacie historii z wpisów migracji wyznaczanych w pamięci, bez zapisu pliku.
 // Dependencies:     funkcje systemu plików i operacje na ścieżkach ze standardowej biblioteki środowiska uruchomieniowego, zmienne konfiguracji Code CLI oraz moduły blokady sesji, migracji, magazynu sesji, odczytu transkryptu i typów sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";

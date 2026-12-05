@@ -6,7 +6,7 @@
 // Responsibility:   moduł prognozuje odstęp między kolejnymi wywołaniami metodą wykładniczej średniej kroczącej oraz wyprowadza z niego oczekiwaną liczbę odczytów w oknie o zadanej długości, co zasila wybór czasu życia znacznika bufora.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych ani wewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

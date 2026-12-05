@@ -6,7 +6,7 @@
 // Responsibility:   Wersjonowanie kontraktu desktop–silnik: parsowanie wersji Semantic Versioning, zgodność wersji kontraktu i zgodność wersji protokołu zgłaszanej przez silnik.
 // Dependencies:     moduł generated/messages.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { CONTRACT_VERSION, ENGINE_PROTOCOL_VERSION } from "./generated/messages.ts";

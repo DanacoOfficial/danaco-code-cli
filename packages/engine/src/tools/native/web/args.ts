@@ -6,7 +6,7 @@
 // Responsibility:   moduł waliduje i normalizuje argumenty wywołań narzędzi sieciowych, sprowadzając wartości wejściowe do typu tekstowego, całkowitego, liczbowego, logicznego oraz wyboru z listy dozwolonej, i zgłasza błąd argumentu przy naruszeniu ograniczeń.
 // Dependencies:     klasa błędu `ToolError` z sektora współdzielonego narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

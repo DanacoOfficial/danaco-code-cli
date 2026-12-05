@@ -6,7 +6,7 @@
 // Responsibility:   moduł szacuje liczbę tokenów tekstu na podstawie liczby znaków oraz kalibruje współczynnik znaków na token wobec rzeczywistego zużycia tokenów zgłaszanego przez usługę modelu, utrzymując współczynnik w zadanych granicach.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych ani wewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**

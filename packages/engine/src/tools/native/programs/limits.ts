@@ -6,7 +6,7 @@
 // Responsibility:   moduł wyznacza limity zasobów pojedynczego uruchomienia programu po zastosowaniu limitów narzuconych przez Operatora oraz buduje fragmenty polecenia powłoki egzekwujące te limity. Obejmuje ograniczenia pamięci wirtualnej, czasu procesora oraz obniżenie priorytetu wykonania.
 // Dependencies:     typ ustawień grupy programów oraz funkcja cytowania argumentów powłoki.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ProgramsSettings } from "./settings.ts";

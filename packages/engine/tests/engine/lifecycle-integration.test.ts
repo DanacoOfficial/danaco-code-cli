@@ -6,7 +6,7 @@
 // Responsibility:   Test cyklu życia sesji Code CLI z wpiętymi sektorami: żądania modeli z tokenem użytkownika Danaco na adres interfejsu, krok provisioningu przy starcie oraz telemetria uruchamiana ze startem i zamykana z sesją.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

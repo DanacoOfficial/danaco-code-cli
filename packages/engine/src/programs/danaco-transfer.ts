@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykonuje po stronie Code CLI protokół przekazywania plików przez sieć, którego potrzebuje uruchamianie programów Danaco z plikami użytkownika. Protokół składa się z pięciu operacji protokołu HTTP wykonywanych względem adresu przekazywania plików: otwarcia transferu, wysłania pliku wejściowego, odczytu wykazu wyników, pobrania pliku wynikowego oraz zamknięcia transferu. Każde żądanie jest uwierzytelniane poświadczeniem użytkownika Danaco w nagłówku Authorization typu Bearer, a odpowiedź o kodzie 401 powoduje jednokrotne ponowienie żądania po odnowieniu poświadczenia.
 // Dependencies:     moduł korzysta z typu poświadczenia z modułu danaco-credential oraz z funkcji pobierania zasobów przekazywanej jako zależność.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { DanacoCredential } from "./danaco-credential.ts";

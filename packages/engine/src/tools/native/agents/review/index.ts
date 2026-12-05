@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera definicje narzędzi przeglądu zmian w jedną kolekcję rejestrowalną oraz reeksportuje funkcje i typy składowej przeglądu używane przez pozostałe moduły programu agents, stanowiąc jedyny publiczny punkt wejścia składowej przeglądu.
 // Dependencies:     typ `ToolDefinition` rdzenia narzędzi natywnych oraz definicje narzędzi, funkcje i typy modułów `handback`, `merge`, `review`, `services`, `checklist` i `verdict`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ToolDefinition } from "../../core/index.ts";

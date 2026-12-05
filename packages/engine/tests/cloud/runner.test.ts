@@ -6,7 +6,7 @@
 // Responsibility:   Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official Testy trybu „runner” uruchamianego na maszynach Danaco: rejestracja w bramie, pobranie przydzielonej sesji, uruchomienie procesu sesji w osobnym katalogu, przekazywanie zdarzeń, wiadomości i zatwierdzeń, zwolnienie sesji z powrotem maszyny do stanu początkowego oraz zgłaszanie błędów uruchomienia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

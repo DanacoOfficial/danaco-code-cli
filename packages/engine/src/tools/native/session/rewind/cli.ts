@@ -7,7 +7,7 @@
 // Responsibility:   moduł zamienia argumenty wiersza poleceń na wejście narzędzia cofania rozmowy, uruchamia je i zwraca kod zakończenia: 0 po powodzeniu, 1 po błędzie polecenia, 2 po błędnym użyciu.
 // Dependencies:     moduł korzysta z rdzenia narzędzi oraz z modułów checkpoint i rewind programu sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";

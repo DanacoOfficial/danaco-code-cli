@@ -6,7 +6,7 @@
 // Responsibility:   moduł wystawia rejestr narzędzi jako serwer MCP po protokole JSON-RPC 2.0 z ograniczeniem do ramek rozdzielanych znakiem nowego wiersza (transport wejścia i wyjścia standardowego). Obsługuje uzgodnienie wersji protokołu (`initialize`), powiadomienie o gotowości, `ping`, wykaz narzędzi (`tools/list`) oraz wywołanie narzędzia (`tools/call`) z walidacją wejścia i anulowaniem żądania (`notifications/cancelled`). Zgoda na skutki uboczne narzędzi jest rozstrzygana przez kontekst dostarczony przez integratora i sprawdzana przed każdym wywołaniem narzędzia na poziomie serwera, niezależnie od tego, czy samo narzędzie zgłasza prośbę o zgodę; funkcja `permissionFor` udostępnia politykę opartą na liście dozwolonych skutków.
 // Dependencies:     moduł korzysta z typu ToolRegistry i typów narzędzi modułu tools oraz z typów JSON-RPC modułu transport-types.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { PermissionDecision, PermissionRequest, SideEffects, ToolContext, ToolDefinition, ToolRegistry } from "../tools/tool.ts";

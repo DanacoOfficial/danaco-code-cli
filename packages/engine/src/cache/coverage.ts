@@ -6,7 +6,7 @@
 // Responsibility:   moduł wykrywa brak pokrycia bufora, w którym mimo obecności znaczników odpowiedzi nie niosą rozliczenia bufora, na przykład gdy pośredniczący serwer usuwa pole kontroli bufora; udostępnia także regułę rozpoznającą brak wsparcia znacznika dla ogona konfiguracji systemowej.
 // Dependencies:     typ `Usage` z sektora usługi modelu oraz typ `CacheKeys` z modułu konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Usage } from "@danaco-code-cli/sdk/types.ts";

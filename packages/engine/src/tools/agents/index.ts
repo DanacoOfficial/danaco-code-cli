@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi i udostępnia definicje narzędzi obsługujących subagentów, zwrot pracy do agenta nadrzędnego, komunikację międzyagentową oraz zarządzanie zespołem ról, a ponadto reeksportuje publiczne typy oraz funkcje konfiguracji i magazynu stanu podsystemu.
 // Dependencies:     moduł korzysta z konfiguracji ustawień agentów oraz ustawień zespołu, z rejestru definicji agentów i z modułów budujących poszczególne narzędzia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";

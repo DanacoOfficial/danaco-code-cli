@@ -6,7 +6,7 @@
 // Responsibility:   Testy receptur budowy obrazów maszyn: receptury wbudowane czterech środowisk, walidacja i rejestr w katalogu wzorców, łączenie receptur oraz weryfikacja sumy obrazu bazowego. Testy nie korzystają z sieci ani z hypervisora; pobieranie sum i obliczanie skrótów plików są mockami, a dla Windows i Androida sprawdzane są wyłącznie receptury.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

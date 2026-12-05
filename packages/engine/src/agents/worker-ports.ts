@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje porty, przez które uchwyt procesu roboczego korzysta z otoczenia, to jest pseudoterminala, kanału spotkaniowego, sond procesu oraz magazynu stanu zadania, co pozwala sprawdzać logikę uchwytu niezależnie od systemu. Moduł dostarcza także implementacje oparte na systemie plików `/proc` oraz sygnałach procesu.
 // Dependencies:     operacje odczytu plików z bibliotek standardowych; typ stanu zadania, typ komunikatu wysyłkowego oraz typ znacznika interaktywnego z modułów sektora agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

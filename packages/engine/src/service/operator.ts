@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakt okien Operatora w protokole usługi oraz obsługuje żądania sterujące klienta okienkowego: akcje i przełączniki okien bocznych, załączniki oraz głos, a także buduje wiersze zdarzeń wysyłane do klienta. Żądanie sterujące stanowi atestowany kanał Operatora.
 // Dependencies:     typ `OperatorHost` z modułu hosta Operatora; stała `OPERATOR_TOOLS` i typ `OperatorEvent` z modułu sesji Operatora; typ `Receipt` z rdzenia narzędzi natywnych; typ `InputFrame` z portów mediów; funkcja `actionInput` oraz typy `AttachAction` i `AttachUpload` z kontraktu załączników; stałe `ASSISTANT_IDS` i `PROFILES` z modułu asystentów; typ `ControlResult` z modułu sterowania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { OperatorHost } from "../operator/host.ts";

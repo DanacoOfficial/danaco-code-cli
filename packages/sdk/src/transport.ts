@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi pętlę pojedynczego żądania do API: ustala adres oraz nagłówki, wykonuje wywołanie fetch z limitem czasu do chwili odebrania nagłówków odpowiedzi, podejmuje decyzję o ponowieniu na podstawie nagłówka retry-after albo opóźnienia wykładniczego, klasyfikuje błędy oraz zapisuje w dzienniku każdą próbę, zachowując kolejność i semantykę protokołu. Czas trwania każdej próby i zużycie tokenów odczytane z odpowiedzi są przekazywane zarejestrowanym obserwatorom transportu, którzy nie wpływają na przebieg żądania.
 // Dependencies:     sektor współdzielony, moduł nagłówków, hierarchia błędów, normalizacja błędów oraz reguły ponawiania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { DanacoError, sleep, systemClock } from "@danaco-code-cli/shared/index.ts";

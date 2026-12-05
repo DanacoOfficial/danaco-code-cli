@@ -6,7 +6,7 @@
 // Responsibility:   Testy menedżera żądań sterujących: wysyłka i dopasowanie odpowiedzi, odmowa klienta, wycofanie po przerwaniu, ponowne użycie identyfikatora oraz odrzucenie oczekujących po zamknięciu wejścia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";

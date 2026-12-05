@@ -6,7 +6,7 @@
 // Responsibility:   Testy migawek żądań i inspekcji cache: bloki prefiksu, znaczniki, zapis migawki w katalogu sesji, wyjaśnienie unieważnienia i symulacja polityk na danych wzorcowych.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, expect, test } from "bun:test";

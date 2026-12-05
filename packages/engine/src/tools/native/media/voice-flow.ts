@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje przebiegi interakcji głosowej: syntezę i odczyt tekstu zdanie po zdaniu, zbieranie i rozpoznawanie wypowiedzi ze strumienia, pojedynczą turę rozmowy oraz ciągłą rozmowę głosową z przerywaniem odczytu mową Operatora.
 // Dependencies:     klasa błędu i typ `ToolContext` z sektora rdzenia, moduły `audio`, `common`, `phonemes`, `read-media`, `voice-input`, `voice-store`, `settings`, porty głosowe oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

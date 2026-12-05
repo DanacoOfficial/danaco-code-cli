@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje specyfikację subagenta dziedziczącego kontekst rozmowy agenta nadrzędnego oraz ogranicza zbiór zakazanych narzędzi i tryb uprawnień dziecka do poziomu nie wyższego niż u agenta nadrzędnego, tak aby fork nie podnosił uprawnień.
 // Dependencies:     moduł korzysta z typu wyniku oraz funkcji opakowujących modułu współdzielonego, a także z typów specyfikacji agenta oraz rodzaju dziecka i trybu uprawnień.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

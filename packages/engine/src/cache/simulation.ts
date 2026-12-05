@@ -6,7 +6,7 @@
 // Responsibility:   moduł porównuje scenariusze planowania bufora, różniące się przypięciami oraz trybem polityki, a także plan odczytany z żądania względem planu bazowego wyznaczonego przez koordynatora planowania, i zestawia wyniki w tabelę.
 // Dependencies:     typy koordynatora planowania, danych wejściowych oraz planu bufora, a także typ trybu polityki z modułu konfiguracji sektora.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Allocator, AllocatorInput, CachePlan } from "./allocator.ts";

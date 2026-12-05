@@ -6,7 +6,7 @@
 // Responsibility:   moduł zarządza stanem agentów w tle na dysku: ustala katalogi sesji i agenta, serializuje i odczytuje wpis agenta w pliku stanu, obsługuje skrzynkę wiadomości i plik wyniku, oblicza czas pracy oraz koryguje stan agenta po zakończeniu procesu w tle.
 // Dependencies:     moduł korzysta z funkcji systemu plików, z nazwy hosta i łączenia ścieżek, z typu błędu narzędzia, z typu źródła środowiska oraz z ustawień podsystemu agentów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";

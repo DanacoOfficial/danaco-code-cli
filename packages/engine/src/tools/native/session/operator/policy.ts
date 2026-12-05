@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie, które przewiduje rozstrzygnięcia kolejnych warstw kontroli uprawnień dla planowanego wywołania narzędzia, bez jego wykonywania i bez zapisu zgody.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów common i profile programu sesji, z modułu access programu przestrzeni roboczej oraz z modułu node:crypto.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { createHash } from "node:crypto";

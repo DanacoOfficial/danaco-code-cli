@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi dane wejściowe łańcucha decyzji o czasie życia znacznika: rodzaj aktywnego konta, stan przekroczenia limitu, źródło zapytania, warstwę plików ustawień, czas życia z definicji agenta oraz rodzinę modelu, i udostępnia je jako kontekst decyzji.
 // Dependencies:     funkcje odczytu plików oraz katalogu domowego ze środowiska wykonawczego, funkcje wykrywania i wczytywania warstwy ustawień z modułu konfiguracji, typy źródła zmiennych i czytnika plików, konfiguracja sektora oraz typy i funkcja polityki czasu życia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

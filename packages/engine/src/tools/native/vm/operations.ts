@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia opis puli i dokumentacji środowiska, stan puli ze znacznikiem zmian, start sesji z kontrolą limitów oraz zapisem stanu, wysyłkę i porównanie plików katalogu pracy, a także podgląd i wykonanie planu zatrzymania wraz z pobraniem plików przed zatrzymaniem.
 // Dependencies:     moduł korzysta z funkcji systemu plików środowiska wykonawczego, z funkcji formatowania i obsługi błędów oraz typu ToolResult rdzenia narzędzi, z usługi bezpieczeństwa oraz z pozostałych modułów pakietu obsługujących katalog, wykonywanie poleceń, formy, dokumentację, bezczynność, nazewnictwo, formatowanie wyniku, stan maszyn, operacje na plikach oraz przesył.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { join } from "node:path";

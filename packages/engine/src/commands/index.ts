@@ -6,7 +6,7 @@
 // Responsibility:   moduł zbiera definicje poleceń z grup tematycznych w jedną listę, dołącza polecenie pomocy wypisujące wszystkie polecenia oraz udostępnia funkcje budujące listę poleceń i ich rejestr; polecenie pomocy powstaje w tym module, ponieważ wymaga pełnej listy poleceń.
 // Dependencies:     moduł korzysta z typu Command i funkcji rejestru poleceń oraz z modułów grup poleceń wbudowanych: informacyjnych, sterujących, zasobów, uzupełniających, rozszerzających, Operatora, cache i samoaktualizacji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Command } from "./types.ts";

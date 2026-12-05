@@ -6,7 +6,7 @@
 // Responsibility:   Testy izolacji zdalnej agentów: rozstrzyganie celu z konfiguracji DANACO_REMOTE_*, jawne błędy przy braku celu albo wyłączeniu funkcji, przekazanie flagi izolacji do wpisu agenta oraz przebieg agenta uruchamianego przez transport SSH wraz z prowisjonowaniem, zatrzymaniem i błędami połączenia.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { afterEach, beforeEach, expect, test } from "bun:test";

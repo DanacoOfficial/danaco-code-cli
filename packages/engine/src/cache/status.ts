@@ -6,7 +6,7 @@
 // Responsibility:   moduł odtwarza stan buforowania sesji z dziennika, agregując zużycie oraz zdarzenia planowania, rozliczenia, degradacji, pokrycia i kompaktacji w jedną strukturę stanu wraz z czytelnym wierszem statusu.
 // Dependencies:     typ zdarzenia z sektora rdzenia, typ danych rozliczeniowych z sektora usługi modelu, typ modelu kosztu, funkcje i typy księgi buforowania oraz funkcja normalizacji zużycia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EnvelopedEvent } from "../core/event.ts";

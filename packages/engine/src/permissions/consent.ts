@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi rejestr próśb o zgodę zgłaszanych przez zadania wykonywane w tle, udostępnia stan prośby oczekującej na rozstrzygnięcie Operatora, powiadamia zarejestrowanych obserwatorów o zmianach stanu oraz utrzymuje zakres oceny prośby w magazynie kontekstu asynchronicznego, dzięki któremu bramka rozpoznaje etap oceny bieżącego zadania w tle.
 // Dependencies:     moduł korzysta z klasy AsyncLocalStorage modułu node:async_hooks.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { AsyncLocalStorage } from "node:async_hooks";

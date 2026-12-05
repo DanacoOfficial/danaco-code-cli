@@ -6,7 +6,7 @@
 // Responsibility:   Zaślepka bramy dla testów potoku pamięci i kompakcji: lokalny serwer HTTP rejestruje każde żądanie sesji i odpowiada według scenariusza strumieniem SSE z polem `usage` albo błędem HTTP, w tym `prompt is too long` i odrzuceniem `context_management`. Katalog domowy, projekt, sesje i pamięć automatyczna leżą w katalogu tymczasowym, a hooki są rejestrowane bez uruchamiania hooków Danaco.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

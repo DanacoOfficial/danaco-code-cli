@@ -6,7 +6,7 @@
 // Responsibility:   moduł analizuje wiersz poleceń, ustalając statycznie wywołania programów na wszystkich poziomach zagnieżdżenia. Rozwiązuje nazwy programów z uwzględnieniem przypisań, słów poprzedzających, wrapperów i interpreterów, wydobywa kod osadzony oraz wskazuje miejsca, w których nazwy programu lub treści polecenia nie da się ustalić statycznie.
 // Dependencies:     rozbiór wiersza poleceń z modułu rozbioru składni oraz analiza kodu osadzonego z modułu analizy kodu osadzonego.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { bareText, embeddedCommands, parseCommandLine } from "./cmdline.ts";

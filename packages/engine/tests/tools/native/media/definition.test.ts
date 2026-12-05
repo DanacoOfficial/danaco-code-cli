@@ -6,7 +6,7 @@
 // Responsibility:   Testy zgodności opisu narzędzia MediaRead z jego działaniem: definicja w kodzie ładuje się bez błędu, a schemat wejścia, wykaz poleceń i parametry zapisane w plikach schema.json i tool.json odpowiadają definicji w kodzie.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";

@@ -6,7 +6,7 @@
 // Responsibility:   Moduł wspólny testów pracy przez SSH: uruchamia tymczasowy serwer OpenSSH na porcie lokalnym w katalogu tworzonym na czas testu, przygotowuje klucze, konfigurację klienta, program ssh z własną konfiguracją oraz zastępczy plik Code CLI dla hosta. Serwer, katalog i wszystkie procesy znikają po wywołaniu metody `stop`.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

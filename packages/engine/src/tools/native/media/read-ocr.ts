@@ -6,7 +6,7 @@
 // Responsibility:   moduł realizuje rozpoznawanie tekstu z obrazów, skanów oraz stron dokumentów PDF; przygotowuje obraz wejściowy, wykorzystuje warstwę tekstową dokumentu, gdy jest dostępna, obsługuje limity czasu i zatrzymanie oraz składa wynik tekstowy wraz z plikiem szczegółów.
 // Dependencies:     klasa błędu i typy z sektora rdzenia, moduły `common`, `png`, `sniff`, `settings` oraz definicje backendów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError } from "../core/index.ts";

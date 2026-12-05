@@ -6,7 +6,7 @@
 // Responsibility:   Wykaz nazw zmiennych środowiska narzuconych przez dostawcę Code CLI, których produkt używa; nazwy z wykazu zachowują pierwotną postać i nie dostają przedrostka DANACO_CODE_CLI_.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Klasa zmiennej w wykazie dostawcy: `set` (ustawiana), `unset` (usuwana), `forbid` (zakazana) albo `ignore` (nie dotyczy wartości). */

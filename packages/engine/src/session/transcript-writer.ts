@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia ujścia zapisu transkryptu sesji w formacie JSONL. Pierwsze ujście dopisuje kolejne wpisy do pliku z ograniczonymi prawami dostępu, naprawiając wiersz urwany wskutek wcześniejszego przerwania procesu; drugie tworzy nowy plik transkryptu w całości przez plik tymczasowy wraz z synchronizacją na nośnik i atomową zmianą nazwy. Dostępne jest także ujście pomijające zapis, stosowane przez sesje działające bez utrwalania na dysku.
 // Dependencies:     funkcje systemu plików ze standardowej biblioteki środowiska uruchomieniowego oraz typ wpisu transkryptu z modułu typów sesji.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { closeSync, fstatSync, fsyncSync, openSync, readSync, renameSync, writeSync } from "node:fs";

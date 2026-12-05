@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie AgentControl, które wykonuje czasowniki sterujące (logs, attach, stop, kill, respawn, rm) na agentach w tle bieżącej sesji, wsadowo na liście celów i pod kontrolą uprawnień; operacje na procesach dostarczane są jako zależności wymienne, aby logika poddawała się sprawdzeniu bez uruchamiania procesów.
 // Dependencies:     moduł korzysta z funkcji odczytu pliku i łączenia ścieżek, z typu zegara i źródła środowiska, z konstruktorów widoków, z typu błędu i typów narzędzia, z funkcji pomocniczych i środowiska wykonania podsystemu, z magazynu stanu, z uruchamiania i zatrzymania procesu oraz z czasowników sterujących i ich typów.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";

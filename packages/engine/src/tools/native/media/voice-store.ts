@@ -6,7 +6,7 @@
 // Responsibility:   moduł przechowuje stan sesji głosowych oraz dziennik ich zdarzeń w obszarze roboczym sesji i udostępnia łącze zarządzające cyklem życia pojedynczej sesji głosowej wraz z doręczaniem zdarzeń klientowi.
 // Dependencies:     funkcja znacznika czasu i typ `ToolContext` z sektora rdzenia, moduł `common`, porty sesji głosowej, ustawienia obszaru oraz moduł `node:fs`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { appendFileSync } from "node:fs";

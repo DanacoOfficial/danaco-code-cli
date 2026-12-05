@@ -6,7 +6,7 @@
 // Responsibility:   Testy widoczności narzędzi natywnych grupy programów katalogu. Narzędzia są pokazywane modelowi, gdy katalog programów leży na maszynie użytkownika albo skonfigurowano host serwera programów (tryb ssh i rsync); w pozostałych przypadkach model korzysta z programów przez wbudowane połączenie MCP.
 // Dependencies:     brak
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";

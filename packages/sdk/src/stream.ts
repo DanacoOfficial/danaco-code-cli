@@ -6,7 +6,7 @@
 // Responsibility:   moduł udostępnia strumień odpowiedzi w formacie SSE albo NDJSON jako asynchroniczną iterację po sparsowanych elementach, zabezpiecza strumień przed ponownym użyciem oraz umożliwia jego rozdzielenie i powtórny zapis w formacie NDJSON.
 // Dependencies:     hierarchia błędów, dekoder SSE, rozpoznawanie typów zdarzeń oraz typ dziennika.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ApiError, isAbortLike } from "./errors.ts";

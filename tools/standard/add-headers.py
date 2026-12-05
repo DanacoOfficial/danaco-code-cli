@@ -131,12 +131,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--write", action="store_true", help="zapisuje zmiany (bez tej opcji tylko podgląd)")
     parser.add_argument("--year", default=str(time.gmtime().tm_year), help="rok w nocie prawnej nowych nagłówków")
     parser.add_argument("--version", default="1.0.0", help="wersja w polu Version nowych nagłówków")
-    parser.add_argument("--date", default=time.strftime("%Y-%m-%d", time.gmtime()), help="data w polu Version")
+    parser.add_argument("--date", default="", help="opcjonalna data dopisywana do pola Version; domyślnie pole zawiera sam numer wersji")
     parser.add_argument("--template", action="store_true", help="tryb szablonu: rok może być znacznikiem miejsca na rok")
     arguments = parser.parse_args(argv)
     root = os.path.realpath(arguments.root or standard.default_root())
     config = standard.load_config(os.path.join(root, standard.CONFIG_FILE))
-    version = f"{arguments.version}, {arguments.date}"
+    version = f"{arguments.version}, {arguments.date}" if arguments.date else arguments.version
     names = arguments.paths or tracked(root)
     planned = manual = 0
     for name in sorted(names):

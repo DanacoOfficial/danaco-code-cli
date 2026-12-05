@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje wąski interfejs usługi programu agents używany przez panel przeglądu, udostępnia dostęp do tej usługi w wariancie wymaganym i opcjonalnym oraz odczytuje ustawienia Operatora programu agents.
 // Dependencies:     typy schematu i kontekstu rdzenia narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { JsonSchemaObject, ToolContext } from "../../core/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie PromptQuery: schematy parametrów, polecenia odczytu i zmiany kolejki promptów Operatora oraz reguły dostępu do poszczególnych poleceń.
 // Dependencies:     moduł rdzenia narzędzi (definicja narzędzia poleceniowego, błędy), moduły access, queue, model i render tego samego narzędzia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool } from "../core/index.ts";

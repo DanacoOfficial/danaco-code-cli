@@ -6,7 +6,7 @@
 // Responsibility:   moduł formatuje podgląd planu przekazania, rozliczenie przekazania oraz wiersz wykazu z licznikami stanów przydziałów, kosztem i liczbą fal.
 // Dependencies:     moduł korzysta z modułów dispatcher, plan i ports programu przekazywania.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { AssignmentRecord, DispatchRecord } from "./dispatcher.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje wspólny kontrakt sektora narzędzi natywnych. Obejmuje typy schematu wejścia, definicję narzędzia i jego kontekst wykonania, typy zdarzeń, zadań w tle, procesów usługowych i zadań odroczonych, klasę błędu narzędzia, walidację wejścia względem schematu oraz funkcje składające definicje narzędzi i egzekwujące rolę Operatora.
 // Dependencies:     typ stanu izolacji z modułu izolacji, kontrakt zegara, ustawienia rdzenia i źródło zmiennych środowiskowych z modułu ustawień oraz typ transportu wykonania z warstwy transportu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ExecutionTransport } from "../../../transport/transport.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł obsługuje dwuetapową zmianę wielu plików oraz zamianę masową: ustala zakres plików, wylicza zmiany bez zapisu, sprawdza wymóg odczytu i sumy kontrolne, tworzy podgląd z identyfikatorem planu oraz wykonuje zapisany plan jedną transakcją po ponownym wyliczeniu i porównaniu z podglądem.
 // Dependencies:     moduł `node:path`, klasa błędu i typy z sektora rdzenia narzędzi, funkcje bezpieczeństwa i składni z programu bezpieczeństwa oraz moduły `common`, `compute`, `steps` i `pycheck` tego podkatalogu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { resolve, sep } from "node:path";

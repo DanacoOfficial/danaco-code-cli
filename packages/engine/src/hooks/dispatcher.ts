@@ -6,7 +6,7 @@
 // Responsibility:   moduł uruchamia łańcuch handlerów hooka z osobnym limitem czasu na handler, zbiera widoki, teksty kontekstu modelu i komunikaty operatora oraz składa końcowe rozstrzygnięcie łańcucha. Przekroczenie limitu czasu przy twardym limicie kończy odmową, a błąd handlera lub przekroczenie limitu bez twardego limitu pomija dany handler.
 // Dependencies:     zegar systemowy, model widoku oraz kontrakty warstwy hooków (wynik łańcucha, działanie, kontekst wykonania, rozstrzygnięcie handlera oraz handler).
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock } from "@danaco-code-cli/shared/index.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje nagłówki `x-danaco-*` opisujące sesję, obejmujące rodzaj sesji, identyfikatory agenta, kontenera oraz sesji zdalnej, aplikację kliencką i listę użytych narzędzi, z ograniczeniem liczby wpisów oraz łącznego rozmiaru.
 // Dependencies:     brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /** Kontekst sesji; nagłówek powstaje tylko dla wartości niepustej. */

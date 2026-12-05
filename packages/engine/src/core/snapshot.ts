@@ -6,7 +6,7 @@
 // Responsibility:   moduł buduje i odtwarza obrazy sesji. Zapisuje obrazy treściowe magazynów w magazynie treściowo-adresowanym, oblicza skrót nagłówka obrazu, weryfikuje spójność danych przy przywracaniu, wyznacza różnice między obrazami oraz odtwarza łańcuch obrazów nadrzędnych.
 // Dependencies:     typ `ContentBlob` z modułu magazynu, interfejs `ContentStore` oraz procedura `hashBlob` z modułu magazynu treściowo-adresowanego, a także klasa błędu `RestoreMismatch`.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { ContentBlob } from "./store.ts";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje zmienny stan sesji prowadzonej przez klienta oraz operacje jego tworzenia i odczytu. Stan obejmuje tryb uprawnień, wybrany model, budżet myślenia, hooki i serwery MCP ustalone przy inicjalizacji, odmowy uprawnień zebrane w turze oraz znacznik żądania zakończenia sesji.
 // Dependencies:     typy `PermissionDenial` oraz `PermissionMode` z modułu protokołu sektora service.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { PermissionDenial, PermissionMode } from "./protocol.ts";

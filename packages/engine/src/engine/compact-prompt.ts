@@ -6,7 +6,7 @@
 // Responsibility:   moduł składa prompt streszczenia kompakcji oraz wiadomość ze streszczeniem w brzmieniu pierwowzoru, obsługując kompakcję pełną i częściową (kierunki `from` oraz `up_to`), instrukcje dodatkowe, odczyt bloku `<summary>` z odpowiedzi modelu oraz noty o wiadomościach zachowanych i o odciętym początku rozmowy.
 // Dependencies:     moduł nie korzysta z zależności zewnętrznych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 const TEXT_ONLY = "CRITICAL: Respond with TEXT ONLY";

@@ -6,7 +6,7 @@
 // Responsibility:   moduł gromadzi definicje typów współdzielonych przez sektor sesji Code CLI. Moduł opisuje sposób otwarcia sesji, wpisy transkryptu w formacie JSONL i ich klasy, wczytaną rozmowę, interfejs magazynu sesji oraz porty obrazów jądra sesji i blokady sesji. Moduł nie zawiera logiki wykonywalnej, lecz wyłącznie kontrakty typów używane przez pozostałe moduły sektora.
 // Dependencies:     typy wiadomości z warstwy pośredniczącej modelu, typy rekordu tury, zdarzeń i sygnałów pętli rozmowy oraz typy jądra sesji, dziennika, magazynu treści, obrazu sesji i magistrali zdarzeń z sektora rdzenia.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Message, MessageParam } from "@danaco-code-cli/sdk/types.ts";

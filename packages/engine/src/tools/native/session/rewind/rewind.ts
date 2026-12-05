@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje narzędzie, które cofa rozmowę do wskazanej tury wraz z przywróceniem plików przestrzeni roboczej do punktu sprzed tej tury i zapisuje próbę cofnięcia w księdze.
 // Dependencies:     moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułu conversation programu cofania oraz z modułów actions, compare i store programu punktów kontrolnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { ToolError, defineCommandTool, isFinished } from "../../core/index.ts";

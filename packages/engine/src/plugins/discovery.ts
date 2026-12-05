@@ -6,7 +6,7 @@
 // Responsibility:   moduł odnajduje katalogi pluginów w dwóch rodzajach źródeł: katalogach wskazanych wprost przez wejście wiersza poleceń oraz zmienną konfiguracji katalogów pluginów, a także w kontenerach wielu pluginów, czyli katalogu pamięci podręcznej instalacji i lokalnych katalogach marketplace. Kandydatem jest katalog, w którym udaje się zlokalizować manifest pluginu.
 // Dependencies:     moduł korzysta z funkcji locateManifest i typu PluginFs modułu manifest, z typu PluginOrigin modułu enable oraz z funkcji środowiska wykonawczego do pracy ze ścieżkami.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { homedir } from "node:os";

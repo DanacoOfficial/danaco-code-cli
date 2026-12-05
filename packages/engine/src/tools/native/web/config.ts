@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje ustawienia Operatora programu web (zmienne środowiskowe z przedrostkiem `DANACO_TOOLS_WEB_`) wraz z wartościami domyślnymi, odczytuje je ze środowiska oraz składa z nich konfigurację pobierania używaną przez transport HTTP i pamięć podręczną.
 // Dependencies:     typ `EnvSource` z sektora współdzielonego narzędzi natywnych.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";

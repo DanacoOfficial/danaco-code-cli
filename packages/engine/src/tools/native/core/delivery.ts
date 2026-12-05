@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje typy zdarzeń doręczeń przekazywanych z narzędzi natywnych do sesji: wynik wywołania, odliczanie, aktualizację stanu, powiadomienie, wiadomość Operatora, wiadomość asystenta bocznego, eskalację oraz doręczenie definicji narzędzia. Dostarcza także potwierdzenie przyjęcia wywołania, kontrakt kanału doręczeń oraz funkcje formatujące teksty tych zdarzeń.
 // Dependencies:     funkcja formatująca czas trwania z modułu zegara oraz typ stanu zadania z modułu kontraktu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { formatDuration } from "./clock.ts";

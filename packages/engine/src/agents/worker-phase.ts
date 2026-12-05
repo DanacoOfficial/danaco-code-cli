@@ -6,7 +6,7 @@
 // Responsibility:   moduł opisuje fazy życia procesu roboczego oraz rozstrzygnięcia jego uchwytu: kończenie procesu, zatrzymanie, ponowne uruchomienie przestarzałej wersji, wybór drogi przekazania odpowiedzi oraz reakcję na zakończenie procesu pseudoterminala. Dozwolone przejścia między fazami zebrane są w jednym miejscu.
 // Dependencies:     rodzaj pracy w toku i ocena rozliczenia z modułu agents/job-state; typ sygnału zakończenia z modułu agents/daemon-protocol.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { SESSION_CRON, isSettled } from "./job-state.ts";

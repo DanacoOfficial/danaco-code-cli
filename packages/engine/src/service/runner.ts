@@ -6,7 +6,7 @@
 // Responsibility:   moduł prowadzi pętlę trybu usługi nad pętlą rozmowy Code CLI. Czyta wiersze wejścia, kolejkuje tury użytkownika, zapisuje wiersze wyjścia, obsługuje żądania sterujące oraz aktualizacje konfiguracji zmiennych środowiskowych, a także kończy pracę po zamknięciu wejścia, żądaniu końca sesji albo błędzie krytycznym.
 // Dependencies:     moduły sektorów Code CLI, narzędzi, hooków, uprawnień, widoku, sesji i pamięci oraz moduły składowe sektora service wymienione w instrukcjach importu.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { err, ok } from "@danaco-code-cli/shared/index.ts";

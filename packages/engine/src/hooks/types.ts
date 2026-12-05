@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje kontrakty warstwy hooków: cel hooka, kontekst wykonania, decyzję handlera, sam handler, jego przypisanie do celu oraz wynik złożony z całego łańcucha handlerów.
 // Dependencies:     zegar systemowy, model widoku oraz typy zdarzeń i punktów rozszerzenia hooków.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { Clock } from "@danaco-code-cli/shared/index.ts";

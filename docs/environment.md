@@ -6,7 +6,7 @@
 <!-- Responsibility:   Opisuje zmienne środowiska produktu: nazewnictwo, moduł konfiguracji, walidację oraz nazwy narzucone przez dostawcę Code CLI. -->
 <!-- Dependencies:     brak -->
 <!-- Author:           Danaco Official -->
-<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- Version:          1.1.0 -->
 <!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
 
 # Zmienne środowiska

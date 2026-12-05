@@ -6,7 +6,7 @@
 // Responsibility:   moduł definiuje grupę zmiennych konfiguracji PERMISSION wraz z wartościami domyślnymi, obejmującą tryb domyślny, lokalizacje plików ustawień, klasyfikację narzędzi i ich ścieżek, reguły walidacji poleceń powłoki, parametry klasyfikatora bezpieczeństwa oraz parametry trybu automatycznego i propozycji uprawnień.
 // Dependencies:     moduł korzysta z funkcji defineGroup modułu config.
 // Author:           Danaco Official
-// Version:          1.1.0, 2026-12-05
+// Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { defineGroup } from "@danaco-code-cli/config/index.ts";
