@@ -208,7 +208,7 @@ Inne poprawne wywołania:
 - Regresje liczone są wyłącznie w obrębie tego samego katalogu `path`.
 ## Narzędzia powiązane
 
-- `TestGate` — bramka jakości: sama uruchamia testy z pomiarem pokrycia i porównuje wynik z progami; `TestRun` służy do pracy nad testami, `TestGate` do werdyktu.
+- `TestGate` — kontrola jakości: sama uruchamia testy z pomiarem pokrycia i porównuje wynik z progami; `TestRun` służy do pracy nad testami, `TestGate` do werdyktu.
 - `CodeAnalyze` — kontrole statyczne kodu; pełna analiza o bieżącym odcisku jest jedną z kontroli `TestGate`.
 - `EvidenceRecord` — utrwala przebieg `run-N` jako dowód twierdzenia o pracy.
 - `Bash` — polecenia, które nie są przebiegiem testów; testów nie uruchamia się w `Bash`, bo wynik nie ma wtedy liczników, regresji ani rekordu.

@@ -14,7 +14,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEngine } from "@danaco-code-cli/engine/engine/index.ts";
-import type { EngineHooks } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import type { EngineHooks } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
 import type { ViewModel } from "@danaco-code-cli/engine/view/index.ts";
 import { runnerEnvironment } from "@danaco-code-cli/engine/tools/agents/runner.ts";
 

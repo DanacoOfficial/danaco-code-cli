@@ -28,12 +28,12 @@ Dokument opisuje, jak Danaco Code CLI w repozytorium produktu podaje modelowi na
 |---|---|---|
 | Opis krótki, schemat i skill narzędzia | `src/tools/native/plugins/<plugin>/tools/<Narzędzie>/{tool.json, schema.json, SKILL.md}` | wpięta kopia źródła; jedyne miejsce treści |
 | Katalog rdzenia natywnego | `src/tools/native/core/catalog.ts`, `definitions.ts`, `executor.ts` | `ToolCatalog.short`, `load`, zdarzenie `definition`, stan załadowania, `compacted` |
-| Narzędzia oferowane modelowi | `src/tools/bridge/tools.ts` | `offeredNativeTools(env)`: rejestr natywny bez narzędzi z `NATIVE_WITHHELD` i bez narzędzi Operatora (`operatorOnly`); `operatorCommands(tool)` |
-| Wykaz startowy i definicje dla modelu | `src/tools/bridge/catalog.ts` | `startCatalog(env)`, `withStartCatalog(system, catalog)`, `catalogSection(catalog, estimate)`, `catalogWire(tools, catalog)`, `measureStart(env, wire)` |
+| Narzędzia oferowane modelowi | `src/tools/native-adapter/tools.ts` | `offeredNativeTools(env)`: rejestr natywny bez narzędzi z `NATIVE_WITHHELD` i bez narzędzi Operatora (`operatorOnly`); `operatorCommands(tool)` |
+| Wykaz startowy i definicje dla modelu | `src/tools/native-adapter/catalog.ts` | `startCatalog(env)`, `withStartCatalog(system, catalog)`, `catalogSection(catalog, estimate)`, `catalogWire(tools, catalog)`, `measureStart(env, wire)` |
 | Kontener pluginów natywnych | `src/plugins/discovery.ts`, `enable.ts` | stała `BUILTIN_PLUGINS_DIRECTORY`, pochodzenie `builtin`, włączenie bez listy `DANACO_CODE_CLI_PLUGINS_ENABLED` |
 | Skille narzędzi w katalogu skilli | `src/skills/loader.ts`, `metadata.ts`, `tool.ts`, `catalog-tools.ts` | katalog pojedynczego skilla, pole `tool` z `metadata.tool`, pominięcie w opisie narzędzia `Skill`, jeden wiersz w `ListSkills` |
 
-Code CLI nie ma własnego odroczonego ładowania schematów narzędzi: typ `ToolDefinition` w `src/sdk/types.ts` ma pola `name`, `description`, `input_schema`, `cache_control`, a pole `defer_loading` występuje wyłącznie w regule znaczników pamięci podręcznej (`src/cache/tool-markers.ts`). Mechanizmem ładowania na żądanie jest więc katalog rdzenia natywnego; Code CLI go nie powiela. Narzędzie `ToolSearch` (`src/tools/meta/tool-search.ts`) korzysta z tego samego katalogu: funkcja `deferredTools(env, loaded)` w `src/tools/bridge/catalog.ts` zwraca narzędzia wykazu startowego z opisem pełnym i schematem `ToolCatalog.load`, uzupełnionym o pola pierwowzoru `Fetch` i `SearchWeb`, więc `select:Fetch` daje ten sam schemat co zdarzenie `definition`.
+Code CLI nie ma własnego odroczonego ładowania schematów narzędzi: typ `ToolDefinition` w `src/sdk/types.ts` ma pola `name`, `description`, `input_schema`, `cache_control`, a pole `defer_loading` występuje wyłącznie w regule znaczników pamięci podręcznej (`src/cache/tool-markers.ts`). Mechanizmem ładowania na żądanie jest więc katalog rdzenia natywnego; Code CLI go nie powiela. Narzędzie `ToolSearch` (`src/tools/meta/tool-search.ts`) korzysta z tego samego katalogu: funkcja `deferredTools(env, loaded)` w `src/tools/native-adapter/catalog.ts` zwraca narzędzia wykazu startowego z opisem pełnym i schematem `ToolCatalog.load`, uzupełnionym o pola pierwowzoru `Fetch` i `SearchWeb`, więc `select:Fetch` daje ten sam schemat co zdarzenie `definition`.
 
 ## 2. Sposób wywołania narzędzia przed załadowaniem schematu
 
@@ -42,14 +42,14 @@ Interfejs modelu używany w `src/sdk` pozwala modelowi wywołać wyłącznie nar
 1. Każde narzędzie natywne oferowane modelowi jest zadeklarowane w polu `tools` pod własną nazwą, z odesłaniem `Wykaz narzędzi wbudowanych, plugin <plugin>.` w polu `description` i schematem `{"type":"object"}`. Schemat bez pól przyjmuje dowolne argumenty, więc model wywołuje narzędzie po nazwie z wykazu bez wcześniejszego kroku.
 2. Wykaz z nazwami i opisami krótkimi leży w konfiguracji systemowej sesji (punkt 3).
 3. Argumenty sprawdza rdzeń natywny względem pełnego schematu. Wywołanie poprawne jest przyjmowane od razu (`work-N`), a zdarzenie `definition` z powodem `first_call` niesie schemat i część zasadniczą skilla. Wywołanie błędne jest odrzucane (`ERR invalid_argument`), a zdarzenie `definition` z powodem `invalid_arguments` niesie wiersz `Błędy wywołania: …` i schemat.
-4. Zdarzenie `definition` wchodzi do rozmowy tą samą drogą co wynik: kolejka `drain()` sesji narzędzi i wstrzyknięcie przed następnym żądaniem do modelu. Schemat `Fetch` i `SearchWeb` w tym zdarzeniu ma pola pierwowzoru (`prompt`, `allowed_domains`, `blocked_domains`) dopisane przez `adaptDefinition` z `src/tools/bridge/prototype-fields.ts`.
+4. Zdarzenie `definition` wchodzi do rozmowy tą samą drogą co wynik: kolejka `drain()` sesji narzędzi i wstrzyknięcie przed następnym żądaniem do modelu. Schemat `Fetch` i `SearchWeb` w tym zdarzeniu ma pola pierwowzoru (`prompt`, `allowed_domains`, `blocked_domains`) dopisane przez `adaptDefinition` z `src/tools/native-adapter/prototype-fields.ts`.
 5. Definicję bez wykonania zwraca też `ToolSearch` z zapytaniem `select:<nazwy>`; wynik to blok `<functions>` z opisem pełnym i schematem.
 
 Odrzucone warianty:
 
 | Wariant | Powód odrzucenia |
 |---|---|
-| jedno narzędzie pośredniczące z parametrami `tool` i `input` | model nie wywołuje narzędzia po nazwie; bramka uprawnień i hooki `PreToolUse` widziałyby jedną nazwę dla 126 narzędzi |
+| jedno narzędzie pośredniczące z parametrami `tool` i `input` | model nie wywołuje narzędzia po nazwie; kontrola uprawnień i hooki `PreToolUse` widziałyby jedną nazwę dla 126 narzędzi |
 | odroczone ładowanie po stronie interfejsu modelu (`defer_loading` z wyszukiwaniem narzędzi) | wymaga rundy wyszukiwania przed pierwszym wywołaniem i nie doręcza skilla |
 | opisy krótkie w polu `tools` bez wykazu w konfiguracji systemowej (stan etapu podstawy) | brak podziału na pluginy, brak oznaczenia poleceń Operatora i reguł wywołania; rozmiar podany w punkcie 6 |
 
@@ -142,7 +142,7 @@ Poprawka usterki zgłoszonej w etapie podstawy: `loadSkills` traktował każdy k
 
 ## 8. Połączenie w pętli sesji
 
-Wywołanie w `src/engine/engine.ts` jest włączone:
+Wywołanie w `src/engine/agent-session.ts` jest włączone:
 
 ```ts
 const toolCatalog = startCatalog(options.env, loadedBuiltinPlugins(pluginHost.registry()));
@@ -157,7 +157,7 @@ Model dostaje opisy krótkie wyłącznie w wykazie startowym konfiguracji system
 
 | Kontrola | Plik |
 |---|---|
-| wykaz, pominięcie i oznaczenie narzędzi Operatora, miejsce w konfiguracji systemowej, deklaracje dla modelu, pomiar, definicja na żądanie, stan, kompakcja, pętla agenta, pluginy i skille natywne | `tests/tools/bridge/catalog.test.ts` (13 testów) |
+| wykaz, pominięcie i oznaczenie narzędzi Operatora, miejsce w konfiguracji systemowej, deklaracje dla modelu, pomiar, definicja na żądanie, stan, kompakcja, pętla agenta, pluginy i skille natywne | `tests/tools/native-adapter/catalog.test.ts` (13 testów) |
 | skład rejestru bez narzędzi Operatora | `tests/tools/registry.test.ts` (7 testów) |
 | kontener `builtin`, pochodzenie, włączenie | `tests/plugins/discovery.test.ts`, `enable.test.ts` |
 | katalog pojedynczego skilla, pole `tool`, opis narzędzia `Skill` | `tests/skills/skills.test.ts` |

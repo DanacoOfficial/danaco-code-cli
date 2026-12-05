@@ -11,7 +11,7 @@
 
 export * from "./keys.ts";
 export * from "./loop.ts";
-export * from "./engine.ts";
+export * from "./agent-session.ts";
 export * from "./transcript.ts";
 export * from "./instructions.ts";
 export * from "./signals.ts";

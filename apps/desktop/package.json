@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Szkielet aplikacji desktop Danaco Code (Electron) łączącej się z silnikiem przez kontrakt contracts/schemas/desktop-engine.schema.json.",
+  "description": "Szkielet aplikacji desktop Danaco Code (Electron) łączącej się z Code CLI przez kontrakt contracts/schemas/desktop-code-cli.schema.json.",
   "license": "SEE LICENSE IN ../../LICENSE",
   "main": "dist/main.js",
   "scripts": {

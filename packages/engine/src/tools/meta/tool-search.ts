@@ -135,7 +135,7 @@ function renderFunctions(tools: readonly DeferredTool[]): string {
 }
 
 /**
- * Tworzy definicję narzędzia ToolSearch. Narzędzie jest odczytowe; bramka uprawnień rozstrzyga je
+ * Tworzy definicję narzędzia ToolSearch. Narzędzie jest odczytowe; kontrola uprawnień rozstrzyga je
  * przed wywołaniem. Bez katalogu z zależności wynik ma pustą listę dopasowań.
  */
 function createToolSearchTool(deps: ToolSearchDeps = {}): ToolDefinition {

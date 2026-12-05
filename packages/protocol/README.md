@@ -11,7 +11,7 @@
 
 # Pakiet protocol
 
-Typy komunikatów kontraktu desktop–silnik (`src/generated/messages.ts`, generowane z `contracts/schemas/desktop-engine.schema.json`), walidacja i parsowanie wierszy NDJSON (`src/validate.ts`) oraz wersjonowanie kontraktu (`src/version.ts`).
+Typy komunikatów kontraktu desktop–Code CLI (`src/generated/messages.ts`, generowane z `contracts/schemas/desktop-code-cli.schema.json`), walidacja i parsowanie wierszy NDJSON (`src/validate.ts`) oraz wersjonowanie kontraktu (`src/version.ts`).
 
 ## Użycie
 

@@ -53,17 +53,17 @@ export type { AppendLine, JsonlExporterDeps } from "./jsonl-exporter.ts";
 export { consoleExporter, formatLogText } from "./console-exporter.ts";
 export type { ConsoleExporterDeps } from "./console-exporter.ts";
 
-export { EventBridge, eventToLogRecord, severityOfEvent } from "./event-bridge.ts";
-export type { EventBridgeOptions } from "./event-bridge.ts";
+export { EventBridge, eventToLogRecord, severityOfEvent } from "./event-adapter.ts";
+export type { EventBridgeOptions } from "./event-adapter.ts";
 
-export { CostBridge } from "./cost-bridge.ts";
-export type { CostBridgeOptions } from "./cost-bridge.ts";
+export { CostBridge } from "./cost-adapter.ts";
+export type { CostBridgeOptions } from "./cost-adapter.ts";
 
-export { DiagnosticsBridge } from "./diagnostics-bridge.ts";
-export type { ErrorEntryInput, SlowOperationInput, AlertInput, DiagnosticsBridgeOptions } from "./diagnostics-bridge.ts";
+export { DiagnosticsBridge } from "./diagnostics-adapter.ts";
+export type { ErrorEntryInput, SlowOperationInput, AlertInput, DiagnosticsBridgeOptions } from "./diagnostics-adapter.ts";
 
-export { ToolMetricsBridge } from "./tool-metrics-bridge.ts";
-export type { ToolSample, ToolMetricsBridgeOptions } from "./tool-metrics-bridge.ts";
+export { ToolMetricsBridge } from "./tool-metrics-adapter.ts";
+export type { ToolSample, ToolMetricsBridgeOptions } from "./tool-metrics-adapter.ts";
 
 export { createTelemetryProvider, telemetryFromEnv, noopProvider, defaultScheduler } from "./provider.ts";
 export type { TelemetryProvider, ProviderDeps, Scheduler } from "./provider.ts";

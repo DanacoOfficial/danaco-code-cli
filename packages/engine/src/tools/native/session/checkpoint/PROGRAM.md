@@ -46,7 +46,7 @@ Parametr wyboru polecenia: `action`; polecenie domyślne: `list`. Limit znaków 
 
 | Zależność | Sposób |
 |---|---|
-| `native/core` | definicja narzędzia, katalog sesji, strażnica ścieżek, rola Operatora, bramka uprawnień |
+| `native/core` | definicja narzędzia, katalog sesji, strażnica ścieżek, rola Operatora, kontrola uprawnień |
 | `native/safety` | plany dwukrokowe, transakcje z migawkami, kosz sesji, dziennik operacji |
 | przestrzeń robocza | interfejs `workspace` (`WorkspaceRoots`) z `context.service`; bez niego zmienna `DANACO_CODE_CLI_TOOLS_SESSION_CHECKPOINT_ROOTS` albo katalog roboczy |
 | koniec tury | `connectTurnSignal(sygnał, wykonawca)` wywoływane przez `createNative`, gdy Code CLI poda opcję `turnSignal` |

@@ -1,6 +1,16 @@
 {
   "data_files": {
-    "patterns": ["src/hooks/danaco/quality/code-defects/polish-morphology.txt"],
+    "patterns": [
+      "src/hooks/danaco/quality/code-defects/polish-morphology.txt"
+    ],
     "justification": "Słownik Hunspell pl_PL używany przez kontrolę pisowni hooka jakości kodu; plik zawiera wykaz słów, a nie prozę produktu."
+  },
+  "language_allowlist": [
+    "breakpoint",
+    "hotspot",
+    "bom"
+  ],
+  "allowlist_justification": {
+    "language_allowlist": "Angielskie terminy techniczne zapisane w identyfikatorach: breakpoint (punkt przerwania pamięci podręcznej promptów), hotspot (miejsce częstych zmian w profilu kodu), bom (znacznik kolejności bajtów); walidator czyta je jako polskie człony."
   }
 }

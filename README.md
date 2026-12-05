@@ -3,7 +3,7 @@
 <!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
 <!-- -->
 <!-- Module:           README.md -->
-<!-- Responsibility:   Dokumentuje wspólne repozytorium Danaco Code CLI: silnik SDK/CLI, aplikację CLI, aplikację desktop i kontrakt połączenia desktopu z silnikiem. -->
+<!-- Responsibility:   Dokumentuje wspólne repozytorium Danaco Code CLI: Code CLI SDK/CLI, aplikację CLI, aplikację desktop i kontrakt połączenia desktopu z Code CLI. -->
 <!-- Dependencies:     brak -->
 <!-- Author:           Danaco Official -->
 <!-- Version:          1.1.0 -->
@@ -16,21 +16,21 @@
 </picture>
 </p>
 
-> **O projekcie.** Danaco Code CLI: wspólne repozytorium silnika SDK/CLI i aplikacji desktop agentowego środowiska programistycznego Danaco Code. Część [Danaco Official](https://github.com/DanacoOfficial), własność Danaco Holding Group Sp. z o.o. Dokumentacja jest po polsku.
+> **O projekcie.** Danaco Code CLI: wspólne repozytorium Code CLI SDK/CLI i aplikacji desktop agentowego środowiska programistycznego Danaco Code. Część [Danaco Official](https://github.com/DanacoOfficial), własność Danaco Holding Group Sp. z o.o. Dokumentacja jest po polsku.
 
 # Danaco Code CLI
 
 Danaco Code jest agentowym środowiskiem programistycznym przeznaczonym do pracy inżynierskiej prowadzonej przez model. Repozytorium jest
-monorepo z jednym silnikiem i dwiema aplikacjami:
+monorepo z jednym Code CLI i dwiema aplikacjami:
 
-- **silnik SDK/CLI** w `packages/`: pętla agenta, narzędzia, sesje, uprawnienia, pamięć, klient bramy API i tryb usługi (protokół `stream-json`);
+- **Code CLI SDK/CLI** w `packages/`: pętla agenta, narzędzia, sesje, uprawnienia, pamięć, klient bramy API i tryb usługi (protokół `stream-json`);
 - **aplikacja CLI** w `apps/cli`: punkt wejścia wiersza poleceń i interfejs terminalowy;
-- **aplikacja desktop** w `apps/desktop`: szkielet aplikacji okienkowej łączącej się z silnikiem przez kontrakt z `contracts/`.
+- **aplikacja desktop** w `apps/desktop`: szkielet aplikacji okienkowej łączącej się z Code CLI przez kontrakt z `contracts/`.
 
 ## Status
 
 Wersja `1.1.0`, przed pierwszym wydaniem. Profil projektu: `wieloskladnikowy`. Projekt jest prowadzony według standardu projektów Danaco.
-Aplikacja desktop jest szkieletem: łączy się z silnikiem, wymienia komunikaty zgodne z kontraktem i ma test połączenia; pełna budowa aplikacji
+Aplikacja desktop jest szkieletem: łączy się z Code CLI, wymienia komunikaty zgodne z kontraktem i ma test połączenia; pełna budowa aplikacji
 jest osobnym zadaniem.
 
 ## Układ repozytorium
@@ -38,15 +38,15 @@ jest osobnym zadaniem.
 | Ścieżka | Przeznaczenie |
 |---|---|
 | `apps/cli/` | Danaco Code CLI: `src/cli.ts` (punkt wejścia), `src/terminal/` (interfejs terminalowy), testy w `tests/` |
-| `apps/desktop/` | szkielet aplikacji desktop (Electron): klient silnika, proces główny, okno, testy połączenia |
+| `apps/desktop/` | szkielet aplikacji desktop (Electron): klient Code CLI, proces główny, okno, testy połączenia |
 | `packages/shared/` | elementy wspólne: wyniki, błędy, kolejki, zapis atomowy, blokady plików |
 | `packages/config/` | konfiguracja: moduł środowiska, wykaz zmiennych `DANACO_CODE_CLI_*`, ustawienia, cele wykonania, platforma |
 | `packages/crypto/` | podpisy, skróty, magazyn zaufanych kluczy, pęk kluczy systemu |
 | `packages/sdk/` | klient bramy API: komunikaty, strumienie, ponawianie, zużycie tokenów |
-| `packages/engine/` | silnik: sesje, narzędzia, uprawnienia, pamięć, agenci, tryb usługi |
-| `packages/protocol/` | typy i walidacja komunikatów kontraktu desktop–silnik, generowane z `contracts/` |
+| `packages/engine/` | Code CLI: sesje, narzędzia, uprawnienia, pamięć, agenci, tryb usługi |
+| `packages/protocol/` | typy i walidacja komunikatów kontraktu desktop–Code CLI, generowane z `contracts/` |
 | `services/` | usługi serwerowe; obecnie brak (opis w `services/README.md`) |
-| `contracts/` | jedno źródło prawdy komunikacji desktop–silnik: schematy, przykłady, wersjonowanie |
+| `contracts/` | jedno źródło prawdy komunikacji desktop–Code CLI: schematy, przykłady, wersjonowanie |
 | `deploy/` | opis budowy i wydania (`deploy/README.md`) |
 | `docs/` | dokumentacja: funkcje produktu, architektura, decyzje, zasady pracy w `docs/conventions/` |
 | `tests/` | testy przekrojowe: `integration/` (budowa, kontrole repozytorium), `e2e/`, `support/` |
@@ -101,8 +101,8 @@ wyłącznie przez pull request.
 
 | Dokument | Zakres |
 |---|---|
-| `docs/architecture/monorepo.md` | układ monorepo, zależności i podział silnika |
-| `docs/architecture/desktop-engine.md` | połączenie aplikacji desktop z silnikiem, kontrakt i wersjonowanie |
+| `docs/architecture/monorepo.md` | układ monorepo, zależności i podział Code CLI |
+| `docs/architecture/desktop-code-cli.md` | połączenie aplikacji desktop z Code CLI, kontrakt i wersjonowanie |
 | `docs/adr/` | decyzje architektoniczne (wybór technologii desktop) |
 | `docs/environment.md` | zmienne środowiska i nazwy narzucone przez dostawcę Code CLI |
 | `docs/installation.md` | instalacja, plik wykonywalny per system i komponenty |

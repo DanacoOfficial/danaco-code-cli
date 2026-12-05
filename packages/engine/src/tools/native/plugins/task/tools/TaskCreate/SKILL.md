@@ -47,7 +47,7 @@ Narzędzie nie ma poleceń. Wywołanie ma jedną z trzech postaci: pojedyncze za
 | `description` | string | nie | Opis zadania: zakres i kontekst. Domyślnie brak. |
 | `activeForm` | string | nie | Forma czynna tematu do paska postępu (Piszę testy); pusty napis usuwa. Domyślnie brak. |
 | `priority` | `low`, `normal`, `high`, `urgent` | nie | Priorytet: low, normal, high albo urgent. Domyślnie normal przy tworzeniu, bez zmiany przy zmianie. |
-| `owner` | string albo integer | nie | Przypisanie zadania: numer agenta albo nazwa adresata; pusty napis usuwa przypisanie. Domyślnie brak. |
+| `owner` | string albo integer | nie | Przypisanie zadania: numer agenta albo nazwa adresata; pusty napis usuwa przypisanie. Domyślnie brak. | <!-- nazwy-ok -->
 | `metadata` | object | nie | Dane dodatkowe (obiekt JSON) do 8192 znaków; w zmianie klucze są scalane, a null usuwa klucz. Domyślnie brak. |
 | `done_when` | string albo object | nie | Kryterium ukończenia: tekst albo postać sprawdzalna {command, expect_exit} lub {evidence}; postać sprawdzalna wymaga aktualnego dowodu przy zamknięciu zadania; pusty napis usuwa. Domyślnie brak. |
 | `due` | string | nie | Termin RRRR-MM-DD albo RRRR-MM-DDTGG:MM; pusty napis usuwa. Domyślnie brak. |
@@ -70,7 +70,7 @@ Narzędzie nie ma poleceń. Wywołanie ma jedną z trzech postaci: pojedyncze za
 | `format` | `text`, `compact`, `json`, `markdown` | nie | Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Granice: `subject` 1–300 znaków, `description` do 20000, `activeForm` i tekst `done_when` do 400, `owner` do 80, `estimate_min` 0–100000, `progress` 0–100, `write_scope` i `work_ids` najwyżej 50 pozycji, `blockedBy` i `blocks` najwyżej 200, tag do 40 znaków, `due` w postaci `RRRR-MM-DD` albo `RRRR-MM-DDTGG:MM[:SS]`, `template` i `save_template` w postaci `[a-z][a-z0-9_-]{0,30}`.
+Granice: `subject` 1–300 znaków, `description` do 20000, `activeForm` i tekst `done_when` do 400, `owner` do 80, `estimate_min` 0–100000, `progress` 0–100, `write_scope` i `work_ids` najwyżej 50 pozycji, `blockedBy` i `blocks` najwyżej 200, tag do 40 znaków, `due` w postaci `RRRR-MM-DD` albo `RRRR-MM-DDTGG:MM[:SS]`, `template` i `save_template` w postaci `[a-z][a-z0-9_-]{0,30}`. <!-- nazwy-ok -->
 
 Znaczenie wartości i zależności:
 

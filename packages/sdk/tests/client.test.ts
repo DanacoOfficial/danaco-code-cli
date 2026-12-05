@@ -18,7 +18,7 @@ import { authSourceFor, createClient, needsRecreate, authIdentity } from "@danac
 import { mergeBetas, parseCustomHeaders, splitAuthorization, withBetaFlag } from "@danaco-code-cli/sdk/gateway.ts";
 import type { TokenProvider } from "@danaco-code-cli/sdk/client.ts";
 import type { ResolvedAuth } from "@danaco-code-cli/sdk/client.ts";
-import { StreamIdleTimeoutError, detectSuspend, streamIdleTimeoutMs, watchStream } from "@danaco-code-cli/sdk/watchdog.ts";
+import { StreamIdleTimeoutError, detectSuspend, streamIdleTimeoutMs, watchStream } from "@danaco-code-cli/sdk/stream-monitor.ts";
 import type { Clock } from "@danaco-code-cli/shared/index.ts";
 
 const keys = readSectorKeys({});

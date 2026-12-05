@@ -48,7 +48,7 @@ Wykonuje polecenie dowodowe albo wskazuje rekord i zapisuje dowód `ev-N`. Wymag
 |---|---|---|---|
 | `claim` | string, 3–300 znaków | tak | Twierdzenie, które dowód potwierdza. |
 | `command` | string, do 4000 znaków | tak, gdy brak `reference` | Wiersz poleceń bash wykonywany jako dowód w katalogu `path`. Nie może czekać na proces. |
-| `reference` | string `run-N`, `gate-N`, `an-N` | tak, gdy brak `command` | Zapisany rekord jako dowód: przebieg `TestRun`, bramka `TestGate`, analiza `CodeAnalyze`. Dowód jest potwierdzony, gdy rekord ma wynik `PASS`. |
+| `reference` | string `run-N`, `gate-N`, `an-N` | tak, gdy brak `command` | Zapisany rekord jako dowód: przebieg `TestRun`, kontrola `TestGate`, analiza `CodeAnalyze`. Dowód jest potwierdzony, gdy rekord ma wynik `PASS`. |
 | `expect_exit` | integer 0–255 | nie | Oczekiwany kod wyjścia polecenia. Domyślnie 0. |
 | `expect_output` | string, do 500 znaków | nie | Wyrażenie regularne JavaScript, które musi wystąpić w połączonym wyjściu standardowym i błędów polecenia; `^` i `$` dotyczą pojedynczych wierszy. Domyślnie brak. |
 | `taskId` | string, do 64 znaków | nie | Zadanie z listy zadań sesji, którego dowód dotyczy. Domyślnie brak. |

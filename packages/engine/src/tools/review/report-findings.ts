@@ -207,7 +207,7 @@ function findingsText(report: ReviewReport): string {
 
 /**
  * Tworzy definicję narzędzia ReportFindings. Narzędzie jest odczytowe (nie zmienia plików), więc
- * bramka uprawnień rozstrzyga je przed wywołaniem; zweryfikowany raport trafia do portu hosta.
+ * kontrola uprawnień rozstrzyga je przed wywołaniem; zweryfikowany raport trafia do portu hosta.
  */
 function createReportFindingsTool(deps: ReportFindingsDeps = {}): ToolDefinition {
   return {

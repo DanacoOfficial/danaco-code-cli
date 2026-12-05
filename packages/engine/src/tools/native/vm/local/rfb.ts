@@ -616,7 +616,7 @@ async function chooseSecurity(stream: RfbStream, minor: number, textMaxBytes: nu
  *
  * @param stream Strumień bajtów połączenia.
  * @param minor Podwersja protokołu.
- * @param type Rodzaj zabezpieczenia.
+ * @param type - Rodzaj zabezpieczenia.
  * @param options Opcje sesji protokołu.
  * @throws RfbError, gdy uwierzytelnienie zostanie odrzucone.
  */

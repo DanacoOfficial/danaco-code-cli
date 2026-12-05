@@ -92,7 +92,7 @@ async function sha512(path: string): Promise<string> {
  * @param local Kontekst puli lokalnej dostarczający katalog stanu oraz bramkę uprawnień.
  * @param linux Konfiguracja puli Linux wskazująca adresy źródłowe, nazwy plików oraz limity czasu.
  * @returns Ścieżka zweryfikowanego obrazu bazowego w katalogu stanu.
- * @throws StackError, gdy bramka uprawnień odmówi pobrania, plik sum nie zawiera obrazu albo skrót się nie zgadza.
+ * @throws StackError, gdy kontrola uprawnień odmówi pobrania, plik sum nie zawiera obrazu albo skrót się nie zgadza.
  */
 async function sourceImage(local: LocalContext, linux: LinuxSettings): Promise<string> {
   const decision = await local.call.context.permission({ tool: local.call.context.call.tool, sideEffects: "network", input: {}, target: linux.SOURCE_URL });

@@ -12,7 +12,7 @@
 import type { AssistantId } from "../shared/profile.ts";
 import type { Agreement } from "./ledger.ts";
 
-/** Reguła stała roli strażnika: podstawa interwencji niezależna od rejestru ustaleń. */
+/** Reguła stała roli walidatora: podstawa interwencji niezależna od rejestru ustaleń. */
 interface FixedRule {
   id: string;
   title: string;

@@ -48,7 +48,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów zwraca cały pulpit.
 | `sections` | array<string> | nie | Sekcje do zwrócenia: `tasks`, `work`, `timers`, `agents`, `activity`, `changes`, `budget`, `results`, `warnings`; najwyżej 9. Kolejność w wyniku jest stała i nie zależy od kolejności na liście. Pusta lista oznacza wszystkie. Domyślnie wszystkie. |
 | `activity_lines` | integer | nie | Liczba ostatnich zdarzeń dziennika pod wierszem `activity`; `0` zostawia sam licznik. Schemat przyjmuje 0–500; wartość ponad limit Operatora (domyślnie 50) jest obniżana do limitu, a wynik kończy wiersz `activity_lines: N obniżono do limitu Operatora M`. Domyślnie 3. |
 | `unchanged_since` | string | nie | Etag poprzedniego wyniku, 6–64 znaków. Zgodny daje jeden wiersz `bez zmian etag=…`; niezgodny pełny pulpit z nowym etagiem. Domyślnie brak. |
-| `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: jeden wiersz `etag=… uwaga=N tasks=otwarte/zablokowane work=trwające+oczekujące agents=pracujący/czekający`. `verbose`: pod licznikami wykazy pozycji (zadania w toku i zablokowane, niezakończone zadania w tle, agenci, operacje na plikach) oraz ścieżki bezwzględne. Domyślnie `normal`. |
+| `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: jeden wiersz `etag=… uwaga=N tasks=otwarte/zablokowane work=trwające+oczekujące agents=pracujący/czekający`. `verbose`: pod licznikami wykazy pozycji (zadania trwające i zablokowane, niezakończone zadania w tle, agenci, operacje na plikach) oraz ścieżki bezwzględne. Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | `json` zwraca obiekt pulpitu (pola `etag`, `session`, `attention`, `attention_total` i pola sekcji). Domyślnie `text`. |
 | `fields` | array<string> | nie | Pola obiektu przy `format=json`, także ścieżki z kropką (`work.running`); najwyżej 20 pozycji po 1–80 znaków. Domyślnie wszystkie. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
@@ -167,7 +167,7 @@ etag=78f8cd6cf36b uwaga=2 tasks=2/1 work=0+0 agents=0/0
 - `ERR invalid_argument: sections[0]: dozwolone: tasks, work, …` — nazwa sekcji spoza listy; odrzucenie następuje w potwierdzeniu, bez zadania.
 - `ERR disabled: Narzędzie Status jest wyłączone przez Operatora.` — pulpit wyłączony ustawieniem; agent tego nie zmienia.
 - Wynik zadania w tle jest doręczany samoczynnie. Pulpitu nie wywołuje się w pętli w oczekiwaniu na zakończenie; do sprawdzenia zmiany służy jedno wywołanie z `unchanged_since`.
-- `verbosity=verbose` w sekcji `tasks` wymienia wyłącznie zadania w toku i zablokowane; zadanie gotowe do podjęcia widać tylko w liczniku `ready`.
+- `verbosity=verbose` w sekcji `tasks` wymienia wyłącznie zadania trwające i zablokowane; zadanie gotowe do podjęcia widać tylko w liczniku `ready`.
 - `fields` działa wyłącznie z `format=json`; w tekście wybór sekcji daje `sections`.
 - Ścieżka `$DANACO_SESSION/…` z wyniku nie jest ścieżką bezwzględną; narzędzia plikowe wymagają postaci z `verbosity=verbose`.
 
@@ -175,7 +175,7 @@ etag=78f8cd6cf36b uwaga=2 tasks=2/1 work=0+0 agents=0/0
 
 - `Report` — raport z całej sesji zapisany do pliku, statystyki narzędzi i stronicowany dziennik; `Status` pokazuje stan chwili bieżącej.
 - `Work` — wyjście i stan jednego zadania w tle wskazanego w wierszu `!` albo `work`.
-- `TaskGet` — treść i zależności zadania; `Status` podaje wyłącznie liczniki i zadania w toku albo zablokowane.
+- `TaskGet` — treść i zależności zadania; `Status` podaje wyłącznie liczniki i zadania trwające albo zablokowane.
 - `TaskList` — pełny wykaz zadań z filtrami.
 - `AgentList` — wykaz agentów ze stanem i zadaniem; `Status` podaje ich liczniki.
 - `SessionCost` — koszt według modelu, agenta i narzędzia; wiersz `budget` podaje samą sumę i limit.

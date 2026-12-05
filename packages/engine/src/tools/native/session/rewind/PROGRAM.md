@@ -43,7 +43,7 @@ Parametr wyboru polecenia: `action`; polecenie domyślne: `list`. Całe narzędz
 
 | Zależność | Sposób |
 |---|---|
-| `native/core` | rola Operatora, rejestr zadań w tle (`context.work`), bramka uprawnień |
+| `native/core` | rola Operatora, rejestr zadań w tle (`context.work`), kontrola uprawnień |
 | `native/safety` | plany dwukrokowe; zmiany plików wykonuje przywrócenie punktu z `native/session/checkpoint` |
 | `native/session/checkpoint` | ten sam program: magazyn punktów, podgląd i wykonanie przywrócenia |
 | rozmowa | interfejs `conversation` (`ConversationControl`) z `context.service`; bez niego cofane są same pliki |

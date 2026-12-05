@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/tools/bridge/prototype-fields.ts
+// Module:           packages/engine/src/tools/native-adapter/prototype-fields.ts
 // Responsibility:   Pola wejścia Fetch i SearchWeb udostępniane modelowi (prompt, allowed_domains, blocked_domains): deklaracja w schemacie dla modelu, przekład na pola narzędzi natywnych przed przekazaniem wywołania oraz dostosowanie doręczonego wyniku (wyciąg treści strony modelem, filtr wyników po domenach).
 // Dependencies:     brak
 // Author:           Danaco Official

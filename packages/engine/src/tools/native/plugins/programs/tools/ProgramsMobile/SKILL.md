@@ -76,8 +76,8 @@ Programy kategorii pasujące do słów „emulator”, od najtrafniejszego:
 ```
 
 ```text
-android-emulator [mobile][karta] — Android 15 strefy środowisk (emulator bez okna, Google APIs, bez Sklepu Play)…
-adb [mobile][karta] — Android Debug Bridge 1.0.41 (platform-tools 37.0.1) z narzędziami SDK: instalacja APK…
+android-emulator [mobile][karta] — Android 15 strefy środowisk (emulator bez okna, Google APIs, bez Sklepu Play)… <!-- nazwy-ok -->
+adb [mobile][karta] — Android Debug Bridge 1.0.41 (platform-tools 37.0.1) z narzędziami SDK: instalacja APK… <!-- nazwy-ok -->
 ```
 
 Kategoria nie ma podkategorii, więc każdy klucz podkategorii kończy się błędem z pustą listą „Dostępne”:

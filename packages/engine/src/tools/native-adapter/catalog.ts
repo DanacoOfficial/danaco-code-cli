@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/tools/bridge/catalog.ts
+// Module:           packages/engine/src/tools/native-adapter/catalog.ts
 // Responsibility:   Wykaz startowy narzędzi natywnych dla konfiguracji systemowej sesji, definicje narzędzi wysyłane modelowi bez opisów i schematów oraz pomiar rozmiaru wykazu wobec pełnych definicji.
 // Dependencies:     brak
 // Author:           Danaco Official

@@ -76,7 +76,7 @@ Pomiar szybkości względem MCP nie dotyczy tego narzędzia: MCP nie ma narzędz
 | `tasks` | `TasksPort` | `TaskDispatch` |
 | `agents` | `AgentsPort` | `TaskDispatch` |
 
-`TasksPort.update` przyjmuje jeden argument `{ taskId, status, owner, note }` — ten sam kształt, którego używa program `agents`. Typ `AgentsPort` jest zadeklarowany także w `native/agents/orchestration/ports.ts`: programy importują wyłącznie `native/core` i `native/safety`, więc deklaracja nie może być wspólna; zmiana interfejsu wymaga zmiany w obu plikach.
+`TasksPort.update` przyjmuje jeden argument `{ taskId, status, owner, note }` — ten sam kształt, którego używa program `agents`. Typ `AgentsPort` jest zadeklarowany także w `native/agents/orchestration/ports.ts`: programy importują wyłącznie `native/core` i `native/safety`, więc deklaracja nie może być wspólna; zmiana interfejsu wymaga zmiany w obu plikach. <!-- nazwy-ok -->
 
 ## Ograniczenia
 

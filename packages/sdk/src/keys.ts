@@ -32,7 +32,7 @@ const SDK_WIRE = defineGroup("SDK", {
   STREAM_IDLE_DEFAULT_SECONDS: { kind: "number", fallback: 180 },
   STREAM_IDLE_MAX_SECONDS: { kind: "number", fallback: 1800 },
   STREAM_FIRST_BYTE_TIMEOUT_SECONDS: { kind: "optional" },
-  BYTE_WATCHDOG_ENABLED: { kind: "boolean", fallback: true },
+  BYTE_MONITOR_ENABLED: { kind: "boolean", fallback: true },
   STALL_WARNING_STEPS_SECONDS: { kind: "list", fallback: ["15", "30", "60", "120"] },
 });
 
@@ -79,7 +79,7 @@ interface SectorKeys {
   streamIdleDefaultSeconds: number;
   streamIdleMaxSeconds: number;
   streamFirstByteTimeoutSeconds: string | undefined;
-  byteWatchdogEnabled: boolean;
+  byteMonitorEnabled: boolean;
   stallWarningStepsSeconds: number[];
   requestAgent: string;
   maxRetries: number;
@@ -129,7 +129,7 @@ function readSectorKeys(env: EnvSource): SectorKeys {
     streamIdleDefaultSeconds: wire.STREAM_IDLE_DEFAULT_SECONDS,
     streamIdleMaxSeconds: wire.STREAM_IDLE_MAX_SECONDS,
     streamFirstByteTimeoutSeconds: wire.STREAM_FIRST_BYTE_TIMEOUT_SECONDS,
-    byteWatchdogEnabled: wire.BYTE_WATCHDOG_ENABLED,
+    byteMonitorEnabled: wire.BYTE_MONITOR_ENABLED,
     stallWarningStepsSeconds: wire.STALL_WARNING_STEPS_SECONDS.map(Number).filter((value) => Number.isFinite(value) && value > 0),
     requestAgent: request.AGENT,
     maxRetries: config.retry.maxRetries,

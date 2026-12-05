@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/tools/bridge/work-panel.ts
+// Module:           packages/engine/src/tools/native-adapter/work-panel.ts
 // Responsibility:   Panel zadań w tle dla hosta: efekt polecenia `/tasks` wykonywany na wykonawcy narzędzi natywnych sesji.
 // Dependencies:     brak
 // Author:           Danaco Official

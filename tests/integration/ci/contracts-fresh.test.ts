@@ -19,7 +19,7 @@ const ROOT = resolve(import.meta.dir, "..", "..", "..");
 
 /** Wczytuje kontrakt z repozytorium. */
 function contract(): Parameters<typeof render>[0] {
-  return JSON.parse(readFileSync(join(ROOT, "contracts", "schemas", "desktop-engine.schema.json"), "utf8"));
+  return JSON.parse(readFileSync(join(ROOT, "contracts", "schemas", "desktop-code-cli.schema.json"), "utf8"));
 }
 
 test("the generated file of the protocol package is up to date with the contract", () => {
@@ -31,7 +31,7 @@ test("the generated file carries the versions of the contract and the generated 
   const text = render(contract());
   expect(text.split("\n")[0]).toContain("@generated");
   expect(text).toContain('const CONTRACT_VERSION = "1.0.0";');
-  expect(text).toContain('const ENGINE_PROTOCOL_VERSION = "1";');
+  expect(text).toContain('const CODE_CLI_PROTOCOL_VERSION = "1";');
 });
 
 test("every message of the contract becomes an interface and a member of the union", () => {

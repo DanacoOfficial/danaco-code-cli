@@ -56,7 +56,7 @@ Moduł `tool.ts` buduje `skillText`: podstawia wartość `$ARGUMENTS` oraz `${DA
 
 ## Nadawanie uprawnień z pola allowed-tools
 
-Moduł `granting.ts` (`grantsForSkill`, `isToolAllowedByGrants`) przekłada pole `allowed-tools` na zakresowe zezwolenia, które bramka uprawnień nadaje przy uruchomieniu umiejętności, nie omijając przy tym bramki.
+Moduł `granting.ts` (`grantsForSkill`, `isToolAllowedByGrants`) przekłada pole `allowed-tools` na zakresowe zezwolenia, które kontrola uprawnień nadaje przy uruchomieniu umiejętności, nie omijając przy tym bramki.
 
 Status częściowy: dane grantów oraz pole `allowedTools` narzędzia `Skill` są wyliczane, lecz rzeczywiste nadanie przez bramkę nie jest jeszcze wpięte, ponieważ sektor uprawnień znajduje się poza tym worktree. Jest to luka funkcjonalna, a nie przełamanie bramki.
 

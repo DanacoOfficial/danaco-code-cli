@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/tests/tools/bridge/catalog.test.ts
+// Module:           packages/engine/tests/tools/native-adapter/catalog.test.ts
 // Responsibility:   Testy wykazu startowego narzędzi natywnych: treść w konfiguracji systemowej objęta pamięcią podręczną, definicje dla modelu bez opisów i schematów, definicja na żądanie raz na sesję, stan załadowania w katalogu sesji, ponowne doręczenie po kompakcji oraz pluginy i skille w mechanizmie Code CLI.
 // Dependencies:     brak
 // Author:           Danaco Official
@@ -24,10 +24,10 @@ import { pluginModelTools } from "@danaco-code-cli/engine/plugins/model-tools.ts
 import { catalogTools } from "@danaco-code-cli/engine/skills/catalog-tools.ts";
 import { loadSkills } from "@danaco-code-cli/engine/skills/loader.ts";
 import { skillTool } from "@danaco-code-cli/engine/skills/tool.ts";
-import { catalogWire, measureStart, startCatalog, withStartCatalog } from "@danaco-code-cli/engine/tools/bridge/catalog.ts";
-import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
-import { NativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
-import { NATIVE_PLUGINS_DIRECTORY } from "@danaco-code-cli/engine/tools/bridge/tools.ts";
+import { catalogWire, measureStart, startCatalog, withStartCatalog } from "@danaco-code-cli/engine/tools/native-adapter/catalog.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
+import { NativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
+import { NATIVE_PLUGINS_DIRECTORY } from "@danaco-code-cli/engine/tools/native-adapter/tools.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "@danaco-code-cli/engine/tools/registry.ts";
 import type { ToolContext, ToolRegistry, ToolResult } from "@danaco-code-cli/engine/tools/tool.ts";
 

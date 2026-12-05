@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/protocol/tests/validate.test.ts
-// Responsibility:   Testy walidacji komunikatów kontraktu desktop–silnik na przykładach z contracts/fixtures: poprawne, niepoprawne, parsowanie wierszy NDJSON, serializacja i wersjonowanie kontraktu.
+// Responsibility:   Testy walidacji komunikatów kontraktu desktop–Code CLI na przykładach z contracts/fixtures: poprawne, niepoprawne, parsowanie wierszy NDJSON, serializacja i wersjonowanie kontraktu.
 // Dependencies:     bun:test, node:fs, node:path, pakiet protocol.
 // Author:           Danaco Official
 // Version:          1.1.0
@@ -14,12 +14,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   CONTRACT_VERSION,
-  ENGINE_PROTOCOL_VERSION,
+  CODE_CLI_PROTOCOL_VERSION,
   MESSAGE_KINDS,
   classifyMessage,
   isCompatibleContract,
   isMessage,
-  isSupportedEngineProtocol,
+  isSupportedCodeCliProtocol,
   parseLine,
   parseVersion,
   serializeMessage,
@@ -40,7 +40,7 @@ const VALID_KINDS: Record<string, MessageKind> = {
   "initialize-request": "initialize_request",
   "initialize-response": "initialize_response",
   "error-response": "error_response",
-  "engine-ready": "engine_ready",
+  "session-ready": "session_ready",
   "user-message": "user_message",
 };
 
@@ -75,7 +75,7 @@ test("every invalid fixture is rejected by the kind its name starts with and rec
 test("the errors name the path of the faulty field", () => {
   const empty = validateMessage("initialize_request", fixture("invalid", "initialize-request-empty-id"));
   expect(empty).toEqual({ valid: false, errors: ["$.request_id: tekst krótszy niż 1 znaków"] });
-  const missing = validateMessage("engine_ready", fixture("invalid", "engine-ready-missing-tools"));
+  const missing = validateMessage("session_ready", fixture("invalid", "session-ready-missing-tools"));
   expect(missing).toEqual({ valid: false, errors: ["$.tools: brak wymaganego pola"] });
   const wrongType = validateMessage("initialize_response", fixture("invalid", "initialize-response-wrong-type"));
   expect(wrongType).toEqual({ valid: false, errors: ["$.response.response.commands: oczekiwano typu array, otrzymano string"] });
@@ -86,7 +86,7 @@ test("the errors name the path of the faulty field", () => {
 test("values that are not objects are rejected without an exception", () => {
   for (const value of [null, 42, "tekst", [], true, undefined]) {
     expect(classifyMessage(value)).toBeUndefined();
-    expect(validateMessage("engine_ready", value).valid).toBe(false);
+    expect(validateMessage("session_ready", value).valid).toBe(false);
   }
 });
 
@@ -118,10 +118,10 @@ test("a message is serialized to one line and a message outside the contract is 
 
 test("the version of the contract is a Semantic Versioning triple that the engine protocol version accompanies", () => {
   expect(parseVersion(CONTRACT_VERSION)).toEqual({ major: 1, minor: 0, patch: 0 });
-  expect(ENGINE_PROTOCOL_VERSION).toBe("1");
-  expect(isSupportedEngineProtocol("1")).toBe(true);
-  expect(isSupportedEngineProtocol("2")).toBe(false);
-  expect(isSupportedEngineProtocol("")).toBe(false);
+  expect(CODE_CLI_PROTOCOL_VERSION).toBe("1");
+  expect(isSupportedCodeCliProtocol("1")).toBe(true);
+  expect(isSupportedCodeCliProtocol("2")).toBe(false);
+  expect(isSupportedCodeCliProtocol("")).toBe(false);
 });
 
 test("contract versions are compatible within the same major version and a not newer minor version", () => {

@@ -4,7 +4,7 @@
 //
 // Module:           packages/engine/src/tools/native/core/guard.ts
 // Responsibility:   moduł sprawdza dopuszczalność operacji na ścieżce. Normalizuje ścieżkę do postaci leksykalnej i rozwiązanej, rozstrzyga adresy przestrzeni roboczej, egzekwuje korzenie do zapisu przestrzeni roboczej oraz zapisuje decyzje do dziennika audytu w postaci skrótu ścieżki, bez ujawniania jej istnienia.
-// Dependencies:     moduły środowiska uruchomieniowego `node:crypto`, `node:fs` i `node:path`, klasa błędu narzędzia oraz typ strażnika ścieżek z modułu kontraktu, a także ustawienia rdzenia i źródło zmiennych środowiskowych z modułu ustawień.
+// Dependencies:     moduły środowiska uruchomieniowego `node:crypto`, `node:fs` i `node:path`, klasa błędu narzędzia oraz typ walidatora ścieżek z modułu kontraktu, a także ustawienia rdzenia i źródło zmiennych środowiskowych z modułu ustawień.
 // Author:           Danaco Official
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl

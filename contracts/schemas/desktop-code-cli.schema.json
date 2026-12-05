@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "danaco-code-cli/desktop-engine",
-  "title": "Kontrakt połączenia aplikacji desktop z silnikiem Danaco Code CLI",
-  "description": "Komunikaty wymieniane po standardowym wejściu i wyjściu procesu silnika uruchomionego z flagami --input-format stream-json i --output-format stream-json; jeden komunikat to jeden wiersz JSON (NDJSON).",
+  "$id": "danaco-code-cli/desktop-code-cli",
+  "title": "Kontrakt połączenia aplikacji desktop z Code CLI Danaco Code CLI",
+  "description": "Komunikaty wymieniane po standardowym wejściu i wyjściu procesu Code CLI uruchomionego z flagami --input-format stream-json i --output-format stream-json; jeden komunikat to jeden wiersz JSON (NDJSON).",
   "contract_version": "1.0.0",
-  "engine_protocol_version": "1",
+  "code_cli_protocol_version": "1",
   "$defs": {
     "initialize_request": {
-      "description": "Żądanie uzgodnienia wysyłane przez aplikację desktop zaraz po uruchomieniu silnika.",
+      "description": "Żądanie uzgodnienia wysyłane przez aplikację desktop zaraz po uruchomieniu Code CLI.",
       "type": "object",
       "required": ["type", "request_id", "request"],
       "properties": {
@@ -23,7 +23,7 @@
       }
     },
     "initialize_response": {
-      "description": "Pozytywna odpowiedź silnika na żądanie uzgodnienia: wykaz poleceń, agentów, styl wyjścia i modele.",
+      "description": "Pozytywna odpowiedź Code CLI na żądanie uzgodnienia: wykaz poleceń, agentów, styl wyjścia i modele.",
       "type": "object",
       "required": ["type", "response"],
       "properties": {
@@ -49,7 +49,7 @@
       }
     },
     "error_response": {
-      "description": "Odpowiedź błędu silnika na żądanie sterujące.",
+      "description": "Odpowiedź błędu Code CLI na żądanie sterujące.",
       "type": "object",
       "required": ["type", "response"],
       "properties": {
@@ -66,8 +66,8 @@
         }
       }
     },
-    "engine_ready": {
-      "description": "Komunikat gotowości silnika: pierwszy wiersz wyjścia, wysyłany po starcie sesji.",
+    "session_ready": {
+      "description": "Komunikat gotowości Code CLI: pierwszy wiersz wyjścia, wysyłany po starcie sesji.",
       "type": "object",
       "required": ["type", "subtype", "protocol_version", "danaco_code_version", "session_id", "model", "tools"],
       "properties": {
@@ -83,7 +83,7 @@
       }
     },
     "user_message": {
-      "description": "Wiadomość użytkownika przekazywana silnikowi do wykonania tury.",
+      "description": "Wiadomość użytkownika przekazywana Code CLI do wykonania tury.",
       "type": "object",
       "required": ["type", "message", "parent_tool_use_id"],
       "properties": {

@@ -66,7 +66,7 @@ zmienia się wyłącznie położenie i TTL znaczników oraz obserwowalność.
 
 ## Interfejsy sektora
 
-Potok żądań Code CLI (`src/engine/engine.ts`, `src/engine/loop.ts`) korzysta z trzech wejść sektora:
+Potok żądań Code CLI (`src/engine/agent-session.ts`, `src/engine/loop.ts`) korzysta z trzech wejść sektora:
 
 - `request-context.createCacheRequestContext`: `prepare(params, hint)` nakłada plan
   (`request-hook.applyRequestPlan` wywołuje `planRequest`) z TTL z danych sesji (`ttl-source`) i zapisuje
@@ -80,7 +80,7 @@ Potok żądań Code CLI (`src/engine/engine.ts`, `src/engine/loop.ts`) korzysta 
   narzędzi) i wyciąg pamięci (`src/memory/extract.ts`, `querySource` `extract_memories`). Każda
   odpowiedź trafia do `settle` (`usage.settled` i `cacheSession.settle`), a tryb żądania streszczenia
   (`shared` albo `fallback` z przyczyną) zapisuje `cacheSession.compacted` w reakcji po udanej
-  kompakcji (`afterCompaction` w `src/engine/engine.ts`); kompakcję zastąpioną hookiem zapisuje tryb
+  kompakcji (`afterCompaction` w `src/engine/agent-session.ts`); kompakcję zastąpioną hookiem zapisuje tryb
   `replaced_by_hook`.
 - Instrukcje projektu wchodzą do `system` segmentami stabilnym (pliki zarządzane i użytkownika), pośrednim (projekt
   i plik lokalny) i zmiennym (pamięć automatyczna) w osobnych blokach `instructions` bez znacznika za

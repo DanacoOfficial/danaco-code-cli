@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/tools/bridge/session.ts
+// Module:           packages/engine/src/tools/native-adapter/session.ts
 // Responsibility:   Narzędzia natywne jednej sesji Code CLI: `createNative` z katalogiem sesji, kanał doręczeń i kolejka zdarzeń dla pętli agenta.
 // Dependencies:     brak
 // Author:           Danaco Official

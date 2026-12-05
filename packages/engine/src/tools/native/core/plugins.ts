@@ -29,7 +29,7 @@ const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:
 const INITIAL_VERSION = "1.1.0";
 const DESCRIPTION_LIMIT = 1024;
 const SHORT_MINIMUM = 40;
-const BANNED_WORD = /silnik/i;
+const BANNED_WORD = /Code CLI/i;
 /** To wiersz dopisywany przez hook zapisu środowiska do plików `.md`. */
 const HOOK_NOTE = /^<!--[^\n]*Agent[^\n]*-->\s*$/m;
 const TOOL_KEYS: readonly string[] = ["name", "plugin", "short", "program", "side_effects", "operator", "commands", "related"];
@@ -107,7 +107,7 @@ const PLUGIN_SEEDS: Readonly<Record<string, { title: string; description: string
   "sub-assist": { title: "Asystenci boczni", description: "Asystenci Operatora w oknach bocznych: redakcja promptów, koordynator i weryfikator." },
   task: { title: "Zadania sesji", description: "Lista zadań sesji: tworzenie, odczyt, wykaz, zmiana i rozdział zadań." },
   terminal: { title: "Terminal i zadania w tle", description: "Polecenia bash i PowerShell, nadzór nad zadaniami w tle oraz obserwacja ich wyjścia." },
-  test: { title: "Testy", description: "Uruchamianie testów projektu oraz bramka porównująca pokrycie i kontrole jakości z progami Operatora." },
+  test: { title: "Testy", description: "Uruchamianie testów projektu oraz kontrola porównująca pokrycie i kontrole jakości z progami Operatora." },
   vm: { title: "Maszyny wirtualne", description: "Sesje maszyn Linux, Windows, Android i Design Studio: start, polecenia, pliki, ekran i zatrzymanie." },
   web: { title: "Sieć", description: "Pobieranie stron i danych spod adresów http i https." },
 };
@@ -467,7 +467,7 @@ const HYPHENATED_NAME = /power-shell/g;
 function wordProblems(subject: string, raw: string): string[] {
   const text = raw.replace(HYPHENATED_NAME, "powershell");
   const found = textProblems(subject, text).filter((problem) => !problem.endsWith("brak opisu"));
-  return BANNED_WORD.test(text) ? [...found, subject + ": tekst zawiera zakazane słowo (silnik)"] : found;
+  return BANNED_WORD.test(text) ? [...found, subject + ": tekst zawiera zakazane słowo (Code CLI)"] : found;
 }
 
 /** Braki opisu krótkiego: niepusty, jedno–trzy zdania, bez słów zakazanych; długość sprawdza `shortLengthProblems`. */

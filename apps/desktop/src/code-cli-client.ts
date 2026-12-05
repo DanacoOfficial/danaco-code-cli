@@ -2,9 +2,9 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           apps/desktop/src/engine-client.ts
-// Responsibility:   Klient silnika aplikacji desktop: uruchamia proces silnika, uzgadnia połączenie komunikatami z kontraktu (żądanie initialize, komunikat gotowości, odpowiedź), wysyła i odbiera komunikaty NDJSON oraz zamyka proces.
-// Dependencies:     node:child_process; pakiet protocol (kontrakt contracts/schemas/desktop-engine.schema.json).
+// Module:           apps/desktop/src/code-cli-client.ts
+// Responsibility:   Klient Code CLI aplikacji desktop: uruchamia proces Code CLI, uzgadnia połączenie komunikatami z kontraktu (żądanie initialize, komunikat gotowości, odpowiedź), wysyła i odbiera komunikaty NDJSON oraz zamyka proces.
+// Dependencies:     node:child_process; pakiet protocol (kontrakt contracts/schemas/desktop-code-cli.schema.json).
 // Author:           Danaco Official
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
@@ -14,16 +14,16 @@ import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import {
   classifyMessage,
   isMessage,
-  isSupportedEngineProtocol,
+  isSupportedCodeCliProtocol,
   serializeMessage,
   validateMessage,
 } from "@danaco-code-cli/protocol/index.ts";
-import type { ContractMessage, EngineReady, InitializeResponse, MessageByKind, MessageKind } from "@danaco-code-cli/protocol/index.ts";
+import type { ContractMessage, SessionReady, InitializeResponse, MessageByKind, MessageKind } from "@danaco-code-cli/protocol/index.ts";
 
-/** To kod błędu połączenia z silnikiem. */
+/** To kod błędu połączenia z Code CLI. */
 type EngineErrorCode = "spawn_failed" | "timeout" | "exited" | "invalid_message" | "incompatible_protocol" | "rejected" | "not_connected";
 
-/** To błąd połączenia z silnikiem z kodem i opisem po polsku. */
+/** To błąd połączenia z Code CLI z kodem i opisem po polsku. */
 class EngineConnectionError extends Error {
   readonly code: EngineErrorCode;
 
@@ -34,15 +34,15 @@ class EngineConnectionError extends Error {
   }
 }
 
-/** Opcje uruchomienia silnika; wszystkie wartości podaje wywołujący (konfiguracja leży w module config). */
+/** Opcje uruchomienia Code CLI; wszystkie wartości podaje wywołujący (konfiguracja leży w module config). */
 interface EngineClientOptions {
-  /** To program silnika (nazwa z PATH albo ścieżka). */
+  /** To program Code CLI (nazwa z PATH albo ścieżka). */
   command: string;
   /** To argumenty programu: flagi trybu usługi `stream-json`. */
   args: readonly string[];
-  /** To środowisko procesu silnika. */
+  /** To środowisko procesu Code CLI. */
   env: Record<string, string>;
-  /** To katalog roboczy procesu silnika. */
+  /** To katalog roboczy procesu Code CLI. */
   cwd?: string;
   /** To limit czasu uzgodnienia w milisekundach. */
   handshakeTimeoutMs: number;
@@ -50,16 +50,16 @@ interface EngineClientOptions {
   stopTimeoutMs: number;
 }
 
-/** To zdarzenie odebrane z silnika: komunikat kontraktu albo wiersz spoza kontraktu (szerszy protokół silnika). */
+/** To zdarzenie odebrane z Code CLI: komunikat kontraktu albo wiersz spoza kontraktu (szerszy protokół Code CLI). */
 type EngineEvent = { kind: MessageKind; message: ContractMessage } | { kind: "other"; value: unknown };
 
 /** To wynik udanego uzgodnienia. */
 interface Handshake {
-  ready: EngineReady;
+  ready: SessionReady;
   initialized: InitializeResponse;
 }
 
-/** To odbiornik zdarzeń silnika. */
+/** To odbiornik zdarzeń Code CLI. */
 type EngineListener = (event: EngineEvent) => void;
 
 /** To liczba ostatnich znaków wyjścia błędów procesu dołączanych do opisu błędu. */
@@ -69,7 +69,7 @@ const STDERR_TAIL_CHARS = 500;
 const HANDSHAKE_ID_PREFIX = "handshake-";
 
 /**
- * To klient jednego procesu silnika. Tworzy go `EngineClient.connect`, które kończy się dopiero po poprawnym uzgodnieniu zgodnym z kontraktem.
+ * To klient jednego procesu Code CLI. Tworzy go `EngineClient.connect`, które kończy się dopiero po poprawnym uzgodnieniu zgodnym z kontraktem.
  */
 class EngineClient {
   readonly handshake: Handshake;
@@ -91,7 +91,7 @@ class EngineClient {
   }
 
   /**
-   * Uruchamia silnik i uzgadnia połączenie: wysyła `initialize_request`, czeka na `engine_ready` i `initialize_response` zgodne z kontraktem.
+   * Uruchamia Code CLI i uzgadnia połączenie: wysyła `initialize_request`, czeka na `session_ready` i `initialize_response` zgodne z kontraktem.
    *
    * @param options Opcje uruchomienia.
    * @returns Połączony klient z wynikiem uzgodnienia.
@@ -128,7 +128,7 @@ class EngineClient {
       }
     });
     const handshake = await new Promise<Handshake>((resolve, reject) => {
-      let ready: EngineReady | undefined;
+      let ready: SessionReady | undefined;
       let initialized: InitializeResponse | undefined;
       let settled = false;
       const finish = (failure: EngineConnectionError | undefined, value?: Handshake): void => {
@@ -143,7 +143,7 @@ class EngineClient {
         }
       };
       const timer = setTimeout(
-        () => finish(new EngineConnectionError("timeout", `Silnik nie zakończył uzgodnienia w ${options.handshakeTimeoutMs} ms.${tail(stderrTail)}`)),
+        () => finish(new EngineConnectionError("timeout", `Code CLI nie zakończył uzgodnienia w ${options.handshakeTimeoutMs} ms.${tail(stderrTail)}`)),
         options.handshakeTimeoutMs,
       );
       const onLine = (line: string): void => {
@@ -156,25 +156,25 @@ class EngineClient {
         try {
           value = JSON.parse(line);
         } catch {
-          finish(new EngineConnectionError("invalid_message", "Silnik wysłał wiersz, który nie jest poprawnym JSON."));
+          finish(new EngineConnectionError("invalid_message", "Code CLI wysłał wiersz, który nie jest poprawnym JSON."));
           return;
         }
         const row = value as { type?: unknown; subtype?: unknown; response?: { request_id?: unknown; subtype?: unknown } };
         if (row.type === "system" && row.subtype === "init") {
-          const result = validateMessage("engine_ready", value);
+          const result = validateMessage("session_ready", value);
           if (!result.valid) {
             finish(new EngineConnectionError("invalid_message", `Komunikat gotowości niezgodny z kontraktem: ${result.errors.join("; ")}`));
             return;
           }
-          const candidate = value as EngineReady;
-          if (!isSupportedEngineProtocol(candidate.protocol_version)) {
-            finish(new EngineConnectionError("incompatible_protocol", `Silnik zgłasza protokół ${candidate.protocol_version}, który nie jest obsługiwany.`));
+          const candidate = value as SessionReady;
+          if (!isSupportedCodeCliProtocol(candidate.protocol_version)) {
+            finish(new EngineConnectionError("incompatible_protocol", `Code CLI zgłasza protokół ${candidate.protocol_version}, który nie jest obsługiwany.`));
             return;
           }
           ready = candidate;
         } else if (row.type === "control_response" && row.response?.request_id === requestId) {
           if (isMessage("error_response", value)) {
-            finish(new EngineConnectionError("rejected", `Silnik odrzucił uzgodnienie: ${value.response.error}`));
+            finish(new EngineConnectionError("rejected", `Code CLI odrzucił uzgodnienie: ${value.response.error}`));
             return;
           }
           const result = validateMessage("initialize_response", value);
@@ -187,8 +187,8 @@ class EngineClient {
         if (ready !== undefined && initialized !== undefined) finish(undefined, { ready, initialized });
       };
       lineHandler.current = onLine;
-      child.once("error", (failure: Error) => finish(new EngineConnectionError("spawn_failed", `Nie udało się uruchomić silnika: ${failure.message}`)));
-      void exited.then((code) => finish(new EngineConnectionError("exited", `Silnik zakończył pracę przed uzgodnieniem (kod ${code}).${tail(stderrTail)}`)));
+      child.once("error", (failure: Error) => finish(new EngineConnectionError("spawn_failed", `Nie udało się uruchomić Code CLI: ${failure.message}`)));
+      void exited.then((code) => finish(new EngineConnectionError("exited", `Code CLI zakończył pracę przed uzgodnieniem (kod ${code}).${tail(stderrTail)}`)));
       child.stdin.on("error", () => undefined);
       try {
         child.stdin.write(serializeMessage("initialize_request", { type: "control_request", request_id: requestId, request: { subtype: "initialize" } }));
@@ -203,9 +203,9 @@ class EngineClient {
   }
 
   /**
-   * Rejestruje odbiornik zdarzeń silnika.
+   * Rejestruje odbiornik zdarzeń Code CLI.
    *
-   * @param listener Funkcja wywoływana dla każdego wiersza wyjścia silnika po uzgodnieniu; zdarzenia odebrane, zanim pojawił się pierwszy odbiornik, trafiają do niego od razu.
+   * @param listener Funkcja wywoływana dla każdego wiersza wyjścia Code CLI po uzgodnieniu; zdarzenia odebrane, zanim pojawił się pierwszy odbiornik, trafiają do niego od razu.
    * @returns Funkcja wyrejestrowująca odbiornik.
    */
   onEvent(listener: EngineListener): () => void {
@@ -215,7 +215,7 @@ class EngineClient {
   }
 
   /**
-   * Wysyła komunikat kontraktu do silnika po sprawdzeniu zgodności z kontraktem.
+   * Wysyła komunikat kontraktu do Code CLI po sprawdzeniu zgodności z kontraktem.
    *
    * @param kind Rodzaj komunikatu.
    * @param message Komunikat.
@@ -223,12 +223,12 @@ class EngineClient {
    * @throws Error Gdy komunikat nie jest zgodny z kontraktem.
    */
   send<K extends MessageKind>(kind: K, message: MessageByKind[K]): void {
-    if (!this.#open) throw new EngineConnectionError("not_connected", "Połączenie z silnikiem jest zamknięte.");
+    if (!this.#open) throw new EngineConnectionError("not_connected", "Połączenie z Code CLI jest zamknięte.");
     this.#child.stdin.write(serializeMessage(kind, message));
   }
 
   /**
-   * Zamyka połączenie: kończy wejście silnika i czeka na zakończenie procesu, a po limicie czasu zatrzymuje go sygnałem.
+   * Zamyka połączenie: kończy wejście Code CLI i czeka na zakończenie procesu, a po limicie czasu zatrzymuje go sygnałem.
    *
    * @returns Kod zakończenia procesu albo `null`, gdy proces zakończył się sygnałem.
    */

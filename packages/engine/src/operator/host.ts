@@ -26,7 +26,7 @@
 
 import type { CommandEffect } from "../commands/types.ts";
 import type { BindingContext } from "../tools/bindings/index.ts";
-import { nativeSessions } from "../tools/bridge/session.ts";
+import { nativeSessions } from "../tools/native-adapter/session.ts";
 import type { Receipt } from "../tools/native/core/index.ts";
 import type { AssistantId } from "../tools/native/sub-assist/index.ts";
 import { operatorSessions } from "./session.ts";

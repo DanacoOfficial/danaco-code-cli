@@ -64,7 +64,7 @@ function stopLinks(runtime: AgentsRuntime, number: number): ResultLink[] {
  * @param input Wejście narzędzia zawierające numer agenta.
  * @param context Kontekst wywołania narzędzia ze środowiskiem, zegarem i bramką uprawnień.
  * @returns Wynik narzędzia z widokiem agenta, danymi strukturalnymi i opisem tekstowym.
- * @throws Błąd uprawnienia, gdy bramka nie zezwoli na zatrzymanie agenta, oraz błąd wyszukania, gdy agent nie istnieje w sesji.
+ * @throws Błąd uprawnienia, gdy kontrola nie zezwoli na zatrzymanie agenta, oraz błąd wyszukania, gdy agent nie istnieje w sesji.
  */
 async function runStop(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);

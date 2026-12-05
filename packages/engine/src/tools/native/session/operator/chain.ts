@@ -70,7 +70,7 @@ interface Denial {
   at: number;
   tool: string;
   work: string;
-  /** Pole dotyczy: rodzaj odmowy: `reject` (rdzeń), `path` (strażnica ścieżek), `decision` (bramka albo hook), `alarm`. */
+  /** Pole dotyczy: rodzaj odmowy: `reject` (rdzeń), `path` (strażnica ścieżek), `decision` (kontrola albo hook), `alarm`. */
   kind: "reject" | "path" | "decision" | "alarm";
   code: string;
   input: string;

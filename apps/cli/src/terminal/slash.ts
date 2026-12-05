@@ -19,7 +19,7 @@ import type { SessionRecord } from "@danaco-code-cli/engine/session/resume.ts";
 import type { Rewinder } from "@danaco-code-cli/engine/session/rewind.ts";
 import { branchSwitch, forkSwitch, resumeSwitch } from "@danaco-code-cli/engine/session/switch.ts";
 import type { SessionSwitcher, SwitchOutcome } from "@danaco-code-cli/engine/session/switch.ts";
-import { sessionWorkPanel, workPanelAction } from "@danaco-code-cli/engine/tools/bridge/work-panel.ts";
+import { sessionWorkPanel, workPanelAction } from "@danaco-code-cli/engine/tools/native-adapter/work-panel.ts";
 import { memoryActionOf } from "@danaco-code-cli/engine/memory/auto-memory.ts";
 
 /** Interfejs opisuje rejestr poleceń ukośnikowych, który udostępnia wykaz poleceń oraz rozpoznanie polecenia z wiersza wejścia. */

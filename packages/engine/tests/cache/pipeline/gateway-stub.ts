@@ -13,7 +13,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEngine } from "@danaco-code-cli/engine/engine/index.ts";
-import type { EngineHooks } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import type { EngineHooks } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
 
 type Row = Record<string, unknown>;
 

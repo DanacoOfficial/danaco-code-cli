@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           apps/desktop/src/main/main.ts
-// Responsibility:   Proces główny aplikacji desktop (Electron): łączy się z silnikiem przez klienta kontraktu, udostępnia oknu stan połączenia przez kanał IPC engine:status i tworzy okno.
+// Responsibility:   Proces główny aplikacji desktop (Electron): łączy się z Code CLI przez klienta kontraktu, udostępnia oknu stan połączenia przez kanał IPC engine:status i tworzy okno.
 // Dependencies:     electron; moduły config, engine-client, status; pakiet config (moduł środowiska).
 // Author:           Danaco Official
 // Version:          1.1.0
@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { BrowserWindow, app, ipcMain } from "electron";
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";
 import { resolveDesktopConfig } from "../config.ts";
-import { EngineClient, EngineConnectionError } from "../engine-client.ts";
+import { EngineClient, EngineConnectionError } from "../code-cli-client.ts";
 import { connectedStatus, failedStatus } from "../status.ts";
 import type { EngineStatus } from "../status.ts";
 
@@ -24,9 +24,9 @@ const STATUS_CHANNEL = "engine:status";
 const WINDOW_TITLE = "Danaco Code";
 
 /**
- * Zwraca środowisko procesu jako odwzorowanie tekstów (bez wartości pustych), przekazywane procesowi silnika.
+ * Zwraca środowisko procesu jako odwzorowanie tekstów (bez wartości pustych), przekazywane procesowi Code CLI.
  *
- * @returns Środowisko dla silnika.
+ * @returns Środowisko dla Code CLI.
  */
 function engineEnvironment(): Record<string, string> {
   const environment: Record<string, string> = {};
@@ -37,7 +37,7 @@ function engineEnvironment(): Record<string, string> {
 }
 
 /**
- * Uruchamia silnik i uzgadnia połączenie według konfiguracji.
+ * Uruchamia Code CLI i uzgadnia połączenie według konfiguracji.
  *
  * @returns Klient oraz stan do wyświetlenia; przy niepowodzeniu klient jest pusty, a stan opisuje błąd.
  */
@@ -58,7 +58,7 @@ async function connectEngine(): Promise<{ client: EngineClient | undefined; stat
   }
 }
 
-/** Uruchamia aplikację: łączy się z silnikiem, rejestruje kanał stanu i otwiera okno. */
+/** Uruchamia aplikację: łączy się z Code CLI, rejestruje kanał stanu i otwiera okno. */
 async function run(): Promise<void> {
   const config = resolveDesktopConfig();
   await app.whenReady();

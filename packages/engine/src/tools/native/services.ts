@@ -290,7 +290,7 @@ function verifyFacade() {
       const run = verifyService.lastTestRun(context);
       if (run !== null) entries.push({ id: run.id, kind: "test", verdict: run.status, text: run.framework + " " + JSON.stringify(run.counts) });
       const gate = verifyService.lastGate(context);
-      if (gate !== null) entries.push({ id: gate.id, kind: "gate", verdict: gate.verdict, text: "bramka jakości" });
+      if (gate !== null) entries.push({ id: gate.id, kind: "gate", verdict: gate.verdict, text: "kontrola jakości" });
       const analysis = verifyService.lastAnalysis(context);
       if (analysis !== null) entries.push({ id: analysis.id, kind: "analysis", verdict: analysis.verdict, text: "analiza kodu" });
       return entries;

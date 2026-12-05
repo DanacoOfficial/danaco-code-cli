@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HostChannel } from "@danaco-code-cli/engine/ssh-session/channel.ts";
-import { hostTargetOf } from "@danaco-code-cli/engine/ssh-session/host-engine.ts";
+import { hostTargetOf } from "@danaco-code-cli/engine/ssh-session/host-session.ts";
 import { prepareHost } from "@danaco-code-cli/engine/ssh-session/prepare.ts";
 import type { PreparedHost } from "@danaco-code-cli/engine/ssh-session/prepare.ts";
 import { alive, killStub, stubSource } from "./ssh-fixture.ts";

@@ -16,7 +16,7 @@ import type { LoadedTranscript, SessionStore } from "./types.ts";
 import { undoTurns } from "./kernel.ts";
 import type { LoopSignals } from "../engine/signals.ts";
 import type { TurnDriver } from "../engine/turns.ts";
-import type { NativeSession } from "../tools/bridge/session.ts";
+import type { NativeSession } from "../tools/native-adapter/session.ts";
 import type { PermissionRequest } from "../tools/tool.ts";
 
 interface NativeOutcome {

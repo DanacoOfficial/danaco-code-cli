@@ -25,7 +25,7 @@ import { OPERATOR_TOOLS, operatorSessions } from "@danaco-code-cli/engine/operat
 import { attestOperatorChannel } from "@danaco-code-cli/engine/operator/signals.ts";
 import type { MessageCreateParams } from "@danaco-code-cli/sdk/types.ts";
 import { OPERATOR_SUBTYPES, UploadFeed, contract, createOperatorRequests, isOperatorRow, operatorEventRow } from "@danaco-code-cli/engine/service/operator.ts";
-import { nativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import { nativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
 import type { Receipt } from "@danaco-code-cli/engine/tools/native/core/index.ts";
 import { modelStub, reply, simulate } from "../../../../packages/engine/tests/operator/support.ts";
 import type { Simulated } from "../../../../packages/engine/tests/operator/support.ts";

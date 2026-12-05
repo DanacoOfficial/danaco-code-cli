@@ -130,7 +130,7 @@ class FlightRecorder {
   /**
    * Zwraca zdarzenia o wskazanym typie.
    *
-   * @param type Nazwa typu zdarzenia.
+   * @param type - Nazwa typu zdarzenia.
    * @returns Zdarzenia o zgodnym typie.
    */
   byType(type: string): readonly EnvelopedEvent[] {

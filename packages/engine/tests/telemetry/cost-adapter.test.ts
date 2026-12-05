@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/tests/telemetry/cost-bridge.test.ts
+// Module:           packages/engine/tests/telemetry/cost-adapter.test.ts
 // Responsibility:   Testy warstwy kosztów: zapis przyrostów kosztu i tokenów, brak podwójnego liczenia przy powtórnym widoku oraz brak metryk przy wyłączeniu.
 // Dependencies:     brak
 // Author:           Danaco Official
@@ -10,7 +10,7 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";
-import { CostBridge } from "@danaco-code-cli/engine/telemetry/cost-bridge.ts";
+import { CostBridge } from "@danaco-code-cli/engine/telemetry/cost-adapter.ts";
 import { Meter } from "@danaco-code-cli/engine/telemetry/metrics.ts";
 import type { SumPoint } from "@danaco-code-cli/engine/telemetry/metrics.ts";
 import type { CostView } from "@danaco-code-cli/engine/core/cost-ledger.ts";

@@ -15,7 +15,7 @@ import { clientAsk, planController, terminalAsk } from "@danaco-code-cli/engine/
 import { createPermissionRuntime } from "@danaco-code-cli/engine/permissions/context.ts";
 import { runBuiltinTool, createToolContext } from "@danaco-code-cli/engine/tools/registry.ts";
 import type { AskQuestion } from "@danaco-code-cli/engine/tools/interaction/index.ts";
-import type { EngineHooks } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import type { EngineHooks } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
 import { openSandbox } from "../session/cli-runner.ts";
 import type { SessionSandbox } from "../session/cli-runner.ts";
 

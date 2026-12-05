@@ -15,8 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEngine } from "@danaco-code-cli/engine/engine/index.ts";
 import { loadEntries, readTranscriptFile } from "@danaco-code-cli/engine/session/transcript-reader.ts";
-import type { EngineHooks } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
-import { nativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import type { EngineHooks } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
+import { nativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
 
 type Row = Record<string, unknown>;
 type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Row };

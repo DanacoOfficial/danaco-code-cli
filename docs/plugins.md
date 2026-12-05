@@ -52,7 +52,7 @@ Moduł `enable.ts` odczytuje zmienną `DANACO_CODE_CLI_PLUGINS_ENABLED` (odpowie
 
 ## Marketplace
 
-Moduł `marketplace.ts` wczytuje plik `.danaco-plugin/marketplace.json` o strukturze `{ name, owner?, metadata?, plugins: [{ name, source, version?, description? }] }`. Źródła pochodzą ze zmiennej `DANACO_CODE_CLI_PLUGINS_MARKETPLACES` (odpowiednik `known_marketplaces` oraz `extraKnownMarketplaces`), z uwzględnieniem blokad `blockedMarketplaces`. Pamięć podręczną wskazuje `DANACO_CODE_CLI_PLUGINS_CACHE_DIR`.
+Moduł `marketplace.ts` wczytuje plik `.danaco-plugin/marketplace.json` o strukturze `{ name, owner?, metadata?, plugins: [{ name, source, version?, description? }] }`. Źródła pochodzą ze zmiennej `DANACO_CODE_CLI_PLUGINS_MARKETPLACES` (odpowiednik `known_marketplaces` oraz `extraKnownMarketplaces`), z uwzględnieniem blokad `blockedMarketplaces`. Pamięć podręczną wskazuje `DANACO_CODE_CLI_PLUGINS_CACHE_DIR`. <!-- nazwy-ok -->
 
 Status częściowy: obsługiwany jest marketplace lokalny, oparty na systemie plików. Pobieranie marketplace spod adresu sieciowego ma przebiegać wyłącznie przez `NetworkPort` dostarczony jako zależność i nie jest jeszcze wpięte.
 

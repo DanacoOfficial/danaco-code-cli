@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/protocol/src/validate.ts
-// Responsibility:   Walidacja komunikatów kontraktu desktop–silnik względem schematu: sprawdza typ, stałą, wymagane pola, elementy tablic i minimalną długość, rozpoznaje rodzaj komunikatu i parsuje wiersz NDJSON.
+// Responsibility:   Walidacja komunikatów kontraktu desktop–Code CLI względem schematu: sprawdza typ, stałą, wymagane pola, elementy tablic i minimalną długość, rozpoznaje rodzaj komunikatu i parsuje wiersz NDJSON.
 // Dependencies:     moduł generated/messages.
 // Author:           Danaco Official
 // Version:          1.1.0

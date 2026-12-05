@@ -15,10 +15,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEngine } from "@danaco-code-cli/engine/engine/index.ts";
 import type { Engine } from "@danaco-code-cli/engine/engine/index.ts";
-import type { EngineHooks } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import type { EngineHooks } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
 import { operatorHost } from "@danaco-code-cli/engine/operator/host.ts";
-import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
-import { nativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
+import { nativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
 import { configureWorkflow, resetWorkflow } from "@danaco-code-cli/engine/tools/workflow/workflow-tool.ts";
 
 type Row = Record<string, unknown>;

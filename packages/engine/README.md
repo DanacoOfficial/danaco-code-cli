@@ -11,7 +11,7 @@
 
 # Pakiet engine
 
-Silnik Danaco Code: pętla agenta i sesja, narzędzia wbudowane (`src/tools`), uprawnienia, hooki, pamięć, agenci w tle, przepływy, polecenia z ukośnikiem, wtyczki, umiejętności, tryb usługi (`src/service`, protokół `stream-json`), logowanie, aktualizacje, komponenty i maszyny wirtualne.
+Pakiet Code CLI Danaco Code: pętla agenta i sesja, narzędzia wbudowane (`src/tools`), uprawnienia, hooki, pamięć, agenci w tle, przepływy, polecenia z ukośnikiem, pluginów, umiejętności, tryb usługi (`src/service`, protokół `stream-json`), logowanie, aktualizacje, komponenty i maszyny wirtualne.
 
 ## Użycie
 

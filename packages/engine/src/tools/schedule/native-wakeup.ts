@@ -25,8 +25,8 @@
 import { CronStore, statusOf } from "../native/cron/store.ts";
 import type { TaskDefinition } from "../native/cron/store.ts";
 import type { Receipt } from "../native/core/index.ts";
-import { nativeSessions } from "../bridge/session.ts";
-import type { NativeSession, NativeSessions } from "../bridge/session.ts";
+import { nativeSessions } from "../native-adapter/session.ts";
+import type { NativeSession, NativeSessions } from "../native-adapter/session.ts";
 import { ToolError } from "../tool.ts";
 import type { ToolContext } from "../tool.ts";
 import type { ScheduleHandle, ScheduleRequest } from "../../agents/shared-types.ts";

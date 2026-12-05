@@ -17,8 +17,8 @@ import { attestOperatorChannel } from "@danaco-code-cli/engine/operator/signals.
 import type { OperatorAttestation } from "@danaco-code-cli/engine/operator/signals.ts";
 import type { CliPermissionInput } from "@danaco-code-cli/engine/permissions/settings-loader.ts";
 import { pendingConsents } from "@danaco-code-cli/engine/tools/bindings/permissions.ts";
-import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
-import { NativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
+import { NativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
 import { verifyAudit } from "@danaco-code-cli/engine/tools/native/core/index.ts";
 import { permissionFromRuntime } from "@danaco-code-cli/engine/tools/permission-adapter.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "@danaco-code-cli/engine/tools/registry.ts";

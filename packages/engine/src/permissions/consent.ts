@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/engine/src/permissions/consent.ts
-// Responsibility:   moduł prowadzi rejestr próśb o zgodę zgłaszanych przez zadania wykonywane w tle, udostępnia stan prośby oczekującej na rozstrzygnięcie Operatora, powiadamia zarejestrowanych obserwatorów o zmianach stanu oraz utrzymuje zakres oceny prośby w magazynie kontekstu asynchronicznego, dzięki któremu bramka rozpoznaje etap oceny bieżącego zadania w tle.
+// Responsibility:   moduł prowadzi rejestr próśb o zgodę zgłaszanych przez zadania wykonywane w tle, udostępnia stan prośby oczekującej na rozstrzygnięcie Operatora, powiadamia zarejestrowanych obserwatorów o zmianach stanu oraz utrzymuje zakres oceny prośby w magazynie kontekstu asynchronicznego, dzięki któremu kontrola rozpoznaje etap oceny bieżącego zadania w tle.
 // Dependencies:     moduł korzysta z klasy AsyncLocalStorage modułu node:async_hooks.
 // Author:           Danaco Official
 // Version:          1.1.0

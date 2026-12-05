@@ -41,7 +41,7 @@ declare module "electron" {
     invoke(channel: string): Promise<unknown>;
   };
 
-  /** To most między preload a stroną. */
+  /** To interfejs między preload a stroną. */
   const contextBridge: {
     exposeInMainWorld(name: string, api: Record<string, unknown>): void;
   };

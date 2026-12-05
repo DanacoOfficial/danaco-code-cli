@@ -170,7 +170,7 @@
       "name": "git-status",
       "tool": "GitStatus",
       "path": "tools/GitStatus/SKILL.md",
-      "description": "Stan repozytorium git: gałąź, śledzenie zdalne, operacja w toku oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, także dla kilku repozytoriów i drzew roboczych naraz. Używaj, gdy pada „co jest zmienione”, „jaki jest stan repozytorium”, „na jakiej gałęzi jestem”, „czy są konflikty”, „czy coś jest nieśledzone”, oraz na początku pracy w repozytorium i przed każdą rewizją."
+      "description": "Stan repozytorium git: gałąź, śledzenie zdalne, operacja trwająca oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, także dla kilku repozytoriów i drzew roboczych naraz. Używaj, gdy pada „co jest zmienione”, „jaki jest stan repozytorium”, „na jakiej gałęzi jestem”, „czy są konflikty”, „czy coś jest nieśledzone”, oraz na początku pracy w repozytorium i przed każdą rewizją."
     }
   ],
   "variables": [

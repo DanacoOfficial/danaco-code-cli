@@ -1,19 +1,19 @@
-// @generated przez tools/contracts/generate-protocol.ts z contracts/schemas/desktop-engine.schema.json; nie należy edytować ręcznie.
+// @generated przez tools/contracts/generate-protocol.ts z contracts/schemas/desktop-code-cli.schema.json; nie należy edytować ręcznie.
 // Zmianę wprowadza się w kontrakcie i uruchamia `bun tools/contracts/generate-protocol.ts --write`.
 
-/** Wersja kontraktu połączenia aplikacji desktop z silnikiem (Semantic Versioning). */
+/** Wersja kontraktu połączenia aplikacji desktop z Code CLI (Semantic Versioning). */
 const CONTRACT_VERSION = "1.0.0";
 
-/** Wersja protokołu wierszy JSON zgłaszana przez silnik w komunikacie gotowości. */
-const ENGINE_PROTOCOL_VERSION = "1";
+/** Wersja protokołu wierszy JSON zgłaszana przez Code CLI w komunikacie gotowości. */
+const CODE_CLI_PROTOCOL_VERSION = "1";
 
 /** Rodzaje komunikatów kontraktu. */
-const MESSAGE_KINDS = ["initialize_request","initialize_response","error_response","engine_ready","user_message"] as const;
+const MESSAGE_KINDS = ["initialize_request","initialize_response","error_response","session_ready","user_message"] as const;
 
 /** Rodzaj komunikatu kontraktu. */
 type MessageKind = (typeof MESSAGE_KINDS)[number];
 
-/** Żądanie uzgodnienia wysyłane przez aplikację desktop zaraz po uruchomieniu silnika. */
+/** Żądanie uzgodnienia wysyłane przez aplikację desktop zaraz po uruchomieniu Code CLI. */
 interface InitializeRequest {
   type: "control_request";
   request_id: string;
@@ -22,7 +22,7 @@ interface InitializeRequest {
   };
 }
 
-/** Pozytywna odpowiedź silnika na żądanie uzgodnienia: wykaz poleceń, agentów, styl wyjścia i modele. */
+/** Pozytywna odpowiedź Code CLI na żądanie uzgodnienia: wykaz poleceń, agentów, styl wyjścia i modele. */
 interface InitializeResponse {
   type: "control_response";
   response: {
@@ -37,7 +37,7 @@ interface InitializeResponse {
   };
 }
 
-/** Odpowiedź błędu silnika na żądanie sterujące. */
+/** Odpowiedź błędu Code CLI na żądanie sterujące. */
 interface ErrorResponse {
   type: "control_response";
   response: {
@@ -48,8 +48,8 @@ interface ErrorResponse {
   };
 }
 
-/** Komunikat gotowości silnika: pierwszy wiersz wyjścia, wysyłany po starcie sesji. */
-interface EngineReady {
+/** Komunikat gotowości Code CLI: pierwszy wiersz wyjścia, wysyłany po starcie sesji. */
+interface SessionReady {
   type: "system";
   subtype: "init";
   protocol_version: string;
@@ -61,7 +61,7 @@ interface EngineReady {
   tools: string[];
 }
 
-/** Wiadomość użytkownika przekazywana silnikowi do wykonania tury. */
+/** Wiadomość użytkownika przekazywana Code CLI do wykonania tury. */
 interface UserMessage {
   type: "user";
   message: {
@@ -77,17 +77,17 @@ interface MessageByKind {
   initialize_request: InitializeRequest;
   initialize_response: InitializeResponse;
   error_response: ErrorResponse;
-  engine_ready: EngineReady;
+  session_ready: SessionReady;
   user_message: UserMessage;
 }
 
 /** Dowolny komunikat kontraktu. */
-type ContractMessage = InitializeRequest | InitializeResponse | ErrorResponse | EngineReady | UserMessage;
+type ContractMessage = InitializeRequest | InitializeResponse | ErrorResponse | SessionReady | UserMessage;
 
 /** Schemat kontraktu: definicje komunikatów używane przez walidator w czasie działania. */
 const SCHEMA_DEFINITIONS = {
   "initialize_request": {
-    "description": "Żądanie uzgodnienia wysyłane przez aplikację desktop zaraz po uruchomieniu silnika.",
+    "description": "Żądanie uzgodnienia wysyłane przez aplikację desktop zaraz po uruchomieniu Code CLI.",
     "type": "object",
     "required": [
       "type",
@@ -116,7 +116,7 @@ const SCHEMA_DEFINITIONS = {
     }
   },
   "initialize_response": {
-    "description": "Pozytywna odpowiedź silnika na żądanie uzgodnienia: wykaz poleceń, agentów, styl wyjścia i modele.",
+    "description": "Pozytywna odpowiedź Code CLI na żądanie uzgodnienia: wykaz poleceń, agentów, styl wyjścia i modele.",
     "type": "object",
     "required": [
       "type",
@@ -169,7 +169,7 @@ const SCHEMA_DEFINITIONS = {
     }
   },
   "error_response": {
-    "description": "Odpowiedź błędu silnika na żądanie sterujące.",
+    "description": "Odpowiedź błędu Code CLI na żądanie sterujące.",
     "type": "object",
     "required": [
       "type",
@@ -205,8 +205,8 @@ const SCHEMA_DEFINITIONS = {
       }
     }
   },
-  "engine_ready": {
-    "description": "Komunikat gotowości silnika: pierwszy wiersz wyjścia, wysyłany po starcie sesji.",
+  "session_ready": {
+    "description": "Komunikat gotowości Code CLI: pierwszy wiersz wyjścia, wysyłany po starcie sesji.",
     "type": "object",
     "required": [
       "type",
@@ -254,7 +254,7 @@ const SCHEMA_DEFINITIONS = {
     }
   },
   "user_message": {
-    "description": "Wiadomość użytkownika przekazywana silnikowi do wykonania tury.",
+    "description": "Wiadomość użytkownika przekazywana Code CLI do wykonania tury.",
     "type": "object",
     "required": [
       "type",
@@ -291,5 +291,5 @@ const SCHEMA_DEFINITIONS = {
   }
 } as const;
 
-export { CONTRACT_VERSION, ENGINE_PROTOCOL_VERSION, MESSAGE_KINDS, SCHEMA_DEFINITIONS };
-export type { ContractMessage, MessageByKind, MessageKind, InitializeRequest, InitializeResponse, ErrorResponse, EngineReady, UserMessage };
+export { CONTRACT_VERSION, CODE_CLI_PROTOCOL_VERSION, MESSAGE_KINDS, SCHEMA_DEFINITIONS };
+export type { ContractMessage, MessageByKind, MessageKind, InitializeRequest, InitializeResponse, ErrorResponse, SessionReady, UserMessage };

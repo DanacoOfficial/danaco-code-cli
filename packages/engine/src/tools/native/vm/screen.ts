@@ -138,7 +138,7 @@ function comboKey(item: Input): string {
   return keys.join("-").toLowerCase();
 }
 
-/** Najdłuższy tekst akcji type przyjmowany przez ekran VNC; dłuższy przenosi akcja paste. */
+/** Najdłuższy tekst akcji `type` przyjmowany przez ekran VNC; dłuższy przenosi akcja paste. */
 const VNC_TYPE_CHARS = 500;
 
 function typedText(item: Input): string {

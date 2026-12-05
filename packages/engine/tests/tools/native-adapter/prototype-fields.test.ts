@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/tests/tools/bridge/prototype-fields.test.ts
+// Module:           packages/engine/tests/tools/native-adapter/prototype-fields.test.ts
 // Responsibility:   Testy pól pierwowzoru narzędzi Fetch i SearchWeb: przekład na pola narzędzi natywnych, walidacja list domen, wywołanie przez sesję narzędzi natywnych z lokalnym dostawcą wyszukiwania oraz wynik dostosowany w połączeniu sesji (filtr domen, wyciąg treści strony) i schemat w zdarzeniu definicji.
 // Dependencies:     brak
 // Author:           Danaco Official
@@ -15,10 +15,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeliveryInbox, createNativeLink } from "@danaco-code-cli/engine/engine/index.ts";
 import type { DeliveryItem } from "@danaco-code-cli/engine/engine/deliveries.ts";
-import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
-import { fetchInput, filterByDomains, hostMatchesDomain, searchInput } from "@danaco-code-cli/engine/tools/bridge/prototype-fields.ts";
-import type { FetchExtractor } from "@danaco-code-cli/engine/tools/bridge/prototype-fields.ts";
-import { NativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
+import { fetchInput, filterByDomains, hostMatchesDomain, searchInput } from "@danaco-code-cli/engine/tools/native-adapter/prototype-fields.ts";
+import type { FetchExtractor } from "@danaco-code-cli/engine/tools/native-adapter/prototype-fields.ts";
+import { NativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
 import { searchTool } from "@danaco-code-cli/engine/tools/native/web/search.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "@danaco-code-cli/engine/tools/registry.ts";
 import type { ToolContext, ToolRegistry, ToolResult } from "@danaco-code-cli/engine/tools/tool.ts";

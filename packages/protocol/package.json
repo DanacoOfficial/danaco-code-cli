@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Typy, walidacja i wersjonowanie komunikatów kontraktu połączenia aplikacji desktop z silnikiem (generowane z contracts/).",
+  "description": "Typy, walidacja i wersjonowanie komunikatów kontraktu połączenia aplikacji desktop z Code CLI (generowane z contracts/).",
   "license": "SEE LICENSE IN ../../LICENSE",
   "exports": {
     "./*": "./src/*"

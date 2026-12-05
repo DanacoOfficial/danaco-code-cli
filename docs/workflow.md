@@ -32,7 +32,7 @@ Narzędzie definiuje `src/tools/workflow/workflow-tool.ts`.
   - `critique` przyjmuje `params.prompt` oraz `params.variants` (od 2 do 6, domyślnie 3). Skrypt tworzy N niezależnych wersji równolegle, po czym agent pełniący rolę krytyka wybiera najlepszą, zgodnie ze wzorcem `three_subagents_with_critique`.
 - `params` przekazuje parametry skryptu, a pola `background`, `maxConcurrent`, `budgetTokens` oraz `budgetUsd` sterują trybem i limitami przebiegu.
 
-Skrypty rejestruje funkcja `configureWorkflow({ scripts, runner })` wywoływana podczas przygotowania sesji (`src/engine/engine.ts`). Argument `scripts` przyjmuje wartość `builtinWorkflowScripts()` (`builtin-scripts.ts`), a argument `runner` odwzorowuje żądanie agenta na `AgentSpec` i uruchamia je synchronicznie przez launcher (`src/tools/workflow/wiring.ts`). Dzięki temu narzędzie `Workflow` jest osiągalne w pełnym przebiegu.
+Skrypty rejestruje funkcja `configureWorkflow({ scripts, runner })` wywoływana podczas przygotowania sesji (`src/engine/agent-session.ts`). Argument `scripts` przyjmuje wartość `builtinWorkflowScripts()` (`builtin-scripts.ts`), a argument `runner` odwzorowuje żądanie agenta na `AgentSpec` i uruchamia je synchronicznie przez launcher (`src/tools/workflow/wiring.ts`). Dzięki temu narzędzie `Workflow` jest osiągalne w pełnym przebiegu.
 
 ## API skryptu (`WorkflowScriptApi`)
 

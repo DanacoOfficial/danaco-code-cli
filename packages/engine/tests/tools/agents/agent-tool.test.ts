@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/engine/tests/tools/agents/agent-tool.test.ts
-// Responsibility:   Testy narzędzia Agent: parsowanie wejścia, budowa specyfikacji, bramka spawnu, schemat wyjścia, limity oraz wykonanie w trybie synchronicznym i w tle. Obejmują też księgowanie zużycia.
+// Responsibility:   Testy narzędzia Agent: parsowanie wejścia, budowa specyfikacji, kontrola spawnu, schemat wyjścia, limity oraz wykonanie w trybie synchronicznym i w tle. Obejmują też księgowanie zużycia.
 // Dependencies:     brak
 // Author:           Danaco Official
 // Version:          1.1.0

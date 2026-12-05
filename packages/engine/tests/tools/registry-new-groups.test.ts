@@ -11,8 +11,8 @@
 
 import { expect, test } from "bun:test";
 import { createBuiltinRegistry, createToolContext } from "@danaco-code-cli/engine/tools/registry.ts";
-import { prototypeSchema } from "@danaco-code-cli/engine/tools/bridge/prototype-fields.ts";
-import { offeredNativeTools } from "@danaco-code-cli/engine/tools/bridge/tools.ts";
+import { prototypeSchema } from "@danaco-code-cli/engine/tools/native-adapter/prototype-fields.ts";
+import { offeredNativeTools } from "@danaco-code-cli/engine/tools/native-adapter/tools.ts";
 
 const ENV = { PATH: "/usr/bin:/bin", HOME: "/tmp" };
 

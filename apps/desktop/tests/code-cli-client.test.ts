@@ -2,8 +2,8 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           apps/desktop/tests/engine-client.test.ts
-// Responsibility:   Testy połączenia aplikacji desktop z silnikiem: uzgodnienie z prawdziwym silnikiem uruchomionym ze źródeł (komunikaty zgodne z kontraktem) oraz błędy wykonania na silnikach próbnych: brak programu, brak odpowiedzi, zakończenie procesu, komunikat niezgodny z kontraktem, nieobsługiwana wersja protokołu i odrzucenie żądania.
+// Module:           apps/desktop/tests/code-cli-client.test.ts
+// Responsibility:   Testy połączenia aplikacji desktop z Code CLI: uzgodnienie z prawdziwym Code CLI uruchomionym ze źródeł (komunikaty zgodne z kontraktem) oraz błędy wykonania na Code CLI próbnych: brak programu, brak odpowiedzi, zakończenie procesu, komunikat niezgodny z kontraktem, nieobsługiwana wersja protokołu i odrzucenie żądania.
 // Dependencies:     bun:test, node:fs, node:os, node:path, node:url; moduł engine-client; pakiet protocol.
 // Author:           Danaco Official
 // Version:          1.1.0
@@ -15,25 +15,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONTRACT_VERSION, isMessage, validateMessage } from "@danaco-code-cli/protocol/index.ts";
-import { EngineClient, EngineConnectionError } from "../src/engine-client.ts";
-import type { EngineClientOptions, EngineEvent } from "../src/engine-client.ts";
+import { EngineClient, EngineConnectionError } from "../src/code-cli-client.ts";
+import type { EngineClientOptions, EngineEvent } from "../src/code-cli-client.ts";
 
-/** Punkt wejścia silnika (Code CLI) uruchamiany ze źródeł. */
+/** Punkt wejścia Code CLI (Code CLI) uruchamiany ze źródeł. */
 const ENGINE_ENTRY = fileURLToPath(new URL("../../cli/src/cli.ts", import.meta.url));
 
-/** To argumenty trybu usługi silnika. */
+/** To argumenty trybu usługi Code CLI. */
 const SERVICE_ARGS = ["--input-format", "stream-json", "--output-format", "stream-json"] as const;
 
-/** To limit czasu testów z prawdziwym silnikiem (uruchomienie procesu i uzgodnienie). */
+/** To limit czasu testów z prawdziwym Code CLI (uruchomienie procesu i uzgodnienie). */
 const REAL_ENGINE_TIMEOUT_MS = 60000;
 
-/** Skrypt silnika próbnego: zachowanie wybiera pierwszy argument. */
+/** Skrypt Code CLI próbnego: zachowanie wybiera pierwszy argument. */
 const FAKE_ENGINE = `
 const readline = require("node:readline");
 const mode = process.argv[2];
 const ready = (version) => JSON.stringify({ type: "system", subtype: "init", protocol_version: version, danaco_code_version: "9.9.9", session_id: "fake-session", model: "fake-model", tools: ["Read"] });
 const success = (id) => JSON.stringify({ type: "control_response", response: { subtype: "success", request_id: id, response: { commands: [], agents: [], output_style: "default", models: [] } } });
-if (mode === "exit") { process.stderr.write("silnik próbny kończy pracę"); process.exit(3); }
+if (mode === "exit") { process.stderr.write("Code CLI próbny kończy pracę"); process.exit(3); }
 if (mode === "silent") { setInterval(() => undefined, 1000); }
 if (mode === "garbage") { process.stdout.write("to nie jest json\\n"); setInterval(() => undefined, 1000); }
 const rl = readline.createInterface({ input: process.stdin, terminal: false });
@@ -70,7 +70,7 @@ afterEach(async () => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-/** To opcje uruchomienia silnika próbnego w podanym trybie. */
+/** To opcje uruchomienia Code CLI próbnego w podanym trybie. */
 function fakeOptions(mode: string, overrides: Partial<EngineClientOptions> = {}): EngineClientOptions {
   return {
     command: process.execPath,
@@ -83,7 +83,7 @@ function fakeOptions(mode: string, overrides: Partial<EngineClientOptions> = {})
   };
 }
 
-/** Łączy z silnikiem próbnym i zapamiętuje klienta do zamknięcia po teście. */
+/** Łączy z Code CLI próbnym i zapamiętuje klienta do zamknięcia po teście. */
 async function connectFake(mode: string, overrides: Partial<EngineClientOptions> = {}): Promise<EngineClient> {
   const client = await EngineClient.connect(fakeOptions(mode, overrides));
   clients.push(client);
@@ -112,7 +112,7 @@ test("the desktop client handshakes with the real engine using messages of the c
   });
   clients.push(client);
   const { ready, initialized } = client.handshake;
-  expect(validateMessage("engine_ready", ready)).toEqual({ valid: true });
+  expect(validateMessage("session_ready", ready)).toEqual({ valid: true });
   expect(validateMessage("initialize_response", initialized)).toEqual({ valid: true });
   expect(ready.protocol_version).toBe("1");
   expect(ready.session_id.length).toBeGreaterThan(0);
@@ -133,9 +133,9 @@ test("a message of the contract is sent to the engine and the answer arrives as 
   const client = await connectFake("ok");
   const events: EngineEvent[] = [];
   client.onEvent((event) => events.push(event));
-  client.send("user_message", { type: "user", message: { role: "user", content: "Cześć, silniku." }, parent_tool_use_id: null });
+  client.send("user_message", { type: "user", message: { role: "user", content: "Cześć, Code CLI." }, parent_tool_use_id: null });
   await waitFor(() => events.length > 0);
-  expect(events[0]).toEqual({ kind: "other", value: { type: "echo", content: "Cześć, silniku." } });
+  expect(events[0]).toEqual({ kind: "other", value: { type: "echo", content: "Cześć, Code CLI." } });
 });
 
 test("rows received right after the handshake are delivered to the first listener", async () => {
@@ -152,7 +152,7 @@ test("contract messages after the handshake are delivered with their kind", asyn
   client.onEvent((event) => events.push(event));
   client.send("initialize_request", { type: "control_request", request_id: "second", request: { subtype: "initialize" } });
   await waitFor(() => events.some((event) => event.kind === "initialize_response"));
-  expect(events.map((event) => event.kind)).toEqual(["engine_ready", "initialize_response"]);
+  expect(events.map((event) => event.kind)).toEqual(["session_ready", "initialize_response"]);
   const response = events.find((event) => event.kind === "initialize_response");
   expect(response !== undefined && response.kind !== "other" && isMessage("initialize_response", response.message)).toBe(true);
 });
@@ -178,7 +178,7 @@ test("sending after the connection was closed reports not_connected", async () =
 test("a missing program of the engine is reported as spawn_failed", async () => {
   const error = await failure(EngineClient.connect(fakeOptions("ok", { command: "danaco-code-program-that-does-not-exist" })));
   expect(error.code).toBe("spawn_failed");
-  expect(error.message).toContain("Nie udało się uruchomić silnika");
+  expect(error.message).toContain("Nie udało się uruchomić Code CLI");
 });
 
 test("an engine that does not answer in time is reported as timeout", async () => {
@@ -191,7 +191,7 @@ test("an engine that ends before the handshake is reported as exited with its er
   const error = await failure(EngineClient.connect(fakeOptions("exit")));
   expect(error.code).toBe("exited");
   expect(error.message).toContain("kod 3");
-  expect(error.message).toContain("silnik próbny kończy pracę");
+  expect(error.message).toContain("Code CLI próbny kończy pracę");
 });
 
 test("a row that is not JSON is reported as invalid_message", async () => {

@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/telemetry/diagnostics-bridge.ts
+// Module:           packages/engine/src/telemetry/diagnostics-adapter.ts
 // Responsibility:   moduł odwzorowuje dane diagnostyczne na sygnały telemetrii. Wpisy błędów oraz alerty są zapisywane jako rekordy dziennika, a operacje przekraczające próg czasu jako próbki histogramu czasu trwania. Wejścia mają postać strukturalną, dzięki czemu warstwa nie zależy od konkretnej implementacji podsystemu diagnostyki.
 // Dependencies:     procedura budowy rekordu dziennika wraz z typem wagi z modułu rekordu dziennika oraz nazwy metryk i typy miernika i histogramu z modułu mierników telemetrii.
 // Author:           Danaco Official

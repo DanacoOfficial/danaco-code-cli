@@ -63,7 +63,7 @@ pokazuje, które zadania zostaną przekazane i które odroczone, bez uruchamiani
 | `max_turns` | integer | nie | Limit tur każdego agenta. Domyślnie wartość z roli. |
 | `worktree` | boolean | nie | Przydziela każdemu agentowi własny git worktree. Domyślnie wartość z roli. |
 | `instructions` | string | nie | Tekst dopisywany do zadania każdego agenta (zakazy, standardy, oczekiwany wynik). Domyślnie brak. |
-| `on_done` | `review`, `complete` | nie | Skutek deklaracji WYKONANE: review zostawia zadanie w toku do przeglądu, complete zamyka zadanie. Domyślnie review. |
+| `on_done` | `review`, `complete` | nie | Skutek deklaracji WYKONANE: review zostawia zadanie otwarte do przeglądu, complete zamyka zadanie. Domyślnie review. |
 | `waves` | integer | nie | Najwyższa liczba fal; kolejna fala przekazuje zadania odblokowane zamknięciem poprzednich i wymaga on_done=complete. Domyślnie 1. |
 
 ### `run`
@@ -87,7 +87,7 @@ przekazuje zadania agentom
 | `max_turns` | integer | nie | Limit tur każdego agenta. Domyślnie wartość z roli. |
 | `worktree` | boolean | nie | Przydziela każdemu agentowi własny git worktree. Domyślnie wartość z roli. |
 | `instructions` | string | nie | Tekst dopisywany do zadania każdego agenta (zakazy, standardy, oczekiwany wynik). Domyślnie brak. |
-| `on_done` | `review`, `complete` | nie | Skutek deklaracji WYKONANE: review zostawia zadanie w toku do przeglądu, complete zamyka zadanie. Domyślnie review. |
+| `on_done` | `review`, `complete` | nie | Skutek deklaracji WYKONANE: review zostawia zadanie otwarte do przeglądu, complete zamyka zadanie. Domyślnie review. |
 | `waves` | integer | nie | Najwyższa liczba fal; kolejna fala przekazuje zadania odblokowane zamknięciem poprzednich i wymaga on_done=complete. Domyślnie 1. |
 | `plan_id` | string | nie | Identyfikator planu z polecenia plan; wykonuje dokładnie ten plan i wyklucza parametry wyboru. Domyślnie brak (plan z parametrów wywołania). |
 
@@ -131,7 +131,7 @@ Znaczenie wartości i zależności:
 - `type`: `rozpoznanie`, `weryfikator` i `planowanie` nie zmieniają plików, więc nie wymagają zakresu zapisu (w planie człon `bez zapisu`); `wykonawca`, `ogolny` i `orkiestrator` wymagają `write_scope` zadania albo `default_scope`.
 - Budżet agenta to pole `budget.cost` zadania (USD), a przy jego braku `budget_usd`. Limity Operatora: `DANACO_CODE_CLI_TOOLS_TASKS_DISPATCH_MAX_AGENTS` (domyślnie 4; 0 oznacza brak limitu, a wtedy falę ogranicza wyłącznie `max_agents`) przycina `max_agents`; `DANACO_CODE_CLI_TOOLS_TASKS_DISPATCH_BUDGET_USD_MAX` (domyślnie 0, brak) przycina budżet zadania i jest budżetem zadania bez budżetu; `DANACO_CODE_CLI_TOOLS_TASKS_DISPATCH_BUDGET_TOTAL_USD` (domyślnie 0, brak) przycina `budget_total_usd` i jest jego wartością domyślną; `DANACO_CODE_CLI_TOOLS_TASKS_DISPATCH_MAX_WAVES` (domyślnie 5) przycina `waves`.
 - Agent przekazania dostaje przypisanie równe swojemu numerowi (na przykład `@4` w wierszu `TaskList`).
-- `on_done`: `review` (domyślnie) zostawia zadanie w toku do przeglądu, `complete` zamyka je po deklaracji agenta. `waves` powyżej 1 wymaga `on_done: "complete"`: po zakończeniu fali narzędzie przekazuje zadania odblokowane zamknięciem poprzednich; górna granica Operatora to 5.
+- `on_done`: `review` (domyślnie) zostawia zadanie otwarte do przeglądu, `complete` zamyka je po deklaracji agenta. `waves` powyżej 1 wymaga `on_done: "complete"`: po zakończeniu fali narzędzie przekazuje zadania odblokowane zamknięciem poprzednich; górna granica Operatora to 5.
 - Plan bez zadań do przekazania nie ma wiersza `wykonanie:`; `run` takiego planu kończy się od razu wynikiem `dispatch-N done: 0 przekazane, …` bez uruchamiania agentów. Wynik `run` w stanie innym niż `done` jest oznaczony jako błąd.
 - Rozliczenie po końcu tury agenta: `WYNIK: WYKONANE` daje pozycję `completed` albo `review`; brak deklaracji `review`; `WYNIK: NIEWYKONANE`, błąd, zatrzymanie albo utrata agenta `blocked` (status zadania `blocked` z notatką); odmowa startu agenta `failed` (zadanie pozostaje gotowe); zatrzymanie przekazania `released` (status `pending`, przypisanie usunięte).
 - Stany przekazania: `planned`, `running`, `done` (każda pozycja `completed` albo `review`), `failed`, `stopped`, `interrupted` (przekazanie przerwane końcem procesu; wznawia je `resume`, zamyka `stop`).

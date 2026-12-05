@@ -140,7 +140,7 @@ Składnia:
 
 ```
 bun scripts/release.ts bump <major|minor|patch|auto|wersja>
-bun scripts/release.ts [--dist <katalog>] [--out <katalog>] [--channel <kanał>] [--base-url <adres>] [--repo <właściciel/repozytorium>] [--dry-run | --publish]
+bun scripts/release.ts [--dist <katalog>] [--out <katalog>] [--channel <kanał>] [--base-url <adres>] [--repo <organizacja/repozytorium>] [--dry-run | --publish]
 ```
 
 Polecenie `bump` zmienia wersję w plikach wersji; wartość `auto` wynika z historii (zmiana niezgodna

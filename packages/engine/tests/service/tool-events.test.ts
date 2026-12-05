@@ -11,7 +11,7 @@
 
 import { expect, test } from "bun:test";
 import { toolDeliveryRow } from "@danaco-code-cli/engine/service/tool-events.ts";
-import { toDelivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
+import { toDelivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
 import type { DeliveryEvent } from "@danaco-code-cli/engine/tools/native/core/index.ts";
 
 const BASE = { id: "work-4", tool: "Edit", command: "apply", at: 42 };

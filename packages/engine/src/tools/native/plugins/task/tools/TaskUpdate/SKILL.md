@@ -58,7 +58,7 @@ zmiana pól, statusu i zależności
 | `description` | string | nie | Opis zadania: zakres i kontekst. Domyślnie brak. |
 | `activeForm` | string | nie | Forma czynna tematu do paska postępu (Piszę testy); pusty napis usuwa. Domyślnie brak. |
 | `priority` | `low`, `normal`, `high`, `urgent` | nie | Priorytet: low, normal, high albo urgent. Domyślnie normal przy tworzeniu, bez zmiany przy zmianie. |
-| `owner` | string albo integer | nie | Przypisanie zadania: numer agenta albo nazwa adresata; pusty napis usuwa przypisanie. Domyślnie brak. |
+| `owner` | string albo integer | nie | Przypisanie zadania: numer agenta albo nazwa adresata; pusty napis usuwa przypisanie. Domyślnie brak. | <!-- nazwy-ok -->
 | `metadata` | object | nie | Dane dodatkowe (obiekt JSON) do 8192 znaków; w zmianie klucze są scalane, a null usuwa klucz. Domyślnie brak. |
 | `done_when` | string albo object | nie | Kryterium ukończenia: tekst albo postać sprawdzalna {command, expect_exit} lub {evidence}; postać sprawdzalna wymaga aktualnego dowodu przy zamknięciu zadania; pusty napis usuwa. Domyślnie brak. |
 | `due` | string | nie | Termin RRRR-MM-DD albo RRRR-MM-DDTGG:MM; pusty napis usuwa. Domyślnie brak. |
@@ -133,9 +133,11 @@ Znaczenie wartości i zależności:
 
 Rozpoczęcie pracy nad zadaniem:
 
+<!-- nazwy-ok:start -->
 ```json
 { "taskId": 2, "status": "in_progress", "owner": "agent-1", "progress": 30 }
 ```
+<!-- nazwy-ok:end -->
 
 ```text
 #2 pending→in_progress assignee,progress

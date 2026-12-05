@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/sdk/src/watchdog.ts
+// Module:           packages/sdk/src/stream-monitor.ts
 // Responsibility:   moduł wykrywa zamarcie strumienia odpowiedzi, odróżnia uśpienie systemu operacyjnego od zastoju przesyłu, wyznacza progi bezczynności oraz emituje ostrzeżenia o częściowym zastoju.
 // Dependencies:     sektor współdzielony (typ zegara oraz zegar systemowy), typ SectorKeys z modułu keys oraz typ dziennika z modułu log.
 // Author:           Danaco Official
@@ -34,7 +34,7 @@ class StreamIdleTimeoutError extends DanacoError {
 class StreamSuspendedError extends DanacoError {
   readonly sleptMs: number;
   constructor(sleptMs: number) {
-    super("StreamSuspended", "Stream watchdog detected system suspend; aborting to retry on a fresh connection");
+    super("StreamSuspended", "Stream monitor detected system suspend; aborting to retry on a fresh connection");
     this.name = "StreamSuspendedError";
     this.sleptMs = sleptMs;
   }
@@ -92,7 +92,7 @@ function detectSuspend(clock: Clock, check: SuspendCheck): { lateMs: number; sle
 }
 
 /** To opcje czuwaka bezczynności strumienia: okres bezczynności, stopnie zwłoki i zegar. */
-interface WatchdogOptions {
+interface StreamMonitorOptions {
   idleMs: number;
   stallStepsMs: readonly number[];
   clock?: Clock;
@@ -104,7 +104,7 @@ interface WatchdogOptions {
  * Owija strumień bajtów: każdy odczyt ponownie uzbraja odliczanie, kolejne kroki zastoju dają
  * ostrzeżenie, a po upływie progu strumień jest przerywany błędem bezczynności albo uśpienia.
  */
-function watchStream(source: ReadableStream<Uint8Array>, options: WatchdogOptions): ReadableStream<Uint8Array> {
+function watchStream(source: ReadableStream<Uint8Array>, options: StreamMonitorOptions): ReadableStream<Uint8Array> {
   const clock = options.clock ?? systemClock;
   const reader = source.getReader();
   const startedAt = clock.monotonicNow();
@@ -138,8 +138,8 @@ function watchStream(source: ReadableStream<Uint8Array>, options: WatchdogOption
         : new StreamIdleTimeoutError(options.idleMs, bytes, ttfb, verdict.sleptMs);
       options.logger?.warn(
         verdict.suspended
-          ? `[byte-watchdog] aborting: late=${verdict.lateMs}ms slept=${verdict.sleptMs}ms (sleep/suspend)`
-          : `[byte-watchdog] firing: idle=${options.idleMs}ms late=${verdict.lateMs}ms`,
+          ? `[byte-monitor] aborting: late=${verdict.lateMs}ms slept=${verdict.sleptMs}ms (sleep/suspend)`
+          : `[byte-monitor] firing: idle=${options.idleMs}ms late=${verdict.lateMs}ms`,
       );
       clear();
       options.abort(error);
@@ -175,7 +175,7 @@ function watchStream(source: ReadableStream<Uint8Array>, options: WatchdogOption
   });
 }
 
-export type { SuspendCheck, WatchdogOptions };
+export type { SuspendCheck, StreamMonitorOptions };
 export { StreamIdleTimeoutError, StreamSuspendedError, streamIdleTimeoutMs, firstByteTimeoutMs, detectSuspend, watchStream, clamp, positiveSeconds };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
