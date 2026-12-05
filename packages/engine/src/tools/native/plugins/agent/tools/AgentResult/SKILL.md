@@ -28,7 +28,7 @@ metadata:
 
 | Zadanie | Narzędzie |
 |---|---|
-| ponowny odczyt raportu tury, np. po wyciszonym doręczeniu | `AgentResult` |
+| ponowny odczyt raportu tury, na przykład po wyciszonym doręczeniu | `AgentResult` |
 | sama treść pytań, zmian, testów albo podsumowania agenta | `AgentResult` z `section` |
 | ostatnie kroki agenta pracującego albo zatrzymanego | `AgentResult` z `section: "log"` |
 | cała odpowiedź agenta | `AgentResult` z `full: true` (albo plik `result.txt` agenta) |

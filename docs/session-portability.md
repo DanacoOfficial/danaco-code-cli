@@ -42,7 +42,7 @@ Reguły wyboru, od najwyższego pierwszeństwa:
    istnieje; takie sesje pozostają używane.
 3. Katalog z tabeli.
 
-Zmienne `DANACO_CODE_CLI_DATA_ROOT` i `DANACO_CODE_CLI_PRODUCT_DIRECTORY` zmieniają katalog danych produktu (zob.
+Zmienne `DANACO_CODE_CLI_DATA_ROOT` i `DANACO_CODE_CLI_PRODUCT_DIRECTORY` zmieniają katalog danych produktu (zobacz
 `installation.md`).
 
 | Zmienna | Wartość domyślna | Znaczenie |

@@ -58,7 +58,7 @@ Polecenie wybiera parametr `action` (domyślnie `submit`). Parametr `number` prz
 | `artifacts` | array<string> | nie | Ścieżki plików będących częścią wyniku, najwyżej 50; każdy plik musi istnieć. Domyślnie brak. |
 | `replace` | boolean | nie | Zastępuje wynik już przyjęty. Domyślnie `false`. |
 | `schema` | object | dla `expect` | Schemat JSON wyniku z `type: "object"` i `properties`. |
-| `field` | string | nie | Ścieżka pola wyniku, np. `files[0].path`; zwracana jest tylko jego wartość. Domyślnie cały wynik. |
+| `field` | string | nie | Ścieżka pola wyniku, na przykład `files[0].path`; zwracana jest tylko jego wartość. Domyślnie cały wynik. |
 | `max_chars` | integer ≥ 0 | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
 Słowa schematu obsługiwane w `expect`: `type`, `enum`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `pattern`, `items`, `properties`, `required`, `additionalProperties`, `description`, `title`, `default`, `examples`. Słowo spoza listy (`oneOf`, `$ref`) odrzuca rejestrację, aby kontrola nie była słabsza od zadeklarowanej.

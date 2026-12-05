@@ -366,7 +366,7 @@ timer po 1m, stan co 1m; wynik 1000 zn. (najwyżej 200000)
 - `ERR plan_stale` — zadanie z planu `purge` znów działa; wykonaj podgląd ponownie.
 - `ERR invalid_argument: cursor: oczekiwana wartość z wiersza cursor= poprzedniego wyniku.` — `cursor` przepisuje się dosłownie.
 - `stop` zadania zakończonego zwraca `work-16 już zakończone`, nie błąd.
-- `sessions` podaje wiersz `nazwa PID stan zadanie katalog`, np. `main - IDLE work-8 /work/app`; znak `-` w miejscu PID oznacza sesję bez działającego procesu.
+- `sessions` podaje wiersz `nazwa PID stan zadanie katalog`, na przykład `main - IDLE work-8 /work/app`; znak `-` w miejscu PID oznacza sesję bez działającego procesu.
 - Odpytywanie `status` w pętli jest zbędne; śledzenie wyjścia zleca się raz narzędziem `Monitor`.
 
 ## Narzędzia powiązane

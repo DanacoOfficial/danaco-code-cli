@@ -101,7 +101,7 @@ razem 6, pracuje 0 z 5, koszt 1.25$
 - `ERR invalid_argument: state: dozwolone: all, working, …` — wartość filtru spoza listy.
 - `ERR invalid_argument: wait_s: nieznane pole` — narzędzie nie czeka; zdarzenie po zakończeniu agentów rejestruje `AgentWait`.
 - Sesja bez agentów zwraca komunikat zaczynający się od `Brak agentów`; nie jest to błąd.
-- Brak agenta w wykazie `all` nie oznacza jego usunięcia: agent bez zmian stoi w wierszu `bez zmian od poprzedniego wykazu`. Pełne wiersze daje filtr stanu, np. `finished`.
+- Brak agenta w wykazie `all` nie oznacza jego usunięcia: agent bez zmian stoi w wierszu `bez zmian od poprzedniego wykazu`. Pełne wiersze daje filtr stanu, na przykład `finished`.
 - Wiersz sum liczy wszystkich agentów sesji, także przy filtrze: `razem 6` pod wykazem jednego stanu jest poprawne.
 - Wykaz nie zawiera podsumowania ani pytań agenta; podaje je `AgentResult`.
 

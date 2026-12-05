@@ -52,7 +52,7 @@ Adres i pobranie:
 | `retries` | integer 0–5 | nie | Liczba ponowień po błędzie sieci, statusie 429 i 5xx. Domyślnie 1. |
 | `cache` | `use`, `revalidate`, `bypass`, `only` | nie | Pamięć podręczna sesji: `use` korzysta z wpisu, `revalidate` zawsze wysyła warunkowe GET, `bypass` pomija wpis, `only` nie łączy się z siecią (bez wpisu `ERR not_found`). Domyślnie `use`. |
 | `headers` | object | nie | Dodatkowe nagłówki żądania `{nazwa: wartość}` z listy dozwolonej: `Accept`, `Accept-Language`, `Cache-Control`, `If-None-Match`, `If-Modified-Since`, `Range`, `Referer`, `User-Agent`. Domyślnie brak. |
-| `charset` | string | nie | Wymuszone kodowanie znaków treści (np. `iso-8859-2`). Domyślnie wykrywane. |
+| `charset` | string | nie | Wymuszone kodowanie znaków treści (na przykład `iso-8859-2`). Domyślnie wykrywane. |
 
 Postać wyniku:
 

@@ -85,7 +85,7 @@ Znaczenie wartości i zależności:
 
 - Każde polecenie wymaga dokładnie jednego z `id`, `ids`, `all`; wyjątkiem jest `delete` z `plan_id`, które wykonuje zapisany plan.
 - `delete` z `id` albo z `ids` o jednym identyfikatorze (powtórzenia się nie liczą): usunięcie natychmiastowe jednego zadania. `delete` z `ids` wskazującym więcej niż jedno zadanie albo z `all: true`: wynik to podgląd `plan-N: podgląd usunięcia 2 zadań; wykonanie: plan_id=plan-N` z wierszem na zadanie; usunięcie następuje dopiero po wywołaniu z `plan_id`.
-- Plan jest jednorazowy (`plan_used`), traci ważność po zmianie definicji zadań, których dotyczy (`plan_stale`, np. po `pause`), i po upływie czasu ważności planu (`plan_expired`).
+- Plan jest jednorazowy (`plan_used`), traci ważność po zmianie definicji zadań, których dotyczy (`plan_stale`, na przykład po `pause`), i po upływie czasu ważności planu (`plan_expired`).
 - `pause` i `resume` z `ids` albo `all` działają od razu, bez planu. `pause` działa na zadania w stanie `active`; terminy z czasu wstrzymania przepadają. `resume` działa na zadania w stanie `paused`; następny termin jest liczony od chwili wznowienia. Zadanie w innym stanie zwraca `bez zmian (inny stan): cron-2`.
 - Usunięcie zadania wysyła sygnał zatrzymania także jego uruchomieniu, które właśnie trwa; wynik dopisuje wtedy `zatrzymano work-N`. Samo uruchomienie, bez usuwania zadania, zatrzymuje `Work`.
 

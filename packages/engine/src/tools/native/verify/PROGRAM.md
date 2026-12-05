@@ -34,7 +34,7 @@
 | `EvidenceVerify` | — (nowe; ocenia `done_when` z `TaskCreate`) | `check`, `refresh` | `LICENSE` | zbudowane |
 | `CodeAnalyze` | — (nowe; zastępuje uruchamianie linterów w `Bash`) | `check`, `show`, `format`, `tools` | `LICENSE` | zbudowane |
 
-Parametr wyboru polecenia we wszystkich narzędziach: `action`. Polecenia domyślne: `TestRun` → `run`, `TestGate` → `check`, `EvidenceRecord` → `record`, `EvidenceVerify` → `check`, `CodeAnalyze` → `check`.
+Parametr wyboru polecenia we wszystkich narzędziach: `action`. Polecenia domyślne: `TestRun` odpowiada `run`, `TestGate` odpowiada `check`, `EvidenceRecord` odpowiada `record`, `EvidenceVerify` odpowiada `check`, `CodeAnalyze` odpowiada `check`.
 
 ## Polecenia
 

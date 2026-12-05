@@ -47,7 +47,7 @@ Polecenie wybiera parametr `action` (domyślnie `status`). Żaden parametr nie j
 |---|---|---|
 | `listen` | wymagana | dyktowanie ze strumienia mikrofonu albo z pliku |
 | `speak` | niewymagana (odtwarzanie u klienta wymaga roli) | odczyt tekstu głosem, nagranie WAV |
-| `talk` | wymagana | rozmowa głosowa: pętla tur wypowiedź → agent → odczyt |
+| `talk` | wymagana | rozmowa głosowa: pętla tur wypowiedź, potem agent, potem odczyt |
 | `stop` | wymagana | zatrzymanie czynnych sesji głosowych |
 | `status` | niewymagana | stan sesji i dostępność funkcji |
 | `voices` | niewymagana | wykaz głosów |

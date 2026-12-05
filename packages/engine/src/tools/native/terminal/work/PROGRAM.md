@@ -28,11 +28,11 @@
 | `Work` | `Jobs` | `list`, `status`, `output`, `result`, `stop`, `rerun`, `purge`, `sessions`, `timers`, `pause`, `resume`, `limits`, `priority` | `LICENSE` | zbudowane |
 | `Monitor` | `Monitor` | `subscribe`, `list`, `cancel` | `LICENSE` | zbudowane |
 
-## Nazwa MCP → nazwa natywna
+## Nazwa MCP, potem nazwa natywna
 
 | MCP | Natywnie | Uwagi |
 |---|---|---|
-| narzędzie `Jobs` | `Work` | identyfikator `job-N` → `work-N` |
+| narzędzie `Jobs` | `Work` | identyfikator `job-N` odpowiada `work-N` |
 | parametr `job_id` | `work_id` | także w `Monitor` |
 | polecenie `shells` | `sessions` | dane z usługi `terminal` |
 | polecenie `wait_any`, parametry `wait_s`, `wait_for`, `until` | usunięte | zakaz blokującego oczekiwania; wynik zadania przychodzi zdarzeniem |

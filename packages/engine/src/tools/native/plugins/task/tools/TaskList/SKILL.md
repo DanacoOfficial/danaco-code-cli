@@ -84,7 +84,7 @@ Znaczenie wartości i zależności:
 
 ## Przykłady
 
-Wyniki pochodzą z listy ośmiu zadań: #1 w toku, #8 zamknięte (termin RRRR-MM-DD), #3 i #4 czekają na #2, łańcuch #5 → #6 → #7.
+Wyniki pochodzą z listy ośmiu zadań: #1 w toku, #8 zamknięte (termin RRRR-MM-DD), #3 i #4 czekają na #2, łańcuch #5, potem #6, potem #7.
 
 Podsumowanie domyślne:
 

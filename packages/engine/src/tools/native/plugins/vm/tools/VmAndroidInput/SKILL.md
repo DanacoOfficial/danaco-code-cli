@@ -70,7 +70,7 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 ### Forma lokalna (`local`)
 
-- Każda akcja to osobne żądanie z jednym gestem polecenia `input` urządzenia przez adb: `tap` → `input tap`, `swipe` i `drag` → `input swipe … 300`, `scroll` → przesunięcie o `amount` pikseli, `type` → `input text` (1–500 znaków ASCII), `key` → `input keyevent` (nazwy `enter`, `back`, `home`, `tab`, `del`, `menu`, `power`, `app_switch` i ich polskie odpowiedniki, `KEYCODE_…` albo kod liczbowy).
+- Każda akcja to osobne żądanie z jednym gestem polecenia `input` urządzenia przez adb: `tap` odpowiada `input tap`, `swipe` i `drag` odpowiada `input swipe … 300`, `scroll`, potem przesunięcie o `amount` pikseli, `type` odpowiada `input text` (1–500 znaków ASCII), `key` odpowiada `input keyevent` (nazwy `enter`, `back`, `home`, `tab`, `del`, `menu`, `power`, `app_switch` i ich polskie odpowiedniki, `KEYCODE_…` albo kod liczbowy).
 - Współrzędne od 0 do 8192 (`DANACO_CODE_CLI_VM_LOCAL_ANDROID_MAX_COORDINATE`); błąd gestu przerywa serię, a wynik podaje liczbę wykonanych akcji. Limit 60 s na gest.
 - Wymagania hosta Code CLI: `docker` albo `podman`, `/dev/kvm` z prawem odczytu i zapisu, co najmniej 4 wątki procesora, 4096 MB pamięci i 24 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
 

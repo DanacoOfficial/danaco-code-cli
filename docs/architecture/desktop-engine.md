@@ -21,11 +21,11 @@ wiersza (NDJSON). Wiersze wyjścia spoza kontraktu (strumień zdarzeń tury, wyn
 
 | Rodzaj | Kierunek | Treść |
 |---|---|---|
-| `initialize_request` | desktop → silnik | `type: "control_request"`, `request_id`, `request.subtype: "initialize"` |
-| `engine_ready` | silnik → desktop | `type: "system"`, `subtype: "init"`, `protocol_version`, `danaco_code_version`, `session_id`, `model`, `tools` |
-| `initialize_response` | silnik → desktop | `type: "control_response"`, `response.subtype: "success"`, `request_id`, wykaz poleceń, agentów, styl wyjścia, modele |
-| `error_response` | silnik → desktop | `response.subtype: "error"`, `request_id`, `error`, opcjonalnie `error_code` |
-| `user_message` | desktop → silnik | `type: "user"`, `message.role: "user"`, `message.content`, `parent_tool_use_id: null` |
+| `initialize_request` | z desktopu do silnika | `type: "control_request"`, `request_id`, `request.subtype: "initialize"` |
+| `engine_ready` | z silnika do desktopu | `type: "system"`, `subtype: "init"`, `protocol_version`, `danaco_code_version`, `session_id`, `model`, `tools` |
+| `initialize_response` | z silnika do desktopu | `type: "control_response"`, `response.subtype: "success"`, `request_id`, wykaz poleceń, agentów, styl wyjścia, modele |
+| `error_response` | z silnika do desktopu | `response.subtype: "error"`, `request_id`, `error`, opcjonalnie `error_code` |
+| `user_message` | z desktopu do silnika | `type: "user"`, `message.role: "user"`, `message.content`, `parent_tool_use_id: null` |
 
 Schemat i przykłady (poprawne i niepoprawne) leżą w `contracts/`; typy i walidator w `packages/protocol` powstają ze schematu poleceniem
 `bun run contracts` (kontrola świeżości: `bun run contracts:check`, test `tests/integration/ci/contracts-fresh.test.ts`).
