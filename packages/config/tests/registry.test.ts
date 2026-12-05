@@ -21,8 +21,8 @@ import {
 } from "@danaco-code-cli/config/index.ts";
 
 test("the registry carries every variable of the product exactly once", () => {
-  expect(REGISTRY_ENTRIES.length).toBe(903);
-  expect(new Set(registryNames()).size).toBe(903);
+  expect(REGISTRY_ENTRIES.length).toBe(909);
+  expect(new Set(registryNames()).size).toBe(909);
   expect(registryNames()).toEqual([...registryNames()].sort());
 });
 
@@ -93,12 +93,12 @@ test("credential-shaped defaults are not stored and are marked as sensitive", ()
 
 test("the inspection lists every variable and the tabs group all entries", () => {
   const inspected = inspectRegistry({ DANACO_APP_COPY_PASSES: "7" });
-  expect(inspected.length).toBe(903);
+  expect(inspected.length).toBe(909);
   expect(inspected.filter((item) => item.provenance === "environment").map((item) => item.entry.name)).toEqual([
     "DANACO_APP_COPY_PASSES",
   ]);
   const tabs = entriesByTab();
-  expect([...tabs.values()].reduce((sum, list) => sum + list.length, 0)).toBe(903);
+  expect([...tabs.values()].reduce((sum, list) => sum + list.length, 0)).toBe(909);
   expect(tabs.get("Code CLI / Interfejs danaco-code")?.length).toBe(1);
   expect(findEntry("DANACO_CODE_CLI_CODE_API_URL")?.fallback).toBe("");
   expect(tabs.get("")?.length).toBe(3);

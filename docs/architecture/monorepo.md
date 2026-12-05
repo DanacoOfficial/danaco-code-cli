@@ -18,11 +18,13 @@ Repozytorium ma profil `wieloskladnikowy` (standard projektów, rozdział 2.3): 
 | Składnik | Rola | Zależy od |
 |---|---|---|
 | `apps/cli` | punkt wejścia `cli.ts` i interfejs terminalowy `terminal/` | `packages/engine`, `packages/config` |
+| `apps/desktop` | szkielet aplikacji desktop (Electron) | `packages/protocol`, `packages/config` |
 | `packages/engine` | silnik: sesje, narzędzia, uprawnienia, pamięć, agenci, tryb usługi, polecenia, komponenty | `shared`, `config`, `sdk`, `crypto` |
 | `packages/sdk` | klient bramy API | `shared`, `config` |
 | `packages/crypto` | podpisy, skróty, pęk kluczy | `config` |
 | `packages/config` | moduł środowiska, wykaz zmiennych, ustawienia, cele wykonania, platforma | brak |
 | `packages/shared` | wspólne elementy niskiego poziomu | brak |
+| `packages/protocol` | typy i walidacja kontraktu desktop–silnik (generowane z `contracts/`) | brak |
 
 `services/` zawiera tylko opis: silnik nie jest usługą serwerową (tryb usługi to tryb procesu potomnego Code CLI).
 
