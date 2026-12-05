@@ -17,10 +17,10 @@ import { replyText } from "./loop.ts";
 import type { LoopEvents, LoopResult } from "./loop.ts";
 import type { LoopSignals, TurnOrigin } from "./signals.ts";
 
-/** Wynik hooka wiadomości: dozwolona treść tury albo blokada z powodem. */
+/** To wynik hooka wiadomości: dozwolona treść tury albo blokada z powodem. */
 type PromptContent = { blocked: false; content: string | ContentBlockParam[] } | { blocked: true; reason: string };
 
-/** Zapis jednej tury rozmowy: numer, treść Operatora, znaczniki czasu oraz pozycja w historii. */
+/** To zapis jednej tury rozmowy: numer, treść Operatora, znaczniki czasu oraz pozycja w historii. */
 interface TurnRecord {
   number: number;
   message: string;
@@ -41,7 +41,7 @@ interface FinishedTurn {
   final: boolean;
 }
 
-/** Zależności sterownika tur: historia, skrzynka doręczeń, sygnały oraz operacje pętli i zapisu. */
+/** To zależności sterownika tur: historia, skrzynka doręczeń, sygnały oraz operacje pętli i zapisu. */
 interface TurnHost {
   history: MessageParam[];
   inbox: DeliveryInbox;
@@ -52,7 +52,7 @@ interface TurnHost {
   blocked(reason: string): void;
   finished(turn: FinishedTurn, signal: AbortSignal): Promise<void>;
   saved(): Promise<void>;
-  /** Liczba niezakończonych zadań agenta w tle. */
+  /** To liczba niezakończonych zadań agenta w tle. */
   background(): number;
   compacted?(outcome?: CompactionOutcome): void;
   /** Kompakcja na żądanie; `index` to pozycja początku tury dla kompakcji częściowej. */
@@ -62,13 +62,13 @@ interface TurnHost {
   graceMs?: number;
 }
 
-/** Opcje wysłania tury Operatora sterujące kontynuacją tur ze zdarzeń. */
+/** To opcje wysłania tury Operatora sterujące kontynuacją tur ze zdarzeń. */
 interface SendOptions {
   /** `false` kończy `send` po jednej turze; kolejne tury ze zdarzeń prowadzi wtedy host przez `wake` i `resume`. */
   follow?: boolean;
 }
 
-/** Port wybudzania hosta: stan oczekujących zdarzeń, liczba zadań w tle oraz oczekiwanie na turę. */
+/** To port wybudzania hosta: stan oczekujących zdarzeń, liczba zadań w tle oraz oczekiwanie na turę. */
 interface WakePort {
   pending(): boolean;
   background(): number;
@@ -77,14 +77,14 @@ interface WakePort {
   next(signal: AbortSignal): Promise<boolean>;
 }
 
-/** Odcięty koniec rozmowy: pozycja odcięcia, usunięte wiadomości oraz usunięte zapisy tur. */
+/** To odcięty koniec rozmowy: pozycja odcięcia, usunięte wiadomości oraz usunięte zapisy tur. */
 interface ConversationCut {
   index: number;
   messages: MessageParam[];
   turns: TurnRecord[];
 }
 
-/** Opis rozpoczęcia tury: źródło, treść wyzwalająca, treść wiadomości oraz dane wsadu doręczeń. */
+/** To opis rozpoczęcia tury: źródło, treść wyzwalająca, treść wiadomości oraz dane wsadu doręczeń. */
 interface TurnStart {
   origin: TurnOrigin;
   text: string;
@@ -95,7 +95,7 @@ interface TurnStart {
   continuation?: number;
 }
 
-/** Wynik pętli oznaczający brak przebiegu tury. */
+/** To wynik pętli oznaczający brak przebiegu tury. */
 const NOTHING: LoopResult = { end: "completed", turns: 0, last: undefined };
 
 /** Zapewnia reprezentację treści w postaci listy bloków, pakując napis w pojedynczy blok tekstowy. */
@@ -113,7 +113,7 @@ function reindex(records: TurnRecord[], range: KeptRange | undefined): void {
 }
 
 /**
- * Sterownik tur rozmowy jednej sesji. Rozpoczyna tury z wiadomości Operatora, kontynuacji oraz zdarzeń
+ * To sterownik tur rozmowy jednej sesji. Rozpoczyna tury z wiadomości Operatora, kontynuacji oraz zdarzeń
  * doręczenia, prowadzi je sekwencyjnie, obsługuje przerwanie i kompakcję na żądanie oraz odcinanie i
  * przywracanie końca rozmowy.
  */
@@ -130,7 +130,7 @@ class TurnDriver {
     this.#turns = host.turns ?? [];
   }
 
-  /** Port wybudzania hosta oparty na skrzynce doręczeń oraz liczbie zadań w tle. */
+  /** To port wybudzania hosta oparty na skrzynce doręczeń oraz liczbie zadań w tle. */
   get wake(): WakePort {
     const inbox = this.#host.inbox;
     return {
@@ -146,7 +146,7 @@ class TurnDriver {
     return this.#turns;
   }
 
-  /** Liczba wiadomości historii rozmowy. */
+  /** To liczba wiadomości historii rozmowy. */
   get length(): number {
     return this.#host.history.length;
   }
@@ -173,7 +173,7 @@ class TurnDriver {
     return this.#exclusive(signal, (linked) => this.#deliveryTurn(events, linked));
   }
 
-  /** Tura kontynuacji bez wiadomości Operatora; bez czekającej kontynuacji `undefined`. */
+  /** To tura kontynuacji bez wiadomości Operatora; bez czekającej kontynuacji `undefined`. */
   continueTurn(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined> {
     return this.#exclusive(signal, async (linked) => (this.#carried === undefined ? undefined : this.#continued(undefined, events, linked)));
   }
@@ -195,7 +195,7 @@ class TurnDriver {
   }
 
   /**
-   * Kompakcja na żądanie Operatora w kolejce tur, po turze w toku. Kompakcja częściowa wymaga tury
+   * To kompakcja na żądanie Operatora w kolejce tur, po turze w toku. Kompakcja częściowa wymaga tury
    * obecnej w historii. Zapis sesji następuje także po błędzie, aby dziennik miał zdarzenie niepowodzenia.
    */
   compact(request: CompactRequest, events: LoopEvents, signal: AbortSignal): Promise<CompactionOutcome> {

@@ -30,7 +30,7 @@ import type { Branch } from "../branches.ts";
 import type { Pool } from "../names.ts";
 
 /**
- * Ustawienia wspólne pul chmurowych odczytywane z gałęzi zmiennych `DANACO_VM_CLOUD_<NAZWA>`. Każde pole
+ * To ustawienia wspólne pul chmurowych odczytywane z gałęzi zmiennych `DANACO_VM_CLOUD_<NAZWA>`. Każde pole
  * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
  */
 const CLOUD = {
@@ -63,7 +63,7 @@ const CLOUD = {
 } as const;
 
 /**
- * Ustawienia pojedynczej puli chmurowej odczytywane z gałęzi `DANACO_VM_CLOUD_<PULA>_<NAZWA>`. Puste wartości
+ * To ustawienia pojedynczej puli chmurowej odczytywane z gałęzi `DANACO_VM_CLOUD_<PULA>_<NAZWA>`. Puste wartości
  * pliku tokenu oraz pliku certyfikatów przejmują wartości wspólne.
  */
 const ENVIRONMENT = {
@@ -73,7 +73,7 @@ const ENVIRONMENT = {
   TLS_SERVER_NAME: "",
 } as const;
 
-/** Komplet ustawień wspólnych pul chmurowych po odczytaniu wartości z gałęzi konfiguracji. */
+/** To komplet ustawień wspólnych pul chmurowych po odczytaniu wartości z gałęzi konfiguracji. */
 type CloudCommon = Branch<typeof CLOUD>;
 
 /**

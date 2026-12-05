@@ -23,7 +23,7 @@ import type { AssistSettings } from "./settings.ts";
 import { optionalService } from "./window.ts";
 import type { EventType, WindowEvent } from "./window.ts";
 
-/** Zależności jednego przebiegu pętli: kontekst wywołania, profil asystenta i zapis zdarzeń okna. */
+/** To zależności jednego przebiegu pętli: kontekst wywołania, profil asystenta i zapis zdarzeń okna. */
 interface LoopRuntime {
   context: ToolContext;
   profile: AssistantProfile;
@@ -32,7 +32,7 @@ interface LoopRuntime {
 }
 
 interface LoopOptions {
-  /** Przedmiot zdarzeń okna: propozycja albo ocena. */
+  /** To przedmiot zdarzeń okna: propozycja albo ocena. */
   subjectId: string;
   messages: ModelMessage[];
   /** Czy tekst jest wynikiem końcowym; pozwala zakończyć po limicie rund mimo zgłoszonych wywołań. */
@@ -41,7 +41,7 @@ interface LoopOptions {
   allow?(spec: ToolSpec): boolean;
   /** Powód odmowy pojedynczego wywołania albo `null`; odmowa nie wykonuje narzędzia. */
   deny?(call: ToolCall): string | null;
-  /** Wynik wykonanego wywołania. */
+  /** To wynik wykonanego wywołania. */
   onResult?(call: ToolCall, outcome: ToolOutcome): void;
 }
 
@@ -104,7 +104,7 @@ function checksOf(runtime: LoopRuntime, options: LoopOptions): Checks {
   return { tools, specs: offered.filter((spec) => options.allow?.(spec) ?? true), hooks: options };
 }
 
-/** Pętla narzędzi: żądanie z modelem i limitem tokenów profilu, wywołania zgłoszone przez model, kolejne żądanie z wynikami. */
+/** To pętla narzędzi: żądanie z modelem i limitem tokenów profilu, wywołania zgłoszone przez model, kolejne żądanie z wynikami. */
 async function converse(runtime: LoopRuntime, options: LoopOptions): Promise<string> {
   const { context, settings, profile } = runtime;
   const instructions = loadInstructions(profile);

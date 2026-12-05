@@ -14,13 +14,13 @@ import type { ViewModel } from "../view/view-model.ts";
 import type { HookEvent } from "./events.ts";
 import type { HookSite } from "./sites.ts";
 
-/** Cel hooka: zdarzenie cyklu pracy albo nazwa punktu rozszerzenia. */
+/** To cel hooka: zdarzenie cyklu pracy albo nazwa punktu rozszerzenia. */
 type HookTarget = HookEvent | HookSite;
 
-/** Rozstrzygnięcie handlera wobec działania: zezwól, odmów, zapytaj albo przepuść. */
+/** To rozstrzygnięcie handlera wobec działania: zezwól, odmów, zapytaj albo przepuść. */
 type HookAction = "allow" | "deny" | "ask" | "passthrough";
 
-/** Kontekst handlera: cel, sesja, sygnał anulowania, zegar i tryb twardego limitu czasu. */
+/** To kontekst handlera: cel, sesja, sygnał anulowania, zegar i tryb twardego limitu czasu. */
 interface HookContext {
   target: HookTarget;
   sessionId: string;
@@ -30,7 +30,7 @@ interface HookContext {
 }
 
 /**
- * Zwrot handlera: rozstrzygnięcie, zmienione wejście, powód i opcjonalny widok. Pole `context`
+ * To zwrot handlera: rozstrzygnięcie, zmienione wejście, powód i opcjonalny widok. Pole `context`
  * to tekst dołączany do kontekstu modelu, a `notice` to komunikat dla operatora.
  */
 interface HookDecision {
@@ -44,7 +44,7 @@ interface HookDecision {
   title?: string;
 }
 
-/** Handler hooka: nazwa, znacznik rdzenia, limit czasu i funkcja uruchamiana na ładunku. */
+/** To handler hooka: nazwa, znacznik rdzenia, limit czasu i funkcja uruchamiana na ładunku. */
 interface HookHandler {
   name: string;
   isCore?: boolean;
@@ -52,14 +52,14 @@ interface HookHandler {
   run(payload: unknown, context: HookContext): Promise<HookDecision | void> | HookDecision | void;
 }
 
-/** Przypisanie handlera do wskazanego celu. */
+/** To przypisanie handlera do wskazanego celu. */
 interface HookRegistration {
   target: HookTarget;
   handler: HookHandler;
 }
 
 /**
- * Wynik przebiegu łańcucha: rozstrzygnięcie, końcowe wejście, zebrane widoki, powód, teksty
+ * To wynik przebiegu łańcucha: rozstrzygnięcie, końcowe wejście, zebrane widoki, powód, teksty
  * kontekstu dla modelu i komunikaty dla operatora. Pole `explicit` jest prawdziwe, gdy jakiś
  * handler wydał jawne rozstrzygnięcie; bez niego `allow` oznacza tylko brak sprzeciwu.
  */

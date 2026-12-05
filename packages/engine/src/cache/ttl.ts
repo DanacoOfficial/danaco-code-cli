@@ -13,7 +13,7 @@ import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";
 
 /**
- * Parametry wyboru czasu życia znacznika. Pola `ttlShort` oraz `ttlLong` określają rozpatrywane
+ * To parametry wyboru czasu życia znacznika. Pola `ttlShort` oraz `ttlLong` określają rozpatrywane
  * warianty czasu życia, a `readsInShort` oraz `readsInLong` oczekiwaną liczbę odczytów w okresie
  * obowiązywania odpowiednio krótkiego i długiego czasu życia.
  */
@@ -25,7 +25,7 @@ interface TtlOptions {
 }
 
 /**
- * Wynik wyboru czasu życia. Pole `ttl` zawiera wybrany czas życia, a pola `shortValue` oraz
+ * To wynik wyboru czasu życia. Pole `ttl` zawiera wybrany czas życia, a pola `shortValue` oraz
  * `longValue` wartość netto obliczoną odpowiednio dla wariantu krótkiego i długiego.
  */
 interface TtlChoice {

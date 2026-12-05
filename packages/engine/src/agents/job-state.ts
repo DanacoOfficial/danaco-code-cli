@@ -12,37 +12,37 @@
 /** Nazwa stanu zadania: w pracy, zablokowane, zakończone, nieudane albo zatrzymane. */
 type JobStateName = "working" | "blocked" | "done" | "failed" | "stopped";
 
-/** Tempo zadania: aktywne, bezczynne albo zablokowane. */
+/** To tempo zadania: aktywne, bezczynne albo zablokowane. */
 type Tempo = "active" | "idle" | "blocked";
 
-/** Rezultat zadania: powodzenie, niepowodzenie albo zatrzymanie. */
+/** To rezultat zadania: powodzenie, niepowodzenie albo zatrzymanie. */
 type Outcome = "success" | "failure" | "stopped";
 
 /** Rezultat rozliczenia zadania; rezultat awarii zapisywany jest jako stan nieudany. */
 type SettleOutcome = "done" | "failed" | "stopped" | "crashed";
 
-/** Sposób wznawiania zadania: wznowienie samoczynne albo wyłącznie przez wybudzenie. */
+/** To sposób wznawiania zadania: wznowienie samoczynne albo wyłącznie przez wybudzenie. */
 type Resumable = "auto-resume" | "wake-only";
 
 /** Stany znane wyłącznie rejestrowi procesów roboczych; w stanie zadania traktowane są jak praca. */
 const ROSTER_ONLY_STATES: readonly string[] = ["starting", "resuming", "adopted", "crashed"];
 
-/** Domyślny szczegół stanu zadania rozpoczynającego pracę. */
+/** To domyślny szczegół stanu zadania rozpoczynającego pracę. */
 const STARTING_DETAIL = "starting…";
 
-/** Szczegół stanu zadania oczekującego na pierwszą treść. */
+/** To szczegół stanu zadania oczekującego na pierwszą treść. */
 const AWAITING_PROMPT = "send a prompt to start";
 
-/** Przyrostek szczegółu oznaczający ponowne uruchamianie procesu roboczego. */
+/** To przyrostek szczegółu oznaczający ponowne uruchamianie procesu roboczego. */
 const RESPAWNING_SUFFIX = "; respawning";
 
 /** Szczegół stanu zadania zakończonego w czasie, gdy usługa pracy w tle była wyłączona. */
 const ENDED_WHILE_OFF = "ended while the background service was off";
 
-/** Rodzaj pracy w toku oznaczający harmonogram sesji. */
+/** To rodzaj pracy w toku oznaczający harmonogram sesji. */
 const SESSION_CRON = "session_cron";
 
-/** Opis wybudzenia zadania: chwila, przyczyna, liczba odpaleń oraz znacznik podtrzymania. */
+/** To opis wybudzenia zadania: chwila, przyczyna, liczba odpaleń oraz znacznik podtrzymania. */
 interface Wake {
   at?: number;
   reason?: string;
@@ -50,7 +50,7 @@ interface Wake {
   keepalive?: true;
 }
 
-/** Opis pracy w toku: liczba zadań, kolejka, rodzaje, liczba monitorów do oczyszczenia oraz wybudzenie. */
+/** To opis pracy w toku: liczba zadań, kolejka, rodzaje, liczba monitorów do oczyszczenia oraz wybudzenie. */
 interface InFlight {
   tasks: number;
   queued: number;
@@ -59,7 +59,7 @@ interface InFlight {
   wake?: Wake;
 }
 
-/** Identyfikacja procesu podtrzymującego zadanie: identyfikator procesu oraz opcjonalny czas startu. */
+/** To identyfikacja procesu podtrzymującego zadanie: identyfikator procesu oraz opcjonalny czas startu. */
 interface KeptBy {
   pid: number;
   procStart?: string;
@@ -99,7 +99,7 @@ interface JobState {
   deadEpochReapedAt?: string;
 }
 
-/** Progi czasowe zadania: okres łaski procesu osieroconego oraz wiek martwej epoki, wyrażone w milisekundach. */
+/** To progi czasowe zadania: okres łaski procesu osieroconego oraz wiek martwej epoki, wyrażone w milisekundach. */
 interface JobThresholds {
   orphanGraceMs: number;
   deadEpochMs: number;
@@ -262,7 +262,7 @@ function normalizeForWrite(job: JobState): JobState {
   return next.lastTerminalAt !== undefined ? withoutKeys(next, ["lastTerminalAt"]) : next;
 }
 
-/** Zestaw wejściowy utworzenia stanu zadania obejmujący sesję, katalog, szablon, intencję oraz pola opcjonalne. */
+/** To zestaw wejściowy utworzenia stanu zadania obejmujący sesję, katalog, szablon, intencję oraz pola opcjonalne. */
 interface NewJobInput {
   sessionId: string;
   cwd: string;
@@ -308,12 +308,12 @@ function initialJobState(input: NewJobInput, nowIso: string): JobState {
   };
 }
 
-/** Opcje rozliczenia zadania: sposób wznawiania. */
+/** To opcje rozliczenia zadania: sposób wznawiania. */
 interface SettleOptions {
   resumable?: Resumable;
 }
 
-/** Wynik rozliczenia zadania: brak zmiany albo rozliczenie ze zaktualizowanym stanem. */
+/** To wynik rozliczenia zadania: brak zmiany albo rozliczenie ze zaktualizowanym stanem. */
 type SettleResult = { kind: "none" } | { kind: "settled" | "dead-epoch"; job: JobState };
 
 /**

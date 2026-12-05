@@ -38,7 +38,7 @@ import { argumentsOf, settingsOf } from "./settings.ts";
 import type { LocalContext } from "./stack.ts";
 
 /**
- * Ustawienia stosu Linux puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_LINUX_<NAZWA>`. Stos uruchamia
+ * To ustawienia stosu Linux puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_LINUX_<NAZWA>`. Stos uruchamia
  * maszynę z akceleracją sprzętową w kontenerze na warstwie różnicowej sesji nad wzorcem systemu bazowego;
  * każde pole deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
  */
@@ -87,7 +87,7 @@ const LINUX = {
   TEMPLATE_POLL_S: 5,
 } as const;
 
-/** Komplet ustawień stosu Linux puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
+/** To komplet ustawień stosu Linux puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
 type LinuxSettings = Branch<typeof LINUX>;
 
 const TEMPLATE_DIRECTORY = "template";

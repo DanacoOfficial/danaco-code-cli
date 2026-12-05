@@ -13,12 +13,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { ToolError } from "../../core/index.ts";
 import type { EnvSource, JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
 
-/** Obszar programu w katalogu sesji: `$DANACO_SESSION/native/session`. */
+/** To obszar programu w katalogu sesji: `$DANACO_SESSION/native/session`. */
 const AREA = "session";
-/** Przedrostek zmiennych środowiska konfigurujących programy sesji. */
+/** To przedrostek zmiennych środowiska konfigurujących programy sesji. */
 const ENV_PREFIX = "DANACO_CODE_CLI_TOOLS_SESSION_";
 
-/** Właściwość schematu: format wyniku, tekstowy albo JSON. */
+/** To właściwość schematu: format wyniku, tekstowy albo JSON. */
 const FORMAT_PROPERTY: JsonSchemaProperty = {
   type: "string",
   enum: ["text", "json"],
@@ -126,13 +126,13 @@ function settingObject(env: EnvSource, name: string, problems: string[]): Record
   return null;
 }
 
-/** Kwota w USD: cztery miejsca poniżej jednego dolara, dwa powyżej. */
+/** To kwota w USD: cztery miejsca poniżej jednego dolara, dwa powyżej. */
 function usd(value: number): string {
   const absolute = Math.abs(value);
   return (value < 0 ? "-$" : "$") + (absolute >= 1 || absolute === 0 ? absolute.toFixed(2) : absolute.toFixed(4));
 }
 
-/** Liczba w zapisie skróconym: 950, 12.3k, 4.5M. */
+/** To liczba w zapisie skróconym: 950, 12.3k, 4.5M. */
 function compact(value: number): string {
   const absolute = Math.abs(value);
   if (absolute >= 1_000_000) return (value / 1_000_000).toFixed(1) + "M";

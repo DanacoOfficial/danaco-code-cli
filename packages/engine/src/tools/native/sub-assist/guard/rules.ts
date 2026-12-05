@@ -13,20 +13,20 @@ import { posix } from "node:path";
 import type { MainEvent } from "./events.ts";
 import type { Agreement, Matcher } from "./ledger.ts";
 
-/** Naruszenie reguły deterministycznej stwierdzone na jednym zdarzeniu. */
+/** To naruszenie reguły deterministycznej stwierdzone na jednym zdarzeniu. */
 interface Violation {
   agreement: Agreement;
   event: MainEvent;
   reason: string;
 }
 
-/** Pamięć reguł między zdarzeniami: wykonane kroki wymagane i zgłoszone już naruszenia. */
+/** To pamięć reguł między zdarzeniami: wykonane kroki wymagane i zgłoszone już naruszenia. */
 interface RuleMemory {
   done: Set<string>;
   reported: Set<string>;
 }
 
-/** Limit tekstu wywołania porównywanego ze wzorcem. */
+/** To limit tekstu wywołania porównywanego ze wzorcem. */
 const MATCH_CHARS = 20_000;
 /** Domyślny limit pamięci zgłoszonych naruszeń; najstarsze wpisy są usuwane. */
 const REPORTED_KEEP = 2000;
@@ -39,7 +39,7 @@ function escapeRegex(text: string): string {
   return text.replace(/[.+^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Ścieżka bez odcinków `.` i `..`. */
+/** To ścieżka bez odcinków `.` i `..`. */
 function cleanPath(path: string): string {
   const clean = posix.normalize(path.replace(/\\/g, "/"));
   return clean.length > 1 && clean.endsWith("/") ? clean.slice(0, -1) : clean;

@@ -13,10 +13,10 @@ import type { AskAnswer, AskHandler, AskQuestion, AskReply } from "../tools/inte
 import type { AllowedPrompt, PlanController, PlanTransition } from "../tools/plan/index.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
 
-/** Funkcja zadająca pytanie w terminalu i zwracająca odpowiedź Operatora. */
+/** To funkcja zadająca pytanie w terminalu i zwracająca odpowiedź Operatora. */
 type Prompt = (question: string) => Promise<string>;
 
-/** Odpowiedzi według treści pytania albo odmowa (`undefined`). */
+/** To odpowiedzi według treści pytania albo odmowa (`undefined`). */
 type ClientAnswers = (questions: readonly AskQuestion[]) => Promise<Record<string, string> | undefined>;
 
 /** Składa treść pytania wraz z ponumerowanymi wariantami oraz instrukcją udzielenia odpowiedzi. */
@@ -46,7 +46,7 @@ function terminalAsk(prompt: Prompt): AskHandler {
   };
 }
 
-/** Odpowiedzi w postaci pierwowzoru: etykiety rozdzielone przecinkiem. */
+/** To odpowiedzi w postaci pierwowzoru: etykiety rozdzielone przecinkiem. */
 function clientAsk(answer: ClientAnswers): AskHandler {
   return async (questions): Promise<AskReply> => {
     const answered = await answer(questions);

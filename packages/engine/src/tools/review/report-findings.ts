@@ -29,30 +29,30 @@ import type { TableCell, ViewNode } from "../../view/index.ts";
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 
-/** Nazwa narzędzia (PascalCase, parytet z referencją). */
+/** To nazwa narzędzia (PascalCase, parytet z referencją). */
 const REPORT_FINDINGS = "ReportFindings";
 
 /** Poziom wysiłku, na którym przebiegł przegląd. */
 type ReviewLevel = "low" | "medium" | "high" | "xhigh" | "max";
 
 /**
- * Dopuszczalne poziomy przeglądu w kolejności rosnącej.
+ * To dopuszczalne poziomy przeglądu w kolejności rosnącej.
  */
 const REVIEW_LEVELS: readonly ReviewLevel[] = ["low", "medium", "high", "xhigh", "max"];
 
-/** Werdykt pojedynczego ustalenia po weryfikacji. */
+/** To werdykt pojedynczego ustalenia po weryfikacji. */
 type Verdict = "CONFIRMED" | "PLAUSIBLE";
 
 /**
- * Dopuszczalne werdykty ustalenia.
+ * To dopuszczalne werdykty ustalenia.
  */
 const VERDICTS: readonly Verdict[] = ["CONFIRMED", "PLAUSIBLE"];
 
-/** Skutek po zastosowaniu poprawki (tylko przy ponownym zgłoszeniu). */
+/** To skutek po zastosowaniu poprawki (tylko przy ponownym zgłoszeniu). */
 type Outcome = "fixed" | "skipped" | "no_change_needed";
 
 /**
- * Dopuszczalne skutki zastosowania poprawki.
+ * To dopuszczalne skutki zastosowania poprawki.
  */
 const OUTCOMES: readonly Outcome[] = ["fixed", "skipped", "no_change_needed"];
 
@@ -68,13 +68,13 @@ interface Finding {
   readonly outcome?: Outcome;
 }
 
-/** Raport przeglądu przekazywany hostowi: poziom wysiłku i ustalenia uszeregowane przez model. */
+/** To raport przeglądu przekazywany hostowi: poziom wysiłku i ustalenia uszeregowane przez model. */
 interface ReviewReport {
   readonly level?: ReviewLevel;
   readonly findings: readonly Finding[];
 }
 
-/** Port hosta: odbiera werdykt przeglądu do renderu w interfejsie. Domyślnie bez skutku. */
+/** Port hosta: odbiera werdykt przeglądu do renderu w interfejsie. Domyślnie port nie wykonuje żadnej czynności. */
 type FindingsSink = (report: ReviewReport) => void;
 
 /** Zależności narzędzia; `sink` wstrzykuje integrator, aby zasilić interfejs hosta. */
@@ -82,12 +82,12 @@ interface ReportFindingsDeps {
   sink?: FindingsSink;
 }
 
-/** Ograniczenia liczby ustaleń i długości etykiet zgodne z referencją. */
+/** To ograniczenia liczby ustaleń i długości etykiet zgodne z referencją. */
 const MAX_FINDINGS = 32;
 const SHORT_SUMMARY_MAX = 60;
 const CATEGORY_MAX = 40;
 
-/** Opis narzędzia dla modelu w układzie przyjętym dla narzędzi (instrukcje, zakaz, przykład). */
+/** To opis narzędzia dla modelu w układzie przyjętym dla narzędzi (instrukcje, zakaz, przykład). */
 const REPORT_FINDINGS_DESCRIPTION = `Zgłasza wynik przeglądu kodu jako listę ustaleń do renderu w interfejsie hosta.
 
 # Instrukcje
@@ -101,7 +101,7 @@ NIE należy zgłaszać ustaleń niezweryfikowanych ani jednocześnie wypisywać 
 
 Przykład: findings [{ file „src/a.ts”, line 42, summary „Brak sprawdzenia null przed użyciem”, failure_scenario „wejście {x:null} → wyjątek” }].`;
 
-/** Schemat pojedynczego ustalenia zgodny z referencją. */
+/** To schemat pojedynczego ustalenia zgodny z referencją. */
 const FINDING_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
@@ -118,7 +118,7 @@ const FINDING_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Schemat wejścia narzędzia. */
+/** To schemat wejścia narzędzia. */
 const REPORT_FINDINGS_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
@@ -129,7 +129,7 @@ const REPORT_FINDINGS_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Przycięty napis z pola albo pusty napis dla braku wartości. */
+/** To przycięty napis z pola albo pusty napis dla braku wartości. */
 function textOf(value: unknown): string {
   return value === undefined || value === null ? "" : String(value).trim();
 }
@@ -171,7 +171,7 @@ function parseReport(input: Record<string, unknown>): ReviewReport {
   return typeof level === "string" ? { level: level as ReviewLevel, findings } : { findings };
 }
 
-/** Lokalizacja ustalenia: ścieżka pliku i wiersz, gdy podany. */
+/** To lokalizacja ustalenia: ścieżka pliku i wiersz, gdy podany. */
 function locationOf(finding: Finding): string {
   return finding.line !== undefined ? finding.file + ":" + finding.line : finding.file;
 }
@@ -197,7 +197,7 @@ function findingsView(report: ReviewReport): ViewNode {
   return { ...panel(title), children: [table(columns, rows)] };
 }
 
-/** Tekst zapasowy dla modelu: liczba ustaleń i ich lokalizacje. */
+/** To tekst zapasowy dla modelu: liczba ustaleń i ich lokalizacje. */
 function findingsText(report: ReviewReport): string {
   if (report.findings.length === 0) return "ReportFindings: 0 findings.";
   const head = "ReportFindings: " + report.findings.length + " finding(s)" + (report.level !== undefined ? " at level " + report.level : "") + ".";
@@ -226,7 +226,7 @@ function createReportFindingsTool(deps: ReportFindingsDeps = {}): ToolDefinition
   };
 }
 
-/** Narzędzia podsystemu przeglądu w kolejności rejestracji. */
+/** To narzędzia podsystemu przeglądu w kolejności rejestracji. */
 const REVIEW_TOOLS: readonly ToolDefinition[] = [createReportFindingsTool()];
 
 export { REPORT_FINDINGS, REPORT_FINDINGS_DESCRIPTION, REPORT_FINDINGS_SCHEMA, REVIEW_LEVELS, VERDICTS, OUTCOMES, createReportFindingsTool, REVIEW_TOOLS, parseReport };

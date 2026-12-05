@@ -15,7 +15,7 @@ import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { PluginFs } from "./manifest.ts";
 import { MANIFEST_DIR_NAMES } from "./manifest.ts";
 
-/** Wpis katalogu marketplace: nazwa pluginu i jego źródło. */
+/** To wpis katalogu marketplace: nazwa pluginu i jego źródło. */
 interface MarketplaceEntry {
   name: string;
   source: string;
@@ -23,14 +23,14 @@ interface MarketplaceEntry {
   description?: string;
 }
 
-/** Konto opiekujące się marketplace. */
+/** To konto opiekujące się marketplace. */
 interface MarketplaceOwner {
   name?: string;
   email?: string;
   url?: string;
 }
 
-/** Indeks marketplace: nazwa, opcjonalny opiekun, metadane i lista wpisów. */
+/** To indeks marketplace: nazwa, opcjonalny opiekun, metadane i lista wpisów. */
 interface Marketplace {
   name: string;
   owner?: MarketplaceOwner;
@@ -38,10 +38,10 @@ interface Marketplace {
   plugins: MarketplaceEntry[];
 }
 
-/** Kod błędu marketplace: brak pliku, błąd parsowania JSON albo niepoprawna struktura. */
+/** To kod błędu marketplace: brak pliku, błąd parsowania JSON albo niepoprawna struktura. */
 type MarketplaceErrorCode = "not_found" | "parse" | "invalid";
 
-/** Błąd odczytu marketplace niesiony jako wynik. */
+/** To błąd odczytu marketplace niesiony jako wynik. */
 interface MarketplaceError {
   code: MarketplaceErrorCode;
   message: string;
@@ -54,7 +54,7 @@ interface ResolvedEntry {
 }
 
 /**
- * Nazwa pliku katalogu marketplace.
+ * To nazwa pliku katalogu marketplace.
  */
 const MARKETPLACE_FILE = "marketplace.json";
 
@@ -158,7 +158,7 @@ function parsePluginRef(ref: string): { name: string; marketplace?: string } {
   return { name: ref.slice(0, at), marketplace: ref.slice(at + 1) };
 }
 
-/** Rejestr znanych marketplace z obsługą blokad i wyszukiwaniem wpisów. */
+/** To rejestr znanych marketplace z obsługą blokad i wyszukiwaniem wpisów. */
 class MarketplaceRegistry {
   #sources: { id: string; marketplace: Marketplace }[] = [];
   #blocked: Set<string>;

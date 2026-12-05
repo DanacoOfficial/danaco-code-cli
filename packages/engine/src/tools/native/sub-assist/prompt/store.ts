@@ -22,7 +22,7 @@ interface Version {
   number: number;
   content: string;
   author: Author;
-  /** Poprawki wątpliwe oznaczone przez asystenta do potwierdzenia. */
+  /** To poprawki wątpliwe oznaczone przez asystenta do potwierdzenia. */
   confirmations: string[];
   created_at: number;
   path: string;
@@ -40,7 +40,7 @@ interface Dispatch {
 interface Proposal {
   id: string;
   state: ProposalState;
-  /** Dosłowna treść zgłoszona przez Operatora. */
+  /** To dosłowna treść zgłoszona przez Operatora. */
   source: string;
   versions: Version[];
   created_at: number;
@@ -48,7 +48,7 @@ interface Proposal {
   error: string | null;
   dispatch: Dispatch | null;
   reject_reason: string | null;
-  /** PID procesu prowadzącego bieżącą turę redakcji. */
+  /** To PID procesu prowadzącego bieżącą turę redakcji. */
   host?: number;
 }
 

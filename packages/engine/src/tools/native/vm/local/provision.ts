@@ -31,11 +31,11 @@ import type { HostCapabilitiesReport } from "../../../../core/host-capabilities.
 import type { ToolContext } from "../../core/index.ts";
 import type { Acceleration } from "./acceleration.ts";
 
-/** Identyfikator kroku planu: instalacja środowiska kontenerów, akceleracja sprzętowa albo zasilenie katalogu wzorców. */
+/** To identyfikator kroku planu: instalacja środowiska kontenerów, akceleracja sprzętowa albo zasilenie katalogu wzorców. */
 type ProvisionStepId = "container-runtime" | "acceleration" | "catalog";
 
 /**
- * Krok planu przygotowania hosta. Pole `description` opisuje krok dla Operatora, pole `command` zawiera polecenie
+ * To krok planu przygotowania hosta. Pole `description` opisuje krok dla Operatora, pole `command` zawiera polecenie
  * instalacji albo wartość pustą, gdy krok wymaga działania ręcznego lub synchronizacji, a pole `privileged`
  * informuje, że polecenie wymaga uprawnień administratora.
  */
@@ -52,7 +52,7 @@ interface ProvisionPlan {
 }
 
 /**
- * Dane planowania. Pole `report` zawiera raport zdolności hosta, pole `acceleration` wybraną akcelerację albo
+ * To dane planowania. Pole `report` zawiera raport zdolności hosta, pole `acceleration` wybraną akcelerację albo
  * wartość pustą, gdy stos nie korzysta z akceleracji sprzętowej, pole `platform` system hosta, pole
  * `catalogPresent` obecność katalogu wzorców na hoście, a pole `catalogTransports` liczbę dostępnych transportów
  * synchronizacji katalogu.
@@ -65,13 +65,13 @@ interface ProvisionInput {
   catalogTransports: number;
 }
 
-/** Wynik wykonania kroku: wykonany, zakończony błędem, odrzucony przez zgodę albo wymagający działania ręcznego. */
+/** To wynik wykonania kroku: wykonany, zakończony błędem, odrzucony przez zgodę albo wymagający działania ręcznego. */
 interface ProvisionOutcome {
   id: ProvisionStepId;
   status: "done" | "failed" | "denied" | "manual";
 }
 
-/** Odwzorowanie nazwy menedżera pakietów na polecenie instalacji oraz pakiet środowiska kontenerów. */
+/** To odwzorowanie nazwy menedżera pakietów na polecenie instalacji oraz pakiet środowiska kontenerów. */
 const INSTALLERS: Readonly<Record<string, { prefix: readonly string[]; container: string; privileged: boolean }>> = {
   "apt-get": { prefix: ["apt-get", "install", "-y"], container: "docker.io", privileged: true },
   dnf: { prefix: ["dnf", "install", "-y"], container: "podman", privileged: true },

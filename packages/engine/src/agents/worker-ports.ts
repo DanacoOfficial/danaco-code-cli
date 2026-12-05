@@ -15,19 +15,19 @@ import type { JobState } from "./job-state.ts";
 import type { Dispatch } from "./daemon-protocol.ts";
 import type { InteractiveMark } from "./roster.ts";
 
-/** Zasób udostępniający operację zwolnienia. */
+/** To zasób udostępniający operację zwolnienia. */
 interface Disposable {
   dispose(): void;
 }
 
-/** Opis zakończenia terminala: kod wyjścia, opcjonalny sygnał oraz opcjonalne wyjście błędu hosta. */
+/** To opis zakończenia terminala: kod wyjścia, opcjonalny sygnał oraz opcjonalne wyjście błędu hosta. */
 interface TerminalExit {
   exitCode: number | null;
   signal?: string;
   hostStderr?: string;
 }
 
-/** Port pseudoterminala: identyfikator procesu, zapis, zmiana rozmiaru, sygnał, zwolnienie oraz nasłuch danych i zakończenia. */
+/** To port pseudoterminala: identyfikator procesu, zapis, zmiana rozmiaru, sygnał, zwolnienie oraz nasłuch danych i zakończenia. */
 interface TerminalPort {
   pid: number;
   write(data: string): void;
@@ -38,7 +38,7 @@ interface TerminalPort {
   onExit(listener: (exit: TerminalExit) => void): Disposable;
 }
 
-/** Opcje utworzenia pseudoterminala: rozmiar, katalog roboczy, środowisko, gniazdo oraz dane uwierzytelniające. */
+/** To opcje utworzenia pseudoterminala: rozmiar, katalog roboczy, środowisko, gniazdo oraz dane uwierzytelniające. */
 interface TerminalOptions {
   cols: number;
   rows: number;
@@ -49,10 +49,10 @@ interface TerminalOptions {
   ptyAuth: string;
 }
 
-/** Funkcja tworząca nowy pseudoterminal dla polecenia z argumentami i opcjami. */
+/** To funkcja tworząca nowy pseudoterminal dla polecenia z argumentami i opcjami. */
 type SpawnTerminal = (command: string, args: string[], options: TerminalOptions) => TerminalPort;
 
-/** Opcje dołączenia do istniejącego pseudoterminala: identyfikator zadania, czas startu, dane uwierzytelniające oraz obsługa żądania uwierzytelnienia. */
+/** To opcje dołączenia do istniejącego pseudoterminala: identyfikator zadania, czas startu, dane uwierzytelniające oraz obsługa żądania uwierzytelnienia. */
 interface AttachOptions {
   short: string;
   procStart?: string;
@@ -60,10 +60,10 @@ interface AttachOptions {
   onAuthRequired?: () => void;
 }
 
-/** Funkcja dołączająca do istniejącego pseudoterminala wskazanego gniazdem i identyfikatorem procesu. */
+/** To funkcja dołączająca do istniejącego pseudoterminala wskazanego gniazdem i identyfikatorem procesu. */
 type AttachTerminal = (ptySock: string, pid: number, options: AttachOptions) => TerminalPort;
 
-/** Komunikat kanału spotkaniowego od procesu roboczego do nadzorcy. */
+/** To komunikat kanału spotkaniowego od procesu roboczego do nadzorcy. */
 type RendezvousMessage =
   | { type: "heartbeat" | "auth-rejected" | "reply-rejected" | "repaint-done" }
   | { type: "done"; outcome: string }
@@ -71,26 +71,26 @@ type RendezvousMessage =
   | { type: "detach-request"; msg: string; broadcast?: boolean }
   | { type: "interactive-mark"; mark: InteractiveMark | undefined };
 
-/** Polecenie kanału spotkaniowego od nadzorcy do procesu roboczego. */
+/** To polecenie kanału spotkaniowego od nadzorcy do procesu roboczego. */
 type RendezvousCommand =
   | { type: "shutdown" | "repaint" }
   | { type: "reply"; text: string; nextTurn?: boolean }
   | { type: "attacher-caps"; caps: unknown };
 
-/** Port kanału spotkaniowego udostępniający wysyłkę polecenia oraz zamknięcie kanału. */
+/** To port kanału spotkaniowego udostępniający wysyłkę polecenia oraz zamknięcie kanału. */
 interface RendezvousPort {
   send(command: RendezvousCommand): boolean;
   close(): void;
 }
 
-/** Zestaw obsług kanału spotkaniowego: komunikat, rozłączenie oraz nawiązanie połączenia. */
+/** To zestaw obsług kanału spotkaniowego: komunikat, rozłączenie oraz nawiązanie połączenia. */
 interface RendezvousHandlers {
   onMessage(message: RendezvousMessage): void;
   onDisconnect(): void;
   onConnect(): void;
 }
 
-/** Funkcja nawiązująca połączenie kanału spotkaniowego z zestawem obsług oraz danymi uwierzytelniającymi. */
+/** To funkcja nawiązująca połączenie kanału spotkaniowego z zestawem obsług oraz danymi uwierzytelniającymi. */
 type ConnectRendezvous = (
   sockPath: string,
   handlers: RendezvousHandlers,
@@ -100,7 +100,7 @@ type ConnectRendezvous = (
 /** Wynik sondy procesu: proces żywy, zakończony albo o nieustalonym stanie. */
 type ProcessProbe = "alive" | "gone" | "unknown";
 
-/** Port procesu: sonda stanu, czas startu, wysyłka sygnału do procesu i grupy oraz wykrycie procesu zombie. */
+/** To port procesu: sonda stanu, czas startu, wysyłka sygnału do procesu i grupy oraz wykrycie procesu zombie. */
 interface ProcessPort {
   probe(pid: number): ProcessProbe;
   startTime(pid: number): Promise<string | undefined>;
@@ -150,7 +150,7 @@ function sendSignal(target: number, signal: string): boolean {
   }
 }
 
-/** Implementacja portu procesu oparta na systemie plików `/proc` oraz sygnałach procesu. */
+/** To implementacja portu procesu oparta na systemie plików `/proc` oraz sygnałach procesu. */
 const systemProcessPort: ProcessPort = {
   probe(pid) {
     try {
@@ -187,10 +187,10 @@ const systemProcessPort: ProcessPort = {
   },
 };
 
-/** Tryb obsługi katalogu zadania: utworzenie katalogu albo wymaganie jego istnienia. */
+/** To tryb obsługi katalogu zadania: utworzenie katalogu albo wymaganie jego istnienia. */
 type DirectoryMode = "create" | "mustExist";
 
-/** Magazyn stanu zadania: odczyt, zapis, zapewnienie katalogu, odczyt przyczyny i szczegółu zakończenia oraz zbiór przypiętych zadań. */
+/** To magazyn stanu zadania: odczyt, zapis, zapewnienie katalogu, odczyt przyczyny i szczegółu zakończenia oraz zbiór przypiętych zadań. */
 interface JobStore {
   read(short: string): Promise<JobState | null>;
   readStrict(short: string): Promise<JobState | null>;
@@ -202,26 +202,26 @@ interface JobStore {
   pinned(): Promise<ReadonlySet<string>>;
 }
 
-/** Polecenie uruchomienia procesu roboczego: polecenie oraz argumenty poprzedzające. */
+/** To polecenie uruchomienia procesu roboczego: polecenie oraz argumenty poprzedzające. */
 interface LaunchCommand {
   command: string;
   prefixArgs: string[];
 }
 
-/** Ścieżki procesu roboczego: katalog zadania oraz gniazda kanału spotkaniowego i pseudoterminala. */
+/** To ścieżki procesu roboczego: katalog zadania oraz gniazda kanału spotkaniowego i pseudoterminala. */
 interface WorkerPaths {
   jobDirectory: string;
   rendezvousSock: string;
   ptySock: string;
 }
 
-/** Dane uwierzytelniające gniazd: klucz kanału spotkaniowego oraz klucz pseudoterminala. */
+/** To dane uwierzytelniające gniazd: klucz kanału spotkaniowego oraz klucz pseudoterminala. */
 interface SocketAuth {
   rvAuth: string;
   ptyAuth: string;
 }
 
-/** Zestaw wejściowy budowy środowiska procesu roboczego, obejmujący wysyłkę, ścieżki, uwierzytelnienie oraz znaczniki stanu. */
+/** To zestaw wejściowy budowy środowiska procesu roboczego, obejmujący wysyłkę, ścieżki, uwierzytelnienie oraz znaczniki stanu. */
 interface EnvironmentInput {
   dispatch: Dispatch;
   paths: WorkerPaths;
@@ -233,15 +233,15 @@ interface EnvironmentInput {
   settledRow: boolean;
 }
 
-/** Wynik wyszukania transkryptu: znacznik obecności wiadomości, ścieżka oraz opcjonalny identyfikator procesu trzymającego blokadę katalogu sesji. */
+/** To wynik wyszukania transkryptu: znacznik obecności wiadomości, ścieżka oraz opcjonalny identyfikator procesu trzymającego blokadę katalogu sesji. */
 interface TranscriptLookup {
   hasMessages: boolean;
   path: string;
-  /** Identyfikator żywego procesu trzymającego blokadę `session.lock` katalogu sesji. */
+  /** To identyfikator żywego procesu trzymającego blokadę `session.lock` katalogu sesji. */
   holderPid?: number;
 }
 
-/** Port uruchomienia procesu roboczego: ścieżki, wrapper, polecenie, środowisko, wyszukanie transkryptu oraz kontrole otoczenia. */
+/** To port uruchomienia procesu roboczego: ścieżki, wrapper, polecenie, środowisko, wyszukanie transkryptu oraz kontrole otoczenia. */
 interface LaunchPort {
   paths(short: string): WorkerPaths;
   wrapper(): string | undefined;
@@ -257,13 +257,13 @@ interface LaunchPort {
   secretNames(): readonly string[];
 }
 
-/** Port gniazda: sprawdzenie żywotności gniazda oraz jego zakończenie. */
+/** To port gniazda: sprawdzenie żywotności gniazda oraz jego zakończenie. */
 interface SocketPort {
   alive(sock: string): Promise<boolean>;
   kill(sock: string): Promise<boolean>;
 }
 
-/** Port stanów utrzymywanych: dostęp do bramy, logowania, zarządzania przez host, środowiska ponownego dołączenia oraz oczekiwania powloki. */
+/** To port stanów utrzymywanych: dostęp do bramy, logowania, zarządzania przez host, środowiska ponownego dołączenia oraz oczekiwania powloki. */
 interface HoldsPort {
   gateway(dispatch: Dispatch): boolean;
   signIn(dispatch: Dispatch, short: string): boolean;
@@ -272,7 +272,7 @@ interface HoldsPort {
   replWaiting(replPid: number, short: string): Promise<boolean>;
 }
 
-/** Proces terminala: identyfikator procesu, obietnica zakończenia, kod sygnału, zakończenie oraz opcjonalny terminal. */
+/** To proces terminala: identyfikator procesu, obietnica zakończenia, kod sygnału, zakończenie oraz opcjonalny terminal. */
 interface TerminalProcess {
   pid: number;
   exited: Promise<number>;

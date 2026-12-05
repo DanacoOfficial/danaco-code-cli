@@ -13,7 +13,7 @@ import { runLoop } from "./loops.ts";
 import type { LoopState } from "./stop-conditions.ts";
 import type { AgentNode, NodeId, Workflow, WorkflowNode } from "./types.ts";
 
-/** Wynik węzła: identyfikator węzła oraz zwrócona przez niego wartość. */
+/** To wynik węzła: identyfikator węzła oraz zwrócona przez niego wartość. */
 interface NodeResult {
   nodeId: NodeId;
   value: unknown;
@@ -24,12 +24,12 @@ interface ExecutorPort {
   runAgent(node: AgentNode): Promise<unknown>;
 }
 
-/** Zależności orkiestratora: port wykonawcy węzłów agenta. */
+/** To zależności orkiestratora: port wykonawcy węzłów agenta. */
 interface OrchestratorDeps {
   executor: ExecutorPort;
 }
 
-/** Orkiestrator wykonujący drzewo workflow przez zejście po węzłach i zebranie wyników liści. */
+/** To orkiestrator wykonujący drzewo workflow przez zejście po węzłach i zebranie wyników liści. */
 class Orchestrator {
   private readonly executor: ExecutorPort;
   constructor(deps: OrchestratorDeps) {

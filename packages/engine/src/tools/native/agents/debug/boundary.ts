@@ -31,7 +31,7 @@ function checkText(value: unknown, label: string): string {
   return value;
 }
 
-/** Najgłębszy istniejący przodek ścieżki po rozwiązaniu dowiązań, z dołączoną resztą nieistniejącą. */
+/** To najgłębszy istniejący przodek ścieżki po rozwiązaniu dowiązań, z dołączoną resztą nieistniejącą. */
 function realTarget(path: string): string {
   let existing = path;
   const rest: string[] = [];
@@ -49,7 +49,7 @@ function realTarget(path: string): string {
  * poza nie żadną drogą.
  */
 class Boundary {
-  /** Katalog główny repozytorium po rozwiązaniu dowiązań. */
+  /** To katalog główny repozytorium po rozwiązaniu dowiązań. */
   readonly root: string;
 
   constructor(root: string) {
@@ -83,7 +83,7 @@ class Boundary {
     return real;
   }
 
-  /** Ścieżka względna repozytorium z ukośnikami. */
+  /** To ścieżka względna repozytorium z ukośnikami. */
   relative(path: string): string {
     return relative(this.root, path).split(sep).join("/");
   }

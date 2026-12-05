@@ -17,7 +17,7 @@ import type { CryptoConfig, SignatureAlgorithm, VerifyPolicy } from "./settings.
 import type { TrustStore } from "./trust-store.ts";
 
 /**
- * Żądanie weryfikacji podpisu: schemat podpisu, dane, podpis, konfiguracja, magazyn
+ * To żądanie weryfikacji podpisu: schemat podpisu, dane, podpis, konfiguracja, magazyn
  * zaufania oraz opcjonalne wskazówki (identyfikator klucza, tożsamość, przestrzeń nazw)
  * i wstrzykiwany wykonawca poleceń dla weryfikatorów zewnętrznych.
  */
@@ -34,7 +34,7 @@ interface VerifyRequest {
 }
 
 /**
- * Wynik weryfikacji podpisu o stałym kształcie: poprawność podpisu, zaufanie do klucza,
+ * To wynik weryfikacji podpisu o stałym kształcie: poprawność podpisu, zaufanie do klucza,
  * identyfikator klucza, zastosowany schemat podpisu oraz czytelny powód rozstrzygnięcia.
  */
 interface VerifyResult {
@@ -50,8 +50,7 @@ interface VerifyResult {
  * zaufania według identyfikatora albo schematu podpisu i sprawdzając podpis kolejno.
  *
  * @param request Żądanie weryfikacji dotyczące schematu Ed25519.
- * @returns Wynik weryfikacji; brak zaufanego klucza oraz niepoprawny podpis dają
- *   rozstrzygnięcie negatywne z odpowiednim powodem.
+ * @returns Wynik weryfikacji; brak zaufanego klucza oraz niepoprawny podpis dają rozstrzygnięcie negatywne z odpowiednim powodem.
  */
 function verifyEd25519Dispatch(request: VerifyRequest): VerifyResult {
   const candidates = request.keyId !== undefined
@@ -70,8 +69,7 @@ function verifyEd25519Dispatch(request: VerifyRequest): VerifyResult {
  * adaptera narzędzia gpg i sprowadzając jego wynik do stałego kształtu wyniku weryfikacji.
  *
  * @param request Żądanie weryfikacji dotyczące schematu OpenPGP.
- * @returns Obietnica rozwiązywana wynikiem weryfikacji; niedostępność narzędzia daje
- *   rozstrzygnięcie negatywne z odpowiednim powodem.
+ * @returns Obietnica rozwiązywana wynikiem weryfikacji; niedostępność narzędzia daje rozstrzygnięcie negatywne z odpowiednim powodem.
  */
 async function verifyOpenpgpDispatch(request: VerifyRequest): Promise<VerifyResult> {
   const publicKeys = request.trustStore.byAlgorithm("openpgp").map((key) => key.material);
@@ -86,8 +84,7 @@ async function verifyOpenpgpDispatch(request: VerifyRequest): Promise<VerifyResu
  * magazynu zaufania. Schemat SSH wymaga danych i podpisu w postaci tekstowej.
  *
  * @param request Żądanie weryfikacji dotyczące schematu SSH.
- * @returns Obietnica rozwiązywana wynikiem weryfikacji; dane nietekstowe oraz
- *   niedostępność narzędzia dają rozstrzygnięcie negatywne z odpowiednim powodem.
+ * @returns Obietnica rozwiązywana wynikiem weryfikacji; dane nietekstowe oraz niedostępność narzędzia dają rozstrzygnięcie negatywne z odpowiednim powodem.
  */
 async function verifySshDispatch(request: VerifyRequest): Promise<VerifyResult> {
   const identity = request.identity ?? "";
@@ -110,8 +107,7 @@ async function verifySshDispatch(request: VerifyRequest): Promise<VerifyResult> 
  * konfiguracji, a następnie kieruje żądanie do właściwego weryfikatora schematu.
  *
  * @param request Żądanie weryfikacji wraz ze schematem podpisu i konfiguracją.
- * @returns Obietnica rozwiązywana wynikiem weryfikacji; schemat wyłączony w konfiguracji
- *   daje rozstrzygnięcie negatywne z odpowiednim powodem.
+ * @returns Obietnica rozwiązywana wynikiem weryfikacji; schemat wyłączony w konfiguracji daje rozstrzygnięcie negatywne z odpowiednim powodem.
  */
 async function verifySignature(request: VerifyRequest): Promise<VerifyResult> {
   if (!request.config.algorithms.includes(request.algorithm)) return { valid: false, trusted: false, keyId: request.keyId, algorithm: request.algorithm, reason: "algorytm wyłączony w konfiguracji" };
@@ -127,8 +123,7 @@ async function verifySignature(request: VerifyRequest): Promise<VerifyResult> {
  *
  * @param policy Obowiązująca polityka weryfikacji.
  * @param result Wynik weryfikacji podpisu.
- * @returns Struktura wskazująca, czy wynik jest akceptowany, blokowany oraz czy należy
- *   zgłosić ostrzeżenie.
+ * @returns Struktura wskazująca, czy wynik jest akceptowany, blokowany oraz czy należy zgłosić ostrzeżenie.
  */
 function policyOutcome(policy: VerifyPolicy, result: VerifyResult): { accepted: boolean; blocked: boolean; warn: boolean } {
   const ok = result.valid && result.trusted;

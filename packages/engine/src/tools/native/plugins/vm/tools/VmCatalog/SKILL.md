@@ -31,7 +31,7 @@ metadata:
 |---|---|
 | wykaz wszystkich pul i wybór maszyny do zadania | `VmCatalog` |
 | zajętość wszystkich pul jednym wywołaniem | `VmCatalog` z `occupancy: true` |
-| opis kilku pul naraz albo wszystkich pul grupy (np. `design-studio`) | `VmCatalog` z `pools` albo `pool` |
+| opis kilku pul naraz albo wszystkich pul grupy (na przykład `design-studio`) | `VmCatalog` z `pools` albo `pool` |
 | opis jednej, już wybranej puli | `VmLinuxInfo`, `VmWindowsInfo`, `VmAndroidInfo`, `VmDesignStudioInfo` |
 | stan jednej puli z własną sesją: gotowość, czas pracy, czas do samoczynnego zatrzymania | `VmLinuxStatus` i odpowiedniki pozostałych pul |
 | uruchomienie maszyny | `VmLinuxStart` i odpowiedniki pozostałych pul |
@@ -42,7 +42,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `pool` | string | nie | Nazwa puli (np. `linux`, `windows`, `android`) albo nazwa grupy pul (np. `design-studio`), 1–60 znaków; wynik to opis szczegółowy. Domyślnie brak: wykaz wszystkich pul. |
+| `pool` | string | nie | Nazwa puli (na przykład `linux`, `windows`, `android`) albo nazwa grupy pul (na przykład `design-studio`), 1–60 znaków; wynik to opis szczegółowy. Domyślnie brak: wykaz wszystkich pul. |
 | `pools` | array<string> | nie | Od 1 do 10 nazw pul albo grup do opisu w jednym wywołaniu; łączy się z `pool`. Domyślnie brak. |
 | `include_skill` | boolean | nie | Zapisuje pełny opis i skill maszyny w pliku sesji i oznacza skill jako odczytany; działa z `pool` albo `pools`. Wartość `false` zwraca skrót opisu zakończony wierszem `skill <nazwa>: pominięty (include_skill=false)` i nie zdejmuje wymogu odczytu skilla. Domyślnie `true`. |
 | `section` | string | nie | Fragment nagłówka sekcji skilla (bez rozróżniania wielkości liter), 1–120 znaków; wynik to treść tej sekcji zamiast opisu puli. Wymaga `pool` albo `pools`. Domyślnie brak. |

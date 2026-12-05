@@ -47,7 +47,7 @@ function repeatPlans(verdict: Verdict, assessment: Assessment, history: readonly
   return [...plans.values()];
 }
 
-/** Pozycje wpisane przez koordynatora w tej ocenie, sprzeczne z rejestrem: sprawa do decyzji Operatora. */
+/** To pozycje wpisane przez koordynatora w tej ocenie, sprzeczne z rejestrem: sprawa do decyzji Operatora. */
 function conflictPlans(assessment: Assessment, agreements: readonly Agreement[], flag: (id: string) => void = () => undefined): InterventionPlan[] {
   const added = agreements.filter((item) => item.author === "coordinator" && item.state !== "revoked" && item.created_at >= assessment.started_at);
   const plans: InterventionPlan[] = [];

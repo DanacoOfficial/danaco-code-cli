@@ -36,7 +36,7 @@ import type { LocalSettings } from "./settings.ts";
 import type { LocalContext, RuntimeOptions } from "./stack.ts";
 
 /**
- * Tożsamość maszyny puli lokalnej. Pola wskazują pulę, sesję maszyny oraz publiczny profil, który w sandboksie
+ * To tożsamość maszyny puli lokalnej. Pola wskazują pulę, sesję maszyny oraz publiczny profil, który w sandboksie
  * projektowym stanowi część nazwy.
  */
 interface Identity {
@@ -46,7 +46,7 @@ interface Identity {
 }
 
 /**
- * Opis kontenera odczytany ze środowiska kontenerów. Pola niosą nazwę, etykiety, znacznik działania oraz czas
+ * To opis kontenera odczytany ze środowiska kontenerów. Pola niosą nazwę, etykiety, znacznik działania oraz czas
  * uruchomienia.
  */
 interface ContainerRecord {
@@ -56,15 +56,15 @@ interface ContainerRecord {
   startedAt: number;
 }
 
-/** Wzorzec wierszy dziennika budowy obrazu oznaczających kolejny krok budowy w różnych środowiskach kontenerów. */
+/** To wzorzec wierszy dziennika budowy obrazu oznaczających kolejny krok budowy w różnych środowiskach kontenerów. */
 const BUILD_STEP = /^(Step \d+\/\d+|#\d+ \[|STEP \d+\/\d+)/;
 
 /** Zbiór kluczy etykiet kontenera stosowanych do rozpoznawania oraz opisu maszyn puli lokalnej. */
 type LabelKey = "form" | "environment" | "session" | "profile" | "slot" | "started" | "account" | "kind" | "state" | "root";
 
-/** Długość skrótu katalogu stanu stosowanego w nazwach, rozdzielającego konta i hosty we wspólnym środowisku kontenerów. */
+/** To długość skrótu katalogu stanu stosowanego w nazwach, rozdzielającego konta i hosty we wspólnym środowisku kontenerów. */
 const STATE_HASH_CHARS = 8;
-/** Rodzaj kontenera puli lokalnej: kontener sesji maszyny albo kontener budowy wzorca. */
+/** To rodzaj kontenera puli lokalnej: kontener sesji maszyny albo kontener budowy wzorca. */
 type ContainerKind = "session" | "template";
 
 /**

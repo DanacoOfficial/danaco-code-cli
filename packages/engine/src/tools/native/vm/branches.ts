@@ -11,18 +11,18 @@
 
 import type { EnvSource } from "../core/index.ts";
 
-/** Przedrostek gałęzi wspólnej konfiguracji pul maszyn wirtualnych. */
+/** To przedrostek gałęzi wspólnej konfiguracji pul maszyn wirtualnych. */
 const COMMON_PREFIX = "DANACO_CODE_CLI_TOOLS_VM_";
-/** Przedrostek gałęzi konfiguracji właściwej dla formy lokalnej. */
+/** To przedrostek gałęzi konfiguracji właściwej dla formy lokalnej. */
 const LOCAL_PREFIX = "DANACO_CODE_CLI_VM_LOCAL_";
-/** Przedrostek gałęzi konfiguracji właściwej dla formy chmury. */
+/** To przedrostek gałęzi konfiguracji właściwej dla formy chmury. */
 const CLOUD_PREFIX = "DANACO_CODE_CLI_VM_CLOUD_";
 
-/** Pojedyncza wartość ustawienia: liczbowa, tekstowa albo logiczna. */
+/** To pojedyncza wartość ustawienia: liczbowa, tekstowa albo logiczna. */
 type Setting = number | string | boolean;
-/** Mapa wartości domyślnych gałęzi, od nazwy ustawienia do jego wartości. */
+/** To mapa wartości domyślnych gałęzi, od nazwy ustawienia do jego wartości. */
 type SettingDefaults = Readonly<Record<string, Setting>>;
-/** Odczytana gałąź konfiguracji: dla każdej nazwy wartość tego samego rodzaju co wartość domyślna. */
+/** To odczytana gałąź konfiguracji: dla każdej nazwy wartość tego samego rodzaju co wartość domyślna. */
 type Branch<T extends SettingDefaults> = { -readonly [K in keyof T]: T[K] extends number ? number : T[K] extends boolean ? boolean : string };
 
 const FALSE_WORDS = ["0", "false", "off", "no", "nie"];
@@ -33,8 +33,7 @@ const TRUE_WORDS = ["1", "true", "on", "yes", "tak"];
  *
  * @param raw Surowa wartość odczytana ze zmiennej środowiskowej.
  * @param fallback Wartość domyślna wyznaczająca oczekiwany rodzaj ustawienia.
- * @returns Wartość liczbowa, logiczna albo tekstowa; wartość domyślna, gdy liczba jest nieskończona
- *   lub ujemna, a przy rodzaju logicznym gdy tekst nie odpowiada żadnemu ze słów rozpoznawanych.
+ * @returns Wartość liczbowa, logiczna albo tekstowa; wartość domyślna, gdy liczba jest nieskończona lub ujemna, a przy rodzaju logicznym gdy tekst nie odpowiada żadnemu ze słów rozpoznawanych.
  */
 function settingOf(raw: string, fallback: Setting): Setting {
   if (typeof fallback === "number") {

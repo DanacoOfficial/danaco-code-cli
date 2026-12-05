@@ -16,12 +16,12 @@ import type { ApprovalSnapshot, ApprovalStore, ScopeSettings } from "./scopes.ts
 import type { DiscoveredServer, DiscoveryResult, ServerScope } from "./config-discovery.ts";
 
 /**
- * Wynik rozstrzygnięcia pojedynczego serwera: zakwalifikowanie do załadowania, odmowa z powodu
+ * To wynik rozstrzygnięcia pojedynczego serwera: zakwalifikowanie do załadowania, odmowa z powodu
  * polityki, oczekiwanie na zatwierdzenie projektu, odrzucenie przez projekt albo pominięcie serwera.
  */
 type PolicyOutcome = "load" | "denied" | "pending_approval" | "rejected" | "skipped";
 
-/** Opis rozstrzygnięcia pojedynczego serwera: nazwa, zakres, wynik rozstrzygnięcia oraz jego przyczyna. */
+/** To opis rozstrzygnięcia pojedynczego serwera: nazwa, zakres, wynik rozstrzygnięcia oraz jego przyczyna. */
 interface PolicyResult {
   name: string;
   scope: ServerScope;
@@ -29,14 +29,14 @@ interface PolicyResult {
   reason: string;
 }
 
-/** Ustawienia polityki: lista nazw serwerów dozwolonych oraz lista nazw serwerów zabronionych. */
+/** To ustawienia polityki: lista nazw serwerów dozwolonych oraz lista nazw serwerów zabronionych. */
 interface PolicySettings {
   allowed: string[];
   denied: string[];
 }
 
 /**
- * Kontekst rozstrzygania polityki: zbiory nazw serwerów dozwolonych, zabronionych i zarządzanych,
+ * To kontekst rozstrzygania polityki: zbiory nazw serwerów dozwolonych, zabronionych i zarządzanych,
  * ustawienia zakresów oraz migawka stanu zatwierdzeń projektu.
  */
 interface PolicyContext {
@@ -47,7 +47,7 @@ interface PolicyContext {
   approvals: ApprovalSnapshot;
 }
 
-/** Raport selekcji: lista serwerów zakwalifikowanych do załadowania oraz wyniki wszystkich rozstrzygnięć. */
+/** To raport selekcji: lista serwerów zakwalifikowanych do załadowania oraz wyniki wszystkich rozstrzygnięć. */
 interface SelectionReport {
   load: DiscoveredServer[];
   results: PolicyResult[];

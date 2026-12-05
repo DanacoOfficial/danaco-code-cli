@@ -42,11 +42,11 @@ import type { LocalSettings } from "./settings.ts";
 import type { LocalContext, LocalStack, StackRequirements } from "./stack.ts";
 import { LOCAL_STACKS } from "./stacks.ts";
 
-/** Odwzorowanie identyfikatora puli na definicję jej stosu uruchomieniowego. */
+/** To odwzorowanie identyfikatora puli na definicję jej stosu uruchomieniowego. */
 type LocalStacks = Readonly<Record<Pool, LocalStack>>;
 
 /**
- * Wynik oceny zdolności hosta do zbudowania maszyny puli. Pola niosą opis zdolności, wybór środowiska kontenerów,
+ * To wynik oceny zdolności hosta do zbudowania maszyny puli. Pola niosą opis zdolności, wybór środowiska kontenerów,
  * pomiar hosta, katalog stanu oraz ustawienia rdzenia puli lokalnej.
  */
 interface Assessment {

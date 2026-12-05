@@ -19,10 +19,10 @@ import { uncommittedLine, workspaceChanges } from "./workspace.ts";
 
 const SECTIONS = ["summary", "changes", "tests", "questions", "log"] as const;
 
-/** Liczba kroków zwracanych przez sekcję `log`. */
+/** To liczba kroków zwracanych przez sekcję `log`. */
 const LOG_STEPS = 30;
 
-/** Wejście odczytu wyniku agenta. */
+/** To wejście odczytu wyniku agenta. */
 interface ResultInput extends Record<string, unknown> {
   number?: number;
   work_id?: string;

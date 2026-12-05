@@ -24,9 +24,9 @@ import { imageHeader } from "./sniff.ts";
 import type { ImageHeader } from "./sniff.ts";
 import { fileDamage } from "./validate.ts";
 
-/** Domyślne polecenie opisu obrazu kierowane do modelu sesji przy braku pytania wywołującego. */
+/** To domyślne polecenie opisu obrazu kierowane do modelu sesji przy braku pytania wywołującego. */
 const DEFAULT_QUESTION = "Opisz zwięźle zawartość obrazu: co przedstawia, widoczny tekst, istotne szczegóły.";
-/** Liczba początkowych bajtów pliku obrazu odczytywanych w celu ustalenia jego nagłówka. */
+/** To liczba początkowych bajtów pliku obrazu odczytywanych w celu ustalenia jego nagłówka. */
 const HEADER_BYTES = 256 * 1024;
 
 /**

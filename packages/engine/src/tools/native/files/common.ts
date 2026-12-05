@@ -20,7 +20,7 @@ type Input = Record<string, unknown>;
 const TIME_UNITS: Readonly<Record<string, number>> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 };
 const SIZE_UNITS: readonly string[] = ["B", "K", "M", "G", "T"];
 
-/** Parametry wspólne narzędzi odczytu i wyszukiwania, zgodne z MCP. */
+/** To parametry wspólne narzędzi odczytu i wyszukiwania, zgodne z MCP. */
 const SHARED_PROPERTIES: Readonly<Record<string, JsonSchemaProperty>> = {
   verbosity: { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal." },
   format: { type: "string", enum: ["text", "json"], description: "Postać wyniku: text albo json. Domyślnie text." },
@@ -41,7 +41,7 @@ function invalid(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
 }
 
-/** Limit znaków wyniku w kontekście: parametr `max_chars` w granicach ustawień Operatora. */
+/** To limit znaków wyniku w kontekście: parametr `max_chars` w granicach ustawień Operatora. */
 function charLimit(input: Input, context: ToolContext): number {
   const value = input["max_chars"];
   if (typeof value === "number" && Number.isFinite(value) && value >= 0) return Math.min(Math.trunc(value), context.settings.resultLimitMax);
@@ -128,7 +128,7 @@ function formatSize(bytes: number): string {
   return (unit === 0 || value >= 100 ? String(Math.round(value)) : value.toFixed(1)) + (SIZE_UNITS[unit] ?? "B");
 }
 
-/** Czas w postaci ISO 8601 z dokładnością do sekundy (UTC). */
+/** To czas w postaci ISO 8601 z dokładnością do sekundy (UTC). */
 function formatTime(ms: number): string {
   return new Date(ms).toISOString().slice(0, 19) + "Z";
 }

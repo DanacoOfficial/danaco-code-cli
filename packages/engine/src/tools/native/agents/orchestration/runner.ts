@@ -16,12 +16,12 @@ import type { AgentRequest, AgentSnapshot, AgentsPort } from "./ports.ts";
 import { membersOf } from "./tree.ts";
 import type { AgentSpec, FanoutSpec, NodeKind, NodeSpec, PanelSpec, PipelineSpec, RawNode } from "./tree.ts";
 
-/** Stan węzła przebiegu: oczekiwanie, praca, zakończenie, błąd, zatrzymanie albo pominięcie. */
+/** To stan węzła przebiegu: oczekiwanie, praca, zakończenie, błąd, zatrzymanie albo pominięcie. */
 type NodeRunState = "pending" | "running" | "done" | "failed" | "stopped" | "skipped";
-/** Stan całego przebiegu: praca, zakończenie, błąd, zatrzymanie albo wyczerpanie budżetu. */
+/** To stan całego przebiegu: praca, zakończenie, błąd, zatrzymanie albo wyczerpanie budżetu. */
 type WorkflowState = "running" | "done" | "failed" | "stopped" | "budget";
 
-/** Rekord węzła przebiegu: identyfikator, rodzaj, głębokość, stan, numer agenta, koszt, tury, wynik i znaczniki czasu. */
+/** To rekord węzła przebiegu: identyfikator, rodzaj, głębokość, stan, numer agenta, koszt, tury, wynik i znaczniki czasu. */
 interface NodeRecord {
   id: string;
   kind: NodeKind;
@@ -37,7 +37,7 @@ interface NodeRecord {
   ended_at: number | null;
 }
 
-/** Rekord przebiegu: identyfikator, nazwa, stan, drzewo, wartości domyślne, limity, koszty, znaczniki czasu i węzły. */
+/** To rekord przebiegu: identyfikator, nazwa, stan, drzewo, wartości domyślne, limity, koszty, znaczniki czasu i węzły. */
 interface WorkflowRecord {
   id: string;
   name: string;
@@ -58,7 +58,7 @@ interface WorkflowRecord {
   nodes: NodeRecord[];
 }
 
-/** Zależności wykonania przebiegu: interfejs agentów, zegar, sygnał zatrzymania, czas zwłoki, zapis stanu i emisja not. */
+/** To zależności wykonania przebiegu: interfejs agentów, zegar, sygnał zatrzymania, czas zwłoki, zapis stanu i emisja not. */
 interface RunnerDeps {
   agents: AgentsPort;
   clock: Clock;

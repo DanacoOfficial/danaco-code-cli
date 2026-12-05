@@ -74,7 +74,7 @@ function newSessionKernel(sessionId: string, journal: AppendOnlyJournal, env: En
   return kernel;
 }
 
-/** Odtworzenie z najnowszego obrazu i dalszych zdarzeń dziennika albo z całego dziennika. */
+/** To odtworzenie z najnowszego obrazu i dalszych zdarzeń dziennika albo z całego dziennika. */
 function rebuild(kernel: SessionKernel, journal: AppendOnlyJournal, images?: ImagePort): void {
   const image = images?.latest(kernel.sessionId);
   if (images !== undefined && image !== undefined) {

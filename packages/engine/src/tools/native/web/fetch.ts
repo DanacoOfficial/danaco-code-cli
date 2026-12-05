@@ -25,12 +25,12 @@ import { fetchOne } from "./single.ts";
 import type { FetchRequest, Run } from "./single.ts";
 import type { Resolver } from "./url.ts";
 
-/** Nazwa narzędzia pobierania stron. */
+/** To nazwa narzędzia pobierania stron. */
 const FETCH = "Fetch";
 
-/** Znaki wiersza etag odejmowane od limitu przy wyznaczaniu progu zarysu. */
+/** To znaki wiersza etag odejmowane od limitu przy wyznaczaniu progu zarysu. */
 const ETAG_LINE_CHARS = 20;
-/** Znaki nagłówka adresu i wiersza ścieżki odejmowane od udziału adresu we wsadzie. */
+/** To znaki nagłówka adresu i wiersza ścieżki odejmowane od udziału adresu we wsadzie. */
 const SHARE_OVERHEAD_CHARS = 60;
 
 const FETCH_DESCRIPTION = `Pobiera strony lub dane spod adresów http/https i zwraca treść właściwą jako markdown, tekst, nagłówki HTTP, odnośniki, tabele albo metadane.
@@ -49,7 +49,7 @@ NIE należy używać do plików lokalnych; służy do tego Read. NIE należy obc
 
 Przykład: url "docs.example.org/install", query "wymagania systemowe".`;
 
-/** Zależności definicji: środowisko schematu wejścia oraz funkcja rozwiązująca nazwy (zaślepka w testach). */
+/** To zależności definicji: środowisko schematu wejścia oraz funkcja rozwiązująca nazwy (zaślepka w testach). */
 interface WebDeps {
   env?: EnvSource;
   resolver?: Resolver;
@@ -90,7 +90,7 @@ function fetchProperties(settings: WebSettings): Record<string, JsonSchemaProper
   };
 }
 
-/** Adresy wywołania z pól url i urls: ze schematem, bez powtórzeń, w granicach limitu wsadu. */
+/** To adresy wywołania z pól url i urls: ze schematem, bez powtórzeń, w granicach limitu wsadu. */
 function addressList(args: Args, settings: WebSettings): string[] {
   const list: string[] = [];
   const first = textArgument(args, "url", false, 1, settings.URL_MAX_LENGTH);
@@ -182,20 +182,20 @@ function responseData(resp: WebResponse, output: Rendered): Record<string, unkno
   return data;
 }
 
-/** Wiersz danych odpowiedzi: status, typ treści, kodowanie, rozmiar, stan pamięci podręcznej, czas i adres końcowy. */
+/** To wiersz danych odpowiedzi: status, typ treści, kodowanie, rozmiar, stan pamięci podręcznej, czas i adres końcowy. */
 function responseLine(resp: WebResponse, charset: string): string {
   const parts = ["HTTP " + resp.status, (resp.headers["content-type"] ?? "").split(";")[0]?.trim() ?? "", charset, resp.body.length + " B", "cache " + resp.cache, resp.elapsedMs + " ms"];
   if (resp.redirects.length > 0) parts.push("→ " + resp.url);
   return parts.filter((part) => part).join(" · ");
 }
 
-/** Podgląd Operatora dla pobrania: adres, status, typ treści i rozmiar. */
+/** To podgląd Operatora dla pobrania: adres, status, typ treści i rozmiar. */
 function responseView(resp: WebResponse): Record<string, unknown> {
   const kind = (resp.headers["content-type"] ?? "").split(";")[0]?.trim() || "brak typu";
   return webView(FETCH, resp.url, "HTTP " + resp.status + " · " + kind + " · " + resp.body.length + " B", { status: resp.status, bytes: resp.body.length });
 }
 
-/** Wynik jednego adresu: etag, ostrzeżenie o uciętym pobraniu, treść od `offset` albo zarys ze ścieżką pełnej treści. */
+/** To wynik jednego adresu: etag, ostrzeżenie o uciętym pobraniu, treść od `offset` albo zarys ze ścieżką pełnej treści. */
 function singleResult(args: Args, resp: WebResponse, output: Rendered, run: Run, offset: number, shape: Shape): ToolResult {
   const content = output.outlined ? output.full : output.text;
   const etag = etagOf(content, run.settings.ETAG_LENGTH);
@@ -236,7 +236,7 @@ interface PageOutcome {
   status: number;
   body: string;
   error: string;
-  /** Dane odpowiedzi dopisywane do nagłówka adresu przy verbosity=verbose. */
+  /** To dane odpowiedzi dopisywane do nagłówka adresu przy verbosity=verbose. */
   detail: string;
 }
 

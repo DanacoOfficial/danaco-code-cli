@@ -18,7 +18,7 @@ import type { Logger } from "./log.ts";
 /** Komunikat błędu zgłaszanego przy ponownej iteracji strumienia, który został już zużyty. */
 const CONSUMED_STREAM_MESSAGE = "Cannot iterate over a consumed stream, use `.tee()` to split the stream.";
 
-/** Fabryka iteratora asynchronicznego tworząca nowy iterator elementów strumienia. */
+/** To fabryka iteratora asynchronicznego tworząca nowy iterator elementów strumienia. */
 type IteratorFactory<T> = () => AsyncIterator<T>;
 
 /** Strumień nad fabryką iteratora; pierwsza iteracja oznacza go jako zużyty, przerwanie kończy iterację cicho. */
@@ -105,7 +105,7 @@ class Stream<T> implements AsyncIterable<T> {
     return new Stream<T>(iterator, controller);
   }
 
-  /** Surowe zdarzenia serwera z odpowiedzi, bez parsowania. */
+  /** To surowe zdarzenia serwera z odpowiedzi, bez parsowania. */
   static rawEvents(response: Response, controller: AbortController = new AbortController()): AsyncGenerator<ServerSentEvent> {
     return sseFromResponse(response, controller.signal);
   }

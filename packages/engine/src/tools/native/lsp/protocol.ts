@@ -16,7 +16,7 @@ import { basename, join } from "node:path";
 import { ToolError } from "../core/index.ts";
 import type { ServiceProcess, ServiceProcesses } from "../core/index.ts";
 
-/** Komunikat JSON-RPC protokołu serwera języka. */
+/** To komunikat JSON-RPC protokołu serwera języka. */
 interface RpcMessage {
   jsonrpc?: string;
   id?: number | string | null;
@@ -26,7 +26,7 @@ interface RpcMessage {
   error?: { code?: number; message?: string };
 }
 
-/** Dwukierunkowy kanał bajtowy do serwera języka; w testach zastępowany serwerem w pamięci. */
+/** To dwukierunkowy kanał bajtowy do serwera języka; w testach zastępowany serwerem w pamięci. */
 interface Transport {
   pid: number;
   write(data: Uint8Array): void;
@@ -36,14 +36,14 @@ interface Transport {
   kill(): void;
 }
 
-/** Dostęp do procesów usługowych rdzenia przekazywany przy uruchomieniu serwera. */
+/** To dostęp do procesów usługowych rdzenia przekazywany przy uruchomieniu serwera. */
 interface LaunchHost {
   processes: ServiceProcesses;
-  /** Zatrzymanie procesu po tylu ms bez wejścia i wyjścia. */
+  /** To zatrzymanie procesu po tylu ms bez wejścia i wyjścia. */
   idleMs: number;
 }
 
-/** Funkcja uruchamiająca proces serwera języka dla podanych argumentów, katalogu i środowiska oraz zwracająca jego transport. */
+/** To funkcja uruchamiająca proces serwera języka dla podanych argumentów, katalogu i środowiska oraz zwracająca jego transport. */
 type Launcher = (argv: readonly string[], cwd: string, env: Record<string, string>, host: LaunchHost) => Transport;
 
 const HEADER_END = new Uint8Array([13, 10, 13, 10]);

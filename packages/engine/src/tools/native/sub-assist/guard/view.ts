@@ -19,12 +19,12 @@ import { AUTONOMY_LABELS, MODE_LABELS, PERIODIC, TRIGGER_LABELS, modesText, trig
 import type { EffectiveModes, GuardTrigger, WorkingTrigger } from "./modes.ts";
 import type { Assessment, GuardMessage, GuardState, Intervention } from "./store.ts";
 
-/** Przełącznik okna: akcja z oznaczeniem pozycji obowiązującej. */
+/** To przełącznik okna: akcja z oznaczeniem pozycji obowiązującej. */
 interface Toggle extends WindowAction {
   active: boolean;
 }
 
-/** Model widoku okna asystenta nadzorującego. */
+/** To model widoku okna asystenta nadzorującego. */
 interface GuardView {
   window: AssistantId;
   open: boolean;
@@ -36,12 +36,12 @@ interface GuardView {
   mode: GuardMode;
   autonomy: GuardAutonomy;
   mode_source: EffectiveModes["source"];
-  /** Sposób uruchamiania ocen modelu i odstęp oceny okresowej w minutach. */
+  /** To sposób uruchamiania ocen modelu i odstęp oceny okresowej w minutach. */
   trigger: GuardTrigger;
   every_min: number;
   trigger_source: WorkingTrigger["source"];
   schedule_connected: boolean;
-  /** Wpis harmonogramu oceny okresowej albo `null`. */
+  /** To wpis harmonogramu oceny okresowej albo `null`. */
   schedule: { id: string; name: string; every_min: number } | null;
   toggles: Toggle[];
   waiting_operator: boolean;
@@ -107,7 +107,7 @@ function guardView(input: ViewInput): GuardView {
   };
 }
 
-/** Stan okna w jednym wyniku tekstowym: tryb, sterownik, interwencje czekające i ostatnia ocena. */
+/** To stan okna w jednym wyniku tekstowym: tryb, sterownik, interwencje czekające i ostatnia ocena. */
 function statusText(input: ViewInput): string {
   const { state, modes, running } = input;
   const pending = state.interventions.filter((item) => item.state === "pending");

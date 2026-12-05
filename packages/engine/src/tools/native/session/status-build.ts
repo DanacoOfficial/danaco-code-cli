@@ -22,15 +22,15 @@ import { countTasks, indexTasks, isBlocked, optionalService, readService, unreso
 import type { AgentEntry, AgentsReader, BudgetEntry, CostReader, Reading, TaskCounters, TaskEntry, TasksReader } from "./services.ts";
 import type { SessionSettings } from "./settings.ts";
 
-/** Nazwy sekcji pulpitu w kolejności prezentacji. */
+/** To nazwy sekcji pulpitu w kolejności prezentacji. */
 const SECTIONS = ["tasks", "work", "timers", "agents", "activity", "changes", "budget", "results", "warnings"] as const;
-/** Pojedyncza nazwa sekcji pulpitu z listy SECTIONS. */
+/** To pojedyncza nazwa sekcji pulpitu z listy SECTIONS. */
 type Section = (typeof SECTIONS)[number];
 
 /** Narzędzia, których własne wywołania nie zmieniają odcisku stanu sesji. */
 const OWN_TOOLS = new Set(["Status"]);
 
-/** Pojedyncze zadanie w tle w prezentacji pulpitu: identyfikator, narzędzie, stan i czas trwania. */
+/** To pojedyncze zadanie w tle w prezentacji pulpitu: identyfikator, narzędzie, stan i czas trwania. */
 interface WorkItem {
   id: string;
   tool: string;
@@ -41,7 +41,7 @@ interface WorkItem {
   note: string;
 }
 
-/** Sekcja zadań w tle: liczniki według stanu oraz wykaz zadań aktywnych. */
+/** To sekcja zadań w tle: liczniki według stanu oraz wykaz zadań aktywnych. */
 interface WorkSection {
   running: number;
   queued: number;
@@ -53,7 +53,7 @@ interface WorkSection {
   items: WorkItem[];
 }
 
-/** Sekcja agentów: liczniki według stanu oraz wykaz agentów niezakończonych. */
+/** To sekcja agentów: liczniki według stanu oraz wykaz agentów niezakończonych. */
 interface AgentsSection {
   working: number;
   waiting: number;
@@ -62,7 +62,7 @@ interface AgentsSection {
   items: AgentEntry[];
 }
 
-/** Pojedyncza operacja zmiany plików w prezentacji pulpitu: identyfikator, narzędzie i miary zmian. */
+/** To pojedyncza operacja zmiany plików w prezentacji pulpitu: identyfikator, narzędzie i miary zmian. */
 interface ChangeItem {
   id: string;
   tool: string;
@@ -72,7 +72,7 @@ interface ChangeItem {
   removed: number;
 }
 
-/** Sekcja zmian plików: liczba operacji, plików i wierszy oraz liczba operacji możliwych do cofnięcia. */
+/** To sekcja zmian plików: liczba operacji, plików i wierszy oraz liczba operacji możliwych do cofnięcia. */
 interface ChangesSection {
   operations: number;
   files: number;
@@ -82,13 +82,13 @@ interface ChangesSection {
   items: ChangeItem[];
 }
 
-/** Sekcja budżetu: stan budżetu kosztu uzupełniony o pozostałą wartość i procent wykorzystania. */
+/** To sekcja budżetu: stan budżetu kosztu uzupełniony o pozostałą wartość i procent wykorzystania. */
 interface BudgetSection extends BudgetEntry {
   left: number | null;
   percent: number | null;
 }
 
-/** Obiekt pulpitu sesji; zapisywany także do pliku `status.json` w obszarze programu. */
+/** To obiekt pulpitu sesji; zapisywany także do pliku `status.json` w obszarze programu. */
 interface StatusSnapshot {
   etag: string;
   session: string;
@@ -105,7 +105,7 @@ interface StatusSnapshot {
   warnings?: string[];
 }
 
-/** Zebrany stan magazynów potrzebny do obliczenia skrótu stanu i złożenia sekcji pulpitu. */
+/** To zebrany stan magazynów potrzebny do obliczenia skrótu stanu i złożenia sekcji pulpitu. */
 interface StatusSources {
   works: WorkRecord[];
   tasks: Reading<readonly TaskEntry[]>;
@@ -113,7 +113,7 @@ interface StatusSources {
   stamps: string[];
 }
 
-/** Ostrzeżenia integratora o ochronie stanu Operatora (interfejs `session_warnings`): izolacja terminala i pieczęć. */
+/** To ostrzeżenia integratora o ochronie stanu Operatora (interfejs `session_warnings`): izolacja terminala i pieczęć. */
 function protectionWarnings(context: ToolContext): string[] {
   return optionalService<{ warnings(): string[] }>(context, "session_warnings")?.warnings() ?? [];
 }
@@ -135,7 +135,7 @@ async function gatherSources(context: ToolContext): Promise<StatusSources> {
   return { works, tasks, agents, stamps };
 }
 
-/** Odcisk stanu sesji z rewizji magazynów i stanów zadań, bez składania sekcji. */
+/** To odcisk stanu sesji z rewizji magazynów i stanów zadań, bez składania sekcji. */
 function fingerprint(sources: StatusSources, length: number): string {
   const works = sources.works.map((record) => [record.id, record.state, record.timer ? "t" : "", record.note].join("|"));
   const tasks = sources.tasks.value.map((task) => [task.id, task.status, task.subject, (task.blockedBy ?? []).join(",")].join("|"));
@@ -243,7 +243,7 @@ function blockedTasks(tasks: readonly TaskEntry[]): string[] {
     });
 }
 
-/** Pozycje wymagające uwagi: agenci czekający na decyzję, świeże błędy zadań w tle i zadania zablokowane. */
+/** To pozycje wymagające uwagi: agenci czekający na decyzję, świeże błędy zadań w tle i zadania zablokowane. */
 function attentionItems(snapshot: StatusSnapshot, sources: StatusSources, nowMs: number, windowMs: number): string[] {
   const deciding = sources.agents.value.filter((agent) => agent.needsDecision === true);
   const agents = deciding.map((agent) => "agent #" + agent.number + " czeka na decyzję" + (agent.task === undefined ? "" : ": " + clip(agent.task, 70)));
@@ -274,7 +274,7 @@ interface BuildOptions {
   etag: string;
 }
 
-/** Sekcje liczone z magazynów w pamięci: zadania, zadania w tle, timery i agenci. */
+/** To sekcje liczone z magazynów w pamięci: zadania, zadania w tle, timery i agenci. */
 function fillLive(snapshot: StatusSnapshot, sources: StatusSources, wanted: (name: Section) => boolean, nowMs: number, shown: number): void {
   if (wanted("tasks") && sources.tasks.connected) {
     const byId = indexTasks(sources.tasks.value);
@@ -286,7 +286,7 @@ function fillLive(snapshot: StatusSnapshot, sources: StatusSources, wanted: (nam
   if (wanted("agents") && sources.agents.connected) snapshot.agents = agentsSection(sources.agents.value, shown);
 }
 
-/** Sekcje czytane z plików sesji i interfejsu kosztu: dziennik, zmiany, budżet, wyniki i ostrzeżenia. */
+/** To sekcje czytane z plików sesji i interfejsu kosztu: dziennik, zmiany, budżet, wyniki i ostrzeżenia. */
 async function fillRecords(context: ToolContext, snapshot: StatusSnapshot, sources: StatusSources, wanted: (name: Section) => boolean, options: BuildOptions): Promise<void> {
   const warnings: string[] = [];
   if (wanted("activity")) {

@@ -18,7 +18,7 @@ import { LspRuntime } from "./workbench.ts";
 import type { LspOptions } from "./workbench.ts";
 
 /**
- * Zestaw wyników złożenia programu analizy języka. Pole `tools` zawiera narzędzia agenta, pole
+ * To zestaw wyników złożenia programu analizy języka. Pole `tools` zawiera narzędzia agenta, pole
  * `api` interfejs programowy udostępniany innym programom, a pole `runtime` stan wspólny z pulą
  * serwerów języka utrzymywaną między wywołaniami.
  */
@@ -31,8 +31,7 @@ interface LspProgram {
 /**
  * Składa program analizy języka z własnym stanem wspólnym i własną pulą serwerów języka.
  *
- * @param options Zależności wymienialne w testach, w tym sposób uruchamiania serwera języka oraz
- *   wyszukiwanie programów; przy braku wartości stosowane są zależności produkcyjne.
+ * @param options Zależności wymienialne w testach, w tym sposób uruchamiania serwera języka oraz wyszukiwanie programów; przy braku wartości stosowane są zależności produkcyjne.
  * @returns Zestaw narzędzi agenta, interfejsu programowego oraz stanu wspólnego programu.
  */
 function createLsp(options: LspOptions = {}): LspProgram {
@@ -43,7 +42,7 @@ function createLsp(options: LspOptions = {}): LspProgram {
 const program = createLsp();
 process.once("exit", () => program.runtime.shutdown());
 
-/** Niezmienna tablica definicji narzędzi programu `lsp`. */
+/** To niezmienna tablica definicji narzędzi programu `lsp`. */
 const tools: readonly ToolDefinition[] = program.tools;
 
 const api: LspApi = program.api;

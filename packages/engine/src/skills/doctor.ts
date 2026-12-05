@@ -15,7 +15,7 @@ import { isFrontmatterBroken, parseSkillFrontmatter } from "./frontmatter.ts";
 import { asString } from "./metadata.ts";
 
 /**
- * Wczytany plik umiejętności poddawany diagnozie. Pole `directory` zawiera
+ * To wczytany plik umiejętności poddawany diagnozie. Pole `directory` zawiera
  * ścieżkę katalogu umiejętności, `name` nazwę katalogu, a `text` treść pliku
  * SKILL.md.
  */
@@ -26,7 +26,7 @@ interface SkillFileEntry {
 }
 
 /**
- * Wynik diagnozy pojedynczej umiejętności. Pole `name` zawiera nazwę
+ * To wynik diagnozy pojedynczej umiejętności. Pole `name` zawiera nazwę
  * umiejętności, `directory` ścieżkę katalogu, `status` ocenę poprawności
  * nagłówka, a `problems` listę wierszy niemożliwych do zinterpretowania.
  */

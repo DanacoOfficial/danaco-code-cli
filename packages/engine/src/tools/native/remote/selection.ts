@@ -19,13 +19,13 @@ import type { TransportDeps } from "../../../transport/index.ts";
 import type { ExecutionTransport } from "../../../transport/transport.ts";
 import { ToolError, cascadeTransport, describeTransport } from "../core/index.ts";
 
-/** Nazwa celu lokalnego oraz nazwa celu odczytanego ze zmiennych konfiguracji. */
+/** To nazwa celu lokalnego oraz nazwa celu odczytanego ze zmiennych konfiguracji. */
 const LOCAL_NAME = "local";
 const ENV_NAME = "env";
 const NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
 
 /**
- * Dane rejestracji celu SSH podane przez użytkownika. Wszystkie pola poza `host` są opcjonalne i dostają wartości
+ * To dane rejestracji celu SSH podane przez użytkownika. Wszystkie pola poza `host` są opcjonalne i dostają wartości
  * domyślne takie jak w konfiguracji DANACO_REMOTE_*. Pole `via` wymienia nazwy zarejestrowanych celów, przez które
  * prowadzi kaskada, w kolejności od najbliższego hosta pośredniego.
  */
@@ -42,7 +42,7 @@ interface TargetSpec {
   via?: readonly string[];
 }
 
-/** Zarejestrowany cel: nazwa, deskryptor SSH i nazwy celów pośrednich kaskady. */
+/** To zarejestrowany cel: nazwa, deskryptor SSH i nazwy celów pośrednich kaskady. */
 interface RegisteredTarget {
   name: string;
   descriptor: SshTargetDescriptor;
@@ -54,12 +54,12 @@ interface TargetInfo {
   name: string;
   kind: "local" | "ssh";
   host: string;
-  /** Katalog roboczy narzędzi na celu z konfiguracji albo `~` (katalog domowy); pusty dla celu lokalnego. */
+  /** To katalog roboczy narzędzi na celu z konfiguracji albo `~` (katalog domowy); pusty dla celu lokalnego. */
   cwd: string;
   via: string[];
 }
 
-/** Zależności wyboru celu: źródło konfiguracji, plik rejestru oraz fabryka transportu (podmiana w testach). */
+/** To zależności wyboru celu: źródło konfiguracji, plik rejestru oraz fabryka transportu (podmiana w testach). */
 interface SelectionOptions {
   env: EnvSource;
   /** Plik JSON z rejestrem celów; pominięcie wyłącza utrwalanie. */
@@ -73,7 +73,7 @@ interface Stored {
   targets: Array<{ name: string; descriptor: SshTargetDescriptor; via: string[] }>;
 }
 
-/** Adres hosta celu SSH w postaci `konto@host:port`; pusty dla pozostałych celów. */
+/** To adres hosta celu SSH w postaci `konto@host:port`; pusty dla pozostałych celów. */
 function hostOf(descriptor: TargetDescriptor): string {
   if (descriptor.kind === "ssh") return (descriptor.user === undefined ? "" : descriptor.user + "@") + descriptor.host + ":" + String(descriptor.port);
   return "";
@@ -99,7 +99,7 @@ function describe(spec: TargetSpec): SshTargetDescriptor {
 }
 
 /**
- * Wybór celu wykonania sesji. Cel bieżący udostępnia `current`, które wykonawca odczytuje przy każdym wywołaniu,
+ * To wybór celu wykonania sesji. Cel bieżący udostępnia `current`, które wykonawca odczytuje przy każdym wywołaniu,
  * więc przełączenie obejmuje kolejne wywołania bez przebudowy sesji.
  */
 class TargetSelection {
@@ -119,12 +119,12 @@ class TargetSelection {
     if (settings.descriptor.kind === "ssh" && this.#active === LOCAL_NAME) this.#active = ENV_NAME;
   }
 
-  /** Transport celu bieżącego; budowany przy pierwszym użyciu i zwalniany przy zmianie rejestracji celu. */
+  /** To transport celu bieżącego; budowany przy pierwszym użyciu i zwalniany przy zmianie rejestracji celu. */
   current(): ExecutionTransport {
     return this.#transport(this.#active);
   }
 
-  /** Opis celu bieżącego. */
+  /** To opis celu bieżącego. */
   info(): TargetInfo {
     return this.#info(this.#active);
   }
@@ -167,7 +167,7 @@ class TargetSelection {
     return this.#info(name);
   }
 
-  /** Transport wskazanego celu (bez zmiany celu bieżącego), na przykład do próby połączenia. */
+  /** To transport wskazanego celu (bez zmiany celu bieżącego), na przykład do próby połączenia. */
   transportOf(name: string): ExecutionTransport {
     if (name !== LOCAL_NAME && !this.#targets.has(name)) throw new ToolError("not_found", "Cel " + name + " nie jest zarejestrowany.");
     return this.#transport(name);

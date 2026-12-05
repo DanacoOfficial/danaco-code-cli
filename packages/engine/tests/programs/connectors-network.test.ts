@@ -28,7 +28,7 @@ const network: NetworkPort = {
   connectWebSocket: async () => ({ ok: false, error: { code: "network", message: "no socket" } as TransportError }),
 };
 
-// Serwer MCP w tym samym procesie odpowiadający na podstawowe metody protokołu.
+// To serwer MCP w tym samym procesie odpowiadający na podstawowe metody protokołu.
 function memoryServer(name: string) {
   const server = createInProcessServer({
     name,

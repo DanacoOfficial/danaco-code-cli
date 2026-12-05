@@ -61,7 +61,7 @@ function normalizeOutput(chunk: string): string {
   return marked.replace(/\r\n?/g, "\n").replace(/\u0000+$/, "").replace(/\u0000/g, "\n");
 }
 
-/** Limity śledzenia przebiegu: odstęp zapisu stanu oraz maksymalna długość śledzonego wiersza. */
+/** To limity śledzenia przebiegu: odstęp zapisu stanu oraz maksymalna długość śledzonego wiersza. */
 interface ExecTrackerLimits {
   trackMs: number;
   lineChars: number;

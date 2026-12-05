@@ -13,7 +13,7 @@ import { execFile } from "node:child_process";
 import { chmod, copyFile, rename, rm, stat } from "node:fs/promises";
 import { ReplaceError } from "./errors.ts";
 
-/** Operacje systemu plików używane podczas podmiany; wstrzykiwalne w celu kontroli niepowodzeń. */
+/** To operacje systemu plików używane podczas podmiany; wstrzykiwalne w celu kontroli niepowodzeń. */
 interface ReplaceFs {
   rename(from: string, to: string): Promise<void>;
   copyFile(from: string, to: string): Promise<void>;
@@ -22,7 +22,7 @@ interface ReplaceFs {
   remove(path: string): Promise<void>;
 }
 
-/** Domyślna implementacja operacji systemu plików oparta o bibliotekę standardową. */
+/** To domyślna implementacja operacji systemu plików oparta o bibliotekę standardową. */
 const DEFAULT_FS: ReplaceFs = {
   rename: (from, to) => rename(from, to),
   copyFile: (from, to) => copyFile(from, to),
@@ -40,23 +40,23 @@ const DEFAULT_FS: ReplaceFs = {
 /** Kontrola działania nowej wersji po podmianie; odrzucenie obietnicy wymusza wycofanie. */
 type HealthCheck = (executablePath: string) => Promise<void>;
 
-/** Parametry podmiany pliku wykonywalnego. */
+/** To parametry podmiany pliku wykonywalnego. */
 interface ReplaceOptions {
-  /** Plik z nową wersją, położony w tym samym systemie plików co plik docelowy. */
+  /** To plik z nową wersją, położony w tym samym systemie plików co plik docelowy. */
   stagedPath: string;
-  /** Podmieniany plik wykonywalny. */
+  /** To podmieniany plik wykonywalny. */
   targetPath: string;
-  /** Miejsce kopii zapasowej poprzedniej wersji. */
+  /** To miejsce kopii zapasowej poprzedniej wersji. */
   backupPath: string;
-  /** Platforma wyznaczająca sposób podmiany; domyślnie platforma bieżącego procesu. */
+  /** To platforma wyznaczająca sposób podmiany; domyślnie platforma bieżącego procesu. */
   platform?: NodeJS.Platform;
-  /** Operacje systemu plików; domyślnie biblioteka standardowa. */
+  /** To operacje systemu plików; domyślnie biblioteka standardowa. */
   fs?: Partial<ReplaceFs>;
-  /** Kontrola działania nowej wersji wykonywana po podmianie. */
+  /** To kontrola działania nowej wersji wykonywana po podmianie. */
   healthCheck?: HealthCheck | undefined;
 }
 
-/** Wynik podmiany: ścieżka kopii zapasowej poprzedniej wersji. */
+/** To wynik podmiany: ścieżka kopii zapasowej poprzedniej wersji. */
 interface ReplaceResult {
   backupPath: string;
 }

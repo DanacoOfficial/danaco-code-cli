@@ -17,7 +17,7 @@ import type { Receipt } from "./delivery.ts";
 import type { Initiator } from "./service.ts";
 import type { SessionStore } from "./session.ts";
 
-/** Nazwa podkatalogu sesji przechowującego rekordy zadań odroczonych i okresowych. */
+/** To nazwa podkatalogu sesji przechowującego rekordy zadań odroczonych i okresowych. */
 const DEFERRED_DIRECTORY = "deferred";
 const DEFERRED_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const RECORD_FILE = /^(.+)\.json$/;
@@ -25,7 +25,7 @@ const DELIVERY_MODES: readonly DeliveryMode[] = ["all", "error", "none"];
 /** Najdłuższe pojedyncze odliczanie zegara systemowego; dłuższe terminy są odliczane etapami. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
-/** Zależności zarządcy zadań odroczonych dostarczane przez integratora: magazyn, zegar, limity, audyt oraz doręczanie wywołań i sygnałów. */
+/** To zależności zarządcy zadań odroczonych dostarczane przez integratora: magazyn, zegar, limity, audyt oraz doręczanie wywołań i sygnałów. */
 interface DeferredHost {
   store: SessionStore;
   clock: Clock;

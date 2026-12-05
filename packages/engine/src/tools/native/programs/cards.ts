@@ -24,7 +24,7 @@ const QUERY_SECTIONS = 3;
 const WRAPPERS = new Set(["sudo", "env", "time", "nice", "nohup", "exec", "command", "builtin", "xargs", "timeout", "if", "then", "else", "elif", "do", "while", "until", "!"]);
 
 /**
- * Znacznik odczytu karty jednego programu. Pole `at` niesie znacznik czasu odczytu, a pole `etag`
+ * To znacznik odczytu karty jednego programu. Pole `at` niesie znacznik czasu odczytu, a pole `etag`
  * znacznik aktualności karty obowiązujący w chwili odczytu.
  */
 interface CardMark {
@@ -32,11 +32,11 @@ interface CardMark {
   etag: string;
 }
 
-/** Stan odczytu kart w sesji: odwzorowanie nazwy programu na znacznik odczytu jego karty. */
+/** To stan odczytu kart w sesji: odwzorowanie nazwy programu na znacznik odczytu jego karty. */
 type CardMarks = Record<string, CardMark>;
 
 /**
- * Sekcja opisu albo skilla. Pole `heading` niesie nagłówek sekcji, pusty dla treści sprzed
+ * To sekcja opisu albo skilla. Pole `heading` niesie nagłówek sekcji, pusty dla treści sprzed
  * pierwszego nagłówka, a pole `body` pełną treść sekcji wraz z wierszem nagłówka.
  */
 interface Section {

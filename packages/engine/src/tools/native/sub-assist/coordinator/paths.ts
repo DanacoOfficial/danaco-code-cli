@@ -14,7 +14,7 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { MainEvent } from "../guard/events.ts";
 import type { RuleScope } from "../guard/guardian.ts";
 
-/** Wynik kontroli polecenia terminala: dostęp pewny, możliwy (cel nieustalony statycznie) albo brak. */
+/** To wynik kontroli polecenia terminala: dostęp pewny, możliwy (cel nieustalony statycznie) albo brak. */
 type Touch = "certain" | "possible" | null;
 
 const DYNAMIC = /[$`*?[]/;
@@ -97,7 +97,7 @@ function touchOf(word: string, event: MainEvent, scope: RuleScope, sessionBound:
   return possible(word, scope, sessionBound) ? "possible" : null;
 }
 
-/** Kontrola polecenia terminala: słowa polecenia jako ścieżki, po podstawieniu zmiennej katalogu sesji. */
+/** To kontrola polecenia terminala: słowa polecenia jako ścieżki, po podstawieniu zmiennej katalogu sesji. */
 function commandTouch(event: MainEvent, scope: RuleScope): Touch {
   if (!isTerminal(event) || scope.stateRoot === "") return null;
   const session = scope.sessionRoot ?? "";

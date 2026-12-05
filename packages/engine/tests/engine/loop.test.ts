@@ -262,7 +262,7 @@ test("a second prompt is too long, or one without a compaction, ends the loop wi
   expect(plain.length).toBe(1);
 });
 
-/** Kontekst przebiegu kompakcji bez hooków; żądania idą przez bazę `base`. */
+/** To kontekst przebiegu kompakcji bez hooków; żądania idą przez bazę `base`. */
 function runContext(base: LoopOptions): RunContext {
   const ports = {
     hooks: { run: async () => ({ action: "allow", notices: [], contexts: [] }) },

@@ -14,13 +14,13 @@ import type { Pcm } from "./backends/types.ts";
 import type { InputFrame } from "./ports.ts";
 
 /**
- * Przyczyna zakończenia zbierania wypowiedzi: cisza, koniec strumienia, osiągnięcie limitu,
+ * To przyczyna zakończenia zbierania wypowiedzi: cisza, koniec strumienia, osiągnięcie limitu,
  * przekroczenie czasu oczekiwania albo zatrzymanie.
  */
 type CaptureEnd = "silence" | "end" | "limit" | "timeout" | "stopped";
 
 /**
- * Opcje zbierania wypowiedzi. Pola określają częstotliwość próbkowania, czas ciszy kończący
+ * To opcje zbierania wypowiedzi. Pola określają częstotliwość próbkowania, czas ciszy kończący
  * wypowiedź, maksymalny czas wypowiedzi, odstęp zgłaszania wyniku częściowego oraz opcjonalną
  * funkcję odbierającą wynik częściowy.
  */
@@ -29,11 +29,11 @@ interface CaptureOptions {
   silenceMs: number;
   maxMs: number;
   partialMs: number;
-  /** Wywoływane co `partialMs` nowego dźwięku wypowiedzi. */
+  /** To wywoływane co `partialMs` nowego dźwięku wypowiedzi. */
   onPartial?: (audio: Pcm) => void;
 }
 
-/** Długość dźwięku sprzed początku mowy w milisekundach dołączana do wypowiedzi. */
+/** To długość dźwięku sprzed początku mowy w milisekundach dołączana do wypowiedzi. */
 const PREROLL_MS = 300;
 
 /**

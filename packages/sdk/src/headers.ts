@@ -16,14 +16,14 @@
  */
 type AuthPath = { kind: "token"; token: string } | { kind: "apiKey"; apiKey: string } | { kind: "danacoUser"; token: string };
 
-/** Informacje o środowisku uruchomieniowym klienta: platforma, architektura i wersja. */
+/** To informacje o środowisku uruchomieniowym klienta: platforma, architektura i wersja. */
 interface RuntimeInfo {
   platform: string;
   arch: string;
   version: string;
 }
 
-/** Uporządkowana lista par nazwa-wartość nagłówków. */
+/** To uporządkowana lista par nazwa-wartość nagłówków. */
 type HeaderEntries = ReadonlyArray<readonly [string, string]>;
 
 /** Nazwa systemu w postaci z nagłówka; nieznana niepusta daje `Other:<nazwa>`, pusta `Unknown`. */
@@ -50,7 +50,7 @@ function normalizeArch(arch: string): string {
   return "unknown";
 }
 
-/** Sześć nagłówków platformy w ustalonej kolejności protokołu. */
+/** To sześć nagłówków platformy w ustalonej kolejności protokołu. */
 function platformHeaders(runtime: RuntimeInfo, packageVersion: string): HeaderEntries {
   return [
     ["x-danaco-sdk-lang", "js"],
@@ -77,7 +77,7 @@ function authEntry(auth: AuthPath): readonly [string, string] {
   return auth.kind === "apiKey" ? ["x-api-key", auth.apiKey] : ["authorization", `Bearer ${auth.token}`];
 }
 
-/** Warstwa bazowa w ustalonej kolejności protokołu; limit czasu zapisywany w pełnych sekundach. */
+/** To warstwa bazowa w ustalonej kolejności protokołu; limit czasu zapisywany w pełnych sekundach. */
 function buildHeaders(input: HeaderInput): HeaderEntries {
   const entries: Array<readonly [string, string]> = [
     ["accept", "application/json"],

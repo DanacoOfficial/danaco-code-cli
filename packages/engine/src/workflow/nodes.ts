@@ -25,7 +25,7 @@ import type {
 } from "./types.ts";
 import type { OrchestrationStrategy } from "./types.ts";
 
-/** Opcje węzła agenta: opcjonalny budżet zużycia oraz opcjonalny zawężony zestaw narzędzi. */
+/** To opcje węzła agenta: opcjonalny budżet zużycia oraz opcjonalny zawężony zestaw narzędzi. */
 interface AgentOptions {
   budget?: Budget;
   tools?: string[];

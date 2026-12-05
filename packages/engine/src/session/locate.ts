@@ -21,7 +21,7 @@ import type { LoadedTranscript } from "./types.ts";
 
 const INTERACTIVE = "interactive";
 
-/** Katalog `$ROOT` i nazwa pliku transkryptu sesji. */
+/** To katalog `$ROOT` i nazwa pliku transkryptu sesji. */
 interface SessionPlace {
   root: string;
   transcriptFile: string;
@@ -37,17 +37,17 @@ function sessionPlace(keys: EngineKeys): SessionPlace {
   return { root: sessionsRoot(keys), transcriptFile: keys.transcriptFile };
 }
 
-/** Podsumowanie zapisanej sesji prezentowane przy wyborze sesji do wznowienia. */
+/** To podsumowanie zapisanej sesji prezentowane przy wyborze sesji do wznowienia. */
 interface SessionSummary {
   sessionId: string;
   dir: string;
   file: string;
   cwd: string | undefined;
-  /** Tytuł z wpisu `custom-title` albo początek pierwszej wiadomości Operatora. */
+  /** To tytuł z wpisu `custom-title` albo początek pierwszej wiadomości Operatora. */
   title: string | undefined;
   customTitle: string | undefined;
   sessionKind: string;
-  /** Liczba tur rozpoczętych wiadomością Operatora. */
+  /** To liczba tur rozpoczętych wiadomością Operatora. */
   prompts: number;
   lastActivity: number;
   modified: number;
@@ -207,7 +207,7 @@ function latestSession(place: SessionPlace, cwd: string, pid: number = process.p
   return sessionsOfDirectory(place, cwd).find((session) => session.sessionKind === INTERACTIVE && !heldElsewhere(session.dir, pid));
 }
 
-/** Sesje katalogu roboczego o tytule `custom-title` równym wartości bez rozróżnienia wielkości liter. */
+/** To sesje katalogu roboczego o tytule `custom-title` równym wartości bez rozróżnienia wielkości liter. */
 /**
  * Składa wykaz sesji bieżącego katalogu roboczego, których nadany tytuł jest dokładnie równy podanemu,
  * bez rozróżniania wielkości liter.

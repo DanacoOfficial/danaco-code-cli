@@ -21,7 +21,7 @@ import type { AgentRecord, AgentState } from "./store.ts";
 import { URIS, directoryLink, resultView, waitProgress } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
-/** Strukturalny wynik narzędzia AgentResult: numer, stan, typ, model, opis, czas pracy, koszt, ścieżka wyniku, komunikat i odnośniki. */
+/** To strukturalny wynik narzędzia AgentResult: numer, stan, typ, model, opis, czas pracy, koszt, ścieżka wyniku, komunikat i odnośniki. */
 interface AgentResultData {
   number: number;
   state: AgentState;
@@ -121,7 +121,7 @@ async function waitForTurn(runtime: AgentsRuntime, number: number, waitS: number
   return record;
 }
 
-/** Wewnętrzny wynik odczytu: wpis agenta, opis tekstowy i dane strukturalne, używany także przez tryb śledzenia narzędzia AgentStart. */
+/** To wewnętrzny wynik odczytu: wpis agenta, opis tekstowy i dane strukturalne, używany także przez tryb śledzenia narzędzia AgentStart. */
 interface ResultOutcome {
   record: AgentRecord;
   text: string;

@@ -40,15 +40,15 @@ import type { LocalContext, RuntimeOptions } from "./stack.ts";
 /** Błąd operacji puli Android opisany na potrzeby wywołującego; stos zwraca go jako wynik z kodem błędu. */
 class AndroidError extends Error {}
 
-/** Przekroczenie limitu czasu całej operacji wyznaczonego czasem żądania. */
+/** To przekroczenie limitu czasu całej operacji wyznaczonego czasem żądania. */
 class AndroidTimeout extends Error {}
 
-/** Podpolecenie wykonujące polecenie powłoki urządzenia wraz z jego kodem zakończenia. */
+/** To podpolecenie wykonujące polecenie powłoki urządzenia wraz z jego kodem zakończenia. */
 const DEVICE_COMMAND = "shell";
 const AVD_NAME = "danaco";
 
 /**
- * Kontekst pojedynczego wykonania operacji stosu Android: kontekst puli lokalnej, ustawienia oraz termin całej operacji
+ * To kontekst pojedynczego wykonania operacji stosu Android: kontekst puli lokalnej, ustawienia oraz termin całej operacji
  * na zegarze monotonicznym.
  */
 interface AndroidRun {
@@ -57,7 +57,7 @@ interface AndroidRun {
   deadline: number;
 }
 
-/** Wynik pojedynczego kroku: kod zakończenia oraz połączone wyjście procesu. */
+/** To wynik pojedynczego kroku: kod zakończenia oraz połączone wyjście procesu. */
 interface StepResult {
   code: number;
   text: string;
@@ -228,7 +228,7 @@ async function removeContainers(run: AndroidRun, names: readonly string[]): Prom
 }
 
 /**
- * Opis uruchomienia kontenera emulatora. Pola wskazują nazwę, etykiety, katalog wzorca i jego dostępność do zapisu,
+ * To opis uruchomienia kontenera emulatora. Pola wskazują nazwę, etykiety, katalog wzorca i jego dostępność do zapisu,
  * katalog sesji, opcjonalny katalog wymiany, katalog danych emulatora oraz publikowany port.
  */
 interface ContainerSpec {
@@ -371,7 +371,7 @@ async function adbdAsRoot(run: AndroidRun, name: string): Promise<void> {
 }
 
 
-/** Opis stanu sieci urządzenia: pola tekstowe i logiczne opisujące dostępność internetu oraz interfejs. */
+/** To opis stanu sieci urządzenia: pola tekstowe i logiczne opisujące dostępność internetu oraz interfejs. */
 type NetworkState = Record<string, string | boolean>;
 
 /**

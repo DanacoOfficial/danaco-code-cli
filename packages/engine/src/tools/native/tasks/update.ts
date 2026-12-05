@@ -101,7 +101,7 @@ function itemTail(item: UpdatedItem): string {
   return item.commented === true ? "komentarz" : "bez zmian";
 }
 
-/** Potwierdzenie zmiany: `#12 in_progress→completed; odblokowane: #13 #14`; zadania o tej samej zmianie w jednym wierszu. */
+/** To potwierdzenie zmiany: `#12 in_progress→completed; odblokowane: #13 #14`; zadania o tej samej zmianie w jednym wierszu. */
 function updateLines(outcome: UpdateOutcome, showUnblocked: boolean): string[] {
   const groups = new Map<string, string[]>();
   for (const item of outcome.updated) groups.set(itemTail(item), [...(groups.get(itemTail(item)) ?? []), item.id]);
@@ -161,7 +161,7 @@ function deletedLines(impact: DeleteImpact, operation: string | null, unblocked:
   return lines;
 }
 
-/** Drugi krok usunięcia: kontrola planu, alarmu i zgody, potem przeniesienie do kosza jako operacja cofalna przez `Undo`. */
+/** To drugi krok usunięcia: kontrola planu, alarmu i zgody, potem przeniesienie do kosza jako operacja cofalna przez `Undo`. */
 async function applyPlan(input: Raw, context: ToolContext): Promise<ToolResult> {
   const planId = String(input["plan_id"]);
   const safety = openSafety(context);

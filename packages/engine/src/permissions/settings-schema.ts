@@ -22,7 +22,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Wynik walidacji jednego pliku ustawień. Pole `settings` zawiera odczytane ustawienia, pole
+ * To wynik walidacji jednego pliku ustawień. Pole `settings` zawiera odczytane ustawienia, pole
  * `diagnostics` zgromadzoną diagnostykę, a pole `fault` jest prawdziwe wyłącznie dla warstwy
  * zarządzanej, w której wystąpił błąd o wadze error.
  */
@@ -272,8 +272,7 @@ function readDocument(scan: Scan, raw: Record<string, unknown>, settings: Permis
  * @param value Rozebrana zawartość pliku ustawień.
  * @param layer Warstwa ustawień, do której należy plik.
  * @param path Ścieżka pliku ustawień wykorzystywana w diagnostyce.
- * @returns Wynik walidacji obejmujący odczytane ustawienia, diagnostykę oraz znacznik usterki
- *   polityki.
+ * @returns Wynik walidacji obejmujący odczytane ustawienia, diagnostykę oraz znacznik usterki polityki.
  */
 function validateSettingsFile(value: unknown, layer: SettingsLayer, path: string): ValidatedSettings {
   const scan: Scan = { layer, path, diagnostics: [] };

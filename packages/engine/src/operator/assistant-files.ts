@@ -33,7 +33,7 @@ import subpromSkill from "../tools/native/sub-assist/skills/subprom-assist/SKILL
 import subverSystem from "../tools/native/sub-assist/verifier/prompts/subver-assist.md" with { type: "text" };
 import subverSkill from "../tools/native/sub-assist/verifier/skills/subver-assist/SKILL.md" with { type: "text" };
 
-/** Klucz: ścieżka z profilu asystenta. */
+/** To klucz: ścieżka z profilu asystenta. */
 const ASSISTANT_FILES: Readonly<Record<string, string>> = {
   "prompts/subprom-assist.md": subpromSystem,
   "skills/subprom-assist/SKILL.md": subpromSkill,

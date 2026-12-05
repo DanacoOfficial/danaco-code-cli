@@ -58,7 +58,7 @@ function listing(input: Input, context: ToolContext, files: WorkFiles, settings:
   return { shown: [...active, ...recent], folded: finished.slice(recent.length) };
 }
 
-/** Wykaz: jeden wiersz na zadanie; starsze zakończone zwinięte do licznika, dalsza część pod kursorem. */
+/** To wykaz: jeden wiersz na zadanie; starsze zakończone zwinięte do licznika, dalsza część pod kursorem. */
 async function listCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = settingsOf(context);
   const host = optionalHost(context);
@@ -112,7 +112,7 @@ function selectMany(context: ToolContext, files: WorkFiles, input: Input): WorkR
   return ids.map((id) => selectWork(context, files, id));
 }
 
-/** Stan jednego albo wielu zadań: wiersz stanu, postęp i końcowe wiersze wyjścia zadania działającego. */
+/** To stan jednego albo wielu zadań: wiersz stanu, postęp i końcowe wiersze wyjścia zadania działającego. */
 async function statusCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const files = workFiles(context, input["work_ids"] === undefined ? input["work_id"] : undefined);
   const states = selectMany(context, files, input).map((record) => statusOf(record, files, context, input));
@@ -168,7 +168,7 @@ async function outputCommand(input: Input, context: ToolContext): Promise<ToolRe
   return present(input, parts.filter((part) => part !== "").join("\n"), { id: record.id, state: record.state, next_cursor: complete ? null : next, errors: shaped.errors }, shaped.keep);
 }
 
-/** Ponowne doręczenie zapisanego wyniku zadania z innym limitem, trybem albo filtrem, bez uruchamiania. */
+/** To ponowne doręczenie zapisanego wyniku zadania z innym limitem, trybem albo filtrem, bez uruchamiania. */
 async function resultCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = settingsOf(context);
   const record = selectWork(context, workFiles(context, input["work_id"]), input["work_id"]);

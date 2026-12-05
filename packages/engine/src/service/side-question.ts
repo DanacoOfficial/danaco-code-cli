@@ -11,11 +11,11 @@
 
 import type { ControlResult } from "./control.ts";
 
-/** Domyślny limit tur rozwidlenia obsługującego pytanie poboczne. */
+/** To domyślny limit tur rozwidlenia obsługującego pytanie poboczne. */
 const MAX_TURNS = 40;
 
 /**
- * Flagi wiersza poleceń pomijane w rozwidleniu wraz z liczbą ich argumentów wartościowych. Wartość
+ * To flagi wiersza poleceń pomijane w rozwidleniu wraz z liczbą ich argumentów wartościowych. Wartość
  * zero oznacza flagę bez argumentu, a wartość jeden flagę z jednym argumentem następującym po niej.
  */
 const DROPPED_FLAGS: Record<string, number> = {
@@ -101,7 +101,7 @@ function sideQuestionAnswer(stdout: string): string {
 }
 
 /**
- * Wynik wykonania rozwidlenia. Pole `stdout` zawiera wyjście standardowe, a opcjonalne pole
+ * To wynik wykonania rozwidlenia. Pole `stdout` zawiera wyjście standardowe, a opcjonalne pole
  * `failure` opis niepowodzenia wykonania.
  */
 interface ForkOutcome {
@@ -109,7 +109,7 @@ interface ForkOutcome {
   failure?: string;
 }
 
-/** Wykonawca rozwidlenia przyjmujący treść wejścia i argumenty oraz zwracający wynik wykonania. */
+/** To wykonawca rozwidlenia przyjmujący treść wejścia i argumenty oraz zwracający wynik wykonania. */
 type ForkRunner = (input: string, args: readonly string[]) => Promise<ForkOutcome>;
 
 /**

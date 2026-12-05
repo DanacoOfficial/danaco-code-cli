@@ -60,9 +60,9 @@ Parametry wspólne. Polecenie `servers` przyjmuje z nich tylko `operation`, `ver
 | `root` | string | nie | Korzeń projektu. Domyślnie najbliższy katalog ze znacznikiem projektu. |
 | `limit` | integer 1–5000 | nie | Najwyższa liczba pozycji w wyniku. Domyślnie 100. |
 | `timeout_s` | number ≥ 0,05 | nie | Limit pracy serwera języka w sekundach, najwyżej limit Operatora (120); po limicie wynik pochodzi z analizy lokalnej, a serwer rozgrzewa się dalej. Domyślnie 20. |
-| `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: podsumowanie i liczniki; `verbose`: pełna treść (np. cała dokumentacja w `hover`). Domyślnie `normal`. |
+| `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: podsumowanie i liczniki; `verbose`: pełna treść (na przykład cała dokumentacja w `hover`). Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | `json` zwraca dane strukturalne z bezwzględnymi ścieżkami. Domyślnie `text`. |
-| `fields` | array<string>, do 20 | nie | Nazwy pól pozycji wyniku (np. `path`, `line`); reszta jest pomijana. Domyślnie wszystkie. |
+| `fields` | array<string>, do 20 | nie | Nazwy pól pozycji wyniku (na przykład `path`, `line`); reszta jest pomijana. Domyślnie wszystkie. |
 | `max_chars` | integer ≥ 0 | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
 Polecenia:

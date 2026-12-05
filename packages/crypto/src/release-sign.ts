@@ -21,7 +21,7 @@ import type { TrustStore } from "./trust-store.ts";
 import type { VerifyResult } from "./verify.ts";
 
 /**
- * Pojedynczy wpis listy sum kontrolnych: skrót zawartości pliku oraz nazwa pliku.
+ * To pojedynczy wpis listy sum kontrolnych: skrót zawartości pliku oraz nazwa pliku.
  */
 interface SumEntry {
   hash: string;
@@ -60,15 +60,14 @@ function parseSumsFile(content: string): SumEntry[] {
  *
  * @param filePaths Lista ścieżek plików wydania.
  * @param digest Algorytm skrótu stosowany do obliczeń.
- * @returns Obietnica rozwiązywana listą wpisów sum kontrolnych, po jednym na plik,
- *   z nazwą pliku sprowadzoną do jego nazwy podstawowej.
+ * @returns Obietnica rozwiązywana listą wpisów sum kontrolnych, po jednym na plik, z nazwą pliku sprowadzoną do jego nazwy podstawowej.
  */
 async function hashReleaseFiles(filePaths: string[], digest: DigestAlgorithm): Promise<SumEntry[]> {
   return Promise.all(filePaths.map(async (path) => ({ hash: await hashFile(path, digest), name: basename(path) })));
 }
 
 /**
- * Żądanie podpisania wydania: lista plików, skład poświadczeń, identyfikator klucza
+ * To żądanie podpisania wydania: lista plików, skład poświadczeń, identyfikator klucza
  * podpisu oraz opcjonalny algorytm skrótu.
  */
 interface SignReleaseRequest {
@@ -79,7 +78,7 @@ interface SignReleaseRequest {
 }
 
 /**
- * Wynik podpisania wydania: tekst listy sum kontrolnych, jej podpis, identyfikator
+ * To wynik podpisania wydania: tekst listy sum kontrolnych, jej podpis, identyfikator
  * użytego klucza oraz zastosowany schemat podpisu.
  */
 interface ReleaseSignature {
@@ -95,8 +94,7 @@ interface ReleaseSignature {
  *
  * @param request Żądanie podpisania z listą plików i identyfikatorem klucza podpisu.
  * @returns Obietnica rozwiązywana podpisem wydania wraz z listą sum kontrolnych.
- * @throws CryptoError o kodzie ERR_CRYPTO_SIGN_KEY_MISSING, gdy skład poświadczeń nie
- *   zawiera klucza o wskazanym identyfikatorze.
+ * @throws CryptoError o kodzie ERR_CRYPTO_SIGN_KEY_MISSING, gdy skład poświadczeń nie zawiera klucza o wskazanym identyfikatorze.
  */
 async function signRelease(request: SignReleaseRequest): Promise<ReleaseSignature> {
   const privateKeyPem = await request.keychain.get(request.signKeyId);
@@ -106,7 +104,7 @@ async function signRelease(request: SignReleaseRequest): Promise<ReleaseSignatur
 }
 
 /**
- * Żądanie weryfikacji podpisu wydania: tekst listy sum kontrolnych, podpis, konfiguracja,
+ * To żądanie weryfikacji podpisu wydania: tekst listy sum kontrolnych, podpis, konfiguracja,
  * magazyn zaufania oraz opcjonalny identyfikator oczekiwanego klucza.
  */
 interface VerifyReleaseRequest {

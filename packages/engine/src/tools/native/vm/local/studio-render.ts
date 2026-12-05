@@ -41,7 +41,7 @@ import { brokerProfile, removeContainer } from "./studio-session.ts";
 import type { Session } from "./studio-session.ts";
 import { words } from "./studio-settings.ts";
 
-/** Rodzaj renderu: scena trójwymiarowa, kompozycja albo montaż wideo. */
+/** To rodzaj renderu: scena trójwymiarowa, kompozycja albo montaż wideo. */
 type RenderKind = "blend" | "hyperframes" | "melt";
 
 /** Wpis rejestru renderów zapisany w pliku zadania w katalogu renderu; znaczniki czasu wyrażone są w sekundach epoki. */

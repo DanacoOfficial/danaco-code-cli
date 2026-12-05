@@ -13,13 +13,13 @@ import { cards, viewModel, withId } from "./builders.ts";
 import type { Card, KeyValueEntry, Severity, ViewAction, ViewModel } from "./view-model.ts";
 import type { AgentsViewRow } from "../agents/shared-types.ts";
 
-/** Nazwa zmiennej środowiska niosącej numer agenta wskazanego do ponowienia. */
+/** To nazwa zmiennej środowiska niosącej numer agenta wskazanego do ponowienia. */
 const AGENT_VIEW_RELAUNCH_ENV_KEY = "DANACO_CODE_CLI_AGENT_VIEW_RELAUNCH";
 
-/** Domyślna nazwa narzędzia obsługującego akcję ponowienia agenta. */
+/** To domyślna nazwa narzędzia obsługującego akcję ponowienia agenta. */
 const DEFAULT_RELAUNCH_TOOL = "AgentControl";
 
-/** Opis agenta w tle będący źródłem danych dla karty widoku. */
+/** To opis agenta w tle będący źródłem danych dla karty widoku. */
 interface AgentViewSource {
   number: number;
   name: string;
@@ -29,7 +29,7 @@ interface AgentViewSource {
   final: boolean;
 }
 
-/** Opcje budowy modelu widoku agentów: tryb zwięzły i nazwa narzędzia ponowienia. */
+/** To opcje budowy modelu widoku agentów: tryb zwięzły i nazwa narzędzia ponowienia. */
 interface AgentsViewOptions {
   simple?: boolean;
   relaunchTool?: string;
@@ -40,8 +40,7 @@ interface AgentsViewOptions {
  *
  * @param state Nazwa stanu agenta.
  * @param running Znacznik informujący, czy proces agenta nadal pracuje.
- * @returns Waga komunikatu: błąd dla stanów błędnych, ostrzeżenie dla zatrzymania,
- *   informacja dla pracy w toku oraz powodzenie dla stanów pozostałych.
+ * @returns Waga komunikatu: błąd dla stanów błędnych, ostrzeżenie dla zatrzymania, informacja dla pracy w toku oraz powodzenie dla stanów pozostałych.
  */
 function severityOfState(state: string, running: boolean): Severity {
   if (state === "error" || state === "failed") return "error";
@@ -73,8 +72,7 @@ function toAgentsViewRows(sources: AgentViewSource[]): AgentsViewRow[] {
  * jest traktowana jako brak znacznika.
  *
  * @param env Mapa zmiennych środowiska, z której odczytywany jest znacznik.
- * @returns Numer agenta wskazanego do ponowienia albo wartość `undefined` przy braku
- *   poprawnego znacznika.
+ * @returns Numer agenta wskazanego do ponowienia albo wartość `undefined` przy braku poprawnego znacznika.
  */
 function consumeRelaunchMarker(env: Record<string, string | undefined>): number | undefined {
   const raw = env[AGENT_VIEW_RELAUNCH_ENV_KEY];
@@ -116,8 +114,7 @@ function agentCard(source: AgentViewSource, options: AgentsViewOptions): Card {
  *
  * @param sources Opisy agentów źródłowych.
  * @param options Opcje budowy modelu widoku; domyślnie zestaw pusty.
- * @returns Model widoku agentów w tle zawierający karty ze stanem, kosztem i akcją
- *   ponowienia.
+ * @returns Model widoku agentów w tle zawierający karty ze stanem, kosztem i akcją ponowienia.
  */
 function agentsViewModel(sources: AgentViewSource[], options: AgentsViewOptions = {}): ViewModel {
   return viewModel(withId(cards(sources.map((source) => agentCard(source, options))), "agents-view"));

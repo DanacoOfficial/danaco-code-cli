@@ -21,7 +21,7 @@ import type { StrayProcess } from "./process.ts";
 import type { SessionStore } from "./session.ts";
 import type { EnvSource } from "./settings.ts";
 
-/** Nazwa podkatalogu sesji przechowującego rekordy stanu procesów usługowych. */
+/** To nazwa podkatalogu sesji przechowującego rekordy stanu procesów usługowych. */
 const SERVICE_DIRECTORY = "services";
 const SERVICE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const RECORD_FILE = /^(.+)\.json$/;
@@ -29,17 +29,17 @@ const NO_TIMER = (): void => undefined;
 
 type Stream = "stdout" | "stderr";
 
-/** Zależności zarządcy procesów usługowych: magazyn sesji, zegar, środowisko, katalog bieżący, karencja, limit, audyt oraz izolacja. */
+/** To zależności zarządcy procesów usługowych: magazyn sesji, zegar, środowisko, katalog bieżący, karencja, limit, audyt oraz izolacja. */
 interface ServiceHost {
   store: SessionStore;
   clock: Clock;
   env: EnvSource;
   cwd: string;
   graceMs: number;
-  /** Najwyższa liczba działających procesów usługowych tego gospodarza. */
+  /** To najwyższa liczba działających procesów usługowych tego gospodarza. */
   max(): number;
   audit(event: Record<string, unknown>): void;
-  /** Polecenie w izolacji od katalogów stanu Operatora; bez działającej izolacji bez zmian. */
+  /** To polecenie w izolacji od katalogów stanu Operatora; bez działającej izolacji bez zmian. */
   wrap?(argv: readonly string[]): string[];
 }
 
@@ -102,7 +102,7 @@ interface RunningHooks {
   closed(service: RunningService): void;
 }
 
-/** Działający proces usługowy tego gospodarza. */
+/** To działający proces usługowy tego gospodarza. */
 class RunningService implements ServiceProcess {
   readonly name: string;
   readonly pid: number;
@@ -184,7 +184,7 @@ class RunningService implements ServiceProcess {
     this.#cancelKill = this.#host.clock.setTimeout(() => this.#signal("SIGKILL", strays), this.#host.graceMs, { unref: true });
   }
 
-  /** Natychmiastowe zakończenie grupy przy zamykaniu procesu gospodarza. */
+  /** To natychmiastowe zakończenie grupy przy zamykaniu procesu gospodarza. */
   kill(): void {
     this.#signal("SIGKILL");
   }
@@ -233,7 +233,7 @@ class RunningService implements ServiceProcess {
   }
 }
 
-/** Rejestr procesów usługowych sesji ze stanem w `$DANACO_SESSION/native/services`. */
+/** To rejestr procesów usługowych sesji ze stanem w `$DANACO_SESSION/native/services`. */
 class ServiceManager {
   readonly #host: ServiceHost;
   readonly #running = new Map<string, RunningService>();

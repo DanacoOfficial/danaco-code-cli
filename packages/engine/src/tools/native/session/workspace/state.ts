@@ -12,13 +12,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { EnvSource, SessionAccess } from "../../core/index.ts";
 
-/** Tryb korzenia przestrzeni roboczej: zapis albo wyłącznie odczyt. */
+/** To tryb korzenia przestrzeni roboczej: zapis albo wyłącznie odczyt. */
 type RootMode = "write" | "read";
 
-/** Korzeń przestrzeni roboczej: repozytorium albo katalog pod aliasem. */
+/** To korzeń przestrzeni roboczej: repozytorium albo katalog pod aliasem. */
 interface WorkspaceRoot {
   alias: string;
-  /** Ścieżka bezwzględna po rozwiązaniu dowiązań. */
+  /** To ścieżka bezwzględna po rozwiązaniu dowiązań. */
   path: string;
   mode: RootMode;
   kind: "repository" | "directory";
@@ -33,14 +33,14 @@ interface WorkspaceState {
   roots: WorkspaceRoot[];
 }
 
-/** Nazwa narzędzia przestrzeni roboczej. */
+/** To nazwa narzędzia przestrzeni roboczej. */
 const TOOL = "SessionWorkspace";
 /** Nazwa obszaru magazynu sesji, w którym przechowywane są dane przestrzeni roboczej. */
 const AREA = "session/workspace";
 const STATE_FILE = AREA + "/state.json";
-/** Przedrostek zmiennych środowiska konfigurujących przestrzeń roboczą. */
+/** To przedrostek zmiennych środowiska konfigurujących przestrzeń roboczą. */
 const ENV_PREFIX = "DANACO_CODE_CLI_TOOLS_SESSION_WORKSPACE_";
-/** Wzorzec dopuszczalnego aliasu korzenia przestrzeni roboczej. */
+/** To wzorzec dopuszczalnego aliasu korzenia przestrzeni roboczej. */
 const ALIAS_PATTERN = "^[a-z0-9][a-z0-9_-]{0,31}$";
 
 function isRoot(value: unknown): value is WorkspaceRoot {

@@ -12,7 +12,7 @@
 import type { CacheKeys, Ttl } from "./keys.ts";
 
 /**
- * Mnożniki rozliczeniowe modelu kosztu. Pole `read` określa udział kosztu odczytu z bufora wobec
+ * To mnożniki rozliczeniowe modelu kosztu. Pole `read` określa udział kosztu odczytu z bufora wobec
  * kosztu pełnego, `write5m` mnożnik kosztu zapisu znacznika o krótkim czasie życia, a `write1h`
  * mnożnik kosztu zapisu znacznika o długim czasie życia.
  */
@@ -23,7 +23,7 @@ interface CostMultipliers {
 }
 
 /**
- * Interfejs modelu kosztu. Metoda `writeCost` zwraca koszt zapisu znacznika dla zadanej liczby
+ * To interfejs modelu kosztu. Metoda `writeCost` zwraca koszt zapisu znacznika dla zadanej liczby
  * tokenów i czasu życia, a metoda `savingPerRead` oszczędność osiąganą przy pojedynczym trafieniu
  * w buforze.
  */

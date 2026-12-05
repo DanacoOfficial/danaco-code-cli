@@ -16,8 +16,7 @@ import type { ViewNode, ViewPatch } from "./view-model.ts";
  *
  * @param channel Nazwa kanału strumienia widoku, do którego odnosi się poprawka.
  * @param node Węzeł widoku dokładany do modelu.
- * @param targetId Identyfikator węzła nadrzędnego; po jego pominięciu węzeł jest
- *   dokładany na końcu korzenia kanału, a po podaniu jako dziecko wskazanego węzła.
+ * @param targetId Identyfikator węzła nadrzędnego; po jego pominięciu węzeł jest dokładany na końcu korzenia kanału, a po podaniu jako dziecko wskazanego węzła.
  * @returns Poprawka widoku z operacją dołożenia.
  */
 function appendPatch(channel: string, node: ViewNode, targetId?: string): ViewPatch {
@@ -31,8 +30,7 @@ function appendPatch(channel: string, node: ViewNode, targetId?: string): ViewPa
  *
  * @param channel Nazwa kanału strumienia widoku, do którego odnosi się poprawka.
  * @param node Węzeł widoku wstawiany w miejsce istniejącego.
- * @param targetId Identyfikator zastępowanego węzła; po jego pominięciu zastępowany jest
- *   korzeń kanału, a po podaniu wskazany węzeł.
+ * @param targetId Identyfikator zastępowanego węzła; po jego pominięciu zastępowany jest korzeń kanału, a po podaniu wskazany węzeł.
  * @returns Poprawka widoku z operacją zastąpienia.
  */
 function replacePatch(channel: string, node: ViewNode, targetId?: string): ViewPatch {
@@ -71,8 +69,7 @@ function removePatch(channel: string, targetId: string): ViewPatch {
  * a ich kolejność jest zachowana.
  *
  * @param patches Uporządkowana lista poprawek widoku do scalenia.
- * @returns Nowa lista poprawek, w której sąsiadujące poprawki właściwości tego samego
- *   celu zostały połączone.
+ * @returns Nowa lista poprawek, w której sąsiadujące poprawki właściwości tego samego celu zostały połączone.
  */
 function coalescePatches(patches: ViewPatch[]): ViewPatch[] {
   const out: ViewPatch[] = [];

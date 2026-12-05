@@ -360,7 +360,7 @@ async function linuxOperation(local: LocalContext, linux: LinuxSettings): Promis
   }
 }
 
-/** Definicja stosu uruchomieniowego puli Linux: pula, wymagania wobec hosta oraz wykonanie operacji. */
+/** To definicja stosu uruchomieniowego puli Linux: pula, wymagania wobec hosta oraz wykonanie operacji. */
 const LINUX_STACK: LocalStack = {
   environment: "linux",
   requirements(env) {

@@ -32,10 +32,10 @@ const UNSHARE_SCRIPT = [
   'exec "$setpriv" --bounding-set=-all --inh-caps=-all --ambient-caps=-all -- "$@"',
 ].join("\n");
 
-/** Mechanizm izolacji procesu potomnego: polecenie `unshare` albo `bwrap`. */
+/** To mechanizm izolacji procesu potomnego: polecenie `unshare` albo `bwrap`. */
 type Mechanism = "unshare" | "bwrap";
 
-/** Wynik samosprawdzenia izolacji procesów potomnych. */
+/** To wynik samosprawdzenia izolacji procesów potomnych. */
 interface IsolationStatus {
   state: "available" | "unavailable";
   mechanism: Mechanism | null;
@@ -43,11 +43,11 @@ interface IsolationStatus {
   hidden: string[];
 }
 
-/** Opcje izolacji: źródło zmiennych środowiskowych, dostawca listy przesłanianych ścieżek oraz katalog samosprawdzenia. */
+/** To opcje izolacji: źródło zmiennych środowiskowych, dostawca listy przesłanianych ścieżek oraz katalog samosprawdzenia. */
 interface IsolationOptions {
   env: EnvSource;
   hidden: () => readonly string[];
-  /** Istniejący katalog z listy `hidden` na znacznik samosprawdzenia. */
+  /** To istniejący katalog z listy `hidden` na znacznik samosprawdzenia. */
   probeDirectory: string;
 }
 

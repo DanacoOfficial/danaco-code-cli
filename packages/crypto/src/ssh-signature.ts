@@ -16,7 +16,7 @@ import { spawnCommand } from "./command.ts";
 import type { CommandRunner } from "./command.ts";
 
 /**
- * Żądanie weryfikacji podpisu SSH: podpisane dane, podpis, tożsamość sygnatariusza,
+ * To żądanie weryfikacji podpisu SSH: podpisane dane, podpis, tożsamość sygnatariusza,
  * przestrzeń nazw podpisu, lista dopuszczonych sygnatariuszy oraz opcjonalna nazwa
  * narzędzia ssh-keygen i wstrzykiwany wykonawca poleceń.
  */
@@ -31,7 +31,7 @@ interface SshVerifyRequest {
 }
 
 /**
- * Wynik weryfikacji podpisu SSH: dostępność narzędzia, poprawność podpisu, tożsamość
+ * To wynik weryfikacji podpisu SSH: dostępność narzędzia, poprawność podpisu, tożsamość
  * ustalona z komunikatu narzędzia oraz czytelny powód rozstrzygnięcia.
  */
 interface SshSignatureResult {
@@ -61,8 +61,7 @@ function allowedSignersLine(identity: string, publicKey: string): string {
  * wejście standardowe, a katalog jest usuwany po zakończeniu operacji.
  *
  * @param request Żądanie weryfikacji z danymi, podpisem, tożsamością i listą sygnatariuszy.
- * @returns Obietnica rozwiązywana wynikiem weryfikacji; brak narzędzia (błąd ENOENT)
- *   daje wynik oznaczający niedostępność, a inny błąd wynik oznaczający niepowodzenie.
+ * @returns Obietnica rozwiązywana wynikiem weryfikacji; brak narzędzia (błąd ENOENT) daje wynik oznaczający niedostępność, a inny błąd wynik oznaczający niepowodzenie.
  * @sideEffect Tworzy i usuwa tymczasowy katalog z plikami listy sygnatariuszy i podpisu.
  */
 async function verifySshSignature(request: SshVerifyRequest): Promise<SshSignatureResult> {

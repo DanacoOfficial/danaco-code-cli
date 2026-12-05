@@ -25,7 +25,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Fakty polecenia powłoki wykorzystywane przez reguły. Pole `commands` zawiera polecenia składowe, a
+ * To fakty polecenia powłoki wykorzystywane przez reguły. Pole `commands` zawiera polecenia składowe, a
  * pole `commandsComplete` znacznik pełnego rozbioru polecenia.
  */
 interface CommandFacts {
@@ -96,7 +96,7 @@ function matchParts(parts: readonly string[], text: string): boolean {
   return true;
 }
 
-/** Serwer narzędzia MCP: człon nazwy do pierwszego separatora. */
+/** To serwer narzędzia MCP: człon nazwy do pierwszego separatora. */
 function serverOfTool(tool: string): string | undefined {
   if (!tool.startsWith(MCP_PREFIX)) return undefined;
   const rest = tool.slice(MCP_PREFIX.length);
@@ -185,7 +185,7 @@ function asciiHost(host: string): string {
   }
 }
 
-/** Host do porównania: bez wielkości liter, portu i końcowych kropek. */
+/** To host do porównania: bez wielkości liter, portu i końcowych kropek. */
 function normalizeHost(value: string): string {
   const lowered = value.trim().toLowerCase();
   const bracket = lowered.startsWith("[") ? lowered.indexOf("]") : -1;
@@ -276,7 +276,7 @@ function analysisOf(command: string, analyzer: CommandAnalyzer): CommandAnalysis
   }
 }
 
-/** Zapisy polecenia opakowanego: każdy końcowy ciąg argumentów i polecenia rozebrane z argumentu będącego tekstem powłoki. */
+/** To zapisy polecenia opakowanego: każdy końcowy ciąg argumentów i polecenia rozebrane z argumentu będącego tekstem powłoki. */
 function wrappedForms(simple: SimpleCommand, analyzer: CommandAnalyzer): string[] {
   const forms = simple.args.map((_, index) => simple.args.slice(index).join(" "));
   for (const script of simple.args.filter((argument) => BLANK.test(argument))) {

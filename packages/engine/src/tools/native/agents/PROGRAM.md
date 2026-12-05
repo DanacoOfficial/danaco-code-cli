@@ -79,7 +79,7 @@ Wspólny limit znaków wyniku: `max_chars` (dodaje rdzeń, domyślnie 1000).
 
 | Zachowanie MCP | Stan natywny |
 |---|---|
-| `notify` (`none`, `finish`, `error`) | zachowane: wyciszenie zdarzenia `result` przez `context.delivery` (`finish` → `all`, `error`, `none`); wartość domyślna z `DANACO_TOOLS_AGENTS_NOTIFY`; wynik zawsze zostaje w pliku sesji i w `AgentResult`, żadna droga oczekiwania nie powstaje |
+| `notify` (`none`, `finish`, `error`) | zachowane: wyciszenie zdarzenia `result` przez `context.delivery` (`finish` odpowiada `all`, `error`, `none`); wartość domyślna z `DANACO_TOOLS_AGENTS_NOTIFY`; wynik zawsze zostaje w pliku sesji i w `AgentResult`, żadna droga oczekiwania nie powstaje |
 | wartości domyślne roli (`model`, `effort`, `max_turns`, `budget_usd`, `write_scope`, typ, worktree) | zachowane: wbudowane typ i worktree roli; pozostałe pola Operator ustawia zmienną `DANACO_TOOLS_AGENTS_ROLE_<ROLA>` z obiektem JSON; parametr wywołania ma pierwszeństwo, a `0` w `max_turns` i `budget_usd` oznacza wartość roli |
 | `wait_s` w `AgentResult` i `AgentList` | brak z wymagania Operatora (zakaz oczekiwania); zastępuje go bariera `AgentWait` z jednym zdarzeniem |
 | zdarzenie `[danaco-agent] #N` i odczyt przez `AgentResult` | zastąpione zdarzeniem `result` zadania `AgentStart` albo `AgentSend` z raportem tury |

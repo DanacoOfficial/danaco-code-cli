@@ -19,9 +19,9 @@ import type { ControlRequestBody, PermissionMode } from "./protocol.ts";
 import type { HookMatcher, SessionState } from "./state.ts";
 import { setSdkServers } from "./sdk-mcp.ts";
 
-/** Wynik obsługi żądania: odpowiedź pozytywna z ładunkiem albo odmowa z opisem i kodem. */
+/** To wynik obsługi żądania: odpowiedź pozytywna z ładunkiem albo odmowa z opisem i kodem. */
 /**
- * Wynik obsługi żądania sterującego. Wariant pozytywny zawiera opcjonalny ładunek odpowiedzi, a
+ * To wynik obsługi żądania sterującego. Wariant pozytywny zawiera opcjonalny ładunek odpowiedzi, a
  * wariant negatywny opis błędu oraz opcjonalny kod błędu.
  */
 type ControlResult =
@@ -29,7 +29,7 @@ type ControlResult =
   | { ok: false; error: string; code?: string };
 
 /**
- * Kontekst obsługi żądań sterujących. Struktura udostępnia stan sesji, informacje o wersji oraz
+ * To kontekst obsługi żądań sterujących. Struktura udostępnia stan sesji, informacje o wersji oraz
  * operacje na turach, modelu, uprawnieniach, serwerach MCP i cofaniu rozmowy, a także funkcje
  * odczytu stanu sesji.
  */
@@ -44,7 +44,7 @@ interface ControlContext {
   setModel(model: string): void;
   /** Przełącza cel wykonania narzędzi sesji; wynik zawiera opis nowego celu albo przyczynę odmowy. */
   setTarget?(name: string): Result<Record<string, unknown>, string>;
-  /** Wykaz celów wykonania narzędzi sesji z oznaczeniem celu bieżącego. */
+  /** To wykaz celów wykonania narzędzi sesji z oznaczeniem celu bieżącego. */
   targets?(): Record<string, unknown>;
   setPermissionMode?(mode: string): Result<PermissionMode, ModeChangeError>;
   setMcpOverride?(server: string, mode: string | null): Result<void, UpdateError>;
@@ -64,7 +64,7 @@ interface ControlContext {
 }
 
 /**
- * Opcje wywołania narzędzia MCP. Pole `timeoutMs` ustala limit czasu wywołania, a pole
+ * To opcje wywołania narzędzia MCP. Pole `timeoutMs` ustala limit czasu wywołania, a pole
  * `resultNotForModel` wyklucza wynik z kontekstu modelu.
  */
 interface McpCallOptions {
@@ -93,16 +93,16 @@ function accept(response?: Record<string, unknown>): ControlResult {
   return response === undefined ? { ok: true } : { ok: true, response };
 }
 
-/** Komunikat odmowy dla niepoprawnych list serwerów MCP. */
+/** To komunikat odmowy dla niepoprawnych list serwerów MCP. */
 const MCP_LISTS_INVALID =
   "initialize: sdkMcpServers and webSearchIsolationExemptMcpServers must be arrays of strings";
 
-/** Komunikat odmowy dla niepoprawnych hooków. */
+/** To komunikat odmowy dla niepoprawnych hooków. */
 const HOOKS_INVALID =
   "initialize: hooks must map hook events to arrays of matchers carrying hookCallbackIds " +
   "arrays and string matchers";
 
-/** Komunikat odmowy dla niepoprawnej listy skilli. */
+/** To komunikat odmowy dla niepoprawnej listy skilli. */
 const SKILLS_INVALID = "initialize: skills must be an array of strings";
 
 /**
@@ -120,8 +120,7 @@ function isOptionalStringArray(value: unknown): boolean {
  * Sprawdza, czy wartość jest poprawnym dopasowaniem hooka.
  *
  * @param value Wartość poddawana sprawdzeniu.
- * @returns Wartość prawda, gdy wartość ma tablicę identyfikatorów łańcuchowych oraz opcjonalny
- *   wzorzec łańcuchowy.
+ * @returns Wartość prawda, gdy wartość ma tablicę identyfikatorów łańcuchowych oraz opcjonalny wzorzec łańcuchowy.
  */
 function isHookMatcher(value: unknown): value is HookMatcher {
   if (typeof value !== "object" || value === null) return false;
@@ -199,7 +198,7 @@ function initialize(
   return accept(initializeResponse(context));
 }
 
-/** Komunikat odmowy dla niedozwolonego trybu uprawnień. */
+/** To komunikat odmowy dla niedozwolonego trybu uprawnień. */
 const INVALID_MODE = `Cannot set permission mode: must be one of ${[...PERMISSION_MODES]
   .sort()
   .join(", ")}`;

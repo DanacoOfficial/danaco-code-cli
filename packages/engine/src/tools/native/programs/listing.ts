@@ -17,7 +17,7 @@ import { clip, firstSentence, fold } from "./text.ts";
 const CARD_FLAG = "[karta]";
 
 /**
- * Parametry składania wykazów katalogu. Pole `catalog` niesie indeks katalogu, pole `marks` stan
+ * To parametry składania wykazów katalogu. Pole `catalog` niesie indeks katalogu, pole `marks` stan
  * odczytu kart w sesji, a pole `lineChars` najwyższą długość wiersza opisu w znakach.
  */
 interface ListingOptions {
@@ -113,8 +113,7 @@ function categoriesList(options: ListingOptions): string {
  * @param requested Nazwa kategorii do rozwinięcia.
  * @param subcategory Klucz podkategorii albo pusty napis, gdy wykaz obejmuje całą kategorię.
  * @returns Wielowierszowy wykaz programów kategorii.
- * @throws Błąd narzędzia, gdy kategoria nie istnieje albo wskazana podkategoria nie należy do
- *   kategorii.
+ * @throws Błąd narzędzia, gdy kategoria nie istnieje albo wskazana podkategoria nie należy do kategorii.
  */
 function categoryList(options: ListingOptions, requested: string, subcategory: string): string {
   const entries = options.catalog.inCategory(requested);

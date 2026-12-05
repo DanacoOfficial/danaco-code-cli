@@ -14,26 +14,26 @@ import { isAbsolute, resolve, sep } from "node:path";
 import { ToolError } from "../../core/index.ts";
 import type { EnvSource, ToolContext } from "../../core/index.ts";
 
-/** Obszar programu i podkatalog magazynu: `$DANACO_SESSION/native/session/checkpoint`. */
+/** To obszar programu i podkatalog magazynu: `$DANACO_SESSION/native/session/checkpoint`. */
 const AREA = "session";
-/** Nazwa podkatalogu magazynu punktów kontrolnych w obszarze programu. */
+/** To nazwa podkatalogu magazynu punktów kontrolnych w obszarze programu. */
 const DIRECTORY = "checkpoint";
-/** Przedrostek zmiennych środowiska konfigurujących punkty kontrolne. */
+/** To przedrostek zmiennych środowiska konfigurujących punkty kontrolne. */
 const ENV_PREFIX = "DANACO_CODE_CLI_TOOLS_SESSION_CHECKPOINT_";
 const SETTINGS_FILE = AREA + "/" + DIRECTORY + "/settings.json";
-/** Dopuszczalne tryby punktów kontrolnych: po każdej turze, tylko ręcznie albo wyłączone. */
+/** To dopuszczalne tryby punktów kontrolnych: po każdej turze, tylko ręcznie albo wyłączone. */
 const MODES = ["turn", "manual", "off"] as const;
 const DEFAULT_EXCLUDE = ["node_modules", ".venv", "venv", "__pycache__", ".cache", "dist", "build", "target", ".next"];
-/** Liczba bajtów w mebibajcie. */
+/** To liczba bajtów w mebibajcie. */
 const MEBIBYTE = 1024 * 1024;
 
-/** Tryb punktów: po każdej turze, tylko ręcznie, wyłączone. */
+/** To tryb punktów: po każdej turze, tylko ręcznie, wyłączone. */
 type Mode = (typeof MODES)[number];
 
-/** Część kontekstu wywołania potrzebna magazynowi punktów. */
+/** To część kontekstu wywołania potrzebna magazynowi punktów. */
 type CheckpointHost = Pick<ToolContext, "env" | "clock" | "session" | "guard">;
 
-/** Ustawienia punktów kontrolnych: tryb, najwyższa liczba punktów i pozostałe limity. */
+/** To ustawienia punktów kontrolnych: tryb, najwyższa liczba punktów i pozostałe limity. */
 interface CheckpointSettings {
   mode: Mode;
   maxPoints: number;
@@ -88,7 +88,7 @@ function readStored(host: Pick<CheckpointHost, "session">): StoredSettings {
   }
 }
 
-/** Ustawienia obowiązujące: przełącznik Operatora, potem zmienna, potem wartość domyślna. */
+/** To ustawienia obowiązujące: przełącznik Operatora, potem zmienna, potem wartość domyślna. */
 function readSettings(host: Pick<CheckpointHost, "env" | "session">): CheckpointSettings {
   const stored = readStored(host);
   const envMode = (host.env[ENV_PREFIX + "MODE"] ?? "").trim();

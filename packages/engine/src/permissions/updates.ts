@@ -39,7 +39,7 @@ interface Failure {
 }
 
 /**
- * Domyślny łączny limit aktualizacji, reguł i katalogów jednej listy protokołu, odpowiadający
+ * To domyślny łączny limit aktualizacji, reguł i katalogów jednej listy protokołu, odpowiadający
  * wartości domyślnej klucza konfiguracji UPDATE_MAX_ITEMS.
  */
 const DEFAULT_MAX_UPDATE_ITEMS: number = PERMISSION.members.UPDATE_MAX_ITEMS.fallback;
@@ -61,7 +61,7 @@ const WIRE_NAMES: Readonly<Record<UpdateDestination, string>> = {
 
 const RULE_EFFECTS: readonly string[] = ["allow", "deny", "ask"];
 
-/** Znaki nazwy narzędzia dopuszczone przez zapis reguł. */
+/** To znaki nazwy narzędzia dopuszczone przez zapis reguł. */
 const TOOL_NAME = /^[A-Za-z0-9_.*-]+$/;
 
 const DESCRIBE_LIMIT = 80;

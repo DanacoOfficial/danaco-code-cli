@@ -17,9 +17,9 @@ import { dispatch, flagOf, invalid, listOf, numberOf, textOf } from "./call.ts";
 import type { Call } from "./call.ts";
 import { isRecord, statusLine } from "./output.ts";
 
-/** Znacznik końca danych wejściowych w dokumencie osadzonym. */
+/** To znacznik końca danych wejściowych w dokumencie osadzonym. */
 const STDIN_MARK = "DANACO_STDIN_END";
-/** Wzorzec wierszy uznawanych za błędy w trybie `output=errors`. */
+/** To wzorzec wierszy uznawanych za błędy w trybie `output=errors`. */
 const ERROR_PATTERN = /error|błąd|blad|fail|exception|traceback|fatal|denied/i;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -115,7 +115,7 @@ interface Shaping {
   quiet: boolean;
 }
 
-/** Treść wyjścia polecenia po zastosowaniu trybu i filtra wierszy. */
+/** To treść wyjścia polecenia po zastosowaniu trybu i filtra wierszy. */
 function shapeOutput(result: VmResult, shaping: Shaping): string {
   if (shaping.mode === "none" || (shaping.quiet && result.code === 0)) return "";
   const text = shaping.mode === "stderr" ? cleanOutput(result.stderr) : mergedOutput(result);
@@ -127,7 +127,7 @@ function shapeOutput(result: VmResult, shaping: Shaping): string {
     .join("\n");
 }
 
-/** Notatka postępu z wierszy wyjścia: ostatnia wartość pierwszej grupy wyrażenia jako procent. */
+/** To notatka postępu z wierszy wyjścia: ostatnia wartość pierwszej grupy wyrażenia jako procent. */
 function progressWatcher(call: Call): ((line: string) => void) | undefined {
   const pattern = compileFilter(textOf(call.input, "progress_regex"), "progress_regex");
   if (pattern === undefined) return undefined;

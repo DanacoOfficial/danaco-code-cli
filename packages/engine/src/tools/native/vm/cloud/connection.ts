@@ -31,7 +31,7 @@ import { CHUNK } from "../archive.ts";
 import type { Target } from "./endpoint.ts";
 
 /**
- * Etap błędu połączenia. Wartości rozróżniają nawiązanie połączenia dopuszczające ponowienie, odrzucenie certyfikatu
+ * To etap błędu połączenia. Wartości rozróżniają nawiązanie połączenia dopuszczające ponowienie, odrzucenie certyfikatu
  * transportu szyfrowanego, odmowę uwierzytelnienia, przekroczenie czasu i zatrzymanie zadania, odmowę usługi oraz
  * błędy protokołu, limitu i archiwum.
  */
@@ -53,7 +53,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 /**
- * Bufor bajtów odebranych z gniazda. Udostępnia odczyt wierszy ramek oraz danych o znanej długości, oczekując na kolejne
+ * To bufor bajtów odebranych z gniazda. Udostępnia odczyt wierszy ramek oraz danych o znanej długości, oczekując na kolejne
  * bajty, gdy jest ich zbyt mało.
  */
 class ByteQueue {
@@ -212,7 +212,7 @@ class ByteQueue {
   }
 }
 
-/** Opcje nawiązania połączenia: cel połączenia, zegar, sygnał przerwania oraz limit czasu nawiązania. */
+/** To opcje nawiązania połączenia: cel połączenia, zegar, sygnał przerwania oraz limit czasu nawiązania. */
 interface ConnectOptions {
   target: Target;
   clock: Clock;
@@ -231,7 +231,7 @@ function abortReason(signal: AbortSignal): CloudError {
 }
 
 /**
- * Otwarte połączenie z usługą puli chmurowej. Udostępnia zapis z obsługą przeciwciśnienia, odczyt wierszy i danych oraz
+ * To otwarte połączenie z usługą puli chmurowej. Udostępnia zapis z obsługą przeciwciśnienia, odczyt wierszy i danych oraz
  * liczniki przesłanych i odebranych bajtów.
  */
 class BrokerConnection {
@@ -461,7 +461,7 @@ function parseFrame(line: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-/** Żądanie uwierzytelnienia: wiersz uwierzytelnienia, limit czasu, maksymalna długość ramki oraz zegar. */
+/** To żądanie uwierzytelnienia: wiersz uwierzytelnienia, limit czasu, maksymalna długość ramki oraz zegar. */
 interface AuthRequest {
   line: Record<string, unknown>;
   timeoutMs: number;
@@ -497,19 +497,19 @@ async function authenticate(connection: BrokerConnection, request: AuthRequest):
   throw new CloudError("auth", "nieoczekiwana odpowiedź na uwierzytelnienie");
 }
 
-/** Plik przekazywany po nagłówku jako dane żądania wraz z jego rozmiarem. */
+/** To plik przekazywany po nagłówku jako dane żądania wraz z jego rozmiarem. */
 interface Upload {
   path: string;
   size: number;
 }
 
 /**
- * Opcje wymiany żądania. Pola wskazują opcjonalny plik danych żądania, funkcję ścieżki pliku dla danych kolejnej ramki,
+ * To opcje wymiany żądania. Pola wskazują opcjonalny plik danych żądania, funkcję ścieżki pliku dla danych kolejnej ramki,
  * granice nagłówka, ramki i danych oraz funkcje odbioru postępu i wyjścia.
  */
 interface ExchangeOptions {
   upload?: Upload;
-  /** Funkcja zwracająca ścieżkę nowego pliku na dane kolejnej ramki danych odpowiedzi. */
+  /** To funkcja zwracająca ścieżkę nowego pliku na dane kolejnej ramki danych odpowiedzi. */
   spool(index: number): string;
   headerMax: number;
   frameMax: number;
@@ -518,7 +518,7 @@ interface ExchangeOptions {
   output(text: string): void;
 }
 
-/** Odpowiedź wymiany: znacznik powodzenia, wynik, komunikat błędu oraz ścieżki plików z danymi ramek. */
+/** To odpowiedź wymiany: znacznik powodzenia, wynik, komunikat błędu oraz ścieżki plików z danymi ramek. */
 interface Reply {
   ok: boolean;
   result: unknown;

@@ -22,7 +22,7 @@ import type { Forecast } from "./forecast.ts";
 import type { CacheKeys, PolicyMode, Ttl } from "./keys.ts";
 
 /**
- * Pojedynczy znacznik bufora. Pole `index` zawiera indeks bloku, na którym umieszczono znacznik,
+ * To pojedynczy znacznik bufora. Pole `index` zawiera indeks bloku, na którym umieszczono znacznik,
  * `blockId` identyfikator tego bloku, a `ttl` czas życia przypisany znacznikowi.
  */
 interface Breakpoint {
@@ -32,7 +32,7 @@ interface Breakpoint {
 }
 
 /**
- * Plan buforowania. Pole `breakpoints` zawiera wybrane znaczniki, `prefixHash` skrót prefiksu
+ * To plan buforowania. Pole `breakpoints` zawiera wybrane znaczniki, `prefixHash` skrót prefiksu
  * całej sekwencji, `totalTokens` łączną liczbę tokenów, `expectedGain` oczekiwany zysk planu,
  * a `reasons` listę uzasadnień decyzji, wypełnianą gdy włączono tryb objaśnień.
  */
@@ -45,7 +45,7 @@ interface CachePlan {
 }
 
 /**
- * Dane wejściowe planowania. Pole `blocks` zawiera uporządkowaną sekwencję bloków, opcjonalne
+ * To dane wejściowe planowania. Pole `blocks` zawiera uporządkowaną sekwencję bloków, opcjonalne
  * `pins` identyfikatory bloków przypiętych przez operatora, a opcjonalne `policy` tryb polityki
  * nadpisujący wartość z konfiguracji sektora.
  */
@@ -56,14 +56,14 @@ interface AllocatorInput {
 }
 
 /**
- * Interfejs koordynatora planowania bufora. Metoda `prepare` przekształca dane wejściowe w bloki,
+ * To interfejs koordynatora planowania bufora. Metoda `prepare` przekształca dane wejściowe w bloki,
  * `plan` wyznacza plan buforowania dla sekwencji bloków, a `describe` opisuje plan dla zadanego
  * układu znaczników.
  */
 interface Allocator {
   prepare(input: readonly BlockInput[]): Block[];
   plan(input: AllocatorInput): Result<CachePlan, DanacoError>;
-  /** Plan dla zadanego układu znaczników, na przykład odczytanego z żądania. */
+  /** To plan dla zadanego układu znaczników, na przykład odczytanego z żądania. */
   describe(blocks: readonly Block[], marks: readonly { index: number; ttl: Ttl }[]): CachePlan;
 }
 

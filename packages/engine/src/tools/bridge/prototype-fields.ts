@@ -21,7 +21,7 @@ const SEARCH = "SearchWeb";
 const ALLOWED = "allowed_domains";
 const BLOCKED = "blocked_domains";
 const DOMAIN_PATTERN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/;
-/** Limit pola `exclude_sites` w schemacie natywnego SearchWeb. */
+/** To limit pola `exclude_sites` w schemacie natywnego SearchWeb. */
 const EXCLUDE_SITES_MAX = 10;
 /** Treść strony dłuższa od tego limitu jest przycinana przed wyciągiem modelu. */
 const EXTRACT_CONTENT_MAX = 100_000;
@@ -35,10 +35,10 @@ interface SearchHit {
   snippet: string;
 }
 
-/** Dostosowanie wyniku zadania natywnego wywołanego polami udostępnianymi modelowi. */
+/** To dostosowanie wyniku zadania natywnego wywołanego polami udostępnianymi modelowi. */
 type ResultAdaptation = { kind: "fetch"; prompt: string; url: string } | { kind: "domains"; allowed: string[]; blocked: string[] };
 
-/** Wyciąg treści strony modelem według pola `prompt`. */
+/** To wyciąg treści strony modelem według pola `prompt`. */
 type FetchExtractor = (request: { prompt: string; url: string; content: string; title: string }) => Promise<string>;
 
 interface PreparedCall {
@@ -150,7 +150,7 @@ function fetchInput(input: Input): { input: Input; prompt: string | undefined } 
   return { input: without(input, ["prompt"]), prompt: prompt.trim() === "" ? undefined : prompt.trim() };
 }
 
-/** Wejście dla narzędzia natywnego i dostosowanie jego wyniku dla pól udostępnianych modelowi. */
+/** To wejście dla narzędzia natywnego i dostosowanie jego wyniku dla pól udostępnianych modelowi. */
 function prototypeCall(tool: string, input: Input, env: EnvSource): PreparedCall {
   if (tool === SEARCH) {
     const allowed = domainList(input, ALLOWED);
@@ -164,13 +164,13 @@ function prototypeCall(tool: string, input: Input, env: EnvSource): PreparedCall
   return { input: translated.input, adaptation: { kind: "fetch", prompt: translated.prompt, url: typeof input["url"] === "string" ? input["url"] : "" } };
 }
 
-/** Schemat narzędzia natywnego z polami udostępnianymi modelowi. */
+/** To schemat narzędzia natywnego z polami udostępnianymi modelowi. */
 function prototypeSchema(tool: string, schema: JsonSchemaObject): JsonSchemaObject {
   const fields = tool === FETCH ? FETCH_FIELDS : tool === SEARCH ? SEARCH_FIELDS : undefined;
   return fields === undefined ? schema : { ...schema, properties: { ...schema.properties, ...fields } };
 }
 
-/** Zdarzenie definicji Fetch albo SearchWeb ze schematem uzupełnionym o pola udostępniane modelowi. */
+/** To zdarzenie definicji Fetch albo SearchWeb ze schematem uzupełnionym o pola udostępniane modelowi. */
 function adaptDefinition(event: DefinitionEvent): DefinitionEvent {
   if (event.tool !== FETCH && event.tool !== SEARCH) return event;
   const lines = event.text.split("\n");
@@ -190,7 +190,7 @@ function shortAddress(address: string): string {
   return address.replace(/^https:\/\//i, "").replace(/\/$/, "");
 }
 
-/** Granice bloków wyników w tekście SearchWeb: wiersz `N. tytuł — adres` każdego wyniku po kolei. */
+/** To granice bloków wyników w tekście SearchWeb: wiersz `N. tytuł — adres` każdego wyniku po kolei. */
 function blockStarts(lines: readonly string[], rows: readonly SearchHit[]): number[] | undefined {
   const starts: number[] = [];
   let index = 0;
@@ -206,7 +206,7 @@ function blockStarts(lines: readonly string[], rows: readonly SearchHit[]): numb
   return starts.length === rows.length ? starts : undefined;
 }
 
-/** Tekst z blokami wyników zachowanych przez filtr, z numeracją od pierwszego numeru strony wyników. */
+/** To tekst z blokami wyników zachowanych przez filtr, z numeracją od pierwszego numeru strony wyników. */
 function filteredText(text: string, rows: readonly SearchHit[], kept: ReadonlySet<SearchHit>, note: string): string {
   const lines = text.split("\n");
   const starts = blockStarts(lines, rows);
@@ -289,7 +289,7 @@ function withPrototypeFields(tool: ToolDefinition): ToolDefinition {
 }
 
 /**
- * Prompt modelu wyciągu treści strony dla wariantu domeny niezatwierdzonej zawczasu, z regułami
+ * To prompt modelu wyciągu treści strony dla wariantu domeny niezatwierdzonej zawczasu, z regułami
  * cytatów ograniczającymi długość przytoczeń.
  */
 function extractionPrompt(content: string, prompt: string): string {

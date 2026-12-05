@@ -13,7 +13,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Clock, SessionAccess } from "../core/index.ts";
 
-/** Dialekt powłoki prowadzącej polecenie: bash albo PowerShell. */
+/** To dialekt powłoki prowadzącej polecenie: bash albo PowerShell. */
 type Dialect = "bash" | "powershell";
 
 /** Nazwa obszaru sesji narzędzi, w którym program Danaco Terminal przechowuje stan sesji. */
@@ -21,15 +21,15 @@ const PROGRAM_AREA = "terminal";
 const SESSIONS_DIRECTORY = "sessions";
 /** Nazwa sesji terminala przyjmowana, gdy wywołanie nie wskazuje innej. */
 const DEFAULT_SESSION = "main";
-/** Wzorzec dopuszczalnej nazwy sesji terminala podawanej w parametrze wywołania. */
+/** To wzorzec dopuszczalnej nazwy sesji terminala podawanej w parametrze wywołania. */
 const SESSION_NAME_PATTERN = "^[A-Za-z0-9_-]{1,32}$";
 
-/** Znak początku wiersza danych sesji dopisywanego przez kod prowadzący na końcu stderr. */
+/** To znak początku wiersza danych sesji dopisywanego przez kod prowadzący na końcu stderr. */
 const META_MARK = "\u001e";
 const META_PREFIX = META_MARK + "danaco ";
 
 /**
- * Kod prowadzący polecenie bash. Pierwszy wiersz kończy się wykonaniem polecenia, więc numery wierszy
+ * To kod prowadzący polecenie bash. Pierwszy wiersz kończy się wykonaniem polecenia, więc numery wierszy
  * w komunikatach odpowiadają poleceniu agenta. Kod nie tworzy podprocesów; zrzut `state.new` przetwarza narzędzie.
  */
 const BASH_DRIVER = [
@@ -60,7 +60,7 @@ const BASH_DRIVER = [
 ].join("\n");
 
 /**
- * Kod prowadzący polecenie bash na celu zdalnym. Cel zdalny nie widzi katalogu stanu sesji hosta lokalnego,
+ * To kod prowadzący polecenie bash na celu zdalnym. Cel zdalny nie widzi katalogu stanu sesji hosta lokalnego,
  * więc kod nie odtwarza ani nie zapisuje migawki zmiennych; przenosi wyłącznie katalog roboczy, który
  * zwraca w wierszu danych sesji. Limity zasobów i środowisko ustawia po stronie celu.
  */
@@ -82,7 +82,7 @@ const REMOTE_BASH_DRIVER = [
 ].join("\n");
 
 /**
- * Wyrażenie PowerShell z treścią błędu `$_`. Błąd, którego położenie wskazuje kod prowadzący (błąd składni
+ * To wyrażenie PowerShell z treścią błędu `$_`. Błąd, którego położenie wskazuje kod prowadzący (błąd składni
  * polecenia, `Write-Error` na poziomie polecenia), jest podawany jako nazwa i komunikat, bez wiersza kodu
  * prowadzącego i nazw jego zmiennych.
  */
@@ -141,7 +141,7 @@ const POWERSHELL_DRIVER = [
   "exit $__danaco.Code",
 ].join("\n");
 
-/** Dane sesji odczytane z ostatniego wiersza kodu prowadzącego. */
+/** To dane sesji odczytane z ostatniego wiersza kodu prowadzącego. */
 interface SessionMeta {
   /** 0 — zapis stanu nie był zlecony, 1 — stan zapisany, 2 — stan odrzucony (sesję przejęło nowsze polecenie albo zapis się nie powiódł). */
   saved: number;
@@ -158,7 +158,7 @@ function parseMeta(line: string): { text: string | null; meta: SessionMeta | nul
   return { text: at === 0 ? null : line.slice(0, at), meta: { saved: Number(match[1]), errors: Number(match[2]), cwd: match[3] ?? "" } };
 }
 
-/** Ścieżka względna katalogu stanu sesji w katalogu sesji narzędzi. */
+/** To ścieżka względna katalogu stanu sesji w katalogu sesji narzędzi. */
 function stateDirectory(dialect: Dialect, name: string): string {
   return [PROGRAM_AREA, SESSIONS_DIRECTORY, dialect + "-" + name].join("/");
 }
@@ -174,7 +174,7 @@ function sessionCwd(session: SessionAccess, dialect: Dialect, name: string, remo
   return cwd !== "" && (remote || existsSync(cwd)) ? cwd : "";
 }
 
-/** Opis pojedynczej sesji terminala udostępniany poleceniu `sessions` narzędzia Work oraz Operatorowi. */
+/** To opis pojedynczej sesji terminala udostępniany poleceniu `sessions` narzędzia Work oraz Operatorowi. */
 interface SessionInfo {
   dialect: Dialect;
   name: string;
@@ -192,7 +192,7 @@ interface SessionInfo {
 /** PID trwałych procesów sesji według katalogu stanu; wpisy prowadzi moduł trwałej sesji. */
 const sessionPids = new Map<string, number>();
 
-/** Wykaz sesji terminala w katalogu sesji narzędzi (dla polecenia `sessions` narzędzia Work i dla Operatora). */
+/** To wykaz sesji terminala w katalogu sesji narzędzi (dla polecenia `sessions` narzędzia Work i dla Operatora). */
 function listSessions(session: SessionAccess): SessionInfo[] {
   const root = session.path(PROGRAM_AREA, SESSIONS_DIRECTORY);
   if (!existsSync(root)) return [];
@@ -208,7 +208,7 @@ function listSessions(session: SessionAccess): SessionInfo[] {
   return found;
 }
 
-/** Wpis wykazu sesji w układzie interfejsu `terminal` oczekiwanego przez narzędzie Work. */
+/** To wpis wykazu sesji w układzie interfejsu `terminal` oczekiwanego przez narzędzie Work. */
 interface SessionEntry {
   name: string;
   pid: number | null;
@@ -223,7 +223,7 @@ function sessionsService(session: SessionAccess): { sessions(): SessionEntry[] }
   return { sessions: () => listSessions(session).map(entry) };
 }
 
-/** Miejsce polecenia w kolejce jednej sesji terminala wraz z informacją o prawie zapisu stanu. */
+/** To miejsce polecenia w kolejce jednej sesji terminala wraz z informacją o prawie zapisu stanu. */
 interface Turn {
   /** Identyfikator zadania tej samej sesji, którego nie doczekano; jego stan nie wróci do sesji. */
   overtook: string | null;

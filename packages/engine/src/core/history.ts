@@ -17,20 +17,20 @@ import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, V
 import { HEALTH_OK, violations } from "./store.ts";
 import { CoreError } from "./errors.ts";
 
-/** Rodzaje przejść między sesjami: wyczyszczenie kontekstu, rozwidlenie, gałąź oraz wznowienie. */
+/** To rodzaje przejść między sesjami: wyczyszczenie kontekstu, rozwidlenie, gałąź oraz wznowienie. */
 const TRANSITION_KINDS = ["clear", "fork", "branch", "resume"] as const;
 
-/** Rodzaj przejścia między sesjami ograniczony do wartości wymienionych w stałej `TRANSITION_KINDS`. */
+/** To rodzaj przejścia między sesjami ograniczony do wartości wymienionych w stałej `TRANSITION_KINDS`. */
 type TransitionKind = (typeof TRANSITION_KINDS)[number];
 
-/** Domyślny limit liczby wcześniejszych identyfikatorów sesji zachowywanych po przejściu. */
+/** To domyślny limit liczby wcześniejszych identyfikatorów sesji zachowywanych po przejściu. */
 const DEFAULT_EARLIER_IDS_LIMIT = 8;
 
-/** Przedrostek identyfikatorów sesji nadawanych przez generator identyfikatorów. */
+/** To przedrostek identyfikatorów sesji nadawanych przez generator identyfikatorów. */
 const SESSION_ID_PREFIX = "session-";
 
 /**
- * Katalogi projektu sesji. Pole `originalCwd` zawiera pierwotny katalog roboczy, pole `projectRoot`
+ * To katalogi projektu sesji. Pole `originalCwd` zawiera pierwotny katalog roboczy, pole `projectRoot`
  * korzeń projektu, a pole `cwd` bieżący katalog roboczy.
  */
 interface Project {
@@ -47,7 +47,7 @@ interface ProjectPatch {
 }
 
 /**
- * Zarejestrowane przejście między sesjami. Pole `kind` określa rodzaj przejścia, pola `fromId` oraz
+ * To zarejestrowane przejście między sesjami. Pole `kind` określa rodzaj przejścia, pola `fromId` oraz
  * `toId` identyfikatory sesji źródłowej i docelowej, a pole `at` znacznik czasu przejścia.
  */
 interface Transition {
@@ -86,7 +86,7 @@ function mergeProject(previous: Project | null, patch: ProjectPatch): Project | 
 }
 
 /**
- * Stan magazynu tożsamości sesji. Obejmuje identyfikator sesji, identyfikator rodzica, identyfikator
+ * To stan magazynu tożsamości sesji. Obejmuje identyfikator sesji, identyfikator rodzica, identyfikator
  * korzenia, rodzaj sesji, katalogi projektu, listę wcześniejszych identyfikatorów oraz przejścia.
  */
 interface SessionIdentityState {
@@ -100,7 +100,7 @@ interface SessionIdentityState {
 }
 
 /**
- * Suma typów zdarzeń magazynu tożsamości sesji obejmująca zidentyfikowanie sesji, zmianę katalogów
+ * To suma typów zdarzeń magazynu tożsamości sesji obejmująca zidentyfikowanie sesji, zmianę katalogów
  * projektu oraz przejście między sesjami.
  */
 type SessionIdentityEvent =
@@ -111,7 +111,7 @@ type SessionIdentityEvent =
     });
 
 /**
- * Suma typów komend magazynu tożsamości sesji stanowiąca postać wejściową zdarzeń przed
+ * To suma typów komend magazynu tożsamości sesji stanowiąca postać wejściową zdarzeń przed
  * przetworzeniem przez metodę `apply`.
  */
 type SessionIdentityCommand =
@@ -122,7 +122,7 @@ type SessionIdentityCommand =
     });
 
 /**
- * Model widoku magazynu tożsamości sesji. Udostępnia identyfikatory sesji, rodzica i korzenia,
+ * To model widoku magazynu tożsamości sesji. Udostępnia identyfikatory sesji, rodzica i korzenia,
  * rodzaj sesji, katalogi projektu, listę wcześniejszych identyfikatorów oraz ostatnie przejście.
  */
 interface SessionIdentityView extends ViewModel {
@@ -191,7 +191,7 @@ function isTransitionKind(value: string): value is TransitionKind {
 }
 
 /**
- * Magazyn stanu tożsamości sesji implementujący kontrakt `StateStore`.
+ * To magazyn stanu tożsamości sesji implementujący kontrakt `StateStore`.
  *
  * Metoda `reduce` stosuje zdarzenia tożsamości do stanu, metoda `apply` przekształca komendy na
  * zdarzenia albo zwraca błąd przy niepoprawnych danych, metoda `selectView` buduje model widoku,
@@ -318,7 +318,7 @@ const sessionIdentityStore: StateStore<
 };
 
 /**
- * Tura rozmowy. Pole `turnId` zawiera identyfikator tury, pola `startedSeq` oraz `endedSeq` numery
+ * To tura rozmowy. Pole `turnId` zawiera identyfikator tury, pola `startedSeq` oraz `endedSeq` numery
  * sekwencji rozpoczęcia i zakończenia, pole `requestIds` przypisane żądania, a pole `compacted`
  * znacznik kompaktacji tury.
  */
@@ -331,7 +331,7 @@ interface Turn {
 }
 
 /**
- * Stan magazynu historii tur. Pole `turns` zawiera listę tur, a pole `forks` liczbę dokonanych
+ * To stan magazynu historii tur. Pole `turns` zawiera listę tur, a pole `forks` liczbę dokonanych
  * rozgałęzień.
  */
 interface HistoryState {
@@ -340,7 +340,7 @@ interface HistoryState {
 }
 
 /**
- * Suma typów zdarzeń magazynu historii tur obejmująca rozpoczęcie i zakończenie tury, przypisanie
+ * To suma typów zdarzeń magazynu historii tur obejmująca rozpoczęcie i zakończenie tury, przypisanie
  * żądania, kompaktację tury, rozgałęzienie oraz cofnięcie tury.
  */
 type HistoryEvent =
@@ -352,7 +352,7 @@ type HistoryEvent =
   | (StoreEvent<{ turnId: string }> & { type: "history.undone" });
 
 /**
- * Suma typów komend magazynu historii tur stanowiąca postać wejściową zdarzeń przed przetworzeniem
+ * To suma typów komend magazynu historii tur stanowiąca postać wejściową zdarzeń przed przetworzeniem
  * przez metodę `apply`.
  */
 type HistoryCommand =
@@ -364,7 +364,7 @@ type HistoryCommand =
   | (StoreCommand<null> & { type: "history.undo" });
 
 /**
- * Model widoku magazynu historii tur. Udostępnia listę tur, turę otwartą, liczbę tur
+ * To model widoku magazynu historii tur. Udostępnia listę tur, turę otwartą, liczbę tur
  * skompaktowanych, dostępność cofnięcia oraz liczbę rozgałęzień.
  */
 interface HistoryView extends ViewModel {
@@ -376,9 +376,9 @@ interface HistoryView extends ViewModel {
   readonly forks: number;
 }
 
-/** Przedrostek identyfikatorów tur nadawanych przez generator identyfikatorów. */
+/** To przedrostek identyfikatorów tur nadawanych przez generator identyfikatorów. */
 const TURN_ID_PREFIX = "turn-";
-/** Przedrostek identyfikatorów gałęzi nadawanych przez generator identyfikatorów. */
+/** To przedrostek identyfikatorów gałęzi nadawanych przez generator identyfikatorów. */
 const BRANCH_ID_PREFIX = "branch-";
 
 /**
@@ -426,7 +426,7 @@ function replayUpTo(state: HistoryState, turnId: string): readonly Turn[] | unde
 }
 
 /**
- * Magazyn stanu historii tur rozmowy implementujący kontrakt `StateStore`.
+ * To magazyn stanu historii tur rozmowy implementujący kontrakt `StateStore`.
  *
  * Metoda `reduce` stosuje zdarzenia historii do stanu z zachowaniem limitu retencji tur, metoda
  * `apply` przekształca komendy na zdarzenia albo zwraca błąd przy niepoprawnych danych, metoda

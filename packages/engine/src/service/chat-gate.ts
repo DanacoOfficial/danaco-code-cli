@@ -76,8 +76,7 @@ class ChatGate {
    * Informuje, czy cisza czatu jest obecnie aktywna. Okno odpowiedzi wyznaczone polem `reply_until`
    * w sekundach epoki znosi ciszę do upływu wskazanego znacznika czasu.
    *
-   * @returns Wartość prawda, gdy cisza czatu jest aktywna i tekst modelu nie powinien trafić do
-   *   klienta.
+   * @returns Wartość prawda, gdy cisza czatu jest aktywna i tekst modelu nie powinien trafić do klienta.
    */
   closed(): boolean {
     if (!this.path) return false;
@@ -88,7 +87,7 @@ class ChatGate {
   }
 }
 
-/** Wiersz protokołu w postaci rekordu pól o nazwach łańcuchowych. */
+/** To wiersz protokołu w postaci rekordu pól o nazwach łańcuchowych. */
 type Row = Record<string, unknown>;
 
 /**

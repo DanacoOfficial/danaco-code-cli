@@ -79,7 +79,7 @@ const resume: Command = {
   run: (args) => ({ text: "", effect: args === "" ? { kind: "resume" } : { kind: "resume", sessionId: args } }),
 };
 
-/** Polecenie otwierające konfigurację produktu Danaco Code. */
+/** To polecenie otwierające konfigurację produktu Danaco Code. */
 const config: Command = {
   name: "config",
   aliases: [],
@@ -89,7 +89,7 @@ const config: Command = {
   run: () => ({ text: "Otwieranie konfiguracji.", effect: { kind: "openConfig" } }),
 };
 
-/** Polecenie kończące bieżącą sesję. */
+/** To polecenie kończące bieżącą sesję. */
 const exitCommand: Command = {
   name: "exit",
   aliases: ["quit"],

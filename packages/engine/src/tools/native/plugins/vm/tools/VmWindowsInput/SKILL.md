@@ -59,8 +59,8 @@ Rodzaje akcji (pole `action`):
 | `click` | `x`, `y` (opcjonalne), `button` (`1` lewy, `3` prawy; domyślnie `1`) | klika; bez `x` i `y` w miejscu ostatniej akcji `move` albo `click` tej samej serii; sama `x` albo sama `y` jest błędem |
 | `type` | `text` (wymagane) | pisze tekst do 500 znaków bez znaków sterujących, w tym bez końca wiersza |
 | `paste` | `text` (wymagane, do 5000 znaków) | wkleja tekst, także wielowierszowy; najwyżej jedna akcja `paste` w serii |
-| `key` | `key` (wymagane), np. `enter`, `tab`, `esc`, `f5` | naciska klawisz; nazwa jest zamieniana na małe litery |
-| `key_combo` | `keys` (wymagane, 2–5 nazw), np. `["ctrl", "s"]` | naciska klawisze razem |
+| `key` | `key` (wymagane), na przykład `enter`, `tab`, `esc`, `f5` | naciska klawisz; nazwa jest zamieniana na małe litery |
+| `key_combo` | `keys` (wymagane, 2–5 nazw), na przykład `["ctrl", "s"]` | naciska klawisze razem |
 | `pause` | `seconds` (domyślnie 1) | krótka przerwa między akcjami: więcej niż 0 i najwyżej 1 s (limit Operatora) |
 
 Schemat akcji zawiera wyłącznie pola używane przez akcje tej puli: `action`, `x`, `y`, `button`, `text`, `key`, `keys`, `seconds`.
@@ -77,7 +77,7 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 ### Forma chmury (`cloud`)
 
-- Nagłówek `{"op":"sterowanie","akcje":[…]}` z całą serią: `move` → `ruch [x, y]`, `click` → `klik [x, y]` albo `prawy [x, y]` (przycisk 3), `type` → `pisz`, `paste` → `wklej`, `key` i `key_combo` → `klawisz`, `pause` → `czekaj`.
+- Nagłówek `{"op":"sterowanie","akcje":[…]}` z całą serią: `move` odpowiada `ruch [x, y]`, `click` odpowiada `klik [x, y]` albo `prawy [x, y]` (przycisk 3), `type` odpowiada `pisz`, `paste` odpowiada `wklej`, `key` i `key_combo` odpowiada `klawisz`, `pause` odpowiada `czekaj`.
 - Limity akcji ustala chmura; limit operacji 300 s (`DANACO_CODE_CLI_TOOLS_VM_RUN_TIMEOUT_S`). Żądanie zmienia maszynę, więc nie jest ponawiane; brak połączenia daje kod 69 i treść `chmura <środowisko> nieosiągalna (<adres>): <powód>`.
 - Adres chmury `windows`: `DANACO_CODE_CLI_VM_CLOUD_WINDOWS_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_CODE_CLI_VM_CLOUD_WINDOWS_TOKEN_FILE` albo `DANACO_CODE_CLI_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
@@ -156,7 +156,7 @@ forma cloud dostępna: wywołaj VmWindowsInput ponownie z form="cloud"
 - `ERR invalid_argument: Seria akcji może zawierać jedną akcję paste.` — kolejny tekst wklej następnym wywołaniem.
 - `ERR waiting_command: Akcja pause może trwać najwyżej 1 s.` — zamiast czekać, wykonaj zrzut i oceń `diff_since`.
 - `ERR invalid_argument: actions[0].action: dozwolone: move, click, type, paste, key, pause, key_combo` — akcje `scroll`, `drag` i `tap` nie istnieją w tej puli; przewijaj akcją `key`.
-- `0/N akcji potwierdzonych` i `EXIT 1 …` — błąd klienta maszyn, np. brak sesji; przed ponowieniem wykonaj zrzut, bo część akcji mogła zadziałać.
+- `0/N akcji potwierdzonych` i `EXIT 1 …` — błąd klienta maszyn, na przykład brak sesji; przed ponowieniem wykonaj zrzut, bo część akcji mogła zadziałać.
 - Bez wcześniejszego zrzutu w bieżącej sesji maszyny współrzędne nie są sprawdzane; zrzut z `region` albo `scale` zachowuje jako granicę rozdzielczość pełnego ekranu.
 - Pauza `seconds: 0` jest odrzucana przez schemat (`seconds: więcej niż 0`); pomiń akcję albo podaj na przykład 0.5.
 - `ERR invalid_argument: Akcja click wymaga obu pól x i y albo żadnego z nich.` — kliknięcie z samą `x` albo samą `y`; podaj obie współrzędne.

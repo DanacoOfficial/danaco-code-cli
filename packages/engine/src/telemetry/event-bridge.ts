@@ -14,7 +14,7 @@ import { makeLogRecord } from "./log.ts";
 import type { Attributes, LogRecord, Severity } from "./log.ts";
 
 /**
- * Opcje konstrukcji warstwy odczytu zdarzeń.
+ * To opcje konstrukcji warstwy odczytu zdarzeń.
  *
  * Pole `emit` wskazuje odbiorcę powstałych rekordów dziennika. Pole `enabled` włącza przetwarzanie.
  * Pole `maskSecrets` włącza maskowanie atrybutów sekretnych, a `now` wstrzykuje źródło czasu.
@@ -75,7 +75,7 @@ function eventToLogRecord(event: EnvelopedEvent, options: { maskSecrets?: boolea
 }
 
 /**
- * Warstwa odczytu zdarzeń sesji przekazująca powstałe rekordy dziennika do odbiorcy. Przetwarzanie
+ * To warstwa odczytu zdarzeń sesji przekazująca powstałe rekordy dziennika do odbiorcy. Przetwarzanie
  * można wyłączyć konfiguracją; wówczas zdarzenia są pomijane.
  */
 class EventBridge {

@@ -17,13 +17,13 @@ import { TranscriptChain, contentText } from "./entries.ts";
 import type { ConversationFields } from "./entries.ts";
 import type { TranscriptEntry } from "./types.ts";
 
-/** Nazwa starszego pliku historii rozmowy podlegającego migracji. */
+/** To nazwa starszego pliku historii rozmowy podlegającego migracji. */
 const LEGACY_FILE = "history.json";
 // Druga wersja formatu dokłada do pierwszej tytuł sesji oraz metadane łańcucha, natomiast łańcuch
 // transkryptu jest w obu przypadkach odtwarzany od nowa.
 const LEGACY_VERSIONS: readonly number[] = [1, 2];
 
-/** Zawartość starszego pliku historii rozmowy: numer wersji formatu, metadane sesji oraz wiadomości i tury. */
+/** To zawartość starszego pliku historii rozmowy: numer wersji formatu, metadane sesji oraz wiadomości i tury. */
 interface LegacyHistory {
   version: number;
   sessionId?: string;
@@ -40,8 +40,7 @@ interface LegacyHistory {
  *
  * @param path Ścieżka pliku historii w starszym formacie.
  * @returns Zweryfikowana zawartość pliku historii.
- * @throws Błąd dziedziny wznowienia, gdy pliku nie da się odczytać albo jego zawartość ma format
- *   nieobsługiwany lub niekompletny.
+ * @throws Błąd dziedziny wznowienia, gdy pliku nie da się odczytać albo jego zawartość ma format nieobsługiwany lub niekompletny.
  */
 function readLegacyHistory(path: string): LegacyHistory {
   let parsed: unknown;

@@ -30,7 +30,7 @@ import type { AndroidSettings } from "./android-settings.ts";
 import { unixQuote } from "./access.ts";
 
 /**
- * Odwzorowanie nazw klawiszy w języku polskim i angielskim na kody zdarzeń klawiatury urządzenia Android
+ * To odwzorowanie nazw klawiszy w języku polskim i angielskim na kody zdarzeń klawiatury urządzenia Android
  * wykorzystywane przez polecenie zdarzenia klawisza.
  */
 const KEYS: Readonly<Record<string, string>> = {

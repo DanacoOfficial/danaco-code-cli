@@ -30,7 +30,7 @@ metadata:
 | Zadanie | Narzędzie |
 |---|---|
 | program do zadania, którego nazwy nie znasz | `SearchPrograms` |
-| kilka potrzeb naraz (np. OCR i transkrypcja) | `SearchPrograms` z `queries` |
+| kilka potrzeb naraz (na przykład OCR i transkrypcja) | `SearchPrograms` z `queries` |
 | pełny wykaz kategorii i programów kategorii | `ProgramsCatalog` |
 | karta programu: ścieżka, wersja, przykłady, pułapki | `ProgramsDescribe` |
 | uruchomienie programu z plikami wejściowymi i wyjściowymi | `ProgramsRun` |
@@ -45,7 +45,7 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 |---|---|---|---|
 | `query` | string | nie | Od 2 do 200 znaków: słowa kluczowe zadania, tematu albo nazwy, po polsku lub angielsku (`konwersja pdf`, `ocr`). |
 | `queries` | array<string> | nie | Od 1 do 8 zapytań (każde 2–200 znaków) w jednym wywołaniu; wynik każdego w osobnej grupie `# zapytanie`. |
-| `category` | string | nie | Kategoria katalogu, do której zawęża się wynik (np. `documents`, `video`, `audio`, `images`, `code`, `data`). Domyślnie wszystkie kategorie przydziału profilu. |
+| `category` | string | nie | Kategoria katalogu, do której zawęża się wynik (na przykład `documents`, `video`, `audio`, `images`, `code`, `data`). Domyślnie wszystkie kategorie przydziału profilu. |
 | `kind` | `all`, `programs`, `skills` | nie | Rodzaj wyników: programy i skille, same programy albo same skille. Domyślnie `all`. |
 | `limit` | integer | nie | Najwyższa liczba pozycji jednego zapytania, od 1 do 60. Domyślnie 15. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |

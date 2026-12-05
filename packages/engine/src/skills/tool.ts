@@ -20,10 +20,10 @@ import {
 } from "./overrides.ts";
 import type { SkillOverrides } from "./overrides.ts";
 
-/** Token zastępowany w treści umiejętności bezwzględną ścieżką jej katalogu. */
+/** To token zastępowany w treści umiejętności bezwzględną ścieżką jej katalogu. */
 const SKILL_DIR_TOKEN = "${DANACO_SKILL_DIR}";
 
-/** Opcje narzędzia umiejętności. Pole `overrides` przekazuje mapę trybów umiejętności. */
+/** To opcje narzędzia umiejętności. Pole `overrides` przekazuje mapę trybów umiejętności. */
 interface SkillToolOptions {
   overrides?: SkillOverrides;
 }

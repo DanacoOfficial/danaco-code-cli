@@ -21,9 +21,9 @@ import { systemAccount } from "@danaco-code-cli/engine/tools/agents/store.ts";
 import { TASK, applyEnv, makeContext, makeTestEnv, sessionStore, waitUntil } from "./helpers.ts";
 import type { AgentsTestEnv } from "./helpers.ts";
 
-/** Środowisko bieżącego testu. */
+/** To środowisko bieżącego testu. */
 let env: AgentsTestEnv;
-/** Sesja zlecająca testów. */
+/** To sesja zlecająca testów. */
 const SESSION = "session-env";
 
 beforeEach(() => {

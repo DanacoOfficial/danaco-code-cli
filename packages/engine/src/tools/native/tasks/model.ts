@@ -12,26 +12,26 @@
 import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";
 import type { EnvSource } from "../core/index.ts";
 
-/** Status zadania: oczekujące, w toku, ukończone, zablokowane albo anulowane. */
+/** To status zadania: oczekujące, w toku, ukończone, zablokowane albo anulowane. */
 type Status = "pending" | "in_progress" | "completed" | "blocked" | "cancelled";
-/** Priorytet zadania, od niskiego do pilnego. */
+/** To priorytet zadania, od niskiego do pilnego. */
 type Priority = "low" | "normal" | "high" | "urgent";
 
-/** Kryterium ukończenia sprawdzalne poleceniem z oczekiwanym kodem wyjścia. */
+/** To kryterium ukończenia sprawdzalne poleceniem z oczekiwanym kodem wyjścia. */
 interface CommandCriterion {
   command: string;
   expect_exit: number;
 }
 
-/** Kryterium ukończenia sprawdzalne nazwanym dowodem programu `verify`. */
+/** To kryterium ukończenia sprawdzalne nazwanym dowodem programu `verify`. */
 interface EvidenceCriterion {
   evidence: string;
 }
 
-/** Kryterium ukończenia zadania: opis tekstowy, polecenie z oczekiwanym wynikiem albo odwołanie do dowodu. */
+/** To kryterium ukończenia zadania: opis tekstowy, polecenie z oczekiwanym wynikiem albo odwołanie do dowodu. */
 type DoneWhen = string | CommandCriterion | EvidenceCriterion;
 
-/** Budżet zadania przekazywany agentowi wykonującemu. */
+/** To budżet zadania przekazywany agentowi wykonującemu. */
 interface Budget {
   tokens?: number;
   minutes?: number;
@@ -46,7 +46,7 @@ interface HistoryEntry {
   comment?: string;
 }
 
-/** Pełny rekord zadania w magazynie sesji wraz z powiązaniami, historią i polami opcjonalnymi. */
+/** To pełny rekord zadania w magazynie sesji wraz z powiązaniami, historią i polami opcjonalnymi. */
 interface TaskRecord {
   id: string;
   subject: string;
@@ -59,7 +59,7 @@ interface TaskRecord {
   updated: number;
   /** Rewizja zadania; rośnie o jeden przy każdej zmianie. */
   rev: number;
-  /** Rewizja magazynu z chwili ostatniej zmiany zadania. */
+  /** To rewizja magazynu z chwili ostatniej zmiany zadania. */
   grev: number;
   history: HistoryEntry[];
   activeForm?: string;
@@ -77,18 +77,18 @@ interface TaskRecord {
   closed_at?: number;
 }
 
-/** Zadanie w koszu sesji z powiązaniami zdjętymi przy usunięciu. */
+/** To zadanie w koszu sesji z powiązaniami zdjętymi przy usunięciu. */
 interface TrashEntry {
   task: TaskRecord;
   deletedAt: number;
   /** Zadania, które czekały na usunięte zadanie. */
   dependents: string[];
-  /** Zadania podrzędne usuniętego zadania. */
+  /** To zadania podrzędne usuniętego zadania. */
   children: string[];
   plan: string;
 }
 
-/** Odwzorowanie identyfikatorów na rekordy zadań. */
+/** To odwzorowanie identyfikatorów na rekordy zadań. */
 type TaskMap = Record<string, TaskRecord>;
 
 /** Trwały stan magazynu zadań: wersja formatu, rewizja, następny numer, zadania oraz kosz usuniętych zadań. */
@@ -100,7 +100,7 @@ interface StoreState {
   trash: TrashEntry[];
 }
 
-/** Ustawienia programu zadań odczytywane z konfiguracji produktu. */
+/** To ustawienia programu zadań odczytywane z konfiguracji produktu. */
 interface TasksSettings {
   max: number;
   historyKeep: number;
@@ -115,26 +115,26 @@ interface TasksSettings {
   lockWaitMs: number;
 }
 
-/** Wszystkie dopuszczalne statusy zadania. */
+/** To wszystkie dopuszczalne statusy zadania. */
 const STATUSES: readonly Status[] = ["pending", "in_progress", "completed", "blocked", "cancelled"];
-/** Wszystkie dopuszczalne priorytety zadania, od niskiego do pilnego. */
+/** To wszystkie dopuszczalne priorytety zadania, od niskiego do pilnego. */
 const PRIORITIES: readonly Priority[] = ["low", "normal", "high", "urgent"];
-/** Statusy zadań rozstrzygniętych, czyli zakończonych ukończeniem albo anulowaniem. */
+/** To statusy zadań rozstrzygniętych, czyli zakończonych ukończeniem albo anulowaniem. */
 const RESOLVED: readonly Status[] = ["completed", "cancelled"];
-/** Statusy zadań otwartych, czyli oczekujących, w toku i zablokowanych. */
+/** To statusy zadań otwartych, czyli oczekujących, w toku i zablokowanych. */
 const OPEN: readonly Status[] = ["pending", "in_progress", "blocked"];
-/** Kolejność statusów przy wyświetlaniu tablicy zadań. */
+/** To kolejność statusów przy wyświetlaniu tablicy zadań. */
 const BOARD_ORDER: readonly Status[] = ["in_progress", "pending", "blocked", "completed", "cancelled"];
 /** Ranga priorytetu przy sortowaniu; mniejsza wartość oznacza wyższy priorytet. */
 const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
-/** Znaki graficzne oznaczające status zadania w wierszu tablicy. */
+/** To znaki graficzne oznaczające status zadania w wierszu tablicy. */
 const STATUS_MARK: Record<Status, string> = { pending: "○", in_progress: "▶", completed: "✓", blocked: "■", cancelled: "✗" };
 /** Nazwa obszaru magazynu sesji, w którym przechowywane są dane programu zadań. */
 const AREA = "tasks";
-/** Nazwa narzędzia zmiany zadań. */
+/** To nazwa narzędzia zmiany zadań. */
 const TOOL_UPDATE = "TaskUpdate";
 const ENV_PREFIX = "DANACO_TOOLS_TASKS_";
-/** Największa dopuszczalna liczba znaków metadanych zadania po serializacji. */
+/** To największa dopuszczalna liczba znaków metadanych zadania po serializacji. */
 const METADATA_MAX_CHARS = 8192;
 
 function envInteger(env: EnvSource, name: string, fallback: number, minimum: number): number {
@@ -148,7 +148,7 @@ function envFlag(env: EnvSource, name: string, fallback: boolean): boolean {
   return !["0", "false", "no", "off", "nie"].includes(value);
 }
 
-/** Ustawienia Operatora programu `tasks` ze zmiennych `DANACO_TOOLS_TASKS_*`. */
+/** To ustawienia Operatora programu `tasks` ze zmiennych `DANACO_TOOLS_TASKS_*`. */
 function readTasksSettings(env: EnvSource): TasksSettings {
   return {
     max: envInteger(env, "MAX", 500, 1),
@@ -170,17 +170,17 @@ function isResolved(status: Status): boolean {
   return RESOLVED.includes(status);
 }
 
-/** Numer zadania bez znaku `#` i odstępów. */
+/** To numer zadania bez znaku `#` i odstępów. */
 function cleanId(value: unknown): string {
   return String(value).trim().replace(/^#/, "");
 }
 
-/** Numery zadań posortowane rosnąco liczbowo. */
+/** To numery zadań posortowane rosnąco liczbowo. */
 function sortIds(ids: Iterable<string>): string[] {
   return [...ids].sort((left, right) => Number(left) - Number(right));
 }
 
-/** Zapis numerów w wyniku: `#3 #4`. */
+/** To zapis numerów w wyniku: `#3 #4`. */
 function hashed(ids: Iterable<string>): string {
   return [...ids].map((id) => "#" + id).join(" ");
 }

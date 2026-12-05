@@ -21,13 +21,13 @@ import type { Pool } from "./names.ts";
 import type { VmSettings } from "./settings.ts";
 import { AREA } from "./state.ts";
 
-/** Ścieżka logiczna katalogu dokumentacji dołączonej do programu, odczytywanej loaderem zasobów. */
+/** To ścieżka logiczna katalogu dokumentacji dołączonej do programu, odczytywanej loaderem zasobów. */
 const PROGRAM_GUIDES = "tools/native/vm/guides";
 const GUIDES_AREA = AREA + "/guides/";
 const HEADING = /^(#{2,3}) +(.+?)\s*$/;
 const CONTENTS = "Spis treści";
 
-/** Zapis dokumentacji środowiska: pula, zestaw ujętych form, ścieżka zapisu oraz treść. */
+/** To zapis dokumentacji środowiska: pula, zestaw ujętych form, ścieżka zapisu oraz treść. */
 interface GuideRecord {
   environment: Pool;
   forms: VmForm[];
@@ -41,8 +41,7 @@ interface GuideRecord {
  * @param settings Ustawienia pakietu.
  * @param environment Pula maszyny.
  * @param form Forma wykonania.
- * @returns Ścieżka pliku w katalogu wskazanym w ustawieniach albo, gdy ustawienie jest puste,
- *   ścieżka logiczna zasobu dołączonego do programu.
+ * @returns Ścieżka pliku w katalogu wskazanym w ustawieniach albo, gdy ustawienie jest puste, ścieżka logiczna zasobu dołączonego do programu.
  */
 function guidePath(settings: VmSettings, environment: Pool, form: VmForm): string {
   const name = environment + "-" + form + ".md";
@@ -105,7 +104,7 @@ function guideData(guide: GuideRecord): Record<string, unknown> {
   return { path: guide.path, forms: guide.forms, chars: guide.text.length };
 }
 
-/** Nagłówki rozdziałów i podrozdziałów dokumentacji bez spisu treści, w kolejności dokumentu i bez powtórzeń. */
+/** To nagłówki rozdziałów i podrozdziałów dokumentacji bez spisu treści, w kolejności dokumentu i bez powtórzeń. */
 function guideHeadings(text: string): string[] {
   const found = text.split("\n").flatMap((line) => {
     const heading = HEADING.exec(line)?.[2];

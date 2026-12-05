@@ -18,7 +18,7 @@ import { enqueueTurn, runTurn, stopCurrentTurn, turnRefusal } from "./turn.ts";
 import type { AgentsRuntime } from "./turn.ts";
 import { scopeCollision } from "./workspace.ts";
 
-/** Wejście wiadomości do agenta. */
+/** To wejście wiadomości do agenta. */
 interface SendInput extends Record<string, unknown> {
   text: string;
   number?: number;
@@ -38,7 +38,7 @@ function resumeRefusal(runtime: AgentsRuntime, record: AgentRecord): ToolError |
   return new ToolError("scope_conflict", "Zakres zapisu agenta #" + String(record.number) + " nakłada się na zakres pracującego agenta #" + String(collision.number) + ".", "Wznów agenta po zakończeniu tamtego.");
 }
 
-/** Sposób doręczenia: wznowienie agenta, kolejka po bieżącej turze albo przerwanie kroku. */
+/** To sposób doręczenia: wznowienie agenta, kolejka po bieżącej turze albo przerwanie kroku. */
 function deliveryMode(runtime: AgentsRuntime, record: AgentRecord, interrupt: boolean): string {
   if (record.state !== "working") {
     const refusal = resumeRefusal(runtime, record) ?? turnRefusal(runtime, record);

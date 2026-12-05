@@ -17,7 +17,7 @@ import type { Simulation } from "./simulation.ts";
 import type { CacheStatus } from "./status.ts";
 
 /**
- * Słupek udziału segmentu. Pola zawierają segment, liczbę tokenów, udział w całości oraz liczbę
+ * To słupek udziału segmentu. Pola zawierają segment, liczbę tokenów, udział w całości oraz liczbę
  * znaczników przypadających na segment.
  */
 interface SegmentBar {
@@ -28,7 +28,7 @@ interface SegmentBar {
 }
 
 /**
- * Znacznik panelu rozszerzający znacznik migawki o identyfikator bloku oraz jego segment.
+ * To znacznik panelu rozszerzający znacznik migawki o identyfikator bloku oraz jego segment.
  */
 interface PanelMarker extends SnapshotMarker {
   blockId: string;
@@ -36,7 +36,7 @@ interface PanelMarker extends SnapshotMarker {
 }
 
 /**
- * Widok prognozy. Pola zawierają prognozowany odstęp w sekundach albo wartość pustą, oczekiwaną
+ * To widok prognozy. Pola zawierają prognozowany odstęp w sekundach albo wartość pustą, oczekiwaną
  * liczbę odczytów, liczbę obserwacji oraz bieżący współczynnik znaków na token.
  */
 interface ForecastView {
@@ -47,7 +47,7 @@ interface ForecastView {
 }
 
 /**
- * Model widoku panelu buforowania. Struktura gromadzi tytuł, stan buforowania, słupki segmentów,
+ * To model widoku panelu buforowania. Struktura gromadzi tytuł, stan buforowania, słupki segmentów,
  * znaczniki, plan bufora, wyjaśnienie unieważnienia, symulację, widok prognozy oraz ważność.
  */
 interface CachePanelView {
@@ -64,7 +64,7 @@ interface CachePanelView {
 }
 
 /**
- * Dane wejściowe panelu. Pola obejmują stan buforowania, migawkę żądania, plan bufora, wyjaśnienie
+ * To dane wejściowe panelu. Pola obejmują stan buforowania, migawkę żądania, plan bufora, wyjaśnienie
  * unieważnienia, symulację oraz widok prognozy.
  */
 interface PanelInput {

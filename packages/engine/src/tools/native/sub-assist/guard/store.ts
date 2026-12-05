@@ -20,7 +20,7 @@ type InterventionOrigin = "rule" | "model" | "operator";
 type InterventionState = "pending" | "done" | "failed" | "dismissed";
 type VerdictStatus = "ok" | "violation" | "unclear";
 
-/** Krok cofnięcia zmian: wywołanie narzędzia `Undo` albo `GitCheckpoint`. */
+/** To krok cofnięcia zmian: wywołanie narzędzia `Undo` albo `GitCheckpoint`. */
 interface RollbackStep {
   tool: string;
   input: Record<string, unknown>;
@@ -40,7 +40,7 @@ interface Intervention {
   turn: number | null;
   /** Numer zdarzenia sesji głównej, które wywołało interwencję. */
   event_seq: number | null;
-  /** Numer ostatniego zdarzenia sesji głównej w chwili wykonania. */
+  /** To numer ostatniego zdarzenia sesji głównej w chwili wykonania. */
   executed_seq: number | null;
   assessment_id: string | null;
   created_at: number;
@@ -66,7 +66,7 @@ interface Assessment {
   work_id: string;
 }
 
-/** Wiadomość rozmowy bocznej Operatora z asystentem nadzorującym. */
+/** To wiadomość rozmowy bocznej Operatora z asystentem nadzorującym. */
 interface GuardMessage {
   role: "operator" | "assistant";
   text: string;
@@ -76,7 +76,7 @@ interface GuardMessage {
 
 interface GuardState extends BaseState {
   mode: ModeChoice;
-  /** Wpis harmonogramu oceny okresowej utrzymywany przez sterownik. */
+  /** To wpis harmonogramu oceny okresowej utrzymywany przez sterownik. */
   schedule?: { id: string; name: string; every_min: number } | null;
   counters: { intervention: number; assessment: number };
   interventions: Intervention[];
@@ -105,7 +105,7 @@ function trimHistory(state: GuardState, keep: number): void {
 /** Trwały stan okna asystenta nadzorującego oraz dziennik interwencji. */
 class GuardStore extends WindowStore<GuardState> {
   readonly journalPath: string;
-  /** Dziennik zdarzeń sesji głównej czekających na ocenę. */
+  /** To dziennik zdarzeń sesji głównej czekających na ocenę. */
   readonly backlogPath: string;
   #modeCache: { text: string; mode: ModeChoice } | null = null;
 

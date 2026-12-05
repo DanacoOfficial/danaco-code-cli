@@ -51,7 +51,7 @@ Parametr wyboru: `action` (domyślnie `status`). Parametr wspólny: `max_chars`.
 |---|---|---|---|
 | `listen` | wymagana | dyktowanie: wypowiedź ze strumienia albo z pliku jako treść wiadomości Operatora | `file_path`, `stream`, `target` (`input`, `send`) |
 | `speak` | do odtwarzania | odczyt tekstu albo ostatniej odpowiedzi agenta; plik WAV w katalogu sesji, strumień do klienta | `text`, `source` (`text`, `last_reply`), `voice`, `rate`, `playback` |
-| `talk` | wymagana | rozmowa: wypowiedź → wiadomość do agenta → odczyt odpowiedzi; przerwanie odczytu mową albo sygnałem klienta | `file_path`, `stream`, `voice`, `rate`, `silence_ms` |
+| `talk` | wymagana | rozmowa: wypowiedź, potem wiadomość do agenta, potem odczyt odpowiedzi; przerwanie odczytu mową albo sygnałem klienta | `file_path`, `stream`, `voice`, `rate`, `silence_ms` |
 | `stop` | wymagana | zatrzymuje czynne sesje głosowe | `session_id` |
 | `status` | — | sesje głosowe, podłączone interfejsy, dostępność funkcji | — |
 | `voices` | — | wykaz głosów syntezy | — |

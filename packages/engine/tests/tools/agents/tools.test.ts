@@ -23,9 +23,9 @@ import { eventDescription, runnerEnvironment } from "@danaco-code-cli/engine/too
 import { TASK, applyEnv, makeContext, makeTestEnv, removeEnv, sessionStore, waitUntil } from "./helpers.ts";
 import type { AgentsTestEnv } from "./helpers.ts";
 
-/** Środowisko bieżącego testu. */
+/** To środowisko bieżącego testu. */
 let env: AgentsTestEnv;
-/** Sesja zlecająca testów. */
+/** To sesja zlecająca testów. */
 const SESSION = "session-a";
 
 beforeEach(() => {
@@ -37,7 +37,7 @@ afterEach(async () => {
   env.cleanup();
 });
 
-/** Wykonanie dawnego narzędzia według nazwy. */
+/** To wykonanie dawnego narzędzia według nazwy. */
 const RUNS = { AgentStart: runStart, AgentResult: runResultTool, AgentStop: runStop };
 
 /** Wywołuje wykonanie i zwraca wynik albo rzuca błąd narzędzia. */

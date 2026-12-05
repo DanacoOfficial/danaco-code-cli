@@ -30,12 +30,12 @@ import { isAbsolute } from "node:path";
 import type { CloudSettings } from "./settings.ts";
 
 /**
- * Rozpoznany adres usługi. Wariant gniazda uniksowego niesie ścieżkę gniazda, a wariant sieciowy host oraz
+ * To rozpoznany adres usługi. Wariant gniazda uniksowego niesie ścieżkę gniazda, a wariant sieciowy host oraz
  * port wraz z transportem szyfrowanym albo lokalnym; pole `text` zawiera znormalizowany zapis adresu.
  */
 type Endpoint = { kind: "unix"; path: string; text: string } | { kind: "tcp" | "tls"; host: string; port: number; text: string };
 
-/** Wynik rozpoznania wartości: wariant z wartością przy powodzeniu albo wariant z przyczyną przy niepowodzeniu. */
+/** To wynik rozpoznania wartości: wariant z wartością przy powodzeniu albo wariant z przyczyną przy niepowodzeniu. */
 type Parsed<T> = { value: T; reason?: undefined } | { value?: undefined; reason: string };
 
 const LOOPBACK_ADDRESS = /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
@@ -144,7 +144,7 @@ function socketReason(path: string): string {
   }
 }
 
-/** Cel połączenia z usługą: rozpoznany adres, token, certyfikaty oraz oczekiwana nazwa serwera. */
+/** To cel połączenia z usługą: rozpoznany adres, token, certyfikaty oraz oczekiwana nazwa serwera. */
 interface Target {
   endpoint: Endpoint;
   token: string;
@@ -152,7 +152,7 @@ interface Target {
   serverName: string;
 }
 
-/** Wynik składania celu połączenia: wariant z celem przy powodzeniu albo wariant z listą przyczyn przy niepowodzeniu. */
+/** To wynik składania celu połączenia: wariant z celem przy powodzeniu albo wariant z listą przyczyn przy niepowodzeniu. */
 type Resolved = { target: Target; reasons?: undefined } | { target?: undefined; reasons: string[] };
 
 /**

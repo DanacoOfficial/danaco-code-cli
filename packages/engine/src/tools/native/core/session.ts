@@ -16,7 +16,7 @@ import { ToolError } from "./contract.ts";
 import type { SessionAccess } from "./contract.ts";
 import type { EnvSource } from "./settings.ts";
 
-/** Podkatalog katalogu sesji zajmowany przez narzędzia natywne. */
+/** To podkatalog katalogu sesji zajmowany przez narzędzia natywne. */
 const NATIVE_AREA = "native";
 
 const SEGMENT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;

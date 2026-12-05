@@ -12,7 +12,7 @@
 import type { ToolDefinition } from "../../core/index.ts";
 import { deleteTool } from "./delete.ts";
 
-/** Zbiór publicznych definicji narzędzi usuwania programu files przekazywany rejestrowi zbiorczemu narzędzi. */
+/** To zbiór publicznych definicji narzędzi usuwania programu files przekazywany rejestrowi zbiorczemu narzędzi. */
 const tools: readonly ToolDefinition[] = [deleteTool];
 
 export { tools, deleteTool };

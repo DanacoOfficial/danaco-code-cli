@@ -30,7 +30,7 @@ import type { AgentsTestEnv } from "./helpers.ts";
 
 const PROMPT = "Inspect the repository tests and report the findings.";
 const SESSION = "session-remote";
-/** Argument obecny wyłącznie w poleceniu uruchamiającym agenta, a nieobecny w odczycie wersji i prowisjonowaniu. */
+/** To argument obecny wyłącznie w poleceniu uruchamiającym agenta, a nieobecny w odczycie wersji i prowisjonowaniu. */
 const AGENT_RUN_MARKER = "--session-id";
 const REMOTE_TARGET = { DANACO_CODE_CLI_AGENT_REMOTE_ENABLE: "true", DANACO_CODE_CLI_REMOTE_TARGET: "ssh", DANACO_CODE_CLI_REMOTE_SSH_HOST: "build.example", DANACO_CODE_CLI_REMOTE_SSH_USER: "ci" };
 
@@ -50,7 +50,7 @@ interface HostScript {
   hang?: boolean;
 }
 
-/** Host zastępczy rejestrujący polecenia przekazywane klientowi SSH i odpowiadający zdarzeniami strumienia. */
+/** To host zastępczy rejestrujący polecenia przekazywane klientowi SSH i odpowiadający zdarzeniami strumienia. */
 function fakeHost(script: HostScript): { host: ExecutionTransport; commands: string[]; stdin: string[] } {
   const commands: string[] = [];
   const stdin: string[] = [];
@@ -98,7 +98,7 @@ function seedRemoteAgent(): string {
   return store.agentDir(1);
 }
 
-/** Środowisko procesu agenta zdalnego: lista dozwolona, grupa TOOLS_AGENTS i konfiguracja celu. */
+/** To środowisko procesu agenta zdalnego: lista dozwolona, grupa TOOLS_AGENTS i konfiguracja celu. */
 function runnerEnv(extra: Record<string, string> = {}): Record<string, string> {
   return runnerEnvironment({ ...env.env, ...REMOTE_TARGET, ...extra }, true);
 }

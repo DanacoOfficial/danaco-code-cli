@@ -14,12 +14,12 @@ import { OPERATOR_ORIGIN } from "./model.ts";
 import type { PromptItem, QueueState, Scope } from "./model.ts";
 
 /**
- * Domyślna szerokość podglądu treści pozycji w znakach.
+ * To domyślna szerokość podglądu treści pozycji w znakach.
  */
 const PREVIEW_WIDTH = 80;
 
 /**
- * Polskie nazwy stanów pozycji używane w wykazach.
+ * To polskie nazwy stanów pozycji używane w wykazach.
  */
 const STATE_LABELS: Readonly<Record<PromptItem["state"], string>> = { pending: "oczekuje", released: "wydana", skipped: "pominięta", removed: "usunięta" };
 

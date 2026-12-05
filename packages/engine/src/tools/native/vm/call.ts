@@ -17,10 +17,10 @@ import type { Operation, Pool } from "./names.ts";
 import type { VmOperation, VmRequest } from "./requests.ts";
 import type { VmSettings } from "./settings.ts";
 
-/** Nieskonkretyzowane wejście narzędzia: mapa nazw pól na wartości o nieznanym typie. */
+/** To nieskonkretyzowane wejście narzędzia: mapa nazw pól na wartości o nieznanym typie. */
 type Input = Record<string, unknown>;
 
-/** Wywołanie narzędzia puli przed wyborem formy: pula, operacja, wejście po walidacji schematu, backendy i sesja maszyny. */
+/** To wywołanie narzędzia puli przed wyborem formy: pula, operacja, wejście po walidacji schematu, backendy i sesja maszyny. */
 interface CallBase {
   pool: Pool;
   operation: Operation;
@@ -40,7 +40,7 @@ interface Call extends CallBase {
 
 /** Nazwa zmiennej środowiskowej zawierającej identyfikator sesji Code CLI. */
 const SESSION_VARIABLE = "DANACO_CODE_CLI_SESSION_ID";
-/** Maksymalna długość komunikatu postępu przekazywanego do notatki zadania. */
+/** To maksymalna długość komunikatu postępu przekazywanego do notatki zadania. */
 const NOTE_CHARS = 200;
 
 /**
@@ -123,7 +123,7 @@ function vmSessionOf(input: Input, context: ToolContext, settings: VmSettings): 
   return session.slice(0, settings.numbers.SESSION_CHARS);
 }
 
-/** Profil sandboxa wywołania w puli studia, składnik klucza stanu maszyny; w pozostałych pulach pusty. */
+/** To profil sandboxa wywołania w puli studia, składnik klucza stanu maszyny; w pozostałych pulach pusty. */
 function profileOf(call: Pick<CallBase, "pool" | "input">): string {
   return call.pool === "design-studio" ? textOf(call.input, "profile") : "";
 }

@@ -31,10 +31,8 @@ class SlotQueue {
    * @param limit Najwyższa dopuszczalna liczba zadań wykonywanych równocześnie.
    * @param signal Sygnał zaniechania przerywający oczekiwanie w kolejce.
    * @param onWait Wywołanie zwrotne otrzymujące pozycję zgłoszenia w kolejce, gdy zadanie czeka.
-   * @returns Obietnica rozstrzygana wartością prawda po przydzieleniu miejsca albo wartością
-   *   fałsz, gdy oczekiwanie przerwano sygnałem zaniechania.
-   * @sideeffect Rejestruje nasłuch sygnału zaniechania oraz dopisuje zgłoszenie do kolejki
-   *   oczekujących.
+   * @returns Obietnica rozstrzygana wartością prawda po przydzieleniu miejsca albo wartością fałsz, gdy oczekiwanie przerwano sygnałem zaniechania.
+   * @sideeffect Rejestruje nasłuch sygnału zaniechania oraz dopisuje zgłoszenie do kolejki oczekujących.
    */
   acquire(limit: number, signal: AbortSignal, onWait: (position: number) => void): Promise<boolean> {
     if (signal.aborted) return Promise.resolve(false);
@@ -61,8 +59,7 @@ class SlotQueue {
    * Zwalnia jedno miejsce wykonawcze. Gdy w kolejce oczekuje zgłoszenie, miejsce przechodzi do
    * niego bez zmiany liczby zadań czynnych; w przeciwnym razie liczba zadań czynnych maleje.
    *
-   * @sideeffect Usuwa z kolejki pierwsze oczekujące zgłoszenie albo zmniejsza licznik zadań
-   *   czynnych.
+   * @sideeffect Usuwa z kolejki pierwsze oczekujące zgłoszenie albo zmniejsza licznik zadań czynnych.
    */
   release(): void {
     const next = this.#waiting.shift();

@@ -15,7 +15,7 @@ import type { Clock } from "../core/index.ts";
 import type { FetchConfig } from "./config.ts";
 
 /**
- * Błąd transportu i polityki sieci. `code` pochodzi z listy kodów rdzenia (invalid_argument,
+ * To błąd transportu i polityki sieci. `code` pochodzi z listy kodów rdzenia (invalid_argument,
  * ssrf_blocked, not_found, network, loop, binary, no_match); `retryable` oznacza błąd
  * przejściowy.
  */
@@ -24,7 +24,7 @@ class WebError extends Error {
   readonly hint: string;
   readonly retryable: boolean;
 
-  /** Błąd z kodem rdzenia, komunikatem, podpowiedzią i znacznikiem błędu przejściowego. */
+  /** To błąd z kodem rdzenia, komunikatem, podpowiedzią i znacznikiem błędu przejściowego. */
   constructor(code: string, message: string, hint = "", retryable = false) {
     super(message);
     this.name = "WebError";
@@ -38,7 +38,7 @@ class WebError extends Error {
 const NO_BYPASS_HINT = "Nie należy szukać obejścia.";
 
 /**
- * Adres po kontroli i normalizacji: host w ASCII (IDNA) małymi literami bez nawiasów IPv6, port
+ * To adres po kontroli i normalizacji: host w ASCII (IDNA) małymi literami bez nawiasów IPv6, port
  * jawny, ścieżka z zapytaniem oraz postać znormalizowana bez fragmentu.
  */
 interface Target {
@@ -76,7 +76,7 @@ function schemeOf(text: string): string {
   return scheme;
 }
 
-/** Nazwa hosta małymi literami: bez nawiasów IPv6 albo bez końcowych kropek. */
+/** To nazwa hosta małymi literami: bez nawiasów IPv6 albo bez końcowych kropek. */
 function bareHost(hostname: string): string {
   const host = hostname.toLowerCase();
   return host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host.replace(/\.+$/, "");
@@ -165,7 +165,7 @@ const PRIVATE_V6: Array<[string, number]> = [["::1", 128], ["::", 128], ["::ffff
 
 const PUBLIC_V6_EXCEPTIONS: Array<[string, number]> = [["2001:1::1", 128], ["2001:1::2", 128], ["2001:3::", 32], ["2001:4:112::", 48], ["2001:20::", 28], ["2001:30::", 28]];
 
-/** Powód odrzucenia adresu IPv4 albo pusty napis dla adresu publicznego. */
+/** To powód odrzucenia adresu IPv4 albo pusty napis dla adresu publicznego. */
 function reason4(n: number): string {
   if (METADATA_V4.some(([base, prefix]) => in4(n, base, prefix))) return "adres metadanych chmury";
   if (in4(n, "127.0.0.0", 8)) return "adres pętli zwrotnej";
@@ -193,7 +193,7 @@ function embedded4(n: bigint): number[] {
 }
 
 /**
- * Powód odrzucenia adresu IPv6 (bez adresów ukrytych) albo pusty napis dla adresu publicznego.
+ * To powód odrzucenia adresu IPv6 (bez adresów ukrytych) albo pusty napis dla adresu publicznego.
  */
 function reason6(n: bigint): string {
   if (METADATA_V6.some(([base, prefix]) => in6(n, base, prefix))) return "adres metadanych chmury";
@@ -342,7 +342,7 @@ async function resolveHost(host: string, port: number, cfg: FetchConfig, timeout
 }
 
 /**
- * Kontrola hosta bez rozwiązywania nazwy: listy Operatora i nazwy zablokowane, a dla adresu IP
+ * To kontrola hosta bez rozwiązywania nazwy: listy Operatora i nazwy zablokowane, a dla adresu IP
  * podanego wprost także kontrola adresu. Poprzedza odczyt z pamięci podręcznej.
  */
 function precheckHost(host: string, cfg: FetchConfig): void {

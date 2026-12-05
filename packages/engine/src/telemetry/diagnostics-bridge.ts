@@ -15,7 +15,7 @@ import { METRIC_NAMES } from "./metrics.ts";
 import type { Histogram, Meter } from "./metrics.ts";
 
 /**
- * Dane wejściowe wpisu błędu. Pole `message` zawiera treść błędu, opcjonalne pole `code` jego kod, a
+ * To dane wejściowe wpisu błędu. Pole `message` zawiera treść błędu, opcjonalne pole `code` jego kod, a
  * opcjonalne pole `at` znacznik czasu wystąpienia.
  */
 interface ErrorEntryInput {
@@ -25,7 +25,7 @@ interface ErrorEntryInput {
 }
 
 /**
- * Dane wejściowe operacji przekraczającej próg czasu. Pole `name` zawiera nazwę operacji, a pole
+ * To dane wejściowe operacji przekraczającej próg czasu. Pole `name` zawiera nazwę operacji, a pole
  * `durationMs` zmierzony czas trwania w milisekundach.
  */
 interface SlowOperationInput {
@@ -34,7 +34,7 @@ interface SlowOperationInput {
 }
 
 /**
- * Dane wejściowe alertu. Pole `text` zawiera treść alertu, pole `level` jego wagę, a opcjonalne pole
+ * To dane wejściowe alertu. Pole `text` zawiera treść alertu, pole `level` jego wagę, a opcjonalne pole
  * `at` znacznik czasu wystąpienia.
  */
 interface AlertInput {
@@ -44,7 +44,7 @@ interface AlertInput {
 }
 
 /**
- * Opcje konstrukcji warstwy odczytu diagnostyki.
+ * To opcje konstrukcji warstwy odczytu diagnostyki.
  *
  * Pole `emit` wskazuje odbiorcę rekordów dziennika, a `meter` miernik rejestrujący histogram czasu
  * operacji. Pole `enabled` włącza przetwarzanie, `maskSecrets` włącza maskowanie atrybutów
@@ -59,7 +59,7 @@ interface DiagnosticsBridgeOptions {
 }
 
 /**
- * Warstwa odczytu diagnostyki zapisująca wpisy błędów i alerty jako rekordy dziennika oraz operacje
+ * To warstwa odczytu diagnostyki zapisująca wpisy błędów i alerty jako rekordy dziennika oraz operacje
  * powolne jako próbki histogramu. Przetwarzanie można wyłączyć konfiguracją.
  */
 class DiagnosticsBridge {
@@ -72,8 +72,7 @@ class DiagnosticsBridge {
   /**
    * Tworzy warstwę odczytu diagnostyki na podstawie opcji i rejestruje histogram czasu operacji.
    *
-   * @param options Opcje konfiguracji obejmujące odbiorcę rekordów, miernik oraz zależności
-   *   przetwarzania.
+   * @param options Opcje konfiguracji obejmujące odbiorcę rekordów, miernik oraz zależności przetwarzania.
    */
   constructor(options: DiagnosticsBridgeOptions) {
     this.#emit = options.emit;

@@ -18,7 +18,7 @@ import { resolveCoreConfig } from "./keys.ts";
 import type { CoreConfig } from "./keys.ts";
 
 /**
- * Zbiór zdolności modelu. Pola określają obsługę rozumowania, rozumowania przeplatanego, okna
+ * To zbiór zdolności modelu. Pola określają obsługę rozumowania, rozumowania przeplatanego, okna
  * rozszerzonego kontekstu, wyjścia strukturalnego, poziomu wysiłku, godzinnego prefiksu pamięci
  * podręcznej oraz opcjonalnego znacznika dostępności pamięci podręcznej promptu.
  */
@@ -33,7 +33,7 @@ interface ModelCaps {
 }
 
 /**
- * Opis okna kontekstu modelu. Pole `window` zawiera okno podstawowe, opcjonalne pole
+ * To opis okna kontekstu modelu. Pole `window` zawiera okno podstawowe, opcjonalne pole
  * `maximumWindow` okno maksymalne, a opcjonalne pole `clampLongContextWithoutBeta` wskazuje, czy
  * okno należy ograniczyć do podstawowego przy braku zgody na długi kontekst.
  */
@@ -44,7 +44,7 @@ interface ModelWindow {
 }
 
 /**
- * Limit tokenów wyjścia modelu. Pole `default` zawiera wartość domyślną, a pole `upper` wartość
+ * To limit tokenów wyjścia modelu. Pole `default` zawiera wartość domyślną, a pole `upper` wartość
  * maksymalną, której żądanie nie może przekroczyć.
  */
 interface MaxOutput {
@@ -52,11 +52,11 @@ interface MaxOutput {
   readonly upper: number;
 }
 
-/** Status rekordu modelu: `active` aktywny, `deprecated` wycofany, `preview` w zapowiedzi. */
+/** To status rekordu modelu: `active` aktywny, `deprecated` wycofany, `preview` w zapowiedzi. */
 type ModelStatus = "active" | "deprecated" | "preview";
 
 /**
- * Rekord modelu w katalogu. Obejmuje identyfikator, rodzinę, okno kontekstu, limit wyjścia, zbiór
+ * To rekord modelu w katalogu. Obejmuje identyfikator, rodzinę, okno kontekstu, limit wyjścia, zbiór
  * zdolności, cennik, status oraz opcjonalną listę aliasów.
  */
 interface ModelRecord {
@@ -71,7 +71,7 @@ interface ModelRecord {
 }
 
 /**
- * Grupa dawnych modeli o jednym limicie wyjścia. Modele są dopasowywane po dokładnej nazwie
+ * To grupa dawnych modeli o jednym limicie wyjścia. Modele są dopasowywane po dokładnej nazwie
  * kanonicznej. Pole `models` zawiera listę nazw, a pole `tokens` wspólny limit wyjścia.
  */
 interface LegacyOutputGroup {
@@ -80,7 +80,7 @@ interface LegacyOutputGroup {
 }
 
 /**
- * Wartości domyślne katalogu stosowane dla modeli spoza rekordów. Obejmują okno modelu
+ * To wartości domyślne katalogu stosowane dla modeli spoza rekordów. Obejmują okno modelu
  * nierozpoznanego, okno standardowe, domyślny i maksymalny limit wyjścia, dolną granicę limitu
  * wyjścia oraz grupy dawnych modeli.
  */
@@ -106,7 +106,7 @@ interface FamilyLimits {
 }
 
 /**
- * Wbudowana tabela limitów rodzin modeli. Dla każdej rodziny określa okno kontekstu wraz z oknem
+ * To wbudowana tabela limitów rodzin modeli. Dla każdej rodziny określa okno kontekstu wraz z oknem
  * maksymalnym i znacznikami długiego kontekstu oraz limit tokenów wyjścia. Tabela jest stosowana
  * dla modeli spoza katalogu rekordów.
  */
@@ -212,7 +212,7 @@ function validateRecord(value: unknown, index: number): Result<ModelRecord, Erro
 }
 
 /**
- * Polityka pamięci podręcznej promptu. Nazwy rodzin oraz modeli są porównywane bez względu na
+ * To polityka pamięci podręcznej promptu. Nazwy rodzin oraz modeli są porównywane bez względu na
  * wielkość liter, a model spoza obu list pozostaje dozwolony. Pole `disabledFamilies` zawiera
  * rodziny z wyłączoną pamięcią podręczną, a pole `disabledModels` wyłączone modele.
  */
@@ -222,7 +222,7 @@ interface CachePolicy {
 }
 
 /**
- * Rozstrzygnięcie o pamięci podręcznej promptu. Pole `enabled` informuje o dopuszczeniu pamięci podręcznej,
+ * To rozstrzygnięcie o pamięci podręcznej promptu. Pole `enabled` informuje o dopuszczeniu pamięci podręcznej,
  * pole `allow1h` o dopuszczeniu godzinnego prefiksu, a pole `reason` o przyczynie wyłączenia:
  * rekordzie modelu, rodzinie albo nazwie modelu.
  */
@@ -233,7 +233,7 @@ interface CacheDecision {
 }
 
 /**
- * Opcje wyznaczania okna kontekstu. Pole `optIn1m` wyraża zgodę na okno rozszerzone, pole
+ * To opcje wyznaczania okna kontekstu. Pole `optIn1m` wyraża zgodę na okno rozszerzone, pole
  * `forcedWindow` wymusza konkretny rozmiar okna, a pole `disable1m` wyłącza okno rozszerzone.
  */
 interface WindowOptions {
@@ -243,7 +243,7 @@ interface WindowOptions {
 }
 
 /**
- * Opcje wyznaczania limitu wyjścia. Pole `requested` zawiera żądaną wartość domyślną, a pole
+ * To opcje wyznaczania limitu wyjścia. Pole `requested` zawiera żądaną wartość domyślną, a pole
  * `requestedUpper` żądaną wartość maksymalną.
  */
 interface OutputOptions {
@@ -252,7 +252,7 @@ interface OutputOptions {
 }
 
 /**
- * Katalog modeli indeksujący rekordy modeli oraz ich aliasy. Udostępnia rozstrzyganie nazw
+ * To katalog modeli indeksujący rekordy modeli oraz ich aliasy. Udostępnia rozstrzyganie nazw
  * kanonicznych, wyznaczanie okien kontekstu i limitów wyjścia, rozstrzygnięcia o pamięci podręcznej oraz
  * wczytywanie katalogu z tekstu albo pliku.
  */

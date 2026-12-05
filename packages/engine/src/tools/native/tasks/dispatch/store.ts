@@ -18,7 +18,7 @@ interface Identified {
   id: string;
 }
 
-/** Rekordy JSON numerowane kolejno w obszarze sesji programu (`<obszar>/<przedrostek>-N.json`). */
+/** To rekordy JSON numerowane kolejno w obszarze sesji programu (`<obszar>/<przedrostek>-N.json`). */
 class RecordStore<T extends Identified> {
   readonly #session: SessionAccess;
   readonly #area: string;

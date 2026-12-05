@@ -12,7 +12,7 @@
 import { expandNumbers } from "./numbers.ts";
 
 /**
- * Pojedyncza głoska w zapisie IPA. Pole `s` zawiera zapis głoski, pole `yields` oznacza głoski
+ * To pojedyncza głoska w zapisie IPA. Pole `s` zawiera zapis głoski, pole `yields` oznacza głoski
  * odpowiadające literom „w” oraz „rz”, które ubezdźwięczniają się po głosce bezdźwięcznej, a pole
  * `liquid` głoskę odpowiadającą literze „ł”, która zanika między spółgłoskami.
  */
@@ -24,7 +24,7 @@ interface Unit {
 }
 
 /**
- * Wynik rozpoznania fragmentu zapisu wyrazu. Pole `units` zawiera rozpoznane głoski, a pole
+ * To wynik rozpoznania fragmentu zapisu wyrazu. Pole `units` zawiera rozpoznane głoski, a pole
  * `length` liczbę liter wyrazu pokrytych przez to rozpoznanie.
  */
 interface Scan {
@@ -42,18 +42,18 @@ const PLAIN: Record<string, string> = {
 };
 /** Dwuznaki; „dz” ma zapis zgodny z danymi uczącymi głosów. */
 const DIGRAPHS: ReadonlyArray<readonly [string, string]> = [["dź", "dʑ"], ["dż", "dʒ"], ["dz", "dʑ"], ["ch", "x"], ["cz", "tʃ"], ["sz", "ʃ"], ["rz", "ʒ"]];
-/** Spółgłoski zmiękczane przez następującą literę „i”. */
+/** To spółgłoski zmiękczane przez następującą literę „i”. */
 const SOFT: ReadonlyArray<readonly [string, string]> = [["dz", "dʑ"], ["c", "tɕ"], ["s", "ɕ"], ["z", "ʑ"], ["n", "ɲ"]];
 /** Spółgłoska przed „i” i samogłoską: litera „i” oznacza zmiękczenie albo głoskę „j”. */
 const GLIDE: Record<string, string> = { p: "pʲ", b: "b j", m: "mʲ", w: "vʲ", f: "f j", k: "kʲ", g: "ɡʲ", h: "x j", l: "l j", r: "r j", t: "t j", d: "d j" };
-/** Spółgłoska przed „i” będącym samogłoską sylaby. */
+/** To spółgłoska przed „i” będącym samogłoską sylaby. */
 const BEFORE_I: Record<string, string> = { b: "bʲ", g: "ɡʲ", t: "tʲ", d: "dʲ", h: "ç" };
 const DEVOICED: Record<string, string> = { b: "p", d: "t", ɡ: "k", v: "f", z: "s", ʒ: "ʃ", ʑ: "ɕ", dʑ: "tɕ", dʒ: "tʃ" };
 const VOICED: Record<string, string> = Object.fromEntries(Object.entries(DEVOICED).map(([voiced, voiceless]) => [voiceless, voiced]));
 const VOICELESS_ONLY: readonly string[] = ["x", "ts", "ç"];
-/** Wyrazy bez akcentu własnego. */
+/** To wyrazy bez akcentu własnego. */
 const STRESSLESS: readonly string[] = ["się", "to", "i", "a", "o", "u", "na", "do", "od", "po", "za", "ze", "we", "że", "by", "no", "mi", "ci", "go", "mu", "je", "ją", "ich", "im", "nad", "pod", "przy", "przed", "dla", "ku", "czy"];
-/** Przyimki zachowujące dźwięczność przed samogłoską i spółgłoską półotwartą. */
+/** To przyimki zachowujące dźwięczność przed samogłoską i spółgłoską półotwartą. */
 const PREPOSITIONS: readonly string[] = ["w", "z", "od", "pod", "nad", "przed", "bez", "przez", "spod", "znad", "sprzed"];
 const ANTEPENULT = /(?:[iy]k(?:a|i|ę|ą|o|u|iem|ach|ami|om)|(?:li|ły)(?:śmy|ście))$/;
 const LETTER_NAMES: Record<string, string> = {
@@ -206,8 +206,7 @@ function base(unit: Unit): string {
  * Określa dźwięczność spółgłoski właściwej.
  *
  * @param unit Badana głoska albo wartość nieokreślona.
- * @returns Wartość logiczna dźwięczności albo wartość `null` dla samogłosek oraz spółgłosek
- *   półotwartych.
+ * @returns Wartość logiczna dźwięczności albo wartość `null` dla samogłosek oraz spółgłosek półotwartych.
  */
 function voicing(unit: Unit | undefined): boolean | null {
   if (unit === undefined) return null;

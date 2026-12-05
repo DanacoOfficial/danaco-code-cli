@@ -23,7 +23,7 @@ interface ToolProfile {
   source: "registry" | "builtin" | "assumed";
 }
 
-/** Ścieżka wskazana w planowanym wywołaniu wraz z rodzajem operacji. */
+/** To ścieżka wskazana w planowanym wywołaniu wraz z rodzajem operacji. */
 interface PlannedPath {
   parameter: string;
   path: string;
@@ -103,7 +103,7 @@ function stringsOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "") : [];
 }
 
-/** Dialekt polecenia narzędzia przyjmującego wiersz poleceń albo `null`. */
+/** To dialekt polecenia narzędzia przyjmującego wiersz poleceń albo `null`. */
 function commandDialect(tool: string, input: Record<string, unknown>): CommandDialect | null {
   const dialect = COMMAND_DIALECTS[tool];
   return dialect !== undefined && typeof input["command"] === "string" ? dialect : null;
@@ -136,7 +136,7 @@ function plannedPaths(profile: ToolProfile, input: Record<string, unknown>, cwd:
   return found;
 }
 
-/** Zakres zapisu: parametr wywołania, a bez niego zmienna środowiska (lista JSON albo ścieżki rozdzielone dwukropkiem). */
+/** To zakres zapisu: parametr wywołania, a bez niego zmienna środowiska (lista JSON albo ścieżki rozdzielone dwukropkiem). */
 function readWriteScope(value: unknown, cwd: string, env: EnvSource): string[] {
   let entries = stringsOf(value);
   if (value === undefined) {

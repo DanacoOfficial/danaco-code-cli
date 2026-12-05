@@ -52,7 +52,7 @@ function activeKey(context: ToolContext, id: string): string {
   return context.session.dir + "\n" + id;
 }
 
-/** Limit równoległości: wartość z wywołania przycięta do limitu Operatora. */
+/** To limit równoległości: wartość z wywołania przycięta do limitu Operatora. */
 function parallelLimit(env: EnvSource, requested: unknown, fallback?: number): number {
   const top = Math.max(1, Math.floor(operatorNumber(env, "MAX_PARALLEL", 4)));
   return Math.min(typeof requested === "number" ? requested : (fallback ?? top), top);

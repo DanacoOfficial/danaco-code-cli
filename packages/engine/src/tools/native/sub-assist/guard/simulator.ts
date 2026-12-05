@@ -14,19 +14,19 @@ import type { MainEvent, MainListener, MainSessionStream } from "./events.ts";
 import type { ControlMeta, MainControl } from "./intervention.ts";
 import type { GuardSchedule, ScheduleEntry } from "./schedule.ts";
 
-/** Czynność sterowania zarejestrowana przez symulator wraz z chwilą względem zdarzeń sesji głównej. */
+/** To czynność sterowania zarejestrowana przez symulator wraz z chwilą względem zdarzeń sesji głównej. */
 interface ControlRecord {
   kind: "message" | "stop_turn" | "stop_background";
   text: string;
   meta: ControlMeta;
-  /** Numer ostatniego zdarzenia wyemitowanego przed czynnością; 0 przed pierwszym zdarzeniem. */
+  /** To numer ostatniego zdarzenia wyemitowanego przed czynnością; 0 przed pierwszym zdarzeniem. */
   after_seq: number;
   during_turn: number | null;
 }
 
 type CallOptions = Pick<MainEvent, "command" | "side_effects" | "paths">;
 
-/** Symulator sesji głównej do testów: strumień zdarzeń tury, sygnał końca tury i rejestr sterowania. */
+/** To symulator sesji głównej do testów: strumień zdarzeń tury, sygnał końca tury i rejestr sterowania. */
 class MainSessionSimulator implements MainSessionStream, MainControl {
   readonly events: MainEvent[] = [];
   readonly controls: ControlRecord[] = [];
@@ -96,7 +96,7 @@ class MainSessionSimulator implements MainSessionStream, MainControl {
     return this.emit({ kind: "agent_text", text });
   }
 
-  /** Sygnał końca tury z raportem końcowym agenta głównego. */
+  /** To sygnał końca tury z raportem końcowym agenta głównego. */
   endTurn(report: string): MainEvent {
     const event = this.emit({ kind: "turn_end", text: report });
     this.#open = false;
@@ -125,9 +125,9 @@ class MainSessionSimulator implements MainSessionStream, MainControl {
   }
 }
 
-/** Symulator harmonogramu do testów: wpisy okresowe odmierzane zegarem, każde uruchomienie zgłaszane funkcją `fire`. */
+/** To symulator harmonogramu do testów: wpisy okresowe odmierzane zegarem, każde uruchomienie zgłaszane funkcją `fire`. */
 class ScheduleSimulator implements GuardSchedule {
-  /** Zapis wywołań interfejsu w kolejności. */
+  /** To zapis wywołań interfejsu w kolejności. */
   readonly calls: string[] = [];
   readonly #clock: Clock;
   readonly #entries = new Map<string, ScheduleEntry & { cancel(): void }>();

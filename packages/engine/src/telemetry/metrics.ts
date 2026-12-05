@@ -13,7 +13,7 @@
 type Labels = Readonly<Record<string, string>>;
 
 /**
- * Punkt metryki sumarycznej. Pole `kind` identyfikuje rodzaj punktu, `name` nazwę metryki, `labels`
+ * To punkt metryki sumarycznej. Pole `kind` identyfikuje rodzaj punktu, `name` nazwę metryki, `labels`
  * zbiór etykiet, `value` zagregowaną wartość, a `monotonic` informuje, czy suma jest monotoniczna.
  */
 interface SumPoint {
@@ -25,7 +25,7 @@ interface SumPoint {
 }
 
 /**
- * Punkt metryki chwilowej. Pole `kind` identyfikuje rodzaj punktu, `name` nazwę metryki, `labels`
+ * To punkt metryki chwilowej. Pole `kind` identyfikuje rodzaj punktu, `name` nazwę metryki, `labels`
  * zbiór etykiet, a `value` ostatnią zarejestrowaną wartość.
  */
 interface GaugePoint {
@@ -36,7 +36,7 @@ interface GaugePoint {
 }
 
 /**
- * Punkt metryki histogramu. Pole `kind` identyfikuje rodzaj punktu, `name` nazwę metryki, `labels`
+ * To punkt metryki histogramu. Pole `kind` identyfikuje rodzaj punktu, `name` nazwę metryki, `labels`
  * zbiór etykiet, a pola `count`, `sum`, `min` oraz `max` opisują liczbę próbek, ich sumę oraz
  * wartość najmniejszą i największą.
  */
@@ -50,18 +50,18 @@ interface HistogramPoint {
   readonly max: number;
 }
 
-/** Punkt dowolnej metryki: sumaryczny, chwilowy albo histogramu. */
+/** To punkt dowolnej metryki: sumaryczny, chwilowy albo histogramu. */
 type MetricPoint = SumPoint | GaugePoint | HistogramPoint;
 
 /**
- * Licznik agregujący wartości. Metoda `add` dodaje wartość do serii wskazanej zbiorem etykiet.
+ * To licznik agregujący wartości. Metoda `add` dodaje wartość do serii wskazanej zbiorem etykiet.
  */
 interface Counter {
   add(value: number, labels?: Labels): void;
 }
 
 /**
- * Miernik chwilowy. Metoda `set` ustala bieżącą wartość serii wskazanej zbiorem etykiet.
+ * To miernik chwilowy. Metoda `set` ustala bieżącą wartość serii wskazanej zbiorem etykiet.
  */
 interface Gauge {
   set(value: number, labels?: Labels): void;
@@ -75,7 +75,7 @@ interface Histogram {
 }
 
 /**
- * Wewnętrzny stan serii metryki gromadzący wartości agregowane dla jednego zbioru etykiet. Pola
+ * To wewnętrzny stan serii metryki gromadzący wartości agregowane dla jednego zbioru etykiet. Pola
  * obejmują rodzaj serii, nazwę, etykiety, cechę monotoniczności oraz akumulatory wartości, liczby
  * próbek, sumy oraz wartości skrajnych.
  */
@@ -91,7 +91,7 @@ interface Series {
   max: number;
 }
 
-/** Nazwy metryk w konwencji kropkowej, zgodne z miarami sesji. */
+/** To nazwy metryk w konwencji kropkowej, zgodne z miarami sesji. */
 const METRIC_NAMES = {
   costUsage: "cost.usage",
   tokenInput: "token.usage.input",
@@ -108,15 +108,14 @@ const METRIC_NAMES = {
   slowOperation: "operation.slow.duration",
 } as const;
 
-/** Wspólny, pusty zbiór etykiet wykorzystywany jako wartość domyślna przy braku etykiet. */
+/** To wspólny, pusty zbiór etykiet wykorzystywany jako wartość domyślna przy braku etykiet. */
 const EMPTY_LABELS: Labels = {};
 
 /**
  * Wyznacza stabilny klucz tekstowy identyfikujący zbiór etykiet, niezależny od kolejności nazw.
  *
  * @param labels Zbiór etykiet do zakodowania.
- * @returns Napis klucza łączący pary nazwa-wartość w porządku rosnącym nazw; pusty napis dla
- *   zbioru bez etykiet.
+ * @returns Napis klucza łączący pary nazwa-wartość w porządku rosnącym nazw; pusty napis dla zbioru bez etykiet.
  */
 function labelKey(labels: Labels): string {
   const keys = Object.keys(labels).sort();
@@ -125,7 +124,7 @@ function labelKey(labels: Labels): string {
 }
 
 /**
- * Miernik gromadzący serie metryk i udostępniający instrumenty liczników, mierników chwilowych i
+ * To miernik gromadzący serie metryk i udostępniający instrumenty liczników, mierników chwilowych i
  * histogramów oraz zrzut i wyzerowanie zgromadzonych punktów.
  */
 class Meter {
@@ -232,7 +231,7 @@ class Meter {
     this.#series.clear();
   }
 
-  /** Liczba serii aktualnie gromadzonych przez miernik. */
+  /** To liczba serii aktualnie gromadzonych przez miernik. */
   get size(): number {
     return this.#series.size;
   }

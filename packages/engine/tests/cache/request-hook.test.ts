@@ -14,7 +14,7 @@ import { resolveCacheKeys } from "@danaco-code-cli/engine/cache/keys.ts";
 import { applyRequestPlan } from "@danaco-code-cli/engine/cache/request-hook.ts";
 import type { MessageCreateParams } from "@danaco-code-cli/sdk/types.ts";
 
-/** Żądanie z systemem, dwoma narzędziami i trzema wiadomościami. */
+/** To żądanie z systemem, dwoma narzędziami i trzema wiadomościami. */
 function request(): MessageCreateParams {
   return {
     model: "o1",

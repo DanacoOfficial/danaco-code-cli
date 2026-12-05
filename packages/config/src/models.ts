@@ -13,7 +13,7 @@ import { defineGroup, readGroup } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
 // Każda zmienna wiąże jeden kod widoczny dla użytkownika z nazwą modelu po stronie dostawcy.
-/** Grupa zmiennych wskazujących identyfikatory modeli dla poszczególnych klas modeli. */
+/** To grupa zmiennych wskazujących identyfikatory modeli dla poszczególnych klas modeli. */
 const MODELS = defineGroup("MODELS", {
   OPUS: { kind: "string", fallback: "claude-opus-4-8" },
   SONNET: { kind: "string", fallback: "claude-sonnet-4-5" },
@@ -21,7 +21,7 @@ const MODELS = defineGroup("MODELS", {
   FABLE: { kind: "string", fallback: "claude-fable-5-2" },
 });
 
-/** Jeden model w katalogu: krótki kod, nazwa widoczna dla użytkownika i nazwa po stronie dostawcy. */
+/** To jeden model w katalogu: krótki kod, nazwa widoczna dla użytkownika i nazwa po stronie dostawcy. */
 interface ModelChoice {
   code: string;
   label: string;

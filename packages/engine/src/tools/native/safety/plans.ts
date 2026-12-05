@@ -16,7 +16,7 @@ import { entryStat } from "./store.ts";
 import type { SafetyHost } from "./store.ts";
 import { sha256 } from "./text.ts";
 
-/** Plan operacji dwukrokowej: podgląd zapisany w sesji, wykonywany po podaniu identyfikatora. */
+/** To plan operacji dwukrokowej: podgląd zapisany w sesji, wykonywany po podaniu identyfikatora. */
 interface Plan<T> {
   id: string;
   tool: string;
@@ -29,7 +29,7 @@ interface Plan<T> {
   payload: T;
 }
 
-/** Dane zakładanego planu: narzędzie, rodzaj operacji, streszczenie, objęte pliki oraz ładunek właściwy dla narzędzia. */
+/** To dane zakładanego planu: narzędzie, rodzaj operacji, streszczenie, objęte pliki oraz ładunek właściwy dla narzędzia. */
 interface PlanInput<T> {
   tool: string;
   kind: string;
@@ -55,7 +55,7 @@ function directoryListing(path: string, lines: string[]): void {
   }
 }
 
-/** Odcisk stanu ścieżki: skrót treści pliku, skrót wykazu katalogu albo znacznik braku. */
+/** To odcisk stanu ścieżki: skrót treści pliku, skrót wykazu katalogu albo znacznik braku. */
 function fingerprint(path: string): string {
   const stat = entryStat(path);
   if (stat === null) return ABSENT;
@@ -65,7 +65,7 @@ function fingerprint(path: string): string {
   return "katalog:" + sha256(lines.join("\n"));
 }
 
-/** Magazyn planów dwukrokowych w katalogu sesji. */
+/** To magazyn planów dwukrokowych w katalogu sesji. */
 class PlanStore {
   readonly #host: SafetyHost;
   readonly #directory: string;

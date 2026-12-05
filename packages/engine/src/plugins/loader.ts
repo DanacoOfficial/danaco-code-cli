@@ -21,7 +21,7 @@ import type { PluginHookSpec } from "./plugin-hooks.ts";
 import { collectPluginMcpServers, readPluginServers } from "./plugin-mcp.ts";
 import type { CollectedMcp, PluginMcpInput, PluginMcpServer } from "./plugin-mcp.ts";
 
-/** Zinwentaryzowane komponenty pluginu gotowe do rejestracji przez integratora. */
+/** To zinwentaryzowane komponenty pluginu gotowe do rejestracji przez integratora. */
 interface PluginComponents {
   skillDirs: string[];
   hookSpecs: PluginHookSpec[];
@@ -31,7 +31,7 @@ interface PluginComponents {
   componentErrors: Record<string, string>;
 }
 
-/** Załadowany plugin: tożsamość, manifest, pochodzenie i komponenty. */
+/** To załadowany plugin: tożsamość, manifest, pochodzenie i komponenty. */
 interface LoadedPlugin {
   name: string;
   dir: string;
@@ -44,7 +44,7 @@ interface LoadedPlugin {
   components: PluginComponents;
 }
 
-/** Rejestr załadowanych pluginów z wykazem błędów i pluginów pominiętych. */
+/** To rejestr załadowanych pluginów z wykazem błędów i pluginów pominiętych. */
 interface PluginRegistry {
   plugins: LoadedPlugin[];
   failures: Record<string, string>;
@@ -53,7 +53,7 @@ interface PluginRegistry {
   list(): LoadedPlugin[];
 }
 
-/** Opcje ładowania: źródła, lista włączeń, katalog projektu i opcjonalny port dysku. */
+/** To opcje ładowania: źródła, lista włączeń, katalog projektu i opcjonalny port dysku. */
 interface LoadOptions {
   sources: DiscoverySources;
   enabled?: readonly string[];
@@ -61,13 +61,13 @@ interface LoadOptions {
   fs?: PluginFs;
 }
 
-/** Uchwyt z bieżącym rejestrem i operacją przeładowania. */
+/** To uchwyt z bieżącym rejestrem i operacją przeładowania. */
 interface PluginHost {
   registry(): PluginRegistry;
   reload(): PluginRegistry;
 }
 
-/** Widok pluginu dla wiersza init protokołu usługi. */
+/** To widok pluginu dla wiersza init protokołu usługi. */
 interface InitPluginView {
   name: string;
   path: string;

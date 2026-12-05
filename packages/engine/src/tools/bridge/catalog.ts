@@ -29,17 +29,17 @@ interface StartPlugin {
   tools: StartTool[];
 }
 
-/** Wykaz startowy sesji: narzędzia oferowane modelowi według pluginu, z gotową treścią dla kontekstu. */
+/** To wykaz startowy sesji: narzędzia oferowane modelowi według pluginu, z gotową treścią dla kontekstu. */
 interface StartCatalog {
   plugins: StartPlugin[];
   tools: number;
-  /** Plugin każdego narzędzia wykazu. */
+  /** To plugin każdego narzędzia wykazu. */
   pluginOf: ReadonlyMap<string, string>;
   text: string;
   chars: number;
 }
 
-/** Rozmiary w znakach: wykaz startowy wobec pełnych definicji narzędzi oferowanych modelowi. */
+/** To rozmiary w znakach: wykaz startowy wobec pełnych definicji narzędzi oferowanych modelowi. */
 interface StartMeasure {
   tools: number;
   plugins: number;
@@ -146,7 +146,7 @@ function measureStart(env: EnvSource, wire: readonly WireShape[]): StartMeasure 
   };
 }
 
-/** Narzędzia wykazu startowego dla ToolSearch: pełny opis i schemat wejścia ze zdarzenia definicji, z polami udostępnianymi modelowi. */
+/** To narzędzia wykazu startowego dla ToolSearch: pełny opis i schemat wejścia ze zdarzenia definicji, z polami udostępnianymi modelowi. */
 function deferredTools(env: EnvSource, loaded?: ReadonlySet<string>): DeferredTool[] {
   const { catalog, tools } = offeredNativeTools(env, loaded);
   return tools.map((tool) => ({

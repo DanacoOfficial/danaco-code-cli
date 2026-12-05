@@ -30,7 +30,7 @@
 type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: E };
 
 /**
- * Błąd zgłaszany przy próbie odczytania wartości z wyniku niepowodzenia.
+ * To błąd zgłaszany przy próbie odczytania wartości z wyniku niepowodzenia.
  *
  * Pole `error` przenosi pierwotny błąd przechowywany w wyniku.
  */

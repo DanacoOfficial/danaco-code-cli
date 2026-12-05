@@ -33,7 +33,7 @@ import { Tracer } from "./tracer.ts";
 import type { RandomBytes } from "./trace.ts";
 
 /**
- * Abstrakcja planisty wykorzystywana do cyklicznego zrzutu telemetrii. Metoda `setInterval` planuje
+ * To abstrakcja planisty wykorzystywana do cyklicznego zrzutu telemetrii. Metoda `setInterval` planuje
  * wywołanie w stałym odstępie i zwraca uchwyt, a `clearInterval` anuluje zaplanowane wywołanie.
  */
 interface Scheduler {
@@ -42,7 +42,7 @@ interface Scheduler {
 }
 
 /**
- * Zależności dostawcy telemetrii.
+ * To zależności dostawcy telemetrii.
  *
  * Pola `now`, `random` i `rand01` wstrzykują odpowiednio źródło czasu, źródło losowości oraz
  * generator liczby z przedziału jednostkowego. Pole `exporter` pozwala narzucić gotowy eksporter,
@@ -63,7 +63,7 @@ interface ProviderDeps {
 }
 
 /**
- * Dostawca telemetrii udostępniający logger, tracer, mierniki, kontekst oraz warstwy odczytu, a
+ * To dostawca telemetrii udostępniający logger, tracer, mierniki, kontekst oraz warstwy odczytu, a
  * także sterowanie cyklem życia: rozpoczęcie cyklicznego zrzutu, wymuszenie zrzutu i zamknięcie.
  * Pola `enabled` oraz `config` opisują stan aktywności i obowiązującą konfigurację. Metoda
  * `sessionTrace` udostępnia ślad sesji łączący spany sesji, tur, narzędzi i agentów, a metoda
@@ -90,7 +90,7 @@ interface TelemetryProvider {
 }
 
 /**
- * Domyślny planista oparty na mechanizmie interwałów biblioteki standardowej. Uchwyt interwału jest
+ * To domyślny planista oparty na mechanizmie interwałów biblioteki standardowej. Uchwyt interwału jest
  * oznaczany jako niewstrzymujący zakończenia procesu, o ile mechanizm to umożliwia.
  */
 const defaultScheduler: Scheduler = {
@@ -146,8 +146,7 @@ function noopProvider(config: TelemetryConfig): TelemetryProvider {
  * tracer, logger oraz warstwy odczytu, a dzienniki są eksportowane wyłącznie przy włączonych logach.
  *
  * @param config Konfiguracja telemetrii.
- * @param deps Zależności pozwalające wstrzyknąć źródła czasu i losowości, eksporter, planistę oraz
- *   parametry eksporterów.
+ * @param deps Zależności pozwalające wstrzyknąć źródła czasu i losowości, eksporter, planistę oraz parametry eksporterów.
  * @returns Dostawca telemetrii odpowiadający konfiguracji.
  */
 function createTelemetryProvider(config: TelemetryConfig, deps: ProviderDeps = {}): TelemetryProvider {

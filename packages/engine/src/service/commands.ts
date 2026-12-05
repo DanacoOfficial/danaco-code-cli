@@ -12,7 +12,7 @@
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 
 /**
- * Rejestr poleceń lokalnych. Metoda `list` zwraca pełną listę zarejestrowanych poleceń, a metoda
+ * To rejestr poleceń lokalnych. Metoda `list` zwraca pełną listę zarejestrowanych poleceń, a metoda
  * `parse` rozdziela tekst wejściowy na dopasowane polecenie i jego argumenty albo zwraca wartość
  * niezdefiniowaną, gdy tekst nie odpowiada żadnemu poleceniu.
  */
@@ -22,7 +22,7 @@ interface CommandRegistry {
 }
 
 /**
- * Wynik wykonania polecenia lokalnego. Wariant `output` zawiera tekst wyniku, opcjonalny efekt
+ * To wynik wykonania polecenia lokalnego. Wariant `output` zawiera tekst wyniku, opcjonalny efekt
  * polecenia oraz opcjonalny model widoku; wariant `prompt` zawiera tekst, który zostaje przekazany
  * do modelu jako treść tury.
  */

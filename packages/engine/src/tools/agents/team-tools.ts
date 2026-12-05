@@ -19,20 +19,20 @@ import { keyValue, panel, viewModel, withId } from "../../view/index.ts";
 import type { KeyValueEntry } from "../../view/index.ts";
 import type { TeamState } from "../../agents/shared-types.ts";
 
-/** Domyślny zestaw nazw ról zespołu. */
+/** To domyślny zestaw nazw ról zespołu. */
 const DEFAULT_ROLES = ["researcher", "executor", "controller", "debugger"];
-/** Domyślny wspólny budżet zespołu w dolarach amerykańskich. */
+/** To domyślny wspólny budżet zespołu w dolarach amerykańskich. */
 const BUDGET_DEFAULT = 30;
-/** Maksymalny wspólny budżet zespołu w dolarach amerykańskich. */
+/** To maksymalny wspólny budżet zespołu w dolarach amerykańskich. */
 const BUDGET_MAX = 1000;
-/** Maksymalna długość nazwy zespołu. */
+/** To maksymalna długość nazwy zespołu. */
 const NAME_MAX = 120;
-/** Maksymalna długość zadania zespołu. */
+/** To maksymalna długość zadania zespołu. */
 const TASK_MAX = 4000;
-/** Maksymalna długość notatek zespołu. */
+/** To maksymalna długość notatek zespołu. */
 const NOTES_MAX = 2000;
 
-/** Środowisko wykonania narzędzi zespołu: ustawienia zespołu, magazyn stanu i ścieżka pliku stanu. */
+/** To środowisko wykonania narzędzi zespołu: ustawienia zespołu, magazyn stanu i ścieżka pliku stanu. */
 interface TeamRuntime {
   settings: TeamSettings;
   store: TeamStore;

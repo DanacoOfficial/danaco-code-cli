@@ -35,7 +35,7 @@ type Input = Record<string, unknown>;
 
 const RUN_ID: JsonSchemaProperty = { type: "string", pattern: "^run-[0-9]+$", description: "Identyfikator przebiegu (run-N); polecenie stop wymaga go zawsze. Domyślnie w poleceniach status, coverage i findings najnowszy przebieg sesji." };
 
-/** Znacznik uruchamiającego: Operator albo agent rozpoznany po numerze ze środowiska. */
+/** To znacznik uruchamiającego: Operator albo agent rozpoznany po numerze ze środowiska. */
 function launcherOf(context: ToolContext): string {
   if (hasOperatorRole(context)) return "operator";
   return "agent:" + (context.env["DANACO_CODE_CLI_TOOLS_AGENTS_NUMBER"] ?? context.env["DANACO_SUBAGENT_NUMBER"] ?? "main");
@@ -121,7 +121,7 @@ function applyProgress(record: RunRecord, session: DebugSession, progress: LoopP
   Object.assign(record, { ...progress, totals: session.totals(), edits: [...session.ws.edits], findings: session.findings.length, findingsConfirmed: session.findingsSeen, rejectedEnds: session.rejectedEnds, blockedCalls: session.blockedCalls });
 }
 
-/** Zdarzenia postępu: notatka po każdym kroku i zdarzenie po przekroczeniu kolejnej ćwiartki pokrycia. */
+/** To zdarzenia postępu: notatka po każdym kroku i zdarzenie po przekroczeniu kolejnej ćwiartki pokrycia. */
 function progressHooks(context: ToolContext, record: RunRecord, session: DebugSession): { onStep(progress: LoopProgress): void; onStall(rejections: number): void } {
   let reached = 0;
   return {

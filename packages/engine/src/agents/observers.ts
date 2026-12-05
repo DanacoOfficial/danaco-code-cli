@@ -50,7 +50,7 @@ function shouldObserve(config: ObserverConfig, turn: number): boolean {
   return turn % config.everyNTurns === 0;
 }
 
-/** Opcje budowy specyfikacji obserwatora: tryb uruchomienia, tryb izolacji oraz identyfikator rodzica. */
+/** To opcje budowy specyfikacji obserwatora: tryb uruchomienia, tryb izolacji oraz identyfikator rodzica. */
 interface ObserverSpecOptions {
   launchMode: LaunchMode;
   isolation: IsolationMode;

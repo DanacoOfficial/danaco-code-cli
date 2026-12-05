@@ -13,7 +13,7 @@ import type { ToolDefinition } from "../../core/index.ts";
 import { agentWait } from "./wait.ts";
 import { agentWorkflow } from "./workflow.ts";
 
-/** Kolekcja definicji narzędzi składowej orkiestracji udostępniana warstwie rejestrującej narzędzia natywne. */
+/** To kolekcja definicji narzędzi składowej orkiestracji udostępniana warstwie rejestrującej narzędzia natywne. */
 const tools: readonly ToolDefinition[] = [agentWorkflow, agentWait];
 
 export { tools, agentWorkflow, agentWait };

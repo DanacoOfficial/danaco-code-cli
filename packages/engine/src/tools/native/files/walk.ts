@@ -18,7 +18,7 @@ import type { ToolContext } from "../core/index.ts";
 /** Rodzaj wpisu systemu plików: plik zwykły (`f`), katalog (`d`) albo dowiązanie symboliczne (`l`). */
 type EntryType = "f" | "d" | "l";
 
-/** Wpis drzewa przed odczytem metadanych: ścieżka względna wobec korzenia i typ. */
+/** To wpis drzewa przed odczytem metadanych: ścieżka względna wobec korzenia i typ. */
 interface Candidate {
   rel: string;
   type: EntryType;
@@ -26,7 +26,7 @@ interface Candidate {
   meta?: { size: number; mtimeMs: number; mode: number };
 }
 
-/** Wpis z metadanymi `lstat`. */
+/** To wpis z metadanymi `lstat`. */
 interface Entry extends Candidate {
   path: string;
   size: number;
@@ -36,7 +36,7 @@ interface Entry extends Candidate {
   remote?: true;
 }
 
-/** Parametry przejścia drzewa i doboru wpisów: korzeń, obsługa wpisów ukrytych, głębokość, blokady i limit. */
+/** To parametry przejścia drzewa i doboru wpisów: korzeń, obsługa wpisów ukrytych, głębokość, blokady i limit. */
 interface ListOptions {
   root: string;
   includeHidden: boolean;
@@ -47,7 +47,7 @@ interface ListOptions {
   maxEntries: number;
 }
 
-/** Katalog oczekujący na przejście: ścieżka względna i głębokość. */
+/** To katalog oczekujący na przejście: ścieżka względna i głębokość. */
 interface Level {
   rel: string;
   depth: number;
@@ -58,23 +58,23 @@ interface ExcludeRule {
   matches: (rel: string) => boolean;
 }
 
-/** Wynik przejścia: wykaz wpisów, liczba przejrzanych pozycji, znacznik ograniczenia i źródło wykazu. */
+/** To wynik przejścia: wykaz wpisów, liczba przejrzanych pozycji, znacznik ograniczenia i źródło wykazu. */
 interface Listing {
   candidates: Candidate[];
   scanned: number;
   truncated: boolean;
-  /** Źródło wykazu: przejście drzewa albo indeks repozytorium git. */
+  /** To źródło wykazu: przejście drzewa albo indeks repozytorium git. */
   source: "walk" | "git";
 }
 
-/** Zestawy nazw katalogów wykluczanych z przejścia, pogrupowane według przeznaczenia (kontrola wersji, zależności, wyniki budowy, pamięci podręczne). */
+/** To zestawy nazw katalogów wykluczanych z przejścia, pogrupowane według przeznaczenia (kontrola wersji, zależności, wyniki budowy, pamięci podręczne). */
 const EXCLUDE_PRESETS: Readonly<Record<string, readonly string[]>> = {
   vcs: [".git", ".hg", ".svn", ".jj"],
   deps: ["node_modules", ".venv", "venv", "vendor", "bower_components", ".tox", "site-packages"],
   build: ["dist", "build", "target", "out", ".next", ".nuxt", ".output", "coverage"],
   cache: ["__pycache__", ".cache", ".mypy_cache", ".pytest_cache", ".ruff_cache", ".gradle", ".turbo", ".parcel-cache"],
 };
-/** Wyrażenie regularne wykrywające w tekście znaki wieloznaczne wzorca glob. */
+/** To wyrażenie regularne wykrywające w tekście znaki wieloznaczne wzorca glob. */
 const GLOB_CHARS = /[*?[\]{}]/;
 const YIELD_EVERY = 4000;
 const PROGRESS_EVERY = 20_000;
@@ -183,7 +183,7 @@ async function listTree(context: ToolContext, options: ListOptions): Promise<Lis
   return { candidates, scanned: candidates.length, truncated, source: "walk" };
 }
 
-/** Typ wpisu przyjętego do wykazu albo `null` dla wpisu ukrytego, zablokowanego zestawem, wykluczonego wzorcem i nieobsługiwanego. */
+/** To typ wpisu przyjętego do wykazu albo `null` dla wpisu ukrytego, zablokowanego zestawem, wykluczonego wzorcem i nieobsługiwanego. */
 function acceptedType(entry: Dirent, rel: string, options: ListOptions): EntryType | null {
   const type = typeOf(entry);
   if (type === null || (!options.includeHidden && entry.name.startsWith("."))) return null;
@@ -204,7 +204,7 @@ function collectLevel(directory: Level, options: ListOptions, candidates: Candid
   return false;
 }
 
-/** Katalog główny repozytorium git obejmującego ścieżkę albo `null`. */
+/** To katalog główny repozytorium git obejmującego ścieżkę albo `null`. */
 function gitRoot(path: string): string | null {
   let current = path;
   for (;;) {

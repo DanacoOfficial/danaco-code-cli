@@ -12,9 +12,9 @@
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 
-/** Dopuszczalne postacie klucza publicznego: obiekt klucza, tekst PEM lub ciąg bajtów. */
+/** To dopuszczalne postacie klucza publicznego: obiekt klucza, tekst PEM lub ciąg bajtów. */
 type PublicKeyInput = KeyObject | string | Uint8Array;
-/** Dopuszczalne postacie klucza prywatnego: obiekt klucza, tekst PEM lub ciąg bajtów. */
+/** To dopuszczalne postacie klucza prywatnego: obiekt klucza, tekst PEM lub ciąg bajtów. */
 type PrivateKeyInput = KeyObject | string | Uint8Array;
 
 /**
@@ -75,8 +75,7 @@ function fingerprintPublicKey(input: PublicKeyInput): string {
 /**
  * Generuje nową parę kluczy Ed25519 i wyznacza identyfikator jej klucza publicznego.
  *
- * @returns Para kluczy w formacie PEM (klucz publiczny SPKI, klucz prywatny PKCS#8)
- *   wraz z identyfikatorem będącym odciskiem klucza publicznego.
+ * @returns Para kluczy w formacie PEM (klucz publiczny SPKI, klucz prywatny PKCS#8) wraz z identyfikatorem będącym odciskiem klucza publicznego.
  */
 function generateEd25519KeyPair(): Ed25519KeyPair {
   const pair = generateKeyPairSync("ed25519");
@@ -103,8 +102,7 @@ function signEd25519(privateKey: PrivateKeyInput, data: Uint8Array | string): st
  * @param publicKey Klucz publiczny w dowolnej dopuszczalnej postaci.
  * @param data Dane, których podpis jest weryfikowany.
  * @param signature Podpis jako ciąg bajtów albo łańcuch znaków w kodowaniu Base64.
- * @returns Prawda, gdy podpis jest poprawny wobec danych i klucza; w przeciwnym
- *   razie fałsz, także przy błędzie operacji weryfikacji.
+ * @returns Prawda, gdy podpis jest poprawny wobec danych i klucza; w przeciwnym razie fałsz, także przy błędzie operacji weryfikacji.
  */
 function verifyEd25519(publicKey: PublicKeyInput, data: Uint8Array | string, signature: Uint8Array | string): boolean {
   try {

@@ -39,7 +39,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Wartości opcji wiersza polecenia dotyczących uprawnień: tryb uprawnień, lista narzędzi dozwolonych
+ * To wartości opcji wiersza polecenia dotyczących uprawnień: tryb uprawnień, lista narzędzi dozwolonych
  * oraz lista narzędzi zabronionych.
  */
 interface CliPermissionInput {
@@ -49,7 +49,7 @@ interface CliPermissionInput {
 }
 
 /**
- * Dane wejściowe ładowania ustawień. Pole `flagSettingsText` zawiera tekst JSON opcji ustawień, pole
+ * To dane wejściowe ładowania ustawień. Pole `flagSettingsText` zawiera tekst JSON opcji ustawień, pole
  * `managedSettingsText` tekst JSON opcji ustawień zarządzanych; oba są scalane po plikach warstwy.
  * Pola `fs`, `codec` i `cli` dostarczają port systemu plików, kodek reguł oraz wartości opcji
  * uprawnień.
@@ -62,7 +62,7 @@ interface LoadInput extends SourceInput {
   cli?: CliPermissionInput;
 }
 
-/** Zwalidowany dokument warstwy: plik, dokładka albo tekst flagi. */
+/** To zwalidowany dokument warstwy: plik, dokładka albo tekst flagi. */
 interface LayerDocument {
   layer: SettingsLayer;
   path: string;
@@ -87,10 +87,10 @@ type ServerListKey = "allowedMcpServers" | "deniedMcpServers";
 
 const RULE_EFFECTS: readonly RuleEffect[] = ["allow", "deny", "ask"];
 
-/** Kolejność reguł i list w wyniku: od polityki do użytkownika. */
+/** To kolejność reguł i list w wyniku: od polityki do użytkownika. */
 const RESULT_LAYER_ORDER: readonly SettingsLayer[] = ["managed", "flag", "local", "project", "user"];
 
-/** Warstwy plikowe poniżej zmiennej środowiska w wyborze trybu domyślnego. */
+/** To warstwy plikowe poniżej zmiennej środowiska w wyborze trybu domyślnego. */
 const MODE_LAYERS_BELOW_ENV: readonly SettingsLayer[] = ["local", "project", "user"];
 
 /** Diagnostyka wartości spoza plików (flagi, zmienna) jest przypisana warstwie flag. */
@@ -99,12 +99,12 @@ const LAUNCH_LAYER: SettingsLayer = "flag";
 const DROPIN_SUFFIX = ".json";
 const HIDDEN_PREFIX = ".";
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
-/** Etykieta diagnostyczna źródła ustawień podanych tekstem opcji ustawień. */
+/** To etykieta diagnostyczna źródła ustawień podanych tekstem opcji ustawień. */
 const FLAG_TEXT_LABEL = "--settings";
 const MANAGED_TEXT_LABEL = "--managed-settings";
 const CLI_MODE_LABEL = "--permission-mode";
 const CLI_ALLOW_LABEL = "--allowedTools";
-/** Etykieta diagnostyczna źródła listy narzędzi zabronionych podanej opcją wiersza polecenia. */
+/** To etykieta diagnostyczna źródła listy narzędzi zabronionych podanej opcją wiersza polecenia. */
 const CLI_DENY_LABEL = "--disallowedTools";
 const MODE_KEY = "permissions.defaultMode";
 
@@ -115,7 +115,7 @@ const RESTRICTIVE_KEY = new RegExp(`^(permissions|permissions\\.(${RESTRICTIVE_B
 /** Warstwy z katalogu projektu i tryby, których projekt spoza katalogów zaufanych nie ustawia. */
 const PROJECT_LAYERS: readonly SettingsLayer[] = ["project", "local"];
 const GRANTING_MODES: readonly ExternalPermissionMode[] = ["acceptEdits", "auto", "bypassPermissions"];
-/** Komunikat diagnostyczny o pominięciu ustawień projektu spoza katalogów zaufanych. */
+/** To komunikat diagnostyczny o pominięciu ustawień projektu spoza katalogów zaufanych. */
 const UNTRUSTED_PROJECT_NOTE = `ignored: the project directory is not listed in ${memberName(PERMISSION.group, "TRUSTED_PROJECT_ROOTS")}`;
 
 function unique(items: readonly string[]): string[] {

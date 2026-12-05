@@ -17,15 +17,15 @@ import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 import { normalizeDigest } from "./hash.ts";
 import type { DigestAlgorithm } from "./hash.ts";
 
-/** Polityka reakcji na wynik weryfikacji: brak egzekwowania, ostrzeżenie albo wymaganie. */
+/** To polityka reakcji na wynik weryfikacji: brak egzekwowania, ostrzeżenie albo wymaganie. */
 type VerifyPolicy = "off" | "warn" | "require";
-/** Obsługiwane schematy podpisu: Ed25519, OpenPGP oraz SSH. */
+/** To obsługiwane schematy podpisu: Ed25519, OpenPGP oraz SSH. */
 type SignatureAlgorithm = "ed25519" | "openpgp" | "ssh";
-/** Nazwa backendu składu poświadczeń, z wartością "auto" dobór według platformy. */
+/** To nazwa backendu składu poświadczeń, z wartością "auto" dobór według platformy. */
 type KeychainBackendName = "auto" | "file" | "macos" | "windows" | "libsecret";
 
 /**
- * Deklaracja grupy zmiennych środowiskowych DANACO_CRYPTO_* wraz z ich rodzajami
+ * To deklaracja grupy zmiennych środowiskowych DANACO_CRYPTO_* wraz z ich rodzajami
  * i wartościami domyślnymi. Grupa stanowi źródło surowych wartości konfiguracji sektora.
  */
 const CRYPTO = defineGroup("CRYPTO", {
@@ -47,7 +47,7 @@ const CRYPTO = defineGroup("CRYPTO", {
 });
 
 /**
- * Znormalizowana konfiguracja warstwy kryptografii uzyskana z grupy zmiennych
+ * To znormalizowana konfiguracja warstwy kryptografii uzyskana z grupy zmiennych
  * środowiskowych. Zawiera stan włączenia weryfikacji, polityki dla poszczególnych
  * przedmiotów weryfikacji, zestaw dozwolonych algorytmów, materiał zaufanych kluczy,
  * nazwy narzędzi zewnętrznych oraz parametry składu poświadczeń i podpisywania.
@@ -70,11 +70,11 @@ interface CryptoConfig {
   digest: DigestAlgorithm;
 }
 
-/** Pełna lista dopuszczalnych polityk weryfikacji. */
+/** To pełna lista dopuszczalnych polityk weryfikacji. */
 const VERIFY_POLICIES: readonly VerifyPolicy[] = ["off", "warn", "require"];
-/** Pełna lista obsługiwanych schematów podpisu. */
+/** To pełna lista obsługiwanych schematów podpisu. */
 const SIGNATURE_ALGORITHMS: readonly SignatureAlgorithm[] = ["ed25519", "openpgp", "ssh"];
-/** Pełna lista nazw backendów składu poświadczeń. */
+/** To pełna lista nazw backendów składu poświadczeń. */
 const KEYCHAIN_BACKENDS: readonly KeychainBackendName[] = ["auto", "file", "macos", "windows", "libsecret"];
 
 /**
@@ -105,8 +105,7 @@ function normalizeAlgorithm(value: string, fallback: SignatureAlgorithm): Signat
  * i usuwając powtórzenia.
  *
  * @param values Lista nazw schematów podpisu z konfiguracji.
- * @returns Lista rozpoznanych, niepowtarzających się schematów; przy braku
- *   trafień lista zawierająca wyłącznie schemat Ed25519.
+ * @returns Lista rozpoznanych, niepowtarzających się schematów; przy braku trafień lista zawierająca wyłącznie schemat Ed25519.
  */
 function normalizeAlgorithms(values: string[]): SignatureAlgorithm[] {
   const picked = values.map((value) => value.toLowerCase().trim()).filter((value): value is SignatureAlgorithm => (SIGNATURE_ALGORITHMS as readonly string[]).includes(value));

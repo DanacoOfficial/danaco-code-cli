@@ -42,7 +42,7 @@ const KEY_MODE = 0o600;
 const KEY_DIRECTORY_MODE = 0o700;
 
 /**
- * Adres maszyny osiąganej przez SSH. Pola wskazują host i port przekierowania, konto w maszynie oraz plik
+ * To adres maszyny osiąganej przez SSH. Pola wskazują host i port przekierowania, konto w maszynie oraz plik
  * znanych kluczy hosta sesji. Pole `shell` określa postać polecenia: `posix` (domyślnie) przekazuje polecenie
  * powłoce zgodnej z POSIX, a `raw` przekazuje tekst polecenia bez zmian powłoce maszyny, na przykład PowerShell.
  */
@@ -55,7 +55,7 @@ interface SshTarget {
 }
 
 /**
- * Opcje polecenia SSH. Pola pozwalają przekazać limit czasu, dane wejściowe, funkcję odbierającą kolejne wiersze
+ * To opcje polecenia SSH. Pola pozwalają przekazać limit czasu, dane wejściowe, funkcję odbierającą kolejne wiersze
  * wyjścia oraz sygnał przerwania.
  */
 interface SshOptions {
@@ -157,7 +157,7 @@ function descriptorOf(local: LocalContext, target: SshTarget): SshTargetDescript
 }
 
 /**
- * Wynik przechwycony przez transport klienta: ostatni wynik procesu zwrócony przez mechanizm uruchamiania procesów
+ * To wynik przechwycony przez transport klienta: ostatni wynik procesu zwrócony przez mechanizm uruchamiania procesów
  * kontekstu narzędzia oraz argumenty ostatniego uruchomienia.
  */
 interface Captured {

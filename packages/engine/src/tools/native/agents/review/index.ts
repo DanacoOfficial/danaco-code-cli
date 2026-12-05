@@ -14,7 +14,7 @@ import { agentHandback } from "./handback.ts";
 import { agentMerge } from "./merge.ts";
 import { agentReview } from "./review.ts";
 
-/** Kolekcja definicji narzędzi składowej przeglądu udostępniana warstwie rejestrującej narzędzia natywne. */
+/** To kolekcja definicji narzędzi składowej przeglądu udostępniana warstwie rejestrującej narzędzia natywne. */
 const tools: readonly ToolDefinition[] = [agentHandback, agentReview, agentMerge];
 
 export { tools, agentHandback, agentReview, agentMerge };

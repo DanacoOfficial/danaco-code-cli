@@ -12,13 +12,13 @@
 import { RoleLibrary } from "./roles.ts";
 import type { AgentMemoryRef, CoordinatorConfig, RoleResolver, ToolClamp } from "./shared-types.ts";
 
-/** Wartość modelu oznaczająca dziedziczenie modelu rodzica. */
+/** To wartość modelu oznaczająca dziedziczenie modelu rodzica. */
 const INHERIT_MODEL = "inherit";
 
-/** Nazwa roli koordynatora stosowana przy tworzeniu pamięci i specyfikacji. */
+/** To nazwa roli koordynatora stosowana przy tworzeniu pamięci i specyfikacji. */
 const COORDINATOR_ROLE = "coordinator";
 
-/** Domyślna konfiguracja koordynatora z trybem wyłączonym i pustym zestawem narzędzi dodatkowych. */
+/** To domyślna konfiguracja koordynatora z trybem wyłączonym i pustym zestawem narzędzi dodatkowych. */
 const DEFAULT_COORDINATOR_CONFIG: CoordinatorConfig = {
   enabled: false,
   extraTools: [],
@@ -26,14 +26,14 @@ const DEFAULT_COORDINATOR_CONFIG: CoordinatorConfig = {
   nestedMemory: false,
 };
 
-/** Plan narzędzi koordynatora: wynikowy zestaw narzędzi oraz lista narzędzi dodanych. */
+/** To plan narzędzi koordynatora: wynikowy zestaw narzędzi oraz lista narzędzi dodanych. */
 interface CoordinatorToolPlan {
   tools: string[];
   added: string[];
 }
 
 /**
- * Kontekst koordynatora złożony z flagi włączenia, zestawu narzędzi, narzędzi dodanych, modelu
+ * To kontekst koordynatora złożony z flagi włączenia, zestawu narzędzi, narzędzi dodanych, modelu
  * oraz opcjonalnego odwołania do pamięci.
  */
 interface CoordinatorContext {
@@ -108,7 +108,7 @@ function coordinatorMemory(config: CoordinatorConfig, baseMemory?: AgentMemoryRe
 }
 
 /**
- * Zestaw wejściowy budowy kontekstu koordynatora: konfiguracja, narzędzia bazowe, ograniczenie,
+ * To zestaw wejściowy budowy kontekstu koordynatora: konfiguracja, narzędzia bazowe, ograniczenie,
  * model rodzica, model żądany oraz bazowe odwołanie do pamięci.
  */
 interface CoordinatorInput {

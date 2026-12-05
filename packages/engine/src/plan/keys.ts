@@ -13,7 +13,7 @@ import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 
 /**
- * Definicja grupy zmiennych środowiskowych PLAN wraz z wartością domyślną każdej zmiennej. Grupa
+ * To definicja grupy zmiennych środowiskowych PLAN wraz z wartością domyślną każdej zmiennej. Grupa
  * obejmuje lokalizację oraz rozszerzenie plików planu, limity liczby kroków i rozmiaru dokumentu,
  * parametry tworzenia identyfikatora dokumentu, progi częstotliwości przypomnień, wymóg akceptacji
  * operatora, zachowanie przy akceptacji oraz domyślny tryb uprawnień przywracany po wyjściu z planu.
@@ -36,7 +36,7 @@ const PLAN = defineGroup("PLAN", {
 });
 
 /**
- * Znormalizowany zestaw ustawień trybu planu odczytany z grupy PLAN. Pole returnMode zawiera tryb
+ * To znormalizowany zestaw ustawień trybu planu odczytany z grupy PLAN. Pole returnMode zawiera tryb
  * uprawnień przywracany po wyjściu z planu, a pozostałe pola odwzorowują odpowiadające im zmienne
  * grupy w postaci wartości tekstowych, liczbowych oraz logicznych.
  */

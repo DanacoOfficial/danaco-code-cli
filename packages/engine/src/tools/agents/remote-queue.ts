@@ -16,7 +16,7 @@ import type { AgentRecord, AgentStore } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 
 /**
- * Rozstrzygnięcie przyjęcia nowego agenta zdalnego.
+ * To rozstrzygnięcie przyjęcia nowego agenta zdalnego.
  *
  * Pole `decision` przyjmuje wartość `start`, gdy agent może zostać uruchomiony natychmiast, `queue`,
  * gdy musi oczekiwać w kolejce, albo `reject`, gdy kolejka jest pełna. Pole `position` zawiera numer

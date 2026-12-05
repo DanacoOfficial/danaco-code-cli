@@ -21,7 +21,7 @@ import { AREA, findMachine, updateCallMachine } from "./state.ts";
 
 const FRAME_PATTERN = /\bat [\w.$<>]+\(/;
 const STAMP_PATTERN = /^(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)/;
-/** Polecenie urządzenia podające jego czas w zapisie wierszy dziennika. */
+/** To polecenie urządzenia podające jego czas w zapisie wierszy dziennika. */
 const DEVICE_CLOCK = "date '+%m-%d %H:%M:%S'";
 
 /** Czas urządzenia w zapisie dziennika albo pusty napis, gdy urządzenie go nie podało. */
@@ -169,7 +169,7 @@ function elementLine(element: Record<string, Json>): string {
   return label + "|" + firstText(element, ["id", "zasob", "resource-id"]) + " " + String(center[0]) + "," + String(center[1]);
 }
 
-/** Elementy interfejsu urządzenia: klikalne i z tekstem, zawężone wyrażeniem `find`; pełne drzewo w pliku sesji. */
+/** To elementy interfejsu urządzenia: klikalne i z tekstem, zawężone wyrażeniem `find`; pełne drzewo w pliku sesji. */
 async function toolUi(call: Call): Promise<ToolResult> {
   let wanted: RegExp;
   try {

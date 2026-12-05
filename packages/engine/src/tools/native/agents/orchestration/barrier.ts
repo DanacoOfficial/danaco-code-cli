@@ -15,12 +15,12 @@ import { firstLine, isFinished, usd } from "./ports.ts";
 import type { AgentSnapshot, AgentsPort } from "./ports.ts";
 import type { RecordStore } from "./store.ts";
 
-/** Tryb bariery: oczekiwanie na wszystkich agentów, na dowolnego albo na określoną liczbę. */
+/** To tryb bariery: oczekiwanie na wszystkich agentów, na dowolnego albo na określoną liczbę. */
 type BarrierMode = "all" | "any" | "count";
-/** Stan bariery: oczekiwanie, warunek spełniony, upływ terminu, warunek nieosiągalny albo anulowanie. */
+/** To stan bariery: oczekiwanie, warunek spełniony, upływ terminu, warunek nieosiągalny albo anulowanie. */
 type BarrierState = "waiting" | "met" | "expired" | "unreachable" | "cancelled";
 
-/** Rekord bariery: identyfikator, etykieta, agenci, tryb i warunek, termin, stan oraz znaczniki czasu i doręczenia. */
+/** To rekord bariery: identyfikator, etykieta, agenci, tryb i warunek, termin, stan oraz znaczniki czasu i doręczenia. */
 interface BarrierRecord {
   id: string;
   label: string;
@@ -36,7 +36,7 @@ interface BarrierRecord {
   delivery: string;
 }
 
-/** Zależności bariery: interfejs agentów, powiadomienie, zegar, magazyn, katalog sesji i zapis dziennika. */
+/** To zależności bariery: interfejs agentów, powiadomienie, zegar, magazyn, katalog sesji i zapis dziennika. */
 interface BarrierDeps {
   agents: AgentsPort;
   /** Zdarzenie `notice` wywołania, które uzbroiło barierę; działa także po zakończeniu tego wywołania. */
@@ -53,10 +53,10 @@ interface Armed {
   cancelDeadline(): void;
 }
 
-/** Nazwa narzędzia bariery oczekiwania na agentów. */
+/** To nazwa narzędzia bariery oczekiwania na agentów. */
 const TOOL = "AgentWait";
 
-/** Nazwa tematu zdarzeń bariery. */
+/** To nazwa tematu zdarzeń bariery. */
 const TOPIC = "barrier";
 
 /** Bariery uzbrojone w tym procesie, osobno dla każdej sesji; klucz zewnętrzny to katalog sesji, wewnętrzny identyfikator bariery. */

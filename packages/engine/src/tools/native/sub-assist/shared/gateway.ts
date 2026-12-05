@@ -67,7 +67,7 @@ function readLine(line: string, state: StreamState, onChunk: (text: string) => v
   onChunk(text);
 }
 
-/** Wartość atrybutu znacznika bez znaków kończących atrybut albo znacznik. */
+/** To wartość atrybutu znacznika bez znaków kończących atrybut albo znacznik. */
 function attribute(value: string): string {
   return inertText(value).replace(/"/g, "&quot;");
 }
@@ -79,7 +79,7 @@ function messageText(message: ModelMessage): string {
   return "<asystent>\n" + [message.content, ...calls].filter((part) => part !== "").join("\n") + "\n</asystent>";
 }
 
-/** Treść jednego żądania: kontekst sesji głównej, wykaz narzędzi i rozmowa boczna. */
+/** To treść jednego żądania: kontekst sesji głównej, wykaz narzędzi i rozmowa boczna. */
 function transcript(request: ModelRequest): string {
   const tools = request.tools.map((tool) => JSON.stringify(tool)).join("\n");
   return [request.main_context, "<narzedzia>\n" + tools + "\n</narzedzia>", "<rozmowa_boczna>\n" + request.messages.map(messageText).join("\n") + "\n</rozmowa_boczna>"].join("\n\n");

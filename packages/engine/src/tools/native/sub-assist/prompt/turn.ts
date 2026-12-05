@@ -27,7 +27,7 @@ import { actionsOf } from "./view.ts";
 
 type TurnKind = "compose" | "revise" | "answer";
 
-/** Wspólne zależności jednego wywołania narzędzia. */
+/** To wspólne zależności jednego wywołania narzędzia. */
 interface Runtime {
   context: ToolContext;
   profile: AssistantProfile;

@@ -135,7 +135,7 @@ class FakeRendezvous {
   };
 }
 
-/** Magazyn stanu testowy: stan zadania w pamięci i liczniki zapisów. */
+/** To magazyn stanu testowy: stan zadania w pamięci i liczniki zapisów. */
 class FakeStore implements JobStore {
   job: JobState | null = null;
   writes: JobState[] = [];
@@ -237,7 +237,7 @@ function fakeLaunch(overrides: Partial<LaunchPort> = {}): LaunchPort {
   };
 }
 
-/** Zestaw testowy: zależności uchwytu razem z dostępem do udawanych portów. */
+/** To zestaw testowy: zależności uchwytu razem z dostępem do udawanych portów. */
 interface Harness {
   deps: WorkerDeps;
   clock: ManualClock;
@@ -293,7 +293,7 @@ async function settleMicrotasks(): Promise<void> {
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
 
-/** Zlecenie testowe z podanymi nadpisaniami. */
+/** To zlecenie testowe z podanymi nadpisaniami. */
 function sampleDispatch(partial: Partial<Dispatch> = {}): Dispatch {
   return {
     proto: 1,

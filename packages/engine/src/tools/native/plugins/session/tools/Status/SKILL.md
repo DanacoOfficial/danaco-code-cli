@@ -156,7 +156,7 @@ etag=78f8cd6cf36b uwaga=2 tasks=2/1 work=0+0 agents=0/0
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Pulpit startuje poza kolejką zadań, więc odpowiada także wtedy, gdy kolejka jest zajęta.
 - Do kontekstu trafia najwyżej 1000 znaków (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`. Pierwszy wiersz niesie etag i liczbę pozycji wymagających uwagi, więc ucięcie nie usuwa informacji rozstrzygającej.
-- Pozycje `!` to: agent czekający na decyzję, błąd albo utrata zadania w tle z ostatnich 30 minut, zadanie zablokowane (status `blocked` albo otwarte zadanie czekające na niezamknięte zadanie blokujące, np. `! zadanie 2 zablokowane: … (czeka na 1)`). Wiersz `! … +N` podaje liczbę pozycji niepokazanych.
+- Pozycje `!` to: agent czekający na decyzję, błąd albo utrata zadania w tle z ostatnich 30 minut, zadanie zablokowane (status `blocked` albo otwarte zadanie czekające na niezamknięte zadanie blokujące, na przykład `! zadanie 2 zablokowane: … (czeka na 1)`). Wiersz `! … +N` podaje liczbę pozycji niepokazanych.
 - Etag jest liczony przed złożeniem sekcji; własne wywołania pulpitu go nie zmieniają.
 - Narzędzie wyłącznie czyta stan sesji: nie ma podglądu zmiany ani cofania.
 - Ścieżki w katalogu sesji mają zapis `$DANACO_SESSION/…`; postać bezwzględną dają `verbosity=verbose` i `format=json`.

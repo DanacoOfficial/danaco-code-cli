@@ -78,8 +78,8 @@ Każdy parametr MCP czterech narzędzi ma odpowiednik o tej samej nazwie poza `s
 | Usługa | Kierunek | Interfejs | Brak usługi |
 |---|---|---|---|
 | `tasks` | udostępniana (`createTasksService` z `api.ts`) | `get`, `list`, `ready`, `overdue`, `rev`, `update` (status, przypisanie, postęp, komentarz, podsumowanie); `update` ze statusem `completed` dla zadania ze sprawdzalnym `done_when` zgłasza `evidence_missing`, bo kontrolę dowodu wykonuje wyłącznie `TaskUpdate` (ustawienie `REQUIRE_EVIDENCE=0` znosi odmowę) | — |
-| `verify` | używana | `evidence(taskId)` → `{ id, claim, passed, fresh, command? }[]` | zamknięcie zadania przechodzi z notą, `with_evidence` zwraca notę |
-| `agents` | używana | `describe(przypisanie)` → `{ id, state, note? }` albo `null` | `with_work` zwraca notę |
+| `verify` | używana | `evidence(taskId)` odpowiada `{ id, claim, passed, fresh, command? }[]` | zamknięcie zadania przechodzi z notą, `with_evidence` zwraca notę |
+| `agents` | używana | `describe(przypisanie)` odpowiada `{ id, state, note? }` albo `null` | `with_work` zwraca notę |
 
 Interfejs `agents` programu `tasks` przyjmuje przypisanie jako napis (numer agenta albo nazwa adresata), a programy przeglądu numer agenta; rozróżnienie wykonuje adapter w `native/services.ts`. Ujednolicenie wymaga wspólnej decyzji o postaci przypisania w programie `agents` i nie należy do tego katalogu.
 

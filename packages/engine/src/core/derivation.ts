@@ -13,11 +13,11 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { CoreError, UnknownStore } from "./errors.ts";
 
-/** Magazyn stanu w postaci używanej przez graf derywacji, o niesparametryzowanym typie stanu. */
+/** To magazyn stanu w postaci używanej przez graf derywacji, o niesparametryzowanym typie stanu. */
 type GraphStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
 /**
- * Graf derywacji magazynów. Pole `order` zawiera identyfikatory magazynów w kolejności
+ * To graf derywacji magazynów. Pole `order` zawiera identyfikatory magazynów w kolejności
  * topologicznej, pole `dependents` odwzorowuje każdy magazyn na magazyny od niego zależne, a pole
  * `ranks` zawiera rangę topologiczną każdego magazynu.
  */
@@ -28,7 +28,7 @@ interface DerivationGraph {
 }
 
 /**
- * Wynik przeliczenia magazynów pochodnych. Pole `states` zawiera zaktualizowane stany magazynów,
+ * To wynik przeliczenia magazynów pochodnych. Pole `states` zawiera zaktualizowane stany magazynów,
  * pole `touched` identyfikatory magazynów, których stan uległ zmianie, a pole `passes` liczbę
  * wykonanych wywołań procedury derywacji.
  */
@@ -38,7 +38,7 @@ interface DerivationResult {
   readonly passes: number;
 }
 
-/** Kod maszynowy błędu zgłaszanego po wykryciu cyklu zależności między magazynami. */
+/** To kod maszynowy błędu zgłaszanego po wykryciu cyklu zależności między magazynami. */
 const CYCLE_CODE = "ERR_CORE_DERIVATION_CYCLE";
 
 /**

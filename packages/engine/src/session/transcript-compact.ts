@@ -22,13 +22,13 @@ const CLEARED_TYPES: ReadonlySet<string> = new Set(["file-history-snapshot", "la
 const LAST_WINS_TYPES: ReadonlySet<string> = new Set(["custom-title", "model", "permission-mode"]);
 
 /**
- * Przyczyna niepowodzenia kompakcji: odczyt pliku zakończonego w połowie wiersza, zmiana pliku
+ * To przyczyna niepowodzenia kompakcji: odczyt pliku zakończonego w połowie wiersza, zmiana pliku
  * źródłowego pomiędzy odczytem a zapisem albo błąd operacji wejścia i wyjścia.
  */
 type CompactFailure = "snapshot_mid_line" | "source_changed" | "io";
 
 /**
- * Wynik próby kompakcji pliku transkryptu. Wariant `below` oznacza plik mniejszy niż próg objętości,
+ * To wynik próby kompakcji pliku transkryptu. Wariant `below` oznacza plik mniejszy niż próg objętości,
  * wariant `skip` brak granicy kompakcji w pliku, wariant `compacted` wykonaną kompakcję wraz z
  * rozmiarem przed i po, wariant `skipped` odstąpienie od kompakcji z powodu zbyt małego zysku wraz
  * z liczbą bajtów możliwych do odzyskania, a wariant `failed` niepowodzenie wraz z jego przyczyną.

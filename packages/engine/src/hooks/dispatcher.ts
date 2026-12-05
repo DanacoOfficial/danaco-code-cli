@@ -13,11 +13,11 @@ import type { Clock } from "@danaco-code-cli/shared/index.ts";
 import type { ViewModel } from "../view/view-model.ts";
 import type { DispatchResult, HookAction, HookContext, HookDecision, HookHandler } from "./types.ts";
 
-// Znaczniki wyniku handlera: przekroczony limit czasu albo błąd.
+// To znaczniki wyniku handlera: przekroczony limit czasu albo błąd.
 const TIMEOUT = Symbol("timeout");
 const FAILURE = Symbol("failure");
 
-// Obietnica z limitem czasu: TIMEOUT przy przekroczeniu, FAILURE przy odrzuceniu, inaczej wynik.
+// To obietnica z limitem czasu: TIMEOUT przy przekroczeniu, FAILURE przy odrzuceniu, inaczej wynik.
 function withTimeout<T>(
   work: Promise<T>,
   ms: number,
@@ -47,7 +47,7 @@ function withTimeout<T>(
   });
 }
 
-// Zebrane wyniki łańcucha: widoki, konteksty, komunikaty i znacznik jawnej decyzji.
+// To zebrane wyniki łańcucha: widoki, konteksty, komunikaty i znacznik jawnej decyzji.
 interface Collected {
   views: ViewModel[];
   contexts: string[];

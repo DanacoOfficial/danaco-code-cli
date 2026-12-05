@@ -11,14 +11,14 @@
 
 import { TOOL } from "./common.ts";
 
-/** Plik przesłany przez klienta okienkowego: nazwa, rozmiar i pozostałe dane. */
+/** To plik przesłany przez klienta okienkowego: nazwa, rozmiar i pozostałe dane. */
 interface AttachUpload {
   name: string;
   size?: number;
   chunks: AsyncIterable<Uint8Array>;
 }
 
-/** Źródło strumieni; usługa `attach_source` podłączana przez klienta okienkowego. */
+/** To źródło strumieni; usługa `attach_source` podłączana przez klienta okienkowego. */
 interface AttachSource {
   open(id: string): AttachUpload | null;
 }
@@ -31,12 +31,12 @@ type AttachEvent =
   | { type: "rejected"; work: string; name: string; code: string; reason: string }
   | { type: "done"; work: string; stored: number; duplicates: number; rejected: number };
 
-/** Odbiorca zdarzeń; usługa `attach_window` podłączana przez klienta okienkowego. */
+/** To odbiorca zdarzeń; usługa `attach_window` podłączana przez klienta okienkowego. */
 interface AttachWindow {
   publish(event: AttachEvent): void;
 }
 
-/** Akcja załącznika zgłoszona przez klienta: upuszczenie plików wskazanych ścieżkami albo wklejenie bajtów, z opcjonalną notatką. */
+/** To akcja załącznika zgłoszona przez klienta: upuszczenie plików wskazanych ścieżkami albo wklejenie bajtów, z opcjonalną notatką. */
 type AttachAction =
   | { kind: "drop"; paths: string[]; note?: string }
   | { kind: "paste"; name: string; bytes: Uint8Array; note?: string }

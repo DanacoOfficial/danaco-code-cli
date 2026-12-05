@@ -17,7 +17,7 @@ import { agentStart } from "./start.ts";
 import { agentStop } from "./stop.ts";
 
 /**
- * Kolekcja definicji narzędzi programu agents udostępniana warstwie rejestrującej narzędzia
+ * To kolekcja definicji narzędzi programu agents udostępniana warstwie rejestrującej narzędzia
  * natywne. Kolejność pozycji ustala porządek prezentacji narzędzi, a lista jest niemodyfikowalna.
  */
 const tools: readonly ToolDefinition[] = [agentStart, agentResult, agentSend, agentStop, agentList] as readonly ToolDefinition[];

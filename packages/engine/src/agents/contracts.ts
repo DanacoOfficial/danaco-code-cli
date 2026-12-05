@@ -23,7 +23,7 @@ interface RunnerHooks {
 }
 
 /**
- * Port sterujący cyklem życia agenta, udostępniający operacje uruchomienia, wstrzymania,
+ * To port sterujący cyklem życia agenta, udostępniający operacje uruchomienia, wstrzymania,
  * wznowienia oraz zatrzymania wykonania.
  */
 interface RunnerPort {
@@ -34,7 +34,7 @@ interface RunnerPort {
 }
 
 /**
- * Model widoku przekazywany warstwie interfejsu, złożony z rodzaju widoku, tytułu oraz
+ * To model widoku przekazywany warstwie interfejsu, złożony z rodzaju widoku, tytułu oraz
  * nieokreślonego ładunku danych zależnego od rodzaju.
  */
 interface ViewModel {

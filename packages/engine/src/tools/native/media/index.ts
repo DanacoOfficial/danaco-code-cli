@@ -13,7 +13,7 @@ import type { ToolDefinition } from "../core/index.ts";
 import { mediaRead } from "./read.ts";
 import { mediaVoice } from "./voice.ts";
 
-/** Wykaz definicji narzędzi mediów udostępnianych przez ten moduł: odczyt plików multimodalnych oraz interakcja głosowa. */
+/** To wykaz definicji narzędzi mediów udostępnianych przez ten moduł: odczyt plików multimodalnych oraz interakcja głosowa. */
 const tools: readonly ToolDefinition[] = [mediaRead, mediaVoice];
 
 export { tools, mediaRead, mediaVoice };

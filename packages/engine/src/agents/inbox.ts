@@ -12,7 +12,7 @@
 import { RESERVED_AGENT_NAMES } from "./shared-types.ts";
 import type { InboxMessage, MailboxPort, MessageDirection } from "./shared-types.ts";
 
-/** Rodzaj komunikatu protokołu skrzynki: wiadomość, żądania i odpowiedzi zamknięcia oraz zatwierdzania planu. */
+/** To rodzaj komunikatu protokołu skrzynki: wiadomość, żądania i odpowiedzi zamknięcia oraz zatwierdzania planu. */
 type ProtocolKind =
   | "message"
   | "shutdown-request"
@@ -22,7 +22,7 @@ type ProtocolKind =
   | "plan-approved"
   | "plan-rejected";
 
-/** Koperta skrzynki rozszerzająca wiadomość o rodzaj komunikatu protokołu oraz opcjonalny ładunek. */
+/** To koperta skrzynki rozszerzająca wiadomość o rodzaj komunikatu protokołu oraz opcjonalny ładunek. */
 interface InboxEnvelope extends InboxMessage {
   kind: ProtocolKind;
   payload?: string;
@@ -30,10 +30,10 @@ interface InboxEnvelope extends InboxMessage {
 
 /** Nazwy nadawców, które nie są agentami zespołu. */
 const NON_SENDER: readonly string[] = ["user", "system"];
-/** Nazwa prowadzącego zespół agentów. */
+/** To nazwa prowadzącego zespół agentów. */
 const TEAM_LEAD = "team-lead";
 
-/** Sygnatura funkcji zwracającej bieżący czas w milisekundach. */
+/** To sygnatura funkcji zwracającej bieżący czas w milisekundach. */
 type Now = () => number;
 
 /**
@@ -49,7 +49,7 @@ function ackKey(to: string, id: string): string {
 }
 
 /**
- * Skrzynka wiadomości utrzymywana w pamięci, udostępniająca dopisywanie i nadawanie wiadomości,
+ * To skrzynka wiadomości utrzymywana w pamięci, udostępniająca dopisywanie i nadawanie wiadomości,
  * odczyt wiadomości nieodebranych, potwierdzanie odbioru oraz zliczanie oczekujących.
  */
 class MemoryMailbox implements MailboxPort {
@@ -165,14 +165,14 @@ function pollOnce(mailbox: MemoryMailbox, to: string, handler: InboxHandler): nu
   return acknowledged;
 }
 
-/** Uchwyt pollera udostępniający uruchomienie, zatrzymanie oraz sprawdzenie stanu pracy. */
+/** To uchwyt pollera udostępniający uruchomienie, zatrzymanie oraz sprawdzenie stanu pracy. */
 interface PollerHandle {
   start(): void;
   stop(): void;
   running(): boolean;
 }
 
-/** Port czasomierzy pollera udostępniający planowanie i anulowanie cyklicznego wywołania. */
+/** To port czasomierzy pollera udostępniający planowanie i anulowanie cyklicznego wywołania. */
 interface PollerTimers {
   setInterval(handler: () => void, ms: number): unknown;
   clearInterval(token: unknown): void;

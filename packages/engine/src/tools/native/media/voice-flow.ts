@@ -23,12 +23,12 @@ import type { CaptureEnd } from "./voice-input.ts";
 import type { VoiceLink } from "./voice-store.ts";
 
 /**
- * Przeznaczenie rozpoznanej treści: pole czatu, wiadomość Operatora albo tura rozmowy głosowej.
+ * To przeznaczenie rozpoznanej treści: pole czatu, wiadomość Operatora albo tura rozmowy głosowej.
  */
 type Target = "input" | "send" | "talk";
 
 /**
- * Opcje odczytu tekstu. Pola określają identyfikator głosu, tempo mowy oraz znacznik wysyłania
+ * To opcje odczytu tekstu. Pola określają identyfikator głosu, tempo mowy oraz znacznik wysyłania
  * fragmentów dźwięku klientowi do odtworzenia.
  */
 interface SpeakOptions {
@@ -39,7 +39,7 @@ interface SpeakOptions {
 }
 
 /**
- * Wynik odczytu tekstu. Pola określają ścieżkę nagrania, czas trwania w sekundach, liczbę
+ * To wynik odczytu tekstu. Pola określają ścieżkę nagrania, czas trwania w sekundach, liczbę
  * odczytanych zdań oraz znacznik przerwania odczytu.
  */
 interface Spoken {
@@ -50,7 +50,7 @@ interface Spoken {
 }
 
 /**
- * Wynik rozpoznania wypowiedzi. Pola określają rozpoznany tekst, czas trwania w sekundach oraz
+ * To wynik rozpoznania wypowiedzi. Pola określają rozpoznany tekst, czas trwania w sekundach oraz
  * przyczynę zakończenia zbierania wypowiedzi.
  */
 interface Heard {
@@ -59,7 +59,7 @@ interface Heard {
   end: CaptureEnd;
 }
 
-/** Długość fragmentu dźwięku wysyłanego klientowi w milisekundach. */
+/** To długość fragmentu dźwięku wysyłanego klientowi w milisekundach. */
 const OUTPUT_CHUNK_MS = 250;
 
 /**
@@ -223,7 +223,7 @@ interface TalkOptions extends SpeakOptions {
 }
 
 /**
- * Wynik rozmowy głosowej. Pola określają liczbę tur, przyczynę zakończenia, ostatnią odpowiedź
+ * To wynik rozmowy głosowej. Pola określają liczbę tur, przyczynę zakończenia, ostatnią odpowiedź
  * agenta oraz ścieżkę ostatniego nagrania.
  */
 interface TalkOutcome {
@@ -255,7 +255,7 @@ class FrameRouter {
 }
 
 /**
- * Wynik pojedynczej tury rozmowy. Pola określają odpowiedź agenta, wynik jej odczytu oraz
+ * To wynik pojedynczej tury rozmowy. Pola określają odpowiedź agenta, wynik jej odczytu oraz
  * przyczynę przerwania odczytu albo jej brak.
  */
 interface Turn {

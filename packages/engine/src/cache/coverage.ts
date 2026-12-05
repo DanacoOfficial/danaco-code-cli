@@ -13,7 +13,7 @@ import type { Usage } from "@danaco-code-cli/sdk/types.ts";
 import type { CacheKeys } from "./keys.ts";
 
 /**
- * Stan śledzenia pokrycia bufora dla jednego źródła. Pole `consecutive` zlicza kolejne żądania
+ * To stan śledzenia pokrycia bufora dla jednego źródła. Pole `consecutive` zlicza kolejne żądania
  * bez pokrycia, `fired` wskazuje jednorazowe zgłoszenie alarmu, a `okEmitted` jednorazowe
  * potwierdzenie poprawnego pokrycia.
  */
@@ -24,7 +24,7 @@ interface CoverageState {
 }
 
 /**
- * Werdykt oceny pokrycia bufora. Wartość `already_fired` oznacza wcześniejsze zgłoszenie alarmu,
+ * To werdykt oceny pokrycia bufora. Wartość `already_fired` oznacza wcześniejsze zgłoszenie alarmu,
  * `no_usage` brak danych rozliczeniowych, `confirm` pierwsze potwierdzenie pokrycia, `healthy`
  * pokrycie uznane za poprawne, `counted` zliczenie kolejnego żądania bez pokrycia, a `fire`
  * przekroczenie progu i zgłoszenie braku pokrycia wraz z danymi rozliczeniowymi.

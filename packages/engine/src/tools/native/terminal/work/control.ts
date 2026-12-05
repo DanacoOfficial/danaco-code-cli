@@ -37,7 +37,7 @@ function stopTargets(input: Input, context: ToolContext): WorkRecord[] {
 
 /**
  * Zatrzymuje zadanie. TERM bez własnej zwłoki wykonuje rdzeń (TERM, po karencji KILL); inny sygnał
- * trafia do grup procesów, a zadanie nadal czynne po zwłoce zatrzymuje rdzeń. Bez oczekiwania.
+ * trafia do grup procesów, a zadanie nadal czynne po zwłoce zatrzymuje rdzeń. Funkcja nie czeka na zakończenie zadania.
  */
 function stopOne(record: WorkRecord, input: Input, context: ToolContext, host: WorkHost | null): string {
   if (isFinished(record)) return record.id + " już zakończone";

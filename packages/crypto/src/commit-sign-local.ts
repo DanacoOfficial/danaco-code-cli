@@ -14,23 +14,23 @@ import type { CommandResult, CommandRunner } from "./command.ts";
 import { embedCommitSignature, hasCommitSignature } from "./commit-sign.ts";
 import { CryptoError } from "./errors.ts";
 
-/** Przestrzeń nazw podpisu SSH stosowana przez narzędzie git dla rewizji. */
+/** To przestrzeń nazw podpisu SSH stosowana przez narzędzie git dla rewizji. */
 const SSH_NAMESPACE = "git";
 
-/** Domyślna nazwa programu OpenPGP. */
+/** To domyślna nazwa programu OpenPGP. */
 const DEFAULT_GPG = "gpg";
 
-/** Domyślna nazwa programu podpisu SSH. */
+/** To domyślna nazwa programu podpisu SSH. */
 const DEFAULT_SSH_KEYGEN = "ssh-keygen";
 
 /**
- * Żądanie podpisania rewizji programem lokalnym: surowa treść rewizji, schemat podpisu, identyfikator klucza, nazwy programów
+ * To żądanie podpisania rewizji programem lokalnym: surowa treść rewizji, schemat podpisu, identyfikator klucza, nazwy programów
  * oraz opcjonalny wykonawca poleceń hosta lokalnego.
  */
 interface LocalSignRequest {
   raw: string;
   algorithm: "openpgp" | "ssh";
-  /** Identyfikator klucza OpenPGP albo ścieżka pliku klucza SSH (prywatnego albo publicznego klucza z agenta). */
+  /** To identyfikator klucza OpenPGP albo ścieżka pliku klucza SSH (prywatnego albo publicznego klucza z agenta). */
   keyId: string;
   gpgBin?: string;
   sshKeygenBin?: string;

@@ -15,13 +15,13 @@ import { embedCommitSignature, hasCommitSignature } from "@danaco-code-cli/crypt
 import { signCommitObjectLocally } from "@danaco-code-cli/crypto/commit-sign-local.ts";
 import { CryptoError } from "@danaco-code-cli/crypto/errors.ts";
 
-/** Surowa treść rewizji bez podpisu. */
+/** To surowa treść rewizji bez podpisu. */
 const RAW = "tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904\nauthor A <a@example.org> 1 +0000\ncommitter A <a@example.org> 1 +0000\n\nopis zmiany\n";
 
-/** Podpis OpenPGP w postaci pancerza. */
+/** To podpis OpenPGP w postaci pancerza. */
 const SIGNATURE = "-----BEGIN PGP SIGNATURE-----\n\niQEzBAABCAAdFiEE\n=abcd\n-----END PGP SIGNATURE-----";
 
-/** Zapamiętane wywołania wykonawcy próbnego. */
+/** To zapamiętane wywołania wykonawcy próbnego. */
 function recorder(result: CommandResult): { calls: CommandInput[]; run: (input: CommandInput) => Promise<CommandResult> } {
   const calls: CommandInput[] = [];
   return {

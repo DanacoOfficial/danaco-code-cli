@@ -26,7 +26,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Ustawienia trybu automatycznego. Pole `safeTools` zawiera zbiór narzędzi przyjmowanych bez
+ * To ustawienia trybu automatycznego. Pole `safeTools` zawiera zbiór narzędzi przyjmowanych bez
  * klasyfikatora, pole `maxConsecutiveDenials` próg kolejnych odmów, a pole `maxTotalDenials` próg
  * łącznej liczby odmów w sesji.
  */

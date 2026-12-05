@@ -11,7 +11,7 @@
 
 import { defineGroup } from "@danaco-code-cli/config/index.ts";
 
-/** Grupa konfiguracji warstwy hooków: limit czasu, tryb budżetu, punkty rozszerzenia i komunikaty. */
+/** To grupa konfiguracji warstwy hooków: limit czasu, tryb budżetu, punkty rozszerzenia i komunikaty. */
 const HOOK = defineGroup("HOOK", {
   BUDGET_MS_DEFAULT: { kind: "number", fallback: 2000 },
   HARD_KILL_ON_BUDGET: { kind: "boolean", fallback: true },

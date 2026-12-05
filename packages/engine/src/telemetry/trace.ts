@@ -11,17 +11,17 @@
 
 import type { Attributes } from "./log.ts";
 
-/** Rodzaj spanu w konwencji OpenTelemetry. */
+/** To rodzaj spanu w konwencji OpenTelemetry. */
 type SpanKind = "internal" | "server" | "client" | "producer" | "consumer";
 
-/** Kod statusu spanu w konwencji OpenTelemetry. */
+/** To kod statusu spanu w konwencji OpenTelemetry. */
 type SpanStatusCode = "unset" | "ok" | "error";
 
-/** Funkcja generująca ciąg bajtów losowych o zadanej długości. */
+/** To funkcja generująca ciąg bajtów losowych o zadanej długości. */
 type RandomBytes = (length: number) => Uint8Array;
 
 /**
- * Kontekst spanu. Pole `traceId` zawiera identyfikator śladu w postaci szesnastkowej, a pole
+ * To kontekst spanu. Pole `traceId` zawiera identyfikator śladu w postaci szesnastkowej, a pole
  * `spanId` identyfikator spanu w postaci szesnastkowej.
  */
 interface SpanContext {
@@ -30,7 +30,7 @@ interface SpanContext {
 }
 
 /**
- * Zdarzenie zarejestrowane w obrębie spanu. Pole `name` zawiera nazwę zdarzenia, pole `timeUnixMs`
+ * To zdarzenie zarejestrowane w obrębie spanu. Pole `name` zawiera nazwę zdarzenia, pole `timeUnixMs`
  * znacznik czasu w milisekundach ery uniksowej, a pole `attributes` towarzyszące atrybuty.
  */
 interface SpanEvent {
@@ -49,7 +49,7 @@ interface SpanStatus {
 }
 
 /**
- * Zakończony lub trwający span. Pola opisują nazwę, rodzaj, kontekst, opcjonalny identyfikator
+ * To zakończony lub trwający span. Pola opisują nazwę, rodzaj, kontekst, opcjonalny identyfikator
  * spanu nadrzędnego, znaczniki czasu rozpoczęcia i zakończenia, atrybuty, listę zdarzeń oraz status.
  */
 interface Span {
@@ -64,20 +64,20 @@ interface Span {
   readonly status: SpanStatus;
 }
 
-/** Długość identyfikatora śladu wyrażona w bajtach. */
+/** To długość identyfikatora śladu wyrażona w bajtach. */
 const TRACE_ID_BYTES = 16;
 
-/** Długość identyfikatora spanu wyrażona w bajtach. */
+/** To długość identyfikatora spanu wyrażona w bajtach. */
 const SPAN_ID_BYTES = 8;
 
-/** Wartość identyfikatora śladu uznawana za niepoprawną. */
+/** To wartość identyfikatora śladu uznawana za niepoprawną. */
 const INVALID_TRACE_ID = "";
 
-/** Wartość identyfikatora spanu uznawana za niepoprawną. */
+/** To wartość identyfikatora spanu uznawana za niepoprawną. */
 const INVALID_SPAN_ID = "";
 
 /**
- * Domyślne źródło bajtów losowych oparte na kryptograficznym generatorze liczb losowych.
+ * To domyślne źródło bajtów losowych oparte na kryptograficznym generatorze liczb losowych.
  *
  * @param length Liczba bajtów do wygenerowania.
  * @returns Ciąg bajtów losowych o zadanej długości.
@@ -124,8 +124,7 @@ function newSpanId(random: RandomBytes = defaultRandomBytes): string {
  * Tworzy nowy kontekst spanu, opcjonalnie dziedzicząc identyfikator śladu po spanie nadrzędnym.
  *
  * @param random Źródło bajtów losowych; domyślnie generator kryptograficzny.
- * @param traceId Opcjonalny identyfikator śladu do odziedziczenia; jego pominięcie powoduje
- *   wygenerowanie nowego identyfikatora śladu.
+ * @param traceId Opcjonalny identyfikator śladu do odziedziczenia; jego pominięcie powoduje wygenerowanie nowego identyfikatora śladu.
  * @returns Kontekst spanu z identyfikatorem śladu i nowym identyfikatorem spanu.
  */
 function newSpanContext(random: RandomBytes = defaultRandomBytes, traceId?: string): SpanContext {

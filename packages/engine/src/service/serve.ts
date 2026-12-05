@@ -13,7 +13,7 @@ import { createServer, type Socket } from "node:net";
 import { rmSync } from "node:fs";
 
 /**
- * Połączenie przychodzące trybu dołączenia. Pole `input` udostępnia strumień danych wejściowych,
+ * To połączenie przychodzące trybu dołączenia. Pole `input` udostępnia strumień danych wejściowych,
  * metoda `write` wysyła tekst do klienta, a metoda `close` zamyka połączenie.
  */
 interface Connection {

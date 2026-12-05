@@ -12,13 +12,13 @@
 import { EventQueue, isChangingEvent, trimmed } from "./events.ts";
 import type { Batch, MainEvent } from "./events.ts";
 
-/** Materiał jednej oceny: partia zdarzeń, a dla oceny po turze także numer tury i raport końcowy. */
+/** To materiał jednej oceny: partia zdarzeń, a dla oceny po turze także numer tury i raport końcowy. */
 interface Assignment {
   turn: number | null;
   batch: Batch;
   report: string | null;
   partial: boolean;
-  /** Ocena okresowa: numery tur objętych materiałem od poprzedniej oceny. */
+  /** To ocena okresowa: numery tur objętych materiałem od poprzedniej oceny. */
   turns?: number[];
 }
 
@@ -158,7 +158,7 @@ class ParallelDriver implements Driver {
   }
 }
 
-/** Opcje sterownika po turze: limit tur czekających poza czuwaniem i zgłoszenie tury porzuconej. */
+/** To opcje sterownika po turze: limit tur czekających poza czuwaniem i zgłoszenie tury porzuconej. */
 interface TurnOptions extends DriverOptions {
   turnsKeep: number;
   onDrop?(dropped: Assignment): void;
@@ -215,7 +215,7 @@ class TurnEndDriver implements Driver {
   }
 }
 
-/** Materiał oceny okresowej: wszystko od poprzedniej oceny, także z kilku tur. */
+/** To materiał oceny okresowej: wszystko od poprzedniej oceny, także z kilku tur. */
 function periodicAssignment(batch: Batch): Assignment {
   const turns = [...new Set(batch.events.map((event) => event.turn))].sort((left, right) => left - right);
   const last = batch.events.at(-1);

@@ -14,16 +14,16 @@ import type { MetricPoint } from "./metrics.ts";
 import type { Resource } from "./resource.ts";
 import type { Span } from "./trace.ts";
 
-/** Wersja schematu kodowania OTLP/JSON realizowanego przez moduł. */
+/** To wersja schematu kodowania OTLP/JSON realizowanego przez moduł. */
 const SCHEMA_VERSION = 1;
 
-/** Numery rodzajów spanu w kodowaniu OTLP. */
+/** To numery rodzajów spanu w kodowaniu OTLP. */
 const SPAN_KIND_NUMBER: Readonly<Record<Span["kind"], number>> = { internal: 1, server: 2, client: 3, producer: 4, consumer: 5 };
 
-/** Numery kodów statusu spanu w kodowaniu OTLP. */
+/** To numery kodów statusu spanu w kodowaniu OTLP. */
 const STATUS_CODE_NUMBER: Readonly<Record<Span["status"]["code"], number>> = { unset: 0, ok: 1, error: 2 };
 
-/** Numer skumulowanej temporalności agregacji metryk w kodowaniu OTLP. */
+/** To numer skumulowanej temporalności agregacji metryk w kodowaniu OTLP. */
 const CUMULATIVE = 2;
 
 /**

@@ -38,7 +38,7 @@ import type { AnalyzerTool } from "./analyzers.ts";
 import { PATH_PROPERTY, POOL, fullOutput, headLines, plainOutput, optionalNumber, optionalString, projectDir, readPolicy, recordId, requirePermission, requireRecord, saveRecord, strings } from "./common.ts";
 import type { CheckKind, Severity } from "./metrics.ts";
 
-/** Nazwa rodzaju rekordów sesji przechowujących zapisane analizy kodu. */
+/** To nazwa rodzaju rekordów sesji przechowujących zapisane analizy kodu. */
 const ANALYSES = "analyses";
 const TOOL = "CodeAnalyze";
 const FORMAT_TIMEOUT_MS = 60_000;
@@ -119,7 +119,7 @@ function formatters(context: ToolContext, dir: string, files: readonly string[])
   return detectTools(dir, context.env, files).tools.filter((tool) => tool.check === "format" && tool.stdinArgv !== undefined);
 }
 
-/** Pliki wymagające formatowania według trybu kontrolnego narzędzi formatujących projektu. */
+/** To pliki wymagające formatowania według trybu kontrolnego narzędzi formatujących projektu. */
 async function unformatted(context: ToolContext, dir: string, scope: Scope): Promise<{ items: FormatItem[]; notes: string[] }> {
   const items: FormatItem[] = [];
   const notes: string[] = [];
@@ -236,7 +236,7 @@ async function format(input: Record<string, unknown>, context: ToolContext): Pro
   return planId === undefined ? formatPreview(input, context) : formatApply(input, context, planId);
 }
 
-/** Definicja narzędzia `CodeAnalyze` z poleceniami analizy, prezentacji analizy, wykazu narzędzi oraz formatowania plików. */
+/** To definicja narzędzia `CodeAnalyze` z poleceniami analizy, prezentacji analizy, wykazu narzędzi oraz formatowania plików. */
 const codeAnalyze = defineCommandTool({
   name: TOOL,
   title: "Analiza kodu",

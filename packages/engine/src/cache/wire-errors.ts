@@ -60,7 +60,7 @@ function isPromptTooLong(message: string): boolean {
   return /prompt is too long|too many tokens|exceeds the maximum|context window/i.test(message);
 }
 
-/** Wyrażenie regularne wyodrębniające listę bet odrzuconych w komunikacie błędu o statusie 400. */
+/** To wyrażenie regularne wyodrębniające listę bet odrzuconych w komunikacie błędu o statusie 400. */
 const REFUSED_BETAS = /Unexpected value\(s\) ((?:`[^`]+`(?:, )?)+) for the `anthropic[-_]beta`/;
 
 /**
@@ -82,8 +82,7 @@ function isBetaRefusal(status: number, message: string, beta: string): boolean {
  *
  * @param status Kod statusu odpowiedzi.
  * @param message Treść komunikatu błędu odpowiedzi.
- * @returns Rozpoznany rodzaj błędu albo wartość niezdefiniowana, gdy błąd nie należy do żadnej
- *   z rozpoznawanych kategorii.
+ * @returns Rozpoznany rodzaj błędu albo wartość niezdefiniowana, gdy błąd nie należy do żadnej z rozpoznawanych kategorii.
  */
 function classifyWireError(status: number, message: string): WireErrorKind | undefined {
   if (status === 413) return isPromptTooLong(message) ? "prompt_too_long" : undefined;
@@ -93,11 +92,11 @@ function classifyWireError(status: number, message: string): WireErrorKind | und
   return undefined;
 }
 
-/** Działanie naprawcze wynikające z degradacji: ponowienie żądania z degradacją ogona konfiguracji systemowej albo brak działania. */
+/** To działanie naprawcze wynikające z degradacji: ponowienie żądania z degradacją ogona konfiguracji systemowej albo brak działania. */
 type DegradationAction = "retry:api-system-cache-demote" | undefined;
 
 /**
- * Stan degradacji znaczników zapisywany w dzienniku sesji i odtwarzany po wznowieniu. Pola wskazują
+ * To stan degradacji znaczników zapisywany w dzienniku sesji i odtwarzany po wznowieniu. Pola wskazują
  * kolejno trwałe zdjęcie znacznika z ogona konfiguracji systemowej, brak wsparcia znacznika ogona
  * konfiguracji systemowej oraz odmowę bety zasięgu.
  */
@@ -108,7 +107,7 @@ interface DegradationState {
 }
 
 /**
- * Stan degradacji znaczników bufora. Odrzucenie pola kontroli bufora przez pośredniczący serwer
+ * To stan degradacji znaczników bufora. Odrzucenie pola kontroli bufora przez pośredniczący serwer
  * trwale zdejmuje znacznik z ogona konfiguracji systemowej, a odmowa bety zasięgu wyłącza pole
  * zasięgu; stan jest utrwalany oraz odtwarzany między wznowieniami sesji.
  */
@@ -139,8 +138,7 @@ class MarkerDegradation {
    *
    * @param status Kod statusu odpowiedzi.
    * @param message Treść komunikatu błędu odpowiedzi.
-   * @param placement Informacja o rozmieszczeniu znaczników, w tym oznaczeniu ogona konfiguracji
-   *   systemowej.
+   * @param placement Informacja o rozmieszczeniu znaczników, w tym oznaczeniu ogona konfiguracji systemowej.
    * @returns Działanie naprawcze albo wartość niezdefiniowana, gdy degradacja nie ma zastosowania.
    */
   onError(status: number, message: string, placement: { apiSystemMarked: boolean }): DegradationAction {

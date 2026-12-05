@@ -32,12 +32,12 @@ import { sha256 } from "../safety/index.ts";
 import { checkCommandLine, commandLineArgv, fullOutput, listRecords, loadRecord, readPolicy, recordId, requirePermission, saveRecord } from "./common.ts";
 import { FingerprintCache, codeFingerprint, fingerprintDelta } from "./fingerprint.ts";
 
-/** Nazwa rodzaju rekordów sesji przechowujących dowody pracy. */
+/** To nazwa rodzaju rekordów sesji przechowujących dowody pracy. */
 const EVIDENCE = "evidence";
 const REVOCATIONS = "revocations";
 const REFERENCE_KINDS: Record<string, string> = { run: "runs", gate: "gates", an: "analyses" };
 
-/** Stan dowodu względem bieżącego stanu projektu: aktualny, nieaktualny, niepotwierdzony, odwołany albo naruszony. */
+/** To stan dowodu względem bieżącego stanu projektu: aktualny, nieaktualny, niepotwierdzony, odwołany albo naruszony. */
 type EvidenceStatus = "AKTUALNY" | "NIEAKTUALNY" | "NIEPOTWIERDZONY" | "ODWOŁANY" | "NARUSZONY";
 
 /** Twierdzenie o pracy z dowodem; rekord jest niezmienny i opieczętowany skrótem treści. */
@@ -65,7 +65,7 @@ interface Evidence {
   seal: string;
 }
 
-/** Zapis odwołania dowodu: identyfikator, chwila odwołania i uzasadnienie. */
+/** To zapis odwołania dowodu: identyfikator, chwila odwołania i uzasadnienie. */
 interface Revocation {
   id: string;
   at: number;
@@ -81,7 +81,7 @@ interface EvidenceState {
   changedKnown: boolean;
 }
 
-/** Opis polecenia zapisującego dowód: twierdzenie, nazwa, zadanie, polecenie, katalog, zakres ścieżek oraz oczekiwany kod i wynik. */
+/** To opis polecenia zapisującego dowód: twierdzenie, nazwa, zadanie, polecenie, katalog, zakres ścieżek oraz oczekiwany kod i wynik. */
 interface CommandSpec {
   claim: string;
   name: string | null;
@@ -204,7 +204,7 @@ function recordReference(context: ToolContext, spec: { claim: string; name: stri
   });
 }
 
-/** Mapa odwołań dowodów w sesji, indeksowana identyfikatorem dowodu. */
+/** To mapa odwołań dowodów w sesji, indeksowana identyfikatorem dowodu. */
 function revocations(context: ToolContext): Map<string, Revocation> {
   return new Map(listRecords<Revocation>(context, REVOCATIONS).map((item) => [item.id, item]));
 }
@@ -226,7 +226,7 @@ function revoke(context: ToolContext, id: string, reason: string): Evidence {
   return evidence;
 }
 
-/** Filtr wykazu dowodów: identyfikator, nazwa, zadanie oraz ograniczenie do najnowszego dowodu każdej nazwy. */
+/** To filtr wykazu dowodów: identyfikator, nazwa, zadanie oraz ograniczenie do najnowszego dowodu każdej nazwy. */
 interface EvidenceFilter {
   id?: string | undefined;
   name?: string | undefined;
@@ -235,7 +235,7 @@ interface EvidenceFilter {
   latestPerName?: boolean;
 }
 
-/** Dowody sesji od najnowszego, po filtrze. */
+/** To dowody sesji od najnowszego, po filtrze. */
 function findEvidence(context: ToolContext, filter: EvidenceFilter = {}): Evidence[] {
   if (filter.id !== undefined) {
     const single = loadRecord<Evidence>(context, EVIDENCE, filter.id);

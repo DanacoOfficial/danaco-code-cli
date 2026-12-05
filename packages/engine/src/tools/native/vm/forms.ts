@@ -21,7 +21,7 @@ import type { Pool } from "./names.ts";
 import type { VmSettings } from "./settings.ts";
 import { AREA, machineKey } from "./state.ts";
 
-/** Źródło wyboru formy: pole wejścia, rejestr sesji albo wartość domyślna. */
+/** To źródło wyboru formy: pole wejścia, rejestr sesji albo wartość domyślna. */
 type FormSource = "input" | "session" | "default";
 
 /** Forma wywołania i jej źródło; `capability` zostaje, gdy wybór `auto` już ją sprawdził. */
@@ -40,14 +40,14 @@ interface SessionRecord {
   startedAt: number;
 }
 
-/** Rejestr sesji indeksowany kluczem wpisu. */
+/** To rejestr sesji indeksowany kluczem wpisu. */
 type SessionRegistry = Record<string, SessionRecord>;
 type RegistryAccess = Pick<CallBase, "context" | "settings">;
 
-/** Opis źródeł wyboru formy w postaci tekstowej na potrzeby komunikatów wyniku. */
+/** To opis źródeł wyboru formy w postaci tekstowej na potrzeby komunikatów wyniku. */
 const SOURCE_TEXT: Readonly<Record<FormSource, string>> = { input: "pole form", session: "rejestr sesji", default: "wartość domyślna" };
 
-/** Definicja pola schematu `form` narzędzi pul wraz z jego opisem oraz zbiorem dozwolonych wartości. */
+/** To definicja pola schematu `form` narzędzi pul wraz z jego opisem oraz zbiorem dozwolonych wartości. */
 const FORM_FIELD: JsonSchemaProperty = {
   type: "string",
   enum: [...FORMS],
@@ -95,7 +95,7 @@ function sessionForm(access: RegistryAccess, pool: Pool, vmSession: string, prof
   return registry[registryKey(registry, pool, vmSession, profile)]?.form;
 }
 
-/** Formy wpisów rejestru wywołania w kolejności `FORMS`: wpis maszyny, a w puli studia bez profilu wszystkie sandboxy sesji. */
+/** To formy wpisów rejestru wywołania w kolejności `FORMS`: wpis maszyny, a w puli studia bez profilu wszystkie sandboxy sesji. */
 function sessionForms(access: RegistryAccess, pool: Pool, vmSession: string, profile: string): VmForm[] {
   const registry = readRegistry(access);
   if (pool !== "design-studio" || profile !== "") {
@@ -150,7 +150,7 @@ function probe(base: CallBase, form: VmForm): Promise<FormCapability> {
   return probeForm(base.backends, form, base.pool, base.context, base.settings);
 }
 
-/** Stan obu form dla środowiska w kolejności `FORMS`. */
+/** To stan obu form dla środowiska w kolejności `FORMS`. */
 function environmentForms(backends: VmBackends, environment: Pool, context: ToolContext, settings: VmSettings): Promise<FormCapability[]> {
   return Promise.all(FORMS.map((form) => probeForm(backends, form, environment, context, settings)));
 }
@@ -211,7 +211,7 @@ async function formRefusal(call: Call): Promise<ToolResult | null> {
   return unavailableResult(call, chosen, await probe(call, otherForm(call.form)));
 }
 
-/** Stan obu form w wyniku `Vm<Pula>Info`: wiersz form i forma wywołania ze źródłem wyboru. */
+/** To stan obu form w wyniku `Vm<Pula>Info`: wiersz form i forma wywołania ze źródłem wyboru. */
 async function formsReport(call: Call): Promise<{ text: string; data: Record<string, unknown> }> {
   const capabilities = await Promise.all(FORMS.map((form) => (call.choice.capability?.form === form ? call.choice.capability : probe(call, form))));
   const text = "formy pracy: " + capabilities.map(capabilityText).join("; ") + "\nforma wywołania: " + call.form + " (" + SOURCE_TEXT[call.choice.source] + ")";

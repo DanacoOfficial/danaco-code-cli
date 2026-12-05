@@ -15,7 +15,7 @@ import { err, ok } from "@danaco-code-cli/shared/index.ts";
 import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { CallbackPort, CallbackSession, OAuthError } from "./oauth.ts";
 
-/** Opcje portu wywołania zwrotnego: host nasłuchu oraz limit czasu oczekiwania na przekierowanie w milisekundach. */
+/** To opcje portu wywołania zwrotnego: host nasłuchu oraz limit czasu oczekiwania na przekierowanie w milisekundach. */
 interface NodeCallbackOptions {
   host: string;
   timeoutMs: number;

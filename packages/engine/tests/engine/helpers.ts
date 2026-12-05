@@ -21,7 +21,7 @@ import { NativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts"
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "@danaco-code-cli/engine/tools/registry.ts";
 import type { ToolContext } from "@danaco-code-cli/engine/tools/tool.ts";
 
-/** Odpowiedź zaślepki modelu na żądanie o numerze `request` (od 1). */
+/** To odpowiedź zaślepki modelu na żądanie o numerze `request` (od 1). */
 type Model = (params: MessageCreateParams, request: number) => Message | Promise<Message>;
 
 interface BenchOptions {
@@ -81,7 +81,7 @@ function stream(reply: () => Promise<Message>, request: number): MessageStreamRe
   } as unknown as MessageStreamResult;
 }
 
-/** Teksty bloków jednej wiadomości historii: tekst albo treść wyniku narzędzia. */
+/** To teksty bloków jednej wiadomości historii: tekst albo treść wyniku narzędzia. */
 function textsOf(entry: MessageParam | undefined): string[] {
   if (entry === undefined) return [];
   if (typeof entry.content === "string") return [entry.content];

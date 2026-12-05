@@ -35,7 +35,7 @@ import { GuardStore } from "./store.ts";
 
 /** Połączenie narzędzia asystenta z działającym sterownikiem; integrator podłącza je pod nazwą `guardService(id)`. */
 interface GuardPort {
-  /** Materiał oceny zleconej biletem sterownika albo, dla `null`, oceny na żądanie Operatora. */
+  /** To materiał oceny zleconej biletem sterownika albo, dla `null`, oceny na żądanie Operatora. */
   claim(ticket: string | null): Assignment | null;
   /** Koniec oceny zleconej biletem; zwalnia sterownik dla następnej partii albo tury. */
   settle(ticket: string, error?: unknown): void;
@@ -47,14 +47,14 @@ interface GuardPort {
   status(): { busy: boolean; pending: number };
 }
 
-/** Dane sesji dla reguł dodatkowych: katalog stanu okien bocznych i rejestru ustaleń. */
+/** To dane sesji dla reguł dodatkowych: katalog stanu okien bocznych i rejestru ustaleń. */
 interface RuleScope {
   stateRoot: string;
-  /** Katalog sesji: podstawa rozwiązywania ścieżek względnych. */
+  /** To katalog sesji: podstawa rozwiązywania ścieżek względnych. */
   sessionRoot?: string;
 }
 
-/** Dodatkowe reguły deterministyczne asystenta, sprawdzane na każdym zdarzeniu obok reguł rejestru. */
+/** To dodatkowe reguły deterministyczne asystenta, sprawdzane na każdym zdarzeniu obok reguł rejestru. */
 type ExtraRules = (event: MainEvent, agreements: readonly Agreement[], scope?: RuleScope) => InterventionPlan[];
 
 interface GuardianOptions {
@@ -118,7 +118,7 @@ function plansOf(violation: Violation): InterventionPlan[] {
   });
 }
 
-/** Dziennik audytu rdzenia dla sterownika działającego poza wywołaniem narzędzia. */
+/** To dziennik audytu rdzenia dla sterownika działającego poza wywołaniem narzędzia. */
 function sessionAudit(env: EnvSource, clock: Clock): (event: Record<string, unknown>) => void {
   const log = new AuditLog(new SessionStore(env), clock, readSettings(env));
   return (event) => log.append(event);
@@ -191,7 +191,7 @@ class Guardian {
     return effectiveModes(this.#options.profile, this.#options.env, this.#readChoice());
   }
 
-  /** Sposób uruchamiania ocen wybrany przez Operatora, zmienną albo profil. */
+  /** To sposób uruchamiania ocen wybrany przez Operatora, zmienną albo profil. */
   trigger(): EffectiveTrigger {
     return effectiveTrigger(this.#options.profile, this.#options.env, this.#readChoice());
   }
@@ -232,7 +232,7 @@ class Guardian {
     return this.#agreements;
   }
 
-  /** Pozycje rejestru do kontroli podstawy interwencji; przy rejestrze nieczytelnym ostatnie pozycje obowiązujące. */
+  /** To pozycje rejestru do kontroli podstawy interwencji; przy rejestrze nieczytelnym ostatnie pozycje obowiązujące. */
   #ledgerItems(): readonly Agreement[] {
     try {
       return this.ledger.read().agreements;
@@ -241,7 +241,7 @@ class Guardian {
     }
   }
 
-  /** Eskalacja do Operatora poza oceną modelu. */
+  /** To eskalacja do Operatora poza oceną modelu. */
   #escalate(text: string, turn: number | null = null): void {
     const meta = { origin: "rule" as const, turn, event_seq: this.#lastSeq, assessment_id: null, work_id: RULE_WORK };
     const actuators = { control: this.#options.control, tools: this.#options.tools ?? null, signal: new AbortController().signal };
@@ -374,7 +374,7 @@ class Guardian {
     }
   }
 
-  /** Reguły deterministyczne: sprawdzane natychmiast na każdym zdarzeniu, bez modelu i niezależnie od sposobu uruchamiania ocen. */
+  /** To reguły deterministyczne: sprawdzane natychmiast na każdym zdarzeniu, bez modelu i niezależnie od sposobu uruchamiania ocen. */
   #enforce(event: MainEvent, modes: EffectiveModes): void {
     const active = this.#readAgreements();
     const agreements = guardOf(this.#options.profile).rules ? active : [];

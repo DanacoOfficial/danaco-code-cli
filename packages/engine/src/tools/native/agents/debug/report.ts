@@ -14,7 +14,7 @@ import { percent, unreadText } from "./ledger.ts";
 import type { UnreadFile } from "./ledger.ts";
 import type { EditEntry, Finding, RunLimit, RunRecord, RunState } from "./types.ts";
 
-/** Polskie etykiety stanów przebiegu debugowania. */
+/** To polskie etykiety stanów przebiegu debugowania. */
 const STATE_LABELS: Readonly<Record<RunState, string>> = { working: "pracuje", complete: "ukończony", unfinished: "niedokończony", stopped: "zatrzymany", failed: "błąd" };
 
 const RESULT_UNREAD_FILES = 20;

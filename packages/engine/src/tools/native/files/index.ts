@@ -16,7 +16,7 @@ import { searchFile } from "./searchfile.ts";
 import { stat } from "./stat.ts";
 
 /**
- * Uporządkowany zbiór publicznych definicji narzędzi programu files, przekazywany rejestrowi
+ * To uporządkowany zbiór publicznych definicji narzędzi programu files, przekazywany rejestrowi
  * narzędzi produktu podczas inicjalizacji środowiska wykonawczego.
  */
 const tools: readonly ToolDefinition[] = [read, searchFile, searchContent, stat];

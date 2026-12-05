@@ -22,7 +22,7 @@ interface ClientHookMatcher {
 }
 
 /**
- * Odpowiedź klienta na wywołanie hooka. Pola określają między innymi kontynuację łańcucha, powołanie
+ * To odpowiedź klienta na wywołanie hooka. Pola określają między innymi kontynuację łańcucha, powołanie
  * zatrzymania, decyzję zatwierdzenia albo zablokowania oraz wynik szczegółowy zdarzenia, w tym
  * decyzję uprawnienia, zmodyfikowane dane wejściowe i kontekst dodatkowy.
  */

@@ -32,7 +32,7 @@ type HookEvent =
   | "DirectoryAdded"
   | "MessageDisplay";
 
-/** Lista wszystkich nazw zdarzeń hooków w kolejności deklaracji. */
+/** To lista wszystkich nazw zdarzeń hooków w kolejności deklaracji. */
 const HOOK_EVENTS: readonly HookEvent[] = [
   "PreToolUse",
   "PostToolUse",

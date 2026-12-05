@@ -32,7 +32,7 @@ interface GitService {
 /** Pula równoległości rdzenia dla zadań prowadzących tury agentów; nie zajmuje limitu wspólnego pozostałych narzędzi. */
 const AGENT_POOL = "agent";
 
-/** Właściwość schematu: numer agenta w sesji, z wyniku uruchomienia albo z wykazu. */
+/** To właściwość schematu: numer agenta w sesji, z wyniku uruchomienia albo z wykazu. */
 const NUMBER_PROPERTY: JsonSchemaProperty = { type: "integer", minimum: 1, description: "Numer agenta w tej sesji z wyniku uruchomienia albo wykazu. Domyślnie brak (wymagany, gdy pominięto pozostałe wskazania agenta)." };
 /** Właściwość schematu: identyfikator zadania w tle (work-N), który wskazuje agenta, gdy jego numer nie jest jeszcze znany. */
 const WORK_ID_PROPERTY: JsonSchemaProperty = {
@@ -40,7 +40,7 @@ const WORK_ID_PROPERTY: JsonSchemaProperty = {
   pattern: "^work-[0-9]+$",
   description: "Identyfikator zadania w tle z potwierdzenia AgentStart albo AgentSend; wskazuje agenta, gdy jego numer nie jest jeszcze znany. Domyślnie brak.",
 };
-/** Właściwość schematu: lista numerów agentów (od 1 do 50 pozycji) obsługiwanych jednym wywołaniem. */
+/** To właściwość schematu: lista numerów agentów (od 1 do 50 pozycji) obsługiwanych jednym wywołaniem. */
 const NUMBERS_PROPERTY: JsonSchemaProperty = { type: "array", items: { type: "integer", minimum: 1 }, minItems: 1, maxItems: 50, description: "Numery wielu agentów obsługiwanych jednym wywołaniem. Domyślnie brak." };
 
 /** Zależności wywołania; ustawienia Operatora są czytane dopiero przy pierwszym użyciu. */
@@ -177,7 +177,7 @@ function agentView(record: AgentRecord): AgentView {
   };
 }
 
-/** Wynik zakończonej tury: zwięzły raport, kontrola `result_schema` i dane strukturalne. */
+/** To wynik zakończonej tury: zwięzły raport, kontrola `result_schema` i dane strukturalne. */
 function turnResult(runtime: AgentsRuntime, record: AgentRecord, note = "", summaryChars = runtime.settings.summaryChars): ToolResult {
   const resultText = runtime.store.readResult(record.number);
   let text = agentReport(record, resultText, runtime.context.clock.now(), { summaryChars, note });

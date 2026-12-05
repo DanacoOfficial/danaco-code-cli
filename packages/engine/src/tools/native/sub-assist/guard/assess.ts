@@ -36,7 +36,7 @@ import type { Assessment, GuardStore, Intervention } from "./store.ts";
 import { hasVerdict, parseVerdict } from "./verdict.ts";
 import type { Verdict } from "./verdict.ts";
 
-/** Zależności jednego wywołania narzędzia asystenta nadzorującego. */
+/** To zależności jednego wywołania narzędzia asystenta nadzorującego. */
 interface GuardRuntime {
   context: ToolContext;
   profile: AssistantProfile;
@@ -57,21 +57,21 @@ interface BriefInput {
   assignment: Assignment | null;
   question: string;
   eventChars: number;
-  /** Budżet znaków tekstu zdarzeń w zleceniu. */
+  /** To budżet znaków tekstu zdarzeń w zleceniu. */
   batchChars?: number;
-  /** Ostatnie interwencje okna, od najstarszej. */
+  /** To ostatnie interwencje okna, od najstarszej. */
   interventions?: Intervention[];
-  /** Ścieżka stanu okna: tożsamość sesji i asystenta. */
+  /** To ścieżka stanu okna: tożsamość sesji i asystenta. */
   stateKey?: string;
 }
 
-/** Rozszerzenie asystenta nadzorującego budowane w jego podkatalogu. */
+/** To rozszerzenie asystenta nadzorującego budowane w jego podkatalogu. */
 interface AssessHooks {
-  /** Treść zlecenia oceny; domyślnie `defaultBrief`. */
+  /** To treść zlecenia oceny; domyślnie `defaultBrief`. */
   brief?(input: BriefInput): string;
   /** Czynności po zapisanym werdykcie; zwrócone interwencje są dopisywane do oceny. */
   afterVerdict?(verdict: Verdict, assessment: Assessment, runtime: GuardRuntime, assignment: Assignment | null): Followup | Promise<Followup>;
-  /** Czynności po ocenie nieudanej (awaria modelu, brak werdyktu). */
+  /** To czynności po ocenie nieudanej (awaria modelu, brak werdyktu). */
   afterFailure?(assessment: Assessment, runtime: GuardRuntime, assignment: Assignment | null): void | Promise<void>;
 }
 
@@ -83,7 +83,7 @@ interface AssessRequest {
   question: string;
 }
 
-/** Liczba ostatnich interwencji pokazywanych modelowi w zleceniu. */
+/** To liczba ostatnich interwencji pokazywanych modelowi w zleceniu. */
 const BRIEF_INTERVENTIONS = 8;
 const STATUS_LABELS = { ok: "zgodne", violation: "naruszenie", unclear: "niejasne" } as const;
 const STATE_LABELS: Record<Intervention["state"], string> = { pending: "czeka na zgodę Operatora", done: "wykonana", failed: "nieudana", dismissed: "odrzucona" };
@@ -93,7 +93,7 @@ function actuatorsOf(runtime: GuardRuntime): Actuators {
   return { control: optionalService<MainControl>(context, SERVICES.mainControl), tools: optionalService<AssistantTools>(context, toolsService(profile.id)), signal: context.signal };
 }
 
-/** Domyślne zlecenie oceny: tryb, rejestr ustaleń, zdarzenia partii albo tury, raport końcowy i pytanie Operatora. */
+/** To domyślne zlecenie oceny: tryb, rejestr ustaleń, zdarzenia partii albo tury, raport końcowy i pytanie Operatora. */
 function defaultBrief(input: BriefInput): string {
   const { assignment } = input;
   const parts = ["[OCENA · " + guardOf(input.profile).focus + "]", "<tryb>" + modesText(input.modes) + "</tryb>", "<rejestr_ustalen>\n" + ledgerText(input.agreements) + "\n</rejestr_ustalen>", "<reguly_stale>\n" + fixedRulesText(input.profile.id) + "\n</reguly_stale>"];
@@ -113,7 +113,7 @@ function interventionLine(item: Intervention): string {
   return item.id + " " + TYPE_LABELS[item.type] + (item.agreement_id === null ? ((item.rule_id ?? null) === null ? "" : " [" + String(item.rule_id) + "]") : " [" + item.agreement_id + "]") + " (" + STATE_LABELS[item.state] + "): " + item.text.replace(/\s+/g, " ").slice(0, 200);
 }
 
-/** Zakres oceny: tura, skrajne numery zdarzeń i liczniki partii. */
+/** To zakres oceny: tura, skrajne numery zdarzeń i liczniki partii. */
 function spanOf(assignment: Assignment | null): Pick<Assessment, "turn" | "first_seq" | "last_seq" | "events" | "summarized"> {
   if (assignment === null) return { turn: null, first_seq: null, last_seq: null, events: 0, summarized: 0 };
   const { events, summary } = assignment.batch;
@@ -171,7 +171,7 @@ async function amended(runtime: GuardRuntime, id: string, interventions: string[
   });
 }
 
-/** Rozmowa boczna z Operatorem w granicach budżetu, a po niej zlecenie oceny. */
+/** To rozmowa boczna z Operatorem w granicach budżetu, a po niej zlecenie oceny. */
 function messagesOf(runtime: GuardRuntime, brief: string, assessmentId: string): ModelMessage[] {
   const history: ModelMessage[] = [];
   let used = 0;
@@ -196,7 +196,7 @@ function sourced(draft: AgreementDraft, assignment: Assignment | null): boolean 
   return quote === "" || flat(source.text ?? "").includes(quote.replace(/…\[\+\d+ zn\.\]$/, ""));
 }
 
-/** Propozycje pozycji rejestru z werdyktu; wyłącznie profil z prawem zapisu. Pozycja bez potwierdzonego źródła czeka na Operatora. */
+/** To propozycje pozycji rejestru z werdyktu; wyłącznie profil z prawem zapisu. Pozycja bez potwierdzonego źródła czeka na Operatora. */
 async function applyAgreements(runtime: GuardRuntime, drafts: readonly AgreementDraft[], assessmentId: string, assignment: Assignment | null): Promise<string[]> {
   const { profile, ledger, store, context } = runtime;
   if (guardOf(profile).ledger !== "write") return [];

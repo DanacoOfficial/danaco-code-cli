@@ -12,7 +12,7 @@
 import type { Block, BlockKind, Segment } from "./block.ts";
 
 /**
- * Reguły klasyfikacji segmentów. Pole `t1MinAgeTurns` określa minimalny wiek bloku wyrażony
+ * To reguły klasyfikacji segmentów. Pole `t1MinAgeTurns` określa minimalny wiek bloku wyrażony
  * w liczbie tur, od którego blok tury jest zaliczany do segmentu pośredniego zamiast segmentu
  * najbardziej zmiennego.
  */
@@ -43,8 +43,7 @@ function classifyKind(kind: BlockKind, age: number, rules: SegmentRules): Segmen
  * stabilniejsze poprzedzają bloki bardziej zmienne.
  *
  * @param blocks Uporządkowana sekwencja bloków promptu.
- * @returns Wartość prawda, gdy żaden blok o segmencie stabilniejszym nie występuje po bloku
- *   o segmencie bardziej zmiennym; w przeciwnym przypadku wartość fałsz.
+ * @returns Wartość prawda, gdy żaden blok o segmencie stabilniejszym nie występuje po bloku o segmencie bardziej zmiennym; w przeciwnym przypadku wartość fałsz.
  */
 function orderedBySegment(blocks: readonly Block[]): boolean {
   let rank = 0;

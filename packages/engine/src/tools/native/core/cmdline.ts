@@ -12,7 +12,7 @@
 /** Dialekt składni wiersza poleceń obsługiwany przy rozbiorze: bash albo PowerShell. */
 type CommandDialect = "bash" | "powershell";
 
-/** Część słowa polecenia: tekst dosłowny albo rozwinięcie wykonywane dopiero przez interpreter poleceń. */
+/** To część słowa polecenia: tekst dosłowny albo rozwinięcie wykonywane dopiero przez interpreter poleceń. */
 type WordPart =
   | { kind: "literal"; value: string }
   | { kind: "variable"; name: string; plain: boolean; fallback: string | null; raw: string }
@@ -31,54 +31,54 @@ interface Word {
   end: number;
 }
 
-/** Przekierowanie polecenia: operator, deskryptor, cel oraz treść dokumentu wbudowanego. */
+/** To przekierowanie polecenia: operator, deskryptor, cel oraz treść dokumentu wbudowanego. */
 interface Redirect {
-  /** Operator bez deskryptora: `>`, `>>`, `>|`, `&>`, `<`, `<<`, `<<<`, `>&`, `<&`, `<>`. */
+  /** To operator bez deskryptora: `>`, `>>`, `>|`, `&>`, `<`, `<<`, `<<<`, `>&`, `<&`, `<>`. */
   operator: string;
   descriptor: string;
   target: Word | null;
-  /** Treść dokumentu wbudowanego albo napisu wejściowego. */
+  /** To treść dokumentu wbudowanego albo napisu wejściowego. */
   body: string | null;
 }
 
-/** Przypisanie zmiennej w poleceniu: nazwa oraz słowo wartości. */
+/** To przypisanie zmiennej w poleceniu: nazwa oraz słowo wartości. */
 interface Assignment {
   name: string;
   value: Word;
 }
 
-/** Polecenie proste: słowa, przypisania i przekierowania między operatorami sterującymi. */
+/** To polecenie proste: słowa, przypisania i przekierowania między operatorami sterującymi. */
 interface CommandUnit {
   words: Word[];
   assignments: Assignment[];
   redirects: Redirect[];
   raw: string;
-  /** Wejście z potoku, przekierowania, dokumentu wbudowanego albo napisu wejściowego. */
+  /** To wejście z potoku, przekierowania, dokumentu wbudowanego albo napisu wejściowego. */
   fed: boolean;
-  /** Wyjście przekazane potokiem do następnego polecenia. */
+  /** To wyjście przekazane potokiem do następnego polecenia. */
   piped: boolean;
   pipeline: number;
   /** Operator wywołania PowerShell (`&`, `.`) przed nazwą programu. */
   call: boolean;
-  /** Identyfikatory pętli obejmujących polecenie. */
+  /** To identyfikatory pętli obejmujących polecenie. */
   loops: number[];
 }
 
-/** Blok pętli w wierszu poleceń: rodzaj, nagłówek oraz indeksy poleceń warunku i treści. */
+/** To blok pętli w wierszu poleceń: rodzaj, nagłówek oraz indeksy poleceń warunku i treści. */
 interface LoopBlock {
   kind: "while" | "until" | "for";
   header: string;
-  /** Indeksy poleceń warunku pętli. */
+  /** To indeksy poleceń warunku pętli. */
   condition: number[];
-  /** Indeksy poleceń treści pętli. */
+  /** To indeksy poleceń treści pętli. */
   body: number[];
 }
 
-/** Wynik rozbioru wiersza poleceń: dialekt, tekst źródłowy, jego postać z zamaskowanymi cudzysłowami, polecenia proste oraz pętle. */
+/** To wynik rozbioru wiersza poleceń: dialekt, tekst źródłowy, jego postać z zamaskowanymi cudzysłowami, polecenia proste oraz pętle. */
 interface CommandLine {
   dialect: CommandDialect;
   source: string;
-  /** Tekst źródłowy ze słowami w cudzysłowach zastąpionymi spacjami (pozycje znaków bez zmian). */
+  /** To tekst źródłowy ze słowami w cudzysłowach zastąpionymi spacjami (pozycje znaków bez zmian). */
   masked: string;
   units: CommandUnit[];
   loops: LoopBlock[];
@@ -141,7 +141,7 @@ function bracedVariable(content: string, raw: string): WordPart {
   return { kind: "variable", name: match[2] ?? "", plain: match[1] === "" && rest === "", fallback, raw };
 }
 
-/** Wspólna część analizatorów leksykalnych: pozycja w tekście i dopasowanie lepkie. */
+/** To wspólna część analizatorów leksykalnych: pozycja w tekście i dopasowanie lepkie. */
 class Scanner {
   readonly source: string;
   position = 0;
@@ -192,7 +192,7 @@ interface PendingDocument {
   strip: boolean;
 }
 
-/** Analizator leksykalny powłoki bash: słowa z cytowaniem, operatory, przekierowania i dokumenty wbudowane. */
+/** To analizator leksykalny powłoki bash: słowa z cytowaniem, operatory, przekierowania i dokumenty wbudowane. */
 class BashLexer extends Scanner {
   readonly tokens: Token[] = [];
   #pending: PendingDocument[] = [];
@@ -472,7 +472,7 @@ const POWER_WORD_END = /[\s;|{}()&<>]/;
 const POWER_NAME = /(?:[A-Za-z_][\w]*:)?[A-Za-z_?^][\w]*|\{[^}]*\}|[$?^_]/y;
 const POWER_ESCAPES: Readonly<Record<string, string>> = { n: "\n", t: "\t", r: "\r", "0": "\0", a: "\x07", b: "\b", e: "\x1b", f: "\f", v: "\v" };
 
-/** Analizator leksykalny PowerShell: napisy, znak ucieczki `` ` ``, podwyrażenia, bloki i przekierowania. */
+/** To analizator leksykalny PowerShell: napisy, znak ucieczki `` ` ``, podwyrażenia, bloki i przekierowania. */
 class PowerLexer extends Scanner {
   readonly tokens: Token[] = [];
 
@@ -657,7 +657,7 @@ interface OpenLoop {
   phase: "condition" | "body";
 }
 
-/** Składanie poleceń prostych z jednostek leksykalnych; wspólne dla obu dialektów. */
+/** To składanie poleceń prostych z jednostek leksykalnych; wspólne dla obu dialektów. */
 class Assembler {
   readonly units: CommandUnit[] = [];
   readonly loops: LoopBlock[] = [];
@@ -733,7 +733,7 @@ function assignmentOf(word: Word): Assignment | null {
 
 type ReservedEffect = (assembler: BashAssembler, draft: Draft) => boolean;
 
-/** Składanie poleceń powłoki bash: słowa zastrzeżone, pętle, `case`, definicje funkcji i tablice. */
+/** To składanie poleceń powłoki bash: słowa zastrzeżone, pętle, `case`, definicje funkcji i tablice. */
 class BashAssembler extends Assembler {
   #caseDepth = 0;
   #casePattern = false;
@@ -873,7 +873,7 @@ const RESERVED = new Map<string, ReservedEffect>(Object.entries({
   },
 }));
 
-/** Składanie poleceń PowerShell: potoki, bloki, operator wywołania. */
+/** To składanie poleceń PowerShell: potoki, bloki, operator wywołania. */
 class PowerAssembler extends Assembler {
   run(): void {
     for (const token of this.tokens) {
@@ -943,7 +943,7 @@ function substitutionEnd(text: string, open: number): number {
 }
 
 /**
- * Treści podstawień polecenia (`$(…)`, odwrotne apostrofy) najwyższego poziomu w dowolnym tekście: w rozwinięciu
+ * To treści podstawień polecenia (`$(…)`, odwrotne apostrofy) najwyższego poziomu w dowolnym tekście: w rozwinięciu
  * parametru, w arytmetyce i we wzorcu `case`. Z `quotes` napisy w apostrofach są pomijane.
  */
 function embeddedCommands(text: string, quotes: boolean): string[] {

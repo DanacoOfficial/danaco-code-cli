@@ -13,7 +13,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-/** Katalog główny repozytorium. */
+/** To katalog główny repozytorium. */
 const REPOSITORY = resolve(import.meta.dir, "..", "..", "..");
 
 /** Jedyny plik, który wolno czytać środowisko procesu. */
@@ -22,7 +22,7 @@ const ALLOWED = "packages/config/src/environment.ts";
 /** Katalogi składników, których pliki źródłowe podlegają kontroli. */
 const COMPONENT_KINDS: readonly string[] = ["apps", "packages", "services", "tools"];
 
-/** Wzorzec bezpośredniego odczytu środowiska procesu (Node, Bun, bundler). */
+/** To wzorzec bezpośredniego odczytu środowiska procesu (Node, Bun, bundler). */
 const DIRECT_ACCESS = /\b(?:process\.env|Bun\.env|import\.meta\.env|Deno\.env)\b/;
 
 /**

@@ -15,11 +15,11 @@ import type { CommandRunner } from "@danaco-code-cli/crypto/command.ts";
 import type { VerifyPolicy } from "@danaco-code-cli/crypto/settings.ts";
 import type { SignatureReport, VerifierOptions } from "./signature-verification.ts";
 
-/** Żądanie weryfikacji: rewizje wprost albo zakres, katalog repozytorium, limit i zależności wstrzykiwane. */
+/** To żądanie weryfikacji: rewizje wprost albo zakres, katalog repozytorium, limit i zależności wstrzykiwane. */
 interface VerifyCommitsRequest {
   /** Nazwy lub skróty rewizji; przy braku oraz braku zakresu weryfikowana jest rewizja HEAD. */
   refs?: readonly string[];
-  /** Zakres rewizji w składni git, na przykład `origin/main..HEAD`; rozwijany poleceniem rev-list. */
+  /** To zakres rewizji w składni git, na przykład `origin/main..HEAD`; rozwijany poleceniem rev-list. */
   range?: string;
   cwd?: string;
   /** Największa liczba weryfikowanych rewizji; pozostałe otrzymują stan pominięty. */
@@ -30,7 +30,7 @@ interface VerifyCommitsRequest {
   trustDeps?: VerifierOptions["trustDeps"];
 }
 
-/** Raport jednej rewizji: skrót lub nazwa rewizji wraz z raportem podpisu. */
+/** To raport jednej rewizji: skrót lub nazwa rewizji wraz z raportem podpisu. */
 interface CommitVerification {
   ref: string;
   report: SignatureReport;
@@ -44,7 +44,7 @@ interface PolicyVerdict {
   message: string;
 }
 
-/** Wynik weryfikacji zbioru rewizji: raporty, rozstrzygnięcie polityki, tekst i dane strukturalne. */
+/** To wynik weryfikacji zbioru rewizji: raporty, rozstrzygnięcie polityki, tekst i dane strukturalne. */
 interface VerifyCommitsResult {
   verifications: CommitVerification[];
   verdict: PolicyVerdict;
@@ -52,7 +52,7 @@ interface VerifyCommitsResult {
   data: Record<string, unknown>;
 }
 
-/** Długość skróconego skrótu rewizji w wierszach wyniku. */
+/** To długość skróconego skrótu rewizji w wierszach wyniku. */
 const SHORT_HASH_LENGTH = 12;
 
 /**

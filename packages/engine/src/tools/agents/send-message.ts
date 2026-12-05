@@ -30,18 +30,18 @@ const SYSTEM = "system";
 const SUBAGENT_ENV = "DANACO_SUBAGENT";
 const AGENT_NAME_ENV = "DANACO_CODE_CLI_AGENT_NAME";
 
-/** Rola nadawcy wiadomości: sesja główna albo agent. */
+/** To rola nadawcy wiadomości: sesja główna albo agent. */
 type SenderRole = "main" | "agent";
-/** Rodzaj adresata wiadomości. */
+/** To rodzaj adresata wiadomości. */
 type RecipientKind = "main" | "lead" | "user" | "system" | "number" | "session" | "named";
 
-/** Nadawca wiadomości: rola oraz nazwa. */
+/** To nadawca wiadomości: rola oraz nazwa. */
 interface Sender {
   role: SenderRole;
   name: string;
 }
 
-/** Adresat wiadomości: rodzaj, wartość tekstowa oraz opcjonalny numer agenta. */
+/** To adresat wiadomości: rodzaj, wartość tekstowa oraz opcjonalny numer agenta. */
 interface Recipient {
   kind: RecipientKind;
   value: string;
@@ -183,7 +183,7 @@ function rosterNumber(sessionDir: string, name: string): number | undefined {
   return member?.agentNumber;
 }
 
-/** Opis dostarczenia pojedynczej wiadomości: adresat, kierunek, kanał dostarczenia i opcjonalna ścieżka. */
+/** To opis dostarczenia pojedynczej wiadomości: adresat, kierunek, kanał dostarczenia i opcjonalna ścieżka. */
 interface Delivery {
   to: string;
   direction: MessageDirection;

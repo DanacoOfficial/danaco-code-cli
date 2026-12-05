@@ -15,7 +15,7 @@ import { err, ok, writeFileAtomic } from "@danaco-code-cli/shared/index.ts";
 import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { AgentMemoryRef } from "./shared-types.ts";
 
-/** Przyczyna odrzucenia operacji pamięci: wyłączenie, nieprawidłowy magazyn lub ścieżka, brak pliku lub błąd wejścia-wyjścia. */
+/** To przyczyna odrzucenia operacji pamięci: wyłączenie, nieprawidłowy magazyn lub ścieżka, brak pliku lub błąd wejścia-wyjścia. */
 type MemoryReject = "disabled" | "invalid_store" | "invalid_path" | "not_found" | "io_error";
 
 const ALLOWED_STORES: readonly string[] = ["file"];
@@ -48,7 +48,7 @@ function isNotFound(error: unknown): boolean {
 }
 
 /**
- * Magazyn pamięci agenta zakorzeniony w wyznaczonym katalogu, udostępniający sprawdzenie
+ * To magazyn pamięci agenta zakorzeniony w wyznaczonym katalogu, udostępniający sprawdzenie
  * dostępności, rozwiązanie bezwzględnej ścieżki oraz asynchroniczny odczyt i zapis plików pamięci.
  */
 class AgentMemoryStore {

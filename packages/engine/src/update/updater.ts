@@ -27,33 +27,33 @@ import { CURRENT_VERSION, compareVersions } from "./version.ts";
 
 /** Opcje sprawdzania i instalowania aktualizacji; każda pozostawiona wartość wynika z konfiguracji. */
 interface UpdateOptions {
-  /** Źródło zmiennych środowiskowych; domyślnie środowisko procesu. */
+  /** To źródło zmiennych środowiskowych; domyślnie środowisko procesu. */
   env?: EnvSource;
-  /** Funkcja pobierania; domyślnie globalny `fetch`. */
+  /** To funkcja pobierania; domyślnie globalny `fetch`. */
   fetch?: FetchLike;
-  /** Wersja bieżąca; domyślnie wersja wbudowana w produkt. */
+  /** To wersja bieżąca; domyślnie wersja wbudowana w produkt. */
   currentVersion?: string;
-  /** Adres manifestu o pierwszeństwie nad konfiguracją. */
+  /** To adres manifestu o pierwszeństwie nad konfiguracją. */
   manifestUrl?: string;
   /** Magazyn zaufanych kluczy; domyślnie budowany z konfiguracji kryptografii. */
   trustStore?: TrustStore;
-  /** Konfiguracja kryptografii; domyślnie rozwiązywana ze środowiska. */
+  /** To konfiguracja kryptografii; domyślnie rozwiązywana ze środowiska. */
   cryptoConfig?: CryptoConfig;
-  /** Nazwa celu w postaci `system-architektura`; domyślnie cel bieżącego procesu. */
+  /** To nazwa celu w postaci `system-architektura`; domyślnie cel bieżącego procesu. */
   target?: string;
-  /** Plik wykonywalny do podmiany; domyślnie plik bieżącego procesu. */
+  /** To plik wykonywalny do podmiany; domyślnie plik bieżącego procesu. */
   targetPath?: string;
-  /** Platforma wyznaczająca sposób podmiany; domyślnie platforma bieżącego procesu. */
+  /** To platforma wyznaczająca sposób podmiany; domyślnie platforma bieżącego procesu. */
   platform?: NodeJS.Platform;
   /** Dopuszcza instalację wersji identycznej lub starszej od bieżącej. */
   force?: boolean;
   /** Kontrola działania nowej wersji; wartość `null` wyłącza kontrolę domyślną. */
   healthCheck?: HealthCheck | null;
-  /** Operacje systemu plików używane przy podmianie. */
+  /** To operacje systemu plików używane przy podmianie. */
   fs?: Partial<ReplaceFs>;
 }
 
-/** Wynik sprawdzenia dostępności aktualizacji wraz ze zweryfikowanym manifestem. */
+/** To wynik sprawdzenia dostępności aktualizacji wraz ze zweryfikowanym manifestem. */
 interface UpdateCheck {
   currentVersion: string;
   latestVersion: string;
@@ -68,14 +68,14 @@ interface UpdateCheck {
   manifest: ReleaseManifest;
 }
 
-/** Wynik uruchomienia aktualizacji. */
+/** To wynik uruchomienia aktualizacji. */
 interface UpdateResult {
   status: "up-to-date" | "updated";
   currentVersion: string;
   latestVersion: string;
-  /** Podmieniony plik wykonywalny; określony tylko po instalacji. */
+  /** To podmieniony plik wykonywalny; określony tylko po instalacji. */
   targetPath: string | undefined;
-  /** Kopia zapasowa poprzedniej wersji; określona tylko po instalacji. */
+  /** To kopia zapasowa poprzedniej wersji; określona tylko po instalacji. */
   backupPath: string | undefined;
 }
 
@@ -98,8 +98,7 @@ async function resolveTrust(options: UpdateOptions, env: EnvSource): Promise<{ t
  *
  * @param options Opcje sprawdzenia; wartości nieustawione wynikają z konfiguracji.
  * @returns Obietnica rozwiązywana wynikiem sprawdzenia ze zweryfikowanym manifestem.
- * @throws {@link UpdateError} Gdy brak adresu manifestu, pobranie się nie powiedzie, manifest jest
- *   nieprawidłowy, brak zaufanego klucza albo podpis nie jest poprawny.
+ * @throws {@link UpdateError} Gdy brak adresu manifestu, pobranie się nie powiedzie, manifest jest nieprawidłowy, brak zaufanego klucza albo podpis nie jest poprawny.
  */
 async function checkForUpdate(options: UpdateOptions = {}): Promise<UpdateCheck> {
   const env = options.env ?? processEnvironment();

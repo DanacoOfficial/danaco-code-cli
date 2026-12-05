@@ -14,7 +14,7 @@ import type { WindowAction as SharedAction } from "../shared/window.ts";
 import { latestVersion, openQuestions } from "./store.ts";
 import type { AssistState, Proposal, ProposalState, Question, Version } from "./store.ts";
 
-/** Akcja okna asystenta promptu: przycisk i odpowiadające mu wejście narzędzia. */
+/** To akcja okna asystenta promptu: przycisk i odpowiadające mu wejście narzędzia. */
 interface WindowAction extends SharedAction {
   id: "approve_queue" | "approve_main" | "revise" | "edit" | "reject" | "answer";
 }
@@ -39,7 +39,7 @@ interface ProposalView {
   updated_at: number;
 }
 
-/** Model widoku okna bocznego. */
+/** To model widoku okna bocznego. */
 interface WindowView {
   window: "subprom";
   open: boolean;
@@ -145,7 +145,7 @@ function dispatchLine(proposal: Proposal): string[] {
   return ["wysłano do kolejki: " + String(sent.queue_id) + " nr " + String(sent.queue_number) + " (wersja " + sent.version + ")"];
 }
 
-/** Opis propozycji dla wyniku polecenia: stan, pytania, przyciski i treść wybranej wersji. */
+/** To opis propozycji dla wyniku polecenia: stan, pytania, przyciski i treść wybranej wersji. */
 function proposalText(state: AssistState, proposal: Proposal, versionNumber?: number): string {
   const version = versionNumber === undefined ? latestVersion(proposal) : (proposal.versions.find((item) => item.number === versionNumber) ?? null);
   const questions = state.questions.filter((question) => question.proposal_id === proposal.id);

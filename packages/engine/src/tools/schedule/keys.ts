@@ -39,7 +39,7 @@ const SCHEDULE = defineGroup("SCHEDULE", {
 });
 
 /**
- * Konfiguracja harmonogramu: granice terminu w sekundach oraz największe długości tekstów.
+ * To konfiguracja harmonogramu: granice terminu w sekundach oraz największe długości tekstów.
  */
 interface ScheduleConfig {
   readonly minAheadS: number;

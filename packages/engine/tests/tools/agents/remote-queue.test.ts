@@ -57,7 +57,7 @@ function seedQueued(number: number): void {
   store.appendMessage(number, "main", TASK, Date.now());
 }
 
-/** Parametry uruchomienia agenta zdalnego. */
+/** To parametry uruchomienia agenta zdalnego. */
 function remoteParameters(): StartParameters {
   return { task: TASK, description: "", type: "ogolny", notify: "finish", role: "", model: "", effort: "", directory: "/tmp", maxTurns: 0, budgetUsd: 0, writeScope: [], worktree: false, remote: true };
 }

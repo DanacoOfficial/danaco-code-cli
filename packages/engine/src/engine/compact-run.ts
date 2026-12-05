@@ -22,7 +22,7 @@ import { BLOCKED_BY_HOOK, CONVERSATION_TOO_LONG, NO_SUMMARY_BLOCK, NO_SUMMARY_TE
 import { drainRequest, isPromptTooLongError, replyText } from "./loop.ts";
 import type { PrepareHint, RequestBase } from "./loop.ts";
 
-/** Przyczyna nieudanej kompakcji zgodna z pierwowzorem (`tengu_compact_failed`). */
+/** To przyczyna nieudanej kompakcji zgodna z pierwowzorem (`tengu_compact_failed`). */
 type CompactFailureReason = "prompt_too_long" | "no_summary" | "no_summary_block" | "api_error" | "hook_blocked" | "not_enough_messages" | "disabled";
 
 /** Nieudana kompakcja z przyczyną pierwowzoru (`tengu_compact_failed`); historia pozostaje bez zmian. */
@@ -42,14 +42,14 @@ interface KeptRange {
   at: number;
 }
 
-/** Żądanie streszczenia ze wspólnym prefiksem tury albo, po błędzie lub odpowiedzi bez tekstu, samodzielne. */
+/** To żądanie streszczenia ze wspólnym prefiksem tury albo, po błędzie lub odpowiedzi bez tekstu, samodzielne. */
 interface SummaryRequest {
   mode: "shared" | "fallback";
   reason?: "no_text_response" | "error";
 }
 
 /**
- * Wynik kompakcji dla transkryptu, cache i narzędzi. `summary` i `request` nie występują, gdy
+ * To wynik kompakcji dla transkryptu, cache i narzędzi. `summary` i `request` nie występują, gdy
  * historię zastąpił hook; wtedy `kept` zawiera wiadomości podane przez hook.
  */
 interface CompactionOutcome {
@@ -67,18 +67,18 @@ interface CompactionOutcome {
   request?: SummaryRequest;
 }
 
-/** Wynik przebiegu kompakcji: rozstrzygnięcie kompakcji oraz nowa historia rozmowy. */
+/** To wynik przebiegu kompakcji: rozstrzygnięcie kompakcji oraz nowa historia rozmowy. */
 interface CompactRun {
   outcome: CompactionOutcome;
   history: MessageParam[];
 }
 
-/** Port uruchamiania hooków kompakcji dla wskazanego celu oraz ładunku. */
+/** To port uruchamiania hooków kompakcji dla wskazanego celu oraz ładunku. */
 interface HookPort {
   run(target: HookTarget, payload: Record<string, unknown>, signal: AbortSignal): Promise<DispatchResult>;
 }
 
-/** Zależności przebiegu: hooki, dziennik sesji, komunikaty dla Operatora, konfiguracja i pliki pamięci. */
+/** To zależności przebiegu: hooki, dziennik sesji, komunikaty dla Operatora, konfiguracja i pliki pamięci. */
 interface CompactPorts {
   hooks: HookPort;
   journal(type: string, payload: Record<string, unknown>): void;
@@ -89,11 +89,11 @@ interface CompactPorts {
   maxTokens: number;
   promptBody: string;
   excluded(path: string): boolean;
-  /** Narzędzia z doręczoną definicją przed kompakcją (`preCompactDiscoveredTools` pierwowzoru). */
+  /** To narzędzia z doręczoną definicją przed kompakcją (`preCompactDiscoveredTools` pierwowzoru). */
   discoveredTools(): readonly string[];
 }
 
-/** Kontekst przebiegu kompakcji: zależności, żądanie bazowe, sygnał przerwania oraz czas rozpoczęcia. */
+/** To kontekst przebiegu kompakcji: zależności, żądanie bazowe, sygnał przerwania oraz czas rozpoczęcia. */
 interface RunContext {
   ports: CompactPorts;
   base: RequestBase;
@@ -119,7 +119,7 @@ interface CompactPlan {
   precomputed?: boolean;
 }
 
-/** Odpowiedź streszczenia: treść, zużycie, liczba ponowień oraz tryb żądania. */
+/** To odpowiedź streszczenia: treść, zużycie, liczba ponowień oraz tryb żądania. */
 interface SummaryReply {
   text: string;
   usage: Usage | undefined;
@@ -127,7 +127,7 @@ interface SummaryReply {
   request: SummaryRequest;
 }
 
-/** Limit długości wyjścia hooka PreCompact w znakach (`PBe`). */
+/** To limit długości wyjścia hooka PreCompact w znakach (`PBe`). */
 const HOOK_OUTPUT_LIMIT = 10000;
 const READ_TOOLS: readonly string[] = ["Read"];
 const CHARS_PER_TOKEN = 4;
@@ -171,7 +171,7 @@ function requestFailure(context: RunContext, failure: unknown): unknown {
   return new CompactFailure("api_error", failure instanceof Error ? failure.message : String(failure));
 }
 
-/** Pętla ponowień po `prompt is too long`: odcięcie najstarszych grup rund według luki z treści błędu. */
+/** To pętla ponowień po `prompt is too long`: odcięcie najstarszych grup rund według luki z treści błędu. */
 async function requestSummary(context: RunContext, messages: MessageParam[], prompt: string): Promise<SummaryReply> {
   let current = messages;
   let attempts = 0;
@@ -223,7 +223,7 @@ function inputPaths(input: Record<string, unknown>): string[] {
   return [...stringsOf(input["file_path"]), ...stringsOf(input["path"]), ...stringsOf(input["paths"]), ...nested];
 }
 
-/** Ścieżki odczytane narzędziami odczytu, od najnowszej, bez powtórzeń. */
+/** To ścieżki odczytane narzędziami odczytu, od najnowszej, bez powtórzeń. */
 function readPaths(messages: readonly MessageParam[], cwd: string): string[] {
   const seen = new Set<string>();
   for (let index = messages.length - 1; index >= 0; index--) {
@@ -237,7 +237,7 @@ function readPaths(messages: readonly MessageParam[], cwd: string): string[] {
   return [...seen];
 }
 
-/** Nazwa pliku w nocie pierwowzoru (`vu`): znaki `<` i `>` jako encje. */
+/** To nazwa pliku w nocie pierwowzoru (`vu`): znaki `<` i `>` jako encje. */
 function escapedPath(path: string): string {
   return path.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
@@ -252,7 +252,7 @@ async function restoredFile(path: string, limitTokens: number): Promise<string |
   return reminder(`Called the Read tool with the following input: ${JSON.stringify({ file_path: path })}\nResult of calling the Read tool:\n${text}`);
 }
 
-/** Nazwy narzędzi wywołanych w wiadomościach, bez powtórzeń i posortowane (`Cee` pierwowzoru). */
+/** To nazwy narzędzi wywołanych w wiadomościach, bez powtórzeń i posortowane (`Cee` pierwowzoru). */
 function toolNamesUsed(messages: readonly MessageParam[]): string[] {
   const names = new Set<string>();
   for (const message of messages) {
@@ -263,7 +263,7 @@ function toolNamesUsed(messages: readonly MessageParam[]): string[] {
 }
 
 /**
- * Do `compactRestoreFiles` ostatnio czytanych plików z bieżącą treścią z dysku, każdy do limitu
+ * To do `compactRestoreFiles` ostatnio czytanych plików z bieżącą treścią z dysku, każdy do limitu
  * tokenów, razem do limitu łącznego; bez plików widocznych w wiadomościach zachowanych oraz plików
  * instrukcji i pamięci.
  */
@@ -343,7 +343,7 @@ function boundaryOf(context: RunContext, plan: CompactPlan, postTokens: number, 
   );
 }
 
-/** Walidacja odpowiedzi, załączniki, hooki SessionStart i PostCompact oraz granica kompakcji. */
+/** To walidacja odpowiedzi, załączniki, hooki SessionStart i PostCompact oraz granica kompakcji. */
 async function finishRun(context: RunContext, plan: CompactPlan, reply: SummaryReply): Promise<CompactRun> {
   if (reply.text.trim() === "") throw new CompactFailure("no_summary", NO_SUMMARY_TEXT);
   if (!hasSummaryBlock(reply.text)) throw new CompactFailure("no_summary_block", NO_SUMMARY_BLOCK);
@@ -370,7 +370,7 @@ async function finishRun(context: RunContext, plan: CompactPlan, reply: SummaryR
   return { outcome, history };
 }
 
-/** Pełny przebieg: PreCompact, streszczenie z ponowieniami i zakończenie. */
+/** To pełny przebieg: PreCompact, streszczenie z ponowieniami i zakończenie. */
 async function runCompaction(context: RunContext, plan: CompactPlan): Promise<CompactRun> {
   const instructions = await preCompact(context, plan);
   const reply = await requestSummary(context, plan.summarized, plan.prompt(instructions));
@@ -384,7 +384,7 @@ function isMessageParam(value: unknown): value is MessageParam {
 }
 
 /**
- * Rozstrzygnięcie punktu rozszerzenia kompakcji: wykonanie rdzeniowe, pominięcie z przyczyną
+ * To rozstrzygnięcie punktu rozszerzenia kompakcji: wykonanie rdzeniowe, pominięcie z przyczyną
  * albo zastąpienie wiadomości.
  */
 type SiteDecision = { kind: "core" } | { kind: "skip"; reason: string } | { kind: "replace"; messages: MessageParam[] };
@@ -407,7 +407,7 @@ function withReminders(messages: MessageParam[], reminders: ContentBlockParam[])
   return [...messages, { role: "user", content: reminders }];
 }
 
-/** Zastąpienie przez hook (`S_s`): PostCompact z pustym streszczeniem, potem SessionStart. */
+/** To zastąpienie przez hook (`S_s`): PostCompact z pustym streszczeniem, potem SessionStart. */
 async function replaceByHook(context: RunContext, trigger: CompactTrigger, preTokens: number, messages: MessageParam[]): Promise<CompactRun> {
   await postCompact(context, trigger, "");
   const reminders = await sessionStart(context);

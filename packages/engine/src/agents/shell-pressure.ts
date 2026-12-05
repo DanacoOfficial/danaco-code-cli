@@ -11,18 +11,18 @@
 
 import type { ShellPressureConfig } from "./shared-types.ts";
 
-/** Domyślna konfiguracja presji powłoki z włączoną kontrolą, limitem procesów oraz progiem bezczynności. */
+/** To domyślna konfiguracja presji powłoki z włączoną kontrolą, limitem procesów oraz progiem bezczynności. */
 const DEFAULT_SHELL_PRESSURE_CONFIG: ShellPressureConfig = {
   enabled: true,
   maxProcesses: 32,
   reapIdleMs: 300000,
 };
 
-/** Rodzaj stanu procesu: działający, uśpiony, zombie lub zatrzymany. */
+/** To rodzaj stanu procesu: działający, uśpiony, zombie lub zatrzymany. */
 type ProcessStateKind = "running" | "sleeping" | "zombie" | "stopped";
 
 /**
- * Próbka stanu procesu: identyfikator procesu, stan, czas ostatniej aktywności, opcjonalna grupa
+ * To próbka stanu procesu: identyfikator procesu, stan, czas ostatniej aktywności, opcjonalna grupa
  * oraz opcjonalny znacznik procesu chronionego.
  */
 interface ProcessSample {
@@ -33,23 +33,23 @@ interface ProcessSample {
   protectedProcess?: boolean;
 }
 
-/** Przyczyna zbiórki procesu: stan zombie, bezczynność ponad próg lub nadmiar ponad limit. */
+/** To przyczyna zbiórki procesu: stan zombie, bezczynność ponad próg lub nadmiar ponad limit. */
 type ReapReason = "zombie" | "idle" | "over-cap";
 
-/** Cel zbiórki: identyfikator procesu oraz przyczyna jego zbiórki. */
+/** To cel zbiórki: identyfikator procesu oraz przyczyna jego zbiórki. */
 interface ReapTarget {
   pid: number;
   reason: ReapReason;
 }
 
-/** Plan zbiórki: znacznik włączenia kontroli, lista celów zbiórki oraz liczba procesów pozostałych. */
+/** To plan zbiórki: znacznik włączenia kontroli, lista celów zbiórki oraz liczba procesów pozostałych. */
 interface ReapPlan {
   enabled: boolean;
   targets: ReapTarget[];
   remaining: number;
 }
 
-/** Port procesów udostępniający odczyt próbek procesów oraz zbiórkę wskazanego celu. */
+/** To port procesów udostępniający odczyt próbek procesów oraz zbiórkę wskazanego celu. */
 interface ProcessProbe {
   list(): ProcessSample[];
   reap(target: ReapTarget): boolean;

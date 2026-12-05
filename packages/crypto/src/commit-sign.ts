@@ -13,11 +13,11 @@ import { signEd25519 } from "./ed25519.ts";
 import { CryptoError } from "./errors.ts";
 import type { PrivateKeyInput } from "./ed25519.ts";
 
-/** Etykieta opakowania podpisu Ed25519 występująca w wierszach początku i końca podpisu. */
+/** To etykieta opakowania podpisu Ed25519 występująca w wierszach początku i końca podpisu. */
 const ED25519_ARMOR_LABEL = "DANACO ED25519 SIGNATURE";
-/** Prefiks wiersza nagłówka obiektu rewizji przenoszącego podpis. */
+/** To prefiks wiersza nagłówka obiektu rewizji przenoszącego podpis. */
 const SIGNATURE_HEADER = "gpgsig ";
-/** Liczba znaków Base64 w pojedynczym wierszu opakowania podpisu. */
+/** To liczba znaków Base64 w pojedynczym wierszu opakowania podpisu. */
 const ARMOR_LINE_WIDTH = 64;
 
 /**

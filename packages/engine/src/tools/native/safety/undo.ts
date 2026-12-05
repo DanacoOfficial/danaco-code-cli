@@ -101,7 +101,7 @@ async function execute(context: ToolContext, changes: ChangeStore, selector: Und
   return { text: lines.join("\n"), data: { operation: outcome.operation?.id ?? null, undone: outcome.plan.operations, files: outcome.plan.steps.map((step) => step.path) } };
 }
 
-/** Wspólny przebieg poleceń cofających: wykonanie planu, podgląd operacji wieloplikowej albo usuwającej, cofnięcie pojedyncze. */
+/** To wspólny przebieg poleceń cofających: wykonanie planu, podgląd operacji wieloplikowej albo usuwającej, cofnięcie pojedyncze. */
 async function runUndo(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const changes = new ChangeStore(context);
   const planId = input["plan_id"];
@@ -139,7 +139,7 @@ async function runShow(input: Record<string, unknown>, context: ToolContext): Pr
   return { text: diff === "" ? lines.join("\n") : lines.join("\n") + "\n" + diff, data: { operation: record } };
 }
 
-/** Narzędzie `Undo`: cofanie operacji zmieniających pliki zapisanych w dzienniku sesji. */
+/** To narzędzie `Undo`: cofanie operacji zmieniających pliki zapisanych w dzienniku sesji. */
 const undo: ToolDefinition = defineCommandTool({
   name: TOOL,
   description:

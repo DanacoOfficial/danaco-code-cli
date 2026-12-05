@@ -14,7 +14,7 @@ import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { FileSystemPort, PathError, PathErrorCode, PathResolver } from "./types.ts";
 
 /**
- * Dane wejściowe funkcji rozwiązywania ścieżek. Pole `cwd` zawiera katalog roboczy, pole `home`
+ * To dane wejściowe funkcji rozwiązywania ścieżek. Pole `cwd` zawiera katalog roboczy, pole `home`
  * katalog domowy, a pole `fs` port systemu plików wykorzystywany przy kanonizacji.
  */
 interface PathResolverInput {
@@ -169,7 +169,7 @@ function createPathResolver(input: PathResolverInput): PathResolver {
   };
 }
 
-/** Brak wyniku dla ścieżki względnej, z bajtem zerowym albo z członem `.` lub `..`. */
+/** To brak wyniku dla ścieżki względnej, z bajtem zerowym albo z członem `.` lub `..`. */
 function strictSegments(path: string): string[] | undefined {
   if (!isAbsolute(path) || path.includes(NULL_BYTE)) return undefined;
   const segments = path.split(SEPARATOR).filter((segment) => segment !== "");

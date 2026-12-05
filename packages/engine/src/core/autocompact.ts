@@ -44,7 +44,7 @@ function parseLooseInteger(raw: string): number {
 }
 
 /**
- * Wynik parsowania rozmiaru okna z tekstu: `unusable` wartość nieużyteczna, `below_minimum`
+ * To wynik parsowania rozmiaru okna z tekstu: `unusable` wartość nieużyteczna, `below_minimum`
  * wartość poniżej minimum wraz z odczytaną liczbą tokenów, `above_maximum` wartość powyżej
  * maksimum, `in_range` wartość w zakresie wraz z liczbą tokenów i znacznikiem użycia przyrostka.
  */
@@ -76,8 +76,7 @@ function parseWindowSize(raw: string, bareThousands: boolean, config: CoreConfig
  *
  * @param raw Wartość zmiennej albo `undefined`.
  * @param config Konfiguracja rdzenia dostarczająca granic zakresu okna.
- * @returns Liczba tokenów okna; wartość graniczna dla wartości spoza zakresu; `undefined` dla
- *   wartości nieużytecznej albo braku zmiennej.
+ * @returns Liczba tokenów okna; wartość graniczna dla wartości spoza zakresu; `undefined` dla wartości nieużytecznej albo braku zmiennej.
  */
 function windowFromVariable(raw: string | undefined, config: CoreConfig): number | undefined {
   if (raw === undefined) return undefined;
@@ -106,7 +105,7 @@ function truncateUnits(text: string, max: number): string {
 const PREVIEW_DISALLOWED = /[^\w.,+ $%{}=;-]+/g;
 
 /**
- * Nazwa zmiennej dawnego progu kompaktacji wyrażonego w tokenach. Próg jest obecnie wyznaczany z
+ * To nazwa zmiennej dawnego progu kompaktacji wyrażonego w tokenach. Próg jest obecnie wyznaczany z
  * okna kontekstu modelu, a zmienna jest utrzymywana wyłącznie na potrzeby komunikatu informującego
  * o jej dezaktualizacji.
  */
@@ -132,8 +131,7 @@ function legacyThresholdNotice(env: Readonly<Record<string, string | undefined>>
  *
  * @param raw Wartość zmiennej okna albo `undefined`.
  * @param config Konfiguracja rdzenia dostarczająca granic zakresu oraz długości podglądu.
- * @returns Komunikat dla wartości spoza zakresu albo wartość `null`, gdy wartość mieści się w
- *   zakresie lub zmienna nie jest ustawiona.
+ * @returns Komunikat dla wartości spoza zakresu albo wartość `null`, gdy wartość mieści się w zakresie lub zmienna nie jest ustawiona.
  */
 function windowVariableNotice(raw: string | undefined, config: CoreConfig): string | null {
   if (raw === undefined) return null;
@@ -156,7 +154,7 @@ function windowVariableNotice(raw: string | undefined, config: CoreConfig): stri
 }
 
 /**
- * Okno zadeklarowane przez usługę obsługującą model. Pole `declared` zawiera wartość zadeklarowaną,
+ * To okno zadeklarowane przez usługę obsługującą model. Pole `declared` zawiera wartość zadeklarowaną,
  * a pole `believed` wartość przyjętą przez klienta; ich rozbieżność wskazuje model nierozpoznany.
  */
 interface ServedWindow {
@@ -165,7 +163,7 @@ interface ServedWindow {
 }
 
 /**
- * Okno pochodzące z danych klienta. Pole `window` zawiera rozmiar okna albo wartość `null` przy
+ * To okno pochodzące z danych klienta. Pole `window` zawiera rozmiar okna albo wartość `null` przy
  * jego braku, a pole `replacesDefault` informuje, czy wartość ta zastępuje okno domyślne modelu.
  */
 interface ClientDataWindow {
@@ -174,7 +172,7 @@ interface ClientDataWindow {
 }
 
 /**
- * Pełna informacja o oknie kontekstu modelu wykorzystywana przy rozstrzyganiu okna automatycznej
+ * To pełna informacja o oknie kontekstu modelu wykorzystywana przy rozstrzyganiu okna automatycznej
  * kompaktacji. Obejmuje rozmiar okna, limit wyjścia, klucz ustawień, okna wyznaczone bez opcji
  * rozszerzonego kontekstu, okno usługi, znaczniki rozpoznania modelu oraz honorowania opcji
  * rozszerzonego kontekstu, a także opcjonalne dane klienta, eksperymentu i powierzchni.
@@ -196,7 +194,7 @@ interface ModelWindowInfo {
 }
 
 /**
- * Ustawienie okna kontekstu. Może być liczbą tokenów, wartością `auto`, odwzorowaniem modeli na
+ * To ustawienie okna kontekstu. Może być liczbą tokenów, wartością `auto`, odwzorowaniem modeli na
  * wartości z wartością domyślną, ustawieniem z sufitem ograniczającym ustawienie wewnętrzne albo
  * wartością nieokreśloną.
  */
@@ -208,13 +206,13 @@ type WindowSetting =
   | undefined;
 
 /**
- * Źródło rozstrzygniętego okna kontekstu: zmienna środowiskowa, ustawienie, dane klienta,
+ * To źródło rozstrzygniętego okna kontekstu: zmienna środowiskowa, ustawienie, dane klienta,
  * eksperyment, wartość domyślna modelu, model nierozpoznany albo tryb automatyczny.
  */
 type WindowSource = "env" | "settings" | "clientdata" | "experiment" | "model-default" | "unknown-model" | "auto";
 
 /**
- * Wynik rozstrzygnięcia okna kontekstu. Pole `window` zawiera rozmiar okna po ograniczeniu do okna
+ * To wynik rozstrzygnięcia okna kontekstu. Pole `window` zawiera rozmiar okna po ograniczeniu do okna
  * modelu, pole `configured` wartość przed ograniczeniem, a pole `source` źródło rozstrzygnięcia.
  */
 interface WindowResolution {
@@ -251,7 +249,7 @@ function resolveAutoCompactWindow(model: ModelWindowInfo, setting: WindowSetting
   return resolveDefaultWindow(model, config, autocompactEnabled);
 }
 
-// Kolejność rozstrzygania okna domyślnego: dane klienta, eksperyment, wartość domyślna modelu i
+// Kolejność rozstrzygania okna domyślnego jest następująca: dane klienta, eksperyment, wartość domyślna modelu i
 // powierzchni, okno interfejsu bez opcji rozszerzonego kontekstu, długi kontekst bez tej opcji,
 // model nierozpoznany oraz tryb automatyczny.
 function resolveDefaultWindow(model: ModelWindowInfo, config: CoreConfig, enabled: boolean): WindowResolution {
@@ -281,8 +279,7 @@ function resolveDefaultWindow(model: ModelWindowInfo, config: CoreConfig, enable
  * Ocenia, czy okno modelu należy traktować jako okno modelu nierozpoznanego.
  *
  * @param model Informacja o oknie kontekstu modelu.
- * @returns Wartość prawdziwa, gdy model nie jest rozpoznany i nie spełnia warunków honorowania
- *   okna rozszerzonego.
+ * @returns Wartość prawdziwa, gdy model nie jest rozpoznany i nie spełnia warunków honorowania okna rozszerzonego.
  */
 function isUnknownModelWindow(model: ModelWindowInfo): boolean {
   return (
@@ -306,7 +303,7 @@ function hasConfiguredWindow(model: ModelWindowInfo, setting: WindowSetting, con
 }
 
 /**
- * Opcje wyznaczania progów. Pole `enabled` informuje o włączeniu automatycznej kompaktacji, pole
+ * To opcje wyznaczania progów. Pole `enabled` informuje o włączeniu automatycznej kompaktacji, pole
  * `precomputeBufferFraction` zawiera ułamek bufora wstępnego przygotowania, a pola `testPctOverride`
  * oraz `testBlockingOverride` opcjonalne nadpisania progu procentowego i progu blokady.
  */
@@ -318,7 +315,7 @@ interface ThresholdOptions {
 }
 
 /**
- * Wiersz tabeli ułamków wstępnego przygotowania. Pole `windowSize` zawiera rozmiar okna, a pola
+ * To wiersz tabeli ułamków wstępnego przygotowania. Pole `windowSize` zawiera rozmiar okna, a pola
  * `repl` oraz `sdk` ułamki bufora odpowiednio dla powierzchni interaktywnej i powierzchni usługi.
  */
 interface PrecomputeTableRow {
@@ -328,7 +325,7 @@ interface PrecomputeTableRow {
 }
 
 /**
- * Tabela ułamków wstępnego przygotowania. Pole `entries` zawiera wiersze przypisane rozmiarom okna,
+ * To tabela ułamków wstępnego przygotowania. Pole `entries` zawiera wiersze przypisane rozmiarom okna,
  * a pole `defaultEntry` ułamki domyślne stosowane przy braku dopasowania rozmiaru okna.
  */
 interface PrecomputeTable {
@@ -337,7 +334,7 @@ interface PrecomputeTable {
 }
 
 /**
- * Wynik wyznaczenia ułamka bufora wstępnego przygotowania. Pole `fraction` zawiera ułamek, pole
+ * To wynik wyznaczenia ułamka bufora wstępnego przygotowania. Pole `fraction` zawiera ułamek, pole
  * `source` jego źródło, a opcjonalne pole `matchedWindowKey` rozmiar okna dopasowany w tabeli.
  */
 interface PrecomputeFraction {
@@ -353,8 +350,7 @@ function fractionOrNull(value: unknown): number | null {
 /**
  * Parsuje tabelę ułamków wstępnego przygotowania z nieokreślonej wartości wejściowej.
  *
- * @param raw Wartość wejściowa oczekiwana w postaci obiektu odwzorowującego rozmiary okna na
- *   ułamki bufora.
+ * @param raw Wartość wejściowa oczekiwana w postaci obiektu odwzorowującego rozmiary okna na ułamki bufora.
  * @returns Sparsowana tabela albo wartość `null`, gdy dane są niepoprawne lub puste.
  */
 function parsePrecomputeTable(raw: unknown): PrecomputeTable | null {
@@ -459,7 +455,7 @@ type ContextLevelReport =
   | { readonly level: "warn" | "compact" | "blocked"; readonly pctLeft: number };
 
 /**
- * Opcje oceny wstępnego przygotowania. Pole `lane` wskazuje tor, pole `pendingTokens` liczbę
+ * To opcje oceny wstępnego przygotowania. Pole `lane` wskazuje tor, pole `pendingTokens` liczbę
  * tokenów oczekujących, pole `surface` powierzchnię, a pole `table` nieokreśloną tabelę ułamków.
  */
 interface PrecomputeOptions {

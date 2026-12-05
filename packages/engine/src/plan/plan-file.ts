@@ -14,11 +14,11 @@ import { createHash } from "node:crypto";
 import { dirname } from "node:path";
 import type { PlanDocument, PlanStep, StepStatus } from "./transitions.ts";
 
-/** Odwzorowanie statusu kroku na pojedynczy znak pola wyboru w serializacji Markdown. */
+/** To odwzorowanie statusu kroku na pojedynczy znak pola wyboru w serializacji Markdown. */
 const STATUS_MARK: Readonly<Record<StepStatus, string>> = { pending: " ", in_progress: "~", done: "x", skipped: "-" };
 
 /**
- * Odwzorowanie znaku pola wyboru na status kroku podczas parsowania treści Markdown. Warianty
+ * To odwzorowanie znaku pola wyboru na status kroku podczas parsowania treści Markdown. Warianty
  * małej oraz wielkiej litery znaku ukończenia są odwzorowywane na ten sam status.
  */
 const MARK_STATUS: Readonly<Record<string, StepStatus>> = { " ": "pending", "~": "in_progress", x: "done", X: "done", "-": "skipped" };

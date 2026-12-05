@@ -14,10 +14,10 @@ import type { Tempo } from "./job-state.ts";
 import { PROTOCOL_VERSION, SHORT_ID, isRecord, parseDispatch } from "./daemon-protocol.ts";
 import type { Dispatch } from "./daemon-protocol.ts";
 
-/** Wynik oceny żywotności procesu roboczego: żywy, martwy identyfikator, niezgodny czas startu albo zombie. */
+/** To wynik oceny żywotności procesu roboczego: żywy, martwy identyfikator, niezgodny czas startu albo zombie. */
 type Liveness = "live" | "dead_pid" | "procstart_mismatch" | "zombie";
 
-/** Sonda żywotności: sprawdzenie żywotności identyfikatora, zgodności czasu startu oraz stanu zombie. */
+/** To sonda żywotności: sprawdzenie żywotności identyfikatora, zgodności czasu startu oraz stanu zombie. */
 interface LivenessProbe {
   pidAlive(pid: number): boolean;
   procStartMatches(pid: number, procStart: string | undefined): Promise<boolean>;
@@ -60,7 +60,7 @@ async function isLiveWorker(
   return (await classifyLiveness(pid, procStart, probe)) === "live";
 }
 
-/** Znacznik interaktywny: rodzaj oraz liczby wiadomości wczytanych, zapisanych i wyrenderowanych przy pierwszym malowaniu. */
+/** To znacznik interaktywny: rodzaj oraz liczby wiadomości wczytanych, zapisanych i wyrenderowanych przy pierwszym malowaniu. */
 interface InteractiveMark {
   kind: "content_paint" | "prompt_idle";
   msgsLoaded: number;
@@ -68,7 +68,7 @@ interface InteractiveMark {
   msgsRenderedAtFirstPaint: number;
 }
 
-/** Rekord procesu roboczego w rejestrze, obejmujący identyfikatory, gniazda, znaczniki czasu, wysyłkę oraz pola dodatkowe. */
+/** To rekord procesu roboczego w rejestrze, obejmujący identyfikatory, gniazda, znaczniki czasu, wysyłkę oraz pola dodatkowe. */
 interface WorkerRecord {
   pid: number;
   procStart?: string;
@@ -92,7 +92,7 @@ interface WorkerRecord {
   extras?: Record<string, unknown>;
 }
 
-/** Rejestr procesów roboczych: wersja protokołu, identyfikator nadzorcy, znacznik aktualizacji, rekordy oraz znacznik błędu odczytu. */
+/** To rejestr procesów roboczych: wersja protokołu, identyfikator nadzorcy, znacznik aktualizacji, rekordy oraz znacznik błędu odczytu. */
 interface Roster {
   proto: number;
   supervisorPid: number;
@@ -142,7 +142,7 @@ function stampRoster(roster: Roster, supervisorPid: number, now: number): Stampe
   return { proto: roster.proto, supervisorPid, updatedAt: now, workers };
 }
 
-/** Rozstrzygnięcie kontroli pliku rejestru: kontynuacja, usunięcie albo kwarantanna. */
+/** To rozstrzygnięcie kontroli pliku rejestru: kontynuacja, usunięcie albo kwarantanna. */
 type FileVerdict = "proceed" | "remove" | "quarantine";
 
 /**
@@ -159,7 +159,7 @@ function inspectRosterFile(isFile: boolean, size: number, maxBytes: number): Fil
   return size > maxBytes ? "quarantine" : "proceed";
 }
 
-/** Wynik odczytu rejestru: rejestr, lista naprawionych pól oraz liczba osieroconych procesów. */
+/** To wynik odczytu rejestru: rejestr, lista naprawionych pól oraz liczba osieroconych procesów. */
 interface RosterRead {
   roster: Roster;
   healed: string[];
@@ -360,7 +360,7 @@ function parseRoster(
   return { roster, healed, orphaned: 0 };
 }
 
-/** Pozycja rejestru: identyfikator, identyfikator procesu, źródło, znacznik zamykania, stan, tempo oraz potrzeby. */
+/** To pozycja rejestru: identyfikator, identyfikator procesu, źródło, znacznik zamykania, stan, tempo oraz potrzeby. */
 interface RosterEntry {
   short: string;
   pid: number;
@@ -372,7 +372,7 @@ interface RosterEntry {
   routine?: string;
 }
 
-/** Proces roboczy usunięty z rejestru wraz z przyczyną usunięcia. */
+/** To proces roboczy usunięty z rejestru wraz z przyczyną usunięcia. */
 interface PrunedWorker {
   short: string;
   reason: Liveness;

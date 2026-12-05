@@ -61,7 +61,7 @@ function remainingToolDefinitions(env: EnvSource, sessions: NativeSessions = nat
   ];
 }
 
-/** Definicje wszystkich wbudowanych narzędzi: natywne przez adapter kontraktu oraz pozostające. */
+/** To definicje wszystkich wbudowanych narzędzi: natywne przez adapter kontraktu oraz pozostające. */
 function builtinToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
   return [...nativeToolDefinitions(env, sessions), ...remainingToolDefinitions(env, sessions)];
 }

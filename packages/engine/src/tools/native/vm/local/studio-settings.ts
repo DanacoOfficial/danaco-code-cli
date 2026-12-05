@@ -31,7 +31,7 @@ import { STUDIO_PROFILES } from "../names.ts";
 const STUDIO_PREFIX = LOCAL_PREFIX + "STUDIO_";
 
 /**
- * Ustawienia sandboxa projektowego puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_STUDIO_<NAZWA>`. Każde pole
+ * To ustawienia sandboxa projektowego puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_STUDIO_<NAZWA>`. Każde pole
  * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
  */
 const STUDIO = {
@@ -144,11 +144,11 @@ const STUDIO = {
   RENDER_COMPOSITION_WORKERS: 4,
 } as const;
 
-/** Komplet ustawień sandboxa projektowego po odczytaniu wartości z gałęzi konfiguracji. */
+/** To komplet ustawień sandboxa projektowego po odczytaniu wartości z gałęzi konfiguracji. */
 type StudioSettings = Branch<typeof STUDIO>;
 
 /**
- * Rodzaj sandboxa projektowego odpowiadający puli `design-studio-<rodzaj>`. Pola wskazują nazwę rodzaju oraz listę
+ * To rodzaj sandboxa projektowego odpowiadający puli `design-studio-<rodzaj>`. Pola wskazują nazwę rodzaju oraz listę
  * profili publicznych w kolejności konfiguracji.
  */
 interface StudioKind {

@@ -23,7 +23,7 @@ let sessionDir: string;
 beforeEach(() => { sessionDir = mkdtempSync(join(tmpdir(), "danaco-team-tools-")); });
 afterEach(() => { rmSync(sessionDir, { recursive: true, force: true }); });
 
-/** Kontekst narzędzia z katalogiem sesji testu i jawną decyzją bramki. */
+/** To kontekst narzędzia z katalogiem sesji testu i jawną decyzją bramki. */
 function ctx(options: { env?: Record<string, string>; decision?: PermissionDecision } = {}): ToolContext {
   return {
     config: resolveConfig({}),

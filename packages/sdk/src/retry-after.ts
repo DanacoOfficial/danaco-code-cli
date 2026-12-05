@@ -12,7 +12,7 @@
 /** Największe opóźnienie w milisekundach akceptowane przez zegar środowiska. */
 const MAX_DELAY_MS = 2147483647;
 
-/** Opóźnienie z nagłówków albo `undefined` (użyj domyślnego). */
+/** To opóźnienie z nagłówków albo `undefined` (użyj domyślnego). */
 function retryAfterMs(headers: Headers | undefined, now: number): number | undefined {
   let delay: number | undefined;
   const milliseconds = headers?.get("retry-after-ms");

@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { scopesOverlap } from "./ports.ts";
 import type { TaskCard, TaskPriority } from "./ports.ts";
 
-/** Opcje planowania przekazania: wybór zadań, znaczniki, najniższy priorytet, liczba agentów oraz limity budżetu. */
+/** To opcje planowania przekazania: wybór zadań, znaczniki, najniższy priorytet, liczba agentów oraz limity budżetu. */
 interface DispatchOptions {
   tasks: string[] | null;
   tags: string[];
@@ -26,32 +26,32 @@ interface DispatchOptions {
   readOnly: boolean;
 }
 
-/** Przydział zaplanowany dla zadania: karta zadania, zakres zapisu i budżet w dolarach. */
+/** To przydział zaplanowany dla zadania: karta zadania, zakres zapisu i budżet w dolarach. */
 interface Assignment {
   task: TaskCard;
   scope: string[];
   budget_usd: number;
 }
 
-/** Zadanie odroczone w planie wraz z przyczyną odroczenia. */
+/** To zadanie odroczone w planie wraz z przyczyną odroczenia. */
 interface Deferred {
   id: string;
   reason: string;
 }
 
-/** Zakres zapisu już zajęty: przez pracującego agenta albo przez zadanie wybrane wcześniej. */
+/** To zakres zapisu już zajęty: przez pracującego agenta albo przez zadanie wybrane wcześniej. */
 interface Occupied {
   label: string;
   scope: string[];
 }
 
-/** Plan przekazania: przydziały wybrane do wykonania oraz zadania odroczone. */
+/** To plan przekazania: przydziały wybrane do wykonania oraz zadania odroczone. */
 interface DispatchPlan {
   selected: Assignment[];
   deferred: Deferred[];
 }
 
-/** Dane wejściowe planowania: zadania gotowe, wyszukiwanie zadania po identyfikatorze, zajęte zakresy zapisu, zaangażowany budżet i opcje. */
+/** To dane wejściowe planowania: zadania gotowe, wyszukiwanie zadania po identyfikatorze, zajęte zakresy zapisu, zaangażowany budżet i opcje. */
 interface PlanInput {
   ready: TaskCard[];
   lookup(id: string): TaskCard | undefined;

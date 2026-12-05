@@ -20,11 +20,11 @@ import { otlpExporter } from "./otlp-exporter.ts";
 import type { FetchLike } from "./otlp-exporter.ts";
 import type { Resource } from "./resource.ts";
 
-/** Odbiorca pojedynczego wiersza tekstu przeznaczonego do zapisu lub wyświetlenia. */
+/** To odbiorca pojedynczego wiersza tekstu przeznaczonego do zapisu lub wyświetlenia. */
 type Sink = (line: string) => void;
 
 /**
- * Interfejs eksportera telemetrii. Metody `exportLogs`, `exportSpans` oraz `exportMetrics` przyjmują
+ * To interfejs eksportera telemetrii. Metody `exportLogs`, `exportSpans` oraz `exportMetrics` przyjmują
  * odpowiednio dzienniki, spany i metryki. Metoda `forceFlush` wymusza natychmiastowy zrzut, a
  * `shutdown` kończy pracę eksportera. Każda metoda może działać synchronicznie albo asynchronicznie.
  */
@@ -37,7 +37,7 @@ interface Exporter {
 }
 
 /**
- * Zależności fabryki eksporterów.
+ * To zależności fabryki eksporterów.
  *
  * Pole `consoleSink` pozwala wstrzyknąć odbiorcę wierszy eksportera strumienia diagnostycznego, a
  * pole `append` procedurę dopisywania wierszy wykorzystywaną przez eksporter plikowy JSONL. Pola
@@ -119,8 +119,7 @@ function maskingExporter(inner: Exporter): Exporter {
  * wynikowy maskuje dane wrażliwe przed przekazaniem sygnałów.
  *
  * @param config Konfiguracja telemetrii wskazująca aktywne eksportery i ich parametry.
- * @param deps Zależności pozwalające wstrzyknąć odbiorcę wierszy, procedurę dopisywania, zasób i
- *   funkcję wykonującą żądania sieciowe.
+ * @param deps Zależności pozwalające wstrzyknąć odbiorcę wierszy, procedurę dopisywania, zasób i funkcję wykonującą żądania sieciowe.
  * @returns Eksporter zbiorczy złożony z eksporterów wskazanych w konfiguracji.
  */
 function exporterFromConfig(config: TelemetryConfig, deps: ExporterDeps = {}): Exporter {

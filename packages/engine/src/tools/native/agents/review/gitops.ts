@@ -21,7 +21,7 @@ const TIMEOUT_MS = 120_000;
 const REVISION_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_./~^@{}-]*$/;
 
 interface GitOptions {
-  /** Kody wyjścia uznawane za poprawne poza zerem. */
+  /** To kody wyjścia uznawane za poprawne poza zerem. */
   tolerate?: (code: number) => boolean;
   stdin?: string;
 }

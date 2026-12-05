@@ -24,7 +24,7 @@ import type {
 } from "./transport-types.ts";
 
 /**
- * Opcje budowy serwera działającego w tym samym procesie: nazwa serwera, funkcja obsługi wiadomości
+ * To opcje budowy serwera działającego w tym samym procesie: nazwa serwera, funkcja obsługi wiadomości
  * klienta wraz z kanałem odpowiedzi oraz opcjonalna procedura wywoływana podczas zamknięcia serwera.
  */
 interface InProcessServerOptions {

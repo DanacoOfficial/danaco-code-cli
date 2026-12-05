@@ -19,7 +19,7 @@ import { applyAssistantMarker, applyUserMarker, selectMarkerIndices } from "./pl
 import type { Placement, PlacementInput, TranscriptEntry } from "./placement.ts";
 
 /**
- * Dane wejściowe planowania żądania. Pola obejmują części konfiguracji systemowej, wpisy transkryptu,
+ * To dane wejściowe planowania żądania. Pola obejmują części konfiguracji systemowej, wpisy transkryptu,
  * kontekst decyzji o czasie życia, parametry podziału konfiguracji systemowej oraz rozmieszczania
  * znaczników, a także opcjonalny znacznik odmowy zasięgu.
  */
@@ -30,12 +30,12 @@ interface PlanRequestInput {
   system: Omit<SystemSplitOptions, "boundaryMarker" | "billingHeaderPrefix">;
   placement: Omit<PlacementInput, "entries" | "whitespaceUnstampable">;
   scopeRefused?: boolean;
-  /** Wybór indeksów wiadomości; domyślnie reguły bazowe (`selectMarkerIndices`). */
+  /** To wybór indeksów wiadomości; domyślnie reguły bazowe (`selectMarkerIndices`). */
   selectMarkers?: (input: PlacementInput) => Placement;
 }
 
 /**
- * Zaplanowane żądanie. Pola zawierają bloki konfiguracji systemowej, wiadomości, decyzję o czasie
+ * To zaplanowane żądanie. Pola zawierają bloki konfiguracji systemowej, wiadomości, decyzję o czasie
  * życia konfiguracji systemowej oraz wiadomości, wymagane bety oraz znacznik obecności buforowania.
  */
 interface PlannedRequest {
@@ -51,11 +51,11 @@ interface PlannedRequest {
 /** Domyślna nazwa bety wymaganej dla długiego czasu życia; wartość można nadpisać parametrem. */
 const ONE_HOUR_BETA = "extended-cache-ttl-2025-04-11";
 
-/** Limit znaczników kontroli bufora w jednym żądaniu po stronie interfejsu usługi modelu. */
+/** To limit znaczników kontroli bufora w jednym żądaniu po stronie interfejsu usługi modelu. */
 const API_MAX_BREAKPOINTS = 4;
 
 /**
- * Liczby znaczników w kolejności pierwszeństwa. Znacznik żądania usuwający wpis bufora po
+ * To liczby znaczników w kolejności pierwszeństwa. Znacznik żądania usuwający wpis bufora po
  * zakończeniu powstaje po utworzeniu planu i nie jest tu zliczany.
  */
 interface MarkerCounts {
@@ -147,8 +147,7 @@ function wantedMarkers(input: PlanRequestInput, caching: boolean, system: readon
  * @param entries Wpisy transkryptu.
  * @param placement Rozmieszczenie znaczników wiadomości.
  * @param control Opis kontroli bufora nakładany na oznaczone pozycje albo wartość niezdefiniowana.
- * @param whitespaceUnstampable Wartość prawda, gdy wpis złożony wyłącznie z białych znaków nie
- *   podlega oznaczeniu.
+ * @param whitespaceUnstampable Wartość prawda, gdy wpis złożony wyłącznie z białych znaków nie podlega oznaczeniu.
  * @returns Lista parametrów wiadomości gotowych do wysłania.
  */
 function transcriptMessages(entries: readonly TranscriptEntry[], placement: Placement, control: CacheControl | undefined, whitespaceUnstampable: boolean): MessageParam[] {
@@ -168,8 +167,7 @@ function transcriptMessages(entries: readonly TranscriptEntry[], placement: Plac
  * @param input Dane wejściowe planowania żądania.
  * @param keys Konfiguracja sektora buforowania.
  * @param oneHourBeta Nazwa bety wymaganej dla długiego czasu życia.
- * @returns Zaplanowane żądanie z blokami konfiguracji systemowej, wiadomościami, decyzjami o czasie
- *   życia oraz wymaganymi betami.
+ * @returns Zaplanowane żądanie z blokami konfiguracji systemowej, wiadomościami, decyzjami o czasie życia oraz wymaganymi betami.
  */
 function planRequest(input: PlanRequestInput, keys: CacheKeys, oneHourBeta: string = ONE_HOUR_BETA): PlannedRequest {
   const systemTtl = resolveTtl(keys, input.ttl);

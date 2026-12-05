@@ -34,7 +34,7 @@ import {
 import type { CreateInput, NativeTeamDoc, TeamIo } from "@danaco-code-cli/engine/agents/team.ts";
 import { TeamEventBus, forwardToHook, taskCompleted, teammateIdle } from "@danaco-code-cli/engine/agents/team-events.ts";
 
-/** Dokument natywny z definicjami ról i jednym zleceniem. */
+/** To dokument natywny z definicjami ról i jednym zleceniem. */
 function sampleDoc(overrides: Partial<NativeTeamDoc> = {}): NativeTeamDoc {
   return {
     version: TEAM_VERSION,

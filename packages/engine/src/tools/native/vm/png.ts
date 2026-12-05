@@ -11,14 +11,14 @@
 
 import { deflateSync, inflateSync } from "node:zlib";
 
-/** Obraz rastrowy po dekodowaniu: wymiary oraz piksele w zapisie RGBA po cztery bajty na piksel. */
+/** To obraz rastrowy po dekodowaniu: wymiary oraz piksele w zapisie RGBA po cztery bajty na piksel. */
 interface Raster {
   width: number;
   height: number;
   pixels: Uint8Array;
 }
 
-/** Prostokątny obszar obrazu: współrzędne lewego górnego narożnika oraz wymiary. */
+/** To prostokątny obszar obrazu: współrzędne lewego górnego narożnika oraz wymiary. */
 interface Region {
   x: number;
   y: number;
@@ -27,14 +27,14 @@ interface Region {
 }
 
 interface PixelDiff {
-  /** Udział zmienionych pikseli w procentach. */
+  /** To udział zmienionych pikseli w procentach. */
   percent: number;
   /** Prostokąt obejmujący zmiany albo `null`, gdy obrazy są identyczne. */
   box: Region | null;
 }
 
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
-/** Liczba kanałów na piksel dla typów barwnych PNG: szarość, RGB, szarość z alfą, RGBA. */
+/** To liczba kanałów na piksel dla typów barwnych PNG: szarość, RGB, szarość z alfą, RGBA. */
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 4: 2, 6: 4 };
 
 /**

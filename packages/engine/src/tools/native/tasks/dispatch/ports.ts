@@ -11,10 +11,10 @@
 
 import type { Clock } from "../../core/index.ts";
 
-/** Stan agenta: w toku, zakończony, zakończony błędem, zatrzymany albo utracony. */
+/** To stan agenta: w toku, zakończony, zakończony błędem, zatrzymany albo utracony. */
 type AgentState = "running" | "done" | "error" | "stopped" | "lost";
 
-/** Żądanie uruchomienia agenta: zadanie, opis, typ, rola, model, wysiłek i pozostałe parametry uruchomienia. */
+/** To żądanie uruchomienia agenta: zadanie, opis, typ, rola, model, wysiłek i pozostałe parametry uruchomienia. */
 interface AgentRequest {
   task: string;
   description?: string;
@@ -30,7 +30,7 @@ interface AgentRequest {
   tasks?: string[];
 }
 
-/** Migawka stanu agenta: numer, stan, opis, koszt w dolarach, liczba tur i wynik. */
+/** To migawka stanu agenta: numer, stan, opis, koszt w dolarach, liczba tur i wynik. */
 interface AgentSnapshot {
   number: number;
   state: AgentState;
@@ -51,10 +51,10 @@ interface AgentsPort {
   subscribe(listener: (snapshot: AgentSnapshot) => void): () => void;
 }
 
-/** Priorytet zadania widziany przez przekazywanie zadań, od niskiego do pilnego. */
+/** To priorytet zadania widziany przez przekazywanie zadań, od niskiego do pilnego. */
 type TaskPriority = "low" | "normal" | "high" | "urgent";
 
-/** Karta zadania udostępniana przez program zadań: identyfikator, temat, opis, status, priorytet, znaczniki i pozostałe pola. */
+/** To karta zadania udostępniana przez program zadań: identyfikator, temat, opis, status, priorytet, znaczniki i pozostałe pola. */
 interface TaskCard {
   id: string;
   subject: string;
@@ -68,14 +68,14 @@ interface TaskCard {
   budget_usd: number;
 }
 
-/** Zmiana zadania zgłaszana programowi zadań: status, przypisanie i uwaga. */
+/** To zmiana zadania zgłaszana programowi zadań: status, przypisanie i uwaga. */
 interface TaskChange {
   status?: string;
   owner?: string;
   note?: string;
 }
 
-/** Zmiana zadania w kształcie wspólnym z programem `agents`: numer zadania w polu `taskId`. */
+/** To zmiana zadania w kształcie wspólnym z programem `agents`: numer zadania w polu `taskId`. */
 interface TaskUpdate extends TaskChange {
   taskId: string;
 }
@@ -87,9 +87,9 @@ interface TasksPort {
   update(change: TaskUpdate): void;
 }
 
-/** Nazwa usługi programu agentów wyszukiwanej w kontekście narzędzia. */
+/** To nazwa usługi programu agentów wyszukiwanej w kontekście narzędzia. */
 const AGENTS_SERVICE = "agents";
-/** Nazwa usługi programu zadań wyszukiwanej w kontekście narzędzia. */
+/** To nazwa usługi programu zadań wyszukiwanej w kontekście narzędzia. */
 const TASKS_SERVICE = "tasks";
 
 /**
@@ -102,7 +102,7 @@ function isFinished(snapshot: AgentSnapshot): boolean {
   return snapshot.state !== "running";
 }
 
-/** Opcje oczekiwania na zakończenie agenta: sygnał przerwania, zegar, czas na zatrzymanie i powód zatrzymania. */
+/** To opcje oczekiwania na zakończenie agenta: sygnał przerwania, zegar, czas na zatrzymanie i powód zatrzymania. */
 interface FinishOptions {
   signal: AbortSignal;
   clock: Clock;

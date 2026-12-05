@@ -55,7 +55,7 @@ function goldenJournal(): EnvelopedEvent[] {
   ];
 }
 
-/** Żądanie w kształcie drutu: narzędzia bez znacznika, blok statyczny global 1h, wiadomość 5m bez pola ttl i instrukcje projektu. */
+/** To żądanie w kształcie drutu: narzędzia bez znacznika, blok statyczny global 1h, wiadomość 5m bez pola ttl i instrukcje projektu. */
 function goldenRequest(project: string, extra: MessageCreateParams["messages"] = []): MessageCreateParams {
   return {
     model: "m",

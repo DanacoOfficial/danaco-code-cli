@@ -29,7 +29,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Znacznik wypisywany przez minimalny obraz na porcie szeregowym po rozruchu. */
+/** To znacznik wypisywany przez minimalny obraz na porcie szeregowym po rozruchu. */
 const BOOT_MARKER = "DANACO-VM-OK";
 const SECTOR_BYTES = 512;
 const CODE_BYTES = 22;
@@ -77,7 +77,7 @@ function sectorDigest(sector: Uint8Array): string {
   return createHash("sha256").update(sector).digest("hex");
 }
 
-/** Wynik procesu pomocniczego: kod zakończenia oraz tekst błędu. */
+/** To wynik procesu pomocniczego: kod zakończenia oraz tekst błędu. */
 interface ProgramRun {
   exitCode: number;
   stderr: string;

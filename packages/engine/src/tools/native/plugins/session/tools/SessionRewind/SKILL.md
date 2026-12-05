@@ -57,7 +57,7 @@ Polecenie wybiera parametr `action` (domyślnie `list`). Każde polecenie wymaga
 | `message` | string | nie | Nowa treść polecenia Operatora dla tury, 1–100000 znaków. Wymagany w podglądzie `change`. |
 | `plan_id` | string | nie | Identyfikator planu `plan-N` z podglądu; wykonuje zaplanowane cofnięcie. Domyślnie brak (podgląd). |
 | `confirm_external` | boolean | nie | Potwierdza nadpisanie plików zmienionych poza narzędziami sesji, wymienionych w alarmie podglądu. Domyślnie `false`. |
-| `attempt` | string | w `compare` | Zachowana próba w zapisie `tura.numer`, np. `3.1`. Wymagany także w podglądzie `adopt`. |
+| `attempt` | string | w `compare` | Zachowana próba w zapisie `tura.numer`, na przykład `3.1`. Wymagany także w podglądzie `adopt`. |
 | `against` | string | nie | Druga próba porównania w tym samym zapisie. Domyślnie bieżący stan plików. |
 | `patch` | boolean | nie | Dołącza różnice treści plików tekstowych. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |

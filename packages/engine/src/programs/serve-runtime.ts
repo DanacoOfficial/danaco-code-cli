@@ -27,12 +27,12 @@ import type { ToolDefinition } from "../tools/tool.ts";
 import { PROGRAMS } from "./keys.ts";
 import type { McpAsyncRuntime } from "./cli.ts";
 
-/** Nazwa serwera zgłaszana klientowi MCP w odpowiedzi `initialize`. */
+/** To nazwa serwera zgłaszana klientowi MCP w odpowiedzi `initialize`. */
 const SERVER_NAME = "danaco-code";
-/** Wersja protokołu MCP przyjmowana od klienta obok wersji skonfigurowanej. */
+/** To wersja protokołu MCP przyjmowana od klienta obok wersji skonfigurowanej. */
 const COMPATIBLE_PROTOCOL_VERSIONS = ["2025-03-26"] as const;
 
-/** Dane wejściowe środowiska polecenia `mcp serve`: konfiguracja, katalog roboczy, wersja i kanały tekstowe. */
+/** To dane wejściowe środowiska polecenia `mcp serve`: konfiguracja, katalog roboczy, wersja i kanały tekstowe. */
 interface ServeRuntimeOptions {
   env: EnvSource;
   cwd: string;
@@ -42,13 +42,13 @@ interface ServeRuntimeOptions {
   signal?: AbortSignal;
 }
 
-/** Złożone środowisko polecenia wraz z funkcją zwalniającą zasoby sesji. */
+/** To złożone środowisko polecenia wraz z funkcją zwalniającą zasoby sesji. */
 interface ServeRuntime {
   runtime: McpAsyncRuntime;
   dispose(): Promise<void>;
 }
 
-/** Wynik wywołania narzędzia natywnego doręczony zdarzeniem po potwierdzeniu przyjęcia wywołania. */
+/** To wynik wywołania narzędzia natywnego doręczony zdarzeniem po potwierdzeniu przyjęcia wywołania. */
 type DeliveredResult = Delivered & { event: Extract<Delivered["event"], { type: "result" }> };
 
 /** Rozpoznaje doręczenie będące zdarzeniem wyniku wywołania; pozostałe zdarzenia doręczeń są pomijane. */

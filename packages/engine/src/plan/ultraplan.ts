@@ -18,16 +18,16 @@ import type { PlanBranch, UltraplanRequest, WorkflowScriptApi } from "../agents/
 /** Domyślna liczba równoległych kontekstów planujących, gdy żądanie nie wskazuje innej wartości. */
 const DEFAULT_ULTRAPLAN_CONTEXTS = 3;
 
-/** Górna granica liczby równoległych kontekstów planujących. */
+/** To górna granica liczby równoległych kontekstów planujących. */
 const ULTRAPLAN_MAX_CONTEXTS = 8;
 
-/** Limit tur całego układu ultraplanu. */
+/** To limit tur całego układu ultraplanu. */
 const ULTRAPLAN_MAX_TURNS = 16;
 
-/** Domyślny limit tur pojedynczego kontekstu planującego. */
+/** To domyślny limit tur pojedynczego kontekstu planującego. */
 const DEFAULT_CONTEXT_TURNS = 5;
 
-/** Układ ultraplanu: cel, konteksty planujące, oznaczenie trybu teleport oraz limit tur. */
+/** To układ ultraplanu: cel, konteksty planujące, oznaczenie trybu teleport oraz limit tur. */
 interface UltraplanLayout {
   goal: string;
   contexts: PlanBranch[];
@@ -35,7 +35,7 @@ interface UltraplanLayout {
   maxTurns: number;
 }
 
-/** Wynik ultraplanu: cel, oznaczenie trybu teleport, wyniki kontekstów, plan scalony oraz limit tur. */
+/** To wynik ultraplanu: cel, oznaczenie trybu teleport, wyniki kontekstów, plan scalony oraz limit tur. */
 interface UltraplanResult {
   goal: string;
   teleport: boolean;

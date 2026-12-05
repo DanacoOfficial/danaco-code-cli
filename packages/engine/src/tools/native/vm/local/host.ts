@@ -38,7 +38,7 @@ import type { HostResources, StackRequirements } from "./stack.ts";
 const GIGABYTE = 1024 * MEGABYTE;
 
 /**
- * Wynik pomiaru hosta. Pole `host` niesie zmierzone zasoby, pole `missing` listę brakujących programów, a pole
+ * To wynik pomiaru hosta. Pole `host` niesie zmierzone zasoby, pole `missing` listę brakujących programów, a pole
  * `kvmProblem` opis przyczyny niedostępności akceleracji sprzętowej albo ciąg pusty.
  */
 interface HostMeasure {
@@ -47,7 +47,7 @@ interface HostMeasure {
   kvmProblem: string;
 }
 
-/** Granice przydziału zasobów maszyny: dolne i górne ograniczenia liczby rdzeni oraz rozmiaru pamięci stosu. */
+/** To granice przydziału zasobów maszyny: dolne i górne ograniczenia liczby rdzeni oraz rozmiaru pamięci stosu. */
 interface ResourceBounds {
   minCpus: number;
   maxCpus: number;
@@ -55,7 +55,7 @@ interface ResourceBounds {
   maxMemoryMb: number;
 }
 
-/** Przydział zasobów maszyny: liczba rdzeni oraz rozmiar pamięci w megabajtach. */
+/** To przydział zasobów maszyny: liczba rdzeni oraz rozmiar pamięci w megabajtach. */
 interface Allocation {
   cpus: number;
   memoryMb: number;
@@ -120,8 +120,7 @@ function kvmProblem(device: string, accountAccess = true): string {
  * @param programs Lista nazw wymaganych programów.
  * @param kvmAccount Wartość prawda wymaga prawa odczytu i zapisu urządzenia akceleracji; domyślnie prawda.
  * @param platform Nazwa systemu hosta; domyślnie system bieżącego procesu.
- * @returns Wynik pomiaru hosta wraz z listą brakujących programów, wybraną akceleracją i przyczyną niedostępności
- *   urządzenia akceleracji.
+ * @returns Wynik pomiaru hosta wraz z listą brakujących programów, wybraną akceleracją i przyczyną niedostępności urządzenia akceleracji.
  */
 function measureHost(env: EnvSource, settings: LocalSettings, stateDir: string, programs: readonly string[], kvmAccount = true, platform: string = process.platform): HostMeasure {
   const problem = platform === "linux" ? kvmProblem(settings.KVM_DEVICE, kvmAccount) : "";

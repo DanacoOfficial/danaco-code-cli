@@ -69,7 +69,7 @@ zmienia się wyłącznie położenie i TTL znaczników oraz obserwowalność.
 Potok żądań Code CLI (`src/engine/engine.ts`, `src/engine/loop.ts`) korzysta z trzech wejść sektora:
 
 - `request-context.createCacheRequestContext`: `prepare(params, hint)` nakłada plan
-  (`request-hook.applyRequestPlan` → `planRequest`) z TTL z danych sesji (`ttl-source`) i zapisuje
+  (`request-hook.applyRequestPlan` wywołuje `planRequest`) z TTL z danych sesji (`ttl-source`) i zapisuje
   `cache.planned`; `send` prowadzi wariant `evict_on_complete` (`evict`).
 - `session-ledger.createCacheSession`: `settle` po każdej odpowiedzi (normalizacja `usage`, księga,
   diagnoza chybień, pokrycie, audyt ogona, `cache.settled`), `compacted` (`expectDrop`,

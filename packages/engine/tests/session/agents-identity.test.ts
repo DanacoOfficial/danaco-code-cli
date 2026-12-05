@@ -59,7 +59,7 @@ function turn(kernel: SessionKernel, turnId: string): void {
   expect(kernel.dispatch("history", { type: "history.endTurn", payload: {}, actor: "system" }).ok).toBe(true);
 }
 
-/** Nowa sesja jak przy otwarciu z zapisem: identyfikator UUID i katalog roboczy w jądrze sesji. */
+/** To nowa sesja jak przy otwarciu z zapisem: identyfikator UUID i katalog roboczy w jądrze sesji. */
 function openNew(id: string, config: CoreConfig): { kernel: SessionKernel; journal: AppendOnlyJournal } {
   const journal = journalOf(id);
   const kernel = kernelOf(id, journal, config);
@@ -69,7 +69,7 @@ function openNew(id: string, config: CoreConfig): { kernel: SessionKernel; journ
   return { kernel, journal };
 }
 
-/** Wznowienie jak przy otwarciu sesji: najnowszy obraz sesji i zdarzenia po nim albo cały dziennik. */
+/** To wznowienie jak przy otwarciu sesji: najnowszy obraz sesji i zdarzenia po nim albo cały dziennik. */
 async function resume(id: string, config: CoreConfig): Promise<{ kernel: SessionKernel; imageSeq: number | undefined }> {
   const journal = journalOf(id);
   await journal.load();

@@ -29,7 +29,7 @@ interface Checker {
 }
 
 const PREFIX = "DANACO_TOOLS_FILES_WRITE_";
-/** Nazwa trwałego procesu usługowego sesji realizującego kontrolę składni języka Python. */
+/** To nazwa trwałego procesu usługowego sesji realizującego kontrolę składni języka Python. */
 const SERVICE_NAME = "files-python-check";
 const IDLE_S = 300;
 const REPLY_TIMEOUT_MS = 5000;
@@ -137,7 +137,7 @@ async function checkPython(context: ToolContext, argv: string[], source: string,
 }
 
 /**
- * Uruchamianie programów sprawdzających składnię dla narzędzi zapisu. Kontrola Pythona idzie do trwałego procesu
+ * To uruchamianie programów sprawdzających składnię dla narzędzi zapisu. Kontrola Pythona idzie do trwałego procesu
  * usługowego sesji (bez startu interpretera przy każdej zmianie); brak odpowiedzi albo procesu daje zwykłe uruchomienie.
  */
 function syntaxRunner(context: ToolContext): CommandRunner {

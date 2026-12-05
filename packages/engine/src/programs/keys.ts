@@ -11,7 +11,7 @@
 
 import { defineGroup } from "@danaco-code-cli/config/index.ts";
 /**
- * Definicja grupy zmiennych środowiskowych PROGRAMS wraz z wartością domyślną każdej zmiennej.
+ * To definicja grupy zmiennych środowiskowych PROGRAMS wraz z wartością domyślną każdej zmiennej.
  * Grupa obejmuje ścieżkę opcjonalnego pliku konfiguracyjnego, limit czasu nawiązania połączenia
  * wyrażony w milisekundach, limit czasu pojedynczego wywołania wyrażony w milisekundach, wersję
  * protokołu uzgadnianą z serwerem oraz nazwę i wersję klienta zgłaszane podczas inicjalizacji

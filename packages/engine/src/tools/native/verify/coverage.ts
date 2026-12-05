@@ -27,14 +27,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { matchesAny } from "./common.ts";
 
-/** Pokrycie pojedynczego pliku: ścieżka względna, liczba wierszy objętych pomiarem i liczba wierszy trafionych. */
+/** To pokrycie pojedynczego pliku: ścieżka względna, liczba wierszy objętych pomiarem i liczba wierszy trafionych. */
 interface FileCoverage {
   file: string;
   found: number;
   hit: number;
 }
 
-/** Zbiorcze pokrycie zestawu plików: liczba plików, sumy wierszy oraz wynikowy udział procentowy. */
+/** To zbiorcze pokrycie zestawu plików: liczba plików, sumy wierszy oraz wynikowy udział procentowy. */
 interface CoverageTotals {
   files: number;
   found: number;
@@ -87,7 +87,7 @@ function parseLcov(text: string, dir: string): FileCoverage[] {
   return [...files.values()];
 }
 
-/** Ścieżka modułu Go z pliku `go.mod` katalogu projektu zakończona ukośnikiem albo pusty napis. */
+/** To ścieżka modułu Go z pliku `go.mod` katalogu projektu zakończona ukośnikiem albo pusty napis. */
 function goModulePrefix(dir: string): string {
   const path = join(dir, "go.mod");
   const name = existsSync(path) ? /^module\s+(\S+)/m.exec(readFileSync(path, "utf8"))?.[1] : undefined;
@@ -160,7 +160,7 @@ function criticalFiles(files: readonly FileCoverage[], globs: readonly string[])
   return globs.length === 0 ? [] : files.filter((file) => matchesAny(file.file, globs));
 }
 
-/** Udział procentowy pokrycia pojedynczego pliku. */
+/** To udział procentowy pokrycia pojedynczego pliku. */
 function filePercent(file: FileCoverage): number {
   return ratio(file.hit, file.found);
 }

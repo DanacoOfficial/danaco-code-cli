@@ -54,7 +54,7 @@ jest osobnym zadaniem.
 | `.githooks/` | haki `pre-commit` i `pre-push` |
 | `.env.example` | wzór zmiennych środowiska generowany z wykazu |
 
-Zależności między składnikami: `apps/*` → `packages/*`, `contracts/`; `packages/*` → `packages/*`, `contracts/`; `contracts/` bez zależności.
+Zależności między składnikami: `apps/*` zależy od `packages/*`, `contracts/`; `packages/*` zależy od `packages/*`, `contracts/`; `contracts/` bez zależności.
 Importy między pakietami mają postać `@danaco-code-cli/<pakiet>/<ścieżka w src>` (mapowanie w `tsconfig.json`).
 
 ## Wymagania

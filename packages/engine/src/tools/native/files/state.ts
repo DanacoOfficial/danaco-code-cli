@@ -34,7 +34,7 @@ interface CachedFile {
   elements?: Element[];
 }
 
-/** Migawka wcześniejszej treści pliku: skrót sha256 oraz pełna treść odczytana w danym momencie. */
+/** To migawka wcześniejszej treści pliku: skrót sha256 oraz pełna treść odczytana w danym momencie. */
 interface Snapshot {
   sha256: string;
   text: string;
@@ -130,7 +130,7 @@ class ReadState {
     }
   }
 
-  /** Migawka wcześniejszego odczytu: `last` albo początek sha256. */
+  /** To migawka wcześniejszego odczytu: `last` albo początek sha256. */
   snapshot(path: string, selector: string): Snapshot | undefined {
     const list = this.#snapshots.get(path) ?? [];
     if (selector === "last") return list[list.length - 1];
@@ -192,7 +192,7 @@ function recordRead(context: ToolContext, path: string, record: ReadRecord): voi
   context.session.write(STATE_FILE, readState(context).record(path, record));
 }
 
-/** Odczyt pliku zapisany w sesji albo `undefined`; interfejs dla narzędzi zapisu tego programu. */
+/** To odczyt pliku zapisany w sesji albo `undefined`; interfejs dla narzędzi zapisu tego programu. */
 function lastRead(context: ToolContext, path: string): ReadRecord | undefined {
   return readState(context).get(path);
 }

@@ -11,10 +11,10 @@
 
 import { contextBridge, ipcRenderer } from "electron";
 
-/** Nazwa kanału IPC ze stanem połączenia (taka sama jak w procesie głównym). */
+/** To nazwa kanału IPC ze stanem połączenia (taka sama jak w procesie głównym). */
 const STATUS_CHANNEL = "engine:status";
 
-/** Nazwa obiektu udostępnianego stronie. */
+/** To nazwa obiektu udostępnianego stronie. */
 const API_NAME = "danacoDesktop";
 
 contextBridge.exposeInMainWorld(API_NAME, {

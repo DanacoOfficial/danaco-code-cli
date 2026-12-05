@@ -13,7 +13,7 @@ import { readResource } from "../core/resources.ts";
 
 /** Przedrostek, którym serwer MCP Danaco poprzedza nazwy udostępnianych narzędzi. */
 const DANACO_SERVER_PREFIX = "mcp__Danaco__";
-/** Wykaz przeniesienia narzędzi natywnych: źródło nazw bez ładowania kodu narzędzi. */
+/** To wykaz przeniesienia narzędzi natywnych: źródło nazw bez ładowania kodu narzędzi. */
 const IMPORT_RECORD = "tools/native/IMPORT.json";
 
 let importedNames: ReadonlySet<string> | undefined;
@@ -52,7 +52,7 @@ const PARAMETER_RENAMES: Readonly<Record<string, Readonly<Record<string, string>
   [VM_FAMILY]: { job: "vm_session" },
 };
 
-/** Mapa parametrów wycofanych dla poszczególnych narzędzi. */
+/** To mapa parametrów wycofanych dla poszczególnych narzędzi. */
 const REMOVED_PARAMETERS: Readonly<Record<string, readonly string[]>> = {
   Work: ["wait_s", "wait_for", "until", "save_to"],
   Monitor: ["wait_s"],
@@ -65,16 +65,16 @@ const REMOVED_PARAMETERS: Readonly<Record<string, readonly string[]>> = {
   [VM_FAMILY]: ["wait_s"],
 };
 
-/** Mapa zmiany nazw poleceń w polu działania poszczególnych narzędzi. */
+/** To mapa zmiany nazw poleceń w polu działania poszczególnych narzędzi. */
 const COMMAND_RENAMES: Readonly<Record<string, Readonly<Record<string, string>>>> = { Work: { shells: "sessions" } };
 
-/** Mapa poleceń wycofanych dla poszczególnych narzędzi. */
+/** To mapa poleceń wycofanych dla poszczególnych narzędzi. */
 const REMOVED_COMMANDS: Readonly<Record<string, readonly string[]>> = { Work: ["wait_any"] };
 
 const COMMAND_PARAMETER = "action";
 
 /**
- * Wynik przekształcenia wejścia narzędzia. Pole `input` zawiera wejście w postaci natywnej, a pole
+ * To wynik przekształcenia wejścia narzędzia. Pole `input` zawiera wejście w postaci natywnej, a pole
  * `dropped` listę nazw parametrów i poleceń pominiętych podczas przekształcenia.
  */
 interface RenamedInput {

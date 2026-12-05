@@ -11,7 +11,7 @@
 
 import type { AgentId } from "./types.ts";
 
-/** Uchwyt agenta lokalnego: identyfikator, typ, opcjonalny rodzic oraz znacznik kopii procesu roboczego. */
+/** To uchwyt agenta lokalnego: identyfikator, typ, opcjonalny rodzic oraz znacznik kopii procesu roboczego. */
 interface LocalAgentHandle {
   kind: "local_agent";
   agentId: AgentId;
@@ -20,7 +20,7 @@ interface LocalAgentHandle {
   forkWorker: boolean;
 }
 
-/** Uchwyt współpracownika w procesie: identyfikator, nazwa, opcjonalny identyfikator wznowienia, typ oraz rodzic. */
+/** To uchwyt współpracownika w procesie: identyfikator, nazwa, opcjonalny identyfikator wznowienia, typ oraz rodzic. */
 interface TeammateHandle {
   kind: "in_process_teammate";
   agentId: AgentId;
@@ -30,7 +30,7 @@ interface TeammateHandle {
   parentId?: AgentId;
 }
 
-/** Uchwyt agenta będący uchwytem agenta lokalnego albo uchwytem współpracownika w procesie. */
+/** To uchwyt agenta będący uchwytem agenta lokalnego albo uchwytem współpracownika w procesie. */
 type AgentHandle = LocalAgentHandle | TeammateHandle;
 
 /**
@@ -45,7 +45,7 @@ function transcriptAvailable(handle: AgentHandle): boolean {
   return handle.resumableAgentId !== undefined;
 }
 
-/** Wynik oceny dostępu do rozmowy: dostęp przyznany albo odmówiony z powodem. */
+/** To wynik oceny dostępu do rozmowy: dostęp przyznany albo odmówiony z powodem. */
 type ConversationAccess = { available: true } | { available: false; reason: string };
 
 /**
@@ -68,13 +68,13 @@ function conversationAccess(
   return { available: true };
 }
 
-/** Adres odbiorcy wiadomości: nazwa, identyfikator agenta albo identyfikator sesji. */
+/** To adres odbiorcy wiadomości: nazwa, identyfikator agenta albo identyfikator sesji. */
 type Address =
   | { kind: "name"; name: string }
   | { kind: "agent"; agentId: AgentId }
   | { kind: "session"; sessionId: string };
 
-/** Wynik rozwiązania adresu: cel dostarczenia albo powod niepowodzenia. */
+/** To wynik rozwiązania adresu: cel dostarczenia albo powod niepowodzenia. */
 type Resolution = { to: string } | { reason: string };
 
 /**
@@ -131,7 +131,7 @@ function resolveTeammate(reference: string, teammates: TeammateHandle[]): Resolu
 /** Wynik dostarczenia wiadomości: dostarczono albo nie dostarczono z powodem. */
 type Delivery = { delivered: true } | { delivered: false; reason: string };
 
-/** Zestaw wejściowy oceny dostarczenia: ewentualna odmowa, znaczniki błędu i sukcesu oraz treści komunikatów. */
+/** To zestaw wejściowy oceny dostarczenia: ewentualna odmowa, znaczniki błędu i sukcesu oraz treści komunikatów. */
 interface DeliveryInput {
   deny?: string;
   isError?: boolean;
@@ -169,7 +169,7 @@ function messagingEnabled(toolNames: string[]): boolean {
   return toolNames.includes("SendMessage");
 }
 
-/** Zapisany wynik wywołania narzędzia: wynik, tekst, znacznik błędu, metadane oraz czas trwania. */
+/** To zapisany wynik wywołania narzędzia: wynik, tekst, znacznik błędu, metadane oraz czas trwania. */
 interface StoredResult {
   result?: unknown;
   text?: string;
@@ -178,7 +178,7 @@ interface StoredResult {
   durationMs?: number;
 }
 
-/** Opis użycia narzędzia: identyfikator użycia oraz nazwa narzędzia. */
+/** To opis użycia narzędzia: identyfikator użycia oraz nazwa narzędzia. */
 interface ToolUse {
   toolUseId: string;
   tool: string;

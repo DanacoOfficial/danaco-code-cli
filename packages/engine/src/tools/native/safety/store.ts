@@ -25,10 +25,10 @@ interface SafetyHost {
   audit?(event: Record<string, unknown>): void;
 }
 
-/** Rodzaj zmiany pojedynczego wpisu: utworzenie, modyfikacja albo usunięcie. */
+/** To rodzaj zmiany pojedynczego wpisu: utworzenie, modyfikacja albo usunięcie. */
 type FileAction = "create" | "modify" | "delete";
 
-/** Zmiana jednego pliku albo katalogu w operacji. */
+/** To zmiana jednego pliku albo katalogu w operacji. */
 interface FileChange {
   path: string;
   action: FileAction;
@@ -36,9 +36,9 @@ interface FileChange {
   beforeHash: string | null;
   afterHash: string | null;
   mode: number | null;
-  /** Ścieżka migawki treści sprzed zmiany w katalogu sesji. */
+  /** To ścieżka migawki treści sprzed zmiany w katalogu sesji. */
   snapshot: string | null;
-  /** Ścieżka usuniętego wpisu w koszu sesji. */
+  /** To ścieżka usuniętego wpisu w koszu sesji. */
   trash: string | null;
   /** Ścieżka w koszu, z której wpis został przywrócony. */
   revived: string | null;
@@ -48,7 +48,7 @@ interface FileChange {
   undoneBy: string | null;
 }
 
-/** Zapis pojedynczej operacji dziennika: identyfikator, znacznik czasu, narzędzie, stan, lista zmian plików oraz powiązania cofnięć. */
+/** To zapis pojedynczej operacji dziennika: identyfikator, znacznik czasu, narzędzie, stan, lista zmian plików oraz powiązania cofnięć. */
 interface OperationRecord {
   id: string;
   at: number;
@@ -57,30 +57,30 @@ interface OperationRecord {
   summary: string;
   state: "committed" | "rolled_back";
   reason: string | null;
-  /** Identyfikatory operacji cofniętych przez tę operację. */
+  /** To identyfikatory operacji cofniętych przez tę operację. */
   undoes: string[];
   files: FileChange[];
   diffPath: string | null;
 }
 
-/** Dane opisowe operacji dostarczane przez narzędzie: nazwa narzędzia, streszczenie oraz identyfikatory operacji cofanych. */
+/** To dane opisowe operacji dostarczane przez narzędzie: nazwa narzędzia, streszczenie oraz identyfikatory operacji cofanych. */
 interface OperationMeta {
   tool?: string;
   summary: string;
   undoes?: readonly string[];
 }
 
-/** Kryteria wyboru operacji z dziennika: ograniczenie do ścieżki, górny limit liczby pozycji oraz uwzględnienie usunięć. */
+/** To kryteria wyboru operacji z dziennika: ograniczenie do ścieżki, górny limit liczby pozycji oraz uwzględnienie usunięć. */
 interface ListFilter {
   path?: string;
   limit?: number;
   deleted?: boolean;
 }
 
-/** Wskazanie zakresu cofnięcia: ostatnia operacja, operacja o wskazanym identyfikatorze albo zmiany pliku od wskazanego momentu. */
+/** To wskazanie zakresu cofnięcia: ostatnia operacja, operacja o wskazanym identyfikatorze albo zmiany pliku od wskazanego momentu. */
 type UndoSelector = { kind: "last" } | { kind: "operation"; id: string } | { kind: "file"; path: string; since?: string | number };
 
-/** Pojedynczy krok planu cofnięcia: ścieżka pliku, rodzaj przywrócenia, źródło treści oraz prawa pliku. */
+/** To pojedynczy krok planu cofnięcia: ścieżka pliku, rodzaj przywrócenia, źródło treści oraz prawa pliku. */
 interface UndoStep {
   path: string;
   restore: "write" | "remove" | "revive" | "none";
@@ -94,7 +94,7 @@ interface UndoConflict {
   reason: string;
 }
 
-/** Plan cofnięcia: objęte operacje, kroki przywrócenia, wykryte przeszkody, oznaczenia operacji oraz znacznik łańcucha zmian jednego pliku. */
+/** To plan cofnięcia: objęte operacje, kroki przywrócenia, wykryte przeszkody, oznaczenia operacji oraz znacznik łańcucha zmian jednego pliku. */
 interface UndoPlan {
   operations: string[];
   steps: UndoStep[];
@@ -161,7 +161,7 @@ function moveEntry(from: string, to: string, rename: (from: string, to: string) 
 }
 
 /**
- * Zapis atomowy: plik tymczasowy w katalogu docelowym i zmiana nazwy. Plik o kilku dowiązaniach twardych jest
+ * To zapis atomowy: plik tymczasowy w katalogu docelowym i zmiana nazwy. Plik o kilku dowiązaniach twardych jest
  * zapisywany w miejscu, bo zmiana nazwy zostawiłaby pozostałe nazwy pliku ze starą treścią.
  */
 function writeAtomic(path: string, data: Uint8Array, mode: number | null): void {
@@ -223,7 +223,7 @@ function stateMatches(change: FileChange): boolean {
   return sha256(readFileSync(change.path)) === change.afterHash;
 }
 
-/** Transakcja zmian wielu plików: wszystko albo nic, z migawką każdego pliku przed zmianą. */
+/** To transakcja zmian wielu plików: wszystko albo nic, z migawką każdego pliku przed zmianą. */
 class Transaction {
   readonly #store: ChangeStore;
   readonly #meta: OperationMeta;
@@ -237,7 +237,7 @@ class Transaction {
     this.#meta = meta;
   }
 
-  /** Ścieżki objęte transakcją w kolejności zgłoszenia. */
+  /** To ścieżki objęte transakcją w kolejności zgłoszenia. */
   get paths(): string[] {
     return this.#staged.map((entry) => entry.path);
   }
@@ -362,9 +362,9 @@ interface Watched {
   mode: number | null;
 }
 
-/** Obserwacja plików wokół polecenia zewnętrznego: migawka przed, porównanie i wpis do dziennika po. */
+/** To obserwacja plików wokół polecenia zewnętrznego: migawka przed, porównanie i wpis do dziennika po. */
 class Observation {
-  /** Ścieżki pominięte po przekroczeniu limitu liczby plików albo rozmiaru migawek. */
+  /** To ścieżki pominięte po przekroczeniu limitu liczby plików albo rozmiaru migawek. */
   readonly incomplete: string[] = [];
   readonly #store: ChangeStore;
   readonly #meta: OperationMeta;
@@ -383,7 +383,7 @@ class Observation {
     for (const path of paths) this.#capture(path, limits);
   }
 
-  /** Liczba plików objętych migawką. */
+  /** To liczba plików objętych migawką. */
   get tracked(): number {
     return this.#watched.length;
   }
@@ -439,7 +439,7 @@ class Observation {
   }
 }
 
-/** Odbiorca powiadomienia o przywróceniu plików przez cofnięcie: ścieżki i identyfikator operacji cofającej. */
+/** To odbiorca powiadomienia o przywróceniu plików przez cofnięcie: ścieżki i identyfikator operacji cofającej. */
 type RestoreListener = (paths: readonly string[], operation: string | null) => void;
 
 const restoreListeners = new Set<RestoreListener>();
@@ -450,7 +450,7 @@ function onRestored(listener: RestoreListener): () => void {
   return () => void restoreListeners.delete(listener);
 }
 
-/** Magazyn operacji zmieniających pliki: migawki, dziennik, kosz sesji i cofanie. */
+/** To magazyn operacji zmieniających pliki: migawki, dziennik, kosz sesji i cofanie. */
 class ChangeStore {
   readonly root: string;
   readonly #host: SafetyHost;
@@ -536,7 +536,7 @@ class ChangeStore {
     return filter.limit === undefined ? records : records.slice(0, filter.limit);
   }
 
-  /** Różnica treści zapisana przy operacji. */
+  /** To różnica treści zapisana przy operacji. */
   diff(id: string): string {
     const path = this.get(id).diffPath;
     return path !== null && existsSync(path) ? readFileSync(path, "utf8") : "";

@@ -25,7 +25,7 @@ type LedgerActor = "operator" | "coordinator" | "verifier" | "agent";
 
 interface Matcher {
   tools?: string[];
-  /** Wyrażenie regularne dopasowywane do tekstu `Narzędzie.polecenie {wejście JSON}`. */
+  /** To wyrażenie regularne dopasowywane do tekstu `Narzędzie.polecenie {wejście JSON}`. */
   pattern?: string;
 }
 
@@ -34,7 +34,7 @@ type LedgerRule =
   | { type: "forbid"; tools?: string[]; pattern?: string }
   | { type: "require_before"; step: Matcher; before: Matcher; per: "turn" | "session" };
 
-/** Źródło pozycji: wiadomość Operatora w sesji głównej. */
+/** To źródło pozycji: wiadomość Operatora w sesji głównej. */
 interface AgreementSource {
   type: "operator_message";
   seq: number | null;
@@ -52,7 +52,7 @@ interface Agreement {
   updated_at: number;
   /** Reguła deterministyczna sprawdzana na każdym zdarzeniu albo `null`, gdy pozycję ocenia model. */
   rule: LedgerRule | null;
-  /** Interwencje po naruszeniu reguły, w kolejności wykonania. */
+  /** To interwencje po naruszeniu reguły, w kolejności wykonania. */
   reaction: InterventionType[];
   /** Kroki cofnięcia dla reakcji `rollback`; bez nich cofnięcie staje się eskalacją do Operatora. */
   rollback: RollbackStep[];
@@ -76,7 +76,7 @@ interface AgreementDraft {
   rollback?: RollbackStep[];
 }
 
-/** Odczyt rejestru; jedyny interfejs dostępny asystentowi bez prawa zapisu. */
+/** To odczyt rejestru; jedyny interfejs dostępny asystentowi bez prawa zapisu. */
 interface LedgerReader {
   read(): LedgerState;
   active(): Agreement[];
@@ -86,7 +86,7 @@ const KINDS: readonly AgreementKind[] = ["decision", "scope", "prohibition", "ob
 const WRITERS: readonly LedgerActor[] = ["operator", "coordinator"];
 const REACTIONS: readonly InterventionType[] = ["stop", "rollback", "correction", "escalation"];
 const DEFAULT_REACTION: readonly InterventionType[] = ["stop", "correction"];
-/** Granice wzorca reguły: długość oraz grupa z powtórzeniem objęta kolejnym powtórzeniem. */
+/** To granice wzorca reguły: długość oraz grupa z powtórzeniem objęta kolejnym powtórzeniem. */
 const PATTERN_MAX = 300;
 const NESTED_REPEAT = /\([^()]*[+*][^()]*\)[+*{]/;
 const LEDGER_DIRECTORY = "ledger";
@@ -153,7 +153,7 @@ function emptyLedger(): LedgerState {
   return { version: 1, counter: 0, agreements: [] };
 }
 
-/** Rejestr ustaleń sesji: wspólny plik danych obu asystentów nadzorujących; zapis atomowy pod blokadą. */
+/** To rejestr ustaleń sesji: wspólny plik danych obu asystentów nadzorujących; zapis atomowy pod blokadą. */
 class LedgerStore implements LedgerReader {
   readonly path: string;
   readonly #clock: Clock;
@@ -258,7 +258,7 @@ class LedgerStore implements LedgerReader {
     });
   }
 
-  /** Potwierdzenie pozycji niejednoznacznej; wyłącznie Operator. */
+  /** To potwierdzenie pozycji niejednoznacznej; wyłącznie Operator. */
   confirm(actor: LedgerActor, id: string): Agreement {
     if (actor !== "operator") throw new ToolError("ledger_denied", "Pozycję rejestru potwierdza wyłącznie Operator.");
     return this.#change(actor, id, (item) => {
@@ -276,7 +276,7 @@ class LedgerStore implements LedgerReader {
     });
   }
 
-  /** Uchylenie pozycji; wyłącznie Operator. */
+  /** To uchylenie pozycji; wyłącznie Operator. */
   revoke(actor: LedgerActor, id: string, reason: string): Agreement {
     if (actor !== "operator") throw new ToolError("ledger_denied", "Pozycję rejestru uchyla wyłącznie Operator.");
     return this.#change(actor, id, (item) => {
@@ -298,7 +298,7 @@ function agreementLine(item: Agreement): string {
   return item.id + " " + item.kind + state + ": " + item.text + ruleLabel(item.rule);
 }
 
-/** Tekst rejestru dla modelu i wyniku polecenia. */
+/** To tekst rejestru dla modelu i wyniku polecenia. */
 function ledgerText(items: readonly Agreement[]): string {
   return items.length === 0 ? "rejestr ustaleń jest pusty" : items.map(agreementLine).join("\n");
 }

@@ -24,7 +24,7 @@ import type { CommandAnalysis, CommandAnalyzer, PathAccess, PathScopeCheck } fro
 const BACKSLASH = "\\";
 const STAR = "*";
 
-/** Mock rozbioru zwracający gotowy wynik. */
+/** To mock rozbioru zwracający gotowy wynik. */
 function fixedAnalyzer(analysis: CommandAnalysis): CommandAnalyzer {
   return { analyze: () => analysis };
 }

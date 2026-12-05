@@ -18,7 +18,7 @@ import type { Input } from "./common.ts";
 import { elementsOf } from "./loader.ts";
 import type { LoadedFile } from "./loader.ts";
 
-/** Przedział wierszy od 1, obustronnie domknięty. */
+/** To przedział wierszy od 1, obustronnie domknięty. */
 type Span = [number, number];
 
 /** Wiersz wyniku z numerem ostatniego wiersza pliku, który obejmuje (0 dla wiersza pomocniczego). */
@@ -27,12 +27,12 @@ interface Row {
   last: number;
 }
 
-/** Wynik wyboru zakresu wierszy: przedziały, opis celu, przesunięcie kolejnej strony i znacznik celowości. */
+/** To wynik wyboru zakresu wierszy: przedziały, opis celu, przesunięcie kolejnej strony i znacznik celowości. */
 interface Selection {
   spans: Span[];
-  /** Opis celu w nagłówku wyniku (element, liczba trafień); pusty dla zwykłego okna. */
+  /** To opis celu w nagłówku wyniku (element, liczba trafień); pusty dla zwykłego okna. */
   label: string;
-  /** Numer pierwszego wiersza poza oknem `offset`/`limit` albo `null`. */
+  /** To numer pierwszego wiersza poza oknem `offset`/`limit` albo `null`. */
   nextOffset: number | null;
   /** Prawda, gdy zakres wskazał selektor, a nie domyślne okno od początku pliku. */
   targeted: boolean;

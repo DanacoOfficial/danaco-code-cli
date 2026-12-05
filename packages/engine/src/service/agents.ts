@@ -14,7 +14,7 @@ import type { AgentState, AgentStatus } from "../agents/types.ts";
 import type { ControlResult } from "./control.ts";
 
 /**
- * Wiersz wykazu agentów prezentowany w interfejsie Operatora. Zawiera identyfikator, etykietę, rolę,
+ * To wiersz wykazu agentów prezentowany w interfejsie Operatora. Zawiera identyfikator, etykietę, rolę,
  * stan sprowadzony do czterech wartości, model, koszt, liczbę tur, znaczniki czasu, identyfikator
  * agenta nadrzędnego oraz podsumowanie.
  */
@@ -33,7 +33,7 @@ interface AgentRow {
 }
 
 /**
- * Zdarzenie przebiegu agenta. Pole `ts` zawiera znacznik czasu, pole `kind` rodzaj zdarzenia, a pole
+ * To zdarzenie przebiegu agenta. Pole `ts` zawiera znacznik czasu, pole `kind` rodzaj zdarzenia, a pole
  * `text` towarzyszący opis.
  */
 interface AgentRunEvent {
@@ -43,7 +43,7 @@ interface AgentRunEvent {
 }
 
 /**
- * Port wykazu agentów. Metoda `list` zwraca bieżący wykaz agentów, a metoda `runs` przebieg agenta
+ * To port wykazu agentów. Metoda `list` zwraca bieżący wykaz agentów, a metoda `runs` przebieg agenta
  * o wskazanym identyfikatorze albo wartość niezdefiniowaną dla agenta nieznanego.
  */
 interface AgentsPort {
@@ -165,7 +165,7 @@ function handleAgentsRequest(
   return { ok: true, response: { events } };
 }
 
-/** Lista podtypów żądań sterujących obsługiwanych przez moduł agentów. */
+/** To lista podtypów żądań sterujących obsługiwanych przez moduł agentów. */
 const AGENT_SUBTYPES: readonly string[] = ["agents_list", "agent_runs"];
 
 export { AGENT_SUBTYPES, agentRow, watchAgents, handleAgentsRequest };

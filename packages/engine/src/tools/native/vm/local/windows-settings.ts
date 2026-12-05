@@ -34,7 +34,7 @@ import { argumentsOf, settingsOf } from "./settings.ts";
 import type { LocalContext } from "./stack.ts";
 
 /**
- * Ustawienia stosu Windows puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_WINDOWS_<NAZWA>`. Stos
+ * To ustawienia stosu Windows puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_WINDOWS_<NAZWA>`. Stos
  * uruchamia maszynę na warstwie różnicowej nad wzorcem zainstalowanym przy pierwszym starcie; każde pole
  * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
  */
@@ -78,7 +78,7 @@ const WINDOWS = {
   CLIPBOARD_WAIT_S: 10,
 } as const;
 
-/** Komplet ustawień stosu Windows puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
+/** To komplet ustawień stosu Windows puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
 type WindowsSettings = Branch<typeof WINDOWS>;
 
 const TEMPLATE_DIRECTORY = "template";

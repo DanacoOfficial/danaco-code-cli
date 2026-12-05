@@ -13,7 +13,7 @@ import { AWAITING_PROMPT, SESSION_CRON, isSettled } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
 import { ARTIFACT_WATCH, NON_BLOCKING_KINDS } from "./worker-phase.ts";
 
-/** Przyczyna odmowy wycofania procesu roboczego. */
+/** To przyczyna odmowy wycofania procesu roboczego. */
 type RetireRefusal =
   | "in-progress"
   | "no-state"
@@ -29,10 +29,10 @@ type RetireRefusal =
   | "routine"
   | "grace";
 
-/** Przyczyna wycofania procesu roboczego. */
+/** To przyczyna wycofania procesu roboczego. */
 type RetireCause = "stale-spare" | "empty-idle" | "abandoned-stale" | "settled" | "idle-prompt";
 
-/** Rozstrzygnięcie wycofania: odmowa z przyczyną albo wycofanie z przyczyną, czasem bezczynności oraz opcjonalnym usunięciem katalogu zadania. */
+/** To rozstrzygnięcie wycofania: odmowa z przyczyną albo wycofanie z przyczyną, czasem bezczynności oraz opcjonalnym usunięciem katalogu zadania. */
 type RetireDecision =
   | { retired: false; reason: RetireRefusal }
   | { retired: true; cause: RetireCause; idleMs: number; deleteJobDirectory?: true };
@@ -41,7 +41,7 @@ function refuse(reason: RetireRefusal): RetireDecision {
   return { retired: false, reason };
 }
 
-/** Fakty oceny wycofania procesu: stan przejściowy, wynik, dołączeni, zarządzanie przez host, przypięcie oraz znaczniki czasu. */
+/** To fakty oceny wycofania procesu: stan przejściowy, wynik, dołączeni, zarządzanie przez host, przypięcie oraz znaczniki czasu. */
 interface RetireFacts {
   transitioning: boolean;
   hasOutcome: boolean;
@@ -53,7 +53,7 @@ interface RetireFacts {
   now: number;
 }
 
-/** Okna czasowe oceny wycofania: bezczynność, połączenie mostkowe, zajętość po przejęciu, okres łaski pustej sesji oraz martwa epoka. */
+/** To okna czasowe oceny wycofania: bezczynność, połączenie mostkowe, zajętość po przejęciu, okres łaski pustej sesji oraz martwa epoka. */
 interface RetireWindows {
   idleMs: number;
   bridgedMs: number;
@@ -106,7 +106,7 @@ function isParkedIdleFork(job: JobState, versionKnowsParking: boolean): boolean 
   );
 }
 
-/** Dane odczytane przy ocenie wycofania: stan zadania, źródło, czas utworzenia oraz znaczniki trybu i wersji. */
+/** To dane odczytane przy ocenie wycofania: stan zadania, źródło, czas utworzenia oraz znaczniki trybu i wersji. */
 interface RetireRead {
   job: JobState | null;
   source: string;
@@ -183,7 +183,7 @@ function isAbandonedStale(job: JobState, read: RetireRead, now: number, epochMs:
   );
 }
 
-/** Widok pracy w toku używany przy ocenie wycofania: liczba opróżnionych monitorów oraz rodzaje pracy. */
+/** To widok pracy w toku używany przy ocenie wycofania: liczba opróżnionych monitorów oraz rodzaje pracy. */
 interface InFlightView {
   drained: number;
   kinds: string[];

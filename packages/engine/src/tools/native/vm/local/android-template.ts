@@ -55,7 +55,7 @@ const IMAGES = ["userdata-qemu.img", "encryptionkey.img", "cache.img"] as const;
 const SKIPPED_IN_SESSION = new Set(["initrd", "multiinstance.lock", "hardware-qemu.ini.lock"]);
 const TEMPLATE_LEFTOVERS = new Set(["snapshots", "data", "tmpAdbCmds", "bootcompleted.ini", "read-snapshot.txt", "emu-launch-params.txt", "hardware-qemu.ini", ...SKIPPED_IN_SESSION]);
 const FILE_MODE = 0o640;
-/** Profile urządzenia dostępne w nazwach maszyn. */
+/** To profile urządzenia dostępne w nazwach maszyn. */
 const PROFILES = ["telefon", "tablet"] as const;
 type DeviceProfile = (typeof PROFILES)[number];
 
@@ -269,7 +269,7 @@ async function flattenImages(run: AndroidRun, fresh: string): Promise<void> {
   }
 }
 
-/** Fakty o zbudowanym wzorcu: wiersze opisu systemu, wersja emulatora oraz pakiet obrazu systemu. */
+/** To fakty o zbudowanym wzorcu: wiersze opisu systemu, wersja emulatora oraz pakiet obrazu systemu. */
 interface TemplateFacts {
   rows: string[];
   emulator: string;

@@ -12,7 +12,7 @@
 /** Rozpoznawane kanały budowania wersji. */
 const BUILD_CHANNELS: readonly string[] = ["dev", "engine", "aot"];
 
-/** Stempel budowania: kanał, data (osiem cyfr) i czas (sześć cyfr) po literze `t`. */
+/** To stempel budowania: kanał, data (osiem cyfr) i czas (sześć cyfr) po literze `t`. */
 const BUILD_STAMP = new RegExp(
   "-(?:" + BUILD_CHANNELS.join("|") + ")\\.(\\d{8})\\.t(\\d{6})(?:\\.|$)",
   "g",
@@ -64,7 +64,7 @@ function buildStampMs(version: string): number | null {
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
-/** Rozłożona wersja semantyczna: część główna oraz lista oznaczeń przedwydaniowych. */
+/** To rozłożona wersja semantyczna: część główna oraz lista oznaczeń przedwydaniowych. */
 interface Semver {
   core: [number, number, number];
   pre: string[];
@@ -105,8 +105,7 @@ function comparePre(left: string[], right: string[]): number {
  *
  * @param left Pierwsza wersja semantyczna.
  * @param right Druga wersja semantyczna.
- * @returns Wartość ujemna, zero albo dodatnia, gdy pierwsza wersja jest odpowiednio wcześniejsza,
- *   równa albo późniejsza niż druga.
+ * @returns Wartość ujemna, zero albo dodatnia, gdy pierwsza wersja jest odpowiednio wcześniejsza, równa albo późniejsza niż druga.
  */
 function compareSemver(left: Semver, right: Semver): number {
   for (let index = 0; index < 3; index++) {
@@ -152,7 +151,7 @@ function isNewerVersion(worker: string, daemon: string): boolean {
   return left !== null && right !== null && compareSemver(left, right) > 0;
 }
 
-/** Próg wersji: numer wydania oraz czas zatwierdzenia w milisekundach. */
+/** To próg wersji: numer wydania oraz czas zatwierdzenia w milisekundach. */
 interface VersionGate {
   release: string;
   commitMs: number;

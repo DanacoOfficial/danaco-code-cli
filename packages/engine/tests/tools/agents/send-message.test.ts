@@ -36,7 +36,7 @@ let sessionPath: string;
 beforeEach(() => { env = makeTestEnv(); sessionPath = join(env.root, "sess"); mkdirSync(sessionPath, { recursive: true }); });
 afterEach(() => env.cleanup());
 
-/** Kontekst narzędzia ze środowiskiem testu, dodatkami i decyzją bramki. */
+/** To kontekst narzędzia ze środowiskiem testu, dodatkami i decyzją bramki. */
 function ctx(extra: Record<string, string> = {}, decision?: PermissionDecision): ToolContext {
   return {
     config: resolveConfig({}),

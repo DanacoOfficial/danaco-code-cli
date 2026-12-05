@@ -44,7 +44,7 @@ import type {
 } from "../../agents/shared-types.ts";
 
 /**
- * Zdarzenie postępu workflow: rodzaj (faza albo wpis dziennika), komunikat oraz opcjonalny indeks.
+ * To zdarzenie postępu workflow: rodzaj (faza albo wpis dziennika), komunikat oraz opcjonalny indeks.
  */
 interface WorkflowProgress {
   kind: "phase" | "log";
@@ -53,7 +53,7 @@ interface WorkflowProgress {
 }
 
 /**
- * Zależności środowiska skryptu workflow: wykonawca agentów, bramka współbieżności, dziennik wyników,
+ * To zależności środowiska skryptu workflow: wykonawca agentów, bramka współbieżności, dziennik wyników,
  * śledzenie budżetu, sygnał przerwania, limit wznowień po przestoju, limity schematów oraz stan wznowienia.
  */
 interface ScriptRuntimeDeps {

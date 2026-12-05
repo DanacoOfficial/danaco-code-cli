@@ -39,7 +39,7 @@ interface TasksApi {
   get(taskId: string): TaskView | undefined | null | Promise<TaskView | undefined | null>;
 }
 
-/** Widok zadania udostępniany przez usługę listy zadań: identyfikator, temat, status i kryteria ukończenia. */
+/** To widok zadania udostępniany przez usługę listy zadań: identyfikator, temat, status i kryteria ukończenia. */
 interface TaskView {
   id: string;
   subject?: string;
@@ -111,7 +111,7 @@ async function revokeEvidence(input: Record<string, unknown>, context: ToolConte
   return { text: evidence.id + " ODWOŁANY „" + evidence.claim + "”: " + String(input["reason"]), data: { evidence_id: evidence.id, revoked: true } };
 }
 
-/** Definicja narzędzia `EvidenceRecord` z poleceniami zapisu dowodu, wykazu dowodów oraz odwołania dowodu. */
+/** To definicja narzędzia `EvidenceRecord` z poleceniami zapisu dowodu, wykazu dowodów oraz odwołania dowodu. */
 const evidenceRecord = defineCommandTool({
   name: "EvidenceRecord",
   title: "Zapis dowodu",
@@ -246,7 +246,7 @@ async function refresh(input: Record<string, unknown>, context: ToolContext): Pr
   return { text: lines.join("\n"), isError: unconfirmed > 0 || fresh.length < stale.length, data: { refreshed: fresh.map((item) => item.id), unconfirmed } };
 }
 
-/** Definicja narzędzia `EvidenceVerify` z poleceniami oceny aktualności dowodów i kryteriów ukończenia oraz odświeżenia dowodów. */
+/** To definicja narzędzia `EvidenceVerify` z poleceniami oceny aktualności dowodów i kryteriów ukończenia oraz odświeżenia dowodów. */
 const evidenceVerify = defineCommandTool({
   name: "EvidenceVerify",
   title: "Weryfikacja dowodów",

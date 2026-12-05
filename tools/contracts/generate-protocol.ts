@@ -12,10 +12,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-/** Ścieżka kontraktu względem korzenia repozytorium. */
+/** To ścieżka kontraktu względem korzenia repozytorium. */
 const SCHEMA_PATH = join("contracts", "schemas", "desktop-engine.schema.json");
 
-/** Ścieżka pliku wygenerowanego względem korzenia repozytorium. */
+/** To ścieżka pliku wygenerowanego względem korzenia repozytorium. */
 const OUTPUT_PATH = join("packages", "protocol", "src", "generated", "messages.ts");
 
 /** Fragment schematu: obsługiwany podzbiór JSON Schema (typ, stała, pola, elementy tablicy). */
@@ -30,7 +30,7 @@ interface SchemaNode {
   description?: string;
 }
 
-/** Wczytany kontrakt. */
+/** To wczytany kontrakt. */
 interface Contract {
   contract_version: string;
   engine_protocol_version: string;

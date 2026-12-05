@@ -48,7 +48,7 @@ function toolPaths(input: Record<string, unknown>, cwd: string): readonly string
   return [...found];
 }
 
-/** Katalogi pod `cwd` aż do katalogu pliku włącznie, od najwyższego. */
+/** To katalogi pod `cwd` aż do katalogu pliku włącznie, od najwyższego. */
 function nestedDirectories(target: string, cwd: string): readonly string[] {
   const dirs: string[] = [];
   for (let dir = dirname(target); dir !== cwd && dir !== dirname(dir) && isWithin(dir, cwd); dir = dirname(dir)) dirs.unshift(dir);

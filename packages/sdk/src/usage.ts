@@ -12,7 +12,7 @@
 import type { Usage } from "./types.ts";
 
 /**
- * Znormalizowane dane rozliczeniowe. Pola zawierają kolejno liczbę tokenów wejścia, wyjścia,
+ * To znormalizowane dane rozliczeniowe. Pola zawierają kolejno liczbę tokenów wejścia, wyjścia,
  * tokenów odczytanych z bufora, łączną liczbę tokenów zapisanych do bufora oraz jej rozbicie na
  * koszyk krótkiego i długiego czasu życia, a także liczbę żądań wyszukiwania sieciowego.
  */

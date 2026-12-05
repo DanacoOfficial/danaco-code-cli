@@ -16,14 +16,14 @@ import type { ToolClamp } from "../agents/shared-types.ts";
 /** Nazwa narzędzia powłoki rozpoznawana w regułach zawężenia poleceń; wielkość liter jest znacząca. */
 const BASH_TOOL = "Bash";
 
-/** Polityka narzędzi: dozwolone narzędzia, narzędzia zakazane oraz reguły dopuszczonych poleceń powłoki. */
+/** To polityka narzędzi: dozwolone narzędzia, narzędzia zakazane oraz reguły dopuszczonych poleceń powłoki. */
 interface ToolPolicy {
   tools?: string[];
   disallowedTools?: string[];
   bashCommandClamp?: string[];
 }
 
-/** Rozłożona reguła uprawnienia: nazwa narzędzia oraz opcjonalna treść reguły w nawiasie. */
+/** To rozłożona reguła uprawnienia: nazwa narzędzia oraz opcjonalna treść reguły w nawiasie. */
 interface PermissionRule {
   toolName: string;
   ruleContent: string | undefined;
@@ -61,8 +61,7 @@ function cleanList(value: unknown): Result<string[], DanacoError> {
  * Normalizuje listę narzędzi zakazanych; lista pusta daje wartość undefined, lista wadliwa daje błąd.
  *
  * @param value Wartość surowej listy narzędzi zakazanych albo undefined.
- * @returns Wynik pomyślny z listą zakazanych narzędzi bądź undefined albo błąd przy wadliwej postaci,
- * który prowadzi do odmowy utworzenia agenta.
+ * @returns Wynik pomyślny z listą zakazanych narzędzi bądź undefined albo błąd przy wadliwej postaci, który prowadzi do odmowy utworzenia agenta.
  */
 function normalizeDisallowedTools(value: unknown): Result<string[] | undefined, DanacoError> {
   if (value === undefined) return ok(undefined);

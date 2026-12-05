@@ -14,7 +14,7 @@ import { cronCreate } from "./create.ts";
 import { cronDelete } from "./delete.ts";
 import { cronList } from "./list.ts";
 
-/** Niemodyfikowalny wykaz definicji narzędzi harmonogramu udostępnianych przez program. */
+/** To niemodyfikowalny wykaz definicji narzędzi harmonogramu udostępnianych przez program. */
 const tools: readonly ToolDefinition[] = [cronCreate, cronList, cronDelete];
 
 export { tools, cronCreate, cronList, cronDelete };

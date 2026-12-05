@@ -49,7 +49,7 @@ import type { WindowsSettings } from "./windows-settings.ts";
 import { ensureWindowsTemplate, windowsTemplateState } from "./windows-template.ts";
 
 /**
- * Klient ekranu maszyny. Metody wykonują zrzut ekranu oraz odtwarzają serię akcji wejściowych; stos przyjmuje go
+ * To klient ekranu maszyny. Metody wykonują zrzut ekranu oraz odtwarzają serię akcji wejściowych; stos przyjmuje go
  * z zewnątrz, aby test mógł dostarczyć implementację zastępczą.
  */
 interface VncClient {
@@ -540,7 +540,7 @@ function createWindowsStack(vnc: VncClient = { screenshot: vncScreenshot, input:
   };
 }
 
-/** Definicja stosu uruchomieniowego puli Windows z domyślnym klientem ekranu. */
+/** To definicja stosu uruchomieniowego puli Windows z domyślnym klientem ekranu. */
 const WINDOWS_STACK = createWindowsStack();
 
 export { WINDOWS_STACK, createWindowsStack, checkDownloadPaths };

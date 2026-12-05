@@ -11,7 +11,7 @@
 
 import type { Git } from "./runner.ts";
 
-/** Odwołanie pomocnicze programu (punkt kontrolny albo pozycja kosza): nazwa bez przedrostka, pełny skrót, data i temat. */
+/** To odwołanie pomocnicze programu (punkt kontrolny albo pozycja kosza): nazwa bez przedrostka, pełny skrót, data i temat. */
 interface RefEntry {
   ref: string;
   name: string;
@@ -20,10 +20,10 @@ interface RefEntry {
   subject: string;
 }
 
-/** Szablon formatu `for-each-ref`: pełna nazwa odwołania, skrót obiektu, data utworzenia i temat, rozdzielone separatorem jednostki. */
+/** To szablon formatu `for-each-ref`: pełna nazwa odwołania, skrót obiektu, data utworzenia i temat, rozdzielone separatorem jednostki. */
 const REF_FORMAT = ["%(refname)", "%(objectname)", "%(creatordate:iso-strict)", "%(contents:subject)"].join("\x1f");
 
-/** Wykaz odwołań o wskazanym przedrostku. */
+/** To wykaz odwołań o wskazanym przedrostku. */
 async function listRefs(git: Git, root: string, prefix: string): Promise<RefEntry[]> {
   const output = await git.run(root, ["for-each-ref", "--format=" + REF_FORMAT, prefix]);
   return output.split("\n").filter((line) => line !== "").map((line) => {

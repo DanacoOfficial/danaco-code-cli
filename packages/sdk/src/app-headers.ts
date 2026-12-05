@@ -20,13 +20,13 @@ interface AppHeaderContext {
   toolNames?: readonly string[];
 }
 
-/** Największa liczba narzędzi ujmowanych w nagłówku aplikacji. */
+/** To największa liczba narzędzi ujmowanych w nagłówku aplikacji. */
 const TOOLS_MAX_ENTRIES = 64;
 
-/** Największy rozmiar w bajtach listy narzędzi w nagłówku aplikacji. */
+/** To największy rozmiar w bajtach listy narzędzi w nagłówku aplikacji. */
 const TOOLS_MAX_BYTES = 7168;
 
-/** Największy rozmiar w bajtach nazwy pojedynczego narzędzia w nagłówku aplikacji. */
+/** To największy rozmiar w bajtach nazwy pojedynczego narzędzia w nagłówku aplikacji. */
 const TOOL_NAME_MAX_BYTES = 256;
 
 /** Zastępuje znaki spoza zestawu ASCII sekwencjami zapisu szesnastkowego. */
@@ -48,7 +48,7 @@ function toolsHeaderValue(names: readonly string[]): string | undefined {
   return kept.length > 0 ? escapeNonAscii(JSON.stringify(kept)) : undefined;
 }
 
-/** Nagłówki aplikacji: rodzaj sesji zawsze, pozostałe tylko dla wartości niepustych. */
+/** To nagłówki aplikacji: rodzaj sesji zawsze, pozostałe tylko dla wartości niepustych. */
 function appHeaders(context: AppHeaderContext): Record<string, string> {
   const headers: Record<string, string> = { "x-danaco-app": context.background ? "cli-bg" : "cli" };
   if (context.remoteContainerId) headers["x-danaco-remote-container-id"] = context.remoteContainerId;

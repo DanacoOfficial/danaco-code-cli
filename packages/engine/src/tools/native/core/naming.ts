@@ -14,10 +14,10 @@ import type { JsonSchemaProperty, ToolDefinition } from "./contract.ts";
 const NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
 const MAX_LENGTH = 64;
 
-/** Zamknięty słownik rodzin pojęciowych; pierwszy człon nazwy narzędzia. */
+/** To zamknięty słownik rodzin pojęciowych; pierwszy człon nazwy narzędzia. */
 const FAMILIES: readonly string[] = ["Search", "Task", "Agent", "Vm", "Programs", "Cron", "Git", "Test", "Evidence", "Code", "Session", "Media"];
 
-/** Zamknięta lista nazw bez rodziny. */
+/** To zamknięta lista nazw bez rodziny. */
 const BARE: readonly string[] = [
   "Read",
   "Write",
@@ -40,13 +40,13 @@ const BARE: readonly string[] = [
   "SubverAssist",
 ];
 
-/** Zamknięta lista dozwolonych nazw programów dostarczających narzędzia. */
+/** To zamknięta lista dozwolonych nazw programów dostarczających narzędzia. */
 const PROGRAMS: readonly string[] = ["core", "safety", "files", "terminal", "web", "tasks", "session", "agents", "programs", "vm", "cron", "lsp", "git", "verify", "prompt-query", "sub-assist", "media", "remote"];
 
-/** Słowa niedopuszczalne w nazwach narzędzi. */
+/** To słowa niedopuszczalne w nazwach narzędzi. */
 const FORBIDDEN_WORDS: readonly string[] = ["Danaco", "Shell", "Job"];
 
-/** Wyjątki od snake_case w nazwach parametrów, zgodne z narzędziami wbudowanymi. */
+/** To wyjątki od snake_case w nazwach parametrów, zgodne z narzędziami wbudowanymi. */
 const PARAMETER_EXCEPTIONS: readonly string[] = [
   "taskId",
   "blockedBy",
@@ -71,9 +71,9 @@ const ANNOUNCED_PROGRAMS: readonly string[] = [];
 const PARAMETER_PATTERN = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 const FORBIDDEN_PARAMETER = /(?:^|_)(?:jobs?|shell)(?:_|$)/;
 const FORBIDDEN_TEXT = /(?<![A-Za-z])(?:shell|jobs?)(?![A-Za-z])/i;
-/** Słowo zakazane w opisach narzędzi, poleceń i parametrów. */
+/** To słowo zakazane w opisach narzędzi, poleceń i parametrów. */
 const FORBIDDEN_BRAND = /danaco/i;
-/** Zapisy dopuszczone w opisach: nazwy zmiennych środowiska `DANACO_*` oraz ścieżki plików. */
+/** To zapisy dopuszczone w opisach: nazwy zmiennych środowiska `DANACO_*` oraz ścieżki plików. */
 const BRAND_ALLOWED = /\$?\{?DANACO_[A-Z0-9_*]+\}?|(?:~|\.)?\/[\w.\/-]*danaco[\w.\/-]*/gi;
 const COMMAND_PATTERN = /^[a-z][a-z0-9_]*$/;
 
@@ -88,7 +88,7 @@ class NamingError extends Error {
   }
 }
 
-/** Rodzina nazwy albo pusty napis dla nazwy bez rodziny i nazwy spoza słownika. */
+/** To rodzina nazwy albo pusty napis dla nazwy bez rodziny i nazwy spoza słownika. */
 function family(name: string): string {
   const candidates = [...FAMILIES].sort((left, right) => right.length - left.length);
   for (const candidate of candidates) {
@@ -160,14 +160,14 @@ function commandProblems(tool: ToolDefinition): string[] {
   return found;
 }
 
-/** Naruszenia jednej definicji: nazwa, opis, parametry i polecenia. */
+/** To naruszenia jednej definicji: nazwa, opis, parametry i polecenia. */
 function toolProblems(tool: ToolDefinition): string[] {
   const found = [...nameProblems(tool.name), ...textProblems(tool.name, tool.description), ...commandProblems(tool)];
   for (const [name, property] of Object.entries(tool.inputSchema.properties)) found.push(...parameterProblems(tool.name, name, property));
   return found;
 }
 
-/** Naruszenia zbioru narzędzi wszystkich programów wraz z kolizjami nazw między programami. */
+/** To naruszenia zbioru narzędzi wszystkich programów wraz z kolizjami nazw między programami. */
 function checkNames(byProgram: Record<string, readonly ToolDefinition[]>): string[] {
   const holders = new Map<string, string[]>();
   const found: string[] = [];

@@ -19,7 +19,7 @@ import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 import type { TargetDescriptor } from "@danaco-code-cli/config/targets.ts";
 
 /**
- * Zależności fabryki transportu.
+ * To zależności fabryki transportu.
  *
  * Pole `host` wskazuje transport uruchamiający klienta SSH dla celu zdalnego; pominięcie powoduje
  * użycie transportu hosta lokalnego. Pole `sshProgram` zawiera nazwę programu klienta SSH; pominięcie

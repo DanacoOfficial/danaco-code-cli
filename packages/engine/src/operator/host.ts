@@ -35,7 +35,7 @@ import { attestOperatorChannel } from "./signals.ts";
 import type { OperatorChannel } from "./signals.ts";
 
 /**
- * Skutek polecenia wywołującego narzędzie Operatora.
+ * To skutek polecenia wywołującego narzędzie Operatora.
  */
 type OperatorToolEffect = Extract<CommandEffect, { kind: "operatorTool" }>;
 

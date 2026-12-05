@@ -16,7 +16,7 @@ import { ToolError } from "../../core/index.ts";
 import type { AssistantProfile } from "./profile.ts";
 
 const PROGRAM_DIRECTORY = join(import.meta.dir, "..");
-/** Ścieżka logiczna katalogu plików sterujących asystentami, odczytywanych loaderem zasobów. */
+/** To ścieżka logiczna katalogu plików sterujących asystentami, odczytywanych loaderem zasobów. */
 const RESOURCE_DIRECTORY = "tools/native/sub-assist";
 
 interface Instructions {
@@ -37,7 +37,7 @@ function readPart(directory: string | undefined, relative: string): string {
   return text.trim();
 }
 
-/** Prompt systemowy i skill asystenta czytane z plików profilu przy każdym żądaniu; bez katalogu z zasobów programu. */
+/** To prompt systemowy i skill asystenta czytane z plików profilu przy każdym żądaniu; bez katalogu z zasobów programu. */
 function loadInstructions(profile: AssistantProfile, directory?: string): Instructions {
   return { system: readPart(directory, profile.systemFile), skill: readPart(directory, profile.skillFile) };
 }

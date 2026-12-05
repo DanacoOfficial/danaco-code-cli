@@ -184,7 +184,7 @@ tokeny: wejście 300.0k, wyjście 110.0k, pamięć odczyt 1.0M, zapis 100.0k | o
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Parametr since nie jest czasem ISO 8601 ani liczbą minut z przyrostkiem m.` — poprawne postaci to `2026-11-19T10:00:00Z` i `30m`; słowa (`jutro`) i same liczby nie są przyjmowane.
-- `ERR invalid_argument: by: dozwolone: model, agent, tool, command` — nazwa wymiaru spoza listy; odrzucenie następuje w potwierdzeniu, bez zadania. Tak samo odrzucany jest parametr spoza polecenia (`nieznane pole`), np. `top` w `summary`.
+- `ERR invalid_argument: by: dozwolone: model, agent, tool, command` — nazwa wymiaru spoza listy; odrzucenie następuje w potwierdzeniu, bez zadania. Tak samo odrzucany jest parametr spoza polecenia (`nieznane pole`), na przykład `top` w `summary`.
 - Koszt narzędzia jest szacunkiem jednokrotnego wczytania wyniku do kontekstu, nie kwotą rozliczoną; wiersz zaczyna się od `narzędzia (szac., …)`.
 - Bez danych o zużyciu modeli pierwszy wiersz brzmi `koszt modeli: brak danych zużycia (…)`, a wynik zawiera wyłącznie szacunek narzędzi. Model bez ceny w cenniku nie jest wliczany i trafia do wiersza `uwagi`. Niska kwota nie oznacza wtedy niskiego wydatku.
 - `budget` nie przyjmuje `since`, `until`, `model`, `agent` ani `tool` (limity dotyczą całej sesji), a `timeline` nie przyjmuje `tool`; taki parametr odrzuca potwierdzenie błędem `ERR invalid_argument`.

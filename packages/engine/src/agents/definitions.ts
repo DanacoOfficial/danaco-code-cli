@@ -19,7 +19,7 @@ import type { SourceDir } from "./definition-loader.ts";
 import type { AgentSource, AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 import type { AgentDefinition, DefinitionRegistry, ObserverConfig, SpawnGate } from "./shared-types.ts";
 
-/** Grupa konfiguracji definicji agentów: katalogi definicji, pamięć, włączenie wbudowanych, obserwatorzy oraz postęp. */
+/** To grupa konfiguracji definicji agentów: katalogi definicji, pamięć, włączenie wbudowanych, obserwatorzy oraz postęp. */
 const AGENT_DEFINITIONS = defineGroup("AGENT", {
   DEFINITIONS_DIRS: { kind: "list", fallback: [".danaco/agents"] },
   MEMORY_DIR: { kind: "optional" },
@@ -31,7 +31,7 @@ const AGENT_DEFINITIONS = defineGroup("AGENT", {
   PROGRESS_HISTORY_MAX: { kind: "number", fallback: 50 },
 });
 
-/** Rozpoznana konfiguracja definicji agentów: katalogi, katalog pamięci, włączenie wbudowanych, obserwatorzy oraz postęp. */
+/** To rozpoznana konfiguracja definicji agentów: katalogi, katalog pamięci, włączenie wbudowanych, obserwatorzy oraz postęp. */
 interface AgentDefinitionsConfig {
   definitionDirs: string[];
   memoryDir: string | undefined;
@@ -74,7 +74,7 @@ type ResolveOutcome =
   | { kind: "not_found"; available: string[] }
   | { kind: "ambiguous"; matches: string[]; available: string[] };
 
-/** Rejestr definicji agentów rozszerzony o szczegółowe rozstrzyganie typu agenta. */
+/** To rejestr definicji agentów rozszerzony o szczegółowe rozstrzyganie typu agenta. */
 interface AgentRegistry extends DefinitionRegistry {
   resolveDetailed(agentType: string): ResolveOutcome;
 }
@@ -137,7 +137,7 @@ function buildRegistry(loaded: readonly AgentDefinition[], env?: EnvSource): Age
   return createDefinitionRegistry([...loaded, ...builtinDefinitions(config.builtinsEnabled)], config.builtinsEnabled);
 }
 
-/** Opcje budowy specyfikacji z definicji: tryb uruchomienia, tryb izolacji oraz identyfikator rodzica. */
+/** To opcje budowy specyfikacji z definicji: tryb uruchomienia, tryb izolacji oraz identyfikator rodzica. */
 interface SpecOptions {
   launchMode: LaunchMode;
   isolation: IsolationMode;

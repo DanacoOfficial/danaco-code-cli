@@ -13,7 +13,7 @@ import type { PermissionMode } from "./modes.ts";
 import type { PermissionRule, PermissionSuggestion, PermissionUpdate } from "./types.ts";
 
 /**
- * Zachowanie wynikające z rozstrzygnięcia bramki uprawnień. Wartość „allow” zezwala na wykonanie wywołania,
+ * To zachowanie wynikające z rozstrzygnięcia bramki uprawnień. Wartość „allow” zezwala na wykonanie wywołania,
  * „ask” kieruje prośbę do Operatora, „deny” odrzuca wywołanie, a „passthrough” przekazuje rozstrzygnięcie
  * do dalszego rozpatrzenia bez rozstrzygnięcia w bieżącej warstwie.
  */
@@ -23,7 +23,7 @@ type PermissionBehavior = "allow" | "ask" | "deny" | "passthrough";
 type PermissionReasonType = "mode" | "rule" | "hook" | "safetyCheck" | "scope" | "policy" | "mcp" | "default";
 
 /**
- * Powód rozstrzygnięcia bramki uprawnień. Pole `type` wskazuje rodzaj źródła rozstrzygnięcia, pole `detail` niesie
+ * To powód rozstrzygnięcia bramki uprawnień. Pole `type` wskazuje rodzaj źródła rozstrzygnięcia, pole `detail` niesie
  * opcjonalny opis tekstowy, pole `mode` uzupełnia tryb uprawnień dla rozstrzygnięć wynikających z trybu,
  * a pole `rule` wskazuje dopasowaną regułę dla rozstrzygnięć wynikających z reguły.
  */
@@ -49,7 +49,7 @@ interface PermissionDecision {
 }
 
 /**
- * Zestaw opcji konstruktora rozstrzygnięcia o zachowaniu „ask”, odwzorowujący pola rozstrzygnięcia niosące
+ * To zestaw opcji konstruktora rozstrzygnięcia o zachowaniu „ask”, odwzorowujący pola rozstrzygnięcia niosące
  * propozycje, znaczniki sterujące oraz wskazanie ścieżki zablokowanej i przekazania do rodzica.
  */
 interface AskOptions {

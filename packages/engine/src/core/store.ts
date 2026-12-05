@@ -14,7 +14,7 @@ import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent } from "./event.ts";
 
 /**
- * Zdarzenie magazynu stanu w postaci przed opakowaniem w kopertę. Pole `type` zawiera nazwę typu
+ * To zdarzenie magazynu stanu w postaci przed opakowaniem w kopertę. Pole `type` zawiera nazwę typu
  * zdarzenia, a pole `payload` jego ładunek o parametryzowanym typie.
  */
 interface StoreEvent<P = unknown> {
@@ -23,7 +23,7 @@ interface StoreEvent<P = unknown> {
 }
 
 /**
- * Komenda kierowana do magazynu stanu. Pole `type` zawiera nazwę typu komendy, pole `payload`
+ * To komenda kierowana do magazynu stanu. Pole `type` zawiera nazwę typu komendy, pole `payload`
  * jej ładunek, a pole `actor` określa podmiot wydający komendę.
  */
 interface StoreCommand<P = unknown> {
@@ -33,7 +33,7 @@ interface StoreCommand<P = unknown> {
 }
 
 /**
- * Raport weryfikacji niezmienników magazynu. Pole `ok` jest prawdziwe, gdy nie wykryto naruszeń,
+ * To raport weryfikacji niezmienników magazynu. Pole `ok` jest prawdziwe, gdy nie wykryto naruszeń,
  * a pole `violations` zawiera opisy wykrytych naruszeń.
  */
 interface InvariantReport {
@@ -48,7 +48,7 @@ interface InvariantReport {
 type HealthLevel = "ok" | "degraded" | "failing";
 
 /**
- * Raport stanu zdrowia magazynu. Pole `level` zawiera poziom stanu, a pole `details` opisy
+ * To raport stanu zdrowia magazynu. Pole `level` zawiera poziom stanu, a pole `details` opisy
  * uzasadniające ten poziom.
  */
 interface HealthReport {
@@ -57,7 +57,7 @@ interface HealthReport {
 }
 
 /**
- * Model widoku prezentujący stan magazynu. Pole `kind` zawiera rodzaj widoku, pole `title` jego
+ * To model widoku prezentujący stan magazynu. Pole `kind` zawiera rodzaj widoku, pole `title` jego
  * tytuł, a pole `updatedSeq` numer sekwencji ostatniego zdarzenia uwzględnionego w widoku.
  */
 interface ViewModel {
@@ -67,7 +67,7 @@ interface ViewModel {
 }
 
 /**
- * Obraz treściowy stanu magazynu przeznaczony do utrwalenia. Pole `schemaVersion` zawiera wersję
+ * To obraz treściowy stanu magazynu przeznaczony do utrwalenia. Pole `schemaVersion` zawiera wersję
  * schematu danych, a pole `data` serializowalny obraz stanu.
  */
 interface ContentBlob {
@@ -76,7 +76,7 @@ interface ContentBlob {
 }
 
 /**
- * Dane wejściowe przekazywane do procedury derywacji magazynu pochodnego. Pole `states` zawiera
+ * To dane wejściowe przekazywane do procedury derywacji magazynu pochodnego. Pole `states` zawiera
  * aktualne stany wszystkich magazynów indeksowane ich identyfikatorami, a pole `event` zdarzenie,
  * które wyzwoliło derywację.
  */
@@ -86,7 +86,7 @@ interface DerivedInputs {
 }
 
 /**
- * Kontrakt magazynu stanu sesji oparty na wzorcu zdarzeń i komend.
+ * To kontrakt magazynu stanu sesji oparty na wzorcu zdarzeń i komend.
  *
  * Pola `id`, `schemaVersion` oraz `dependsOn` opisują identyfikator magazynu, wersję schematu
  * oraz listę magazynów, od których magazyn zależy. Metoda `init` tworzy stan początkowy; metoda

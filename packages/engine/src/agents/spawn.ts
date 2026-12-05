@@ -13,18 +13,18 @@ import { DanacoError } from "@danaco-code-cli/shared/index.ts";
 import type { AgentSpec } from "./types.ts";
 
 /**
- * Wynik pojedynczego hooka uruchomienia: odmowa z powodem, przepisanie części pól specyfikacji
+ * To wynik pojedynczego hooka uruchomienia: odmowa z powodem, przepisanie części pól specyfikacji
  * albo przepuszczenie uruchomienia bez zmian.
  */
 type SpawnHookResult = { deny: string } | { rewrite: Partial<AgentSpec> } | { pass: true };
 
-/** Hook uruchomienia subagenta oceniający specyfikację i zwracający wynik cząstkowy. */
+/** To hook uruchomienia subagenta oceniający specyfikację i zwracający wynik cząstkowy. */
 interface SpawnHook {
   apply(spec: AgentSpec): SpawnHookResult;
 }
 
 /**
- * Ostateczny wynik łańcucha hooków: uruchomienie z ewentualnie przepisaną specyfikacją i listą
+ * To ostateczny wynik łańcucha hooków: uruchomienie z ewentualnie przepisaną specyfikacją i listą
  * zmienionych pól albo odmowa z powodem.
  */
 type SpawnDecision =

@@ -20,7 +20,7 @@ import type { FilesSettings } from "./settings.ts";
 import { readState } from "./state.ts";
 import type { CachedFile } from "./state.ts";
 
-/** Plik tekstowy gotowy do wyboru zakresu: ścieżka rozwiązana, metadane i wiersze bez znaków końca. */
+/** To plik tekstowy gotowy do wyboru zakresu: ścieżka rozwiązana, metadane i wiersze bez znaków końca. */
 interface LoadedFile extends CachedFile {
   path: string;
   fromCache: boolean;
@@ -34,7 +34,7 @@ interface FileMeta {
   isFile(): boolean;
 }
 
-/** Zlokalizowany plik gotowy do odczytu: rozwiązana ścieżka bezwzględna oraz metadane systemu plików. */
+/** To zlokalizowany plik gotowy do odczytu: rozwiązana ścieżka bezwzględna oraz metadane systemu plików. */
 interface Located {
   path: string;
   stats: FileMeta;

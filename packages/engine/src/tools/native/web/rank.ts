@@ -19,7 +19,7 @@ const FENCE_LINE = /^\s*(```|~~~)/;
 const TERM_SATURATION = 1.2;
 const LENGTH_WEIGHT = 0.75;
 
-/** Najmniejsza długość wspólnego początku i największa długość końcówki odmian tego samego wyrazu. */
+/** To najmniejsza długość wspólnego początku i największa długość końcówki odmian tego samego wyrazu. */
 const SHARED_MIN = 4;
 const ENDING_MAX = 4;
 /** Przy dłuższym wspólnym początku dopuszczalna jest dłuższa końcówka (install i installation). */
@@ -124,7 +124,7 @@ function footnoteLinks(text: string): string {
   return urls.length === 0 ? body : body + "\n\n" + urls.map((url, index) => "[" + (index + 1) + "] " + url).join("\n");
 }
 
-/** Bloki dokumentu markdown: nagłówki `#` poza blokami kodu i akapity rozdzielone pustym wierszem. */
+/** To bloki dokumentu markdown: nagłówki `#` poza blokami kodu i akapity rozdzielone pustym wierszem. */
 function markdownBlocks(text: string): Block[] {
   const blocks: Block[] = [];
   let buffer: string[] = [];
@@ -146,7 +146,7 @@ function markdownBlocks(text: string): Block[] {
   return blocks;
 }
 
-/** Nagłówki z liczbą znaków sekcji: treść do następnego nagłówka tego samego albo wyższego poziomu. */
+/** To nagłówki z liczbą znaków sekcji: treść do następnego nagłówka tego samego albo wyższego poziomu. */
 function sectionSizes(blocks: Block[]): Array<[Block, number]> {
   const sizes: Array<[Block, number]> = [];
   blocks.forEach((block, index) => {

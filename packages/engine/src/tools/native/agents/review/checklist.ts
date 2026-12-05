@@ -11,19 +11,19 @@
 
 import type { JsonSchemaObject } from "../../core/index.ts";
 
-/** Punkty listy kontrolnej przeglądu oceniane niezależnie przez recenzentów panelu. */
+/** To punkty listy kontrolnej przeglądu oceniane niezależnie przez recenzentów panelu. */
 const ITEMS = ["correctness", "security", "coverage", "naming", "documentation"] as const;
-/** Pojedynczy punkt listy kontrolnej przeglądu. */
+/** To pojedynczy punkt listy kontrolnej przeglądu. */
 type ChecklistItem = (typeof ITEMS)[number];
 
-/** Wagi ustaleń przeglądu uszeregowane od najcięższej do informacyjnej. */
+/** To wagi ustaleń przeglądu uszeregowane od najcięższej do informacyjnej. */
 const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
-/** Pojedyncza waga ustalenia przeglądu. */
+/** To pojedyncza waga ustalenia przeglądu. */
 type Severity = (typeof SEVERITIES)[number];
 
-/** Wagi punktów listy kontrolnej przeglądu używane przy wyznaczaniu oceny. */
+/** To wagi punktów listy kontrolnej przeglądu używane przy wyznaczaniu oceny. */
 const ITEM_WEIGHTS: Readonly<Record<ChecklistItem, number>> = { correctness: 3, security: 3, coverage: 2, naming: 1, documentation: 1 };
-/** Polskie etykiety wag ustaleń przeglądu. */
+/** To polskie etykiety wag ustaleń przeglądu. */
 const SEVERITY_LABELS: Readonly<Record<Severity, string>> = { critical: "krytyczna", high: "wysoka", medium: "średnia", low: "niska", info: "informacja" };
 
 const ITEM_SCOPE: Readonly<Record<ChecklistItem, string>> = {
@@ -39,7 +39,7 @@ const ITEM_SCOPE: Readonly<Record<ChecklistItem, string>> = {
     "DOKUMENTACJA: zgodność dokumentów, opisów parametrów i komentarzy ze zmienionym kodem, brak opisu nowego zachowania, nieaktualne przykłady, odwołania do usuniętych elementów.",
 };
 
-/** Schemat wyniku wymagany od każdego recenzenta panelu. */
+/** To schemat wyniku wymagany od każdego recenzenta panelu. */
 const FINDINGS_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
@@ -69,7 +69,7 @@ const FINDINGS_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Dane zadania recenzenta: punkt listy kontrolnej, katalog, ścieżka materiału i pozostałe dane. */
+/** To dane zadania recenzenta: punkt listy kontrolnej, katalog, ścieżka materiału i pozostałe dane. */
 interface TaskInput {
   item: ChecklistItem;
   directory: string;

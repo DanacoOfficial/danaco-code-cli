@@ -47,7 +47,7 @@ function plainText(node: HtmlNode): string {
   return parts.join("").replace(WS, " ").trim();
 }
 
-/** Tekst komórki: najwyżej `cellMax` znaków (dalej `…`), `|` jako `\|`. */
+/** To tekst komórki: najwyżej `cellMax` znaków (dalej `…`), `|` jako `\|`. */
 function cellMarkdown(cell: HtmlNode, limits: TableLimits): string {
   let text = plainText(cell);
   if (text.length > limits.cellMax) text = text.slice(0, limits.cellMax) + "…";
@@ -62,7 +62,7 @@ function colspan(cell: HtmlNode, limits: TableLimits): number {
 /**
  * Tabela HTML jako tabela markdown: nagłówek z `thead` albo pierwszego wiersza złożonego z `th`,
  * inaczej `col. 1 | col. 2 | …`; komórka z colspan jest powtarzana, tabele zagnieżdżone
- * spłaszczone do tekstu komórki, krótkie wiersze dopełniane. Pusty napis dla tabeli bez wierszy.
+ * spłaszczone do tekstu komórki, krótkie wiersze dopełniane. Dla tabeli bez wierszy wynikiem jest pusty napis.
  */
 function tableMarkdown(table: HtmlNode, limits: TableLimits): string {
   const rows: Array<[boolean, boolean, string[]]> = [];
@@ -83,7 +83,7 @@ function tableMarkdown(table: HtmlNode, limits: TableLimits): string {
 }
 
 /**
- * Tabele poddrzewa w kolejności dokumentu (bez zagnieżdżonych) z tekstem ostatniego nagłówka
+ * To tabele poddrzewa w kolejności dokumentu (bez zagnieżdżonych) z tekstem ostatniego nagłówka
  * przed każdą.
  */
 function tablesWithHeadings(root: HtmlNode, limits: TableLimits): Array<[HtmlNode, string]> {

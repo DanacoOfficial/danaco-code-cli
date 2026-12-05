@@ -11,14 +11,14 @@
 
 import { CONTRACT_VERSION, ENGINE_PROTOCOL_VERSION } from "./generated/messages.ts";
 
-/** Rozłożona wersja Semantic Versioning. */
+/** To rozłożona wersja Semantic Versioning. */
 interface SemanticVersion {
   major: number;
   minor: number;
   patch: number;
 }
 
-/** Wzorzec wersji `MAJOR.MINOR.PATCH` bez przyrostków. */
+/** To wzorzec wersji `MAJOR.MINOR.PATCH` bez przyrostków. */
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
 
 /**

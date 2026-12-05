@@ -24,7 +24,7 @@ import type { NativeSessions } from "./session.ts";
 
 const NATIVE_PLUGINS_DIRECTORY = BUILTIN_PLUGINS_DIRECTORY;
 
-/** Narzędzia natywne pominięte w rejestrze: nazwa i powód. */
+/** To narzędzia natywne pominięte w rejestrze: nazwa i powód. */
 const NATIVE_WITHHELD: Readonly<Record<string, string>> = {};
 
 /** Okna Operatora bez znacznika `operator` w `tool.json`: każde polecenie wymaga roli Operatora. */

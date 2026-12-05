@@ -19,12 +19,12 @@ interface ModeChoice {
   mode: GuardMode | null;
   autonomy: GuardAutonomy | null;
   changed_at: number | null;
-  /** Sposób uruchamiania ocen modelu i odstęp oceny okresowej w minutach. */
+  /** To sposób uruchamiania ocen modelu i odstęp oceny okresowej w minutach. */
   trigger?: GuardTrigger | null;
   every_min?: number | null;
 }
 
-/** Sposób uruchamiania ocen: forma profilu albo okresowo z harmonogramu. */
+/** To sposób uruchamiania ocen: forma profilu albo okresowo z harmonogramu. */
 type GuardTrigger = GuardDriver | "periodic";
 
 type ModeSource = "session" | "variable" | "profile";
@@ -68,12 +68,12 @@ const EVERY_MIN_DEFAULT = 10;
 const EVERY_MIN_MAX = 1440;
 const TRIGGER_LABELS: Record<GuardTrigger, string> = { parallel: "równolegle z turą", turn_end: "po zakończonej turze", periodic: "okresowo" };
 
-/** Sposoby dostępne dla profilu: forma domyślna i okresowy. */
+/** To sposoby dostępne dla profilu: forma domyślna i okresowy. */
 function triggersOf(profile: AssistantProfile): readonly GuardTrigger[] {
   return [guardOf(profile).driver, PERIODIC];
 }
 
-/** Nazwy zmiennych sposobu uruchamiania, na przykład `DANACO_CODE_CLI_TOOLS_SUB_ASSIST_SUBCOR_TRIGGER`. */
+/** To nazwy zmiennych sposobu uruchamiania, na przykład `DANACO_CODE_CLI_TOOLS_SUB_ASSIST_SUBCOR_TRIGGER`. */
 function triggerVariables(profile: AssistantProfile): { trigger: string; every_min: string } {
   const stem = PREFIX + profile.id.toUpperCase() + "_";
   return { trigger: stem + "TRIGGER", every_min: stem + "EVERY_MIN" };
@@ -84,7 +84,7 @@ function minutes(raw: unknown): number | null {
   return Number.isInteger(value) && value >= 1 && value <= EVERY_MIN_MAX ? value : null;
 }
 
-/** Sposób obowiązujący: wybór Operatora w sesji, potem zmienna środowiska, potem forma profilu. */
+/** To sposób obowiązujący: wybór Operatora w sesji, potem zmienna środowiska, potem forma profilu. */
 function effectiveTrigger(profile: AssistantProfile, env: EnvSource, choice: ModeChoice): EffectiveTrigger {
   const names = triggerVariables(profile);
   const picked = choice.trigger ?? null;
@@ -102,7 +102,7 @@ function triggerText(trigger: EffectiveTrigger): string {
   return "oceny: " + TRIGGER_LABELS[trigger.trigger] + (trigger.trigger === PERIODIC ? " co " + trigger.every_min + " min" : "");
 }
 
-/** Nazwy zmiennych trybu asystenta, na przykład `DANACO_CODE_CLI_TOOLS_SUB_ASSIST_SUBCOR_MODE`. */
+/** To nazwy zmiennych trybu asystenta, na przykład `DANACO_CODE_CLI_TOOLS_SUB_ASSIST_SUBCOR_MODE`. */
 function modeVariables(profile: AssistantProfile): { mode: string; autonomy: string } {
   const stem = PREFIX + profile.id.toUpperCase() + "_";
   return { mode: stem + "MODE", autonomy: stem + "AUTONOMY" };
@@ -113,7 +113,7 @@ function chosen<T extends string>(raw: string | undefined, allowed: readonly T[]
   return allowed.includes(value as T) ? (value as T) : null;
 }
 
-/** Tryb obowiązujący: wybór Operatora w sesji, potem zmienna środowiska, potem wartość domyślna profilu. */
+/** To tryb obowiązujący: wybór Operatora w sesji, potem zmienna środowiska, potem wartość domyślna profilu. */
 function effectiveModes(profile: AssistantProfile, env: EnvSource, choice: ModeChoice): EffectiveModes {
   const guard = guardOf(profile);
   const names = modeVariables(profile);

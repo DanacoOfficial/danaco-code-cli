@@ -13,7 +13,7 @@ import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 
 /**
- * Definicja grupy zmiennych konfiguracyjnych DANACO_SERVICE wraz z wartościami domyślnymi progów
+ * To definicja grupy zmiennych konfiguracyjnych DANACO_SERVICE wraz z wartościami domyślnymi progów
  * trybu usługi. Wartość zero pola `KEEP_ALIVE_MS` wyłącza wysyłanie komunikatów podtrzymania
  * połączenia.
  */
@@ -35,15 +35,14 @@ const SERVICE = defineGroup("SERVICE", {
 /**
  * Odczytuje wartości grupy DANACO_SERVICE ze wskazanego źródła środowiska.
  *
- * @param env Opcjonalne źródło zmiennych środowiskowych; przy pominięciu stosowane jest źródło
- *   domyślne modułu konfiguracji.
+ * @param env Opcjonalne źródło zmiennych środowiskowych; przy pominięciu stosowane jest źródło domyślne modułu konfiguracji.
  * @returns Zestaw wartości progów trybu usługi po zastosowaniu wartości domyślnych.
  */
 function readServiceConfig(env?: EnvSource) {
   return readGroup(SERVICE, env);
 }
 
-/** Wartości grupy trybu usługi. */
+/** To wartości grupy trybu usługi. */
 type ServiceConfig = ReturnType<typeof readServiceConfig>;
 
 export { SERVICE, readServiceConfig };

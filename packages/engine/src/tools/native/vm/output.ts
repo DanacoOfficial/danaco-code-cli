@@ -15,7 +15,7 @@ import type { ToolResult } from "../core/index.ts";
 import { mergedOutput } from "./backend.ts";
 import type { VmResult } from "./backend.ts";
 
-/** Wartość JSON: null, wartość logiczna, liczba, tekst, lista wartości JSON albo obiekt o wartościach JSON. */
+/** To wartość JSON: null, wartość logiczna, liczba, tekst, lista wartości JSON albo obiekt o wartościach JSON. */
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 function isEmpty(value: Json | undefined): boolean {
@@ -34,7 +34,7 @@ function isRecord(value: unknown): value is Record<string, Json> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Wartość w jednym wierszu: obiekt jako `{a=1, b=2}`, lista przez przecinki. */
+/** To wartość w jednym wierszu: obiekt jako `{a=1, b=2}`, lista przez przecinki. */
 function inline(value: Json): string {
   if (Array.isArray(value)) return value.map(inline).join(", ");
   if (isRecord(value)) {
@@ -49,7 +49,7 @@ function listLines(key: string, items: Json[]): string[] {
   return [key + " (" + items.length + "):", ...items.map((item) => "- " + inline(item).replace(/^\{|\}$/g, ""))];
 }
 
-/** Zwięzły zapis odpowiedzi JSON: wiersz na pole, pola puste pominięte, bez wcięć i cudzysłowów. */
+/** To zwięzły zapis odpowiedzi JSON: wiersz na pole, pola puste pominięte, bez wcięć i cudzysłowów. */
 function compact(value: Json): string {
   if (Array.isArray(value)) return value.length === 0 ? "" : listLines("pozycje", value).join("\n");
   if (!isRecord(value)) return String(value ?? "");
@@ -73,19 +73,19 @@ function parseJson(text: string): Json | undefined {
   }
 }
 
-/** Wiersz stanu jak w narzędziach terminala: `OK 0 1.2s`, `EXIT 3 0.4s` albo `TIMEOUT 124 60s`. */
+/** To wiersz stanu jak w narzędziach terminala: `OK 0 1.2s`, `EXIT 3 0.4s` albo `TIMEOUT 124 60s`. */
 function statusLine(result: VmResult): string {
   const label = result.timedOut ? "TIMEOUT" : result.code === 0 ? "OK" : "EXIT";
   return label + " " + result.code + " " + formatDuration(result.durationMs);
 }
 
-/** Wynik błędu operacji: wiersz stanu i oczyszczone wyjście. */
+/** To wynik błędu operacji: wiersz stanu i oczyszczone wyjście. */
 function failure(result: VmResult): ToolResult {
   const body = mergedOutput(result);
   return { text: statusLine(result) + (body === "" ? "" : "\n" + body), isError: true, keep: "tail", exitCode: result.code, data: { exit_code: result.code } };
 }
 
-/** Wynik operacji: błąd jako wiersz stanu z wyjściem, powodzenie jako zwięzły zapis odpowiedzi. */
+/** To wynik operacji: błąd jako wiersz stanu z wyjściem, powodzenie jako zwięzły zapis odpowiedzi. */
 function operationOutcome(result: VmResult, fallback = "OK"): ToolResult {
   if (result.code !== 0) return failure(result);
   const json = parseJson(result.stdout);

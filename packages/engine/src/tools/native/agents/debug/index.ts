@@ -12,7 +12,7 @@
 import type { ToolDefinition } from "../../core/index.ts";
 import { agentDebug } from "./debug.ts";
 
-/** Kolekcja definicji narzędzi składowej debugowania udostępniana warstwie rejestrującej narzędzia natywne. */
+/** To kolekcja definicji narzędzi składowej debugowania udostępniana warstwie rejestrującej narzędzia natywne. */
 const tools: readonly ToolDefinition[] = [agentDebug];
 
 export { tools, agentDebug };

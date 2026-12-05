@@ -15,10 +15,10 @@ const FENCE = /```(?:json)?[ \t]*\n([\s\S]*?)```/g;
 const PLACE = /^([^:\s][^:]*):(\d+)(?:-(\d+))?$/;
 const TEXT_LIMIT = 2000;
 
-/** Schemat ustaleń przekazywany agentowi. */
+/** To schemat ustaleń przekazywany agentowi. */
 const FINDINGS_FORMAT = '```json\n{"findings":[{"place":"ścieżka/pliku:wiersz","description":"opis","evidence":"dowód z kodu","edit":"op-N albo null"}]}\n```';
 
-/** Zebrane ustalenia odpowiedzi agenta: znacznik obecności bloku ustaleń, ustalenia przyjęte oraz pozostałe dane. */
+/** To zebrane ustalenia odpowiedzi agenta: znacznik obecności bloku ustaleń, ustalenia przyjęte oraz pozostałe dane. */
 interface Collected {
   /** Czy odpowiedź zawierała blok ustaleń (także z pustą listą). */
   present: boolean;
@@ -26,7 +26,7 @@ interface Collected {
   rejected: string[];
 }
 
-/** Kontrole ustaleń względem rejestru przebiegu: liczba wierszy pliku oraz obecność edycji o wskazanej operacji. */
+/** To kontrole ustaleń względem rejestru przebiegu: liczba wierszy pliku oraz obecność edycji o wskazanej operacji. */
 interface Checks {
   /** Liczba wierszy pliku albo `null`, gdy plik nie jest znany rejestrowi. */
   linesOf(path: string): number | null;

@@ -112,7 +112,7 @@ Wartość niepoprawna jest zastępowana wartością domyślną.
 ## 5. Maskowanie danych wrażliwych
 
 Gdy `DANACO_CODE_CLI_TELEMETRY_MASK_SECRETS` ma wartość `true`, atrybuty o nazwach wskazujących wartość
-sekretną (m.in. zawierające `password`, `secret`, `apikey`, `api_key` lub kończące się na `token`)
+sekretną (między innymi zawierające `password`, `secret`, `apikey`, `api_key` lub kończące się na `token`)
 są zastępowane znacznikiem maski, a w wartościach tekstowych maskowane są rozpoznawane wzorce
 danych wrażliwych, takie jak nagłówki okaziciela, klucze o znanych przedrostkach i tokeny JWT.
 

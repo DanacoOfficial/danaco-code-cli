@@ -23,7 +23,7 @@ import type { Attempt, ConversationControl, RetiredPoint } from "./conversation.
 type Input = Record<string, unknown>;
 type RewindKind = "retry" | "change";
 
-/** Cel cofnięcia: tura, ostatnia tura rozmowy i punkt sprzed tury. */
+/** To cel cofnięcia: tura, ostatnia tura rozmowy i punkt sprzed tury. */
 interface Target {
   turn: number;
   last: number;
@@ -38,7 +38,7 @@ interface Outline {
   work: WorkRecord[];
 }
 
-/** Dane cofnięcia przekazywane do wykonania: rodzaj, tura i pozostałe dane. */
+/** To dane cofnięcia przekazywane do wykonania: rodzaj, tura i pozostałe dane. */
 interface RewindPayload {
   kind: RewindKind | "adopt";
   turn: number;
@@ -51,7 +51,7 @@ interface RewindPayload {
   external: number;
 }
 
-/** Nazwa narzędzia cofania rozmowy. */
+/** To nazwa narzędzia cofania rozmowy. */
 const TOOL = "SessionRewind";
 const RETIRED_SUFFIX = " (cofnięta)";
 const HINT_PREFIX = "Wskazówka Operatora do ponownego wykonania: ";
@@ -75,7 +75,7 @@ function lastTurn(store: CheckpointStore, conversation: ConversationControl | nu
   return turns.length > 0 ? Math.max(...turns.map((turn) => turn.number)) : currentTurn(store) - 1;
 }
 
-/** Punkt sprzed tury: stan początkowy dla tury pierwszej, dalej punkt automatyczny tury poprzedniej. */
+/** To punkt sprzed tury: stan początkowy dla tury pierwszej, dalej punkt automatyczny tury poprzedniej. */
 function basePoint(store: CheckpointStore, turn: number): Point {
   if (turn === 1) return store.base();
   const point = store.points().reverse().find((item) => item.kind === "auto" && item.turn === turn - 1);
@@ -92,7 +92,7 @@ function targetOf(store: CheckpointStore, conversation: ConversationControl | nu
   return { turn: chosen, last, base: basePoint(store, chosen), message: found?.message ?? "", startedAt: found?.startedAt ?? null };
 }
 
-/** Zadania w tle zlecone od początku cofanej tury; bez znanego początku wszystkie niezakończone. */
+/** To zadania w tle zlecone od początku cofanej tury; bez znanego początku wszystkie niezakończone. */
 function pendingWork(context: ToolContext, since: number | null): WorkRecord[] {
   return context.work.list().filter((record) => !isFinished(record) && record.id !== context.call.id && record.control !== true && (since === null || record.acceptedAt >= since));
 }

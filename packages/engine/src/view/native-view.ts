@@ -13,7 +13,7 @@ import { diff, keyValue, progress, table, viewModel } from "./builders.ts";
 import type { DiffHunk, DiffNode, KeyValueEntry, PanelNode, Severity, TableCell, ViewAction, ViewModel, ViewNode } from "./view-model.ts";
 import type { AssistantEvent, DefinitionEvent, DeliveryEvent, EscalationEvent, NoticeEvent, OperatorEvent, Receipt, ResultEvent, StatusEvent, TimerEvent } from "../tools/native/core/index.ts";
 
-/** Nazwa źródła widoków narzędzi natywnych. */
+/** To nazwa źródła widoków narzędzi natywnych. */
 const NATIVE_VIEW_SOURCE = "native";
 
 const WORK_TOOL = "Work";
@@ -45,7 +45,7 @@ type NativeViewKind =
   | "escalation"
   | "definition";
 
-/** Model widoku narzędzia natywnego: rodzaj widoku oraz złożony model nadrzędny. */
+/** To model widoku narzędzia natywnego: rodzaj widoku oraz złożony model nadrzędny. */
 interface NativeView {
   kind: NativeViewKind;
   view: ViewModel;
@@ -178,7 +178,7 @@ function isAlarm(data: Data): boolean {
   return data["status"] === "blocked" || data["blocked"] === true;
 }
 
-/** Identyfikator planu pierwszego kroku: pole `plan_id` albo `plan` wyniku. */
+/** To identyfikator planu pierwszego kroku: pole `plan_id` albo `plan` wyniku. */
 function planIdOf(data: Data): string | null {
   const direct = data["plan_id"];
   if (typeof direct === "string" && direct !== "") return direct;
@@ -264,7 +264,7 @@ function unifiedDiff(text: string): DiffNode[] {
   return files.filter((file) => file.hunks.length > 0).map((file) => diff(file.hunks, file.path));
 }
 
-/** Próbka różnicy narzędzi zapisu: wiersze `-12 treść` i `+12 treść`. */
+/** To próbka różnicy narzędzi zapisu: wiersze `-12 treść` i `+12 treść`. */
 function numberedDiff(text: string): DiffNode[] {
   const lines = text.split("\n").filter((line) => NUMBERED_LINE.test(line));
   if (lines.length === 0) return [];
@@ -312,7 +312,7 @@ function statusRank(item: Data): number {
   return rank < 0 ? TASK_STATUS_ORDER.length : rank;
 }
 
-/** Tablica zadań: liczniki statusów i wiersze uporządkowane od zadań w toku do zamkniętych. */
+/** To tablica zadań: liczniki statusów i wiersze uporządkowane od zadań w toku do zamkniętych. */
 function taskNodes(items: Data[]): ViewNode[] {
   const counts = new Map<string, number>();
   for (const item of items) counts.set(String(item["status"]), (counts.get(String(item["status"])) ?? 0) + 1);
@@ -375,7 +375,7 @@ function dataShape(event: ResultEvent, data: Data): ResultShape | null {
   return null;
 }
 
-/** Wynik zadania: rodzaj z pola `data` (alarm, wycofanie, plan, tablica zadań, maszyna), w drugiej kolejności różnice z treści. */
+/** To wynik zadania: rodzaj z pola `data` (alarm, wycofanie, plan, tablica zadań, maszyna), w drugiej kolejności różnice z treści. */
 function resultView(event: ResultEvent): NativeView {
   const data = record(event.data);
   const shape = data === null ? null : dataShape(event, data);

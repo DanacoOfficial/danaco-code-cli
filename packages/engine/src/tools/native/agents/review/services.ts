@@ -14,7 +14,7 @@ import type { JsonSchemaObject, ToolContext } from "../../core/index.ts";
 /** Nazwa interfejsu programu `agents` w `context.service`; podłącza go integrator. */
 const AGENTS_SERVICE = "agents";
 
-/** Wpis agenta w zakresie potrzebnym panelowi przeglądu: numer, aktywność, katalog, worktree, gałąź i zakres zapisu. */
+/** To wpis agenta w zakresie potrzebnym panelowi przeglądu: numer, aktywność, katalog, worktree, gałąź i zakres zapisu. */
 interface AgentRecord {
   number: number;
   active: boolean;
@@ -24,7 +24,7 @@ interface AgentRecord {
   writeScope: readonly string[];
 }
 
-/** Żądanie uruchomienia recenzenta panelu: zadanie, przedmiot, katalog, wymagany schemat wyniku i parametry wykonania. */
+/** To żądanie uruchomienia recenzenta panelu: zadanie, przedmiot, katalog, wymagany schemat wyniku i parametry wykonania. */
 interface PanelRequest {
   task: string;
   description: string;
@@ -39,7 +39,7 @@ interface PanelRequest {
   onProgress?: (note: string) => void;
 }
 
-/** Wynik pracy recenzenta panelu: numer agenta, stan końcowy, tekst wyniku, wartość strukturalna i koszt. */
+/** To wynik pracy recenzenta panelu: numer agenta, stan końcowy, tekst wyniku, wartość strukturalna i koszt. */
 interface PanelOutcome {
   number: number;
   state: "done" | "error" | "stopped";
@@ -48,7 +48,7 @@ interface PanelOutcome {
   costUsd: number;
 }
 
-/** Wąski interfejs programu `agents`: stan agenta oraz przebieg agenta tylko do odczytu do końca tury. */
+/** To wąski interfejs programu `agents`: stan agenta oraz przebieg agenta tylko do odczytu do końca tury. */
 interface AgentsService {
   describe(number: number): AgentRecord | undefined;
   run(request: PanelRequest): Promise<PanelOutcome>;

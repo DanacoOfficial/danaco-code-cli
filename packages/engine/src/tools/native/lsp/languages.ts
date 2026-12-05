@@ -15,7 +15,7 @@ import type { EnvSource } from "../core/index.ts";
 import type { LspSettings } from "./settings.ts";
 
 /**
- * Opis jednego obsługiwanego języka. Pole `extensions` zawiera rozszerzenia plików przypisane do
+ * To opis jednego obsługiwanego języka. Pole `extensions` zawiera rozszerzenia plików przypisane do
  * języka, a pole `servers` listę kandydatów poleceń serwera języka w kolejności preferencji.
  */
 interface LanguageEntry {
@@ -24,7 +24,7 @@ interface LanguageEntry {
   servers: readonly (readonly string[])[];
 }
 
-/** Wykaz obsługiwanych języków z rozszerzeniami plików i kandydatami poleceń serwera języka. */
+/** To wykaz obsługiwanych języków z rozszerzeniami plików i kandydatami poleceń serwera języka. */
 const LANGUAGES: Readonly<Record<string, LanguageEntry>> = {
   python: { extensions: [".py", ".pyi"], servers: [["pyright-langserver", "--stdio"], ["pylsp"], ["jedi-language-server"]] },
   typescript: { extensions: [".ts", ".tsx", ".mts", ".cts"], servers: [["typescript-language-server", "--stdio"]] },
@@ -40,7 +40,7 @@ const LANGUAGES: Readonly<Record<string, LanguageEntry>> = {
   swift: { extensions: [".swift"], servers: [] },
 };
 
-/** Nazwy obsługiwanych języków. */
+/** To nazwy obsługiwanych języków. */
 const LANGUAGE_NAMES: readonly string[] = Object.keys(LANGUAGES);
 
 const LANGUAGE_IDS: Readonly<Record<string, string>> = { ".tsx": "typescriptreact", ".jsx": "javascriptreact", ".h": "c", ".hh": "cpp", ".hxx": "cpp" };
@@ -104,7 +104,7 @@ function serverAllowed(settings: LspSettings, language: string, program: string)
   return allowed === null || allowed.has(language) || allowed.has(program);
 }
 
-/** Pierwszy dozwolony i dostępny serwer języka jako polecenie z argumentami albo `null`. */
+/** To pierwszy dozwolony i dostępny serwer języka jako polecenie z argumentami albo `null`. */
 function findServer(language: string, settings: LspSettings, which: Which): string[] | null {
   const entry = LANGUAGES[language];
   if (entry === undefined) return null;
@@ -158,7 +158,7 @@ function isDirectory(path: string): boolean {
   }
 }
 
-/** Korzeń projektu: najbliższy katalog nadrzędny ze znacznikiem projektu, a bez znacznika katalog pliku. */
+/** To korzeń projektu: najbliższy katalog nadrzędny ze znacznikiem projektu, a bez znacznika katalog pliku. */
 function projectRoot(target: string): string {
   const start = isDirectory(target) ? target : dirname(target);
   let current = start;

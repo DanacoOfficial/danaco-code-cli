@@ -13,26 +13,26 @@ import { bareText, embeddedCommands, parseCommandLine } from "./cmdline.ts";
 import type { CommandDialect, CommandLine, CommandUnit, Word, WordPart } from "./cmdline.ts";
 import { codeLaunches } from "./embedded.ts";
 
-/** Wywołanie programu ustalone statycznie: po zdjęciu cytowania, słów poprzedzających i zagnieżdżeń. */
+/** To wywołanie programu ustalone statycznie: po zdjęciu cytowania, słów poprzedzających i zagnieżdżeń. */
 interface Invocation {
-  /** Nazwa programu bez katalogu; w PowerShell małymi literami po rozwinięciu aliasu; pusta dla wyrażenia albo samego przypisania. */
+  /** To nazwa programu bez katalogu; w PowerShell małymi literami po rozwinięciu aliasu; pusta dla wyrażenia albo samego przypisania. */
   program: string;
   args: Word[];
   unit: CommandUnit;
   unitIndex: number;
   line: CommandLine;
   dialect: CommandDialect;
-  /** Programy poprzedzające i zagnieżdżające, od zewnętrznego. */
+  /** To programy poprzedzające i zagnieżdżające, od zewnętrznego. */
   via: string[];
-  /** Wejście z potoku, przekierowania albo parametru wejścia. */
+  /** To wejście z potoku, przekierowania albo parametru wejścia. */
   fed: boolean;
-  /** Wejście z potoku albo przekierowania zapisanego w poleceniu (bez wejścia przekazanego przez narzędzie). */
+  /** To wejście z potoku albo przekierowania zapisanego w poleceniu (bez wejścia przekazanego przez narzędzie). */
   stream: boolean;
-  /** Argumenty dostarczane przez program nadrzędny (`xargs`, `find -exec`). */
+  /** To argumenty dostarczane przez program nadrzędny (`xargs`, `find -exec`). */
   supplied: boolean;
-  /** Kod wbudowany interpretera (`-c`, `-e`, dokument wbudowany). */
+  /** To kod wbudowany interpretera (`-c`, `-e`, dokument wbudowany). */
   code: string | null;
-  /** Treść wejścia odziedziczona po poleceniu nadrzędnym (dokument wbudowany przy `ssh host bash <<EOF`). */
+  /** To treść wejścia odziedziczona po poleceniu nadrzędnym (dokument wbudowany przy `ssh host bash <<EOF`). */
   input: string | null;
   fragment: string;
 }
@@ -43,7 +43,7 @@ interface Unresolved {
   fragment: string;
 }
 
-/** Wynik analizy polecenia: dialekt, ustalone wywołania programów, miejsca nieustalone oraz rozbiory wszystkich poziomów zagnieżdżenia. */
+/** To wynik analizy polecenia: dialekt, ustalone wywołania programów, miejsca nieustalone oraz rozbiory wszystkich poziomów zagnieżdżenia. */
 interface CommandAnalysis {
   dialect: CommandDialect;
   invocations: Invocation[];
@@ -52,15 +52,15 @@ interface CommandAnalysis {
   lines: CommandLine[];
 }
 
-/** Opcje analizy polecenia: znane wartości zmiennych środowiskowych oraz treść wejścia standardowego przekazana poleceniu. */
+/** To opcje analizy polecenia: znane wartości zmiennych środowiskowych oraz treść wejścia standardowego przekazana poleceniu. */
 interface AnalysisOptions {
-  /** Znane wartości zmiennych środowiska używane do rozwinięcia nazwy programu i celów. */
+  /** To znane wartości zmiennych środowiska używane do rozwinięcia nazwy programu i celów. */
   env?: Readonly<Record<string, string | undefined>>;
   /** Treść wejścia standardowego przekazana poleceniu przez narzędzie; `true`, gdy treść jest nieznana. */
   stdin?: string | boolean;
 }
 
-/** Wejście odziedziczone przez polecenie zagnieżdżone po poleceniu nadrzędnym. */
+/** To wejście odziedziczone przez polecenie zagnieżdżone po poleceniu nadrzędnym. */
 interface Inherited {
   fed: boolean;
   stream: boolean;
@@ -112,7 +112,7 @@ const PART_REASON: Readonly<Record<Exclude<WordPart["kind"], "literal">, string>
 type Expander = (invocation: Invocation, resolver: Resolver) => void;
 
 interface WrapperSpec {
-  /** Opcje przyjmujące wartość w następnym słowie. */
+  /** To opcje przyjmujące wartość w następnym słowie. */
   valued?: RegExp;
   /** Liczba argumentów pozycyjnych przed nazwą programu. */
   positional?: number;
@@ -122,13 +122,13 @@ interface WrapperSpec {
   inert?: RegExp;
   /** Czy argumenty programu pochodzą z wejścia. */
   supplied?: boolean;
-  /** Słowo kończące polecenie zagnieżdżone. */
+  /** To słowo kończące polecenie zagnieżdżone. */
   terminator?: RegExp;
 }
 
 const ASSIGNMENT_WORD = /^[A-Za-z_]\w*=/;
 
-/** Indeks nazwy programu po opcjach, przypisaniach i argumentach pozycyjnych programu poprzedzającego. */
+/** To indeks nazwy programu po opcjach, przypisaniach i argumentach pozycyjnych programu poprzedzającego. */
 function commandIndex(args: readonly Word[], spec: WrapperSpec): number {
   let positional = spec.positional ?? 0;
   let index = 0;
@@ -158,7 +158,7 @@ function optionValue(args: readonly Word[], option: RegExp): Word | undefined {
   return attached === undefined ? args[index + 1] : makeWord(attached);
 }
 
-/** Argumenty pozycyjne: słowa bez myślnika na początku, z pominięciem wartości opcji. */
+/** To argumenty pozycyjne: słowa bez myślnika na początku, z pominięciem wartości opcji. */
 function operands(args: readonly Word[], valued?: RegExp): Word[] {
   const found: Word[] = [];
   let open = true;
@@ -197,7 +197,7 @@ class Resolver {
   readonly lines: CommandLine[] = [];
   readonly options: AnalysisOptions;
   readonly #variables = new Map<string, string | null>();
-  /** Nazwy plików zapisywanych przez polecenie (przekierowanie, `tee`, `dd of=`). */
+  /** To nazwy plików zapisywanych przez polecenie (przekierowanie, `tee`, `dd of=`). */
   readonly #written = new Set<string>();
   /** Treści podstawień polecenia już rozebranych; każda jest oceniana raz. */
   readonly #parsed = new Set<string>();
@@ -337,7 +337,7 @@ class Resolver {
     return "nazwa programu nieustalona statycznie (" + kind + ")";
   }
 
-  /** Polecenie zagnieżdżone podane słowami programu nadrzędnego. */
+  /** To polecenie zagnieżdżone podane słowami programu nadrzędnego. */
   nested(parent: Invocation, words: readonly Word[], supplied = false): void {
     if (words.length === 0) {
       if (parent.supplied) this.unknown(parent, "nazwa programu dostarczana strumieniem wejścia (" + parent.program + " bez polecenia)");
@@ -346,7 +346,7 @@ class Resolver {
     this.launch({ ...parent, program: "", args: [], via: [...parent.via, parent.program], supplied: supplied || parent.supplied, code: null }, words);
   }
 
-  /** Polecenie zagnieżdżone podane tekstem (`-c`, `eval`, `ssh`). */
+  /** To polecenie zagnieżdżone podane tekstem (`-c`, `eval`, `ssh`). */
   inner(parent: Invocation, text: string, dialect: CommandDialect): void {
     this.script(text, dialect, [...parent.via, parent.program], parent.fragment, { fed: parent.fed, stream: parent.stream, input: documentBody(parent, this) });
   }
@@ -376,7 +376,7 @@ class Resolver {
 
 const PYTHON_NAME = /^(?:python|pypy)[0-9.]*$/;
 
-/** Nazwa programu w postaci wspólnej: bez numeru wersji interpretera, w PowerShell małymi literami po rozwinięciu aliasu. */
+/** To nazwa programu w postaci wspólnej: bez numeru wersji interpretera, w PowerShell małymi literami po rozwinięciu aliasu. */
 function canonicalName(program: string, dialect: CommandDialect): string {
   if (PYTHON_NAME.test(program)) return "python";
   if (dialect !== "powershell") return program;
@@ -396,7 +396,7 @@ function wrapper(spec: WrapperSpec = {}): Expander {
   };
 }
 
-/** Program wykonujący resztę argumentów jako tekst polecenia. */
+/** To program wykonujący resztę argumentów jako tekst polecenia. */
 function joined(spec: WrapperSpec, dialect: CommandDialect | null = null): Expander {
   return (invocation, resolver) => {
     const words = invocation.args.slice(commandIndex(invocation.args, spec));
@@ -420,7 +420,7 @@ function streamFed(invocation: Invocation, operand: Word | undefined): boolean {
 
 const SHELL_VALUED = /^(?:-o|-O|\+o|\+O|--rcfile|--init-file)$/;
 
-/** Powłoka: kod z opcji `-c`, z dokumentu wbudowanego albo z wejścia. */
+/** To powłoka: kod z opcji `-c`, z dokumentu wbudowanego albo z wejścia. */
 const shellExpander: Expander = (invocation, resolver) => {
   const code = optionValue(invocation.args, /^-[a-zA-Z]*c$/);
   if (code !== undefined) return resolver.inner(invocation, code.text, "bash");
@@ -523,7 +523,7 @@ const trapExpander: Expander = (invocation, resolver) => {
   if (action !== undefined && action.text !== "" && invocation.args.length > 1) resolver.inner(invocation, action.text, "bash");
 };
 
-/** `export`, `declare`, `local`, `readonly`: przypisania widoczne dla kolejnych poleceń. */
+/** To `export`, `declare`, `local`, `readonly`: przypisania widoczne dla kolejnych poleceń. */
 const declareExpander: Expander = (invocation, resolver) => {
   for (const word of invocation.args) {
     const match = /^([A-Za-z_]\w*)=/.exec(word.raw);
@@ -557,7 +557,7 @@ const findExpander: Expander = (invocation, resolver) => {
 const XARGS_SPEC: WrapperSpec = { valued: /^(?:-[EILnPsda]|--(?:max-args|max-procs|max-lines|max-chars|delimiter|arg-file|eof|process-slot-var))$/, supplied: true };
 const PARALLEL_SPEC: WrapperSpec = { valued: /^(?:-[jSaNnL]|--jobs|--sshlogin|--arg-file|--colsep)$/, supplied: true, terminator: /^:{3,4}\+?$/ };
 
-/** Napis zastępowany wierszem wejścia: `-I R`, `-IR`, `-i`, `--replace[=R]`. */
+/** To napis zastępowany wierszem wejścia: `-I R`, `-IR`, `-i`, `--replace[=R]`. */
 function replaceMark(args: readonly Word[]): string | null {
   for (let index = 0; index < args.length; index += 1) {
     const text = args[index]?.text ?? "";
@@ -720,7 +720,7 @@ const containerExpander: Expander = (invocation, resolver) => {
 
 const SSH_VALUED = /^-[bcDEeFIiJLlmOopQRSWw]$/;
 const bare = wrapper();
-/** Menedżer pakietów wykonujący polecenie powłoki z opcji (`npx -c 'polecenie'`, `npm exec -c`). */
+/** To menedżer pakietów wykonujący polecenie powłoki z opcji (`npx -c 'polecenie'`, `npm exec -c`). */
 const callExpander: Expander = (invocation, resolver) => {
   const call = optionValue(invocation.args, /^(?:-c|--call)$/);
   if (call !== undefined) resolver.inner(invocation, call.text, "bash");
@@ -792,7 +792,7 @@ const EXPANDERS = new Map<string, Expander>(Object.entries({
   awk: awkCode, gawk: awkCode, mawk: awkCode, nawk: awkCode,
 }));
 
-/** Rozbiór polecenia z rozwiązaniem nazw programów na wszystkich poziomach zagnieżdżenia. */
+/** To rozbiór polecenia z rozwiązaniem nazw programów na wszystkich poziomach zagnieżdżenia. */
 function analyzeCommand(command: string, dialect: CommandDialect = "bash", options: AnalysisOptions = {}): CommandAnalysis {
   const resolver = new Resolver(options);
   resolver.script(command, dialect, [], command.trim());

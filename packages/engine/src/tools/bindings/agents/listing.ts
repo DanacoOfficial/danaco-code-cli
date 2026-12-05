@@ -77,7 +77,7 @@ function isChildCall(tool: string, input: Record<string, unknown>): boolean {
   return childNumber(tool, input) !== undefined;
 }
 
-/** Bez oczekiwania; `undefined` dla agentów natywnych. */
+/** To bez oczekiwania; `undefined` dla agentów natywnych. */
 function childResult(tool: string, input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> | undefined {
   const number = childNumber(tool, input);
   if (number === undefined) return undefined;

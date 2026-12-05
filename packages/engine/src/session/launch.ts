@@ -30,11 +30,11 @@ const PRINT_RESUME_USAGE =
 
 type SessionTarget = Extract<SessionLaunch, { kind: "resume" }>["target"];
 
-/** Kontekst rozstrzygania opcji sesji: tryb pracy, katalog roboczy, położenie sesji i identyfikator procesu. */
+/** To kontekst rozstrzygania opcji sesji: tryb pracy, katalog roboczy, położenie sesji i identyfikator procesu. */
 interface LaunchContext {
   /** Sesja interaktywna w terminalu; tryb wydruku i usługi mają wartość `false`. */
   terminal: boolean;
-  /** Tryb wydruku: flaga `-p`, treść w argumentach albo wejście niebędące terminalem. */
+  /** To tryb wydruku: flaga `-p`, treść w argumentach albo wejście niebędące terminalem. */
   print: boolean;
   cwd: string;
   place: SessionPlace;
@@ -42,7 +42,7 @@ interface LaunchContext {
 }
 
 /**
- * Plan otwarcia sesji wyznaczony z opcji wiersza poleceń. Wariant otwarcia niesie gotowy sposób
+ * To plan otwarcia sesji wyznaczony z opcji wiersza poleceń. Wariant otwarcia niesie gotowy sposób
  * otwarcia sesji, wariant wyboru udostępnia wykaz sesji w terminalu wraz z funkcją otwarcia wybranej
  * sesji, a wariant odmowy niesie komunikat kończący uruchomienie kodem wyjścia równym jeden.
  */

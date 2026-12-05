@@ -12,12 +12,12 @@
 import { parseWorkPanelAction } from "../../view/work-panel.ts";
 import type { Command, CommandResult } from "../types.ts";
 
-/** Dopuszczalne poziomy wysiłku rozumowania przyjmowane przez polecenie wyboru poziomu. */
+/** To dopuszczalne poziomy wysiłku rozumowania przyjmowane przez polecenie wyboru poziomu. */
 const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
-/** Dopuszczalne motywy okna przyjmowane przez polecenie zmiany motywu. */
+/** To dopuszczalne motywy okna przyjmowane przez polecenie zmiany motywu. */
 const THEMES = ["dark", "light"];
 
-/** Polecenie przypominające bieżącą sesję: identyfikator, model, liczbę tur oraz koszt. */
+/** To polecenie przypominające bieżącą sesję: identyfikator, model, liczbę tur oraz koszt. */
 const recap: Command = {
   name: "recap",
   aliases: [],
@@ -129,7 +129,7 @@ const exportCommand: Command = {
   },
 };
 
-/** Polecenie kopiujące ostatnią odpowiedź modelu. */
+/** To polecenie kopiujące ostatnią odpowiedź modelu. */
 const copy: Command = {
   name: "copy",
   aliases: [],
@@ -179,8 +179,7 @@ const init: Command = {
  * czynność panelu zadań i zleca ją hostowi przez efekt.
  *
  * @param args Argument polecenia wskazujący czynność panelu zadań albo pusty argument.
- * @returns Wynik polecenia z efektem otwarcia widoku albo czynności panelu zadań, a przy błędnym
- *   rozkładzie komunikat o błędzie.
+ * @returns Wynik polecenia z efektem otwarcia widoku albo czynności panelu zadań, a przy błędnym rozkładzie komunikat o błędzie.
  */
 function runTasks(args: string): CommandResult {
   if (args.trim() === "") return { text: "Otwieranie widoku zadań.", effect: { kind: "openView", view: "tasks" } };
@@ -189,7 +188,7 @@ function runTasks(args: string): CommandResult {
   return { text: "", effect: { kind: "workPanel", action: parsed.action } };
 }
 
-/** Polecenie przedstawiające panel zadań w tle oraz sterujące nimi: zatrzymaniem zadania, limitami
+/** To polecenie przedstawiające panel zadań w tle oraz sterujące nimi: zatrzymaniem zadania, limitami
  * równoległości i priorytetami. */
 const tasks: Command = {
   name: "tasks",
@@ -200,7 +199,7 @@ const tasks: Command = {
   run: (args) => runTasks(args),
 };
 
-/** Polecenie otwierające widok agentów działających w tle. */
+/** To polecenie otwierające widok agentów działających w tle. */
 const agents: Command = {
   name: "agents",
   aliases: ["list-agents"],
@@ -213,8 +212,7 @@ const agents: Command = {
 /**
  * Zwraca zestaw wbudowanych poleceń uzupełniających.
  *
- * @returns Lista definicji poleceń uzupełniających obejmujących ustawienia sesji, katalogi robocze,
- *   zapis i kopiowanie rozmowy, polecenie init oraz widoki zadań i agentów.
+ * @returns Lista definicji poleceń uzupełniających obejmujących ustawienia sesji, katalogi robocze, zapis i kopiowanie rozmowy, polecenie init oraz widoki zadań i agentów.
  */
 function extraCommands(): Command[] {
   return [recap, effort, autocompact, theme, rename, addDir, cd, exportCommand, copy, init, tasks, agents];

@@ -36,7 +36,7 @@ import type {
 } from "./view-model.ts";
 
 /**
- * Kształt błędu interfejsu programistycznego usługi przekazywanego z sektora SDK. Pola
+ * To kształt błędu interfejsu programistycznego usługi przekazywanego z sektora SDK. Pola
  * `requestId` oraz `type` przyjmują wartość null, gdy usługa ich nie podała, a pole
  * `retryable` jest opcjonalne i oznacza, że żądanie można bezpiecznie ponowić.
  */

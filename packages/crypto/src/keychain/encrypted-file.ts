@@ -15,20 +15,20 @@ import { dirname } from "node:path";
 import { CryptoError } from "../errors.ts";
 import type { Keychain } from "./types.ts";
 
-/** Prawa dostępu pliku sekretów i pliku klucza, ograniczone do konta właściwego dla pliku. */
+/** To prawa dostępu pliku sekretów i pliku klucza, ograniczone do konta właściwego dla pliku. */
 const FILE_MODE = 0o600;
-/** Prawa dostępu katalogu nadrzędnego pliku sekretów. */
+/** To prawa dostępu katalogu nadrzędnego pliku sekretów. */
 const DIR_MODE = 0o700;
-/** Długość klucza szyfru AES-256 w bajtach. */
+/** To długość klucza szyfru AES-256 w bajtach. */
 const KEY_BYTES = 32;
-/** Długość wektora inicjującego trybu GCM w bajtach. */
+/** To długość wektora inicjującego trybu GCM w bajtach. */
 const IV_BYTES = 12;
 /** Długość soli derywacji klucza z hasła w bajtach. */
 const SALT_BYTES = 16;
-/** Wersja formatu pliku zaszyfrowanego. */
+/** To wersja formatu pliku zaszyfrowanego. */
 const FORMAT_VERSION = 1;
 
-/** Odwzorowanie nazw kont na wartości sekretów przechowywane w zaszyfrowanym pliku. */
+/** To odwzorowanie nazw kont na wartości sekretów przechowywane w zaszyfrowanym pliku. */
 type SecretMap = Record<string, string>;
 
 /**
@@ -40,7 +40,7 @@ interface EncryptedFileOptions {
   keyPath?: string;
 }
 
-/** Układ pliku zaszyfrowanego: wersja formatu, źródło klucza, sól, wektor, znacznik i szyfrogram. */
+/** To układ pliku zaszyfrowanego: wersja formatu, źródło klucza, sól, wektor, znacznik i szyfrogram. */
 interface Envelope {
   version: number;
   cipher: "aes-256-gcm";
@@ -72,12 +72,12 @@ function isEnvelope(value: unknown): value is Envelope {
 }
 
 /**
- * Backend składu poświadczeń przechowujący sekrety w pliku zaszyfrowanym AES-256-GCM.
+ * To backend składu poświadczeń przechowujący sekrety w pliku zaszyfrowanym AES-256-GCM.
  * Brak pliku oznacza pusty zbiór sekretów, natomiast plik, którego nie da się odszyfrować,
  * jest zgłaszany błędem, aby kolejny zapis nie zniszczył istniejących danych.
  */
 class EncryptedFileKeychain implements Keychain {
-  /** Nazwa backendu realizującego kontrakt składu poświadczeń. */
+  /** To nazwa backendu realizującego kontrakt składu poświadczeń. */
   readonly backend = "encrypted-file";
   /** Ścieżka pliku, w którym przechowywane są zaszyfrowane sekrety. */
   readonly path: string;
@@ -88,8 +88,7 @@ class EncryptedFileKeychain implements Keychain {
    * Tworzy backend zaszyfrowanego pliku dla wskazanej ścieżki.
    *
    * @param path Ścieżka pliku przechowującego zaszyfrowane sekrety.
-   * @param options Opcje klucza: hasło albo ścieżka pliku klucza; domyślnie plik klucza
-   *   obok pliku sekretów, z rozszerzeniem „.key”.
+   * @param options Opcje klucza: hasło albo ścieżka pliku klucza; domyślnie plik klucza obok pliku sekretów, z rozszerzeniem „.key”.
    */
   constructor(path: string, options: EncryptedFileOptions = {}) {
     this.path = path;
@@ -237,8 +236,7 @@ class EncryptedFileKeychain implements Keychain {
    * Usuwa sekret powiązany z kontem.
    *
    * @param account Nazwa konta, którego sekret jest usuwany.
-   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy sekret istniał i został
-   *   usunięty; fałsz, gdy konto nie miało zapisanego sekretu.
+   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy sekret istniał i został usunięty; fałsz, gdy konto nie miało zapisanego sekretu.
    * @throws CryptoError, gdy plik sekretów nie daje się odszyfrować.
    */
   async delete(account: string): Promise<boolean> {

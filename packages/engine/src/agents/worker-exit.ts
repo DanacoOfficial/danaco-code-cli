@@ -21,7 +21,7 @@ const CAUSE_SIGN_IN_UNAVAILABLE = "sign_in_unavailable";
 /** Przyczyna zakończenia: nie udało się ustawić katalogu roboczego. */
 const CAUSE_SETCWD = "setcwd";
 
-/** Przedrostek przyczyny zakończenia procesu zapasowego po jego przejęciu. */
+/** To przedrostek przyczyny zakończenia procesu zapasowego po jego przejęciu. */
 const CAUSE_SPARE_POSTCLAIM = "spare_postclaim:";
 
 const OWN_CRASH_PREFIXES: readonly string[] = ["uncaught:", "unhandled:"];
@@ -104,7 +104,7 @@ function describeExit(code: number | null, signal: string | undefined): string {
   return signal ? signal + " (" + code + ")" : "exit " + code;
 }
 
-/** Progi oceny zakończenia procesu: okno szybkiej awarii, limit serii, próg stabilności oraz limity tekstu. */
+/** To progi oceny zakończenia procesu: okno szybkiej awarii, limit serii, próg stabilności oraz limity tekstu. */
 interface ExitThresholds {
   fastCrashMs: number;
   fastCrashLimit: number;
@@ -114,7 +114,7 @@ interface ExitThresholds {
   causeDetailChars: number;
 }
 
-/** Fakty opisujące zakończenie procesu roboczego wykorzystywane przy wyborze reakcji. */
+/** To fakty opisujące zakończenie procesu roboczego wykorzystywane przy wyborze reakcji. */
 interface ExitFacts {
   code: number | null;
   signal: string | undefined;
@@ -139,7 +139,7 @@ interface ExitFacts {
   lowMemory: boolean;
 }
 
-/** Rozliczenie zakończenia procesu: szybka awaria, seria, przyczyna, stabilność oraz rodzaj zatrzymania. */
+/** To rozliczenie zakończenia procesu: szybka awaria, seria, przyczyna, stabilność oraz rodzaj zatrzymania. */
 interface ExitAccounting {
   fast: boolean;
   fastCrashStreak: number;
@@ -180,7 +180,7 @@ function accountExit(facts: ExitFacts, thresholds: ExitThresholds): ExitAccounti
   };
 }
 
-/** Teksty opisujące zakończenie procesu: ogon błędu, nota uruchomienia, nota przyczyny oraz przyrostek szczegółu. */
+/** To teksty opisujące zakończenie procesu: ogon błędu, nota uruchomienia, nota przyczyny oraz przyrostek szczegółu. */
 interface ExitTexts {
   tail: string | undefined;
   launcherNote: string | undefined;
@@ -219,20 +219,20 @@ function exitTexts(facts: ExitFacts, cause: string | undefined, max: ExitThresho
   return { tail, launcherNote, causeNote, suffix };
 }
 
-/** Łatka stanu zadania po zakończeniu procesu: opcjonalny stan oraz opcjonalny szczegół. */
+/** To łatka stanu zadania po zakończeniu procesu: opcjonalny stan oraz opcjonalny szczegół. */
 interface ExitPatch {
   state?: string;
   detail?: string;
 }
 
-/** Reakcja na zakończenie procesu: rozliczenie, ponowny start po aktualizacji, utrata katalogu albo ponowne uruchomienie. */
+/** To reakcja na zakończenie procesu: rozliczenie, ponowny start po aktualizacji, utrata katalogu albo ponowne uruchomienie. */
 type ExitAction =
   | { kind: "settle"; outcome: string; patch?: ExitPatch; notice?: string; sessionIdTaken?: true }
   | { kind: "upgrade-respawn" }
   | { kind: "cwd-gone"; via: "boot" | "spare"; cwd: string }
   | { kind: "respawn"; detail: string; notice: string; resetAttempt: boolean };
 
-/** Reakcja rozliczenia wyodrębniona spośród reakcji na zakończenie procesu. */
+/** To reakcja rozliczenia wyodrębniona spośród reakcji na zakończenie procesu. */
 type SettleAction = Extract<ExitAction, { kind: "settle" }>;
 
 function crashed(detail: string, notice?: string): SettleAction {
