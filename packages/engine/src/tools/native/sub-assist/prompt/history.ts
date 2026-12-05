@@ -27,7 +27,7 @@ function rendered(message: SideMessage): ModelMessage {
   return { role: "user", content: "[" + message.proposal_id + " · " + LABELS[message.kind] + "]\n" + message.text };
 }
 
-/** Indeksy wiadomości zachowanych: źródło bieżącej propozycji, wiadomość ostatnia i najnowsze w granicach budżetu. */
+/** To indeksy wiadomości zachowanych: źródło bieżącej propozycji, wiadomość ostatnia i najnowsze w granicach budżetu. */
 function keptIndexes(messages: readonly SideMessage[], focusId: string, budget: number): Set<number> {
   const kept = new Set<number>();
   let used = 0;
@@ -47,7 +47,7 @@ function keptIndexes(messages: readonly SideMessage[], focusId: string, budget: 
   return kept;
 }
 
-/** Rozmowa boczna jako wiadomości żądania, przycięta od najstarszych. */
+/** To rozmowa boczna jako wiadomości żądania, przycięta od najstarszych. */
 function sideHistory(state: AssistState, focusId: string, budget: number): ModelMessage[] {
   const kept = keptIndexes(state.messages, focusId, budget);
   const selected = state.messages.filter((_message, index) => kept.has(index)).map(rendered);

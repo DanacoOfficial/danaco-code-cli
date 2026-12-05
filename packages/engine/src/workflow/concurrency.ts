@@ -13,7 +13,7 @@ import { sleep } from "@danaco-code-cli/shared/index.ts";
 import type { Clock } from "@danaco-code-cli/shared/index.ts";
 import type { ConcurrencyConfig, ConcurrencyGate } from "../agents/shared-types.ts";
 
-/** Zależności puli slotów: opcjonalny zegar sterujący odmierzaniem odstępów startu. */
+/** To zależności puli slotów: opcjonalny zegar sterujący odmierzaniem odstępów startu. */
 interface SlotPoolDeps {
   clock?: Clock;
 }

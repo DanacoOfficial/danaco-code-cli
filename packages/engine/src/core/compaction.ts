@@ -13,13 +13,13 @@ import type { CoreConfig } from "./keys.ts";
 import type { EventInput } from "./event.ts";
 
 /**
- * Wyzwalacz kompaktacji: `auto` automatyczny, `manual` ręczny, `sdk` z poziomu zestawu
+ * To wyzwalacz kompaktacji: `auto` automatyczny, `manual` ręczny, `sdk` z poziomu zestawu
  * programistycznego, `hint` z podpowiedzi.
  */
 type CompactTrigger = "auto" | "manual" | "sdk" | "hint";
 
 /**
- * Pozycje zachowane w historii po kompaktacji. Pole `anchorIndex` wskazuje wiadomość streszczenia,
+ * To pozycje zachowane w historii po kompaktacji. Pole `anchorIndex` wskazuje wiadomość streszczenia,
  * a pola `headIndex` oraz `tailIndex` pierwszą i ostatnią zachowaną wiadomość.
  */
 interface PreservedSegment {
@@ -29,7 +29,7 @@ interface PreservedSegment {
 }
 
 /**
- * Metadane granicy kompaktacji. Obejmują wyzwalacz, liczbę tokenów przed i po kompaktacji, kontekst
+ * To metadane granicy kompaktacji. Obejmują wyzwalacz, liczbę tokenów przed i po kompaktacji, kontekst
  * operatora, liczbę streszczonych wiadomości, czas trwania, zachowany segment, znacznik wstępnego
  * przeliczenia oraz listę narzędzi wykrytych przed kompaktacją.
  */
@@ -46,7 +46,7 @@ interface CompactMetadata {
 }
 
 /**
- * Granica kompaktacji wstawiana do historii jako wiadomość systemowa. Obejmuje typ i podtyp
+ * To granica kompaktacji wstawiana do historii jako wiadomość systemowa. Obejmuje typ i podtyp
  * wiadomości, treść, znaczniki prezentacji, identyfikator, znacznik czasu, metadane kompaktacji
  * oraz opcjonalny identyfikator logicznego rodzica.
  */
@@ -63,7 +63,7 @@ interface CompactBoundary {
 }
 
 /**
- * Opcje budowy granicy kompaktacji dostarczające metadanych mierzonych oraz kontekstu operatora.
+ * To opcje budowy granicy kompaktacji dostarczające metadanych mierzonych oraz kontekstu operatora.
  */
 interface CompactBoundaryOptions {
   readonly logicalParentUuid?: string;
@@ -118,7 +118,7 @@ function compactBoundary(trigger: CompactTrigger, preTokens: number, options: Co
 }
 
 /**
- * Blok treści wiadomości rozmowy: tekst, użycie narzędzia, wynik narzędzia, obraz albo dokument.
+ * To blok treści wiadomości rozmowy: tekst, użycie narzędzia, wynik narzędzia, obraz albo dokument.
  */
 type ContentBlock =
   | { readonly type: "text"; readonly text: string }
@@ -128,7 +128,7 @@ type ContentBlock =
   | { readonly type: "document"; readonly source?: unknown };
 
 /**
- * Wiadomość rozmowy. Pole `type` określa rodzaj wiadomości, pole `subtype` jej podtyp, pole `uuid`
+ * To wiadomość rozmowy. Pole `type` określa rodzaj wiadomości, pole `subtype` jej podtyp, pole `uuid`
  * identyfikator, a pole `message` treść wraz z opcjonalnym identyfikatorem.
  */
 interface ConversationMessage {
@@ -144,7 +144,7 @@ function blocksOf(message: ConversationMessage): readonly ContentBlock[] {
 }
 
 /**
- * Stan wykrywania zapętlenia kompaktacji. Obejmuje znacznik niedawnej kompaktacji, identyfikator
+ * To stan wykrywania zapętlenia kompaktacji. Obejmuje znacznik niedawnej kompaktacji, identyfikator
  * i licznik tury, liczbę kolejnych niepowodzeń oraz liczbę kolejnych szybkich zapełnień kontekstu.
  */
 interface ThrashState {
@@ -156,7 +156,7 @@ interface ThrashState {
 }
 
 /**
- * Wynik kroku wykrywania zapętlenia. Pole `action` określa dalsze postępowanie: kontynuację albo
+ * To wynik kroku wykrywania zapętlenia. Pole `action` określa dalsze postępowanie: kontynuację albo
  * zadziałanie wyłącznika, a pole `consecutiveRapidRefills` liczbę kolejnych szybkich zapełnień.
  */
 interface ThrashStep {
@@ -212,13 +212,13 @@ function thrashMessage(config: Pick<CoreConfig, "thrashTurns" | "thrashTrips">):
   );
 }
 
-/** Tekst zastępujący wyczyszczony wynik narzędzia podczas mikrokompaktacji. */
+/** To tekst zastępujący wyczyszczony wynik narzędzia podczas mikrokompaktacji. */
 const CLEARED_PLACEHOLDER = "[Old tool result content cleared]";
 
 /** Przedrostek oznaczający utrwalony wynik narzędzia, którego nie należy ponownie czyścić. */
 const PERSISTED_PREFIX = "<persisted-output>";
 
-/** Domyślna liczba tokenów przypisywana obrazowi w wyniku narzędzia przy szacowaniu zajętości. */
+/** To domyślna liczba tokenów przypisywana obrazowi w wyniku narzędzia przy szacowaniu zajętości. */
 const DEFAULT_IMAGE_TOKENS = 2000;
 
 /** Procedura szacowania liczby tokenów treści; gdy podana, zastępuje szacunek liczony po blokach. */
@@ -231,7 +231,7 @@ type TokenEstimator = (content: string | readonly ContentBlock[]) => number;
 const estimateTokensByChars: TokenEstimator = (content) => Math.ceil(textOf(content).length / 4);
 
 /**
- * Opcje mikrokompaktacji. Obejmują liczbę zachowywanych najnowszych wywołań, próg oszczędności
+ * To opcje mikrokompaktacji. Obejmują liczbę zachowywanych najnowszych wywołań, próg oszczędności
  * tokenów, predykat kompaktowalności narzędzia, zachowywane znaczniki oraz procedury szacowania
  * tokenów tekstu, obrazu, dokumentu i treści.
  */
@@ -381,7 +381,7 @@ interface MessageLike {
 }
 
 /**
- * Dane zużycia tokenów w postaci skróconej. Obejmują liczby tokenów wejścia i wyjścia oraz
+ * To dane zużycia tokenów w postaci skróconej. Obejmują liczby tokenów wejścia i wyjścia oraz
  * opcjonalne liczby tokenów odczytu i zapisu prefiksu pamięci podręcznej.
  */
 interface UsageLike {
@@ -392,7 +392,7 @@ interface UsageLike {
 }
 
 /**
- * Punkt odniesienia zajętości. Pole `tokens` zawiera zajętość z ostatniej odpowiedzi modelu, a pole
+ * To punkt odniesienia zajętości. Pole `tokens` zawiera zajętość z ostatniej odpowiedzi modelu, a pole
  * `index` pozycję tej odpowiedzi w historii.
  */
 interface UsageAnchor {
@@ -547,7 +547,7 @@ function dropOldestRounds<T extends MessageLike>(messages: readonly T[], gap: nu
 }
 
 /**
- * Ładunek zdarzenia zakończenia kompaktacji kontekstu. Obejmuje wyzwalacz, liczbę tokenów przed i
+ * To ładunek zdarzenia zakończenia kompaktacji kontekstu. Obejmuje wyzwalacz, liczbę tokenów przed i
  * po kompaktacji, liczbę streszczonych wiadomości oraz identyfikator streszczenia.
  */
 interface ContextCompactedPayload {
@@ -558,7 +558,7 @@ interface ContextCompactedPayload {
   readonly summaryId: string;
 }
 
-/** Zdarzenie zakończenia kompaktacji kontekstu wraz z jego ładunkiem. */
+/** To zdarzenie zakończenia kompaktacji kontekstu wraz z jego ładunkiem. */
 type ContextCompactedEvent = EventInput<ContextCompactedPayload> & { readonly type: "context.compacted" };
 
 /**

@@ -13,13 +13,13 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 /**
- * Zbiór identyfikatorów obsługiwanych algorytmów skrótu z rodziny SHA-2.
+ * To zbiór identyfikatorów obsługiwanych algorytmów skrótu z rodziny SHA-2.
  * Typ ogranicza wartości przyjmowane przez funkcje modułu do algorytmów
  * faktycznie dostępnych w środowisku uruchomieniowym.
  */
 type DigestAlgorithm = "sha256" | "sha384" | "sha512";
 
-/** Pełna lista obsługiwanych algorytmów skrótu, w kolejności rosnącej długości wyniku. */
+/** To pełna lista obsługiwanych algorytmów skrótu, w kolejności rosnącej długości wyniku. */
 const SUPPORTED_DIGESTS: readonly DigestAlgorithm[] = ["sha256", "sha384", "sha512"];
 /** Algorytm skrótu stosowany domyślnie, gdy konfiguracja nie wskazuje innego. */
 const DEFAULT_DIGEST: DigestAlgorithm = "sha256";
@@ -28,8 +28,7 @@ const DEFAULT_DIGEST: DigestAlgorithm = "sha256";
  * Rozstrzyga, czy podany łańcuch znaków nazywa obsługiwany algorytm skrótu.
  *
  * @param value Nazwa algorytmu do sprawdzenia.
- * @returns Wartość logiczna będąca jednocześnie zawężeniem typu do DigestAlgorithm,
- *   prawda wyłącznie dla nazwy należącej do zbioru obsługiwanych algorytmów.
+ * @returns Wartość logiczna będąca jednocześnie zawężeniem typu do DigestAlgorithm, prawda wyłącznie dla nazwy należącej do zbioru obsługiwanych algorytmów.
  */
 function isDigestAlgorithm(value: string): value is DigestAlgorithm {
   return (SUPPORTED_DIGESTS as readonly string[]).includes(value);

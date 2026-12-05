@@ -15,10 +15,10 @@
  */
 type PermissionMode = "default" | "plan" | "acceptEdits" | "dontAsk" | "auto" | "bypassPermissions" | "bubble";
 
-/** Podzbiór trybów uprawnień dopuszczalnych w danych zewnętrznych, z pominięciem trybu wewnętrznego „bubble”. */
+/** To podzbiór trybów uprawnień dopuszczalnych w danych zewnętrznych, z pominięciem trybu wewnętrznego „bubble”. */
 type ExternalPermissionMode = Exclude<PermissionMode, "bubble">;
 
-/** Uporządkowana lista trybów uprawnień dopuszczalnych w danych zewnętrznych. */
+/** To uporządkowana lista trybów uprawnień dopuszczalnych w danych zewnętrznych. */
 const EXTERNAL_PERMISSION_MODES: readonly ExternalPermissionMode[] = [
   "default",
   "plan",
@@ -28,13 +28,13 @@ const EXTERNAL_PERMISSION_MODES: readonly ExternalPermissionMode[] = [
   "bypassPermissions",
 ];
 
-/** Pełna lista trybów uprawnień obejmująca tryby zewnętrzne oraz tryb wewnętrzny „bubble”. */
+/** To pełna lista trybów uprawnień obejmująca tryby zewnętrzne oraz tryb wewnętrzny „bubble”. */
 const PERMISSION_MODES: readonly PermissionMode[] = [...EXTERNAL_PERMISSION_MODES, "bubble"];
 
 const MODE_ALIASES: Readonly<Record<string, ExternalPermissionMode>> = { manual: "default" };
 
 /**
- * Mapa rang trybów uprawnień wyznaczająca kolejność zawężania. Tryb zadeklarowany zastępuje tryb
+ * To mapa rang trybów uprawnień wyznaczająca kolejność zawężania. Tryb zadeklarowany zastępuje tryb
  * nadrzędny wyłącznie wtedy, gdy jego ranga nie jest wyższa od rangi trybu nadrzędnego.
  */
 const MODE_RANK: Readonly<Record<PermissionMode, number>> = {
@@ -48,7 +48,7 @@ const MODE_RANK: Readonly<Record<PermissionMode, number>> = {
 };
 
 /**
- * Zestaw ograniczeń polityki wpływających na dostępność trybów uprawnień. Pola wskazują kolejno:
+ * To zestaw ograniczeń polityki wpływających na dostępność trybów uprawnień. Pola wskazują kolejno:
  * wyłączenie trybu obejścia, jego dostępność dla sesji, wykonanie zdalne, wyłączenie trybu
  * automatycznego oraz dostępność klasyfikatora bezpieczeństwa.
  */
@@ -61,7 +61,7 @@ interface ModeConstraints {
 }
 
 /**
- * Wynik oceny dostępności trybu uprawnień. Wariant dostępny nie niesie dodatkowych danych, a wariant
+ * To wynik oceny dostępności trybu uprawnień. Wariant dostępny nie niesie dodatkowych danych, a wariant
  * niedostępny niesie tekstowe uzasadnienie niedostępności.
  */
 type ModeAvailability = { available: true } | { available: false; reason: string };

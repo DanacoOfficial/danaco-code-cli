@@ -19,7 +19,7 @@ import { planRequest } from "./planner.ts";
 import type { PlannedRequest } from "./planner.ts";
 
 /**
- * Opcje zaczepu żądania. Pola obejmują źródło zapytania, cząstkowy kontekst czasu życia, odmowę
+ * To opcje zaczepu żądania. Pola obejmują źródło zapytania, cząstkowy kontekst czasu życia, odmowę
  * zasięgu, pominięcie zapisu bufora, możliwość oznaczenia ogona konfiguracji systemowej, znacznik
  * żądania oraz opcjonalny selektor znaczników. Pole możliwości oznaczenia ogona przyjmuje wartość
  * fałsz po odmowie znacznika na ogonie konfiguracji systemowej.
@@ -35,7 +35,7 @@ interface RequestHookOptions {
 }
 
 /**
- * Wynik zaczepu żądania. Pole `params` zawiera parametry żądania po nałożeniu planu, a `plan`
+ * To wynik zaczepu żądania. Pole `params` zawiera parametry żądania po nałożeniu planu, a `plan`
  * zaplanowane żądanie.
  */
 interface RequestHookResult {
@@ -44,7 +44,7 @@ interface RequestHookResult {
 }
 
 /**
- * Przygotowana konfiguracja systemowa. Pole `parts` zawiera części konfiguracji systemowej, a
+ * To przygotowana konfiguracja systemowa. Pole `parts` zawiera części konfiguracji systemowej, a
  * `instructionBlocks` zbiór bloków instrukcji projektu.
  */
 interface SystemInput {
@@ -52,7 +52,7 @@ interface SystemInput {
   instructionBlocks: Set<string>;
 }
 
-/** Nazwa bety wymaganej przez znacznik o zasięgu globalnym. */
+/** To nazwa bety wymaganej przez znacznik o zasięgu globalnym. */
 const SCOPE_BETA = "prompt-caching-scope-2026-01-05";
 
 /**

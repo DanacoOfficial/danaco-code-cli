@@ -17,7 +17,7 @@ import type { Usage } from "@danaco-code-cli/sdk/types.ts";
 import type { ModelLimits } from "./results.ts";
 
 /**
- * Miernik kosztu i granic modelu. Metoda `cost` zwraca koszt pojedynczej odpowiedzi wyrażony w
+ * To miernik kosztu i granic modelu. Metoda `cost` zwraca koszt pojedynczej odpowiedzi wyrażony w
  * dolarach amerykańskich dla wskazanego modelu i jego zużycia, a metoda `limits` zwraca okno
  * kontekstu oraz maksymalną długość odpowiedzi tego modelu.
  */
@@ -60,8 +60,7 @@ function pricingUsage(usage: Usage) {
 /**
  * Tworzy miernik kosztu i granic na podstawie katalogu modeli.
  *
- * @param catalog Katalog modeli dostarczający cennik, postać kanoniczną nazwy modelu, okno kontekstu
- *   oraz maksymalną długość odpowiedzi.
+ * @param catalog Katalog modeli dostarczający cennik, postać kanoniczną nazwy modelu, okno kontekstu oraz maksymalną długość odpowiedzi.
  * @returns Miernik kosztu obliczający koszt odpowiedzi oraz zwracający granice modelu.
  */
 function createCostMeter(catalog: ModelCatalog): CostMeter {

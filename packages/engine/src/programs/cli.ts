@@ -35,7 +35,7 @@ import type { McpServeOptions, ServeIo } from "./serve.ts";
 import type { NetworkPort } from "./transport-types.ts";
 
 /**
- * Zależności poleceń interfejsu wiersza poleceń: źródło środowiska, katalog roboczy, dostęp do plików,
+ * To zależności poleceń interfejsu wiersza poleceń: źródło środowiska, katalog roboczy, dostęp do plików,
  * funkcja zapisu pliku, magazyn decyzji zatwierdzenia oraz funkcja ścieżki konfiguracji dla zakresu.
  */
 interface McpCliDeps {
@@ -47,7 +47,7 @@ interface McpCliDeps {
   configPathForScope: (scope: ServerScope) => string | undefined;
 }
 
-/** Wynik polecenia: kod zakończenia, wiersze wyniku przeznaczone do wyświetlenia oraz opcjonalne dane. */
+/** To wynik polecenia: kod zakończenia, wiersze wyniku przeznaczone do wyświetlenia oraz opcjonalne dane. */
 interface McpCommandResult {
   code: number;
   lines: string[];
@@ -267,7 +267,7 @@ function runMcpCommand(argv: string[], deps: McpCliDeps): McpCommandResult {
   }
 }
 
-/** Środowisko poleceń asynchronicznych: dostęp do OAuth (port sieciowy, zegar, opcje) oraz pętli serwera MCP. */
+/** To środowisko poleceń asynchronicznych: dostęp do OAuth (port sieciowy, zegar, opcje) oraz pętli serwera MCP. */
 interface McpAsyncRuntime {
   oauth?: { network: NetworkPort; clock: Clock; options: ConnectorOAuthOptions };
   serve?: { options: McpServeOptions; io: ServeIo };

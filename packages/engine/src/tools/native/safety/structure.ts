@@ -15,22 +15,22 @@ import { languageOf, maskNonCode, scanRegions, regionAt } from "./syntax.ts";
 import type { Region } from "./syntax.ts";
 import { indentOf, lineAt, lineStarts } from "./text.ts";
 
-/** Rodzaj elementu strukturalnego: funkcja, metoda, klasa, typ, zmienna, właściwość, klucz, pozycja, tablica albo sekcja. */
+/** To rodzaj elementu strukturalnego: funkcja, metoda, klasa, typ, zmienna, właściwość, klucz, pozycja, tablica albo sekcja. */
 type ElementKind = "function" | "method" | "class" | "type" | "variable" | "property" | "key" | "item" | "table" | "section";
-/** Rozpoznany format strukturalny pliku: nawiasy klamrowe, składnia wcięciowa, JSON, YAML, TOML albo Markdown. */
+/** To rozpoznany format strukturalny pliku: nawiasy klamrowe, składnia wcięciowa, JSON, YAML, TOML albo Markdown. */
 type StructureFormat = "braces" | "python" | "json" | "yaml" | "toml" | "markdown";
 
-/** Element strukturalny pliku z granicami wyznaczonymi przez narzędzie. */
+/** To element strukturalny pliku z granicami wyznaczonymi przez narzędzie. */
 interface Element {
   kind: ElementKind;
   name: string;
-  /** Ścieżka kwalifikowana, unikalna w pliku (`Klasa.metoda`, `a.b[0].c`, `Tytuł > Podtytuł`). */
+  /** To ścieżka kwalifikowana, unikalna w pliku (`Klasa.metoda`, `a.b[0].c`, `Tytuł > Podtytuł`). */
   path: string;
   start: number;
   end: number;
   line: number;
   endLine: number;
-  /** Indeks elementu nadrzędnego w wykazie albo -1. */
+  /** To indeks elementu nadrzędnego w wykazie albo -1. */
   parent: number;
   depth: number;
 }
@@ -42,7 +42,7 @@ interface Raw {
   end: number;
   children: Raw[];
   qualifier?: string;
-  /** Nazwa używana w ścieżkach elementów podrzędnych zamiast nazwy własnej (blok `impl`). */
+  /** To nazwa używana w ścieżkach elementów podrzędnych zamiast nazwy własnej (blok `impl`). */
   scope?: string;
 }
 
@@ -53,7 +53,7 @@ interface Statement {
   end: number;
 }
 
-/** Błąd składni JSON z pozycją w tekście. */
+/** To błąd składni JSON z pozycją w tekście. */
 class JsonSyntaxError extends Error {
   readonly offset: number;
 
@@ -168,7 +168,7 @@ function readStatement(code: string, from: number, to: number): Statement {
   return statement;
 }
 
-/** Pozycja za nawiasem zamykającym dla nawiasu otwartego na pozycji `open`. */
+/** To pozycja za nawiasem zamykającym dla nawiasu otwartego na pozycji `open`. */
 function balancedEnd(text: string, open: number, opening: string, closing: string): number {
   let depth = 0;
   for (let index = open; index < text.length; index += 1) {
@@ -289,11 +289,11 @@ function classify(code: string, statement: Statement, inClass: boolean): Raw | n
   );
 }
 
-/** Elementy języków z blokami w klamrach w zakresie `[from, to)` tekstu bez komentarzy i napisów. */
+/** To elementy języków z blokami w klamrach w zakresie `[from, to)` tekstu bez komentarzy i napisów. */
 function braceElements(code: string, from: number, to: number, inClass: boolean): Raw[] {
   const found: Raw[] = [];
   let index = from;
-  /** Początek dekoratorów albo atrybutów stojących w osobnych wierszach przed elementem. */
+  /** To początek dekoratorów albo atrybutów stojących w osobnych wierszach przed elementem. */
   let lead = -1;
   for (;;) {
     let start = skipSpace(code, index, to);
@@ -503,7 +503,7 @@ function yamlPush(stack: Frame[], roots: Raw[], frame: Frame): void {
   stack.push(frame);
 }
 
-/** Elementy YAML wyznaczane wcięciami: klucze odwzorowań i pozycje sekwencji. */
+/** To elementy YAML wyznaczane wcięciami: klucze odwzorowań i pozycje sekwencji. */
 function yamlElements(text: string): Raw[] {
   const starts = lineStarts(text);
   const roots: Raw[] = [];
@@ -571,7 +571,7 @@ function tomlKey(state: TomlState, masked: string, original: string, lineStart: 
   (state.table?.children ?? state.roots).push(state.key);
 }
 
-/** Elementy TOML: tabele do następnego nagłówka i klucze z wartościami wielowierszowymi. */
+/** To elementy TOML: tabele do następnego nagłówka i klucze z wartościami wielowierszowymi. */
 function tomlElements(text: string): Raw[] {
   const regions = scanRegions(text, "toml");
   const code = maskNonCode(text, regions);
@@ -597,7 +597,7 @@ function tomlElements(text: string): Raw[] {
   return state.roots;
 }
 
-/** Sekcje Markdown: od nagłówka do następnego nagłówka tego samego albo wyższego poziomu. */
+/** To sekcje Markdown: od nagłówka do następnego nagłówka tego samego albo wyższego poziomu. */
 function markdownElements(text: string): Raw[] {
   const starts = lineStarts(text);
   const roots: Raw[] = [];
@@ -626,7 +626,7 @@ function joinPath(parent: string, raw: Raw): string {
 
 interface FlattenState {
   text: string;
-  /** Tekst bez komentarzy i napisów dla formatów kodu; `null` dla pozostałych formatów. */
+  /** To tekst bez komentarzy i napisów dla formatów kodu; `null` dla pozostałych formatów. */
   code: string | null;
   starts: number[];
   elements: Element[];
@@ -693,7 +693,7 @@ function dataElements(format: StructureFormat, text: string): Raw[] {
   return markdownElements(text);
 }
 
-/** Wykaz elementów strukturalnych pliku w kolejności wystąpienia; pusty dla formatu nieobsługiwanego albo treści JSON o błędnej składni. */
+/** To wykaz elementów strukturalnych pliku w kolejności wystąpienia; pusty dla formatu nieobsługiwanego albo treści JSON o błędnej składni. */
 function outline(path: string, text: string): Element[] {
   const format = structureFormat(path);
   if (format === null) return [];
@@ -740,7 +740,7 @@ function findElement(elements: readonly Element[], selector: string, kind?: Elem
   throw new ToolError("element_ambiguous", "Nazwa " + selector + " wskazuje " + String(matches.length) + " elementy.", "Podaj ścieżkę kwalifikowaną: " + matches.map(describeElement).join("; ") + ".");
 }
 
-/** Najgłębszy element zawierający pozycję `offset`. */
+/** To najgłębszy element zawierający pozycję `offset`. */
 function enclosingElement(elements: readonly Element[], offset: number): Element | undefined {
   let best: Element | undefined;
   for (const element of elements) if (element.start <= offset && offset < element.end && (best === undefined || element.depth >= best.depth)) best = element;

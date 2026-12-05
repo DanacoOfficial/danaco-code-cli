@@ -11,7 +11,7 @@
 
 import type { HookHandler, HookTarget } from "./types.ts";
 
-/** Rejestr handlerów hooków przypisanych do celu. */
+/** To rejestr handlerów hooków przypisanych do celu. */
 class HookRegistry {
   #byTarget = new Map<HookTarget, HookHandler[]>();
 

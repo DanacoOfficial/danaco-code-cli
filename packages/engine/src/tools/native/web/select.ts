@@ -28,7 +28,7 @@ interface SelectLimits {
 
 const NESTED_QUANTIFIER = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*[+*{]/;
 
-/** Normalizacja tekstu nagłówka do porównań: zwinięte białe znaki, bez wielkości liter. */
+/** To normalizacja tekstu nagłówka do porównań: zwinięte białe znaki, bez wielkości liter. */
 function normalize(value: string): string {
   return value.replace(/\s+/g, " ").trim().toLowerCase();
 }
@@ -91,7 +91,7 @@ function pickMatches(blocks: Block[], pattern: string, context: number, limits: 
 
 const PATH_TOKEN = /\[(?:(-?\d+)|(\*)|"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\]|([^.\[\]]+)/y;
 
-/** Wszystkie elementy listy albo wartości obiektu (człon `[*]`). */
+/** To wszystkie elementy listy albo wartości obiektu (człon `[*]`). */
 function everyChild(value: unknown): unknown[] {
   if (Array.isArray(value)) return value;
   return typeof value === "object" && value !== null ? Object.values(value) : [];
@@ -106,7 +106,7 @@ function childNamed(value: unknown, key: string): unknown[] {
   return [(value as Record<string, unknown>)[key]];
 }
 
-/** Wartości wskazane jednym członem ścieżki dla każdej z bieżących wartości. */
+/** To wartości wskazane jednym członem ścieżki dla każdej z bieżących wartości. */
 function pathStep(values: unknown[], match: RegExpExecArray): unknown[] {
   const [, index, star, doubleQuoted, singleQuoted, name] = match;
   const key = name ?? doubleQuoted ?? singleQuoted ?? "";
@@ -144,7 +144,7 @@ function jsonSelect(data: unknown, path: string): unknown {
 }
 
 /**
- * Zapis JSON: napis bez zmian, struktura zwięźle powyżej progu, inaczej z wcięciem jednej spacji.
+ * To zapis JSON: napis bez zmian, struktura zwięźle powyżej progu, inaczej z wcięciem jednej spacji.
  */
 function dumpJson(value: unknown, prettyMax: number): string {
   if (typeof value === "string") return value;

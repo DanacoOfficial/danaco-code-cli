@@ -29,7 +29,7 @@ interface PoolEntry {
 }
 
 /**
- * Stan jednego serwera języka w puli. Pola opisują nazwę serwera, korzeń projektu, identyfikator
+ * To stan jednego serwera języka w puli. Pola opisują nazwę serwera, korzeń projektu, identyfikator
  * procesu, gotowość po inicjalizacji, liczbę obsłużonych żądań oraz czas bezczynności w milisekundach.
  */
 interface ServerStatus {
@@ -41,7 +41,7 @@ interface ServerStatus {
   idleMs: number;
 }
 
-/** Żądanie udostępnienia serwera języka: polecenie serwera, korzeń projektu, środowisko oraz limity i opcje uruchomienia. */
+/** To żądanie udostępnienia serwera języka: polecenie serwera, korzeń projektu, środowisko oraz limity i opcje uruchomienia. */
 interface AcquireRequest {
   argv: readonly string[];
   root: string;
@@ -52,11 +52,11 @@ interface AcquireRequest {
   maxServers: number;
   initializeMs: number;
   initOptions?: unknown;
-  /** Czas bez ponownych prób po nieudanym uruchomieniu. Domyślnie 0. */
+  /** To czas bez ponownych prób po nieudanym uruchomieniu. Domyślnie 0. */
   retryMs?: number;
 }
 
-/** Pula serwerów języka utrzymywana między wywołaniami: jeden proces na parę (serwer, korzeń projektu). */
+/** To pula serwerów języka utrzymywana między wywołaniami: jeden proces na parę (serwer, korzeń projektu). */
 class ServerPool {
   readonly #launcher: Launcher;
   readonly #clock: Clock;

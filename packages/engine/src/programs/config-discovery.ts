@@ -24,36 +24,36 @@ import type {
   TransportSpec,
 } from "./transport-types.ts";
 
-/** Zakres pochodzenia serwera: użytkownika, projektu albo lokalny. */
+/** To zakres pochodzenia serwera: użytkownika, projektu albo lokalny. */
 type ServerScope = "user" | "project" | "local";
 
-/** Odkryty serwer: nazwa, zakres pochodzenia oraz opis transportu. */
+/** To odkryty serwer: nazwa, zakres pochodzenia oraz opis transportu. */
 interface DiscoveredServer {
   name: string;
   scope: ServerScope;
   spec: TransportSpec;
 }
 
-/** Błąd odkrywania konfiguracji: nazwa pozycji, zakres pochodzenia oraz komunikat błędu. */
+/** To błąd odkrywania konfiguracji: nazwa pozycji, zakres pochodzenia oraz komunikat błędu. */
 interface DiscoveryError {
   name: string;
   scope: ServerScope;
   message: string;
 }
 
-/** Dostęp do plików konfiguracji udostępniający odczyt tekstu pliku pod wskazaną ścieżką. */
+/** To dostęp do plików konfiguracji udostępniający odczyt tekstu pliku pod wskazaną ścieżką. */
 interface ConfigFs {
   readText(path: string): string | undefined;
 }
 
-/** Wejście pojedynczego zakresu: zakres pochodzenia oraz źródło wpisów jako ścieżka pliku albo wartość bezpośrednia. */
+/** To wejście pojedynczego zakresu: zakres pochodzenia oraz źródło wpisów jako ścieżka pliku albo wartość bezpośrednia. */
 interface ScopeInput {
   scope: ServerScope;
   path?: string;
   servers?: unknown;
 }
 
-/** Opcje odkrywania: katalog roboczy, źródło środowiska, opcjonalny dostęp do plików oraz opcjonalna lista zakresów. */
+/** To opcje odkrywania: katalog roboczy, źródło środowiska, opcjonalny dostęp do plików oraz opcjonalna lista zakresów. */
 interface DiscoveryOptions {
   cwd: string;
   env: EnvSource;
@@ -61,7 +61,7 @@ interface DiscoveryOptions {
   scopes?: ScopeInput[];
 }
 
-/** Wynik odkrywania: mapa odkrytych serwerów według nazwy, lista błędów oraz zbiór nazw serwerów zakresu projektu. */
+/** To wynik odkrywania: mapa odkrytych serwerów według nazwy, lista błędów oraz zbiór nazw serwerów zakresu projektu. */
 interface DiscoveryResult {
   servers: Map<string, DiscoveredServer>;
   errors: DiscoveryError[];

@@ -13,7 +13,7 @@ import { emptyLoopState, shouldStop } from "./stop-conditions.ts";
 import type { LoopState } from "./stop-conditions.ts";
 import type { LoopNode } from "./types.ts";
 
-/** Punkty zaczepienia pętli: wykonanie ciała dla bieżącej iteracji zwracające różnicę stanu. */
+/** To punkty zaczepienia pętli: wykonanie ciała dla bieżącej iteracji zwracające różnicę stanu. */
 interface LoopHooks {
   runBody(iteration: number): Promise<Partial<LoopState>>;
 }
@@ -25,8 +25,7 @@ interface LoopHooks {
  * @param node Węzeł pętli wnoszący limit iteracji oraz warunek zatrzymania.
  * @param hooks Punkty zaczepienia dostarczające wykonanie ciała dla kolejnych iteracji.
  * @returns Końcowy stan pętli po jej zatrzymaniu.
- * @remarks Różnice stanu są nakładane selektywnie; pole spentTokens jest sumowane, pozostałe pola są
- * nadpisywane ostatnią zgłoszoną wartością.
+ * @remarks Różnice stanu są nakładane selektywnie; pole spentTokens jest sumowane, pozostałe pola są nadpisywane ostatnią zgłoszoną wartością.
  */
 async function runLoop(node: LoopNode, hooks: LoopHooks): Promise<LoopState> {
   const state = emptyLoopState();

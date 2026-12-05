@@ -22,7 +22,7 @@ import { WindowsKeychain } from "./windows.ts";
 import type { Keychain } from "./types.ts";
 
 /**
- * Zbiór zależności składu poświadczeń wstrzykiwanych przy jego budowie: nazwa platformy,
+ * To zbiór zależności składu poświadczeń wstrzykiwanych przy jego budowie: nazwa platformy,
  * wykonawca poleceń oraz nazwa powłoki stosowanej przez backend Windows.
  */
 interface KeychainDeps {

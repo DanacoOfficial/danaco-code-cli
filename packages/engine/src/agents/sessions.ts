@@ -12,7 +12,7 @@
 import { readSessionConfig } from "./keys.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 
-/** Rodzaj sesji agenta rozpoznany przez moduł, od sesji interaktywnej po sesję sąsiednią. */
+/** To rodzaj sesji agenta rozpoznany przez moduł, od sesji interaktywnej po sesję sąsiednią. */
 type SessionKind = "interactive" | "bg" | "bridge" | "job" | "nested" | "neighbor";
 
 /** Para rodzaju identyfikatora oraz wyrażenia regularnego rozpoznającego ten rodzaj. */
@@ -21,7 +21,7 @@ interface IdPattern {
   pattern: RegExp;
 }
 
-/** Tablica wzorców identyfikatorów stosowanych do klasyfikacji rodzaju identyfikatora sesji. */
+/** To tablica wzorców identyfikatorów stosowanych do klasyfikacji rodzaju identyfikatora sesji. */
 const ID_PATTERNS: IdPattern[] = [
   { kind: "agent", pattern: /^agent-a[0-9a-f]{16}$/ },
   { kind: "agent", pattern: /^agent-a[0-9a-f]{7}$/ },

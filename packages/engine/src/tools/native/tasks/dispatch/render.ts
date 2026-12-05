@@ -17,7 +17,7 @@ function deferredLine(deferred: Deferred[]): string[] {
   return deferred.length === 0 ? [] : ["odroczone: " + deferred.map((item) => "#" + item.id + " " + item.reason).join("; ")];
 }
 
-/** Podgląd przekazania: liczniki, zadania wybrane z zakresem i budżetem, zadania odroczone z powodem. */
+/** To podgląd przekazania: liczniki, zadania wybrane z zakresem i budżetem, zadania odroczone z powodem. */
 function renderPlan(id: string, plan: DispatchPlan, options: DispatchOptions): string {
   const total = plan.selected.reduce((sum, item) => sum + item.budget_usd, 0);
   const budget = total > 0 ? ", budżet " + usd(total) + (options.budgetTotal > 0 ? " z " + usd(options.budgetTotal) : "") : "";
@@ -51,7 +51,7 @@ function assignmentLine(entry: AssignmentRecord): string {
   return head + (detail === "" ? "" : " — " + detail);
 }
 
-/** Rozliczenie przekazania: nagłówek z licznikami, po wierszu na zadanie, zadania odroczone. */
+/** To rozliczenie przekazania: nagłówek z licznikami, po wierszu na zadanie, zadania odroczone. */
 function renderDispatch(record: DispatchRecord, interrupted = false): string {
   return [headLine(record, interrupted), ...record.assignments.map(assignmentLine), ...deferredLine(record.deferred)].join("\n");
 }

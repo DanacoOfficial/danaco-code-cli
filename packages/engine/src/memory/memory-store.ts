@@ -34,11 +34,11 @@ import type { MemoryType } from "./memory-file.ts";
 import { MEMORY_TYPES } from "./memory-file.ts";
 import type { MemoryConfig } from "./keys.ts";
 
-/** Zakresy: projekt (katalog roboczy), użytkownik (między projektami) i sesja (ulotny). */
+/** To zakresy: projekt (katalog roboczy), użytkownik (między projektami) i sesja (ulotny). */
 type MemoryScope = "project" | "user" | "session";
 
 /**
- * Zbiór dopuszczalnych zakresów wpisów pamięci.
+ * To zbiór dopuszczalnych zakresów wpisów pamięci.
  */
 const MEMORY_SCOPES: readonly MemoryScope[] = ["project", "user", "session"];
 
@@ -56,11 +56,11 @@ interface MemoryEntry {
 }
 
 /**
- * Tryb pamięci: włączona, wyłączona albo wstrzymana.
+ * To tryb pamięci: włączona, wyłączona albo wstrzymana.
  */
 type MemoryMode = "on" | "off" | "paused";
 
-/** Przyczyny przeładowania instrukcji po zmianie trybu pamięci automatycznej. */
+/** To przyczyny przeładowania instrukcji po zmianie trybu pamięci automatycznej. */
 type MemoryModeReason = "auto_memory_off" | "auto_memory_back_on" | "memory_paused" | "memory_resumed";
 
 /** Pole `autoEnabled` jest przełącznikiem pamięci automatycznej w ramach bieżącej sesji. */
@@ -75,7 +75,7 @@ interface MemoryState {
 }
 
 /**
- * Zdarzenia magazynu pamięci: dodanie, edycja, usunięcie i przypięcie wpisu, zmiana trybu,
+ * To zdarzenia magazynu pamięci: dodanie, edycja, usunięcie i przypięcie wpisu, zmiana trybu,
  * zmiana przełącznika pamięci automatycznej, wyciąg wpisów oraz wyczyszczenie pamięci.
  */
 type MemoryEvent =
@@ -89,7 +89,7 @@ type MemoryEvent =
   | (StoreEvent<{ scope: MemoryScope | "all" }> & { type: "memory.cleared" });
 
 /**
- * Komendy magazynu pamięci odpowiadające zdarzeniom magazynu: dodanie, edycja, usunięcie
+ * To komendy magazynu pamięci odpowiadające zdarzeniom magazynu: dodanie, edycja, usunięcie
  * i przypięcie wpisu, ustawienie trybu, ustawienie pamięci automatycznej, wyciąg wpisów
  * oraz wyczyszczenie pamięci.
  */
@@ -104,7 +104,7 @@ type MemoryCommand =
   | (StoreCommand<{ scope: MemoryScope | "all" }> & { type: "memory.clear" });
 
 /**
- * Widok modelu pamięci: tryb, przełącznik pamięci automatycznej, liczby wpisów ogółem,
+ * To widok modelu pamięci: tryb, przełącznik pamięci automatycznej, liczby wpisów ogółem,
  * przypiętych oraz według zakresu i rodzaju, a także lista wpisów.
  */
 interface MemoryView extends ViewModel {

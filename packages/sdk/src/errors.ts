@@ -12,14 +12,14 @@
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";
 import { isAbortLike, normalizeError } from "./error-normalize.ts";
 
-/** Treść błędu dostawcy: komunikat albo zagnieżdżony obiekt `error`. */
+/** To treść błędu dostawcy: komunikat albo zagnieżdżony obiekt `error`. */
 interface ApiErrorBody {
   type?: string;
   error?: { type?: string; message?: string };
   message?: unknown;
 }
 
-/** Postać serializowana błędu API, bez nagłówków. */
+/** To postać serializowana błędu API, bez nagłówków. */
 interface ApiErrorJson {
   status: number | null;
   requestId: string | null;
@@ -49,7 +49,7 @@ function bodyType(body: unknown): string | null {
   return typeof type === "string" ? type : null;
 }
 
-/** Błąd API: status, treść, nagłówki (pole nieenumerowalne, pomijane w serializacji), identyfikatory i ponawialność. */
+/** To błąd API: status, treść, nagłówki (pole nieenumerowalne, pomijane w serializacji), identyfikatory i ponawialność. */
 class ApiError extends DanacoError {
   readonly status: number | null;
   readonly requestId: string | null;
@@ -78,7 +78,7 @@ class ApiError extends DanacoError {
 class BadRequestError extends ApiError {}
 /** Błąd odpowiedzi o statusie 401: uwierzytelnienie nie powiodło się. */
 class AuthenticationError extends ApiError {}
-/** Błąd odpowiedzi o statusie 403: brak uprawnień do wykonania operacji. */
+/** To błąd odpowiedzi o statusie 403: brak uprawnień do wykonania operacji. */
 class PermissionDeniedError extends ApiError {}
 /** Błąd odpowiedzi o statusie 404: zasób nie został znaleziony. */
 class NotFoundError extends ApiError {}
@@ -91,10 +91,10 @@ class ConflictError extends ApiError {}
 class UnprocessableEntityError extends ApiError {}
 /** Błąd odpowiedzi o statusie 429: przekroczono limit żądań. */
 class RateLimitError extends ApiError {}
-/** Błąd odpowiedzi o statusie 5xx: awaria po stronie serwera. */
+/** To błąd odpowiedzi o statusie 5xx: awaria po stronie serwera. */
 class InternalServerError extends ApiError {}
 
-/** Błąd połączenia: bez statusu i nagłówków; przyczyna tylko gdy prawdziwa. */
+/** To błąd połączenia: bez statusu i nagłówków; przyczyna tylko gdy prawdziwa. */
 class ConnectionError extends ApiError {
   constructor(message?: string, cause?: unknown) {
     super(null, undefined, undefined, true, message || "Connection error.", cause ? cause : undefined);
@@ -102,7 +102,7 @@ class ConnectionError extends ApiError {
   }
 }
 
-/** Błąd limitu czasu połączenia. */
+/** To błąd limitu czasu połączenia. */
 class TimeoutError extends ConnectionError {
   constructor(message?: string) {
     super(message ?? "Request timed out.");
@@ -110,7 +110,7 @@ class TimeoutError extends ConnectionError {
   }
 }
 
-/** Błąd przerwania żądania przez użytkownika; nieponawialny. */
+/** To błąd przerwania żądania przez użytkownika; nieponawialny. */
 class AbortError extends ApiError {
   constructor(message?: string) {
     super(null, undefined, undefined, false, message || "Request was aborted.");
@@ -118,7 +118,7 @@ class AbortError extends ApiError {
   }
 }
 
-/** Błąd ponawialny poza hierarchią API. */
+/** To błąd ponawialny poza hierarchią API. */
 class RetryableError extends DanacoError {
   constructor(message?: string, cause?: unknown) {
     super("RETRYABLE", message ?? "Retryable error.", cause === undefined ? undefined : { cause });

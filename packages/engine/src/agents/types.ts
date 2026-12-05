@@ -12,22 +12,22 @@
 /** Unikatowy identyfikator agenta reprezentowany jako łańcuch znaków. */
 type AgentId = string;
 
-/** Źródło pochodzenia definicji agenta: wbudowane, użytkownika, z pluginu lub projektu. */
+/** To źródło pochodzenia definicji agenta: wbudowane, użytkownika, z pluginu lub projektu. */
 type AgentSource = "built-in" | "user" | "plugin" | "project";
 
-/** Tryb uruchomienia agenta: osobna sesja, sesja zagnieżdżona, kopia sesji lub sesja sąsiednia. */
+/** To tryb uruchomienia agenta: osobna sesja, sesja zagnieżdżona, kopia sesji lub sesja sąsiednia. */
 type LaunchMode = "session" | "nested" | "fork" | "neighbor";
 
-/** Tryb izolacji wykonania agenta: osobny proces, wątek lub dziedziczenie środowiska rodzica. */
+/** To tryb izolacji wykonania agenta: osobny proces, wątek lub dziedziczenie środowiska rodzica. */
 type IsolationMode = "process" | "thread" | "inherit";
 
-/** Poziom wysiłku obliczeniowego przydzielonego agentowi, od najniższego do maksymalnego. */
+/** To poziom wysiłku obliczeniowego przydzielonego agentowi, od najniższego do maksymalnego. */
 type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
 /** Czas życia wpisu w pamięci podręcznej agenta, wyrażony jako pięć minut lub jedna godzina. */
 type AgentCacheTtl = "5m" | "1h";
 
-/** Stan cyklu życia agenta w maszynie stanów sektora agentów. */
+/** To stan cyklu życia agenta w maszynie stanów sektora agentów. */
 type AgentState =
   | "created"
   | "queued"
@@ -46,7 +46,7 @@ interface Budget {
   wallclockSeconds?: number;
 }
 
-/** Rejestr faktycznego zużycia zasobów przez agenta we wszystkich mierzonych miarach. */
+/** To rejestr faktycznego zużycia zasobów przez agenta we wszystkich mierzonych miarach. */
 interface Spent {
   tokens: number;
   costUsd: number;
@@ -55,7 +55,7 @@ interface Spent {
 }
 
 /**
- * Specyfikacja agenta opisująca jego rolę, model, tryb uruchomienia i izolacji, dostępne
+ * To specyfikacja agenta opisująca jego rolę, model, tryb uruchomienia i izolacji, dostępne
  * narzędzia oraz budżet. Pole modelCode zawiera skrót modelu w bramie gateway albo wartość
  * "inherit" oznaczającą model rodzica.
  */
@@ -78,7 +78,7 @@ interface AgentSpec {
   budget?: Budget;
 }
 
-/** Bieżący status agenta obejmujący jego stan, specyfikację, zużycie oraz znaczniki czasu. */
+/** To bieżący status agenta obejmujący jego stan, specyfikację, zużycie oraz znaczniki czasu. */
 interface AgentStatus {
   id: AgentId;
   state: AgentState;

@@ -12,7 +12,7 @@
 /** Nazwa punktu rozszerzenia. */
 type HookSite = string;
 
-/** Lista nazw rdzennych punktów rozszerzenia obsługiwanych przez warstwę hooków. */
+/** To lista nazw rdzennych punktów rozszerzenia obsługiwanych przez warstwę hooków. */
 const CORE_SITES: readonly string[] = [
   "tool.describe",
   "prompt.compose",

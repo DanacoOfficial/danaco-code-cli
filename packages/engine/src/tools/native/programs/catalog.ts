@@ -42,14 +42,14 @@ interface Entry {
   optional: boolean;
 }
 
-/** Opis skilla: nazwa oraz położenie pliku treści skilla. */
+/** To opis skilla: nazwa oraz położenie pliku treści skilla. */
 interface Skill {
   name: string;
   file: string;
 }
 
 /**
- * Podkategoria kategorii katalogu. Pole `key` niesie klucz podkategorii, pole `tool` nazwę
+ * To podkategoria kategorii katalogu. Pole `key` niesie klucz podkategorii, pole `tool` nazwę
  * powiązanego narzędzia, pole `description` opis, a pole `programs` nazwy programów należących
  * do podkategorii.
  */
@@ -60,14 +60,14 @@ interface Subcategory {
   programs: string[];
 }
 
-/** Zbiorcze informacje o kategorii: opis kategorii oraz liczba programów w przydziale. */
+/** To zbiorcze informacje o kategorii: opis kategorii oraz liczba programów w przydziale. */
 interface CategoryInfo {
   description: string;
   count: number;
 }
 
 /**
- * Trafienie wyszukiwania opisujące program albo skill. Pole `points` niesie ocenę dopasowania,
+ * To trafienie wyszukiwania opisujące program albo skill. Pole `points` niesie ocenę dopasowania,
  * pola `name`, `category` i `description` dane prezentacyjne, pole `kind` rodzaj pozycji,
  * a pole `instead` ewentualną wskazówkę zamiennika.
  */
@@ -212,7 +212,7 @@ function loadSubcategories(file: string): Map<string, Subcategory[]> {
 }
 
 /**
- * Indeks katalogu programów utrzymywany w pamięci procesu. Przechowuje pełny rejestr programów,
+ * To indeks katalogu programów utrzymywany w pamięci procesu. Przechowuje pełny rejestr programów,
  * rejestr objęty przydziałem profilu, aliasy wrapperów, skille, opisy kategorii i podkategorie
  * oraz wyznaczoną widoczność skilli. Udostępnia operacje rozwiązywania nazw, wyszukiwania oraz
  * składania wykazów kategorii.
@@ -237,8 +237,7 @@ class Catalog {
    * i skille, wyznacza skille powiązane, ukryte oraz ukryte ze względu na przydział maszyn,
    * wczytuje podkategorie i ustala znacznik aktualności indeksu.
    *
-   * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz
-   *   przydział.
+   * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz przydział.
    */
   constructor(settings: ProgramsSettings) {
     this.assignment = loadAssignment(settings.assignmentFile);
@@ -484,8 +483,7 @@ function substitute(entry: Entry, words: string[]): string {
  * Wyznacza znacznik aktualności katalogu jako najnowszy czas zmiany plików, z których powstaje
  * indeks. Znacznik pozwala wykryć potrzebę ponownego odczytu indeksu z dysku.
  *
- * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz
- *   przydział.
+ * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz przydział.
  * @returns Najnowszy czas zmiany plików katalogu wyrażony w milisekundach.
  */
 function catalogStamp(settings: ProgramsSettings): number {
@@ -504,8 +502,7 @@ const CACHE = new Map<string, Catalog>();
  * jest pusty albo gdy znacznik aktualności plików katalogu przewyższa znacznik indeksu
  * zbuforowanego.
  *
- * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz
- *   przydział.
+ * @param settings Ustawienia grupy programów określające położenie plików katalogu oraz przydział.
  * @returns Aktualny indeks katalogu programów.
  * @sideeffect Może odczytać pliki katalogu z dysku i zaktualizować bufor pamięci procesu.
  */

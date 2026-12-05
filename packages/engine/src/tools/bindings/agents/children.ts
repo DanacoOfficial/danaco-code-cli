@@ -30,7 +30,7 @@ import type { AgentRecord } from "../../agents/store.ts";
 import type { AgentCost } from "./usage.ts";
 
 /**
- * Pozycja dziecka narzędzia Agent: numer, stan, rodzaj, model i zadanie.
+ * To pozycja dziecka narzędzia Agent: numer, stan, rodzaj, model i zadanie.
  */
 interface ChildEntry {
   number: string;
@@ -41,7 +41,7 @@ interface ChildEntry {
 }
 
 /**
- * Przedrostek etykiety dziecka narzędzia Agent w zestawieniach kosztów i wykazach.
+ * To przedrostek etykiety dziecka narzędzia Agent w zestawieniach kosztów i wykazach.
  */
 const LABEL = "sub-";
 const MS_PER_SECOND = 1000;

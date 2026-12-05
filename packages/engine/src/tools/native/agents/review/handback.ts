@@ -15,10 +15,10 @@ import type { JsonSchemaObject, JsonSchemaProperty, MaskKind, ToolContext, ToolR
 import { fieldAt, isRecord, resultProblems, schemaProblems } from "./schema.ts";
 import { agentsFlag, agentsSetting, optionalAgents } from "./services.ts";
 
-/** Stan pracy agenta zgłoszony przy zwrocie wyniku: komplet, część albo niepowodzenie. */
+/** To stan pracy agenta zgłoszony przy zwrocie wyniku: komplet, część albo niepowodzenie. */
 type HandbackStatus = "done" | "partial" | "failed";
 
-/** Przyjęty wynik agenta: znacznik czasu, zadanie zwrotu, stan, podsumowanie, wartość wyniku, artefakty i liczba znaków. */
+/** To przyjęty wynik agenta: znacznik czasu, zadanie zwrotu, stan, podsumowanie, wartość wyniku, artefakty i liczba znaków. */
 interface AcceptedResult {
   at: number;
   work: string;
@@ -29,7 +29,7 @@ interface AcceptedResult {
   chars: number;
 }
 
-/** Stan zwrotu wyniku agenta: numer, zarejestrowany schemat, stan, liczba prób, ostatnie naruszenia i przyjęty wynik. */
+/** To stan zwrotu wyniku agenta: numer, zarejestrowany schemat, stan, liczba prób, ostatnie naruszenia i przyjęty wynik. */
 interface HandbackRecord {
   number: number;
   schema: JsonSchemaObject | null;
@@ -41,7 +41,7 @@ interface HandbackRecord {
 
 const AREA = "agents";
 const DIRECTORY = "handback";
-/** Nazwa zmiennej środowiska zawierającej numer agenta w tle. */
+/** To nazwa zmiennej środowiska zawierającej numer agenta w tle. */
 const NUMBER_VARIABLE = "DANACO_CODE_CLI_TOOLS_AGENTS_NUMBER";
 const ATTEMPTS_DEFAULT = 5;
 const CHARS_DEFAULT = 200_000;

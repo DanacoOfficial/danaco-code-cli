@@ -13,12 +13,12 @@ import { BUILTIN_AGENTS, resolveInheritedModel } from "./builtins.ts";
 import type { BuiltinAgentType } from "./builtins.ts";
 import type { AgentDefinition, DefinitionPermissionMode } from "./shared-types.ts";
 
-/** Treść konfigurująca agenta wbudowanego Explore. */
+/** To treść konfigurująca agenta wbudowanego Explore. */
 const EXPLORE_PROMPT =
   "You are the Explore agent. Search the codebase read-only to locate files, symbols and references " +
   "that answer the request. Do not modify anything. Report concrete paths and line ranges.";
 
-/** Treść konfigurująca agenta wbudowanego Plan. */
+/** To treść konfigurująca agenta wbudowanego Plan. */
 const PLAN_PROMPT =
   "You are the Plan agent. Explore the codebase read-only, then design a concrete, ordered plan that " +
   "another agent can execute. Do not modify files. Call out risks and the files each step touches.";

@@ -14,7 +14,7 @@ import { parseMoment, textOf } from "./common.ts";
 import { MILLION, cacheSaving, findPrice, loadMetrics, loadUsage, readCostSettings, recordCost } from "./usage.ts";
 import type { CostLimits, CostSettings, ModelPrice, UsageRecord } from "./usage.ts";
 
-/** Wiersz zestawienia zużycia modeli (według modelu albo agenta). */
+/** To wiersz zestawienia zużycia modeli (według modelu albo agenta). */
 interface UsageRow {
   key: string;
   requests: number;
@@ -41,7 +41,7 @@ interface ToolRow {
   totalMs: number;
 }
 
-/** Raport kosztów: pochodzenie danych, przedział czasu, zestawienia zużycia oraz pozostałe dane. */
+/** To raport kosztów: pochodzenie danych, przedział czasu, zestawienia zużycia oraz pozostałe dane. */
 interface CostReport {
   origin: "service" | "file" | "none";
   from: number | null;
@@ -60,10 +60,10 @@ interface CostReport {
   problems: string[];
 }
 
-/** Stan limitu kosztów: w normie, ostrzeżenie albo przekroczony. */
+/** To stan limitu kosztów: w normie, ostrzeżenie albo przekroczony. */
 type LimitState = "ok" | "warn" | "exceeded";
 
-/** Wiersz oceny limitu kosztów: zakres, klucz, wartość limitu, zużycie i stan. */
+/** To wiersz oceny limitu kosztów: zakres, klucz, wartość limitu, zużycie i stan. */
 interface LimitRow {
   scope: "session" | "model" | "agent" | "tool";
   key: string;
@@ -73,14 +73,14 @@ interface LimitRow {
   state: LimitState;
 }
 
-/** Prognoza wydatków sesji: koszt na godzinę i czas do wyczerpania budżetu. */
+/** To prognoza wydatków sesji: koszt na godzinę i czas do wyczerpania budżetu. */
 interface Forecast {
   perHourUsd: number;
   /** Czas do wyczerpania budżetu sesji w ms albo `null`, gdy budżet nie jest ustawiony. */
   exhaustedInMs: number | null;
 }
 
-/** Filtr zestawienia kosztów: przedział czasu oraz pozostałe warunki wyboru. */
+/** To filtr zestawienia kosztów: przedział czasu oraz pozostałe warunki wyboru. */
 interface CostFilter {
   since: number;
   until: number;
@@ -89,7 +89,7 @@ interface CostFilter {
   tool: string;
 }
 
-/** Księga kosztów: ustawienia, raport i pozostałe dane potrzebne do oceny limitów. */
+/** To księga kosztów: ustawienia, raport i pozostałe dane potrzebne do oceny limitów. */
 interface Ledger {
   settings: CostSettings;
   report: CostReport;

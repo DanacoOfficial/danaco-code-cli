@@ -16,10 +16,10 @@ import type { AgentSource, Effort } from "./types.ts";
 import type { AgentDefinition, AgentMemoryRef, DefinitionPermissionMode } from "./shared-types.ts";
 import type { FrontmatterValue } from "../skills/frontmatter.ts";
 
-/** Dozwolone tryby uprawnień definicji agenta. */
+/** To dozwolone tryby uprawnień definicji agenta. */
 const PERMISSION_MODES: readonly DefinitionPermissionMode[] = ["default", "plan", "acceptEdits", "bypassPermissions", "dontAsk"];
 
-/** Dozwolone poziomy wysiłku definicji agenta. */
+/** To dozwolone poziomy wysiłku definicji agenta. */
 const EFFORTS: readonly Effort[] = ["low", "medium", "high", "xhigh", "max"];
 
 /** Para katalogu źródła definicji oraz pochodzenia definicji w nim zawartych. */
@@ -28,13 +28,13 @@ interface SourceDir {
   source: AgentSource;
 }
 
-/** Ostrzeżenie wczytywania: plik oraz treść komunikatu ostrzeżenia. */
+/** To ostrzeżenie wczytywania: plik oraz treść komunikatu ostrzeżenia. */
 interface LoadWarning {
   file: string;
   message: string;
 }
 
-/** Wynik wczytywania definicji: lista definicji oraz lista ostrzeżeń. */
+/** To wynik wczytywania definicji: lista definicji oraz lista ostrzeżeń. */
 interface LoadResult {
   definitions: AgentDefinition[];
   warnings: LoadWarning[];

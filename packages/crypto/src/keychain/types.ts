@@ -14,14 +14,13 @@
  * Każda operacja wiąże sekret z nazwą konta w obrębie ustalonej usługi.
  */
 interface Keychain {
-  /** Nazwa backendu realizującego kontrakt składu poświadczeń. */
+  /** To nazwa backendu realizującego kontrakt składu poświadczeń. */
   readonly backend: string;
   /**
    * Odczytuje sekret powiązany z kontem.
    *
    * @param account Nazwa konta, którego sekret jest odczytywany.
-   * @returns Obietnica rozwiązywana sekretem albo wartością pominiętą, gdy konto nie
-   *   ma zapisanego sekretu.
+   * @returns Obietnica rozwiązywana sekretem albo wartością pominiętą, gdy konto nie ma zapisanego sekretu.
    */
   get(account: string): Promise<string | undefined>;
   /**
@@ -36,8 +35,7 @@ interface Keychain {
    * Usuwa sekret powiązany z kontem.
    *
    * @param account Nazwa konta, którego sekret jest usuwany.
-   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy sekret istniał i
-   *   został usunięty; fałsz, gdy konto nie miało zapisanego sekretu.
+   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy sekret istniał i został usunięty; fałsz, gdy konto nie miało zapisanego sekretu.
    */
   delete(account: string): Promise<boolean>;
   /**

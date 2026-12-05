@@ -28,7 +28,7 @@ class ProvisioningError extends Error {
 }
 
 /**
- * Błąd nieprawidłowego lub niedostępnego manifestu wymaganych komponentów.
+ * To błąd nieprawidłowego lub niedostępnego manifestu wymaganych komponentów.
  */
 class ManifestError extends ProvisioningError {
   /**
@@ -42,7 +42,7 @@ class ManifestError extends ProvisioningError {
 }
 
 /**
- * Błąd pobrania artefaktu komponentu z konfigurowalnego źródła HTTPS po wyczerpaniu prób.
+ * To błąd pobrania artefaktu komponentu z konfigurowalnego źródła HTTPS po wyczerpaniu prób.
  */
 class DownloadError extends ProvisioningError {
   readonly url: string;
@@ -62,7 +62,7 @@ class DownloadError extends ProvisioningError {
 }
 
 /**
- * Błąd niezgodności sumy kontrolnej pobranego artefaktu z wartością z manifestu.
+ * To błąd niezgodności sumy kontrolnej pobranego artefaktu z wartością z manifestu.
  */
 class ChecksumMismatchError extends ProvisioningError {
   readonly componentId: string;
@@ -83,7 +83,7 @@ class ChecksumMismatchError extends ProvisioningError {
 }
 
 /**
- * Błąd niezgodności rozmiaru pobranego artefaktu z wartością deklarowaną w manifescie.
+ * To błąd niezgodności rozmiaru pobranego artefaktu z wartością deklarowaną w manifescie.
  */
 class SizeMismatchError extends ProvisioningError {
   readonly componentId: string;
@@ -104,7 +104,7 @@ class SizeMismatchError extends ProvisioningError {
 }
 
 /**
- * Błąd odrzucenia podpisu komponentu przez obowiązującą politykę weryfikacji.
+ * To błąd odrzucenia podpisu komponentu przez obowiązującą politykę weryfikacji.
  */
 class SignatureRejectedError extends ProvisioningError {
   readonly componentId: string;

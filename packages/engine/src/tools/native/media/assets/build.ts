@@ -17,7 +17,7 @@ interface VoiceConfig {
   phoneme_id_map: Record<string, number[]>;
 }
 
-/** Znacznik pola `metadata_props` (nr 14, typ długościowy) w zapisie ONNX. */
+/** To znacznik pola `metadata_props` (nr 14, typ długościowy) w zapisie ONNX. */
 const METADATA_TAG = 0x72;
 
 function varint(value: number): number[] {

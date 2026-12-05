@@ -80,7 +80,7 @@ function systemErrorCode(value: unknown): string | undefined {
   return /^E[A-Z0-9]+$/.test(value) || value === "UNKNOWN" || value.startsWith("Unknown system error") ? value : undefined;
 }
 
-/** Kody błędów oznaczające brak miejsca na dysku albo przekroczenie przydziału. */
+/** To kody błędów oznaczające brak miejsca na dysku albo przekroczenie przydziału. */
 const DISK_FULL_CODES: ReadonlySet<string> = new Set(["ENOSPC", "EDQUOT"]);
 
 /** Sprawdza, czy błąd oznacza brak miejsca na dysku albo przekroczenie przydziału. */

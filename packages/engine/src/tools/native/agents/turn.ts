@@ -15,7 +15,7 @@ import { money, oneLine } from "./report.ts";
 import type { AgentsSettings } from "./settings.ts";
 import type { AgentRecord, AgentState, AgentStore } from "./store.ts";
 
-/** Wspólne zależności wywołania narzędzia agentów. */
+/** To wspólne zależności wywołania narzędzia agentów. */
 interface AgentsRuntime {
   context: ToolContext;
   store: AgentStore;
@@ -25,7 +25,7 @@ interface AgentsRuntime {
 /** Końce kolejek tur agentów w tym procesie; klucz to katalog agenta. */
 const queueTails = new Map<string, Promise<void>>();
 
-/** Powody zatrzymania tury zgłoszone przez inne wywołania przed sygnałem zatrzymania. */
+/** To powody zatrzymania tury zgłoszone przez inne wywołania przed sygnałem zatrzymania. */
 const stopReasons = new Map<string, string>();
 
 /** Numery unieważnienia nadane w tym procesie; chronią zmianę przed nadpisaniem przez trwającą turę. */
@@ -80,7 +80,7 @@ function enqueueTurn<T>(store: AgentStore, number: number, action: () => Promise
   return run;
 }
 
-/** Obietnica spełniana po opróżnieniu kolejki tur agenta w tym procesie. */
+/** To obietnica spełniana po opróżnieniu kolejki tur agenta w tym procesie. */
 function queueSettled(store: AgentStore, number: number): Promise<void> {
   return queueTails.get(agentKey(store, number)) ?? Promise.resolve();
 }
@@ -116,7 +116,7 @@ function textBlock(block: Record<string, unknown>, limit: number): string | null
   return String(block["name"]) + ": " + oneLine(String(main), limit);
 }
 
-/** Jednowierszowy opis kroku ze zdarzenia `assistant` strumienia; `null` dla zdarzeń bez treści. */
+/** To jednowierszowy opis kroku ze zdarzenia `assistant` strumienia; `null` dla zdarzeń bez treści. */
 function stepDescription(event: Record<string, unknown>, limit: number): string | null {
   const message = event["message"];
   const content = typeof message === "object" && message !== null ? (message as Record<string, unknown>)["content"] : undefined;
@@ -125,12 +125,12 @@ function stepDescription(event: Record<string, unknown>, limit: number): string 
   return parts.length === 0 ? null : oneLine(parts.join("; "), limit);
 }
 
-/** Łączny koszt pozostałych agentów sesji. */
+/** To łączny koszt pozostałych agentów sesji. */
 function costOfOthers(store: AgentStore, number: number): number {
   return store.all().reduce((sum, record) => sum + (record.number === number ? 0 : record.costUsd), 0);
 }
 
-/** Najwyższy dopuszczalny koszt agenta: budżet własny i reszta budżetu sesji; `Infinity` bez ograniczeń. */
+/** To najwyższy dopuszczalny koszt agenta: budżet własny i reszta budżetu sesji; `Infinity` bez ograniczeń. */
 function costCeiling(runtime: AgentsRuntime, record: AgentRecord): number {
   const own = record.budgetUsd > 0 ? record.budgetUsd : Infinity;
   const total = runtime.settings.budgetTotalUsd;
@@ -230,7 +230,7 @@ function agentArguments(runtime: AgentsRuntime, record: AgentRecord): string[] {
   return argv;
 }
 
-/** Rozstrzygnięcie tury: stan końcowy, opis błędu i treść wyniku. */
+/** To rozstrzygnięcie tury: stan końcowy, opis błędu i treść wyniku. */
 interface TurnVerdict {
   state: AgentState;
   error: string;
@@ -258,13 +258,13 @@ function turnVerdict(tracker: TurnTracker, outcome: SpawnOutcome, reason: string
   return { state: "finished", error: "", text };
 }
 
-/** Wynik częściowy tury przerwanej bez odpowiedzi agenta: ostatnie kroki z dziennika. */
+/** To wynik częściowy tury przerwanej bez odpowiedzi agenta: ostatnie kroki z dziennika. */
 function partialResult(store: AgentStore, number: number): string {
   const steps = store.readSteps(number, 5);
   return steps.length === 0 ? "" : "Wynik częściowy, ostatnie kroki:\n" + steps.join("\n");
 }
 
-/** Odmowa tury z powodu limitu tur albo wyczerpanego budżetu. */
+/** To odmowa tury z powodu limitu tur albo wyczerpanego budżetu. */
 function turnRefusal(runtime: AgentsRuntime, record: AgentRecord): ToolError | null {
   if (record.maxTurns > 0 && record.turns >= record.maxTurns)
     return new ToolError("limit", "Agent #" + String(record.number) + " wyczerpał limit " + String(record.maxTurns) + " tur.", "Nową pracę uruchamia AgentStart.");

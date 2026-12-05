@@ -38,7 +38,7 @@ interface ChecksOptions {
 
 interface AssistantChecks {
   service: AssistantTools;
-  /** Nazwy pominięte: wykluczone, spoza profilu, rejestru albo uprawnień. */
+  /** To nazwy pominięte: wykluczone, spoza profilu, rejestru albo uprawnień. */
   excluded: string[];
   /** Odbiera zdarzenie kanału; `true` oznacza zdarzenie wywołania asystenta, którego nie przekazuje się agentowi. */
   deliver(event: DeliveryEvent): boolean;

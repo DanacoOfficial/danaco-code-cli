@@ -24,7 +24,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Granice rozbioru polecenia. Pole `maxChars` określa dopuszczalną długość polecenia, a pole
+ * To granice rozbioru polecenia. Pole `maxChars` określa dopuszczalną długość polecenia, a pole
  * `maxDepth` dopuszczalną głębokość zagnieżdżenia.
  */
 interface ShellLimits {
@@ -55,7 +55,7 @@ interface Collector {
   flaw: string | undefined;
 }
 
-/** Oczekiwane polecenie, trwające polecenie proste albo stan po zamknięciu grupy. */
+/** To oczekiwane polecenie, trwające polecenie proste albo stan po zamknięciu grupy. */
 type Phase = "start" | "command" | "closed";
 
 /** Zakresy punktów kodowych znaków niewidocznych i odstępów spoza ASCII, które powłoka i czytelnik widzą inaczej. */

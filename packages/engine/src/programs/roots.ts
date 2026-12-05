@@ -16,7 +16,7 @@ import type { JsonRpcError, McpClient, ServerRequestHandler } from "./transport-
 import type { Root, ServerRequestConsent } from "./mcp-types.ts";
 
 /**
- * Zależności obsługi katalogów roboczych: nazwa serwera używana w prośbie o zgodę, funkcja zwracająca
+ * To zależności obsługi katalogów roboczych: nazwa serwera używana w prośbie o zgodę, funkcja zwracająca
  * bieżący zbiór katalogów roboczych oraz opcjonalny port zgody operatora na ujawnienie katalogów.
  */
 interface RootsDeps {

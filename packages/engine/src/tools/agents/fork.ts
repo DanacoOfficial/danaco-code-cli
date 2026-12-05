@@ -24,7 +24,7 @@ interface ForkContext {
   parentPermissionMode?: DefinitionPermissionMode;
 }
 
-/** Porządek trybów uprawnień od najniższego do najwyższego, służący do ograniczania trybu dziecka. */
+/** To porządek trybów uprawnień od najniższego do najwyższego, służący do ograniczania trybu dziecka. */
 const PERMISSION_RANK: readonly DefinitionPermissionMode[] = ["plan", "default", "acceptEdits", "dontAsk", "bypassPermissions"];
 
 /**

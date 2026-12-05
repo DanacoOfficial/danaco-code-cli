@@ -15,7 +15,7 @@ import type { Span, SpanContext, SpanEvent } from "./trace.ts";
 import type { Tracer } from "./tracer.ts";
 
 /**
- * Pomiar wykonania narzędzia przekazywany do śladu sesji. Pole `tool` zawiera nazwę narzędzia,
+ * To pomiar wykonania narzędzia przekazywany do śladu sesji. Pole `tool` zawiera nazwę narzędzia,
  * opcjonalne pola `queuedMs`, `runMs` i `totalMs` odpowiednio czas oczekiwania, wykonania i czas
  * łączny, a opcjonalne pole `error` sygnalizuje zakończenie błędem.
  */
@@ -28,7 +28,7 @@ interface TraceToolSample {
 }
 
 /**
- * Pomiar żądania do modelu przekazywany do śladu sesji. Pola opisują metodę, ścieżkę adresu bez
+ * To pomiar żądania do modelu przekazywany do śladu sesji. Pola opisują metodę, ścieżkę adresu bez
  * parametrów zapytania, hosta, kod odpowiedzi (nieobecny przy błędzie połączenia), czas trwania w
  * milisekundach, numer próby oraz wynik próby.
  */
@@ -49,7 +49,7 @@ interface TraceRef {
 }
 
 /**
- * Opcje konstrukcji śladu sesji.
+ * To opcje konstrukcji śladu sesji.
  *
  * Pole `tracer` dostarcza generator kontekstów i kolejkę eksportu. Pole `now` wstrzykuje źródło
  * czasu. Pole `agentTools` wskazuje nazwy narzędzi uruchamiających agentów, których wywołania są
@@ -63,16 +63,16 @@ interface SessionTraceOptions {
   readonly maxTurnEvents?: number;
 }
 
-/** Domyślne nazwy narzędzi uruchamiających agentów. */
+/** To domyślne nazwy narzędzi uruchamiających agentów. */
 const DEFAULT_AGENT_TOOLS: readonly string[] = ["Agent"];
 
-/** Domyślna największa liczba zdarzeń dołączanych do spanu jednej tury. */
+/** To domyślna największa liczba zdarzeń dołączanych do spanu jednej tury. */
 const DEFAULT_MAX_TURN_EVENTS = 64;
 
 /** Rozpoznaje typy zdarzeń opisujące pracę agentów podrzędnych. */
 const AGENT_EVENT = /^(agent|sub|team)[._-]/i;
 
-/** Otwarty span tury oczekujący na domknięcie. */
+/** To otwarty span tury oczekujący na domknięcie. */
 interface OpenTurn {
   readonly context: SpanContext;
   readonly events: SpanEvent[];
@@ -80,7 +80,7 @@ interface OpenTurn {
 }
 
 /**
- * Ślad sesji budujący drzewo spanów sesji, tur, wywołań narzędzi, agentów i żądań do modelu.
+ * To ślad sesji budujący drzewo spanów sesji, tur, wywołań narzędzi, agentów i żądań do modelu.
  */
 class SessionTrace {
   readonly #tracer: Tracer;

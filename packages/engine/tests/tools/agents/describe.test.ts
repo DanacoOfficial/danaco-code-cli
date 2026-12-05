@@ -18,16 +18,16 @@ import { agentCard, agentTimeline, resultView } from "@danaco-code-cli/engine/to
 import { makeTestEnv } from "./helpers.ts";
 import type { AgentsTestEnv } from "./helpers.ts";
 
-/** Środowisko bieżącego testu. */
+/** To środowisko bieżącego testu. */
 let env: AgentsTestEnv;
-/** Magazyn agentów bieżącego testu. */
+/** To magazyn agentów bieżącego testu. */
 let store: AgentStore;
 /** Stały czas odniesienia opisów. */
 const NOW = Date.parse("2026-11-18T10:05:07Z");
 beforeEach(() => { env = makeTestEnv(); store = new AgentStore(env.settings, "s1", "tester"); });
 afterEach(() => env.cleanup());
 
-/** Wpis przykładowy agenta gotowego z wynikiem. */
+/** To wpis przykładowy agenta gotowego z wynikiem. */
 function sample(overrides: Partial<AgentRecord> = {}): AgentRecord {
   const record: AgentRecord = {
     number: 4, id: "id", session: "s1", type: "rozpoznanie", model: "model-x", description: "Check tests", task: "Check the tests in /repo and report.",

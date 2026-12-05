@@ -17,7 +17,7 @@ import { addSpent, emptySpent } from "./budget.ts";
 import type { RunnerPort } from "./contracts.ts";
 import type { AgentId, AgentSpec, AgentState, AgentStatus, Spent } from "./types.ts";
 
-/** Zależności menedżera agentów: rejestr statusów, port wykonawcy oraz opcjonalny zegar. */
+/** To zależności menedżera agentów: rejestr statusów, port wykonawcy oraz opcjonalny zegar. */
 interface ManagerDeps {
   registry: AgentRegistry;
   runner: RunnerPort;
@@ -64,8 +64,7 @@ class AgentManager {
    * Uruchamia agenta, przeprowadza przejście do stanu pracy i podłącza zdarzenia zwrotne wykonawcy.
    *
    * @param id Identyfikator agenta do uruchomienia.
-   * @returns Zaktualizowany status agenta albo wartość undefined, gdy agent nie istnieje lub
-   *   przejście jest niedozwolone.
+   * @returns Zaktualizowany status agenta albo wartość undefined, gdy agent nie istnieje lub przejście jest niedozwolone.
    * @remarks Metoda modyfikuje rejestr statusów i uruchamia wykonawcę.
    */
   start(id: AgentId): AgentStatus | undefined {

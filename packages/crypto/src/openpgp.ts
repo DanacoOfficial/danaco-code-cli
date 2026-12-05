@@ -28,7 +28,7 @@ interface OpenpgpVerifyRequest {
 }
 
 /**
- * Wynik weryfikacji OpenPGP: dostępność narzędzia, poprawność podpisu, identyfikator
+ * To wynik weryfikacji OpenPGP: dostępność narzędzia, poprawność podpisu, identyfikator
  * klucza ustalony z komunikatu stanu oraz czytelny powód rozstrzygnięcia.
  */
 interface OpenpgpResult {
@@ -43,8 +43,7 @@ interface OpenpgpResult {
  *
  * @param gpgBin Nazwa lub ścieżka narzędzia gpg; domyślnie "gpg".
  * @param runner Wykonawca poleceń; domyślnie domyślny wykonawca modułu.
- * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy narzędzie jest
- *   dostępne i zwraca zerowy kod zakończenia; fałsz także przy błędzie uruchomienia.
+ * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy narzędzie jest dostępne i zwraca zerowy kod zakończenia; fałsz także przy błędzie uruchomienia.
  */
 async function openpgpAvailable(gpgBin = "gpg", runner: CommandRunner = spawnCommand): Promise<boolean> {
   try {
@@ -60,8 +59,7 @@ async function openpgpAvailable(gpgBin = "gpg", runner: CommandRunner = spawnCom
  * podpis nieprawidłowy, wydobywając identyfikator klucza, gdy jest obecny.
  *
  * @param status Treść komunikatu stanu narzędzia gpg.
- * @returns Para: rozstrzygnięcie poprawności podpisu oraz identyfikator klucza,
- *   jeśli został podany przez narzędzie.
+ * @returns Para: rozstrzygnięcie poprawności podpisu oraz identyfikator klucza, jeśli został podany przez narzędzie.
  */
 function parseStatus(status: string): { valid: boolean; keyId: string | undefined } {
   const validSig = /\[GNUPG:\] VALIDSIG ([0-9A-Fa-f]+)/.exec(status);
@@ -78,8 +76,7 @@ function parseStatus(status: string): { valid: boolean; keyId: string | undefine
  * klucze oraz zapisywane dane i podpis; katalog jest usuwany po zakończeniu.
  *
  * @param request Żądanie weryfikacji z danymi, podpisem i materiałem kluczy.
- * @returns Obietnica rozwiązywana wynikiem weryfikacji; przy braku narzędzia wynik
- *   oznacza niedostępność, a przy błędzie operacji wynik oznacza podpis nieprawidłowy.
+ * @returns Obietnica rozwiązywana wynikiem weryfikacji; przy braku narzędzia wynik oznacza niedostępność, a przy błędzie operacji wynik oznacza podpis nieprawidłowy.
  * @sideEffect Tworzy i usuwa tymczasowy katalog domowy narzędzia gpg oraz pliki w nim.
  */
 async function verifyOpenpgp(request: OpenpgpVerifyRequest): Promise<OpenpgpResult> {

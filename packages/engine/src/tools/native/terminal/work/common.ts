@@ -18,10 +18,10 @@ import type { OutputFile, StateCode, WorkFiles } from "./records.ts";
 import { readWorkSettings } from "./settings.ts";
 import type { WorkSettings } from "./settings.ts";
 
-/** Dane wejściowe wywołania polecenia narzędzia Work. */
+/** To dane wejściowe wywołania polecenia narzędzia Work. */
 type Input = Record<string, unknown>;
 
-/** Wiersz danych o zadaniu: postać strukturalna wykazu i stanu. Notatka postępu zadania zakończonego powodzeniem jest pomijana. */
+/** To wiersz danych o zadaniu: postać strukturalna wykazu i stanu. Notatka postępu zadania zakończonego powodzeniem jest pomijana. */
 interface WorkRow {
   id: string;
   state: StateCode;
@@ -39,7 +39,7 @@ interface WorkRow {
 const LABEL_MAX = 48;
 const LABEL_FINISHED_MAX = 16;
 
-/** Wspólne właściwości schematu parametrów poleceń narzędzia Work: identyfikator zadania i lista identyfikatorów zadań. */
+/** To wspólne właściwości schematu parametrów poleceń narzędzia Work: identyfikator zadania i lista identyfikatorów zadań. */
 const PROPERTIES = {
   work_id: { type: "string", pattern: WORK_ID, description: "Identyfikator zadania w formacie work-N. Domyślnie ostatnie zadanie w tle; stop, rerun, priority wymagają wartości." },
   work_ids: { type: "array", items: { type: "string", pattern: WORK_ID }, minItems: 1, maxItems: 50, description: "Wiele zadań w jednym wywołaniu (work-N). Domyślnie brak." },
@@ -106,7 +106,7 @@ function requireControllable(context: ToolContext, record: { id: string; role?: 
 }
 
 /**
- * Sterowanie Operatora. Wywołanie z rolą Operatora nadaną przez rdzeń przechodzi od razu; bez roli ustawienie
+ * To sterowanie Operatora. Wywołanie z rolą Operatora nadaną przez rdzeń przechodzi od razu; bez roli ustawienie
  * `off` odrzuca polecenie, a w pozostałych przypadkach decyduje kontrola uprawnień.
  */
 async function requireOperator(context: ToolContext, input: Input, target: string): Promise<void> {
@@ -172,7 +172,7 @@ function rowOf(record: WorkRecord, files: WorkFiles, context: ToolContext, host:
   return workRow(record, files.outputs.get(record.id) ?? [], context, host);
 }
 
-/** Jeden wiersz na zadanie: `work-12 RUN Bash 42s etykieta | notatka`; zakończone niepowodzeniem z `kod=N` albo `sig=NAZWA`. */
+/** To jeden wiersz na zadanie: `work-12 RUN Bash 42s etykieta | notatka`; zakończone niepowodzeniem z `kod=N` albo `sig=NAZWA`. */
 function workLine(row: WorkRow): string {
   const tail = [row.label, row.note.trim()].filter((part) => part !== "").join(" | ");
   return [row.id, row.state, exitPart(row), row.tool, shortDuration(row.age_s * 1000), tail].filter((part) => part !== "").join(" ");

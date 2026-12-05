@@ -23,7 +23,7 @@ const SUMMARY_TOP = 3;
 const BREAKDOWN_ROWS = 8;
 const TIMELINE_ROWS = 24;
 
-/** Stan budżetu sesji dla innych programów (sekcja budżetu w narzędziu Status). */
+/** To stan budżetu sesji dla innych programów (sekcja budżetu w narzędziu Status). */
 interface SessionBudget {
   spentUsd: number;
   limitUsd: number | null;
@@ -151,7 +151,7 @@ async function summary(input: Record<string, unknown>, context: ToolContext): Pr
   return render(input, lines, { report, limits, forecast: outlook }, brief);
 }
 
-/** Wiersz modelu albo agenta; pamięć podręczna i jej oszczędność tylko przy wartościach niezerowych. */
+/** To wiersz modelu albo agenta; pamięć podręczna i jej oszczędność tylko przy wartościach niezerowych. */
 function usageRowLine(row: UsageRow): string {
   const unpriced = row.unpriced > 0 ? " | bez cennika " + row.unpriced : "";
   const cached = row.cacheReadTokens > 0 || row.cacheWriteTokens > 0 ? " odczyt " + compact(row.cacheReadTokens) + " zapis " + compact(row.cacheWriteTokens) : "";
@@ -252,7 +252,7 @@ async function exportReport(input: Record<string, unknown>, context: ToolContext
   return render(input, lines, { path, chars: body.length });
 }
 
-/** Stan budżetu całej sesji; funkcja dla integratora łączącego usługę kosztu z narzędziem Status. */
+/** To stan budżetu całej sesji; funkcja dla integratora łączącego usługę kosztu z narzędziem Status. */
 async function sessionBudget(context: ToolContext): Promise<SessionBudget> {
   const { report, settings } = await openLedger(context);
   const session = evaluateLimits(report, settings.limits).find((row) => row.scope === "session");

@@ -12,10 +12,10 @@
 import { ToolError } from "../core/index.ts";
 import { detectEol, indentOf, indentUnit, lineAt, lineStarts, splitLines, toEol } from "./text.ts";
 
-/** Tryb, w którym odnaleziono fragment, od najściślejszego: dokładny, końce wierszy, spacje końcowe, wcięcia, białe znaki. */
+/** To tryb, w którym odnaleziono fragment, od najściślejszego: dokładny, końce wierszy, spacje końcowe, wcięcia, białe znaki. */
 type MatchMode = "exact" | "eol" | "trailing" | "indent" | "whitespace";
 
-/** Dopasowanie fragmentu w treści: pozycje graniczne, dopasowany tekst, tryb tolerancji, wiersz oraz znacznik pełnych wierszy. */
+/** To dopasowanie fragmentu w treści: pozycje graniczne, dopasowany tekst, tryb tolerancji, wiersz oraz znacznik pełnych wierszy. */
 interface TextMatch {
   start: number;
   end: number;
@@ -26,15 +26,15 @@ interface TextMatch {
   wholeLines: boolean;
 }
 
-/** Parametry zamiany: wybór między zamianą wszystkich dopasowań a zamianą dopasowania o wskazanym numerze. */
+/** To parametry zamiany: wybór między zamianą wszystkich dopasowań a zamianą dopasowania o wskazanym numerze. */
 interface ReplaceOptions {
-  /** Zamiana wszystkich dopasowań. Domyślnie `false`. */
+  /** To zamiana wszystkich dopasowań. Domyślnie `false`. */
   all?: boolean;
-  /** Numer dopasowania do zamiany, od 1. Domyślnie brak. */
+  /** To numer dopasowania do zamiany, od 1. Domyślnie numer nie jest ustawiony. */
   occurrence?: number;
 }
 
-/** Wynik zamiany: treść po zamianie, zastosowany tryb tolerancji, liczba zamian oraz lista dopasowań. */
+/** To wynik zamiany: treść po zamianie, zastosowany tryb tolerancji, liczba zamian oraz lista dopasowań. */
 interface ReplaceOutcome {
   text: string;
   mode: MatchMode;
@@ -92,7 +92,7 @@ function sameShape(wanted: readonly string[], found: readonly string[]): boolean
   return true;
 }
 
-/** Dopasowanie oknem pełnych wierszy po normalizacji zależnej od trybu. */
+/** To dopasowanie oknem pełnych wierszy po normalizacji zależnej od trybu. */
 function windowMatches(text: string, needle: string, mode: MatchMode, starts: readonly number[]): TextMatch[] {
   const raw = splitLines(needle);
   const rawLines = splitLines(text);
@@ -189,7 +189,7 @@ function adaptReplacement(replacement: string, needle: string, match: TextMatch,
 
 const BLOCK_CLOSER = /^(?:[}\])]|end\b)/;
 
-/** Postać wisząca zamiennika: pierwszy wiersz bez wcięcia, kolejne już we wcięciu pliku (głębiej albo zamknięcie bloku). */
+/** To postać wisząca zamiennika: pierwszy wiersz bez wcięcia, kolejne już we wcięciu pliku (głębiej albo zamknięcie bloku). */
 function hangingForm(lines: readonly string[], base: string): boolean {
   const first = lines[0] ?? "";
   const rest = lines.slice(1).filter((line) => line.trim() !== "");

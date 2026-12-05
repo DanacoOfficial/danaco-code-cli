@@ -11,7 +11,7 @@
 
 import type { KeychainBackendName } from "../settings.ts";
 
-/** Nazwa konkretnego backendu składu poświadczeń, czyli nazwa z wyłączeniem wartości "auto". */
+/** To nazwa konkretnego backendu składu poświadczeń, czyli nazwa z wyłączeniem wartości "auto". */
 type ResolvedBackend = Exclude<KeychainBackendName, "auto">;
 
 /**

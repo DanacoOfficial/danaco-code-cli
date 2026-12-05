@@ -33,7 +33,7 @@ import type { EvidenceStatus } from "./evidence.ts";
 import { RUNS } from "./runner.ts";
 import type { RunCounts, RunRecord } from "./runner.ts";
 
-/** Widok dowodu z jego bieżącym stanem aktualności i zbiorem plików objętych dowodem. */
+/** To widok dowodu z jego bieżącym stanem aktualności i zbiorem plików objętych dowodem. */
 interface EvidenceView {
   id: string;
   name: string;
@@ -43,22 +43,22 @@ interface EvidenceView {
   changed: string[];
 }
 
-/** Dowód z powiązaniem z zadaniem i poleceniem dowodowym. */
+/** To dowód z powiązaniem z zadaniem i poleceniem dowodowym. */
 interface SessionEvidenceView extends EvidenceView {
   taskId: string | null;
   command: string | null;
 }
 
-/** Widok oceny kryteriów ukończenia zadania: werdykt zbiorczy, liczba kryteriów spełnionych i wykaz niespełnionych. */
+/** To widok oceny kryteriów ukończenia zadania: werdykt zbiorczy, liczba kryteriów spełnionych i wykaz niespełnionych. */
 interface DoneWhenView {
   verdict: DoneVerdict;
   met: number;
   total: number;
-  /** Opisy kryteriów niespełnionych albo niesprawdzalnych. */
+  /** To opisy kryteriów niespełnionych albo niesprawdzalnych. */
   missing: string[];
 }
 
-/** Widok przebiegu testów: identyfikator, status, framework, liczniki, znacznik czasu i odcisk stanu kodu. */
+/** To widok przebiegu testów: identyfikator, status, framework, liczniki, znacznik czasu i odcisk stanu kodu. */
 interface RunView {
   id: string;
   status: string;
@@ -82,7 +82,7 @@ interface VerdictView {
  */
 interface VerifyApi {
   taskEvidence(context: ToolContext, taskId: string): Promise<EvidenceView[]>;
-  /** Dowody sesji od najnowszego z bieżącym stanem: najnowszy każdej nazwy, opcjonalnie jednego zadania. */
+  /** To dowody sesji od najnowszego z bieżącym stanem: najnowszy każdej nazwy, opcjonalnie jednego zadania. */
   evidence(context: ToolContext, filter?: { taskId?: string; limit?: number }): Promise<SessionEvidenceView[]>;
   doneWhen(context: ToolContext, taskId: string | null, doneWhen: unknown, dir?: string): Promise<DoneWhenView>;
   lastTestRun(context: ToolContext, dir?: string): RunView | null;

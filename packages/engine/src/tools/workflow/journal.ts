@@ -28,7 +28,7 @@ import { dirname } from "node:path";
 import type { AgentId } from "../../agents/types.ts";
 import type { JournalEntry, JournalPort } from "../../agents/shared-types.ts";
 
-/** Stan wznowienia: wyniki zapisanych wywołań oraz wywołania zakończone błędem. */
+/** To stan wznowienia: wyniki zapisanych wywołań oraz wywołania zakończone błędem. */
 interface ResumeState {
   results: Map<number, unknown>;
   failed: Set<number>;
@@ -107,7 +107,7 @@ class FileJournal implements JournalPort {
   }
 }
 
-/** Journal w pamięci do testów i do uruchomień bez trwałości; ta sama semantyka co na dysku. */
+/** To journal w pamięci do testów i do uruchomień bez trwałości; ta sama semantyka co na dysku. */
 class MemoryJournal implements JournalPort {
   private readonly entries: JournalEntry[] = [];
 

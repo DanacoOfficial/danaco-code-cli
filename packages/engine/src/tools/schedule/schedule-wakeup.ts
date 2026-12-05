@@ -34,7 +34,7 @@ import { resolveScheduleConfig } from "./keys.ts";
 import type { ScheduleConfig } from "./keys.ts";
 import type { ScheduleHandle, ScheduleRequest } from "../../agents/shared-types.ts";
 
-/** Nazwa narzędzia (PascalCase, parytet z referencją). */
+/** To nazwa narzędzia (PascalCase, parytet z referencją). */
 const WAKEUP = "ScheduleWakeup";
 
 /** Port wykonawcy wybudzeń: narzędzie zleca, implementacja (cron albo hook) wykonuje. */
@@ -44,21 +44,21 @@ interface WakeupScheduler {
   list(): Promise<ScheduleHandle[]>;
 }
 
-/** Funkcja wybierająca wykonawcę wybudzeń dla kontekstu wywołania (po katalogu sesji). */
+/** To funkcja wybierająca wykonawcę wybudzeń dla kontekstu wywołania (po katalogu sesji). */
 type WakeupResolver = (context: ToolContext) => WakeupScheduler;
 
-/** Wynik ograniczenia opóźnienia do granic konfiguracji. */
+/** To wynik ograniczenia opóźnienia do granic konfiguracji. */
 interface ClampedDelay {
   delaySeconds: number;
   wasClamped: boolean;
 }
 
-/** Rozkaz wyprowadzony z wejścia: zatrzymanie pętli albo zaplanowanie wybudzenia. */
+/** To rozkaz wyprowadzony z wejścia: zatrzymanie pętli albo zaplanowanie wybudzenia. */
 type WakeupCommand =
   | { kind: "stop" }
   | { kind: "schedule"; request: ScheduleRequest; delay?: ClampedDelay };
 
-/** Kształt zlecenia dla crona z żądania czasowego (bez importu typów crona). */
+/** To kształt zlecenia dla crona z żądania czasowego (bez importu typów crona). */
 interface CronWakeupSpec {
   schedule: string;
   message: string;
@@ -66,7 +66,7 @@ interface CronWakeupSpec {
   name: string;
 }
 
-/** Domyślna nazwa jednorazowego zadania crona powstałego z wybudzenia. */
+/** To domyślna nazwa jednorazowego zadania crona powstałego z wybudzenia. */
 const CRON_JOB_NAME = "wakeup";
 
 /** Wykonawca pamięciowy: trzyma uchwyty w mapie; domyślny dla testów i wiązania przez integratora. */
@@ -98,7 +98,7 @@ class InMemoryWakeupScheduler implements WakeupScheduler {
   }
 }
 
-/** Resolver z pamięcią per sesja: jeden wykonawca na identyfikator sesji. */
+/** To resolver z pamięcią per sesja: jeden wykonawca na identyfikator sesji. */
 function cachedWakeupResolver(now: () => number = Date.now): WakeupResolver {
   const bySession = new Map<string, WakeupScheduler>();
   return (context) => {
@@ -110,7 +110,7 @@ function cachedWakeupResolver(now: () => number = Date.now): WakeupResolver {
   };
 }
 
-/** Przycięty napis z pola albo pusty napis dla braku wartości. */
+/** To przycięty napis z pola albo pusty napis dla braku wartości. */
 function textValue(value: unknown): string {
   return value === undefined || value === null ? "" : String(value).trim();
 }
@@ -173,7 +173,7 @@ async function requirePermission(context: ToolContext, input: Record<string, unk
   if (decision.behavior === "ask") throw new ToolError("permission_required", decision.reason ?? "Operator approval is required for " + WAKEUP + ".", "Ask the operator to approve the action.");
 }
 
-/** Opis narzędzia dla modelu w układzie przyjętym dla narzędzi (instrukcje, zakaz, przykład). */
+/** To opis narzędzia dla modelu w układzie przyjętym dla narzędzi (instrukcje, zakaz, przykład). */
 const WAKEUP_DESCRIPTION = `Planuje wybudzenie sesji po zadanym czasie albo zdarzeniu; samo nie wykonuje pracy — zleca ją podsystemowi cron albo obserwatorowi zdarzeń.
 
 # Instrukcje
@@ -187,7 +187,7 @@ NIE należy używać do jednorazowego odczekania w obrębie tury ani do zadań c
 
 Przykład: delaySeconds 300, reason „sprawdzić wynik budowania”, prompt „Odczytaj log i zamknij PR, gdy CI jest zielone”.`;
 
-/** Schemat wejścia narzędzia. */
+/** To schemat wejścia narzędzia. */
 const WAKEUP_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {

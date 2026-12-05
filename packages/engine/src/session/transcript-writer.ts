@@ -16,7 +16,7 @@ const FILE_MODE = 0o600;
 const NEWLINE = 0x0a;
 
 /**
- * Ujście zapisu wpisów transkryptu sesji.
+ * To ujście zapisu wpisów transkryptu sesji.
  *
  * Implementacje przyjmują kolejne porcje wpisów i utrwalają je zgodnie z własną strategią zapisu
  * albo pomijają zapis całkowicie.
@@ -30,7 +30,7 @@ interface EntrySink {
   append(entries: readonly TranscriptEntry[]): void;
 }
 
-/** Ujście pomijające zapis, stosowane przez sesje działające bez utrwalania transkryptu na dysku. */
+/** To ujście pomijające zapis, stosowane przez sesje działające bez utrwalania transkryptu na dysku. */
 const discardSink: EntrySink = { append: () => undefined };
 
 /**
@@ -51,8 +51,7 @@ function writeAll(descriptor: number, text: string): void {
  * na zapis przerwany w połowie wiersza wskutek wcześniejszego zakończenia procesu.
  *
  * @param descriptor Deskryptor otwartego pliku transkryptu.
- * @returns Wartość logiczna prawda, gdy ostatni bajt pliku nie jest znakiem końca wiersza; dla pliku
- *   pustego zwracana jest wartość fałsz.
+ * @returns Wartość logiczna prawda, gdy ostatni bajt pliku nie jest znakiem końca wiersza; dla pliku pustego zwracana jest wartość fałsz.
  */
 function endsInsideLine(descriptor: number): boolean {
   const size = fstatSync(descriptor).size;
@@ -63,7 +62,7 @@ function endsInsideLine(descriptor: number): boolean {
 }
 
 /**
- * Ujście dopisujące wpisy transkryptu do pliku o stałej ścieżce.
+ * To ujście dopisujące wpisy transkryptu do pliku o stałej ścieżce.
  *
  * Plik jest otwierany w trybie dopisywania przy każdej operacji zapisu, dzięki czemu wpisy są
  * utrwalane w miejscu bez przepisywania całości. Przy pierwszym zapisie, jeżeli plik kończy się

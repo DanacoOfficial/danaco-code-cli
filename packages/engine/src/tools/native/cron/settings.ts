@@ -11,7 +11,7 @@
 
 import type { EnvSource } from "../core/index.ts";
 
-/** Ustawienia Operatora programu `cron` (zmienne `DANACO_TOOLS_CRON_<NAZWA>`). */
+/** To ustawienia Operatora programu `cron` (zmienne `DANACO_TOOLS_CRON_<NAZWA>`). */
 interface CronSettings {
   maxActive: number;
   minIntervalS: number;
@@ -19,7 +19,7 @@ interface CronSettings {
   timeoutS: number;
   misfireS: number;
   historyKeep: number;
-  /** Okres ponowienia terminu nieprzyjętego przez wykonawcę. */
+  /** To okres ponowienia terminu nieprzyjętego przez wykonawcę. */
   retryS: number;
   consentEachRun: boolean;
 }
@@ -40,9 +40,7 @@ function flag(env: EnvSource, name: string): boolean {
  * Odczytuje ustawienia programu harmonogramu ze źródła zmiennych środowiskowych.
  *
  * @param env Źródło zmiennych środowiskowych, z którego pobierane są wartości o przedrostku DANACO_TOOLS_CRON_.
- * @returns Komplet ustawień programu z wartościami domyślnymi w miejsce brakujących oraz z wartościami
- *   liczbowymi ograniczonymi do dopuszczalnych zakresów; limit pojedynczego uruchomienia nie przekracza
- *   maksymalnego czasu działania zadania.
+ * @returns Komplet ustawień programu z wartościami domyślnymi w miejsce brakujących oraz z wartościami liczbowymi ograniczonymi do dopuszczalnych zakresów; limit pojedynczego uruchomienia nie przekracza maksymalnego czasu działania zadania.
  */
 function readCronSettings(env: EnvSource): CronSettings {
   const maxRuntimeS = integer(env, "MAX_RUNTIME_S", 86_400, 1, 604_800);

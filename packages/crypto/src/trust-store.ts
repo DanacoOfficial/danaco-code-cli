@@ -16,7 +16,7 @@ import { fingerprintPublicKey } from "./ed25519.ts";
 import type { CryptoConfig, SignatureAlgorithm } from "./settings.ts";
 
 /**
- * Opis pojedynczego zaufanego klucza: jego identyfikator, schemat podpisu, materiał
+ * To opis pojedynczego zaufanego klucza: jego identyfikator, schemat podpisu, materiał
  * klucza, źródło pochodzenia oraz opcjonalny komentarz.
  */
 interface TrustedKey {
@@ -28,7 +28,7 @@ interface TrustedKey {
 }
 
 /**
- * Zbiór zależności plikowych magazynu zaufania, wstrzykiwanych w miejsce operacji
+ * To zbiór zależności plikowych magazynu zaufania, wstrzykiwanych w miejsce operacji
  * systemu plików, aby umożliwić kontrolę źródła danych.
  */
 interface TrustStoreDeps {
@@ -36,7 +36,7 @@ interface TrustStoreDeps {
   readDir: (path: string) => Promise<string[]>;
 }
 
-/** Domyślne zależności plikowe oparte o funkcje biblioteki standardowej. */
+/** To domyślne zależności plikowe oparte o funkcje biblioteki standardowej. */
 const DEFAULT_DEPS: TrustStoreDeps = {
   readFile: (path) => fsReadFile(path, "utf8"),
   readDir: (path) => readdir(path),
@@ -75,8 +75,7 @@ function classifyMaterial(material: string): { algorithm: SignatureAlgorithm; ke
  * strukturę zaufanego klucza.
  *
  * @param entry Wpis zaufanego klucza podany bezpośrednio w konfiguracji.
- * @returns Struktura zaufanego klucza albo wartość pominięta, gdy wpis jest
- *   niekompletny lub pozbawiony identyfikatora albo materiału.
+ * @returns Struktura zaufanego klucza albo wartość pominięta, gdy wpis jest niekompletny lub pozbawiony identyfikatora albo materiału.
  */
 function parseInlineEntry(entry: string): TrustedKey | undefined {
   const firstColon = entry.indexOf(":");

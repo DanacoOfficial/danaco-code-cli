@@ -14,28 +14,28 @@ import { join, posix, resolve } from "node:path";
 import { ToolError } from "../core/index.ts";
 import type { SpawnOutcome, ToolContext } from "../core/index.ts";
 
-/** Wiersz wyniku ripgrep: trafienie albo wiersz kontekstu. */
+/** To wiersz wyniku ripgrep: trafienie albo wiersz kontekstu. */
 interface HitRow {
   line: number;
   text: string;
   match: boolean;
-  /** Dopasowane fragmenty wiersza. */
+  /** To dopasowane fragmenty wiersza. */
   parts: string[];
-  /** Pozycja znaku pierwszego dopasowania w wierszu. */
+  /** To pozycja znaku pierwszego dopasowania w wierszu. */
   column: number;
   /** Nazwa obejmującego elementu (funkcja, klasa), gdy zażądano `enclosing`. */
   scope?: string;
 }
 
-/** Trafienia w obrębie jednego pliku: ścieżka, wiersze wyniku oraz łączna liczba dopasowań. */
+/** To trafienia w obrębie jednego pliku: ścieżka, wiersze wyniku oraz łączna liczba dopasowań. */
 interface FileHits {
   path: string;
   rows: HitRow[];
-  /** Liczba trafień w pliku. */
+  /** To liczba trafień w pliku. */
   count: number;
 }
 
-/** Komplet parametrów wywołania programu wyszukiwania tekstu: wzorce, ścieżki, tryb oraz opcje dopasowania i doboru plików. */
+/** To komplet parametrów wywołania programu wyszukiwania tekstu: wzorce, ścieżki, tryb oraz opcje dopasowania i doboru plików. */
 interface RgRequest {
   patterns: string[];
   paths: string[];
@@ -58,7 +58,7 @@ interface RgRequest {
   stopAfterRows?: number;
 }
 
-/** Wynik wyszukiwania: trafienia według plików, łączna liczba dopasowań oraz znaczniki ograniczenia, limitu czasu i przerwania. */
+/** To wynik wyszukiwania: trafienia według plików, łączna liczba dopasowań oraz znaczniki ograniczenia, limitu czasu i przerwania. */
 interface RgOutcome {
   files: FileHits[];
   matches: number;
@@ -109,13 +109,13 @@ function searchThreads(paths: readonly string[]): number {
   return countEntries(paths, SMALL_TREE_ENTRIES) <= SMALL_TREE_ENTRIES ? 1 : 0;
 }
 
-/** Argumenty trybu wyniku: zdarzenia JSON, liczniki albo pliki bez trafień. */
+/** To argumenty trybu wyniku: zdarzenia JSON, liczniki albo pliki bez trafień. */
 function modeArguments(request: RgRequest): string[] {
   if (request.mode === "count") return ["--count-matches", "--with-filename", "--null"];
   return request.mode === "without" ? ["--files-without-match"] : ["--json"];
 }
 
-/** Argumenty dopasowania wzorca i kontekstu trafień (kontekst wyłącznie w trybie zdarzeń JSON). */
+/** To argumenty dopasowania wzorca i kontekstu trafień (kontekst wyłącznie w trybie zdarzeń JSON). */
 function matchArguments(request: RgRequest): string[] {
   const args: string[] = [];
   const context = request.mode === "json";
@@ -128,7 +128,7 @@ function matchArguments(request: RgRequest): string[] {
   return args;
 }
 
-/** Argumenty wyboru i kolejności plików. */
+/** To argumenty wyboru i kolejności plików. */
 function fileArguments(request: RgRequest): string[] {
   const args: string[] = [];
   if (request.hidden) args.push("--hidden");
@@ -156,7 +156,7 @@ function textOfField(field: RgText | undefined): string {
   return field.text ?? Buffer.from(field.bytes ?? "", "base64").toString("utf8");
 }
 
-/** Pozycja znaku odpowiadająca pozycji bajtu w wierszu UTF-8. */
+/** To pozycja znaku odpowiadająca pozycji bajtu w wierszu UTF-8. */
 function charColumn(text: string, byteStart: number): number {
   if (byteStart === 0 || Buffer.byteLength(text) === text.length) return byteStart;
   return Buffer.from(text).subarray(0, byteStart).toString("utf8").length;
@@ -220,10 +220,10 @@ function countLine(line: string, files: FileHits[]): number {
   return count;
 }
 
-/** Komunikaty ripgrep o błędzie składni wzorca albo wzorca glob. */
+/** To komunikaty ripgrep o błędzie składni wzorca albo wzorca glob. */
 const PATTERN_ERROR = /regex parse error|error parsing|unclosed|unrecognized|unopened|repetition operator|look-around/i;
 
-/** Błąd ripgrep według komunikatu: odrzucony wzorzec albo inny błąd wyszukiwania. */
+/** To błąd ripgrep według komunikatu: odrzucony wzorzec albo inny błąd wyszukiwania. */
 function rgFailure(outcome: SpawnOutcome): ToolError {
   const reason = outcome.stderr.split("\n").filter((line) => line.trim() !== "").slice(0, 3).join(" ").slice(0, 300);
   const text = reason === "" ? "kod " + String(outcome.exitCode) : reason;

@@ -31,7 +31,7 @@ import type { ExportFormat, SessionSettings } from "./settings.ts";
 
 type Input = Record<string, unknown>;
 
-/** Zakres jednego wywołania: ustawienia Operatora, katalogi sesji i dolna granica czasu. */
+/** To zakres jednego wywołania: ustawienia Operatora, katalogi sesji i dolna granica czasu. */
 interface Frame {
   settings: SessionSettings;
   scope: Scope;
@@ -111,7 +111,7 @@ function operationsInScope(context: ToolContext, frame: Frame): OperationRecord[
   }
 }
 
-/** Zdarzenia zakresu z kodami wyjścia z rejestru rdzenia, bez przyjęcia bieżącego wywołania. */
+/** To zdarzenia zakresu z kodami wyjścia z rejestru rdzenia, bez przyjęcia bieżącego wywołania. */
 function scopeEvents(context: ToolContext, frame: Frame): ActivityEvent[] {
   const events = withoutCall(collectActivity(frame.directories, frame.startMs), context.session.id, context.call.id);
   attachExits(events, context.session.id, (id) => context.work.get(id));
@@ -242,7 +242,7 @@ async function runActivity(input: Input, context: ToolContext): Promise<ToolResu
 }
 
 /**
- * Definicja narzędzia Report. Narzędzie grupuje polecenia składania i wydawania raportu sesji
+ * To definicja narzędzia Report. Narzędzie grupuje polecenia składania i wydawania raportu sesji
  * (render, export), zarządzania wpisami ręcznymi (add, show) oraz odczytu statystyk, zdarzeń
  * dziennika i konfiguracji (stats, activity, config); poleceniem domyślnym jest render. Polecenia
  * zapisu utrwalają raport w obszarze sesji, a polecenia odczytu działają poza kolejką zadań.

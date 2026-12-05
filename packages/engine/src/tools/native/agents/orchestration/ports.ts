@@ -11,10 +11,10 @@
 
 import type { Clock } from "../../core/index.ts";
 
-/** Stan agenta w tle widziany przez orkiestrację: praca w toku, zakończenie, błąd, zatrzymanie albo utrata procesu. */
+/** To stan agenta w tle widziany przez orkiestrację: praca w toku, zakończenie, błąd, zatrzymanie albo utrata procesu. */
 type AgentState = "running" | "done" | "error" | "stopped" | "lost";
 
-/** Żądanie uruchomienia agenta w tle przez orkiestrację: zadanie oraz opcjonalne parametry wykonania. */
+/** To żądanie uruchomienia agenta w tle przez orkiestrację: zadanie oraz opcjonalne parametry wykonania. */
 interface AgentRequest {
   task: string;
   description?: string;
@@ -29,7 +29,7 @@ interface AgentRequest {
   worktree?: boolean;
 }
 
-/** Migawka stanu agenta w tle: numer, stan, opis, koszt, liczba tur, wynik, ścieżka wyniku i zakres zapisu. */
+/** To migawka stanu agenta w tle: numer, stan, opis, koszt, liczba tur, wynik, ścieżka wyniku i zakres zapisu. */
 interface AgentSnapshot {
   number: number;
   state: AgentState;
@@ -50,14 +50,14 @@ interface AgentsPort {
   subscribe(listener: (snapshot: AgentSnapshot) => void): () => void;
 }
 
-/** Wąski interfejs wykonawcy rdzenia (usługa `executor`). */
+/** To wąski interfejs wykonawcy rdzenia (usługa `executor`). */
 interface ExecutorPort {
   submit(tool: string, input: Record<string, unknown>): { accepted: boolean; id: string | null; text: string };
 }
 
-/** Nazwa usługi programu agentów wyszukiwanej w kontekście narzędzia. */
+/** To nazwa usługi programu agentów wyszukiwanej w kontekście narzędzia. */
 const AGENTS_SERVICE = "agents";
-/** Nazwa usługi wykonawcy zadań wyszukiwanej w kontekście narzędzia. */
+/** To nazwa usługi wykonawcy zadań wyszukiwanej w kontekście narzędzia. */
 const EXECUTOR_SERVICE = "executor";
 
 /**
@@ -70,7 +70,7 @@ function isFinished(snapshot: AgentSnapshot): boolean {
   return snapshot.state !== "running";
 }
 
-/** Opcje oczekiwania na zakończenie agenta: sygnał przerwania, zegar, czas na zatrzymanie i powód zatrzymania. */
+/** To opcje oczekiwania na zakończenie agenta: sygnał przerwania, zegar, czas na zatrzymanie i powód zatrzymania. */
 interface FinishOptions {
   signal: AbortSignal;
   clock: Clock;

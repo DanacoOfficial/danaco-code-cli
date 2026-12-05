@@ -39,14 +39,14 @@ import { argumentsOf, readCatalogSettings } from "./settings.ts";
 import { readStudioSettings } from "./studio-settings.ts";
 import { readWindowsSettings } from "./windows-settings.ts";
 
-/** Nazwa pliku rejestru receptur w katalogu wzorców. */
+/** To nazwa pliku rejestru receptur w katalogu wzorców. */
 const RECIPES_FILE = "recipes.json";
 
-/** Algorytm sumy obrazu bazowego. */
+/** To algorytm sumy obrazu bazowego. */
 type DigestAlgorithm = "sha512" | "sha256";
 
 /**
- * Źródło obrazu bazowego. Wariant `download` opisuje plik pobierany z sumą w osobnym pliku sum; `container-image` obraz
+ * To źródło obrazu bazowego. Wariant `download` opisuje plik pobierany z sumą w osobnym pliku sum; `container-image` obraz
  * kontenera (przypięty, gdy odwołanie zawiera skrót `@sha256:`); `sdk-package` pakiet menedżera pakietów SDK;
  * `inline` obraz generowany lokalnie, z sumą zapisaną w recepturze.
  */
@@ -56,13 +56,13 @@ type BaseSource =
   | { kind: "sdk-package"; package: string; source: string }
   | { kind: "inline"; generator: "boot-sector"; algorithm: "sha256"; digest: string };
 
-/** Metoda provisioningu obrazu. */
+/** To metoda provisioningu obrazu. */
 type ProvisioningMethod = "cloud-init" | "unattended-oem" | "avd-first-boot" | "dockerfile" | "none";
-/** Kanał dostępu do maszyny po zbudowaniu obrazu. */
+/** To kanał dostępu do maszyny po zbudowaniu obrazu. */
 type AccessChannel = "ssh" | "agent" | "adb" | "serial";
 
 /**
- * Receptura budowy obrazu. Pola opisują środowisko, źródło obrazu bazowego, provisioning (metodę, kroki i pakiety),
+ * To receptura budowy obrazu. Pola opisują środowisko, źródło obrazu bazowego, provisioning (metodę, kroki i pakiety),
  * konto użytkownika, kanał dostępu oraz dysk.
  */
 interface Recipe {
@@ -78,7 +78,7 @@ interface Recipe {
 }
 
 /**
- * Wynik weryfikacji obrazu bazowego. Pole `status` przyjmuje: `ok` (suma zgodna albo obraz przypięty), `missing`
+ * To wynik weryfikacji obrazu bazowego. Pole `status` przyjmuje: `ok` (suma zgodna albo obraz przypięty), `missing`
  * (plik obrazu jeszcze nie został pobrany; suma zostanie sprawdzona po pobraniu), `warning` (suma nie jest
  * weryfikowalna) albo `mismatch` (suma niezgodna).
  */
@@ -90,7 +90,7 @@ interface BaseCheck {
   note: string;
 }
 
-/** Zależności weryfikacji obrazu bazowego: pobranie tekstu, obliczenie sumy pliku oraz ścieżka pliku obrazu. */
+/** To zależności weryfikacji obrazu bazowego: pobranie tekstu, obliczenie sumy pliku oraz ścieżka pliku obrazu. */
 interface BaseCheckDeps {
   networkAllowed: boolean;
   fetchText(url: string): Promise<string>;
@@ -99,7 +99,7 @@ interface BaseCheckDeps {
   baseFile: string;
 }
 
-/** Wynik odczytu rejestru: poprawne receptury oraz opisy odrzuconych wpisów. */
+/** To wynik odczytu rejestru: poprawne receptury oraz opisy odrzuconych wpisów. */
 interface RegistryRead {
   recipes: Recipe[];
   rejected: string[];

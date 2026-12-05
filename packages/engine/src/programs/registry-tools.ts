@@ -13,14 +13,14 @@ import { markdown, viewModel } from "../view/index.ts";
 import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { JsonSchemaObject, JsonSchemaProperty, ToolDefinition, ToolResult } from "../tools/tool.ts";
 
-/** Opis konektora: nazwa, rodzaj (serwer pośredniczący, serwer wbudowany albo serwer) oraz opcjonalny opis. */
+/** To opis konektora: nazwa, rodzaj (serwer pośredniczący, serwer wbudowany albo serwer) oraz opcjonalny opis. */
 interface ConnectorInfo {
   name: string;
   kind: "proxy" | "builtin" | "server";
   description?: string;
 }
 
-/** Pozycja rejestru serwerów: nazwa, opcjonalny opis oraz opcjonalny adres serwera. */
+/** To pozycja rejestru serwerów: nazwa, opcjonalny opis oraz opcjonalny adres serwera. */
 interface McpRegistryEntry {
   name: string;
   description?: string;
@@ -28,7 +28,7 @@ interface McpRegistryEntry {
 }
 
 /**
- * Środowisko uruchomieniowe narzędzi rejestru i konektorów udostępniające wykaz konektorów,
+ * To środowisko uruchomieniowe narzędzi rejestru i konektorów udostępniające wykaz konektorów,
  * wyszukiwanie w rejestrze serwerów, wymuszone odświeżenie listy narzędzi oraz oczekiwanie na
  * ustalenie się połączeń.
  */

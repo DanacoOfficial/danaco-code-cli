@@ -18,7 +18,7 @@ import type {
 } from "./protocol.ts";
 
 /**
- * Błąd przerwania żądania sterującego. Nazwa błędu `AbortError` pozwala odróżnić przerwanie
+ * To błąd przerwania żądania sterującego. Nazwa błędu `AbortError` pozwala odróżnić przerwanie
  * oczekiwania od pozostałych niepowodzeń.
  */
 class RequestAbortError extends Error {
@@ -28,23 +28,23 @@ class RequestAbortError extends Error {
   }
 }
 
-/** Błąd przerwania żądania spowodowany zamknięciem strumienia wejściowego. */
+/** To błąd przerwania żądania spowodowany zamknięciem strumienia wejściowego. */
 class StreamClosedError extends RequestAbortError {}
 
-/** Komunikat błędu dla żądań odrzuconych z powodu zamknięcia wejścia przed otrzymaniem odpowiedzi. */
+/** To komunikat błędu dla żądań odrzuconych z powodu zamknięcia wejścia przed otrzymaniem odpowiedzi. */
 const STREAM_CLOSED_BEFORE_RESPONSE = "Tool permission stream closed before response received";
 
-/** Komunikat błędu dla żądań odrzuconych po zamknięciu strumienia wejściowego. */
+/** To komunikat błędu dla żądań odrzuconych po zamknięciu strumienia wejściowego. */
 const STREAM_CLOSED = "Stream closed";
 
-/** Komunikat błędu dla żądania przerwanego sygnałem przed jego wysłaniem. */
+/** To komunikat błędu dla żądania przerwanego sygnałem przed jego wysłaniem. */
 const REQUEST_ABORTED = "Request aborted";
 
-/** Komunikat błędu dla żądania o identyfikatorze już oczekującym na odpowiedź. */
+/** To komunikat błędu dla żądania o identyfikatorze już oczekującym na odpowiedź. */
 const REQUEST_ID_PENDING = "a control request with this request_id is already pending";
 
 /**
- * Opcje wysłania żądania sterującego. Pole `signal` pozwala przerwać oczekiwanie, pole `requestId`
+ * To opcje wysłania żądania sterującego. Pole `signal` pozwala przerwać oczekiwanie, pole `requestId`
  * narzuca identyfikator żądania, a pole `parse` przekształca surową odpowiedź na wynik o typie `T`.
  */
 interface SendOptions<T> {
@@ -54,7 +54,7 @@ interface SendOptions<T> {
 }
 
 /**
- * Żądanie oczekujące na odpowiedź. Zawiera wysłany wiersz żądania, funkcje spełnienia i odrzucenia
+ * To żądanie oczekujące na odpowiedź. Zawiera wysłany wiersz żądania, funkcje spełnienia i odrzucenia
  * obietnicy oraz opcjonalną funkcję przekształcającą odpowiedź.
  */
 interface PendingRequest {
@@ -65,7 +65,7 @@ interface PendingRequest {
 }
 
 /**
- * Kanał żądań sterujących kierowanych do klienta. Metoda `send` wysyła żądanie i zwraca obietnicę
+ * To kanał żądań sterujących kierowanych do klienta. Metoda `send` wysyła żądanie i zwraca obietnicę
  * odpowiedzi, metoda `receive` dopasowuje odpowiedź do żądania oczekującego, metoda `closeInput`
  * zamyka wejście i odrzuca żądania oczekujące, metoda `has` sprawdza obecność żądania, a pole `size`
  * zwraca liczbę żądań oczekujących.
@@ -79,7 +79,7 @@ interface ControlRequests {
 }
 
 /**
- * Zależności kanału żądań sterujących. Metoda `write` wysyła wiersz żądania albo anulowania, a
+ * To zależności kanału żądań sterujących. Metoda `write` wysyła wiersz żądania albo anulowania, a
  * opcjonalna funkcja `nextId` dostarcza identyfikatory nowych żądań.
  */
 interface RequestsDeps {

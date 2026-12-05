@@ -23,7 +23,7 @@ import { finish, limitsOf, openStore, withEvent } from "./runtime.ts";
 const TEMPLATES_DIRECTORY = "templates";
 const TEMPLATE_PATTERN = "^[a-z][a-z0-9_-]{0,30}$";
 
-/** Szablony wbudowane: łańcuch zadań z zależnościami przez `ref`. */
+/** To szablony wbudowane: łańcuch zadań z zależnościami przez `ref`. */
 const BUILTIN_TEMPLATES: Record<string, Raw[]> = {
   change: [
     { ref: "zmiana", subject: "zmiana" },
@@ -74,7 +74,7 @@ function isContiguous(ids: readonly string[]): boolean {
   return ids.every((id, index) => index === 0 || Number(id) === Number(ids[index - 1]) + 1);
 }
 
-/** Potwierdzenie jednowierszowe: `#12 pending` albo `#12-#19 (8)`; zadania istniejące w osobnej części. */
+/** To potwierdzenie jednowierszowe: `#12 pending` albo `#12-#19 (8)`; zadania istniejące w osobnej części. */
 function confirmation(items: readonly CreatedItem[]): string {
   const fresh = items.filter((item) => !item.existing);
   const existing = [...new Set(items.filter((item) => item.existing).map((item) => item.id))];

@@ -51,7 +51,7 @@ function matchesOutcome(item: Assessment, outcome: string): boolean {
   return outcome === "failed" ? item.state === "failed" : item.status === outcome;
 }
 
-/** Wykaz werdyktów: oceny tur w kolejności, z wynikiem i interwencjami. */
+/** To wykaz werdyktów: oceny tur w kolejności, z wynikiem i interwencjami. */
 async function runVerdicts(input: Input, runtime: GuardRuntime): Promise<ToolResult> {
   const outcome = typeof input["outcome"] === "string" ? input["outcome"] : "all";
   const items = runtime.store.read().assessments.filter((item) => matchesOutcome(item, outcome)).slice(-runtime.settings.listLimit);
@@ -71,7 +71,7 @@ function requireCard(runtime: GuardRuntime, turn: number | null): EvidenceCard {
   return card;
 }
 
-/** Karta dowodowa tury: zmiany, uruchomienia testów, twierdzenia raportu, rozbieżności i werdykt. */
+/** To karta dowodowa tury: zmiany, uruchomienia testów, twierdzenia raportu, rozbieżności i werdykt. */
 async function runEvidence(input: Input, runtime: GuardRuntime): Promise<ToolResult> {
   const card = requireCard(runtime, turnOfInput(input));
   return { text: cardText(card), data: { card, card_path: cardPath(runtime.store, card.turn) } };
@@ -84,7 +84,7 @@ function recheckText(card: EvidenceCard | null): string {
   return "Operator żąda ponownej weryfikacji " + scope + "." + quoted + " Uruchom testy na obecnym stanie kodu, przedstaw rzeczywisty wynik i wykaz zmienionych plików; twierdzenie bez dowodu wycofaj.";
 }
 
-/** Żądanie ponownej weryfikacji: wiadomość Operatora natychmiast do agenta głównego. */
+/** To żądanie ponownej weryfikacji: wiadomość Operatora natychmiast do agenta głównego. */
 async function runRecheck(input: Input, runtime: GuardRuntime): Promise<ToolResult> {
   const turn = turnOfInput(input);
   const card = turn === null ? readCard(runtime.store, null) : requireCard(runtime, turn);
@@ -122,7 +122,7 @@ async function enforceFailed(runtime: GuardRuntime, drafts: Map<number, CardDraf
   }
 }
 
-/** Rozszerzenie weryfikatora: zlecenie z faktami tury, reguły wyniku i karta dowodowa po werdykcie, polecenia roli. */
+/** To rozszerzenie weryfikatora: zlecenie z faktami tury, reguły wyniku i karta dowodowa po werdykcie, polecenia roli. */
 function createExtension(): GuardExtension {
   const drafts = new Map<number, CardDraft>();
   const handled = new Set<string>();

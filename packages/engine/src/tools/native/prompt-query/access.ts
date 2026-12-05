@@ -14,12 +14,12 @@ import type { Receipt, ToolContext } from "../core/index.ts";
 import { OPERATOR_ORIGIN } from "./model.ts";
 
 /**
- * Nazwa narzędzia używana przy zgłaszaniu wywołań do wykonawcy rdzenia.
+ * To nazwa narzędzia używana przy zgłaszaniu wywołań do wykonawcy rdzenia.
  */
 const TOOL = "PromptQuery";
 
 /**
- * Polecenia dostępne dla asystenta z upoważnieniem: odczyt, dodanie pozycji oraz zmiana
+ * To polecenia dostępne dla asystenta z upoważnieniem: odczyt, dodanie pozycji oraz zmiana
  * kolejności.
  */
 const ASSISTANT_COMMANDS: readonly string[] = ["list", "show", "add", "move", "first", "last", "swap", "order"];

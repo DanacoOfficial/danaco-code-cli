@@ -22,13 +22,13 @@ import type {
   TransportKind,
 } from "./transport-types.ts";
 
-/** Domyślna liczba kolejnych prób ponownego połączenia proxy; nadpisywana opcją `maxReconnects`. */
+/** To domyślna liczba kolejnych prób ponownego połączenia proxy; nadpisywana opcją `maxReconnects`. */
 const DEFAULT_PROXY_MAX_RECONNECTS = 1;
 
-/** Domyślny rodzaj transportu wewnętrznego używanego do adresu proxy. */
+/** To domyślny rodzaj transportu wewnętrznego używanego do adresu proxy. */
 const DEFAULT_PROXY_INNER_KIND: NetworkTransportSpec["kind"] = "streamable-http";
 
-/** Stan połączenia pośredniczącego: bezczynny, uwierzytelnianie, łączenie, gotowy, ponowne łączenie, niepowodzenie albo zamknięty. */
+/** To stan połączenia pośredniczącego: bezczynny, uwierzytelnianie, łączenie, gotowy, ponowne łączenie, niepowodzenie albo zamknięty. */
 type ProxyConnectionState =
   | "idle"
   | "authenticating"
@@ -38,7 +38,7 @@ type ProxyConnectionState =
   | "failed"
   | "closed";
 
-/** Zdarzenie połączenia pośredniczącego opisujące przejście stanu: uwierzytelnienie, łączenie, gotowość, ponowne łączenie, przełączenie adresu, niepowodzenie albo zamknięcie. */
+/** To zdarzenie połączenia pośredniczącego opisujące przejście stanu: uwierzytelnienie, łączenie, gotowość, ponowne łączenie, przełączenie adresu, niepowodzenie albo zamknięcie. */
 type ProxyEvent =
   | { kind: "auth-start" }
   | { kind: "auth-end"; ok: boolean }
@@ -49,14 +49,14 @@ type ProxyEvent =
   | { kind: "failed"; message: string }
   | { kind: "closed"; reason: string };
 
-/** Odbiorca zdarzeń połączenia pośredniczącego. */
+/** To odbiorca zdarzeń połączenia pośredniczącego. */
 type ProxyEventSink = (event: ProxyEvent) => void;
 
 /** Buduje transport wewnętrzny wskazujący adres proxy; wpina go integrator (transport sieciowy). */
 type InnerTransportFactory = (spec: NetworkTransportSpec, deps: TransportDeps) => Result<McpTransport, TransportError>;
 
 /**
- * Opcje transportu pośredniczącego: funkcja budowy transportu wewnętrznego, opcjonalny odbiorca zdarzeń,
+ * To opcje transportu pośredniczącego: funkcja budowy transportu wewnętrznego, opcjonalny odbiorca zdarzeń,
  * opcjonalny rodzaj transportu wewnętrznego oraz opcjonalny limit prób ponownego połączenia.
  */
 interface ProxyTransportOptions {
@@ -66,7 +66,7 @@ interface ProxyTransportOptions {
   maxReconnects?: number;
 }
 
-/** Kanał pośredniczący: transport pośredniczący oraz skojarzone z nim połączenie sterujące. */
+/** To kanał pośredniczący: transport pośredniczący oraz skojarzone z nim połączenie sterujące. */
 interface ProxyChannel {
   transport: McpTransport;
   connection: ProxyConnection;

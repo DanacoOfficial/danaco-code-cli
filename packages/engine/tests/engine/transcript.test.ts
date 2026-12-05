@@ -66,7 +66,7 @@ function conversation(path: string): Row[] {
   return rows(path).filter((row) => typeof row["uuid"] === "string");
 }
 
-/** Rozmowa prowadzona jak przez pętlę: historia, rekordy tur, sygnały tur i zdarzenia pętli. */
+/** To rozmowa prowadzona jak przez pętlę: historia, rekordy tur, sygnały tur i zdarzenia pętli. */
 class Conversation {
   readonly history: MessageParam[];
   readonly turns: TurnRecord[];
@@ -257,7 +257,7 @@ test("a partial last line left by an interrupted write is skipped on read and th
   expect(loaded.turns.map((turn) => turn.number)).toEqual([1, 2]);
 });
 
-/** Wpisy rozmowy sesji `broken`: start sesji, pytanie i odpowiedź `ms` milisekund po starcie z rodzicem `parent`. */
+/** To wpisy rozmowy sesji `broken`: start sesji, pytanie i odpowiedź `ms` milisekund po starcie z rodzicem `parent`. */
 function brokenRows(parent: string, ms: number): Row[] {
   const at = (offset: number): string => new Date(Date.parse("2026-11-20T10:00:00.000Z") + offset).toISOString();
   const base = { sessionId: "broken", cwd: root, version: "1.1.0", isSidechain: false };

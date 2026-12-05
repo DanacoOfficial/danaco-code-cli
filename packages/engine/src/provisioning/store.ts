@@ -18,7 +18,7 @@ import type { RequiredComponent } from "./manifest.ts";
 import type { ProvisioningConfig } from "./source.ts";
 
 /**
- * Zależności systemu plików składu artefaktów. Rozdzielenie umożliwia weryfikację zachowania bez
+ * To zależności systemu plików składu artefaktów. Rozdzielenie umożliwia weryfikację zachowania bez
  * dostępu do rzeczywistego systemu plików.
  */
 interface StoreDeps {
@@ -28,7 +28,7 @@ interface StoreDeps {
   readonly readFile: (path: string) => Promise<Uint8Array>;
 }
 
-/** Domyślne zależności magazynu zaopatrzenia oparte na systemie plików. */
+/** To domyślne zależności magazynu zaopatrzenia oparte na systemie plików. */
 const DEFAULT_STORE_DEPS: StoreDeps = {
   mkdir: async (path) => {
     await mkdir(path, { recursive: true });

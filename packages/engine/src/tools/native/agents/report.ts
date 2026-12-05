@@ -13,7 +13,7 @@ import { issuesText, validateInput } from "../core/index.ts";
 import type { JsonSchemaObject } from "../core/index.ts";
 import type { AgentRecord } from "./store.ts";
 
-/** Części wyniku agenta rozpoznawane po nagłówkach wymaganych w zadaniu. */
+/** To części wyniku agenta rozpoznawane po nagłówkach wymaganych w zadaniu. */
 interface ResultSections {
   summary: string;
   changes: string;
@@ -85,7 +85,7 @@ function extractJson(text: string): unknown {
   return undefined;
 }
 
-/** Wynik kontroli schematu wyniku: wartość zgodna albo opis naruszeń. */
+/** To wynik kontroli schematu wyniku: wartość zgodna albo opis naruszeń. */
 interface SchemaVerdict {
   value: unknown;
   problem: string;
@@ -140,7 +140,7 @@ function elapsed(record: AgentRecord, now: number): number {
   return (record.endedAt ?? now) - record.startedAt;
 }
 
-/** Wiersz nagłówka agenta: `#3 finished wykonawca model 4m 12 tur 0.42$`. */
+/** To wiersz nagłówka agenta: `#3 finished wykonawca model 4m 12 tur 0.42$`. */
 function headline(record: AgentRecord, now: number): string {
   const parts = ["#" + String(record.number), record.state, record.type];
   if (record.model !== "") parts.push(record.model);
@@ -148,13 +148,13 @@ function headline(record: AgentRecord, now: number): string {
   return parts.join(" ");
 }
 
-/** Opcje zwięzłego raportu agenta. */
+/** To opcje zwięzłego raportu agenta. */
 interface ReportOptions {
   summaryChars: number;
   note?: string;
 }
 
-/** Raport agenta dla kontekstu: nagłówek, podsumowanie, zmiany, testy, pytania, błąd i plik pełnego wyniku. */
+/** To raport agenta dla kontekstu: nagłówek, podsumowanie, zmiany, testy, pytania, błąd i plik pełnego wyniku. */
 function agentReport(record: AgentRecord, resultText: string, now: number, options: ReportOptions): string {
   const sections = parseSections(resultText);
   const lines = [headline(record, now) + (options.note === undefined || options.note === "" ? "" : " | " + options.note)];
@@ -169,7 +169,7 @@ function agentReport(record: AgentRecord, resultText: string, now: number, optio
   return lines.join("\n");
 }
 
-/** Zasady typu agenta dopisywane przed zadaniem. */
+/** To zasady typu agenta dopisywane przed zadaniem. */
 const TYPE_RULES: Record<string, string> = {
   ogolny: "odczyt, zmiany plików i polecenia w zakresie zadania",
   rozpoznanie: "wyłącznie odczyt; nie zmieniaj żadnych plików",
@@ -179,7 +179,7 @@ const TYPE_RULES: Record<string, string> = {
   planowanie: "przygotuj plan; nie zmieniaj żadnych plików",
 };
 
-/** Treść pierwszej tury: zasady pracy agenta, wymagany układ wyniku i zadanie. */
+/** To treść pierwszej tury: zasady pracy agenta, wymagany układ wyniku i zadanie. */
 function taskPrompt(record: AgentRecord): string {
   const lines = ["[Zasady pracy agenta w tle #" + String(record.number) + "]", "Typ " + record.type + ": " + (TYPE_RULES[record.type] ?? "pracuj w zakresie zadania") + "."];
   lines.push("Katalog roboczy: " + record.directory + ".");

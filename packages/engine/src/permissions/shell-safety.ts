@@ -21,7 +21,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Profil oceny bezpieczeństwa polecenia. Pola zawierają zbiór poleceń bezpiecznych, zbiór poleceń
+ * To profil oceny bezpieczeństwa polecenia. Pola zawierają zbiór poleceń bezpiecznych, zbiór poleceń
  * zapisujących, zbiór bezpiecznych celów przekierowania, zbiór zablokowanych opcji, funkcję kontroli
  * zakresu ścieżek oraz znacznik `readOnly`, który wyklucza każdy zapis.
  */
@@ -35,7 +35,7 @@ interface SafetyProfile {
 }
 
 /**
- * Wynik oceny bezpieczeństwa. Wariant bezpieczny nie niesie dodatkowych danych, a wariant
+ * To wynik oceny bezpieczeństwa. Wariant bezpieczny nie niesie dodatkowych danych, a wariant
  * niebezpieczny niesie tekstowe uzasadnienie.
  */
 type SafetyFinding = { safe: true } | { safe: false; reason: string };
@@ -46,7 +46,7 @@ interface ArgumentRules {
 }
 
 /**
- * Domyślna lista zablokowanych opcji poleceń. Opcje te wykonują kod: narzędzie przeszukiwania
+ * To domyślna lista zablokowanych opcji poleceń. Opcje te wykonują kod: narzędzie przeszukiwania
  * uruchamia program, a opcja indeksu testu oblicza indeks tablicy wraz z podstawieniem.
  */
 const DEFAULT_BLOCKED_OPTIONS: readonly string[] = PERMISSION.members.ACCEPT_EDITS_BLOCKED_OPTIONS.fallback;

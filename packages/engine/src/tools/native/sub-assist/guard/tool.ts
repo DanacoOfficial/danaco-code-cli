@@ -35,7 +35,7 @@ type Input = Record<string, unknown>;
 type Run = (input: Input, runtime: GuardRuntime) => Promise<ToolResult>;
 type GuardCommand = Omit<CommandSpec, "run"> & { run: Run };
 
-/** Rozszerzenie budowane w podkatalogu asystenta: zlecenie oceny, czynności po werdykcie i polecenia własne. */
+/** To rozszerzenie budowane w podkatalogu asystenta: zlecenie oceny, czynności po werdykcie i polecenia własne. */
 interface GuardExtension extends AssessHooks {
   /** Polecenia własne asystenta; nazwa polecenia wspólnego jest błędem definicji. */
   commands?: Record<string, GuardCommand>;
@@ -165,7 +165,7 @@ const runTrigger: Run = async (input, runtime) => {
   return { text: triggerText(trigger), data: { view: guardView(viewInput(runtime)) } };
 };
 
-/** Boczna droga Operatora do agenta głównego: wiadomość natychmiastowa, opcjonalnie z zatrzymaniem tury. */
+/** To boczna droga Operatora do agenta głównego: wiadomość natychmiastowa, opcjonalnie z zatrzymaniem tury. */
 const runTell: Run = async (input, runtime) => {
   const content = text(input, "content");
   if (content === "") throw new ToolError("invalid_argument", "Polecenie tell wymaga parametru content.");

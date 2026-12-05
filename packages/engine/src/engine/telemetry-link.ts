@@ -18,7 +18,7 @@ import { registerTransportObserver } from "@danaco-code-cli/sdk/transport.ts";
 import { telemetryFromEnv } from "../telemetry/index.ts";
 import type { TelemetryProvider, ToolSample } from "../telemetry/index.ts";
 
-/** Typ zdarzenia dziennika sesji niosący rozliczenie zużycia pojedynczej odpowiedzi modelu. */
+/** To typ zdarzenia dziennika sesji niosący rozliczenie zużycia pojedynczej odpowiedzi modelu. */
 const USAGE_SETTLED = "usage.settled";
 
 /** Próg czasu trwania operacji, od którego jest ona zgłaszana warstwie diagnostyki jako powolna. */

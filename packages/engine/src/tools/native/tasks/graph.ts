@@ -63,7 +63,7 @@ function findCycle(tasks: TaskMap): string[] | null {
   return cycleIn(tasks, (task) => task.blockedBy) ?? cycleIn(tasks, (task) => (task.parent_id === undefined ? [] : [task.parent_id]));
 }
 
-/** Liczba otwartych zadań czekających na zadanie bezpośrednio albo pośrednio. */
+/** To liczba otwartych zadań czekających na zadanie bezpośrednio albo pośrednio. */
 function unblocksCount(id: string, tasks: TaskMap, blocks: Record<string, string[]>): number {
   const seen = new Set<string>();
   const queue = [id];
@@ -78,7 +78,7 @@ function unblocksCount(id: string, tasks: TaskMap, blocks: Record<string, string
   return seen.size;
 }
 
-/** Zadanie wybrane do podjęcia w następnej kolejności wraz z uzasadnieniem wyboru. */
+/** To zadanie wybrane do podjęcia w następnej kolejności wraz z uzasadnieniem wyboru. */
 interface NextChoice {
   task: TaskRecord;
   reason: string;
@@ -88,7 +88,7 @@ function dueKey(task: TaskRecord): string {
   return task.due ?? "9999";
 }
 
-/** Jedno zadanie do podjęcia teraz: priorytet, potem termin, potem liczba odblokowanych zadań. */
+/** To jedno zadanie do podjęcia teraz: priorytet, potem termin, potem liczba odblokowanych zadań. */
 function pickNext(tasks: TaskMap): NextChoice | null {
   const blocks = blocksMap(tasks);
   const ranked = Object.values(tasks)
@@ -110,13 +110,13 @@ function pickNext(tasks: TaskMap): NextChoice | null {
   return { task: best.task, reason: parts.join(", ") };
 }
 
-/** Ścieżka krytyczna zależności: identyfikatory zadań w kolejności oraz suma szacowanego czasu w minutach. */
+/** To ścieżka krytyczna zależności: identyfikatory zadań w kolejności oraz suma szacowanego czasu w minutach. */
 interface CriticalPath {
   ids: string[];
   minutes: number;
 }
 
-/** Najdłuższy łańcuch zależności otwartych zadań: najpierw według sumy `estimate_min`, potem długości. */
+/** To najdłuższy łańcuch zależności otwartych zadań: najpierw według sumy `estimate_min`, potem długości. */
 function criticalPath(tasks: TaskMap): CriticalPath {
   const memo: Record<string, CriticalPath> = {};
   const longest = (id: string): CriticalPath => {

@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pascalCase, render, typeOf } from "../../../tools/contracts/generate-protocol.ts";
 
-/** Korzeń repozytorium. */
+/** To korzeń repozytorium. */
 const ROOT = resolve(import.meta.dir, "..", "..", "..");
 
 /** Wczytuje kontrakt z repozytorium. */

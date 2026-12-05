@@ -18,7 +18,7 @@ interface MainEvent {
   at: number;
   turn: number;
   kind: MainEventKind;
-  /** Wiadomość Operatora, tekst agenta, wynik narzędzia albo raport końcowy tury (`turn_end`). */
+  /** To wiadomość Operatora, tekst agenta, wynik narzędzia albo raport końcowy tury (`turn_end`). */
   text?: string;
   tool?: string;
   command?: string;
@@ -28,7 +28,7 @@ interface MainEvent {
   side_effects?: "read" | "write" | "exec" | "network";
   is_error?: boolean;
   paths?: string[];
-  /** Katalog roboczy wywołania; podstawa rozwiązywania ścieżek względnych. */
+  /** To katalog roboczy wywołania; podstawa rozwiązywania ścieżek względnych. */
   cwd?: string;
 }
 
@@ -66,14 +66,14 @@ function cut(text: string, limit: number): string {
   return text.length <= limit ? text : text.slice(0, limit) + "…[+" + (text.length - limit) + " zn.]";
 }
 
-/** Skrót zachowujący początek i koniec. */
+/** To skrót zachowujący początek i koniec. */
 function cutMiddle(text: string, limit: number): string {
   if (text.length <= limit) return text;
   const half = Math.floor(limit / 2);
   return text.slice(0, half) + "…[+" + (text.length - 2 * half) + " zn.]…" + text.slice(text.length - half);
 }
 
-/** Treść jako dane: bez znaków znaczników zlecenia. */
+/** To treść jako dane: bez znaków znaczników zlecenia. */
 function inert(text: string): string {
   return text.replace(/</g, "‹").replace(/>/g, "›");
 }

@@ -17,7 +17,7 @@ import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } fro
 import { HEALTH_OK, violations } from "./store.ts";
 
 /**
- * Zapytanie o prefiks pamięci podręcznej. Pole `ttlMs` zawiera czas życia prefiksu, pole `model`
+ * To zapytanie o prefiks pamięci podręcznej. Pole `ttlMs` zawiera czas życia prefiksu, pole `model`
  * identyfikator modelu, pole `requestAt` znacznik czasu żądania, a pole `askedAt` znacznik czasu
  * zapytania o prefiks.
  */
@@ -29,7 +29,7 @@ interface CacheAsk {
 }
 
 /**
- * Ziarno wznowienia sesji przenoszące stan prefiksu pamięci podręcznej między sesjami. Pole
+ * To ziarno wznowienia sesji przenoszące stan prefiksu pamięci podręcznej między sesjami. Pole
  * `sessionId` identyfikuje sesję, pole `ttlMs` czas życia prefiksu, pole `requestAt` znacznik czasu
  * żądania, pole `contextTokens` liczbę tokenów kontekstu, a opcjonalne pole `ask` zapytanie o
  * prefiks bez znaczników czasu.
@@ -43,7 +43,7 @@ interface ResumeSeed {
 }
 
 /**
- * Stan magazynu dziennika żądań wątku głównego. Obejmuje identyfikator oraz indeks bieżącego
+ * To stan magazynu dziennika żądań wątku głównego. Obejmuje identyfikator oraz indeks bieżącego
  * promptu, ostatni prompt osoby, ostatni anulowany komunikat, identyfikatory ostatniego żądania i
  * odpowiedzi, licznik zwolnień łańcucha głównego, parametry prefiksu pamięci podręcznej wraz z
  * odnowieniami, ziarno wznowienia, znacznik zakończenia wywołania interfejsu oraz stan oczekiwania
@@ -70,7 +70,7 @@ interface RequestJournalState {
 }
 
 /**
- * Suma typów zdarzeń magazynu dziennika żądań wątku głównego obejmująca rozpoczęcie promptu,
+ * To suma typów zdarzeń magazynu dziennika żądań wątku głównego obejmująca rozpoczęcie promptu,
  * zmianę numeracji, wysłanie i zastąpienie żądania głównego, dostosowanie oraz odnowienie prefiksu
  * pamięci podręcznej, zarejestrowanie ziarna wznowienia, zakończenie wywołania interfejsu oraz
  * zdarzenia związane z kompaktacją i resetem.
@@ -95,7 +95,7 @@ type RequestJournalEvent =
   | (StoreEvent<null> & { type: "request.reset" });
 
 /**
- * Suma typów komend magazynu dziennika żądań wątku głównego stanowiąca postać wejściową zdarzeń
+ * To suma typów komend magazynu dziennika żądań wątku głównego stanowiąca postać wejściową zdarzeń
  * przed przetworzeniem przez metodę `apply`.
  */
 type RequestJournalCommand =
@@ -118,7 +118,7 @@ type RequestJournalCommand =
   | (StoreCommand<null> & { type: "request.reset" });
 
 /**
- * Model widoku magazynu dziennika żądań wątku głównego. Udostępnia indeks promptu, identyfikator
+ * To model widoku magazynu dziennika żądań wątku głównego. Udostępnia indeks promptu, identyfikator
  * ostatniego żądania, licznik zwolnień łańcucha, czas życia i czas ciepła prefiksu pamięci
  * podręcznej, liczbę tokenów kontekstu, stan oczekiwania po kompaktacji oraz znacznik wywołania w toku.
  */
@@ -134,7 +134,7 @@ interface RequestJournalView extends ViewModel {
   readonly inProcess: boolean;
 }
 
-/** Początkowy stan magazynu dziennika żądań wątku głównego, używany przy inicjalizacji oraz resecie. */
+/** To początkowy stan magazynu dziennika żądań wątku głównego, używany przy inicjalizacji oraz resecie. */
 const INITIAL: RequestJournalState = {
   promptId: null,
   promptIndex: 0,
@@ -177,8 +177,7 @@ function askFromSeed(seed: ResumeSeed | null, now: number): CacheAsk | null {
  * @param ttlMs Oczekiwany czas życia prefiksu.
  * @param model Oczekiwany identyfikator modelu.
  * @param now Bieżący znacznik czasu.
- * @returns Wartość prawdziwa, gdy ostatnie zapytanie dotyczy bieżącego żądania, zgadza się co do
- *   czasu życia i modelu oraz nie wygasło.
+ * @returns Wartość prawdziwa, gdy ostatnie zapytanie dotyczy bieżącego żądania, zgadza się co do czasu życia i modelu oraz nie wygasło.
  */
 function isAskLive(state: RequestJournalState, ttlMs: number, model: string, now: number): boolean {
   const ask = state.lastAsk;
@@ -200,8 +199,7 @@ function renewedAt(state: RequestJournalState): number | null {
  * Wyznacza znacznik czasu, do którego prefiks pamięci podręcznej pozostaje ciepły.
  *
  * @param state Stan magazynu dziennika żądań.
- * @returns Znacznik czasu wygaśnięcia ciepła prefiksu albo wartość `null`, gdy brak aktywnego
- *   żądania albo czasu życia prefiksu.
+ * @returns Znacznik czasu wygaśnięcia ciepła prefiksu albo wartość `null`, gdy brak aktywnego żądania albo czasu życia prefiksu.
  */
 function cacheWarmUntil(state: RequestJournalState): number | null {
   if (state.lastMainThreadRequestAt === null || state.lastMainThreadCacheTtlMs === null) return null;
@@ -209,7 +207,7 @@ function cacheWarmUntil(state: RequestJournalState): number | null {
 }
 
 /**
- * Magazyn stanu dziennika żądań wątku głównego implementujący kontrakt `StateStore`.
+ * To magazyn stanu dziennika żądań wątku głównego implementujący kontrakt `StateStore`.
  *
  * Metoda `reduce` stosuje zdarzenia żądań do stanu, metoda `apply` przekształca komendy na
  * zdarzenia albo zwraca błąd przy niepoprawnych danych, metoda `selectView` buduje model widoku,

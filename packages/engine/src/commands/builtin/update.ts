@@ -13,7 +13,7 @@ import { UpdateError, checkForUpdate, runUpdate } from "../../update/index.ts";
 import type { UpdateOptions } from "../../update/index.ts";
 import type { Command, CommandResult } from "../types.ts";
 
-/** Komunikat opisujący poprawną składnię wywołania polecenia update. */
+/** To komunikat opisujący poprawną składnię wywołania polecenia update. */
 const USAGE = "Użycie: /update [check]";
 
 /**
@@ -23,8 +23,7 @@ const USAGE = "Użycie: /update [check]";
  * @param args Argument polecenia: pusty albo `check`.
  * @param currentVersion Wersja bieżąca zgłoszona przez migawkę stanu sesji; pusta wartość oznacza wersję wbudowaną.
  * @param options Opcje przekazywane do sektora samoaktualizacji, w szczególności wstrzykiwane zależności.
- * @returns Obietnica rozwiązywana wynikiem polecenia z tekstem dla użytkownika; błąd sektora
- *   samoaktualizacji jest przedstawiany jako komunikat z kodem błędu.
+ * @returns Obietnica rozwiązywana wynikiem polecenia z tekstem dla użytkownika; błąd sektora samoaktualizacji jest przedstawiany jako komunikat z kodem błędu.
  */
 async function runUpdateCommand(args: string, currentVersion: string, options: UpdateOptions = {}): Promise<CommandResult> {
   const action = args.trim().toLowerCase();

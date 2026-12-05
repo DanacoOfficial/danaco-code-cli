@@ -21,7 +21,7 @@ import type { NativeSession, NativeSessions } from "../tools/bridge/session.ts";
 import type { DeliveryInbox } from "./deliveries.ts";
 import type { FinishedTurn } from "./turns.ts";
 
-/** Zależności połączenia z narzędziami natywnymi: sesje narzędzi, skrzynka doręczeń oraz hooki wyniku. */
+/** To zależności połączenia z narzędziami natywnymi: sesje narzędzi, skrzynka doręczeń oraz hooki wyniku. */
 interface NativeLinkOptions {
   sessions: NativeSessions;
   inbox: DeliveryInbox;
@@ -31,11 +31,11 @@ interface NativeLinkOptions {
   review?(delivered: Delivered): Promise<string[]>;
   /** Liczba prac Code CLI w tle spoza rdzenia natywnego. */
   hostWorks?(): number;
-  /** Wyciąg treści strony dla Fetch z polem `prompt`. */
+  /** To wyciąg treści strony dla Fetch z polem `prompt`. */
   extract?: FetchExtractor;
 }
 
-/** Interfejs połączenia z narzędziami natywnymi: podpięcie sesji, nasłuch doręczeń i wydawanie kolejki. */
+/** To interfejs połączenia z narzędziami natywnymi: podpięcie sesji, nasłuch doręczeń i wydawanie kolejki. */
 interface NativeLink {
   /** Po `close` kończy się błędem bez otwarcia nowej sesji narzędzi. */
   attach(): NativeSession;

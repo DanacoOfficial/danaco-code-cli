@@ -24,7 +24,7 @@ import type {
 import type { Stats } from "node:fs";
 import type { LocalTargetDescriptor } from "@danaco-code-cli/config/targets.ts";
 
-/** Opis lokalnego celu wykonania. */
+/** To opis lokalnego celu wykonania. */
 const LOCAL_DESCRIPTOR: LocalTargetDescriptor = { kind: "local" };
 
 /**
@@ -32,8 +32,7 @@ const LOCAL_DESCRIPTOR: LocalTargetDescriptor = { kind: "local" };
  *
  * @param timeoutMs Limit czasu w milisekundach albo wartość `undefined`.
  * @param external Sygnał zewnętrzny albo wartość `undefined`.
- * @returns Para zawierająca złączony sygnał oraz sygnał limitu czasu; obie składowe mogą być
- *   nieokreślone, gdy nie zażądano żadnego ograniczenia.
+ * @returns Para zawierająca złączony sygnał oraz sygnał limitu czasu; obie składowe mogą być nieokreślone, gdy nie zażądano żadnego ograniczenia.
  */
 function combineSignals(
   timeoutMs: number | undefined,
@@ -121,7 +120,7 @@ function mapStat(path: string, info: Stats): FileStat {
 }
 
 /**
- * Operacje plikowe hosta lokalnego oparte na module `node:fs/promises`.
+ * To operacje plikowe hosta lokalnego oparte na module `node:fs/promises`.
  */
 const localFs: TransportFs = {
   async readFile(path: string): Promise<string> {
@@ -184,7 +183,7 @@ const localFs: TransportFs = {
 };
 
 /**
- * Transport wykonania pracy na hoście lokalnym. Uruchamia procesy przez `Bun.spawn` i wykonuje
+ * To transport wykonania pracy na hoście lokalnym. Uruchamia procesy przez `Bun.spawn` i wykonuje
  * operacje plikowe na lokalnym systemie plików.
  */
 class LocalTransport implements ExecutionTransport {

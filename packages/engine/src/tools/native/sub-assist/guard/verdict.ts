@@ -15,14 +15,14 @@ import { KINDS, REACTIONS } from "./ledger.ts";
 import type { AgreementDraft, AgreementKind, LedgerRule } from "./ledger.ts";
 import type { RollbackStep, VerdictStatus } from "./store.ts";
 
-/** Werdykt oceny: blok `<werdykt>` z obiektem JSON w odpowiedzi modelu. */
+/** To werdykt oceny: blok `<werdykt>` z obiektem JSON w odpowiedzi modelu. */
 interface Verdict {
   status: VerdictStatus;
   summary: string;
   interventions: InterventionPlan[];
-  /** Propozycje pozycji rejestru ustaleń; stosowane wyłącznie przy profilu z prawem zapisu. */
+  /** To propozycje pozycji rejestru ustaleń; stosowane wyłącznie przy profilu z prawem zapisu. */
   agreements: AgreementDraft[];
-  /** Tekst poza blokiem: uwagi dla Operatora. */
+  /** To tekst poza blokiem: uwagi dla Operatora. */
   remarks: string;
 }
 

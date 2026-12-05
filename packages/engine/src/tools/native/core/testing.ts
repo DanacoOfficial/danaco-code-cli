@@ -99,7 +99,7 @@ class ManualClock implements Clock {
   }
 }
 
-/** Zestaw testowy: wykonawca, kanał doręczeń w pamięci, rejestr narzędzi, katalog i zmienne sesji oraz funkcja sprzątająca. */
+/** To zestaw testowy: wykonawca, kanał doręczeń w pamięci, rejestr narzędzi, katalog i zmienne sesji oraz funkcja sprzątająca. */
 interface TestHarness {
   executor: Executor;
   channel: MemoryChannel;
@@ -110,7 +110,7 @@ interface TestHarness {
   cleanup(): void;
 }
 
-/** Opcje składania zestawu testowego: nazwa programu, zmienne środowiskowe, zegar, usługi oraz nadpisania wykonawcy. */
+/** To opcje składania zestawu testowego: nazwa programu, zmienne środowiskowe, zegar, usługi oraz nadpisania wykonawcy. */
 interface HarnessOptions {
   program?: string;
   env?: EnvSource;

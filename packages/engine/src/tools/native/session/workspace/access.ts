@@ -15,7 +15,7 @@ import type { EnvSource, SessionAccess } from "../../core/index.ts";
 import { ALIAS_PATTERN, ENV_PREFIX, loadState } from "./state.ts";
 import type { WorkspaceRoot, WorkspaceState } from "./state.ts";
 
-/** Rodzaj operacji sprawdzanej względem przestrzeni roboczej: odczyt, zapis albo usunięcie. */
+/** To rodzaj operacji sprawdzanej względem przestrzeni roboczej: odczyt, zapis albo usunięcie. */
 type WorkspaceOp = "read" | "write" | "delete";
 
 /** Dane potrzebne interfejsowi przestrzeni roboczej; spełnia je `ToolContext`. */
@@ -29,11 +29,11 @@ interface WorkspaceHost {
 interface ResolvedAddress {
   path: string;
   root: WorkspaceRoot | null;
-  /** Ścieżka względem korzenia; pusta dla samego korzenia i dla ścieżki poza korzeniami. */
+  /** To ścieżka względem korzenia; pusta dla samego korzenia i dla ścieżki poza korzeniami. */
   relative: string;
 }
 
-/** Interfejs przestrzeni roboczej dla strażnicy rdzenia i innych programów (usługa `workspace`). */
+/** To interfejs przestrzeni roboczej dla strażnicy rdzenia i innych programów (usługa `workspace`). */
 interface WorkspaceAccess {
   /** Przestrzeń bez korzeni niczego nie ogranicza. */
   active(): boolean;
@@ -44,7 +44,7 @@ interface WorkspaceAccess {
   /** Zwraca ścieżkę bezwzględną albo zgłasza odmowę: `workspace_read_only`, `workspace_outside`, `workspace_scope`. */
   check(op: WorkspaceOp, address: string, base?: string): string;
   allows(op: WorkspaceOp, address: string, base?: string): boolean;
-  /** Zmienne dla poleceń terminala: korzeń każdego aliasu i korzeń główny. */
+  /** To zmienne dla poleceń terminala: korzeń każdego aliasu i korzeń główny. */
   environment(): Record<string, string>;
 }
 
@@ -75,7 +75,7 @@ function resolveIn(state: WorkspaceState, host: WorkspaceHost, address: string, 
   return { path, root, relative: relativeTo(root, path) };
 }
 
-/** Katalogi zapisu pomocniczego poza korzeniami: katalog sesji, katalog tymczasowy i wpisy Operatora. */
+/** To katalogi zapisu pomocniczego poza korzeniami: katalog sesji, katalog tymczasowy i wpisy Operatora. */
 function extraRoots(host: WorkspaceHost): string[] {
   const listed = (host.env[ENV_PREFIX + "EXTRA_WRITE"] ?? "").split(":");
   return [host.session.dir, host.env["TMPDIR"] ?? "", ...listed].filter((path) => path.trim() !== "").map((path) => canonical(path, host.cwd, host.env)[1]);

@@ -46,7 +46,7 @@ function describeMcpServer(tools: string[], server: McpServerInfo): string {
 
 const MCP_ACTIONS = ["reconnect", "enable", "disable"];
 
-/** Polecenie przedstawiające konfigurację hooków zdarzeń narzędzi, pogrupowaną według zdarzenia,
+/** To polecenie przedstawiające konfigurację hooków zdarzeń narzędzi, pogrupowaną według zdarzenia,
  * albo listę hooków wczytanych w sesji, gdy brak danych skonfigurowanych. */
 const hooks: Command = {
   name: "hooks",
@@ -98,8 +98,7 @@ const MEMORY_OPTION = /^--(scope|type)\s+(\S+)\s*/;
  * `--type` poprzedzają treść wpisu, a zakres domyślny to projekt.
  *
  * @param args Argument czynności dodania zawierający opcje i treść wpisu.
- * @returns Czynność dodania wpisu pamięci albo komunikat o błędzie, gdy zakres jest nieprawidłowy
- *   lub treść wpisu jest pusta.
+ * @returns Czynność dodania wpisu pamięci albo komunikat o błędzie, gdy zakres jest nieprawidłowy lub treść wpisu jest pusta.
  */
 function parseMemoryAdd(args: string): MemoryAction | string {
   let rest = args;
@@ -120,8 +119,7 @@ function parseMemoryAdd(args: string): MemoryAction | string {
  * dodania. Brak słowa albo słowo wskazujące podgląd oznacza przedstawienie zawartości pamięci.
  *
  * @param args Argument polecenia pamięci wskazujący czynność oraz jej parametry.
- * @returns Rozpoznana czynność pamięci albo komunikat o błędzie, gdy czynność jest niepełna lub
- *   nierozpoznana.
+ * @returns Rozpoznana czynność pamięci albo komunikat o błędzie, gdy czynność jest niepełna lub nierozpoznana.
  */
 function parseMemoryAction(args: string): MemoryAction | string {
   const trimmed = args.trim();
@@ -167,7 +165,7 @@ const memory: Command = {
   },
 };
 
-/** Polecenie przedstawiające umiejętności dostępne w sesji, z ich źródłem i opisem przy danych
+/** To polecenie przedstawiające umiejętności dostępne w sesji, z ich źródłem i opisem przy danych
  * zarządzanych albo z listą wczytaną w sesji. */
 const skills: Command = {
   name: "skills",

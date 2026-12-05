@@ -15,7 +15,7 @@ import type { Intervention } from "../guard/store.ts";
 import { conflictLine, conflictsOf } from "./conflicts.ts";
 import type { Conflict } from "./conflicts.ts";
 
-/** Interwencje wykonane wobec jednego ustalenia. */
+/** To interwencje wykonane wobec jednego ustalenia. */
 interface ViolationCount {
   agreement_id: string;
   count: number;
@@ -23,7 +23,7 @@ interface ViolationCount {
   last_type: Intervention["type"];
 }
 
-/** Stan procesu nadzorowanego przez koordynatora: podstawy oceny, pozycje otwarte i naruszenia. */
+/** To stan procesu nadzorowanego przez koordynatora: podstawy oceny, pozycje otwarte i naruszenia. */
 interface ProcessOverview {
   scope: string[];
   procedure: string[];
@@ -74,7 +74,7 @@ function listed(label: string, ids: readonly string[]): string {
   return label + ": " + (ids.length === 0 ? "brak" : ids.join(", "));
 }
 
-/** Tekst stanu procesu dla wyniku polecenia. */
+/** To tekst stanu procesu dla wyniku polecenia. */
 function processText(overview: ProcessOverview): string {
   const lines = GROUPS.map(([field, label]) => listed(label, overview[field]));
   lines.push(listed("do potwierdzenia przez Operatora", overview.pending));

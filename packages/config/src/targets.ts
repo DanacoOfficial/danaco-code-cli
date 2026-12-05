@@ -15,20 +15,20 @@ import type { EnvSource } from "./env.ts";
 import type { Values } from "./group.ts";
 
 /**
- * Rodzaj celu wykonania pracy. Wartość `local` oznacza host, na którym uruchomiono Code CLI;
+ * To rodzaj celu wykonania pracy. Wartość `local` oznacza host, na którym uruchomiono Code CLI;
  * wartość `ssh` oznacza host osiągany przez protokół SSH; wartość `cloud` oznacza maszynę puli
  * chmury Danaco osiąganą połączeniem sieciowym.
  */
 type TargetKind = "local" | "ssh" | "cloud";
 
 /**
- * Metoda uwierzytelnienia połączenia SSH. Wartość `key` wskazuje uwierzytelnienie plikiem klucza
+ * To metoda uwierzytelnienia połączenia SSH. Wartość `key` wskazuje uwierzytelnienie plikiem klucza
  * prywatnego; wartość `agent` wskazuje uwierzytelnienie przez agenta kluczy SSH systemu.
  */
 type SshAuthMethod = "key" | "agent";
 
 /**
- * Polityka weryfikacji klucza hosta SSH odwzorowana na opcję `StrictHostKeyChecking`. Wartość
+ * To polityka weryfikacji klucza hosta SSH odwzorowana na opcję `StrictHostKeyChecking`. Wartość
  * `accept-new` przyjmuje nieznany klucz przy pierwszym połączeniu i odrzuca jego późniejszą zmianę;
  * wartość `yes` wymaga wcześniejszej obecności klucza w pliku znanych hostów; wartość `no` wyłącza
  * weryfikację.
@@ -36,14 +36,14 @@ type SshAuthMethod = "key" | "agent";
 type HostKeyCheck = "accept-new" | "yes" | "no";
 
 /**
- * Deskryptor celu lokalnego. Praca przebiega na hoście, na którym działa Code CLI.
+ * To deskryptor celu lokalnego. Praca przebiega na hoście, na którym działa Code CLI.
  */
 interface LocalTargetDescriptor {
   readonly kind: "local";
 }
 
 /**
- * Deskryptor celu osiąganego przez protokół SSH.
+ * To deskryptor celu osiąganego przez protokół SSH.
  *
  * Pole `host` zawiera nazwę albo adres hosta docelowego. Pole `port` zawiera numer portu usługi SSH.
  * Pole `user` zawiera konto zdalne albo wartość `undefined`, gdy konto wynika z konfiguracji klienta.
@@ -69,7 +69,7 @@ interface SshTargetDescriptor {
 }
 
 /**
- * Deskryptor celu w chmurze Danaco.
+ * To deskryptor celu w chmurze Danaco.
  *
  * Pole `address` zawiera adres sieciowy maszyny puli chmury. Pole `port` zawiera numer portu usługi
  * zdalnej albo wartość zero, gdy port nie został skonfigurowany. Pole `environment` nazywa środowisko
@@ -83,7 +83,7 @@ interface CloudTargetDescriptor {
 }
 
 /**
- * Deskryptor celu wykonania pracy w postaci unii rozłącznej po polu `kind`.
+ * To deskryptor celu wykonania pracy w postaci unii rozłącznej po polu `kind`.
  */
 type TargetDescriptor = LocalTargetDescriptor | SshTargetDescriptor | CloudTargetDescriptor;
 
@@ -107,7 +107,7 @@ interface ProvisionSettings {
 }
 
 /**
- * Pełna konfiguracja celu wykonania bieżącej sesji.
+ * To pełna konfiguracja celu wykonania bieżącej sesji.
  *
  * Pole `kind` zawiera rozpoznany rodzaj celu. Pole `descriptor` zawiera opisowy deskryptor celu. Pole
  * `sshProgram` zawiera nazwę programu klienta SSH używanego do połączeń zdalnych. Pole `provision`
@@ -121,7 +121,7 @@ interface RemoteSettings {
 }
 
 /**
- * Błąd konfiguracji celu wykonania. Sygnalizuje niespójny albo niekompletny opis celu, na przykład
+ * To błąd konfiguracji celu wykonania. Sygnalizuje niespójny albo niekompletny opis celu, na przykład
  * cel SSH bez wskazanego hosta.
  */
 class TargetConfigError extends Error {
@@ -140,7 +140,7 @@ const DEFAULT_INSTALL_DIR = ".danaco-code/bin";
 const DEFAULT_BINARY_NAME = "danaco-code";
 const DEFAULT_DECODE_COMMAND = "base64 -d";
 
-/** Grupa zmiennych zdalnego celu wykonania: rodzaj celu oraz parametry połączenia SSH. */
+/** To grupa zmiennych zdalnego celu wykonania: rodzaj celu oraz parametry połączenia SSH. */
 const REMOTE = defineGroup("REMOTE", {
   TARGET: { kind: "string", fallback: "local" },
   SSH_HOST: { kind: "optional" },
@@ -165,9 +165,9 @@ const REMOTE = defineGroup("REMOTE", {
   PROVISION_PROGRAMS: { kind: "list", fallback: [] },
 });
 
-/** Dopuszczalne metody uwierzytelniania SSH. */
+/** To dopuszczalne metody uwierzytelniania SSH. */
 const SSH_AUTH_METHODS: readonly SshAuthMethod[] = ["key", "agent"];
-/** Dopuszczalne tryby weryfikacji klucza hosta SSH. */
+/** To dopuszczalne tryby weryfikacji klucza hosta SSH. */
 const HOST_KEY_CHECKS: readonly HostKeyCheck[] = ["accept-new", "yes", "no"];
 
 /** Normalizuje nazwę metody uwierzytelniania SSH; wartość nieznana daje metodę `key`. */
@@ -237,8 +237,7 @@ function buildDescriptor(kind: TargetKind, raw: RawRemote): TargetDescriptor {
  * Odczytuje pełną konfigurację celu wykonania z przekazanego źródła zmiennych środowiskowych.
  *
  * @param env Źródło zmiennych środowiskowych; pominięcie powoduje użycie `processEnvironment()`.
- * @returns Konfiguracja obejmująca rodzaj celu, deskryptor, nazwę programu klienta SSH oraz
- *   konfigurację prowisjonowania.
+ * @returns Konfiguracja obejmująca rodzaj celu, deskryptor, nazwę programu klienta SSH oraz konfigurację prowisjonowania.
  * @throws TargetConfigError, gdy wybrany cel wymaga adresu, którego nie podano.
  */
 function resolveRemoteSettings(env: EnvSource = processEnvironment()): RemoteSettings {

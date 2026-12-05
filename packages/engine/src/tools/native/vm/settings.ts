@@ -14,7 +14,7 @@ import { COMMON_PREFIX, readBranch } from "./branches.ts";
 import { readCatalogSettings } from "./local/settings.ts";
 import type { CatalogSettings } from "./local/settings.ts";
 
-/** Domyślne wartości liczbowe pul: limity czasu operacji, progi oraz pojemności, wyrażone w sekundach, bajtach lub sztukach. */
+/** To domyślne wartości liczbowe pul: limity czasu operacji, progi oraz pojemności, wyrażone w sekundach, bajtach lub sztukach. */
 const NUMBERS = {
   SESSION_CHARS: 8,
   START_QUEUE_S: 21600,
@@ -52,7 +52,7 @@ const NUMBERS = {
   TIMEOUT_CODE: 124,
 } as const;
 
-/** Domyślne wartości wspólne pul: domyślna forma wykonania, nazwa pliku sesji, przełącznik strażnicy skilli oraz katalog dokumentacji. */
+/** To domyślne wartości wspólne pul: domyślna forma wykonania, nazwa pliku sesji, przełącznik strażnicy skilli oraz katalog dokumentacji. */
 const COMMON = {
   FORM_DEFAULT: "auto",
   SESSIONS_FILE: "sessions.json",
@@ -60,10 +60,10 @@ const COMMON = {
   GUIDES_DIR: "",
 } as const;
 
-/** Nazwa ustawienia liczbowego ze zbioru wartości domyślnych. */
+/** To nazwa ustawienia liczbowego ze zbioru wartości domyślnych. */
 type NumberName = keyof typeof NUMBERS;
 
-/** Pełny zestaw ustawień pul maszyn wirtualnych złożony z wartości liczbowych, wspólnych oraz ustawień katalogu. */
+/** To pełny zestaw ustawień pul maszyn wirtualnych złożony z wartości liczbowych, wspólnych oraz ustawień katalogu. */
 interface VmSettings {
   numbers: Record<NumberName, number>;
   /** `auto`, `local` albo `cloud`; inna wartość działa jak `auto`. */

@@ -12,13 +12,13 @@
 import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";
 import type { EnvSource } from "../core/index.ts";
 
-/** Przedrostek zmiennych programu. */
+/** To przedrostek zmiennych programu. */
 const PREFIX = "DANACO_TOOLS_WEB_";
 
-/** Domyślna nazwa klienta w nagłówku User-Agent; bez adresów e-mail i danych konta. */
+/** To domyślna nazwa klienta w nagłówku User-Agent; bez adresów e-mail i danych konta. */
 const DEFAULT_USER_AGENT = "Danaco Code CLI";
 
-/** Domyślny adres dostawcy wyszukiwania (HTML DuckDuckGo bez klucza API). */
+/** To domyślny adres dostawcy wyszukiwania (HTML DuckDuckGo bez klucza API). */
 const DEFAULT_SEARCH_URL = "https://html.duckduckgo.com/html/";
 
 /** Wartości domyślne ustawień; typ wartości wyznacza sposób odczytu zmiennej. */
@@ -86,7 +86,7 @@ const WEB_DEFAULTS = {
   ETAG_LENGTH: 12,
 };
 
-/** Wartości wszystkich ustawień programu odczytane ze środowiska. */
+/** To wartości wszystkich ustawień programu odczytane ze środowiska. */
 type WebSettings = { -readonly [K in keyof typeof WEB_DEFAULTS]: (typeof WEB_DEFAULTS)[K] };
 
 /** Nazwy zastępcze Operatora: krótsza zmienna ma pierwszeństwo przed nazwą zgodną z MCP. */
@@ -115,7 +115,7 @@ function readWebSettings(env: EnvSource): WebSettings {
 }
 
 /**
- * Konfiguracja pobierania używana przez transport HTTP i pamięć podręczną. Pusty `cacheDir`
+ * To konfiguracja pobierania używana przez transport HTTP i pamięć podręczną. Pusty `cacheDir`
  * wyłącza pamięć podręczną; listy hostów są znormalizowane (małe litery, bez pustych wpisów).
  */
 interface FetchConfig {

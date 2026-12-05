@@ -87,7 +87,7 @@ function replyOf(message: Message): ModelReply {
   return { text: textOf(message), tool_calls: calls, model: message.model };
 }
 
-/** Interfejs `sub_assist_model`: żądanie asystenta przez klienta bramy sesji, bez podagenta i bez wyboru modelu. */
+/** To interfejs `sub_assist_model`: żądanie asystenta przez klienta bramy sesji, bez podagenta i bez wyboru modelu. */
 function assistantModel(source: PortSource): AssistantModel {
   return {
     async stream(request, onChunk, signal) {
@@ -104,7 +104,7 @@ function assistantModel(source: PortSource): AssistantModel {
   };
 }
 
-/** Interfejs `media_model`: obraz jako treść multimodalna żądania do modelu sesji. */
+/** To interfejs `media_model`: obraz jako treść multimodalna żądania do modelu sesji. */
 function sessionModel(source: PortSource): SessionModelPort {
   return {
     async describe(request, signal) {

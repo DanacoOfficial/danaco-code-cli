@@ -11,7 +11,7 @@
 
 import type { EnvSource } from "../core/index.ts";
 
-/** Przedrostek zmiennych Operatora programu agents. */
+/** To przedrostek zmiennych Operatora programu agents. */
 const PREFIX = "DANACO_CODE_CLI_TOOLS_AGENTS_";
 
 /** Wartości domyślne roli zespołu; pola pominięte nie zmieniają wartości domyślnych konta. */
@@ -89,7 +89,7 @@ function textSetting(env: EnvSource, name: string, fallback: string): string {
   return raw === undefined ? fallback : raw.trim();
 }
 
-/** Lista z tablicy JSON albo z wartości rozdzielonych przecinkami lub odstępami. */
+/** To lista z tablicy JSON albo z wartości rozdzielonych przecinkami lub odstępami. */
 function listSetting(env: EnvSource, name: string, fallback: string[]): string[] {
   const raw = (env[PREFIX + name] ?? "").trim();
   if (raw === "") return fallback;

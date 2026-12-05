@@ -12,17 +12,17 @@
 import { scopesOverlap } from "./ports.ts";
 import type { AgentRequest } from "./ports.ts";
 
-/** Rodzaj węzła drzewa przebiegu: agent, wachlarz zadań równoległych, potok kroków albo panel sędziów. */
+/** To rodzaj węzła drzewa przebiegu: agent, wachlarz zadań równoległych, potok kroków albo panel sędziów. */
 type NodeKind = "agent" | "fanout" | "pipeline" | "panel";
 
-/** Specyfikacja węzła agenta: identyfikator węzła i żądanie uruchomienia agenta. */
+/** To specyfikacja węzła agenta: identyfikator węzła i żądanie uruchomienia agenta. */
 interface AgentSpec {
   kind: "agent";
   id: string;
   request: AgentRequest;
 }
 
-/** Specyfikacja węzła rozgałęzienia: identyfikator i węzły potomne. */
+/** To specyfikacja węzła rozgałęzienia: identyfikator i węzły potomne. */
 interface FanoutSpec {
   kind: "fanout";
   id: string;
@@ -31,14 +31,14 @@ interface FanoutSpec {
   minSuccess: number;
 }
 
-/** Specyfikacja węzła potoku: identyfikator i kroki wykonywane kolejno. */
+/** To specyfikacja węzła potoku: identyfikator i kroki wykonywane kolejno. */
 interface PipelineSpec {
   kind: "pipeline";
   id: string;
   steps: NodeSpec[];
 }
 
-/** Specyfikacja węzła panelu: identyfikator i agenci oceniający. */
+/** To specyfikacja węzła panelu: identyfikator i agenci oceniający. */
 interface PanelSpec {
   kind: "panel";
   id: string;
@@ -47,10 +47,10 @@ interface PanelSpec {
   earlyStop: boolean;
 }
 
-/** Specyfikacja dowolnego węzła drzewa przebiegu. */
+/** To specyfikacja dowolnego węzła drzewa przebiegu. */
 type NodeSpec = AgentSpec | FanoutSpec | PipelineSpec | PanelSpec;
 
-/** Rozpoznane drzewo przebiegu: węzeł korzenia, wszystkie węzły, węzły agentów oraz wykryte naruszenia. */
+/** To rozpoznane drzewo przebiegu: węzeł korzenia, wszystkie węzły, węzły agentów oraz wykryte naruszenia. */
 interface ParsedTree {
   root: NodeSpec | null;
   nodes: NodeSpec[];
@@ -58,25 +58,25 @@ interface ParsedTree {
   problems: string[];
 }
 
-/** Granice drzewa przebiegu ustalone przez Operatora: najwyższa liczba agentów i największa głębokość. */
+/** To granice drzewa przebiegu ustalone przez Operatora: najwyższa liczba agentów i największa głębokość. */
 interface TreeLimits {
   maxAgents: number;
   maxDepth: number;
 }
 
 type FieldKind = "text" | "integer" | "number" | "boolean" | "texts";
-/** Surowy, niezwalidowany węzeł opisu przepływu. */
+/** To surowy, niezwalidowany węzeł opisu przepływu. */
 type RawNode = Record<string, unknown>;
 
-/** Dopuszczalne typy agentów w opisie przepływu. */
+/** To dopuszczalne typy agentów w opisie przepływu. */
 const AGENT_TYPES = ["ogolny", "orkiestrator", "planowanie", "rozpoznanie", "weryfikator", "wykonawca"];
-/** Dopuszczalne role agentów w opisie przepływu. */
+/** To dopuszczalne role agentów w opisie przepływu. */
 const AGENT_ROLES = ["researcher", "executor", "controller", "debugger"];
-/** Dopuszczalne poziomy wysiłku agentów w opisie przepływu. */
+/** To dopuszczalne poziomy wysiłku agentów w opisie przepływu. */
 const AGENT_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const ID_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/;
 
-/** Dopuszczalne pola węzła agenta w opisie przepływu wraz z rodzajem wartości. */
+/** To dopuszczalne pola węzła agenta w opisie przepływu wraz z rodzajem wartości. */
 const AGENT_FIELDS: Record<string, FieldKind> = {
   task: "text",
   description: "text",

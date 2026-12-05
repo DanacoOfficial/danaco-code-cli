@@ -38,7 +38,7 @@ import { brokerProfile } from "./studio-session.ts";
 import type { Session } from "./studio-session.ts";
 
 const SHEET_ID = /^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/;
-/** Prawa archiwum przekazywanego do sandboxa projektowego: odczyt dla grupy konta procesów kontenera. */
+/** To prawa archiwum przekazywanego do sandboxa projektowego: odczyt dla grupy konta procesów kontenera. */
 const EXCHANGE_MODE = 0o640;
 
 /**

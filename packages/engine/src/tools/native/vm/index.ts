@@ -13,7 +13,7 @@ import type { ToolDefinition } from "../core/index.ts";
 import { vmCatalog } from "./catalog.ts";
 import { buildPoolTools } from "./factory.ts";
 
-/** Publiczny zestaw narzędzi pul: narzędzie katalogu oraz narzędzia wygenerowane dla każdej pary puli i operacji. */
+/** To publiczny zestaw narzędzi pul: narzędzie katalogu oraz narzędzia wygenerowane dla każdej pary puli i operacji. */
 const tools: readonly ToolDefinition[] = [vmCatalog, ...buildPoolTools()];
 
 export { tools };

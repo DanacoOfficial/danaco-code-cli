@@ -37,7 +37,7 @@ import { targetBinding } from "./target.ts";
 import { viewBinding } from "./view.ts";
 
 /**
- * Kontekst przekazywany połączeniom: konfiguracja środowiska, katalog roboczy, identyfikator i katalog
+ * To kontekst przekazywany połączeniom: konfiguracja środowiska, katalog roboczy, identyfikator i katalog
  * sesji, funkcja uprawnień narzędzia oraz funkcja emisji widoków.
  */
 interface BindingContext {
@@ -65,7 +65,7 @@ interface NativeBinding {
 }
 
 /**
- * Wynik złożenia połączeń: wspólny zbiór interfejsów oraz wspólny zbiór opcji.
+ * To wynik złożenia połączeń: wspólny zbiór interfejsów oraz wspólny zbiór opcji.
  */
 interface ComposedBindings {
   services: Record<string, unknown>;

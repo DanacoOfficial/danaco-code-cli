@@ -12,12 +12,12 @@
 import { ToolError } from "../../core/index.ts";
 import type { ToolContext } from "../../core/index.ts";
 
-/** Nazwa usługi języka (serwera języka) wyszukiwanej w kontekście narzędzia. */
+/** To nazwa usługi języka (serwera języka) wyszukiwanej w kontekście narzędzia. */
 const LANGUAGE_SERVICE = "lsp";
-/** Nazwa usługi plików projektu wyszukiwanej w kontekście narzędzia. */
+/** To nazwa usługi plików projektu wyszukiwanej w kontekście narzędzia. */
 const PROJECT_FILES_SERVICE = "files";
 
-/** Wiersze i kolumny od 1, kolumny w jednostkach UTF-16. */
+/** To wiersze i kolumny od 1, kolumny w jednostkach UTF-16. */
 interface LanguageTextEdit {
   path: string;
   line: number;
@@ -27,7 +27,7 @@ interface LanguageTextEdit {
   newText: string;
 }
 
-/** Żądanie zmiany nazwy symbolu kierowane do usługi językowej: położenie symbolu, nowa nazwa, korzeń projektu, limit czasu oraz sygnał zatrzymania. */
+/** To żądanie zmiany nazwy symbolu kierowane do usługi językowej: położenie symbolu, nowa nazwa, korzeń projektu, limit czasu oraz sygnał zatrzymania. */
 interface LanguageRenameRequest {
   file: string;
   line: number;
@@ -44,7 +44,7 @@ interface LanguageRenameResult {
   server: string;
 }
 
-/** Problem zgłoszony przez usługę językową: położenie w pliku, treść komunikatu oraz opcjonalna waga. */
+/** To problem zgłoszony przez usługę językową: położenie w pliku, treść komunikatu oraz opcjonalna waga. */
 interface LanguageProblem {
   line: number;
   column: number;

@@ -17,11 +17,11 @@ import type { ExecutionTransport, ProvisionDeps, SpawnOutcome, SpawnRequest } fr
 import { ToolError } from "../tool.ts";
 import { agentsVariableNames } from "./config.ts";
 
-/** Prefiks nazw zmiennych środowiskowych produktu przekazywanych procesowi agenta uruchamianemu zdalnie. */
+/** To prefiks nazw zmiennych środowiskowych produktu przekazywanych procesowi agenta uruchamianemu zdalnie. */
 const PRODUCT_PREFIX = "DANACO_";
 
 /**
- * Cel zdalny rozstrzygnięty dla izolacji "remote": pełna konfiguracja celu oraz deskryptor celu.
+ * To cel zdalny rozstrzygnięty dla izolacji "remote": pełna konfiguracja celu oraz deskryptor celu.
  *
  * Pole `settings` zawiera konfigurację celu wraz z programem klienta SSH i konfiguracją
  * prowisjonowania. Pole `target` zawiera deskryptor celu SSH.
@@ -59,7 +59,7 @@ function describeRemoteTarget(env: EnvSource): string {
 }
 
 /**
- * Zależności sesji zdalnej umożliwiające podmianę operacji w testach.
+ * To zależności sesji zdalnej umożliwiające podmianę operacji w testach.
  *
  * Pole `host` wskazuje transport uruchamiający klienta SSH; pominięcie powoduje użycie transportu
  * hosta lokalnego. Pole `provision` zawiera zależności procedury prowisjonowania.
@@ -76,8 +76,7 @@ interface RemoteDeps {
  * @param env Źródło zmiennych środowiskowych sesji.
  * @param enabled Wartość zmiennej DANACO_CODE_CLI_AGENT_REMOTE_ENABLE.
  * @returns Konfiguracja celu wraz z deskryptorem celu SSH.
- * @throws ToolError z kodem `unavailable`, gdy izolacja zdalna jest wyłączona, gdy cel zdalny nie jest
- *   zdefiniowany, gdy konfiguracja celu jest niekompletna albo gdy celem jest chmura Danaco.
+ * @throws ToolError z kodem `unavailable`, gdy izolacja zdalna jest wyłączona, gdy cel zdalny nie jest zdefiniowany, gdy konfiguracja celu jest niekompletna albo gdy celem jest chmura Danaco.
  */
 function resolveRemoteExecution(env: EnvSource, enabled: boolean): RemoteExecution {
   if (!enabled)
@@ -126,8 +125,7 @@ class RemoteSession {
    * Tworzy sesję zdalną dla rozstrzygniętego celu.
    *
    * @param execution Cel zdalny rozstrzygnięty przez funkcję resolveRemoteExecution.
-   * @param deps Zależności sesji; pominięcie powoduje użycie transportu hosta lokalnego i operacji
-   *   prowisjonowania domyślnych.
+   * @param deps Zależności sesji; pominięcie powoduje użycie transportu hosta lokalnego i operacji prowisjonowania domyślnych.
    */
   constructor(execution: RemoteExecution, deps: RemoteDeps = {}) {
     this.#settings = execution.settings;
@@ -138,7 +136,7 @@ class RemoteSession {
     });
   }
 
-  /** Czytelna etykieta celu zdalnego w postaci `użytkownik@host:port` bez danych uwierzytelniających. */
+  /** To czytelna etykieta celu zdalnego w postaci `użytkownik@host:port` bez danych uwierzytelniających. */
   get label(): string {
     return targetLabel(this.#settings.descriptor);
   }

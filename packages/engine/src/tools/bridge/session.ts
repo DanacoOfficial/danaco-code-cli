@@ -31,9 +31,9 @@ interface NativeSession {
   /** Zdarzenia dla kontekstu agenta od ostatniego odbioru; odbiór opróżnia kolejkę. */
   drain(): Delivered[];
   subscribe(listener: Listener): () => void;
-  /** Zdarzenia wyłącznie dla Operatora: eskalacje oraz zadania Operatora i okien asystentów. */
+  /** To zdarzenia wyłącznie dla Operatora: eskalacje oraz zadania Operatora i okien asystentów. */
   subscribeOperator(listener: Listener): () => void;
-  /** Dostosowanie wyniku zadania `id` wywołanego polami udostępnianymi modelowi; rejestrowane zaraz po przyjęciu wywołania. */
+  /** To dostosowanie wyniku zadania `id` wywołanego polami udostępnianymi modelowi; rejestrowane zaraz po przyjęciu wywołania. */
   expect(id: string, adaptation: ResultAdaptation): void;
   /** Odbiera dostosowanie wyniku zadania `id`; drugi odbiór daje `undefined`. */
   adaptation(id: string): ResultAdaptation | undefined;

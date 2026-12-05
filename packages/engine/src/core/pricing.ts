@@ -12,7 +12,7 @@
 import { creationSplit, creationTotal } from "@danaco-code-cli/sdk/usage.ts";
 
 /**
- * Warstwa cennika modelu. Pola określają cenę za milion tokenów wejścia i wyjścia, cenę zapisu
+ * To warstwa cennika modelu. Pola określają cenę za milion tokenów wejścia i wyjścia, cenę zapisu
  * prefiksu pamięci podręcznej w oknie pięciominutowym i opcjonalnie godzinnym, cenę odczytu
  * prefiksu oraz cenę pojedynczego żądania wyszukiwania sieciowego.
  */
@@ -26,7 +26,7 @@ interface PricingTier {
 }
 
 /**
- * Cennik modelu rozszerzający warstwę podstawową o opcjonalną warstwę długiego promptu. Pole
+ * To cennik modelu rozszerzający warstwę podstawową o opcjonalną warstwę długiego promptu. Pole
  * `longPrompt` zawiera warstwę stosowaną po przekroczeniu progu `abovePromptTokens` tokenów promptu.
  */
 interface ModelPricing extends PricingTier {
@@ -34,7 +34,7 @@ interface ModelPricing extends PricingTier {
 }
 
 /**
- * Dane zużycia tokenów pojedynczego wywołania modelu. Obejmują liczby tokenów wejścia i wyjścia,
+ * To dane zużycia tokenów pojedynczego wywołania modelu. Obejmują liczby tokenów wejścia i wyjścia,
  * tokenów zapisu i odczytu prefiksu pamięci podręcznej, podział zapisu na okna czasowe, warstwę
  * usługi, liczbę żądań wyszukiwania sieciowego oraz region wnioskowania.
  */
@@ -52,13 +52,13 @@ interface Usage {
 }
 
 /**
- * Podstawa wyceny: `configured` cennik skonfigurowany dla organizacji, `catalog` cennik z katalogu
+ * To podstawa wyceny: `configured` cennik skonfigurowany dla organizacji, `catalog` cennik z katalogu
  * modeli, `default` cennik domyślny stosowany dla modelu spoza katalogu.
  */
 type PricingBasis = "configured" | "catalog" | "default";
 
 /**
- * Szczegółowy rozkład kosztu wywołania modelu w dolarach amerykańskich. Zawiera koszty składowe
+ * To szczegółowy rozkład kosztu wywołania modelu w dolarach amerykańskich. Zawiera koszty składowe
  * wejścia, wyjścia, odczytu oraz zapisu prefiksu pamięci podręcznej w obu oknach, koszt
  * wyszukiwania sieciowego, zastosowane mnożniki regionu i organizacji, koszt całkowity, podstawę
  * wyceny oraz znaczniki wyceny i nieznanego modelu.
@@ -88,13 +88,13 @@ const DEFAULT_PRICING: ModelPricing = {
   webSearchPerRequest: 0.01,
 };
 
-/** Współczynnik przeliczający cenę za milion tokenów na cenę za pojedynczy token. */
+/** To współczynnik przeliczający cenę za milion tokenów na cenę za pojedynczy token. */
 const PER_MILLION = 1e-6;
-/** Mnożnik ceny stosowany dla regionu wnioskowania Stanów Zjednoczonych. */
+/** To mnożnik ceny stosowany dla regionu wnioskowania Stanów Zjednoczonych. */
 const US_GEO_MULTIPLIER = 1.1;
 
 /**
- * Skompilowany cennik organizacji. Pole `multiplier` zawiera mnożnik ceny organizacji, pole
+ * To skompilowany cennik organizacji. Pole `multiplier` zawiera mnożnik ceny organizacji, pole
  * `exact` cenniki przypisane dokładnym nazwom modeli, a pole `builtin` cenniki przypisane nazwom
  * kanonicznym modeli.
  */
@@ -105,7 +105,7 @@ interface OrgPricing {
 }
 
 /**
- * Dane wejściowe cennika organizacji. Pole `multiplier` zawiera opcjonalny mnożnik ceny, a pole
+ * To dane wejściowe cennika organizacji. Pole `multiplier` zawiera opcjonalny mnożnik ceny, a pole
  * `overrides` nadpisania cen dla poszczególnych modeli.
  */
 interface OrgPricingInput {
@@ -118,8 +118,7 @@ interface OrgPricingInput {
  *
  * @param input Dane wejściowe cennika organizacji.
  * @param canonical Procedura wyznaczająca nazwę kanoniczną modelu.
- * @returns Skompilowany cennik organizacji albo wartość `undefined`, gdy brak nadpisań oraz
- *   mnożnik jest równy jeden.
+ * @returns Skompilowany cennik organizacji albo wartość `undefined`, gdy brak nadpisań oraz mnożnik jest równy jeden.
  */
 function compileOrgPricing(input: OrgPricingInput, canonical: (model: string) => string | undefined): OrgPricing | undefined {
   const exact = new Map<string, ModelPricing>();
@@ -175,8 +174,7 @@ function cacheWriteSplit(usage: Usage): { fiveMinute: number; oneHour: number } 
  *
  * @param pricing Cennik modelu.
  * @param usage Dane zużycia tokenów.
- * @returns Warstwa długiego promptu, gdy liczba tokenów promptu przekracza próg; w przeciwnym
- *   razie warstwa podstawowa.
+ * @returns Warstwa długiego promptu, gdy liczba tokenów promptu przekracza próg; w przeciwnym razie warstwa podstawowa.
  */
 function tierFor(pricing: ModelPricing, usage: Usage): PricingTier {
   const longPrompt = pricing.longPrompt;
@@ -235,7 +233,7 @@ function priceUsage(pricing: ModelPricing, usage: Usage, basis: PricingBasis, or
   };
 }
 
-/** Rozkład kosztu o zerowych składowych, zwracany dla wywołań niepodlegających wycenie. */
+/** To rozkład kosztu o zerowych składowych, zwracany dla wywołań niepodlegających wycenie. */
 const UNPRICED: CostBreakdown = {
   inputUsd: 0,
   outputUsd: 0,
@@ -252,7 +250,7 @@ const UNPRICED: CostBreakdown = {
 };
 
 /**
- * Zestaw procedur rozstrzygających cennik modelu. Pola udostępniają odczyt cennika z katalogu,
+ * To zestaw procedur rozstrzygających cennik modelu. Pola udostępniają odczyt cennika z katalogu,
  * wyznaczanie nazwy kanonicznej, opcjonalny cennik organizacji, nadpisania z flag, koszty
  * dodatkowe, cennik trybu szybkiego wraz z jego znacznikiem oraz model domyślny.
  */
@@ -272,8 +270,7 @@ interface PricingResolver {
  *
  * @param resolver Zestaw procedur rozstrzygających cennik.
  * @param model Nazwa modelu.
- * @returns Cennik modelu wraz ze znacznikiem informującym, czy model był nieznany i zastosowano
- *   cennik zastępczy.
+ * @returns Cennik modelu wraz ze znacznikiem informującym, czy model był nieznany i zastosowano cennik zastępczy.
  */
 function pricingFor(resolver: PricingResolver, model: string): { pricing: ModelPricing; unknownModel: boolean } {
   const canonical = resolver.canonical(model) ?? model;
@@ -341,8 +338,7 @@ function estimateCost(resolver: PricingResolver, model: string, usage: Usage): C
  * @param model Nazwa modelu.
  * @param tokens Liczba tokenów zapisu prefiksu.
  * @param ttl Okno czasu życia prefiksu: pięciominutowe albo godzinne.
- * @returns Szacowany koszt zapisu prefiksu w dolarach amerykańskich, zaokrąglony do czterech
- *   miejsc po przecinku.
+ * @returns Szacowany koszt zapisu prefiksu w dolarach amerykańskich, zaokrąglony do czterech miejsc po przecinku.
  */
 function estimateCacheWriteUsd(resolver: PricingResolver, model: string, tokens: number, ttl: "5m" | "1h"): number {
   const usage: Usage = {

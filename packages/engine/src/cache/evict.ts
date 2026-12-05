@@ -15,10 +15,10 @@ import type { MessageStreamResult } from "@danaco-code-cli/sdk/messages.ts";
 import type { MessageCreateParams } from "@danaco-code-cli/sdk/types.ts";
 import type { Ttl } from "./keys.ts";
 
-/** Identyfikator nagłówka bety interfejsu modelu włączającego wariant usuwania wpisu bufora. */
+/** To identyfikator nagłówka bety interfejsu modelu włączającego wariant usuwania wpisu bufora. */
 const EVICT_BETA = "prompt-caching-evict-2026-05-12";
 
-/** Funkcja otwierająca strumień wiadomości dla zadanych parametrów żądania. */
+/** To funkcja otwierająca strumień wiadomości dla zadanych parametrów żądania. */
 type OpenStream = (params: MessageCreateParams) => MessageStreamResult;
 
 /**
@@ -44,7 +44,7 @@ function withoutEvict(params: MessageCreateParams): MessageCreateParams {
 }
 
 /**
- * Stan wariantu usuwania wpisu bufora po zakończeniu żądania. Wariant może zostać trwale wyłączony
+ * To stan wariantu usuwania wpisu bufora po zakończeniu żądania. Wariant może zostać trwale wyłączony
  * w bieżącej sesji po odrzuceniu żądania dotyczącym tej bety.
  */
 class EvictOnComplete {
@@ -70,8 +70,7 @@ class EvictOnComplete {
    * @param params Parametry żądania poddawane uzupełnieniu.
    * @param ttl Czas życia przypisywany znacznikowi albo wartość niezdefiniowana.
    * @param caching Wartość prawda, gdy buforowanie jest aktywne dla danego żądania.
-   * @returns Parametry żądania bez zmian, gdy wariant jest wyłączony albo buforowanie nieaktywne;
-   *   w przeciwnym przypadku parametry uzupełnione o nagłówek bety i znacznik.
+   * @returns Parametry żądania bez zmian, gdy wariant jest wyłączony albo buforowanie nieaktywne; w przeciwnym przypadku parametry uzupełnione o nagłówek bety i znacznik.
    */
   apply(params: MessageCreateParams, ttl: Ttl | undefined, caching: boolean): MessageCreateParams {
     if (!this.#active || !caching) return params;
@@ -85,8 +84,7 @@ class EvictOnComplete {
    *
    * @param error Błąd zgłoszony przez wywołanie interfejsu modelu.
    * @param params Parametry pierwotnego żądania.
-   * @returns Parametry żądania do ponowienia bez wariantu albo wartość niezdefiniowana, gdy błąd
-   *   nie dotyczy tego wariantu albo wariant jest już wyłączony.
+   * @returns Parametry żądania do ponowienia bez wariantu albo wartość niezdefiniowana, gdy błąd nie dotyczy tego wariantu albo wariant jest już wyłączony.
    */
   reject(error: unknown, params: MessageCreateParams): MessageCreateParams | undefined {
     if (!this.#active || !evictRejected(error)) return undefined;
@@ -142,8 +140,7 @@ function streamWithRetry(params: MessageCreateParams, open: OpenStream, retry: (
  * @param evict Stan wariantu usuwania wpisu bufora podejmujący decyzję o ponowieniu.
  * @param params Parametry żądania.
  * @param open Funkcja otwierająca strumień wiadomości.
- * @returns Wynik strumienia wiadomości; gdy żądanie nie zawiera znacznika, strumień jest
- *   otwierany bez obsługi ponowienia.
+ * @returns Wynik strumienia wiadomości; gdy żądanie nie zawiera znacznika, strumień jest otwierany bez obsługi ponowienia.
  */
 function sendWithEvict(evict: EvictOnComplete, params: MessageCreateParams, open: OpenStream): MessageStreamResult {
   if (params.cache_control?.evict_on_complete !== true) return open(params);

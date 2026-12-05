@@ -17,10 +17,10 @@ import { languageFor, projectRoot } from "./languages.ts";
 import { clip, displayPath } from "./workbench.ts";
 import type { RawRange, Report, Workbench } from "./workbench.ts";
 
-/** Waga problemu diagnostycznego: błąd, ostrzeżenie, informacja albo wskazówka. */
+/** To waga problemu diagnostycznego: błąd, ostrzeżenie, informacja albo wskazówka. */
 type Severity = "error" | "warning" | "info" | "hint";
 
-/** Pojedynczy problem diagnostyczny: położenie w pliku, waga, treść komunikatu, kod oraz źródło. */
+/** To pojedynczy problem diagnostyczny: położenie w pliku, waga, treść komunikatu, kod oraz źródło. */
 interface Diagnostic {
   path: string;
   line: number;
@@ -31,15 +31,15 @@ interface Diagnostic {
   source: string;
 }
 
-/** Diagnostyka jednego pliku: ścieżka, źródło wyniku oraz lista ustaleń. */
+/** To diagnostyka jednego pliku: ścieżka, źródło wyniku oraz lista ustaleń. */
 interface FileDiagnostics {
   path: string;
-  /** Źródło wyniku: nazwa serwera języka albo `syntax` (kontrola składni warstwy bezpieczeństwa). */
+  /** To źródło wyniku: nazwa serwera języka albo `syntax` (kontrola składni warstwy bezpieczeństwa). */
   analysis: string;
   items: Diagnostic[];
 }
 
-/** Wagi ustaleń diagnostyki w kolejności od najwyższej do najniższej. */
+/** To wagi ustaleń diagnostyki w kolejności od najwyższej do najniższej. */
 const SEVERITIES: readonly Severity[] = ["error", "warning", "info", "hint"];
 const SEVERITY_MARKS: Readonly<Record<Severity, string>> = { error: "E", warning: "W", info: "I", hint: "H" };
 const SEVERITY_LABELS: Readonly<Record<Severity, string>> = { error: "błędy", warning: "ostrzeżenia", info: "informacje", hint: "wskazówki" };
@@ -73,7 +73,7 @@ async function fileDiagnostics(bench: Workbench, path: string, text?: string, ro
   return { path, analysis: "syntax", items: problems.map((problem) => ({ path, line: problem.line, column: problem.column, severity: "error", message: problem.message, code: "", source: problem.checker })) };
 }
 
-/** Pliki zmienione w sesji według dziennika operacji warstwy bezpieczeństwa (bez usuniętych). */
+/** To pliki zmienione w sesji według dziennika operacji warstwy bezpieczeństwa (bez usuniętych). */
 function changedFiles(context: ToolContext): string[] {
   const paths = new Set<string>();
   for (const record of openSafety(context).changes.list()) {
@@ -106,7 +106,7 @@ function countsOf(items: readonly Diagnostic[]): Record<Severity, number> {
   return counts;
 }
 
-/** Diagnostyka wielu plików: bez powtórzeń, posortowana według wagi, z licznikami w pierwszym wierszu. */
+/** To diagnostyka wielu plików: bez powtórzeń, posortowana według wagi, z licznikami w pierwszym wierszu. */
 async function diagnostics(bench: Workbench, paths: readonly string[], minimum: Severity, root: string, limit: number): Promise<Report> {
   const perFile: FileDiagnostics[] = [];
   for (const path of paths) {

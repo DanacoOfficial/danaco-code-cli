@@ -24,8 +24,7 @@ const APPLICATION_SESSION_FIELDS = [
  *
  * @param mapping Wartość traktowana jako mapowanie nazwa–wartość.
  * @param allowed Zbiór nazw dozwolonych.
- * @returns Kopia mapowania zawierająca wyłącznie nazwy dozwolone, albo wartość pusta, gdy argument
- *   nie jest mapowaniem lub wszystkie nazwy są już dozwolone.
+ * @returns Kopia mapowania zawierająca wyłącznie nazwy dozwolone, albo wartość pusta, gdy argument nie jest mapowaniem lub wszystkie nazwy są już dozwolone.
  */
 function keepNames(mapping: unknown, allowed: ReadonlySet<string>): Record<string, unknown> | null {
   if (typeof mapping !== "object" || mapping === null || Array.isArray(mapping)) return null;

@@ -13,7 +13,7 @@
 type FrontmatterValue = string | string[] | Record<string, string>;
 
 /**
- * Wynik rozłożenia nagłówka pliku SKILL.md. Pole `present` wskazuje obecność
+ * To wynik rozłożenia nagłówka pliku SKILL.md. Pole `present` wskazuje obecność
  * bloku nagłówka, `fields` zawiera odczytane pola, `body` treść następującą po
  * nagłówku, a `problems` wiersze nagłówka niemożliwe do zinterpretowania.
  */

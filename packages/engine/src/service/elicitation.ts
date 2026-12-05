@@ -12,7 +12,7 @@
 import type { ElicitationRequest, ElicitationResult } from "./protocol.ts";
 import type { ControlRequests } from "./requests.ts";
 
-/** Dopuszczalne akcje odpowiedzi na prośbę o dane użytkownika: przyjęcie, odrzucenie, anulowanie. */
+/** To dopuszczalne akcje odpowiedzi na prośbę o dane użytkownika: przyjęcie, odrzucenie, anulowanie. */
 const ACTIONS: readonly string[] = ["accept", "decline", "cancel"];
 
 /**

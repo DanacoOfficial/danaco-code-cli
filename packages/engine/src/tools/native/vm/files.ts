@@ -14,11 +14,11 @@ import { dirname, join } from "node:path";
 import { ToolError } from "../core/index.ts";
 import { shortHash } from "./output.ts";
 
-/** Opis pliku: ścieżka względna, rozmiar w bajtach oraz znacznik treści złożony z rozmiaru i skrótu. */
+/** To opis pliku: ścieżka względna, rozmiar w bajtach oraz znacznik treści złożony z rozmiaru i skrótu. */
 interface FileEntry {
   path: string;
   bytes: number;
-  /** Znacznik treści: rozmiar i skrót. */
+  /** To znacznik treści: rozmiar i skrót. */
   mark: string;
 }
 
@@ -80,7 +80,7 @@ function gitignorePatterns(root: string): string[] {
   return patterns;
 }
 
-/** Reguły wyboru plików: wzorce włączeń oraz wzorce wyłączeń. */
+/** To reguły wyboru plików: wzorce włączeń oraz wzorce wyłączeń. */
 interface Selection {
   include: readonly string[];
   exclude: readonly string[];

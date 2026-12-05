@@ -16,20 +16,20 @@ import { findElement, findOccurrences, languageOf, lineAt, lineStarts, outline }
 import type { RegionKind } from "../../safety/index.ts";
 import type { LanguageTextEdit } from "./services.ts";
 
-/** Zamiana fragmentu treści wyrażona pozycjami znaków; koniec wyłączny. */
+/** To zamiana fragmentu treści wyrażona pozycjami znaków; koniec wyłączny. */
 interface OffsetEdit {
   start: number;
   end: number;
   text: string;
 }
 
-/** Zmiany jednego pliku w planie zmiany nazwy. */
+/** To zmiany jednego pliku w planie zmiany nazwy. */
 interface FilePlan {
   path: string;
   edits: OffsetEdit[];
 }
 
-/** Położenie symbolu w pliku źródłowym. */
+/** To położenie symbolu w pliku źródłowym. */
 interface SymbolLocation {
   name: string;
   offset: number;
@@ -37,7 +37,7 @@ interface SymbolLocation {
   column: number;
 }
 
-/** Wskazanie symbolu do lokalizacji: nazwa albo ścieżka kwalifikowana symbolu, albo pozycja w pliku wyrażona wierszem i kolumną. */
+/** To wskazanie symbolu do lokalizacji: nazwa albo ścieżka kwalifikowana symbolu, albo pozycja w pliku wyrażona wierszem i kolumną. */
 interface LocateInput {
   symbol?: string;
   line?: number;
@@ -121,7 +121,7 @@ function locateByName(path: string, text: string, symbol: string): SymbolLocatio
   return locationAt(text, hit.offset, name);
 }
 
-/** Położenie symbolu z nazwy (`symbol`) albo z pozycji (`line`, `column`). */
+/** To położenie symbolu z nazwy (`symbol`) albo z pozycji (`line`, `column`). */
 function locateSymbol(path: string, text: string, input: LocateInput): SymbolLocation {
   if (input.symbol !== undefined) return locateByName(path, text, input.symbol);
   if (input.line !== undefined) return locateByPosition(text, input.line, input.column ?? 1);

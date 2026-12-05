@@ -17,7 +17,7 @@ import { writeFileAtomicSync } from "@danaco-code-cli/shared/index.ts";
 import type { ContentHash, CoreConfig } from "./keys.ts";
 
 /**
- * Wynik obliczenia skrótu obrazu danych. Pole `hash` zawiera skrót treści, pole `algorithm`
+ * To wynik obliczenia skrótu obrazu danych. Pole `hash` zawiera skrót treści, pole `algorithm`
  * zastosowany algorytm skrótu, pole `text` kanoniczną postać JSON danych, a pole `bytes` długość
  * tej postaci wyrażoną w bajtach kodowania UTF-8.
  */
@@ -58,7 +58,7 @@ function hashBlob(data: unknown, algorithm: ContentHash): HashedBlob {
 }
 
 /**
- * Warstwa utrwalania magazynu treściowo-adresowanego.
+ * To warstwa utrwalania magazynu treściowo-adresowanego.
  *
  * Metoda `write` utrwala obraz pod adresem wyznaczonym przez jego skrót. Metody `read` oraz
  * `readSync` odczytują obraz po skrócie odpowiednio asynchronicznie i synchronicznie, zwracając
@@ -95,7 +95,7 @@ function missing(failure: unknown): boolean {
 }
 
 /**
- * Warstwa utrwalania magazynu treściowo-adresowanego przechowująca obrazy w pamięci. Metody
+ * To warstwa utrwalania magazynu treściowo-adresowanego przechowująca obrazy w pamięci. Metody
  * `write`, `read`, `list`, `readSync` oraz `listSync` operują na wspólnej mapie obrazów, bez
  * dostępu do systemu plików.
  */
@@ -124,7 +124,7 @@ class MemoryContentSink implements ContentSink {
 }
 
 /**
- * Warstwa utrwalania magazynu treściowo-adresowanego zapisująca obrazy w plikach katalogu.
+ * To warstwa utrwalania magazynu treściowo-adresowanego zapisująca obrazy w plikach katalogu.
  *
  * Zapis jest atomowy i synchroniczny, dzięki czemu obraz jest trwały nawet przy zakończeniu
  * procesu bez wywołania metody opróżniania. Katalog otrzymuje prawa dostępu 0700, a pliki prawa
@@ -191,7 +191,7 @@ class DirectoryContentSink implements ContentSink {
 }
 
 /**
- * Wynik umieszczenia obrazu w magazynie. Pole `hash` zawiera skrót obrazu, pole `bytes` jego
+ * To wynik umieszczenia obrazu w magazynie. Pole `hash` zawiera skrót obrazu, pole `bytes` jego
  * długość w bajtach, a pole `deduplicated` informuje, czy obraz o tej treści już istniał.
  */
 interface PutResult {
@@ -201,7 +201,7 @@ interface PutResult {
 }
 
 /**
- * Magazyn treściowo-adresowany łączący indeks w pamięci z opcjonalną warstwą utrwalania.
+ * To magazyn treściowo-adresowany łączący indeks w pamięci z opcjonalną warstwą utrwalania.
  *
  * Magazyn adresuje obrazy skrótem ich kanonicznej postaci JSON, deduplikuje obrazy o identycznej
  * treści oraz zbiera statystyki liczby umieszczeń i deduplikacji. Gdy warstwa utrwalania jest
@@ -358,7 +358,7 @@ class ContentStore {
  * Tworzy magazyn treściowo-adresowany dobrany do konfiguracji rdzenia.
  *
  * @param config Konfiguracja rdzenia; pole `contentStorePath` wybiera warstwę utrwalania, a pole
- *   `contentHash` algorytm skrótu. Pusta ścieżka wybiera magazyn w pamięci.
+ *   `contentHash` wybiera algorytm skrótu. Pusta ścieżka wybiera magazyn w pamięci.
  * @returns Magazyn treściowo-adresowany z dobraną warstwą utrwalania.
  */
 function openContentStore(config: CoreConfig): ContentStore {

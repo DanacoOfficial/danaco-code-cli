@@ -15,19 +15,19 @@ import type { Result } from "@danaco-code-cli/shared/index.ts";
 /** Wersja protokołu demona i rejestru procesów roboczych; żądania w innej wersji są odrzucane. */
 const PROTOCOL_VERSION = 1;
 
-/** Wyrażenie regularne rozpoznające krótki identyfikator zadania. */
+/** To wyrażenie regularne rozpoznające krótki identyfikator zadania. */
 const SHORT_ID = /^[a-f0-9]{8}$/;
 
-/** Wyrażenie regularne rozpoznające identyfikator sesji chmurowej. */
+/** To wyrażenie regularne rozpoznające identyfikator sesji chmurowej. */
 const CLOUD_SESSION_ID = /^(?:cse|session)_[A-Za-z0-9_-]{1,128}$/;
 
-/** Sygnał zakończenia procesu dopuszczony w protokole. */
+/** To sygnał zakończenia procesu dopuszczony w protokole. */
 type KillSignal = "SIGTERM" | "SIGKILL";
 
-/** Dopuszczone sygnały zakończenia procesu. */
+/** To dopuszczone sygnały zakończenia procesu. */
 const KILL_SIGNALS: readonly string[] = ["SIGTERM", "SIGKILL"];
 
-/** Rozpoznawane przyczyny zamknięcia dzierżawy. */
+/** To rozpoznawane przyczyny zamknięcia dzierżawy. */
 const LEASE_CLOSING_REASONS = [
   "upgrade",
   "service_recall",
@@ -40,10 +40,10 @@ const LEASE_CLOSING_REASONS = [
   "unknown",
 ] as const;
 
-/** Przyczyna zamknięcia dzierżawy należąca do listy rozpoznawanych przyczyn. */
+/** To przyczyna zamknięcia dzierżawy należąca do listy rozpoznawanych przyczyn. */
 type LeaseClosingReason = (typeof LEASE_CLOSING_REASONS)[number];
 
-/** Sposób uruchomienia zlecenia: z treścią początkową, przez wznowienie sesji albo przez wykonanie polecenia. */
+/** To sposób uruchomienia zlecenia: z treścią początkową, przez wznowienie sesji albo przez wykonanie polecenia. */
 type DispatchLaunch =
   | { mode: "prompt"; args: string[]; restoresTranscript?: boolean }
   | {
@@ -56,19 +56,19 @@ type DispatchLaunch =
     }
   | { mode: "exec"; cmd: string; args: string[] };
 
-/** Ziarno zlecenia: intencja oraz opcjonalna nazwa. */
+/** To ziarno zlecenia: intencja oraz opcjonalna nazwa. */
 interface DispatchSeed {
   intent: string;
   name?: string;
 }
 
-/** Opis drzewa roboczego zlecenia: ścieżka oraz token władania. */
+/** To opis drzewa roboczego zlecenia: ścieżka oraz token władania. */
 interface DispatchWorktree {
   path: string;
   ownershipToken: string;
 }
 
-/** Zlecenie uruchomienia procesu roboczego wraz z metadanymi uruchomienia, środowiskiem oraz izolacją. */
+/** To zlecenie uruchomienia procesu roboczego wraz z metadanymi uruchomienia, środowiskiem oraz izolacją. */
 interface Dispatch {
   proto: number;
   short: string;
@@ -96,7 +96,7 @@ interface Dispatch {
   fromRoster?: boolean;
 }
 
-/** Opis klienta dzierżawy: etykieta, katalog roboczy, identyfikator procesu oraz opcjonalny identyfikator sesji chmurowej. */
+/** To opis klienta dzierżawy: etykieta, katalog roboczy, identyfikator procesu oraz opcjonalny identyfikator sesji chmurowej. */
 interface LeaseClient {
   label: string;
   cwd: string;
@@ -104,7 +104,7 @@ interface LeaseClient {
   cloudSessionId?: string;
 }
 
-/** Operacja protokołu nadzorcy w jednej z rozpoznawanych postaci. */
+/** To operacja protokołu nadzorcy w jednej z rozpoznawanych postaci. */
 type DaemonOp =
   | { proto: number; op: "ping" | "nudge" | "yield" | "leases" | "list" }
   | { proto: number; op: "lease"; client?: LeaseClient }
@@ -337,7 +337,7 @@ function parseLeaseClient(raw: unknown): LeaseClient | undefined {
   };
 }
 
-/** Rodzaj pola operacji określający sposób jego sprawdzenia. */
+/** To rodzaj pola operacji określający sposób jego sprawdzenia. */
 type FieldKind = "short" | "string" | "number" | "boolean" | "cells" | "signal" | "strings";
 
 interface FieldSpec {
@@ -477,7 +477,7 @@ function parseDaemonOp(raw: unknown, maxCells: number): Result<DaemonOp, DanacoE
   return ok(out as unknown as DaemonOp);
 }
 
-/** Klasa błędu nadzorcy: ponowne uruchamianie, nieosiągalność, zacięcie, odłączenie albo inna. */
+/** To klasa błędu nadzorcy: ponowne uruchamianie, nieosiągalność, zacięcie, odłączenie albo inna. */
 type DaemonErrorClass = "respawning" | "unreachable" | "stalled" | "kicked" | "other";
 
 /** Komunikat zamknięcia połączenia, gdy sesja została otwarta w innym oknie. */

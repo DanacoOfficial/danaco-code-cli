@@ -16,20 +16,20 @@ import type { EnvSource, SessionAccess } from "../core/index.ts";
 import { AREA, readTasksSettings, sortIds } from "./model.ts";
 import type { StoreState, TaskRecord, TasksSettings } from "./model.ts";
 
-/** Minimalny kontekst magazynu: katalog sesji, zegar i środowisko. */
+/** To minimalny kontekst magazynu: katalog sesji, zegar i środowisko. */
 interface StoreHost {
   session: SessionAccess;
   clock: { now(): number };
   env: EnvSource;
 }
 
-/** Zapis pliku stanu; domyślnie atomowy, przy usunięciach transakcja warstwy bezpieczeństwa. */
+/** To zapis pliku stanu; domyślnie atomowy, przy usunięciach transakcja warstwy bezpieczeństwa. */
 type StateWriter = (path: string, text: string) => void;
 
 /** Hak po zapisie stanu (tablica dla Operatora); zwraca ostrzeżenia do wyniku narzędzia. */
 type SavedHook = (state: StoreState, now: number) => string[];
 
-/** Wynik zmiany magazynu: wartość zwracana, nowy stan, znacznik zmiany oraz ostrzeżenia. */
+/** To wynik zmiany magazynu: wartość zwracana, nowy stan, znacznik zmiany oraz ostrzeżenia. */
 interface Mutation<T> {
   value: T;
   state: StoreState;
@@ -43,7 +43,7 @@ interface CacheEntry {
   body: string;
 }
 
-/** Nazwa pliku magazynu zadań. */
+/** To nazwa pliku magazynu zadań. */
 const STORE_FILE = "store.json";
 const LOCK_PAUSE_MS = 5;
 const CACHE = new Map<string, CacheEntry>();
@@ -53,7 +53,7 @@ function freshState(): StoreState {
   return { version: 1, rev: 0, next: 1, tasks: {}, trash: [] };
 }
 
-/** Treść stanu bez rewizji: jedno zadanie w wierszu, kolejność numerów rosnąca. */
+/** To treść stanu bez rewizji: jedno zadanie w wierszu, kolejność numerów rosnąca. */
 function stateBody(state: StoreState): string {
   const rows = sortIds(Object.keys(state.tasks)).map((id) => JSON.stringify(id) + ":" + JSON.stringify(state.tasks[id]));
   return '"next":' + String(state.next) + ',"tasks":{\n' + rows.join(",\n") + '\n},"trash":' + JSON.stringify(state.trash);
@@ -111,7 +111,7 @@ function processExists(pid: number): boolean {
 }
 
 /**
- * Magazyn zadań jednej sesji w `$DANACO_SESSION/native/tasks/store.json`. Odczyt korzysta z kopii w pamięci
+ * To magazyn zadań jednej sesji w `$DANACO_SESSION/native/tasks/store.json`. Odczyt korzysta z kopii w pamięci
  * procesu sprawdzanej jednym wywołaniem `stat`; blokada pliku obowiązuje wyłącznie przy zapisie.
  */
 class TaskStore {
@@ -226,14 +226,14 @@ class TaskStore {
   }
 }
 
-/** Zadanie o podanym numerze albo błąd `not_found`. */
+/** To zadanie o podanym numerze albo błąd `not_found`. */
 function requireTask(state: StoreState, id: string): TaskRecord {
   const task = state.tasks[id];
   if (task === undefined) throw new ToolError("not_found", "Brak zadania #" + id + ".", "Numery zadań podaje TaskList.");
   return task;
 }
 
-/** Wszystkie wskazane zadania albo jeden błąd `not_found` z kompletem brakujących numerów. */
+/** To wszystkie wskazane zadania albo jeden błąd `not_found` z kompletem brakujących numerów. */
 function requireTasks(state: StoreState, ids: readonly string[]): TaskRecord[] {
   const missing = ids.filter((id) => state.tasks[id] === undefined);
   if (missing.length > 0) throw new ToolError("not_found", "Brak zadań: " + missing.map((id) => "#" + id).join(" ") + ".", "Numery zadań podaje TaskList.");

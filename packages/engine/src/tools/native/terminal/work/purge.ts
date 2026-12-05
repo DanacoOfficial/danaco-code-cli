@@ -30,7 +30,7 @@ function stateFile(files: WorkFiles, id: string): string {
   return join(files.directory, id + ".json");
 }
 
-/** Pliki zadania w katalogu sesji: stan, wyjście procesów, pełny wynik i zapisane wejście. */
+/** To pliki zadania w katalogu sesji: stan, wyjście procesów, pełny wynik i zapisane wejście. */
 function filesOf(context: ToolContext, files: WorkFiles, id: string): string[] {
   const candidates = [
     stateFile(files, id),
@@ -97,7 +97,7 @@ async function execute(input: Input, context: ToolContext, files: WorkFiles): Pr
   return present(input, "usunięto do kosza sesji: " + ids.length + " zadań, " + paths.length + " plików" + undo, { works: ids, files: paths.length, operation: operation?.id ?? null });
 }
 
-/** Usuwanie zakończonych zadań w dwóch krokach: podgląd z identyfikatorem planu, potem wykonanie planu. */
+/** To usuwanie zakończonych zadań w dwóch krokach: podgląd z identyfikatorem planu, potem wykonanie planu. */
 async function purgeCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const files = workFiles(context);
   return input["plan_id"] === undefined ? preview(input, context, files) : execute(input, context, files);

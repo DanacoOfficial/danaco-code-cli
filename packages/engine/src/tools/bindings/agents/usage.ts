@@ -45,7 +45,7 @@ interface UsageRow {
 }
 
 /**
- * Koszt agenta: etykieta, model, kwota w dolarach oraz czas zdarzenia.
+ * To koszt agenta: etykieta, model, kwota w dolarach oraz czas zdarzenia.
  */
 interface AgentCost {
   label: string;
@@ -70,7 +70,7 @@ function ledgerRow(entry: CostEntry): UsageRow {
   };
 }
 
-/** Zdarzenia `usage.settled` dziennika sesji sprowadzone księgą kosztów do wpisów na żądanie. */
+/** To zdarzenia `usage.settled` dziennika sesji sprowadzone księgą kosztów do wpisów na żądanie. */
 async function ledgerRows(env: EnvSource, sessionDir: string): Promise<UsageRow[]> {
   const keys = readEngineKeys(env);
   const journal = openJournal(keys.journalBackend as JournalBackend, join(sessionDir, keys.journalFile));

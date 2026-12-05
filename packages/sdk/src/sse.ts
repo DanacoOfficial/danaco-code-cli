@@ -16,7 +16,7 @@ interface ServerSentEvent {
   raw: string[];
 }
 
-/** Kod znaku znacznika kolejności bajtów usuwanego z początku strumienia. */
+/** To kod znaku znacznika kolejności bajtów usuwanego z początku strumienia. */
 const BOM = 65279;
 
 /** Składa zdarzenia z wierszy: pusty wiersz zamyka zdarzenie, komentarze trafiają tylko do `raw`. */
@@ -88,7 +88,7 @@ class LineDecoder {
   }
 }
 
-/** Komunikat błędu zgłaszanego przy iteracji odpowiedzi bez treści. */
+/** To komunikat błędu zgłaszanego przy iteracji odpowiedzi bez treści. */
 const NO_BODY_MESSAGE = "Attempted to iterate over a response with no body";
 
 /** Iteruje po zdarzeniach strumienia; zdarzenie bez kończącego pustego wiersza jest tracone, z wyjątkiem sytuacji, gdy resztką pozostał sam znak CR. */

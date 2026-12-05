@@ -37,7 +37,7 @@ function begin(context: ToolContext): Runtime {
   return runtimeOf(context);
 }
 
-/** Propozycja wskazana identyfikatorem albo jedyna otwarta. */
+/** To propozycja wskazana identyfikatorem albo jedyna otwarta. */
 function chosenProposal(state: AssistState, input: Input): Proposal {
   const id = text(input, "proposal_id");
   if (id !== "") return findProposal(state, id);
@@ -183,7 +183,7 @@ async function runReject(input: Input, context: ToolContext): Promise<ToolResult
   return result(runtime, state, proposal.id);
 }
 
-/** Pytanie wskazane identyfikatorem albo jedyne bez odpowiedzi. */
+/** To pytanie wskazane identyfikatorem albo jedyne bez odpowiedzi. */
 function chosenQuestion(state: AssistState, input: Input): Question {
   const id = text(input, "question_id");
   const open = state.questions.filter((question) => question.answer === null);

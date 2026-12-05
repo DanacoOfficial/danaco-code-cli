@@ -32,7 +32,7 @@ import type { VmRequest } from "../requests.ts";
 import { CloudError } from "./connection.ts";
 
 /**
- * Znormalizowany wynik operacji chmurowej. Pole `code` niesie kod zakończenia, pola `stdout` i `stderr`
+ * To znormalizowany wynik operacji chmurowej. Pole `code` niesie kod zakończenia, pola `stdout` i `stderr`
  * zawierają strumienie wyniku oraz błędu, a pole `timedOut` znacznik przekroczenia dopuszczalnego czasu.
  */
 interface Outcome {
@@ -42,7 +42,7 @@ interface Outcome {
   timedOut?: boolean;
 }
 
-/** Rekord pól o kluczach tekstowych i wartościach dowolnych, wykorzystywany przy składaniu dokumentów żądań. */
+/** To rekord pól o kluczach tekstowych i wartościach dowolnych, wykorzystywany przy składaniu dokumentów żądań. */
 type Fields = Record<string, unknown>;
 
 /**

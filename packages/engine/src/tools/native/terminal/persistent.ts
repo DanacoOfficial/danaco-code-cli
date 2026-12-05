@@ -18,7 +18,7 @@ import type { SessionMeta } from "./session.ts";
 type Stream = "stdout" | "stderr";
 
 const MARK_PREFIX = META_MARK + "danaco ";
-/** Przedrostek nazwy procesu usługowego trwałej sesji PowerShell. */
+/** To przedrostek nazwy procesu usługowego trwałej sesji PowerShell. */
 const SERVICE_PREFIX = "terminal-pwsh-";
 /** Numer plików wyjścia polecenia trwałej sesji; procesy `context.spawn` zadania numeruje rdzeń od 1. */
 const OUTPUT_SEQUENCE = 0;
@@ -52,7 +52,7 @@ const HOST_ONCE = [
 ].join("\n");
 
 /**
- * Kod prowadzący trwałą sesję PowerShell. Czyta z deskryptora 3 żądania JSON (polecenie w base64), wykonuje
+ * To kod prowadzący trwałą sesję PowerShell. Czyta z deskryptora 3 żądania JSON (polecenie w base64), wykonuje
  * polecenie w zasięgu globalnym albo, jednorazowe, w osobnej przestrzeni wykonania z kopią zmiennych i funkcji
  * sesji, kończy je wierszem znacznika na obu strumieniach i dopiero potem zapisuje migawkę stanu.
  */
@@ -131,9 +131,9 @@ const POWERSHELL_HOST = [
   "}",
 ].join("\n");
 
-/** Polecenie przekazywane trwałej sesji. */
+/** To polecenie przekazywane trwałej sesji. */
 interface PersistentCommand {
-  /** Ścieżka bezwzględna katalogu stanu sesji terminala; klucz procesu sesji. */
+  /** To ścieżka bezwzględna katalogu stanu sesji terminala; klucz procesu sesji. */
   stateDir: string;
   sessionName: string;
   command: string;
@@ -144,26 +144,26 @@ interface PersistentCommand {
   onError: string;
   merge: boolean;
   timeoutMs: number | undefined;
-  /** Katalog startu procesu sesji. */
+  /** To katalog startu procesu sesji. */
   baseCwd: string;
-  /** Wiersz poleceń programu pwsh z kodem prowadzącym jako ostatnim argumentem dodawanym przez moduł. */
+  /** To wiersz poleceń programu pwsh z kodem prowadzącym jako ostatnim argumentem dodawanym przez moduł. */
   program: string[];
   processEnv: Record<string, string>;
   idleMs: number;
-  /** Uruchomienie procesu sesji w izolacji od katalogów stanu Operatora. */
+  /** To uruchomienie procesu sesji w izolacji od katalogów stanu Operatora. */
   isolate?: boolean;
   onLine(stream: Stream, line: string): void;
 }
 
-/** Wynik uruchomienia polecenia w sesji trwałej: wynik uruchomienia procesu oraz metadane sesji albo ich brak. */
+/** To wynik uruchomienia polecenia w sesji trwałej: wynik uruchomienia procesu oraz metadane sesji albo ich brak. */
 interface PersistentResult {
   outcome: SpawnOutcome;
   meta: SessionMeta | null;
-  /** Katalog sesji przed poleceniem znany procesowi sesji; `null` dla procesu świeżo uruchomionego. */
+  /** To katalog sesji przed poleceniem znany procesowi sesji; `null` dla procesu świeżo uruchomionego. */
   cwdBefore: string | null;
 }
 
-/** Plik wyjścia polecenia z zapisem zbiorczym. */
+/** To plik wyjścia polecenia z zapisem zbiorczym. */
 class OutputFile {
   readonly path: string;
   chars = 0;
@@ -220,7 +220,7 @@ interface Host {
   renew(): void;
   cancelIdle(): void;
   flushQueued: boolean;
-  /** Katalog sesji po ostatnim poleceniu tego procesu. */
+  /** To katalog sesji po ostatnim poleceniu tego procesu. */
   cwd: string | null;
 }
 

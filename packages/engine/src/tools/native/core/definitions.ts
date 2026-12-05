@@ -16,7 +16,7 @@ import type { DefinitionEvent, DefinitionReason } from "./delivery.ts";
 import { shapeResult } from "./result.ts";
 import type { SessionStore } from "./session.ts";
 
-/** Obszar katalogu sesji ze stanem załadowania i pełnymi definicjami narzędzi. */
+/** To obszar katalogu sesji ze stanem załadowania i pełnymi definicjami narzędzi. */
 const CATALOG_AREA = "catalog";
 
 interface LoadedEntry {
@@ -29,15 +29,15 @@ interface LoadedState {
   tools: Record<string, LoadedEntry>;
 }
 
-/** Limity znaków doręczanej definicji: całe zdarzenie oraz część zasadnicza skilla. */
+/** To limity znaków doręczanej definicji: całe zdarzenie oraz część zasadnicza skilla. */
 interface DefinitionLimits {
-  /** Limit znaków całego zdarzenia. */
+  /** To limit znaków całego zdarzenia. */
   total: number;
-  /** Limit znaków części zasadniczej skilla. */
+  /** To limit znaków części zasadniczej skilla. */
   skill: number;
 }
 
-/** Zależności zarządcy definicji: katalog narzędzi, magazyn sesji, zegar, znacznik zlecającego, limity i audyt. */
+/** To zależności zarządcy definicji: katalog narzędzi, magazyn sesji, zegar, znacznik zlecającego, limity i audyt. */
 interface DefinitionHost {
   catalog: ToolCatalog;
   session: SessionStore;
@@ -48,7 +48,7 @@ interface DefinitionHost {
   audit: (event: Record<string, unknown>) => void;
 }
 
-/** Żądanie doręczenia definicji: powód, identyfikator zdarzenia, polecenie, opis błędów oraz obecność skilla. */
+/** To żądanie doręczenia definicji: powód, identyfikator zdarzenia, polecenie, opis błędów oraz obecność skilla. */
 interface DefinitionRequest {
   reason: DefinitionReason;
   /** Identyfikator zdarzenia; pierwsze wywołanie podaje identyfikator zadania. */
@@ -89,7 +89,7 @@ function commandLines(schema: SchemaDocument): string {
   return "Polecenia (parametr " + parameter + ", " + fallback + "):\n" + lines.join("\n") + "\n";
 }
 
-/** Pełna definicja zapisywana w katalogu sesji: schemat i cały skill. */
+/** To pełna definicja zapisywana w katalogu sesji: schemat i cały skill. */
 function fullText(definition: LoadedDefinition): string {
   const skill = definition.skill ?? "Skill narzędzia nie ma jeszcze treści w pluginie " + definition.plugin + ".";
   return "# Definicja narzędzia " + definition.tool + "\n\nPlugin: " + definition.plugin + ". Program: " + definition.program + ".\n\n## Schemat wejścia\n\n```json\n" + JSON.stringify(definition.schema, null, 2) + "\n```\n\n" + skill + "\n";
@@ -101,7 +101,7 @@ function headline(definition: LoadedDefinition, request: DefinitionRequest): str
   return "Definicja narzędzia " + definition.tool + " (plugin " + definition.plugin + "): " + REASONS[request.reason] + work + "." + problems;
 }
 
-/** Treść do kontekstu: schemat w całości, część zasadnicza skilla w granicy limitu, reszta pod ścieżką. */
+/** To treść do kontekstu: schemat w całości, część zasadnicza skilla w granicy limitu, reszta pod ścieżką. */
 function contextText(definition: LoadedDefinition, request: DefinitionRequest, limits: DefinitionLimits, path: string): string {
   const schema = "Schemat wejścia:\n" + JSON.stringify(definition.schema.input_schema) + "\n" + commandLines(definition.schema);
   let skill = "";
@@ -109,7 +109,7 @@ function contextText(definition: LoadedDefinition, request: DefinitionRequest, l
   return headline(definition, request) + "\n" + schema + skill + "Pełna definicja (schemat i cały skill): " + path;
 }
 
-/** Stan załadowania definicji w sesji i składanie zdarzeń `definition`. */
+/** To stan załadowania definicji w sesji i składanie zdarzeń `definition`. */
 class DefinitionLoader {
   readonly #host: DefinitionHost;
   readonly #file: string;

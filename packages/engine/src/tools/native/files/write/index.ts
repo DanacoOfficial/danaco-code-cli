@@ -14,7 +14,7 @@ import { edit } from "./edit.ts";
 import { notebookEdit } from "./notebook.ts";
 import { write } from "./write.ts";
 
-/** Zbiór publicznych definicji narzędzi zapisu programu files przekazywany rejestrowi zbiorczemu narzędzi. */
+/** To zbiór publicznych definicji narzędzi zapisu programu files przekazywany rejestrowi zbiorczemu narzędzi. */
 const tools: readonly ToolDefinition[] = [write, edit, notebookEdit];
 
 export { tools, write, edit, notebookEdit };

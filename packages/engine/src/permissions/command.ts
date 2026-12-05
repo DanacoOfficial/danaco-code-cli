@@ -47,7 +47,7 @@ const DEFAULT_ANALYZER = createCommandAnalyzer(shellLimitsFromConfig({}));
 const BLOCKED_OPTIONS: ReadonlySet<string> = new Set(DEFAULT_BLOCKED_OPTIONS);
 const EMPTY: ReadonlySet<string> = new Set();
 
-/** Zbiór nazw poleceń uznawanych za bezpieczne w domyślnym zestawie opcji walidacji. */
+/** To zbiór nazw poleceń uznawanych za bezpieczne w domyślnym zestawie opcji walidacji. */
 const AUTO_EDIT_SAFE: ReadonlySet<string> = DEFAULT_OPTIONS.safeCommands ?? EMPTY;
 
 function profileOf(options: AcceptEditsOptions, readOnly: boolean): SafetyProfile {

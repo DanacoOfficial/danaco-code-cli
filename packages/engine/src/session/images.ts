@@ -20,14 +20,14 @@ import { sessionIdentityStore } from "../core/history.ts";
 import type { SessionIdentityState } from "../core/history.ts";
 import type { BlobRewrite } from "./types.ts";
 
-/** Nazwa podkatalogu sesji przechowującego utrwalone obrazy stanu jądra sesji. */
+/** To nazwa podkatalogu sesji przechowującego utrwalone obrazy stanu jądra sesji. */
 const IMAGES_DIRECTORY = "images";
-/** Typ zdarzenia dziennika odnotowującego utrwalenie obrazu stanu jądra sesji. */
+/** To typ zdarzenia dziennika odnotowującego utrwalenie obrazu stanu jądra sesji. */
 const IMAGE_EVENT = "session.image";
 
 type ImageHeader = Omit<SessionImage, "imageHash">;
 
-/** Ładunek zdarzenia utrwalenia obrazu: skrót obrazu oraz identyfikator sesji rodzica albo wartość pusta. */
+/** To ładunek zdarzenia utrwalenia obrazu: skrót obrazu oraz identyfikator sesji rodzica albo wartość pusta. */
 interface ImageEventPayload {
   readonly imageHash: string;
   readonly parentSessionId: string | null;

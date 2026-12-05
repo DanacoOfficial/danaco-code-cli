@@ -15,7 +15,7 @@ interface Judgment {
   reason: string;
 }
 
-/** Kontrakt sędziego: ocena treści na podstawie promptu zwracająca werdykt. */
+/** To kontrakt sędziego: ocena treści na podstawie promptu zwracająca werdykt. */
 interface JudgePort {
   judge(prompt: string): Promise<Judgment>;
 }

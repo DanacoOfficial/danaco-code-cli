@@ -13,14 +13,14 @@ import type { Block } from "./block.ts";
 import type { HashName } from "./keys.ts";
 
 /**
- * Interfejs funkcji skrótu. Metoda `hash` zwraca szesnastkowy skrót przekazanego tekstu.
+ * To interfejs funkcji skrótu. Metoda `hash` zwraca szesnastkowy skrót przekazanego tekstu.
  */
 interface Hasher {
   hash(text: string): string;
 }
 
 /**
- * Węzeł łańcucha prefiksów. Pole `index` zawiera pozycję bloku w sekwencji, `blockHash` skrót
+ * To węzeł łańcucha prefiksów. Pole `index` zawiera pozycję bloku w sekwencji, `blockHash` skrót
  * samego bloku, `prefixHash` skumulowany skrót prefiksu obejmującego bloki do tej pozycji
  * włącznie, a `tokens` łączną liczbę tokenów prefiksu.
  */
@@ -31,7 +31,7 @@ interface PrefixNode {
   tokens: number;
 }
 
-/** Separator rozdzielający składniki tekstu kanonicznego przed obliczeniem skrótu. */
+/** To separator rozdzielający składniki tekstu kanonicznego przed obliczeniem skrótu. */
 const SEPARATOR = "\u0000";
 
 /**

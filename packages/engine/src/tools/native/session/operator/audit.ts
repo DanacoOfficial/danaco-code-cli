@@ -16,7 +16,7 @@ import { sessionRef } from "../common.ts";
 import { BREAK_LABEL, anchorProblem, extractDenials, findAnomalies, inspectChain } from "./chain.ts";
 import type { Anchor, Anomaly, AuditEntry, ChainReport, Denial } from "./chain.ts";
 
-/** Nazwa pliku kotwicy łańcucha skrótów dziennika audytu. */
+/** To nazwa pliku kotwicy łańcucha skrótów dziennika audytu. */
 const ANCHOR_FILE = "audit-anchor.json";
 const CHAIN_FIELDS = new Set(["seq", "ts", "session", "prev", "hash", "event", "tool", "work"]);
 const SEVERITY_LABEL: Record<Anomaly["severity"], string> = { high: "wysoka", medium: "średnia", low: "niska" };
@@ -35,7 +35,7 @@ const SHARED: Record<string, JsonSchemaProperty> = {
   format: FORMAT_PROPERTY,
 };
 
-/** Dziennik po wczytaniu: wynik kontroli łańcucha, werdykt rdzenia, kotwica i wpisy po zastosowaniu filtru. */
+/** To dziennik po wczytaniu: wynik kontroli łańcucha, werdykt rdzenia, kotwica i wpisy po zastosowaniu filtru. */
 interface AuditView {
   chain: ChainReport;
   ok: boolean;

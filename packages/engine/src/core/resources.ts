@@ -21,23 +21,23 @@ const OVERRIDE_DIRECTORY = "resources";
 /** Źródło, z którego loader odczytał zasób: zmiana operatora albo kopia wbudowana. */
 type ResourceSource = "operator" | "embedded";
 
-/** Opcje wyboru katalogu konfiguracji używanego do odnalezienia zmian operatora. */
+/** To opcje wyboru katalogu konfiguracji używanego do odnalezienia zmian operatora. */
 type ResourceOptions = PlatformInput;
 
-/** Wynik odczytu zasobu tekstowego wraz ze wskazaniem źródła. */
+/** To wynik odczytu zasobu tekstowego wraz ze wskazaniem źródła. */
 interface TextResource {
   readonly text: string;
   readonly source: ResourceSource;
 }
 
-/** Wynik odczytu zasobu binarnego wraz ze wskazaniem źródła. */
+/** To wynik odczytu zasobu binarnego wraz ze wskazaniem źródła. */
 interface BinaryResource {
   readonly bytes: Uint8Array;
   readonly source: ResourceSource;
 }
 
 /**
- * Błąd loadera zasobów. Pole `logicalPath` zawiera ścieżkę logiczną, której dotyczy błąd,
+ * To błąd loadera zasobów. Pole `logicalPath` zawiera ścieżkę logiczną, której dotyczy błąd,
  * a pole `reason` rozróżnia nieprawidłową ścieżkę od zasobu, którego nie znaleziono.
  */
 class ResourceError extends Error {

@@ -17,11 +17,11 @@ import { encodeLogs, encodeMetrics, encodeSpans } from "./otlp.ts";
 import type { Resource } from "./resource.ts";
 import type { Span } from "./trace.ts";
 
-/** Funkcja wykonująca żądanie HTTP; sygnatura zgodna z globalną funkcją pobierania. */
+/** To funkcja wykonująca żądanie HTTP; sygnatura zgodna z globalną funkcją pobierania. */
 type FetchLike = (url: string, init: RequestInit) => Promise<{ readonly ok: boolean; readonly status: number }>;
 
 /**
- * Zależności eksportera sieciowego. Pole `fetch` pozwala wstrzyknąć funkcję wykonującą żądania, a
+ * To zależności eksportera sieciowego. Pole `fetch` pozwala wstrzyknąć funkcję wykonującą żądania, a
  * pole `now` źródło czasu wykorzystywane do znacznika zrzutu metryk.
  */
 interface OtlpExporterDeps {
@@ -29,10 +29,10 @@ interface OtlpExporterDeps {
   readonly now?: () => number;
 }
 
-/** Ścieżki sygnałów względem adresu bazowego odbiornika, zgodne ze specyfikacją OTLP przez HTTP. */
+/** To ścieżki sygnałów względem adresu bazowego odbiornika, zgodne ze specyfikacją OTLP przez HTTP. */
 const SIGNAL_PATHS = { logs: "/v1/logs", traces: "/v1/traces", metrics: "/v1/metrics" } as const;
 
-/** Domyślna funkcja wykonująca żądania, oparta na globalnej funkcji pobierania. */
+/** To domyślna funkcja wykonująca żądania, oparta na globalnej funkcji pobierania. */
 const defaultFetch: FetchLike = (url, init) => fetch(url, init);
 
 /**

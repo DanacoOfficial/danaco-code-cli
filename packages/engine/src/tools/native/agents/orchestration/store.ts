@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionAccess } from "../../core/index.ts";
 
-/** Rekord magazynu identyfikowany polem `id`. */
+/** To rekord magazynu identyfikowany polem `id`. */
 interface Identified {
   id: string;
 }

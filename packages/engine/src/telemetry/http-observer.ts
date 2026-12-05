@@ -15,7 +15,7 @@ import type { Counter, Histogram, Meter } from "./metrics.ts";
 import type { SessionTrace } from "./session-trace.ts";
 
 /**
- * Opcje konstrukcji warstwy odczytu żądań do modelu. Pole `enabled` włącza rejestrację metryk, a
+ * To opcje konstrukcji warstwy odczytu żądań do modelu. Pole `enabled` włącza rejestrację metryk, a
  * pole `trace` wskazuje ślad sesji otrzymujący spany żądań; pominięcie śladu wyłącza spany.
  */
 interface HttpObserverOptions {
@@ -34,7 +34,7 @@ function statusClass(status: number | undefined): string {
 }
 
 /**
- * Warstwa odczytu obserwacji transportu rejestrująca czas trwania prób, ich liczbę i zużycie
+ * To warstwa odczytu obserwacji transportu rejestrująca czas trwania prób, ich liczbę i zużycie
  * tokenów odpowiedzi. Implementuje interfejs obserwatora transportu.
  */
 class HttpClientObserver implements TransportObserver {

@@ -15,7 +15,7 @@ import type { Hasher } from "./prefix.ts";
 import type { MissAttribution, MissCause } from "./prompt-cache-ledger.ts";
 
 /**
- * Minimalny kształt definicji narzędzia istotny dla odcisku żądania. Pola obejmują nazwę, opcjonalny
+ * To minimalny kształt definicji narzędzia istotny dla odcisku żądania. Pola obejmują nazwę, opcjonalny
  * opis, opcjonalny schemat wejścia oraz opcjonalne pole kontroli bufora.
  */
 interface WireToolLike {
@@ -45,7 +45,7 @@ interface FingerprintInput {
 }
 
 /**
- * Odcisk żądania. Struktura gromadzi skróty konfiguracji systemowej, narzędzi, pola kontroli bufora
+ * To odcisk żądania. Struktura gromadzi skróty konfiguracji systemowej, narzędzi, pola kontroli bufora
  * i wiadomości oraz znaczniki stanu sesji, dzięki czemu dwa kolejne żądania można porównać i wskazać
  * źródło chybienia bufora.
  */
@@ -118,8 +118,7 @@ function sampledHash(hasher: Hasher, text: string, keys: CacheKeys, kind: string
 /**
  * Oblicza odcisk żądania na podstawie danych wejściowych oraz funkcji skrótu.
  *
- * @param input Dane wejściowe odcisku obejmujące konfigurację systemową, narzędzia, wiadomości
- *   oraz znaczniki stanu sesji.
+ * @param input Dane wejściowe odcisku obejmujące konfigurację systemową, narzędzia, wiadomości oraz znaczniki stanu sesji.
  * @param hasher Funkcja skrótu.
  * @param keys Konfiguracja sektora buforowania.
  * @returns Odcisk żądania gotowy do porównania z odciskiem kolejnego żądania.
@@ -155,7 +154,7 @@ function fingerprint(input: FingerprintInput, hasher: Hasher, keys: CacheKeys): 
 }
 
 /**
- * Zestawienie różnic między dwoma odciskami żądania. Pola opisują zmiany konfiguracji systemowej,
+ * To zestawienie różnic między dwoma odciskami żądania. Pola opisują zmiany konfiguracji systemowej,
  * narzędzi, modelu, bet, trybu myślenia oraz historii wiadomości, a pole zbiorcze wskazuje, czy
  * wystąpiła jakakolwiek zmiana.
  */
@@ -241,7 +240,7 @@ function cacheBroke(previousRead: number, currentRead: number, keys: CacheKeys):
 }
 
 /**
- * Kontekst diagnozy chybienia. Pole `ttl` zawiera czas życia żądania, a `lastAssistantAgeMs` wiek
+ * To kontekst diagnozy chybienia. Pole `ttl` zawiera czas życia żądania, a `lastAssistantAgeMs` wiek
  * ostatniej odpowiedzi w milisekundach albo wartość pustą, gdy wiek jest nieznany.
  */
 interface MissContext {

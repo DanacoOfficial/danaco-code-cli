@@ -17,11 +17,11 @@ import type { CryptoConfig, SignatureAlgorithm } from "./settings.ts";
 import type { TrustStore } from "./trust-store.ts";
 import type { VerifyResult } from "./verify.ts";
 
-/** Prefiks wiersza nagłówka obiektu rewizji przenoszącego podpis. */
+/** To prefiks wiersza nagłówka obiektu rewizji przenoszącego podpis. */
 const SIGNATURE_HEADER = "gpgsig ";
 
 /**
- * Wynik rozkładu obiektu rewizji: informacja o obecności podpisu, dane podpisane,
+ * To wynik rozkładu obiektu rewizji: informacja o obecności podpisu, dane podpisane,
  * sam podpis, rozpoznany schemat podpisu oraz adres poczty autora zatwierdzenia.
  */
 interface ParsedCommit {
@@ -36,8 +36,7 @@ interface ParsedCommit {
  * Rozpoznaje schemat podpisu na podstawie treści podpisu rewizji.
  *
  * @param signature Treść podpisu wydzielona z obiektu rewizji.
- * @returns Schemat SSH dla podpisu w formacie SSH, schemat Ed25519 dla podpisu w opakowaniu
- *   Ed25519, w przeciwnym razie schemat OpenPGP.
+ * @returns Schemat SSH dla podpisu w formacie SSH, schemat Ed25519 dla podpisu w opakowaniu Ed25519, w przeciwnym razie schemat OpenPGP.
  */
 function detectAlgorithm(signature: string): SignatureAlgorithm {
   if (signature.includes("SSH SIGNATURE")) return "ssh";
@@ -61,8 +60,7 @@ function committerEmail(payload: string): string {
  * powstają przez usunięcie bloku podpisu z treści.
  *
  * @param raw Surowa treść obiektu rewizji.
- * @returns Struktura rozkładu rewizji; przy braku nagłówka podpisu pole obecności
- *   podpisu przyjmuje wartość fałsz, a dane podpisane równają się treści wejściowej.
+ * @returns Struktura rozkładu rewizji; przy braku nagłówka podpisu pole obecności podpisu przyjmuje wartość fałsz, a dane podpisane równają się treści wejściowej.
  */
 function parseSignedCommit(raw: string): ParsedCommit {
   const lines = raw.split("\n");
@@ -80,7 +78,7 @@ function parseSignedCommit(raw: string): ParsedCommit {
 }
 
 /**
- * Żądanie weryfikacji podpisu rewizji: wskazanie rewizji, konfiguracja, magazyn zaufania
+ * To żądanie weryfikacji podpisu rewizji: wskazanie rewizji, konfiguracja, magazyn zaufania
  * oraz opcjonalne parametry wykonania (katalog roboczy, nazwa narzędzia, wykonawca poleceń).
  */
 interface CommitVerifyRequest {

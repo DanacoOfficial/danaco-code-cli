@@ -80,12 +80,12 @@ function requireAttested(value: unknown): OperatorAttestation {
 }
 
 /**
- * Źródło wiadomości kierowanej do pętli: Operator, kolejka, asystent, głos albo cofnięcie.
+ * To źródło wiadomości kierowanej do pętli: Operator, kolejka, asystent, głos albo cofnięcie.
  */
 type MessageSource = "operator" | "queue" | "assistant" | "voice" | "rewind";
 
 /**
- * Pochodzenie wiadomości kierowanej do pętli: źródło oraz opcjonalna etykieta.
+ * To pochodzenie wiadomości kierowanej do pętli: źródło oraz opcjonalna etykieta.
  */
 interface MessageOrigin {
   source: MessageSource;
@@ -93,7 +93,7 @@ interface MessageOrigin {
 }
 
 /**
- * Skutki uboczne narzędzia zapisane w zdarzeniu sesji głównej.
+ * To skutki uboczne narzędzia zapisane w zdarzeniu sesji głównej.
  */
 type SideEffects = NonNullable<MainEvent["side_effects"]>;
 
@@ -103,7 +103,7 @@ interface SignalSource {
 }
 
 /**
- * Port pętli agenta: przekazanie wiadomości, zatrzymanie tury oraz odczyt kontekstu sesji głównej.
+ * To port pętli agenta: przekazanie wiadomości, zatrzymanie tury oraz odczyt kontekstu sesji głównej.
  */
 interface LoopPort {
   /** W trakcie tury wiadomość wchodzi do niej natychmiast, między turami otwiera turę. */
@@ -113,7 +113,7 @@ interface LoopPort {
 }
 
 /**
- * Port modelu sesji: strumieniowanie odpowiedzi, nazwa modelu sesji oraz limit tokenów.
+ * To port modelu sesji: strumieniowanie odpowiedzi, nazwa modelu sesji oraz limit tokenów.
  */
 interface ModelPort {
   stream(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;

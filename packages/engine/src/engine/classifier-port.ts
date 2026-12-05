@@ -14,7 +14,7 @@ import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { ClassifierModelPort, ClassifierPortError, ClassifierPortErrorCode } from "../permissions/types.ts";
 import type { Message, MessageCreateParams } from "@danaco-code-cli/sdk/types.ts";
 
-/** Funkcja tworząca komunikat modelu na podstawie parametrów żądania oraz sygnału przerwania. */
+/** To funkcja tworząca komunikat modelu na podstawie parametrów żądania oraz sygnału przerwania. */
 type CreateMessage = (params: MessageCreateParams, options: { signal: AbortSignal }) => Promise<Message>;
 
 /**

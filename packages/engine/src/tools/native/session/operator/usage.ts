@@ -15,7 +15,7 @@ import { AREA, isRecord, numberOf, optionalService, parseJsonLines, readSessionF
 
 /** Plik zużycia modeli w obszarze programu, używany, gdy usługa `usage` nie jest podłączona. */
 const USAGE_FILE = "usage.jsonl";
-/** Nazwa agenta głównego w zestawieniach zużycia. */
+/** To nazwa agenta głównego w zestawieniach zużycia. */
 const MAIN_AGENT = "main";
 const DEFAULT_PRICE_KEY = "*";
 /** Liczba tokenów, względem której podawane są ceny modeli. */
@@ -38,7 +38,7 @@ interface UsageSource {
   records(): readonly unknown[] | Promise<readonly unknown[]>;
 }
 
-/** Cena modelu w USD za milion tokenów. */
+/** To cena modelu w USD za milion tokenów. */
 interface ModelPrice {
   input: number;
   output: number;
@@ -46,7 +46,7 @@ interface ModelPrice {
   cacheWrite: number;
 }
 
-/** Limity kosztów: limit sesji oraz limity według modeli, agentów i narzędzi. */
+/** To limity kosztów: limit sesji oraz limity według modeli, agentów i narzędzi. */
 interface CostLimits {
   session: number | null;
   model: Record<string, number>;
@@ -55,7 +55,7 @@ interface CostLimits {
   warnRatio: number;
 }
 
-/** Ustawienia kosztów: ceny modeli i limity. */
+/** To ustawienia kosztów: ceny modeli i limity. */
 interface CostSettings {
   prices: Record<string, ModelPrice>;
   limits: CostLimits;
@@ -64,7 +64,7 @@ interface CostSettings {
   problems: string[];
 }
 
-/** Wynik wczytania zużycia: zapisy oraz pochodzenie danych (usługa, plik albo brak). */
+/** To wynik wczytania zużycia: zapisy oraz pochodzenie danych (usługa, plik albo brak). */
 interface UsageLoad {
   records: UsageRecord[];
   origin: "service" | "file" | "none";
@@ -154,7 +154,7 @@ function readCostSettings(env: EnvSource): CostSettings {
   };
 }
 
-/** Cena modelu: wpis dokładny, najdłuższy wpis z gwiazdką na końcu, na końcu wpis domyślny `*`. */
+/** To cena modelu: wpis dokładny, najdłuższy wpis z gwiazdką na końcu, na końcu wpis domyślny `*`. */
 function findPrice(prices: Record<string, ModelPrice>, model: string): ModelPrice | null {
   const exact = prices[model];
   if (exact !== undefined) return exact;
@@ -165,14 +165,14 @@ function findPrice(prices: Record<string, ModelPrice>, model: string): ModelPric
   return (best === undefined ? prices[DEFAULT_PRICE_KEY] : prices[best]) ?? null;
 }
 
-/** Koszt wpisu: wartość podana przez księgę albo wyliczona z cennika; `null`, gdy brak obu. */
+/** To koszt wpisu: wartość podana przez księgę albo wyliczona z cennika; `null`, gdy brak obu. */
 function recordCost(record: UsageRecord, price: ModelPrice | null): number | null {
   if (record.costUsd !== null) return record.costUsd;
   if (price === null) return null;
   return (record.inputTokens * price.input + record.outputTokens * price.output + record.cacheReadTokens * price.cacheRead + record.cacheWriteTokens * price.cacheWrite) / MILLION;
 }
 
-/** Oszczędność netto z pamięci podręcznej: tańszy odczyt pomniejszony o dopłatę za zapis. */
+/** To oszczędność netto z pamięci podręcznej: tańszy odczyt pomniejszony o dopłatę za zapis. */
 function cacheSaving(record: UsageRecord, price: ModelPrice | null): number {
   if (price === null) return 0;
   return (record.cacheReadTokens * (price.input - price.cacheRead) - record.cacheWriteTokens * Math.max(0, price.cacheWrite - price.input)) / MILLION;

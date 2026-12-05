@@ -18,20 +18,20 @@ import { foldCode, inspectCode } from "./embedded.ts";
 /** Polecenie czekające albo polecenie, którego nazwy programu nie da się ustalić statycznie. */
 interface WaitingFinding {
   kind: "waiting" | "unresolved";
-  /** Krótka nazwa przyczyny, na przykład `sleep`, `pętla odpytująca`. */
+  /** To krótka nazwa przyczyny, na przykład `sleep`, `pętla odpytująca`. */
   name: string;
   fragment: string;
 }
 
-/** Opcje wykrywania poleceń oczekujących: najdłuższy dopuszczalny czas polecenia o znanym limicie oraz system wykonania. */
+/** To opcje wykrywania poleceń oczekujących: najdłuższy dopuszczalny czas polecenia o znanym limicie oraz system wykonania. */
 interface WaitingOptions extends AnalysisOptions {
-  /** Najdłuższy dopuszczalny czas polecenia o znanym limicie (`ping -c`, `flock -w`), w sekundach. */
+  /** To najdłuższy dopuszczalny czas polecenia o znanym limicie (`ping -c`, `flock -w`), w sekundach. */
   maxSeconds?: number;
   /** System, na którym polecenie zostanie wykonane; od niego zależy znaczenie opcji programów systemowych w dialekcie PowerShell (`ping`). Domyślnie Windows; programy uruchamiające polecenia na tym serwerze podają `unix`. */
   platform?: "windows" | "unix";
 }
 
-/** Domyślny najdłuższy dopuszczalny czas polecenia o znanym limicie, wyrażony w sekundach. */
+/** To domyślny najdłuższy dopuszczalny czas polecenia o znanym limicie, wyrażony w sekundach. */
 const MAX_SECONDS = 10;
 
 interface RuleContext {
@@ -94,7 +94,7 @@ const flockRule: WaitRule = (invocation, context) => {
 const INFINITE_DEVICE = /^\/dev\/(?:zero|urandom|random|full)$/;
 const LINKERS = new Set(["ln", "cp", "new-item", "mklink"]);
 
-/** Ścieżka bez członów pustych, `.` i `..` oraz bez przedrostka `/proc/<pid>/root`. */
+/** To ścieżka bez członów pustych, `.` i `..` oraz bez przedrostka `/proc/<pid>/root`. */
 function plainPath(path: string): string {
   if (!path.startsWith("/")) return path;
   const parts: string[] = [];
@@ -105,7 +105,7 @@ function plainPath(path: string): string {
   return ("/" + parts.join("/")).replace(/^\/proc\/[^/]+\/root(?=\/)/, "");
 }
 
-/** Nazwy dowiązań do urządzenia nieskończonego tworzonych w tym samym poleceniu (`ln -s /dev/zero z`). */
+/** To nazwy dowiązań do urządzenia nieskończonego tworzonych w tym samym poleceniu (`ln -s /dev/zero z`). */
 function deviceLinks(context: RuleContext): Map<string, string> {
   const links = new Map<string, string>();
   for (const other of context.analysis.invocations) {
@@ -191,7 +191,7 @@ function boundedDownstream(invocation: Invocation, context: RuleContext, lineles
   return context.analysis.invocations.some((other) => other.line === invocation.line && other.unit.pipeline === invocation.unit.pipeline && other.unitIndex > invocation.unitIndex && bounded(other, lineless));
 }
 
-/** Czytanie urządzenia nieskończonego (`/dev/zero`, `/dev/urandom`) bez ograniczenia ilości danych. */
+/** To czytanie urządzenia nieskończonego (`/dev/zero`, `/dev/urandom`) bez ograniczenia ilości danych. */
 const deviceRule: WaitRule = (invocation, context) => {
   const links = deviceLinks(context);
   const first = (candidates: readonly string[]): string | undefined => candidates.map((text) => deviceOf(text, links)).find((device) => device !== undefined);
@@ -226,7 +226,7 @@ const fifoRule: WaitRule = (invocation, context) => {
 };
 
 const SQL_WAITING = /sleep|\bwaitfor\s+delay\b|\bbenchmark\s*\(|\badvisory_lock\b|\bdbms_lock\b|\b(?:recursive|generate_series|randomblob|zeroblob)\b[^]{0,400}?\d{7,}/i;
-/** Klient bazy danych: zapytanie z opcji albo argumentu wstrzymujące wykonanie po stronie serwera (`pg_sleep`, `SLEEP`, `WAITFOR DELAY`). */
+/** To klient bazy danych: zapytanie z opcji albo argumentu wstrzymujące wykonanie po stronie serwera (`pg_sleep`, `SLEEP`, `WAITFOR DELAY`). */
 const sqlRule: WaitRule = (invocation) => (texts(invocation).some((arg) => SQL_WAITING.test(arg)) ? "wstrzymanie w zapytaniu" : null);
 
 const socatRule: WaitRule = (invocation) => {
@@ -243,7 +243,7 @@ const stopSignalRule: WaitRule = (invocation) => {
 };
 
 const SERVER_MODULES = /^(?:http\.server|SimpleHTTPServer|CGIHTTPServer|smtpd|aiosmtpd|pyftpdlib|uvicorn|gunicorn|hypercorn|daphne|jupyter\w*|notebook|tkinter|idlelib|pdb|turtledemo|watchdog\S*|livereload|mkdocs|streamlit|celery|twisted\S*)$/;
-/** Interpreter uruchamiający serwer albo program interaktywny modułem lub opcją (`python3 -m http.server`, `php -S`). */
+/** To interpreter uruchamiający serwer albo program interaktywny modułem lub opcją (`python3 -m http.server`, `php -S`). */
 const serverRule: WaitRule = (invocation) => {
   const words = texts(invocation);
   if (invocation.program === "php") return hasOption(invocation.args, /^-S/) ? "serwer wbudowany php" : null;
@@ -273,7 +273,7 @@ const HIDDEN_WAIT = /(?:^|[\s;|&!(){}=:,/])(?:sleep|usleep|snooze|start-sleep)\s
 const HIDDEN_CALL = /(?:sleep|usleep|snooze)\)?\s*\(\s*[\d.$]/i;
 const CODE_RUNNERS = new Set(["gdb", "lldb"]);
 
-/** Polecenie wstrzymujące przekazane innemu programowi w argumentach (`docker run obraz sleep 4`, `sed '1e sleep 4'`). */
+/** To polecenie wstrzymujące przekazane innemu programowi w argumentach (`docker run obraz sleep 4`, `sed '1e sleep 4'`). */
 const hiddenRule: WaitRule = (invocation) => {
   if (TEXT_PROGRAMS.has(invocation.program.toLowerCase()) || invocation.program === "") return null;
   if (invocation.program === "git" && !texts(invocation).some((arg) => /^(?:-c|config|alias\.)/.test(arg))) return null;
@@ -281,7 +281,7 @@ const hiddenRule: WaitRule = (invocation) => {
   return HIDDEN_WAIT.test(joined) || (CODE_RUNNERS.has(invocation.program) && HIDDEN_CALL.test(joined)) ? "polecenie wstrzymujące w argumentach programu " + invocation.program : null;
 };
 
-/** Ustalenie w kodzie wbudowanym interpretera: wstrzymanie, pętla zajęta albo treść wyliczana. */
+/** To ustalenie w kodzie wbudowanym interpretera: wstrzymanie, pętla zajęta albo treść wyliczana. */
 function codeFinding(invocation: Invocation): WaitingFinding | null {
   if (invocation.code === null) return null;
   const found = inspectCode(invocation.code);
@@ -309,7 +309,7 @@ function limitValues(args: readonly Word[], option: RegExp): number[] {
 
 const SECURE_PROGRAMS = new Set(["ssh", "scp", "sftp"]);
 
-/** Limity połączenia programów `ssh`, `scp`, `sftp` z opcji `-o ConnectTimeout=N` podanej łącznie albo osobno. */
+/** To limity połączenia programów `ssh`, `scp`, `sftp` z opcji `-o ConnectTimeout=N` podanej łącznie albo osobno. */
 function connectLimits(invocation: Invocation): number[] {
   const words = texts(invocation);
   return words.flatMap((arg, index) => {
@@ -343,12 +343,12 @@ function wrappedLimit(invocation: Invocation, context: RuleContext): number | un
   return Number.isNaN(seconds) || seconds === 0 ? undefined : seconds;
 }
 
-/** Czas trwania polecenia w sekundach wynikający z jego argumentów: `0` bez oczekiwania, nieskończoność bez limitu. */
+/** To czas trwania polecenia w sekundach wynikający z jego argumentów: `0` bez oczekiwania, nieskończoność bez limitu. */
 type LimitRule = (invocation: Invocation, context: RuleContext) => number;
 
 const INFORMATIVE = /^(?:-V|--version|-h|--help|--manual|-G|-Q)$/;
 
-/** Program sieciowy: najdłuższa wartość opcji limitu; bez opcji limit programu `timeout`, a bez niego brak limitu. */
+/** To program sieciowy: najdłuższa wartość opcji limitu; bez opcji limit programu `timeout`, a bez niego brak limitu. */
 const networkLimit: LimitRule = (invocation, context) => {
   if (hasOption(invocation.args, INFORMATIVE)) return 0;
   const values = limitValuesOf(invocation);
@@ -375,7 +375,7 @@ const opensslLimit: LimitRule = (invocation, context) => {
   return sub === "s_client" ? (wrappedLimit(invocation, context) ?? Number.POSITIVE_INFINITY) : 0;
 };
 
-/** Liczba z opcji jednoliterowej podanej osobno, łącznie albo w grupie liter (`-n 5`, `-n5`, `-bn5`). */
+/** To liczba z opcji jednoliterowej podanej osobno, łącznie albo w grupie liter (`-n 5`, `-n5`, `-bn5`). */
 function lettered(args: readonly Word[], letter: string): number | undefined {
   const pattern = new RegExp("^-[a-zA-Z]*" + letter + "([\\d.]*)$");
   for (let index = 0; index < args.length; index += 1) {
@@ -425,7 +425,7 @@ const LIMIT_RULES = new Map<string, LimitRule>(
   }),
 );
 
-/** Sposób nadania limitu podawany w odrzuceniu polecenia bez limitu. */
+/** To sposób nadania limitu podawany w odrzuceniu polecenia bez limitu. */
 const LIMIT_HINTS: Readonly<Record<string, string>> = {
   curl: "--max-time N", wget: "--timeout=N", nc: "-w N", ncat: "-w N", netcat: "-w N", ssh: "-o ConnectTimeout=N", scp: "-o ConnectTimeout=N", sftp: "-o ConnectTimeout=N",
   seq: "mniejsza liczba wierszy albo timeout N seq", "invoke-webrequest": "-TimeoutSec N", "invoke-restmethod": "-TimeoutSec N", stress: "-t N", "stress-ng": "-t N", top: "-b -n N", free: "-c N", ffmpeg: "-t N",
@@ -447,7 +447,7 @@ function unlimitedName(invocation: Invocation, maxSeconds: number): string {
   return (invocation.program === "" ? "połączenie" : invocation.program) + " bez limitu czasu (wymagany limit do " + maxSeconds + " s: " + hint + ")";
 }
 
-/** Krotność wykonania polecenia w pętli: liczba słów listy `for` znanej dosłownie, w pozostałych pętlach bez ograniczenia. */
+/** To krotność wykonania polecenia w pętli: liczba słów listy `for` znanej dosłownie, w pozostałych pętlach bez ograniczenia. */
 function repeats(invocation: Invocation): number {
   let factor = 1;
   for (const id of invocation.unit.loops) {
@@ -587,11 +587,11 @@ function probes(invocation: Invocation, files: boolean): boolean {
 const TEST_PROGRAMS = new Set(["[", "test", "[["]);
 /** Programy odczytujące stan pliku albo jego treść: w warunku pętli i w pętli liczącej z wyjściem są odpytywaniem. */
 const CONTENT_PROBES = new Set(["grep", "egrep", "fgrep", "zgrep", "rg", "ag", "cat", "ls", "stat", "find", "diff", "cmp", "wc", "jq", "head", "tail", "pgrep"]);
-/** Warunek pętli porównujący wynik odczytu pliku albo stanu (`[ "$(cat plik)" != gotowe ]`). */
+/** To warunek pętli porównujący wynik odczytu pliku albo stanu (`[ "$(cat plik)" != gotowe ]`). */
 const PROBING_HEADER = /(?:\$\(|`)\s*(?:<|(?:cat|grep|egrep|fgrep|rg|ls|stat|find|wc|jq|head|tail|pgrep|pidof|ps|curl|wget|date|sed|awk|cut|tr)\b)/;
 const GENERATORS = new Set(["seq", "yes", "jot"]);
 
-/** Generator zasilający pętlę potokiem: `endless` dla strumienia bez końca albo o liczbie wierszy od progu pętli zajętej. */
+/** To generator zasilający pętlę potokiem: `endless` dla strumienia bez końca albo o liczbie wierszy od progu pętli zajętej. */
 function feeder(upstream: readonly Invocation[]): "endless" | "counted" | null {
   const generators = upstream.filter((invocation) => GENERATORS.has(invocation.program));
   if (generators.length === 0) return null;
@@ -647,14 +647,14 @@ function knownLoop(loop: LoopBlock, condition: Invocation[], body: Invocation[],
   return leaves && body.some((invocation) => probes(invocation, countingWhile(condition, fed))) ? "pętla odpytująca" : null;
 }
 
-/** `xargs` uruchamiający polecenie dla każdego wiersza generatora bez końca: pętla zajęta zapisana potokiem. */
+/** To `xargs` uruchamiający polecenie dla każdego wiersza generatora bez końca: pętla zajęta zapisana potokiem. */
 function xargsRule(invocation: Invocation, context: RuleContext): string | null {
   if (!hasOption(invocation.args, /^(?:-[nLIi]|--max-args|--max-lines|--replace)/)) return null;
   const upstream = context.analysis.invocations.filter((other) => other.line === invocation.line && other.unit.pipeline === invocation.unit.pipeline && other.unitIndex < invocation.unitIndex);
   return feeder(upstream) === "endless" ? "pętla zajęta zasilana generatorem" : null;
 }
 
-/** Wyrażenia PowerShell poza pozycją nazwy programu; sprawdzane na tekście bez treści napisów. */
+/** To wyrażenia PowerShell poza pozycją nazwy programu; sprawdzane na tekście bez treści napisów. */
 const POWER_EXPRESSIONS: ReadonlyArray<{ pattern: RegExp; name: string; emptyBody?: true }> = [
   { pattern: /\.WaitForExit\s*\(|\bReadKey\s*\(|\.WaitOne\s*\(|\bWait-[A-Za-z]+\b/i, name: "polecenie oczekujące" },
   { pattern: /\[(?:System\.)?Threading\.Thread\]::Sleep|\[(?:System\.)?Threading\.Tasks\.Task\]::Delay/i, name: "wstrzymanie wykonania" },
@@ -668,7 +668,7 @@ const POWER_EXPRESSIONS: ReadonlyArray<{ pattern: RegExp; name: string; emptyBod
   { pattern: /\b(?:while|until)\s*\([^)]{0,400}?(?:Test-Path|Get-Process|Test-Connection|Test-NetConnection|Invoke-WebRequest|Get-[J]ob)\b/i, name: "pętla odpytująca" },
 ];
 
-/** Polecenie wstrzymujące podane w napisach wyrażenia PowerShell (`[Diagnostics.Process]::Start('/bin/sleep','4')`). */
+/** To polecenie wstrzymujące podane w napisach wyrażenia PowerShell (`[Diagnostics.Process]::Start('/bin/sleep','4')`). */
 const POWER_HIDDEN = /(?:^|[\s;|&!(){}=:,/])(?:sleep|usleep|snooze|start-sleep|timeout)(?:\.exe)?\s+(?:[-/]\w+\s+)*[\d.$]/i;
 
 const POWER_LOOP = /\b(?:while|until|for|do)\b/i;
@@ -683,7 +683,7 @@ function powerClockLoop(masked: string): string | null {
 }
 
 /**
- * Pierwsze trafienie wzoru w tekście bez treści napisów. Reguła pustej treści pętli wymaga, aby treść była pusta
+ * To pierwsze trafienie wzoru w tekście bez treści napisów. Reguła pustej treści pętli wymaga, aby treść była pusta
  * także w źródle: napis w treści jest wyrażeniem wypisującym wartość, a nie brakiem polecenia.
  */
 function expressionMatch(rule: (typeof POWER_EXPRESSIONS)[number], line: CommandLine): string | null {
@@ -711,7 +711,7 @@ function lineFindings(line: CommandLine, analysis: CommandAnalysis, findings: Wa
   if (hidden !== null && !/^\s*(?:Write-(?:Output|Host)|echo|Select-String)\b/i.test(line.source)) findings.push({ kind: "waiting", name: "polecenie wstrzymujące w wyrażeniu", fragment: hidden[0].trim() });
 }
 
-/** Ustalenia na gotowym rozbiorze polecenia (wspólnym z `inspectAnalysis`). */
+/** To ustalenia na gotowym rozbiorze polecenia (wspólnym z `inspectAnalysis`). */
 function waitingOf(analysis: CommandAnalysis, maxSeconds: number = MAX_SECONDS, platform?: WaitingOptions["platform"]): WaitingFinding[] {
   const context: RuleContext = { analysis, maxSeconds, windows: platform !== "unix" };
   const findings: WaitingFinding[] = [];

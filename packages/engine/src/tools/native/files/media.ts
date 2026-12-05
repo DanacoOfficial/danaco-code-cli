@@ -20,17 +20,17 @@ import type { LoadedFile, Located } from "./loader.ts";
 import type { Row } from "./lines.ts";
 import type { FilesSettings } from "./settings.ts";
 
-/** Wynik odczytu jednego celu: pola nagłówka, wiersze treści i dane strukturalne. */
+/** To wynik odczytu jednego celu: pola nagłówka, wiersze treści i dane strukturalne. */
 interface Block {
   path: string;
   sha256: string;
-  /** Pola nagłówka po znaku `@` i ścieżce. */
+  /** To pola nagłówka po znaku `@` i ścieżce. */
   head: string;
   rows: Row[];
   outline: string[];
   /** Prawda, gdy wiersze niosą numery wierszy pliku (podstawa wyznaczenia `next_offset`). */
   lined: boolean;
-  /** Prawda dla jednego ciągłego przedziału wierszy. */
+  /** To prawda dla jednego ciągłego przedziału wierszy. */
   contiguous: boolean;
   nextOffset: number | null;
   unchanged: boolean;
@@ -38,7 +38,7 @@ interface Block {
   view?: unknown;
 }
 
-/** Pojedyncza komórka notebooka: rodzaj, identyfikator, treść źródłowa oraz wyniki wykonania. */
+/** To pojedyncza komórka notebooka: rodzaj, identyfikator, treść źródłowa oraz wyniki wykonania. */
 interface NotebookCell {
   cell_type?: string;
   id?: string;
@@ -66,7 +66,7 @@ function plainBlock(path: string, digest: string, head: string, texts: readonly 
   return { path, sha256: digest, head, rows: texts.map((text) => ({ text, last: 0 })), outline: [], lined: false, contiguous: false, nextOffset: null, unchanged: false, data };
 }
 
-/** Rodzaj pliku wyznaczony z rozszerzenia: obraz, PDF, notebook albo tekst. */
+/** To rodzaj pliku wyznaczony z rozszerzenia: obraz, PDF, notebook albo tekst. */
 function mediaKind(path: string): "image" | "pdf" | "notebook" | "text" {
   const extension = extname(path).toLowerCase();
   if (extension in IMAGE_TYPES) return "image";
@@ -85,7 +85,7 @@ function jpegSize(data: Uint8Array): [number, number] {
   return [0, 0];
 }
 
-/** Wymiary obrazu WebP z pierwszego fragmentu: stratny `VP8 `, bezstratny `VP8L` albo rozszerzony `VP8X`. */
+/** To wymiary obrazu WebP z pierwszego fragmentu: stratny `VP8 `, bezstratny `VP8L` albo rozszerzony `VP8X`. */
 function webpSize(data: Uint8Array, view: DataView): [number, number] {
   const kind = String.fromCharCode(data[12] ?? 0, data[13] ?? 0, data[14] ?? 0, data[15] ?? 0);
   if (kind === "VP8 ") return [view.getUint16(26, true) & 0x3fff, view.getUint16(28, true) & 0x3fff];
@@ -185,7 +185,7 @@ async function pdfImageRows(context: ToolContext, settings: FilesSettings, path:
   return { rows, files };
 }
 
-/** PDF: tekst stron z nagłówkami `[strona N]` albo strony jako obrazy PNG w katalogu sesji. */
+/** To PDF: tekst stron z nagłówkami `[strona N]` albo strony jako obrazy PNG w katalogu sesji. */
 async function readPdf(context: ToolContext, settings: FilesSettings, located: Located, args: Input): Promise<Block> {
   const { path, stats } = located;
   const total = await pdfPageCount(context, settings, path);
@@ -281,7 +281,7 @@ function shapeOf(value: unknown): string {
   return value === null ? "null" : typeof value;
 }
 
-/** Wartość JSON pod ścieżką `a.b[0].c` z podglądem ograniczonym do `json_depth` poziomów. */
+/** To wartość JSON pod ścieżką `a.b[0].c` z podglądem ograniczonym do `json_depth` poziomów. */
 function readJsonValue(file: LoadedFile, args: Input): Block {
   let value: unknown;
   try {

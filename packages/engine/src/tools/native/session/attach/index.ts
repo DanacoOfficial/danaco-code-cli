@@ -12,7 +12,7 @@
 import type { ToolDefinition } from "../../core/index.ts";
 import { sessionAttach } from "./attach.ts";
 
-/** Niezmienna tablica definicji narzędzi programu załączników: SessionAttach. */
+/** To niezmienna tablica definicji narzędzi programu załączników: SessionAttach. */
 const tools: readonly ToolDefinition[] = [sessionAttach];
 
 export { tools, sessionAttach };

@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 /** Rodzaj znaku końca wiersza: pojedynczy znak nowego wiersza albo para znaków powrotu karetki i nowego wiersza. */
 type Eol = "\n" | "\r\n";
 
-/** Zakres zmiany wierszy: `[aStart, aEnd)` w treści przed i `[bStart, bEnd)` w treści po. */
+/** To zakres zmiany wierszy: `[aStart, aEnd)` w treści przed i `[bStart, bEnd)` w treści po. */
 interface LineChange {
   aStart: number;
   aEnd: number;
@@ -22,7 +22,7 @@ interface LineChange {
   bEnd: number;
 }
 
-/** Statystyka różnicy dwóch treści: liczba wierszy dodanych i usuniętych. */
+/** To statystyka różnicy dwóch treści: liczba wierszy dodanych i usuniętych. */
 interface DiffStat {
   added: number;
   removed: number;
@@ -68,7 +68,7 @@ function lineStarts(text: string): number[] {
   return starts;
 }
 
-/** Numer wiersza (od 1) zawierającego pozycję `offset`. */
+/** To numer wiersza (od 1) zawierającego pozycję `offset`. */
 function lineAt(starts: readonly number[], offset: number): number {
   let low = 0;
   let high = starts.length - 1;
@@ -103,7 +103,7 @@ function isBinary(data: Uint8Array): boolean {
   return data.subarray(0, BINARY_PROBE_BYTES).includes(0);
 }
 
-/** Tekst UTF-8 albo `null` dla treści binarnej lub niepoprawnie zakodowanej. */
+/** To tekst UTF-8 albo `null` dla treści binarnej lub niepoprawnie zakodowanej. */
 function decodeText(data: Uint8Array): string | null {
   if (isBinary(data)) return null;
   try {
@@ -155,7 +155,7 @@ function commonSuffix(a: readonly string[], b: readonly string[], skip: number):
   return count;
 }
 
-/** Tablica długości najdłuższego wspólnego podciągu dla sufiksów `a[i..]` i `b[j..]`. */
+/** To tablica długości najdłuższego wspólnego podciągu dla sufiksów `a[i..]` i `b[j..]`. */
 function lcsTable(a: readonly string[], b: readonly string[]): Uint32Array {
   const width = b.length + 1;
   const table = new Uint32Array((a.length + 1) * width);
@@ -196,7 +196,7 @@ function walkTable(a: readonly string[], b: readonly string[], table: Uint32Arra
   return changes;
 }
 
-/** Bloki zmienionych wierszy między dwiema listami wierszy. */
+/** To bloki zmienionych wierszy między dwiema listami wierszy. */
 function lineChanges(a: readonly string[], b: readonly string[]): LineChange[] {
   const prefix = commonPrefix(a, b);
   const suffix = commonSuffix(a, b, prefix);

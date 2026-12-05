@@ -15,47 +15,47 @@ import type { TextBlockParam } from "./types.ts";
 type AuthPathKind = "subscription" | "platform" | "gateway";
 
 /**
- * Rodzaj poświadczenia użytego w żądaniu: token, nośnik, OAuth, klucz interfejsu, pomocnik
+ * To rodzaj poświadczenia użytego w żądaniu: token, nośnik, OAuth, klucz interfejsu, pomocnik
  * klucza albo użytkownik Danaco.
  */
 type CredentialKind = "token" | "bearer" | "oauth" | "apiKey" | "apiKeyHelper" | "x-api-key" | "danacoUser";
 
-/** Wersja interfejsu stosowana w ścieżce zgodności. */
+/** To wersja interfejsu stosowana w ścieżce zgodności. */
 const LEGACY_API_VERSION = "2023-06-01";
 
-/** Wersja interfejsu stosowana w ścieżce ścisłej. */
+/** To wersja interfejsu stosowana w ścieżce ścisłej. */
 const STRICT_API_VERSION = "2026-10-21";
 
-/** Pola parametrów żądania niedozwolone w ścieżce ścisłej. */
+/** To pola parametrów żądania niedozwolone w ścieżce ścisłej. */
 const STRICT_FORBIDDEN_FIELDS: readonly string[] = ["temperature", "top_p", "top_k"];
 
-/** Zapasowa lista znaczników funkcji eksperymentalnych dla ścieżki subskrypcyjnej. */
+/** To zapasowa lista znaczników funkcji eksperymentalnych dla ścieżki subskrypcyjnej. */
 const SUBSCRIPTION_BETA_FALLBACK: readonly string[] = ["oauth-2025-04-20"];
 
-// Literały tożsamości sankcjonowane w treści żądania; porównywane bajtowo, bez normalizacji.
+// To literały tożsamości sankcjonowane w treści żądania; porównywane bajtowo, bez normalizacji.
 /**
- * Literał tożsamości wymaganej w treści żądania dla trybu wiersza poleceń; porównywany bajtowo.
+ * To literał tożsamości wymaganej w treści żądania dla trybu wiersza poleceń; porównywany bajtowo.
  */
 const IDENTITY_CLI = "You are Claude Code, Anthropic's official CLI for Claude.";
-/** Literał tożsamości wymaganej w treści żądania dla trybu agenta SDK; porównywany bajtowo. */
+/** To literał tożsamości wymaganej w treści żądania dla trybu agenta SDK; porównywany bajtowo. */
 const IDENTITY_AGENT_SDK = "You are a Claude agent, built on Anthropic's Claude Agent SDK.";
 /**
- * Literał tożsamości wymaganej w treści żądania dla trybu wiersza poleceń uruchomionego w SDK;
+ * To literał tożsamości wymaganej w treści żądania dla trybu wiersza poleceń uruchomionego w SDK;
  * porównywany bajtowo.
  */
 const IDENTITY_CLI_IN_SDK = "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.";
 
-/** Lista wszystkich literałów tożsamości dopuszczonych w treści żądania. */
+/** To lista wszystkich literałów tożsamości dopuszczonych w treści żądania. */
 const IDENTITY_LITERALS: readonly string[] = [IDENTITY_CLI, IDENTITY_AGENT_SDK, IDENTITY_CLI_IN_SDK];
 
-/** Zbiór literałów tożsamości służący do szybkiego sprawdzania zgodności. */
+/** To zbiór literałów tożsamości służący do szybkiego sprawdzania zgodności. */
 const IDENTITY_SET: ReadonlySet<string> = new Set(IDENTITY_LITERALS);
 
-/** Parametr systemowy żądania: tekst, lista bloków tekstowych albo brak wartości. */
+/** To parametr systemowy żądania: tekst, lista bloków tekstowych albo brak wartości. */
 type SystemParam = string | TextBlockParam[] | undefined;
 
 /**
- * Kontrakt żądania wyznaczony dla ścieżki uwierzytelniania: wersja interfejsu, wymagane
+ * To kontrakt żądania wyznaczony dla ścieżki uwierzytelniania: wersja interfejsu, wymagane
  * znaczniki i wymóg tożsamości.
  */
 interface WireContract {
@@ -65,7 +65,7 @@ interface WireContract {
 }
 
 /**
- * Dane wejściowe wyznaczania kontraktu żądania: rodzaj ścieżki, wersja interfejsu i
+ * To dane wejściowe wyznaczania kontraktu żądania: rodzaj ścieżki, wersja interfejsu i
  * skonfigurowane znaczniki.
  */
 interface WireContractInput {
@@ -110,7 +110,7 @@ function ensureSanctionedIdentity(system: SystemParam, literal: string): TextBlo
   return hasSanctionedIdentity(system) ? [...system] : [{ type: "text", text: literal }, ...system];
 }
 
-/** Nazwa pierwszego pola zakazanego pod wersją ścisłą albo `undefined`. */
+/** To nazwa pierwszego pola zakazanego pod wersją ścisłą albo `undefined`. */
 function forbiddenFieldFor(apiVersion: string, params: Record<string, unknown>): string | undefined {
   if (apiVersion !== STRICT_API_VERSION) return undefined;
   for (const field of STRICT_FORBIDDEN_FIELDS) if (params[field] !== undefined) return field;

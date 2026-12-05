@@ -17,7 +17,7 @@ import type { PlanConfig } from "./keys.ts";
 import type { ApprovalRequest, ApprovalResponse, PlanDocument, PlanMode, PlanStep, ReminderKind, StepStatus } from "./transitions.ts";
 import { bindApproval, canTransition, currentStep, dependenciesSatisfied, isEditable, isExecutable, isValidSlug, pickSlug, planReturnMode, progressOf, reminderFor, reorderSteps, stepViolations } from "./transitions.ts";
 
-/** Załącznik trybu planu przygotowany dla następnej tury, opisujący rodzaj, przypomnienie i stan pliku planu. */
+/** To załącznik trybu planu przygotowany dla następnej tury, opisujący rodzaj, przypomnienie i stan pliku planu. */
 interface PlanAttachment {
   readonly type: "plan_mode" | "plan_mode_exit" | "plan_mode_reentry";
   readonly reminder?: ReminderKind;
@@ -25,7 +25,7 @@ interface PlanAttachment {
   readonly planExists: boolean;
 }
 
-/** Pełny stan magazynu trybu planu obejmujący tryb, dokument, dane przypomnień oraz dane akceptacji. */
+/** To pełny stan magazynu trybu planu obejmujący tryb, dokument, dane przypomnień oraz dane akceptacji. */
 interface PlanState {
   readonly mode: PlanMode;
   readonly returnMode: string;
@@ -80,7 +80,7 @@ type PlanCommand =
   | (StoreCommand<null> & { type: "plan.turnPassed" })
   | (StoreCommand<null> & { type: "plan.reset" });
 
-/** Model widoku magazynu trybu planu udostępniający stan planu w postaci przeznaczonej do prezentacji. */
+/** To model widoku magazynu trybu planu udostępniający stan planu w postaci przeznaczonej do prezentacji. */
 interface PlanView extends ViewModel {
   readonly kind: "plan";
   readonly mode: PlanMode;
@@ -97,7 +97,7 @@ interface PlanView extends ViewModel {
   readonly pendingAttachment: PlanAttachment | null;
 }
 
-/** Zależności magazynu trybu planu: konfiguracja grupy PLAN oraz funkcja zwracająca losowe słowo. */
+/** To zależności magazynu trybu planu: konfiguracja grupy PLAN oraz funkcja zwracająca losowe słowo. */
 interface PlanStoreDeps {
   readonly config: PlanConfig;
   readonly randomWord: () => string;

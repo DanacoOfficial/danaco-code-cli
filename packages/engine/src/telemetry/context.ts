@@ -13,7 +13,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { SpanContext } from "./trace.ts";
 
 /**
- * Kontekst telemetrii propagowany wzdłuż wywołań asynchronicznych. Pole `spanContext` zawiera
+ * To kontekst telemetrii propagowany wzdłuż wywołań asynchronicznych. Pole `spanContext` zawiera
  * kontekst aktywnego spanu albo pozostaje nieokreślone, gdy żaden span nie jest aktywny.
  */
 interface TelemetryContext {
@@ -35,7 +35,7 @@ function withSpanContext(context: TelemetryContext, spanContext: SpanContext): T
 }
 
 /**
- * Menedżer kontekstu telemetrii oparty na magazynie lokalnym wątku asynchronicznego. Umożliwia
+ * To menedżer kontekstu telemetrii oparty na magazynie lokalnym wątku asynchronicznego. Umożliwia
  * odczyt aktywnego kontekstu oraz wykonanie funkcji w ramach wskazanego kontekstu z zachowaniem
  * propagacji przez granice asynchroniczne.
  */

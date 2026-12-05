@@ -30,17 +30,17 @@ import { join } from "node:path";
 import type { EnvSource } from "../core/index.ts";
 import { commandLineArgv, findProgram, readJson } from "./common.ts";
 
-/** Obsługiwane frameworki testowe wraz z trybem własnego polecenia, w kolejności pierwszeństwa wykrycia. */
+/** To obsługiwane frameworki testowe wraz z trybem własnego polecenia, w kolejności pierwszeństwa wykrycia. */
 const FRAMEWORKS = ["bun", "vitest", "jest", "npm", "pytest", "go", "cargo", "custom"] as const;
 
-/** Identyfikator obsługiwanego frameworka testowego albo polecenia własnego. */
+/** To identyfikator obsługiwanego frameworka testowego albo polecenia własnego. */
 type FrameworkId = (typeof FRAMEWORKS)[number];
-/** Wynik pojedynczego przypadku testowego: zaliczony, niezaliczony albo pominięty. */
+/** To wynik pojedynczego przypadku testowego: zaliczony, niezaliczony albo pominięty. */
 type CaseStatus = "pass" | "fail" | "skip";
 
 /** Pojedynczy przypadek testowy z kluczem porównania, nazwą, grupą, plikiem, wynikiem, czasem trwania i komunikatem. */
 interface TestCase {
-  /** Klucz porównania między przebiegami: plik, grupa i nazwa. */
+  /** To klucz porównania między przebiegami: plik, grupa i nazwa. */
   id: string;
   name: string;
   group: string;
@@ -50,7 +50,7 @@ interface TestCase {
   message: string;
 }
 
-/** Żądanie zaplanowania przebiegu testów: framework, katalog, środowisko, cele, filtr, zatrzymanie po pierwszym błędzie i przypadki do ponowienia. */
+/** To żądanie zaplanowania przebiegu testów: framework, katalog, środowisko, cele, filtr, zatrzymanie po pierwszym błędzie i przypadki do ponowienia. */
 interface PlanRequest {
   framework: FrameworkId;
   dir: string;
@@ -60,14 +60,14 @@ interface PlanRequest {
   bail: boolean;
   /** Przypadki do ponowienia; pusta tablica oznacza cały zakres. */
   only: TestCase[];
-  /** Ścieżka pliku raportu w katalogu sesji. */
+  /** To ścieżka pliku raportu w katalogu sesji. */
   report: string;
   /** Plik albo katalog raportu pokrycia w katalogu sesji; `null` wyłącza pomiar pokrycia. */
   coverage: string | null;
   command: string | null;
 }
 
-/** Plan przebiegu testów: framework, argumenty polecenia, plik raportu, plik pokrycia, uwagi oraz zmienne środowiska. */
+/** To plan przebiegu testów: framework, argumenty polecenia, plik raportu, plik pokrycia, uwagi oraz zmienne środowiska. */
 interface TestPlan {
   framework: FrameworkId;
   argv: string[];
@@ -79,7 +79,7 @@ interface TestPlan {
   env?: Record<string, string>;
 }
 
-/** Odczytane pola manifestu pakietu istotne dla rozpoznania frameworka testowego. */
+/** To odczytane pola manifestu pakietu istotne dla rozpoznania frameworka testowego. */
 interface PackageManifest {
   scripts?: Record<string, string>;
   dependencies?: Record<string, string>;
@@ -123,7 +123,7 @@ function nodeFrameworks(dir: string): FrameworkId[] {
   return found;
 }
 
-/** Pliki testów JavaScript albo TypeScript w katalogu projektu i w zwyczajowych podkatalogach. */
+/** To pliki testów JavaScript albo TypeScript w katalogu projektu i w zwyczajowych podkatalogach. */
 function hasScriptTests(dir: string): boolean {
   for (const folder of [".", "test", "tests", "__tests__", "src"]) {
     const path = join(dir, folder);
@@ -145,7 +145,7 @@ function hasPythonTests(dir: string): boolean {
   return false;
 }
 
-/** Frameworki testowe wykryte w katalogu projektu, w kolejności pierwszeństwa. */
+/** To frameworki testowe wykryte w katalogu projektu, w kolejności pierwszeństwa. */
 function detectFrameworks(dir: string): FrameworkId[] {
   const found = nodeFrameworks(dir);
   if (hasPythonTests(dir)) found.push("pytest");
@@ -195,7 +195,7 @@ function pytestPlan(request: PlanRequest): TestPlan {
   return { framework: "pytest", argv, report: request.report, coverageFile: request.coverage, notes: [], env: { COVERAGE_FILE: request.coverage + ".data" } };
 }
 
-/** Identyfikator węzła pytest odtworzony z pliku, klas i nazwy przypadku. */
+/** To identyfikator węzła pytest odtworzony z pliku, klas i nazwy przypadku. */
 function pytestNode(item: TestCase): string {
   const classes = item.group === "" ? [] : item.group.split(".");
   return [item.file, ...classes, item.name].join("::");
@@ -272,7 +272,7 @@ function uniqueId(base: string, used: Map<string, number>): string {
   return count === 1 ? base : base + "#" + String(count);
 }
 
-/** Plik testu pytest z nazwy klasy JUnit: najdłuższy przedrostek będący modułem na dysku. */
+/** To plik testu pytest z nazwy klasy JUnit: najdłuższy przedrostek będący modułem na dysku. */
 function pytestLocation(dir: string, classname: string): { file: string; group: string } {
   const parts = classname.split(".");
   for (let length = parts.length; length > 0; length -= 1) {
@@ -297,7 +297,7 @@ interface JunitState {
   dir: string | null;
   cases: TestCase[];
   used: Map<string, number>;
-  /** Otwarte elementy `testsuite` od zewnętrznego. */
+  /** To otwarte elementy `testsuite` od zewnętrznego. */
   suites: JunitSuite[];
   current: TestCase | null;
 }
@@ -399,7 +399,7 @@ interface GoEvent {
 }
 
 interface GoState {
-  /** Wyjście przypadków pod kluczem `pakiet::test` oraz wyjście budowania pod kluczem `build::ścieżka`. */
+  /** To wyjście przypadków pod kluczem `pakiet::test` oraz wyjście budowania pod kluczem `build::ścieżka`. */
   outputs: Map<string, string[]>;
   cases: Map<string, TestCase>;
 }
@@ -426,7 +426,7 @@ function goOutput(state: GoState, event: GoEvent): void {
   if (key !== null) state.outputs.set(key, [...(state.outputs.get(key) ?? []), event.Output]);
 }
 
-/** Treść awarii: błędy budowania pakietu i wyjście przypadku bez wierszy stanu przebiegu. */
+/** To treść awarii: błędy budowania pakietu i wyjście przypadku bez wierszy stanu przebiegu. */
 function goFailure(state: GoState, event: GoEvent): string {
   const build = event.FailedBuild === undefined ? [] : (state.outputs.get("build::" + event.FailedBuild) ?? []);
   const lines = [...build, ...(state.outputs.get(goKey(event)) ?? [])].join("").split("\n");
@@ -441,7 +441,7 @@ function goResult(state: GoState, event: GoEvent): void {
   state.cases.set(key, { id: key, name: event.Test ?? GO_PACKAGE, group: "", file: event.Package ?? "", status: action, ms: Math.round((event.Elapsed ?? 0) * 1000), message: action === "fail" ? goFailure(state, event) : "" });
 }
 
-/** Klucze przypadków mających podtesty. */
+/** To klucze przypadków mających podtesty. */
 function goParents(cases: readonly TestCase[]): Set<string> {
   const parents = new Set<string>();
   for (const item of cases) {

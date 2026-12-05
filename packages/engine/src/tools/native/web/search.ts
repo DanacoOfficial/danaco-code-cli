@@ -28,7 +28,7 @@ import type { Shape } from "./runtime.ts";
 import { fetchOne } from "./single.ts";
 import type { Run } from "./single.ts";
 
-/** Nazwa narzędzia wyszukiwania w sieci. */
+/** To nazwa narzędzia wyszukiwania w sieci. */
 const SEARCH = "SearchWeb";
 
 const SITE_PATTERN = /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$/;
@@ -37,7 +37,7 @@ const LANG_PATTERN = /^[A-Za-z]{2,3}(-[A-Za-z]{2})?$/;
 const FULL_REGIONS: Record<string, string> = { "pt-br": "br-pt", "en-gb": "uk-en", "en-au": "au-en", "en-ca": "ca-en", "de-at": "at-de", "de-ch": "ch-de", "fr-be": "be-fr", "fr-ca": "ca-fr", "fr-ch": "ch-fr", "es-mx": "mx-es", "es-ar": "ar-es" };
 /** Regiony dostawcy (parametr `kl`) dla najczęstszych języków. */
 const REGIONS: Record<string, string> = { pl: "pl-pl", en: "us-en", de: "de-de", fr: "fr-fr", es: "es-es", it: "it-it", cs: "cz-cs", sk: "sk-sk", uk: "ua-uk", ru: "ru-ru", nl: "nl-nl", pt: "pt-pt" };
-/** Okresy pola `since` i ich zapis u dostawcy (parametr `df`). */
+/** To okresy pola `since` i ich zapis u dostawcy (parametr `df`). */
 const PERIODS: Record<string, string> = { day: "d", week: "w", month: "m", year: "y" };
 const TITLE_CLASSES = new Set(["result__a", "result-link"]);
 const VOID_TAGS = new Set(["br", "img", "hr", "input", "meta", "link", "wbr"]);
@@ -203,7 +203,7 @@ function domainOf(value: string, field: string): string {
   return host;
 }
 
-/** Zapytania wywołania z pól query i queries: przycięte, bez powtórzeń, w granicach limitu. */
+/** To zapytania wywołania z pól query i queries: przycięte, bez powtórzeń, w granicach limitu. */
 function queryList(args: Args, settings: WebSettings): string[] {
   const list: string[] = [];
   const first = textArgument(args, "query", false, 1, settings.SEARCH_MAX_QUERY);
@@ -216,7 +216,7 @@ function queryList(args: Args, settings: WebSettings): string[] {
   return unique;
 }
 
-/** Operatory dopisywane do zapytania: `site:` dla pola site i `-site:` dla każdej domeny exclude_sites. */
+/** To operatory dopisywane do zapytania: `site:` dla pola site i `-site:` dla każdej domeny exclude_sites. */
 function siteOperators(args: Args): string {
   const site = textArgument(args, "site", false, 1, 253);
   const operators = site ? ["site:" + domainOf(site, "site")] : [];
@@ -225,7 +225,7 @@ function siteOperators(args: Args): string {
   return operators.join(" ");
 }
 
-/** Adres żądania do dostawcy: zapytanie `q`, region `kl` dla znanego języka i okres `df`. */
+/** To adres żądania do dostawcy: zapytanie `q`, region `kl` dla znanego języka i okres `df`. */
 function requestAddress(sentQuery: string, lang: string, since: string, settings: WebSettings): string {
   const params = new URLSearchParams({ q: sentQuery });
   const lowered = lang.toLowerCase();
@@ -260,7 +260,7 @@ function cachedRows(context: ToolContext, key: string, ttlS: number): SearchHit[
   }
 }
 
-/** Jedno żądanie do dostawcy: kontrola statusu, dekodowanie i parser wyników. */
+/** To jedno żądanie do dostawcy: kontrola statusu, dekodowanie i parser wyników. */
 async function providerRows(address: string, plan: SearchPlan, run: Run): Promise<SearchHit[]> {
   const settings = run.settings;
   const resp = await fetchUrl(address, { cfg: run.cfg, cacheMode: "bypass", clock: run.context.clock, signal: run.context.signal, ...(plan.lang ? { headers: { "Accept-Language": plan.lang } } : {}), ...(run.resolver ? { resolver: run.resolver } : {}) });
@@ -307,7 +307,7 @@ function mergeRows(lists: SearchHit[][], limit: number): SearchHit[] {
   return merged;
 }
 
-/** Treść pierwszych wyników: akapity najtrafniejsze dla zapytania (bez trafień pierwszy akapit strony), po jednym udziale znaków na stronę. */
+/** To treść pierwszych wyników: akapity najtrafniejsze dla zapytania (bez trafień pierwszy akapit strony), po jednym udziale znaków na stronę. */
 async function topContents(rows: SearchHit[], count: number, query: string, run: Run, share: number): Promise<string[]> {
   const options: RenderOptions = { resultFormat: "markdown", mainOnly: true, links: "none", images: "drop", section: "", find: "", findContext: 0, jsonPath: "", linksFilter: "", sameHost: false, outlineAbove: undefined, query, queryLimit: FETCH_TOP_PARAGRAPHS, charset: "", table: 0, queryFallback: 1 };
   const request = { method: "GET", options, headers: undefined, timeoutS: undefined, follow: true, cacheMode: "use", retries: undefined };
@@ -339,7 +339,7 @@ function resultsText(rows: SearchHit[], contents: string[], first = 0, brief = f
   }).join("\n");
 }
 
-/** Pola wywołania po kontroli: zapytania, limit, pozycja początkowa, liczba pobieranych stron i plan. */
+/** To pola wywołania po kontroli: zapytania, limit, pozycja początkowa, liczba pobieranych stron i plan. */
 interface SearchInput {
   queries: string[];
   limit: number;
@@ -358,14 +358,14 @@ function searchInput(args: Args, settings: WebSettings): SearchInput {
   return { queries, limit, start: integerArgument(args, "cursor", 0, 0, 10 ** 6), fetchTop: integerArgument(args, "fetch_top", 0, 0, settings.SEARCH_FETCH_TOP_MAX), plan, shape: resultShape(args) };
 }
 
-/** Strona wyników od pozycji `start` oraz liczba wyników pozostałych za nią. */
+/** To strona wyników od pozycji `start` oraz liczba wyników pozostałych za nią. */
 function pageOf(all: SearchHit[], start: number, limit: number): { rows: SearchHit[]; rest: number } {
   if (start > 0 && start >= all.length) throw new ToolError("invalid_argument", "Pole cursor wykracza poza wyniki (" + all.length + ").", "Pomiń cursor, aby zacząć od pierwszego wyniku.");
   const rows = all.slice(start, start + limit);
   return { rows, rest: all.length - start - rows.length };
 }
 
-/** Wiersze poprzedzające wyniki: etag (poza quiet) i dane dostawcy (verbose). */
+/** To wiersze poprzedzające wyniki: etag (poza quiet) i dane dostawcy (verbose). */
 function searchHead(shape: Shape, etag: string, provider: string, cached: string): string {
   if (shape.verbosity === "quiet") return "";
   return "@ etag=" + etag + "\n" + (shape.verbosity === "verbose" ? "dostawca: " + provider + " · z pamięci podręcznej: " + cached + "\n" : "");

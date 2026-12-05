@@ -13,17 +13,17 @@ import { existsSync, mkdirSync } from "node:fs";
 import { resolvePlatformPaths } from "./platform.ts";
 import type { PlatformInput } from "./platform.ts";
 
-/** Uprawnienia katalogów produktu: dostęp wyłącznie dla konta użytkownika (na systemach POSIX). */
+/** To uprawnienia katalogów produktu: dostęp wyłącznie dla konta użytkownika (na systemach POSIX). */
 const DIRECTORY_MODE = 0o700;
 
-/** Niepowodzenie utworzenia jednego katalogu: ścieżka oraz komunikat błędu systemu. */
+/** To niepowodzenie utworzenia jednego katalogu: ścieżka oraz komunikat błędu systemu. */
 interface DirectoryFailure {
   readonly path: string;
   readonly message: string;
 }
 
 /**
- * Wynik przygotowania katalogów. Pole `created` zawiera katalogi utworzone w tym wywołaniu,
+ * To wynik przygotowania katalogów. Pole `created` zawiera katalogi utworzone w tym wywołaniu,
  * pole `existing` katalogi, które istniały wcześniej, a pole `failed` katalogi, których nie
  * udało się utworzyć.
  */

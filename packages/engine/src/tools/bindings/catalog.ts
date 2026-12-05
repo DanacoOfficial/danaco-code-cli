@@ -25,7 +25,7 @@
 import type { NativeBinding } from "./index.ts";
 
 /**
- * Połączenie obszaru „catalog” bez własnych interfejsów i opcji.
+ * To połączenie obszaru „catalog” bez własnych interfejsów i opcji.
  */
 const catalogBinding: NativeBinding = { name: "catalog" };
 

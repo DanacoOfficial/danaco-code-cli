@@ -11,22 +11,22 @@
 
 import type { Budget } from "../agents/types.ts";
 
-/** Identyfikator workflow nadawany po pomyślnej walidacji drzewa węzłów. */
+/** To identyfikator workflow nadawany po pomyślnej walidacji drzewa węzłów. */
 type WorkflowId = string;
 
-/** Identyfikator węzła w postaci przedrostka "node-" uzupełnionego o znaki szesnastkowe. */
+/** To identyfikator węzła w postaci przedrostka "node-" uzupełnionego o znaki szesnastkowe. */
 type NodeId = string;
 
-/** Rodzaj węzła drzewa workflow rozstrzygający o sposobie jego wykonania. */
+/** To rodzaj węzła drzewa workflow rozstrzygający o sposobie jego wykonania. */
 type NodeKind = "orchestrator" | "stage" | "agent" | "group" | "team" | "loop" | "pipeline";
 
-/** Tryb wykonania członków grupy: równoległy albo sekwencyjny. */
+/** To tryb wykonania członków grupy: równoległy albo sekwencyjny. */
 type GroupMode = "parallel" | "sequential";
 
-/** Strategia orkiestratora: rozgałęzienie równoległe, pipeline, panel sędziów albo rotacja. */
+/** To strategia orkiestratora: rozgałęzienie równoległe, pipeline, panel sędziów albo rotacja. */
 type OrchestrationStrategy = "fanout" | "pipeline" | "judge-panel" | "round-robin";
 
-/** Rodzaj warunku zatrzymania pętli: budżet, liczba tur, zastój, osiągnięcie celu albo brak postępu. */
+/** To rodzaj warunku zatrzymania pętli: budżet, liczba tur, zastój, osiągnięcie celu albo brak postępu. */
 type StopConditionKind = "budget" | "turns" | "stall" | "goal" | "dry";
 
 /** Warunek zatrzymania pętli; pole value niesie próg liczbowy albo etykietę celu zależnie od rodzaju. */
@@ -35,14 +35,14 @@ interface StopCondition {
   value: number | string;
 }
 
-/** Wspólna podstawa każdego węzła: identyfikator, rodzaj oraz czytelna etykieta prezentacyjna. */
+/** To wspólna podstawa każdego węzła: identyfikator, rodzaj oraz czytelna etykieta prezentacyjna. */
 interface BaseNode {
   id: NodeId;
   kind: NodeKind;
   label: string;
 }
 
-/** Węzeł agenta: rola, kod modelu, stopień zwielokrotnienia, prompt oraz opcjonalny budżet i narzędzia. */
+/** To węzeł agenta: rola, kod modelu, stopień zwielokrotnienia, prompt oraz opcjonalny budżet i narzędzia. */
 interface AgentNode extends BaseNode {
   kind: "agent";
   role: string;
@@ -53,7 +53,7 @@ interface AgentNode extends BaseNode {
   tools?: string[];
 }
 
-/** Węzeł orkiestratora: kod modelu, strategia orkiestracji oraz lista identyfikatorów węzłów podrzędnych. */
+/** To węzeł orkiestratora: kod modelu, strategia orkiestracji oraz lista identyfikatorów węzłów podrzędnych. */
 interface OrchestratorNode extends BaseNode {
   kind: "orchestrator";
   modelCode: string;
@@ -61,21 +61,21 @@ interface OrchestratorNode extends BaseNode {
   children: NodeId[];
 }
 
-/** Węzeł stopnia: stopień zwielokrotnienia oraz lista identyfikatorów węzłów wykonywanych po kolei. */
+/** To węzeł stopnia: stopień zwielokrotnienia oraz lista identyfikatorów węzłów wykonywanych po kolei. */
 interface StageNode extends BaseNode {
   kind: "stage";
   degree: number;
   children: NodeId[];
 }
 
-/** Węzeł grupy: tryb wykonania oraz lista identyfikatorów członków grupy. */
+/** To węzeł grupy: tryb wykonania oraz lista identyfikatorów członków grupy. */
 interface GroupNode extends BaseNode {
   kind: "group";
   mode: GroupMode;
   members: NodeId[];
 }
 
-/** Węzeł zespołu: role, członkowie oraz znacznik współdzielenia kontekstu między członkami zespołu. */
+/** To węzeł zespołu: role, członkowie oraz znacznik współdzielenia kontekstu między członkami zespołu. */
 interface TeamNode extends BaseNode {
   kind: "team";
   roles: string[];
@@ -91,13 +91,13 @@ interface LoopNode extends BaseNode {
   maxIterations: number;
 }
 
-/** Węzeł pipeline'u: uporządkowana lista identyfikatorów kroków wykonywanych kolejno. */
+/** To węzeł pipeline'u: uporządkowana lista identyfikatorów kroków wykonywanych kolejno. */
 interface PipelineNode extends BaseNode {
   kind: "pipeline";
   steps: NodeId[];
 }
 
-/** Suma wszystkich rodzajów węzłów workflow rozróżnianych polem kind. */
+/** To suma wszystkich rodzajów węzłów workflow rozróżnianych polem kind. */
 type WorkflowNode =
   | AgentNode
   | OrchestratorNode
@@ -107,7 +107,7 @@ type WorkflowNode =
   | LoopNode
   | PipelineNode;
 
-/** Zwalidowane drzewo workflow: identyfikator, korzeń oraz mapa węzłów po identyfikatorze. */
+/** To zwalidowane drzewo workflow: identyfikator, korzeń oraz mapa węzłów po identyfikatorze. */
 interface Workflow {
   id: WorkflowId;
   root: NodeId;

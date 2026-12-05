@@ -13,10 +13,10 @@ import { SESSION_CRON, isSettled } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
 import type { KillSignal } from "./daemon-protocol.ts";
 
-/** Przyczyna wycofania procesu roboczego: zbiórka, okres łaski albo zatrzymanie. */
+/** To przyczyna wycofania procesu roboczego: zbiórka, okres łaski albo zatrzymanie. */
 type RetireReason = "reap" | "grace" | "stop";
 
-/** Faza życia procesu roboczego: uruchamianie, praca, aktualizacja, wycofywanie albo wycofanie. */
+/** To faza życia procesu roboczego: uruchamianie, praca, aktualizacja, wycofywanie albo wycofanie. */
 type WorkerPhase =
   | { kind: "spawning" }
   | { kind: "running" }
@@ -113,10 +113,10 @@ function isTransitioningWorker(phase: WorkerPhase, hasTerminal: boolean, pid: nu
   return phase.kind !== "running" || !hasTerminal || pid === 0;
 }
 
-/** Sposób dostarczenia sygnału zakończenia: oczyszczenie niezweryfikowanego, pseudoterminal, grupa procesów albo brak. */
+/** To sposób dostarczenia sygnału zakończenia: oczyszczenie niezweryfikowanego, pseudoterminal, grupa procesów albo brak. */
 type KillDelivery = "cleanup-unverified" | "terminal" | "process-group" | "none";
 
-/** Plan zakończenia procesu: rezultat, przekazanie, następna faza, sposób dostarczenia, sygnał oraz znacznik natychmiastowego rozliczenia. */
+/** To plan zakończenia procesu: rezultat, przekazanie, następna faza, sposób dostarczenia, sygnał oraz znacznik natychmiastowego rozliczenia. */
 interface KillPlan {
   outcome: "failed" | "killed";
   handoff: boolean;
@@ -126,7 +126,7 @@ interface KillPlan {
   settleNow: boolean;
 }
 
-/** Fakty potrzebne do zaplanowania zakończenia procesu: faza, weryfikacja, pseudoterminal, identyfikator procesu oraz znaczniki. */
+/** To fakty potrzebne do zaplanowania zakończenia procesu: faza, weryfikacja, pseudoterminal, identyfikator procesu oraz znaczniki. */
 interface KillFacts {
   phase: WorkerPhase;
   unverified: boolean;
@@ -162,7 +162,7 @@ function planKill(
   return { ...base, delivery: reachable ? "process-group" : "none", settleNow: true };
 }
 
-/** Plan zatrzymania procesu: rozliczenie z rezultatem, przejście do następnej fazy albo brak czynności. */
+/** To plan zatrzymania procesu: rozliczenie z rezultatem, przejście do następnej fazy albo brak czynności. */
 type StopPlan = { settle: string } | { nextPhase: WorkerPhase } | { nothing: true };
 
 /**
@@ -202,7 +202,7 @@ const NON_BLOCKING_KINDS: readonly string[] = [
   "post_turn_memory",
 ];
 
-/** Rodzaj pracy w toku oznaczający obserwację artefaktów. */
+/** To rodzaj pracy w toku oznaczający obserwację artefaktów. */
 const ARTIFACT_WATCH = "artifact_watch";
 
 /**
@@ -222,7 +222,7 @@ function hasInFlightWork(job: JobState): boolean {
   return queued || (remaining > 0 && !onlyNonBlocking) || kinds.includes(SESSION_CRON);
 }
 
-/** Przyczyna odmowy ponownego uruchomienia przestarzałego procesu roboczego. */
+/** To przyczyna odmowy ponownego uruchomienia przestarzałego procesu roboczego. */
 type StaleRefusal =
   | "not-stale"
   | "in-progress"
@@ -232,10 +232,10 @@ type StaleRefusal =
   | "settled"
   | "inflight";
 
-/** Wyzwalacz ponownego uruchomienia przestarzałego procesu: przegląd okresowy albo dołączenie. */
+/** To wyzwalacz ponownego uruchomienia przestarzałego procesu: przegląd okresowy albo dołączenie. */
 type StaleTrigger = "sweep" | "attach";
 
-/** Fakty oceny przestarzałości procesu roboczego wykorzystywane przy ocenie ponownego uruchomienia. */
+/** To fakty oceny przestarzałości procesu roboczego wykorzystywane przy ocenie ponownego uruchomienia. */
 interface StaleFacts {
   exec: boolean;
   transitioning: boolean;
@@ -251,7 +251,7 @@ interface StaleFacts {
   now: number;
 }
 
-/** Okna czasowe oceny przestarzałości: okres świeżego wejścia oraz okres zajętości po przejęciu. */
+/** To okna czasowe oceny przestarzałości: okres świeżego wejścia oraz okres zajętości po przejęciu. */
 interface StaleWindows {
   recentInputMs: number;
   adoptBusyMs: number;
@@ -285,7 +285,7 @@ function staleRespawnPrecheck(
   return undefined;
 }
 
-/** Dane odczytane przy ocenie przestarzałości: chwila rozpoczęcia odczytu, stan zadania, przypięcie oraz zaparkowana kopia sesji. */
+/** To dane odczytane przy ocenie przestarzałości: chwila rozpoczęcia odczytu, stan zadania, przypięcie oraz zaparkowana kopia sesji. */
 interface StaleAfterRead {
   readStartedAt: number;
   job: JobState | null;
@@ -327,10 +327,10 @@ function staleRespawnAfterRead(
   return undefined;
 }
 
-/** Krok przekazania odpowiedzi: kanał spotkaniowy, wklejenie do pseudoterminala, zapis surowy albo odmowa. */
+/** To krok przekazania odpowiedzi: kanał spotkaniowy, wklejenie do pseudoterminala, zapis surowy albo odmowa. */
 type ReplyStep = "rendezvous" | "terminal-paste" | "terminal-raw" | "refuse";
 
-/** Fakty wyboru drogi przekazania odpowiedzi: obecność stanu, blokada, następna tura, tryb polecenia oraz pseudoterminal. */
+/** To fakty wyboru drogi przekazania odpowiedzi: obecność stanu, blokada, następna tura, tryb polecenia oraz pseudoterminal. */
 interface ReplyFacts {
   hasState: boolean;
   blocked: boolean;

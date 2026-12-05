@@ -13,10 +13,10 @@ import { cachePanelModel, cachePanelText } from "../../view/cache-panel.ts";
 import type { CacheSection } from "../../view/cache-panel.ts";
 import type { Command, CommandContext, CommandResult } from "../types.ts";
 
-/** Komunikat opisujący poprawną składnię wywołania polecenia cache. */
+/** To komunikat opisujący poprawną składnię wywołania polecenia cache. */
 const USAGE = "Użycie: /cache [status | markers | explain | simulate | planner]";
 
-/** Odwzorowanie argumentu polecenia na zestaw sekcji panelu cache prezentowanych w odpowiedzi. */
+/** To odwzorowanie argumentu polecenia na zestaw sekcji panelu cache prezentowanych w odpowiedzi. */
 const SECTIONS: Readonly<Record<string, readonly CacheSection[]>> = {
   "": ["status", "markers", "invalidation", "simulation"],
   markers: ["markers"],
@@ -33,8 +33,7 @@ const SECTIONS: Readonly<Record<string, readonly CacheSection[]>> = {
  * @param args Argument polecenia wskazujący żądaną sekcję albo czynność.
  * @param context Migawka stanu sesji zawierająca opcjonalne dane inspekcji cache.
  * @param now Bieżący znacznik czasu wykorzystywany przy renderowaniu panelu.
- * @returns Wynik polecenia z tekstem oraz, dla sekcji panelu, modelem widoku; przy braku danych
- *   inspekcji cache zwraca komunikat o niedostępności.
+ * @returns Wynik polecenia z tekstem oraz, dla sekcji panelu, modelem widoku; przy braku danych inspekcji cache zwraca komunikat o niedostępności.
  */
 function runCache(args: string, context: CommandContext, now: number): CommandResult {
   const inspection = context.cache;

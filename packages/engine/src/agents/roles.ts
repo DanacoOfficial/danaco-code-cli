@@ -20,7 +20,7 @@ interface RoleDef {
   defaultTools?: string[];
 }
 
-/** Zestaw startowy ról podstawowych dostępnych od początku sesji. */
+/** To zestaw startowy ról podstawowych dostępnych od początku sesji. */
 const STARTER_ROLES: RoleDef[] = [
   { name: "coordinator", description: "Plans the work and splits tasks across agents." },
   { name: "researcher", description: "Gathers and analyses information for the task." },
@@ -30,7 +30,7 @@ const STARTER_ROLES: RoleDef[] = [
 ];
 
 /**
- * Biblioteka ról agentów utrzymywana w pamięci, inicjowana zestawem startowym i udostępniająca
+ * To biblioteka ról agentów utrzymywana w pamięci, inicjowana zestawem startowym i udostępniająca
  * operacje dodawania, usuwania oraz odczytu definicji ról.
  */
 class RoleLibrary {

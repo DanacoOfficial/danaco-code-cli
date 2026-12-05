@@ -12,13 +12,13 @@
 /** Rodzaj tokenu analizatora częściowego JSON. */
 type TokenType = "brace" | "paren" | "separator" | "delimiter" | "string" | "number" | "name";
 
-/** Token: rodzaj i surowa wartość (napisy bez cudzysłowów, z sekwencjami ucieczki). */
+/** To token: rodzaj i surowa wartość (napisy bez cudzysłowów, z sekwencjami ucieczki). */
 interface Token {
   type: TokenType;
   value: string;
 }
 
-/** Słowa kluczowe JSON rozpoznawane jako nazwy: `true`, `false` i `null`. */
+/** To słowa kluczowe JSON rozpoznawane jako nazwy: `true`, `false` i `null`. */
 const NAME_WORDS: ReadonlySet<string> = new Set(["true", "false", "null"]);
 
 function isDigit(char: string): boolean {

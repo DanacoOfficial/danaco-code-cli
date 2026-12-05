@@ -16,7 +16,7 @@ import type { JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from
 import { LOCAL_NAME, TargetSelection } from "./selection.ts";
 import type { TargetInfo, TargetSpec } from "./selection.ts";
 
-/** Nazwa interfejsu wyboru celu w `context.service`. */
+/** To nazwa interfejsu wyboru celu w `context.service`. */
 const SELECTION_SERVICE = "target";
 const PROBE_TIMEOUT_MS = 30_000;
 
@@ -130,7 +130,7 @@ async function runSelect(input: Input, context: ToolContext): Promise<ToolResult
   return { text: "Bieżący cel sesji: " + describeInfo(info).trim() + ". Kolejne wywołania narzędzi działają na tym celu.", data: { target: info } };
 }
 
-/** Narzędzie `SessionTarget`: wybór i obsługa celu wykonania narzędzi sesji. */
+/** To narzędzie `SessionTarget`: wybór i obsługa celu wykonania narzędzi sesji. */
 const sessionTarget: ToolDefinition = defineCommandTool({
   name: "SessionTarget",
   title: "Cel wykonania",

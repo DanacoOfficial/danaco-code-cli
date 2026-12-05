@@ -16,12 +16,12 @@ import type { EnvSource, ToolContext } from "../../core/index.ts";
 const TOOL = "SessionAttach";
 /** Nazwa obszaru magazynu sesji, w którym przechowywane są dane programu załączników. */
 const AREA = "session/attach";
-/** Przedrostek zmiennych środowiska konfigurujących limity programu załączników. */
+/** To przedrostek zmiennych środowiska konfigurujących limity programu załączników. */
 const ENV_PREFIX = "DANACO_CODE_CLI_TOOLS_SESSION_ATTACH_";
-/** Liczba bajtów w mebibajcie. */
+/** To liczba bajtów w mebibajcie. */
 const MEBIBYTE = 1024 * 1024;
 
-/** Limity programu załączników ustawiane wyłącznie przez Operatora: największy rozmiar, liczba plików i pozostałe limity. */
+/** To limity programu załączników ustawiane wyłącznie przez Operatora: największy rozmiar, liczba plików i pozostałe limity. */
 interface AttachLimits {
   maxBytes: number;
   maxFiles: number;
@@ -84,7 +84,7 @@ function optionalService<T>(context: ToolContext, name: string): T | null {
   }
 }
 
-/** Nazwa pliku bezpieczna do zapisu: bez katalogów, znaków sterujących i kropki wiodącej. */
+/** To nazwa pliku bezpieczna do zapisu: bez katalogów, znaków sterujących i kropki wiodącej. */
 function safeName(raw: string): string {
   const last = raw.replace(/\\/g, "/").split("/").pop() ?? "";
   const cleaned = [...last].filter((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127).join("").trim().replace(/^\.+/, "");

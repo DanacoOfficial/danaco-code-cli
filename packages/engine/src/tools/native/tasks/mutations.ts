@@ -35,7 +35,7 @@ interface TaskFields {
   work_ids?: string[];
 }
 
-/** Specyfikacja zadania tworzonego wsadem: temat, opcjonalne odwołanie do elementu wsadu oraz listy zadań blokujących i blokowanych. */
+/** To specyfikacja zadania tworzonego wsadem: temat, opcjonalne odwołanie do elementu wsadu oraz listy zadań blokujących i blokowanych. */
 interface CreateSpec extends TaskFields {
   subject: string;
   ref?: string;
@@ -43,7 +43,7 @@ interface CreateSpec extends TaskFields {
   blocks: string[];
 }
 
-/** Pola zmieniane w zadaniu: dodawane i usuwane znaczniki oraz zależności, komentarz i podsumowanie ukończenia. */
+/** To pola zmieniane w zadaniu: dodawane i usuwane znaczniki oraz zależności, komentarz i podsumowanie ukończenia. */
 interface UpdateFields extends TaskFields {
   add_tags?: string[];
   remove_tags?: string[];
@@ -55,14 +55,14 @@ interface UpdateFields extends TaskFields {
   done_summary?: string;
 }
 
-/** Pojedyncza zmiana: identyfikatory zadań, zmieniane pola i opcjonalnie oczekiwana rewizja magazynu. */
+/** To pojedyncza zmiana: identyfikatory zadań, zmieniane pola i opcjonalnie oczekiwana rewizja magazynu. */
 interface UpdateChange {
   ids: string[];
   fields: UpdateFields;
   expect_rev?: number;
 }
 
-/** Limity stosowane przy zmianach: największa liczba zadań i liczba zachowywanych wpisów historii. */
+/** To limity stosowane przy zmianach: największa liczba zadań i liczba zachowywanych wpisów historii. */
 interface MutationLimits {
   max: number;
   historyKeep: number;
@@ -76,7 +76,7 @@ interface CreatedItem {
   existing: boolean;
 }
 
-/** Opis zmienionego zadania: identyfikator, zmienione pola, status przed zmianą i po niej oraz znacznik dodanego komentarza. */
+/** To opis zmienionego zadania: identyfikator, zmienione pola, status przed zmianą i po niej oraz znacznik dodanego komentarza. */
 interface UpdatedItem {
   id: string;
   fields: string[];
@@ -85,13 +85,13 @@ interface UpdatedItem {
   commented?: boolean;
 }
 
-/** Wynik zmiany zadań: zmienione zadania oraz zadania odblokowane w jej następstwie. */
+/** To wynik zmiany zadań: zmienione zadania oraz zadania odblokowane w jej następstwie. */
 interface UpdateOutcome {
   updated: UpdatedItem[];
   unblocked: string[];
 }
 
-/** Skutki usunięcia zadań dla pozostałych zadań listy. */
+/** To skutki usunięcia zadań dla pozostałych zadań listy. */
 interface DeleteImpact {
   ids: string[];
   dependents: string[];
@@ -447,7 +447,7 @@ function applyRestore(state: StoreState, ids: readonly string[], limits: Mutatio
   return [...ids];
 }
 
-/** Opis skutków usunięcia w jednym wierszu albo pusty napis. */
+/** To opis skutków usunięcia w jednym wierszu albo pusty napis. */
 function impactLine(impact: DeleteImpact): string {
   const parts: string[] = [];
   if (impact.dependents.length > 0) parts.push("tracą zależność: " + hashed(impact.dependents));

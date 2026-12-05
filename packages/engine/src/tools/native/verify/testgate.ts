@@ -40,14 +40,14 @@ import type { FrameworkId } from "./frameworks.ts";
 import { RUNS, executeRun, projectHistory } from "./runner.ts";
 import type { RunRecord } from "./runner.ts";
 
-/** Nazwa rodzaju rekordów sesji przechowujących werdykty kontroli jakości. */
+/** To nazwa rodzaju rekordów sesji przechowujących werdykty kontroli jakości. */
 const GATES = "gates";
-/** Nazwa rodzaju rekordów sesji przechowujących podsumowania analiz kodu. */
+/** To nazwa rodzaju rekordów sesji przechowujących podsumowania analiz kodu. */
 const ANALYSES = "analyses";
 const CHECKS = ["tests", "coverage", "critical", "regression", "vulnerabilities", "analysis"] as const;
 
 type CheckName = (typeof CHECKS)[number];
-/** Werdykt bramki jakości testów: zaliczona, niezaliczona albo niepełna. */
+/** To werdykt bramki jakości testów: zaliczona, niezaliczona albo niepełna. */
 type Verdict = "PASS" | "FAIL" | "INCOMPLETE";
 
 interface Thresholds {
@@ -65,7 +65,7 @@ interface GateRecord {
   dir: string;
   verdict: Verdict;
   exceedances: string[];
-  /** Kontrole niewykonane albo pominięte, z przyczyną. */
+  /** To kontrole niewykonane albo pominięte, z przyczyną. */
   incomplete: string[];
   summary: string[];
   thresholds: Thresholds;
@@ -331,7 +331,7 @@ async function show(input: Record<string, unknown>, context: ToolContext): Promi
 
 const WEAKEST_PROPERTY: JsonSchemaProperty = { type: "integer", minimum: 0, maximum: 100, description: "Liczba plików o najniższym pokryciu w wyniku. Domyślnie 5 (show: 10)." };
 
-/** Definicja narzędzia `TestGate` z poleceniami wydania werdyktu, prezentacji polityki oraz zapisanego werdyktu. */
+/** To definicja narzędzia `TestGate` z poleceniami wydania werdyktu, prezentacji polityki oraz zapisanego werdyktu. */
 const testGate = defineCommandTool({
   name: "TestGate",
   title: "Bramka jakości",

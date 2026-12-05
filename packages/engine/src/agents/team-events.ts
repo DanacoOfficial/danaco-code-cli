@@ -34,11 +34,11 @@ function taskCompleted(agent: string, taskId: string, at: number): TeamEvent {
   return { kind: "TaskCompleted", agent, taskId, at };
 }
 
-/** Słuchacz zdarzeń zespołu wywoływany z pojedynczym zdarzeniem. */
+/** To słuchacz zdarzeń zespołu wywoływany z pojedynczym zdarzeniem. */
 type TeamEventListener = (event: TeamEvent) => void;
 
 /**
- * Szyna zdarzeń zespołu utrzymująca słuchaczy według rodzaju zdarzenia oraz słuchaczy wszystkich
+ * To szyna zdarzeń zespołu utrzymująca słuchaczy według rodzaju zdarzenia oraz słuchaczy wszystkich
  * zdarzeń, prowadząca ograniczony dziennik ostatnich zdarzeń i rozsyłająca zdarzenia do słuchaczy.
  */
 class TeamEventBus {
@@ -95,8 +95,7 @@ class TeamEventBus {
   /**
    * Zwraca ostatnie zdarzenia z dziennika.
    *
-   * @param limit Opcjonalna liczba ostatnich zdarzeń; brak wartości zwraca cały dziennik, a wartość
-   *   niedodatnia zwraca listę pustą.
+   * @param limit Opcjonalna liczba ostatnich zdarzeń; brak wartości zwraca cały dziennik, a wartość niedodatnia zwraca listę pustą.
    * @returns Nowa tablica ostatnich zdarzeń.
    */
   recent(limit?: number): TeamEvent[] {
@@ -106,7 +105,7 @@ class TeamEventBus {
 }
 
 /**
- * Port warstwy hooków przyjmujący zdarzenie zakończenia zadania. Zdarzenie bezczynności
+ * To port warstwy hooków przyjmujący zdarzenie zakończenia zadania. Zdarzenie bezczynności
  * współpracownika nie ma odpowiednika w warstwie hooków, dlatego przekazywane jest wyłącznie
  * zdarzenie zakończenia zadania.
  */

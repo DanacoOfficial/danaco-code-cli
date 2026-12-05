@@ -11,13 +11,13 @@
 
 import type { ContentBlock, Message, StopReason, Usage } from "./types.ts";
 
-/** Zdarzenie rozpoczęcia wiadomości zawierające jej wstępną postać. */
+/** To zdarzenie rozpoczęcia wiadomości zawierające jej wstępną postać. */
 interface MessageStartEvent {
   type: "message_start";
   message: Omit<Message, "model_upstream">;
 }
 
-/** Delta wiadomości: powód zakończenia i zużycie. */
+/** To delta wiadomości: powód zakończenia i zużycie. */
 interface MessageDeltaEvent {
   type: "message_delta";
   delta: { stop_reason: StopReason; stop_sequence: string | null; stop_details?: unknown; container?: unknown };
@@ -26,12 +26,12 @@ interface MessageDeltaEvent {
   input_transformations?: unknown;
 }
 
-/** Zdarzenie zakończenia wiadomości. */
+/** To zdarzenie zakończenia wiadomości. */
 interface MessageStopEvent {
   type: "message_stop";
 }
 
-/** Zdarzenie rozpoczęcia bloku treści o danym indeksie. */
+/** To zdarzenie rozpoczęcia bloku treści o danym indeksie. */
 interface ContentBlockStartEvent {
   type: "content_block_start";
   index: number;
@@ -39,7 +39,7 @@ interface ContentBlockStartEvent {
 }
 
 /**
- * Przyrost treści bloku: tekstu, fragmentu danych JSON, rozumowania, podpisu, cytowania albo
+ * To przyrost treści bloku: tekstu, fragmentu danych JSON, rozumowania, podpisu, cytowania albo
  * zagęszczenia.
  */
 type ContentDelta =
@@ -50,31 +50,31 @@ type ContentDelta =
   | { type: "citations_delta"; citation: unknown }
   | { type: "compaction_delta"; content: unknown; encrypted_content?: unknown };
 
-/** Zdarzenie przyrostu treści bloku o danym indeksie. */
+/** To zdarzenie przyrostu treści bloku o danym indeksie. */
 interface ContentBlockDeltaEvent {
   type: "content_block_delta";
   index: number;
   delta: ContentDelta;
 }
 
-/** Zdarzenie zakończenia bloku treści o danym indeksie. */
+/** To zdarzenie zakończenia bloku treści o danym indeksie. */
 interface ContentBlockStopEvent {
   type: "content_block_stop";
   index: number;
 }
 
-/** Zdarzenie podtrzymania połączenia. */
+/** To zdarzenie podtrzymania połączenia. */
 interface PingEvent {
   type: "ping";
 }
 
-/** Zdarzenie błędu przesłane w strumieniu: typ i komunikat. */
+/** To zdarzenie błędu przesłane w strumieniu: typ i komunikat. */
 interface ErrorEvent {
   type: "error";
   error: { type: string; message: string };
 }
 
-/** Unia zdarzeń strumienia wiadomości. */
+/** To unia zdarzeń strumienia wiadomości. */
 type StreamEvent =
   | MessageStartEvent
   | MessageDeltaEvent
@@ -96,7 +96,7 @@ const MESSAGE_EVENT_TYPES: readonly string[] = [
 ];
 
 /**
- * Pozostałe nazwy zdarzeń przepuszczane jako JSON przez ogólny strumień (sesje, agenci, wątki).
+ * To pozostałe nazwy zdarzeń przepuszczane jako JSON przez ogólny strumień (sesje, agenci, wątki).
  */
 const SESSION_EVENT_TYPES: readonly string[] = [
   "message",
@@ -141,7 +141,7 @@ const SESSION_EVENT_TYPES: readonly string[] = [
   "system.message",
 ];
 
-/** Zbiór wszystkich nazw zdarzeń parsowanych jako JSON. */
+/** To zbiór wszystkich nazw zdarzeń parsowanych jako JSON. */
 const STREAM_EVENT_TYPES: ReadonlySet<string> = new Set([...MESSAGE_EVENT_TYPES, ...SESSION_EVENT_TYPES]);
 
 /** Zwraca prawdę dla zdarzenia wiadomości (sześć typów składających wiadomość). */

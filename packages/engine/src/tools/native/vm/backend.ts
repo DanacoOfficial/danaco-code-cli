@@ -17,15 +17,15 @@ import type { Pool } from "./names.ts";
 import type { VmRequest } from "./requests.ts";
 import type { VmSettings } from "./settings.ts";
 
-/** Formy wykonania maszyny wirtualnej: lokalna oraz chmurowa. */
+/** To formy wykonania maszyny wirtualnej: lokalna oraz chmurowa. */
 const FORMS = ["local", "cloud"] as const;
-/** Forma wykonania maszyny wirtualnej. */
+/** To forma wykonania maszyny wirtualnej. */
 type VmForm = (typeof FORMS)[number];
 
 /** Nazwa usługi kontekstu, pod którą rejestrowany jest zestaw backendów form. */
 const BACKENDS_SERVICE = "vm_backends";
 
-/** Opis dostępności formy dla wskazanej puli: forma, pula, gotowość, powody niedostępności oraz szczegóły. */
+/** To opis dostępności formy dla wskazanej puli: forma, pula, gotowość, powody niedostępności oraz szczegóły. */
 interface FormCapability {
   form: VmForm;
   environment: Pool;
@@ -34,7 +34,7 @@ interface FormCapability {
   details: Record<string, string>;
 }
 
-/** `stdout`: dokument JSON pola `wynik` ramki `koniec` albo wyjście polecenia; `stderr`: ostrzeżenia i błędy. */
+/** To `stdout`: dokument JSON pola `wynik` ramki `koniec` albo wyjście polecenia; `stderr`: ostrzeżenia i błędy. */
 interface VmResult {
   code: number;
   stdout: string;
@@ -43,7 +43,7 @@ interface VmResult {
   durationMs: number;
 }
 
-/** Wywołanie backendu: żądanie, kontekst narzędzia, ustawienia, kanał postępu oraz opcjonalny kanał wyjścia wierszowego. */
+/** To wywołanie backendu: żądanie, kontekst narzędzia, ustawienia, kanał postępu oraz opcjonalny kanał wyjścia wierszowego. */
 interface BackendCall {
   request: VmRequest;
   context: ToolContext;
@@ -59,7 +59,7 @@ interface VmBackend {
   execute(call: BackendCall): Promise<VmResult>;
 }
 
-/** Zestaw backendów indeksowany formą wykonania. */
+/** To zestaw backendów indeksowany formą wykonania. */
 type VmBackends = Readonly<Record<VmForm, VmBackend>>;
 
 /**

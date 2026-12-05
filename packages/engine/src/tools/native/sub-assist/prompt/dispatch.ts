@@ -29,7 +29,7 @@ interface PromptQueuePort {
 }
 
 const DISPATCH_COMMAND = "dispatch";
-/** Wartość pola `data.kind` zdarzenia niosącego wiadomość Operatora. */
+/** To wartość pola `data.kind` zdarzenia niosącego wiadomość Operatora. */
 const OPERATOR_MESSAGE = "operator_message";
 
 async function toQueue(runtime: Runtime, content: string, position: number | undefined): Promise<QueuedPrompt> {
@@ -43,7 +43,7 @@ async function toQueue(runtime: Runtime, content: string, position: number | und
   }
 }
 
-/** Zdarzenie kanału doręczeń z zatwierdzonym promptem jako wiadomością Operatora. */
+/** To zdarzenie kanału doręczeń z zatwierdzonym promptem jako wiadomością Operatora. */
 function messageEvent(runtime: Runtime, proposalId: string, version: Version, path: string): ResultEvent {
   return {
     type: "result",

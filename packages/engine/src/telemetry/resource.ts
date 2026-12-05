@@ -14,7 +14,7 @@ import { defaultRandomBytes, toHex } from "./trace.ts";
 import type { RandomBytes } from "./trace.ts";
 
 /**
- * Zasób telemetrii. Pole `attributes` zawiera niemodyfikowalną mapę atrybutów opisujących usługę
+ * To zasób telemetrii. Pole `attributes` zawiera niemodyfikowalną mapę atrybutów opisujących usługę
  * oraz środowisko wykonawcze w konwencji OpenTelemetry.
  */
 interface Resource {
@@ -22,7 +22,7 @@ interface Resource {
 }
 
 /**
- * Zależności procedury budującej zasób.
+ * To zależności procedury budującej zasób.
  *
  * Pole `instanceId` pozwala narzucić jawny identyfikator instancji; jego pominięcie powoduje
  * wygenerowanie identyfikatora ze źródła losowości. Pole `random` pozwala wstrzyknąć własne źródło
@@ -33,25 +33,25 @@ interface ResourceDeps {
   readonly random?: RandomBytes;
 }
 
-/** Klucz atrybutu nazwy usługi w konwencji OpenTelemetry. */
+/** To klucz atrybutu nazwy usługi w konwencji OpenTelemetry. */
 const SERVICE_NAME = "service.name";
 
-/** Klucz atrybutu wersji usługi w konwencji OpenTelemetry. */
+/** To klucz atrybutu wersji usługi w konwencji OpenTelemetry. */
 const SERVICE_VERSION = "service.version";
 
-/** Klucz atrybutu identyfikatora instancji usługi w konwencji OpenTelemetry. */
+/** To klucz atrybutu identyfikatora instancji usługi w konwencji OpenTelemetry. */
 const SERVICE_INSTANCE_ID = "service.instance.id";
 
-/** Klucz atrybutu nazwy zestawu narzędzi telemetrii w konwencji OpenTelemetry. */
+/** To klucz atrybutu nazwy zestawu narzędzi telemetrii w konwencji OpenTelemetry. */
 const SDK_NAME = "telemetry.sdk.name";
 
-/** Klucz atrybutu języka implementacji zestawu narzędzi telemetrii w konwencji OpenTelemetry. */
+/** To klucz atrybutu języka implementacji zestawu narzędzi telemetrii w konwencji OpenTelemetry. */
 const SDK_LANGUAGE = "telemetry.sdk.language";
 
-/** Nazwa własna zestawu narzędzi telemetrii zapisywana w zasobie. */
+/** To nazwa własna zestawu narzędzi telemetrii zapisywana w zasobie. */
 const SDK_VALUE = "danaco-code-telemetry";
 
-/** Liczba bajtów losowych wykorzystywanych do wygenerowania identyfikatora instancji. */
+/** To liczba bajtów losowych wykorzystywanych do wygenerowania identyfikatora instancji. */
 const INSTANCE_ID_BYTES = 16;
 
 /**

@@ -21,12 +21,12 @@ const ACTIVITY_STATUSES = ["ok", "error", "denied", "rejected", "running", "stop
 /** Stan zdarzenia aktywności odtworzony z dziennika; stany zgodności nie występują w tym typie. */
 type ActivityStatus = "ok" | "error" | "denied" | "rejected" | "running" | "stopped" | "lost";
 
-/** Dopuszczalne zakresy danych: sesja bieżąca, bieżący dzień albo wszystkie sesje. */
+/** To dopuszczalne zakresy danych: sesja bieżąca, bieżący dzień albo wszystkie sesje. */
 const SCOPES = ["session", "today", "all"] as const;
-/** Pojedynczy zakres danych z listy SCOPES. */
+/** To pojedynczy zakres danych z listy SCOPES. */
 type Scope = (typeof SCOPES)[number];
 
-/** Zdarzenie aktywności odtworzone z dziennika audytu rdzenia. */
+/** To zdarzenie aktywności odtworzone z dziennika audytu rdzenia. */
 interface ActivityEvent {
   ts: string;
   seq: number;
@@ -43,7 +43,7 @@ interface ActivityEvent {
   exit?: number | null;
 }
 
-/** Liczniki zdarzeń aktywności według stanu oraz liczba wyników uciętych i kodów wyjścia różnych od zera. */
+/** To liczniki zdarzeń aktywności według stanu oraz liczba wyników uciętych i kodów wyjścia różnych od zera. */
 interface ActivityCounters {
   events: number;
   ok: number;
@@ -124,7 +124,7 @@ function readActivity(nativeDir: string): ActivityEvent[] {
   return [...events, ...accepted.values()];
 }
 
-/** Katalogi `native` sesji objętych zakresem: bieżąca albo wszystkie sesje katalogu nadrzędnego. */
+/** To katalogi `native` sesji objętych zakresem: bieżąca albo wszystkie sesje katalogu nadrzędnego. */
 function scopeDirectories(scope: Scope, sessionDir: string, settings: SessionSettings): string[] {
   const own = join(sessionDir, NATIVE_AREA);
   if (scope === "session") return [own];
@@ -147,13 +147,13 @@ function scopeStart(scope: Scope, sinceMs: number | null, nowMs: number): number
   return scope === "today" ? Math.max(sinceMs ?? 0, midnight) : (sinceMs ?? 0);
 }
 
-/** Porządek zdarzeń według znacznika ISO 8601 (porównanie znakowe bez reguł językowych), potem numeru wiersza. */
+/** To porządek zdarzeń według znacznika ISO 8601 (porównanie znakowe bez reguł językowych), potem numeru wiersza. */
 function compareEvents(left: ActivityEvent, right: ActivityEvent): number {
   if (left.ts !== right.ts) return left.ts < right.ts ? -1 : 1;
   return left.seq - right.seq;
 }
 
-/** Zdarzenia wszystkich katalogów zakresu od podanej granicy, od najstarszego. */
+/** To zdarzenia wszystkich katalogów zakresu od podanej granicy, od najstarszego. */
 function collectActivity(directories: readonly string[], startMs: number): ActivityEvent[] {
   const floor = startMs <= 0 ? "" : isoStamp(startMs);
   return directories
@@ -162,7 +162,7 @@ function collectActivity(directories: readonly string[], startMs: number): Activ
     .sort(compareEvents);
 }
 
-/** Pomiary wywołań wszystkich katalogów zakresu od podanej granicy. */
+/** To pomiary wywołań wszystkich katalogów zakresu od podanej granicy. */
 function collectMetrics(directories: readonly string[], startMs: number): CallMetric[] {
   return directories.flatMap((directory) => {
     try {
@@ -173,7 +173,7 @@ function collectMetrics(directories: readonly string[], startMs: number): CallMe
   });
 }
 
-/** Zadanie rejestru rdzenia w zakresie potrzebnym do wskazania kodu wyjścia. */
+/** To zadanie rejestru rdzenia w zakresie potrzebnym do wskazania kodu wyjścia. */
 interface ExitSource {
   exitCode?: number | null;
 }
@@ -220,7 +220,7 @@ function countActivity(events: readonly ActivityEvent[]): ActivityCounters {
   return counters;
 }
 
-/** Jeden wiersz zdarzenia: godzina, narzędzie z poleceniem, stan, czas, znaki, zadanie i szczegół. */
+/** To jeden wiersz zdarzenia: godzina, narzędzie z poleceniem, stan, czas, znaki, zadanie i szczegół. */
 function activityLine(event: ActivityEvent): string {
   const parts = [clockTime(event.ts), event.tool + (event.command === null ? "" : "." + event.command), event.status];
   if (event.status !== "running" && event.status !== "rejected" && event.status !== "denied") parts.push(shortDuration(event.ms), event.chars + "zn" + (event.omitted > 0 ? "(-" + event.omitted + ")" : ""));
@@ -230,7 +230,7 @@ function activityLine(event: ActivityEvent): string {
   return parts.join(" ");
 }
 
-/** Kursor starszych zdarzeń: znacznik czasu i numer wiersza najstarszego zdarzenia strony. */
+/** To kursor starszych zdarzeń: znacznik czasu i numer wiersza najstarszego zdarzenia strony. */
 function cursorOf(event: ActivityEvent): string {
   return event.ts + "#" + event.seq;
 }

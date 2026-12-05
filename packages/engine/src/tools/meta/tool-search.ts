@@ -28,11 +28,11 @@ import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 
 /**
- * Nazwa narzędzia wyszukiwania narzędzi odroczonych.
+ * To nazwa narzędzia wyszukiwania narzędzi odroczonych.
  */
 const TOOL_SEARCH = "ToolSearch";
 
-/** Narzędzie odroczone w katalogu: nazwa, opis i schemat wejścia do złożenia definicji. */
+/** To narzędzie odroczone w katalogu: nazwa, opis i schemat wejścia do złożenia definicji. */
 interface DeferredTool {
   readonly name: string;
   readonly description: string;
@@ -46,18 +46,18 @@ interface FailedServer {
   readonly error?: string;
 }
 
-/** Port katalogu: narzędzia odroczone i stan serwerów MCP. Domyślnie katalog pusty. */
+/** To port katalogu: narzędzia odroczone i stan serwerów MCP. Domyślnie katalog jest pusty. */
 interface ToolSearchDeps {
   catalog?: () => readonly DeferredTool[];
   pendingServers?: () => readonly string[];
   failedServers?: () => readonly FailedServer[];
 }
 
-/** Największa dopuszczalna wartość max_results. */
+/** To największa dopuszczalna wartość max_results. */
 const MAX_RESULTS_CAP = 50;
 
 /**
- * Opis narzędzia ToolSearch przekazywany modelowi.
+ * To opis narzędzia ToolSearch przekazywany modelowi.
  */
 const TOOL_SEARCH_DESCRIPTION = `Wyszukuje narzędzia odroczone (deferred) i zwraca ich definicje w bloku <functions>, gotowe do wywołania.
 
@@ -72,7 +72,7 @@ NIE należy używać do narzędzi już dostępnych; ich schematy są znane bez w
 Przykład: query „select:Fetch,SearchWeb”, max_results 5.`;
 
 /**
- * Schemat wejścia narzędzia ToolSearch: zapytanie oraz największa liczba zwracanych definicji.
+ * To schemat wejścia narzędzia ToolSearch: zapytanie oraz największa liczba zwracanych definicji.
  */
 const TOOL_SEARCH_SCHEMA: JsonSchemaObject = {
   type: "object",
@@ -84,7 +84,7 @@ const TOOL_SEARCH_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Wybór po dokładnych nazwach z „select:…”, z zachowaniem kolejności zapytania. */
+/** To wybór po dokładnych nazwach z „select:…”, z zachowaniem kolejności zapytania. */
 function selectByName(query: string, catalog: readonly DeferredTool[]): DeferredTool[] {
   const names = query.slice("select:".length).split(",").map((name) => name.trim()).filter((name) => name !== "");
   const byName = new Map(catalog.map((tool) => [tool.name, tool]));
@@ -165,7 +165,7 @@ function createToolSearchTool(deps: ToolSearchDeps = {}): ToolDefinition {
 }
 
 /**
- * Domyślny zestaw narzędzi pomocniczych.
+ * To domyślny zestaw narzędzi pomocniczych.
  */
 const META_TOOLS: readonly ToolDefinition[] = [createToolSearchTool()];
 

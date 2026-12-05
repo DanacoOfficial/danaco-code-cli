@@ -33,7 +33,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Dane wejściowe budowy magazynu reguł. Pole `rules` zawiera wynik ładowania ustawień, pole
+ * To dane wejściowe budowy magazynu reguł. Pole `rules` zawiera wynik ładowania ustawień, pole
  * `managedRulesOnly` znacznik ograniczenia do reguł zarządzanych, pole `locations` położenia plików
  * warstw, pole `fs` port systemu plików, pole `codec` kodek reguł, a pole `roots` korzenie źródeł dla
  * nowych reguł.
@@ -56,7 +56,7 @@ type ChangeKind = "add" | "replace" | "remove";
 /** Zmiana bloku permissions; wynik true oznacza, że plik trzeba zapisać. */
 type BlockEdit = (block: JsonObject, path: string) => Outcome<boolean>;
 
-/** Reguła po kontroli: wartość z rozbioru, zapis tekstowy i tożsamość do porównań. */
+/** To reguła po kontroli: wartość z rozbioru, zapis tekstowy i tożsamość do porównań. */
 interface RuleEntry {
   value: RuleValue;
   text: string;
@@ -318,8 +318,7 @@ function saveDirectories(
  * Tworzy magazyn reguł uprawnień. Pamięć wewnętrzna zmienia się dopiero po udanym zapisie pliku
  * warstwy docelowej, dzięki czemu nieudany zapis nie wprowadza zmiany.
  *
- * @param input Dane wejściowe obejmujące reguły, położenia plików, port systemu plików, kodek oraz
- *   korzenie źródeł.
+ * @param input Dane wejściowe obejmujące reguły, położenia plików, port systemu plików, kodek oraz korzenie źródeł.
  * @returns Magazyn reguł udostępniający odczyt, zmianę oraz utrwalanie ustawień.
  */
 function createRuleStore(input: RuleStoreInput): RuleStore & SettingsPersistence {

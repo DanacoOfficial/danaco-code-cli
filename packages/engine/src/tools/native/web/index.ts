@@ -24,7 +24,7 @@ function webTools(deps: WebDeps = {}): ToolDefinition[] {
   return [fetchTool(deps), searchTool(deps)];
 }
 
-/** Niezmienna tablica definicji narzędzi sieciowych zbudowanych z zależności domyślnych. */
+/** To niezmienna tablica definicji narzędzi sieciowych zbudowanych z zależności domyślnych. */
 const tools: readonly ToolDefinition[] = webTools();
 
 export { tools, webTools };

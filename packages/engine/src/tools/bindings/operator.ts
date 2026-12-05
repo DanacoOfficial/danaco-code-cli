@@ -25,7 +25,7 @@
 import { operatorSessions } from "../../operator/session.ts";
 import type { NativeBinding } from "./index.ts";
 
-/** Interfejsy okien, załączników, głosu oraz — po podłączeniu pętli i modelu — strumień, sterowanie i klient modelu asystentów. */
+/** To interfejsy okien, załączników, głosu oraz — po podłączeniu pętli i modelu — strumień, sterowanie i klient modelu asystentów. */
 const operatorBinding: NativeBinding = {
   name: "operator",
   services: (context) => operatorSessions.for(context.session.dir).services(),

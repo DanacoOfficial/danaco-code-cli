@@ -19,14 +19,14 @@ import type { BlockInput } from "./block.ts";
 import type { CacheKeys } from "./keys.ts";
 import type { Placement, PlacementInput, TranscriptEntry } from "./placement.ts";
 
-/** Grupa konfiguracji z wyborem planisty znaczników. */
+/** To grupa konfiguracji z wyborem planisty znaczników. */
 const CACHE_PLANNER = defineGroup("CACHE", { PLANNER: { kind: "string", fallback: "prototype" } });
 
-/** Nazwa planisty znaczników: bazowy w trybie prototype albo oparty na koordynatorze planowania. */
+/** To nazwa planisty znaczników: bazowy w trybie prototype albo oparty na koordynatorze planowania. */
 type PlannerName = "prototype" | "allocator";
 
 /**
- * Selektor znaczników wiadomości. Pole `name` zawiera nazwę planisty, a metoda `select` wyznacza
+ * To selektor znaczników wiadomości. Pole `name` zawiera nazwę planisty, a metoda `select` wyznacza
  * rozmieszczenie znaczników dla danych wejściowych.
  */
 interface MarkerSelector {
@@ -50,8 +50,7 @@ function plannerName(env: EnvSource): PlannerName {
  * oraz ulotne wpisy użytkownika są wykluczone.
  *
  * @param entry Wpis transkryptu.
- * @param whitespaceUnstampable Wartość prawda, gdy wpis złożony wyłącznie z białych znaków nie
- *   podlega oznaczeniu.
+ * @param whitespaceUnstampable Wartość prawda, gdy wpis złożony wyłącznie z białych znaków nie podlega oznaczeniu.
  * @returns Wartość prawda, gdy wpis może zostać oznaczony znacznikiem.
  */
 function markable(entry: TranscriptEntry, whitespaceUnstampable: boolean): boolean {

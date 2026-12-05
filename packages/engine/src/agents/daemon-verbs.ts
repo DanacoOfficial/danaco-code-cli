@@ -14,36 +14,36 @@ import type { Result } from "@danaco-code-cli/shared/index.ts";
 import { RESERVED_AGENT_NAMES } from "./shared-types.ts";
 import type { DaemonVerb, VerbRequest, VerbResult } from "./shared-types.ts";
 
-/** Rozpoznawane czasowniki nadzorcy. */
+/** To rozpoznawane czasowniki nadzorcy. */
 const DAEMON_VERBS: readonly DaemonVerb[] = ["logs", "attach", "stop", "kill", "respawn", "rm"];
 
-/** Sygnał dopuszczalny dla czasowników zatrzymania oraz zakończenia. */
+/** To sygnał dopuszczalny dla czasowników zatrzymania oraz zakończenia. */
 type VerbSignal = "TERM" | "INT" | "HUP" | "KILL";
 
-/** Dopuszczalne sygnały zatrzymania oraz zakończenia. */
+/** To dopuszczalne sygnały zatrzymania oraz zakończenia. */
 const STOP_SIGNALS: readonly VerbSignal[] = ["TERM", "INT", "HUP", "KILL"];
 
-/** Limity żądania czasownika: maksymalna liczba celów oraz domyślny i maksymalny ogon logów. */
+/** To limity żądania czasownika: maksymalna liczba celów oraz domyślny i maksymalny ogon logów. */
 interface VerbLimits {
   maxTargets: number;
   defaultTailLines: number;
   maxTailLines: number;
 }
 
-/** Domyślne limity żądania czasownika. */
+/** To domyślne limity żądania czasownika. */
 const DEFAULT_VERB_LIMITS: VerbLimits = {
   maxTargets: 50,
   defaultTailLines: 40,
   maxTailLines: 2000,
 };
 
-/** Błąd żądania czasownika: kod oraz treść komunikatu. */
+/** To błąd żądania czasownika: kod oraz treść komunikatu. */
 interface VerbError {
   code: string;
   message: string;
 }
 
-/** Cel czasownika: token wejściowy, nazwa, opcjonalny numer i identyfikator oraz znaczniki stanu pracy i zakończenia. */
+/** To cel czasownika: token wejściowy, nazwa, opcjonalny numer i identyfikator oraz znaczniki stanu pracy i zakończenia. */
 interface VerbTarget {
   token: string;
   name: string;
@@ -53,7 +53,7 @@ interface VerbTarget {
   final: boolean;
 }
 
-/** Port zaplecza czasowników udostępniający rozwiązanie celu oraz operacje logs, attach, stop, kill, respawn i rm. */
+/** To port zaplecza czasowników udostępniający rozwiązanie celu oraz operacje logs, attach, stop, kill, respawn i rm. */
 interface VerbBackend {
   resolve(token: string): VerbTarget | undefined;
   logs(target: VerbTarget, tailLines: number): Promise<string[]>;
@@ -64,7 +64,7 @@ interface VerbBackend {
   rm(target: VerbTarget): Promise<void>;
 }
 
-/** Wynik wykonania czasownika na jednym celu: cel, znacznik powodzenia, szczegół oraz opcjonalne wiersze. */
+/** To wynik wykonania czasownika na jednym celu: cel, znacznik powodzenia, szczegół oraz opcjonalne wiersze. */
 interface VerbExecution {
   target: string;
   ok: boolean;
@@ -72,7 +72,7 @@ interface VerbExecution {
   lines?: string[];
 }
 
-/** Zbiorczy wynik wsadowego wykonania czasownika: czasownik, wyniki, przebiegi oraz liczby powodzeń i niepowodzeń. */
+/** To zbiorczy wynik wsadowego wykonania czasownika: czasownik, wyniki, przebiegi oraz liczby powodzeń i niepowodzeń. */
 interface VerbBatchResult {
   verb: DaemonVerb;
   results: VerbResult[];

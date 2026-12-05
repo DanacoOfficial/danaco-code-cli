@@ -19,7 +19,7 @@ import type { ModeConstraints } from "./modes.ts";
 import type { PermissionRequest, PermissionSuggestion, SuggestionFacts } from "./types.ts";
 
 /**
- * Ustawienia tworzenia propozycji uprawnień. Pola określają liczbę słów przedrostka reguły polecenia,
+ * To ustawienia tworzenia propozycji uprawnień. Pola określają liczbę słów przedrostka reguły polecenia,
  * zbiór poleceń wymagających dokładnego dopasowania, zbiór narzędzi edycji, ograniczenie do reguł
  * zarządzanych oraz ograniczenia trybów.
  */
@@ -31,7 +31,7 @@ interface SuggestionSettings {
   modes: ModeConstraints;
 }
 
-/** Nazwa narzędzia bez wzorca i bez znaków składni reguł. */
+/** To nazwa narzędzia bez wzorca i bez znaków składni reguł. */
 const PLAIN_TOOL = /^[A-Za-z0-9_.-]+$/;
 
 const PLAIN_COMMAND = /^[A-Za-z0-9_.+/-]+$/;

@@ -24,7 +24,7 @@ function turnIds(kernel: SessionKernel): string[] {
   return historyOf(kernel).turns.map((turn) => turn.turnId);
 }
 
-/** Sesja z zakończonymi turami o podanych identyfikatorach, każda z jednym żądaniem. */
+/** To sesja z zakończonymi turami o podanych identyfikatorach, każda z jednym żądaniem. */
 function sessionWith(ids: readonly string[]): { kernel: SessionKernel; ledger: SessionLedger } {
   const kernel = newSessionKernel("session-test", new AppendOnlyJournal(), {}, "/work");
   const ledger = new SessionLedger(kernel);

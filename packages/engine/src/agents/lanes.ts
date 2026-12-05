@@ -13,7 +13,7 @@ import { newId } from "@danaco-code-cli/shared/index.ts";
 import type { AgentId, LaunchMode } from "./types.ts";
 
 /**
- * Opis pojedynczego toru uruchomienia agenta: jego identyfikator, tryb uruchomienia,
+ * To opis pojedynczego toru uruchomienia agenta: jego identyfikator, tryb uruchomienia,
  * identyfikator agenta oraz opcjonalny identyfikator sesji nadrzędnej.
  */
 interface Lane {
@@ -24,7 +24,7 @@ interface Lane {
 }
 
 /**
- * Rejestr torów uruchomienia agentów utrzymywany w pamięci, udostępniający operacje otwarcia,
+ * To rejestr torów uruchomienia agentów utrzymywany w pamięci, udostępniający operacje otwarcia,
  * zamknięcia oraz wyszukiwania torów.
  */
 class LaneManager {

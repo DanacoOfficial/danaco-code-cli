@@ -23,7 +23,7 @@ interface AgentsCost {
   remainingUsd: number | null;
 }
 
-/** Wynik uruchomienia agenta: przydzielony numer, nota przygotowania i obietnica końca pierwszej tury. */
+/** To wynik uruchomienia agenta: przydzielony numer, nota przygotowania i obietnica końca pierwszej tury. */
 interface StartedAgent {
   number: number;
   note: string;
@@ -53,7 +53,7 @@ interface AgentsService {
 }
 
 /**
- * Implementacja usługi `agents`. Każda metoda tworzy zależności wywołania na podstawie
+ * To implementacja usługi `agents`. Każda metoda tworzy zależności wywołania na podstawie
  * przekazanego kontekstu i działa w zadaniu wywołującego, dzięki czemu operacje odczytu nie
  * wpływają na stan innych sesji procesu.
  */

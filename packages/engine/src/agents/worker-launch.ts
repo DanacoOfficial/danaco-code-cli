@@ -40,7 +40,7 @@ function stripPlacementFlags(args: readonly string[]): string[] {
   return kept;
 }
 
-/** Plan wznowienia procesu roboczego: numer próby, obecność wiadomości, identyfikator sesji, ścieżka transkryptu, flagi oraz identyfikator procesu trzymającego blokadę. */
+/** To plan wznowienia procesu roboczego: numer próby, obecność wiadomości, identyfikator sesji, ścieżka transkryptu, flagi oraz identyfikator procesu trzymającego blokadę. */
 interface ResumePlan {
   attempt: number;
   hasMessages: boolean;
@@ -51,7 +51,7 @@ interface ResumePlan {
   holderPid?: number;
 }
 
-/** Konflikt wznowienia: kod błędu, komunikat oraz identyfikator procesu trzymającego blokadę sesji. */
+/** To konflikt wznowienia: kod błędu, komunikat oraz identyfikator procesu trzymającego blokadę sesji. */
 interface ResumeConflict {
   errorCode: typeof RESUME_SESSION_LIVE_ELSEWHERE;
   error: string;
@@ -170,7 +170,7 @@ function restartingSoonNotice(backoffMs: number): string {
   return "restarting this session in " + seconds + " seconds — anything typed before then is lost";
 }
 
-/** Komunikat informujący o natychmiastowym ponownym uruchomieniu sesji. */
+/** To komunikat informujący o natychmiastowym ponownym uruchomieniu sesji. */
 const RESTARTING_NOW_NOTICE = "restarting this session now";
 
 /** Komunikat informujący, że bezczynna sesja nie została uruchomiona ponownie. */
@@ -184,15 +184,15 @@ const NOT_RESTARTED_STOPPED =
 const NOT_RESTARTED_NO_TRANSCRIPT =
   "not restarted — this session has no saved conversation to resume";
 
-/** Szczegół stanu opisujący zatrzymanie sesji sygnałem zewnętrznym. */
+/** To szczegół stanu opisujący zatrzymanie sesji sygnałem zewnętrznym. */
 const EXTERNAL_STOP_DETAIL = "stopped by an external signal";
 
-/** Szczegół stanu opisujący wstrzymanie ponownego uruchomienia z powodu ryzyka zmiany profilu logowania. */
+/** To szczegół stanu opisujący wstrzymanie ponownego uruchomienia z powodu ryzyka zmiany profilu logowania. */
 const HELD_ON_SIGN_IN_DETAIL =
   "crashed and not restarted, because a restart could change its profile. To continue it, run " +
   "danaco-code --resume as you started it: same launcher, or same profile";
 
-/** Szczegół stanu opisujący niedostępność pseudoterminala środowiska uruchomieniowego. */
+/** To szczegół stanu opisujący niedostępność pseudoterminala środowiska uruchomieniowego. */
 const TERMINAL_UNAVAILABLE_DETAIL = "Bun.Terminal unavailable (running under Node?)";
 
 /**
@@ -229,7 +229,7 @@ function dimNotice(text: string): string {
   return "\r\n\u001b[2m[" + text + "]\u001b[0m\r\n";
 }
 
-/** Opis niepowodzenia uruchomienia procesu: kod, komunikat, wrapper, tryb polecenia oraz znaczniki otoczenia. */
+/** To opis niepowodzenia uruchomienia procesu: kod, komunikat, wrapper, tryb polecenia oraz znaczniki otoczenia. */
 interface SpawnFailure {
   code: string | undefined;
   message: string;
@@ -240,7 +240,7 @@ interface SpawnFailure {
   binaryGone: boolean;
 }
 
-/** Reakcja na niepowodzenie uruchomienia: utrata katalogu, awaria ze szczegółem albo ponowne uruchomienie. */
+/** To reakcja na niepowodzenie uruchomienia: utrata katalogu, awaria ze szczegółem albo ponowne uruchomienie. */
 type SpawnFailureAction =
   | { kind: "cwd-gone" }
   | { kind: "crashed"; detail: string }
@@ -303,10 +303,10 @@ function outcomeFromDisk(job: Pick<JobState, "state">): "done" | "failed" | "kil
   return outcome === "failure" ? "failed" : "killed";
 }
 
-/** Potrzeba ponownego uruchomienia rozliczonej sesji: dołączony odbiorca, harmonogram sesji albo przypięcie. */
+/** To potrzeba ponownego uruchomienia rozliczonej sesji: dołączony odbiorca, harmonogram sesji albo przypięcie. */
 type RestartNeed = "attached" | "session_cron" | "pinned";
 
-/** Fakty bramy ponownego uruchomienia obejmujące stan zadania, przyczynę ostatniego wyjścia oraz znaczniki otoczenia. */
+/** To fakty bramy ponownego uruchomienia obejmujące stan zadania, przyczynę ostatniego wyjścia oraz znaczniki otoczenia. */
 interface RespawnGateFacts {
   probeOnly: boolean;
   revivalGuard: boolean;
@@ -324,14 +324,14 @@ interface RespawnGateFacts {
   crashFollowUp: string | undefined;
 }
 
-/** Limity ponownego uruchomienia: limit restartów po rozliczeniu, okres sondy oraz okres zwłoki. */
+/** To limity ponownego uruchomienia: limit restartów po rozliczeniu, okres sondy oraz okres zwłoki. */
 interface RespawnLimits {
   settledRestartLimit: number;
   probeMs: number;
   backoffMs: number;
 }
 
-/** Krok bramy ponownego uruchomienia: brak czynności, komunikat, rozliczenie na podstawie dysku, rozliczenie albo uruchomienie. */
+/** To krok bramy ponownego uruchomienia: brak czynności, komunikat, rozliczenie na podstawie dysku, rozliczenie albo uruchomienie. */
 type RespawnStep =
   | { kind: "none" }
   | { kind: "notice"; notice: string; probeAgainMs?: number }

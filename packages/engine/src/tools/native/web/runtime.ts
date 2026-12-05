@@ -20,10 +20,10 @@ import type { WebResponse } from "./http.ts";
 import type { RenderLimits } from "./render.ts";
 import { WebError } from "./url.ts";
 
-/** Obszar programu w katalogu sesji. */
+/** To obszar programu w katalogu sesji. */
 const AREA = "web";
 
-/** Parametry adresów służące wyłącznie śledzeniu; usuwane z adresów wyników. */
+/** To parametry adresów służące wyłącznie śledzeniu; usuwane z adresów wyników. */
 const TRACKING = /^(utm_[a-z_]+|fbclid|gclid|dclid|msclkid|yclid|igshid|mc_cid|mc_eid|_hsenc|_hsmi|srsltid|ref_src|ref_url)$/i;
 
 /**
@@ -47,12 +47,12 @@ function renderLimits(settings: WebSettings): RenderLimits {
   };
 }
 
-/** Katalog pamięci podręcznej pobrań: zawsze w obszarze programu w katalogu sesji. */
+/** To katalog pamięci podręcznej pobrań: zawsze w obszarze programu w katalogu sesji. */
 function cacheDirectory(context: ToolContext): string {
   return join(context.session.area(AREA), "cache");
 }
 
-/** Limit znaków wyniku tego wywołania: `max_chars` w granicach Operatora albo limit domyślny. */
+/** To limit znaków wyniku tego wywołania: `max_chars` w granicach Operatora albo limit domyślny. */
 function resultLimit(args: Record<string, unknown>, context: ToolContext): number {
   const own = args["max_chars"];
   if (typeof own !== "number" || !Number.isFinite(own) || own < 0) return context.settings.resultLimit;
@@ -83,7 +83,7 @@ function withScheme(address: string): string {
   return /^[a-z][a-z0-9+.-]*:/i.test(text) || text === "" ? text : "https://" + text;
 }
 
-/** Adres bez parametrów śledzących i bez fragmentu. */
+/** To adres bez parametrów śledzących i bez fragmentu. */
 function cleanAddress(address: string): string {
   try {
     const url = new URL(address);
@@ -110,7 +110,7 @@ function asToolError(failure: unknown): unknown {
   return failure instanceof WebError ? toToolError(failure) : failure;
 }
 
-/** Błąd narzędzia dla odpowiedzi HTTP >= 400; `undefined` dla pozostałych. */
+/** To błąd narzędzia dla odpowiedzi HTTP >= 400; `undefined` dla pozostałych. */
 function httpError(resp: WebResponse): ToolError | undefined {
   const status = resp.status;
   if (status < 400) return undefined;
@@ -130,7 +130,7 @@ async function requireNetwork(context: ToolContext, tool: string, input: Record<
   throw new ToolError("permission", "Brak zgody dla " + tool + ": " + reason + ".", "Zgodę na dostęp do sieci wydaje Operator.");
 }
 
-/** Parametry wspólne zgodne z MCP: szczegółowość, postać wyniku i wybór pól. */
+/** To parametry wspólne zgodne z MCP: szczegółowość, postać wyniku i wybór pól. */
 const SHARED_PROPERTIES: Readonly<Record<string, JsonSchemaProperty>> = {
   verbosity: { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość wyniku: quiet (sama treść, bez wiersza etag), normal albo verbose (z wierszem danych odpowiedzi). Domyślnie normal." },
   format: { type: "string", enum: ["text", "json"], description: "Postać wyniku: text albo json (dane strukturalne z polem text). Domyślnie text." },
@@ -176,7 +176,7 @@ function shaped(shape: Shape, text: string, data: Record<string, unknown>, extra
   return { text: JSON.stringify(picked), data: carried, ...extra };
 }
 
-/** Dane podglądu Operatora (odpowiednik zdarzenia podglądu MCP): stan, cel i jednowierszowe streszczenie. */
+/** To dane podglądu Operatora (odpowiednik zdarzenia podglądu MCP): stan, cel i jednowierszowe streszczenie. */
 function webView(tool: string, target: string, summary: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return { kind: AREA, tool, state: "ok", target, summary, ...extra };
 }

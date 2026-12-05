@@ -37,7 +37,7 @@ function quotePosix(value: string): string {
 }
 
 /**
- * Opcje budowy transportu SSH.
+ * To opcje budowy transportu SSH.
  *
  * Pole `target` zawiera deskryptor celu SSH. Pole `host` wskazuje transport uruchamiający klienta SSH;
  * pominięcie powoduje użycie transportu hosta lokalnego. Pole `sshProgram` zawiera nazwę programu
@@ -59,7 +59,7 @@ interface RunOptions {
 }
 
 /**
- * Transport wykonania pracy na hoście osiąganym przez protokół SSH. Każde uruchomienie procesu oraz
+ * To transport wykonania pracy na hoście osiąganym przez protokół SSH. Każde uruchomienie procesu oraz
  * operacja plikowa jest realizowane poleceniem powłoki zdalnej przekazanym przez klienta SSH.
  */
 class SshTransport implements ExecutionTransport {
@@ -73,8 +73,7 @@ class SshTransport implements ExecutionTransport {
   /**
    * Tworzy transport SSH dla zadanego celu.
    *
-   * @param options Opcje budowy transportu obejmujące deskryptor celu, transport klienta oraz nazwę
-   *   programu klienta SSH.
+   * @param options Opcje budowy transportu obejmujące deskryptor celu, transport klienta oraz nazwę programu klienta SSH.
    */
   constructor(options: SshTransportOptions) {
     this.descriptor = options.target;
@@ -149,8 +148,7 @@ class SshTransport implements ExecutionTransport {
   /**
    * Uruchamia proces na hoście zdalnym jako polecenie powłoki zdalnej przekazane przez klienta SSH.
    *
-   * @param request Żądanie uruchomienia procesu; katalog roboczy i zmienne środowiskowe odnoszą się
-   *   do hosta zdalnego.
+   * @param request Żądanie uruchomienia procesu; katalog roboczy i zmienne środowiskowe odnoszą się do hosta zdalnego.
    * @returns Wynik wykonania procesu zdalnego z kodem wyjścia zwróconym przez powłokę zdalną.
    * @throws TransportError, gdy lista argumentów jest pusta.
    */

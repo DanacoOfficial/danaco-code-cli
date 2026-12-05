@@ -16,7 +16,7 @@ import { familyLimits } from "./model-catalog.ts";
 import type { ModelCatalog } from "./model-catalog.ts";
 
 /**
- * Dane wejściowe składające się na informację o oknie modelu, z pominięciem pól wyznaczanych
+ * To dane wejściowe składające się na informację o oknie modelu, z pominięciem pól wyznaczanych
  * bezpośrednio przy budowie informacji oraz z opcjonalnym ustawieniem okna.
  */
 type WindowInputs = Partial<Omit<ModelWindowInfo, "contextWindow" | "maxOutputTokens" | "settingsKey">> & { readonly settings?: WindowSetting };
@@ -67,13 +67,13 @@ function catalogWindowInfo(catalog: ModelCatalog, model: string, config: CoreCon
 }
 
 /**
- * Poziom zajętości okna kontekstu: `ok` stan prawidłowy, `warn` ostrzeżenie, `compact` próg
+ * To poziom zajętości okna kontekstu: `ok` stan prawidłowy, `warn` ostrzeżenie, `compact` próg
  * kompaktacji, `blocked` przekroczenie granicy blokady.
  */
 type ContextLevel = "ok" | "warn" | "compact" | "blocked";
 
 /**
- * Zestaw progów okna kontekstu. Pola opisują kolejno rozmiar okna, okno efektywne po rezerwie
+ * To zestaw progów okna kontekstu. Pola opisują kolejno rozmiar okna, okno efektywne po rezerwie
  * wyjścia, okno efektywne modelu, próg kompaktacji, próg ostrzeżenia oraz próg blokady, a pole
  * `enabled` informuje, czy automatyczna kompaktacja jest włączona.
  */
@@ -135,7 +135,7 @@ function levelFor(usedTokens: number, thresholds: Thresholds): LevelReport {
   return { level: "ok" };
 }
 
-/** Zajętość sesji wobec okna modelu i progu autokompakcji dla `/context`, wskaźnika i protokołu usługi. */
+/** To zajętość sesji wobec okna modelu i progu autokompakcji dla `/context`, wskaźnika i protokołu usługi. */
 interface ContextReport {
   readonly usedTokens: number;
   readonly contextWindow: number;
@@ -148,7 +148,7 @@ interface ContextReport {
 }
 
 /**
- * Dane wejściowe raportu okna kontekstu: zużycie tokenów, informacje o modelu i ustawienie okna.
+ * To dane wejściowe raportu okna kontekstu: zużycie tokenów, informacje o modelu i ustawienie okna.
  */
 interface ContextReportInput {
   readonly usedTokens: number;
@@ -187,8 +187,7 @@ function contextIndicator(report: Pick<ContextReport, "usedTokens" | "source" | 
  * konfiguracja, jak i dane wejściowe. Na tej podstawie wyznaczane są okno, progi, poziom zajętości,
  * tekst wskaźnika oraz opcjonalna nota o zmiennej okna.
  *
- * @param input Dane wejściowe raportu, w tym zużyte tokeny, informacja o oknie modelu oraz
- *   ustawienie okna.
+ * @param input Dane wejściowe raportu, w tym zużyte tokeny, informacja o oknie modelu oraz ustawienie okna.
  * @param config Konfiguracja rdzenia sterująca progami oraz zachowaniem kompaktacji.
  * @returns Pełny raport zajętości okna kontekstu.
  */

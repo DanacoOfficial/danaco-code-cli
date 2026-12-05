@@ -13,21 +13,21 @@ import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { dirname } from "node:path";
 import type { Keychain } from "./types.ts";
 
-/** Prawa dostępu pliku składu poświadczeń, ograniczone do konta właściwego dla pliku. */
+/** To prawa dostępu pliku składu poświadczeń, ograniczone do konta właściwego dla pliku. */
 const FILE_MODE = 0o600;
-/** Prawa dostępu katalogu nadrzędnego pliku składu poświadczeń. */
+/** To prawa dostępu katalogu nadrzędnego pliku składu poświadczeń. */
 const DIR_MODE = 0o700;
 
-/** Odwzorowanie nazw kont na wartości sekretów przechowywane w pliku składu. */
+/** To odwzorowanie nazw kont na wartości sekretów przechowywane w pliku składu. */
 type SecretMap = Record<string, string>;
 
 /**
- * Plikowy backend składu poświadczeń przechowujący sekrety w jednym pliku JSON.
+ * To plikowy backend składu poświadczeń przechowujący sekrety w jednym pliku JSON.
  * Odczyt tolerancyjnie traktuje brak lub uszkodzenie pliku jako pusty zbiór sekretów,
  * a zapis jest wykonywany atomowo.
  */
 class FileKeychain implements Keychain {
-  /** Nazwa backendu realizującego kontrakt składu poświadczeń. */
+  /** To nazwa backendu realizującego kontrakt składu poświadczeń. */
   readonly backend = "file";
   /** Ścieżka pliku, w którym przechowywane są sekrety. */
   readonly path: string;
@@ -78,8 +78,7 @@ class FileKeychain implements Keychain {
    * Odczytuje sekret powiązany z kontem.
    *
    * @param account Nazwa konta, którego sekret jest odczytywany.
-   * @returns Obietnica rozwiązywana sekretem albo wartością pominiętą, gdy konto nie
-   *   ma zapisanego sekretu.
+   * @returns Obietnica rozwiązywana sekretem albo wartością pominiętą, gdy konto nie ma zapisanego sekretu.
    */
   async get(account: string): Promise<string | undefined> {
     return (await this.#read())[account];
@@ -100,8 +99,7 @@ class FileKeychain implements Keychain {
    * Usuwa sekret powiązany z kontem.
    *
    * @param account Nazwa konta, którego sekret jest usuwany.
-   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy sekret istniał i
-   *   został usunięty; fałsz, gdy konto nie miało zapisanego sekretu.
+   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy sekret istniał i został usunięty; fałsz, gdy konto nie miało zapisanego sekretu.
    */
   async delete(account: string): Promise<boolean> {
     const map = await this.#read();

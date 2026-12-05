@@ -13,13 +13,13 @@ import { blocksMap, isReady, treeOrder, unresolved } from "./graph.ts";
 import { BOARD_ORDER, PRIORITY_RANK, STATUS_MARK, hashed, isResolved, sortIds } from "./model.ts";
 import type { DoneWhen, HistoryEntry, Status, StoreState, TaskMap, TaskRecord, TrashEntry } from "./model.ts";
 
-/** Sekcja widoku: tytuł (albo `null` dla wierszy bez grupy) i wiersze zadań. */
+/** To sekcja widoku: tytuł (albo `null` dla wierszy bez grupy) i wiersze zadań. */
 interface Section {
   title: string | null;
   rows: string[];
 }
 
-/** Opcje wiersza zadania: wyświetlanie statusu, paska postępu oraz wcięcie. */
+/** To opcje wiersza zadania: wyświetlanie statusu, paska postępu oraz wcięcie. */
 interface RowOptions {
   withStatus?: boolean;
   bar?: boolean;
@@ -31,7 +31,7 @@ const BAR_WIDTH = 10;
 const TIMELINE_TITLES = ["po terminie", "dziś", "ten tydzień", "później", "bez terminu", "zamknięte"] as const;
 const BOARD_TITLES: Record<Status, string> = { in_progress: "W toku", pending: "Otwarte", blocked: "Zablokowane", completed: "Zrobione", cancelled: "Anulowane" };
 
-/** Czas w zapisie ISO 8601 UTC z dokładnością do minuty. */
+/** To czas w zapisie ISO 8601 UTC z dokładnością do minuty. */
 function stamp(ms: number): string {
   return new Date(ms).toISOString().slice(0, 16);
 }
@@ -55,7 +55,7 @@ function isOverdue(task: TaskRecord, now: number): boolean {
   return due !== null && due < now && !isResolved(task.status);
 }
 
-/** Wiersz zadania bez pól pustych: `#12 ▶ high temat [tag] @przypisanie czeka:#3 termin:… 40%`. */
+/** To wiersz zadania bez pól pustych: `#12 ▶ high temat [tag] @przypisanie czeka:#3 termin:… 40%`. */
 function row(task: TaskRecord, tasks: TaskMap, options: RowOptions = {}): string {
   const cells = ["#" + task.id];
   if (options.withStatus !== false) cells.push(STATUS_MARK[task.status]);
@@ -70,7 +70,7 @@ function row(task: TaskRecord, tasks: TaskMap, options: RowOptions = {}): string
   return (options.indent ?? "") + cells.join(" ");
 }
 
-/** Porównanie zadań według priorytetu, a przy równym priorytecie według numeru zadania. */
+/** To porównanie zadań według priorytetu, a przy równym priorytecie według numeru zadania. */
 function byPriority(left: TaskRecord, right: TaskRecord): number {
   return PRIORITY_RANK[left.priority] - PRIORITY_RANK[right.priority] || Number(left.id) - Number(right.id);
 }
@@ -81,13 +81,13 @@ function statusCounts(items: readonly TaskRecord[]): Record<Status, number> {
   return counts;
 }
 
-/** Postęp listy w procentach: zadania ukończone względem wszystkich poza anulowanymi. */
+/** To postęp listy w procentach: zadania ukończone względem wszystkich poza anulowanymi. */
 function overallProgress(counts: Record<Status, number>): number {
   const base = counts.in_progress + counts.pending + counts.blocked + counts.completed;
   return base === 0 ? 0 : Math.round((counts.completed * 100) / base);
 }
 
-/** Pierwszy wiersz podsumowania: liczba zadań, liczniki statusów bez zer, postęp i rewizja magazynu. */
+/** To pierwszy wiersz podsumowania: liczba zadań, liczniki statusów bez zer, postęp i rewizja magazynu. */
 function summaryLine(items: readonly TaskRecord[], rev: number): string {
   const counts = statusCounts(items);
   const marks = BOARD_ORDER.filter((status) => counts[status] > 0).map((status) => STATUS_MARK[status] + String(counts[status]));
@@ -101,7 +101,7 @@ function groupKeys(task: TaskRecord, groupBy: string): string[] {
   return task.tags.length > 0 ? task.tags : ["bez tagu"];
 }
 
-/** Widok list z opcjonalnym grupowaniem według statusu, przypisania, tagu albo priorytetu. */
+/** To widok list z opcjonalnym grupowaniem według statusu, przypisania, tagu albo priorytetu. */
 function listSections(items: readonly TaskRecord[], tasks: TaskMap, groupBy: string, bar: boolean): Section[] {
   if (groupBy === "") return [{ title: null, rows: items.map((task) => row(task, tasks, { bar })) }];
   const groups = new Map<string, TaskRecord[]>();
@@ -112,7 +112,7 @@ function listSections(items: readonly TaskRecord[], tasks: TaskMap, groupBy: str
   }));
 }
 
-/** Widok tablicy: sekcje zadań w kolejności statusów, każda posortowana według priorytetu. */
+/** To widok tablicy: sekcje zadań w kolejności statusów, każda posortowana według priorytetu. */
 function boardSections(items: readonly TaskRecord[], tasks: TaskMap, bar: boolean): Section[] {
   return BOARD_ORDER.map((status) => {
     const members = items.filter((task) => task.status === status).sort(byPriority);
@@ -120,7 +120,7 @@ function boardSections(items: readonly TaskRecord[], tasks: TaskMap, bar: boolea
   }).filter((section) => section.rows.length > 0);
 }
 
-/** Widok drzewa: zadania w porządku pola parent_id z wcięciem według głębokości. */
+/** To widok drzewa: zadania w porządku pola parent_id z wcięciem według głębokości. */
 function treeSections(items: TaskRecord[], tasks: TaskMap, bar: boolean): Section[] {
   return [{ title: null, rows: treeOrder(items).map(([depth, task]) => row(task, tasks, { bar, indent: "  ".repeat(depth) })) }];
 }
@@ -135,7 +135,7 @@ function timelineIndex(task: TaskRecord, now: number): number {
   return due - now <= 7 * DAY_MS ? 2 : 3;
 }
 
-/** Widok timeline: grupy według terminu z sumą `estimate_min`. */
+/** To widok timeline: grupy według terminu z sumą `estimate_min`. */
 function timelineSections(items: readonly TaskRecord[], tasks: TaskMap, now: number, bar: boolean): Section[] {
   const groups: TaskRecord[][] = TIMELINE_TITLES.map(() => []);
   for (const task of items) (groups[timelineIndex(task, now)] as TaskRecord[]).push(task);
@@ -148,7 +148,7 @@ function timelineSections(items: readonly TaskRecord[], tasks: TaskMap, now: num
     .filter((section) => section.rows.length > 0);
 }
 
-/** Widok kosza sesji: wiersz na usunięte zadanie z czasem usunięcia i planem usunięcia. */
+/** To widok kosza sesji: wiersz na usunięte zadanie z czasem usunięcia i planem usunięcia. */
 function trashSections(trash: readonly TrashEntry[]): Section[] {
   return [{ title: null, rows: trash.map((entry) => "#" + entry.task.id + " " + entry.task.subject + " (usunięto " + stamp(entry.deletedAt) + ", " + entry.plan + ")") }];
 }
@@ -164,7 +164,7 @@ function renderSections(sections: readonly Section[], markdown: boolean): string
   return sections.every((section) => section.rows.length === 0) ? "0" : lines.join("\n");
 }
 
-/** Opis kryterium ukończenia zadania w postaci czytelnej dla człowieka. */
+/** To opis kryterium ukończenia zadania w postaci czytelnej dla człowieka. */
 function doneWhenText(criterion: DoneWhen): string {
   if (typeof criterion === "string") return criterion;
   if ("command" in criterion) return "polecenie `" + criterion.command + "` z kodem " + String(criterion.expect_exit);
@@ -179,14 +179,14 @@ function changeText(key: string, pair: [unknown, unknown]): string {
   return key + (key === "status" || key === "priority" ? " " + short(from) + "→" + short(to) : "");
 }
 
-/** Wiersz historii: rewizja, czas, zmienione pola i komentarz wpisu. */
+/** To wiersz historii: rewizja, czas, zmienione pola i komentarz wpisu. */
 function historyLine(entry: HistoryEntry): string {
   const changes = Object.entries(entry.changes).map(([key, pair]) => changeText(key, pair));
   const comment = entry.comment === undefined ? "" : " „" + entry.comment + "”";
   return "r" + String(entry.rev) + " " + stamp(entry.at) + (changes.length > 0 ? " " + changes.join(", ") : "") + comment;
 }
 
-/** Opcje karty zadania: historia, wyświetlanie zadań blokujących, pasek postępu i dodatkowe wiersze. */
+/** To opcje karty zadania: historia, wyświetlanie zadań blokujących, pasek postępu i dodatkowe wiersze. */
 interface CardOptions {
   history: HistoryEntry[];
   withBlockers: boolean;
@@ -214,7 +214,7 @@ function cardDetails(task: TaskRecord): string[] {
   return lines;
 }
 
-/** Karta zadania bez pustych pól: wiersz główny, opis, kryterium, powiązania, dane dodatkowe i historia. */
+/** To karta zadania bez pustych pól: wiersz główny, opis, kryterium, powiązania, dane dodatkowe i historia. */
 function card(task: TaskRecord, tasks: TaskMap, options: CardOptions): string {
   const lines = [row({ ...task, blockedBy: [] }, tasks, { bar: options.bar }) + " · rev " + String(task.rev)];
   if (task.description !== "") lines.push(task.description);
@@ -248,7 +248,7 @@ function boardLine(task: TaskRecord, tasks: TaskMap, bar: boolean): string {
   return "- [" + mark + "] " + task.id + ". " + subject + (notes.length > 0 ? " — " + notes.join(" · ") : "");
 }
 
-/** Treść tablicy `tasks.md` dla Operatora: licznik, zadania gotowe do podjęcia i sekcje według statusu. */
+/** To treść tablicy `tasks.md` dla Operatora: licznik, zadania gotowe do podjęcia i sekcje według statusu. */
 function boardFile(state: StoreState, session: string, now: number, bar: boolean): string {
   const items = Object.values(state.tasks).sort(byPriority);
   const counts = statusCounts(items);

@@ -15,10 +15,10 @@ import { ToolError } from "../core/index.ts";
 import type { JsonSchemaObject, SessionAccess } from "../core/index.ts";
 import { publishChange, subscribeChanges } from "./changes.ts";
 
-/** Obszar programu w katalogu sesji: `$DANACO_SESSION/native/agents`. */
+/** To obszar programu w katalogu sesji: `$DANACO_SESSION/native/agents`. */
 const AREA = "agents";
 
-/** Stan agenta w cyklu życia: praca w toku, zakończenie powodzeniem, zakończenie błędem albo zatrzymanie. */
+/** To stan agenta w cyklu życia: praca w toku, zakończenie powodzeniem, zakończenie błędem albo zatrzymanie. */
 type AgentState = "working" | "finished" | "failed" | "stopped";
 
 /** Wpis agenta w tle; treść wyniku i dziennik kroków leżą w osobnych plikach katalogu agenta. */
@@ -99,7 +99,7 @@ function readText(path: string): string | null {
   return existsSync(path) ? readFileSync(path, "utf8") : null;
 }
 
-/** Magazyn agentów sesji: wpisy, wyniki, kroki i wiadomości w obszarze programu katalogu sesji. */
+/** To magazyn agentów sesji: wpisy, wyniki, kroki i wiadomości w obszarze programu katalogu sesji. */
 class AgentStore {
   readonly #session: SessionAccess;
   readonly root: string;
@@ -208,7 +208,7 @@ class AgentStore {
     appendFileSync(this.stepsPath(number), line + "\n", { mode: 0o600 });
   }
 
-  /** Ostatnie wiersze dziennika kroków agenta. */
+  /** To ostatnie wiersze dziennika kroków agenta. */
   readSteps(number: number, count: number): string[] {
     const lines = (readText(this.stepsPath(number)) ?? "").split("\n").filter((line) => line !== "");
     return lines.slice(-count);

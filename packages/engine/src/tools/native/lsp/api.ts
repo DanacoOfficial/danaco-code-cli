@@ -21,10 +21,10 @@ import type { CodeSymbol } from "./symbols.ts";
 import { LspRuntime, Workbench, matchesSelector, resolveTarget } from "./workbench.ts";
 import type { Position } from "./workbench.ts";
 
-/** Nazwa interfejsu w `services` wykonawcy. */
+/** To nazwa interfejsu w `services` wykonawcy. */
 const LSP_SERVICE = "lsp";
 
-/** Wskazanie symbolu: nazwa albo plik z wierszem i kolumną od 1. */
+/** To wskazanie symbolu: nazwa albo plik z wierszem i kolumną od 1. */
 interface SymbolRequest {
   symbol?: string | undefined;
   file?: string | undefined;
@@ -36,7 +36,7 @@ interface SymbolRequest {
 }
 
 /**
- * Wynik wyszukiwania odwołań do symbolu. Pole `symbol` zawiera nazwę symbolu, pole `root` korzeń
+ * To wynik wyszukiwania odwołań do symbolu. Pole `symbol` zawiera nazwę symbolu, pole `root` korzeń
  * projektu objętego wyszukiwaniem, pole `analysis` źródło wyniku (nazwa serwera języka albo analiza
  * lokalna), a pole `positions` listę miejsc odwołań.
  */
@@ -47,10 +47,10 @@ interface ReferencesResult {
   positions: Position[];
 }
 
-/** Żądanie diagnostyki pliku: ścieżka pliku, opcjonalna treść do sprawdzenia zamiast treści z dysku, opcjonalny katalog główny projektu i limit czasu pracy serwera języka. */
+/** To żądanie diagnostyki pliku: ścieżka pliku, opcjonalna treść do sprawdzenia zamiast treści z dysku, opcjonalny katalog główny projektu i limit czasu pracy serwera języka. */
 interface DiagnosticsRequest {
   file: string;
-  /** Treść do sprawdzenia zamiast treści z dysku (kontrola przed zapisem). */
+  /** To treść do sprawdzenia zamiast treści z dysku (kontrola przed zapisem). */
   text?: string | undefined;
   root?: string | undefined;
   timeout_s?: number | undefined;

@@ -17,10 +17,10 @@ import { EngineClient, EngineConnectionError } from "../engine-client.ts";
 import { connectedStatus, failedStatus } from "../status.ts";
 import type { EngineStatus } from "../status.ts";
 
-/** Nazwa kanału IPC ze stanem połączenia. */
+/** To nazwa kanału IPC ze stanem połączenia. */
 const STATUS_CHANNEL = "engine:status";
 
-/** Tytuł okna aplikacji. */
+/** To tytuł okna aplikacji. */
 const WINDOW_TITLE = "Danaco Code";
 
 /**

@@ -21,7 +21,7 @@ import { inspect, typeLabel } from "./inspect.ts";
 import type { MediaAdvisor } from "./inspect.ts";
 import type { AttachRecord, AttachStore } from "./store.ts";
 
-/** Treść przyjęta z jednego źródła, przed zapisem. */
+/** To treść przyjęta z jednego źródła, przed zapisem. */
 interface Loaded {
   name: string;
   source: AttachRecord["source"];
@@ -30,19 +30,19 @@ interface Loaded {
   bytes: Uint8Array;
 }
 
-/** Plik zgłoszony do przyjęcia: etykieta do komunikatów i odczyt treści. */
+/** To plik zgłoszony do przyjęcia: etykieta do komunikatów i odczyt treści. */
 interface Incoming {
   label: string;
   load(): Promise<Loaded>;
 }
 
-/** Wynik przyjęcia jednego pliku: zapisany, duplikat albo inne rozstrzygnięcie. */
+/** To wynik przyjęcia jednego pliku: zapisany, duplikat albo inne rozstrzygnięcie. */
 type Outcome =
   | { kind: "stored"; record: AttachRecord }
   | { kind: "duplicate"; record: AttachRecord; name: string }
   | { kind: "rejected"; name: string; code: string; reason: string };
 
-/** Stan jednego wywołania `add`. */
+/** To stan jednego wywołania `add`. */
 interface Intake {
   context: ToolContext;
   store: AttachStore;

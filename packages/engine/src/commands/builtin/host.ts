@@ -14,14 +14,14 @@ import type { CapabilityNeed, CapabilityStatus, HostCapabilitiesReport, Provisio
 import { provisionedProbe, tryLoadManifest } from "../../provisioning/plan.ts";
 import type { Command, CommandResult } from "../types.ts";
 
-/** Komunikat opisujący poprawną składnię wywołania polecenia host. */
+/** To komunikat opisujący poprawną składnię wywołania polecenia host. */
 const USAGE = "Użycie: /host [raport | plan]";
 
-/** Etykiety stopni potrzeby zdolności prezentowane w raporcie. */
+/** To etykiety stopni potrzeby zdolności prezentowane w raporcie. */
 const NEED_LABELS: Readonly<Record<CapabilityNeed, string>> = { required: "wymagane", recommended: "zalecane", optional: "opcjonalne" };
 
 /**
- * Zależności polecenia umożliwiające podmianę wykrywania w testach.
+ * To zależności polecenia umożliwiające podmianę wykrywania w testach.
  *
  * Pole `detect` zwraca raport zdolności hosta oraz identyfikatory komponentów dostępnych w manifeście
  * provisioningu; brak identyfikatorów oznacza brak dostępnego manifestu.
@@ -104,7 +104,7 @@ async function runHost(args: string, deps: HostCommandDeps = { detect: detectHos
   return { text: reportText(report) };
 }
 
-/** Polecenie przedstawiające zdolności hosta: programy, komponenty natywne, braki i plan provisioningu. */
+/** To polecenie przedstawiające zdolności hosta: programy, komponenty natywne, braki i plan provisioningu. */
 const host: Command = {
   name: "host",
   aliases: [],

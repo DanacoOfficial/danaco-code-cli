@@ -30,7 +30,7 @@ interface SamplingPort {
   complete(params: CreateMessageParams, signal: AbortSignal): Promise<Result<CreateMessageResult, JsonRpcError>>;
 }
 
-/** Zależności obsługi sampling: serwer, zgoda operatora, kanał modelu i pułap tokenów. */
+/** To zależności obsługi sampling: serwer, zgoda operatora, kanał modelu i pułap tokenów. */
 interface SamplingDeps {
   serverName: string;
   consent: ServerRequestConsent;

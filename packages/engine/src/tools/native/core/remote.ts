@@ -22,7 +22,7 @@ import type { SessionStore } from "./session.ts";
 import type { CoreSettings } from "./settings.ts";
 
 /**
- * Powiązanie wywołania narzędzia z celem wykonania.
+ * To powiązanie wywołania narzędzia z celem wykonania.
  *
  * Pole `transport` zawiera transport celu. Pole `remote` jest prawdziwe, gdy cel nie jest hostem lokalnym.
  * Pole `cwd` zawiera katalog roboczy narzędzi na celu. Pole `home` zawiera katalog domowy konta na celu
@@ -36,7 +36,7 @@ interface TargetBinding {
   readonly label: string;
 }
 
-/** Zależności wykonania procesu na celu zdalnym: zadanie, magazyn plików wyjścia, zegar i ustawienia ponawiania. */
+/** To zależności wykonania procesu na celu zdalnym: zadanie, magazyn plików wyjścia, zegar i ustawienia ponawiania. */
 interface RemoteHost {
   store: SessionStore;
   clock: Clock;
@@ -104,7 +104,7 @@ function startFailure(transport: ExecutionTransport, reason: string): ToolError 
   return new ToolError("target_unreachable", "Cel wykonania jest niedostępny (" + describeTransport(transport) + "): " + reason + ".", "Sprawdź łączność, klucz i politykę klucza hosta; połączenie nawiązywane jest przy każdym wywołaniu.");
 }
 
-/** Zasady ponawiania połączenia: liczba prób, odstęp początkowy i górna granica odstępu oraz zegar odliczania. */
+/** To zasady ponawiania połączenia: liczba prób, odstęp początkowy i górna granica odstępu oraz zegar odliczania. */
 interface ReconnectPolicy {
   clock: Clock;
   settings: Pick<CoreSettings, "remoteReconnectAttempts" | "remoteReconnectDelayMs" | "remoteReconnectMaxDelayMs">;
@@ -124,7 +124,7 @@ function pause(clock: Clock, ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Pierwszy niepusty wiersz komunikatu błędu klienta SSH. */
+/** To pierwszy niepusty wiersz komunikatu błędu klienta SSH. */
 function reasonOf(stderr: string): string {
   return stderr.split("\n").map((line) => line.trim()).find((line) => line !== "") ?? "brak komunikatu";
 }
@@ -226,8 +226,7 @@ function anySignal(signals: readonly (AbortSignal | undefined)[]): AbortSignal {
  * @param request Żądanie uruchomienia procesu rdzenia.
  * @param host Zadanie, magazyn plików wyjścia, zegar i ustawienia ponawiania.
  * @returns Wynik procesu z plikami wyjścia sesji.
- * @throws ToolError klasy `invalid_argument` dla pustego programu, `stopped` dla zadania zatrzymanego przed
- *   startem oraz `target_unreachable`, gdy po wszystkich próbach łącze nie zostało nawiązane.
+ * @throws ToolError klasy `invalid_argument` dla pustego programu, `stopped` dla zadania zatrzymanego przed startem oraz `target_unreachable`, gdy po wszystkich próbach łącze nie zostało nawiązane.
  */
 async function remoteSpawn(transport: ExecutionTransport, request: SpawnRequest, host: RemoteHost): Promise<SpawnOutcome> {
   const program = request.argv[0];

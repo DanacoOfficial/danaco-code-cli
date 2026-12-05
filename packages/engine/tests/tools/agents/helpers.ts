@@ -55,7 +55,7 @@ interface AgentsTestEnv {
   cleanup(): void;
 }
 
-/** Zmienne bieżącego testu przekazywane narzędziom przez `context.env`. */
+/** To zmienne bieżącego testu przekazywane narzędziom przez `context.env`. */
 let activeEnv: Record<string, string> = {};
 
 /** Tworzy katalog tymczasowy ze zastępczym CLI i jawne środowisko. */
@@ -98,17 +98,17 @@ function removeEnv(name: string): void {
   delete activeEnv[name];
 }
 
-/** Ustawienia podsystemu odczytane ze środowiska bieżącego testu. */
+/** To ustawienia podsystemu odczytane ze środowiska bieżącego testu. */
 function currentSettings(): AgentsSettings {
   return readAgentsSettings(activeEnv);
 }
 
-/** Magazyn agentów sesji ze środowiska bieżącego testu. */
+/** To magazyn agentów sesji ze środowiska bieżącego testu. */
 function sessionStore(session: string): AgentStore {
   return new AgentStore(currentSettings(), session, activeEnv["USER"] ?? "tester");
 }
 
-/** Kontekst wywołania ze środowiskiem testu i zegarem systemowym. */
+/** To kontekst wywołania ze środowiskiem testu i zegarem systemowym. */
 function makeContext(session: string, options: { decision?: PermissionDecision; emitted?: ViewModel[]; signal?: AbortSignal; cwd?: string } = {}): ToolContext {
   return {
     config: resolveConfig({}),
@@ -129,7 +129,7 @@ async function waitUntil(condition: () => boolean, timeoutMs = 8000): Promise<vo
   if (!condition()) throw new Error("condition not met within " + String(timeoutMs) + " ms");
 }
 
-/** Czytelny opis zadania spełniający minimum 20 znaków. */
+/** To czytelny opis zadania spełniający minimum 20 znaków. */
 const TASK = "Please inspect the repository tests and write a short report without changing any files.";
 
 export { TASK, applyEnv, currentSettings, makeContext, makeTestEnv, removeEnv, sessionStore, waitUntil };

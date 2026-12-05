@@ -15,7 +15,7 @@ import { hashBlob } from "./content-store.ts";
 import { RestoreMismatch } from "./errors.ts";
 
 /**
- * Wpis obrazu pojedynczego magazynu. Pole `schemaVersion` zawiera wersję schematu danych magazynu,
+ * To wpis obrazu pojedynczego magazynu. Pole `schemaVersion` zawiera wersję schematu danych magazynu,
  * a pole `blobHash` skrót obrazu treściowego zapisanego w magazynie treściowo-adresowanym.
  */
 interface StoreImageEntry {
@@ -24,7 +24,7 @@ interface StoreImageEntry {
 }
 
 /**
- * Pełny obraz sesji w określonym punkcie jej historii.
+ * To pełny obraz sesji w określonym punkcie jej historii.
  *
  * Pole `schemaVersion` zawiera wersję schematu obrazu, pole `sessionId` identyfikator sesji, pole
  * `parentImageHash` skrót obrazu nadrzędnego albo wartość `null` dla obrazu początkowego, pola
@@ -43,7 +43,7 @@ interface SessionImage {
 }
 
 /**
- * Dane wejściowe składające się na obraz sesji. Pole `sessionId` identyfikuje sesję, pola `seq`,
+ * To dane wejściowe składające się na obraz sesji. Pole `sessionId` identyfikuje sesję, pola `seq`,
  * `wallTs` oraz `logicalTs` niosą metadane uporządkowania, a pole `blobs` zawiera obrazy treściowe
  * poszczególnych magazynów indeksowane ich identyfikatorami.
  */
@@ -56,14 +56,14 @@ interface ImageParts {
 }
 
 /**
- * Opcje budowy obrazu sesji. Pole `parentImageHash` wskazuje skrót obrazu nadrzędnego; pominięcie
+ * To opcje budowy obrazu sesji. Pole `parentImageHash` wskazuje skrót obrazu nadrzędnego; pominięcie
  * pola oznacza obraz początkowy bez rodzica.
  */
 interface BuildImageOptions {
   readonly parentImageHash?: string | null;
 }
 
-/** Bieżąca wersja schematu obrazu sesji zapisywana w polu `schemaVersion` nagłówka obrazu. */
+/** To bieżąca wersja schematu obrazu sesji zapisywana w polu `schemaVersion` nagłówka obrazu. */
 const IMAGE_SCHEMA_VERSION = 1;
 
 /**
@@ -115,8 +115,7 @@ function buildImage(parts: ImageParts, contentStore: ContentStore, options: Buil
  * @param image Obraz sesji do odtworzenia.
  * @param contentStore Magazyn treściowo-adresowany, z którego odczytywane są obrazy treściowe.
  * @returns Mapa obrazów treściowych magazynów indeksowana ich identyfikatorami.
- * @throws RestoreMismatch, gdy obraz treściowy magazynu nie istnieje albo jego skrót nie zgadza
- *   się z wartością oczekiwaną.
+ * @throws RestoreMismatch, gdy obraz treściowy magazynu nie istnieje albo jego skrót nie zgadza się z wartością oczekiwaną.
  */
 function restoreImage(image: SessionImage, contentStore: ContentStore): Record<string, ContentBlob> {
   const blobs: Record<string, ContentBlob> = {};
@@ -131,7 +130,7 @@ function restoreImage(image: SessionImage, contentStore: ContentStore): Record<s
 }
 
 /**
- * Różnica między dwoma obrazami sesji. Pole `changed` zawiera identyfikatory magazynów o zmienionym
+ * To różnica między dwoma obrazami sesji. Pole `changed` zawiera identyfikatory magazynów o zmienionym
  * obrazie treściowym, pole `added` identyfikatory magazynów obecnych tylko w obrazie późniejszym,
  * a pole `removed` identyfikatory magazynów obecnych tylko w obrazie wcześniejszym.
  */

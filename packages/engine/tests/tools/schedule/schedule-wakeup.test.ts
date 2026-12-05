@@ -27,7 +27,7 @@ import {
 import type { WakeupScheduler } from "@danaco-code-cli/engine/tools/schedule/schedule-wakeup.ts";
 import type { ScheduleRequest } from "@danaco-code-cli/engine/agents/shared-types.ts";
 
-/** Chwila odniesienia testów w milisekundach epoki. */
+/** To chwila odniesienia testów w milisekundach epoki. */
 const NOW = 1_700_000_000_000;
 /** Źródło losowości zwracające same zera; daje identyfikator `wake-` z szesnastoma zerami. */
 const ZERO_RANDOM = (length: number): Uint8Array => new Uint8Array(length);
@@ -151,7 +151,7 @@ describe("cachedWakeupResolver", () => {
 });
 
 describe("createScheduleWakeupTool", () => {
-  /** Resolver zwracający przekazanego wykonawcę dla każdej sesji. */
+  /** To resolver zwracający przekazanego wykonawcę dla każdej sesji. */
   function fixedResolver(scheduler: WakeupScheduler): () => WakeupScheduler {
     return () => scheduler;
   }

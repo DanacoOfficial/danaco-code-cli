@@ -11,7 +11,7 @@
 
 import type { Pcm } from "./backends/types.ts";
 
-/** Długość nagłówka pliku WAV w bajtach poprzedzającego dane próbek. */
+/** To długość nagłówka pliku WAV w bajtach poprzedzającego dane próbek. */
 const WAV_HEADER = 44;
 /** Długość ramki analizy ciszy w milisekundach. */
 const FRAME_MS = 20;
@@ -98,8 +98,7 @@ function decodeChunk(data: string): Float32Array {
  *
  * @param audio Dźwięk źródłowy wraz z częstotliwością próbkowania.
  * @param rate Docelowa częstotliwość próbkowania.
- * @returns Dźwięk o docelowej częstotliwości próbkowania; dźwięk niezmieniony, gdy częstotliwość
- *   jest już zgodna albo brak próbek.
+ * @returns Dźwięk o docelowej częstotliwości próbkowania; dźwięk niezmieniony, gdy częstotliwość jest już zgodna albo brak próbek.
  */
 function resample(audio: Pcm, rate: number): Pcm {
   if (audio.rate === rate || audio.samples.length === 0) return { samples: audio.samples, rate };
@@ -152,7 +151,7 @@ function frameLevels(audio: Pcm): number[] {
 }
 
 /**
- * Odcinek nagrania wyznaczony czasem początku i końca wyrażonym w sekundach.
+ * To odcinek nagrania wyznaczony czasem początku i końca wyrażonym w sekundach.
  */
 interface Span {
   startS: number;
@@ -195,7 +194,7 @@ function slice(audio: Pcm, span: Span): Pcm {
 }
 
 /**
- * Zmiana stanu wykryta w strumieniu dźwięku: brak zmiany, początek mowy albo koniec mowy.
+ * To zmiana stanu wykryta w strumieniu dźwięku: brak zmiany, początek mowy albo koniec mowy.
  */
 type SpeechEdge = "none" | "speech_start" | "speech_end";
 

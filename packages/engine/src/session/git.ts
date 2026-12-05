@@ -60,8 +60,7 @@ function headFile(cwd: string): string | undefined {
  * zwracany jest napis `HEAD`.
  *
  * @param cwd Katalog roboczy, dla którego ustalane jest repozytorium.
- * @returns Funkcja zwracająca nazwę bieżącej gałęzi albo wartość `undefined`, gdy repozytorium jest
- *   niedostępne lub pliku `HEAD` nie da się odczytać.
+ * @returns Funkcja zwracająca nazwę bieżącej gałęzi albo wartość `undefined`, gdy repozytorium jest niedostępne lub pliku `HEAD` nie da się odczytać.
  */
 function gitBranchReader(cwd: string): () => string | undefined {
   const head = headFile(cwd);

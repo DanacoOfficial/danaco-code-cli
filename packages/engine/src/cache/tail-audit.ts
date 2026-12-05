@@ -14,7 +14,7 @@ import { isStampableEntry } from "./placement.ts";
 import type { TranscriptEntry } from "./placement.ts";
 
 /**
- * Ranking powodów obecności ogona uporządkowany od nieistotnego do nieusprawiedliwionego. Przy wielu
+ * To ranking powodów obecności ogona uporządkowany od nieistotnego do nieusprawiedliwionego. Przy wielu
  * powodach rozstrzyga powód o wyższej randze.
  */
 const TAIL_REASON_RANK = {
@@ -32,11 +32,11 @@ const TAIL_REASON_RANK = {
   unexcused: 11,
 } as const;
 
-/** Powód obecności ogona żądania wyznaczony z rankingu powodów. */
+/** To powód obecności ogona żądania wyznaczony z rankingu powodów. */
 type TailReason = keyof typeof TAIL_REASON_RANK;
 
 /**
- * Warunki audytu ogona. Pola wskazują degradację wymuszoną przez pośredniczący serwer, wyłączenie
+ * To warunki audytu ogona. Pola wskazują degradację wymuszoną przez pośredniczący serwer, wyłączenie
  * bet eksperymentalnych, symulację użycia proxy oraz pominięcie znaczników bufora wiadomości.
  */
 interface TailTerms {
@@ -47,7 +47,7 @@ interface TailTerms {
 }
 
 /**
- * Dane wejściowe audytu ogona. Pola obejmują wpisy transkryptu, indeks pierwszego wpisu ogona,
+ * To dane wejściowe audytu ogona. Pola obejmują wpisy transkryptu, indeks pierwszego wpisu ogona,
  * znacznik aktywności buforowania, pominięcie zapisu bufora, możliwość oznaczenia ogona konfiguracji
  * systemowej, warunki audytu, regułę oznaczania białych znaków, próg ponadwymiarowego bloku oraz
  * funkcję szacowania liczby tokenów.
@@ -65,7 +65,7 @@ interface TailAuditInput {
 }
 
 /**
- * Wynik audytu ogona. Pole `reason` zawiera rozstrzygający powód obecności ogona, `messagesAfterMarker`
+ * To wynik audytu ogona. Pole `reason` zawiera rozstrzygający powód obecności ogona, `messagesAfterMarker`
  * liczbę wiadomości po ostatnim znaczniku, a pozostałe pola oszacowaną liczbę tokenów ogona wysyłanych
  * ponownie, wysyłanych jednokrotnie oraz nieusprawiedliwionych.
  */

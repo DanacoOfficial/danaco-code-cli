@@ -15,7 +15,7 @@ import { PERMISSION } from "./keys.ts";
 import type { SideEffectKind } from "./types.ts";
 
 /**
- * Cel wykonania sesji w postaci istotnej dla uprawnień.
+ * To cel wykonania sesji w postaci istotnej dla uprawnień.
  *
  * Pole `kind` zawiera rodzaj celu. Pole `host` zawiera adres hosta celu w postaci `konto@host:port`; dla celu
  * lokalnego jest puste. Pole `cwd` zawiera katalog roboczy na celu.
@@ -26,7 +26,7 @@ interface TargetFacts {
   cwd: string;
 }
 
-/** Ustawienia klasyfikacji wykonania zdalnego odczytane z konfiguracji grupy PERMISSION. */
+/** To ustawienia klasyfikacji wykonania zdalnego odczytane z konfiguracji grupy PERMISSION. */
 interface RemoteClassification {
   tools: ReadonlySet<string>;
   asNetwork: boolean;
@@ -35,7 +35,7 @@ interface RemoteClassification {
 }
 
 /**
- * Wynik klasyfikacji działania względem celu sesji.
+ * To wynik klasyfikacji działania względem celu sesji.
  *
  * Pole `sideEffects` zawiera rodzaj skutku, według którego działanie ocenia kontrola uprawnień. Pole `host`
  * zawiera host celu, gdy działanie sklasyfikowano jako sieciowe. Pole `underlying` zachowuje pierwotny rodzaj

@@ -281,7 +281,7 @@ async function executeAndroid(local: LocalContext): Promise<VmResult> {
   }
 }
 
-/** Definicja stosu uruchomieniowego puli Android: emulator bez okna w kontenerze wraz z wymaganiami wobec hosta. */
+/** To definicja stosu uruchomieniowego puli Android: emulator bez okna w kontenerze wraz z wymaganiami wobec hosta. */
 const ANDROID_STACK: LocalStack = {
   environment: "android",
   requirements: (env) => {

@@ -16,7 +16,7 @@ import type { AgentsSettings } from "./config.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 import { AgentStore, systemAccount } from "./store.ts";
 
-/** Środowisko wykonania narzędzi agentów: ustawienia podsystemu, magazyn stanu i źródło środowiska. */
+/** To środowisko wykonania narzędzi agentów: ustawienia podsystemu, magazyn stanu i źródło środowiska. */
 interface AgentsRuntime {
   settings: AgentsSettings;
   store: AgentStore;
@@ -151,7 +151,7 @@ async function requirePermission(context: ToolContext, tool: string, sideEffects
   throw new ToolError("permission", "Tool " + tool + " was not permitted: " + reason + ".", "Ask the operator to allow " + tool + " and call it again.");
 }
 
-/** Wspólny schemat pola numeru agenta wykorzystywany przez narzędzia AgentResult, AgentSend i AgentStop. */
+/** To wspólny schemat pola numeru agenta wykorzystywany przez narzędzia AgentResult, AgentSend i AgentStop. */
 const NUMBER_PROPERTY: JsonSchemaProperty = {
   type: "integer",
   minimum: 1,

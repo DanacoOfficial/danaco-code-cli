@@ -16,12 +16,12 @@ import type { ToolContext } from "../core/index.ts";
 import { readJsonLines } from "./common.ts";
 import type { SessionSettings } from "./settings.ts";
 
-/** Rodzaje ręcznych wpisów raportu: wykonane, problemy, decyzje oraz następne kroki. */
+/** To rodzaje ręcznych wpisów raportu: wykonane, problemy, decyzje oraz następne kroki. */
 const KINDS = ["done", "problem", "decision", "next"] as const;
-/** Pojedynczy rodzaj ręcznego wpisu raportu z listy KINDS. */
+/** To pojedynczy rodzaj ręcznego wpisu raportu z listy KINDS. */
 type Kind = (typeof KINDS)[number];
 
-/** Wpis ręczny raportu zapisany w `items.jsonl`. */
+/** To wpis ręczny raportu zapisany w `items.jsonl`. */
 interface ReportItem {
   ts: string;
   kind: Kind;
@@ -29,20 +29,20 @@ interface ReportItem {
   ref?: string;
 }
 
-/** Metadane raportu: tytuł i streszczenie zapisane na żądanie wywołującego. */
+/** To metadane raportu: tytuł i streszczenie zapisane na żądanie wywołującego. */
 interface ReportMeta {
   title?: string;
   summary?: string;
 }
 
-/** Wynik dopisania wpisów: wpisy dodane, liczba pominiętych powtórzeń i łączna liczba wpisów. */
+/** To wynik dopisania wpisów: wpisy dodane, liczba pominiętych powtórzeń i łączna liczba wpisów. */
 interface AddOutcome {
   added: ReportItem[];
   duplicates: number;
   total: number;
 }
 
-/** Położenie plików raportu względem katalogu `native` sesji. */
+/** To położenie plików raportu względem katalogu `native` sesji. */
 const REPORT_AREA = "session/report";
 const ITEMS_FILE = "items.jsonl";
 const META_FILE = "meta.json";
@@ -79,7 +79,7 @@ function itemOf(row: Record<string, unknown>): ReportItem | null {
   return item;
 }
 
-/** Wpisy ręczne jednej sesji z katalogu `native` tej sesji. */
+/** To wpisy ręczne jednej sesji z katalogu `native` tej sesji. */
 function readItems(nativeDir: string): ReportItem[] {
   return readJsonLines(join(nativeDir, REPORT_AREA, ITEMS_FILE)).flatMap((row) => {
     const item = itemOf(row);

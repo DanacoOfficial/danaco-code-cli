@@ -19,7 +19,7 @@ import { compactItems, withLimit } from "./registry.ts";
 import type { ToolRegistry } from "./registry.ts";
 import { DEFAULTS } from "./settings.ts";
 
-/** Nazwa katalogu pluginów oraz ustalone nazwy plików standardu pluginu, narzędzia, schematu i skilla. */
+/** To nazwa katalogu pluginów oraz ustalone nazwy plików standardu pluginu, narzędzia, schematu i skilla. */
 const PLUGINS_DIRECTORY = "plugins";
 const PLUGIN_FILE = "plugin.json";
 const PLUGIN_SOURCE_FILE = "plugin.source.json";
@@ -28,26 +28,26 @@ const TOOL_FILE = "tool.json";
 const SCHEMA_FILE = "schema.json";
 const SKILL_FILE = "SKILL.md";
 
-/** Najdłuższy opis krótki narzędzia w wykazie startowym (limit twardy, także dla opisu zastępczego z kodu). */
+/** To najdłuższy opis krótki narzędzia w wykazie startowym (limit twardy, także dla opisu zastępczego z kodu). */
 const SHORT_LIMIT = 500;
 /** Cel Operatora dla opisu krótkiego z `tool.json`; dłuższy opis jest naruszeniem kontroli pluginów także poza trybem ścisłym. */
 const SHORT_TARGET = 350;
-/** Znacznik nieuzupełnionej treści szkieletu. */
+/** To znacznik nieuzupełnionej treści szkieletu. */
 const SKELETON_MARKER = "SZKIELET";
 /** Pole wywołania, które zwraca definicję narzędzia bez jego wykonania. */
 const DEFINITION_PARAMETER = "definition";
 
-/** Sekcje obowiązkowe skilla w wymaganej kolejności. */
+/** To sekcje obowiązkowe skilla w wymaganej kolejności. */
 const SKILL_SECTIONS: readonly string[] = ["Do czego służy", "Kiedy używać, a kiedy innego narzędzia", "Polecenia i parametry", "Przykłady", "Zasady działania", "Pułapki i typowe błędy", "Narzędzia powiązane"];
 /** Sekcje części zasadniczej skilla doręczanej do kontekstu; pozostałe zostają w pliku. */
 const ESSENTIAL_SECTIONS: readonly string[] = ["Do czego służy", "Zasady działania", "Pułapki i typowe błędy"];
 
 /** Katalog pluginów wbudowanych; jego pliki są odczytywane loaderem zasobów, a nie z dysku. */
 const DEFAULT_ROOT = join(import.meta.dir, "..", PLUGINS_DIRECTORY);
-/** Ścieżka logiczna katalogu pluginów wbudowanych w loaderze zasobów. */
+/** To ścieżka logiczna katalogu pluginów wbudowanych w loaderze zasobów. */
 const PLUGINS_RESOURCES = "tools/native/" + PLUGINS_DIRECTORY;
 
-/** Pozycja narzędzia w manifeście pluginu: nazwa, opis krótki, program, ścieżka, efekty uboczne, rola Operatora i polecenia. */
+/** To pozycja narzędzia w manifeście pluginu: nazwa, opis krótki, program, ścieżka, efekty uboczne, rola Operatora i polecenia. */
 interface PluginToolEntry {
   name: string;
   short: string;
@@ -58,7 +58,7 @@ interface PluginToolEntry {
   commands: string[];
 }
 
-/** Pozycja skilla w manifeście pluginu: nazwa, narzędzie, ścieżka pliku i opis. */
+/** To pozycja skilla w manifeście pluginu: nazwa, narzędzie, ścieżka pliku i opis. */
 interface PluginSkillEntry {
   name: string;
   tool: string;
@@ -66,7 +66,7 @@ interface PluginSkillEntry {
   description: string;
 }
 
-/** Zmienna konfiguracyjna deklarowana przez plugin: nazwa, wartość domyślna, opis i źródło. */
+/** To zmienna konfiguracyjna deklarowana przez plugin: nazwa, wartość domyślna, opis i źródło. */
 interface PluginVariable {
   name: string;
   default: string;
@@ -74,7 +74,7 @@ interface PluginVariable {
   source: string;
 }
 
-/** Manifest pluginu (`plugin.json`); plik generowany, nieedytowany ręcznie. */
+/** To manifest pluginu (`plugin.json`); plik generowany, nieedytowany ręcznie. */
 interface PluginManifest {
   name: string;
   title: string;
@@ -89,7 +89,7 @@ interface PluginManifest {
   variables: PluginVariable[];
 }
 
-/** Pozycja polecenia w opisie narzędzia: nazwa, opis, efekty uboczne oraz wymóg roli Operatora. */
+/** To pozycja polecenia w opisie narzędzia: nazwa, opis, efekty uboczne oraz wymóg roli Operatora. */
 interface ToolCommandEntry {
   name: string;
   description: string;
@@ -109,27 +109,27 @@ interface ToolManifest {
   related: string[];
 }
 
-/** Opis polecenia w dokumencie schematu: opis, pola wymagane oraz nazwy parametrów. */
+/** To opis polecenia w dokumencie schematu: opis, pola wymagane oraz nazwy parametrów. */
 interface SchemaCommand {
   description: string;
   required: string[];
   parameters: string[];
 }
 
-/** Pełny schemat wejścia narzędzia (`schema.json`) generowany z definicji w kodzie. */
+/** To pełny schemat wejścia narzędzia (`schema.json`) generowany z definicji w kodzie. */
 interface SchemaDocument {
   tool: string;
   input_schema: JsonSchemaObject;
   commands: { parameter: string; default: string | null; entries: Record<string, SchemaCommand> } | null;
 }
 
-/** Sekcja dokumentu skilla: nagłówek oraz treść sekcji. */
+/** To sekcja dokumentu skilla: nagłówek oraz treść sekcji. */
 interface SkillSection {
   heading: string;
   body: string;
 }
 
-/** Rozebrany dokument skilla: nagłówek, mapa metadanych, tytuł, sekcje oraz treść zasadnicza. */
+/** To rozebrany dokument skilla: nagłówek, mapa metadanych, tytuł, sekcje oraz treść zasadnicza. */
 interface SkillDocument {
   front: Record<string, string>;
   metadata: Record<string, string>;
@@ -138,20 +138,20 @@ interface SkillDocument {
   body: string;
 }
 
-/** Pozycja narzędzia w wykazie startowym: nazwa oraz opis krótki. */
+/** To pozycja narzędzia w wykazie startowym: nazwa oraz opis krótki. */
 interface CatalogTool {
   name: string;
   short: string;
 }
 
-/** Grupa narzędzi w wykazie startowym należących do jednego pluginu: nazwa, tytuł oraz lista narzędzi. */
+/** To grupa narzędzi w wykazie startowym należących do jednego pluginu: nazwa, tytuł oraz lista narzędzi. */
 interface CatalogPlugin {
   name: string;
   title: string;
   tools: CatalogTool[];
 }
 
-/** Wykaz startowy sesji: nazwy i opisy krótkie według pluginu, bez parametrów. */
+/** To wykaz startowy sesji: nazwy i opisy krótkie według pluginu, bez parametrów. */
 interface StartCatalog {
   plugins: CatalogPlugin[];
   tools: number;
@@ -170,11 +170,11 @@ interface LoadedDefinition {
   /** Pełna treść skilla bez nagłówka YAML albo `null`, gdy skilla brak lub jest szkieletem. */
   skill: string | null;
   skillPath: string | null;
-  /** Część zasadnicza skilla (sekcje `ESSENTIAL_SECTIONS`). */
+  /** To część zasadnicza skilla (sekcje `ESSENTIAL_SECTIONS`). */
   essential: string;
 }
 
-/** Pomiar: wykaz startowy wobec pełnych definicji wszystkich narzędzi. */
+/** To pomiar: wykaz startowy wobec pełnych definicji wszystkich narzędzi. */
 interface CatalogMeasure {
   tools: number;
   plugins: number;
@@ -185,7 +185,7 @@ interface CatalogMeasure {
   ratio: number;
 }
 
-/** Plugin narzędzia: rodzina pojęciowa nazwy małymi literami albo program narzędzia bez rodziny. */
+/** To plugin narzędzia: rodzina pojęciowa nazwy małymi literami albo program narzędzia bez rodziny. */
 function pluginOf(tool: string, program: string): string {
   const group = family(tool);
   return group === "" ? program : group.toLowerCase();
@@ -196,7 +196,7 @@ function skillName(tool: string): string {
   return tool.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 }
 
-/** Schemat przekazywany modelowi: ze wspólnym parametrem limitu znaków i bez powtórzonych opisów pozycji list. */
+/** To schemat przekazywany modelowi: ze wspólnym parametrem limitu znaków i bez powtórzonych opisów pozycji list. */
 function schemaDocument(tool: ToolDefinition): SchemaDocument {
   const commands = tool.commands;
   const entries: Record<string, SchemaCommand> = {};
@@ -243,7 +243,7 @@ function sentenceCount(text: string): number {
   return plain.split(/[.!?]+(?:\s+|$)/).filter((part) => part.trim() !== "").length;
 }
 
-/** Opis zastępczy z definicji w kodzie: pierwsze zdanie w granicy opisu krótkiego. */
+/** To opis zastępczy z definicji w kodzie: pierwsze zdanie w granicy opisu krótkiego. */
 function fallbackShort(description: string): string {
   const flat = description.replace(/\s+/g, " ").trim();
   const first = /^.*?[.!?](?=\s|$)/.exec(flat)?.[0] ?? flat;
@@ -256,7 +256,7 @@ function unquote(value: string): string {
   return trimmed;
 }
 
-/** Nagłówek YAML skilla: pola `klucz: wartość` oraz mapa `metadata` z wcięciem dwóch spacji. */
+/** To nagłówek YAML skilla: pola `klucz: wartość` oraz mapa `metadata` z wcięciem dwóch spacji. */
 function parseFront(lines: readonly string[]): { front: Record<string, string>; metadata: Record<string, string> } {
   const front: Record<string, string> = {};
   const metadata: Record<string, string> = {};
@@ -301,7 +301,7 @@ function parseSkill(text: string): SkillDocument {
   return { ...parseFront(head), ...splitSections(body), body: body.trim() };
 }
 
-/** Część zasadnicza skilla: sekcje `ESSENTIAL_SECTIONS` w kolejności standardu. */
+/** To część zasadnicza skilla: sekcje `ESSENTIAL_SECTIONS` w kolejności standardu. */
 function essentialSkill(skill: SkillDocument): string {
   return ESSENTIAL_SECTIONS.flatMap((heading) => {
     const section = skill.sections.find((item) => item.heading === heading);
@@ -320,7 +320,7 @@ function catalogText(plugins: readonly CatalogPlugin[], tools: number): string {
   return "Narzędzia wbudowane: " + tools + " w " + plugins.length + " pluginach. " + CATALOG_INTRO + "\n\n" + blocks.join("\n\n");
 }
 
-/** Katalog narzędzi sesji: wykaz startowy z opisami krótkimi oraz schemat i skill narzędzia z plików pluginu. */
+/** To katalog narzędzi sesji: wykaz startowy z opisami krótkimi oraz schemat i skill narzędzia z plików pluginu. */
 class ToolCatalog {
   readonly root: string;
   readonly #registry: ToolRegistry;
@@ -366,7 +366,7 @@ class ToolCatalog {
     return listed.trim() === "" ? fallbackShort(tool.description) : listed.trim();
   }
 
-  /** Wykaz startowy: wszystkie narzędzia rejestru pogrupowane według pluginu, bez parametrów. */
+  /** To wykaz startowy: wszystkie narzędzia rejestru pogrupowane według pluginu, bez parametrów. */
   catalog(): StartCatalog {
     const groups = new Map<string, CatalogTool[]>();
     for (const tool of this.#registry.list()) {
@@ -402,7 +402,7 @@ class ToolCatalog {
     };
   }
 
-  /** Rozmiar wykazu startowego wobec sumy pełnych definicji (schematy przekazywane modelowi i skille). */
+  /** To rozmiar wykazu startowego wobec sumy pełnych definicji (schematy przekazywane modelowi i skille). */
   measure(): CatalogMeasure {
     const start = this.catalog();
     let wireChars = 0;

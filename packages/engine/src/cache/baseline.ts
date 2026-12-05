@@ -14,7 +14,7 @@ import type { Ttl } from "./keys.ts";
 import type { RequestFingerprint } from "./miss-diagnosis.ts";
 
 /**
- * Zapamiętany stan toru. Pole `print` zawiera odcisk ostatniego żądania, `read` liczbę tokenów
+ * To zapamiętany stan toru. Pole `print` zawiera odcisk ostatniego żądania, `read` liczbę tokenów
  * odczytanych z bufora, `at` znacznik czasu utrwalenia, a `ttl` czas życia przypisany żądaniu.
  */
 interface LaneState {

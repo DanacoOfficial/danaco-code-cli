@@ -133,7 +133,7 @@ function stream(reply: () => Promise<Message>): MessageStreamResult {
   } as unknown as MessageStreamResult;
 }
 
-/** Definicje rejestru w kształcie pola `tools` żądania. */
+/** To definicje rejestru w kształcie pola `tools` żądania. */
 function wire(): ToolDefinition[] {
   return registry.wire().map((tool) => ({ name: tool.name, description: tool.description, input_schema: { ...tool.input_schema } }));
 }

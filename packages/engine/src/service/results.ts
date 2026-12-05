@@ -23,7 +23,7 @@ import type {
   TerminalReason,
 } from "./protocol.ts";
 
-/** Sumy tokenów jednej tury w podziale na model. */
+/** To sumy tokenów jednej tury w podziale na model. */
 interface UsageTotals {
   input: number;
   output: number;
@@ -34,7 +34,7 @@ interface UsageTotals {
   byModel: Record<string, ModelUsage>;
 }
 
-/** Granice modelu potrzebne w wierszu wyniku: okno kontekstu i największa odpowiedź. */
+/** To granice modelu potrzebne w wierszu wyniku: okno kontekstu i największa odpowiedź. */
 interface ModelLimits {
   contextWindow: number;
   maxOutputTokens: number;
@@ -133,14 +133,14 @@ function usageObject(totals: UsageTotals): Record<string, unknown> {
   };
 }
 
-/** Sposób zakończenia tury przekazywany do funkcji `buildResult`. */
+/** To sposób zakończenia tury przekazywany do funkcji `buildResult`. */
 type TurnEnd =
   | { kind: "completed" }
   | { kind: "max_turns"; maxTurns: number }
   | { kind: "aborted" }
   | { kind: "failed"; message: string };
 
-/** Dane tury potrzebne do zbudowania wiersza wyniku. */
+/** To dane tury potrzebne do zbudowania wiersza wyniku. */
 interface TurnSummary {
   end: TurnEnd;
   last: Message | undefined;
@@ -217,7 +217,7 @@ function resultBase(summary: TurnSummary, isError: boolean) {
   };
 }
 
-/** Lista błędów wiersza wyniku dla zakończenia tury innego niż sukces. */
+/** To lista błędów wiersza wyniku dla zakończenia tury innego niż sukces. */
 function errorsOf(summary: TurnSummary): string[] {
   const end = summary.end;
   if (end.kind === "max_turns") return [`Reached maximum number of turns (${end.maxTurns})`];
@@ -244,7 +244,7 @@ function buildResult(summary: TurnSummary): ResultRow {
   return row;
 }
 
-/** Wynik zerowy zapisywany przed zakończeniem procesu po znanym błędzie uruchomienia. */
+/** To wynik zerowy zapisywany przed zakończeniem procesu po znanym błędzie uruchomienia. */
 function startupFailureResult(message: string, sessionId: string, uuid: string): ResultRow {
   const summary: TurnSummary = {
     end: { kind: "failed", message },
@@ -260,7 +260,7 @@ function startupFailureResult(message: string, sessionId: string, uuid: string):
   return buildResult(summary);
 }
 
-/** Dane wiersza `system/init`. */
+/** To dane wiersza `system/init`. */
 interface InitInfo {
   protocolVersion: string;
   version: string;

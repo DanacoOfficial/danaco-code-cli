@@ -11,10 +11,10 @@
 
 import type { CoverageTotals } from "./types.ts";
 
-/** Zakres wierszy liczony od jedności, obustronnie domknięty. */
+/** To zakres wierszy liczony od jedności, obustronnie domknięty. */
 type Range = [number, number];
 
-/** Wpis pliku w rejestrze pokrycia: ścieżka, przynależność do zakresu, liczba wierszy, skrót treści i odczytane zakresy. */
+/** To wpis pliku w rejestrze pokrycia: ścieżka, przynależność do zakresu, liczba wierszy, skrót treści i odczytane zakresy. */
 interface FileEntry {
   path: string;
   scope: boolean;
@@ -23,12 +23,12 @@ interface FileEntry {
   size: number;
   mtimeMs: number;
   ranges: Range[];
-  /** Wiersz dłuższy niż strona odczytu: liczba dostarczonych znaków od początku. */
+  /** To wiersz dłuższy niż strona odczytu: liczba dostarczonych znaków od początku. */
   partial: { line: number; upto: number } | null;
   note: string;
 }
 
-/** Plik nieodczytany w całości: ścieżka, zakresy wierszy pozostające do odczytu i ich liczba. */
+/** To plik nieodczytany w całości: ścieżka, zakresy wierszy pozostające do odczytu i ich liczba. */
 interface UnreadFile {
   path: string;
   ranges: Range[];
@@ -72,7 +72,7 @@ function count(ranges: readonly Range[]): number {
   return ranges.reduce((sum, [from, to]) => sum + to - from + 1, 0);
 }
 
-/** Zakresy wierszy `1..lines` spoza podanych zakresów. */
+/** To zakresy wierszy `1..lines` spoza podanych zakresów. */
 function complement(ranges: readonly Range[], lines: number): Range[] {
   const missing: Range[] = [];
   let next = 1;
@@ -94,7 +94,7 @@ function formatRanges(ranges: readonly Range[]): string {
   return ranges.map(([from, to]) => (from === to ? String(from) : from + "-" + to)).join(", ");
 }
 
-/** Liczba wspólnych wierszy początkowych i końcowych dwóch wersji pliku. */
+/** To liczba wspólnych wierszy początkowych i końcowych dwóch wersji pliku. */
 function commonEnds(before: BigUint64Array, after: BigUint64Array): { prefix: number; suffix: number } {
   const limit = Math.min(before.length, after.length);
   let prefix = 0;

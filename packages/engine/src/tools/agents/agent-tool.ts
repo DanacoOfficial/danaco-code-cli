@@ -37,19 +37,19 @@ import type {
   SpawnGate,
 } from "../../agents/shared-types.ts";
 
-/** Fabryka launchera wiązanego z kontekstem wywołania narzędzia. */
+/** To fabryka launchera wiązanego z kontekstem wywołania narzędzia. */
 type AgentLauncherFactory = (context: ToolContext) => AgentLauncher;
 
-/** Zależności wymienne narzędzia Agent: fabryka launchera, kontrola uruchomienia i rejestr definicji. */
+/** To zależności wymienne narzędzia Agent: fabryka launchera, kontrola uruchomienia i rejestr definicji. */
 interface AgentToolDeps {
   launcher: AgentLauncherFactory;
   spawnGate?: SpawnGate;
   definitions?: DefinitionRegistry;
 }
 
-/** Dozwolone tryby izolacji uruchomienia subagenta. */
+/** To dozwolone tryby izolacji uruchomienia subagenta. */
 const ISOLATIONS: readonly AgentToolIsolation[] = ["stdio", "worktree", "remote"];
-/** Dozwolone ustawienia poziomu wysiłku: wartości bezwzględne oraz względne lower i higher. */
+/** To dozwolone ustawienia poziomu wysiłku: wartości bezwzględne oraz względne lower i higher. */
 const EFFORT_SETTINGS = ["low", "medium", "high", "xhigh", "max", "lower", "higher"] as const;
 
 /**

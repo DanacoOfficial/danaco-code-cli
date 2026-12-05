@@ -42,7 +42,7 @@ import { readVncSettings, vncInput, vncScreenshot } from "./vnc.ts";
 import type { VncCapture, VncReplay, VncTarget } from "./vnc.ts";
 
 /**
- * Klient ekranu sandboxa projektowego. Metody wykonują zrzut ekranu oraz odtwarzają serię akcji wejściowych;
+ * To klient ekranu sandboxa projektowego. Metody wykonują zrzut ekranu oraz odtwarzają serię akcji wejściowych;
  * domyślną implementacją jest klient ekranu zdalnego puli lokalnej.
  */
 interface StudioScreen {
@@ -51,7 +51,7 @@ interface StudioScreen {
 }
 
 /**
- * Wynik operacji sandboxa projektowego przed złożeniem w wynik maszyny. Pola niosą kod zakończenia, strumienie
+ * To wynik operacji sandboxa projektowego przed złożeniem w wynik maszyny. Pola niosą kod zakończenia, strumienie
  * wyniku i błędu oraz znacznik przekroczenia czasu.
  */
 interface Outcome {
@@ -313,7 +313,7 @@ function createStudioStack(screen: StudioScreen = { screenshot: vncScreenshot, i
   };
 }
 
-/** Definicja stosu uruchomieniowego sandboxa projektowego z domyślnym klientem ekranu. */
+/** To definicja stosu uruchomieniowego sandboxa projektowego z domyślnym klientem ekranu. */
 const STUDIO_STACK: LocalStack = createStudioStack();
 
 export { STUDIO_STACK, createStudioStack };

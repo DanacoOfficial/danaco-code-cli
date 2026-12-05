@@ -37,7 +37,7 @@ import type {
 } from "./control-server.ts";
 import type { DaemonOp, Dispatch, LeaseClient } from "./daemon-protocol.ts";
 
-/** Limity gniazda sterującego: rozmiar żądania, bezczynność, ponawianie wiązania, oczekiwanie na gotowość oraz limity potwierdzeń. */
+/** To limity gniazda sterującego: rozmiar żądania, bezczynność, ponawianie wiązania, oczekiwanie na gotowość oraz limity potwierdzeń. */
 interface SocketLimits {
   requestMaxBytes: number;
   requestIdleMs: number;
@@ -49,7 +49,7 @@ interface SocketLimits {
   ack: AckLimits;
 }
 
-/** Operacja dołączenia wyodrębniona spośród operacji protokołu nadzorcy. */
+/** To operacja dołączenia wyodrębniona spośród operacji protokołu nadzorcy. */
 type AttachOp = Extract<DaemonOp, { op: "attach" }>;
 
 /** Porty nadzorcy, z których gniazdo korzysta niezależnie od ich implementacji. */
@@ -248,7 +248,7 @@ function errorCode(failure: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
-/** Uchwyt gniazda sterującego udostępniający zamknięcie oraz liczbę połączeń. */
+/** To uchwyt gniazda sterującego udostępniający zamknięcie oraz liczbę połączeń. */
 interface ControlSocket {
   close(options?: { skipUnlink?: boolean }): Promise<void>;
   connectionCount(): number;

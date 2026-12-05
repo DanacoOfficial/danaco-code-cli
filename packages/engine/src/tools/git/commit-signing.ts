@@ -19,11 +19,11 @@ import type { Keychain } from "@danaco-code-cli/crypto/keychain/index.ts";
 import type { CryptoConfig, SignatureAlgorithm } from "@danaco-code-cli/crypto/settings.ts";
 import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 
-/** Sposób podpisania rewizji: brak, natywnie przez narzędzie git albo przez dopisanie podpisu Ed25519. */
+/** To sposób podpisania rewizji: brak, natywnie przez narzędzie git albo przez dopisanie podpisu Ed25519. */
 type CommitSigningMode = "disabled" | "native" | "ed25519";
 
 /**
- * Plan podpisywania rewizji: sposób podpisania, schemat i identyfikator klucza, ustawienia
+ * To plan podpisywania rewizji: sposób podpisania, schemat i identyfikator klucza, ustawienia
  * konfiguracji git w postaci „klucz=wartość”, argumenty polecenia tworzącego rewizję oraz
  * czytelny opis stanu planu.
  */
@@ -31,22 +31,22 @@ interface CommitSigningPlan {
   mode: CommitSigningMode;
   algorithm: SignatureAlgorithm;
   keyId: string | undefined;
-  /** Ustawienia konfiguracji git do przekazania jako `-c klucz=wartość` przed poleceniem tworzącym rewizję. */
+  /** To ustawienia konfiguracji git do przekazania jako `-c klucz=wartość` przed poleceniem tworzącym rewizję. */
   config: string[];
-  /** Argumenty polecenia tworzącego rewizję włączające natywne podpisywanie. */
+  /** To argumenty polecenia tworzącego rewizję włączające natywne podpisywanie. */
   commitArgs: string[];
   reason: string;
   /** Prawda, gdy wywołujący zażądał podpisania jawnie (`sign: true`); brak podpisu jest wówczas niepowodzeniem. */
   required: boolean;
 }
 
-/** Opcje planowania podpisywania: jawne żądanie albo wyłączenie podpisu dla pojedynczej operacji. */
+/** To opcje planowania podpisywania: jawne żądanie albo wyłączenie podpisu dla pojedynczej operacji. */
 interface CommitSigningOptions {
   /** `true` wymaga podpisu, `false` go wyłącza; pominięcie pozostawia decyzję konfiguracji. */
   sign?: boolean;
 }
 
-/** Wynik podpisywania rewizji: stan, schemat, klucz, skrót rewizji po podpisaniu oraz powód rozstrzygnięcia. */
+/** To wynik podpisywania rewizji: stan, schemat, klucz, skrót rewizji po podpisaniu oraz powód rozstrzygnięcia. */
 interface CommitSigningOutcome {
   status: "signed" | "not_requested" | "failed";
   algorithm: SignatureAlgorithm | undefined;
@@ -55,7 +55,7 @@ interface CommitSigningOutcome {
   reason: string;
 }
 
-/** Żądanie domknięcia podpisywania: plan, konfiguracja, katalog repozytorium oraz zależności wstrzykiwane. */
+/** To żądanie domknięcia podpisywania: plan, konfiguracja, katalog repozytorium oraz zależności wstrzykiwane. */
 interface FinalizeRequest {
   plan: CommitSigningPlan;
   config: CryptoConfig;
@@ -65,7 +65,7 @@ interface FinalizeRequest {
   keychain?: Keychain;
 }
 
-/** Powód niewykonania podpisywania przy braku skonfigurowanego klucza. */
+/** To powód niewykonania podpisywania przy braku skonfigurowanego klucza. */
 const NOT_CONFIGURED_REASON = "podpisywanie nieskonfigurowane: ustaw DANACO_CODE_CLI_CRYPTO_SIGN_KEY_ID (oraz DANACO_CODE_CLI_CRYPTO_SIGN_ALGORITHM)";
 
 /**
@@ -74,8 +74,7 @@ const NOT_CONFIGURED_REASON = "podpisywanie nieskonfigurowane: ustaw DANACO_CODE
  *
  * @param config Konfiguracja warstwy kryptografii.
  * @param options Opcje operacji: `sign: false` wyłącza podpisywanie, a `sign: true` czyni je wymaganym.
- * @returns Plan podpisywania; dla schematów OpenPGP i SSH z ustawieniami oraz argumentami
- *   natywnego podpisywania, dla schematu Ed25519 bez argumentów (podpis dopisywany po rewizji).
+ * @returns Plan podpisywania; dla schematów OpenPGP i SSH z ustawieniami oraz argumentami natywnego podpisywania, dla schematu Ed25519 bez argumentów (podpis dopisywany po rewizji).
  */
 function planCommitSigning(config: CryptoConfig, options: CommitSigningOptions = {}): CommitSigningPlan {
   const keyId = config.signKeyId;
@@ -121,8 +120,7 @@ function outcome(status: CommitSigningOutcome["status"], plan: CommitSigningPlan
  * wartości; operacja dotyczy wyłącznie rewizji utworzonej tuż wcześniej.
  *
  * @param request Żądanie domknięcia podpisywania.
- * @returns Obietnica rozwiązywana wynikiem podpisywania; niepowodzenie nie jest zgłaszane
- *   wyjątkiem, lecz stanem „failed” z powodem.
+ * @returns Obietnica rozwiązywana wynikiem podpisywania; niepowodzenie nie jest zgłaszane wyjątkiem, lecz stanem „failed” z powodem.
  * @sideEffect Dla schematu Ed25519 zapisuje nowy obiekt rewizji i aktualizuje wskazanie HEAD.
  */
 async function finalizeCommitSigning(request: FinalizeRequest): Promise<CommitSigningOutcome> {

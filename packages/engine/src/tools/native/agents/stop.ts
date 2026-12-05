@@ -20,7 +20,7 @@ import { invalidateQueued, queueSettled, stopCurrentTurn } from "./turn.ts";
 import type { AgentsRuntime } from "./turn.ts";
 import { uncommittedLine, workspaceChanges } from "./workspace.ts";
 
-/** Wejście zatrzymania agentów. */
+/** To wejście zatrzymania agentów. */
 interface StopInput extends Record<string, unknown> {
   number?: number;
   numbers?: number[];

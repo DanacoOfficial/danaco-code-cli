@@ -12,7 +12,7 @@
 const UNITS = ["zero", "jeden", "dwa", "trzy", "cztery", "pięć", "sześć", "siedem", "osiem", "dziewięć", "dziesięć", "jedenaście", "dwanaście", "trzynaście", "czternaście", "piętnaście", "szesnaście", "siedemnaście", "osiemnaście", "dziewiętnaście"];
 const TENS = ["", "", "dwadzieścia", "trzydzieści", "czterdzieści", "pięćdziesiąt", "sześćdziesiąt", "siedemdziesiąt", "osiemdziesiąt", "dziewięćdziesiąt"];
 const HUNDREDS = ["", "sto", "dwieście", "trzysta", "czterysta", "pięćset", "sześćset", "siedemset", "osiemset", "dziewięćset"];
-/** Nazwy rzędów wielkości: liczba pojedyncza, mianownik liczby mnogiej, dopełniacz liczby mnogiej. */
+/** To nazwy rzędów wielkości: liczba pojedyncza, mianownik liczby mnogiej, dopełniacz liczby mnogiej. */
 const GROUPS: ReadonlyArray<readonly [string, string, string]> = [["", "", ""], ["tysiąc", "tysiące", "tysięcy"], ["milion", "miliony", "milionów"], ["miliard", "miliardy", "miliardów"]];
 const MAX_DIGITS = 12;
 
@@ -38,8 +38,7 @@ function belowThousand(value: number): string[] {
  * Dobiera poprawną formę fleksyjną nazwy rzędu wielkości zależnie od liczby grup.
  *
  * @param value Liczba grup danego rzędu wielkości.
- * @param group Trzyelementowa krotka form: liczba pojedyncza, mianownik oraz dopełniacz liczby
- *   mnogiej.
+ * @param group Trzyelementowa krotka form: liczba pojedyncza, mianownik oraz dopełniacz liczby mnogiej.
  * @returns Nazwa rzędu wielkości w formie zgodnej z liczbą grup.
  */
 function groupName(value: number, group: readonly [string, string, string]): string {

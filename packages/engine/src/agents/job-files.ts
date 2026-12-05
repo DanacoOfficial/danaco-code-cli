@@ -20,7 +20,7 @@ import type { JobState, Tempo } from "./job-state.ts";
 import { emptyRoster, inspectRosterFile, parseRoster, stampRoster } from "./roster.ts";
 import type { Roster, RosterRead } from "./roster.ts";
 
-/** Nazwa pliku stanu zadania w katalogu zadania. */
+/** To nazwa pliku stanu zadania w katalogu zadania. */
 const STATE_FILE = "state.json";
 
 const FILE_MODE = 0o600;
@@ -34,7 +34,7 @@ function systemCode(failure: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
-/** Wynik odczytu stanu zadania: powodzenie, brak pliku, odrzucenie z powodem albo błąd odczytu. */
+/** To wynik odczytu stanu zadania: powodzenie, brak pliku, odrzucenie z powodem albo błąd odczytu. */
 type JobRead =
   | { kind: "ok"; job: JobState }
   | { kind: "absent" }
@@ -132,16 +132,16 @@ function writeJobState(jobDirectory: string, job: JobState, queue: KeyedQueue): 
   });
 }
 
-/** Limity pliku rejestru: maksymalny rozmiar w bajtach oraz maksymalna liczba komórek. */
+/** To limity pliku rejestru: maksymalny rozmiar w bajtach oraz maksymalna liczba komórek. */
 interface RosterLimits {
   maxBytes: number;
   maxCells: number;
 }
 
-/** Czynność podjęta wobec pliku rejestru: brak, usunięcie albo kwarantanna. */
+/** To czynność podjęta wobec pliku rejestru: brak, usunięcie albo kwarantanna. */
 type RosterAction = "none" | "removed" | "quarantined";
 
-/** Wynik odczytu pliku rejestru rozszerzony o czynność podjętą wobec pliku. */
+/** To wynik odczytu pliku rejestru rozszerzony o czynność podjętą wobec pliku. */
 interface RosterFileRead extends RosterRead {
   action: RosterAction;
 }
@@ -202,7 +202,7 @@ async function readRosterFile(
   return { ...read, action: "none" };
 }
 
-/** Zależności aktualizacji rejestru: kolejka, zegar, identyfikator nadzorcy oraz limity. */
+/** To zależności aktualizacji rejestru: kolejka, zegar, identyfikator nadzorcy oraz limity. */
 interface RosterDeps {
   queue: KeyedQueue;
   clock: Clock;
@@ -242,13 +242,13 @@ function updateRoster(
   });
 }
 
-/** Nazwa pliku przyczyny wyjścia zadania w katalogu zadania. */
+/** To nazwa pliku przyczyny wyjścia zadania w katalogu zadania. */
 const EXIT_CAUSE_FILE = "exit-cause";
 
-/** Nazwa pliku szczegółu wyjścia zadania w katalogu zadania. */
+/** To nazwa pliku szczegółu wyjścia zadania w katalogu zadania. */
 const EXIT_DETAIL_FILE = "exit-detail";
 
-/** Limity plików przyczyny i szczegółu wyjścia: maksymalny rozmiar w bajtach oraz maksymalna liczba znaków szczegółu. */
+/** To limity plików przyczyny i szczegółu wyjścia: maksymalny rozmiar w bajtach oraz maksymalna liczba znaków szczegółu. */
 interface ExitFileLimits {
   maxBytes: number;
   maxDetailChars: number;

@@ -12,23 +12,23 @@
 import { TOKEN_PLUGIN_ROOT, TOKEN_PROJECT_DIR } from "./keys.ts";
 import type { PluginFs, PluginLayout, PluginManifest } from "./manifest.ts";
 
-/** Konfiguracja pojedynczego serwera MCP w postaci rekordu o nieokreślonym kształcie. */
+/** To konfiguracja pojedynczego serwera MCP w postaci rekordu o nieokreślonym kształcie. */
 type PluginMcpServer = Record<string, unknown>;
 
-/** Wartości tokenów podstawień: katalog główny pluginu oraz katalog bieżącego projektu. */
+/** To wartości tokenów podstawień: katalog główny pluginu oraz katalog bieżącego projektu. */
 interface SubstitutionVars {
   pluginRoot: string;
   projectDir: string;
 }
 
-/** Dane wejściowe jednego pluginu dla scalania serwerów MCP: nazwa, katalog i mapa serwerów. */
+/** To dane wejściowe jednego pluginu dla scalania serwerów MCP: nazwa, katalog i mapa serwerów. */
 interface PluginMcpInput {
   name: string;
   dir: string;
   servers: Record<string, PluginMcpServer>;
 }
 
-/** Wynik scalania serwerów MCP: mapa serwerów, pochodzenie każdego serwera oraz lista kolizji nazw. */
+/** To wynik scalania serwerów MCP: mapa serwerów, pochodzenie każdego serwera oraz lista kolizji nazw. */
 interface CollectedMcp {
   servers: Record<string, PluginMcpServer>;
   provenance: Record<string, string>;

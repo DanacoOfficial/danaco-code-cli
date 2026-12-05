@@ -12,7 +12,7 @@
 import type { ToolDefinition } from "../core/index.ts";
 import { SELECTION_SERVICE, sessionTarget } from "./target-tool.ts";
 
-/** Uporządkowany zbiór narzędzi programu remote. */
+/** To uporządkowany zbiór narzędzi programu remote. */
 const tools: readonly ToolDefinition[] = [sessionTarget];
 
 export { tools, sessionTarget, SELECTION_SERVICE };

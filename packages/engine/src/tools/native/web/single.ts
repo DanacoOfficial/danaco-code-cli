@@ -18,7 +18,7 @@ import type { RenderOptions, Rendered } from "./render.ts";
 import { asToolError, httpError, renderLimits } from "./runtime.ts";
 import type { Resolver } from "./url.ts";
 
-/** Parametry jednego pobrania wspólne dla wszystkich adresów wywołania. */
+/** To parametry jednego pobrania wspólne dla wszystkich adresów wywołania. */
 interface FetchRequest {
   method: string;
   options: RenderOptions;
@@ -29,7 +29,7 @@ interface FetchRequest {
   retries: number | undefined;
 }
 
-/** Wspólny stan wywołania: ustawienia, konfiguracja, kontekst i funkcja rozwiązująca nazwy. */
+/** To wspólny stan wywołania: ustawienia, konfiguracja, kontekst i funkcja rozwiązująca nazwy. */
 interface Run {
   settings: WebSettings;
   cfg: FetchConfig;
@@ -45,13 +45,13 @@ function hostOf(url: string): string {
   }
 }
 
-/** Notatka postępu pobrania: `pobieranie <host> · 1.5 MB z 2.0 MB` (bez całości, gdy nieznana). */
+/** To notatka postępu pobrania: `pobieranie <host> · 1.5 MB z 2.0 MB` (bez całości, gdy nieznana). */
 function progressMessage(host: string, received: number, total: number | undefined): string {
   const megabytes = (value: number): string => (value / 1048576).toFixed(1) + " MB";
   return "pobieranie " + host + " · " + megabytes(received) + (total ? " z " + megabytes(total) : "");
 }
 
-/** Haki postępu jednego pobrania zgłaszane notatką zadania: bajty powyżej progu i ponowienia. */
+/** To haki postępu jednego pobrania zgłaszane notatką zadania: bajty powyżej progu i ponowienia. */
 function progressHooks(url: string, run: Run): Pick<FetchOptions, "onProgress" | "onRetry"> {
   const host = hostOf(url);
   const minimum = Math.max(0, run.settings.PROGRESS_MIN_BYTES);

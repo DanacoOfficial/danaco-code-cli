@@ -13,7 +13,7 @@ import { isFrontmatterBroken } from "./frontmatter.ts";
 import type { FrontmatterValue, SkillFrontmatter } from "./frontmatter.ts";
 
 /**
- * Umiejętność wczytana z pliku SKILL.md. Pola opisują tożsamość umiejętności
+ * To umiejętność wczytana z pliku SKILL.md. Pola opisują tożsamość umiejętności
  * (nazwa, opis, katalog, treść), listę dozwolonych narzędzi oraz opcjonalne
  * parametry wywołania i metadane; pole `broken` oznacza umiejętność zbudowaną
  * z nagłówka uszkodzonego.
@@ -37,7 +37,7 @@ interface Skill {
 }
 
 /**
- * Argumenty budowania umiejętności. Pole `entry` zawiera nazwę katalogu
+ * To argumenty budowania umiejętności. Pole `entry` zawiera nazwę katalogu
  * umiejętności, `directory` jego bezwzględną ścieżkę, `parsed` wynik rozłożenia
  * nagłówka, a `descriptionLimit` maksymalną długość opisu.
  */
@@ -64,8 +64,7 @@ function asString(value: FrontmatterValue | undefined): string | undefined {
  * wartości dają wynik nieokreślony.
  *
  * @param value Wartość pola nagłówka albo wartość nieokreślona.
- * @returns Wartość logiczna albo wartość nieokreślona, gdy pole nie jest
- *   rozpoznawalną wartością logiczną.
+ * @returns Wartość logiczna albo wartość nieokreślona, gdy pole nie jest rozpoznawalną wartością logiczną.
  */
 function asBoolean(value: FrontmatterValue | undefined): boolean | undefined {
   if (typeof value !== "string") return undefined;
@@ -106,8 +105,7 @@ function toolOf(value: FrontmatterValue | undefined): string | undefined {
  * Zwraca pierwszy niepusty wiersz treści po przycięciu białych znaków.
  *
  * @param body Treść umiejętności następująca po nagłówku.
- * @returns Pierwszy niepusty wiersz treści albo łańcuch pusty, gdy treść nie
- *   zawiera wierszy niepustych.
+ * @returns Pierwszy niepusty wiersz treści albo łańcuch pusty, gdy treść nie zawiera wierszy niepustych.
  */
 function firstBodyLine(body: string): string {
   for (const line of body.split("\n")) {
@@ -123,8 +121,7 @@ function firstBodyLine(body: string): string {
  * zbiorze uprawnień. Pola opcjonalne zostają dopisane tylko wtedy, gdy zostały
  * podane w nagłówku.
  *
- * @param args Argumenty budowania: nazwa katalogu, ścieżka, wynik rozłożenia
- *   nagłówka oraz limit długości opisu.
+ * @param args Argumenty budowania: nazwa katalogu, ścieżka, wynik rozłożenia nagłówka oraz limit długości opisu.
  * @returns Zbudowana umiejętność.
  */
 function buildSkill(args: BuildSkillArgs): Skill {

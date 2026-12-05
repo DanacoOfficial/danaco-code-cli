@@ -16,7 +16,7 @@ import { checkNames } from "./naming.ts";
 
 /** Wymagany nagłówek plików kodu pluginów w postaci wierszy; cały nagłówek składa stała `HEADER`. */
 const HEADER_LINES: readonly string[] = ["// (c) 2026 Danaco Official. All rights reserved.", "// Danaco Code", "// Version: 1.1.0"];
-/** Wymagany nagłówek plików kodu pluginów jako pojedynczy napis zakończony znakiem nowego wiersza. */
+/** To wymagany nagłówek plików kodu pluginów jako pojedynczy napis zakończony znakiem nowego wiersza. */
 const HEADER = HEADER_LINES.join("\n") + "\n";
 
 /** Rozszerzenia plików kodu, w których nagłówek jest poprawnym komentarzem. */
@@ -26,21 +26,21 @@ const CODE_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".mts", ".cts", ".js"
 const UNSUPPORTED_EXTENSIONS: readonly string[] = [".py", ".sh", ".bash", ".zsh", ".ps1", ".rb", ".pl", ".lua", ".go", ".rs"];
 
 const SKIPPED_DIRECTORIES: readonly string[] = ["node_modules", "coverage", ".git"];
-/** Nazwa eksportu pliku wejściowego programu zawierającego tablicę definicji narzędzi. */
+/** To nazwa eksportu pliku wejściowego programu zawierającego tablicę definicji narzędzi. */
 const TOOLS_EXPORT = "tools";
 const LICENSE_FILE = "LICENSE";
 const MANIFEST_FILE = "PROGRAM.md";
 /** Początek pierwszego wiersza pliku licencji katalogu narzędzi, po którym następują nazwy objętych narzędzi. */
 const LICENSE_HEADING = "Narzędzia objęte tym plikiem licencji: ";
 
-/** Odnalezione narzędzie wraz z jego programem i katalogiem definicji. */
+/** To odnalezione narzędzie wraz z jego programem i katalogiem definicji. */
 interface LocatedTool {
   program: string;
   directory: string;
   tool: ToolDefinition;
 }
 
-/** Wynik odnajdywania narzędzi: lista odnalezionych narzędzi oraz wykryte problemy. */
+/** To wynik odnajdywania narzędzi: lista odnalezionych narzędzi oraz wykryte problemy. */
 interface Discovery {
   located: LocatedTool[];
   problems: string[];
@@ -68,7 +68,7 @@ function headerProblem(path: string, text: string): string | null {
   return body.startsWith(HEADER) ? null : path + ": plik nie zaczyna się wymaganym nagłówkiem";
 }
 
-/** Naruszenia nagłówków wszystkich plików kodu pod `root`. */
+/** To naruszenia nagłówków wszystkich plików kodu pod `root`. */
 function checkHeaders(root: string): string[] {
   const problems: string[] = [];
   walk(root, (path, isDirectory) => {
@@ -81,7 +81,7 @@ function checkHeaders(root: string): string[] {
   return problems;
 }
 
-/** Treść pliku LICENSE katalogu narzędzi: wiersz z nazwami narzędzi i treść licencji głównej. */
+/** To treść pliku LICENSE katalogu narzędzi: wiersz z nazwami narzędzi i treść licencji głównej. */
 function licenseText(base: string, tools: readonly string[]): string {
   return LICENSE_HEADING + [...tools].sort().join(", ") + "\n" + base;
 }
@@ -190,7 +190,7 @@ function namesByProgram(located: readonly LocatedTool[]): Record<string, ToolDef
   return groups;
 }
 
-/** Komplet kontroli katalogu `native/`: nazwy, nagłówki i licencje. */
+/** To komplet kontroli katalogu `native/`: nazwy, nagłówki i licencje. */
 async function checkAll(root: string): Promise<{ names: string[]; headers: string[]; licenses: string[]; discovery: Discovery }> {
   const discovery = await discoverTools(root);
   return {

@@ -11,14 +11,14 @@
 
 import { normalizeError } from "./error-normalize.ts";
 
-/** Żądanie w łańcuchu: adres i parametry fetch. */
+/** To żądanie w łańcuchu: adres i parametry fetch. */
 interface MiddlewareRequest {
   url: string;
   init: RequestInit;
 }
 
 /**
- * Kontekst przekazywany warstwie pośredniej: opcje żądania, dziennik oraz funkcja parsowania
+ * To kontekst przekazywany warstwie pośredniej: opcje żądania, dziennik oraz funkcja parsowania
  * odpowiedzi.
  */
 interface MiddlewareContext {
@@ -34,10 +34,10 @@ type Middleware = (
   context: MiddlewareContext,
 ) => Promise<Response>;
 
-/** Sygnatura funkcji wykonującej żądanie sieciowe. */
+/** To sygnatura funkcji wykonującej żądanie sieciowe. */
 type FetchFunction = (url: string, init: RequestInit) => Promise<Response>;
 
-/** Błędy rzucone przez samo wywołanie fetch. */
+/** To błędy rzucone przez samo wywołanie fetch. */
 const fetchErrors = new WeakSet<object>();
 
 /**
@@ -58,7 +58,7 @@ function isFetchError(error: unknown): boolean {
 const CONSUMED_BODY_MESSAGE =
   "middleware consumed the response body; use response.clone() to inspect it, or return new Response(body, response) to consume and replace it";
 
-/** Komunikat błędu zgłaszanego przy próbie parsowania odpowiedzi o zużytej treści. */
+/** To komunikat błędu zgłaszanego przy próbie parsowania odpowiedzi o zużytej treści. */
 const PARSE_CONSUMED_MESSAGE =
   "cannot ctx.parse() a response whose body was already consumed; call ctx.parse() instead of reading the body, or read via response.clone()";
 

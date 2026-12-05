@@ -21,7 +21,7 @@ import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
-/** Źródło zmiennych środowiska odwzorowane jako mapa nazw na wartości tekstowe albo brak wartości. */
+/** To źródło zmiennych środowiska odwzorowane jako mapa nazw na wartości tekstowe albo brak wartości. */
 type EnvSource = Record<string, string | undefined>;
 
 const PREFIX = "DANACO_TOOLS_CORE_";

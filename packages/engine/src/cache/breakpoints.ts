@@ -14,7 +14,7 @@ import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";
 
 /**
- * Model stabilności bloku. Metoda `stability` zwraca prawdopodobieństwo, że blok pozostanie
+ * To model stabilności bloku. Metoda `stability` zwraca prawdopodobieństwo, że blok pozostanie
  * niezmieniony do następnego wywołania, jako liczbę z przedziału od zera do jednego.
  */
 interface StabilityModel {
@@ -22,7 +22,7 @@ interface StabilityModel {
 }
 
 /**
- * Plan rozmieszczenia znaczników. Pole `positions` zawiera posortowane indeksy bloków, na których
+ * To plan rozmieszczenia znaczników. Pole `positions` zawiera posortowane indeksy bloków, na których
  * umieszczany jest znacznik, a `expectedGain` oczekiwany zysk wybranego układu.
  */
 interface BreakpointPlan {
@@ -31,7 +31,7 @@ interface BreakpointPlan {
 }
 
 /**
- * Parametry doboru znaczników. Pole `maxBreakpoints` ogranicza liczbę znaczników, `expectedReads`
+ * To parametry doboru znaczników. Pole `maxBreakpoints` ogranicza liczbę znaczników, `expectedReads`
  * określa oczekiwaną liczbę odczytów, `pins` indeksy przypięć operatora, `writeTtl` czas życia
  * uwzględniany w koszcie zapisu, a opcjonalne `minPosition` najniższy indeks bloku, na którym
  * wolno umieścić znacznik.
@@ -150,10 +150,8 @@ function fillTables(blocks: readonly Block[], k: number, floor: number, value: (
  * @param blocks Uporządkowana sekwencja bloków promptu.
  * @param model Model stabilności bloków.
  * @param cost Model kosztu wyznaczający oszczędność odczytu oraz koszt zapisu.
- * @param options Parametry doboru: limit, oczekiwane odczyty, przypięcia, czas życia oraz próg
- *   pozycji.
- * @returns Plan rozmieszczenia znaczników wraz z oczekiwanym zyskiem; plan pusty dla braku bloków
- *   albo zerowego limitu.
+ * @param options Parametry doboru: limit, oczekiwane odczyty, przypięcia, czas życia oraz próg pozycji.
+ * @returns Plan rozmieszczenia znaczników wraz z oczekiwanym zyskiem; plan pusty dla braku bloków albo zerowego limitu.
  */
 function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost: CostModel, options: BreakpointOptions): BreakpointPlan {
   const n = blocks.length;

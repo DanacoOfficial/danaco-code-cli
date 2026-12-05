@@ -14,7 +14,7 @@ import { METRIC_NAMES } from "./metrics.ts";
 import type { Counter, Meter } from "./metrics.ts";
 
 /**
- * Opcje konstrukcji warstwy odczytu kosztów. Pole `enabled` włącza przetwarzanie; jego pominięcie
+ * To opcje konstrukcji warstwy odczytu kosztów. Pole `enabled` włącza przetwarzanie; jego pominięcie
  * oznacza przetwarzanie włączone.
  */
 interface CostBridgeOptions {
@@ -34,7 +34,7 @@ function delta(current: number, last: number): number {
 }
 
 /**
- * Warstwa odczytu kosztów zapisująca przyrosty kosztu oraz zużycia tokenów jako wartości liczników.
+ * To warstwa odczytu kosztów zapisująca przyrosty kosztu oraz zużycia tokenów jako wartości liczników.
  * Dla każdej mierzonej wielkości utrzymywana jest ostatnia odczytana wartość, co pozwala wyznaczać
  * przyrosty między kolejnymi wywołaniami.
  */

@@ -11,10 +11,10 @@
 
 import type { AutoBackgroundConfig } from "./shared-types.ts";
 
-/** Dolna granica efektywnego progu pracy w tle wyrażona w milisekundach. */
+/** To dolna granica efektywnego progu pracy w tle wyrażona w milisekundach. */
 const AUTO_BACKGROUND_FLOOR_MS = 1000;
 
-/** Domyślna konfiguracja pracy w tle z mechanizmem wyłączonym i zerowym progiem czasu. */
+/** To domyślna konfiguracja pracy w tle z mechanizmem wyłączonym i zerowym progiem czasu. */
 const DEFAULT_AUTO_BACKGROUND_CONFIG: AutoBackgroundConfig = {
   enabled: false,
   timeoutMs: 0,
@@ -22,7 +22,7 @@ const DEFAULT_AUTO_BACKGROUND_CONFIG: AutoBackgroundConfig = {
 };
 
 /**
- * Zestaw wejściowy rozstrzygania pracy w tle: żądany limit czasu, znacznik agenta głównego,
+ * To zestaw wejściowy rozstrzygania pracy w tle: żądany limit czasu, znacznik agenta głównego,
  * dopuszczalność pracy w tle, opcjonalny pułap rodzica oraz opcjonalna konfiguracja.
  */
 interface AutoBackgroundInput {
@@ -33,11 +33,11 @@ interface AutoBackgroundInput {
   config?: AutoBackgroundConfig;
 }
 
-/** Przyczyna rozstrzygnięcia pracy w tle: wyłączenie, upływ lub brak upływu limitu albo głos klasyfikatora. */
+/** To przyczyna rozstrzygnięcia pracy w tle: wyłączenie, upływ lub brak upływu limitu albo głos klasyfikatora. */
 type AutoBackgroundReason = "disabled" | "within-timeout" | "timeout-elapsed" | "classifier-yes" | "classifier-no";
 
 /**
- * Rozstrzygnięcie pracy w tle: znacznik przeniesienia w tło, przyczyna rozstrzygnięcia oraz
+ * To rozstrzygnięcie pracy w tle: znacznik przeniesienia w tło, przyczyna rozstrzygnięcia oraz
  * efektywny limit czasu.
  */
 interface AutoBackgroundDecision {
@@ -46,13 +46,13 @@ interface AutoBackgroundDecision {
   effectiveTimeoutMs: number;
 }
 
-/** Zestaw oceny pracy w tle rozszerzający zestaw wejściowy o upłynięty czas oraz głos klasyfikatora. */
+/** To zestaw oceny pracy w tle rozszerzający zestaw wejściowy o upłynięty czas oraz głos klasyfikatora. */
 interface AutoBackgroundEvaluation extends AutoBackgroundInput {
   elapsedMs: number;
   classifierVote?: boolean;
 }
 
-/** Klasyfikator pracy w tle oceniający próbkę wyjścia i zwracający głos za przeniesieniem w tło. */
+/** To klasyfikator pracy w tle oceniający próbkę wyjścia i zwracający głos za przeniesieniem w tło. */
 interface AutoBackgroundClassifier {
   classify(sample: string): Promise<boolean>;
 }
@@ -65,8 +65,7 @@ function configOf(input: AutoBackgroundInput): AutoBackgroundConfig {
  * Ustala pułap czasu pracy w tle w zależności od tego, czy chodzi o agenta głównego.
  *
  * @param input Zestaw wejściowy rozstrzygania pracy w tle.
- * @returns Pułap czasu w milisekundach: dla agenta głównego limit z konfiguracji, w przeciwnym razie
- *   pułap podrzędny albo zero.
+ * @returns Pułap czasu w milisekundach: dla agenta głównego limit z konfiguracji, w przeciwnym razie pułap podrzędny albo zero.
  */
 function autoBackgroundCap(input: AutoBackgroundInput): number {
   return input.isMainAgent ? configOf(input).timeoutMs : input.subagentCapMs ?? 0;

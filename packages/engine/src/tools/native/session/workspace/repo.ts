@@ -11,7 +11,7 @@
 
 import type { ToolContext } from "../../core/index.ts";
 
-/** Stan repozytorium jednego korzenia. */
+/** To stan repozytorium jednego korzenia. */
 interface RepoStatus {
   repository: boolean;
   branch: string;
@@ -24,14 +24,14 @@ interface RepoStatus {
   conflicted: number;
 }
 
-/** Zmiany jednego pliku: ścieżka oraz liczby wierszy dodanych i usuniętych. */
+/** To zmiany jednego pliku: ścieżka oraz liczby wierszy dodanych i usuniętych. */
 interface FileDelta {
   path: string;
   added: number;
   removed: number;
 }
 
-/** Podsumowanie zmian jednego korzenia względem ostatniej rewizji. */
+/** To podsumowanie zmian jednego korzenia względem ostatniej rewizji. */
 interface RepoDiff {
   repository: boolean;
   files: FileDelta[];

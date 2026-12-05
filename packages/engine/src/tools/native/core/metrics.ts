@@ -11,10 +11,10 @@
 
 import type { SessionStore } from "./session.ts";
 
-/** Nazwa pliku dziennika pomiarów w obszarze sesji narzędzi natywnych. */
+/** To nazwa pliku dziennika pomiarów w obszarze sesji narzędzi natywnych. */
 const METRICS_FILE = "metrics.jsonl";
 
-/** Pomiar jednego wywołania: czasy w ms, rozmiar pełnego wyniku i części doręczonej do kontekstu. */
+/** To pomiar jednego wywołania: czasy w ms, rozmiar pełnego wyniku i części doręczonej do kontekstu. */
 interface CallMetric {
   id: string;
   tool: string;
@@ -29,7 +29,7 @@ interface CallMetric {
   omitted: number;
 }
 
-/** Zagregowane sumy dla zbioru wywołań: liczba wywołań, liczba błędów oraz łączne czasy i rozmiary. */
+/** To zagregowane sumy dla zbioru wywołań: liczba wywołań, liczba błędów oraz łączne czasy i rozmiary. */
 interface ToolTotals {
   calls: number;
   errors: number;
@@ -38,7 +38,7 @@ interface ToolTotals {
   delivered: number;
 }
 
-/** Podsumowanie pomiarów sesji: sumy ogólne, liczba wywołań odrzuconych oraz sumy w rozbiciu na narzędzia. */
+/** To podsumowanie pomiarów sesji: sumy ogólne, liczba wywołań odrzuconych oraz sumy w rozbiciu na narzędzia. */
 interface MetricsSummary extends ToolTotals {
   rejected: number;
   byTool: Record<string, ToolTotals>;
@@ -56,7 +56,7 @@ function addTo(totals: ToolTotals, metric: CallMetric): void {
   totals.delivered += metric.delivered;
 }
 
-/** Pomiary wywołań w `$DANACO_SESSION/native/metrics.jsonl` oraz sumy w pamięci dla SessionCost i benchmarku. */
+/** To pomiary wywołań w `$DANACO_SESSION/native/metrics.jsonl` oraz sumy w pamięci dla SessionCost i benchmarku. */
 class MetricsLog {
   readonly #store: SessionStore;
   readonly #summary: MetricsSummary = { ...emptyTotals(), rejected: 0, byTool: {} };

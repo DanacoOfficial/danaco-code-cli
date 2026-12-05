@@ -25,7 +25,7 @@ import type { SessionState } from "./state.ts";
 /** Uzasadnienie odmowy wynikającej z trybu planu, w którym narzędzia zmieniające stan są niedostępne. */
 const PLAN_REASON = "Plan mode does not allow tools that change state.";
 
-/** Prefiks uzasadnienia odmowy spowodowanej niepowodzeniem żądania uprawnienia. */
+/** To prefiks uzasadnienia odmowy spowodowanej niepowodzeniem żądania uprawnienia. */
 const PERMISSION_FAILED = "Tool permission request failed";
 
 /**
@@ -46,7 +46,7 @@ function parsePermissionResult(value: unknown): PermissionResult {
 }
 
 /**
- * Port sektora uprawnień. Metoda `evaluate` zwraca rozstrzygnięcie sektora dla żądania, metoda
+ * To port sektora uprawnień. Metoda `evaluate` zwraca rozstrzygnięcie sektora dla żądania, metoda
  * `applyOperatorUpdates` stosuje aktualizacje uprawnień z odpowiedzi klienta i zwraca opis błędu
  * albo wartość niezdefiniowaną, a metoda `recordOperatorDecision` odnotowuje rozstrzygnięcie Operatora.
  */
@@ -57,7 +57,7 @@ interface SectorPort {
 }
 
 /**
- * Zależności kontroli uprawnień. Struktura gromadzi stan sesji, kanał żądań sterujących, dostęp do
+ * To zależności kontroli uprawnień. Struktura gromadzi stan sesji, kanał żądań sterujących, dostęp do
  * bieżącego identyfikatora użycia narzędzia i sygnału przerwania, port sektora uprawnień oraz
  * opcjonalne funkcje zapisu błędów, zapisu wpisów transkryptu i generowania identyfikatorów żądań.
  */

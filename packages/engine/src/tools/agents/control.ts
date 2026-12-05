@@ -27,10 +27,10 @@ import { DAEMON_VERBS, DEFAULT_VERB_LIMITS, executeVerbRequest, normalizeVerbReq
 import type { VerbBackend, VerbSignal, VerbTarget } from "../../agents/daemon-verbs.ts";
 import type { DaemonVerb } from "../../agents/shared-types.ts";
 
-/** Czasowniki sterujące o charakterze wyłącznie odczytu. */
+/** To czasowniki sterujące o charakterze wyłącznie odczytu. */
 const READ_VERBS: readonly DaemonVerb[] = ["logs", "attach"];
 
-/** Zależności wymienne operacji na procesach: uruchomienie, sygnał do grupy procesu i zatrzymanie. */
+/** To zależności wymienne operacji na procesach: uruchomienie, sygnał do grupy procesu i zatrzymanie. */
 interface ControlDeps {
   launch: (directory: string, env: EnvSource, remote?: boolean) => number;
   killGroup: (pid: number, signal: VerbSignal) => void;
@@ -59,7 +59,7 @@ function killGroup(pid: number, signal: VerbSignal): void {
   }
 }
 
-/** Rzeczywiste zależności operacji na procesach wiążące uruchomienie, sygnał do grupy i zatrzymanie. */
+/** To rzeczywiste zależności operacji na procesach wiążące uruchomienie, sygnał do grupy i zatrzymanie. */
 const REAL_DEPS: ControlDeps = {
   launch: launchRunner,
   killGroup,

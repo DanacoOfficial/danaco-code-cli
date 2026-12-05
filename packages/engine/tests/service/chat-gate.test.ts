@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ChatGate, createChatFilter } from "@danaco-code-cli/engine/service/chat-gate.ts";
 
-/** Katalogi tymczasowe utworzone przez testy tego pliku; usuwane po zakończeniu testów. */
+/** To katalogi tymczasowe utworzone przez testy tego pliku; usuwane po zakończeniu testów. */
 const created: string[] = [];
 
 /**

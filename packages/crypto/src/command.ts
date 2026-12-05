@@ -21,7 +21,7 @@ interface CommandInput {
 }
 
 /**
- * Wynik wywołania programu zewnętrznego zwracany przez wykonawcę.
+ * To wynik wywołania programu zewnętrznego zwracany przez wykonawcę.
  */
 interface CommandResult {
   exitCode: number;
@@ -30,7 +30,7 @@ interface CommandResult {
 }
 
 /**
- * Kontrakt wykonawcy poleceń: funkcja przyjmująca opis wywołania i zwracająca
+ * To kontrakt wykonawcy poleceń: funkcja przyjmująca opis wywołania i zwracająca
  * obietnicę jego wyniku. Implementacja może być wstrzyknięta w miejsce domyślnej.
  */
 type CommandRunner = (input: CommandInput) => Promise<CommandResult>;
@@ -43,8 +43,7 @@ const DEFAULT_TIMEOUT_MS = 20_000;
  * ewentualne wejście standardowe oraz konfigurację środowiska i katalogu roboczego,
  * a następnie zbiera jego strumienie wyjściowe i kod zakończenia.
  *
- * @param input Opis wywołania: lista argumentów, wejście standardowe, środowisko,
- *   katalog roboczy oraz limit czasu.
+ * @param input Opis wywołania: lista argumentów, wejście standardowe, środowisko, katalog roboczy oraz limit czasu.
  * @returns Obietnica rozwiązywana wynikiem wywołania (kod zakończenia i strumienie).
  * @throws Błąd, gdy lista argumentów jest pusta i nie wskazuje programu do uruchomienia.
  * @throws Błąd przerwania, gdy wykonanie przekroczy ustalony limit czasu.

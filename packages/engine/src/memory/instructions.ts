@@ -36,7 +36,7 @@ import type { MemoryConfig } from "./keys.ts";
 import { truncateIndex } from "./memory-file.ts";
 
 /**
- * Pochodzenie pliku instrukcji: użytkownika, projektu, lokalne, zarządzane albo indeks pamięci automatycznej.
+ * To pochodzenie pliku instrukcji: użytkownika, projektu, lokalne, zarządzane albo indeks pamięci automatycznej.
  */
 type InstructionType = "User" | "Project" | "Local" | "Managed" | "AutoMem";
 
@@ -66,7 +66,7 @@ interface InstructionsResult {
 }
 
 /**
- * Statystyki wczytanych instrukcji: liczba plików, łączna i największa liczba znaków, liczba
+ * To statystyki wczytanych instrukcji: liczba plików, łączna i największa liczba znaków, liczba
  * plików według pochodzenia oraz czas wczytania w milisekundach.
  */
 interface InstructionStats {
@@ -78,12 +78,12 @@ interface InstructionStats {
 }
 
 /**
- * Rodzaj wpisu systemu plików: plik, katalog, brak wpisu albo inny rodzaj.
+ * To rodzaj wpisu systemu plików: plik, katalog, brak wpisu albo inny rodzaj.
  */
 type EntryKind = "file" | "directory" | "absent" | "other";
 
 /**
- * Informacje o wpisie systemu plików: rodzaj, rozmiar w bajtach, znacznik dowiązania
+ * To informacje o wpisie systemu plików: rodzaj, rozmiar w bajtach, znacznik dowiązania
  * symbolicznego, rozwiązana ścieżka, liczba dowiązań oraz czas modyfikacji.
  */
 interface EntryInfo {
@@ -148,7 +148,7 @@ function rulesDirOf(dir: string, config: MemoryConfig): string {
 }
 
 /**
- * Porządek od najwyższego katalogu do bieżącego; bez korzenia projektu idą aż do korzenia systemu
+ * To porządek od najwyższego katalogu do bieżącego; bez korzenia projektu idą aż do korzenia systemu
  * plików.
  */
 function directoryChain(cwd: string, projectRoot: string | undefined, excluded: (dir: string) => boolean): readonly string[] {
@@ -280,7 +280,7 @@ function parseFrontmatter(text: string): { content: string; paths?: readonly str
 }
 
 /**
- * Rozszerzenia plików traktowanych jako tekstowe przy rozwijaniu importów instrukcji.
+ * To rozszerzenia plików traktowanych jako tekstowe przy rozwijaniu importów instrukcji.
  */
 const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   ".md", ".txt", ".text", ".json", ".yaml", ".yml", ".toml", ".xml", ".csv", ".html", ".htm", ".css", ".scss",
@@ -439,7 +439,7 @@ interface InstructionSources {
   readonly now?: () => number;
 }
 
-/** Wirtualna ścieżka treści zarządzanej z polityki, a nie z dysku. */
+/** To wirtualna ścieżka treści zarządzanej z polityki, a nie z dysku. */
 const MANAGED_POLICY_PATH = "<managed-settings>";
 
 /** `known` to ścieżki już wczytane, których przebieg nie wczytuje drugi raz. */
@@ -474,7 +474,7 @@ async function loadUser(ctx: LoadContext, sources: InstructionSources): Promise<
   ];
 }
 
-/** Pliki projektu, reguły bezwarunkowe i plik lokalny jednego katalogu łańcucha. */
+/** To pliki projektu, reguły bezwarunkowe i plik lokalny jednego katalogu łańcucha. */
 async function loadProjectDirectory(ctx: LoadContext, dir: string): Promise<InstructionFile[]> {
   const loaded: InstructionFile[] = [];
   if (ctx.config.allowProjectFiles) {
@@ -629,7 +629,7 @@ function segmentFor(type: InstructionType): SegmentName {
 }
 
 /**
- * Nazwa segmentu pamięci podręcznej: segment stabilny, segment projektowy albo segment zmienny.
+ * To nazwa segmentu pamięci podręcznej: segment stabilny, segment projektowy albo segment zmienny.
  */
 type SegmentName = "T0" | "T1" | "T2";
 
@@ -662,7 +662,7 @@ function segmentTexts(segments: InstructionSegments): string[] {
   return SEGMENT_ORDER.flatMap((name) => (segments[name] === undefined ? [] : [segments[name].text]));
 }
 
-/** Tekst instrukcji w kolejności segmentów: stabilny, projektowy, zmienny. */
+/** To tekst instrukcji w kolejności segmentów: stabilny, projektowy, zmienny. */
 function segmentsText(segments: InstructionSegments): string {
   return segmentTexts(segments).join("\n\n");
 }
@@ -686,7 +686,7 @@ function mergeInstructions(files: readonly InstructionFile[]): string {
 }
 
 /**
- * Przyczyna ładowania raportowana w zdarzeniu: start sesji, zmiana katalogu, zmiana pliku,
+ * To przyczyna ładowania raportowana w zdarzeniu: start sesji, zmiana katalogu, zmiana pliku,
  * jawne odświeżenie, import z pliku nadrzędnego, dodany katalog, kompakcja, leniwe
  * wczytanie pliku zagnieżdżonego (przejście katalogów albo dopasowanie globu reguły) albo zmiana
  * trybu pamięci automatycznej.
@@ -707,7 +707,7 @@ type LoadReason =
   | "memory_resumed";
 
 /**
- * Ładunek zdarzenia "memory.instructions_loaded" dla jednego pliku instrukcji, opisujący ścieżkę,
+ * To ładunek zdarzenia "memory.instructions_loaded" dla jednego pliku instrukcji, opisujący ścieżkę,
  * typ, przyczynę wczytania, ewentualne globy reguły, plik nadrzędny i wyzwalający oraz skrót treści.
  */
 interface InstructionsLoadedPayload {

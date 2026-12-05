@@ -39,7 +39,7 @@ const TYPED_ARROW = /([\w$#]+)\s*(?::[^=(]+)?=\s*(?:async\s+)?(?:<[^(]*>\s*)?\(/
 const CLASS = /(?<![.\w$])class\s+([\w$]+)[^{;()]*\{/g;
 const TYPE_ALIAS = /^\s*(?:export\s+)?(?:declare\s+)?type\s/;
 
-/** Funkcja znaleziona w kodzie: nazwa, miejsce nagłówka i zakres treści. */
+/** To funkcja znaleziona w kodzie: nazwa, miejsce nagłówka i zakres treści. */
 interface Span {
   name: string;
   at: number;
@@ -53,10 +53,10 @@ interface Header {
 }
 
 interface Source {
-  /** Kod z komentarzami i napisami zastąpionymi odstępami. */
+  /** To kod z komentarzami i napisami zastąpionymi odstępami. */
   code: string;
   text: string;
-  /** Pozycja nawiasu sparowanego dla każdego nawiasu albo -1. */
+  /** To pozycja nawiasu sparowanego dla każdego nawiasu albo -1. */
   pairs: Int32Array;
 }
 
@@ -165,7 +165,7 @@ function typeStep(source: Source, scan: TypeScan): number | null {
   return isWordChar(char) ? typeWord(source, scan) : typeOperator(source, scan, char);
 }
 
-/** Pozycja klamry otwierającej treść funkcji po nawiasie zamykającym parametry, z pominięciem typu zwracanego, albo -1. */
+/** To pozycja klamry otwierającej treść funkcji po nawiasie zamykającym parametry, z pominięciem typu zwracanego, albo -1. */
 function bodyAfterParameters(source: Source, close: number): number {
   const start = forward(source.code, close + 1);
   const first = source.code.charAt(start);
@@ -186,7 +186,7 @@ function assignedName(code: string, at: number): string {
   return (ASSIGNED.exec(head) ?? PROPERTY.exec(head))?.[1] ?? ANONYMOUS;
 }
 
-/** Pozycja znaku `<` otwierającego parametry typu zamknięte we wskazanym miejscu albo -1. */
+/** To pozycja znaku `<` otwierającego parametry typu zamknięte we wskazanym miejscu albo -1. */
 function genericsStart(source: Source, end: number): number {
   let depth = 0;
   for (let index = end; index >= Math.max(0, end - GENERICS_MAX); index -= 1) {
@@ -209,7 +209,7 @@ function nameEnd(source: Source, open: number): number {
   return source.code.charAt(end) === "*" ? backward(source.code, end - 1) : end;
 }
 
-/** Nagłówek funkcji albo metody przed nawiasem otwierającym parametry; `null` dla wywołań i instrukcji sterujących. */
+/** To nagłówek funkcji albo metody przed nawiasem otwierającym parametry; `null` dla wywołań i instrukcji sterujących. */
 function headerBefore(source: Source, open: number): Header | null {
   const code = source.code;
   const end = nameEnd(source, open);
@@ -224,7 +224,7 @@ function headerBefore(source: Source, open: number): Header | null {
   return wordEndingAt(code, before) === "function" ? { name: word, at: before - 7 } : { name: word, at };
 }
 
-/** Funkcje ze słowem `function` oraz metody klas i literałów obiektów. */
+/** To funkcje ze słowem `function` oraz metody klas i literałów obiektów. */
 function blockSpans(source: Source): Span[] {
   const spans: Span[] = [];
   for (let open = source.code.indexOf("("); open >= 0; open = source.code.indexOf("(", open + 1)) {
@@ -323,7 +323,7 @@ function classSpans(source: Source): Span[] {
   return spans;
 }
 
-/** Kod własny funkcji: treść bez funkcji w niej zagnieżdżonych. */
+/** To kod własny funkcji: treść bez funkcji w niej zagnieżdżonych. */
 function ownCode(code: string, spans: readonly Span[], index: number): string {
   const span = spans[index] as Span;
   let own = "";
@@ -367,7 +367,7 @@ function qualifiedName(span: Span, parent: Open | undefined, classes: readonly S
 }
 
 /**
- * Funkcje pliku JavaScript albo TypeScript: deklaracje, wyrażenia funkcyjne, funkcje strzałkowe i metody.
+ * To funkcje pliku JavaScript albo TypeScript: deklaracje, wyrażenia funkcyjne, funkcje strzałkowe i metody.
  * Każda funkcja jest liczona osobno, bez kodu funkcji w niej zagnieżdżonych.
  */
 function scriptFunctions(text: string, code: string, decisions: (own: string) => number): FunctionComplexity[] {

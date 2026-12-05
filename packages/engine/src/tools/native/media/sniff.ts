@@ -12,30 +12,30 @@
 import type { Bitmap } from "./backends/types.ts";
 
 /**
- * Ogólna kategoria pliku multimedialnego rozpoznana na podstawie treści: obraz, dokument PDF,
+ * To ogólna kategoria pliku multimedialnego rozpoznana na podstawie treści: obraz, dokument PDF,
  * dźwięk, obraz wideo, tekst albo kategoria nierozpoznana.
  */
 type FileKind = "image" | "pdf" | "audio" | "video" | "text" | "unknown";
 
 /**
- * Rozpoznany typ pliku. Pole `kind` zawiera ogólną kategorię, pole `format` nazwę formatu, a pole
+ * To rozpoznany typ pliku. Pole `kind` zawiera ogólną kategorię, pole `format` nazwę formatu, a pole
  * `mime` typ zawartości.
  */
 interface FileType {
   kind: FileKind;
-  /** Nazwa formatu, na przykład `png`, `jpeg`, `pdf`, `wav`, `mp4`. */
+  /** To nazwa formatu, na przykład `png`, `jpeg`, `pdf`, `wav`, `mp4`. */
   format: string;
   mime: string;
 }
 
 /**
- * Nagłówek obrazu. Pole `width` zawiera szerokość, pole `height` wysokość, a pole `exif` wybrane
+ * To nagłówek obrazu. Pole `width` zawiera szerokość, pole `height` wysokość, a pole `exif` wybrane
  * pola EXIF odczytane z pliku.
  */
 interface ImageHeader {
   width: number;
   height: number;
-  /** Wybrane pola EXIF pliku JPEG. */
+  /** To wybrane pola EXIF pliku JPEG. */
   exif: Record<string, string>;
 }
 
@@ -170,8 +170,7 @@ function exifFields(bytes: Uint8Array, start: number): Record<string, string> {
  * Odczytuje wymiary oraz pola EXIF z segmentów pliku JPEG.
  *
  * @param bytes Bufor bajtów pliku JPEG.
- * @returns Nagłówek obrazu z wymiarami i polami EXIF albo wartość `null`, gdy nie odnaleziono
- *   segmentu ramki obrazu.
+ * @returns Nagłówek obrazu z wymiarami i polami EXIF albo wartość `null`, gdy nie odnaleziono segmentu ramki obrazu.
  */
 function jpegHeader(bytes: Uint8Array): ImageHeader | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);

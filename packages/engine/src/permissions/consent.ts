@@ -12,14 +12,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
- * Stan prośby o zgodę. Wartość „evaluating” oznacza prośbę w trakcie oceny, „awaiting” prośbę
+ * To stan prośby o zgodę. Wartość „evaluating” oznacza prośbę w trakcie oceny, „awaiting” prośbę
  * oczekującą na rozstrzygnięcie Operatora, „allowed” prośbę zaakceptowaną, a „denied” prośbę
  * odrzuconą.
  */
 type ConsentState = "evaluating" | "awaiting" | "allowed" | "denied";
 
 /**
- * Wpis rejestru próśb o zgodę. Pole `id` zawiera unikatowy identyfikator prośby, pole `tool` nazwę
+ * To wpis rejestru próśb o zgodę. Pole `id` zawiera unikatowy identyfikator prośby, pole `tool` nazwę
  * narzędzia, pole `sideEffects` opis skutków ubocznych, pole `target` cel operacji, pole `state`
  * bieżący stan prośby, a pole `reason` opcjonalne uzasadnienie rozstrzygnięcia.
  */
@@ -40,7 +40,7 @@ type ConsentListener = (entry: ConsentEntry) => void;
 const ID_PREFIX = "consent-";
 
 /**
- * Rejestr próśb o zgodę utrzymujący zbiór wpisów oczekujących na rozstrzygnięcie oraz zbiór
+ * To rejestr próśb o zgodę utrzymujący zbiór wpisów oczekujących na rozstrzygnięcie oraz zbiór
  * obserwatorów powiadamianych o zmianach stanu. Rejestr nadaje każdej prośbie kolejny identyfikator
  * i udostępnia zestaw metod do zakładania, oznaczania i rozstrzygania próśb.
  */

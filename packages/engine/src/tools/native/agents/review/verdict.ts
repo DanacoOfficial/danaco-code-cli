@@ -14,7 +14,7 @@ import { FINDINGS_SCHEMA, ITEMS, SEVERITIES, SEVERITY_LABELS } from "./checklist
 import type { ChecklistItem, Severity } from "./checklist.ts";
 import { isRecord } from "./schema.ts";
 
-/** Pojedyncze ustalenie recenzenta: waga, plik, wiersz, tytuł, dowód, propozycja naprawy i pewność. */
+/** To pojedyncze ustalenie recenzenta: waga, plik, wiersz, tytuł, dowód, propozycja naprawy i pewność. */
 interface Finding {
   severity: Severity;
   file: string;
@@ -25,7 +25,7 @@ interface Finding {
   confidence: number;
 }
 
-/** Wynik pracy jednego recenzenta: punkt listy kontrolnej, stan oceny, werdykt, podsumowanie, ustalenia i koszt. */
+/** To wynik pracy jednego recenzenta: punkt listy kontrolnej, stan oceny, werdykt, podsumowanie, ustalenia i koszt. */
 interface ReviewerReport {
   item: ChecklistItem;
   reviewer: string;
@@ -38,17 +38,17 @@ interface ReviewerReport {
   costUsd: number;
 }
 
-/** Ustalenie scalone z kilku recenzentów: ustalenie bazowe wzbogacone o punkty listy kontrolnej, liczbę zgłaszających i wagę. */
+/** To ustalenie scalone z kilku recenzentów: ustalenie bazowe wzbogacone o punkty listy kontrolnej, liczbę zgłaszających i wagę. */
 interface MergedFinding extends Finding {
   items: ChecklistItem[];
   reporters: number;
   weight: number;
 }
 
-/** Rozstrzygnięcie panelu przeglądu: zatwierdzenie, zatwierdzenie z uwagami, żądanie zmian, odrzucenie albo niekompletna ocena. */
+/** To rozstrzygnięcie panelu przeglądu: zatwierdzenie, zatwierdzenie z uwagami, żądanie zmian, odrzucenie albo niekompletna ocena. */
 type Decision = "approve" | "approve_with_comments" | "request_changes" | "reject" | "incomplete";
 
-/** Werdykt panelu przeglądu: rozstrzygnięcie, ocena łączna, oceny punktów, ustalenia scalone, liczniki wag, udział recenzentów, braki i koszt. */
+/** To werdykt panelu przeglądu: rozstrzygnięcie, ocena łączna, oceny punktów, ustalenia scalone, liczniki wag, udział recenzentów, braki i koszt. */
 interface Verdict {
   decision: Decision;
   score: number;
@@ -60,7 +60,7 @@ interface Verdict {
   costUsd: number;
 }
 
-/** Opcje wyznaczania werdyktu: wagi punktów listy kontrolnej, najniższa waga blokująca oraz próg oceny. */
+/** To opcje wyznaczania werdyktu: wagi punktów listy kontrolnej, najniższa waga blokująca oraz próg oceny. */
 interface VerdictOptions {
   weights: Readonly<Record<ChecklistItem, number>>;
   blockOn: Severity;
@@ -121,7 +121,7 @@ function normalizedFinding(raw: Record<string, unknown>): Finding {
   };
 }
 
-/** Surowy raport recenzenta: punkt listy kontrolnej, recenzent i niezwalidowany wynik. */
+/** To surowy raport recenzenta: punkt listy kontrolnej, recenzent i niezwalidowany wynik. */
 interface RawReport {
   item: ChecklistItem;
   reviewer: string;

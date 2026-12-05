@@ -48,7 +48,7 @@ interface SlotRecord {
   kontener: string;
 }
 
-/** Gniazdo sesji puli Android: numer gniazda, jego katalog oraz zapis sesji albo wartość pusta. */
+/** To gniazdo sesji puli Android: numer gniazda, jego katalog oraz zapis sesji albo wartość pusta. */
 interface Slot {
   number: number;
   dir: string;
@@ -242,7 +242,7 @@ async function reclaimAbandoned(run: AndroidRun): Promise<void> {
   for (const slot of listSlots(run.local.stateDir)) if (await isAbandoned(run, slot)) await releaseSlot(run, slot);
 }
 
-/** Wpis kolejki oczekiwania: plik wpisu, identyfikator zadania, znacznik dołączenia oraz identyfikator procesu. */
+/** To wpis kolejki oczekiwania: plik wpisu, identyfikator zadania, znacznik dołączenia oraz identyfikator procesu. */
 interface QueueEntry {
   file: string;
   zadanie: string;

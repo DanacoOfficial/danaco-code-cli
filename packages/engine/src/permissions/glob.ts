@@ -14,7 +14,7 @@ interface ClassRange {
   to: number;
 }
 
-/** Człon wzorca w obrębie jednego segmentu ścieżki. */
+/** To człon wzorca w obrębie jednego segmentu ścieżki. */
 type Token =
   | { kind: "literal"; char: string }
   | { kind: "any" }
@@ -153,7 +153,7 @@ function matchAnchored(pattern: readonly SegmentPattern[], target: readonly stri
   return true;
 }
 
-/** Segmenty ścieżki bezwzględnej po leksykalnym rozwiązaniu „.” i „..”. */
+/** To segmenty ścieżki bezwzględnej po leksykalnym rozwiązaniu „.” i „..”. */
 function absoluteSegments(path: string): string[] | undefined {
   if (!path.startsWith(SEPARATOR)) return undefined;
   const segments: string[] = [];

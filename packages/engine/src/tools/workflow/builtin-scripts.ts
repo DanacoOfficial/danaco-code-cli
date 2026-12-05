@@ -26,11 +26,11 @@
 
 import type { AgentCompletion, OutputSchema, WorkflowAgentOptions, WorkflowScriptApi } from "../../agents/shared-types.ts";
 
-/** Skrypt workflow w kształcie oczekiwanym przez narzędzie: API skryptu plus parametry wywołania. */
+/** To skrypt workflow w kształcie oczekiwanym przez narzędzie: API skryptu plus parametry wywołania. */
 type BuiltinWorkflowScript = (api: WorkflowScriptApi, params: Record<string, unknown>) => Promise<unknown>;
 
 /**
- * Streszczenie wyniku agenta: status, tekst oraz opcjonalny wynik uporządkowany.
+ * To streszczenie wyniku agenta: status, tekst oraz opcjonalny wynik uporządkowany.
  */
 interface AgentSummary {
   status: AgentCompletion["status"];
@@ -145,7 +145,7 @@ const critique: BuiltinWorkflowScript = async (api, params) => {
   return { variants, drafts: drafts.map(summarize), verdict: verdict === undefined ? undefined : summarize(verdict) };
 };
 
-/** Mapa wbudowanych skryptów rejestrowana przez integrator w narzędziu Workflow. */
+/** To mapa wbudowanych skryptów rejestrowana przez integrator w narzędziu Workflow. */
 function builtinWorkflowScripts(): Record<string, BuiltinWorkflowScript> {
   return { fanout, pipeline, critique };
 }

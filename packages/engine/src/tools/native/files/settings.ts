@@ -13,13 +13,13 @@ import { variableName } from "@danaco-code-cli/config/vendor-variables.ts";
 import type { EnvSource } from "../core/index.ts";
 
 /**
- * Zbiór ustawień programu files ustalanych przez Operatora za pośrednictwem zmiennych
+ * To zbiór ustawień programu files ustalanych przez Operatora za pośrednictwem zmiennych
  * środowiskowych. Ustawienia te nie podlegają nadpisaniu przez parametry pojedynczego wywołania
  * narzędzia i określają wspólne limity oraz progi obowiązujące dla wszystkich narzędzi programu.
  */
 interface FilesSettings {
   readMaxBytes: number;
-  /** Górna granica rozmiaru pliku czytanego z selektorem zakresu. */
+  /** To górna granica rozmiaru pliku czytanego z selektorem zakresu. */
   readSelectMaxBytes: number;
   readMaxLines: number;
   readLineMax: number;
@@ -40,7 +40,7 @@ interface FilesSettings {
 
 const PREFIX = "DANACO_TOOLS_FILES_";
 
-/** Wartości domyślne ustawień programu files stosowane wobec braku lub niepoprawnej wartości zmiennej. */
+/** To wartości domyślne ustawień programu files stosowane wobec braku lub niepoprawnej wartości zmiennej. */
 const DEFAULTS: Readonly<FilesSettings> = {
   readMaxBytes: 10_000_000,
   readSelectMaxBytes: 200_000_000,

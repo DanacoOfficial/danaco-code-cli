@@ -33,13 +33,13 @@ interface SessionModelPort {
 }
 
 /**
- * Stan przebiegu interakcji głosowej, od nasłuchu przez rozpoznawanie, przetwarzanie i mowę aż
+ * To stan przebiegu interakcji głosowej, od nasłuchu przez rozpoznawanie, przetwarzanie i mowę aż
  * do zakończenia, zatrzymania albo niepowodzenia.
  */
 type VoiceState = "listening" | "recognizing" | "thinking" | "speaking" | "finished" | "stopped" | "failed";
 
 /**
- * Ramka strumienia wejściowego interakcji głosowej. Wariant `audio` przenosi kolejne próbki
+ * To ramka strumienia wejściowego interakcji głosowej. Wariant `audio` przenosi kolejne próbki
  * dźwięku, wariant `end` sygnalizuje koniec wypowiedzi, a wariant `interrupt` żądanie przerwania
  * bieżącej wypowiedzi modelu.
  */
@@ -49,7 +49,7 @@ type InputFrame =
   | { type: "interrupt" };
 
 /**
- * Zdarzenie przekazywane klientowi w trakcie interakcji głosowej. Dźwięk w ramkach i zdarzeniach
+ * To zdarzenie przekazywane klientowi w trakcie interakcji głosowej. Dźwięk w ramkach i zdarzeniach
  * jest reprezentowany jako próbki 16-bitowe w jednym kanale, zakodowane w formacie base64. Kolejne
  * warianty opisują zmianę stanu, transkrypcję, odpowiedź tekstową, ramkę dźwięku, przerwanie oraz
  * błąd.
@@ -63,7 +63,7 @@ type VoiceEvent =
   | { type: "error"; session: string; code: string; message: string };
 
 /**
- * Port klienta interakcji głosowej. Metoda `subscribe` rejestruje odbiorcę ramek wejściowych
+ * To port klienta interakcji głosowej. Metoda `subscribe` rejestruje odbiorcę ramek wejściowych
  * danego strumienia i zwraca funkcję anulującą subskrypcję, a metoda `emit` przekazuje klientowi
  * zdarzenie wyjściowe.
  */
@@ -73,13 +73,13 @@ interface VoiceClientPort {
 }
 
 /**
- * Port agenta obsługującego interakcję głosową. Metoda `message` przekazuje agentowi tekst
+ * To port agenta obsługującego interakcję głosową. Metoda `message` przekazuje agentowi tekst
  * polecenia, metoda `reply` zwraca odpowiedź po zakończeniu tury agenta, a metoda `lastReply`
  * udostępnia ostatnią odpowiedź albo wartość `null`, gdy odpowiedź jeszcze nie powstała.
  */
 interface VoiceAgentPort {
   message(text: string): Promise<void>;
-  /** Odpowiedź agenta po zakończeniu jego tury. */
+  /** To odpowiedź agenta po zakończeniu jego tury. */
   reply(signal: AbortSignal): Promise<string>;
   lastReply(): string | null;
 }

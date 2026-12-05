@@ -28,7 +28,7 @@ class PlanError extends Error {
   }
 }
 
-/** Opcje budowy planu wieloagentowego: cel, szablon, model oraz limity tur planu i gałęzi. */
+/** To opcje budowy planu wieloagentowego: cel, szablon, model oraz limity tur planu i gałęzi. */
 interface MultiAgentPlanOptions {
   goal: string;
   template?: MultiAgentPlanTemplate;
@@ -37,14 +37,14 @@ interface MultiAgentPlanOptions {
   branchTurns?: number;
 }
 
-/** Wynik pojedynczej gałęzi planu: rola, tekst wyniku oraz status zakończenia agenta. */
+/** To wynik pojedynczej gałęzi planu: rola, tekst wyniku oraz status zakończenia agenta. */
 interface BranchOutcome {
   role: string;
   text: string;
   status: AgentFinalStatus;
 }
 
-/** Wynik wykonania planu wieloagentowego: szablon, wyniki gałęzi, synteza, krytyka i limit tur. */
+/** To wynik wykonania planu wieloagentowego: szablon, wyniki gałęzi, synteza, krytyka i limit tur. */
 interface MultiAgentPlanResult {
   template: MultiAgentPlanTemplate;
   branches: BranchOutcome[];
@@ -56,13 +56,13 @@ interface MultiAgentPlanResult {
 /** Domyślny szablon planu wieloagentowego stosowany, gdy opcje nie wskazują szablonu. */
 const DEFAULT_TEMPLATE: MultiAgentPlanTemplate = "three_subagents_with_critique";
 
-/** Domyślny limit tur całego planu wieloagentowego. */
+/** To domyślny limit tur całego planu wieloagentowego. */
 const DEFAULT_PLAN_MAX_TURNS = 12;
 
-/** Domyślny limit tur pojedynczej gałęzi planu. */
+/** To domyślny limit tur pojedynczej gałęzi planu. */
 const DEFAULT_BRANCH_TURNS = 4;
 
-/** Zalążek gałęzi planu: rola oraz zdanie wprowadzające kierujące pracą agenta. */
+/** To zalążek gałęzi planu: rola oraz zdanie wprowadzające kierujące pracą agenta. */
 interface BranchSeed {
   role: string;
   lead: string;
@@ -79,7 +79,7 @@ const TEMPLATE_SEEDS: Record<MultiAgentPlanTemplate, BranchSeed[]> = {
   visual_plan: [{ role: "visual-plan", lead: "Produce a diagram-oriented plan that shows components and their flow." }],
 };
 
-/** Zalążek gałęzi krytyki dołączanej do planu w szablonie three_subagents_with_critique. */
+/** To zalążek gałęzi krytyki dołączanej do planu w szablonie three_subagents_with_critique. */
 const CRITIC_SEED: BranchSeed = { role: "critic", lead: "Critique the synthesized plan for gaps, risks, and missing steps; propose fixes." };
 
 /**

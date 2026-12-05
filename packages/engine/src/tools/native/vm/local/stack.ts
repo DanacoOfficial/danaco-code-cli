@@ -31,7 +31,7 @@ import type { Acceleration } from "./acceleration.ts";
 import type { LocalSettings } from "./settings.ts";
 
 /**
- * Wymagania stosu uruchomieniowego wobec hosta. Pola określają, czy stos korzysta z akceleracji sprzętowej
+ * To wymagania stosu uruchomieniowego wobec hosta. Pola określają, czy stos korzysta z akceleracji sprzętowej
  * właściwej dla systemu hosta (przy jej braku stos działa na emulacji programowej z ostrzeżeniem), liczbę
  * rdzeni, rozmiar pamięci w megabajtach, rozmiar dysku w gigabajtach oraz listę wymaganych programów.
  */
@@ -44,7 +44,7 @@ interface StackRequirements {
 }
 
 /**
- * Zasoby hosta dostępne dla stosu. Pola opisują liczbę rdzeni, rozmiar pamięci w megabajtach, wolną
+ * To zasoby hosta dostępne dla stosu. Pola opisują liczbę rdzeni, rozmiar pamięci w megabajtach, wolną
  * przestrzeń dysku w gigabajtach, wybraną akcelerację oraz odwzorowanie nazw wymaganych programów na ich
  * ścieżki.
  */
@@ -57,7 +57,7 @@ interface HostResources {
 }
 
 /**
- * Opcje uruchomienia procesu w środowisku kontenerów. Pola pozwalają przekazać dane wejściowe, limit
+ * To opcje uruchomienia procesu w środowisku kontenerów. Pola pozwalają przekazać dane wejściowe, limit
  * czasu, sygnał przerwania oraz funkcję odbierającą kolejne wiersze strumieni wyniku i błędu.
  */
 interface RuntimeOptions {
@@ -68,7 +68,7 @@ interface RuntimeOptions {
 }
 
 /**
- * Środowisko uruchomieniowe kontenerów. Procesy środowiska uruchamia wyłącznie mechanizm `context.spawn`;
+ * To środowisko uruchomieniowe kontenerów. Procesy środowiska uruchamia wyłącznie mechanizm `context.spawn`;
  * pola `kind` i `program` identyfikują rodzaj środowiska oraz program sterujący, a metoda `run` uruchamia
  * polecenie z zadanymi argumentami i opcjami.
  */
@@ -79,7 +79,7 @@ interface ContainerRuntime {
 }
 
 /**
- * Kontekst wykonania operacji w puli lokalnej. Pola dostarczają wywołanie backendu, środowisko
+ * To kontekst wykonania operacji w puli lokalnej. Pola dostarczają wywołanie backendu, środowisko
  * uruchomieniowe kontenerów, zasoby hosta oraz katalog stanu; brakujący sygnał przerwania i konfigurację
  * uzupełniają funkcje `signalOf` oraz `settingsOf`.
  */
@@ -93,7 +93,7 @@ interface LocalContext {
 }
 
 /**
- * Interfejs stosu uruchomieniowego puli lokalnej. Pole `environment` wskazuje obsługiwaną pulę, metoda
+ * To interfejs stosu uruchomieniowego puli lokalnej. Pole `environment` wskazuje obsługiwaną pulę, metoda
  * `requirements` zwraca wymagania stosu wobec hosta, a metoda `execute` wykonuje operację w kontekście lokalnym.
  */
 interface LocalStack {

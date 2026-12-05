@@ -34,7 +34,7 @@ type Jitter =
   | { kind: "full"; floorMs: number };
 
 /**
- * Dane jednego wyliczenia: numer próby liczony od 1, opóźnienie bazowe, sufit, mnożnik wzrostu,
+ * To dane jednego wyliczenia: numer próby liczony od 1, opóźnienie bazowe, sufit, mnożnik wzrostu,
  * rozrzut i źródło losowości.
  */
 interface BackoffInput {

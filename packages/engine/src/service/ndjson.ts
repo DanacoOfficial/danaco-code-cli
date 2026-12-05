@@ -38,7 +38,7 @@ function encodeRow(row: OutputRow | Record<string, unknown>): string {
   return JSON.stringify(row).replace(LINE_SEPARATORS, escapeSeparator) + "\n";
 }
 
-/** Zapisywacz wierszy wyjścia. Metoda `write` koduje i wysyła wiersz do ujścia strumienia. */
+/** To zapisywacz wierszy wyjścia. Metoda `write` koduje i wysyła wiersz do ujścia strumienia. */
 interface RowWriter {
   write(row: OutputRow | Record<string, unknown>): void;
 }
@@ -142,15 +142,15 @@ function oversizeLineMessage(maxChars: number): string {
   );
 }
 
-/** Komunikat błędu krytycznego dla wiersza żądania sterującego pozbawionego treści żądania. */
+/** To komunikat błędu krytycznego dla wiersza żądania sterującego pozbawionego treści żądania. */
 const MISSING_REQUEST_MESSAGE = "Error: Missing request on control_request";
 
-/** Komunikat błędu dla aktualizacji konfiguracji zmiennych środowiskowych o niepoprawnych wartościach. */
+/** To komunikat błędu dla aktualizacji konfiguracji zmiennych środowiskowych o niepoprawnych wartościach. */
 const ENVIRONMENT_NOT_STRINGS =
   "update_environment_variables: variables must be an object of string values";
 
 /**
- * Wynik rozbioru wiersza wejścia. Warianty opisują wiersz pominięty, wiersz protokołu, aktualizację
+ * To wynik rozbioru wiersza wejścia. Warianty opisują wiersz pominięty, wiersz protokołu, aktualizację
  * konfiguracji zmiennych środowiskowych, niepoprawną aktualizację, nieznany typ, wiersz porzucony
  * oraz błąd krytyczny.
  */
@@ -163,7 +163,7 @@ type ParsedInput =
   | { kind: "dropped"; reason: string }
   | { kind: "fatal"; message: string };
 
-/** Lista rozpoznawanych typów wierszy protokołu przyjmowanych z wejścia. */
+/** To lista rozpoznawanych typów wierszy protokołu przyjmowanych z wejścia. */
 const ROW_TYPES: readonly string[] = [
   "user",
   "bash_command",
@@ -375,7 +375,7 @@ function parseInputLine(line: string, config: ServiceConfig): ParsedInput {
   }
 }
 
-/** Źródło wejścia strumienia dostarczające fragmenty tekstu albo bajtów. */
+/** To źródło wejścia strumienia dostarczające fragmenty tekstu albo bajtów. */
 type InputSource = AsyncIterable<string | Uint8Array>;
 
 /**
@@ -387,12 +387,12 @@ function yieldTurn(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-/** Opcje czytnika wejścia. Pole `yieldTurn` pozwala zastąpić sposób oddawania sterowania. */
+/** To opcje czytnika wejścia. Pole `yieldTurn` pozwala zastąpić sposób oddawania sterowania. */
 interface ReaderOptions {
   yieldTurn?: () => Promise<void>;
 }
 
-/** Błąd krytyczny czytnika wejścia strumienia trybu usługi kończący odczyt. */
+/** To błąd krytyczny czytnika wejścia strumienia trybu usługi kończący odczyt. */
 class InputFatalError extends DanacoError {
   constructor(message: string) {
     super("ERR_SERVICE_INPUT", message);

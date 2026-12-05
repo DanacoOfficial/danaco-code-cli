@@ -29,19 +29,19 @@ import { extname } from "node:path";
 import { languageOf, maskNonCode, scanRegions } from "../safety/index.ts";
 import { complexityOf, functionComplexities } from "./complexity.ts";
 
-/** Rodzaje kontroli jakości kodu rozpoznawane przez program, w kolejności prezentacji. */
+/** To rodzaje kontroli jakości kodu rozpoznawane przez program, w kolejności prezentacji. */
 const CHECK_KINDS = ["lint", "types", "format", "complexity", "duplication"] as const;
-/** Wagi ustaleń jakości w kolejności malejącej istotności. */
+/** To wagi ustaleń jakości w kolejności malejącej istotności. */
 const SEVERITY_ORDER = ["error", "warning", "info"] as const;
 const BRACE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".go", ".rs", ".java", ".c", ".h", ".cpp", ".cs", ".php"]);
 const PYTHON_EXTENSIONS = new Set([".py", ".pyi"]);
 
-/** Rodzaj kontroli jakości kodu: lint, typy, format, złożoność albo duplikacja. */
+/** To rodzaj kontroli jakości kodu: lint, typy, format, złożoność albo duplikacja. */
 type CheckKind = (typeof CHECK_KINDS)[number];
-/** Waga ustalenia analizy: błąd, ostrzeżenie albo informacja. */
+/** To waga ustalenia analizy: błąd, ostrzeżenie albo informacja. */
 type Severity = (typeof SEVERITY_ORDER)[number];
 
-/** Pojedyncze ustalenie analizy: waga, rodzaj kontroli, program, położenie w pliku, reguła i komunikat. */
+/** To pojedyncze ustalenie analizy: waga, rodzaj kontroli, program, położenie w pliku, reguła i komunikat. */
 interface Finding {
   severity: Severity;
   check: CheckKind;
@@ -53,13 +53,13 @@ interface Finding {
   message: string;
 }
 
-/** Plik źródłowy poddawany pomiarom: nazwa oraz treść. */
+/** To plik źródłowy poddawany pomiarom: nazwa oraz treść. */
 interface SourceFile {
   file: string;
   text: string;
 }
 
-/** Raport duplikacji kodu: ustalenia, liczba wierszy, liczba wierszy zduplikowanych i udział procentowy. */
+/** To raport duplikacji kodu: ustalenia, liczba wierszy, liczba wierszy zduplikowanych i udział procentowy. */
 interface DuplicationReport {
   findings: Finding[];
   lines: number;

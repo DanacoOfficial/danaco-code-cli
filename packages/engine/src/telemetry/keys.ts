@@ -15,14 +15,14 @@ import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 import { LOG_LEVELS } from "@danaco-code-cli/sdk/log.ts";
 import type { LogLevel } from "@danaco-code-cli/sdk/log.ts";
 
-/** Dopuszczalny format zapisu rekordów dziennika: struktura JSON albo tekst czytelny dla człowieka. */
+/** To dopuszczalny format zapisu rekordów dziennika: struktura JSON albo tekst czytelny dla człowieka. */
 type LogFormat = "json" | "text";
 
-/** Nazwa rozpoznawanego eksportera telemetrii. */
+/** To nazwa rozpoznawanego eksportera telemetrii. */
 type ExporterName = "jsonl" | "console" | "otlp" | "noop";
 
 /**
- * Pełna, rozstrzygnięta konfiguracja telemetrii.
+ * To pełna, rozstrzygnięta konfiguracja telemetrii.
  *
  * Pole `enabled` informuje, czy telemetria jest aktywna. Pola `logLevel` i `logFormat` określają
  * próg wagi oraz format dziennika. Pole `exporters` zawiera listę wybranych eksporterów, a
@@ -59,16 +59,16 @@ interface TelemetryConfig {
   readonly timeoutMs: number;
 }
 
-/** Nazwa zmiennej nadrzędnej włączającej telemetrię, nadpisującej odczyt szczegółowej zmiennej ENABLED. */
+/** To nazwa zmiennej nadrzędnej włączającej telemetrię, nadpisującej odczyt szczegółowej zmiennej ENABLED. */
 const HEAD_VARIABLE = "DANACO_CODE_CLI_TELEMETRY";
 
-/** Przedrostek wspólny dla szczegółowych zmiennych konfiguracji telemetrii. */
+/** To przedrostek wspólny dla szczegółowych zmiennych konfiguracji telemetrii. */
 const PREFIX = "DANACO_CODE_CLI_TELEMETRY_";
 
 /** Zbiór rozpoznawanych nazw eksporterów; nazwa spoza zbioru jest pomijana podczas rozstrzygania. */
 const KNOWN_EXPORTERS: ReadonlySet<ExporterName> = new Set(["jsonl", "console", "otlp", "noop"]);
 
-/** Zbiór rozpoznawanych formatów dziennika wykorzystywany przy walidacji wartości wejściowej. */
+/** To zbiór rozpoznawanych formatów dziennika wykorzystywany przy walidacji wartości wejściowej. */
 const KNOWN_FORMATS: ReadonlySet<LogFormat> = new Set(["json", "text"]);
 
 /** Wartości domyślne stosowane, gdy odpowiadająca zmienna środowiskowa jest nieobecna lub niepoprawna. */

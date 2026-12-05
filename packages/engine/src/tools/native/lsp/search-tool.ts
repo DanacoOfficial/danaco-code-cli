@@ -20,7 +20,7 @@ import type { CodeSymbol, MatchMode } from "./symbols.ts";
 import { LspRuntime, Workbench, displayPath } from "./workbench.ts";
 import type { Report } from "./workbench.ts";
 
-/** Dane wejściowe wyszukiwania symboli: zapytania, zakres przeszukania oraz parametry zawężające i prezentacji. */
+/** To dane wejściowe wyszukiwania symboli: zapytania, zakres przeszukania oraz parametry zawężające i prezentacji. */
 interface SearchInput extends Record<string, unknown> {
   query?: string;
   queries?: string[];

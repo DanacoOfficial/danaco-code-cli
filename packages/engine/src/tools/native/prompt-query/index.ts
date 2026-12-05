@@ -13,7 +13,7 @@ import type { ToolDefinition } from "../core/index.ts";
 import { promptQuery } from "./tool.ts";
 
 /**
- * Wykaz definicji narzędzi udostępnianych przez ten moduł: narzędzie PromptQuery.
+ * To wykaz definicji narzędzi udostępnianych przez ten moduł: narzędzie PromptQuery.
  */
 const tools: readonly ToolDefinition[] = [promptQuery];
 

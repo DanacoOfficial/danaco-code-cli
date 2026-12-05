@@ -15,10 +15,10 @@ import type { CacheInspection } from "../cache/inspection.ts";
 import type { CachePanelView } from "../cache/view-model.ts";
 import type { CacheStatus } from "../cache/status.ts";
 
-/** Wiersz protokołu usługi opisujący stan pamięci podręcznej po turze: wiersz statusu, stan, model widoku oraz identyfikatory. */
+/** To wiersz protokołu usługi opisujący stan pamięci podręcznej po turze: wiersz statusu, stan, model widoku oraz identyfikatory. */
 type CacheStatusRow = { type: "system"; subtype: "cache_status"; status_line: string; cache: CacheStatus; view: ViewModel; uuid: string; session_id: string };
 
-/** Identyfikator węzła korzenia panelu pamięci podręcznej. */
+/** To identyfikator węzła korzenia panelu pamięci podręcznej. */
 const CACHE_PANEL_ID = "prompt-cache";
 
 const SIMULATION_COLUMNS: TableColumn[] = [
@@ -141,7 +141,7 @@ function cellText(cell: TableCell): string {
   return typeof cell === "object" ? cell.text : String(cell);
 }
 
-/** Sekcja panelu pamięci podręcznej: stan, znaczniki, unieważnienia albo symulacja. */
+/** To sekcja panelu pamięci podręcznej: stan, znaczniki, unieważnienia albo symulacja. */
 type CacheSection = "status" | "markers" | "invalidation" | "simulation";
 
 const SECTIONS: readonly CacheSection[] = ["status", "markers", "invalidation", "simulation"];

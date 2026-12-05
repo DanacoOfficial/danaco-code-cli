@@ -15,7 +15,7 @@ import { makeLogRecord } from "./log.ts";
 import type { Attributes, LogRecord, Severity } from "./log.ts";
 
 /**
- * Powiązanie rekordu dziennika ze śladem. Pole `traceId` zawiera identyfikator śladu, a pole
+ * To powiązanie rekordu dziennika ze śladem. Pole `traceId` zawiera identyfikator śladu, a pole
  * `spanId` identyfikator spanu; oba są opcjonalne i obecne, gdy aktywny jest span.
  */
 interface TraceLink {
@@ -24,7 +24,7 @@ interface TraceLink {
 }
 
 /**
- * Opcje konstrukcji logera strukturalnego.
+ * To opcje konstrukcji logera strukturalnego.
  *
  * Pole `level` ustala próg wagi. Pole `emit` wskazuje odbiorcę gotowych rekordów. Pole `maskSecrets`
  * włącza maskowanie atrybutów sekretnych. Pole `now` pozwala wstrzyknąć źródło czasu, a
@@ -38,15 +38,14 @@ interface StructuredLoggerOptions {
   readonly traceContext?: () => TraceLink | undefined;
 }
 
-/** Odwzorowanie wagi rekordu dziennika na odpowiadający jej poziom dziennika warstwy SDK. */
+/** To odwzorowanie wagi rekordu dziennika na odpowiadający jej poziom dziennika warstwy SDK. */
 const SEVERITY_LEVEL: Readonly<Record<Severity, LogLevel>> = { debug: "debug", info: "info", warn: "warn", error: "error" };
 
 /**
  * Konwertuje dowolną wartość na napis odporny na błędy serializacji.
  *
  * @param value Wartość do przekształcenia.
- * @returns Reprezentacja tekstowa wartości; w razie błędu serializacji wartość przekształcona
- *   bezpośrednio na napis.
+ * @returns Reprezentacja tekstowa wartości; w razie błędu serializacji wartość przekształcona bezpośrednio na napis.
  */
 function safeString(value: unknown): string {
   if (typeof value === "string") return value;
@@ -61,8 +60,7 @@ function safeString(value: unknown): string {
  * Przekształca dodatkowe argumenty wpisu w atrybuty dziennika.
  *
  * @param rest Lista dodatkowych argumentów wpisu.
- * @returns Mapa atrybutów z połączoną reprezentacją argumentów albo wartość nieokreślona, gdy
- *   lista jest pusta.
+ * @returns Mapa atrybutów z połączoną reprezentacją argumentów albo wartość nieokreślona, gdy lista jest pusta.
  */
 function restToAttributes(rest: unknown[]): Attributes | undefined {
   if (rest.length === 0) return undefined;
@@ -83,8 +81,7 @@ class StructuredLogger implements Logger {
   /**
    * Tworzy logger strukturalny na podstawie opcji.
    *
-   * @param options Opcje konfiguracji logera obejmujące próg wagi, odbiorcę rekordów oraz zależności
-   *   maskowania, czasu i powiązania ze śladem.
+   * @param options Opcje konfiguracji logera obejmujące próg wagi, odbiorcę rekordów oraz zależności maskowania, czasu i powiązania ze śladem.
    */
   constructor(options: StructuredLoggerOptions) {
     this.#threshold = LOG_LEVELS[options.level];

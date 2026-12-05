@@ -31,7 +31,7 @@ import type {
   WebSocketPort,
 } from "./transport-types.ts";
 
-/** Podprotokół WebSocket zgłaszany serwerom MCP. */
+/** To podprotokół WebSocket zgłaszany serwerom MCP. */
 const WS_SUBPROTOCOLS: readonly string[] = ["mcp"];
 const WS_SCHEMES: readonly string[] = ["ws:", "wss:"];
 const WS_MAX_RECONNECTS = 5;

@@ -17,13 +17,13 @@ import type { ExecutionTransport } from "./transport.ts";
 import type { ProvisionSettings } from "@danaco-code-cli/config/targets.ts";
 
 /**
- * Stan rozstrzygnięcia prowisjonowania. Wartość `present` oznacza, że Code CLI był już obecny na celu;
+ * To stan rozstrzygnięcia prowisjonowania. Wartość `present` oznacza, że Code CLI był już obecny na celu;
  * wartość `provisioned` oznacza, że program został dostarczony i zweryfikowany w trakcie wywołania.
  */
 type ProvisionStatus = "present" | "provisioned";
 
 /**
- * Wynik prowisjonowania celu wykonania.
+ * To wynik prowisjonowania celu wykonania.
  *
  * Pole `status` zawiera stan rozstrzygnięcia. Pole `binaryPath` wskazuje ścieżkę programu na celu.
  * Pole `version` zawiera tekst wersji zwrócony przez program. Pole `missingPrograms` zawiera nazwy
@@ -37,7 +37,7 @@ interface ProvisionResult {
 }
 
 /**
- * Zależności procedury prowisjonowania umożliwiające podmianę operacji w testach.
+ * To zależności procedury prowisjonowania umożliwiające podmianę operacji w testach.
  *
  * Pole `readLocalBinary` odczytuje bajty lokalnego pliku programu; pominięcie powoduje odczyt z
  * lokalnego systemu plików. Pole `versionArgs` zawiera argumenty odczytu wersji; pominięcie powoduje
@@ -49,7 +49,7 @@ interface ProvisionDeps {
 }
 
 /**
- * Błąd prowisjonowania celu wykonania. Pole `code` zawiera stabilny identyfikator przyczyny błędu.
+ * To błąd prowisjonowania celu wykonania. Pole `code` zawiera stabilny identyfikator przyczyny błędu.
  */
 class ProvisionError extends Error {
   readonly code: string;
@@ -60,7 +60,7 @@ class ProvisionError extends Error {
   }
 }
 
-/** Domyślne argumenty wywołania programu w celu odczytania jego wersji. */
+/** To domyślne argumenty wywołania programu w celu odczytania jego wersji. */
 const DEFAULT_VERSION_ARGS: readonly string[] = ["--version"];
 
 async function defaultReadLocalBinary(path: string): Promise<Uint8Array> {
@@ -109,12 +109,10 @@ async function missingPrograms(transport: ExecutionTransport, programs: string[]
  * nadaje prawo wykonania i weryfikuje działanie przez ponowny odczyt wersji.
  *
  * @param transport Abstrakcja wykonania kierująca pracę na cel.
- * @param settings Konfiguracja prowisjonowania wyznaczająca katalog instalacji, nazwę programu,
- *   polecenie dekodujące oraz lokalne źródło programu.
+ * @param settings Konfiguracja prowisjonowania wyznaczająca katalog instalacji, nazwę programu, polecenie dekodujące oraz lokalne źródło programu.
  * @param deps Zależności testowe; pominięcie powoduje użycie operacji domyślnych.
  * @returns Wynik prowisjonowania ze stanem, ścieżką programu, wersją i listą brakujących programów.
- * @throws ProvisionError, gdy program jest nieobecny, a prowisjonowanie wyłączono, gdy brak źródła
- *   programu, gdy przeniesienie programu nie powiedzie się lub gdy weryfikacja działania zawiedzie.
+ * @throws ProvisionError, gdy program jest nieobecny, a prowisjonowanie wyłączono, gdy brak źródła programu, gdy przeniesienie programu nie powiedzie się lub gdy weryfikacja działania zawiedzie.
  */
 async function ensureEngine(
   transport: ExecutionTransport,

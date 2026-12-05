@@ -35,7 +35,7 @@ interface FieldValues {
 }
 
 /**
- * Wynik budowy funkcji rozwiązywania ścieżek narzędzi. Pole `resolver` zawiera funkcję wyznaczającą
+ * To wynik budowy funkcji rozwiązywania ścieżek narzędzi. Pole `resolver` zawiera funkcję wyznaczającą
  * fakty ścieżek dla żądania, a pole `invalid` listę wpisów konfiguracji uznanych za niepoprawne.
  */
 interface ToolPathMap {

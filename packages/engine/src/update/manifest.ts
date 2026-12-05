@@ -16,11 +16,11 @@ import { isValidVersion } from "./version.ts";
 
 /** Nazwa produktu, dla którego wydawane są manifesty. */
 const MANIFEST_PRODUCT = "danaco-code";
-/** Jedyna obsługiwana wersja schematu manifestu. */
+/** To jedyna obsługiwana wersja schematu manifestu. */
 const MANIFEST_SCHEMA_VERSION = 1;
 
 /**
- * Opis artefaktu wydania dla jednego celu (system operacyjny i architektura). Adres może być
+ * To opis artefaktu wydania dla jednego celu (system operacyjny i architektura). Adres może być
  * bezwzględny albo względny wobec adresu manifestu; pole `size` jest opcjonalne.
  */
 interface ManifestArtifact {
@@ -29,7 +29,7 @@ interface ManifestArtifact {
   size?: number;
 }
 
-/** Podpis manifestu: schemat, odcisk klucza publicznego oraz wartość w kodowaniu Base64. */
+/** To podpis manifestu: schemat, odcisk klucza publicznego oraz wartość w kodowaniu Base64. */
 interface ManifestSignature {
   algorithm: "ed25519";
   keyId: string;
@@ -47,7 +47,7 @@ interface UnsignedManifest {
   artifacts: Record<string, ManifestArtifact>;
 }
 
-/** Manifest wydania wraz z podpisem. */
+/** To manifest wydania wraz z podpisem. */
 interface ReleaseManifest extends UnsignedManifest {
   signature: ManifestSignature;
 }
@@ -90,9 +90,7 @@ function parseSignature(value: unknown): ManifestSignature {
  *
  * @param text Treść manifestu w formacie JSON.
  * @returns Zwalidowany manifest z podpisem.
- * @throws {@link UpdateError} Z kodem `ERR_UPDATE_MANIFEST_INVALID`, gdy treść nie jest poprawnym
- *   manifestem: niepoprawny JSON, nieobsługiwany schemat, obca nazwa produktu, niepoprawna wersja,
- *   brak artefaktów, niepoprawna suma kontrolna albo brak podpisu.
+ * @throws {@link UpdateError} Z kodem `ERR_UPDATE_MANIFEST_INVALID`, gdy treść nie jest poprawnym manifestem: niepoprawny JSON, nieobsługiwany schemat, obca nazwa produktu, niepoprawna wersja, brak artefaktów, niepoprawna suma kontrolna albo brak podpisu.
  */
 function parseManifest(text: string): ReleaseManifest {
   let data: unknown;
@@ -160,7 +158,7 @@ function signManifest(manifest: UnsignedManifest, privateKey: PrivateKeyInput, k
   return { ...manifest, signature: { algorithm: "ed25519", keyId, value } };
 }
 
-/** Parametry weryfikacji podpisu manifestu. */
+/** To parametry weryfikacji podpisu manifestu. */
 interface ManifestVerification {
   trustStore: TrustStore;
   config: CryptoConfig;

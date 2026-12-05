@@ -89,13 +89,13 @@ import type {
 import { isParkedIdleFork, retireAfterRead, retirePrecheck } from "./worker-retire.ts";
 import type { RetireDecision, RetireFacts, RetireWindows } from "./worker-retire.ts";
 
-/** Konfiguracja zadań pracujących w tle wyprowadzona z odczytu grupy konfiguracji zadań. */
+/** To konfiguracja zadań pracujących w tle wyprowadzona z odczytu grupy konfiguracji zadań. */
 type JobConfig = ReturnType<typeof readJobConfig>;
 
-/** Sposób powstania uchwytu procesu roboczego: uruchomienie od zera, przejęcie procesu zapasowego albo przejęcie z rejestru. */
+/** To sposób powstania uchwytu procesu roboczego: uruchomienie od zera, przejęcie procesu zapasowego albo przejęcie z rejestru. */
 type WorkerVia = "cold" | "spare" | "adopted";
 
-/** Widok stanu procesu roboczego rozszerzający rekord uchwytu o metadane sesji, zadania oraz czasu. */
+/** To widok stanu procesu roboczego rozszerzający rekord uchwytu o metadane sesji, zadania oraz czasu. */
 interface WorkerView extends HandleRecord {
   sessionId: string;
   attempt: number;
@@ -113,7 +113,7 @@ interface WorkerView extends HandleRecord {
   settledAt?: number;
 }
 
-/** Zależności uchwytu procesu roboczego: zegar, konfiguracja, magazyn, porty procesu, uruchomienia oraz otoczenia. */
+/** To zależności uchwytu procesu roboczego: zegar, konfiguracja, magazyn, porty procesu, uruchomienia oraz otoczenia. */
 interface WorkerDeps {
   clock: Clock;
   config: JobConfig;
@@ -130,20 +130,20 @@ interface WorkerDeps {
   log?(line: string): void;
 }
 
-/** Opis procesu zapasowego możliwego do przejęcia: identyfikator procesu, gniazdo oraz klucz pseudoterminala. */
+/** To opis procesu zapasowego możliwego do przejęcia: identyfikator procesu, gniazdo oraz klucz pseudoterminala. */
 interface SpareWorker {
   pid: number;
   ptySockPath: string;
   ptyAuth?: string;
 }
 
-/** Rozliczony wpis zadania wraz z potrzebą jego ponownego uruchomienia. */
+/** To rozliczony wpis zadania wraz z potrzebą jego ponownego uruchomienia. */
 interface SettledRow {
   row: JobState;
   neededBy: RestartNeed;
 }
 
-/** Wynik próby ponownego uruchomienia przestarzałego procesu: ponowne uruchomienie albo odmowa z powodem. */
+/** To wynik próby ponownego uruchomienia przestarzałego procesu: ponowne uruchomienie albo odmowa z powodem. */
 type StaleRespawnResult = { respawned: true } | { respawned: false; reason: string };
 
 /** Źródło żądania zmiany kluczy gniazd procesu roboczego. */
@@ -159,10 +159,10 @@ const REPLY_QUEUE_SINCE: VersionGate = { release: "1.1.0", commitMs: 0 };
 /** Od tej wersji proces roboczy zgłasza zaparkowanie bezczynnej kopii sesji. */
 const PARKING_SINCE: VersionGate = { release: "1.1.0", commitMs: 0 };
 
-/** Szczegół stanu procesu przejętego z rejestru poprzedniego nadzorcy. */
+/** To szczegół stanu procesu przejętego z rejestru poprzedniego nadzorcy. */
 const ADOPTED_DETAIL = "adopted from previous supervisor";
 
-/** Szczegół stanu procesu przejętego bez możliwości potwierdzenia identyfikatora procesu. */
+/** To szczegół stanu procesu przejętego bez możliwości potwierdzenia identyfikatora procesu. */
 const UNVERIFIED_DETAIL = "adopted (pid unverifiable; tracking via pty.sock)";
 
 /** Kod ENOTOWNED oznacza katalog gniazd, który nie należy do użytkownika nadzorcy. */
@@ -179,7 +179,7 @@ function describeFailure(failure: unknown): string {
 }
 
 /**
- * Uchwyt pojedynczego procesu roboczego zadania pracującego w tle. Klasa realizuje kontrakt uchwytu
+ * To uchwyt pojedynczego procesu roboczego zadania pracującego w tle. Klasa realizuje kontrakt uchwytu
  * procesu roboczego: uruchamia proces w pseudoterminalu, obsługuje jego strumień wyjścia oraz awarie,
  * ponownie uruchamia i wycofuje proces, przekazuje odpowiedzi użytkownika oraz utrzymuje wpis procesu
  * w rejestrze. Uchwyt korzysta z otoczenia wyłącznie przez porty zadeklarowane w module portów
@@ -241,7 +241,7 @@ class JobWorker implements WorkerHandle {
 
   private ptyRows: number;
 
-  /** Tryby pseudoterminala przekazywane następnemu nadzorcy przez rejestr. */
+  /** To tryby pseudoterminala przekazywane następnemu nadzorcy przez rejestr. */
   private decModes: number[] = [];
 
   private execTracker: ExecTracker | undefined;

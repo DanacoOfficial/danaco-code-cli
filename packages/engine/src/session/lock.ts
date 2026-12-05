@@ -15,9 +15,9 @@ import { join } from "node:path";
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";
 import { machineId } from "./machine-id.ts";
 
-/** Nazwa pliku blokady zakładanego w katalogu sesji. */
+/** To nazwa pliku blokady zakładanego w katalogu sesji. */
 const LOCK_FILE = "session.lock";
-/** Kod błędu dziedziny zgłaszanego przy próbie otwarcia sesji zajętej przez inny żywy proces. */
+/** To kod błędu dziedziny zgłaszanego przy próbie otwarcia sesji zajętej przez inny żywy proces. */
 const LOCKED_CODE = "ERR_SESSION_LOCKED";
 const LOCKED_PATTERN = /^Error: Session (\S+) is open in process (\d+)\.$/m;
 
@@ -25,7 +25,7 @@ const LOCKED_PATTERN = /^Error: Session (\S+) is open in process (\d+)\.$/m;
 const FOREIGN_LOCK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Zawartość pliku blokady: identyfikator procesu, znacznik czasu otwarcia, nazwa komputera
+ * To zawartość pliku blokady: identyfikator procesu, znacznik czasu otwarcia, nazwa komputera
  * (pole informacyjne), identyfikator sesji oraz identyfikator komputera. Rekordy zapisane przed
  * wprowadzeniem identyfikatora komputera nie zawierają ostatniego pola.
  */
@@ -38,7 +38,7 @@ interface LockRecord {
 }
 
 /**
- * Otoczenie oceny blokady: identyfikator bieżącego komputera, nazwa hosta, zegar, sprawdzenie
+ * To otoczenie oceny blokady: identyfikator bieżącego komputera, nazwa hosta, zegar, sprawdzenie
  * istnienia procesu i graniczny wiek blokady innego komputera. Pola pominięte przyjmują wartości
  * rzeczywiste; pozostałe służą do deterministycznych testów.
  */
@@ -50,7 +50,7 @@ interface LockContext {
   readonly foreignMaxAgeMs?: number;
 }
 
-/** Rozstrzygnięcie oceny blokady: trzymana przez żywy proces albo nieaktualna i możliwa do przejęcia. */
+/** To rozstrzygnięcie oceny blokady: trzymana przez żywy proces albo nieaktualna i możliwa do przejęcia. */
 type LockVerdict = "held" | "stale";
 
 /** Rozpoznana odmowa otwarcia sesji: identyfikator sesji oraz identyfikator procesu, który sesję trzyma. */
@@ -74,8 +74,7 @@ function lockedMessage(sessionId: string, pid: number): string {
  * Rozpoznaje odmowę otwarcia sesji w strumieniu błędów innego procesu Code CLI.
  *
  * @param text Tekst strumienia błędów do przeszukania.
- * @returns Rozpoznana odmowa z identyfikatorem sesji i procesu albo wartość `undefined`, gdy tekst
- *   nie zawiera komunikatu odmowy.
+ * @returns Rozpoznana odmowa z identyfikatorem sesji i procesu albo wartość `undefined`, gdy tekst nie zawiera komunikatu odmowy.
  */
 function lockRefusal(text: string): LockRefusal | undefined {
   const match = LOCKED_PATTERN.exec(text);
@@ -86,8 +85,7 @@ function lockRefusal(text: string): LockRefusal | undefined {
  * Sprawdza, czy proces o podanym identyfikatorze nadal działa.
  *
  * @param pid Identyfikator sprawdzanego procesu.
- * @returns Wartość logiczna prawda, gdy proces istnieje; brak uprawnień do procesu także jest
- *   traktowany jako jego istnienie.
+ * @returns Wartość logiczna prawda, gdy proces istnieje; brak uprawnień do procesu także jest traktowany jako jego istnienie.
  */
 function processAlive(pid: number): boolean {
   try {
@@ -102,8 +100,7 @@ function processAlive(pid: number): boolean {
  * Odczytuje i weryfikuje zawartość pliku blokady.
  *
  * @param path Ścieżka pliku blokady.
- * @returns Kompletny rekord blokady albo wartość `undefined`, gdy pliku nie da się odczytać lub jego
- *   zawartość nie zawiera wszystkich wymaganych pól.
+ * @returns Kompletny rekord blokady albo wartość `undefined`, gdy pliku nie da się odczytać lub jego zawartość nie zawiera wszystkich wymaganych pól.
  */
 function readRecord(path: string): LockRecord | undefined {
   let raw: Partial<LockRecord>;
@@ -124,8 +121,7 @@ function readRecord(path: string): LockRecord | undefined {
  *
  * @param record Rekord blokady.
  * @param context Otoczenie oceny.
- * @returns Rozstrzygnięcie `stale`, gdy blokada jest starsza niż graniczny wiek albo gdy znacznik
- *   czasu jest nieczytelny; w pozostałych przypadkach `held`.
+ * @returns Rozstrzygnięcie `stale`, gdy blokada jest starsza niż graniczny wiek albo gdy znacznik czasu jest nieczytelny; w pozostałych przypadkach `held`.
  */
 function assessByAge(record: LockRecord, context: LockContext): LockVerdict {
   const started = Date.parse(record.startedAt);
@@ -196,7 +192,7 @@ function place(path: string, record: LockRecord): boolean {
 }
 
 /**
- * Blokada pojedynczej sesji utrzymywana w obrębie bieżącego procesu.
+ * To blokada pojedynczej sesji utrzymywana w obrębie bieżącego procesu.
  *
  * Obiekt pamięta plik blokady założony metodą zakładającą blokadę i zwalnia wyłącznie ten plik, pod
  * warunkiem że nadal należy do tego obiektu. Dzięki temu zwolnienie nie usuwa blokady przejętej w

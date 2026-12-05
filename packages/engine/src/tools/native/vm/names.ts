@@ -11,15 +11,15 @@
 
 /** Zbiór pul maszyn wirtualnych rozpoznawanych przez pakiet. */
 const POOLS = ["linux", "windows", "android", "design-studio"] as const;
-/** Pula maszyn wirtualnych. */
+/** To pula maszyn wirtualnych. */
 type Pool = (typeof POOLS)[number];
 
-/** Kolejność operacji w wykazie narzędzi jednej puli. */
+/** To kolejność operacji w wykazie narzędzi jednej puli. */
 const OPERATION_ORDER = [
   "info", "status", "start", "stop", "exec", "upload", "get", "screenshot", "input",
   "install", "run", "ui", "logcat", "sheet", "render", "preview", "profile",
 ] as const;
-/** Operacja narzędzia puli maszyn wirtualnych. */
+/** To operacja narzędzia puli maszyn wirtualnych. */
 type Operation = (typeof OPERATION_ORDER)[number];
 
 const BASE: readonly Operation[] = ["info", "status", "start", "stop", "exec", "upload", "get"];
@@ -33,16 +33,16 @@ const OPERATIONS: Record<Pool, readonly Operation[]> = {
   "design-studio": [...BASE, ...SCREEN, "sheet", "render", "preview", "profile"],
 };
 
-/** Nazwa systemu operacyjnego lub środowiska udostępnianego przez każdą pulę. */
+/** To nazwa systemu operacyjnego lub środowiska udostępnianego przez każdą pulę. */
 const SYSTEMS: Record<Pool, string> = { linux: "Debian 13", windows: "Windows 11", android: "Android 15", "design-studio": "sandbox projektowy" };
 
-/** Dozwolone formaty wyniku renderowania. */
+/** To dozwolone formaty wyniku renderowania. */
 const RENDER_FORMATS = ["png", "exr", "mp4", "webm", "mov"] as const;
-/** Dozwolone poziomy jakości renderowania. */
+/** To dozwolone poziomy jakości renderowania. */
 const RENDER_QUALITY = ["draft", "looks", "delivery"] as const;
-/** Akcje wejściowe pulpitu obsługiwane przez pule z ekranem graficznym. */
+/** To akcje wejściowe pulpitu obsługiwane przez pule z ekranem graficznym. */
 const VNC_ACTIONS = ["move", "click", "type", "paste", "key", "pause", "key_combo", "drag", "scroll"] as const;
-/** Akcje wejściowe ekranu dotykowego obsługiwane przez pulę android. */
+/** To akcje wejściowe ekranu dotykowego obsługiwane przez pulę android. */
 const TOUCH_ACTIONS = ["tap", "swipe", "type", "key", "drag", "scroll"] as const;
 
 /** Mapowanie publicznej nazwy profilu puli studia na jego nazwę wewnętrzną. */
@@ -50,9 +50,9 @@ const STUDIO_PROFILES: Record<string, string> = { graphics: "grafika", web: "str
 /** Mapowanie publicznej nazwy profilu puli android na jego nazwę wewnętrzną. */
 const ANDROID_PROFILES: Record<string, string> = { phone: "telefon", tablet: "tablet" };
 
-/** Katalogi skilli maszyn w katalogu programów. */
+/** To katalogi skilli maszyn w katalogu programów. */
 const POOL_SKILLS: Record<Pool, string> = { linux: "maszyna-linux", windows: "maszyna-windows", android: "android-emulator", "design-studio": "vm-design-studio" };
-/** Katalog skilla wspólnego wszystkim pulom maszyn wirtualnych. */
+/** To katalog skilla wspólnego wszystkim pulom maszyn wirtualnych. */
 const COMMON_SKILL = "maszyny-wirtualne";
 
 /** Katalog pracy maszyny, względem którego liczone są ścieżki przesyłu. */

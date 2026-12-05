@@ -33,7 +33,7 @@ import type { TurnEndLock } from "../tools/native/agents/debug/index.ts";
 type LockedOptions = Omit<LoopOptions, "tools" | "execute">;
 
 /**
- * Wynik pętli z blokadą końca tury, uzupełniony o liczbę odrzuconych prób zakończenia tury.
+ * To wynik pętli z blokadą końca tury, uzupełniony o liczbę odrzuconych prób zakończenia tury.
  */
 interface LockedResult extends LoopResult {
   rejected: number;

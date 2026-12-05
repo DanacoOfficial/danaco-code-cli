@@ -26,7 +26,7 @@ interface MainTask {
 
 /** Kontekst sesji głównej dostarczany przez Code CLI. */
 interface MainSessionContext {
-  /** Bieżąca rozmowa agenta głównego z Operatorem, od najstarszej wiadomości. */
+  /** To bieżąca rozmowa agenta głównego z Operatorem, od najstarszej wiadomości. */
   conversation: MainMessage[];
   cwd: string;
   tasks: MainTask[];

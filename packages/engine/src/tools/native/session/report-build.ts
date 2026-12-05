@@ -16,25 +16,25 @@ import type { ReportItem, ReportMeta } from "./report-store.ts";
 import { indexTasks, isBlocked, isDone, isReady, unresolved } from "./services.ts";
 import type { EvidenceEntry, RevisionEntry, TaskEntry } from "./services.ts";
 
-/** Klucze sekcji raportu w kolejności prezentacji. */
+/** To klucze sekcji raportu w kolejności prezentacji. */
 const SECTION_KEYS = ["done", "problem", "decision", "next", "evidence", "changes"] as const;
-/** Pojedynczy klucz sekcji raportu z listy SECTION_KEYS. */
+/** To pojedynczy klucz sekcji raportu z listy SECTION_KEYS. */
 type SectionKey = (typeof SECTION_KEYS)[number];
 
-/** Nagłówki sekcji raportu w postaci prezentacyjnej, przypisane do klucza sekcji. */
+/** To nagłówki sekcji raportu w postaci prezentacyjnej, przypisane do klucza sekcji. */
 const SECTION_TITLES: Record<SectionKey, string> = { done: "Wykonane", problem: "Problemy", decision: "Decyzje", next: "Następne", evidence: "Dowody", changes: "Zmiany" };
 const SECTION_LABELS: Record<SectionKey, string> = { done: "wykonane", problem: "problemy", decision: "decyzje", next: "następne", evidence: "dowody", changes: "zmiany" };
 
 /** Kolejność sekcji w streszczeniu: najpierw to, co wymaga reakcji. */
 const RECENT_ORDER: readonly SectionKey[] = ["problem", "next", "decision", "done", "evidence", "changes"];
 
-/** Największa długość pozycji w streszczeniu `render`. */
+/** To największa długość pozycji w streszczeniu `render`. */
 const RECENT_CHARS = 110;
 
 /** Narzędzia programu pomijane w zestawieniu wywołań, aby raport nie zmieniał się od własnych odczytów. */
 const OWN_TOOLS = new Set(["Status", "Report"]);
 
-/** Komplet danych wejściowych do złożenia raportu: zakres, zdarzenia, wpisy, zadania i pozostałe źródła. */
+/** To komplet danych wejściowych do złożenia raportu: zakres, zdarzenia, wpisy, zadania i pozostałe źródła. */
 interface ReportSources {
   scope: Scope;
   session: string;
@@ -49,7 +49,7 @@ interface ReportSources {
   notes: readonly string[];
 }
 
-/** Złożony raport sesji: tytuł, streszczenie, zakres, sekcje z pozycjami, liczniki i podsumowanie źródeł. */
+/** To złożony raport sesji: tytuł, streszczenie, zakres, sekcje z pozycjami, liczniki i podsumowanie źródeł. */
 interface Report {
   title: string;
   summary: string;
@@ -85,7 +85,7 @@ function eventLabel(event: ActivityEvent): string {
   return event.tool + (event.command === null ? "" : "." + event.command);
 }
 
-/** Jeden wiersz zestawienia udanych wywołań narzędzi z liczbą powtórzeń. */
+/** To jeden wiersz zestawienia udanych wywołań narzędzi z liczbą powtórzeń. */
 function callLines(events: readonly ActivityEvent[]): string[] {
   const calls = tally(events.filter((event) => event.status === "ok").map((event) => event.tool));
   return calls.length === 0 ? [] : ["Wywołania narzędzi: " + calls.join(", ")];
@@ -166,7 +166,7 @@ function sourcesLine(report: Report): string {
   );
 }
 
-/** Raport w Markdown: tytuł, streszczenie, niepuste sekcje z liczbą pozycji i wiersz źródeł. */
+/** To raport w Markdown: tytuł, streszczenie, niepuste sekcje z liczbą pozycji i wiersz źródeł. */
 function renderMarkdown(report: Report, maxLines: number): string {
   const parts = ["# " + report.title, ""];
   if (report.summary !== "") parts.push(report.summary, "");
@@ -179,7 +179,7 @@ function renderMarkdown(report: Report, maxLines: number): string {
   return parts.join("\n");
 }
 
-/** Ostatnie pozycje sekcji wybierane naprzemiennie w kolejności ważności, najwyżej `shown`. */
+/** To ostatnie pozycje sekcji wybierane naprzemiennie w kolejności ważności, najwyżej `shown`. */
 function recentLines(report: Report, shown: number): string[] {
   const picked: string[] = [];
   for (let depth = 1; picked.length < shown; depth += 1) {
@@ -201,7 +201,7 @@ function countsLine(report: Report): string {
   return filled.length === 0 ? "pusty" : filled.map((key) => SECTION_LABELS[key] + " " + report.counts[key]).join(", ");
 }
 
-/** Streszczenie raportu dla agenta: liczniki niepustych sekcji z etagiem, plik raportu (`file`) i ostatnie pozycje. */
+/** To streszczenie raportu dla agenta: liczniki niepustych sekcji z etagiem, plik raportu (`file`) i ostatnie pozycje. */
 function summaryText(report: Report, shown: number, file: string | undefined = report.report_file): string {
   const lines = ["raport: " + countsLine(report) + " | etag=" + report.etag];
   if (file !== undefined) lines.push("plik: " + file);

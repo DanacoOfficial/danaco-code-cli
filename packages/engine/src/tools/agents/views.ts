@@ -17,7 +17,7 @@ import { duration, secondsOf } from "./store.ts";
 import type { AgentRecord, AgentState, AgentStore } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 
-/** Odnośnik do zasobu albo pliku dołączany do danych wyniku narzędzia: adres, opis, typ MIME i nazwa. */
+/** To odnośnik do zasobu albo pliku dołączany do danych wyniku narzędzia: adres, opis, typ MIME i nazwa. */
 interface ResultLink {
   uri: string;
   description: string;
@@ -25,7 +25,7 @@ interface ResultLink {
   name: string;
 }
 
-/** Szablony adresów zasobów agentów: stan agenta, wynik agenta oraz wykaz agentów. */
+/** To szablony adresów zasobów agentów: stan agenta, wynik agenta oraz wykaz agentów. */
 const URIS = {
   status: (number: number): string => "danaco://agent/" + String(number) + "/status",
   result: (number: number): string => "danaco://agent/" + String(number) + "/result",

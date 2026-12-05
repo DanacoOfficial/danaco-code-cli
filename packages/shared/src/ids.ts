@@ -27,7 +27,7 @@ const HEX_LENGTH = 16;
 const SLUG = /^[a-zA-Z0-9._-]{1,64}$/;
 
 /**
- * Źródło losowych bajtów.
+ * To źródło losowych bajtów.
  *
  * Funkcja przyjmuje żądaną liczbę bajtów i zwraca tablicę bajtów o tej długości, umożliwiając
  * wstrzyknięcie deterministycznego źródła w testach.
@@ -55,8 +55,7 @@ function newId(prefix: string, random: RandomBytes = systemRandom): string {
  *
  * @param value Napis poddawany sprawdzeniu.
  * @param prefix Wymagany prefiks identyfikatora.
- * @returns Wartość prawda, gdy napis rozpoczyna się prefiksem, a po nim następuje dokładnie
- *   szesnaście znaków szesnastkowych; w przeciwnym razie fałsz.
+ * @returns Wartość prawda, gdy napis rozpoczyna się prefiksem, a po nim następuje dokładnie szesnaście znaków szesnastkowych; w przeciwnym razie fałsz.
  */
 function isId(value: string, prefix: string): boolean {
   if (!value.startsWith(prefix)) return false;

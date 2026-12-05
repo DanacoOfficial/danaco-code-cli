@@ -21,7 +21,7 @@ import type { ContentBlockParam, ContextEdit, MessageCreateParams, MessageParam 
 import { deliveredResults, replaceDelivered } from "./delivered-results.ts";
 import type { DeliveredResult } from "./delivered-results.ts";
 
-/** Grupa zmiennych środowiskowych sterujących czyszczeniem starych wyników narzędzi po bezczynności. */
+/** To grupa zmiennych środowiskowych sterujących czyszczeniem starych wyników narzędzi po bezczynności. */
 const TOOL_CLEARING = defineGroup("CONTEXT", {
   TOOL_CLEARING: { kind: "string", fallback: "on" },
   TOOL_CLEARING_IDLE_SECONDS: { kind: "number", fallback: 3900 },
@@ -44,14 +44,14 @@ const AUXILIARY_SOURCES = new Set(["compact", "extract_memories"]);
 /** Modele, które odrzuciły edycję, nie dostają jej do końca procesu (pierwowzór: `modelsThatRefusedTheEdit`). */
 const refusedModels = new Set<string>();
 
-/** Tryb czyszczenia wyników narzędzi: włączony, obserwacyjny albo wyłączony. */
+/** To tryb czyszczenia wyników narzędzi: włączony, obserwacyjny albo wyłączony. */
 type ClearingMode = "on" | "shadow" | "off";
-/** Pojedyncze zdarzenie strumienia odpowiedzi modelu. */
+/** To pojedyncze zdarzenie strumienia odpowiedzi modelu. */
 type StreamEnvelope = MessageStreamResult extends AsyncIterable<infer Event> ? Event : never;
-/** Funkcja otwierająca strumień odpowiedzi modelu dla podanych parametrów żądania. */
+/** To funkcja otwierająca strumień odpowiedzi modelu dla podanych parametrów żądania. */
 type OpenStream = (params: MessageCreateParams) => MessageStreamResult;
 
-/** Zależności zarządzania kontekstem: środowisko, historia, źródło czasu, katalog sesji oraz kanały zdarzeń. */
+/** To zależności zarządzania kontekstem: środowisko, historia, źródło czasu, katalog sesji oraz kanały zdarzeń. */
 interface ContextManagementOptions {
   env: EnvSource;
   history: MessageParam[];
@@ -60,11 +60,11 @@ interface ContextManagementOptions {
   directory(): string;
   record(type: string, payload: Record<string, unknown>): void;
   notify(text: string): void;
-  /** Czas ostatniej odpowiedzi modelu z wczytanej sesji. */
+  /** To czas ostatniej odpowiedzi modelu z wczytanej sesji. */
   lastReplyAt: number | undefined;
 }
 
-/** Interfejs zarządzania kontekstem rozmowy: krok przed żądaniem, dekoracja żądania, wysyłka i reakcja na kompakcję. */
+/** To interfejs zarządzania kontekstem rozmowy: krok przed żądaniem, dekoracja żądania, wysyłka i reakcja na kompakcję. */
 interface ContextManagement {
   /** Krok przed żądaniem tury: wykrycie powrotu po bezczynności i mikrokompakcja, gdy edycja serwera jest niedostępna. */
   beforeRequest(model: string): void;
@@ -75,7 +75,7 @@ interface ContextManagement {
   compacted(): void;
 }
 
-/** Opis powrotu z bezczynności: liczba sekund bezczynności poprzedzającej bieżące żądanie. */
+/** To opis powrotu z bezczynności: liczba sekund bezczynności poprzedzającej bieżące żądanie. */
 interface IdleReturn {
   readonly idleSeconds: number;
 }
@@ -137,7 +137,7 @@ interface ClearedResults {
   readonly delivered: ReadonlyMap<string, string>;
 }
 
-/** Próg, zachowane wywołania i zakres czyszczenia: wszystkie wyniki albo tylko treści doręczeń. */
+/** To próg, zachowane wywołania i zakres czyszczenia: wszystkie wyniki albo tylko treści doręczeń. */
 interface ClearingPolicy {
   readonly keepRecent: number;
   readonly minSavedTokens: number;

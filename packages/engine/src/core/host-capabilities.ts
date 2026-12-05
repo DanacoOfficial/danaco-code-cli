@@ -21,12 +21,12 @@ type CapabilityNeed = "required" | "recommended" | "optional";
 type PackageManager = "apt-get" | "dnf" | "pacman" | "zypper" | "apk" | "brew";
 
 /**
- * Nazwy pakietów systemowych dostarczających zdolność, pogrupowane według menedżera pakietów.
+ * To nazwy pakietów systemowych dostarczających zdolność, pogrupowane według menedżera pakietów.
  */
 type PackageHints = Partial<Record<PackageManager, readonly string[]>>;
 
 /**
- * Pojedyncza sonda zdolności hosta będącej programem wykonywalnym. Struktura wiąże nazwę logiczną
+ * To pojedyncza sonda zdolności hosta będącej programem wykonywalnym. Struktura wiąże nazwę logiczną
  * zdolności z listą nazw programów, których obecność w zmiennej PATH świadczy o dostępności tej
  * zdolności.
  *
@@ -49,7 +49,7 @@ interface CapabilityProbe {
 }
 
 /**
- * Sonda komponentu natywnego, czyli modułu z binariami zależnymi od systemu i architektury.
+ * To sonda komponentu natywnego, czyli modułu z binariami zależnymi od systemu i architektury.
  *
  * Pole `capability` zawiera nazwę logiczną zdolności. Pole `module` zawiera nazwę modułu rozwiązywaną
  * w środowisku uruchomieniowym. Pole `component` zawiera identyfikator komponentu w manifeście
@@ -65,7 +65,7 @@ interface NativeComponentProbe {
 }
 
 /**
- * Wynik rozstrzygnięcia pojedynczej sondy zdolności.
+ * To wynik rozstrzygnięcia pojedynczej sondy zdolności.
  *
  * Pole `capability` powtarza nazwę logiczną sondowanej zdolności. Pole `available` informuje, czy
  * zdolność jest dostępna. Pole `path` zawiera bezwzględną ścieżkę pierwszego odnalezionego programu
@@ -88,7 +88,7 @@ interface CapabilityStatus {
 }
 
 /**
- * Zbiorczy raport zdolności hosta. Pole `capabilities` zawiera stan każdej sondy w kolejności, w jakiej
+ * To zbiorczy raport zdolności hosta. Pole `capabilities` zawiera stan każdej sondy w kolejności, w jakiej
  * sondy zostały przekazane do procedury wykrywającej. Pole `platform` zawiera identyfikator systemu
  * operacyjnego, pole `arch` architekturę procesora, a pole `packageManager` nazwę wykrytego menedżera
  * pakietów, o ile został wykryty.
@@ -101,7 +101,7 @@ interface HostCapabilitiesReport {
 }
 
 /**
- * Opcje sterujące wykrywaniem zdolności hosta.
+ * To opcje sterujące wykrywaniem zdolności hosta.
  *
  * Pole `probes` pozwala zastąpić domyślny zbiór sond programów własną listą. Pole `native` wskazuje
  * sondy komponentów natywnych; pominięcie pola oznacza brak sprawdzania komponentów w wykrywaniu
@@ -128,7 +128,7 @@ interface RunOutcome {
 }
 
 /**
- * Opcje wykrywania zdolności z uruchamianiem programów.
+ * To opcje wykrywania zdolności z uruchamianiem programów.
  *
  * Pole `run` pozwala wstrzyknąć procedurę uruchamiania programu, na przykład wykonującą polecenie na
  * hoście zdalnym. Pole `isProvisioned` pozwala wskazać, że komponent o podanym identyfikatorze został
@@ -140,13 +140,13 @@ interface RuntimeProbeOptions extends ProbeOptions {
 }
 
 /**
- * Rodzaj kroku planu provisioningu: dociągnięcie komponentu przez provisioning, instalacja pakietu
+ * To rodzaj kroku planu provisioningu: dociągnięcie komponentu przez provisioning, instalacja pakietu
  * systemowego wykonywana przez operatora albo czynność ręczna.
  */
 type PlanActionKind = "install-component" | "install-system-package" | "manual";
 
 /**
- * Krok planu provisioningu usuwający jeden brak zdolności.
+ * To krok planu provisioningu usuwający jeden brak zdolności.
  *
  * Pole `capability` wskazuje usuwaną zdolność. Pole `need` wskazuje jej stopień potrzeby. Pole `action`
  * wskazuje rodzaj kroku. Pole `componentId` zawiera identyfikator komponentu dla kroku dociągnięcia.
@@ -165,7 +165,7 @@ interface PlanStep {
 }
 
 /**
- * Plan provisioningu wyliczony z raportu zdolności hosta.
+ * To plan provisioningu wyliczony z raportu zdolności hosta.
  *
  * Pole `steps` zawiera kroki w kolejności raportu. Pole `components` zawiera identyfikatory
  * komponentów do dociągnięcia przez sektor provisioning. Pole `systemPackages` zawiera pakiety
@@ -184,7 +184,7 @@ interface ProvisioningPlan {
 }
 
 /**
- * Opcje budowy planu provisioningu.
+ * To opcje budowy planu provisioningu.
  *
  * Pole `componentIds` zawiera identyfikatory komponentów dostępnych w manifeście provisioningu; brak
  * pola oznacza, że manifest nie ogranicza dostępnych komponentów. Pole `includeOptional` włącza do
@@ -198,7 +198,7 @@ interface PlanOptions {
 /** Stała kolejność menedżerów pakietów rozpoznawanych na wspieranych systemach. */
 const PACKAGE_MANAGERS: readonly PackageManager[] = ["apt-get", "dnf", "pacman", "zypper", "apk", "brew"];
 
-/** Polecenia instalacji pakietów dla poszczególnych menedżerów pakietów. */
+/** To polecenia instalacji pakietów dla poszczególnych menedżerów pakietów. */
 const INSTALL_COMMANDS: Readonly<Record<PackageManager, string>> = {
   "apt-get": "apt-get install -y",
   dnf: "dnf install -y",
@@ -261,7 +261,7 @@ const DEFAULT_PROBES: readonly CapabilityProbe[] = [
 ];
 
 /**
- * Domyślny zbiór sond komponentów natywnych: obsługa dokumentów PDF, mowy, mediów i rozpoznawania
+ * To domyślny zbiór sond komponentów natywnych: obsługa dokumentów PDF, mowy, mediów i rozpoznawania
  * tekstu. Komponenty te są obowiązkowe i nie mają trybu obniżonej jakości.
  */
 const DEFAULT_NATIVE_PROBES: readonly NativeComponentProbe[] = [
@@ -271,14 +271,14 @@ const DEFAULT_NATIVE_PROBES: readonly NativeComponentProbe[] = [
   { capability: "native-ocr", module: "tesseract.js", component: "tesseract.js", need: "required", purpose: "rozpoznawanie tekstu ze skanów" },
 ];
 
-/** Najdłuższy czas oczekiwania na wynik odczytu wersji programu w milisekundach. */
+/** To najdłuższy czas oczekiwania na wynik odczytu wersji programu w milisekundach. */
 const VERSION_TIMEOUT_MS = 5000;
 
-/** Najdłuższa liczba znaków zapisywana jako wersja programu. */
+/** To najdłuższa liczba znaków zapisywana jako wersja programu. */
 const VERSION_MAX_CHARS = 120;
 
 /**
- * Domyślna procedura wyszukiwania programu w zmiennej PATH oparta na interfejsie `Bun.which`.
+ * To domyślna procedura wyszukiwania programu w zmiennej PATH oparta na interfejsie `Bun.which`.
  *
  * @param binary Nazwa programu wykonywalnego do odnalezienia.
  * @returns Bezwzględna ścieżka programu albo wartość `null`, gdy program nie występuje w PATH.
@@ -288,7 +288,7 @@ function defaultWhich(binary: string): string | null {
 }
 
 /**
- * Domyślna procedura rozwiązania modułu względem bieżącego katalogu roboczego.
+ * To domyślna procedura rozwiązania modułu względem bieżącego katalogu roboczego.
  *
  * @param module Nazwa modułu.
  * @returns Ścieżka rozwiązanego modułu albo wartość `null`, gdy moduł nie jest dostępny.
@@ -302,7 +302,7 @@ function defaultResolveModule(module: string): string | null {
 }
 
 /**
- * Domyślna procedura uruchamiania programu z ograniczeniem czasu. Niepowodzenie uruchomienia daje
+ * To domyślna procedura uruchamiania programu z ograniczeniem czasu. Niepowodzenie uruchomienia daje
  * wynik z kodem `null`.
  *
  * @param argv Nazwa programu wraz z argumentami.
@@ -343,8 +343,7 @@ function describeProbe(probe: CapabilityProbe): Partial<CapabilityStatus> {
  *
  * @param probe Sonda zdolności wiążąca nazwę logiczną z listą nazw programów.
  * @param which Procedura wyszukiwania programu w PATH.
- * @returns Stan zdolności; pole `available` jest prawdziwe, a pole `path` ustawione, gdy odnaleziono
- *   pierwszy program z listy, w przeciwnym razie zdolność jest oznaczona jako niedostępna.
+ * @returns Stan zdolności; pole `available` jest prawdziwe, a pole `path` ustawione, gdy odnaleziono pierwszy program z listy, w przeciwnym razie zdolność jest oznaczona jako niedostępna.
  */
 function probeOne(probe: CapabilityProbe, which: (binary: string) => string | null): CapabilityStatus {
   const extra = describeProbe(probe);
@@ -401,8 +400,7 @@ function buildReport(capabilities: CapabilityStatus[], options: ProbeOptions): H
  * Wykonuje synchroniczne wykrywanie zdolności hosta dla zadanego zbioru sond. Wykrywanie obejmuje
  * obecność programów w PATH oraz, gdy podano sondy komponentów natywnych, dostępność modułów.
  *
- * @param options Opcje wykrywania; pominięcie powoduje użycie domyślnego zbioru sond programów oraz
- *   domyślnej procedury wyszukiwania opartej na `Bun.which`.
+ * @param options Opcje wykrywania; pominięcie powoduje użycie domyślnego zbioru sond programów oraz domyślnej procedury wyszukiwania opartej na `Bun.which`.
  * @returns Raport zawierający stan każdej sondy w kolejności wejściowej.
  */
 function probeHostCapabilities(options: ProbeOptions = {}): HostCapabilitiesReport {
@@ -450,8 +448,7 @@ async function verifyRuntime(probe: CapabilityProbe, status: CapabilityStatus, r
  * podstawie rozwiązania modułu i składu komponentów provisioningu. Ta sama procedura obsługuje host
  * zdalny, gdy przekazano wyszukiwanie i uruchamianie wykonujące polecenia na tym hoście.
  *
- * @param options Opcje wykrywania; pominięcie powoduje użycie domyślnych sond programów i komponentów
- *   natywnych oraz domyślnych operacji hosta lokalnego.
+ * @param options Opcje wykrywania; pominięcie powoduje użycie domyślnych sond programów i komponentów natywnych oraz domyślnych operacji hosta lokalnego.
  * @returns Raport zdolności hosta z wersjami, tożsamością programów i komponentami natywnymi.
  */
 async function probeHostRuntime(options: RuntimeProbeOptions = {}): Promise<HostCapabilitiesReport> {
@@ -484,8 +481,7 @@ function capabilityAvailable(report: HostCapabilitiesReport, capability: string)
  * Wylicza braki raportu: zdolności niedostępne, w kolejności raportu.
  *
  * @param report Raport zdolności hosta.
- * @param options Opcje budowy; pole `includeOptional` włącza zdolności opcjonalne, domyślnie braki
- *   obejmują zdolności wymagane i zalecane. Zdolność bez określonego stopnia potrzeby jest zalecana.
+ * @param options Opcje budowy; pole `includeOptional` włącza zdolności opcjonalne, domyślnie braki obejmują zdolności wymagane i zalecane. Zdolność bez określonego stopnia potrzeby jest zalecana.
  * @returns Lista stanów zdolności niedostępnych.
  */
 function missingCapabilities(report: HostCapabilitiesReport, options: Pick<PlanOptions, "includeOptional"> = {}): CapabilityStatus[] {

@@ -15,7 +15,7 @@ import { ManifestError } from "./errors.ts";
 import type { ProvisioningConfig } from "./source.ts";
 
 /**
- * Suma kontrolna artefaktu komponentu: wybrany algorytm skrótu oraz jego wartość szesnastkowa.
+ * To suma kontrolna artefaktu komponentu: wybrany algorytm skrótu oraz jego wartość szesnastkowa.
  */
 interface ComponentChecksum {
   readonly algorithm: DigestAlgorithm;
@@ -23,7 +23,7 @@ interface ComponentChecksum {
 }
 
 /**
- * Opis pojedynczego obowiązkowego komponentu dociąganego w trakcie instalacji. Komponent nie ma
+ * To opis pojedynczego obowiązkowego komponentu dociąganego w trakcie instalacji. Komponent nie ma
  * trybu obniżonej jakości: jego brak zawsze skutkuje dociągnięciem, nigdy wyłączeniem narzędzia.
  */
 interface RequiredComponent {
@@ -39,14 +39,14 @@ interface RequiredComponent {
 }
 
 /**
- * Manifest obowiązkowych komponentów wymaganych przez instalację produktu.
+ * To manifest obowiązkowych komponentów wymaganych przez instalację produktu.
  */
 interface ProvisioningManifest {
   readonly components: readonly RequiredComponent[];
 }
 
 /**
- * Zależności wejścia-wyjścia odczytu manifestu. Rozdzielenie pozwala odczytać manifest z pliku
+ * To zależności wejścia-wyjścia odczytu manifestu. Rozdzielenie pozwala odczytać manifest z pliku
  * lub zasobu sieciowego bez wiązania modułu z konkretną implementacją transportu.
  */
 interface ManifestSourceDeps {
@@ -135,8 +135,7 @@ function parseComponent(value: unknown, index: number): RequiredComponent {
  *
  * @param value Zdeserializowana struktura manifestu, zwykle wynik parsowania JSON.
  * @returns Zweryfikowany manifest z listą komponentów w niezmiennym kształcie.
- * @throws {@link ManifestError} Gdy struktura nie jest obiektem, lista komponentów jest pusta,
- *   występują powtórzone identyfikatory lub dowolne pole narusza regułę typu.
+ * @throws {@link ManifestError} Gdy struktura nie jest obiektem, lista komponentów jest pusta, występują powtórzone identyfikatory lub dowolne pole narusza regułę typu.
  */
 function parseManifest(value: unknown): ProvisioningManifest {
   const record = asRecord(value, "manifest");
@@ -187,8 +186,7 @@ function parseManifestText(text: string): ProvisioningManifest {
  * @param config Rozwiązana konfiguracja sektora provisioningu.
  * @param deps Zależności odczytu pliku oraz pobrania treści ze źródła sieciowego.
  * @returns Zweryfikowany manifest obowiązkowych komponentów.
- * @throws {@link ManifestError} Gdy nie skonfigurowano żadnego źródła manifestu albo treść źródła
- *   jest nieprawidłowa.
+ * @throws {@link ManifestError} Gdy nie skonfigurowano żadnego źródła manifestu albo treść źródła jest nieprawidłowa.
  */
 async function loadManifest(config: ProvisioningConfig, deps: ManifestSourceDeps): Promise<ProvisioningManifest> {
   if (config.manifestInline !== undefined) return parseManifestText(config.manifestInline);

@@ -12,11 +12,11 @@
 import type { CacheControl, TextBlockParam } from "@danaco-code-cli/sdk/types.ts";
 import type { Ttl } from "./keys.ts";
 
-/** Zasięg bufora bloku konfiguracji systemowej: globalny, organizacji albo brak zasięgu. */
+/** To zasięg bufora bloku konfiguracji systemowej: globalny, organizacji albo brak zasięgu. */
 type CacheScope = "global" | "org" | null;
 
 /**
- * Blok konfiguracji systemowej. Pole `text` zawiera treść bloku, `cacheScope` jego zasięg bufora,
+ * To blok konfiguracji systemowej. Pole `text` zawiera treść bloku, `cacheScope` jego zasięg bufora,
  * a `kind` rodzaj bloku wynikający z jego pochodzenia.
  */
 interface SystemBlock {
@@ -26,7 +26,7 @@ interface SystemBlock {
 }
 
 /**
- * Parametry podziału konfiguracji systemowej. Pola obejmują znacznik granicy, przedrostek nagłówka
+ * To parametry podziału konfiguracji systemowej. Pola obejmują znacznik granicy, przedrostek nagłówka
  * rozliczeniowego, zbiór bloków projektu, opcjonalny zbiór bloków instrukcji, opcjonalny blok
  * podsumowań, znacznik strategii globalnej oraz opcjonalny separator części statycznej.
  */
@@ -50,16 +50,16 @@ interface SystemSplit {
   boundaryFound: boolean;
 }
 
-/** Separator łączący części konfiguracji systemowej. */
+/** To separator łączący części konfiguracji systemowej. */
 const JOIN = "\n\n";
 
-/** Nagłówek części z instrukcjami projektu w tekście konfiguracji systemowej. */
+/** To nagłówek części z instrukcjami projektu w tekście konfiguracji systemowej. */
 const INSTRUCTIONS_HEADER = "Project instructions:";
 /** Wiersz rozdzielający segmenty instrukcji w tekście; plan bufora usuwa go tak jak znacznik granicy. */
 const SEGMENT_SEPARATOR = "\n__INSTRUCTIONS_SEGMENT_BOUNDARY__\n";
 
 /**
- * Części konfiguracji systemowej przed złożeniem. Pole `stable` zawiera części statyczne, `dynamic`
+ * To części konfiguracji systemowej przed złożeniem. Pole `stable` zawiera części statyczne, `dynamic`
  * części dynamiczne, a opcjonalne `instructions` segmenty instrukcji projektu.
  */
 interface SystemPromptParts {
@@ -69,7 +69,7 @@ interface SystemPromptParts {
 }
 
 /**
- * Rozdzielona konfiguracja systemowa. Pole `parts` zawiera części konfiguracji, a `instructions`
+ * To rozdzielona konfiguracja systemowa. Pole `parts` zawiera części konfiguracji, a `instructions`
  * segmenty instrukcji projektu w kolejności, z których pierwszy zaczyna się nagłówkiem.
  */
 interface ParsedSystemPrompt {

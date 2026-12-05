@@ -15,7 +15,7 @@ interface ParseOptions {
   binaryResponse?: boolean;
 }
 
-/** Wynik udanego żądania; numer próby liczony od zera. */
+/** To wynik udanego żądania; numer próby liczony od zera. */
 interface RequestResult<O extends ParseOptions = ParseOptions> {
   response: Response;
   options: O;

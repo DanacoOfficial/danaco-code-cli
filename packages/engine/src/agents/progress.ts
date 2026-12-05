@@ -13,10 +13,10 @@ import { readAgentDefinitionsConfig } from "./definitions.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 import type { AgentProgress } from "./shared-types.ts";
 
-/** Domyślny limit długości podsumowania wyrażony w liczbie znaków. */
+/** To domyślny limit długości podsumowania wyrażony w liczbie znaków. */
 const DEFAULT_SUMMARY_LIMIT = 200;
 
-/** Konfiguracja gromadzenia postępu: flaga włączenia oraz maksymalna długość historii. */
+/** To konfiguracja gromadzenia postępu: flaga włączenia oraz maksymalna długość historii. */
 interface ProgressConfig {
   enabled: boolean;
   historyMax: number;
@@ -46,7 +46,7 @@ function summarize(text: string, limit: number = DEFAULT_SUMMARY_LIMIT): string 
 }
 
 /**
- * Rejestrator postępu agentów utrzymujący historię podsumowań w pamięci, przycinający ją do limitu
+ * To rejestrator postępu agentów utrzymujący historię podsumowań w pamięci, przycinający ją do limitu
  * oraz udostępniający najnowszy wpis, pełną historię i migawkę wszystkich agentów.
  */
 class ProgressTracker {

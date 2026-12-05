@@ -13,7 +13,7 @@ import { METRIC_NAMES } from "./metrics.ts";
 import type { Counter, Histogram, Meter } from "./metrics.ts";
 
 /**
- * Pojedynczy pomiar wykonania narzędzia. Pole `tool` zawiera nazwę narzędzia. Opcjonalne pola
+ * To pojedynczy pomiar wykonania narzędzia. Pole `tool` zawiera nazwę narzędzia. Opcjonalne pola
  * `queuedMs`, `runMs` oraz `totalMs` podają odpowiednio czas oczekiwania w kolejce, czas wykonania
  * oraz czas łączny. Opcjonalne pole `error` sygnalizuje zakończenie wykonania błędem.
  */
@@ -26,7 +26,7 @@ interface ToolSample {
 }
 
 /**
- * Opcje konstrukcji warstwy odczytu metryk narzędzi. Pole `enabled` włącza przetwarzanie; jego
+ * To opcje konstrukcji warstwy odczytu metryk narzędzi. Pole `enabled` włącza przetwarzanie; jego
  * pominięcie oznacza przetwarzanie włączone.
  */
 interface ToolMetricsBridgeOptions {
@@ -34,7 +34,7 @@ interface ToolMetricsBridgeOptions {
 }
 
 /**
- * Warstwa odczytu metryk narzędzi rejestrująca czasy wykonania jako histogramy oraz błędy jako
+ * To warstwa odczytu metryk narzędzi rejestrująca czasy wykonania jako histogramy oraz błędy jako
  * licznik. Przetwarzanie można wyłączyć konfiguracją.
  */
 class ToolMetricsBridge {

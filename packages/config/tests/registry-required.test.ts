@@ -14,7 +14,7 @@ import { processEnvironment } from "@danaco-code-cli/config/environment.ts";
 import { resolveEntry, validateEnvironment } from "@danaco-code-cli/config/registry.ts";
 import type { RegistryEntry } from "@danaco-code-cli/config/registry.ts";
 
-/** Wpis próbny: wymagana liczba w zakresie 1–10. */
+/** To wpis próbny: wymagana liczba w zakresie 1–10. */
 const REQUIRED: RegistryEntry = {
   name: "DANACO_CODE_CLI_REQUIRED_SAMPLE",
   kind: "number",

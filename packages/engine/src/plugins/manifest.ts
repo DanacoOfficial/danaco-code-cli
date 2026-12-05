@@ -22,14 +22,14 @@ interface PluginFs {
   listEntries(path: string): string[];
 }
 
-/** Autor pluginu z manifestu. */
+/** To autor pluginu z manifestu. */
 interface PluginAuthor {
   name: string;
   email?: string;
   url?: string;
 }
 
-/** Zawartość `plugin.json`: wymagana nazwa, reszta opcjonalna. */
+/** To zawartość `plugin.json`: wymagana nazwa, reszta opcjonalna. */
 interface PluginManifest {
   name: string;
   version?: string;
@@ -44,16 +44,16 @@ interface PluginManifest {
   skills?: string;
 }
 
-/** Kod błędu manifestu: brak pliku, błąd parsowania JSON albo niepoprawna struktura. */
+/** To kod błędu manifestu: brak pliku, błąd parsowania JSON albo niepoprawna struktura. */
 type ManifestErrorCode = "not_found" | "parse" | "invalid";
 
-/** Błąd odczytu manifestu niesiony jako wynik, nie jako wyjątek. */
+/** To błąd odczytu manifestu niesiony jako wynik, nie jako wyjątek. */
 interface ManifestError {
   code: ManifestErrorCode;
   message: string;
 }
 
-/** Bezwzględne ścieżki komponentów pluginu po uwzględnieniu nadpisań z manifestu. */
+/** To bezwzględne ścieżki komponentów pluginu po uwzględnieniu nadpisań z manifestu. */
 interface PluginLayout {
   skills: string;
   hooks: string;
@@ -69,7 +69,7 @@ interface ReadManifest {
 }
 
 /**
- * Nazwa pliku manifestu pluginu.
+ * To nazwa pliku manifestu pluginu.
  */
 const MANIFEST_FILE = "plugin.json";
 /**

@@ -14,7 +14,7 @@
  * Instancja przenosi stabilny kod maszynowy identyfikujący klasę błędu.
  */
 class CryptoError extends Error {
-  /** Stabilny kod maszynowy klasy błędu, przeznaczony do rozpoznawania programowego. */
+  /** To stabilny kod maszynowy klasy błędu, przeznaczony do rozpoznawania programowego. */
   readonly code: string;
   /**
    * Tworzy błąd warstwy kryptografii.
@@ -52,7 +52,7 @@ class UntrustedKeyError extends CryptoError {
 }
 
 /**
- * Błąd sygnalizujący, że podpis nie przeszedł weryfikacji kryptograficznej.
+ * To błąd sygnalizujący, że podpis nie przeszedł weryfikacji kryptograficznej.
  */
 class SignatureInvalidError extends CryptoError {
   /**
@@ -92,8 +92,7 @@ class KeychainUnavailableError extends CryptoError {
  * Rozstrzyga, czy podana wartość jest instancją błędu warstwy kryptografii.
  *
  * @param value Dowolna wartość do sprawdzenia.
- * @returns Wartość logiczna zawężająca typ do CryptoError, prawda dla instancji
- *   bazowego typu błędu sektora oraz jego podtypów.
+ * @returns Wartość logiczna zawężająca typ do CryptoError, prawda dla instancji bazowego typu błędu sektora oraz jego podtypów.
  */
 function isCryptoError(value: unknown): value is CryptoError {
   return value instanceof CryptoError;

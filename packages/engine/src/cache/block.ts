@@ -16,13 +16,13 @@
 type Segment = "T0" | "T1" | "T2";
 
 /**
- * Rodzaj bloku promptu wyznaczający jego pochodzenie: definicje narzędzi, konfiguracja
+ * To rodzaj bloku promptu wyznaczający jego pochodzenie: definicje narzędzi, konfiguracja
  * systemowa, materiał kontekstowy albo treść pojedynczej tury rozmowy.
  */
 type BlockKind = "tool" | "system" | "context" | "turn";
 
 /**
- * Blok promptu w postaci gotowej do analizy buforowania. Pole `id` zawiera identyfikator
+ * To blok promptu w postaci gotowej do analizy buforowania. Pole `id` zawiera identyfikator
  * bloku, `kind` jego rodzaj, `tokens` oszacowaną liczbę tokenów, `hash` skrót treści,
  * `segment` przydzielony segment trwałości, `pinned` znacznik przypięcia wykluczający
  * usunięcie, a `age` wiek bloku wyrażony w liczbie tur.

@@ -55,10 +55,10 @@ const SERVER_COLOUR_MAP = 1;
 const SERVER_BELL = 2;
 const SERVER_CUT_TEXT = 3;
 
-/** Format pikseli klienta: 32 bity na piksel, głębia 24, kolejność little-endian, barwa rzeczywista, kanały ośmiobitowe. */
+/** To format pikseli klienta: 32 bity na piksel, głębia 24, kolejność little-endian, barwa rzeczywista, kanały ośmiobitowe. */
 const PIXEL_FORMAT = [32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0];
 
-/** Błąd protokołu ekranu zdalnego. */
+/** To błąd protokołu ekranu zdalnego. */
 class RfbError extends Error {}
 
 /** Tworzy widok danych nad ciągiem bajtów. */
@@ -152,7 +152,7 @@ class Limit {
   }
 }
 
-/** Oczekiwanie na odczyt: liczba bajtów, znacznik pominięcia oraz procedury rozstrzygnięcia obietnicy. */
+/** To oczekiwanie na odczyt: liczba bajtów, znacznik pominięcia oraz procedury rozstrzygnięcia obietnicy. */
 interface Waiter {
   size: number;
   skip: boolean;
@@ -160,14 +160,14 @@ interface Waiter {
   reject: (error: unknown) => void;
 }
 
-/** Oczekiwanie na zapis: procedury rozstrzygnięcia obietnicy zapisu. */
+/** To oczekiwanie na zapis: procedury rozstrzygnięcia obietnicy zapisu. */
 interface Writer {
   resolve: () => void;
   reject: (error: unknown) => void;
 }
 
 /**
- * Strumień bajtów połączenia sieciowego z odczytem dokładnej liczby bajtów oraz zapisem odpornym na zapełniony bufor
+ * To strumień bajtów połączenia sieciowego z odczytem dokładnej liczby bajtów oraz zapisem odpornym na zapełniony bufor
  * gniazda.
  */
 class RfbStream {
@@ -343,7 +343,7 @@ class RfbStream {
   }
 }
 
-/** Bufor ekranu w formacie RGBA z rejestrem pikseli otrzymanych od serwera. */
+/** To bufor ekranu w formacie RGBA z rejestrem pikseli otrzymanych od serwera. */
 class Frame {
   readonly width: number;
   readonly height: number;
@@ -444,7 +444,7 @@ class Frame {
   }
 }
 
-/** Opcje sesji protokołu: hasło, tryb współdzielony, maksymalny bok ekranu oraz maksymalna długość tekstu serwera. */
+/** To opcje sesji protokołu: hasło, tryb współdzielony, maksymalny bok ekranu oraz maksymalna długość tekstu serwera. */
 interface RfbOptions {
   password: string;
   shared: boolean;
@@ -452,7 +452,7 @@ interface RfbOptions {
   textMaxBytes: number;
 }
 
-/** Sesja protokołu: strumień bajtów, bufor ekranu, nazwa serwera oraz opcje sesji. */
+/** To sesja protokołu: strumień bajtów, bufor ekranu, nazwa serwera oraz opcje sesji. */
 interface RfbSession {
   stream: RfbStream;
   frame: Frame;

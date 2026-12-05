@@ -12,7 +12,7 @@
 import type { ToolDefinition } from "../../core/index.ts";
 import { sessionRewind } from "./rewind.ts";
 
-/** Niezmienna tablica definicji narzędzi programu cofania rozmowy: SessionRewind. */
+/** To niezmienna tablica definicji narzędzi programu cofania rozmowy: SessionRewind. */
 const tools: readonly ToolDefinition[] = [sessionRewind];
 
 export { tools, sessionRewind };

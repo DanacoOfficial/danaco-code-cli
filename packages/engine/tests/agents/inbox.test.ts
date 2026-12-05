@@ -134,7 +134,7 @@ test("reserved names are recognised", () => {
   expect(isReservedName("worker-1")).toBe(false);
 });
 
-/** Pełne rozliczenie zerowe do wyniku kontekstu. */
+/** To pełne rozliczenie zerowe do wyniku kontekstu. */
 function completion(id: string): AgentCompletion {
   return {
     status: "completed",
@@ -149,7 +149,7 @@ function completion(id: string): AgentCompletion {
   };
 }
 
-/** Launcher i czytnik stanu zbierające wywołania na potrzeby asercji. */
+/** To launcher i czytnik stanu zbierające wywołania na potrzeby asercji. */
 function contextFakes(): { launcher: AgentLauncher; reader: ContextReader; delivered: Array<[string, string]>; released: string[]; forks: boolean[] } {
   let counter = 0;
   const delivered: Array<[string, string]> = [];

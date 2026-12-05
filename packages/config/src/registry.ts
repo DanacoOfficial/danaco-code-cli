@@ -12,7 +12,7 @@
 import { REGISTRY_ENTRIES } from "./registry-data.ts";
 import type { EnvSource } from "./env.ts";
 
-/** Rodzaj wartości zmiennej wykazu: tekst, liczba, wartość logiczna albo lista. */
+/** To rodzaj wartości zmiennej wykazu: tekst, liczba, wartość logiczna albo lista. */
 type RegistryKind = "string" | "number" | "boolean" | "list";
 
 /** Wartość `null` oznacza brak wartości domyślnej. */
@@ -36,7 +36,7 @@ interface RegistryEntry {
   required?: boolean;
 }
 
-/** Pochodzenie wartości zmiennej: ustawienie w środowisku albo wartość domyślna. */
+/** To pochodzenie wartości zmiennej: ustawienie w środowisku albo wartość domyślna. */
 type Provenance = "environment" | "default";
 
 /** Przy wartości błędnej `value` jest domyślne, a `problem` opisuje przyczynę odrzucenia. */

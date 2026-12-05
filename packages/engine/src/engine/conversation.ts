@@ -14,7 +14,7 @@ import { join } from "node:path";
 import type { MessageParam } from "@danaco-code-cli/sdk/types.ts";
 import type { ConversationCut, TurnDriver, TurnRecord } from "./turns.ts";
 
-/** Opis jednej tury rozmowy: numer, treść wyzwalająca oraz znaczniki czasu rozpoczęcia i zakończenia. */
+/** To opis jednej tury rozmowy: numer, treść wyzwalająca oraz znaczniki czasu rozpoczęcia i zakończenia. */
 interface ConversationTurn {
   number: number;
   message: string;
@@ -22,7 +22,7 @@ interface ConversationTurn {
   endedAt: number | null;
 }
 
-/** Kształt zgodny z interfejsem `conversation` narzędzi natywnych. */
+/** To kształt zgodny z interfejsem `conversation` narzędzi natywnych. */
 interface ConversationControl {
   turns(): readonly ConversationTurn[];
   stop(reason: string): Promise<void>;
@@ -43,7 +43,7 @@ interface ConversationLedger {
 }
 
 /**
- * Zależności sterowania rozmową: sterownik tur, rejestr rozmowy, funkcja katalogu sesji oraz funkcja
+ * To zależności sterowania rozmową: sterownik tur, rejestr rozmowy, funkcja katalogu sesji oraz funkcja
  * wprowadzania wiadomości do rozmowy.
  */
 interface ConversationOptions {
@@ -57,7 +57,7 @@ interface ConversationOptions {
 const LEGACY_BRANCHES = "branches";
 const controls = new Map<string, ConversationControl>();
 
-/** Odcięta część rozmowy sesji sprzed transkryptu JSONL, wskazana w rejestrze prób SessionRewind. */
+/** To odcięta część rozmowy sesji sprzed transkryptu JSONL, wskazana w rejestrze prób SessionRewind. */
 function legacyBranch(dir: string, branch: string): ConversationCut | undefined {
   if (!branch.startsWith(join(dir, LEGACY_BRANCHES) + "/")) return undefined;
   try {

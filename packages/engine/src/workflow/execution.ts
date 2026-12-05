@@ -27,14 +27,14 @@ import type {
   WorkflowBudget,
 } from "../agents/shared-types.ts";
 
-/** Migawka zużycia workflow: łączna liczba tokenów, koszt w dolarach oraz liczba uruchomionych agentów. */
+/** To migawka zużycia workflow: łączna liczba tokenów, koszt w dolarach oraz liczba uruchomionych agentów. */
 interface BudgetSnapshot {
   tokens: number;
   costUsd: number;
   agents: number;
 }
 
-/** Błąd przerwania całego workflow po przekroczeniu budżetu tokenów, kosztu albo liczby agentów. */
+/** To błąd przerwania całego workflow po przekroczeniu budżetu tokenów, kosztu albo liczby agentów. */
 class WorkflowBudgetExceededError extends Error {
   readonly spent: BudgetSnapshot;
   readonly budget: WorkflowBudget;
@@ -55,7 +55,7 @@ function usageTokens(usage: AgentCompletion["accounting"]["usage"]): number {
 }
 
 /**
- * Licznik zużycia całego workflow sumujący tokeny, koszt oraz liczbę agentów i egzekwujący budżet.
+ * To licznik zużycia całego workflow sumujący tokeny, koszt oraz liczbę agentów i egzekwujący budżet.
  * Wartość miary równa zeru albo brak miary oznacza brak limitu dla tej miary.
  */
 class BudgetTracker {
@@ -102,26 +102,26 @@ class BudgetTracker {
   }
 }
 
-/** Rodzaj sygnału zastoju wyprowadzony z typu sygnału zastoju współdzielonego. */
+/** To rodzaj sygnału zastoju wyprowadzony z typu sygnału zastoju współdzielonego. */
 type StallKind = StallSignal["kind"];
 
 /** Detektor zastoju: na podstawie zakończenia agenta zwraca rodzaj zastoju albo undefined, gdy zastoju brak. */
 type StallDetector = (completion: AgentCompletion) => StallKind | undefined;
 
-/** Domyślny detektor zastoju rozpoznający zatrzymanie agenta oraz utratę odpowiedzi po jej treści błędu. */
+/** To domyślny detektor zastoju rozpoznający zatrzymanie agenta oraz utratę odpowiedzi po jej treści błędu. */
 const defaultStallDetector: StallDetector = (completion) => {
   if (completion.status === "stopped") return "stalled";
   if (completion.status === "failed" && /reply|lost|no response|timed out/i.test(completion.error ?? "")) return "reply-lost";
   return undefined;
 };
 
-/** Polityka ponawiania przy zastoju: limit ponowień oraz opcjonalny detektor zastoju. */
+/** To polityka ponawiania przy zastoju: limit ponowień oraz opcjonalny detektor zastoju. */
 interface StallPolicy {
   restartLimit: number;
   detect?: StallDetector;
 }
 
-/** Wynik uruchomienia z ponawianiem: końcowe zakończenie agenta oraz lista odnotowanych sygnałów zastoju. */
+/** To wynik uruchomienia z ponawianiem: końcowe zakończenie agenta oraz lista odnotowanych sygnałów zastoju. */
 interface RestartOutcome {
   completion: AgentCompletion;
   stalls: StallSignal[];
@@ -224,7 +224,7 @@ async function runRoundRobin<R>(steps: ReadonlyArray<(previous: R | undefined) =
   return out;
 }
 
-/** Żądanie uruchomienia agenta workflow: prompt, rola, model, wysiłek, budżet, narzędzia, zawężenia oraz schemat wyjścia. */
+/** To żądanie uruchomienia agenta workflow: prompt, rola, model, wysiłek, budżet, narzędzia, zawężenia oraz schemat wyjścia. */
 interface WorkflowAgentRequest {
   prompt: string;
   role?: string;
@@ -243,7 +243,7 @@ interface WorkflowAgentRunner {
   run(request: WorkflowAgentRequest, signal: AbortSignal): Promise<AgentCompletion>;
 }
 
-/** Zależności zarządzanego wykonania agenta: wykonawca, pula slotów, budżet, sygnał przerwania, limit ponowień, limity schematu, zawężenie narzędzi oraz schemat wyjścia. */
+/** To zależności zarządzanego wykonania agenta: wykonawca, pula slotów, budżet, sygnał przerwania, limit ponowień, limity schematu, zawężenie narzędzi oraz schemat wyjścia. */
 interface AgentExecutorDeps {
   runner: WorkflowAgentRunner;
   gate?: ConcurrencyGate;

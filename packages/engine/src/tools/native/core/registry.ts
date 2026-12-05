@@ -14,14 +14,14 @@ import type { JsonSchemaObject, JsonSchemaProperty, ToolDefinition } from "./con
 import { programProblems, toolProblems } from "./naming.ts";
 import { LIMIT_PARAMETER } from "./result.ts";
 
-/** Definicja narzędzia w postaci przekazywanej w żądaniu interfejsu programowego: nazwa, opis i schemat wejścia. */
+/** To definicja narzędzia w postaci przekazywanej w żądaniu interfejsu programowego: nazwa, opis i schemat wejścia. */
 interface WireTool {
   name: string;
   description: string;
   input_schema: JsonSchemaObject;
 }
 
-/** Wynik walidacji wywołania: wybrane polecenie (albo jego brak) oraz zweryfikowana mapa wejścia. */
+/** To wynik walidacji wywołania: wybrane polecenie (albo jego brak) oraz zweryfikowana mapa wejścia. */
 interface ValidatedCall {
   command: string | null;
   input: Record<string, unknown>;
@@ -99,8 +99,7 @@ class ToolRegistry {
    *
    * @param program Nazwa programu dostarczającego narzędzie.
    * @param tool Definicja rejestrowanego narzędzia.
-   * @throws ToolError o kodzie `naming_violation`, gdy nazwa programu lub narzędzia narusza reguły
-   *   nazewnictwa, oraz o kodzie `duplicate_tool`, gdy narzędzie o tej nazwie jest już zarejestrowane.
+   * @throws ToolError o kodzie `naming_violation`, gdy nazwa programu lub narzędzia narusza reguły nazewnictwa, oraz o kodzie `duplicate_tool`, gdy narzędzie o tej nazwie jest już zarejestrowane.
    */
   register(program: string, tool: ToolDefinition): void {
     const problems = [...programProblems(program), ...toolProblems(tool)];
@@ -142,7 +141,7 @@ class ToolRegistry {
     return groups;
   }
 
-  /** Definicje do pola `tools` żądania API, ze wspólnym parametrem limitu znaków. */
+  /** To definicje do pola `tools` żądania API, ze wspólnym parametrem limitu znaków. */
   wire(limitFallback: number): WireTool[] {
     return this.list().map((tool) => ({ name: tool.name, description: tool.description, input_schema: compactItems(withLimit(tool.inputSchema, limitFallback)) }));
   }

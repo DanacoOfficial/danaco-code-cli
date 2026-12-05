@@ -20,7 +20,7 @@ interface CacheControl {
 }
 
 /**
- * Sterowanie pamięcią podręczną na poziomie żądania: czas ważności oraz wywłaszczenie po
+ * To sterowanie pamięcią podręczną na poziomie żądania: czas ważności oraz wywłaszczenie po
  * zakończeniu.
  */
 interface RequestCacheControl {
@@ -29,14 +29,14 @@ interface RequestCacheControl {
   evict_on_complete: true;
 }
 
-/** Blok tekstowy w parametrach wiadomości, z opcjonalnym znacznikiem pamięci podręcznej. */
+/** To blok tekstowy w parametrach wiadomości, z opcjonalnym znacznikiem pamięci podręcznej. */
 interface TextBlockParam {
   type: "text";
   text: string;
   cache_control?: CacheControl;
 }
 
-/** Źródło obrazu w bloku obrazu: dane zakodowane w formacie base64 albo adres URL. */
+/** To źródło obrazu w bloku obrazu: dane zakodowane w formacie base64 albo adres URL. */
 interface ImageSource {
   type: "base64" | "url";
   media_type?: string;
@@ -44,7 +44,7 @@ interface ImageSource {
   url?: string;
 }
 
-/** Blok obrazu w parametrach wiadomości, z opcjonalnym znacznikiem pamięci podręcznej. */
+/** To blok obrazu w parametrach wiadomości, z opcjonalnym znacznikiem pamięci podręcznej. */
 interface ImageBlockParam {
   type: "image";
   source: ImageSource;
@@ -52,7 +52,7 @@ interface ImageBlockParam {
 }
 
 /**
- * Blok wywołania narzędzia w parametrach wiadomości asystenta: identyfikator, nazwa i dane
+ * To blok wywołania narzędzia w parametrach wiadomości asystenta: identyfikator, nazwa i dane
  * wejściowe.
  */
 interface ToolUseBlockParam {
@@ -64,7 +64,7 @@ interface ToolUseBlockParam {
 }
 
 /**
- * Blok wyniku narzędzia w parametrach wiadomości użytkownika, powiązany z wywołaniem przez
+ * To blok wyniku narzędzia w parametrach wiadomości użytkownika, powiązany z wywołaniem przez
  * identyfikator.
  */
 interface ToolResultBlockParam {
@@ -75,20 +75,20 @@ interface ToolResultBlockParam {
   cache_control?: CacheControl;
 }
 
-/** Blok rozumowania w parametrach wiadomości wraz z podpisem potwierdzającym jego pochodzenie. */
+/** To blok rozumowania w parametrach wiadomości wraz z podpisem potwierdzającym jego pochodzenie. */
 interface ThinkingBlockParam {
   type: "thinking";
   thinking: string;
   signature: string;
 }
 
-/** Zredagowany blok rozumowania w parametrach wiadomości, przenoszony jako dane nieprzejrzyste. */
+/** To zredagowany blok rozumowania w parametrach wiadomości, przenoszony jako dane nieprzejrzyste. */
 interface RedactedThinkingBlockParam {
   type: "redacted_thinking";
   data: string;
 }
 
-/** Suma typów bloków treści dopuszczalnych w parametrach wiadomości. */
+/** To suma typów bloków treści dopuszczalnych w parametrach wiadomości. */
 type ContentBlockParam =
   | TextBlockParam
   | ImageBlockParam
@@ -97,13 +97,13 @@ type ContentBlockParam =
   | ThinkingBlockParam
   | RedactedThinkingBlockParam;
 
-/** Pojedyncza wiadomość żądania: rola oraz treść w postaci tekstu albo listy bloków. */
+/** To pojedyncza wiadomość żądania: rola oraz treść w postaci tekstu albo listy bloków. */
 interface MessageParam {
   role: "user" | "assistant";
   content: string | ContentBlockParam[];
 }
 
-/** Definicja narzędzia przekazywana modelowi: nazwa, opis oraz schemat danych wejściowych. */
+/** To definicja narzędzia przekazywana modelowi: nazwa, opis oraz schemat danych wejściowych. */
 interface ToolDefinition {
   name: string;
   description?: string;
@@ -121,10 +121,10 @@ type ToolChoice =
   | { type: "tool"; name: string; disable_parallel_tool_use?: boolean }
   | { type: "none" };
 
-/** Ustawienie myślenia: włączone z budżetem tokenów, adaptacyjne albo wyłączone. */
+/** To ustawienie myślenia: włączone z budżetem tokenów, adaptacyjne albo wyłączone. */
 type ThinkingConfig = { type: "enabled"; budget_tokens: number } | { type: "adaptive" } | { type: "disabled" };
 
-/** Metadane żądania, w tym opcjonalny identyfikator użytkownika. */
+/** To metadane żądania, w tym opcjonalny identyfikator użytkownika. */
 interface Metadata {
   user_id?: string;
 }
@@ -147,12 +147,12 @@ interface MessageCreateParams {
   betas?: string[];
   cache_control?: RequestCacheControl;
   output_config?: OutputConfig;
-  /** Pole wycofane: przenoszone do `output_config.format` przed wysłaniem. */
+  /** To pole wycofane: przenoszone do `output_config.format` przed wysłaniem. */
   output_format?: Record<string, unknown>;
   context_management?: ContextManagement;
 }
 
-/** Edycja kontekstu po stronie serwera udostępniana przez funkcję beta zarządzania kontekstem. */
+/** To edycja kontekstu po stronie serwera udostępniana przez funkcję beta zarządzania kontekstem. */
 type ContextEdit =
   | {
       type: "clear_tool_uses_20250919";
@@ -163,7 +163,7 @@ type ContextEdit =
     }
   | { type: "clear_thinking_20251015"; keep: "all" };
 
-/** Ustawienia zarządzania kontekstem: lista edycji kontekstu wykonywanych po stronie dostawcy. */
+/** To ustawienia zarządzania kontekstem: lista edycji kontekstu wykonywanych po stronie dostawcy. */
 interface ContextManagement {
   edits: ContextEdit[];
 }
@@ -183,7 +183,7 @@ interface CacheCreation {
   ephemeral_1h_input_tokens: number;
 }
 
-/** Zużycie tokenów w kształcie z drutu, bez przetwarzania. */
+/** To zużycie tokenów w kształcie z drutu, bez przetwarzania. */
 interface Usage {
   input_tokens: number;
   output_tokens: number;
@@ -195,14 +195,14 @@ interface Usage {
   iterations?: number | null;
 }
 
-/** Blok tekstowy w odpowiedzi modelu, z opcjonalnymi cytowaniami. */
+/** To blok tekstowy w odpowiedzi modelu, z opcjonalnymi cytowaniami. */
 interface TextBlock {
   type: "text";
   text: string;
   citations?: unknown[] | null;
 }
 
-/** Blok wywołania narzędzia w odpowiedzi modelu: identyfikator, nazwa i dane wejściowe. */
+/** To blok wywołania narzędzia w odpowiedzi modelu: identyfikator, nazwa i dane wejściowe. */
 interface ToolUseBlock {
   type: "tool_use";
   id: string;
@@ -210,20 +210,20 @@ interface ToolUseBlock {
   input: Record<string, unknown>;
 }
 
-/** Blok rozumowania w odpowiedzi modelu wraz z podpisem. */
+/** To blok rozumowania w odpowiedzi modelu wraz z podpisem. */
 interface ThinkingBlock {
   type: "thinking";
   thinking: string;
   signature: string;
 }
 
-/** Zredagowany blok rozumowania w odpowiedzi modelu. */
+/** To zredagowany blok rozumowania w odpowiedzi modelu. */
 interface RedactedThinkingBlock {
   type: "redacted_thinking";
   data: string;
 }
 
-/** Suma typów bloków treści występujących w odpowiedzi modelu. */
+/** To suma typów bloków treści występujących w odpowiedzi modelu. */
 type ContentBlock = TextBlock | ToolUseBlock | ThinkingBlock | RedactedThinkingBlock;
 
 /**

@@ -20,10 +20,10 @@ import {
 } from "@danaco-code-cli/protocol/index.ts";
 import type { ContractMessage, EngineReady, InitializeResponse, MessageByKind, MessageKind } from "@danaco-code-cli/protocol/index.ts";
 
-/** Kod błędu połączenia z silnikiem. */
+/** To kod błędu połączenia z silnikiem. */
 type EngineErrorCode = "spawn_failed" | "timeout" | "exited" | "invalid_message" | "incompatible_protocol" | "rejected" | "not_connected";
 
-/** Błąd połączenia z silnikiem z kodem i opisem po polsku. */
+/** To błąd połączenia z silnikiem z kodem i opisem po polsku. */
 class EngineConnectionError extends Error {
   readonly code: EngineErrorCode;
 
@@ -36,40 +36,40 @@ class EngineConnectionError extends Error {
 
 /** Opcje uruchomienia silnika; wszystkie wartości podaje wywołujący (konfiguracja leży w module config). */
 interface EngineClientOptions {
-  /** Program silnika (nazwa z PATH albo ścieżka). */
+  /** To program silnika (nazwa z PATH albo ścieżka). */
   command: string;
-  /** Argumenty programu: flagi trybu usługi `stream-json`. */
+  /** To argumenty programu: flagi trybu usługi `stream-json`. */
   args: readonly string[];
-  /** Środowisko procesu silnika. */
+  /** To środowisko procesu silnika. */
   env: Record<string, string>;
-  /** Katalog roboczy procesu silnika. */
+  /** To katalog roboczy procesu silnika. */
   cwd?: string;
-  /** Limit czasu uzgodnienia w milisekundach. */
+  /** To limit czasu uzgodnienia w milisekundach. */
   handshakeTimeoutMs: number;
   /** Limit czasu zamknięcia procesu w milisekundach; po nim proces jest zatrzymywany sygnałem. */
   stopTimeoutMs: number;
 }
 
-/** Zdarzenie odebrane z silnika: komunikat kontraktu albo wiersz spoza kontraktu (szerszy protokół silnika). */
+/** To zdarzenie odebrane z silnika: komunikat kontraktu albo wiersz spoza kontraktu (szerszy protokół silnika). */
 type EngineEvent = { kind: MessageKind; message: ContractMessage } | { kind: "other"; value: unknown };
 
-/** Wynik udanego uzgodnienia. */
+/** To wynik udanego uzgodnienia. */
 interface Handshake {
   ready: EngineReady;
   initialized: InitializeResponse;
 }
 
-/** Odbiornik zdarzeń silnika. */
+/** To odbiornik zdarzeń silnika. */
 type EngineListener = (event: EngineEvent) => void;
 
-/** Liczba ostatnich znaków wyjścia błędów procesu dołączanych do opisu błędu. */
+/** To liczba ostatnich znaków wyjścia błędów procesu dołączanych do opisu błędu. */
 const STDERR_TAIL_CHARS = 500;
 
-/** Prefiks identyfikatora żądania uzgodnienia. */
+/** To prefiks identyfikatora żądania uzgodnienia. */
 const HANDSHAKE_ID_PREFIX = "handshake-";
 
 /**
- * Klient jednego procesu silnika. Tworzy go `EngineClient.connect`, które kończy się dopiero po poprawnym uzgodnieniu zgodnym z kontraktem.
+ * To klient jednego procesu silnika. Tworzy go `EngineClient.connect`, które kończy się dopiero po poprawnym uzgodnieniu zgodnym z kontraktem.
  */
 class EngineClient {
   readonly handshake: Handshake;
@@ -95,8 +95,7 @@ class EngineClient {
    *
    * @param options Opcje uruchomienia.
    * @returns Połączony klient z wynikiem uzgodnienia.
-   * @throws EngineConnectionError Gdy proces nie wystartuje, nie zdąży odpowiedzieć, zakończy się, odeśle komunikat niezgodny z kontraktem,
-   *   zgłosi nieobsługiwaną wersję protokołu albo odrzuci żądanie.
+   * @throws EngineConnectionError Gdy proces nie wystartuje, nie zdąży odpowiedzieć, zakończy się, odeśle komunikat niezgodny z kontraktem, zgłosi nieobsługiwaną wersję protokołu albo odrzuci żądanie.
    */
   static async connect(options: EngineClientOptions): Promise<EngineClient> {
     const child = spawn(options.command, [...options.args], {

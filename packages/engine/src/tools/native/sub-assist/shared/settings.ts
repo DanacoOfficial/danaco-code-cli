@@ -12,12 +12,12 @@
 import type { EnvSource } from "../../core/index.ts";
 import type { AssistantId } from "./profile.ts";
 
-/** Klucz programu i obszar w katalogu sesji. */
+/** To klucz programu i obszar w katalogu sesji. */
 const AREA = "sub-assist";
-/** Przedrostek zmiennych Operatora programu. */
+/** To przedrostek zmiennych Operatora programu. */
 const PREFIX = "DANACO_CODE_CLI_TOOLS_SUB_ASSIST_";
 
-/** Nazwy interfejsów pobieranych przez `context.service`. */
+/** To nazwy interfejsów pobieranych przez `context.service`. */
 const SERVICES = {
   model: "sub_assist_model",
   mainContext: "sub_assist_main_context",
@@ -34,7 +34,7 @@ function toolsService(id: AssistantId): string {
   return "sub_assist_tools_" + id;
 }
 
-/** Nazwa interfejsu działającego sterownika guard asystenta. */
+/** To nazwa interfejsu działającego sterownika guard asystenta. */
 function guardService(id: AssistantId): string {
   return "sub_assist_guard_" + id;
 }

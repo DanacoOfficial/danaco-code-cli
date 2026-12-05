@@ -295,7 +295,7 @@ const SELECTION: Record<string, JsonSchemaProperty> = {
   waves: { type: "integer", minimum: 1, maximum: 10, description: "Najwyższa liczba fal; kolejna fala przekazuje zadania odblokowane zamknięciem poprzednich i wymaga on_done=complete. Domyślnie 1." },
 };
 
-/** Narzędzie przekazania zadań: plan bez skutków, wykonanie w tle do końca tury agentów, stan i zatrzymanie. */
+/** To narzędzie przekazania zadań: plan bez skutków, wykonanie w tle do końca tury agentów, stan i zatrzymanie. */
 const taskDispatch: ToolDefinition = defineCommandTool({
   name: TOOL,
   description:

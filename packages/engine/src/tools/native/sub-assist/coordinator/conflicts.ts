@@ -11,7 +11,7 @@
 
 import type { Agreement, LedgerRule } from "../guard/ledger.ts";
 
-/** Sprzeczność dwóch pozycji rejestru ustaleń stwierdzona na ich regułach. */
+/** To sprzeczność dwóch pozycji rejestru ustaleń stwierdzona na ich regułach. */
 interface Conflict {
   first: string;
   second: string;
@@ -22,7 +22,7 @@ type ScopeRule = Extract<LedgerRule, { type: "write_scope" }>;
 type ForbidRule = Extract<LedgerRule, { type: "forbid" }>;
 type StepRule = Extract<LedgerRule, { type: "require_before" }>;
 
-/** Część wpisu zakresu przed pierwszą gwiazdką, bez końcowego ukośnika. */
+/** To część wpisu zakresu przed pierwszą gwiazdką, bez końcowego ukośnika. */
 function stem(entry: string): string {
   const star = entry.indexOf("*");
   return (star < 0 ? entry : entry.slice(0, star)).replace(/\/+$/, "");
@@ -64,7 +64,7 @@ function open(agreements: readonly Agreement[]): Agreement[] {
   return agreements.filter((item) => item.state !== "revoked");
 }
 
-/** Sprzeczności wszystkich par pozycji nieuchylonych. */
+/** To sprzeczności wszystkich par pozycji nieuchylonych. */
 function conflictsOf(agreements: readonly Agreement[]): Conflict[] {
   const items = open(agreements);
   const found: Conflict[] = [];
@@ -77,7 +77,7 @@ function conflictsOf(agreements: readonly Agreement[]): Conflict[] {
   return found;
 }
 
-/** Sprzeczności jednej pozycji z pozostałymi pozycjami nieuchylonymi. */
+/** To sprzeczności jednej pozycji z pozostałymi pozycjami nieuchylonymi. */
 function conflictsWith(item: Agreement, agreements: readonly Agreement[]): Conflict[] {
   return open(agreements)
     .filter((other) => other.id !== item.id)

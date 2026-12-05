@@ -40,7 +40,7 @@ type RuntimeKind = (typeof KINDS)[number];
 class StackError extends Error {}
 
 /**
- * Wynik wyboru środowiska kontenerów. Pola wskazują dostępność, rozpoznany rodzaj, program sterujący oraz listę
+ * To wynik wyboru środowiska kontenerów. Pola wskazują dostępność, rozpoznany rodzaj, program sterujący oraz listę
  * przyczyn odrzucenia poszczególnych środowisk.
  */
 interface RuntimeChoice {
@@ -50,13 +50,13 @@ interface RuntimeChoice {
   reasons: string[];
 }
 
-/** Wynik próby programu środowiska kontenerów: znacznik powodzenia oraz opis przyczyny niepowodzenia. */
+/** To wynik próby programu środowiska kontenerów: znacznik powodzenia oraz opis przyczyny niepowodzenia. */
 interface ProgramProbe {
   ok: boolean;
   reason: string;
 }
 
-/** Pozycja pamięci podręcznej prób programu: znacznik czasu, znacznik zakończenia oraz obietnica wyniku próby. */
+/** To pozycja pamięci podręcznej prób programu: znacznik czasu, znacznik zakończenia oraz obietnica wyniku próby. */
 interface ProbeEntry {
   at: number;
   settled: boolean;
@@ -64,7 +64,7 @@ interface ProbeEntry {
 }
 
 /**
- * Pamięć podręczna wyników prób środowiska kontenerów według ścieżki programu. Wyniki udane obowiązują przez czas
+ * To pamięć podręczna wyników prób środowiska kontenerów według ścieżki programu. Wyniki udane obowiązują przez czas
  * życia określony konfiguracją, a próby trwające są współdzielone między równoległe wywołania.
  */
 const probes = new Map<string, ProbeEntry>();

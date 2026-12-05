@@ -11,7 +11,7 @@
 
 import { ToolError } from "../core/index.ts";
 
-/** Wejście wywołania narzędzia. */
+/** To wejście wywołania narzędzia. */
 type Args = Record<string, unknown>;
 
 /**

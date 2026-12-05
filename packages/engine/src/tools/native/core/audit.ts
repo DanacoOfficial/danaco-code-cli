@@ -17,20 +17,20 @@ import { mask } from "./mask.ts";
 import type { MaskSettings } from "./mask.ts";
 import type { SessionStore } from "./session.ts";
 
-/** Nazwa pliku dziennika audytu w obszarze sesji narzędzi natywnych. */
+/** To nazwa pliku dziennika audytu w obszarze sesji narzędzi natywnych. */
 const AUDIT_FILE = "audit.jsonl";
-/** Skrót początkowy łańcucha audytu, wskazywany przez pierwszy zapisany wiersz dziennika. */
+/** To skrót początkowy łańcucha audytu, wskazywany przez pierwszy zapisany wiersz dziennika. */
 const GENESIS = "0".repeat(64);
 
-/** Orzeczenie weryfikacji dziennika: poprawność łańcucha, liczba wierszy oraz położenie pierwszego naruszenia. */
+/** To orzeczenie weryfikacji dziennika: poprawność łańcucha, liczba wierszy oraz położenie pierwszego naruszenia. */
 interface AuditVerdict {
   ok: boolean;
   records: number;
-  /** Numer pierwszego wiersza (od 1) z zerwanym łańcuchem albo `null`. */
+  /** To numer pierwszego wiersza (od 1) z zerwanym łańcuchem albo `null`. */
   brokenAt: number | null;
 }
 
-/** Skrót wiersza dziennika: SHA-256 z poprzedniego skrótu i treści wiersza bez pola `hash`. */
+/** To skrót wiersza dziennika: SHA-256 z poprzedniego skrótu i treści wiersza bez pola `hash`. */
 function digest(previous: string, body: string): string {
   return createHash("sha256").update(previous + "\n" + body, "utf8").digest("hex");
 }

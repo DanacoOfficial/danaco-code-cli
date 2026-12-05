@@ -79,7 +79,7 @@ function seedRemoteAgent(overrides: Partial<AgentRecord> = {}): string {
   return store.agentDir(1);
 }
 
-/** Środowisko procesu agenta zdalnego z konfiguracją celu i dodatkowymi zmiennymi. */
+/** To środowisko procesu agenta zdalnego z konfiguracją celu i dodatkowymi zmiennymi. */
 function runnerEnv(extra: Record<string, string> = {}): Record<string, string> {
   return runnerEnvironment({ ...env.env, ...REMOTE_TARGET, ...extra }, true);
 }

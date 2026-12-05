@@ -24,10 +24,10 @@ import type { TableLimits } from "./tables.ts";
 import { WebError } from "./url.ts";
 import type { WebResponse } from "./http.ts";
 
-/** Postacie wyniku `Fetch` w kolejności schematu. */
+/** To postacie wyniku `Fetch` w kolejności schematu. */
 const RESULT_FORMATS = ["markdown", "text", "raw", "headers", "links", "headings", "meta", "tables"] as const;
 
-/** Postać wyniku. */
+/** To postać wyniku. */
 type ResultFormat = (typeof RESULT_FORMATS)[number];
 
 /** Opcje renderowania z pól wywołania `Fetch`; `table` 0 oznacza wszystkie tabele. */
@@ -52,7 +52,7 @@ interface RenderOptions {
   queryFallback?: number;
 }
 
-/** Limity renderowania zebrane z ustawień podsystemu. */
+/** To limity renderowania zebrane z ustawień podsystemu. */
 interface RenderLimits {
   parse: ParseLimits;
   main: MainThresholds;
@@ -67,7 +67,7 @@ interface RenderLimits {
 }
 
 /**
- * Wynik renderowania: tekst, tytuł, rodzaj treści, kodowanie, liczba trafień i znacznik zarysu.
+ * To wynik renderowania: tekst, tytuł, rodzaj treści, kodowanie, liczba trafień i znacznik zarysu.
  */
 interface Rendered {
   text: string;
@@ -91,7 +91,7 @@ function rendered(text: string, extra: Partial<Rendered> = {}): Rendered {
   return { text, title: "", kind: "", charset: "", matches: 0, outlined: false, full: "", ...extra };
 }
 
-/** Znacznik kodowania w treści: `<meta charset>` albo deklaracja XML. */
+/** To znacznik kodowania w treści: `<meta charset>` albo deklaracja XML. */
 const META_CHARSET = /<meta[^>]+charset\s*=\s*["']?\s*([A-Za-z0-9_.:-]+)|<\?xml[^>]+encoding\s*=\s*["']([A-Za-z0-9_.:-]+)/i;
 
 /**
@@ -107,14 +107,14 @@ function tryDecode(body: Uint8Array, name: string): [string, string] | undefined
   }
 }
 
-/** Kodowanie wskazane znacznikiem BOM albo pusty napis. */
+/** To kodowanie wskazane znacznikiem BOM albo pusty napis. */
 function markedCharset(body: Uint8Array): string {
   if (body[0] === 0xef && body[1] === 0xbb && body[2] === 0xbf) return "utf-8";
   if ((body[0] === 0xff && body[1] === 0xfe) || (body[0] === 0xfe && body[1] === 0xff)) return "utf-16";
   return "";
 }
 
-/** Kodowania do wypróbowania w kolejności: pole `charset`, BOM, nagłówek Content-Type, znacznik w treści. */
+/** To kodowania do wypróbowania w kolejności: pole `charset`, BOM, nagłówek Content-Type, znacznik w treści. */
 function charsetCandidates(body: Uint8Array, contentType: string, forced: string, sniffBytes: number): string[] {
   const header = /charset\s*=\s*["']?([A-Za-z0-9_.:-]+)/i.exec(contentType);
   const found = META_CHARSET.exec(Buffer.from(body.subarray(0, sniffBytes)).toString("latin1"));
@@ -122,7 +122,7 @@ function charsetCandidates(body: Uint8Array, contentType: string, forced: string
 }
 
 /**
- * Zwraca (tekst, nazwa kodowania). Kolejność: pole `charset`, BOM, nagłówek Content-Type,
+ * Zwraca (tekst, nazwa kodowania). Kolejność rozpoznawania jest następująca: pole `charset`, BOM, nagłówek Content-Type,
  * znacznik w treści, UTF-8, cp1250; ostatecznie UTF-8 z zamiennikami.
  */
 function decodeBody(body: Uint8Array, contentType: string, forced: string, sniffBytes: number): [string, string] {
@@ -136,7 +136,7 @@ function decodeBody(body: Uint8Array, contentType: string, forced: string, sniff
 const JSON_TYPES = new Set(["application/json", "text/json", "application/ld+json"]);
 const TEXT_TYPES = new Set(["application/javascript", "application/x-javascript", "application/yaml", "application/x-yaml", "application/toml", "application/x-ndjson"]);
 
-/** Rodzaj treści według typu z nagłówka Content-Type (małymi literami, bez parametrów). */
+/** To rodzaj treści według typu z nagłówka Content-Type (małymi literami, bez parametrów). */
 function kindOfType(ctype: string): string {
   if (ctype === "text/html" || ctype === "application/xhtml+xml") return "html";
   if (JSON_TYPES.has(ctype) || ctype.endsWith("+json")) return "json";
@@ -153,7 +153,7 @@ function sniffKind(body: Uint8Array, sniffBytes: number): string {
   return start.startsWith("<!doctype html") || start.startsWith("<html") ? "html" : "text";
 }
 
-/** Rodzaj treści: html, json, xml, text albo binary (bez typu: po zawartości). */
+/** To rodzaj treści: html, json, xml, text albo binary (bez typu: po zawartości). */
 function classify(contentType: string, body: Uint8Array, sniffBytes: number): string {
   const ctype = (contentType.split(";")[0] ?? "").trim().toLowerCase();
   return ctype ? kindOfType(ctype) : sniffKind(body, sniffBytes);
@@ -186,13 +186,13 @@ function basicMeta(resp: WebResponse, charset = ""): Record<string, string> {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value));
 }
 
-/** Tekst metadanych `klucz: wartość` wiersz po wierszu. */
+/** To tekst metadanych `klucz: wartość` wiersz po wierszu. */
 function metaText(meta: Record<string, string>): string {
   return Object.entries(meta).map(([key, value]) => key + ": " + value).join("\n");
 }
 
 /**
- * Metadane HTML: nagłówki odpowiedzi oraz tytuł, język, adres kanoniczny, opis, autor i
+ * To metadane HTML: nagłówki odpowiedzi oraz tytuł, język, adres kanoniczny, opis, autor i
  * alternatywy.
  */
 function htmlMeta(resp: WebResponse, doc: HtmlDocument, title: string, charset: string, limits: RenderLimits): string {
@@ -217,10 +217,10 @@ function htmlMeta(resp: WebResponse, doc: HtmlDocument, title: string, charset: 
   return metaText(meta);
 }
 
-/** Typ treści albo rozszerzenie ścieżki wskazujące dokument markdown. */
+/** To typ treści albo rozszerzenie ścieżki wskazujące dokument markdown. */
 const MARKDOWN_SOURCE = /text\/(x-)?markdown|\.(md|markdown|mdx)$/i;
 
-/** Bloki z akapitów tekstu rozdzielonych pustym wierszem. */
+/** To bloki z akapitów tekstu rozdzielonych pustym wierszem. */
 function paragraphBlocks(text: string): Block[] {
   return text.replace(/\r\n/g, "\n").split(/\n\s*\n/).filter((part) => part.trim()).map((part) => ({ level: 0, text: part.replace(/^\n+|\n+$/g, "") }));
 }
@@ -244,7 +244,7 @@ function renderJson(resp: WebResponse, options: RenderOptions, text: string, dat
 }
 
 /**
- * Wiersze `etykieta\tadres` odnośników strony bez powtórzeń, z filtrem `links_filter` i
+ * To wiersze `etykieta\tadres` odnośników strony bez powtórzeń, z filtrem `links_filter` i
  * `same_host`.
  */
 function htmlLinks(doc: HtmlDocument, base: string, options: RenderOptions, limits: RenderLimits): string[] {
@@ -262,7 +262,7 @@ function htmlLinks(doc: HtmlDocument, base: string, options: RenderOptions, limi
   return rows;
 }
 
-/** Host adresu albo pusty napis dla adresu niepoprawnego. */
+/** To host adresu albo pusty napis dla adresu niepoprawnego. */
 function hostOf(url: string): string {
   try {
     return new URL(url).hostname;
@@ -295,7 +295,7 @@ function renderTables(doc: HtmlDocument, options: RenderOptions, title: string, 
 }
 
 /**
- * Zarys strony: tytuł, liczba znaków, nagłówki z wcięciem poziomu, początek treści i podpowiedź.
+ * To zarys strony: tytuł, liczba znaków, nagłówki z wcięciem poziomu, początek treści i podpowiedź.
  */
 function outline(blocks: Block[], title: string, size: number, limits: RenderLimits): string {
   const lines: string[] = [];
@@ -317,7 +317,7 @@ function selects(options: RenderOptions): boolean {
   return Boolean(options.section || options.find || options.query);
 }
 
-/** Pierwsze akapity dokumentu (bez nagłówków) w liczbie `count`. */
+/** To pierwsze akapity dokumentu (bez nagłówków) w liczbie `count`. */
 function leadingBlocks(source: Block[], count: number): Block[] {
   return count > 0 ? source.filter((block) => !block.level && block.text.trim()).slice(0, count) : [];
 }
@@ -357,14 +357,14 @@ function selectContent(source: Block[], options: RenderOptions, markdown: boolea
   return rendered(out.trim() ? out : "0", { ...extra, matches });
 }
 
-/** Treść HTML jako markdown albo tekst z wyborem sekcji, fragmentów i zarysem dużej strony. */
+/** To treść HTML jako markdown albo tekst z wyborem sekcji, fragmentów i zarysem dużej strony. */
 function htmlContent(doc: HtmlDocument, base: string, options: RenderOptions, title: string, charset: string, limits: RenderLimits): Rendered {
   const markdown = options.resultFormat === "markdown";
   const [blocks] = htmlBlocks(doc, base, options.mainOnly, markdown, options.links, options.images, limits.main);
   return selectContent(blocks, options, markdown, { title, kind: "html", charset }, limits);
 }
 
-/** Odpowiedź HTML według postaci: raw, meta, links, headings, tables albo treść. */
+/** To odpowiedź HTML według postaci: raw, meta, links, headings, tables albo treść. */
 function renderHtml(resp: WebResponse, options: RenderOptions, text: string, charset: string, limits: RenderLimits): Rendered {
   const fmt = options.resultFormat;
   const doc = parseHtml(text, limits.parse);
