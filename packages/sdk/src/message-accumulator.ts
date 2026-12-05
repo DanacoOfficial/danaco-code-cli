@@ -23,22 +23,22 @@ const NO_MESSAGE_MESSAGE = "stream ended without producing a Message with role=a
 /** Błąd: finalna wiadomość nie ma bloku tekstowego. */
 const NO_TEXT_MESSAGE = "stream ended without producing a content block with type=text";
 
-/** Błąd: finalizacja po zakończeniu strumienia. */
+/** To błąd: finalizacja po zakończeniu strumienia. */
 const ENDED_MESSAGE = "stream has ended, this shouldn't happen";
 
 /** Błąd: żądanie zakończyło się bez żadnego fragmentu. */
 const NO_CHUNKS_MESSAGE = "request ended without sending any chunks";
 
-/** Pole bufora częściowego JSON na bloku narzędzia (nieenumerowalne). */
+/** To pole bufora częściowego JSON na bloku narzędzia (nieenumerowalne). */
 const JSON_BUFFER = "__json_buf";
 
-/** Komunikat błędu parsowania wejścia narzędzia. */
+/** To komunikat błędu parsowania wejścia narzędzia. */
 function toolJsonErrorMessage(error: unknown, buffer: string): string {
   const reason = error instanceof Error ? error.message : String(error);
   return `Unable to parse tool parameter JSON from model. Please retry your request or adjust your prompt. Error: ${reason}. JSON: ${buffer}`;
 }
 
-/** Migawka składanej wiadomości z polami beta kopiowanymi warunkowo. */
+/** To migawka składanej wiadomości z polami beta kopiowanymi warunkowo. */
 type Snapshot = Omit<Message, "model_upstream"> & {
   stop_details?: unknown;
   container?: unknown;
@@ -46,7 +46,7 @@ type Snapshot = Omit<Message, "model_upstream"> & {
   input_transformations?: unknown;
 };
 
-/** Blok z buforem częściowego JSON (pole nieenumerowalne). */
+/** To blok z buforem częściowego JSON (pole nieenumerowalne). */
 type ToolBlock = ContentBlock & { [JSON_BUFFER]?: string; input?: Record<string, unknown> };
 
 /** Zwraca prawdę dla bloków, których wejście powstaje z delt częściowego JSON. */
@@ -158,7 +158,7 @@ function reduceSnapshot(snapshot: Snapshot | undefined, event: StreamEvent, onTo
   }
 }
 
-/** Nazwy zdarzeń emitera i argumenty ich słuchaczy. */
+/** To nazwy zdarzeń emitera i argumenty ich słuchaczy. */
 interface MessageStreamEvents {
   streamEvent: [StreamEvent, Snapshot | undefined];
   text: [string, string];
@@ -176,7 +176,7 @@ interface MessageStreamEvents {
   error: [DanacoError];
 }
 
-/** Nazwa zdarzenia emitera. */
+/** To nazwa zdarzenia emitera. */
 type MessageStreamEventName = keyof MessageStreamEvents;
 
 /**
@@ -421,7 +421,7 @@ class MessageStream {
   }
 }
 
-/** Sygnały akumulatora: tekst, wejście narzędzia, myślenie i każde zdarzenie. */
+/** To sygnały akumulatora: tekst, wejście narzędzia, myślenie i każde zdarzenie. */
 interface AccumulatorSignals {
   text: Signal<[string, string]>;
   inputJson: Signal<[string, unknown]>;

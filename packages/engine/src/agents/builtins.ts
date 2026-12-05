@@ -27,7 +27,7 @@ interface BuiltinAgentType {
   readOnly: boolean;
 }
 
-/** Lista narzędzi zakazanych agentom tylko do odczytu, obejmująca narzędzia tworzące lub zmieniające stan. */
+/** To lista narzędzi zakazanych agentom tylko do odczytu, obejmująca narzędzia tworzące lub zmieniające stan. */
 const READ_ONLY_DISALLOWED: string[] = [
   "write",
   "edit",
@@ -38,7 +38,7 @@ const READ_ONLY_DISALLOWED: string[] = [
   "shell_write",
 ];
 
-/** Definicja agenta wbudowanego Explore, przeznaczonego do szybkiego wyszukiwania tylko do odczytu. */
+/** To definicja agenta wbudowanego Explore, przeznaczonego do szybkiego wyszukiwania tylko do odczytu. */
 const EXPLORE: BuiltinAgentType = {
   agentType: "Explore",
   whenToUse: "Fast read-only search agent for locating files and references.",
@@ -50,7 +50,7 @@ const EXPLORE: BuiltinAgentType = {
   readOnly: true,
 };
 
-/** Definicja agenta wbudowanego Plan, przeznaczonego do analizy tylko do odczytu i projektowania planu. */
+/** To definicja agenta wbudowanego Plan, przeznaczonego do analizy tylko do odczytu i projektowania planu. */
 const PLAN: BuiltinAgentType = {
   agentType: "Plan",
   whenToUse: "Read-only architect that explores the codebase and designs a plan.",
@@ -61,7 +61,7 @@ const PLAN: BuiltinAgentType = {
   readOnly: true,
 };
 
-/** Zestaw wszystkich dostępnych typów agentów wbudowanych. */
+/** To zestaw wszystkich dostępnych typów agentów wbudowanych. */
 const BUILTIN_AGENTS: BuiltinAgentType[] = [EXPLORE, PLAN];
 
 /**

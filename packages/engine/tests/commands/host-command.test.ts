@@ -15,7 +15,7 @@ import { planText, reportText, runHost } from "@danaco-code-cli/engine/commands/
 import type { HostCommandDeps } from "@danaco-code-cli/engine/commands/builtin/host.ts";
 import { DEFAULT_NATIVE_PROBES, planProvisioning, probeHostCapabilities } from "@danaco-code-cli/engine/core/host-capabilities.ts";
 
-/** Zależności zwracające host z apt-get, z OpenSSH i bez GnuPG oraz komponentów natywnych. */
+/** To zależności zwracające host z apt-get, z OpenSSH i bez GnuPG oraz komponentów natywnych. */
 function incompleteHost(componentIds: readonly string[] | undefined): HostCommandDeps {
   return {
     detect: async () => ({

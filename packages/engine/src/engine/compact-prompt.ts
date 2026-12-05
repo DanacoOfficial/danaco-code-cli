@@ -303,7 +303,7 @@ function partialSummaryPrompt(instructions: string | undefined, direction: Parti
 const ANALYSIS_BLOCK = /<analysis>[\s\S]*?<\/analysis>/;
 const SUMMARY_BLOCK = /<summary>([\s\S]*?)<\/summary>/;
 
-/** Odpowiedź bez bloku analizy, z blokiem `<summary>` zamienionym na nagłówek „Summary:” (`h_s`). */
+/** To odpowiedź bez bloku analizy, z blokiem `<summary>` zamienionym na nagłówek „Summary:” (`h_s`). */
 function formatSummary(reply: string): string {
   return reply
     .replace(ANALYSIS_BLOCK, "")
@@ -318,16 +318,16 @@ function hasSummaryBlock(reply: string): boolean {
   return SUMMARY_BLOCK.test(body) || /^[ \t]*<summary>/m.test(body);
 }
 
-/** Wstęp wiadomości ze streszczeniem informujący o kontynuacji sesji po wyczerpaniu kontekstu. */
+/** To wstęp wiadomości ze streszczeniem informujący o kontynuacji sesji po wyczerpaniu kontekstu. */
 const CONTINUATION_LEAD =
   "This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.";
-/** Nota o pominięciu zbyt dużego początku rozmowy nieobjętego streszczeniem. */
+/** To nota o pominięciu zbyt dużego początku rozmowy nieobjętego streszczeniem. */
 const HEAD_TRUNCATED_NOTE =
   "Note: part of the earlier conversation was too large to include and is NOT covered by this summary. If the task turns out to depend on something from that part, say so plainly rather than guessing at it.";
-/** Nota polecająca kontynuację rozmowy bez pytań i bez streszczania przebiegu. */
+/** To nota polecająca kontynuację rozmowy bez pytań i bez streszczania przebiegu. */
 const RESUME_NOTE =
   'Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I\'ll continue" or similar. Pick up the last task as if the break never happened.';
-/** Nota o wiadomościach zachowanych dosłownie po streszczeniu, nieobjętych treścią streszczenia. */
+/** To nota o wiadomościach zachowanych dosłownie po streszczeniu, nieobjętych treścią streszczenia. */
 const KEPT_MESSAGES_NOTE =
   "The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.";
 
@@ -343,13 +343,13 @@ const TOOLS_USED_TAG = "tools-used-before-summary";
 const READABLE_TOOL_NAME = /^[A-Za-z0-9_.:-]{1,256}$/;
 const UNREADABLE_TOOL_NAME = "unreadable-tools-used-before-summary";
 
-/** Blok `Z2n` pierwowzoru: nazwy narzędzi w kolejności podanej, nazwa spoza wzorca zastępowana znacznikiem. */
+/** To blok `Z2n` pierwowzoru: nazwy narzędzi w kolejności podanej, nazwa spoza wzorca zastępowana znacznikiem. */
 function toolsUsedBlock(names: readonly string[]): string {
   const listed = names.map((name) => (READABLE_TOOL_NAME.test(name) ? name : UNREADABLE_TOOL_NAME)).join(", ");
   return `<system-reminder>\n<${TOOLS_USED_TAG}>${listed}</${TOOLS_USED_TAG}>\n</system-reminder>`;
 }
 
-/** Treść wiadomości ze streszczeniem (`Sde`) z listą użytych narzędzi i notami pierwowzoru. */
+/** To treść wiadomości ze streszczeniem (`Sde`) z listą użytych narzędzi i notami pierwowzoru. */
 function summaryMessageText(reply: string, notes: SummaryNotes): string {
   let text = `${CONTINUATION_LEAD}\n\n${toolsUsedBlock(notes.toolsUsed)}\n${formatSummary(reply)}`;
   if (notes.headTruncated) text += `\n\n${HEAD_TRUNCATED_NOTE}`;
@@ -358,7 +358,7 @@ function summaryMessageText(reply: string, notes: SummaryNotes): string {
   return text;
 }
 
-/** Znacznik odcięcia wcześniejszej części rozmowy przy ponowieniu kompakcji. */
+/** To znacznik odcięcia wcześniejszej części rozmowy przy ponowieniu kompakcji. */
 const TRUNCATION_MARKER = "[earlier conversation truncated for compaction retry]";
 /** Komunikat błędu zgłaszany, gdy rozmowa jest zbyt długa, aby ją strecić. */
 const CONVERSATION_TOO_LONG = "Conversation too long. Press esc twice to go up a few messages and try again.";
@@ -370,7 +370,7 @@ const NO_SUMMARY_BLOCK = "Failed to generate conversation summary - the model's 
 const NO_SUMMARY_TEXT = "Failed to generate conversation summary - response did not contain valid text content";
 /** Komunikat błędu zgłaszany, gdy liczba wiadomości jest zbyt mała do kompakcji. */
 const NOT_ENOUGH_MESSAGES = "Not enough messages to compact.";
-/** Treść powiadomienia o przekroczeniu długości promptu. */
+/** To treść powiadomienia o przekroczeniu długości promptu. */
 const PROMPT_TOO_LONG_NOTICE = "Prompt is too long";
 
 export {

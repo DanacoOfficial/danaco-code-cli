@@ -28,7 +28,7 @@ import { dlopen, FFIType } from "bun:ffi";
 import { closeSync, openSync } from "node:fs";
 
 /**
- * Wynik próby założenia blokady bez czekania.
+ * To wynik próby założenia blokady bez czekania.
  *
  * Wariant powodzenia niesie wartość zwróconą przez chronioną czynność; wariant niepowodzenia
  * oznacza, że blokada była zajęta, a czynność nie została wykonana.
@@ -36,7 +36,7 @@ import { closeSync, openSync } from "node:fs";
 type TryLockResult<T> = { ok: true; value: T } | { ok: false };
 
 /**
- * Blokada wyłączna pliku.
+ * To blokada wyłączna pliku.
  *
  * Metoda `exclusive` wykonuje czynność po uzyskaniu blokady, oczekując na jej zwolnienie, gdy
  * jest zajęta. Metoda `tryExclusive` podejmuje próbę bez czekania i przy zajętej blokadzie
@@ -47,7 +47,7 @@ interface FileLock {
   tryExclusive<T>(lockPath: string, action: () => T): TryLockResult<T>;
 }
 
-/** Operacje `flock`: blokada wyłączna, tryb bez czekania i zwolnienie. */
+/** To operacje `flock`: blokada wyłączna, tryb bez czekania i zwolnienie. */
 const LOCK_EXCLUSIVE = 2;
 const LOCK_NON_BLOCKING = 4;
 const LOCK_RELEASE = 8;
@@ -76,15 +76,14 @@ function systemFlock(): Flock | null {
 /**
  * Rozpoznaje, czy międzyprocesowa blokada pliku jest dostępna w bieżącym środowisku.
  *
- * @returns Wartość prawda, gdy biblioteka systemowa udostępnia funkcję `flock`; w przeciwnym
- *   razie fałsz.
+ * @returns Wartość prawda, gdy biblioteka systemowa udostępnia funkcję `flock`; w przeciwnym razie fałsz.
  */
 function fileLockAvailable(): boolean {
   return systemFlock() !== null;
 }
 
 /**
- * Realizacja blokady wyłącznej oparta na wywołaniu systemowym `flock`.
+ * To realizacja blokady wyłącznej oparta na wywołaniu systemowym `flock`.
  *
  * Blokada obowiązuje przez czas wykonywania chronionej czynności i jest zwalniana także po
  * zgłoszeniu błędu. W środowisku bez funkcji `flock` czynność wykonywana jest bez blokady.

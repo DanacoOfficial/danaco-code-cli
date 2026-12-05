@@ -11,10 +11,10 @@
 
 import { parsePluginRef } from "./marketplace.ts";
 
-/** Pochodzenie pluginu: katalog wskazany wprost, kontener wielu pluginów albo narzędzia wbudowane. */
+/** To pochodzenie pluginu: katalog wskazany wprost, kontener wielu pluginów albo narzędzia wbudowane. */
 type PluginOrigin = "dir" | "container" | "builtin";
 
-/** Dane wejściowe rozstrzygnięcia o włączeniu pojedynczego pluginu: nazwa, opcjonalne źródło, pochodzenie i lista włączeń. */
+/** To dane wejściowe rozstrzygnięcia o włączeniu pojedynczego pluginu: nazwa, opcjonalne źródło, pochodzenie i lista włączeń. */
 interface EnableInput {
   name: string;
   marketplace?: string;
@@ -22,7 +22,7 @@ interface EnableInput {
   enabled: readonly string[];
 }
 
-/** Wynik rozstrzygnięcia o włączeniu pluginu: flaga włączenia oraz jej uzasadnienie w postaci tekstu. */
+/** To wynik rozstrzygnięcia o włączeniu pluginu: flaga włączenia oraz jej uzasadnienie w postaci tekstu. */
 interface EnableDecision {
   enabled: boolean;
   reason: string;

@@ -13,7 +13,7 @@ import { FINAL_STATES, WORKING_STATES, duration, truncate } from "./store.ts";
 import type { AgentRecord, AgentState, AgentStore, MailboxMessage, RemoteState } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 
-/** Etykiety stanów agenta prezentowane w tekście wyniku. */
+/** To etykiety stanów agenta prezentowane w tekście wyniku. */
 const STATE_LABELS: Record<AgentState, string> = {
   queued: "queued (waiting for a remote slot)",
   starting: "starting",
@@ -36,16 +36,16 @@ const LIST_FILTERS: Record<string, readonly AgentState[] | null> = {
   ready: ["ready"],
 };
 
-/** Nazwa nadawcy wiadomości pochodzącej od agenta głównego sesji zlecającej. */
+/** To nazwa nadawcy wiadomości pochodzącej od agenta głównego sesji zlecającej. */
 const MAIN_AGENT = "main agent";
 
-/** Zbiór słów dopuszczonych obok ścieżki w jednowierszowym odsyłaczu do pliku. */
+/** To zbiór słów dopuszczonych obok ścieżki w jednowierszowym odsyłaczu do pliku. */
 const REFERENCE_WORDS = new Set(
   ("zadanie zadania zadaniu zadaniem treść treści plik pliku pliki plikiem w we z ze zob zobacz patrz opis opisu instrukcja " +
     "instrukcje instrukcji wykonaj wykonać przeczytaj przeczytać zgodnie według wg i oraz do na raport raportu wynik wyniku").split(" "),
 );
 
-/** Wzorzec dopasowujący ścieżkę bezwzględną albo ścieżkę od katalogu domowego w tekście. */
+/** To wzorzec dopasowujący ścieżkę bezwzględną albo ścieżkę od katalogu domowego w tekście. */
 const PATH_TOKEN = /(?:~|\/)[^\s"'`<>|]+/g;
 
 /**
@@ -137,7 +137,7 @@ function truncateResult(text: string, settings: AgentsSettings): [string, boolea
   return [shortened, shortened !== text.replace(/\n+$/, "")];
 }
 
-/** Opcje opisu agenta: dołączenie zadania, dołączenie wyniku, pełny wynik oraz właśnie wysłana wiadomość i jej nadawca. */
+/** To opcje opisu agenta: dołączenie zadania, dołączenie wyniku, pełny wynik oraz właśnie wysłana wiadomość i jej nadawca. */
 interface DescribeOptions {
   withResult: boolean;
   full?: boolean;
@@ -210,7 +210,7 @@ function remoteLine(state: RemoteState): string {
 }
 
 /**
- * Komunikat o agencie dla `AgentStart`, `AgentResult`, `AgentSend` i `AgentStop`: nagłówek,
+ * To komunikat o agencie dla `AgentStart`, `AgentResult`, `AgentSend` i `AgentStop`: nagłówek,
  * ostatni krok, wiersz roli, prośba, błąd i wynik (gdy `withResult`).
  */
 function agentDescription(record: AgentRecord, store: AgentStore, settings: AgentsSettings, nowMs: number, options: DescribeOptions): string {

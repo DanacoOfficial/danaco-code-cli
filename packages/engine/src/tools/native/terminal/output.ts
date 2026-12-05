@@ -12,15 +12,15 @@
 /** Nazwa strumienia wyjścia polecenia: standardowe wyjście albo standardowe wyjście błędów. */
 type StreamName = "stdout" | "stderr";
 
-/** Tryb składania treści wyniku z zebranego wyjścia polecenia. */
+/** To tryb składania treści wyniku z zebranego wyjścia polecenia. */
 type OutputMode = "auto" | "head_tail" | "head" | "tail" | "stderr" | "errors" | "summary" | "none";
 
-/** Pełny zbiór dostępnych trybów składania treści wyniku. */
+/** To pełny zbiór dostępnych trybów składania treści wyniku. */
 const OUTPUT_MODES: readonly OutputMode[] = ["auto", "head_tail", "head", "tail", "stderr", "errors", "summary", "none"];
 
 const ANSI_PATTERN = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|\u001b[()][A-Za-z0-9]|\u001b[@-Z\\-_=>]/g;
 
-/** Wiersz z błędem: słowa kluczowe narzędzi budowania i testów po angielsku i po polsku. */
+/** To wiersz z błędem: słowa kluczowe narzędzi budowania i testów po angielsku i po polsku. */
 const ERROR_PATTERN =
   /\b(?:error|errors|failed|failure|fatal|exception|traceback|panic|denied|cannot|unable|undefined reference)\b|\bFAIL\b|[✗✖]|\bnot found\b|No such file|\bbłąd\b|\bbłędy\b|nie znaleziono|niepowodzenie|brak dostępu|\bodmowa\b/i;
 
@@ -49,13 +49,13 @@ function isErrorLine(line: string): boolean {
   return ERROR_PATTERN.test(line) && !NO_ERROR_PATTERN.test(line);
 }
 
-/** Wiersz wyjścia opatrzony kolejnym numerem porządkowym w strumieniu zebranego wyjścia. */
+/** To wiersz wyjścia opatrzony kolejnym numerem porządkowym w strumieniu zebranego wyjścia. */
 interface NumberedLine {
   index: number;
   text: string;
 }
 
-/** Początek wyjścia w granicach budżetu znaków. */
+/** To początek wyjścia w granicach budżetu znaków. */
 class HeadBuffer {
   readonly lines: NumberedLine[] = [];
   #chars = 0;
@@ -146,9 +146,9 @@ class MatchBuffer {
   }
 }
 
-/** Opcje zbieracza wyjścia procesu: najwyższa liczba znaków bufora widoku oraz pozostałe limity zbierania. */
+/** To opcje zbieracza wyjścia procesu: najwyższa liczba znaków bufora widoku oraz pozostałe limity zbierania. */
 interface CollectorOptions {
-  /** Najwyższa liczba znaków każdego bufora widoku. */
+  /** To najwyższa liczba znaków każdego bufora widoku. */
   budget: number;
   dedupe: boolean;
   filter: RegExp | null;
@@ -254,7 +254,7 @@ class Collector {
   }
 }
 
-/** Złożona treść wyniku: tekst do przedstawienia oraz liczba pominiętych znaków wyjścia. */
+/** To złożona treść wyniku: tekst do przedstawienia oraz liczba pominiętych znaków wyjścia. */
 interface Body {
   text: string;
   /** Liczba znaków wyjścia, których treść wyniku nie zawiera. */

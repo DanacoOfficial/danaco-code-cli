@@ -12,7 +12,7 @@
 import type { AgentCompletion, AgentLauncher, AgentToolInput, ContextApi, ContextHandle } from "./shared-types.ts";
 import type { AgentId, AgentSpec } from "./types.ts";
 
-/** Stan uchwytu kontekstu agenta. */
+/** To stan uchwytu kontekstu agenta. */
 type ContextStatus = ContextHandle["status"];
 
 /**
@@ -27,7 +27,7 @@ interface ContextReader {
   release(agentId: AgentId): Promise<void>;
 }
 
-/** Wpis ewidencji kontekstu: nazwa, identyfikator agenta, numer oraz znacznik zwolnienia. */
+/** To wpis ewidencji kontekstu: nazwa, identyfikator agenta, numer oraz znacznik zwolnienia. */
 interface ContextEntry {
   name: string;
   agentId: AgentId;
@@ -65,8 +65,7 @@ function inputFor(prompt: string, fork: boolean): AgentToolInput {
  * @param reader Czytnik stanu kontekstu dostarczający informacje spoza portu uruchamiającego.
  * @param options Opcje interfejsu; pole defaultRole wyznacza rolę domyślną nowych kontekstów.
  * @returns Interfejs orkiestracji z operacjami tworzenia, zwalniania oraz wyliczania kontekstów.
- * @remarks Operacja tworzenia kontekstu zgłasza błąd, gdy kontekst o danej nazwie już istnieje,
- *   a operacja zwalniania zgłasza błąd dla nieznanej nazwy.
+ * @remarks Operacja tworzenia kontekstu zgłasza błąd, gdy kontekst o danej nazwie już istnieje, a operacja zwalniania zgłasza błąd dla nieznanej nazwy.
  */
 function createContextApi(launcher: AgentLauncher, reader: ContextReader, options: { defaultRole?: string } = {}): ContextApi {
   const entries = new Map<string, ContextEntry>();

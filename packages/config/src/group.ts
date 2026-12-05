@@ -28,7 +28,7 @@ type Member =
  */
 type Members = Record<string, Member>;
 
-/** Typ wartości odczytanej dla pojedynczej składowej, wyznaczony na podstawie jej rodzaju. */
+/** To typ wartości odczytanej dla pojedynczej składowej, wyznaczony na podstawie jej rodzaju. */
 type ValueOf<M extends Member> = M extends { kind: "string" }
   ? string
   : M extends { kind: "number" }
@@ -40,12 +40,12 @@ type ValueOf<M extends Member> = M extends { kind: "string" }
         : string | undefined;
 
 /**
- * Typ obiektu wartości wszystkich składowych grupy, odwzorowujący każdy klucz na typ wartości
+ * To typ obiektu wartości wszystkich składowych grupy, odwzorowujący każdy klucz na typ wartości
  * składowej.
  */
 type Values<M extends Members> = { [K in keyof M]: ValueOf<M[K]> };
 
-/** Opis grupy zmiennych: nazwa grupy, nazwa zmiennej głównej oraz zestaw składowych. */
+/** To opis grupy zmiennych: nazwa grupy, nazwa zmiennej głównej oraz zestaw składowych. */
 interface Group<M extends Members> {
   group: string;
   head: string;
@@ -89,7 +89,7 @@ function definedGroups(): Group<Members>[] {
 }
 
 /**
- * Opis zmiennej zdefiniowanej w kilku grupach w sposób niezgodny, wraz z wszystkimi jej
+ * To opis zmiennej zdefiniowanej w kilku grupach w sposób niezgodny, wraz z wszystkimi jej
  * definicjami.
  */
 interface MemberConflict {

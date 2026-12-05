@@ -33,9 +33,9 @@ interface Simulated {
   loop: LoopStub;
   /** Zdarzenia, które trafiłyby do kontekstu agenta. */
   agent: DeliveryEvent[];
-  /** Zdarzenia zadań Operatora i okien asystentów z kanału doręczeń. */
+  /** To zdarzenia zadań Operatora i okien asystentów z kanału doręczeń. */
   operator: DeliveryEvent[];
-  /** Zdarzenia dla okien klienta. */
+  /** To zdarzenia dla okien klienta. */
   client: OperatorEvent[];
   result(id: string | null): Promise<Extract<DeliveryEvent, { type: "result" }>>;
   until<T>(read: () => T | undefined): Promise<T>;
@@ -46,7 +46,7 @@ function reply(content: ContentBlock[], model = "test-model"): Message {
   return { id: "msg", type: "message", role: "assistant", model, model_upstream: model, content, stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: null, cache_read_input_tokens: null } };
 }
 
-/** Zaślepka klienta modelu: odpowiedzi ze skryptu, żądania zapisane w `seen`. */
+/** To zaślepka klienta modelu: odpowiedzi ze skryptu, żądania zapisane w `seen`. */
 function modelStub(replies: Array<(params: MessageCreateParams) => Message>, seen: MessageCreateParams[]): ModelPort {
   let index = 0;
   return {
@@ -131,7 +131,7 @@ function simulate(extra: { model?: ModelPort; env?: Record<string, string>; opti
   };
 }
 
-/** Sygnały jednej tury w kształcie emitowanym przez pętlę agenta. */
+/** To sygnały jednej tury w kształcie emitowanym przez pętlę agenta. */
 function turnSignals(turn: number, at = turn * 10) {
   const base = { turn, at };
   return {

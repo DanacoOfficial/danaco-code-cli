@@ -13,14 +13,14 @@ import type { Delivered } from "../tools/bridge/contract.ts";
 import type { ToolDeliveryRow } from "./protocol.ts";
 
 /**
- * Opcje budowy wiersza doręczenia narzędzia. Pole `uuid` zawiera identyfikator wiersza protokołu,
+ * To opcje budowy wiersza doręczenia narzędzia. Pole `uuid` zawiera identyfikator wiersza protokołu,
  * pole `sessionId` identyfikator sesji, do której wiersz należy, a pole `inContext` określa, czy
  * zdarzenie należy do bieżącego kontekstu rozmowy.
  */
 interface DeliveryRowOptions {
   uuid: string;
   sessionId: string;
-  /** Wartość `false` dla zdarzeń zadań Operatora oraz okien asystentów spoza bieżącego kontekstu. */
+  /** To wartość `false` dla zdarzeń zadań Operatora oraz okien asystentów spoza bieżącego kontekstu. */
   inContext?: boolean;
 }
 
@@ -32,8 +32,7 @@ interface DeliveryRowOptions {
  * wyniku, a dla zdarzenia typu `status` o stan.
  *
  * @param delivered Zdarzenie doręczenia narzędzia wraz z modelem widoku i jego rodzajem.
- * @param options Opcje budowy wiersza: identyfikator wiersza, identyfikator sesji oraz przynależność
- *   do bieżącego kontekstu.
+ * @param options Opcje budowy wiersza: identyfikator wiersza, identyfikator sesji oraz przynależność do bieżącego kontekstu.
  * @returns Wiersz protokołu `tool_delivery` gotowy do przekazania klientowi.
  */
 function toolDeliveryRow(delivered: Delivered, options: DeliveryRowOptions): ToolDeliveryRow {

@@ -36,24 +36,24 @@ const CHECKSUM_FIELD = { start: 148, length: 8 };
 const TYPE_OFFSET = 156;
 const MAGIC_OFFSET = 257;
 const PREFIX_FIELD = { start: 345, length: 155 };
-/** Największy rozmiar zapisywany ósemkowo w polu rozmiaru; większy idzie zapisem binarnym GNU. */
+/** To największy rozmiar zapisywany ósemkowo w polu rozmiaru; większy idzie zapisem binarnym GNU. */
 const OCTAL_SIZE_MAX = 8 ** 11 - 1;
 const FILE_TYPES = new Set(["0", "\0", "7"]);
-/** Typy wpisów odrzucane razem z całym archiwum: dowiązanie twarde i symboliczne, urządzenia, potok. */
+/** To typy wpisów odrzucane razem z całym archiwum: dowiązanie twarde i symboliczne, urządzenia, potok. */
 const REFUSED_TYPES = new Set(["1", "2", "3", "4", "6"]);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** Błąd operacji archiwum: nieprawidłowa ścieżka, przekroczony limit, uszkodzone dane albo niedozwolony rodzaj wpisu. */
+/** To błąd operacji archiwum: nieprawidłowa ścieżka, przekroczony limit, uszkodzone dane albo niedozwolony rodzaj wpisu. */
 class ArchiveError extends Error {}
 
-/** Limity operacji archiwum: łączny rozmiar w bajtach oraz liczba plików. */
+/** To limity operacji archiwum: łączny rozmiar w bajtach oraz liczba plików. */
 interface ArchiveLimits {
   maxBytes: number;
   maxFiles: number;
 }
 
-/** Archiwum zapisane w pliku: liczba i suma rozmiarów plików, rozmiar archiwum i pominięte dowiązania. */
+/** To archiwum zapisane w pliku: liczba i suma rozmiarów plików, rozmiar archiwum i pominięte dowiązania. */
 interface PackResult {
   path: string;
   files: number;
@@ -62,13 +62,13 @@ interface PackResult {
   skipped: string[];
 }
 
-/** Wynik rozpakowania: liczba plików oraz suma ich rozmiarów. */
+/** To wynik rozpakowania: liczba plików oraz suma ich rozmiarów. */
 interface UnpackResult {
   files: number;
   size: number;
 }
 
-/** Wynik kopiowania katalogu: liczba i suma rozmiarów plików oraz wykaz pozycji pominiętych. */
+/** To wynik kopiowania katalogu: liczba i suma rozmiarów plików oraz wykaz pozycji pominiętych. */
 interface CopyResult extends UnpackResult {
   skipped: string[];
 }
@@ -129,7 +129,7 @@ function collected(source: string, limits: ArchiveLimits): Collected {
   return collect(source, "", limits, { entries: [], files: 0, size: 0, skipped: [] });
 }
 
-/** Wykaz zwykłych plików katalogu (ścieżki względne w porządku nazw) po kontroli limitów i nazw. */
+/** To wykaz zwykłych plików katalogu (ścieżki względne w porządku nazw) po kontroli limitów i nazw. */
 function listTree(source: string, limits: ArchiveLimits): CopyResult & { names: string[] } {
   const found = collected(source, limits);
   const names = found.entries.map((entry) => relativeParts(entry.relative).join("/"));
@@ -193,7 +193,7 @@ function padding(size: number): Uint8Array {
   return new Uint8Array((BLOCK - (size % BLOCK)) % BLOCK);
 }
 
-/** Strumień tar wpisów: nagłówek (z rekordem PAX dla długiej nazwy) i treść czytana porcjami z deskryptora. */
+/** To strumień tar wpisów: nagłówek (z rekordem PAX dla długiej nazwy) i treść czytana porcjami z deskryptora. */
 async function* tarChunks(entries: readonly Listed[]): AsyncGenerator<Uint8Array> {
   for (const entry of entries) {
     const name = encoder.encode(entry.relative);
@@ -313,7 +313,7 @@ async function* plainChunks(source: () => AsyncIterable<Uint8Array>): AsyncGener
   for await (const chunk of gunzip) yield chunk as Uint8Array;
 }
 
-/** Stan przeglądu strumienia tar: nagłówek, dane wpisu, metadane i wyrównanie do bloku. */
+/** To stan przeglądu strumienia tar: nagłówek, dane wpisu, metadane i wyrównanie do bloku. */
 class TarWalker {
   #header = new Uint8Array(BLOCK);
   #filled = 0;
@@ -431,7 +431,7 @@ async function walkTar(source: () => AsyncIterable<Uint8Array>, visitor: TarVisi
   if (!seen || !walker.idle) throw new ArchiveError("archiwum nieczytelne: urwane dane archiwum");
 }
 
-/** Przegląd przed zapisem czegokolwiek: nazwy, typy, liczba plików i suma rozmiarów z nagłówków w limitach. */
+/** To przegląd przed zapisem czegokolwiek: nazwy, typy, liczba plików i suma rozmiarów z nagłówków w limitach. */
 async function checkArchive(source: () => AsyncIterable<Uint8Array>, limits: ArchiveLimits): Promise<UnpackResult> {
   const result: UnpackResult = { files: 0, size: 0 };
   await walkTar(source, {
@@ -469,7 +469,7 @@ function writeAll(descriptor: number, data: Uint8Array): void {
 }
 
 /**
- * Zapis jednego pliku porcjami. Zastąpienie idzie przez plik tymczasowy i zmianę nazwy, więc dowiązanie twarde
+ * To zapis jednego pliku porcjami. Zastąpienie idzie przez plik tymczasowy i zmianę nazwy, więc dowiązanie twarde
  * w katalogu docelowym nie przenosi zapisu dalej; bez zastąpienia istniejąca ścieżka jest błędem.
  */
 class EntryWriter {
@@ -559,7 +559,7 @@ function unpackArchive(data: Uint8Array, target: string, limits: ArchiveLimits, 
   );
 }
 
-/** Nazwy plików archiwum w porządku archiwum po kontroli limitów. */
+/** To nazwy plików archiwum w porządku archiwum po kontroli limitów. */
 async function archiveNames(file: string, limits: ArchiveLimits): Promise<string[]> {
   await checkArchive(fileChunks(file), limits);
   const names: string[] = [];

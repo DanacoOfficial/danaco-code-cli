@@ -13,12 +13,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { ToolError } from "../../core/index.ts";
 import type { ToolContext } from "../../core/index.ts";
 
-/** Nazwa usługi sterowania rozmową wyszukiwanej w kontekście narzędzia. */
+/** To nazwa usługi sterowania rozmową wyszukiwanej w kontekście narzędzia. */
 const CONVERSATION_SERVICE = "conversation";
 const AREA = "session";
 const LEDGER_FILE = AREA + "/rewind/ledger.json";
 
-/** Tura rozmowy: numer kolejny wiadomości Operatora w bieżącej rozmowie, od 1. */
+/** To tura rozmowy: numer kolejny wiadomości Operatora w bieżącej rozmowie, od 1. */
 interface ConversationTurn {
   number: number;
   message: string;
@@ -39,10 +39,10 @@ interface ConversationControl {
   restore?(branch: string): Promise<{ restored: boolean; branch: string | null }>;
 }
 
-/** Powód próby: ponowienie, zmiana albo przyjęcie. */
+/** To powód próby: ponowienie, zmiana albo przyjęcie. */
 type AttemptReason = "retry" | "change" | "adopt";
 
-/** Próba cofnięcia tury rozmowy: identyfikator, tura, numer próby, powód i pozostałe dane. */
+/** To próba cofnięcia tury rozmowy: identyfikator, tura, numer próby, powód i pozostałe dane. */
 interface Attempt {
   id: string;
   turn: number;
@@ -64,7 +64,7 @@ interface RetiredPoint {
   point: string;
 }
 
-/** Księga prób cofnięcia: lista prób oraz odwzorowanie prób przyjętych. */
+/** To księga prób cofnięcia: lista prób oraz odwzorowanie prób przyjętych. */
 interface Ledger {
   attempts: Attempt[];
   adopted: Record<string, string>;

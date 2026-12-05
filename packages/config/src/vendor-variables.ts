@@ -167,7 +167,7 @@ function isVendorVariable(name: string): boolean {
   return VENDOR_VARIABLES.has(name);
 }
 
-/** Przedrostek nazw zmiennych produktu. */
+/** To przedrostek nazw zmiennych produktu. */
 const PRODUCT_PREFIX = "DANACO_CODE_CLI_";
 
 /** Przedrostek nazw w postaci historycznej, z którą kod składa nazwy rodzin zmiennych. */

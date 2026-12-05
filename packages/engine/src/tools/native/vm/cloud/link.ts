@@ -36,21 +36,21 @@ import type { Target } from "./endpoint.ts";
 import type { CloudSettings } from "./settings.ts";
 
 /**
- * Opcje żądania łącza chmurowego. Pola wskazują tryb tylko do odczytu, opcjonalny plik przekazywany jako dane
+ * To opcje żądania łącza chmurowego. Pola wskazują tryb tylko do odczytu, opcjonalny plik przekazywany jako dane
  * żądania oraz opcjonalny limit rozmiaru danych odpowiedzi.
  */
 interface SendOptions {
   readOnly: boolean;
-  /** Plik przekazywany jako dane żądania w postaci archiwum. */
+  /** To plik przekazywany jako dane żądania w postaci archiwum. */
   upload?: string;
   dataMax?: number;
 }
 
-/** Nazwa katalogu plików przesyłu puli chmurowej w obszarze sesji produktu. */
+/** To nazwa katalogu plików przesyłu puli chmurowej w obszarze sesji produktu. */
 const TRANSFER_DIRECTORY = "cloud-transfer";
 
 /**
- * Zbieracz wyjścia polecenia. Utrzymuje końcowy fragment wyjścia w granicy znaków oraz przekazuje pełne wiersze na
+ * To zbieracz wyjścia polecenia. Utrzymuje końcowy fragment wyjścia w granicy znaków oraz przekazuje pełne wiersze na
  * bieżąco do funkcji odbiorczej.
  */
 class OutputCollector {

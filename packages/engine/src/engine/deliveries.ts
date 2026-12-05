@@ -11,13 +11,13 @@
 
 import type { DeliveryEvent } from "../tools/native/core/index.ts";
 
-/** Pojedyncze zdarzenie doręczenia wraz z jego tekstem przeznaczonym do rozmowy. */
+/** To pojedyncze zdarzenie doręczenia wraz z jego tekstem przeznaczonym do rozmowy. */
 interface DeliveryItem {
   event: DeliveryEvent;
   text: string;
 }
 
-/** Limity wsadu i kolejki doręczeń oraz opóźnienie wybudzenia odbiorcy. */
+/** To limity wsadu i kolejki doręczeń oraz opóźnienie wybudzenia odbiorcy. */
 interface DeliveryLimits {
   batchEvents: number;
   batchChars: number;
@@ -34,19 +34,19 @@ interface DeliveryBatch {
   remaining: number;
 }
 
-/** Zależność czasomierza skrzynki: ustawianie oraz czyszczenie opóźnionego wywołania. */
+/** To zależność czasomierza skrzynki: ustawianie oraz czyszczenie opóźnionego wywołania. */
 interface DeliveryTimers {
   set(run: () => void, delayMs: number): unknown;
   clear(handle: unknown): void;
 }
 
-/** Znacznik otwarcia bloku powiadomienia o zadaniach w rozmowie. */
+/** To znacznik otwarcia bloku powiadomienia o zadaniach w rozmowie. */
 const NOTIFICATION_OPEN = "<task-notification>";
-/** Znacznik zamknięcia bloku powiadomienia o zadaniach w rozmowie. */
+/** To znacznik zamknięcia bloku powiadomienia o zadaniach w rozmowie. */
 const NOTIFICATION_CLOSE = "</task-notification>";
-/** Domyślne limity wsadu i kolejki doręczeń oraz opóźnienia wybudzenia. */
+/** To domyślne limity wsadu i kolejki doręczeń oraz opóźnienia wybudzenia. */
 const DEFAULT_LIMITS: DeliveryLimits = { batchEvents: 40, batchChars: 60_000, queueEvents: 400, wakeDelayMs: 200 };
-/** Czasomierz oparty na systemowych funkcjach setTimeout i clearTimeout. */
+/** To czasomierz oparty na systemowych funkcjach setTimeout i clearTimeout. */
 const SYSTEM_TIMERS: DeliveryTimers = { set: (run, delayMs) => setTimeout(run, delayMs), clear: (handle) => clearTimeout(handle as never) };
 /** Kolejność usuwania przy przepełnieniu kolejki; wiadomość Operatora nie jest usuwana. */
 const DROP_ORDER: ReadonlyArray<ReadonlyArray<DeliveryEvent["type"]>> = [["status"], ["timer"], ["definition", "notice", "result"]];
@@ -76,7 +76,7 @@ function wraps(lines: string[]): string {
 }
 
 /**
- * Skrzynka zdarzeń doręczenia narzędzi w tle. Przyjmuje zdarzenia, utrzymuje ich kolejność, usuwa
+ * To skrzynka zdarzeń doręczenia narzędzi w tle. Przyjmuje zdarzenia, utrzymuje ich kolejność, usuwa
  * nadmiar przy przepełnieniu kolejki, składa wsad w jedną wiadomość w granicach limitów oraz wybudza
  * odbiorców po ustalonym opóźnieniu.
  */
@@ -95,7 +95,7 @@ class DeliveryInbox {
     this.#timers = timers;
   }
 
-  /** Liczba zdarzeń oczekujących w kolejce skrzynki. */
+  /** To liczba zdarzeń oczekujących w kolejce skrzynki. */
   get size(): number {
     return this.#queue.length;
   }

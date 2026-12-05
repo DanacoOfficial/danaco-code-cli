@@ -21,7 +21,7 @@ import { componentFileName } from "./manifest.ts";
 import type { RequiredComponent } from "./manifest.ts";
 
 /**
- * Grupa zmiennych źródła zaopatrzenia: adres bazowy oraz wskazanie manifestu przez adres, plik
+ * To grupa zmiennych źródła zaopatrzenia: adres bazowy oraz wskazanie manifestu przez adres, plik
  * albo treść.
  */
 const PROVISIONING = defineGroup("PROVISIONING", {
@@ -41,7 +41,7 @@ const PROVISIONING = defineGroup("PROVISIONING", {
 });
 
 /**
- * Rozwiązana konfiguracja sektora provisioningu. Pola opcjonalne pozostają nieokreślone, gdy
+ * To rozwiązana konfiguracja sektora provisioningu. Pola opcjonalne pozostają nieokreślone, gdy
  * operator nie dostarczył wartości, a pola liczbowe są ograniczone do zakresów bezpiecznych.
  */
 interface ProvisioningConfig {
@@ -100,8 +100,7 @@ function resolveProvisioningConfig(env: EnvSource = processEnvironment()): Provi
  *
  * @param url Adres artefaktu lub manifestu podlegający kontroli.
  * @param allowInsecure Flaga dopuszczenia transportu bez szyfrowania.
- * @throws {@link InsecureSourceError} Gdy schemat adresu nie jest HTTPS, a transport nieszyfrowany
- *   nie został dopuszczony.
+ * @throws {@link InsecureSourceError} Gdy schemat adresu nie jest HTTPS, a transport nieszyfrowany nie został dopuszczony.
  * @throws {@link ProvisioningError} Gdy adres jest składniowo nieprawidłowy.
  */
 function assertSecureUrl(url: string, allowInsecure: boolean): void {

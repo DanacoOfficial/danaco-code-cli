@@ -19,7 +19,7 @@ import { boardFile } from "./render.ts";
 import { TaskStore } from "./store.ts";
 import type { StoreHost } from "./store.ts";
 
-/** Interfejsy usług `verify` i `agents` w zakresie potrzebnym programowi `tasks`. */
+/** To interfejsy usług `verify` i `agents` w zakresie potrzebnym programowi `tasks`. */
 interface EvidenceItem {
   id: string;
   /** Nazwa dowodu, do której odwołuje się `done_when {evidence}`. */
@@ -30,24 +30,24 @@ interface EvidenceItem {
   command?: string;
 }
 
-/** Usługa programu weryfikacji udostępniająca dowody powiązane z zadaniem. */
+/** To usługa programu weryfikacji udostępniająca dowody powiązane z zadaniem. */
 interface VerifyService {
   evidence(taskId: string): EvidenceItem[] | Promise<EvidenceItem[]>;
 }
 
-/** Opis agenta przypisanego do zadania: identyfikator, stan i opcjonalna uwaga. */
+/** To opis agenta przypisanego do zadania: identyfikator, stan i opcjonalna uwaga. */
 interface AgentInfo {
   id: string;
   state: string;
   note?: string;
 }
 
-/** Usługa programu agentów udostępniająca opis agenta o wskazanym przypisaniu. */
+/** To usługa programu agentów udostępniająca opis agenta o wskazanym przypisaniu. */
 interface AgentsService {
   describe(assignee: string): AgentInfo | null | Promise<AgentInfo | null>;
 }
 
-/** Nazwa pliku tablicy zadań w postaci tekstowej. */
+/** To nazwa pliku tablicy zadań w postaci tekstowej. */
 const BOARD_FILE = "tasks.md";
 
 /** Usługa innego programu albo `null`, gdy integrator jej nie podłączył. */
@@ -80,7 +80,7 @@ function boardText(host: StoreHost, store: TaskStore, state: StoreState, now: nu
   return store.settings.boardSync ? boardFile(state, host.session.id, now, store.settings.progressBar) : null;
 }
 
-/** Bezwzględna ścieżka pliku tablicy Operatora w katalogu sesji magazynu. */
+/** To bezwzględna ścieżka pliku tablicy Operatora w katalogu sesji magazynu. */
 function boardPath(store: TaskStore): string {
   return join(store.directory, BOARD_FILE);
 }
@@ -91,7 +91,7 @@ function withEvent(result: ToolResult, store: TaskStore, action: string, ids: re
   return { ...result, data: { ...(result.data as Record<string, unknown> | undefined), event } };
 }
 
-/** Limity operacji zmiany: najwyższa liczba zadań i długość historii z ustawień magazynu. */
+/** To limity operacji zmiany: najwyższa liczba zadań i długość historii z ustawień magazynu. */
 function limitsOf(store: TaskStore): MutationLimits {
   return { max: store.settings.max, historyKeep: store.settings.historyKeep };
 }

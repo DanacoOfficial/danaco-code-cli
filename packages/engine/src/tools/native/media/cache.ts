@@ -19,7 +19,7 @@ import type { InputFile } from "./common.ts";
 const CACHE_VERSION = 1;
 
 /**
- * Wpis pamięci podręcznej wyniku narzędzia. Pole `text` zawiera tekst wyniku, pole `data` jego
+ * To wpis pamięci podręcznej wyniku narzędzia. Pole `text` zawiera tekst wyniku, pole `data` jego
  * dane strukturalne, pole `artifacts` ścieżki plików wytworzonych wraz z wynikiem, a pole
  * `complete` znacznik kompletności wyniku.
  */
@@ -50,8 +50,7 @@ async function cacheKey(file: InputFile, command: string, parameters: Record<str
  *
  * @param context Kontekst narzędzia udostępniający obszar roboczy sesji.
  * @param key Klucz wpisu pamięci podręcznej.
- * @returns Zapisany wpis, gdy istnieje i wszystkie wymienione w nim pliki są nadal obecne;
- *   wartość `null` w przeciwnym razie.
+ * @returns Zapisany wpis, gdy istnieje i wszystkie wymienione w nim pliki są nadal obecne; wartość `null` w przeciwnym razie.
  */
 function readCache(context: ToolContext, key: string): CachedResult | null {
   const stored = readAreaText(context, "cache/" + key + ".json");

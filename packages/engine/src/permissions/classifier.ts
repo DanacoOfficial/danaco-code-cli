@@ -25,7 +25,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Werdykt klasyfikatora bezpieczeństwa. Pole `approvable` wskazuje, czy żądanie jest zatwierdzalne,
+ * To werdykt klasyfikatora bezpieczeństwa. Pole `approvable` wskazuje, czy żądanie jest zatwierdzalne,
  * pole `incomplete` oznacza werdykt niedokończony, pole `reason` niesie uzasadnienie, a pole
  * `suggestions` opcjonalne podpowiedzi.
  */
@@ -37,7 +37,7 @@ interface SafetyVerdict {
 }
 
 /**
- * Klasyfikator bezpieczeństwa. Pole `enabled` wskazuje włączenie klasyfikatora, a metoda `classify`
+ * To klasyfikator bezpieczeństwa. Pole `enabled` wskazuje włączenie klasyfikatora, a metoda `classify`
  * ocenia pojedyncze żądanie i zwraca werdykt.
  */
 interface SafetyClassifier {
@@ -46,7 +46,7 @@ interface SafetyClassifier {
 }
 
 /**
- * Ustawienia klasyfikatora bezpieczeństwa. Pusty `model` oznacza model wskazany przez dostawcę
+ * To ustawienia klasyfikatora bezpieczeństwa. Pusty `model` oznacza model wskazany przez dostawcę
  * portu. Pozostałe pola określają włączenie, zakres oceny, limit czasu, limit tokenów, rozmiar
  * kontekstu oraz opcjonalną ścieżkę pliku instrukcji.
  */
@@ -63,7 +63,7 @@ interface ClassifierSettings {
 
 type ModelOutcome = Result<string, ClassifierPortError>;
 
-/** Największe opóźnienie przyjmowane przez zegar środowiska uruchomieniowego. */
+/** To największe opóźnienie przyjmowane przez zegar środowiska uruchomieniowego. */
 const MAX_TIMER_MS = 2147483647;
 
 const PORT_FAILURES: Readonly<Record<ClassifierPortErrorCode, string>> = {

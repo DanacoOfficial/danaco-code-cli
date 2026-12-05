@@ -21,7 +21,7 @@ function requireOperator(context: ToolContext): void {
   throw new ToolError("operator_required", "Polecenie " + command + " wymaga roli Operatora.", "Asystenci boczni obsługują wyłącznie Operatora; agent nie steruje nimi, nie zmienia ich trybu i nie czyta ich stanu.");
 }
 
-/** Rola Operatora albo upoważnienie wywołania zgłoszonego przez model asystenta. */
+/** To rola Operatora albo upoważnienie wywołania zgłoszonego przez model asystenta. */
 type SubmitRole = { role: "operator" } | { role: "assistant"; actor: string };
 
 type Submit = (tool: string, input: unknown, options?: SubmitRole) => Receipt;

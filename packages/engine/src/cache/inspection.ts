@@ -28,11 +28,11 @@ import { normalizeUsage } from "@danaco-code-cli/sdk/usage.ts";
 import { cachePanelView } from "./view-model.ts";
 import type { CachePanelView } from "./view-model.ts";
 
-/** Rozpatrywane tryby polityki buforowania w symulacji. */
+/** To rozpatrywane tryby polityki buforowania w symulacji. */
 const POLICIES: readonly PolicyMode[] = ["economical", "balanced", "aggressive"];
 
 /**
- * Wynik inspekcji. Pole `status` zawiera odtworzony stan buforowania, a metoda `panel` składa na
+ * To wynik inspekcji. Pole `status` zawiera odtworzony stan buforowania, a metoda `panel` składa na
  * żądanie model widoku panelu.
  */
 interface CacheInspection {
@@ -41,7 +41,7 @@ interface CacheInspection {
 }
 
 /**
- * Inspektor buforowania. Metoda `observe` utrwala wysyłane żądanie, a metoda `inspect` odtwarza stan
+ * To inspektor buforowania. Metoda `observe` utrwala wysyłane żądanie, a metoda `inspect` odtwarza stan
  * ze zdarzeń dziennika.
  */
 interface CacheInspector {
@@ -51,7 +51,7 @@ interface CacheInspector {
 }
 
 /**
- * Parametry utworzenia inspektora. Pola obejmują konfigurację sektora, nazwę planisty, funkcję
+ * To parametry utworzenia inspektora. Pola obejmują konfigurację sektora, nazwę planisty, funkcję
  * zwracającą ścieżkę pliku migawki oraz opcjonalną funkcję czasu.
  */
 interface InspectorOptions {

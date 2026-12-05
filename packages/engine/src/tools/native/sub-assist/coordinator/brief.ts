@@ -14,7 +14,7 @@ import type { BriefInput } from "../guard/assess.ts";
 import type { MainEvent } from "../guard/events.ts";
 import { conflictLine, conflictsOf } from "./conflicts.ts";
 
-/** Najwyższa liczba ścieżek w wykazie zmian jednej partii. */
+/** To najwyższa liczba ścieżek w wykazie zmian jednej partii. */
 const PATHS_LISTED = 40;
 const TASK = "<polecenie>Oceń proces w tej partii zdarzeń. Odpowiedz wyłącznie blokiem <werdykt>; uwaga dla Operatora najwyżej jedno zdanie.</polecenie>";
 
@@ -23,12 +23,12 @@ function cut(text: string, limit: number): string {
   return flat.length <= limit ? flat : flat.slice(0, limit) + "…";
 }
 
-/** Wiadomości Operatora z partii: jedyne źródło nowych pozycji rejestru (pole `source_seq`). */
+/** To wiadomości Operatora z partii: jedyne źródło nowych pozycji rejestru (pole `source_seq`). */
 function operatorLines(events: readonly MainEvent[], limit: number): string[] {
   return events.filter((event) => event.kind === "operator_message" && (event.text ?? "") !== "").map((event) => "#" + event.seq + ": " + cut(event.text ?? "", limit));
 }
 
-/** Ścieżki wywołań zmieniających w partii, bez powtórzeń. */
+/** To ścieżki wywołań zmieniających w partii, bez powtórzeń. */
 function changedPaths(events: readonly MainEvent[]): string[] {
   const paths = new Set<string>();
   for (const event of events) {
@@ -43,7 +43,7 @@ function pathsLine(paths: readonly string[]): string {
   return paths.slice(0, PATHS_LISTED).join("\n") + (more > 0 ? "\n… oraz " + more + " dalszych" : "");
 }
 
-/** Zlecenie oceny koordynatora: zlecenie wspólne oraz źródła ustaleń, zmieniane ścieżki i sprzeczności rejestru. */
+/** To zlecenie oceny koordynatora: zlecenie wspólne oraz źródła ustaleń, zmieniane ścieżki i sprzeczności rejestru. */
 function coordinatorBrief(input: BriefInput): string {
   const events = input.assignment?.batch.events ?? [];
   const parts = [defaultBrief(input)];

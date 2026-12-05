@@ -33,7 +33,7 @@ interface CategoryInput extends Record<string, unknown> {
 }
 
 /**
- * Wpis tabeli nazw kategorii. Pole `member` niesie człon nazwy narzędzia dopisywany po przedrostku
+ * To wpis tabeli nazw kategorii. Pole `member` niesie człon nazwy narzędzia dopisywany po przedrostku
  * „Programs”, pole `summary` jednozdaniowy opis kategorii, a opcjonalne pole `title` nazwę
  * kategorii w tytule narzędzia.
  */
@@ -56,8 +56,7 @@ async function listingOptions(context: ToolContext) {
  *
  * @param input Parametry wywołania zawierające opcjonalną kategorię i podkategorię.
  * @param context Kontekst narzędzia udostępniający środowisko oraz obszar sesji.
- * @returns Wynik narzędzia z tekstem wykazu, poprzedzonym ewentualnym ostrzeżeniem
- *   synchronizacji.
+ * @returns Wynik narzędzia z tekstem wykazu, poprzedzonym ewentualnym ostrzeżeniem synchronizacji.
  * @throws Błąd narzędzia, gdy podano podkategorię bez kategorii nadrzędnej.
  */
 async function programsCatalog(input: CatalogInput, context: ToolContext): Promise<ToolResult> {
@@ -69,7 +68,7 @@ async function programsCatalog(input: CatalogInput, context: ToolContext): Promi
 }
 
 /**
- * Definicja narzędzia przeglądu katalogu programów. Narzędzie jest tylko do odczytu i zwraca
+ * To definicja narzędzia przeglądu katalogu programów. Narzędzie jest tylko do odczytu i zwraca
  * wykaz kategorii, ich podkategorii albo programów zależnie od podanych parametrów.
  */
 const catalogTool = defineTool<CatalogInput>({

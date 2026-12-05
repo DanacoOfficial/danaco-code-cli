@@ -11,11 +11,11 @@
 
 import type { CacheControl, ContentBlockParam } from "@danaco-code-cli/sdk/types.ts";
 
-/** Rodzaj wpisu transkryptu: wiadomość użytkownika, asystenta albo wpis konfiguracji systemowej. */
+/** To rodzaj wpisu transkryptu: wiadomość użytkownika, asystenta albo wpis konfiguracji systemowej. */
 type EntryType = "user" | "assistant" | "api_system";
 
 /**
- * Wpis transkryptu. Pola obejmują rodzaj wpisu, opcjonalny identyfikator, znacznik ulotności,
+ * To wpis transkryptu. Pola obejmują rodzaj wpisu, opcjonalny identyfikator, znacznik ulotności,
  * opcjonalny ulotny suffiks, treść wiadomości oraz opcjonalne listy dodanych i usuniętych narzędzi.
  */
 interface TranscriptEntry {
@@ -29,7 +29,7 @@ interface TranscriptEntry {
 }
 
 /**
- * Dane wejściowe rozmieszczania znaczników. Pola obejmują wpisy transkryptu, znacznik aktywności
+ * To dane wejściowe rozmieszczania znaczników. Pola obejmują wpisy transkryptu, znacznik aktywności
  * buforowania, pominięcie zapisu bufora, możliwość oznaczenia ogona konfiguracji systemowej,
  * przypięcie punktu rozwidlenia, regułę oznaczania białych znaków, znacznik żądania oraz dane
  * dotyczące punktu rozwidlenia i rozejścia się historii.
@@ -49,7 +49,7 @@ interface PlacementInput {
 }
 
 /**
- * Rozmieszczenie znaczników. Pole `markerIndices` zawiera indeksy oznaczonych wpisów, `lastMarkerIndex`
+ * To rozmieszczenie znaczników. Pole `markerIndices` zawiera indeksy oznaczonych wpisów, `lastMarkerIndex`
  * indeks ostatniego znacznika, `forkPointPinned` znacznik przypięcia punktu rozwidlenia, a
  * `parentPromptEndMarked` znacznik oznaczenia końca promptu nadrzędnego.
  */
@@ -60,7 +60,7 @@ interface Placement {
   parentPromptEndMarked: boolean;
 }
 
-/** Token zastępczy treści dla wiadomości pozbawionej niepustego bloku tekstu. */
+/** To token zastępczy treści dla wiadomości pozbawionej niepustego bloku tekstu. */
 const EMPTY_TEXT_PLACEHOLDER = "(no content)";
 
 /**
@@ -68,8 +68,7 @@ const EMPTY_TEXT_PLACEHOLDER = "(no content)";
  * myślenia ani pusty tekst.
  *
  * @param block Blok treści.
- * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie
- *   podlega oznaczeniu.
+ * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie podlega oznaczeniu.
  * @returns Wartość prawda, gdy blok może nieść znacznik.
  */
 function isStampableBlock(block: ContentBlockParam, whitespaceUnstampable: boolean): boolean {
@@ -84,8 +83,7 @@ function isStampableBlock(block: ContentBlockParam, whitespaceUnstampable: boole
  * Rozpoznaje, czy wpis transkryptu może nieść znacznik bufora na swoim ostatnim bloku treści.
  *
  * @param entry Wpis transkryptu.
- * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie
- *   podlega oznaczeniu.
+ * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie podlega oznaczeniu.
  * @returns Wartość prawda, gdy wpis może nieść znacznik.
  */
 function isStampableEntry(entry: TranscriptEntry, whitespaceUnstampable: boolean): boolean {
@@ -103,8 +101,7 @@ function isStampableEntry(entry: TranscriptEntry, whitespaceUnstampable: boolean
  * rozwidlenia, a przypięcie punktu rozwidlenia jest uwzględniane zgodnie z konfiguracją.
  *
  * @param input Dane wejściowe rozmieszczania znaczników.
- * @returns Rozmieszczenie znaczników z indeksami oznaczonych wpisów oraz dodatkowymi znacznikami
- *   stanu.
+ * @returns Rozmieszczenie znaczników z indeksami oznaczonych wpisów oraz dodatkowymi znacznikami stanu.
  */
 function selectMarkerIndices(input: PlacementInput): Placement {
   const entries = input.entries;
@@ -219,8 +216,7 @@ function applyUserMarker(content: string | ContentBlockParam[], control: CacheCo
  *
  * @param content Treść wiadomości w postaci tekstu albo listy bloków.
  * @param control Opis kontroli bufora albo wartość niezdefiniowana.
- * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie
- *   podlega oznaczeniu.
+ * @param whitespaceUnstampable Wartość prawda, gdy blok złożony wyłącznie z białych znaków nie podlega oznaczeniu.
  * @returns Lista bloków treści z nałożonym znacznikiem albo lista niezmieniona.
  */
 function applyAssistantMarker(content: string | ContentBlockParam[], control: CacheControl | undefined, whitespaceUnstampable: boolean): ContentBlockParam[] {

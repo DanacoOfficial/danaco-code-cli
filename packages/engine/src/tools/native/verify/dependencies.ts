@@ -32,7 +32,7 @@ import type { VulnerabilityLevel } from "./common.ts";
 
 const AUDIT_TIMEOUT_MS = 300_000;
 
-/** Podatność wykryta w zależności: pakiet, identyfikator ogłoszenia, waga i tytuł. */
+/** To podatność wykryta w zależności: pakiet, identyfikator ogłoszenia, waga i tytuł. */
 interface Vulnerability {
   package: string;
   id: string;
@@ -40,13 +40,13 @@ interface Vulnerability {
   title: string;
 }
 
-/** Polecenie audytu zależności: nazwa programu oraz lista jego argumentów. */
+/** To polecenie audytu zależności: nazwa programu oraz lista jego argumentów. */
 interface AuditCommand {
   tool: string;
   argv: string[];
 }
 
-/** Wynik audytu zależności: program, stan wykonania (poprawny, niedostępny albo nieudany), wykryte podatności i uwaga. */
+/** To wynik audytu zależności: program, stan wykonania (poprawny, niedostępny albo nieudany), wykryte podatności i uwaga. */
 interface AuditOutcome {
   tool: string;
   status: "ok" | "unavailable" | "failed";
@@ -76,7 +76,7 @@ function asList(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** Wykaz programów audytu zależności odpowiadających plikom blokad w katalogu projektu. */
+/** To wykaz programów audytu zależności odpowiadających plikom blokad w katalogu projektu. */
 function detectAudits(dir: string): AuditCommand[] {
   const has = (name: string): boolean => existsSync(join(dir, name));
   const found: AuditCommand[] = [];
@@ -90,7 +90,7 @@ function detectAudits(dir: string): AuditCommand[] {
   return found;
 }
 
-/** Format `bun audit --json`: wykaz ostrzeżeń przypisany do pakietu. */
+/** To format `bun audit --json`: wykaz ostrzeżeń przypisany do pakietu. */
 function parseBunAudit(text: string): Vulnerability[] {
   const found: Vulnerability[] = [];
   for (const [name, advisories] of Object.entries(asRecord(JSON.parse(text)))) {

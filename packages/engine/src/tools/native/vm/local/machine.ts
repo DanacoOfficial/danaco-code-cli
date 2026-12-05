@@ -44,7 +44,7 @@ const SLOT_HOLDER = "sesja";
 const TEMPLATE_LOCK = "template.lock";
 
 /**
- * Opis wzorca zapisany po jego budowie. Pole `zbudowany` niesie znacznik budowy, `system` nazwę systemu bazowego,
+ * To opis wzorca zapisany po jego budowie. Pole `zbudowany` niesie znacznik budowy, `system` nazwę systemu bazowego,
  * `zrodlo` źródło obrazu, a `klucz` identyfikator klucza SSH hosta wpisanego do wzorca.
  */
 interface TemplateMeta {
@@ -55,7 +55,7 @@ interface TemplateMeta {
 }
 
 /**
- * Opis jednorazowego kontenera bez dostępu do sieci. Bez uprawnień administratora procesy działają na koncie, pod
+ * To opis jednorazowego kontenera bez dostępu do sieci. Bez uprawnień administratora procesy działają na koncie, pod
  * którym pliki tworzone w katalogach hosta należą do konta bieżącego. Pola wskazują obraz, punkt wejścia, argumenty,
  * montowania, opis operacji, znacznik uprawnień administratora, limit czasu oraz sygnał przerwania.
  */
@@ -71,7 +71,7 @@ interface HelperRun {
 }
 
 /**
- * Stan sesji maszyny zapisany w jej katalogu. Pola niosą nazwę, identyfikator zadania, numer gniazda, porty hosta,
+ * To stan sesji maszyny zapisany w jej katalogu. Pola niosą nazwę, identyfikator zadania, numer gniazda, porty hosta,
  * znaczniki czasu i gotowości; pole `lost` zawiera przyczynę zwolnienia gniazda sesji, której kontener przestał działać.
  */
 interface SessionFile {
@@ -85,21 +85,21 @@ interface SessionFile {
   lost?: string;
 }
 
-/** Umiejscowienie sesji maszyny: tożsamość, nazwa kontenera oraz katalog sesji. */
+/** To umiejscowienie sesji maszyny: tożsamość, nazwa kontenera oraz katalog sesji. */
 interface SessionPlace {
   identity: Identity;
   name: string;
   dir: string;
 }
 
-/** Aktywna sesja maszyny: jej umiejscowienie oraz zapis stanu sesji. */
+/** To aktywna sesja maszyny: jej umiejscowienie oraz zapis stanu sesji. */
 interface ActiveSession {
   place: SessionPlace;
   file: SessionFile;
 }
 
 /**
- * Plan startu stosu. Pola wskazują obraz, publikowane porty, porty do rozwiązania oraz procedury przygotowania
+ * To plan startu stosu. Pola wskazują obraz, publikowane porty, porty do rozwiązania oraz procedury przygotowania
  * katalogu sesji, złożenia argumentów kontenera i potwierdzenia gotowości maszyny.
  */
 interface StartPlan {
@@ -112,7 +112,7 @@ interface StartPlan {
 }
 
 /**
- * Opcje oczekiwania. Pola wskazują limit czasu, odstęp sprawdzeń, warunek gotowości, opcjonalny warunek działania
+ * To opcje oczekiwania. Pola wskazują limit czasu, odstęp sprawdzeń, warunek gotowości, opcjonalny warunek działania
  * maszyny, komunikat zatrzymania oraz funkcję odnotowującą upływ czasu.
  */
 interface WaitOptions {

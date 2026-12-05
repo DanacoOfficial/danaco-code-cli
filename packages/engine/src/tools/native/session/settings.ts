@@ -11,7 +11,7 @@
 
 import type { EnvSource } from "../core/index.ts";
 
-/** Przedrostek zmiennych Operatora programu `session`. */
+/** To przedrostek zmiennych Operatora programu `session`. */
 const PREFIX = "DANACO_CODE_CLI_TOOLS_SESSION_";
 
 const NUMBERS = {
@@ -38,23 +38,23 @@ const SWITCHES = { STATUS_ENABLED: true, REPORT_ENABLED: true } as const;
 const TEXTS = { REPORT_EXPORT_FORMAT: "md", EXPORT_DIR: "", SESSIONS_DIR: "" } as const;
 
 /**
- * Komplet wartości obowiązujących konfiguracji programu sesji: progi liczbowe, przełączniki
+ * To komplet wartości obowiązujących konfiguracji programu sesji: progi liczbowe, przełączniki
  * włączenia narzędzi oraz wartości tekstowe, rozstrzygnięte wobec wartości domyślnych.
  */
 type SessionSettings = { -readonly [K in keyof typeof NUMBERS]: number } & { -readonly [K in keyof typeof SWITCHES]: boolean } & {
   -readonly [K in keyof typeof TEXTS]: string;
 };
 
-/** Pozycja wykazu konfiguracji: nazwa zmiennej, wartość obowiązująca i jej źródło. */
+/** To pozycja wykazu konfiguracji: nazwa zmiennej, wartość obowiązująca i jej źródło. */
 interface ConfigRow {
   name: string;
   value: string;
   source: "env" | "default";
 }
 
-/** Dopuszczalne postacie pliku raportu udostępniane przez polecenie eksportu. */
+/** To dopuszczalne postacie pliku raportu udostępniane przez polecenie eksportu. */
 const EXPORT_FORMATS = ["md", "html", "json"] as const;
-/** Pojedyncza dopuszczalna postać pliku raportu z listy EXPORT_FORMATS. */
+/** To pojedyncza dopuszczalna postać pliku raportu z listy EXPORT_FORMATS. */
 type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 function numberOf(raw: string | undefined, fallback: number): number {
@@ -81,7 +81,7 @@ function sessionSettings(env: EnvSource): SessionSettings {
   return { ...numbers, ...switches, ...texts } as SessionSettings;
 }
 
-/** Wykaz zmiennych programu z wartością obowiązującą i jej źródłem. */
+/** To wykaz zmiennych programu z wartością obowiązującą i jej źródłem. */
 function configRows(env: EnvSource): ConfigRow[] {
   const defaults: [string, string][] = [
     ...Object.entries(SWITCHES).map(([key, value]): [string, string] => [key, value ? "1" : "0"]),

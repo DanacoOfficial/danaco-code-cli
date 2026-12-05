@@ -14,19 +14,19 @@ import { join } from "node:path";
 import { ToolError, WORK_DIRECTORY, isFinished } from "../../core/index.ts";
 import type { ToolContext, WorkRecord } from "../../core/index.ts";
 
-/** Nazwa strumienia wyjścia procesu zadania. */
+/** To nazwa strumienia wyjścia procesu zadania. */
 type StreamName = "stdout" | "stderr";
 /** Kod stanu zadania pokazywany w wykazach: działa, w kolejce, ukończone, błąd, zatrzymane, utracone albo bez wyjścia. */
 type StateCode = "RUN" | "QUEUE" | "DONE" | "FAIL" | "STOP" | "LOST" | "STALL";
 
-/** Plik wyjścia jednego procesu zadania: ścieżka, strumień i numer kolejny procesu. */
+/** To plik wyjścia jednego procesu zadania: ścieżka, strumień i numer kolejny procesu. */
 interface OutputFile {
   path: string;
   stream: StreamName;
   sequence: number;
 }
 
-/** Pliki katalogu zadań z jednego odczytu katalogu: istniejące stany i pliki wyjścia według zadania. */
+/** To pliki katalogu zadań z jednego odczytu katalogu: istniejące stany i pliki wyjścia według zadania. */
 interface WorkFiles {
   directory: string;
   states: Set<string>;
@@ -35,7 +35,7 @@ interface WorkFiles {
 
 /** Nazwy narzędzi sterujących zadaniami; ich własne zadania nie podlegają sterowaniu zbiorczemu. */
 const CONTROL_TOOLS: ReadonlySet<string> = new Set(["Work", "Monitor"]);
-/** Wzorzec identyfikatora zadania w postaci work-N. */
+/** To wzorzec identyfikatora zadania w postaci work-N. */
 const WORK_ID = "^work-[0-9]+$";
 const STATE_FILE = /^(work-\d+)\.json$/;
 const OUTPUT_FILE = /^(work-\d+)\.(\d+)\.(stdout|stderr)$/;
@@ -92,7 +92,7 @@ function scanOneWork(directory: string, id: string): WorkFiles {
   return files;
 }
 
-/** Pliki katalogu zadań; ze wskazanym zadaniem tylko jego pliki. */
+/** To pliki katalogu zadań; ze wskazanym zadaniem tylko jego pliki. */
 function workFiles(context: ToolContext, id?: unknown): WorkFiles {
   const directory = context.session.path(WORK_DIRECTORY);
   return typeof id === "string" ? scanOneWork(directory, id) : scanWorkFiles(directory);
@@ -140,7 +140,7 @@ function stateCode(record: WorkRecord, outputs: readonly OutputFile[], now: numb
   return written !== null && now - written > stallS * 1000 ? "STALL" : "RUN";
 }
 
-/** Wiek zadania: czas pracy zakończonego albo działającego, czas oczekiwania zadania w kolejce. */
+/** To wiek zadania: czas pracy zakończonego albo działającego, czas oczekiwania zadania w kolejce. */
 function ageMs(record: WorkRecord, now: number): number {
   const start = record.startedAt ?? record.acceptedAt;
   return Math.max(0, (isFinished(record) ? (record.endedAt ?? now) : now) - start);
@@ -192,7 +192,7 @@ function isControl(record: WorkRecord): boolean {
   return CONTROL_TOOLS.has(record.tool);
 }
 
-/** Zadanie wskazane albo ostatnie zadanie niebędące wywołaniem narzędzia sterującego. */
+/** To zadanie wskazane albo ostatnie zadanie niebędące wywołaniem narzędzia sterującego. */
 function selectWork(context: ToolContext, files: WorkFiles, id: unknown): WorkRecord {
   if (typeof id === "string") {
     const record = files.states.has(id) ? (context.work.get(id) ?? storedRecord(files, id)) : undefined;

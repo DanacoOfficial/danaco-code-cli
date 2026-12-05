@@ -67,8 +67,7 @@ function findHits(access: CatalogAccess, query: string, input: SearchInput): Hit
  *
  * @param input Parametry wywołania określające zapytania, kategorię, rodzaj oraz limit.
  * @param context Kontekst narzędzia udostępniający środowisko oraz obszar sesji.
- * @returns Wynik narzędzia z tekstem trafień oraz danymi strukturalnymi obejmującymi zapytania
- *   i nazwy znalezionych pozycji.
+ * @returns Wynik narzędzia z tekstem trafień oraz danymi strukturalnymi obejmującymi zapytania i nazwy znalezionych pozycji.
  * @throws Błąd narzędzia, gdy nie podano zapytania albo wskazano nieistniejącą kategorię.
  */
 async function searchPrograms(input: SearchInput, context: ToolContext): Promise<ToolResult> {
@@ -88,7 +87,7 @@ async function searchPrograms(input: SearchInput, context: ToolContext): Promise
 }
 
 /**
- * Definicja narzędzia wyszukiwania programów i skilli katalogu. Narzędzie jest tylko do odczytu
+ * To definicja narzędzia wyszukiwania programów i skilli katalogu. Narzędzie jest tylko do odczytu
  * i obejmuje wyłącznie pozycje z przydziału profilu.
  */
 const searchTool = defineTool<SearchInput>({

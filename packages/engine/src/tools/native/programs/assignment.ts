@@ -15,7 +15,7 @@ import { fold } from "./text.ts";
 const SEPARATORS = /[\s;&|()<>`'"$]+/;
 
 /**
- * Przydział programów profilu. Pole `all` o wartości prawda oznacza dostęp do całego katalogu;
+ * To przydział programów profilu. Pole `all` o wartości prawda oznacza dostęp do całego katalogu;
  * w przeciwnym razie dostęp obejmuje kategorie z pola `categories` oraz programy z pola
  * `programs`. Pole `error` niesie opis przyczyny, dla której przydział zamknięto, i jest puste,
  * gdy przydział odczytano poprawnie.
@@ -44,8 +44,7 @@ function nameList(value: unknown): string[] | null {
  * dostęp i opatruje przydział opisem przyczyny.
  *
  * @param path Ścieżka pliku przydziału albo pusty napis oznaczający dostęp do całego katalogu.
- * @returns Przydział programów profilu; przy błędzie odczytu przydział zamknięty z opisem
- *   przyczyny w polu `error`.
+ * @returns Przydział programów profilu; przy błędzie odczytu przydział zamknięty z opisem przyczyny w polu `error`.
  */
 function loadAssignment(path: string): Assignment {
   if (path === "") return EVERYTHING;

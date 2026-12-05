@@ -26,7 +26,7 @@ interface ResumeEntry {
 }
 
 /**
- * Stan wznowienia sesji: rodzaj przerwania, klasa ogona rozmowy, nieaktualność i wiek w
+ * To stan wznowienia sesji: rodzaj przerwania, klasa ogona rozmowy, nieaktualność i wiek w
  * minutach.
  */
 interface ResumeState {
@@ -40,7 +40,7 @@ interface ResumeState {
 interface ResumeInput {
   entries: readonly ResumeEntry[];
   pending: readonly PendingPermission[];
-  /** Znacznik czasu ostatniego wpisu rozmowy w ms; `0`, gdy nieznany. */
+  /** To znacznik czasu ostatniego wpisu rozmowy w ms; `0`, gdy nieznany. */
   lastActivity: number;
   forked: boolean;
 }
@@ -49,14 +49,14 @@ interface ResumeOptions {
   now: number;
   maxAgeMs: number;
   prompt: string;
-  /** Zmienna `DANACO_CODE_CLI_ENGINE_RESUME_INTERRUPTED_TURN` albo flaga `--reply-on-resume`. */
+  /** To zmienna `DANACO_CODE_CLI_ENGINE_RESUME_INTERRUPTED_TURN` albo flaga `--reply-on-resume`. */
   autoResume: boolean;
 }
 
-/** Wpis żądania zgody zapisany w rozmowie wraz ze stanem rozstrzygnięcia. */
+/** To wpis żądania zgody zapisany w rozmowie wraz ze stanem rozstrzygnięcia. */
 type PermissionEntry = { type: "permission-request"; state: PermissionState } & PendingPermission;
 
-/** Stan wznowienia udostępniany hostom: klasa ogona, pytania o zgodę do wycofania i tytuł sesji. */
+/** To stan wznowienia udostępniany hostom: klasa ogona, pytania o zgodę do wycofania i tytuł sesji. */
 interface RestoredSession {
   state: ResumeState;
   withdrawn: readonly PendingPermission[];
@@ -78,7 +78,7 @@ interface ResumePlan {
 /** Treść wyniku zastępczego dla wywołania, którego żądanie zgody wygasło bez odpowiedzi. */
 const APPROVAL_EXPIRED =
   "[Tool call not completed: an approval request expired with no answer, so the action awaiting approval did not run. Nobody refused it, so this is not the user's decision; ask again if it is still needed.]";
-/** Treść wyniku zastępczego dla wywołania przerwanego zakończeniem sesji przed zapisaniem jego wyniku. */
+/** To treść wyniku zastępczego dla wywołania przerwanego zakończeniem sesji przed zapisaniem jego wyniku. */
 const CALL_INTERRUPTED =
   "[Tool call interrupted: the session ended before this call's result was recorded, so its outcome is unknown. Check whether it took effect before relying on it or running it again.]";
 /** Treść wyniku zastępczego dla wywołania, którego wynik nie został skopiowany przy rozwidleniu sesji. */
@@ -95,7 +95,7 @@ function isConversation(entry: ResumeEntry): boolean {
   return entry.type === "user" || entry.type === "assistant";
 }
 
-/** Wywołania ostatniego wpisu `assistant` łańcucha bez wyniku w późniejszych wpisach; `copied` dla kopii z rozwidlenia. */
+/** To wywołania ostatniego wpisu `assistant` łańcucha bez wyniku w późniejszych wpisach; `copied` dla kopii z rozwidlenia. */
 function unresolvedCalls(entries: readonly ResumeEntry[]): { id: string; copied: boolean }[] {
   const index = entries.findLastIndex((entry) => entry.type === "assistant");
   if (index === -1) return [];
@@ -213,7 +213,7 @@ function permissionEntry(pending: PendingPermission, state: PermissionState): Pe
   return { type: "permission-request", requestId: pending.requestId, toolUseId: pending.toolUseId, tool: pending.tool, state };
 }
 
-/** Wpisy transkryptu zapisywane przez polecenia sesji: zgody, wznowienie, tytuł i tryb uprawnień. */
+/** To wpisy transkryptu zapisywane przez polecenia sesji: zgody, wznowienie, tytuł i tryb uprawnień. */
 type SessionRecord =
   | PermissionEntry
   | ResumedEntry
@@ -226,7 +226,7 @@ interface ResumeHost {
 }
 
 /**
- * Wznowienie wczytanej rozmowy: wyniki zastępcze w historii, wycofanie zgód zakończonego procesu i wpis
+ * To wznowienie wczytanej rozmowy: wyniki zastępcze w historii, wycofanie zgód zakończonego procesu i wpis
  * `session_resumed`. Zwraca stan dla hostów i treść tury kontynuacji.
  */
 function resumeConversation(

@@ -13,7 +13,7 @@ import type { ProgramsSettings } from "./settings.ts";
 import { quote } from "./text.ts";
 
 /**
- * Limity zasobów pojedynczego uruchomienia obowiązujące po zastosowaniu limitów Operatora.
+ * To limity zasobów pojedynczego uruchomienia obowiązujące po zastosowaniu limitów Operatora.
  * Pole `memMb` określa limit pamięci wirtualnej w megabajtach, pole `cpuS` limit czasu procesora
  * w sekundach, a pole `nice` wartość obniżenia priorytetu; wartość zero oznacza brak danego
  * ograniczenia.
@@ -64,8 +64,7 @@ function runLimits(input: LimitInput, settings: ProgramsSettings): RunLimits {
  * operatorem połączenia poleceń.
  *
  * @param limits Obowiązujące limity zasobów uruchomienia.
- * @returns Fragment skryptu zakończony operatorem połączenia poleceń albo pusty napis, gdy
- *   żadne ograniczenie nie obowiązuje.
+ * @returns Fragment skryptu zakończony operatorem połączenia poleceń albo pusty napis, gdy żadne ograniczenie nie obowiązuje.
  */
 function limitPrelude(limits: RunLimits): string {
   const parts: string[] = [];
@@ -80,8 +79,7 @@ function limitPrelude(limits: RunLimits): string {
  *
  * @param limits Obowiązujące limity zasobów uruchomienia, w tym wartość obniżenia priorytetu.
  * @param command Treść polecenia powłoki do wykonania.
- * @returns Fragment polecenia uruchamiający powłokę z poleceniem i opcjonalnym obniżeniem
- *   priorytetu.
+ * @returns Fragment polecenia uruchamiający powłokę z poleceniem i opcjonalnym obniżeniem priorytetu.
  */
 function commandWords(limits: RunLimits, command: string): string {
   return (limits.nice > 0 ? "nice -n " + String(limits.nice) + " " : "") + "bash -c " + quote(command);

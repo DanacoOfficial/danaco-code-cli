@@ -12,13 +12,13 @@
 import { ToolError, canonical, isUnder } from "../core/index.ts";
 import type { EnvSource } from "../core/index.ts";
 
-/** Korzeń przestrzeni roboczej w trybie tylko do odczytu. */
+/** To korzeń przestrzeni roboczej w trybie tylko do odczytu. */
 interface ReadOnlyRoot {
   alias: string;
   path: string;
 }
 
-/** Pojedynczy program członu polecenia: jego nazwa bez katalogu oraz lista argumentów. */
+/** To pojedynczy program członu polecenia: jego nazwa bez katalogu oraz lista argumentów. */
 interface Program {
   name: string;
   args: string[];
@@ -27,9 +27,9 @@ interface Program {
 /** Dane polecenia oceniane wobec korzeni tylko do odczytu: programy członów, treść, możliwe katalogi bieżące, środowisko i korzenie. */
 interface ReadOnlyRequest {
   programs: readonly Program[];
-  /** Tekst polecenia razem z wejściem standardowym. */
+  /** To tekst polecenia razem z wejściem standardowym. */
   text: string;
-  /** Katalogi bieżące możliwe w trakcie polecenia. */
+  /** To katalogi bieżące możliwe w trakcie polecenia. */
   directories: readonly string[];
   env: EnvSource;
   roots: readonly ReadOnlyRoot[];
@@ -58,7 +58,7 @@ const GIT_READ: ReadonlySet<string> = new Set([
   ...["status", "log", "diff", "show", "rev-parse", "rev-list", "ls-files", "ls-tree", "cat-file", "blame", "describe", "shortlog", "grep", "merge-base", "name-rev", "show-ref"],
   ...["for-each-ref", "diff-tree", "diff-files", "diff-index", "count-objects", "var", "version", "help", "whatchanged", "check-ignore", "check-attr"],
 ]);
-/** Podpolecenia git o trybie odczytu wyłącznie z argumentami wykazu. */
+/** To podpolecenia git o trybie odczytu wyłącznie z argumentami wykazu. */
 const GIT_LISTING: Readonly<Record<string, RegExp>> = {
   branch: /^(?:-a|-r|-v|-vv|--all|--remotes|--list|--show-current|--verbose|--no-color)$/,
   tag: /^(?:-l|--list|-n\d*)$/,
@@ -79,7 +79,7 @@ function gitReads(args: readonly string[]): boolean {
   return sub === "config" ? rest.some((arg) => /^(?:-l|--list|--get|--get-all|--get-regexp)$/.test(arg)) && rest.every((arg) => listing.test(arg)) : rest.every((arg) => listing.test(arg));
 }
 
-/** Polecenie przekazane programowi `xargs` po jego opcjach. */
+/** To polecenie przekazane programowi `xargs` po jego opcjach. */
 function xargsCommand(args: readonly string[]): Program {
   let index = 0;
   while (index < args.length && (args[index] ?? "").startsWith("-")) index += XARGS_VALUED.test(args[index] ?? "") ? 2 : 1;

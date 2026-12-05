@@ -21,7 +21,7 @@ import type { TranscriptChain } from "../session/entries.ts";
 import type { SessionLedger } from "../session/kernel.ts";
 import type { CompactedConversation, CutReason, LoadedTranscript, MessageAnchor, TurnEnd, UserEntry } from "../session/types.ts";
 
-/** Odpowiedź modelu oczekująca na zapis wraz z identyfikatorem żądania oraz znacznikiem zapisania. */
+/** To odpowiedź modelu oczekująca na zapis wraz z identyfikatorem żądania oraz znacznikiem zapisania. */
 interface PendingReply {
   message: Message;
   requestId: string;
@@ -60,7 +60,7 @@ class TranscriptRecorder {
   #deliveryStart: MessageParam | undefined;
   #openTurn: string | undefined;
   #promptId: string | undefined;
-  /** Liczba bloków kontynuacji tury przerwanej czekających na zapis; `undefined` poza turą kontynuacji. */
+  /** To liczba bloków kontynuacji tury przerwanej czekających na zapis; `undefined` poza turą kontynuacji. */
   #continuation: number | undefined;
 
   constructor(chain: TranscriptChain, ledger: SessionLedger, restored?: LoadedTranscript) {

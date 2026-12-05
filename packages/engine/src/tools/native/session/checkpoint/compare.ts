@@ -16,23 +16,23 @@ import type { Step, StepKind } from "./restore.ts";
 import type { Entry } from "./scan.ts";
 import type { CheckpointStore, Point } from "./store.ts";
 
-/** Strona porównania: stan plików i dostęp do ich treści. */
+/** To strona porównania: stan plików i dostęp do ich treści. */
 interface Side {
   name: string;
   files: ReadonlyMap<string, Entry>;
   read(path: string, entry: Entry): Uint8Array | null;
 }
 
-/** Zmiana jednego pliku w porównaniu: ścieżka, rodzaj zmiany i pozostałe dane. */
+/** To zmiana jednego pliku w porównaniu: ścieżka, rodzaj zmiany i pozostałe dane. */
 interface FileDiff {
   path: string;
   kind: StepKind;
-  /** Wiersze dodane i usunięte; `null` dla treści binarnej, zbyt dużej albo niedostępnej. */
+  /** To wiersze dodane i usunięte; `null` dla treści binarnej, zbyt dużej albo niedostępnej. */
   added: number | null;
   removed: number | null;
 }
 
-/** Wynik porównania dwóch stanów: nazwy stron, liczby zmian, pliki i opcjonalne różnice treści. */
+/** To wynik porównania dwóch stanów: nazwy stron, liczby zmian, pliki i opcjonalne różnice treści. */
 interface Comparison {
   from: string;
   to: string;
@@ -43,7 +43,7 @@ interface Comparison {
 
 const TEXT_MAX_BYTES = 1_000_000;
 const STAT_FILES_MAX = 200;
-/** Litery oznaczające rodzaj zmiany pliku w zestawieniu: zmiana, dodanie, usunięcie i zmiana praw. */
+/** To litery oznaczające rodzaj zmiany pliku w zestawieniu: zmiana, dodanie, usunięcie i zmiana praw. */
 const LETTERS: Record<StepKind, string> = { modify: "M", create: "A", delete: "D", mode: "P" };
 
 /**

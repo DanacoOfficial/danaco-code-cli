@@ -28,7 +28,7 @@ type UpdateErrorCode =
   | "ERR_UPDATE_HEALTH_CHECK_FAILED";
 
 /**
- * Bazowy błąd sektora aktualizacji. Każdy błąd niesie stabilny kod maszynowy w polu `code`,
+ * To bazowy błąd sektora aktualizacji. Każdy błąd niesie stabilny kod maszynowy w polu `code`,
  * dzięki czemu warstwa wywołująca rozpoznaje rodzaj awarii bez analizy treści komunikatu.
  */
 class UpdateError extends Error {

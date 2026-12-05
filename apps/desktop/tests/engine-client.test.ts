@@ -21,10 +21,10 @@ import type { EngineClientOptions, EngineEvent } from "../src/engine-client.ts";
 /** Punkt wejścia silnika (Code CLI) uruchamiany ze źródeł. */
 const ENGINE_ENTRY = fileURLToPath(new URL("../../cli/src/cli.ts", import.meta.url));
 
-/** Argumenty trybu usługi silnika. */
+/** To argumenty trybu usługi silnika. */
 const SERVICE_ARGS = ["--input-format", "stream-json", "--output-format", "stream-json"] as const;
 
-/** Limit czasu testów z prawdziwym silnikiem (uruchomienie procesu i uzgodnienie). */
+/** To limit czasu testów z prawdziwym silnikiem (uruchomienie procesu i uzgodnienie). */
 const REAL_ENGINE_TIMEOUT_MS = 60000;
 
 /** Skrypt silnika próbnego: zachowanie wybiera pierwszy argument. */
@@ -70,7 +70,7 @@ afterEach(async () => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-/** Opcje uruchomienia silnika próbnego w podanym trybie. */
+/** To opcje uruchomienia silnika próbnego w podanym trybie. */
 function fakeOptions(mode: string, overrides: Partial<EngineClientOptions> = {}): EngineClientOptions {
   return {
     command: process.execPath,

@@ -16,14 +16,14 @@ import type { PromptItem, QueueLimits, QueueState, Scope } from "./model.ts";
 import { QueueStore } from "./store.ts";
 
 /**
- * Opcje utworzenia kolejki: środowisko z katalogiem sesji i ustawieniami
+ * To opcje utworzenia kolejki: środowisko z katalogiem sesji i ustawieniami
  * DANACO_TOOLS_PROMPT_QUERY_*, opcjonalny zegar oraz opcjonalny magazyn katalogu sesji.
  */
 interface QueueOptions {
-  /** Środowisko z `DANACO_SESSION` i ustawieniami `DANACO_TOOLS_PROMPT_QUERY_*`. */
+  /** To środowisko z `DANACO_SESSION` i ustawieniami `DANACO_TOOLS_PROMPT_QUERY_*`. */
   env: EnvSource;
   clock?: Clock;
-  /** Magazyn katalogu sesji; domyślnie tworzony z `env`. */
+  /** To magazyn katalogu sesji; domyślnie tworzony z `env`. */
   session?: SessionAccess;
 }
 

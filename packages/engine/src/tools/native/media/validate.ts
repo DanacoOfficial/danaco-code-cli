@@ -15,10 +15,10 @@ import type { FileType } from "./sniff.ts";
 const PNG_SIGNATURE: readonly number[] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const BMP_HEADERS: readonly number[] = [12, 40, 52, 56, 108, 124];
 const BMP_DEPTHS: readonly number[] = [1, 4, 8, 16, 24, 32];
-/** Najdłuższy odcinek pracy bez oddania pętli zdarzeń, w milisekundach. */
+/** To najdłuższy odcinek pracy bez oddania pętli zdarzeń, w milisekundach. */
 const SLICE_MS = 8;
 const CRC_STEP = 1024 * 1024;
-/** Największa liczba pudełek najwyższego poziomu pliku MP4 objęta kontrolą. */
+/** To największa liczba pudełek najwyższego poziomu pliku MP4 objęta kontrolą. */
 const BOX_LIMIT = 10_000;
 
 /**
@@ -31,7 +31,7 @@ function pause(): Promise<void> {
 }
 
 /**
- * Licznik czasu odcinka pracy. Metoda `turn` oddaje pętlę zdarzeń po przekroczeniu progu czasu,
+ * To licznik czasu odcinka pracy. Metoda `turn` oddaje pętlę zdarzeń po przekroczeniu progu czasu,
  * dzięki czemu długotrwałe obliczenia nie blokują obsługi innych zadań.
  */
 class Slice {
@@ -288,8 +288,7 @@ function tiffDamage(bytes: Uint8Array): string {
  *
  * @param bytes Bufor bajtów pliku.
  * @param format Nazwa formatu obrazu.
- * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna albo format nie jest
- *   objęty kontrolą.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna albo format nie jest objęty kontrolą.
  */
 async function imageDamage(bytes: Uint8Array, format: string): Promise<string> {
   if (format === "png") return pngDamage(bytes);
@@ -319,8 +318,7 @@ function readAt(descriptor: number, position: number, length: number): Uint8Arra
  *
  * @param descriptor Deskryptor otwartego pliku.
  * @param size Rzeczywisty rozmiar pliku w bajtach.
- * @returns Opis uszkodzenia albo pusty tekst, gdy budowa kontenera jest poprawna albo rozmiar jest
- *   oznaczony jako nieznany.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa kontenera jest poprawna albo rozmiar jest oznaczony jako nieznany.
  */
 function riffDamage(descriptor: number, size: number): string {
   const head = readAt(descriptor, 0, 12);
@@ -379,8 +377,7 @@ const ISO_FORMATS: readonly string[] = ["mp4", "mov", "m4a", "heif", "avif"];
  * @param path Bezwzględna ścieżka pliku.
  * @param size Rzeczywisty rozmiar pliku w bajtach.
  * @param type Typ pliku rozpoznany na podstawie jego treści.
- * @returns Opis uszkodzenia albo pusty tekst, gdy budowa kontenera jest poprawna albo typ nie jest
- *   objęty kontrolą.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa kontenera jest poprawna albo typ nie jest objęty kontrolą.
  */
 function containerDamage(path: string, size: number, type: FileType): string {
   const riff = type.format === "wav" || type.format === "avi";
@@ -400,8 +397,7 @@ function containerDamage(path: string, size: number, type: FileType): string {
  * @param path Bezwzględna ścieżka pliku.
  * @param size Rzeczywisty rozmiar pliku w bajtach.
  * @param type Typ pliku rozpoznany na podstawie jego treści.
- * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna albo nie jest objęta
- *   kontrolą.
+ * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna albo nie jest objęta kontrolą.
  */
 async function fileDamage(path: string, size: number, type: FileType): Promise<string> {
   if (type.kind !== "image") return containerDamage(path, size, type);

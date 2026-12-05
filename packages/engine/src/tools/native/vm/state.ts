@@ -17,17 +17,17 @@ import type { Call } from "./call.ts";
 
 /** Nazwa obszaru pakietu w katalogu sesji Code CLI, rozwiązywanego w czasie uruchomienia. */
 const AREA = "vm";
-/** Nazwa pliku przechowującego stan pakietu w obszarze sesji. */
+/** To nazwa pliku przechowującego stan pakietu w obszarze sesji. */
 const STATE_FILE = "state.json";
 
-/** Zapis ostatniego zrzutu ekranu maszyny: ścieżka pliku oraz wymiary obrazu. */
+/** To zapis ostatniego zrzutu ekranu maszyny: ścieżka pliku oraz wymiary obrazu. */
 interface ScreenRecord {
   path: string;
   width: number;
   height: number;
 }
 
-/** Stan jednej sesji maszyny znany narzędziom: czasy, przesyły, zrzuty i samoczynne zatrzymanie. */
+/** To stan jednej sesji maszyny znany narzędziom: czasy, przesyły, zrzuty i samoczynne zatrzymanie. */
 interface MachineRecord {
   pool: string;
   vmSession: string;
@@ -41,18 +41,18 @@ interface MachineRecord {
   fetched: Record<string, string>;
   screen: ScreenRecord | null;
   launchedAt: number | null;
-  /** Czas urządzenia z chwili uruchomienia aplikacji. */
+  /** To czas urządzenia z chwili uruchomienia aplikacji. */
   launchStamp?: string | null;
-  /** Operacje w toku: czas startu przypisany do wywołania. */
+  /** To operacje w toku: czas startu przypisany do wywołania. */
   busy?: Record<string, number>;
 }
 
-/** Pełny stan pakietu: odczyty skilli maszyn, wpisy maszyn, skróty stanów pul oraz licznik numeracji. */
+/** To pełny stan pakietu: odczyty skilli maszyn, wpisy maszyn, skróty stanów pul oraz licznik numeracji. */
 interface VmState {
-  /** Odczyty skilli maszyn: czas odczytu przypisany do puli. */
+  /** To odczyty skilli maszyn: czas odczytu przypisany do puli. */
   skills: Record<string, number>;
   machines: Record<string, MachineRecord>;
-  /** Skróty ostatnich stanów pul do `unchanged_since`. */
+  /** To skróty ostatnich stanów pul do `unchanged_since`. */
   etags: Record<string, string>;
   counter: number;
 }
@@ -132,7 +132,7 @@ function updateMachine<T>(context: ToolContext, pool: string, vmSession: string,
   });
 }
 
-/** Zmiana wpisu maszyny wywołania: pula, sesja i profil sandboxa studia. */
+/** To zmiana wpisu maszyny wywołania: pula, sesja i profil sandboxa studia. */
 function updateCallMachine<T>(call: Call, change: (machine: MachineRecord) => T): T {
   return updateMachine(call.context, call.pool, call.vmSession, change, profileOf(call));
 }

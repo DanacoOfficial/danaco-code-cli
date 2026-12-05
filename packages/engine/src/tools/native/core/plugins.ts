@@ -30,23 +30,23 @@ const INITIAL_VERSION = "1.1.0";
 const DESCRIPTION_LIMIT = 1024;
 const SHORT_MINIMUM = 40;
 const BANNED_WORD = /silnik/i;
-/** Wiersz dopisywany przez hook zapisu środowiska do plików `.md`. */
+/** To wiersz dopisywany przez hook zapisu środowiska do plików `.md`. */
 const HOOK_NOTE = /^<!--[^\n]*Agent[^\n]*-->\s*$/m;
 const TOOL_KEYS: readonly string[] = ["name", "plugin", "short", "program", "side_effects", "operator", "commands", "related"];
 const SOURCE_KEYS: readonly string[] = ["title", "description", "version", "selection", "rules"];
 
-/** Pola opisowe pluginu pisane ręcznie w `plugin.source.json`. */
+/** To pola opisowe pluginu pisane ręcznie w `plugin.source.json`. */
 interface PluginSource {
   title: string;
   description: string;
   version: string;
-  /** Tabela doboru narzędzia w pluginie: zadanie i narzędzie; pole opcjonalne. */
+  /** To tabela doboru narzędzia w pluginie: zadanie i narzędzie; pole opcjonalne. */
   selection?: Array<{ task: string; tool: string }>;
-  /** Zasady wspólne narzędzi pluginu; pole opcjonalne. */
+  /** To zasady wspólne narzędzi pluginu; pole opcjonalne. */
   rules?: string[];
 }
 
-/** Plan pluginu: nazwa, rodzaj, rodzina pojęciowa, programy źródłowe oraz przydzielone narzędzia. */
+/** To plan pluginu: nazwa, rodzaj, rodzina pojęciowa, programy źródłowe oraz przydzielone narzędzia. */
 interface PluginPlan {
   name: string;
   kind: "family" | "program";
@@ -55,7 +55,7 @@ interface PluginPlan {
   items: LocatedTool[];
 }
 
-/** Złożony opis narzędzia: odnalezione narzędzie, katalog, manifest oraz treść skilla i jej obecność. */
+/** To złożony opis narzędzia: odnalezione narzędzie, katalog, manifest oraz treść skilla i jej obecność. */
 interface BuiltTool {
   item: LocatedTool;
   directory: string;
@@ -64,7 +64,7 @@ interface BuiltTool {
   skillExists: boolean;
 }
 
-/** Złożony plugin: plan, katalog, pola opisowe, narzędzia, manifest oraz mapy plików generowanych i szkieletów. */
+/** To złożony plugin: plan, katalog, pola opisowe, narzędzia, manifest oraz mapy plików generowanych i szkieletów. */
 interface BuiltPlugin {
   plan: PluginPlan;
   directory: string;
@@ -78,18 +78,18 @@ interface BuiltPlugin {
   scaffold: Map<string, string>;
 }
 
-/** Raport kontroli pluginów: rozjazdy ze strukturą, przekroczenia długości opisów krótkich, braki treści oraz zestawienie pluginów. */
+/** To raport kontroli pluginów: rozjazdy ze strukturą, przekroczenia długości opisów krótkich, braki treści oraz zestawienie pluginów. */
 interface PluginReport {
   /** Rozjazd z kodem i układem katalogów; naprawia go generator. */
   structure: string[];
-  /** Opisy krótkie dłuższe niż cel `SHORT_TARGET`; naruszenie także poza trybem ścisłym. */
+  /** To opisy krótkie dłuższe niż cel `SHORT_TARGET`; naruszenie także poza trybem ścisłym. */
   limits: string[];
-  /** Braki treści pisanej ręcznie: opisy krótkie, skille, pola opisowe pluginu. */
+  /** To braki treści pisanej ręcznie: opisy krótkie, skille, pola opisowe pluginu. */
   content: string[];
   plugins: Array<{ name: string; tools: number }>;
 }
 
-/** Tytuły i opisy pluginów wpisywane do nowego `plugin.source.json`. */
+/** To tytuły i opisy pluginów wpisywane do nowego `plugin.source.json`. */
 const PLUGIN_SEEDS: Readonly<Record<string, { title: string; description: string }>> = {
   agent: { title: "Agenci w tle", description: "Uruchamianie agentów w tle, wymiana wiadomości, odbiór wyników, bariery, przepływy, przegląd i scalanie ich pracy." },
   code: { title: "Analiza i przekształcenia kodu", description: "Analiza kodu narzędziami projektu, profil projektu oraz zmiana nazwy symbolu wraz z odwołaniami." },
@@ -116,7 +116,7 @@ function pluginsRoot(root: string): string {
   return join(root, PLUGINS_DIRECTORY);
 }
 
-/** Przydział narzędzi rejestru do pluginów: rodzina pojęciowa nazwy albo program narzędzia. */
+/** To przydział narzędzi rejestru do pluginów: rodzina pojęciowa nazwy albo program narzędzia. */
 function planPlugins(located: readonly LocatedTool[]): PluginPlan[] {
   const plans = new Map<string, PluginPlan>();
   for (const item of located) {
@@ -152,7 +152,7 @@ function readSource(directory: string, plugin: string): { source: PluginSource; 
   return { source, exists: true };
 }
 
-/** Opis narzędzia: pola techniczne z definicji w kodzie, pola `short` i `related` z istniejącego pliku. */
+/** To opis narzędzia: pola techniczne z definicji w kodzie, pola `short` i `related` z istniejącego pliku. */
 function toolManifest(root: string, item: LocatedTool, plugin: string, existing: Partial<ToolManifest> | null): ToolManifest {
   const { tool } = item;
   const commands = Object.entries(tool.commands?.entries ?? {}).map(([name, entry]) => ({ name, description: entry.description, side_effects: entry.sideEffects, operator: entry.operator ?? tool.operator ?? false }));
@@ -186,7 +186,7 @@ function parameterTable(properties: Record<string, JsonSchemaProperty>, required
   return "| Parametr | Typ | Wymagany | Opis i wartość domyślna |\n|---|---|---|---|\n" + rows.join("\n");
 }
 
-/** Tabele parametrów z definicji w kodzie jako punkt wyjścia sekcji „Polecenia i parametry”. */
+/** To tabele parametrów z definicji w kodzie jako punkt wyjścia sekcji „Polecenia i parametry”. */
 function parametersDraft(tool: ToolDefinition): string {
   const commands = tool.commands;
   if (commands === undefined) return parameterTable(tool.inputSchema.properties, tool.inputSchema.required ?? [], null);
@@ -215,7 +215,7 @@ const SECTION_HINTS: Readonly<Record<string, string>> = {
   "Narzędzia powiązane": "lista narzędzi z pola related pliku tool.json z jednym zdaniem o każdym.",
 };
 
-/** Szkielet skilla: nagłówek YAML, sekcje obowiązkowe i tabele parametrów z kodu. */
+/** To szkielet skilla: nagłówek YAML, sekcje obowiązkowe i tabele parametrów z kodu. */
 function skillSkeleton(tool: ToolDefinition, plugin: string, version: string): string {
   const head = ["---", "name: " + skillName(tool.name), 'description: "' + SKELETON_MARKER + ": co narzędzie robi oraz frazy wyzwalające w cudzysłowach „…”.\"", 'license: "' + licenseReference(plugin) + '"', "metadata:", "  tool: " + tool.name, "  plugin: " + plugin, '  version: "' + version + '"', "---", "", "# " + tool.name, ""];
   const sections = SKILL_SECTIONS.map((heading) => {
@@ -287,7 +287,7 @@ function pluginVariables(root: string, plan: PluginPlan): PluginVariable[] {
   return [...byName.values()].sort((left, right) => left.name.localeCompare(right.name));
 }
 
-/** Sekcje README pisane w `plugin.source.json`: tabela doboru narzędzia i zasady wspólne. */
+/** To sekcje README pisane w `plugin.source.json`: tabela doboru narzędzia i zasady wspólne. */
 function guideLines(source: PluginSource | undefined): string[] {
   const selection = source?.selection ?? [];
   const rules = source?.rules ?? [];
@@ -363,7 +363,7 @@ function buildManifest(root: string, plan: PluginPlan, source: PluginSource, too
   };
 }
 
-/** Oczekiwana zawartość katalogu jednego pluginu. */
+/** To oczekiwana zawartość katalogu jednego pluginu. */
 function buildPlugin(root: string, plan: PluginPlan, baseLicense: string): BuiltPlugin {
   const directory = join(pluginsRoot(root), plan.name);
   const { source, exists } = readSource(directory, plan.name);
@@ -426,7 +426,7 @@ function directories(path: string): string[] {
     .sort();
 }
 
-/** Rozjazd układu: pliki generowane, brak szkieletów, pluginy i narzędzia spoza rejestru, przynależność narzędzi. */
+/** To rozjazd układu: pliki generowane, brak szkieletów, pluginy i narzędzia spoza rejestru, przynależność narzędzi. */
 function structureProblems(root: string, located: readonly LocatedTool[], builds: readonly BuiltPlugin[]): string[] {
   const base = pluginsRoot(root);
   const shown = (path: string): string => relative(base, path).split(sep).join("/");
@@ -536,7 +536,7 @@ function codeBlocks(text: string): Array<{ language: string; body: string }> {
   return [...text.matchAll(/```([\w-]*)[^\n]*\n([\s\S]*?)\n```/g)].map((match) => ({ language: match[1] ?? "", body: match[2] ?? "" }));
 }
 
-/** Przykłady: co najmniej dwa wejścia `json` zgodne ze schematem narzędzia i co najmniej dwa bloki wyniku. */
+/** To przykłady: co najmniej dwa wejścia `json` zgodne ze schematem narzędzia i co najmniej dwa bloki wyniku. */
 function exampleProblems(subject: string, body: string, tool: ToolDefinition): string[] {
   const blocks = codeBlocks(body);
   const calls = blocks.filter((block) => block.language === "json");
@@ -561,7 +561,7 @@ function missingMentions(subject: string, body: string, names: readonly string[]
   return names.filter((name) => !body.includes("`" + name + "`")).map((name) => subject + ": sekcja „" + heading + "” nie opisuje " + kind + " `" + name + "`");
 }
 
-/** Wymagania treści sekcji: tabela wyboru, polecenia i parametry wymagane, zasady, kody błędów, narzędzia powiązane. */
+/** To wymagania treści sekcji: tabela wyboru, polecenia i parametry wymagane, zasady, kody błędów, narzędzia powiązane. */
 function sectionContentProblems(subject: string, skill: SkillDocument, built: BuiltTool): string[] {
   const { tool } = built.item;
   const found: string[] = [];
@@ -577,7 +577,7 @@ function sectionContentProblems(subject: string, skill: SkillDocument, built: Bu
   return found;
 }
 
-/** Braki skilla jednego narzędzia. */
+/** To braki skilla jednego narzędzia. */
 function skillProblems(built: BuiltTool, subject: string, version: string): string[] {
   if (!built.skillExists) return [];
   if (built.skill.includes(SKELETON_MARKER)) return [subject + ": skill zawiera znacznik szkieletu " + SKELETON_MARKER];
@@ -628,7 +628,7 @@ function limitProblems(builds: readonly BuiltPlugin[]): string[] {
   return builds.flatMap((built) => built.tools.flatMap((tool) => shortLengthProblems(built.plan.name + "/" + TOOLS_DIRECTORY + "/" + tool.manifest.name + "/" + TOOL_FILE, tool.manifest.short)));
 }
 
-/** Kontrola pluginów: rozjazd z kodem (`structure`), przekroczony cel długości opisu krótkiego (`limits`) i braki treści pisanej ręcznie (`content`). */
+/** To kontrola pluginów: rozjazd z kodem (`structure`), przekroczony cel długości opisu krótkiego (`limits`) i braki treści pisanej ręcznie (`content`). */
 function checkPlugins(root: string, located: readonly LocatedTool[]): PluginReport {
   const builds = buildAll(root, located);
   const names = new Set(located.map((item) => item.tool.name));

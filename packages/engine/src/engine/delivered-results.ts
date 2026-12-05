@@ -11,18 +11,18 @@
 
 import type { ContentBlockParam, MessageParam } from "@danaco-code-cli/sdk/types.ts";
 
-/** Znacznik otwarcia bloku powiadomienia o zadaniu w historii rozmowy. */
+/** To znacznik otwarcia bloku powiadomienia o zadaniu w historii rozmowy. */
 const NOTIFICATION_OPEN = "<task-notification>";
-/** Wzorzec potwierdzenia `work-N` na początku treści bloku `tool_result`. */
+/** To wzorzec potwierdzenia `work-N` na początku treści bloku `tool_result`. */
 const RECEIPT = /^(work-\d+)\b/;
-/** Wzorzec nagłówka pracy: identyfikator `work-N` oraz nazwa narzędzia. */
+/** To wzorzec nagłówka pracy: identyfikator `work-N` oraz nazwa narzędzia. */
 const HEADING = /^(work-\d+) (\S+)/;
-/** Wzorzec stanu końcowego pracy w nagłówku wyniku. */
+/** To wzorzec stanu końcowego pracy w nagłówku wyniku. */
 const RESULT_STATE = / \[(?:done|error|stopped|lost)\b[^\]\n]*\]$/;
-/** Znaczniki końca treści wyniku w bloku powiadomienia. */
+/** To znaczniki końca treści wyniku w bloku powiadomienia. */
 const BODY_ENDS: readonly string[] = ["\n</task-notification>", "\n[w kolejce pozostało "];
 
-/** Położenie i treść doręczonego wyniku narzędzia w historii rozmowy. */
+/** To położenie i treść doręczonego wyniku narzędzia w historii rozmowy. */
 interface DeliveredResult {
   readonly message: number;
   readonly block: number;
@@ -31,7 +31,7 @@ interface DeliveredResult {
   readonly text: string;
 }
 
-/** Nagłówek pracy odnaleziony w tekście powiadomienia wraz z zakresem wiersza. */
+/** To nagłówek pracy odnaleziony w tekście powiadomienia wraz z zakresem wiersza. */
 interface Heading {
   start: number;
   end: number;

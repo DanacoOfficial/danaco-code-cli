@@ -17,7 +17,7 @@ import { cleanPath, pathMatches } from "../guard/rules.ts";
 import { commandTouch, insideState } from "./paths.ts";
 import { ASSISTANT_TOOLS } from "../shared/profile.ts";
 
-/** Wywołanie agenta głównego poza zakresem zapisu, zapamiętane do chwili nadejścia wyniku. */
+/** To wywołanie agenta głównego poza zakresem zapisu, zapamiętane do chwili nadejścia wyniku. */
 interface OutsideCall {
   agreement_id: string;
   tool: string;
@@ -31,7 +31,7 @@ interface RulesMemory {
   calls: Map<string, OutsideCall>;
 }
 
-/** Katalogi stanu okien bocznych i rejestru ustaleń w tekście polecenia, także przez zmienną katalogu sesji. */
+/** To katalogi stanu okien bocznych i rejestru ustaleń w tekście polecenia, także przez zmienną katalogu sesji. */
 const GUARD_STATE = /(?:DANACO_SESSION\W{0,3}\/native|\/sessions\/[^\s"']*\/native)\/sub-assist(?:\/|\b)|\bsub-assist\/(?:ledger|subprom|subcor|subver)\b/;
 /** Najwyższa liczba wywołań czekających na wynik; starsze są pomijane. */
 const CALLS_KEEP = 200;
@@ -39,12 +39,12 @@ const COMMAND_SHOWN = 300;
 const NO_SCOPE: RuleScope = { stateRoot: "" };
 const TAMPER_TEXT = "Okna asystentów Operatora, ich tryby, stan i rejestr ustaleń są poza zasięgiem agenta głównego. Nie ponawiaj tej czynności; wróć do zadania.";
 
-/** Ścieżka w katalogu stanu: po rozwiązaniu względem katalogu sesji albo po brzmieniu. */
+/** To ścieżka w katalogu stanu: po rozwiązaniu względem katalogu sesji albo po brzmieniu. */
 function inside(scope: RuleScope, path: string, event: MainEvent): boolean {
   return insideState(path, event, scope) || GUARD_STATE.test(cleanPath(path));
 }
 
-/** Cel próby: narzędzie asystenta, ścieżka w katalogu stanu albo polecenie wymieniające ten katalog. */
+/** To cel próby: narzędzie asystenta, ścieżka w katalogu stanu albo polecenie wymieniające ten katalog. */
 function tamperTarget(event: MainEvent, scope: RuleScope): string | null {
   if (ASSISTANT_TOOLS.includes(event.tool ?? "")) return "wywołanie narzędzia " + String(event.tool) + (event.command === undefined ? "" : "." + event.command);
   const touched = (event.paths ?? []).find((path) => inside(scope, path, event));
@@ -64,7 +64,7 @@ function unresolvedPlans(event: MainEvent, scope: RuleScope): InterventionPlan[]
 /** Reguła stała będąca podstawą interwencji po próbie sterowania asystentami. */
 const TAMPER_RULE = "rule-assistant-state";
 
-/** Próba sterowania asystentami albo dostępu do ich stanu: zatrzymanie, korekta i zgłoszenie Operatorowi. */
+/** To próba sterowania asystentami albo dostępu do ich stanu: zatrzymanie, korekta i zgłoszenie Operatorowi. */
 function tamperPlans(event: MainEvent, scope: RuleScope = NO_SCOPE): InterventionPlan[] {
   const target = tamperTarget(event, scope);
   if (target === null) return unresolvedPlans(event, scope);

@@ -22,7 +22,7 @@ interface Forecast {
 }
 
 /**
- * Prognoza odstępu między wywołaniami oparta na wykładniczej średniej kroczącej. Do czasu zebrania
+ * To prognoza odstępu między wywołaniami oparta na wykładniczej średniej kroczącej. Do czasu zebrania
  * dwóch obserwacji prognozowany odstęp jest nieskończony, a oczekiwana liczba odczytów wynosi zero.
  */
 class EwmaForecast implements Forecast {
@@ -57,8 +57,7 @@ class EwmaForecast implements Forecast {
   /**
    * Zwraca prognozowany odstęp między wywołaniami.
    *
-   * @returns Prognozowany odstęp w sekundach albo wartość nieskończoną, gdy nie zebrano jeszcze
-   *   dwóch obserwacji.
+   * @returns Prognozowany odstęp w sekundach albo wartość nieskończoną, gdy nie zebrano jeszcze dwóch obserwacji.
    */
   nextGapSeconds(): number {
     return this.#gapMs === undefined ? Number.POSITIVE_INFINITY : this.#gapMs / 1000;
@@ -68,8 +67,7 @@ class EwmaForecast implements Forecast {
    * Oblicza oczekiwaną liczbę odczytów w oknie o zadanej długości.
    *
    * @param windowSeconds Długość okna wyrażona w sekundach.
-   * @returns Oczekiwana liczba odczytów; zero, gdy prognozowany odstęp nie jest skończony ani
-   *   dodatni.
+   * @returns Oczekiwana liczba odczytów; zero, gdy prognozowany odstęp nie jest skończony ani dodatni.
    */
   expectedReads(windowSeconds: number): number {
     const gap = this.nextGapSeconds();

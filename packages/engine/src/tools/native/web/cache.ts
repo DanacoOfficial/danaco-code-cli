@@ -13,7 +13,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, openSync, closeSync, writeSync, renameSync, unlinkSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-/** Metadane wpisu pamięci podręcznej: chwila pobrania, czas ważności, status, przyczyna, adres, nagłówki odpowiedzi i znacznik wersji treści. */
+/** To metadane wpisu pamięci podręcznej: chwila pobrania, czas ważności, status, przyczyna, adres, nagłówki odpowiedzi i znacznik wersji treści. */
 interface CacheMeta {
   fetched_at: number;
   ttl: number;
@@ -61,7 +61,7 @@ function writePrivate(path: string, data: Uint8Array): void {
 }
 
 /**
- * Pamięć podręczna na dysku: dla klucza plik `<klucz>.json` z metadanymi i `<klucz>.bin` z
+ * To pamięć podręczna na dysku: dla klucza plik `<klucz>.json` z metadanymi i `<klucz>.bin` z
  * treścią. Katalog musi należeć do bieżącego konta i nie być dowiązaniem; szersze prawa są
  * zacieśniane do 0700. Każdy błąd wejścia-wyjścia wyłącza pamięć albo jest pomijany: pamięć nie
  * zmienia wyniku.

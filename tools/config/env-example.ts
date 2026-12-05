@@ -15,16 +15,16 @@ import { REGISTRY_ENTRIES } from "@danaco-code-cli/config/registry-data.ts";
 import type { RegistryEntry } from "@danaco-code-cli/config/registry.ts";
 import { isVendorVariable } from "@danaco-code-cli/config/vendor-variables.ts";
 
-/** Nazwa pliku wzoru zmiennych w korzeniu repozytorium. */
+/** To nazwa pliku wzoru zmiennych w korzeniu repozytorium. */
 const EXAMPLE_FILE = ".env.example";
 
 /** Najdłuższy opis jednej zmiennej w pliku wzoru (znaki); dłuższy opis jest skracany do pierwszego zdania. */
 const DESCRIPTION_LIMIT = 200;
 
-/** Nazwa sekcji dla wpisów bez zakładki. */
+/** To nazwa sekcji dla wpisów bez zakładki. */
 const OTHER_SECTION = "Pozostałe";
 
-/** Wiersze nagłówka pliku wzoru (składnia komentarza `#`). */
+/** To wiersze nagłówka pliku wzoru (składnia komentarza `#`). */
 const HEADER: readonly string[] = [
   "# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.",
   "# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl",
@@ -43,7 +43,7 @@ const HEADER: readonly string[] = [
   "",
 ];
 
-/** Wiersze stopki pliku wzoru. */
+/** To wiersze stopki pliku wzoru. */
 const FOOTER: readonly string[] = [
   "# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.",
   "# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl",

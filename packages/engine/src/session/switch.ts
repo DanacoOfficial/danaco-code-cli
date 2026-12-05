@@ -18,21 +18,21 @@ import { readSession, sessionPlace, sessionsOfDirectory, sessionsTitled } from "
 import type { SessionPlace, SessionSummary } from "./locate.ts";
 import { diskPorts, openSessionStore } from "./store.ts";
 
-/** Pozycja wykazu sesji: identyfikator sesji, tytuł oraz znacznik czasu ostatniej aktywności. */
+/** To pozycja wykazu sesji: identyfikator sesji, tytuł oraz znacznik czasu ostatniej aktywności. */
 interface SessionListing {
   sessionId: string;
   title: string | undefined;
   lastActivity: number;
 }
 
-/** Sesje katalogu roboczego od najnowszej oraz wyszukanie po identyfikatorze, ścieżce albo tytule. */
+/** To sesje katalogu roboczego od najnowszej oraz wyszukanie po identyfikatorze, ścieżce albo tytule. */
 interface SessionDirectory {
   recent(limit: number): SessionListing[];
   find(value: string): SessionListing[];
   titles(): ReadonlySet<string>;
 }
 
-/** Sesje katalogu roboczego, rozwidlenie sesji i tura w tle w sesji rozwidlonej. */
+/** To sesje katalogu roboczego, rozwidlenie sesji i tura w tle w sesji rozwidlonej. */
 interface SessionSwitcher {
   directory(): SessionDirectory;
   /** Nowa sesja z kopią łańcucha sesji `source` i przejściem `transition` we wpisie `session_start`; zwraca jej identyfikator. */
@@ -40,7 +40,7 @@ interface SessionSwitcher {
   startTurn(sessionId: string, prompt: string): boolean;
 }
 
-/** Skutek polecenia sesji: tekst dla Operatora oraz, przy `open`, przejście do wskazanej sesji. */
+/** To skutek polecenia sesji: tekst dla Operatora oraz, przy `open`, przejście do wskazanej sesji. */
 interface SwitchOutcome {
   text: string;
   error: boolean;

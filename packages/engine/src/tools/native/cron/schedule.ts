@@ -11,7 +11,7 @@
 
 import { ToolError } from "../core/index.ts";
 
-/** Harmonogram: interwał w sekundach albo pięć zbiorów pól wyrażenia cron (czas lokalny serwera). */
+/** To harmonogram: interwał w sekundach albo pięć zbiorów pól wyrażenia cron (czas lokalny serwera). */
 interface Schedule {
   text: string;
   intervalS: number;
@@ -147,7 +147,7 @@ function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-/** Czas lokalny bez strefy: sama godzina dla bieżącej doby, w pozostałych przypadkach data z godziną. */
+/** To czas lokalny bez strefy: sama godzina dla bieżącej doby, w pozostałych przypadkach data z godziną. */
 function formatMoment(moment: number | null, nowMs: number): string {
   if (moment === null) return "—";
   const date = new Date(moment);

@@ -21,7 +21,7 @@ function rejection(message: string): ApiError {
   return new ApiError(400, { type: "error", error: { type: "invalid_request_error", message } }, undefined, false);
 }
 
-/** Strumień z gotową wiadomością albo z błędem zgłaszanym przy pierwszym odczycie. */
+/** To strumień z gotową wiadomością albo z błędem zgłaszanym przy pierwszym odczycie. */
 function fakeStream(id: string, failure?: Error): MessageStreamResult {
   const message = { id } as unknown as Message;
   return {

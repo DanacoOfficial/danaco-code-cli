@@ -14,12 +14,12 @@ import { readFileSync, statSync } from "node:fs";
 import { ToolError } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolResult } from "../core/index.ts";
 
-/** Dopuszczalne poziomy szczegółowości wyniku narzędzi programu sesji. */
+/** To dopuszczalne poziomy szczegółowości wyniku narzędzi programu sesji. */
 const VERBOSITIES = ["quiet", "normal", "verbose"] as const;
-/** Pojedynczy poziom szczegółowości wyniku z listy VERBOSITIES. */
+/** To pojedynczy poziom szczegółowości wyniku z listy VERBOSITIES. */
 type Verbosity = (typeof VERBOSITIES)[number];
 
-/** Parametry wspólne obu narzędzi programu: postać i szczegółowość wyniku oraz wybór pól danych. */
+/** To parametry wspólne obu narzędzi programu: postać i szczegółowość wyniku oraz wybór pól danych. */
 const OUTPUT_PROPERTIES: Record<string, JsonSchemaProperty> = {
   verbosity: { type: "string", enum: VERBOSITIES, description: "Szczegółowość wyniku: quiet (jeden wiersz), normal albo verbose (wykazy pozycji). Domyślnie normal." },
   format: { type: "string", enum: ["text", "json"], description: "Postać wyniku: text (zwięzły tekst) albo json (obiekt danych). Domyślnie text." },
@@ -36,7 +36,7 @@ function etagOf(parts: readonly string[], length: number): string {
   return createHash("sha256").update(parts.join("\n"), "utf8").digest("hex").slice(0, Math.max(6, length));
 }
 
-/** Odcisk pliku z rozmiaru i czasu zmiany, bez czytania treści. */
+/** To odcisk pliku z rozmiaru i czasu zmiany, bez czytania treści. */
 function fileStamp(path: string): string {
   try {
     const stat = statSync(path);
@@ -81,12 +81,12 @@ function clip(text: string, limit: number): string {
   return flat.length <= limit ? flat : flat.slice(0, Math.max(1, limit - 1)) + "…";
 }
 
-/** Godzina `GG:MM:SS` ze znacznika ISO 8601. */
+/** To godzina `GG:MM:SS` ze znacznika ISO 8601. */
 function clockTime(stamp: string): string {
   return stamp.length >= 19 ? stamp.slice(11, 19) : stamp;
 }
 
-/** Zwięzły zapis czasu trwania bez spacji. */
+/** To zwięzły zapis czasu trwania bez spacji. */
 function shortDuration(ms: number): string {
   if (ms < 1000) return Math.round(ms) + "ms";
   if (ms < 60_000) return (ms / 1000).toFixed(1) + "s";
@@ -94,13 +94,13 @@ function shortDuration(ms: number): string {
   return Math.floor(ms / 3_600_000) + "h" + Math.round((ms % 3_600_000) / 60_000) + "m";
 }
 
-/** Liczba w zapisie zwięzłym: od 10 000 w tysiącach z jednym miejscem po przecinku. */
+/** To liczba w zapisie zwięzłym: od 10 000 w tysiącach z jednym miejscem po przecinku. */
 function compactCount(value: number): string {
   if (Math.abs(value) >= 1_000_000) return (value / 1_000_000).toFixed(1) + "M";
   return Math.abs(value) >= 10_000 ? (value / 1000).toFixed(1) + "k" : String(Math.round(value));
 }
 
-/** Nazwa zmiennej katalogu sesji w zwięzłym zapisie ścieżek wyniku. */
+/** To nazwa zmiennej katalogu sesji w zwięzłym zapisie ścieżek wyniku. */
 const SESSION_VARIABLE = "$DANACO_SESSION";
 
 /** Ścieżka pliku sesji w zapisie zwięzłym: katalog sesji zastępuje nazwa zmiennej; ścieżka spoza sesji bez zmiany. */
@@ -109,7 +109,7 @@ function sessionRef(sessionDir: string, path: string): string {
   return root !== "" && (path === root || path.startsWith(root + "/")) ? SESSION_VARIABLE + path.slice(root.length) : path;
 }
 
-/** Pary `nazwa wartość` z pominięciem zer, połączone przecinkami. */
+/** To pary `nazwa wartość` z pominięciem zer, połączone przecinkami. */
 function counterText(counters: Record<string, number>, keepZero: readonly string[] = []): string {
   const shown = Object.entries(counters).filter(([name, value]) => value !== 0 || keepZero.includes(name));
   return shown.map(([name, value]) => name + " " + value).join(", ");
@@ -147,7 +147,7 @@ function selectFields(source: Record<string, unknown>, fields: readonly string[]
   return picked;
 }
 
-/** Wspólne pola wejściowe sterujące postacią i szczegółowością wyniku narzędzia. */
+/** To wspólne pola wejściowe sterujące postacią i szczegółowością wyniku narzędzia. */
 interface OutputInput {
   verbosity?: unknown;
   format?: unknown;

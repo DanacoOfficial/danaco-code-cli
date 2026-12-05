@@ -17,7 +17,7 @@ import { parsePermissionResult } from "./permissions.ts";
 import type { ControlRequests } from "./requests.ts";
 
 /**
- * Zestaw portów interakcji sesji. Pole `ask` obsługuje zadawanie pytań użytkownikowi, a pole `plan`
+ * To zestaw portów interakcji sesji. Pole `ask` obsługuje zadawanie pytań użytkownikowi, a pole `plan`
  * steruje zatwierdzaniem oraz opuszczaniem trybu planu.
  */
 interface ClientInteraction {

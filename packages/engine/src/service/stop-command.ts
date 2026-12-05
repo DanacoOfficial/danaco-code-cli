@@ -23,8 +23,7 @@ const STOP_EMPTY_TEXT =
  * Rozpoznaje polecenie `/STOP` w tekście wejściowym i zwraca tekst towarzyszący przerwaniu.
  *
  * @param text Tekst wejściowy pochodzący od użytkownika.
- * @returns Treść podana po poleceniu, standardowy komunikat przy jej braku albo wartość
- *   niezdefiniowaną, gdy tekst nie jest poleceniem `/STOP`.
+ * @returns Treść podana po poleceniu, standardowy komunikat przy jej braku albo wartość niezdefiniowaną, gdy tekst nie jest poleceniem `/STOP`.
  */
 function stopText(text: string): string | undefined {
   const match = STOP_COMMAND.exec(text);

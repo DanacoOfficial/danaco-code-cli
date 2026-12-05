@@ -12,7 +12,7 @@
 /** Wersja kontraktu widoku; zmiana numeru oznacza nowy kontrakt. */
 type ViewVersion = 1;
 
-/** Waga komunikatu węzła, sterująca kolorem i priorytetem w interfejsie. */
+/** To waga komunikatu węzła, sterująca kolorem i priorytetem w interfejsie. */
 type Severity = "info" | "notice" | "warning" | "error" | "success";
 
 /** Rodzaj węzła widoku; wybiera typ właściwości i sposób renderowania. */
@@ -36,7 +36,7 @@ type ViewKind =
   | "heatmap"
   | "sparkline";
 
-/** Intencja akcji, wpływająca na wygląd przycisku (główna, niebezpieczna, neutralna). */
+/** To intencja akcji, wpływająca na wygląd przycisku (główna, niebezpieczna, neutralna). */
 type ActionIntent = "primary" | "danger" | "neutral";
 
 /** Akcja operatora osadzona w węźle; może wskazywać narzędzie i jego argumenty. */
@@ -48,7 +48,7 @@ interface ViewAction {
   args?: Record<string, unknown>;
 }
 
-/** Tryb strumienia poprawek: dołączanie, zastępowanie albo zmiana właściwości. */
+/** To tryb strumienia poprawek: dołączanie, zastępowanie albo zmiana właściwości. */
 type StreamMode = "append" | "replace" | "patch";
 
 /** Powiązanie węzła ze strumieniem poprawek po nazwie kanału. */
@@ -57,7 +57,7 @@ interface ViewStream {
   mode: StreamMode;
 }
 
-/** Pola wspólne każdego węzła. */
+/** To pola wspólne każdego węzła. */
 interface ViewNodeBase {
   id?: string;
   title?: string;
@@ -67,17 +67,17 @@ interface ViewNodeBase {
   children?: ViewNode[];
 }
 
-/** Pojedynczy wpis pary klucz–wartość z opcjonalną wagą komunikatu. */
+/** To pojedynczy wpis pary klucz–wartość z opcjonalną wagą komunikatu. */
 interface KeyValueEntry {
   key: string;
   value: string;
   severity?: Severity;
 }
 
-/** Wyrównanie zawartości kolumny tabeli. */
+/** To wyrównanie zawartości kolumny tabeli. */
 type TableAlign = "left" | "right" | "center";
 
-/** Definicja kolumny tabeli: klucz, etykieta oraz opcjonalne wyrównanie i szerokość. */
+/** To definicja kolumny tabeli: klucz, etykieta oraz opcjonalne wyrównanie i szerokość. */
 interface TableColumn {
   key: string;
   label: string;
@@ -85,35 +85,35 @@ interface TableColumn {
   width?: number;
 }
 
-/** Bogata komórka tabeli: tekst z opcjonalną wagą komunikatu i odnośnikiem. */
+/** To bogata komórka tabeli: tekst z opcjonalną wagą komunikatu i odnośnikiem. */
 interface TableRichCell {
   text: string;
   severity?: Severity;
   href?: string;
 }
 
-/** Komórka tabeli: wartość prosta, null albo komórka bogata. */
+/** To komórka tabeli: wartość prosta, null albo komórka bogata. */
 type TableCell = string | number | boolean | null | TableRichCell;
 
-/** Stan stronicowania tabeli: indeks strony, rozmiar i liczba wszystkich wierszy. */
+/** To stan stronicowania tabeli: indeks strony, rozmiar i liczba wszystkich wierszy. */
 interface TablePage {
   index: number;
   size: number;
   total: number;
 }
 
-/** Stan sortowania tabeli: kolumna sortująca oraz kierunek sortowania. */
+/** To stan sortowania tabeli: kolumna sortująca oraz kierunek sortowania. */
 interface TableSort {
   column: string;
   direction: "asc" | "desc";
 }
 
-/** Właściwości panelu: opcjonalna treść tekstowa. */
+/** To właściwości panelu: opcjonalna treść tekstowa. */
 interface PanelProps {
   body?: string;
 }
 
-/** Właściwości tabeli: kolumny, wiersze oraz opcjonalny stan stronicowania i sortowania. */
+/** To właściwości tabeli: kolumny, wiersze oraz opcjonalny stan stronicowania i sortowania. */
 interface TableProps {
   columns: TableColumn[];
   rows: TableCell[][];
@@ -121,7 +121,7 @@ interface TableProps {
   sort?: TableSort;
 }
 
-/** Pozycja drzewa: identyfikator, etykieta, szczegóły, waga, stan rozwinięcia i potomkowie. */
+/** To pozycja drzewa: identyfikator, etykieta, szczegóły, waga, stan rozwinięcia i potomkowie. */
 interface TreeItem {
   id: string;
   label: string;
@@ -131,13 +131,13 @@ interface TreeItem {
   children?: TreeItem[];
 }
 
-/** Właściwości drzewa: pozycje i opcjonalny limit głębokości renderowania. */
+/** To właściwości drzewa: pozycje i opcjonalny limit głębokości renderowania. */
 interface TreeProps {
   nodes: TreeItem[];
   maxDepth?: number;
 }
 
-/** Karta prezentacji: tytuł, treść, waga, pola oraz akcje operatora. */
+/** To karta prezentacji: tytuł, treść, waga, pola oraz akcje operatora. */
 interface Card {
   title: string;
   id?: string;
@@ -147,37 +147,37 @@ interface Card {
   actions?: ViewAction[];
 }
 
-/** Właściwości zbioru kart: lista kart prezentacji. */
+/** To właściwości zbioru kart: lista kart prezentacji. */
 interface CardsProps {
   cards: Card[];
 }
 
-/** Rodzaj wiersza różnicy: dodanie, usunięcie albo wiersz kontekstu. */
+/** To rodzaj wiersza różnicy: dodanie, usunięcie albo wiersz kontekstu. */
 type DiffLineKind = "add" | "del" | "ctx";
 
-/** Wiersz różnicy: rodzaj zmiany oraz treść wiersza. */
+/** To wiersz różnicy: rodzaj zmiany oraz treść wiersza. */
 interface DiffLine {
   kind: DiffLineKind;
   text: string;
 }
 
-/** Fragment różnicy: opcjonalny nagłówek oraz wiersze zmian. */
+/** To fragment różnicy: opcjonalny nagłówek oraz wiersze zmian. */
 interface DiffHunk {
   header?: string;
   lines: DiffLine[];
 }
 
-/** Właściwości różnicy: fragmenty zmian, opcjonalna ścieżka pliku oraz tryb prezentacji. */
+/** To właściwości różnicy: fragmenty zmian, opcjonalna ścieżka pliku oraz tryb prezentacji. */
 interface DiffProps {
   hunks: DiffHunk[];
   path?: string;
   mode?: "unified" | "split";
 }
 
-/** Rodzaj zawartości podglądu: obraz, dokument PDF, dokument HTML, dźwięk, obraz ruchomy albo tekst. */
+/** To rodzaj zawartości podglądu: obraz, dokument PDF, dokument HTML, dźwięk, obraz ruchomy albo tekst. */
 type PreviewKind = "image" | "pdf" | "html" | "audio" | "video" | "text";
 
-/** Właściwości podglądu: rodzaj zawartości, adres źródła albo tekst oraz wymiary. */
+/** To właściwości podglądu: rodzaj zawartości, adres źródła albo tekst oraz wymiary. */
 interface PreviewProps {
   previewKind: PreviewKind;
   uri?: string;
@@ -186,20 +186,20 @@ interface PreviewProps {
   height?: number;
 }
 
-/** Seria danych wykresu: etykieta oraz wartości punktów. */
+/** To seria danych wykresu: etykieta oraz wartości punktów. */
 interface ChartSeries {
   label: string;
   points: number[];
 }
 
-/** Właściwości wykresu: rodzaj wykresu, serie danych oraz opcjonalne etykiety osi odciętych. */
+/** To właściwości wykresu: rodzaj wykresu, serie danych oraz opcjonalne etykiety osi odciętych. */
 interface ChartProps {
   chartKind: "line" | "bar" | "area";
   series: ChartSeries[];
   xLabels?: string[];
 }
 
-/** Wpis osi czasu: znacznik czasu, etykieta, waga oraz opcjonalne szczegóły. */
+/** To wpis osi czasu: znacznik czasu, etykieta, waga oraz opcjonalne szczegóły. */
 interface TimelineEntry {
   at: number;
   label: string;
@@ -207,41 +207,41 @@ interface TimelineEntry {
   detail?: string;
 }
 
-/** Właściwości osi czasu: lista wpisów zdarzeń. */
+/** To właściwości osi czasu: lista wpisów zdarzeń. */
 interface TimelineProps {
   entries: TimelineEntry[];
 }
 
-/** Wierzchołek grafu: identyfikator, etykieta oraz opcjonalna waga. */
+/** To wierzchołek grafu: identyfikator, etykieta oraz opcjonalna waga. */
 interface GraphNode {
   id: string;
   label: string;
   severity?: Severity;
 }
 
-/** Krawędź grafu: wierzchołek źródłowy, docelowy oraz opcjonalna etykieta. */
+/** To krawędź grafu: wierzchołek źródłowy, docelowy oraz opcjonalna etykieta. */
 interface GraphEdge {
   from: string;
   to: string;
   label?: string;
 }
 
-/** Właściwości grafu: wierzchołki oraz krawędzie. */
+/** To właściwości grafu: wierzchołki oraz krawędzie. */
 interface GraphProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
 }
 
-/** Właściwości dziennika: wiersze tekstu oraz znacznik podążania za końcem dziennika. */
+/** To właściwości dziennika: wiersze tekstu oraz znacznik podążania za końcem dziennika. */
 interface LogProps {
   lines: string[];
   follow?: boolean;
 }
 
-/** Rodzaj pola formularza: tekst, liczba, wartość logiczna, wybór albo pole poufne. */
+/** To rodzaj pola formularza: tekst, liczba, wartość logiczna, wybór albo pole poufne. */
 type FormFieldKind = "text" | "number" | "boolean" | "select" | "secret";
 
-/** Pole formularza: nazwa, etykieta, rodzaj, wartość, opcje oraz znacznik tylko do odczytu. */
+/** To pole formularza: nazwa, etykieta, rodzaj, wartość, opcje oraz znacznik tylko do odczytu. */
 interface FormField {
   name: string;
   label: string;
@@ -251,50 +251,50 @@ interface FormField {
   readOnly?: boolean;
 }
 
-/** Właściwości formularza: pola oraz opcjonalna akcja zatwierdzenia. */
+/** To właściwości formularza: pola oraz opcjonalna akcja zatwierdzenia. */
 interface FormProps {
   fields: FormField[];
   submit?: ViewAction;
 }
 
-/** Właściwości wskaźnika postępu: wartość bieżąca, wartość docelowa oraz etykieta. */
+/** To właściwości wskaźnika postępu: wartość bieżąca, wartość docelowa oraz etykieta. */
 interface ProgressProps {
   value: number;
   total?: number;
   label?: string;
 }
 
-/** Właściwości węzła Markdown: tekst źródłowy. */
+/** To właściwości węzła Markdown: tekst źródłowy. */
 interface MarkdownProps {
   text: string;
 }
 
-/** Właściwości par klucz–wartość: lista wpisów. */
+/** To właściwości par klucz–wartość: lista wpisów. */
 interface KeyValueProps {
   entries: KeyValueEntry[];
 }
 
-/** Właściwości podziału: kierunek, panele składowe oraz opcjonalne proporcje rozmiarów. */
+/** To właściwości podziału: kierunek, panele składowe oraz opcjonalne proporcje rozmiarów. */
 interface SplitProps {
   direction: "horizontal" | "vertical";
   panes: ViewNode[];
   sizes?: number[];
 }
 
-/** Zakładka: identyfikator, etykieta oraz węzeł treści. */
+/** To zakładka: identyfikator, etykieta oraz węzeł treści. */
 interface Tab {
   id: string;
   label: string;
   body: ViewNode;
 }
 
-/** Właściwości zakładek: lista zakładek oraz opcjonalny identyfikator zakładki aktywnej. */
+/** To właściwości zakładek: lista zakładek oraz opcjonalny identyfikator zakładki aktywnej. */
 interface TabsProps {
   tabs: Tab[];
   active?: string;
 }
 
-/** Właściwości mapy ciepła: etykiety wierszy i kolumn, wartości oraz opcjonalna paleta. */
+/** To właściwości mapy ciepła: etykiety wierszy i kolumn, wartości oraz opcjonalna paleta. */
 interface HeatmapProps {
   rows: string[];
   columns: string[];
@@ -302,98 +302,98 @@ interface HeatmapProps {
   palette?: string;
 }
 
-/** Właściwości wykresu iskrowego: punkty danych oraz opcjonalna etykieta. */
+/** To właściwości wykresu iskrowego: punkty danych oraz opcjonalna etykieta. */
 interface SparklineProps {
   points: number[];
   label?: string;
 }
 
-/** Węzeł panelu prezentujący tytuł i opcjonalną treść. */
+/** To węzeł panelu prezentujący tytuł i opcjonalną treść. */
 interface PanelNode extends ViewNodeBase {
   kind: "panel";
   props: PanelProps;
 }
-/** Węzeł tabeli prezentujący dane w kolumnach i wierszach. */
+/** To węzeł tabeli prezentujący dane w kolumnach i wierszach. */
 interface TableNode extends ViewNodeBase {
   kind: "table";
   props: TableProps;
 }
-/** Węzeł drzewa prezentujący hierarchiczny wykaz pozycji. */
+/** To węzeł drzewa prezentujący hierarchiczny wykaz pozycji. */
 interface TreeNode extends ViewNodeBase {
   kind: "tree";
   props: TreeProps;
 }
-/** Węzeł zbioru kart prezentujący niezależne karty. */
+/** To węzeł zbioru kart prezentujący niezależne karty. */
 interface CardsNode extends ViewNodeBase {
   kind: "cards";
   props: CardsProps;
 }
-/** Węzeł różnicy prezentujący zmiany w postaci fragmentów. */
+/** To węzeł różnicy prezentujący zmiany w postaci fragmentów. */
 interface DiffNode extends ViewNodeBase {
   kind: "diff";
   props: DiffProps;
 }
-/** Węzeł podglądu prezentujący zawartość multimedialną albo tekstową. */
+/** To węzeł podglądu prezentujący zawartość multimedialną albo tekstową. */
 interface PreviewNode extends ViewNodeBase {
   kind: "preview";
   props: PreviewProps;
 }
-/** Węzeł wykresu prezentujący serie danych liczbowych. */
+/** To węzeł wykresu prezentujący serie danych liczbowych. */
 interface ChartNode extends ViewNodeBase {
   kind: "chart";
   props: ChartProps;
 }
-/** Węzeł osi czasu prezentujący uporządkowane zdarzenia. */
+/** To węzeł osi czasu prezentujący uporządkowane zdarzenia. */
 interface TimelineNode extends ViewNodeBase {
   kind: "timeline";
   props: TimelineProps;
 }
-/** Węzeł grafu prezentujący wierzchołki i krawędzie. */
+/** To węzeł grafu prezentujący wierzchołki i krawędzie. */
 interface GraphViewNode extends ViewNodeBase {
   kind: "graph";
   props: GraphProps;
 }
-/** Węzeł dziennika prezentujący wiersze tekstu. */
+/** To węzeł dziennika prezentujący wiersze tekstu. */
 interface LogNode extends ViewNodeBase {
   kind: "log";
   props: LogProps;
 }
-/** Węzeł formularza prezentujący pola wejściowe i akcję zatwierdzenia. */
+/** To węzeł formularza prezentujący pola wejściowe i akcję zatwierdzenia. */
 interface FormNode extends ViewNodeBase {
   kind: "form";
   props: FormProps;
 }
-/** Węzeł wskaźnika postępu prezentujący wartość bieżącą i docelową. */
+/** To węzeł wskaźnika postępu prezentujący wartość bieżącą i docelową. */
 interface ProgressNode extends ViewNodeBase {
   kind: "progress";
   props: ProgressProps;
 }
-/** Węzeł prezentujący tekst w formacie Markdown. */
+/** To węzeł prezentujący tekst w formacie Markdown. */
 interface MarkdownNode extends ViewNodeBase {
   kind: "markdown";
   props: MarkdownProps;
 }
-/** Węzeł par klucz–wartość prezentujący wykaz atrybutów. */
+/** To węzeł par klucz–wartość prezentujący wykaz atrybutów. */
 interface KeyValueNode extends ViewNodeBase {
   kind: "keyvalue";
   props: KeyValueProps;
 }
-/** Węzeł podziału prezentujący panele składowe w układzie poziomym albo pionowym. */
+/** To węzeł podziału prezentujący panele składowe w układzie poziomym albo pionowym. */
 interface SplitNode extends ViewNodeBase {
   kind: "split";
   props: SplitProps;
 }
-/** Węzeł zakładek prezentujący wymienne panele treści. */
+/** To węzeł zakładek prezentujący wymienne panele treści. */
 interface TabsNode extends ViewNodeBase {
   kind: "tabs";
   props: TabsProps;
 }
-/** Węzeł mapy ciepła prezentujący wartości w siatce wierszy i kolumn. */
+/** To węzeł mapy ciepła prezentujący wartości w siatce wierszy i kolumn. */
 interface HeatmapNode extends ViewNodeBase {
   kind: "heatmap";
   props: HeatmapProps;
 }
-/** Węzeł wykresu iskrowego prezentujący zwięzły przebieg wartości. */
+/** To węzeł wykresu iskrowego prezentujący zwięzły przebieg wartości. */
 interface SparklineNode extends ViewNodeBase {
   kind: "sparkline";
   props: SparklineProps;
@@ -420,24 +420,24 @@ type ViewNode =
   | HeatmapNode
   | SparklineNode;
 
-/** Metadane modelu: źródło, numer tury i moment utworzenia. */
+/** To metadane modelu: źródło, numer tury i moment utworzenia. */
 interface ViewModelMeta {
   source?: string;
   turn?: number;
   createdAtMs?: number;
 }
 
-/** Model nadrzędny widoku: wersja kontraktu, korzeń i opcjonalne metadane. */
+/** To model nadrzędny widoku: wersja kontraktu, korzeń i opcjonalne metadane. */
 interface ViewModel {
   version: ViewVersion;
   root: ViewNode;
   meta?: ViewModelMeta;
 }
 
-/** Rodzaj poprawki: dołożenie, zastąpienie, zmiana właściwości albo usunięcie węzła. */
+/** To rodzaj poprawki: dołożenie, zastąpienie, zmiana właściwości albo usunięcie węzła. */
 type ViewPatchOp = "append" | "replace" | "props" | "remove";
 
-/** Poprawka strumienia: kanał, operacja, cel oraz węzeł albo właściwości zależnie od operacji. */
+/** To poprawka strumienia: kanał, operacja, cel oraz węzeł albo właściwości zależnie od operacji. */
 interface ViewPatch {
   channel: string;
   op: ViewPatchOp;

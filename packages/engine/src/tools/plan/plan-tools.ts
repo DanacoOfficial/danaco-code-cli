@@ -30,11 +30,11 @@ import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 
 /**
- * Nazwa narzędzia wejścia w tryb planowania.
+ * To nazwa narzędzia wejścia w tryb planowania.
  */
 const ENTER_PLAN_MODE = "EnterPlanMode";
 /**
- * Nazwa narzędzia wyjścia z trybu planowania.
+ * To nazwa narzędzia wyjścia z trybu planowania.
  */
 const EXIT_PLAN_MODE = "ExitPlanMode";
 
@@ -44,14 +44,14 @@ interface AllowedPrompt {
   readonly prompt: string;
 }
 
-/** Wynik zmiany trybu planu: powodzenie, nowy tryb i komunikat. */
+/** To wynik zmiany trybu planu: powodzenie, nowy tryb i komunikat. */
 interface PlanTransition {
   readonly ok: boolean;
   readonly mode?: string;
   readonly message: string;
 }
 
-/** Port sterownika planu: wejście i wyjście z trybu planowania. */
+/** To port sterownika planu: wejście i wyjście z trybu planowania. */
 interface PlanController {
   enterPlanMode(context: ToolContext): Promise<PlanTransition>;
   exitPlanMode(allowedPrompts: readonly AllowedPrompt[], context: ToolContext): Promise<PlanTransition>;
@@ -62,11 +62,11 @@ interface PlanToolsDeps {
   controller?: PlanController;
 }
 
-/** Największa liczba poleceń dozwolonych zawczasu. */
+/** To największa liczba poleceń dozwolonych zawczasu. */
 const MAX_ALLOWED_PROMPTS = 50;
 
 /**
- * Opis narzędzia wejścia w tryb planowania przekazywany modelowi.
+ * To opis narzędzia wejścia w tryb planowania przekazywany modelowi.
  */
 const ENTER_DESCRIPTION = `Wchodzi w tryb planowania: poza plikiem planu dozwolony jest tylko odczyt, dopóki plan nie zostanie zatwierdzony.
 
@@ -79,7 +79,7 @@ NIE należy używać, gdy zadanie jest proste i nie wymaga planu; wtedy pracuj o
 Przykład: wywołanie bez argumentów.`;
 
 /**
- * Opis narzędzia wyjścia z trybu planowania przekazywany modelowi.
+ * To opis narzędzia wyjścia z trybu planowania przekazywany modelowi.
  */
 const EXIT_DESCRIPTION = `Wychodzi z trybu planowania i przedkłada plan do zatwierdzenia; może wskazać polecenia dozwolone zawczasu.
 
@@ -92,10 +92,10 @@ NIE należy wychodzić z planu, zanim plan jest kompletny.
 
 Przykład: allowedPrompts [{ tool „Bash”, prompt „bun run typecheck” }].`;
 
-/** Schemat wejścia EnterPlanMode: bez pól. */
+/** To schemat wejścia EnterPlanMode: bez pól. */
 const ENTER_SCHEMA: JsonSchemaObject = { type: "object", properties: {}, additionalProperties: false };
 
-/** Schemat wejścia ExitPlanMode. */
+/** To schemat wejścia ExitPlanMode. */
 const EXIT_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
@@ -116,7 +116,7 @@ const EXIT_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Przycięty napis albo pusty napis dla braku wartości. */
+/** To przycięty napis albo pusty napis dla braku wartości. */
 function textOf(value: unknown): string {
   return value === undefined || value === null ? "" : String(value).trim();
 }
@@ -193,7 +193,7 @@ function createExitPlanModeTool(deps: PlanToolsDeps = {}): ToolDefinition {
 }
 
 /**
- * Domyślny zestaw narzędzi trybu planowania.
+ * To domyślny zestaw narzędzi trybu planowania.
  */
 const PLAN_TOOLS: readonly ToolDefinition[] = [createEnterPlanModeTool(), createExitPlanModeTool()];
 

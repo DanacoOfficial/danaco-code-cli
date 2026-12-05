@@ -17,7 +17,7 @@ import { ToolError } from "./contract.ts";
 import type { SessionAccess } from "./contract.ts";
 import { processStamp } from "./service.ts";
 
-/** Obszar katalogu sesji z kopiami wzorcowymi, dziennikiem pieczęci i treściami odrzuconymi. */
+/** To obszar katalogu sesji z kopiami wzorcowymi, dziennikiem pieczęci i treściami odrzuconymi. */
 const SEAL_AREA = "seal";
 const HOLDER_FILE = "holder.json";
 const JOURNAL_FILE = "journal.jsonl";
@@ -30,9 +30,9 @@ const ELECTION_TRIES = 3;
 /** Przyczyna zdarzenia pieczęci; `adopted` jest przyjęciem stanu bez kopii wzorcowej i nie jest naruszeniem. */
 type SealReason = "modified" | "removed" | "created" | "restart_mismatch" | "master_unreadable" | "adopted";
 
-/** Zdarzenie pieczęci: plik zmieniony poza uprawnionym kodem albo stan przyjęty po starcie procesu. */
+/** To zdarzenie pieczęci: plik zmieniony poza uprawnionym kodem albo stan przyjęty po starcie procesu. */
 interface SealViolation {
-  /** Ścieżka względem `$DANACO_SESSION/native`. */
+  /** To ścieżka względem `$DANACO_SESSION/native`. */
   file: string;
   path: string;
   reason: SealReason;
@@ -46,10 +46,10 @@ interface SealViolation {
   text: string;
 }
 
-/** Odbiorca zdarzeń pieczęci wywoływany dla każdego wykrytego zdarzenia. */
+/** To odbiorca zdarzeń pieczęci wywoływany dla każdego wykrytego zdarzenia. */
 type SealListener = (violation: SealViolation) => void;
 
-/** Stan pieczęci: rola procesu, numer procesu posiadacza, lista plików objętych pieczęcią oraz liczba naruszeń. */
+/** To stan pieczęci: rola procesu, numer procesu posiadacza, lista plików objętych pieczęcią oraz liczba naruszeń. */
 interface SealStatus {
   /** `holder` pieczętuje stan; `guest` jest procesem obok działającego posiadacza pieczęci i stanu nie zmienia. */
   mode: "holder" | "guest";
@@ -130,7 +130,7 @@ function mismatchReason(sealed: Sealed, disk: string | null): SealReason {
 }
 
 /**
- * Pieczęć integralności stanu Operatora jednej sesji. Klucz jest losowany w pamięci procesu i nigdy nie trafia
+ * To pieczęć integralności stanu Operatora jednej sesji. Klucz jest losowany w pamięci procesu i nigdy nie trafia
  * na dysk ani do środowiska procesów potomnych; kopia wzorcowa każdego pliku istnieje w pamięci i w pliku obszaru `seal`.
  */
 class SealAuthority {
@@ -164,7 +164,7 @@ class SealAuthority {
     return { mode: this.#mode, holderPid: this.#holderPid, files: [...this.#records.keys()], violations: this.#violations.filter((item) => item.escalate).length };
   }
 
-  /** Ostatnie zdarzenia pieczęci tego procesu, od najstarszego. */
+  /** To ostatnie zdarzenia pieczęci tego procesu, od najstarszego. */
   violations(): SealViolation[] {
     return [...this.#violations];
   }
@@ -352,7 +352,7 @@ function sealAuthority(session: SessionAccess, options: SealOptions = {}): SealA
   return created;
 }
 
-/** Plik stanu Operatora pod pieczęcią sesji. */
+/** To plik stanu Operatora pod pieczęcią sesji. */
 function sealedFile(session: SessionAccess, file: string): SealedFile {
   return sealAuthority(session).file(file);
 }

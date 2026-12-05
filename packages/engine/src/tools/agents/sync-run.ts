@@ -15,7 +15,7 @@ import { forkChildKind } from "./fork.ts";
 import type { AgentSpec } from "../../agents/types.ts";
 import type { AgentChildKind, AgentCompletion, AgentLauncher, AgentToolInput } from "../../agents/shared-types.ts";
 
-/** Połączony sygnał anulowania wraz z funkcją zwalniającą nasłuch anulowania i licznik czasu. */
+/** To połączony sygnał anulowania wraz z funkcją zwalniającą nasłuch anulowania i licznik czasu. */
 interface CombinedSignal {
   signal: AbortSignal;
   dispose(): void;

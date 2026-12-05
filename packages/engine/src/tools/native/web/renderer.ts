@@ -24,7 +24,7 @@ interface Block {
   text: string;
 }
 
-/** Zapis bloku: nagłówek z `#` w markdown, sam tekst w trybie tekstowym. */
+/** To zapis bloku: nagłówek z `#` w markdown, sam tekst w trybie tekstowym. */
 function renderBlock(block: Block, markdown: boolean): string {
   return block.level && markdown ? "#".repeat(block.level) + " " + block.text : block.text;
 }
@@ -35,11 +35,11 @@ function joinBlocks(blocks: Block[], markdown: boolean): string {
 }
 
 const INLINE_MARKS: Record<string, string> = { strong: "**", b: "**", em: "*", i: "*", code: "`" };
-/** Wyrażenie dopasowujące ciągi białych znaków. */
+/** To wyrażenie dopasowujące ciągi białych znaków. */
 const WS = /\s+/g;
 const UNSAFE_HREF = /^(javascript|data|vbscript|blob):/i;
 const SAFE_SCHEME = /^(https?|mailto|tel):/i;
-/** Wyrażenie dopasowujące końcowy znacznik odnośnika nagłówka (¶ albo #) wraz z otaczającymi białymi znakami. */
+/** To wyrażenie dopasowujące końcowy znacznik odnośnika nagłówka (¶ albo #) wraz z otaczającymi białymi znakami. */
 const HEADING_ANCHOR = /\s*[¶#]+\s*$/;
 
 /**
@@ -55,7 +55,7 @@ interface RenderModes {
 }
 
 /**
- * Wiersze `tr` tabeli bez wchodzenia w tabele zagnieżdżone oraz znacznik tabeli zagnieżdżonej.
+ * To wiersze `tr` tabeli bez wchodzenia w tabele zagnieżdżone oraz znacznik tabeli zagnieżdżonej.
  */
 function tableRows(table: HtmlNode): [HtmlNode[], boolean] {
   const rows: HtmlNode[] = [];
@@ -95,7 +95,7 @@ class Renderer {
     this.noteNumbers = shared ? shared.noteNumbers : new Map();
   }
 
-  /** Renderer potomny dzielący odnośniki i przypisy z bieżącym. */
+  /** To renderer potomny dzielący odnośniki i przypisy z bieżącym. */
   sub(): Renderer {
     const child = new Renderer(this.modes, this);
     child.noLinks = this.noLinks;
@@ -127,7 +127,7 @@ class Renderer {
     }
   }
 
-  /** Nagłówek jako osobny blok z poziomem; odnośniki w nagłówku bez adresów. */
+  /** To nagłówek jako osobny blok z poziomem; odnośniki w nagłówku bez adresów. */
   heading(el: HtmlNode): void {
     this.flush();
     this.noLinks++;
@@ -136,7 +136,7 @@ class Renderer {
     this.flush(Number(el.tag[1]));
   }
 
-  /** Cytat: bloki potomne z prefiksem `> ` (markdown) albo wcięciem dwóch spacji (tekst). */
+  /** To cytat: bloki potomne z prefiksem `> ` (markdown) albo wcięciem dwóch spacji (tekst). */
   quote(el: HtmlNode): void {
     const inner = this.sub();
     inner.walk(el);
@@ -148,7 +148,7 @@ class Renderer {
   }
 
   /**
-   * Elementy blokowe (nagłówki, kod, listy, tabele, cytaty, kontenery); false dla
+   * To elementy blokowe (nagłówki, kod, listy, tabele, cytaty, kontenery); false dla
    * śródwierszowych.
    */
   blockElement(el: HtmlNode): boolean {
@@ -170,7 +170,7 @@ class Renderer {
     return true;
   }
 
-  /** Element: blokowy, odnośnik, obraz, znacznik śródwierszowy albo przejście w głąb. */
+  /** To element: blokowy, odnośnik, obraz, znacznik śródwierszowy albo przejście w głąb. */
   element(el: HtmlNode): void {
     if (this.blockElement(el)) return;
     const tag = el.tag;
@@ -199,7 +199,7 @@ class Renderer {
   }
 
   /**
-   * Adres bezwzględny odnośnika albo pusty napis dla kotwic, schematów skryptowych i adresów
+   * To adres bezwzględny odnośnika albo pusty napis dla kotwic, schematów skryptowych i adresów
    * spoza http/mailto/tel.
    */
   resolve(href: string): string {
@@ -214,7 +214,7 @@ class Renderer {
     return SAFE_SCHEME.test(joined) ? joined : "";
   }
 
-  /** Odnośnik według trybu `links`: inline, przypis numerowany albo sama etykieta. */
+  /** To odnośnik według trybu `links`: inline, przypis numerowany albo sama etykieta. */
   anchor(el: HtmlNode): void {
     const index = this.buf.length;
     this.walk(el);
@@ -240,14 +240,14 @@ class Renderer {
     } else this.buf.push(this.modes.markdown ? "[" + label + "](" + url + ")" : label + " (" + url + ")");
   }
 
-  /** Obraz jako `[obraz: alt]` w trybie `alt`; bez tekstu alternatywnego pomijany. */
+  /** To obraz jako `[obraz: alt]` w trybie `alt`; bez tekstu alternatywnego pomijany. */
   image(el: HtmlNode): void {
     const alt = (el.attrs["alt"] ?? "").replace(WS, " ").trim();
     if (this.modes.images === "alt" && alt) this.buf.push("[obraz: " + alt + "]");
   }
 
   /**
-   * Blok kodu: w markdown z płotem i językiem z klasy `language-x`/`lang-x`, w tekście sam kod.
+   * To blok kodu: w markdown z płotem i językiem z klasy `language-x`/`lang-x`, w tekście sam kod.
    */
   pre(el: HtmlNode): void {
     const parts: string[] = [];
@@ -277,7 +277,7 @@ class Renderer {
     this.blocks.push({ level: 0, text: fence + language + "\n" + code + "\n" + fence });
   }
 
-  /** Lista: `- ` albo `n. ` (od `start`), zagnieżdżone listy wcięte dwoma spacjami. */
+  /** To lista: `- ` albo `n. ` (od `start`), zagnieżdżone listy wcięte dwoma spacjami. */
   listing(el: HtmlNode): void {
     const ordered = el.tag === "ol";
     const parsedStart = Number.parseInt(el.attrs["start"] ?? "1", 10);
@@ -305,7 +305,7 @@ class Renderer {
     if (items.length > 0) this.blocks.push({ level: 0, text: items.join("\n") });
   }
 
-  /** Tekst komórki tabeli w jednym wierszu z `|` zapisanym jako `\|`. */
+  /** To tekst komórki tabeli w jednym wierszu z `|` zapisanym jako `\|`. */
   cellText(cell: HtmlNode): string {
     const inner = this.sub();
     inner.walk(cell);

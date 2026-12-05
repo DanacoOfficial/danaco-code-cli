@@ -15,10 +15,10 @@ import { formatMoment } from "./schedule.ts";
 import { statusOf } from "./store.ts";
 import type { RunEntry, TaskDefinition, TaskRuntime } from "./store.ts";
 
-/** Poziom szczegółowości wiersza opisującego zadanie w wyniku. */
+/** To poziom szczegółowości wiersza opisującego zadanie w wyniku. */
 type Verbosity = "quiet" | "normal" | "verbose";
 
-/** Parametry wspólne zgodne z MCP. */
+/** To parametry wspólne zgodne z MCP. */
 const SHARED: Record<string, JsonSchemaProperty> = {
   verbosity: { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość wyniku: quiet (identyfikator i stan), normal albo verbose (z akcją i limitami). Domyślnie normal." },
   fields: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 20, description: "Nazwy pól wyniku do zwrócenia w postaci pole=wartość, na przykład id, name, state, schedule, next_run, last_run, last_exit; nieznana nazwa jest odrzucana z wykazem dostępnych pól. Domyślnie wiersz zwięzły." },
@@ -31,7 +31,7 @@ function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-/** Czas lokalny serwera w zapisie ISO 8601 bez przesunięcia strefy. */
+/** To czas lokalny serwera w zapisie ISO 8601 bez przesunięcia strefy. */
 function localIso(moment: number | null): string | null {
   if (moment === null) return null;
   const date = new Date(moment);
@@ -43,7 +43,7 @@ function scheduleLabel(definition: TaskDefinition, now: number): string {
   return definition.schedule ?? "jednorazowo " + formatMoment(definition.at, now);
 }
 
-/** Dane strukturalne zadania; nazwy pól zgodne z MCP, czasy lokalne bez strefy. */
+/** To dane strukturalne zadania; nazwy pól zgodne z MCP, czasy lokalne bez strefy. */
 function taskData(definition: TaskDefinition, runtime: TaskRuntime, now: number): Record<string, unknown> {
   return {
     id: definition.id,
@@ -92,7 +92,7 @@ function detailLine(definition: TaskDefinition, now: number): string {
   return "  " + shortened.replace(/\s*\n\s*/g, " ⏎ ") + (limits.length === 0 ? "" : " (" + limits.join(", ") + ")");
 }
 
-/** Wiersz zadania: `cron-3 active every 10m następne 14:40 ostatnie 0 (12×)`. */
+/** To wiersz zadania: `cron-3 active every 10m następne 14:40 ostatnie 0 (12×)`. */
 function taskLine(definition: TaskDefinition, runtime: TaskRuntime, now: number, verbosity: Verbosity = "normal"): string {
   const state = statusOf(definition, runtime, now);
   const head = definition.id + (definition.name === null ? "" : " [" + definition.name + "]") + " " + state;

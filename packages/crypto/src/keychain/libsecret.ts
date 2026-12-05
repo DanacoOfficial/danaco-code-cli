@@ -14,17 +14,17 @@ import { KeychainUnavailableError } from "../errors.ts";
 import type { CommandRunner } from "../command.ts";
 import type { Keychain } from "./types.ts";
 
-/** Nazwa atrybutu narzędzia secret-tool identyfikującego usługę. */
+/** To nazwa atrybutu narzędzia secret-tool identyfikującego usługę. */
 const SERVICE_ATTRIBUTE = "service";
-/** Nazwa atrybutu narzędzia secret-tool identyfikującego konto. */
+/** To nazwa atrybutu narzędzia secret-tool identyfikującego konto. */
 const ACCOUNT_ATTRIBUTE = "account";
 
 /**
- * Backend składu poświadczeń dla systemu Linux wykorzystujący narzędzie secret-tool.
+ * To backend składu poświadczeń dla systemu Linux wykorzystujący narzędzie secret-tool.
  * Sekrety są wiązane z kontami w obrębie wskazanej usługi.
  */
 class LibsecretKeychain implements Keychain {
-  /** Nazwa backendu realizującego kontrakt składu poświadczeń. */
+  /** To nazwa backendu realizującego kontrakt składu poświadczeń. */
   readonly backend = "libsecret";
   readonly #service: string;
   readonly #runner: CommandRunner;
@@ -63,8 +63,7 @@ class LibsecretKeychain implements Keychain {
    * Odczytuje sekret powiązany z kontem przez wyszukanie go w usłudze secret-service.
    *
    * @param account Nazwa konta, którego sekret jest odczytywany.
-   * @returns Obietnica rozwiązywana sekretem albo wartością pominiętą, gdy wyszukanie
-   *   zakończy się niepowodzeniem.
+   * @returns Obietnica rozwiązywana sekretem albo wartością pominiętą, gdy wyszukanie zakończy się niepowodzeniem.
    */
   async get(account: string): Promise<string | undefined> {
     const outcome = await this.#run([this.#bin, "lookup", SERVICE_ATTRIBUTE, this.#service, ACCOUNT_ATTRIBUTE, account]);
@@ -86,8 +85,7 @@ class LibsecretKeychain implements Keychain {
    * Usuwa sekret powiązany z kontem z usługi secret-service.
    *
    * @param account Nazwa konta, którego sekret jest usuwany.
-   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy narzędzie usunęło
-   *   sekret; fałsz w przeciwnym razie.
+   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy narzędzie usunęło sekret; fałsz w przeciwnym razie.
    */
   async delete(account: string): Promise<boolean> {
     return (await this.#run([this.#bin, "clear", SERVICE_ATTRIBUTE, this.#service, ACCOUNT_ATTRIBUTE, account])).exitCode === 0;

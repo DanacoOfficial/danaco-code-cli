@@ -29,7 +29,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Dane wejściowe budowy zbioru katalogów roboczych. Pole `cwd` zawiera katalog roboczy, pole
+ * To dane wejściowe budowy zbioru katalogów roboczych. Pole `cwd` zawiera katalog roboczy, pole
  * `resolver` funkcję rozwiązywania ścieżek, pole `fs` port systemu plików, a pole `asGiven` listę
  * katalogów zachowywanych w zapisie bez rozwiązywania dowiązań.
  */
@@ -41,7 +41,7 @@ interface DirectorySetInput {
 }
 
 /**
- * Dane wejściowe budowy rozstrzygania zakresu ścieżki. Pole `directories` zawiera zbiór katalogów
+ * To dane wejściowe budowy rozstrzygania zakresu ścieżki. Pole `directories` zawiera zbiór katalogów
  * roboczych, pole `policy` politykę blokad i wyjątków, a pole `resolver` funkcję rozwiązywania
  * ścieżek.
  */
@@ -108,8 +108,7 @@ function matchesEntry(entry: WorkingDirectory, path: string, resolver: PathResol
  * się ustalić; w przeciwnym razie odpowiednia operacja zwraca błąd. Katalog roboczy jest dodawany od
  * razu, a katalogi źródeł stałych nie podlegają usunięciu.
  *
- * @param input Dane wejściowe obejmujące katalog roboczy, funkcję rozwiązywania ścieżek, port systemu
- *   plików oraz listę katalogów zachowywanych w zapisie.
+ * @param input Dane wejściowe obejmujące katalog roboczy, funkcję rozwiązywania ścieżek, port systemu plików oraz listę katalogów zachowywanych w zapisie.
  * @returns Zbiór katalogów roboczych udostępniający odczyt listy, dodawanie i usuwanie wpisów.
  */
 function createDirectorySet(input: DirectorySetInput): DirectorySet {

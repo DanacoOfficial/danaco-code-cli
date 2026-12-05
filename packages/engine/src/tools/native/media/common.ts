@@ -22,7 +22,7 @@ import { sniff } from "./sniff.ts";
 import type { FileType } from "./sniff.ts";
 
 /**
- * Opis zweryfikowanego pliku wejściowego. Pole `path` zawiera bezwzględną ścieżkę pliku, pole
+ * To opis zweryfikowanego pliku wejściowego. Pole `path` zawiera bezwzględną ścieżkę pliku, pole
  * `bytes` jego rozmiar w bajtach, a pole `type` typ rozpoznany na podstawie treści pliku.
  */
 interface InputFile {
@@ -97,8 +97,7 @@ function headBytes(path: string, length: number): Uint8Array {
  * @param value Wartość wskazująca ścieżkę pliku przekazana przez wywołującego.
  * @param settings Konfiguracja narzędzi mediów określająca limit rozmiaru pliku.
  * @returns Opis zweryfikowanego pliku wejściowego.
- * @throws ToolError, gdy plik nie istnieje, nie jest zwykłym plikiem, jest pusty albo przekracza
- *   dopuszczalny rozmiar.
+ * @throws ToolError, gdy plik nie istnieje, nie jest zwykłym plikiem, jest pusty albo przekracza dopuszczalny rozmiar.
  */
 function inputFile(context: ToolContext, value: unknown, settings: MediaSettings): InputFile {
   const path = context.guard.check("read", value, context.cwd);

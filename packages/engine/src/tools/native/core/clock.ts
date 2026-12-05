@@ -24,15 +24,14 @@ interface Clock {
    *
    * @param callback Funkcja wykonywana po upływie odliczania.
    * @param ms Czas odliczania wyrażony w milisekundach.
-   * @param options Opcje odliczania; pole `unref` równe `true` zwalnia pętlę zdarzeń z oczekiwania
-   *   na odliczanie.
+   * @param options Opcje odliczania; pole `unref` równe `true` zwalnia pętlę zdarzeń z oczekiwania na odliczanie.
    * @returns Funkcja, której wywołanie anuluje zaplanowane odliczanie.
    */
   setTimeout(callback: () => void, ms: number, options?: { unref?: boolean }): () => void;
 }
 
 /**
- * Domyślna implementacja zegara oparta na globalnych funkcjach środowiska uruchomieniowego.
+ * To domyślna implementacja zegara oparta na globalnych funkcjach środowiska uruchomieniowego.
  * Odczytuje czas ścienny z `Date`, czas monotoniczny z `performance` oraz planuje odliczania
  * funkcją `setTimeout`.
  */

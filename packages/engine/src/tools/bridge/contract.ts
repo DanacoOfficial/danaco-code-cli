@@ -18,7 +18,7 @@ import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "
 
 const VIEW_SOURCE = NATIVE_VIEW_SOURCE;
 
-/** Zdarzenie doręczenia z treścią dla kontekstu agenta i widokiem dla Operatora. */
+/** To zdarzenie doręczenia z treścią dla kontekstu agenta i widokiem dla Operatora. */
 interface Delivered {
   event: DeliveryEvent;
   text: string;

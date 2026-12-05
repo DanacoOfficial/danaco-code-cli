@@ -15,7 +15,7 @@ import { assertSecureUrl, downloadBytes, ensureProvisioned, loadManifest, resolv
 import type { DownloadDeps, InstallOptions, InstallReport, ManifestSourceDeps, ProvisioningConfig } from "../provisioning/index.ts";
 
 /**
- * Zależności kroku provisioningu. Pole `manifest` zastępuje odczyt manifestu z pliku i z zasobu
+ * To zależności kroku provisioningu. Pole `manifest` zastępuje odczyt manifestu z pliku i z zasobu
  * sieciowego, pole `download` zastępuje transport pobierania komponentów, a pole `ensure` zastępuje
  * procedurę obowiązkowego dociągnięcia komponentów. Pominięte pola oznaczają zależności produkcyjne.
  */

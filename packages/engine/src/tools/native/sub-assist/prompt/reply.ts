@@ -14,12 +14,12 @@ interface AskedQuestion {
   options: string[];
 }
 
-/** Odpowiedź asystenta rozłożona na bloki formatu z promptu systemowego. */
+/** To odpowiedź asystenta rozłożona na bloki formatu z promptu systemowego. */
 interface ParsedReply {
   prompt: string | null;
   questions: AskedQuestion[];
   confirmations: string[];
-  /** Tekst poza blokami: komentarz asystenta dla Operatora. */
+  /** To tekst poza blokami: komentarz asystenta dla Operatora. */
   remarks: string;
 }
 
@@ -39,7 +39,7 @@ function listItems(body: string): string[] {
   return items;
 }
 
-/** Pytanie: tekst do pierwszego wiersza listy, dalej warianty odpowiedzi. */
+/** To pytanie: tekst do pierwszego wiersza listy, dalej warianty odpowiedzi. */
 function questionOf(body: string): AskedQuestion | null {
   const text: string[] = [];
   const options: string[] = [];

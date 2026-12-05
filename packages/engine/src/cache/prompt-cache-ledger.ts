@@ -11,7 +11,7 @@
 
 import type { CacheKeys, Ttl } from "./keys.ts";
 
-/** Odwzorowanie przyczyn chybienia na etykiety tekstowe po angielsku prezentowane w wierszu statusu. */
+/** To odwzorowanie przyczyn chybienia na etykiety tekstowe po angielsku prezentowane w wierszu statusu. */
 const MISS_CAUSE_LABELS = {
   system_prompt_changed: "system prompt changed",
   tools_changed: "tool definitions changed",
@@ -33,11 +33,11 @@ const MISS_CAUSE_LABELS = {
   unknown: "unknown",
 } as const;
 
-/** Przyczyna chybienia bufora odpowiadająca kluczowi odwzorowania etykiet. */
+/** To przyczyna chybienia bufora odpowiadająca kluczowi odwzorowania etykiet. */
 type MissCause = keyof typeof MISS_CAUSE_LABELS;
 
 /**
- * Przypisanie chybienia. Pole `causes` zawiera rozpoznane przyczyny, a opcjonalne pola liczbowe
+ * To przypisanie chybienia. Pole `causes` zawiera rozpoznane przyczyny, a opcjonalne pola liczbowe
  * liczbę dodanych i usuniętych narzędzi oraz zmianę liczby znaków konfiguracji systemowej.
  */
 interface MissAttribution {
@@ -47,11 +47,11 @@ interface MissAttribution {
   systemCharDelta?: number;
 }
 
-/** Wynik oceny żądania: zimny start, brak buforowania, trafienie, chybienie albo oczekiwana przebudowa. */
+/** To wynik oceny żądania: zimny start, brak buforowania, trafienie, chybienie albo oczekiwana przebudowa. */
 type Outcome = "cold" | "uncached" | "hit" | "miss" | "expected";
 
 /**
- * Próbka żądania. Pola zawierają znacznik czasu, czas życia oraz liczby tokenów wejścia, odczytu
+ * To próbka żądania. Pola zawierają znacznik czasu, czas życia oraz liczby tokenów wejścia, odczytu
  * z bufora i zapisu do bufora.
  */
 interface RequestSample {
@@ -63,7 +63,7 @@ interface RequestSample {
 }
 
 /**
- * Zapis księgi rozszerzający próbkę żądania o wynik oceny oraz opcjonalne przypisanie chybienia.
+ * To zapis księgi rozszerzający próbkę żądania o wynik oceny oraz opcjonalne przypisanie chybienia.
  */
 interface LedgerRecord extends RequestSample {
   outcome: Outcome;
@@ -71,7 +71,7 @@ interface LedgerRecord extends RequestSample {
 }
 
 /**
- * Podsumowanie toru buforowania. Struktura gromadzi liczby żądań, trafień, chybień, przebudowań
+ * To podsumowanie toru buforowania. Struktura gromadzi liczby żądań, trafień, chybień, przebudowań
  * i zimnych startów, udział tokenów z bufora, liczby tokenów zapisu i ponownego zapisu, dane
  * ostatniego chybienia oraz znaczniki aktywności i ważności bufora.
  */
@@ -95,7 +95,7 @@ interface PromptCacheSummary {
 }
 
 /**
- * Limity księgi. Pole `laneEntries` określa maksymalną liczbę zapisów toru, `hitRatio` próg udziału
+ * To limity księgi. Pole `laneEntries` określa maksymalną liczbę zapisów toru, `hitRatio` próg udziału
  * odczytu uznawany za trafienie, `missMinTokens` minimalny spadek tokenów kwalifikujący chybienie,
  * a `ttlMs` czasy życia w milisekundach.
  */
@@ -107,7 +107,7 @@ interface LedgerLimits {
 }
 
 /**
- * Tor księgi buforowania gromadzący zapisy oraz liczniki jednego toru. Trafieniem jest odczyt
+ * To tor księgi buforowania gromadzący zapisy oraz liczniki jednego toru. Trafieniem jest odczyt
  * pokrywający próg porównywalnej sumy albo niepokryty brak mniejszy od minimum, a spadek zapowiedziany
  * w oknie czasu życia jest przebudową oczekiwaną.
  */
@@ -269,8 +269,7 @@ class Lane {
   /**
    * Szacuje liczbę tokenów, które zostaną ponownie zapisane do bufora w następnej turze.
    *
-   * @returns Oszacowana liczba tokenów; zero przy braku zapisów albo wartość pusta, gdy zapowiedziano
-   *   spadek.
+   * @returns Oszacowana liczba tokenów; zero przy braku zapisów albo wartość pusta, gdy zapowiedziano spadek.
    */
   estimateRecacheTokens(): number | null {
     const last = this.entries.at(-1);
@@ -280,11 +279,11 @@ class Lane {
   }
 }
 
-/** Identyfikator toru głównego księgi buforowania. */
+/** To identyfikator toru głównego księgi buforowania. */
 const MAIN_LANE = "main";
 
 /**
- * Księga buforowania promptu utrzymująca osobny tor dla każdego identyfikatora. Księga kieruje
+ * To księga buforowania promptu utrzymująca osobny tor dla każdego identyfikatora. Księga kieruje
  * operacje zapisu, oceny i podsumowania do właściwego toru, tworząc tory na żądanie.
  */
 class PromptCacheLedger {
@@ -381,8 +380,7 @@ class PromptCacheLedger {
    * Szacuje liczbę tokenów do ponownego zapisu dla wskazanego toru.
    *
    * @param lane Identyfikator toru.
-   * @returns Oszacowana liczba tokenów; zero dla nieznanego toru albo wartość pusta przy zapowiedzi
-   *   spadku.
+   * @returns Oszacowana liczba tokenów; zero dla nieznanego toru albo wartość pusta przy zapowiedzi spadku.
    */
   estimateRecacheTokens(lane: string): number | null {
     const found = this.#lanes.get(lane);

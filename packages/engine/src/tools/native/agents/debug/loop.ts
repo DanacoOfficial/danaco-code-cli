@@ -16,7 +16,7 @@ import type { DebugMessage, DebugModel, ModelCall, ModelReply, RunLimit, RunStat
 const CHARS_PER_TOKEN = 4;
 const CALLS_PER_STEP = 64;
 
-/** Postęp pętli wykonawczej: liczba kroków, liczba tokenów, znacznik szacowania tokenów i czas pracy. */
+/** To postęp pętli wykonawczej: liczba kroków, liczba tokenów, znacznik szacowania tokenów i czas pracy. */
 interface LoopProgress {
   steps: number;
   tokens: number;
@@ -24,13 +24,13 @@ interface LoopProgress {
   elapsedMs: number;
 }
 
-/** Wynik pętli wykonawczej: postęp uzupełniony o stan końcowy przebiegu i jego przyczynę. */
+/** To wynik pętli wykonawczej: postęp uzupełniony o stan końcowy przebiegu i jego przyczynę. */
 interface LoopOutcome extends LoopProgress {
   state: RunState;
   reason: string;
 }
 
-/** Opcje pętli wykonawczej: identyfikator przebiegu, model, cel, limit, zegar, sygnał zatrzymania oraz wywołania zwrotne postępu. */
+/** To opcje pętli wykonawczej: identyfikator przebiegu, model, cel, limit, zegar, sygnał zatrzymania oraz wywołania zwrotne postępu. */
 interface LoopOptions {
   run: string;
   model: string | null;

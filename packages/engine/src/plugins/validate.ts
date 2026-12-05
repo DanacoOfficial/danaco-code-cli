@@ -14,17 +14,17 @@ import { componentLayout, isSemver, readManifest } from "./manifest.ts";
 import type { PluginFs, PluginManifest } from "./manifest.ts";
 import { parseHooksFile } from "./plugin-hooks.ts";
 
-/** Waga diagnostyki: błąd uniemożliwiający, ostrzeżenie albo informacja. */
+/** To waga diagnostyki: błąd uniemożliwiający, ostrzeżenie albo informacja. */
 type Severity = "error" | "warning" | "info";
 
-/** Pojedyncza diagnostyka walidacji: waga, treść komunikatu oraz opcjonalne miejsce wystąpienia. */
+/** To pojedyncza diagnostyka walidacji: waga, treść komunikatu oraz opcjonalne miejsce wystąpienia. */
 interface Diagnostic {
   severity: Severity;
   message: string;
   where?: string;
 }
 
-/** Zbiorczy wynik walidacji pluginu: flaga poprawności, nazwa pluginu oraz lista diagnostyk. */
+/** To zbiorczy wynik walidacji pluginu: flaga poprawności, nazwa pluginu oraz lista diagnostyk. */
 interface PluginValidation {
   ok: boolean;
   name?: string;

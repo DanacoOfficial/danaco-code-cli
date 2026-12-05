@@ -26,7 +26,7 @@ import type {
   TransportErrorCode,
 } from "./transport-types.ts";
 
-/** Dane klienta dołączane do żądania inicjalizacji jako tożsamość klienta: wersja protokołu, nazwa oraz wersja. */
+/** To dane klienta dołączane do żądania inicjalizacji jako tożsamość klienta: wersja protokołu, nazwa oraz wersja. */
 interface McpClientInfo {
   protocolVersion: string;
   name: string;
@@ -76,7 +76,7 @@ interface PendingCall {
 }
 
 /**
- * Klient połączenia z programem korelujący żądania JSON-RPC jednego serwera nad dostarczonym
+ * To klient połączenia z programem korelujący żądania JSON-RPC jednego serwera nad dostarczonym
  * transportem. Klasa otwiera transport przy pierwszym wywołaniu, koreluje odpowiedzi z żądaniami po
  * identyfikatorze, egzekwuje limit czasu wywołania oraz górny rozmiar wyniku, rozsyła powiadomienia
  * serwera i obsługuje żądania serwera przez zarejestrowane procedury obsługi.

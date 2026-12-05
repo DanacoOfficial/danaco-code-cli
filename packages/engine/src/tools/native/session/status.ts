@@ -17,7 +17,7 @@ import { SECTIONS, buildSnapshot, fingerprint, gatherSources } from "./status-bu
 import type { Section } from "./status-build.ts";
 import { renderStatus } from "./status-render.ts";
 
-/** Pola wejściowe narzędzia Status sterujące zakresem pulpitu oraz postacią wyniku. */
+/** To pola wejściowe narzędzia Status sterujące zakresem pulpitu oraz postacią wyniku. */
 interface StatusInput extends Record<string, unknown> {
   sections?: string[];
   activity_lines?: number;
@@ -51,8 +51,7 @@ function parseSections(value: readonly string[] | undefined): Section[] {
  * Operatora, zbiera stan źródeł, wylicza odcisk stanu sesji, obsługuje warunkowe potwierdzenie
  * braku zmian, składa obiekt pulpitu dla wybranych sekcji i renderuje jego postać tekstową.
  *
- * @param input Parametry wywołania: wybór sekcji, liczba wierszy aktywności, warunek braku zmian
- *   oraz ustawienia postaci i szczegółowości wyniku.
+ * @param input Parametry wywołania: wybór sekcji, liczba wierszy aktywności, warunek braku zmian oraz ustawienia postaci i szczegółowości wyniku.
  * @param context Kontekst wykonania narzędzia, udostępniający środowisko, magazyny i katalog sesji.
  * @returns Wynik narzędzia zawierający tekst pulpitu oraz obiekt danych pulpitu.
  * @throws ToolError o kodzie `disabled`, gdy Operator wyłączył narzędzie Status.
@@ -74,7 +73,7 @@ async function runStatus(input: StatusInput, context: ToolContext): Promise<Tool
 }
 
 /**
- * Definicja narzędzia Status. Narzędzie składa pulpit sesji z wybranych sekcji, oblicza skrót
+ * To definicja narzędzia Status. Narzędzie składa pulpit sesji z wybranych sekcji, oblicza skrót
  * stanu i porównuje go z wartością unchanged_since, a wynik zwraca jako tekst albo obiekt danych;
  * złożony obiekt pulpitu jest utrwalany w pliku stanu w obszarze sesji. Działanie ogranicza się
  * do odczytu stanu sesji i jest idempotentne. Wywołanie zgłasza błąd, gdy Operator wyłączył

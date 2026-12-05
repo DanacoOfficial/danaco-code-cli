@@ -13,7 +13,7 @@ import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 import { SESSION } from "../core/index.ts";
 
-/** Grupa konfiguracji pojedynczego agenta: model, poziom wysiłku, tryby oraz odstęp sygnału życia. */
+/** To grupa konfiguracji pojedynczego agenta: model, poziom wysiłku, tryby oraz odstęp sygnału życia. */
 const AGENT = defineGroup("AGENT", {
   DEFAULT_MODEL: { kind: "string", fallback: "s1" },
   DEFAULT_EFFORT: { kind: "string", fallback: "medium" },
@@ -34,7 +34,7 @@ const AGENTS = defineGroup("AGENTS", {
   MAX_LANES: { kind: "number", fallback: 0 },
 });
 
-/** Grupa konfiguracji przepływu pracy agentów: strategia, limit iteracji pętli oraz ustawienia jakości i wznowienia. */
+/** To grupa konfiguracji przepływu pracy agentów: strategia, limit iteracji pętli oraz ustawienia jakości i wznowienia. */
 const WORKFLOW = defineGroup("WORKFLOW", {
   DEFAULT_STRATEGY: { kind: "string", fallback: "pipeline" },
   MAX_LOOP_ITERATIONS: { kind: "number", fallback: 0 },
@@ -43,7 +43,7 @@ const WORKFLOW = defineGroup("WORKFLOW", {
   CAS_PATH: { kind: "optional" },
 });
 
-/** Grupa konfiguracji zadań pracujących w tle, obejmująca limity czasu, rozmiarów oraz zachowania procesu roboczego. */
+/** To grupa konfiguracji zadań pracujących w tle, obejmująca limity czasu, rozmiarów oraz zachowania procesu roboczego. */
 const JOB = defineGroup("JOB", {
   ORPHAN_GRACE_MS: { kind: "number", fallback: 5000 },
   DEAD_EPOCH_MS: { kind: "number", fallback: 172800000 },

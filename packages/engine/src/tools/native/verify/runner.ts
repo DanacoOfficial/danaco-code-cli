@@ -37,15 +37,15 @@ import type { Fingerprint } from "./fingerprint.ts";
 import { buildPlan, detectFrameworks, parseCases } from "./frameworks.ts";
 import type { FrameworkId, TestCase } from "./frameworks.ts";
 
-/** Nazwa rodzaju rekordów sesji przechowujących zapisane przebiegi testów. */
+/** To nazwa rodzaju rekordów sesji przechowujących zapisane przebiegi testów. */
 const RUNS = "runs";
 const MESSAGE_MAX = 4000;
 const HISTORY_DEPTH = 20;
 
-/** Stan zakończonego przebiegu testów: zaliczony, niezaliczony albo zakończony błędem uruchomienia. */
+/** To stan zakończonego przebiegu testów: zaliczony, niezaliczony albo zakończony błędem uruchomienia. */
 type RunStatus = "pass" | "fail" | "error";
 
-/** Liczniki przypadków przebiegu testów: zaliczone, niezaliczone, pominięte i razem. */
+/** To liczniki przypadków przebiegu testów: zaliczone, niezaliczone, pominięte i razem. */
 interface RunCounts {
   passed: number;
   failed: number;
@@ -82,7 +82,7 @@ interface RunRecord {
   notes: string[];
 }
 
-/** Żądanie przebiegu testów: katalog, framework, cele, filtr, zatrzymanie po błędzie, przypadki do ponowienia, polecenie własne, limit czasu i pomiar pokrycia. */
+/** To żądanie przebiegu testów: katalog, framework, cele, filtr, zatrzymanie po błędzie, przypadki do ponowienia, polecenie własne, limit czasu i pomiar pokrycia. */
 interface RunRequest {
   dir: string;
   framework: FrameworkId | null;
@@ -168,7 +168,7 @@ function reportsDirectory(context: ToolContext): string {
   return directory;
 }
 
-/** Historia przebiegów testów danego projektu w sesji, od najnowszego, ograniczona do przyjętej głębokości. */
+/** To historia przebiegów testów danego projektu w sesji, od najnowszego, ograniczona do przyjętej głębokości. */
 function projectHistory(context: ToolContext, dir: string): RunRecord[] {
   return listRecords<RunRecord>(context, RUNS).filter((item) => item.dir === dir).slice(0, HISTORY_DEPTH);
 }
@@ -257,7 +257,7 @@ function outputTail(output: string): string {
   return lines.slice(-12).join("\n");
 }
 
-/** Czytelna etykieta przypadku testowego złożona z pliku, grupy i nazwy. */
+/** To czytelna etykieta przypadku testowego złożona z pliku, grupy i nazwy. */
 function caseLabel(item: TestCase): string {
   return [item.file, item.group, item.name].filter((part) => part !== "").join(" > ");
 }
@@ -270,7 +270,7 @@ function labelsOf(record: RunRecord, ids: readonly string[], limit: number): str
   return labels.join("; ") + (ids.length > limit ? "; +" + String(ids.length - limit) : "");
 }
 
-/** Jednowierszowe podsumowanie przebiegu: status, framework, liczniki, czas, kod wyjścia i odcisk stanu kodu. */
+/** To jednowierszowe podsumowanie przebiegu: status, framework, liczniki, czas, kod wyjścia i odcisk stanu kodu. */
 function headline(record: RunRecord): string {
   const counts = record.counts;
   const tally = counts.total === 0 ? "liczniki nieznane" : String(counts.passed) + " ok, " + String(counts.failed) + " fail, " + String(counts.skipped) + " skip";
@@ -278,14 +278,14 @@ function headline(record: RunRecord): string {
   return record.status.toUpperCase() + " " + record.id + " " + record.framework + ": " + tally + " w " + seconds(record.durationMs) + " | " + exit + " | odcisk " + record.fingerprint.id;
 }
 
-/** Opcje opisu przebiegu: liczba pokazywanych awarii, liczba najwolniejszych przypadków i liczba wierszy komunikatu. */
+/** To opcje opisu przebiegu: liczba pokazywanych awarii, liczba najwolniejszych przypadków i liczba wierszy komunikatu. */
 interface RenderOptions {
   failures: number;
   slowest: number;
   messageLines: number;
 }
 
-/** Zwięzły opis przebiegu: wiersz zbiorczy, regresje, awarie z treścią i polecenie ponowienia. */
+/** To zwięzły opis przebiegu: wiersz zbiorczy, regresje, awarie z treścią i polecenie ponowienia. */
 function renderRun(record: RunRecord, options: RenderOptions): string {
   const lines = [headline(record)];
   if (record.regressions.length > 0) lines.push("REGRESJE (" + String(record.regressions.length) + ") względem " + String(record.comparedWith) + ": " + labelsOf(record, record.regressions, 5));
@@ -307,7 +307,7 @@ function renderRun(record: RunRecord, options: RenderOptions): string {
   return lines.join("\n");
 }
 
-/** Dane strukturalne przebiegu dołączane do wyniku narzędzia dla odbiorcy maszynowego. */
+/** To dane strukturalne przebiegu dołączane do wyniku narzędzia dla odbiorcy maszynowego. */
 function runData(record: RunRecord): Record<string, unknown> {
   return {
     run_id: record.id,

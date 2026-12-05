@@ -45,8 +45,7 @@ function canTransition(from: AgentState, to: AgentState): boolean {
  *
  * @param status Bieżący status agenta podlegający przejściu.
  * @param to Docelowy stan agenta.
- * @returns Wynik pomyślny z nowym statusem o zmienionym stanie, gdy przejście jest dozwolone;
- *   w przeciwnym razie wynik błędny z błędem o kodzie agent_invalid_transition.
+ * @returns Wynik pomyślny z nowym statusem o zmienionym stanie, gdy przejście jest dozwolone; w przeciwnym razie wynik błędny z błędem o kodzie agent_invalid_transition.
  * @remarks Funkcja nie modyfikuje przekazanego statusu; przy powodzeniu zwraca nową kopię.
  */
 function transition(status: AgentStatus, to: AgentState): Result<AgentStatus, DanacoError> {

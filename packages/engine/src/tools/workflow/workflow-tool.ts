@@ -78,7 +78,7 @@ function readWorkflowToolSettings(env: EnvSource): WorkflowSettings {
 type WorkflowScript = (api: WorkflowScriptApi, params: Record<string, unknown>) => Promise<unknown>;
 
 /**
- * Konfiguracja narzędzia Workflow: zarejestrowane skrypty oraz wykonawca agentów.
+ * To konfiguracja narzędzia Workflow: zarejestrowane skrypty oraz wykonawca agentów.
  */
 interface WorkflowConfig {
   scripts?: Record<string, WorkflowScript>;
@@ -269,7 +269,7 @@ const INPUT_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Definicja narzędzia Workflow rejestrowana przez integratora w rejestrze narzędzi. */
+/** To definicja narzędzia Workflow rejestrowana przez integratora w rejestrze narzędzi. */
 const workflowTool: ToolDefinition = {
   name: "Workflow",
   title: "Workflow",

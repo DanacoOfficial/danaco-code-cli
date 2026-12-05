@@ -12,7 +12,7 @@
 import { CONTRACT_VERSION } from "@danaco-code-cli/protocol/index.ts";
 import type { EngineConnectionError, Handshake } from "./engine-client.ts";
 
-/** Stan połączenia widoczny w oknie. */
+/** To stan połączenia widoczny w oknie. */
 interface EngineStatus {
   state: "connected" | "failed";
   contractVersion: string;

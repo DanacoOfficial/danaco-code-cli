@@ -79,7 +79,7 @@ function bytesOf(id: string): string {
   return readFileSync(transcriptFile(sandbox, id), "utf8");
 }
 
-/** `uuid` wpisu łańcucha bieżącej rozmowy: wiadomość Operatora o treści `text` albo ostatni wpis `assistant` przed nią. */
+/** To `uuid` wpisu łańcucha bieżącej rozmowy: wiadomość Operatora o treści `text` albo ostatni wpis `assistant` przed nią. */
 function promptEntry(id: string, text: string): Row {
   const row = transcriptOf(id).findLast((entry) => originKind(entry) === "human" && (entry["message"] as Row)["content"] === text);
   if (row === undefined) throw new Error("No prompt: " + text);

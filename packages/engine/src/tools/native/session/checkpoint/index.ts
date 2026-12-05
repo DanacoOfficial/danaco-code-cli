@@ -12,7 +12,7 @@
 import type { ToolDefinition } from "../../core/index.ts";
 import { sessionCheckpoint } from "./checkpoint.ts";
 
-/** Niezmienna tablica definicji narzędzi programu punktów kontrolnych: SessionCheckpoint. */
+/** To niezmienna tablica definicji narzędzi programu punktów kontrolnych: SessionCheckpoint. */
 const tools: readonly ToolDefinition[] = [sessionCheckpoint];
 
 export { tools, sessionCheckpoint };

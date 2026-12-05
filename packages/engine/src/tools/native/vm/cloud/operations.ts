@@ -290,7 +290,7 @@ const pools: Handler<"pools"> = async (link, request) => {
   return success(reply.result);
 };
 
-/** Odwzorowanie nazw operacji na procedury ich obsługi. */
+/** To odwzorowanie nazw operacji na procedury ich obsługi. */
 const HANDLERS: { [N in OperationName]: Handler<N> } = {
   pools,
   status,

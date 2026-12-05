@@ -43,7 +43,7 @@ class StudioError extends Error {}
 class StudioTimeout extends Error {}
 
 /**
- * Kontekst pojedynczego wykonania operacji sandboxa projektowego. Pola niosą kontekst puli, ustawienia, katalog
+ * To kontekst pojedynczego wykonania operacji sandboxa projektowego. Pola niosą kontekst puli, ustawienia, katalog
  * stanu, klucz stanu, termin całej operacji, listę ostrzeżeń oraz rozstrzygnięte argumenty konta procesów kontenera.
  */
 interface StudioRun {
@@ -57,7 +57,7 @@ interface StudioRun {
 }
 
 /**
- * Opcje uruchomienia polecenia środowiska kontenerów. Pola pozwalają przekazać dane wejściowe, limit czasu oraz
+ * To opcje uruchomienia polecenia środowiska kontenerów. Pola pozwalają przekazać dane wejściowe, limit czasu oraz
  * funkcję odbierającą kolejne wiersze wyjścia.
  */
 interface RunOptions {

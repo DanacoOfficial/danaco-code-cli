@@ -15,7 +15,7 @@ import type { LogRecord } from "./log.ts";
 import { spanToJson } from "./trace.ts";
 
 /**
- * Zależności eksportera strumienia diagnostycznego. Pole `sink` pozwala wstrzyknąć własnego odbiorcę
+ * To zależności eksportera strumienia diagnostycznego. Pole `sink` pozwala wstrzyknąć własnego odbiorcę
  * wierszy; jego pominięcie powoduje zapis na standardowy strumień błędów.
  */
 interface ConsoleExporterDeps {
@@ -23,7 +23,7 @@ interface ConsoleExporterDeps {
 }
 
 /**
- * Domyślny odbiorca wierszy zapisujący wiersz zakończony znakiem końca linii na standardowy strumień
+ * To domyślny odbiorca wierszy zapisujący wiersz zakończony znakiem końca linii na standardowy strumień
  * błędów.
  *
  * @param line Wiersz do zapisania.

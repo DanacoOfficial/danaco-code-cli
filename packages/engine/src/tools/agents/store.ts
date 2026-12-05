@@ -17,7 +17,7 @@ import { dataHome } from "@danaco-code-cli/config/platform.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 import type { AgentsSettings } from "./config.ts";
 
-/** Stan agenta w kodzie (nazwy angielskie). */
+/** To stan agenta w kodzie (nazwy angielskie). */
 type AgentState = "queued" | "starting" | "working" | "ready" | "finished" | "error" | "stopped";
 
 /** Stany, w których proces w tle pracuje. */
@@ -26,13 +26,13 @@ const WORKING_STATES: readonly AgentState[] = ["starting", "working"];
 /** Stany agenta zakwalifikowanego do uruchomienia, który oczekuje w kolejce na wolne miejsce na celu zdalnym. */
 const QUEUED_STATES: readonly AgentState[] = ["queued"];
 
-/** Stany agenta niezakończonego: oczekującego w kolejce na uruchomienie albo pracującego. */
+/** To stany agenta niezakończonego: oczekującego w kolejce na uruchomienie albo pracującego. */
 const LIVE_STATES: readonly AgentState[] = ["queued", "starting", "working"];
 
-/** Stany końcowe (czas pracy liczony do czasu końca). */
+/** To stany końcowe (czas pracy liczony do czasu końca). */
 const FINAL_STATES: readonly AgentState[] = ["ready", "finished", "error", "stopped"];
 
-/** Odwzorowanie stanu agenta na wartość zapisywaną w pliku stanu na dysku. */
+/** To odwzorowanie stanu agenta na wartość zapisywaną w pliku stanu na dysku. */
 const STATE_ON_DISK: Record<AgentState, string> = {
   queued: "w_kolejce",
   starting: "uruchamianie",
@@ -64,11 +64,11 @@ interface MailboxMessage {
 /** Etap połączenia agenta z celem zdalnym zapisywany w stanie zdalnym wpisu agenta. */
 type RemoteStage = "queued" | "connecting" | "running" | "reconnecting" | "finished" | "failed" | "stopped";
 
-/** Dozwolone wartości etapu połączenia z celem zdalnym. */
+/** To dozwolone wartości etapu połączenia z celem zdalnym. */
 const REMOTE_STAGES: readonly RemoteStage[] = ["queued", "connecting", "running", "reconnecting", "finished", "failed", "stopped"];
 
 /**
- * Stan agenta uruchamianego na celu zdalnym.
+ * To stan agenta uruchamianego na celu zdalnym.
  *
  * Pole `target` zawiera czytelną etykietę celu bez danych uwierzytelniających. Pole `stage` wskazuje
  * etap połączenia. Pole `binaryPath` zawiera ścieżkę Code CLI na hoście docelowym po zapewnieniu jego
@@ -84,7 +84,7 @@ interface RemoteState {
   updatedAt: string;
 }
 
-/** Wpis agenta w tle: stan, zadanie, proces, koszty i parametry zespołu. */
+/** To wpis agenta w tle: stan, zadanie, proces, koszty i parametry zespołu. */
 interface AgentRecord {
   number: number;
   id: string;
@@ -123,7 +123,7 @@ interface AgentRecord {
   lastRequest: { at: string; text: string } | null;
 }
 
-/** Odwzorowanie pól wpisu agenta na klucze pliku stanu zapisywanego na dysku. */
+/** To odwzorowanie pól wpisu agenta na klucze pliku stanu zapisywanego na dysku. */
 const DISK_KEYS: Record<keyof AgentRecord, string> = {
   number: "nr", id: "id", session: "sesja", type: "typ", model: "model", description: "opis", task: "zadanie",
   state: "stan", startedAt: "start", endedAt: "koniec", systemAccount: "konto_systemowe", modelAccount: "konto_modelu",
@@ -211,7 +211,7 @@ function fromDisk(raw: Record<string, unknown>): AgentRecord {
   };
 }
 
-/** Nazwy plików i katalogów w katalogu agenta. */
+/** To nazwy plików i katalogów w katalogu agenta. */
 const FILES = {
   record: "agent.json",
   mailbox: "skrzynka",
@@ -450,7 +450,7 @@ function truncate(text: unknown, limit: number): string {
   return points.length <= limit ? flat : points.slice(0, Math.max(limit - 1, 1)).join("") + "…";
 }
 
-/** Magazyn stanu agentów jednej sesji: wpisy, skrzynka i plik wyniku. */
+/** To magazyn stanu agentów jednej sesji: wpisy, skrzynka i plik wyniku. */
 class AgentStore {
   readonly #settings: AgentsSettings;
   readonly #session: string;
@@ -463,27 +463,27 @@ class AgentStore {
     this.#account = account;
   }
 
-  /** Konto systemowe magazynu. */
+  /** To konto systemowe magazynu. */
   get account(): string {
     return this.#account;
   }
 
-  /** Identyfikator sesji zlecającej. */
+  /** To identyfikator sesji zlecającej. */
   get session(): string {
     return this.#session;
   }
 
-  /** Katalog sesji zlecającej. */
+  /** To katalog sesji zlecającej. */
   sessionDir(): string {
     return sessionDir(this.#settings, this.#account, this.#session);
   }
 
-  /** Katalog agenta o podanym numerze. */
+  /** To katalog agenta o podanym numerze. */
   agentDir(number: number): string {
     return agentDir(this.#settings, this.#account, this.#session, number);
   }
 
-  /** Ścieżka pliku wyniku agenta. */
+  /** To ścieżka pliku wyniku agenta. */
   resultPath(number: number): string {
     return resultPath(this.#settings, this.#account, this.#session, number);
   }

@@ -31,7 +31,7 @@ import type {
 
 /** Role, które domyślnie pracują we własnym drzewie roboczym. */
 const WORKTREE_ROLES: readonly string[] = ["executor", "debugger"];
-/** Nazwy znanych ról zespołu. */
+/** To nazwy znanych ról zespołu. */
 const KNOWN_ROLES: readonly string[] = ["researcher", "executor", "controller", "debugger"];
 
 /**

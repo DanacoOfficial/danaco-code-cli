@@ -26,12 +26,12 @@ interface NativeOutcome {
 }
 
 /**
- * Sygnatura wywołania narzędzia natywnego: nazwa narzędzia i dane wejściowe, wynik
+ * To sygnatura wywołania narzędzia natywnego: nazwa narzędzia i dane wejściowe, wynik
  * asynchroniczny.
  */
 type NativeCall = (tool: string, input: Record<string, unknown>) => Promise<NativeOutcome>;
 
-/** Wpis wskazany identyfikatorem: wiadomość Operatora tury albo wpis `user` z wynikami narzędzi. */
+/** To wpis wskazany identyfikatorem: wiadomość Operatora tury albo wpis `user` z wynikami narzędzi. */
 type RewindTarget = { kind: "prompt"; turn: number; text: string; precedingAssistantUuid: string | null } | { kind: "tool_result" };
 
 type RewindRefusal = "turn_running" | "target_not_found" | "target_splits_tool_call" | "expired";
@@ -39,7 +39,7 @@ type RewindRefusal = "turn_running" | "target_not_found" | "target_splits_tool_c
 interface ConversationRewindRequest {
   target: string;
   expiresAt?: unknown;
-  /** Chwila odczytu wiersza żądania w ms od epoki. */
+  /** To chwila odczytu wiersza żądania w ms od epoki. */
   receivedAt: number;
 }
 
@@ -60,12 +60,12 @@ interface FilesRewindResult {
 interface TurnRewindOutcome {
   ok: boolean;
   text: string;
-  /** Treść wiadomości odciętej tury do ponownej edycji. */
+  /** To treść wiadomości odciętej tury do ponownej edycji. */
   prefill?: string;
 }
 
 /**
- * Zależności cofania rozmowy: wywołanie narzędzi natywnych, dostęp do rozmowy, rozstrzyganie
+ * To zależności cofania rozmowy: wywołanie narzędzi natywnych, dostęp do rozmowy, rozstrzyganie
  * wpisów i stan pracy.
  */
 interface RewinderOptions {
@@ -77,7 +77,7 @@ interface RewinderOptions {
   maxAgeMs: number;
 }
 
-/** Interfejs cofania sesji: wykaz tur, podgląd, cofnięcie tury oraz cofnięcie rozmowy. */
+/** To interfejs cofania sesji: wykaz tur, podgląd, cofnięcie tury oraz cofnięcie rozmowy. */
 interface Rewinder {
   list(): Promise<string>;
   preview(turn: number): Promise<NativeOutcome>;
@@ -86,11 +86,11 @@ interface Rewinder {
   files(messageId: string, dryRun: boolean): Promise<FilesRewindResult>;
 }
 
-/** Nazwa narzędzia natywnego podglądu i wyznaczania punktu przywrócenia sprzed tury. */
+/** To nazwa narzędzia natywnego podglądu i wyznaczania punktu przywrócenia sprzed tury. */
 const REWIND_TOOL = "SessionRewind";
-/** Nazwa narzędzia natywnego planu i wykonania przywrócenia stanu plików. */
+/** To nazwa narzędzia natywnego planu i wykonania przywrócenia stanu plików. */
 const CHECKPOINT_TOOL = "SessionCheckpoint";
-/** Identyfikator punktu stanu plików sprzed pierwszej tury. */
+/** To identyfikator punktu stanu plików sprzed pierwszej tury. */
 const BASE_POINT = "cp-0";
 /** Komunikat zgłaszany, gdy wskazany punkt stanu plików nie został odnaleziony. */
 const SNAPSHOT_MISSING = "The selected snapshot was not found";
@@ -101,7 +101,7 @@ const REFUSALS: Record<RewindRefusal, string> = {
   expired: "expired",
 };
 
-/** Zgody udzielone poleceniem Operatora na wykonanie jednego planu przywrócenia. */
+/** To zgody udzielone poleceniem Operatora na wykonanie jednego planu przywrócenia. */
 const approvals = new Set<string>();
 
 function approvalKey(tool: string, plan: string): string {
@@ -199,7 +199,7 @@ function failedRestore(applied: NativeOutcome, files: readonly string[]): string
   return "No files were restored: " + String(failed) + (failed === 1 ? " file" : " files") + " failed (backup missing, or the file could not be updated)";
 }
 
-/** Pliki do stanu sprzed tury: punkt z podglądu SessionRewind, plan i wykonanie SessionCheckpoint. */
+/** To pliki do stanu sprzed tury: punkt z podglądu SessionRewind, plan i wykonanie SessionCheckpoint. */
 async function restoreFiles(call: NativeCall, turn: number, dryRun: boolean): Promise<FilesRewindResult> {
   const preview = await call(REWIND_TOOL, { action: "preview", turn });
   const point = preview.data["point"];
@@ -225,7 +225,7 @@ function firstLine(text: string): string {
   return line.length > 80 ? line.slice(0, 80) + "…" : line;
 }
 
-/** Punkt sprzed tury: `cp-0` dla tury 1, dalej najnowszy punkt automatyczny tury poprzedniej. */
+/** To punkt sprzed tury: `cp-0` dla tury 1, dalej najnowszy punkt automatyczny tury poprzedniej. */
 function pointBefore(turn: number, points: readonly Record<string, unknown>[]): string {
   if (turn === 1) return BASE_POINT;
   const point = [...points].find((item) => item["kind"] === "auto" && item["turn"] === turn - 1);
@@ -322,8 +322,7 @@ function rewindTarget(entries: readonly TargetEntry[], turns: readonly { number:
  * Składa obiekt przewijania sesji udostępniający wykaz tur, podgląd punktu sprzed tury, przewinięcie
  * tury w wybranym trybie, obsługę żądania przewinięcia rozmowy oraz przywrócenie plików.
  *
- * @param options Zależności przewijania: wywołanie narzędzi, dostęp do sterowania rozmową, wyszukanie
- *   celu, stan tury w toku, źródło czasu oraz dopuszczalny wiek żądań.
+ * @param options Zależności przewijania: wywołanie narzędzi, dostęp do sterowania rozmową, wyszukanie celu, stan tury w toku, źródło czasu oraz dopuszczalny wiek żądań.
  * @returns Obiekt przewijania sesji.
  */
 function createRewinder(options: RewinderOptions): Rewinder {
@@ -341,8 +340,7 @@ function createRewinder(options: RewinderOptions): Rewinder {
  *
  * @param store Fragment magazynu sesji wskazujący, czy sesja jest utrwalana, oraz ścieżkę transkryptu.
  * @param leaf Identyfikator liścia docelowego; pominięcie oznacza liść bieżący.
- * @returns Wczytany łańcuch transkryptu albo wartość `undefined`, gdy sesja nie jest utrwalana lub
- *   liścia nie da się odczytać.
+ * @returns Wczytany łańcuch transkryptu albo wartość `undefined`, gdy sesja nie jest utrwalana lub liścia nie da się odczytać.
  */
 function readChain(store: Pick<SessionStore, "persist" | "transcriptPath">, leaf?: string): LoadedTranscript | undefined {
   if (!store.persist) return undefined;
@@ -380,7 +378,7 @@ interface SessionPortsOptions {
   driver: Pick<TurnDriver, "turns">;
   conversation(): ConversationControl | undefined;
   call: NativeCall;
-  /** Łańcuch wpisów rozmowy z transkryptu; pusty bez zapisu sesji. */
+  /** To łańcuch wpisów rozmowy z transkryptu; pusty bez zapisu sesji. */
   entries(): readonly TargetEntry[];
   maxAgeMs: number;
 }
@@ -392,8 +390,7 @@ interface SessionPortsOptions {
  * Zwracana funkcja rejestrująca wiąże identyfikator wiersza z numerem najbliższej tury Operatora i
  * zwraca funkcję wyrejestrowania tego powiązania.
  *
- * @param options Zależności portów: sygnały pętli, sterownik tur, dostęp do sterowania rozmową,
- *   wywołanie narzędzi, źródło wpisów rozmowy oraz dopuszczalny wiek żądań.
+ * @param options Zależności portów: sygnały pętli, sterownik tur, dostęp do sterowania rozmową, wywołanie narzędzi, źródło wpisów rozmowy oraz dopuszczalny wiek żądań.
  * @returns Obiekt przewijania sesji wraz z funkcją rejestrującą powiązanie wiersza z turą.
  */
 function sessionPorts(options: SessionPortsOptions): { rewind: Rewinder; rowTurn(uuid: string): () => void } {

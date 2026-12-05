@@ -42,7 +42,7 @@ const SHEET_EXTRAS = ["czas_generowania_s", "opoznienie_od_zapisu_s", "w_budowie
 const MISSING_RENDER = "nie ma renderu";
 
 /**
- * Pamięć podręczna profili pul sandboxa projektowego według adresu usługi. Pule i ich profile dostarcza operacja
+ * To pamięć podręczna profili pul sandboxa projektowego według adresu usługi. Pule i ich profile dostarcza operacja
  * wykazu pul, niezależnie od konfiguracji po stronie usługi.
  */
 const profileCache = new Map<string, { at: number; pools: Record<string, string[]> }>();

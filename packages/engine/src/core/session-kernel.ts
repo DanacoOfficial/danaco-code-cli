@@ -23,7 +23,7 @@ import { buildImage, restoreImage } from "./snapshot.ts";
 import { buildDerivationGraph, explainDerivation, runDerivations } from "./derivation.ts";
 import type { DerivationGraph } from "./derivation.ts";
 
-/** Magazyn stanu w postaci używanej przez jądro sesji, o niesparametryzowanym typie stanu. */
+/** To magazyn stanu w postaci używanej przez jądro sesji, o niesparametryzowanym typie stanu. */
 type AnyStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
 /** Wynik wykonania komendy; pole `events` zawiera zdarzenia opublikowane w następstwie komendy. */
@@ -45,7 +45,7 @@ interface RestoreOptions {
 }
 
 /**
- * Opcje rozgałęziania sesji. Pole `rewrite` pozwala przekształcić obrazy treściowe magazynów
+ * To opcje rozgałęziania sesji. Pole `rewrite` pozwala przekształcić obrazy treściowe magazynów
  * rodzica przed odtworzeniem w jądrze potomnym, na przykład w celu zmiany stanu tożsamości.
  */
 interface ForkOptions {
@@ -59,7 +59,7 @@ interface ForkResult {
 }
 
 /**
- * Zbiorczy stan zdrowia jądra. Pole `level` zawiera najwyższy stwierdzony poziom stanu, a pole
+ * To zbiorczy stan zdrowia jądra. Pole `level` zawiera najwyższy stwierdzony poziom stanu, a pole
  * `stores` raporty stanu zdrowia poszczególnych magazynów indeksowane ich identyfikatorami.
  */
 interface KernelHealth {
@@ -98,7 +98,7 @@ function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
 }
 
 /**
- * Jądro sesji koordynujące rejestrowane magazyny stanu. Komenda skierowana do magazynu wywołuje
+ * To jądro sesji koordynujące rejestrowane magazyny stanu. Komenda skierowana do magazynu wywołuje
  * zdarzenia, które redukują wszystkie magazyny w kolejności zależności, a następnie wyzwalają
  * przeliczenie magazynów pochodnych. Jądro udostępnia również weryfikację niezmienników i stanu
  * zdrowia oraz tworzenie, przywracanie i rozgałęzianie obrazów sesji.
@@ -210,8 +210,7 @@ class SessionKernel {
    * @param storeId Identyfikator magazynu docelowego.
    * @param command Komenda do wykonania.
    * @param options Opcje korelacji; pola `causedBy` oraz `correlationId` wiążą zdarzenia.
-   * @returns Wynik z opublikowanymi zdarzeniami albo wynik błędu, gdy magazyn jest nieznany,
-   *   wykonanie komendy zwróciło błąd albo redukcja naruszyła niezmiennik.
+   * @returns Wynik z opublikowanymi zdarzeniami albo wynik błędu, gdy magazyn jest nieznany, wykonanie komendy zwróciło błąd albo redukcja naruszyła niezmiennik.
    */
   dispatch<C extends StoreCommand>(storeId: string, command: C, options: { causedBy?: number; correlationId?: string } = {}): Result<DispatchResult, Error> {
     const store = this.#stores.get(storeId);
@@ -315,8 +314,7 @@ class SessionKernel {
    * @param image Obraz sesji do przywrócenia.
    * @param contentStore Magazyn treściowo-adresowany, z którego odczytywane są obrazy treściowe.
    * @param options Opcje przywracania, w tym procedury migracji schematu.
-   * @throws RestoreMismatch, gdy obraz nie zawiera wpisu magazynu, brakuje procedury migracji albo
-   *   migracja nie uzgodniła wersji schematu.
+   * @throws RestoreMismatch, gdy obraz nie zawiera wpisu magazynu, brakuje procedury migracji albo migracja nie uzgodniła wersji schematu.
    */
   restore(image: SessionImage, contentStore: ContentStore, options: RestoreOptions = {}): void {
     const blobs = restoreImage(image, contentStore);

@@ -11,7 +11,7 @@
 
 import type { Subprocess } from "bun";
 
-/** Opis serwera uruchamianego jako proces potomny: polecenie, argumenty, zmienne środowiskowe oraz katalog roboczy. */
+/** To opis serwera uruchamianego jako proces potomny: polecenie, argumenty, zmienne środowiskowe oraz katalog roboczy. */
 interface StdioServer {
   command: string;
   args?: string[];
@@ -19,7 +19,7 @@ interface StdioServer {
   cwd?: string;
 }
 
-/** Dane klienta zgłaszane podczas inicjalizacji: wersja protokołu, nazwa, wersja oraz limit czasu wywołania. */
+/** To dane klienta zgłaszane podczas inicjalizacji: wersja protokołu, nazwa, wersja oraz limit czasu wywołania. */
 interface ClientInfo {
   protocolVersion: string;
   name: string;
@@ -33,7 +33,7 @@ interface Pending {
   cancel(): void;
 }
 
-/** Błąd połączenia z serwerem programowym uruchomionym jako proces potomny. */
+/** To błąd połączenia z serwerem programowym uruchomionym jako proces potomny. */
 class McpConnectionError extends Error {
   override name = "McpConnectionError";
 }
@@ -42,7 +42,7 @@ class McpConnectionError extends Error {
 const STDERR_TAIL_LINES = 20;
 
 /**
- * Połączenie z serwerem programowym uruchomionym jako proces potomny. Klasa uruchamia proces, czyta
+ * To połączenie z serwerem programowym uruchomionym jako proces potomny. Klasa uruchamia proces, czyta
  * wiadomości ze standardowego wyjścia, koreluje odpowiedzi z żądaniami po identyfikatorze, przekazuje
  * powiadomienia serwera oraz udostępnia inicjalizację, wywołania, stronicowany wykaz narzędzi i
  * zamknięcie połączenia.

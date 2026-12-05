@@ -23,12 +23,12 @@ import { resolveVerification, verifyComponentSignature } from "./verify.ts";
 import type { VerificationContext } from "./verify.ts";
 
 /**
- * Stan pojedynczego komponentu po zakończeniu kroku instalacji.
+ * To stan pojedynczego komponentu po zakończeniu kroku instalacji.
  */
 type ComponentStatus = "already-present" | "installed" | "failed";
 
 /**
- * Wynik przetworzenia pojedynczego komponentu w kroku instalacji.
+ * To wynik przetworzenia pojedynczego komponentu w kroku instalacji.
  */
 interface ComponentOutcome {
   readonly id: string;
@@ -40,7 +40,7 @@ interface ComponentOutcome {
 }
 
 /**
- * Zbiorczy raport obowiązkowego kroku instalacji komponentów.
+ * To zbiorczy raport obowiązkowego kroku instalacji komponentów.
  */
 interface InstallReport {
   readonly ok: boolean;
@@ -51,7 +51,7 @@ interface InstallReport {
 }
 
 /**
- * Opcje kroku instalacji. Konfiguracja, zależności i kontekst weryfikacji mogą zostać dostarczone
+ * To opcje kroku instalacji. Konfiguracja, zależności i kontekst weryfikacji mogą zostać dostarczone
  * jawnie; pominięte wartości są rozwiązywane z konfiguracji środowiska.
  */
 interface InstallOptions {

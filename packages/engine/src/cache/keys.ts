@@ -12,13 +12,13 @@
 import { CACHE, defineGroup, groupNames, memberName, readGroup } from "@danaco-code-cli/config/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 
-/** Czas życia znacznika bufora: krótki `5m` albo długi `1h`. */
+/** To czas życia znacznika bufora: krótki `5m` albo długi `1h`. */
 type Ttl = "5m" | "1h";
 
-/** Tryb polityki buforowania decydujący o liczbie znaczników: oszczędny, zbalansowany albo agresywny. */
+/** To tryb polityki buforowania decydujący o liczbie znaczników: oszczędny, zbalansowany albo agresywny. */
 type PolicyMode = "economical" | "balanced" | "aggressive";
 
-/** Nazwa algorytmu skrótu stosowanego do bloków: `sha256` albo `blake2b256`. */
+/** To nazwa algorytmu skrótu stosowanego do bloków: `sha256` albo `blake2b256`. */
 type HashName = "sha256" | "blake2b256";
 
 /**
@@ -70,7 +70,7 @@ const CACHE_POLICY = defineGroup("CACHE", {
 });
 
 /**
- * Znormalizowana konfiguracja sektora buforowania. Obiekt gromadzi w jednej strukturze ustawienia
+ * To znormalizowana konfiguracja sektora buforowania. Obiekt gromadzi w jednej strukturze ustawienia
  * limitów znaczników, czasów życia, mnożników kosztu, progi stabilności segmentów, parametry
  * estymatora i prognozy, nadpisania czasu życia dla poszczególnych źródeł oraz progi mechanizmów
  * raportowania, co pozwala pozostałym modułom sektora posługiwać się jednym źródłem ustawień.
@@ -97,7 +97,7 @@ interface CacheKeys {
   agentTtl: Ttl | undefined;
   querySource: string | undefined;
   subagentEvict: boolean;
-  /** Przypięcie punktu rozwidlenia w żądaniach wątku; domyślnie wyłączone. */
+  /** To przypięcie punktu rozwidlenia w żądaniach wątku; domyślnie wyłączone. */
   forkPin: boolean;
   enable1h: boolean;
   oneHourSources: string[];
@@ -197,7 +197,7 @@ function resolveCacheKeys(env: EnvSource): CacheKeys {
   };
 }
 
-/** Zmienna z TTL definicji agenta, ustawiana procesowi agenta w tle przy starcie. */
+/** To zmienna z TTL definicji agenta, ustawiana procesowi agenta w tle przy starcie. */
 const AGENT_TTL_VARIABLE = memberName("CACHE", "AGENT_TTL");
 
 /** Zmienne cache dziedziczone przez proces agenta w tle; źródło zapytania wyznacza sam proces. */

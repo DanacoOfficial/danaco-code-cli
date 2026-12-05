@@ -13,22 +13,22 @@ import { err, ok } from "@danaco-code-cli/shared/index.ts";
 import type { Result } from "@danaco-code-cli/shared/index.ts";
 
 /**
- * Cecha słowa polecenia: rozwinięcie, podstawienie polecenia, podstawienie procesu, wzorzec nazw
+ * To cecha słowa polecenia: rozwinięcie, podstawienie polecenia, podstawienie procesu, wzorzec nazw
  * plików, tylda albo nawias klamrowy.
  */
 type WordFeature = "expansion" | "commandSubstitution" | "processSubstitution" | "glob" | "tilde" | "brace";
 
-/** Rodzaj podstawienia: podstawienie polecenia albo podstawienie procesu. */
+/** To rodzaj podstawienia: podstawienie polecenia albo podstawienie procesu. */
 type SubstitutionKind = "command" | "process";
 
-/** Podstawienie wydzielone ze słowa wraz z tokenami polecenia wewnętrznego. */
+/** To podstawienie wydzielone ze słowa wraz z tokenami polecenia wewnętrznego. */
 interface WordSubstitution {
   kind: SubstitutionKind;
   tokens: readonly ShellToken[];
 }
 
 /**
- * Token słowa. Pole `source` zawiera zapis bez kontynuacji wiersza, pole `value` wartość po zdjęciu
+ * To token słowa. Pole `source` zawiera zapis bez kontynuacji wiersza, pole `value` wartość po zdjęciu
  * cudzysłowów, a pole `bare` początkową część niecytowaną; pozostałe pola niosą znacznik cytowania,
  * cechy słowa oraz wydzielone podstawienia.
  */
@@ -43,7 +43,7 @@ interface WordToken {
 }
 
 /**
- * Token operatora listy, potoku albo grupy. Nowa linia jest reprezentowana tekstem „\n”.
+ * To token operatora listy, potoku albo grupy. Nowa linia jest reprezentowana tekstem „\n”.
  */
 interface OperatorToken {
   kind: "operator";
@@ -51,7 +51,7 @@ interface OperatorToken {
 }
 
 /**
- * Token operatora przekierowania. Celem przekierowania jest następne słowo, a zapis z końcowym
+ * To token operatora przekierowania. Celem przekierowania jest następne słowo, a zapis z końcowym
  * myślnikiem, oznaczający zamknięcie deskryptora, celu nie ma.
  */
 interface RedirectToken {
@@ -61,7 +61,7 @@ interface RedirectToken {
 }
 
 /**
- * Token dokumentu wbudowanego obejmujący operator, ogranicznik, znacznik cytowania, treść oraz
+ * To token dokumentu wbudowanego obejmujący operator, ogranicznik, znacznik cytowania, treść oraz
  * opcjonalny numer deskryptora.
  */
 interface HeredocToken {
@@ -73,11 +73,11 @@ interface HeredocToken {
   descriptor?: number;
 }
 
-/** Token leksera powłoki: słowo, operator, przekierowanie albo dokument wbudowany. */
+/** To token leksera powłoki: słowo, operator, przekierowanie albo dokument wbudowany. */
 type ShellToken = WordToken | OperatorToken | RedirectToken | HeredocToken;
 
 /**
- * Błąd leksera powłoki. Pole `reason` niesie powód, a pole `partial` tokeny poziomu głównego:
+ * To błąd leksera powłoki. Pole `reason` niesie powód, a pole `partial` tokeny poziomu głównego:
  * wszystkie przy zapisie niemożliwym do sprawdzenia albo odczytane wcześniej przy błędzie składni.
  */
 interface ShellLexError {
@@ -102,7 +102,7 @@ interface WordDraft {
   substitutions: WordSubstitution[];
 }
 
-/** Wyrażenie regularne dopasowujące znaki sterujące poza tabulacją i nową linią. */
+/** To wyrażenie regularne dopasowujące znaki sterujące poza tabulacją i nową linią. */
 const CONTROL_CHARACTER = /[\u0000-\u0008\u000B-\u001F\u007F]/;
 
 const WORD_END: ReadonlySet<string> = new Set(["", " ", "\t", "\n", ";", "&", "|", "(", ")"]);
@@ -120,14 +120,14 @@ const DESCRIPTOR = /^\d+$/;
 const MAX_DESCRIPTOR = 2147483647;
 const PARAMETER = /[A-Za-z_][A-Za-z0-9_]*|[0-9@*#?$!-]/y;
 
-/** Postaci rozwinięcia parametru bez przypisania, pośredniości, indeksu i arytmetyki. */
+/** To postaci rozwinięcia parametru bez przypisania, pośredniości, indeksu i arytmetyki. */
 const CHECKABLE_PARAMETER =
   /^(?:#?[A-Za-z_][A-Za-z0-9_]*|[0-9]+|[@*#?$!-]|[A-Za-z_][A-Za-z0-9_]*(?::?[-+?]|##?|%%?|\/\/?|\^\^?|,,?)[^$`'"\\{}]*)$/;
 
 /** Arytmetyka wyłącznie z liczb i operatorów; nazwa zmiennej mogłaby uruchomić podstawienie z jej wartości. */
 const ARITHMETIC_CHARACTER = /[\d\s+\-*\/%()<>=!&|^~?:,]/;
 
-/** Zapisy rozwijane tylko przez zsh: =polecenie oraz ~[nazwa]. */
+/** To zapisy rozwijane tylko przez zsh: =polecenie oraz ~[nazwa]. */
 const ZSH_ONLY = /^(?:=[A-Za-z_]|~\[)/;
 
 const ANSI_SIMPLE: Readonly<Record<string, string>> = {
@@ -461,7 +461,7 @@ class Lexer {
     this.pos += 1;
   }
 
-  /** Znak wewnątrz cudzysłowu podwójnego albo rozwinięcia parametru. */
+  /** To znak wewnątrz cudzysłowu podwójnego albo rozwinięcia parametru. */
   private inner(draft: WordDraft, char: string): void {
     if (char === "\\") this.escapeInner(draft);
     else if (char === "$") this.dollar(draft, true);

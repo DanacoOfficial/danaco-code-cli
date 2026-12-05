@@ -16,7 +16,7 @@ type MaskSettings = Pick<CoreSettings, "maskMinValue" | "maskMinResultValue">;
 
 const MARKER_WORD = "ZAMASKOWANO";
 
-/** Rozpoznawany rodzaj danych poufnych, wyznaczający etykietę znacznika maskowania. */
+/** To rozpoznawany rodzaj danych poufnych, wyznaczający etykietę znacznika maskowania. */
 type MaskKind =
   | "private key"
   | "authorization header"
@@ -27,7 +27,7 @@ type MaskKind =
   | "key header"
   | "credential value";
 
-/** Polskie nazwy rodzajów sekretu używane w znacznikach. */
+/** To polskie nazwy rodzajów sekretu używane w znacznikach. */
 const MASK_LABELS: Readonly<Record<MaskKind, string>> = {
   "private key": "klucz prywatny",
   "authorization header": "nagłówek autoryzacji",

@@ -16,7 +16,7 @@ import { componentUrl } from "./source.ts";
 import type { ProvisioningConfig } from "./source.ts";
 
 /**
- * Minimalny kształt odpowiedzi transportu akceptowany przez moduł pobierania.
+ * To minimalny kształt odpowiedzi transportu akceptowany przez moduł pobierania.
  */
 interface FetchResponseLike {
   readonly ok: boolean;
@@ -25,13 +25,13 @@ interface FetchResponseLike {
 }
 
 /**
- * Funkcja transportu pobierająca zasób spod wskazanego adresu. Wstrzyknięcie pozwala zastąpić
+ * To funkcja transportu pobierająca zasób spod wskazanego adresu. Wstrzyknięcie pozwala zastąpić
  * implementację domyślną w testach i w środowiskach bez globalnego transportu.
  */
 type Fetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<FetchResponseLike>;
 
 /**
- * Zależności modułu pobierania: transport oraz funkcja odczekania odstępu między próbami.
+ * To zależności modułu pobierania: transport oraz funkcja odczekania odstępu między próbami.
  */
 interface DownloadDeps {
   readonly fetch?: Fetcher;

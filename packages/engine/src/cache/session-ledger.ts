@@ -29,11 +29,11 @@ import type { TailAudit } from "./tail-audit.ts";
 import { normalizeUsage } from "@danaco-code-cli/sdk/usage.ts";
 import type { NormalizedUsage } from "@danaco-code-cli/sdk/usage.ts";
 
-/** Funkcja odbierająca zdarzenie buforowania do utrwalenia: rodzaj, ładunek oraz opcjonalny identyfikator żądania. */
+/** To funkcja odbierająca zdarzenie buforowania do utrwalenia: rodzaj, ładunek oraz opcjonalny identyfikator żądania. */
 type CacheEventSink = (type: string, payload: unknown, requestId?: string) => void;
 
 /**
- * Żądanie rozliczone przez model. Pola zawierają parametry żądania, dane rozliczeniowe odpowiedzi,
+ * To żądanie rozliczone przez model. Pola zawierają parametry żądania, dane rozliczeniowe odpowiedzi,
  * identyfikator żądania oraz informacje o źródle zapytania i pominięciu zapisu bufora. Brak źródła
  * zapytania oznacza turę wątku głównego.
  */
@@ -45,7 +45,7 @@ interface SettledRequest {
 }
 
 /**
- * Nota kompaktacji. Pole `mode` opisuje tryb kompaktacji, a opcjonalne `reason` jej przyczynę.
+ * To nota kompaktacji. Pole `mode` opisuje tryb kompaktacji, a opcjonalne `reason` jej przyczynę.
  */
 interface CompactionNote {
   mode: string;
@@ -53,7 +53,7 @@ interface CompactionNote {
 }
 
 /**
- * Znacznik odczytany z żądania. Pola zawierają miejsce znacznika, indeks, opcjonalny czas życia
+ * To znacznik odczytany z żądania. Pola zawierają miejsce znacznika, indeks, opcjonalny czas życia
  * oraz opcjonalny zasięg.
  */
 interface WireMarker {
@@ -64,7 +64,7 @@ interface WireMarker {
 }
 
 /**
- * Parametry utworzenia sesji buforowania. Pola obejmują konfigurację sektora, odbiorcę zdarzeń,
+ * To parametry utworzenia sesji buforowania. Pola obejmują konfigurację sektora, odbiorcę zdarzeń,
  * historię zdarzeń do odtworzenia, funkcję czasu, nazwę planisty oraz funkcję ścieżki pliku
  * punktu odniesienia. Pole punktu odniesienia wskazuje plik odcisków torów w katalogu sesji; bez
  * niego odcisk obowiązuje wyłącznie w pamięci procesu.
@@ -146,8 +146,7 @@ const OUTCOMES: ReadonlySet<unknown> = new Set(["cold", "uncached", "hit", "miss
  * toru, weryfikując poprawność jego struktury.
  *
  * @param payload Ładunek zdarzenia rozliczenia.
- * @returns Identyfikator toru wraz z zapisem księgi albo wartość niezdefiniowana, gdy struktura jest
- *   niepoprawna.
+ * @returns Identyfikator toru wraz z zapisem księgi albo wartość niezdefiniowana, gdy struktura jest niepoprawna.
  */
 function settledRecord(payload: unknown): { lane: string; record: LedgerRecord } | undefined {
   const row = payload as { lane?: unknown; summary?: { lastRequest?: unknown } } | null;
@@ -188,7 +187,7 @@ function lastDegradation(history: readonly { type: string; payload: unknown }[])
 }
 
 /**
- * Sesja buforowania koordynująca rozliczanie żądań, diagnozę chybień, wykrywanie braku pokrycia,
+ * To sesja buforowania koordynująca rozliczanie żądań, diagnozę chybień, wykrywanie braku pokrycia,
  * audyt ogona oraz degradację znaczników, a także utrwalanie wyników w dzienniku.
  */
 class CacheSession {

@@ -29,7 +29,7 @@ type TtlReason =
   | "caching_disabled";
 
 /**
- * Kontekst decyzji o czasie życia. Pola opisują źródło zapytania, rodzaj konta i stan przekroczenia
+ * To kontekst decyzji o czasie życia. Pola opisują źródło zapytania, rodzaj konta i stan przekroczenia
  * limitu, nadpisania czasu życia z definicji agenta oraz z plików ustawień, a także znaczniki modelu
  * działającego na żywo i wyłączenia buforowania dla modelu.
  */
@@ -45,7 +45,7 @@ interface TtlContext {
 }
 
 /**
- * Wynik decyzji o czasie życia. Pole `ttl` zawiera wybrany czas życia, a `reason` przyczynę wyboru.
+ * To wynik decyzji o czasie życia. Pole `ttl` zawiera wybrany czas życia, a `reason` przyczynę wyboru.
  */
 interface TtlDecision {
   ttl: Ttl;

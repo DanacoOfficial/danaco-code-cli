@@ -18,11 +18,11 @@ import type { CommandRunner } from "@danaco-code-cli/crypto/command.ts";
 import type { CryptoConfig, SignatureAlgorithm, VerifyPolicy } from "@danaco-code-cli/crypto/settings.ts";
 import type { TrustStore, TrustStoreDeps } from "@danaco-code-cli/crypto/trust-store.ts";
 
-/** Stan podpisu rewizji: zaufany, niezaufany, brak podpisu, weryfikacja pominięta albo rewizja nieodczytana. */
+/** To stan podpisu rewizji: zaufany, niezaufany, brak podpisu, weryfikacja pominięta albo rewizja nieodczytana. */
 type SignatureStatus = "trusted" | "untrusted" | "unsigned" | "skipped" | "unreadable";
 
 /**
- * Raport podpisu pojedynczej rewizji: stan, obowiązująca polityka rewizji, informacja
+ * To raport podpisu pojedynczej rewizji: stan, obowiązująca polityka rewizji, informacja
  * o blokadzie wynikającej z polityki, schemat i identyfikator klucza (gdy znane) oraz
  * czytelny powód rozstrzygnięcia.
  */
@@ -36,7 +36,7 @@ interface SignatureReport {
   reason: string;
 }
 
-/** Opcje budowy weryfikatora: źródło zmiennych środowiska, wykonawca poleceń, nazwa narzędzia git i zależności plikowe magazynu zaufania. */
+/** To opcje budowy weryfikatora: źródło zmiennych środowiska, wykonawca poleceń, nazwa narzędzia git i zależności plikowe magazynu zaufania. */
 interface VerifierOptions {
   env?: Record<string, string | undefined>;
   runner?: CommandRunner;
@@ -44,7 +44,7 @@ interface VerifierOptions {
   trustDeps?: TrustStoreDeps;
 }
 
-/** Weryfikator podpisów rewizji powiązany z jedną konfiguracją i jednym magazynem zaufania. */
+/** To weryfikator podpisów rewizji powiązany z jedną konfiguracją i jednym magazynem zaufania. */
 interface SignatureVerifier {
   /** Konfiguracja warstwy kryptografii, według której pracuje weryfikator. */
   readonly config: CryptoConfig;
@@ -56,12 +56,12 @@ interface SignatureVerifier {
   verifyAll(refs: readonly string[], cwd?: string, limit?: number): Promise<SignatureReport[]>;
 }
 
-/** Domyślny największy zbiór rewizji weryfikowanych jednym wywołaniem wykazu. */
+/** To domyślny największy zbiór rewizji weryfikowanych jednym wywołaniem wykazu. */
 const DEFAULT_VERIFY_LIMIT = 50;
 
-/** Powód pominięcia przy wyłączonej weryfikacji. */
+/** To powód pominięcia przy wyłączonej weryfikacji. */
 const DISABLED_REASON = "weryfikacja podpisów wyłączona: ustaw DANACO_CODE_CLI_CRYPTO_VERIFY_ENABLED=true oraz zaufane klucze w DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS lub DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS_DIR";
-/** Powód pominięcia przy pustym magazynie zaufania. */
+/** To powód pominięcia przy pustym magazynie zaufania. */
 const NO_KEYS_REASON = "brak zaufanych kluczy: ustaw DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS lub DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS_DIR";
 
 /**
@@ -132,7 +132,7 @@ async function createSignatureVerifier(options: VerifierOptions = {}): Promise<S
   return { config, skipReason, verify, verifyAll };
 }
 
-/** Polskie nazwy stanów podpisu stosowane w wierszach wyniku narzędzi. */
+/** To polskie nazwy stanów podpisu stosowane w wierszach wyniku narzędzi. */
 const STATUS_LABELS: Record<SignatureStatus, string> = {
   trusted: "zaufany",
   untrusted: "niezaufany",

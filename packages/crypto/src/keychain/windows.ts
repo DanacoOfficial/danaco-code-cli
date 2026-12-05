@@ -14,13 +14,13 @@ import { spawnCommand } from "../command.ts";
 import type { CommandRunner } from "../command.ts";
 import type { Keychain } from "./types.ts";
 
-/** Skrypt powłoki szyfrujący mechanizmem DPAPI dane przekazane zmienną środowiskową i zwracający szyfrogram w kodowaniu Base64. */
+/** To skrypt powłoki szyfrujący mechanizmem DPAPI dane przekazane zmienną środowiskową i zwracający szyfrogram w kodowaniu Base64. */
 const PROTECT = "$b=[Convert]::FromBase64String($env:DANACO_CODE_CLI_KC_INPUT);[Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::Protect($b,$null,'CurrentUser'))";
-/** Skrypt powłoki odszyfrowujący mechanizmem DPAPI szyfrogram przekazany zmienną środowiskową i zwracający dane jawne w kodowaniu Base64. */
+/** To skrypt powłoki odszyfrowujący mechanizmem DPAPI szyfrogram przekazany zmienną środowiskową i zwracający dane jawne w kodowaniu Base64. */
 const UNPROTECT = "$b=[Convert]::FromBase64String($env:DANACO_CODE_CLI_KC_INPUT);[Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::Unprotect($b,$null,'CurrentUser'))";
 
 /**
- * Opcje backendu Windows: wstrzykiwany wykonawca poleceń oraz nazwa powłoki PowerShell.
+ * To opcje backendu Windows: wstrzykiwany wykonawca poleceń oraz nazwa powłoki PowerShell.
  */
 interface WindowsKeychainOptions {
   runner?: CommandRunner;
@@ -40,11 +40,11 @@ function inheritedEnv(): Record<string, string> {
 }
 
 /**
- * Backend składu poświadczeń dla systemu Windows. Szyfruje sekret mechanizmem DPAPI
+ * To backend składu poświadczeń dla systemu Windows. Szyfruje sekret mechanizmem DPAPI
  * przez powłokę PowerShell i deleguje przechowywanie szyfrogramu do backendu plikowego.
  */
 class WindowsKeychain implements Keychain {
-  /** Nazwa backendu realizującego kontrakt składu poświadczeń. */
+  /** To nazwa backendu realizującego kontrakt składu poświadczeń. */
   readonly backend = "windows";
   readonly #store: Keychain;
   readonly #runner: CommandRunner;
@@ -92,8 +92,7 @@ class WindowsKeychain implements Keychain {
    * Odczytuje szyfrogram z backendu plikowego i zwraca odszyfrowany sekret.
    *
    * @param account Nazwa konta, którego sekret jest odczytywany.
-   * @returns Obietnica rozwiązywana odszyfrowanym sekretem albo wartością pominiętą,
-   *   gdy backend nie przechowuje szyfrogramu dla konta.
+   * @returns Obietnica rozwiązywana odszyfrowanym sekretem albo wartością pominiętą, gdy backend nie przechowuje szyfrogramu dla konta.
    * @throws Błąd, gdy operacja odszyfrowania DPAPI zawiedzie.
    */
   async get(account: string): Promise<string | undefined> {

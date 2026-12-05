@@ -25,13 +25,13 @@ import type {
 import { PROMPT_TOO_LONG_NOTICE } from "./compact-prompt.ts";
 import type { CompactionOutcome } from "./compact-run.ts";
 
-/** Wynik wykonania narzędzia: treść przekazywana modelowi oraz oznaczenie błędu. */
+/** To wynik wykonania narzędzia: treść przekazywana modelowi oraz oznaczenie błędu. */
 interface ToolOutcome {
   content: string;
   isError: boolean;
 }
 
-/** Wywołanie narzędzia zgłoszone przez model: identyfikator, nazwa oraz wejście. */
+/** To wywołanie narzędzia zgłoszone przez model: identyfikator, nazwa oraz wejście. */
 interface ToolCall {
   id: string;
   name: string;
@@ -54,7 +54,7 @@ interface SentRequest {
   request: PrepareHint;
 }
 
-/** Degradacja znaczników cache po odmowie 400: najwyżej jedno ponowienie, stan zapamiętany w sesji. */
+/** To degradacja znaczników cache po odmowie 400: najwyżej jedno ponowienie, stan zapamiętany w sesji. */
 interface RequestRecovery {
   canMarkApiSystem(): boolean;
   scopeRefused(): boolean;
@@ -73,7 +73,7 @@ interface LoopEvents {
 }
 
 /**
- * Wspólna baza żądań tury, kompakcji i wyciągu pamięci. `prepare` nakłada plan cache tuż przed
+ * To wspólna baza żądań tury, kompakcji i wyciągu pamięci. `prepare` nakłada plan cache tuż przed
  * wysłaniem, `recovery` daje jedno ponowienie po odmowie znacznika, a `settle` dostaje każdą
  * odpowiedź modelu. `querySource` to źródło zapytania żądań tury; wątek główny go nie ustawia.
  */
@@ -90,20 +90,20 @@ interface RequestBase {
   signal: AbortSignal;
 }
 
-/** Zakończenie tury przez kontrolę kontekstu wraz z treścią powiadomienia. */
+/** To zakończenie tury przez kontrolę kontekstu wraz z treścią powiadomienia. */
 interface CompactStop {
   end: "blocking_limit" | "rapid_refill_breaker";
   notice: string;
 }
 
-/** Wynik kroku przed żądaniem: kompakcja, zakończenie tury albo brak zmian. */
+/** To wynik kroku przed żądaniem: kompakcja, zakończenie tury albo brak zmian. */
 interface CompactStep {
   outcome?: CompactionOutcome;
   stop?: CompactStop;
 }
 
 /**
- * Kompakcja w pętli: `started` na początku pętli, `before` przed każdym żądaniem, `observed` po
+ * To kompakcja w pętli: `started` na początku pętli, `before` przed każdym żądaniem, `observed` po
  * każdej odpowiedzi, `continued` po wynikach narzędzi, `overflow` po `prompt is too long`.
  */
 interface LoopCompaction {
@@ -115,7 +115,7 @@ interface LoopCompaction {
 }
 
 /**
- * Opcje pętli agenta: limity tokenów i tur, wykonawca narzędzi oraz opcjonalne ustawienia
+ * To opcje pętli agenta: limity tokenów i tur, wykonawca narzędzi oraz opcjonalne ustawienia
  * kompakcji.
  */
 interface LoopOptions extends RequestBase {
@@ -136,7 +136,7 @@ interface OutputCheck {
   observe(event: StreamEvent): { reason: string } | undefined;
 }
 
-/** Powód zakończenia pętli rozmowy. */
+/** To powód zakończenia pętli rozmowy. */
 type LoopEnd = "completed" | "max_turns" | "aborted" | "blocking_limit" | "rapid_refill_breaker" | "prompt_too_long";
 
 /** `notice` opisuje zakończenie tury przez kontrolę kontekstu. */
@@ -185,12 +185,12 @@ function replyText(message: Message): string {
     .trim();
 }
 
-/** Odpowiedź 400 albo 413 z treścią `prompt is too long` (lub równoważną) od API. */
+/** To odpowiedź 400 albo 413 z treścią `prompt is too long` (lub równoważną) od API. */
 function isPromptTooLongError(failure: unknown): boolean {
   return failure instanceof ApiError && (failure.status === 400 || failure.status === 413) && isPromptTooLong(failure.message);
 }
 
-/** Plan cache ze stanem degradacji sesji. */
+/** To plan cache ze stanem degradacji sesji. */
 function prepared(base: RequestBase, params: MessageCreateParams, hint: PrepareHint): MessageCreateParams {
   const recovery = base.recovery;
   const hints = recovery === undefined ? hint : { ...hint, canMarkApiSystem: recovery.canMarkApiSystem(), scopeRefused: recovery.scopeRefused() };

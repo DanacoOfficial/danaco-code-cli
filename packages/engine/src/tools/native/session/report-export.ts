@@ -35,7 +35,7 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"]/g, (character) => HTML_ESCAPES[character] ?? character);
 }
 
-/** Raport jako samodzielny dokument HTML bez zasobów zewnętrznych. */
+/** To raport jako samodzielny dokument HTML bez zasobów zewnętrznych. */
 function renderHtml(report: Report, maxLines: number): string {
   const body: string[] = ["<h1>" + escapeHtml(report.title) + "</h1>"];
   if (report.summary !== "") body.push("<p>" + escapeHtml(report.summary) + "</p>");
@@ -49,7 +49,7 @@ function renderHtml(report: Report, maxLines: number): string {
   return ['<!doctype html>', '<html lang="pl">', "<head>", '<meta charset="utf-8">', "<title>" + escapeHtml(report.title) + "</title>", "</head>", "<body>", ...body, "</body>", "</html>", ""].join("\n");
 }
 
-/** Treść raportu w wybranej postaci pliku. */
+/** To treść raportu w wybranej postaci pliku. */
 function renderExport(report: Report, format: ExportFormat, maxLines: number): string {
   if (format === "html") return renderHtml(report, maxLines);
   if (format === "json") return JSON.stringify(report, null, 2) + "\n";

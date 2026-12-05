@@ -34,7 +34,7 @@ interface SearchDocument {
 }
 
 /**
- * Trafienie wyszukiwania: identyfikator dokumentu, wynik rankingowy oraz fragmenty z wyróżnieniem.
+ * To trafienie wyszukiwania: identyfikator dokumentu, wynik rankingowy oraz fragmenty z wyróżnieniem.
  */
 interface SearchHit {
   readonly id: string;
@@ -43,7 +43,7 @@ interface SearchHit {
 }
 
 /**
- * Abstrakcja indeksu wyszukiwania udostępniająca dodawanie i usuwanie dokumentów, wyszukiwanie
+ * To abstrakcja indeksu wyszukiwania udostępniająca dodawanie i usuwanie dokumentów, wyszukiwanie
  * oraz liczbę dokumentów w indeksie.
  */
 interface Retriever {
@@ -54,22 +54,22 @@ interface Retriever {
 }
 
 /**
- * Parametry rankingu Okapi: współczynnik nasycenia częstości terminu oraz współczynnik normalizacji długości.
+ * To parametry rankingu Okapi: współczynnik nasycenia częstości terminu oraz współczynnik normalizacji długości.
  */
 interface Bm25Params {
   readonly k1: number;
   readonly b: number;
 }
 
-/** Wartości literaturowe: k1 = 1.2, b = 0.75. */
+/** To wartości literaturowe: k1 = 1.2, b = 0.75. */
 const DEFAULT_BM25: Bm25Params = { k1: 1.2, b: 0.75 };
 
 /**
- * Domyślna największa liczba trafień zwracanych przez wyszukiwanie.
+ * To domyślna największa liczba trafień zwracanych przez wyszukiwanie.
  */
 const DEFAULT_LIMIT = 10;
 /**
- * Liczba znaków kontekstu po obu stronach dopasowania we fragmencie z wyróżnieniem.
+ * To liczba znaków kontekstu po obu stronach dopasowania we fragmencie z wyróżnieniem.
  */
 const SNIPPET_RADIUS = 40;
 

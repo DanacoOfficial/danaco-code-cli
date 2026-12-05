@@ -13,7 +13,7 @@ import { processEnvironment } from "@danaco-code-cli/config/environment.ts";
 import type { EnvSource } from "@danaco-code-cli/config/environment.ts";
 import { defineGroup, readGroup } from "@danaco-code-cli/config/group.ts";
 
-/** Grupa zmiennych aplikacji desktop: program i argumenty silnika, limity czasu uzgodnienia i zamknięcia, rozmiar okna. */
+/** To grupa zmiennych aplikacji desktop: program i argumenty silnika, limity czasu uzgodnienia i zamknięcia, rozmiar okna. */
 const DESKTOP = defineGroup("DESKTOP", {
   ENGINE_COMMAND: { kind: "string", fallback: "danaco-code" },
   ENGINE_ARGUMENTS: { kind: "list", fallback: ["--input-format", "stream-json", "--output-format", "stream-json"] },
@@ -23,7 +23,7 @@ const DESKTOP = defineGroup("DESKTOP", {
   WINDOW_HEIGHT: { kind: "number", fallback: 720 },
 });
 
-/** Rozwiązana konfiguracja aplikacji desktop. */
+/** To rozwiązana konfiguracja aplikacji desktop. */
 interface DesktopConfig {
   engineCommand: string;
   engineArguments: string[];

@@ -16,8 +16,7 @@ import type { Budget, Spent } from "./types.ts";
  *
  * Funkcja nie przyjmuje parametrów.
  *
- * @returns Rejestr zużycia, w którym liczba tokenów, koszt w dolarach, liczba wywołań
- *   narzędzi oraz czas zegarowy są równe zero.
+ * @returns Rejestr zużycia, w którym liczba tokenów, koszt w dolarach, liczba wywołań narzędzi oraz czas zegarowy są równe zero.
  * @remarks Funkcja jest czysta i nie wywołuje efektów ubocznych ani nie zgłasza błędów.
  */
 function emptySpent(): Spent {
@@ -47,8 +46,7 @@ function addSpent(base: Spent, delta: Partial<Spent>): Spent {
  *
  * @param spent Rejestr dotychczasowego zużycia podlegający ocenie.
  * @param budget Opcjonalny budżet z limitami miar; wartość undefined oznacza brak limitów.
- * @returns Lista nazw miar przekraczających przypisany limit; lista pusta, gdy budżet nie
- *   jest określony lub żadna miara nie przekracza limitu.
+ * @returns Lista nazw miar przekraczających przypisany limit; lista pusta, gdy budżet nie jest określony lub żadna miara nie przekracza limitu.
  * @remarks Funkcja jest czysta i nie zgłasza błędów.
  */
 function exceededFields(spent: Spent, budget: Budget | undefined): string[] {

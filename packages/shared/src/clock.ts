@@ -36,7 +36,7 @@ interface Clock {
 }
 
 /**
- * Domyślna realizacja źródła czasu oparta na zegarze systemowym środowiska uruchomieniowego.
+ * To domyślna realizacja źródła czasu oparta na zegarze systemowym środowiska uruchomieniowego.
  */
 const systemClock: Clock = {
   now: () => Date.now(),
@@ -55,8 +55,7 @@ const systemClock: Clock = {
  * @param clock Źródło czasu używane do zaplanowania zakończenia; domyślnie zegar systemowy.
  * @param signal Opcjonalny sygnał przerwania; jego aktywacja anuluje oczekiwanie.
  * @returns Obietnica spełniana po upływie zadanego czasu.
- * @throws Error z komunikatem `aborted`, gdy sygnał przerwania jest aktywny w chwili wywołania
- *   albo zostanie aktywowany przed upływem czasu.
+ * @throws Error z komunikatem `aborted`, gdy sygnał przerwania jest aktywny w chwili wywołania albo zostanie aktywowany przed upływem czasu.
  * Efekty uboczne: planuje i w razie anulowania usuwa wpis licznika czasu.
  */
 function sleep(ms: number, clock: Clock = systemClock, signal?: AbortSignal): Promise<void> {

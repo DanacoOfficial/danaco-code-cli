@@ -12,7 +12,7 @@
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";
 
 /**
- * Klasa bazowa wszystkich błędów sektora core. Przypisuje kod maszynowy oraz komunikat i ustala
+ * To klasa bazowa wszystkich błędów sektora core. Przypisuje kod maszynowy oraz komunikat i ustala
  * nazwę błędu na potrzeby diagnostyki.
  *
  * @param code Kod maszynowy błędu.
@@ -57,7 +57,7 @@ class RestoreMismatch extends CoreError {
 }
 
 /**
- * Błąd zgłaszany po wycofaniu transakcji typu saga. Niesie identyfikator sagi oraz ustala kod
+ * To błąd zgłaszany po wycofaniu transakcji typu saga. Niesie identyfikator sagi oraz ustala kod
  * maszynowy `ERR_CORE_SAGA_ROLLBACK`.
  *
  * @param sagaId Identyfikator wycofanej sagi.

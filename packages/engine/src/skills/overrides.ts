@@ -16,7 +16,7 @@ type SkillOverrideMode = "on" | "name-only" | "user-invocable-only" | "off";
 type SkillOverrides = Map<string, SkillOverrideMode>;
 
 /**
- * Pola nagłówka wpływające na wywołanie umiejętności. Pole `userInvocable`
+ * To pola nagłówka wpływające na wywołanie umiejętności. Pole `userInvocable`
  * dopuszcza wywołanie przez użytkownika, a `disableModelInvocation` blokuje
  * wywołanie przez model; brak pola oznacza zachowanie domyślne.
  */
@@ -26,7 +26,7 @@ interface SkillInvocationFlags {
 }
 
 /**
- * Rozstrzygnięcie sposobu wywołania umiejętności. Pole `override` zawiera
+ * To rozstrzygnięcie sposobu wywołania umiejętności. Pole `override` zawiera
  * zastosowany tryb, `enabled` dostępność umiejętności, `listed` obecność w
  * wykazie dla modelu, `modelInvocable` możliwość wywołania przez model, a
  * `userInvocable` możliwość wywołania przez użytkownika.
@@ -39,15 +39,14 @@ interface SkillInvocation {
   userInvocable: boolean;
 }
 
-/** Pełny zbiór dopuszczalnych trybów umiejętności. */
+/** To pełny zbiór dopuszczalnych trybów umiejętności. */
 const OVERRIDE_MODES: readonly SkillOverrideMode[] = ["on", "name-only", "user-invocable-only", "off"];
 
 /**
  * Sprawdza, czy łańcuch znaków jest dopuszczalnym trybem umiejętności.
  *
  * @param value Łańcuch znaków do rozpoznania.
- * @returns Rozpoznany tryb albo wartość nieokreślona, gdy łańcuch nie jest
- *   dopuszczalnym trybem.
+ * @returns Rozpoznany tryb albo wartość nieokreślona, gdy łańcuch nie jest dopuszczalnym trybem.
  */
 function normalizeMode(value: string): SkillOverrideMode | undefined {
   return (OVERRIDE_MODES as readonly string[]).includes(value) ? (value as SkillOverrideMode) : undefined;
@@ -58,8 +57,7 @@ function normalizeMode(value: string): SkillOverrideMode | undefined {
  * zostają pominięte, a lista umiejętności wyłączonych wymusza tryb wyłączenia
  * niezależnie od trybu wskazanego w ustawieniach.
  *
- * @param settings Mapa nazw umiejętności na tryby z ustawień albo wartość
- *   nieokreślona.
+ * @param settings Mapa nazw umiejętności na tryby z ustawień albo wartość nieokreślona.
  * @param disabled Lista nazw umiejętności wyłączonych bezwarunkowo.
  * @returns Mapa trybów umiejętności.
  */
@@ -127,8 +125,7 @@ function disabledSkillMessage(name: string): string {
  * Buduje komunikat o umiejętności, której model nie może wywołać.
  *
  * @param name Nazwa umiejętności.
- * @returns Komunikat informujący, że umiejętność może wywołać wyłącznie
- *   użytkownik.
+ * @returns Komunikat informujący, że umiejętność może wywołać wyłącznie użytkownik.
  */
 function modelInvocationBlockedMessage(name: string): string {
   return `Skill "${name}" can only be invoked by the user via /${name}, not by the model.`;

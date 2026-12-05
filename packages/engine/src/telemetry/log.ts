@@ -15,17 +15,17 @@ type AttributeValue = string | number | boolean;
 /** Niemodyfikowalna mapa atrybutów dziennika odwzorowująca nazwę atrybutu na jego wartość. */
 type Attributes = Readonly<Record<string, AttributeValue>>;
 
-/** Waga rekordu dziennika uporządkowana rosnąco od diagnostyki po błąd. */
+/** To waga rekordu dziennika uporządkowana rosnąco od diagnostyki po błąd. */
 type Severity = "debug" | "info" | "warn" | "error";
 
-/** Odwzorowanie wagi na numer wagi w konwencji OpenTelemetry. */
+/** To odwzorowanie wagi na numer wagi w konwencji OpenTelemetry. */
 const SEVERITY_NUMBER: Readonly<Record<Severity, number>> = { debug: 5, info: 9, warn: 13, error: 17 };
 
-/** Odwzorowanie wagi na jej reprezentację tekstową w konwencji OpenTelemetry. */
+/** To odwzorowanie wagi na jej reprezentację tekstową w konwencji OpenTelemetry. */
 const SEVERITY_TEXT: Readonly<Record<Severity, string>> = { debug: "DEBUG", info: "INFO", warn: "WARN", error: "ERROR" };
 
 /**
- * Gotowy rekord dziennika. Pola opisują znacznik czasu w milisekundach ery uniksowej, wagę wraz z
+ * To gotowy rekord dziennika. Pola opisują znacznik czasu w milisekundach ery uniksowej, wagę wraz z
  * jej numerem, treść, atrybuty oraz opcjonalne identyfikatory śladu i spanu wiążące wpis z trace.
  */
 interface LogRecord {
@@ -39,7 +39,7 @@ interface LogRecord {
 }
 
 /**
- * Dane wejściowe procedury budowy rekordu dziennika.
+ * To dane wejściowe procedury budowy rekordu dziennika.
  *
  * Pola `severity` i `body` są wymagane. Pole `timeUnixMs` pozwala narzucić znacznik czasu, a `now`
  * wstrzyknąć źródło czasu wykorzystywane przy jego braku. Pola `traceId` i `spanId` wiążą wpis z
@@ -56,10 +56,10 @@ interface LogRecordInput {
   readonly now?: () => number;
 }
 
-/** Wartość zastępcza wstawiana w miejsce zamaskowanej wartości atrybutu sekretnego. */
+/** To wartość zastępcza wstawiana w miejsce zamaskowanej wartości atrybutu sekretnego. */
 const MASK = "***";
 
-/** Zbiór nazw atrybutów bezwarunkowo uznawanych za sekretne. */
+/** To zbiór nazw atrybutów bezwarunkowo uznawanych za sekretne. */
 const SECRET_KEYS: ReadonlySet<string> = new Set([
   "authorization",
   "api-key",
@@ -89,7 +89,7 @@ function isSecretKey(key: string): boolean {
 }
 
 /**
- * Wzorce wartości wrażliwych rozpoznawanych w treści tekstowej, każdy z funkcją zastępującą.
+ * To wzorce wartości wrażliwych rozpoznawanych w treści tekstowej, każdy z funkcją zastępującą.
  * Obejmują nagłówki okaziciela, klucze o znanych przedrostkach, tokeny JWT, dane uwierzytelniające
  * zapisane w adresie oraz przypisania wartości do nazw poświadczeń.
  */

@@ -17,13 +17,13 @@ import type { ElicitRequestParams, ElicitResult, ServerRequestConsent } from "./
 const JSON_RPC_INVALID_PARAMS = -32602;
 const CONSENT_SUMMARY_LIMIT = 200;
 
-/** Port zbierania odpowiedzi użytkownika na żądanie elicitacji, wstrzykiwany przez integratora. */
+/** To port zbierania odpowiedzi użytkownika na żądanie elicitacji, wstrzykiwany przez integratora. */
 interface ElicitationPort {
   request(params: ElicitRequestParams, signal: AbortSignal): Promise<ElicitResult>;
 }
 
 /**
- * Zależności obsługi elicitacji: nazwa serwera używana w prośbie o zgodę, port zgody operatora oraz
+ * To zależności obsługi elicitacji: nazwa serwera używana w prośbie o zgodę, port zgody operatora oraz
  * port zbierania odpowiedzi użytkownika.
  */
 interface ElicitationDeps {

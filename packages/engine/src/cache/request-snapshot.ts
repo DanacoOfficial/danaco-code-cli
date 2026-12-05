@@ -14,11 +14,11 @@ import type { CacheControl, MessageCreateParams, MessageParam } from "@danaco-co
 import type { Block, BlockInput } from "./block.ts";
 import type { Ttl } from "./keys.ts";
 
-/** Miejsce znacznika bufora w żądaniu: poziom żądania, definicje narzędzi, konfiguracja systemowa albo wiadomości. */
+/** To miejsce znacznika bufora w żądaniu: poziom żądania, definicje narzędzi, konfiguracja systemowa albo wiadomości. */
 type MarkerPlace = "request" | "tools" | "system" | "messages";
 
 /**
- * Znacznik migawki. Pola zawierają miejsce znacznika, indeks w obrębie miejsca, indeks bloku
+ * To znacznik migawki. Pola zawierają miejsce znacznika, indeks w obrębie miejsca, indeks bloku
  * prefiksu, czas życia oraz opcjonalny zasięg globalny.
  */
 interface SnapshotMarker {
@@ -30,7 +30,7 @@ interface SnapshotMarker {
 }
 
 /**
- * Migawka żądania. Pola zawierają znacznik czasu, bloki prefiksu, znaczniki bufora oraz oszacowaną
+ * To migawka żądania. Pola zawierają znacznik czasu, bloki prefiksu, znaczniki bufora oraz oszacowaną
  * liczbę tokenów.
  */
 interface RequestSnapshot {

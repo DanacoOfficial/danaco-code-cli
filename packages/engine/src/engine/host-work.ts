@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { shapeResult, statusText, timerText } from "../tools/native/core/index.ts";
 import type { CoreSettings, DeliveryEvent, ResultEvent } from "../tools/native/core/index.ts";
 
-/** Wynik pracy w tle przed nadaniem kształtu zdarzenia doręczenia. */
+/** To wynik pracy w tle przed nadaniem kształtu zdarzenia doręczenia. */
 interface HostOutcome {
   text: string;
   isError: boolean;
@@ -22,10 +22,10 @@ interface HostOutcome {
   view?: unknown;
 }
 
-/** Funkcja wykonująca pracę w tle sterowana sygnałem przerwania i zwracająca jej wynik. */
+/** To funkcja wykonująca pracę w tle sterowana sygnałem przerwania i zwracająca jej wynik. */
 type HostRun = (signal: AbortSignal) => Promise<HostOutcome>;
 
-/** Zależności wykonawcy prac w tle: katalog sesji, ustawienia, kanał doręczeń oraz źródło czasu. */
+/** To zależności wykonawcy prac w tle: katalog sesji, ustawienia, kanał doręczeń oraz źródło czasu. */
 interface HostWorksOptions {
   /** Katalog sesji; zmienia go hook pierwszej wiadomości. */
   directory(): string;
@@ -34,7 +34,7 @@ interface HostWorksOptions {
   now(): number;
 }
 
-/** Wykonawca prac w tle: przyjmowanie prac, liczba prac w toku oraz zamknięcie wykonawcy. */
+/** To wykonawca prac w tle: przyjmowanie prac, liczba prac w toku oraz zamknięcie wykonawcy. */
 interface HostWorks {
   /** Przyjmuje pracę i wraca natychmiast z jej identyfikatorem; `id` nadaje się wyłącznie pracom śledzącym (na przykład `sub-N`). */
   submit(tool: string, run: HostRun, id?: string): string;
@@ -42,7 +42,7 @@ interface HostWorks {
   close(): void;
 }
 
-/** Stan pojedynczej pracy w tle będącej w toku. */
+/** To stan pojedynczej pracy w tle będącej w toku. */
 interface Running {
   id: string;
   tool: string;
@@ -51,12 +51,12 @@ interface Running {
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
-/** Nazwa podkatalogu sesji przechowującego pełne wyniki prac w tle. */
+/** To nazwa podkatalogu sesji przechowującego pełne wyniki prac w tle. */
 const RESULTS_DIRECTORY = "host-results";
-/** Przedrostek identyfikatora pracy w tle nadawanego automatycznie. */
+/** To przedrostek identyfikatora pracy w tle nadawanego automatycznie. */
 const PREFIX = "host-";
 
-/** Parametry trybu pierwszoplanowego narzędzi przebudowy: niewidoczne dla modelu, zawsze z wartością pracy w tle. */
+/** To parametry trybu pierwszoplanowego narzędzi przebudowy: niewidoczne dla modelu, zawsze z wartością pracy w tle. */
 const FIXED_INPUT: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   Agent: { run_in_background: true },
   Workflow: { background: true },
@@ -68,7 +68,7 @@ function fixedInput(tool: string, input: Record<string, unknown>): Record<string
   return fixed === undefined ? input : { ...input, ...fixed };
 }
 
-/** Definicja dla modelu bez parametrów o wartości stałej. */
+/** To definicja dla modelu bez parametrów o wartości stałej. */
 function withoutFixed<T extends { name: string; input_schema: Record<string, unknown> }>(tool: T): T {
   const fixed = FIXED_INPUT[tool.name];
   const properties = tool.input_schema["properties"];

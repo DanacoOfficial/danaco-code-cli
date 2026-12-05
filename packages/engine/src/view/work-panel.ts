@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/engine/src/view/work-panel.ts
-// Responsibility:   moduł buduje panel zadań w tle przeznaczony dla Operatora. Prezentuje wykaz zadań `work-N` ze stanem, limity równoległości oraz priorytety, a także obsługuje polecenia sterujące obejmujące zatrzymanie zadania, zmianę limitu równoległości, zmianę priorytetu oraz zmianę limitu kolejki. Polecenia sterujące wywołuje wyłącznie Code CLI na polecenie Operatora; model nie ma do nich dostępu. Panel powstaje w postaci modelu widoku oraz w postaci tekstowej dla sesji terminalowej.
+// Responsibility:   moduł buduje panel zadań w tle przeznaczony dla Operatora. Prezentuje wykaz zadań `work-N` ze stanem, limity równoległości oraz priorytety, a także obsługuje polecenia sterujące obejmujące zatrzymanie zadania, zmianę limitu równoległości, zmianę priorytetu oraz zmianę limitu kolejki. Polecenia sterujące wywołuje wyłącznie Code CLI po żądaniu Operatora; model nie ma do nich dostępu. Panel powstaje w postaci modelu widoku oraz w postaci tekstowej dla sesji terminalowej.
 // Dependencies:     konstruktory węzłów z modułu `builders`, źródło i funkcja formatująca czas z modułu `native-view`, typy modelu widoku z modułu `view-model` oraz typy limitów, wyniku zatrzymania i rekordu zadania z sektora narzędzi natywnych.
 // Author:           Danaco Official
 // Version:          1.1.0
@@ -14,17 +14,17 @@ import { NATIVE_VIEW_SOURCE, duration } from "./native-view.ts";
 import type { Card, KeyValueEntry, PanelNode, Severity, ViewAction, ViewModel } from "./view-model.ts";
 import type { OperatorLimits, StopOutcome, WorkRecord } from "../tools/native/core/index.ts";
 
-/** Identyfikator panelu zadań w tle. */
+/** To identyfikator panelu zadań w tle. */
 const WORK_PANEL_ID = "native-works";
 
 const WORK_ID = /^work-\d+$/;
 
 const TOOL_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
-/** Tekst pomocy poleceń panelu zadań w tle. */
+/** To tekst pomocy poleceń panelu zadań w tle. */
 const USAGE = "Użycie: /tasks | /tasks stop work-N [powód] | /tasks parallel [Narzędzie] N | /tasks priority work-N|Narzędzie P | /tasks queue N";
 
-/** Limity rdzenia pokazywane i zmieniane w panelu. */
+/** To limity rdzenia pokazywane i zmieniane w panelu. */
 interface WorkLimits {
   parallel: number;
   parallelPerTool: Record<string, number>;
@@ -42,7 +42,7 @@ interface WorkPanelControl {
 }
 
 /**
- * Działanie wywoływane w panelu zadań: pokazanie listy, zatrzymanie zadania, zmiana
+ * To działanie wywoływane w panelu zadań: pokazanie listy, zatrzymanie zadania, zmiana
  * równoległości albo priorytetu.
  */
 type WorkPanelAction =
@@ -52,10 +52,10 @@ type WorkPanelAction =
   | { kind: "priority"; target: string; value: number }
   | { kind: "queue"; value: number };
 
-/** Wynik analizy polecenia panelu: rozpoznane działanie albo komunikat błędu. */
+/** To wynik analizy polecenia panelu: rozpoznane działanie albo komunikat błędu. */
 type ParsedAction = { ok: true; action: WorkPanelAction } | { ok: false; error: string };
 
-/** Wynik wykonania działania panelu: powodzenie, tekst odpowiedzi oraz model widoku. */
+/** To wynik wykonania działania panelu: powodzenie, tekst odpowiedzi oraz model widoku. */
 interface WorkPanelOutcome {
   ok: boolean;
   text: string;
@@ -85,7 +85,7 @@ function numberOf(work: WorkRecord): number {
   return Number(work.id.slice(work.id.indexOf("-") + 1));
 }
 
-/** Zadania w toku przed zakończonymi; w grupie od najnowszego. */
+/** To zadania w toku przed zakończonymi; w grupie od najnowszego. */
 function ordered(works: readonly WorkRecord[]): WorkRecord[] {
   return [...works].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || numberOf(b) - numberOf(a));
 }
@@ -263,8 +263,7 @@ function applyAction(control: WorkPanelControl, action: WorkPanelAction): { ok: 
  * Wykonuje wyznaczone działanie panelu zadań i zwraca panel po zmianie. Gdy sesja narzędzi
  * nie istnieje, panel jest pusty, a wynik powodzenia zależy od rodzaju działania.
  *
- * @param control Dostęp do stanu i ustawień zadań w tle albo wartość `undefined` przy braku
- *   sesji narzędzi.
+ * @param control Dostęp do stanu i ustawień zadań w tle albo wartość `undefined` przy braku sesji narzędzi.
  * @param action Działanie panelu zadań do wykonania.
  * @param now Bieżący znacznik czasu używany do wyznaczenia czasu działania zadań.
  * @returns Wynik działania: znacznik powodzenia, tekst dla sesji terminalowej oraz model widoku.

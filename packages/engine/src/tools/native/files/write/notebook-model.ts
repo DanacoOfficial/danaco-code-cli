@@ -14,7 +14,7 @@ import { ToolError } from "../../core/index.ts";
 import { detectEol, findOccurrences, outline, replaceAware, splitLines, toEol } from "../../safety/index.ts";
 import type { Eol } from "../../safety/index.ts";
 
-/** Komórka notebooka w formacie nbformat 4: rodzaj, treść źródłowa, metadane, identyfikator oraz wyniki wykonania. */
+/** To komórka notebooka w formacie nbformat 4: rodzaj, treść źródłowa, metadane, identyfikator oraz wyniki wykonania. */
 interface Cell {
   cell_type: string;
   source: string | string[];
@@ -25,7 +25,7 @@ interface Cell {
   [key: string]: unknown;
 }
 
-/** Dane notebooka w formacie nbformat 4: wykaz komórek oraz numery wersji formatu. */
+/** To dane notebooka w formacie nbformat 4: wykaz komórek oraz numery wersji formatu. */
 interface NotebookData {
   cells: Cell[];
   nbformat: number;
@@ -47,7 +47,7 @@ interface Notebook {
   origin: WeakMap<Cell, string>;
   /** Wszystkie komórki pliku zapisane w jednym wierszu; nowa komórka przyjmuje ten układ. */
   compact: boolean;
-  /** Separatory zapisu zwartego w pliku: między elementami i między kluczem a wartością. */
+  /** To separatory zapisu zwartego w pliku: między elementami i między kluczem a wartością. */
   separators: [string, string];
 }
 
@@ -68,17 +68,17 @@ interface CellOp {
 
 interface OpEffect {
   action: CellOp["action"];
-  /** Opis komórek objętych operacją według stanu sprzed operacji. */
+  /** To opis komórek objętych operacją według stanu sprzed operacji. */
   cells: string[];
-  /** Numery komórek objętych operacją w chwili jej wykonania. */
+  /** To numery komórek objętych operacją w chwili jej wykonania. */
   positions: number[];
   sourceLines: number;
-  /** Nazwy zdefiniowane w usuniętych komórkach kodu. */
+  /** To nazwy zdefiniowane w usuniętych komórkach kodu. */
   removedNames: string[];
   changed: number;
 }
 
-/** Dozwolone rodzaje komórek notebooka: kod, Markdown oraz treść surowa. */
+/** To dozwolone rodzaje komórek notebooka: kod, Markdown oraz treść surowa. */
 const CELL_TYPES: readonly string[] = ["code", "markdown", "raw"];
 const CELL_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const KEY_HEAD = /^"(?:[^"\\]|\\.)*"\s*:\s*/;
@@ -137,7 +137,7 @@ function separatorsOf(text: string): [string, string] {
   return ["," + comma, (colon?.[1] ?? "") + ":" + (colon?.[2] ?? "")];
 }
 
-/** Zapis zwarty w jednym wierszu z separatorami pliku (na przykład `", "` i `": "` modułu json Pythona). */
+/** To zapis zwarty w jednym wierszu z separatorami pliku (na przykład `", "` i `": "` modułu json Pythona). */
 function compactJson(value: unknown, separators: readonly [string, string]): string {
   if (Array.isArray(value)) return "[" + value.map((item) => compactJson(item, separators)).join(separators[0]) + "]";
   if (!isRecord(value)) return JSON.stringify(value) ?? "null";
@@ -224,7 +224,7 @@ function freshId(notebook: Notebook): string {
   }
 }
 
-/** Numery komórek bez poprawnego identyfikatora albo z identyfikatorem powtórzonym (dla nbformat_minor od 5). */
+/** To numery komórek bez poprawnego identyfikatora albo z identyfikatorem powtórzonym (dla nbformat_minor od 5). */
 function faultyIds(notebook: Notebook): number[] {
   if (!usesIds(notebook)) return [];
   const seen = new Set<string>();
@@ -375,7 +375,7 @@ function opClear(notebook: Notebook, op: CellOp): OpEffect {
   return effect("clear_outputs", described, positions);
 }
 
-/** Zamiana tekstu w źródłach komórek: w kodzie wyłącznie poza komentarzami i napisami, domyślnie cały identyfikator. */
+/** To zamiana tekstu w źródłach komórek: w kodzie wyłącznie poza komentarzami i napisami, domyślnie cały identyfikator. */
 function opSubstitute(notebook: Notebook, op: CellOp): OpEffect {
   if (op.find === undefined || op.find === "" || op.source === undefined) throw new ToolError("invalid_argument", "Zamiana w źródłach wymaga pól find i source.");
   const type = op.cell_type ?? "code";
@@ -488,7 +488,7 @@ function withoutImages(output: Record<string, unknown>): Record<string, unknown>
   return { ...output, data };
 }
 
-/** Eksport notebooka do skryptu Pythona (komórki z nagłówkiem `# %%`) albo do Markdown. */
+/** To eksport notebooka do skryptu Pythona (komórki z nagłówkiem `# %%`) albo do Markdown. */
 function exportNotebook(notebook: Notebook, format: "py" | "md"): string {
   const parts = notebook.data.cells.map((cell) => {
     const source = sourceText(cell).replace(/\n+$/, "");

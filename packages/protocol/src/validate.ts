@@ -12,7 +12,7 @@
 import { MESSAGE_KINDS, SCHEMA_DEFINITIONS } from "./generated/messages.ts";
 import type { ContractMessage, MessageByKind, MessageKind } from "./generated/messages.ts";
 
-/** Obsługiwany podzbiór JSON Schema używany przez kontrakt. */
+/** To obsługiwany podzbiór JSON Schema używany przez kontrakt. */
 interface SchemaNode {
   readonly type?: string;
   readonly const?: unknown;
@@ -23,10 +23,10 @@ interface SchemaNode {
   readonly minLength?: number;
 }
 
-/** Wynik walidacji: poprawny albo lista błędów ze ścieżkami pól. */
+/** To wynik walidacji: poprawny albo lista błędów ze ścieżkami pól. */
 type ValidationResult = { valid: true } | { valid: false; errors: string[] };
 
-/** Wynik parsowania wiersza: komunikat z rodzajem albo opis błędu. */
+/** To wynik parsowania wiersza: komunikat z rodzajem albo opis błędu. */
 type ParseResult = { ok: true; kind: MessageKind; message: ContractMessage } | { ok: false; error: string };
 
 /**

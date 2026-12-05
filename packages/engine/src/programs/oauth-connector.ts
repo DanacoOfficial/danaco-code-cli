@@ -28,13 +28,13 @@ import type {
 } from "./oauth.ts";
 import type { HttpResponsePort, NetworkPort } from "./transport-types.ts";
 
-/** Parametry wyzwania uwierzytelnienia odczytane z nagłówka odpowiedzi 401: adres metadanych zasobu i zakres. */
+/** To parametry wyzwania uwierzytelnienia odczytane z nagłówka odpowiedzi 401: adres metadanych zasobu i zakres. */
 interface OAuthChallenge {
   resourceMetadata?: string;
   scope?: string;
 }
 
-/** Wynik wykrywania: konfiguracja serwera OAuth bez identyfikatora klienta oraz zakresy ogłoszone przez serwer. */
+/** To wynik wykrywania: konfiguracja serwera OAuth bez identyfikatora klienta oraz zakresy ogłoszone przez serwer. */
 interface DiscoveredOAuth {
   authorizationEndpoint: string;
   tokenEndpoint: string;
@@ -42,14 +42,14 @@ interface DiscoveredOAuth {
   resource: string;
 }
 
-/** Opcje logowania interaktywnego: port wywołania zwrotnego, generator losowy oraz opcjonalne otwarcie adresu. */
+/** To opcje logowania interaktywnego: port wywołania zwrotnego, generator losowy oraz opcjonalne otwarcie adresu. */
 interface InteractiveLogin {
   callback: CallbackPort;
   random: (length: number) => Uint8Array;
   openUrl?: (url: string) => void;
 }
 
-/** Opcje OAuth połączenia: magazyn tokenów, konfiguracja klienta, jawne serwery, logowanie interaktywne i zapas czasu. */
+/** To opcje OAuth połączenia: magazyn tokenów, konfiguracja klienta, jawne serwery, logowanie interaktywne i zapas czasu. */
 interface ConnectorOAuthOptions {
   store: TokenStore;
   config?: OAuthClientConfig;
@@ -58,14 +58,14 @@ interface ConnectorOAuthOptions {
   refreshSkewMs?: number;
 }
 
-/** Zależności uwierzytelniania connectora: port sieciowy, zegar oraz opcje OAuth. */
+/** To zależności uwierzytelniania connectora: port sieciowy, zegar oraz opcje OAuth. */
 interface ConnectorAuthDeps {
   network: NetworkPort;
   clock: Clock;
   options: ConnectorOAuthOptions;
 }
 
-/** Uwierzytelnianie jednego connectora: nagłówek autoryzacji, odzyskiwanie po 401, logowanie i wylogowanie. */
+/** To uwierzytelnianie jednego connectora: nagłówek autoryzacji, odzyskiwanie po 401, logowanie i wylogowanie. */
 interface ConnectorAuth {
   readonly serverName: string;
   authorizationHeader(signal?: AbortSignal): Promise<string | undefined>;

@@ -15,7 +15,7 @@ import { ToolError } from "./contract.ts";
 import type { WorkRecord } from "./contract.ts";
 import type { SessionStore } from "./session.ts";
 
-/** Nazwa podkatalogu sesji przechowującego pliki stanu zadań w tle. */
+/** To nazwa podkatalogu sesji przechowującego pliki stanu zadań w tle. */
 const WORK_DIRECTORY = "work";
 const WORK_FILE = /^work-(\d+)\.json$/;
 const ALLOCATION_ATTEMPTS = 1000;
@@ -50,7 +50,7 @@ const ADDED_FIELDS: Pick<StoredWork, "exitCode" | "signal" | "origin" | "role" |
   delivered: null,
 };
 
-/** Zbiór opcjonalnych cech zadania ustalanych przy jego utworzeniu, takich jak pochodzenie, rola i tryb doręczenia. */
+/** To zbiór opcjonalnych cech zadania ustalanych przy jego utworzeniu, takich jak pochodzenie, rola i tryb doręczenia. */
 type WorkTraits = Partial<Pick<StoredWork, "origin" | "role" | "actor" | "pool" | "control" | "delivery">>;
 
 function hostAlive(pid: number): boolean {
@@ -62,7 +62,7 @@ function hostAlive(pid: number): boolean {
   }
 }
 
-/** Rejestr zadań w tle `work-N` z trwałym stanem w `$DANACO_SESSION/native/work`. */
+/** To rejestr zadań w tle `work-N` z trwałym stanem w `$DANACO_SESSION/native/work`. */
 class WorkRegistry {
   readonly #store: SessionStore;
   readonly #clock: Clock;

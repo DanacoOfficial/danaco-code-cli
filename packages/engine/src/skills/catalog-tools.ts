@@ -16,7 +16,7 @@ import { overrideFor, resolveInvocation } from "./overrides.ts";
 import type { SkillOverrides } from "./overrides.ts";
 
 /**
- * Zwięzły opis umiejętności zwracany przez narzędzia modelu. Pola obejmują
+ * To zwięzły opis umiejętności zwracany przez narzędzia modelu. Pola obejmują
  * nazwę, opis, opcjonalne warunki użycia i podpowiedź argumentu, listę
  * dozwolonych narzędzi, dostępność dla użytkownika i dla modelu oraz opcjonalną
  * nazwę narzędzia wbudowanego, z którym umiejętność jest związana.

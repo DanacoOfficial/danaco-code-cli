@@ -14,11 +14,11 @@ import type { CommandRunner } from "../command.ts";
 import type { Keychain } from "./types.ts";
 
 /**
- * Backend składu poświadczeń dla systemu macOS wykorzystujący narzędzie security.
+ * To backend składu poświadczeń dla systemu macOS wykorzystujący narzędzie security.
  * Sekrety są wiązane z kontami w obrębie wskazanej usługi.
  */
 class MacosKeychain implements Keychain {
-  /** Nazwa backendu realizującego kontrakt składu poświadczeń. */
+  /** To nazwa backendu realizującego kontrakt składu poświadczeń. */
   readonly backend = "macos";
   readonly #service: string;
   readonly #runner: CommandRunner;
@@ -36,8 +36,7 @@ class MacosKeychain implements Keychain {
    * Odczytuje sekret powiązany z kontem przez wyszukanie hasła ogólnego przeznaczenia.
    *
    * @param account Nazwa konta, którego sekret jest odczytywany.
-   * @returns Obietnica rozwiązywana sekretem albo wartością pominiętą, gdy wyszukanie
-   *   zakończy się niepowodzeniem.
+   * @returns Obietnica rozwiązywana sekretem albo wartością pominiętą, gdy wyszukanie zakończy się niepowodzeniem.
    */
   async get(account: string): Promise<string | undefined> {
     const outcome = await this.#runner({ argv: ["security", "find-generic-password", "-s", this.#service, "-a", account, "-w"] });
@@ -59,8 +58,7 @@ class MacosKeychain implements Keychain {
    * Usuwa hasło ogólnego przeznaczenia powiązane z kontem.
    *
    * @param account Nazwa konta, którego sekret jest usuwany.
-   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy narzędzie usunęło
-   *   sekret; fałsz w przeciwnym razie.
+   * @returns Obietnica rozwiązywana wartością logiczną: prawda, gdy narzędzie usunęło sekret; fałsz w przeciwnym razie.
    */
   async delete(account: string): Promise<boolean> {
     return (await this.#runner({ argv: ["security", "delete-generic-password", "-s", this.#service, "-a", account] })).exitCode === 0;

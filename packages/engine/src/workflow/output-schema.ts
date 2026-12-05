@@ -13,7 +13,7 @@ import { DanacoError, err, ok } from "@danaco-code-cli/shared/index.ts";
 import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { OutputSchema } from "../agents/shared-types.ts";
 
-/** Limity schematu wyjścia: górne ograniczenie liczby znaków oraz liczby węzłów. */
+/** To limity schematu wyjścia: górne ograniczenie liczby znaków oraz liczby węzłów. */
 interface SchemaLimits {
   maxChars: number;
   maxNodes: number;
@@ -22,7 +22,7 @@ interface SchemaLimits {
 /** Domyślny budżet węzłów schematu stosowany, gdy wywołujący nie poda własnego limitu. */
 const DEFAULT_NODE_BUDGET = 2000;
 
-/** Stan pomiaru schematu: bieżąca liczba zliczonych węzłów oraz znaków. */
+/** To stan pomiaru schematu: bieżąca liczba zliczonych węzłów oraz znaków. */
 interface MeasureState {
   nodes: number;
   chars: number;
@@ -55,8 +55,7 @@ function measure(value: unknown, limits: SchemaLimits, state: MeasureState, seen
  *
  * @param schema Schemat wyjścia poddawany pomiarowi.
  * @param limits Limity liczby znaków i węzłów.
- * @returns Wynik pomyślny, gdy schemat mieści się w limitach, albo błąd, gdy jest zbyt duży lub nieklasyfikowalny;
- * błąd blokuje uruchomienie agenta.
+ * @returns Wynik pomyślny, gdy schemat mieści się w limitach, albo błąd, gdy jest zbyt duży lub nieklasyfikowalny; błąd blokuje uruchomienie agenta.
  */
 function validateOutputSchema(schema: OutputSchema, limits: SchemaLimits): Result<void, DanacoError> {
   try {

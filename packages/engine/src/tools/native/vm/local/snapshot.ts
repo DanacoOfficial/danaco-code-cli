@@ -38,13 +38,13 @@ import { outcomeText, runChecked, StackError } from "./runtime.ts";
 import { settingsOf } from "./settings.ts";
 import type { LocalContext } from "./stack.ts";
 
-/** Dopuszczalna nazwa migawki: litery, cyfry, kropka, podkreślnik i myślnik, od litery albo cyfry, do 64 znaków. */
+/** To dopuszczalna nazwa migawki: litery, cyfry, kropka, podkreślnik i myślnik, od litery albo cyfry, do 64 znaków. */
 const SNAPSHOT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-/** Czas oczekiwania kontenera na zatrzymanie przed zabiciem, w sekundach. */
+/** To czas oczekiwania kontenera na zatrzymanie przed zabiciem, w sekundach. */
 const STOP_GRACE_S = 120;
 
 /**
- * Opis pojedynczej migawki. Pole `name` zawiera nazwę, pole `created` czas utworzenia w zapisie środowiska, a pole
+ * To opis pojedynczej migawki. Pole `name` zawiera nazwę, pole `created` czas utworzenia w zapisie środowiska, a pole
  * `size` rozmiar w zapisie środowiska albo ciąg pusty.
  */
 interface SnapshotInfo {
@@ -54,7 +54,7 @@ interface SnapshotInfo {
 }
 
 /**
- * Backend migawek dysku qcow2 maszyny uruchamianej przez qemu. Pole `container` wskazuje kontener maszyny, pole
+ * To backend migawek dysku qcow2 maszyny uruchamianej przez qemu. Pole `container` wskazuje kontener maszyny, pole
  * `disk` ścieżkę dysku w przestrzeni kontenera pomocniczego, pole `img` uruchamia program qemu-img w kontenerze
  * pomocniczym z zamontowanym dyskiem, a pole `ready` czeka na gotowość maszyny po ponownym uruchomieniu.
  */
@@ -67,7 +67,7 @@ interface Qcow2Backend {
 }
 
 /**
- * Backend migawek kontenera. Pole `container` wskazuje kontener maszyny, pole `repository` nazwę repozytorium obrazów
+ * To backend migawek kontenera. Pole `container` wskazuje kontener maszyny, pole `repository` nazwę repozytorium obrazów
  * migawek, pole `recreate` składa pełne argumenty uruchomienia kontenera z obrazu migawki, a pole `ready` czeka na
  * gotowość maszyny po odtworzeniu.
  */
@@ -79,11 +79,11 @@ interface ContainerBackend {
   ready(): Promise<void>;
 }
 
-/** Backend migawek maszyny: dysk qcow2 albo kontener. */
+/** To backend migawek maszyny: dysk qcow2 albo kontener. */
 type SnapshotBackend = Qcow2Backend | ContainerBackend;
 
 /**
- * Wynik działania na migawkach. Pole `action` powtarza działanie, pole `name` nazwę migawki (pusta dla listy), pole
+ * To wynik działania na migawkach. Pole `action` powtarza działanie, pole `name` nazwę migawki (pusta dla listy), pole
  * `strategy` rodzaj backendu, pole `snapshots` aktualną listę migawek, a pole `restarted` informuje, że maszyna
  * została zatrzymana i uruchomiona ponownie.
  */

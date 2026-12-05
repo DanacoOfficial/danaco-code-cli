@@ -66,7 +66,7 @@ function normalizeScope(scope: readonly string[], cwd: string): string[] {
   return out;
 }
 
-/** Kolizja zakresu zapisu z pracującym agentem sesji. */
+/** To kolizja zakresu zapisu z pracującym agentem sesji. */
 interface ScopeCollision {
   number: number;
   mine: string;
@@ -107,7 +107,7 @@ function scopeOverlaps(agents: readonly AgentRecord[]): string[] {
   return found;
 }
 
-/** Wynik polecenia git: powodzenie i oczyszczone wyjście. */
+/** To wynik polecenia git: powodzenie i oczyszczone wyjście. */
 interface GitOutcome {
   ok: boolean;
   text: string;
@@ -130,7 +130,7 @@ async function git(context: ToolContext, cwd: string, args: string[]): Promise<G
   }
 }
 
-/** Miejsce pracy agenta: katalog, gałąź własnego worktree i rewizja wyjściowa. */
+/** To miejsce pracy agenta: katalog, gałąź własnego worktree i rewizja wyjściowa. */
 interface Workspace {
   directory: string;
   branch: string;
@@ -158,7 +158,7 @@ async function prepareWorkspace(context: ToolContext, store: AgentStore, number:
   return { directory: join(path, relative(realPath(top.text), realPath(directory))), branch, baseCommit: head.text, note: "" };
 }
 
-/** Stan zmian w katalogu agenta: pliki poza rewizją i zestawienie względem rewizji wyjściowej. */
+/** To stan zmian w katalogu agenta: pliki poza rewizją i zestawienie względem rewizji wyjściowej. */
 interface WorkspaceChanges {
   available: boolean;
   uncommitted: string[];

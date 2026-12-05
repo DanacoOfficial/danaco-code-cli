@@ -12,7 +12,7 @@
 import { basename, extname } from "node:path";
 import { lineAt, lineStarts } from "./text.ts";
 
-/** Rodzaj strefy treści: kod, komentarz albo łańcuch znakowy. */
+/** To rodzaj strefy treści: kod, komentarz albo łańcuch znakowy. */
 type RegionKind = "code" | "comment" | "string";
 
 /** Spójny fragment tekstu jednego rodzaju; strefy pokrywają cały tekst bez przerw. */
@@ -37,14 +37,14 @@ interface LanguageSpec {
   identifierExtra: string;
 }
 
-/** Parametry zamiany świadomej składni: szukany i zastępujący fragment, język oraz ograniczenie do stref i całego identyfikatora. */
+/** To parametry zamiany świadomej składni: szukany i zastępujący fragment, język oraz ograniczenie do stref i całego identyfikatora. */
 interface AwareOptions {
   find: string;
   replace: string;
   language: string;
-  /** Strefy, w których zamiana jest wykonywana. Domyślnie wyłącznie kod. */
+  /** Strefy, w których zamiana jest wykonywana. Domyślnie zamiana obejmuje wyłącznie kod. */
   regions?: readonly RegionKind[];
-  /** Dopasowanie wyłącznie całego identyfikatora. Domyślnie `true`. */
+  /** To dopasowanie wyłącznie całego identyfikatora. Domyślnie `true`. */
   wholeIdentifier?: boolean;
 }
 
@@ -55,7 +55,7 @@ interface AwareHit {
   region: RegionKind;
 }
 
-/** Wynik zamiany świadomej składni: treść po zamianie, liczba zamian, trafienia zamienione oraz trafienia pominięte poza strefami. */
+/** To wynik zamiany świadomej składni: treść po zamianie, liczba zamian, trafienia zamienione oraz trafienia pominięte poza strefami. */
 interface AwareResult {
   text: string;
   count: number;
@@ -311,7 +311,7 @@ function scanRegions(text: string, language: string): Region[] {
   return new RegionScanner(text, specOf(language)).scan();
 }
 
-/** Rodzaj strefy zawierającej pozycję `offset`. */
+/** To rodzaj strefy zawierającej pozycję `offset`. */
 function regionAt(regions: readonly Region[], offset: number): RegionKind {
   let low = 0;
   let high = regions.length - 1;

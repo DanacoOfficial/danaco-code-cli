@@ -13,7 +13,7 @@ import { DanacoError, err, newId, ok } from "@danaco-code-cli/shared/index.ts";
 import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { NodeId, Workflow, WorkflowNode } from "./types.ts";
 
-/** Mutowalne drzewo workflow w budowie wraz z walidacją odwołań między węzłami. */
+/** To mutowalne drzewo workflow w budowie wraz z walidacją odwołań między węzłami. */
 class WorkflowTree {
   private readonly nodes: Map<NodeId, WorkflowNode>;
   private rootId: NodeId | undefined;
@@ -79,8 +79,7 @@ class WorkflowTree {
   /**
    * Waliduje drzewo przez sprawdzenie istnienia korzenia oraz obecności każdego wskazanego dziecka.
    *
-   * @returns Wynik pomyślny ze zwalidowanym workflow albo błąd opisujący brak korzenia, nieistniejący
-   * korzeń bądź odwołanie do nieobecnego węzła.
+   * @returns Wynik pomyślny ze zwalidowanym workflow albo błąd opisujący brak korzenia, nieistniejący korzeń bądź odwołanie do nieobecnego węzła.
    * @remarks Pomyślna walidacja nadaje workflow nowy identyfikator z przedrostkiem "wf-".
    */
   validate(): Result<Workflow, DanacoError> {

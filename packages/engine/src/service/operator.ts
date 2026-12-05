@@ -19,7 +19,7 @@ import type { AttachAction, AttachUpload } from "../tools/native/session/attach/
 import { ASSISTANT_IDS, PROFILES } from "../tools/native/sub-assist/index.ts";
 import type { ControlResult } from "./control.ts";
 
-/** Wywołanie narzędzia Operatora spoza okien asystentów (kolejka, punkty kontrolne, przestrzeń robocza, głos). */
+/** To wywołanie narzędzia Operatora spoza okien asystentów (kolejka, punkty kontrolne, przestrzeń robocza, głos). */
 interface OperatorToolRequest {
   subtype: "operator_tool";
   tool: string;
@@ -33,7 +33,7 @@ interface OperatorAssistantRequest {
   input: Record<string, unknown>;
 }
 
-/** Akcja okna rozmowy na załącznikach; treść wklejona w base64, pliki przesyłane wierszami `operator_upload_chunk`. */
+/** To akcja okna rozmowy na załącznikach; treść wklejona w base64, pliki przesyłane wierszami `operator_upload_chunk`. */
 interface OperatorAttachRequest {
   subtype: "operator_attach";
   action:
@@ -51,19 +51,19 @@ interface OperatorUploadChunkRequest {
   last?: boolean;
 }
 
-/** Żądanie przekazania ramki strumienia głosowego Operatora. */
+/** To żądanie przekazania ramki strumienia głosowego Operatora. */
 interface OperatorVoiceFrameRequest {
   subtype: "operator_voice_frame";
   stream: string;
   frame: InputFrame;
 }
 
-/** Żądanie pobrania kontraktu okien i przełączników Operatora. */
+/** To żądanie pobrania kontraktu okien i przełączników Operatora. */
 interface OperatorContractRequest {
   subtype: "operator_contract";
 }
 
-/** Suma typów żądań sterujących Operatora obsługiwanych przez moduł. */
+/** To suma typów żądań sterujących Operatora obsługiwanych przez moduł. */
 type OperatorRequest = OperatorToolRequest | OperatorAssistantRequest | OperatorAttachRequest | OperatorUploadChunkRequest | OperatorVoiceFrameRequest | OperatorContractRequest;
 
 /** Wiersz zdarzenia dla klienta: okno asystenta, załączniki albo głos; wynik wywołania niesie wiersz `tool_delivery`. */
@@ -76,10 +76,10 @@ type OperatorEventRow = {
   session_id: string;
 };
 
-/** Lista podtypów żądań sterujących Operatora obsługiwanych przez moduł. */
+/** To lista podtypów żądań sterujących Operatora obsługiwanych przez moduł. */
 const OPERATOR_SUBTYPES: readonly string[] = ["operator_contract", "operator_tool", "operator_assistant", "operator_attach", "operator_upload_chunk", "operator_voice_frame"];
 
-/** Nazwa narzędzia natywnego obsługującego akcje załączników sesji. */
+/** To nazwa narzędzia natywnego obsługującego akcje załączników sesji. */
 const ATTACH_TOOL = "SessionAttach";
 
 /** Kolejka fragmentów jednego pliku: klient dosyła je żądaniami, narzędzie czyta jako strumień. */
@@ -115,7 +115,7 @@ class UploadFeed {
   }
 }
 
-/** Mapa kolejek fragmentów plików indeksowana identyfikatorem przesyłu. */
+/** To mapa kolejek fragmentów plików indeksowana identyfikatorem przesyłu. */
 type Feeds = Map<string, UploadFeed>;
 
 /**

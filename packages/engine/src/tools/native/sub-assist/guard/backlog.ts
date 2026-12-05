@@ -64,7 +64,7 @@ class Backlog {
     this.#appended = 0;
   }
 
-  /** Zdarzenia nieocenione z poprzedniego uruchomienia; wywoływane raz, przed odbiorem strumienia. */
+  /** To zdarzenia nieocenione z poprzedniego uruchomienia; wywoływane raz, przed odbiorem strumienia. */
   restore(): MainEvent[] {
     const rows = this.#rows();
     for (const row of rows) this.#ordinals.set(row.event.seq, row.n);

@@ -14,7 +14,7 @@ import { report } from "./report.ts";
 import { status } from "./status.ts";
 
 /**
- * Niezmienna lista definicji narzędzi udostępnianych przez program sesji. Lista obejmuje
+ * To niezmienna lista definicji narzędzi udostępnianych przez program sesji. Lista obejmuje
  * narzędzie Report, składające raport sesji, oraz narzędzie Status, prezentujące pulpit
  * sesji, i jest przeznaczona do rejestracji w gospodarzu narzędzi natywnych.
  */

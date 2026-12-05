@@ -24,7 +24,7 @@ import type { TtlSourceOptions } from "./ttl-source.ts";
 import type { PlannedRequest } from "./planner.ts";
 
 /**
- * Dostęp do dziennika sesji. Pole `journal` udostępnia dziennik dopisujący, a `sessionId`
+ * To dostęp do dziennika sesji. Pole `journal` udostępnia dziennik dopisujący, a `sessionId`
  * identyfikator bieżącej sesji.
  */
 interface JournalPort {
@@ -33,7 +33,7 @@ interface JournalPort {
 }
 
 /**
- * Parametry utworzenia kontekstu żądania buforowania. Rozszerzają parametry źródła czasu życia
+ * To parametry utworzenia kontekstu żądania buforowania. Rozszerzają parametry źródła czasu życia
  * o znacznik wznowienia sesji, dostęp do dziennika oraz opcjonalny selektor znaczników.
  */
 interface CacheRequestOptions extends TtlSourceOptions {
@@ -46,7 +46,7 @@ interface CacheRequestOptions extends TtlSourceOptions {
 type PrepareHint = Pick<RequestHookOptions, "querySource" | "skipCacheWrite" | "canMarkApiSystem" | "scopeRefused">;
 
 /**
- * Kontekst żądania buforowania. Metoda `prepare` nakłada plan bufora na parametry żądania, a metoda
+ * To kontekst żądania buforowania. Metoda `prepare` nakłada plan bufora na parametry żądania, a metoda
  * `send` wysyła żądanie z obsługą wariantu usuwania wpisu bufora.
  */
 interface CacheRequestContext {

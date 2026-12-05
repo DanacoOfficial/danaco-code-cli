@@ -18,7 +18,7 @@ import { rules as verifierRules, subverAssist } from "./verifier/index.ts";
 /** Trzy narzędzia programu; podkatalogi asystentów nie eksportują własnych tablic `tools`. */
 const tools: readonly ToolDefinition[] = [subpromAssist, subcorAssist, subverAssist];
 
-/** Dodatkowe reguły deterministyczne z podkatalogów asystentów; wartość dla pola `rules` funkcji `createWiring`. */
+/** To dodatkowe reguły deterministyczne z podkatalogów asystentów; wartość dla pola `rules` funkcji `createWiring`. */
 const GUARD_RULES: { subcor?: ExtraRules; subver?: ExtraRules } = {
   ...(coordinatorRules === undefined ? {} : { subcor: coordinatorRules }),
   ...(verifierRules === undefined ? {} : { subver: verifierRules }),

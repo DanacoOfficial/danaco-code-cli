@@ -46,7 +46,7 @@ function observed(request: SubscriptionRequest, context: ToolContext, files: Wor
   return visibleWorks(context, files).filter((record) => record.state === "running" && !isControl(record) && record.id !== context.call.id);
 }
 
-/** Ostatnie istniejące wiersze wyjścia obserwowanych zadań, pasujące do wzorca. */
+/** To ostatnie istniejące wiersze wyjścia obserwowanych zadań, pasujące do wzorca. */
 function backlog(request: SubscriptionRequest, records: readonly WorkRecord[], files: WorkFiles, count: number, cap: number): string[] {
   if (count <= 0) return [];
   const lines: string[] = [];
@@ -108,7 +108,7 @@ async function cancelCommand(input: Input, context: ToolContext): Promise<ToolRe
   return present(input, "anulowano " + id, { cancelled: 1 });
 }
 
-/** Narzędzie Monitor: subskrypcja wyjścia zadań w tle doręczana zdarzeniami, bez oczekiwania. */
+/** To narzędzie Monitor: subskrypcja wyjścia zadań w tle doręczana zdarzeniami, bez oczekiwania. */
 const monitor: ToolDefinition = defineCommandTool({
   name: "Monitor",
   title: "Obserwacja wyjścia zadań",

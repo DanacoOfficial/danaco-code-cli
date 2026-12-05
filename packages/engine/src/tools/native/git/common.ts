@@ -12,32 +12,32 @@
 import { ALARM_MARK } from "../safety/index.ts";
 import type { JsonSchemaProperty, ToolResult } from "../core/index.ts";
 
-/** Surowe wejście narzędzia: mapa nazw pól na wartości o nieustalonym typie. */
+/** To surowe wejście narzędzia: mapa nazw pól na wartości o nieustalonym typie. */
 type Input = Record<string, unknown>;
 
-/** Fragment schematu: katalog repozytorium wspólny dla narzędzi programu. */
+/** To fragment schematu: katalog repozytorium wspólny dla narzędzi programu. */
 const REPO: Record<string, JsonSchemaProperty> = {
   repo: { type: "string", minLength: 1, description: "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy." },
 };
 
-/** Fragment schematu: wspólne pola sterujące postacią i szczegółowością wyniku narzędzia. */
+/** To fragment schematu: wspólne pola sterujące postacią i szczegółowością wyniku narzędzia. */
 const COMMON: Record<string, JsonSchemaProperty> = {
   verbosity: { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal." },
   format: { type: "string", enum: ["text", "json"], description: "Postać wyniku: text albo json (dane strukturalne). Domyślnie text." },
   fields: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 30, description: "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)." },
 };
 
-/** Fragment schematu: pole zawężające wynik do wskazanych ścieżek repozytorium. */
+/** To fragment schematu: pole zawężające wynik do wskazanych ścieżek repozytorium. */
 const PATHS: Record<string, JsonSchemaProperty> = {
   paths: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 200, description: "Ścieżki zawężające wynik (względem repozytorium albo bezwzględne). Domyślnie całe repozytorium." },
 };
 
-/** Fragment schematu: potwierdzenie elementów alarmu jako zamierzonych. */
+/** To fragment schematu: potwierdzenie elementów alarmu jako zamierzonych. */
 const INTENDED: Record<string, JsonSchemaProperty> = {
   intended: { type: "array", items: { type: "string" }, maxItems: 500, description: "Elementy z alarmu potwierdzone jako zamierzone. Domyślnie brak." },
 };
 
-/** Fragment schematu: identyfikator planu wykonujący zaplanowaną operację dwuetapową. */
+/** To fragment schematu: identyfikator planu wykonujący zaplanowaną operację dwuetapową. */
 const PLAN: Record<string, JsonSchemaProperty> = {
   plan_id: { type: "string", pattern: "^plan-[0-9]+$", description: "Identyfikator planu z podglądu; wykonuje zaplanowaną operację. Domyślnie brak (podgląd)." },
 };
@@ -98,7 +98,7 @@ function capped(items: string[], limit: number): string[] {
   return items.length <= limit ? items : [...items.slice(0, limit), "… +" + String(items.length - limit)];
 }
 
-/** Zestawienie liczby dodanych i usuniętych wierszy w postaci „+A -U”. */
+/** To zestawienie liczby dodanych i usuniętych wierszy w postaci „+A -U”. */
 function signed(added: number, removed: number): string {
   return "+" + String(added) + " -" + String(removed);
 }

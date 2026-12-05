@@ -17,7 +17,7 @@ import { ageMs, fileSize, isControl, scanWorkFiles, shortDuration, stateCode } f
 import type { OutputFile, StreamName, WorkFiles } from "./records.ts";
 import type { WorkSettings } from "./settings.ts";
 
-/** Zależności centrali subskrypcji: rejestr zadań, zegar, kanał doręczeń i zapis w katalogu sesji. */
+/** To zależności centrali subskrypcji: rejestr zadań, zegar, kanał doręczeń i zapis w katalogu sesji. */
 interface HubHost {
   works(): WorkRecord[];
   work(id: string): WorkRecord | undefined;
@@ -29,7 +29,7 @@ interface HubHost {
   logPath(subscription: string): string;
 }
 
-/** Żądanie subskrypcji wyjścia: identyfikator subskrypcji, obserwowane zadanie oraz wzorzec wierszy. */
+/** To żądanie subskrypcji wyjścia: identyfikator subskrypcji, obserwowane zadanie oraz wzorzec wierszy. */
 interface SubscriptionRequest {
   id: string;
   workId: string | null;
@@ -43,7 +43,7 @@ interface SubscriptionRequest {
   notify?: (notice: NoticeRequest) => void;
 }
 
-/** Widok subskrypcji udostępniany wywołującemu: identyfikator, cel i wzorzec w postaci tekstowej. */
+/** To widok subskrypcji udostępniany wywołującemu: identyfikator, cel i wzorzec w postaci tekstowej. */
 interface SubscriptionView {
   id: string;
   target: string;
@@ -75,7 +75,7 @@ interface Subscription {
 const WHOLE_LINES_END = 0x0a;
 
 /**
- * Centrala subskrypcji wyjścia zadań. Rejestracja wraca natychmiast; nowe wiersze i koniec zadania
+ * To centrala subskrypcji wyjścia zadań. Rejestracja wraca natychmiast; nowe wiersze i koniec zadania
  * centrala doręcza zdarzeniami `status` z ograniczeniem częstości, liczby wierszy i znaków.
  */
 class MonitorHub {
@@ -168,7 +168,7 @@ class MonitorHub {
     this.#schedule();
   }
 
-  /** Zadania objęte subskrypcją: wskazane albo wszystkie działające oraz obserwowane wcześniej. */
+  /** To zadania objęte subskrypcją: wskazane albo wszystkie działające oraz obserwowane wcześniej. */
   #records(request: SubscriptionRequest, known: ReadonlySet<string>): WorkRecord[] {
     if (request.workId !== null) return [this.#host.work(request.workId)].flatMap((record) => record ?? []);
     return this.#host.works().filter((record) => known.has(record.id) || (record.state === "running" && !isControl(record) && record.id !== request.id));
@@ -280,7 +280,7 @@ class MonitorHub {
     }
   }
 
-  /** Tekst zdarzenia: ostatnie wiersze w granicy liczby i znaków, nadmiar zwinięty do licznika. */
+  /** To tekst zdarzenia: ostatnie wiersze w granicy liczby i znaków, nadmiar zwinięty do licznika. */
   #eventText(subscription: Subscription): string {
     const { maxLines } = subscription.request;
     const shown = subscription.pending.slice(-maxLines);
@@ -302,7 +302,7 @@ class MonitorHub {
   }
 }
 
-/** Znaki wiersza licznika bez ścieżki pełnego zapisu oraz najmniejsza część limitu wyniku przeznaczona na wiersze. */
+/** To znaki wiersza licznika bez ścieżki pełnego zapisu oraz najmniejsza część limitu wyniku przeznaczona na wiersze. */
 const HEAD_CHARS = 50;
 const BODY_CHARS_MIN = 60;
 

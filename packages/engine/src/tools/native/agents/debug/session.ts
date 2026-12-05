@@ -124,13 +124,13 @@ class DebugSession implements TurnEndLock {
     return { allowed: false, text: problem + " Podaj ustalenia w schemacie (pusta lista jest dopuszczalna):\n" + FINDINGS_FORMAT };
   }
 
-  /** Streszczenie stanu wstawiane do rozmowy po usunięciu najstarszych kroków. */
+  /** To streszczenie stanu wstawiane do rozmowy po usunięciu najstarszych kroków. */
   summary(): string {
     const edits = this.ws.edits.map((edit) => edit.operation + " " + edit.path).join(", ");
     return ["[Wcześniejsze kroki usunięto z rozmowy.] Stan: " + coverageLine(this.totals()) + ".", "Nieodczytane:\n" + (this.unreadText() || "brak"), "Ustalenia przyjęte:\n" + findingsText(this.findings, false), "Edycje: " + (edits || "brak")].join("\n");
   }
 
-  /** Wprowadzenie agenta: cel, reguły pracy i schemat ustaleń. */
+  /** To wprowadzenie agenta: cel, reguły pracy i schemat ustaleń. */
   briefing(goal: string): string {
     const totals = this.totals();
     return [

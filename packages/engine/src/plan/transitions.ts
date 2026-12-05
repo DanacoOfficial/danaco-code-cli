@@ -14,15 +14,15 @@ import type { Result } from "@danaco-code-cli/shared/index.ts";
 import { parseExternalMode } from "../permissions/modes.ts";
 
 /**
- * Zbiór dopuszczalnych trybów planu. W trybie planning poza plikiem planu dozwolony jest wyłącznie
+ * To zbiór dopuszczalnych trybów planu. W trybie planning poza plikiem planu dozwolony jest wyłącznie
  * odczyt; tryb rejected odpowiada odrzuceniu planu i prowadzi z powrotem do planowania.
  */
 type PlanMode = "off" | "planning" | "awaiting_approval" | "approved" | "rejected" | "executing";
 
-/** Zbiór dopuszczalnych statusów kroku planu w kolejnych fazach jego realizacji. */
+/** To zbiór dopuszczalnych statusów kroku planu w kolejnych fazach jego realizacji. */
 type StepStatus = "pending" | "in_progress" | "done" | "skipped";
 
-/** Pojedynczy krok planu wraz z identyfikatorem, treścią, statusem, wykonawcą i zależnościami. */
+/** To pojedynczy krok planu wraz z identyfikatorem, treścią, statusem, wykonawcą i zależnościami. */
 interface PlanStep {
   readonly id: string;
   readonly text: string;
@@ -31,7 +31,7 @@ interface PlanStep {
   readonly dependsOn: readonly string[];
 }
 
-/** Dokument planu obejmujący identyfikator, tytuł, uporządkowaną listę kroków oraz notatki. */
+/** To dokument planu obejmujący identyfikator, tytuł, uporządkowaną listę kroków oraz notatki. */
 interface PlanDocument {
   readonly slug: string;
   readonly title: string;
@@ -95,16 +95,16 @@ function isExecutable(mode: PlanMode): boolean {
   return mode === "approved" || mode === "executing";
 }
 
-/** Zakres znaków sterujących usuwanych z treści źródłowej przed utworzeniem identyfikatora. */
+/** To zakres znaków sterujących usuwanych z treści źródłowej przed utworzeniem identyfikatora. */
 const CONTROL_CHARS = /[\u0000-\u0008\u000E-\u001F\u007F-\u009F]/g;
 
 /** Wzorzec nazw urządzeń systemu Windows; plik o takiej nazwie jest niezapisywalny, więc nie może stanowić identyfikatora. */
 const WINDOWS_DEVICE_NAMES = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/;
 
-/** Wzorzec poprawnego identyfikatora dokumentu planu w notacji z dywizem jako separatorem. */
+/** To wzorzec poprawnego identyfikatora dokumentu planu w notacji z dywizem jako separatorem. */
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** Maksymalna dopuszczalna długość akceptowanego identyfikatora dokumentu, wyrażona w znakach. */
+/** To maksymalna dopuszczalna długość akceptowanego identyfikatora dokumentu, wyrażona w znakach. */
 const SLUG_ACCEPT_MAX_LENGTH = 100;
 
 /**
@@ -235,8 +235,7 @@ function respectsDependencies(steps: readonly PlanStep[]): boolean {
  *
  * @param steps Lista kroków planu w kolejności bieżącej.
  * @param order Sekwencja identyfikatorów kroków wyznaczająca kolejność docelową.
- * @returns Wynik zawierający kroki w nowej kolejności albo błąd, gdy sekwencja jest niepoprawna lub
- *   naruszałaby zależności.
+ * @returns Wynik zawierający kroki w nowej kolejności albo błąd, gdy sekwencja jest niepoprawna lub naruszałaby zależności.
  */
 function reorderSteps(steps: readonly PlanStep[], order: readonly string[]): Result<readonly PlanStep[], Error> {
   if (order.length !== steps.length || new Set(order).size !== order.length) return err(new Error("reorder must list every step exactly once"));
@@ -290,7 +289,7 @@ function progressOf(steps: readonly PlanStep[]): number {
   return steps.filter((step) => step.status === "done" || step.status === "skipped").length / steps.length;
 }
 
-/** Żądanie akceptacji planu kierowane do operatora, wiążące wersję dokumentu z jego skrótem. */
+/** To żądanie akceptacji planu kierowane do operatora, wiążące wersję dokumentu z jego skrótem. */
 interface ApprovalRequest {
   readonly requestId: string;
   readonly from: string;
@@ -300,7 +299,7 @@ interface ApprovalRequest {
   readonly answered: boolean;
 }
 
-/** Odpowiedź operatora na żądanie akceptacji planu wraz z ewentualnym uzasadnieniem i trybem uprawnień. */
+/** To odpowiedź operatora na żądanie akceptacji planu wraz z ewentualnym uzasadnieniem i trybem uprawnień. */
 interface ApprovalResponse {
   readonly requestId: string;
   readonly approved: boolean;
@@ -310,7 +309,7 @@ interface ApprovalResponse {
   readonly at: number;
 }
 
-/** Wynik wiązania odpowiedzi z żądaniem akceptacji, opisujący stwierdzony stan powiązania. */
+/** To wynik wiązania odpowiedzi z żądaniem akceptacji, opisujący stwierdzony stan powiązania. */
 type ApprovalBinding = "unbound" | "already_answered" | "mismatch" | "plan_digest_mismatch" | "bound";
 
 /**
@@ -344,7 +343,7 @@ function planReturnMode(candidate: string | undefined, fallback: string): string
   return mode === undefined || mode === "plan" ? fallback : mode;
 }
 
-/** Rodzaj przypomnienia o trybie planu: pełne albo skrócone. */
+/** To rodzaj przypomnienia o trybie planu: pełne albo skrócone. */
 type ReminderKind = "full" | "sparse";
 
 /**
@@ -352,8 +351,7 @@ type ReminderKind = "full" | "sparse";
  * jest należne. Pierwsze przypomnienie jest zawsze pełne, a kolejne pełne co wartość fullReminderEvery;
  * przypomnienie jest pomijane, gdy od ostatniego nie upłynęła wymagana liczba tur.
  *
- * @param input Dane wejściowe: liczba tur od ostatniego przypomnienia, liczba dotychczasowych przypomnień
- *   oraz wymuszenie przypomnienia pełnego.
+ * @param input Dane wejściowe: liczba tur od ostatniego przypomnienia, liczba dotychczasowych przypomnień oraz wymuszenie przypomnienia pełnego.
  * @param config Progi konfiguracji: częstotliwość przypomnień pełnych oraz minimalny odstęp w turach.
  * @returns Rodzaj przypomnienia albo wartość undefined, gdy przypomnienie nie jest należne.
  */

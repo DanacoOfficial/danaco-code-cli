@@ -11,7 +11,7 @@
 
 import type { EngineStatus } from "../status.ts";
 
-/** Most udostępniany przez preload. */
+/** To most udostępniany przez preload. */
 interface DesktopBridge {
   engineStatus(): Promise<EngineStatus>;
 }
@@ -26,16 +26,16 @@ interface PageElement {
   append(...children: PageElement[]): void;
 }
 
-/** Dokument strony: używana część API DOM. */
+/** To dokument strony: używana część API DOM. */
 interface PageDocument {
   getElementById(id: string): PageElement | null;
   createElement(tag: string): PageElement;
 }
 
-/** Globalne obiekty strony dostępne w oknie aplikacji. */
+/** To globalne obiekty strony dostępne w oknie aplikacji. */
 const page = globalThis as unknown as { document: PageDocument; danacoDesktop?: DesktopBridge };
 
-/** Etykiety szczegółów stanu połączenia. */
+/** To etykiety szczegółów stanu połączenia. */
 const DETAIL_LABELS: ReadonlyArray<readonly [keyof EngineStatus, string]> = [
   ["engineVersion", "Wersja silnika"],
   ["contractVersion", "Wersja kontraktu"],

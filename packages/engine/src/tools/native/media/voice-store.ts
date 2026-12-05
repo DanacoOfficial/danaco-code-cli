@@ -17,30 +17,30 @@ import type { VoiceClientPort, VoiceEvent, VoiceState } from "./ports.ts";
 import { AREA } from "./settings.ts";
 
 /**
- * Rodzaj sesji głosowej: dyktowanie, odczyt tekstu albo tura rozmowy.
+ * To rodzaj sesji głosowej: dyktowanie, odczyt tekstu albo tura rozmowy.
  */
 type VoiceKind = "listen" | "speak" | "talk";
 
 /**
- * Opis pojedynczej sesji głosowej. Pola określają identyfikator, rodzaj, zadanie prowadzące, stan,
+ * To opis pojedynczej sesji głosowej. Pola określają identyfikator, rodzaj, zadanie prowadzące, stan,
  * znaczniki czasu utworzenia i aktualizacji, liczbę tur, głos oraz ewentualny kod błędu.
  */
 interface VoiceSession {
   id: string;
   kind: VoiceKind;
-  /** Identyfikator zadania prowadzącego sesję głosową. */
+  /** To identyfikator zadania prowadzącego sesję głosową. */
   work: string;
   state: VoiceState;
   startedAt: string;
   updatedAt: string;
   turns: number;
   voice: string;
-  /** Kod błędu sesji zakończonej stanem `failed`. */
+  /** To kod błędu sesji zakończonej stanem `failed`. */
   error?: string;
 }
 
 /**
- * Zawartość pliku stanu sesji głosowych. Pole `counter` przechowuje licznik wydanych
+ * To zawartość pliku stanu sesji głosowych. Pole `counter` przechowuje licznik wydanych
  * identyfikatorów, a pole `sessions` listę opisów sesji.
  */
 interface VoiceStateFile {
@@ -48,13 +48,13 @@ interface VoiceStateFile {
   sessions: VoiceSession[];
 }
 
-/** Ścieżka pliku stanu sesji głosowych w obszarze roboczym sesji. */
+/** To ścieżka pliku stanu sesji głosowych w obszarze roboczym sesji. */
 const STATE_FILE = "voice/state.json";
-/** Ścieżka pliku dziennika zdarzeń sesji głosowych w obszarze roboczym sesji. */
+/** To ścieżka pliku dziennika zdarzeń sesji głosowych w obszarze roboczym sesji. */
 const EVENTS_FILE = "voice/events.jsonl";
-/** Liczba najnowszych sesji zachowywanych w pliku stanu. */
+/** To liczba najnowszych sesji zachowywanych w pliku stanu. */
 const KEPT_SESSIONS = 50;
-/** Stany oznaczające zakończenie sesji głosowej. */
+/** To stany oznaczające zakończenie sesji głosowej. */
 const ENDED: readonly VoiceState[] = ["finished", "stopped", "failed"];
 
 /**
@@ -91,7 +91,7 @@ function isActive(session: VoiceSession): boolean {
 }
 
 /**
- * Łącze pojedynczej sesji głosowej.
+ * To łącze pojedynczej sesji głosowej.
  *
  * Łącze zapisuje stan sesji oraz dziennik jej zdarzeń w obszarze roboczym sesji, zarządza
  * zmianami stanu oraz doręcza zdarzenia klientowi, gdy jest on podłączony.

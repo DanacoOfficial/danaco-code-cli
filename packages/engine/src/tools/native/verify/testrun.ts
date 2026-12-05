@@ -125,7 +125,7 @@ async function list(input: Record<string, unknown>, context: ToolContext): Promi
 /** Parametry treści awarii; polecenie `list` ich nie przyjmuje, bo wykaz przebiegów nie pokazuje awarii. */
 const RENDER_PROPERTIES = { failures: FAILURES_PROPERTY, message_lines: MESSAGE_LINES_PROPERTY };
 
-/** Definicja narzędzia `TestRun` z poleceniami uruchomienia, ponowienia awarii, prezentacji i wykazu przebiegów. */
+/** To definicja narzędzia `TestRun` z poleceniami uruchomienia, ponowienia awarii, prezentacji i wykazu przebiegów. */
 const testRun = defineCommandTool({
   name: "TestRun",
   title: "Uruchomienie testów",

@@ -13,7 +13,7 @@ import type { Allocator, AllocatorInput, CachePlan } from "./allocator.ts";
 import type { PolicyMode } from "./keys.ts";
 
 /**
- * Scenariusz symulacji. Pole `label` zawiera etykietę, a opcjonalne `pins` oraz `policy` przypięcia
+ * To scenariusz symulacji. Pole `label` zawiera etykietę, a opcjonalne `pins` oraz `policy` przypięcia
  * i tryb polityki nadpisujące wartości danych wejściowych.
  */
 interface Scenario {
@@ -23,7 +23,7 @@ interface Scenario {
 }
 
 /**
- * Wiersz tabeli symulacji. Pola zawierają etykietę, liczbę znaczników, oczekiwany zysk, różnicę
+ * To wiersz tabeli symulacji. Pola zawierają etykietę, liczbę znaczników, oczekiwany zysk, różnicę
  * zysku względem planu bazowego oraz tekstowe zestawienie czasów życia znaczników.
  */
 interface SimulationRow {
@@ -35,7 +35,7 @@ interface SimulationRow {
 }
 
 /**
- * Wynik symulacji. Pole `baseline` zawiera plan bazowy, a `rows` wiersze porównania scenariuszy.
+ * To wynik symulacji. Pole `baseline` zawiera plan bazowy, a `rows` wiersze porównania scenariuszy.
  */
 interface Simulation {
   baseline: CachePlan;

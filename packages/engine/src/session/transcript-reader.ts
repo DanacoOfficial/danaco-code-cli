@@ -32,7 +32,7 @@ const FALLBACK_WINDOW_MS = 5000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KNOWN_SUBTYPES: readonly string[] = ["session_start", "turn_duration", "compact_boundary", "session_resumed"];
 
-/** Wynik rozbioru pliku transkryptu: odczytane wpisy oraz liczba wierszy pominiętych jako nieczytelne. */
+/** To wynik rozbioru pliku transkryptu: odczytane wpisy oraz liczba wierszy pominiętych jako nieczytelne. */
 interface ParsedTranscript {
   entries: TranscriptEntry[];
   skippedLines: number;
@@ -94,7 +94,7 @@ function conversationOf(entries: readonly TranscriptEntry[]): Map<string, Conver
   return byUuid;
 }
 
-/** Ostatni wpis rozmowy w kolejności pliku albo wpis wskazany przez `last-prompt`. */
+/** To ostatni wpis rozmowy w kolejności pliku albo wpis wskazany przez `last-prompt`. */
 function leafOf(entries: readonly TranscriptEntry[]): string | undefined {
   let leaf: string | undefined;
   for (const entry of entries) {
@@ -105,7 +105,7 @@ function leafOf(entries: readonly TranscriptEntry[]): string | undefined {
 }
 
 /**
- * Rodzic zastępczy wpisu z brakującym albo już odwiedzonym rodzicem: najpóźniejszy
+ * To rodzic zastępczy wpisu z brakującym albo już odwiedzonym rodzicem: najpóźniejszy
  * wpis rozmowy spoza łańcucha ze znacznikiem czasu nie późniejszym niż wpis i co najwyżej 5 s wcześniejszym.
  */
 function timestampFallback(byUuid: ReadonlyMap<string, ConversationEntry>, entry: ConversationEntry, seen: ReadonlySet<string>): ConversationEntry | undefined {
@@ -217,7 +217,7 @@ function metadataOf(entries: readonly TranscriptEntry[]): Metadata {
   return meta;
 }
 
-/** Bez wpisu `custom-title`: początek pierwszej wiadomości Operatora z odstępami zwiniętymi do spacji. */
+/** To bez wpisu `custom-title`: początek pierwszej wiadomości Operatora z odstępami zwiniętymi do spacji. */
 function fallbackTitle(lineage: readonly ConversationEntry[]): string {
   const first = lineage.find((entry): entry is UserEntry => entry.type === "user" && entry.turn !== undefined);
   const text = first === undefined ? "" : (first.operatorText ?? contentText(first.message.content));
@@ -234,7 +234,7 @@ function sessionStartOf(entries: readonly TranscriptEntry[]): SystemEntry | unde
   return entries.find((entry): entry is SystemEntry => entry.type === "system" && entry.subtype === "session_start");
 }
 
-/** Identyfikator, katalog i model z wpisu `session_start`, a bez niego z ostatniego wpisu łańcucha. */
+/** To identyfikator, katalog i model z wpisu `session_start`, a bez niego z ostatniego wpisu łańcucha. */
 function originOf(entries: readonly TranscriptEntry[], last: ConversationEntry): { sessionId: string; cwd: string; model: string | undefined } {
   const start = sessionStartOf(entries);
   if (start === undefined || start.subtype !== "session_start") return { sessionId: last.sessionId, cwd: last.cwd, model: undefined };
@@ -294,7 +294,7 @@ function loadEntries(parsed: ParsedTranscript, path: string, leaf: string | unde
   };
 }
 
-/** Wpisy bez treści tury na początku odcinanego zakresu: wpisy `system` i techniczne wpisy `user` bez numeru tury. */
+/** To wpisy bez treści tury na początku odcinanego zakresu: wpisy `system` i techniczne wpisy `user` bez numeru tury. */
 function isFurniture(entry: ConversationEntry): boolean {
   return entry.type === "system" || (entry.type === "user" && entry.isMeta === true && entry.turn === undefined);
 }
@@ -349,8 +349,7 @@ function droppedTurnRefusal(range: readonly ConversationEntry[], turnId: string)
  * @param at Identyfikator wpisu, do którego ucinany jest łańcuch.
  * @param dropsTurn Identyfikator odcinanej tury albo wartość `undefined`, gdy kontrola tury jest wyłączona.
  * @returns Identyfikator liścia wznowienia równy wskazanemu wpisowi.
- * @throws Błąd dziedziny wznowienia, gdy wskazanego wpisu nie ma w łańcuchu albo gdy odcięcie
- *   naruszyłoby wpisy spoza wskazanej tury.
+ * @throws Błąd dziedziny wznowienia, gdy wskazanego wpisu nie ma w łańcuchu albo gdy odcięcie naruszyłoby wpisy spoza wskazanej tury.
  */
 function resumeLeaf(parsed: ParsedTranscript, at: string, dropsTurn: string | undefined): string {
   const byUuid = conversationOf(parsed.entries);

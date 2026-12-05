@@ -21,7 +21,7 @@ interface HtmlNode {
 }
 
 /**
- * Dokument: korzeń, węzeł `body`, tytuł, znaczniki meta, `base`, język, alternatywy, adres
+ * To dokument: korzeń, węzeł `body`, tytuł, znaczniki meta, `base`, język, alternatywy, adres
  * kanoniczny.
  */
 interface HtmlDocument {
@@ -37,7 +37,7 @@ interface HtmlDocument {
 }
 
 /**
- * Limity budowy drzewa: głębokość, liczba węzłów, liczba zbieranych alternatyw i liczba poziomów
+ * To limity budowy drzewa: głębokość, liczba węzłów, liczba zbieranych alternatyw i liczba poziomów
  * stosu przeszukiwanych przy znaczniku zamykającym.
  */
 interface ParseLimits {
@@ -47,11 +47,11 @@ interface ParseLimits {
   closeLookback: number;
 }
 
-/** Znaczniki HTML bez zawartości i bez znacznika zamykającego. */
+/** To znaczniki HTML bez zawartości i bez znacznika zamykającego. */
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 /** Znaczniki HTML, których zawartość jest pomijana przy wydobywaniu treści. */
 const SKIP_TAGS = new Set(["script", "style", "noscript", "template", "svg", "iframe", "object", "canvas", "select", "datalist", "math", "audio", "video"]);
-/** Znaczniki nagłówków od h1 do h6. */
+/** To znaczniki nagłówków od h1 do h6. */
 const HEADINGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
 /** Znaczniki blokowe, przy których tekst jest rozdzielany podziałem wiersza. */
 const BLOCK_TAGS = new Set(["address", "article", "aside", "body", "details", "dd", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "main", "nav", "p", "section", "summary", "center", "caption", "thead", "tbody", "tfoot", "tr", "legend", "hgroup", "menu", "dir"]);
@@ -136,12 +136,12 @@ interface TokenSink {
 }
 
 /**
- * Wzorzec nazwy znacznika (z opcjonalnym ukośnikiem zamknięcia) dopasowywany od pozycji
+ * To wzorzec nazwy znacznika (z opcjonalnym ukośnikiem zamknięcia) dopasowywany od pozycji
  * `lastIndex`.
  */
 const TAG_NAME = /\/?([A-Za-z][^\s\/>]*)/y;
 
-/** Pozycja za komentarzem, deklaracją albo instrukcją przetwarzania zaczynającą się w `open`; -1 dla znacznika. */
+/** To pozycja za komentarzem, deklaracją albo instrukcją przetwarzania zaczynającą się w `open`; -1 dla znacznika. */
 function skipDeclaration(html: string, open: number): number {
   if (html.startsWith("<!--", open)) {
     const close = html.indexOf("-->", open + 4);
@@ -156,7 +156,7 @@ function skipDeclaration(html: string, open: number): number {
 
 const RAW_TEXT_END = new Map<string, RegExp>();
 
-/** Pozycja znacznika zamykającego treść surową (bez rozróżniania wielkości liter) albo koniec dokumentu. */
+/** To pozycja znacznika zamykającego treść surową (bez rozróżniania wielkości liter) albo koniec dokumentu. */
 function rawTextEnd(html: string, tag: string, from: number): number {
   let pattern = RAW_TEXT_END.get(tag);
   if (!pattern) {
@@ -222,7 +222,7 @@ function tokenize(html: string, sink: TokenSink): void {
 }
 
 /**
- * Indeks znaku `>` kończącego znacznik z poszanowaniem wartości atrybutów w cudzysłowach; -1 gdy
+ * To indeks znaku `>` kończącego znacznik z poszanowaniem wartości atrybutów w cudzysłowach; -1 gdy
  * brak.
  */
 function findTagEnd(html: string, from: number): number {
@@ -254,7 +254,7 @@ class TreeBuilder implements TokenSink {
   #titleParts: string[] = [];
   #nodes = 0;
 
-  /** Pusty dokument z korzeniem `#root` na stosie. */
+  /** To pusty dokument z korzeniem `#root` na stosie. */
   constructor(limits: ParseLimits) {
     const root: HtmlNode = { tag: "#root", attrs: {}, parent: null, children: [] };
     this.doc = { root, body: null, title: "", meta: {}, base: "", lang: "", alternates: [], canonical: "", dropped: false };
@@ -289,7 +289,7 @@ class TreeBuilder implements TokenSink {
     return true;
   }
 
-  /** Domknięcia domyślne: `p` przed blokiem oraz li/dt/dd/td/th/tr/thead/tbody/tfoot/option. */
+  /** To domknięcia domyślne: `p` przed blokiem oraz li/dt/dd/td/th/tr/thead/tbody/tfoot/option. */
   #impliedClose(tag: string): void {
     const stack = this.#stack;
     if (CLOSES_P.has(tag) && stack[stack.length - 1]!.tag === "p") stack.pop();
@@ -305,7 +305,7 @@ class TreeBuilder implements TokenSink {
     }
   }
 
-  /** Znacznik otwierający: pominięcie, dane nagłówka, limit węzłów, domknięcia, nowy węzeł. */
+  /** To znacznik otwierający: pominięcie, dane nagłówka, limit węzłów, domknięcia, nowy węzeł. */
   start(tag: string, attrs: Record<string, string>, selfClosing: boolean): void {
     if (this.#skip) {
       if (tag === this.#skip && !VOID_TAGS.has(tag)) this.#skipCount++;
@@ -330,7 +330,7 @@ class TreeBuilder implements TokenSink {
     if (!VOID_TAGS.has(tag) && !selfClosing && this.#stack.length < this.#limits.maxDepth) this.#stack.push(node);
   }
 
-  /** Znacznik zamykający: koniec pominięcia, tytuł albo zdjęcie stosu do pasującego węzła. */
+  /** To znacznik zamykający: koniec pominięcia, tytuł albo zdjęcie stosu do pasującego węzła. */
   end(tag: string): void {
     if (this.#skip) {
       if (tag === this.#skip) {
@@ -354,7 +354,7 @@ class TreeBuilder implements TokenSink {
     }
   }
 
-  /** Tekst: do tytułu albo do bieżącego węzła; pominięty w pomijanym poddrzewie. */
+  /** To tekst: do tytułu albo do bieżącego węzła; pominięty w pomijanym poddrzewie. */
   text(data: string): void {
     if (this.#skip || !data) return;
     if (this.#inTitle) {

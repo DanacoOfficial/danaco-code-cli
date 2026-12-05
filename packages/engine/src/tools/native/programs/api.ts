@@ -15,7 +15,7 @@ import { cardEtag, compactCard, missingCards, readMarks, writeMarks } from "./ca
 import { readProgramsSettings } from "./settings.ts";
 
 /**
- * Wąski interfejs usługowy grupy programów katalogu udostępniany innym grupom narzędzi.
+ * To wąski interfejs usługowy grupy programów katalogu udostępniany innym grupom narzędzi.
  * Opisuje stan odczytu kart programów w bieżącej sesji oraz pozwala dostarczyć karty na żądanie.
  */
 interface ProgramsCards {
@@ -43,7 +43,7 @@ function catalogOf(context: ToolContext) {
 }
 
 /**
- * Jedyna implementacja interfejsu `ProgramsCards`. Rozwiązuje indeks katalogu na podstawie
+ * To jedyna implementacja interfejsu `ProgramsCards`. Rozwiązuje indeks katalogu na podstawie
  * ustawień odczytanych ze środowiska wywołania oraz obszaru sesji, a następnie realizuje operacje
  * wyznaczania brakujących kart i dostarczania kart skróconych.
  */

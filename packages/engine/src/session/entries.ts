@@ -30,10 +30,10 @@ import type {
 
 /** Wersja Code CLI zapisywana w polu wersji każdego wpisu rozmowy. */
 const CODE_CLI_VERSION = "1.1.0";
-/** Treść wpisu granicy kompakcji rozmowy. */
+/** To treść wpisu granicy kompakcji rozmowy. */
 const COMPACT_CONTENT = "Conversation compacted";
 
-/** Kontekst budowy wpisów rozmowy: tożsamość sesji, katalog roboczy, źródło czasu oraz metadane pochodzenia. */
+/** To kontekst budowy wpisów rozmowy: tożsamość sesji, katalog roboczy, źródło czasu oraz metadane pochodzenia. */
 interface EntryContext {
   sessionId: string;
   cwd: string;
@@ -43,7 +43,7 @@ interface EntryContext {
   gitBranch?(): string | undefined;
 }
 
-/** Rodzaj elementu łańcucha rozmowy: wiadomość, rozszerzenie albo wpis systemowy. */
+/** To rodzaj elementu łańcucha rozmowy: wiadomość, rozszerzenie albo wpis systemowy. */
 type ChainKind = "message" | "extension" | "system";
 
 /** `prompt` to tekst wiadomości Operatora rozpoczynającej turę. */
@@ -54,7 +54,7 @@ interface ChainItem {
   prompt?: string;
 }
 
-/** Pola wpisu rozmowy zależne od jego rodzaju: użytkownika, asystenta albo systemowy. */
+/** To pola wpisu rozmowy zależne od jego rodzaju: użytkownika, asystenta albo systemowy. */
 type ConversationFields =
   | ({ type: "user" } & Omit<UserEntry, keyof EntryBase | "type">)
   | ({ type: "assistant" } & Omit<AssistantEntry, keyof EntryBase | "type">)
@@ -191,7 +191,7 @@ function lastPrompt(items: readonly ChainItem[]): string {
 }
 
 /**
- * Łańcuch bieżącej rozmowy utrzymywany w pamięci i powiązany z ujściem zapisu transkryptu.
+ * To łańcuch bieżącej rozmowy utrzymywany w pamięci i powiązany z ujściem zapisu transkryptu.
  *
  * Nowy wpis jest najpierw utrwalany w ujściu, a dopiero potem dołączany do łańcucha jako jego pozycja,
  * dzięki czemu łańcuch odzwierciedla wyłącznie wpisy zapisane. Łańcuch obsługuje dopisanie wpisu
@@ -199,7 +199,7 @@ function lastPrompt(items: readonly ChainItem[]): string {
  * plików oraz operacje cofnięcia liścia i przejścia na inną gałąź tego samego pliku.
  */
 class TranscriptChain {
-  /** Kontekst budowy wpisów rozmowy wspólny dla całego łańcucha. */
+  /** To kontekst budowy wpisów rozmowy wspólny dla całego łańcucha. */
   readonly context: EntryContext;
   readonly #sink: EntrySink;
   #items: ChainItem[] = [];

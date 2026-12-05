@@ -22,7 +22,7 @@ import { DEFAULT_STORE_DEPS, isComponentInstalled } from "./store.ts";
 import type { StoreDeps } from "./store.ts";
 
 /**
- * Wynik wykonania planu provisioningu.
+ * To wynik wykonania planu provisioningu.
  *
  * Pole `report` zawiera raport instalacji komponentów albo wartość `null`, gdy plan nie zawierał
  * komponentów do dociągnięcia. Pole `components` zawiera identyfikatory komponentów, które plan
@@ -103,7 +103,7 @@ function provisionedProbe(manifest: ProvisioningManifest, config: ProvisioningCo
   };
 }
 
-/** Domyślne zależności odczytu manifestu: plik lokalny i zasób sieciowy. */
+/** To domyślne zależności odczytu manifestu: plik lokalny i zasób sieciowy. */
 const DEFAULT_MANIFEST_DEPS: ManifestSourceDeps = {
   readFile: (path) => Bun.file(path).text(),
   fetchText: async (url) => {

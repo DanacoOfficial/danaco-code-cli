@@ -43,12 +43,12 @@ type OperatorEvent =
   | { channel: "voice"; event: VoiceEvent };
 
 /**
- * Odbiorca zdarzeń sesji Operatora przeznaczonych dla okien klienta.
+ * To odbiorca zdarzeń sesji Operatora przeznaczonych dla okien klienta.
  */
 type OperatorListener = (event: OperatorEvent) => void;
 
 /**
- * Połączenia sesji Operatora z pozostałymi częściami hosta: pętlą agenta, portem modelu, narzędziami
+ * To połączenia sesji Operatora z pozostałymi częściami hosta: pętlą agenta, portem modelu, narzędziami
  * natywnymi sesji, klientem głosu oraz wyznaczaniem skutków ubocznych narzędzi.
  */
 interface Connections {
@@ -56,7 +56,7 @@ interface Connections {
   model?: ModelPort;
   /** Narzędzia natywne sesji; funkcja tworzy je przy pierwszym użyciu. */
   native?: () => Native | undefined;
-  /** Klient okienkowy przyjmujący strumień głosu. */
+  /** To klient okienkowy przyjmujący strumień głosu. */
   voiceClient?: boolean;
   /** Skutki uboczne narzędzia z rejestru Code CLI; brak oznacza zdarzenie zmieniające. */
   sideEffects?(tool: string): SideEffects | undefined;
@@ -77,7 +77,7 @@ const ACTIVE: readonly string[] = ["queued", "running"];
 const PATH_FIELDS: readonly string[] = ["file_path", "path", "notebook_path"];
 const REJECTED: Omit<Receipt, "tool" | "command" | "text"> = { accepted: false, id: null, state: "rejected" };
 
-/** Ścieżki z wejścia narzędzia: podstawa reguł zakresu zapisu asystentów nadzorujących. */
+/** To ścieżki z wejścia narzędzia: podstawa reguł zakresu zapisu asystentów nadzorujących. */
 function pathsOf(input: Record<string, unknown>): string[] {
   const single = PATH_FIELDS.flatMap((field) => (typeof input[field] === "string" ? [input[field]] : []));
   const listed = Array.isArray(input["paths"]) ? input["paths"].filter((item): item is string => typeof item === "string") : [];
@@ -89,7 +89,7 @@ function rejected(tool: string, text: string): Receipt {
 }
 
 /**
- * Sesja Operatora jednego katalogu sesji. Klasa prowadzi strumień zdarzeń sesji głównej, rejestr
+ * To sesja Operatora jednego katalogu sesji. Klasa prowadzi strumień zdarzeń sesji głównej, rejestr
  * przesłanych plików, odbiorców zdarzeń, wejścia głosu oraz wywołania narzędzi z rolą Operatora.
  */
 class OperatorSession {
@@ -160,7 +160,7 @@ class OperatorSession {
     for (const waiter of [...this.#replyWaiters]) waiter(signal.report);
   }
 
-  /** Sygnał pętli agenta głównego: zdarzenie strumienia asystentów i odpowiedź dla rozmowy głosowej. */
+  /** To sygnał pętli agenta głównego: zdarzenie strumienia asystentów i odpowiedź dla rozmowy głosowej. */
   accept(signal: LoopSignal): void {
     if (signal.type === "turn_start") {
       this.#idle = false;
@@ -241,7 +241,7 @@ class OperatorSession {
     };
   }
 
-  /** Ramka dźwięku albo sterowania ze strumienia klienta okienkowego. */
+  /** To ramka dźwięku albo sterowania ze strumienia klienta okienkowego. */
   voiceFrame(stream: string, frame: InputFrame): boolean {
     const receivers = this.#voiceInputs.get(stream);
     if (receivers === undefined || receivers.size === 0) return false;
@@ -300,7 +300,7 @@ class OperatorSession {
   }
 }
 
-/** Sesje Operatora według katalogu sesji. */
+/** To sesje Operatora według katalogu sesji. */
 class OperatorSessions {
   readonly #sessions = new Map<string, OperatorSession>();
 
@@ -323,7 +323,7 @@ class OperatorSessions {
 }
 
 /**
- * Wspólny zbiór sesji Operatora procesu, indeksowany katalogiem sesji.
+ * To wspólny zbiór sesji Operatora procesu, indeksowany katalogiem sesji.
  */
 const operatorSessions = new OperatorSessions();
 

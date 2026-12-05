@@ -28,7 +28,7 @@ const DEFAULT_SCROLL_IDLE_MS = 150;
 const DEFAULT_IDLE_THRESHOLD_MS = 60000;
 
 /**
- * Stan pętli głównej sesji: `idle` bezczynność, `running` praca w toku, `busy` przetwarzanie
+ * To stan pętli głównej sesji: `idle` bezczynność, `running` praca w toku, `busy` przetwarzanie
  * blokujące dalsze interakcje.
  */
 type LoopStatus = "idle" | "running" | "busy";
@@ -46,7 +46,7 @@ interface PresenceState {
 }
 
 /**
- * Suma typów zdarzeń magazynu obecności. Poszczególne warianty odwzorowują zarejestrowanie
+ * To suma typów zdarzeń magazynu obecności. Poszczególne warianty odwzorowują zarejestrowanie
  * interakcji, zatwierdzenie oczekującej interakcji, zgłoszenie wysłania, zapis interakcji osoby,
  * zmianę fokusu terminala, rozpoczęcie i zakończenie przewijania, zmianę stanu pętli oraz reset.
  */
@@ -62,7 +62,7 @@ type PresenceEvent =
   | (StoreEvent<null> & { type: "presence.reset" });
 
 /**
- * Suma typów komend magazynu obecności. Poszczególne warianty odpowiadają zdarzeniom magazynu i
+ * To suma typów komend magazynu obecności. Poszczególne warianty odpowiadają zdarzeniom magazynu i
  * stanowią ich postać wejściową przed przetworzeniem przez metodę `apply`.
  */
 type PresenceCommand =
@@ -77,7 +77,7 @@ type PresenceCommand =
   | (StoreCommand<null> & { type: "presence.reset" });
 
 /**
- * Model widoku magazynu obecności. Udostępnia czas ostatniej interakcji i wysłania, fokus
+ * To model widoku magazynu obecności. Udostępnia czas ostatniej interakcji i wysłania, fokus
  * terminala, informację o trwającym przewijaniu, stan pętli głównej wraz z oznaczeniem jej
  * zajętości oraz znacznik oczekującej interakcji.
  */
@@ -97,10 +97,8 @@ interface PresenceView extends ViewModel {
  *
  * @param state Stan magazynu obecności.
  * @param now Bieżący znacznik czasu.
- * @param scrollIdleMs Czas bezczynności w milisekundach, po którym przewijanie uznaje się za
- *   zakończone.
- * @returns Wartość prawdziwa, gdy od ostatniego zdarzenia przewijania upłynął czas krótszy od
- *   progu bezczynności.
+ * @param scrollIdleMs Czas bezczynności w milisekundach, po którym przewijanie uznaje się za zakończone.
+ * @returns Wartość prawdziwa, gdy od ostatniego zdarzenia przewijania upłynął czas krótszy od progu bezczynności.
  */
 function isScrollDraining(state: PresenceState, now: number, scrollIdleMs = DEFAULT_SCROLL_IDLE_MS): boolean {
   return state.scrollActiveAt !== null && now - state.scrollActiveAt < scrollIdleMs;
@@ -139,11 +137,11 @@ function initialPresence(now: number): PresenceState {
   };
 }
 
-/** Dopuszczalne wartości stanu pętli głównej wykorzystywane przy weryfikacji komend i niezmienników. */
+/** To dopuszczalne wartości stanu pętli głównej wykorzystywane przy weryfikacji komend i niezmienników. */
 const LOOP_STATUSES: readonly LoopStatus[] = ["idle", "running", "busy"];
 
 /**
- * Magazyn stanu obecności operatora implementujący kontrakt `StateStore`.
+ * To magazyn stanu obecności operatora implementujący kontrakt `StateStore`.
  *
  * Metoda `reduce` stosuje zdarzenia obecności do stanu, metoda `apply` przekształca komendy na
  * zdarzenia albo zwraca błąd przy niepoprawnych danych, metoda `selectView` buduje model widoku,

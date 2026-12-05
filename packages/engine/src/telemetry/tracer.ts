@@ -14,7 +14,7 @@ import { newSpanContext } from "./trace.ts";
 import type { RandomBytes, Span, SpanContext, SpanEvent, SpanKind, SpanStatus, SpanStatusCode } from "./trace.ts";
 
 /**
- * Uchwyt otwartego spanu. Umożliwia odczyt kontekstu, ustawianie atrybutów, dodawanie zdarzeń,
+ * To uchwyt otwartego spanu. Umożliwia odczyt kontekstu, ustawianie atrybutów, dodawanie zdarzeń,
  * ustawienie statusu oraz domknięcie spanu.
  */
 interface SpanHandle {
@@ -26,7 +26,7 @@ interface SpanHandle {
 }
 
 /**
- * Opcje otwarcia spanu.
+ * To opcje otwarcia spanu.
  *
  * Pole `kind` ustala rodzaj spanu. Pole `parent` wskazuje kontekst spanu nadrzędnego, z którego
  * dziedziczony jest identyfikator śladu. Pole `attributes` dostarcza atrybuty początkowe, a
@@ -40,7 +40,7 @@ interface StartSpanOptions {
 }
 
 /**
- * Opcje konstrukcji tracera.
+ * To opcje konstrukcji tracera.
  *
  * Pole `enabled` włącza śledzenie. Pole `sampleRatio` ustala współczynnik próbkowania. Pole
  * `maxQueue` ogranicza liczbę spanów w kolejce eksportu. Pola `random`, `rand01` i `now` wstrzykują
@@ -57,14 +57,14 @@ interface TracerOptions {
   readonly onEnd?: (span: Span) => void;
 }
 
-/** Kontekst spanu obojętnego, zawierający puste identyfikatory śladu i spanu. */
+/** To kontekst spanu obojętnego, zawierający puste identyfikatory śladu i spanu. */
 const INERT_CONTEXT: SpanContext = { traceId: "", spanId: "" };
 
 /** Uchwyt spanu obojętnego, którego wszystkie metody nie wywołują żadnego efektu. */
 const INERT_SPAN: SpanHandle = { context: INERT_CONTEXT, setAttribute() {}, addEvent() {}, setStatus() {}, end() {} };
 
 /**
- * Tracer otwierający spany z próbkowaniem i kolejkujący spany zakończone do eksportu.
+ * To tracer otwierający spany z próbkowaniem i kolejkujący spany zakończone do eksportu.
  */
 class Tracer {
   readonly #enabled: boolean;
@@ -106,8 +106,7 @@ class Tracer {
    * wylosowany do próbkowania.
    *
    * @param name Nazwa spanu.
-   * @param options Opcje otwarcia spanu obejmujące rodzaj, span nadrzędny, atrybuty oraz znacznik
-   *   czasu rozpoczęcia.
+   * @param options Opcje otwarcia spanu obejmujące rodzaj, span nadrzędny, atrybuty oraz znacznik czasu rozpoczęcia.
    * @returns Uchwyt otwartego spanu albo uchwyt obojętny.
    */
   startSpan(name: string, options: StartSpanOptions = {}): SpanHandle {
@@ -199,7 +198,7 @@ class Tracer {
     return this.#queue.splice(0, this.#queue.length);
   }
 
-  /** Liczba spanów oczekujących w kolejce eksportu. */
+  /** To liczba spanów oczekujących w kolejce eksportu. */
   get pending(): number {
     return this.#queue.length;
   }

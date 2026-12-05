@@ -38,7 +38,7 @@ interface MainControl {
   stopBackground(reason: string, meta: ControlMeta): void | Promise<void>;
 }
 
-/** Zamiar interwencji przed nadaniem identyfikatora. */
+/** To zamiar interwencji przed nadaniem identyfikatora. */
 interface InterventionPlan {
   type: InterventionType;
   agreement_id: string | null;
@@ -67,10 +67,10 @@ interface InterventionDeps {
   profile: AssistantProfile;
   store: GuardStore;
   audit(event: Record<string, unknown>): void;
-  /** Numer ostatniego zdarzenia sesji głównej; `null` bez działającego sterownika. */
+  /** To numer ostatniego zdarzenia sesji głównej; `null` bez działającego sterownika. */
   lastSeq(): number | null;
   historyKeep: number;
-  /** Pozycje rejestru ustaleń do kontroli podstawy interwencji. */
+  /** To pozycje rejestru ustaleń do kontroli podstawy interwencji. */
   agreements(): readonly Agreement[];
 }
 
@@ -91,7 +91,7 @@ function basisOf(profile: AssistantProfile, item: Pick<Intervention, "agreement_
   return item.origin === "operator" ? "polecenie Operatora" : "bez podstawy w rejestrze i regułach stałych";
 }
 
-/** Treść wiadomości dla agenta głównego: rodzaj, nadawca, podstawa i nakaz. */
+/** To treść wiadomości dla agenta głównego: rodzaj, nadawca, podstawa i nakaz. */
 function controlText(profile: AssistantProfile, item: Intervention): string {
   return "[" + TYPE_LABELS[item.type] + " · " + profile.tool + " w imieniu Operatora · " + basisOf(profile, item) + "]\n" + item.text;
 }
@@ -151,7 +151,7 @@ function pendingActions(profile: AssistantProfile, item: Intervention): WindowAc
   ];
 }
 
-/** Rejestr i wykonanie interwencji jednego asystenta: stan okna, dziennik interwencji, dziennik audytu rdzenia. */
+/** To rejestr i wykonanie interwencji jednego asystenta: stan okna, dziennik interwencji, dziennik audytu rdzenia. */
 class Interventions {
   readonly #deps: InterventionDeps;
 

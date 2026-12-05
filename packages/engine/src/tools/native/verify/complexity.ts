@@ -29,7 +29,7 @@ import { extname } from "node:path";
 import { languageOf, maskNonCode, outline, scanRegions } from "../safety/index.ts";
 import { scriptFunctions } from "./scriptscan.ts";
 
-/** Złożoność cyklomatyczna jednej funkcji: 1 plus liczba punktów decyzji w jej własnym kodzie. */
+/** To złożoność cyklomatyczna jednej funkcji: 1 plus liczba punktów decyzji w jej własnym kodzie. */
 interface FunctionComplexity {
   name: string;
   line: number;
@@ -93,7 +93,7 @@ interface PythonState {
   found: FunctionComplexity[];
   /** Głębokość nawiasów przenoszona między wierszami; dodatnia oznacza wiersz kontynuacji. */
   depth: number;
-  /** Prawda w wielowierszowym nagłówku `def`, do wiersza zakończonego dwukropkiem. */
+  /** To prawda w wielowierszowym nagłówku `def`, do wiersza zakończonego dwukropkiem. */
   header: boolean;
 }
 
@@ -162,7 +162,7 @@ function pythonFunctions(code: string): FunctionComplexity[] {
 }
 
 /**
- * Złożoność cyklomatyczna wszystkich funkcji pliku. Punkty decyzji: `if`, pętle, `case` bez gałęzi
+ * To złożoność cyklomatyczna wszystkich funkcji pliku. Punkty decyzji: `if`, pętle, `case` bez gałęzi
  * domyślnej, `catch`, operator warunkowy oraz operatory `&&`, `||`, `??`; komentarze i napisy są pomijane.
  */
 function functionComplexities(file: string, text: string): FunctionComplexity[] {
@@ -174,7 +174,7 @@ function functionComplexities(file: string, text: string): FunctionComplexity[] 
   return outlineFunctions(file, text, code, COUNTERS[extension] ?? ((own) => occurrences(own, C_DECISIONS)));
 }
 
-/** Złożoność fragmentu kodu bez komentarzy i napisów: 1 plus liczba punktów decyzji. */
+/** To złożoność fragmentu kodu bez komentarzy i napisów: 1 plus liczba punktów decyzji. */
 function complexityOf(code: string, python: boolean): number {
   return 1 + (python ? pythonDecisions(code) : occurrences(code, SCRIPT_DECISIONS));
 }

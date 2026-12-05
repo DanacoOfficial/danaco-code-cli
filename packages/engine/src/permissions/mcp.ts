@@ -22,7 +22,7 @@ import type {
   UpdateError,
 } from "./types.ts";
 
-/** Przedrostek nazw narzędzi serwera MCP stanowiący stałą protokołu. */
+/** To przedrostek nazw narzędzi serwera MCP stanowiący stałą protokołu. */
 const MCP_TOOL_PREFIX = "mcp__";
 
 /** Separator oddzielający nazwę serwera MCP od nazwy narzędzia w pełnej nazwie narzędzia. */
@@ -33,8 +33,7 @@ const MCP_SEPARATOR = "__";
  * pierwszego separatora; pusta nazwa serwera daje brak wyniku.
  *
  * @param tool Pełna nazwa narzędzia MCP.
- * @returns Struktura z nazwą serwera i opcjonalną nazwą narzędzia albo wartość undefined, gdy nazwa
- *   nie jest nazwą narzędzia MCP.
+ * @returns Struktura z nazwą serwera i opcjonalną nazwą narzędzia albo wartość undefined, gdy nazwa nie jest nazwą narzędzia MCP.
  */
 function parseMcpToolName(tool: string): McpToolName | undefined {
   if (!tool.startsWith(MCP_TOOL_PREFIX)) return undefined;

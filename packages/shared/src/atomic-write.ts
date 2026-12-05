@@ -29,13 +29,10 @@ import { open, rename, unlink } from "node:fs/promises";
 import { newId } from "./ids.ts";
 
 /**
- * Opcje atomowego zapisu pliku.
+ * To opcje atomowego zapisu pliku.
  *
- * @property mode Prawa dostępu nowo tworzonego pliku w notacji ósemkowej; wartością domyślną
- *   jest 0o600, co oznacza prawo odczytu i zapisu wyłącznie dla konta, do którego należy plik.
- * @property temporary Gotowa ścieżka pliku tymczasowego używanego jako bufor zapisu; przy
- *   pominięciu ścieżka tymczasowa jest wyprowadzana ze ścieżki docelowej oraz losowego
- *   identyfikatora.
+ * @property mode Prawa dostępu nowo tworzonego pliku w notacji ósemkowej; wartością domyślną jest 0o600, co oznacza prawo odczytu i zapisu wyłącznie dla konta, do którego należy plik.
+ * @property temporary Gotowa ścieżka pliku tymczasowego używanego jako bufor zapisu; przy pominięciu ścieżka tymczasowa jest wyprowadzana ze ścieżki docelowej oraz losowego identyfikatora.
  */
 interface AtomicWriteOptions {
   mode?: number;
@@ -44,7 +41,7 @@ interface AtomicWriteOptions {
 
 const DEFAULT_MODE = 0o600;
 
-/** Liczba prób wylosowania wolnej nazwy pliku tymczasowego. */
+/** To liczba prób wylosowania wolnej nazwy pliku tymczasowego. */
 const NAME_ATTEMPTS = 5;
 
 function hasCode(error: unknown, code: string): boolean {
@@ -89,8 +86,7 @@ async function createTemporary(target: string, text: string, options: AtomicWrit
  * @param text Zawartość tekstowa przeznaczona do zapisania.
  * @param options Opcje zapisu; przy pominięciu stosowane są wartości domyślne.
  * @returns Obietnica spełniana po trwałym zapisaniu zawartości pod ścieżką docelową.
- * @throws Error zgłoszony przez system plików, gdy utworzenie pliku tymczasowego albo zmiana
- *   nazwy nie powiedzie się.
+ * @throws Error zgłoszony przez system plików, gdy utworzenie pliku tymczasowego albo zmiana nazwy nie powiedzie się.
  * Efekty uboczne: tworzy i usuwa plik tymczasowy; po niepowodzeniu usuwa plik tymczasowy, a
  * pierwotny błąd jest zgłaszany dalej.
  */
@@ -143,15 +139,14 @@ function createTemporarySync(target: string, text: string, options: AtomicWriteO
 /**
  * Zapisuje tekst do pliku w sposób atomowy w trybie synchronicznym.
  *
- * Wariant blokujący przeznaczony do użycia wewnątrz sekcji chronionej blokadą pliku. Przy
+ * To wariant blokujący, przeznaczony do użycia wewnątrz sekcji chronionej blokadą pliku. Przy
  * pominięciu pola `mode` obowiązują domyślne prawa dostępu procesu wynikające z maski `umask`.
  *
  * @param path Ścieżka pliku docelowego.
  * @param text Zawartość tekstowa przeznaczona do zapisania.
  * @param options Opcje zapisu; przy pominięciu stosowane są wartości domyślne.
  * @returns Nie zwraca wartości; po powrocie zawartość jest trwale zapisana pod ścieżką docelową.
- * @throws Error zgłoszony przez system plików, gdy utworzenie pliku tymczasowego albo zmiana
- *   nazwy nie powiedzie się.
+ * @throws Error zgłoszony przez system plików, gdy utworzenie pliku tymczasowego albo zmiana nazwy nie powiedzie się.
  * Efekty uboczne: tworzy i usuwa plik tymczasowy; po niepowodzeniu usuwa plik tymczasowy, a
  * pierwotny błąd jest zgłaszany dalej.
  */

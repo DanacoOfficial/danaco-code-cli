@@ -17,8 +17,7 @@ import type { Command, CommandContext, ContextSnapshot } from "../types.ts";
  *
  * @param part Wartość cząstkowa.
  * @param whole Wartość całkowita będąca podstawą udziału.
- * @returns Napis z wartością procentową zaokrągloną do liczby całkowitej albo znak myślnika, gdy
- *   całość nie jest dodatnia.
+ * @returns Napis z wartością procentową zaokrągloną do liczby całkowitej albo znak myślnika, gdy całość nie jest dodatnia.
  */
 function percent(part: number, whole: number): string {
   if (whole <= 0) return "—";
@@ -30,8 +29,7 @@ function percent(part: number, whole: number): string {
  * trybu uruchomienia produktu.
  *
  * @param report Pełny raport zajętości okna kontekstu z rdzenia sesji.
- * @returns Migawka zajętości zawierająca okno i próg automatycznej kompakcji, poziom zajętości oraz
- *   opcjonalny wskaźnik i komunikat.
+ * @returns Migawka zajętości zawierająca okno i próg automatycznej kompakcji, poziom zajętości oraz opcjonalny wskaźnik i komunikat.
  */
 function contextSnapshot(report: ContextReport): ContextSnapshot {
   return {
@@ -64,7 +62,7 @@ function contextLines(ctx: CommandContext): string[] {
   return lines;
 }
 
-/** Polecenie przedstawiające koszt bieżącej sesji w dolarach wraz z liczbą wykonanych tur. */
+/** To polecenie przedstawiające koszt bieżącej sesji w dolarach wraz z liczbą wykonanych tur. */
 const cost: Command = {
   name: "cost",
   aliases: [],
@@ -76,7 +74,7 @@ const cost: Command = {
   }),
 };
 
-/** Polecenie przedstawiające zajętość okna kontekstu wraz z opisem automatycznej kompakcji. */
+/** To polecenie przedstawiające zajętość okna kontekstu wraz z opisem automatycznej kompakcji. */
 const context: Command = {
   name: "context",
   aliases: [],
@@ -88,7 +86,7 @@ const context: Command = {
   }),
 };
 
-/** Polecenie przedstawiające wersję produktu Danaco Code oraz wersję protokołu. */
+/** To polecenie przedstawiające wersję produktu Danaco Code oraz wersję protokołu. */
 const version: Command = {
   name: "version",
   aliases: [],
@@ -98,7 +96,7 @@ const version: Command = {
   run: (_args, ctx) => ({ text: "Danaco Code " + (ctx.danacoVersion || "—") + ", protokół " + (ctx.protocolVersion || "—") + "." }),
 };
 
-/** Polecenie przedstawiające zbiorczy status sesji: wersję, model, tryb uprawnień, katalog
+/** To polecenie przedstawiające zbiorczy status sesji: wersję, model, tryb uprawnień, katalog
  * roboczy, identyfikator sesji oraz liczbę narzędzi i serwerów MCP. */
 const status: Command = {
   name: "status",

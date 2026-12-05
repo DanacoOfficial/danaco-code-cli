@@ -12,7 +12,7 @@
 import type { PermissionDenial, PermissionMode } from "./protocol.ts";
 
 /**
- * Dopasowanie hooka. Pole `matcher` zawiera opcjonalny wzorzec wyboru zdarzeń, pole `hookCallbackIds`
+ * To dopasowanie hooka. Pole `matcher` zawiera opcjonalny wzorzec wyboru zdarzeń, pole `hookCallbackIds`
  * identyfikatory wywołań zwrotnych uruchamianych po dopasowaniu, pole `timeout` opcjonalny limit czasu
  * w milisekundach, a pole `onFailure` reakcję na niepowodzenie: kontynuację albo zablokowanie.
  */
@@ -24,7 +24,7 @@ interface HookMatcher {
 }
 
 /**
- * Zmienny stan pojedynczej sesji prowadzonej przez klienta. Struktura gromadzi ustawienia przyjęte
+ * To zmienny stan pojedynczej sesji prowadzonej przez klienta. Struktura gromadzi ustawienia przyjęte
  * przy inicjalizacji oraz dane kumulowane w trakcie tury, w tym odmowy uprawnień i znacznik żądania
  * zakończenia sesji.
  */

@@ -702,7 +702,7 @@ if __name__ == "__main__":
 `;
 
 /**
- * Treść programu nadrzędnego narzędzia głównego profilu animacji. Program uruchamia przeglądarkę ze stroną oczekiwania,
+ * To treść programu nadrzędnego narzędzia głównego profilu animacji. Program uruchamia przeglądarkę ze stroną oczekiwania,
  * a gdy w katalogu pracy pojawia się kompozycja, uruchamia w jej katalogu podgląd kompozycji oraz otwiera jej widok.
  */
 const COMPOSITION_WRAPPER = String.raw`#!/usr/bin/env bash

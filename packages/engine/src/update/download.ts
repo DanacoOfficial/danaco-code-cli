@@ -14,10 +14,10 @@ import { hashFile } from "@danaco-code-cli/crypto/index.ts";
 import { UpdateError } from "./errors.ts";
 import { CURRENT_VERSION } from "./version.ts";
 
-/** Funkcja pobierania zgodna z interfejsem `fetch`; wstrzykiwalna na potrzeby kontroli transportu. */
+/** To funkcja pobierania zgodna z interfejsem `fetch`; wstrzykiwalna na potrzeby kontroli transportu. */
 type FetchLike = (input: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<Response>;
 
-/** Domyślna funkcja pobierania oparta o globalny `fetch`. */
+/** To domyślna funkcja pobierania oparta o globalny `fetch`. */
 const defaultFetch: FetchLike = (input, init) => fetch(input, init);
 
 function requestHeaders(): Record<string, string> {
@@ -35,8 +35,7 @@ function describe(cause: unknown): string {
  * @param fetcher Funkcja pobierania.
  * @param timeoutMs Limit czasu żądania w milisekundach.
  * @returns Obietnica rozwiązywana treścią manifestu.
- * @throws {@link UpdateError} Z kodem `ERR_UPDATE_FETCH_FAILED`, gdy połączenie się nie powiedzie,
- *   przekroczony zostanie limit czasu albo serwer zwróci status inny niż sukces.
+ * @throws {@link UpdateError} Z kodem `ERR_UPDATE_FETCH_FAILED`, gdy połączenie się nie powiedzie, przekroczony zostanie limit czasu albo serwer zwróci status inny niż sukces.
  */
 async function fetchManifestText(url: string, fetcher: FetchLike, timeoutMs: number): Promise<string> {
   try {
@@ -48,7 +47,7 @@ async function fetchManifestText(url: string, fetcher: FetchLike, timeoutMs: num
   }
 }
 
-/** Parametry pobrania artefaktu. */
+/** To parametry pobrania artefaktu. */
 interface DownloadRequest {
   url: string;
   destination: string;
@@ -63,8 +62,7 @@ interface DownloadRequest {
  *
  * @param request Adres, miejsce docelowe, funkcja pobierania, limit czasu i limit rozmiaru.
  * @returns Obietnica rozwiązywana liczbą zapisanych bajtów.
- * @throws {@link UpdateError} Z kodem `ERR_UPDATE_DOWNLOAD_FAILED`, gdy żądanie się nie powiedzie
- *   lub rozmiar przekroczy limit.
+ * @throws {@link UpdateError} Z kodem `ERR_UPDATE_DOWNLOAD_FAILED`, gdy żądanie się nie powiedzie lub rozmiar przekroczy limit.
  */
 async function downloadArtifact(request: DownloadRequest): Promise<number> {
   const fail = (cause: unknown, message: string): UpdateError =>

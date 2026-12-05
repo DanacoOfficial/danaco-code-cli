@@ -11,7 +11,7 @@
 
 import type { StopCondition } from "./types.ts";
 
-/** Stan iteracji pętli: numer iteracji, liczba rund zastoju, liczba świeżych wyników, znacznik osiągnięcia celu oraz zużyte tokeny. */
+/** To stan iteracji pętli: numer iteracji, liczba rund zastoju, liczba świeżych wyników, znacznik osiągnięcia celu oraz zużyte tokeny. */
 interface LoopState {
   iteration: number;
   stalledRounds: number;

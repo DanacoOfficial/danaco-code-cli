@@ -39,7 +39,7 @@ interface ModelUsage {
 }
 
 /**
- * Podstawa kosztu: `managed` (wiersz lub mnożnik organizacji), `unknown` (wycena zastępcza),
+ * To podstawa kosztu: `managed` (wiersz lub mnożnik organizacji), `unknown` (wycena zastępcza),
  * `list`.
  */
 type CostBasis = "managed" | "unknown" | "list";
@@ -48,7 +48,7 @@ type CostBasis = "managed" | "unknown" | "list";
 const DEFAULT_PROVIDER = "firstParty";
 
 /**
- * Sumy zużycia tokenów: wejściowych, wyjściowych oraz odczytanych i zapisanych w pamięci
+ * To sumy zużycia tokenów: wejściowych, wyjściowych oraz odczytanych i zapisanych w pamięci
  * podręcznej.
  */
 interface TokenTotals {
@@ -58,7 +58,7 @@ interface TokenTotals {
   readonly cacheCreationInputTokens: number;
 }
 
-/** Rozliczone zużycie pojedynczego żądania: identyfikator żądania, model oraz liczba tokenów. */
+/** To rozliczone zużycie pojedynczego żądania: identyfikator żądania, model oraz liczba tokenów. */
 interface UsageSettled {
   readonly requestId: string;
   readonly model: string;
@@ -73,7 +73,7 @@ interface UsageSettled {
   readonly apiDurationWithoutRetriesMs?: number;
 }
 
-/** Wpis księgi kosztów: rozliczone zużycie uzupełnione o numer kolejny, czas i wyliczony koszt. */
+/** To wpis księgi kosztów: rozliczone zużycie uzupełnione o numer kolejny, czas i wyliczony koszt. */
 interface CostEntry extends UsageSettled {
   readonly seq: number;
   readonly at: number;
@@ -81,7 +81,7 @@ interface CostEntry extends UsageSettled {
 }
 
 /**
- * Stan księgi kosztów sesji: wpisy rozliczeń, budżet, cennik, czasy trwania oraz wartości
+ * To stan księgi kosztów sesji: wpisy rozliczeń, budżet, cennik, czasy trwania oraz wartości
  * przywrócone z migawki.
  */
 interface CostState {
@@ -110,7 +110,7 @@ interface CostState {
 }
 
 /**
- * Zdarzenia księgi kosztów: rozliczenie zużycia oraz aktualizacje cennika, budżetu i znaczników
+ * To zdarzenia księgi kosztów: rozliczenie zużycia oraz aktualizacje cennika, budżetu i znaczników
  * czasu.
  */
 type CostEvent =
@@ -149,7 +149,7 @@ type CostCommand =
   | (StoreCommand<null> & { type: "cost.restartClock" })
   | (StoreCommand<{ sessionId: string }> & { type: "cost.reset" });
 
-/** Migawka księgi kosztów w postaci zapisywanej i przywracanej między sesjami. */
+/** To migawka księgi kosztów w postaci zapisywanej i przywracanej między sesjami. */
 interface CostSnapshot {
   readonly ownerSessionId: string;
   readonly totalCostUSD: number;
@@ -168,7 +168,7 @@ interface CostSnapshot {
 }
 
 /**
- * Widok księgi kosztów udostępniany warstwie prezentacji: sumy, zużycie według modeli i stan
+ * To widok księgi kosztów udostępniany warstwie prezentacji: sumy, zużycie według modeli i stan
  * budżetu.
  */
 interface CostView extends ViewModel {
@@ -190,9 +190,9 @@ interface CostView extends ViewModel {
   readonly safetyStops: number;
 }
 
-/** Górna granica liczby tokenów akceptowanej w pojedynczym rozliczeniu. */
+/** To górna granica liczby tokenów akceptowanej w pojedynczym rozliczeniu. */
 const MAX_TOKENS = 1e15;
-/** Górna granica kosztu w dolarach amerykańskich akceptowanego w pojedynczym rozliczeniu. */
+/** To górna granica kosztu w dolarach amerykańskich akceptowanego w pojedynczym rozliczeniu. */
 const MAX_COST_USD = 1e9;
 /** Nazwa zdarzenia zakończenia wiadomości, na które reaguje księga kosztów. */
 const MESSAGE_STOP = "sdk.message_stop";
@@ -339,7 +339,7 @@ function totalCostUsd(state: CostState): number {
   return state.restoredCostUSD + liveCostUsd(state);
 }
 
-/** Magazyn stanu księgi kosztów: reduktory zdarzeń, obsługa poleceń i budowa widoku. */
+/** To magazyn stanu księgi kosztów: reduktory zdarzeń, obsługa poleceń i budowa widoku. */
 const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> = {
   id: "cost",
   schemaVersion: 2,

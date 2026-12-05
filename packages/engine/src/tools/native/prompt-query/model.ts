@@ -16,7 +16,7 @@ import { ToolError } from "../core/index.ts";
  */
 type ItemState = "pending" | "released" | "skipped" | "removed";
 /**
- * Zakres operacji na kolejce: kolejka, historia albo oba.
+ * To zakres operacji na kolejce: kolejka, historia albo oba.
  */
 type Scope = "queue" | "history" | "all";
 
@@ -29,13 +29,13 @@ interface PromptItem {
   state: ItemState;
   added_at: number;
   updated_at: number | null;
-  /** Chwila opuszczenia kolejki: wydania, pominięcia albo usunięcia. */
+  /** To chwila opuszczenia kolejki: wydania, pominięcia albo usunięcia. */
   closed_at: number | null;
   released_turn: string | null;
   delivered_at: number | null;
   /** Trwałe pochodzenie treści: `operator` albo nazwa narzędzia asystenta, który dodał pozycję (`SubcorAssist`). */
   origin: string;
-  /** Identyfikator pozycji źródłowej przy ponownym wstawieniu. */
+  /** To identyfikator pozycji źródłowej przy ponownym wstawieniu. */
   source: string | null;
 }
 
@@ -55,7 +55,7 @@ interface QueueState {
 }
 
 /**
- * Limity kolejki: największa liczba pozycji, największa długość treści i największa liczba wpisów
+ * To limity kolejki: największa liczba pozycji, największa długość treści i największa liczba wpisów
  * historii.
  */
 interface QueueLimits {
@@ -65,18 +65,18 @@ interface QueueLimits {
 }
 
 /**
- * Wzorzec stałego identyfikatora pozycji.
+ * To wzorzec stałego identyfikatora pozycji.
  */
 const ID_PATTERN = /^prompt-[0-9]+$/;
 const NUMBER_PATTERN = /^[1-9][0-9]*$/;
 /**
- * Wzorzec wskazania pozycji: identyfikator prompt-N albo numer kolejny, zapisany jako tekst dla
+ * To wzorzec wskazania pozycji: identyfikator prompt-N albo numer kolejny, zapisany jako tekst dla
  * schematu JSON.
  */
 const REFERENCE_PATTERN = "^(prompt-[0-9]+|[1-9][0-9]*)$";
 const TURNS_KEPT = 512;
 /**
- * Pochodzenie pozycji dodanej poleceniem Operatora.
+ * To pochodzenie pozycji dodanej poleceniem Operatora.
  */
 const OPERATOR_ORIGIN = "operator";
 

@@ -14,7 +14,7 @@ import type { Clock } from "@danaco-code-cli/shared/index.ts";
 import type { SectorKeys } from "./keys.ts";
 import type { Logger } from "./log.ts";
 
-/** Błąd zamarcia strumienia: brak bajtów przez `idleMs`. */
+/** To błąd zamarcia strumienia: brak bajtów przez `idleMs`. */
 class StreamIdleTimeoutError extends DanacoError {
   readonly idleMs: number;
   readonly bytesReceived: number;
@@ -62,14 +62,14 @@ function streamIdleTimeoutMs(keys: SectorKeys): number {
   return clamp(seconds, keys.timeoutMinSeconds, keys.streamIdleMaxSeconds) * 1000;
 }
 
-/** Czas oczekiwania na pierwszy bajt: jawne ustawienie w granicach albo próg bezczynności. */
+/** To czas oczekiwania na pierwszy bajt: jawne ustawienie w granicach albo próg bezczynności. */
 function firstByteTimeoutMs(keys: SectorKeys): number {
   const explicit = positiveSeconds(keys.streamFirstByteTimeoutSeconds);
   return explicit === undefined ? streamIdleTimeoutMs(keys) : clamp(explicit, keys.timeoutMinSeconds, keys.streamIdleMaxSeconds) * 1000;
 }
 
 /**
- * Dane sprawdzenia uśpienia procesu: chwile uzbrojenia według zegara monotonicznego i ściennego
+ * To dane sprawdzenia uśpienia procesu: chwile uzbrojenia według zegara monotonicznego i ściennego
  * oraz okres bezczynności.
  */
 interface SuspendCheck {
@@ -91,7 +91,7 @@ function detectSuspend(clock: Clock, check: SuspendCheck): { lateMs: number; sle
   return { lateMs, sleptMs, suspended: lateMs < -check.idleMs / 2 && sleptMs > check.idleMs / 2 };
 }
 
-/** Opcje czuwaka bezczynności strumienia: okres bezczynności, stopnie zwłoki i zegar. */
+/** To opcje czuwaka bezczynności strumienia: okres bezczynności, stopnie zwłoki i zegar. */
 interface WatchdogOptions {
   idleMs: number;
   stallStepsMs: readonly number[];

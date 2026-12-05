@@ -19,7 +19,7 @@ import type { HookContext, HookDecision, HookHandler, HookTarget } from "../hook
  */
 const PLUGIN_HOOK_CAPABILITIES = ["tool.describe", "tool.call", "tool.check"] as const;
 /**
- * Domyślny budżet czasu wykonania pojedynczego hooka pluginu, wyrażony w milisekundach.
+ * To domyślny budżet czasu wykonania pojedynczego hooka pluginu, wyrażony w milisekundach.
  */
 const DEFAULT_HOOK_BUDGET_MS = 5000;
 
@@ -28,7 +28,7 @@ const DEFAULT_HOOK_BUDGET_MS = 5000;
  */
 type PluginHookCapability = (typeof PLUGIN_HOOK_CAPABILITIES)[number];
 
-/** Deklaratywny opis jednego hooka pluginu po sparsowaniu pliku hooks. */
+/** To deklaratywny opis jednego hooka pluginu po sparsowaniu pliku hooks. */
 interface PluginHookSpec {
   capability: PluginHookCapability;
   name?: string;
@@ -50,13 +50,13 @@ type PluginHookRunner = (
   context: HookContext,
 ) => Promise<HookDecision | void> | HookDecision | void;
 
-/** Zależności rejestracji hooków: runner wykonujący działanie oraz opcjonalny budżet czasu. */
+/** To zależności rejestracji hooków: runner wykonujący działanie oraz opcjonalny budżet czasu. */
 interface PluginHooksDeps {
   runner: PluginHookRunner;
   budgetMs?: number;
 }
 
-/** Uchwyt zarejestrowanych hooków: operacja wyrejestrowania, lista celów oraz liczba hooków. */
+/** To uchwyt zarejestrowanych hooków: operacja wyrejestrowania, lista celów oraz liczba hooków. */
 interface RegisteredPluginHooks {
   dispose(): void;
   targets: HookTarget[];

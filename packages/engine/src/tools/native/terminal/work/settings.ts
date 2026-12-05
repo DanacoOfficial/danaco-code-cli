@@ -38,7 +38,7 @@ interface WorkSettings {
 
 const PREFIX = "DANACO_CODE_CLI_TOOLS_TERMINAL_";
 
-/** Domyślne wartości ustawień narzędzi Work i Monitor. */
+/** To domyślne wartości ustawień narzędzi Work i Monitor. */
 const WORK_DEFAULTS: WorkSettings = {
   listFoldS: 600,
   listFinishedMax: 5,

@@ -14,7 +14,7 @@ import type { EnvSource } from "../core/index.ts";
 const PREFIX = "DANACO_CODE_CLI_TOOLS_LSP_";
 
 /**
- * Znormalizowany zestaw ustawień Operatora programu analizy języka. Pola sterują doborem serwerów
+ * To znormalizowany zestaw ustawień Operatora programu analizy języka. Pola sterują doborem serwerów
  * języka, limitami czasu i wielkości oraz poleceniami i opcjami inicjalizacji serwerów. Agent nie
  * ma parametru, który zmienia którekolwiek z tych pól.
  */
@@ -27,9 +27,9 @@ interface LspSettings {
   timeoutMaxS: number;
   indexMaxFiles: number;
   fileBytesMax: number;
-  /** Polecenia serwerów narzucone przez Operatora: polecenie z argumentami przypisane do języka. */
+  /** To polecenia serwerów narzucone przez Operatora: polecenie z argumentami przypisane do języka. */
   commands: Readonly<Record<string, readonly string[]>>;
-  /** Opcje inicjalizacji serwera (`initializationOptions`) narzucone przez Operatora: obiekt JSON przypisany do języka. */
+  /** To opcje inicjalizacji serwera (`initializationOptions`) narzucone przez Operatora: obiekt JSON przypisany do języka. */
   initOptions: Readonly<Record<string, unknown>>;
   /** Czas, przez który serwer z nieudanym uruchomieniem nie jest uruchamiany ponownie. */
   retryMs: number;

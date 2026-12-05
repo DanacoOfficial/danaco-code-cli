@@ -13,7 +13,7 @@ import { defineGroup, groupNames, readGroup } from "@danaco-code-cli/config/inde
 import type { EnvSource, Values } from "@danaco-code-cli/config/index.ts";
 
 /**
- * Definicja grupy zmiennych środowiskowych TOOLS_AGENTS wraz z wartością domyślną każdej zmiennej.
+ * To definicja grupy zmiennych środowiskowych TOOLS_AGENTS wraz z wartością domyślną każdej zmiennej.
  * Grupa obejmuje szablon katalogu stanu, granice długości argumentów, limity liczby i współbieżności
  * agentów, limity agentów zdalnych (współbieżność, kolejka oczekujących, wznowienia połączenia),
  * czasy oczekiwania i odpytywania, granice objętości wyniku oraz polecenie i argumenty Code CLI
@@ -74,7 +74,7 @@ const TOOLS_AGENTS = defineGroup("TOOLS_AGENTS", {
   MODEL_LABEL: { kind: "string", fallback: "Danaco Agent [danaco-agent-5-0]" },
 });
 
-/** Znormalizowany zestaw ustawień podsystemu agentów odczytany z grupy zmiennych TOOLS_AGENTS. */
+/** To znormalizowany zestaw ustawień podsystemu agentów odczytany z grupy zmiennych TOOLS_AGENTS. */
 type AgentsSettings = Values<typeof TOOLS_AGENTS.members>;
 
 /**

@@ -23,7 +23,7 @@ interface RetryDelayInput {
   random?: () => number;
 }
 
-/** Opóźnienie w ms: wzrost wykładniczy od bazy do sufitu z rozrzutem. */
+/** To opóźnienie w ms: wzrost wykładniczy od bazy do sufitu z rozrzutem. */
 function retryDelayMs(input: RetryDelayInput): number {
   const attempt = input.maxRetries - input.retriesRemaining;
   const seconds = Math.min(input.baseSeconds * Math.pow(2, attempt), input.capSeconds);

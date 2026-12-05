@@ -10,7 +10,7 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 declare module "electron" {
-  /** Opcje okna używane przez szkielet. */
+  /** To opcje okna używane przez szkielet. */
   interface BrowserWindowOptions {
     width: number;
     height: number;
@@ -18,30 +18,30 @@ declare module "electron" {
     webPreferences: { preload: string; contextIsolation: boolean; nodeIntegration: boolean; sandbox: boolean };
   }
 
-  /** Okno aplikacji. */
+  /** To okno aplikacji. */
   class BrowserWindow {
     constructor(options: BrowserWindowOptions);
     loadFile(path: string): Promise<void>;
   }
 
-  /** Obiekt aplikacji. */
+  /** To obiekt aplikacji. */
   const app: {
     whenReady(): Promise<void>;
     quit(): void;
     on(event: string, listener: () => void): void;
   };
 
-  /** Kanały IPC po stronie procesu głównego. */
+  /** To kanały IPC po stronie procesu głównego. */
   const ipcMain: {
     handle(channel: string, listener: () => unknown): void;
   };
 
-  /** Kanały IPC po stronie preload. */
+  /** To kanały IPC po stronie preload. */
   const ipcRenderer: {
     invoke(channel: string): Promise<unknown>;
   };
 
-  /** Most między preload a stroną. */
+  /** To most między preload a stroną. */
   const contextBridge: {
     exposeInMainWorld(name: string, api: Record<string, unknown>): void;
   };

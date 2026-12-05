@@ -41,7 +41,7 @@ import type { StudioRun } from "./studio-host.ts";
 import { dimensions, kindOfProfile, pairs, STUDIO, studioKinds, toolCommand, words } from "./studio-settings.ts";
 import type { StudioKind } from "./studio-settings.ts";
 
-/** Porty hosta sesji: port ekranu zdalnego oraz port podglądu. */
+/** To porty hosta sesji: port ekranu zdalnego oraz port podglądu. */
 interface Ports {
   vnc: number;
   podglad: number;
@@ -65,7 +65,7 @@ interface SessionRecord {
   ostatnio: number;
 }
 
-/** Sesja sandboxa projektowego: klucz, katalog oraz wpis sesji. */
+/** To sesja sandboxa projektowego: klucz, katalog oraz wpis sesji. */
 interface Session {
   key: string;
   dir: string;

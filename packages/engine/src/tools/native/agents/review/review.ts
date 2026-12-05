@@ -22,7 +22,7 @@ import type { AgentsService, PanelRequest } from "./services.ts";
 import { buildVerdict, parseReport, rank, verdictText } from "./verdict.ts";
 import type { MergedFinding, ReviewerReport, Verdict, VerdictOptions } from "./verdict.ts";
 
-/** Utrwalony przegląd sesji: identyfikator, znacznik czasu, przedmiot, katalog, ścieżka materiału, werdykt i wyniki recenzentów. */
+/** To utrwalony przegląd sesji: identyfikator, znacznik czasu, przedmiot, katalog, ścieżka materiału, werdykt i wyniki recenzentów. */
 interface StoredReview {
   id: string;
   at: number;

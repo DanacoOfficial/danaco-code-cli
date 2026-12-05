@@ -12,17 +12,17 @@
 /** Kategoria pliku ustalona z zawartości. */
 type Category = "text" | "image" | "audio" | "video" | "document" | "archive" | "executable" | "font" | "data" | "binary";
 
-/** Wynik rozpoznania pliku: kategoria, krótka nazwa formatu i pozostałe dane. */
+/** To wynik rozpoznania pliku: kategoria, krótka nazwa formatu i pozostałe dane. */
 interface Detected {
   category: Category;
-  /** Krótka nazwa formatu, na przykład `png`, `zip`, `elf`, `plain`. */
+  /** To krótka nazwa formatu, na przykład `png`, `zip`, `elf`, `plain`. */
   format: string;
   mime: string;
   /** Czy treść jest tekstem możliwym do pokazania. */
   text: boolean;
 }
 
-/** Sygnatura: przesunięcie, bajty w zapisie szesnastkowym, format, typ MIME, kategoria. */
+/** To sygnatura: przesunięcie, bajty w zapisie szesnastkowym, format, typ MIME, kategoria. */
 type Signature = readonly [number, string, string, string, Category];
 
 const STRONG: readonly Signature[] = [

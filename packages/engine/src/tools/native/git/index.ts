@@ -22,7 +22,7 @@ import { DIFF_FLAGS, Git } from "./runner.ts";
 import { gitStage } from "./stage.ts";
 import { gitStatus } from "./status.ts";
 
-/** Wąski interfejs programu `git` dla innych programów: punkt kontrolny, zestawienie zmian roboczych i rewizje sesji. */
+/** To wąski interfejs programu `git` dla innych programów: punkt kontrolny, zestawienie zmian roboczych i rewizje sesji. */
 interface GitService {
   /** `access` równe `read` pomija kontrolę zapisu katalogu głównego: punkt zapisuje wyłącznie w katalogu `.git`. */
   checkpoint(context: ToolContext, repo: string, label: string, access?: "read" | "write"): Promise<{ id: string; commit: string }>;
@@ -30,7 +30,7 @@ interface GitService {
   commits(context: ToolContext): SessionCommit[];
 }
 
-/** Implementacja wąskiego interfejsu programowego programu git udostępniana innym programom sektora. */
+/** To implementacja wąskiego interfejsu programowego programu git udostępniana innym programom sektora. */
 const service: GitService = {
   async checkpoint(context, repo, label, access = "write") {
     const git = new Git(context);
@@ -47,7 +47,7 @@ const service: GitService = {
   commits: sessionCommits,
 };
 
-/** Narzędzia programu `git` dla rejestru zbiorczego. */
+/** To narzędzia programu `git` dla rejestru zbiorczego. */
 const tools: readonly ToolDefinition[] = [gitStatus, gitDiff, gitLog, gitShow, gitBranch, gitCommit, gitCheckpoint, gitStage, gitReview];
 
 export { tools, service, gitStatus, gitDiff, gitLog, gitShow, gitBranch, gitCommit, gitCheckpoint, gitStage, gitReview };

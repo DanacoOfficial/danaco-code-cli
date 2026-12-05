@@ -32,7 +32,7 @@ import { STUDIO_STACK } from "./studio.ts";
 import { WINDOWS_STACK } from "./windows.ts";
 
 /**
- * Niezmienne odwzorowanie identyfikatora puli lokalnej na definicję jej stosu uruchomieniowego.
+ * To niezmienne odwzorowanie identyfikatora puli lokalnej na definicję jej stosu uruchomieniowego.
  * Mapa obejmuje pule Linux, Windows, Android oraz sandbox projektowy i stanowi jedyne źródło
  * wyboru implementacji stosu dla danej puli.
  */

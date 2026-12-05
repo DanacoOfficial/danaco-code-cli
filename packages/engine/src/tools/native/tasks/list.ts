@@ -84,7 +84,7 @@ function pageOf(items: TaskRecord[], input: Raw): Page {
   return { items: items.slice(start, start + limit), nextCursor: remaining > 0 ? "o" + String(start + limit) : null, remaining };
 }
 
-/** Widok summary: liczniki oraz zadania gotowe do podjęcia do limitu, najpilniejsze najpierw. */
+/** To widok summary: liczniki oraz zadania gotowe do podjęcia do limitu, najpilniejsze najpierw. */
 function summaryLines(items: TaskRecord[], state: StoreState, limit: number, bar: boolean): string[] {
   if (items.length === 0) return ["0 · r" + String(state.rev)];
   const ready = items.filter((task) => isReady(task, state.tasks)).sort(byPriority);

@@ -16,20 +16,20 @@ import { isSemver } from "./manifest.ts";
 import type { LoadedPlugin, PluginRegistry } from "./loader.ts";
 import type { MarketplaceEntry, MarketplaceRegistry, ResolvedEntry } from "./marketplace.ts";
 
-/** Opis zainstalowanego pluginu zwracany przez port instalacji. */
+/** To opis zainstalowanego pluginu zwracany przez port instalacji. */
 interface InstalledPluginInfo {
   name: string;
   path: string;
 }
 
-/** Opis opublikowanego wydania zwracany przez port publikacji. */
+/** To opis opublikowanego wydania zwracany przez port publikacji. */
 interface PublishInfo {
   name: string;
   version: string;
   tag: string;
 }
 
-/** Zależności narzędzi: rejestr pluginów, rejestr marketplace oraz opcjonalne porty działań. */
+/** To zależności narzędzi: rejestr pluginów, rejestr marketplace oraz opcjonalne porty działań. */
 interface PluginToolsDeps {
   registry: () => PluginRegistry;
   marketplaces: MarketplaceRegistry;

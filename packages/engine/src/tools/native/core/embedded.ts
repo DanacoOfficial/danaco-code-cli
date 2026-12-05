@@ -15,7 +15,7 @@ interface CodeFinding {
   name: string;
 }
 
-/** Polecenia uruchamiane z kodu: `commands` znane dosłownie, `dynamic` — liczba wywołań z wartością wyliczaną. */
+/** To polecenia uruchamiane z kodu: `commands` znane dosłownie, `dynamic` — liczba wywołań z wartością wyliczaną. */
 interface CodeLaunches {
   commands: string[];
   dynamic: boolean;
@@ -27,7 +27,7 @@ const MIXED_ADJACENT = /["'`]\s?(?:\+|\.{1,2}|~)\s?["'`]/g;
 /** Najdłuższy odcinek jednego wiersza badany jednym wzorcem; granica utrzymuje ocenę w czasie liniowym. */
 const SPAN = "{0,300}";
 
-/** Zapis znaków kodami (`\x73`, `\u0073`, `\163`) zamieniony na znaki. */
+/** To zapis znaków kodami (`\x73`, `\u0073`, `\163`) zamieniony na znaki. */
 function decodeEscapes(code: string): string {
   return code.replace(ESCAPE, (_match, hex: string | undefined, unicode: string | undefined, octal: string | undefined) => {
     const value = hex !== undefined ? Number.parseInt(hex, 16) : unicode !== undefined ? Number.parseInt(unicode, 16) : Number.parseInt(octal ?? "0", 8);
@@ -125,7 +125,7 @@ function launchedAt(rest: string): string | null {
   return list === null ? null : listWords(list[1] ?? "").join(" ");
 }
 
-/** Polecenia uruchamiane z kodu wbudowanego (`system`, `subprocess`, `execSync`, odwrócone apostrofy). */
+/** To polecenia uruchamiane z kodu wbudowanego (`system`, `subprocess`, `execSync`, odwrócone apostrofy). */
 function codeLaunches(code: string, backticks: boolean): CodeLaunches {
   const text = joinLiterals(code);
   const commands: string[] = [];
@@ -148,7 +148,7 @@ function combinedFinding(folded: string): string | null {
   return null;
 }
 
-/** Wstrzymanie, pętla zajęta albo treść wyliczana w kodzie wbudowanym; ocena na kodzie po połączeniu napisów. */
+/** To wstrzymanie, pętla zajęta albo treść wyliczana w kodzie wbudowanym; ocena na kodzie po połączeniu napisów. */
 function inspectCode(code: string): CodeFinding | null {
   const joined = joinLiterals(code);
   const folded = joined.replace(/["'`]/g, "");

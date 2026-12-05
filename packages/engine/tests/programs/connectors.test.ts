@@ -140,7 +140,7 @@ test("contentText joins text blocks and names the other block types", () => {
   expect(contentText("x")).toBe("");
 });
 
-// Serwer w procesie odpowiadający wskazanymi wynikami na `initialize` i `tools/list`.
+// To serwer w procesie odpowiadający wskazanymi wynikami na `initialize` i `tools/list`.
 function scriptedServer(name: string, results: { initialize: unknown; toolsList: unknown }) {
   return createInProcessServer({
     name,

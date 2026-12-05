@@ -14,7 +14,7 @@ import { JsonSyntaxError, jsonElements } from "./structure.ts";
 import { languageOf, maskNonCode, scanRegions } from "./syntax.ts";
 import { lineAt, lineStarts } from "./text.ts";
 
-/** Błąd składni albo pozycja diagnostyki z miejscem w pliku. */
+/** To błąd składni albo pozycja diagnostyki z miejscem w pliku. */
 interface SyntaxProblem {
   line: number;
   column: number;
@@ -22,7 +22,7 @@ interface SyntaxProblem {
   checker: string;
 }
 
-/** Wynik uruchomienia programu sprawdzającego: kod zakończenia oraz treść strumieni wyjścia standardowego i błędów. */
+/** To wynik uruchomienia programu sprawdzającego: kod zakończenia oraz treść strumieni wyjścia standardowego i błędów. */
 interface RunOutcome {
   exitCode: number | null;
   stdout: string;
@@ -134,7 +134,7 @@ function checkScript(text: string, loader: "ts" | "tsx" | "js" | "jsx"): SyntaxP
   return checkParsed((source) => new Bun.Transpiler({ loader }).transformSync(source), text, "bun");
 }
 
-/** Kontrola poprawności znaczników XML: zamknięcie i zagnieżdżenie. */
+/** To kontrola poprawności znaczników XML: zamknięcie i zagnieżdżenie. */
 function checkXml(text: string): SyntaxProblem[] {
   const starts = lineStarts(text);
   const open: { name: string; offset: number }[] = [];
@@ -156,7 +156,7 @@ function checkXml(text: string): SyntaxProblem[] {
   return unclosed === undefined ? [] : problem(unclosed.offset, "niezamknięty znacznik " + unclosed.name);
 }
 
-/** Kontrola zrównoważenia nawiasów w kodzie z pominięciem komentarzy i napisów. */
+/** To kontrola zrównoważenia nawiasów w kodzie z pominięciem komentarzy i napisów. */
 function checkBalance(path: string, text: string): SyntaxProblem[] {
   const code = maskNonCode(text, scanRegions(text, languageOf(path)));
   const starts = lineStarts(text);

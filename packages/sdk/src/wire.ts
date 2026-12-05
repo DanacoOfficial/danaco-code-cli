@@ -57,7 +57,7 @@ const BLOCK_ORDER = [
   "url",
 ] as const;
 
-/** Dowolna wartość możliwa do zapisu w formacie JSON. */
+/** To dowolna wartość możliwa do zapisu w formacie JSON. */
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 function rank(order: readonly string[], keyName: string): number {

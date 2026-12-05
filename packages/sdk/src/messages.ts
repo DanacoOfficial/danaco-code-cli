@@ -27,7 +27,7 @@ import { mergeBetas, resolveWireModel, upstreamModelFor } from "./gateway.ts";
 import { ensureSanctionedIdentity, forbiddenFieldFor } from "./auth-contract.ts";
 import type { AuthPathKind } from "./auth-contract.ts";
 
-/** Opcje jednego wywołania zasobu: limit czasu, ponowienia, sygnał i metadane sesji. */
+/** To opcje jednego wywołania zasobu: limit czasu, ponowienia, sygnał i metadane sesji. */
 interface CallOptions {
   timeoutMs?: number;
   maxRetries?: number;
@@ -38,10 +38,10 @@ interface CallOptions {
   modelOutputLimit?: number;
 }
 
-/** Ścieżka tworzenia wiadomości. */
+/** To ścieżka tworzenia wiadomości. */
 const MESSAGES_PATH = "/v1/messages";
 
-/** Ścieżka zliczania tokenów. */
+/** To ścieżka zliczania tokenów. */
 const COUNT_TOKENS_PATH = "/v1/messages/count_tokens";
 
 /** Modele, dla których tryb myślenia `enabled` jest przestarzały (ostrzeżenie w dzienniku). */
@@ -60,7 +60,7 @@ function calculateNonstreamingTimeoutMs(maxTokens: number, keys: SectorKeys, mod
   return defaultMs;
 }
 
-/** Strumień zdarzeń opakowanych wraz z dostępem do finalnej wiadomości po zakończeniu. */
+/** To strumień zdarzeń opakowanych wraz z dostępem do finalnej wiadomości po zakończeniu. */
 interface MessageStreamResult extends AsyncIterable<EnvelopedEvent> {
   finalMessage(): Promise<Message>;
   requestId: string;
@@ -78,7 +78,7 @@ function normalizeOutputFormat(params: MessageCreateParams): MessageCreateParams
   return { ...rest, output_config: { ...(params.output_config ?? {}), format } };
 }
 
-/** Tor klienta i przełącznik wstrzykiwania tożsamości. */
+/** To tor klienta i przełącznik wstrzykiwania tożsamości. */
 interface IdentityGate {
   pathKind: AuthPathKind | undefined;
   identityGateEnabled: boolean;
@@ -91,7 +91,7 @@ function assertVersionContract(params: MessageCreateParams, apiVersion: string):
     throw new DanacoError("FORBIDDEN_FIELD", `${field}: this field is not supported with anthropic-version ${apiVersion}`);
 }
 
-/** Zasób wiadomości nad transportem; treść drutu z kanonicznej serializacji, bety w nagłówku. */
+/** To zasób wiadomości nad transportem; treść drutu z kanonicznej serializacji, bety w nagłówku. */
 class Messages {
   readonly #transport: Transport;
   readonly #keys: SectorKeys;
@@ -105,7 +105,7 @@ class Messages {
   }
 
   /**
-   * Tworzy wiadomość bez strumienia. Limit czasu: jawny z opcji, inaczej wyliczony z max_tokens.
+   * Tworzy wiadomość bez strumienia. Limit czasu pochodzi z opcji, a gdy jej brak, jest wyliczany z max_tokens.
    * Ostrzega w dzienniku o przestarzałym trybie myślenia dla wskazanych modeli.
    */
   async create(raw: MessageCreateParams, options: CallOptions = {}): Promise<Message> {

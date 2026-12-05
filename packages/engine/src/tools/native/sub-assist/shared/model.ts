@@ -13,7 +13,7 @@ import type { JsonSchemaObject } from "../../core/index.ts";
 import type { Instructions } from "./instructions.ts";
 import type { AssistantProfile } from "./profile.ts";
 
-/** Definicja narzędzia sprawdzającego w żądaniu do modelu. */
+/** To definicja narzędzia sprawdzającego w żądaniu do modelu. */
 interface ToolSpec {
   name: string;
   description: string;
@@ -22,7 +22,7 @@ interface ToolSpec {
   side_effects?: string;
 }
 
-/** Wywołanie narzędzia zgłoszone przez model. */
+/** To wywołanie narzędzia zgłoszone przez model. */
 interface ToolCall {
   id: string;
   name: string;
@@ -53,13 +53,13 @@ type ModelMessage = UserMessage | AssistantMessage | ToolMessage;
 /** Żądanie do modelu; pola `model` i `max_tokens` pochodzą wyłącznie z profilu asystenta. */
 interface ModelRequest {
   model: string;
-  /** Limit tokenów odpowiedzi; obowiązkowy w każdym żądaniu. */
+  /** To limit tokenów odpowiedzi; obowiązkowy w każdym żądaniu. */
   max_tokens: number;
   system: string;
   skill: string;
-  /** Aktualny kontekst sesji głównej po przycięciu do budżetu. */
+  /** To aktualny kontekst sesji głównej po przycięciu do budżetu. */
   main_context: string;
-  /** Rozmowa boczna i wymiany narzędziowe bieżącej tury, od najstarszej. */
+  /** To rozmowa boczna i wymiany narzędziowe bieżącej tury, od najstarszej. */
   messages: ModelMessage[];
   tools: ToolSpec[];
 }
@@ -71,7 +71,7 @@ interface ModelReply {
   model: string;
 }
 
-/** Wąski interfejs klienta modelu: odpowiedź strumieniowana fragmentami, wywołania narzędzi w wyniku. */
+/** To wąski interfejs klienta modelu: odpowiedź strumieniowana fragmentami, wywołania narzędzi w wyniku. */
 interface AssistantModel {
   stream(request: ModelRequest, onChunk: (text: string) => void, signal: AbortSignal): Promise<ModelReply>;
 }
@@ -144,7 +144,7 @@ interface RequestParts {
   tools: readonly ToolSpec[];
 }
 
-/** Jedyne miejsce budowy żądania: model i limit tokenów ze stałych profilu, treści sterujące z plików. */
+/** To jedyne miejsce budowy żądania: model i limit tokenów ze stałych profilu, treści sterujące z plików. */
 function buildRequest(profile: AssistantProfile, parts: RequestParts): ModelRequest {
   return { model: profile.model, max_tokens: profile.maxTokens, system: parts.instructions.system, skill: parts.instructions.skill, main_context: parts.mainContext, messages: alternate(parts.messages), tools: [...parts.tools] };
 }

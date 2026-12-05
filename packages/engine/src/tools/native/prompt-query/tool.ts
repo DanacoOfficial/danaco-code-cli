@@ -140,7 +140,7 @@ async function count(_input: Input, context: ToolContext): Promise<ToolResult> {
 }
 
 /**
- * Definicja narzędzia PromptQuery: kolejka promptów Operatora z poleceniami odczytu i zmiany.
+ * To definicja narzędzia PromptQuery: kolejka promptów Operatora z poleceniami odczytu i zmiany.
  */
 const promptQuery = defineCommandTool({
   name: "PromptQuery",

@@ -12,7 +12,7 @@
 import type { ToolDefinition } from "../../core/index.ts";
 import { sessionWorkspace } from "./workspace.ts";
 
-/** Niezmienna tablica definicji narzędzi programu przestrzeni roboczej: SessionWorkspace. */
+/** To niezmienna tablica definicji narzędzi programu przestrzeni roboczej: SessionWorkspace. */
 const tools: readonly ToolDefinition[] = [sessionWorkspace];
 
 export { tools, sessionWorkspace };

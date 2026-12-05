@@ -15,7 +15,7 @@ import type { Clock } from "../core/index.ts";
 import { MessageDecoder, encodeMessage } from "./protocol.ts";
 import type { RpcMessage, Transport } from "./protocol.ts";
 
-/** Żądanie oczekujące na odpowiedź serwera: wywołania rozstrzygające, odrzucające oraz anulujące zegary i nasłuch. */
+/** To żądanie oczekujące na odpowiedź serwera: wywołania rozstrzygające, odrzucające oraz anulujące zegary i nasłuch. */
 interface PendingRequest {
   resolve(value: unknown): void;
   reject(error: Error): void;
@@ -27,11 +27,11 @@ interface OpenDocument {
   text: string;
   path: string;
   languageId: string;
-  /** Znacznik stanu pliku na dysku w chwili synchronizacji; pusty dla treści spoza dysku. */
+  /** To znacznik stanu pliku na dysku w chwili synchronizacji; pusty dla treści spoza dysku. */
   stamp: string;
 }
 
-/** Wartość powiadomienia postępu serwera: faza pracy, tytuł, komunikat oraz procentowy postęp. */
+/** To wartość powiadomienia postępu serwera: faza pracy, tytuł, komunikat oraz procentowy postęp. */
 interface ProgressValue {
   kind?: string;
   title?: string;
@@ -39,7 +39,7 @@ interface ProgressValue {
   percentage?: number;
 }
 
-/** Diagnostyka opublikowana przez serwer dla dokumentu: wersja dokumentu oraz lista problemów. */
+/** To diagnostyka opublikowana przez serwer dla dokumentu: wersja dokumentu oraz lista problemów. */
 interface PublishedDiagnostics {
   version: number;
   items: unknown[];
@@ -75,13 +75,13 @@ function fileUri(path: string): string {
   return pathToFileURL(path).href;
 }
 
-/** Klient jednego serwera języka: żądania z limitem czasu, synchronizacja dokumentów i zbieranie diagnostyki. */
+/** To klient jednego serwera języka: żądania z limitem czasu, synchronizacja dokumentów i zbieranie diagnostyki. */
 class LspClient {
   readonly name: string;
   readonly pid: number;
   capabilities: Record<string, unknown> = {};
   closed = false;
-  /** Odbiorca notatek postępu indeksowania serwera; ustawiany na czas wywołania narzędzia. */
+  /** To odbiorca notatek postępu indeksowania serwera; ustawiany na czas wywołania narzędzia. */
   onProgress: ((note: string) => void) | null = null;
   readonly #transport: Transport;
   readonly #clock: Clock;
@@ -301,7 +301,7 @@ class LspClient {
     return true;
   }
 
-  /** Dokumenty otwarte w serwerze: ścieżka, identyfikator języka i znacznik stanu pliku z ostatniej synchronizacji. */
+  /** To dokumenty otwarte w serwerze: ścieżka, identyfikator języka i znacznik stanu pliku z ostatniej synchronizacji. */
   documents(): Array<{ path: string; languageId: string; stamp: string }> {
     return [...this.#documents.values()].map((item) => ({ path: item.path, languageId: item.languageId, stamp: item.stamp }));
   }

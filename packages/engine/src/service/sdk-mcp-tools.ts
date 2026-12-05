@@ -14,7 +14,7 @@ import { markdown, viewModel } from "../view/index.ts";
 import type { SdkMcpClient } from "./sdk-mcp.ts";
 
 /**
- * Opis narzędzia zgłoszonego przez serwer MCP. Pole `name` zawiera nazwę narzędzia, pole
+ * To opis narzędzia zgłoszonego przez serwer MCP. Pole `name` zawiera nazwę narzędzia, pole
  * `description` opis, pole `inputSchema` schemat danych wejściowych, a pole `annotations` adnotacje,
  * w tym wskazówkę o braku efektów ubocznych.
  */
@@ -26,7 +26,7 @@ interface McpToolInfo {
 }
 
 /**
- * Wynik wywołania narzędzia serwera MCP. Pole `content` zawiera bloki treści wyniku, a pole `isError`
+ * To wynik wywołania narzędzia serwera MCP. Pole `content` zawiera bloki treści wyniku, a pole `isError`
  * wskazuje, czy wywołanie zakończyło się błędem.
  */
 interface McpCallResult {

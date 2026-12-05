@@ -15,7 +15,7 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { JournalBackend } from "./keys.ts";
 
 /**
- * Warstwa utrwalania dziennika. Metoda `append` dopisuje pojedynczy wiersz, a metoda `readAll`
+ * To warstwa utrwalania dziennika. Metoda `append` dopisuje pojedynczy wiersz, a metoda `readAll`
  * zwraca wszystkie wcześniej zapisane wiersze.
  */
 interface JournalSink {
@@ -23,7 +23,7 @@ interface JournalSink {
   readAll(): Promise<string[]>;
 }
 
-/** Warstwa utrwalania dziennika przechowująca wiersze w pamięci, przeznaczona do testów oraz sesji ulotnych. */
+/** To warstwa utrwalania dziennika przechowująca wiersze w pamięci, przeznaczona do testów oraz sesji ulotnych. */
 class MemorySink implements JournalSink {
   readonly #lines: string[] = [];
   async append(line: string): Promise<void> {
@@ -34,9 +34,9 @@ class MemorySink implements JournalSink {
   }
 }
 
-/** Prawa dostępu pliku dziennika ograniczające odczyt i zapis do konta pliku. */
+/** To prawa dostępu pliku dziennika ograniczające odczyt i zapis do konta pliku. */
 const FILE_MODE = 0o600;
-/** Kod bajtowy znaku końca wiersza wykorzystywany przy wykrywaniu wiersza urwanego. */
+/** To kod bajtowy znaku końca wiersza wykorzystywany przy wykrywaniu wiersza urwanego. */
 const NEWLINE = 0x0a;
 
 /**
@@ -69,8 +69,7 @@ async function prepare(path: string): Promise<void> {
  * co wskazuje na przerwanie procesu w trakcie zapisu.
  *
  * @param path Ścieżka pliku dziennika.
- * @returns Obietnica prawdziwa, gdy ostatni bajt pliku nie jest znakiem końca wiersza; fałszywa,
- *   gdy plik nie istnieje albo jest pusty.
+ * @returns Obietnica prawdziwa, gdy ostatni bajt pliku nie jest znakiem końca wiersza; fałszywa, gdy plik nie istnieje albo jest pusty.
  */
 async function endsInsideLine(path: string): Promise<boolean> {
   const handle = await open(path, "r").catch((failure: unknown) => {
@@ -90,7 +89,7 @@ async function endsInsideLine(path: string): Promise<boolean> {
 }
 
 /**
- * Warstwa utrwalania dziennika zapisująca wiersze w pliku w formacie JSONL. Dostęp do dysku
+ * To warstwa utrwalania dziennika zapisująca wiersze w pliku w formacie JSONL. Dostęp do dysku
  * następuje dopiero przy pierwszej operacji, a pierwszy zapis procesu domyka wiersz urwany przez
  * proces poprzedni, aby zdarzenia nie skleiły się w jednym wierszu.
  */
@@ -140,8 +139,7 @@ class JsonlFileSink implements JournalSink {
  * Parsuje pojedynczy wiersz dziennika na zdarzenie.
  *
  * @param line Tekst wiersza w postaci JSON.
- * @returns Zdarzenie, gdy wiersz jest poprawnym obiektem z liczbowym numerem sekwencji; wartość
- *   `undefined` dla wiersza niepoprawnego.
+ * @returns Zdarzenie, gdy wiersz jest poprawnym obiektem z liczbowym numerem sekwencji; wartość `undefined`, gdy wiersz jest niepoprawny.
  */
 function parseEvent(line: string): EnvelopedEvent | undefined {
   try {
@@ -153,7 +151,7 @@ function parseEvent(line: string): EnvelopedEvent | undefined {
 }
 
 /**
- * Dziennik zdarzeń tylko do dopisywania. Utrzymuje zdarzenia w pamięci, utrwala je sekwencyjnie
+ * To dziennik zdarzeń tylko do dopisywania. Utrzymuje zdarzenia w pamięci, utrwala je sekwencyjnie
  * przez wskazaną warstwę oraz wymusza ściśle rosnący numer sekwencji.
  */
 class AppendOnlyJournal {
@@ -250,8 +248,7 @@ class AppendOnlyJournal {
  *
  * @param backend Rodzaj warstwy utrwalania; wartość `jsonl` wybiera zapis do pliku.
  * @param path Ścieżka pliku dziennika wymagana dla warstwy plikowej.
- * @returns Dziennik plikowy dla warstwy `jsonl` z niepustą ścieżką, w przeciwnym razie dziennik
- *   działający w pamięci.
+ * @returns Dziennik plikowy dla warstwy `jsonl` z niepustą ścieżką, w przeciwnym razie dziennik działający w pamięci.
  */
 function openJournal(backend: JournalBackend, path: string): AppendOnlyJournal {
   if (backend === "jsonl" && path !== "") return new AppendOnlyJournal(new JsonlFileSink(path));

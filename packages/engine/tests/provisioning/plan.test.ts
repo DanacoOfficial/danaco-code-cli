@@ -39,7 +39,7 @@ const CONFIG = resolveProvisioningConfig({
   DANACO_CODE_CLI_PROVISIONING_MAX_RETRIES: "0",
 });
 
-/** Pobieranie zwracające dane testowe i rejestrujące identyfikatory pobranych komponentów. */
+/** To pobieranie zwracające dane testowe i rejestrujące identyfikatory pobranych komponentów. */
 function fetcher(fetched: string[]): Fetcher {
   return async (url) => {
     const id = Object.keys(DATA).find((key) => url.includes(key));
@@ -51,7 +51,7 @@ function fetcher(fetched: string[]): Fetcher {
   };
 }
 
-/** Skład komponentów w pamięci. */
+/** To skład komponentów w pamięci. */
 function memoryStore(): { files: Map<string, Uint8Array>; deps: StoreDeps } {
   const files = new Map<string, Uint8Array>();
   const deps: StoreDeps = {

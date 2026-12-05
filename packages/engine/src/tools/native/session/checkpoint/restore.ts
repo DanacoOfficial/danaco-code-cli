@@ -18,16 +18,16 @@ import { entryStat, rootOf, sameEntry } from "./scan.ts";
 import type { Entry } from "./scan.ts";
 import type { CheckpointStore, Point } from "./store.ts";
 
-/** Rodzaj kroku przywracania: zmiana treści, utworzenie, usunięcie albo zmiana praw. */
+/** To rodzaj kroku przywracania: zmiana treści, utworzenie, usunięcie albo zmiana praw. */
 type StepKind = "modify" | "create" | "delete" | "mode";
 
 /** Jedna zmiana pliku prowadząca od stanu bieżącego do stanu docelowego. */
 interface Step {
   path: string;
   kind: StepKind;
-  /** Stan docelowy; `null` przy usunięciu. */
+  /** To stan docelowy; `null` przy usunięciu. */
   entry: Entry | null;
-  /** Stan bieżący; `null` przy utworzeniu. */
+  /** To stan bieżący; `null` przy utworzeniu. */
   from: Entry | null;
 }
 
@@ -37,13 +37,13 @@ interface Blocked {
   reason: string;
 }
 
-/** Plan przywrócenia: kroki do wykonania oraz pliki nieodtwarzalne. */
+/** To plan przywrócenia: kroki do wykonania oraz pliki nieodtwarzalne. */
 interface RestorePlan {
   steps: Step[];
   blocked: Blocked[];
 }
 
-/** Wynik wykonania przywrócenia: identyfikatory operacji oraz liczby kroków według rodzaju. */
+/** To wynik wykonania przywrócenia: identyfikatory operacji oraz liczby kroków według rodzaju. */
 interface RestoreOutcome {
   operations: string[];
   counts: Record<StepKind, number>;
@@ -94,7 +94,7 @@ function countSteps(steps: readonly Step[]): Record<StepKind, number> {
   return counts;
 }
 
-/** Ostatnia zmiana każdej ścieżki wykonana narzędziami sesji od chwili `since`. */
+/** To ostatnia zmiana każdej ścieżki wykonana narzędziami sesji od chwili `since`. */
 function sessionChanges(changes: ChangeStore, since: number): Map<string, FileChange> {
   const latest = new Map<string, FileChange>();
   for (const record of changes.list()) {
@@ -173,7 +173,7 @@ function applyRestore(context: ToolContext, store: CheckpointStore, steps: reado
   return { operations: [cleared, written].flatMap((record) => (record === null ? [] : [record.id])), counts: countSteps(steps) };
 }
 
-/** Zmiany pustych katalogów prowadzące do stanu punktu: brakujące katalogi punktu i puste katalogi powstałe po punkcie. */
+/** To zmiany pustych katalogów prowadzące do stanu punktu: brakujące katalogi punktu i puste katalogi powstałe po punkcie. */
 interface DirectoryPlan {
   create: string[];
   remove: string[];

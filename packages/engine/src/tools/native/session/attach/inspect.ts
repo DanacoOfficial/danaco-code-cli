@@ -18,12 +18,12 @@ import { formatBytes } from "./common.ts";
 import { decode, detect, refineZip } from "./detect.ts";
 import type { Category, Detected } from "./detect.ts";
 
-/** Wskazanie narzędzia odczytu mediów; interfejs innego programu podłączany przez integratora. */
+/** To wskazanie narzędzia odczytu mediów; interfejs innego programu podłączany przez integratora. */
 interface MediaAdvisor {
   hint(file: { path: string; category: Category; format: string; mime: string; size: number }): string | null;
 }
 
-/** Wynik sprawdzenia załącznika: rozpoznany typ, znacznik archiwum i opis zawartości. */
+/** To wynik sprawdzenia załącznika: rozpoznany typ, znacznik archiwum i opis zawartości. */
 interface Inspection {
   detected: Detected;
   archive: boolean;
@@ -32,12 +32,12 @@ interface Inspection {
   summary: string[];
 }
 
-/** Żądanie sprawdzenia załącznika: nazwa i bajty pliku oraz pozostałe parametry. */
+/** To żądanie sprawdzenia załącznika: nazwa i bajty pliku oraz pozostałe parametry. */
 interface InspectRequest {
   name: string;
   bytes: Uint8Array;
   settings: CoreSettings;
-  /** Prawo wykonania pliku źródłowego. */
+  /** To prawo wykonania pliku źródłowego. */
   executableBit: boolean;
 }
 

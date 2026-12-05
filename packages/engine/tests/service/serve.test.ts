@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serveOverSocket } from "@danaco-code-cli/engine/service/serve.ts";
 
-/** Katalogi tymczasowe utworzone przez testy tego pliku; usuwane po zakończeniu testów. */
+/** To katalogi tymczasowe utworzone przez testy tego pliku; usuwane po zakończeniu testów. */
 const created: string[] = [];
 
 /**

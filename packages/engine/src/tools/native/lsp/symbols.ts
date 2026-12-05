@@ -12,7 +12,7 @@
 import { outline, structureFormat } from "../safety/index.ts";
 import type { Element } from "../safety/index.ts";
 
-/** Definicja symbolu wyznaczona analizą lokalną albo przez serwer języka. */
+/** To definicja symbolu wyznaczona analizą lokalną albo przez serwer języka. */
 interface CodeSymbol {
   name: string;
   kind: string;
@@ -25,12 +25,12 @@ interface CodeSymbol {
   exported: boolean;
 }
 
-/** Nazwy kanonicznych rodzajów symboli rozpoznawanych przez wyszukiwanie. */
+/** To nazwy kanonicznych rodzajów symboli rozpoznawanych przez wyszukiwanie. */
 const KINDS: readonly string[] = ["class", "function", "method", "variable", "constant", "interface", "type", "enum", "module", "struct", "field"];
 
 const KIND_ALIASES: Readonly<Record<string, string>> = { member: "method", func: "function", def: "function", var: "variable", const: "constant", namespace: "module", package: "module", typedef: "type", trait: "interface", property: "field" };
 
-/** Rodzaje symboli protokołu serwera języka (SymbolKind) sprowadzone do rodzajów narzędzia. */
+/** To rodzaje symboli protokołu serwera języka (SymbolKind) sprowadzone do rodzajów narzędzia. */
 const LSP_KINDS: Readonly<Record<number, string>> = { 2: "module", 3: "module", 4: "module", 5: "class", 6: "method", 7: "field", 8: "field", 9: "method", 10: "enum", 11: "interface", 12: "function", 13: "variable", 14: "constant", 22: "constant", 23: "struct", 26: "type" };
 
 const KEYWORD_KINDS: readonly (readonly [RegExp, string])[] = [
@@ -123,7 +123,7 @@ function canIndex(path: string): boolean {
   return format === "braces" || format === "python";
 }
 
-/** Symbole pliku kodu z zarysu warstwy bezpieczeństwa: rodzaj, kontener, wiersz deklaracji, sygnatura, widoczność. */
+/** To symbole pliku kodu z zarysu warstwy bezpieczeństwa: rodzaj, kontener, wiersz deklaracji, sygnatura, widoczność. */
 function fileSymbols(path: string, text: string, language: string): CodeSymbol[] {
   if (!canIndex(path)) return [];
   const lines = text.split(/\r\n|\r|\n/);
@@ -176,7 +176,7 @@ function wordsMatch(queryWords: readonly string[], symbolWords: readonly string[
   return queryWords.length > 0;
 }
 
-/** Tryb dopasowania nazwy symbolu do zapytania: podciąg, przedrostek, dokładny, wyrażenie regularne albo przybliżony. */
+/** To tryb dopasowania nazwy symbolu do zapytania: podciąg, przedrostek, dokładny, wyrażenie regularne albo przybliżony. */
 type MatchMode = "substring" | "prefix" | "exact" | "regex" | "fuzzy";
 
 /** Buduje ocenę dopasowania nazwy: 0 oznacza brak, wyższa wartość lepsze dopasowanie. */

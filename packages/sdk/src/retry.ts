@@ -18,7 +18,7 @@ interface AuthFlags {
   didRefreshFor401: boolean;
 }
 
-/** Rozstrzygnięcie o ponowieniu: czy ponowić żądanie oraz czy unieważnić token. */
+/** To rozstrzygnięcie o ponowieniu: czy ponowić żądanie oraz czy unieważnić token. */
 interface RetryDecision {
   retry: boolean;
   invalidateToken: boolean;

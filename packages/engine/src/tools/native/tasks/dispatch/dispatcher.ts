@@ -16,11 +16,11 @@ import type { Assignment, Deferred, DispatchOptions, DispatchPlan } from "./plan
 import { agentFinished, firstLine, usd } from "./ports.ts";
 import type { AgentRequest, AgentSnapshot, AgentsPort, TaskUpdate, TasksPort } from "./ports.ts";
 
-/** Stan przydziału zadania agentowi: w toku, ukończony, do przeglądu, zablokowany, zwolniony albo nieudany. */
+/** To stan przydziału zadania agentowi: w toku, ukończony, do przeglądu, zablokowany, zwolniony albo nieudany. */
 type AssignmentState = "running" | "completed" | "review" | "blocked" | "released" | "failed";
-/** Stan przekazania zadań: zaplanowane, w toku, zakończone, nieudane albo zatrzymane. */
+/** To stan przekazania zadań: zaplanowane, w toku, zakończone, nieudane albo zatrzymane. */
 type DispatchState = "planned" | "running" | "done" | "failed" | "stopped";
-/** Sposób zamykania zadania po pracy agenta: skierowanie do przeglądu albo oznaczenie jako ukończone. */
+/** To sposób zamykania zadania po pracy agenta: skierowanie do przeglądu albo oznaczenie jako ukończone. */
 type DoneMode = "review" | "complete";
 
 /** Trwały zapis przydziału jednego zadania agentowi: zadanie, fala, agent, zakres zapisu, budżet, koszt i stan. */
@@ -55,7 +55,7 @@ interface DispatchRecord {
   updated_at: number;
 }
 
-/** Zależności dyspozytora: porty agentów i zadań, zegar, sygnał przerwania, czas na zatrzymanie, opcje i domyślne parametry agenta. */
+/** To zależności dyspozytora: porty agentów i zadań, zegar, sygnał przerwania, czas na zatrzymanie, opcje i domyślne parametry agenta. */
 interface DispatcherDeps {
   agents: AgentsPort;
   tasks: TasksPort;
@@ -71,7 +71,7 @@ interface DispatcherDeps {
   emit(note: string): void;
 }
 
-/** Powód zatrzymania przekazania zadań zapisywany w rekordach przerwanych przydziałów. */
+/** To powód zatrzymania przekazania zadań zapisywany w rekordach przerwanych przydziałów. */
 const STOP_REASON = "zatrzymanie przekazania zadań";
 const DECLARATION_PATTERN = /^\s*WYNIK\s*:\s*(WYKONANE|NIEWYKONANE)\b/gim;
 const DECLARATION_REQUEST = "Zakończ odpowiedź wierszem „WYNIK: WYKONANE” albo „WYNIK: NIEWYKONANE” i jednym zdaniem uzasadnienia.";
@@ -82,7 +82,7 @@ function readDeclaration(text: string): boolean | null {
   return last === undefined ? null : last === "WYKONANE";
 }
 
-/** Samowystarczalne zadanie agenta: temat, opis, kryterium ukończenia, zakres zapisu, budżet i wymagana deklaracja. */
+/** To samowystarczalne zadanie agenta: temat, opis, kryterium ukończenia, zakres zapisu, budżet i wymagana deklaracja. */
 function composeTask(item: Assignment, instructions: string): string {
   const { task } = item;
   const parts = ["Zadanie #" + task.id + ": " + task.subject];

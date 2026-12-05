@@ -21,7 +21,7 @@ interface Estimator {
 }
 
 /**
- * Parametry konfiguracji estymatora. Pole `charsPerToken` ustala początkowy współczynnik znaków
+ * To parametry konfiguracji estymatora. Pole `charsPerToken` ustala początkowy współczynnik znaków
  * na token, `alpha` wagę wygładzania wykładniczego podczas kalibracji, a `min` oraz `max` dolną
  * i górną granicę dopuszczalnej wartości współczynnika.
  */
@@ -33,7 +33,7 @@ interface EstimatorOptions {
 }
 
 /**
- * Estymator liczby tokenów oparty na liczbie znaków. Niepusty tekst jest szacowany na co najmniej
+ * To estymator liczby tokenów oparty na liczbie znaków. Niepusty tekst jest szacowany na co najmniej
  * jeden token, a kalibracja współczynnika pozostaje zawsze w granicach wyznaczonych przez parametry
  * `min` oraz `max`.
  */

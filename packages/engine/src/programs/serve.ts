@@ -12,23 +12,23 @@
 import type { PermissionDecision, PermissionRequest, SideEffects, ToolContext, ToolDefinition, ToolRegistry } from "../tools/tool.ts";
 import type { JsonRpcError, JsonRpcId } from "./transport-types.ts";
 
-/** Błąd JSON-RPC: niepoprawne żądanie, nieznana metoda, niepoprawne parametry i błąd serwera. */
+/** To błąd JSON-RPC: niepoprawne żądanie, nieznana metoda, niepoprawne parametry i błąd serwera. */
 const RPC = { parse: -32700, invalidRequest: -32600, methodNotFound: -32601, invalidParams: -32602, notInitialized: -32002 } as const;
 
-/** Identyfikacja serwera zgłaszana w odpowiedzi `initialize`. */
+/** To identyfikacja serwera zgłaszana w odpowiedzi `initialize`. */
 interface McpServerInfo {
   name: string;
   version: string;
 }
 
-/** Opcje serwera: rejestr narzędzi, fabryka kontekstu, identyfikacja, wersje protokołu, filtr i opis dla klienta. */
+/** To opcje serwera: rejestr narzędzi, fabryka kontekstu, identyfikacja, wersje protokołu, filtr i opis dla klienta. */
 interface McpServeOptions {
   registry: ToolRegistry;
   createContext(signal: AbortSignal): ToolContext;
   serverInfo: McpServerInfo;
   /** Wersja protokołu zgłaszana, gdy klient żąda wersji nieobsługiwanej. */
   protocolVersion: string;
-  /** Wersje protokołu przyjmowane od klienta; domyślnie wyłącznie `protocolVersion`. */
+  /** To wersje protokołu przyjmowane od klienta; domyślnie wyłącznie `protocolVersion`. */
   supportedVersions?: readonly string[];
   /** Filtr narzędzi wystawianych klientowi; domyślnie wystawiane są wszystkie. */
   expose?: (tool: ToolDefinition) => boolean;
@@ -43,13 +43,13 @@ interface ServeResponse {
   error?: JsonRpcError;
 }
 
-/** Serwer MCP: obsługa jednej wiadomości oraz anulowanie wszystkich trwających żądań. */
+/** To serwer MCP: obsługa jednej wiadomości oraz anulowanie wszystkich trwających żądań. */
 interface McpServer {
   handle(message: unknown): Promise<ServeResponse | ServeResponse[] | undefined>;
   cancelAll(): void;
 }
 
-/** Wejście i wyjście pętli serwera: strumień fragmentów tekstu, zapis wiersza oraz opcjonalny sygnał zakończenia. */
+/** To wejście i wyjście pętli serwera: strumień fragmentów tekstu, zapis wiersza oraz opcjonalny sygnał zakończenia. */
 interface ServeIo {
   input: AsyncIterable<string>;
   write(line: string): void;

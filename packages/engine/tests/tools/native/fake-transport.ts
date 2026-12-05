@@ -13,7 +13,7 @@ import type { SshTargetDescriptor } from "@danaco-code-cli/config/targets.ts";
 import { TransportError } from "@danaco-code-cli/engine/transport/transport.ts";
 import type { ExecutionTransport, FileStat, SpawnOutcome, SpawnRequest, TransportFs } from "@danaco-code-cli/engine/transport/transport.ts";
 
-/** Katalog domowy konta na mocku celu zdalnego. */
+/** To katalog domowy konta na mocku celu zdalnego. */
 const HOME = "/home/agent";
 
 const DESCRIPTOR: SshTargetDescriptor = {
@@ -37,7 +37,7 @@ function outcome(partial: Partial<SpawnOutcome> = {}): SpawnOutcome {
 /** Odpowiedź mocka na żądanie procesu; `undefined` oznacza odpowiedź domyślną (kod 0, puste wyjście). */
 type Responder = (request: SpawnRequest, index: number) => Partial<SpawnOutcome> | undefined;
 
-/** Transport zdalny w pamięci (mock): pliki w mapie, procesy przez funkcję odpowiadającą. */
+/** To transport zdalny w pamięci (mock): pliki w mapie, procesy przez funkcję odpowiadającą. */
 class FakeTransport implements ExecutionTransport {
   readonly kind = "ssh" as const;
   readonly descriptor: SshTargetDescriptor;
@@ -58,7 +58,7 @@ class FakeTransport implements ExecutionTransport {
     this.#responder = responder;
   }
 
-  /** Wywołania pomijające sondowanie katalogu domowego. */
+  /** To wywołania pomijające sondowanie katalogu domowego. */
   work(): SpawnRequest[] {
     return this.calls.filter((call) => !isProbe(call));
   }

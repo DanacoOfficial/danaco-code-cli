@@ -20,7 +20,7 @@ import { isOverdue } from "./render.ts";
 import { limitsOf, openStore } from "./runtime.ts";
 import type { StoreHost } from "./store.ts";
 
-/** Zmiana zadania dostępna innym programom: status, przypisanie, postęp, komentarz i podsumowanie. */
+/** To zmiana zadania dostępna innym programom: status, przypisanie, postęp, komentarz i podsumowanie. */
 interface TaskPatch {
   status?: Status;
   owner?: string;
@@ -37,7 +37,7 @@ interface TasksService {
   get(taskId: string): Record<string, unknown> | null;
   list(): Record<string, unknown>[];
   ready(): string[];
-  /** Numery zadań otwartych po terminie. */
+  /** To numery zadań otwartych po terminie. */
   overdue(): string[];
   rev(): number;
   update(taskId: string, patch: TaskPatch): { rev: number; unblocked: string[] };

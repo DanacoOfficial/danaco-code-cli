@@ -15,12 +15,12 @@ import { defineGroup, groupNames, readGroup } from "@danaco-code-cli/config/inde
 import type { EnvSource, Values } from "@danaco-code-cli/config/index.ts";
 import type { TeamMember, TeamState } from "./shared-types.ts";
 
-/** Wersja formatu dokumentu zespołu zapisywanego na dysku. */
+/** To wersja formatu dokumentu zespołu zapisywanego na dysku. */
 const TEAM_VERSION = 1;
-/** Nazwa pliku dokumentu zespołu. */
+/** To nazwa pliku dokumentu zespołu. */
 const TEAM_FILE_NAME = "zespol.json";
 
-/** Grupa konfiguracji zespołu: okres parkowania po rozwiązaniu zespołu, okres odpytywania skrzynki, sesja zdalna oraz limit rozsyłania. */
+/** To grupa konfiguracji zespołu: okres parkowania po rozwiązaniu zespołu, okres odpytywania skrzynki, sesja zdalna oraz limit rozsyłania. */
 const TEAM = defineGroup("TEAM", {
   TEARDOWN_PARK_MS: { kind: "number", fallback: 30000 },
   INBOX_POLL_MS: { kind: "number", fallback: 700 },
@@ -28,7 +28,7 @@ const TEAM = defineGroup("TEAM", {
   BROADCAST_MAX: { kind: "number", fallback: 20 },
 });
 
-/** Rozpoznane wartości grupy konfiguracji zespołu. */
+/** To rozpoznane wartości grupy konfiguracji zespołu. */
 type TeamSettings = Values<typeof TEAM.members>;
 
 /**
@@ -50,7 +50,7 @@ function teamVariableNames(): string[] {
   return groupNames(TEAM);
 }
 
-/** Dokument stanu zespołu `zespol.json` z polami odczytywanymi przez narzędzia zespołu. */
+/** To dokument stanu zespołu `zespol.json` z polami odczytywanymi przez narzędzia zespołu. */
 interface NativeTeamDoc {
   version: number;
   id?: string;
@@ -73,7 +73,7 @@ interface NativeTeamDoc {
   debugger?: { started: Record<string, unknown>; reported: Record<string, unknown> };
 }
 
-/** Opis roli wejściowej przy tworzeniu zespołu: etykieta, typ agenta oraz opcjonalny model. */
+/** To opis roli wejściowej przy tworzeniu zespołu: etykieta, typ agenta oraz opcjonalny model. */
 interface RoleInput {
   label?: string;
   type?: string;
@@ -251,7 +251,7 @@ function teamFilePath(sessionDir: string): string {
   return join(sessionDir, TEAM_FILE_NAME);
 }
 
-/** Port wejścia-wyjścia pliku zespołu udostępniający odczyt, zapis oraz sprawdzenie istnienia pliku. */
+/** To port wejścia-wyjścia pliku zespołu udostępniający odczyt, zapis oraz sprawdzenie istnienia pliku. */
 interface TeamIo {
   readText(path: string): string | null;
   writeText(path: string, content: string): void;
@@ -284,7 +284,7 @@ function nodeTeamIo(): TeamIo {
   };
 }
 
-/** Magazyn stanu zespołu operujący na pliku `zespol.json` za pośrednictwem portu wejścia-wyjścia. */
+/** To magazyn stanu zespołu operujący na pliku `zespol.json` za pośrednictwem portu wejścia-wyjścia. */
 class TeamStore {
   readonly #io: TeamIo;
 

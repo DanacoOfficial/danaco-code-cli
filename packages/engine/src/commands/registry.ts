@@ -12,7 +12,7 @@
 import type { Command } from "./types.ts";
 
 /**
- * Wynik rozkładu wiersza wejściowego na polecenie. Pole `command` wskazuje dopasowane polecenie, a
+ * To wynik rozkładu wiersza wejściowego na polecenie. Pole `command` wskazuje dopasowane polecenie, a
  * pole `args` zawiera pozostałą część wiersza przekazywaną poleceniu jako argument.
  */
 interface ParsedInput {
@@ -24,8 +24,7 @@ interface ParsedInput {
  * Rozstrzyga, czy wiersz wejściowy jest wywołaniem polecenia wiersza poleceń.
  *
  * @param input Wiersz wejściowy wprowadzony przez użytkownika.
- * @returns Wartość prawda, gdy po pominięciu początkowych znaków odstępu wiersz rozpoczyna się
- *   znakiem ukośnika; w przeciwnym razie wartość fałsz.
+ * @returns Wartość prawda, gdy po pominięciu początkowych znaków odstępu wiersz rozpoczyna się znakiem ukośnika; w przeciwnym razie wartość fałsz.
  */
 function isCommandInput(input: string): boolean {
   return input.trimStart().startsWith("/");
@@ -37,8 +36,7 @@ function isCommandInput(input: string): boolean {
  * wiersza wejściowego.
  *
  * @param commands Lista definicji poleceń do zarejestrowania.
- * @returns Obiekt z metodami `list`, `find` oraz `parse` operującymi na zarejestrowanych
- *   poleceniach.
+ * @returns Obiekt z metodami `list`, `find` oraz `parse` operującymi na zarejestrowanych poleceniach.
  */
 function createCommandRegistry(commands: Command[]) {
   const byName = new Map<string, Command>();
@@ -71,8 +69,7 @@ function createCommandRegistry(commands: Command[]) {
    * pierwszy znak odstępu jako separator nazwy od reszty wiersza.
    *
    * @param input Wiersz wejściowy rozpoczynający się nazwą polecenia.
-   * @returns Para dopasowanego polecenia i jego argumentu albo wartość undefined, gdy nazwa nie
-   *   odpowiada żadnemu zarejestrowanemu poleceniu.
+   * @returns Para dopasowanego polecenia i jego argumentu albo wartość undefined, gdy nazwa nie odpowiada żadnemu zarejestrowanemu poleceniu.
    */
   function parse(input: string): ParsedInput | undefined {
     const trimmed = input.trimStart().replace(/^\//, "");

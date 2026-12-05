@@ -18,7 +18,7 @@ import type { Backpressure } from "./keys.ts";
 type Handler = (event: EnvelopedEvent) => void | Promise<void>;
 
 /**
- * Stan pojedynczej subskrypcji szyny zdarzeń. Obejmuje identyfikator, filtr kwalifikujący
+ * To stan pojedynczej subskrypcji szyny zdarzeń. Obejmuje identyfikator, filtr kwalifikujący
  * zdarzenia, procedurę obsługi, kolejkę oczekujących zdarzeń, politykę przeciwdziałania
  * przeciążeniu, maksymalną długość kolejki, znacznik trwającego opróżniania oraz licznik odrzuceń.
  */
@@ -34,7 +34,7 @@ interface Subscription {
 }
 
 /**
- * Statystyki pracy szyny zdarzeń. Pole `published` zawiera liczbę opublikowanych zdarzeń, pole
+ * To statystyki pracy szyny zdarzeń. Pole `published` zawiera liczbę opublikowanych zdarzeń, pole
  * `delivered` liczbę zdarzeń dostarczonych do procedur obsługi, pole `dropped` liczbę zdarzeń
  * odrzuconych przez politykę przeciążenia, a pole `subscribers` bieżącą liczbę subskrypcji.
  */
@@ -46,7 +46,7 @@ interface BusStats {
 }
 
 /**
- * Szyna zdarzeń sesji dostarczająca zdarzenia subskrybentom przez niezależne kolejki.
+ * To szyna zdarzeń sesji dostarczająca zdarzenia subskrybentom przez niezależne kolejki.
  *
  * Przy pełnej kolejce subskrypcji polityka `drop-oldest` usuwa najstarsze zdarzenia, polityka
  * `sample` odrzuca zdarzenia napływające, a polityka `block` dopisuje zdarzenia bez ograniczenia
@@ -136,8 +136,7 @@ class EventBus {
   /**
    * Zwraca bieżące statystyki pracy szyny zdarzeń.
    *
-   * @returns Statystyki obejmujące liczby zdarzeń opublikowanych, dostarczonych i odrzuconych oraz
-   *   bieżącą liczbę subskrypcji.
+   * @returns Statystyki obejmujące liczby zdarzeń opublikowanych, dostarczonych i odrzuconych oraz bieżącą liczbę subskrypcji.
    */
   stats(): BusStats {
     return {
@@ -151,8 +150,7 @@ class EventBus {
   /**
    * Oczekuje na opróżnienie dziennika oraz wszystkich kolejek subskrypcji.
    *
-   * @returns Obietnica rozwiązywana, gdy dziennik jest utrwalony, a żadna subskrypcja nie ma
-   *   zdarzeń oczekujących ani trwającego opróżniania.
+   * @returns Obietnica rozwiązywana, gdy dziennik jest utrwalony, a żadna subskrypcja nie ma zdarzeń oczekujących ani trwającego opróżniania.
    */
   async idle(): Promise<void> {
     await this.#journal.flush();

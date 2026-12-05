@@ -15,18 +15,18 @@ import type { Exporter } from "./exporter.ts";
 import type { TelemetryConfig } from "./keys.ts";
 import { spanToJson } from "./trace.ts";
 
-/** Procedura dopisywania pojedynczego wiersza do pliku wskazanego ścieżką. */
+/** To procedura dopisywania pojedynczego wiersza do pliku wskazanego ścieżką. */
 type AppendLine = (path: string, line: string) => void;
 
 /**
- * Zależności eksportera plikowego. Pole `append` pozwala wstrzyknąć własną procedurę dopisywania
+ * To zależności eksportera plikowego. Pole `append` pozwala wstrzyknąć własną procedurę dopisywania
  * wierszy; jej pominięcie powoduje użycie procedury domyślnej opartej na operacjach plikowych.
  */
 interface JsonlExporterDeps {
   readonly append?: AppendLine;
 }
 
-/** Prawa dostępu nadawane plikom eksportu przy ich utworzeniu. */
+/** To prawa dostępu nadawane plikom eksportu przy ich utworzeniu. */
 const FILE_MODE = 0o640;
 
 /** Eksporter obojętny zwracany, gdy katalog eksportu nie został wskazany. */
@@ -66,8 +66,7 @@ function appendLine(path: string, line: string): void {
  *
  * @param config Konfiguracja telemetrii dostarczająca katalog eksportu.
  * @param deps Zależności pozwalające wstrzyknąć procedurę dopisywania wierszy.
- * @returns Eksporter zapisujący dzienniki, spany i metryki do odrębnych plików albo eksporter
- *   obojętny, gdy katalog eksportu nie został wskazany.
+ * @returns Eksporter zapisujący dzienniki, spany i metryki do odrębnych plików albo eksporter obojętny, gdy katalog eksportu nie został wskazany.
  */
 function jsonlExporter(config: TelemetryConfig, deps: JsonlExporterDeps = {}): Exporter {
   if (config.exportDir === "") return INLINE_NOOP;

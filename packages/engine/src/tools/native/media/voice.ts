@@ -22,19 +22,19 @@ import type { SpeakOptions } from "./voice-flow.ts";
 import { VoiceLink, isActive, loadVoiceState, saveVoiceState } from "./voice-store.ts";
 import type { VoiceKind, VoiceSession } from "./voice-store.ts";
 
-/** Wspólna definicja parametru ścieżki pliku dźwiękowego z wypowiedzią. */
+/** To wspólna definicja parametru ścieżki pliku dźwiękowego z wypowiedzią. */
 const FILE: JsonSchemaProperty = { type: "string", minLength: 1, description: "Ścieżka pliku dźwiękowego z wypowiedzią. Domyślnie brak (wtedy wymagany jest stream)." };
-/** Wspólna definicja parametru identyfikatora strumienia dźwięku z mikrofonu klienta. */
+/** To wspólna definicja parametru identyfikatora strumienia dźwięku z mikrofonu klienta. */
 const STREAM: JsonSchemaProperty = { type: "string", pattern: "^[A-Za-z0-9_.-]{1,64}$", description: "Identyfikator strumienia dźwięku z mikrofonu klienta. Domyślnie brak (wtedy wymagany jest file_path)." };
-/** Wspólna definicja parametru identyfikatora głosu syntezy. */
+/** To wspólna definicja parametru identyfikatora głosu syntezy. */
 const VOICE: JsonSchemaProperty = { type: "string", pattern: "^[a-z0-9_]{1,32}$", description: "Identyfikator głosu z polecenia voices. Domyślnie głos ustawiony przez Operatora (gosia)." };
-/** Wspólna definicja parametru tempa mowy. */
+/** To wspólna definicja parametru tempa mowy. */
 const RATE: JsonSchemaProperty = { type: "number", minimum: 0.5, maximum: 2, description: "Tempo mowy; 1 to tempo naturalne głosu. Domyślnie 1." };
-/** Wskazówka dołączana do błędów odwołujących się do stanu sesji głosowych. */
+/** To wskazówka dołączana do błędów odwołujących się do stanu sesji głosowych. */
 const SESSION_HINT = "Stan sesji głosowych podaje polecenie status.";
 
 /**
- * Komplet zależności sesji głosowej. Pola zawierają konfigurację, zestaw backendów przetwarzania,
+ * To komplet zależności sesji głosowej. Pola zawierają konfigurację, zestaw backendów przetwarzania,
  * port klienta oraz port agenta; port klienta i port agenta przyjmują wartość `null`, gdy nie
  * zostały podłączone.
  */
@@ -100,8 +100,7 @@ async function inSession(context: ToolContext, kind: VoiceKind, voice: string, c
  * @param agent Port agenta albo wartość `null`, gdy kanał agenta nie jest podłączony.
  * @param settings Konfiguracja narzędzi mediów, w tym limit długości tekstu.
  * @returns Tekst do odczytu.
- * @throws ToolError, gdy źródło odpowiedzi agenta nie jest podłączone, tekst jest pusty albo
- *   przekracza dopuszczalną długość.
+ * @throws ToolError, gdy źródło odpowiedzi agenta nie jest podłączone, tekst jest pusty albo przekracza dopuszczalną długość.
  */
 function speakText(input: Record<string, unknown>, agent: VoiceAgentPort | null, settings: MediaSettings): string {
   const given = typeof input["text"] === "string" ? input["text"] : "";

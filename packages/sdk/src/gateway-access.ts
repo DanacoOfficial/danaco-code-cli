@@ -14,10 +14,10 @@ import { ApiError, AuthenticationError, PermissionDeniedError } from "./errors.t
 /** Jawne kody błędów Code CLI dla odmów dostępu zwracanych przez bramę. */
 type GatewayAccessCode = "GATEWAY_ACCESS_KEY_REJECTED" | "GATEWAY_QUOTA_EXHAUSTED" | "GATEWAY_ACCOUNT_BLOCKED";
 
-/** Statusy odpowiedzi bramy będące odmową dostępu konta. */
+/** To statusy odpowiedzi bramy będące odmową dostępu konta. */
 const GATEWAY_ACCESS_STATUSES: readonly number[] = [401, 402, 403];
 
-/** Najdłuższy powód z treści odpowiedzi włączany do komunikatu, w znakach. */
+/** To najdłuższy powód z treści odpowiedzi włączany do komunikatu, w znakach. */
 const MAX_REASON_LENGTH = 300;
 
 /** Podstawia komunikat błędu API na czytelny komunikat dla użytkownika i zapisuje powód z treści odpowiedzi. */
@@ -61,7 +61,7 @@ class GatewayAccountBlockedError extends PermissionDeniedError {
   }
 }
 
-/** Błąd odmowy dostępu konta Danaco przez bramę. */
+/** To błąd odmowy dostępu konta Danaco przez bramę. */
 type GatewayAccessError = GatewayKeyRejectedError | GatewayQuotaExhaustedError | GatewayAccountBlockedError;
 
 /** Zwraca prawdę, gdy błąd jest odmową dostępu konta przez bramę (401, 402 albo 403). */

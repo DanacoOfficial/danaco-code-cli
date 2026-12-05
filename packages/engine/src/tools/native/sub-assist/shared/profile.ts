@@ -30,14 +30,14 @@ interface GuardProfile {
   driver: GuardDriver;
   mode: GuardMode;
   autonomy: GuardAutonomy;
-  /** Uprawnienie do rejestru ustaleń: zapis propozycji modelu albo sam odczyt. */
+  /** To uprawnienie do rejestru ustaleń: zapis propozycji modelu albo sam odczyt. */
   ledger: "write" | "read";
   /** Czy asystent egzekwuje reguły deterministyczne rejestru na każdym zdarzeniu. */
   rules: boolean;
   focus: string;
 }
 
-/** Profil asystenta: jedyne miejsce definicji modelu, limitu odpowiedzi, plików sterujących, narzędzi i uprawnień. */
+/** To profil asystenta: jedyne miejsce definicji modelu, limitu odpowiedzi, plików sterujących, narzędzi i uprawnień. */
 interface AssistantProfile {
   id: AssistantId;
   tool: string;
@@ -53,9 +53,9 @@ interface AssistantProfile {
   guard: GuardProfile | null;
 }
 
-/** Narzędzia uruchamiające agentów: wykluczone twardo, niezależnie od konfiguracji zestawu. */
+/** To narzędzia uruchamiające agentów: wykluczone twardo, niezależnie od konfiguracji zestawu. */
 const AGENT_TOOLS: readonly string[] = ["AgentStart", "AgentSend", "AgentWorkflow", "AgentReview", "AgentMerge", "TaskDispatch"];
-/** Narzędzia edycji plików i repozytorium oraz wykonania poleceń: wykluczone twardo. */
+/** To narzędzia edycji plików i repozytorium oraz wykonania poleceń: wykluczone twardo. */
 const EDIT_TOOLS: readonly string[] = ["Write", "Edit", "NotebookEdit", "Delete", "CodeRename", "GitCommit", "GitStage", "Bash", "PowerShell", "ProgramsRun"];
 /** Nazwy własnych narzędzi programu; asystent nie steruje asystentem. */
 const ASSISTANT_TOOLS: readonly string[] = ["SubpromAssist", "SubcorAssist", "SubverAssist"];
@@ -132,7 +132,7 @@ function guardOf(profile: AssistantProfile): GuardProfile {
   return profile.guard;
 }
 
-/** Wykluczenie twarde: agenci, edycja, wykonanie poleceń i własne narzędzia asystentów. */
+/** To wykluczenie twarde: agenci, edycja, wykonanie poleceń i własne narzędzia asystentów. */
 function isForbiddenTool(name: string): boolean {
   return name.startsWith("Agent") || AGENT_TOOLS.includes(name) || EDIT_TOOLS.includes(name) || ASSISTANT_TOOLS.includes(name);
 }

@@ -23,19 +23,19 @@ import { armOwnStop, enqueueTurn, runTurn } from "./turn.ts";
 import type { AgentsRuntime } from "./turn.ts";
 import { MAX_SCOPE_DIRS, normalizeScope, prepareWorkspace, scopeCollision } from "./workspace.ts";
 
-/** Dopuszczalne typy uruchamianego agenta. */
+/** To dopuszczalne typy uruchamianego agenta. */
 const TYPES = ["ogolny", "orkiestrator", "planowanie", "rozpoznanie", "weryfikator", "wykonawca"] as const;
-/** Dopuszczalne role uruchamianego agenta. */
+/** To dopuszczalne role uruchamianego agenta. */
 const ROLES = ["researcher", "executor", "controller", "debugger"] as const;
-/** Dopuszczalne poziomy wysiłku uruchamianego agenta. */
+/** To dopuszczalne poziomy wysiłku uruchamianego agenta. */
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 /** Dopuszczalne wartości parametru notify, który określa, kiedy agent zgłasza zakończenie. */
 const NOTIFY = ["none", "finish", "error"] as const;
 
-/** Tryb doręczania rdzenia dla wartości `notify` zgodnych z MCP. */
+/** To tryb doręczania rdzenia dla wartości `notify` zgodnych z MCP. */
 const NOTIFY_DELIVERY: Record<string, DeliveryMode> = { none: "none", finish: "all", error: "error" };
 
-/** Wejście uruchomienia agenta; nazwy pól zgodne z MCP. */
+/** To wejście uruchomienia agenta; nazwy pól zgodne z MCP. */
 interface StartInput extends Record<string, unknown> {
   task: string;
   description?: string;
@@ -53,7 +53,7 @@ interface StartInput extends Record<string, unknown> {
   notify?: string;
 }
 
-/** Parametry uruchomienia po walidacji i zastosowaniu wartości roli. */
+/** To parametry uruchomienia po walidacji i zastosowaniu wartości roli. */
 interface StartParameters {
   task: string;
   description: string;
@@ -264,7 +264,7 @@ function registerHandback(context: ToolContext, record: AgentRecord): string {
   }
 }
 
-/** Uruchomiony agent: wpis, noty przygotowania i obietnica końca pierwszej tury. */
+/** To uruchomiony agent: wpis, noty przygotowania i obietnica końca pierwszej tury. */
 interface LaunchedAgent {
   record: AgentRecord;
   note: string;

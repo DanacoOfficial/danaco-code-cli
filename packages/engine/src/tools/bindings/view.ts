@@ -25,7 +25,7 @@
 import type { NativeBinding } from "./index.ts";
 
 /**
- * Połączenie obszaru „view” bez własnych interfejsów i opcji.
+ * To połączenie obszaru „view” bez własnych interfejsów i opcji.
  */
 const viewBinding: NativeBinding = { name: "view" };
 

@@ -18,16 +18,16 @@ import type { FetchConfig } from "./config.ts";
 import { WebError } from "./url.ts";
 import type { Resolver, Target } from "./url.ts";
 
-/** Domyślna wartość nagłówka Accept wysyłanego w żądaniach pobierania. */
+/** To domyślna wartość nagłówka Accept wysyłanego w żądaniach pobierania. */
 const DEFAULT_ACCEPT = "text/html,application/xhtml+xml,application/json;q=0.9,text/plain;q=0.8,*/*;q=0.5";
-/** Kody odpowiedzi HTTP oznaczające przekierowanie. */
+/** To kody odpowiedzi HTTP oznaczające przekierowanie. */
 const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
 /** Kody odpowiedzi HTTP, po których żądanie może zostać ponowione. */
 const RETRY_STATUSES = [429, 502, 503, 504];
-/** Dostępne tryby korzystania z pamięci podręcznej: użycie, ponowna walidacja, pominięcie i wyłącznie pamięć. */
+/** To dostępne tryby korzystania z pamięci podręcznej: użycie, ponowna walidacja, pominięcie i wyłącznie pamięć. */
 const CACHE_MODES = ["use", "revalidate", "bypass", "only"] as const;
 
-/** Tryb korzystania z pamięci podręcznej. */
+/** To tryb korzystania z pamięci podręcznej. */
 type CacheMode = (typeof CACHE_MODES)[number];
 
 /** Odpowiedź HTTP po przekierowaniach; `cache` przyjmuje miss, hit, revalidated albo bypass. */
@@ -45,7 +45,7 @@ interface WebResponse {
   version: string;
 }
 
-/** Parametry wspólne wszystkich kroków przekierowań i powtórzeń jednego pobrania. */
+/** To parametry wspólne wszystkich kroków przekierowań i powtórzeń jednego pobrania. */
 interface RequestPlan {
   method: string;
   headers: Record<string, string>;
@@ -59,14 +59,14 @@ interface RequestPlan {
   onRetry: ((attempt: number, attempts: number, reason: string) => void) | undefined;
   ca: string | undefined;
   signal: AbortSignal | undefined;
-  /** Funkcja wysyłająca jedno żądanie; bez niej `singleRequest` (podmieniana w testach polityki sieci). */
+  /** To funkcja wysyłająca jedno żądanie; bez niej `singleRequest` (podmieniana w testach polityki sieci). */
   send?: Sender;
 }
 
 /** Wysyła jedno żądanie do adresów IP zatwierdzonych przez politykę sieci. */
 type Sender = (target: Target, ips: string[], headers: Record<string, string>, plan: RequestPlan) => Promise<WebResponse>;
 
-/** Milisekundy do końca łącznego limitu; po jego upływie błąd network bez powtórzenia. */
+/** To milisekundy do końca łącznego limitu; po jego upływie błąd network bez powtórzenia. */
 function remaining(plan: RequestPlan): number {
   const left = plan.deadline - plan.clock.monotonicNow();
   if (left <= 0) throw new WebError("network", "Przekroczono czas pobierania.");
@@ -97,7 +97,7 @@ function mergeHeaders(raw: Array<[string, string]>): Record<string, string> {
 }
 
 /**
- * Nagłówki jednego kroku: domyślne, pole `headers` w zapisie Capitalized-Words i nagłówki
+ * To nagłówki jednego kroku: domyślne, pole `headers` w zapisie Capitalized-Words i nagłówki
  * warunkowe.
  */
 function chainHeaders(cfg: FetchConfig, custom: Record<string, string>, conditional: Record<string, string> | undefined): Record<string, string> {
@@ -113,7 +113,7 @@ function chainHeaders(cfg: FetchConfig, custom: Record<string, string>, conditio
 }
 
 /**
- * Dekoder strumieniowy dla Content-Encoding; `undefined` dla treści bez kompresji, a dla kodowania nieznanego
+ * To dekoder strumieniowy dla Content-Encoding; `undefined` dla treści bez kompresji, a dla kodowania nieznanego
  * błąd `binary`.
  */
 function decoder(encoding: string): zlib.Gunzip | zlib.Inflate | undefined {
@@ -124,7 +124,7 @@ function decoder(encoding: string): zlib.Gunzip | zlib.Inflate | undefined {
   throw new WebError("binary", "Nieobsługiwane kodowanie treści (" + name + ").");
 }
 
-/** Błąd zatrzymania zadania sygnałem anulowania; bez powtórzeń. */
+/** To błąd zatrzymania zadania sygnałem anulowania; bez powtórzeń. */
 function stoppedError(): WebError {
   return new WebError("stopped", "Pobieranie zatrzymane.");
 }
@@ -215,7 +215,7 @@ function pinnedLookup(ips: string[]): (host: string, options: unknown, callback:
   };
 }
 
-/** Rozstrzygnięcie jednego żądania: wykonywane raz, z zegarem limitu czasu i sygnałem zatrzymania. */
+/** To rozstrzygnięcie jednego żądania: wykonywane raz, z zegarem limitu czasu i sygnałem zatrzymania. */
 interface Exchange {
   settle(action: () => void): void;
   abort(): void;
@@ -266,7 +266,7 @@ function expectsBody(plan: RequestPlan, status: number, headers: Record<string, 
   return !(REDIRECT_STATUSES.includes(status) && "location" in headers && plan.follow);
 }
 
-/** Dane jednego żądania potrzebne przy odbiorze odpowiedzi. */
+/** To dane jednego żądania potrzebne przy odbiorze odpowiedzi. */
 interface Reception {
   target: Target;
   plan: RequestPlan;

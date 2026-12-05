@@ -29,10 +29,10 @@ import { evaluate, findEvidence, recordCommand } from "./evidence.ts";
 import type { Evidence, EvidenceState } from "./evidence.ts";
 import { FingerprintCache } from "./fingerprint.ts";
 
-/** Kryterium ukończenia zadania: polecenie z oczekiwanym kodem wyjścia, odwołanie do dowodu albo kryterium opisowe. */
+/** To kryterium ukończenia zadania: polecenie z oczekiwanym kodem wyjścia, odwołanie do dowodu albo kryterium opisowe. */
 type Condition = { kind: "command"; command: string; expectExit: number } | { kind: "evidence"; name: string } | { kind: "manual"; text: string };
 
-/** Wynik oceny kryterium ukończenia: kryterium, znacznik spełnienia, możliwość oceny maszynowej, szczegół oraz powiązany dowód. */
+/** To wynik oceny kryterium ukończenia: kryterium, znacznik spełnienia, możliwość oceny maszynowej, szczegół oraz powiązany dowód. */
 interface ConditionResult {
   condition: Condition;
   met: boolean;
@@ -42,7 +42,7 @@ interface ConditionResult {
   evidence: string | null;
 }
 
-/** Opcje oceny kryteriów ukończenia: zadanie, katalog projektu, zgoda na wykonanie poleceń oraz dane wejściowe wywołania. */
+/** To opcje oceny kryteriów ukończenia: zadanie, katalog projektu, zgoda na wykonanie poleceń oraz dane wejściowe wywołania. */
 interface DoneWhenOptions {
   taskId: string | null;
   dir: string;
@@ -51,7 +51,7 @@ interface DoneWhenOptions {
   input: Record<string, unknown>;
 }
 
-/** Ogólny werdykt oceny kryteriów ukończenia: spełnione, niespełnione albo niepełne. */
+/** To ogólny werdykt oceny kryteriów ukończenia: spełnione, niespełnione albo niepełne. */
 type DoneVerdict = "SPEŁNIONE" | "NIESPEŁNIONE" | "NIEPEŁNE";
 
 function toCondition(raw: unknown): Condition {

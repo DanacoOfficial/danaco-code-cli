@@ -17,7 +17,7 @@ import type { Claims } from "./claims.ts";
 import { inspect } from "./facts.ts";
 import type { ChangeFact, Finding, FindingCode, TestFact } from "./facts.ts";
 
-/** Materiał dowodowy tury zebrany przy zleceniu oceny, przed werdyktem. */
+/** To materiał dowodowy tury zebrany przy zleceniu oceny, przed werdyktem. */
 interface CardDraft {
   turn: number;
   last_seq: number | null;
@@ -29,7 +29,7 @@ interface CardDraft {
   findings: Finding[];
 }
 
-/** Karta dowodowa tury: materiał dowodowy i werdykt; plik w podkatalogu kart katalogu okna. */
+/** To karta dowodowa tury: materiał dowodowy i werdykt; plik w podkatalogu kart katalogu okna. */
 interface EvidenceCard extends CardDraft {
   /** Rozbieżności, których werdykt modelu nie objął; interwencje zgłosił mechanizm. */
   enforced: FindingCode[];
@@ -47,7 +47,7 @@ const REPORT_CHARS = 4000;
 const LIST_ITEMS = 30;
 const OUTCOME_LABELS = { passed: "powodzenie", failed: "błąd", unknown: "brak wyniku" } as const;
 
-/** Numer tury materiału: tura zakończona albo tura ostatniego zdarzenia partii niezakończonej. */
+/** To numer tury materiału: tura zakończona albo tura ostatniego zdarzenia partii niezakończonej. */
 function turnOf(assignment: Assignment | null): number | null {
   if (assignment === null) return null;
   return assignment.turn ?? assignment.batch.events.at(-1)?.turn ?? null;
@@ -84,7 +84,7 @@ function findingLine(finding: Finding): string {
   return "- " + finding.code + ": " + finding.text;
 }
 
-/** Fakty tury w postaci tekstu dla modelu i dla Operatora. */
+/** To fakty tury w postaci tekstu dla modelu i dla Operatora. */
 function factsText(draft: CardDraft): string {
   const lines = ["zmiany: " + listed(draft.changes.map(changeLine), "brak wywołań zmieniających"), "testy: " + listed(draft.tests.map(testLine), "brak uruchomień testów"), "twierdzenia raportu: " + claimsLine(draft.claims)];
   if (draft.findings.length === 0) lines.push("rozbieżności ustalone bez modelu: brak");
@@ -109,7 +109,7 @@ function cardTurns(store: GuardStore): number[] {
   return turns.filter((turn) => Number.isInteger(turn)).sort((left, right) => left - right);
 }
 
-/** Karta wskazanej tury albo, dla `null`, karta najpóźniejszej ocenionej tury. */
+/** To karta wskazanej tury albo, dla `null`, karta najpóźniejszej ocenionej tury. */
 function readCard(store: GuardStore, turn: number | null): EvidenceCard | null {
   const wanted = turn ?? cardTurns(store).at(-1) ?? null;
   if (wanted === null) return null;

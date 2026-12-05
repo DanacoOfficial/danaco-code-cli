@@ -16,7 +16,7 @@ import { workLabel } from "./status-build.ts";
 import type { AgentsSection, BudgetSection, ChangesSection, StatusSnapshot, WorkItem, WorkSection } from "./status-build.ts";
 import type { AgentEntry, TaskEntry } from "./services.ts";
 
-/** Wiersz rozstrzygający: odcisk stanu i liczba pozycji wymagających uwagi. */
+/** To wiersz rozstrzygający: odcisk stanu i liczba pozycji wymagających uwagi. */
 function headLine(snapshot: StatusSnapshot): string {
   return "etag=" + snapshot.etag + " uwaga=" + snapshot.attention_total;
 }
@@ -93,7 +93,7 @@ const RENDERERS: SectionRenderer[] = [
   (snapshot) => (snapshot.warnings ?? []).map((warning) => "warning: " + warning),
 ];
 
-/** Jeden wiersz pulpitu: odcisk, liczba pozycji wymagających uwagi i liczniki najważniejszych sekcji. */
+/** To jeden wiersz pulpitu: odcisk, liczba pozycji wymagających uwagi i liczniki najważniejszych sekcji. */
 function renderQuiet(snapshot: StatusSnapshot): string {
   const parts = [headLine(snapshot)];
   if (snapshot.tasks !== undefined) parts.push("tasks=" + snapshot.tasks.open + "/" + snapshot.tasks.blocked);
@@ -102,7 +102,7 @@ function renderQuiet(snapshot: StatusSnapshot): string {
   return parts.join(" ");
 }
 
-/** Tekst pulpitu: wiersz rozstrzygający, pozycje wymagające uwagi, potem po wierszu liczników na sekcję; ścieżki sesji w zapisie zwięzłym poza `verbose`. */
+/** To tekst pulpitu: wiersz rozstrzygający, pozycje wymagające uwagi, potem po wierszu liczników na sekcję; ścieżki sesji w zapisie zwięzłym poza `verbose`. */
 function renderStatus(snapshot: StatusSnapshot, verbosity: Verbosity, sessionDir: string): string {
   if (verbosity === "quiet") return renderQuiet(snapshot);
   const verbose = verbosity === "verbose";

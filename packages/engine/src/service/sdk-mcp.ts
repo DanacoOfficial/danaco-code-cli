@@ -14,7 +14,7 @@ import type { ControlRequests } from "./requests.ts";
 import type { SessionState } from "./state.ts";
 
 /**
- * Odpowiedź protokołu JSON-RPC zwrócona przez serwer MCP. Pole `result` zawiera wynik wywołania, a
+ * To odpowiedź protokołu JSON-RPC zwrócona przez serwer MCP. Pole `result` zawiera wynik wywołania, a
  * pole `error` kod i komunikat błędu wraz z opcjonalnymi danymi dodatkowymi.
  */
 interface JsonRpcResponse {
@@ -25,7 +25,7 @@ interface JsonRpcResponse {
 }
 
 /**
- * Klient serwerów MCP hostowanych przez klienta. Metoda `request` wysyła wywołanie JSON-RPC do
+ * To klient serwerów MCP hostowanych przez klienta. Metoda `request` wysyła wywołanie JSON-RPC do
  * wskazanego serwera i zwraca jego wynik.
  */
 interface SdkMcpClient {

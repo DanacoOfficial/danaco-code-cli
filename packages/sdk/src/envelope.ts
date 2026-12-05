@@ -11,7 +11,7 @@
 
 import type { StreamEvent } from "./stream-events.ts";
 
-/** Zdarzenie strumienia w kopercie. */
+/** To zdarzenie strumienia w kopercie. */
 interface EnvelopedEvent {
   request_id: string;
   model: string;
@@ -20,7 +20,7 @@ interface EnvelopedEvent {
   event: StreamEvent;
 }
 
-/** Kontekst koperty zdarzenia: identyfikator żądania, model, model dostawcy i numer próby. */
+/** To kontekst koperty zdarzenia: identyfikator żądania, model, model dostawcy i numer próby. */
 interface EnvelopeContext {
   requestId: string;
   model: string;

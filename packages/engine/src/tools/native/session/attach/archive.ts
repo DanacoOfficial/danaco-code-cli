@@ -15,7 +15,7 @@ interface ArchiveEntry {
   size: number;
 }
 
-/** Wykaz zawartości archiwum: wpisy oraz liczba pozycji zadeklarowana w archiwum. */
+/** To wykaz zawartości archiwum: wpisy oraz liczba pozycji zadeklarowana w archiwum. */
 interface ArchiveListing {
   entries: ArchiveEntry[];
   /** Liczba pozycji zadeklarowana w archiwum; może przekraczać długość `entries`. */

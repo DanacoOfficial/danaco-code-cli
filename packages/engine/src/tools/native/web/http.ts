@@ -35,7 +35,7 @@ interface FetchOptions {
   clock?: Clock;
   resolver?: Resolver;
   signal?: AbortSignal;
-  /** Funkcja wysyłająca jedno żądanie; podmieniana w testach polityki sieci. */
+  /** To funkcja wysyłająca jedno żądanie; podmieniana w testach polityki sieci. */
   send?: Sender;
 }
 
@@ -138,7 +138,7 @@ function fromCache(meta: CacheMeta, body: Uint8Array, state: string, redirects: 
 }
 
 /**
- * Pamięć podręczna dla żądania albo `undefined` (wyłączona, niedostępna, HEAD, własne nagłówki,
+ * To pamięć podręczna dla żądania albo `undefined` (wyłączona, niedostępna, HEAD, własne nagłówki,
  * bypass).
  */
 function activeStore(cfg: FetchConfig, method: string, hasCustom: boolean, mode: CacheMode): DiskCache | undefined {
@@ -192,7 +192,7 @@ function usableEntry(entry: [CacheMeta, Uint8Array] | undefined, limit: number):
   return entry[0].truncated && (entry[0].limit ?? 0) < limit ? undefined : entry;
 }
 
-/** Parametry pobrania po kontroli pól i zastosowaniu wartości domyślnych. */
+/** To parametry pobrania po kontroli pól i zastosowaniu wartości domyślnych. */
 interface Prepared {
   method: string;
   mode: CacheMode;
@@ -228,7 +228,7 @@ function isFresh(meta: CacheMeta, mode: CacheMode, cfg: FetchConfig, now: number
   return mode === "only" || (mode === "use" && now - (meta.fetched_at ?? 0) <= (meta.ttl ?? cfg.cacheTtlS));
 }
 
-/** Nagłówki warunkowego GET z wpisu po terminie ważności; puste bez wpisu i przy wyłączonej rewalidacji. */
+/** To nagłówki warunkowego GET z wpisu po terminie ważności; puste bez wpisu i przy wyłączonej rewalidacji. */
 function conditionalHeaders(meta: CacheMeta | undefined, cfg: FetchConfig): Record<string, string> {
   const conditional: Record<string, string> = {};
   if (!meta || !cfg.revalidate) return conditional;
@@ -240,7 +240,7 @@ function conditionalHeaders(meta: CacheMeta | undefined, cfg: FetchConfig): Reco
 /**
  * Pobiera adres z ochroną SSRF, pamięcią podręczną (TTL, warunkowy GET) i powtórzeniami. Listy
  * hostów i adres IP podany wprost są sprawdzane przed odczytem z pamięci podręcznej; trafienie
- * nie rozwiązuje nazwy. Połączenie idzie wyłącznie do adresów sprawdzonych po rozwiązaniu nazwy.
+ * nie rozwiązuje nazwy. Połączenie jest nawiązywane wyłącznie z adresami sprawdzonymi po rozwiązaniu nazwy.
  */
 async function fetchUrl(url: string, options: FetchOptions): Promise<WebResponse> {
   const cfg = options.cfg;

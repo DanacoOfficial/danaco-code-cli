@@ -19,7 +19,7 @@ import type { ListOptions } from "./walk.ts";
 const SKIPPED_PRESETS = ["vcs", "deps", "build", "cache"];
 
 /**
- * Programowy interfejs programu files udostępniany innym sektorom produktu.
+ * To programowy interfejs programu files udostępniany innym sektorom produktu.
  *
  * Metoda `list` wyznacza wykaz plików w obrębie wskazanego katalogu głównego z poszanowaniem
  * reguł dostępu i zestawów wykluczanych katalogów. Metoda `seen` zwraca skrót ostatniego
@@ -30,10 +30,8 @@ interface FilesApi {
   /**
    * Wyznacza względne ścieżki plików w obrębie wskazanego katalogu głównego.
    *
-   * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, katalog roboczy
-   *   oraz dostęp do zmiennych środowiskowych.
-   * @param request Parametr `root` określa katalog główny przeszukiwania, a `limit` górną liczbę
-   *   zwracanych ścieżek.
+   * @param context Kontekst wywołania narzędzia dostarczający kontrolę dostępu, katalog roboczy oraz dostęp do zmiennych środowiskowych.
+   * @param request Parametr `root` określa katalog główny przeszukiwania, a `limit` górną liczbę zwracanych ścieżek.
    * @returns Obietnica rozwiązywana listą względnych ścieżek plików nieprzekraczającą limitu.
    * @throws Błąd kontroli dostępu, gdy katalog główny leży poza dozwolonym obszarem.
    */
@@ -57,7 +55,7 @@ interface FilesApi {
   note(context: ToolContext, path: string, sha256: string): void;
 }
 
-/** Pojedyncza implementacja interfejsu `FilesApi` udostępniana pozostałym sektorom produktu. */
+/** To pojedyncza implementacja interfejsu `FilesApi` udostępniana pozostałym sektorom produktu. */
 const filesApi: FilesApi = {
   async list(context, request) {
     const root = context.guard.check("read", request.root, context.cwd);

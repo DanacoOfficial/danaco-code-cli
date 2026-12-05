@@ -21,7 +21,7 @@ interface EventSource {
 }
 
 /**
- * Przedział osi czasu agregujący zdarzenia. Pola `fromTs` oraz `toTs` wyznaczają granice przedziału,
+ * To przedział osi czasu agregujący zdarzenia. Pola `fromTs` oraz `toTs` wyznaczają granice przedziału,
  * pole `count` zawiera liczbę zdarzeń w przedziale, a pole `byType` liczby zdarzeń w podziale na typ.
  */
 interface TimelineBucket {
@@ -32,7 +32,7 @@ interface TimelineBucket {
 }
 
 /**
- * Rejestrator zdarzeń sesji oparty na buforze pierścieniowym o stałej pojemności. Przyjmuje
+ * To rejestrator zdarzeń sesji oparty na buforze pierścieniowym o stałej pojemności. Przyjmuje
  * zdarzenia o rosnącym numerze sekwencji, a po przekroczeniu pojemności usuwa najstarsze zdarzenia
  * i zlicza liczbę odrzuceń.
  */
@@ -45,8 +45,7 @@ class FlightRecorder {
   /**
    * Tworzy rejestrator o pojemności wyprowadzonej z konfiguracji.
    *
-   * @param config Konfiguracja rdzenia; pole `recorderRetention` wyznacza pojemność bufora,
-   *   ograniczoną od dołu do jednego zdarzenia.
+   * @param config Konfiguracja rdzenia; pole `recorderRetention` wyznacza pojemność bufora, ograniczoną od dołu do jednego zdarzenia.
    */
   constructor(config: CoreConfig) {
     this.#capacity = Math.max(1, Math.floor(config.recorderRetention));

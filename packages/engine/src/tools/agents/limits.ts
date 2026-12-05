@@ -15,7 +15,7 @@ import type { Effort } from "../../agents/types.ts";
 import type { EffortSetting, LimitCheck, SpawnLimits, SpawnUsage } from "../../agents/shared-types.ts";
 
 /**
- * Definicja grupy zmiennych środowiskowych AGENT sterującej uruchamianiem subagentów. Limit o
+ * To definicja grupy zmiennych środowiskowych AGENT sterującej uruchamianiem subagentów. Limit o
  * wartości zero oznacza brak egzekwowania danego ograniczenia.
  */
 const AGENT_TOOL = defineGroup("AGENT", {
@@ -30,10 +30,10 @@ const AGENT_TOOL = defineGroup("AGENT", {
   HANDBACK_ENABLE: { kind: "boolean", fallback: true },
 });
 
-/** Znormalizowane wartości grupy zmiennych AGENT sterującej uruchamianiem subagentów. */
+/** To znormalizowane wartości grupy zmiennych AGENT sterującej uruchamianiem subagentów. */
 type AgentToolLimits = Values<typeof AGENT_TOOL.members>;
 
-/** Porządek poziomów wysiłku modelu od najniższego do najwyższego. */
+/** To porządek poziomów wysiłku modelu od najniższego do najwyższego. */
 const EFFORT_ORDER: readonly Effort[] = ["low", "medium", "high", "xhigh", "max"];
 
 /**

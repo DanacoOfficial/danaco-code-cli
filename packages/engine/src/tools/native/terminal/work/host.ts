@@ -20,15 +20,15 @@ import type { WorkSettings } from "./settings.ts";
 
 /** Nazwa usługi, pod którą integrator podłącza wynik `createWorkHost`. */
 const WORK_SERVICE = "work";
-/** Nazwa usługi programu terminala udostępniającej wykaz sesji terminala. */
+/** To nazwa usługi programu terminala udostępniającej wykaz sesji terminala. */
 const TERMINAL_SERVICE = "terminal";
 /** Nazwa obszaru magazynu sesji, w którym program zapisuje dane terminala i zadań w tle. */
 const PROGRAM_AREA = "terminal";
-/** Nazwa podkatalogu zapisanych wejść wywołań zadań w tle. */
+/** To nazwa podkatalogu zapisanych wejść wywołań zadań w tle. */
 const INPUTS = "inputs";
 const MONITOR = "monitor";
 
-/** Zapisane wywołanie zadania: nazwa narzędzia oraz dane wejściowe umożliwiające jego ponowienie. */
+/** To zapisane wywołanie zadania: nazwa narzędzia oraz dane wejściowe umożliwiające jego ponowienie. */
 interface RecordedCall {
   tool: string;
   input: Record<string, unknown>;
@@ -50,7 +50,7 @@ interface WorkHost {
   readonly monitors: MonitorHub;
 }
 
-/** Opis sesji terminala: nazwa, numer procesu, katalog roboczy i pozostałe dane sesji. */
+/** To opis sesji terminala: nazwa, numer procesu, katalog roboczy i pozostałe dane sesji. */
 interface TerminalSession {
   name: string;
   pid: number | null;
@@ -59,7 +59,7 @@ interface TerminalSession {
   work_id: string | null;
 }
 
-/** Wykaz sesji terminala udostępniany przez program terminala. */
+/** To wykaz sesji terminala udostępniany przez program terminala. */
 interface TerminalSessions {
   sessions(): TerminalSession[];
 }
@@ -67,7 +67,7 @@ interface TerminalSessions {
 /** Zawężony interfejs wykonawcy zadań wymagany przez host zadań; metoda zapominania zadania jest opcjonalna. */
 type ExecutorPort = Pick<Executor, "submit" | "configure" | "prioritize" | "works" | "work" | "settings" | "session"> & Partial<Pick<Executor, "forget">>;
 
-/** Opcje utworzenia hosta zadań: wykonawca, kanał doręczeń, środowisko i pozostałe zależności. */
+/** To opcje utworzenia hosta zadań: wykonawca, kanał doręczeń, środowisko i pozostałe zależności. */
 interface WorkHostOptions {
   executor: ExecutorPort;
   channel: DeliveryChannel;
@@ -116,7 +116,7 @@ function createWorkHost(options: WorkHostOptions): WorkHost {
   };
 }
 
-/** Wejścia wywołań do ponowienia: w pamięci oraz (bez sekretów i wywołań sterujących) w katalogu sesji. */
+/** To wejścia wywołań do ponowienia: w pamięci oraz (bez sekretów i wywołań sterujących) w katalogu sesji. */
 function inputStore(executor: ExecutorPort, settings: WorkSettings): Pick<WorkHost, "recorded" | "forget"> & { remember(id: string, call: RecordedCall): void } {
   const calls = new Map<string, RecordedCall>();
   return {
@@ -146,7 +146,7 @@ function inputStore(executor: ExecutorPort, settings: WorkSettings): Pick<WorkHo
   };
 }
 
-/** Wstrzymanie startu zadań z kolejki: limit równoległości zero z zapamiętaną wartością poprzednią. */
+/** To wstrzymanie startu zadań z kolejki: limit równoległości zero z zapamiętaną wartością poprzednią. */
 function queueSwitch(executor: ExecutorPort): { paused(): boolean; pause(): boolean; resume(): boolean } {
   let parallelBefore: number | null = null;
   return {

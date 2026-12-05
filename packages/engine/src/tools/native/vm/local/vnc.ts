@@ -34,7 +34,7 @@ import { captureFrame, confirmEvents, handshake, keyEvent, Limit, pointerEvent, 
 import type { RfbSession } from "./rfb.ts";
 
 /**
- * Ustawienia klienta ekranu zdalnego puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_VNC_<NAZWA>`. Każde pole
+ * To ustawienia klienta ekranu zdalnego puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_VNC_<NAZWA>`. Każde pole
  * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
  */
 const VNC = {
@@ -55,7 +55,7 @@ const SCREEN_FAILED = "zrzut ekranu nie powiódł się: ";
 const CONTROL_FAILED = "sterowanie nie powiodło się: ";
 const POINT_INVALID = "współrzędne podaje się jako [x, y] w pikselach ekranu";
 
-/** Komplet ustawień klienta ekranu zdalnego po odczytaniu wartości z gałęzi konfiguracji. */
+/** To komplet ustawień klienta ekranu zdalnego po odczytaniu wartości z gałęzi konfiguracji. */
 type VncSettings = Branch<typeof VNC>;
 
 /**
@@ -69,7 +69,7 @@ function readVncSettings(env: EnvSource): VncSettings {
 }
 
 /**
- * Cel połączenia klienta ekranu zdalnego. Pola wskazują host i port, hasło dostępu, limit czasu, zegar odmierzający
+ * To cel połączenia klienta ekranu zdalnego. Pola wskazują host i port, hasło dostępu, limit czasu, zegar odmierzający
  * limit czasu oraz akcje oczekiwania, sygnał przerwania oraz opcjonalne ustawienia klienta.
  */
 interface VncTarget {
@@ -82,11 +82,11 @@ interface VncTarget {
   settings?: VncSettings;
 }
 
-/** Wynik zrzutu ekranu: wariant z obrazem oraz wymiarami przy powodzeniu albo wariant z przyczyną przy niepowodzeniu. */
+/** To wynik zrzutu ekranu: wariant z obrazem oraz wymiarami przy powodzeniu albo wariant z przyczyną przy niepowodzeniu. */
 type VncCapture = { ok: true; png: Uint8Array; width: number; height: number } | { ok: false; reason: string };
-/** Wynik odtworzenia serii akcji: liczba wykonanych akcji oraz, przy niepowodzeniu, przyczyna przerwania. */
+/** To wynik odtworzenia serii akcji: liczba wykonanych akcji oraz, przy niepowodzeniu, przyczyna przerwania. */
 type VncReplay = { ok: true; done: number } | { ok: false; done: number; reason: string };
-/** Pojedynczy krok serii: zdarzenia do wysłania albo czas oczekiwania w milisekundach. */
+/** To pojedynczy krok serii: zdarzenia do wysłania albo czas oczekiwania w milisekundach. */
 type Step = { bytes: Uint8Array } | { pauseMs: number };
 
 /** Wyprowadza komunikat przyczyny z dowolnej wartości wyjątku. */

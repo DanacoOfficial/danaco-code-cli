@@ -13,7 +13,7 @@ import { PROTOCOL_VERSION, parseDaemonOp, parseLeaseClient } from "./daemon-prot
 import type { DaemonOp, Dispatch, KillSignal, LeaseClient } from "./daemon-protocol.ts";
 import type { Clock } from "@danaco-code-cli/shared/index.ts";
 
-/** Odpowiedź serwera sterującego z obowiązkowym znacznikiem powodzenia oraz dodatkowymi polami. */
+/** To odpowiedź serwera sterującego z obowiązkowym znacznikiem powodzenia oraz dodatkowymi polami. */
 interface ControlResponse {
   ok: boolean;
   [field: string]: unknown;
@@ -49,7 +49,7 @@ function accept(op: string, extra: Record<string, unknown> = {}): ControlRespons
   return { ok: true, op, ...extra };
 }
 
-/** Rekord uchwytu procesu roboczego: identyfikatory, wersja, tempo, stan oraz opcjonalny wynik i znacznik starego typu. */
+/** To rekord uchwytu procesu roboczego: identyfikatory, wersja, tempo, stan oraz opcjonalny wynik i znacznik starego typu. */
 interface HandleRecord {
   short: string;
   pid: number;
@@ -62,7 +62,7 @@ interface HandleRecord {
   legacy?: boolean;
 }
 
-/** Odbiorca dołączony do procesu roboczego: wymiary, opcjonalne odrysowanie oraz możliwości klienta. */
+/** To odbiorca dołączony do procesu roboczego: wymiary, opcjonalne odrysowanie oraz możliwości klienta. */
 interface Attacher {
   cols: number;
   rows: number;
@@ -92,13 +92,13 @@ interface WorkerHandle {
   tail(lines: number): string[];
 }
 
-/** Zapamiętane rozstrzygnięcie zlecenia: opcjonalny identyfikator jednorazowy oraz opcjonalny powód odmowy. */
+/** To zapamiętane rozstrzygnięcie zlecenia: opcjonalny identyfikator jednorazowy oraz opcjonalny powód odmowy. */
 interface SettledDispatch {
   nonce?: string;
   refusal?: string;
 }
 
-/** Kontekst serwera sterującego: uchwyty procesów, oczekujące ponowienia, zapamiętane rozstrzygnięcia oraz operacje nadzorcy. */
+/** To kontekst serwera sterującego: uchwyty procesów, oczekujące ponowienia, zapamiętane rozstrzygnięcia oraz operacje nadzorcy. */
 interface ServerContext {
   handles: Map<string, WorkerHandle>;
   stallRespawnPending: Set<string>;
@@ -143,7 +143,7 @@ function controlKeyMatches(presented: unknown, key: string | undefined): boolean
   return difference === 0;
 }
 
-/** Wynik rozkładania wiersza żądania: powodzenie z rekordem albo niepowodzenie z odpowiedzią błędu. */
+/** To wynik rozkładania wiersza żądania: powodzenie z rekordem albo niepowodzenie z odpowiedzią błędu. */
 type ParsedLine =
   | { ok: true; request: Record<string, unknown> }
   | { ok: false; response: ControlResponse };
@@ -182,7 +182,7 @@ function oversizeRequest(bufferedBytes: number, maxBytes: number): ControlRespon
   return refuse("ETOOLARGE", error);
 }
 
-/** Hooki operacji wczesnych udostępniające reakcje na żądania niezależne od gotowości oraz metadane serwera. */
+/** To hooki operacji wczesnych udostępniające reakcje na żądania niezależne od gotowości oraz metadane serwera. */
 interface EarlyHooks {
   onNudge(): Promise<{ restarting: boolean; upgradePending: boolean }>;
   onYield(): boolean;
@@ -193,7 +193,7 @@ interface EarlyHooks {
   signInPinFormat: number;
 }
 
-/** Wynik operacji wczesnej: odpowiedź, rejestracja dzierżawy albo brak obsługi wczesnej. */
+/** To wynik operacji wczesnej: odpowiedź, rejestracja dzierżawy albo brak obsługi wczesnej. */
 type EarlyResult =
   | { kind: "response"; response: ControlResponse }
   | { kind: "lease"; client: LeaseClient | null; response: ControlResponse }
@@ -245,7 +245,7 @@ async function earlyOp(
   return { kind: "none" };
 }
 
-/** Wynik bramy żądania: powodzenie z operacją albo niepowodzenie z odpowiedzią błędu. */
+/** To wynik bramy żądania: powodzenie z operacją albo niepowodzenie z odpowiedzią błędu. */
 type GateResult = { ok: true; op: DaemonOp } | { ok: false; response: ControlResponse };
 
 /**
@@ -385,13 +385,13 @@ function resizeOp(
   return accept("resize");
 }
 
-/** Stan oczekiwania na treść: tempo oraz liczba otwartych pytań. */
+/** To stan oczekiwania na treść: tempo oraz liczba otwartych pytań. */
 interface PromptState {
   tempo: string;
   questions: number;
 }
 
-/** Porty obsługi odpowiedzi: rozpoznanie rodzaju wejścia oraz odczyt stanu oczekiwania na treść. */
+/** To porty obsługi odpowiedzi: rozpoznanie rodzaju wejścia oraz odczyt stanu oczekiwania na treść. */
 interface ReplyPorts {
   inputKind(text: string): string;
   readState(short: string): Promise<PromptState | "absent" | null>;
@@ -479,7 +479,7 @@ async function replyOp(
   return refuse("ENOREPLY", error);
 }
 
-/** Wynik bramy dołączenia: odmowa, obsługa klienta starego typu albo zgoda na dołączenie. */
+/** To wynik bramy dołączenia: odmowa, obsługa klienta starego typu albo zgoda na dołączenie. */
 type AttachGate =
   | { kind: "refuse"; response: ControlResponse }
   | { kind: "legacy"; handle: WorkerHandle; response: ControlResponse }
@@ -563,7 +563,7 @@ async function attachGate(
   return { kind: "proceed", handle, opening };
 }
 
-/** Wynik otwarcia subskrypcji: niepowodzenie z odpowiedzią błędu albo powodzenie z uchwytem, ramkami oraz znacznikiem zamknięcia. */
+/** To wynik otwarcia subskrypcji: niepowodzenie z odpowiedzią błędu albo powodzenie z uchwytem, ramkami oraz znacznikiem zamknięcia. */
 type SubscribeOpening =
   | { ok: false; response: ControlResponse }
   | { ok: true; handle: WorkerHandle; frames: Record<string, unknown>[]; end: boolean };
@@ -648,14 +648,14 @@ function dispatchAuthRefusal(): ControlResponse {
   return refuse("EAUTH", error);
 }
 
-/** Zależności oczekiwania na potwierdzenie: odczyt czasu, uśpienie oraz sprawdzenie zniszczenia gniazda. */
+/** To zależności oczekiwania na potwierdzenie: odczyt czasu, uśpienie oraz sprawdzenie zniszczenia gniazda. */
 interface AckDeps {
   now(): number;
   sleep(ms: number): Promise<void>;
   destroyed(): boolean;
 }
 
-/** Limity oczekiwania na potwierdzenie: maksymalny czas oczekiwania oraz odstęp odpytywania. */
+/** To limity oczekiwania na potwierdzenie: maksymalny czas oczekiwania oraz odstęp odpytywania. */
 interface AckLimits {
   maxWaitMs: number;
   pollMs: number;
@@ -776,7 +776,7 @@ function noteSettledDispatch(
   clock.setTimeout(forget, ttlMs, { unref: true });
 }
 
-/** Fakty ponownego uruchomienia: sesja, katalog, obecność wiadomości, transkrypt, flagi oraz znaczniki aktywności i zawieszenia. */
+/** To fakty ponownego uruchomienia: sesja, katalog, obecność wiadomości, transkrypt, flagi oraz znaczniki aktywności i zawieszenia. */
 interface RespawnFacts {
   sessionId: string;
   cwd: string;

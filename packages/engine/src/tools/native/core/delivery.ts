@@ -12,7 +12,7 @@
 import { formatDuration } from "./clock.ts";
 import type { WorkState } from "./contract.ts";
 
-/** Wspólna podstawa zdarzeń doręczeń: identyfikator zadania, narzędzie, polecenie, znacznik czasu i tekst. */
+/** To wspólna podstawa zdarzeń doręczeń: identyfikator zadania, narzędzie, polecenie, znacznik czasu i tekst. */
 interface EventBase {
   id: string;
   tool: string;
@@ -21,7 +21,7 @@ interface EventBase {
   text: string;
 }
 
-/** Zdarzenie wyniku wywołania: stan końcowy, oznaczenie błędu, rozmiary, ścieżka pełnego wyniku i czas trwania. */
+/** To zdarzenie wyniku wywołania: stan końcowy, oznaczenie błędu, rozmiary, ścieżka pełnego wyniku i czas trwania. */
 interface ResultEvent extends EventBase {
   type: "result";
   state: Exclude<WorkState, "queued" | "running">;
@@ -39,14 +39,14 @@ interface ResultEvent extends EventBase {
   foreign?: boolean;
 }
 
-/** Zdarzenie odliczania zadania w tle: czas działania oraz odstęp między kolejnymi doręczeniami stanu. */
+/** To zdarzenie odliczania zadania w tle: czas działania oraz odstęp między kolejnymi doręczeniami stanu. */
 interface TimerEvent extends EventBase {
   type: "timer";
   elapsedMs: number;
   intervalMs: number;
 }
 
-/** Zdarzenie aktualizacji stanu zadania w tle: bieżący stan, czas działania oraz nota opisowa. */
+/** To zdarzenie aktualizacji stanu zadania w tle: bieżący stan, czas działania oraz nota opisowa. */
 interface StatusEvent extends EventBase {
   type: "status";
   state: WorkState;
@@ -54,7 +54,7 @@ interface StatusEvent extends EventBase {
   note: string;
 }
 
-/** Zdarzenie powiadomienia poza wynikiem głównym: temat, rozmiary oraz ścieżka pełnej treści powiadomienia. */
+/** To zdarzenie powiadomienia poza wynikiem głównym: temat, rozmiary oraz ścieżka pełnej treści powiadomienia. */
 interface NoticeEvent extends EventBase {
   type: "notice";
   topic: string;
@@ -90,7 +90,7 @@ interface EscalationEvent extends EventBase {
   data?: unknown;
 }
 
-/** Powód doręczenia definicji narzędzia: pierwsze wywołanie, niepoprawne argumenty, żądanie jawne albo zagęszczenie kontekstu. */
+/** To powód doręczenia definicji narzędzia: pierwsze wywołanie, niepoprawne argumenty, żądanie jawne albo zagęszczenie kontekstu. */
 type DefinitionReason = "first_call" | "invalid_arguments" | "explicit" | "compaction";
 
 /** Schemat i skill narzędzia doręczane na żądanie; `id` to identyfikator zadania albo `definition-N`. */
@@ -104,10 +104,10 @@ interface DefinitionEvent extends EventBase {
   skill: boolean;
 }
 
-/** Suma typów wszystkich zdarzeń doręczanych przez kanał doręczeń narzędzi natywnych. */
+/** To suma typów wszystkich zdarzeń doręczanych przez kanał doręczeń narzędzi natywnych. */
 type DeliveryEvent = ResultEvent | TimerEvent | StatusEvent | NoticeEvent | OperatorEvent | DefinitionEvent | EscalationEvent | AssistantEvent;
 
-/** Kontrakt kanału doręczeń: odbiorca zdarzeń doręczanych z narzędzi natywnych do sesji. */
+/** To kontrakt kanału doręczeń: odbiorca zdarzeń doręczanych z narzędzi natywnych do sesji. */
 interface DeliveryChannel {
   /** Przyjmuje i doręcza pojedyncze zdarzenie do odbiorcy. */
   deliver(event: DeliveryEvent): void;
@@ -122,11 +122,11 @@ interface Receipt {
   state: "queued" | "running" | "rejected";
   text: string;
   error?: { code: string; message: string; hint: string };
-  /** Plik definicji doręczonej zdarzeniem `definition`. */
+  /** To plik definicji doręczonej zdarzeniem `definition`. */
   definitionPath?: string;
 }
 
-/** Wiadomość Operatora przygotowana do doręczenia: identyfikator, treść, opcjonalny nadawca, narzędzie i dane pomocnicze. */
+/** To wiadomość Operatora przygotowana do doręczenia: identyfikator, treść, opcjonalny nadawca, narzędzie i dane pomocnicze. */
 interface OperatorMessage {
   id: string;
   text: string;

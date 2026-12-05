@@ -32,23 +32,23 @@ import type { EnvSource } from "../core/index.ts";
 import { LOCAL_PREFIX, readBranch } from "./branches.ts";
 import type { CatalogSettings } from "./local/settings.ts";
 
-/** Nazwa pliku wykazu maszyn w katalogu wzorców. */
+/** To nazwa pliku wykazu maszyn w katalogu wzorców. */
 const VMS_FILE = "vms.json";
-/** Nazwa podkatalogu katalogu wzorców obok programu oraz w katalogu danych użytkownika. */
+/** To nazwa podkatalogu katalogu wzorców obok programu oraz w katalogu danych użytkownika. */
 const CATALOG_FOLDER = "catalog";
 
 /**
- * Ustawienia drugiego transportu katalogu wzorców odczytywane z gałęzi `DANACO_VM_LOCAL_<NAZWA>`. Pole `CATALOG_URL`
+ * To ustawienia drugiego transportu katalogu wzorców odczytywane z gałęzi `DANACO_VM_LOCAL_<NAZWA>`. Pole `CATALOG_URL`
  * zawiera adres https katalogu wzorców; pusta wartość wyłącza transport https.
  */
 const CATALOG_TRANSPORT = {
   CATALOG_URL: "",
 } as const;
 
-/** Transport synchronizacji katalogu wzorców: pobieranie przez https albo kopiowanie programem rsync przez SSH. */
+/** To transport synchronizacji katalogu wzorców: pobieranie przez https albo kopiowanie programem rsync przez SSH. */
 type CatalogTransport = "https" | "rsync";
 
-/** Część ustawień pakietu potrzebna do wyznaczenia położenia i transportu katalogu wzorców. */
+/** To część ustawień pakietu potrzebna do wyznaczenia położenia i transportu katalogu wzorców. */
 interface CatalogLocationSettings {
   catalog: Pick<CatalogSettings, "CATALOG_DIR" | "CATALOG_HOST" | "CATALOG_SYNC_PROGRAM">;
 }

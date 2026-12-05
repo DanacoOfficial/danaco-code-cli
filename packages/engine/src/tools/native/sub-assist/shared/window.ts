@@ -23,7 +23,7 @@ interface WindowState {
   closed_at: number | null;
 }
 
-/** Część stanu wspólna dla trzech okien. */
+/** To część stanu wspólna dla trzech okien. */
 interface BaseState {
   version: 1;
   window: WindowState;
@@ -41,7 +41,7 @@ interface WindowEvent {
   /** Identyfikator okna, do którego należy zdarzenie. */
   window: AssistantId;
   type: EventType;
-  /** Przedmiot zdarzenia: propozycja, ocena albo interwencja. */
+  /** To przedmiot zdarzenia: propozycja, ocena albo interwencja. */
   subject_id: string | null;
   work_id: string;
   data: Record<string, unknown>;
@@ -51,7 +51,7 @@ interface WindowSink {
   push(event: WindowEvent): void;
 }
 
-/** Akcja okna bocznego: przycisk albo przełącznik i odpowiadające mu wejście narzędzia. */
+/** To akcja okna bocznego: przycisk albo przełącznik i odpowiadające mu wejście narzędzia. */
 interface WindowAction {
   id: string;
   label: string;
@@ -74,10 +74,10 @@ interface StoreOptions<State extends BaseState> {
 const STATE_FILE = "state.json";
 const EVENTS_FILE = "events.jsonl";
 const LOCK_FILE = "state.lock";
-/** Identyfikator zadania w zdarzeniach zgłaszanych przez pieczęć rdzenia. */
+/** To identyfikator zadania w zdarzeniach zgłaszanych przez pieczęć rdzenia. */
 const INTEGRITY_WORK = "seal";
 
-/** Ostatni numer zdarzenia i rozmiar pliku zdarzeń znany temu procesowi. */
+/** To ostatni numer zdarzenia i rozmiar pliku zdarzeń znany temu procesowi. */
 const sequences = new Map<string, { seq: number; size: number }>();
 
 function emptyWindow(): WindowState {
@@ -253,7 +253,7 @@ function optionalService<T>(context: ToolContext, name: string): T | null {
   }
 }
 
-/** Opcje magazynu okna z kontekstu wywołania narzędzia. */
+/** To opcje magazynu okna z kontekstu wywołania narzędzia. */
 function storeBase(context: ToolContext): Pick<StoreOptions<BaseState>, "session" | "clock" | "lock"> {
   const settings = readAssistSettings(context.env);
   return { session: context.session, clock: context.clock, lock: { timeoutMs: settings.lockTimeoutMs, staleMs: settings.lockStaleMs } };

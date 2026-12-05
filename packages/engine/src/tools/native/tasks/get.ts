@@ -21,7 +21,7 @@ import { finish, openStore, optionalService } from "./runtime.ts";
 import type { AgentsService, VerifyService } from "./runtime.ts";
 import { requireTasks } from "./store.ts";
 
-/** Widok publiczny zadania: nazwy pól jak w parametrach, z zadaniami czekającymi i gotowością. */
+/** To widok publiczny zadania: nazwy pól jak w parametrach, z zadaniami czekającymi i gotowością. */
 function publicView(task: TaskRecord, tasks: TaskMap, history: HistoryEntry[] | null = null): Record<string, unknown> {
   const { assignee, history: full, grev, ...rest } = task;
   const view: Record<string, unknown> = { ...rest, blocks: sortIds(blocksMap(tasks)[task.id] ?? []), ready: isReady(task, tasks) };
@@ -37,13 +37,13 @@ function selectFields(view: Record<string, unknown>, fields: readonly string[]):
   return selected;
 }
 
-/** Jednowierszowy zapis widoku zadania: numer zadania i pary pole=wartość. */
+/** To jednowierszowy zapis widoku zadania: numer zadania i pary pole=wartość. */
 function fieldsLine(view: Record<string, unknown>): string {
   const pairs = Object.entries(view).filter(([key]) => key !== "id").map(([key, value]) => key + "=" + (typeof value === "string" ? value : JSON.stringify(value)));
   return ["#" + String(view["id"]), ...pairs].join(" ");
 }
 
-/** Rewizja magazynu z parametru `unchanged_since` (`r12` albo `12`); `null` przy braku albo błędnym zapisie. */
+/** To rewizja magazynu z parametru `unchanged_since` (`r12` albo `12`); `null` przy braku albo błędnym zapisie. */
 function revisionOf(value: unknown): number | null {
   const match = /^r?(\d+)$/.exec(String(value ?? ""));
   return match === null ? null : Number(match[1]);
@@ -93,7 +93,7 @@ function historyFor(input: Raw, task: TaskRecord): HistoryEntry[] {
   return historySlice(task, mode, typeof input["since_rev"] === "number" ? input["since_rev"] : 0);
 }
 
-/** Tekst jednego zadania: sam wiersz przy `quiet`, inaczej karta z danymi usług. */
+/** To tekst jednego zadania: sam wiersz przy `quiet`, inaczej karta z danymi usług. */
 async function taskText(context: ToolContext, input: Raw, task: TaskRecord, state: StoreState, history: HistoryEntry[], bar: boolean): Promise<string> {
   if (input["verbosity"] === "quiet") return row(task, state.tasks);
   const withBlockers = input["verbosity"] === "verbose" || input["with_blockers"] === true;

@@ -23,7 +23,7 @@ import type {
   TransportKind,
 } from "./transport-types.ts";
 
-/** Dozwolone schematy adresu dla transportów opartych na HTTP. */
+/** To dozwolone schematy adresu dla transportów opartych na HTTP. */
 const HTTP_SCHEMES: readonly string[] = ["http:", "https:"];
 const SSE_MAX_RECONNECTS = 5;
 const SSE_RECONNECT_BASE_MS = 500;
@@ -31,7 +31,7 @@ const SSE_RECONNECT_CAP_MS = 10_000;
 const DIAG_NOTES = 8;
 const LOOPBACK_HOSTS: readonly string[] = ["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"];
 
-/** Pojedyncze zdarzenie SSE złożone przez parser z wierszy strumienia. */
+/** To pojedyncze zdarzenie SSE złożone przez parser z wierszy strumienia. */
 interface SseEvent {
   event: string;
   data: string;
@@ -43,7 +43,7 @@ interface SseParser {
   push(chunk: string): SseEvent[];
 }
 
-/** Uzbrojony limit czasu dla jednego żądania sieciowego. */
+/** To uzbrojony limit czasu dla jednego żądania sieciowego. */
 interface TimeoutArm {
   signal: AbortSignal;
   disarm(): void;
@@ -119,7 +119,7 @@ function httpError(status: number): TransportError {
   return { code: httpErrorCode(status), message: `serwer odpowiedział kodem HTTP ${status}`, httpStatus: status };
 }
 
-/** Liczba bajtów tekstu w UTF-8 bez zbędnej alokacji kopii. */
+/** To liczba bajtów tekstu w UTF-8 bez zbędnej alokacji kopii. */
 function utf8Bytes(text: string): number {
   return Buffer.byteLength(text, "utf8");
 }
@@ -227,7 +227,7 @@ function createSseParser(): SseParser {
 }
 
 /**
- * Transport SSE: strumień zdarzeń serwera przez GET i wysyłka żądań przez POST pod adres podany
+ * To transport SSE: strumień zdarzeń serwera przez GET i wysyłka żądań przez POST pod adres podany
  * w zdarzeniu `endpoint`. Obsługuje warianty `sse` i `sse-ide` (różnica: wymóg hosta pętli zwrotnej
  * egzekwowany przez fabrykę transportu IDE).
  */

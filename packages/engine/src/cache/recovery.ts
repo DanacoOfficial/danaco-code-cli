@@ -17,11 +17,11 @@ import { SCOPE_BETA } from "./request-hook.ts";
 import { MarkerDegradation, classifyWireError, isBetaRefusal } from "./wire-errors.ts";
 import type { DegradationState, WireErrorKind } from "./wire-errors.ts";
 
-/** Działanie degradacji: ponowienie z degradacją ogona konfiguracji systemowej, ponowienie po odmowie bety zasięgu albo oznaczenie ogona jako niewspieranego. */
+/** To działanie degradacji: ponowienie z degradacją ogona konfiguracji systemowej, ponowienie po odmowie bety zasięgu albo oznaczenie ogona jako niewspieranego. */
 type DegradedAction = "retry:api-system-cache-demote" | "retry:beta-rejected:prompt_caching_scope" | "api-system-unsupported";
 
 /**
- * Zdarzenie degradacji. Pole `requestId` zawiera identyfikator żądania, `action` podjęte działanie,
+ * To zdarzenie degradacji. Pole `requestId` zawiera identyfikator żądania, `action` podjęte działanie,
  * opcjonalne `kind` rozpoznany rodzaj błędu, a `state` migawkę stanu degradacji.
  */
 interface DegradedEvent {
@@ -32,7 +32,7 @@ interface DegradedEvent {
 }
 
 /**
- * Informacja o rozmieszczeniu znaczników na żądaniu. Pole `apiSystemMarked` wskazuje obecność
+ * To informacja o rozmieszczeniu znaczników na żądaniu. Pole `apiSystemMarked` wskazuje obecność
  * oznaczonej wiadomości roli systemowej.
  */
 interface WirePlacement {
@@ -74,7 +74,7 @@ function wirePlacement(params: MessageCreateParams): WirePlacement {
 }
 
 /**
- * Koordynator odzyskiwania po degradacji znaczników bufora. Wątek główny nie traci znacznika końca
+ * To koordynator odzyskiwania po degradacji znaczników bufora. Wątek główny nie traci znacznika końca
  * promptu, dlatego odrzucenie o statusie 400 bez znacznika ogona konfiguracji systemowej jest
  * przekazywane dalej jako błąd, a nie obsługiwane degradacją.
  */
@@ -127,8 +127,7 @@ class CacheRecovery {
    * @param error Błąd zgłoszony przez wywołanie interfejsu modelu.
    * @param params Parametry pierwotnego żądania.
    * @param reprepare Funkcja przygotowująca parametry ponowionego żądania.
-   * @returns Parametry żądania do ponowienia albo wartość niezdefiniowana, gdy odzyskanie nie ma
-   *   zastosowania.
+   * @returns Parametry żądania do ponowienia albo wartość niezdefiniowana, gdy odzyskanie nie ma zastosowania.
    */
   recover(error: unknown, params: MessageCreateParams, reprepare: () => MessageCreateParams): MessageCreateParams | undefined {
     if (!(error instanceof ApiError) || error.status === null) return undefined;

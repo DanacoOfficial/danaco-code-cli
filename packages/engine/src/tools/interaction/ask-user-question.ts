@@ -30,18 +30,18 @@ import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 
 /**
- * Nazwa narzędzia zadającego użytkownikowi pytania z wariantami odpowiedzi.
+ * To nazwa narzędzia zadającego użytkownikowi pytania z wariantami odpowiedzi.
  */
 const ASK_USER_QUESTION = "AskUserQuestion";
 
-/** Wariant odpowiedzi: etykieta, opcjonalny opis i podgląd skutku wyboru. */
+/** To wariant odpowiedzi: etykieta, opcjonalny opis i podgląd skutku wyboru. */
 interface AskOption {
   readonly label: string;
   readonly description?: string;
   readonly preview?: string;
 }
 
-/** Pojedyncze pytanie: treść, nagłówek kolumny, warianty i tryb wielokrotnego wyboru. */
+/** To pojedyncze pytanie: treść, nagłówek kolumny, warianty i tryb wielokrotnego wyboru. */
 interface AskQuestion {
   readonly question: string;
   readonly header: string;
@@ -49,13 +49,13 @@ interface AskQuestion {
   readonly multiSelect: boolean;
 }
 
-/** Odpowiedź na jedno pytanie: nagłówek i wybrane etykiety. */
+/** To odpowiedź na jedno pytanie: nagłówek i wybrane etykiety. */
 interface AskAnswer {
   readonly header: string;
   readonly selected: readonly string[];
 }
 
-/** Wynik zebrania odpowiedzi od użytkownika. */
+/** To wynik zebrania odpowiedzi od użytkownika. */
 interface AskReply {
   readonly answers: readonly AskAnswer[];
   readonly response?: string;
@@ -69,13 +69,13 @@ interface AskUserQuestionDeps {
   ask?: AskHandler;
 }
 
-/** Ograniczenia zgodne z referencją: liczba pytań i wariantów oraz długości pól. */
+/** To ograniczenia zgodne z referencją: liczba pytań i wariantów oraz długości pól. */
 const MAX_QUESTIONS = 4;
 const MAX_OPTIONS = 12;
 const HEADER_MAX = 60;
 
 /**
- * Opis narzędzia AskUserQuestion przekazywany modelowi.
+ * To opis narzędzia AskUserQuestion przekazywany modelowi.
  */
 const ASK_USER_QUESTION_DESCRIPTION = `Zadaje użytkownikowi pytania z gotowymi wariantami odpowiedzi i zwraca jego wybór.
 
@@ -89,7 +89,7 @@ NIE należy używać do pytań bez wariantów ani do potwierdzeń, które wynika
 
 Przykład: questions [{ question „Który wariant wdrożyć?”, header „Wariant”, options [{ label „A” }, { label „B” }], multiSelect false }].`;
 
-/** Schemat wariantu odpowiedzi. */
+/** To schemat wariantu odpowiedzi. */
 const OPTION_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
@@ -101,7 +101,7 @@ const OPTION_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Schemat pojedynczego pytania. */
+/** To schemat pojedynczego pytania. */
 const QUESTION_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
@@ -114,7 +114,7 @@ const QUESTION_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Schemat wejścia narzędzia. */
+/** To schemat wejścia narzędzia. */
 const ASK_USER_QUESTION_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
@@ -125,7 +125,7 @@ const ASK_USER_QUESTION_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-/** Przycięty napis albo pusty napis dla braku wartości. */
+/** To przycięty napis albo pusty napis dla braku wartości. */
 function textOf(value: unknown): string {
   return value === undefined || value === null ? "" : String(value).trim();
 }
@@ -174,7 +174,7 @@ function answersView(reply: AskReply): ViewNode {
   return node;
 }
 
-/** Tekst zapasowy dla modelu: nagłówek i wybrane etykiety. */
+/** To tekst zapasowy dla modelu: nagłówek i wybrane etykiety. */
 function answersText(reply: AskReply): string {
   const lines = reply.answers.map((answer) => answer.header + ": " + answer.selected.join(", "));
   return (reply.response !== undefined && reply.response !== "" ? reply.response + "\n" : "") + lines.join("\n");
@@ -204,7 +204,7 @@ function createAskUserQuestionTool(deps: AskUserQuestionDeps = {}): ToolDefiniti
 }
 
 /**
- * Domyślny zestaw narzędzi interakcji z użytkownikiem.
+ * To domyślny zestaw narzędzi interakcji z użytkownikiem.
  */
 const INTERACTION_TOOLS: readonly ToolDefinition[] = [createAskUserQuestionTool()];
 

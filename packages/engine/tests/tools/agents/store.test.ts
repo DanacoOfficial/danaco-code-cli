@@ -20,7 +20,7 @@ import { readAgentsSettings } from "@danaco-code-cli/engine/tools/agents/config.
 import { makeTestEnv } from "./helpers.ts";
 import type { AgentsTestEnv } from "./helpers.ts";
 
-/** Środowisko bieżącego testu. */
+/** To środowisko bieżącego testu. */
 let env: AgentsTestEnv;
 beforeEach(() => { env = makeTestEnv(); });
 afterEach(() => env.cleanup());

@@ -42,7 +42,7 @@ interface TurnRequest {
   tools: ToolDefinition[];
 }
 
-/** Droga żądań tury: plan cache, ponowienie po odmowie znacznika i zapis każdej odpowiedzi. */
+/** To droga żądań tury: plan cache, ponowienie po odmowie znacznika i zapis każdej odpowiedzi. */
 interface ExtractionPort {
   request(): TurnRequest;
   send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
@@ -54,7 +54,7 @@ interface ExtractionPort {
 const EXTRACT_SOURCE = "extract_memories";
 
 /**
- * Wpis pamięci zapisany przez wyciąg: identyfikator, zakres, rodzaj i treść.
+ * To wpis pamięci zapisany przez wyciąg: identyfikator, zakres, rodzaj i treść.
  */
 interface SavedEntry {
   readonly id: string;
@@ -64,12 +64,12 @@ interface SavedEntry {
 }
 
 /**
- * Wynik zapisu pliku pamięci przez wyciąg: powodzenie wraz z zapisanym wpisem albo
+ * To wynik zapisu pliku pamięci przez wyciąg: powodzenie wraz z zapisanym wpisem albo
  * niepowodzenie wraz z komunikatem o przyczynie.
  */
 type WriteOutcome = { ok: true; entry: SavedEntry | undefined } | { ok: false; message: string };
 
-/** Strona pamięci automatycznej widziana przez wyciąg. */
+/** To strona pamięci automatycznej widziana przez wyciąg. */
 interface ExtractionHost {
   active(): boolean;
   directories(): readonly string[];
@@ -81,7 +81,7 @@ interface ExtractionHost {
 }
 
 /**
- * Ustawienia wyciągu wpisów pamięci: przełącznik włączenia, częstotliwość uruchamiania
+ * To ustawienia wyciągu wpisów pamięci: przełącznik włączenia, częstotliwość uruchamiania
  * wyrażona liczbą tur, największa liczba analizowanych tur oraz czas oczekiwania na przebiegi
  * w toku.
  */
@@ -89,7 +89,7 @@ interface ExtractionSettings {
   enabled: boolean;
   everyTurns: number;
   maxTurns: number;
-  /** Czas oczekiwania na przebiegi w toku przy zamknięciu sesji, wyrażony w milisekundach. */
+  /** To czas oczekiwania na przebiegi w toku przy zamknięciu sesji, wyrażony w milisekundach. */
   drainMs: number;
 }
 
@@ -203,7 +203,7 @@ class MemoryExtractor {
     this.#start([...history], false);
   }
 
-  /** Oczekiwanie na koniec przebiegów, także końcowego. */
+  /** To oczekiwanie na koniec przebiegów, także końcowego. */
   async idle(): Promise<void> {
     while (this.#running !== undefined) await this.#running;
   }

@@ -16,7 +16,7 @@ import { runTool } from "./run.ts";
 import { searchTool } from "./search.ts";
 
 /**
- * Zbiór definicji narzędzi grupy programów katalogu udostępnianych integratorowi. Obejmuje cztery
+ * To zbiór definicji narzędzi grupy programów katalogu udostępnianych integratorowi. Obejmuje cztery
  * narzędzia wspólne (wyszukiwanie, przegląd katalogu, opis karty oraz uruchomienie) oraz po jednym
  * narzędziu na kategorię katalogu zbudowanym z tabeli nazw kategorii.
  */

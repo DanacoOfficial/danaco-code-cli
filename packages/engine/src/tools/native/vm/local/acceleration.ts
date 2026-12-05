@@ -32,24 +32,24 @@ import { kvmArguments } from "./runtime.ts";
 import type { LocalSettings } from "./settings.ts";
 import type { ContainerRuntime } from "./stack.ts";
 
-/** Obsługiwane mechanizmy akceleracji maszyny. */
+/** To obsługiwane mechanizmy akceleracji maszyny. */
 const ACCELERATIONS = ["kvm", "hvf", "whpx", "tcg"] as const;
-/** Mechanizm akceleracji maszyny. */
+/** To mechanizm akceleracji maszyny. */
 type AccelerationKind = (typeof ACCELERATIONS)[number];
 
 /**
- * Ustawienia akceleracji odczytywane z gałęzi `DANACO_VM_LOCAL_<NAZWA>`. Pole `ACCEL` przyjmuje wartość `auto`
+ * To ustawienia akceleracji odczytywane z gałęzi `DANACO_VM_LOCAL_<NAZWA>`. Pole `ACCEL` przyjmuje wartość `auto`
  * (wybór według systemu hosta) albo nazwę mechanizmu wymuszonego przez Operatora.
  */
 const ACCELERATION = {
   ACCEL: "auto",
 } as const;
 
-/** Komplet ustawień akceleracji po odczytaniu wartości z gałęzi konfiguracji. */
+/** To komplet ustawień akceleracji po odczytaniu wartości z gałęzi konfiguracji. */
 type AccelerationSettings = Branch<typeof ACCELERATION>;
 
 /**
- * Wybrana akceleracja maszyny. Pole `kind` wskazuje mechanizm, pole `hardware` informuje o akceleracji sprzętowej,
+ * To wybrana akceleracja maszyny. Pole `kind` wskazuje mechanizm, pole `hardware` informuje o akceleracji sprzętowej,
  * a pole `warning` zawiera ostrzeżenie dla Operatora albo ciąg pusty, gdy ostrzeżenie nie jest potrzebne.
  */
 interface Acceleration {
@@ -59,7 +59,7 @@ interface Acceleration {
 }
 
 /**
- * Dane wyboru akceleracji. Pole `platform` wskazuje system hosta, pole `mode` wybór z konfiguracji, pole
+ * To dane wyboru akceleracji. Pole `platform` wskazuje system hosta, pole `mode` wybór z konfiguracji, pole
  * `deviceProblem` przyczynę niedostępności urządzenia akceleracji systemu Linux albo ciąg pusty, a pole
  * `containerized` informuje, że maszyna działa wewnątrz kontenera.
  */

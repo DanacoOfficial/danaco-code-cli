@@ -38,7 +38,7 @@ function conversation(): TranscriptEntry[] {
   return [...old, ...recent];
 }
 
-/** Selektor allocatora z prognozą odstępów zasiloną dwoma żądaniami co sekundę. */
+/** To selektor allocatora z prognozą odstępów zasiloną dwoma żądaniami co sekundę. */
 function warmedAllocator() {
   let clock = 0;
   const selector = createMarkerSelector("allocator", keys, () => (clock += 1000));

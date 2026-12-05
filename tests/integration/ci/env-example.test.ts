@@ -18,7 +18,7 @@ import { isVendorVariable } from "@danaco-code-cli/config/vendor-variables.ts";
 import { firstSentence, renderEnvExample } from "../../../tools/config/env-example.ts";
 import { loadAllGroups, repositoryRoot, sourceDirectories } from "../../../tools/config/load-groups.ts";
 
-/** Wzorzec nazwy zmiennej użytej w kodzie jako pełny literał (bez nazw będących tylko przedrostkiem). */
+/** To wzorzec nazwy zmiennej użytej w kodzie jako pełny literał (bez nazw będących tylko przedrostkiem). */
 const VARIABLE_NAME = /\bDANACO_[A-Z0-9_]*[A-Z0-9]\b/g;
 
 /** Zamrożona lista nazw bez przedrostka produktu, których kod jeszcze używa (identyfikatory, zmienne przekazywane procesom potomnym i rodziny z dynamicznym przedrostkiem). Lista nie rośnie: nowa nazwa ma przedrostek DANACO_CODE_CLI_. */

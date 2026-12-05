@@ -27,7 +27,7 @@ const TARGETS: Record<string, JsonSchemaProperty> = {
   all: { type: "boolean", description: "Obejmuje wszystkie zadania sesji; usunięcie wymaga podglądu i plan_id. Domyślnie false." },
 };
 
-/** Wynik wyboru zadań do operacji: wskazane definicje oraz znacznik operacji obejmującej wiele zadań. */
+/** To wynik wyboru zadań do operacji: wskazane definicje oraz znacznik operacji obejmującej wiele zadań. */
 interface Selection {
   tasks: TaskDefinition[];
   mass: boolean;

@@ -11,7 +11,7 @@
 
 import type { Pool } from "./names.ts";
 
-/** Akcja ekranu VNC (pule windows i design-studio); współrzędne w pikselach pełnego ekranu. */
+/** To akcja ekranu VNC (pule windows i design-studio); współrzędne w pikselach pełnego ekranu. */
 type PointerAction =
   | { action: "move"; x: number; y: number }
   | { action: "click"; x: number; y: number; button: 1 | 3 }
@@ -27,7 +27,7 @@ type TouchAction =
   | { action: "type"; text: string }
   | { action: "key"; key: string };
 
-/** Opcje renderowania: liczba próbek, rozdzielczość, zakres klatek, format, jakość, liczba klatek na sekundę oraz współczynnik kompresji. */
+/** To opcje renderowania: liczba próbek, rozdzielczość, zakres klatek, format, jakość, liczba klatek na sekundę oraz współczynnik kompresji. */
 interface RenderOptions {
   samples: number | null;
   resolution: string;
@@ -38,14 +38,14 @@ interface RenderOptions {
   crf: number | null;
 }
 
-/** Żądanie renderowania: zlecenie zadania, wykaz zadań, anulowanie zadania albo pobranie wyniku zadania. */
+/** To żądanie renderowania: zlecenie zadania, wykaz zadań, anulowanie zadania albo pobranie wyniku zadania. */
 type RenderRequest =
   | { mode: "order"; path: string; options: RenderOptions }
   | { mode: "list"; all: boolean }
   | { mode: "cancel"; id: string }
   | { mode: "fetch"; id: string; targetDir: string };
 
-/** Działanie na migawce maszyny: utworzenie, lista, przywrócenie albo usunięcie (tylko forma lokalna). */
+/** To działanie na migawce maszyny: utworzenie, lista, przywrócenie albo usunięcie (tylko forma lokalna). */
 type SnapshotAction = "create" | "list" | "restore" | "delete";
 
 /** Pola `sourceDir`, `targetDir`, `targetFile` i `project` to ścieżki hosta Code CLI, pozostałe ścieżki leżą w maszynie. */
@@ -70,7 +70,7 @@ type VmOperation =
   | { op: "profile"; next: string }
   | { op: "snapshot"; action: SnapshotAction; name: string };
 
-/** Nazwa operacji maszyny, czyli wartość pola `op` operacji. */
+/** To nazwa operacji maszyny, czyli wartość pola `op` operacji. */
 type OperationName = VmOperation["op"];
 /** Wariant operacji odpowiadający podanej nazwie operacji. */
 type OperationOf<N extends OperationName> = Extract<VmOperation, { op: N }>;

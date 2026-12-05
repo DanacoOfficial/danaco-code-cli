@@ -13,7 +13,7 @@ import type { Clock } from "@danaco-code-cli/shared/index.ts";
 import type { ClockMode } from "./keys.ts";
 
 /**
- * Zaplanowany zegar jednorazowy w trybie wirtualnym. Pole `id` zawiera unikatowy identyfikator
+ * To zaplanowany zegar jednorazowy w trybie wirtualnym. Pole `id` zawiera unikatowy identyfikator
  * zegara, pole `at` wirtualny znacznik czasu uruchomienia, a pole `callback` funkcję wywoływaną
  * po osiągnięciu tego znacznika.
  */
@@ -24,7 +24,7 @@ interface ScheduledTimer {
 }
 
 /**
- * Zegar sesji łączący tryb rzeczywisty z trybem wirtualnym.
+ * To zegar sesji łączący tryb rzeczywisty z trybem wirtualnym.
  *
  * W trybie rzeczywistym czas pochodzi z zegara systemowego przekazanego w konstruktorze i może
  * zostać wstrzymany oraz wznowiony. W trybie wirtualnym czas jest w pełni kontrolowany przez
@@ -82,8 +82,7 @@ class VirtualClock implements Clock {
   /**
    * Zwraca bieżący znacznik czasu rzeczywistego.
    *
-   * @returns W trybie wirtualnym bieżący czas wirtualny; w trybie rzeczywistym czas wstrzymania,
-   *   gdy zegar jest wstrzymany, albo czas zegara systemowego skorygowany o przesunięcie.
+   * @returns W trybie wirtualnym bieżący czas wirtualny; w trybie rzeczywistym czas wstrzymania, gdy zegar jest wstrzymany, albo czas zegara systemowego skorygowany o przesunięcie.
    */
   now(): number {
     if (this.#mode === "virtual") return this.#virtualNow;
@@ -94,8 +93,7 @@ class VirtualClock implements Clock {
   /**
    * Zwraca monotoniczny znacznik czasu niezależny od korekt zegara systemowego.
    *
-   * @returns W trybie wirtualnym bieżący czas wirtualny; w trybie rzeczywistym monotoniczny czas
-   *   zegara systemowego.
+   * @returns W trybie wirtualnym bieżący czas wirtualny; w trybie rzeczywistym monotoniczny czas zegara systemowego.
    */
   monotonicNow(): number {
     if (this.#mode === "virtual") return this.#virtualNow;

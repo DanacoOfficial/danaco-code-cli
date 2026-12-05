@@ -14,7 +14,7 @@ import { sessionAudit } from "./audit.ts";
 import { sessionCost } from "./cost.ts";
 import { sessionPolicy } from "./policy.ts";
 
-/** Narzędzia Operatora programu `session` dla rejestru zbiorczego. */
+/** To narzędzia Operatora programu `session` dla rejestru zbiorczego. */
 const tools: readonly ToolDefinition[] = [sessionCost, sessionAudit, sessionPolicy];
 
 export { tools, sessionCost, sessionAudit, sessionPolicy };

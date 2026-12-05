@@ -15,9 +15,9 @@ import type { KeepMode } from "../../core/index.ts";
 import { fileSize } from "./records.ts";
 import type { OutputFile, StreamName } from "./records.ts";
 
-/** Dopuszczalne tryby kształtowania wyjścia zadania. */
+/** To dopuszczalne tryby kształtowania wyjścia zadania. */
 const OUTPUT_MODES = ["auto", "head_tail", "head", "tail", "stderr", "errors", "summary", "none"] as const;
-/** Tryb kształtowania wyjścia zadania. */
+/** To tryb kształtowania wyjścia zadania. */
 type OutputMode = (typeof OUTPUT_MODES)[number];
 
 /** Przesunięcia bajtowe w strumieniach zadania; strumień to pliki kolejnych procesów złożone w jeden ciąg. */
@@ -26,14 +26,14 @@ interface StreamCursor {
   stderr: number;
 }
 
-/** Wynik odczytu strumienia: odczytany tekst, następne przesunięcie bajtowe oraz liczba pominiętych danych. */
+/** To wynik odczytu strumienia: odczytany tekst, następne przesunięcie bajtowe oraz liczba pominiętych danych. */
 interface StreamRead {
   text: string;
   next: number;
   skipped: number;
 }
 
-/** Opcje kształtowania wyjścia: tryb, filtr wierszy, liczba wierszy kontekstu i pozostałe limity. */
+/** To opcje kształtowania wyjścia: tryb, filtr wierszy, liczba wierszy kontekstu i pozostałe limity. */
 interface ShapeOptions {
   mode: OutputMode;
   filter: RegExp | null;
@@ -43,7 +43,7 @@ interface ShapeOptions {
   filterMax: number;
 }
 
-/** Wynik kształtowania wyjścia: tekst, sposób zachowania wyniku, liczba wierszy błędów i pozostałe dane. */
+/** To wynik kształtowania wyjścia: tekst, sposób zachowania wyniku, liczba wierszy błędów i pozostałe dane. */
 interface ShapedOutput {
   text: string;
   keep: KeepMode;
@@ -148,7 +148,7 @@ function readStream(all: readonly OutputFile[], stream: StreamName, from: number
   return { text: head.toString("utf8") + "…[pominięto " + skipped + " B]\n" + tail.toString("utf8"), next: consumed, skipped };
 }
 
-/** Koniec strumieni zadania do wyznaczenia postępu i ogona stanu. */
+/** To koniec strumieni zadania do wyznaczenia postępu i ogona stanu. */
 function tailText(all: readonly OutputFile[], bytes: number): string {
   const parts: string[] = [];
   for (const stream of ["stdout", "stderr"] as const) {
@@ -215,7 +215,7 @@ function shapeOutput(stdout: string, stderr: string, options: ShapeOptions): Sha
   return { text, keep, errors };
 }
 
-/** Procent postępu: ostatnie trafienie wyrażenia z grupą 1 liczbową. */
+/** To procent postępu: ostatnie trafienie wyrażenia z grupą 1 liczbową. */
 function progressPercent(text: string, pattern: RegExp | null): number | null {
   if (pattern === null) return null;
   const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g");

@@ -15,10 +15,10 @@ import { locateManifest } from "./manifest.ts";
 import type { PluginFs } from "./manifest.ts";
 import type { PluginOrigin } from "./enable.ts";
 
-/** Kontener pluginów narzędzi wbudowanych. */
+/** To kontener pluginów narzędzi wbudowanych. */
 const BUILTIN_PLUGINS_DIRECTORY = join(import.meta.dir, "..", "tools", "native", "plugins");
 
-/** Znormalizowany zestaw źródeł odkrywania: katalogi wskazane wprost, kontenery oraz kontenery wbudowane. */
+/** To znormalizowany zestaw źródeł odkrywania: katalogi wskazane wprost, kontenery oraz kontenery wbudowane. */
 interface DiscoverySources {
   pluginDirs: readonly string[];
   containerDirs: readonly string[];
@@ -34,7 +34,7 @@ interface DiscoveryOptions {
   builtinDirs?: readonly string[];
 }
 
-/** Kandydat na plugin: bezwzględny katalog, jego pochodzenie oraz ścieżka odnalezionego manifestu. */
+/** To kandydat na plugin: bezwzględny katalog, jego pochodzenie oraz ścieżka odnalezionego manifestu. */
 interface PluginCandidate {
   dir: string;
   origin: PluginOrigin;

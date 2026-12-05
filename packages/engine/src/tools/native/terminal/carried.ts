@@ -12,7 +12,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-/** Stan trwałej sesji bash zapisany przez wcześniejsze wywołania: zmienne, aliasy i funkcje. */
+/** To stan trwałej sesji bash zapisany przez wcześniejsze wywołania: zmienne, aliasy i funkcje. */
 interface Carried {
   variables: Record<string, string>;
   aliases: Record<string, string>;
@@ -60,7 +60,7 @@ function readCarried(stateDir: string): Carried {
 
 const quoted = (word: string): string => "'" + word.replace(/'/g, "'\\''") + "'";
 
-/** Treść funkcji z parametrami pozycyjnymi zastąpionymi argumentami wywołania. */
+/** To treść funkcji z parametrami pozycyjnymi zastąpionymi argumentami wywołania. */
 function applied(body: string, args: readonly string[]): string {
   const all = args.map(quoted).join(" ");
   return body.replace(/"?\$(?:\{([0-9@*])\}|([0-9@*]))"?/g, (_match, braced: string | undefined, plain: string | undefined) => {

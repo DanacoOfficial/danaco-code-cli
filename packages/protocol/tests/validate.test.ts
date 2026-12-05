@@ -27,15 +27,15 @@ import {
 } from "@danaco-code-cli/protocol/index.ts";
 import type { MessageKind } from "@danaco-code-cli/protocol/index.ts";
 
-/** Katalog przykładów kontraktu. */
+/** To katalog przykładów kontraktu. */
 const FIXTURES = resolve(import.meta.dir, "..", "..", "..", "contracts", "fixtures");
 
-/** Przykład z pliku: nazwa pliku i wartość. */
+/** To przykład z pliku: nazwa pliku i wartość. */
 function fixture(directory: "valid" | "invalid", name: string): unknown {
   return JSON.parse(readFileSync(join(FIXTURES, directory, `${name}.json`), "utf8"));
 }
 
-/** Odwzorowanie nazw plików poprawnych przykładów na rodzaj komunikatu. */
+/** To odwzorowanie nazw plików poprawnych przykładów na rodzaj komunikatu. */
 const VALID_KINDS: Record<string, MessageKind> = {
   "initialize-request": "initialize_request",
   "initialize-response": "initialize_response",

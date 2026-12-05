@@ -16,29 +16,29 @@ import { emptyState, parseState } from "./model.ts";
 import type { PromptItem, QueueLimits, QueueState } from "./model.ts";
 
 /**
- * Obszar programu w katalogu sesji, wskazywany jako DANACO_SESSION/native/prompt-query.
+ * To obszar programu w katalogu sesji, wskazywany jako DANACO_SESSION/native/prompt-query.
  */
 const AREA = "prompt-query";
 /**
- * Nazwa pliku stanu kolejki.
+ * To nazwa pliku stanu kolejki.
  */
 const STATE_FILE = "queue.json";
 /**
- * Nazwa pliku blokady kolejki.
+ * To nazwa pliku blokady kolejki.
  */
 const LOCK_FILE = "queue.lock";
 /**
- * Nazwa katalogu z pełną treścią wydanych pozycji.
+ * To nazwa katalogu z pełną treścią wydanych pozycji.
  */
 const RELEASED_DIRECTORY = "released";
 /**
- * Prefiks zmiennych środowiskowych z ustawieniami kolejki.
+ * To prefiks zmiennych środowiskowych z ustawieniami kolejki.
  */
 const SETTINGS_PREFIX = "DANACO_CODE_CLI_TOOLS_PROMPT_QUERY_";
 const RETRY_MS = 10;
 
 /**
- * Ustawienia magazynu: limity kolejki oraz czasy oczekiwania i przeterminowania blokady w
+ * To ustawienia magazynu: limity kolejki oraz czasy oczekiwania i przeterminowania blokady w
  * milisekundach.
  */
 interface StoreSettings extends QueueLimits {

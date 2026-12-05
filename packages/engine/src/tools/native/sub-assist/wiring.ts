@@ -49,7 +49,7 @@ interface WiringOptions {
   mainAgent?: DeliveryChannel;
   stream?: MainSessionStream;
   control?: MainControl;
-  /** Harmonogram native; bez niego brak oceny okresowej. */
+  /** To harmonogram native; bez niego brak oceny okresowej. */
   schedule?: GuardSchedule;
   audit?(event: Record<string, unknown>): void;
   rules?: Partial<Record<GuardId, ExtraRules>>;
@@ -57,10 +57,10 @@ interface WiringOptions {
 
 interface Wiring {
   gate: OperatorGate;
-  /** Wpisy do pola `services` wykonawcy rdzenia. */
+  /** To wpisy do pola `services` wykonawcy rdzenia. */
   services: Record<string, unknown>;
   guardians: Partial<Record<GuardId, Guardian>>;
-  /** Nazwy narzędzi pominiętych w zestawach asystentów. */
+  /** To nazwy narzędzi pominiętych w zestawach asystentów. */
   excluded: Record<AssistantId, string[]>;
   /** `true` oznacza zdarzenie wywołania asystenta albo jego narzędzia: trafia do okna, nie do agenta głównego. */
   deliver(event: DeliveryEvent): boolean;
@@ -70,7 +70,7 @@ interface Wiring {
   stop(): Promise<void>;
   /** Sygnał uruchomienia wpisu harmonogramu; `true`, gdy zlecono ocenę. */
   fire(name: string): boolean;
-  /** Eskalacja pieczęci stanu Operatora: zdarzenie `integrity_violation` w każdym oknie bocznym. */
+  /** To eskalacja pieczęci stanu Operatora: zdarzenie `integrity_violation` w każdym oknie bocznym. */
   integrity(data: Record<string, unknown>): void;
 }
 

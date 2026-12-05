@@ -130,8 +130,7 @@ function blockOf(catalog: Catalog, item: Resolved, input: DescribeInput): Block 
  *
  * @param input Parametry wywołania określające nazwy oraz tryb i zakres opisu.
  * @param context Kontekst narzędzia udostępniający środowisko oraz obszar sesji.
- * @returns Wynik narzędzia z tekstem kart oraz danymi strukturalnymi obejmującymi znaczniki
- *   aktualności i wykaz pozycji zapisanych jako odczytane.
+ * @returns Wynik narzędzia z tekstem kart oraz danymi strukturalnymi obejmującymi znaczniki aktualności i wykaz pozycji zapisanych jako odczytane.
  * @throws Błąd narzędzia, gdy nie podano żadnej nazwy.
  * @sideeffect Zapisuje w stanie sesji odczyt kart pozycji opisanych pomyślnie.
  */
@@ -152,7 +151,7 @@ async function programsDescribe(input: DescribeInput, context: ToolContext): Pro
 }
 
 /**
- * Definicja narzędzia opisu karty programu i skilla. Narzędzie jest tylko do odczytu, a odczyt
+ * To definicja narzędzia opisu karty programu i skilla. Narzędzie jest tylko do odczytu, a odczyt
  * karty zapisuje jako warunek pierwszego użycia programu poza kartami opcjonalnymi.
  */
 const describeTool = defineTool<DescribeInput>({

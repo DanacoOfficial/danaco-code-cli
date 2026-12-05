@@ -72,10 +72,8 @@ function truncateTail(text: string, max: number): string {
  * @param text Napis wejściowy.
  * @param head Liczba zachowywanych punktów kodowych z początku napisu.
  * @param tail Liczba zachowywanych punktów kodowych z końca napisu.
- * @param marker Funkcja zwracająca znacznik wstawiany w miejsce pominięcia; przyjmuje liczbę
- *   pominiętych punktów kodowych.
- * @returns Napis oryginalny, gdy nie przekracza sumy `head` i `tail`; w przeciwnym razie złożenie
- *   początku, znacznika i końca.
+ * @param marker Funkcja zwracająca znacznik wstawiany w miejsce pominięcia; przyjmuje liczbę pominiętych punktów kodowych.
+ * @returns Napis oryginalny, gdy nie przekracza sumy `head` i `tail`; w przeciwnym razie złożenie początku, znacznika i końca.
  */
 function truncateMiddle(text: string, head: number, tail: number, marker: (omitted: number) => string): string {
   const total = codePointLength(text);

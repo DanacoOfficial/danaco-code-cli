@@ -14,10 +14,10 @@ import type { InterventionPlan } from "./intervention.ts";
 import { cleanPath } from "./rules.ts";
 import type { RollbackStep } from "./store.ts";
 
-/** Wskazanie kroku cofnięcia: operacja dziennika zmian, zmiany pliku albo punkt kontrolny. */
+/** To wskazanie kroku cofnięcia: operacja dziennika zmian, zmiany pliku albo punkt kontrolny. */
 type Pointer = { kind: "operation"; id: string } | { kind: "file"; path: string; since: string | null } | { kind: "checkpoint"; id: string };
 
-/** Oceniany zakres: zdarzenia partii, pytanie Operatora i punkty kontrolne utworzone w tej ocenie. */
+/** To oceniany zakres: zdarzenia partii, pytanie Operatora i punkty kontrolne utworzone w tej ocenie. */
 interface RollbackScope {
   assignment: Assignment | null;
   question: string;
@@ -73,7 +73,7 @@ function changedIn(scope: RollbackScope, path: string): boolean {
   return (scope.assignment?.batch.events ?? []).some((event) => event.kind === "tool_call" && event.side_effects !== "read" && (event.paths ?? []).some((item) => cleanPath(item) === wanted));
 }
 
-/** Początek zakresu cofnięcia pliku: operacja z zakresu albo czas nie wcześniejszy niż pierwsze zdarzenie zakresu. */
+/** To początek zakresu cofnięcia pliku: operacja z zakresu albo czas nie wcześniejszy niż pierwsze zdarzenie zakresu. */
 function sinceAllowed(scope: RollbackScope, since: string | null): boolean {
   if (since === null) return true;
   if (/^op-\d+$/.test(since)) return mentions(scope, since);

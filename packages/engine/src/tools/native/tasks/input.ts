@@ -15,9 +15,9 @@ import { METADATA_MAX_CHARS, PRIORITIES, STATUSES, cleanId } from "./model.ts";
 import type { DoneWhen } from "./model.ts";
 import type { CreateSpec, TaskFields, UpdateFields } from "./mutations.ts";
 
-/** Odwzorowanie nazw parametrów na definicje właściwości schematu. */
+/** To odwzorowanie nazw parametrów na definicje właściwości schematu. */
 type Properties = Record<string, JsonSchemaProperty>;
-/** Surowe, niezwalidowane dane wejściowe wywołania narzędzia. */
+/** To surowe, niezwalidowane dane wejściowe wywołania narzędzia. */
 type Raw = Record<string, unknown>;
 
 const ID_PATTERN = "^#?[0-9]{1,9}$";
@@ -87,13 +87,13 @@ const DESCRIPTIVE: Properties = {
   work_ids: { type: "array", maxItems: 50, items: { type: "string", pattern: "^work-[0-9]+$" }, description: "Zadania w tle powiązane z zadaniem (work-N), pokazywane przez TaskGet with_work; pusta lista usuwa. Domyślnie brak." },
 };
 
-/** Parametry wyniku wspólne narzędzi programu. */
+/** To parametry wyniku wspólne narzędzi programu. */
 const OUTPUT: Properties = {
   verbosity: { type: "string", enum: ["quiet", "normal", "verbose"], description: "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal." },
   format: { type: "string", enum: ["text", "compact", "json", "markdown"], description: "Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text." },
 };
 
-/** Wykaz pól schematu parametrów tworzenia zadania. */
+/** To wykaz pól schematu parametrów tworzenia zadania. */
 const CREATE_FIELDS: Properties = {
   subject: { type: "string", minLength: 1, maxLength: 300, description: "Temat zadania; z parametrem template przedrostek tematów szablonu. Domyślnie brak (wymagany, gdy tasks i template są pominięte)." },
   ...DESCRIPTIVE,
@@ -104,7 +104,7 @@ const CREATE_FIELDS: Properties = {
   ref: { type: "string", pattern: "^[A-Za-z][A-Za-z0-9_.-]{0,30}$", description: "Lokalna nazwa zadania we wsadzie (litera, potem litery, cyfry, _ . -). Domyślnie brak." },
 };
 
-/** Wykaz pól schematu parametrów zmiany zadania. */
+/** To wykaz pól schematu parametrów zmiany zadania. */
 const UPDATE_FIELDS: Properties = {
   status: { type: "string", enum: [...STATUSES, "deleted"], description: "Nowy status; deleted nie usuwa od razu, tylko zwraca plan usunięcia do wykonania poleceniem apply. Domyślnie bez zmiany." },
   subject: { type: "string", minLength: 1, maxLength: 300, description: "Nowy temat (jedno zadanie). Domyślnie bez zmiany." },
@@ -180,7 +180,7 @@ function normalizeFields(raw: Raw): TaskFields {
   return fields as TaskFields;
 }
 
-/** Specyfikacja nowego zadania z surowego wejścia albo elementu wsadu. */
+/** To specyfikacja nowego zadania z surowego wejścia albo elementu wsadu. */
 function normalizeCreate(raw: Raw): CreateSpec {
   const fields = normalizeFields(raw);
   const spec: CreateSpec = { ...fields, subject: requiredText(raw["subject"] ?? "", "subject"), blockedBy: uniqueTexts(raw["blockedBy"] ?? [], cleanId), blocks: uniqueTexts(raw["blocks"] ?? [], cleanId) };
@@ -191,7 +191,7 @@ function normalizeCreate(raw: Raw): CreateSpec {
 const ID_LISTS = ["addBlockedBy", "removeBlockedBy", "addBlocks", "removeBlocks"] as const;
 const TAG_LISTS = ["add_tags", "remove_tags"] as const;
 
-/** Pola zmiany zadania z surowego wejścia albo elementu wsadu `updates`. */
+/** To pola zmiany zadania z surowego wejścia albo elementu wsadu `updates`. */
 function normalizeUpdate(raw: Raw): UpdateFields {
   const fields: UpdateFields = normalizeFields(raw);
   for (const key of ID_LISTS) if (raw[key] !== undefined) fields[key] = uniqueTexts(raw[key], cleanId);
@@ -201,7 +201,7 @@ function normalizeUpdate(raw: Raw): UpdateFields {
   return fields;
 }
 
-/** Numery zadań z `taskId` i `ids` bez powtórzeń, w kolejności podania. */
+/** To numery zadań z `taskId` i `ids` bez powtórzeń, w kolejności podania. */
 function targetIds(raw: Raw): string[] {
   const ids: unknown[] = [];
   if (raw["taskId"] !== undefined) ids.push(raw["taskId"]);

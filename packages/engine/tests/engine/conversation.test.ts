@@ -32,7 +32,7 @@ let driver: TurnDriver;
 let conversation: ConversationControl;
 const signal = (): AbortSignal => new AbortController().signal;
 
-/** Kompakcja pełna bez wiadomości zachowanych. */
+/** To kompakcja pełna bez wiadomości zachowanych. */
 function compactionStub(): CompactionOutcome {
   const boundary = compactBoundary("auto", 900_000, { messagesSummarized: 2 }, "boundary-1", "2026-01-01T00:00:00.000Z");
   return { boundary, summary: { role: "user", content: "summary" }, kept: [], attachments: [], trigger: "auto", preTokens: 900_000, postTokens: 10, usage: undefined, ptlAttempts: 0, replacedByHook: false, keptRange: undefined };

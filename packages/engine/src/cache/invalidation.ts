@@ -12,7 +12,7 @@
 import type { Block } from "./block.ts";
 
 /**
- * Wynik analizy unieważnienia bufora. Pole `firstChanged` zawiera indeks pierwszego zmienionego
+ * To wynik analizy unieważnienia bufora. Pole `firstChanged` zawiera indeks pierwszego zmienionego
  * bloku albo wartość ujemną, gdy sekwencje są identyczne; `changedBlockId` identyfikator tego bloku;
  * `reason` rodzaj zmiany; `stablePrefixTokens` liczbę tokenów prefiksu zachowanego bez zmian;
  * a `lostTokens` liczbę tokenów, które utraciły ważność w buforze.
@@ -33,8 +33,7 @@ interface Invalidation {
  *
  * @param previous Poprzednia sekwencja bloków promptu.
  * @param current Bieżąca sekwencja bloków promptu.
- * @returns Opis unieważnienia z pierwszym zmienionym blokiem, rodzajem zmiany oraz bilansem
- *   tokenów stabilnych i utraconych.
+ * @returns Opis unieważnienia z pierwszym zmienionym blokiem, rodzajem zmiany oraz bilansem tokenów stabilnych i utraconych.
  */
 function explainInvalidation(previous: readonly Block[], current: readonly Block[]): Invalidation {
   const length = Math.min(previous.length, current.length);

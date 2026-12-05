@@ -12,13 +12,13 @@
 import type { KeepMode, ToolDefinition } from "./contract.ts";
 import type { CoreSettings } from "./settings.ts";
 
-/** Wspólny parametr limitu znaków wyniku, dodawany do schematu każdego narzędzia. */
+/** To wspólny parametr limitu znaków wyniku, dodawany do schematu każdego narzędzia. */
 const LIMIT_PARAMETER = "max_chars";
 
-/** Nazwa podkatalogu sesji przechowującego pełne wyniki narzędzi przed ewentualnym ucięciem. */
+/** To nazwa podkatalogu sesji przechowującego pełne wyniki narzędzi przed ewentualnym ucięciem. */
 const RESULTS_DIRECTORY = "results";
 
-/** Wynik po ukształtowaniu: treść dostarczana do kontekstu, pełna liczba znaków oraz liczba znaków pominiętych. */
+/** To wynik po ukształtowaniu: treść dostarczana do kontekstu, pełna liczba znaków oraz liczba znaków pominiętych. */
 interface ShapedResult {
   text: string;
   chars: number;
@@ -64,7 +64,7 @@ function limitCandidate(tool: ToolDefinition, input: Record<string, unknown>): u
   return own ?? input[LIMIT_PARAMETER];
 }
 
-/** Limit znaków wywołania: parametr wspólny albo nazwa zgodna z MCP, w granicach ustawień Operatora. */
+/** To limit znaków wywołania: parametr wspólny albo nazwa zgodna z MCP, w granicach ustawień Operatora. */
 function resolveLimit(tool: ToolDefinition, input: Record<string, unknown>, settings: CoreSettings): number {
   const candidate = limitCandidate(tool, input);
   if (typeof candidate !== "number" || !Number.isFinite(candidate) || candidate < 0) return settings.resultLimit;

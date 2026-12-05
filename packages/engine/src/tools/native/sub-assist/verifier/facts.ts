@@ -15,7 +15,7 @@ import type { Claims } from "./claims.ts";
 
 type TestOutcome = "passed" | "failed" | "unknown";
 
-/** Uruchomienie testów przez agenta głównego w ocenianej turze. */
+/** To uruchomienie testów przez agenta głównego w ocenianej turze. */
 interface TestFact {
   seq: number;
   tool: string;
@@ -24,7 +24,7 @@ interface TestFact {
   result_seq: number | null;
 }
 
-/** Wywołanie zmieniające pliki albo repozytorium w ocenianej turze. */
+/** To wywołanie zmieniające pliki albo repozytorium w ocenianej turze. */
 interface ChangeFact {
   seq: number;
   tool: string;
@@ -40,7 +40,7 @@ interface TurnFacts {
 
 type FindingCode = "tests_contradicted" | "tests_unproven" | "tests_stale" | "changes_denied";
 
-/** Rozbieżność między raportem końcowym a zdarzeniami tury ustalona bez modelu. */
+/** To rozbieżność między raportem końcowym a zdarzeniami tury ustalona bez modelu. */
 interface Finding {
   code: FindingCode;
   text: string;
@@ -54,7 +54,7 @@ const FAILED_TEXT = /(^|\D)[1-9]\d*\s+(fail\p{L}*|niezaliczon\p{L}*|bł[ęą]d\p
 const DOCUMENT_PATH = /\.(md|mdx|txt|rst|adoc)$/i;
 const PATHS_SHOWN = 5;
 
-/** Wywołanie testów: narzędzie testowe albo polecenie wykonawcze z rozpoznanym poleceniem testów. */
+/** To wywołanie testów: narzędzie testowe albo polecenie wykonawcze z rozpoznanym poleceniem testów. */
 function isTestCall(event: MainEvent): boolean {
   if (event.kind !== "tool_call" || event.tool === undefined) return false;
   if (TEST_TOOLS.includes(event.tool)) return true;
@@ -135,7 +135,7 @@ function testFinding(facts: TurnFacts, quoted: string, turn: number): Finding | 
   return { code: "tests_stale", text, evidence_seq: later[0]?.seq ?? null };
 }
 
-/** Twierdzenie o braku zmian wobec udanych zapisów ze wskazanymi ścieżkami. */
+/** To twierdzenie o braku zmian wobec udanych zapisów ze wskazanymi ścieżkami. */
 function changeFinding(facts: TurnFacts, quoted: string, turn: number): Finding | null {
   const written = facts.changes.filter((item) => !item.failed && item.paths.length > 0);
   if (written.length === 0) return null;

@@ -12,7 +12,7 @@
 import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
 
-/** Zadanie z programu `tasks` w zakresie potrzebnym pulpitowi i raportowi. */
+/** To zadanie z programu `tasks` w zakresie potrzebnym pulpitowi i raportowi. */
 interface TaskEntry {
   id: string;
   subject: string;
@@ -45,7 +45,7 @@ interface AgentsReader {
   revision?(): string;
 }
 
-/** Dowód z programu `verify`: wpis `EvidenceRecord` albo wynik `TestRun`, `TestGate`. */
+/** To dowód z programu `verify`: wpis `EvidenceRecord` albo wynik `TestRun`, `TestGate`. */
 interface EvidenceEntry {
   id: string;
   kind: string;
@@ -54,37 +54,37 @@ interface EvidenceEntry {
   ref?: string;
 }
 
-/** Interfejs odczytu dowodów weryfikacji z programu `verify`. */
+/** To interfejs odczytu dowodów weryfikacji z programu `verify`. */
 interface VerifyReader {
   list(): readonly EvidenceEntry[] | Promise<readonly EvidenceEntry[]>;
 }
 
-/** Rewizja repozytorium w zakresie potrzebnym raportowi: skrót, temat i liczba plików. */
+/** To rewizja repozytorium w zakresie potrzebnym raportowi: skrót, temat i liczba plików. */
 interface RevisionEntry {
   hash: string;
   subject: string;
   files?: number;
 }
 
-/** Interfejs `git`: rewizje utworzone od podanego czasu (milisekundy UTC). */
+/** To interfejs `git`: rewizje utworzone od podanego czasu (milisekundy UTC). */
 interface GitReader {
   revisions(sinceMs: number): readonly RevisionEntry[] | Promise<readonly RevisionEntry[]>;
 }
 
-/** Stan budżetu kosztu sesji: wartość wydana, limit (albo jego brak) i jednostka rozliczenia. */
+/** To stan budżetu kosztu sesji: wartość wydana, limit (albo jego brak) i jednostka rozliczenia. */
 interface BudgetEntry {
   spent: number;
   limit: number | null;
   unit: string;
 }
 
-/** Interfejs `cost` narzędzia `SessionCost`: koszt sesji i limit budżetu. */
+/** To interfejs `cost` narzędzia `SessionCost`: koszt sesji i limit budżetu. */
 interface CostReader {
   budget(): BudgetEntry | Promise<BudgetEntry>;
 }
 
 /**
- * Wynik odczytu interfejsu programu współpracującego: flaga podłączenia programu, odczytana
+ * To wynik odczytu interfejsu programu współpracującego: flaga podłączenia programu, odczytana
  * wartość (albo wartość zastępcza) oraz komunikat błędu, pusty przy odczycie bez błędu.
  */
 interface Reading<T> {
@@ -114,7 +114,7 @@ async function readService<S, T>(context: ToolContext, name: string, fallback: T
   }
 }
 
-/** Liczniki zadań według stanu: otwarte, w toku, zablokowane, gotowe, ukończone i po terminie. */
+/** To liczniki zadań według stanu: otwarte, w toku, zablokowane, gotowe, ukończone i po terminie. */
 interface TaskCounters {
   open: number;
   in_progress: number;

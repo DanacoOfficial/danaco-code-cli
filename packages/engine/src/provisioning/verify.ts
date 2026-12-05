@@ -28,7 +28,7 @@ interface VerificationContext {
 }
 
 /**
- * Wynik weryfikacji podpisu pojedynczego komponentu wraz z rozstrzygnięciem polityki akceptacji.
+ * To wynik weryfikacji podpisu pojedynczego komponentu wraz z rozstrzygnięciem polityki akceptacji.
  */
 interface ComponentVerification {
   readonly accepted: boolean;

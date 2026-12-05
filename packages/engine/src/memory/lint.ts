@@ -30,7 +30,7 @@
 type LintCaller = "interactive" | "background";
 
 /**
- * Ustalenia kontroli treści: obecność znaków niewidocznych oraz obecność znaczników kontekstu.
+ * To ustalenia kontroli treści: obecność znaków niewidocznych oraz obecność znaczników kontekstu.
  */
 interface LintFindings {
   readonly hidden: boolean;
@@ -38,7 +38,7 @@ interface LintFindings {
 }
 
 /**
- * Rozstrzygnięcie kontroli zapisu: treść dozwolona, treść oczyszczona wraz z ustaleniami albo
+ * To rozstrzygnięcie kontroli zapisu: treść dozwolona, treść oczyszczona wraz z ustaleniami albo
  * zapis odrzucony wraz z komunikatem i ustaleniami.
  */
 type LintVerdict =

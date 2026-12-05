@@ -17,12 +17,12 @@ import { NOTIFICATION_OPEN } from "./deliveries.ts";
 import type { LoopSignals } from "./signals.ts";
 import type { TurnDriver } from "./turns.ts";
 
-/** Kontekst sesji przekazywany asystentom nadzorującym przez port pętli. */
+/** To kontekst sesji przekazywany asystentom nadzorującym przez port pętli. */
 type MainContext = Awaited<ReturnType<LoopPort["context"]>>;
-/** Pojedynczy komunikat rozmowy w kształcie oczekiwanym przez asystentów nadzorujących. */
+/** To pojedynczy komunikat rozmowy w kształcie oczekiwanym przez asystentów nadzorujących. */
 type MainMessage = MainContext["conversation"][number];
 
-/** Zależności połączenia pętli agenta z sesją Operatora oraz dostępu do narzędzi natywnych i modelu. */
+/** To zależności połączenia pętli agenta z sesją Operatora oraz dostępu do narzędzi natywnych i modelu. */
 interface OperatorLinkOptions {
   session: OperatorSession;
   signals: LoopSignals;
@@ -33,7 +33,7 @@ interface OperatorLinkOptions {
   model: ModelPort;
   native(): Native;
   sideEffects(tool: string): SideEffects | undefined;
-  /** Wydanie pozycji kolejki wiadomości Operatora poza końcem tury, w ramach ostatniej tury zakończonej raportem. */
+  /** To wydanie pozycji kolejki wiadomości Operatora poza końcem tury, w ramach ostatniej tury zakończonej raportem. */
   release(): Promise<unknown>;
 }
 

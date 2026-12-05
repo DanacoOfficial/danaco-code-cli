@@ -17,7 +17,7 @@ import { processOverview, processText } from "./process.ts";
 const REVIEW_QUESTION =
   "Przejrzyj rozmowę Operatora z agentem głównym z kontekstu sesji oraz zebrane zdarzenia i uzupełnij rejestr ustaleń. Zgłoś w polu agreements wyłącznie pozycje, których w rejestrze nie ma: decyzje, zakres, zakazy, nakazy, procedurę i kryteria odbioru, każdą z cytatem wiadomości Operatora. Pozycję niejednoznaczną albo sprzeczną z rejestrem oznacz uncertain: true. Nie zgłaszaj interwencji za zdarzenia sprzed tego przeglądu.";
 
-/** Polecenia Operatora właściwe dla koordynatora: stan procesu i przegląd rozmowy pod kątem rejestru ustaleń. */
+/** To polecenia Operatora właściwe dla koordynatora: stan procesu i przegląd rozmowy pod kątem rejestru ustaleń. */
 function coordinatorCommands(hooks: AssessHooks): Record<string, GuardCommand> {
   return {
     process: {

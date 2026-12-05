@@ -31,13 +31,13 @@ import type { ResultLink } from "./views.ts";
 import { runResult } from "./result.ts";
 import { stopRecord } from "./stop.ts";
 
-/** Wartości pola `notify`. */
+/** To wartości pola `notify`. */
 const NOTIFY_VALUES = ["none", "finish", "error"] as const;
-/** Role zespołu z wartościami domyślnymi. */
+/** To role zespołu z wartościami domyślnymi. */
 const ROLES = ["researcher", "executor", "controller", "debugger"] as const;
 /** Role, które domyślnie pracują we własnym drzewie roboczym. */
 const WORKTREE_ROLES: readonly string[] = ["executor", "debugger"];
-/** Poziomy wysiłku modelu. */
+/** To poziomy wysiłku modelu. */
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
 /**
@@ -115,7 +115,7 @@ function scopeCollision(scope: string[], agents: AgentRecord[]): string | null {
   return null;
 }
 
-/** Zweryfikowane parametry uruchomienia agenta w tle obejmujące zadanie, typ, rolę, model, zakres zapisu i limity. */
+/** To zweryfikowane parametry uruchomienia agenta w tle obejmujące zadanie, typ, rolę, model, zakres zapisu i limity. */
 interface StartParameters {
   task: string;
   description: string;

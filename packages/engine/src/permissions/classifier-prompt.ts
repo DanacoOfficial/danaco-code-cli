@@ -24,7 +24,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Wbudowana treść polecenia klasyfikatora bezpieczeństwa. Treść tę zastępuje plik wskazany wartością
+ * To wbudowana treść polecenia klasyfikatora bezpieczeństwa. Treść tę zastępuje plik wskazany wartością
  * konfiguracji CLASSIFIER_PROMPT_PATH, gdy został podany.
  */
 const DEFAULT_CLASSIFIER_PROMPT = [
@@ -184,7 +184,7 @@ function transcriptLines(turns: readonly ClassifierTurn[], maxItems: number, max
 }
 
 /**
- * Cel wykonania sesji dołączany do kontekstu klasyfikacji przez integratora. Pole `target` jest opcjonalne:
+ * To cel wykonania sesji dołączany do kontekstu klasyfikacji przez integratora. Pole `target` jest opcjonalne:
  * bez niego, a także dla celu lokalnego, zapytanie nie zawiera opisu celu.
  */
 interface ClassifierTargetContext {
@@ -279,7 +279,7 @@ function tidy(text: string | undefined): string {
   return (text ?? "").replace(/\s+/g, " ").trim();
 }
 
-/** Treść pierwszego elementu `reason`; dwa przejścia liniowe zamiast wzorca z nawrotami. */
+/** To treść pierwszego elementu `reason`; dwa przejścia liniowe zamiast wzorca z nawrotami. */
 function statedReason(visible: string): string | undefined {
   const open = /<reason>/gi;
   const close = /<\/reason>/gi;

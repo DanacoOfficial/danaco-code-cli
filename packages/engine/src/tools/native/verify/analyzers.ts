@@ -35,14 +35,14 @@ const SCRIPT_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts",
 const PRETTIER_EXTENSIONS = [...SCRIPT_EXTENSIONS, ".json", ".css", ".scss", ".md", ".yaml", ".yml", ".html", ".vue"];
 const PYTHON_EXTENSIONS = [".py", ".pyi"];
 
-/** Wynik procesu narzędzia analizy przekazywany parserowi: treść obu strumieni i kod wyjścia. */
+/** To wynik procesu narzędzia analizy przekazywany parserowi: treść obu strumieni i kod wyjścia. */
 interface ProcessText {
   stdout: string;
   stderr: string;
   exitCode: number | null;
 }
 
-/** Zewnętrzne narzędzie projektu przypisane do jednej kontroli. */
+/** To zewnętrzne narzędzie projektu przypisane do jednej kontroli. */
 interface AnalyzerTool {
   check: CheckKind;
   tool: string;
@@ -52,7 +52,7 @@ interface AnalyzerTool {
   acceptsPaths: boolean;
   argv(paths: readonly string[]): string[];
   parse(output: ProcessText, dir: string): Finding[];
-  /** Wiersz poleceń formatujący treść ze standardowego wejścia; tylko narzędzia formatujące. */
+  /** To wiersz poleceń formatujący treść ze standardowego wejścia; tylko narzędzia formatujące. */
   stdinArgv?(file: string): string[];
 }
 
@@ -66,7 +66,7 @@ function finding(check: CheckKind, tool: string, severity: Severity, file: strin
   return { severity, check, tool, file, line, column, rule, message: message.trim().replace(/\s+/g, " ").slice(0, 300) };
 }
 
-/** Wiersze `plik:wiersz:kolumna: [waga:] komunikat` (go vet, mypy, clippy w formacie krótkim). */
+/** To wiersze `plik:wiersz:kolumna: [waga:] komunikat` (go vet, mypy, clippy w formacie krótkim). */
 function parseColonLines(text: string, dir: string, check: CheckKind, tool: string): Finding[] {
   const found: Finding[] = [];
   for (const line of text.split("\n")) {
@@ -88,7 +88,7 @@ function parseTsc(output: ProcessText, dir: string): Finding[] {
   return found;
 }
 
-/** Wiersze reportera `github` (biome): `::error title=reguła,file=plik,line=1,col=2::komunikat`. */
+/** To wiersze reportera `github` (biome): `::error title=reguła,file=plik,line=1,col=2::komunikat`. */
 function parseGithubLines(text: string, dir: string, check: CheckKind, tool: string): Finding[] {
   const found: Finding[] = [];
   for (const line of text.split("\n")) {
@@ -145,7 +145,7 @@ function parseRuff(output: ProcessText, dir: string): Finding[] {
   });
 }
 
-/** Wzorzec wierszy wyniku `ruff format --check` wskazujących pliki wymagające sformatowania. */
+/** To wzorzec wierszy wyniku `ruff format --check` wskazujących pliki wymagające sformatowania. */
 const RUFF_UNFORMATTED = /^(?:Would reformat:\s*(.+)|-->\s*(.+?):\d+:\d+)$/;
 
 /** Wykaz plików wymagających formatowania: jeden plik w wierszu albo wiersz pasujący do wzorca z nazwą pliku w grupie. */
@@ -266,7 +266,7 @@ function rustTools(): AnalyzerTool[] {
 }
 
 /**
- * Narzędzia analizy właściwe dla projektu: wybór po plikach konfiguracji i po rozszerzeniach
+ * To narzędzia analizy właściwe dla projektu: wybór po plikach konfiguracji i po rozszerzeniach
  * plików objętych analizą. Narzędzie bez programu w `PATH` trafia do wykazu brakujących.
  */
 function detectTools(dir: string, env: EnvSource, files: readonly string[]): { tools: AnalyzerTool[]; missing: string[] } {

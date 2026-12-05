@@ -16,11 +16,11 @@ import { MAIN_LANE, MISS_CAUSE_LABELS, statusLine } from "./prompt-cache-ledger.
 import type { MissCause, Outcome, PromptCacheSummary } from "./prompt-cache-ledger.ts";
 import { normalizeUsage } from "@danaco-code-cli/sdk/usage.ts";
 
-/** Pomocniczy typ wiersza ładunku zdarzenia o kluczach tekstowych i wartościach nieznanego typu. */
+/** To pomocniczy typ wiersza ładunku zdarzenia o kluczach tekstowych i wartościach nieznanego typu. */
 type Row = Readonly<Record<string, unknown>>;
 
 /**
- * Sumy zbiorcze buforowania. Pola gromadzą liczbę żądań, tokenów wejścia, odczytu i zapisu, zapisu
+ * To sumy zbiorcze buforowania. Pola gromadzą liczbę żądań, tokenów wejścia, odczytu i zapisu, zapisu
  * o długim czasie życia, udział tokenów z bufora oraz jednostki zaoszczędzone i wydane.
  */
 interface CacheTotals {
@@ -35,7 +35,7 @@ interface CacheTotals {
 }
 
 /**
- * Rozliczone żądanie. Pola zawierają identyfikator żądania, wynik oceny, rozpoznane przyczyny oraz
+ * To rozliczone żądanie. Pola zawierają identyfikator żądania, wynik oceny, rozpoznane przyczyny oraz
  * podsumowanie ogona albo wartość pustą.
  */
 interface SettledRequest {
@@ -46,7 +46,7 @@ interface SettledRequest {
 }
 
 /**
- * Zaplanowany czas życia. Pola zawierają źródło zapytania, czas życia konfiguracji systemowej oraz
+ * To zaplanowany czas życia. Pola zawierają źródło zapytania, czas życia konfiguracji systemowej oraz
  * wiadomości, a także przyczynę wyboru.
  */
 interface PlannedTtl {
@@ -57,7 +57,7 @@ interface PlannedTtl {
 }
 
 /**
- * Stan buforowania sesji odtworzony z dziennika. Struktura gromadzi tor, planistę, sumy zbiorcze,
+ * To stan buforowania sesji odtworzony z dziennika. Struktura gromadzi tor, planistę, sumy zbiorcze,
  * podsumowanie toru, dane ostatniego żądania i chybienia, stan degradacji, pokrycia i kompaktacji,
  * zaplanowany czas życia oraz gotowy wiersz statusu.
  */
@@ -77,7 +77,7 @@ interface CacheStatus {
 }
 
 /**
- * Parametry odtwarzania stanu. Pole `planner` zawiera nazwę planisty, `cost` model kosztu, a `now`
+ * To parametry odtwarzania stanu. Pole `planner` zawiera nazwę planisty, `cost` model kosztu, a `now`
  * bieżący znacznik czasu.
  */
 interface StatusOptions {
@@ -87,7 +87,7 @@ interface StatusOptions {
 }
 
 /**
- * Akumulator stanu gromadzący cząstkowe wyniki podczas przetwarzania kolejnych zdarzeń dziennika.
+ * To akumulator stanu gromadzący cząstkowe wyniki podczas przetwarzania kolejnych zdarzeń dziennika.
  */
 interface Accumulator {
   totals: CacheTotals;
@@ -107,7 +107,7 @@ function textOf(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-/** Stan degradacji jako lista włączonych flag, na przykład `scopeRefused`. */
+/** To stan degradacji jako lista włączonych flag, na przykład `scopeRefused`. */
 function stateFlags(state: Row | undefined): string {
   const flags = Object.entries(state ?? {}).flatMap(([name, value]) => (value === true ? [name] : []));
   return flags.length === 0 ? "brak" : flags.join(", ");

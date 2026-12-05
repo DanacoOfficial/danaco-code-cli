@@ -13,7 +13,7 @@ import { defineGroup, readGroup } from "@danaco-code-cli/config/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 
 /**
- * Definicja grupy zmiennych środowiskowych `DANACO_SESSION_*`. Obejmuje rodzaj sesji wraz z
+ * To definicja grupy zmiennych środowiskowych `DANACO_SESSION_*`. Obejmuje rodzaj sesji wraz z
  * wartością odniesienia dla sesji w tle oraz opcjonalne identyfikatory kontenera i sesji zdalnej.
  */
 const SESSION = defineGroup("SESSION", {
@@ -24,7 +24,7 @@ const SESSION = defineGroup("SESSION", {
 });
 
 /**
- * Kontekst aplikacyjny sesji wyprowadzony ze zmiennych środowiskowych.
+ * To kontekst aplikacyjny sesji wyprowadzony ze zmiennych środowiskowych.
  *
  * Pole `background` informuje, czy sesja działa w trybie w tle. Pola opcjonalne `remoteContainerId`
  * oraz `remoteSessionId` zawierają identyfikatory środowiska zdalnego, gdy zostały określone.
@@ -59,8 +59,7 @@ function resolveSessionAppContext(env: EnvSource): SessionAppContext {
  *
  * @param env Źródło zmiennych środowiskowych służące do ustalenia rodzaju sesji.
  * @param processCwd Katalog roboczy procesu albo wartość `null`, gdy nie jest dostępny.
- * @returns Katalog roboczy procesu dla sesji interaktywnej; wartość `null` dla sesji w tle oraz
- *   wtedy, gdy katalog roboczy procesu jest nieznany.
+ * @returns Katalog roboczy procesu dla sesji interaktywnej; wartość `null` dla sesji w tle oraz wtedy, gdy katalog roboczy procesu jest nieznany.
  */
 function sessionWorkingDirectory(env: EnvSource, processCwd: string | null): string | null {
   if (processCwd === null) return null;

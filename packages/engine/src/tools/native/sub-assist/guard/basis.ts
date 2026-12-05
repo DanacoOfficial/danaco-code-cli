@@ -40,14 +40,14 @@ function fixedRule(id: string | null | undefined, assistant: AssistantId): Fixed
   return FIXED_RULES.find((rule) => rule.id === id && rule.roles.includes(assistant)) ?? null;
 }
 
-/** Reguły stałe roli dla zlecenia oceny. */
+/** To reguły stałe roli dla zlecenia oceny. */
 function fixedRulesText(assistant: AssistantId): string {
   return FIXED_RULES.filter((rule) => rule.roles.includes(assistant))
     .map((rule) => rule.id + ": " + rule.title)
     .join("\n");
 }
 
-/** Opis podstawy do nagłówka i audytu albo `null` bez wskazania. */
+/** To opis podstawy do nagłówka i audytu albo `null` bez wskazania. */
 function basisLabel(claim: BasisClaim, assistant: AssistantId): string | null {
   if (claim.agreement_id !== null) return "naruszone ustalenie " + claim.agreement_id;
   const rule = fixedRule(claim.rule_id, assistant);

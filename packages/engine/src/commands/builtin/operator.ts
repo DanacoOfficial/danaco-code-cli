@@ -12,14 +12,14 @@
 import type { Command, CommandResult } from "../types.ts";
 
 /**
- * Odwzorowanie nazwy czynności narzędzia na listę jej parametrów pozycyjnych. Każdy parametr ma
+ * To odwzorowanie nazwy czynności narzędzia na listę jej parametrów pozycyjnych. Każdy parametr ma
  * postać `nazwa`, `nazwa:int` albo `nazwa:list`, a ostatni parametr tekstowy przyjmuje pozostałą
  * część wiersza.
  */
 type Actions = Readonly<Record<string, readonly string[]>>;
 
 /**
- * Deklaratywna specyfikacja polecenia Operatora. Pole `name` zawiera nazwę polecenia, pole `tool`
+ * To deklaratywna specyfikacja polecenia Operatora. Pole `name` zawiera nazwę polecenia, pole `tool`
  * nazwę wywoływanego narzędzia, pole `description` opis przeznaczenia, pole `fallback` nazwę
  * czynności przy pustym argumencie, a pole `actions` zbiór dostępnych czynności z ich parametrami.
  * Opcjonalne pole `window` wskazuje okno asystenta bocznego, a opcjonalne pole `fixed` stałą nazwę
@@ -29,7 +29,7 @@ interface Spec {
   name: string;
   tool: string;
   description: string;
-  /** Polecenie narzędzia przy pustym argumencie. */
+  /** To polecenie narzędzia przy pustym argumencie. */
   fallback: string;
   actions: Actions;
   /** Okno asystenta bocznego, do którego należy polecenie. */
@@ -38,7 +38,7 @@ interface Spec {
   fixed?: string;
 }
 
-/** Wspólny zbiór czynności okien asystentów nadzoru, współdzielony przez koordynatora oraz
+/** To wspólny zbiór czynności okien asystentów nadzoru, współdzielony przez koordynatora oraz
  * weryfikatora. */
 const GUARD_ACTIONS: Actions = {
   status: [],
@@ -212,8 +212,7 @@ function bind(fields: readonly string[], rest: string): Record<string, unknown> 
  * Rozdziela argument na pierwsze słowo oraz pozostałą część wiersza.
  *
  * @param args Argument polecenia do rozdzielenia.
- * @returns Obiekt z polem `head` zawierającym pierwsze słowo oraz polem `rest` z pozostałą częścią
- *   wiersza.
+ * @returns Obiekt z polem `head` zawierającym pierwsze słowo oraz polem `rest` z pozostałą częścią wiersza.
  */
 function split(args: string): { head: string; rest: string } {
   const trimmed = args.trim();
@@ -228,8 +227,7 @@ function split(args: string): { head: string; rest: string } {
  *
  * @param spec Specyfikacja polecenia Operatora.
  * @param args Argument polecenia wskazujący czynność oraz jej parametry.
- * @returns Obiekt z nazwą czynności i pozostałą częścią argumentu albo wartość undefined, gdy
- *   czynność jest nierozpoznana i polecenie nie ma czynności stałej.
+ * @returns Obiekt z nazwą czynności i pozostałą częścią argumentu albo wartość undefined, gdy czynność jest nierozpoznana i polecenie nie ma czynności stałej.
  */
 function resolve(spec: Spec, args: string): { verb: string; rest: string } | undefined {
   const { head, rest } = split(args);

@@ -29,7 +29,7 @@ const FILTERS: Record<string, readonly AgentState[] | null> = {
   stopped: ["stopped"],
 };
 
-/** Wejście wykazu agentów. */
+/** To wejście wykazu agentów. */
 interface ListInput extends Record<string, unknown> {
   state?: string;
 }

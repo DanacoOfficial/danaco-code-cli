@@ -22,10 +22,10 @@ const DEFAULT_ERROR_LOG_LIMIT = 100;
 /** Domyślne okno czasowe w milisekundach, w którym wolne operacje są uznawane za aktualne. */
 const DEFAULT_SLOW_OPERATION_WINDOW_MS = 10000;
 
-/** Domyślny czas życia alertu paska deweloperskiego w milisekundach. */
+/** To domyślny czas życia alertu paska deweloperskiego w milisekundach. */
 const DEFAULT_ALERT_TTL_MS = 60000;
 
-/** Zamknięty zbiór nazw metryk sesji rejestrowanych przez magazyn diagnostyki. */
+/** To zamknięty zbiór nazw metryk sesji rejestrowanych przez magazyn diagnostyki. */
 const METRIC_NAMES = [
   "session.count",
   "lines_of_code.added",
@@ -42,11 +42,11 @@ const METRIC_NAMES = [
   "active_time.total",
 ] as const;
 
-/** Nazwa metryki sesji ograniczona do wartości wymienionych w stałej `METRIC_NAMES`. */
+/** To nazwa metryki sesji ograniczona do wartości wymienionych w stałej `METRIC_NAMES`. */
 type MetricName = (typeof METRIC_NAMES)[number];
 
 /**
- * Wpis dziennika błędów. Pole `at` zawiera znacznik czasu rejestracji, pole `message` komunikat
+ * To wpis dziennika błędów. Pole `at` zawiera znacznik czasu rejestracji, pole `message` komunikat
  * błędu, a opcjonalne pole `code` jego kod maszynowy.
  */
 interface ErrorEntry {
@@ -56,7 +56,7 @@ interface ErrorEntry {
 }
 
 /**
- * Wpis rejestru wolnych operacji. Pole `at` zawiera znacznik czasu rejestracji, pole `name` nazwę
+ * To wpis rejestru wolnych operacji. Pole `at` zawiera znacznik czasu rejestracji, pole `name` nazwę
  * operacji, a pole `durationMs` czas jej trwania w milisekundach.
  */
 interface SlowOperation {
@@ -66,7 +66,7 @@ interface SlowOperation {
 }
 
 /**
- * Alert prezentowany na pasku deweloperskim. Pole `at` zawiera znacznik czasu, pole `text` treść
+ * To alert prezentowany na pasku deweloperskim. Pole `at` zawiera znacznik czasu, pole `text` treść
  * alertu, a pole `level` jego poziom istotności.
  */
 interface DevBarAlert {
@@ -76,7 +76,7 @@ interface DevBarAlert {
 }
 
 /**
- * Zagregowana wartość metryki. Pole `sum` zawiera sumę zarejestrowanych wartości, a pole `count`
+ * To zagregowana wartość metryki. Pole `sum` zawiera sumę zarejestrowanych wartości, a pole `count`
  * liczbę rejestracji.
  */
 interface MetricTotal {
@@ -85,7 +85,7 @@ interface MetricTotal {
 }
 
 /**
- * Stan magazynu diagnostyki. Obejmuje dziennik błędów, rejestr wolnych operacji, bieżący alert,
+ * To stan magazynu diagnostyki. Obejmuje dziennik błędów, rejestr wolnych operacji, bieżący alert,
  * zagregowane metryki indeksowane kluczem oraz limit długości dziennika błędów.
  */
 interface DiagnosticsState {
@@ -97,7 +97,7 @@ interface DiagnosticsState {
 }
 
 /**
- * Suma typów zdarzeń magazynu diagnostyki obejmująca zarejestrowanie błędu, wolnej operacji,
+ * To suma typów zdarzeń magazynu diagnostyki obejmująca zarejestrowanie błędu, wolnej operacji,
  * alertu, metryki oraz reset stanu.
  */
 type DiagnosticsEvent =
@@ -108,7 +108,7 @@ type DiagnosticsEvent =
   | (StoreEvent<null> & { type: "diagnostics.reset" });
 
 /**
- * Suma typów komend magazynu diagnostyki stanowiąca postać wejściową zdarzeń przed przetworzeniem
+ * To suma typów komend magazynu diagnostyki stanowiąca postać wejściową zdarzeń przed przetworzeniem
  * przez metodę `apply`.
  */
 type DiagnosticsCommand =
@@ -119,7 +119,7 @@ type DiagnosticsCommand =
   | (StoreCommand<null> & { type: "diagnostics.reset" });
 
 /**
- * Model widoku magazynu diagnostyki. Udostępnia dziennik błędów, aktualne wolne operacje, aktualny
+ * To model widoku magazynu diagnostyki. Udostępnia dziennik błędów, aktualne wolne operacje, aktualny
  * alert oraz zagregowane metryki.
  */
 interface DiagnosticsView extends ViewModel {
@@ -181,7 +181,7 @@ function initialDiagnostics(errorLogLimit = DEFAULT_ERROR_LOG_LIMIT): Diagnostic
 }
 
 /**
- * Magazyn stanu diagnostyki sesji implementujący kontrakt `StateStore`.
+ * To magazyn stanu diagnostyki sesji implementujący kontrakt `StateStore`.
  *
  * Metoda `reduce` stosuje zdarzenia diagnostyki do stanu z zachowaniem limitu dziennika błędów i
  * okna wolnych operacji, metoda `apply` przekształca komendy na zdarzenia albo zwraca błąd przy

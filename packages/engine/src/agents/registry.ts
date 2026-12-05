@@ -13,7 +13,7 @@ import { createSignal } from "@danaco-code-cli/shared/index.ts";
 import type { Signal } from "@danaco-code-cli/shared/index.ts";
 import type { AgentId, AgentStatus } from "./types.ts";
 
-/** Rodzaj zdarzenia rejestru: zarejestrowanie, aktualizacja lub usunięcie statusu agenta. */
+/** To rodzaj zdarzenia rejestru: zarejestrowanie, aktualizacja lub usunięcie statusu agenta. */
 type AgentEventType = "registered" | "updated" | "removed";
 
 /**
@@ -27,7 +27,7 @@ interface AgentEvent {
 }
 
 /**
- * Rejestr statusów agentów utrzymywany w pamięci, emitujący zdarzenie przy każdej zmianie
+ * To rejestr statusów agentów utrzymywany w pamięci, emitujący zdarzenie przy każdej zmianie
  * stanu i udostępniający operacje rejestracji, aktualizacji, odczytu oraz usuwania.
  */
 class AgentRegistry {

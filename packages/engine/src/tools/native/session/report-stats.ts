@@ -20,7 +20,7 @@ import type { TaskCounters } from "./services.ts";
 import { configRows } from "./settings.ts";
 import type { ConfigRow } from "./settings.ts";
 
-/** Sumy pomiarów rdzenia jednego narzędzia: wywołania, błędy, czas, znaki pełne i doręczone, wyniki ucięte. */
+/** To sumy pomiarów rdzenia jednego narzędzia: wywołania, błędy, czas, znaki pełne i doręczone, wyniki ucięte. */
 interface ToolStats {
   calls: number;
   errors: number;
@@ -30,7 +30,7 @@ interface ToolStats {
   cut: number;
 }
 
-/** Statystyka zakresu raportu: liczniki zdarzeń, czas trwania, pomiary na narzędzie, wpisy i zadania. */
+/** To statystyka zakresu raportu: liczniki zdarzeń, czas trwania, pomiary na narzędzie, wpisy i zadania. */
 interface ReportStats extends ActivityCounters {
   elapsed_s: number;
   first: string;
@@ -54,7 +54,7 @@ function toolStats(metrics: readonly CallMetric[]): Record<string, ToolStats> {
   return totals;
 }
 
-/** Liczniki zdarzeń i pomiary rdzenia na narzędzie dla zakresu raportu. */
+/** To liczniki zdarzeń i pomiary rdzenia na narzędzie dla zakresu raportu. */
 function buildStats(events: readonly ActivityEvent[], metrics: readonly CallMetric[], items: readonly ReportItem[], tasks: TaskCounters | null): ReportStats {
   const first = events[0]?.ts ?? "";
   const last = events.at(-1)?.ts ?? "";
@@ -75,7 +75,7 @@ function toolLine(name: string, stats: ToolStats): string {
   return name + " " + stats.calls + "× " + shortDuration(stats.ms) + " " + size + cut + errors;
 }
 
-/** Tekst statystyk: liczniki zdarzeń, narzędzia według liczby wywołań, wpisy ręczne i zadania. */
+/** To tekst statystyk: liczniki zdarzeń, narzędzia według liczby wywołań, wpisy ręczne i zadania. */
 function renderStats(stats: ReportStats, toolsShown: number): string {
   const { ok: _ok, elapsed_s: elapsed, first: _first, last: _last, by_tool: byTool, items, tasks, ...counters } = stats;
   const head = Object.entries(counters).filter(([name, value]) => value !== 0 || name === "events").map(([name, value]) => name + "=" + value);
@@ -88,12 +88,12 @@ function renderStats(stats: ReportStats, toolsShown: number): string {
   return lines.join("\n");
 }
 
-/** Wiersze ustawień z wartością zamaskowaną jak wynik narzędzia. */
+/** To wiersze ustawień z wartością zamaskowaną jak wynik narzędzia. */
 function maskedConfig(env: EnvSource, settings: CoreSettings): ConfigRow[] {
   return configRows(env).map((row) => ({ ...row, value: mask(row.name + "=" + row.value, settings).split("=").slice(1).join("=") }));
 }
 
-/** Tekst ustawień: liczba zmiennych i ustawionych przez Operatora, potem wiersze `NAZWA=wartość`. */
+/** To tekst ustawień: liczba zmiennych i ustawionych przez Operatora, potem wiersze `NAZWA=wartość`. */
 function renderConfig(rows: readonly ConfigRow[], all: boolean): string {
   const set = rows.filter((row) => row.source === "env");
   const shown = all ? rows : set;

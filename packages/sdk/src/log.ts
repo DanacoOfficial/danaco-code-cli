@@ -20,10 +20,10 @@ interface Logger {
 /** Poziomy dziennika; `off` wyłącza wszystko. */
 const LOG_LEVELS = { off: 0, error: 200, warn: 300, info: 400, debug: 500 } as const;
 
-/** Nazwa poziomu dziennika. */
+/** To nazwa poziomu dziennika. */
 type LogLevel = keyof typeof LOG_LEVELS;
 
-/** Domyślny poziom dziennika klienta. */
+/** To domyślny poziom dziennika klienta. */
 const DEFAULT_LOG_LEVEL: LogLevel = "warn";
 
 /** Sprawdza nazwę poziomu; nieznana wartość jest zgłaszana ostrzeżeniem i daje `undefined`. */
@@ -34,7 +34,7 @@ function resolveLogLevel(value: string | undefined, source: string, logger: Logg
   return undefined;
 }
 
-/** Dziennik o pustych metodach, stosowany przy braku dziennika skonfigurowanego. */
+/** To dziennik o pustych metodach, stosowany przy braku dziennika skonfigurowanego. */
 const noopLogger: Logger = { error() {}, warn() {}, info() {}, debug() {} };
 
 /** Zwraca logger z pustymi metodami poniżej progu; brak loggera albo poziom `off` daje logger pusty. */
@@ -58,7 +58,7 @@ function maskHeaders(headers: Record<string, string> | Headers | undefined): Rec
   return result;
 }
 
-/** Identyfikator wpisu: `log_` i sześć cyfr szesnastkowych z liczby losowej. */
+/** To identyfikator wpisu: `log_` i sześć cyfr szesnastkowych z liczby losowej. */
 function requestLogId(random: () => number = Math.random): string {
   return "log_" + ((random() * 16777216) | 0).toString(16).padStart(6, "0");
 }

@@ -17,15 +17,15 @@ import { PromptQueue } from "./queue.ts";
 import type { QueueOptions } from "./queue.ts";
 
 /**
- * Nazwa narzędzia podawana w zdarzeniach wynikowych.
+ * To nazwa narzędzia podawana w zdarzeniach wynikowych.
  */
 const TOOL_NAME = "PromptQuery";
 /**
- * Nazwa polecenia podawana w zdarzeniu wydania pozycji.
+ * To nazwa polecenia podawana w zdarzeniu wydania pozycji.
  */
 const RELEASE_COMMAND = "release";
 /**
- * Wartość pola data.kind zdarzenia niosącego wiadomość Operatora.
+ * To wartość pola data.kind zdarzenia niosącego wiadomość Operatora.
  */
 const OPERATOR_MESSAGE = "operator_message";
 /**
@@ -57,19 +57,19 @@ type ReleaseReason = "released" | "empty" | "paused" | "not_final" | "turn_used"
 interface ReleasedPrompt {
   id: string;
   content: string;
-  /** Pochodzenie treści: `operator` albo nazwa narzędzia koordynatora. */
+  /** To pochodzenie treści: `operator` albo nazwa narzędzia koordynatora. */
   origin: string;
-  /** Treść z wierszem oznaczającym nadawcę; ta sama co w zdarzeniu kanału doręczeń. */
+  /** To treść z wierszem oznaczającym nadawcę; ta sama co w zdarzeniu kanału doręczeń. */
   text: string;
   turn_id: string;
   released_at: number;
   remaining: number;
-  /** Plik z pełną treścią w katalogu sesji. */
+  /** To plik z pełną treścią w katalogu sesji. */
   path: string;
 }
 
 /**
- * Wynik wydawania po turze: wydana pozycja albo brak, przyczyna, identyfikator tury i liczba
+ * To wynik wydawania po turze: wydana pozycja albo brak, przyczyna, identyfikator tury i liczba
  * pozycji pozostałych w kolejce.
  */
 interface ReleaseOutcome {
@@ -93,7 +93,7 @@ interface PromptRelease {
 }
 
 /**
- * Opcje mechanizmu wydawania: opcje kolejki oraz opcjonalny kanał doręczeń.
+ * To opcje mechanizmu wydawania: opcje kolejki oraz opcjonalny kanał doręczeń.
  */
 interface ReleaseOptions extends QueueOptions {
   channel?: DeliveryChannel;
@@ -176,7 +176,7 @@ function releaseEvent(prompt: ReleasedPrompt): ResultEvent {
 }
 
 /**
- * Implementacja mechanizmu wydawania oparta na kolejce promptów sesji.
+ * To implementacja mechanizmu wydawania oparta na kolejce promptów sesji.
  */
 class Releaser implements PromptRelease {
   readonly #queue: PromptQueue;

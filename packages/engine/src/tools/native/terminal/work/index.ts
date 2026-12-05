@@ -13,7 +13,7 @@ import type { ToolDefinition } from "../../core/index.ts";
 import { monitor } from "./monitor.ts";
 import { work } from "./work.ts";
 
-/** Niezmienna tablica definicji narzędzi programu zadań w tle: Work i Monitor. */
+/** To niezmienna tablica definicji narzędzi programu zadań w tle: Work i Monitor. */
 const tools: readonly ToolDefinition[] = [work, monitor];
 
 export { tools, work, monitor };

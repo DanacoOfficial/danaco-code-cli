@@ -39,7 +39,7 @@ interface EnvelopedEvent<P = unknown> {
 type EventInput<P = unknown> = Omit<EnvelopedEvent<P>, "seq" | "logicalTs" | "wallTs">;
 
 /**
- * Predykat kwalifikujący zdarzenie. Zwraca wartość prawdziwą, gdy zdarzenie spełnia kryterium
+ * To predykat kwalifikujący zdarzenie. Zwraca wartość prawdziwą, gdy zdarzenie spełnia kryterium
  * filtru, i fałszywą w przeciwnym razie.
  */
 type EventFilter = (event: EnvelopedEvent) => boolean;

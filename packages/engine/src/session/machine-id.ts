@@ -20,7 +20,7 @@ import type { PlatformInput } from "@danaco-code-cli/config/platform.ts";
 
 /** Nazwa zmiennej środowiskowej, która jawnie ustala identyfikator komputera. */
 const MACHINE_ID_VARIABLE = "DANACO_CODE_CLI_MACHINE_ID";
-/** Nazwa pliku identyfikatora komputera w katalogu danych produktu. */
+/** To nazwa pliku identyfikatora komputera w katalogu danych produktu. */
 const MACHINE_ID_FILE = "machine-id";
 /** Dopuszczalny kształt identyfikatora: znaki bezpieczne w nazwie pliku i w rekordzie blokady. */
 const MACHINE_ID_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;
@@ -76,8 +76,7 @@ function replaceStored(path: string, value: string): string | undefined {
  * przy pierwszym użyciu. Plik uszkodzony lub pusty jest zastępowany nową wartością.
  *
  * @param input Parametry platformy; domyślnie bieżący system operacyjny i środowisko procesu.
- * @returns Identyfikator komputera; przy niezapisywalnym katalogu danych wartość pochodna od nazwy
- *   hosta, nieutrwalana.
+ * @returns Identyfikator komputera; przy niezapisywalnym katalogu danych wartość pochodna od nazwy hosta, nieutrwalana.
  */
 function machineId(input: PlatformInput = {}): string {
   const env = input.env ?? processEnvironment();

@@ -13,21 +13,21 @@ import { err, ok } from "@danaco-code-cli/shared/index.ts";
 import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { TransportError, TransportSpec } from "./transport-types.ts";
 
-/** Sonda zasobów środowiska: obecność i położenie zasobu potrzebnego serwerowi wbudowanemu. */
+/** To sonda zasobów środowiska: obecność i położenie zasobu potrzebnego serwerowi wbudowanemu. */
 interface ResourceProbe {
   has(resource: string): boolean;
   locate(resource: string): string | undefined;
 }
 
 /**
- * Rozstrzygnięcie dostępności serwera wbudowanego: dostępny wraz ze specyfikacją transportu albo
+ * To rozstrzygnięcie dostępności serwera wbudowanego: dostępny wraz ze specyfikacją transportu albo
  * niedostępny wraz z przyczyną.
  */
 type BuiltinAvailability =
   | { available: true; spec: TransportSpec }
   | { available: false; reason: string };
 
-/** Opis serwera wbudowanego: nazwa, streszczenie, wymagane zasoby i rozstrzygnięcie dostępności. */
+/** To opis serwera wbudowanego: nazwa, streszczenie, wymagane zasoby i rozstrzygnięcie dostępności. */
 interface BuiltinServerDescriptor {
   name: string;
   summary: string;
@@ -35,10 +35,10 @@ interface BuiltinServerDescriptor {
   availability(probe: ResourceProbe): BuiltinAvailability;
 }
 
-/** Status serwera wbudowanego: gotowy do użycia, niedostępny albo nieznany dla rejestru. */
+/** To status serwera wbudowanego: gotowy do użycia, niedostępny albo nieznany dla rejestru. */
 type BuiltinServerStatus = "ready" | "unavailable" | "unknown";
 
-/** Wynik rozstrzygnięcia serwera wbudowanego: nazwa, status oraz opcjonalnie streszczenie, specyfikacja transportu i przyczyna. */
+/** To wynik rozstrzygnięcia serwera wbudowanego: nazwa, status oraz opcjonalnie streszczenie, specyfikacja transportu i przyczyna. */
 interface BuiltinResolution {
   name: string;
   status: BuiltinServerStatus;
@@ -48,7 +48,7 @@ interface BuiltinResolution {
 }
 
 /**
- * Rejestr serwerów wbudowanych udostępniający rejestrację opisu serwera, wykaz nazw, odczyt opisu oraz
+ * To rejestr serwerów wbudowanych udostępniający rejestrację opisu serwera, wykaz nazw, odczyt opisu oraz
  * rozstrzyganie dostępności pojedynczego serwera i wyboru serwerów.
  */
 interface BuiltinServerRegistry {

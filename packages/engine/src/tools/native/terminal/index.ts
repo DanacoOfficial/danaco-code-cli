@@ -13,7 +13,7 @@ import type { ToolDefinition } from "../core/index.ts";
 import { bash } from "./bash.ts";
 import { powershell } from "./powershell.ts";
 
-/** Zbiór definicji narzędzi programu Danaco Terminal udostępnianych środowisku wykonawczemu narzędzi natywnych. */
+/** To zbiór definicji narzędzi programu Danaco Terminal udostępnianych środowisku wykonawczemu narzędzi natywnych. */
 const tools: readonly ToolDefinition[] = [bash, powershell] as readonly ToolDefinition[];
 
 export { tools, bash, powershell };

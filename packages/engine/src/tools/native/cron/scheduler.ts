@@ -20,22 +20,22 @@ import type { TaskDefinition, TaskRuntime } from "./store.ts";
 
 /** Nazwa narzędzia, w imieniu którego zegar Code CLI zgłasza uruchomienia zadań harmonogramu. */
 const RUN_TOOL = "CronCreate";
-/** Nazwa polecenia narzędzia odpowiadającego ręcznemu uruchomieniu zadania. */
+/** To nazwa polecenia narzędzia odpowiadającego ręcznemu uruchomieniu zadania. */
 const RUN_COMMAND = "run";
-/** Nazwa polecenia narzędzia odpowiadającego terminowi zgłoszonemu przez zegar. */
+/** To nazwa polecenia narzędzia odpowiadającego terminowi zgłoszonemu przez zegar. */
 const TICK_COMMAND = "tick";
 const AREA = "cron";
 const TASK_RECORD = /^cron-[0-9]+$/;
 const RECORD_FILE = /^(cron-[0-9]+)\.json$/;
 const DEFERRED_DIRECTORY = "deferred";
 
-/** Zadanie odczytane z magazynu wraz z jego bieżącym stanem wykonania. */
+/** To zadanie odczytane z magazynu wraz z jego bieżącym stanem wykonania. */
 interface LoadedTask {
   definition: TaskDefinition;
   runtime: TaskRuntime;
 }
 
-/** Rozstrzygnięcie terminu: uruchomienie albo pominięcie z przyczyną. */
+/** To rozstrzygnięcie terminu: uruchomienie albo pominięcie z przyczyną. */
 interface TickDecision {
   launch: boolean;
   reason: string;
@@ -50,7 +50,7 @@ class Scheduler {
   readonly settings: CronSettings;
   /** Zadania aktywne, którym uzgodnienie nie zdołało ustawić terminu, z przyczyną. */
   readonly unarmed: string[] = [];
-  /** Zadania sesji odczytane przy ostatnim uzgodnieniu. */
+  /** To zadania sesji odczytane przy ostatnim uzgodnieniu. */
   tasks: LoadedTask[] = [];
   readonly #context: ToolContext;
 
@@ -60,7 +60,7 @@ class Scheduler {
     this.settings = readCronSettings(context.env);
   }
 
-  /** Liczba zadań aktywnych oraz wstrzymanych, uwzględniana wobec limitu zadań Operatora. */
+  /** To liczba zadań aktywnych oraz wstrzymanych, uwzględniana wobec limitu zadań Operatora. */
   get live(): number {
     const now = this.#context.clock.now();
     return this.tasks.filter((task) => ["active", "paused"].includes(statusOf(task.definition, task.runtime, now))).length;
@@ -156,7 +156,7 @@ class Scheduler {
     return this.#launch(definition, runtime, now);
   }
 
-  /** Nazwy rekordów odroczonych z układu sesji rdzenia; w razie niepowodzenia z jego wykazu. */
+  /** To nazwy rekordów odroczonych z układu sesji rdzenia; w razie niepowodzenia z jego wykazu. */
   #armed(): Set<string> {
     try {
       return new Set(readdirSync(this.#context.session.path(DEFERRED_DIRECTORY)).flatMap((file) => RECORD_FILE.exec(file)?.[1] ?? []));

@@ -30,7 +30,7 @@ import type { Branch } from "../branches.ts";
 const ANDROID_PREFIX = LOCAL_PREFIX + "ANDROID_";
 
 /**
- * Ustawienia stosu Android puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_ANDROID_<NAZWA>`. Każde pole
+ * To ustawienia stosu Android puli lokalnej odczytywane z gałęzi `DANACO_CODE_CLI_VM_LOCAL_ANDROID_<NAZWA>`. Każde pole
  * deklaruje wartość domyślną stosowaną przy braku odpowiedniej zmiennej środowiskowej.
  */
 const ANDROID = {
@@ -106,7 +106,7 @@ const ANDROID = {
   DEBUG_KEYSTORE_PASS: "android",
 } as const;
 
-/** Komplet ustawień stosu Android puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
+/** To komplet ustawień stosu Android puli lokalnej po odczytaniu wartości z gałęzi konfiguracji. */
 type AndroidSettings = Branch<typeof ANDROID>;
 
 /**

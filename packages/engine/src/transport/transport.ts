@@ -12,7 +12,7 @@
 import type { TargetDescriptor, TargetKind } from "@danaco-code-cli/config/targets.ts";
 
 /**
- * Rodzaj transportu wykonania, zgodny z rodzajem celu wykonania pracy.
+ * To rodzaj transportu wykonania, zgodny z rodzajem celu wykonania pracy.
  */
 type TransportKind = TargetKind;
 
@@ -22,7 +22,7 @@ type TransportKind = TargetKind;
 type OutputStream = "stdout" | "stderr";
 
 /**
- * Żądanie uruchomienia procesu na celu wykonania.
+ * To żądanie uruchomienia procesu na celu wykonania.
  *
  * Pole `argv` zawiera nazwę programu wraz z argumentami; pierwszy element jest nazwą programu. Pole
  * `cwd` wskazuje katalog roboczy procesu albo pozostaje nieokreślone, co oznacza katalog domyślny
@@ -42,7 +42,7 @@ interface SpawnRequest {
 }
 
 /**
- * Wynik wykonania procesu na celu wykonania.
+ * To wynik wykonania procesu na celu wykonania.
  *
  * Pole `exitCode` zawiera kod wyjścia procesu albo wartość `null`, gdy proces zakończył się sygnałem.
  * Pole `signal` zawiera nazwę sygnału kończącego proces albo wartość `null`. Pole `timedOut` jest
@@ -59,7 +59,7 @@ interface SpawnOutcome {
 }
 
 /**
- * Metadane wpisu systemu plików celu wykonania.
+ * To metadane wpisu systemu plików celu wykonania.
  *
  * Pole `path` powtarza ścieżkę wpisu. Pole `size` zawiera rozmiar w bajtach. Pole `isDirectory` jest
  * prawdziwe dla katalogu, a pole `isFile` dla pliku zwykłego. Pole `mode` zawiera bity praw dostępu
@@ -75,21 +75,21 @@ interface FileStat {
 }
 
 /**
- * Opcje usunięcia wpisu systemu plików. Pole `recursive` włącza usunięcie katalogu wraz z zawartością.
+ * To opcje usunięcia wpisu systemu plików. Pole `recursive` włącza usunięcie katalogu wraz z zawartością.
  */
 interface RemoveOptions {
   recursive?: boolean;
 }
 
 /**
- * Opcje utworzenia katalogu. Pole `recursive` włącza utworzenie brakujących katalogów nadrzędnych.
+ * To opcje utworzenia katalogu. Pole `recursive` włącza utworzenie brakujących katalogów nadrzędnych.
  */
 interface MkdirOptions {
   recursive?: boolean;
 }
 
 /**
- * Operacje plikowe celu wykonania. Treść plików jest przenoszona jako tekst w kodowaniu UTF-8.
+ * To operacje plikowe celu wykonania. Treść plików jest przenoszona jako tekst w kodowaniu UTF-8.
  */
 interface TransportFs {
   /**
@@ -158,7 +158,7 @@ interface TransportFs {
 }
 
 /**
- * Jednolita abstrakcja wykonania pracy na celu. Implementacje kierują uruchamianie procesów oraz
+ * To jednolita abstrakcja wykonania pracy na celu. Implementacje kierują uruchamianie procesów oraz
  * operacje plikowe na host lokalny albo na host zdalny, nie zmieniając interfejsu widzianego przez
  * narzędzia i agentów.
  *
@@ -184,7 +184,7 @@ interface ExecutionTransport {
 }
 
 /**
- * Błąd warstwy wykonania pracy. Pole `code` zawiera stabilny identyfikator przyczyny błędu.
+ * To błąd warstwy wykonania pracy. Pole `code` zawiera stabilny identyfikator przyczyny błędu.
  */
 class TransportError extends Error {
   readonly code: string;
@@ -196,7 +196,7 @@ class TransportError extends Error {
 }
 
 /**
- * Błąd niedostępności celu wykonania. Sygnalizuje cel, dla którego transport nie jest jeszcze gotowy
+ * To błąd niedostępności celu wykonania. Sygnalizuje cel, dla którego transport nie jest jeszcze gotowy
  * do użycia w bieżącej konfiguracji.
  */
 class TargetUnavailableError extends TransportError {
