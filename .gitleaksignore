@@ -1,0 +1,2 @@
+# Fałszywe trafienie: stała próbna w teście sesji SSH, nie jest poświadczeniem (odcisk: commit:plik:reguła:wiersz).
+895e5acee6cf27a8d8425f3bf4da8f772997f99b:packages/engine/tests/ssh-session/cli.test.ts:generic-api-key:22
