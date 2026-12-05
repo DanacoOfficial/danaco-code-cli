@@ -1,0 +1,17 @@
+{
+  "name": "@danaco-code-cli/desktop",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Szkielet aplikacji desktop Danaco Code (Electron) łączącej się z silnikiem przez kontrakt contracts/schemas/desktop-engine.schema.json.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "bun ../../tools/build/build-desktop.ts",
+    "start": "bun ../../tools/build/build-desktop.ts && electron ."
+  },
+  "dependencies": {
+    "@danaco-code-cli/config": "workspace:*",
+    "@danaco-code-cli/protocol": "workspace:*"
+  }
+}
