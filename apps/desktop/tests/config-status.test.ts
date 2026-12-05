@@ -12,8 +12,8 @@
 import { expect, test } from "bun:test";
 import { CONTRACT_VERSION } from "@danaco-code-cli/protocol/index.ts";
 import { resolveDesktopConfig } from "../src/config.ts";
-import { EngineConnectionError } from "../src/engine-client.ts";
-import type { Handshake } from "../src/engine-client.ts";
+import { EngineConnectionError } from "../src/code-cli-client.ts";
+import type { Handshake } from "../src/code-cli-client.ts";
 import { connectedStatus, failedStatus } from "../src/status.ts";
 
 test("the configuration has defaults for an empty environment", () => {
@@ -29,14 +29,14 @@ test("the configuration has defaults for an empty environment", () => {
 
 test("the variables DANACO_CODE_CLI_DESKTOP_* override the defaults", () => {
   const config = resolveDesktopConfig({
-    DANACO_CODE_CLI_DESKTOP_ENGINE_COMMAND: "moj-silnik",
+    DANACO_CODE_CLI_DESKTOP_ENGINE_COMMAND: "moj-Code CLI",
     DANACO_CODE_CLI_DESKTOP_ENGINE_ARGUMENTS: "--a, --b",
     DANACO_CODE_CLI_DESKTOP_HANDSHAKE_TIMEOUT_MS: "250",
     DANACO_CODE_CLI_DESKTOP_STOP_TIMEOUT_MS: "100",
     DANACO_CODE_CLI_DESKTOP_WINDOW_WIDTH: "800",
     DANACO_CODE_CLI_DESKTOP_WINDOW_HEIGHT: "600",
   });
-  expect(config).toEqual({ engineCommand: "moj-silnik", engineArguments: ["--a", "--b"], handshakeTimeoutMs: 250, stopTimeoutMs: 100, windowWidth: 800, windowHeight: 600 });
+  expect(config).toEqual({ engineCommand: "moj-Code CLI", engineArguments: ["--a", "--b"], handshakeTimeoutMs: 250, stopTimeoutMs: 100, windowWidth: 800, windowHeight: 600 });
 });
 
 test("a malformed number falls back to the default and a non-positive number is an error", () => {
@@ -61,19 +61,19 @@ test("the status after a successful handshake carries the versions, the session 
     engineVersion: "1.1.0",
     sessionId: "s-1",
     model: "m-1",
-    label: "Połączono z silnikiem",
+    label: "Połączono z Code CLI",
   });
 });
 
 test("the status after a failure carries the reason and no engine data", () => {
-  const status = failedStatus(new EngineConnectionError("timeout", "Silnik nie odpowiedział."));
+  const status = failedStatus(new EngineConnectionError("timeout", "Code CLI nie odpowiedział."));
   expect(status).toEqual({
     state: "failed",
     contractVersion: CONTRACT_VERSION,
     engineVersion: null,
     sessionId: null,
     model: null,
-    label: "Brak połączenia z silnikiem: Silnik nie odpowiedział.",
+    label: "Brak połączenia z Code CLI: Code CLI nie odpowiedział.",
   });
 });
 

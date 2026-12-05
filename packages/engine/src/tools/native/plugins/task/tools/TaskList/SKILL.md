@@ -45,14 +45,14 @@ Narzędzie nie ma poleceń i nie ma parametrów wymaganych.
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `status` | `pending`, `in_progress`, `completed`, `blocked`, `cancelled`, `open`, `all` | nie | Filtr statusu: wartość statusu, open (pending, in_progress, blocked) albo all. Domyślnie all. |
-| `owner` | string albo integer | nie | Filtr po przypisaniu zadania: numer agenta albo nazwa adresata. Domyślnie brak. |
+| `owner` | string albo integer | nie | Filtr po przypisaniu zadania: numer agenta albo nazwa adresata. Domyślnie brak. | <!-- nazwy-ok -->
 | `tag` | string | nie | Filtr tagu: dokładna nazwa tagu. Domyślnie brak. |
 | `view` | `summary`, `list`, `board`, `tree`, `timeline`, `trash` | nie | Widok: summary, list, board, tree, timeline albo trash (zadania usunięte, do przywrócenia przez TaskUpdate action=restore). Domyślnie summary. |
 | `ready` | boolean | nie | Zwraca tylko zadania pending bez otwartych zadań blokujących. Domyślnie false. |
 | `include_done` | boolean | nie | Pokazuje także zadania zamknięte ponad 7 dni temu. Domyślnie false. |
 | `sort` | `priority`, `updated`, `created`, `id` | nie | Sortowanie: priority, updated, created albo id. Domyślnie id. |
 | `order` | `asc`, `desc` | nie | Kierunek sortowania: asc albo desc. Domyślnie asc. |
-| `group_by` | `status`, `owner`, `tag`, `priority` | nie | Grupowanie widoku list: status, przypisanie, tag albo priority. Domyślnie brak. |
+| `group_by` | `status`, `owner`, `tag`, `priority` | nie | Grupowanie widoku list: status, przypisanie, tag albo priority. Domyślnie brak. | <!-- nazwy-ok -->
 | `search` | string | nie | Tekst szukany w temacie, opisie i tagach (bez wielkości liter). Domyślnie brak. |
 | `overdue` | boolean | nie | Zwraca tylko otwarte zadania po terminie due. Domyślnie false. |
 | `changed_since` | integer | nie | Zwraca zadania zmienione po rewizji magazynu (liczba z r12 w wyniku). Domyślnie brak. |
@@ -67,7 +67,7 @@ Narzędzie nie ma poleceń i nie ma parametrów wymaganych.
 | `format` | `text`, `compact`, `json`, `markdown` | nie | Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Granice: `owner` do 80 znaków, `tag` do 40, `search` do 200, `limit` 0–10000, `cursor` w postaci `o<liczba>`, `fields` najwyżej 30 nazw.
+Granice: `owner` do 80 znaków, `tag` do 40, `search` do 200, `limit` 0–10000, `cursor` w postaci `o<liczba>`, `fields` najwyżej 30 nazw. <!-- nazwy-ok -->
 
 Znaczenie wartości i zależności:
 
@@ -77,7 +77,7 @@ Znaczenie wartości i zależności:
 - `ready: true` zostawia zadania `pending` bez otwartych blokad; `overdue: true` otwarte zadania po terminie; `search` szuka w temacie, opisie i tagach bez rozróżniania wielkości liter; `changed_since` przyjmuje liczbę z rewizji listy.
 - `next: true` zwraca jedno zadanie wybrane według priorytetu, terminu i liczby zadań, które odblokowuje; `critical_path: true` zwraca najdłuższy łańcuch zależności otwartych zadań z sumą `estimate_min`, a z `verbosity: "verbose"` także wiersze zadań łańcucha. Oba pomijają filtry i widok: działają na całej liście.
 - Strony widoku `list`: `limit` ustawia rozmiar strony, a wynik kończy wiersz `dalej: cursor=o4 (pozostało 3)`; wartość `cursor` podaje się w następnym wywołaniu.
-- `fields` zamienia wiersz zadania na pary `pole=wartość` (nazwy pól jak w `TaskGet`, przypisanie to `owner`, gotowość `ready`; pole nieustawione jest pomijane); `verbosity: "quiet"` zwraca same numery (`#1 #2 #5`) w każdym widoku, także w `summary`; `verbosity: "verbose"` dopisuje pod widokiem wiersz liczników.
+- `fields` zamienia wiersz zadania na pary `pole=wartość` (nazwy pól jak w `TaskGet`, przypisanie to `owner`, gotowość `ready`; pole nieustawione jest pomijane); `verbosity: "quiet"` zwraca same numery (`#1 #2 #5`) w każdym widoku, także w `summary`; `verbosity: "verbose"` dopisuje pod widokiem wiersz liczników. <!-- nazwy-ok -->
 - `group_by: "tag"` pokazuje zadanie z kilkoma tagami w każdej z ich grup; zadania bez tagu trafiają do grupy `bez tagu`, bez przypisania do `bez przypisania`.
 - `unchanged_since`: rewizja listy z poprzedniego wyniku (`r3`); gdy jest równa bieżącej, wynik to `bez zmian r3`, inaczej zwykły widok.
 - `format`: `text` (to samo co `compact`), `markdown` (wiersze jako lista wypunktowana `- …`, tytuły sekcji jako `## …`; widok `summary` bez zmian) albo `json` (obiekt `rev`, `total`, `items`, `next_cursor`; przy `next` obiekt `rev`, `next`, `reason`).

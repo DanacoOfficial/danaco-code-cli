@@ -15,7 +15,7 @@ import type { TextBlockParam } from "./types.ts";
 type AuthPathKind = "subscription" | "platform" | "gateway";
 
 /**
- * To rodzaj poświadczenia użytego w żądaniu: token, nośnik, OAuth, klucz interfejsu, pomocnik
+ * To rodzaj poświadczenia użytego w żądaniu: token, nośnik, OAuth, klucz interfejsu, program pomocniczy poświadczeń
  * klucza albo użytkownik Danaco.
  */
 type CredentialKind = "token" | "bearer" | "oauth" | "apiKey" | "apiKeyHelper" | "x-api-key" | "danacoUser";

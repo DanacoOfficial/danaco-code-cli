@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           apps/desktop/src/main/preload.ts
-// Responsibility:   Skrypt preload okna: udostępnia stronie wyłącznie funkcję engineStatus zwracającą stan połączenia z silnikiem przez kanał IPC.
+// Responsibility:   Skrypt preload okna: udostępnia stronie wyłącznie funkcję engineStatus zwracającą stan połączenia z Code CLI przez kanał IPC.
 // Dependencies:     electron.
 // Author:           Danaco Official
 // Version:          1.1.0

@@ -1,6 +1,6 @@
 ---
 name: test-gate
-description: "Bramka jakości: uruchamia testy z pomiarem pokrycia i audyt zależności, porównuje pokrycie ogólne, pokrycie ścieżek krytycznych, regresję pokrycia, podatności, wynik testów i analizy kodu z progami polityki Operatora i wydaje werdykt PASS, FAIL albo INCOMPLETE z wykazem przekroczeń. Używaj, gdy pada „sprawdź pokrycie”, „czy praca przechodzi bramkę”, „jakie są progi jakości”, „czy pokrycie spadło”, „czy zależności mają podatności”, oraz przed zgłoszeniem zadania jako ukończonego."
+description: "Kontrola jakości: uruchamia testy z pomiarem pokrycia i audyt zależności, porównuje pokrycie ogólne, pokrycie ścieżek krytycznych, regresję pokrycia, podatności, wynik testów i analizy kodu z progami polityki Operatora i wydaje werdykt PASS, FAIL albo INCOMPLETE z wykazem przekroczeń. Używaj, gdy pada „sprawdź pokrycie”, „czy praca przechodzi bramkę”, „jakie są progi jakości”, „czy pokrycie spadło”, „czy zależności mają podatności”, oraz przed zgłoszeniem zadania jako ukończonego."
 license: "Plik LICENSE pluginu test"
 metadata:
   tool: TestGate
@@ -18,7 +18,7 @@ metadata:
 <!-- Version:          1.1.0 -->
 <!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
 
-# TestGate — bramka jakości z progami Operatora
+# TestGate — kontrola jakości z progami Operatora
 
 ## Do czego służy
 
@@ -90,7 +90,7 @@ Pokazuje zapisany werdykt z pełnym wykazem podatności (wiersze `podatność wa
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `gate_id` | string `gate-N` | nie | Identyfikator bramki. Domyślnie ostatnia bramka sesji. |
+| `gate_id` | string `gate-N` | nie | Identyfikator bramki. Domyślnie ostatnia kontrola sesji. |
 
 ## Przykłady
 
@@ -106,7 +106,7 @@ pokrycie ogólne ≥ 80% | krytyczne ≥ 90% | regresja ≤ 2 pkt | podatności 
 kontrola niewykonana jest błędem bramki | złożoność ≤ 15 | duplikacja ≤ 5%
 ```
 
-Pierwsza bramka sesji bez wcześniejszej analizy kodu:
+Pierwsza kontrola sesji bez wcześniejszej analizy kodu:
 
 ```json
 {}
@@ -117,11 +117,11 @@ INCOMPLETE gate-2: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 
 niesprawdzone: analysis (brak pełnej analizy dla bieżącego kodu: CodeAnalyze)
 najsłabsze pliki: src/suma.ts 100.0% (5/5)
 uwaga: krytyczne: brak wskazanych ścieżek (parametr critical albo polityka Operatora)
-uwaga: regresja: brak punktu odniesienia (pierwsza bramka sesji; baseline_file podaje raport gałęzi głównej)
+uwaga: regresja: brak punktu odniesienia (pierwsza kontrola sesji; baseline_file podaje raport gałęzi głównej)
 uwaga: podatności: brak plików blokad zależności
 ```
 
-Bramka po wykonaniu `CodeAnalyze`, ze ścieżkami krytycznymi (punkt odniesienia regresji to `gate-2`):
+Kontrola po wykonaniu `CodeAnalyze`, ze ścieżkami krytycznymi (punkt odniesienia regresji to `gate-2`):
 
 ```json
 { "critical": ["src/**"] }
@@ -132,7 +132,7 @@ PASS gate-4: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | 
 uwaga: podatności: brak plików blokad zależności
 ```
 
-Ta sama bramka w innej sesji po dopisaniu nieprzetestowanej funkcji i ponownej `CodeAnalyze` (punkt odniesienia to wcześniejsza bramka `gate-2`):
+Ta sama kontrola w innej sesji po dopisaniu nieprzetestowanej funkcji i ponownej `CodeAnalyze` (punkt odniesienia to wcześniejsza kontrola `gate-2`):
 
 ```json
 { "critical": ["src/**"] }
@@ -172,7 +172,7 @@ Gotowy raport pokrycia z punktem odniesienia (wywołanie poprawne według schema
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, rekord bramki w `$DANACO_SESSION/native/verify/gates/gate-N.json`.
 - `FAIL` jest zawsze błędem wywołania; `INCOMPLETE` jest błędem, o ile Operator nie ustawi `DANACO_CODE_CLI_TOOLS_VERIFY_GATE_STRICT=0`.
 - Progi można w wywołaniu wyłącznie podnieść. Progi ustawia Operator zmiennymi `DANACO_CODE_CLI_TOOLS_VERIFY_COVERAGE_MIN` (80), `…_COVERAGE_CRITICAL_MIN` (90), `…_COVERAGE_REGRESSION_MAX` (2), `…_CRITICAL_PATHS` (wzorce rozdzielone dwukropkiem), `…_VULNERABILITY_LEVEL` (`high`).
-- Bramka uruchamia własny przebieg testów (rekord `run-N`) i nie zmienia plików projektu; jeżeli same testy zmieniły pliki, wynik zawiera uwagę z odciskiem przed i po.
+- Kontrola uruchamia własny przebieg testów (rekord `run-N`) i nie zmienia plików projektu; jeżeli same testy zmieniły pliki, wynik zawiera uwagę z odciskiem przed i po.
 - Kontrola `analysis` niczego nie uruchamia: szuka pełnej analizy `CodeAnalyze` o bieżącym odcisku.
 - Polecenia `policy` i `show` startują od razu, także gdy pula przebiegów jest zajęta.
 

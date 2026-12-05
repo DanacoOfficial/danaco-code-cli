@@ -18,8 +18,8 @@ import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 import { isConfiguredHost } from "./config-hosts.ts";
 import { checkLocalSsh, SshConnection } from "./connection.ts";
 import { SshSessionError } from "./errors.ts";
-import { ensureHostEngine, probeHost } from "./host-engine.ts";
-import type { EngineStatus, HostInfo, RemoteEnvironment } from "./host-engine.ts";
+import { ensureHostEngine, probeHost } from "./host-session.ts";
+import type { EngineStatus, HostInfo, RemoteEnvironment } from "./host-session.ts";
 import { parseHostSpec } from "./host-spec.ts";
 import type { HostSpec } from "./host-spec.ts";
 

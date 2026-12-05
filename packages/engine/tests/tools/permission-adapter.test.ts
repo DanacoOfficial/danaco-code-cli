@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/engine/tests/tools/permission-adapter.test.ts
-// Responsibility:   Testy adaptera uprawnień narzędzi: mapowanie żądań i decyzji, bramka sesji i podagenta.
+// Responsibility:   Testy adaptera uprawnień narzędzi: mapowanie żądań i decyzji, kontrola sesji i podagenta.
 // Dependencies:     brak
 // Author:           Danaco Official
 // Version:          1.1.0

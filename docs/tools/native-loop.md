@@ -33,9 +33,9 @@ Dokument opisuje, jak Danaco Code CLI (repozytorium produktu) prowadzi tury rozm
 | `src/engine/native-link.ts` | `createNativeLink`: otwarcie narzędzi sesji, kanał doręczeń do skrzynki, liczba zadań w tle, kompakcja, koniec tury i wydanie kolejki Operatora, zamknięcie |
 | `src/engine/operator-link.ts` | `connectOperator`: sesja Operatora (`src/operator/session.ts`) dostaje sygnały pętli, wejście wiadomości (`LoopPort`), model sesji (`ModelPort`) i wydanie kolejki poza końcem tury |
 | `src/engine/conversation.ts` | sterowanie rozmową dla `SessionRewind` (interfejs `conversation`) |
-| `src/engine/engine.ts` | złożenie: `Engine.send`, `resume`, `settle`, `wake`, `signals`, `turns`, `close` |
+| `src/engine/agent-session.ts` | złożenie: `Engine.send`, `resume`, `settle`, `wake`, `signals`, `turns`, `close` |
 | `src/tools/bindings/loop.ts` | opcja `turnSignal` i interfejs `conversation` dla `createNative` |
-| `src/tools/bridge/session.ts` | sesja narzędzi; zdarzenie trafia do odbiorców (`subscribe`), a bez odbiorcy do kolejki `drain()` |
+| `src/tools/native-adapter/session.ts` | sesja narzędzi; zdarzenie trafia do odbiorców (`subscribe`), a bez odbiorcy do kolejki `drain()` |
 | `src/launcher/boot.ts` | `BootedSession.shutdown(powód)`: zamknięcie z oczekiwaniem na rozliczenie narzędzi |
 | `src/service/runner.ts` | tryb usługi: tura ze zdarzeń w kolejce tur, dokończenie po końcu wejścia, `engine.close` |
 
@@ -138,7 +138,7 @@ Po każdej turze: hook `Stop`, sygnał `turn_end` (opcja `turnSignal` zleca punk
 | `sideEffects(narzędzie)` | skutki uboczne z rejestru narzędzi sesji |
 | `session.onQueueChange(odbiorca)` | zmiana kolejki przy braku trwającej tury wywołuje `NativeLink.queueChanged()`: sygnał z `turn_id` ostatniej tury zakończonej raportem wydaje pozycję od razu, także gdy zadania agenta działają w tle; tura, która już wydała pozycję, nie wyda drugiej (`turn_used`), a pozycja wydana i czekająca w skrzynce wstrzymuje wydanie |
 
-Zdarzenia zadań Operatora i okien asystentów sesja narzędzi przekazuje sesji Operatora (`operatorSessions.get(katalog sesji)?.operatorEvent(zdarzenie)` w `src/tools/bridge/session.ts`).
+Zdarzenia zadań Operatora i okien asystentów sesja narzędzi przekazuje sesji Operatora (`operatorSessions.get(katalog sesji)?.operatorEvent(zdarzenie)` w `src/tools/native-adapter/session.ts`).
 
 ## 6. Zamknięcie, wznowienie, kompakcja, zapis
 

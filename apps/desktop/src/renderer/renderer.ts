@@ -3,15 +3,15 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           apps/desktop/src/renderer/renderer.ts
-// Responsibility:   Skrypt strony okna: pobiera stan połączenia z silnikiem przez most preload i wyświetla go wraz z wersjami i modelem.
-// Dependencies:     most window.danacoDesktop z preload.ts; model stanu z status.ts (tylko typ).
+// Responsibility:   Skrypt strony okna: pobiera stan połączenia z Code CLI przez interfejs preload i wyświetla go wraz z wersjami i modelem.
+// Dependencies:     interfejs window.danacoDesktop z preload.ts; model stanu z status.ts (tylko typ).
 // Author:           Danaco Official
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { EngineStatus } from "../status.ts";
 
-/** To most udostępniany przez preload. */
+/** To interfejs udostępniany przez preload. */
 interface DesktopBridge {
   engineStatus(): Promise<EngineStatus>;
 }
@@ -37,7 +37,7 @@ const page = globalThis as unknown as { document: PageDocument; danacoDesktop?: 
 
 /** To etykiety szczegółów stanu połączenia. */
 const DETAIL_LABELS: ReadonlyArray<readonly [keyof EngineStatus, string]> = [
-  ["engineVersion", "Wersja silnika"],
+  ["engineVersion", "Wersja Code CLI"],
   ["contractVersion", "Wersja kontraktu"],
   ["model", "Model"],
   ["sessionId", "Sesja"],

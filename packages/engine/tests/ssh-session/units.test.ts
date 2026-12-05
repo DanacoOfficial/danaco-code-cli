@@ -17,7 +17,7 @@ import { runRelay, splitLines } from "@danaco-code-cli/engine/ssh-session/relay.
 import { isConfiguredHost, listConfiguredHosts, matchesHostPatterns } from "@danaco-code-cli/engine/ssh-session/config-hosts.ts";
 import { buildRemoteCommand } from "@danaco-code-cli/engine/ssh-session/connection.ts";
 import { classifySshFailure, opensshIsSupported, parseOpensshVersion } from "@danaco-code-cli/engine/ssh-session/errors.ts";
-import { hostEnginePath, hostTargetOf } from "@danaco-code-cli/engine/ssh-session/host-engine.ts";
+import { hostEnginePath, hostTargetOf } from "@danaco-code-cli/engine/ssh-session/host-session.ts";
 import { parseHostSpec } from "@danaco-code-cli/engine/ssh-session/host-spec.ts";
 import { chooseHost } from "@danaco-code-cli/engine/ssh-session/picker.ts";
 import { createExecutionSelector, parseExecution } from "@danaco-code-cli/engine/ssh-session/selector.ts";

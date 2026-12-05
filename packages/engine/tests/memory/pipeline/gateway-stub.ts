@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createBuiltinRegistry } from "@danaco-code-cli/engine/commands/index.ts";
 import { createEngine } from "@danaco-code-cli/engine/engine/index.ts";
-import type { EngineHooks } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import type { EngineHooks } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
 import type { DispatchResult, HookTarget } from "@danaco-code-cli/engine/hooks/types.ts";
 import type { SlashHost } from "../../../../../apps/cli/src/terminal/slash.ts";
 import type { MessageParam } from "@danaco-code-cli/sdk/types.ts";

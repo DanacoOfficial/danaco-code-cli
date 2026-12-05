@@ -228,7 +228,7 @@ uwaga: types: projekt nie ma skonfigurowanego narzędzia
 
 ## Narzędzia powiązane
 
-- `TestGate` — bramka jakości; jej kontrola `analysis` wymaga pełnej analizy o bieżącym odcisku.
+- `TestGate` — kontrola jakości; jej kontrola `analysis` wymaga pełnej analizy o bieżącym odcisku.
 - `TestRun` — testy projektu; analiza statyczna ich nie uruchamia.
 - `Lsp` — diagnostyka i nawigacja po symbolach z serwera języka dla pojedynczych plików; `CodeAnalyze` ocenia cały projekt kompilatorem i linterem.
 - `CodeProfile` — profil projektu (języki, moduły, polecenia) bez oceny jakości.

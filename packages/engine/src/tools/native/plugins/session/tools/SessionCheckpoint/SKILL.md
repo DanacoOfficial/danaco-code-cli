@@ -188,7 +188,7 @@ usunięto cp-2 | magazyn 68 B
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Polecenia `list`, `show` i `settings` startują poza kolejką zadań.
 - Do kontekstu trafia najwyżej 1000 znaków (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - `restore` i `remove` mają dwa kroki: bez `plan_id` powstaje plan i nic się nie zmienia, z `plan_id` plan jest wykonywany. Plan jest jednorazowy i traci ważność po 900 s albo po zmianie plików.
-- Alarm `!!! ALARM …` w podglądzie oznacza pliki zmienione po punkcie poza narzędziami sesji; wykonanie wymaga wtedy `confirm_external=true`. Zgodę na przywrócenie zgłasza bramka uprawnień.
+- Alarm `!!! ALARM …` w podglądzie oznacza pliki zmienione po punkcie poza narzędziami sesji; wykonanie wymaga wtedy `confirm_external=true`. Zgodę na przywrócenie zgłasza kontrola uprawnień.
 - Przed pierwszą zmianą powstaje punkt bezpieczeństwa ze stanem bieżącym. Usunięcia trafiają do kosza sesji, zapisy mają migawki (`op-N`); błąd zapisu wycofuje usunięcia samoczynnie. Po zapisie stan jest porównywany z punktem: `zgodność pełna` albo `niezgodne N`.
 - Całość cofa przywrócenie punktu bezpieczeństwa; pojedyncze operacje `op-N` cofa też `Undo`, bez praw dostępu i dowiązań.
 - Zmiana ustawień i punkt automatyczny wymagają roli Operatora.

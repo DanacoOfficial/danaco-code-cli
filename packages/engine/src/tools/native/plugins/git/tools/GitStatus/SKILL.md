@@ -1,6 +1,6 @@
 ---
 name: git-status
-description: "Stan repozytorium git: gałąź, śledzenie zdalne, operacja w toku oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, także dla kilku repozytoriów i drzew roboczych naraz. Używaj, gdy pada „co jest zmienione”, „jaki jest stan repozytorium”, „na jakiej gałęzi jestem”, „czy są konflikty”, „czy coś jest nieśledzone”, oraz na początku pracy w repozytorium i przed każdą rewizją."
+description: "Stan repozytorium git: gałąź, śledzenie zdalne, operacja trwająca oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, także dla kilku repozytoriów i drzew roboczych naraz. Używaj, gdy pada „co jest zmienione”, „jaki jest stan repozytorium”, „na jakiej gałęzi jestem”, „czy są konflikty”, „czy coś jest nieśledzone”, oraz na początku pracy w repozytorium i przed każdą rewizją."
 license: "Plik LICENSE pluginu git"
 metadata:
   tool: GitStatus
@@ -22,14 +22,14 @@ metadata:
 
 ## Do czego służy
 
-`GitStatus` odczytuje stan repozytorium git wskazanego katalogiem (także podkatalogiem). Pierwszy wiersz wyniku to nagłówek `gałąź [↑N ↓M] [operacja w toku] | indeks N | robocze N | nieśledzone N | konflikty N`; po nim następują sekcje `konflikty`, `indeks`, `robocze` i `nieśledzone` z plikami pogrupowanymi według katalogu (`  src/: M calc.ts`). Sekcja bez plików jest pomijana, więc czyste repozytorium to jeden wiersz. Narzędzie niczego nie zmienia.
+`GitStatus` odczytuje stan repozytorium git wskazanego katalogiem (także podkatalogiem). Pierwszy wiersz wyniku to nagłówek `gałąź [↑N ↓M] [operacja trwająca] | indeks N | robocze N | nieśledzone N | konflikty N`; po nim następują sekcje `konflikty`, `indeks`, `robocze` i `nieśledzone` z plikami pogrupowanymi według katalogu (`  src/: M calc.ts`). Sekcja bez plików jest pomijana, więc czyste repozytorium to jeden wiersz. Narzędzie niczego nie zmienia.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
 | Zadanie | Narzędzie |
 |---|---|
 | które pliki są zmienione, zaindeksowane, nieśledzone, w konflikcie | `GitStatus` |
-| bieżąca gałąź, wyprzedzenie i opóźnienie względem gałęzi zdalnej, operacja w toku (merge, rebase) | `GitStatus` |
+| bieżąca gałąź, wyprzedzenie i opóźnienie względem gałęzi zdalnej, operacja trwająca (merge, rebase) | `GitStatus` |
 | stan kilku repozytoriów albo drzew roboczych jednym wywołaniem | `GitStatus` z `repos` |
 | treść zmian (wiersze dodane i usunięte) | `GitDiff` |
 | fragmenty zmian z identyfikatorami do wybiórczego indeksowania | `GitStage` z poleceniem `list` |

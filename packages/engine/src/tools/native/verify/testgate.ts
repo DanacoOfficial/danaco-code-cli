@@ -10,7 +10,7 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 /**
- * Moduł: weryfikacja — kontrola jakości (bramka).
+ * Moduł: weryfikacja — kontrola jakości (kontrola).
  *
  * Moduł definiuje narzędzie `TestGate` Code CLI: porównuje pokrycie testami oraz wyniki testów,
  * audytu podatności zależności i analizy kodu z progami polityki jakości i wydaje werdykt
@@ -172,7 +172,7 @@ function checkRegression(state: GateState, baseline: { source: string; files: Fi
   const record = state.record;
   if (!state.checks.has("regression") || record.coverage === null) return;
   if (baseline === null) {
-    record.notes.push("regresja: brak punktu odniesienia (pierwsza bramka sesji; baseline_file podaje raport gałęzi głównej)");
+    record.notes.push("regresja: brak punktu odniesienia (pierwsza kontrola sesji; baseline_file podaje raport gałęzi głównej)");
     return;
   }
   const before = totalsOf(baseline.files).percent;
@@ -246,7 +246,7 @@ interface CoverageSource {
   files: FileCoverage[] | null;
   reason: string;
   run: RunRecord | null;
-  /** Prawda, gdy przebieg testów wykonała ta bramka. */
+  /** Prawda, gdy przebieg testów wykonała ta kontrola. */
   own: boolean;
 }
 
@@ -297,7 +297,7 @@ async function check(input: Record<string, unknown>, context: ToolContext): Prom
   };
   const state: GateState = { record, policy, checks: selectedChecks(input, record) };
   const needsCoverage = state.checks.has("coverage") || state.checks.has("critical") || state.checks.has("regression") || state.checks.has("tests");
-  context.emit("bramka: testy z pokryciem i audyt zależności");
+  context.emit("kontrola: testy z pokryciem i audyt zależności");
   const [source, audits] = await Promise.all([coverageSource(context, dir, input, needsCoverage), state.checks.has("vulnerabilities") ? auditDependencies(context, dir) : Promise.resolve(null)]);
   record.fingerprint = (await codeFingerprint(context, dir)).id;
   checkTests(state, source.run, source.own);
@@ -334,7 +334,7 @@ const WEAKEST_PROPERTY: JsonSchemaProperty = { type: "integer", minimum: 0, maxi
 /** To definicja narzędzia `TestGate` z poleceniami wydania werdyktu, prezentacji polityki oraz zapisanego werdyktu. */
 const testGate = defineCommandTool({
   name: "TestGate",
-  title: "Bramka jakości",
+  title: "Kontrola jakości",
   description:
     "Porównuje pokrycie testami i kontrole jakości z progami polityki Operatora (pokrycie ogólne 80%, ścieżki krytyczne 90%, regresja pokrycia ponad 2 punkty, podatności zależności, wynik testów i analizy kodu) i doręcza werdykt PASS, FAIL albo INCOMPLETE z wykazem przekroczeń. Progi można w wywołaniu wyłącznie zaostrzyć.",
   sideEffects: "exec",
@@ -364,7 +364,7 @@ const testGate = defineCommandTool({
       description: "pokazuje zapisany werdykt z pełnym wykazem podatności",
       sideEffects: "read",
       control: true,
-      properties: { gate_id: { type: "string", pattern: "^gate-[0-9]+$", description: "Identyfikator bramki. Domyślnie ostatnia bramka sesji." }, weakest: WEAKEST_PROPERTY },
+      properties: { gate_id: { type: "string", pattern: "^gate-[0-9]+$", description: "Identyfikator bramki. Domyślnie ostatnia kontrola sesji." }, weakest: WEAKEST_PROPERTY },
       run: show,
     },
   },

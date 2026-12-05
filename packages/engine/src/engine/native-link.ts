@@ -11,13 +11,13 @@
 
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";
 import type { BindingContext } from "../tools/bindings/index.ts";
-import { toDelivered } from "../tools/bridge/contract.ts";
-import type { Delivered } from "../tools/bridge/contract.ts";
-import { adaptDefinition, adaptResult } from "../tools/bridge/prototype-fields.ts";
-import type { FetchExtractor, ResultAdaptation } from "../tools/bridge/prototype-fields.ts";
+import { toDelivered } from "../tools/native-adapter/contract.ts";
+import type { Delivered } from "../tools/native-adapter/contract.ts";
+import { adaptDefinition, adaptResult } from "../tools/native-adapter/prototype-fields.ts";
+import type { FetchExtractor, ResultAdaptation } from "../tools/native-adapter/prototype-fields.ts";
 import type { DeliveryEvent } from "../tools/native/core/index.ts";
 import { RELEASE_COMMAND, promptQuery } from "../tools/native/prompt-query/index.ts";
-import type { NativeSession, NativeSessions } from "../tools/bridge/session.ts";
+import type { NativeSession, NativeSessions } from "../tools/native-adapter/session.ts";
 import type { DeliveryInbox } from "./deliveries.ts";
 import type { FinishedTurn } from "./turns.ts";
 

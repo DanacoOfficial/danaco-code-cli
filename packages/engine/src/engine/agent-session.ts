@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/engine/engine.ts
+// Module:           packages/engine/src/engine/agent-session.ts
 // Responsibility:   moduł składa gotowe sektory w działającą sesję Code CLI, obejmującą ustawienia, logowanie, klient API, narzędzia z kontrolą uprawnień, plan cache oraz historię rozmowy. Hooki działają przy starcie sesji, przy każdej wiadomości oraz przed i po każdym narzędziu.
 // Dependencies:     moduł korzysta z szerokiej warstwy produktu, w tym sektorów config, sdk, auth, api, agents, cache, core, tools, hooks, session, programs, skills, plugins, memory, output-styles i view oraz z pozostałych modułów warstwy pętli agenta.
 // Author:           Danaco Official
@@ -29,27 +29,27 @@ import { configureWorkflow } from "../tools/workflow/workflow-tool.ts";
 import { workflowRunnerFor } from "../tools/workflow/wiring.ts";
 import { builtinWorkflowScripts } from "../tools/workflow/builtin-scripts.ts";
 import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
-import { nativeSessions } from "../tools/bridge/session.ts";
-import type { Delivered } from "../tools/bridge/contract.ts";
-import { catalogWire, deferredTools, startCatalog, withStartCatalog } from "../tools/bridge/catalog.ts";
+import { nativeSessions } from "../tools/native-adapter/session.ts";
+import type { Delivered } from "../tools/native-adapter/contract.ts";
+import { catalogWire, deferredTools, startCatalog, withStartCatalog } from "../tools/native-adapter/catalog.ts";
 import { metaTools } from "../tools/meta/index.ts";
 import type { DeferredTool } from "../tools/meta/index.ts";
 import { interactionTools } from "../tools/interaction/index.ts";
 import type { AskHandler } from "../tools/interaction/index.ts";
 import { planTools } from "../tools/plan/index.ts";
 import type { PlanController } from "../tools/plan/index.ts";
-import { extractionPrompt } from "../tools/bridge/prototype-fields.ts";
-import type { FetchExtractor } from "../tools/bridge/prototype-fields.ts";
+import { extractionPrompt } from "../tools/native-adapter/prototype-fields.ts";
+import type { FetchExtractor } from "../tools/native-adapter/prototype-fields.ts";
 import { resolveModel } from "@danaco-code-cli/config/models.ts";
-import type { StartCatalog } from "../tools/bridge/catalog.ts";
-import { isNativeTool } from "../tools/bridge/tools.ts";
+import type { StartCatalog } from "../tools/native-adapter/catalog.ts";
+import { isNativeTool } from "../tools/native-adapter/tools.ts";
 import { CHILD_LABEL, followChild, isChildCall } from "../tools/bindings/agents/listing.ts";
 import { readSettings as readNativeSettings } from "../tools/native/core/index.ts";
 import type { PluginRegistry } from "../plugins/loader.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
-import { createEngineHooks } from "../hooks/engine-hooks.ts";
-import type { EngineHooks, SessionStartSource } from "../hooks/engine-hooks.ts";
+import { createEngineHooks } from "../hooks/session-hooks.ts";
+import type { EngineHooks, SessionStartSource } from "../hooks/session-hooks.ts";
 import { DanacoError, ok } from "@danaco-code-cli/shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";

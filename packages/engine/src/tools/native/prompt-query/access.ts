@@ -88,7 +88,7 @@ function originOf(context: Pick<ToolContext, "call">): string {
 type Submit = (tool: string, input: unknown, options?: { role: "operator" }) => Receipt;
 
 /**
- * Bramka zgłaszająca wywołania z rolą Operatora rdzenia; rolę otrzymuje wyłącznie wywołanie
+ * Kontrola zgłaszająca wywołania z rolą Operatora rdzenia; rolę otrzymuje wyłącznie wywołanie
  * przyjęte przez funkcję zgłaszającą przekazaną do bramki.
  */
 class OperatorGate {

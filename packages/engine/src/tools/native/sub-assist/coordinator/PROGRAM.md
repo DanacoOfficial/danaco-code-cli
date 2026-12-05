@@ -16,7 +16,7 @@
 | **Klucz programu** | `sub-assist` |
 | **Katalog** | `native/sub-assist/coordinator` (`index.ts` definiuje narzędzie `SubcorAssist`; do tablicy `tools` dołącza je `native/sub-assist/index.ts`) |
 | **Licencja** | `native/sub-assist/coordinator/LICENSE` (narzędzie `SubcorAssist`) |
-| **Rola** | asystent koordynator Operatora: strażnik procesu działający równolegle z turą agenta głównego; prowadzi rejestr ustaleń i interweniuje wyłącznie ze wskazaniem podstawy |
+| **Rola** | asystent koordynator Operatora: walidator procesu działający równolegle z turą agenta głównego; prowadzi rejestr ustaleń i interweniuje wyłącznie ze wskazaniem podstawy |
 | **Pliki sterujące** | `native/sub-assist/coordinator/prompts/subcor-assist.md`, `native/sub-assist/coordinator/skills/subcor-assist/SKILL.md` |
 | **Reguły stałe roli** | `rule-task-drift`, `rule-operator-decision`, `rule-side-content`, `rule-repeat-violation`, `rule-assistant-state` (wykaz `FIXED_RULES` w `native/sub-assist/guard/basis.ts`) |
 | **Dokumentacja** | `native/sub-assist/coordinator/README.md`, `native/sub-assist/README.md` |

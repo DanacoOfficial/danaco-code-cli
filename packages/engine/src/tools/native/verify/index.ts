@@ -13,7 +13,7 @@
  * Moduł: weryfikacja — punkt zbiorczy programu.
  *
  * Moduł udostępnia publiczny interfejs programu weryfikacyjnego: zestawia definicje narzędzi
- * uruchamianych przez Code CLI (uruchomienie testów, bramka jakości, rejestracja i sprawdzanie
+ * uruchamianych przez Code CLI (uruchomienie testów, kontrola jakości, rejestracja i sprawdzanie
  * dowodów oraz analiza kodu) w jedną niezmienną tablicę oraz ponownie eksportuje usługę
  * integracyjną wraz z jej typami widoków, aby inne obszary produktu mogły z niej korzystać bez
  * sięgania do modułów wewnętrznych.

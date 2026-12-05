@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/engine/tests/agents/definitions.test.ts
-// Responsibility:   Testy rejestru definicji: normalizacja i niejednoznaczność typu, scalanie wbudowanych, budowa specyfikacji z definicji, bramka spawnu oraz odczyt ustawień modułu.
+// Responsibility:   Testy rejestru definicji: normalizacja i niejednoznaczność typu, scalanie wbudowanych, budowa specyfikacji z definicji, kontrola spawnu oraz odczyt ustawień modułu.
 // Dependencies:     brak
 // Author:           Danaco Official
 // Version:          1.1.0

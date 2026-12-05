@@ -156,23 +156,23 @@ function in6(n: bigint, base: string, prefix: number): boolean {
   return n >> shift === b.n >> shift;
 }
 
-const METADATA_V4: Array<[string, number]> = [["169.254.169.254", 32], ["169.254.170.2", 32], ["169.254.169.123", 32], ["100.100.100.200", 32], ["192.0.0.192", 32], ["168.63.129.16", 32]];
-const METADATA_V6: Array<[string, number]> = [["fd00:ec2::254", 128], ["fd00:ec2::23", 128]];
+const CLOUD_METADATA_IPV4_RANGES: Array<[string, number]> = [["169.254.169.254", 32], ["169.254.170.2", 32], ["169.254.169.123", 32], ["100.100.100.200", 32], ["192.0.0.192", 32], ["168.63.129.16", 32]];
+const CLOUD_METADATA_IPV6_RANGES: Array<[string, number]> = [["fd00:ec2::254", 128], ["fd00:ec2::23", 128]];
 
-const PRIVATE_V4: Array<[string, number]> = [["0.0.0.0", 8], ["10.0.0.0", 8], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 29], ["192.0.0.170", 31], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["240.0.0.0", 4], ["255.255.255.255", 32]];
+const PRIVATE_IPV4_RANGES: Array<[string, number]> = [["0.0.0.0", 8], ["10.0.0.0", 8], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 29], ["192.0.0.170", 31], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["240.0.0.0", 4], ["255.255.255.255", 32]];
 
-const PRIVATE_V6: Array<[string, number]> = [["::1", 128], ["::", 128], ["::ffff:0:0", 96], ["64:ff9b:1::", 48], ["100::", 64], ["2001::", 23], ["2001:db8::", 32], ["2001:10::", 28], ["fc00::", 7], ["fe80::", 10]];
+const PRIVATE_IPV6_RANGES: Array<[string, number]> = [["::1", 128], ["::", 128], ["::ffff:0:0", 96], ["64:ff9b:1::", 48], ["100::", 64], ["2001::", 23], ["2001:db8::", 32], ["2001:10::", 28], ["fc00::", 7], ["fe80::", 10]];
 
 const PUBLIC_V6_EXCEPTIONS: Array<[string, number]> = [["2001:1::1", 128], ["2001:1::2", 128], ["2001:3::", 32], ["2001:4:112::", 48], ["2001:20::", 28], ["2001:30::", 28]];
 
 /** To powód odrzucenia adresu IPv4 albo pusty napis dla adresu publicznego. */
 function reason4(n: number): string {
-  if (METADATA_V4.some(([base, prefix]) => in4(n, base, prefix))) return "adres metadanych chmury";
+  if (CLOUD_METADATA_IPV4_RANGES.some(([base, prefix]) => in4(n, base, prefix))) return "adres metadanych chmury";
   if (in4(n, "127.0.0.0", 8)) return "adres pętli zwrotnej";
   if (in4(n, "169.254.0.0", 16)) return "adres łącza lokalnego";
   if (n === 0) return "adres nieokreślony";
   if (in4(n, "224.0.0.0", 4)) return "adres grupowy";
-  if (PRIVATE_V4.some(([base, prefix]) => in4(n, base, prefix))) return "adres prywatny";
+  if (PRIVATE_IPV4_RANGES.some(([base, prefix]) => in4(n, base, prefix))) return "adres prywatny";
   if (in4(n, "240.0.0.0", 4)) return "adres zarezerwowany";
   if (in4(n, "100.64.0.0", 10)) return "adres niepubliczny";
   return "";
@@ -196,14 +196,14 @@ function embedded4(n: bigint): number[] {
  * To powód odrzucenia adresu IPv6 (bez adresów ukrytych) albo pusty napis dla adresu publicznego.
  */
 function reason6(n: bigint): string {
-  if (METADATA_V6.some(([base, prefix]) => in6(n, base, prefix))) return "adres metadanych chmury";
+  if (CLOUD_METADATA_IPV6_RANGES.some(([base, prefix]) => in6(n, base, prefix))) return "adres metadanych chmury";
   if (n === 1n) return "adres pętli zwrotnej";
   if (in6(n, "fe80::", 10)) return "adres łącza lokalnego";
   if (n === 0n) return "adres nieokreślony";
   if (in6(n, "ff00::", 8)) return "adres grupowy";
   if (PUBLIC_V6_EXCEPTIONS.some(([base, prefix]) => in6(n, base, prefix))) return "";
   if (in6(n, "::ffff:0:0", 96)) return "";
-  if (PRIVATE_V6.some(([base, prefix]) => in6(n, base, prefix))) return "adres prywatny";
+  if (PRIVATE_IPV6_RANGES.some(([base, prefix]) => in6(n, base, prefix))) return "adres prywatny";
   if (!in6(n, "2000::", 3)) return "adres zarezerwowany";
   return "";
 }

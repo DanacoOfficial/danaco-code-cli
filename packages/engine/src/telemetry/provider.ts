@@ -11,9 +11,9 @@
 
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";
 import { ContextManager } from "./context.ts";
-import { CostBridge } from "./cost-bridge.ts";
-import { DiagnosticsBridge } from "./diagnostics-bridge.ts";
-import { EventBridge } from "./event-bridge.ts";
+import { CostBridge } from "./cost-adapter.ts";
+import { DiagnosticsBridge } from "./diagnostics-adapter.ts";
+import { EventBridge } from "./event-adapter.ts";
 import { exporterFromConfig, maskingExporter } from "./exporter.ts";
 import type { Exporter } from "./exporter.ts";
 import { HttpClientObserver } from "./http-observer.ts";
@@ -28,7 +28,7 @@ import { StructuredLogger, noopLogger } from "./logger.ts";
 import { Meter } from "./metrics.ts";
 import { buildResource } from "./resource.ts";
 import type { Resource } from "./resource.ts";
-import { ToolMetricsBridge } from "./tool-metrics-bridge.ts";
+import { ToolMetricsBridge } from "./tool-metrics-adapter.ts";
 import { Tracer } from "./tracer.ts";
 import type { RandomBytes } from "./trace.ts";
 

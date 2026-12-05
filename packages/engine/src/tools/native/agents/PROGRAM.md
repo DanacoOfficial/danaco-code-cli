@@ -95,7 +95,7 @@ Wspólny limit znaków wyniku: `max_chars` (dodaje rdzeń, domyślnie 1000).
 - Rdzeń nie przekazuje procesom zmiennych z poświadczeniami; potrzebną zmienną Operator wymienia w `DANACO_TOOLS_AGENTS_PASS_ENV`.
 - Agent pracujący pod innym żywym procesem Code CLI tej samej sesji odrzuca `AgentSend` kodem `busy` (kolejka tur działa w obrębie procesu); `AgentStop` kończy wtedy grupę procesu tury sygnałem.
 - `AgentHandback` zakłada, że proces agenta ma ten sam `DANACO_SESSION` co sesja zlecająca (rdzeń przekazuje procesowi środowisko sesji); potwierdzenie wymaga przebiegu z prawdziwym Code CLI.
-- Pole `owner` interfejsu `TasksService` zachowuje nazwę parametru MCP `TaskUpdate`; zmiana nazwy zależy od programu `tasks` i decyzji Operatora.
+- Pole `owner` interfejsu `TasksService` zachowuje nazwę parametru MCP `TaskUpdate`; zmiana nazwy zależy od programu `tasks` i decyzji Operatora. <!-- nazwy-ok -->
 
 ## Zastosowanie wymagań wspólnych
 

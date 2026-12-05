@@ -42,7 +42,7 @@ Polecenie wybiera parametr `action` (domyślnie `list`). Każde polecenie wymaga
 
 | Polecenie | Działanie | Parametry |
 |---|---|---|
-| `retry` | cofa ostatnią turę (także turę w toku) i wykonuje ją ponownie ze wskazówką | `hint` (podgląd), `plan_id`, `confirm_external` (wykonanie) |
+| `retry` | cofa ostatnią turę (także trwającą turę) i wykonuje ją ponownie ze wskazówką | `hint` (podgląd), `plan_id`, `confirm_external` (wykonanie) |
 | `change` | cofa do wskazanej tury i wykonuje ją z nową treścią | `turn`, `message` (podgląd), `plan_id`, `confirm_external` (wykonanie) |
 | `list` | tury, ich punkty i zachowane próby | — |
 | `compare` | różnice między próbą a stanem bieżącym albo drugą próbą | `attempt` (wymagany), `against`, `patch` |
@@ -64,7 +64,7 @@ Polecenie wybiera parametr `action` (domyślnie `list`). Każde polecenie wymaga
 
 Punkt sprzed tury: dla tury 1 stan początkowy `cp-0`, dla tury N najnowszy punkt automatyczny tury N−1. `retry` cofa wyłącznie zmiany ostatniej tury; zmiany tur wcześniejszych zostają. `change` z turą wcześniejszą cofa tę turę i wszystkie późniejsze.
 
-Wykonanie planu przebiega w stałej kolejności: kontrola planu i zgoda bramki uprawnień; zatrzymanie tury w toku i zadań w tle zleconych od początku cofanej tury; zapis stanu bieżącego jako próby `N.k`; przywrócenie plików z kontrolą zgodności; obcięcie rozmowy od tury N; przekazanie wiadomości. W `retry` wiadomością jest pierwotna treść tury, pusty wiersz i `Wskazówka Operatora do ponownego wykonania: <hint>`; bez znanej treści tury (sterowanie rozmową niepodłączone) sam wiersz wskazówki.
+Wykonanie planu przebiega w stałej kolejności: kontrola planu i zgoda bramki uprawnień; zatrzymanie trwającej tury i zadań w tle zleconych od początku cofanej tury; zapis stanu bieżącego jako próby `N.k`; przywrócenie plików z kontrolą zgodności; obcięcie rozmowy od tury N; przekazanie wiadomości. W `retry` wiadomością jest pierwotna treść tury, pusty wiersz i `Wskazówka Operatora do ponownego wykonania: <hint>`; bez znanej treści tury (sterowanie rozmową niepodłączone) sam wiersz wskazówki.
 
 Bez sterowania rozmową (`rozmowa niepodłączona` w `list`) tury wyznaczają punkty automatyczne: cofnięcie przywraca pliki, a wynik kończą wiersze `rozmowa: brak podłączenia sterowania rozmową — pliki cofnięte, wiadomość do ponownego wysłania:` i treść wiadomości; `adopt` zwraca `rozmowa: bez zmian`. Tura cofnięta znika wtedy z `list`, a przy podłączonej rozmowie ma wiersz `tura N bez punktu`.
 
@@ -199,7 +199,7 @@ wiadomość tury 1: dodaj schemat
 - `retry`, `change` i `adopt` mają dwa kroki: podgląd tworzy plan i niczego nie zmienia, wykonanie wymaga `plan_id`. Alarm `!!! ALARM …` wskazuje pliki zmienione poza narzędziami sesji; wykonanie wymaga wtedy `confirm_external=true`.
 - Przed zmianą stan bieżący jest zapisywany jako próba, której nie obejmuje usuwanie punktów ponad limit. Usunięcia trafiają do kosza sesji, zapisy mają migawki (`op-N`), a po zapisie stan jest porównywany z punktem (`zgodność pełna`).
 - Cofnięcie odwraca `adopt` z identyfikatorem próby; pojedyncze operacje `op-N` cofa `Undo`.
-- Wykonanie zatrzymuje turę w toku i jej zadania w tle; ich lista jest w wierszach `zadania` podglądu i `zatrzymane zadania` wyniku.
+- Wykonanie zatrzymuje trwającą turę i jej zadania w tle; ich lista jest w wierszach `zadania` podglądu i `zatrzymane zadania` wyniku.
 
 ## Pułapki i typowe błędy
 

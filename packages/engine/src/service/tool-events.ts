@@ -9,7 +9,7 @@
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
-import type { Delivered } from "../tools/bridge/contract.ts";
+import type { Delivered } from "../tools/native-adapter/contract.ts";
 import type { ToolDeliveryRow } from "./protocol.ts";
 
 /**

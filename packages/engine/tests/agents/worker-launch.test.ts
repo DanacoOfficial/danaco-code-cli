@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/engine/tests/agents/worker-launch.test.ts
-// Responsibility:   Testy uruchamiania i ponownego uruchamiania procesu roboczego: argumenty, zlecenie do rejestru, komunikaty, rozpoznanie błędów uruchomienia, bramka ponownego uruchomienia i wstrzymanie zmiany kluczy gniazd.
+// Responsibility:   Testy uruchamiania i ponownego uruchamiania procesu roboczego: argumenty, zlecenie do rejestru, komunikaty, rozpoznanie błędów uruchomienia, kontrola ponownego uruchomienia i wstrzymanie zmiany kluczy gniazd.
 // Dependencies:     brak
 // Author:           Danaco Official
 // Version:          1.1.0

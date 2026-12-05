@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/hooks/engine-hooks.ts
+// Module:           packages/engine/src/hooks/session-hooks.ts
 // Responsibility:   moduł udostępnia hooki pętli Code CLI uruchamiane na starcie sesji oraz przy każdej wiadomości operatora (z tekstami dołączanymi do wiadomości), przed i po każdym wywołaniu narzędzia (odmowa, pytanie, teksty dołączane do wyniku) oraz przed pytaniem o zgodę. Rejestrację hooków warstwy Danaco wykonuje adapter katalogu, a wartość `off` grupy konfiguracji HOOK wyłącza całą warstwę.
 // Dependencies:     konfiguracja grup i źródło zmiennych środowiskowych, zegar systemowy, typy bloków treści, klucze oraz aktualizacje uprawnień, adapter i źródło komunikatów warstwy Danaco, stan hooków, dyspozytor łańcucha, rejestr handlerów oraz kontrakty celów i wyniku.
 // Author:           Danaco Official

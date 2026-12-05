@@ -142,7 +142,7 @@ function agentNumber(input: Record<string, unknown>, settings: AgentsSettings): 
  * @param input Obiekt wejścia narzędzia.
  * @param target Opcjonalny cel operacji przekazywany do bramki uprawnień.
  * @returns Obietnica rozwiązywana po uzyskaniu zgody.
- * @throws Błąd uprawnienia, gdy bramka odmówi zgody albo wymaga potwierdzenia operatora.
+ * @throws Błąd uprawnienia, gdy kontrola odmówi zgody albo wymaga potwierdzenia operatora.
  */
 async function requirePermission(context: ToolContext, tool: string, sideEffects: SideEffects, input: Record<string, unknown>, target?: string): Promise<void> {
   const decision = await context.permission(target === undefined ? { tool, sideEffects, input } : { tool, sideEffects, input, target });

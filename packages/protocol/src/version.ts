@@ -3,13 +3,13 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/protocol/src/version.ts
-// Responsibility:   Wersjonowanie kontraktu desktop–silnik: parsowanie wersji Semantic Versioning, zgodność wersji kontraktu i zgodność wersji protokołu zgłaszanej przez silnik.
+// Responsibility:   Wersjonowanie kontraktu desktop–Code CLI: parsowanie wersji Semantic Versioning, zgodność wersji kontraktu i zgodność wersji protokołu zgłaszanej przez Code CLI.
 // Dependencies:     moduł generated/messages.
 // Author:           Danaco Official
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
-import { CONTRACT_VERSION, ENGINE_PROTOCOL_VERSION } from "./generated/messages.ts";
+import { CONTRACT_VERSION, CODE_CLI_PROTOCOL_VERSION } from "./generated/messages.ts";
 
 /** To rozłożona wersja Semantic Versioning. */
 interface SemanticVersion {
@@ -49,16 +49,16 @@ function isCompatibleContract(own: string, peer: string): boolean {
 }
 
 /**
- * Sprawdza, czy wersja protokołu zgłoszona przez silnik jest tą, dla której napisano kontrakt.
+ * Sprawdza, czy wersja protokołu zgłoszona przez Code CLI jest tą, dla której napisano kontrakt.
  *
- * @param reported Wersja protokołu z komunikatu gotowości silnika.
+ * @param reported Wersja protokołu z komunikatu gotowości Code CLI.
  * @returns Prawda, gdy wersja jest równa wersji z kontraktu.
  */
-function isSupportedEngineProtocol(reported: string): boolean {
-  return reported === ENGINE_PROTOCOL_VERSION;
+function isSupportedCodeCliProtocol(reported: string): boolean {
+  return reported === CODE_CLI_PROTOCOL_VERSION;
 }
 
-export { CONTRACT_VERSION, ENGINE_PROTOCOL_VERSION, isCompatibleContract, isSupportedEngineProtocol, parseVersion };
+export { CONTRACT_VERSION, CODE_CLI_PROTOCOL_VERSION, isCompatibleContract, isSupportedCodeCliProtocol, parseVersion };
 export type { SemanticVersion };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

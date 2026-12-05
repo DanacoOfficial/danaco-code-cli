@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/ssh-session/host-engine.ts
+// Module:           packages/engine/src/ssh-session/host-session.ts
 // Responsibility:   moduł przygotowuje host do pracy przez SSH: rozpoznaje jego system i architekturę, sprawdza, czy w katalogu użytkownika na hoście znajduje się Code CLI w tej samej wersji, a gdy go brak albo wersja się różni, instaluje go bez uprawnień administratora. Źródłem instalacji jest własny plik wykonywalny, gdy cel hosta jest ten sam, a w przeciwnym razie plik pobrany z punktu dystrybucji przez interfejs produktu. Komponenty Code CLI na hoście instaluje sam Code CLI przy pierwszym uruchomieniu.
 // Dependencies:     moduły ssh-session/connection, ssh-session/errors, components/distribution, components/target oraz crypto/ed25519.
 // Author:           Danaco Official

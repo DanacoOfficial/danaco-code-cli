@@ -16,7 +16,7 @@ import { createEngine } from "@danaco-code-cli/engine/engine/index.ts";
 import { conversationFor } from "@danaco-code-cli/engine/engine/conversation.ts";
 import type { Engine } from "@danaco-code-cli/engine/engine/index.ts";
 import { readEngineKeys } from "@danaco-code-cli/engine/engine/keys.ts";
-import type { EngineHooks } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import type { EngineHooks } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
 import type { HistoryState, SessionIdentityState } from "@danaco-code-cli/engine/core/history.ts";
 import { openSessionStore } from "@danaco-code-cli/engine/session/store.ts";
 import { loadEntries, readTranscriptFile } from "@danaco-code-cli/engine/session/transcript-reader.ts";

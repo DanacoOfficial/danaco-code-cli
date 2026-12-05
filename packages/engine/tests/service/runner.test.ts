@@ -21,9 +21,9 @@ import type { LoopResult } from "@danaco-code-cli/engine/engine/loop.ts";
 import type { Message } from "@danaco-code-cli/sdk/types.ts";
 import { systemClock } from "@danaco-code-cli/shared/index.ts";
 import { ToolRegistry } from "@danaco-code-cli/engine/tools/tool.ts";
-import { toDelivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
+import { toDelivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
 import { closeSelection, selectionFor } from "@danaco-code-cli/engine/tools/bindings/target.ts";
-import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
 import { createCommandRegistry } from "@danaco-code-cli/engine/commands/index.ts";
 
 type Row = Record<string, unknown>;

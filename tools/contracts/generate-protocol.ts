@@ -3,8 +3,8 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           tools/contracts/generate-protocol.ts
-// Responsibility:   Generuje typy TypeScript i tablicę schematu pakietu protocol z kontraktu contracts/schemas/desktop-engine.schema.json oraz sprawdza świeżość pliku wygenerowanego.
-// Dependencies:     node:fs, node:path; kontrakt contracts/schemas/desktop-engine.schema.json.
+// Responsibility:   Generuje typy TypeScript i tablicę schematu pakietu protocol z kontraktu contracts/schemas/desktop-code-cli.schema.json oraz sprawdza świeżość pliku wygenerowanego.
+// Dependencies:     node:fs, node:path; kontrakt contracts/schemas/desktop-code-cli.schema.json.
 // Author:           Danaco Official
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 /** To ścieżka kontraktu względem korzenia repozytorium. */
-const SCHEMA_PATH = join("contracts", "schemas", "desktop-engine.schema.json");
+const SCHEMA_PATH = join("contracts", "schemas", "desktop-code-cli.schema.json");
 
 /** To ścieżka pliku wygenerowanego względem korzenia repozytorium. */
 const OUTPUT_PATH = join("packages", "protocol", "src", "generated", "messages.ts");
@@ -33,7 +33,7 @@ interface SchemaNode {
 /** To wczytany kontrakt. */
 interface Contract {
   contract_version: string;
-  engine_protocol_version: string;
+  code_cli_protocol_version: string;
   $defs: Record<string, SchemaNode>;
 }
 
@@ -94,14 +94,14 @@ function typeOf(node: SchemaNode, indent: string): string {
 function render(contract: Contract): string {
   const names = Object.keys(contract.$defs);
   const lines: string[] = [
-    "// @generated przez tools/contracts/generate-protocol.ts z contracts/schemas/desktop-engine.schema.json; nie należy edytować ręcznie.",
+    "// @generated przez tools/contracts/generate-protocol.ts z contracts/schemas/desktop-code-cli.schema.json; nie należy edytować ręcznie.",
     "// Zmianę wprowadza się w kontrakcie i uruchamia `bun tools/contracts/generate-protocol.ts --write`.",
     "",
-    `/** Wersja kontraktu połączenia aplikacji desktop z silnikiem (Semantic Versioning). */`,
+    `/** Wersja kontraktu połączenia aplikacji desktop z Code CLI (Semantic Versioning). */`,
     `const CONTRACT_VERSION = ${JSON.stringify(contract.contract_version)};`,
     "",
-    `/** Wersja protokołu wierszy JSON zgłaszana przez silnik w komunikacie gotowości. */`,
-    `const ENGINE_PROTOCOL_VERSION = ${JSON.stringify(contract.engine_protocol_version)};`,
+    `/** Wersja protokołu wierszy JSON zgłaszana przez Code CLI w komunikacie gotowości. */`,
+    `const CODE_CLI_PROTOCOL_VERSION = ${JSON.stringify(contract.code_cli_protocol_version)};`,
     "",
     "/** Rodzaje komunikatów kontraktu. */",
     `const MESSAGE_KINDS = ${JSON.stringify(names)} as const;`,
@@ -127,7 +127,7 @@ function render(contract: Contract): string {
     "/** Schemat kontraktu: definicje komunikatów używane przez walidator w czasie działania. */",
     `const SCHEMA_DEFINITIONS = ${JSON.stringify(contract.$defs, null, 2)} as const;`,
     "",
-    "export { CONTRACT_VERSION, ENGINE_PROTOCOL_VERSION, MESSAGE_KINDS, SCHEMA_DEFINITIONS };",
+    "export { CONTRACT_VERSION, CODE_CLI_PROTOCOL_VERSION, MESSAGE_KINDS, SCHEMA_DEFINITIONS };",
     `export type { ContractMessage, MessageByKind, MessageKind, ${names.map(pascalCase).join(", ")} };`,
     "",
   );

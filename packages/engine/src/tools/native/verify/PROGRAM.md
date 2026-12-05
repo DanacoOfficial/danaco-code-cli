@@ -17,7 +17,7 @@
 | **Nazwa** | Danaco Verify |
 | **Katalog** | `native/verify` (eksport `tools` z `index.ts`) |
 | **Licencja** | `native/verify/LICENSE` |
-| **Rola** | weryfikacja pracy: testy, bramka jakości, dowody wykonania, analiza kodu |
+| **Rola** | weryfikacja pracy: testy, kontrola jakości, dowody wykonania, analiza kodu |
 | **Obszar sesji** | `$DANACO_SESSION/native/verify/` (przebiegi, bramki, analizy, dowody, odciski kodu, raporty) |
 | **Usługa udostępniana** | `verify` (obiekt `verifyService` z `native/verify/index.ts`) |
 | **Usługi używane** | `tasks` (odczyt `done_when` zadania; opcjonalna) |

@@ -38,7 +38,7 @@ wcześniejszego układu, pozostaje używany.
 | `src/session/entries.ts` | `TranscriptChain`: wpis rozmowy z `parentUuid` równym liściowi, metadane, granica kompakcji, przestawienie liścia |
 | `src/engine/transcript.ts` | `TranscriptRecorder`: zapis historii pętli, odpowiedzi z `requestId`, wyniki narzędzi zaraz po wykonaniu, końce tur, kompakcja |
 | `src/session/transcript-writer.ts` | dopisywanie wierszy z prawami 0600, domknięcie wiersza urwanego, utworzenie pliku przez plik tymczasowy |
-| `src/session/transcript-reader.ts` | odczyt, liść, łańcuch z rodzicem zastępczym, wiadomości i tury, strażnik `--resume-drops-turn` |
+| `src/session/transcript-reader.ts` | odczyt, liść, łańcuch z rodzicem zastępczym, wiadomości i tury, walidator `--resume-drops-turn` |
 | `src/session/transcript-compact.ts` | przepisanie pliku od 5 242 880 B po ostatniej granicy kompakcji |
 | `src/session/migrate.ts` | migracja `history.json` w wersji 1 i 2 |
 | `src/session/kernel.ts` | jądro sesji: nowa sesja, wznowienie, rozwidlenie, `/clear`, tury `history.*`, odcięcie tur |
@@ -104,7 +104,7 @@ zdarzenie nie skleiło się z jego resztą.
 | `toolEnd` | wynik narzędzia od razu jako wpis `user` z `sourceToolAssistantUUID`, zanim pętla wyśle kolejne żądanie; kolejne wyniki tej samej odpowiedzi są dalszymi wpisami tej samej wiadomości, a wiadomość `user` z wynikami przejmuje te wpisy |
 | bloki dołączone do zapisanej wiadomości `user` | wpis `user` z dodanymi blokami (`origin: {"kind": "task-notification"}`, przy kontynuacji `{"kind": "auto-continuation"}` z `isMeta: true`) |
 | koniec tury | `system`/`turn_duration` z `turn`, `end`, `durationMs`, `messageCount` |
-| kompakcja rozmowy (automatyczna, `/compact`, częściowa) | `system`/`compact_boundary` z `parentUuid: null`, `logicalParentUuid` (liść przed granicą) i `compactMetadata` z wyniku kompakcji (`trigger` `auto` albo `manual`, `preTokens`, `messagesSummarized`), potem wiadomości nowej historii w jej kolejności: `user` ze streszczeniem i `isCompactSummary: true` oraz wiadomości zachowane dosłownie (początek tury z `turn` po przeindeksowaniu tur); zapis wywołuje reakcja po kompakcji `afterCompaction` w `src/engine/engine.ts` |
+| kompakcja rozmowy (automatyczna, `/compact`, częściowa) | `system`/`compact_boundary` z `parentUuid: null`, `logicalParentUuid` (liść przed granicą) i `compactMetadata` z wyniku kompakcji (`trigger` `auto` albo `manual`, `preTokens`, `messagesSummarized`), potem wiadomości nowej historii w jej kolejności: `user` ze streszczeniem i `isCompactSummary: true` oraz wiadomości zachowane dosłownie (początek tury z `turn` po przeindeksowaniu tur); zapis wywołuje reakcja po kompakcji `afterCompaction` w `src/engine/agent-session.ts` |
 | `/rename`, tytuł z hooka, tytuł gałęzi | `custom-title` ze źródłem `user`, `hook`, `branch` |
 | start sesji i zmiana modelu | `model` |
 | zmiana trybu uprawnień | `permission-mode` |
@@ -160,7 +160,7 @@ tablicy `messages`: `The saved conversation in <ścieżka> has an unsupported fo
 | `resume` | wczytanie, przejście `resume`; zapis dopisuje do tego samego pliku |
 | `resume` z `fork` | nowa sesja; `session_start` z `transition` `fork` albo `branch`, `parentSessionId`, `parentLeafUuid`; kopie wpisów łańcucha źródła z `sessionId` nowej sesji, `parentUuid` równym poprzedniej kopii (pierwsza wskazuje nowy `session_start`, granica kompakcji ma `null`), polem `forkedFrom` i bez `sessionKind`; `session_start` źródła nie jest kopiowany; przejście `fork` albo `branch` w dzienniku; transkrypt źródła bez zmian |
 | `resume` z `resumeAt` | `last-prompt` z `reason: "resume_at"` |
-| `resume` z `dropsTurn` | strażnik w kolejności pierwowzoru; powody: `declared turn id is not a UUID`, `range does not start with the declared turn prompt; first discarded entry N [type=…, uuid=…]`, `declared turn id names a non-prompt user entry`, `declared turn id names an externally-sourced entry`, `range contains a compaction summary`, `range contains an externally-sourced user entry` (powiadomienie o zadaniu w tle), `range contains a user entry not attributable to the declared turn`, `range contains an unrecognized entry`; powody wpisów po wiadomości tury kończą się `; entry N [type=…, uuid=…]` |
+| `resume` z `dropsTurn` | walidator w kolejności pierwowzoru; powody: `declared turn id is not a UUID`, `range does not start with the declared turn prompt; first discarded entry N [type=…, uuid=…]`, `declared turn id names a non-prompt user entry`, `declared turn id names an externally-sourced entry`, `range contains a compaction summary`, `range contains an externally-sourced user entry` (powiadomienie o zadaniu w tle), `range contains a user entry not attributable to the declared turn`, `range contains an unrecognized entry`; powody wpisów po wiadomości tury kończą się `; entry N [type=…, uuid=…]` |
 | `persist: false` | katalog tymczasowy narzędzi usuwany przy zamknięciu, dziennik w pamięci, brak plików sesji |
 
 `--continue` wybiera sesję katalogu roboczego (`cwd` wpisu `session_start`) z wiadomością Operatora,
@@ -245,7 +245,7 @@ process <pid>.` (kod 1), a ponowne uruchomienie procesu roboczego zwraca
 
 | Plik | Zakres |
 |---|---|
-| `tests/engine/transcript.test.ts` | zapis i odczyt transkryptu, wyniki narzędzi zaraz po wykonaniu, pola wpisów, gałąź git, rodzic zastępczy, strażnik `--resume-drops-turn`, migracja wersji 1 i 2 |
+| `tests/engine/transcript.test.ts` | zapis i odczyt transkryptu, wyniki narzędzi zaraz po wykonaniu, pola wpisów, gałąź git, rodzic zastępczy, walidator `--resume-drops-turn`, migracja wersji 1 i 2 |
 | `tests/session/transcript-compact.test.ts` | kompakcja pliku transkryptu i zdarzenia dziennika |
 | `tests/session/kernel.test.ts` | tożsamość nowej sesji, tury, odcięcie, przywrócenie gałęzi, rozwidlenie, `/clear` |
 | `tests/core/journal.test.ts` | wiersz urwany i prawa 0600 dziennika |

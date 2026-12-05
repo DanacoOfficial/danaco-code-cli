@@ -142,7 +142,7 @@ narzędzi użytych w rozmowie), streszczenie i noty pierwowzoru. Wraca do
 include. Use Read tool if you need to access it.” Potem hooki `SessionStart` (`source: compact`) i
 `PostCompact` oraz zdarzenie `context.compacted`.
 
-Reakcja po kompakcji (`afterCompaction` w `src/engine/engine.ts`):
+Reakcja po kompakcji (`afterCompaction` w `src/engine/agent-session.ts`):
 definicje narzędzi natywnych z wiadomości zachowanych wracają od razu, instrukcje przeładowują się z
 przyczyną `compact`, transkrypt dostaje wpis `compact_boundary` i wiadomości nowej historii, księga
 cache oczekuje spadku odczytu (`cache.compact` z trybem żądania streszczenia), a stan czyszczenia

@@ -16,8 +16,8 @@ import { DeliveryInbox, TurnDriver, createNativeLink, loopSignals, releaseLoopSi
 import type { DeliveryLimits, FinishedTurn, LoopEvents, LoopSignal, NativeLink, PromptContent } from "@danaco-code-cli/engine/engine/index.ts";
 import type { MessageStreamResult } from "@danaco-code-cli/sdk/messages.ts";
 import type { ContentBlock, ContentBlockParam, Message, MessageCreateParams, MessageParam, StopReason } from "@danaco-code-cli/sdk/types.ts";
-import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
-import { NativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
+import { NativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "@danaco-code-cli/engine/tools/registry.ts";
 import type { ToolContext } from "@danaco-code-cli/engine/tools/tool.ts";
 

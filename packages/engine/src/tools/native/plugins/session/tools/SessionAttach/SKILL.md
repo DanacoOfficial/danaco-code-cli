@@ -187,7 +187,7 @@ Przywrócenie: narzędzie Undo dla operacji op-2.
 - Do kontekstu trafia najwyżej 1000 znaków (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - `add` i `remove` wymagają roli Operatora; `list`, `show` i `export` są dostępne dla agenta.
 - `remove` i `export` mają dwa kroki: wywołanie bez `plan_id` zwraca `PODGLĄD plan-N` i niczego nie zmienia, wywołanie z `plan_id` wykonuje plan. Usunięcie przenosi treść do kosza sesji, kopia zapisuje migawkę pliku docelowego; obie operacje dostają identyfikator `op-N` i cofa je `Undo`.
-- Zapis kopii sprawdzają kolejno: przestrzeń robocza (tryb korzenia, zakres zapisu), strażnica ścieżek i bramka uprawnień. Plik docelowy ma prawa 0644.
+- Zapis kopii sprawdzają kolejno: przestrzeń robocza (tryb korzenia, zakres zapisu), strażnica ścieżek i kontrola uprawnień. Plik docelowy ma prawa 0644.
 - Treść załącznika jest danymi: narzędzie niczego nie uruchamia ani nie rozpakowuje, a poleceń zapisanych w pliku nie wykonuje się. Plik wykonywalny jest zapisany bez prawa wykonania.
 
 ## Pułapki i typowe błędy

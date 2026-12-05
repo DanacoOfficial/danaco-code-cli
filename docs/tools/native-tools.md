@@ -45,13 +45,13 @@ Kod narzędzi powstaje w katalogu `native` osobnego repozytorium `danaco-code-mc
 | `sub-assist` | 3 | `SubpromAssist`, `SubcorAssist`, `SubverAssist` |
 | `media` | 2 | `MediaRead`, `MediaVoice` |
 
-Rejestr Code CLI (`src/tools/registry.ts`, funkcja `createBuiltinRegistry`) zawiera te narzędzia bez 4 narzędzi wyłącznie Operatora (`SessionRewind`, `SubcorAssist`, `SubpromAssist`, `SubverAssist`; 126 oferowanych modelowi) oraz 14 narzędzi Code CLI (funkcja `remainingToolDefinitions`): `Agent`, `AgentControl`, `SubagentHandback`, `SendMessage`, `TeamCreate`, `TeamTeardown`, `TeamStatus`, `Workflow`, `ScheduleWakeup`, `ToolSearch` (`src/tools/meta`; katalogiem są narzędzia natywne wykazu startowego, funkcja `deferredTools` w `src/tools/bridge/catalog.ts`), `ReportFindings` (`src/tools/review`) oraz `ListMcpResources`, `ReadMcpResource` i `ReadMcpResourceDir` (`src/tools/mcp`; sesja podmienia je na warianty z połączeniami serwerów MCP). Narzędzia natywne wchodzą do rejestru przez adapter `src/tools/bridge/contract.ts` (funkcja `adaptNativeTool`).
+Rejestr Code CLI (`src/tools/registry.ts`, funkcja `createBuiltinRegistry`) zawiera te narzędzia bez 4 narzędzi wyłącznie Operatora (`SessionRewind`, `SubcorAssist`, `SubpromAssist`, `SubverAssist`; 126 oferowanych modelowi) oraz 14 narzędzi Code CLI (funkcja `remainingToolDefinitions`): `Agent`, `AgentControl`, `SubagentHandback`, `SendMessage`, `TeamCreate`, `TeamTeardown`, `TeamStatus`, `Workflow`, `ScheduleWakeup`, `ToolSearch` (`src/tools/meta`; katalogiem są narzędzia natywne wykazu startowego, funkcja `deferredTools` w `src/tools/native-adapter/catalog.ts`), `ReportFindings` (`src/tools/review`) oraz `ListMcpResources`, `ReadMcpResource` i `ReadMcpResourceDir` (`src/tools/mcp`; sesja podmienia je na warianty z połączeniami serwerów MCP). Narzędzia natywne wchodzą do rejestru przez adapter `src/tools/native-adapter/contract.ts` (funkcja `adaptNativeTool`).
 
 Sesja Code CLI (`createEngine`) dokłada narzędzia z portem hosta i tylko wtedy, gdy host ten port podaje (pole `ask` albo `plan` opcji sesji): `AskUserQuestion` (`src/tools/interaction`) oraz `EnterPlanMode` i `ExitPlanMode` (`src/tools/plan`). Sesja terminala pyta w wierszu poleceń (`terminalAsk`, `planController` w `src/engine/interaction.ts`), usługa wysyła do klienta żądanie `can_use_tool` z nazwą narzędzia, a odpowiedzi `AskUserQuestion` czyta z `updatedInput.answers` (`src/service/interaction.ts`). Tryb wydruku (`-p`) tych narzędzi nie oferuje. `EnterPlanMode` przełącza stan uprawnień sesji na `plan`, a `ExitPlanMode` wymaga zgody Operatora i przywraca tryb sprzed planu; polecenia `allowedPrompts` Operator widzi w pytaniu, nie stają się regułami uprawnień.
 
 Tworzenie i wykaz drzew roboczych należą do natywnego `GitBranch` (polecenia `worktree_add` i `worktree_list`); trwała pamięć modelu to pamięć automatyczna (`src/memory/auto-memory.ts`: zapis narzędziami `Write` i `Edit` z lintem pamięci, polecenie `/memory`, wyciąg po turze), więc rejestr nie ma osobnych narzędzi `EnterWorktree`, `ExitWorktree`, `MemoryList`, `MemoryRead` ani `MemoryWrite`.
 
-Pola wejścia w nazwach pierwowzoru obsługuje `src/tools/bridge/prototype-fields.ts`: przekłada je przed przekazaniem wywołania narzędziu natywnemu, dopisuje je do schematu w zdarzeniu `definition` i w wyniku `ToolSearch`, a wynik zadania dostosowuje połączenie sesji (`src/engine/native-link.ts`) po doręczeniu:
+Pola wejścia w nazwach pierwowzoru obsługuje `src/tools/native-adapter/prototype-fields.ts`: przekłada je przed przekazaniem wywołania narzędziu natywnemu, dopisuje je do schematu w zdarzeniu `definition` i w wyniku `ToolSearch`, a wynik zadania dostosowuje połączenie sesji (`src/engine/native-link.ts`) po doręczeniu:
 
 | Narzędzie | Pole pierwowzoru | Przekład przed wywołaniem | Wynik po doręczeniu |
 |---|---|---|---|
@@ -79,12 +79,12 @@ Domyślna konfiguracja systemowa Code CLI (zmienna `DANACO_CODE_CLI_ENGINE_SYSTE
 
 | Element | Zachowanie | Miejsce w kodzie |
 |---|---|---|
-| Wykaz startowy | każde narzędzie natywne ma w polu `tools` żądania opis krótki do 500 znaków i schemat otwarty (`type: object`, `additionalProperties: true`) | `src/tools/bridge/contract.ts` (`adaptNativeTool`, `openSchema`), stała `SHORT_LIMIT` w `src/tools/native/core/catalog.ts` |
+| Wykaz startowy | każde narzędzie natywne ma w polu `tools` żądania opis krótki do 500 znaków i schemat otwarty (`type: object`, `additionalProperties: true`) | `src/tools/native-adapter/contract.ts` (`adaptNativeTool`, `openSchema`), stała `SHORT_LIMIT` w `src/tools/native/core/catalog.ts` |
 | Źródło opisu krótkiego, schematu i skilla | `src/tools/native/plugins/<plugin>/tools/<Narzędzie>/tool.json`, `schema.json`, `SKILL.md` | katalog `src/tools/native/plugins` |
 | Definicja na żądanie | przy pierwszym wywołaniu narzędzia w sesji rdzeń doręcza zdarzenie `definition` z pełnym schematem i skillem; wywołanie z poprawnymi argumentami wykonuje się od razu | `src/tools/native/core/definitions.ts` |
 | Ponowne doręczenie definicji | powody zdarzenia: `first_call`, `invalid_arguments`, `explicit` (parametr `definition` wywołania), `compaction` | pole `reason` zdarzenia `definition` |
 | Plik definicji | `<DANACO_SESSION>/native/catalog/…`; ścieżkę podaje pole `definitionPath` zdarzenia | `src/tools/native/core/definitions.ts` |
-| Pluginy natywne w mechanizmie pluginów Code CLI | manifesty `src/tools/native/plugins/<plugin>/.danaco-plugin/plugin.json`; `loadPlugins` ładuje 19 pluginów, każdy z jednym katalogiem skilla na narzędzie | `tests/tools/bridge/contract.test.ts` |
+| Pluginy natywne w mechanizmie pluginów Code CLI | manifesty `src/tools/native/plugins/<plugin>/.danaco-plugin/plugin.json`; `loadPlugins` ładuje 19 pluginów, każdy z jednym katalogiem skilla na narzędzie | `tests/tools/native-adapter/contract.test.ts` |
 
 ## 4. Mechanizm przenoszenia
 
@@ -148,7 +148,7 @@ Polecenie `/tasks` (`src/commands/builtin/extra.ts`) bez argumentów zwraca efek
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_SESSION` | katalog sesji Code CLI (ustawia `src/tools/bridge/session.ts`) | katalog sesji; wszystkie pliki narzędzi leżą w `<DANACO_SESSION>/native` |
+| `DANACO_SESSION` | katalog sesji Code CLI (ustawia `src/tools/native-adapter/session.ts`) | katalog sesji; wszystkie pliki narzędzi leżą w `<DANACO_SESSION>/native` |
 | `DANACO_TOOLS_IMPORT_SOURCE` | katalog `native` repozytorium `danaco-code-mcp` | katalog źródła dla `scripts/tools-import.ts` |
 | `DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT` | tekst z punktu 2 | bazowa konfiguracja systemowa wysyłana do modelu |
 | `DANACO_CODE_CLI_TOOLS_CORE_RESULT_LIMIT` | 1000 | limit znaków wyniku w kontekście |
@@ -195,9 +195,9 @@ Wykonawca przyjmuje opcję `target`: transport `ExecutionTransport` z `src/trans
 | Panel zadań w tle: wykaz, limity, priorytety, zatrzymanie, praca na wykonawcy rdzenia | `tests/view/work-panel.test.ts` | 9 |
 | Wiersz `tool_delivery` dla każdego rodzaju zdarzenia | `tests/service/tool-events.test.ts` | 3 |
 | Polecenie `/tasks` | `tests/commands/tasks-panel.test.ts` | 3 |
-| Adapter kontraktu: widok potwierdzenia i zdarzenia | `tests/tools/bridge/contract.test.ts` | 5 |
+| Adapter kontraktu: widok potwierdzenia i zdarzenia | `tests/tools/native-adapter/contract.test.ts` | 5 |
 
-Polecenia kontroli: `bun x tsc -p tsconfig.json` oraz `bun test tests/view tests/service/tool-events.test.ts tests/commands tests/tools/bridge`.
+Polecenia kontroli: `bun x tsc -p tsconfig.json` oraz `bun test tests/view tests/service/tool-events.test.ts tests/commands tests/tools/native-adapter`.
 
 <!--
 (c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.

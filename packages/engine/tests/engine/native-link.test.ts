@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { DeliveryInbox, createNativeLink } from "@danaco-code-cli/engine/engine/index.ts";
 import type { FinishedTurn } from "@danaco-code-cli/engine/engine/index.ts";
 import type { DeliveryEvent } from "@danaco-code-cli/engine/tools/native/core/index.ts";
-import { NativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import { NativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
 import { createToolContext } from "@danaco-code-cli/engine/tools/registry.ts";
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";
 import { createBench, say, until } from "./helpers.ts";

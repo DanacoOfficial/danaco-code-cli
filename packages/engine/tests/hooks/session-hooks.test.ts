@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/tests/hooks/engine-hooks.test.ts
+// Module:           packages/engine/tests/hooks/session-hooks.test.ts
 // Responsibility:   Testy hooków pętli Code CLI: hooki użytkownika wczytane z plików ustawień działają na zdarzeniach sesji, narzędzi i zgody. Wykonanie poleceń hooków podstawia test, więc nie powstaje żaden proces.
 // Dependencies:     brak
 // Author:           Danaco Official
@@ -10,8 +10,8 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { expect, test } from "bun:test";
-import { createEngineHooks, permissionHookPort } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
-import type { HookedCall, HookedOutcome, HookedPermissionDecision, HookedPermissionRequest } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import { createEngineHooks, permissionHookPort } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
+import type { HookedCall, HookedOutcome, HookedPermissionDecision, HookedPermissionRequest } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
 import type { CommandRequest, CommandResult } from "@danaco-code-cli/engine/hooks/user-hooks.ts";
 import type { PermissionUpdate } from "@danaco-code-cli/engine/permissions/types.ts";
 

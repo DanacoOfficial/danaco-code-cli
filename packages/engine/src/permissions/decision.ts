@@ -73,7 +73,7 @@ interface DenyOptions {
 /**
  * Tworzy powód rozstrzygnięcia o wskazanym rodzaju i opcjonalnym opisie tekstowym.
  *
- * @param type Nazwa rodzaju źródła rozstrzygnięcia.
+ * @param type - Nazwa rodzaju źródła rozstrzygnięcia.
  * @param detail Opcjonalny opis uzupełniający powód.
  * @returns Powód rozstrzygnięcia bramki uprawnień.
  */

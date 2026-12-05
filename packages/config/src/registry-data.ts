@@ -1719,7 +1719,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kryptografia",
     program: "danaco-code-cli",
     description:
-      "Polityka reakcji na wynik weryfikacji podpisu wtyczek. Wartość off nie egzekwuje niczego, warn zgłasza wtyczkę bez zaufanego podpisu, a require odmawia załadowania takiej wtyczki.",
+      "Polityka reakcji na wynik weryfikacji podpisu wtyczek. Wartość off nie egzekwuje niczego, warn zgłasza plugin bez zaufanego podpisu, a require odmawia załadowania takiej pluginów.",
     effect: "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
     allowed: ["off", "warn", "require"],
@@ -3531,7 +3531,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uprawnienia",
     program: "danaco-code-cli",
     description:
-      "Lista wzorców nazw narzędzi, które bramka uprawnień dopuszcza bez pytania. Wzorzec może być nazwą narzędzia, nazwą z gwiazdką, nazwą serwera MCP w postaci mcp__serwer albo samą gwiazdką. Wpis nie znosi reguły odmowy, reguły pytania, listy serwerów MCP, blokady zakresu katalogów ani trybu plan, a przy regułach wyłącznie zarządzanych i przy usterce ustawień jest pomijany. Wartość z pliku ustawień projektu nie obowiązuje. Pusta lista oznacza brak narzędzi dopuszczonych w ten sposób.",
+      "Lista wzorców nazw narzędzi, które kontrola uprawnień dopuszcza bez pytania. Wzorzec może być nazwą narzędzia, nazwą z gwiazdką, nazwą serwera MCP w postaci mcp__serwer albo samą gwiazdką. Wpis nie znosi reguły odmowy, reguły pytania, listy serwerów MCP, blokady zakresu katalogów ani trybu plan, a przy regułach wyłącznie zarządzanych i przy usterce ustawień jest pomijany. Wartość z pliku ustawień projektu nie obowiązuje. Pusta lista oznacza brak narzędzi dopuszczonych w ten sposób.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -5011,7 +5011,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
-    name: "DANACO_CODE_CLI_SDK_BYTE_WATCHDOG_ENABLED",
+    name: "DANACO_CODE_CLI_SDK_BYTE_MONITOR_ENABLED",
     kind: "boolean",
     fallback: true,
     tab: "Code CLI / Pozostałe zmienne",
@@ -6694,7 +6694,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia podstawowe",
     program: "danaco-code-cli",
     description:
-      "Nazwa podkatalogu, w którym zapisywane są pełne wyniki przekraczające limit rozmiaru. Podkatalog jest tworzony w katalogu tymczasowym środowiska, a gdy go brak, w katalogu „.cache” w katalogu domowym, z uprawnieniami wyłącznie właściciela.",
+      "Nazwa podkatalogu, w którym zapisywane są pełne wyniki przekraczające limit rozmiaru. Podkatalog jest tworzony w katalogu tymczasowym środowiska, a gdy go brak, w katalogu „.cache” w katalogu domowym, z uprawnieniami wyłącznie konta użytkownika.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",

@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/telemetry/tool-metrics-bridge.ts
+// Module:           packages/engine/src/telemetry/tool-metrics-adapter.ts
 // Responsibility:   moduł odwzorowuje pomiary wykonania narzędzi na metryki telemetrii. Czas oczekiwania w kolejce, czas wykonania oraz czas łączny są rejestrowane jako histogramy, a błędy narzędzi jako licznik. Wejście ma postać strukturalną i jest niezależne od konkretnej implementacji narzędzi.
 // Dependencies:     nazwy metryk oraz typy licznika, histogramu i miernika z modułu mierników telemetrii.
 // Author:           Danaco Official

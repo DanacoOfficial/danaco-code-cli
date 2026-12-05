@@ -57,7 +57,7 @@ function compress(rows: Uint8Array): Promise<Uint8Array> {
  * Składa pojedynczy segment pliku PNG złożony z długości, czteroznakowego typu, danych oraz sumy
  * kontrolnej CRC-32 obliczanej odcinkami, aby nie blokować pętli zdarzeń.
  *
- * @param type Czteroznakowy identyfikator typu segmentu.
+ * @param type - Czteroznakowy identyfikator typu segmentu.
  * @param data Dane segmentu.
  * @param slice Mechanizm oddawania sterowania dzielący obliczenie sumy kontrolnej na odcinki.
  * @returns Bufor bajtów kompletnego segmentu pliku PNG.

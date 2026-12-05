@@ -13,7 +13,7 @@ export * from "./errors.ts";
 export * from "./host-spec.ts";
 export * from "./config-hosts.ts";
 export * from "./connection.ts";
-export * from "./host-engine.ts";
+export * from "./host-session.ts";
 export * from "./prepare.ts";
 export * from "./channel.ts";
 export * from "./relay.ts";

@@ -180,7 +180,7 @@ Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytoriu
 - `ERR invalid_argument: Nie można usunąć gałęzi bieżącej. Przełącz gałąź: GitBranch action=switch.` — najpierw `switch` na inną gałąź.
 - `ERR invalid_argument: Polecenie delete wymaga pola name (podgląd) albo plan_id (wykonanie). Wykaz gałęzi: GitBranch action=list.` — `delete` bez obu pól.
 - `ERR not_found: Nie ma w koszu odwołań: x. Wykaz: GitBranch action=trash_list.` — `names` w `trash_purge` wskazuje pozycję spoza kosza.
-- `ERR permission_denied: Brak zgody na usunięcie gałęzi.` — bramka uprawnień odrzuciła wykonanie `delete` (dla `trash_purge`: `Brak zgody na opróżnienie kosza odwołań.`).
+- `ERR permission_denied: Brak zgody na usunięcie gałęzi.` — kontrola uprawnień odrzuciła wykonanie `delete` (dla `trash_purge`: `Brak zgody na opróżnienie kosza odwołań.`).
 - `ERR invalid_argument: Ścieżka drzewa roboczego już istnieje: …` — `worktree_add` wymaga nieistniejącego katalogu.
 
 ## Narzędzia powiązane

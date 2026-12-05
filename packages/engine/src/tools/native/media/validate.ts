@@ -376,7 +376,7 @@ const ISO_FORMATS: readonly string[] = ["mp4", "mov", "m4a", "heif", "avif"];
  *
  * @param path Bezwzględna ścieżka pliku.
  * @param size Rzeczywisty rozmiar pliku w bajtach.
- * @param type Typ pliku rozpoznany na podstawie jego treści.
+ * @param type - Typ pliku rozpoznany na podstawie jego treści.
  * @returns Opis uszkodzenia albo pusty tekst, gdy budowa kontenera jest poprawna albo typ nie jest objęty kontrolą.
  */
 function containerDamage(path: string, size: number, type: FileType): string {
@@ -396,7 +396,7 @@ function containerDamage(path: string, size: number, type: FileType): string {
  *
  * @param path Bezwzględna ścieżka pliku.
  * @param size Rzeczywisty rozmiar pliku w bajtach.
- * @param type Typ pliku rozpoznany na podstawie jego treści.
+ * @param type - Typ pliku rozpoznany na podstawie jego treści.
  * @returns Opis uszkodzenia albo pusty tekst, gdy budowa pliku jest poprawna albo nie jest objęta kontrolą.
  */
 async function fileDamage(path: string, size: number, type: FileType): Promise<string> {

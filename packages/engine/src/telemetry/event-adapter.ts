@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/src/telemetry/event-bridge.ts
+// Module:           packages/engine/src/telemetry/event-adapter.ts
 // Responsibility:   moduł odwzorowuje koperty zdarzeń sesji na rekordy dziennika telemetrii. Warstwa wyłącznie konsumuje zdarzenia i przekazuje powstałe rekordy do wstrzykniętego odbiorcy; nie modyfikuje szyny zdarzeń ani źródłowych zdarzeń sesji.
 // Dependencies:     typ koperty zdarzenia z sektora rdzenia oraz procedura budowy rekordu dziennika wraz z powiązanymi typami z modułu rekordu dziennika telemetrii.
 // Author:           Danaco Official
@@ -30,7 +30,7 @@ interface EventBridgeOptions {
  * Wyznacza wagę rekordu dziennika na podstawie typu zdarzenia. Typy wskazujące błąd otrzymują wagę
  * błędu, typy wskazujące ostrzeżenie lub ponowienie wagę ostrzeżenia, a pozostałe wagę informacyjną.
  *
- * @param type Typ zdarzenia.
+ * @param type - Typ zdarzenia.
  * @returns Waga odpowiadająca typowi zdarzenia.
  */
 function severityOfEvent(type: string): Severity {

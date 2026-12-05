@@ -248,7 +248,7 @@ function normalizeRequestIds(row: unknown): unknown {
 /**
  * Opisuje wartość pola typu wiersza na potrzeby komunikatu o nieznanym typie.
  *
- * @param type Wartość pola typu wiersza.
+ * @param type - Wartość pola typu wiersza.
  * @param config Progi trybu usługi wyznaczające długość cytatu.
  * @returns Opis wartości pola typu wiersza.
  */
@@ -313,7 +313,7 @@ function parseUser(row: Record<string, unknown>, config: ServiceConfig): ParsedI
  * Żądanie sterujące bez treści skutkuje błędem krytycznym, a żądanie anulowania bez identyfikatora
  * jest pomijane.
  *
- * @param type Rozpoznany typ wiersza.
+ * @param type - Rozpoznany typ wiersza.
  * @param row Wiersz wejścia w postaci rekordu pól.
  * @param config Progi trybu usługi wyznaczające długość cytatu.
  * @returns Wynik rozbioru wiersza o rozpoznanym typie.

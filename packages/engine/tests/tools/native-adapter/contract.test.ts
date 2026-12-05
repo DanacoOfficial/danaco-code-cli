@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/tests/tools/bridge/contract.test.ts
+// Module:           packages/engine/tests/tools/native-adapter/contract.test.ts
 // Responsibility:   Testy adaptera kontraktu, złożenia połączeń oraz ładowania pluginów natywnych mechanizmem pluginów Code CLI.
 // Dependencies:     brak
 // Author:           Danaco Official
@@ -16,8 +16,8 @@ import { loadPlugins } from "@danaco-code-cli/engine/plugins/loader.ts";
 import { loadSkills } from "@danaco-code-cli/engine/skills/index.ts";
 import { BINDINGS, composeBindings } from "@danaco-code-cli/engine/tools/bindings/index.ts";
 import type { BindingContext, NativeBinding } from "@danaco-code-cli/engine/tools/bindings/index.ts";
-import { adaptNativeTool, deliveredText, receiptResult, toDelivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
-import { NATIVE_PLUGINS_DIRECTORY } from "@danaco-code-cli/engine/tools/bridge/tools.ts";
+import { adaptNativeTool, deliveredText, receiptResult, toDelivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
+import { NATIVE_PLUGINS_DIRECTORY } from "@danaco-code-cli/engine/tools/native-adapter/tools.ts";
 import type { DeliveryEvent, Receipt, ToolDefinition as NativeDefinition } from "@danaco-code-cli/engine/tools/native/core/index.ts";
 import type { ToolContext } from "@danaco-code-cli/engine/tools/tool.ts";
 import { markdown, viewModel } from "@danaco-code-cli/engine/view/index.ts";

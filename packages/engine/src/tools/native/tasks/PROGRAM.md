@@ -41,7 +41,7 @@ Tabela obejmuje cały program. Polecenia i parametry narzędzia `TaskDispatch` o
 | `verify` | pobierany | dowody zadania w `TaskGet` (`with_evidence`) i przy zamknięciu zadania w `TaskUpdate` |
 | `agents` | pobierany | stan przypisanego agenta w `TaskGet` (`with_work`); uruchamianie agentów w `TaskDispatch` |
 
-Adapter interfejsu `tasks` podaje pole `owner` zadania także jako `assignee`, `done_summary` jako `summary`, koszt z `budget` jako `budget_usd`, a kryterium `done_when` w postaci obiektu jako tekst JSON.
+Adapter interfejsu `tasks` podaje pole `owner` zadania także jako `assignee`, `done_summary` jako `summary`, koszt z `budget` jako `budget_usd`, a kryterium `done_when` w postaci obiektu jako tekst JSON. <!-- nazwy-ok -->
 
 ## Polecenia narzędzia `TaskUpdate`
 

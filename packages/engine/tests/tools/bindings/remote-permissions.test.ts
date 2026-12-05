@@ -13,8 +13,8 @@ import { afterEach, expect, test } from "bun:test";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
-import { NativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
+import { NativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
 import { ConsentLedger, inWorkScope } from "@danaco-code-cli/engine/permissions/consent.ts";
 import { defaultGateHost, gateContextFromConfig } from "@danaco-code-cli/engine/permissions/context.ts";
 import { permissionFromGate } from "@danaco-code-cli/engine/tools/permission-adapter.ts";
@@ -138,7 +138,7 @@ test("sesja z celem SSH: przełączenie na cel lokalny w trakcie sesji przywraca
   expect(bash[bash.length - 1]?.sideEffects).toBe("exec");
 });
 
-test("bramka: działanie sieciowe na celu zdalnym trafia do oceny z hostem jako treścią i celem w kontekście klasyfikatora", async () => {
+test("kontrola: działanie sieciowe na celu zdalnym trafia do oceny z hostem jako treścią i celem w kontekście klasyfikatora", async () => {
   const env = { HOME: tmpdir() };
   const context = gateContextFromConfig(env, { classifierContext: () => ({ cwd: "/srv" }) }, defaultGateHost(env, tmpdir()));
   const seen: Array<{ request: GateRequest; classifier: ClassifierContext | undefined }> = [];

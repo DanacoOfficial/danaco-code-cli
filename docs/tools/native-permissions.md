@@ -50,7 +50,7 @@ Funkcja `nativeRefusal` działa na każdym etapie, także gdy host odpowiada `al
 
 ## 3. Stan oczekiwania na zgodę
 
-`ConsentLedger` (`src/permissions/consent.ts`) prowadzi prośby zadań w tle jednej sesji. Wpis: `id` (`consent-N`), `tool`, `sideEffects`, `target`, `state` (`evaluating`, `awaiting`, `allowed`, `denied`), `reason`. Gdy bramka zwróci pytanie, wpis przechodzi w `awaiting`, a połączenie wysyła widok o źródle `permissions` z tekstem `consent-N czeka na zgodę Operatora — Narzędzie [skutek]: cel`; po odpowiedzi wysyła `consent-N zgoda — …` albo `consent-N odmowa — …`. `pendingConsents(katalogSesji)` z `src/tools/bindings/permissions.ts` zwraca wpisy w stanie `awaiting`.
+`ConsentLedger` (`src/permissions/consent.ts`) prowadzi prośby zadań w tle jednej sesji. Wpis: `id` (`consent-N`), `tool`, `sideEffects`, `target`, `state` (`evaluating`, `awaiting`, `allowed`, `denied`), `reason`. Gdy kontrola zwróci pytanie, wpis przechodzi w `awaiting`, a połączenie wysyła widok o źródle `permissions` z tekstem `consent-N czeka na zgodę Operatora — Narzędzie [skutek]: cel`; po odpowiedzi wysyła `consent-N zgoda — …` albo `consent-N odmowa — …`. `pendingConsents(katalogSesji)` z `src/tools/bindings/permissions.ts` zwraca wpisy w stanie `awaiting`.
 
 ## 4. Rola Operatora
 
@@ -72,7 +72,7 @@ Wywołanie modelu przechodzi przez `native.submit` bez opcji, więc pola wejści
 
 ## 6. Hooki
 
-- `PreToolUse`, `PostToolUse` i `PostToolUseFailure` z `wrapExecute` (`src/hooks/engine-hooks.ts`) dostają nazwę natywną narzędzia w polu `tool_name`; `PostToolUse` widzi potwierdzenie `work-N`.
+- `PreToolUse`, `PostToolUse` i `PostToolUseFailure` z `wrapExecute` (`src/hooks/session-hooks.ts`) dostają nazwę natywną narzędzia w polu `tool_name`; `PostToolUse` widzi potwierdzenie `work-N`.
 - `delivered({ workId, tool, text, isError, input? }, signal)` uruchamia `PostToolUse` albo `PostToolUseFailure` dla wyniku zadania w tle (`tool_use_id` i `work_id` równe `work-N`) i zwraca teksty do dołączenia do kontekstu.
 - Wzorce narzędzi katalogu hooków Danaco (`src/hooks/danaco/catalog.ts`) pozostają przepisane z konfiguracji serwera; `matcherCovers` (`src/hooks/danaco/adapter.ts`) stosuje wzorzec także do nazwy, pod którą narzędzie natywne występuje na serwerze MCP Danaco.
 
@@ -109,7 +109,7 @@ Reguła uprawnień zapisana pod nazwą `Jobs` obowiązuje narzędzie `Work` (wpi
 | `tests/permissions/native-gate.test.ts` | decyzje dla skutków `read`, `write`, `exec`, `network`; pytanie w tle i stan oczekiwania; rola Operatora; zakres zapisu; dziennik audytu; podgląd `SessionPolicy` |
 | `tests/permissions/native-names.test.ts` | tabela zmian nazw, fakty wywołania, rejestr próśb |
 | `tests/tools/permission-adapter.test.ts` | etapy oceny, odkładanie pytania, odmowy stałe, podgląd |
-| `tests/hooks/adapter.test.ts`, `tests/hooks/engine-hooks.test.ts` | wzorce hooków dla nazw natywnych, zdarzenia hooków dla narzędzi natywnych i wyniku z tła |
+| `tests/hooks/adapter.test.ts`, `tests/hooks/session-hooks.test.ts` | wzorce hooków dla nazw natywnych, zdarzenia hooków dla narzędzi natywnych i wyniku z tła |
 
 <!--
 (c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.

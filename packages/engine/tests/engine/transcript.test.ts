@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           packages/engine/tests/engine/transcript.test.ts
-// Responsibility:   Testy zapisu rozmowy do transkryptu JSONL i jego odczytu: łańcuch uuid, bloki dołączone do wiadomości, odcięcie rozmowy, kompakcja, wiersz urwany przez przerwanie procesu, strażnik `--resume-drops-turn` i migracja `history.json`.
+// Responsibility:   Testy zapisu rozmowy do transkryptu JSONL i jego odczytu: łańcuch uuid, bloki dołączone do wiadomości, odcięcie rozmowy, kompakcja, wiersz urwany przez przerwanie procesu, walidator `--resume-drops-turn` i migracja `history.json`.
 // Dependencies:     brak
 // Author:           Danaco Official
 // Version:          1.1.0

@@ -2,7 +2,7 @@
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
-// Module:           packages/engine/tests/tools/bridge/end-to-end.test.ts
+// Module:           packages/engine/tests/tools/native-adapter/end-to-end.test.ts
 // Responsibility:   Testy ścieżki od pętli agenta przez wykonawcę narzędzi natywnych do zdarzenia doręczenia w rozmowie.
 // Dependencies:     brak
 // Author:           Danaco Official
@@ -17,8 +17,8 @@ import { DeliveryInbox, runLoop } from "@danaco-code-cli/engine/engine/index.ts"
 import type { LoopOptions, ToolCall, ToolOutcome } from "@danaco-code-cli/engine/engine/index.ts";
 import type { MessageStreamResult } from "@danaco-code-cli/sdk/messages.ts";
 import type { ContentBlock, ContentBlockParam, Message, MessageParam, StopReason } from "@danaco-code-cli/sdk/types.ts";
-import { NativeSessions } from "@danaco-code-cli/engine/tools/bridge/session.ts";
-import type { Delivered } from "@danaco-code-cli/engine/tools/bridge/contract.ts";
+import { NativeSessions } from "@danaco-code-cli/engine/tools/native-adapter/session.ts";
+import type { Delivered } from "@danaco-code-cli/engine/tools/native-adapter/contract.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "@danaco-code-cli/engine/tools/registry.ts";
 import type { ToolContext, ToolRegistry, ToolResult } from "@danaco-code-cli/engine/tools/tool.ts";
 import type { ViewModel } from "@danaco-code-cli/engine/view/index.ts";

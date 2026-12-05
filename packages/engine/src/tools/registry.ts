@@ -33,16 +33,16 @@ import type { ToolContext, ToolDefinition, ToolResult } from "./tool.ts";
 import { defaultGateHost } from "../permissions/context.ts";
 import { needsGateBeforeRun, permissionFromEnv } from "./permission-adapter.ts";
 import { extraAgentsTools } from "./agents/index.ts";
-import { nativeSessions } from "./bridge/session.ts";
-import type { NativeSessions } from "./bridge/session.ts";
-import { nativeToolDefinitions } from "./bridge/tools.ts";
+import { nativeSessions } from "./native-adapter/session.ts";
+import type { NativeSessions } from "./native-adapter/session.ts";
+import { nativeToolDefinitions } from "./native-adapter/tools.ts";
 import { nativeWakeupResolver } from "./schedule/native-wakeup.ts";
 import { createScheduleWakeupTool } from "./schedule/schedule-wakeup.ts";
 import { workflowTool } from "./workflow/workflow-tool.ts";
 import { metaTools } from "./meta/index.ts";
 import { reviewTools } from "./review/index.ts";
 import { mcpTools } from "./mcp/index.ts";
-import { deferredTools } from "./bridge/catalog.ts";
+import { deferredTools } from "./native-adapter/catalog.ts";
 
 /**
  * Narzędzia i prymitywy Code CLI pozostające obok narzędzi natywnych. ToolSearch zwraca definicje narzędzi

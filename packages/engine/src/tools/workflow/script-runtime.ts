@@ -53,7 +53,7 @@ interface WorkflowProgress {
 }
 
 /**
- * To zależności środowiska skryptu workflow: wykonawca agentów, bramka współbieżności, dziennik wyników,
+ * To zależności środowiska skryptu workflow: wykonawca agentów, kontrola współbieżności, dziennik wyników,
  * śledzenie budżetu, sygnał przerwania, limit wznowień po przestoju, limity schematów oraz stan wznowienia.
  */
 interface ScriptRuntimeDeps {

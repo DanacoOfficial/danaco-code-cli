@@ -181,7 +181,7 @@ function answersText(reply: AskReply): string {
 }
 
 /**
- * Tworzy definicję narzędzia AskUserQuestion. Narzędzie jest odczytowe; bramka uprawnień rozstrzyga
+ * Tworzy definicję narzędzia AskUserQuestion. Narzędzie jest odczytowe; kontrola uprawnień rozstrzyga
  * je przed wywołaniem. Bez portu `ask` zwraca błąd o braku interakcji.
  */
 function createAskUserQuestionTool(deps: AskUserQuestionDeps = {}): ToolDefinition {

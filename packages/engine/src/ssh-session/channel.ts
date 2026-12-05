@@ -12,7 +12,7 @@
 import { sessionFlagEnd } from "../service/cli-args.ts";
 import { HostProcess } from "./connection.ts";
 import { classifySshFailure, SshSessionError } from "./errors.ts";
-import { ensureHostEngine, inspectHostEngine } from "./host-engine.ts";
+import { ensureHostEngine, inspectHostEngine } from "./host-session.ts";
 import type { PreparedHost } from "./prepare.ts";
 import { quoteShell } from "./connection.ts";
 

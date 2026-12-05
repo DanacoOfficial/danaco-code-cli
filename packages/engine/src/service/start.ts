@@ -17,7 +17,7 @@ import type { AgentRegistry } from "../agents/registry.ts";
 import { watchAgents } from "./agents.ts";
 import { ChatGate, createChatFilter } from "./chat-gate.ts";
 import type { AgentsPort } from "./agents.ts";
-import type { EngineHooks as DanacoHooks } from "../hooks/engine-hooks.ts";
+import type { EngineHooks as DanacoHooks } from "../hooks/session-hooks.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 import { systemClock } from "@danaco-code-cli/shared/index.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";

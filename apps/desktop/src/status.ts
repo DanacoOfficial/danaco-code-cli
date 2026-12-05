@@ -3,14 +3,14 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           apps/desktop/src/status.ts
-// Responsibility:   Model stanu połączenia aplikacji desktop z silnikiem przekazywany oknu: stan, wersje i teksty interfejsu po polsku.
+// Responsibility:   Model stanu połączenia aplikacji desktop z Code CLI przekazywany oknu: stan, wersje i teksty interfejsu po polsku.
 // Dependencies:     moduł engine-client (typy), pakiet protocol (wersja kontraktu).
 // Author:           Danaco Official
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { CONTRACT_VERSION } from "@danaco-code-cli/protocol/index.ts";
-import type { EngineConnectionError, Handshake } from "./engine-client.ts";
+import type { EngineConnectionError, Handshake } from "./code-cli-client.ts";
 
 /** To stan połączenia widoczny w oknie. */
 interface EngineStatus {
@@ -24,8 +24,8 @@ interface EngineStatus {
 
 /** Teksty interfejsu o stanie połączenia. */
 const LABELS = {
-  connected: "Połączono z silnikiem",
-  failed: "Brak połączenia z silnikiem",
+  connected: "Połączono z Code CLI",
+  failed: "Brak połączenia z Code CLI",
 } as const;
 
 /**

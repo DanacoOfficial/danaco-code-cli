@@ -68,7 +68,7 @@ Dla zdarzenia `PermissionRequest` obiekt `hookSpecificOutput.decision` z polem `
 
 ## 5. Test
 
-Testy `tests/hooks/user-hooks.test.ts` i `tests/hooks/engine-hooks.test.ts` sprawdzają wczytywanie z plików ustawień, dopasowanie narzędzi, kody wyjścia, obiekt JSON, limit czasu i dołączanie kontekstu do rozmowy.
+Testy `tests/hooks/user-hooks.test.ts` i `tests/hooks/session-hooks.test.ts` sprawdzają wczytywanie z plików ustawień, dopasowanie narzędzi, kody wyjścia, obiekt JSON, limit czasu i dołączanie kontekstu do rozmowy.
 
 <!--
 (c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.

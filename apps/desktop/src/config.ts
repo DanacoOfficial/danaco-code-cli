@@ -3,7 +3,7 @@
 // https://github.com/DanacoOfficial | support@danaco-group.pl
 //
 // Module:           apps/desktop/src/config.ts
-// Responsibility:   Konfiguracja aplikacji desktop: grupa zmiennych DANACO_CODE_CLI_DESKTOP_* (program silnika, argumenty, limity czasu, rozmiar okna) z wartościami domyślnymi i odczytem ze źródła środowiska.
+// Responsibility:   Konfiguracja aplikacji desktop: grupa zmiennych DANACO_CODE_CLI_DESKTOP_* (program Code CLI, argumenty, limity czasu, rozmiar okna) z wartościami domyślnymi i odczytem ze źródła środowiska.
 // Dependencies:     pakiet config (grupy zmiennych, moduł środowiska).
 // Author:           Danaco Official
 // Version:          1.1.0
@@ -13,7 +13,7 @@ import { processEnvironment } from "@danaco-code-cli/config/environment.ts";
 import type { EnvSource } from "@danaco-code-cli/config/environment.ts";
 import { defineGroup, readGroup } from "@danaco-code-cli/config/group.ts";
 
-/** To grupa zmiennych aplikacji desktop: program i argumenty silnika, limity czasu uzgodnienia i zamknięcia, rozmiar okna. */
+/** To grupa zmiennych aplikacji desktop: program i argumenty Code CLI, limity czasu uzgodnienia i zamknięcia, rozmiar okna. */
 const DESKTOP = defineGroup("DESKTOP", {
   ENGINE_COMMAND: { kind: "string", fallback: "danaco-code" },
   ENGINE_ARGUMENTS: { kind: "list", fallback: ["--input-format", "stream-json", "--output-format", "stream-json"] },
@@ -39,7 +39,7 @@ interface DesktopConfig {
  *
  * @param env Źródło zmiennych środowiska (domyślnie środowisko procesu).
  * @returns Rozwiązana konfiguracja.
- * @throws Error Gdy liczba zmienna jest ustawiona na wartość niedodatnią albo program silnika jest pusty.
+ * @throws Error Gdy liczba zmienna jest ustawiona na wartość niedodatnią albo program Code CLI jest pusty.
  */
 function resolveDesktopConfig(env: EnvSource = processEnvironment()): DesktopConfig {
   const values = readGroup(DESKTOP, env);

@@ -4,7 +4,7 @@
 //
 // Module:           apps/cli/src/cli.ts
 // Responsibility:   Punkt wejścia Danaco Code CLI: odczytuje argumenty i środowisko procesu, tworzy sesję i prowadzi rozmowę w terminalu. Obsługuje jedną wiadomość w trybie wydruku albo sesję interaktywną, a z flagami formatu wejścia i wyjścia tryb usługi z protokołem wierszy JSON.
-// Dependencies:     moduły engine/index, tools/tool, tools/permission-adapter, permissions/context, engine/classifier-port, config/first-run, config/index, hooks/engine-hooks, view/index, engine/keys, service/cli-args, service/start, session/launch, session/types, session/locate, terminal/boot, terminal/slash, session/resume, session/rewind, session/switch, terminal/terminal-prompt, engine/interaction, operator/host, auth/login-command, commands/index, programs/index, programs/serve-runtime, auth/access-key-command, cloud/args, cloud/io, cloud/launch, cloud/remote-control; biblioteka standardowa (node:crypto, node:fs, node:os, node:readline/promises, node:url).
+// Dependencies:     moduły engine/index, tools/tool, tools/permission-adapter, permissions/context, engine/classifier-port, config/first-run, config/index, hooks/session-hooks, view/index, engine/keys, service/cli-args, service/start, session/launch, session/types, session/locate, terminal/boot, terminal/slash, session/resume, session/rewind, session/switch, terminal/terminal-prompt, engine/interaction, operator/host, auth/login-command, commands/index, programs/index, programs/serve-runtime, auth/access-key-command, cloud/args, cloud/io, cloud/launch, cloud/remote-control; biblioteka standardowa (node:crypto, node:fs, node:os, node:readline/promises, node:url).
 // Author:           Danaco Official
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
@@ -23,7 +23,7 @@ import { resolvePlatformPaths } from "@danaco-code-cli/config/platform.ts";
 import { resolveOperatorSettings, resolveSettings, withLegacyEnv } from "@danaco-code-cli/config/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 import { readFileSync } from "node:fs";
-import { createEngineHooks, permissionHookPort } from "@danaco-code-cli/engine/hooks/engine-hooks.ts";
+import { createEngineHooks, permissionHookPort } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
 import type { ViewModel } from "@danaco-code-cli/engine/view/index.ts";
 import { homedir, userInfo } from "node:os";
 import { readEngineKeys } from "@danaco-code-cli/engine/engine/keys.ts";
