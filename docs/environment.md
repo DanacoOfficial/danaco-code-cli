@@ -67,7 +67,6 @@ Lista w kodzie: `packages/config/src/vendor-variables.ts`. Zmienne systemu opera
 | `DANACO_EXCHANGE_DIR` | `ignore` |
 | `DANACO_HISTORY_LIMIT` | `ignore` |
 | `DANACO_MANAGED_SOURCE` | `set` |
-| `DANACO_NEXUS_HOST` | `ignore` |
 | `DANACO_PARENT_SESSION` | `set` |
 | `DANACO_PLATFORM` | `ignore` |
 | `DANACO_PROGRAMS_MODE` | `ignore` |
